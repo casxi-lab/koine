@@ -1,0 +1,306 @@
+file	case	desktop	mobile	disposition	task	note
+canvas-layers.spec.ts	canvas /graph: endless animations are paint-only	passed	passed	listed	-	-
+canvas-layers.spec.ts	canvas /roadmap?view=graph: endless animations are paint-only	passed	passed	listed	-	-
+canvas-layers.spec.ts	graph canvas: milestone frames under the edges dim without a transition	passed	passed	listed	-	-
+canvas-layers.spec.ts	roadmap canvas: no compositing trigger under the edges, at rest and while a card is lit	passed	passed	listed	-	-
+entity.spec.ts	ADR decision deep link scrolls to the decision and the tag filter lives in the URL	failed	failed	listed-after-change	-	改用 ADR-0036 的 d2；样例的决策锚点改成抽取程序写的 d1、d2，并补来源标注；原来“有第二个按钮才点”改成必点“设计定”
+entity.spec.ts	ADR page lists the owner decisions it concludes, from both sides	timedOut	timedOut	listed-after-change	-	改用样例补的 ADR-0030 与 OD-K04，并加看决定页这一侧；只由登记说明的一侧（据待决登记）样例里没有，取自哪一侧由 tests/site/related.test.ts 的“lists decisions whose register names the ADR, marked as such”守，页面上的字样不再有用例看
+entity.spec.ts	ADR relation graph shows the neighbourhood with a legend	passed	passed	listed	-	-
+entity.spec.ts	PR page lists its files and the changes it made	failed	failed	listed-after-change	-	改用 casxi-build#313，样例补改动文件
+entity.spec.ts	a decided owner decision says where its question was read	skipped	skipped	listed-after-change	-	用例没有改；样例补已决定的 OD-K04，带它在待决表里的原行，底数时跳过
+entity.spec.ts	a highlighted source line opens its row and scrolls to it	skipped	skipped	listed-after-change	-	改用 krepi/0.1/F00/T03（那一行有截短的格子），跳过条件去掉
+entity.spec.ts	a scope item lists what it waits for and what waits for it, with the clauses	skipped	skipped	listed-after-change	-	改用样例补的 scope:krepi:延迟测量 与两条目标全集前提，跳过条件去掉
+entity.spec.ts	adr renders (dark)	passed	passed	listed	-	-
+entity.spec.ts	adr renders (light)	passed	passed	listed	-	-
+entity.spec.ts	adr0008 renders (dark)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 adr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	adr0008 renders (light)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 adr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	adr0034 renders (dark)	passed	passed	listed-after-change	-	改名为 adr-amended renders：样例里没有 ADR-0034（底数时打开的是同类第一个），改指样例里被 ADR-0030 补充的 ADR-0021
+entity.spec.ts	adr0034 renders (light)	passed	passed	listed-after-change	-	改名为 adr-amended renders：样例里没有 ADR-0034（底数时打开的是同类第一个），改指样例里被 ADR-0030 补充的 ADR-0021
+entity.spec.ts	adr0037 renders (dark)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 adr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	adr0037 renders (light)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 adr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	capability renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 CAP-03，编号随之改
+entity.spec.ts	capability renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 CAP-03，编号随之改
+entity.spec.ts	commit renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 krepi@1a2b3c4，编号随之改
+entity.spec.ts	commit renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 krepi@1a2b3c4，编号随之改
+entity.spec.ts	commit-build renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 一次 casxi-build 提交，按仓库查得，编号随之改
+entity.spec.ts	commit-build renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 一次 casxi-build 提交，按仓库查得，编号随之改
+entity.spec.ts	decision renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 ADR-0036#2
+entity.spec.ts	decision renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 ADR-0036#2
+entity.spec.ts	doc renders (dark)	passed	passed	listed	-	-
+entity.spec.ts	doc renders (light)	passed	passed	listed	-	-
+entity.spec.ts	doc-status renders (dark)	passed	passed	listed	-	-
+entity.spec.ts	doc-status renders (light)	passed	passed	listed	-	-
+entity.spec.ts	finding and owner-decision pages as of a past day	failed	failed	listed-after-change	-	改用样例补的 KD-71
+entity.spec.ts	finding page lists the tasks that rejected it as 已拒绝	skipped	skipped	listed-after-change	-	改用样例补的 KD-71（F00/T02 拒绝、F01/T00 吸收），跳过改成断言
+entity.spec.ts	finding page shows its lifecycle and owner tasks	failed	failed	listed-after-change	-	改用样例补的 KD-71（11-06 登记，11-09 吸收）
+entity.spec.ts	finding renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 KD-73
+entity.spec.ts	finding renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 KD-73
+entity.spec.ts	finding-open renders (dark)	passed	passed	listed	-	-
+entity.spec.ts	finding-open renders (light)	passed	passed	listed	-	-
+entity.spec.ts	finding-rejected renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 KD-71（样例补）
+entity.spec.ts	finding-rejected renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 KD-71（样例补）
+entity.spec.ts	finding-removed renders (dark)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 finding renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	finding-removed renders (light)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 finding renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	interface renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 IF-02，编号随之改
+entity.spec.ts	interface renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 IF-02，编号随之改
+entity.spec.ts	long documents mount progressively and deep links still land (plans/krepi-0.1.md)	skipped	skipped	deleted	-	同一条规则换一份真实长文档（两种宽度都是跳过）；留 plans/krepi-target-scope.md 一例，切块由 tests/site/doc-chunks.test.ts 的“cuts right before headings, covers every line once, in order”与“lays out the chunk a deep link points into, and only that one”守
+entity.spec.ts	long documents mount progressively and deep links still land (plans/krepi-id-migration.md)	skipped	skipped	deleted	-	同一条规则换一份真实长文档（两种宽度都是跳过）；留 plans/krepi-target-scope.md 一例，切块由 tests/site/doc-chunks.test.ts 的“cuts right before headings, covers every line once, in order”与“lays out the chunk a deep link points into, and only that one”守
+entity.spec.ts	long documents mount progressively and deep links still land (plans/krepi-target-scope.md)	skipped	skipped	listed-after-change	-	底数时样例里没有长文档，跳过；样例补一份约 104 KB 的目标全集，下限改为 100 KB，跳过改成断言
+entity.spec.ts	long documents mount progressively and deep links still land (progress/projects/krepi-0.1.md)	skipped	skipped	deleted	-	同一条规则换一份真实长文档（两种宽度都是跳过）；留 plans/krepi-target-scope.md 一例，切块由 tests/site/doc-chunks.test.ts 的“cuts right before headings, covers every line once, in order”与“lays out the chunk a deep link points into, and only that one”守
+entity.spec.ts	long documents stay responsive under 4× CPU throttling	failed	skipped	deleted	-	上限是降速后的毫秒数，随机器负载变，不适合作 CI 判据；它要拦的“整篇一次画出”由 tests/site/doc-chunks.test.ts 的“cuts right before headings, covers every line once, in order”与“lays out the chunk a deep link points into, and only that one”守
+entity.spec.ts	od renders (dark)	passed	passed	listed	-	-
+entity.spec.ts	od renders (light)	passed	passed	listed	-	-
+entity.spec.ts	od-decided renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 已决定的 OD-K04（样例补）
+entity.spec.ts	od-decided renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 已决定的 OD-K04（样例补）
+entity.spec.ts	owner decision title names the question	failed	failed	listed-after-change	-	文字改成样例里 OD-K05 的问题与推荐
+entity.spec.ts	phone: a heading reached from 目录 clears the sticky bars	skipped	failed	listed-after-change	-	目录项改按标题点，不按次序（样例计划的标题少）；等地址里的锚点是本轮的标题
+entity.spec.ts	pr renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 casxi-build#313（样例补了改动文件）
+entity.spec.ts	pr renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 casxi-build#313（样例补了改动文件）
+entity.spec.ts	pr-big renders (dark)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 pr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	pr-big renders (light)	passed	passed	deleted	-	只为真实数据里的另一个实体多截一张图；样例里没有它，打开的与 pr renders 是同一类页面的同一个实体，不用再守
+entity.spec.ts	pr-component renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 krepi#12
+entity.spec.ts	pr-component renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 krepi#12
+entity.spec.ts	record renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 F00/T01 的关闭记录
+entity.spec.ts	record renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 F00/T01 的关闭记录
+entity.spec.ts	record-start renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 F00/T01 的开工记录
+entity.spec.ts	record-start renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 F00/T01 的开工记录
+entity.spec.ts	sample renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 sample:kyto:1；用例没有改
+entity.spec.ts	sample renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 sample:kyto:1；用例没有改
+entity.spec.ts	scope renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 三条目标全集条目，这里用 scope:kalyx:RAT-INTERVAL，编号随之改
+entity.spec.ts	scope renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 三条目标全集条目，这里用 scope:kalyx:RAT-INTERVAL，编号随之改
+entity.spec.ts	scope-inst renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 已实例化的 scope:kalyx:RAT-BOUND，编号随之改
+entity.spec.ts	scope-inst renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 已实例化的 scope:kalyx:RAT-BOUND，编号随之改
+entity.spec.ts	scope-relations renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 带前提的 scope:krepi:延迟测量，编号随之改
+entity.spec.ts	scope-relations renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 带前提的 scope:krepi:延迟测量，编号随之改
+entity.spec.ts	stage renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 R02
+entity.spec.ts	stage renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时打开的是同类第一个实体；改指 R02
+entity.spec.ts	tag renders (dark)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 tag:krepi/v0.0.1，编号随之改
+entity.spec.ts	tag renders (light)	skipped	skipped	listed-after-change	-	底数时样例里没有这一类实体，跳过；样例补 tag:krepi/v0.0.1，编号随之改
+entity.spec.ts	the stage plan keeps its tables short: clamped cells, own scroll box, row expands	failed	failed	listed-after-change	-	改用样例的 plans/krepi-0.1.md，样例给 F00/T03 的交付物补一格长文；整页高度的上限只对真实计划有意义，去掉
+entity.spec.ts	wide document tables can take the rail’s width (宽版)	failed	skipped	listed-after-change	-	用例没有改；样例的长格子让计划页的表宽过正文栏
+findings-source.spec.ts	findings: a source that is only a PR links to it	failed	failed	listed-after-change	-	样例补一条来源只有 PR 的发现（KD-71），不再按 kyto 筛选，跳过条件去掉
+graph.spec.ts	NeighborhoodGraph embeds a task, a milestone and a version (dark)	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；节点数下限由 3 改为 2
+graph.spec.ts	NeighborhoodGraph embeds a task, a milestone and a version (light)	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；节点数下限由 3 改为 2
+graph.spec.ts	as of a past day: node states and the critical chain of that day	failed	failed	listed-after-change	-	改看 2026-11-04：关键链 4 级（现在 3 级），F00/T02 当日未开工
+graph.spec.ts	checkpoint swimlanes and table view (dark)	failed	failed	listed-after-change	-	样例的任务不属于检查点，改看“未分检查点”泳道；表里逐个查该版的任务；按检查点分泳道由 tests/site/graph-model.test.ts 新加的“puts a milestone in the lane of the latest checkpoint among its tasks, and one without a checkpoint apart”守
+graph.spec.ts	checkpoint swimlanes and table view (light)	failed	failed	listed-after-change	-	样例的任务不属于检查点，改看“未分检查点”泳道；表里逐个查该版的任务；按检查点分泳道由 tests/site/graph-model.test.ts 新加的“puts a milestone in the lane of the latest checkpoint among its tasks, and one without a checkpoint apart”守
+graph.spec.ts	click selects, hover highlights, double-click focuses	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；聚焦后恰有 3 个任务
+graph.spec.ts	collapse a milestone at task level	timedOut	skipped	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；断言不变
+graph.spec.ts	edge and chain details	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；依赖原因的下限由 2 条改为 1 条
+graph.spec.ts	entity pages embed the neighbourhood (collapsed on phones)	failed	timedOut	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；节点数下限由 3 改为 2
+graph.spec.ts	keyboard: Enter selects a focused node, F focuses, Escape clears	passed	skipped	listed	-	-
+graph.spec.ts	milestone level renders with chain and legend (dark)	failed	failed	listed-after-change	-	里程碑数由数据算；关键链按样例写 3 级
+graph.spec.ts	milestone level renders with chain and legend (light)	failed	failed	listed-after-change	-	里程碑数由数据算；关键链按样例写 3 级
+graph.spec.ts	opens at a readable zoom on the work in hand; the fit button shows compact nodes	failed	failed	listed-after-change	-	样例节点少，适配视图后仍是可读的比例：改为断言适配后没有节点被切掉，再缩小到紧凑画法
+graph.spec.ts	phone: the detail drawer closes, has touch-sized actions, and 聚焦 shows its effect	skipped	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；断言不变
+graph.spec.ts	phone: the detail drawer opens low without an overlay, keeps the node in view and snaps up	skipped	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；断言不变
+graph.spec.ts	scope: versions, level, grouping and toggles live in the URL	failed	failed	listed-after-change	-	两次切换之间等摘要更新（两次连点会丢前一次，见报告）；另断言后一次保留前一次；样例里只有 krepi 0.1 有关键链
+graph.spec.ts	selecting a task opens its details (dark)	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；断言不变
+graph.spec.ts	selecting a task opens its details (light)	failed	failed	listed-after-change	-	编号改成样例里 krepi 0.1 的 F00、F01；断言不变
+graph.spec.ts	task level renders compound milestones, stubs and queue (dark)	failed	failed	listed-after-change	-	任务数与分组数由数据算，不再写死下限
+graph.spec.ts	task level renders compound milestones, stubs and queue (light)	failed	failed	listed-after-change	-	任务数与分组数由数据算，不再写死下限
+graph.spec.ts	the header counts tasks like the rest of the site and names archived relations	passed	passed	listed	-	-
+ledger.spec.ts	a switched project's task: its source 台账#seq and the criteria's 待证 and 驳回	passed	passed	listed	-	-
+ledger.spec.ts	an entity page marks the source of its facts	passed	passed	listed	-	-
+ledger.spec.ts	quality: the ledger group lists its six items with their diagnostics	passed	passed	listed	-	-
+list-hover.spec.ts	list /adrs: the sticky first cell fades with its row on hover	failed	skipped	listed-after-change	-	用例没有改（看的是第四行）；样例的 ADR 补到 4 条
+list-hover.spec.ts	list /tasks: the sticky first cell fades with its row on hover	passed	skipped	listed	-	-
+lists.spec.ts	adrs: list, relation network, relation table (dark)	failed	failed	listed-after-change	-	边数由关系算，不再写死 50；悬停与双击的编号改成 ADR-0021
+lists.spec.ts	adrs: list, relation network, relation table (light)	failed	failed	listed-after-change	-	边数由关系算，不再写死 50；悬停与双击的编号改成 ADR-0021
+lists.spec.ts	as-of day scopes the registers	passed	passed	listed	-	-
+lists.spec.ts	back from an entity keeps the position of a long list	failed	failed	listed-after-change	-	浏览器取 core.json 时换成把任务、发现、PR 各复制 160 份的数据包，列表够长；另加断言：只有屏幕附近的行在 DOM 里；等位置不再移动才记下它
+lists.spec.ts	decisions: cards, state and project filters (dark)	failed	failed	listed-after-change	-	用例的断言没有改：样例补了一条已决定的待决事项；截图改为只截视口
+lists.spec.ts	decisions: cards, state and project filters (light)	failed	failed	listed-after-change	-	用例的断言没有改：样例补了一条已决定的待决事项；截图改为只截视口
+lists.spec.ts	docs: tree, filter, records grouped (dark)	failed	failed	listed-after-change	-	文档标题改成样例里的“krepi 0.1 阶段计划”
+lists.spec.ts	docs: tree, filter, records grouped (light)	failed	failed	listed-after-change	-	文档标题改成样例里的“krepi 0.1 阶段计划”
+lists.spec.ts	findings: charts, filters, sheet (dark)	passed	passed	listed	-	-
+lists.spec.ts	findings: charts, filters, sheet (light)	passed	passed	listed	-	-
+lists.spec.ts	id cells keep the distinguishing end of the id	passed	skipped	listed-after-change	-	只改末尾一张截图的搜索词（UD-07 改 KD-7）
+lists.spec.ts	prs: table, filters, activity brush (dark)	failed	failed	listed-after-change	-	只画一部分行的断言移到长列表上；点直方图的位置改到所选时段之前
+lists.spec.ts	prs: table, filters, activity brush (light)	failed	failed	listed-after-change	-	只画一部分行的断言移到长列表上；点直方图的位置改到所选时段之前
+lists.spec.ts	quality: diagnostics, record confidence, unresolved refs (dark)	timedOut	timedOut	listed-after-change	-	诊断代码改成样例里有的 ledger-claim-rejected
+lists.spec.ts	quality: diagnostics, record confidence, unresolved refs (light)	timedOut	timedOut	listed-after-change	-	诊断代码改成样例里有的 ledger-claim-rejected
+lists.spec.ts	tasks: table, filters, group (dark)	failed	failed	listed-after-change	-	只画一部分行的断言移到“back from an entity…”的长列表上；搜索词改 F01
+lists.spec.ts	tasks: table, filters, group (light)	failed	failed	listed-after-change	-	只画一部分行的断言移到“back from an entity…”的长列表上；搜索词改 F01
+lists.spec.ts	the overview 阻塞 tile opens exactly the blocked tasks	failed	failed	listed-after-change	-	用例没有改；样例从键表写出已立项的项目（ids.founded），底数时这一项是空的
+live.spec.ts	a new bundle, then a new version of the site, mark the refresh button	passed	passed	listed	-	-
+live.spec.ts	an expired login is said, and the page stays	passed	passed	listed	-	-
+live.spec.ts	an interruption is marked and what was read stays; then the page goes on from there	passed	passed	listed	-	-
+live.spec.ts	at every width the bar keeps its height and its buttons, and shows the seq, the time and main's commit	passed	passed	listed	-	-
+live.spec.ts	in the background the page asks nothing; back in front it goes on from there	passed	passed	listed	-	-
+live.spec.ts	the strip shows the seq, the time and main's commit, and follows a new event	passed	passed	listed	-	-
+live.spec.ts	without a ledger on the server the strip shows the seq the bundle was read at	passed	passed	listed	-	-
+overview.spec.ts	7-day panel links into the timeline and keeps its view in the URL	passed	passed	listed	-	-
+overview.spec.ts	KPI tiles link to exactly the tasks they count	passed	passed	listed	-	-
+overview.spec.ts	as-of day re-evaluates the overview and the version page	passed	passed	listed-after-change	-	原来只断言不等于旧数据里的一个数，在样例上恒成立；改看 kalyx 0.2 在 11-08 为 0/2、现在为 1/2
+overview.spec.ts	as-of day: predecessors and relative times follow that day	failed	failed	deleted	-	写死 kyma、casxi-cas 的历史；前身在过去某天是否已立项、是否已冻结、当时的阶段，由 tests/site/overview-total.test.ts 新加的“says when it did not exist yet, its phase before the freeze, and frozen from that day on”守，相对时间由 tests/site/format-asof.test.ts 的“measure from the as-of day by calendar days”守
+overview.spec.ts	change sections choose their period like the timeline	passed	passed	listed	-	-
+overview.spec.ts	frozen project names its freeze point and successor	failed	failed	left	koine/0.4/A01/T00	写死 casxi-cas 的冻结提交与后继 kalyx；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	frozen version as of a day before its freeze reads its phase then	failed	failed	deleted	-	写死 cas 0.5、kyma 0.1 的历史；由 tests/site/marks-phase.test.ts 的“historyPhaseAt and phaseAt read Version.phaseHistory”与“the as-of atlas counts a frozen version’s tasks and takes its phase from the history”守
+overview.spec.ts	future version lists its target-scope items and relations	failed	failed	left	koine/0.4/A01/T00	写死 kosmo 0.4 与它同 krepi 0.2 的配对；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	home renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	home renders (light)	passed	passed	listed	-	-
+overview.spec.ts	home-30d renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	home-30d renders (light)	passed	passed	listed	-	-
+overview.spec.ts	home-asof renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	home-asof renders (light)	passed	passed	listed	-	-
+overview.spec.ts	home-asof-1105 renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	home-asof-1105 renders (light)	passed	passed	listed	-	-
+overview.spec.ts	logo draws a stripe per founded project on the first page	failed	failed	listed-after-change	-	样例从键表写出已立项的项目；加进去的第六个项目改用数据里没有的键 demo
+overview.spec.ts	overview shows freshness, project cards, stages and registers	failed	failed	left	koine/0.4/A01/T00	要 krepi、kosmo、kalyx、kyto 四张项目卡、7 个阶段与 3 个冻结来源；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project card opens the project, version and task pages	passed	passed	listed	-	-
+overview.spec.ts	project page shows the version track, current milestones and registers	failed	failed	left	koine/0.4/A01/T00	写死 krepi 的 6 个版本节点与 19 个里程碑；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project page: state as on the status page, README drift noted	failed	failed	left	koine/0.4/A01/T00	写死 kosmo 的 README 差异与 kyma、casxi-cas 的历史；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-build renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-build renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-kalyx renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	project-kalyx renders (light)	passed	passed	listed	-	-
+overview.spec.ts	project-kamp renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-kamp renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-krepi renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	project-krepi renders (light)	passed	passed	listed	-	-
+overview.spec.ts	project-kyto renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-kyto renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-system renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	project-system renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions	failed	failed	left	koine/0.4/A01/T00	写死 cas 0.5 的 141 与 60、krepi 0.1 的 27 条发现；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version page: stream filter, relation details, burn-up table and scope filter	failed	failed	left	koine/0.4/A01/T00	写死 krepi 0.1 的 19 个里程碑与 V 流的 12 个；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version relations: timing clauses apart, target-scope summaries marked and expandable	passed	passed	left	koine/0.4/A01/T00	底数的通过是空的：样例里没有它要看的关系，什么也没有断言；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-cas05-asof renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-cas05-asof renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kalyx01 renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kalyx01 renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kosmo01 renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kosmo01 renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kosmo06 renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kosmo06 renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-krepi01 renders (dark)	passed	passed	listed	-	-
+overview.spec.ts	version-krepi01 renders (light)	passed	passed	listed	-	-
+overview.spec.ts	version-krepi02 renders (dark)	passed	passed	listed-after-change	-	用例没有改；底数时只画出“没有这个实体”，样例补 krepi@0.2 后画的是真页面
+overview.spec.ts	version-krepi02 renders (light)	passed	passed	listed-after-change	-	用例没有改；底数时只画出“没有这个实体”，样例补 krepi@0.2 后画的是真页面
+overview.spec.ts	version-kyto02 renders (dark)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	version-kyto02 renders (light)	passed	passed	left	koine/0.4/A01/T00	样例里没有这个实体，在 CI 上只会画出“没有这个实体”；总览、项目页与版本页由 koine/0.4/A01/T00 重做，同一个 PR 里换掉
+overview.spec.ts	总计完成 as of a past day counts that day and its list agrees	failed	failed	listed-after-change	-	日期改为样例时段内的 2026-11-05
+overview.spec.ts	总计完成 sums every version of the active projects and lists exactly their tasks	failed	failed	listed-after-change	-	样例没有已冻结、已关闭的版本，删去恒真的两段；由 tests/site/overview-total.test.ts 的“sums every version of the active projects, closed versions included and cancelled rows left out”与“leaves frozen and repo-only projects, versions without tasks and only-cancelled versions out”守
+palette-touch.spec.ts	touch: the search index is built only while the palette is open	skipped	passed	listed	-	-
+palette.spec.ts	Enter opens the top hit of the current query, not a stale highlight	skipped	skipped	listed-after-change	-	编号改 KD-72，先等正文分片读完，跳过条件去掉；查询一次填入，不逐键敲：较短查询的结果晚到会把高亮放回第一条
+palette.spec.ts	Enter typed before the palette mounts opens the top hit of what was typed	skipped	skipped	listed-after-change	-	编号改 KD-72，跳过条件去掉
+palette.spec.ts	Esc before the palette mounts closes it; focus never stays in the hidden typeahead	passed	skipped	listed	-	-
+palette.spec.ts	a legacy document is found by its title and only its hit is marked legacy	passed	skipped	listed	-	-
+palette.spec.ts	a text shard that cannot be read is counted; the others give their text	skipped	skipped	listed-after-change	-	只在正文里出现的词改从头一个、末一个有这种词的分片里取，跳过改成断言
+palette.spec.ts	archived documents are found only with the toggle on	skipped	skipped	listed-after-change	-	样例补一份已归档的文档，跳过改成断言
+palette.spec.ts	entities the query names come first	passed	skipped	listed-after-change	-	查询词改成样例里有的编号；原来缺的编号静默略过，现在逐个都查
+palette.spec.ts	fast typing right after ⌘K is kept, caret at the end, the next key appends (loading)	passed	skipped	listed	-	-
+palette.spec.ts	fast typing right after ⌘K is kept, caret at the end, the next key appends (warm)	passed	skipped	listed	-	-
+palette.spec.ts	the highlight follows the results; arrows still choose	failed	skipped	listed-after-change	-	编号改成样例里有的；查询一次填入，不逐键敲：较短查询的结果晚到会把高亮放回第一条
+palette.spec.ts	the palette module and its index of ids and titles load on idle; the text shards only on ⌘K	skipped	skipped	listed-after-change	-	只在正文里出现的词改从末一个有这种词的分片里取，跳过改成断言
+refresh.spec.ts	a failed read says so	passed	passed	listed	-	-
+refresh.spec.ts	an expired login goes to the login page with this page	passed	passed	listed	-	-
+refresh.spec.ts	newer data: marked, and the click reloads the page	passed	passed	listed	-	-
+refresh.spec.ts	the same data: says it is current	passed	passed	listed	-	-
+roadmap.spec.ts	as of 2026-11-05 on the canvas: frozen cards show that day's state (dark)	failed	failed	deleted	-	同一条规则在画布上的重复，写死 kyma、casxi-cas 的历史；由 tests/site/roadmap-stateview.test.ts 的“kyma: absent before it existed, planned while live, frozen from its archive day”与“casxi-cas: live counts and 进行中 on the day before its freeze, not 0/0 and 已冻结”守
+roadmap.spec.ts	as of 2026-11-05 on the canvas: frozen cards show that day's state (light)	failed	failed	deleted	-	同一条规则在画布上的重复，写死 kyma、casxi-cas 的历史；由 tests/site/roadmap-stateview.test.ts 的“kyma: absent before it existed, planned while live, frozen from its archive day”与“casxi-cas: live counts and 进行中 on the day before its freeze, not 0/0 and 已冻结”守
+roadmap.spec.ts	as of a past day: predecessors show that day’s state	failed	failed	deleted	-	写死 kyma、casxi-cas 的历史；规则由 tests/site/roadmap-stateview.test.ts 的“kyma: absent before it existed, planned while live, frozen from its archive day”与“casxi-cas: live counts and 进行中 on the day before its freeze, not 0/0 and 已冻结”守
+roadmap.spec.ts	canvas renders with ranks, hover and panel (dark)	failed	failed	listed-after-change	-	卡片数与层次改成样例的三个版本；悬停一张卡其余变淡的一段去掉（三张卡互相有关系，没有变淡的）
+roadmap.spec.ts	canvas renders with ranks, hover and panel (light)	failed	failed	listed-after-change	-	卡片数与层次改成样例的三个版本；悬停一张卡其余变淡的一段去掉（三张卡互相有关系，没有变淡的）
+roadmap.spec.ts	cards are not stretched; the fit view is a readable overview; the legend never covers the canvas	timedOut	timedOut	listed-after-change	-	改用样例的卡片；适应全图后仍是可读的比例，再缩小到紧凑画法才看大字标题
+roadmap.spec.ts	change layer: badges, 只看变化, notes and the timeline link for a period	failed	failed	listed-after-change	-	改用样例的里程碑分段 F00 与没有事件的 krepi 0.2；不再看“新”徽标的显示，判定仍由 roadmap-changes.test.ts 的 isNew 守着
+roadmap.spec.ts	edge list, search, toggles and as-of	failed	failed	listed-after-change	-	搜索词、版本与日期改成样例里的，命中数写死为 1 个；手机上先展开抽屉，再用触摸点那一行（DD-562）
+roadmap.spec.ts	kyto 0.1 and krepi 0.1 wait on each other: milestone blocks, the task waited on, the summary	timedOut	timedOut	listed-after-change	-	改名为 two versions wait on each other: milestone blocks, the task waited on, the summary：改用样例里互相等待的 krepi 0.1 与 kalyx 0.2
+roadmap.spec.ts	list mode and sheet (dark)	failed	failed	listed-after-change	-	改用 kalyx 0.2；样例没有冻结的项目与配对，改看“前提（它等）”
+roadmap.spec.ts	list mode and sheet (light)	failed	failed	listed-after-change	-	改用 kalyx 0.2；样例没有冻结的项目与配对，改看“前提（它等）”
+roadmap.spec.ts	mouse: a click on a card selects it even with a few px of jitter; a drag pans without selecting	passed	skipped	listed	-	-
+roadmap.spec.ts	phone canvas: the summary drawer opens low without an overlay, the card stays visible, it snaps up and closes	skipped	passed	listed	-	-
+roadmap.spec.ts	target-scope prerequisites rank only when the option asks for it	timedOut	skipped	deleted	-	由 tests/site/roadmap-scope.test.ts 的“flags one that runs against the ranks, and ranks it only on request, as the weakest constraint”守
+roadmap.spec.ts	target-scope prerequisites: drawn as 示意, in the legend and the edge list (dark)	failed	failed	listed-after-change	-	样例补两条目标全集前提，条数写死为 2
+roadmap.spec.ts	target-scope prerequisites: drawn as 示意, in the legend and the edge list (light)	failed	failed	listed-after-change	-	样例补两条目标全集前提，条数写死为 2
+roadmap.spec.ts	the canvas opens at a readable zoom on the work in progress	passed	passed	listed	-	-
+roadmap.spec.ts	touch: edges without a number badge open from a tap dot; pans and pinches still start there	skipped	failed	listed-after-change	-	样例的图矮，点位的取值范围往下放宽 100 px
+roadmap.spec.ts	touch: pinch and pan that start on a card or an edge move the canvas; a tap still selects	skipped	passed	listed	-	-
+smoke.spec.ts	adrs renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	adrs renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	as-of strip sits in the top bar, not over the page	passed	passed	listed	-	-
+smoke.spec.ts	bottom nav: 更多 is the current cell on the pages its sheet lists	skipped	passed	listed	-	-
+smoke.spec.ts	command palette searches and opens an entity	passed	passed	listed	-	-
+smoke.spec.ts	decisions renders (dark)	passed	passed	listed-after-change	-	只改截图：/decisions 只截视口（整页可能高过图片的上限）
+smoke.spec.ts	decisions renders (light)	passed	passed	listed-after-change	-	只改截图：/decisions 只截视口（整页可能高过图片的上限）
+smoke.spec.ts	docs renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	docs renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	entity chip previews on hover and opens on tap	passed	passed	listed	-	-
+smoke.spec.ts	entity pages render (dark)	passed	passed	listed	-	-
+smoke.spec.ts	entity pages render (light)	passed	passed	listed	-	-
+smoke.spec.ts	findings renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	findings renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	graph renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	graph renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	mobile "更多" sheet lists the remaining pages	skipped	passed	listed	-	-
+smoke.spec.ts	muted text meets WCAG AA on the surfaces, light and dark	passed	passed	listed	-	-
+smoke.spec.ts	not-found renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	not-found renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	overview renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	overview renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	prs renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	prs renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	quality renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	quality renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	roadmap renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	roadmap renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	segmented control: names and phone size	passed	passed	listed	-	-
+smoke.spec.ts	tasks renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	tasks renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	timeline renders (dark)	passed	passed	listed	-	-
+smoke.spec.ts	timeline renders (light)	passed	passed	listed	-	-
+smoke.spec.ts	touch targets of small controls reach 44 px	skipped	passed	listed	-	-
+task.spec.ts	ADRs are the task’s own; budget of one PR; artifacts the extractor could not read	failed	failed	deleted	-	由 tests/site/task-outputs.test.ts 的“credits Task.adrs and 交付 only, labelled by how they are the task’s”与“the usage a record writes, else the implementation PRs merged, which is not the budget's usage”守；“没有产物时写明未能提取”一条改由清单里的“milestone, criterion and checkpoint pages link back to tasks”看
+task.spec.ts	a record’s own PRs, its mentions, the task’s ADRs and its budget as the records state them	failed	failed	deleted	-	由 tests/site/task-outputs.test.ts 的“keeps a node’s own PRs under PR and the rest under 提及”“credits Task.adrs and 交付 only, labelled by how they are the task’s”“reads Task.budgetUse; the record’s own figure wins”与“are 已拒绝, not owned”守
+task.spec.ts	active, blocked and planned tasks say so	passed	passed	listed	-	-
+task.spec.ts	as of a past day the task and milestone pages show that day	failed	failed	listed-after-change	-	改用 krepi/0.1/F00/T01、F00/T02 与 11-02、11-04、10-28 三天
+task.spec.ts	checkpoint renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi@v0.0.1（样例补）
+task.spec.ts	checkpoint renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi@v0.0.1（样例补）
+task.spec.ts	checkpoint-tagged renders (dark)	passed	passed	deleted	-	只为真实数据里的另一个检查点多截一张图，在样例里与 checkpoint renders 是同一种页面，不用再守
+task.spec.ts	checkpoint-tagged renders (light)	passed	passed	deleted	-	只为真实数据里的另一个检查点多截一张图，在样例里与 checkpoint renders 是同一种页面，不用再守
+task.spec.ts	counters that fit no denominator figure show their text without a meter	failed	failed	deleted	-	由 tests/site/task-outputs.test.ts 的“prefers the joined Criterion.progress; low confidence and ambiguous raw text are text only”与“never sums several counters”守
+task.spec.ts	criteria matrix counts ticks made outside batch lines	failed	failed	deleted	-	由 tests/site/task-matrix.test.ts 的“adds a column for each record that ticks outside a batch, in time order”与“the cumulative row reaches the number of ticked criteria”守
+task.spec.ts	criterion renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00/T01#D2
+task.spec.ts	criterion renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00/T01#D2
+task.spec.ts	criterion-open renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00/T02#D2
+task.spec.ts	criterion-open renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00/T02#D2
+task.spec.ts	edge cases render without errors	failed	failed	left	koine/0.4/A01/T01	逐个打开真实数据里的特例；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	f00t03 renders (dark)	passed	passed	listed	-	-
+task.spec.ts	f00t03 renders (light)	passed	passed	listed	-	-
+task.spec.ts	f00t04 renders (dark)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	f00t04 renders (light)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	f04t08 renders (dark)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	f04t08 renders (light)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	kalyx-t00 renders (dark)	passed	passed	listed	-	-
+task.spec.ts	kalyx-t00 renders (light)	passed	passed	listed	-	-
+task.spec.ts	kyto-t00 renders (dark)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	kyto-t00 renders (light)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	milestone renders (dark)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00
+task.spec.ts	milestone renders (light)	passed	passed	listed-after-change	-	原编号不在样例里，底数时只画出“没有这个实体”；改指 krepi/0.1/F00
+task.spec.ts	milestone, criterion and checkpoint pages link back to tasks	failed	failed	listed-after-change	-	改用 krepi/0.1/F00、F00/T01#D2 与样例补的检查点 krepi@v0.0.1；加看“未能从记录中提取产物”
+task.spec.ts	section nav jumps and follows the scroll	timedOut	timedOut	left	koine/0.4/A01/T01	写死 krepi/0.1/F03/T09、F04/T08 两页的分节；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	t09 renders (dark)	passed	passed	listed-after-change	-	改名为 f00t01 renders：krepi/0.1/F03/T09 不在样例里，底数时只画出“没有这个实体”；改指已关闭的 krepi/0.1/F00/T01
+task.spec.ts	t09 renders (light)	passed	passed	listed-after-change	-	改名为 f00t01 renders：krepi/0.1/F03/T09 不在样例里，底数时只画出“没有这个实体”；改指已关闭的 krepi/0.1/F00/T01
+task.spec.ts	task and milestone pages list their owner decisions and ADRs	failed	failed	deleted	-	由 tests/site/related.test.ts 的“gathers task ADRs, delivered criteria and ADRs that defer to the documents”与“owner decisions: named tasks, decided by the tasks’ records or ADRs, registered on the status page”守
+task.spec.ts	task page answers what a task produced, registered and ticked	failed	failed	left	koine/0.4/A01/T01	写死 krepi/0.1/F03/T09 的批次、勾选与产出；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	v00t00 renders (dark)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	v00t00 renders (light)	passed	passed	left	koine/0.4/A01/T01	样例里没有这个任务，在 CI 上只会画出“没有这个实体”；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+task.spec.ts	view state lives in the URL	timedOut	timedOut	left	koine/0.4/A01/T01	写死 krepi/0.1/F04/T08 的 6 条判据与批次；任务页由 koine/0.4/A01/T01 重做，同一个 PR 里换掉
+timeline.spec.ts	as-of control sets the URL and the banner	passed	passed	listed	-	-
+timeline.spec.ts	as-of time travel (dark)	passed	passed	listed	-	-
+timeline.spec.ts	as-of time travel (light)	passed	passed	listed	-	-
+timeline.spec.ts	browser back from an entity restores the feed position	failed	failed	left	koine/0.4/A01/T02	样例的事件太少，列表不够长，滚不到要恢复的位置（底数的失败说明不了恢复有没有坏）；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	burn-up charts and table (dark)	failed	passed	listed-after-change	-	悬停位置由 0.92 改为 0.8：样例只有两张图，0.92 落在末端标签的空白里
+timeline.spec.ts	burn-up charts and table (light)	failed	passed	listed-after-change	-	悬停位置由 0.92 改为 0.8：样例只有两张图，0.92 落在末端标签的空白里
+timeline.spec.ts	casxi-build PR range	failed	failed	left	koine/0.4/A01/T02	写死真实的 PR 编号 320、330、338；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	compare A → B (dark)	passed	passed	listed	-	-
+timeline.spec.ts	compare A → B (light)	passed	passed	listed	-	-
+timeline.spec.ts	default period, cards, feed (dark)	failed	failed	left	koine/0.4/A01/T02	默认时段从今天往回算，样例的事件停在 2026-11-11，列表是空的；还要求多于 50 条；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	default period, cards, feed (light)	failed	failed	left	koine/0.4/A01/T02	默认时段从今天往回算，样例的事件停在 2026-11-11，列表是空的；还要求多于 50 条；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	phone: the feed’s history button has a 44 px touch target	skipped	failed	left	koine/0.4/A01/T02	默认时段里没有样例的事件，看不到这个按钮；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	presets, brush and URL state	passed	passed	listed-after-change	-	两次点击之间等页面画完（DD-561）
+timeline.spec.ts	summary card filters the feed; grouping; history sheet	failed	failed	left	koine/0.4/A01/T02	时段是今天往回 30 天，样例的事件停在 2026-11-11，列表是空的；时间线由 koine/0.4/A01/T02 重做，同一个 PR 里换掉
+timeline.spec.ts	the 自某事件以来 popover keeps clear of the bottom navigation	skipped	passed	listed	-	-
+timeline.spec.ts	touch: a horizontal drag across the histogram selects a period	skipped	passed	listed	-	-
+timeline.spec.ts	开工 and 关闭 count the extractor’s marks; compare counts rows listed closed as 关闭	passed	passed	listed-after-change	-	样例的开工、关闭事件补上标记，改看 11-02 至 11-05；对比页“一出现就是关闭的行”样例里没有，由 tests/site/marks-phase.test.ts 的“the compare view counts rows listed already closed between A and B as 关闭”守

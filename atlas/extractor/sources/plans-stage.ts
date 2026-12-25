@@ -20,12 +20,12 @@ import type {
 import { parseWorkId, scanRefs, type Ref } from '../../shared/ids.ts';
 import { diag, type ParseCtx } from '../lib/context.ts';
 import { parsePage } from '../lib/memory.ts';
-import { alternation, projectPattern, ruleHas } from '../lib/projects.ts';
+import { alternation, mayNameOthers, projectPattern } from '../lib/projects.ts';
 import { criterionPrereqTable, OldReading, type Permit } from '../old-reading/index.ts';
 import { bindTable, budgetScales, historyRun, tableSpec, type BoundTable } from '../lib/spec.ts';
 import type { MdDoc, MdRow, MdSection, MdTable } from '../../parse/md.ts';
 import {
-  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, plain, readBudget, resolvePath,
+  activeProjects, archivedStageFile, milestonePlanFile, NONE, stageFile, cell, labelAround, oneLine, outcomeName, plain, readBudget, resolvePath,
   splitCriteria, stripTicks, uniq,
 } from './plans-util.ts';
 import { entryRefsAt, splitOutside } from '../lib/three-cells.ts';
@@ -396,7 +396,7 @@ function parseStage(
       d('warning', 'plan-milestone-no-section', `${id} has no ### section`, def.line);
       const w = parseWorkId(id)!;
       out.milestones.push({
-        id, kind: 'milestone', title: plain(def.outcome).split('：')[0], project, version, stream: w.stream, number: w.ms,
+        id, kind: 'milestone', title: outcomeName(def.outcome), project, version, stream: w.stream, number: w.ms,
         outcome: def.outcome, closeCondition: def.close, tasks: [], work: 'PLANNED', result: 'NOT RUN', statusHistory: [],
         src: ctx.src(path, def.line),
       });
@@ -593,9 +593,9 @@ function parseStage(
     for (const ref of workRefs(r.excludes)) {
       if (ref.id !== id) push(id, ref.id, 'handoff', true, r.line, labelAround(r.excludes, ref.start, ref.end, ref.id));
     }
-    // Only the projects of PROJECT_RULES.foreignDependencies may name others in 验收依赖 (a warning); every other one, a
-    // project founded later too, writes its own dependencies only (OD-D355; the error stage-dep-foreign, sources/stages.ts).
-    if (ruleHas('foreignDependencies', project)) {
+    // Only a project whose row of the key table says so may name others in 验收依赖 (a warning); every other one writes its
+    // own dependencies only (lib/projects.ts mayNameOthers; the error stage-dep-foreign, sources/stages.ts).
+    if (mayNameOthers(project)) {
       for (const ref of workRefs(r.deps)) {
         const other = parseWorkId(ref.id)!.project;
         if (other !== project && activeProjects().includes(other)) d('warning', 'plan-dep-foreign', `${id} names ${ref.id} in its dependency cell; cross-project prerequisites belong in the prerequisite table`, r.line);

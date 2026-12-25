@@ -27,7 +27,8 @@
 // row of 已决定 is written without its link (T13; DD-406); each
 // task's work state is the active-slot function's on the plan at --rev, as T56 gives it (an idle reserved row PLANNED,
 // a started task out of the slots BLOCKED; DD-356), the projection's for a task the function does not list; the
-// milestone table is derived from the tasks of that plan (cancelled ones left out) and the task table lists them, their
+// milestone table is derived from the tasks of that plan (cancelled ones left out), with the names that plan gives
+// (koine/0.4/A05/T01, 0.3's DD-418), and the task table lists them, their
 // notes the criteria checked, the batch and its phase and the last merged record (koine/0.3/A05/T06 D3, 0.3's DD-408).
 //
 // The floor line gives ADR too once the ledger leased ADR numbers: the larger of the ledger's largest and main's largest
@@ -43,7 +44,8 @@
 // lower than the export's, or none (a lease after the first step): that is exit 3. It asks the agent through the
 // writing tool's client (ledger/write/client.ts; DD-335): right after connecting, before a byte is sent, the socket's
 // peer must run as the agent's user, --agent-user (else ATLAS_LEDGER_AGENT_USER; a user name or uid), as for
-// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). The agent's
+// `ledger:write`; another peer, or one that cannot be read, is disconnected and sent nothing (exit 4). A request the
+// agent refuses unread with `peer-cwd-timeout` is sent again as there (DD-528). The agent's
 // user and the native module are taken as the writing tool takes them (client.ts; DD-337): the module is loaded before
 // anything is read, and one that cannot be loaded is a usage error that says how to build it. Each event's id is named
 // after the project, the stage and --commit (a void's also after its range), so that step 2 run again gives the same
@@ -64,7 +66,7 @@ import { isEntryPoint } from '../../extractor/lib/entry.ts';
 import { laDay } from '../../extractor/timeline.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { activeSlots, currentBatch, nextSteps, type NextStepsFn } from '../../shared/ledger/next.ts';
-import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import type { ReadPeer } from '../agent/socket.ts';
 import { BranchError, loadBranch } from '../export/branch.ts';
@@ -73,8 +75,8 @@ import { GitTree } from '../import/tree.ts';
 import { AddOrder, PlanCache, readPlan } from '../plan.ts';
 import { adrConcludes, readHead, readRecord } from '../reconcile/records.ts';
 import { itemBudgetCore } from '../shadow/compare.ts';
-import { ledgerSpec } from '../spec-json.ts';
-import { AgentUnreachable, agentUidOf, ask, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
+import { ledgerSpec, replayExport, serverSpec } from '../spec-json.ts';
+import { AgentUnreachable, agentUidOf, askAgain, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch } from '../write/client.ts';
 import { lowerFloors, overviewRow, pageFloors, rolledBackRow, rollbackFloors, rollbackPages, statusPage, voidDrafts } from './rollback.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -102,7 +104,10 @@ const tryGit = (repo: string, ...args: string[]) => {
   }
 };
 
-/** The export at `ref` (or the first of LEDGER_REFS there is): its commit, events, spec-checked. */
+/**
+ * The export at `ref` (or the first of LEDGER_REFS there is): its commit, events, spec-checked. It may hold events of a
+ * project founded after the commit whose key table is read: they are replayed with replayExport (0.4's DD-529).
+ */
 export async function readExport(repo: string, ref?: string): Promise<{ sha: string; events: LedgerEvent[] }> {
   const sha = (ref ? [ref] : LEDGER_REFS).map(r => tryGit(repo, 'rev-parse', '--verify', '-q', `${r}^{commit}`)).find(Boolean);
   if (!sha) throw new RollbackError(`the repository has no ledger branch (${ref ?? LEDGER_REFS.join(', ')})`);
@@ -201,7 +206,7 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   const ts = tableSpecOf(metadata, rev);
   const spec: LedgerSpec = ledgerSpec(ts);
   const { sha: ledger, events } = await readExport(o.repo, o.ledger);
-  const group = replay(spec, events).groups.main;
+  const group = replayExport(spec, events).groups.main;
   const cut = Object.hasOwn(group.cutovers, o.project) ? group.cutovers[o.project] : undefined;
   const since = o.since ?? (cut?.state === 'cutover' ? cut.commit : undefined);
   if (!since) throw new RollbackError(`the ledger at ${ledger.slice(0, 8)} holds no cutover of ${o.project}; give --since <the cutover's merge commit>`);
@@ -225,7 +230,7 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   const plan = await readPlan(tree, new PlanCache(), new Map(), undefined, new AddOrder(o.repo));
   const planStage = plan.stages.find(s => s.project === o.project && s.stage === row.stage);
   // N is that of the stage at --rev (DD-233), as the export's T56 takes it: another stage's slots.set is not this one's
-  const facts = ledgerFacts(spec, group, o.project, factsIndex(spec, events), row.stage);
+  const facts = ledgerFacts(spec, group, o.project, factsIndex(serverSpec(spec), events), row.stage);
   const next = o.nextItems?.(o.project, row.stage)
     ?? (planStage ? (o.next ?? nextSteps)(planStage, facts, spec).items.map(x => itemBudgetCore(x.text)) : []);
   // Each task's work state the active-slot function's, as T56 has it (an idle reserved row PLANNED; DD-356, DD-352).
@@ -255,6 +260,7 @@ export async function prepare(o: PrepareOptions): Promise<{ files: Map<string, s
   const files = rollbackPages({
     spec, names: t => ts.names(t), project: o.project, stage: row.stage, events, group, pages, before, next, records, day: o.day, adrOnMain: largest(voids.adrOnMain),
     recordedIn, ...(slots ? { work: (task: string) => slots.tasks.get(task)?.work } : {}), ...(tasks ? { tasks } : {}),
+    ...(planStage ? { milestone: (id: string) => planStage.milestones?.[id] } : {}),
   });
   if (unrecorded.size > 0) {
     const ids = [...unrecorded].sort().join(', ');
@@ -283,6 +289,8 @@ export interface SubmitOptions {
   commit: string;
   ledger?: string;
   label?: string;
+  /** The wait before a request the agent did not read is sent again (client.ts askAgain). */
+  sleep?(ms: number): Promise<unknown>;
 }
 
 /** The rollback's events through the agent: `rollback` unless the export holds it, then the voids; the answers. */
@@ -294,7 +302,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   if (row?.state !== '已回退') throw new RollbackError(`${TRACKING} at HEAD: ${o.project}'s row reads ${row?.state ?? 'nothing'}, not 已回退 (merge the rollback pull request first)`);
   const spec = ledgerSpec(tableSpecOf(metadata, '0'.repeat(40)));
   const { events } = await readExport(o.repo, o.ledger);
-  const group = replay(spec, events).groups.main;
+  const group = replayExport(spec, events).groups.main;
   // the floor line the rollback pull request wrote must not be lower than the ledger's now: a lease after the first step
   // leaves it stale, and git would take numbers the ledger handed out
   const page = statusPage(o.project, row.stage);
@@ -309,7 +317,7 @@ export async function submit(o: SubmitOptions): Promise<{ rollback?: Record<stri
   /** One request; a failure of the client says what this run wrote before it. */
   const send = async (request: Record<string, unknown>): Promise<Record<string, unknown>> => {
     try {
-      return { ...(await ask(client, request)) };
+      return { ...(await askAgain(client, request, { sleep: o.sleep })) };
     } catch (e) {
       const before = rollback ? 'the rollback was written, the voids were not: ' : '';
       if (e instanceof PeerMismatch) throw new PeerMismatch(`${before}${e.message}`);

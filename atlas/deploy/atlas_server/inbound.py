@@ -490,6 +490,31 @@ class Runs:
     def _top(self):
         return {"table": self._id, "cursor": self._cursor}
 
+    # reading for the pages (signals.py)
+
+    def open_work(self):
+        """What is going on at this cursor: the open pull requests of our own, the heads of main, the checks of their
+        commits by (repository, commit), and each repository in the table with whether it has a check at all (GitHub
+        keeps those of some repositories back: deploy/README.md, item 18)."""
+        with self._cond:
+            self._usable()
+
+            def read(where, *given):
+                return [json.loads(value) for value, in self._db.execute(f"SELECT value FROM rows WHERE {where}", given)]
+
+            try:
+                # Only a closed pull request expires, so the closed ones of the last 30 days are not parsed.
+                pulls = [row for row in read("kind = ? AND expires IS NULL ORDER BY repo, key", PULL) if not row["fork"]]
+                heads = read("kind = ? ORDER BY repo", HEAD)
+                checks = {(repo, head): read("repo = ? AND ref = ? AND kind = ?", repo, head, CHECK)
+                          for repo, head in sorted({(row["repo"], row["head"]) for row in (*pulls, *heads)})}
+                repos = {repo: bool(self._db.execute("SELECT EXISTS (SELECT 1 FROM rows WHERE kind = ? AND repo = ?)",
+                                                     (CHECK, repo)).fetchone()[0])
+                         for repo, in self._db.execute("SELECT DISTINCT repo FROM rows ORDER BY repo").fetchall()}
+            except sqlite3.Error as e:
+                self._undo(e)
+            return {**self._top(), "pulls": pulls, "heads": heads, "checks": checks, "repos": repos}
+
     # the file (all of it under _cond)
 
     def _usable(self):
@@ -749,10 +774,12 @@ def open_inbound(data, repos=None, secret=None, tokens=(), log=None):
 
 class UploadPaths:
     """The two paths on the upload port. The rows are the ledger agent's to write, so only the ledger's token
-    opens them and a server without a ledger does not have the path; either token may wait."""
+    opens them and a server without a ledger does not have the path; either token may wait. `contact`: called for
+    each request with a valid token."""
 
-    def __init__(self, inbound, upload_token, ledger_token=None):
+    def __init__(self, inbound, upload_token, ledger_token=None, contact=lambda: None):
         self.inbound = inbound
+        self.contact = contact
         tokens = [t for t in (upload_token, ledger_token) if t is not None]
         self._paths = {WAIT: ("GET", tokens, inbound.wait)}
         if ledger_token is not None:
@@ -769,6 +796,7 @@ class UploadPaths:
         sent = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
         if not any([hmac.compare_digest(sent, f"Bearer {token}".encode()) for token in tokens]):
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
+        self.contact()
         code, headers = 200, {}
         try:
             value = handle(request)

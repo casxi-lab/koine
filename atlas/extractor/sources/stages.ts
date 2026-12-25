@@ -32,8 +32,9 @@
 //   depended on, given a status row, queued or named outside the cancelled-task tables (the stage plan's
 //   section and krepi's `### 作废编号` of the retired ID ledger), history and decisions.
 // - Dependencies (`stage-dep-undefined`, `stage-dep-later`, `stage-dep-foreign`, `stage-dep-performance`,
-//   `stage-dep-cycle`): defined, of the same or an earlier stage, no other project's ID in kyto's and koine's
-//   dependency cells, feature and verification work not waiting on performance work, no cycle.
+//   `stage-dep-cycle`): defined, of the same or an earlier stage, no other project's ID in the
+//   dependency cells of a project whose 依赖可跨项目 is not 是, feature and verification work not waiting on
+//   performance work, no cycle.
 // - Status rows (`stage-status-row`, `stage-status-duplicate`, `stage-status-note`, `stage-status-unpassed`,
 //   `stage-status-undefined`, `stage-status-missing`, `stage-complete-dependency`): four cells with a work state
 //   and a result of the spec's words, one row per ID, a note of at most STATUS_NOTE_LIMIT characters (TS-19),
@@ -50,10 +51,12 @@
 //   `stage-checkpoint-reserved`; ADR-0019): tags in order, rows of five cells, a partition of the stage's tasks
 //   closed under dependencies, the positions of each checkpoint's tasks, the reserved tasks (the queue's 预留
 //   column) in the last checkpoint.
-// - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`): a task receives at most
-//   HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the chain of
-//   unfinished tasks is at most the limit the project's delivery plan states ("链深上限为 N"), the limit of
-//   FOUNDING_DEPTH when the page is not there (none for a project founded later). The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
+// - Guardrails 2 and 9 (`stage-handoffs`, `stage-depth`, `stage-depth-unstated`, `stage-depth-differs`): a task
+//   receives at most HANDOFF_LIMIT cross-milestone handoffs (rows of other milestones whose 不含 cell names it); the
+//   chain of unfinished tasks is at most the limit in the small table 链深上限 (T63) of the project's delivery plan. A
+//   delivery plan that does not give it in one table of one row with a positive integer is reported and its depth not
+//   judged. A sentence of its guardrails that states another number is reported too, and the depth judged by the table
+//   (`depthLimit`); no limit is written here. The counts (stages, milestones, tasks, depth, handoffs, BLOCKED tasks and
 //   their downstream, cancelled tasks, checkpoints) are `StageCounts`.
 // - References in every document outside history and decisions (`stage-reference-undefined`,
 //   `stage-range-invalid`, `stage-range-undefined`): an ID of the project and the members of a range are defined;
@@ -78,12 +81,12 @@ import type { MdDoc } from '../../parse/md.ts';
 import { diag, emptyPart, isMarkdownDocument, type ExtractCtx, type ParseCtx, type Part } from '../lib/context.ts';
 import { closedWork, compareStages, EXPORT_GIVES, exportGives, ledgerSrc, ledgerViewOf, renderedPage } from '../lib/ledger-view.ts';
 import { parsePage, remember } from '../lib/memory.ts';
-import { projectNames, ruleHas } from '../lib/projects.ts';
-import { bindTable, historyRun } from '../lib/spec.ts';
+import { mayNameOthers, projectNames } from '../lib/projects.ts';
+import { bindTable, headerText, historyRun, tableSpec } from '../lib/spec.ts';
 import { proseLines } from './front-matter.ts';
 import { queueReserved, queueTable, taskTables } from './plans-stage.ts';
 import { bare, ident, sectionSpan, stageLetters, stageStreams, typedRows } from './stage-read.ts';
-import { checkOverview, checkStagePages, currentStatusPages, type StageRead } from './stage-pages.ts';
+import { checkOverview, checkStagePages, currentStatusPages, STATUS_NOTE_LIMIT, type StageRead } from './stage-pages.ts';
 import { checkLedger, LEDGER } from './id-ledger.ts';
 
 /** A project in the stage format. */
@@ -93,10 +96,6 @@ export interface StageProject {
   streams: string;
   /** Its retired ID ledger, checked against LEDGER_SHA256 (sources/id-ledger.ts). */
   ledger?: string;
-  /** The depth limit when its delivery plan plans/<p>.md is not read. */
-  depthLimit: number;
-  /** How messages name the depth guardrail of the delivery plan. */
-  depthRule: string;
   /** Pages that keep cancelled IDs besides the stage plans: the path and the heading of the section. */
   cancelledTables: readonly { path: string; heading: string; depth: number }[];
   /** Whether a dependency cell names only this project's IDs (cross-project prerequisites in the criteria). */
@@ -112,12 +111,10 @@ export const TASK_COLUMNS = 6;
 export const MILESTONE_COLUMNS = 3;
 export const CANCELLED_COLUMNS = 4;
 export const CHECKPOINT_COLUMNS = 5;
-/** TS-19: a status note links to history instead of narrating it. */
-export const STATUS_NOTE_LIMIT = 300;
 /** Guardrail 2. */
 export const HANDOFF_LIMIT = 3;
-/** The limit of guardrail 9 the delivery plan states. */
-const DEPTH_TEXT = /链深上限为\s*(\d+)/;
+/** A sentence that states the limit of guardrail 9, which the table T63 gives (depthLimit), its number in emphasis or code too. Other numbers beside it are no limit. */
+const DEPTH_TEXT = /链深上限为[\s*`]*(\d+)/g;
 const CHECKPOINT_TAG = /^v\d+\.\d+\.\d+(?:-dev\.\d+)?$/;
 const POSITIONS = /#(\d+)(?:–#(\d+))?/g;
 /** Directories and files where retired IDs are kept (history, decisions, archive, dated research and proposals). */
@@ -133,41 +130,24 @@ const E = '(?![0-9A-Za-z_])';
 const anyReference = () => new RegExp(`${B}([a-z]+)/\\d+\\.\\d+/[${stageLetters()}]\\d{2}(?:/T\\d{2})?${E}`, 'g');
 
 /**
- * The depth limit of guardrail 9 each project had when it was founded, read when its delivery plan is not there, and how
- * messages name the guardrail (the checker's Project; DD-219 moves them to a field, koine/0.3/A02/T01). A project founded
- * later has none: its delivery plan states it ("链深上限为 N"), and without the plan no limit is judged.
- */
-const FOUNDING_DEPTH: Readonly<Record<string, { limit: number; rule: string }>> = {
-  krepi: { limit: 19, rule: 'guardrail 9' },
-  kalyx: { limit: 12, rule: 'the depth guardrail' },
-  kosmo: { limit: 12, rule: 'the depth guardrail' },
-  kyto: { limit: 4, rule: 'the depth guardrail' },
-  koine: { limit: 6, rule: 'the depth guardrail' },
-};
-const NO_DEPTH = { limit: Number.POSITIVE_INFINITY, rule: 'the depth guardrail' };
-
-/**
  * The projects in the stage format, in the key table's order, and what each sets: the founded projects of the key table
- * with the streams of their rows (lib/projects.ts), the depth limit they were founded with (FOUNDING_DEPTH), krepi's
- * retired ID ledger and cancelled IDs before it retired (ADR-0071), kyto's retired IDs (kyma's and its own of other
- * streams are void, ADR-0036), and whether the dependency cells name only the project's own IDs (PROJECT_RULES).
+ * with the streams of their rows (lib/projects.ts), krepi's retired ID ledger and cancelled IDs before it retired
+ * (ADR-0071), kyto's retired IDs (kyma's and its own of other streams are void, ADR-0036), and whether the dependency
+ * cells name only the project's own IDs (its row again, `mayNameOthers`).
  */
 export function stageProjects(): StageProject[] {
   const streams = stageStreams();
-  return projectNames().founded.map(name => {
-    const depth = FOUNDING_DEPTH[name] ?? NO_DEPTH;
-    return {
-      name, streams: streams[name], depthLimit: depth.limit, depthRule: depth.rule,
-      ...(name === 'krepi' ? { ledger: LEDGER, cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }] } : { cancelledTables: [] }),
-      ownDependenciesOnly: !ruleHas('foreignDependencies', name),
-      retired: name === 'kyto' ? [
-        { name: 'kyma', pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
-          reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
-        { name: 'kyto', pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${streams.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
-          reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
-      ] : [],
-    };
-  });
+  return projectNames().founded.map(name => ({
+    name, streams: streams[name],
+    ...(name === 'krepi' ? { ledger: LEDGER, cancelledTables: [{ path: LEDGER, heading: '作废编号', depth: 3 }] } : { cancelledTables: [] }),
+    ownDependenciesOnly: !mayNameOthers(name),
+    retired: name === 'kyto' ? [
+      { name: 'kyma', pattern: new RegExp(`${B}kyma/\\d+\\.\\d+/[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        reason: 'kyma IDs are void since kyma was merged into kyto (ADR-0036); new IDs: progress/history/kyto/2026-11-10-reinstantiation.md' },
+      { name: 'kyto', pattern: new RegExp(`${B}kyto/\\d+\\.\\d+/(?![${streams.kyto}])[A-Z]\\d{2}(?:/T\\d{2})?${E}`, 'g'),
+        reason: 'kyto uses only the E, M and H streams (plans/kyto.md)' },
+    ] : [],
+  }));
 }
 
 /** What the checks count for one project (the checker's <p>_stage… counts; written by batch 2, D3). */
@@ -374,6 +354,46 @@ class PageProse {
     if (!lines && text !== undefined) this.lines.set(path, lines = proseLines(text));
     return lines;
   }
+}
+
+/**
+ * The limit of guardrail 9 the delivery plan at `path` gives: the one row of its table 链深上限 (T63; ADR-0122 decision 13,
+ * 0.4's DD-538). Undefined when it gives none, which is reported and leaves the depth unjudged, and without a report when
+ * the run's spec has no such type (a commit before koine#1847; `spec-type-unread` says so). A sentence of 护栏 before its
+ * subsections that states a number too has to state the same one; the note of the table and the other sections may name
+ * another (the limit of an earlier stage, the one to go back to).
+ */
+function depthLimit(path: string, doc: MdDoc, lines: readonly string[], report: (code: string, message: string, at: At) => void): number | undefined {
+  if (!tableSpec()?.type('T63')) return undefined;
+  const none = 'so the depth is not judged';
+  const tables = doc.tables().filter(t => bindTable(t, 'T63'));
+  if (tables.length === 0) {
+    report('stage-depth-unstated', `${path}: no table ${headerText('T63')} (T63) gives the depth limit of guardrail 9, ${none}; the section #### 链深上限 at the end of 护栏 holds it, one row with a positive integer`, { path });
+    return undefined;
+  }
+  const at = tables[0].line;
+  if (tables.length > 1) {
+    report('stage-depth-unstated', `${path}:${at}: ${tables.length} tables 链深上限 (T63) on lines ${tables.map(t => t.line).join(' and ')}, not one, ${none}`, { path, line: at });
+    return undefined;
+  }
+  const rows = typedRows(doc, ['T63'], false);
+  if (rows.length !== 1) {
+    report('stage-depth-unstated', `${path}:${at}: the table 链深上限 (T63) has ${rows.length} rows, not one, ${none}`, { path, line: at });
+    return undefined;
+  }
+  const [{ line, cells: [stated] }] = rows;
+  if (!/^[1-9]\d*$/.test(stated)) {
+    report('stage-depth-unstated', `${path}:${line}: "${stated}" of the table 链深上限 (T63) is no positive integer, ${none}`, { path, line });
+    return undefined;
+  }
+  const [from, to] = sectionSpan(lines, 3, '护栏') ?? [0, 0];
+  for (let i = from; i < to && !/^#{4,}[ \t]/.test(lines[i]); i++) {
+    for (const [, n] of lines[i].matchAll(DEPTH_TEXT)) {
+      if (Number(n) === Number(stated)) continue;
+      report('stage-depth-differs', `${path}:${i + 1}: the sentence says 链深上限为 ${n}, the table 链深上限 on line ${line} says ${stated}; the table is the limit (T63): leave the number out of the sentence`, { path, line: i + 1 });
+    }
+  }
+  return Number(stated);
 }
 
 /** Check the stage plans and status pages of one project; push its diagnostics, return its counts. */
@@ -719,16 +739,12 @@ function checkProject(p: StageProject, input: StagesInput, docs: ReadonlyMap<str
     }
     return depth.get(id)!;
   };
-  let limit = p.depthLimit;
   const overview = `plans/${name}.md`;
-  if (input.files.has(overview)) {
-    const stated = DEPTH_TEXT.exec(prose.get(overview)!.join('\n'));
-    if (stated) limit = Number(stated[1]);
-    else report('stage-depth-unstated', `${overview}: ${p.depthRule} does not state the dependency depth limit (链深上限为 N)`, { path: overview });
-  }
+  const delivery = docs.get(overview);
+  const limit = delivery && depthLimit(overview, delivery, prose.get(overview)!, report);
   let longest = 0;
   if (!cyclic) for (const t of tasks) longest = Math.max(longest, chain(t));
-  if (longest > limit) {
+  if (limit !== undefined && longest > limit) {
     const first = (xs: readonly string[]) => xs.reduce((best, x) => (chain(x) > chain(best) ? x : best));
     const critical = [first(sorted(tasks))];
     for (;;) {

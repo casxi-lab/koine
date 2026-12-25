@@ -15,7 +15,9 @@
 // the start time again: only the same start counts. A process that is gone, or another one now under
 // that pid, is refused (`peer-gone`), also when its directory could not be read because it left (the
 // start is read again then too); a working directory that cannot be read otherwise is refused with the
-// reason (`peer-cwd`, the helper stopped among them). The connection is accepted paused
+// reason: `peer-cwd` (the helper stopped among them), or `peer-cwd-timeout` when the helper is there and
+// did not answer (`CwdTimeout`, DD-528): the same request may pass a moment later, and nothing of it was
+// read, so the writing tool sends it again by itself (ledger/write/client.ts). The connection is accepted paused
 // (`pauseOnConnect`): not a byte is read off it until the directory is known or the peer refused, and
 // the request is read only then and handed over with that directory; a `cwd` in the request is not
 // read. Whether the connection has ended is never read off the stream. What this does not hold against
@@ -42,11 +44,14 @@ import { ProcGone, type NativeProc } from './proc.ts';
 export interface PeerCred { uid: number; gid: number; pid: number }
 export type ReadPeer = (fd: number) => PeerCred;
 
+/** The working directory was not told in time (cwd.ts): asked again it may be. */
+export class CwdTimeout extends Error {}
+
 /** What the agent reads of the peer process (koine/0.3/A05/T03 D3; ledger/agent/cwd.ts peerProcess). */
 export interface PeerProcess {
   /** Its start time, synchronously (an opaque value; `ProcGone` when it is not there or has exited). */
   started(pid: number): string;
-  /** Its working directory (through the working-directory helper). */
+  /** Its working directory (through the working-directory helper); `CwdTimeout` when that does not answer. */
   cwd(pid: number): Promise<string>;
 }
 
@@ -191,7 +196,7 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
           // the start cannot be read either: the directory's reason stands
         }
         if (now !== 'same') return refuse('peer-gone', `${left(now)}: its working directory was not read (${(e as Error).message})`);
-        return refuse('peer-cwd', `the working directory of pid ${pid} cannot be read: ${(e as Error).message}`);
+        return refuse(e instanceof CwdTimeout ? 'peer-cwd-timeout' : 'peer-cwd', `the working directory of pid ${pid} cannot be read: ${(e as Error).message}`);
       }
       let now: 'same' | 'gone' | 'another';
       try {

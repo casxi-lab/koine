@@ -151,7 +151,8 @@ def drain(semaphore):
 class Served:
     """The listeners with a run table, on free ports, serving until stop()."""
 
-    def __init__(self, root, ledger=None, secret=HOOKS_KEY, repos=(REPO, OTHER), waiter=None, **options):
+    def __init__(self, root, ledger=None, secret=HOOKS_KEY, repos=(REPO, OTHER), waiter=None, mac=None,
+                 **options):
         root = Path(root)
         (root / "site").mkdir(exist_ok=True)
         (root / "site" / "index.html").write_text("<!doctype html><title>atlas</title>")
@@ -174,7 +175,7 @@ class Served:
         self.runs = runs
         self.servers = make_servers(Site(root / "site"), self.store, TOKEN, COMMIT, port=0, upload_port=0, hooks_port=0,
                                     log=self.logs.append, ledger=ledger, ledger_token=LEDGER_TOKEN if ledger else None,
-                                    inbound=self.inbound)
+                                    inbound=self.inbound, mac=mac)
         self.pages, self.upload = self.servers[:2]
         self.hooks = self.servers[2] if len(self.servers) > 2 else None
         self.pool = ThreadPoolExecutor(8)

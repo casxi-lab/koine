@@ -100,8 +100,8 @@ min_free_gib = 50
 pack_headroom_gib = 20
 restore_headroom_gib = 50
 short_max_mib = 2048           # a part up to this size runs on heavy.sh --short
-short_max_files = 50000        # plan, its citation scan, removal: --short up to this many files
-plan_short_max_gib = 4         # plan and its citation scan: --short up to this many GiB too
+short_max_files = 50000        # plan, citation scan, removal: --short up to this many files
+plan_short_max_gib = 4         # plan, citation scan (so removal): --short up to this many GiB too
 restore_heavy_gib = 1
 restore_confirm_gib = 5
 retrieval_usd_per_gib = 0.17
@@ -123,6 +123,8 @@ result_globs = ["cleanup-result.json", "result.txt", "*result*.json", "RESULT*"]
 artifact_globs = ["projects/*/artifacts"]
 memory_globs = ["~/.claude/projects/*/memory", "~/.claude-*/projects/*/memory"]
 repo_globs = ["projects/*/repos/*"]
+# not fetched, scanned at the origin/main they have: the remote is gone (DD-553)
+unfetched_repos = ["projects/calculator/repos/kyma"]
 k4_repos = ["projects/calculator/repos/koine", "projects/code/repos/homelab"]
 skip_paths = ["projects/calculator/artifacts/archive-offload-design",
               "projects/calculator/artifacts/archive-offload"]

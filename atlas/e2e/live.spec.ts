@@ -1,12 +1,12 @@
 // The page on its live channel (src/data/live.ts): the live strip of the top bar and the mark on the
-// refresh button. GET /api/live is stubbed here: each request of the page is held until the case answers
-// it, as the server holds one with nothing new. The ledger is the samples' (tests/fixtures/ledger/).
+// refresh button. The case answers GET /api/live (./channel.ts). The ledger is the samples' (tests/fixtures/ledger/).
 
 import { readFileSync } from 'node:fs';
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { replay, type LedgerEvent } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { Core } from '../shared/model.ts';
+import { after, BUILD, Channel, mark } from './channel.ts';
 import { expect, test } from './quiet.ts';
 
 const read = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
@@ -17,43 +17,13 @@ const core = () => (coreCache ??= read<Core>('public/data/core.json'));
 /** The commit of koine's main the bundle was made from, as the strip shows it. */
 const main = () => core().repos.find(r => r.key === 'casxi-build')!.head.slice(0, 7);
 
-const BUILD = 'a'.repeat(40);
 const OTHER_BUILD = 'b'.repeat(40);
-const mark = (n: number) => `${'0'.repeat(16)}.${n}`;
-/** The query of a page that holds `seq` and the n-th mark. */
-const after = (seq: number, n = 1) => `?after=${seq}&mark=${mark(n)}`;
 /** The answer to a load from the top at `seq`. */
 const top = (seq: number, o: Record<string, unknown> = {}) => ({
   build: BUILD, mark: mark(1), topics: {}, seq, hash: events[seq - 1].hash, at: events[seq - 1].at, spec, projection: replay(spec, events.slice(0, seq)), ...o,
 });
 /** The answer that brings the events after `from` up to `to`. */
 const more = (from: number, to: number, o: Record<string, unknown> = {}) => ({ build: BUILD, mark: mark(1), events: events.slice(from, to), topics: {}, ...o });
-
-/** The server's side of /api/live for one page: the one request the page has waiting. */
-class Channel {
-  /** How many requests the page has made. */
-  count = 0;
-  private held: Route | undefined;
-
-  async open(page: Page) {
-    await page.route(url => url.pathname.endsWith('/api/live'), route => {
-      this.count++;
-      this.held = route;
-    });
-  }
-
-  private query(): string {
-    return this.held ? new URL(this.held.request().url()).search : 'no request';
-  }
-
-  /** The waiting request, once the page has made one with this query ('' loads from the top); the case answers it. */
-  async asked(query: string): Promise<Route> {
-    await expect.poll(() => this.query()).toBe(query);
-    const route = this.held!;
-    this.held = undefined;
-    return route;
-  }
-}
 
 /** The page after its first load from the top, at event 70; `seq`: the number the server gives for it. */
 async function follow(page: Page, path = '/', seq = 70) {
@@ -63,6 +33,8 @@ async function follow(page: Page, path = '/', seq = 70) {
   await (await channel.asked('')).fulfill({ json: top(70, { seq }) });
   const strip = page.getByTestId('live-strip').filter({ visible: true });
   await expect(strip.getByTestId('live-strip-seq')).toHaveText(String(seq));
+  // The request for the last events, which the strip does not use. Those of another `seq` do not fit: the page goes on without.
+  await (await channel.asked(after(Math.max(0, seq - 500)))).fulfill({ json: more(0, 70) });
   return { channel, strip, button: page.getByTestId('refresh-button').filter({ visible: true }) };
 }
 

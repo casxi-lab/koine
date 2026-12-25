@@ -3,7 +3,7 @@
 // (`npm run -s ledger:review`, ledger/review/main.ts), which the workflow
 // .github/workflows/ledger-review.yml runs every 6 hours and the pusher runs when `ledger` holds a new
 // export, at most every 3 hours and beside its updates of the site (OD-D279 question 4). It reads a koine clone: main (its tree and first-parent history),
-// the export branch `ledger` (its tree), and the names of the remote's refs; nothing else.
+// the export branch `ledger` (its tree), and the remote's refs (their names and the commits they name); nothing else.
 //
 // 1. Chain and signatures (row 58): the branch loads as the export loads it (ledger/export/branch.ts),
 //    then every event from seq 1 is verified as the export verifies it (ledger/export/verify.ts): the
@@ -38,6 +38,13 @@
 //    request (open, merged or closed: `refs/pull/<n>/head`); a tag when a checkpoint record of koine on
 //    main (`kind: checkpoint`, `tag: koine@<name>` or `casxi-build@<name>`) names it. Each other one is
 //    a warning; the run does not fail on it.
+// 6. Moved tags (koine/0.4/A05/T01, 0.3's DD-238): the commit a tag names on the remote (an annotated tag's
+//    by its `^{}` line, a lightweight one's its own) is the one its checkpoint record gives, `commit:
+//    koine@<commit>` or `casxi-build@<commit>`, of which the record writes the first 7 digits or more. Of
+//    a tag with several records (tagged again), the one merged last counts. A tag that names another commit
+//    is a warning, like the refs of 5: someone has to look, but the ledger is not wrong by it, and a tag
+//    made again reads so until its new record is merged. A record without `commit`, or with one of another
+//    form, says nothing of the tag.
 //
 // Diagnostics (row 63) have the extractor's form (shared/model.ts Diagnostic), code `ledger-…`: the
 // workflow logs them, and the pusher hands its run's to the extractor (`npm run sync -- --ledger-review
@@ -61,6 +68,7 @@ import { execWithin } from '../exec.ts';
 import { importAt } from '../import/importer.ts';
 import { tableSpecOf } from '../import/read.ts';
 import { catFile, GitTree, listedBlobs } from '../import/tree.ts';
+import { AddOrder } from '../plan.ts';
 import { digestOf } from '../rebuild.ts';
 import type { Held } from '../reconcile/decide.ts';
 import { CliGit, GitReadError } from '../reconcile/git.ts';
@@ -84,6 +92,7 @@ export const REVIEW_CODES = {
   reread: 'ledger-review-reread',
   refs: 'ledger-review-refs',
   unexpectedRef: 'ledger-review-unexpected-ref',
+  movedTag: 'ledger-review-moved-tag',
 } as const;
 
 /** One line of `git ls-remote`: a commit (or tag object) and its ref. */
@@ -98,6 +107,8 @@ const IMPORT_COMMIT_ID = /^(?:ig|ic)-([0-9a-f]{12})-/;
 const SOURCE = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40}):([^:\s][^:]*):([1-9][0-9]*)(?:[-–]([1-9][0-9]*))?$/;
 /** The repository keys that name koine (the table spec's 仓库键表: the old key and the new). */
 const KOINE_KEYS = new Set([BUILD, 'koine']);
+/** The commit of a checkpoint record (`commit`): the repository key and 7–40 hex digits. */
+const RECORD_COMMIT = /^([a-z][a-z0-9-]*)@([0-9a-f]{7,40})$/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -142,7 +153,7 @@ export const MERGE_QUEUE_BRANCH = /^gh-readonly-queue\/main\/pr-([0-9]+)-[0-9a-f
  * pull request's head, a tag no checkpoint record names (`tags`). Peeled tag lines (`^{}`) and other
  * namespaces are not read.
  */
-export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<string>): RemoteRef[] {
+export function unexpectedRefs(refs: readonly RemoteRef[], tags: Pick<ReadonlySet<string>, 'has'>): RemoteRef[] {
   const heads = new Set(refs.filter(r => /^refs\/pull\/[0-9]+\/head$/.test(r.ref)).map(r => r.sha));
   const prs = new Set(refs.flatMap(r => /^refs\/pull\/([0-9]+)\/head$/.exec(r.ref)?.[1] ?? []));
   const queued = (name: string) => { const m = MERGE_QUEUE_BRANCH.exec(name); return m !== null && prs.has(m[1]); };
@@ -158,19 +169,45 @@ export function unexpectedRefs(refs: readonly RemoteRef[], tags: ReadonlySet<str
   return out;
 }
 
-/** The tags koine's checkpoint records on main name (`kind: checkpoint`, `tag: <koine key>@<name>`); a record git does not read throws a GitReadError. */
-export async function expectedTags(repo: string, main: string): Promise<Set<string>> {
+/** What a tag's checkpoint record says: its path, and the commit it gives (7–40 hex digits), if it gives one of koine. */
+export interface TagRecord { record: string; commit?: string }
+
+/**
+ * The remote's tags that name another commit than their checkpoint record gives (`tags`), each with that commit: an
+ * annotated tag's its `^{}` line's, a lightweight one's its own.
+ */
+export function movedTags(refs: readonly RemoteRef[], tags: ReadonlyMap<string, TagRecord>): { name: string; at: string; record: string; commit: string }[] {
+  const at = new Map(refs.map(r => [r.ref, r.sha]));
+  return [...tags].flatMap(([name, { record, commit }]) => {
+    const sha = at.get(`refs/tags/${name}^{}`) ?? at.get(`refs/tags/${name}`);
+    return sha === undefined || commit === undefined || sha.startsWith(commit) ? [] : [{ name, at: sha, record, commit }];
+  });
+}
+
+/**
+ * The tags koine's checkpoint records on main name (`kind: checkpoint`, `tag: <koine key>@<name>`), each with its record,
+ * of several the one merged last (by name within a merge); a record git does not read throws a GitReadError.
+ */
+export async function expectedTags(repo: string, main: string): Promise<Map<string, TagRecord>> {
   const tree = new GitTree(repo, main);
   const paths = [...new Set((await tree.grep('^kind:[[:space:]]*["\']?checkpoint["\']?[[:space:]]*$', ['progress/history'])).map(l => l.path))];
   const texts = await tree.readMany(paths);
-  const out = new Set<string>();
-  for (const text of texts.values()) {
+  const byTag = new Map<string, TagRecord[]>();
+  for (const [record, text] of texts) {
     const head = readHead(text);
     if (head?.kind !== 'checkpoint' || typeof head.tag !== 'string') continue;
     const at = head.tag.indexOf('@');
-    if (at > 0 && KOINE_KEYS.has(head.tag.slice(0, at))) out.add(head.tag.slice(at + 1));
+    if (at <= 0 || !KOINE_KEYS.has(head.tag.slice(0, at))) continue;
+    const m = RECORD_COMMIT.exec(typeof head.commit === 'string' ? head.commit : '');
+    const name = head.tag.slice(at + 1);
+    byTag.set(name, [...(byTag.get(name) ?? []), { record, ...(m && KOINE_KEYS.has(m[1]) ? { commit: m[2] } : {}) }]);
   }
-  return out;
+  const again = [...byTag.values()].filter(rs => rs.length > 1).flat().map(r => r.record);
+  const ranks = again.length > 0 ? await new AddOrder(repo).at(main, again) : new Map<string, number>();
+  // `…-v0.1.0.md` before `…-v0.1.0-retag.md`: the names are compared without their ending
+  const stem = (r: TagRecord) => r.record.slice(0, -'.md'.length);
+  const merged = (a: TagRecord, b: TagRecord) => (ranks.get(a.record) ?? -1) - (ranks.get(b.record) ?? -1) || (stem(a) < stem(b) ? -1 : 1);
+  return new Map([...byTag].map(([name, rs]) => [name, rs.sort(merged).at(-1)!]));
 }
 
 const numerator = (v: string) => /^([0-9]+)\/[0-9]+$/.exec(v)?.[1] ?? v;
@@ -370,20 +407,24 @@ export async function review(o: ReviewOptions): Promise<ReviewResult> {
   } else {
     out.counts.refs = o.refs.length;
     // A checkpoint record git does not read may name any of the tags: none is told unexpected (koine/0.3/A05/T09 D3).
-    let tags: Set<string> | undefined;
+    let tags: Map<string, TagRecord> | undefined;
     try {
       tags = await expectedTags(repo, main);
     } catch (e) {
       if (!(e instanceof GitReadError)) throw e;
       d.push(diag('error', REVIEW_CODES.refs, `the checkpoint records of koine on main ${at8} cannot be read, so no tag is judged: ${e.message}`));
     }
-    const bad = unexpectedRefs(tags ? o.refs : o.refs.filter(r => !r.ref.startsWith('refs/tags/')), tags ?? new Set());
+    const bad = unexpectedRefs(tags ? o.refs : o.refs.filter(r => !r.ref.startsWith('refs/tags/')), tags ?? new Map());
     out.counts.unexpected = bad.length;
     for (const r of bad) {
       const tag = r.ref.startsWith('refs/tags/');
       d.push(diag('warning', REVIEW_CODES.unexpectedRef, tag
         ? `the tag ${r.ref.slice('refs/tags/'.length)} (${r.sha.slice(0, 8)}) is named by no checkpoint record of koine on main ${at8}`
         : `the branch ${r.ref.slice('refs/heads/'.length)} (${r.sha.slice(0, 8)}) is neither main nor ledger, and its tip is no pull request's head`));
+    }
+    // 6. Moved tags (DD-238).
+    for (const t of movedTags(o.refs, tags ?? new Map())) {
+      d.push(diag('warning', REVIEW_CODES.movedTag, `the tag ${t.name} names ${t.at.slice(0, 8)} on the remote, not the commit ${t.commit} its checkpoint record gives`, { repo: BUILD, path: t.record, sha: main }));
     }
   }
 

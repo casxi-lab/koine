@@ -688,7 +688,8 @@ class Stopping(LiveCase):
                 return
             try:
                 port = int(re.search(r"pages on 127\.0\.0\.1:([0-9]+)", lines[-1])[1])
-                mark = get(port).value["mark"]
+                first = get(port).value
+                got["topics"], mark = first["topics"], first["mark"]
                 request = threading.Thread(target=lambda: got.update(answer=get(port, f"?after=3&mark={mark}")))
                 request.start()
                 got["held"] = waiting.wait(LIMIT)
@@ -712,6 +713,9 @@ class Stopping(LiveCase):
             beside.join(LIMIT)
         self.assertEqual((got["held"], following, lines[-1]), (True, [False], "stopped"))
         self.assertEqual((got["answer"].status, got["answer"].value["events"]), (200, []))
+        # The two topics of signals.py are there for the first page, and their threads are gone.
+        self.assertEqual((got["topics"]["github"], got["topics"]["mac"]["state"]), ({"state": "empty"}, "unknown"))
+        self.assertEqual({t.name for t in threading.enumerate()} & {"github-topic", "mac-topic"}, set())
 
 
 class Stored(LiveCase):

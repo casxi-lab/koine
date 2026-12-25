@@ -1,13 +1,14 @@
-// Overview (/), project pages and version pages on the real bundle: render without console errors
+// Overview (/), project pages and version pages, without a ledger (with one: board.spec.ts): render without console errors
 // or sideways scroll (desktop 1440×900, phone 390×844, light and dark), show the facts the brief
-// asks for (freshness, project cards with slots, R stages, the 7-day window, registers; version
-// tracks, milestones, checkpoints, relations, burn-up, scope items), link through to the entity
-// pages and keep view state in the URL. Screenshots: <output folder>/screens/overview-<name>-<project>-<theme>.png.
+// asks for (the 7-day window and the headline figures of the overview; version tracks, milestones,
+// relations, burn-up, scope items), link through to the entity pages and keep view state in the URL.
+// Frozen projects and versions, which the fixture bundle does not have, are in tests/site (format-asof, marks-phase,
+// overview-total, project-version). Screenshots: <output folder>/screens/overview-<name>-<project>-<theme>.png.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import type { Core, Project, Timeline } from '../shared/model.ts';
+import type { Core, Entity, EntityKind, Finding, Timeline } from '../shared/model.ts';
 import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -16,6 +17,9 @@ function core(): Core {
   coreCache ??= JSON.parse(readFileSync(`${ROOT}public/data/core.json`, 'utf8')) as Core;
   return coreCache;
 }
+
+/** An entity of the bundle. */
+const one = <K extends EntityKind>(id: string, kind: K) => core().entities.find(e => e.id === id && e.kind === kind) as Extract<Entity, { kind: K }>;
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -26,19 +30,10 @@ const PAGES: [name: string, path: string][] = [
   ['home-asof', '/?asof=2026-11-08'],
   ['home-asof-1105', '/?asof=2026-11-05'],
   ['home-30d', '/?p=30d'],
-  ['version-cas05-asof', `${entityPath('cas@0.5')}?asof=2026-11-04`],
   ['project-krepi', entityPath('krepi')],
   ['project-kalyx', entityPath('kalyx')],
-  ['project-kyto', entityPath('kyto')],
-  ['project-system', entityPath('system')],
-  ['project-kamp', entityPath('kamp')],
-  ['project-build', entityPath('build')],
   ['version-krepi01', entityPath('krepi@0.1')],
-  ['version-kalyx01', entityPath('kalyx@0.1')],
-  ['version-kosmo01', entityPath('kosmo@0.1')],
   ['version-krepi02', entityPath('krepi@0.2')],
-  ['version-kosmo06', entityPath('kosmo@0.6')],
-  ['version-kyto02', entityPath('kyto@0.2+')],
 ];
 
 function watchErrors(page: Page): string[] {
@@ -91,56 +86,28 @@ for (const theme of THEMES) {
   }
 }
 
-test('overview shows freshness, project cards, stages and registers', async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto('/');
-  await settle(page);
-  const fresh = page.getByTestId('freshness');
-  await expect(fresh).toContainText('casxi-build');
-  await expect(fresh.locator('a[href*="/commit/"]').first()).toHaveText(/^[0-9a-f]{7}$/);
-
-  for (const p of ['krepi', 'kosmo', 'kalyx', 'kyto']) {
-    const card = page.locator(`[data-project-card="${p}"]`);
-    await expect(card).toBeVisible();
-    await expect(card.getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first()).toBeVisible();
-  }
-  // krepi's active slots with their 下一步 text, and the blocked F00/T04.
-  const krepi = page.locator('[data-project-card="krepi"]');
-  await expect(krepi.locator('[data-slot]').first()).toBeVisible();
-  await expect(krepi.locator('[data-slot="krepi/0.1/F00/T04"]')).toBeVisible();
-
-  await expect(page.locator('[data-stage]')).toHaveCount(7);
-  await expect(page.locator('[data-frozen]')).toHaveCount(3);
-  await expect(page.locator('[data-od]').first()).toBeVisible();
-  await expect(page.locator('[data-findings="krepi"]')).toBeVisible();
-  await expect(page.locator('[data-pr]').first()).toBeVisible();
-  await expect(page.locator('[data-kpi]')).toHaveCount(7);
-  expect(errors).toEqual([]);
-});
-
 // The logo draws a stripe per founded project from the first page on. The shell is drawn before the bundle is read
 // (src/main.tsx does not wait for it) and the founded projects come from the bundle (shared/config.ts
 // configureProjects), so the stripes follow the bundle once it is in, with no navigation. The bundle is served with one
-// more founded project, a repository-only one of its projects, as founding it would add (OD-D359).
+// more founded project, one no style is written for, as founding it would add (OD-D359).
 test('logo draws a stripe per founded project on the first page', async ({ page }) => {
   const errors = watchErrors(page);
   const founded = core().ids?.founded ?? [];
   expect(founded.length).toBeGreaterThan(0);
-  const added = core().entities.find((e): e is Project => e.kind === 'project' && e.state === 'repo-only' && !founded.includes(e.id));
-  expect(added, 'a repository-only project in the bundle').toBeDefined();
+  const added = 'demo';
   await page.route('**/data/core.json', async route => {
     const response = await route.fetch();
     const served = (await response.json()) as Core;
-    await route.fulfill({ response, json: { ...served, ids: { ...served.ids, founded: [...founded, added!.id] } } });
+    await route.fulfill({ response, json: { ...served, ids: { ...served.ids, founded: [...founded, added] } } });
   });
   await page.goto('/');
   await settle(page);
-  // The sidebar's logo and the top bar's (one of them is hidden at each size); the stripes are the spans of its bar.
+  // The sidebar's logo and the top bar's (one of them is hidden at each size); the stripes are the spans of the bar in its mark.
   const logos = page.locator('a[aria-label="atlas 总览"]');
   await expect(logos).toHaveCount(2);
-  for (const logo of await logos.all()) await expect(logo.locator('span.absolute > span')).toHaveCount(founded.length + 1);
-  // Its label is its key, as the five's (OD-D429), not its entity's displayName.
-  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added!.id} 的当前版本`);
+  for (const logo of await logos.all()) await expect(logo.locator('span[aria-hidden] > span > span')).toHaveCount(founded.length + 1);
+  // Its label is its key, as the five's (OD-D429).
+  await expect(page.getByText(/ 的当前版本$/).first()).toContainText(`、${added} 的当前版本`);
   expect(errors).toEqual([]);
 });
 
@@ -170,73 +137,49 @@ test('project card opens the project, version and task pages', async ({ page }) 
 
 test('project page shows the version track, current milestones and registers', async ({ page }) => {
   const errors = watchErrors(page);
+  const { versions, currentVersion } = one('krepi', 'project');
   await page.goto(entityPath('krepi'));
   await settle(page);
   const track = page.getByTestId('version-track');
-  const nodes = track.locator('[data-track-node]');
-  await expect(nodes).toHaveCount(6); // casxi-system + krepi 0.1–0.5
-  await expect(nodes.first()).toHaveAttribute('data-track-node', 'system');
-  await expect(track.locator('[data-current="true"]')).toHaveAttribute('data-track-node', 'krepi@0.1');
-  // Open milestones by default; 全部 in the URL shows all 19.
-  const cards = page.locator('#current [data-milestone]');
-  const open = await cards.count();
+  await expect(track.locator('[data-track-node]')).toHaveCount(versions.length);
+  await expect(track.locator('[data-current="true"]')).toHaveAttribute('data-track-node', currentVersion!);
+  // The unfinished milestones by default; 全部 in the URL shows all.
   await page.locator('#current').getByRole('radio', { name: /全部/ }).click();
   await expect(page).toHaveURL(/[?&]ms=all/);
-  await expect(cards).toHaveCount(19);
-  expect(open).toBeLessThanOrEqual(19); // krepi 0.1 has no completed milestone yet
+  await expect(page.locator('#current [data-milestone]')).toHaveCount(one(currentVersion!, 'version').milestones.length);
   await expect(page.getByTestId('project-adrs').locator('li').first()).toBeVisible();
   await expect(page.locator('#registers')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('frozen project names its freeze point and successor', async ({ page }) => {
-  await page.goto(entityPath('cas'));
-  await settle(page);
-  await expect(page.locator('main')).toContainText('冻结于');
-  await expect(page.locator('main')).toContainText('f2d2fba');
-  await expect(page.locator('main a[href="/e/kalyx"]').first()).toBeVisible();
-});
-
-test('version page: stream filter, relation details, burn-up table and scope filter', async ({ page }) => {
-  const errors = watchErrors(page);
+test('version page: the stream of the milestones and the burn-up table are kept in the URL', async ({ page }) => {
+  // The bundle has the milestones of one stream only; it is served with one of another.
+  await page.route('**/data/core.json', async route => {
+    const response = await route.fetch();
+    const served = (await response.json()) as Core;
+    await route.fulfill({ response, json: { ...served, entities: served.entities.map(e => (e.id === 'krepi/0.1/F01' ? { ...e, stream: 'V' } : e)) } });
+  });
   await page.goto(entityPath('krepi@0.1'));
   await settle(page);
-  await expect(page.locator('#milestones [data-milestone]')).toHaveCount(19);
-  await page.locator('#milestones').getByRole('radio', { name: /^V/ }).click();
-  await expect(page).toHaveURL(/[?&]stream=V/);
-  await expect(page.locator('#milestones [data-milestone]')).toHaveCount(12); // V00–V11
-
-  // The kyto 0.1 → krepi 0.1 criterion-level summary expands into exactly its edges.
-  const sum = core().edges.find(e => e.aggregate && e.kind === 'criterion-prereq' && e.from === 'kyto@0.1' && e.to === 'krepi@0.1');
-  if (sum) {
-    const agg = page.locator('[data-relation="criterion-prereq:in:kyto@0.1"]');
-    await agg.getByRole('button', { name: new RegExp(`${sum.aggregate!.count} 条`) }).click();
-    await expect(agg.getByTestId('relation-details').locator('li')).toHaveCount(sum.aggregate!.count);
-  }
-
+  const stream = page.locator('#milestones').getByRole('radio', { name: 'V' });
+  await stream.click();
+  // Drawn, not only in the URL: the next choice is added to the parameters the page was last drawn with.
+  await expect(stream).toBeChecked();
   await page.locator('#burnup').getByRole('radio', { name: '表格' }).click();
   await expect(page).toHaveURL(/[?&]bv=table/);
-  await expect(page.getByTestId('burnup-table')).toBeVisible();
-
-  await page.goto(entityPath('kosmo@0.1'));
+  await page.reload();
   await settle(page);
-  const scope = page.getByTestId('scope-items');
-  await expect(scope.locator('[data-scope]').first()).toBeVisible();
-  expect(await scope.locator('[data-scope]').count()).toBeLessThan(76);
-  await scope.getByRole('button', { name: /显示全部 76 个条目/ }).click();
-  await expect(page).toHaveURL(/[?&]sall=1/);
-  await scope.getByPlaceholder(/筛选/).fill('Wayland');
-  await expect(page).toHaveURL(/[?&]sq=Wayland/);
-  await expect(scope.locator('[data-scope]').first()).toContainText(/Wayland/);
-  expect(errors).toEqual([]);
+  await expect(page.getByTestId('burnup-table')).toBeVisible();
+  await expect(page.locator('#milestones [data-milestone]')).toHaveCount(1);
+  await expect(page.locator('#milestones [data-milestone="krepi/0.1/F01"]')).toBeVisible();
 });
 
 test('future version lists its target-scope items and relations', async ({ page }) => {
-  await page.goto(entityPath('kosmo@0.4'));
+  await page.goto(entityPath('krepi@0.2'));
   await settle(page);
-  await expect(page.locator('main h1')).toHaveText('kosmo 0.4');
-  await expect(page.getByTestId('scope-items').locator('[data-scope]').first()).toBeVisible();
-  await expect(page.locator('[data-relation="pairs:out:krepi@0.2"]')).toBeVisible();
+  await expect(page.locator('main h1')).toHaveText('krepi 0.2');
+  await expect(page.getByTestId('scope-items').locator('[data-scope]')).toHaveCount(one('krepi@0.2', 'version').scopeItems.length);
+  await expect(page.locator('[data-relation="sequence:in:krepi@0.1"]')).toBeVisible();
 });
 
 test('as-of day re-evaluates the overview and the version page', async ({ page }) => {
@@ -244,21 +187,18 @@ test('as-of day re-evaluates the overview and the version page', async ({ page }
   await page.goto('/?asof=2026-11-08');
   await settle(page);
   await expect(page.getByTestId('freshness')).toContainText('2026-11-08');
-  const krepi = page.locator('[data-project-card="krepi"]');
-  await expect(krepi.getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first()).not.toHaveAttribute('aria-label', /已完成 20 \/ 共 84/);
+  // kalyx 0.2 closed the first of its two tasks on 11-09.
+  const progress = page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 \d+ \/ 共 \d+/ }).first();
+  await expect(progress).toHaveAttribute('aria-label', /已完成 0 \/ 共 2/);
   await expect(page.getByTestId('week')).toContainText('11月2日 – 11月8日');
+  await page.goto('/');
+  await settle(page);
+  await expect(progress).toHaveAttribute('aria-label', /已完成 1 \/ 共 2/);
   await page.goto(`${entityPath('krepi@0.1')}?asof=2026-11-08`);
   await settle(page);
   await expect(page.locator('#burnup')).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-/** "今天", "昨天", "n 天前" or the date: a day measured from the as-of day (src/lib/format.ts relativeAt). */
-function relDayFrom(day: string, asOf: string): string {
-  const n = Math.round((Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
-  return n === 0 ? '今天' : n === 1 ? '昨天' : n > 1 && n < 14 ? `${n} 天前` : day;
-}
-const laDay = (t: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 
 test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
   // data-registers-2: 阻塞 opened a list of 116 tasks (the list's 待依赖 flag); 完成 included cancelled rows.
@@ -316,7 +256,6 @@ test('总计完成 sums every version of the active projects and lists exactly t
   const errors = watchErrors(page);
   expect(active().length).toBeGreaterThan(0);
   const want = totalOf();
-  const byId = new Map(core().entities.map(e => [e.id, e as unknown as { phase?: string; counts?: Tally }]));
   // Beside 当前版本完成, which stays.
   await page.goto('/');
   await settle(page);
@@ -342,26 +281,13 @@ test('总计完成 sums every version of the active projects and lists exactly t
   await settle(page);
   await expect(page.getByTestId('task-count')).toContainText(`显示 ${want.total} /`);
   await expect(page.getByTestId('task-count')).not.toContainText('含已取消');
-  // A closed version is counted, and the list shows its tasks.
-  const closed = want.versions.filter(v => byId.get(v)?.phase === 'done');
-  for (const v of closed) {
-    await page.goto(`/tasks?v=${encodeURIComponent(v)}&w=${COUNTED.map(encodeURIComponent).join(',')}`);
-    await settle(page);
-    await expect(page.getByTestId('task-count')).toContainText(`显示 ${byId.get(v)!.counts!.total} /`);
-  }
-  // A frozen or archived project's versions are not, though they have counted rows.
-  const frozen = core().entities
-    .filter(e => e.kind === 'project' && ['frozen', 'archived'].includes((e as unknown as { state: string }).state))
-    .flatMap(e => (e as unknown as { versions: string[] }).versions)
-    .filter(v => (byId.get(v)?.counts?.total ?? 0) > 0);
-  expect(frozen.length).toBeGreaterThan(0);
-  expect(url.searchParams.get('v')!.split(',').filter(v => frozen.includes(v))).toEqual([]);
+  // (That closed versions are counted and frozen projects' are not: tests/site/overview-total.test.ts.)
   expect(errors).toEqual([]);
 });
 
 test('总计完成 as of a past day counts that day and its list agrees', async ({ page }) => {
   const errors = watchErrors(page);
-  const day = '2026-11-20';
+  const day = '2026-11-05';
   const want = totalOf(day);
   await page.goto(`/?asof=${day}`);
   await settle(page);
@@ -377,81 +303,19 @@ test('总计完成 as of a past day counts that day and its list agrees', async 
   expect(errors).toEqual([]);
 });
 
-test('as-of day: predecessors and relative times follow that day', async ({ page }) => {
-  // data-timeline-2: kyma did not exist on 11-05; casxi-cas was frozen only on 11-05.
-  await page.goto('/?asof=2026-11-05');
+test('version page: a past day with the findings registered by then; its owner decisions', async ({ page }) => {
+  const day = '2026-11-08';
+  const findings = core().entities.filter((e): e is Finding => e.kind === 'finding' && e.version === 'krepi@0.1');
+  const then = findings.filter(f => f.day! <= day);
+  expect(then.length).toBeLessThan(findings.length);
+  await page.goto(`${entityPath('krepi@0.1')}?asof=${day}`);
   await settle(page);
-  // Listed as not founded yet (its first source is 11-08), not as 已归档.
-  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'absent');
-  await expect(page.locator('[data-frozen="kyma"]')).toContainText('尚未立项');
-  await expect(page.locator('[data-frozen="kyma"]')).not.toContainText('已归档');
-  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'yes');
-  // Live from its first rows until frozen: kyma 0.1 was 已计划 on 11-09.
-  await page.goto('/?asof=2026-11-09');
-  await settle(page);
-  await expect(page.locator('[data-frozen="kyma"]')).toHaveAttribute('data-frozen-at', 'not-yet');
-  await expect(page.locator('[data-frozen="kyma"]')).toContainText('当日尚未归档');
-  await page.goto('/?asof=2026-11-05');
-  await settle(page);
-  // data-timeline-5: times count from the as-of day, as on the task pages.
-  const times = page.locator('[data-project-card] time[datetime], [data-testid="owner-decisions"] time[datetime], [data-testid="prs"] time[datetime]');
-  expect(await times.count()).toBeGreaterThan(5);
-  for (const t of await times.all()) {
-    const at = (await t.getAttribute('datetime'))!;
-    await expect(t).toHaveText(new RegExp(relDayFrom(laDay(at), '2026-11-05')));
-  }
-  await page.goto('/?asof=2026-11-04');
-  await settle(page);
-  await expect(page.locator('[data-frozen="cas"]')).toHaveAttribute('data-frozen-at', 'not-yet');
-  await expect(page.locator('[data-frozen="cas"]')).toContainText('当日尚未冻结');
-});
-
-test('version page: cancelled and frozen counts, as-of findings, ADRs and owner decisions', async ({ page }) => {
-  // data-registers-10: frozen cas 0.5 is 81 complete and 60 cancelled of 141, not 81/81.
-  await page.goto(entityPath('cas@0.5'));
-  await settle(page);
-  const tasks = page.locator('[data-kpi="tasks"]');
-  await expect(tasks).toContainText('/141');
-  await expect(tasks).toContainText('其中 60 项已取消');
-  await expect(page.getByRole('img', { name: /另有已取消 60/ }).first()).toBeVisible();
-  // ux-desktop-13: the subtitle is plain text, not Markdown source.
-  await expect(page.getByTestId('version-theme')).not.toContainText('](');
-  // data-timeline-3: on 11-04 casxi-cas was live: 81 of 94 rows complete, in progress.
-  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-04`);
-  await settle(page);
-  await expect(page.locator('[data-kpi="tasks"]')).toContainText('81');
-  await expect(page.locator('[data-kpi="tasks"]')).toContainText('/94');
-  await expect(page.locator('main header').first()).toContainText('进行中');
-  // data-timeline-4: findings registered by 11-05, not the latest register.
-  await page.goto(`${entityPath('krepi@0.1')}?asof=2026-11-05`);
-  await settle(page);
-  await expect(page.locator('[data-kpi="findings"]')).toContainText('本版登记 27');
-  // coverage-4: ADRs and owner decisions of the version.
-  await page.goto(entityPath('kosmo@0.1'));
-  await settle(page);
-  await page.locator('#decisions').getByRole('button', { name: /已决定/ }).click();
-  await expect(page.locator('#decisions [data-od="OD-U20"]')).toBeVisible();
+  await expect(page.locator('[data-kpi="findings"]')).toContainText(`本版登记 ${then.length}`);
+  await expect(page.locator('#slots')).toContainText('当日进行中与阻塞');
   await page.goto(entityPath('krepi@0.1'));
   await settle(page);
-  await expect(page.locator('#adrs [data-adr]').first()).toBeVisible();
-  await expect(page.locator('#decisions [data-od="OD-K08"]')).toBeVisible();
-});
-
-test('project page: state as on the status page, README drift noted', async ({ page }) => {
-  // data-registers-11 / ux-desktop-13: progress/README.md says kosmo is PLANNED; its 0.1 has started.
-  await page.goto(entityPath('kosmo'));
-  await settle(page);
-  await expect(page.getByTestId('readme-state-stale')).toContainText('计划中');
-  await expect(page.locator('main header').first()).toContainText('进行中');
-  await expect(page.locator('#current')).not.toContainText('](');
-  // data-timeline-2 (project page): kyma did not exist on 11-05; casxi-cas was live on 11-04.
-  await page.goto(`${entityPath('kyma')}?asof=2026-11-05`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('当日尚未立项');
-  await page.goto(`${entityPath('cas')}?asof=2026-11-04`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('进行中');
-  await expect(page.locator('main header').first()).toContainText('当日尚未冻结');
+  await expect(page.locator('[data-kpi="findings"]')).toContainText(`本版登记 ${findings.length}`);
+  await expect(page.locator('#decisions [data-od="OD-K05"]')).toBeVisible();
 });
 
 test('change sections choose their period like the timeline', async ({ page }) => {
@@ -492,43 +356,31 @@ test('change sections choose their period like the timeline', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('frozen version as of a day before its freeze reads its phase then', async ({ page }) => {
-  // data-timeline-3 via Version.phaseHistory: cas 0.5 on 11-04 is 进行中, not 已冻结 0/0; kyma 0.1
-  // on 11-05 had no rows yet.
-  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-04`);
-  await settle(page);
-  const header = page.locator('main header').first();
-  await expect(header).toContainText('进行中');
-  await expect(header).not.toContainText('已冻结');
-  await expect(page.locator('[data-kpi="tasks"]')).not.toContainText('0/0');
-  await page.goto(`${entityPath('cas@0.5')}?asof=2026-11-06`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('已冻结');
-  await page.goto(`${entityPath('kyma@0.1')}?asof=2026-11-09`);
-  await settle(page);
-  await expect(page.locator('main header').first()).toContainText('已计划');
-});
-
-test('version relations: timing clauses apart, target-scope summaries marked and expandable', async ({ page }) => {
-  // edges package: Edge.timing ("krepi 0.1 期间") says when a version runs, not what it waits for;
-  // Edge.targetScope summaries are planned intent, expanded by the items' versions.
-  const timing = core().edges.find(e => e.timing && e.from === 'kosmo@0.1');
-  if (timing) {
-    await page.goto(entityPath('kosmo@0.1'));
+test('version relations: a summary opens into the edges it counts', async ({ page }) => {
+  // The bundle is served with the summaries the extractor makes of its own edges between two versions: of a task's
+  // criterion, and of target-scope items, which say what is planned (Edge.targetScope).
+  const summary = { structured: true, aggregate: { count: 1, structured: 1 } };
+  await page.route('**/data/core.json', async route => {
+    const response = await route.fetch();
+    const served = (await response.json()) as Core;
+    const edges = [
+      ...served.edges,
+      { ...summary, from: 'krepi@0.1', to: 'kalyx@0.2', kind: 'criterion-prereq' },
+      { ...summary, from: 'krepi@0.2', to: 'kalyx@0.2', kind: 'version-prereq', targetScope: true },
+    ];
+    await route.fulfill({ response, json: { ...served, edges } });
+  });
+  for (const [version, relation, end, planned] of [
+    ['krepi@0.1', 'criterion-prereq:out:kalyx@0.2', 'kalyx/0.2/F03/T00', 0],
+    ['krepi@0.2', 'version-prereq:out:kalyx@0.2', 'scope:kalyx:RAT-BOUND', 1],
+  ] as const) {
+    await page.goto(entityPath(version));
     await settle(page);
-    const rel = page.locator('#relations');
-    await expect(rel).toContainText('时点（并行进行，不是前提）');
-    await expect(rel.locator(`[data-relation="version-prereq:out:${timing.to}"]`)).toContainText('在它期间进行');
-  }
-  const scope = core().edges.find(e => e.aggregate && e.targetScope && e.from === 'krepi@0.2');
-  if (scope) {
-    await page.goto(entityPath('krepi@0.2'));
-    await settle(page);
-    const row = page.locator(`[data-relation="${scope.kind}:out:${scope.to}"]`).filter({ has: page.getByTestId('relation-target-scope') }).first();
-    await expect(row).toBeVisible();
-    await row.getByRole('button', { name: new RegExp(`${scope.aggregate!.count} 条`) }).click();
-    await expect(row.getByTestId('relation-details').locator('li')).toHaveCount(scope.aggregate!.count);
-    await row.scrollIntoViewIfNeeded();
-    await shot(page, 'version-scope-summary', 'light', false);
+    const row = page.locator(`[data-relation="${relation}"]`);
+    await expect(row.getByTestId('relation-target-scope')).toHaveCount(planned);
+    await row.getByRole('button', { name: /1 条/ }).click();
+    const details = row.getByTestId('relation-details');
+    await expect(details.locator('li')).toHaveCount(1);
+    await expect(details.locator(`[data-entity="${end}"]`)).toBeVisible();
   }
 });

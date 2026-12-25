@@ -18,6 +18,7 @@ import { judgeLedgerRefs, readLedgerRefs } from '../../ci/ledger-refs.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import type { Finding, OwnerDecision, Task } from '../../shared/model.ts';
 import { extractSample } from '../lib/sample-tree.ts';
+import { depthTable } from '../stages/fixture.ts';
 import { pointerPage } from './fixture-read.ts';
 
 const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
@@ -84,7 +85,7 @@ const plan = (stage: string) => `# ${P} ${stage} 阶段里程碑
 无。
 `;
 /** The delivery plan: 护栏 9's depth limit, and the version table, where the instantiated versions link their plan and page. */
-const deliveryPlan = (stages: string[]) => `# ${P} 交付计划\n\n## 护栏\n\n- **护栏 9**：链深只计未完成任务、含自身，链深上限为 12。\n\n## 版本\n\n| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n${['0.1', '0.2'].map(v =>
+const deliveryPlan = (stages: string[]) => `# ${P} 交付计划\n\n## 护栏\n\n- **护栏 9**：链深只计未完成任务、含自身，链深上限见下面的 [小表](#链深上限)。\n${depthTable(12)}\n## 版本\n\n| 版本 | 主题 | 内容 | 配对与外部前提 | 计划与状态 |\n| --- | --- | --- | --- | --- |\n${['0.1', '0.2'].map(v =>
   `| ${v} | 主题 ${v} | 2 个任务 | — | ${stages.includes(v) ? `[${v} 阶段计划](${P}-${v}.md)、[${v} 阶段状态](../progress/projects/${P}-${v}.md)` : `[目标全集](${P}-target-scope.md)，未实例化`} |`).join('\n')}\n`;
 const SCOPE = `# ${P} 目标全集\n\n## 代码目录\n\n### A 甲\n\n| 代码 | 名称 | 落点 |\n| --- | --- | --- |\n| A01 | 甲 | 0.1 |\n| A02 | 乙 | 0.2 |\n`;
 const overviewRow = (stage: string) => `| casξ · ${P} | 进行 | 见台账 | 2026-12-24 | — | ${P} | [${P} ${stage} 状态](projects/${P}-${stage}.md)；[${stage} 阶段计划](../plans/${P}-${stage}.md) |`;
@@ -233,6 +234,8 @@ describe('a project founded on the ledger, from its founding commit to its secon
     expect(await submit('cutover', P, { stage: '0.1', commit: ready.since, deadline: date })).toMatch(/^not-mirrored: /);
     expect(await submit('cutover', P, { stage: '0.1', commit: founding, deadline: date })).toBe('stored');
     expect([await take('ZD'), await take('OD-Z'), await take('OD-Z')]).toEqual(['ZD-01', 'OD-Z01', 'OD-Z02']);
+    // submitted without a preview, a decision's link is judged by the files of main all the same (koine/0.4/A05/T01 D1; DD-414, DD-415)
+    expect(await submit('decision.open', 'OD-Z01', { question: `见 [记录](/progress/history/${P}/none.md)`, options: ['甲'], tasks: [], criteria: [], asked_by: 'test' })).toMatch(/^cell-link: /);
     for (const [id, question, answer] of [['OD-Z01', '活动位数取几', '2 个'], ['OD-Z02', '先做哪一个任务', '甲']]) {
       expect(await submit('decision.open', id, { question, options: [answer, '另议'], tasks: [], criteria: [], asked_by: 'test' })).toBe('stored');
       expect(await submit('decision.answer', id, { answer, answered_by: '负责人', file: `${P}/0.1-line/owner-answers-${P}-20261224T0102Z.json`, sha256: 'a'.repeat(64) })).toBe('stored');

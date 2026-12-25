@@ -10,7 +10,7 @@
 // Every run compares all it gives again with a new reading (checkMs), so a reader that asks something past its facts
 // shows here as the cause `cache`.
 
-import { cpSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleHashes } from '../../ci/incremental.ts';
@@ -18,8 +18,9 @@ import { createContext } from '../../extractor/lib/context.ts';
 import { buildBundle, readLedgerAdrs } from '../../extractor/main.ts';
 import { reportLines, restLines, Session, UnreadableError, type RunOptions, type RunReport } from '../../extractor/session.ts';
 import { writeBundle } from '../../extractor/write.ts';
-import { openFinding, ReadRepo, sinceCutover } from '../ledger/fixture-read.ts';
+import { openFinding, ReadRepo, sinceCutover, stagePlan } from '../ledger/fixture-read.ts';
 import { commitFiles, git, initRepo } from '../lib/temp-repo.ts';
+import { depthTable } from '../stages/fixture.ts';
 
 const LIMIT = { timeout: 300_000 };
 const AT = '2026-12-24T00:00:00-08:00';
@@ -245,6 +246,44 @@ describe('a session whose repositories are removed and made again at their paths
     s.r.merge({ 'docs/again.md': '# Again\n' });
     const report = await s.run();
     expect([...how(report), read(report, 'doc')]).toEqual(['incremental', undefined, 1]);
+  });
+});
+
+// The two pages the stage checks go by beside the plans and the status pages (0.4's DD-538; extractor/sources/stages.ts):
+// one cell changes, and with it what they say of a stage plan that has not changed.
+describe('a session when a table the stage checks go by changes', () => {
+  let s: Sample;
+  beforeAll(() => { s = new Sample(); });
+  afterAll(() => s.remove());
+
+  const SPEC = 'docs/governance/metadata.md', WAITS = 'koine/0.3/A05/T02';
+  const limit = (n: number) => ({ 'plans/koine.md': `# koine\n\n链深只计未完成任务、含自身。\n${depthTable(n)}` });
+  /** The codes of the last bundle that these tables decide. */
+  const codes = () => (JSON.parse(readFileSync(join(s.bundle, 'core.json'), 'utf8')) as { diagnostics: { code: string }[] }).diagnostics
+    .map(d => d.code).filter(c => /^(?:stage-depth|stage-dep-foreign|plan-dep-foreign)/.test(c));
+
+  it('the depth limit of a delivery plan alone: read again, incremental', LIMIT, async () => {
+    s.r.merge({ ...limit(2), 'plans/koine-0.3.md': stagePlan('0.3', { [WAITS]: 'koine/0.3/A05/T01' }) });
+    expect(how(await s.run())).toEqual(['full', 'start']);
+    expect(codes()).toEqual([]);
+    s.r.merge(limit(1));
+    const report = await s.run();
+    expect([...how(report), read(report, 'stage-plan')]).toEqual(['incremental', undefined, 0]);
+    expect(codes()).toEqual(['stage-depth']);
+    s.r.merge(limit(2));
+    expect(how(await s.run())).toEqual(['incremental', undefined]);
+    expect(codes()).toEqual([]);
+  });
+
+  it('依赖可跨项目 of a project alone: a table of the spec, so everything is read again', LIMIT, async () => {
+    s.r.merge({ 'plans/koine-0.3.md': stagePlan('0.3', { [WAITS]: 'kosmo/0.1/F00/T00' }) });
+    expect(how(await s.run())).toEqual(['incremental', undefined]);
+    expect(codes()).toEqual(['stage-dep-foreign']);
+    const page = s.r.read(SPEC), changed = page.replace(/^(\| `koine` \| koine \| .*\| )否 \|$/m, '$1是 |');
+    expect(changed).not.toBe(page);
+    s.r.merge({ [SPEC]: changed });
+    expect(how(await s.run())).toEqual(['full', 'spec']);
+    expect(codes()).toEqual(['plan-dep-foreign']);
   });
 });
 

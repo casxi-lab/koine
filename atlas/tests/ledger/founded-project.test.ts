@@ -25,7 +25,7 @@ const ATLAS = fileURLToPath(new URL('../../', import.meta.url));
 const PAGE = fileURLToPath(new URL('../fixtures/ledger/metadata.md', import.meta.url));
 const KYKLO: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA, '0'.repeat(40)));
 /** The same with kamp's row filled in. */
-const KAMP: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA.replace(/^\| `kamp` \| kamp \|.*$/m, '| `kamp` | kamp | `WD` | `W` | `C`、`P`、`E` | `[A-Z]{1}[0-9]{2}` |'), '0'.repeat(40)));
+const KAMP: LedgerSpec = ledgerSpec(tableSpecOf(KYKLO_METADATA.replace(/^\| `kamp` \| kamp \|.*$/m, '| `kamp` | kamp | `WD` | `W` | `C`、`P`、`E` | `[A-Z]{1}[0-9]{2}` | 否 |'), '0'.repeat(40)));
 const dirs: string[] = [];
 afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
@@ -74,7 +74,7 @@ describe('what its row of the key table gives', () => {
     expect([KYKLO.leaseSizes.YD, KYKLO.leaseSizes['OD-Y'], KYKLO.prefixes.YD, KYKLO.prefixes['OD-Y']]).toEqual([5, 3, 'kyklo', 'kyklo']);
     const { YD: _y, 'OD-Y': _o, ...rest } = KYKLO.leaseSizes;
     expect(rest).toEqual(spec.leaseSizes);
-    expect(spec.leaseSizes).toEqual({ KD: 10, UD: 10, DD: 10, 'OD-D': 10, CD: 5, MD: 5, FD: 5, 'OD-K': 3, 'OD-C': 3, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3, ADR: 1 });
+    expect(spec.leaseSizes).toEqual({ KD: 10, UD: 10, DD: 10, 'OD-D': 10, CD: 10, MD: 5, FD: 5, 'OD-K': 10, 'OD-C': 10, 'OD-U': 3, 'OD-M': 3, 'OD-F': 3, ADR: 1 });
     expect(['ED', 'DS'].map(p => [spec.prefixes[p], spec.leaseSizes[p]])).toEqual([['kyma', undefined], ['system', undefined]]);
   });
 

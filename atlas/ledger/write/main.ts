@@ -26,13 +26,15 @@
 // exits 1. When a request that hands something over was sent and gets no answer, the agent may have taken
 // it: the tool says so, gives the ids sent, how to look for them and how to send them again with the same
 // ids, and exits 5 (DD-427; client.ts noAnswer); so too when the agent answers a `submit` with `internal`
-// (DD-460). An event the agent posted without a whole answer waits in its queue: the tool says that the
+// (DD-460). A request the agent refuses unread because the working-directory helper did not answer it in time
+// (`peer-cwd-timeout`) is sent again, up to five times within a minute (DD-528; client.ts askAgain).
+// An event the agent posted without a whole answer waits in its queue: the tool says that the
 // server may hold it, and exits 0 as for any that waits. There is no
 // `replay` and no `status` (no 87). Batch opens are compared with the latest merged record that writes
-// `batches` (DD-207): a difference is a warning, never a refusal (no 38). The preview checks the texts written
-// into the tables' cells (ledger/cells.ts; koine/0.3/A05/T06 D4): an unpinned line citation, and a link
-// of `origin` to a file main does not hold, are refused, naming the cell; a cell whose pipes the table
-// escapes is shown as it writes it.
+// `batches` (DD-207): a difference is a warning, never a refusal (no 38). The texts written into the tables'
+// cells are checked, by the preview and again by the agent (ledger/cells.ts; koine/0.3/A05/T06 D4,
+// koine/0.4/A05/T01 D1): a line break, an unpinned line citation and a link to a file main does not hold are
+// refused, naming the cell; a cell whose pipes the table escapes is shown as it writes it.
 //
 // `record new` (record.ts; koine/0.3/A03/T00 D1 and D2) writes the seven records of a task in the worktree it runs
 // in and hands their claims to the agent as `claim.propose` drafts, previewed and written as above; a project without
@@ -59,7 +61,7 @@ import { modeFor } from '../agent/effectivity.ts';
 import type { ReadPeer } from '../agent/socket.ts';
 import type { RejectionSource } from '../agent/store.ts';
 import { recognise } from '../agent/worktree.ts';
-import { AgentFailed, AgentUnreachable, agentUidOf, ask as askSocket, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
+import { AgentFailed, AgentUnreachable, agentUidOf, askAgain, NativeUnavailable, NoAnswer, noAnswer, NoSuchUser, peerReading, PeerMismatch, type ClientOptions } from './client.ts';
 import { answerRefusal, draftOf, draftsOfPreview, one, OTHER_COMMANDS, parseArgv, SESSION_KINDS, startDraft, Unreadable, UsageError, USAGE, type Args } from './forms.ts';
 import { localAgent, readLocal, type Local } from './local.ts';
 import { filled, malformedPlaceholders, pendingClaims, placeholders, PLACEHOLDER_FORM, verifyNumbers, newNumbers } from './numbers.ts';
@@ -80,6 +82,9 @@ export interface WriteDeps {
   /** The koine checkout's reading (local.ts); injected in tests. */
   local?(koine: string): Promise<Local>;
   ask?(o: ClientOptions, request: Record<string, unknown>): Promise<Answer>;
+  /** The wait before a request the agent did not read is sent again, and the clock it is within (client.ts askAgain). */
+  sleep?(ms: number): Promise<unknown>;
+  clock?(): number;
   /** Loads the peer reading (atlas/native/peercred by default; client.ts peerReading). */
   readPeer?(): ReadPeer;
   /** A user name's uid (`id -u -- <user>`). */
@@ -161,7 +166,7 @@ async function main(deps: WriteDeps): Promise<number> {
   const actor = actorOf(args, d.env);
   const agent = agentOptions(d, args, (write && !recording) || args.command === 'take' || args.command === 'fill' || args.command === 'flush');
   const toAgent = async (request: Record<string, unknown>) => {
-    const a = withSources(await (d.ask ?? askSocket)(agent!, { ...request, actor }));
+    const a = withSources(await askAgain(agent!, { ...request, actor }, d));
     // A submit the agent failed on may have stored or queued some of its events (DD-460): not a refusal.
     if (request.op === 'submit' && !a.ok && a.code === 'internal') throw new AgentFailed(`the ledger agent answered internal (${a.reason})`, { ...request, actor });
     return a;
@@ -234,7 +239,7 @@ async function main(deps: WriteDeps): Promise<number> {
     first = await localAgent(local, realpathOr(worktrees), d.now).handle({ op: 'preview', actor, events: drafts }, cwd);
   }
   print(d, args, first);
-  if (!first.ok) return 1;
+  if (!first.ok) return writtenBefore(d, first, drafts.length, drafts.length) ? 0 : 1;
   if (!write) return 0;
   if (unreachable) throw new Exit(3, `nothing was written: ${unreachable}`);
   if (!project) {
@@ -251,7 +256,20 @@ async function main(deps: WriteDeps): Promise<number> {
 /** How the drafts of a command that got no answer are sent again with the ids they had (DD-427). */
 const sameIds = (args: Args, drafts: readonly Record<string, unknown>[]): string => args.command !== 'submit' ? 'the same command with `--id <id>`'
   : `the same \`submit --draft <file> --write\`, the file as it is but for the drafts found (it keeps the ids${drafts.some(dr => dr.id === undefined) ? '; a draft without one is given the `id` above first' : ''})${
-    drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent` : ''}`;
+    drafts.length > 1 ? `; first take out of the file those of its ${drafts.length} drafts that are found: at one the ledger holds, the drafts after it are not sent, or none of them` : ''}`;
+
+/**
+ * Whether nothing is left to write after the preview `a` of the last `n` of `all` drafts: the only one is refused because
+ * the ledger holds it under its id (`id-stored`, agent.ts; DD-476). Of several, a preview refused has sent none, those
+ * before that one neither: what to take out of the file is said.
+ */
+function writtenBefore(d: Told, a: Answer, n: number, all: number): boolean {
+  const at = a.outcomes?.find(o => o.code === 'id-stored')?.index;
+  if (at === undefined || n === 1) return at !== undefined;
+  const from = all - n;
+  d.err(`draft ${from + at} is written already, and nothing was sent${from > 0 ? ` after draft ${from - 1}` : ''}: take ${from > 0 ? `it and those up to ${from - 1}` : 'it'} out of the file and send the file again`);
+  return false;
+}
 
 /** The server's refusal (`server-409`) of an id it holds (deploy/atlas_server/ledger.py `_checked`), not of a stale `expect`; the seq it names. */
 const ID_HELD = /^id .*?(?:seq (\d+) )?with other content$/;
@@ -301,7 +319,8 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     answers.push(a);
     print(d, args, a);
     const at = (a.outcomes ?? []).findIndex(o => o.status === 'refused');
-    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers };
+    // Written before under its id, by the server's refusal (`held`, below) or by a guard's: those before it are stored or queued by now.
+    if (at === -1 || a.outcomes![at].code !== 'server-409') return { answers, before: a.outcomes?.[at]?.code === 'id-stored' && at + 1 === pending.length };
     const h = held(d.events, a.outcomes![at].reason, previewed[at].event ?? pending[at]);
     if (h) {
       const last = at + 1 === pending.length;
@@ -315,7 +334,7 @@ async function writePreviewed(d: Told, args: Args, toAgent: (r: Record<string, u
     const next = await reach(() => toAgent({ op: 'preview', events: given }), again, parts());
     answers.push(next);
     print(d, args, next);
-    if (!next.ok) return { answers };
+    if (!next.ok) return { answers, before: writtenBefore(d, next, given.length, drafts.length) };
     previewed = next.outcomes ?? [];
   }
 }
@@ -390,7 +409,8 @@ function agentOptions(d: WriteDeps, args: Args, needed: boolean): ClientOptions 
 
 /**
  * DD-207 (inventory no 38): a batch.open whose criteria differ from those the latest merged record that writes `batches` gives that
- * batch, moved on by the batches stopped since (batchPlan, as the 下一步 item reads them: OD-D637, DD-411); the warning names those.
+ * batch, with what the batches since left unchecked (batchPlan, as the 下一步 item reads them: OD-D637, DD-411, DD-459); the warning
+ * names the stops that moved the batches and the batch before, when what it left joined this one.
  */
 export function batchWarnings(local: Local, drafts: readonly Record<string, unknown>[]): string[] {
   const out: string[] = [];
@@ -403,10 +423,12 @@ export function batchWarnings(local: Local, drafts: readonly Record<string, unkn
     const planned = batchPlan(stage, task);
     const want = planned?.batches[String(pl.batch)];
     const past = planned && planned.moved.length > 0 ? `, moved on by the stop of batch ${planned.moved.join(', ')}` : '';
+    const before = Number(pl.batch) - 1;
+    const left = planned?.joined.includes(before) ? `, with what batch ${before} left unchecked` : '';
     const given = Array.isArray(pl.criteria) ? (pl.criteria as string[]) : [];
     if (!planned) out.push(`${task}: no merged record of it writes batches; the criteria of batch ${String(pl.batch)} are not compared (DD-207)`);
     else if (!want) out.push(`${task}: the latest record that writes batches gives no batch ${String(pl.batch)}${past} (DD-207)`);
-    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'}${past} (DD-207)`);
+    else if ([...want].sort().join() !== [...given].sort().join()) out.push(`${task}: batch ${String(pl.batch)} opens with ${given.join(',') || 'no criterion'}; the latest record that writes batches gives ${want.join(',') || 'none'}${past}${left} (DD-207)`);
   }
   return out;
 }
@@ -522,7 +544,7 @@ async function numbersCommand(d: WriteDeps, args: Args, koine: string, local: Lo
   }
   const spec = local.pages.spec;
   if (args.command === 'id verify') {
-    const v = await verifyNumbers(git, spec, rev, base, local.ledger ? local.events : undefined);
+    const v = await verifyNumbers(git, spec, rev, base, local.ledger ? local.events : undefined, p => local.pages.effectivity.get(p));
     d.out(`id verify: ${rev} against ${base} (merge base ${v.from.slice(0, 8)}): ${v.fresh.length} new number(s)`);
     d.out(local.ledger ? `  origin/ledger read at seq ${local.events.at(-1)?.seq ?? 0}: ${v.held.length} number(s) skipped that the ledger holds${v.held.length ? ` (${v.held.join(', ')})` : ''}`
       : '  origin/ledger is not in the checkout: only git is compared, and a number the ledger holds may be reported too');

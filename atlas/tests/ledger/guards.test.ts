@@ -125,6 +125,26 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
       stored(5, 'decision.answer', 'OD-D237', { answer: 'a', answered_by: 'owner', file: 'f', sha256: 'ab'.repeat(32) }, { source: 'transcribed' }),
     ];
     const corrected = [...events, stored(6, 'decision.open', 'OD-D02', open('OD-D02').payload, { corrects: 1 })];
+    it('registered already and no corrects: refused, open or answered, by the ledger or by the import, in the event\'s group or in main (DD-476)', () => {
+      // Stored, a second registration would put the decision back to open, its answer and its answer file gone from the projection.
+      const inMain = events.map(e => (e === imported ? e : { ...e, mode: 'ledger' }));
+      const again = (evs: LedgerEvent[], subject: string, mode = 'shadow') => judge(evs, open(subject, { mode }), mode === 'ledger' ? { effectivity: sampleEffectivity({ koine: '台账' }) } : {});
+      expect({
+        open: again(events, 'OD-D236'), answered: again(events, 'OD-D237'),
+        inMain: again(inMain, 'OD-D237', 'ledger'),
+        // a shadow trial's of a decision only main holds, as a finding's; the import's row, whatever the lease
+        shadowOfMain: again(inMain, 'OD-D236'), imported: again(events, 'OD-D02'), importedInLedger: again(events, 'OD-D02', 'ledger'),
+      }).toEqual(Object.fromEntries(['open', 'answered', 'inMain', 'shadowOfMain', 'imported', 'importedInLedger'].map(k => [k, 'decision-exists'])));
+      expect(refusal(events, open('OD-D237'))?.reason).toBe('OD-D237 is registered; a correction carries corrects');
+      // main does not read the shadow group: a number a trial used is registered there afterwards (the two groups' numbers are apart)
+      const trial = [stored(1, 'id.lease', 'OD-D', { from: 236, to: 245 }, { mode: 'ledger' }), stored(2, 'decision.open', 'OD-D236', q())];
+      expect(again(trial, 'OD-D236', 'ledger')).toBeNull();
+      // who writes goes first, then this, then the number (as finding-exists)
+      expect(judge(events, open('OD-D236', { actor: { session: 'task', label: 't' } }))).toBe('not-project-session');
+      // an imported row taken away again (removed) holds the number no more: the lease decides
+      const gone = [...events, stored(6, 'genesis', 'koine', { fact: 'decision.row', value: { id: 'OD-D02', removed: true }, source: 'koine@3942d0bf:progress/projects/koine-0.3.md:1' }, { mode: 'derived', source: 'importer' })];
+      expect(again(gone, 'OD-D02')).toBe('number-not-leased');
+    });
     it('a registration corrected takes no number, whatever the lease: it names the one in force, still open', () => {
       expect(judge(events, open('OD-D02', { corrects: 1 }))).toBeNull();
       expect(judge(events, open('OD-D02', { corrects: 1, mode: 'ledger' }), { effectivity: sampleEffectivity({ koine: '台账' }) })).toBeNull();
@@ -134,7 +154,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
       expect({ tasks, criteria, state, seq }).toEqual({ tasks: [A], criteria: [`${A}#D3`], state: 'open', seq: 6 });
       expect(judge(corrected, open('OD-D02', { corrects: 6 }))).toBeNull();
     });
-    it('refused: no corrects and a number in no lease; another seq; an answered decision, by the answer\'s seq or the question\'s; one the ledger does not hold', () => {
+    it('refused: no corrects; another seq; an answered decision, by the answer\'s seq or the question\'s; one the ledger does not hold', () => {
       // Compared together, so that a failure shows each of them. An answered decision's correction, stored, would open it again, its answer lost.
       expect({
         noCorrects: judge(events, open('OD-D02')),
@@ -144,7 +164,7 @@ describe('decisions and numbers (rows 22–24, 68)', () => {
         answeredByQuestion: judge(events, open('OD-D237', { corrects: 4 })),
         unknown: judge(events, open('OD-D238', { corrects: 3 })),
       }).toEqual({
-        noCorrects: 'number-not-leased', wrongSeq: 'not-the-registration', correctedSince: 'not-the-registration',
+        noCorrects: 'decision-exists', wrongSeq: 'not-the-registration', correctedSince: 'not-the-registration',
         answered: 'decision-not-open', answeredByQuestion: 'decision-not-open', unknown: 'no-such-decision',
       });
     });

@@ -1,7 +1,9 @@
 // The browser's side of GET /api/live (src/data/live.ts; koine/0.4/A00/T01 D2), against a server, a clock and a page
 // visibility made here: every transition of the channel. Nothing sleeps: a request is answered by the case, and a wait
 // ends only when the case lets that much time pass, so a request that has to go out at once and does not is a missing
-// one, not a late one. The same code against the real server is in tests/ledger/live.test.ts.
+// one, not a late one. After a load from the top the page asks for the last events, a few times; `page` answers those
+// requests by itself, with a refusal and unseen, except in the cases about them ("the last events"). The same code
+// against the real server is in tests/ledger/live.test.ts.
 //
 // Fixtures: tests/fixtures/ledger/ (spec.json, events.json, projection.json).
 
@@ -11,7 +13,7 @@ import type { ProjectionFixture } from '../../ledger/fixtures.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
-import { createLive, DELAYS, onTopic, timer, TIMEOUT, type LiveState } from '../../src/data/live.ts';
+import { BACK, createLive, DELAYS, onTopic, RECENT, timer, TIMEOUT, type LiveState } from '../../src/data/live.ts';
 
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(`../fixtures/ledger/${name}`, import.meta.url), 'utf8'));
 const spec = read('spec.json') as LedgerSpec;
@@ -45,7 +47,7 @@ interface Asked {
 }
 
 /** A page: the requests it made, its clock, its visibility and network, and every snapshot its channel gave out. */
-function page(o: { visible?: boolean } = {}) {
+function page(o: { visible?: boolean; back?: boolean } = {}) {
   const asked: Asked[] = [];
   let now = Date.parse('2026-12-24T10:00:00Z');
   let waits: { at: number; ms: number; end(): void }[] = [];
@@ -57,6 +59,10 @@ function page(o: { visible?: boolean } = {}) {
     fetch: (url, init) => new Promise((resolve, reject) => {
       const left = (no: (why: unknown) => void) => init.signal.addEventListener('abort', () => no(init.signal.reason));
       left(reject);
+      // One for the last events asks from before what the page holds.
+      if (!o.back && Number(/after=(\d+)/.exec(url)?.[1]) < (live.get().seq ?? 0)) {
+        return resolve({ type: 'basic', status: 200, ok: true, json: async () => ({ build: 'one', reload: true }) });
+      }
       asked.push({
         url, init,
         answer(body, code = 200, type = 'basic') {
@@ -235,6 +241,121 @@ describe('what follows', () => {
   });
 });
 
+describe('the last events', () => {
+  /** A page that has loaded from the top at seq 40 and now asks for the events before it. */
+  const start = async (o: Record<string, unknown> = {}) => {
+    const p = page({ back: true });
+    p.live.start();
+    await settle();
+    await p.last().answer(top(40, o));
+    expect(p.fresh()).toHaveLength(1); // the page is shown before they are asked for
+    expect(p.live.get()).toMatchObject({ seq: 40, recent: null, spec: { zeroHash: spec.zeroHash } });
+    return p;
+  };
+
+  it('are asked for after the load until they are there; those that come later are added', async () => {
+    const p = await start();
+    expect(requests(p, 2)).toBe('?after=0&mark=m.1');
+    await p.last().answer(more(0, 40));
+    const s = p.live.get();
+    expect(p.fresh()).toHaveLength(1);
+    expect(s).toMatchObject({ phase: 'live', seq: 40, recent: { after: 0, events: events.slice(0, 40) } });
+    expect(jcs(s.projection)).toBe(textAt(40)); // none of them is applied again
+    expect(requests(p, 3)).toBe('?after=40&mark=m.1');
+    await p.last().answer(more(40, 42));
+    expect(p.live.get().recent).toEqual({ after: 0, events: events.slice(0, 42) });
+    expect(s.recent!.events).toHaveLength(40);
+    await p.last().answer(nothing({ topics: { other: 1 } }));
+    expect(p.live.get().recent!.events).toHaveLength(42);
+  });
+
+  it('with what happened since the load: that is applied', async () => {
+    const p = await start();
+    await p.last().answer(more(0, 45, { mark: 'm.2', topics: { other: 1 } }));
+    expect(p.live.get()).toMatchObject({ seq: 45, topics: { status: FIRST, other: 1 }, recent: { after: 0, events: events.slice(0, 45) } });
+    expect(jcs(p.live.get().projection)).toBe(textAt(45));
+    expect(requests(p, 3)).toBe('?after=45&mark=m.2');
+  });
+
+  it('are 500 at most', async () => {
+    expect(RECENT).toBe(500);
+    const p = page({ back: true });
+    p.live.start();
+    await settle();
+    await p.last().answer(top(40, { seq: 1000 })); // the state of the sample at 40 under a later number
+    expect(requests(p, 2)).toBe('?after=500&mark=m.1');
+    const long = Array.from({ length: 500 }, (_, i) => ({ ...events[0], seq: 501 + i, prev: `h${500 + i}`, hash: i === 499 ? events[39].hash : `h${501 + i}` }));
+    await p.last().answer(more(0, 0, { events: long }));
+    expect(p.live.get().recent).toMatchObject({ after: 500 });
+    await p.last().answer(more(0, 0, { events: [{ ...events[40], seq: 1001 }] }));
+    const { recent } = p.live.get();
+    expect([recent!.after, recent!.events.length, recent!.events[0].seq, recent!.events[499].seq]).toEqual([501, 500, 502, 1001]);
+  });
+
+  it('that do not lead to the head held are left out: the page goes on, loads nothing again, and asks for them after an ordinary answer', async () => {
+    const gap = events.slice(0, 40).map((e, i) => (i === 7 ? { ...e, prev: 'f'.repeat(64) } : e));
+    for (const body of [
+      { build: 'one', reload: true }, nothing(), more(0, 39), more(1, 41), more(0, 0, { events: gap }),
+      more(0, 0, { events: [...events.slice(0, 39), { ...events[39], hash: 'f'.repeat(64) }] }), more(0, 40, { build: 'two' }), '?', null,
+    ]) {
+      const p = await start();
+      await p.last().answer(body);
+      expect(p.given).toEqual([]);
+      expect(p.live.get()).toMatchObject({ phase: 'live', seq: 40, recent: null });
+      expect(requests(p, 3)).toBe('?after=40&mark=m.1');
+      await p.last().answer(more(40, 41));
+      expect(p.live.get()).toMatchObject({ seq: 41, recent: null });
+      expect(requests(p, 4)).toBe('?after=0&mark=m.1');
+      await p.last().answer(more(0, 41));
+      expect(p.live.get()).toMatchObject({ seq: 41, recent: { after: 0, events: events.slice(0, 41) } });
+      expect(requests(p, 5)).toBe('?after=41&mark=m.1');
+      await p.last().answer(nothing());
+      expect(requests(p, 6)).toBe('?after=41&mark=m.1');
+    }
+  });
+
+  it('are asked for three times at most, an ordinary request between two', async () => {
+    expect(BACK).toBe(3);
+    const p = await start();
+    for (let i = 0; i < 3; i++) {
+      expect(requests(p, 2 + 2 * i)).toBe('?after=0&mark=m.1');
+      await p.last().answer({ build: 'one', reload: true });
+      expect(requests(p, 3 + 2 * i)).toBe('?after=40&mark=m.1');
+      await p.last().answer(nothing());
+    }
+    expect(requests(p, 8)).toBe('?after=40&mark=m.1');
+    expect(p.given).toEqual([]);
+    expect(p.live.get().recent).toBeNull();
+  });
+
+  it('are not asked for on an empty ledger or without one', async () => {
+    for (const body of [top(0), { build: 'one', mark: 'm.1', topics: {} }]) {
+      const p = page({ back: true });
+      p.live.start();
+      await settle();
+      await p.last().answer(body);
+      await p.last().answer(nothing({ topics: { other: 1 } }));
+      expect(p.asked.map(a => a.url)).toEqual(['/atlas/api/live', '/atlas/api/live?after=0&mark=m.1', '/atlas/api/live?after=0&mark=m.1']);
+      expect(p.live.get().recent).toBeNull();
+    }
+  });
+
+  it('a request for them that fails is made again after a pause, and any answer to it ends the interruption', async () => {
+    const p = await start();
+    await p.last().fail();
+    expect(p.live.get()).toMatchObject({ phase: 'retrying', seq: 40 });
+    await p.pass(1000);
+    expect(requests(p, 3)).toBe('?after=0&mark=m.1');
+    await p.last().answer({ build: 'one', reload: true });
+    expect(p.live.get()).toMatchObject({ phase: 'live', since: null, recent: null });
+    // Asked for again after the next load from the top.
+    await p.last().answer({ build: 'one', reload: true });
+    await p.pass(1000);
+    await p.last().answer(top(41));
+    expect(requests(p, 6)).toBe('?after=0&mark=m.1');
+  });
+});
+
 describe('an interruption', () => {
   it('is said with when it began, and the page asks again from its last seq after 1, 2, 5, 10, 30 and 30 seconds', async () => {
     expect(DELAYS).toEqual([1, 2, 5, 10, 30]);
@@ -323,6 +444,55 @@ describe('an interruption', () => {
     expect(p.last().init.signal.aborted).toBe(false);
     await p.last().fail();
     expect(p.waits()).toEqual([1000]);
+  });
+});
+
+describe('when what is held is from', () => {
+  // Nothing was heard since the page left the front, though the interruption is noticed only when it is back.
+  const away = async () => {
+    const p = page();
+    await p.begin(40);
+    await p.pass(20_000);
+    await p.last().answer(nothing());
+    const heard = p.now();
+    expect(p.live.get().heard).toBeNull(); // live: an answer with nothing new gives no snapshot
+    expect(p.given).toEqual([]);
+    await p.pass(5000);
+    await p.front(false);
+    await p.pass(9 * 3_600_000);
+    await p.front(true);
+    return { p, heard };
+  };
+
+  it('is the last answer, not the moment the interruption was noticed, and stays until there is one', async () => {
+    const { p, heard } = await away();
+    await p.last().fail();
+    expect(p.live.get()).toMatchObject({ phase: 'retrying', since: p.now(), heard, seq: 40 });
+    await p.pass(1000);
+    await p.last().fail();
+    expect(p.live.get().heard).toBe(heard);
+    await p.pass(2000);
+    await p.last().answer(nothing());
+    expect(p.live.get()).toMatchObject({ phase: 'live', since: null, heard: null });
+    await p.last().fail();
+    expect(p.live.get()).toMatchObject({ since: p.now(), heard: p.now() });
+  });
+
+  it('is the last answer of an expired login too', async () => {
+    const { p, heard } = await away();
+    await p.last().answer({ error: 'login required' }, 401);
+    expect(p.live.get()).toMatchObject({ phase: 'expired', since: null, heard, seq: 40 });
+  });
+
+  it('is not said before there was an answer', async () => {
+    const p = page();
+    p.live.start();
+    await settle();
+    await p.last().fail();
+    expect(p.live.get()).toMatchObject({ phase: 'retrying', since: p.now(), heard: null });
+    await p.pass(1000);
+    await p.last().answer({ error: 'login required' }, 401);
+    expect(p.live.get()).toMatchObject({ phase: 'expired', heard: null });
   });
 });
 

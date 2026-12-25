@@ -25,6 +25,7 @@ import { readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
 import { batchPlan, nextSteps, type NextStepsFn, type PlanStage } from '../../shared/ledger/next.ts';
 import { factsIndex, ledgerFacts } from '../../shared/ledger/facts.ts';
+import { guard } from '../../shared/ledger/guards.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { ACTOR, FakeServer, hideObject, sampleEffectivity, spec } from './agent-fixture.ts';
 import { recordText, stagePlanText } from './plan-fixture.ts';
@@ -70,7 +71,7 @@ const KOINE_PLAN = stagePlanText('koine', '0.3', [
   { id: A }, { id: B, deps: [A] }, { id: C, criteria: ['D1', 'D2', 'D3'], budget: 'M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止' }, { id: Y }, { id: R, criteria: ['D1'] },
 ], { reserved: [R] });
 const RECORDS = {
-  [`${H}/2026-12-01-a00-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-01', task: A, baseline: '[koine@0000000]', batches: '{1: [D1], 2: []}' }),
+  [`${H}/2026-12-01-a00-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-01', task: A, baseline: '[koine@0000000]', batches: '{1: [D1], 2: []}', review_limits: '{1: 3, 2: 2}' }),
   [`${H}/2026-12-01-a00-t00-batch1.md`]: recordText({ kind: 'batch', date: '2026-12-01', task: A, batch: 1, criteria_checked: '[D1]', budget_used: 1 }),
   [`${H}/2026-12-02-a00-t00-batch2.md`]: recordText({ kind: 'batch', date: '2026-12-02', task: A, batch: 2, criteria_unchecked: 1, budget_used: 2, gate_runs_used: 0 }),
   [`${H}/2026-12-02-a01-t00-start.md`]: recordText({ kind: 'start', date: '2026-12-02', task: C, baseline: '[koine@0000000]' }),
@@ -93,7 +94,7 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     expect(k.tasks.find(t => t.id === C)!.budget).toBe('M；≤4 个 `atlas/` 的 PR；用尽按 TS-07 停止');
     // The records of the stage's tasks only, start first within a day, then by batch.
     expect(k.records).toEqual([
-      { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] } },
+      { path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A, batches: { 1: ['D1'], 2: [] }, reviewLimits: { 1: 3, 2: 2 } },
       { path: `${H}/2026-12-01-a00-t00-batch1.md`, kind: 'batch', task: A, batch: 1, budgetUsed: 1, checked: ['D1'] },
       { path: `${H}/2026-12-02-a01-t00-start.md`, kind: 'start', task: C },
       { path: `${H}/2026-12-02-a00-t00-batch2.md`, kind: 'batch', task: A, batch: 2, budgetUsed: 2, gateRunsUsed: 0, unchecked: 1 },
@@ -107,6 +108,50 @@ describe('the plan read at a commit (ledger/plan.ts)', () => {
     const k2 = koineOf(await readPlan(new GitTree(r.work, c2)));
     expect(k2.tasks.find(t => t.id === Y)).toEqual({ id: Y, deps: [], criteria: [], cancelled: true });
     expect(k2.closed).toBe(true);
+  });
+
+  it('DD-418: the milestones\' names: the 成果 of the milestone table before the first ：, without its inline marks; none for a 成果 that gives no name (koine/0.4/A05/T01)', LIMIT, async () => {
+    const [m0, m1, m4] = [A, C, R].map(t => t.slice(0, t.lastIndexOf('/')));
+    const plan = KOINE_PLAN
+      .replace(`| ${m0} | 样例：样例 |`, `| ${m0} | **\`atlas/\` 的工具**（[设计](../docs/a.md)）；甲\\|乙：各写各的：一份 |`)
+      .replace(`| ${m1} | 样例：样例 |`, `| ${m1} | 没有冒号的成果 |`)
+      .replace(`| ${m4} | 样例：样例 |`, `| ${m4} | ：只有内容 |`);
+    const r = new Repo({ 'plans/koine-0.3.md': plan });
+    const at = async (rev: string, cache?: PlanCache) => koineOf(await readPlan(new GitTree(r.work, rev, cache?.blobs), cache)).milestones;
+    const cache = new PlanCache();
+    const c1 = git(r.work, 'rev-parse', 'HEAD');
+    expect(await at(c1, cache)).toEqual({ [m0]: 'atlas/ 的工具（设计）；甲|乙', [m1]: '没有冒号的成果' });
+    // the names are the plan's at the commit read, from the cache too
+    const c2 = r.commit({ 'plans/koine-0.3.md': plan.replace('没有冒号的成果', '改过的名：成果') });
+    expect([(await at(c2, cache))![m1], (await at(c1, cache))![m1]]).toEqual(['改过的名', '没有冒号的成果']);
+  });
+
+  it('DD-532: a stage without a checkpoint is closed by its gate record, `kind: review`, no `task`, named by date and stage, and its numbers can then be voided; no other review closes it (koine/0.4/A05/T01)', LIMIT, async () => {
+    const gate = `${H}/2026-12-09-stage-gate-0.3-review.md`;
+    const review = (o: Record<string, string> = {}) => recordText({ kind: 'review', date: '2026-12-09', ...o });
+    const r = new Repo({
+      'plans/koine-0.3.md': KOINE_PLAN, ...RECORDS,
+      // a review of a task, another stage's gate, another project's, a verification of the gate, and other names
+      [`${H}/2026-12-08-stage-gate-0.3-review.md`]: review({ task: A }),
+      [`${H}/2026-12-09-stage-gate-0.2-review.md`]: review(),
+      'progress/history/kyto/2026-12-09-stage-gate-0.3-review.md': review(),
+      [`${H}/2026-12-09-stage-gate-0.3-verify.md`]: review(),
+      [`${H}/2026-12-09-stage-gate-0.3-review-round1.md`]: review(),
+      [`${H}/2026-12-09-pre-stage-gate-0.3-review.md`]: review(),
+      [`${H}/2026-12-10-stage-gate-0.3-review.md`]: recordText({ kind: 'decision', date: '2026-12-10' }),
+    });
+    const read = async (rev: string) => readPlan(new GitTree(r.work, rev));
+    // the guard's answer to voiding the numbers koine leased, on the plan read
+    const lease = { ...ev('id.lease', 'DD', { from: 2, to: 6 }), seq: 1 } as unknown as LedgerEvent;
+    const state = replay(spec, [lease]);
+    const voids = (p: PlanAt) => guard(
+      { spec, state, plan: viewOn(spec, p, state, [lease]), effectivity: sampleEffectivity({ koine: '台账' }), writer: 'koine' },
+      { type: 'id.void', project: 'koine', subject: 'DD', payload: { from: 2, to: 6 }, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'x' } },
+    )?.code;
+    const before = await read(git(r.work, 'rev-parse', 'HEAD'));
+    expect([koineOf(before).closed, voids(before)]).toEqual([undefined, 'void-too-early']);
+    const after = await read(r.commit({ [gate]: review() }));
+    expect([koineOf(after).closed, voids(after)]).toEqual([true, undefined]);
   });
 
   it('a commit whose metadata.md has no table spec is history: read with the fallback spec (main\'s, or the pinned commit\'s), else no stage', LIMIT, async () => {
