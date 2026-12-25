@@ -34,7 +34,7 @@
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md) |
 | kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../history/kamp/2026-12-24-request-pages-plan-change.md) |
 | kamp/0.1/P00/T00 | IN PROGRESS | NOT RUN | D2 已勾；批 2；`v0.1.0`；纳入 [WD-11](#已处置)；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../history/kamp/2026-12-24-p00-t00-batch1.md) |
-| kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 已勾 D1、D2；批 3（D3）；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md)、[批 2](../history/kamp/2026-12-24-p01-t00-batch2.md) |
+| kamp/0.1/P01/T00 | IN PROGRESS | NOT RUN | 已勾 D1、D2；批 3（D3）；`v0.1.0`；Pi 5 见 [OD-W05](#待负责人决定)；[开工](../history/kamp/2026-12-24-p01-t00-start.md)、[批 1](../history/kamp/2026-12-24-p01-t00-batch1.md)、[批 2](../history/kamp/2026-12-24-p01-t00-batch2.md) |
 
 ## 版本检查点
 
