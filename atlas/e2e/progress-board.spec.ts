@@ -74,6 +74,8 @@ async function follow(page: Page, path: string) {
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.evaluate('window.sameDocument = true');
   return {
+    /** How many requests the page has made. */
+    asks: () => channel.count,
     /** Answer the waiting request with the event after the `n`-th of THEN, or with a topic alone. */
     async next(n: number, more: { event?: boolean; topics?: Record<string, unknown>; marks: [held: number, given: number] }) {
       const { event = true, topics = {}, marks: [held, given] } = more;
@@ -179,7 +181,10 @@ test('a timeline left open past midnight goes on with the next day', async ({ pa
   const channel = await follow(page, '/timeline?kinds=ci');
   const row = page.locator('[data-testid="event-row"][data-kind="ci"]').filter({ hasText: 'koine#1845' });
   await expect(row).toContainText('CI 在跑 7/9');
+  // The request that has waited since the day before is given up, and the page asks again.
+  const asks = channel.asks();
   await page.clock.fastForward('24:00:00');
+  await expect.poll(channel.asks).toBeGreaterThan(asks);
   const tomorrow = { ...github(), pulls: [pull(1845, 'docs/kalyx-0.2-f03-t01-batch2', { at: time(Date.now() + 86_400_000) })] };
   await channel.next(0, { event: false, topics: { github: tomorrow }, marks: [1, 2] });
   await expect(row).toContainText('CI 通过');
