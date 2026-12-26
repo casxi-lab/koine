@@ -3,6 +3,7 @@ framework/math-model/src/presentation/elide.rs	1;2	新文件：省略、展开�
 framework/math-model/src/presentation/elide/tests.rs	1	新文件
 framework/math-model/src/presentation.rs	1;2	导出与模块说明；批 2 加断点表的模块
 framework/math-model/src/presentation/result.rs	1	结果各部分的省略入口
+framework/math-model/src/presentation/result/tests.rs	1	三个负例；条件先占预算
 framework/math-model/src/lib.rs	1;2	crate 说明
 framework/math-kalyx/tests/presented_results.rs	1	真实结果的省略
 docs/architecture.md	1;2;3	省略；断行与网格；滚动、计量与组件表
@@ -14,7 +15,7 @@ framework/math-model/tests/character_grids.rs	2	同上
 framework/math-layout/src/break_lines.rs	2	新文件：断行
 framework/math-layout/src/lib.rs	2	导出与 crate 说明
 framework/math-layout/src/tree.rs	2	断行的入口
-framework/math-layout/src/boxes.rs	2	多行的位置与大小
+framework/math-layout/src/boxes.rs	2;3	多行的位置与大小；排版的字节数
 framework/math-layout/src/queries.rs	2	多行的查询
 framework/math-layout/src/reuse.rs	2	换宽度时的复用
 framework/math-layout/src/table.rs	2	条件列表里的断行
@@ -40,7 +41,7 @@ desktop/kosmo/src/output.rs	2	终端：省略、断行、数目
 desktop/kosmo/src/terminal.rs	2	说明
 desktop/kosmo/tests/terminal.rs	2	D4 的例子
 desktop/kosmo/tests/result_call_relations.rs	2	终端的调用链
-framework/ui/src/l10n.rs	2;3	8 条数目的消息；6 条命令名
+framework/ui/src/l10n.rs	2;3	批 2 数目 4 条；批 3 放不下 4 条与 6 条命令名
 framework/ui/assets/l10n/en.msg	2;3	同上
 framework/ui/assets/l10n/de.msg	2;3	同上
 docs/features/framework/localization.md	2;3	消息数与表
