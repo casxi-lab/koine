@@ -1,5 +1,6 @@
 """Bundle rules: tar members and paths, manifest hashes, size limits and the schema."""
 
+import contextlib
 import gzip
 import io
 import json
@@ -8,11 +9,33 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from atlas_server import bundle
 from atlas_server.bundle import Refused, parse_manifest, read_dir, unpack
 
 from .helpers import ROOT, bundle_tar, contents, manifest_for, tar_gz, write_bundle
+
+
+def with_headers(name, headers, data=b"{}"):
+    """A file for tar_gz with pax headers."""
+    info = tarfile.TarInfo(name)
+    info.pax_headers = headers
+    return info, data
+
+
+@contextlib.contextmanager
+def unpacked():
+    """How many bytes each read of a compressed file gave."""
+    came, read = [], gzip.GzipFile.read
+
+    def counted(file, n=-1):
+        data = read(file, n)
+        came.append(len(data))
+        return data
+
+    with mock.patch.object(gzip.GzipFile, "read", counted):
+        yield came
 
 
 class Unreadable(io.RawIOBase):
@@ -146,6 +169,7 @@ class UnpackTest(unittest.TestCase):
         files = contents()
         cases = {
             b"not json": "not JSON",
+            b"[" * 200_000: "not JSON",
             b"[]": "not an object",
             b'{"files": []}': "no integer schema",
             json.dumps({"schema": 1, "fixture": True, "files": []}).encode(): "fixture",
@@ -162,6 +186,20 @@ class UnpackTest(unittest.TestCase):
         body = bundle_tar()
         self.refused(400, body + b"trailing", "not a gzip tar")
         self.refused(400, body, "ended before Content-Length", length=len(body) + 10)
+
+    def test_a_header_tarfile_cannot_read(self):
+        for headers in ({"GNU.sparse.map": "x"}, {"GNU.sparse.major": "1", "GNU.sparse.minor": "0"}):
+            with self.subTest(headers):
+                self.refused(400, tar_gz([with_headers("manifest.json", headers), *contents().items()]), "not a gzip tar")
+
+    def test_a_large_header_is_not_read(self):
+        # Neither before the first file nor behind one: the server would have it in memory several times over.
+        files, large = contents(), {"comment": "x" * 400_000}
+        for members in ([with_headers("manifest.json", large, manifest_for(files)), *files.items()],
+                        [("manifest.json", manifest_for(files)), with_headers("core.json", large, files["core.json"])]):
+            with self.subTest(len(members)), unpacked() as came:
+                self.refused(413, tar_gz(members), "more than the limit")
+            self.assertLess(sum(came), 50_000)
 
     def test_content_must_be_json(self):
         files = {**contents(), "search.json": b"<!doctype html>"}

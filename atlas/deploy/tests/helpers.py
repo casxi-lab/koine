@@ -45,7 +45,7 @@ def write_bundle(root, files=None, manifest=None, **kw):
 
 
 def tar_gz(members):
-    """A gzip tar of `members`: (name, bytes) pairs, or TarInfo objects for special entries."""
+    """A gzip tar of `members`: (name or TarInfo, bytes) pairs, or TarInfo objects for special entries."""
     raw = io.BytesIO()
     with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tf:
@@ -54,7 +54,7 @@ def tar_gz(members):
                     tf.addfile(m)
                     continue
                 name, body = m
-                info = tarfile.TarInfo(name)
+                info = name if isinstance(name, tarfile.TarInfo) else tarfile.TarInfo(name)
                 info.size = len(body)
                 tf.addfile(info, io.BytesIO(body))
     return raw.getvalue()

@@ -431,6 +431,7 @@ class UploadsTest(ResidentTest):
     """When it uploads and compares (koine/0.4/A00/T03); what it sends is in test_upload.py. The looks are left out: each asks
     the remotes."""
     FEW = {"LOOK": 100_000, "LOOK_ALL": 100_000}
+    HOURS = {**FEW, "TICK": 10}  # what the scripts wait for falls on tens of seconds
 
     def change(self, text):
         self.push(text)
@@ -466,15 +467,15 @@ class UploadsTest(ResidentTest):
         self.store.info = lambda: {key: value for key, value in info().items() if key not in ("patch", "seq", "volume")}
 
         def script(r):
-            yield 1
+            yield 10
             self.change("build two")
-            yield 590
+            yield 570  # ten seconds before its time
             self.assertEqual(self.served(), ["the whole bundle"])
             yield 20
             self.assertEqual(self.served(), ["the whole bundle"] * 2)
             yield 3600
 
-        self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual(self.play(script, settings=self.HOURS), 0, self.out.getvalue())
         self.assertEqual((self.lines("FAILED"), self.lines("compared"), [line for line in self.logs if line.startswith("compare")]), ([], [], []))
 
     def test_every_hour_the_server_reads_its_files_again(self):
@@ -500,8 +501,20 @@ class UploadsTest(ResidentTest):
             yield 600
             self.assertEqual(self.lines("compared")[2:], ["compared: the server has its 5 files as they were uploaded"])
 
-        self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual(self.play(script, settings=self.HOURS), 0, self.out.getvalue())
         self.assertEqual((len(self.lines("FAILED")), self.uploads()), (1, 1))
+
+    def test_a_comparison_that_failed_is_over_with_an_older_image(self):
+        def script(r):
+            with self.store.lock:  # another upload
+                yield 3610
+            self.assertEqual((len(self.lines("FAILED the server did not read its files again")), self.store.pusher_status()["failures"]), (1, 1))
+            info = self.store.info
+            self.store.info = lambda: {key: value for key, value in info().items() if key not in ("patch", "seq", "volume")}
+            yield 700
+            self.assertEqual((r.failed, self.store.pusher_status()["failures"]), (set(), 0))
+
+        self.assertEqual(self.play(script, settings={"LOOK": 100_000, "TICK": 10}), 0, self.out.getvalue())
 
     def test_a_push_the_server_tells_of_is_generated_at_once(self):
         # case 36, with the run table of the server: only the repository that was pushed is fetched.
@@ -513,7 +526,7 @@ class UploadsTest(ResidentTest):
         self.servers = make_servers(Site(Path(self.tmp.name) / "site"), self.store, TOKEN, COMMIT, port=0, upload_port=0, log=self.logs.append,
                                     inbound=inbound.Inbound(runs, None, None, inbound.Quiet(self.logs.append)))
         for s in self.servers:
-            threading.Thread(target=s.serve_forever, daemon=True).start()
+            threading.Thread(target=s.serve_forever, args=(0.02,), daemon=True).start()
         self.addCleanup(runs.close)
         work, self.follows = Path(self.tmp.name) / "krepi-work", True
 
@@ -1428,11 +1441,13 @@ class PushesTest(unittest.TestCase):
                 self.send_error(404)
 
         self.port, self.other = (self.serve(handler) for handler in (Handler, Elsewhere))
-        self.tokens = 0
+        self.tokens, self.untold = 0, {}  # how often the token was read, and what those times raised
         self.pushes = Pushes(f"http://127.0.0.1:{self.port}", self.token, {"koine": "casxi-build", "krepi": "krepi"}, self.rung.append, self.said.append)
 
     def token(self):
         self.tokens += 1
+        if self.tokens in self.untold:
+            raise self.untold[self.tokens]
         return "secret"
 
     def serve(self, handler):
@@ -1475,6 +1490,8 @@ class PushesTest(unittest.TestCase):
         self.answer(body={"ok": True})
         self.answer(body=[])
         self.answer(500)
+        # The keychain does not answer in time, there is no token, and what nobody thought of.
+        self.untold = {3: subprocess.TimeoutExpired("security", 30), 5: PushError("no token"), 7: OverflowError("x")}
         self.rows(5)
         self.rows(6, "casxi-lab/krepi", "someone/other")
         self.rows(7, "someone/other")
@@ -1484,9 +1501,9 @@ class PushesTest(unittest.TestCase):
         self.rows(9, "casxi-lab/krepi")
         self.follow()
         # From five seconds on, twice as long each time, five minutes at most; from the start again once it was open.
-        self.assertEqual(self.waits, [5, 10, 20, 40, 80, 160, 300, 300, 1, 1, 5, 10, 5])
+        self.assertEqual(self.waits, [5, 10, 20, 40, 80, 160, *[300] * 5, 1, 1, 5, 10, 5])
         self.assertEqual(self.rung, ["krepi", "casxi-build", "krepi", "krepi"])
-        # One line for each time it opens or closes.
+        # One line for each time it opens or closes: of eleven failures in a row, for as good as as many reasons, the first.
         self.assertEqual([line.partition(":")[0] for line in self.said[:2]], ["the server does not tell of pushes (it answers 302)", "the server tells of pushes"])
         self.assertRegex(self.said[2], r"^the server does not tell of pushes \(")
         self.assertEqual(self.said[3:], ["the server tells of pushes"])
@@ -1495,7 +1512,7 @@ class PushesTest(unittest.TestCase):
             *["/api/inbound/wait"] * 9, *(f"/api/inbound/wait?table=t1&after={n}&kinds=push&timeout=50" for n in (5, 6, 7, 8, 8, 8, 9))])
         self.assertEqual(({token for _, token in self.requests}, self.elsewhere), ({"Bearer secret"}, []))
         self.assertNotIn("secret", "".join(self.said))
-        self.assertEqual(self.tokens, 1 + 8 + 2)  # read again after each failure, as it may be another one by then
+        self.assertEqual(self.tokens, 1 + 11 + 2)  # read again after each failure, as it may be another one by then
 
     def test_it_looks_at_everything_when_it_cannot_tell(self):
         self.rows(5)

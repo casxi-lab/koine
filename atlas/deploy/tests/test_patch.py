@@ -227,6 +227,8 @@ class MakeTest(PatchCase):
         self.assertIsNone(self.made(whole.replace(b'"pad"', b'"p\\u0061d"'), plain))
         self.assertIsNone(self.made([1], pad))
         self.assertIsNone(self.made(b"not JSON", plain))
+        half = {**plain, "\ud800": ["p" * 90] * 800}  # a large member's key is half a surrogate pair, which is JSON as an escape
+        self.assertIsNone(self.made(*(json.dumps(value, separators=(",", ":")).encode() for value in (half, {**half, "a": 2}))))
         with mock.patch.object(patch, "MAX_SEGMENTS", 2):
             self.assertIsNone(self.made(plain, {"x": 1, "a": 1, "y": 1, "pad": plain["pad"]}))
         with mock.patch.object(patch, "MAX_HEAD", 100):
@@ -275,7 +277,7 @@ class HeadTest(PatchCase):
         self.assertEqual(member["parts"][0][:3], ["=", 0, 40])
         at = ("body", "parts", 1, "parts", 0)
         for part, why in (([0, 40, 5, size + 1], "does not have"), ([0, 40, -1, 9], "whole one"), ([-1, 40, 5, 9], "whole one"), ([0, 40, 9, 9], "empty"), ([0, 40, 9, 5], "empty"),
-                          ([0, 0, 5, 9], "empty"), ([0, True, 5, 9], "whole one"), ([0, 40, 5.0, 9], "whole one"), ([0, 40, "5", 9], "whole one"), ([0, 40, 5], "is \\["), ([0, 40, 0, 10**30], "does not have")):
+                          ([0, 0, 5, 9], "empty"), ([0, True, 5, 9], "whole one"), ([0, 40, 5.0, 9], "whole one"), ([0, 40, "5", 9], "whole one"), ([0, 40, 5], "is \\["), ([0, 40, 0, 10**15], "does not have"), ([0, 40, 0, 10**30], "whole one")):
             with self.subTest(part):
                 self.refused(self.changed(*at, to=["=", *part]), why=why)
         for part in (["+", 0, 1, 0, 9], ["+", 1, 1, 0, 9], ["+", 1, 1, 7, 9], ["+", 2, 1, 5, 9]):  # not where the last one ended
@@ -295,6 +297,9 @@ class HeadTest(PatchCase):
         self.refused(self.changed("new", 0, to=len(text(self.new)) + 1), 413, "makes")
         short = self.changed("body", "parts", 1, "parts", 0, 4, to=self.head["body"]["parts"][1]["parts"][0][4] - 1)
         self.refused(short, 413, "makes")
+        # Beyond what a page's numbers are exact for; Python writes none of over 4300 digits, and the sum of these is one.
+        self.refused(self.changed("body", "parts", 0, 2, to=2**53), why="a number of a patch")
+        self.refused(self.changed("body", "parts", to=[["=", 0, int("9" * 4299), 1, 9]] * 12), why="a number of a patch")
 
     def test_shapes(self):
         self.refused(b"not JSON\n", why="not JSON")

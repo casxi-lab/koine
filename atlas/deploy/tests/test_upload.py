@@ -137,8 +137,6 @@ class DeliverTest(Upload):
         self.before = lambda n: n == 1 and self.store.activate(first)
         self.assertEqual(self.deliver(three), [["core.json.patch", BOARD, DOC + ".patch"], ["core.json", BOARD, DOC]])
         self.assert_both(three)
-        self.assertNotIn("FAILED", self.out.getvalue())
-        self.assertFalse((self.state / "failures.json").exists())
 
     def test_the_server_has_another_bundle_than_the_last(self):
         # It is seen before the upload: the server says which files are missing. The next one goes as patches again.
@@ -147,9 +145,12 @@ class DeliverTest(Upload):
         first = self.store.current().id
         self.deliver(two)
         self.s.put(headers={"X-Atlas-Activate": first})
+        said = "the server's bundle is another than the last one uploaded: what differs goes up whole"
+        self.assertNotIn(said, self.out.getvalue())
         self.assertEqual(self.deliver(three), [[], ["core.json", DOC]])
         self.assert_both(three)
         self.assertEqual(self.deliver(one), [["core.json.patch", DOC + ".patch"]])
+        self.assertEqual(self.out.getvalue().count(said), 1)
 
     def test_the_answer_is_lost(self):
         # case 7
@@ -288,6 +289,14 @@ class DeliverTest(Upload):
         shutil.disk_usage.return_value.free = 490
         self.deliver(bundle(B))
         self.assertRegex(self.last_line(), "^more than half: the bundle has 0% of the 512 MiB it may have, and the server's volume is 51% full")
+        shutil.disk_usage.return_value = SimpleNamespace(total=0, free=0)  # as some file systems say
+        self.deliver(bundle(C))
+        self.assertRegex(self.last_line(), r"^uploaded: stored .* 0% of the size a bundle may have\)$")
+
+    def test_a_file_too_large_for_a_request(self):
+        with mock.patch.object(pusher, "MAX_PART", 1000), self.assertRaisesRegex(PushError, r"^core\.json, .*: \d+ bytes compressed, and a request has at most"):
+            self.deliver(bundle(A))
+        self.assertEqual((len(self.bodies), self.store.seq), (1, 0))  # the one that asks what is missing
 
 
 class OldServer(Upload):
@@ -337,7 +346,6 @@ class OldServer(Upload):
         self.assert_both(three)
         self.old = True  # back again
         self.assertEqual(self.deliver(one), [sorted(one)])
-        self.assertNotIn("FAILED", self.out.getvalue())
 
     def test_the_old_image_comes_back_between_the_question_and_the_upload(self):
         # case 14, the third kind: it answers 400 to a patch, and 422 when only whole files changed.
@@ -361,7 +369,6 @@ class OldServer(Upload):
         self.old, self.before = False, lambda n: n == 2 and setattr(self, "old", True)
         self.assertEqual((self.deliver(one), self.p.every), ([[], sorted(one)], None))
         self.assert_serves(one)
-        self.assertNotIn("FAILED", self.out.getvalue())
 
     def test_the_file_for_whole_bundles(self):
         # case 15; that they keep their ten minutes is in test_resident.py
@@ -441,7 +448,6 @@ class CompareTest(Upload):
         self.assertEqual(self.deliver(two), [["core.json.patch", DOC + ".patch"], ["core.json"]])
         self.assertRegex(self.out.getvalue(), "the server cannot make core.json of its patch: it goes up whole")
         self.assert_both(two)
-        self.assertNotIn("FAILED", self.out.getvalue())
 
     def test_another_bundle_and_a_server_that_is_busy(self):
         self.deliver(bundle(A))

@@ -74,7 +74,6 @@ import collections
 import contextlib
 import ctypes
 import hashlib
-import http.client
 import json
 import os
 import re
@@ -231,7 +230,7 @@ class Pushes:
             try:
                 token = token or self.token()
                 at, keys = self.ask(token, at)
-            except (PushError, OSError, ValueError, LookupError, TypeError, AttributeError, http.client.HTTPException) as e:
+            except Exception as e:  # whatever it is: without this thread no push would wake the pusher, and nothing would say so
                 self.now(False, f"the server does not tell of pushes ({self.why(e)}): it is asked again, every {self.MOST} seconds in the end")
                 self.over.wait(wait)
                 token, wait = None, min(2 * wait, self.MOST)
@@ -646,6 +645,8 @@ class Resident:
             # corrected is of the same commits as what is there. So only an upload ends that; it may be one too many.
             self.pending = self.pending or not self.on_site(self.at)
         self.failed -= {"look", "look at koine"}
+        if "patch" not in self.seen.info:
+            self.failed.discard("compare")  # an older image, which is not asked for one
         self.succeeded()
 
     def look_koine(self):

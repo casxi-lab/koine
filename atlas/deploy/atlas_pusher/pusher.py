@@ -304,6 +304,7 @@ class ReviewThread:
 ERROR_LINE = re.compile(r"\b\w*(Error|Exception)\b:|^\s*(error|fatal):", re.I)
 MAX_ERROR = 300
 ONE_RUN = "one-run"  # <state>/one-run: see Pusher.one_run
+ANOTHER = "the server's bundle is another than the last one uploaded: what differs goes up whole"
 WHOLE = "whole"  # <state>/whole: every upload is the whole bundle, as to a server that takes nothing else
 
 
@@ -374,6 +375,8 @@ def pack(root, manifest, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".part")
     pack_part(root, manifest["files"], sorted(manifest["files"]), {}, tmp, 9)
+    with open(tmp, "rb") as f:
+        os.fsync(f.fileno())
     os.replace(tmp, out)
     digest = hashlib.sha256()
     with open(out, "rb") as f:
@@ -400,8 +403,6 @@ def pack_part(root, files, names, patches, out, level=6):
                         tf.addfile(info, read)
                     if made is None and name != MANIFEST and read.digest.hexdigest() != files[name][1]:
                         raise InvalidBundle(f"{root / name} is not what its manifest says")
-        raw.flush()
-        os.fsync(raw.fileno())
     return Path(out).stat().st_size
 
 
@@ -1122,6 +1123,8 @@ class Pusher:
         self.every = None if "tarball" in done.record else reply.get("patch", {}).get("every")
         current, volume = (reply.get("current") or {}).get("id"), reply.get("volume")
         share = 100 * sum(size for size, _ in manifest["files"].values()) / MAX_UNPACKED
+        if not (volume and volume["bytes"]):  # an older server, or a file system that does not say
+            volume = None
         used = 100 * (1 - volume["free"] / volume["bytes"]) if volume else 0
         self.log(f"uploaded: {'stored' if done.status == 201 else 'unchanged'} {current} ({self.summary(manifest)}, {done.how}; "
                  f"{share:.0f}% of the size a bundle may have{f', the volume {used:.0f}% full' if volume else ''})")
@@ -1179,6 +1182,8 @@ class Pusher:
         files, sha = manifest["files"], hashlib.sha256((root / MANIFEST).read_bytes()).hexdigest()
         if sha == server and self.upload_headers(generator).get("X-Atlas-Generator") == info["current"].get("generator"):
             return Done(200, info, "it was there already", {"bytes": 0}, manifest)  # the answer to the last upload was lost
+        if sent is not None and server not in (None, sent.sha):
+            self.log(ANOTHER)
         base, seq, todo = server, info["seq"] + 1, None
         if last is not None:
             todo = [name for name, listed in files.items() if last.files.get(name) != listed]
@@ -1202,7 +1207,7 @@ class Pusher:
             if status == 202:
                 todo = reply["missing"]
             elif status == 409 and "files" in reply:
-                self.log("the server's bundle is another than the last one uploaded: what differs goes up whole")
+                self.log(ANOTHER)
                 base, seq, patches = (reply["current"] or {}).get("manifest"), reply["seq"] + 1, {}
                 todo = [name for name, (_, listed) in files.items() if reply["files"].get(name) != listed]
             elif status == 422 and set(came) & set(reply.get("files", [])):

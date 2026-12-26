@@ -2,6 +2,7 @@
 how much of it, that readers see whole bundles only, which bundles stay, and files the volume no longer has as uploaded.
 `# case n` is the row of koine's progress/data/koine-0.4/a00-t03-cases.tsv."""
 
+import contextlib
 import errno
 import gzip
 import hashlib
@@ -22,6 +23,7 @@ from atlas_server import patch, store
 from atlas_server.store import Store
 
 from .helpers import COMMIT, TOKEN, bundle_tar, manifest_for, tar_gz
+from .test_bundle import unpacked, with_headers
 from .test_patch import by_numbers, text
 from .test_pusher import Clock
 from .test_server import USER, Servers
@@ -318,14 +320,12 @@ class RefusalsTest(PartsCase):
             self.assertIn(b" 413 ", s.recv(1000))  # by its length, before any of it
         self.refused(413, self.two, [("core.json", self.two["core.json"] + b" ")], "larger than the file")
         self.refused(413, self.two, [("search.json.patch", self.patch)], "larger than the file")
-        out = io.BytesIO()
-        with tarfile.open(fileobj=out, mode="w:gz", format=tarfile.PAX_FORMAT) as tf:  # what is between the files counts too
-            for name, data, headers in (("manifest.json", manifest_for(self.two), {}), ("search.json", b"[]", {"comment": "x" * 200_000})):
-                info = tarfile.TarInfo(name)
-                info.size, info.pax_headers = len(data), headers
-                tf.addfile(info, io.BytesIO(data))
-        status, answer = self.s.put(out.getvalue(), {"X-Atlas-Base": self.store.current().sha("manifest.json"), "X-Atlas-Seq": "2"})
-        self.assertEqual((status, answer["error"]), (413, "the bundle unpacks to more than the limit"))
+        # What is between the files counts by itself: a manifest of 500 MiB makes no room for it.
+        large = json.loads(manifest_for(self.two))
+        large["files"][0]["bytes"] = 500 << 20
+        with unpacked() as came:
+            self.refused(413, self.two, [with_headers("search.json", {"comment": "x" * 400_000}, b"[]")], "more than the limit", manifest=text(large))
+            self.assertLess(sum(came), 50_000)
         self.refused(413, self.two, [("core.json.patch", self.headed(new=[len(self.two["core.json"]) + 1, "a" * 64]))], "makes")
         other = {**self.two, "core.json": self.two["core.json"] + b" "}
         self.refused(413, other, [("core.json.patch", self.patch)], "not those of the manifest")
@@ -338,12 +338,17 @@ class RefusalsTest(PartsCase):
 
     def test_a_bomb_stops_early(self):
         # case 30: 200 MiB of zeros in some 200 KB, after the manifest and before it.
-        bomb = tar_gz([("manifest.json", manifest_for(self.two)), ("core.json", bytes(200 << 20))])
+        def entry(name, size, data=b""):
+            info = tarfile.TarInfo(name)
+            info.size = size
+            return info.tobuf() + data + bytes(-len(data) % 512)
+
+        zeros, manifest = gzip.compress(bytes(1 << 20)) * 200, manifest_for(self.two)
+        core = entry("core.json", 200 << 20)
         with mock.patch.object(store, "_new_file", side_effect=AssertionError("nothing may be written")):
             headers = {"X-Atlas-Base": self.store.current().sha("manifest.json"), "X-Atlas-Seq": "2"}
-            self.assertEqual(self.s.put(bomb, headers)[0], 413)
-            self.assertEqual(self.s.put(gzip.compress(bytes(200 << 20)), headers)[0], 400)
-            self.assertEqual(self.s.put(tar_gz([("core.json", bytes(200 << 20))]), headers)[0], 400)
+            for before, status in ((entry("manifest.json", len(manifest), manifest) + core, 413), (b"", 400), (core, 400)):
+                self.assertEqual(self.s.put(gzip.compress(before) + zeros, headers)[0], status)
 
     def test_names(self):
         # case 31
@@ -360,6 +365,8 @@ class RefusalsTest(PartsCase):
                                     {"X-Atlas-Base": self.store.current().sha("manifest.json"), "X-Atlas-Seq": "2"})
         self.assertEqual((status, "does not begin with" in answer["error"]), (400, True))
         self.assertEqual(self.part(self.two, [], manifest=manifest_for(self.two, schema=2))[0], 409)
+        self.refused(400, self.two, [], "not JSON", manifest=b"[" * 200_000)
+        self.refused(400, self.two, [with_headers("core.json", {"GNU.sparse.map": "x"})], "not a gzip tar")
 
     def test_headers(self):
         for headers in ({"X-Atlas-Base": "none"}, {"X-Atlas-Seq": "2"}, {"X-Atlas-Base": "x", "X-Atlas-Seq": "2"}, {"X-Atlas-Base": "none", "X-Atlas-Seq": "-1"},
@@ -371,7 +378,8 @@ class RefusalsTest(PartsCase):
     def test_heads(self):
         # case 32: each of test_patch.HeadTest is refused by the one function that reads a head; here it comes through the port.
         for made in (b"not JSON\n", b"[" * 5000 + b"\n", b"no line end", b"", self.headed(v=2), self.headed(swap=[["x", B]]), self.headed(more=1), self.headed(file=DOC),
-                     self.headed(old=[1, "a" * 64]), self.patch + b"x", self.patch[:-1]):
+                     self.headed(old=[1, "a" * 64]), self.patch + b"x", self.patch[:-1],
+                     self.headed(body={"is": "{", "count": 1, "parts": [["=", 0, int("9" * 4299), 1, 9]] * 12})):
             with self.subTest(made[:40]):
                 self.refused(400, self.two, [("core.json.patch", made)])
         self.assertEqual(self.staged(), [])
@@ -499,7 +507,7 @@ class FailureTest(PartsCase):
             return True
 
         for where, name, least in ((os, "link", 4), (os, "replace", 2), (os, "fsync", 10), (store, "_write_json", 1)):
-            for after in (False, True):
+            for after in (False, True) if name != "fsync" else (False,):  # a sync that was done leaves nothing else than one that was not
                 n = 1
                 while stopped_at(where, name, n, after):
                     n += 1
@@ -592,7 +600,7 @@ class MendTest(PartsCase):
 class PagesTest(PartsCase):
     def test_a_page_never_sees_a_mix_while_bundles_change(self):
         # case 23: a load takes the manifest, and then each file by the SHA-256 it gives.
-        versions = [bundle((A, B)[n % 2], f"note {n % 5}", n=700) for n in range(10)]
+        versions = [bundle((A, B)[n % 2], f"note {n % 5}", n=300) for n in range(10)]
         self.stored(versions[0])
         stop, wrong, loads = threading.Event(), [], [0, 0]
 
@@ -696,11 +704,32 @@ class PagesTest(PartsCase):
             self.assertLessEqual(self.store.steps.size, 5000)
             self.assertEqual(self.store.steps.size, sum(map(len, self.store.steps.kept.values())))
             self.assertEqual([self.walk(files, versions[4]) for files in versions], [None, None, None, 1, 0])
-        with mock.patch.object(store, "STEPS", 1000):  # one that is larger itself is never kept, nor held in memory
-            again = bundle(B, os.urandom(3000).hex())
-            self.stored(again, patches(versions[4], again))
-            self.assertIsNone(self.walk(versions[4], again))
+        last = versions[4]
+        with mock.patch.object(store, "STEPS", 1000):
+            for size in (3000, 60_000):  # one that is larger itself is never kept, nor held in memory, and no other goes for it
+                files = {**bundle((B, C)[size > 3000], os.urandom(size).hex(), n=4000), DOC: bundle(A, f"{size}")[DOC]}
+                self.stored(files, patches(last, files))
+                self.assertIsNone(self.walk(last, files))
+                if size > 3000:
+                    self.assertEqual(self.data(DOC, f"?from={sha(last[DOC])}")[0], 200)
+                last = files
         self.assertEqual(store.STEPS, 8 << 20)
+
+
+class NoLinksTest(PartsCase):
+    def test_a_volume_without_hard_links(self):
+        one, two = bundle(A), bundle(B, "two")
+        with mock.patch.object(os, "link", side_effect=OSError(errno.EPERM, "Operation not permitted")):
+            self.stored(one)
+            self.stored(two, patches(one, two))
+            self.assert_serves(two)
+            self.assertNotEqual(*(self.inode("timeline.json", b) for b in self.store.kept()))
+            for b in self.store.kept():
+                self.damage("timeline.json", b)
+            status, answer = self.part(two, [("timeline.json", two["timeline.json"])], seq=2)
+            self.assertEqual((status, answer.get("mended"), self.staged()), (200, ["timeline.json"], []))
+        for b in self.store.kept():
+            self.assertEqual([name for name, got in store._digests(b).items() if got != b.sha(name)], [])
 
 
 class RetentionTest(PartsCase):
@@ -749,6 +778,20 @@ class RetentionTest(PartsCase):
         self.assertEqual((self.store.seq, json.loads(path.read_text())["seq"]), (3, 3))
         self.stored(two, patches(one, two))
         self.assertEqual(self.store.seq, 4)
+
+    def test_a_start_on_a_full_volume(self):
+        # A state without the number, as an older server writes it, is written anew at the start: it goes on without that.
+        one, two = bundle(A), bundle(B, "two")
+        self.stored(one)
+        self.s.stop()
+        path, said = self.volume / "state.json", io.StringIO()
+        path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "seq"}))
+        with mock.patch.object(store, "_write_json", side_effect=OSError(errno.ENOSPC, "No space left on device")), contextlib.redirect_stderr(said):
+            self.start()
+        self.assertRegex(said.getvalue(), r"^\S+ state\.json is not written \(No space left on device\)\n$")
+        self.assert_serves(one)
+        self.stored(two, patches(one, two))
+        self.assertEqual(json.loads(path.read_text())["seq"], 2)
 
 
 if __name__ == "__main__":

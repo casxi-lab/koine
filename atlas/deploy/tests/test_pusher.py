@@ -256,7 +256,7 @@ class EndToEndTest(unittest.TestCase):
         self.logs = []
         self.servers = make_servers(Site(site), self.store, TOKEN, COMMIT, port=0, upload_port=0, log=self.logs.append)
         for s in self.servers:
-            threading.Thread(target=s.serve_forever, daemon=True).start()
+            threading.Thread(target=s.serve_forever, args=(0.02,), daemon=True).start()
         token = base / "token"
         token.write_text(TOKEN)
         self.env = {"PATH": os.environ.get("PATH", ""), "HOME": str(base), "ATLAS_TOKEN_FILE": str(token),

@@ -156,7 +156,7 @@ comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `4
 this port are the [ledger's](#ledger), those of the [run table](#githubs-events) and `/api/sessions` (below); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
 (id, the SHA-256 of the manifest, upload time, generator, koine head, repository heads, sizes; `compressedBytes` is what the
-files take as the volume keeps them for the pages), `seq` (how many switches there were), `patch` (`{"every": 600}`: the server
+files take as the volume keeps them for the pages), `seq` (the number of the last switch), `patch` (`{"every": 600}`: the server
 takes an upload in parts, and the seconds the pusher is to leave between two) and `volume` (`bytes` and `free` of its file system).
 
 | Request | Answer |
@@ -177,8 +177,8 @@ takes an upload in parts, and the seconds the pusher is to leave between two) an
 | the volume cannot store it | `507` |
 
 A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
-(compressed, decompressed including headers, per file), so a gzip bomb or a large pax header stops at
-the limit.
+(compressed, the files together, each file, and a few KiB for the headers between two files), so a gzip bomb or a
+large pax header stops at the limit.
 
 **An upload in parts (8081).** `X-Atlas-Base` is the SHA-256 of the manifest of the server's current bundle (`none` when it has
 none), and `X-Atlas-Seq` the number the new one is to have, `seq` + 1; one without the other is a `400`. So an upload that
@@ -217,9 +217,10 @@ repeats a value of it: a session's name or a question may tell of a private repo
 and its default below, and `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [the last current one first],
 "seq": n}`, replaced by one atomic rename) and `staging/` (the upload that is not whole yet; cleared at start). An upload is
 put together and checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`. What is the same
-in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in place.
+in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in
+place. Where a link cannot be made the file is copied, which takes more room.
 `seq` goes up by one with every switch, one back to an older bundle too; each bundle's `.atlas-meta.json` has its own as well, so
-that a `state.json` without it, which an older server writes, goes on from the highest of those.
+that a `state.json` without it, which an older server writes, goes on from the highest of those, and from 0 when none has one.
 
 Kept are the current bundle, the two that were current before it, and the first upload of each of the last two periods of six
 hours (from 0, 6, 12 and 18 o'clock UTC) that have one: with an upload every few minutes the two before are minutes old, and there is still
@@ -251,11 +252,12 @@ the new elements:
   `start` to `end`. `["+", first, count, start, end]` takes new ones: numbered through the whole patch, and bytes of the text after the head, in
   order and without a gap. Between two parts stands a comma, and the brackets and keys come from the head.
 - `swap` holds for what is copied, keys too: every place once, all pairs in one pass, so no commit in it is both an old and a new one.
-- Limits: the head 4 MiB, 200,000 segments, 8 MiB for one copy, 16 pairs. The server checks every number, and that the parts make as many
-  bytes as the manifest says, before it writes any; then it copies a segment at a time and compares the SHA-256 at the end.
-- A file goes whole instead when the server has none to make it from, when its patch would be more than half of it, and when a level of it has
-  a key twice, one like a whole number or `__proto__`: an object of JavaScript does not keep those in their place, so a number would
-  mean another element to a page.
+- Limits: the head 4 MiB, 200,000 segments, 8 MiB for one copy, 16 pairs, and 2^53 - 1 for any number. The server checks every number,
+  and that the parts make as many bytes as the manifest says, before it writes any; then it copies a segment at a time and compares the
+  SHA-256 at the end.
+- A file goes whole instead when the server has none to make it from, when its patch would be more than half of it, when it is not written as
+  `JSON.stringify` writes it, and when a level of it has a key twice, one like a whole number or `__proto__`: an object of JavaScript
+  does not keep those in their place, so a number would mean another element to a page.
 
 ### GitHub's events
 
@@ -1216,9 +1218,9 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 25. **The image that takes patches of the bundle** (koine/0.4/A00/T03). The pusher's side runs as soon as main has it (item 23), and
    uploads whole bundles, ten minutes apart, while the server's answers have no `patch`. Then, in this order:
 
-   1. Pin the image (item 1) of a commit that has `atlas_server/patch.py`. Nothing is converted: the server reads what the older one left on
-      the volume, and the first patches are made from the last whole bundle, which the pusher has kept. Item 19's arithmetic is another
-      with it.
+   1. See by item 19 that the volume has room for six bundles; then pin the image (item 1) of a commit that has `atlas_server/patch.py`.
+      Nothing is converted: the server reads what the older one left on the volume, and the first patches are made from the last whole
+      bundle, which the pusher has kept.
    2. Look at `~/Library/Logs/atlas-pusher.log`. The first upload after the change of the server's commit says `uploaded: stored …, n files
       and m patches, … bytes in 1 request`; that is the state to stay in, with some tens or hundreds of kilobytes for a merge. An hour later:
       `compared: the server has its … files as they were uploaded`, and the same every hour.
@@ -1226,7 +1228,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
    Not good, though the site stays right: `the server cannot make … of its patch` or `compared: the server's volume did not have …` more
    than once: something damages files on the volume. `the server's bundle is another than the last one uploaded`, when nobody made another
-   one current: somebody else uploads too.
+   one current and no upload failed just before: somebody else uploads too.
 
    **How to go back.** Nothing is converted for any of these either:
 
@@ -1235,8 +1237,9 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    2. *For good*: revert the merge on main. The pusher starts itself anew as the old code (item 23), which uploads whole bundles; the
       server takes those as before.
    3. *The older image*, as long as the ledger has no event it does not know (item 1; otherwise the two above). It reads the volume, keeps the
-      current bundle and the two before it, and the pusher uploads whole bundles to it by itself. `seq` goes on from where it was when the newer
-      image comes back.
+      current bundle and the two before it, and the pusher uploads whole bundles to it by itself. When the newer image comes
+      back, `seq` goes on from the highest number a bundle that is still there has; after three whole uploads none has one, and it begins
+      at 0 again. That harms nothing: it only tells the next upload from any other, and is no order of all there were.
 
    To put the site back to an older bundle, see item 23: the pusher has to be stopped first.
 
@@ -1629,7 +1632,7 @@ files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, wh
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
 of the first two.
 
-**Two measurements** of the uploads run by hand, and on a pull request that changes the format, the store or one of them, in
+**Two measurements** of the uploads run by hand, and on a pull request that changes the format, the store, how the pusher uploads or one of them, in
 `.github/workflows/upload.yml`; neither is a required check, and what each does is in the head of its file:
 
 - `measure_upload.py`: the server in its image with half a processor and 512 MiB gets a made-up bundle three times as large as the real one of

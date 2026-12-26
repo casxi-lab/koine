@@ -16,9 +16,10 @@ in requests of at most MAX_PART bytes each, what is not the same as in the bundl
 has (store.py `receive_part`): the manifest first, then files at these paths and patches of
 files at `<path>.patch` (patch.py).
 
-The tar is read as a stream through byte budgets: a member is checked when its header arrives,
-before its data is read, and every decompressed byte (headers included) counts, so neither a
-gzip bomb nor an oversized pax header can grow past the limits.
+The tar is read as a stream through a byte budget: a member is checked when its header arrives,
+before its data is read, and makes room for that data; what stands between the files, headers
+and all, has a few KiB of its own (HEADERS). So neither a gzip bomb nor an oversized pax header,
+which tarfile reads whole, gets further than that.
 """
 
 import contextlib
@@ -51,6 +52,7 @@ REPO_KEY = re.compile(r"[A-Za-z0-9._-]{1,64}")
 CHUNK = 1 << 20
 # Tar framing per member (header, pax header, padding) allowed on top of the file bytes.
 OVERHEAD_PER_FILE = 4096
+HEADERS = tarfile.RECORDSIZE + 2 * OVERHEAD_PER_FILE  # tarfile reads a record at a time, ahead of what it needs
 
 
 class Refused(Exception):
@@ -76,7 +78,7 @@ def parse_manifest(data, schema=SCHEMA, max_files=MAX_FILES, max_unpacked=MAX_UN
         raise Refused(413, f"manifest.json is larger than {MAX_MANIFEST >> 20} MiB")
     try:
         m = json.loads(data)
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         raise Refused(400, "manifest.json is not JSON") from None
     if not isinstance(m, dict):
         raise Refused(400, "manifest.json is not an object")
@@ -158,10 +160,18 @@ class _Body:
 
 
 class _Budget:
-    """A reader that refuses to deliver more than `left` bytes in total (a 413)."""
+    """A reader that refuses (a 413) to deliver more than was announced: the files, `files` bytes of them in all, and
+    between two of them HEADERS at most."""
 
-    def __init__(self, raw, limit):
-        self.raw, self.left = raw, limit
+    def __init__(self, raw, files):
+        self.raw, self.files, self.left = raw, files, HEADERS
+
+    def member(self, size):
+        """The header of a file of `size` bytes was read: they come next."""
+        self.files -= size
+        if self.files < 0:
+            raise Refused(413, "the bundle unpacks to more than the limit")
+        self.left = size + min(self.left + OVERHEAD_PER_FILE, HEADERS)
 
     def read(self, n=-1):
         data = self.raw.read(n if n is not None and n >= 0 else CHUNK)
@@ -174,7 +184,8 @@ class _Budget:
 @contextlib.contextmanager
 def reading(stream, length, max_compressed, max_unpacked, max_files, patches=False):
     """The members of a gzip tar of `length` bytes from `stream`, checked as they come, and the budget they are read from:
-    an iterator of (name, size, file) and the _Budget. `patches`: a file may also come as `<path>.patch`. At the end the rest
+    an iterator of (name, size, file) and the _Budget, whose `files` a reader may lower once it knows how much is to come.
+    `patches`: a file may also come as `<path>.patch`. At the end the rest
     is read, which checks the CRC and frames the request; after a refusal too, so that the sender, who is still sending, gets
     the answer. Raises Refused; OSError (a full volume) passes through."""
     if length > max_compressed:
@@ -182,7 +193,7 @@ def reading(stream, length, max_compressed, max_unpacked, max_files, patches=Fal
     if length <= 0:
         raise Refused(400, "the upload is empty")
     body = _Body(stream, length)
-    budget = _Budget(gzip.GzipFile(fileobj=body, mode="rb"), max_unpacked + OVERHEAD_PER_FILE * (max_files + 2))
+    budget = _Budget(gzip.GzipFile(fileobj=body, mode="rb"), max_unpacked)
 
     def members(tf):
         seen = set()
@@ -199,6 +210,7 @@ def reading(stream, length, max_compressed, max_unpacked, max_files, patches=Fal
             if name == MANIFEST and member.size > MAX_MANIFEST:
                 raise Refused(413, f"manifest.json is larger than {MAX_MANIFEST >> 20} MiB")
             seen.add(name)
+            budget.member(member.size)
             yield name, member.size, tf.extractfile(member)
 
     try:
@@ -206,7 +218,7 @@ def reading(stream, length, max_compressed, max_unpacked, max_files, patches=Fal
             yield members(tf), budget
             while budget.read(CHUNK):
                 pass
-    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile) as e:
+    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile, ValueError, RecursionError) as e:  # the last two: some headers
         body.drain()
         raise Refused(400, f"the upload is not a gzip tar ({e})") from None
     except Refused:
@@ -228,15 +240,12 @@ def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
     the bundle, which the caller removes. OSError (a full volume) passes through.
     """
     dest = Path(dest)
-    seen, total, manifest = {}, 0, None
+    seen, manifest = {}, None
     with reading(stream, length, max_compressed, max_unpacked, max_files) as (members, _):
         for name, size, file in members:
-            if total + size > max_unpacked:
-                raise Refused(413, f"the bundle is larger than {max_unpacked >> 20} MiB unpacked")
             if manifest is not None and name != MANIFEST:
                 _check_listed(manifest, name, size)
             seen[name] = _write_member(file, size, dest / name)
-            total += size
             if name == MANIFEST:
                 manifest = parse_manifest((dest / name).read_bytes(), schema, max_files, max_unpacked)
                 for early in seen:

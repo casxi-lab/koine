@@ -54,7 +54,7 @@ class Servers:
         self.pages, self.upload = make_servers(Site(self.site_dir), self.store, TOKEN, COMMIT, port=0,
                                                upload_port=0, log=self.logs.append, **ledger)
         for s in (self.pages, self.upload):
-            threading.Thread(target=s.serve_forever, daemon=True).start()
+            threading.Thread(target=s.serve_forever, args=(0.02,), daemon=True).start()
 
     def stop(self):
         for s in (self.pages, self.upload):

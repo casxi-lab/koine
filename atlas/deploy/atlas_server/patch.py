@@ -21,6 +21,7 @@ MAX_HEAD = 4 << 20  # bytes of the head, its line end with it
 MAX_SEGMENTS = 200_000
 MAX_COPY = 8 << 20  # bytes one segment copies: they are in memory at once, for the commits in them
 MAX_SWAPS = 16
+MAX_NUMBER = 2**53 - 1  # above it a page's numbers are not exact
 BIG = 64 << 10  # a member whose array or object takes more bytes is compared element by element
 COMMIT = re.compile(r"[0-9a-f]{40}")
 # The keys an object of JavaScript does not keep where they were written, so that a number would mean another member there.
@@ -49,7 +50,7 @@ class _Level:
     """The elements of the array or object that begins at `at`: where each is, and the keys of an object."""
 
     def __init__(self, text, at):
-        self.text, self.at, self.kind, self.spans, self.keys = text, at, text[at], [], []
+        self.text, self.kind, self.spans, self.keys = text, text[at], [], []
         close, at = CLOSE[self.kind], at + 1
         self.values = []  # where the value of each member begins
         while text[at] != close:
@@ -202,8 +203,8 @@ def make(file, old, new, pairs=()):
 
     for i in after.inner:
         start, value = after.spans[i][0], after.values[i]
-        if _key(after.names[i]) != new[start:value]:
-            return None  # written in another way than `head` would write it
+        if json.dumps(after.names[i], ensure_ascii=False) + ":" != new[start:value].decode():
+            return None  # written in another way than `head` would write it, or half a surrogate pair, which it cannot write
     body = {"is": after.kind, "count": len(after.spans), "parts": parts.of(after.spans, before.spans, inner)}
     if parts.count > MAX_SEGMENTS:
         return None
@@ -362,8 +363,8 @@ def _object(value, what, *keys):
 
 
 def _number(value):
-    if type(value) is not int or value < 0:
-        raise Refused(400, "a number of a patch is not a whole one from 0 on")
+    if type(value) is not int or not 0 <= value <= MAX_NUMBER:
+        raise Refused(400, "a number of a patch is not a whole one from 0 to 2^53 - 1")
     return value
 
 

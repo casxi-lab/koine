@@ -3,7 +3,8 @@
 Layout under the data directory (the volume):
     bundles/<id>/          a complete bundle; `<file>.gz` beside each larger file, `.atlas-meta.json` for the
                            upload. A file that is the same in several bundles is one file with several names
-                           (hard links), so none is ever changed in place: a new one takes its name
+                           (hard links; copies where there can be none), so none is ever changed in place: a new
+                           one takes its name
     state.json             {"current": id, "previous": [the last one before it first], "seq": n}, replaced atomically
     pusher-status.json     the pusher's last report of consecutive failures, replaced atomically
     staging/<random>/      the upload that is not whole yet; cleared at start
@@ -12,7 +13,7 @@ Layout under the data directory (the volume):
 An upload is the whole bundle in one request (`receive`), or what of it is not the same as in the
 current one, in one request or more (`receive_part`). Either way the new bundle is made whole in
 staging, moved into place, and current by one rename of state.json, so a reader sees either the old
-bundle or the new one, never a mix. `seq` counts the switches, those back to an older bundle too: a
+bundle or the new one, never a mix. `seq` numbers the switches, those back to an older bundle too: a
 part names the bundle it is made from and the number its own is to have, so one that comes late,
 twice or in the wrong order changes nothing. Of the older bundles stay the two that were current
 before and the first upload of each of the last two periods of six hours that have one; the others
@@ -36,8 +37,8 @@ import zlib
 from pathlib import Path
 
 from . import patch
-from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_MANIFEST, MAX_PART, MAX_UNPACKED, OVERHEAD_PER_FILE, PATCH, SCHEMA, Refused, is_json_start,
-                     parse_manifest, reading, unpack)
+from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, is_json_start, parse_manifest, reading,
+                     unpack)
 
 KEEP_PREVIOUS = 2
 KEEP_PERIODS, PERIOD = 2, 6 * 3600  # seconds; the periods begin at 0, 6, 12 and 18 o'clock UTC
@@ -93,6 +94,20 @@ def _write(path, data):
         os.fsync(out.fileno())
 
 
+def _name(old, new):
+    """Give the file `old` the name `new` too; where that cannot be, as on a file system without hard links, make a copy of it."""
+    try:
+        os.link(old, new)
+    except FileNotFoundError:
+        raise
+    except OSError:
+        new.unlink(missing_ok=True)  # never written into: it may be `old` by now
+        with open(old, "rb") as src, open(new, "xb") as out:
+            shutil.copyfileobj(src, out, CHUNK)
+            out.flush()
+            os.fsync(out.fileno())
+
+
 def _fsync_tree(path):
     for d in (path / "docs", path):
         if d.is_dir():
@@ -142,7 +157,11 @@ class Steps:
         self.kept, self.size = {}, 0
 
     def add(self, name, old, step):
-        self.size += len(step) - len(self.kept.pop((name, old), b""))
+        """`step`: b"" when it was too large to keep (_Copied)."""
+        self.size -= len(self.kept.pop((name, old), b""))
+        if not 0 < len(step) <= STEPS:
+            return
+        self.size += len(step)
         self.kept[name, old] = step
         while self.size > STEPS:
             self.size -= len(self.kept.pop(next(iter(self.kept))))
@@ -269,7 +288,10 @@ class Store:
             if d.name not in loaded:
                 shutil.rmtree(d, ignore_errors=True)
         if [b.id for b in self.kept()] != named or state.get("seq") != self.seq:
-            self._write_state()
+            try:
+                self._write_state()
+            except OSError as e:  # a full volume: the next switch writes it
+                print(f"{now_iso()} state.json is not written ({e.strerror or e})", file=sys.stderr, flush=True)
 
     # Reading ------------------------------------------------------------------------------
 
@@ -379,14 +401,14 @@ class Store:
 
     def _receive_part(self, stream, length, base, seq, generator):
         max_files, max_unpacked = self.limits.get("max_files", MAX_FILES), self.limits.get("max_unpacked", MAX_UNPACKED)
-        with reading(stream, length, MAX_PART, MAX_MANIFEST, max_files, patches=True) as (members, budget):
+        with reading(stream, length, MAX_PART, max_unpacked, max_files, patches=True) as (members, budget):
             name, _, file = next(members, (None, 0, None))
             if name != MANIFEST:
                 raise Refused(400, "the upload does not begin with manifest.json")
             data = file.read()
             manifest, sha = parse_manifest(data, self.schema, max_files, max_unpacked), hashlib.sha256(data).hexdigest()
             files, cur = manifest["files"], self.current()
-            budget.left = sum(size for size, _ in files.values()) + OVERHEAD_PER_FILE * (len(files) + 2)
+            budget.files = sum(size for size, _ in files.values())
             has = cur.sha(MANIFEST) if cur else None
             same = cur is not None and has == sha and cur.meta.get("generator") == generator
             if same and (base, seq) != (has, self.seq):
@@ -477,7 +499,7 @@ class Store:
             (part.path / name).parent.mkdir(exist_ok=True)
             try:
                 for one in both:
-                    os.link(cur.path / one, part.path / one)
+                    _name(cur.path / one, part.path / one)
             except FileNotFoundError:
                 (part.path / name).unlink(missing_ok=True)
             else:
@@ -492,7 +514,7 @@ class Store:
                 if source is None:
                     continue
                 for end in ("", ".gz") if name in b.gzipped and part.files.get(source) else ("",):
-                    os.link(part.path / (source + end), part.path / ".link")
+                    _name(part.path / (source + end), part.path / ".link")
                     (b.path / name).parent.mkdir(exist_ok=True)
                     os.replace(part.path / ".link", b.path / (name + end))
             _fsync_tree(b.path)
