@@ -1,0 +1,28 @@
+example	source	operation	input	how_dropped	calls	canonical_form	lean_test	lean_covers	kernel_test
+1	CD-234 正文	fexpr	dir fexpr||x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))	乘 0	piecewise（极点又在没有选中的一支）	变	写	只定规范形	D2 第 1 条
+2	CD-234 正文	f-subs	dir f-subs||x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))|binding=x = 1	乘 0	piecewise（极点又在没有选中的一支）	变	写	只定规范形	D2 第 2 条
+3	CD-234 正文	approx	dir approx||x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))|binding=x = 1|precision=24|scope=-	乘 0	piecewise（极点又在没有选中的一支）	变	写	只定规范形	D2 第 3 条
+4	CD-234 补记 1	f-subs	dir f-subs||0/(x - 1) + piecewise(defined(1/(x - 1)), 1, 2)|binding=x = 1	乘 0	piecewise（极点又在条件的 defined 里）	变	写	只定规范形	D2 第 4 条
+5	CD-234 补记 1	f-subs	dir f-subs||piecewise(x > 0, 1/(x - 2), 3)*piecewise(x > 0, 0/(x - 1), 0)|binding=x = 2	乘 0（写在一支里）	两个 piecewise 相乘	不变	不写	-	D2 第 5 条
+6	CD-234 补记 2	f-subs	dir f-subs||(1/(x - 1))^0*piecewise(x > 2, 1/(x - 1), 1)|binding=x = 1	0 次幂	piecewise（极点又在没有选中的一支）	变	写	只定规范形	D2 第 6 条
+7	CD-234 补记 3	approx	dir approx||piecewise(defined(x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))), 3, 4)|binding=x = 1|precision=24|scope=-	乘 0，写在 defined 里	piecewise（同 01）	变	写	只定规范形	D2 第 7 条
+8	CD-237 正文	simplify	dir simplify||0*substitute(1/t, t = x)	乘 0	substitute	变	写	全部	D2 第 8 条
+9	CD-237 正文	eval	set x|simplify||3；run eval||0*substitute(1/t, t = x) + 1	乘 0	substitute	变	写	全部	D2 第 9 条
+10	CD-237 正文	approx	dir approx||0*substitute(1/t, t = x) + 1|binding=x = 3|precision=24|scope=-	乘 0	substitute	变	写	只定规范形	D2 第 10 条
+11	CD-237 正文	subs	dir subs||0*substitute(1/t, t = x) + 1|binding=x = 0	乘 0	substitute	变	写	只定规范形	D2 第 11 条
+12	CD-237 正文（对照）	subs	dir subs||0*x^(-1) + 1|binding=x = 0	乘 0	没有调用（对照）	不变	写	只定规范形	D2 第 12 条
+13	CD-237 正文	fexpr	dir fexpr||0*substitute(1/t, t = x) + x	乘 0	substitute	变	写	只定规范形	D2 第 13 条
+14	CD-237 正文	fexpr	set u|simplify||1 + x；set d|simplify||derivative(x/u, x, 1)；run fexpr||derivative(d, q, 0)	没有消掉的部分	substitute（会话存储的值）	不涉及	不写	-	D2 第 14 条
+15	CD-237 补记 1	approx	dir approx||piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4)|binding=x = 3|binding=t = 0|precision=24|scope=-	相减抵消，写在 defined 里	substitute	变	写	只定规范形	D2 第 15 条
+16	CD-237 补记 1	f-subs	dir f-subs||piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4)|binding=x = 3|binding=t = 0	相减抵消，写在 defined 里	substitute	变	写	只定规范形	D2 第 16 条
+17	CD-237 补记 1	approx	dir approx||piecewise(defined(0*substitute(1/t, t = x)), 3, 4)|binding=x = 0|binding=t = 1|precision=24|scope=-	乘 0，写在 defined 里	substitute	变	写	只定规范形	D2 第 17 条
+18	CD-237 补记 1	fexpr	dir fexpr||piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4)	相减抵消，写在 defined 里	substitute	变	写	只定规范形	D2 第 18 条
+19	CD-237 补记 2	approx	set a|simplify||x - 5；run approx||piecewise(defined(0*substitute(1/a, a = 3)), 10, 20) + derivative(a, v, 0)|binding=x = 5|precision=24|scope=-	乘 0，写在 defined 里	substitute（会话里的名字与约束符号同名）	变	写	只定规范形	D2 第 19 条
+20	CD-237 补记 3	ineq	dir ineq|t|0*substitute(1/t, t = 2) + t > -1	乘 0	substitute	变	写	只定规范形	D2 第 20 条
+21	CD-237 补记 3	ineq	dir ineq|t|t + 0*substitute(1/(t - 5), t = 2) >= 5	乘 0	substitute	变	写	只定规范形	D2 第 21 条
+22	CD-237 补记 3	at	dir at|t|0*substitute(1/t, t = 0) + t|point=3	乘 0	substitute	变	写	只定规范形	D2 第 22 条
+23	CD-237 补记 3（对照）	simplify	dir simplify||0*derivative(1/x, x, 1)	乘 0	derivative，里面没有带作用域的调用（对照）	不变	写	全部	D2 第 23 条
+24	CD-241 正文	approx	dir approx||piecewise(defined(0*piecewise(x == 0, 1, 1/x)), 3, 4)|binding=x = 0|precision=24|scope=-	乘 0，写在 defined 里	piecewise	变	写	只定规范形	D2 第 24 条
+25	CD-241 正文	f-subs	dir f-subs||piecewise(defined(0*piecewise(x == 0, 1, 1/x)), 3, 4)|binding=x = 0	乘 0，写在 defined 里	piecewise	变	写	只定规范形	D2 第 25 条
+26	任务行 D2	approx	dir approx||piecewise(defined(0*derivative(piecewise(x == 0, 1, 1/x), x, 1)), 3, 4)|binding=x = 0|precision=24|scope=-	乘 0，写在 defined 里	derivative（含带极点的 piecewise）	变	写	只定规范形	D2 第 26 条
+27	任务行 D2	simplify	dir simplify||0*derivative(piecewise(x == 0, 1, 1/x), x, 1)	乘 0	derivative（含带极点的 piecewise）	变	写	全部	D2 第 27 条
