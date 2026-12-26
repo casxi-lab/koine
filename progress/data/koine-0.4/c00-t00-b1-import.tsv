@@ -1,0 +1,52 @@
+part	item	value
+read	koine commit	29b1216c4c4c475d472a38df73c78ee602f25a04
+read	atlas commit	8fe1007626a872a0475b62ac05c3fe5459332897
+read	atlas dirty	false
+count	events	220
+count	genesis	90
+count	replayed	130
+count	candidates	8
+count	held	0
+count	differences	7
+count	unexplained	0
+kind	claim.confirm checked	26
+kind	claim.confirm close	12
+kind	claim.confirm finding	28
+kind	claim.confirm progress	6
+kind	claim.confirm start	12
+kind	claim.confirm unchecked	1
+kind	genesis decision.row	23
+kind	genesis finding.row	40
+kind	genesis id.floor	3
+kind	genesis milestone.row	7
+kind	genesis section.intro	3
+kind	genesis slots.set	1
+kind	genesis task.row	13
+kind	record.merged	45
+floor	ADR	126
+floor	OD-W	23
+floor	WD	62
+input	docs/governance/metadata.md	fe603ea096c23e8fb77e2fdd5d21808349bcae9370882ff1bf4a75f59408b297
+input	progress/README.md	3b7d6e105f4fb0de2daa80a59f5ca01f310b5dc6c82de4caa1fa0919258e1c86
+input	progress/projects/kamp-0.1.md	32de215c7726cdb9bf51173371bcedad8e717452837d91842e948687a97930c9
+script	ledger/import/answers.ts	e79aa98d2f8c1033ca9927b35c77455b867ac54c21d4365d4d683698c84183cc
+script	ledger/import/compare.ts	2f7c5b7daaa4ac68388c54f71055559ec0d2fe613e3a3bf28c18fdeade95b08b
+script	ledger/import/importer.ts	fe83d28efa51421520f2bb8ecac1d8292ee3df3166717d2e568b2f9e190ff7e9
+script	ledger/import/links.ts	81e85884601fa676c36b24f5ff5179b1f7d5b2b42334e88161c6e53acb7eb842
+script	ledger/import/main.ts	351b0416eeef5799fb75df703f2d3584bbd67160a76528bf248435d49a726706
+script	ledger/import/mirror.ts	f4db48df4ecd96f79e54d0102e6a572ff90cad4d8639aa9cc37aa292462d6a1e
+script	ledger/import/read.ts	6bcc3199c738a09f016b14eb2b6f803da7198105fad07eb539502283dd9179d0
+script	ledger/import/render.ts	7f5ceed5da6aaebaee73f0a3acda5338e062bc86fa6510da330792ffc1c73f0b
+script	ledger/import/tree.ts	cea543bf828bfccc934a53a6b2ede44afb4ac0a78c8ec4adf03613b2b1637f28
+script	ledger/import/write.ts	619c65eef350ccb08072a8bcee1cdec2b4066af5781d7288ecb5ba74ad0622d9
+script	scripts/batch1.py	6532060bcddc717776e2385a650042a14fd926d75d3beef9a6f15f101b83e940
+script	scripts/import.sh	2b53b434f60e81799d5d883af2c6afc2ed754bfd6e7b7622e6f20dc4f3418d0c
+script	scripts/env.sh	5a035a636b3e3996499d2892c343f7da95693d78061e5587dfb3f50597166f2b
+script	scripts/b1-data.py	a17eccfbe6c878e92e0ab119bb5629cc09bcd523d7bbfb35f47f8450255a25b4
+output	events.jsonl	bce80cc18ea7b29c7b3c26d54f5772562c33a89596f6d7edc6cd70abaa74687d
+output	candidates.tsv	9b087e283e7925d5525d8ad9def567803627d6838ab4ab4b4ceb237ef91b919d
+output	held.json	37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570
+output	render/kamp-0.1.md	108ff1d466df97cef68dfe5c54b4eab25f49e1088edcd67774c4bfa44c0a42a3
+output	differences.tsv	cb86a1a333ae4b307ab06ba446c904bb7cdd917e51ca9db341ce50a876b505c5
+output	answers.tsv	b7f17d55b043d85aa98271367390d8057ffeb6da886ef08514b9b8a9bf56251f
+output	answer-files.tsv	f1026c806e2113d4d622e70a6ff74b664844fd4d4a8218ee59078f30b8ead73c
