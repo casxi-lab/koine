@@ -183,11 +183,10 @@ class _Budget:
 
 @contextlib.contextmanager
 def reading(stream, length, max_compressed, max_unpacked, max_files, patches=False):
-    """The members of a gzip tar of `length` bytes from `stream`, checked as they come, and the budget they are read from:
-    an iterator of (name, size, file) and the _Budget, whose `files` a reader may lower once it knows how much is to come.
-    `patches`: a file may also come as `<path>.patch`. At the end the rest
-    is read, which checks the CRC and frames the request; after a refusal too, so that the sender, who is still sending, gets
-    the answer. Raises Refused; OSError (a full volume) passes through."""
+    """The members of a gzip tar of `length` bytes from `stream`, checked as they come: an iterator of (name, size, file).
+    `patches`: a file may also come as `<path>.patch`. At the end the rest is read, members nobody asked for too, which checks
+    the CRC and frames the request; after a refusal as well, so that the sender, who is still sending, gets the answer.
+    Raises Refused; OSError (a full volume) passes through."""
     if length > max_compressed:
         raise Refused(413, f"the upload is larger than {max_compressed >> 20} MiB compressed")
     if length <= 0:
@@ -215,10 +214,13 @@ def reading(stream, length, max_compressed, max_unpacked, max_files, patches=Fal
 
     try:
         with tarfile.open(fileobj=budget, mode="r|") as tf:
-            yield members(tf), budget
+            files = members(tf)
+            yield files
+            for _ in files:
+                pass  # each makes room for itself in the budget
             while budget.read(CHUNK):
                 pass
-    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile, ValueError, RecursionError) as e:  # the last two: some headers
+    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile, ValueError) as e:  # the last: some headers
         body.drain()
         raise Refused(400, f"the upload is not a gzip tar ({e})") from None
     except Refused:
@@ -241,7 +243,7 @@ def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
     """
     dest = Path(dest)
     seen, manifest = {}, None
-    with reading(stream, length, max_compressed, max_unpacked, max_files) as (members, _):
+    with reading(stream, length, max_compressed, max_unpacked, max_files) as members:
         for name, size, file in members:
             if manifest is not None and name != MANIFEST:
                 _check_listed(manifest, name, size)

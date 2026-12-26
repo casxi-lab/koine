@@ -200,6 +200,10 @@ class ReceiveTest(PartsCase):
         # Of another generator it is another bundle, of the same files.
         self.assertEqual(self.part(two, [], generator="2" * 40)[1]["seq"], 4)
         self.assertEqual({name: self.inode(name) for name in two}, files)
+        # A larger one too, though nobody looks at its files any more: it has more in it than may stand between two of them.
+        three = {**two, "docs/made-0.json": json.dumps(["x" * 90] * 5000).encode()}
+        again = dict(files=three, members=[("docs/made-0.json", three["docs/made-0.json"])], base=sha(manifest_for(two)), seq=5)
+        self.assertEqual([self.part(**again)[0] for _ in range(2)], [201, 200])
         # An answer that waits for a large body is not lost: the server reads it to its end (64 MiB at most).
         big = os.urandom(3 << 20).hex().encode()
         self.assertEqual(self.part(two, [("core.json", b'"' + big + b'"')], base="0" * 64)[0], 409)

@@ -401,14 +401,13 @@ class Store:
 
     def _receive_part(self, stream, length, base, seq, generator):
         max_files, max_unpacked = self.limits.get("max_files", MAX_FILES), self.limits.get("max_unpacked", MAX_UNPACKED)
-        with reading(stream, length, MAX_PART, max_unpacked, max_files, patches=True) as (members, budget):
+        with reading(stream, length, MAX_PART, max_unpacked, max_files, patches=True) as members:
             name, _, file = next(members, (None, 0, None))
             if name != MANIFEST:
                 raise Refused(400, "the upload does not begin with manifest.json")
             data = file.read()
             manifest, sha = parse_manifest(data, self.schema, max_files, max_unpacked), hashlib.sha256(data).hexdigest()
             files, cur = manifest["files"], self.current()
-            budget.files = sum(size for size, _ in files.values())
             has = cur.sha(MANIFEST) if cur else None
             same = cur is not None and has == sha and cur.meta.get("generator") == generator
             if same and (base, seq) != (has, self.seq):

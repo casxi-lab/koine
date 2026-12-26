@@ -192,6 +192,13 @@ class UnpackTest(unittest.TestCase):
             with self.subTest(headers):
                 self.refused(400, tar_gz([with_headers("manifest.json", headers), *contents().items()]), "not a gzip tar")
 
+    def test_files_before_the_manifest_stop_at_the_limit_together(self):
+        # Nothing says yet how large they may be, and each is within the limit.
+        files = {**contents(), "docs/made-0.json": b"[]" + b" " * 60_000, "docs/made-1.json": b"[]" + b" " * 60_000}
+        body, larger = [*files.items(), ("manifest.json", manifest_for(files))], sum(map(len, files.values())) + len(manifest_for(files))
+        self.unpack(tar_gz(body), max_unpacked=larger)
+        self.refused(413, tar_gz(body), "more than the limit", max_unpacked=100_000)
+
     def test_a_large_header_is_not_read(self):
         # Neither before the first file nor behind one: the server would have it in memory several times over.
         files, large = contents(), {"comment": "x" * 400_000}

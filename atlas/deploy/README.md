@@ -178,7 +178,7 @@ takes an upload in parts, and the seconds the pusher is to leave between two) an
 
 A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
 (compressed, the files together, each file, and a few KiB for the headers between two files), so a gzip bomb or a
-large pax header stops at the limit.
+large pax header stops at the limit. Those few KiB have room for the usual records of 10 KiB, not for much larger ones (`tar -b`).
 
 **An upload in parts (8081).** `X-Atlas-Base` is the SHA-256 of the manifest of the server's current bundle (`none` when it has
 none), and `X-Atlas-Seq` the number the new one is to have, `seq` + 1; one without the other is a `400`. So an upload that
