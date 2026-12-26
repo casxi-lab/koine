@@ -1,0 +1,33 @@
+location	category	before	after	basis
+plans/koine-0.4.md:3	计数与摘要	8 个里程碑、25 个任务	加一句：2026-12-26 又加 2 个，共 27 个	规则推出
+plans/koine-0.4.md:22	变更	-	决定清单加 OD-D697 一条	OD-D697
+plans/koine-0.4.md:28	变更	第 1 期所列的内容	加照样稿改版与用量统计两件	OD-D697
+plans/koine-0.4.md:30	变更	第 3 期：交接与额度显示	交接；额度的显示与推算在第 1 期	OD-D697
+plans/koine-0.4.md:36	变更	Antigravity 会话的显示与受控	会话照旧不含；各账号的额度要显示	OD-D697
+plans/koine-0.4.md:42	计数与摘要	阶段门第 1 项：25 个任务	27 个任务	规则推出
+plans/koine-0.4.md:67	计数与摘要	3 个任务；关闭 L11，部分关闭 L12	4 个任务；另部分关闭 L06（额度显示）；成果加“照样稿的改版”	规则推出
+plans/koine-0.4.md:69	计数与摘要	3 个任务；成果为会话状态、交接与额度显示、用量闭环	4 个任务；成果为会话状态、用量统计、交接、用量闭环	规则推出
+plans/koine-0.4.md:112	计数与摘要	共用判据 SR：其余 24 个任务	其余 26 个任务	规则推出
+plans/koine-0.4.md:143	依赖	-	依赖图加 2 个节点、5 条边；`koine/0.4/A03/T01` 的节点名去掉“与额度”	规则推出
+plans/koine-0.4.md:163	依赖	链深最大 5	链深最大 6，写出那一条链；上限 6 不变	规则推出
+plans/koine-0.4.md:172	依赖	-	五处依赖的理由	设计定
+plans/koine-0.4.md:188	变更	-	不是判据的外部事项加两行：本机采集程序与短名的配置；claude-usage 的价格表	设计定
+plans/koine-0.4.md:231	变更	-	新任务行	OD-D697
+plans/koine-0.4.md:247	变更	交付物含额度的显示与预测；D3 为显示额度；依赖 2 项	只留交接；D3 改为提示用同一份推算；依赖加 `koine/0.4/A01/T03`	OD-D697
+plans/koine-0.4.md:249	变更	-	新任务行	OD-D697
+plans/koine-0.4.md:298	排序	第 18–25 位	新任务占第 18、19 位，原第 18–25 位顺延为第 20–27 位；`koine/0.4/A03/T01` 的目标改为“会话交接”	设计定
+plans/koine-0.4.md:325	排序	第 1 期的最后一项	第 1 期原定的最后一项；加两个新任务的理由	设计定
+plans/koine-0.4.md:350	预算	59 个，1 / 18 / 1，止损线 88	65 个，1 / 20 / 1，止损线 97	规则推出
+plans/koine-0.4.md:353	预算	25 个（S 1、M 22、L 2）	27 个（S 1、M 24、L 2），与 59 改 65 的来由	规则推出
+plans/koine.md:17	计数与摘要	另有“进度看板”与“会话与用量”两页	加“用量统计”，共三页	规则推出
+plans/koine.md:85	计数与摘要	版本表：25 个任务	27 个任务；A01、A03 两处的摘要照改	规则推出
+plans/koine-target-scope.md:99	落点	`koine/0.4/A03/T00`	加 `koine/0.4/A03/T03`；内容加 Antigravity 各账号的额度与“用量统计”一页	OD-D697
+plans/koine-target-scope.md:101	落点	交接与额度显示：第 3 期，`koine/0.4/A03/T01`	拆成两部分：额度显示，第 1 期，`koine/0.4/A01/T03`；交接，第 3 期，`koine/0.4/A03/T01`	OD-D697
+plans/koine-target-scope.md:106	落点	`koine/0.4/A01/T00–T02`	`koine/0.4/A01/T00–T03`	规则推出
+plans/koine-target-scope.md:213	计数与摘要	25 个任务	27 个任务，写明实例化时 25 个	规则推出
+plans/koine-target-scope.md:219	落点	L11、L12 的计算与显示	加 L06 的额度显示	规则推出
+plans/koine-target-scope.md:221	落点	L06 的交接与额度显示	L06 的交接	规则推出
+plans/koine-target-scope.md:226	计数与摘要	“进度看板”与“会话与用量”两页	加“用量统计”，共三页	规则推出
+plans/koine-target-scope.md:227	计数与摘要	L04：“会话与用量”一页	“会话与用量”与“用量统计”两页	规则推出
+plans/koine-target-scope.md:230	预算	25 个任务（M 22 个）；A 主线 22 个；`atlas/` 的 PR 58 个	27 个任务（M 24 个）；A 主线 24 个；`atlas/` 的 PR 65 个，写明各次的增加	规则推出
+progress/data/koine-0.4/README.md:29	索引	-	登记本表	规则推出
