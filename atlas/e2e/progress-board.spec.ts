@@ -1,6 +1,7 @@
 // The progress board (/board), the live channel on the timeline (/timeline) and 待你决定 (/decisions), at both sizes: the five
 // columns with their cards and the session that works on each; an event moves a card from column to column, adds to the
-// timeline and brings a card that waits for the owner, all without a reload; and what a server without the channel shows.
+// timeline and brings a card that waits for the owner, all without a reload; a page left open past midnight; and what a
+// server without the channel shows.
 // The case answers GET /api/live (./channel.ts) with a ledger over the tasks of the bundle, which is served with krepi 0.1
 // switched to the ledger too. The rules are tested in tests/site/{columns,happenings,board}.test.ts.
 // Screenshots: <output folder>/screens/progress-board-<size>-<theme>.png.
@@ -35,7 +36,10 @@ const DRAFTS: EventDraft[] = [
   ...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1),
 ];
 /** Then these come, one after the other. */
-const THEN = [phase(`${C}/T01`, 2, 'awaiting-owner'), confirm(`${C}/T01`, 'close', { result: 'PASS' })];
+const THEN = [
+  phase(`${C}/T01`, 2, 'awaiting-owner'), confirm(`${C}/T01`, 'close', { result: 'PASS' }),
+  { ...ev('decision.open', 'OD-K90', { question: '先做哪一个？', options: ['抢占'], tasks: [`${K}/F01/T01`], criteria: [], asked_by: 'krepi-1' }), project: 'krepi' },
+];
 const START = Date.now() - 60_000; // within a minute, so that what is closed is closed today
 const time = (ms: number) => new Date(ms).toISOString().replace(/\.\d+/, '');
 const events = chain([...DRAFTS, ...THEN].map((d, i) => ({ ...d, at: time(START + i * 1000) })));
@@ -117,6 +121,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText('在等你');
     await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('没有自己的会话，项目会话 Krepi 0.1 · 账号 1 · 忙');
     await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等新的板子');
+    await expect(cell('blocked', `${K}/F00/T03`, 'ci')).toHaveCount(0); // that it has no pull request is not said
     await expect(cell('done', `${K}/F00/T00`, 'closed')).toHaveText(/^\d\d:\d\d 关闭$/);
     // The whole card leads to the task.
     await expect(card(page, 'yours', `${K}/F00/T02`).locator('[data-cell="title"] a')).toHaveAttribute('href', `/e/${K}/F00/T02`);
@@ -145,6 +150,42 @@ test('an event moves a card from 进行中 to 等你, the next one to 今日完�
   expect(await sameDocument(page)).toBe(true);
 });
 
+test('what cannot begin is counted beside the project, with the way to it', async ({ page }) => {
+  const channel = await follow(page, '/board');
+  const later = page.locator('[data-lane="krepi"] [data-cell="later"]');
+  await expect(later).toBeEmpty();
+  // A question that names a task which could begin: it cannot until the owner has answered.
+  for (const n of [0, 1, 2]) await channel.next(n, { marks: [1, 1] });
+  await expect(later).toHaveText('还有 1 个不能开工，其中 1 个等你回答');
+  await expect(later.getByRole('link')).toHaveAttribute('href', '/tasks?v=krepi%400.1&w=PLANNED');
+  await expect(page.locator(`[data-card="${K}/F01/T01"]`)).toHaveCount(0);
+});
+
+test('a board left open past midnight empties 今日完成; one opened for a past day says that it is of now', async ({ page }) => {
+  await page.clock.install();
+  await follow(page, '/board');
+  await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(3);
+  await page.clock.fastForward('24:00:00');
+  await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(0);
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+  expect(await sameDocument(page)).toBe(true);
+
+  await page.goto('/board?asof=2026-11-11');
+  await expect(page.getByText('看板只有现在的情况，不随所选的日子变。')).toBeVisible();
+});
+
+test('a timeline left open past midnight goes on with the next day', async ({ page }) => {
+  await page.clock.install();
+  const channel = await follow(page, '/timeline?kinds=ci');
+  const row = page.locator('[data-testid="event-row"][data-kind="ci"]').filter({ hasText: 'koine#1845' });
+  await expect(row).toContainText('CI 在跑 7/9');
+  await page.clock.fastForward('24:00:00');
+  const tomorrow = { ...github(), pulls: [pull(1845, 'docs/kalyx-0.2-f03-t01-batch2', { at: time(Date.now() + 86_400_000) })] };
+  await channel.next(0, { event: false, topics: { github: tomorrow }, marks: [1, 2] });
+  await expect(row).toContainText('CI 通过');
+  expect(await sameDocument(page)).toBe(true);
+});
+
 test('the timeline: an event of the ledger, a pull request and its checks come in without a reload, and no count of the bundle moves', async ({ page }) => {
   const channel = await follow(page, '/timeline?p=all&kinds=batch-phase,ci,pr-ended');
   const rows = page.getByTestId('event-row');
@@ -157,7 +198,7 @@ test('the timeline: an event of the ledger, a pull request and its checks come i
   await expect(row('ci', 'koine#1845')).toContainText('CI 在跑 7/9');
   await expect(row('ci', 'koine 的 main')).toContainText('CI 通过');
   await expect(row('pr-ended', 'koine#1843').getByTestId('event-github')).toHaveAttribute('href', 'https://github.com/casxi-lab/koine/pull/1843');
-  await expect(page.getByTestId('feed-live-note')).toContainText('标“刚刚”的来自实时通道，数据包里还没有');
+  await expect(page.getByTestId('feed-live-note')).toContainText('标“实时”的来自实时通道，数据包里还没有');
   const counted = () => Promise.all(['metric-task-closed', 'metric-transitions', 'period-label'].map(id => page.getByTestId(id).innerText()));
   const before = await counted();
   await noSidewaysScroll(page);
@@ -196,8 +237,13 @@ test('待你决定: an event brings a merge to approve, with its pull request an
   const merge = asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`);
   await expect(asks.locator(`[data-ask="approve"][data-id="${K}/F00/T02"] [data-cell="ci"]`)).toHaveText('koine#1844 CI 没过：build 等 2 项');
   await expect(merge).toHaveCount(0);
+  // The number is of those the owner has to act on; that a task can begin is not one.
+  const heading = asks.getByRole('heading', { level: 2 });
+  await expect(heading).toHaveText('现在等你的1');
+  await expect(asks.locator('[data-ask-group="3"] [data-cell="by"]')).toHaveText('由项目会话做，不用你动手');
 
   await channel.next(0, { marks: [1, 1] });
+  await expect(heading).toHaveText('现在等你的2');
   await expect(merge).toContainText('等你批准合并');
   await expect(asks.locator('[data-ask-group="1"]').locator(`[data-id="${C}/T01"]`)).toHaveCount(1);
   await expect(merge.locator('[data-cell="ci"]')).toHaveText('koine#1845 CI 在跑 7/9');

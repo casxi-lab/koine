@@ -124,8 +124,8 @@ export function statusPageAt(e: Pick<RegisterRow, 'project' | 'src'>, t: Time | 
 }
 
 /**
- * The status page that held the row of a task or a milestone at `t`: its stage's, or for a task its milestone's own page
- * from when there was one (`krepi-0.1-f03.md`). A page that is archived now stood among the others until the pull request
+ * The status page of a task or a milestone at `t`, which held its row until its project was switched to the ledger: its
+ * stage's, or for a task its milestone's own page from when there was one (`krepi-0.1-f03.md`). A page that is archived now stood among the others until the pull request
  * that archived it. A version that does not link its stage's page: the page of that name. A stage without one: the
  * entity's source.
  */

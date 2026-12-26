@@ -12,7 +12,7 @@ import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { closing, closingPath, columnsCore, columnsLive, proposed, waiting } from '../fixtures/board/columns-sample.ts';
-import { confirm, event, live, NOW, open, phase, spec, started, timeAt } from '../fixtures/board/sample.ts';
+import { confirm, core, event, live, NOW, open, phase, spec, started, timeAt } from '../fixtures/board/sample.ts';
 import { session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(columnsCore);
@@ -56,7 +56,7 @@ describe('the columns', () => {
 
   it('a task whose start record is not merged is in progress and says so', () => {
     expect(placesOf(`${B}/T03`, columnsLive())).toMatchObject([['active', { phase: '等开工记录合并', session: { kind: 'unread' } }]]);
-    expect(placesOf(`${B}/T03`, columnsLive())[0][1]).not.toHaveProperty('noPulls');
+    expect(placesOf(`${B}/T03`, columnsLive())[0][1]).not.toHaveProperty('unread');
   });
 
   it('a task that two would take stands in the first', () => {
@@ -68,6 +68,19 @@ describe('the columns', () => {
     expect(columnOf(`${A}/T02`, asked)).toEqual(['yours']);
     // Closed, though its merge waited for the owner until then.
     expect(columnOf(`${K}/T04`, confirm(`${K}/T04`, 'checked', { criteria_checked: ['D1'] }), confirm(`${K}/T04`, 'close', { result: 'PASS' }))).toEqual(['done']);
+  });
+
+  it('a decision that was imported names the tasks the bundle has for it', () => {
+    const asked = event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' });
+    const known = { ...core.entities.find(e => e.id === 'OD-U01')!, id: 'OD-D09', project: 'koine', tasks: [`${A}/T02`] };
+    const of = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, known] } as Core);
+    expect(placesOf(`${A}/T02`, columnsLive({}, [asked]), NOW, of)).toMatchObject([['yours', { waits: '你回答 OD-D09' }]]);
+  });
+
+  it('a task the plan of the bundle does not have yet is there by its events', () => {
+    const id = 'koine/0.4/A09/T00';
+    expect(columnOf(id, proposed(id))).toEqual(['active']);
+    expect(columnOf(id, started(id), waiting(id, `${B}/T01`))).toEqual(['blocked']);
   });
 
   it('one task goes through all five by its events, and stands in one at a time', () => {
@@ -94,6 +107,12 @@ describe('the tasks that are on no column', () => {
     const asked = event('decision.open', 'OD-D09', { question: '时间线怎么排？', options: ['按天'], tasks: [`${B}/T00`, `${B}/T03`], criteria: [], asked_by: 'koine-1' });
     expect(placesOf(`${B}/T00`, live({}, [asked]))).toEqual([]);
     expect(lane('koine', live({}, [asked])).later).toEqual({ count: 2, asked: 2, versions: ['koine@0.4'] });
+  });
+
+  it('leave out a reserved row that has begun and has nothing to do', () => {
+    const id = 'koine/0.4/G00/T00';
+    const idle = live({}, [started(id), event('finding.assign', 'DD-01', { assignees: [`${B}/T01`] })]);
+    expect([placesOf(id, idle), lane('koine', idle).later!.count]).toEqual([[], 1]);
   });
 
   it('leave out one that is cancelled', () => {

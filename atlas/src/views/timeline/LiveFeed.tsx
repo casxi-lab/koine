@@ -27,7 +27,7 @@ export function LiveFeed({ all, current, has, ...feed }: LiveFeedProps) {
   const live = useMemo(() => found?.events.map(e => toFeed(e, atlas)).filter(has), [found, atlas, has]);
   const cut = cutOff(channel, now);
   const notes = [
-    ...(live?.length ? ['标“刚刚”的来自实时通道，数据包里还没有：上面的摘要、直方图与燃起图、比较都不算它们'] : []),
+    ...(live?.length ? ['标“实时”的来自实时通道，数据包里还没有：上面的摘要、直方图与燃起图、比较都不算它们'] : []),
     ...(found?.moreEnded ? [`24 小时内结束的 PR 另有 ${found.moreEnded} 个没有列出`] : []),
     ...(found && cut ? [cut] : []),
     ...(found?.unseen ?? []),

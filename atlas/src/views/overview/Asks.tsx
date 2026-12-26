@@ -11,7 +11,7 @@ import { SourceMark } from '@/components/SourceMark';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { askGroup, type Ask } from '@/board/board';
+import { askGroup, forOwner, type Ask } from '@/board/board';
 import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { Pull } from './LiveRows';
@@ -73,6 +73,9 @@ function First({ asks, now }: { asks: Ask[]; now: number }) {
 /** What each group of askGroup is. */
 const GROUP = { 1: '挡着在做的任务', 2: '可以过门或关闭', 3: '可以开工或开批', 4: '不急的问题' };
 
+/** Of a group that is not the owner's to do, who does it. */
+const BY: Partial<Record<keyof typeof GROUP, string>> = { 3: '由项目会话做，不用你动手' };
+
 /** All of them, under the heading of their group; the last group, which is long, can be shut. */
 function Groups({ asks, now }: { asks: Ask[]; now: number }) {
   const [shut, setShut] = useState(false);
@@ -84,6 +87,7 @@ function Groups({ asks, now }: { asks: Ask[]; now: number }) {
           <section key={g} data-ask-group={g} aria-label={GROUP[g]} className="min-w-0">
             <div className="mb-2 flex items-center gap-2">
               <h3 className="text-[13px] font-medium text-ink-2">{GROUP[g]} <span className="tabular font-normal text-ink-3">{own.length}</span></h3>
+              {BY[g] && <p className="text-[12px] text-ink-3" data-cell="by">{BY[g]}</p>}
               {g === 4 && <Button variant="ghost" size="sm" className="max-md:h-11" aria-expanded={!shut} onClick={() => setShut(v => !v)}>{shut ? '展开' : '收起'}</Button>}
             </div>
             {!(g === 4 && shut) && <Cards asks={own} now={now} />}
@@ -94,12 +98,12 @@ function Groups({ asks, now }: { asks: Ask[]; now: number }) {
   );
 }
 
-/** `asks` undefined: nothing has been read yet. `note`: what the reader has to know of how current they are. `whole`: all of them by group, not the first three. */
+/** The number beside the title is that of the cards the owner has to act on (`forOwner`). `asks` undefined: nothing has been read yet. `note`: what the reader has to know of how current they are. `whole`: all of them by group, not the first three. */
 export function Asks({ asks, note, empty, now, title = '待你决定', whole }: { asks?: Ask[]; note?: string; empty: string; now: number; title?: string; whole?: boolean }) {
   const List = whole ? Groups : First;
   return (
     <div data-testid="asks">
-      <Section title={title} count={asks?.length} description={note}>
+      <Section title={title} count={asks && forOwner(asks)} description={note}>
         {!asks ? (
           <div className={GRID} aria-busy="true">{[0, 1, 2].map(i => <Skeleton key={i} className="h-24 rounded-xl lg:h-[7.5rem]" />)}</div>
         ) : asks.length === 0 ? (

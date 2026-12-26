@@ -31,7 +31,7 @@ export interface SessionLine {
   last?: Time;
 }
 
-export interface Card extends Partial<Pick<Row, 'batch' | 'batches' | 'phase' | 'pulls' | 'noPulls' | 'waits' | 'on'>> {
+export interface Card extends Partial<Pick<Row, 'batch' | 'batches' | 'phase' | 'pulls' | 'unread' | 'waits' | 'on'>> {
   task: EntityId;
   number: string;
   title: Md;
@@ -86,7 +86,8 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
       const said = session && (column !== 'start' || session.kind === 'own');
       columns[column].push(said ? { ...r.card, session } : r.card);
     }
-    const rest = readings.filter(r => columnOf(r) === undefined);
+    // A reserved row that has nothing to do stands in no column either, and has begun.
+    const rest = readings.filter(r => columnOf(r) === undefined && live.projection?.groups.main.tasks[r.card.task]?.start !== 'effective');
     if (rest.length === 0 && COLUMNS.every(c => columns[c].length === 0)) return [];
     const asks = (id: EntityId) => own.some(s => ['answer', 'authorize'].includes(s.next.tasks.get(id)?.step.kind ?? ''));
     const later = { count: rest.length, asked: rest.filter(r => asks(r.card.task)).length, versions: own.map(s => `${project}@${s.stage}`) };
@@ -110,7 +111,7 @@ function inTurn(readings: readonly Reading[]): Reading[] {
 function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly StageSteps[]): Reading[] {
   const { tasks } = live.projection!.groups.main;
   const { asks, projects } = board(atlas, live);
-  const naming = decisionsNaming(live.projection!.groups.main);
+  const naming = decisionsNaming(atlas, live.projection!.groups.main);
   const rows = new Map(projects.get(at.project)?.rows?.map(r => [r.task, r]));
   const reading = (id: EntityId, x: TaskState | undefined, next?: TaskNext, closedAt?: Time): Reading => {
     const row = rows.get(id);
@@ -119,7 +120,7 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     return {
       card: { task: id, number: numberOf(id, at), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : {}), ...(pending ? { phase: '等开工记录合并' } : {}), closedAt },
       is: {
-        done: closedAt !== undefined, yours: !!row?.you, blocked: !!row && next?.slot.work === READING.work.blocked,
+        done: closedAt !== undefined, yours: !!row?.you, blocked: !!row && (next?.slot.work ?? x?.work) === READING.work.blocked,
         active: !!row || pending, start: next?.step.kind === 'start' || next?.step.kind === 'start-reserved',
       },
       since: waited.length > 0 ? Math.min(...waited) : x?.seq ?? 0,
@@ -130,7 +131,9 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     const when = closedAt(atlas, live, id);
     return when && dayOf(when) === at.today ? [reading(id, tasks[id], undefined, when)] : [];
   });
-  const open = stages.flatMap(s => inOrder(s, tasks).flatMap(id => {
+  // One the bundle's plan does not have yet is known by its events, as soon as its start is proposed.
+  const unplanned = (s: StageSteps) => Object.keys(tasks).filter(id => id.startsWith(`${s.project}/${s.stage}/`) && !s.next.tasks.has(id) && tasks[id].start === 'pending');
+  const open = stages.flatMap(s => [...new Set([...inOrder(s, tasks), ...unplanned(s)])].flatMap(id => {
     const next = s.next.tasks.get(id);
     return tasks[id]?.closed || next?.step.kind === 'cancelled' ? [] : [reading(id, tasks[id], next)];
   }));
@@ -146,7 +149,7 @@ function closedAt(atlas: Atlas, live: BoardLive, id: EntityId): Time | undefined
 }
 
 /** What of a row the card has too. Its `at` is the phase's key, and whether it is the owner's the column says. */
-const ofRow = ({ number, batch, batches, phase, pulls, noPulls, waits, on }: Row) => ({ number, batch, batches, phase, pulls, noPulls, waits, on });
+const ofRow = ({ number, batch, batches, phase, pulls, unread, waits, on }: Row) => ({ number, batch, batches, phase, pulls, unread, waits, on });
 
 /** The tasks of a project whose ledger is not read, by the work states of the bundle; which of the others can begin it does not say. */
 function ofBundle(atlas: Atlas, at: Place): Reading[] {

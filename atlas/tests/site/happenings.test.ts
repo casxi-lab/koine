@@ -103,6 +103,12 @@ describe('of the ledger', () => {
     expect(of(ofLedger(more.slice(0, 3)))[0].id).toBe(second.id);
   });
 
+  it('of an event that is corrected the correction alone is listed, and says so', () => {
+    const answer = (text: string) => event('decision.answer', 'OD-K01', { answer: text, answered_by: '负责人', file: 'krepi/answers/q-01.json', sha256: SHA256 });
+    const events = live({}, [answer('一个'), answer('两个')]).recent!.events.map(e => (e.seq === FIRST + 1 ? { ...e, corrects: FIRST } : e));
+    expect(rows(at(live({ topics: {}, recent: { after: 0, events } })).events.filter(e => e.kind === 'od-removed'))).toEqual([['od-removed', 'OD-K01', '（更正）已回答：两个']]);
+  });
+
   it('what a project in shadow mode tries is none of them', () => {
     const events = live().recent!.events.map(e => ({ ...e, mode: 'shadow' }));
     expect(at(live({ topics: {}, recent: { after: 0, events } })).events).toEqual([]);
@@ -141,8 +147,9 @@ describe('of GitHub', () => {
   it('one the bundle knows the merge of is not said twice', () => {
     const pr = (number: number, o: object) => ({ id: `casxi-build#${number}`, kind: 'pr', repo: 'casxi-build', number, title: 'x', project: 'kalyx', tasks: [], findings: [], adrs: [], src: { repo: 'casxi-build', path: '', sha: MAIN }, ...o });
     const of = buildAtlas({ ...core, entities: [...core.entities, pr(1850, { mergedAt: timeAt(8) }), pr(1851, {})] } as unknown as Core);
-    const { events } = at(topicOf({ ended: [ended(1851, timeAt(9)), ended(1850, timeAt(8))] }), [], NOW, of);
+    const { events, moreEnded } = at(topicOf({ ended: [ended(1851, timeAt(9)), ended(1850, timeAt(8))], moreEnded: 135 }), [], NOW, of);
     expect(events.map(e => [e.entity, e.project])).toEqual([['casxi-build#1851', 'kalyx']]);
+    expect(moreEnded).toBe(0); // those not named ended before that one: the bundle has them too
   });
 });
 

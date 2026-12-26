@@ -147,7 +147,7 @@ export function EventFeed({ events: bundled, live, params, desktop, latestBefore
         </div>
         <div className="tabular shrink-0 text-xs text-ink-3 md:ml-auto" data-testid="feed-count">
           {filtered ? `${fmtInt(shown.length - recent)} / ${fmtInt(bundled.length)} 个事件` : `${fmtInt(bundled.length)} 个事件`}
-          {recent > 0 && `，另有刚刚的 ${fmtInt(recent)} 条`}
+          {recent > 0 && `，另有实时的 ${fmtInt(recent)} 条`}
         </div>
       </div>
       {(metric || kinds || params.q) && (

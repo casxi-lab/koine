@@ -29,7 +29,7 @@ export interface Happening extends Omit<ChangeEvent, 'kind'> { kind: ChangeEvent
 export interface Happenings {
   /** By time, the oldest first. */
   events: Happening[];
-  /** How many more ended in the last day than the topic names. */
+  /** How many more ended in the last day than the topic names, as far as the bundle may not have them. */
   moreEnded: number;
   /** What cannot be read, each a few words. */
   unseen: string[];
@@ -46,8 +46,9 @@ export function happenings(atlas: Atlas, bundle: readonly ChangeEvent[], live: B
   const ended = (topic?.ended ?? []).filter(p => fresh(p.at));
   return {
     events: [...ofLedger(bundle, live), ...(topic ? ofGithub(atlas, topic, ended) : [])].sort((a, b) => Date.parse(a.t) - Date.parse(b.t)),
-    // Those left out ended before the last that is named: once it is a day old, they are too.
-    moreEnded: ended.length === topic?.ended?.length ? topic?.moreEnded ?? 0 : 0,
+    // Those left out ended before every one that is named: once one of these is a day old, they are too, and once the
+    // bundle has the merge of one, it was made after theirs.
+    moreEnded: topic && ended.length === topic.ended?.length && !ended.some(p => mergeOf(atlas, p)) ? topic.moreEnded ?? 0 : 0,
     unseen: [
       ...(!live.projection ? ['还没有读到台账'] : !live.recent && live.projection.seq > 0 ? ['还没有读到最近的事件'] : []),
       ...(missing ? [missing] : topic && timeless(topic) ? ['PR 与 CI 的时刻还没有接上'] : []),
@@ -83,12 +84,15 @@ function knownOf(bundle: readonly ChangeEvent[]): Set<string> {
 
 function ofLedger(bundle: readonly ChangeEvent[], { recent }: BoardLive): Happening[] {
   const has = knownOf(bundle);
+  // What an event corrects no longer holds: the later one says it anew.
+  const corrected = new Set(eventsOf(recent).map(e => e.corrects));
   const batches = new Map<string, Happening>();
   const out: Happening[] = [];
   for (const e of eventsOf(recent)) {
     const said = saidOf(e);
-    if (!said || typeof e.at !== 'string' || has.has(`${e.subject} ${what(said)}`)) continue;
-    const { text, ...rest } = said;
+    if (!said || corrected.has(e.seq) || typeof e.at !== 'string' || has.has(`${e.subject} ${what(said)}`)) continue;
+    const { text: says, ...rest } = said;
+    const text = e.corrects ? `（更正）${says}` : says;
     const step = { seq: e.seq, t: e.at, text };
     const batch = e.type === 'batch.phase' ? `${e.subject} ${e.payload.batch}` : '';
     const row = batches.get(batch);
@@ -140,6 +144,9 @@ function saidOf({ type, payload: p }: LedgerEvent): Said | undefined {
 
 // --- GitHub -------------------------------------------------------------------------------------
 
+/** When the bundle has it that a pull request was merged. */
+const mergeOf = (atlas: Atlas, p: { repo: string; number: number }): Time | undefined => atlas.getAs(`${repoKey(atlas, p.repo)}#${p.number}`, 'pr')?.mergedAt;
+
 function ofGithub(atlas: Atlas, topic: GithubTopic, ended: readonly TopicEnded[]): Happening[] {
   const readable = new Map(topic.repos.map(r => [r.repo, r.checks]));
   const event = (kind: HappeningKind, entity: EntityId, t: Time, project: ProjectId | undefined, text: string, label: string, href: string): Happening => ({
@@ -161,7 +168,7 @@ function ofGithub(atlas: Atlas, topic: GithubTopic, ended: readonly TopicEnded[]
       const { id, label, href } = pull(p);
       const own = atlas.getAs(id, 'pr'), project = projectOfPull(atlas, p.repo, null);
       // The bundle's timeline has it once it knows when it was merged; one that was only closed it never has.
-      if (own?.mergedAt) return [];
+      if (mergeOf(atlas, p)) return [];
       // Of koine's no branch says here which project's it was.
       return [event('pr-ended', id, p.at, own?.project ?? (project === 'koine' ? undefined : project), p.state === 'merged' ? '已合并' : '已关闭，没有合并', label, href)];
     }),

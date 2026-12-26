@@ -1,6 +1,8 @@
 // The cards of one project in one column of the progress board, the first three shown: the task by its title, then in small
 // print its number, batch and phase, its pull requests with their checks, whom it waits for, and which session works on it.
-// The task's link covers the card; the links to GitHub and to the app stand above it.
+// The task's link covers the card; the links to GitHub and to the app stand above it. On a touch screen the hit area of
+// those two is 44 px high and reaches over the lines around them, which lead nowhere else: the line between them keeps
+// the two apart.
 
 import { Fragment, memo, useState } from 'react';
 import { Link } from 'react-router';
@@ -43,7 +45,7 @@ const Shown = memo(function Shown({ card: c, column }: { card: TaskCard; column:
   const batch = c.batch !== undefined && `第 ${c.batch}${c.batches !== undefined ? `/${c.batches}` : ''} 批`;
   const at = [batch, c.phase].filter(Boolean).join(' · ');
   return (
-    <Card interactive className="relative flex flex-col gap-1 overflow-hidden rounded-lg py-2 pl-3 pr-2 text-[11px] leading-snug text-ink-3">
+    <Card interactive className="relative flex flex-col gap-1 overflow-hidden rounded-lg py-2 pl-3 pr-2 text-[11px] leading-snug text-ink-3 pointer-coarse:pb-3.5 pointer-coarse:text-[12px]">
       {EDGE[column] && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: EDGE[column] }} />}
       <p className="line-clamp-2 text-[13px] text-ink-1 [overflow-wrap:anywhere]" data-cell="title">
         {/* A task newer than the bundle has no page yet. */}
@@ -54,14 +56,13 @@ const Shown = memo(function Shown({ card: c, column }: { card: TaskCard; column:
         {c.closedAt && <span className="tabular" data-cell="closed">{clock(c.closedAt)} 关闭</span>}
         {at && <span className="text-ink-2" data-cell="phase">{at}</span>}
       </p>
+      {/* That a task has no pull request, as before its first, is no news. */}
+      {c.pulls && c.pulls.length > 0 ? (
+        <p data-cell="ci">{c.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>)}</p>
+      ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
       {c.waits && (
         <p className="truncate" data-cell="waits" title={waitsFor(c.on ?? c.waits)}>
           <span className={cn(column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(c.waits)}</span>
-        </p>
-      )}
-      {c.pulls && (
-        <p className={cn(c.pulls.length > 0 && 'pointer-coarse:py-3.5')} data-cell="ci">
-          {c.pulls.length > 0 ? c.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>) : c.noPulls}
         </p>
       )}
       {c.session && <Session line={c.session} />}
@@ -74,7 +75,7 @@ function Session({ line: { kind, session: s, more, last } }: { line: SessionLine
   if (kind === 'unread') return <p data-cell="session" data-kind={kind}>会话：没有读数</p>;
   const name = s && (s.href ? (
     <a href={s.href} target="_blank" rel="noreferrer" title="在 App 打开"
-      className="relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+      className="relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5 pointer-coarse:after:content-['']">
       {s.name}
     </a>
   ) : <span className="text-ink-2">{s.name}</span>);

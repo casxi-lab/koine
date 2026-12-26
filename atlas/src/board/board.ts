@@ -14,7 +14,7 @@ import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/proje
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
-import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { decisionsNaming, inProgress, lastEvent, stagesOf, tasksNamed, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -54,6 +54,12 @@ export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 
   return kind === 'gate' || kind === 'close' ? 2 : 3;
 }
 
+/**
+ * How many of the cards wait for the owner to act: those of the first group. The project's session begins and closes, and
+ * the other questions can wait.
+ */
+export const forOwner = (asks: readonly Ask[]): number => asks.filter(a => askGroup(a) === 1).length;
+
 /** The order of two cards: by group; in the first the one that has waited longest, else by class and project. */
 function inTurn(a: Ask, b: Ask): number {
   const g = askGroup(a);
@@ -76,6 +82,8 @@ export interface Row {
   pulls: PullLine[];
   /** Why `pulls` is empty. */
   noPulls: string;
+  /** Whether that is because they cannot be read. */
+  unread: boolean;
   /** Whom it waits for; `you`: the owner. */
   you: boolean;
   waits: string;
@@ -121,7 +129,12 @@ export const waitWord = (reason: string | undefined): string =>
 export const until = (when: string | null | undefined): string => (when ? `，直到${spaced(when)}` : '');
 export const waitText = (reason: string | undefined, on: string | null | undefined, when: string | null | undefined): string =>
   `${waitsFor(waitWord(reason))}${on ? `（${on}）` : ''}${until(when)}`;
-const BY_PHASE: Record<string, string> = { review: '审查代理', verifying: '核对代理', ready: '合并' };
+/** Whom the session sends out in a phase. */
+export const AGENTS: Readonly<Record<string, string>> = { review: '审查代理', verifying: '核对代理' };
+const BY_PHASE: Readonly<Record<string, string>> = { ...AGENTS, ready: '合并' };
+/** Whether the agents of the phase a task is in are at work (`out`) or have answered (`back`); undefined where no recent event says it. */
+export const edgeOf = (recent: BoardLive['recent'], id: EntityId, x: TaskState | undefined): unknown =>
+  (AGENTS[x?.phase ?? ''] ? lastEvent(recent, id, e => e.type === 'batch.phase')?.payload.edge : undefined);
 
 function stepText(s: Step | undefined): string {
   switch (s?.kind) {
@@ -157,7 +170,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const switched = new Set(stages.map(s => s.project));
   const tasks: Tasks = projection?.groups.main.tasks ?? {};
   const decisions: Readonly<Record<string, Decision>> = projection?.groups.main.decisions ?? {};
-  const naming = projection ? decisionsNaming(projection.groups.main) : new Map<string, string[]>();
+  const naming = projection ? decisionsNaming(atlas, projection.groups.main) : new Map<string, string[]>();
   const asks: Ask[] = [];
   const title = (id: EntityId): Md => atlas.getAs(id, 'task')?.title ?? id;
   /** The source of a fact the ledger holds: the last event that `test` accepts, else the last one of the subject. */
@@ -188,7 +201,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
-      const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
+      const named = tasksNamed(atlas, id, d);
       const holds = awaited.has(id) || named.some(t => going.has(t));
       asks.push({
         ...question(holds), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
@@ -254,8 +267,8 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
         batches: planned.length > 0 ? Math.max(...planned) : undefined,
         // With a batch in flight the step is to stop for one reason alone: its review started a round past the limit.
         phase: flies ? `${phaseText(x)}${next?.step.kind === 'write-stop' ? '，超过上限' : ''}` : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
-        pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR',
-        ...whom(x, flies, next, naming.get(id), near),
+        pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR', unread: missing !== undefined,
+        ...whom(x, flies, edgeOf(live.recent, id, x) === 'back', next, naming.get(id), near),
       });
     }
   }
@@ -274,10 +287,10 @@ function hasRow(s: StageSteps, id: EntityId, x: TaskState | undefined): boolean 
 
 /**
  * Whom a task waits for: the first that holds of the owner, the project's session, the reason of its wait, the phase of
- * its batch. The owner opens no batch and closes no task: the project's session does, though 待你决定 has a card for
- * each (DD-575). `near`: `koine/0.4/`, left out of the numbers that begin with it, as in the row's own.
+ * its batch (`back`: the agents it sent out have answered). The owner opens no batch and closes no task: the project's
+ * session does, though 待你决定 has a card for each (DD-575). `near`: `koine/0.4/`, left out of the numbers that begin with it, as in the row's own.
  */
-function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decisions: string[] | undefined, near: string): Pick<Row, 'you' | 'waits' | 'on'> {
+function whom(x: TaskState, flies: boolean, back: boolean, next: TaskNext | undefined, decisions: string[] | undefined, near: string): Pick<Row, 'you' | 'waits' | 'on'> {
   const wait = next ? next.slot.wait : shownWait(x, { inSlot: true, stopUntil: null });
   const phase = flies ? x.phase ?? '' : '';
   const step = next?.step.kind;
@@ -289,7 +302,7 @@ function whom(x: TaskState, flies: boolean, next: TaskNext | undefined, decision
     return { you: false, waits: `${all[0].startsWith(near) ? all[0].slice(near.length) : all[0]}${all.length > 1 ? ` 等 ${all.length} 项` : ''}`, on: wait.on };
   }
   if (wait) return { you: false, waits: WAIT[wait.reason] ?? wait.reason };
-  return { you: false, waits: BY_PHASE[phase] ?? '会话' };
+  return { you: false, waits: (back ? undefined : BY_PHASE[phase]) ?? '会话' };
 }
 
 /** The tasks of a stage in the queue's order, then those in progress the bundle's plan does not have yet. */

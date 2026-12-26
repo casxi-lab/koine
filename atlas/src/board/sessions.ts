@@ -23,7 +23,7 @@ import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
-import { WAIT, YOURS } from './board.ts';
+import { AGENTS, edgeOf, WAIT, YOURS } from './board.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
 export interface AccountReading {
@@ -151,14 +151,15 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
 }
 
 interface Wait { who: Who; text: string; since?: Since }
-interface TaskFact { closed: boolean; begun: boolean; decisions: string[]; asked?: Since; wait?: Wait }
+/** `agents`: whom its session has sent out and not heard of. */
+interface TaskFact { closed: boolean; begun: boolean; decisions: string[]; asked?: Since; wait?: Wait; agents?: string }
 /** The event that began each of the owner's reasons. */
 const BEGAN: Record<string, string> = { 'owner-decision': 'wait.set', 'owner-pause': 'task.pause', stopped: 'task.stop' };
 
 /** What the ledger says of a task, of the tasks it holds or the bundle's plans have. */
 function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | undefined {
   const g = live.projection?.groups.main;
-  const naming = g ? decisionsNaming(g) : new Map<string, string[]>();
+  const naming = g ? decisionsNaming(atlas, g) : new Map<string, string[]>();
   const stages = new Map(stagesOf(atlas, live).map(s => [`${s.project}/${s.stage}`, s]));
   const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
   const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {
@@ -179,7 +180,10 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
     const decisions = naming.get(id) ?? [];
     // One that corrects the registration is no other question.
     const asked = decisions.map(d => last(d, e => e.type === 'decision.open' && !e.corrects)).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
-    return { closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)) };
+    return {
+      closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)),
+      agents: flies && edgeOf(live.recent, id, x) === 'out' ? AGENTS[x.phase ?? ''] : undefined,
+    };
   };
 }
 
@@ -210,7 +214,7 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   if (s.status === 'waiting') [who, waits] = ['you', PROMPT[s.waitingFor ?? 'other']];
   else if (fact?.wait) ({ who, text: waits, since: waited } = fact.wait);
   else if (fact && !fact.closed && still && fact.decisions.length > 0) [who, waits, waited] = ['you', `等你回答 ${fact.decisions.join('、')}`, fact.asked];
-  else if (fact?.begun && still) [who, waits] = ['lead', '等项目会话'];
+  else if (fact?.begun && still) [who, waits] = fact.agents ? ['other', `等${fact.agents}`] : ['lead', '等项目会话'];
   else if (!fact && s.state === 'blocked') [who, waits] = ['you', '停下了，等你处理'];
   else if (fact?.closed) waits = '任务已关闭';
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage} 项目会话` : s.name;

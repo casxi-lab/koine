@@ -13,7 +13,7 @@ import { PHASES } from '../../shared/ledger/kinds.ts';
 import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board, until, waitsFor, waitText, type Row, type Source } from './board.ts';
+import { board, edgeOf, until, waitsFor, waitText, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
@@ -344,26 +344,21 @@ export function phaseNodes(events: readonly LedgerEvent[], batch: number, phase:
   });
 }
 
-/** Whether the reviewers or the verifiers are at it (`out`) or have answered (`back`), where the last events say. */
-const edgeOf = ({ live, task, x }: Reading): unknown =>
-  (x?.phase === 'review' || x?.phase === 'verifying' ? lastEvent(live.recent, task.id, e => e.type === 'batch.phase')?.payload.edge : undefined);
-
 const mostRounds = (r: Reading, limit: number | undefined): string => (limit !== undefined ? `至多 ${limit} 轮` : planLags(r) ? '上限还没有读到' : '没有写上限');
 
 /** `第 2 轮 / 至多 3 轮`, and whether the reviewers are at it. */
 function reviewText(r: Reading, batch: number): string {
-  const { s, task, x } = r;
+  const { live, s, task, x } = r;
   const most = mostRounds(r, reviewLimit(s.plan, task.id, batch, s.facts));
   if (!x?.round) return `还没有审查 / ${most}`;
-  const edge = edgeOf(r), what = x.phase === 'review' ? '审查' : '核对';
+  const edge = edgeOf(live.recent, task.id, x), what = x.phase === 'review' ? '审查' : '核对';
   return `第 ${x.round} 轮 / ${most}${edge === 'out' ? `，${what}在跑` : edge === 'back' ? `，${what}已交回` : ''}`;
 }
 
-/** Whom it waits for, as on the overview; but once the reviewers or the verifiers have answered, for the session. Nobody once the batch is over. */
-function whomOf(r: Reading): Progress['whom'] {
-  const { row, lag } = r;
+/** Whom it waits for, as on the overview; nobody once the batch is over. */
+function whomOf({ row, lag }: Reading): Progress['whom'] {
   if (!row || lag.own !== undefined) return undefined;
-  return edgeOf(r) === 'back' && row.waits.endsWith('代理') ? { you: false, waits: '会话' } : { you: row.you, waits: row.waits, on: row.on };
+  return { you: row.you, waits: row.waits, on: row.on };
 }
 
 function progressOf(r: Reading): Progress {

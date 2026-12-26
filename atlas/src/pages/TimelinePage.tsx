@@ -17,6 +17,7 @@ import { useAtlas, useTimeline } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { useIsDesktop } from '@/lib/media';
+import { useToday } from '@/views/overview/states';
 import { BurnupCharts } from '@/views/timeline/BurnupCharts';
 import { CompareView } from '@/views/timeline/CompareView';
 import { addDays, dayRange, fmtInt, maxDay, md, today } from '@/views/timeline/dates';
@@ -78,7 +79,7 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
   const [prevVisit] = useState(readPreviousVisit);
 
   const feedAll = useMemo(() => buildFeed(timeline, atlas), [timeline, atlas]);
-  const now = today();
+  const now = useToday();
   const firstDay = feedAll[0]?.day ?? now;
   const lastDay = feedAll[feedAll.length - 1]?.day ?? now;
   const { min: bMin, max: bMax } = feedBounds(feedAll, asOf, now);

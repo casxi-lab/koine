@@ -63,7 +63,7 @@ export const EventRow = memo(function EventRow({
   const live = e.live && (
     <>
       <span className="inline-flex h-5 shrink-0 items-center rounded bg-wash-strong px-1.5 text-[10.5px] text-ink-2" title="来自实时通道，数据包里还没有" data-testid="event-live">
-        刚刚
+        实时
       </span>
       {steps.length > 1 && (
         <button

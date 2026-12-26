@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { ASK_KINDS, askGroup, board, type Ask, type Row } from '../../src/board/board.ts';
+import { ASK_KINDS, askGroup, board, forOwner, type Ask, type Row } from '../../src/board/board.ts';
 import { ciOf } from '../../src/board/github.ts';
 import { liveAtlas } from '../../src/board/live-atlas.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
@@ -113,6 +113,12 @@ describe('待你决定', () => {
     // Stopped while its merge waits: stopped alone.
     const stopped = event('task.stop', `${K}/T04`, { rule: 1, record: 'progress/history/krepi/2026-12-24-stop.md', until: '负责人决定' });
     expect(cards(live({}, [stopped]), `${K}/T04`)).toEqual(['停下了，等你处置']);
+  });
+
+  it('counts for the owner what holds up work: no batch to open, no task to begin or to close, no question that can wait', () => {
+    expect(forOwner(all)).toBe(6);
+    expect([...new Set(all.slice(0, 6).map(a => a.kind))].sort()).toEqual(['answer', 'approve', 'stopped']);
+    expect(all.length).toBeGreaterThan(6);
   });
 
   it('has the pull requests of a merge that waits for approval, with their checks, or says why there are none', () => {
@@ -237,6 +243,10 @@ describe('a row', () => {
     expect(waits(row(live(), 'kalyx/0.2/F03/T01'))).toEqual([false, '核对代理']);
     expect(waits(after(`${B}/T01`, phase(`${B}/T01`, 2, 'ready')))).toEqual([false, '合并']);
     expect(waits(after(`${B}/T01`, phase(`${B}/T01`, 2, 'fixing')))).toEqual([false, '会话']);
+    // Agents that have answered are waited for no longer, though the session has not written the next phase.
+    const edge = (name: string, edge: string) => event('batch.phase', `${B}/T01`, { batch: 2, phase: name, round: 2, edge });
+    expect(waits(after(`${B}/T01`, edge('review', 'out')))).toEqual([false, '审查代理']);
+    for (const name of ['review', 'verifying']) expect(waits(after(`${B}/T01`, edge(name, 'back')))).toEqual([false, '会话']);
   });
 
   it('has the pull request its wait names or its branch does, with the words for the checks', () => {
@@ -245,7 +255,7 @@ describe('a row', () => {
     expect(pulls(`${B}/T01`)).toEqual([['koine#1843', 'CI 在跑 7/9', 'https://github.com/casxi-lab/koine/pull/1843']]);
     expect(pulls(`${K}/T04`)).toEqual([['koine#1844', 'CI 通过', 'https://github.com/casxi-lab/koine/pull/1844']]);
     // Not that none is open: one may be, with a branch that does not say the task.
-    expect(row(live(), `${A}/T01`)).toMatchObject({ pulls: [], noPulls: '没找到对应的 PR' });
+    expect(row(live(), `${A}/T01`)).toMatchObject({ pulls: [], noPulls: '没找到对应的 PR', unread: false });
   });
 
   it('those of no row stand by the project their branch or repository names', () => {
@@ -263,7 +273,7 @@ describe('a row', () => {
   it('never reads missing checks as passed', () => {
     for (const [value, words] of [[undefined, 'PR 与 CI 还没有接上'], [{ state: 'empty' }, 'PR 与 CI 还没有接上'], [{ state: 'unusable' }, 'PR 与 CI 现在读不到']] as const) {
       const l = live({ topics: { github: value } });
-      expect(row(l, `${B}/T02`)).toMatchObject({ pulls: [], noPulls: words });
+      expect(row(l, `${B}/T02`)).toMatchObject({ pulls: [], noPulls: words, unread: true });
       expect([...board(atlas, l).projects.values()].flatMap(p => p.rest)).toEqual([]);
     }
     const none = { total: 0, running: 0, failed: [], failures: 0, cancelled: 0 };
