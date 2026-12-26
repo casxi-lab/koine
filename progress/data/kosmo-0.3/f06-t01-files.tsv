@@ -1,0 +1,106 @@
+path	prs	change
+framework/math-model/src/presentation/elide.rs	1;2	新文件：省略、展开、记号；批 2 加探针
+framework/math-model/src/presentation/elide/tests.rs	1	新文件
+framework/math-model/src/presentation.rs	1;2	导出与模块说明；批 2 加断点表的模块
+framework/math-model/src/presentation/result.rs	1	结果各部分的省略入口
+framework/math-model/src/lib.rs	1;2	crate 说明
+framework/math-kalyx/tests/presented_results.rs	1	真实结果的省略
+docs/architecture.md	1;2;3	省略；断行与网格；滚动、计量与组件表
+docs/features/math/presentation-tree.md	1;2	省略；网格断行
+framework/math-model/src/presentation/line_breaks.rs	2	新文件：断点表
+framework/math-model/src/presentation/cells.rs	2	网格在给定宽度内断行
+framework/math-model/src/presentation/cells/tests.rs	2	同上
+framework/math-model/tests/character_grids.rs	2	同上
+framework/math-layout/src/break_lines.rs	2	新文件：断行
+framework/math-layout/src/lib.rs	2	导出与 crate 说明
+framework/math-layout/src/tree.rs	2	断行的入口
+framework/math-layout/src/boxes.rs	2	多行的位置与大小
+framework/math-layout/src/queries.rs	2	多行的查询
+framework/math-layout/src/reuse.rs	2	换宽度时的复用
+framework/math-layout/src/table.rs	2	条件列表里的断行
+framework/math-layout/src/tests.rs	2	登记新的测试模块
+framework/math-layout/src/tests/rules.rs	2	line_breaking
+framework/math-layout/src/tests/break_lines.rs	2	新文件
+framework/math-layout/tests/golden.rs	2	8 份新金样；规则名单
+framework/math-layout/tests/support/golden.rs	2	带宽度的金样
+framework/math-layout/tests/support/formulas.rs	2	长公式
+framework/math-layout/tests/support/mod.rs	2	同上
+framework/math-layout/tests/golden/long-sum-2400.tree	2	新金样
+framework/math-layout/tests/golden/long-sum-1080.tree	2	新金样
+framework/math-layout/tests/golden/long-sum-480.tree	2	新金样
+framework/math-layout/tests/golden/long-sum-exact.tree	2	新金样
+framework/math-layout/tests/golden/long-sum-one-less.tree	2	新金样
+framework/math-layout/tests/golden/long-sum-narrow.tree	2	新金样
+framework/math-layout/tests/golden/long-fraction-smaller.tree	2	新金样
+framework/math-layout/tests/golden/long-root-smaller.tree	2	新金样
+framework/math-layout/tests/golden/MANIFEST	2	摘要
+framework/math-layout/tests/math_queries.rs	2	多行的查询
+framework/math-layout/tests/math_relayout.rs	2	换宽度的增量重排
+desktop/kosmo/src/output.rs	2	终端：省略、断行、数目
+desktop/kosmo/src/terminal.rs	2	说明
+desktop/kosmo/tests/terminal.rs	2	D4 的例子
+desktop/kosmo/tests/result_call_relations.rs	2	终端的调用链
+framework/ui/src/l10n.rs	2;3	8 条数目的消息；6 条命令名
+framework/ui/assets/l10n/en.msg	2;3	同上
+framework/ui/assets/l10n/de.msg	2;3	同上
+docs/features/framework/localization.md	2;3	消息数与表
+docs/features/math/typesetting.md	2;3	断行；控件一段
+docs/features/desktop/line-mode-terminal.md	2	网格的断行与省略
+docs/features/framework/controls.md	2;3	金样总数；结果视图、公式控件与滚动容器
+docs/features/display/server.md	2	金样总数
+xtask/src/trusted_assets/tests.rs	2	金样总数
+CONTRIBUTING.md	2;3	探针表；金样一节
+docs/scope.md	2;3	结果显示、缓存计量两行
+framework/math-controls/src/omissions.rs	3	新文件：打开与选中的状态、数目的文字
+framework/math-controls/src/result.rs	3	结果控件：省略、断行、缩小、选中
+framework/math-controls/src/math_view.rs	3	断行的排版入口；公式控件
+framework/math-controls/src/lib.rs	3	导出与 crate 说明
+framework/math-controls/tests/long_results.rs	3	新测试二进制
+framework/math-controls/tests/result_view.rs	3	原来退回文字的几例
+framework/math-controls/tests/drawing.rs	3	同上
+framework/math-controls/tests/support/mod.rs	3	测试用的应用
+framework/math-controls/tests/support/results.rs	3	长结果
+framework/ui/src/layout.rs	3	把视口的宽交给叶子；选中处的位置
+framework/ui/src/measure.rs	3	同上；排版的字节数
+framework/ui/src/round.rs	3	滚进视口；读数与丢弃
+framework/ui/src/shell.rs	3	换字号时丢弃；四类读数
+framework/ui/src/app.rs	3	两个有缺省值的方法：应用报读数、控件滚进视口
+framework/ui/src/meter.rs	3	新文件：类、读数、登记表
+framework/ui/src/undo.rs	3	读数
+framework/ui/src/text_model.rs	3	查询框的撤销计字节
+framework/ui/src/lib.rs	3	导出
+framework/ui/tests/cache_readings.rs	3	新测试二进制
+framework/controls/src/scroll.rs	3	照视口宽换行的开关；滚进视口
+framework/ui/tests/scroll.rs	3	同上
+framework/text/src/cache.rs	3	上限的读法
+framework/scratchpad/src/scratchpad.rs	3	历史与撤销的读数
+framework/scratchpad/src/history.rs	3	同上
+framework/scratchpad/tests/history.rs	3	已知插入的增量
+docs/features/framework/layout.md	3	滚动容器的开关
+docs/features/framework/text.md	3	字形缓存的读数与丢弃
+docs/features/framework/scratchpad.md	3	历史与撤销的读数
+docs/features/framework/runtime.md	3	四类读数与丢弃
+desktop/calc/src/lib.rs	3	6 条命令与键
+desktop/calc/src/app.rs	3	命令、状态、两层滚动、读数
+desktop/calc/src/part.rs	3	横向滚动容器
+desktop/calc/src/run.rs	3	读数的出口（若需要）
+desktop/calc/src/app/tests.rs	3	最大一帧与滚动
+desktop/calc/src/app/clipboard_tests.rs	3	面板条数
+desktop/calc/tests/long_results.rs	3	新测试二进制
+desktop/calc/tests/support/mod.rs	3	同上
+desktop/calc/tests/palette.rs	3	面板的 6 条
+desktop/calc/tests/focus_nav.rs	3	键位不撞；多一层滚动
+desktop/calc/tests/call_relations.rs	3	入口清单
+desktop/calc/tests/undo_call_relations.rs	3	同上
+desktop/calc/tests/frame_clock_call_relations.rs	3	同上
+desktop/calc/tests/grid_call_relations.rs	3	同上
+desktop/calc/tests/display_call_relations.rs	3	同上
+desktop/calc/tests/data	3	多一层裁剪的显示列表记录
+desktop/kosmo/tests/structured_results.rs	3	两条脚本；展开这个操作与几个键
+desktop/kosmo/tests/shell_support/mod.rs	3	带两个修饰键的按键
+desktop/kosmo/tests/scripts/long-expand.script	3	新脚本
+desktop/kosmo/tests/scripts/long-scroll.script	3	新脚本
+desktop/kosmo/tests/data	3	两份新记录与摘要；面板与宽结果的原有几份
+desktop/kosmo/tests/palette_vm.rs	3	面板条数
+desktop/kosmo/tests/scripts/calc-palette-query-exec.script	3	面板多了 6 条后的次序
+docs/features/desktop/calculator.md	3	结果、键、滚动、限制
