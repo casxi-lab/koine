@@ -326,13 +326,14 @@ test('browser back from an entity restores the feed position', async ({ page, is
   await busy(page);
   await page.goto('/timeline?theme=light&p=30d');
   await settle(page);
+  // Where it stops is a little off: the rows above are measured on the way.
   const target = isMobile ? 9000 : 6000;
   // Browser-side code as strings: this config type-checks the specs without the DOM library.
   const scrollY = () => page.evaluate('Math.round(window.scrollY)') as Promise<number>;
   await page.evaluate(`window.scrollTo(0, ${target})`);
   await page.waitForTimeout(600);
   const before = await scrollY();
-  expect(before).toBeGreaterThan(target - 50);
+  expect(before).toBeGreaterThan(target - 300);
   // The first entity link of the feed in view, and the row under the top bar.
   const href = await page.evaluate(`(() => {
     const links = [...document.querySelectorAll('[data-testid="feed-list"] a[href^="/e/"]')];
@@ -348,6 +349,8 @@ test('browser back from an entity restores the feed position', async ({ page, is
   const rowBefore = await rowAt();
   await page.locator('[data-e2e-target="1"]').click();
   await page.waitForURL(u => u.pathname.startsWith('/e/'));
+  // The feed is there until the entity's page is.
+  await expect(page.getByTestId('event-feed')).toHaveCount(0);
   await settle(page);
   // Off the link, whose hover card would cover the row read below.
   await page.mouse.move(0, 0);
