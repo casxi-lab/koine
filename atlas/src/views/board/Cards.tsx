@@ -45,7 +45,7 @@ const Shown = memo(function Shown({ card: c, column }: { card: TaskCard; column:
   const batch = c.batch !== undefined && `第 ${c.batch}${c.batches !== undefined ? `/${c.batches}` : ''} 批`;
   const at = [batch, c.phase].filter(Boolean).join(' · ');
   return (
-    <Card interactive className="relative flex flex-col gap-1 overflow-hidden rounded-lg py-2 pl-3 pr-2 text-[11px] leading-snug text-ink-3 pointer-coarse:pb-3.5 pointer-coarse:text-[12px]">
+    <Card interactive className={cn('relative flex flex-col gap-1 overflow-hidden rounded-lg py-2 pl-3 pr-2 text-[11px] leading-snug text-ink-3 pointer-coarse:text-[12px]', c.session?.session?.href && 'pointer-coarse:pb-3.5')}>
       {EDGE[column] && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: EDGE[column] }} />}
       <p className="line-clamp-2 text-[13px] text-ink-1 [overflow-wrap:anywhere]" data-cell="title">
         {/* A task newer than the bundle has no page yet. */}
@@ -61,8 +61,8 @@ const Shown = memo(function Shown({ card: c, column }: { card: TaskCard; column:
         <p data-cell="ci">{c.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>)}</p>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
       {c.waits && (
-        <p className="truncate" data-cell="waits" title={waitsFor(c.on ?? c.waits)}>
-          <span className={cn(column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(c.waits)}</span>
+        <p className="min-w-0" data-cell="waits" title={waitsFor(c.on ?? c.waits)}>
+          <span className={cn('inline-block max-w-full truncate align-top', column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(c.waits)}</span>
         </p>
       )}
       {c.session && <Session line={c.session} />}
