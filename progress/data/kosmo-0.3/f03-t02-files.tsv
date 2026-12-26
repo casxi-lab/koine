@@ -32,6 +32,7 @@ framework/math-kalyx/tests/template_lines.rs	1	四种的转换、读回、错误
 framework/math-kalyx/tests/read_back.rs	1	结果读成模板
 framework/math-kalyx/src/read_back.rs	1	说明随改
 framework/math-kalyx/src/lib.rs	1	说明随改
+framework/math-kalyx/src/conversion.rs	1	说明随改
 framework/math-layout/src/marks.rs	3	底线的远近与粗细（UD-207）
 framework/math-layout/src/tests/*.rs	3	底线与分数线的数值测试
 framework/math-layout/tests/support/trees.rs	1	四种模板的树
@@ -81,11 +82,11 @@ docs/features/display/server.md	3	金样总数
 docs/features/framework/controls.md	1;3	描述的表；标记；金样总数
 docs/features/framework/localization.md	1;3	消息表与数目
 docs/features/framework/accessibility.md	3	invalid 与说明
-docs/features/framework/scratchpad.md	2	两步
+docs/features/framework/scratchpad.md	1;2	复用读成四种模板；两步
 docs/features/math/two-dimensional-editing.md	1;2	模板表与各条要求
 docs/features/math/formula-conversion.md	1;3	线性目标一行的测试名；错误标在式子上
 docs/features/math/presentation-tree.md	1;3	四种模板；标记
 docs/features/math/typesetting.md	1;3	9,182 棵；底线
 docs/features/math/one-line-editing.md	1;2	随改
 docs/features/desktop/calculator.md	1;2;3	键入、Refused edits、Disabled commands、Limits。与 kosmo/0.3/F05/T01 同改
-README.md	3	二维输入一句
+README.md	2;3	二维输入一句

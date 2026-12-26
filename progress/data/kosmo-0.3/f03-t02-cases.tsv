@@ -253,7 +253,7 @@ C484	1	删除	{abs:-x@}*2	delete	-x@*2	edit	字符里负号先取 x，意思不�
 C485	1	删除	{abs:-x@}[2]	delete	(-x@)[2]	edit	不加就成了 -(x^2)
 C486	1	删除	{piecewise:|3@|}4	delete	(3@)4	edit	-
 C487	1	删除	{rootn:8|3@}4	delete	rootn(8, 3@)4	edit	函数写法自己的括号已经够
-C488	1	删除	{1|x@}{sqrt:3}	delete	1/x@{sqrt:3}	edit	缺运算符与 * 同级、从左结合，不加也是同一棵树；人工一份原写加括号，回到 ADR 改正
+C488	1	删除	{1|x@}{sqrt:3}	delete	1/x@{sqrt:3}	edit	缺运算符与 * 同级、从左结合（照现有的解析器，ADR 没有写），不加也是同一棵树；手写的一份原写加括号，已改
 C489	1	删除	{sqrt:x)@}	delete	{sqrt:x)@}	rejected	槽位里括号不配对
 C490	1	删除	{piecewise:|(x@|}	delete	{piecewise:|(x@|}	rejected	放回内容时相同
 C491	1	插入片段与文字	{sqrt:@}	fragment x+1	{sqrt:x+1@}	edit	成为槽位的全部内容，不加括号
@@ -485,4 +485,7 @@ C716	3	金样	{sqrt:{1|0}}	执行后的窗口，高对比主题	{sqrt:«{1|0}»}
 C717	3	金样	{piecewise:x > 0|{y|2}|1}	标 y，缺省字号	{piecewise:x > 0|{«y»|2}|1}	golden	UD-207：底线与分数线各至少 1 行，自身盖住过半、对方不到一半；另有数值测试
 C718	3	金样	{sqrt:4,1}	执行后的窗口，较大字号	{sqrt:4«,»1}	golden	kosmo 自己判的
 C719	3	脚本	@	逐键 sqrt((1+2)/4) 再按执行	{sqrt:{1+2|4}}@；结果 sqrt(3/4)	script	其中的 ) 离开分母与根号，不按方向键；两次运行相同
-C720	3	脚本	@	切到写出有定义的条件，逐键 piecewise(x > 0, x, -x)，把 > 改成 = 再执行，改回再执行	先标出 =，改动后消失，最后得到结果	script	两次运行相同
+C720	3	脚本	@	切到写出有定义的条件，逐键 piecewise(x > 0, x, -x)，把 > 改成 = 再执行，改回再执行	先标出 =，改动后消失，最后得到 piecewise(x > 0, x, -x)，条件 or(x > 0, not(x > 0))	script	两次运行相同
+C721	1	退格	{rootn:8,1|@3}	backspace	(rootn(8,1, @3))	edit	槽位里有多出来的逗号，换成字符后运算树不同，整段外面加括号（决策 19）
+C722	1	线性文字（显示）	{2|x{sqrt:y}}	display	2/(x□(sqrt(y)))	text	分母里名字后面紧跟根式：根式带括号，分母也带
+C723	3	错误标记	2^{1|2}	execute	2^«{1|2}»	kalyx	报 2..7，字符 ^ 后面的括号包着整个分式，标那个分式
