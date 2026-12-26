@@ -116,7 +116,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText('在等你');
     await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('没有自己的会话，项目会话 Krepi 0.1 · 账号 1 · 忙');
-    await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等前提');
+    await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等新的板子');
     await expect(cell('done', `${K}/F00/T00`, 'closed')).toHaveText(/^\d\d:\d\d 关闭$/);
     // The whole card leads to the task.
     await expect(card(page, 'yours', `${K}/F00/T02`).locator('[data-cell="title"] a')).toHaveAttribute('href', `/e/${K}/F00/T02`);
@@ -216,7 +216,8 @@ test('a server without the live channel: the board has the tasks in progress as 
   await quiet(page);
   await expect(page.getByTestId('board-note')).toHaveText('读不到台账，下面照数据包里的状态');
   await expect(card(page, 'active', `${K}/F00/T02`)).toBeVisible();
-  await expect(card(page, 'blocked', `${K}/F00/T03`)).toBeVisible();
+  // It is BLOCKED and has not begun: not one of the tasks in hand.
+  await expect(page.locator(`[data-card="${K}/F00/T03"]`)).toHaveCount(0);
   await expect(page.locator('[data-col="start"] [data-card]')).toHaveCount(0);
   await expect(page.locator('[data-lane="krepi"] [data-cell="later"]')).toContainText('看不到阶段和可开工的任务');
 });

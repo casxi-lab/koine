@@ -126,10 +126,12 @@ export function statusPageAt(e: Pick<RegisterRow, 'project' | 'src'>, t: Time | 
 /**
  * The status page that held the row of a task or a milestone at `t`: its stage's, or for a task its milestone's own page
  * from when there was one (`krepi-0.1-f03.md`). A page that is archived now stood among the others until the pull request
- * that archived it. A stage without a status page: the entity's source.
+ * that archived it. A version that does not link its stage's page: the page of that name. A stage without one: the
+ * entity's source.
  */
 function rowPageAt(e: Task | Milestone, t: Time | undefined, atlas: Pages): string | undefined {
-  const page = atlas.getAs(e.version, 'version')?.statusPage;
+  const named = `progress/projects/${e.version.replace('@', '-')}.md`;
+  const page = atlas.getAs(e.version, 'version')?.statusPage ?? (atlas.docs.has(named) ? named : undefined);
   if (!page) return e.src?.path;
   const at = Date.parse(t ?? '');
   const own = e.kind === 'task' ? page.replace(/\.md$/, `-${e.milestone.split('/').at(-1)!.toLowerCase()}.md`) : '';

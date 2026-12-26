@@ -134,6 +134,8 @@ describe('where the row of a finding or a decision is (0.3\'s DD-502)', () => {
     const planned = { project: 'koine', version: 'koine@0.3', src: at('plans/koine-0.3.md', main) };
     expect(sourcePageAt({ kind: 'task', milestone: 'koine/0.3/A05', ...planned }, '2026-12-25T00:00:00Z', atlas)).toBe('progress/projects/koine-0.3.md');
     expect(sourcePageAt({ kind: 'milestone', ...planned }, '2026-12-10T00:00:00Z', atlas)).toBe('progress/projects/koine-0.3.md');
+    // A version that does not link its page: the page of that name.
+    expect(sourcePageAt({ kind: 'milestone', ...planned, version: 'koine@0.4' }, '2026-12-25T00:00:00Z', atlas)).toBe('progress/projects/koine-0.4.md');
     // A stage without a status page: the source, as for every other entity.
     expect(sourcePageAt({ kind: 'milestone', ...planned, version: 'koine@0.5' }, '2026-12-10T00:00:00Z', atlas)).toBe('plans/koine-0.3.md');
   });

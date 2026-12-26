@@ -21,7 +21,7 @@ function timeline(): Timeline {
   return JSON.parse(readFileSync(`${ROOT}public/data/timeline.json`, 'utf8')) as Timeline;
 }
 
-/** Serve the bundle's timeline with 300 more events of its entities, one every ten minutes until now. */
+/** Serve the bundle's timeline with 400 more events of its entities, one every ten minutes until now. */
 async function busy(page: Page) {
   const kinds: Pick<ChangeEvent, 'kind' | 'entity' | 'project' | 'title' | 'from' | 'to' | 'marks'>[] = [
     { kind: 'task-status', entity: 'krepi/0.1/F00/T01', project: 'krepi', title: 'krepi/0.1/F00/T01：关闭', from: 'IN PROGRESS / NOT RUN', to: 'COMPLETE / PASS', marks: ['task-closed'] },
@@ -31,8 +31,8 @@ async function busy(page: Page) {
   await page.route('**/data/timeline.json', async route => {
     const response = await route.fetch();
     const served = (await response.json()) as Timeline;
-    const more = Array.from({ length: 300 }, (_, i): ChangeEvent => {
-      const t = new Date(Date.now() - (300 - i) * 600_000).toISOString();
+    const more = Array.from({ length: 400 }, (_, i): ChangeEvent => {
+      const t = new Date(Date.now() - (400 - i) * 600_000).toISOString();
       return { ...kinds[i % kinds.length], id: `busy:${i}`, t, day: dayOf(t), commit: 'b'.repeat(40) };
     });
     await route.fulfill({ response, json: { ...served, events: [...served.events, ...more] } });
@@ -210,8 +210,9 @@ test('summary card filters the feed; grouping; history sheet', async ({ page }) 
   await page.getByTestId('metric-task-closed').click();
   await expect(page).toHaveURL(/m=task-closed/);
   const rows = page.getByTestId('event-row');
-  await expect(rows.first()).toHaveAttribute('data-kind', 'task-status');
-  for (const k of await rows.evaluateAll(els => els.map(e => e.getAttribute('data-kind')))) expect(k).toBe('task-status');
+  await expect(page.getByTestId('feed-count')).toContainText('/');
+  await expect(rows.first()).toBeVisible();
+  await expect.poll(() => rows.evaluateAll(els => [...new Set(els.map(e => e.getAttribute('data-kind')))])).toEqual(['task-status']);
   await page.getByRole('radio', { name: '按项目' }).click();
   await expect(page).toHaveURL(/g=project/);
   await expect(page.getByTestId('feed-group-header').first()).toBeVisible();
@@ -348,6 +349,8 @@ test('browser back from an entity restores the feed position', async ({ page, is
   await page.locator('[data-e2e-target="1"]').click();
   await page.waitForURL(u => u.pathname.startsWith('/e/'));
   await settle(page);
+  // Off the link, whose hover card would cover the row read below.
+  await page.mouse.move(0, 0);
   await page.goBack();
   await expect(page).toHaveURL(/\/timeline\?/);
   await expect.poll(scrollY, { timeout: 5000 }).toBe(before);
