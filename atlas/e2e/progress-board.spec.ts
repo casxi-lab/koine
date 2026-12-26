@@ -86,6 +86,17 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
+async function probe(page: Page, name: string, at?: string) {
+  const { name: size, outputDir } = test.info().project;
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+    if (at) await page.getByTestId(at).evaluate('e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 90)').catch(() => {});
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${outputDir}/screens/${name}-${size}-${theme}.png`, animations: 'disabled', fullPage: !at });
+  }
+  await page.evaluate(`document.documentElement.setAttribute('data-theme', 'light')`);
+}
+
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const theme of ['light', 'dark']) {
@@ -125,6 +136,7 @@ for (const theme of ['light', 'dark']) {
     const { name, outputDir } = test.info().project;
     await page.screenshot({ path: `${outputDir}/screens/progress-board-${name}-${theme}.png`, animations: 'disabled' });
     expect(errors).toEqual([]);
+    if (theme === 'light') await probe(page, 'probe-board');
   });
 }
 
@@ -171,6 +183,8 @@ test('the timeline: an event of the ledger, a pull request and its checks come i
   await batch.getByTestId('event-steps').click();
   await expect(batch.getByTestId('event-step-list').locator('li')).toHaveText([/等你批准/, /第 1 轮审查/]);
   await noSidewaysScroll(page);
+  await page.locator('[data-testid="feed-live-note"]').evaluate('e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 90)');
+  await probe(page, 'probe-timeline', 'feed-live-note');
   expect(await counted()).toEqual(before);
   expect(await sameDocument(page)).toBe(true);
 
@@ -207,6 +221,7 @@ test('待你决定: an event brings a merge to approve, with its pull request an
   // The list of all the decisions is below.
   await expect(page.getByRole('heading', { name: '决定清单' })).toBeVisible();
   await expect(page.getByTestId('od-card').first()).toBeVisible();
+  await probe(page, 'probe-decisions');
   await noSidewaysScroll(page);
 });
 
