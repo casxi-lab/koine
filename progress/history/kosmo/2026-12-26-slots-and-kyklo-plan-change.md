@@ -3,7 +3,8 @@ kind: plan-change
 date: 2026-12-26
 tasks: [kosmo/0.3/F05/T01]
 baseline: [koine@38fc0415, kosmo@e7cb7c65]
-answers: [kosmo-20261226T1440Z]
+resolves: [OD-U160, OD-U161]
+answers: [kosmo-20261226T1440Z, kosmo-20261226T1504Z]
 absorbs: [UD-218]
 ---
 
@@ -13,7 +14,7 @@ absorbs: [UD-218]
 - 性质：计划变更（TS-06），由项目会话做；按 TS-03 不计任务预算。没有重开判据；`kosmo/0.3/F05/T01` 还没有开工，加的一条判据不动冻结的分母
 - 依据：
   - OD-U160，负责人 2026-12-26 说的话：“恢复新任务，活动位改3，在本账号开会话”。回答文件 `kosmo/owner-answers/owner-answers-kosmo-20261226T1440Z.json`，SHA-256 `3b9fbdb0aca1ae3e99d30f0f16b7267394cd66968258d4d8b4b94836e0265f4a`
-  - OD-U161：负责人对“普通文字最后一个字的右边哪一项来修”的回答（问过之后填）
+  - OD-U161：问的是普通文字最后一个字的右边会淡一点（UD-218）在哪一版修，负责人选“0.3 修（推荐）”，即交给 `kosmo/0.3/F05/T01`，给它加一条判据，PR 数不变；另一个选项是留到 0.4。回答文件 `kosmo/owner-answers/owner-answers-kosmo-20261226T1504Z.json`，SHA-256 `286b473eb80b6c26effc2285f1087f3fb0ef4e1a8700228e47aed561dad59f26`
   - [ADR-0126](../../../docs/decisions/0126-kyklo-project.md)：kyklo 于 2026-12-25 立项；它的发现 YD-02 请 kosmo 改掉照“没有立项”写的几处，并自己复核发布次序。改法 2026-12-25 与 kyklo 的项目会话对过，对方同意
 - 基线：koine@`38fc0415`、kosmo@`e7cb7c65`
 
