@@ -214,6 +214,16 @@ class Github(GithubCase):
         self.assertEqual(ended_of(S.CLOSED), ([*range(S.CLOSED, 0, -1)], None))
         self.assertEqual(ended_of(S.CLOSED + 2), ([*range(S.CLOSED + 2, 2, -1)], 2))
 
+    def test_how_many_of_those_left_out_were_not_merged(self):
+        def left_out(*merged):  # of the three that ended first, those with these numbers were merged
+            value = self.value(*pulls(*(pull(n, state="closed", closed=at, **({"merged_at": at} if n in merged else {}))
+                                        for n in range(1, S.CLOSED + 4) for at in [f"2026-12-24T10:{n:02}:00Z"])))
+            return value["moreEnded"], value.get("moreClosed")
+
+        self.assertEqual(left_out(), (3, 3))
+        self.assertEqual(left_out(1, 3), (3, 1))
+        self.assertEqual(left_out(1, 2, 3), (3, None))
+
     def test_what_ended_goes_with_the_next_change_and_not_by_itself(self):
         f = self.follow(*pulls(pull(4, state="closed", closed=NOON)))
         f.runs.now.t += 86400

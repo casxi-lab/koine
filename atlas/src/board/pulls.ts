@@ -73,7 +73,7 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
   if (!topic) return { rows: [], forks: [], moreForks: 0, missing };
   const g = live.projection?.groups.main;
   const tasks = g?.tasks ?? {};
-  const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(atlas, g) : new Map(), records: recordTasks(live) };
+  const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(g) : new Map(), records: recordTasks(live) };
   // Every task of the ledger, not only those with a row on the overview: a start record's belongs to a task that has none yet.
   const matched = matchPulls(atlas, topic, tasks, new Set(Object.keys(tasks)));
   const lines = new Map<string, { line: PullLine; project: ProjectId; tasks: EntityId[] }>();

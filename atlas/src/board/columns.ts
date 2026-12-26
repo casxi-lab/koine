@@ -111,7 +111,7 @@ function inTurn(readings: readonly Reading[]): Reading[] {
 function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly StageSteps[]): Reading[] {
   const { tasks } = live.projection!.groups.main;
   const { asks, projects } = board(atlas, live);
-  const naming = decisionsNaming(atlas, live.projection!.groups.main);
+  const naming = decisionsNaming(live.projection!.groups.main);
   const rows = new Map(projects.get(at.project)?.rows?.map(r => [r.task, r]));
   const reading = (id: EntityId, x: TaskState | undefined, next?: TaskNext, closedAt?: Time): Reading => {
     const row = rows.get(id);

@@ -98,6 +98,7 @@ def github_value(work):
             **({"moreForks": work["moreForks"]} if work["moreForks"] else {}),
             **({"ended": ended[:CLOSED]} if ended else {}),
             **({"moreEnded": len(ended) - CLOSED} if len(ended) > CLOSED else {}),
+            **({"moreClosed": dropped} if (dropped := sum(p["state"] == "closed" for p in ended[CLOSED:])) else {}),
             "mains": [{"repo": h["repo"], "head": h["head"], "checks": _checks(states[h["repo"], h["head"]]),
                        **_at(latest[h["repo"], h["head"]])} for h in work["heads"]]}
 

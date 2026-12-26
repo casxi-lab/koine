@@ -60,6 +60,7 @@ function First({ asks, now }: { asks: Ask[]; now: number }) {
   const later = asks.slice(FIRST).filter(a => askGroup(a) === 4).length;
   return (
     <>
+      {forOwner(asks) === 0 && <p className="mb-2 text-[13px] text-ink-2" data-cell="none">现在没有急着要你动手的：写“不急”的问题可以等，其余的由项目会话做。</p>}
       <Cards asks={all ? asks : asks.slice(0, FIRST)} now={now} />
       {asks.length > FIRST && (
         <Button variant="ghost" className="-ml-3 mt-2 max-md:h-11" aria-expanded={all} onClick={() => setAll(v => !v)}>
@@ -74,7 +75,7 @@ function First({ asks, now }: { asks: Ask[]; now: number }) {
 const GROUP = { 1: '挡着在做的任务', 2: '可以过门或关闭', 3: '可以开工或开批', 4: '不急的问题' };
 
 /** Of a group that is not the owner's to do, who does it. */
-const BY: Partial<Record<keyof typeof GROUP, string>> = { 3: '由项目会话做，不用你动手' };
+const BY: Partial<Record<keyof typeof GROUP, string>> = { 2: '由项目会话做，过门要你授权时会来问你', 3: '由项目会话做，不用你动手' };
 
 /** All of them, under the heading of their group; the last group, which is long, can be shut. */
 function Groups({ asks, now }: { asks: Ask[]; now: number }) {

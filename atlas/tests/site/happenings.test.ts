@@ -147,9 +147,11 @@ describe('of GitHub', () => {
   it('one the bundle knows the merge of is not said twice', () => {
     const pr = (number: number, o: object) => ({ id: `casxi-build#${number}`, kind: 'pr', repo: 'casxi-build', number, title: 'x', project: 'kalyx', tasks: [], findings: [], adrs: [], src: { repo: 'casxi-build', path: '', sha: MAIN }, ...o });
     const of = buildAtlas({ ...core, entities: [...core.entities, pr(1850, { mergedAt: timeAt(8) }), pr(1851, {})] } as unknown as Core);
-    const { events, moreEnded } = at(topicOf({ ended: [ended(1851, timeAt(9)), ended(1850, timeAt(8))], moreEnded: 135 }), [], NOW, of);
-    expect(events.map(e => [e.entity, e.project])).toEqual([['casxi-build#1851', 'kalyx']]);
-    expect(moreEnded).toBe(0); // those not named ended before that one: the bundle has them too
+    const found = (o: object) => at(topicOf({ ended: [ended(1851, timeAt(9)), ended(1850, timeAt(8))], moreEnded: 135, ...o }), [], NOW, of);
+    expect(found({}).events.map(e => [e.entity, e.project])).toEqual([['casxi-build#1851', 'kalyx']]);
+    // Those not named ended before that one: the bundle has the merged ones too, and has no event for the others.
+    expect(found({}).moreEnded).toBe(0);
+    expect(found({ moreClosed: 26 }).moreEnded).toBe(26);
   });
 });
 

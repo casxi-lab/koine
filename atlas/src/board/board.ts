@@ -14,7 +14,7 @@ import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/proje
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
-import { decisionsNaming, inProgress, lastEvent, stagesOf, tasksNamed, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -170,7 +170,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const switched = new Set(stages.map(s => s.project));
   const tasks: Tasks = projection?.groups.main.tasks ?? {};
   const decisions: Readonly<Record<string, Decision>> = projection?.groups.main.decisions ?? {};
-  const naming = projection ? decisionsNaming(atlas, projection.groups.main) : new Map<string, string[]>();
+  const naming = projection ? decisionsNaming(projection.groups.main) : new Map<string, string[]>();
   const asks: Ask[] = [];
   const title = (id: EntityId): Md => atlas.getAs(id, 'task')?.title ?? id;
   /** The source of a fact the ledger holds: the last event that `test` accepts, else the last one of the subject. */
@@ -201,7 +201,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
-      const named = tasksNamed(atlas, id, d);
+      const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
       const holds = awaited.has(id) || named.some(t => going.has(t));
       asks.push({
         ...question(holds), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,

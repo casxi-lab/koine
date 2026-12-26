@@ -7,8 +7,9 @@
 // 2. its task waits for the owner, as the overview has it (`YOURS`, and a batch in `awaiting-owner`);
 // 3. its task has another reason to wait in the ledger;
 // 4. it stands still and an open decision names its task: the owner;
-// 5. it stands still and its task is in progress: the session that leads the project, to which a task's session hands
-//    whatever it cannot do itself. The ledger has no value for this;
+// 5. it stands still and its task is in progress: the agents that review or verify, until they have answered; else the
+//    session that leads the project, to which a task's session hands whatever it cannot do itself. The ledger has no
+//    value for this;
 // 6. a session of no task is blocked: the owner;
 // 7. nobody.
 // What a session itself says it waits for comes from its conversation and is not read; the question it asks with the
@@ -159,7 +160,7 @@ const BEGAN: Record<string, string> = { 'owner-decision': 'wait.set', 'owner-pau
 /** What the ledger says of a task, of the tasks it holds or the bundle's plans have. */
 function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | undefined {
   const g = live.projection?.groups.main;
-  const naming = g ? decisionsNaming(atlas, g) : new Map<string, string[]>();
+  const naming = g ? decisionsNaming(g) : new Map<string, string[]>();
   const stages = new Map(stagesOf(atlas, live).map(s => [`${s.project}/${s.stage}`, s]));
   const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
   const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {
@@ -182,7 +183,7 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
     const asked = decisions.map(d => last(d, e => e.type === 'decision.open' && !e.corrects)).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
     return {
       closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)),
-      agents: flies && edgeOf(live.recent, id, x) === 'out' ? AGENTS[x.phase ?? ''] : undefined,
+      agents: flies && edgeOf(live.recent, id, x) !== 'back' ? AGENTS[x.phase ?? ''] : undefined,
     };
   };
 }

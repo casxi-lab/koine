@@ -28,9 +28,10 @@ export interface GithubTopic {
   forks?: TopicFork[];
   /** How many more of them there are. */
   moreForks?: number;
-  /** Those that ended in the day before the last change of the topic, the last first; and how many more. */
+  /** Those that ended in the day before the last change of the topic, the last first; how many more, and how many of these were not merged. */
   ended?: TopicEnded[];
   moreEnded?: number;
+  moreClosed?: number;
   mains: { repo: string; head: string; checks: Checks; at?: string }[];
 }
 

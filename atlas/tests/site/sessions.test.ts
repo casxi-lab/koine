@@ -120,6 +120,7 @@ describe('whom a session waits for: the first that holds', () => {
     const edge = (name: string, edge: string) => [event('batch.phase', `${B}/T01`, { batch: 2, phase: name, round: 2, edge })];
     expect(waits('Koine 0.4 A01/T01', idle, edge('review', 'out'))).toEqual(['other', '等审查代理']);
     expect(waits('Koine 0.4 A01/T01', idle, edge('verifying', 'out'))).toEqual(['other', '等核对代理']);
+    expect(waits('Koine 0.4 A01/T01', idle, [event('batch.phase', `${B}/T01`, { batch: 2, phase: 'review', round: 2 })])).toEqual(['other', '等审查代理']); // it does not say which
     expect(waits('Koine 0.4 A01/T01', idle, edge('verifying', 'back'))).toEqual(['lead', '等项目会话']);
     expect(waits('Kosmo 0.1 F00/T01', idle)).toEqual([undefined, undefined]); // not started
     // Its start is proposed, and the record with it is not merged yet.

@@ -44,11 +44,12 @@ export function happenings(atlas: Atlas, bundle: readonly ChangeEvent[], live: B
   if (live.phase === 'off' || live.phase === 'connecting') return { events: [], moreEnded: 0, unseen: [] };
   const fresh = (t: Time) => Date.parse(t) > now - DAY;
   const ended = (topic?.ended ?? []).filter(p => fresh(p.at));
+  // Those left out ended before every one that is named. Once one of these is a day old, they are too; once the bundle has
+  // the merge of one, it has the merges before that, but never those that were closed without one.
+  const more = (ended.length === topic?.ended?.length && (ended.some(p => mergeOf(atlas, p)) ? topic.moreClosed : topic.moreEnded)) || 0;
   return {
     events: [...ofLedger(bundle, live), ...(topic ? ofGithub(atlas, topic, ended) : [])].sort((a, b) => Date.parse(a.t) - Date.parse(b.t)),
-    // Those left out ended before every one that is named: once one of these is a day old, they are too, and once the
-    // bundle has the merge of one, it was made after theirs.
-    moreEnded: topic && ended.length === topic.ended?.length && !ended.some(p => mergeOf(atlas, p)) ? topic.moreEnded ?? 0 : 0,
+    moreEnded: more,
     unseen: [
       ...(!live.projection ? ['还没有读到台账'] : !live.recent && live.projection.seq > 0 ? ['还没有读到最近的事件'] : []),
       ...(missing ? [missing] : topic && timeless(topic) ? ['PR 与 CI 的时刻还没有接上'] : []),

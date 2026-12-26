@@ -235,6 +235,15 @@ test('the timeline of a past day has nothing of the live channel', async ({ page
   await expect(page.getByTestId('feed-live-note')).toHaveCount(0);
 });
 
+test('the overview says who acts on the cards when none is for the owner', async ({ page }) => {
+  const approved = [...DRAFTS, phase(`${K}/F00/T02`, 2, 'ready')].map((d, i) => ({ ...d, at: time(START + i * 1000) }));
+  await openWith(page, '/', { events: chain(approved), topics: { github: github(), sessions }, core: served });
+  const asks = page.getByTestId('asks');
+  await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定0');
+  await expect(asks.locator('[data-ask="start"]').first()).toBeVisible();
+  await expect(asks.locator('[data-cell="none"]')).toContainText('现在没有急着要你动手的');
+});
+
 test('待你决定: an event brings a merge to approve, with its pull request and its checks as they change', async ({ page }) => {
   const channel = await follow(page, '/decisions');
   await expect(page.locator('main h1')).toHaveText('待你决定');

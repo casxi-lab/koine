@@ -108,15 +108,11 @@ export function timeOf(recent: LiveState['recent'], seq: number | undefined): st
   return typeof at === 'string' ? at : undefined;
 }
 
-/** The tasks a decision of the ledger names: of one that was imported, which the ledger gives none, those the bundle has. */
-export const tasksNamed = (atlas: Atlas, id: string, { tasks }: { tasks: readonly string[] }): readonly string[] =>
-  (tasks.length > 0 ? tasks : atlas.getAs(id, 'owner-decision')?.tasks ?? []);
-
 /** The open decisions that name each task. */
-export function decisionsNaming(atlas: Atlas, g: Group): Map<string, string[]> {
+export function decisionsNaming(g: Group): Map<string, string[]> {
   const out = new Map<string, string[]>();
   for (const [id, d] of Object.entries(g.decisions)) {
-    if (d.state === 'open') for (const t of tasksNamed(atlas, id, d)) out.set(t, [...(out.get(t) ?? []), id]);
+    if (d.state === 'open') for (const t of d.tasks) out.set(t, [...(out.get(t) ?? []), id]);
   }
   return out;
 }

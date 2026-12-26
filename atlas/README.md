@@ -4493,9 +4493,11 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 - Whom a task waits for is worked out once (`whom`) and said in the same words on the overview, the board and the task's
   page. One whose next step is to open a batch or to close waits for the project's session, 在等项目会话: 在等你 is said only
   where the owner has to act (DD-575). One in review waits for the agents until they have answered (`edge`), then for its
-  session. `/sessions` says whom a *session* waits for, and has a rule of its own.
-- The cards for what the project's session does (a task to begin or to close, a batch to open) stay in 待你决定, since the owner
-  may say when; the number beside the title leaves them and the questions that can wait out (`forOwner`).
+  session; where the last events do not have that answer it still waits for the agents. `/sessions` says whom a *session*
+  waits for, and has a rule of its own.
+- The cards for what the project's session does (a gate to pass, a task to begin or to close, a batch to open) stay in
+  待你决定, since the owner may say when; the number beside the title leaves them and the questions that can wait out
+  (`forOwner`). Where that is 0, a line above the cards of the overview says who does them.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
@@ -4569,7 +4571,7 @@ gives those events and `src/views/timeline/LiveFeed.tsx` lists them with the bun
 | --- | --- | --- |
 | `recent`, always | a batch opened, its phases as one row that unfolds, a stop, a pause and their ends, a wait set and cleared, a claim rejected | the event's `at` |
 | `recent`, only what the bundle's timeline does not have for the same subject | a start and a close confirmed (the bundle's `marks`), a decision asked and answered, a finding opened | the same |
-| the topic `github` | our own pull requests that were merged or closed in the last 24 hours, but those the bundle has the merge of; 30 at most, and how many more unless the bundle has one of the 30, and so what was before it | GitHub's |
+| the topic `github` | our own pull requests that were merged or closed in the last 24 hours, but those the bundle has the merge of; 30 at most, and how many more: once the bundle has the merge of one of the 30, only those closed without a merge, for it has the merges before that one | GitHub's |
 | the topic `github` | the checks of the open ones and of each `main`, as they are now | their last change, GitHub's |
 
 - Each is marked 实时 and names its event of the ledger or links to GitHub: it is of no commit. They have kinds of their own in
