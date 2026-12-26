@@ -1,0 +1,5 @@
+statement	change	counterexample	old_statement_fails_under
+MergingAddsCoefficientsAndExponents	见证改为留开放极点：和里消掉的、积里乘掉的、0 次幂的各款都用开放极点的极大元	(x^-1)^0*Q：旧规则给 Q，新规则给 Q*(x^-1)^0。旧陈述说 x 在 N(Q) 里时这一乘不改变积，在新规则下不成立	新规则
+ConstructorsKeepNegativeBases	和、积、幂与由它们拼成的取负、差、商，结果的开放极点恰是各操作数的开放极点与新引入的底的倒数；调用构造子只保证 N 不缩小；另加一款写明哪些调用整个留住；N 不缩小的各款不变	P - P：旧规则给 0*x^-1，新规则给 0*P。旧陈述说 t - t 是 N(t) 极大元的零见证，在新规则下不成立	新规则
+ConstructorsKeepMeanings	substitute 先算绑定值，再在更新后的赋值处求目标；输入有值则结果有值且相等，不带假设；没有负次幂的 piecewise 在该点有定义时，两边的意义相同	T - T，外层 s = 1：结果是 0，而 T 没有值。旧的假设在外层赋值处成立，结论不成立	改正后的 Term.denote；旧文字配旧的 denote，在新规则下没有找到反例
+CanonicalFormsAreClosedAndIdempotent	规范形的定义随见证改：系数为 0 的积、0 次幂的一与和的见证项，因子可以是整个留住的调用	0*P 与 P^0：新规则下是规范形，旧的规范形定义不收它们，所以旧陈述说构造的结果都规范，在新规则下不成立	新规则
