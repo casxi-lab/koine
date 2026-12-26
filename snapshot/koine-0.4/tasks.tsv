@@ -1,7 +1,7 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
 koine/0.4/A00/T00	COMPLETE	PASS	生效	4	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	12858
 koine/0.4/A00/T01	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	12648
-koine/0.4/A00/T02	BLOCKED	NOT RUN	生效	4	recording	1	stopped	-	负责人在停止记录的三个处置选项中选定，且选定的一项已落实（改判据或加预算的计划变更合并，或新机器到位）	否	D1;D2;D4;D5;D6	-	14488
+koine/0.4/A00/T02	BLOCKED	NOT RUN	生效	4	recording	1	stopped	-	负责人在停止记录的三个处置选项中选定，且选定的一项已落实（改判据或加预算的计划变更合并，或新机器到位）	否	D1;D2;D4;D5;D6	-	14850
 koine/0.4/A00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 koine/0.4/A01/T00	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	13566
 koine/0.4/A01/T01	COMPLETE	PASS	生效	3	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	14023
