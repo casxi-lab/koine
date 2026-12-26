@@ -42,7 +42,7 @@
 | koine/0.4/A05/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t04-close](../../progress/history/koine/2026-12-24-a05-t04-close.md) |
 | koine/0.4/A05/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t05-close](../../progress/history/koine/2026-12-24-a05-t05-close.md) |
 | koine/0.4/A05/T06 | IN PROGRESS | NOT RUN | D1 勾选；批 2（opened）；[2026-12-24-a05-t06-batch1](../../progress/history/koine/2026-12-24-a05-t06-batch1.md) |
-| koine/0.4/C00/T00 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-26-c00-t00-start](../../progress/history/koine/2026-12-26-c00-t00-start.md) |
+| koine/0.4/C00/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 1（ready）；[2026-12-26-c00-t00-batch1](../../progress/history/koine/2026-12-26-c00-t00-batch1.md) |
 | koine/0.4/G00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-24-g00-t00-close](../../progress/history/koine/2026-12-24-g00-t00-close.md) |
 | koine/0.4/G00/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-g00-t01-close](../../progress/history/koine/2026-12-24-g00-t01-close.md) |
 
@@ -165,8 +165,8 @@
 | OD-D690 | 2026-12-24 | koine 0.4 不再逐批问，由会话定（选推荐项）；换到下一版时再问 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
 | OD-D691 | 2026-12-24 | 同意七条写法；写它们的 ADR 审查通过即由会话合并，不再另请批准 | [ADR-0122](../../docs/decisions/0122-koine-signed-references.md) |
 | OD-D692 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准（到 2026-12-25T14:48:44Z；只对 koine 这条线，删除、花钱、凭据与仓库设置不在内，照回答文件的 note） | [2026-12-24-0.4-findings-plan-change](../../progress/history/koine/2026-12-24-0.4-findings-plan-change.md) |
-| OD-D693 | 2026-12-26 | 照原话：活动位改3，开工，任务账号可选。会话的读法：koine 的活动位数由 6 改为 3，取代 OD-D681；koine 可以开新任务与新任务会话；任务会话开在哪个账号由项目会话照用量选，不再固定一个，改 OD-D685 的这一处 | — |
-| OD-D694 | 2026-12-26 | 照原话：可以的，还有要注意的一点是本账号负责承接了所有的项目会话，尽量在重置前还有余量的时候再把任务会话放到本账号。会话的读法：任务会话照各账号用量选账号；项目会话所在的账号平时不放任务会话，只在每周重置之前还有余量、任务又做得完时才放 | — |
+| OD-D693 | 2026-12-26 | 照原话：活动位改3，开工，任务账号可选。会话的读法：koine 的活动位数由 6 改为 3，取代 OD-D681；koine 可以开新任务与新任务会话；任务会话开在哪个账号由项目会话照用量选，不再固定一个，改 OD-D685 的这一处 | [2026-12-26-c00-t00-batch1](../../progress/history/koine/2026-12-26-c00-t00-batch1.md) |
+| OD-D694 | 2026-12-26 | 照原话：可以的，还有要注意的一点是本账号负责承接了所有的项目会话，尽量在重置前还有余量的时候再把任务会话放到本账号。会话的读法：任务会话照各账号用量选账号；项目会话所在的账号平时不放任务会话，只在每周重置之前还有余量、任务又做得完时才放 | [2026-12-26-c00-t00-batch1](../../progress/history/koine/2026-12-26-c00-t00-batch1.md) |
 | OD-D695 | 2026-12-26 | 照原话：批准，现在就可以。会话的读法：选推荐的一项，D3 改为一整天真实更新 p50 ≤15 秒、p95 ≤60 秒，由会话写计划变更并合并，然后关闭任务；A00/T03 的 D5 与阶段门第 3 项不改，新 Mac 到后重新量一天 | — |
 
 ## 发现登记
