@@ -77,4 +77,4 @@ F75	级数	series-coeff	input	series	UnknownSymbol（文案 N）	Unsupported（�
 F76	整值复制	simplify	input	整值取用：项、rational-function、factorization、squarefree 之外的每一种；后三种照 R26 代入为项	不是错误：留作自由符号	没有这种情形：每一种都收	simplify r：与 r 相同；simplify f：x + 1，另有 0*(x - 1)^(-1) 一项留住条件（答案是项，条件栏照旧写 -）	simplify r + 1：Unsupported（文案 E）	3
 F77	作用域	assume	input	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	assume S：并入 x: real	assume n；assume d	2
 F78	作用域	assumptions	scope	assumption-scope	UnknownSymbol（文案 N）	Unsupported（文案 K）	assumptions {scope=S}：x: real	scope=n；scope=d	2
-F79	通则	按表达式读的操作数	名字在式子里面	real-algebraic、complex-algebraic、rational-function、partial-fractions、factorization、squarefree；各位置另收的见 R26	照该操作今天的读法	Unsupported（文案 E）	eval a^2：2；eval w*w：-1；expand u + 1：x^2	eval a + n：UnknownSymbol；eval a + d：Unsupported	3
+F79	通则	按表达式读的操作数	名字在式子里面	real-algebraic、complex-algebraic、rational-function、partial-fractions、factorization、squarefree；各位置另收的见 R26，R39 所说的操作数只收 term	照该操作今天的读法	Unsupported（文案 E）	eval a^2：2；eval w*w：-1；expand u + 1：x^2	eval a + n：UnknownSymbol；eval a + d：Unsupported	3
