@@ -131,6 +131,8 @@ function traffic(page: Page) {
   return { files: () => asked.filter(u => u.startsWith('/data/')), asked, bytes: async () => (await Promise.all(answers.map(r => r.body()))).reduce((sum, b) => sum + gzipSync(b).length, 0) };
 }
 const FIRST = ['/data/docs/board.json'];
+/** All that a first screen asks for, the request that then waits for news among it. The bundle of the cases is so small that its size alone would not show more. */
+const ALL = new Set([...FIRST, `/api/live${BOARD}`, `/api/live${after(HEAD)}`, '/api/status']);
 const WHOLE = '/data/core.json';
 /** From now on `window.gone` counts how often nothing matched `what` after a change of the page. */
 const watchFor = (page: Page, what: string) =>
@@ -143,8 +145,7 @@ test('the overview opens with little: what it cannot say yet is a button and not
   await expect(page.getByTestId('asks').locator('[data-ask]').first()).toBeVisible();
   await expect(page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 1 \/ 共 2/ }).first()).toBeVisible();
   await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 1 轮审查');
-  expect(seen.files()).toEqual(FIRST);
-  expect(seen.asked).toContain(`/api/live${BOARD}`);
+  expect(new Set(seen.asked)).toEqual(ALL);
   expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
 
   await next(channel);
@@ -173,7 +174,7 @@ test('the board opens with little; a card opens its task, which loads the whole,
   await expect(card(page, 'yours', `${K}/T02`)).toBeVisible();
   await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
   await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(3);
-  expect(seen.files()).toEqual(FIRST);
+  expect(new Set(seen.asked)).toEqual(ALL);
   expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
   await next(channel);
   await expect(card(page, 'yours', `${C}/T01`)).toBeVisible();
@@ -208,6 +209,42 @@ test('the search, 截至 and a wider window load the whole; the board stays', as
     await quiet(page);
     expect(await page.evaluate('window.gone')).toBe(0);
   }
+});
+
+test('a ledger that can no longer be read keeps no page back: it is drawn from the bundle, and with the ledger when that is there again', async ({ page }) => {
+  await follow(page, '/board');
+  const live = (url: URL) => url.pathname === '/api/live';
+  await page.route(live, route => route.fulfill({ status: 503, json: { error: 'the ledger cannot be read' } }));
+  await card(page, 'active', `${C}/T01`).locator('[data-cell="title"] a').tap();
+  await expect(page.locator('main h1').first()).toContainText(core().entities.find(e => e.id === `${C}/T01`)!.title);
+  await expect(page.locator('#criteria')).toBeVisible();
+  await expect(page.getByTestId('live-strip').filter({ visible: true })).toContainText('已中断');
+  await expect(page.getByTestId('task-progress')).toHaveCount(0);
+  // The board has what was read.
+  await page.goBack();
+  await expect(card(page, 'active', `${C}/T01`).locator('[data-cell="phase"]')).toHaveText('第 2 批 · 第 1 轮审查');
+  await page.goForward();
+  await expect(page.locator('#criteria')).toBeVisible();
+  await page.unroute(live);
+  await page.evaluate(`window.dispatchEvent(new Event('online'))`);
+  await expect(page.getByTestId('task-progress')).toBeVisible();
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
+test('a search that cannot be made for want of the whole bundle says so, and can be made when it is there', async ({ page }) => {
+  await follow(page, '/');
+  const whole = (url: URL) => url.pathname === WHOLE;
+  await page.route(whole, route => route.fulfill({ status: 503, body: '' }));
+  await page.getByTestId('search-button-mobile').tap();
+  const palette = page.getByTestId('palette');
+  await palette.locator('input').fill('krepi');
+  await expect(palette).toContainText('没有取到全部数据，现在搜不了');
+  await page.unroute(whole);
+  await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
+  await page.getByTestId('search-button-mobile').tap();
+  await palette.locator('input').fill('krepi');
+  await expect(palette.getByTestId('palette-item').first()).toBeVisible();
 });
 
 // Each half of the little data can be missing: the page then takes the whole of both.

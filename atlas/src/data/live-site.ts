@@ -1,7 +1,7 @@
 // The site's one live channel: ./live.ts on the browser's fetch, clock, page visibility and network events. And what
 // goes for the bundle and the channel together: to begin with little of both (SMALL in ./bundle.ts), and to load the whole.
 
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
 import { atlasResource, SMALL, wholeResource } from './bundle';
 import { createLive, onTopic, timer, type LiveState } from './live';
 import { receiveStatus } from './pusher';
@@ -49,7 +49,15 @@ export function startLive(): void {
   }
 }
 
-/** What the channel holds now (one snapshot per answer). */
+/** Set by the data gate above a page that the board's part of the ledger is not enough for. */
+export const WithoutPart = createContext(false);
+
+/**
+ * What the channel holds now (one snapshot per answer). Under `WithoutPart` a part is no ledger: until the whole is in, the
+ * page is as one that has had no answer yet, and where the whole cannot be had, as one opened then.
+ */
 export function useLive(): LiveState {
-  return useSyncExternalStore(live.subscribe, live.get, live.get);
+  const s = useSyncExternalStore(live.subscribe, live.get, live.get);
+  const without = useContext(WithoutPart) && s.part && s.projection !== null;
+  return useMemo(() => (without ? { ...s, phase: s.phase === 'live' ? 'connecting' : s.phase, projection: null, spec: null, recent: null } : s), [s, without]);
 }

@@ -426,6 +426,18 @@ describe('the board\'s part of the ledger', () => {
     await p.last().answer(top(40));
     await p.last().answer({ build: 'one', reload: true });
     expect(p.live.get()).toMatchObject({ phase: 'live', part: false, seq: 40, recent: null });
+
+    const q = await began(40);
+    q.live.whole();
+    await settle();
+    await q.last().fail();
+    expect(q.live.get()).toMatchObject({ phase: 'retrying', part: true, seq: 40, recent: { events: events.slice(0, 40).map(boardEvent) } }); // the part is all there is
+    await q.pass(1000);
+    await q.last().answer(top(40));
+    expect(q.live.get()).toMatchObject({ phase: 'live', part: true });
+    await q.last().fail();
+    expect(q.live.get()).toMatchObject({ phase: 'retrying', part: false, seq: 40, recent: null });
+    expect(jcs(q.live.get().projection)).toBe(textAt(40));
   });
 
   it('when the whole is wanted before the first answer, or during a pause', async () => {

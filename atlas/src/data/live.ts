@@ -284,10 +284,12 @@ export function createLive(o: LiveOptions): Live {
       mark = a.mark;
       return put({ ...next, part: board });
     }
-    // The page asked for the whole: the last events of the part, which are not, do not stay for longer.
-    const rest = state.part && !board ? { ...state, recent: null, part: false } : state;
+    const rest = unkept();
     put(rest.phase === 'live' ? rest : { ...rest, phase: 'live', since: null, heard: null });
   }
+
+  /** The state once the whole is in and its last events could not be had: those of the part, which are cut, do not stay for longer. */
+  const unkept = (): LiveState => (held && !board && state.part ? { ...state, recent: null, part: false } : state);
 
   /** The n-th delay (from 0), shorter when the page or the network comes back meanwhile. */
   async function rest(n: number): Promise<void> {
@@ -313,7 +315,7 @@ export function createLive(o: LiveOptions): Live {
       }
       if (got.kind === 'expired' || got.kind === 'off') {
         end();
-        return put({ ...state, phase: got.kind, since: null, heard });
+        return put({ ...unkept(), phase: got.kind, since: null, heard });
       }
       if (got.kind === 'answer') {
         if (looking) {
@@ -336,7 +338,7 @@ export function createLive(o: LiveOptions): Live {
           continue;
         }
       }
-      if (state.phase !== 'retrying') put({ ...state, phase: 'retrying', since: o.now(), heard });
+      if (state.phase !== 'retrying') put({ ...unkept(), phase: 'retrying', since: o.now(), heard });
       await rest(failures++);
     }
   }

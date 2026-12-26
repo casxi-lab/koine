@@ -3,8 +3,8 @@
 // (ledger/board-view.ts, as the server cuts it) with the later events applied by the page (src/data/live.ts) against the
 // part of the whole ledger at the end. On the fixture bundle the first is in tests/join/fixture-bundle.test.ts.
 //
-// Fixtures: tests/fixtures/board/, and the two chains of tests/fixtures/ledger/ (events.json, random.json), which between
-// them have every kind of event: findings opened again, received and corrected, numbers voided, cutovers and rollbacks.
+// Fixtures: tests/fixtures/board/; the two chains of tests/fixtures/ledger/ (events.json, random.json), which between them have
+// every kind of event; and a short one made here, whose events change in the main group what the part has left out.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +20,7 @@ import { createLive, TIMEOUT, type LiveState } from '../../src/data/live.ts';
 import { closing, columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
 import { core, live, NOW } from '../fixtures/board/sample.ts';
 import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import { chain, type EventDraft } from '../lib/ledger-branch.ts';
 import { shown } from '../lib/shown.ts';
 
 const parsed = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -141,4 +142,40 @@ describe('the board\'s part of the ledger, then the events', () => {
       expect(again).toBeGreaterThan(0);
     });
   }
+
+  it('also after an event about what the part has left out', async () => {
+    const T = 'koine/0.4/A01/T00', record = 'progress/history/koine/2026-12-20-a01-t00-close.md';
+    const draft = (type: string, subject: string, payload: Record<string, unknown>, more: Partial<EventDraft> = {}): EventDraft =>
+      ({ type, project: 'koine', subject, payload, at: '2026-12-24T10:00:00Z', ...more });
+    const finding = (id: string, more: Record<string, unknown> = {}, about: Partial<EventDraft> = {}) =>
+      draft('finding.open', id, { stage: 'koine/0.4', date: '2026-12-20', severity: '中', origin: '审查', text: '文字', suggestion: '建议', assignees: [T], ...more }, about);
+    const question = { question: '用哪一种？', options: ['甲', '乙'], tasks: [T], criteria: [], asked_by: 'koine' };
+    const answer = (text: string, about: Partial<EventDraft> = {}) =>
+      draft('decision.answer', 'OD-D901', { answer: text, answered_by: '负责人', file: 'koine/answers/q-01.json', sha256: 'a'.repeat(64) }, about);
+    const events = chain([
+      finding('DD-901'), draft('claim.confirm', 'DD-901', { claim: 'finding', record, values: { resolves: ['DD-901'], task: T }, commit: 'c'.repeat(40) }),
+      finding('DD-901', { text: '更正' }, { corrects: 1 }), // of a finding that is settled, and stays so
+      finding('DD-902'), draft('finding.transfer', 'DD-902', { to: ['kalyx'], to_id: ['CD-901'] }),
+      finding('CD-901', { stage: 'kalyx/0.3', from: 'DD-902' }, { project: 'kalyx' }), // which takes in one that is transferred
+      draft('decision.open', 'OD-D901', question), answer('甲'), answer('乙', { corrects: 8 }), draft('decision.open', 'OD-D902', question),
+    ]);
+    // Which events these are: what they are about is in the whole before them, and not in the part.
+    const missed = events.filter((e, i) => {
+      const { findings, decisions } = replay(spec, events.slice(0, i)).groups.main, cut = boardProjection(replay(spec, events.slice(0, i))).groups.main;
+      return [e.subject, String(e.payload.from)].some(id => (Object.hasOwn(findings, id) || Object.hasOwn(decisions, id)) && !Object.hasOwn(cut.findings, id) && !Object.hasOwn(cut.decisions, id));
+    });
+    expect(missed.map(e => [e.seq, e.type])).toEqual([[3, 'finding.open'], [6, 'finding.open'], [9, 'decision.answer']]);
+
+    const now = Date.parse('2026-12-24T12:00:00Z'), end = boardProjection(replay(spec, events)).groups;
+    expect([Object.keys(end.main.findings), Object.keys(end.main.decisions)]).toEqual([['CD-901'], ['OD-D902']]);
+    const whole: LiveState = { ...(await followed(events, events.length, 1)).state, projection: replay(spec, events), recent: { after: 0, events } };
+    const all = shown(core, whole, now), loads: number[] = [];
+    for (let cut = 0; cut < events.length; cut++) {
+      const got = await followed(events, cut, 1);
+      loads.push(got.loads);
+      expect(jcs(boardProjection(got.state.projection!).groups), `from ${cut}`).toBe(jcs(end));
+      expect(shown(core, got.state, now), `from ${cut}`).toEqual(all);
+    }
+    expect(loads).toEqual([1, 1, 2, 1, 1, 1, 1, 1, 1, 1]); // again only from after the disposition to the correction
+  });
 });

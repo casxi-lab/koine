@@ -4478,7 +4478,8 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
 
 - `docs/board.json` is a `Core` with fewer entities and fewer fields of each, made of the `core.json` of the same bundle by
   `extractor/board-file.ts`, whose head says what is in it. It grows with the tasks that are not finished, whose budget and
-  criteria the next step is worked out from; a finished one is a title. At the same commits it is the same on another day but
+  criteria the next step is worked out from; a finished one is a title. It has no finding, so that a rejected disposition of
+  one is said among the alerts without a link until the whole is in. At the same commits it is the same on another day but
   for `generatedAt`: which tasks were closed today the page says, and the file has those of the 48 hours before the last one
   that was closed. No text shard, though it lies beside them.
 - The answer of `view=board` has of the projection what the board and the overview read, and the last events with it
@@ -4490,8 +4491,9 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
   missing, with the button 显示其余内容. The first screen is drawn once: it waits for the first answer of the channel, four
   seconds at most.
 - The whole of both is loaded when another page, the search or 截至 is opened, the button is pressed or the window gets
-  the width of a desktop, and then stays. Until it is in, the overview and the board stay as they are and every other
-  page shows its skeleton (`loadWhole` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`).
+  the width of a desktop, and then stays. Until it is in, the overview and the board stay as they are. Every other page is
+  drawn when the bundle is in, and has the ledger when the whole of that is: the part would tell it that there are no findings
+  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`).
 - Where one half cannot be had (a bundle without the file, one of another `schema`, a file that cannot be read, a server that
   answers `400`), the page loads the whole of both. An expired login goes to the login page as ever.
 

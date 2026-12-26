@@ -168,6 +168,7 @@ export default function CommandPalette() {
   const pushRecent = useUi(s => s.pushRecent);
   const navigate = useNavigate();
   const index = useSearchIndex(open);
+  const lost = useWhole().status === 'error';
   // The first render shows what the typeahead holds; the input takes it over on focus.
   const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -323,7 +324,9 @@ export default function CommandPalette() {
             {q && index && settled && (
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-3">没有找到“{q}”</Command.Empty>
             )}
-            {q && !index && <div className="px-3 py-8 text-center text-sm text-ink-3">正在建立索引…</div>}
+            {q && !index && (
+              <div className="px-3 py-8 text-center text-sm text-ink-3">{lost ? '没有取到全部数据，现在搜不了。关上再打开会再取一次。' : '正在建立索引…'}</div>
+            )}
 
             {!q && recentShown.length > 0 && (
               <Command.Group heading="最近打开" className="palette-group">
