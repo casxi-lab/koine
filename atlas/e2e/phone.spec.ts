@@ -284,8 +284,10 @@ test('待你决定 with a thousand decisions draws those near the screen, reache
     return Math.abs(box.y - closed.y) <= 1 && Math.abs(below.y - box.y - box.height - 10) <= 1;
   }, 'the card is where it was, and the next one 10 px under it').toBe(true);
 
-  // To a decision and back.
+  // To a decision and back. The card is put under the bar first: a tap on what is out of sight scrolls the page, and the place is that of leaving.
   await row.getByRole('button', { name: '收起' }).first().tap();
+  await still();
+  await row.evaluate('e => window.scrollBy(0, e.getBoundingClientRect().top - 120)');
   await still();
   const place = await scrolled(), id = (await row.getByRole('link').first().innerText()).trim();
   await row.getByRole('link', { name: id, exact: true }).tap();
