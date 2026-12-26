@@ -1,0 +1,115 @@
+path	prs	change
+framework/math-model/src/presentation/edit.rs	1	新文件：由编辑结构造呈现树
+framework/math-model/src/presentation/edit/tests.rs	1	新文件：逐种情形的用例
+framework/math-model/src/presentation.rs	1	模块；说明里点名新构造
+framework/math-model/src/presentation/from_tree.rs	1	三个小函数给新文件共用
+framework/math-model/src/parse.rs	1;3	缺少的节点记下缺哪一种（D2）；运算树的探针（D4）
+framework/math-model/src/tree.rs	1	同上
+framework/math-model/src/lib.rs	1	crate 说明
+framework/math-model/tests/presentation_tree.rs	1	T-01、T-02
+framework/math-model/tests/templates.rs	1	键入的辅助函数移走
+framework/math-model/tests/support/formulas.rs	1	键入的辅助函数移到这里，两个 crate 共用
+framework/math-layout/tests/math_queries.rs	1	T-03
+framework/math-controls/src/formula.rs	1;2;3	二维画法、光标与选区；上下键与新命令；删旧画法、描述
+framework/math-controls/src/math_view.rs	1	排版与绘制供控件共用；预算的说明
+framework/math-controls/src/lib.rs	1;2;3	导出与 crate 说明
+framework/math-controls/Cargo.toml	1	说明
+framework/math-controls/tests/two_dimensional_input.rs	1;2;3	新测试二进制：画法、移动、预算
+framework/math-controls/tests/drawing.rs	1;3	绘制；旧画法的五例在批 3 换
+framework/math-controls/tests/golden.rs	1;3	金样名单
+framework/math-controls/tests/support/golden.rs	1;3	场景
+framework/math-controls/tests/support/script.rs	3	光标的写法
+framework/math-controls/tests/golden/formula-edit-*.px	1	8 张
+framework/math-controls/tests/golden/formula-*.px	3	原有 6 张换新画法
+framework/math-controls/tests/golden/MANIFEST	1;3	同上
+framework/math-controls/tests/commands.rs	2	新的 Edit 与键
+framework/math-controls/tests/key_map.rs	2;3	同上；键入成模板
+framework/math-controls/tests/accessibility.rs	1;3	值不变；五种描述
+framework/math-controls/tests/incomplete_inputs.rs	3	键入成模板的两例
+framework/math-controls/tests/scripts/one-over-a-hole.script	3	光标的写法
+framework/math-controls/tests/scripts/x-to-the-power-of-a-hole.script	3	同上
+framework/controls/src/lib.rs	2	呈现状态里的横坐标
+framework/ui/src/command.rs	2	新命令、两份键位表、公式控件的表
+framework/ui/src/lib.rs	2	导出
+framework/ui/tests/key_map.rs	2	M-09
+framework/math-model/src/buffer.rs	2	移到一个位置
+framework/math-model/src/buffer/selection.rs	2	空位照起始符号（UD-209）
+framework/math-model/src/buffer/tests.rs	2	用例
+framework/math-model/src/buffer/templates.rs	2	用例随签名改
+framework/scratchpad/src/scratchpad.rs	2;3	空位、移到位置的转发；二维键入。与 kosmo/0.3/F02/T04、F06/T01 同改
+framework/scratchpad/src/scratchpad/tests.rs	2;3	用例
+framework/scratchpad/src/reuse.rs	3	结果读成模板
+framework/scratchpad/src/reuse/tests.rs	3	区间的数法
+framework/scratchpad/src/lib.rs	3	crate 说明
+framework/scratchpad/tests/reuse.rs	3	区间的数法
+framework/scratchpad/tests/support/cases.rs	3	同上
+framework/backend-display/src/lib.rs	2	每个窗口自己的提交号（UD-165）
+framework/platform/src/event.rs	2	提交号的契约
+framework/sdk/tests/frame_clock_dual_backend.rs	2	M-13
+display/server-host/src/config.rs	2	新文件：服务器的配置（UD-156）
+display/server-host/src/lib.rs	2	模块
+display/server-host/src/main.rs	2	调用它
+display/server-host/tests/d2_nested_conformance.rs	2	M-14
+framework/ui/src/layout.rs	3	limit 可以写不止一个；与 kosmo/0.3/F06/T01 的 PR 3 同改
+framework/ui/src/layout/tests.rs	3	用例
+framework/controls/src/flex.rs	3	同上
+framework/ui/src/l10n.rs	3	描述与被拒的编辑的消息
+framework/ui/assets/l10n/*.msg	3	两种语言的目录；与 kosmo/0.3/F06/T01 同改
+framework/text/tests/data/interface-strings.txt	3	新文字
+framework/math-model/src/template.rs	3	槽位的名字
+framework/math-model/src/linear_text.rs	3	一段子项在线性文字里的位置
+framework/math-model/src/display.rs	3	错误位置照线性文字数
+framework/math-kalyx/src/output.rs	3	同上
+framework/math-kalyx/src/span.rs	3	同上
+desktop/calc/src/app.rs	3	输入行、粘贴、提示、记录；与 kosmo/0.3/F06/T01 同改
+desktop/calc/src/app/tests.rs	3	B-05、B-06、P-04
+desktop/calc/src/app/clipboard_tests.rs	3	P-01 至 P-03、K-06
+desktop/calc/src/entry.rs	3	一帧的数与编译时断言
+desktop/calc/src/lib.rs	3	记录的格式、键
+desktop/calc/src/part.rs	3	提示用的控件
+desktop/calc/src/run.rs	3	只在提示改变子节点的次序时
+desktop/calc/Cargo.toml	3	说明
+desktop/calc/tests/call_relations.rs	3	探针名单
+desktop/calc/tests/grid_call_relations.rs	3	同上
+desktop/calc/tests/frame_clock_call_relations.rs	3	同上
+desktop/calc/tests/undo_call_relations.rs	3	同上
+desktop/calc/tests/display_call_relations.rs	3	同上
+desktop/calc/tests/focus_nav.rs	2;3	新命令；上下键的记录
+desktop/calc/tests/palette.rs	3	输入行的高度
+desktop/calc/tests/resubmitted_line.rs	3	键入成模板
+desktop/calc/tests/display_server_e2e.rs	3	光标的写法
+desktop/calc/tests/data/*	3	显示列表与像素摘要
+desktop/kosmo/tests/two_dimensional_input.rs	3	新测试二进制：S-01 与调用关系
+desktop/kosmo/tests/scripts/two-dimensional-input.script	3	S-01
+desktop/kosmo/tests/data/two-dimensional-input.*	3	S-01 的记录与像素
+desktop/kosmo/tests/structured_results.rs	3	脚本的键；错误位置
+desktop/kosmo/tests/scripts/structured-factorization.script	3	K-01
+desktop/kosmo/tests/scripts/structured-roots.script	3	K-02
+desktop/kosmo/tests/scripts/two-dimensional-eval.script	3	K-03
+desktop/kosmo/tests/scripts/two-dimensional-conditions.script	3	K-04
+desktop/kosmo/tests/scripts/solve-inequality.script	3	K-05
+desktop/kosmo/tests/data/*	3	有计算器的画面的像素摘要与记录
+desktop/kosmo/tests/frontend_key_meaning.rs	3	上下键的记录
+xtask/src/trusted_assets/tests.rs	1	金样总数
+xtask/src/layout/tokens.rs	3	半像素的一条
+xtask/std-paths.toml	1;2	若用到新的 std 路径
+CONTRIBUTING.md	1;3	金样的场景；探针表与半像素的一句
+README.md	2;3	主机窗口；二维输入
+docs/architecture.md	1;2;3	组件表；键位、提交号；输入行
+docs/scope.md	3	范围
+docs/features/display/server.md	1	金样总数
+docs/features/display/host-backend.md	2	协议版本、剪贴板
+docs/features/framework/controls.md	1;2;3	公式控件一节、控件表、金样总数
+docs/features/framework/display-backend.md	2	提交号
+docs/features/framework/layout.md	1;3	Selection 有控件画；limit
+docs/features/framework/localization.md	3	消息数
+docs/features/framework/platform-interface.md	2	提交号的契约
+docs/features/framework/runtime.md	2	键位
+docs/features/framework/scratchpad.md	2;3	空位；键入与复用
+docs/features/framework/text.md	3	□ 与字体
+docs/features/math/formula-conversion.md	3	错误位置
+docs/features/math/one-line-editing.md	1;2;3	随改
+docs/features/math/presentation-tree.md	1	新构造
+docs/features/math/two-dimensional-editing.md	1;2;3	画法、空位、接线
+docs/features/math/typesetting.md	1	真实编辑结构的核对
+docs/features/desktop/calculator.md	2;3	主机窗口的限制；其余
