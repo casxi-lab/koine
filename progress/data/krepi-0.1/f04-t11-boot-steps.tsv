@@ -1,0 +1,45 @@
+row	part	contract	step	by	write	owner	test
+RS01	参数	CREC:886	对象部分的容量	`boot_root` 从内核根的 `capacities` 读，不作参数	第一次写之前	本任务批 1	RC04、RC24
+RS02	参数	CREC:886–888	VM 部分的 `root_vm_pages`	`creation::RootBoot` 的 `committed`，启动接线给 256	第一次写之前	本任务批 1 以固定值代替；krepi/0.1/F04/T03 换成启动配置的 `root_vm_pages`	RC24
+RS03	参数	CREC:889–892	装载部分的上限：root 的装载私有页	`creation::RootBoot` 的 `loaded`，启动接线给 510	第一次写之前	本任务批 1 以固定值代替；krepi/0.1/F04/T00 换成启动配置的装载上限	RC24、RC20
+RS04	参数	CREC:892–894	root plan、root 私有分配的基址、root 的入口与时刻 `now`；契约漏写启动包的物理基址	`creation::RootBoot`；入口取自 `RootPlan::entry`，不另传；启动包的物理基址补进契约	第一次写之前	本任务批 1；启动接线批 2	RC34、RC58
+RS05	检查与选择	CREC:895–901	`capability_slots` 至少为 2，否则 `RootSlots`	`boot_root` 的检查函数	第一次 `stage` 之前	本任务批 1；krepi/0.1/F04/T06 加设备目录的固定槽时把下限加 1	RC18
+RS06	检查与选择	CREC:901–903	账本的 root 标志未置，否则 `AdmissionRejected`	`boot_root` 调账本新加的只读检查	第一次 `stage` 之前	本任务批 1	RC19
+RS07	检查与选择	CREC:904–906	选最低的空闲 ASID	`Asids::choose`	第一次 `stage` 之前	本任务批 1	RC21
+RS08	检查与选择	CREC:955–963	root 的装载私有页不超过它的上限，否则 `QuotaExceeded`；契约原文写这次记账不会失败，随改	`boot_root` 以 `RootPlan::private_pages` 减 1 比 `loaded`	第一次 `stage` 之前	本任务批 1	RC20、RC23
+RS09	检查与选择	CREC:907–909	选 root 的进程槽，控制类	`ObjectTable::choose`	第一次 `stage` 之前	本任务批 1	RC17、RC21
+RS10	检查与选择	CREC:907–909	选 root 的线程槽，控制类	`ObjectTable::choose`	第一次 `stage` 之前	本任务批 1	RC17、RC21
+RS11	检查与选择	CREC:931–932	所选进程槽的段存在：表池给得出基址，传入的切片够长	`TablePool::segment` 与 `creation::Segments` 的长度	第一次 `stage` 之前	本任务批 1	RC21
+RS12	写集 1	CREC:907–909	占用进程槽，属主为内核域	`ObjectTable::occupy`	写集 1 的副本：进程槽、进程池计数	本任务批 1	RC17、RC29
+RS13	写集 1	CREC:907–909	占用线程槽，属主为内核域	`ObjectTable::occupy`	写集 1 的副本：线程槽、线程池计数	本任务批 1	RC17、RC29
+RS14	写集 1	CREC:909–910	把 root 的引用写成线程的所属进程	`creation` 写 `SlotTables::processes`	线程槽一项；值留在缓冲旁边，写回后写入	本任务批 1	RC17
+RS15	写集 1	CREC:910–911	这一对记入内核域子进程项的控制用量	`QuotaRecord::charge`，经 `WriteSet::record` 与 `set_record`	写集 1 的副本：内核域记录	本任务批 1	RC25
+RS16	写集 1	CREC:911–914	写 root 的五项起始上限	`Capacities::root_limits` 与 `QuotaRecord::start_root`，在占用之后、记账之前	写集 1 的副本：进程槽	本任务批 1（两个上限的来源见 RS02、RS03）	RC24
+RS17	写集 1	CREC:914–917	把 RW 段与 16 页栈记入装载私有页，普通类	`QuotaRecord::charge`，在 `start_root` 之后（它要求五项全为 0）	写集 1 的副本：进程槽	本任务批 1	RC23
+RS18	写集 1	CREC:917–918	root 对自己的 capability 装进 `PROCESS_SLOT`，五种权利	`Tables::install`	写集 1 的副本：表项、进程槽	本任务批 1	RC26
+RS19	写集 1	CREC:918–920	root 对自己线程的 capability 装进 `THREAD_SLOT`，四种权利	`Tables::install`	写集 1 的副本：表项、进程槽、线程槽	本任务批 1	RC26
+RS20	写集 1	CREC:920–921	设备目录的 capability	还没有规则	写集 1，另加它自己的项	krepi/0.1/F04/T06	由该任务写
+RS21	写集 1	CREC:924–925	`lifecycle::init`，属主为内核域	还没有代码	写集 1，不加项	krepi/0.1/F04/T05	由该任务写
+RS22	写集 1	CREC:925–926	`Regions::new()` 写进 root 的 VM 头	还没有代码	写集 1，加 1 项	krepi/0.1/F04/T03	由该任务写
+RS23	写集 1	CREC:926–927	root 的暂存记录得到游标	`creation` 写 `SlotTables::staging`	进程槽一项；值留在缓冲旁边，写回后写入	本任务批 1	RC29、RC28
+RS24	写集 1	CREC:907、:1144–1148	写回；测试构建的故障注入点在这里	`creation` 依次调 `WriteSet::commit`、`Tables::write_counts`、`Ledger::commit`、`RunQueues::commit`，再写自己的表；只有第一步会失败，那时依次丢弃缓冲与各副本	写集 1 的写回，7 项	本任务批 1	RC29、RC28
+RS25	写集 2	CREC:922	`ledger::admit`，内核域为准入者	`ledger::admit`，在 `scheduler::admit` 之前	写集 2 的副本：线程槽、未分配持有连同 root 标志	本任务批 1	RC27、表 RE
+RS26	写集 2	CREC:922–924	`scheduler::admit`，类与上限都是 control，准入者为内核域	`scheduler::admit`	写集 2 的副本：线程槽、引导核的调度记录	本任务批 1	RC27、表 RE
+RS27	写集 2	CREC:1136–1142	写回；没有故障注入点	同写集 1 的写回，以 `FaultPoint::NONE`	写集 2 的写回，3 项	本任务批 1；契约由一个写集改两个，标题 “The write set of the boot of the root” 不改	RC30
+RS28	写回之后	CREC:928–929	取走所选的 ASID：ASID 1、代次 1	`Asids::take`，不会失败	写集 2 写回之后	本任务批 1	RC17
+RS29	写回之后	CREC:929–931	`Space::new`，写成进程槽的地址空间记录	`creation` 写 `SlotTables::spaces`	写集 3，1 项，没有故障注入点	本任务批 1	RC31
+RS30	写回之后	CREC:931–933	root 的下层表：以段作目标，给出 `clone_kernel_from` 的计划	`Tables::clone_kernel_from`；段划出时已清零，不调 `Tables::new`，契约随改	写集 3 写回之后，不经写集	本任务批 1	RC15、RC34、RC35
+RS31	启动接线	CREC:944–946	执行每个计划，再调 `acknowledge` 要下一步	板 crate `krepi_qemu_virt::root` 的接线，经 `krepi_arch::mmu::apply`；每次由表池重新形成段的引用	计划执行	本任务批 2	RC40、RC41
+RS32	启动接线	CREC:946–949；ASC:664–667	第 4 步：克隆计划执行之后、确认之前，写 root 的私有页与启动信息	板 crate 现有的 `fill_private`；启动信息的能力表仍为空	两次确认之间	本任务批 2；能力表的内容归 krepi/0.1/F04/T06	RC40、RC41
+RS33	acknowledge	CREC:1006、:1109	引用解析得到、该进程有游标，否则 `InvalidState`	`acknowledge` 的检查	第一次 `stage` 之前	本任务批 1	RC36
+RS34	acknowledge	CREC:933–936；ASC:668–669	映射启动信息页，EL0 只读	`acknowledge`，经 `Tables::map_page`	进程槽 1 项（游标），映射成功之后才写回	本任务批 1	RC34、RC35
+RS35	acknowledge	CREC:933–936；ASC:669–670	映射 RX 段的每一页，来源是启动包中的那一页	同上	同上	本任务批 1	RC34、RC35
+RS36	acknowledge	CREC:933–936；ASC:671	映射 RO 段的每一页，来源是启动包中的那一页	同上	同上	本任务批 1	RC34、RC35
+RS37	acknowledge	CREC:933–936；ASC:671–672	映射 RW 段的每一页，来源是私有分配中的那一页	同上	同上	本任务批 1	RC34、RC35
+RS38	acknowledge	CREC:933–936；ASC:672–673	映射 16 页栈，它的 guard 不映射	同上	同上	本任务批 1	RC34、RC35
+RS39	acknowledge	CREC:933–936；ASC:673–674	在 `BUNDLE_WINDOW` 起映射启动包的每一页，EL0 只读	同上	同上	本任务批 1	RC34、RC35
+RS40	启动接线	CREC:949–954；ASC:677–681	第 6 步：最后一个映射计划执行之后、确认之前，发布 RX 段的代码	板 crate 现有的 `publish_code`；执行过的映射计划数等于 root plan 各映射的页数之和时调用	最后一次确认之前	本任务批 2	RC40、RC41
+RS41	acknowledge	CREC:936–939；ASC:682–685	第 7 步：写 root 线程的初始上下文	`acknowledge` 写回后以 `Context::new` 写进 `SlotTables::contexts`；不在这里查 `validate`，ASC 第 7 步随改（KD-480）	末次写集，2 项：进程槽、线程槽；值不进副本（KD-481）	本任务批 1	RC38、RC58
+RS42	acknowledge	CREC:939–940	清空 root 的暂存记录与游标	`acknowledge` 写 `SlotTables::staging`	同一个末次写集	本任务批 1	RC38、RC31
+RS43	acknowledge	CREC:941	给出结果，不带值	`Step` 的结果一项	写回之后	本任务批 1	RC38
+RS44	启动接线	CREC:941–943；ASC:686–689；DPC:618–631	第 8 步：组合 root 的首次返回，进入 EL0	启动接线：`KernelRoot::first_return` 给 `TTBR0_EL1` 的值与上下文，再照返回的步骤跑 `Context::validate`，调 `__el0_return`	写回之后，不经写集	本任务批 2；不启动 root 的调度，由 krepi/0.1/F04/T00 接上（计划变更）	RC39、RC41

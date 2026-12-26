@@ -1,0 +1,41 @@
+row	group	item	form	source	bytes	basis	made_by	first_write	later	note
+RF01	KernelRoot	objects	ObjectTable<'a>，按值	objects，第 1 层（kernel/src/objects.rs:530–554）	536	手算；批 1 改为断言	启动接线以 `ObjectTable::new` 建好，交给 `KernelRoot::new`	本任务：`boot_root` 的写集 1（占两个槽、内核域记账、root 的配额、两个表项）	krepi/0.1/F04/T02、krepi/0.1/F04/T05 只写它的槽，不加字段	它的切片指向划出的存储；自己的容量与第一个池号私有，所以下面两行另存一份
+RF02	KernelRoot	capacities	Capacities，按值（Copy）	objects，第 1 层（kernel/src/objects.rs:451–480）	64	手算；批 1 改为断言	启动接线，与建对象表用的是同一份	只由 `KernelRoot::new` 写	无	`root_limits` 与 `capability_slots` 是它的方法（kernel/src/objects/capacities.rs:79、:104）；`KernelRoot::new` 核对它的进程数与对象表进程池的计数之和相符；线程数与保留数没有只读函数可比（kernel/src/objects/capacities.rs:96–106），由启动接线用同一份来保证
+RF03	KernelRoot	first_pool	u64	objects，第 1 层	8	类型定	启动接线，与 `ObjectTable::new` 的第一个池号相同	只由 `KernelRoot::new` 写	无	`choose`、`occupy` 要池号（kernel/src/objects/table.rs:124、:139）；对象表的同一个数私有，不给 objects 加访问函数
+RF04	KernelRoot	capabilities	capabilities::Tables，按值	capabilities，第 4 层（kernel/src/capabilities.rs:359）	1,040	手算；批 1 改为断言	启动接线以 `Tables::new` 建好	本任务：写集 1 的两次 `install`，写回后 `write_counts`	无	表项在划出的存储里；它的 64 项改动记录其实是写集的副本，单 CPU 下随根无害，多 CPU 时要拆成每 CPU 一份
+RF05	KernelRoot	asids	Asids，按值	address_space，第 1 层（kernel/src/address_space.rs:197）	4,088	手算；批 1 改为断言	启动接线以 `Asids::new` 建好	本任务：写回之后的 `Asids::take`	krepi/0.1/F04/T05 释放 ASID，不加字段	-
+RF06	KernelRoot	tables	TablePool，按值	address_space，第 1 层（kernel/src/address_space.rs:280–286）	16	手算；批 1 改为断言	启动接线以 `TablePool::new` 由划出的范围给出	只由 `KernelRoot::new` 写	无	只给每个槽的段的物理基址；段本身不进根
+RF07	KernelRoot	slots	&'a mut SlotTables	lib.rs，第 3 层	8	类型定	启动接线：镜像或板的静态	见 SlotTables 四行	见 SlotTables 四行	非切片的 `&'a mut` 字段是新的代码形状（表 RC 的资格用例一行）
+RF08	KernelRoot	calls	&'a mut CallTables	lib.rs，第 3 层	8	类型定	启动接线：镜像或板的静态	本任务不写	krepi/0.1/F04/T02 起由 `ipc`、`waits` 的入口写	本任务没有代码读它，标 `#[allow(dead_code)]` 并写明由谁用；单独成组，免得它的非零初值把 SlotTables 带进 `.data`
+RF09	SlotTables	contexts	[Context; 256]，按线程槽号	context，第 1 层（kernel/src/context.rs:95）	208,896	816 有编译期断言（kernel/src/context.rs:136），乘 256	`SlotTables::empty`，每项为全零的字面常量	本任务：末次 `acknowledge` 写回之后写 root 的初始上下文	krepi/0.1/F04/T02 写孩子的；krepi/0.1/F04/T00 的保存与恢复	816 字节放不进写集的 744 字节副本（KD-481），所以旁边只留线程、入口与栈顶，写回后直接写
+RF10	SlotTables	spaces	[Option<Space>; 255]，按进程槽号	address_space，第 1 层（kernel/src/address_space.rs:270–276）	8,160	手算（每项 32）；批 1 改为断言	`SlotTables::empty`，每项为空	本任务：写集 3	krepi/0.1/F04/T02 写孩子的；krepi/0.1/F04/T05 释放时清	地址空间的记录；空值的标签为 0 是推断，以链接后的镜像核
+RF11	SlotTables	processes	[Option<ObjectRef>; 256]，按线程槽号：线程所属的进程	objects，第 1 层（kernel/src/objects.rs:308–315）	8,192	手算（每项 32，因为 24 字节的引用没有空位可编码空值）；批 1 改为断言	`SlotTables::empty`，每项为空	本任务：写集 1	krepi/0.1/F04/T02 写孩子的；krepi/0.1/F04/T05 读	创建契约 State fields 的第三行（CREC:1267）
+RF12	SlotTables	staging	[Staging; 255]，按进程槽号：暂存记录	creation，第 8 层（新）	约 134,640–140,760	手算（每项 528–552：root plan 464、两个位置 16、两个物理基址 16、线程的引用 24、标记 8，要另存进程的引用则再加 24）；类型在批 1 定，改为断言	`SlotTables::empty`，没有游标、旁边是全零的空 root plan	本任务：写集 1 放入游标，每次 `acknowledge` 改写，末次清空	krepi/0.1/F04/T02 加 `spawn_*` 暂存的字段（两个表项的槽、掩码、份额、映像与授予）	只放 root 一支用到的字段；`acknowledge` 的参数里没有启动包与私有分配的物理基址，所以记在这里；游标用显式标记，不用 `Option`，全零即为空
+RF13	CallTables	ipc	Ipc，按值	ipc，第 6 层（kernel/src/ipc.rs:357）	67,584	手算；批 1 改为断言	`CallTables::empty`，即 `Ipc::new`	本任务不写	krepi/0.1/F04/T02 起	初值不是全零（kernel/src/ipc/copies.rs:38–40 的 `generation: 1`），所以在 `.data`；类型与初值已证明，不改
+RF14	CallTables	waits	Waits，按值	waits，第 5 层（kernel/src/waits.rs:500）	167,952	手算；批 1 改为断言	`CallTables::empty`，即 `Waits::new`	本任务不写	krepi/0.1/F04/T02 起	初值不是全零，在 `.data`；`kernel/src/waits*` 在冻结期内不改
+RF15	不进根	Ledger、RunQueues	每 CPU 一份	ledger，第 4 层；scheduler，第 5 层	34,008；16,176	手算	`krepi_arch::percpu::install`	本任务：写集 2	krepi/0.1/F04/T00	可证明子集规则 8：每 CPU 的状态以显式的 `&mut` 参数传入
+RF16	不进根	WriteSet、Audit	每 CPU 一份，包在 `creation::Buffers` 里	objects，第 1 层	48,648；96	前者有测试断言（kernel/src/objects/tests.rs:322），后者手算	镜像或板的静态，全零即为空	本任务：每个写集	krepi/0.1/F04/T00 的每 CPU 归属	同上
+RF17	不进根	IpcCopies、WaitCopies	每 CPU 一份	ipc，第 6 层；waits，第 5 层	17,936；43,136	手算	现在只有 `ipc_rig::State`	本任务不用	krepi/0.1/F04/T00	同上
+RF18	不进根	各进程的表段	[Segment]，每段 33 页，在划出的表池里	creation 包 page_tables 的 `Tables<32, false>`	每段 135,168	编译期断言（表 RC）	启动接线每次调用时由表池形成切片，经 `Segments` 传入	本任务：克隆与映射计划	krepi/0.1/F04/T02 写孩子的；krepi/0.1/F04/T05 清	计划写完之后必须从存储重新取引用（kernel/arch/src/mmu.rs:226–247），所以根不长期持有它
+RF19	不进根	下层内核表集、它的物理基址、物理位宽	`&'s Tables<32, false>` 与两个数	page_tables，第 2 层	131,080 加两个数	手算	启动接线，经 `Segments` 传入	本任务只读	krepi/0.1/F04/T02 照用	与段同一个寿命，正是 `clone_kernel_from<'a>` 要的（kernel/src/page_tables/copy.rs:177–183）
+RF20	不进根	Ownership、Directory	板的静态；镜像的局部值	page_tables，第 2 层；address_space，第 1 层	13,456；368	手算	启动接线	本任务的核心代码不用	krepi/0.1/F04/T02 要读目录时再加	`boot_root` 收的是 root plan，不收目录
+RF21	不进根	装载部分的上限	还没有代码	loader，第 1 层（计划中）	—	—	—	—	krepi/0.1/F04/T00 加	本任务以 510 代替
+RF22	不进根	页池、VM 头、区表	还没有代码	vm，第 5 层（计划中）	—	—	—	—	krepi/0.1/F04/T03 加	本任务以 256 代替 `root_vm_pages`
+RF23	不进根	进程的生命周期状态与子链	还没有代码	lifecycle，第 7 层（计划中）	—	—	—	—	krepi/0.1/F04/T05 加	-
+RF24	不进根	设备目录 capability	还没有规则	设备与 DMA 域（计划中）	—	—	—	—	krepi/0.1/F04/T06 加，并把 `RootSlots` 的下限加 1	-
+RF25	pub（批 1）	KernelRoot 与 KernelRoot::new	类型与构造函数；错误类型随它，名字在 PR 中定	creation 契约的随改段，不进入口表	5,768	手算（八个字段之和）；批 1 改为断言	启动接线，一次，在一个不内联的函数里填进静态	—	OPEN：`kernel/src/lib.rs` 的这个函数一行，承接 0.2	守容量前提：线程、endpoint、通知各至多 256，进程至多 255，进程数与容量记录相符，第一个池号与对象表相符；不符即拒绝，启动停下
+RF26	pub（批 1）	SlotTables 与 SlotTables::empty	类型与 `const fn`	同上	约 359,888–366,008	手算（四行之和）；批 1 改为断言	镜像或板的静态	—	OPEN：写法同上，另一行	全零，落在 `.bss`
+RF27	pub（批 1）	CallTables 与 CallTables::empty	类型与 `const fn`	同上	235,536	手算（两行之和）；批 1 改为断言	镜像或板的静态	—	OPEN：写法同上，另一行	不是全零，落在 `.data`
+RF28	pub（批 1）	creation::PROCESS_SLOT、creation::THREAD_SLOT	常量 0、1	creation 契约入口表 CREC:131	—	—	本页的入口；启动接线	—	常量，不登	同一行的 `SPAWN_GRANTS` 本任务用不到，不建，仍写 planned
+RF29	pub（批 1）	creation::boot_root	函数，签名见开工记录	creation 契约入口表 CREC:140	—	—	启动接线，一次	—	OPEN：CREC:1408 一行，去掉 planned	冻结的入口，由 krepi/0.1/V09/T01 证明
+RF30	pub（批 1）	creation::acknowledge	函数，签名见开工记录	creation 契约入口表 CREC:139	—	—	启动接线，每执行一个计划一次	—	OPEN：CREC:1407 一行，去掉 planned	冻结的入口；只写 root 一支，提交一支归 krepi/0.1/F04/T02
+RF31	pub（批 1）	creation::Step	枚举：克隆计划、映射计划、结果	creation 契约入口表 CREC:137 一行的值类型	—	—	启动接线	—	类型，不登	不带段号；接线由 `Process::parts` 的槽号找到段
+RF32	pub（批 1）	creation::Process 与 parts	进程引用的包装；`parts` 给池号、槽号、代次	creation 契约的随改段	24	手算	启动接线	—	OPEN：`kernel/src/creation.rs` 一行	`boot_root` 返回它，只为调 `acknowledge` 与查两个固定句柄
+RF33	pub（批 1）	creation::Buffers	WriteSet 与 Audit 的包装	creation 契约的随改段	48,744	手算	镜像或板的静态，全零即为空	—	类型，不登	写法照 `capabilities_rig::Buffers`（kernel/src/capabilities_rig.rs:61–67）
+RF34	pub（批 1）	creation::Segment 与 creation::Segments	一段的类型；一次调用借出的表存储与它的构造函数	creation 契约的随改段	135,168；—	前者有编译期断言	启动接线，每次调用	—	OPEN：同 `Process` 一行	-
+RF35	pub（批 1）	creation::RootBoot	启动参数的值类型与它的构造函数	creation 契约的随改段（Arguments，CREC:886–894）	—	—	启动接线，一次	—	OPEN：同 `Process` 一行	root plan、私有分配与启动包的物理基址、`committed`、`loaded`、`now`；入口地址取自 root plan，不另传；构造函数拒绝没有按页对齐的基址，与会使某一页的物理地址超出 64 位的基址，所以两个入口算物理地址时不会溢出
+RF36	pub（批 1）	creation::CreationError	枚举	creation 契约 Errors 一节（CREC:975–1006）	—	—	启动接线据它停机	—	类型，不登	只列两个入口给得出的名字，加带下层错误的变体
+RF37	pub（批 1）	address_space::SEGMENT_PAGES	常量 33	address-space 契约常量一行（ASC:119）	—	—	两板的 `TABLE_POOL`、`creation` 的断言	—	常量，不登	`TABLES_PER_SPACE` 仍为 32
+RF38	pub（批 2）	KernelRoot::first_return 与 FirstReturn	函数与值类型，名字在 PR 中定	creation 契约 Extractability 的随改段（内核根一条），写明不是组件的入口	—	—	启动接线，首次返回时一次	—	OPEN：由 creation 契约中 `kernel/src/lib.rs` 的路径行盖住，承接 0.2	只给两样：`TTBR0_EL1` 的值与保存的上下文；root 的线程由 `SlotTables::processes` 按进程引用找到，暂存记录还有游标时给空值；不进入口表，因为目标 `creation` 的说明写它的根是九行函数的九个函数
+RF39	pub（批 2）	capabilities_rig 加 1 个函数	收 `&mut KernelRoot` 与 rig 的 `Process`，一次查 root 的两个固定句柄；名字在 PR 中定	capabilities 契约测试组合一段（CAPC:97–109），行号随改	—	—	镜像 `root-boot`，一次	—	OPEN：CAPC:1139–1146 之后加一行，承接 0.2	与 KD-428 的一批一并由 krepi/0.1/F04/T02 定去留
+RF40	pub（批 2）	krepi_qemu_virt::root 的启动接线	板 crate 的函数，名字在 PR 中定	address-space 契约 First process 一节与 creation 契约 The round trip at boot（CREC:944–954）	—	—	镜像 `root-boot`	—	OPEN：每个 `unsafe` 站点一行，写是否读写已验证状态	`kernel/boards/qemu-virt/src` 已整目录登记；从表池形成段的切片与 `Pool::new` 是新的 `unsafe` 站点
