@@ -1,11 +1,12 @@
 // /timeline — 时间线: an arbitrary period (presets, since a tag/checkpoint, custom days, a
 // casxi-build PR range, a brush over the daily activity histogram), range summary cards that
 // filter the event feed, the feed grouped by day / project / kind, burn-up per version, and a
-// compare view (task states at the end of day A vs day B). All view state is in the URL.
+// compare view (task states at the end of day A vs day B). All view state is in the URL. The feed
+// also lists what the live channel brings; everything else here is of the bundle.
 
 import { Check, Link2 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Day, Task, Timeline, Version } from '@shared/model';
 import { PageHeader } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -16,12 +17,13 @@ import { useAtlas, useTimeline } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { useIsDesktop } from '@/lib/media';
+import { useToday } from '@/views/overview/states';
 import { BurnupCharts } from '@/views/timeline/BurnupCharts';
 import { CompareView } from '@/views/timeline/CompareView';
 import { addDays, dayRange, fmtInt, maxDay, md, today } from '@/views/timeline/dates';
-import { EventFeed } from '@/views/timeline/EventFeed';
 import { HistorySheet } from '@/views/timeline/HistorySheet';
-import { buildFeed, dailyCounts, groupOf, GROUPS, type ProjectGroup } from '@/views/timeline/events';
+import { LiveFeed } from '@/views/timeline/LiveFeed';
+import { buildFeed, dailyCounts, groupOf, GROUPS, type FeedEvent, type ProjectGroup } from '@/views/timeline/events';
 import { buildAnchors, buildPrs, feedBounds, inPeriod, useTimelineParams, type Anchor, type Bounds, type Tab } from '@/views/timeline/params';
 import { PeriodBar } from '@/views/timeline/PeriodBar';
 import { SummaryCards } from '@/views/timeline/SummaryCards';
@@ -77,7 +79,7 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
   const [prevVisit] = useState(readPreviousVisit);
 
   const feedAll = useMemo(() => buildFeed(timeline, atlas), [timeline, atlas]);
-  const now = today();
+  const now = useToday();
   const firstDay = feedAll[0]?.day ?? now;
   const lastDay = feedAll[feedAll.length - 1]?.day ?? now;
   const { min: bMin, max: bMax } = feedBounds(feedAll, asOf, now);
@@ -99,6 +101,7 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
     return c;
   }, [inPer]);
   const shown = useMemo(() => inPer.filter(e => groups.has(e.group)), [inPer, groups]);
+  const has = useCallback((e: FeedEvent) => inPeriod(e, period) && groups.has(e.group), [period, groups]);
   const commitCount = useMemo(() => {
     const p = period.prs;
     if (p) return timeline.commits.filter(c => Date.parse(c.t) >= p.fromMs && Date.parse(c.t) <= p.toMs).length;
@@ -176,7 +179,10 @@ function TimelineView({ timeline }: { timeline: Timeline }) {
             className="min-w-0 pt-4"
           >
             {params.tab === 'feed' && (
-              <EventFeed
+              <LiveFeed
+                all={timeline.events}
+                current={!asOf && !period.prs && period.to >= now}
+                has={has}
                 events={shown}
                 params={params}
                 desktop={desktop}

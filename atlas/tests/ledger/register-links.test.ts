@@ -2,7 +2,8 @@
 // importer's samples (fixture-read.ts), resolved by the site's own code (koine/0.4/A05/T04 D1; 0.3's DD-502): every link
 // in their cells points at a file of the repository or an entry of the site, whether the row is read from the rendered
 // page of its stage or, once the project has left the stage, from the event's line; and so does each link of a
-// decision's page to its status page at the commit that added the row or changed its state. And the search shard of a
+// decision's page to its status page at the commit that added the row or changed its state. So does each step of a task and
+// a milestone (koine/0.4/A01/T02 D2; DD-543: the plan's place was taken for the page's). And the search shard of a
 // decision that names no task: its stage's (0.3's DD-505).
 //
 // The site modules are loaded by computed paths, as in the other site tests.
@@ -11,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Core, Finding, OwnerDecision, SearchManifest } from '../../shared/model.ts';
+import type { Core, Finding, Milestone, OwnerDecision, SearchManifest, Task } from '../../shared/model.ts';
 import { searchGroupOf } from '../../extractor/search-shards.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { tempDirs } from '../lib/temp-dirs.ts';
@@ -27,7 +28,7 @@ type Src = { path: string; sha?: string } | undefined;
 const load = <T>(file: string) => import(/* @vite-ignore */ path.join(SRC, file)) as Promise<T>;
 const site = async () => ({
   ...await load<{ buildAtlas(core: Core): AtlasLike }>('data/atlas.ts'),
-  ...await load<{ cellSrc(e: Row): Src; sourcePageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string }>): string | undefined }>('lib/ledger.ts'),
+  ...await load<{ cellSrc(e: Row): Src; sourcePageAt(e: Row | Task | Milestone, t: string | undefined, atlas: AtlasLike): string | undefined }>('lib/ledger.ts'),
   ...await load<{ askedSrc(e: OwnerDecision): Src }>('lib/entity.ts'),
   ...await load<{ pathUrl(repo: string, sha: string | undefined, file: string, repos: unknown): string }>('lib/github.ts'),
   ...await load<{ makeLinkRewriter(atlas: AtlasLike, docPath: string | undefined, repo: string, sha: string | undefined): (url: string, text?: string) => { href: string; internal: boolean } | undefined }>('components/markdown/MarkdownView.tsx'),
@@ -103,14 +104,25 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
   it('each step of a decision or a finding links its status page at a commit that holds the page', LIMIT, async () => {
     const s = await site();
     for (const b of [current, left]) {
-      const docs = [...s.buildAtlas(b.core).docs.values()];
+      const atlas = s.buildAtlas(b.core);
       const steps = registers(b.core).flatMap(e => [...(e.addedIn ? [e.addedIn] : []), ...(e.stateHistory ?? []), ...(e.removedIn ? [e.removedIn] : [])]
-        .map(x => ({ id: e.id, commit: x.commit, page: s.sourcePageAt(e, x.t, docs) })));
+        .map(x => ({ id: e.id, commit: x.commit, page: s.sourcePageAt(e, x.t, atlas) })));
       expect(steps.length).toBeGreaterThan(10);
       expect(steps.filter(x => x.page === undefined || !holds(x.commit, x.page))).toEqual([]);
       // an imported row was on the page it was added to
       const od = steps.find(x => x.id === 'OD-D274')!;
       expect(r.git('show', `${od.commit}:${od.page}`)).toContain('| OD-D274 |');
+    }
+  });
+
+  it('each step of a task or a milestone links its status page, not its plan, at a commit that holds the page (DD-543)', LIMIT, async () => {
+    const s = await site();
+    for (const b of [current, left]) {
+      const atlas = s.buildAtlas(b.core);
+      const planned = b.core.entities.filter((e): e is Task | Milestone => (e.kind === 'task' || e.kind === 'milestone') && e.project === 'koine');
+      const steps = planned.flatMap(e => e.statusHistory.map(x => ({ id: e.id, commit: x.commit, page: s.sourcePageAt(e, x.t, atlas) })));
+      expect(steps.length).toBeGreaterThan(0);
+      expect(steps.filter(x => !x.page?.startsWith('progress/projects/koine-0.') || !holds(x.commit, x.page))).toEqual([]);
     }
   });
 
@@ -137,6 +149,6 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
     }))).filter(x => cell.test(x.text));
     expect(shown.length).toBeGreaterThanOrEqual(18);
     expect(shown.filter(x => !/^(?:cellSrc|askedSrc)\(\w+\)\?\.path$/.test(x.docPath ?? ''))).toEqual([]);
-    expect(source('views/timeline/EntityTimeline.tsx')).toContain('const srcPath = sourcePageAt(e, it.t, atlas.docs.values());');
+    expect(source('views/timeline/EntityTimeline.tsx')).toContain('const srcPath = sourcePageAt(e, it.t, atlas);');
   });
 });

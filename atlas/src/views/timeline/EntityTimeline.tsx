@@ -253,7 +253,7 @@ function TimelineItem({ item: it, entity: e, future }: { item: Item; entity: Ent
   const work = (it.to?.work ?? it.from?.work) as Parameters<typeof StatusIcon>[0]['work'] | undefined;
   const Icon = it.kind === 'status' || it.kind === 'state' ? undefined : KIND_META[it.kind]?.icon;
   // The source document as it was at this commit (status page row, register row, or the file).
-  const srcPath = sourcePageAt(e, it.t, atlas.docs.values());
+  const srcPath = sourcePageAt(e, it.t, atlas);
   const docAtCommit = it.commit && srcPath && it.repo === 'casxi-build' ? pathUrl('casxi-build', it.commit, srcPath, atlas.repos) : undefined;
   const longNote = (it.note?.length ?? 0) > 160;
   // A file path names the entity that stands for the file (ADR, record, plan); skip it when that is this entity.

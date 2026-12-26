@@ -495,9 +495,10 @@ class Runs:
 
     def open_work(self):
         """What is going on at this cursor: the open pull requests of our own and the first FORKS of those from forks
-        (`moreForks`: how many are left out), the heads of main, the checks of their commits by (repository, commit), the
-        reviews of our own by (repository, number), and each repository in the table with whether it has a check at all
-        (GitHub keeps those of some repositories back: deploy/README.md, item 18)."""
+        (`moreForks`: how many are left out), our own that were merged or closed in the last day, the last first
+        (`ended`), the heads of main, the checks of their commits by (repository, commit), the reviews of our own by
+        (repository, number), and each repository in the table with whether it has a check at all (GitHub keeps those of
+        some repositories back: deploy/README.md, item 18)."""
         with self._cond:
             self._usable()
 
@@ -505,8 +506,11 @@ class Runs:
                 return [json.loads(value) for value, in self._db.execute(f"SELECT value FROM rows WHERE {where}", given)]
 
             try:
-                # Only a closed pull request expires, so the closed ones of the last 30 days are not parsed.
+                # Only a closed pull request expires, so of the closed ones of the last 30 days those of the last day
+                # alone are parsed.
                 opened = read("kind = ? AND expires IS NULL ORDER BY repo, key", PULL)
+                ended = read("kind = ? AND expires > ? ORDER BY expires DESC, repo, key", PULL,
+                             int(self.now()) + KEEP_ROWS - DAY)
                 pulls = [row for row in opened if not row["fork"]]
                 forks = [row for row in opened if row["fork"]]
                 shown = forks[:FORKS]
@@ -520,8 +524,9 @@ class Runs:
                          for repo, in self._db.execute("SELECT DISTINCT repo FROM rows ORDER BY repo").fetchall()}
             except sqlite3.Error as e:
                 self._undo(e)
-            return {**self._top(), "pulls": pulls, "forks": shown, "moreForks": len(forks) - len(shown), "heads": heads,
-                    "checks": checks, "reviews": reviews, "repos": repos}
+            return {**self._top(), "pulls": pulls, "forks": shown, "moreForks": len(forks) - len(shown),
+                    "ended": [row for row in ended if not row["fork"]], "heads": heads, "checks": checks,
+                    "reviews": reviews, "repos": repos}
 
     # the file (all of it under _cond)
 

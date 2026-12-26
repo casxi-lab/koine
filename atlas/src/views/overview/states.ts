@@ -10,6 +10,7 @@ import { liveAtlas } from '@/board/live-atlas';
 import type { BoardLive } from '@/board/steps';
 import { useAtlas, useLive, type Atlas } from '@/data';
 import { useAsOf } from '@/data/asof';
+import { dayOf } from '@/lib/format';
 import { atlasAt } from '@/views/atlasAt';
 import type { VersionState } from './model';
 
@@ -21,6 +22,16 @@ export function useNow(): number {
     return () => window.clearInterval(timer);
   }, []);
   return now;
+}
+
+/** The day it is, in the zone of the site: what uses it is drawn again when the day changes, and not with every reading of the time. */
+export function useToday(): Day {
+  const [day, setDay] = useState(() => dayOf(new Date()));
+  useEffect(() => {
+    const timer = window.setInterval(() => setDay(dayOf(new Date())), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return day;
 }
 
 export interface States {

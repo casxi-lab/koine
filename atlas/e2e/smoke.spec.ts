@@ -14,6 +14,7 @@ const THEMES = ['light', 'dark'] as const;
 
 const ROUTES: [name: string, path: string][] = [
   ['overview', '/'],
+  ['board-page', '/board'],
   ['roadmap', '/roadmap'],
   ['graph', '/graph'],
   ['timeline', '/timeline'],

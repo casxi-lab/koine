@@ -5,13 +5,12 @@
 
 import { useDeferredValue, useMemo } from 'react';
 import type { Day } from '@shared/model';
-import { alertsOf, noteOf } from '@/board/alerts';
-import { board } from '@/board/board';
+import { alertsOf } from '@/board/alerts';
 import { liveAtlas } from '@/board/live-atlas';
 import { useAtlas, useLive } from '@/data';
 import { failingUpdates, type AtlasStatus } from '@/data/pusher';
 import { AlertStrip } from './AlertStrip';
-import { Asks } from './Asks';
+import { LiveAsks } from './LiveAsks';
 import { withStates, type ProjectSummary } from './model';
 import { Reveal } from './motion';
 import type { PagePeriod } from './period';
@@ -22,18 +21,12 @@ export function LiveTop() {
   const atlas = useAtlas();
   const live = useDeferredValue(useLive());
   const now = useNow();
-  if (live.phase === 'connecting') {
-    return (
-      <>
-        <p data-testid="alerts" className="text-[12px] text-ink-3">正在读台账…</p>
-        <Asks empty="" now={now} />
-      </>
-    );
-  }
   return (
     <>
-      <AlertStrip {...alertsOf(atlas, live, failingUpdates(live.topics.status as AtlasStatus | undefined), now)} />
-      <Asks asks={board(atlas, live).asks} note={noteOf(live, now)} empty={live.projection ? '现在没有要你做的事。' : '没有还开着的决定。'} now={now} />
+      {live.phase === 'connecting'
+        ? <p data-testid="alerts" className="text-[12px] text-ink-3">正在读台账…</p>
+        : <AlertStrip {...alertsOf(atlas, live, failingUpdates(live.topics.status as AtlasStatus | undefined), now)} />}
+      <LiveAsks />
     </>
   );
 }

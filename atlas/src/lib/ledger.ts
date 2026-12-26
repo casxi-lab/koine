@@ -13,10 +13,12 @@
 //   decisions 15–17) is marked 在台账, linked to the finding's entry.
 // - cellSrc, statusPageAt, sourcePageAt: where the row of a finding or a decision is on koine's main, for the links of its
 //   cells and of its history: a row read from the ledger names the rendered page or an event's line in `src`
-//   (koine/0.4/A05/T04 D1).
+//   (koine/0.4/A05/T04 D1). A task or a milestone is read from its plan, but its history is that of its row on the status
+//   page (koine/0.4/A01/T02 D2).
 
-import type { Criterion, Doc, Entity, Finding, LedgerInfo, OwnerDecision, RepoInfo, SourceRef, Time } from '@shared/model';
+import type { Criterion, Doc, Entity, Finding, LedgerInfo, Milestone, OwnerDecision, RepoInfo, SourceRef, Task, Time } from '@shared/model';
 import { refLine, refSeq, seqLine } from '@shared/ledger-refs';
+import type { Atlas } from '@/data/atlas';
 import { commitUrl, repoBaseUrl, sourceUrl } from './github';
 
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
@@ -121,7 +123,29 @@ export function statusPageAt(e: Pick<RegisterRow, 'project' | 'src'>, t: Time | 
   return pages.sort((a, b) => b.since - a.since || b.stage.localeCompare(a.stage, 'en', { numeric: true }))[0]?.path;
 }
 
-/** The page of koine an entity was read from as it was at `t`: statusPageAt for a finding or a decision, else its source. */
-export function sourcePageAt(e: Entity, t: Time | undefined, docs: Iterable<Pick<Doc, 'path' | 'created'>>): string | undefined {
-  return e.kind === 'finding' || e.kind === 'owner-decision' ? statusPageAt(e, t, docs) : e.src?.path;
+/**
+ * The status page of a task or a milestone at `t`, which held its row until its project was switched to the ledger: its
+ * stage's, or for a task its milestone's own page from when there was one (`krepi-0.1-f03.md`). A page that is archived now stood among the others until the pull request
+ * that archived it. A version that does not link its stage's page: the page of that name. A stage without one: the
+ * entity's source.
+ */
+function rowPageAt(e: Task | Milestone, t: Time | undefined, atlas: Pages): string | undefined {
+  const named = `progress/projects/${e.version.replace('@', '-')}.md`;
+  const page = atlas.getAs(e.version, 'version')?.statusPage ?? (atlas.docs.has(named) ? named : undefined);
+  if (!page) return e.src?.path;
+  const at = Date.parse(t ?? '');
+  const own = e.kind === 'task' ? page.replace(/\.md$/, `-${e.milestone.split('/').at(-1)!.toLowerCase()}.md`) : '';
+  if (Date.parse(atlas.docs.get(own)?.created?.t ?? '') <= at) return own;
+  if (!page.startsWith('progress/archive/')) return page;
+  const archived = Math.min(...atlas.ofKind('pr').filter(p => p.mergedAt && p.files?.includes(page)).map(p => Date.parse(p.mergedAt!)));
+  return at < archived ? page.replace('/archive/', '/projects/') : page;
+}
+
+/** What of the site sourcePageAt reads. */
+type Pages = Pick<Atlas, 'docs' | 'getAs' | 'ofKind'>;
+
+/** The page of koine that an entity's history is of, as it was at `t`: the status page with its row, else its source. */
+export function sourcePageAt(e: Entity, t: Time | undefined, atlas: Pages): string | undefined {
+  if (e.kind === 'finding' || e.kind === 'owner-decision') return statusPageAt(e, t, atlas.docs.values());
+  return e.kind === 'task' || e.kind === 'milestone' ? rowPageAt(e, t, atlas) : e.src?.path;
 }
