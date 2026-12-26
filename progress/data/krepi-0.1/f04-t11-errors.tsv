@@ -1,0 +1,41 @@
+row	phase	call	error	at	excluded_by	test
+RE01	写集 1 之内	`WriteSet::stage` 的 7 个键	`WriteSetFull`	kernel/src/objects/write_set.rs:137–139	缓冲在上一次写回或丢弃之后为空（:46、:50、:56），写集 1 只有 7 项，不到 64	RC29 核项数；走不到
+RE02	写集 1 之内	两次 `ObjectTable::occupy`	`WrongPool`；`InvalidState`	kernel/src/objects/table.rs:507–510；:511–532	池号由内核根的 `first_pool` 给出，`KernelRoot::new` 核过它就是对象表的第一个池号；槽号出自同一状态上的 `choose`；占用之前已把槽与计数两个键放进缓冲	RC17 走成功一支；走不到
+RE03	写集 1 之内	`WriteSet::record` 与 `set_record`	空值；`InvalidState`	kernel/src/objects/write_set.rs:103–108；:114–129	进程槽与内核域记录两个键已在缓冲里，两者都带配额记录	RC25、RC23 走成功一支；走不到
+RE04	写集 1 之内	`QuotaRecord::charge` 控制用量	`QuotaExceeded`	kernel/src/objects/quota.rs:57–66	`ObjectTable::new` 写内核域记录为全 0，加 1 不溢出；第二次启动已被 root 标志的检查拒绝	RC25、RC19
+RE05	写集 1 之内	`QuotaRecord::start_root`	`InvalidState`	kernel/src/objects/quota.rs:208–211	同一写集的 `occupy` 刚把这五项写成 0，私有页的记账排在它之后	RC24 走成功一支；走不到
+RE06	写集 1 之内	`QuotaRecord::charge` 装载私有页	`QuotaExceeded`	kernel/src/objects/quota.rs:45–55	第一次写之前比过 `loaded` 与私有页数（RS08）	RC20
+RE07	写集 1 之内	两次 `Tables::install`	`InvalidRights`；`InvalidSlot`；对象的错误；`InvalidBadge`；`SlotOccupied`、`GenerationExhausted`；槽位的 `QuotaExceeded`	kernel/src/capabilities/placing.rs:54–66、:324–341	权利是常量，各在本种类的掩码之内；`capability_slots` 至少为 2（RS05）；引用出自同一写集的 `occupy`，经缓冲读得到；`record` 为 0；新占用的表是空的	RC26、RC18
+RE08	写集 1 之内	写集 1 的 `WriteSet::commit`	`InjectedFault`	kernel/src/objects/write_set.rs:45–48	只在测试构建装上的故障点；生产代码以 `FaultPoint::NONE` 调用	RC28：丢弃缓冲、计数与两份副本，状态与之前相同
+RE09	写集 2：ledger::admit	解析 root 的线程	`WrongPool`	kernel/src/ledger.rs:490；kernel/src/ledger/admission.rs:78；kernel/src/ledger/charging.rs:32	引用是写集 1 中 `occupy` 给出的，池号即线程池的号	RC27 走成功一支；走不到
+RE10	写集 2：ledger::admit	解析 root 的线程	`StaleReference`	kernel/src/ledger.rs:490；kernel/src/ledger/admission.rs:78；kernel/src/ledger/charging.rs:33	写集 1 已写回，线程槽在这个代次上已分配；两个写集之间没有别的入口	RC27 走成功一支；走不到
+RE11	写集 2：ledger::admit	root 标志	`AdmissionRejected`	kernel/src/ledger/admission.rs:79–81	写集 1 之前的只读检查（RS06）；两者之间没有代码写这个标志	RC19
+RE12	写集 2：ledger::admit	被忽略的两次 `stage`	`WriteSetFull`	kernel/src/ledger.rs:491–492	写集 2 从空缓冲开始，共 3 项，不到 64；被忽略的错误因此不会发生	RC30 核项数；走不到
+RE13	写集 2：ledger::admit	`set_record` 不写	不报错：槽号到 256 即不写	kernel/src/ledger/copies.rs:75–79	`KernelRoot::new` 守住线程至多 256 的前提	RC04
+RE14	写集 2：scheduler::admit	解析准入者	`WrongPool`；`StaleReference`	kernel/src/scheduler.rs:321–322；kernel/src/scheduler/readiness.rs:55、:131	准入者是内核域，解析的就是 root 的线程自己（:55），排除同账本的两行	RC27 走成功一支；走不到
+RE15	写集 2：scheduler::admit	解析 root 的线程	`WrongPool`；`StaleReference`	kernel/src/scheduler.rs:323；kernel/src/scheduler/readiness.rs:132	同账本的两行	RC27 走成功一支；走不到
+RE16	写集 2：scheduler::admit	线程的运行状态不是新的	`InvalidState`	kernel/src/scheduler/readiness.rs:133–136	调度状态按完整引用认线程（kernel/src/scheduler/copies.rs:151–157）；这个引用刚由写集 1 给出，没有别的写入口用过它	RC27 走成功一支；RC32 第二例以准入过同一引用的调度记录造出一次
+RE17	写集 2：scheduler::admit	类别高于准入者	`AdmissionRejected`	kernel/src/scheduler/readiness.rs:138–140	准入者是内核域，按 control 算（:70）；root 的类别也是 control，不高于它	RC27 走成功一支；走不到
+RE18	写集 2：scheduler::admit	上限高于准入者	`AdmissionRejected`	kernel/src/scheduler/readiness.rs:141–143	同上，上限也是 control	RC27 走成功一支；走不到
+RE19	写集 2：scheduler::admit	两次 `ledger::available`	不报错：结果没有被读	kernel/src/scheduler.rs:324–325；kernel/src/scheduler/readiness.rs:69–72、:91–95	准入者为内核域时在读它之前已返回；没有正在运行的派发时，重新调度标志一支也在读它之前返回	RC27 核标志未置
+RE20	写集 2：scheduler::admit	被忽略的三次 `stage`	`WriteSetFull`	kernel/src/scheduler.rs:326–328	同账本；control 队列为空，队尾的键就是调度记录自己（kernel/src/scheduler/queues.rs:80–85）	RC30 核项数；走不到
+RE21	写集 2：scheduler::admit	`set_state` 不写	不报错：槽号到 256 即不写	kernel/src/scheduler/copies.rs:127–131	同账本的 `set_record`	RC04
+RE22	写回之后	写集 2、写集 3 与每次 `acknowledge` 的 `WriteSet::commit`	`InjectedFault`	kernel/src/objects/write_set.rs:45–48	都以 `FaultPoint::NONE` 调用，契约写明这几处没有故障注入点	走不到：代码里只有这一个常量
+RE23	写回之后	写集 3 与 `acknowledge` 的 `WriteSet::stage`	`WriteSetFull`	kernel/src/objects/write_set.rs:137–139	缓冲在上一次写回之后为空，只放 1 或 2 项	RC31 核项数；走不到
+RE24	写回之后	`TablePool::segment`	空值	kernel/src/address_space/pool.rs:31–36	第一次写之前已对所选的槽取过一次（RS11）；槽号小于进程容量，表池出自页归属表，基址不到 2^64	RC21
+RE25	写回之后	从 `Segments` 的切片取一段	切片不够长	新代码 kernel/src/creation/	`boot_root` 在第一次写之前核过；`acknowledge` 每次收到新的切片，也在第一次写之前核，不够长就返回错误、什么都不改	RC21、RC37
+RE26	clone_kernel_from	源表集的池	`Alignment`；`AddressWidth`；`TableBacking`	kernel/src/page_tables/copy.rs:184；kernel/src/page_tables/walk.rs:64–75	源是内核正在使用的下层表集，基址与位宽取自启动内存接线，它以同样的值建成了这个表集	RC35 走成功一支；走不到
+RE27	clone_kernel_from	目标段的池	`Alignment`；`AddressWidth`；`TableBacking`	kernel/src/page_tables/copy.rs:185；kernel/src/page_tables/walk.rs:64–75	段的基址是表池基址加 4,096 × 33 × 槽号，按页对齐；表池出自页归属表的可用内存，低于位宽所及	RC35 走成功一支；走不到
+RE28	clone_kernel_from	两个池相交	`TableBacking`	kernel/src/page_tables/copy.rs:187–189	表池取自页归属表的空闲页，内核映像连同它的表集在那里是排除的范围	RC32 以相交的基址造出一次：返回错误，丢弃缓冲与各副本，不 panic，也不当成功
+RE29	clone_kernel_from	源表集的使用数	`TableBacking`	kernel/src/page_tables/copy.rs:190–192	启动内存接线的 `kernel_map` 已写过它，使用数在 1 与 32 之间	RC35 走成功一支；走不到
+RE30	clone_kernel_from	走一遍源表集	`TableBacking`	kernel/src/page_tables/copy.rs:195；kernel/src/page_tables/walk.rs:158–171	源表集只由页表组件的入口写过，它的不变量由目标 `page-tables` 证明	RC35 走成功一支；走不到
+RE31	clone_kernel_from	源表集有没有走到的表	`TableBacking`	kernel/src/page_tables/copy.rs:196–198	同上	RC35 走成功一支；走不到
+RE32	map_page	虚拟地址与段的基址	`Alignment`；`AddressWidth`；`TableBacking`	kernel/src/page_tables/write.rs:69；kernel/src/page_tables/walk.rs:81–99	root plan 的地址都按页对齐、在 EL0 窗口之内：段的地址由 `Directory::parse` 查过，其余是常量；段的基址同上一组	RC34、RC35 走成功一支；走不到
+RE33	map_page	页的物理地址	`Alignment`；`AddressWidth`	kernel/src/page_tables/write.rs:70；kernel/src/page_tables/walk.rs:103–111	私有分配与启动包的物理基址都按页对齐，每一页的物理地址都算得出，由 `RootBoot` 的构造函数核；两者都在可用内存之内，由启动接线的划出保证；页内偏移由 root plan 按整页给出	RC34、RC35 走成功一支；走不到
+RE34	map_page	根表的项不指向在用的表	`TableBacking`	kernel/src/page_tables/write.rs:72；kernel/src/page_tables/walk.rs:167–170	前面的计划都已整个执行，段只有一个持有者；计划中的表描述符指向段内在用的表	RC35 走成功一支；走不到
+RE35	map_page	没有空闲的表	`OutOfTables`	kernel/src/page_tables/write.rs:75–77、:112–114	`Directory::root_plan` 以下层表集的表数 K 查过 root 所需的表不超过 32 − K（kernel/src/address_space/directory.rs:178–181）；接线传给它的 K 就是源表集的使用数	RC37 以不执行计划的办法造出一次：返回错误，游标与各表不变
+RE36	map_page	页已映射	`AlreadyMapped`	kernel/src/page_tables/write.rs:134–136、:141–143	内核的下层映射都低于 `EL0_START`（`check_kernel_ranges`，kernel/src/address_space.rs:514–523）；root plan 的各映射两两不相交，段由 `Directory::parse` 查过，其余在不同的窗口	RC35 走成功一支；走不到
+RE37	map_page	二级表的项不指向在用的表	`TableBacking`	kernel/src/page_tables/write.rs:137–140	同根表的项一行	RC35 走成功一支；走不到
+RE38	acknowledge 与首次返回	`acknowledge` 解析进程、查游标	`InvalidState`	新代码 kernel/src/creation/；CREC:1006	启动接线只以 `boot_root` 返回的引用调用，每执行一个计划调一次，得到结果之后不再调	RC36
+RE39	acknowledge 与首次返回	`Context::validate`，由启动接线在首次返回之前调用	`ProgramCounter`；`StackPointer`；`Pstate`	kernel/src/context.rs:232–243	入口由 `Directory::parse` 查过在 RX 段之内（`RootEntry`，kernel/src/address_space/directory.rs:118–121），栈顶是常量；仍被拒时接线停机，与现有镜像相同	RC38、RC41
+RE40	acknowledge 与首次返回	`KernelRoot::first_return`	空值	新代码 kernel/src/lib.rs	只在 `acknowledge` 给出结果之后调用，那时进程、线程、地址空间记录与段都在；空值时接线停机	RC39

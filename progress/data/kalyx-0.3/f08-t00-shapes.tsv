@@ -1,0 +1,61 @@
+shape	name	cancelled_by	example
+N01	Z outside, branch	0 乘	0*piecewise(x > 1, piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0)) + 1/(x - 2), 1/(y - 1))
+N02	O outside, branch	0 次幂	piecewise(x > 1, piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0)) + 1/(x - 2), 1/(y - 1))^0
+N03	M outside, branch	互相抵消	(piecewise(x > 1, piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0)) + 1/(x - 2), 1/(y - 1)) - piecewise(x > 1, piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0)) + 1/(x - 2), 1/(y - 1)))
+N04	Z each layer, branch	0 乘	(0*piecewise(x > 1, (0*piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0)) + x) + 1/(x - 2), 1/(y - 1)) + x)
+N05	O each layer, branch	0 次幂	(piecewise(x > 1, (piecewise(x > 0, 1/x + 1/(x - 1), 1/(y - 0))^0 + x) + 1/(x - 2), 1/(y - 1))^0 + x)
+N06	M beside each layer, branch	互相抵消	0*piecewise(x > 1, (piecewise(x > 0, (1/x + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))) + 1/(x - 1), 1/(y - 0)) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))) + 1/(x - 2), 1/(y - 1))
+N07	Z outside, condition	0 乘	0*piecewise(piecewise(1/x > 0, 1/(x - 1), 1/(y - 0)) > 1, 1/(x - 2), 1/(y - 1))
+N08	O outside, condition	0 次幂	piecewise(piecewise(1/x > 0, 1/(x - 1), 1/(y - 0)) > 1, 1/(x - 2), 1/(y - 1))^0
+N09	M outside, condition	互相抵消	(piecewise(piecewise(1/x > 0, 1/(x - 1), 1/(y - 0)) > 1, 1/(x - 2), 1/(y - 1)) - piecewise(piecewise(1/x > 0, 1/(x - 1), 1/(y - 0)) > 1, 1/(x - 2), 1/(y - 1)))
+N10	Z each layer, condition	0 乘	(0*piecewise((0*piecewise(1/x > 0, 1/(x - 1), 1/(y - 0)) + x) > 1, 1/(x - 2), 1/(y - 1)) + x)
+N11	O each layer, condition	0 次幂	(piecewise((piecewise(1/x > 0, 1/(x - 1), 1/(y - 0))^0 + x) > 1, 1/(x - 2), 1/(y - 1))^0 + x)
+N12	M beside each layer, condition	互相抵消	0*piecewise((piecewise((1/x + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))) > 0, 1/(x - 1), 1/(y - 0)) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))) > 1, 1/(x - 2), 1/(y - 1))
+N13	Z outside, defined	0 乘	0*piecewise(defined(piecewise(defined(1/x), 1/(x - 1), 0)), 1/(x - 2), 1)
+N14	O outside, defined	0 次幂	piecewise(defined(piecewise(defined(1/x), 1/(x - 1), 0)), 1/(x - 2), 1)^0
+N15	M outside, defined	互相抵消	(piecewise(defined(piecewise(defined(1/x), 1/(x - 1), 0)), 1/(x - 2), 1) - piecewise(defined(piecewise(defined(1/x), 1/(x - 1), 0)), 1/(x - 2), 1))
+N16	Z each layer, defined	0 乘	(0*piecewise(defined((0*piecewise(defined(1/x), 1/(x - 1), 0) + x)), 1/(x - 2), 1) + x)
+N17	O each layer, defined	0 次幂	(piecewise(defined((piecewise(defined(1/x), 1/(x - 1), 0)^0 + x)), 1/(x - 2), 1)^0 + x)
+N18	M beside each layer, defined	互相抵消	0*piecewise(defined((piecewise(defined((1/x + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x)))), 1/(x - 1), 0) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x)))), 1/(x - 2), 1)
+N19	Z outside, target	0 乘	0*substitute(substitute(1/x + 1/(x - 1), x = y + 0) + 1/(x - 2), x = y + 1)
+N20	O outside, target	0 次幂	substitute(substitute(1/x + 1/(x - 1), x = y + 0) + 1/(x - 2), x = y + 1)^0
+N21	M outside, target	互相抵消	(substitute(substitute(1/x + 1/(x - 1), x = y + 0) + 1/(x - 2), x = y + 1) - substitute(substitute(1/x + 1/(x - 1), x = y + 0) + 1/(x - 2), x = y + 1))
+N22	Z each layer, target	0 乘	(0*substitute((0*substitute(1/x + 1/(x - 1), x = y + 0) + x) + 1/(x - 2), x = y + 1) + x)
+N23	O each layer, target	0 次幂	(substitute((substitute(1/x + 1/(x - 1), x = y + 0)^0 + x) + 1/(x - 2), x = y + 1)^0 + x)
+N24	M beside each layer, target	互相抵消	0*substitute((substitute((1/x + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))) + 1/(x - 1), x = y + 0) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))) + 1/(x - 2), x = y + 1)
+N25	Z outside, value	0 乘	0*substitute(1/(t - 1), t = substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x)))
+N26	O outside, value	0 次幂	substitute(1/(t - 1), t = substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x)))^0
+N27	M outside, value	互相抵消	(substitute(1/(t - 1), t = substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x))) - substitute(1/(t - 1), t = substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x))))
+N28	Z each layer, value	0 乘	(0*substitute(1/(t - 1), t = (0*substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x)) + x)) + x)
+N29	O each layer, value	0 次幂	(substitute(1/(t - 1), t = (substitute(1/(t - 0), t = piecewise(x > 0, 1, 1/x))^0 + x))^0 + x)
+N30	M beside each layer, value	互相抵消	0*substitute(1/(t - 1), t = (substitute(1/(t - 0), t = (piecewise(x > 0, 1, 1/x) + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x)))) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))))
+N31	Z outside, deriv(pw)	0 乘	0*derivative(piecewise(x > 1, derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1), 1/(x - 2)), x, 1)
+N32	O outside, deriv(pw)	0 次幂	derivative(piecewise(x > 1, derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1), 1/(x - 2)), x, 1)^0
+N33	M outside, deriv(pw)	互相抵消	(derivative(piecewise(x > 1, derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1), 1/(x - 2)), x, 1) - derivative(piecewise(x > 1, derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1), 1/(x - 2)), x, 1))
+N34	Z each layer, deriv(pw)	0 乘	(0*derivative(piecewise(x > 1, (0*derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1) + x), 1/(x - 2)), x, 1) + x)
+N35	O each layer, deriv(pw)	0 次幂	(derivative(piecewise(x > 1, (derivative(piecewise(x > 0, piecewise(x > 0, 1/x, 1), 1/(x - 1)), x, 1)^0 + x), 1/(x - 2)), x, 1)^0 + x)
+N36	M beside each layer, deriv(pw)	互相抵消	0*derivative(piecewise(x > 1, (derivative(piecewise(x > 0, (piecewise(x > 0, 1/x, 1) + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))), 1/(x - 1)), x, 1) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))), 1/(x - 2)), x, 1)
+N37	Z outside, deriv+pw	0 乘	0*derivative(derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + piecewise(x > 1, x, 1/(x - 2)), x, 1)
+N38	O outside, deriv+pw	0 次幂	derivative(derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + piecewise(x > 1, x, 1/(x - 2)), x, 1)^0
+N39	M outside, deriv+pw	互相抵消	(derivative(derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + piecewise(x > 1, x, 1/(x - 2)), x, 1) - derivative(derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + piecewise(x > 1, x, 1/(x - 2)), x, 1))
+N40	Z each layer, deriv+pw	0 乘	(0*derivative((0*derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + x) + piecewise(x > 1, x, 1/(x - 2)), x, 1) + x)
+N41	O each layer, deriv+pw	0 次幂	(derivative((derivative(piecewise(x > 0, 1/x, 1) + piecewise(x > 0, x, 1/(x - 1)), x, 1)^0 + x) + piecewise(x > 1, x, 1/(x - 2)), x, 1)^0 + x)
+N42	M beside each layer, deriv+pw	互相抵消	0*derivative((derivative((piecewise(x > 0, 1/x, 1) + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))) + piecewise(x > 0, x, 1/(x - 1)), x, 1) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))) + piecewise(x > 1, x, 1/(x - 2)), x, 1)
+N43	Z outside, deriv chain	0 乘	0*derivative(derivative(1/x, x, 1), x, 1)
+N44	O outside, deriv chain	0 次幂	derivative(derivative(1/x, x, 1), x, 1)^0
+N45	M outside, deriv chain	互相抵消	(derivative(derivative(1/x, x, 1), x, 1) - derivative(derivative(1/x, x, 1), x, 1))
+N46	Z each layer, deriv chain	0 乘	(0*derivative((0*derivative(1/x, x, 1) + x), x, 1) + x)
+N47	O each layer, deriv chain	0 次幂	(derivative((derivative(1/x, x, 1)^0 + x), x, 1)^0 + x)
+N48	M beside each layer, deriv chain	互相抵消	0*derivative((derivative((1/x + (piecewise(y > 0, 1, 1/x) - piecewise(y > 0, 1, 1/x))), x, 1) + (piecewise(y > 1, 1, 1/x) - piecewise(y > 1, 1, 1/x))), x, 1)
+N49	Z outside, deriv chain over pw	0 乘	0*derivative(derivative(piecewise(x > 0, 1/x, 1), x, 1), x, 1)
+N50	Z cancelled in the condition	0 乘	0*piecewise(0*piecewise(0*1/x + x > 0, 1/(x - 1), 1/(y - 0)) + x > 1, 1/(x - 2), 1/(y - 1))
+N51	Z and 1/x beside	0 乘	(0*piecewise(x > 1, (0*piecewise(x > 0, 1/x, 1/(y - 0)) + 0/(x - 0)), 1/(y - 1)) + 0/(x - 1))
+N52	Z side by side, pw	0 乘	0*piecewise(x > 0, 1/(x - 0), 1/(y - 0)) + 0*piecewise(x > 1, 1/(x - 1), 1/(y - 1))
+N53	O side by side, pw	0 次幂	piecewise(x > 0, 1/(x - 0), 1/(y - 0))^0*piecewise(x > 1, 1/(x - 1), 1/(y - 1))^0
+N54	M side by side, pw	互相抵消	(piecewise(x > 0, 1/(x - 0), 1/(y - 0)) - piecewise(x > 0, 1/(x - 0), 1/(y - 0))) + (piecewise(x > 1, 1/(x - 1), 1/(y - 1)) - piecewise(x > 1, 1/(x - 1), 1/(y - 1)))
+N55	Z side by side, sub	0 乘	0*substitute(1/(t - 0), t = x + 0) + 0*substitute(1/(t - 1), t = x + 1)
+N56	O side by side, sub	0 次幂	substitute(1/(t - 0), t = x + 0)^0*substitute(1/(t - 1), t = x + 1)^0
+N57	M side by side, sub	互相抵消	(substitute(1/(t - 0), t = x + 0) - substitute(1/(t - 0), t = x + 0)) + (substitute(1/(t - 1), t = x + 1) - substitute(1/(t - 1), t = x + 1))
+N58	Z side by side, der	0 乘	0*derivative(piecewise(x > 0, 1, 1/(x - 0)), x, 1) + 0*derivative(piecewise(x > 1, 1, 1/(x - 1)), x, 1)
+N59	O side by side, der	0 次幂	derivative(piecewise(x > 0, 1, 1/(x - 0)), x, 1)^0*derivative(piecewise(x > 1, 1, 1/(x - 1)), x, 1)^0
+N60	M side by side, der	互相抵消	(derivative(piecewise(x > 0, 1, 1/(x - 0)), x, 1) - derivative(piecewise(x > 0, 1, 1/(x - 0)), x, 1)) + (derivative(piecewise(x > 1, 1, 1/(x - 1)), x, 1) - derivative(piecewise(x > 1, 1, 1/(x - 1)), x, 1))

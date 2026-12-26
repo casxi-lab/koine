@@ -1,0 +1,33 @@
+case	source	operation	request	expected	before	test_file	note
+K01	CD-234 正文	fexpr	fexpr x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))	条件在 x = 1 不成立（含 x - 1 != 0）；项不限写法	条件没有 x - 1 != 0	tests/functions.rs	-
+K02	CD-234 正文	f-subs	f-subs x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1)) {binding=x = 1}	OutsideDomain	2	tests/functions.rs	-
+K03	CD-234 正文	approx	approx x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1)) {binding=x = 1}	OutsideDomain	[2, 2]	tests/numerical.rs	-
+K04	CD-234 补记 1	f-subs	f-subs 0/(x - 1) + piecewise(defined(1/(x - 1)), 1, 2) {binding=x = 1}	OutsideDomain	2	tests/functions.rs	-
+K05	CD-234 补记 1	f-subs	f-subs piecewise(x > 0, 1/(x - 2), 3)*piecewise(x > 0, 0/(x - 1), 0) {binding=x = 2}	OutsideDomain	0	tests/functions.rs	-
+K06	CD-234 补记 2	f-subs	f-subs (1/(x - 1))^0*piecewise(x > 2, 1/(x - 1), 1) {binding=x = 1}	OutsideDomain	1	tests/functions.rs	-
+K07	CD-234 补记 3	approx	approx piecewise(defined(x + 0/(x - 1) + piecewise(x > 0, 1, 1/(x - 1))), 3, 4) {binding=x = 1}	4 或 Undecided，不得为 3	[3, 3]	tests/numerical.rs	-
+K08	CD-237 正文	simplify	simplify 0*substitute(1/t, t = x)	0*substitute(t^(-1), t = x)：没有自由的 t，整个 substitute 还在	0*t^(-1)	src/term/tests.rs	-
+K09	CD-237 正文	eval	绑定 x：simplify 3。eval 0*substitute(1/t, t = x) + 1	1，或意思为 1 的式子，如 1 + 0*substitute(t^(-1), t = 3)；不得为 UnknownSymbol	UnknownSymbol	tests/session.rs	-
+K10	CD-237 正文	approx	approx 0*substitute(1/t, t = x) + 1 {binding=x = 3}	1 或 Undecided；不得为 UnknownSymbol	UnknownSymbol	tests/numerical.rs	-
+K11	CD-237 正文	subs	subs 0*substitute(1/t, t = x) + 1 {binding=x = 0}	DivisionByZero，或看得出处处没有定义的项，如 1 + 0*substitute(t^(-1), t = 0)；不得漏出自由的 t	1 + 0*t^(-1)	tests/command.rs	-
+K12	CD-237 正文	subs	subs 0*x^(-1) + 1 {binding=x = 0}	DivisionByZero	DivisionByZero	tests/command.rs	对照，改前就对
+K13	CD-237 正文	fexpr	fexpr 0*substitute(1/t, t = x) + x	条件为 defined(substitute(t^(-1), t = x))，不含自由的 t；项为 x	条件多 t != 0	tests/functions.rs	-
+K14	CD-237 正文	fexpr	绑定 u：simplify 1 + x。绑定 d：simplify derivative(x/u, x, 1)。fexpr derivative(d, q, 0)	条件在 x = -1 不成立、别处成立，不含自由的 u	条件是 defined(substitute(...))，没有自由的 u	tests/session.rs	改前就对，防退化
+K15	CD-237 补记 1	approx	approx piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4) {binding=x = 3; binding=t = 0}	3 或 Undecided，不得为 4	[4, 4]	tests/numerical.rs	-
+K16	CD-237 补记 1	f-subs	f-subs piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4) {binding=x = 3; binding=t = 0}	3，或意思为 3 的原式（substitute 整个还在）；不得为 4	4	tests/functions.rs	-
+K17	CD-237 补记 1	approx	approx piecewise(defined(0*substitute(1/t, t = x)), 3, 4) {binding=x = 0; binding=t = 1}	4 或 Undecided，不得为 3	[3, 3]	tests/numerical.rs	-
+K18	CD-237 补记 1	fexpr	fexpr piecewise(defined(substitute(1/t, t = x) - substitute(1/t, t = x)), 3, 4)	defined 里整个 substitute 还在，没有自由的 t	piecewise(defined(0*t^(-1)), 3, 4)	tests/functions.rs	-
+K19	CD-237 补记 2	approx	绑定 a：simplify x - 5。approx piecewise(defined(0*substitute(1/a, a = 3)), 10, 20) + derivative(a, v, 0) {binding=x = 5}	10 或 Undecided，不得为 20	[20, 20]	tests/session.rs	-
+K20	CD-237 补记 3	ineq	ineq 0*substitute(1/t, t = 2) + t > -1 {variable=t}	Ioi(-1)，或答不全（unsolved）；不得漏 t = 0	union(Ioo(-1, 0), Ioi(0))	tests/command.rs	-
+K21	CD-237 补记 3	ineq	ineq t + 0*substitute(1/(t - 5), t = 2) >= 5 {variable=t}	Ici(5)，或答不全（unsolved）；不得漏 t = 5	Ioi(5)	tests/command.rs	-
+K22	CD-237 补记 3	at	at 0*substitute(1/t, t = 0) + t {variable=t; point=3}	报错（现在的写法是 NotPolynomial）；不得为 3	3	tests/command.rs	-
+K23	CD-237 补记 3	simplify	simplify 0*derivative(1/x, x, 1)	0*x^(-1)	0*x^(-1)	src/term/tests.rs	对照，改前就对
+K24	CD-241 正文	approx	approx piecewise(defined(0*piecewise(x == 0, 1, 1/x)), 3, 4) {binding=x = 0}	3 或 Undecided，不得为 4	[4, 4]	tests/numerical.rs	-
+K25	CD-241 正文	f-subs	f-subs piecewise(defined(0*piecewise(x == 0, 1, 1/x)), 3, 4) {binding=x = 0}	3，或意思为 3 的式子（piecewise(defined(0), 3, 4)）；不得为 4	4	tests/functions.rs	-
+K26	D2 另加	approx	approx piecewise(defined(0*derivative(piecewise(x == 0, 1, 1/x), x, 1)), 3, 4) {binding=x = 0}	4 或 Undecided，不得为 3	[4, 4]	tests/numerical.rs	改前的答案 4 是对的，改后变为 Undecided，计入对错口径第 4 条
+K27	D2 另加	simplify	simplify 0*derivative(piecewise(x == 0, 1, 1/x), x, 1)	0*derivative(piecewise(x == 0, 1, x^(-1)), x, 1)：整个 derivative 还在	0*x^(-1)	src/term/tests.rs	-
+K28	CD-241 补记	approx	approx piecewise(defined(0*piecewise(x > 0, 1/y, 2)), 3, 4) {binding=x = i; binding=y = 1}	4	[3, 3]	tests/numerical.rs	只改内核还是 3，要与 kalyx/0.3/F08/T02 的改动合在一起才得 4，那个改动已在 main 上
+K29	CD-241 补记	approx	approx piecewise(defined(0*derivative(piecewise(x > 0, 1/y, 2), y, 1)), 3, 4) {binding=x = i; binding=y = 1}	4 或 Undecided，不得为 3	[3, 3]	tests/numerical.rs	-
+K30	CD-241 补记	approx	approx piecewise(defined(0*piecewise(y > 0, 5, 1/piecewise(x > 0, 1, 2))), 3, 4) {binding=x = i; binding=y = 1}	3	[4, 4]	tests/numerical.rs	在 kalyx/0.3/F08/T02 合入之前（`484576eb0`）碰巧答对
+K31	CD-241 补记	approx	approx piecewise(defined(0*piecewise(defined(1/x), 5, 6)), 3, 4) {binding=x = 0}	3	[4, 4]	tests/numerical.rs	-
+K32	CD-241 补记	approx	approx piecewise(defined(0*piecewise(defined(1/piecewise(x > 0, 1, 2)), 5, 6)), 3, 4) {binding=x = i}	3	[4, 4]	tests/numerical.rs	同 K30

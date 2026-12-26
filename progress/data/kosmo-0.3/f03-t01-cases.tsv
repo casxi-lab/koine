@@ -1,0 +1,52 @@
+case_id	criterion	where	content
+G-01	D1	framework/math-controls/tests/golden/formula-edit-empty-fraction.px	标准，100%：空分式，光标在分子的空位
+G-02	D1	framework/math-controls/tests/golden/formula-edit-numerator.px	标准，125%：1 + (x + 1)/2，光标在分子的 + 之后
+G-03	D1	framework/math-controls/tests/golden/formula-edit-denominator.px	标准，150%：1/(2x)，光标在分母末尾，分母里有一个缺运算符的空位
+G-04	D1	framework/math-controls/tests/golden/formula-edit-exponent.px	标准，200%：x^2 + 1，光标在指数里
+G-05	D1	framework/math-controls/tests/golden/formula-edit-selection.px	标准，100%：1/2 + 1/3，从 1/2 的分母末尾向右扩选一次，整个分式被选中
+G-06	D1	framework/math-controls/tests/golden/formula-edit-selection-contrast.px	高对比，100%：((x + 1)/2)^2 全选，底有两维，外面有加的括号
+G-07	D1	framework/math-controls/tests/golden/formula-edit-nested.px	高对比，200%：三层分式，光标在最里层的分母，另有一个没有闭合的左括号与它的空位
+G-08	D1	framework/math-controls/tests/golden/formula-edit-scrolled.px	高对比，100%：比框宽也比框高的式子，光标在中间一段的分母，左右与上下都滚过
+T-01	D2	framework/math-model/tests/presentation_tree.rs	2,906 个起点：来源集合相等、各恰一次、每个子项恰画一次、与转换文本的树逐节点相同
+T-02	D2	framework/math-model/tests/presentation_tree.rs	它们的每一种前缀与约 25 行写坏的式子，三个起始符号
+T-03	D2	framework/math-layout/tests/math_queries.rs	28,762 个光标位置与插入符一一对应，中点查回原位置
+M-01	D3	framework/math-controls/tests/two_dimensional_input.rs	分子按下到分母：1/2，光标在分子
+M-02	D3	framework/math-controls/tests/two_dimensional_input.rs	分母按上到分子：1/2，光标在分母
+M-03	D3	framework/math-controls/tests/two_dimensional_input.rs	指数按下到底：x^2，光标在指数
+M-04	D3	framework/math-controls/tests/two_dimensional_input.rs	横坐标保持：两个上下对齐的分式，宽窄不同，连按两次
+M-05	D3	framework/math-controls/tests/two_dimensional_input.rs	按别的键后横坐标作废：上例中间按一次左、再按一次右回到原处，再按下用的是新的横坐标；键入一个字再退格同此
+M-06	D3	framework/math-controls/tests/two_dimensional_input.rs	没有去处时答未处理：1/2 在分母再按下；只有一行时按上、按下；画成一行文字时
+M-07	D3	framework/math-controls/tests/two_dimensional_input.rs	盒过时的先推迟：空行里同一轮键入 / 又按下：光标到分母，应用没有收到上、下键
+M-08	D3	framework/math-controls/tests/commands.rs	扩选左右、全选、行首、行尾、上一空位、下一空位，两份键位表各 1 例
+M-09	D3	framework/ui/tests/key_map.rs	两份表的命令集相同，每张表没有一键两用；公式控件的表盖住全局的上、下
+M-10	D3	framework/math-controls/tests/two_dimensional_input.rs	照条件读 x^2，光标在行首，下一空位到缺比较处；照输入读没有空位，光标不动
+M-11	D3	framework/math-controls/tests/two_dimensional_input.rs	空分式：分子的空位到分母的空位再回来；在最后一个空位时光标不动
+M-12	D3	framework/math-controls/tests/two_dimensional_input.rs	键入 1/2+1/3：不按右键与按右键各 1 例
+M-13	D3	framework/sdk/tests/frame_clock_dual_backend.rs	弹出窗口提交过之后，主窗口的节流步长在 64 个服务器帧内恢复为 1；按会话连着编号时失败
+M-14	D3	display/server-host/tests/d2_nested_conformance.rs	用配置函数时四个键义原样送到；换回第 1 版时失败
+M-15	D3	display/server-host/tests/d2_nested_conformance.rs	用配置函数时推进 64 个周期，每周期恰有一份帧额度，每次提交都呈现
+M-16	D3	desktop/calc/tests/focus_nav.rs	计算器里：1/2 的分子按下到分母，再按下滚历史，式子与光标不变；只有一行时直接滚历史
+M-17	D3	desktop/calc/src/app/tests.rs	每一种 Edit 在计算器里都有动作
+S-01	D4	desktop/kosmo/tests/scripts/two-dimensional-input.script	键入 (1/2，上，下，Shift+左，右，)^2，撤销三次（去掉 2、^、)），重做一次，再键入 ^2，右，+1/3，回车，得 7/12；由 desktop/kosmo/tests/structured_results.rs 跑
+S-02	D4	desktop/kosmo/tests/two_dimensional_input_call_relations.rs	同一份脚本，点名的入口都在调用链上
+A-01	D5	framework/math-controls/tests/accessibility.rs	描述是“行内”一条：x+1 的末尾
+A-02	D5	framework/math-controls/tests/accessibility.rs	描述是“分子”一条：1/2 的 1 之后
+A-03	D5	framework/math-controls/tests/accessibility.rs	描述是“分母”一条：1/2 的 2 之后
+A-04	D5	framework/math-controls/tests/accessibility.rs	描述是“指数”一条：x^2 的 2 之后
+A-05	D5	framework/math-controls/tests/accessibility.rs	描述是“空位”一条：空分式的分母
+B-01	D5	framework/math-controls/tests/two_dimensional_input.rs	节点：2,048 个空分式与 2,049 个
+B-02	D5	framework/math-controls/tests/two_dimensional_input.rs	项：3,412 个 + 与 3,413 个
+B-03	D5	framework/math-controls/tests/two_dimensional_input.rs	退回的一行：光标在 4,096 格的头、中、尾，窗口里都有光标
+B-04	D5	framework/math-model/src/presentation/edit/tests.rs	层数：一条链上 255 个上标造得出树，256 个造不出
+B-05	D5	desktop/calc/src/app/tests.rs	最大的一帧：历史 8 条、结果与输入行都恰在界内；换成 4,096 个空分式的一行；整帧都不被拒
+B-06	D5	desktop/calc/src/app/tests.rs	三层分式，480 × 200 的窗口、四个字号档，作业在跑与不在跑、没有被拒的说明时：光标在框内，结果与历史各至少露出一行；有说明时光标与说明都看得见；比窗口宽的一行同样
+P-01	D5	desktop/calc/src/app/clipboard_tests.rs	解不等式，true/(x+1) > 0：整行复制再粘贴，运算树与再复制的文字不变
+P-02	D5	desktop/calc/src/app/clipboard_tests.rs	同上，只选分式复制，粘贴替换同一个选区
+P-03	D5	desktop/calc/src/app/clipboard_tests.rs	纯文本 1/2 粘成分式；2* 后粘 x+1 得 2*(x+1)
+P-04	D5	desktop/calc/src/app/tests.rs	被拒的编辑显示一行说明，下一次按键后消失
+K-01	D5	desktop/kosmo/tests/scripts/structured-factorization.script	x^2 后补一次右键；结果与原先相同
+K-02	D5	desktop/kosmo/tests/scripts/structured-roots.script	x^2 后补一次右键；结果与原先相同
+K-03	D5	desktop/kosmo/tests/scripts/two-dimensional-eval.script	1/2 后补一次右键；第一次退格 7 次改 8 次；结果与原先相同
+K-04	D5	desktop/kosmo/tests/scripts/two-dimensional-conditions.script	x^2 后补一次右键；退格 9 次改 10 次；结果与原先相同
+K-05	D5	desktop/kosmo/tests/scripts/solve-inequality.script	不用右键；退格 3 次改 4 次；结果与原先相同
+K-06	D5	desktop/calc/src/app/clipboard_tests.rs	键入 x^2 > 2 的一例在 2 之后补一次右键
