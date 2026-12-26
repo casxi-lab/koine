@@ -1,6 +1,7 @@
 # kamp 0.1 阶段：当前状态（由台账生成，非权威）
 
 - 由台账生成，非权威：由台账代理从台账的事件渲染，与状态页同格式（koine/0.3/A05/T02）；项目切换之前与回退之后以 git 上的状态页为准，链接指向 koine 的 main。
+- 里程碑与任务由台账推出：里程碑表照 T08 由任务的状态推出，任务表由宣称与事件推出，说明一格写判据勾选、批次与批内阶段和最新合并的记录（koine/0.3/A05/T06）。
 
 ## 里程碑
 
@@ -8,8 +9,8 @@
 | --- | --- | --- | --- |
 | kamp/0.1/C00 | COMPLETE | PASS | 分界 ADR；2 个任务；T00、T01 COMPLETE |
 | kamp/0.1/C01 | COMPLETE | PASS | 文档格式与绘图数据；2 个任务；T00、T01 COMPLETE |
-| kamp/0.1/C02 | COMPLETE | PASS | 首批请求；3 个任务；T00、T01、T02 COMPLETE |
-| kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00、T01、T02 COMPLETE |
+| kamp/0.1/C02 | COMPLETE | PASS | 首批请求；3 个任务；T00–T02 COMPLETE |
+| kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00–T02 COMPLETE |
 | kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
 | kamp/0.1/P00 | COMPLETE | PASS | 二维原型与首测；1 个任务；T00 COMPLETE |
 | kamp/0.1/P01 | COMPLETE | QUALIFIED | 三维原型与首测；1 个任务；T00 COMPLETE |
@@ -18,19 +19,19 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kamp/0.1/C00/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-23-c00-t00-start.md)、[关闭](../../progress/history/kamp/2026-12-23-c00-t00-close.md)；[分界稿](../../docs/proposals/kamp-boundary.md) 三家已签，见 [T01 的关闭记录](../../progress/history/kamp/2026-12-24-c00-t01-close.md) |
-| kamp/0.1/C00/T01 | COMPLETE | PASS | D1–D4 已勾；1 批；`v0.1.0`；纳入 [WD-05](#已处置)；[开工](../../progress/history/kamp/2026-12-24-c00-t01-start.md)、[关闭](../../progress/history/kamp/2026-12-24-c00-t01-close.md)；[处置表](../../progress/data/kamp-0.1/c00-t01-dispositions.tsv) |
-| kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-23-c01-t00-start.md)、[批 1](../../progress/history/kamp/2026-12-23-c01-t00-batch1.md)、[关闭](../../progress/history/kamp/2026-12-23-c01-t00-close.md) |
-| kamp/0.1/C01/T01 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；纳入 [WD-07、WD-09、WD-18](#已处置)；[开工](../../progress/history/kamp/2026-12-23-c01-t01-start.md)、[批 1](../../progress/history/kamp/2026-12-23-c01-t01-batch1.md)、[批 2](../../progress/history/kamp/2026-12-24-c01-t01-batch2.md)、[关闭](../../progress/history/kamp/2026-12-24-c01-t01-close.md) |
-| kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 已勾；1 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-23-c02-t00-start.md)、[关闭](../../progress/history/kamp/2026-12-23-c02-t00-close.md) |
-| kamp/0.1/C02/T01 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-24-c02-t01-start.md)、[批 1](../../progress/history/kamp/2026-12-24-c02-t01-batch1.md)、[关闭](../../progress/history/kamp/2026-12-24-c02-t01-close.md) |
-| kamp/0.1/C02/T02 | COMPLETE | PASS | D1–D6 已勾；2 批；`v0.1.0`；纳入 [WD-21、WD-22、WD-23、WD-25、WD-26、WD-39](#已处置)；[开工](../../progress/history/kamp/2026-12-24-c02-t02-start.md)、[批 1](../../progress/history/kamp/2026-12-24-c02-t02-batch1.md)、[关闭](../../progress/history/kamp/2026-12-24-c02-t02-close.md)；[计划变更](../../progress/history/kamp/2026-12-24-request-pages-plan-change.md) |
-| kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-23-e00-t00-start.md)、[批 1](../../progress/history/kamp/2026-12-23-e00-t00-batch1.md)、[批 2](../../progress/history/kamp/2026-12-23-e00-t00-batch2.md)、[关闭](../../progress/history/kamp/2026-12-23-e00-t00-close.md) |
-| kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 已勾；2 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-24-e00-t01-start.md)、[批 1](../../progress/history/kamp/2026-12-24-e00-t01-batch1.md)、[关闭](../../progress/history/kamp/2026-12-24-e00-t01-close.md)；[计划变更](../../progress/history/kamp/2026-12-23-sampling-cases-plan-change.md) |
-| kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；[开工](../../progress/history/kamp/2026-12-24-e00-t02-start.md)、[批 1](../../progress/history/kamp/2026-12-24-e00-t02-batch1.md)、[批 2](../../progress/history/kamp/2026-12-24-e00-t02-batch2.md)、[关闭](../../progress/history/kamp/2026-12-24-e00-t02-close.md)；[计划变更](../../progress/history/kamp/2026-12-23-sampling-cases-plan-change.md) |
-| kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工；`v0.1.0`；承接 [WD-02](#发现登记)；[计划变更](../../progress/history/kamp/2026-12-23-sampling-cases-plan-change.md)、[计划变更二](../../progress/history/kamp/2026-12-24-request-pages-plan-change.md) |
-| kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 已勾；3 批；`v0.1.0`；纳入 [WD-11](#已处置)；未在 Pi 5 上测，见 [OD-W05](#待负责人决定)；[开工](../../progress/history/kamp/2026-12-24-p00-t00-start.md)、[批 1](../../progress/history/kamp/2026-12-24-p00-t00-batch1.md)、[批 2](../../progress/history/kamp/2026-12-24-p00-t00-batch2.md)、[关闭](../../progress/history/kamp/2026-12-24-p00-t00-close.md) |
-| kamp/0.1/P01/T00 | COMPLETE | QUALIFIED | D1–D6 已勾；4 批；`v0.1.0`；自查 1 行没有过；未在 Pi 5 上测，见 [OD-W05](#待负责人决定)；[开工](../../progress/history/kamp/2026-12-24-p01-t00-start.md)、[批 3](../../progress/history/kamp/2026-12-24-p01-t00-batch3.md)、[关闭](../../progress/history/kamp/2026-12-25-p01-t00-close.md)；[计划变更](../../progress/history/kamp/2026-12-24-pause-check-plan-change.md) |
+| kamp/0.1/C00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-c00-t00-close](../../progress/history/kamp/2026-12-23-c00-t00-close.md) |
+| kamp/0.1/C00/T01 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-24-c00-t01-close](../../progress/history/kamp/2026-12-24-c00-t01-close.md) |
+| kamp/0.1/C01/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-23-c01-t00-close](../../progress/history/kamp/2026-12-23-c01-t00-close.md) |
+| kamp/0.1/C01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-c01-t01-close](../../progress/history/kamp/2026-12-24-c01-t01-close.md) |
+| kamp/0.1/C02/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-c02-t00-close](../../progress/history/kamp/2026-12-23-c02-t00-close.md) |
+| kamp/0.1/C02/T01 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-c02-t01-close](../../progress/history/kamp/2026-12-24-c02-t01-close.md) |
+| kamp/0.1/C02/T02 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-c02-t02-close](../../progress/history/kamp/2026-12-24-c02-t02-close.md) |
+| kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-e00-t00-close](../../progress/history/kamp/2026-12-23-e00-t00-close.md) |
+| kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-e00-t01-close](../../progress/history/kamp/2026-12-24-e00-t01-close.md) |
+| kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-e00-t02-close](../../progress/history/kamp/2026-12-24-e00-t02-close.md) |
+| kamp/0.1/E01/T00 | PLANNED | NOT RUN | 未开工 |
+| kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-p00-t00-close](../../progress/history/kamp/2026-12-24-p00-t00-close.md) |
+| kamp/0.1/P01/T00 | COMPLETE | QUALIFIED | D1–D6 勾选；批 4；[2026-12-25-p01-t00-close](../../progress/history/kamp/2026-12-25-p01-t00-close.md) |
 
 ## 活动位数
 
