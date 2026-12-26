@@ -1,8 +1,6 @@
-// Theme controls: a three-way segmented control (sidebar, top bar, "更多" sheet) and a compact
-// cycling button for the phone top bar. State and persistence live in src/lib/theme.ts.
+// Theme control: a three-way segmented control (top bar, "更多" sheet). State and persistence live in src/lib/theme.ts.
 
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useTheme, type ThemePref } from '@/lib/theme';
 
@@ -35,25 +33,5 @@ export function ThemeSegmented({ size = 'sm', withText }: { size?: 'sm' | 'md'; 
         };
       })}
     />
-  );
-}
-
-/** One button that cycles system → light → dark (phone top bar). */
-export function ThemeCycleButton({ className }: { className?: string }) {
-  const pref = useTheme(s => s.pref);
-  const setPref = useTheme(s => s.setPref);
-  const Icon = ICON[pref];
-  const next = ORDER[(ORDER.indexOf(pref) + 1) % ORDER.length];
-  return (
-    <Button
-      variant="ghost"
-      size="touch"
-      className={className}
-      onClick={() => setPref(next)}
-      aria-label={`主题：${LABEL[pref]}（切换为${LABEL[next]}）`}
-      title={`主题：${LABEL[pref]}`}
-    >
-      <Icon />
-    </Button>
   );
 }
