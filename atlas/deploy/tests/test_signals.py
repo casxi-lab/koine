@@ -382,19 +382,19 @@ class Contacts(unittest.TestCase):
         self.addCleanup(lambda: s.stopped or s.stop())
         requests = (("PUT", "/api/bundle", TOKEN, bundle_tar()), ("GET", LEDGER_WAIT + "?after=0", LEDGER_TOKEN, None),
                     *(("POST", path, LEDGER_TOKEN, b"{}") for path in LEDGER_POST),
-                    ("POST", I.ROWS, LEDGER_TOKEN, b'{"rows":[]}'), ("GET", I.WAIT, TOKEN, None),
-                    ("GET", I.WAIT, LEDGER_TOKEN, None))
+                    ("POST", I.ROWS, LEDGER_TOKEN, b'{"rows":[]}'), ("GET", I.WAIT, LEDGER_TOKEN, None),
+                    ("GET", I.WAIT, TOKEN, None))  # the pusher waits there all the time, also when the agent is gone
         for method, path, token, body in requests:
             with self.subTest(method=method, path=path):
                 told.clear()
                 wrong = s.call(s.upload, method, path, body, {"Authorization": f"Bearer {token}x"})
                 self.assertEqual((wrong.status, told), (401, []))
                 self.assertNotEqual(s.call(s.upload, method, path, body, {"Authorization": f"Bearer {token}"}).status, 401)
-                self.assertEqual(told, [1])
+                self.assertEqual(told, [] if (path, token) == (I.WAIT, TOKEN) else [1])
         told.clear()
         self.assertEqual(s.call(s.upload, "GET", "/api/health").status, 200)
         self.assertEqual(told, [])
-        f = s.held(f"?table={s.table}&after={s.cursor}&timeout=60")
+        f = s.held(f"?table={s.table}&after={s.cursor}&timeout=60", token=LEDGER_TOKEN)
         self.assertEqual(told, [1])  # a long poll counts when it starts
         s.stop()
         f.result(LIMIT)

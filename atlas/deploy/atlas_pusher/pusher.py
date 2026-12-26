@@ -19,10 +19,14 @@ again and again, resident.py):
    its diagnostics are in the bundle and on /quality, which names the export it read (OD-D279
    question 4). A result it refuses (exit 2) is dropped: the bundle goes without, and the review runs
    (at its interval, when this run's own review wrote that result).
-5. Check the bundle as the server will (atlas_server.bundle.read_dir), parse every file as JSON and
-   compare its repository heads with the mirrors. A bundle that fails is never uploaded.
-6. Pack a deterministic tar.gz (fixed order, times, owners and modes) and PUT it with the token
-   from ATLAS_TOKEN_FILE or the Keychain item `atlas-upload`.
+5. Check the bundle as the server will (atlas_server.bundle.read_dir), that every file is JSON and
+   that its repository heads are the mirrors'. A bundle that fails is never uploaded. A file that is
+   the same as in the bundle uploaded last was checked then, and is not read again.
+6. PUT what changed since the bundle the server has, with the token from ATLAS_TOKEN_FILE or the
+   Keychain item `atlas-upload`: of each changed file a patch (atlas_server/patch.py) from
+   <state>/work/sent/data, the bundle uploaded last, or the whole file; in requests of BATCH bytes,
+   until the server says that nothing is missing (upload_parts). To a server that does not take that,
+   or while there is <state>/whole, the whole bundle goes as one deterministic tar.gz (upload_whole).
 7. The periodic review of the ledger takes from 20 minutes to its hour's limit, so the site never
    waits for it (koine DD-506). It runs only now, when it is due: the export or the generator changed
    since the last review, or that one failed, and it ended at least REVIEW_EVERY ago. After an update
@@ -66,6 +70,7 @@ import fcntl
 import gzip
 import hashlib
 import http.client
+import io
 import json
 import os
 import re
@@ -84,7 +89,8 @@ from pathlib import Path
 DEPLOY_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(DEPLOY_DIR))  # atlas_server.bundle holds the rules both sides apply
 
-from atlas_server.bundle import MANIFEST, SCHEMA, Refused, read_dir  # noqa: E402
+from atlas_server import patch  # noqa: E402
+from atlas_server.bundle import MANIFEST, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, parse_manifest, read_dir  # noqa: E402
 
 CHECKOUT = DEPLOY_DIR.parent
 TOKEN_ITEM = "atlas-upload"  # Keychain generic password holding the upload token
@@ -105,6 +111,8 @@ SOURCES = {
 }
 COMMIT = re.compile(r"[0-9a-f]{40}")
 KEEP_TARBALLS = 3
+BATCH = 32 << 20  # bytes of files and patches one request carries, unpacked; a file that is larger has one of its own
+WASTED = 4  # answers in one upload that bring it no further, before it counts as failed
 REVIEW = Path("ledger") / "review" / "main.ts"  # the periodic review, in the site's directory
 GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"}
 GENERATE_TIMEOUT = 3 * 3600  # seconds; short of memory the extractor needs over an hour, and a killed run starts over
@@ -296,6 +304,7 @@ class ReviewThread:
 ERROR_LINE = re.compile(r"\b\w*(Error|Exception)\b:|^\s*(error|fatal):", re.I)
 MAX_ERROR = 300
 ONE_RUN = "one-run"  # <state>/one-run: see Pusher.one_run
+WHOLE = "whole"  # <state>/whole: every upload is the whole bundle, as to a server that takes nothing else
 
 
 def error_line(lines):
@@ -361,20 +370,10 @@ def pack(root, manifest, out):
 
     manifest.json comes first so the server checks the schema before anything else.
     """
-    root, out = Path(root), Path(out)
+    out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".part")
-    with open(tmp, "wb") as raw:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as gz:
-            with tarfile.open(fileobj=gz, mode="w|", format=tarfile.USTAR_FORMAT) as tf:
-                for name in [MANIFEST, *sorted(manifest["files"])]:
-                    info = tarfile.TarInfo(name)
-                    info.size = (root / name).stat().st_size
-                    info.mtime, info.mode, info.uid, info.gid, info.uname, info.gname = 0, 0o644, 0, 0, "", ""
-                    with open(root / name, "rb") as f:
-                        tf.addfile(info, f)
-        raw.flush()
-        os.fsync(raw.fileno())
+    pack_part(root, manifest["files"], sorted(manifest["files"]), {}, tmp, 9)
     os.replace(tmp, out)
     digest = hashlib.sha256()
     with open(out, "rb") as f:
@@ -383,26 +382,82 @@ def pack(root, manifest, out):
     return out.stat().st_size, digest.hexdigest()
 
 
-def check_bundle(root, schema=SCHEMA, heads=None):
+def pack_part(root, files, names, patches, out, level=6):
+    """Write a gzip tar of the manifest under `root` and of the files `names` to `out`, each as its patch in `patches` or whole;
+    return its size. Raises InvalidBundle when a whole file is not what the manifest says (`files`)."""
+    root = Path(root)
+    with open(out, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=level, mtime=0) as gz:
+            with tarfile.open(fileobj=gz, mode="w|", format=tarfile.USTAR_FORMAT) as tf:
+                for name in [MANIFEST, *names]:
+                    made = patches.get(name)
+                    info = tarfile.TarInfo(name if made is None else name + PATCH)
+                    info.mtime, info.mode, info.uid, info.gid, info.uname, info.gname = 0, 0o644, 0, 0, "", ""
+                    with open(root / name, "rb") if made is None else io.BytesIO(made) as f:
+                        info.size = f.seek(0, os.SEEK_END)
+                        f.seek(0)
+                        read = _Digested(f)
+                        tf.addfile(info, read)
+                    if made is None and name != MANIFEST and read.digest.hexdigest() != files[name][1]:
+                        raise InvalidBundle(f"{root / name} is not what its manifest says")
+        raw.flush()
+        os.fsync(raw.fileno())
+    return Path(out).stat().st_size
+
+
+class _Digested:
+    """Reads from `file` and keeps the digest of what was read."""
+
+    def __init__(self, file):
+        self.file, self.digest = file, hashlib.sha256()
+
+    def read(self, n):
+        data = self.file.read(n)
+        self.digest.update(data)
+        return data
+
+
+def check_bundle(root, schema=SCHEMA, heads=None, known=None, each=lambda manifest, name, data: json.loads(data)):
     """Refuse a bundle the server would refuse, or one that is not what the mirrors hold.
 
-    Returns the manifest. `heads` (key -> commit) are the mirrors that were read.
+    Returns the manifest. `heads` (key -> commit) are the mirrors that were read. The files `known` names with their size and
+    SHA-256 are not read (read_dir); `each` reads the others, and raises ValueError for one that is not JSON.
     """
+    def read(manifest, name, data):
+        try:
+            each(manifest, name, data)
+        except ValueError as e:
+            raise InvalidBundle(f"{name} is not JSON: {e}") from None
+
     try:
-        manifest, _ = read_dir(root, schema)
+        manifest, _ = read_dir(root, schema, known, read)
     except Refused as e:
         raise InvalidBundle(f"invalid bundle in {root}: {e}") from None
     if not COMMIT.fullmatch(manifest.get("buildHead", "")):
         raise InvalidBundle("the bundle names no casxi-build commit")
-    for name in [MANIFEST, *manifest["files"]]:
-        try:
-            with open(Path(root) / name, "rb") as f:
-                json.load(f)
-        except ValueError as e:
-            raise InvalidBundle(f"{name} is not JSON: {e}") from None
     if heads is not None:
         check_heads(manifest, heads)
     return manifest
+
+
+class Sent(collections.namedtuple("Sent", "root manifest sha")):
+    """The bundle uploaded last, in <state>/work/sent/data: its manifest (parse_manifest) and the SHA-256 of that."""
+
+    @property
+    def files(self):
+        return self.manifest["files"]
+
+    def read(self, name):
+        """The bytes of a file, or None when it is not there as it was uploaded."""
+        try:
+            data = (self.root / name).read_bytes()
+        except OSError:
+            return None
+        return data if (len(data), hashlib.sha256(data).hexdigest()) == self.files.get(name) else None
+
+
+# How an upload ended: the status and the answer, what the log and last-push.json say of it, and the bundle's manifest.
+Done = collections.namedtuple("Done", "status reply how record manifest")
 
 
 def check_heads(manifest, heads):
@@ -443,6 +498,7 @@ class Pusher:
         self.atlas_source = atlas_source
         self.verbose, self.out, self.env = verbose, out, env
         self.review_every, self.review_poll, self.clock = review_every, review_poll, clock
+        self.every = None  # seconds the server wants between the last upload and the next; None after a whole bundle
 
     # Plumbing -----------------------------------------------------------------------------
 
@@ -545,8 +601,9 @@ class Pusher:
                     self.drop_mirror(d)  # gone upstream: the extractor must not read a stale copy
                 continue
             if not (d / ".git").is_dir():
+                new = self.clone(url)
                 self.drop_mirror(d)
-                self.git("clone", "--quiet", "--no-checkout", url, str(d), timeout=1800)
+                os.rename(new, d)
             else:
                 self.drop_left_locks(d)
                 if self.git("config", "--get", "remote.origin.url", cwd=d).strip() != url:
@@ -555,6 +612,16 @@ class Pusher:
             mirrored.append(key)
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             return dict(zip(mirrored, ex.map(self.mirror_head, mirrored)))
+
+    def clone(self, url):
+        """A new clone of `url`, for its place in the state directory. A git that is killed while it clones leaves half a
+        repository, at which every later run would fail (koine DD-570): here it is in nobody's way, and the next clone's
+        start removes it."""
+        new = self.state / "clone"
+        if new.exists():
+            shutil.rmtree(new)
+        self.git("clone", "--quiet", "--no-checkout", url, str(new), timeout=1800)
+        return new
 
     def drop_mirror(self, d):
         """Take away what is at `d`, before another is cloned there or for good. A resident generator, of this process or
@@ -612,8 +679,9 @@ class Pusher:
         d = self.state / "atlas"
         source = self.atlas_source or self.default_atlas_source()
         if not (d / ".git").is_dir():
+            new = self.clone(source)
             shutil.rmtree(d, ignore_errors=True)
-            self.git("clone", "--quiet", "--no-checkout", source, str(d), timeout=1800)
+            os.rename(new, d)
         else:
             self.drop_left_locks(d)
             self.git("remote", "set-url", "origin", source, cwd=d)
@@ -807,11 +875,8 @@ class Pusher:
         """Whether the served bundle was generated with this export of the ledger and the review result kept
         now, by last-push.json. When that is not about the served bundle, or does not say (an upload with
         `--bundle`, or one before the two were kept), they count as changed: the next upload says it."""
-        try:
-            last = json.loads((self.state / "last-push.json").read_text())
-        except (OSError, ValueError):
-            return False
-        if not isinstance(last, dict) or last.get("bundle") is None or last["bundle"] != (info.get("current") or {}).get("id"):
+        last = self.last_push()
+        if last.get("bundle") is None or last["bundle"] != (info.get("current") or {}).get("id"):
             return False
         return "ledger" in last and last["ledger"] == ledger and "review" in last and last["review"] == self.review_digest()
 
@@ -1032,37 +1097,214 @@ class Pusher:
         return data
 
     def deliver(self, root, schema, heads, generator, token, dry_run=None, carries=None):
-        """Check and pack the bundle in `root` and upload it, or, in a dry run, leave the tarball.
+        """Check the bundle in `root` and upload it, or, in a dry run, pack it whole and leave the tarball.
         `carries`: what last-push.json says of the ledger beside the upload (carried)."""
-        manifest = check_bundle(root, schema, heads)
-        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        name = f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"
-        target = Path(dry_run) if dry_run else (self.state / ("dry-run" if dry_run is not None else "bundles") / name)
-        size, sha = pack(root, manifest, target)
-        unpacked = sum(s for s, _ in manifest["files"].values())
-        summary = (f"casxi-build {manifest['buildHead'][:12]}, {len(manifest['files'])} files, "
-                   f"{unpacked} bytes, tarball {size} bytes sha256 {sha[:16]}")
+        root, stamp = Path(root), time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         if dry_run is not None:
-            self.log(f"dry run: wrote {target} ({summary})")
+            manifest = check_bundle(root, schema, heads)
+            target = Path(dry_run) if dry_run else self.state / "dry-run" / f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"
+            size, sha = pack(root, manifest, target)
+            self.log(f"dry run: wrote {target} ({self.summary(manifest)}, tarball {size} bytes sha256 {sha[:16]})")
             return 0
-        headers = {"Content-Type": "application/gzip"}
-        if generator and COMMIT.fullmatch(generator):
-            headers["X-Atlas-Generator"] = generator
-        with open(target, "rb") as f:
-            status, reply = self.request(token, f, headers, size)
-        if status not in (200, 201) or not isinstance(reply, dict):
-            raise PushError(f"upload refused: {status} {(reply or {}).get('error', '') if isinstance(reply, dict) else ''}")
-        current = (reply.get("current") or {}).get("id")
-        self.log(f"uploaded: {'stored' if status == 201 else 'unchanged'} {current} ({summary})")
-        record = {"time": stamp, "server": self.server, "bundle": current, "generator": generator,
-                  "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []),
-                  "tarball": str(target), "bytes": size, "sha256": sha, **(carries or {})}
+        done = None
+        for _ in range(2):
+            # Asked each time: another image, an upload whose answer was lost or a bundle made current by hand shows here.
+            info = self.probe(token)
+            if "patch" not in info or (self.state / WHOLE).exists():
+                break
+            done = self.upload_parts(root, schema, heads, generator, token, info, carries)
+            if done is not None:
+                break
+            self.log("the server did not know what a part of a bundle is: asking it again")
+        if done is None:
+            done = self.upload_whole(root, schema, heads, generator, token, stamp)
+        manifest, reply = done.manifest, done.reply
+        self.every = None if "tarball" in done.record else reply.get("patch", {}).get("every")
+        current, volume = (reply.get("current") or {}).get("id"), reply.get("volume")
+        share = 100 * sum(size for size, _ in manifest["files"].values()) / MAX_UNPACKED
+        used = 100 * (1 - volume["free"] / volume["bytes"]) if volume else 0
+        self.log(f"uploaded: {'stored' if done.status == 201 else 'unchanged'} {current} ({self.summary(manifest)}, {done.how}; "
+                 f"{share:.0f}% of the size a bundle may have{f', the volume {used:.0f}% full' if volume else ''})")
+        if max(share, used) > 50:
+            self.log(f"more than half: the bundle has {share:.0f}% of the {MAX_UNPACKED >> 20} MiB it may have, and the server's "
+                     f"volume is {used:.0f}% full (deploy/README.md, item 19)")
+        record = {"time": stamp, "server": self.server, "bundle": current, "seq": reply.get("seq"), "generator": generator,
+                  "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []), **done.record, **(carries or {})}
         part = self.state / "last-push.json.part"
         part.write_text(json.dumps(record, indent=1) + "\n")
         os.replace(part, self.state / "last-push.json")
+        self.keep_sent(root, manifest)
+        return 0
+
+    @staticmethod
+    def summary(manifest):
+        return (f"casxi-build {manifest['buildHead'][:12]}, {len(manifest['files'])} files, "
+                f"{sum(size for size, _ in manifest['files'].values())} bytes")
+
+    def upload_whole(self, root, schema, heads, generator, token, stamp):
+        """Upload the bundle as one tarball, and keep that beside the last ones."""
+        manifest = check_bundle(root, schema, heads)
+        target = self.state / "bundles" / f"{stamp}-{manifest['buildHead'][:12]}.tar.gz"
+        size, sha = pack(root, manifest, target)
+        with open(target, "rb") as f:
+            status, reply = self.request(token, f, self.upload_headers(generator), size)
+        if status not in (200, 201) or not isinstance(reply, dict):
+            raise self.refused(status, reply)
         for old in sorted((self.state / "bundles").glob("*.tar.gz"))[:-KEEP_TARBALLS]:
             old.unlink()
-        return 0
+        return Done(status, reply, f"tarball {size} bytes sha256 {sha[:16]}",
+                    {"tarball": str(target), "bytes": size, "sha256": sha}, manifest)
+
+    @staticmethod
+    def upload_headers(generator):
+        return {"Content-Type": "application/gzip", **({"X-Atlas-Generator": generator} if COMMIT.fullmatch(generator or "") else {})}
+
+    @staticmethod
+    def refused(status, reply):
+        return PushError(f"upload refused: {status} {reply.get('error', '') if isinstance(reply, dict) else ''}")
+
+    def upload_parts(self, root, schema, heads, generator, token, info, carries):
+        """Upload what is not the same in the server's current bundle (`info`: its answer to a probe). Returns None when the
+        server turns out to be one that takes whole bundles alone."""
+        sent, server = self.sent(), (info.get("current") or {}).get("manifest")
+        last, patches = sent if sent is not None and sent.sha == server else None, {}
+
+        def compare(manifest, name, data):
+            old = last.read(name) if last is not None else None
+            made = patch.make(name, old, data, self.moved(last, manifest, carries) if old is not None else ())
+            if made is not None:
+                patches[name] = made
+
+        manifest = check_bundle(root, schema, heads, sent.files if sent is not None else None, compare)
+        files, sha = manifest["files"], hashlib.sha256((root / MANIFEST).read_bytes()).hexdigest()
+        if sha == server and self.upload_headers(generator).get("X-Atlas-Generator") == info["current"].get("generator"):
+            return Done(200, info, "it was there already", {"bytes": 0}, manifest)  # the answer to the last upload was lost
+        base, seq, todo = server, info["seq"] + 1, None
+        if last is not None:
+            todo = [name for name, listed in files.items() if last.files.get(name) != listed]
+        if todo is not None and len(self.batch(todo, files, patches)) < len(todo):
+            todo = None  # some of it may be there, when an earlier upload broke off: the server says what is missing
+        size, requests, whole, patched, wasted = 0, 0, 0, 0, 0
+        while True:
+            names = self.batch(todo or [], files, patches)
+            status, reply, body = self.put_part(token, root, files, names, patches, base, seq, generator)
+            size, requests = size + body, requests + 1
+            came = [name for name in names if name in patches]
+            whole, patched = whole + len(names) - len(came), patched + len(came)
+            if status in (200, 201) and isinstance(reply, dict):
+                how = f"{whole} files and {patched} patches, {size} bytes in {requests} request{'s' if requests > 1 else ''}"
+                return Done(status, reply, how, {"bytes": size}, manifest)
+            if not isinstance(reply, dict) or "patch" not in reply:
+                if status in (400, 422):
+                    return None
+                raise self.refused(status, reply)
+            before = todo
+            if status == 202:
+                todo = reply["missing"]
+            elif status == 409 and "files" in reply:
+                self.log("the server's bundle is another than the last one uploaded: what differs goes up whole")
+                base, seq, patches = (reply["current"] or {}).get("manifest"), reply["seq"] + 1, {}
+                todo = [name for name, (_, listed) in files.items() if reply["files"].get(name) != listed]
+            elif status == 422 and set(came) & set(reply.get("files", [])):
+                self.log(f"the server cannot make {', '.join(reply['files'][:5])} of its patch: it goes up whole")
+                patches = {name: made for name, made in patches.items() if name not in reply["files"]}
+                todo = reply["missing"]
+            else:
+                raise self.refused(status, reply)
+            if status == 202 and (before is None or len(todo) < len(before)):
+                continue
+            wasted += 1
+            if wasted > WASTED:
+                raise PushError(f"the upload comes no further: {len(todo)} files are missing after {requests} requests")
+
+    @staticmethod
+    def batch(names, files, patches):
+        """Those of `names` that go into the next request."""
+        out, size = [], 0
+        for name in names:
+            more = len(patches[name]) if name in patches else files[name][0]
+            if not out or size + more <= BATCH:
+                out.append(name)
+                size += more
+        return out
+
+    def put_part(self, token, root, files, names, patches, base, seq, generator):
+        """One request of an upload in parts: the status, the answer and the size of the body."""
+        out = self.state / "work" / "part.tar.gz"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            size = pack_part(root, files, names, patches, out)
+            if size > MAX_PART:
+                raise PushError(f"{', '.join(names[:5])}: {size} bytes compressed, and a request has at most {MAX_PART >> 20} MiB")
+            headers = {**self.upload_headers(generator), "X-Atlas-Base": base or "none", "X-Atlas-Seq": str(seq)}
+            with open(out, "rb") as f:
+                return *self.request(token, f, headers, size), size
+        finally:
+            out.unlink(missing_ok=True)
+
+    def moved(self, last, manifest, carries):
+        """The commits that are others in the bundle of `manifest` than in the last one, as pairs: the repositories' heads, and
+        the tip of koine's export, which its tasks name."""
+        old, new = ({r["key"]: r["head"] for r in m.get("repos", [])} for m in (last.manifest, manifest))
+        old["ledger"], new["ledger"] = self.last_push().get("ledger"), (carries or {}).get("ledger")
+        return [(old[key], head) for key, head in new.items() if COMMIT.fullmatch(old.get(key) or "") and COMMIT.fullmatch(head or "")]
+
+    def last_push(self):
+        try:
+            last = json.loads((self.state / "last-push.json").read_text())
+        except (OSError, ValueError):
+            return {}
+        return last if isinstance(last, dict) else {}
+
+    def sent(self):
+        """The bundle uploaded last (Sent), or None without one."""
+        root = self.state / "work" / "sent" / "data"
+        try:
+            data = (root / MANIFEST).read_bytes()
+            return Sent(root, parse_manifest(data), hashlib.sha256(data).hexdigest())
+        except (OSError, Refused):
+            return None
+
+    def keep_sent(self, root, manifest):
+        """Keep the bundle in `root`, which the server has now, in work/sent/data: what the next patches are made from. Its files
+        are links: the writer puts a new file in the place of an old one and changes none (extractor/write.ts)."""
+        new, kept = (self.state / "work" / "sent" / name for name in ("next", "data"))
+        shutil.rmtree(new, ignore_errors=True)
+        for name in [MANIFEST, *manifest["files"]]:
+            (new / name).parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(root / name, new / name)
+            except OSError:  # on another file system (--bundle)
+                shutil.copyfile(root / name, new / name)
+        shutil.rmtree(kept, ignore_errors=True)
+        os.rename(new, kept)
+
+    def compare(self, token):
+        """Have the server read the files of its bundle from its volume again, and send it those once more that are not as they
+        were uploaded."""
+        sent = self.sent()
+        if sent is None:
+            return
+        status, reply = self.request(token, headers={"X-Atlas-Compare": sent.sha})
+        if status == 409 or (status == 200 and "files" not in (reply or {})):
+            return  # another bundle, which the next upload replaces, or an older server
+        if status != 200:
+            raise PushError(f"the server did not read its files again: {status} {(reply or {}).get('error', '')}")
+        has, generator = reply["files"], reply["current"].get("generator")
+        wrong = [name for name, (_, sha) in sent.files.items() if has.get(name) != sha]
+        if not wrong and has.get(MANIFEST) == sent.sha:
+            self.log(f"compared: the server has its {len(sent.files)} files as they were uploaded")
+            return
+        todo = wrong
+        while True:  # a damaged manifest alone goes with an empty batch
+            names = self.batch(todo, sent.files, {})
+            status, reply, _ = self.put_part(token, sent.root, sent.files, names, {}, sent.sha, reply["seq"], generator)
+            if status != 200 or "mended" not in reply:
+                raise self.refused(status, reply)
+            todo = [name for name in todo if name not in names]
+            if not todo:
+                break
+        self.log(f"compared: the server's volume did not have {', '.join(wrong[:5]) or MANIFEST} as uploaded; {len(wrong) or 1} file(s) sent again")
 
     def status(self):
         print(json.dumps(self.probe(read_token(self.env)), indent=1, ensure_ascii=False), file=self.out)

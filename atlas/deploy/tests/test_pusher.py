@@ -290,11 +290,11 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual((cur.meta["buildHead"], cur.meta["generator"]), (build_head, COMMIT))
         self.assertTrue((self.state / "repos" / "casxi-build" / ".git").is_dir())
         self.assertTrue((self.state / "repos" / "krepi" / ".git").is_dir())
-        self.assertEqual(len(list((self.state / "bundles").glob("*.tar.gz"))), 1)
+        self.assertEqual((self.state / "work" / "sent" / "data" / "core.json").read_bytes(), (cur.path / "core.json").read_bytes())
         self.assertEqual(json.loads((self.state / "last-push.json").read_text())["bundle"], cur.id)
         self.assertEqual(self.snapshot(self.shared), self.shared_before)
 
-        # Nothing changed: no fetch, no generation, no upload, nothing logged.
+        # Nothing changed: no fetch, no generation, no upload, nothing logged (koine/0.4/A00/T03, case 8).
         p, out = self.pusher()
         uploads = len([line for line in self.logs if line.startswith("upload")])
         self.assertEqual((p.run(), p.generated, out.getvalue()), (0, [], ""))

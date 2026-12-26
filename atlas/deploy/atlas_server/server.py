@@ -8,9 +8,11 @@ the header is what the outpost adds after a login. Data files are served gzip-co
 the client accepts it and revalidated by ETag; hashed assets are cached as immutable.
 
 Upload: PUT /api/bundle, with a bearer token compared in constant time. The body is a gzip
-tar of the bundle (bundle.py); an empty body only asks for the server's state, and an empty body
-with X-Atlas-Activate: <id> makes a kept bundle current again. Every answer to a valid token
-names the server's build commit and schema, the current bundle and the kept ones.
+tar of the bundle (bundle.py) or, with X-Atlas-Base and X-Atlas-Seq, of what is not the same in it
+as in the current one (store.py `receive_part`); an empty body only asks for the server's state, one
+with X-Atlas-Activate: <id> makes a kept bundle current again, and one with X-Atlas-Compare: <the
+manifest's SHA-256> has the current bundle's files read again from the volume. Every answer to a valid
+token names the server's build commit and schema, the current bundle and the kept ones.
 
 Ledger (ledger.py, when the server runs with one, in PostgreSQL): on the upload port POST
 /api/ledger/events, POST /api/ledger/lease and GET /api/ledger/wait with the ledger token, which must
@@ -51,12 +53,13 @@ from . import inbound as inbound_mod
 from . import ledger as ledger_mod
 from . import live, signals
 from . import sessions as sessions_mod
-from .bundle import CHUNK, MANIFEST, Refused, is_data_path
+from .bundle import CHUNK, MANIFEST, SHA256, Refused, is_data_path
 from .store import Store
 
 AUTH_HEADER = "X-authentik-username"
 MIN_TOKEN = 32
 COMMIT = re.compile(r"[0-9a-f]{40}")
+SEQ = re.compile(r"[0-9]{1,15}")
 TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
     ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -260,7 +263,7 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
 
         def do_GET(self):
             self.ignore_body()
-            path = urlsplit(self.path).path
+            path, query = urlsplit(self.path)[2:4]
             if path == "/api/health":
                 return self.json(200, {"ok": True})
             if path in TOUCH_ICONS and TOUCH_ICONS[0] in site.files:
@@ -275,7 +278,7 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
             if "\x00" in path or not path.startswith("/"):
                 return self.json(400, {"error": "bad path"})
             if path.startswith(DATA_PREFIX):
-                return self.data(path[len(DATA_PREFIX):])
+                return self.data(path[len(DATA_PREFIX):], parse_qs(query, keep_blank_values=True))
             if path == "/api/status":
                 return self.json(200, site_status(store))
             if path == live.PATH and hub is not None:
@@ -345,20 +348,41 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
                 body, headers["Content-Encoding"] = f.gz, "gzip"
             self.send(200, body, f.ctype, headers)
 
-        def data(self, name):
-            bundle = store.current()
-            entry = bundle.files.get(name) if bundle and (name == MANIFEST or is_data_path(name)) else None
-            if entry is None:
-                return self.json(404, {"error": "no such data file" if bundle else "no data bundle yet"})
-            etag = f'W/"{entry[1]}"'
-            headers = {"ETag": etag, "Vary": "Accept-Encoding", "Cache-Control": "private, no-cache"}
-            if self.revalidate(etag, headers):
+        def data(self, name, query):
+            """A file of the current bundle; with `v`, its SHA-256, that one of whichever bundle has it, or a 404; with `from`,
+            the SHA-256 of what the page holds, the patch an upload brought for it (patch.py), or a 404."""
+            if name != MANIFEST and not is_data_path(name):
+                return self.json(404, {"error": "no such data file"})
+            if "from" in query:
+                step = store.steps.get(name, query["from"][0])
+                if step is None or not accepts_gzip(self.headers.get("Accept-Encoding")):
+                    return self.json(404, {"error": "no patch from there"})
+                return self.send(200, step, "application/octet-stream", {"Content-Encoding": "gzip", "Vary": "Accept-Encoding",
+                                                                         "Cache-Control": "private, no-store"})
+            if "v" in query:
+                if not any(self.stored(b, name, True) for b in store.kept() if b.sha(name) == query["v"][0]):
+                    self.json(404, {"error": "no kept bundle has this file"})
                 return
+            bundle = store.current()
+            if bundle is None or bundle.sha(name) is None:
+                return self.json(404, {"error": "no such data file" if bundle else "no data bundle yet"})
+            if not self.stored(bundle, name, False):
+                self.json(503, {"error": "the data changed; reload"}, {"Retry-After": "1"})
+
+        def stored(self, bundle, name, named):
+            """Answer with a file of the bundle; False when it is gone, as after a switch that came between. `named`: the
+            request names the content, so the answer never changes."""
+            etag = f'W/"{bundle.sha(name)}"'
+            headers = {"ETag": etag, "Vary": "Accept-Encoding",
+                       "Cache-Control": "private, max-age=31536000, immutable" if named else "private, no-cache"}
+            # A browser may hold what the volume had before the file was mended: it gets the file once more.
+            if bundle.sha(name) not in store.mended and self.revalidate(etag, headers):
+                return True
             gz = name in bundle.gzipped and accepts_gzip(self.headers.get("Accept-Encoding"))
             try:
                 f = open(bundle.path / (name + ".gz" if gz else name), "rb")
-            except FileNotFoundError:  # removed by retention after this request read the state
-                return self.json(503, {"error": "the data changed; reload"}, {"Retry-After": "1"})
+            except FileNotFoundError:
+                return False
             with f:
                 size = os.fstat(f.fileno()).st_size
                 if gz:
@@ -371,6 +395,7 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
                 self.end_headers()
                 if self.command != "HEAD":
                     shutil.copyfileobj(f, self.wfile, CHUNK)
+            return True
 
     return Pages
 
@@ -510,7 +535,11 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 code, result = self.handle_put()
             except Refused as e:
                 log(f"refused {e.status} {e}")
-                return self.answer(e.status, {"error": str(e)}, close=True)
+                return self.answer(e.status, {"error": str(e), **e.more}, close=True)
+            except (ConnectionError, TimeoutError) as e:
+                log(f"an upload broke off ({type(e).__name__})")
+                self.close_connection = True
+                return
             except OSError as e:
                 log(f"refused 507 {e}")
                 return self.answer(507, {"error": f"could not store the bundle: {e.strerror or e}"}, close=True)
@@ -545,16 +574,35 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 result = store.activate(activate.strip())
                 log(f"activate {activate.strip()} {'unchanged' if 'unchanged' in result else 'done'}")
                 return 200, result
-            if length == 0:
+            compare = self.headers.get("X-Atlas-Compare")
+            if compare is not None:
+                if length:
+                    raise Refused(400, "a comparison has no body")
+                files = store.digests(compare.strip())
+                log(f"compare: read {len(files)} files again")
+                return 200, {"files": files}
+            base, seq = self.headers.get("X-Atlas-Base"), self.headers.get("X-Atlas-Seq")
+            if length == 0 and base is None and seq is None:
                 return 200, {}
             generator = self.headers.get("X-Atlas-Generator", "").strip() or None
             if generator is not None and not COMMIT.fullmatch(generator):
                 raise Refused(400, "X-Atlas-Generator is not a full commit")
-            stored, result = store.receive(self.rfile, length, generator)
+            if base is None and seq is None:
+                stored, result = store.receive(self.rfile, length, generator)
+                code, what = 201 if stored else 200, "the whole bundle"
+            else:
+                if not SHA256.fullmatch(base or "") and base != "none" or not SEQ.fullmatch(seq or ""):
+                    raise Refused(400, "X-Atlas-Base is a SHA-256 or none, and X-Atlas-Seq a number")
+                code, result, whole, patched = store.receive_part(self.rfile, length, None if base == "none" else base, int(seq), generator)
+                what = f"{whole} files, {patched} patches"
+            if code == 202:
+                log(f"upload not whole yet: {what}, body={length}, {len(result['missing'])} files missing")
+                return code, result
             cur = store.current()
-            log(f"upload {'stored ' + cur.id if stored else 'unchanged ' + cur.id} build={cur.meta.get('buildHead', '')[:12]} "
-                f"files={len(cur.meta['files'])} compressed={length} generator={(generator or '-')[:12]}")
-            return (201 if stored else 200), result
+            done = "stored" if code == 201 else "mended" if "mended" in result else "unchanged"
+            log(f"upload {done} {cur.id} seq={store.seq} build={cur.meta.get('buildHead', '')[:12]} files={len(cur.meta['files'])}: {what}, "
+                f"body={length} generator={(generator or '-')[:12]}")
+            return code, result
 
     return Upload
 

@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -24,10 +25,12 @@ import measure_wake
 from atlas_pusher import __main__ as command
 from atlas_pusher import pusher, resident
 from atlas_pusher.pusher import PushError
-from atlas_pusher.resident import Bell, Failed, Generator, Resident
+from atlas_pusher.resident import Bell, Failed, Generator, Pushes, Resident
+from atlas_server import inbound, store
+from atlas_server.server import Site, make_servers
 
 from . import test_pusher
-from .helpers import COMMIT, commit, git, make_remote, write_bundle
+from .helpers import COMMIT, TOKEN, commit, git, make_remote, write_bundle
 from .test_pusher import HOUR, OTHER, Clock, FakeGenerator, ReviewingGenerator
 from .test_pusher_processes import gone_within
 
@@ -57,7 +60,7 @@ class Checkout(ReviewingGenerator):
 class ResidentTest(unittest.TestCase):
     """`play` runs a resident pusher until its script ends, then takes its volume away."""
     tearDown, snapshot, pusher, pusher_with = Served.tearDown, staticmethod(Served.snapshot), Served.pusher, Served.pusher_with
-    push, export, served_head = Served.push, Served.export, Served.served_head
+    push, export, served_head, wait = Served.push, Served.export, Served.served_head, staticmethod(Served.wait)
 
     def setUp(self):
         Served.setUp(self)
@@ -196,13 +199,15 @@ class TurnTest(ResidentTest):
             r.bell.ring("krepi", self.clock())
             yield 10
             self.assertEqual(self.r.made.repos["krepi"], other)
-            r.bell.ring("casxi-build", self.clock())  # nothing new: fetched, not generated
+            r.bell.ring("casxi-build", self.clock())  # nothing new: fetched, not generated (koine/0.4/A00/T03, case 8)
             yield 10
             self.assertEqual(len(self.asked), 5)
+            self.assertTrue(self.wait(lambda: self.lines("the server does not tell of pushes (it answers 404)")))
 
         self.krepi_work = Path(self.tmp.name) / "krepi-work"
         self.assertEqual(self.play(script), 0, self.out.getvalue())
-        self.assertEqual(self.lines("FAILED"), [])
+        # This server has no path to wait at, which is no failure (case 37 there).
+        self.assertEqual((self.lines("FAILED"), len(self.lines("the server does not tell of pushes"))), ([], 1))
 
     def test_a_site_that_is_up_to_date_gets_no_upload_at_the_start(self):
         self.assertEqual(self.play(lambda r: iter([1])), 0, self.out.getvalue())
@@ -418,6 +423,117 @@ class TurnTest(ResidentTest):
 
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         self.assertEqual(len(self.lines("work/data is not the bundle made last")), 1)
+
+
+class UploadsTest(ResidentTest):
+    """When it uploads and compares (koine/0.4/A00/T03); what it sends is in test_upload.py. The looks are left out: each asks
+    the remotes."""
+    FEW = {"LOOK": 100_000, "LOOK_ALL": 100_000}
+
+    def change(self, text):
+        self.push(text)
+        self.r.bell.ring("casxi-build", self.clock())
+
+    def served(self):
+        """What each upload brought last, by the server's log."""
+        return [line.partition(": ")[2].partition(", body=")[0] for line in self.logs if line.startswith(("upload stored", "upload mended"))]
+
+    def test_the_server_says_how_often_and_whole_bundles_keep_ten_minutes(self):
+        # case 15, and the first of the old image in case 14
+        def script(r):
+            yield 1
+            self.assertEqual(self.served(), ["5 files, 0 patches"])
+            last = self.clock()
+            for n, (whole, apart) in enumerate(((False, 100), (True, 100), (True, 600), (False, 600), (False, 100))):
+                (self.state / "whole").touch() if whole else (self.state / "whole").unlink(missing_ok=True)
+                before = self.served_head()
+                self.change(f"build {n}")
+                while self.served_head() == before and self.clock() < last + 1000:
+                    yield 1
+                self.assertAlmostEqual(self.clock() - last, apart, delta=5, msg=n)
+                last = self.clock()
+                self.assertEqual("whole" in self.served()[-1], whole)
+
+        with mock.patch.object(store, "EVERY", 100):
+            self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual(self.lines("FAILED"), [])
+
+    def test_a_server_that_takes_whole_bundles_alone(self):
+        # case 14: ten minutes between two, no comparison, no failure.
+        info = self.store.info
+        self.store.info = lambda: {key: value for key, value in info().items() if key not in ("patch", "seq", "volume")}
+
+        def script(r):
+            yield 1
+            self.change("build two")
+            yield 590
+            self.assertEqual(self.served(), ["the whole bundle"])
+            yield 20
+            self.assertEqual(self.served(), ["the whole bundle"] * 2)
+            yield 3600
+
+        self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual((self.lines("FAILED"), self.lines("compared"), [line for line in self.logs if line.startswith("compare")]), ([], [], []))
+
+    def test_every_hour_the_server_reads_its_files_again(self):
+        # cases 16 and 17
+        def script(r):
+            yield 3590
+            self.assertEqual(self.lines("compared"), [])
+            yield 20
+            self.assertEqual(self.lines("compared"), ["compared: the server has its 5 files as they were uploaded"])
+            self.assertEqual(len(self.served()), 1)
+            path = self.store.current().path / "timeline.json"
+            right = path.read_bytes()
+            path.unlink()
+            path.write_bytes(right.replace(b"commits", b"commitz"))
+            yield 3580
+            self.assertEqual(len(self.lines("compared")), 1)
+            yield 30
+            self.assertEqual(self.lines("compared")[1:], ["compared: the server's volume did not have timeline.json as uploaded; 1 file(s) sent again"])
+            self.assertEqual((path.read_bytes(), self.served()[1:]), (right, ["1 files, 0 patches"]))
+            with self.store.lock:  # another upload: a failure, tried again in ten minutes
+                yield 3600
+                self.assertEqual(len(self.lines("FAILED the server did not read its files again: 503")), 1)
+            yield 600
+            self.assertEqual(self.lines("compared")[2:], ["compared: the server has its 5 files as they were uploaded"])
+
+        self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual((len(self.lines("FAILED")), self.uploads()), (1, 1))
+
+    def test_a_push_the_server_tells_of_is_generated_at_once(self):
+        # case 36, with the run table of the server: only the repository that was pushed is fetched.
+        waits, fetched = threading.Semaphore(0), []
+        runs = inbound.Runs(Path(self.tmp.name) / "inbound.sqlite3", wait_hook=waits.release)
+        for s in self.servers:
+            s.shutdown()
+            s.server_close()
+        self.servers = make_servers(Site(Path(self.tmp.name) / "site"), self.store, TOKEN, COMMIT, port=0, upload_port=0, log=self.logs.append,
+                                    inbound=inbound.Inbound(runs, None, None, inbound.Quiet(self.logs.append)))
+        for s in self.servers:
+            threading.Thread(target=s.serve_forever, daemon=True).start()
+        self.addCleanup(runs.close)
+        work = Path(self.tmp.name) / "krepi-work"
+
+        def told(repo, head):
+            """GitHub tells the server of a push to the repository's main."""
+            self.assertTrue(waits.acquire(timeout=30))  # the pusher waits there
+            runs.fill([inbound.row_of("push", repo, {"before": "0" * 40, "after": head, "head_commit": {"id": head, "timestamp": "2026-12-26T12:00:00Z"}})])
+
+        def script(r):
+            yield 1
+            sync = r.p.sync_mirrors
+            r.p.sync_mirrors = lambda remote, only=None: fetched.append(only) or sync(remote, only)
+            told("someone/other", "e" * 40)  # not one of the sources: nobody is woken
+            head = commit(work, "krepi two")
+            git("push", "--quiet", "origin", "main", cwd=work)
+            told("casxi-lab/krepi", head)
+            self.assertTrue(r.bell.rung.wait(30))
+            yield 10  # some seconds after the last turn the lock is left free
+            self.assertEqual((fetched, r.made.repos["krepi"], len(self.asked)), ([{"krepi"}], head, 2))
+
+        self.assertEqual(self.play(script, settings=self.FEW), 0, self.out.getvalue())
+        self.assertEqual((self.lines("FAILED"), self.lines("the server")), ([], ["the server tells of pushes"]))
 
 
 class GeneratorsTest(ResidentTest):
@@ -992,7 +1108,7 @@ class EndTest(ResidentTest):
         read = []
         with mock.patch.object(Path, "read_bytes", lambda path: read.append(path.name) or b""):
             self.assertNotEqual(code(), resident.LOADED)
-        self.assertLessEqual({"pusher.py", "resident.py", "__main__.py", "bundle.py"}, set(read))
+        self.assertLessEqual({"pusher.py", "resident.py", "__main__.py", "bundle.py", "patch.py"}, set(read))
 
 
 class ReviewTest(ResidentTest):
@@ -1289,6 +1405,118 @@ class BellTest(unittest.TestCase):
             time.sleep(0.01)
 
 
+class PushesTest(unittest.TestCase):
+    """What the pusher makes of each answer where it waits for GitHub's pushes. koine/0.4/A00/T03, case 37."""
+
+    def setUp(self):
+        self.answers, self.requests, self.elsewhere, self.rung, self.said, self.waits = [], [], [], [], [], []
+        test = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                test.requests.append((self.path, self.headers["Authorization"]))
+                test.answers.pop(0)(self)
+
+            def log_message(self, *args):
+                pass
+
+        class Elsewhere(Handler):
+            def do_GET(self):
+                test.elsewhere.append(self.headers["Authorization"])
+                self.send_error(404)
+
+        self.port, self.other = (self.serve(handler) for handler in (Handler, Elsewhere))
+        self.tokens = 0
+        self.pushes = Pushes(f"http://127.0.0.1:{self.port}", self.token, {"koine": "casxi-build", "krepi": "krepi"}, self.rung.append, self.said.append)
+
+    def token(self):
+        self.tokens += 1
+        return "secret"
+
+    def serve(self, handler):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_port
+
+    def answer(self, code=200, body=b"", kind="application/json", **headers):
+        """The next answer: a body as it is, or a value."""
+        def give(handler):
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
+            handler.send_response(code)
+            for name, value in {"Content-Type": kind, "Content-Length": str(len(data)), **headers}.items():
+                handler.send_header(name, value)
+            handler.end_headers()
+            handler.wfile.write(data)
+        self.answers.append(give)
+
+    def cut(self):
+        self.answers.append(lambda handler: handler.connection.shutdown(socket.SHUT_RDWR))
+
+    def rows(self, cursor, *repos, **more):
+        self.answer(body={"table": "t1", "cursor": cursor, "rows": [{"kind": "push", "cursor": cursor, "repo": repo} for repo in repos], "more": False, **more})
+
+    def follow(self):
+        """All answers one after another; the waits between them are only written down."""
+        self.answers.append(lambda handler: (self.pushes.over.set(), handler.send_error(503)))
+        over = self.pushes.over
+        with mock.patch.object(over, "wait", self.waits.append):
+            self.pushes._follow()
+
+    def test_a_path_that_is_not_open_and_then_is(self):
+        self.answer(302, Location=f"http://localhost:{self.other}/login")
+        self.answer(body=b"<!doctype html><title>login</title>", kind="text/html")
+        self.answer(404)
+        self.answer(401)
+        self.cut()
+        self.answer(body={"ok": True})
+        self.answer(body=[])
+        self.answer(500)
+        self.rows(5)
+        self.rows(6, "casxi-lab/krepi", "someone/other")
+        self.rows(7, "someone/other")
+        self.rows(8, "casxi-lab/koine", "casxi-lab/krepi", "casxi-lab/koine")
+        self.cut()
+        self.answer(503)
+        self.rows(9, "casxi-lab/krepi")
+        self.follow()
+        # From five seconds on, twice as long each time, five minutes at most; from the start again once it was open.
+        self.assertEqual(self.waits, [5, 10, 20, 40, 80, 160, 300, 300, 1, 1, 5, 10, 5])
+        self.assertEqual(self.rung, ["krepi", "casxi-build", "krepi", "krepi"])
+        # One line for each time it opens or closes.
+        self.assertEqual([line.partition(":")[0] for line in self.said[:2]], ["the server does not tell of pushes (it answers 302)", "the server tells of pushes"])
+        self.assertRegex(self.said[2], r"^the server does not tell of pushes \(")
+        self.assertEqual(self.said[3:], ["the server tells of pushes"])
+        # It asks from where it was, after a break too, for pushes alone; the token goes to the server and to nobody else.
+        self.assertEqual([path for path, _ in self.requests], [
+            *["/api/inbound/wait"] * 9, *(f"/api/inbound/wait?table=t1&after={n}&kinds=push&timeout=50" for n in (5, 6, 7, 8, 8, 8, 9))])
+        self.assertEqual(({token for _, token in self.requests}, self.elsewhere), ({"Bearer secret"}, []))
+        self.assertNotIn("secret", "".join(self.said))
+        self.assertEqual(self.tokens, 1 + 8 + 2)  # read again after each failure, as it may be another one by then
+
+    def test_it_looks_at_everything_when_it_cannot_tell(self):
+        self.rows(5)
+        self.answer(body={"table": "t2", "cursor": 1, "reset": True})
+        self.rows(3, "someone/other", more=True)
+        self.follow()
+        self.assertEqual(self.rung, ["casxi-build", "krepi"] * 2)
+        self.assertEqual(self.requests[2][0], "/api/inbound/wait?table=t2&after=1&kinds=push&timeout=50")
+
+    def test_the_end_does_not_wait_for_it(self):
+        asked, go = threading.Event(), threading.Event()
+        self.addCleanup(go.set)
+        self.answers.append(lambda handler: (asked.set(), go.wait(30)))
+        self.pushes.start()
+        self.assertTrue(asked.wait(30))
+        [thread] = [t for t in threading.enumerate() if t.name == "pushes" and t.is_alive()]
+        self.pushes.stop()
+        self.assertTrue(thread.daemon)
+        go.set()
+        thread.join(30)
+        self.assertEqual((thread.is_alive(), self.said, self.rung), (False, [], []))
+
+
 class CheckoutTest(unittest.TestCase):
     """What the resident pusher asks of the mirrors and the generator's checkout, with git (pusher.py)."""
 
@@ -1346,6 +1574,31 @@ class CheckoutTest(unittest.TestCase):
             p.sync_mirrors(p.remote_heads())
         self.leave(lock, 16)
         self.assertEqual((p.sync_mirrors(p.remote_heads()), lock.exists()), ({"casxi-build": two}, False))
+
+    def test_a_clone_goes_on_after_one_that_was_killed(self):
+        # case 38 (DD-570): half a repository was left, at which every later run failed.
+        build, work = make_remote(self.dir, "casxi-build")
+        p, one, _ = self.source()
+        p.sources = {"casxi-build": build}
+        killed = self.dir / "bin" / "git"
+        killed.parent.mkdir()
+        killed.write_text(f"""#!/bin/sh
+[ "$1" = clone ] || exec {shutil.which("git")} "$@"
+for into; do :; done
+{shutil.which("git")} init --quiet "$into"
+kill -9 $$
+""")
+        killed.chmod(0o755)
+        heads = {"casxi-build": git("rev-parse", "main", cwd=work)}
+        for what, do in (("a mirror", lambda: p.sync_mirrors(heads)), ("the checkout", lambda: p.prepare_generator(one))):
+            with self.subTest(what):
+                p.env = {**self.env, "PATH": f"{killed.parent}:{self.env['PATH']}"}
+                with self.assertRaisesRegex(PushError, "git clone --quiet exited -9"):
+                    do()
+                p.env = self.env
+                do()
+        self.assertEqual((p.mirror_head("casxi-build"), (self.dir / "state" / "atlas" / "README.md").read_text()),
+                         (heads["casxi-build"], "one\n"))
 
     def test_a_review_keeps_the_checkout_at_its_commit(self):
         p, one, two = self.source()

@@ -290,19 +290,20 @@ class UploadTest(ServerCase):
         self.assertIsNone(self.current_id())
 
     def test_retention_and_activation(self):
-        ids = []
+        ids, self.s.store.now = [], lambda: 1_800_000_000
+        first = self.s.put(bundle_tar(contents("0")))[1]["stored"]  # stays longer, as the first of its six hours (test_parts.py)
         for tag in "abcd":
             status, answer = self.s.put(bundle_tar(contents(tag)))
             self.assertEqual(status, 201)
             ids.append(answer["stored"])
         a, b, c, d = ids
         self.assertEqual(self.current_id(), d)
-        self.assertEqual([p["id"] for p in self.s.put()[1]["previous"]], [c, b])
+        self.assertEqual([p["id"] for p in self.s.put()[1]["previous"]], [c, b, first])
         on_disk = sorted(p.name for p in (Path(self.tmp.name) / "volume" / "bundles").iterdir())
-        self.assertEqual(on_disk, sorted([b, c, d]))
+        self.assertEqual(on_disk, sorted([b, c, d, first]))
         status, answer = self.s.put(headers={"X-Atlas-Activate": b})
         self.assertEqual((status, answer["activated"], answer["current"]["id"]), (200, b, b))
-        self.assertEqual([p["id"] for p in answer["previous"]], [d, c])
+        self.assertEqual([p["id"] for p in answer["previous"]], [d, c, first])
         self.assertEqual(json.loads(self.s.get("/data/core.json", USER)[2])["tag"], "b")
         self.assertEqual(self.s.put(headers={"X-Atlas-Activate": a})[0], 404)
         self.assertEqual(self.s.put(b"x", {"X-Atlas-Activate": c})[0], 400)

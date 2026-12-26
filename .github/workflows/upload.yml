@@ -1,0 +1,100 @@
+# 数据包上传的两个量具（koine/0.4/A00/T03；用例 progress/data/koine-0.4/a00-t03-cases.tsv 第 10、13 行；用法见两个脚本的
+# 开头与 atlas/deploy/README.md 的 Tests 一节）。不是 required 检查，规则集不变。可以手动运行；PR 改到补丁的格式、服务端
+# 的存储、两个量具或本文件时也运行，因为手动触发要等文件先在 main 上。两个作业互不等待，各自打印用时：
+# - memory：atlas/deploy/measure_upload.py 按固定的种子造一份 3 倍于现在的数据包，传给限 0.5 核、512 MiB 的容器里的
+#   服务端（镜像由作业自己造，不发布），再传一份接近一半的补丁，再请它重读一遍；哪一步比空闲时多用 100 MiB 以上即失败。
+# - page：atlas/deploy/measure_page.py 以真的生成器、推送程序与服务端各改一页计划，一次更新的请求正文超过 1 MiB 即失败。
+#   提交只写进本次的检出，不推送；私有仓库不读，所以数据包比线上的略小。
+# 只读：检出不留凭据，公开的实现仓库不带凭据克隆。action 按完整提交 SHA 钉住，注释写版本。
+name: upload
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/upload.yml
+      - atlas/deploy/atlas_server/patch.py
+      - atlas/deploy/atlas_server/store.py
+      - atlas/deploy/measure_upload.py
+      - atlas/deploy/measure_page.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upload-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# bash 以 -eo pipefail 运行每一步。
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  memory:
+    name: 3 倍样例的内存
+    # 与线上的镜像同一种处理器（atlas-image.yml）。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: 检出
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 装 Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      # 与线上同一个 Dockerfile。页面只要有一个首页；没有台账，规格用不到，只是构建时要有这个文件。
+      - name: 造镜像
+        working-directory: atlas
+        run: |
+          mkdir dist
+          echo '<!doctype html><title>measure</title>' > dist/index.html
+          echo '{}' > deploy/atlas_server/ledger_spec.json
+          docker build --quiet -t atlas:measure -f deploy/Dockerfile .
+
+      - name: 三步各传一次，量内存
+        run: python3 atlas/deploy/measure_upload.py --work "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/rows.tsv" atlas:measure
+
+  page:
+    name: 改一页计划的上传体积
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      # 完整历史与全部分支（fetch-depth 为 0）：生成器从检出中读 main 与导出分支 ledger。
+      - name: 检出运行所在的提交及全部历史
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 装 Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: 按锁文件安装
+        working-directory: atlas
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # 与 incremental.yml 相同：公开的实现仓库，koine 就是检出本身。
+      - name: 备好要读的仓库
+        run: |
+          keys=$(cd atlas && npx tsx -e 'import { PUBLIC_REPOS } from "./extractor/lib/repos.ts"; console.log(PUBLIC_REPOS.join(" "));')
+          test -n "$keys"
+          mkdir "$RUNNER_TEMP/repos"
+          ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/repos/casxi-build"
+          for key in $keys; do
+            git -c credential.helper= clone --quiet --no-checkout "https://github.com/casxi-lab/$key.git" "$RUNNER_TEMP/repos/$key"
+          done
+
+      - name: 三种改动各传一次
+        run: python3 atlas/deploy/measure_page.py --work "$RUNNER_TEMP/work" --repos "$RUNNER_TEMP/repos" --out "$RUNNER_TEMP/rows.tsv"
