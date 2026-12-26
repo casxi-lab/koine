@@ -14,6 +14,8 @@ count	projection: values a side	2321
 count	projection: differences	0
 count	projection: left out by wording	57
 count	projection: of these, different	4
+export	rollback, the extractor's step on ledger references: commit	971d019aa4544f8ef8a958d8b9fdae23df23f37f
+export	rollback, the extractor's step on ledger references: seq	14828
 report	readings/shadow-ff79f2af-3a03431b.json	8602682542c9d0561908f3efe0b8200d733ccd82107dd908c0e2fdf0c116a516
 report	readings/shadow-ff79f2af-3a03431b.json.page.txt	1cb60022edf8ed2be424d790165e8bbcd8e3e52b9cf7dd1489cf2bfb7160e157
 report	readings/shadow-ff79f2af-3a03431b.json.export.txt	1cb60022edf8ed2be424d790165e8bbcd8e3e52b9cf7dd1489cf2bfb7160e157
@@ -26,6 +28,7 @@ report	readings/projection-ff79f2af-d17a6a30-cd0135c1/worded.tsv	6c3f9b123733117
 report	readings/projection-ff79f2af-d17a6a30-cd0135c1/selftest.txt	20c6b59a406a65d5ed5d9b3a533db0020d07943d8f6195105a0a6d0584a9f633
 report	readings/left-out-formal.tsv	736589dceba201c6157e03b3aab88c8d80a708419cb45f57c508625cbf89cbf4
 report	readings/p0-against-head.txt	339ae00a4f8a7711c85de180f13474459b2436bcf129be91d578433513243c42
+report	readings/test-times-trials.txt	0cbf0529e2f934a5166a20318d4da8fdcfea11ede76c092932a016a239742a1a
 report	readings/rollback-d17a6a30/meta.txt	ad28f594344862dd45866833677ad6306ef739f19b164525ff154d7352d63db3
 report	readings/rollback-d17a6a30/rollback.patch	b63f746987c7232d69bb0af96a971acfd0cf88db3580526f2be13b1e6a593cb0
 report	readings/rollback-d17a6a30/revert.patch	8b30838afe133fdee986b98729fc2161ba42d057be58a97f71d788e4ef104830
@@ -38,10 +41,11 @@ report	rehearsal/runs/formal/r5-checkpoint.run2/vitest-2.out	b2b30828cfdebab7a66
 report	rehearsal/runs/formal/r5-load.run2.tsv	99f5b0fb41b7ac7a3191e676a503fd7a6b2a7e99f45a9eed42383fcf382c520e
 report	rehearsal/runs/formal/r5-load.tsv	d4cf50a35933ecba5f65050bdd661466e3e011fa158882d98952d5b22415c673
 report	rehearsal/runs/formal/r5-checkpoint/steps.tsv	da763c8a46886ab0da729d997bf69829e91cee3b525717e3d3d720f58e669bd4
-fifth	run 1	2 workers; ended 2026-12-26T15:49:10Z; 1 test failed: checkout-readers.test.ts "the list without one row" 72267 ms (limit 60000 ms); test-times.test.ts "though files run at once" 1937 ms; load not sampled
+fifth	run 1	2 workers; ended 2026-12-26T15:49:10Z; 1 test failed: checkout-readers.test.ts "the list without one row" 72267 ms (limit 60000 ms); test-times.test.ts "though files run at once" 1937 ms; 3346 s; load not sampled; heavy.sh's log: 7400 pages swapped out a second, swap 4.7-6.4 GiB, pressure at most 2
 fifth	withdrawn	2 workers; started 2026-12-26T16:53:40Z, stopped after 15 s; typecheck only, no test ran
-fifth	run 2	1 worker by VITEST_MAX_WORKERS; ended 2026-12-26T19:26:57Z; 1 test failed: test-times.test.ts "though files run at once" (inner limit 5000 ms); checkout-readers.test.ts "the list without one row" 36262 ms; 161 samples: pressure 1 10, 2 151, 4 0; swap 5.6-8.2 GB; load 1 min 10-38
-fifth	run 3	1 worker by --maxWorkers; ended 2026-12-26T20:17:39Z; passed; checkout-readers.test.ts "the list without one row" 23158 ms; test-times.test.ts "though files run at once" 864 ms; 96 samples: pressure 1 5, 2 91, 4 0; swap 6.0-8.8 GB; load 1 min 5-26
+fifth	part 6, to compare	2 workers; ended 2026-12-26T16:45:42Z; passed; checkout-readers.test.ts "the list without one row" 27006 ms; test-times.test.ts "though files run at once" 1219 ms; 3140 s; heavy.sh's log: 9900 pages swapped out a second, swap 4.9-7.4 GiB, pressure at most 4
+fifth	run 2	1 worker by VITEST_MAX_WORKERS; ended 2026-12-26T19:26:57Z; 4865 s; 1 test failed: test-times.test.ts "though files run at once" (inner limit 5000 ms); checkout-readers.test.ts "the list without one row" 36262 ms; 161 samples: pressure 1 10, 2 151, 4 0; swap 5.4-8.1 GiB; load 1 min 9.7-38.0, median 22.2; heavy.sh's log: 7000 pages swapped out a second
+fifth	run 3	1 worker by --maxWorkers; ended 2026-12-26T20:17:39Z; 2893 s; passed; checkout-readers.test.ts "the list without one row" 23158 ms; test-times.test.ts "though files run at once" 864 ms; 96 samples: pressure 1 5, 2 91, 4 0; swap 5.9-8.6 GiB; load 1 min 4.6-25.9, median 9.7; heavy.sh's log: 3500 pages swapped out a second
 fifth	merged tree, the same in the three runs	bf8fd9a3a3e3
 report	rehearsal/list.md	52e62adbac301c7f6419bd075f0f22f499346cea1c26b2bcb7e08b91c8c9fc68
 report	rehearsal/logs/run.log	c9526f11e5f7722f009980f14085065664a7dbfc6263f3410bcc71ad89a0da6f
@@ -60,7 +64,7 @@ rehearsal	r5-checkpoint	a05625a65edf378584239823b4b89072bafd6b98 expect pass: ok
 rehearsal	r5-checkpoint: steps.tsv	da763c8a46886ab0da729d997bf69829e91cee3b525717e3d3d720f58e669bd4
 rehearsal	r6-adr	4e2b6af70ad1225e89c02060c532aa3e8bc6dca7 expect pass: ok; scope full check 0; errors 0
 rehearsal	r6-adr: steps.tsv	1f0d37b3a682225cf2bd06b65c9616f8d1dca224668a3f70cb2c1e19ecc15dc7
-rehearsal	u5-unregistered	8e7e2476db480324517be19dad9af0e8cd69c145 expect only: join-dangling-ref	-	record.commit: # ids that are not entities, e.g. kamp@c#: ok; scope records check 1; errors 1
+rehearsal	u5-unregistered	8e7e2476db480324517be19dad9af0e8cd69c145 expect only: join-dangling-ref\t-\trecord.commit: # ids that are not entities, e.g. kamp@c#: ok; scope records check 1; errors 1
 rehearsal	u5-unregistered: steps.tsv	7e5fd92b4e69119e78f757a09165b2cb9b2fff08618c569be06b2024d2c57895
 rehearsal	x1-unleased	2d23e24b01d941415e595e7e74c458cfd39c040d expect ledger-ref-unleased: ok; scope records check 1; errors 1
 rehearsal	x1-unleased: steps.tsv	6d26d49581066e16b79374fb507f575688f5ad7f5012657cb7d0eaaa2109fb2a
@@ -106,3 +110,5 @@ script	rehearsal/scripts/svc.sh	2dfbc3f17c47db3a0fcac8afc3486092bd20152a7f58d55e
 script	rehearsal/scripts/through.py	5588883535c833a27992f2e4d3035910d2b4f63eac2d8361e12c21465d78febd
 script	rehearsal/scripts/tool.mts	95748504b227ba6eeed59cb1a7511041c7f143fafdde4d1a28b43c45c98bbf39
 script	rehearsal/scripts/write-state.mts	219bec1048cf06ad09e5be2694ca05eab9ddedecbbaa6d706a82a9cdf7f7bbf2
+script	rehearsal/scripts/run-pr.sh, before (parts 2, 3, 4 and 6, the three controls, runs 1 and 2 of part 5; the row without a note: run 3 of part 5)	d44b58a5e5b6fe7c6a37cef925978d96413a76245da4f99edd10a38c9385f52f
+script	rehearsal/scripts/write-state.mts, before (the attempt of part 1 that stopped at 14:26Z; the row without a note: the one that went on)	c8565be7bb4e807b83f9d762b753c3b0f90e2674d7e1ecd437d63b0ddc882fff
