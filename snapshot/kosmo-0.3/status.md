@@ -37,7 +37,7 @@
 | kosmo/0.3/F02/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-f02-t04-close](../../progress/history/kosmo/2026-12-24-f02-t04-close.md) |
 | kosmo/0.3/F02/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f02-t05-close](../../progress/history/kosmo/2026-12-23-f02-t05-close.md) |
 | kosmo/0.3/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f03-t00-close](../../progress/history/kosmo/2026-12-24-f03-t00-close.md) |
-| kosmo/0.3/F03/T01 | IN PROGRESS | NOT RUN | 批 1（opened） |
+| kosmo/0.3/F03/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-26-f03-t01-start](../../progress/history/kosmo/2026-12-26-f03-t01-start.md) |
 | kosmo/0.3/F03/T02 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
@@ -99,7 +99,7 @@
 | OD-U159 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-late-findings-plan-change](../../progress/history/kosmo/2026-12-24-late-findings-plan-change.md) |
 | OD-U160 | 2026-12-26 | 恢复开新任务，活动位数改为 3（取代 OD-U139 的 6），新的任务会话开在项目会话所在的账号 | [2026-12-26-slots-and-kyklo-plan-change](../../progress/history/kosmo/2026-12-26-slots-and-kyklo-plan-change.md) |
 | OD-U161 | 2026-12-26 | 0.3 修，交给 kosmo/0.3/F05/T01，给它加一条判据 | [2026-12-26-slots-and-kyklo-plan-change](../../progress/history/kosmo/2026-12-26-slots-and-kyklo-plan-change.md) |
-| OD-U162 | 2026-12-26 | 留在一行，跟着光标左右滚动；负责人试用之后还可以改 | — |
+| OD-U162 | 2026-12-26 | 留在一行，跟着光标左右滚动；负责人试用之后还可以改 | [2026-12-26-f03-t01-start](../../progress/history/kosmo/2026-12-26-f03-t01-start.md) |
 
 ## 发现登记
 
