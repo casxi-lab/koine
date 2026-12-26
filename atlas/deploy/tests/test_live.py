@@ -5,6 +5,7 @@ and found again, nothing written) on the temporary PostgreSQL. Nothing sleeps to
 the server says when a page waits, when the thread that follows the ledger pauses and when a connection has
 ended, and every wait for one of them has a limit."""
 
+import hashlib
 import http.client
 import json
 import os
@@ -29,7 +30,7 @@ from atlas_server.store import Store
 
 from . import pg
 from .helpers import COMMIT, TOKEN, bundle_tar, contents
-from .test_ledger import LEDGER_TOKEN, PSYCOPG, SPEC, TASK, ev, open_ledger_on
+from .test_ledger import FIXTURES, LEDGER_TOKEN, PSYCOPG, SPEC, TASK, ev, open_ledger_on
 
 USER = {"X-authentik-username": "owner"}
 # Seconds for anything awaited here; reached only by a failure. Short enough that a run in which many cases reach
@@ -318,6 +319,78 @@ class Loading(LiveCase):
         self.assertEqual(got, {"build": COMMIT, "mark": s.load()["mark"], "events": [], "topics": {"other": 1}})
 
 
+class BoardPart(LiveCase):
+    """A load from the top with `view=board` (atlas_server/board_view.json)."""
+
+    def test_the_two_languages_cut_alike(self):
+        def part(events):
+            projection, last = L.replay(SPEC, events), events[-live.VIEW["events"]["last"]:]
+            return L.jcs({"projection": live.board_projection(projection),
+                          "recent": {"after": len(events) - len(last), "events": [live.board_event(e) for e in last]}})
+
+        def read(name):
+            return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+        wanted = read("board-view.json")
+        self.assertEqual(part(read("events.json")), wanted["events"])
+        self.assertEqual(hashlib.sha256(part(read("random.json")["events"]).encode()).hexdigest(), wanted["random"])
+
+    def test_from_the_top_and_then_the_events_whole(self):
+        ledger = Memory(3)
+        s = self.start(ledger)
+        a, whole = s.get("?view=board"), s.load()
+        self.assertEqual((a.status, a.headers["cache-control"]), (200, "private, no-store"))
+        self.assertEqual({k: v for k, v in a.value.items() if k not in ("projection", "recent")},
+                         {k: v for k, v in whole.items() if k != "projection"})
+        self.assertEqual(a.value["projection"], live.board_projection(whole["projection"]))
+        self.assertEqual(a.value["recent"], {"after": 0, "events": [live.board_event(e) for e in ledger.events]})
+        page = s.held(3, a.value["mark"])
+        ledger.append()
+        self.assertEqual(page.result(LIMIT).value["events"], ledger.events[3:])
+
+    def test_the_answer_without_it_is_what_it_was(self):
+        s = self.start(Memory(3))
+        s.get("?view=board")
+        value = s.load()
+        body, gz = s.hub.answer(None, None, False)
+        self.assertEqual((json.loads(body), gz), (value, False))
+        self.assertEqual(list(json.loads(body)), ["seq", "hash", "at", "spec", "projection", "build", "mark", "topics"])
+        self.assertEqual(body, json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+
+    def test_each_part_is_encoded_once_per_seq(self):
+        ledger = Memory(3)
+        s = self.start(ledger)
+        packed = {**USER, "Accept-Encoding": "gzip"}
+        first = s.get("?view=board", headers=packed)
+        self.assertEqual(first.headers["content-encoding"], "gzip")
+        s.hub.publish("other", {"n": 1})
+        second = s.get("?view=board")
+        self.assertEqual(second.value["topics"], {**first.value["topics"], "other": {"n": 1}})
+        self.assertEqual(ledger.states, 1)
+        for _ in range(2):  # the two are kept side by side
+            s.load()
+            s.get("?view=board")
+        self.assertEqual(ledger.states, 2)
+        ledger.append()
+        self.assertEqual((s.get("?view=board").value["seq"], ledger.states), (4, 3))
+
+    def test_the_last_events_also_from_the_store(self):
+        ledger = Memory(8)
+        s = self.start(ledger, keep=3)  # fewer than the answer has
+        with mock.patch.dict(live.VIEW["events"], {"last": 5}):
+            got = s.get("?view=board").value["recent"]
+        self.assertEqual((got["after"], [e["seq"] for e in got["events"]]), (3, [4, 5, 6, 7, 8]))
+
+    def test_an_empty_ledger_and_none(self):
+        value = self.start(Memory()).get("?view=board").value
+        self.assertEqual((value["seq"], value["at"], value["recent"]), (0, None, {"after": 0, "events": []}))
+        self.assertEqual(value["projection"], L.empty_projection())
+
+    def test_without_a_ledger(self):
+        s = self.start()
+        self.assertEqual(s.get("?view=board").value, s.load())
+
+
 class Following(LiveCase):
     def test_events_stored_before_and_during_the_wait(self):
         ledger = Memory(3)
@@ -479,7 +552,7 @@ class Refusals(LiveCase):
                 self.assertEqual((a.status, a.headers["allow"]), (405, "GET"))
         for query in ("?after=", "?after=-1", "?after=+1", "?after=1.0", "?after=x", "?after=1_0", "?after=%D9%A3",
                       "?after=" + "9" * 5000, "?after=1&after=1", "?after=1&mark=a&mark=a", "?mark=a", "?after=1&timeout=3",
-                      "?after", "?x"):
+                      "?after", "?x", "?view", "?view=", "?view=x", "?view=board&view=board", "?view=board&after=1", "?view=board&mark=a"):
             with self.subTest(query[:30]):
                 a = s.get(query)
                 self.assertEqual((a.status, set(a.value)), (400, {"error"}))

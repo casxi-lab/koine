@@ -34,7 +34,7 @@ RUN python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-c
 WORKDIR /app
 COPY deploy/atlas_server/ atlas_server/
 COPY dist/ site/
-RUN test -f site/index.html && test ! -e site/data && test -f atlas_server/ledger_spec.json \
+RUN test -f site/index.html && test ! -e site/data && test -f atlas_server/ledger_spec.json && test -f atlas_server/board_view.json \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
     && mkdir /data && chown 10001:10001 /data
 

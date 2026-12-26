@@ -9,7 +9,8 @@ import './index.css';
 // Colour tokens and the theme before the first render (index.html already set data-theme).
 injectTokens();
 initTheme();
-// Start fetching core.json in parallel with the first page module.
+// Start fetching the bundle (on a phone at first the little of it that the overview and the board need) in parallel with the
+// first page module.
 void atlasResource.load().catch(() => {});
 // Then follow what is new since (src/data/live.ts).
 startLive();

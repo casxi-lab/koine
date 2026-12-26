@@ -1547,8 +1547,8 @@ npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main
   the same path, one change ahead, in a copy in the work directory. Each is read by a session that goes on from the last
   merge, and the steps are divided among the shards after the merges. No branch has the commits, but they are written to
   the repositories read, so `CASXI_REPOS` names clones of its own.
-- Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json` and `manifest.json`,
-  and with it the SHA-256 the manifest gives of `core.json`.
+- Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json`, `docs/board.json` and
+  `manifest.json`, and with it the SHA-256 the manifest gives of the first two.
 - One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
   and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
   `to_s`), how many entities, edges, diagnostics and files differ (moved items count: both sides read one input), and
@@ -4422,7 +4422,7 @@ An open page follows the ledger and a few facts beside it without loading again 
   until there is something new.
 - The page's side is `src/data/live.ts`: it loads the projection and the topics once from the top, applies
   the events that follow with `applyEvent`, and gives out one immutable snapshot per answer (`useLive()`:
-  `phase`, `since`, `heard`, `build`, `stale`, `seq`, `hash`, `at`, `spec`, `projection`, `recent`,
+  `phase`, `since`, `heard`, `build`, `stale`, `seq`, `hash`, `at`, `spec`, `projection`, `recent`, `part`,
   `topics`; an older snapshot never changes). `recent` is the last events, 500 at most, for what the
   projection does not keep (the event a fact comes from, a pending claim, a rejection): right after a load
   from the top the page asks for those before it, three times at most with an ordinary request between two;
@@ -4435,7 +4435,8 @@ An open page follows the ledger and a few facts beside it without loading again 
   (`build`) changed; `stale` then says that the page itself is an older one. An expired login ends it, and
   the page stays; a 404 before any answer (a server without the path) ends it too. The module takes the
   network, the clock and the page's visibility as arguments; `src/data/live-site.ts` gives it the browser's
-  and starts the site's one channel once `core.json` is in.
+  and starts the site's one channel once `core.json` is in; [on a phone](#the-first-screen-of-a-phone) that begins
+  with the board's `part` of the ledger, at once.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
   of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark,
   [the board of the overview](#the-board-of-the-overview), [the progress board](#the-progress-board),
@@ -4468,6 +4469,40 @@ Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tes
 same state, that of the sample), `tests/site/pusher-status.test.ts`, `e2e/live.spec.ts` and
 `deploy/tests/test_live.py` (the server's side).
 
+### The first screen of a phone
+
+Where a phone opens the overview or the board as it is now, the site begins with little (koine/0.4/A01/T02 D4): the file
+`docs/board.json` for `core.json`, and `GET /api/live?view=board` for the whole ledger. Compressed the two are some 60 KB,
+where the whole is about 7 MB. Whether it does is asked once, at the start (`beginsSmall` in `src/data/bundle.ts`): the
+width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
+
+- `docs/board.json` is a `Core` with fewer entities and fewer fields of each, made of the `core.json` of the same bundle by
+  `extractor/board-file.ts`, whose head says what is in it. It grows with the tasks that are not finished, whose budget and
+  criteria the next step is worked out from; a finished one is a title. It has no finding, so that a rejected disposition of
+  one is said among the alerts without a link until the whole is in. At the same commits it is the same on another day but
+  for `generatedAt`: which tasks were closed today the page says, and the file has those of the 48 hours before the last one
+  that was closed. No text shard, though it lies beside them.
+- The answer of `view=board` has of the projection what the board and the overview read, and the last events with it
+  ([deploy/README.md](deploy/README.md#server)). The events that follow come whole and are applied to that part as to the
+  whole, but for one that opens a finding again which the part leaves out for being settled (`finding.reopen`, a corrected
+  `finding.open`): the page then loads the part again.
+- The board says all it says from the whole. The overview has the strip, 待你决定 and the project cards, these without
+  the next checkpoint and the last changes; what the whole alone can say is not drawn as 0: in its place stands what is
+  missing, with the button 显示其余内容. The first screen is drawn once: it waits for the first answer of the channel, four
+  seconds at most.
+- The whole of both is loaded when another page, the search or 截至 is opened, the button is pressed or the window gets
+  the width of a desktop, and then stays. Until it is in, the overview and the board stay as they are. Every other page is
+  drawn when the bundle is in, and has the ledger when the whole of that is: the part would tell it that there are no findings
+  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`). The bars around the page and the
+  upper half of 待你决定 go by the part meanwhile, so that where the whole cannot be had the strip has a later seq than the page.
+- Where one half cannot be had (a bundle without the file, one of another `schema`, a file that cannot be read, a server that
+  answers `400`), the page loads the whole of both. An expired login goes to the login page as ever.
+
+Tests: `tests/site/board-part.test.ts` (the board, the columns and the alerts are the same from the little as from the
+whole, wherever in the ledger a page began), `tests/site/small-start.test.ts` (when it begins so, and each half that cannot be had),
+`tests/site/live.test.ts` (the part, and the change to the whole), `tests/join/fixture-bundle.test.ts`,
+`deploy/tests/test_live.py` and `e2e/phone.spec.ts` (what is asked for and how much it is).
+
 ### The board of the overview
 
 The overview (`/`) says at its top what is wrong now, what waits for the owner and where each task in progress
@@ -4497,11 +4532,13 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   waits for, and has a rule of its own.
 - The cards for what the project's session does (a gate to pass, a task to begin or to close, a batch to open) stay in
   待你决定, since the owner may say when; the number beside the title leaves them and the questions that can wait out
-  (`forOwner`). Where that is 0, a line above the cards of the overview says who does them.
+  (`forOwner`). Where that is 0, a line above the cards of the overview says who does them. The same number is on the cell
+  待你决定 of a phone's bottom bar (`src/shell/Waiting.tsx`), but for 0. Without a ledger to read there is neither number
+  nor line, which would say that nothing waits.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
-  last, so that many old ones hide nothing.
+  last and as they were asked, so that many old ones hide nothing.
 - A batch whose review started a round past its limit (`write-stop`, [Active slots and the next
   step](#active-slots-and-the-next-step)) has 超过上限 after its phase.
 - A task is in progress from its effective start to its close. One with a single record is too once its
@@ -4584,12 +4621,14 @@ gives those events and `src/views/timeline/LiveFeed.tsx` lists them with the bun
   no project until the bundle has it.
 
 `/decisions` is 待你决定: on top every card of the overview's 待你决定, by the four groups (`LiveAsks`, `whole`), and below them
-决定清单, the decisions the bundle has. On a past day there is only the list.
+决定清单, the decisions the bundle has. On a past day there is only the list. Of its cards, more than a thousand, only those
+near the screen are drawn, and the headings of all its groups (`VirtualList`, `keepGroups`). Above it the questions that can
+wait are twenty until the reader asks for the rest.
 
 Tests: `tests/site/happenings.test.ts` (each class once, what the bundle has already, the phases of a batch, the 24 hours, an
 older server), `tests/site/board.test.ts` (the cards), `e2e/progress-board.spec.ts` (an event, a pull request and its checks
-come into the open timeline, also past midnight; a merge to approve comes into 待你决定, and its checks change), `e2e/timeline.spec.ts` and
-`deploy/tests/test_signals.py` (the topic).
+come into the open timeline, also past midnight; a merge to approve comes into 待你决定, and its checks change), `e2e/timeline.spec.ts`,
+`e2e/phone.spec.ts` (a thousand decisions) and `deploy/tests/test_signals.py` (the topic).
 
 ### The pages of a project and a version
 

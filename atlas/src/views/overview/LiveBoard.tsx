@@ -31,7 +31,7 @@ export function LiveTop() {
   );
 }
 
-export function LiveCards({ summaries, asOf, period }: { summaries: ProjectSummary[]; asOf?: Day; period: PagePeriod }) {
+export function LiveCards({ summaries, asOf, period, brief }: { summaries: ProjectSummary[]; asOf?: Day; period: PagePeriod; brief?: boolean }) {
   const atlas = useAtlas();
   const live = useDeferredValue(useLive());
   const at = asOf ? atlas : liveAtlas(atlas, live);
@@ -40,7 +40,7 @@ export function LiveCards({ summaries, asOf, period }: { summaries: ProjectSumma
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       {shown.map((s, i) => (
         <Reveal key={s.project.id} index={i} className="h-full">
-          <ProjectCard summary={s} asOf={asOf} period={period} live={projectNow(atlas, asOf ? null : live, s.project.id)} />
+          <ProjectCard summary={s} asOf={asOf} period={period} live={projectNow(atlas, asOf ? null : live, s.project.id)} brief={brief} />
         </Reveal>
       ))}
     </div>

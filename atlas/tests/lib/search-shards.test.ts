@@ -289,7 +289,7 @@ describe('the bundle writer', () => {
   const entities = CASES.map(([x]) => x);
   const docs = entities.filter(x => x.kind !== 'criterion').map(x => doc(x.id, x.kind, `${x.id} 的正文`));
   const output = (shards: JoinOutput['shards'] = { 'misc-0': { 'docs/a.md': '正文' } }): JoinOutput => ({
-    core: { schema: 1, entities: [] } as unknown as JoinOutput['core'],
+    core: { schema: 1, entities: [], diagnostics: [] } as unknown as JoinOutput['core'],
     timeline: { commits: [], events: [], burnup: {} },
     backlinks: {},
     searchDocs: docs,

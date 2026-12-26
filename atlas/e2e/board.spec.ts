@@ -8,15 +8,12 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { ACTIVE_PROJECTS, configureProjects } from '../shared/config.ts';
-import { replay } from '../shared/ledger/projection.ts';
-import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import type { Core, Doc, OwnerDecision } from '../shared/model.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
-import { after, BUILD, Channel, mark } from './channel.ts';
-import { expect, quiet, test } from './quiet.ts';
+import { after, BUILD, mark, openWith } from './channel.ts';
+import { expect, quiet, rest, test } from './quiet.ts';
 
 const read = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
-const spec = read<LedgerSpec>('tests/fixtures/ledger/spec.json');
 let coreCache: Core | undefined;
 const core = () => (coreCache ??= read<Core>('public/data/core.json'));
 const titleOf = (id: string) => core().entities.find(e => e.id === id)!.title;
@@ -67,19 +64,13 @@ const topics = () => ({
 
 /** A page after it has loaded the ledger, and its last events too. `also`: the stage switched beside the bundle's own. */
 async function follow(page: Page, path = '/', facts: Record<string, unknown> = topics(), also = [{ project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }]) {
-  await page.route('**/data/core.json', async route => {
-    const response = await route.fetch();
-    const served = (await response.json()) as Core;
-    const switched = [...served.ledger!.switched, ...also];
-    const lag = { level: 'info', code: 'ledger-export-lag', message: 'the export is reconciled through 00000000' };
-    await route.fulfill({ response, json: { ...served, ledger: { ...served.ledger, switched }, diagnostics: [...served.diagnostics.filter(d => d.code !== lag.code), lag] } });
+  const channel = await openWith(page, path, {
+    events: events.slice(0, HEAD), topics: facts,
+    core: served => {
+      const lag = { level: 'info' as const, code: 'ledger-export-lag', message: 'the export is reconciled through 00000000' };
+      return { ...served, ledger: { ...served.ledger!, switched: [...served.ledger!.switched, ...also] }, diagnostics: [...served.diagnostics.filter(d => d.code !== lag.code), lag] };
+    },
   });
-  const channel = new Channel();
-  await channel.open(page);
-  await page.goto(path);
-  const held = events.slice(0, HEAD), last = held[HEAD - 1];
-  await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics: facts, seq: HEAD, hash: last.hash, at: last.at, spec, projection: replay(spec, held) } });
-  await (await channel.asked(after(0))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: held } });
   await quiet(page);
   return channel;
 }
@@ -281,6 +272,7 @@ for (const theme of ['light', 'dark']) {
 
 test('the rest of the overview: freshness, a card per active project, stages and registers', async ({ page }) => {
   await follow(page);
+  await rest(page);
   const fresh = page.getByTestId('freshness');
   await expect(fresh).toContainText('casxi-build');
   await expect(fresh.locator('a[href*="/commit/"]').first()).toHaveText(/^[0-9a-f]{7}$/);
@@ -329,13 +321,19 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   // Whether the bundle itself has an export that lags is not this case's matter.
   await expect(page.getByTestId('alerts')).toContainText('还不知道 Mac 在不在线 · 还没有读到台账 · PR 与 CI 还没有接上');
   await expect(page.getByTestId('asks')).toContainText('读不到台账，只列数据包里还开着的决定');
+  // How many wait for the owner to act is not known, which is not to say that there are none.
+  await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('待你决定');
+  await expect(page.getByTestId('asks')).not.toContainText('现在没有急着要你动手的');
+  await expect(page.getByTestId('waiting')).toHaveCount(0);
   await expect(page.locator('[data-ask]')).toHaveCount(Math.min(bundleAsks([]).length, 3));
   await expect(page.getByTestId('live-rows')).toHaveCount(0);
   await expect(page.locator('[data-project-card] [data-slot]').first()).toBeVisible();
+  await page.goto('/decisions');
+  await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('现在等你的');
 });
 
 test('on a past day nothing is live', async ({ page }) => {
   await follow(page, '/?asof=2026-11-11');
   await expect(page.locator('[data-project-card]').first()).toBeVisible();
-  for (const block of ['alerts', 'asks', 'live-rows']) await expect(page.getByTestId(block)).toHaveCount(0);
+  for (const block of ['alerts', 'asks', 'live-rows', 'waiting']) await expect(page.getByTestId(block)).toHaveCount(0);
 });

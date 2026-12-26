@@ -106,6 +106,9 @@ def checks(pages, upload, hooks, token, secret, commit, container):
                                    and live["topics"] == {"status": json.loads(body), "github": {"state": "empty"},
                                                        "sessions": {"state": "unknown"}}
                                    and (commit is None or live["build"] == commit))
+    # The same without a ledger. Its table (board_view.json) the server reads at its start.
+    status, _, part = request(pages + "/api/live?view=board", headers=USER)
+    out["the board's part of live"] = status == 200 and set(json.loads(part)) == set(live)
     status, h, _ = request(pages + "/manifest.webmanifest")
     out["manifest without the outpost header"] = status == 200 and h.get("content-type") == "application/manifest+json"
     status, h, index = request(pages + "/", headers=USER)

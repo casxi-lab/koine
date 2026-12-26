@@ -36,6 +36,7 @@ import { parseArgs } from 'node:util';
 import { diffBundles, formatDiff, type BundleDiff, type DiffSection } from '../diff/compare.ts';
 import { ledgerPin } from '../diff/ledger.ts';
 import { extractInChild, syncArgs, type Side } from '../diff/main.ts';
+import { BOARD_FILE } from '../extractor/board-file.ts';
 import { BUILD } from '../extractor/lib/context.ts';
 import { isEntryPoint } from '../extractor/lib/entry.ts';
 import { GitRepo } from '../extractor/lib/git.ts';
@@ -173,13 +174,13 @@ async function bundleOf(session: Session, opts: RunOptions, out: string): Promis
 }
 
 /**
- * A file of the bundle in `dir` without the time the bundle was made at: the `generatedAt` of core.json (its own is
- * the first there) and of manifest.json, and the SHA-256 of core.json the manifest gives.
+ * A file of the bundle in `dir` without the time the bundle was made at: the `generatedAt` of core.json and of
+ * docs/board.json (their own is the first there) and of manifest.json, and the SHA-256 of these two the manifest gives.
  */
 async function timelessText(dir: string, file: string): Promise<string> {
   const text = await readFile(join(dir, file), 'utf8');
-  if (file !== 'core.json' && file !== 'manifest.json') return text;
-  return text.replace(/("generatedAt": ?)"[^"]*"/, '$1""').replace(/("file": "core\.json",\s*"bytes": \d+,\s*"sha256": )"[0-9a-f]{64}"/, '$1""');
+  if (!['core.json', BOARD_FILE, 'manifest.json'].includes(file)) return text;
+  return text.replace(/("generatedAt": ?)"[^"]*"/, '$1""').replace(/("file": "(?:core|docs\/board)\.json",\s*"bytes": \d+,\s*"sha256": )"[0-9a-f]{64}"/g, '$1""');
 }
 
 /** The SHA-256 of every file of the bundle in `dir` (`timelessText`), by its path there. */

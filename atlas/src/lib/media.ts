@@ -14,7 +14,8 @@ export function useMediaQuery(query: string): boolean {
 }
 
 /** Desktop layout (sidebar, side panels) from 768 px; phones get the bottom navigation and sheets. */
-export const useIsDesktop = () => useMediaQuery('(min-width: 768px)');
+export const DESKTOP = '(min-width: 768px)';
+export const useIsDesktop = () => useMediaQuery(DESKTOP);
 
 /** True when the primary pointer can hover (hover cards make sense). */
 export const useCanHover = () => useMediaQuery('(hover: hover) and (pointer: fine)');
