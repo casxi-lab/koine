@@ -98,7 +98,7 @@
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F08/T02 | IN PROGRESS | NOT RUN | D1–D6 勾选；批 1（recording）；[2026-12-26-f08-t02-batch1](../../progress/history/kalyx/2026-12-26-f08-t02-batch1.md) |
+| kalyx/0.3/F08/T02 | IN PROGRESS | NOT RUN | D1–D6 勾选；批 2（opened）；[2026-12-26-f08-t02-batch1](../../progress/history/kalyx/2026-12-26-f08-t02-batch1.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -232,7 +232,7 @@
 | OD-C147 | 2026-12-26 | 由 6 改为 3，即刻生效；在做的照旧做完 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
 | OD-C148 | 2026-12-26 | 陈述侧估计改为 1,200 行（拆版线 1,800，上限 3,000），第一个 PR 过 1,250 行先说明原因；共用判据 SP 补一句：最后删旧的 PR 可以连带改导入、命名空间与说明；由 `kalyx/0.3/V01/T03` 起草计划变更，审过就合 | [2026-12-26-od-c148-plan-change](../../progress/history/kalyx/2026-12-26-od-c148-plan-change.md) |
 | OD-C149 | 2026-12-26 | 新规格 `mkProduct` 的定义不改，说明里写明两种错误同时在时库报的可以是另一种；另登一条低级发现 | — |
-| OD-C150 | 2026-12-26 | 0.3 做：由 `kalyx/0.3/F08/T02` 用第二个 PR 做“第一次尝试先用低精度判条件”，连同记住没有值的绑定；范围由计划变更补上，审过就合 | — |
+| OD-C150 | 2026-12-26 | 0.3 做：由 `kalyx/0.3/F08/T02` 用第二个 PR 做“第一次尝试先用低精度判条件”，连同记住没有值的绑定；范围由计划变更补上，审过就合 | [2026-12-26-od-c150-plan-change](../../progress/history/kalyx/2026-12-26-od-c150-plan-change.md) |
 
 ## 发现登记
 
