@@ -249,7 +249,12 @@ test('待你决定 with a thousand decisions draws those near the screen, reache
   const list = page.getByTestId('od-list'), cards = page.getByTestId('od-card');
   await expect(cards.first()).toBeVisible();
   await expect(page.getByTestId('od-count')).toContainText(`/ ${like.length + DECISIONS} 项`);
-  expect(await cards.count()).toBeLessThanOrEqual(60);
+  // Of the page: half of the decisions are open, and so are questions of the part above the list too.
+  const drawn = page.locator('[data-ask], [data-testid="od-card"]');
+  expect(await drawn.count()).toBeLessThanOrEqual(60);
+  const questions = page.locator('[data-ask-group="4"]');
+  await expect(questions.locator('[data-ask]')).toHaveCount(20);
+  await expect(questions.getByRole('button', { name: /^另有 \d+ 个$/ })).toBeVisible();
 
   // The last of all: after the two headings, which are there wherever the reader is.
   const last = list.locator(`[data-index="${like.length + DECISIONS + 2 - 1}"]`).getByTestId('od-card');
@@ -257,7 +262,7 @@ test('待你决定 with a thousand decisions draws those near the screen, reache
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
     return last.isVisible();
   }).toBe(true);
-  expect(await cards.count()).toBeLessThanOrEqual(60);
+  expect(await drawn.count()).toBeLessThanOrEqual(60);
   await expect(list.getByRole('heading', { level: 3 })).toHaveCount(2);
 
   // In the middle: a card that opens pushes the next one down and stays where it is.

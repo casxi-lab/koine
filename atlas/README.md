@@ -4619,7 +4619,8 @@ gives those events and `src/views/timeline/LiveFeed.tsx` lists them with the bun
 
 `/decisions` is 待你决定: on top every card of the overview's 待你决定, by the four groups (`LiveAsks`, `whole`), and below them
 决定清单, the decisions the bundle has. On a past day there is only the list. Of its cards, more than a thousand, only those
-near the screen are drawn, and the headings of all its groups (`VirtualList`, `keepGroups`).
+near the screen are drawn, and the headings of all its groups (`VirtualList`, `keepGroups`). Above it the questions that can
+wait are twenty until the reader asks for the rest.
 
 Tests: `tests/site/happenings.test.ts` (each class once, what the bundle has already, the phases of a batch, the 24 hours, an
 older server), `tests/site/board.test.ts` (the cards), `e2e/progress-board.spec.ts` (an event, a pull request and its checks

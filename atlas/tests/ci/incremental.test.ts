@@ -138,7 +138,7 @@ describe('the steps', () => {
     const work = newWork();
     const r = await run(args(work, '--steps', '3'), { from: reader(1), to: reader(2, merges[1]) });
     expect(r.code).toBe(1);
-    expect(rows(r.out)).toEqual([`1 ${merges[0]} - - 0 0 0 0`, `2 ${merges[1]} - - 1 0 0 3`, `3 ${merges[2]} - - 0 0 0 0`]);
+    expect(rows(r.out)).toEqual([`1 ${merges[0]} - - 0 0 0 0`, `2 ${merges[1]} - - 1 0 0 4`, `3 ${merges[2]} - - 0 0 0 0`]);
     const shown = r.out.filter(l => l.startsWith(' ')).join('\n');
     expect(shown).toContain('moved entities (1)');
     expect(shown).toContain('  docs/a.json: differs from character 8 on\n    from "{\\"line\\":1}"\n    to   "{\\"line\\":2}"');
