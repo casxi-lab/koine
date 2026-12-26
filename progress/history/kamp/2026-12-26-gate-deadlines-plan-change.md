@@ -25,7 +25,7 @@ reviews: [{round: 1, role: review, commit: koine@fa8ef235b, verdict: changes, sh
 
 | 发现 | 跟到什么算完 | 解除条件 | 最晚 | 对方一侧 |
 | --- | --- | --- | --- | --- |
-| WD-63 正式的分界 ADR 合入 | ADR 合入 koine main，告知 kalyx、kosmo、kyklo | kyklo 可以公开的整理稿交来，或 kosmo 0.3 过门（近路要它），或 kalyx 0.6 开始实例化，先到者 | kalyx 0.7 实例化之前（硬）；走 kosmo 主机版本的近路时，krepi 0.2 实例化之前（软） | [kalyx 目标全集](../../../plans/kalyx-target-scope.md) 0.7 的前提；kosmo 的 UD-195。kyklo 的整理稿还没有查到登记，已问它的项目会话 |
+| WD-63 正式的分界 ADR 合入 | ADR 合入 koine main，告知 kalyx、kosmo、kyklo | kyklo 可以公开的整理稿交来，或 kosmo 0.3 过门（近路要它），或 kalyx 0.6 开始实例化，先到者 | kalyx 0.7 实例化之前（硬）；走 kosmo 主机版本的近路时，krepi 0.2 实例化之前（软） | [kalyx 目标全集](../../../plans/kalyx-target-scope.md) 0.7 的前提；kosmo 的 UD-195；kyklo 的整理稿就是 `kyklo/0.1/C00/T00` D1 要交的 `docs/proposals/kyklo-boundary-entries.md`，含七条的“怎样检查”、次序表与译表，现在没有日期（kyklo 的项目会话 2026-12-26 答） |
 | WD-64 坐标平面的两条必需项（kosmo-7 之一、之二） | kosmo 的任务判据写有这两条，记下任务号与判据号；第一条随主机版本先做的，先记那一处，两条都有了才算完 | 那一版，或先放图层宿主的主机版本，实例化草稿出来；在它合并之前核对 | 那一版实例化时（硬） | kosmo 的 UD-197、UD-195 |
 | WD-65 数据应用与金融各归哪个组件（data-1 的第一件，Q-C14） | 负责人定下，告知 kalyx、kosmo、kyklo | kalyx 0.6 开始实例化 | 照 B69，kalyx 0.6 实例化之前问；硬期限是金融在 kalyx 0.7、两样在 kosmo 结构化数学版实例化之前 | kosmo 的 OD-U07 |
 
