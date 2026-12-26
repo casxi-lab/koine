@@ -50,6 +50,7 @@ import { configureIds, idKeys } from '../shared/ids.ts';
 import type { BundleIds, Checkpoint, Diagnostic, Entity, LedgerReview, Milestone, Task, Time, Version } from '../shared/model.ts';
 import { checkTaskArtifacts, gitArtifacts } from './artifacts.ts';
 import { buildDiffList, diffListCounts, diffListTsv, type DiffRow } from './diff-list.ts';
+import { BOARD_FILE } from './board-file.ts';
 import { bareRefGate } from './gate.ts';
 import { specGate } from './spec-gate.ts';
 import { BUILD, createContext, diag, sourceRef, type ExtractCtx } from './lib/context.ts';
@@ -535,8 +536,8 @@ export async function sync(argv: readonly string[], env: NodeJS.ProcessEnv = pro
       for (const line of linkCounts) console.log(`  ${line}`);
     }
     console.log('\nfiles:');
-    for (const f of manifest.files.filter(f => !f.file.startsWith('docs/'))) console.log(`  ${f.file.padEnd(16)} ${kb(f.bytes)}`);
-    const shardFiles = manifest.files.filter(f => f.file.startsWith('docs/'));
+    const shardFiles = manifest.files.filter(f => f.file.startsWith('docs/') && f.file !== BOARD_FILE);
+    for (const f of manifest.files.filter(f => !shardFiles.includes(f))) console.log(`  ${f.file.padEnd(16)} ${kb(f.bytes)}`);
     console.log(`  docs/*.json      ${kb(shardFiles.reduce((s, f) => s + f.bytes, 0))} in ${shardFiles.length} shards`);
     console.log(`  total            ${kb(manifest.files.reduce((s, f) => s + f.bytes, 0))}`);
     console.log('\ndiagnostics:');

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Core, Entity } from '../shared/model.ts';
-import { expect, quiet, test } from './quiet.ts';
+import { expect, quiet, rest, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
@@ -454,6 +454,7 @@ test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }
   const blocked = tasks.filter(t => t.work === 'BLOCKED' && current.has(t.version)).length;
   await page.goto('/');
   await settle(page);
+  await rest(page);
   const tile = page.locator('[data-kpi="blocked"]');
   await expect(tile).toHaveAttribute('href', /\/tasks\?blocked=1&v=/);
   await expect(tile).toContainText(String(blocked));

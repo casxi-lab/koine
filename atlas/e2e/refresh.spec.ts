@@ -27,7 +27,7 @@ test('the same data: says it is current', async ({ page }) => {
 test('newer data: marked, and the click reloads the page', async ({ page }) => {
   const button = await open(page, route => route.fulfill({ json: status(NEWER) }));
   await expect(button).toHaveAccessibleName('刷新（有新数据）');
-  const reloaded = page.waitForRequest(/\/data\/core\.json/);
+  const reloaded = page.waitForRequest(/\/data\/(core|docs\/board)\.json/); // a phone's first file is the second
   await button.click();
   await reloaded;
   await expect(page.locator('main h1').first()).toBeVisible();

@@ -1,17 +1,22 @@
 // React hooks over the bundle. Components under <DataGate> can rely on useAtlas() being ready.
 
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import type { Backlinks, Doc, DocShard, Edge, Entity, EntityId, Timeline } from '@shared/model';
 import type { Atlas } from './atlas';
 import {
-  atlasResource, backlinksResource, shardResource, timelineResource, useResource,
+  atlasResource, backlinksResource, shardResource, timelineResource, useResource, wholeResource,
   type Resource, type ResourceState,
 } from './bundle';
 import { resolveDoc } from './docs';
 
-/** Loading state of core.json (for the data gate and error screens). */
+/** Loading state of the bundle (for the data gate and error screens). */
 export function useAtlasState(): ResourceState<Atlas> {
   return useResource(atlasResource);
+}
+
+/** Loading state of the whole bundle, which this does not load: `idle` while a phone has begun with little (SMALL). */
+export function useWhole(): ResourceState<Atlas> {
+  return useSyncExternalStore(wholeResource.subscribe, wholeResource.get, wholeResource.get);
 }
 
 /** The loaded atlas. Only call below <DataGate> (it renders children once core.json is ready). */
@@ -63,9 +68,12 @@ export function useBacklinks(id: EntityId | undefined): Loadable<Backlinks[strin
 }
 
 const EMPTY_TIMELINE: Timeline = { commits: [], events: [], burnup: {} };
+const NO_TIMELINE_STATE: ResourceState<Timeline> = { status: 'loading' };
+const NO_TIMELINE: Resource<Timeline> = { get: () => NO_TIMELINE_STATE, load: () => Promise.resolve(EMPTY_TIMELINE), subscribe: () => () => {} };
 
-export function useTimeline(): Loadable<Timeline> {
-  const s = useResource(timelineResource);
+/** `wanted` false: not loaded, and `loading`. */
+export function useTimeline(wanted = true): Loadable<Timeline> {
+  const s = useResource(wanted ? timelineResource : NO_TIMELINE);
   return useMemo(() => loadable(s, t => t, EMPTY_TIMELINE), [s]);
 }
 

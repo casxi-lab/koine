@@ -1,6 +1,7 @@
 // Bundle writer: public/data/{core,timeline,backlinks,search,manifest}.json and docs/<shard>.json,
 // the shards being those of the document text (sources/docs.ts) and the search shards
-// (docs/search-<name>.json, search-shards.ts), whose manifest is search.json.
+// (docs/search-<name>.json, search-shards.ts), whose manifest is search.json. Beside them lies docs/board.json,
+// which is no shard: what of core.json a phone's first screen reads (board-file.ts).
 //
 // The directory's previous contents are removed first (it may hold the fixture bundle or shards
 // of an earlier run). Files are compact JSON; manifest.json lists every other file with its size
@@ -11,6 +12,7 @@
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { RepoInfo, Time } from '../shared/model.ts';
+import { BOARD_FILE, boardFile } from './board-file.ts';
 import type { JoinOutput } from './join.ts';
 import { BundleFiles, digestFile } from './lib/bundle-files.ts';
 
@@ -44,7 +46,8 @@ export async function clearDir(dir: string): Promise<void> {
 export async function writeBundle(dir: string, out: JoinOutput, meta: { generatedAt: Time; repos: RepoInfo[] }, last = new BundleFiles()): Promise<Manifest> {
   await clearDir(dir);
   await mkdir(join(dir, 'docs'), { recursive: true });
-  const shards: [string, unknown][] = [
+  const docs: [string, unknown][] = [
+    [BOARD_FILE, boardFile(out.core)],
     ...Object.keys(out.shards).map(name => [`docs/${name}.json`, out.shards[name]] as [string, unknown]),
     ...out.searchShards.manifest.shards.map((s, i) => [s.file, out.searchShards.docs[i]] as [string, unknown]),
   ];
@@ -53,7 +56,7 @@ export async function writeBundle(dir: string, out: JoinOutput, meta: { generate
     ['timeline.json', out.timeline],
     ['backlinks.json', out.backlinks],
     ['search.json', out.searchShards.manifest],
-    ...shards.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    ...docs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ];
   const twice = files.find(([file], i) => files.findIndex(([f]) => f === file) !== i);
   if (twice) throw new Error(`two files of the bundle are ${twice[0]}`);

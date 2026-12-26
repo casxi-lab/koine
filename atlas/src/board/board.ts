@@ -60,11 +60,12 @@ export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 
  */
 export const forOwner = (asks: readonly Ask[]): number => asks.filter(a => askGroup(a) === 1).length;
 
-/** The order of two cards: by group; in the first the one that has waited longest, else by class and project. */
+/** The order of two cards: by group; in the first the one that has waited longest, else by class and project, questions then as they were asked. */
 function inTurn(a: Ask, b: Ask): number {
   const g = askGroup(a);
   const waited = ({ source }: Ask) => source.ledger?.seq ?? Number.MAX_SAFE_INTEGER;
-  return g - askGroup(b) || (g === 1 ? waited(a) - waited(b) : ASK_KINDS.indexOf(a.kind) - ASK_KINDS.indexOf(b.kind)) || order(a.project) - order(b.project);
+  return g - askGroup(b) || (g === 1 ? waited(a) - waited(b) : ASK_KINDS.indexOf(a.kind) - ASK_KINDS.indexOf(b.kind)) || order(a.project) - order(b.project)
+    || (a.kind === 'answer' ? waited(a) - waited(b) : 0);
 }
 
 export interface Row {

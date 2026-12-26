@@ -3,6 +3,7 @@
 // Chromium does not always tell the page that the request for a worker's script has ended, though the worker
 // runs. The requests are counted from before the first navigation, by the `test` of this file: a spec that
 // waits with `quiet` takes its `test` and `expect` from here.
+// `rest(page)`: the whole overview, also on a phone, which begins with the first part of it.
 
 import { expect, test as base, type Page, type Request } from '@playwright/test';
 
@@ -45,6 +46,15 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+/** On a phone, press the button that stands for the rest of the overview (src/pages/OverviewPage.tsx) and wait until it is there; nothing to do elsewhere. */
+export async function rest(page: Page): Promise<void> {
+  const button = page.getByTestId('overview-rest').getByRole('button');
+  if ((await button.count()) === 0) return;
+  await button.click();
+  await expect(button).toHaveCount(0);
+  await quiet(page);
+}
 
 export async function quiet(page: Page): Promise<void> {
   const t = traffic.get(page);

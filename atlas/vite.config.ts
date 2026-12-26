@@ -41,7 +41,7 @@ function noLive(): Plugin {
       res.setHeader('Cache-Control', 'private, no-store');
       res.end(JSON.stringify({ build: 'dev', mark, topics: {}, ...value }));
     };
-    if (!query) return send({});
+    if (!query || query === 'view=board') return send({}); // a load from the top
     const timer = setTimeout(() => send({ events: [] }), LIVE_WAIT);
     res.on('close', () => clearTimeout(timer)); // the page left, or the answer is sent
   };

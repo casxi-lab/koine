@@ -21,7 +21,7 @@ data (the bundles and the run table).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
@@ -60,8 +60,9 @@ means a login. `GET` and `HEAD` only.
 - `/api/live`: the ledger's new events and the changed topics, for a page that stays open
   (its own paragraph below); `GET` only.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
-  `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards and the search
-  shards `docs/search-<name>.json`, whose manifest `search.json` is), `404` before the first upload;
+  `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards, the search
+  shards `docs/search-<name>.json`, whose manifest `search.json` is, and `docs/board.json`, the little of
+  `core.json` a phone begins with), `404` before the first upload;
   gzip when accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private,
   no-cache`.
 - Headers on every answer: a same-origin `Content-Security-Policy` (`frame-ancestors 'none'`, inline
@@ -77,6 +78,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 | Request | When | Answer (JSON, `private, no-store`) |
 |---|---|---|
 | `GET /api/live` | a load from the top | `build` (the server's commit), `mark`, `topics` (all); with a ledger also `seq`, `hash`, `at` (the `at` of the event at that seq; `null` for an empty ledger), `spec` (the ledger spec) and `projection`, all of one moment |
+| `GET /api/live?view=board` | a load from the top for the first screen of a phone | the same, but of the ledger only what the board and the overview read: `projection` without the rest, and `recent`: `{"after", "events"}`, the last events (500 at most, those after the seq `after`) with a few of their fields. What is kept is said in `atlas_server/board_view.json`, by which the site's tests cut too (`ledger/board-view.ts`); both sides are held to `tests/fixtures/ledger/board-view.json` |
 | `GET /api/live?after=<seq>&mark=<mark>` | events after `after`, or topics changed since `mark` | at once: `build`, `mark` (the new one), `events` (in order, at most 500; ask again for more), `topics` (the changed ones) |
 | same | nothing new | held for 25 seconds at most, and answered when something is; else `events` and `topics` empty |
 | same | `after` is past the ledger's head, or before the events kept | `{"build": …, "reload": true}`: load from the top again |
@@ -124,14 +126,14 @@ again and again with the seq and the mark it holds, and applies the events itsel
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
   `after` is still required but not looked at.
 - **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
-  ledger's part of a load is encoded once per seq and shared by the pages that load at it; the topics and
-  the mark are always those of the moment.
+  ledger's part of a load, whole or the board's, is encoded once per seq and shared by the pages that load at it;
+  the topics and the mark are always those of the moment.
 
 | Refusal | Status |
 |---|---|
 | no login header | `401` |
 | a method other than `GET` (`HEAD` too) | `405`, `Allow: GET` |
-| `after` missing beside `mark`, or not a decimal integer (at most 16 digits); a parameter given twice or unknown | `400` |
+| `after` missing beside `mark`, or not a decimal integer (at most 16 digits); `view` with another parameter or another value than `board`; a parameter given twice or unknown | `400` |
 | the ledger cannot be read (it is tried again every 5 seconds; the waiting pages are answered too), or the server is stopping | `503` with `Retry-After: 5`; the answer does not say why, the server's log does |
 | anything else (a bug) | `500` |
 

@@ -8,7 +8,7 @@
 //
 // Both keep their scroll position across list → entity → back (scroll.ts).
 
-import { useWindowVirtualizer } from '@tanstack/react-virtual';
+import { defaultRangeExtractor, useWindowVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -327,10 +327,12 @@ export interface VirtualListProps<T> {
   testId?: string;
   ariaLabel?: string;
   overscan?: number;
+  /** Draw every group wherever the reader is: a screen reader finds the headings of a page only in the document. */
+  keepGroups?: boolean;
 }
 
 export function VirtualList<T>({
-  items, renderRow, estimate, renderGroup, className, gap = 0, empty, testId, ariaLabel, overscan = 6,
+  items, renderRow, estimate, renderGroup, className, gap = 0, empty, testId, ariaLabel, overscan = 6, keepGroups,
 }: VirtualListProps<T>) {
   const innerRef = useRef<HTMLDivElement>(null);
   const margin = useScrollMargin(innerRef);
@@ -340,6 +342,9 @@ export function VirtualList<T>({
     count: items.length,
     estimateSize: i => (estimate ? estimate(items[i]) : items[i]?.type === 'group' ? 44 : 96),
     overscan,
+    rangeExtractor: keepGroups
+      ? range => [...new Set([...items.flatMap((it, i) => (it.type === 'group' ? i : [])), ...defaultRangeExtractor(range)])].sort((a, b) => a - b)
+      : defaultRangeExtractor,
     gap,
     scrollMargin: margin,
     getItemKey: i => items[i]?.key ?? i,

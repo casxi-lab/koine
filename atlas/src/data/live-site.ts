@@ -1,7 +1,8 @@
-// The site's one live channel: ./live.ts on the browser's fetch, clock, page visibility and network events.
+// The site's one live channel: ./live.ts on the browser's fetch, clock, page visibility and network events. And what
+// goes for the bundle and the channel together: to begin with little of both (SMALL in ./bundle.ts), and to load the whole.
 
-import { useSyncExternalStore } from 'react';
-import { atlasResource } from './bundle';
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react';
+import { atlasResource, SMALL, wholeResource } from './bundle';
 import { createLive, onTopic, timer, type LiveState } from './live';
 import { receiveStatus } from './pusher';
 
@@ -21,20 +22,46 @@ const live = createLive({
     window.addEventListener('online', cb);
     return () => window.removeEventListener('online', cb);
   },
+  board: SMALL,
 });
 
-/** Begin following the server once the bundle is in: until then core.json has the connection to itself. */
-export function startLive(): void {
-  void atlasResource.load().then(
-    () => {
-      onTopic(live, 'status', receiveStatus);
-      live.start();
-    },
-    () => {}, // no bundle: the page has nothing to keep up to date
-  );
+/** Load the whole of the bundle and of the ledger, which then stays. What a phone has begun with is shown until it is in. */
+export function loadWhole(): void {
+  void wholeResource.load().catch(() => {}); // who needs it reads its state
+  live.whole();
 }
 
-/** What the channel holds now (one snapshot per answer). */
+/** Begin following the server. */
+export function startLive(): void {
+  const start = () => {
+    onTopic(live, 'status', receiveStatus);
+    live.start();
+  };
+  // Until core.json is in, it has the connection to itself; without a bundle there is nothing to keep up to date.
+  if (!SMALL) return void atlasResource.load().then(start, () => {});
+  // The little a phone begins with comes at once. Where the server has not one half of it, the page takes the whole of both.
+  start();
+  const off = [atlasResource.subscribe(look), live.subscribe(look)];
+  function look() {
+    if (wholeResource.get().status === 'idle' && (live.get().phase !== 'live' || live.get().part)) return;
+    off.forEach(f => f());
+    loadWhole();
+  }
+}
+
+/** Set by the data gate above a page that the board's part of the ledger is not enough for (all but the two of isSmallPage). */
+export const WithoutPart = createContext(false);
+
+/**
+ * What the channel holds now (one snapshot per answer). Under `WithoutPart` a part is no ledger: until the whole is in, the
+ * page is as one that has had no answer yet, and where the whole cannot be had, as one opened then.
+ */
 export function useLive(): LiveState {
-  return useSyncExternalStore(live.subscribe, live.get, live.get);
+  const s = useSyncExternalStore(live.subscribe, live.get, live.get);
+  const without = useContext(WithoutPart) && s.part && s.projection !== null;
+  return useMemo(() => {
+    if (!without) return s;
+    const none = { ...s, projection: null, spec: null, recent: null };
+    return s.phase === 'live' ? { ...none, phase: 'connecting', topics: {} } : none;
+  }, [s, without]);
 }

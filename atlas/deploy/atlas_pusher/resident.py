@@ -308,10 +308,12 @@ def manifest_digest(root):
 
 
 def differing(a, b):
-    """The files two bundles differ in, the time they were made left out."""
+    """The files two bundles differ in, the time they were made left out (atlas/ci/incremental.ts `timelessText` leaves out the
+    same): it is in core.json and in docs/board.json, which an older bundle does not have."""
     def files(root):
         out = {f["file"]: f["sha256"] for f in json.loads((root / MANIFEST).read_text())["files"]}
-        out["core.json"] = re.sub(r'"generatedAt": ?"[^"]*"', "", (root / "core.json").read_text(), count=1)
+        for name in {"core.json", "docs/board.json"} & out.keys():
+            out[name] = re.sub(r'"generatedAt": ?"[^"]*"', "", (root / name).read_text(), count=1)
         return out
     x, y = files(Path(a)), files(Path(b))
     return sorted(f for f in x.keys() | y.keys() if x.get(f) != y.get(f))

@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { parseTableSpec } from '../extractor/lib/spec.ts';
-import { edgeFixture, eventChain, fixtureText, linesFixtureText, jcsCases, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture, validateCases } from '../ledger/fixtures.ts';
+import { boardFixture, edgeFixture, eventChain, fixtureText, linesFixtureText, jcsCases, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture, validateCases } from '../ledger/fixtures.ts';
 import { ledgerSpec, serverSpec } from '../ledger/spec-json.ts';
 
 const dir = fileURLToPath(new URL('../tests/fixtures/ledger/', import.meta.url));
@@ -17,6 +17,7 @@ const table = parseTableSpec(page, parseCtx('0'.repeat(40))).spec;
 if (!table) throw new Error('tests/fixtures/lib/metadata.md gives no table spec');
 const spec = ledgerSpec(table);
 const events = eventChain(spec);
+const chain = randomChain(spec);
 mkdirSync(dir, { recursive: true });
 const files: Record<string, unknown> = {
   'spec.json': spec,
@@ -25,10 +26,8 @@ const files: Record<string, unknown> = {
   'validate.json': validateCases(spec),
   'events.json': events,
   'projection.json': projectionFixture(spec, events),
-  'random.json': (() => {
-    const chain = randomChain(spec);
-    return { seed: RANDOM_SEED, count: RANDOM_COUNT, events: chain, ...projectionFixture(spec, chain) };
-  })(),
+  'random.json': { seed: RANDOM_SEED, count: RANDOM_COUNT, events: chain, ...projectionFixture(spec, chain) },
+  'board-view.json': boardFixture(spec, events, chain),
   'projection-edge.json': edgeFixture(spec),
   'sort.json': sortFixture(),
 };

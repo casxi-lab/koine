@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { parseMd } from '../parse/md.ts';
 import { configureIds, scanRefs } from '../shared/ids.ts';
 import { defaults, varying } from '../shared/origins.ts';
+import { BOARD_FILE, boardFile } from '../extractor/board-file.ts';
 import { parseCtx } from '../extractor/lib/context.ts';
 import { OriginMarks } from '../extractor/lib/origins.ts';
 import { projectNames } from '../extractor/lib/projects.ts';
@@ -902,6 +903,7 @@ const files: [string, unknown][] = [
   ['timeline.json', timeline],
   ['backlinks.json', backlinks],
   ['search.json', searchShards.manifest],
+  [BOARD_FILE, boardFile(core)],
   [`docs/${SHARD}.json`, shard],
   ...searchShards.manifest.shards.map((s, i) => [s.file, searchShards.docs[i]] as [string, unknown]),
 ];

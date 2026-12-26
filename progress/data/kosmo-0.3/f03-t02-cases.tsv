@@ -1,0 +1,491 @@
+case	batch	group	before	action	after	outcome	note
+C234	1	插入	@	insert sqrt	{sqrt:@}	edit	行首；光标进唯一的槽位
+C235	1	插入	@	insert rootn	{rootn:@|}	edit	光标进参数次序的第一个空槽位，是被开方，不是阅读次序的次数
+C236	1	插入	@	insert abs	{abs:@}	edit	-
+C237	1	插入	@	insert piecewise	{piecewise:@||}	edit	参数次序的第一个是条件
+C238	1	插入	2@	insert sqrt	2{sqrt:@}	edit	左边是数，不收左边；仍缺运算符
+C239	1	插入	x@	insert abs	x{abs:@}	edit	左边是名字，不收
+C240	1	插入	1+@	insert piecewise	1+{piecewise:@||}	edit	左边是运算符
+C241	1	插入	(@	insert sqrt	({sqrt:@}	edit	没有闭合的括号里
+C242	1	插入	(x+1)@	insert abs	(x+1){abs:@}	edit	左边是一对括号，不收
+C243	1	插入	{sqrt:3}@	insert sqrt	{sqrt:3}{sqrt:@}	edit	左边是同种模板，不收
+C244	1	插入	x[2]@	insert abs	x[2]{abs:@}	edit	左边带上标，不收
+C245	1	插入	x@[2]	insert sqrt	x{sqrt:@}[2]	edit	上标原样留在后面
+C246	1	插入	12@3	insert piecewise	12{piecewise:@||}3	edit	在数中间，右边的内容不吸收
+C247	1	插入	@x+1	insert abs	{abs:@}x+1	edit	右边的内容不吸收
+C248	1	插入	{@|2}	insert sqrt	{{sqrt:@}|2}	edit	在分子里
+C249	1	插入	{1|@}	insert rootn	{1|{rootn:@|}}	edit	在分母里
+C250	1	插入	x[@]	insert abs	x[{abs:@}]	edit	在指数里
+C251	1	插入	{sqrt:@}	insert abs	{sqrt:{abs:@}}	edit	在被开方里
+C252	1	插入	{abs:x+@}	insert sqrt	{abs:x+{sqrt:@}}	edit	在绝对值里
+C253	1	插入	{rootn:@|}	insert sqrt	{rootn:{sqrt:@}|}	edit	在 n 次根的被开方里
+C254	1	插入	{rootn:8|@}	insert piecewise	{rootn:8|{piecewise:@||}}	edit	在次数里
+C255	1	插入	{piecewise:@||}	insert abs	{piecewise:{abs:@}||}	edit	在条件里
+C256	1	插入	{piecewise:x > 0|@|}	insert rootn	{piecewise:x > 0|{rootn:@|}|}	edit	在值里
+C257	1	插入	{piecewise:x > 0|1|@}	insert piecewise	{piecewise:x > 0|1|{piecewise:@||}}	edit	在否则里，套同种模板
+C258	1	插入	{sqrt:@}	insert fraction	{sqrt:{@|}}	edit	分式放进根号
+C259	1	插入	{sqrt:3}@	type /	{{sqrt:3}|@}	edit	一个模板是一个操作数
+C260	1	插入	{rootn:8|3}@	type /	{{rootn:8|3}|@}	edit	-
+C261	1	插入	{abs:x}@	type /	{{abs:x}|@}	edit	-
+C262	1	插入	{piecewise:x > 0|x|-x}@	type /	{{piecewise:x > 0|x|-x}|@}	edit	-
+C263	1	插入	x{sqrt:3}@	type /	x{{sqrt:3}|@}	edit	名字后面的模板不是调用，只收模板
+C264	1	插入	-{abs:x}@	type /	-{{abs:x}|@}	edit	一元负号不收
+C265	1	插入	{sqrt:3}[2]@	type /	{{sqrt:3}[2]|@}	edit	连同上标
+C266	1	插入	({sqrt:3})@	type /	{{sqrt:3}|@}	edit	恰好包住整个操作数的一层括号去掉
+C267	1	插入	@{sqrt:3}	type /	{@|}{sqrt:3}	edit	左边没有操作数，右边的不吸收
+C268	1	插入	{sqrt:x+1@}	type /	{sqrt:x+{1|@}}	edit	在被开方里
+C269	1	插入	{sqrt:@}	type /	{sqrt:{@|}}	edit	空槽位里没有操作数
+C270	1	插入	{abs:-x@}	type /	{abs:-{x|@}}	edit	在绝对值里，负号不收
+C271	1	插入	{rootn:x@|}	type /	{rootn:{x|@}|}	edit	在 n 次根的被开方里
+C272	1	插入	{rootn:8|1@}	type /	{rootn:8|{1|@}}	edit	在次数里
+C273	1	插入	{piecewise:x > 1@||}	type /	{piecewise:x > {1|@}||}	edit	在条件里，比较号不收
+C274	1	插入	{piecewise:x > 0|x@|-x}	type /	{piecewise:x > 0|{x|@}|-x}	edit	在值里
+C275	1	插入	{piecewise:x > 0|x|-x@}	type /	{piecewise:x > 0|x|-{x|@}}	edit	在否则里
+C276	1	插入	{sqrt:3}@	type ^	{sqrt:3}[@]	edit	底是根式
+C277	1	插入	{rootn:8|3}@	type ^	{rootn:8|3}[@]	edit	-
+C278	1	插入	{abs:x}@	type ^	{abs:x}[@]	edit	-
+C279	1	插入	{piecewise:x > 0|x|-x}@	type ^	{piecewise:x > 0|x|-x}[@]	edit	底是分段，编辑结构里不加括号
+C280	1	插入	{sqrt:b@}	type ^	{sqrt:b[@]}	edit	在被开方里
+C281	1	插入	{rootn:8|@}	type ^	{rootn:8|[@]}	edit	空的次数里没有底，被开方不是底
+C282	1	插入	{piecewise:x@ > 0||}	type ^	{piecewise:x[@] > 0||}	edit	在条件里
+C283	1	插入	{sqrt:@}	type 4	{sqrt:4@}	edit	普通字符进槽位
+C284	1	插入	{abs:x@}	type -	{abs:x-@}	edit	键入运算符不会自动离开
+C285	1	选中后包住	#x+1@	insert sqrt	{sqrt:x+1@}	edit	唯一的槽位已填满，光标在内容的末尾
+C286	1	选中后包住	@x+1#	insert sqrt	{sqrt:x+1@}	edit	反向的选区相同
+C287	1	选中后包住	#x+1@	insert rootn	{rootn:x+1|@}	edit	选中的进被开方，光标到次数
+C288	1	选中后包住	#x+1@	insert abs	{abs:x+1@}	edit	-
+C289	1	选中后包住	#x > 0@	insert piecewise	{piecewise:x > 0|@|}	edit	选中的进条件，光标到值
+C290	1	选中后包住	#x+1@	insert piecewise	{piecewise:x+1|@|}	edit	进第一个参数槽位，不看内容是不是条件
+C291	1	选中后包住	1+#x@	insert sqrt	1+{sqrt:x@}	edit	只包选中的一段
+C292	1	选中后包住	#(x+1)@	insert sqrt	{sqrt:(x+1)@}	edit	选中的内容原样，不去括号
+C293	1	选中后包住	#(x@	insert abs	{abs:(x@}	edit	括号不配对的内容原样进槽位
+C294	1	选中后包住	#{1|2}@	insert sqrt	{sqrt:{1|2}@}	edit	选中的是分式
+C295	1	选中后包住	#x@[2]	insert sqrt	{sqrt:x@}[2]	edit	只选中底，上标留在后面，底成了根式
+C296	1	选中后包住	#{sqrt:3}@	insert abs	{abs:{sqrt:3}@}	edit	选中的是另一种模板
+C297	1	选中后包住	#{sqrt:}@	insert rootn	{rootn:{sqrt:}|@}	edit	第一个空的槽位只数新模板自己的
+C298	1	选中后包住	{1|#2+x@}	insert sqrt	{1|{sqrt:2+x@}}	edit	在分母里
+C299	1	选中后包住	x[#2@]	insert abs	x[{abs:2@}]	edit	在指数里
+C300	1	选中后包住	{sqrt:#x+1@}	insert abs	{sqrt:{abs:x+1@}}	edit	在被开方里，选中全部内容
+C301	1	选中后包住	{abs:1+#x@}	insert piecewise	{abs:1+{piecewise:x|@|}}	edit	在绝对值里
+C302	1	选中后包住	{rootn:#x@+1|3}	insert sqrt	{rootn:{sqrt:x@}+1|3}	edit	在 n 次根的被开方里
+C303	1	选中后包住	{rootn:8|#3@}	insert rootn	{rootn:8|{rootn:3|@}}	edit	在次数里
+C304	1	选中后包住	{piecewise:#x@ > 0|1|2}	insert abs	{piecewise:{abs:x@} > 0|1|2}	edit	在条件里
+C305	1	选中后包住	{piecewise:x > 0|#x@|-x}	insert sqrt	{piecewise:x > 0|{sqrt:x@}|-x}	edit	在值里
+C306	1	选中后包住	{piecewise:x > 0|x|#-x@}	insert abs	{piecewise:x > 0|x|{abs:-x@}}	edit	在否则里
+C307	1	选中后包住	{sqrt:#x+1@}	type /	{sqrt:{x+1|@}}	edit	选中的内容作分子
+C308	1	选中后包住	#{sqrt:3}@	type /	{{sqrt:3}|@}	edit	-
+C309	1	选中后包住	#{sqrt:3}@	type ^	{sqrt:3}[@]	edit	已经是一个操作数，不加括号
+C310	1	选中后包住	#{piecewise:x > 0|x|-x}@	type ^	{piecewise:x > 0|x|-x}[@]	edit	底是分段，不加可见括号
+C311	1	选中后包住	x#{sqrt:3}@	type ^	x{sqrt:3}[@]	edit	左边是名字，底仍恰是选中的模板，不加括号
+C312	2	名字加左括号	sqrt@	name (	{sqrt:@}	edit2	先插入 (，再换成模板
+C313	2	名字加左括号	rootn@	name (	{rootn:@|}	edit2	光标进参数次序的第一个槽位
+C314	2	名字加左括号	abs@	name (	{abs:@}	edit2	-
+C315	2	名字加左括号	piecewise@	name (	{piecewise:@||}	edit2	-
+C316	2	名字加左括号	2sqrt@	name (	2{sqrt:@}	edit2	数后面的名字是 sqrt
+C317	2	名字加左括号	x+abs@	name (	x+{abs:@}	edit2	左边是运算符
+C318	2	名字加左括号	(rootn@	name (	({rootn:@|}	edit2	没有闭合的括号里
+C319	2	名字加左括号	x sqrt@	name (	x {sqrt:@}	edit2	空格隔开的是两个名字
+C320	2	名字加左括号	{1|2}sqrt@	name (	{1|2}{sqrt:@}	edit2	左边是模板
+C321	2	名字加左括号	{1|sqrt@}	name (	{1|{sqrt:@}}	edit2	在分母里
+C322	2	名字加左括号	x[abs@]	name (	x[{abs:@}]	edit2	在指数里
+C323	2	名字加左括号	{sqrt:1+abs@}	name (	{sqrt:1+{abs:@}}	edit2	在被开方里
+C324	2	名字加左括号	{rootn:8|sqrt@}	name (	{rootn:8|{sqrt:@}}	edit2	在次数里
+C325	2	名字加左括号	{piecewise:abs@||}	name (	{piecewise:{abs:@}||}	edit2	在条件里
+C326	2	名字加左括号	abs@x+1	name (	{abs:@}x+1	edit2	光标在 absx 中间，插入 ( 之后左边的名字恰是 abs
+C327	2	名字加左括号	sqrt@(4)	name (	{sqrt:@}(4)	edit2	右边的括号不吸收
+C328	2	名字加左括号	sqrt@[2]	name (	{sqrt:@}[2]	edit2	右边的上标留在后面
+C329	2	名字加左括号	sqrt#x+1@	name (	{sqrt:@}	edit2	( 先替换选区，仍紧跟名字
+C330	2	名字加左括号	#sqrt@	name (	(@	edit	名字被 ( 替换掉了
+C331	2	名字加左括号	absx@	name (	absx(@	edit	名字更长
+C332	2	名字加左括号	x2sqrt@	name (	x2sqrt(@	edit	名字是 x2sqrt
+C333	2	名字加左括号	sqrt @	name (	sqrt (@	edit	中间有空格，不是紧邻
+C334	2	名字加左括号	sin@	name (	sin(@	edit	不在四个之内
+C335	2	名字加左括号	Abs@	name (	Abs(@	edit	大小写不同，不是同一个名字
+C336	2	名字加左括号	sqrt(@	name (	sqrt((@	edit	紧邻的是 (，不是名字；先前留下的 sqrt( 不会再变
+C337	2	名字加左括号	sqrt(@	type 4	sqrt(4@	edit	撤销之后照字符写，不会自己再变
+C338	2	名字加左括号	mixed(63, abs@)	name (	mixed(63, {abs:@})	edit2	( 与槽位都恰在第 64 层
+C339	2	名字加左括号	mixed(64, abs@)	name (	mixed(64, abs@)	rejected	( 就在第 65 层
+C340	2	收尾的括号与逗号	{sqrt:4@}	type )	{sqrt:4}@	move	光标到模板之后，不插入字符
+C341	2	收尾的括号与逗号	{sqrt:@}	type )	{sqrt:}@	move	空的槽位相同
+C342	2	收尾的括号与逗号	{abs:x@}	type )	{abs:x}@	move	-
+C343	2	收尾的括号与逗号	{rootn:8@|}	type )	{rootn:8|}@	move	从哪一个槽位都到模板之后，不管次数还空着
+C344	2	收尾的括号与逗号	{rootn:8|3@}	type )	{rootn:8|3}@	move	-
+C345	2	收尾的括号与逗号	{piecewise:x > 0@|x|}	type )	{piecewise:x > 0|x|}@	move	从条件
+C346	2	收尾的括号与逗号	{piecewise:x > 0|@|-x}	type )	{piecewise:x > 0||-x}@	move	从空的值
+C347	2	收尾的括号与逗号	{piecewise:x > 0|x|-x@}	type )	{piecewise:x > 0|x|-x}@	move	从否则
+C348	2	收尾的括号与逗号	{rootn:8@|}	type ,	{rootn:8|@}	move	到参数次序的下一个槽位，阅读次序里次数在前
+C349	2	收尾的括号与逗号	{rootn:@|}	type ,	{rootn:|@}	move	空的槽位相同
+C350	2	收尾的括号与逗号	{rootn:8@|3}	type ,	{rootn:8|@3}	move	下一个槽位已有内容时在它的开头
+C351	2	收尾的括号与逗号	{piecewise:x > 0@||}	type ,	{piecewise:x > 0|@|}	move	条件到值
+C352	2	收尾的括号与逗号	{piecewise:@|x|-x}	type ,	{piecewise:|@x|-x}	move	条件空着也能走
+C353	2	收尾的括号与逗号	{piecewise:x > 0| x@|}	type ,	{piecewise:x > 0| x|@}	move	值到否则；键入的空格留着
+C354	2	收尾的括号与逗号	{piecewise:x > 0|@| -x}	type ,	{piecewise:x > 0||@ -x}	move	开头在空格之前
+C355	2	收尾的括号与逗号	{sqrt:4@}	type ,	{sqrt:4,@}	edit	没有下一个槽位，插在原处，无效
+C356	2	收尾的括号与逗号	{rootn:8|3@}	type ,	{rootn:8|3,@}	edit	次数是参数次序的最后一个
+C357	2	收尾的括号与逗号	{piecewise:x > 0|x|-x@}	type ,	{piecewise:x > 0|x|-x,@}	edit	否则是最后一个
+C358	2	收尾的括号与逗号	{sqrt:(1+2@}	type )	{sqrt:(1+2)@}	edit	槽位里有没配对的左括号
+C359	2	收尾的括号与逗号	{sqrt:(1+2)@}	type )	{sqrt:(1+2)}@	move	槽位里的括号已经配对
+C360	2	收尾的括号与逗号	{rootn:f(x@|}	type ,	{rootn:f(x,@|}	edit	逗号属于槽位里没有闭合的括号
+C361	2	收尾的括号与逗号	{abs:2@3}	type )	{abs:2)@3}	edit	光标不在槽尾
+C362	2	收尾的括号与逗号	{sqrt:x@ }	type )	{sqrt:x)@ }	edit	后面还有空格，不是槽尾
+C363	2	收尾的括号与逗号	{sqrt:1+#2@}	type )	{sqrt:1+)@}	edit	有选区时替换选区
+C364	2	收尾的括号与逗号	({sqrt:3@}	type )	({sqrt:3}@	move	根式先接住，外层的左括号要再键入一次
+C365	2	收尾的括号与逗号	f({abs:x@}	type ,	f({abs:x,@}	edit	绝对值没有下一个槽位，插在原处，不往外找
+C366	2	收尾的括号与逗号	{sqrt:b[2@]}	type )	{sqrt:b[2]}@	move	经过上标，根式接住
+C367	2	收尾的括号与逗号	{abs:{1|x[2@]}}	type )	{abs:{1|x[2]}}@	move	经过上标与分式两层
+C368	2	收尾的括号与逗号	{sqrt:({1+2|4@}}	type )	{sqrt:({1+2|4})@}	edit	根号里、分式左边有没配对的左括号，先由它接住
+C369	2	收尾的括号与逗号	{sqrt:{1|2@}+1}	type )	{sqrt:{1|2)@}+1}	edit	分式不在被开方的末尾
+C370	2	收尾的括号与逗号	{rootn:{x|2@}|}	type ,	{rootn:{x|2}|@}	move	经过分式到次数
+C371	2	收尾的括号与逗号	{sqrt:{1|2@}}	type ,	{sqrt:{1|2,@}}	edit	找到根式，没有下一个槽位，插在光标原处
+C372	2	收尾的括号与逗号	{piecewise:x > x[2@]||1}	type ,	{piecewise:x > x[2]|@|1}	move	经过上标到值
+C373	2	收尾的括号与逗号	{sqrt:{abs:x@}}	type )	{sqrt:{abs:x}@}	move	只离开最里面的一个
+C374	2	收尾的括号与逗号	{rootn:{sqrt:x@}|}	type ,	{rootn:{sqrt:x,@}|}	edit	里层的根式没有下一个槽位，不往外找
+C375	2	收尾的括号与逗号	({1|{sqrt:2}@}	type )	({1|{sqrt:2}})@	edit	外层有没有配对的左括号
+C376	2	收尾的括号与逗号	x[{abs:y@}]	type )	x[{abs:y}@]	move	在指数里
+C377	1	退格	{sqrt:4}@	backspace	{sqrt:4@}	move	模板之后，进槽位的末尾
+C378	1	退格	{rootn:8|3}@	backspace	{rootn:8@|3}	move	阅读次序最后一个是被开方
+C379	1	退格	{abs:x}@	backspace	{abs:x@}	move	-
+C380	1	退格	{piecewise:x > 0|x|-x}@	backspace	{piecewise:x > 0|x|-x@}	move	阅读次序最后一个是否则
+C381	1	退格	{sqrt:4}@[2]	backspace	{sqrt:4@}[2]	move	光标在底与上标之间
+C382	1	退格	@{abs:x}	backspace	@{abs:x}	none	行首
+C383	1	退格	{sqrt:4@}	backspace	{sqrt:@}	edit	清空槽位，槽位留着
+C384	1	退格	{rootn:8|#3@}	backspace	{rootn:8|@}	edit	删去选区，槽位留着
+C385	1	退格	#{piecewise:x > 0|x|-x}@	backspace	@	edit	选中的模板整个删去
+C386	1	退格	{sqrt:@}	backspace	@	edit	全空，删去模板
+C387	1	退格	{rootn:@|}	backspace	@	edit	-
+C388	1	退格	{rootn:|@}	backspace	@	edit	-
+C389	1	退格	{piecewise:@||}	backspace	@	edit	-
+C390	1	退格	{piecewise:||@}	backspace	@	edit	-
+C391	1	退格	{abs:@ }	backspace	@	edit	只有空格的槽位算空，空格不留
+C392	1	退格	{sqrt:@}[2]	backspace	@[2]	edit	底成为空位
+C393	1	退格	1{abs:@}2	backspace	1@2	edit	全空只删模板，没有内容可以加括号
+C394	1	退格	{sqrt:@4}	backspace	@4	edit	内容放回，光标停在同一端
+C395	1	退格	{abs:@1+}	backspace	@1+	edit	放回的内容自己没写完，照样不加括号
+C396	1	退格	{rootn:@8|}	backspace	@8	edit	只填了被开方
+C397	1	退格	{rootn:8|@}	backspace	@8	edit	次数在被开方之前，光标在留下的内容之前
+C398	1	退格	{rootn:@|3}	backspace	3@	edit	被开方在次数之后，光标在留下的内容之后
+C399	1	退格	{rootn:|@3}	backspace	@3	edit	只填了次数
+C400	1	退格	{rootn:@8|3}	backspace	rootn(@8, 3)	edit	两个都有内容，换成字符
+C401	1	退格	{rootn:8|@3}	backspace	rootn(8, @3)	edit	-
+C402	1	退格	{piecewise:@x > 0||}	backspace	piecewise(@x > 0, , )	edit	只填了条件，不放回，换成字符
+C403	1	退格	{piecewise:x > 0||@}	backspace	piecewise(x > 0, , @)	edit	光标停在这个空槽位在文字里的位置
+C404	1	退格	{piecewise:@|x|}	backspace	x@	edit	条件在值之后，光标在留下的内容之后
+C405	1	退格	{piecewise:|@x|}	backspace	@x	edit	只填了值，放回
+C406	1	退格	{piecewise:|@|y}	backspace	@y	edit	值在否则之前
+C407	1	退格	{piecewise:||@y}	backspace	@y	edit	只填了否则，放回
+C408	1	退格	{piecewise:x > 0|@x|}	backspace	piecewise(x > 0, @x, )	edit	两个有内容，空的什么也不写，逗号照写
+C409	1	退格	{piecewise:x > 0|x|@}	backspace	piecewise(x > 0, x, @)	edit	-
+C410	1	退格	{piecewise:@x > 0||-x}	backspace	piecewise(@x > 0, , -x)	edit	-
+C411	1	退格	{piecewise:x > 0|@|-x}	backspace	piecewise(x > 0, @, -x)	edit	光标停在空槽位的位置
+C412	1	退格	{piecewise:@|x|-x}	backspace	piecewise(@, x, -x)	edit	条件是空的
+C413	1	退格	{piecewise:|@x|-x}	backspace	piecewise(, @x, -x)	edit	-
+C414	1	退格	{piecewise:@x > 0|x|-x}	backspace	piecewise(@x > 0, x, -x)	edit	-
+C415	1	退格	{piecewise:x > 0|@x|-x}	backspace	piecewise(x > 0, @x, -x)	edit	-
+C416	1	退格	{piecewise:x > 0|x|@-x}	backspace	piecewise(x > 0, x, @-x)	edit	槽位里不加括号
+C417	1	退格	{piecewise:x > 0|@ x| -x}	backspace	piecewise(x > 0,@ x, -x)	edit	内容自己以空格开头时逗号后不再多写
+C418	1	退格	{piecewise:x > 0|@ |-x}	backspace	piecewise(x > 0, @, -x)	edit	只有空格的值算空，空格不留
+C419	1	退格	2{sqrt:@3}	backspace	2(@3)	edit	不是 23
+C420	1	退格	x{sqrt:@3}	backspace	x(@3)	edit	左边紧邻名字的例外，读成调用
+C421	1	退格	2{abs:@x}	backspace	2@x	edit	仍是缺运算符，意思不变，不加括号
+C422	1	退格	x{abs:@{1|2}}	backspace	x@{1|2}	edit	名字后面是分式，仍缺运算符，不加括号
+C423	1	退格	x {sqrt:@3}	backspace	x @3	edit	有空格隔开，仍缺运算符
+C424	1	退格	x[2]{sqrt:@3}	backspace	x[2]@3	edit	左边是模板，不会并在一起
+C425	1	退格	y-{sqrt:@x+1}	backspace	y-(@x+1)	edit	-
+C426	1	退格	1+{abs:@x*2}	backspace	1+@x*2	edit	意思不变，不加括号
+C427	1	退格	-{sqrt:@x*2}	backspace	-(@x*2)	edit	字符里负号先取 x
+C428	1	退格	2*{rootn:x+1|@}	backspace	2*(@x+1)	edit	光标在加的括号以内
+C429	1	退格	({sqrt:@x+1})[2]	backspace	(@x+1)[2]	edit	已有括号，不再加
+C430	1	退格	({abs:@x+1}	backspace	(@x+1	edit	没有闭合的括号在外层，不妨碍拆除
+C431	1	退格	{sqrt:@x}[2]	backspace	@x[2]	edit	内容成为底
+C432	1	退格	{abs:@x+1}[2]	backspace	(@x+1)[2]	edit	不加括号底就只是 1
+C433	1	退格	{sqrt:@{1|2}}[x]	backspace	@{1|2}[x]	edit	底仍是整个分式
+C434	1	退格	{sqrt:@x^2}[3]	backspace	(@x^2)[3]	edit	不加就成了 x^(2^3)
+C435	1	退格	2{rootn:@8|3}	backspace	2rootn(@8, 3)	edit	数后面接名字，仍缺运算符
+C436	1	退格	x{rootn:@8|3}	backspace	x(rootn(@8, 3))	edit	左边紧邻名字，不加就成了 xrootn
+C437	1	退格	-{piecewise:x > 0|@1|2}	backspace	-piecewise(x > 0, @1, 2)	edit	函数写法在负号后不加括号
+C438	1	退格	{rootn:@8|3}[2]	backspace	rootn(@8, 3)[2]	edit	函数写法作底不加括号
+C439	1	退格	{sqrt:@{1|2}}	backspace	@{1|2}	edit	里层的模板留着，标识不变
+C440	1	退格	{{sqrt:@x+1}|2}	backspace	{@x+1|2}	edit	在分子里拆，是槽位的全部内容
+C441	1	退格	x[{abs:@y+1}]	backspace	x[@y+1]	edit	在指数里拆
+C442	1	退格	{1|{rootn:@8|3}}	backspace	{1|rootn(@8, 3)}	edit	在分母里拆
+C443	1	退格	{sqrt:{1|@2}}	backspace	{sqrt:1/@2}	edit	分式在根号里
+C444	1	退格	{rootn:8|x[@2]}	backspace	{rootn:8|x^@2}	edit	上标在次数里
+C445	1	退格	{piecewise:{sqrt:x} > 0|{1|2}|@x[2]}	backspace	piecewise({sqrt:x} > 0, {1|2}, @x[2])	edit	-
+C446	1	退格	{piecewise:{true|@2} == x|1|2}	backspace	{piecewise:(true/@2) == x|1|2}	edit	不加括号 true 就成了整个条件
+C447	1	退格	{piecewise:{sqrt:@true} == x|1|2}	backspace	{piecewise:(@true) == x|1|2}	edit	放回的内容以 true 打头，同上
+C448	1	退格	{piecewise:{rootn:@true|2} == x|1|2}	backspace	{piecewise:rootn(@true, 2) == x|1|2}	edit	条件以 rootn 打头，不加括号
+C449	1	退格	{{sqrt:x}+1|@2}	backspace	({sqrt:x}+1)/@2	edit	分子里有根式
+C450	1	退格	x[@{sqrt:y}]	backspace	x^@{sqrt:y}	edit	指数是一个操作数
+C451	1	退格	{sqrt:x}[@2]	backspace	{sqrt:x}^@2	edit	底是根式
+C452	1	退格	{sqrt:4}{1|@3}	backspace	{sqrt:4}(1/@3)	edit	缺运算符的右边只是一个操作数
+C453	1	退格	{sqrt:@(x}	backspace	{sqrt:@(x}	rejected	槽位里括号不配对
+C454	1	退格	{rootn:(8|@}	backspace	{rootn:(8|@}	rejected	放回内容时相同
+C455	1	退格	{rootn:(8|@3}	backspace	{rootn:(8|@3}	rejected	不配对的在另一个槽位
+C456	1	退格	{piecewise:x > 0|@x|-x)}	backspace	{piecewise:x > 0|@x|-x)}	rejected	多余的右括号
+C457	1	退格	{abs:@{rootn:(8|3}}	backspace	@{rootn:(8|3}	edit	不配对的括号在里层模板的槽位里
+C458	1	删除	@{sqrt:4}	delete	{sqrt:@4}	move	模板之前，进槽位的开头
+C459	1	删除	@{rootn:8|3}	delete	{rootn:8|@3}	move	阅读次序第一个是次数
+C460	1	删除	@{abs:x}	delete	{abs:@x}	move	-
+C461	1	删除	@{piecewise:x > 0|x|-x}	delete	{piecewise:x > 0|@x|-x}	move	阅读次序第一个是值
+C462	1	删除	{sqrt:4}@[2]	delete	{sqrt:4}[@2]	move	光标在底与上标之间，进指数
+C463	1	删除	{abs:x}@	delete	{abs:x}@	none	行尾
+C464	1	删除	{sqrt:@4}	delete	{sqrt:@}	edit	清空槽位，槽位留着
+C465	1	删除	{rootn:#8@|3}	delete	{rootn:@|3}	edit	删去选区，槽位留着
+C466	1	删除	{piecewise:|@|}	delete	@	edit	-
+C467	1	删除	x{abs:@}[2]	delete	x@[2]	edit	全空只删模板，底成为 x
+C468	1	删除	{abs:x-1@}	delete	x-1@	edit	光标停在内容的同一端
+C469	1	删除	{rootn:8|@}	delete	@8	edit	与槽首退格相同
+C470	1	删除	{rootn:8@|3}	delete	rootn(8@, 3)	edit	-
+C471	1	删除	{rootn:8|3@}	delete	rootn(8, 3@)	edit	-
+C472	1	删除	{piecewise:x > 0|@|}	delete	piecewise(x > 0, @, )	edit	只填了条件，换成字符
+C473	1	删除	{piecewise:|x|@}	delete	x@	edit	否则在值之后
+C474	1	删除	{piecewise:@||y}	delete	@y	edit	条件在否则之前
+C475	1	删除	{piecewise:x > 0@|x|}	delete	piecewise(x > 0@, x, )	edit	-
+C476	1	删除	{piecewise:x > 0||-x@}	delete	piecewise(x > 0, , -x@)	edit	-
+C477	1	删除	{piecewise:|x|-x@}	delete	piecewise(, x, -x@)	edit	-
+C478	1	删除	{piecewise:x > 0|x@|-x}	delete	piecewise(x > 0, x@, -x)	edit	-
+C479	1	删除	{sqrt:3@}4	delete	(3@)4	edit	不是 34
+C480	1	删除	{sqrt:x@}y	delete	(x@)y	edit	不是 xy
+C481	1	删除	{sqrt:2@}x	delete	2@x	edit	仍缺运算符，不加括号
+C482	1	删除	{abs:x@}(2)	delete	(x@)(2)	edit	不加就读成调用 x(2)
+C483	1	删除	{abs:x+1@}*2	delete	(x+1@)*2	edit	-
+C484	1	删除	{abs:-x@}*2	delete	-x@*2	edit	字符里负号先取 x，意思不变
+C485	1	删除	{abs:-x@}[2]	delete	(-x@)[2]	edit	不加就成了 -(x^2)
+C486	1	删除	{piecewise:|3@|}4	delete	(3@)4	edit	-
+C487	1	删除	{rootn:8|3@}4	delete	rootn(8, 3@)4	edit	函数写法自己的括号已经够
+C488	1	删除	{1|x@}{sqrt:3}	delete	1/x@{sqrt:3}	edit	缺运算符与 * 同级、从左结合（照现有的解析器，ADR 没有写），不加也是同一棵树；手写的一份原写加括号，已改
+C489	1	删除	{sqrt:x)@}	delete	{sqrt:x)@}	rejected	槽位里括号不配对
+C490	1	删除	{piecewise:|(x@|}	delete	{piecewise:|(x@|}	rejected	放回内容时相同
+C491	1	插入片段与文字	{sqrt:@}	fragment x+1	{sqrt:x+1@}	edit	成为槽位的全部内容，不加括号
+C492	1	插入片段与文字	{rootn:8|@}	fragment {1|2}	{rootn:8|{1|2}@}	edit	-
+C493	1	插入片段与文字	{piecewise:@|x|-x}	fragment x > 0	{piecewise:x > 0@|x|-x}	edit	条件槽的全部内容
+C494	1	插入片段与文字	{abs:x-@}	fragment y+1	{abs:x-(y+1)@}	edit	-
+C495	1	插入片段与文字	2*@	fragment {sqrt:4}	2*{sqrt:4}@	edit	模板是一个操作数
+C496	1	插入片段与文字	x@	fragment {rootn:8|3}	x{rootn:8|3}@	edit	仍缺运算符，不加括号
+C497	1	插入片段与文字	@[2]	fragment {piecewise:x > 0|x|-x}	{piecewise:x > 0|x|-x}@[2]	edit	成为上标的底
+C498	1	插入片段与文字	2*@	fragment {abs:x}+1	2*({abs:x}+1)@	edit	不是一个操作数
+C499	1	插入片段与文字	{rootn:#8@|3}	fragment {sqrt:4}	{rootn:{sqrt:4}@|3}	edit	替换选区
+C500	1	插入片段与文字	{rootn:@|}	insert 8, 3	{rootn:8, 3@|}	edit	照字符插入，逗号不离开槽位
+C501	1	插入片段与文字	@	insert sqrt(4)	sqrt(4)@	edit	照字符插入，不变成模板
+C502	1	插入片段与文字	@	read sqrt(4)	{sqrt:4}@	edit	读成模板
+C503	1	插入片段与文字	@	read rootn(8, 3)	{rootn:8|3}@	edit	逗号旁边的空格去掉
+C504	1	插入片段与文字	@	read abs(x-1)	{abs:x-1}@	edit	-
+C505	1	插入片段与文字	@	read piecewise(x > 0, x, -x)	{piecewise:x > 0|x|-x}@	edit	条件里面的空格留着
+C506	1	插入片段与文字	@	read piecewise( x > 0 , x,-x )	{piecewise:x > 0|x|-x}@	edit	括号与逗号旁边的空格去掉
+C507	1	插入片段与文字	@	read sqrt((x))	{sqrt:(x)}@	edit	键入的一对括号留着
+C508	1	插入片段与文字	@	read x^(sqrt(2))	x[{sqrt:2}]@	edit	指数外面照旧去一层
+C509	1	插入片段与文字	@	read (abs(x)+1)/sqrt(y)^2	{{abs:x}+1|{sqrt:y}[2]}@	edit	放进分式，作上标的底
+C510	1	插入片段与文字	@	read sqrt(rootn(1/2, x^2))	{sqrt:{rootn:{1|2}|x[2]}}@	edit	槽位里的分式与上标
+C511	1	插入片段与文字	@	read piecewise(sqrt(x) > 1, 1/x, abs(x))	{piecewise:{sqrt:x} > 1|{1|x}|{abs:x}}@	edit	-
+C512	1	插入片段与文字	2*@	read abs(x)+1	2*({abs:x}+1)@	edit	加括号的规则与片段相同
+C513	1	插入片段与文字	{piecewise:@|1|2}	read sqrt(x) > 0	{piecewise:{sqrt:x} > 0@|1|2}	edit	照条件槽的起始符号读
+C514	1	插入片段与文字	@	read sqrt(	sqrt(@	edit	没有写完的文字照字符插入
+C515	1	插入片段与文字	@	read rootn(8)	rootn(8)@	edit	少一个参数，照字符插入
+C516	1	插入片段与文字	@	read sqrt(4, 1)	sqrt(4, 1)@	edit	多一个参数是无效的，照字符插入
+C517	1	插入片段与文字	@	read piecewise(x, 1, 2)	piecewise(x, 1, 2)@	edit	条件缺比较，没有写完
+C518	1	插入片段与文字	@	read absx(2)	absx(2)@	edit	名字不在四个之内
+C519	1	深度	mixed(63)	insert sqrt	mixed(63, {sqrt:@})	edit	64 层恰好通过
+C520	1	深度	mixed(63)	insert rootn	mixed(63, {rootn:@|})	edit	-
+C521	1	深度	mixed(63)	insert abs	mixed(63, {abs:@})	edit	-
+C522	1	深度	mixed(63)	insert piecewise	mixed(63, {piecewise:@||})	edit	-
+C523	1	深度	deep(64)	insert sqrt	deep(64)	rejected	65 层被拒
+C524	1	深度	deep(64)	insert rootn	deep(64)	rejected	-
+C525	1	深度	deep(64)	insert abs	deep(64)	rejected	-
+C526	1	深度	deep(64)	insert piecewise	deep(64)	rejected	-
+C527	1	深度	mixed(63, {rootn:8|@})	type (	mixed(63, {rootn:8|@})	rejected	次数槽位也算一层
+C528	1	深度	mixed(63, {piecewise:x > 0|1|@})	type /	mixed(63, {piecewise:x > 0|1|@})	rejected	否则槽位也算一层
+C529	1	深度	mixed(62, #{abs:x}@)	insert sqrt	mixed(62, {sqrt:{abs:x}@})	edit	包住以后里面恰 64 层
+C530	1	深度	mixed(63, #{abs:x}@)	insert sqrt	mixed(63, #{abs:x}@)	rejected	包住以后绝对值里是 65 层，选区不变
+C531	1	深度	mixed(63)	fragment {abs:x}	mixed(63, {abs:x}@)	edit	-
+C532	1	深度	mixed(63)	fragment {sqrt:{abs:x}}	mixed(63)	rejected	片段里层 65 层
+C533	1	深度	mixed(63)	read sqrt(4)	mixed(63, {sqrt:4}@)	edit	-
+C534	1	深度	mixed(63)	read sqrt(1/2)	mixed(63)	rejected	同一段照字符只有 64 层，按造出的结构判
+C535	1	深度	mixed(63, {rootn:@8|3})	backspace	mixed(63, rootn(@8, 3))	edit	函数的括号代替槽位，仍是 64 层
+C536	1	深度	mixed(63, x{rootn:@8|3})	backspace	mixed(63, x{rootn:@8|3})	rejected	外面再加一对括号就是 65 层
+C537	1	左右与行首行尾	@{sqrt:2}	right	{sqrt:@2}	move	行首，进唯一的槽位
+C538	1	左右与行首行尾	{sqrt:2@}	right	{sqrt:2}@	move	槽尾，没有下一个槽位，到模板之后
+C539	1	左右与行首行尾	{sqrt:2}@	left	{sqrt:2@}	move	-
+C540	1	左右与行首行尾	{sqrt:@2}	left	@{sqrt:2}	move	-
+C541	1	左右与行首行尾	@{sqrt:}	right	{sqrt:@}	move	空的槽位也停一次
+C542	1	左右与行首行尾	{abs:@x}	left	@{abs:x}	move	-
+C543	1	左右与行首行尾	{abs:x@}	right	{abs:x}@	move	-
+C544	1	左右与行首行尾	@{rootn:8|3}	right	{rootn:8|@3}	move	先进次数
+C545	1	左右与行首行尾	{rootn:8|3@}	right	{rootn:@8|3}	move	次数之后是被开方
+C546	1	左右与行首行尾	{rootn:8@|3}	right	{rootn:8|3}@	move	被开方是阅读次序的最后一个
+C547	1	左右与行首行尾	{rootn:8|3}@	left	{rootn:8@|3}	move	从后面进被开方的末尾
+C548	1	左右与行首行尾	{rootn:@8|3}	left	{rootn:8|3@}	move	-
+C549	1	左右与行首行尾	{rootn:8|@3}	left	@{rootn:8|3}	move	-
+C550	1	左右与行首行尾	@{piecewise:x > 0|1|2}	right	{piecewise:x > 0|@1|2}	move	先进值
+C551	1	左右与行首行尾	{piecewise:x > 0|1@|2}	right	{piecewise:@x > 0|1|2}	move	值之后是条件
+C552	1	左右与行首行尾	{piecewise:x > 0@|1|2}	right	{piecewise:x > 0|1|@2}	move	条件之后是否则
+C553	1	左右与行首行尾	{piecewise:x > 0|1|2@}	right	{piecewise:x > 0|1|2}@	move	-
+C554	1	左右与行首行尾	{piecewise:x > 0|1|2}@	left	{piecewise:x > 0|1|2@}	move	-
+C555	1	左右与行首行尾	{piecewise:x > 0|1|@2}	left	{piecewise:x > 0@|1|2}	move	-
+C556	1	左右与行首行尾	{piecewise:@x > 0|1|2}	left	{piecewise:x > 0|1@|2}	move	-
+C557	1	左右与行首行尾	{piecewise:x > 0|@1|2}	left	@{piecewise:x > 0|1|2}	move	-
+C558	1	左右与行首行尾	{sqrt:x@}[2]	right	{sqrt:x}@[2]	move	底与上标之间停一次
+C559	1	左右与行首行尾	{sqrt:2}@{abs:x}	right	{sqrt:2}{abs:@x}	move	相邻的两个模板之间只有一个位置
+C560	1	左右与行首行尾	{sqrt:{1|2@}}	right	{sqrt:{1|2}@}	move	里层分式之后仍在根号里
+C561	1	左右与行首行尾	{abs:x[2]@}	left	{abs:x[2@]}	move	-
+C562	1	左右与行首行尾	{@{rootn:8|3}|2}	right	{{rootn:8|@3}|2}	move	在分子里
+C563	1	左右与行首行尾	{sqrt:#2+3@}	right	{sqrt:2+3@}	move	有选区时到它的右端，不离开槽位
+C564	1	左右与行首行尾	{sqrt:2}@	right	{sqrt:2}@	none	行尾
+C565	1	左右与行首行尾	1+{rootn:8|{sqrt:4@}}	home	@1+{rootn:8|{sqrt:4}}	move	从里层直接到根块的开头
+C566	1	左右与行首行尾	{piecewise:x > 0|1@|2}+4	end	{piecewise:x > 0|1|2}+4@	move	到根块的末尾
+C567	1	上一空位与下一空位	@1+{sqrt:}	next hole	1+{sqrt:@}	move	-
+C568	1	上一空位与下一空位	{sqrt:@}	next hole	{sqrt:@}	none	不停在光标所在的空位，后面没有
+C569	1	上一空位与下一空位	{abs:}@	previous hole	{abs:@}	move	-
+C570	1	上一空位与下一空位	@{rootn:|}	next hole	{rootn:|@}	move	阅读次序，先次数
+C571	1	上一空位与下一空位	{rootn:|@}	next hole	{rootn:@|}	move	-
+C572	1	上一空位与下一空位	{rootn:|}@	previous hole	{rootn:@|}	move	往回先到被开方
+C573	1	上一空位与下一空位	{rootn:8|}@	previous hole	{rootn:8|@}	move	-
+C574	1	上一空位与下一空位	@{rootn:8|3}	next hole	@{rootn:8|3}	none	没有空位
+C575	1	上一空位与下一空位	@{piecewise:||}	next hole	{piecewise:|@|}	move	阅读次序，先值
+C576	1	上一空位与下一空位	{piecewise:|@|}	next hole	{piecewise:@||}	move	条件只有一个空位，缺比较不另算
+C577	1	上一空位与下一空位	{piecewise:@||}	next hole	{piecewise:||@}	move	-
+C578	1	上一空位与下一空位	@{piecewise:|1|}	next hole	{piecewise:@|1|}	move	只填了值
+C579	1	上一空位与下一空位	@{piecewise:x > 0|1|}	next hole	{piecewise:x > 0|1|@}	move	只缺否则
+C580	1	上一空位与下一空位	{piecewise:x > 0||}@	previous hole	{piecewise:x > 0||@}	move	只填了条件
+C581	1	上一空位与下一空位	{piecewise:||2}@	previous hole	{piecewise:@||2}	move	只填了否则
+C582	1	上一空位与下一空位	{piecewise:|1|2}@	previous hole	{piecewise:@|1|2}	move	只缺条件
+C583	1	上一空位与下一空位	{piecewise:x > 0||2}@	previous hole	{piecewise:x > 0|@|2}	move	只缺值
+C584	1	上一空位与下一空位	@{piecewise:x > 0|1|2}	next hole	@{piecewise:x > 0|1|2}	none	三个都填好
+C585	1	上一空位与下一空位	@{piecewise:x|1|2}	next hole	{piecewise:x@|1|2}	move	条件只写了值，缺比较，在内容的末尾
+C586	1	上一空位与下一空位	{piecewise:{1|@}|1|2}	next hole	{piecewise:{1|}@|1|2}	move	先缺分母，再缺比较
+C587	1	上一空位与下一空位	@{piecewise:x > 0|x > 1|2}	next hole	@{piecewise:x > 0|x > 1|2}	none	值里写比较是无效，不是空位
+C588	1	上一空位与下一空位	2{sqrt:3}@	previous hole	2@{sqrt:3}	move	缺的运算符
+C589	1	上一空位与下一空位	{sqrt:(x}@	previous hole	{sqrt:(x@}	move	缺的右括号在槽位的末尾
+C590	1	上一空位与下一空位	{abs:[2]}@	previous hole	{abs:@[2]}	move	槽位里缺的底
+C591	1	上一空位与下一空位	{rootn:#8@|}	previous hole	{rootn:8|@}	move	从活动端算起，选区结束
+C592	1	选区	{sqrt:2@}	extend right	#{sqrt:2}@	move	扩大到外层，恰好盖住模板
+C593	1	选区	{sqrt:@2}	extend left	@{sqrt:2}#	move	锚点在来的那一侧
+C594	1	选区	{abs:#x+1@}	extend right	#{abs:x+1}@	move	槽位里已有选区
+C595	1	选区	{rootn:8|3@}	extend right	#{rootn:8|3}@	move	从次数的末尾，不进被开方
+C596	1	选区	{rootn:8@|3}	extend right	#{rootn:8|3}@	move	-
+C597	1	选区	{rootn:@8|3}	extend left	@{rootn:8|3}#	move	从被开方的开头，不进次数
+C598	1	选区	{rootn:8|@3}	extend left	@{rootn:8|3}#	move	-
+C599	1	选区	{piecewise:x > 0|1@|2}	extend right	#{piecewise:x > 0|1|2}@	move	从值的末尾
+C600	1	选区	{piecewise:x > 0@|1|2}	extend right	#{piecewise:x > 0|1|2}@	move	从条件的末尾
+C601	1	选区	{piecewise:x > 0|1|2@}	extend right	#{piecewise:x > 0|1|2}@	move	-
+C602	1	选区	{piecewise:x > 0|@1|2}	extend left	@{piecewise:x > 0|1|2}#	move	-
+C603	1	选区	{piecewise:@x > 0|1|2}	extend left	@{piecewise:x > 0|1|2}#	move	-
+C604	1	选区	{piecewise:x > 0|1|@2}	extend left	@{piecewise:x > 0|1|2}#	move	-
+C605	1	选区	@{rootn:8|3}	extend right	#{rootn:8|3}@	move	经过模板时一次盖住整个，不进槽位
+C606	1	选区	#{rootn:8|3}@	extend left	@{rootn:8|3}	move	缩小，不回到槽位里
+C607	1	选区	@{piecewise:x > 0|1|2}#	extend right	{piecewise:x > 0|1|2}@	move	-
+C608	1	选区	{sqrt:{1|2@}}	extend right	{sqrt:#{1|2}@}	move	先到根号里
+C609	1	选区	{{abs:@x}|3}	extend left	{@{abs:x}#|3}	move	在分子里
+C610	1	选区	x[#{sqrt:2}@]	extend right	#x[{sqrt:2}]@	move	离开指数时连底一起盖住
+C611	1	选区	{sqrt:x@}[2]	extend right	#{sqrt:x}@[2]	move	只盖住模板，还没有碰到上标
+C612	1	选区	#{sqrt:x}@[2]	extend right	#{sqrt:x}[2]@	move	-
+C613	1	选区	1+{abs:x}@[2]	extend right	1+#{abs:x}[2]@	move	锚点移到底之前
+C614	1	选区	{piecewise:x > 0|1|2}[2]@	extend left	@{piecewise:x > 0|1|2}[2]#	move	底是分段
+C615	1	选区	{rootn:8|#3@}	extend left	{rootn:8|@3}	move	槽位里缩小
+C616	1	选区	1+{rootn:8|@}	select all	#1+{rootn:8|}@	move	根块的全部内容
+C617	1	线性文字（显示）	{sqrt:}	display	sqrt(□)	text	-
+C618	1	线性文字（显示）	{abs:}	display	abs(□)	text	-
+C619	1	线性文字（显示）	{rootn:|}	display	rootn(□, □)	text	-
+C620	1	线性文字（显示）	{rootn:8|}	display	rootn(8, □)	text	参数次序，次数在后
+C621	1	线性文字（显示）	{rootn:|3}	display	rootn(□, 3)	text	-
+C622	1	线性文字（显示）	{rootn:8| }	display	rootn(8, □)	text	只有空格的槽位，逗号后不再多写空格
+C623	1	线性文字（显示）	{piecewise:||}	display	piecewise(□, □, □)	text	空的条件只写一个 □
+C624	1	线性文字（显示）	{piecewise:|1|}	display	piecewise(□, 1, □)	text	-
+C625	1	线性文字（显示）	{piecewise:x|1|2}	display	piecewise(x□, 1, 2)	text	条件只写了值，缺比较
+C626	1	线性文字（显示）	{piecewise:x >|1|2}	display	piecewise(x >□, 1, 2)	text	-
+C627	1	线性文字（显示）	{piecewise:x > 0| x| -x}	display	piecewise(x > 0, x, -x)	text	内容自己以空格开头，不再多写
+C628	1	线性文字（显示）	{sqrt:x > 0}	display	sqrt(x > 0)	text	无效的式子也写
+C629	1	线性文字（显示）	{sqrt:(x}	display	sqrt((x□)	text	缺的右括号写在槽位的末尾
+C630	1	线性文字（显示）	{rootn:x)|3}	display	rootn(x), 3)	text	多余的右括号照样写
+C631	1	线性文字（显示）	2{sqrt:3}	display	2□sqrt(3)	text	左边是数，整段外面不加括号
+C632	1	线性文字（显示）	x{sqrt:3}	display	x□(sqrt(3))	text	左边紧邻名字，加括号
+C633	1	线性文字（显示）	x {sqrt:3}	display	x □sqrt(3)	text	名字与模板之间有空格，不加括号
+C634	1	线性文字（显示）	{sqrt:2}{abs:x}	display	sqrt(2)□abs(x)	text	左边的模板以右括号结尾
+C635	1	线性文字（显示）	{sqrt:3}{1|2}	display	sqrt(3)□(1/2)	text	分式照旧加括号
+C636	1	线性文字（显示）	{1|2}{sqrt:3}	display	1/2□sqrt(3)	text	左边的分式以数结尾
+C637	1	线性文字（显示）	{1|x}{sqrt:3}	display	(1/x)□sqrt(3)	text	左边的分式以名字结尾，括号加在它外面
+C638	1	线性文字（显示）	{1|}{sqrt:3}	display	(1/□)□sqrt(3)	text	左边的分式以缺操作数结尾
+C639	1	线性文字（显示）	x[a]{abs:y}	display	(x^a)□abs(y)	text	左边的上标以名字结尾
+C640	1	线性文字（转换）	{sqrt:x+1}	convert	sqrt(x+1)	text	槽位里不加系统括号
+C641	1	线性文字（转换）	{rootn:x+1|3}	convert	rootn(x+1, 3)	text	参数次序，逗号后一个空格
+C642	1	线性文字（转换）	{abs:-x}	convert	abs(-x)	text	-
+C643	1	线性文字（转换）	{piecewise:x > 0|x|-x}	convert	piecewise(x > 0, x, -x)	text	-
+C644	1	线性文字（转换）	{sqrt:(x)}	convert	sqrt((x))	text	键入的括号留着
+C645	1	线性文字（转换）	{rootn: 8 | 3}	convert	rootn( 8 , 3)	text	空格照存放的写，内容以空格开头时只写逗号
+C646	1	线性文字（转换）	{rootn:.5|3.}	convert	rootn(0.5, 3)	text	只差数字补零
+C647	1	线性文字（转换）	{{sqrt:x}|2}	convert	sqrt(x)/2	text	一次调用是一个操作数
+C648	1	线性文字（转换）	{1|{rootn:x|3}}	convert	1/rootn(x, 3)	text	-
+C649	1	线性文字（转换）	{{abs:x}|x}	convert	abs(x)/x	text	-
+C650	1	线性文字（转换）	{1|{piecewise:x > 0|1|2}}	convert	1/piecewise(x > 0, 1, 2)	text	-
+C651	1	线性文字（转换）	2[{sqrt:x}]	convert	2^sqrt(x)	text	-
+C652	1	线性文字（转换）	2[{rootn:x|3}]	convert	2^rootn(x, 3)	text	-
+C653	1	线性文字（转换）	2[{abs:x}]	convert	2^abs(x)	text	-
+C654	1	线性文字（转换）	2[{piecewise:x > 0|1|2}]	convert	2^piecewise(x > 0, 1, 2)	text	-
+C655	1	线性文字（转换）	{sqrt:x}[2]	convert	sqrt(x)^2	text	作底不加括号
+C656	1	线性文字（转换）	{rootn:x|3}[2]	convert	rootn(x, 3)^2	text	-
+C657	1	线性文字（转换）	{abs:x}[2]	convert	abs(x)^2	text	-
+C658	1	线性文字（转换）	{piecewise:x > 0|1|2}[2]	convert	piecewise(x > 0, 1, 2)^2	text	呈现时才加括号，文字里不加
+C659	1	线性文字（转换）	{sqrt:{1|2}}	convert	sqrt(1/2)	text	分式在被开方里
+C660	1	线性文字（转换）	{rootn:{1|8}|3}	convert	rootn(1/8, 3)	text	-
+C661	1	线性文字（转换）	{rootn:8|{1|3}}	convert	rootn(8, 1/3)	text	-
+C662	1	线性文字（转换）	{abs:{x|2}}	convert	abs(x/2)	text	-
+C663	1	线性文字（转换）	{piecewise:{1|x} > 0|1|2}	convert	piecewise(1/x > 0, 1, 2)	text	-
+C664	1	线性文字（转换）	{piecewise:x > 0|{1|x}|2}	convert	piecewise(x > 0, 1/x, 2)	text	-
+C665	1	线性文字（转换）	{piecewise:x > 0|1|{x|2}}	convert	piecewise(x > 0, 1, x/2)	text	-
+C666	1	线性文字（转换）	{sqrt:x[2]}	convert	sqrt(x^2)	text	上标在被开方里
+C667	1	线性文字（转换）	{rootn:x[2]|3}	convert	rootn(x^2, 3)	text	-
+C668	1	线性文字（转换）	{rootn:8|x[2]}	convert	rootn(8, x^2)	text	次数不是指数，不加括号
+C669	1	线性文字（转换）	{abs:x[3]}	convert	abs(x^3)	text	-
+C670	1	线性文字（转换）	{piecewise:x[2] > 1|1|2}	convert	piecewise(x^2 > 1, 1, 2)	text	-
+C671	1	线性文字（转换）	{piecewise:x > 0|x[2]|2}	convert	piecewise(x > 0, x^2, 2)	text	-
+C672	1	线性文字（转换）	{piecewise:x > 0|1|x[2]}	convert	piecewise(x > 0, 1, x^2)	text	-
+C673	1	线性文字（转换）	{1|{sqrt:x}[2]}	convert	1/sqrt(x)^2	text	操作数连同它的上标
+C674	1	线性文字（转换）	x[{sqrt:y}[2]]	convert	x^(sqrt(y)^2)	text	指数带上标时加括号
+C675	1	线性文字（转换）	-{abs:x}	convert	-abs(x)	text	不同于分式，不加括号
+C676	1	线性文字（转换）	3/{sqrt:x}*{abs:y}	convert	3/sqrt(x)*abs(y)	text	作乘除的操作数不加
+C677	1	线性文字（转换）	{piecewise:{abs:x} > 1|{sqrt:x}|{piecewise:x > 0|1|2}}	convert	piecewise(abs(x) > 1, sqrt(x), piecewise(x > 0, 1, 2))	text	函数模板在条件开头也不加括号
+C678	1	线性文字（转换）	{piecewise:f(x)|1|2}	convert	piecewise(f(x), 1, 2)	text	不认识的函数作条件算完整
+C679	1	线性文字（转换）	{piecewise:{true|2} == x|1|2}	convert	piecewise((true/2) == x, 1, 2)	text	不加括号 true 就成了整个条件
+C680	1	线性文字（转换）	{piecewise:{sqrt:true} == x|1|2}	convert	piecewise(sqrt(true) == x, 1, 2)	text	条件以 sqrt 打头，不以 true 打头
+C681	1	线性文字（转换）	{sqrt:}	convert	-	rejected	空位挡住提交
+C682	1	线性文字（转换）	{rootn:8|}	convert	-	rejected	次数空着
+C683	1	线性文字（转换）	{rootn:|3}	convert	-	rejected	被开方空着
+C684	1	线性文字（转换）	{piecewise:|1|2}	convert	-	rejected	条件空着
+C685	1	线性文字（转换）	{piecewise:x > 0||2}	convert	-	rejected	值空着
+C686	1	线性文字（转换）	{piecewise:x > 0|1|}	convert	-	rejected	否则空着
+C687	1	线性文字（转换）	{piecewise:x|1|2}	convert	-	rejected	条件只写了值，缺比较
+C688	1	线性文字（转换）	{piecewise:x > 0|x > 1|2}	convert	-	rejected	值里写比较，无效
+C689	1	线性文字（转换）	{sqrt:4,1}	convert	-	rejected	槽位里的逗号是多余的，无效
+C690	1	线性文字（转换）	{sqrt:(x}	convert	-	rejected	括号不配对的槽位没有线性文字
+C691	1	线性文字（转换）	x{sqrt:3}	convert	-	rejected	缺运算符，不写成调用 x(sqrt(3))
+C692	3	错误标记	{x|{1|0}}	execute	{x|«{1|0}»}	kalyx	分母里；kalyx 报 3..6
+C693	3	错误标记	{sqrt:{1|0}}	execute	{sqrt:«{1|0}»}	kalyx	根号里；报 5..8
+C694	3	错误标记	{piecewise:{1|0} > 1|1|2}	execute	{piecewise:«{1|0}» > 1|1|2}	kalyx	分段的条件里；报 10..13
+C695	3	错误标记	{rootn:8|{1|0}}	execute	{rootn:8|«{1|0}»}	kalyx	第二个参数上；报 9..12
+C696	3	错误标记	{sqrt:x}	execute	«{sqrt:x}»	kalyx	UnknownSymbol 没有位置，标整行
+C697	3	错误标记	2[{1|2}]	execute	2[«{1|2}»]	kalyx	报 2..7，含系统括号，标括号所包的槽位
+C698	3	错误标记	2+{rootn:8|0}	execute	2+«{rootn:8|0}»	kalyx	报整个调用，标整个模板
+C699	3	错误标记	{1|0}[2]	execute	«{1|0}»[2]	kalyx	报 1..4，底外面的系统括号不算
+C700	3	错误标记	1+{abs:undefined}	execute	1+{abs:«undefined»}	kalyx	绝对值里的一个名字
+C701	3	错误标记	{sqrt:4,1}	execute	{sqrt:4«,»1}	own	多写的参数，标逗号；没有提交
+C702	3	错误标记	{piecewise:true|x > 0|1}	execute	{piecewise:true|x «>» 0|1}	own	比较式写在值的位置，标比较号
+C703	3	错误标记	{piecewise:x = 0|x|-x}	execute	{piecewise:x «=» 0|x|-x}	own	条件里的 =
+C704	3	错误标记	1+)	execute	1+«)»	own	没有模板的一行也标
+C705	3	错误标记	{rootn:8|}	execute	{rootn:8|@}	move	没有写完：光标到阅读次序的第一个空位，不画标记
+C706	3	错误标记	{piecewise:x|1|2}	execute	{piecewise:x@|1|2}	move	条件里写成值：光标到缺比较的地方
+C707	3	错误标记的版本	{sqrt:{1|0}}	运行中改一处，旧结果后到	没有标记	none	源版本：延后到达
+C708	3	错误标记的版本	{sqrt:{1|0}}	结果先到，再改一处	标记消失	none	源版本：提前到达
+C709	3	错误标记的版本	{sqrt:{1|0}}	结果先到，改一处再撤销	没有标记	none	撤销使源版本加 1
+C710	3	错误标记的版本	{sqrt:4,1}	执行，改一处再撤销	没有标记	none	kosmo 自己的也一样
+C711	3	错误标记的版本	{sqrt:{1|0}}	结果的设置版本较旧、较新	没有标记	none	设置版本：两个方向各一次
+C712	3	错误标记的版本	{sqrt:{1|0}}	结果的上下文版本较旧、较新	没有标记	none	上下文版本：两个方向各一次
+C713	3	错误标记的版本	{sqrt:{1|0}}	同一行提交两次，前一次的错误后到、先到	没有标记	none	提交组：两个方向各一次
+C714	3	错误标记的版本	{sqrt:{1|0}}	版本与提交组都对得上	{sqrt:«{1|0}»}	kalyx	对照
+C715	3	金样	{x|{1|0}}	执行后的窗口，缺省主题	{x|«{1|0}»}	golden	分母里的错误
+C716	3	金样	{sqrt:{1|0}}	执行后的窗口，高对比主题	{sqrt:«{1|0}»}	golden	根号里的错误
+C717	3	金样	{piecewise:x > 0|{y|2}|1}	标 y，缺省字号	{piecewise:x > 0|{«y»|2}|1}	golden	UD-207：底线与分数线各至少 1 行，自身盖住过半、对方不到一半；另有数值测试
+C718	3	金样	{sqrt:4,1}	执行后的窗口，较大字号	{sqrt:4«,»1}	golden	kosmo 自己判的
+C719	3	脚本	@	逐键 sqrt((1+2)/4) 再按执行	{sqrt:{1+2|4}}@；结果 sqrt(3/4)	script	其中的 ) 离开分母与根号，不按方向键；两次运行相同
+C720	3	脚本	@	切到写出有定义的条件，逐键 piecewise(x > 0, x, -x)，把 > 改成 = 再执行，改回再执行	先标出 =，改动后消失，最后得到 piecewise(x > 0, x, -x)，条件 or(x > 0, not(x > 0))	script	两次运行相同
+C721	1	退格	{rootn:8,1|@3}	backspace	(rootn(8,1, @3))	edit	槽位里有多出来的逗号，换成字符后运算树不同，整段外面加括号（决策 19）
+C722	1	线性文字（显示）	{2|x{sqrt:y}}	display	2/(x□(sqrt(y)))	text	分母里名字后面紧跟根式：根式带括号，分母也带
+C723	3	错误标记	2^{1|2}	execute	2^«{1|2}»	kalyx	报 2..7，字符 ^ 后面的括号包着整个分式，标那个分式
