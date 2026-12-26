@@ -2,7 +2,7 @@
 
 import {
   Activity, FileText, Gauge, GitPullRequest, LayoutDashboard, Lightbulb, ListChecks, MessageCircleQuestionMark, Network,
-  Route, Scale, ShieldAlert, type LucideIcon,
+  Route, Scale, ShieldAlert, SquareKanban, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -17,13 +17,14 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { to: '/', label: '总览', icon: LayoutDashboard, primary: true, group: 'views' },
+  { to: '/board', label: '看板', icon: SquareKanban, group: 'views' },
   { to: '/roadmap', label: '路线图', icon: Route, primary: true, group: 'views' },
   { to: '/graph', label: '依赖图', icon: Network, primary: true, group: 'views' },
   { to: '/timeline', label: '时间线', icon: Activity, primary: true, group: 'views' },
   { to: '/tasks', label: '任务', icon: ListChecks, group: 'lists' },
   { to: '/adrs', label: 'ADR', icon: Scale, group: 'lists' },
   { to: '/findings', label: '发现', icon: Lightbulb, group: 'lists' },
-  { to: '/decisions', label: '待决事项', icon: MessageCircleQuestionMark, group: 'lists' },
+  { to: '/decisions', label: '待你决定', icon: MessageCircleQuestionMark, group: 'lists' },
   { to: '/docs', label: '文档', icon: FileText, group: 'lists' },
   { to: '/prs', label: 'PR', icon: GitPullRequest, group: 'lists' },
   { to: '/sessions', label: '会话与用量', icon: Gauge, group: 'meta' },

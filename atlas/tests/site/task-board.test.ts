@@ -99,6 +99,12 @@ describe('进度', () => {
     expect(boardOf(T(8)).next.text).toBe('等第 1 批做完：第 1 轮审查，在等会话');
   });
 
+  it('waits for the project\'s session where the next batch can be opened or the task closed, as on the overview (DD-575)', () => {
+    expect(['koine/0.4/A00/T01', T(17)].map(id => [boardOf(id).next.text.slice(0, 4), progressOf(id).whom])).toEqual([
+      ['可以关闭', { you: false, waits: '项目会话', on: undefined }], ['开第 2', { you: false, waits: '项目会话', on: undefined }],
+    ]);
+  });
+
   it('has no strip without a batch going on, and says where the last one ended', () => {
     const said = (id: string) => [progressOf(id).title, progressOf(id).state, progressOf(id).nodes.length];
     expect(said(T(9))).toEqual(['第 1 批', '第 1 批的记录已合并', 0]);

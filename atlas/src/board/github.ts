@@ -12,11 +12,13 @@ import type { BoardLive } from './steps.ts';
 /** The checks of one commit; `failed`: the names of the first ones of `failures`. */
 export interface Checks { total: number; running: number; failed: string[]; failures: number; cancelled: number }
 export type RunState = 'running' | 'passed' | 'failed' | 'cancelled' | 'skipped';
-/** `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side; `mixed`: an approval after a request for changes that stands. */
+/** `at`: when the last of its checks ended or began; an older server gives none. `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side; `mixed`: an approval after a request for changes that stands. */
 export interface TopicPull {
-  repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks;
+  repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks; at?: string;
   runs?: [name: string, state: RunState][]; more?: number; review?: 'approved' | 'changes_requested' | 'mixed';
 }
+/** One of our own that was merged or closed, and when. */
+export interface TopicEnded { repo: string; number: number; state: 'merged' | 'closed'; at: string }
 /** A pull request from a fork: its number, and how many checks of each kind. No word of it comes, for a stranger wrote them. */
 export interface TopicFork { repo: string; number: number; state: 'open' | 'draft'; checks: { total: number; running: number; failed: number; cancelled: number } }
 export interface GithubTopic {
@@ -26,7 +28,10 @@ export interface GithubTopic {
   forks?: TopicFork[];
   /** How many more of them there are. */
   moreForks?: number;
-  mains: { repo: string; head: string; checks: Checks }[];
+  /** Those that ended in the day before the last change of the topic, the last first; and how many more. */
+  ended?: TopicEnded[];
+  moreEnded?: number;
+  mains: { repo: string; head: string; checks: Checks; at?: string }[];
 }
 
 /** An open pull request as the page shows it. */
@@ -80,6 +85,13 @@ export function ciOf(c: Checks, readable: boolean, runs: TopicPull['runs'] = [])
 const TASK_BRANCH = /(?:^|\/)([a-z]+)[-/](\d+\.\d+)-([a-z]\d{2})-(t\d{2})(?![0-9a-z])/i;
 const STAGE_BRANCH = /(?:^|\/)([a-z]+)[-/]\d+\.\d+(?![0-9])/i;
 
+/** The project a pull request is of: the one its repository is of, and in koine the one its branch names, else koine's own. */
+export function projectOfPull(atlas: Atlas, repo: string, branch: string | null): ProjectId {
+  const key = repoKey(atlas, repo);
+  const stated = key === normRepo('koine') ? STAGE_BRANCH.exec(branch ?? '')?.[1].toLowerCase() : key;
+  return stated && ACTIVE_PROJECTS.includes(stated) ? stated : 'koine';
+}
+
 export interface MatchedPulls {
   /** By task, for the tasks of `shown`. */
   tasks: Map<EntityId, PullLine[]>;
@@ -110,8 +122,7 @@ export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: 
     const of = new Set([...(awaited.get(`${key}#${p.number}`) ?? []), ...(shown.has(byBranch) && Object.hasOwn(tasks, byBranch) ? [byBranch] : [])]);
     for (const task of of) push(out.tasks, task, line);
     if (of.size === 0) {
-      const stated = koine ? STAGE_BRANCH.exec(p.branch ?? '')?.[1].toLowerCase() : key;
-      push(out.rest, stated && ACTIVE_PROJECTS.includes(stated) ? stated : 'koine', line);
+      push(out.rest, projectOfPull(atlas, p.repo, p.branch), line);
     }
   }
   return out;

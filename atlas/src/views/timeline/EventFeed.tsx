@@ -75,6 +75,8 @@ function groupRows(events: FeedEvent[], by: GroupBy): Row[] {
 export interface EventFeedProps {
   /** Events in the period and the selected project groups. */
   events: FeedEvent[];
+  /** Those of the live channel in the same: listed with the others and counted apart. */
+  live?: FeedEvent[];
   params: TimelineParams;
   desktop: boolean;
   /** Called with the latest day before the period that has events (empty state jump). */
@@ -84,7 +86,8 @@ export interface EventFeedProps {
   onHistory?: (id: string) => void;
 }
 
-export function EventFeed({ events, params, desktop, latestBefore, onJump, onHistory }: EventFeedProps) {
+export function EventFeed({ events: bundled, live, params, desktop, latestBefore, onJump, onHistory }: EventFeedProps) {
+  const events = useMemo(() => (live?.length ? [...bundled, ...live] : bundled), [bundled, live]);
   const { kinds, metric, groupBy, update } = params;
   const [q, setQ] = useState(params.q);
   useEffect(() => setQ(params.q), [params.q]);
@@ -103,12 +106,14 @@ export function EventFeed({ events, params, desktop, latestBefore, onJump, onHis
   const shown = useMemo(() => {
     const needle = params.q.trim().toLowerCase();
     const terms = needle ? needle.split(/\s+/) : [];
+    // A metric is a number of the bundle's: under it stand the events it counts.
     const m = metric ? METRICS[metric] : undefined;
-    return events.filter(e => (!kinds || kinds.has(e.kind)) && (!m || m.test(e)) && terms.every(t => e.hay.includes(t)));
+    return events.filter(e => (!kinds || kinds.has(e.kind)) && (!m || (!e.live && m.test(e))) && terms.every(t => e.hay.includes(t)));
   }, [events, kinds, metric, params.q]);
 
   const rows = useMemo(() => groupRows(shown, groupBy), [shown, groupBy]);
   const filtered = !!kinds || !!metric || !!params.q;
+  const recent = shown.reduce((n, e) => (e.live ? n + 1 : n), 0);
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="event-feed">
@@ -141,7 +146,8 @@ export function EventFeed({ events, params, desktop, latestBefore, onJump, onHis
           </label>
         </div>
         <div className="tabular shrink-0 text-xs text-ink-3 md:ml-auto" data-testid="feed-count">
-          {filtered ? `${fmtInt(shown.length)} / ${fmtInt(events.length)} 个事件` : `${fmtInt(events.length)} 个事件`}
+          {filtered ? `${fmtInt(shown.length - recent)} / ${fmtInt(bundled.length)} 个事件` : `${fmtInt(bundled.length)} 个事件`}
+          {recent > 0 && `，另有刚刚的 ${fmtInt(recent)} 条`}
         </div>
       </div>
       {(metric || kinds || params.q) && (

@@ -96,7 +96,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   | Topic (`atlas_server/signals.py`) | Value |
   |---|---|
-  | `github`: our open pull requests and the head of each `main`, with their checks, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks", "runs", "more"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "mains": [{"repo", "head", "checks"}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands |
+  | `github`: our open pull requests and the head of each `main`, with their checks, and those that ended in the last day, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "checks", "runs", "more"?, "at"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "ended"?: [{"repo", "number", "state", "at"}], "moreEnded"?, "mains": [{"repo", "head", "checks", "at"?}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands. `at` is when the last of the checks that count ended or, of one that has not, began. `ended` are ours that were merged or closed in the last 24 hours, the last first, `state` being `merged` or `closed` and `at` the time of it: 30 at most (`CLOSED`), `moreEnded` saying how many are left out |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; `{"state": "silent", "last"}` and the same four after more than 90 seconds without a report, `last` the server's time of the last one |
 
@@ -106,6 +106,10 @@ again and again with the seq and the mark it holds, and applies the events itsel
   of `inbound.py`), `moreForks` saying how many are left out. A check counts for ours only when its origin is
   `own`, and for a fork's when it is `fork`. A commit of ours that a stranger also opens from a fork is ours: the
   checks of that pull request then count as ours do, the latest of each name, with the names our own workflows give them.
+
+  Each `at` is GitHub's own time, not that of its delivery; where GitHub gives none, or nothing ended, the key is absent.
+  Time alone does not make the topic anew: what is said to have ended in the last day was so at the last change in the
+  table, and a page leaves out by itself what is older by now. Titles and authors are not in the table.
 
   `review` is what the last review of an owner, member or collaborator says that approves or asks for changes, by
   whomever: the table has no authors, so it is not GitHub's own count, which has the last of each reviewer. After an
@@ -1491,8 +1495,8 @@ kept, a restart, a ledger that cannot be read, a page that leaves, a server that
 (signatures and refusals, the four kinds of row by delivery and by backfill, which version stays, whose a
 row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of too many),
 the topics `github` and `mac` (which checks and which review count, what is said of a pull request from a
-fork, a table that is empty or cannot be read, many changes at once, a silence and the contact that ends it,
-the stop), the pusher (deterministic tarball, refusal of
+fork, when the checks changed last and what ended in the last day, a table that is empty or cannot be read,
+many changes at once, a silence and the contact that ends it, the stop), the pusher (deterministic tarball, refusal of
 invalid bundles, the volume check, the token sources, change detection and mirror isolation against local
 git remotes and a local server, dry runs, the lock, the killing of a command's process group at its time
 limit and on a stop signal, and the pusher that stays, on a clock its waits move; with the real generator it

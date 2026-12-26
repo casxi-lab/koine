@@ -828,6 +828,17 @@ class Expiry(InboundCase):
                          {("pull_request", 1, None), ("push", None, None), ("check_run", None, 6)})
         self.assertEqual((s.cursor, s.table), (cursor + 1, table))  # one for the check, none for what went
 
+    def test_of_those_that_ended_the_pages_read_the_last_day_s_alone(self):
+        runs = I.Runs(self.root / "runs.sqlite", now=Clock(NOW))
+        self.addCleanup(runs.close)
+        runs.fill([I.row_of(I.PULL, REPO, make(n, state="closed", closed=at, updated=at)) for n, at, make in (
+            (1, TEN, pull), (2, "2026-12-23T12:00:01Z", pull), (3, "2026-12-23T12:00:00Z", pull),
+            (4, "2026-12-01T00:00:00Z", pull), (5, NOON, fork))])
+        with mock.patch.object(I.json, "loads", wraps=json.loads) as parsed:
+            work = runs.open_work()
+        self.assertEqual([p["number"] for p in work["ended"]], [1, 2])
+        self.assertEqual((work["pulls"], work["forks"], parsed.call_count), ([], [], 3))  # and the fork's, to know it
+
     def test_a_pull_request_closed_long_ago_does_not_come_and_go(self):
         s = self.start(ledger=Memory())
         s.now.t = NOW + 40 * DAY

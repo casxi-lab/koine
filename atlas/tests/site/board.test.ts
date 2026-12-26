@@ -115,6 +115,13 @@ describe('待你决定', () => {
     expect(cards(live({}, [stopped]), `${K}/T04`)).toEqual(['停下了，等你处置']);
   });
 
+  it('has the pull requests of a merge that waits for approval, with their checks, or says why there are none', () => {
+    const merging = (l: BoardLive) => asks(l).filter(a => a.kind === 'approve').map(a => [a.id, a.pulls?.map(p => [p.label, p.ci.text]), a.noPulls]);
+    expect(merging(live())).toEqual([[`${K}/T02`, [], '没找到对应的 PR'], [`${K}/T04`, [['koine#1844', 'CI 通过']], '没找到对应的 PR']]);
+    expect(merging(live({ topics: {} })).map(m => m.slice(1))).toEqual([[[], 'PR 与 CI 还没有接上'], [[], 'PR 与 CI 还没有接上']]);
+    expect(all.filter(a => a.kind !== 'approve' && (a.pulls || a.noPulls))).toEqual([]);
+  });
+
   it('says what a wait for the owner is on, and how many tasks a decision names', () => {
     expect(all.find(a => a.id === `${K}/T01`)!.note).toBe('等板子的型号，直到负责人回答');
     expect(all.find(a => a.id === 'OD-U01')!.note).toBe('涉及 2 个任务');
@@ -147,7 +154,8 @@ describe('a row', () => {
     const { projects } = board(atlas, live());
     const ids = (p: string) => projects.get(p)!.rows!.map(r => r.task);
     expect(ids('krepi')).toEqual([`${K}/T01`, `${K}/T02`, `${K}/T03`, `${K}/T04`]);
-    expect(ids('koine')).toEqual([`${A}/T01`, `${A}/T02`, `${B}/T02`, `${B}/T01`, `${B}/T04`]);
+    // None waits for the owner; the checks of the first failed.
+    expect(ids('koine')).toEqual([`${B}/T02`, `${A}/T01`, `${A}/T02`, `${B}/T01`, `${B}/T04`]);
     expect(ids('kalyx')).toEqual(['kalyx/0.2/F03/T01']); // of an earlier stage
     expect(projects.get('kosmo')!.rows).toBeNull(); // not switched
   });
@@ -168,7 +176,7 @@ describe('a row', () => {
   it('is not there for a task cancelled after its start', () => {
     const plan = buildAtlas({ ...core, entities: core.entities.map(e => (e.id === `${B}/T01` ? { ...e, work: 'CANCELLED' } as typeof e : e)) });
     const { rows, rest } = board(plan, live()).projects.get('koine')!;
-    expect(rows!.map(r => r.task)).toEqual([`${A}/T01`, `${A}/T02`, `${B}/T02`, `${B}/T04`]);
+    expect(rows!.map(r => r.task)).toEqual([`${B}/T02`, `${A}/T01`, `${A}/T02`, `${B}/T04`]);
     expect(rest.map(l => l.label)).toContain('koine#1843');
   });
 
@@ -211,9 +219,15 @@ describe('a row', () => {
     expect(you(row(live(), `${K}/T01`))).toEqual([true, '你']); // owner-decision
     expect(you(row(live(), `${K}/T03`))).toEqual([true, '你']);
     expect(you(row(live(), `${K}/T04`))).toEqual([true, '你']); // the phase awaiting-owner
-    expect(you(row(live(), `${A}/T01`))).toEqual([true, '你']); // to close
-    expect(you(row(live(), `${A}/T02`))).toEqual([true, '你']); // to open a batch
     expect(you(after(`${B}/T01`, event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' })))).toEqual([true, '你']); // owner-pause
+  });
+
+  it('waits for the project\'s session where a batch can be opened or the task closed, though each has its card (DD-575)', () => {
+    expect([`${A}/T01`, `${A}/T02`].map(id => { const { you, waits, phase: at } = row(live(), id); return [at, you, waits]; }))
+      .toEqual([['可以关闭', false, '项目会话'], ['可以开第 2 批', false, '项目会话']]);
+    expect([`${A}/T01`, `${A}/T02`].map(id => cards(live(), id))).toEqual([['可以关闭'], ['可以开第 2 批']]);
+    // The next step is to open a batch as well, but the wait is for the owner.
+    expect(row(live(), `${K}/T01`)).toMatchObject({ phase: '可以开第 1 批', you: true, waits: '你' });
   });
 
   it('else for what its wait is on, else by its phase', () => {

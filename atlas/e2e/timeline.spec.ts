@@ -1,14 +1,17 @@
 // Timeline page (/timeline) and the global as-of control: period presets and URL state, the
 // histogram brush, summary cards filtering the feed, grouping, the virtualized feed, burn-up
 // charts (tooltip, table view), compare A → B, the PR range, the entity history sheet, and as-of
-// time travel (URL ?asof=, banner, reset, survives navigation). No console errors; no sideways
+// time travel (URL ?asof=, banner, reset, survives navigation). The events of the fixture bundle are few and
+// old, so that the cases of the default period and of a long feed are served more of them (`busy`). What the
+// live channel adds to the feed is in progress-board.spec.ts. No console errors; no sideways
 // scroll; screenshots at desktop and phone sizes in light and dark:
 // <output folder>/screens/timeline-<name>-<project>-<theme>.png.
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
-import type { Timeline } from '../shared/model.ts';
+import type { ChangeEvent, Timeline } from '../shared/model.ts';
+import { dayOf } from '../src/lib/format.ts';
 import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -16,6 +19,24 @@ const THEMES = ['light', 'dark'] as const;
 
 function timeline(): Timeline {
   return JSON.parse(readFileSync(`${ROOT}public/data/timeline.json`, 'utf8')) as Timeline;
+}
+
+/** Serve the bundle's timeline with 300 more events of its entities, one every ten minutes until now. */
+async function busy(page: Page) {
+  const kinds: Pick<ChangeEvent, 'kind' | 'entity' | 'project' | 'title' | 'from' | 'to' | 'marks'>[] = [
+    { kind: 'task-status', entity: 'krepi/0.1/F00/T01', project: 'krepi', title: 'krepi/0.1/F00/T01：关闭', from: 'IN PROGRESS / NOT RUN', to: 'COMPLETE / PASS', marks: ['task-closed'] },
+    { kind: 'finding-added', entity: 'KD-72', project: 'krepi', title: '登记发现 KD-72：样例', to: 'open' },
+    { kind: 'task-status', entity: 'kalyx/0.2/F03/T01', project: 'kalyx', title: 'kalyx/0.2/F03/T01：开工', from: 'PLANNED / NOT RUN', to: 'IN PROGRESS / NOT RUN' },
+  ];
+  await page.route('**/data/timeline.json', async route => {
+    const response = await route.fetch();
+    const served = (await response.json()) as Timeline;
+    const more = Array.from({ length: 300 }, (_, i): ChangeEvent => {
+      const t = new Date(Date.now() - (300 - i) * 600_000).toISOString();
+      return { ...kinds[i % kinds.length], id: `busy:${i}`, t, day: dayOf(t), commit: 'b'.repeat(40) };
+    });
+    await route.fulfill({ response, json: { ...served, events: [...served.events, ...more] } });
+  });
 }
 
 function watchErrors(page: Page): string[] {
@@ -59,6 +80,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 for (const theme of THEMES) {
   test(`default period, cards, feed (${theme})`, async ({ page }) => {
     const errors = watchErrors(page);
+    await busy(page);
     await page.goto(`/timeline?theme=${theme}`);
     await settle(page);
     await expect(page.getByTestId('activity-histogram')).toBeVisible();
@@ -182,6 +204,7 @@ test('presets, brush and URL state', async ({ page, isMobile }) => {
 
 test('summary card filters the feed; grouping; history sheet', async ({ page }) => {
   const errors = watchErrors(page);
+  await busy(page);
   await page.goto('/timeline?theme=light&p=30d');
   await settle(page);
   await page.getByTestId('metric-task-closed').click();
@@ -214,17 +237,18 @@ test('summary card filters the feed; grouping; history sheet', async ({ page }) 
 
 test('casxi-build PR range', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto('/timeline?theme=dark&pra=330&prb=338');
+  await page.goto('/timeline?theme=dark&pra=313&prb=313');
   await settle(page);
-  await expect(page.getByTestId('period-label')).toContainText('#330');
-  await expect(page.getByTestId('period-label')).toContainText('#338');
+  await expect(page.getByTestId('period-label')).toContainText('#313');
+  await expect(page.getByTestId('period-label')).not.toContainText('#314');
   await expect(page.getByTestId('event-row').first()).toBeVisible();
   await page.getByTestId('custom-trigger').click();
-  await expect(page.getByTestId('pr-from')).toHaveValue('330');
+  await expect(page.getByTestId('pr-from')).toHaveValue('313');
   await shot(page, 'custom', 'dark', false);
-  await page.getByTestId('pr-from').fill('320');
+  await page.getByTestId('pr-to').fill('314');
   await page.getByTestId('pr-apply').click();
-  await expect(page).toHaveURL(/pra=320/);
+  await expect(page).toHaveURL(/pra=313&prb=314/);
+  await expect(page.getByTestId('period-label')).toContainText('#314');
   await page.getByTestId('since-trigger').click();
   await page.getByTestId('since-item').first().click();
   await expect(page).toHaveURL(/since=/);
@@ -298,6 +322,7 @@ test('the 自某事件以来 popover keeps clear of the bottom navigation', asyn
 
 test('browser back from an entity restores the feed position', async ({ page, isMobile }) => {
   const errors = watchErrors(page);
+  await busy(page);
   await page.goto('/timeline?theme=light&p=30d');
   await settle(page);
   const target = isMobile ? 9000 : 6000;
@@ -371,6 +396,7 @@ test('开工 and 关闭 count the extractor’s marks; compare counts rows liste
 
 test('phone: the feed’s history button has a 44 px touch target', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only');
+  await busy(page);
   await page.goto('/timeline');
   await settle(page);
   const btn = page.getByTestId('event-history').first();

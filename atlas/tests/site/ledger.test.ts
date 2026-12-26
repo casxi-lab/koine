@@ -19,8 +19,14 @@ type Ledger = {
   inLedgerMark(docPath: string | undefined, id: string, info: LedgerInfo | undefined): string | undefined;
   cellSrc(e: Row): { path: string; sha?: string } | undefined;
   statusPageAt(e: Row, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
-  sourcePageAt(e: Row | { kind: 'task'; project: string; src?: SourceRef }, t: string | undefined, docs: Iterable<{ path: string; created?: { t: string; commit: string } }>): string | undefined;
+  sourcePageAt(e: Row | { kind: 'task' | 'milestone'; project: string; version: string; milestone?: string; src?: SourceRef }, t: string | undefined, atlas: AtlasLike): string | undefined;
 };
+/** What sourcePageAt reads of the bundle. */
+interface AtlasLike {
+  docs: Map<string, { path: string; created?: { t: string; commit: string } }>;
+  getAs(id: string, kind: string): { statusPage?: string } | undefined;
+  ofKind(kind: string): { mergedAt?: string; files?: string[] }[];
+}
 /** What of a finding or a decision says where its row is. */
 type Row = { kind: 'finding' | 'owner-decision'; project: string; src?: SourceRef; version?: string; ledger?: { seq?: number; stage?: string } };
 type Plugins = {
@@ -111,12 +117,39 @@ describe('where the row of a finding or a decision is (0.3\'s DD-502)', () => {
     expect(statusPageAt({ kind: 'finding', project: 'cas', src: at('archive/progress/projects/cas.md', main) }, undefined, docs)).toBe('archive/progress/projects/cas.md');
   });
 
-  it('the page of an entity\'s history: that one for a finding or a decision, another entity\'s source', async () => {
+  /** A bundle with the pages, the versions by their status page, and the pull requests given. */
+  const bundle = (pages: [path: string, since: string][], versions: Record<string, string | undefined>, prs: { mergedAt?: string; files?: string[] }[] = []): AtlasLike => ({
+    docs: new Map(pages.map(([path, t]) => [path, { path, created: { t, commit: main } }])),
+    getAs: (id, kind) => (kind === 'version' && Object.hasOwn(versions, id) ? { statusPage: versions[id] } : undefined),
+    ofKind: kind => (kind === 'pr' ? prs : []),
+  });
+
+  it('the page of an entity\'s history: the status page of its stage at that time, for a task and a milestone too (DD-543)', async () => {
     const { sourcePageAt } = await ledger();
-    const docs = [{ path: 'progress/projects/koine-0.3.md', created: { t: '2026-12-03T00:00:00Z', commit: main } }];
-    const src = at('snapshot/koine-0.3/status.md');
-    expect((['finding', 'owner-decision'] as const).map(kind => sourcePageAt({ kind, project: 'koine', src }, '2026-12-10T00:00:00Z', docs))).toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.3.md']);
-    expect([sourcePageAt({ kind: 'task', project: 'koine', src: at('plans/koine-0.3.md', main) }, '2026-12-10T00:00:00Z', docs), sourcePageAt({ kind: 'task', project: 'koine' }, '2026-12-10T00:00:00Z', docs)]).toEqual(['plans/koine-0.3.md', undefined]);
+    const atlas = bundle([['progress/projects/koine-0.3.md', '2026-12-03T00:00:00Z'], ['progress/projects/koine-0.4.md', '2026-12-24T00:00:00Z']],
+      { 'koine@0.3': 'progress/projects/koine-0.3.md', 'koine@0.5': undefined });
+    const row = { project: 'koine', src: at('snapshot/koine-0.3/status.md') };
+    expect((['finding', 'owner-decision'] as const).map(kind => sourcePageAt({ kind, ...row }, '2026-12-10T00:00:00Z', atlas))).toEqual(['progress/projects/koine-0.3.md', 'progress/projects/koine-0.3.md']);
+    // Their source is the plan, whose place the notes were never written for.
+    const planned = { project: 'koine', version: 'koine@0.3', src: at('plans/koine-0.3.md', main) };
+    expect(sourcePageAt({ kind: 'task', milestone: 'koine/0.3/A05', ...planned }, '2026-12-25T00:00:00Z', atlas)).toBe('progress/projects/koine-0.3.md');
+    expect(sourcePageAt({ kind: 'milestone', ...planned }, '2026-12-10T00:00:00Z', atlas)).toBe('progress/projects/koine-0.3.md');
+    // A stage without a status page: the source, as for every other entity.
+    expect(sourcePageAt({ kind: 'milestone', ...planned, version: 'koine@0.5' }, '2026-12-10T00:00:00Z', atlas)).toBe('plans/koine-0.3.md');
+  });
+
+  it('a task\'s page is its milestone\'s own from when there is one, and an archived page the one it was before (DD-543)', async () => {
+    const { sourcePageAt } = await ledger();
+    const [stage, own, archived] = ['progress/projects/krepi-0.1.md', 'progress/projects/krepi-0.1-f03.md', 'progress/archive/cas-0.5.md'];
+    const atlas = bundle([[stage, '2026-11-03T00:00:00Z'], [own, '2026-12-02T00:00:00Z'], [archived, '2026-10-13T00:00:00Z']], { 'krepi@0.1': stage, 'cas@0.5': archived }, [
+      { mergedAt: '2026-11-19T00:00:00Z', files: [archived, `archive/${archived}`] },
+      { mergedAt: '2026-11-06T00:00:00Z', files: ['progress/projects/cas-0.5.md', archived] }, { files: [archived] }, { mergedAt: '2026-10-14T00:00:00Z' },
+    ]);
+    const page = (kind: 'task' | 'milestone', version: string, milestone: string, t: string) => sourcePageAt({ kind, project: version.split('@')[0], version, milestone }, t, atlas);
+    expect(['2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z'].map(t => page('task', 'krepi@0.1', 'krepi/0.1/F03', t))).toEqual([stage, own]);
+    // The milestones' rows stayed on the stage's page, and F04 has no page of its own.
+    expect([page('milestone', 'krepi@0.1', 'krepi/0.1/F03', '2026-12-05T00:00:00Z'), page('task', 'krepi@0.1', 'krepi/0.1/F04', '2026-12-05T00:00:00Z')]).toEqual([stage, stage]);
+    expect(['2026-11-05T00:00:00Z', '2026-11-06T00:00:00Z', '2026-12-01T00:00:00Z'].map(t => page('task', 'cas@0.5', 'cas/0.5/F01', t))).toEqual(['progress/projects/cas-0.5.md', archived, archived]);
   });
 });
 

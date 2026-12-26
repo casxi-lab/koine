@@ -1,6 +1,7 @@
-"""The topics `github` and `mac` of the live channel (koine/0.4/A01/T00 D1, koine/0.4/A01/T01 D5): what each says,
-when it is said, and that the threads behind them end. Nothing sleeps: the clocks stand still until a case moves
-them, and the pause between two readings of the run table lasts until a case ends it."""
+"""The topics `github` and `mac` of the live channel (koine/0.4/A01/T00 D1, koine/0.4/A01/T01 D5; the times and what
+ended in the last day: koine/0.4/A01/T02 D2): what each says, when it is said, and that the threads behind them end.
+Nothing sleeps: the clocks stand still until a case moves them, and the pause between two readings of the run table
+lasts until a case ends it."""
 
 import calendar
 import json
@@ -131,11 +132,14 @@ class Github(GithubCase):
             "pulls": [
                 {"repo": REPO, "number": 3, "state": "open", "branch": "work/a",
                  "checks": {**NONE, "total": 4, "running": 2, "failed": ["docs"], "failures": 1},
-                 "runs": [["docs", "failed"], ["build", "passed"], ["lint", "running"], ["test", "running"]]},
+                 "runs": [["docs", "failed"], ["build", "passed"], ["lint", "running"], ["test", "running"]],
+                 "at": ELEVEN},
                 {"repo": REPO, "number": 12, "state": "draft", "branch": "work/b", "checks": NONE, "runs": []},
                 {"repo": OTHER, "number": 1, "state": "open", "branch": "topic", "checks": NONE, "runs": []}],
             "forks": [],
-            "mains": [{"repo": REPO, "head": C, "checks": {**NONE, "total": 1}}]})
+            "ended": [{"repo": REPO, "number": 4, "state": "closed", "at": NOON},
+                      {"repo": REPO, "number": 5, "state": "merged", "at": NOON}],
+            "mains": [{"repo": REPO, "head": C, "checks": {**NONE, "total": 1}, "at": ELEVEN}]})
 
     def test_what_counts_as_failed(self):
         for conclusion, failed, cancelled in (
@@ -171,6 +175,53 @@ class Github(GithubCase):
         many = self.pull(*checks(*(ended(n, "failure" if name == names[-1] else "success", name=name)
                                    for n, name in enumerate(names, 1))))
         self.assertEqual((many["runs"][0], len(many["runs"]), many["more"]), ([names[-1], "failed"], S.RUNS, 2))
+
+    def test_the_time_of_the_last_change_of_the_checks_that_count(self):
+        def failed(ident, at, **kw):
+            return check(ident, status="completed", conclusion="failure", completed=at, **kw)
+
+        for name, given, at in (
+                ("no check", (), None), ("one that runs has begun", (check(status="in_progress"),), TEN),
+                ("one that waits may have no time", (check(started=None),), None),
+                ("the last of several, ended or begun", (failed(1, ELEVEN), check(2, name="test", started=NOON)), NOON),
+                ("a check that ended by its end", (failed(1, ELEVEN, started=TEN),), ELEVEN),
+                ("not that of a run that was run again", (failed(1, NOON), check(2, started=ELEVEN)), ELEVEN)):
+            with self.subTest(name):
+                self.assertEqual(self.pull(*checks(*given)).get("at"), at)
+                self.assertEqual(self.value(row("push", push(A)), *checks(*given))["mains"][0].get("at"), at)
+
+    def test_our_own_that_ended_in_the_last_day_the_last_first(self):
+        def closed(n, at, make=pull, **kw):
+            return make(n, state="closed", closed=at, updated=at, **kw)
+
+        value = self.value(
+            *pulls(pull(1), closed(2, "2026-12-23T12:00:00Z"), closed(3, "2026-12-23T12:00:01Z"), closed(4, NOON),
+                   closed(6, ELEVEN, fork)),
+            *pulls(closed(5, TEN, merged_at=TEN), repo=OTHER))
+        self.assertEqual(value["ended"], [
+            {"repo": REPO, "number": 4, "state": "closed", "at": NOON},
+            {"repo": OTHER, "number": 5, "state": "merged", "at": TEN},
+            {"repo": REPO, "number": 3, "state": "closed", "at": "2026-12-23T12:00:01Z"}])
+        self.assertNotIn("moreEnded", value)
+        self.assertNotIn("ended", self.value(*pulls(pull(1), closed(2, "2026-12-23T12:00:00Z"), closed(6, NOON, fork))))
+
+    def test_so_many_that_ended_and_how_many_more(self):
+        def ended_of(count):
+            value = self.value(*pulls(*(pull(n, state="closed", closed=f"2026-12-24T10:{n:02}:00Z")
+                                        for n in range(1, count + 1))))
+            return [p["number"] for p in value["ended"]], value.get("moreEnded")
+
+        self.assertEqual(ended_of(S.CLOSED), ([*range(S.CLOSED, 0, -1)], None))
+        self.assertEqual(ended_of(S.CLOSED + 2), ([*range(S.CLOSED + 2, 2, -1)], 2))
+
+    def test_what_ended_goes_with_the_next_change_and_not_by_itself(self):
+        f = self.follow(*pulls(pull(4, state="closed", closed=NOON)))
+        f.runs.now.t += 86400
+        f.after_pause()
+        self.assertTrue(f.waiting.acquire(timeout=LIMIT))
+        self.assertEqual(len(f.topic.take(1)["ended"]), 1)  # a page goes by the time itself
+        f.runs.fill(pulls(pull(5)))
+        self.assertNotIn("ended", f.topic.take(2))
 
     def test_the_last_review_of_a_member_that_takes_a_side_and_stands(self):
         yes, no = review(7), review(8, state="changes_requested", at=ELEVEN)

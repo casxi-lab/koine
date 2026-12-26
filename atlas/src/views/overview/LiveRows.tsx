@@ -6,7 +6,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { EntityLink } from '@/components/EntityLink';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
-import type { ProjectBoard, Row } from '@/board/board';
+import { waitsFor, type ProjectBoard, type Row } from '@/board/board';
 import type { PullLine } from '@/board/github';
 import { cn } from '@/lib/cn';
 import type { SlotTask } from './model';
@@ -15,7 +15,8 @@ import { SlotList } from './SlotList';
 const ROWS = 6;
 const PULLS = 4;
 
-function Pull({ pull: p }: { pull: PullLine }) {
+/** An open pull request and the state of its checks; its hit area is 44 px high on a touch screen. */
+export function Pull({ pull: p }: { pull: PullLine }) {
   return (
     <span data-ci={p.ci.state}>
       <a href={p.href} target="_blank" rel="noreferrer" className="relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5 pointer-coarse:after:content-['']">
@@ -41,10 +42,10 @@ function TaskRow({ row: r }: { row: Row }) {
         <span data-cell="ci">{r.pulls.length > 0 ? r.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>) : r.noPulls}</span>
         <span
           data-cell="waits"
-          title={`在等${r.on ?? r.waits}`}
+          title={waitsFor(r.on ?? r.waits)}
           className={cn('max-w-full truncate', r.you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}
         >
-          在等{/^[!-~]/.test(r.waits) && ' '}{r.waits}
+          {waitsFor(r.waits)}
         </span>
       </div>
     </li>

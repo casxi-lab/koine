@@ -1,0 +1,206 @@
+// The progress board (src/board/columns.ts; koine/0.4/A01/T02 D1) on the samples of tests/fixtures/board: a task for each
+// column, the first column that holds, one task led through all five by events, a project that is not switched, a server
+// without a ledger, the turn of the day in Los Angeles, the order in a column, and which session works on a task. The page
+// itself is in e2e/progress-board.spec.ts.
+
+import { describe, expect, it } from 'vitest';
+import { validateEvent } from '../../shared/ledger/validate.ts';
+import type { Core } from '../../shared/model.ts';
+import { COLUMNS, columnsOf, sessionOn, type Card, type Column, type Lane } from '../../src/board/columns.ts';
+import { sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
+import type { BoardLive } from '../../src/board/steps.ts';
+import { buildAtlas } from '../../src/data/atlas.ts';
+import type { EventDraft } from '../lib/ledger-branch.ts';
+import { closing, closingPath, columnsCore, columnsLive, proposed, waiting } from '../fixtures/board/columns-sample.ts';
+import { confirm, event, live, NOW, open, phase, spec, started, timeAt } from '../fixtures/board/sample.ts';
+import { session, topic } from '../fixtures/sessions/sample.ts';
+
+const atlas = buildAtlas(columnsCore);
+const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01', U = 'kosmo/0.1/F00';
+
+const lane = (project: string, l: BoardLive = columnsLive(), now = NOW, of = atlas): Lane => columnsOf(of, l, now).find(x => x.project === project)!;
+const tasks = (x: Lane): Record<Column, string[]> => Object.fromEntries(COLUMNS.map(c => [c, x.columns[c].map(k => k.number)])) as Record<Column, string[]>;
+/** Every place a task has on the board. */
+const placesOf = (id: string, l: BoardLive, now = NOW, of = atlas): [Column, Card][] =>
+  columnsOf(of, l, now).flatMap(x => COLUMNS.flatMap(c => x.columns[c].filter(k => k.task === id).map((k): [Column, Card] => [c, k])));
+const columnOf = (id: string, ...more: EventDraft[]) => placesOf(id, columnsLive({}, more)).map(([c]) => c);
+
+it('the events of the sample have the form the server takes', () => {
+  expect(columnsLive().recent!.events.flatMap(e => validateEvent(spec, e, true) ?? [])).toEqual([]);
+});
+
+describe('the columns', () => {
+  it('have each a task, by project in the order of the project keys', () => {
+    expect(columnsOf(atlas, columnsLive(), NOW).map(x => [x.project, x.stage, x.switched])).toEqual([
+      ['krepi', '0.1', true], ['kosmo', '0.1', false], ['kalyx', '0.3', true], ['koine', '0.4', true],
+    ]);
+    expect(tasks(lane('koine'))).toEqual({
+      start: ['G00/T00', 'A01/T00'], active: ['A01/T02', 'A00/T01', 'A01/T01', 'A01/T03', 'A01/T04'], yours: [], blocked: ['A00/T02'], done: ['A00/T00'],
+    });
+    expect(tasks(lane('krepi'))).toEqual({ start: [], active: [], yours: ['F00/T01', 'F00/T02', 'F00/T03', 'F00/T04'], blocked: [], done: ['F00/T00'] });
+    expect(tasks(lane('kalyx'))).toEqual({ start: [], active: ['0.2/F03/T01'], yours: [], blocked: [], done: ['V00/T00'] }); // one of an earlier stage
+  });
+
+  it('take a task in progress from the overview\'s row: its batch, phase, pull requests and whom it waits for', () => {
+    expect(lane('koine').columns.active[0]).toMatchObject({
+      task: `${B}/T02`, title: '手机底栏', batch: 1, phase: '实现中', pulls: [{ label: 'koine#1842', ci: { state: 'failed', text: 'CI 没过：build 等 2 项' } }], waits: 'koine#1842',
+    });
+    expect(lane('koine').columns.blocked[0]).toMatchObject({ batch: 1, batches: 3, phase: '等前提', waits: 'A01/T01', on: `${B}/T01` });
+    expect(lane('koine').columns.done[0]).toEqual({ task: `${A}/T00`, number: 'A00/T00', title: '实时通道', closedAt: timeAt(7) });
+  });
+
+  it('a task for which a batch can be opened, or that can be closed, is in progress and waits for the project\'s session', () => {
+    const active = Object.fromEntries(lane('koine', live()).columns.active.map(k => [k.number, [k.phase, k.waits]]));
+    expect(active).toMatchObject({ 'A00/T01': ['可以关闭', '项目会话'], 'A00/T02': ['可以开第 2 批', '项目会话'] });
+  });
+
+  it('a task whose start record is not merged is in progress and says so', () => {
+    expect(placesOf(`${B}/T03`, columnsLive())).toMatchObject([['active', { phase: '等开工记录合并', session: { kind: 'unread' } }]]);
+    expect(placesOf(`${B}/T03`, columnsLive())[0][1]).not.toHaveProperty('noPulls');
+  });
+
+  it('a task that two would take stands in the first', () => {
+    // Stopped or paused it reads BLOCKED as well, and an open decision may name one that waits for another task.
+    expect(live().projection!.groups.main.tasks[`${K}/T03`].work).toBe('BLOCKED');
+    expect(columnOf(`${K}/T03`)).toEqual(['yours']);
+    expect(columnOf(`${B}/T01`, event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' }))).toEqual(['yours']);
+    const asked = event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [`${A}/T02`], criteria: [], asked_by: 'koine-1' });
+    expect(columnOf(`${A}/T02`, asked)).toEqual(['yours']);
+    // Closed, though its merge waited for the owner until then.
+    expect(columnOf(`${K}/T04`, confirm(`${K}/T04`, 'checked', { criteria_checked: ['D1'] }), confirm(`${K}/T04`, 'close', { result: 'PASS' }))).toEqual(['done']);
+  });
+
+  it('one task goes through all five by its events, and stands in one at a time', () => {
+    const id = `${B}/T00`;
+    const steps: [EventDraft[], Column, string | undefined][] = [
+      [[], 'start', undefined],
+      [[proposed(id)], 'active', '等开工记录合并'],
+      [[started(id), open(id, 1), phase(id, 1, 'review', 1)], 'active', '第 1 轮审查'],
+      [[phase(id, 1, 'awaiting-owner')], 'yours', '等你批准'],
+      [[phase(id, 1, 'fixing')], 'active', '改正中'],
+      [[waiting(id, `${B}/T01`)], 'blocked', '改正中'],
+      [[event('wait.clear', id, { reason: 'prerequisite' }), confirm(id, 'checked', { criteria_checked: ['D1'] }), confirm(id, 'close', { result: 'PASS' })], 'done', undefined],
+    ];
+    steps.forEach(([, column, says], i) => {
+      const at = placesOf(id, columnsLive({}, steps.slice(0, i + 1).flatMap(([events]) => events)));
+      expect(at.map(([c, k]) => [c, k.phase]), `step ${i}`).toEqual([[column, says]]);
+    });
+  });
+});
+
+describe('the tasks that are on no column', () => {
+  it('are counted: those that have not begun and cannot yet, and of them those that wait for an answer', () => {
+    expect(lane('koine', live()).later).toEqual({ count: 1, asked: 0, versions: ['koine@0.4'] });
+    const asked = event('decision.open', 'OD-D09', { question: '时间线怎么排？', options: ['按天'], tasks: [`${B}/T00`, `${B}/T03`], criteria: [], asked_by: 'koine-1' });
+    expect(placesOf(`${B}/T00`, live({}, [asked]))).toEqual([]);
+    expect(lane('koine', live({}, [asked])).later).toEqual({ count: 2, asked: 2, versions: ['koine@0.4'] });
+  });
+
+  it('leave out one that is cancelled', () => {
+    const core = { ...columnsCore, entities: columnsCore.entities.map(e => (e.id === `${B}/T03` ? { ...e, work: 'CANCELLED' } : e)) } as Core;
+    expect(lane('koine', live(), NOW, buildAtlas(core)).later!.count).toBe(0);
+  });
+
+  it('a project with nothing on the board and nothing left has no lane', () => {
+    const core = { ...columnsCore, entities: columnsCore.entities.filter(e => !e.id.startsWith('kosmo/')) } as Core;
+    expect(columnsOf(buildAtlas(core), columnsLive(), NOW).map(x => x.project)).toEqual(['krepi', 'kalyx', 'koine']);
+  });
+});
+
+describe('without the ledger', () => {
+  it('a project that is not switched has what the bundle says, and not what could begin', () => {
+    const kosmo = lane('kosmo');
+    expect(tasks(kosmo)).toEqual({ start: [], active: ['F00/T02'], yours: ['F00/T00'], blocked: ['F00/T03'], done: ['F00/T05'] });
+    expect(kosmo.columns.yours[0]).toMatchObject({ waits: '你回答 OD-U01' });
+    expect(kosmo.columns.active[0]).not.toHaveProperty('phase');
+    expect(kosmo).not.toHaveProperty('later');
+  });
+
+  it('without a projection every project is so, and those that are switched are known to be', () => {
+    const l = columnsLive({ projection: null, recent: null });
+    expect(tasks(lane('koine', l))).toEqual({ start: [], active: ['A00/T01', 'A00/T02', 'A01/T01', 'A01/T02'], yours: [], blocked: [], done: [] });
+    expect(lane('koine', l)).toMatchObject({ switched: true, stage: '0.4' });
+    expect(columnsOf(atlas, l, NOW).filter(x => x.later)).toEqual([]);
+  });
+});
+
+describe('done today', () => {
+  /** The bundle with the closing record of koine's A00/T00, merged at `t`. */
+  const recorded = (t: string, id = closingPath(`${A}/T00`)) => buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, closing(`${A}/T00`, t, id)] } as unknown as Core);
+  const doneAt = (now: string, of = atlas) => placesOf(`${A}/T00`, columnsLive(), Date.parse(now), of).map(([, k]) => k.closedAt);
+
+  it('is until midnight in Los Angeles, in winter and in summer', () => {
+    // Closed by the event of 2:07 on 24 December.
+    expect(['2026-12-24T12:00:00Z', '2026-12-25T07:59:59Z', '2026-12-25T08:00:00Z'].map(t => doneAt(t))).toEqual([[timeAt(7)], [timeAt(7)], []]);
+    const summer = recorded('2026-07-10T07:30:00Z');
+    expect(['2026-07-10T06:59:59Z', '2026-07-10T07:00:00Z', '2026-07-11T06:59:59Z', '2026-07-11T07:00:00Z'].map(t => doneAt(t, summer).length)).toEqual([0, 1, 1, 0]);
+  });
+
+  it('goes by the merge of the closing record, and by the event while the bundle does not have that record', () => {
+    expect(doneAt('2026-12-24T12:00:00Z', recorded('2026-12-24T09:59:00Z'))).toEqual(['2026-12-24T09:59:00Z']);
+    // Closed a second time: the record the bundle has is of the first.
+    expect(doneAt('2026-12-24T12:00:00Z', recorded('2026-12-20T09:59:00Z', 'progress/history/koine/2026-12-20-a00-t00-close.md'))).toEqual([timeAt(7)]);
+    // Neither: when it was closed is not known.
+    expect(placesOf(`${A}/T00`, columnsLive({ recent: null }))).toEqual([]);
+  });
+});
+
+describe('the order in a column', () => {
+  it('of those that wait for the owner is by how long, whatever they wait for', () => {
+    // T01 waits since event 9, T02's question is event 35, T03 stopped at 38, T04's approval is asked for at 39.
+    expect(lane('krepi').columns.yours.map(k => k.number)).toEqual(['F00/T01', 'F00/T02', 'F00/T03', 'F00/T04']);
+    const later = event('wait.set', `${K}/T01`, { reason: 'owner-decision', criteria: [], on: '板子的型号', until: '负责人回答' });
+    expect(lane('krepi', columnsLive({}, [later])).columns.yours.map(k => k.number)).toEqual(['F00/T02', 'F00/T03', 'F00/T04', 'F00/T01']);
+  });
+
+  it('of those in progress has the failed checks first, else the queue\'s', () => {
+    expect(lane('koine').columns.active.map(k => [k.number, !!k.pulls?.some(p => p.ci.state === 'failed')])).toEqual([
+      ['A01/T02', true], ['A00/T01', false], ['A01/T01', false], ['A01/T03', false], ['A01/T04', false],
+    ]);
+    expect(lane('koine', columnsLive({ topics: {} })).columns.active.map(k => k.number)).toEqual(['A00/T01', 'A01/T01', 'A01/T02', 'A01/T03', 'A01/T04']);
+  });
+
+  it('of those that are done has the last first', () => {
+    const more = ['T01', 'T02'].flatMap(t => [confirm(`${K}/${t}`, 'checked', { criteria_checked: ['D1', 'D2'] }), confirm(`${K}/${t}`, 'close', { result: 'PASS' })]);
+    expect(lane('krepi', columnsLive({}, more)).columns.done.map(k => k.number)).toEqual(['F00/T02', 'F00/T01', 'F00/T00']);
+  });
+});
+
+describe('the session that works on a task', () => {
+  const read: SessionsTopic = { ...topic, accounts: topic.accounts.filter(a => a.read === 'ok') };
+  const withTopic = (t: SessionsTopic | undefined): BoardLive => { const l = live(); return { ...l, topics: { ...l.topics, ...(t ? { sessions: t } : {}) } }; };
+  const on = (task: string, t?: SessionsTopic) => sessionOn(sessionsOf(atlas, withTopic(t)), task);
+  const idle: Partial<SessionReading> = { status: 'idle', state: 'done' };
+
+  it('is the one whose name has the task, with its account, what it does and where it opens', () => {
+    expect(on(`${B}/T01`, read)).toEqual({ kind: 'own', session: { name: 'Koine 0.4 A01/T01', account: '账号 1', status: '忙', href: expect.stringMatching(/^https:\/\/claude\.ai\/code\/session_/) }, more: 0 });
+    // Of several the one at work, and how many more there are.
+    const several = { ...read, sessions: [session('Koine 0.4 A01/T01', idle), session('Koine 0.4 A01/T01 审查', { account: '账号 2' }), session('Koine 0.4 A01/T01 数据', idle)] };
+    expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 审查', account: '账号 2', status: '忙' }, more: 2 });
+  });
+
+  it('is none where all were read, and then the one that leads the stage is named', () => {
+    expect(on(`${A}/T01`, read)).toMatchObject({ kind: 'none', session: { name: 'Koine 0.4', account: '账号 1', status: '空闲' }, more: 0 });
+    expect(on('koine/0.3/A05/T00', read)).toEqual({ kind: 'none', more: 0 }); // that one leads another stage
+    expect(on(`${K}/T01`, read)).toEqual({ kind: 'none', more: 0 });
+  });
+
+  it('is not known without a reading, or while an account that may have it was not read', () => {
+    expect([on(`${B}/T01`), on(`${B}/T01`, { state: 'unknown' }), on(`${A}/T01`, topic)]).toEqual(Array(3).fill({ kind: 'unread', more: 0 }));
+    expect(on(`${B}/T01`, topic).kind).toBe('own'); // found in one that was
+  });
+
+  it('is as of the last report once the Mac no longer reports', () => {
+    const silent: SessionsTopic = { ...read, state: 'silent', last: '2026-12-24T11:45:00Z' };
+    expect([on(`${B}/T01`, silent), on(`${A}/T01`, silent)]).toMatchObject([{ kind: 'own', last: '2026-12-24T11:45:00Z' }, { kind: 'none', last: '2026-12-24T11:45:00Z' }]);
+  });
+
+  it('is on the card of a task in hand; of one that can begin only where there is one, and never of one that is done', () => {
+    const l = withTopic({ ...read, sessions: [...read.sessions, session('Koine 0.4 A01/T00')] });
+    const said = (c: Column) => Object.fromEntries(lane('koine', l).columns[c].map(k => [k.number, k.session?.kind]));
+    expect(said('start')).toEqual({ 'G00/T00': undefined, 'A01/T00': 'own' });
+    expect(said('active')).toMatchObject({ 'A00/T01': 'none', 'A00/T02': 'own' });
+    expect(said('done')).toEqual({ 'A00/T00': undefined }); // a session has its name
+    expect(placesOf(`${U}/T00`, l)).toMatchObject([['yours', { session: { kind: 'own' } }]]);
+  });
+});

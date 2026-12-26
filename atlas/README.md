@@ -4372,7 +4372,10 @@ koine/0.3/A05/T02 D3). With no project in 台账 or 已回退 nothing below chan
   links in the cells of a finding or a decision read from the ledger are written from the place of
   the status page of its stage (a finding's `version`, a decision's `ledger.stage`), not of its
   `src`, and are resolved from there (`cellSrc`); a step of its history links the status page the
-  project had at that time (`statusPageAt`), at the step's commit.
+  project had at that time (`statusPageAt`), at the step's commit. A step of a task or a milestone, in any
+  project, links the page its row was on then (`rowPageAt`): its version's status page, or the milestone's own
+  page of the version once there was one, and before a page was archived where it stood until then. The links in
+  the step's text are resolved from the same page (DD-543).
 - `/quality`'s ledger group (`shared/ledger-quality.ts`, `extractor/ledger-quality.ts`), all info:
   对账不符 (`ledger-reconcile-mismatch`, the reconciler's self-check and periodic review of
   koine/0.3/A05/T01, which the pusher adds to the bundle; shown only); 被驳回的宣称
@@ -4434,7 +4437,8 @@ An open page follows the ledger and a few facts beside it without loading again 
   and starts the site's one channel once `core.json` is in.
 - What shows it: the strip in the top bar (`src/shell/LiveStrip.tsx`: the seq, that event's time, the commit
   of main the bundle was made from, and whether the channel is interrupted), the refresh button's mark,
-  [the board of the overview](#the-board-of-the-overview),
+  [the board of the overview](#the-board-of-the-overview), [the progress board](#the-progress-board),
+  [the timeline and 待你决定](#the-timeline-and-待你决定),
   [the pages of a project and a version](#the-pages-of-a-project-and-a-version),
   [the page of a task](#the-page-of-a-task) and [the open pull requests](#the-open-pull-requests) on `/prs`. The
   other pages still read the bundle.
@@ -4483,6 +4487,10 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
   projection's task states and what follows from them: the counts of versions, milestones and checkpoints,
   and a milestone's own state.
+- The overview shows the first three cards of 待你决定, [its own page](#the-timeline-and-待你决定) all of them. One for a
+  merge to approve has the task's pull requests with their checks, or says why there are none.
+- A task whose next step is to open a batch or to close waits for the project's session, 在等项目会话, on every page:
+  在等你 is said only where the owner has to act (DD-575). Its card in 待你决定 stays, since the owner may say when.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
   task, a question that a task with a row is named in or waits for), the longest first by the seq of its
   event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
@@ -4513,6 +4521,66 @@ Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `te
 `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
+
+### The progress board
+
+`/board` (进度看板, koine/0.4/A01/T02) has a row for each project in progress and five columns. A task stands in the first
+of these that holds, and in no other; the page has the columns in another order, 可开工 first and 今日完成 last.
+
+| Column | When | From |
+| --- | --- | --- |
+| 今日完成 | it was closed today, in Los Angeles | the merge of its closing record in the bundle; until the bundle has it, the event that confirmed the close |
+| 等你 | it has begun and the owner has to act: an open decision names it, it waits for the owner's decision or pause, it is stopped, or its batch is in `awaiting-owner` | its row on [the overview](#the-board-of-the-overview) |
+| 阻塞 | it has begun and is BLOCKED | the projection |
+| 进行中 | it has begun, or its start waits for the merge of the record | the same |
+| 可开工 | its next step is `start` or `start-reserved` | `nextSteps` |
+
+- `columnsOf(atlas, live, now)` (`src/board/columns.ts`) works the columns out, `src/views/board/BoardView.tsx` shows them:
+  from 1,200 px on a table, below that a card for each project with the columns that have something. Of more than three
+  cards in a column the rest is behind a button.
+- What has not begun and cannot begin yet is not on the board. The end of each row says how many there are, and how many of
+  them wait for an answer of the owner's, with a link to the list of tasks.
+- **Which session works on a task** is read from the names of the sessions the Mac reports, as on
+  [their page](#the-page-of-sessions-and-usage): an event of the ledger does not say it, since the project's session writes
+  most of them. With every account read and none of that name it says 没有自己的会话 and who leads the stage; with an
+  account that did not answer, or without the topic, 没有读数. A task that can begin has the line only where there is such a
+  session, one that was closed today has none.
+- A project that is not switched has 进行中 and 阻塞 from the bundle's states and 今日完成 from the closing records, and says
+  that neither the phases nor what can begin are to be seen. So does every project without a ledger to read.
+- The board is of now. On a past day (`?asof=`) it says so and stays as it is.
+
+Tests: `tests/site/columns.test.ts` (a task for each column, the order they are tried in, one task led through all five by
+events, the turn of the day, the sessions; on `tests/fixtures/board/columns-sample.ts`) and `e2e/progress-board.spec.ts`
+(the page at both sizes, and a card that changes its column without a reload).
+
+### The timeline and 待你决定
+
+Between two bundles the feed of `/timeline` has what the live channel brings (koine/0.4/A01/T02 D2). `src/board/happenings.ts`
+gives those events and `src/views/timeline/LiveFeed.tsx` lists them with the bundle's:
+
+| From | What | Time |
+| --- | --- | --- |
+| `recent`, always | a batch opened, its phases as one row that unfolds, a stop, a pause and their ends, a wait set and cleared, a claim rejected | the event's `at` |
+| `recent`, only what the bundle's timeline does not have for the same subject | a start and a close confirmed (the bundle's `marks`), a decision asked and answered, a finding opened | the same |
+| the topic `github` | our own pull requests that were merged or closed in the last 24 hours, but those the bundle has the merge of; 30 at most, and how many more | GitHub's |
+| the topic `github` | the checks of the open ones and of each `main`, as they are now | their last change, GitHub's |
+
+- Each is marked 刚刚 and names its event of the ledger or links to GitHub: it is of no commit. They have kinds of their own in
+  the filter, 实时通道.
+- No number counts them: the histogram, the cards, the burn-up and the comparison are of the bundle alone, and the page says
+  so. Under a card's number stand only the events it counts. An event draws the list again, not the page.
+- Nothing is added on a past day (`?asof=`), in a range of pull requests or in a period that ended before today. What cannot
+  be read is said, also when the server is older and gives no times; without `recent` the rest stays as it was.
+- Of a pull request that ended the topic has the number and the repository alone: a merge in koine's repository stands under
+  no project until the bundle has it.
+
+`/decisions` is 待你决定: on top every card of the overview's 待你决定, by the four groups (`LiveAsks`, `whole`), and below them
+决定清单, the decisions the bundle has. On a past day there is only the list.
+
+Tests: `tests/site/happenings.test.ts` (each class once, what the bundle has already, the phases of a batch, the 24 hours, an
+older server), `tests/site/board.test.ts` (the cards), `e2e/progress-board.spec.ts` (an event, a pull request and its checks
+come into the open timeline; a merge to approve comes into 待你决定, and its checks change), `e2e/timeline.spec.ts` and
+`deploy/tests/test_signals.py` (the topic).
 
 ### The pages of a project and a version
 

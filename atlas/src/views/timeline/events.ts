@@ -1,20 +1,23 @@
 // Feed events: the bundle's change events plus casxi-build PR merges (from PR entities), with the
 // derived fields the timeline views filter and draw by (time in ms, project group, parsed states,
-// a search haystack). Metric definitions for the summary cards live here too.
+// a search haystack). What the live channel brings before the bundle has it (src/board/happenings.ts) gets the
+// same fields and has `live`; no count takes it in. Metric definitions for the summary cards live here too.
 
 import {
-  ArrowRightLeft, CircleMinus, CirclePlus, FileDiff, FilePen, Flag, GitBranchPlus, GitMerge, GitPullRequest, Lightbulb,
-  LightbulbOff, MessageCircleQuestionMark, MessageSquareOff, Milestone, Scale, ScrollText, Tag, type LucideIcon,
+  ArrowRightLeft, CircleMinus, CirclePause, CirclePlus, CircleX, FileDiff, FilePen, Flag, GitBranchPlus, GitMerge, GitPullRequest,
+  GitPullRequestClosed, Hourglass, Layers, Lightbulb, LightbulbOff, ListChecks, MessageCircleQuestionMark, MessageSquareOff, Milestone, Scale,
+  ScrollText, StepForward, Tag, type LucideIcon,
 } from 'lucide-react';
 import { ACTIVE_PROJECTS, isFrozen, onProjectsConfigured, PROJECT, PROJECTS } from '@shared/config';
 import type { ChangeEvent, Day, ProjectId, PullRequest, Result, Timeline, Work } from '@shared/model';
 import type { Atlas } from '@/data';
 // Relative, not '@/…': tests/site loads this module without the site's path aliases.
+import type { HappeningKind, HappeningMark } from '../../board/happenings';
 import { dayOfTime, parseWorkResult } from '../../data/asof';
 import { EVENT_KIND_LABEL } from '../../lib/labels';
 import { plainTitle } from '../../lib/format';
 
-export type FeedKind = ChangeEvent['kind'] | 'build-pr';
+export type FeedKind = ChangeEvent['kind'] | 'build-pr' | HappeningKind;
 
 /**
  * Project groups of the activity histogram and the project filter: the founded projects (shared/config.ts
@@ -67,6 +70,8 @@ export interface FeedEvent extends Omit<ChangeEvent, 'kind'> {
   hay: string;
   /** Repository of the commit (casxi-build unless a component event). */
   repo: string;
+  /** Of an event of the live channel, which has no commit. */
+  live?: HappeningMark;
 }
 
 export interface KindMeta {
@@ -75,13 +80,14 @@ export interface KindMeta {
   category: KindCategory;
 }
 
-export type KindCategory = 'work' | 'registers' | 'decisions' | 'records' | 'code';
+export type KindCategory = 'work' | 'registers' | 'decisions' | 'records' | 'code' | 'live';
 export const CATEGORY_LABEL: Record<KindCategory, string> = {
   work: '任务与里程碑',
   registers: '发现与待决事项',
   decisions: 'ADR 与计划',
   records: '历史记录',
   code: 'PR 与标签',
+  live: '实时通道',
 };
 
 export const KIND_META: Record<FeedKind, KindMeta> = {
@@ -103,6 +109,13 @@ export const KIND_META: Record<FeedKind, KindMeta> = {
   'component-pr': { label: EVENT_KIND_LABEL['component-pr'], icon: GitPullRequest, category: 'code' },
   tag: { label: EVENT_KIND_LABEL.tag, icon: Tag, category: 'code' },
   'checkpoint-tagged': { label: EVENT_KIND_LABEL['checkpoint-tagged'], icon: Milestone, category: 'code' },
+  'batch-open': { label: '开批', icon: Layers, category: 'live' },
+  'batch-phase': { label: '换阶段', icon: StepForward, category: 'live' },
+  'task-halt': { label: '停下或恢复', icon: CirclePause, category: 'live' },
+  'task-wait': { label: '等待', icon: Hourglass, category: 'live' },
+  'claim-reject': { label: '宣称被驳回', icon: CircleX, category: 'live' },
+  ci: { label: 'CI', icon: ListChecks, category: 'live' },
+  'pr-ended': { label: 'PR 结束', icon: GitPullRequestClosed, category: 'live' },
 };
 
 /** Kinds in display order (filters, "group by kind"). */
@@ -112,33 +125,36 @@ export const KIND_ORDER: FeedKind[] = [
   'adr-added', 'adr-amended', 'plan-changed', 'version-instantiated',
   'record-added',
   'build-pr', 'component-pr', 'tag', 'checkpoint-tagged',
+  'batch-open', 'batch-phase', 'task-halt', 'task-wait', 'claim-reject', 'ci', 'pr-ended',
 ];
 
 export const STATUS_KINDS = new Set<FeedKind>(['task-status', 'milestone-status', 'task-added', 'task-removed']);
 
 /** Repository whose commit an event comes from (component PRs and tags; casxi-build otherwise). */
-function repoOf(e: ChangeEvent): string {
+function repoOf(e: Pick<FeedEvent, 'kind' | 'pr' | 'entity'>): string {
   if (e.kind === 'component-pr' && e.pr) return e.pr.split('#')[0];
   if (e.kind === 'tag' && e.entity.startsWith('tag:')) return e.entity.slice(4).split('/')[0];
   return 'casxi-build';
 }
 
+/** An event with the fields the feed draws and filters by. */
+export function toFeed(e: Omit<ChangeEvent, 'kind'> & Pick<FeedEvent, 'kind' | 'live'>, atlas: Atlas): FeedEvent {
+  const from = STATUS_KINDS.has(e.kind) ? parseWorkResult(e.from) : {};
+  const to = STATUS_KINDS.has(e.kind) ? parseWorkResult(e.to) : {};
+  const ent = atlas.get(e.entity);
+  return {
+    ...e,
+    ms: Date.parse(e.t),
+    group: groupOf(e.project),
+    fromWork: from.work, fromResult: from.result, toWork: to.work, toResult: to.result,
+    hay: `${e.title} ${e.entity} ${ent?.title ?? ''} ${e.note ?? ''} ${e.pr ?? ''} ${e.project ?? ''} ${e.live?.link?.label ?? ''}`.toLowerCase(),
+    repo: repoOf(e),
+  };
+}
+
 /** Build the feed (oldest first, like the bundle). */
 export function buildFeed(timeline: Timeline, atlas: Atlas): FeedEvent[] {
-  const out: FeedEvent[] = [];
-  for (const e of timeline.events) {
-    const from = STATUS_KINDS.has(e.kind) ? parseWorkResult(e.from) : {};
-    const to = STATUS_KINDS.has(e.kind) ? parseWorkResult(e.to) : {};
-    const ent = atlas.get(e.entity);
-    out.push({
-      ...e,
-      ms: Date.parse(e.t),
-      group: groupOf(e.project),
-      fromWork: from.work, fromResult: from.result, toWork: to.work, toResult: to.result,
-      hay: `${e.title} ${e.entity} ${ent?.title ?? ''} ${e.note ?? ''} ${e.pr ?? ''} ${e.project ?? ''}`.toLowerCase(),
-      repo: repoOf(e),
-    });
-  }
+  const out: FeedEvent[] = timeline.events.map(e => toFeed(e, atlas));
   for (const pr of atlas.ofKind('pr') as PullRequest[]) {
     if (pr.repo !== 'casxi-build' || !pr.mergedAt) continue;
     out.push({

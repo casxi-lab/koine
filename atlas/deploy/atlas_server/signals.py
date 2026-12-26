@@ -2,7 +2,8 @@
 the ledger and kept nowhere: they are worked out again when the server starts.
 
 `github`: the open pull requests of our own and the head of main of each repository, each with the checks of its
-commit, from the run table (inbound.py). Those of a fork are apart and in numbers alone: a stranger can write each word
+commit, and those of our own that ended in the last day, from the run table (inbound.py). Each time is GitHub's own, not
+that of its delivery. Those of a fork are apart and in numbers alone: a stranger can write each word
 of them, the names of the checks too, for a fork may change the workflows. One thread follows the table. GitHub sends
 the checks of a commit some tens at once, so two readings are GAP seconds apart; the last change is always among them.
 
@@ -21,6 +22,7 @@ GAP = 2  # seconds between two readings of the run table
 SHOWN = (inbound.PULL, inbound.CHECK, inbound.HEAD, inbound.REVIEW)
 NAMED = 5  # failed checks given by name
 RUNS = 60  # checks of a pull request given one by one
+CLOSED = 30  # pull requests that ended in the last day
 # A check that ended with another conclusion (cancelled, stale) neither passed nor failed: "cancelled".
 ENDED = {"success": "passed", "neutral": "skipped", "skipped": "skipped",
          "failure": "failed", "timed_out": "failed", "startup_failure": "failed"}
@@ -28,14 +30,25 @@ VERDICTS = ("approved", "changes_requested")
 SILENCE = 300  # the Mac counts as offline once more seconds than these went by without a contact
 
 
-def _states(rows, origin="own"):
-    """The state of each check of a commit by its name: of those of one name the latest (a run again has a larger id)."""
+def _latest(rows, origin="own"):
+    """The checks of a commit that count, by name: of those of one name the latest (a run again has a larger id)."""
     latest = {}
     for row in rows:
         if row["origin"] == origin and row["id"] > latest.get(row["name"], {"id": 0})["id"]:
             latest[row["name"]] = row
+    return latest
+
+
+def _states(latest):
     return {name: ENDED.get(row["conclusion"], "cancelled") if row["status"] == "completed" else "running"
             for name, row in latest.items()}
+
+
+def _at(latest):
+    """When the last of these checks ended or, of one that has not, began; GitHub may give no time."""
+    times = [row["completedAt"] if row["status"] == "completed" else row["startedAt"] for row in latest.values()]
+    last = max((t for t in times if t), default=None)
+    return {"at": last} if last else {}
 
 
 def _counts(states):
@@ -69,17 +82,24 @@ def github_value(work):
     """The topic's value for what `Runs.open_work` gave."""
     if not work["repos"]:
         return {"state": "empty"}
-    states = {at: _states(rows) for at, rows in work["checks"].items()}
+    latest = {at: _latest(rows) for at, rows in work["checks"].items()}
+    states = {at: _states(rows) for at, rows in latest.items()}
+    ended = [{"repo": p["repo"], "number": p["number"], "state": p["state"], "at": p["closedAt"]}
+             for p in work["ended"]]
     return {"state": "ok",
             "repos": [{"repo": repo, "checks": checked} for repo, checked in work["repos"].items()],
             "pulls": [{"repo": p["repo"], "number": p["number"], "state": p["state"], "branch": p["branch"],
                        "checks": _checks(states[p["repo"], p["head"]]), **_runs(states[p["repo"], p["head"]]),
+                       **_at(latest[p["repo"], p["head"]]),
                        **_review(work["reviews"][p["repo"], p["number"]])} for p in work["pulls"]],
             "forks": [{"repo": p["repo"], "number": p["number"], "state": p["state"],
-                       "checks": _counts(_states(work["checks"][p["repo"], p["head"]], "fork"))} for p in work["forks"]],
+                       "checks": _counts(_states(_latest(work["checks"][p["repo"], p["head"]], "fork")))}
+                      for p in work["forks"]],
             **({"moreForks": work["moreForks"]} if work["moreForks"] else {}),
-            "mains": [{"repo": h["repo"], "head": h["head"], "checks": _checks(states[h["repo"], h["head"]])}
-                      for h in work["heads"]]}
+            **({"ended": ended[:CLOSED]} if ended else {}),
+            **({"moreEnded": len(ended) - CLOSED} if len(ended) > CLOSED else {}),
+            "mains": [{"repo": h["repo"], "head": h["head"], "checks": _checks(states[h["repo"], h["head"]]),
+                       **_at(latest[h["repo"], h["head"]])} for h in work["heads"]]}
 
 
 class Github:

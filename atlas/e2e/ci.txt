@@ -26,12 +26,14 @@ lists.spec.ts
 live.spec.ts
 palette-touch.spec.ts
 palette.spec.ts
+progress-board.spec.ts
 prs-live.spec.ts
 refresh.spec.ts
 roadmap.spec.ts
 sessions.spec.ts
 smoke.spec.ts
 task-live.spec.ts
+timeline.spec.ts
 
 overview.spec.ts › home renders (light)
 overview.spec.ts › home renders (dark)
@@ -92,25 +94,5 @@ task.spec.ts › edge cases render without errors
 task.spec.ts › milestone, criterion and checkpoint pages link back to tasks
 task.spec.ts › as of a past day the task and milestone pages show that day
 
-timeline.spec.ts › burn-up charts and table (light)
-timeline.spec.ts › burn-up charts and table (dark)
-timeline.spec.ts › compare A → B (light)
-timeline.spec.ts › compare A → B (dark)
-timeline.spec.ts › as-of time travel (light)
-timeline.spec.ts › as-of time travel (dark)
-timeline.spec.ts › presets, brush and URL state
-timeline.spec.ts › as-of control sets the URL and the banner
-timeline.spec.ts › touch: a horizontal drag across the histogram selects a period
-timeline.spec.ts › the 自某事件以来 popover keeps clear of the bottom navigation
-timeline.spec.ts › 开工 and 关闭 count the extractor’s marks; compare counts rows listed closed as 关闭
-
-# Not run by CI: cases written against the real bundle, whose data the fixture bundle does not have. The
-# task that rebuilds the page replaces them, in the same pull request, by cases that are listed above.
-#
-# koine/0.4/A01/T02 (timeline, the queue of decisions waiting for the owner, bottom bar on phones)
-#   timeline.spec.ts › default period, cards, feed (light)
-#   timeline.spec.ts › default period, cards, feed (dark)
-#   timeline.spec.ts › summary card filters the feed; grouping; history sheet
-#   timeline.spec.ts › casxi-build PR range
-#   timeline.spec.ts › browser back from an entity restores the feed position
-#   timeline.spec.ts › phone: the feed’s history button has a 44 px touch target
+# Not run by CI: none. A case the fixture bundle cannot carry is named here, `#   <file> › <title>`, under the task that
+# rebuilds its page and puts one in its place.
