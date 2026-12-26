@@ -1,0 +1,62 @@
+location	class	before	after	basis
+plans/krepi-0.1-v00.md:27	其他	-	| krepi/0.1/V00/T21 | 降低变异作业的内存峰值（触发检查第 9 行，KD-537；项目会话 2026-12-25 照 `krepi-643` 定，OD-K188，[计划变更记录](../progress/history/krepi/2026-12-25-v00-t21-plan-change.md)）：krepi `xtask/src/formal/mutants.rs` 的 `workers` 与 `pipeline` 现在让一份里的两个 worker 各自在构建当前变异的同时预先提取下一个，登记变异与源码变异共用这套流程；改成少让提取与构建同时跑，改法由开工记录写定。krepi `docs/formal-verification.md` 讲变异怎样排的各处随改；ipc 的份数要变时，`verification/targets.json` 与 `verification/shards.json` 中 ipc 的条目随改 | `krepi/0.1/V06/T01` | D1：内存。在标准 `ubuntu-24.04-arm` runner 上取 3 次 CI 运行（含 D4 的门），ipc 登记变异的各份（`krepi/0.1/V06/T01` 登记时为 3 份）每次的 `memory.peak`（收据的 `cgroup_memory_peak`）都不超过 L4（13,372,738,764 B，`krepi/0.1/V00/T07` 冻结），逐份写入历史记录；ipc 源码变异各项的 `memory.peak` 也都不超过 L4，与 D2 的那次全项运行一起读，改法不涉及源码变异而引旧读数的，旧读数也要不超过 L4，过了就不能只引。只为测量加的代码可以不合并，它所在的分支不计入本行的 PR 数；测量的提交与待合并 head 只差这处改动与随实测定的登记数字。试过的改法都不能同时满足本条与 D2 时，不勾本条：历史记录写明各改法与读数，并提出 L4 怎样改读（例如改看容器中不可回收部分的峰值与主机 `MemAvailable` 的最低值，各写一条线），由负责人定；定下之后经计划变更改写本条，再照新读法判。<br>D2：时间。同样 3 次运行中，ipc 登记变异的每份 t（收据中该份的 `seconds`）≤1,440 s，份数不超过 4；其余正式目标的登记变异每份 t 也 ≤1,440 s，且不过各自的登记预算；ipc 源码变异的每项 ≤11,520 s：改法涉及源码变异时，在一次手动的 CI 运行里照 `krepi/0.1/V06/T01` 关闭时的分项跑全部各项，不涉及时引那时的读数并写明理由。<br>D3：判定不变。全部正式目标的登记变异，单元与结论同改之前的 main；`workers` 与 `pipeline` 原有的测试保留，另加 1 个测试，核对同时在跑的提取与构建不超过开工记录写定的个数。<br>D4：待合并 head 上计入的门运行为 VERIFIED，三项硬门与 `formal guard` 通过；PR 在负责人批准的 head 上加 `full-check`，经 required 门合并，回读合并树等于 head 树，main 推送上的收据复核为 CURRENT。 | 变异的判定规则、硬门、收据的字段与规则、合并记录对过 L4 的标记（触发检查第 5 行）；工具链与镜像（触发检查第 1 行）；登记变异与存活清单的增删，陈述与证明；ipc 以外各目标的份数与预算；证明门代码的边界整理（`krepi/0.1/V00/T20`）；长期采用更大的 runner | S，1 PR（krepi），完整门 ≤2 次（D4 的运行与 main 前进之后的重跑；D1、D2 只为测量的手动运行不计）；审查照 [krepi 交付计划](krepi.md#任务行与执行)“审查”表的一般 krepi PR |	OD-K188
+plans/krepi-0.1-v06.md:14	其他	超出 `krepi/0.1/V00/T07` 冻结的界限时，按 TS-07 停止，并按触发检查第 9 行新建 S 级行。	超出 `krepi/0.1/V00/T07` 冻结的界限时，按 TS-07 停止，并按触发检查第 9 行新建 S 级行。ipc 的登记变异与源码变异，`memory.peak` 过 L4 的，照 [计划变更记录](../progress/history/krepi/2026-12-25-v00-t21-plan-change.md) 的读法接受，由 `krepi/0.1/V00/T21` 收回。	OD-K188
+plans/krepi-0.1-v00.md:5	计数与摘要	使再次提取已有目标的枚举的目标能过门；	使再次提取已有目标的枚举的目标能过门；降低变异作业的内存峰值，使 IPC 这样大的目标回到标准 runner 的内存界限之内；	规则推出
+plans/krepi-0.1-v00.md:7	计数与摘要	本节 18 个任务全部 COMPLETE	本节 19 个任务全部 COMPLETE	规则推出
+plans/krepi-0.1.md:89	计数与摘要	；提取工具的枚举实例重名修补与换镜像；可信基清单与可信模型差分测试；首个声明 profile | 18 个任务全部 COMPLETE	；提取工具的枚举实例重名修补与换镜像；变异作业内存峰值的降低；可信基清单与可信模型差分测试；首个声明 profile | 19 个任务全部 COMPLETE	规则推出
+plans/krepi-0.1.md:53	计数与摘要	`krepi/0.1/V00/T11`；`krepi/0.1/F00/T10`（12 项） | `#54–#65` |	`krepi/0.1/V00/T11`、`krepi/0.1/V00/T21`；`krepi/0.1/F00/T10`（13 项） | `#54–#66` |	规则推出
+docs/governance/task-scoping.md:78	适用范围	`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`（ADR-0018 决策 10；	`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`、`krepi/0.1/V00/T21`（ADR-0018 决策 10；	规则推出
+docs/governance/task-scoping.md:78	适用范围	`krepi/0.1/V00/T20` 为负责人 2026-12-22，OD-K11，[计划变更记录](../../progress/history/krepi/2026-12-22-repository-split-plan-change.md)	`krepi/0.1/V00/T20` 为负责人 2026-12-22，OD-K11，[计划变更记录](../../progress/history/krepi/2026-12-22-repository-split-plan-change.md)；`krepi/0.1/V00/T21` 为项目会话 2026-12-25 照 OD-K188 定，[计划变更记录](../../progress/history/krepi/2026-12-25-v00-t21-plan-change.md)	规则推出
+plans/krepi-0.1.md:193	依赖	`krepi/0.1/V00/T18`、`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`），后一个	`krepi/0.1/V00/T18`、`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`、`krepi/0.1/V00/T21`），后一个	规则推出
+plans/krepi-0.1.md:54	排序	`#66–#68`、`#72–#84`	`#67–#69`、`#73–#85`	规则推出
+plans/krepi-0.1.md:55	排序	`#69–#71`、`#85–#98`	`#70–#72`、`#86–#99`	规则推出
+plans/krepi-0.1.md:359	排序	它不是该任务的验收依赖，前两批不等它（负责人 2026-12-24 决定 OD-K180、OD-K186，[计划变更记录](../progress/history/krepi/2026-12-24-f00-t10-plan-change.md)）。	它不是该任务的验收依赖，前两批不等它（负责人 2026-12-24 决定 OD-K180、OD-K186，[计划变更记录](../progress/history/krepi/2026-12-24-f00-t10-plan-change.md)）。`krepi/0.1/V00/T21` 紧排在 `krepi/0.1/V06/T01` 之后、`krepi/0.1/V07/T01` 之前：ipc 是第一个过 L4 的目标，`krepi/0.1/V07/T01` 的目标同样大，要在它的登记 PR 之前把变异作业的内存峰值降下来；它不是该任务的验收依赖，该任务的陈述与证明不等它（项目会话 2026-12-25 照 `krepi-643` 定，OD-K188，[计划变更记录](../progress/history/krepi/2026-12-25-v00-t21-plan-change.md)）。	OD-K188
+plans/krepi-0.1.md:424	排序	-	| 63 | `krepi/0.1/V00/T21` | — | 变异作业内存峰值的降低 |	OD-K188
+plans/krepi-0.1.md:425	排序	| 63 | `krepi/0.1/V07/T01` |	| 64 | `krepi/0.1/V07/T01` |	规则推出
+plans/krepi-0.1.md:426	排序	| 64 | `krepi/0.1/V00/T11` |	| 65 | `krepi/0.1/V00/T11` |	规则推出
+plans/krepi-0.1.md:427	排序	| 65 | `krepi/0.1/V06/T02` |	| 66 | `krepi/0.1/V06/T02` |	规则推出
+plans/krepi-0.1.md:428	排序	| 66 | `krepi/0.1/V08/T00` |	| 67 | `krepi/0.1/V08/T00` |	规则推出
+plans/krepi-0.1.md:429	排序	| 67 | `krepi/0.1/V09/T00` |	| 68 | `krepi/0.1/V09/T00` |	规则推出
+plans/krepi-0.1.md:430	排序	| 68 | `krepi/0.1/F04/T11` |	| 69 | `krepi/0.1/F04/T11` |	规则推出
+plans/krepi-0.1.md:431	排序	| 69 | `krepi/0.1/V00/T17` |	| 70 | `krepi/0.1/V00/T17` |	规则推出
+plans/krepi-0.1.md:432	排序	| 70 | `krepi/0.1/V00/T18` |	| 71 | `krepi/0.1/V00/T18` |	规则推出
+plans/krepi-0.1.md:433	排序	| 71 | `krepi/0.1/V00/T20` |	| 72 | `krepi/0.1/V00/T20` |	规则推出
+plans/krepi-0.1.md:434	排序	| 72 | `krepi/0.1/F04/T00` |	| 73 | `krepi/0.1/F04/T00` |	规则推出
+plans/krepi-0.1.md:435	排序	| 73 | `krepi/0.1/F04/T02` |	| 74 | `krepi/0.1/F04/T02` |	规则推出
+plans/krepi-0.1.md:436	排序	| 74 | `krepi/0.1/V09/T01` |	| 75 | `krepi/0.1/V09/T01` |	规则推出
+plans/krepi-0.1.md:437	排序	| 75 | `krepi/0.1/V10/T00` |	| 76 | `krepi/0.1/V10/T00` |	规则推出
+plans/krepi-0.1.md:438	排序	| 76 | `krepi/0.1/F04/T03` |	| 77 | `krepi/0.1/F04/T03` |	规则推出
+plans/krepi-0.1.md:439	排序	| 77 | `krepi/0.1/V10/T01` |	| 78 | `krepi/0.1/V10/T01` |	规则推出
+plans/krepi-0.1.md:440	排序	| 78 | `krepi/0.1/V11/T00` |	| 79 | `krepi/0.1/V11/T00` |	规则推出
+plans/krepi-0.1.md:441	排序	| 79 | `krepi/0.1/F04/T05` |	| 80 | `krepi/0.1/F04/T05` |	规则推出
+plans/krepi-0.1.md:442	排序	| 80 | `krepi/0.1/V11/T01` |	| 81 | `krepi/0.1/V11/T01` |	规则推出
+plans/krepi-0.1.md:443	排序	| 81 | `krepi/0.1/F04/T06` |	| 82 | `krepi/0.1/F04/T06` |	规则推出
+plans/krepi-0.1.md:444	排序	| 82 | `krepi/0.1/F04/T01` |	| 83 | `krepi/0.1/F04/T01` |	规则推出
+plans/krepi-0.1.md:445	排序	| 83 | `krepi/0.1/V08/T01` |	| 84 | `krepi/0.1/V08/T01` |	规则推出
+plans/krepi-0.1.md:446	排序	| 84 | `krepi/0.1/F04/T10` |	| 85 | `krepi/0.1/F04/T10` |	规则推出
+plans/krepi-0.1.md:447	排序	| 85 | `krepi/0.1/F05/T00` |	| 86 | `krepi/0.1/F05/T00` |	规则推出
+plans/krepi-0.1.md:448	排序	| 86 | `krepi/0.1/F02/T03` |	| 87 | `krepi/0.1/F02/T03` |	规则推出
+plans/krepi-0.1.md:449	排序	| 87 | `krepi/0.1/F04/T04` |	| 88 | `krepi/0.1/F04/T04` |	规则推出
+plans/krepi-0.1.md:450	排序	| 88 | `krepi/0.1/F04/T07` |	| 89 | `krepi/0.1/F04/T07` |	规则推出
+plans/krepi-0.1.md:451	排序	| 89 | `krepi/0.1/F05/T02` |	| 90 | `krepi/0.1/F05/T02` |	规则推出
+plans/krepi-0.1.md:452	排序	| 90 | `krepi/0.1/F05/T01` |	| 91 | `krepi/0.1/F05/T01` |	规则推出
+plans/krepi-0.1.md:453	排序	| 91 | `krepi/0.1/F04/T09` |	| 92 | `krepi/0.1/F04/T09` |	规则推出
+plans/krepi-0.1.md:454	排序	| 92 | `krepi/0.1/F06/T00` |	| 93 | `krepi/0.1/F06/T00` |	规则推出
+plans/krepi-0.1.md:455	排序	| 93 | `krepi/0.1/F06/T01` |	| 94 | `krepi/0.1/F06/T01` |	规则推出
+plans/krepi-0.1.md:456	排序	| 94 | `krepi/0.1/V00/T14` |	| 95 | `krepi/0.1/V00/T14` |	规则推出
+plans/krepi-0.1.md:457	排序	| 95 | `krepi/0.1/V00/T10` |	| 96 | `krepi/0.1/V00/T10` |	规则推出
+plans/krepi-0.1.md:458	排序	| 96 | `krepi/0.1/V00/T04` |	| 97 | `krepi/0.1/V00/T04` |	规则推出
+plans/krepi-0.1.md:459	排序	| 97 | `krepi/0.1/F01/T07` |	| 98 | `krepi/0.1/F01/T07` |	规则推出
+plans/krepi-0.1.md:460	排序	| 98 | `krepi/0.1/F01/T05` |	| 99 | `krepi/0.1/F01/T05` |	规则推出
+plans/krepi-target-scope.md:77	落点	`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`；0.2「证明门的预算、复用与进展登记」	`krepi/0.1/V00/T19`、`krepi/0.1/V00/T20`、`krepi/0.1/V00/T21`；0.2「证明门的预算、复用与进展登记」	规则推出
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T00`（krepi 推进队列第 85 位	`krepi/0.1/F05/T00`（krepi 推进队列第 86 位	规则推出
+plans/kalyx-0.3.md:84	别线引用	`krepi/0.1/F05/T01`（第 90 位	`krepi/0.1/F05/T01`（第 91 位	规则推出
+plans/kalyx-0.3.md:216	别线引用	`krepi/0.1/V00/T11`（第 64 位	`krepi/0.1/V00/T11`（第 65 位	规则推出
+plans/kalyx-0.3.md:216	别线引用	`krepi/0.1/V00/T10`（第 95 位	`krepi/0.1/V00/T10`（第 96 位	规则推出
+plans/kalyx-0.3.md:471	别线引用	`krepi/0.1/F05/T00`（第 85 位	`krepi/0.1/F05/T00`（第 86 位	规则推出
+plans/kalyx-0.3.md:471	别线引用	`krepi/0.1/F05/T01`（第 90 位	`krepi/0.1/F05/T01`（第 91 位	规则推出
+plans/kalyx-0.3.md:471	别线引用	`krepi/0.1/F04/T07`（第 88 位	`krepi/0.1/F04/T07`（第 89 位	规则推出
+plans/kalyx-0.3.md:471	别线引用	`krepi/0.1/F06/T00`（第 92 位	`krepi/0.1/F06/T00`（第 93 位	规则推出
+plans/kalyx-0.3.md:471	别线引用	`krepi/0.1/F06/T01` 在第 93 位	`krepi/0.1/F06/T01` 在第 94 位	规则推出
+progress/data/krepi-0.1/README.md:3	索引	 与新增 `krepi/0.1/F00/T10` 的 [计划变更记录](../../history/krepi/2026-12-24-f00-t10-plan-change.md) 的八份附表	 、新增 `krepi/0.1/F00/T10` 的 [计划变更记录](../../history/krepi/2026-12-24-f00-t10-plan-change.md) 与新增 `krepi/0.1/V00/T21` 的 [计划变更记录](../../history/krepi/2026-12-25-v00-t21-plan-change.md) 的九份附表	规则推出
+progress/data/krepi-0.1/README.md:23	索引	-	| [v00-t21-plan-change.tsv](v00-t21-plan-change.tsv) | 新增 `krepi/0.1/V00/T21` 的 [计划变更记录](../../history/krepi/2026-12-25-v00-t21-plan-change.md) 的附表：随之改的每一处 | `location`、`class`、`before`、`after`、`basis` | 随该记录合入，不再改；`location` 的行号在 koine@`d463eef96` 上，其余写法同 `f04-t11-plan-change.tsv` 一行 |	规则推出
