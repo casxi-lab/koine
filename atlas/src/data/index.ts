@@ -7,15 +7,15 @@ export {
   useAsOf, useCountsAt, usePhaseAt, useStatusAt, type AsOf, type StatusAt,
 } from './asof';
 export {
-  atlasResource, backlinksResource, BundleMissingError, DATA_BASE, fetchJson, loginHref, SessionExpiredError, shardResource,
+  atlasResource, backlinksResource, BundleMissingError, DATA_BASE, fetchJson, isSmallPage, loginHref, SessionExpiredError, shardResource,
   timelineResource, useResource, type Resource, type ResourceState,
 } from './bundle';
 export { getDocText, resolveDoc, sectionRange, sliceLines, stripFrontMatter, type LineRange } from './docs';
 export {
-  useAtlas, useAtlasState, useBacklinks, useChildren, useDocText, useEdges, useEntity, useTimeline,
+  useAtlas, useAtlasState, useBacklinks, useChildren, useDocText, useEdges, useEntity, useTimeline, useWhole,
   type Loadable,
 } from './hooks';
 export { encodeEntityPath, entityHref, entityIdFromSplat, parseLines, type HrefOptions } from './href';
 export type { LivePhase, LiveState } from './live';
-export { startLive, useLive } from './live-site';
+export { loadWhole, startLive, useLive } from './live-site';
 export { useFilter, useUi, type UiState } from './store';

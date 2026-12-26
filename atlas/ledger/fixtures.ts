@@ -18,6 +18,8 @@
 // - projection-edge.json: events the form check would refuse (`__proto__` keys, criteria above the
 //   BMP and in U+E000–U+FFFF, findings of every odd shape, `at` on the edges of daylight time),
 //   replayed directly: the two projections must still agree;
+// - board-view.json: the board's part of the same (./board-view.ts; deploy/tests/test_live.py reads it): the JCS text of what
+//   is kept of the projection and the last events of events.json, and the SHA-256 of the same text for random.json;
 // - sort.json: strings and their order by code point (Python's order, which the projection uses).
 
 import { createHash } from 'node:crypto';
@@ -27,6 +29,7 @@ import { DISPOSITIONS, FINDING_KINDS, NOTICE_KINDS, PHASES, WAIT_REASONS } from 
 import { applyEvent, byCodePoint, emptyProjection, groupOf, groupOfEvent, ownerOf, replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { validateEvent } from '../shared/ledger/validate.ts';
+import { boardProjection, boardRecent } from './board-view.ts';
 import { eventHash } from './hash.ts';
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -411,6 +414,13 @@ export function projectionFixture(spec: LedgerSpec, events: readonly LedgerEvent
     steps.push(sha256(jcs(p)));
   }
   return { final: jcs(p), steps };
+}
+
+export interface BoardFixture { events: string; random: string }
+
+export function boardFixture(spec: LedgerSpec, events: readonly LedgerEvent[], random: readonly LedgerEvent[]): BoardFixture {
+  const part = (chain: readonly LedgerEvent[]) => jcs({ projection: boardProjection(replay(spec, chain)), recent: boardRecent(chain) });
+  return { events: part(events), random: sha256(part(random)) };
 }
 
 /** The text of a fixture file. */

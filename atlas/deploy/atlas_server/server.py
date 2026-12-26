@@ -306,11 +306,11 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
 
         def live_answer(self):
             try:
-                after, mark = live.parse(urlsplit(self.path).query)
+                asked = live.parse(urlsplit(self.path).query)
             except Refused as e:
                 return self.json(e.status, {"error": str(e)})
             try:
-                body, gz = hub.answer(after, mark, accepts_gzip(self.headers.get("Accept-Encoding")))
+                body, gz = hub.answer(*asked, accepts_gzip(self.headers.get("Accept-Encoding")))
             except Exception as e:
                 if isinstance(e, live.Unread):  # the hub logged it once; every open page asks again meanwhile
                     code, value, headers = ledger_failure(e.why, lambda line: None)

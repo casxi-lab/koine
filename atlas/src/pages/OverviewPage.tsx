@@ -6,19 +6,22 @@
 // every other value comes from the bundle, the headline figures too, whose tiles open lists of the same
 // bundle. With an as-of day selected nothing is live: states are re-evaluated at that day
 // (src/views/overview/model.ts).
+//
+// On a phone that began with little (SMALL in src/data/bundle.ts) the page ends with the cards: what only the whole
+// bundle and the timeline can say is not drawn as 0 but left out, with a button that loads it.
 
 import {
   CalendarClock, CircleDot, ClipboardList, GitFork, Layers, Lightbulb, ListChecks, Map as MapIcon, MessageCircleQuestionMark,
   OctagonPause, Workflow,
 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
 import { Section } from '@/components/Layout';
 import { ProgressBar, ProgressLegend } from '@/components/ProgressBar';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref, useAtlas, useTimeline } from '@/data';
+import { entityHref, loadWhole, useAtlas, useTimeline, useWhole } from '@/data';
 import { useAsOf } from '@/data/asof';
 import { Freshness } from '@/views/overview/Freshness';
 import { KpiRow, type Kpi } from '@/views/overview/Kpis';
@@ -42,9 +45,28 @@ const QUICK = [
 
 const quickBtn = buttonVariants({ variant: 'secondary', size: 'sm' });
 
+/** In the place of what a phone has not loaded. The size is that of core.json, timeline.json and the whole ledger, compressed. */
+function Rest() {
+  const { status } = useWhole();
+  return (
+    <div data-testid="overview-rest" className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line-strong p-4">
+      <p className="text-[13px] leading-relaxed text-ink-2">
+        合计、前身、跨项目阶段、最近的变化、PR 与发现还没有载入，要多载约 7 MB。
+        {status === 'error' && <span role="alert" className="text-critical-ink">刚才没有载成，可以再试一次。</span>}
+      </p>
+      <Button variant="secondary" className="max-md:h-11" disabled={status === 'loading'} onClick={loadWhole}>
+        {status === 'loading' ? '正在载入…' : '显示其余内容'}
+      </Button>
+    </div>
+  );
+}
+
 export default function OverviewPage() {
   const atlas = useAtlas();
-  const tl = useTimeline();
+  const whole = useWhole().status === 'ready';
+  // The cards stay as they were first drawn: what the whole adds to them would move the page under the reader.
+  const [brief] = useState(!whole);
+  const tl = useTimeline(whole);
   const { asOf } = useAsOf();
   const timeline = tl.value;
 
@@ -142,9 +164,10 @@ export default function OverviewPage() {
       {!asOf && <LiveTop />}
 
       <Section title="项目" description={`${ACTIVE_PROJECTS.map(p => PROJECT[p].label).join('、')} 的当前版本`} actions={<ProgressLegend className="max-sm:hidden" />}>
-        <LiveCards summaries={summaries} asOf={asOf} period={period} />
+        <LiveCards summaries={summaries} asOf={asOf} period={period} brief={brief && !asOf} />
       </Section>
 
+      {!whole ? <Rest /> : <>
       <Section title="合计" description={asOf ? undefined : <Freshness className="mt-1" />}>
         {/* Seven tiles: one row only from 85rem (1360px), where the labels fit; 4 + 3 from lg, 3 + 3 + 1 from sm. */}
         <KpiRow items={kpis} className="lg:grid-cols-4 xl:grid-cols-4 min-[85rem]:grid-cols-7" />
@@ -184,6 +207,7 @@ export default function OverviewPage() {
           <FindingsPanel rows={fRows} periodShort={period.short} />
         </div>
       </div>
+      </>}
     </div>
   );
 }

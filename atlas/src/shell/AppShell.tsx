@@ -7,6 +7,9 @@
 // (searchStaysWarm), starts building the search index of ids and titles (warmSearch; the text shards
 // are fetched when the palette opens), so the first ⌘K opens at once. What is typed after ⌘K before the palette's input
 // has focus lands in a hidden input (./typeahead) and becomes its query, caret at the end.
+//
+// A phone opened at the overview or the board begins with little (SMALL in src/data/bundle.ts): the shell loads the whole
+// when another page, the palette or a past day is opened, or the window gets the desktop's width.
 
 import { Ellipsis, Search } from 'lucide-react';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
@@ -17,9 +20,10 @@ import { Button } from '@/components/ui/button';
 import { Kbd, MOD_KEY } from '@/components/ui/kbd';
 import { Sheet } from '@/components/ui/sheet';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useAtlasState, useUi } from '@/data';
+import { isSmallPage, loadWhole, useAtlasState, useUi, useWhole } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime, shortSha } from '@/lib/format';
+import { useIsDesktop } from '@/lib/media';
 import { projectColor } from '@/lib/tokens';
 import { AsOfBanner, AsOfControl } from './AsOfControl';
 import { DataGate, PageSkeleton } from './DataGate';
@@ -27,7 +31,7 @@ import { LiveStrip } from './LiveStrip';
 import { RefreshButton } from './RefreshButton';
 import { UpdateBanner } from './UpdateBanner';
 import { NAV, NAV_GROUP_LABEL, navItemFor, type NavItem } from './nav';
-import { ThemeCycleButton, ThemeSegmented } from './ThemeToggle';
+import { ThemeSegmented } from './ThemeToggle';
 import { cancelTypeahead, openPalette } from './typeahead';
 
 type PaletteModule = typeof import('@/components/CommandPalette');
@@ -39,6 +43,8 @@ function loadPalette(): Promise<PaletteModule> {
   return palettePromise;
 }
 const LazyPalette = lazy(loadPalette);
+/** Lazy, for it brings the overview's and the board's own code; the bar does without it where that cannot be loaded. */
+const Waiting = lazy(() => import('./Waiting').catch(() => ({ default: () => null })));
 
 /** Route handle: `{ layout: 'full' }` drops the page width limit (graphs, roadmap). */
 export interface RouteHandle {
@@ -53,6 +59,7 @@ export function AppShell() {
   const reduce = useReducedMotion();
   usePaletteShortcuts();
   useAsOfRootFlag();
+  const whole = useWholeWhereNeeded(location.pathname);
 
   // Close the "更多" sheet on navigation.
   useEffect(() => setMoreOpen(false), [location.pathname]);
@@ -76,7 +83,7 @@ export function AppShell() {
                 )}
               >
                 <UpdateBanner />
-                <DataGate>
+                <DataGate whole={whole}>
                   <Suspense fallback={<PageSkeleton />}>
                     <motion.div
                       key={location.pathname}
@@ -203,10 +210,10 @@ function TopBar() {
   const here = navItemFor(pathname);
   return (
     <header className="safe-top safe-x sticky top-0 z-20 border-b border-line bg-plane/85 backdrop-blur-md supports-[backdrop-filter]:bg-plane/70">
-      <div className="flex h-[var(--bar-h)] items-center gap-2 px-2 md:px-8 lg:gap-3">
+      <div className="flex h-[var(--bar-h)] items-center gap-1 px-2 md:gap-2 md:px-8 lg:gap-3">
         {/* Phone: brand + icon buttons (≥44 px). The live strip is under the brand's word, and the mark beside
             both; below 360 px the mark gives its place to the strip. */}
-        <div className="relative flex min-w-0 flex-1 flex-col justify-center pl-[2.875rem] max-[360px]:pl-2 md:hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col justify-center pl-[2.625rem] max-[360px]:pl-2 md:hidden">
           <div className="flex min-w-0 items-center gap-2 leading-5">
             <Brand compact />
             {here && pathname !== '/' && <span className="truncate text-sm text-ink-3">· {here.label}</span>}
@@ -219,7 +226,6 @@ function TopBar() {
           </Button>
           <RefreshButton compact />
           <AsOfControl compact />
-          <ThemeCycleButton />
         </div>
         {/* Desktop: search field, live strip, as-of + theme. The first two share the width the buttons leave.
             Below lg the refresh and as-of buttons give up their words for it and the search field its key
@@ -249,7 +255,7 @@ function TopBar() {
   );
 }
 
-/** The page belongs to the "更多" sheet: a nav item that is not in the bottom bar (lists, quality). */
+/** The page belongs to the "更多" sheet: a nav item that is not in the bottom bar. */
 export function inMoreSheet(pathname: string): boolean {
   const item = navItemFor(pathname);
   return !!item && !item.primary;
@@ -257,11 +263,12 @@ export function inMoreSheet(pathname: string): boolean {
 
 function BottomNav({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
   const { pathname } = useLocation();
-  const items = NAV.filter(n => n.primary);
+  const phone = !useIsDesktop();
+  const items = NAV.filter(n => n.primary).sort((a, b) => a.primary! - b.primary!);
   // 更多 is the current cell on the pages its sheet lists (entity pages /e/… belong to no cell).
   const moreHere = inMoreSheet(pathname);
   const moreActive = moreOpen || moreHere;
-  const cell = 'flex min-h-[var(--bottom-nav-h)] flex-1 flex-col items-center justify-center gap-1 text-[11px] no-underline transition-colors';
+  const cell = 'relative flex min-h-[var(--bottom-nav-h)] flex-1 flex-col items-center justify-center gap-1 text-[11px] no-underline transition-colors';
   return (
     <nav
       className="safe-bottom safe-x fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md md:hidden"
@@ -276,7 +283,7 @@ function BottomNav({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean
               <NavGlyph active={active}>
                 <Icon className="size-5" strokeWidth={active ? 2.25 : 1.9} />
               </NavGlyph>
-              {item.label}
+              <span>{item.label}{phone && item.to === '/decisions' && <Suspense fallback={null}><Waiting /></Suspense>}</span>
             </NavLink>
           );
         })}
@@ -344,6 +351,19 @@ function MoreSheetBody() {
 
 // ------------------------------------------------------------------------------------------------
 
+/** Whether what is open needs the whole bundle and ledger, which are then loaded; also for the palette and the width of a desktop, which show nothing else for it. */
+function useWholeWhereNeeded(pathname: string): boolean {
+  const past = useUi(s => s.asOf !== undefined);
+  const search = useUi(s => s.paletteOpen);
+  const desktop = useIsDesktop();
+  const page = past || !isSmallPage(pathname);
+  const needed = page || search || desktop;
+  useEffect(() => {
+    if (needed) loadWhole();
+  }, [needed]);
+  return page;
+}
+
 /**
  * <html data-asof> while a past day is selected: index.css then adds the as-of strip to --nav-h, so
  * sticky page parts, anchors, full-height pages and side panels (portals included) clear it.
@@ -404,22 +424,22 @@ function onIdle(fn: () => void, timeout = 2000): () => void {
  */
 function PaletteHost() {
   const open = useUi(s => s.paletteOpen);
-  const state = useAtlasState();
-  const ready = state.status === 'ready';
-  const atlas = state.value;
+  const ready = useAtlasState().status === 'ready';
+  // The index is that of the whole bundle.
+  const atlas = useWhole().value;
   const [mounted, setMounted] = useState(false);
   // Re-renders once the module is there (it is read from `paletteModule`).
   const [, setLoaded] = useState(() => !!paletteModule);
 
   // Warm-up: load the chunk and start the index on idle after the first paint with data.
   useEffect(() => {
-    if (!ready || !atlas) return;
+    if (!ready) return;
     let live = true;
     const cancel = onIdle(() => {
       void loadPalette().then(m => {
         if (!live) return;
         setLoaded(true);
-        if (m.searchStaysWarm()) void m.warmSearch(atlas).catch(() => {});
+        if (atlas && m.searchStaysWarm()) void m.warmSearch(atlas).catch(() => {});
       });
     });
     return () => {

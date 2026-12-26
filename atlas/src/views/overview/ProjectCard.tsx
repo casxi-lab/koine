@@ -100,8 +100,9 @@ function Tasks({ summary: { tasks }, live, asOf }: { summary: ProjectSummary; li
   );
 }
 
-export function ProjectCard({ summary: s, asOf, period, live }: {
-  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; live?: CardLive;
+/** `brief`: without what the whole bundle alone has (the checkpoints, the changes, the documents). */
+export function ProjectCard({ summary: s, asOf, period, live, brief }: {
+  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; live?: CardLive; brief?: boolean;
 }) {
   const p = s.project;
   const v = s.version?.version;
@@ -158,7 +159,7 @@ export function ProjectCard({ summary: s, asOf, period, live }: {
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
+      {!brief && <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
         <div className="min-w-0">
           <SubHead icon={ListChecks} label="下一检查点" />
           {s.next ? (
@@ -199,11 +200,11 @@ export function ProjectCard({ summary: s, asOf, period, live }: {
             <p className="mt-1.5 text-[12px] text-ink-3">没有记录到变化。</p>
           )}
         </div>
-      </div>
+      </div>}
 
-      <div className="flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5">
-        {s.plan && <FooterLink to={entityHref(s.plan.id)} icon={FileText}>阶段计划</FooterLink>}
-        {s.status && <FooterLink to={entityHref(s.status.id, { anchor: nextStepAnchor })} icon={ListChecks}>状态页</FooterLink>}
+      <div className={cn('flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5', brief && 'mt-3')}>
+        {!brief && s.plan && <FooterLink to={entityHref(s.plan.id)} icon={FileText}>阶段计划</FooterLink>}
+        {!brief && s.status && <FooterLink to={entityHref(s.status.id, { anchor: nextStepAnchor })} icon={ListChecks}>状态页</FooterLink>}
         {v && <FooterLink to={graphHref({ versions: [v.id] })} icon={Network}>依赖图</FooterLink>}
         <FooterLink to={timelineHref({ preset: '7d', projects: [p.id] })} icon={CalendarClock}>时间线</FooterLink>
       </div>

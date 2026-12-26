@@ -9,6 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boardEvent, boardProjection, boardRecent } from '../../ledger/board-view.ts';
 import type { ProjectionFixture } from '../../ledger/fixtures.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -47,7 +48,7 @@ interface Asked {
 }
 
 /** A page: the requests it made, its clock, its visibility and network, and every snapshot its channel gave out. */
-function page(o: { visible?: boolean; back?: boolean } = {}) {
+function page(o: { visible?: boolean; back?: boolean; board?: boolean } = {}) {
   const asked: Asked[] = [];
   let now = Date.parse('2026-12-24T10:00:00Z');
   let waits: { at: number; ms: number; end(): void }[] = [];
@@ -55,7 +56,7 @@ function page(o: { visible?: boolean; back?: boolean } = {}) {
   const seen = new Set<() => void>();
   const online = new Set<() => void>();
   const live = createLive({
-    base: '/atlas/',
+    base: '/atlas/', board: o.board,
     fetch: (url, init) => new Promise((resolve, reject) => {
       const left = (no: (why: unknown) => void) => init.signal.addEventListener('abort', () => no(init.signal.reason));
       left(reject);
@@ -353,6 +354,131 @@ describe('the last events', () => {
     await p.pass(1000);
     await p.last().answer(top(41));
     expect(requests(p, 6)).toBe('?after=0&mark=m.1');
+  });
+});
+
+// What such a page comes to, wherever it began, is in board-part.test.ts.
+describe('the board\'s part of the ledger', () => {
+  /** The answer to a load of it at seq `n`. */
+  const part = (n: number, o: Record<string, unknown> = {}) =>
+    ({ ...top(n), projection: boardProjection(replay(spec, events.slice(0, n))), recent: boardRecent(events.slice(0, n)), ...o });
+  async function began(n: number): Promise<Page> {
+    const p = page({ board: true, back: true });
+    p.live.start();
+    await settle();
+    expect(requests(p, 1)).toBe('?view=board');
+    await p.last().answer(part(n));
+    return p;
+  }
+
+  it('comes with its last events; what follows is applied to it as to the whole', async () => {
+    const p = page({ board: true, back: true });
+    expect(p.live.get()).toMatchObject({ phase: 'connecting', part: true });
+    const q = await began(40);
+    expect(q.given).toHaveLength(1);
+    expect(q.live.get()).toMatchObject({ phase: 'live', part: true, seq: 40, recent: { after: 0, events: events.slice(0, 40).map(boardEvent) } });
+    // Not asked for the last events: they are there.
+    expect(requests(q, 2)).toBe('?after=40&mark=m.1');
+    await q.last().answer(more(40, 60));
+    const s = q.live.get();
+    expect(s).toMatchObject({ part: true, seq: 60, recent: { after: 0, events: [...events.slice(0, 40).map(boardEvent), ...events.slice(40, 60)] } });
+    expect(jcs(boardProjection(s.projection!).groups)).toBe(jcs(boardProjection(replay(spec, events.slice(0, 60))).groups));
+    expect(requests(q, 3)).toBe('?after=60&mark=m.1');
+  });
+
+  it('without its last events they are asked for, as after a load of the whole', async () => {
+    const p = page({ board: true, back: true });
+    p.live.start();
+    await settle();
+    await p.last().answer(top(40)); // an answer that knows of no view
+    expect(p.live.get()).toMatchObject({ seq: 40, recent: null, part: true });
+    expect(requests(p, 2)).toBe('?after=0&mark=m.1');
+    await p.last().answer(more(0, 40));
+    expect(p.live.get()).toMatchObject({ recent: { after: 0, events: events.slice(0, 40) }, part: true });
+  });
+
+  it('when the whole is wanted: what is shown stays until that is in, its last events too, and it is asked for from then on', async () => {
+    const p = await began(40);
+    p.fresh();
+    p.live.whole();
+    p.live.whole(); // once
+    await settle();
+    expect(requests(p, 3)).toBe('');
+    expect(p.asked[1].init.signal.aborted).toBe(true);
+    expect(p.fresh()).toEqual([]);
+    await p.last().answer(top(40));
+    expect(p.live.get()).toMatchObject({ phase: 'live', part: true, seq: 40, recent: { events: events.slice(0, 40).map(boardEvent) } });
+    expect(jcs(p.live.get().projection)).toBe(textAt(40));
+    expect(requests(p, 4)).toBe('?after=0&mark=m.1');
+    await p.last().answer(more(0, 41));
+    expect(p.live.get()).toMatchObject({ part: false, seq: 41, recent: { after: 0, events: events.slice(0, 41) } });
+    expect(jcs(p.live.get().projection)).toBe(textAt(41));
+    // A load from the top is of the whole now.
+    await p.last().answer({ build: 'one', reload: true });
+    await p.pass(1000); // a second load in a row is not at once
+    expect(requests(p, 6)).toBe('');
+  });
+
+  it('when the whole is wanted and its last events cannot be had, those of the part do not stay', async () => {
+    const p = await began(40);
+    p.live.whole();
+    await settle();
+    await p.last().answer(top(40));
+    await p.last().answer({ build: 'one', reload: true });
+    expect(p.live.get()).toMatchObject({ phase: 'live', part: false, seq: 40, recent: null });
+  });
+
+  it('when the whole is wanted before the first answer, or during a pause', async () => {
+    const p = page({ board: true });
+    p.live.start();
+    await settle();
+    p.live.whole();
+    await settle();
+    expect(requests(p, 2)).toBe('');
+    await p.last().answer(top(3));
+    expect(p.live.get()).toMatchObject({ phase: 'live', part: false, seq: 3 });
+
+    const q = await began(40);
+    await q.last().fail();
+    expect(q.live.get().phase).toBe('retrying');
+    q.live.whole();
+    await settle();
+    expect(requests(q, 3)).toBe('');
+  });
+
+  it('a server that does not know it (400) is asked for the whole at once; what is a 400 to any other request is a failure', async () => {
+    const p = page({ board: true });
+    p.live.start();
+    await settle();
+    await p.last().answer({ error: 'the query is empty, or after=<seq>&mark=<mark>, each once' }, 400);
+    expect(p.given).toEqual([]);
+    expect(requests(p, 2)).toBe('');
+    await p.last().answer(top(40));
+    expect(p.live.get()).toMatchObject({ phase: 'live', part: false, seq: 40 });
+
+    const q = page();
+    q.live.start();
+    await settle();
+    await q.last().answer({ error: 'no' }, 400);
+    expect(q.live.get().phase).toBe('retrying');
+  });
+
+  it('an event that opens again a finding it leaves out is not applied: the part is loaded again', async () => {
+    // Event 73 resolves DD-205 and event 75 corrects its registration.
+    const p = await began(74);
+    expect(Object.hasOwn(p.live.get().projection!.groups.main.findings, 'DD-205')).toBe(false);
+    p.fresh();
+    await p.last().answer(more(74, 75));
+    await p.pass(1000); // a second load in a row is not at once
+    expect(p.fresh()).toEqual([]); // what is shown stays until that is in
+    expect(requests(p, 3)).toBe('?view=board');
+    await p.last().answer(part(75));
+    expect(p.live.get()).toMatchObject({ phase: 'live', part: true, seq: 75 });
+    // A page with the whole applies it.
+    const q = page();
+    await q.begin(74);
+    await q.last().answer(more(74, 75));
+    expect(jcs(q.live.get().projection)).toBe(textAt(75));
   });
 });
 

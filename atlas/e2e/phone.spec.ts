@@ -1,0 +1,304 @@
+// What a phone alone has: the bottom bar of four cells with the number that waits for the owner, the first screen of the
+// overview and the board from little data (SMALL in src/data/bundle.ts) and what they do without it, and 待你决定 with more
+// decisions than are drawn. The case answers GET /api/live (./channel.ts); the bundle is served with krepi 0.1 switched to
+// the ledger too. The rules are tested in tests/site/{live,small-start,board-part}.test.ts.
+// Screenshots: <output folder>/screens/phone-<page>-<theme>.png, each the first screen.
+
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import type { Page, Response, Route } from '@playwright/test';
+import type { Core, OwnerDecision } from '../shared/model.ts';
+import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
+import { after, BOARD, BUILD, Channel, mark, openWith, serveCore } from './channel.ts';
+import { expect, quiet, rest, test } from './quiet.ts';
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+test.skip(({ isMobile }) => !isMobile, 'what a phone alone has');
+
+const core = () => JSON.parse(readFileSync(new URL('../public/data/core.json', import.meta.url), 'utf8')) as Core;
+const K = 'krepi/0.1/F00', C = 'kalyx/0.2/F03';
+const switched = (c: Core): Core =>
+  ({ ...c, ledger: { ...c.ledger!, switched: [...c.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }] } });
+
+const ev = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: subject.split('/')[0], subject, payload });
+const confirm = (task: string, claim: string, values: Record<string, unknown> = {}) =>
+  ev('claim.confirm', task, { claim, record: `progress/history/${task.split('/')[0]}/2026-11-12-${claim}.md`, values, commit: 'c'.repeat(40) });
+const opened = (task: string, batch: number) => [confirm(task, 'start'), ev('batch.open', task, { batch, criteria: [] })];
+const phase = (task: string, batch: number, name: string, round?: number) => ev('batch.phase', task, { batch, phase: name, ...(round ? { round } : {}) });
+const DRAFTS: EventDraft[] = [
+  ...[`${K}/T00`, `${K}/T01`, `${C}/T00`].flatMap(t => [confirm(t, 'start'), confirm(t, 'close', { result: 'PASS' })]),
+  ...opened(`${K}/T02`, 2), phase(`${K}/T02`, 2, 'awaiting-owner'),
+  ...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1),
+];
+/** Then this one comes: the second that waits for the owner. */
+const NEXT = phase(`${C}/T01`, 2, 'awaiting-owner');
+const START = Date.now() - 60_000;
+const dated = (drafts: EventDraft[]) => chain(drafts.map((d, i) => ({ ...d, at: new Date(START + i * 1000).toISOString().replace(/\.\d+/, '') })));
+const events = dated([...DRAFTS, NEXT]);
+const HEAD = DRAFTS.length;
+
+const checks = { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 };
+const topics = {
+  github: {
+    state: 'ok', repos: [{ repo: 'casxi-lab/koine', checks: true }], mains: [{ repo: 'casxi-lab/koine', head: 'd'.repeat(40), checks }],
+    pulls: [{ repo: 'casxi-lab/koine', number: 1845, state: 'open', branch: 'docs/kalyx-0.2-f03-t01-batch2', checks: { ...checks, running: 2 } }],
+  },
+};
+const served = { events: events.slice(0, HEAD), topics, core: switched };
+
+async function follow(page: Page, path: string): Promise<Channel> {
+  const channel = await openWith(page, path, served);
+  await quiet(page);
+  await page.evaluate('window.sameDocument = true');
+  return channel;
+}
+/** Answer the waiting request with NEXT, which a load from the top has from then on too. */
+async function next(channel: Channel) {
+  channel.held = { events, topics };
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: events.slice(HEAD) } });
+}
+const card = (page: Page, column: string, task: string) => page.locator(`[data-col="${column}"] [data-card="${task}"]`);
+
+test('four cells; the number on 待你决定 follows the ledger; every other page is in 更多', async ({ page }) => {
+  const channel = await follow(page, '/');
+  const bar = page.getByRole('navigation', { name: '主导航' }).filter({ visible: true });
+  await expect(bar.locator('a, button')).toHaveText(['总览', /^待你决定/, '看板', '更多']);
+  const badge = page.getByTestId('waiting');
+  await expect(badge).toHaveText('1');
+  await expect(bar.getByRole('link', { name: /^待你决定\s?，1 件要你动手$/ })).toBeVisible();
+  await next(channel);
+  await expect(badge).toHaveText('2');
+  await expect(bar.getByRole('link', { name: /^待你决定\s?，2 件要你动手$/ })).toBeVisible();
+  // The number beside the title is the same one.
+  await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('待你决定2');
+
+  for (const [label, path] of [
+    ['路线图', '/roadmap'], ['依赖图', '/graph'], ['时间线', '/timeline'], ['任务', '/tasks'], ['ADR', '/adrs'], ['发现', '/findings'],
+    ['文档', '/docs'], ['PR', '/prs'], ['会话与用量', '/sessions'], ['数据质量', '/quality'],
+  ]) {
+    await bar.getByRole('button', { name: '更多' }).tap();
+    await expect(page.getByRole('dialog').getByRole('navigation').getByRole('link')).toHaveCount(10);
+    await page.getByRole('dialog').getByRole('link', { name: label, exact: true }).tap();
+    await expect(page).toHaveURL(url => url.pathname === path);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page.getByTestId('bottom-nav-more')).toHaveAttribute('aria-current', 'page');
+  }
+  await expect(badge).toHaveText('2');
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
+test('no number where nothing waits for the owner, and none above 99', async ({ page }) => {
+  const reviewed = [...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1)];
+  const questions = Array.from({ length: 100 }, (_, i) =>
+    ev('decision.open', `OD-C${700 + i}`, { question: `第 ${i + 1} 个问题？`, options: ['甲', '乙'], tasks: [`${C}/T01`], criteria: [], asked_by: 'kalyx' }));
+  const all = dated([...reviewed, ...questions]), begun = reviewed.length;
+  const channel = await openWith(page, '/', { ...served, events: all.slice(0, begun) });
+  await quiet(page);
+  const cell = page.getByRole('navigation', { name: '主导航' }).filter({ visible: true }).locator('a[href$="/decisions"]');
+  await expect(page.locator(`[data-row="${C}/T01"]`)).toBeVisible();
+  await expect(cell).toHaveText('待你决定');
+  await expect(page.getByTestId('waiting')).toHaveCount(0);
+
+  await (await channel.asked(after(begun))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: all.slice(begun) } });
+  await expect(page.getByTestId('waiting')).toHaveText('99+');
+  await expect(cell).toHaveAccessibleName(/^待你决定\s?，100 件要你动手$/);
+});
+
+test('a channel that does not answer keeps the first screen back for some seconds only', async ({ page }) => {
+  await serveCore(page, switched);
+  const channel = new Channel();
+  await channel.open(page);
+  await page.goto('/');
+  await expect(page.getByLabel('正在加载').first()).toBeVisible();
+  await expect(page.locator('[data-project-card]').first()).toBeVisible(); // after PATIENCE of src/shell/DataGate.tsx
+  await expect(page.getByTestId('waiting')).toHaveCount(0);
+  await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics } });
+  await expect(page.getByTestId('asks')).toContainText('读不到台账');
+});
+
+/** The requests of the page for data, and how much came with the answers so far, compressed. */
+function traffic(page: Page) {
+  const asked: string[] = [];
+  const answers: Response[] = [];
+  const data = (url: string) => /^\/(data|api)\//.test(new URL(url).pathname);
+  page.on('request', r => {
+    if (data(r.url())) asked.push(new URL(r.url()).pathname + new URL(r.url()).search);
+  });
+  page.on('response', r => {
+    if (data(r.url())) answers.push(r);
+  });
+  return { files: () => asked.filter(u => u.startsWith('/data/')), asked, bytes: async () => (await Promise.all(answers.map(r => r.body()))).reduce((sum, b) => sum + gzipSync(b).length, 0) };
+}
+const FIRST = ['/data/docs/board.json'];
+const WHOLE = '/data/core.json';
+/** From now on `window.gone` counts how often nothing matched `what` after a change of the page. */
+const watchFor = (page: Page, what: string) =>
+  page.evaluate(`window.gone = 0; new MutationObserver(() => { if (!document.querySelector(${JSON.stringify(what)})) window.gone++; }).observe(document.body, { childList: true, subtree: true })`);
+
+test('the overview opens with little: what it cannot say yet is a button and not a 0, and an event still shows', async ({ page }) => {
+  const seen = traffic(page);
+  const channel = await follow(page, '/');
+  await expect(page.getByTestId('alerts')).toBeVisible();
+  await expect(page.getByTestId('asks').locator('[data-ask]').first()).toBeVisible();
+  await expect(page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 1 \/ 共 2/ }).first()).toBeVisible();
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 1 轮审查');
+  expect(seen.files()).toEqual(FIRST);
+  expect(seen.asked).toContain(`/api/live${BOARD}`);
+  expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
+
+  await next(channel);
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+  expect(seen.files()).toEqual(FIRST);
+
+  await expect(page.getByTestId('overview-rest')).toContainText('MB');
+  await expect(page.locator('[data-kpi]')).toHaveCount(0);
+  await expect(page.getByTestId('week')).toHaveCount(0);
+  const top = () => page.evaluate(`document.querySelector('[data-project-card="kalyx"]').getBoundingClientRect().top + window.scrollY`) as Promise<number>;
+  const before = await top();
+  await watchFor(page, '[data-project-card="kalyx"]');
+  await rest(page);
+  await expect(page.locator('[data-kpi]')).toHaveCount(7);
+  await expect(page.getByTestId('week')).toBeVisible();
+  expect(seen.files()).toEqual(expect.arrayContaining([WHOLE, '/data/timeline.json']));
+  // What was there stayed, where it was.
+  expect(await page.evaluate('window.gone')).toBe(0);
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+});
+
+test('the board opens with little; a card opens its task, which loads the whole, and the board is right after it', async ({ page }) => {
+  const seen = traffic(page);
+  const channel = await follow(page, '/board');
+  await expect(card(page, 'yours', `${K}/T02`)).toBeVisible();
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+  await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(3);
+  expect(seen.files()).toEqual(FIRST);
+  expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
+  await next(channel);
+  await expect(card(page, 'yours', `${C}/T01`)).toBeVisible();
+  expect(seen.files()).toEqual(FIRST);
+
+  await card(page, 'yours', `${C}/T01`).locator('[data-cell="title"] a').tap();
+  await expect(page).toHaveURL(url => url.pathname === `/e/${C}/T01`);
+  await expect(page.locator('main h1').first()).toContainText(core().entities.find(e => e.id === `${C}/T01`)!.title);
+  await expect(page.getByTestId('task-progress')).toBeVisible();
+  await expect(page.locator('#criteria')).toBeVisible();
+  expect(seen.files()).toContain(WHOLE);
+  expect(seen.asked).toContain('/api/live');
+  await page.goBack();
+  await expect(card(page, 'yours', `${C}/T01`).locator('[data-cell="phase"]')).toHaveText('第 2 批 · 等你批准');
+  await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(3);
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
+test('the search, 截至 and a wider window load the whole; the board stays', async ({ page }) => {
+  for (const act of [
+    () => page.getByTestId('search-button-mobile').tap(),
+    () => page.getByTestId('as-of').filter({ visible: true }).tap(),
+    () => page.setViewportSize({ width: 844, height: 390 }),
+  ]) {
+    const seen = traffic(page);
+    await follow(page, '/board');
+    expect(seen.files()).toEqual(FIRST);
+    await watchFor(page, '[data-card]');
+    await act();
+    await expect.poll(seen.files).toContain(WHOLE);
+    await expect.poll(() => seen.asked).toContain('/api/live');
+    await quiet(page);
+    expect(await page.evaluate('window.gone')).toBe(0);
+  }
+});
+
+// Each half of the little data can be missing: the page then takes the whole of both.
+const LOST: [what: string, url: (url: URL) => boolean, answer: (route: Route) => Promise<void>][] = [
+  ['the bundle has no docs/board.json', url => url.pathname === FIRST[0], route => route.fulfill({ status: 404, body: '' })],
+  ['docs/board.json has another schema', url => url.pathname === FIRST[0], route => route.fulfill({ json: { ...core(), schema: 2 } })],
+  ['the server does not know view=board', url => url.search === BOARD, route => route.fulfill({ status: 400, json: { error: 'the query is empty, or after=<seq>&mark=<mark>, each once' } })],
+];
+for (const [what, url, answer] of LOST) {
+  test(`${what}: the board and the overview from the whole`, async ({ page }) => {
+    const seen = traffic(page);
+    await serveCore(page, switched);
+    const channel = new Channel();
+    channel.held = served;
+    await channel.open(page);
+    await page.route(url, answer);
+    await page.goto('/board');
+    await channel.waits(after(HEAD));
+    await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+    await expect.poll(seen.files).toContain(WHOLE);
+    await expect.poll(() => seen.asked).toContain('/api/live');
+    await quiet(page);
+    await next(channel);
+    await expect(card(page, 'yours', `${C}/T01`)).toBeVisible();
+    await page.getByRole('link', { name: '总览', exact: true }).filter({ visible: true }).tap();
+    await expect(page.locator('[data-kpi]')).toHaveCount(7);
+    await expect(page.getByTestId('overview-rest')).toHaveCount(0);
+  });
+}
+
+const DECISIONS = 1000;
+test('待你决定 with a thousand decisions draws those near the screen, reaches the last and keeps its place', async ({ page }) => {
+  const like = core().entities.filter((e): e is OwnerDecision => e.kind === 'owner-decision');
+  const long = '一句比屏幕宽的话，说明要决定的是什么。'.repeat(20);
+  const copies = Array.from({ length: DECISIONS }, (_, i): OwnerDecision => ({ ...like[i % like.length], id: `OD-K${1000 + i}`, number: `OD-K${1000 + i}`, question: long }));
+  await serveCore(page, c => ({ ...c, entities: [...c.entities, ...copies] }));
+  await page.goto('/decisions');
+  await quiet(page);
+  const list = page.getByTestId('od-list'), cards = page.getByTestId('od-card');
+  await expect(cards.first()).toBeVisible();
+  await expect(page.getByTestId('od-count')).toContainText(`/ ${like.length + DECISIONS} 项`);
+  expect(await cards.count()).toBeLessThanOrEqual(60);
+
+  // The last of all: after the two headings, which are there wherever the reader is.
+  const last = list.locator(`[data-index="${like.length + DECISIONS + 2 - 1}"]`).getByTestId('od-card');
+  await expect.poll(async () => {
+    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
+    return last.isVisible();
+  }).toBe(true);
+  expect(await cards.count()).toBeLessThanOrEqual(60);
+  await expect(list.getByRole('heading', { level: 3 })).toHaveCount(2);
+
+  // In the middle: a card that opens pushes the next one down and stays where it is.
+  await page.evaluate('window.scrollTo(0, 60000)');
+  const scrolled = () => page.evaluate('Math.round(window.scrollY)') as Promise<number>;
+  const still = async () => {
+    const at: number[] = [];
+    await expect.poll(async () => at.push(await scrolled()) > 2 && new Set(at.slice(-3)).size === 1, { intervals: [200] }).toBe(true);
+  };
+  await still();
+  await page.evaluate(`[...document.querySelectorAll('[data-testid="od-list"] [data-index]')].find(e => e.getBoundingClientRect().top > 80).setAttribute('data-e2e-target', '')`);
+  const row = page.locator('[data-e2e-target]');
+  const index = Number(await row.getAttribute('data-index'));
+  const closed = (await row.boundingBox())!;
+  await row.getByRole('button', { name: '展开' }).first().tap();
+  await expect.poll(async () => (await row.boundingBox())!.height).toBeGreaterThan(closed.height + 40);
+  await expect.poll(async () => {
+    const box = (await row.boundingBox())!, below = (await list.locator(`[data-index="${index + 1}"]`).boundingBox())!;
+    return Math.abs(box.y - closed.y) <= 1 && Math.abs(below.y - box.y - box.height - 10) <= 1;
+  }, 'the card is where it was, and the next one 10 px under it').toBe(true);
+
+  // To a decision and back.
+  await row.getByRole('button', { name: '收起' }).first().tap();
+  await still();
+  const place = await scrolled(), id = (await row.getByRole('link').first().innerText()).trim();
+  await row.getByRole('link', { name: id, exact: true }).tap();
+  await expect(page).toHaveURL(url => url.pathname === `/e/${id}`);
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.goBack();
+  await expect.poll(scrolled).toBe(place);
+  await expect(cards.filter({ hasText: id })).toBeVisible();
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`the first screens (${theme})`, async ({ page }) => {
+    for (const [name, path] of [['overview', '/'], ['board', '/board'], ['decisions', '/decisions']]) {
+      await follow(page, `${path}?theme=${theme}`);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.getByTestId('waiting')).toHaveText('1');
+      const { outputDir } = test.info().project;
+      await page.screenshot({ path: `${outputDir}/screens/phone-${name}-${theme}.png`, animations: 'disabled' });
+    }
+  });
+}

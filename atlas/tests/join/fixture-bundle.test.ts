@@ -3,7 +3,8 @@
 // a Doc of kind 'doc', an Adr whose id is ADR-NNNN or the HistoryRecord whose id is its path (an ADR or record
 // file is no Doc of its own), and every Adr and HistoryRecord carries its file's fields; each text is in
 // docs/<contentShard>.json under its entity's id; the join's final check (checkReferences) reports no missing
-// entity above info.
+// entity above info. Its docs/board.json (extractor/board-file.ts) is made of its core.json, and gives the board and the
+// overview what that gives; on more samples: tests/site/board-part.test.ts.
 // Input: the bundle the writer writes into a temporary directory; no repository is read.
 
 import { execFile } from 'node:child_process';
@@ -13,8 +14,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { boardFile } from '../../extractor/board-file.ts';
 import { checkReferences } from '../../extractor/join.ts';
 import type { Backlinks, Core, DocFields, DocShard, Entity, Timeline } from '../../shared/model.ts';
+import { shown } from '../lib/shown.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const TSX = join(ROOT, 'node_modules', '.bin', 'tsx');
@@ -51,5 +54,15 @@ describe('the fixture bundle', () => {
 
     const [timeline, backlinks] = await Promise.all([json<Timeline>('timeline.json'), json<Backlinks>('backlinks.json')]);
     expect(checkReferences(core.entities, core.edges, timeline, backlinks).filter(d => d.level !== 'info')).toEqual([]);
+  });
+
+  it('has a docs/board.json that gives the board and the overview what core.json gives them', async () => {
+    const [core, file] = await Promise.all([json<Core>('core.json'), json<Core>('docs/board.json')]);
+    expect(file).toEqual(JSON.parse(JSON.stringify(boardFile(core))));
+    expect(file.entities.length).toBeLessThan(core.entities.length);
+    const live = { phase: 'off', heard: null, projection: null, spec: null, recent: null, topics: {} } as const;
+    const now = Date.parse(core.generatedAt);
+    expect(shown(core, live, now).columns.length).toBeGreaterThan(0);
+    expect(shown(file, live, now)).toEqual(shown(core, live, now));
   });
 });

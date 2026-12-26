@@ -21,7 +21,7 @@ import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind, Lifecycle } from '@shared/model';
-import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
+import { DATA_BASE, entityHref, useAtlas, useUi, useWhole, type Atlas } from '@/data';
 import { openSearch, type SearchHit, type SearchIndex, type TextState } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
@@ -73,7 +73,7 @@ function releaseSearch(): void {
 }
 
 function useSearchIndex(open: boolean): SearchIndex | undefined {
-  const atlas = useAtlas();
+  const atlas = useWhole().value;
   const [index, setIndex] = useState<SearchIndex>();
   const warm = !useMediaQuery(TOUCH);
   useEffect(() => {
@@ -83,6 +83,8 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
       setIndex(undefined);
       return;
     }
+    // Opened on a phone that began with little: the shell loads the whole bundle, and until then the index is said to be made.
+    if (!atlas) return;
     let live = true;
     // A build released on close rejects (aborted); there is nothing to show then. An open palette
     // fetches the text shards (once per index).

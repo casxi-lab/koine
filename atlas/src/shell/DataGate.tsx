@@ -1,19 +1,34 @@
-// DataGate renders its children once core.json is loaded and indexed; until then a skeleton, and
-// on failure an explanation (the usual cause: the bundle was never generated).
+// DataGate renders its children once the bundle is loaded and indexed; until then a skeleton, and
+// on failure an explanation (the usual cause: the bundle was never generated). On a phone that began with
+// little (SMALL in src/data/bundle.ts) the page it opened with is drawn once, with the first answer of the live
+// channel, and every other one when the whole of both is in.
 
 import { DatabaseZap, RefreshCw, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BundleMissingError, DATA_BASE, loginHref, SessionExpiredError, useAtlasState } from '@/data';
+import { BundleMissingError, DATA_BASE, loginHref, SessionExpiredError, useAtlasState, useLive, useWhole } from '@/data';
 
-export function DataGate({ children }: { children: ReactNode }) {
-  const s = useAtlasState();
-  if (s.status === 'ready') return <>{children}</>;
+/** Milliseconds a phone's first page waits for the live channel beside its bundle. */
+const PATIENCE = 4000;
+
+/** `whole`: the page needs more than a phone begins with. */
+export function DataGate({ whole, children }: { whole: boolean; children: ReactNode }) {
+  const first = useAtlasState(), all = useWhole();
+  const { phase, part, projection } = useLive();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLate(true), PATIENCE);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const s = whole ? all : first;
+  // Of the board's part of the ledger every other page would tell that there are no findings and no notices; and the first
+  // screen, drawn before the ledger's answer, would change a moment later.
+  const waits = whole ? part && projection !== null : all.status !== 'ready' && phase === 'connecting' && !late;
   if (s.status === 'error') return <BundleError error={s.error} />;
-  return <PageSkeleton />;
+  return s.status === 'ready' && !waits ? <>{children}</> : <PageSkeleton />;
 }
 
 export function PageSkeleton() {

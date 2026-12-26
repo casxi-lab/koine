@@ -11,6 +11,11 @@
 // - Once a load from the top is shown, one request goes back RECENT events: the pages read from them when
 //   something happened, which the projection does not keep. They are taken when they end in the head held;
 //   else the page goes on without them, and asks again after an ordinary answer, BACK times in all.
+// - With `board` the loads from the top bring the board's part of the ledger alone (`view=board`), the last events with
+//   it. What follows comes whole and is applied to that part as to the whole, but for an event about a finding that the
+//   part leaves out, for being settled, and that the event opens again (`opens`): what it was is not known here, so the
+//   part is loaded again. `whole()` asks for the whole ledger from then on; what is shown stays until that is in, its last
+//   events too. A server that does not know the view (400) gives the whole at once.
 // - A request that fails, or has no answer after TIMEOUT, is an interruption: the next one follows after the
 //   next of DELAYS and carries the last seq, so nothing is loaded again. The server's Retry-After is not
 //   read: the delays are the page's own.
@@ -35,6 +40,8 @@ export const TIMEOUT = 40;
 export const RECENT = 500;
 /** How often they are asked for after a load from the top, until they are there. */
 export const BACK = 3;
+/** The query of a load from the top that brings the board's part. */
+const BOARD = '?view=board';
 
 export type LivePhase =
   /** No answer yet. */
@@ -70,6 +77,8 @@ export interface LiveState {
   readonly spec: LedgerSpec | null;
   /** The last events up to the head, those after the seq `after`; null when they could not be had. */
   readonly recent: { readonly after: number; readonly events: readonly LedgerEvent[] } | null;
+  /** Of the ledger only the board's part is held (or some of it still): enough for the board and the overview, and for no other page. */
+  readonly part: boolean;
   /** The facts outside the ledger, by name, each with its current value. */
   readonly topics: Readonly<Record<string, unknown>>;
 }
@@ -94,6 +103,8 @@ export interface LiveOptions {
   visible: { get(): boolean; subscribe(cb: () => void): () => void };
   /** A call each time the network is back. */
   online(cb: () => void): () => void;
+  /** Begin with the board's part of the ledger. */
+  board?: boolean;
 }
 
 export interface Live {
@@ -101,9 +112,11 @@ export interface Live {
   subscribe(cb: () => void): () => void;
   /** Begin; a second call changes nothing. Returns what ends it for good. */
   start(): () => void;
+  /** Hold the whole ledger from now on; without `board`, and at a second call, this changes nothing. */
+  whole(): void;
 }
 
-/** An answer: a load from the top (with a ledger: seq, hash, at, spec, projection), or what follows (events, reload). */
+/** An answer: a load from the top (with a ledger: seq, hash, at, spec, projection; of the board's part also recent), or what follows (events, reload). */
 interface Answer {
   build: string;
   mark: string;
@@ -113,31 +126,41 @@ interface Answer {
   at?: string | null;
   spec?: LedgerSpec;
   projection?: Projection;
+  recent?: { after: number; events: LedgerEvent[] };
   events?: LedgerEvent[];
   reload?: boolean;
 }
 
-type Got = { kind: 'answer'; value: Answer } | { kind: 'expired' | 'off' | 'failed' | 'left' };
+/** `whole`: the server does not know the board's part. */
+type Got = { kind: 'answer'; value: Answer } | { kind: 'expired' | 'off' | 'whole' | 'failed' | 'left' };
 
 /** Why a request was ended here: the page went to the background, or the channel ended. Not a failure. */
 const LEFT = 'left';
 
 const BEGINNING: LiveState = {
   phase: 'connecting', since: null, heard: null, build: null, stale: false, seq: null, hash: null, at: null, projection: null,
-  spec: null, recent: null, topics: {},
+  spec: null, recent: null, part: false, topics: {},
 };
 
-/** The state a load from the top gives; `first`: the server's version this page began with. */
-function loaded(a: Answer, first: string): LiveState {
+/** The state a load from the top gives, after `before`; `first`: the server's version this page began with, `part`: whether it was asked for the board's part. */
+function loaded(a: Answer, first: string, before: LiveState, part: boolean): LiveState {
+  const recent = part && a.recent && a.recent.after + a.recent.events.length === a.seq ? a.recent : null;
+  // The whole in the place of the part: the last events of the part stay until those of the whole are in, or the page
+  // would say for a moment that it has none.
+  const kept = !part && before.part && before.hash === a.hash && a.seq ? before.recent : null;
   return {
     phase: 'live', since: null, heard: null, build: a.build, stale: a.build !== first,
     seq: a.seq ?? null, hash: a.hash ?? null, at: a.at ?? null,
     // The copy's maps have no prototype, as those of a replay: a parsed answer's have one.
     projection: a.projection ? cloneProjection(a.projection) : null,
-    spec: a.spec ?? null, recent: null,
+    spec: a.spec ?? null, recent: recent ?? kept, part: part || kept !== null,
     topics: { ...a.topics },
   };
 }
+
+/** Whether the event opens a finding again, or corrects its registration, that is not among those held. */
+const opens = (p: Projection, e: LedgerEvent): boolean =>
+  (e.type === 'finding.reopen' || (e.type === 'finding.open' && e.corrects !== undefined)) && !Object.hasOwn(p.groups.main.findings, e.subject);
 
 /** The state after the events and topics of an answer (the same object when it brought nothing), or null when they do not continue it. */
 function followed(s: LiveState, a: Answer): LiveState | null {
@@ -154,7 +177,10 @@ function followed(s: LiveState, a: Answer): LiveState | null {
       at = e.at as string;
     }
     projection = cloneProjection(projection);
-    for (const e of events) applyEvent(spec, projection, e);
+    for (const e of events) {
+      if (s.part && opens(projection, e)) return null;
+      applyEvent(spec, projection, e);
+    }
     if (recent) {
       const all = [...recent.events, ...events].slice(-RECENT);
       recent = { after: seq - all.length, events: all };
@@ -177,7 +203,8 @@ function lookedBack(s: LiveState, after: number, a: Answer): LiveState | null {
 }
 
 export function createLive(o: LiveOptions): Live {
-  let state = BEGINNING;
+  let board = o.board ?? false; // whether a load from the top asks for the board's part
+  let state: LiveState = { ...BEGINNING, part: board };
   const listeners = new Set<() => void>();
   const put = (next: LiveState) => {
     if (next === state) return;
@@ -195,6 +222,7 @@ export function createLive(o: LiveOptions): Live {
   let failures = 0; // in a row
   let started = false;
   let ended = false;
+  let turns = 0; // how often what is to be asked for has changed meanwhile
   let request: AbortController | undefined;
   let pause: AbortController | undefined;
   let shown: (() => void) | undefined;
@@ -213,6 +241,7 @@ export function createLive(o: LiveOptions): Live {
       });
       if (res.type === 'opaqueredirect' || res.status === 401) return { kind: 'expired' };
       if (res.status === 404 && first === undefined) return { kind: 'off' };
+      if (res.status === 400 && query === BOARD) return { kind: 'whole' };
       if (!res.ok) return { kind: 'failed' };
       return { kind: 'answer', value: (await res.json()) as Answer };
     } catch {
@@ -228,12 +257,12 @@ export function createLive(o: LiveOptions): Live {
     let next: LiveState | null;
     try {
       if (held) next = followed(state, a);
-      else next = typeof a.build === 'string' ? loaded(a, (first ??= a.build)) : null;
+      else next = typeof a.build === 'string' ? loaded(a, (first ??= a.build), state, board) : null;
     } catch {
       next = null;
     }
     if (!next) return false;
-    if (!held) back = next.projection !== null && next.seq ? BACK : 0;
+    if (!held) back = next.projection !== null && next.seq && !(board && next.recent) ? BACK : 0;
     looking = back > 0;
     heard = o.now();
     mark = a.mark;
@@ -253,8 +282,11 @@ export function createLive(o: LiveOptions): Live {
     if (next) {
       heard = o.now();
       mark = a.mark;
+      return put({ ...next, part: board });
     }
-    put(next ?? (state.phase === 'live' ? state : { ...state, phase: 'live', since: null, heard: null }));
+    // The page asked for the whole: the last events of the part, which are not, do not stay for longer.
+    const rest = state.part && !board ? { ...state, recent: null, part: false } : state;
+    put(rest.phase === 'live' ? rest : { ...rest, phase: 'live', since: null, heard: null });
   }
 
   /** The n-th delay (from 0), shorter when the page or the network comes back meanwhile. */
@@ -272,8 +304,13 @@ export function createLive(o: LiveOptions): Live {
         continue;
       }
       const after = looking ? Math.max(0, (state.seq ?? 0) - RECENT) : (state.seq ?? 0);
-      const got = await ask(held ? `?after=${after}&mark=${encodeURIComponent(mark)}` : '');
-      if (got.kind === 'left') continue;
+      const turn = turns;
+      const got = await ask(held ? `?after=${after}&mark=${encodeURIComponent(mark)}` : board ? BOARD : '');
+      if (got.kind === 'left' || turn !== turns) continue;
+      if (got.kind === 'whole') {
+        board = false;
+        continue;
+      }
       if (got.kind === 'expired' || got.kind === 'off') {
         end();
         return put({ ...state, phase: got.kind, since: null, heard });
@@ -335,6 +372,14 @@ export function createLive(o: LiveOptions): Live {
         void run();
       }
       return end;
+    },
+    whole() {
+      if (!board) return;
+      board = held = looking = false;
+      back = loads = 0;
+      turns++;
+      request?.abort(LEFT);
+      pause?.abort();
     },
   };
 }

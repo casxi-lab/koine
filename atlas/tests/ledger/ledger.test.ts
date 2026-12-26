@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chainError, eventHash } from '../../ledger/hash.ts';
 import {
-  edgeFixture, eventChain, fixtureText, jcsCases, linesFixtureText, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture,
+  boardFixture, edgeFixture, eventChain, fixtureText, jcsCases, linesFixtureText, projectionFixture, randomChain, RANDOM_COUNT, RANDOM_SEED, sortFixture,
   validateCases, writerEvent, type JcsCase, type ValidateCase,
 } from '../../ledger/fixtures.ts';
 import { parseCtx } from '../../extractor/lib/context.ts';
@@ -42,9 +42,10 @@ describe('the fixture files are what the code gives', () => {
     expect(read('events.json')).toBe(fixtureText(eventChain(spec)));
     expect(read('projection.json')).toBe(fixtureText(projectionFixture(spec, eventChain(spec))));
   });
-  it('random.json, projection-edge.json and sort.json', () => {
+  it('random.json, board-view.json, projection-edge.json and sort.json', () => {
     const chain = randomChain(spec);
     expect(read('random.json')).toBe(linesFixtureText({ seed: RANDOM_SEED, count: RANDOM_COUNT, events: chain, ...projectionFixture(spec, chain) }));
+    expect(read('board-view.json')).toBe(fixtureText(boardFixture(spec, eventChain(spec), chain)));
     expect(read('projection-edge.json')).toBe(fixtureText(edgeFixture(spec)));
     expect(read('sort.json')).toBe(fixtureText(sortFixture()));
   });

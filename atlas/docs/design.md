@@ -78,6 +78,7 @@ extractor/
   component-refs.ts    the components a task names (Task.components) and their two info diagnostics
   search.ts            search documents
   search-shards.ts     search shards and their manifest (search.json)
+  board-file.ts        docs/board.json: what of core.json a phone's first screen reads
 query/main.ts          query command: one entity, its edges, backlinks and diagnostics, or a project's
                        board (query/board.ts), from a bundle
 slice/main.ts          slice command: one task's mandatory layer and pointer layer, from a bundle and
@@ -121,6 +122,8 @@ Written to `public/data/` (git-ignored):
 - `search.json` (SearchManifest): the search shards, in the order the site fetches them.
 - `docs/<shard>.json` (DocShard): document text in shards of ~512 KB, gzip-friendly; the site
   loads a shard on demand.
+- `docs/board.json` (Core): what the overview and the board read of `core.json`, some tens of KB compressed; a phone
+  that opens one of them begins with it (README, The first screen of a phone).
 - `docs/search-<name>.json` (SearchDoc[]): the search documents of one stage or other group, at most
   1,500,000 bytes; the palette fetches them when it opens.
 - `manifest.json`: file list with sizes and SHA-256 (so a deploy step can upload incrementally).
@@ -170,8 +173,10 @@ Global:
   heading anchors identical to GitHub's, relative links rewritten to in-site routes, entity
   auto-linking, line highlighting for `#L<a>-L<b>`, and "在 GitHub 打开" links pinned to the commit.
 - Dark mode (selected palette, not inverted); theme persisted (storage access guarded).
-- Mobile first: bottom navigation on narrow screens, sheets instead of side panels, touch
-  targets ≥44 px, pinch-zoom on graphs, no horizontal page scroll.
+- Mobile first: bottom navigation on narrow screens (总览, 待你决定 with how much waits for the owner to act, 看板, and
+  更多 with every other page, the theme and 截至), sheets instead of side panels, touch
+  targets ≥44 px, pinch-zoom on graphs, no horizontal page scroll. The overview and the board open on a phone with some
+  60 KB of data; the rest is loaded when it is wanted.
 - Motion: shared-element transitions card → detail, animated focus in graphs, reduced-motion respected.
 
 Roadmap ranks (vertical order means dependency order, never schedule):

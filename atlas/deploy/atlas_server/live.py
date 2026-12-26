@@ -5,6 +5,12 @@ asks again and again with the seq and the mark it holds, and each answer brings 
 the topics that changed; with nothing new the request waits, at most WAIT seconds. The page applies the
 events itself (atlas/shared/ledger/projection.ts).
 
+A phone asks for less at first: a load from the top with `view=board` has of the projection what the board and the
+overview read, and the last events with it, trimmed too. What stays is said in board_view.json and nowhere else: of
+each group the maps that are kept, whole or those of their entries for which `where` holds, with `fields` or all of
+them, every other map being empty; and how many events, with which of their own fields and of their payload's. What
+follows comes whole, as to any page.
+
 Events: the hub keeps the last KEEP in memory, read from the store at start, so a restart of the server does
 not make the open pages load again. A page whose seq is outside what is kept, or past the ledger's head, is
 told to (`reload`).
@@ -23,6 +29,7 @@ import re
 import secrets
 import threading
 import zlib
+from pathlib import Path
 from urllib.parse import parse_qs
 
 from . import ledger as ledger_mod
@@ -37,6 +44,7 @@ RETRY = 5  # seconds before a ledger that cannot be read is tried again
 GZIP_MIN = 1024
 SEQ = re.compile(r"[0-9]{1,16}")
 MARK = re.compile(r"([0-9a-f]{16})\.([0-9]{1,16})")
+VIEW = json.loads(Path(__file__).with_name("board_view.json").read_text(encoding="utf-8"))
 BEHIND = "the store does not hold the events up to the ledger's head"
 
 
@@ -49,25 +57,48 @@ class Unread(Exception):
 
 
 def parse(query):
-    """(after, mark) of a query string, (None, None) for a load from the top."""
+    """(after, mark, whether only the board's part is wanted) of a query string; after and mark are None for a load
+    from the top."""
     given = parse_qs(query, keep_blank_values=True)
+    if given == {"view": ["board"]}:
+        return None, None, True
     if set(given) - {"after", "mark"} or any(len(values) > 1 for values in given.values()):
-        raise Refused(400, "the query is empty, or after=<seq>&mark=<mark>, each once")
+        raise Refused(400, "the query is empty, view=board, or after=<seq>&mark=<mark>, each once")
     if not given:
-        return None, None
+        return None, None, False
     after = given.get("after", [""])[0]
     if not SEQ.fullmatch(after):
         raise Refused(400, "after is a seq ≥ 0")
-    return int(after), given.get("mark", [""])[0]
+    return int(after), given.get("mark", [""])[0], False
 
 
 def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def _kept(rule, held):
+    if rule is None:
+        return {}
+    where, fields = rule.get("where", {}), rule.get("fields")
+    return {key: {f: entry[f] for f in fields} if fields else entry
+            for key, entry in held.items() if all(entry[f] in some for f, some in where.items())}
+
+
+def board_projection(projection):
+    """The board's part of a projection (board_view.json)."""
+    return {**projection, "groups": {name: {part: _kept(VIEW["groups"].get(name, {}).get(part), held) for part, held in group.items()}
+                                     for name, group in projection["groups"].items()}}
+
+
+def board_event(event):
+    """The board's part of an event."""
+    fields, payload = VIEW["events"]["fields"], VIEW["events"]["payload"]
+    return {**{f: event[f] for f in fields if f in event}, "payload": {k: event["payload"][k] for k in payload if k in event["payload"]}}
+
+
 class _Base:
-    """The ledger's part of a load from the top, encoded and compressed once per seq; `whole` completes it with
-    the part that is never kept (the topics). The answer is one gzip member, because a browser may read only the
+    """The ledger's part of a load from the top, encoded and compressed once per seq and view; `whole` completes it
+    with the part that is never kept (the topics). The answer is one gzip member, because a browser may read only the
     first of several: the compressor stops after the ledger's part and each answer goes on from a copy of it."""
 
     def __init__(self, value):
@@ -112,7 +143,7 @@ class Hub:
         self._seq = self._hash = None  # the last of them; None until the ledger is first read
         self._reads = 0  # how many times the events were read anew
         self._failure = None
-        self._base = None
+        self._bases = {}  # whether it is the board's part -> the last _Base of it
         self._base_lock = threading.Lock()
         self._thread = None
         if ledger is not None:
@@ -208,7 +239,7 @@ class Hub:
 
     # the pages (each request on a thread of its own)
 
-    def answer(self, after, mark, gz=False):
+    def answer(self, after, mark, board, gz=False):
         """(body, whether it is gzip) for what `parse` gave; Unread, or what the ledger raises, when it cannot
         be read."""
         with self._cond:
@@ -219,7 +250,7 @@ class Hub:
         if after is not None:
             value = self._poll(after, mark)
         elif self.ledger is not None:
-            base = self._current_base()
+            base = self._current_base(board)
             return base.whole(self._top(), gz), gz
         else:
             value = self._top()
@@ -230,28 +261,37 @@ class Hub:
         with self._cond:
             return {"build": self.build, "mark": self._mark(), "topics": self._changed(None)}
 
-    def _current_base(self):
+    def _current_base(self, board):
         """The ledger's part at its head now; pages that load at the same time wait for one encoding."""
         with self._base_lock:
             head = self.ledger.head()
-            if self._base is None or self._base.key != (head["seq"], head["hash"]):
+            base = self._bases.get(board)
+            if base is None or base.key != (head["seq"], head["hash"]):
                 state = self.ledger.state()
-                self._base = _Base({"seq": state["seq"], "hash": state["hash"], "at": self._at(state["seq"], state["hash"]),
-                                    "spec": self.ledger.spec.data, "projection": state["projection"]})
-            return self._base
+                seq, projection = state["seq"], state["projection"]
+                events = self._last(VIEW["events"]["last"] if board else 1, seq, state["hash"])
+                value = {"seq": seq, "hash": state["hash"], "at": events[-1]["at"] if events else None,
+                         "spec": self.ledger.spec.data, "projection": board_projection(projection) if board else projection}
+                if board:
+                    value["recent"] = {"after": seq - len(events), "events": [board_event(e) for e in events]}
+                base = self._bases[board] = _Base(value)
+            return base
 
-    def _at(self, seq, hash_):
-        """When the event at `seq` happened (its `at`); None for the empty ledger."""
-        if seq == 0:
-            return None
+    def _last(self, count, seq, hash_):
+        """The last `count` events up to `seq`, whose hash is `hash_`; fewer only where the ledger has no more."""
+        count = min(count, seq)
         with self._cond:
-            i = seq - self._floor - 1
-            event = self._events[i] if 0 <= i < len(self._events) else None
-        if event is None or event["hash"] != hash_:  # not taken in yet
-            event = next(iter(self.ledger.events_after(seq - 1, 1)), None)
-            if event is None or event["hash"] != hash_:
+            start = seq - count - self._floor
+            events = self._events[start:start + count] if start >= 0 else []
+
+        def there():
+            return len(events) == count and (count == 0 or events[-1]["hash"] == hash_)
+
+        if not there():  # not taken in yet, or no longer kept
+            events = self.ledger.events_after(seq - count, count)
+            if not there():
                 raise ledger_mod.Unavailable(BEHIND)
-        return event["at"]
+        return events
 
     def _poll(self, after, mark):
         if self._beyond(after):

@@ -56,9 +56,12 @@ function writeSmallBundle(out: string, commit: string, minute: number, line = 1)
     schema: 1, generatedAt, repos: [{ ...head, owner: 'casxi-lab', name: 'koine', url: 'https://github.com/casxi-lab/koine' }],
     entities: [{ id: 'docs/a.md', kind: 'doc', title: 'a', src: { repo: 'casxi-build', path: 'docs/a.md', sha: commit, line } }], edges: [], diagnostics: [],
   });
-  const files = [{ file: 'core.json', bytes: core.length, sha256: String(minute).repeat(64) }, { file: 'docs/a.json', bytes: 10, sha256: String(line).repeat(64) }];
+  const files = [
+    { file: 'core.json', bytes: core.length, sha256: String(minute).repeat(64) }, { file: 'docs/a.json', bytes: 10, sha256: String(line).repeat(64) },
+    { file: 'docs/board.json', bytes: 60, sha256: String(minute).repeat(64) },
+  ];
   writeFiles(out, {
-    'core.json': core, 'docs/a.json': `{"line":${line}}`,
+    'core.json': core, 'docs/a.json': `{"line":${line}}`, 'docs/board.json': JSON.stringify({ schema: 1, generatedAt, entities: [{ id: 'docs/a.md', line }] }),
     'manifest.json': `${JSON.stringify({ schema: 1, generatedAt, buildHead: commit, repos: [head], files }, null, 2)}\n`,
   });
 }
@@ -228,10 +231,10 @@ describe('the bytes of a bundle', () => {
       return bundleHashes(dir);
     };
     const one = await at('one', 1, 1);
-    expect([...one.keys()].sort()).toEqual(['core.json', 'docs/a.json', 'manifest.json']);
+    expect([...one.keys()].sort()).toEqual(['core.json', 'docs/a.json', 'docs/board.json', 'manifest.json']);
     expect(await at('later', 2, 1)).toEqual(one);
     const other = await at('other', 1, 2);
-    expect([...one].filter(([f, sha]) => other.get(f) !== sha).map(([f]) => f).sort()).toEqual(['core.json', 'docs/a.json', 'manifest.json']);
+    expect([...one].filter(([f, sha]) => other.get(f) !== sha).map(([f]) => f).sort()).toEqual(['core.json', 'docs/a.json', 'docs/board.json', 'manifest.json']);
   });
 });
 
