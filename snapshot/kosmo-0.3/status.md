@@ -65,7 +65,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-U160 | kosmo 0.3 现在恢复开新任务吗，活动位要不要由 6 改成 3 | — | （对话里问的，没有列选项） |
 
 ### 已决定
 
@@ -98,6 +97,7 @@
 | OD-U157 | 2026-12-24 | 全版不设上限，不逐批问；管到 kosmo 0.3 做完，0.4 开始时再问一次 | [2026-12-24-geometry-view-plan-change](../../progress/history/kosmo/2026-12-24-geometry-view-plan-change.md) |
 | OD-U158 | 2026-12-24 | 只挡几何部分：到时 kyklo 没有立项，就把几何视图移到后面，坐标平面与图形视图照开；那一版的完成条件写明用替身图形测通就算。写成计划变更 | [2026-12-24-geometry-view-plan-change](../../progress/history/kosmo/2026-12-24-geometry-view-plan-change.md) |
 | OD-U159 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-late-findings-plan-change](../../progress/history/kosmo/2026-12-24-late-findings-plan-change.md) |
+| OD-U160 | 2026-12-26 | 恢复开新任务，活动位数改为 3（取代 OD-U139 的 6），新的任务会话开在项目会话所在的账号 | — |
 
 ## 发现登记
 
