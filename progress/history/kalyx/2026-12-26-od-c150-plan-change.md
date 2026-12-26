@@ -9,7 +9,7 @@ batches: {2: [D7]}
 review_limits: {2: 2}
 resolves: [OD-C150]
 answers: [kalyx-20261226T1316Z]
-reviews: [{round: 1, role: review, commit: koine@1a531591f, verdict: changes, sha256: "4e6f2ea79c3033c9ea6832c61c451d8118ff470113d79383c6aad1427940ccfa"}, {round: 1, role: verify, draft_sha256: "ea0a40ac11bbdf3c1d4a5828de471391002461eff9b061f490100d91ab056f6c", verdict: changes, sha256: "c9423cfc8f9f70a9d1decaadf8c023b1291086a25579dbf2619a10f6a1c8e110"}]
+reviews: [{round: 1, role: review, commit: koine@1a531591f, verdict: changes, sha256: "4e6f2ea79c3033c9ea6832c61c451d8118ff470113d79383c6aad1427940ccfa"}, {round: 1, role: verify, draft_sha256: "ea0a40ac11bbdf3c1d4a5828de471391002461eff9b061f490100d91ab056f6c", verdict: changes, sha256: "c9423cfc8f9f70a9d1decaadf8c023b1291086a25579dbf2619a10f6a1c8e110"}, {round: 1, role: verify, commit: koine@12e5689f9, verdict: pass, sha256: "ba36ffccec41f3f7d6cd8eb0226ab7d56bc75916eb28d1ab97fe359c87223dd9"}]
 ---
 
 # 计划变更记录：kalyx 0.3 的 F08/T02 加 D7：`approx` 先用低精度判条件（OD-C150）
@@ -50,5 +50,5 @@ D1–D6 的文字与分母、PR 上限、完整门、依赖与推进队列的位
 ## 核对
 
 - 脚本 `artifacts/kalyx/0.3-f08-t02/plan/plan-edit.py`：计划页改三行，每处原文恰好出现一次，其余各行逐字未变。
-- 审查：级 0，1 名没有参与编写的审查者看 1 轮，changes（必须改 7、建议 5）。必须改的都已改：D7 四项改到各只有一种读法，补上没有绑定的名字与别的限额，运算由 18 种改为 21 种，换掉三个与来源不合的数，两处批准出处改标设计定。建议采纳四条；不写 `absorbs`，因为 CD-252 由第二个 PR 解决，写了会提前移进已处置。改正由同一名审查者复核 1 次（changes，必须改 1、建议 5）：D7 (c) 的表原先随批次记录交，那时第二个 PR 已经合并，停止条件 (3) 停不住；已改为合并之前送审、逐格核。五条建议也采纳：许可的不同也判对错，加一条迭代上限的测试，加低位数的包含测试，改两处小字；新缓存计入存储限额而不使原来有答案的点超限，写进第二个 PR 的任务说明。报告在 `reviews/`。
+- 审查：级 0，1 名没有参与编写的审查者看 1 轮，changes（必须改 7、建议 5）。必须改的都已改：D7 四项改到各只有一种读法，补上没有绑定的名字与别的限额，运算由 18 种改为 21 种，换掉三个与来源不合的数，两处批准出处改标设计定。建议采纳四条；不写 `absorbs`，因为 CD-252 由第二个 PR 解决，写了会提前移进已处置。改正由同一名审查者复核 2 次。第 1 次 changes（必须改 1、建议 5）：D7 (c) 的表原先随批次记录交，那时第二个 PR 已经合并，停止条件 (3) 停不住；已改为合并之前送审、逐格核。五条建议也采纳：许可的不同也判对错，加一条迭代上限的测试，加低位数的包含测试，改两处小字；新缓存计入存储限额而不使原来有答案的点超限，写进第二个 PR 的任务说明。第 2 次 pass。报告在 `reviews/`。
 - 没有运行门；原型的数由估算与会话在工件目录中量出，不是第二个 PR 的结果。
