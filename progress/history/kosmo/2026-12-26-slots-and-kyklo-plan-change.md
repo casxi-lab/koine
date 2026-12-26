@@ -6,6 +6,7 @@ baseline: [koine@38fc0415, kosmo@e7cb7c65]
 resolves: [OD-U160, OD-U161]
 answers: [kosmo-20261226T1440Z, kosmo-20261226T1504Z]
 absorbs: [UD-218]
+reviews: [{round: 1, role: review, commit: koine@02b85597853619427465a928cffd75ffe7ecc9c9, verdict: changes, sha256: 7a66e339fb4c0dd4a6bb84a4163be61514bb1d4824aad9219a4be7eab5bba329}, {round: 1, role: verify, commit: koine@bd9db84f7260ba65113b83d2a042f3c7ff8fedd1, verdict: changes, sha256: e7d8e8be8df2524a71c1f809279f08de2e4ff6e81bed8f34c809ba18f0cade91}]
 ---
 
 # 计划变更记录：活动位改为 3 个，补上 kyklo 立项后的几处
@@ -35,7 +36,7 @@ absorbs: [UD-218]
 | [0.3 阶段计划](../../../plans/kosmo-0.3.md) 的活动位三处与走法 | 6 个 | 3 个；走法写明照 6 写，另加一条“改为 3 个以后” | OD-U160 |
 | `kosmo/0.3/F05/T01` | 5 条判据 | 加 D6：普通文字最后一个字的右边画全；PR 3 加这件事，单独一个提交；共用判据 GD 的一行随之加它。PR 上限与新增测试二进制不变 | OD-U161 |
 | 同页合并次序表 `scratchpad.rs` 一行 | 没有 `kosmo/0.3/F02/T04` | 补它的 PR 2，排在 `kosmo/0.3/F05/T00` 与 `kosmo/0.3/F03/T01` 之间。前两项都已合并，只是补记 | 规则推出 |
-| 同一张表 | 没有写金样怎样合 | 加一行：不分先后，后合的一方用更新命令重写 | 规则推出 |
+| 同一张表 | 没有写金样怎样合 | 加一行：不分先后，后合的一方合进 main 以后用更新命令重写；同一节写明“变基”指把 main 合进分支 | 规则推出 |
 | 同页页首的决定 | 14 个编号 | 加 OD-U160、OD-U161 | 规则推出 |
 | [目标全集](../../../plans/kosmo-target-scope.md) 结构化数学版的 5 处与 [交付计划](../../../plans/kosmo.md) 版本表 | kyklo 没有立项时几何视图移后 | 前提 2026-12-25 已满足，几何视图不因此移后；分界 ADR 中 kyklo 没有签的一份由它的项目会话签 | ADR-0126；OD-U158 |
 | 目标全集 IF-12 一行 | kyklo 立项时补登 | 推后到 `kyklo/0.1/C00/T02` D2，写法同 kamp、krino | ADR-0126 页首（与 ADR-0033 的 B28 的关系） |
@@ -50,5 +51,5 @@ absorbs: [UD-218]
 ## 核对
 
 - 脚本重算（护栏 9）：32 行，无环，链深 11（全部 32 行；只计未完成的是 6），跨里程碑移交最多 3 项，队列位次全部合依赖，图中的边与依赖列一致；PR 合计 83，`v0.3.0-dev.1` 26 行、69 个。这些数改前改后逐项相同，每行的判据仍不超过 6 条
-- 审查：级 0，1 人 1 轮（审完填）
+- 审查：级 0，1 人 1 轮，看 koine@`02b85597`，结论 changes（高 1、中 8、低 3，全部采纳）；同一人核对 1 次，看 koine@`bd9db84f`，结论 changes（中 2、低 3，照给的原字改了，由项目会话逐字核过）。报告在工件目录 `kosmo/0.3-line/plan-change-11/review/`
 - 告知：共享页面的告知写台账 `notice.send`，给 krepi、kalyx、kyto、krino、kamp、kyklo 与 koine；合并之后把提交告诉 kyklo，由它关闭 YD-02。
