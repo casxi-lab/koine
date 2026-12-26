@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | koine/0.4/A00 | IN PROGRESS | NOT RUN | 实时链路；4 个任务；T00、T01 COMPLETE；T02 BLOCKED |
-| koine/0.4/A01 | IN PROGRESS | NOT RUN | 看板；3 个任务；T00、T01 COMPLETE |
+| koine/0.4/A01 | IN PROGRESS | NOT RUN | 看板；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | koine/0.4/A02 | PLANNED | NOT RUN | 签名与推进；4 个任务 |
 | koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；3 个任务；T00 COMPLETE |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
@@ -26,7 +26,7 @@
 | koine/0.4/A00/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A01/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a01-t00-close](../../progress/history/koine/2026-12-24-a01-t00-close.md) |
 | koine/0.4/A01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a01-t01-close](../../progress/history/koine/2026-12-24-a01-t01-close.md) |
-| koine/0.4/A01/T02 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A01/T02 | IN PROGRESS | NOT RUN | [2026-12-26-a01-t02-start](../../progress/history/koine/2026-12-26-a01-t02-start.md) |
 | koine/0.4/A02/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T02 | PLANNED | NOT RUN | 未开工 |
