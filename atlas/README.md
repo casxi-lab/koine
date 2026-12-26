@@ -4493,7 +4493,8 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
 - The whole of both is loaded when another page, the search or 截至 is opened, the button is pressed or the window gets
   the width of a desktop, and then stays. Until it is in, the overview and the board stay as they are. Every other page is
   drawn when the bundle is in, and has the ledger when the whole of that is: the part would tell it that there are no findings
-  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`).
+  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`). The bars around the page and the
+  upper half of 待你决定 go by the part meanwhile, so that where the whole cannot be had the strip has a later seq than the page.
 - Where one half cannot be had (a bundle without the file, one of another `schema`, a file that cannot be read, a server that
   answers `400`), the page loads the whole of both. An expired login goes to the login page as ever.
 

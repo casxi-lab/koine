@@ -223,7 +223,12 @@ test('a ledger that can no longer be read keeps no page back: it is drawn from t
   // The board has what was read.
   await page.goBack();
   await expect(card(page, 'active', `${C}/T01`).locator('[data-cell="phase"]')).toHaveText('第 2 批 · 第 1 轮审查');
-  await page.goForward();
+  // So has 待你决定, for the number in the bar is of the same cards.
+  await page.getByRole('navigation', { name: '主导航' }).filter({ visible: true }).getByRole('link', { name: /^待你决定/ }).tap();
+  await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('现在等你的1');
+  await expect(page.getByTestId('waiting')).toHaveText('1');
+  await page.goBack();
+  await card(page, 'active', `${C}/T01`).locator('[data-cell="title"] a').tap();
   await expect(page.locator('#criteria')).toBeVisible();
   await page.unroute(live);
   await page.evaluate(`window.dispatchEvent(new Event('online'))`);
@@ -231,14 +236,36 @@ test('a ledger that can no longer be read keeps no page back: it is drawn from t
   expect(await page.evaluate('window.sameDocument')).toBe(true);
 });
 
-test('a search that cannot be made for want of the whole bundle says so, and can be made when it is there', async ({ page }) => {
+/** Open a page that is in 更多. */
+async function openMore(page: Page, label: string) {
+  await page.getByTestId('bottom-nav-more').tap();
+  await page.getByRole('dialog').getByRole('link', { name: label, exact: true }).tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+test('while the whole ledger is on its way a page says that it is read, and nothing of what the part has', async ({ page }) => {
+  const channel = await follow(page, '/');
+  channel.held = undefined;
+  await openMore(page, 'PR');
+  await channel.waits('');
+  const pulls = page.getByTestId('open-pulls');
+  await expect(pulls).toContainText('正在读 PR 与 CI…');
+  await expect(pulls).not.toContainText('还没有读到台账');
+});
+
+for (const elsewhere of [false, true]) test(`a search that cannot be made for want of the whole bundle says so, and can be made when it is there${elsewhere ? ' (from a page that cannot be drawn either)' : ''}`, async ({ page }) => {
   await follow(page, '/');
   const whole = (url: URL) => url.pathname === WHOLE;
   await page.route(whole, route => route.fulfill({ status: 503, body: '' }));
+  if (elsewhere) {
+    await openMore(page, '任务');
+    await expect(page.locator('main').getByRole('alert').first()).toBeVisible();
+  }
   await page.getByTestId('search-button-mobile').tap();
   const palette = page.getByTestId('palette');
   await palette.locator('input').fill('krepi');
   await expect(palette).toContainText('没有取到全部数据，现在搜不了');
+  await expect(palette.getByLabel('正在建立索引')).toHaveCount(0);
   await page.unroute(whole);
   await page.keyboard.press('Escape');
   await expect(palette).toBeHidden();

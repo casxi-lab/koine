@@ -296,7 +296,7 @@ export default function CommandPalette() {
               className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink-1 outline-none placeholder:text-ink-3 max-md:text-base"
               data-testid="palette-input"
             />
-            {!index && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
+            {!index && !lost && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
             <button
               type="button"
               aria-pressed={frozen}

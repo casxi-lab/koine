@@ -358,9 +358,10 @@ function useWholeWhereNeeded(pathname: string): boolean {
   const desktop = useIsDesktop();
   const page = past || !isSmallPage(pathname);
   const needed = page || search || desktop;
+  // Also each time the palette is opened: what could not be had is tried again.
   useEffect(() => {
     if (needed) loadWhole();
-  }, [needed]);
+  }, [needed, search]);
   return page;
 }
 

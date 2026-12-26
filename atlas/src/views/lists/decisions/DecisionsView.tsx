@@ -16,7 +16,7 @@ import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref, useAtlas, WithoutPart } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { askedSrc } from '@/lib/entity';
@@ -169,7 +169,8 @@ export default function DecisionsView() {
         description={asOf ? '各项目提给你的决定。' : '上面是现在等你的事，随台账更新；下面是各项目提给你的全部决定。标题旁与手机底栏上的数，是要你动手的几件：挡着在做的任务的问题、等你批准的合并、停下待你处置的任务。'}
         className="pb-1"
       />
-      {!asOf && <LiveAsks title="现在等你的" whole />}
+      {/* These are the overview's, for which the board's part of the ledger is enough: the same as the number in the bottom bar. */}
+      {!asOf && <WithoutPart value={false}><LiveAsks title="现在等你的" whole /></WithoutPart>}
 
       <header className={cn('min-w-0', !asOf && 'mt-4 border-t border-line pt-5')}>
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

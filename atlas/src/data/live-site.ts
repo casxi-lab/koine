@@ -49,7 +49,7 @@ export function startLive(): void {
   }
 }
 
-/** Set by the data gate above a page that the board's part of the ledger is not enough for. */
+/** Set by the data gate above a page that the board's part of the ledger is not enough for (all but the two of isSmallPage). */
 export const WithoutPart = createContext(false);
 
 /**
@@ -59,5 +59,9 @@ export const WithoutPart = createContext(false);
 export function useLive(): LiveState {
   const s = useSyncExternalStore(live.subscribe, live.get, live.get);
   const without = useContext(WithoutPart) && s.part && s.projection !== null;
-  return useMemo(() => (without ? { ...s, phase: s.phase === 'live' ? 'connecting' : s.phase, projection: null, spec: null, recent: null } : s), [s, without]);
+  return useMemo(() => {
+    if (!without) return s;
+    const none = { ...s, projection: null, spec: null, recent: null };
+    return s.phase === 'live' ? { ...none, phase: 'connecting', topics: {} } : none;
+  }, [s, without]);
 }

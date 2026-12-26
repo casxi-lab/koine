@@ -5,11 +5,11 @@
 
 import { DatabaseZap, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { isRouteErrorResponse, useRouteError } from 'react-router';
+import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BundleMissingError, DATA_BASE, loginHref, SessionExpiredError, useAtlasState, useLive, useWhole, WithoutPart } from '@/data';
+import { BundleMissingError, DATA_BASE, isSmallPage, loginHref, SessionExpiredError, useAtlasState, useLive, useWhole, WithoutPart } from '@/data';
 
 /** Milliseconds a phone's first page waits for the live channel beside its bundle. */
 const PATIENCE = 4000;
@@ -18,6 +18,7 @@ const PATIENCE = 4000;
 export function DataGate({ whole, children }: { whole: boolean; children: ReactNode }) {
   const first = useAtlasState(), all = useWhole();
   const { phase } = useLive();
+  const { pathname } = useLocation();
   const [late, setLate] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setLate(true), PATIENCE);
@@ -29,7 +30,7 @@ export function DataGate({ whole, children }: { whole: boolean; children: ReactN
   if (s.status === 'error') return <BundleError error={s.error} />;
   if (s.status !== 'ready' || waits) return <PageSkeleton />;
   // Of the board's part of the ledger every other page would tell that there are no findings and no notices.
-  return <WithoutPart value={whole}>{children}</WithoutPart>;
+  return <WithoutPart value={!isSmallPage(pathname)}>{children}</WithoutPart>;
 }
 
 export function PageSkeleton() {
