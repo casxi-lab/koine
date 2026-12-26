@@ -15,13 +15,14 @@
 | kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00、T02、T03 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00 COMPLETE |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
-| kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；4 个任务；T00–T03 COMPLETE |
-| kalyx/0.3/V01 | COMPLETE | PASS | 承接一；3 个任务；T00–T02 COMPLETE |
+| kalyx/0.3/V00 | IN PROGRESS | NOT RUN | 同步后的门与分片门；5 个任务；T00–T03 COMPLETE |
+| kalyx/0.3/V01 | IN PROGRESS | NOT RUN | 承接一；4 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二；6 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V03 | COMPLETE | PASS | 数值内核的规格与精化一；2 个任务；T00、T01 COMPLETE |
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
+| kalyx/0.3/F08 | PLANNED | NOT RUN | 错值的改正（OD-C143）；4 个任务 |
 
 ## 任务
 
@@ -69,9 +70,11 @@
 | kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t01-close](../../progress/history/kalyx/2026-12-19-v00-t01-close.md) |
 | kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t02-close](../../progress/history/kalyx/2026-12-19-v00-t02-close.md) |
 | kalyx/0.3/V00/T03 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-v00-t03-close](../../progress/history/kalyx/2026-12-23-v00-t03-close.md) |
+| kalyx/0.3/V00/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V01/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-20-v01-t00-close](../../progress/history/kalyx/2026-12-20-v01-t00-close.md) |
 | kalyx/0.3/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
+| kalyx/0.3/V01/T03 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/V02/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-22-v02-t00-close](../../progress/history/kalyx/2026-12-22-v02-t00-close.md) |
 | kalyx/0.3/V02/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-v02-t01-close](../../progress/history/kalyx/2026-12-23-v02-t01-close.md) |
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
@@ -93,6 +96,10 @@
 | kalyx/0.3/V05/T05 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v05-t05-close](../../progress/history/kalyx/2026-12-22-v05-t05-close.md) |
 | kalyx/0.3/V05/T06 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-v05-t06-close](../../progress/history/kalyx/2026-12-23-v05-t06-close.md) |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T00 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
 
@@ -215,14 +222,14 @@
 | OD-C137 | 2026-12-24 | 拆成两个并行作业：包测试移到新的并行作业，最慢的单个测试拆成几份，检查内容不减；准许 `check.yml` 新增一个作业名，由 `check summary` 等它；原有的必需检查、规则集与时限都不变；新建一行 S 级任务，1 个 PR | [2026-12-24-od-c137-plan-change](../../progress/history/kalyx/2026-12-24-od-c137-plan-change.md) |
 | OD-C138 | 2026-12-24 | `kalyx/0.3/F05/T03` 关闭后，这一行先用它的位子，做完再把总数减到 9，之后照 OD-C124 继续降；这一行是“其间不开新任务”的唯一例外 | [2026-12-24-od-c137-plan-change](../../progress/history/kalyx/2026-12-24-od-c137-plan-change.md) |
 | OD-C139 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | — |
-| OD-C140 | 2026-12-25 | 改好再审一轮：停止线放宽到 1,700 行，三人重审一整轮；若再查出本批带来的错值，改为把这一部分拿出本批 | — |
-| OD-C141 | 2026-12-25 | 0.3 全部修完：CD-234、CD-236、CD-237、CD-240、CD-241 与 approx 的三处都在 0.3 修好，不只写限制 | — |
-| OD-C142 | 2026-12-25 | 完整再同步一次：krepi 的形式化工具完整再同步一次，不只移一组 | — |
-| OD-C143 | 2026-12-26 | 同意：加 6 个任务、18 个 PR、6 次完整门（错值修复五行与形式化工具同步一行），经审查与 CI 后直接合入；改已证陈述、送会签、合并 kalyx 的 PR 仍逐个问 | — |
-| OD-C144 | 2026-12-26 | 0.3 不收回：写进契约、会签与发布说明，登记到 0.4 | — |
-| OD-C145 | 2026-12-26 | 照契约，为真：消掉的函数不留定义域，approx 与 fexpr 一致 | — |
-| OD-C146 | 2026-12-26 | 计划变更合入后恢复，按推进队列的位次开，错值修复排在前面 | — |
-| OD-C147 | 2026-12-26 | 由 6 改为 3，即刻生效；在做的照旧做完 | — |
+| OD-C140 | 2026-12-25 | 改好再审一轮：停止线放宽到 1,700 行，三人重审一整轮；若再查出本批带来的错值，改为把这一部分拿出本批 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C141 | 2026-12-25 | 0.3 全部修完：CD-234、CD-236、CD-237、CD-240、CD-241 与 approx 的三处都在 0.3 修好，不只写限制 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C142 | 2026-12-25 | 完整再同步一次：krepi 的形式化工具完整再同步一次，不只移一组 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C143 | 2026-12-26 | 同意：加 6 个任务、18 个 PR、6 次完整门（错值修复五行与形式化工具同步一行），经审查与 CI 后直接合入；改已证陈述、送会签、合并 kalyx 的 PR 仍逐个问 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C144 | 2026-12-26 | 0.3 不收回：写进契约、会签与发布说明，登记到 0.4 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C145 | 2026-12-26 | 照契约，为真：消掉的函数不留定义域，approx 与 fexpr 一致 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C146 | 2026-12-26 | 计划变更合入后恢复，按推进队列的位次开，错值修复排在前面 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
+| OD-C147 | 2026-12-26 | 由 6 改为 3，即刻生效；在做的照旧做完 | [2026-12-26-od-c143-plan-change](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md) |
 
 ## 发现登记
 
