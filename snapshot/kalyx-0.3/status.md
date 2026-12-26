@@ -22,7 +22,7 @@
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
-| kalyx/0.3/F08 | PLANNED | NOT RUN | 错值的改正（OD-C143）；4 个任务 |
+| kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；4 个任务；T02 IN PROGRESS |
 
 ## 任务
 
@@ -98,7 +98,7 @@
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F08/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T02 | IN PROGRESS | NOT RUN | [2026-12-26-f08-t02-start](../../progress/history/kalyx/2026-12-26-f08-t02-start.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
