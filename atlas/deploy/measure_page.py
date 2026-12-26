@@ -9,11 +9,16 @@ that of koine (ci/page-cases.ts), whose `origin/main` is put at one after anothe
 repository without a clone is not read. The bundle of the main that is there goes up first, and then that of each change, each
 of one page more than the last.
 
+The largest page of plans/ is a retired one: extractor/sources/id-ledger.ts holds its text to a SHA-256, so with a line more the
+generator writes the bundle, says `ledger-retired` and exits 1. Case 10 takes the largest pages whatever they are, so that one
+error is let pass, here and not in the pusher, and printed; the changes after it have it too. With any other error it fails.
+
 Prints a row for each file of an upload: how it went, its bytes, and those compressed alone; then the bodies of the requests of
 each change. Fails when those of one change are more than LIMIT.
 """
 
 import argparse
+import json
 import os
 import secrets
 import subprocess
@@ -24,14 +29,24 @@ import time
 import zlib
 from pathlib import Path
 
-from atlas_pusher.pusher import CHECKOUT, Pusher, Ready
+from atlas_pusher.pusher import CHECKOUT, Pusher, PushError, Ready
 from atlas_server.bundle import MANIFEST, PATCH, SCHEMA
 from atlas_server.server import Site, make_servers
 from atlas_server.store import Store
 
 LIMIT = 1 << 20
 MAIN = "refs/remotes/origin/main"
+RETIRED = "ledger-retired"
 COLUMNS = ["change", "file", "as", "bytes", "compressed"]
+
+
+def only_retired(e, bundle):
+    """Whether the generator that failed with `e` wrote the whole bundle, its manifest last, and has RETIRED alone against it."""
+    try:
+        errors = {d["code"] for d in json.loads((bundle / "core.json").read_text())["diagnostics"] if d["level"] == "error"}
+    except (OSError, ValueError):
+        return False
+    return e.code == 1 and (bundle / MANIFEST).is_file() and errors == {RETIRED}
 
 
 def main(argv=None):
@@ -52,7 +67,7 @@ def main(argv=None):
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     p = Pusher(server=f"http://127.0.0.1:{servers[1].server_port}", state=state, root=work, env={**os.environ, "ATLAS_TOKEN_FILE": str(work / "token")})
-    koine, bodies, request = state / "repos" / "casxi-build", [], p.request
+    koine, bodies, passed, request, generate = state / "repos" / "casxi-build", [], [], p.request, p.generate
 
     def recorded(token, data=b"", headers=None, length=None):
         if length is not None:
@@ -61,7 +76,15 @@ def main(argv=None):
             data.seek(0)
         return request(token, data, headers, length)
 
-    p.request = recorded
+    def generated(atlas, new, review=None):
+        try:
+            generate(atlas, new, review)
+        except PushError as e:
+            if not only_retired(e, new):
+                raise
+            passed.append(f"{change}: {e.line}")
+
+    p.request, p.generate = recorded, generated
     generator = subprocess.run(["git", "rev-parse", "HEAD"], cwd=CHECKOUT, check=True, capture_output=True, text=True).stdout.strip()
     lines = p.run_cmd([str(CHECKOUT / "node_modules" / ".bin" / "tsx"), "ci/page-cases.ts", str(work / "index")], cwd=CHECKOUT, env={"CASXI_REPOS": str(args.repos.resolve())})
     changes = [("the bundle before", p.mirror_head("casxi-build")), *(line.split("\t") for line in lines.splitlines())]
@@ -89,6 +112,8 @@ def main(argv=None):
     print(args.out.read_text(), end="")
     for change, total in totals.items():
         print(f"{'FAIL' if total > LIMIT else 'ok'} {change}: the requests have {total} bytes, {100 * total / LIMIT:.1f}% of what they may")
+    for line in passed:
+        print(f"let pass {line}")
     print(f"all of it took {time.monotonic() - began:.0f} s", file=sys.stderr)
     return 1 if any(total > LIMIT for total in totals.values()) else 0
 

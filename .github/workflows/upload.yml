@@ -62,7 +62,7 @@ jobs:
   page:
     name: 改一页计划的上传体积
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       # 完整历史与全部分支（fetch-depth 为 0）：生成器从检出中读 main 与导出分支 ledger。
       - name: 检出运行所在的提交及全部历史

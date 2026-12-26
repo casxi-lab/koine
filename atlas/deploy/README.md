@@ -1637,7 +1637,9 @@ of the first two.
   than the idle server.
 - `measure_page.py`: the real generator, pusher and server, and one page of a plan changed: a sentence, and a line put at the start of each of
   the two largest (`../ci/page-cases.ts`). It prints what each file of the upload takes and fails when one update has more than 1 MiB in its
-  requests.
+  requests. The largest page is a retired one whose text is held to a SHA-256, so the generator writes the bundle and exits 1 with
+  `ledger-retired`: the measurement lets that one error pass and prints it, as the case takes the largest pages whatever they are. The
+  pusher does not.
 
 ## The site's side
 

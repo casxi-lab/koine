@@ -7,11 +7,13 @@ import json
 import os
 import shutil
 import tarfile
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import measure_page
 from atlas_pusher import pusher
 from atlas_pusher.pusher import InvalidBundle, Pusher, PushError
 from atlas_server import store
@@ -373,6 +375,24 @@ class OldServer(Upload):
         (self.state / "whole").unlink()
         self.assertEqual((self.deliver(three), self.p.every), ([["core.json.patch", DOC + ".patch"]], 600))
         self.assert_both(three)
+
+
+class MeasureTest(unittest.TestCase):
+    def test_the_one_error_that_is_let_pass(self):
+        # measure_page.py, for case 10: the largest page is a retired one, which the generator refuses once the bundle is there.
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+
+            def passes(code, *errors):
+                (bundle / "core.json").write_text(json.dumps({"diagnostics": [{"level": "warning", "code": "w"}, *({"level": "error", "code": e} for e in errors)]}))
+                return measure_page.only_retired(PushError("x", code=code), bundle)
+
+            self.assertFalse(measure_page.only_retired(PushError("x", code=1), bundle))  # nothing is written
+            self.assertFalse(passes(1, "ledger-retired"))  # not whole
+            (bundle / "manifest.json").write_text("{}")
+            self.assertTrue(passes(1, "ledger-retired"))
+            for other in ((2, "ledger-retired"), (None, "ledger-retired"), (1,), (1, "link-broken"), (1, "ledger-retired", "link-broken")):
+                self.assertFalse(passes(*other), other)
 
 
 class CompareTest(Upload):

@@ -1,6 +1,6 @@
 """The resident pusher for resident.test.ts: `resident-pusher.py <deploy> <directory> <atlas> <serve>`. It is
 atlas_pusher/resident.py as launchd starts it, with a server of its own, whose generator is the checkout <atlas> as it is,
-with the entry <serve>. It looks only when woken, tries again after a second and reviews nothing. SIGUSR1 kills its generator."""
+with the entry <serve>. It looks only when woken through its socket, tries again after a second and reviews nothing. SIGUSR1 kills its generator."""
 
 import os
 import signal
@@ -42,6 +42,7 @@ for s in servers:
 pusher = Checkout(server=f"http://127.0.0.1:{servers[1].server_port}", state=base / "state", root=base,
                   sources={"casxi-build": SOURCES["casxi-build"]}, env={**os.environ, "ATLAS_TOKEN_FILE": str(base / "token")})
 resident = Woken(pusher, serve=serve)
+resident.pushes.start = lambda: None  # this server tells of none, and the thread would log so at any time
 
 
 def kill_generator(signum, frame):

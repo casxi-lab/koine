@@ -69,7 +69,8 @@ class ResidentTest(unittest.TestCase):
         self.stopped = 0
         self.errors = []  # what every bundle has
         self.faults = []  # for the next requests: an exception to raise, or what the answer has in place of its own
-        test = self
+        self.follows = False  # whether the pusher waits for GitHub's pushes too: that thread logs at a time of its own
+        test, follow = self, Pushes.start
 
         class StandIn:
             def __init__(self, atlas, commit, env, log, serve):
@@ -92,9 +93,10 @@ class ResidentTest(unittest.TestCase):
             def stop(self):
                 test.stopped += 1
 
-        patch = mock.patch.object(resident, "Generator", StandIn)
-        patch.start()
-        self.addCleanup(patch.stop)
+        for patch in (mock.patch.object(resident, "Generator", StandIn),
+                      mock.patch.object(Pushes, "start", lambda pushes: follow(pushes) if self.follows else None)):
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def play(self, script, pressure=lambda: 1, settings=None, **kw):
         """Run a resident pusher through `script`, a generator function called with it; returns its exit code."""
@@ -204,7 +206,7 @@ class TurnTest(ResidentTest):
             self.assertEqual(len(self.asked), 5)
             self.assertTrue(self.wait(lambda: self.lines("the server does not tell of pushes (it answers 404)")))
 
-        self.krepi_work = Path(self.tmp.name) / "krepi-work"
+        self.krepi_work, self.follows = Path(self.tmp.name) / "krepi-work", True
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         # This server has no path to wait at, which is no failure (case 37 there).
         self.assertEqual((self.lines("FAILED"), len(self.lines("the server does not tell of pushes"))), ([], 1))
@@ -513,7 +515,7 @@ class UploadsTest(ResidentTest):
         for s in self.servers:
             threading.Thread(target=s.serve_forever, daemon=True).start()
         self.addCleanup(runs.close)
-        work = Path(self.tmp.name) / "krepi-work"
+        work, self.follows = Path(self.tmp.name) / "krepi-work", True
 
         def told(repo, head):
             """GitHub tells the server of a push to the repository's main."""
