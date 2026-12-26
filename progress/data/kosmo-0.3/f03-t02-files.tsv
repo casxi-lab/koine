@@ -1,0 +1,92 @@
+path	prs	change
+framework/math-model/src/template.rs	1;2	四种模板的行、槽位的名字、线性写法三段、函数名
+framework/math-model/src/template/tests.rs	1	各列与公开表
+framework/math-model/src/tree.rs	1	模板即同名的调用
+framework/math-model/src/structure.rs	1	槽位的起始符号
+framework/math-model/src/parse.rs	1	只在说明随改时；文法不改，留给 kosmo/0.3/F07/T00
+framework/math-model/src/parse/tests.rs	1	新槽位的空位次序与条件槽
+framework/math-model/src/tree/tests.rs	1	模板与调用相同
+framework/math-model/src/linear_text.rs	1	线性文字；符号一段可以不止一个字符
+framework/math-model/src/linear_text/brackets.rs	1	函数写法何时加括号
+framework/math-model/src/linear_text/read.rs	1	四个名字的调用读成模板
+framework/math-model/src/linear_text/tests.rs	1	用例表的显示与转换
+framework/math-model/src/buffer.rs	1;2	光标处的起始符号；键入名字后的第二步
+framework/math-model/src/buffer/templates.rs	1;2	拆除；收尾的 ) 与 ,、名字加左括号
+framework/math-model/src/buffer/templates/tests.rs	1;2	用例表
+framework/math-model/src/buffer/tests.rs	1;2	随改
+framework/math-model/src/test_notation.rs	1	四种模板的写法
+framework/math-model/src/lib.rs	1;2	crate 说明与导出
+framework/math-model/src/presentation.rs	3	给式子的一段加标记的入口；约定不改
+framework/math-model/src/presentation/edit.rs	1	四种模板的呈现树
+framework/math-model/src/presentation/edit/tests.rs	1	逐种情形
+framework/math-model/src/presentation/from_tree.rs	1	otherwise 一词共用
+framework/math-model/src/presentation/mark.rs	3	新文件：把一段换成标错的节点
+framework/math-model/src/presentation/mark/tests.rs	3	新文件：系统括号、空区间、整行
+framework/math-model/tests/data/template-cases.tsv	1;2	用例表接着原来的 233 行
+framework/math-model/tests/data/README.md	1;2	写法与动作
+framework/math-model/tests/support/formulas.rs	1;2	9,182 棵
+framework/math-model/tests/templates.rs	1	往返、方向键、选区
+framework/math-model/tests/presentation_tree.rs	1	呈现树的核对
+framework/math-model/tests/incomplete_inputs.rs	1	条件写成值；空槽位
+framework/math-kalyx/tests/template_lines.rs	1	四种的转换、读回、错误位置
+framework/math-kalyx/tests/read_back.rs	1	结果读成模板
+framework/math-kalyx/src/read_back.rs	1	说明随改
+framework/math-kalyx/src/lib.rs	1	说明随改
+framework/math-kalyx/src/conversion.rs	1	说明随改
+framework/math-layout/src/marks.rs	3	底线的远近与粗细（UD-207）
+framework/math-layout/src/tests/*.rs	3	底线与分数线的数值测试
+framework/math-layout/tests/support/trees.rs	1	四种模板的树
+framework/math-layout/tests/math_queries.rs	1	9,182 棵的光标、点查、上下移动
+framework/math-layout/tests/math_relayout.rs	3	加标记、去标记之后的重排
+framework/math-layout/tests/golden/*	3	只在底线改了时
+framework/math-controls/src/formula.rs	1;3	新槽位的描述；标记、invalid 与说明
+framework/math-controls/src/formula/leaf.rs	1;3	命令数的说明；一行文字里的标记
+framework/math-controls/src/math_view.rs	3	只在标记共用绘制时
+framework/math-controls/src/lib.rs	3	导出与 crate 说明
+framework/math-controls/tests/two_dimensional_input.rs	1;3	最密的式子的命令数；标记的画法
+framework/math-controls/tests/accessibility.rs	1;3	描述；invalid
+framework/math-controls/tests/incomplete_inputs.rs	1;2	四种模板的空位
+framework/math-controls/tests/key_map.rs	2	键入名字加左括号
+framework/math-controls/tests/golden.rs	3	金样名单
+framework/math-controls/tests/support/mod.rs	1;3	键的写法
+framework/math-controls/tests/support/golden.rs	3	4 个场景
+framework/math-controls/tests/golden/formula-error-*.px	3	4 张
+framework/math-controls/tests/golden/MANIFEST	3	同上
+framework/ui/src/l10n.rs	1;3	描述 6 条；错误的说明
+framework/ui/assets/l10n/*.msg	1;3	两种语言
+framework/text/tests/data/interface-strings.txt	1;3	新文字
+framework/ui/tests/template_undo.rs	1;2	9,182 棵的穷举；键入名字的两步
+framework/scratchpad/src/scratchpad.rs	2	键入名字加左括号的两步
+framework/scratchpad/src/scratchpad/tests.rs	2	两步的撤销
+framework/scratchpad/src/reuse.rs	1	说明随改
+framework/scratchpad/src/reuse/tests.rs	1	结果读成四种模板
+framework/scratchpad/tests/reuse.rs	1	同上
+desktop/calc/src/app.rs	1;3	粘贴照槽位的起始符号读；标记与说明。与 kosmo/0.3/F05/T01 同改
+desktop/calc/src/app/tests.rs	1;2;3	空槽位、条件写成值；键入；标记的版本。与 kosmo/0.3/F05/T01 同改
+desktop/calc/src/app/clipboard_tests.rs	1	四种模板的复制与粘贴
+desktop/calc/src/part.rs	3	只在说明要新控件时
+desktop/calc/src/lib.rs	3	记录里写标记时
+desktop/calc/tests/data/*	1;2;3	只在画面变了的场景
+desktop/kosmo/tests/structured_results.rs	3	两份脚本
+desktop/kosmo/tests/scripts/two-dimensional-root.script	3	新文件：脚本一
+desktop/kosmo/tests/scripts/two-dimensional-error.script	3	新文件：脚本二
+desktop/kosmo/tests/data/two-dimensional-root.*	3	脚本一的记录与像素
+desktop/kosmo/tests/data/two-dimensional-error.*	3	脚本二的记录与像素
+desktop/kosmo/tests/data/*	1;2;3	画面里有这四种函数的场景
+xtask/src/trusted_assets/tests.rs	3	金样总数
+xtask/std-paths.toml	1;2;3	若用到新的 std 路径
+CONTRIBUTING.md	3	金样的场景
+docs/architecture.md	1;2;3	二维模板各节；错误标记的一条
+docs/scope.md	3	范围
+docs/features/display/server.md	3	金样总数
+docs/features/framework/controls.md	1;3	描述的表；标记；金样总数
+docs/features/framework/localization.md	1;3	消息表与数目
+docs/features/framework/accessibility.md	3	invalid 与说明
+docs/features/framework/scratchpad.md	1;2	复用读成四种模板；两步
+docs/features/math/two-dimensional-editing.md	1;2	模板表与各条要求
+docs/features/math/formula-conversion.md	1;3	线性目标一行的测试名；错误标在式子上
+docs/features/math/presentation-tree.md	1;3	四种模板；标记
+docs/features/math/typesetting.md	1;3	9,182 棵；底线
+docs/features/math/one-line-editing.md	1;2	随改
+docs/features/desktop/calculator.md	1;2;3	键入、Refused edits、Disabled commands、Limits。与 kosmo/0.3/F05/T01 同改
+README.md	2;3	二维输入一句
