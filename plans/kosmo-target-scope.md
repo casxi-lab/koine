@@ -52,7 +52,7 @@ kosmo 从 0.1 起算，共 9 个版本（A1 (a)，B01）：主机期的 0.1–0.
 | 0.4 | 设备首版：R04（与 krepi 0.2 配对）；V 主线照抄与 V00 | 设备语义：协议 v0 冻结与 krepi 传输、共享缓冲上的撤权与租约、开发显示与 USB 键盘、设备端口的一致性（S01、S03、S04、S07–S10、S13、S14、S17、K01–K05、I08–I11）；作业与文档客户端换成 krepi 的服务（W13–W16）；R04 例 1 的设备部分与例 3 的机制版（C10、C11、U13、Z17、Z21）；设备第一屏外壳与系统界面的设备切片（H01、H03–H08、H11、H13–H15）；V 主线照抄与 V00（Z07） | krepi 0.2，首个检查点 R04 | `v0.4.0-dev.1`（R04 切片，协议 v0 冻结）；`v0.4.0`（其余与 V00） | 约 21、53 |
 | 0.5 | 整机一：流程 1 子集、设备管理与受限模式（与 krepi 0.6 配对）；可信核心四个状态机 A2 | 流程 1 子集：文档结构与分屏、共享值与联动、受控重算、文档级撤销、问题隔离、Notes 与数学框、滑杆、化学式（N02、N07–N15、N18、C02、C04、Y11、W05、W11、W12、G06）；设备管理与受限模式界面与系统界面的设备数据（H03、H05–H14、W16）；横握的产品屏与产品键盘；满载（S09、S17、Z15）；四个状态机的 A2 规格（Z07） | krepi 0.6 | `v0.5.0-dev.1`（流程 1 子集与 CAP-18、CAP-19 的界面，供 krepi 0.6 的门锁定）；`v0.5.0` | 约 26、67 |
 | 编程与证明版（暂记 0.6） | 编程与证明、SDK 第一层与首次发布（与 krepi 0.8 配对；与结构化数学版的次序按前提到达） | 代码编辑器、诊断、终端仿真、Python 单元、交互终端、编程应用与证明区域（C07–C09、C12、C13、U08、U11–U14、Z21）；SDK 第一层与首次发布（J01、J02、J04、I09）；kyto 翻盖的产品屏与产品键盘、合盖与开盖（S07、S08、S10、K02、K05、K08、I08 的翻盖部分；条件内容，翻盖整机进入 krepi 0.8 或更早一版的验收时随本版，进入 krepi 0.9 时移到 0.8）；入网与开关的界面（H06、H08 的网络部分；条件内容，随 krepi 的无线进入验收的版本，可移 0.8） | krepi 0.8 | 一个早期检查点（第一层冻结之后，以一项用户能力结束，供 krepi 0.8 锁定）；版本标签 | 约 14、37（不含翻盖与入网界面的部分） |
-| 结构化数学版（暂记 0.7） | 结构化数学与视图族（与 kalyx 0.7 配对；与编程与证明版的次序按前提到达） | 矩阵与向量输入、结构化输入、kalyx 0.7 的升级、以 P1 为来源的格式化与 O8 设置、单位显示、LaTeX 与两种 MathML 的导出（E10–E12、E14、E16、Y06、Y08、Y10、Y12）；坐标平面、图形视图、几何视图（kyklo 没有立项时移后）、表格与金融（C05、C06、U01–U07、U09、U10）；计算与绘图的切换、库引用（N05、N13、N16）；跨进程嵌入（S06，条件项） | kalyx 0.7 之后 | 只设版本标签 | 约 18、46 |
+| 结构化数学版（暂记 0.7） | 结构化数学与视图族（与 kalyx 0.7 配对；与编程与证明版的次序按前提到达） | 矩阵与向量输入、结构化输入、kalyx 0.7 的升级、以 P1 为来源的格式化与 O8 设置、单位显示、LaTeX 与两种 MathML 的导出（E10–E12、E14、E16、Y06、Y08、Y10、Y12）；坐标平面、图形视图、几何视图、表格与金融（C05、C06、U01–U07、U09、U10）；计算与绘图的切换、库引用（N05、N13、N16）；跨进程嵌入（S06，条件项） | kalyx 0.7 之后 | 只设版本标签 | 约 18、46 |
 | 0.8 | 开放平台与 Linux 兼容（与 krepi 0.9 配对；兼容服务在另立的兼容与移植仓库） | 小组件与实验页、学习活动、电脑端编辑、采集界面（C13、U15–U21、H12）；截屏的采集接口与导出（S12、G06、Y12）；模板工程与开发工具（J03）；Linux 桌面程序的兼容：Wayland 兼容服务、X11 桥、portal、工具包原生后端与 Go 绑定（J05–J13、S11、K10、H17、I07）；1.0 联合验收输入与流程 1 其余、流程 2、3（Z16、Z18–Z20） | krepi 0.9 | `v0.8.0-dev.1`（开放平台）；`v0.8.0`（兼容最后） | 约 25、67 |
 | 1.0 | 定版 | 协议 v1、SDK 与框架 API 的稳定承诺、IF-03 冻结、外观与无障碍基线、逐步推导的视图、1.0 计算器（S01、W06、W08、E16、Y14、U01、J02、Z06） | krepi 1.0 门前后 | `v1.0.0` | 约 8、17 |
 | 1.0 之后 | 按使用加深 | S13 的拖放、K09 的中文输入法引擎、K10 的原生应用指点与触摸、W08 的设备辅助技术与数学内容无障碍、G03、G04 的双向文字、Y12 的 UnicodeMath、J06 的 Qt QPA、J08 的完整度 | — | — | 按使用由 ADR 排入 |
@@ -585,7 +585,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 
 ### 结构化数学版（暂记 0.7，与 kalyx 0.7 配对）
 
-- **主题**：结构化数学与视图族：结构化输入输出、单位与显示设置、图形视图（与 kamp）、几何视图（与 kyklo；它没有立项时移后），表格与金融在归属定后。与编程与证明版的次序按前提到达（B05）。
+- **主题**：结构化数学与视图族：结构化输入输出、单位与显示设置、图形视图（与 kamp）、几何视图（与 kyklo），表格与金融在归属定后。与编程与证明版的次序按前提到达（B05）。
 - **首个里程碑**：视图数据契约（IF-25）的主机切片与坐标平面（C06），排在本版队首、分界 ADR 合入之后（B67，设计定，随 ADR-0033 审阅）。
 - **内容**（24 个代码或部分）：
   - S：S06（跨进程嵌入，条件是一页多应用的组合方式改为单进程宿主或宿主嵌套视口）
@@ -594,13 +594,13 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
   - Y：Y06（与 P1 的分界）、Y08（O8）、Y10、Y12（LaTeX、两种 MathML 与多种表示一起复制）
   - N：N05、N13（库引用）、N16
   - U：U01（单位与设置）、U02、U03、U04、U05、U06、U07、U09、U10
-- **前提**：上一版已打标签；锚 K7；kamp、kyklo 的分界 ADR（在 kalyx 0.7 实例化之前，kosmo 是分界的一方）；kamp 立项（2026-12-23 已满足，[ADR-0116](../docs/decisions/0116-kamp-project.md)）；数据组件与金融的归属（B69）。kyklo 立项只挡几何视图，不挡这一版（负责人 2026-12-24 定，OD-U158；见范围说明“kyklo 没有立项时”一条）。
+- **前提**：上一版已打标签；锚 K7；kamp、kyklo 的分界 ADR（在 kalyx 0.7 实例化之前，kosmo 是分界的一方）；kamp 立项（2026-12-23 已满足，[ADR-0116](../docs/decisions/0116-kamp-project.md)）；数据组件与金融的归属（B69）。kyklo 立项（只挡几何视图，不挡这一版，负责人 2026-12-24 定，OD-U158；2026-12-25 已满足，[ADR-0126](../docs/decisions/0126-kyklo-project.md)，几何视图照开，见范围说明“kyklo 没有立项时”一条）。
 - **状态**：未实例化。
 - **检查点与规模**：只设版本标签；约 18 个任务、PR 上限约 46（含 0.3 移来的 E10，1 个任务、2 个 PR）。
 
 退出门：
 
-1. **用户能力**：矩阵与向量输入、结构化输入输出、单位与显示设置；坐标平面，以及图形视图与几何视图的 kosmo 一侧（kyklo 没有立项时不含几何视图），用 kosmo 仓库中的替身图层走通用户场景，不等 kamp、kyklo 先交图（负责人 2026-12-24 定，OD-U158；见范围说明“替身图层”与“kyklo 没有立项时”两条）；表格与金融在归属定后。
+1. **用户能力**：矩阵与向量输入、结构化输入输出、单位与显示设置；坐标平面，以及图形视图与几何视图的 kosmo 一侧，用 kosmo 仓库中的替身图层走通用户场景，不等 kamp、kyklo 先交图（负责人 2026-12-24 定，OD-U158；见范围说明“替身图层”一条）；表格与金融在归属定后。
 2. **组件证据**：P1、P2 往返的差分测试；视口版本与旧采样丢弃的有界穷举。
 3. **跨项目收据**：IF-03 的 0.7 一节经会签；kamp、kyklo 的分界 ADR 已合入。
 4. **覆盖型义务**：每份视图数据契约（IF-25）有版本与负例。
@@ -611,7 +611,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 - **由 0.3 移来、不等 kalyx 0.7 的部分**（依据见 0.3 的范围说明）：矩阵与向量的编辑模型与排版语料（E10）；LaTeX、表现型 MathML 与多种表示一起复制（Y12）。计算器里给第二个操作数的输入栏也在本版做（E11；函数目录（E14）中要第二个操作数的操作用它）。
 - **坐标平面与图形视图的分界**（B68，kosmo 在分界 ADR 中的立场）：框架提供坐标平面（轴、刻度、网格、平移缩放、视口版本），kosmo 持有视口与坐标轴等装饰；kamp 渲染图层，提供绘图模式、曲线命中测试与绘图 worker；kyklo 按同一原则；追踪、拖动与图例的归属留给分界 ADR。
 - **替身图层**（用替身走通就算完成，照 OD-U158；接口、个数与怎样引用为设计定）：替身图层是 kosmo 仓库中自带的示例图层，经 kamp、kyklo 以后用的同一组接口提交内容，不另写只给替身用的接口；函数图与几何各至少一个，走哪些场景在实例化时写定。它们就是 [分配规则](kosmo.md#分配规则) 第 4 条要的用户可见调用者。过门时，kamp、kyklo 已经有画出图的标签或收据的，在过门的记录里引用；还没有的，写“等待”。两种情形都不挡门。
-- **kyklo 没有立项时**（移后照 OD-U158；移哪几样由规则推出）：实例化时 kyklo 还没有立项的，下面四样移到后面的版本：U07、U06 中 kyklo 的一份、IF-25 的几何一份、几何的替身图层。移到哪一版，由实例化的计划变更定，连同用到它们的 Z19（0.8，整机流程 2）一起看。坐标平面（C06，含几何视图要用的等比例视口）、图形视图（U02–U05）与其余内容照开。这时退出门第 1 项不含几何视图，第 4 项不含 IF-25 的几何一份，第 3 项照旧。分界 ADR、锚 K7 与表格、金融的归属（B69）三样前提不变；分界 ADR 中 kyklo 的一份在它立项之前由负责人代看（ADR-0116 决策 14）。
+- **kyklo 没有立项时**（移后照 OD-U158；移哪几样由规则推出）：kyklo 已于 2026-12-25 立项（[ADR-0126](../docs/decisions/0126-kyklo-project.md)），所以这一条现在用不上，几何视图随这一版照开；规则留着备查。实例化时 kyklo 还没有立项的，下面四样移到后面的版本：U07、U06 中 kyklo 的一份、IF-25 的几何一份、几何的替身图层。移到哪一版，由实例化的计划变更定，连同用到它们的 Z19（0.8，整机流程 2）一起看。坐标平面（C06，含几何视图要用的等比例视口）、图形视图（U02–U05）与其余内容照开。这时退出门第 1 项不含几何视图，第 4 项不含 IF-25 的几何一份，第 3 项照旧。分界 ADR、锚 K7 与表格、金融的归属（B69）三样前提不变；分界 ADR 中 kyklo 的一份在它立项之前由负责人代看（ADR-0116 决策 14），立项以后没有签的由它的项目会话签（ADR-0126 决策 13）。
 - **R04 例 2**（负责人 2026-11-08 已定的输入，B67）：绘图平移与缩放、不跨渐近线连线移出 R04；产品级的最早时点在锁定 kalyx 0.7 之后，完整验收在 krepi 1.0「1.0 联合验收与整机流程」（ADR-0052 决策 46），与 krepi 1.0 对齐；不请 kalyx 把可靠采样前移。
 - **数据应用与金融**（B69，OD-U07）：U09、U10 写成“归属待定”，在 kalyx 0.6 实例化或 0.8 实例化之前定；届时若归 kosmo，金融并入数据应用或计算器，统计图由数据应用用坐标平面画，函数与拟合曲线由 kamp 画。
 - **kamp、kyklo、krino 取用框架**（A9，U06）：三仓在各自仓库建在 kosmo 框架上，经 crates.io 取用；三仓之一在首次发布之前立项时，按 submodule 锁定 kosmo 的标签提交过渡。
@@ -938,7 +938,7 @@ Z01–Z21，共 21 个。范围：仓库布局与机械检查、拆仓触发、�
 | IF-22 完整兼容与桌面环境 | PTY 上的终端、Linux 桌面程序的显示兼容、工具包后端 | C09、U12、J06–J13、H17 |
 | IF-23 显示协议（ui / 各应用 / system，由 ui 规定） | 会话与身份、角色与配额、surface 与缓冲、视图与嵌入插槽、输入事件与焦点代次、剪贴板与拖放、受限绘制目标、输出与呈现反馈、截屏授权、可信标示区、重连与 epoch、版本协商与错误；外壳扩展；与 Wayland 的对照表 | S01、S03–S06、S09、S12–S16、K01、K04、H16 |
 | IF-24 显示与输入设备服务（system / ui，由 system 规定） | kosmo 一侧的消费方假设与设备端口：输出枚举、扫描缓冲、原子提交与更新区域、完成与同步事件、面板电源、热插拔与 epoch；规范化输入事件、设备描述、LED 与保留停止键的配置 | I08、K01、K03、K05、S04、S08、S10 |
-| IF-25 视图数据契约（cas / ui / 绘图 / 几何 / 证明；证明一份由 krino 规定、kosmo 会签，v0 在 krino 0.1、v1 在 krino 0.4，krino 1.0 冻结（[ADR-0087](../docs/decisions/0087-krino-project.md) 决策 27）；绘图与几何两份的规定者由 kalyx 0.7 实例化之前的分界 ADR 定，kosmo 的立场是由数据的提供方规定） | 绘图数据、几何区域、证明目标与诊断的形态与版本 | U02、U06、U07、U08、C12 |
+| IF-25 视图数据契约（cas / ui / 绘图 / 几何 / 证明；证明一份由 krino 规定、kosmo 会签，v0 在 krino 0.1、v1 在 krino 0.4，krino 1.0 冻结（[ADR-0087](../docs/decisions/0087-krino-project.md) 决策 27）；几何一份由 kyklo 规定、kosmo 会签（ADR-0126 决策 12，正式的分界 ADR 还没有合入）；绘图一份的规定者由 kalyx 0.7 实例化之前的分界 ADR 定，kosmo 的立场是由数据的提供方规定） | 绘图数据、几何区域、证明目标与诊断的形态与版本 | U02、U06、U07、U08、C12 |
 | IF-26 小组件脚本接口（system / ui / 小组件，规定者未定） | 受限画布命令、授权的变量读取、事件投递、绘制预算 | C13、U15–U18 |
 
 ### 未覆盖与归属待定
@@ -957,7 +957,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 
 | 需要方 | 内容 | kosmo 落点 | 登记 |
 | --- | --- | --- | --- |
-| krepi 0.2「文档服务与应用平台」（原「文档与 GUI 桥接」） | IF-12：kosmo 的值表示需求。逐版登记（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并在本行之下追加登记行；krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，kyklo 与数据应用在各自立项时补登；kamp 的补登推后到 `kamp/0.1/C01/T00` D3（[kamp 0.1 阶段计划](kamp-0.1.md)，[ADR-0116](../docs/decisions/0116-kamp-project.md)），krino 的推后到 `krino/0.1/H02/T00` D1（[krino 0.1 阶段计划](krino-0.1.md) 阶段门第 5 项），都在 krepi 0.2 实例化之前以固定提交登记在本行之下，并告知 kosmo 的项目会话 | N17：v1 在 `kosmo/0.1/F04/T01`；0.2 起逐版；v2 按 kalyx 0.3 的 P3 在 0.3 | v1：`kosmo@0596d5e7698b199d1791e82ab5c1fdcc0e027f6d:docs/requirements/typed-values.md`，9 条；[“以后”各行](#if-12-值表示需求-v1-的以后各行) |
+| krepi 0.2「文档服务与应用平台」（原「文档与 GUI 桥接」） | IF-12：kosmo 的值表示需求。逐版登记（B28）：每个改变保存或交换内容的 kosmo 版本更新需求文档并在本行之下追加登记行；krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认；kosmo 登记框架与 kosmo 仓库内应用的需求，数据应用在立项时补登；kamp 的补登推后到 `kamp/0.1/C01/T00` D3（[kamp 0.1 阶段计划](kamp-0.1.md)，[ADR-0116](../docs/decisions/0116-kamp-project.md)），krino 的推后到 `krino/0.1/H02/T00` D1（[krino 0.1 阶段计划](krino-0.1.md) 阶段门第 5 项），kyklo 的推后到 `kyklo/0.1/C00/T02` D2（[kyklo 0.1 阶段计划](kyklo-0.1.md)，[ADR-0126](../docs/decisions/0126-kyklo-project.md)），都在 krepi 0.2 实例化之前以固定提交登记在本行之下，并告知 kosmo 的项目会话 | N17：v1 在 `kosmo/0.1/F04/T01`；0.2 起逐版；v2 按 kalyx 0.3 的 P3 在 0.3 | v1：`kosmo@0596d5e7698b199d1791e82ab5c1fdcc0e027f6d:docs/requirements/typed-values.md`，9 条；[“以后”各行](#if-12-值表示需求-v1-的以后各行) |
 | 同上（kamp 的补登） | IF-12：图形存进文档的需求：图形区域的内容、对共享值的引用、可重建的视图状态、结果是否还有效、语义编辑与分组、呈现快照、不认识的内容、一列数据作来源、kamp 不存的东西。krepi 0.2 实例化之前自由更新，之后按接口变更流程并经 krepi 确认 | 无；`kamp/0.1/C01/T00` D3 | `kamp@c5f06252a4d7d15c7660464a8d45c6faff41ca0e:docs/requirements/saved-graphs.md`，9 条 |
 | krepi 0.2 前复核的 ADR；krepi 0.2「设备权限、输入与显示」 | IF-23 显示协议（ui / 各应用 / system，由 ui 规定）：v0（暂定）以固定提交登记，写明对象与消息的条数（含外壳特权扩展）与复核条件；v0 在 0.4 的 `v0.4.0-dev.1` 冻结，v1 在 1.0 冻结 | S01：`kosmo/0.1/F04/T03` D1 | v0（暂定）：`kosmo@dc0f347fd0343aec3add705134f3be7b240e2fb6:docs/features/display/proto.md`（架构章 `docs/architecture.md` Protocol v0 节，源码 `display/proto/src/`）；核心 6 对象 23 消息（13 请求 + 10 事件/回复）+ 外壳特权扩展（B26）2 对象 11 消息（6 请求 + 5 保留事件）= 共 8 对象 34 消息（另预留 5 核心槽 `7..=11`、15 线错误码、18 一致性需求、Wayland 表 8 行 1 对 1 校验）；复核条件见 [ADR-0051 复核条件](../docs/decisions/0051-kosmo-display-stack.md#复核条件)（18 条；托管 CI `check` `48041594932` 与 `CodeQL` `48041594130` 通过；文档漂移已登 UD-115 归 `kosmo/0.1/F05/T00`）。0.2 再登记 v0（暂定）：`kosmo@4902094cf7e0673df38898dc8e7a3dee6f49d468:docs/features/display/proto.md`（附 `docs/architecture.md` Protocol v0 节、`display/proto/src/`、`display/proto-conformance/src/`）；共 19 对象（11 活跃核心 50 消息〔含 L8-02 `ReadSnapshot` 交付事件 `SnapshotData`、L8-05 创建调用 `RequestFeedback`〕+ 2 外壳扩展 20 消息 + 5 预留 `7..=11` 28 骨架消息 + `17 Capture` 0 消息，含 4 项 v2 扩展形式，合计 34 v1 基线 + 68 v2/预留形态）；与 ADR-0090 D3 L8-01–L8-17 逐项核对不一致为 0；15 线错误码不变、`MAX_FRAME=512` / `MAX_FRAME_V2=8_192 B`、30 项一致性需求、19 行 Wayland 表 1 对 1 校验；复核条件见 [ADR-0051](../docs/decisions/0051-kosmo-display-stack.md#复核条件) 与 [ADR-0090](../docs/decisions/0090-kosmo-display-framework-02-supplement.md)（`kosmo#87`/`#91`，托管 CI `check` `49723979645` 与 `CodeQL` `49723978680` 通过）。0.2 收尾再登记 v0（暂定，保守同步 `kosmo/0.2/F08/T00` D5）：`kosmo@611f5992b2e9629f9796ec74b738554cb7dddada:docs/features/display/proto.md`（附 `docs/architecture.md` Protocol v0 节、`display/proto/src/`、`display/proto-conformance/src/`）；二进制线格式（19 对象、15 线错误码、`MAX_FRAME=512`/`MAX_FRAME_V2=8_192 B`、19 行 Wayland 表）相对 `4902094c` 0 改动；同步 4 类后续细化：`display/proto/src/session.rs` 增 10 行、`Session.Reply.detail` 增 `AddLogicalOutput` `Ok` 返 `assigned_output_id` 及错误码 `detail=13/14`、外壳扩展 9 事件由 must-deliver 改为有界 64 项队列（`MAX_RESERVED_SHELL_EVENTS=64`，`docs/architecture.md` L8 同步修正）、一致性需求由 30 项扩至 36 项；`UD-125` 第 3 项（5 处 `MAX_FRAME`）及 L8 must-deliver 语义矛盾已在 `kosmo@611f5992` 修齐，第 1–2 项（需求 56、59：帧上限按会话版本，普通与外壳会话的 `R` 都是 `B_max + 2`）已在 `kosmo@af96e3ed` 改齐（`kosmo#116`，`kosmo/0.3/F00/T00`），先于 `krepi 0.2` 实例化（`kosmo#115`，托管 CI `check` `51102504480` 与 `CodeQL` `51102504433` 通过〔PR `51098497943`/`51098481978`〕） |
 | 同上 | IF-24 显示与输入设备服务（system / ui，由 system 规定）的 kosmo 一侧消费方假设与设备端口 trait，不占 IF-24 的版本：kosmo 的显示服务器是输入设备服务唯一的持有者，也是显示设备服务的持有者；krepi 0.6 的门之前另加 krepi 的最小恢复客户端作为第二持有者；krepi 0.2 先实现最小帧缓冲子集（单平面、固定模式、更新区域列表、完成通知、单一持有者）（casxi-build#263 第 2 条） | I08：`kosmo/0.1/F04/T03` D2；0.4 对照冻结的子集 | 消费方假设与设备端口 v0（不占 IF-24 版本；IF-24 的规格与版本由 krepi 定）：`kosmo@dc0f347fd0343aec3add705134f3be7b240e2fb6:docs/architecture.md`（Device ports 节）与 `kosmo@dc0f347fd0343aec3add705134f3be7b240e2fb6:display/server/src/ports.rs`（附 `docs/features/display/server.md`、`framework/client/src/transport.rs`）；核心设备端口 10 操作（`DisplayDevice` 6 + `InputDevice` 4）、7 事件（`DisplayEvent` 5 + `InputEvent` 2，共用 `DeviceError` 7 变体）；最小帧缓冲子集剖面 11 项（6 必有 + 5 可缺）；同组 L10 关联端口注记：`ServerHost`（2 核心方法 + 9 访问器）、`StopPort`（2 方法、2 回报）、`SessionTransport`（10 方法）、`ClientTransport`（6 方法、`TransportError` 6 变体含 `InvalidMemory`）（文档漂移已登 UD-115 归 `kosmo/0.1/F05/T00`） |
@@ -974,7 +974,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | kalyx | IF-03 公式转换约定（ui / cas）：CAS 侧为 BC-PARSE（0.1）、P0（0.2）、A0 的 `approx`（0.3）、P1 与 P2（0.7），见 [kalyx 目标全集](kalyx-target-scope.md#if-03-公式转换的分界)；编辑结构、光标与未完成输入归 kosmo。kosmo 侧逐节：0.1 一节在 0.1，0.2、0.3 两节在 0.3，0.7 一节在结构化数学版，1.0 冻结；约定附显示需求清单与两项询问（矩阵与向量的线性写法，B32；注册表的只读元数据，B31） | E16：`kosmo/0.1/F04/T00` | — |
 | kalyx | 命令入口契约（kalyx 0.1.0）：主机作业层经协议桩调用命令入口，按契约的表 1 与设计 ADR 判定作业终态；协议桩按 IF-02 的字段编写，kosmo 不是 IF-02 的一方，不关闭 IF-02 | W14：`kosmo/0.1/F02/T01` | — |
 | kosmo（对 kalyx 的请求）；kalyx 0.7 实例化 | 每个版本标签都发布到 crates.io（B24，kalyx 交付计划已写明，casxi-build PR #270）；kalyx 0.7 实例化之前与 kamp、kyklo 的分界 ADR，kosmo 是分界的一方 | E12、I11：0.3 起；C06、U06：结构化数学版 | — |
-| kamp（2026-12-23 立项，[ADR-0116](../docs/decisions/0116-kamp-project.md)）；kyklo（立项时）；krino（2026-12-08 立项，[ADR-0087](../docs/decisions/0087-krino-project.md)） | 框架需求、区域协议与 IF-25 视图数据契约（kosmo 的立场：由数据的提供方规定；证明一份已定由 krino 规定、kosmo 会签，ADR-0087 决策 27）；三仓经 crates.io 取用框架（A9），首次发布之前立项的按 submodule 过渡（kamp 自 0.1 起这样锁 kosmo 的标签提交，ADR-0116 决策 10；krino 0.1 不取用框架，首次取用在 krino 0.4，ADR-0087 决策 40） | U06、U07、C06：结构化数学版；U08、C12：编程与证明版；首次发布随 J01、J02 | — |
+| kamp（2026-12-23 立项，[ADR-0116](../docs/decisions/0116-kamp-project.md)）；kyklo（2026-12-25 立项，[ADR-0126](../docs/decisions/0126-kyklo-project.md)）；krino（2026-12-08 立项，[ADR-0087](../docs/decisions/0087-krino-project.md)） | 框架需求、区域协议与 IF-25 视图数据契约（kosmo 的立场：由数据的提供方规定；证明一份已定由 krino 规定、kosmo 会签，ADR-0087 决策 27；几何一份已定由 kyklo 规定、kosmo 会签，ADR-0126 决策 12）；三仓经 crates.io 取用框架（A9），首次发布之前立项的按 submodule 过渡（kamp 自 0.1 起这样锁 kosmo 的标签提交，ADR-0116 决策 10；kyklo 自 0.2 起同样锁标签提交，ADR-0126 决策 20；krino 0.1 不取用框架，首次取用在 krino 0.4，ADR-0087 决策 40） | U06、U07、C06：结构化数学版；U08、C12：编程与证明版；首次发布随 J01、J02 | — |
 | kosmo（kyto 翻盖的合盖与开盖事件） | 合上与打开时的面板电源与熄屏策略（亮度与熄屏的策略在 kosmo，B56）；合盖休眠与唤醒由 krepi 的电源服务处理；开盖不经锁屏（受限模式不是锁屏，先不设锁屏与账户，B57）；输入是 kyto 交付的合盖信号定义（kyto 翻盖 0.3）与上板的整机（kyto 翻盖 0.4），合盖即由硬件关背光，事件经 krepi 的电源服务到达（[ADR-0041](../docs/decisions/0041-kyto-long-term-plan.md) 决策 36） | S10 的翻盖合盖与开盖部分（合上与打开时的面板电源与熄屏）；H11 不另加部分，合盖休眠与唤醒中的会话由 0.5 的 H11（休眠、恢复与低电保存）承接。版本随 krepi 一侧合盖事件的落点：翻盖整机进入 krepi 0.8 或更早一版的验收时为编程与证明版，进入 krepi 0.9 时为 0.8（读法见 ADR-0052 决策 25）；这一部分已与翻盖的产品部分同一提交写进代码目录、拆分的代码与编程与证明版的内容，移到 0.8 时由当时的计划变更在同一提交改写（ADR-0041 决策 36、39） | — |
 
 另有给 kyto 选型的评审意见（键盘固件的按键重复关闭、保留停止键的位置、带触摸的候选记下触摸参数，B55），由 `kosmo/0.1/F04/T02` 发出，不作 kyto 的判据。
@@ -1054,7 +1054,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 
 ### IF-12 值表示需求 v1 的“以后”各行
 
-需求 v1 由 `kosmo/0.1/F04/T01` 登记在上表；逐版登记的规则见上表 IF-12 一行。以后各版的登记行写版次、固定提交（`kosmo@<40 位 SHA>:<路径>`）、条数与相对上一版的增删改。下表是需求文档 “Later content” 一节的各行，不编号、不计入条数，由开工清单 [f04-t01-d2-later.tsv](../progress/data/kosmo-0.1/f04-t01-d2-later.tsv) 生成；依据的行号按 koine `38147935`，原文在清单；L03、L06 两行的版本与代码随 0.3 的实例化改过，以本表为准。
+需求 v1 由 `kosmo/0.1/F04/T01` 登记在上表；逐版登记的规则见上表 IF-12 一行。以后各版的登记行写版次、固定提交（`kosmo@<40 位 SHA>:<路径>`）、条数与相对上一版的增删改。下表是需求文档 “Later content” 一节的各行，不编号、不计入条数，由开工清单 [f04-t01-d2-later.tsv](../progress/data/kosmo-0.1/f04-t01-d2-later.tsv) 生成；依据的行号按 koine `38147935`，原文在清单；L03、L06 两行的版本与代码随 0.3 的实例化改过，L07 一行的定义者随 ADR-0126 改过，以本表为准。
 
 | 需求文档中的一行 | 目标全集的版本与代码 | 定义者 | 依据 |
 | --- | --- | --- | --- |
@@ -1064,7 +1064,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 | Table columns（L04） | 结构化数学版的 U09（数据表视图与数据应用）与 C05（表格网格） | 数据组件：表格组件 kanabo 或 kosmo 的数据应用，归属待定（OD-U07） | `koine@036c1059:plans/kosmo-target-scope.md:261`；`koine@036c1059:plans/kosmo-target-scope.md:881`；`koine@38147935:plans/krepi-target-scope.md:45` |
 | Sample sequences（L05） | 结构化数学版的 U02（绘图数据的接收）与 C06（坐标平面与版本化视口）；视图数据契约 IF-25 | 绘图数据的提供方（IF-25 绘图一份的规定者由分界 ADR 定）；krepi 一侧随 krepi 0.9 的 IF-15 规格 | `koine@036c1059:plans/kosmo-target-scope.md:254`；`koine@036c1059:plans/kosmo-target-scope.md:923`；`koine@38147935:plans/krepi-target-scope.md:606`；`kosmo@3b77fc2:docs/scope.md:121` |
 | Complex numbers（L06） | 0.3 的 E12（随 kalyx 0.2 的升级）、N17（IF-12 v2，按 P3 的编码）与 Y07、Y08（极坐标只给近似的模与辐角，弧度）；结构化数学版的 Y06（与 P1 的分界）与 Y08（O8：复数域模式与精确的极坐标写法；复数的显示形式是纯呈现选项） | kalyx | `koine@38147935:docs/architecture/application-platform.md:107`；`koine@036c1059:plans/kalyx-target-scope.md:87`；`koine@036c1059:plans/kosmo-target-scope.md:449`；`koine@036c1059:plans/kosmo-target-scope.md:590`；`koine@38147935:docs/research/kosmo-target/y-math-typesetting.md:777` |
-| Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | kyklo（kalyx 0.7 的 Q 域只做数学内核） | `koine@036c1059:plans/kosmo-target-scope.md:259`；`koine@036c1059:plans/kosmo-target-scope.md:880`；`koine@38147935:plans/krepi-target-scope.md:44`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1438` |
+| Geometric objects（L07） | 结构化数学版的 U07（几何视图的宿主与交互分工）与 C06；视图数据契约 IF-25 | 几何对象的值由 kalyx 定义，构造记录由 kyklo 定义（ADR-0126 决策 11） | `koine@036c1059:plans/kosmo-target-scope.md:259`；`koine@036c1059:plans/kosmo-target-scope.md:880`；`koine@38147935:plans/krepi-target-scope.md:44`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1438` |
 | Proof objects（L08） | 编程与证明版的 U08（证明区域与检查记录）与 C12（诊断列表与证明目标视图）；视图数据契约 IF-25 | krino | `koine@036c1059:plans/kosmo-target-scope.md:260`；`koine@036c1059:plans/kosmo-target-scope.md:896`；`koine@38147935:docs/research/kosmo-target/u-views-first-party-apps.md:796` |
 | Document structure（L09） | 0.4 的 N07（最小结构）；0.5 的 N07（导航） | krepi 的文档服务 | `koine@036c1059:plans/kosmo-target-scope.md:759`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1421` |
 | Commit history（L10） | 0.5 的 N12（文档级撤销与重做） | krepi 的文档服务 | `koine@036c1059:plans/kosmo-target-scope.md:239`；`koine@38147935:docs/research/kosmo-target/n-documents-linked-values.md:1422` |
@@ -1104,7 +1104,7 @@ kosmo 与 krepi、kalyx 等项目之间的交付、请求与登记。“登记�
 - **R04 的三个例子**（负责人 2026-11-08 已定的输入）：例 1 在 0.1（主机）与 0.4（设备）；例 3 在 R04 只验机制（0.4），完整版随整机流程 4；例 2 移出 R04，落在结构化数学版。
 - **滑杆**（B65）是文档控件，在 0.5；**小组件**只留受限画布宿主、运行时的适配、授权与安装界面，在 0.8。
 - **数据应用与金融**（B69）归属待定（OD-U07）；**采集界面**与**电脑端编辑**以各自组件的立项为前提。
-- **视图数据契约的主机切片**排在结构化数学版的队首（B67，设计定，随 ADR-0033 审阅）：当时 kamp、kyklo 都没有 Project，切片没有调用者；kamp 已于 2026-12-23 立项（[ADR-0116](../docs/decisions/0116-kamp-project.md)），并请 kosmo 把切片放进插入的主机版本、由它 0.2 的主机绘图台作首个调用者（[kamp 目标全集](kamp-target-scope.md) 的 kosmo-2 之一，还没有定）；kyklo 仍没有 Project。切片在结构化数学版的排位不变；主机期有余量时，按交付计划分配规则第 8 条插入的主机版本可以把它列为内容之一。
+- **视图数据契约的主机切片**排在结构化数学版的队首（B67，设计定，随 ADR-0033 审阅）：当时 kamp、kyklo 都没有 Project，切片没有调用者；kamp 已于 2026-12-23 立项（[ADR-0116](../docs/decisions/0116-kamp-project.md)），并请 kosmo 把切片放进插入的主机版本、由它 0.2 的主机绘图台作首个调用者（[kamp 目标全集](kamp-target-scope.md) 的 kosmo-2 之一，还没有定）；kyklo 也已于 2026-12-25 立项（[ADR-0126](../docs/decisions/0126-kyklo-project.md)）。切片在结构化数学版的排位不变；主机期有余量时，按交付计划分配规则第 8 条插入的主机版本可以把它列为内容之一。
 
 ### 设计定的事项（随 ADR-0033 审阅）
 
