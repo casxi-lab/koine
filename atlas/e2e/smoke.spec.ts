@@ -92,7 +92,7 @@ async function noSidewaysScroll(page: Page) {
   expect(overflow.doc, 'page scrolls sideways').toBeLessThanOrEqual(1);
 }
 
-/** Full-page screenshot; overlays (palette, hover card, sheet) and /decisions are taken at viewport size. */
+/** Full-page screenshot; overlays (palette, hover card, sheet) are taken at viewport size. */
 async function shot(page: Page, name: string, theme: string, fullPage = true) {
   const { name: project, outputDir } = test.info().project;
   await page.screenshot({ path: `${outputDir}/screens/${name}-${project}-${theme}.png`, fullPage, animations: 'disabled' });
@@ -115,8 +115,7 @@ for (const theme of THEMES) {
       await settle(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await noSidewaysScroll(page);
-      // /decisions draws every card (no virtualization): the whole page can be taller than an image may be.
-      await shot(page, name, theme, name !== 'decisions');
+      await shot(page, name, theme);
       expect(errors).toEqual([]);
     });
   }
@@ -272,12 +271,12 @@ test('bottom nav: 更多 is the current cell on the pages its sheet lists', asyn
   test.skip(!isMobile, 'phone navigation only');
   // ux-mobile-8.
   const more = page.getByTestId('bottom-nav-more');
-  for (const path of ['/findings', '/tasks', '/quality']) {
+  for (const path of ['/findings', '/tasks', '/quality', '/timeline', '/roadmap']) {
     await page.goto(path);
     await settle(page);
     await expect(more).toHaveAttribute('aria-current', 'page');
   }
-  for (const path of ['/', '/timeline']) {
+  for (const path of ['/', '/decisions', '/board']) {
     await page.goto(path);
     await settle(page);
     await expect(more).not.toHaveAttribute('aria-current', /.*/);

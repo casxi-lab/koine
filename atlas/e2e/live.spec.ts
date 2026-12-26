@@ -58,6 +58,19 @@ test('the strip shows the seq, the time and main\'s commit, and follows a new ev
   await channel.asked(after(72)); // and waits for the next one
 });
 
+test('on a phone the strip is one line under the name while the channel is up', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the strip of a desktop has the room it takes');
+  const { strip } = await follow(page, '/', 14569);
+  await expect(strip.getByText('台账')).toBeVisible();
+  await expect(strip.getByTestId('live-strip-main')).toHaveText(`main ${main()}`);
+  await expect(strip.getByTestId('live-strip-main').getByText('main')).toBeVisible();
+  const middles = await Promise.all(['seq', 'time', 'main'].map(async part => {
+    const box = (await strip.getByTestId(`live-strip-${part}`).boundingBox())!;
+    return box.y + box.height / 2;
+  }));
+  expect(Math.max(...middles) - Math.min(...middles), 'the seq, the time and the commit are on one line').toBeLessThan(4);
+});
+
 test('an interruption is marked and what was read stays; then the page goes on from there', async ({ page }) => {
   const { channel, strip } = await follow(page);
   const word = strip.getByText('已中断');
@@ -116,7 +129,7 @@ test('a new bundle, then a new version of the site, mark the refresh button', as
   await expect(strip.getByTestId('live-strip-seq')).toHaveText('72');
   await expect(button).toHaveAccessibleName('刷新（有新版本）');
   // A click loads the page again, whatever /api/status says of the data (the dev server's says nothing).
-  const reloaded = page.waitForRequest(/\/data\/core\.json/);
+  const reloaded = page.waitForRequest(/\/data\/(core|docs\/board)\.json/); // a phone's first file is the second
   await button.click();
   await reloaded;
   await (await channel.asked('')).fulfill({ json: top(72, { build: OTHER_BUILD }) });
@@ -170,8 +183,8 @@ test('at every width the bar keeps its height and its buttons, and shows the seq
     const at = `at ${width} px, inset ${inset}: ${JSON.stringify(seen)}`;
     if (width === widths.at(-1)![0]) expect(seen.overflow, `the page scrolls sideways ${at}`).toBeLessThanOrEqual(1);
     expect(seen.bar.bottom - seen.bar.top, `the bar's height ${at}`).toBe(56);
-    // Search, refresh, 截至 and the theme (one button on a phone, three segments on a desktop).
-    expect(seen.buttons, `the buttons ${at}`).toHaveLength(isMobile ? 4 : 6);
+    // Search, refresh and 截至; on a desktop also the theme (three segments), which a phone has in its 更多 sheet.
+    expect(seen.buttons, `the buttons ${at}`).toHaveLength(isMobile ? 3 : 6);
     const boxes = [...seen.buttons, seen.strip].sort((a, b) => a.left - b.left);
     expect(boxes[0].left, `inside the window ${at}`).toBeGreaterThanOrEqual(0);
     expect(boxes.at(-1)!.right, `inside the window ${at}`).toBeLessThanOrEqual(width);

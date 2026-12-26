@@ -1382,5 +1382,29 @@ class CheckoutTest(unittest.TestCase):
         self.assertEqual((len(set(ids)), p.mirrors_id()), (3, ids[-1]))
 
 
+class DifferingTest(unittest.TestCase):
+    def test_the_time_a_bundle_was_made_at_is_no_difference_and_everything_else_is(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def bundle(name, minute, core="a", board="a", text="a"):
+                root = Path(tmp) / name
+                (root / "docs").mkdir(parents=True)
+                shas = {"docs/a.json": text}
+                for file, entity in (("core.json", core), ("docs/board.json", board)):
+                    if entity is not None:
+                        (root / file).write_text(json.dumps({"schema": 1, "generatedAt": f"2026-12-26T00:0{minute}:00Z", "entities": [entity]}))
+                        shas[file] = f"{minute}{entity}"
+                (root / "manifest.json").write_text(json.dumps({"files": [{"file": f, "sha256": sha} for f, sha in shas.items()]}))
+                return root
+
+            one = bundle("one", 1)
+            self.assertEqual(resident.differing(one, bundle("later", 2)), [])
+            for name in ("core", "board", "text"):
+                file = {"core": "core.json", "board": "docs/board.json", "text": "docs/a.json"}[name]
+                self.assertEqual(resident.differing(one, bundle(name, 2, **{name: "b"})), [file])
+            # One of the time before the board's file: it differs in that, and from the next on there is none.
+            old = bundle("old", 1, board=None)
+            self.assertEqual((resident.differing(old, one), resident.differing(old, bundle("old again", 2, board=None))), (["docs/board.json"], []))
+
+
 if __name__ == "__main__":
     unittest.main()

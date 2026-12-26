@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Core, Entity, EntityKind, Finding, Timeline } from '../shared/model.ts';
-import { expect, quiet, test } from './quiet.ts';
+import { serveCore } from './channel.ts';
+import { expect, quiet, rest, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 let coreCache: Core | undefined;
@@ -48,10 +49,12 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** The page as it stays, the overview with the rest that a phone loads when asked (its first screen is in phone.spec.ts). */
 async function settle(page: Page) {
   await quiet(page);
-  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
+  await rest(page);
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
   await page.evaluate('document.fonts.ready.then(() => undefined)');
 }
 
@@ -95,11 +98,7 @@ test('logo draws a stripe per founded project on the first page', async ({ page 
   const founded = core().ids?.founded ?? [];
   expect(founded.length).toBeGreaterThan(0);
   const added = 'demo';
-  await page.route('**/data/core.json', async route => {
-    const response = await route.fetch();
-    const served = (await response.json()) as Core;
-    await route.fulfill({ response, json: { ...served, ids: { ...served.ids, founded: [...founded, added] } } });
-  });
+  await serveCore(page, served => ({ ...served, ids: { ...served.ids!, founded: [...founded, added] } }));
   await page.goto('/');
   await settle(page);
   // The sidebar's logo and the top bar's (one of them is hidden at each size); the stripes are the spans of the bar in its mark.

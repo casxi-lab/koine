@@ -1,0 +1,16 @@
+{
+  "groups": {
+    "main": {
+      "tasks": {},
+      "decisions": { "where": { "state": ["open"] } },
+      "slots": {},
+      "cutovers": {},
+      "findings": { "where": { "state": ["OPEN", "DEFERRED"] }, "fields": ["stage", "state", "assignees", "to_project", "to_id", "pending"] }
+    }
+  },
+  "events": {
+    "last": 500,
+    "fields": ["seq", "at", "type", "project", "subject", "mode", "corrects"],
+    "payload": ["claim", "record", "phase", "edge", "question"]
+  }
+}

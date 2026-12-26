@@ -13,7 +13,7 @@ import type { Checkpoint, Day, Doc, Tag, Version } from '@shared/model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useAtlasState, useUi } from '@/data';
+import { loadWhole, useAtlasState, useUi } from '@/data';
 import { ASOF_PARAM, dayOfTime, isDay } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { dayOf } from '@/lib/format';
@@ -139,10 +139,15 @@ export function AsOfControl({ compact, className }: { compact?: boolean; classNa
   const label = asOf ? `截至 ${asOf}` : '截至 最新';
   const pick = (d?: Day) => setAsOf(d && d >= today ? undefined : d && min && d < min ? min : d);
   const base = asOf ?? today;
+  // The moments and the past days are in the whole bundle, which a phone may not have loaded.
+  const show = (on: boolean) => {
+    setOpen(on);
+    if (on) loadWhole();
+  };
 
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={show}>
         <PopoverTrigger asChild>
           <Button
             variant={asOf ? 'subtle' : 'ghost'}

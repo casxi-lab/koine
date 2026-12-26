@@ -2,10 +2,10 @@
 // past day). Below 决定清单, the owner decisions (待负责人决定, OD-…) of every project — open first, then decided,
 // with what concluded each one (ADRs and records), the tasks it holds back, and the recommendation
 // on the table. Filters (state, project, how it was decided, text) and grouping live in the URL.
-// Long Chinese text: cards on every screen size, grouped, no virtualization.
+// Long Chinese text: cards on every screen size, two in a row on a wide one, under the heading of their group. There
+// are more than a thousand, each some hundred elements: only those near the screen are drawn (../virtual).
 
 import { ArrowUpRight, CircleCheck, Group, Hourglass, MessageCircleQuestionMark } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { OwnerDecision } from '@shared/model';
@@ -16,12 +16,13 @@ import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref, useAtlas, WithoutPart } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { askedSrc } from '@/lib/entity';
 import { mdToPlain } from '@/lib/format';
 import { cellSrc } from '@/lib/ledger';
+import { useMediaQuery } from '@/lib/media';
 import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
@@ -30,6 +31,7 @@ import { LiveAsks } from '@/views/overview/LiveAsks';
 import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
+import { VirtualList, type ListItem } from '../virtual';
 
 type StateFilter = 'all' | 'open' | 'decided';
 type GroupBy = 'state' | 'project' | 'by';
@@ -142,6 +144,14 @@ export default function DecisionsView() {
     return [...m].sort((a, b) => order(a[0]) - order(b[0]) || (group === 'project' ? byProject(a[0], b[0]) : a[0].localeCompare(b[0])));
   }, [filtered, group]);
 
+  // Tailwind's lg, from which two cards stand in a row.
+  const across = useMediaQuery('(min-width: 1024px)') ? 2 : 1;
+  const items = useMemo(() => groups.flatMap(([k, rows]): ListItem<Row[]>[] => [
+    { type: 'group', key: `group ${k}`, header: <GroupTitle group={group} k={k} />, count: rows.length },
+    ...Array.from({ length: Math.ceil(rows.length / across) }, (_, i) => rows.slice(i * across, (i + 1) * across))
+      .map((row): ListItem<Row[]> => ({ type: 'row', key: row.map(r => r.o.id).join(' '), row })),
+  ]), [groups, group, across]);
+
   const byProjectSummary = useMemo(() => {
     const m = new Map<string, { open: number; decided: number }>();
     for (const r of all) {
@@ -156,10 +166,11 @@ export default function DecisionsView() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="待你决定"
-        description={asOf ? '各项目提给你的决定。' : '上面是现在等你的事，随台账更新；下面是各项目提给你的全部决定。'}
+        description={asOf ? '各项目提给你的决定。' : '上面是现在等你的事，随台账更新；下面是各项目提给你的全部决定。标题旁与手机底栏上的数，是要你动手的几件：挡着在做的任务的问题、等你批准的合并、停下待你处置的任务。'}
         className="pb-1"
       />
-      {!asOf && <LiveAsks title="现在等你的" whole />}
+      {/* These are the overview's, for which the board's part of the ledger is enough: the same as the number in the bottom bar. */}
+      {!asOf && <WithoutPart value={false}><LiveAsks title="现在等你的" whole /></WithoutPart>}
 
       <header className={cn('min-w-0', !asOf && 'mt-4 border-t border-line pt-5')}>
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -234,32 +245,26 @@ export default function DecisionsView() {
           放宽状态、项目或决定依据，或换一个关键词。
         </EmptyState>
       ) : (
-        <div className="flex min-w-0 flex-col gap-6" data-testid="od-list">
-          {groups.map(([k, rows]) => (
-            <section key={k} className="flex min-w-0 flex-col gap-2.5" aria-label={groupTitleText(group, k)}>
-              <h3 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink-1">
-                <GroupTitle group={group} k={k} />
-                <span className="tabular text-xs font-normal text-ink-3">{rows.length}</span>
-              </h3>
-              <div className="grid min-w-0 gap-2.5 lg:grid-cols-2">
-                <AnimatePresence initial={false}>
-                  {rows.map(r => (
-                    <OdCard key={r.o.id} o={r.o} />
-                  ))}
-                </AnimatePresence>
-              </div>
-            </section>
-          ))}
-        </div>
+        <VirtualList
+          testId="od-list"
+          ariaLabel="决定清单"
+          items={items}
+          gap={10}
+          keepGroups
+          estimate={it => (it.type === 'group' ? 40 : 360)}
+          renderGroup={it => (
+            <h3 className="flex min-w-0 items-center gap-2 pt-3 text-[14px] font-semibold text-ink-1">
+              {it.header}
+              <span className="tabular text-xs font-normal text-ink-3">{it.count}</span>
+            </h3>
+          )}
+          renderRow={row => (
+            <div className="grid min-w-0 gap-2.5 lg:grid-cols-2">{row.map(r => <OdCard key={r.o.id} o={r.o} />)}</div>
+          )}
+        />
       )}
     </div>
   );
-}
-
-function groupTitleText(group: GroupBy, k: string) {
-  if (group === 'state') return k === 'open' ? '待决定' : '已决定';
-  if (group === 'project') return k;
-  return k.startsWith('~') ? BY_LABEL[k.slice(1) as ByKind] : k;
 }
 
 function GroupTitle({ group, k }: { group: GroupBy; k: string }) {
@@ -295,18 +300,12 @@ function onlyTasks(md: string, tasks: string[]): boolean {
 }
 
 function OdCard({ o }: { o: OwnerDecision }) {
-  const reduce = useReducedMotion();
   const concerns = o.concerns && !onlyTasks(o.concerns, o.tasks) ? o.concerns : undefined;
   const decided = o.state === 'decided';
   const dd = decidedDay(o);
   const ad = addedDay(o);
   return (
-    <motion.article
-      layout={reduce ? false : 'position'}
-      initial={reduce ? false : { opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduce ? undefined : { opacity: 0 }}
-      transition={{ duration: 0.16 }}
+    <article
       className="relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface p-4 pl-5"
       data-testid="od-card"
     >
@@ -409,6 +408,6 @@ function OdCard({ o }: { o: OwnerDecision }) {
           </span>
         </div>
       </footer>
-    </motion.article>
+    </article>
   );
 }

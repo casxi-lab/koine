@@ -3,10 +3,12 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Backlinks, Core, DocShard, Timeline } from '@shared/model';
+import { DESKTOP } from '../lib/media';
 import { injectTokens } from '../lib/tokens';
 import { buildAtlas, type Atlas } from './atlas';
 
-export const DATA_BASE = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}data/`;
+const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+export const DATA_BASE = `${BASE}data/`;
 
 /** The bundle file is absent (404, or the dev server answered with its HTML fallback). */
 export class BundleMissingError extends Error {
@@ -45,7 +47,7 @@ const REAUTH_WINDOW_MS = 60_000;
  */
 export function loginHref(): string {
   const here = window.location.pathname + window.location.search + window.location.hash;
-  return `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}login?rd=${encodeURIComponent(here)}`;
+  return `${BASE}login?rd=${encodeURIComponent(here)}`;
 }
 
 /** Go to the login page once; a second expiry within a minute is shown instead. */
@@ -105,7 +107,8 @@ export interface Resource<T> {
   subscribe(cb: () => void): () => void;
 }
 
-export function createResource<T>(loader: () => Promise<T>): Resource<T> {
+/** `again`: a load after one that failed tries once more. */
+export function createResource<T>(loader: () => Promise<T>, again = false): Resource<T> {
   let state: ResourceState<T> = { status: 'idle' };
   let promise: Promise<T> | undefined;
   const listeners = new Set<() => void>();
@@ -123,6 +126,7 @@ export function createResource<T>(loader: () => Promise<T>): Resource<T> {
           },
           (error: unknown) => {
             state = { status: 'error', error: error instanceof Error ? error : new Error(String(error)) };
+            if (again) promise = undefined;
             emit();
             throw error;
           },
@@ -151,13 +155,54 @@ export function useResource<T>(r: Resource<T>): ResourceState<T> {
 // ---------------------------------------------------------------------------------------------
 // The bundle's files.
 
-/** core.json + indexes. The app shell waits for this one. */
-export const atlasResource = createResource<Atlas>(async () => {
-  const atlas = buildAtlas(await fetchJson<Core>('core.json'));
+/** The pages that docs/board.json is enough for (extractor/board-file.ts): the overview and the board. `path` without the site's base. */
+export const isSmallPage = (path: string): boolean => ['', 'board'].includes(path.replace(/^\/|\/$/g, ''));
+
+/**
+ * Whether the site begins with little: docs/board.json for core.json, and the board's part of the ledger (./live.ts), 0.1 MB
+ * for some 7. It does where a phone opens one of these pages as it is now. Whatever else is opened loads the whole
+ * (loadWhole in ./live-site.ts), which then stays.
+ */
+export function beginsSmall({ location, matchMedia }: Pick<Window, 'location' | 'matchMedia'>, base: string): boolean {
+  return location.pathname.startsWith(base) && isSmallPage(location.pathname.slice(base.length))
+    && !new URLSearchParams(location.search).has('asof') && !matchMedia(DESKTOP).matches;
+}
+/** Asked once: a phone that is turned changes nothing. */
+export const SMALL = typeof window !== 'undefined' && beginsSmall({ location: window.location, matchMedia: q => window.matchMedia(q) }, BASE);
+
+export async function readAtlas(file: string): Promise<Atlas> {
+  const core = await fetchJson<Core>(file);
+  if (core.schema !== 1) throw new Error(`${DATA_BASE}${file}: schema ${String(core.schema)}`);
+  const atlas = buildAtlas(core);
   // buildAtlas configured the projects from the bundle (shared/config.ts): their colour tokens again.
   if (typeof document !== 'undefined') injectTokens();
   return atlas;
-});
+}
+
+/** core.json + indexes. */
+export const wholeResource = createResource<Atlas>(() => readAtlas('core.json'), true);
+
+/** `small` until `whole` is in, or `whole` where `small` cannot be had; an expired login is said, as it holds for both. */
+export function smallFirst<T>(small: Resource<T>, whole: Resource<T>): Resource<T> {
+  const lost = (error: unknown) => !(error instanceof SessionExpiredError);
+  return {
+    get() {
+      const [s, w] = [small.get(), whole.get()];
+      return w.status === 'ready' || (s.status === 'error' && lost(s.error)) ? w : s;
+    },
+    load: () => (whole.get().status === 'ready' ? whole.load() : small.load().catch((error: unknown) => {
+      if (lost(error)) return whole.load();
+      throw error;
+    })),
+    subscribe(cb) {
+      const off = [small.subscribe(cb), whole.subscribe(cb)];
+      return () => off.forEach(f => f());
+    },
+  };
+}
+
+/** What the site knows of the bundle: the app shell waits for this one. */
+export const atlasResource: Resource<Atlas> = SMALL ? smallFirst(createResource(() => readAtlas('docs/board.json')), wholeResource) : wholeResource;
 export const timelineResource = createResource<Timeline>(() => fetchJson<Timeline>('timeline.json'));
 export const backlinksResource = createResource<Backlinks>(() => fetchJson<Backlinks>('backlinks.json'));
 

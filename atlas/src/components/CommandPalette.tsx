@@ -21,7 +21,7 @@ import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind, Lifecycle } from '@shared/model';
-import { DATA_BASE, entityHref, useAtlas, useUi, type Atlas } from '@/data';
+import { DATA_BASE, entityHref, useAtlas, useUi, useWhole, type Atlas } from '@/data';
 import { openSearch, type SearchHit, type SearchIndex, type TextState } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
@@ -73,7 +73,7 @@ function releaseSearch(): void {
 }
 
 function useSearchIndex(open: boolean): SearchIndex | undefined {
-  const atlas = useAtlas();
+  const atlas = useWhole().value;
   const [index, setIndex] = useState<SearchIndex>();
   const warm = !useMediaQuery(TOUCH);
   useEffect(() => {
@@ -83,6 +83,8 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
       setIndex(undefined);
       return;
     }
+    // Opened on a phone that began with little: the shell loads the whole bundle, and until then the index is said to be made.
+    if (!atlas) return;
     let live = true;
     // A build released on close rejects (aborted); there is nothing to show then. An open palette
     // fetches the text shards (once per index).
@@ -166,6 +168,7 @@ export default function CommandPalette() {
   const pushRecent = useUi(s => s.pushRecent);
   const navigate = useNavigate();
   const index = useSearchIndex(open);
+  const lost = useWhole().status === 'error';
   // The first render shows what the typeahead holds; the input takes it over on focus.
   const [query, setQuery] = useState(() => (open ? peekTypeahead() ?? '' : ''));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -293,7 +296,7 @@ export default function CommandPalette() {
               className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink-1 outline-none placeholder:text-ink-3 max-md:text-base"
               data-testid="palette-input"
             />
-            {!index && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
+            {!index && !lost && <LoaderCircle className="size-4 shrink-0 animate-spin text-ink-3" aria-label="正在建立索引" />}
             <button
               type="button"
               aria-pressed={frozen}
@@ -321,7 +324,9 @@ export default function CommandPalette() {
             {q && index && settled && (
               <Command.Empty className="px-3 py-8 text-center text-sm text-ink-3">没有找到“{q}”</Command.Empty>
             )}
-            {q && !index && <div className="px-3 py-8 text-center text-sm text-ink-3">正在建立索引…</div>}
+            {q && !index && (
+              <div className="px-3 py-8 text-center text-sm text-ink-3">{lost ? '没有取到全部数据，现在搜不了。关上再打开会再取一次。' : '正在建立索引…'}</div>
+            )}
 
             {!q && recentShown.length > 0 && (
               <Command.Group heading="最近打开" className="palette-group">
