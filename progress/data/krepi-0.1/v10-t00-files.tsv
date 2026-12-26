@@ -1,0 +1,35 @@
+row	path	side	batch	estimate	cap	imports	criterion	content
+M01	verification/Krepi/Spec/Vm/Basic.lean	陈述侧	1	320	480	Krepi.Spec.Objects.Kernel;Krepi.Spec.PageTables.Descriptor	D1	常量与 VA 窗口、保护掩码的解码（种类用 `PageTables.Kind`）、错误表的 19 个错误加 objects 的 `WrongPool`、`StaleReference`、`InjectedFault`，与每个错误的位次。抽象的计划 `map`、`unmap`、`zero` 与 `Step`（计划、`Again`、结果）
+M02	verification/Krepi/Spec/Vm/Config.lean	陈述侧	1	180	270	M01	D1、D4	`check_config`：在字节上读容量记录的 VM 部分，三项检查与两个分配的页数，都在自然数上算
+M03	verification/Krepi/Spec/Vm/Pool.lean	陈述侧	1	260	390	M01	D1、D4	页池：基址、帧数、空闲栈、每进程槽一条带种类的链；`Pool::new`、`free`、`take`、`next`。帧在里面是自然数编号，过入口的是物理地址
+M04	verification/Krepi/Spec/Vm/State.lean	陈述侧	1	420	630	M02;M03	D1	区域、VM 头与 `Regions::new`、按操作分构造子的 `Cursor`、状态（`kernel`、`config`、`pool`、每进程的头与 `leaves`、`contents`、`reset`、`untaken`、`outside`），每个局部抽象旁写明由谁对齐。进程引用的解析也在这里，八个收引用的入口共用；`Pool::take` 的整步（先解析再取帧）写在这里，M03 只写取帧。具名前提 `Running` 与 `Reset`
+M05	verification/Krepi/Spec/Vm/Checks.lean	陈述侧	1	280	420	M04	D1、D4	五种操作共用的检查：形式、区域、页、额度（限额与封顶）、表数；引用的解析在 M04。每项给错误或通过，不改状态；窗口作参数，入口代入契约的常量
+M06	verification/Krepi/Spec/Vm/Operations.lean	陈述侧	1	460	690	M05	D1、D4	五种操作：照契约的次序检查，写回，给第一份计划、`Again` 或结果；`reserve` 直接给起点。五个都带 `armed`
+M07	verification/Krepi/Spec/Vm/Acknowledge.lean	陈述侧	1	340	510	M06	D1、D4	`acknowledge`：把在途计划的效果写进 `leaves` 与 `contents`，给下一步。`revoke_step`；归还一帧写成抽象的一步，配额、count、链与空闲栈一起变
+M08	verification/Krepi/Spec/Vm/Tokens.lean	陈述侧	1	130	195	M02;M07	D1	共享字段写成持令牌的事务：页池（krepi@62ab78c7:docs/domains/memory/vm/contract.md:1021），由 `Pool::take`、`commit` 与归还帧的 `acknowledge` 取用；`config` 只发布一次（:1023）。一个 CPU 时执行中的 CPU 持有全部令牌
+M09	verification/Krepi/Spec/Vm/Composed.lean	陈述侧	1	330	495	M07	D1、D2	动作（8 个写状态的入口）、外来步与可达。外来步为 boot、建进程、其余 K 步、reap、creation 的映射与复制、EL0 写自己可写的页、lifecycle 的重置；排除对两项抽象计数的 `count`，写法照 `Capabilities.Composed.admits`
+M10	verification/Krepi/Spec/Vm/Witnesses/Fixture.lean	陈述侧	1	180	270	M04	D4	见证共用的字面状态。基准状态 F：两个活进程 P、Q，`vm_regions` 为 2，各自的 committed 限额与 `vm_page_cap` 都为 9，页池 9 帧（基址 0x100000，帧号 0–8），建成时各已用 30 张表，没有区域与装载页；启动时建的 root 是第三个进程，见证不用它；`P′` 是 P 的槽、代次加一。另有改一处字段的小函数
+M11	verification/Krepi/Spec/Vm/Witnesses/Pool.lean	陈述侧	1	180	270	M04;M10	D4	配置与页池的 6 个函数（E08–E12）的 9 条：checkConfigOk、poolNewOk、poolFreeOk、poolTakeOk、poolNextOk、regionsNewOk 与它们的 3 条拒绝
+M12	verification/Krepi/Spec/Vm/Witnesses/Operations.lean	陈述侧	1	540	810	M06;M10	D4	五种操作（E01–E05）的 56 条：成功 5、拒绝 46、次序 5；每对次序先各写一条 private 定理，再合成登记的一条。另有不计入的 1 条：commitArmed
+M13	verification/Krepi/Spec/Vm/Witnesses/Steps.lean	陈述侧	1	200	300	M08;M09;M11;M12	D4	`acknowledge` 与 `revoke_step`（E06、E07）的 6 条、否定两种变体 2 条，与不计入的 9 条：W077–W082、poolTakesToken、configPublishedOnce、fixtureReached。都不引不变量，不导入 `SpecProperties`
+M14	verification/Krepi/SpecProperties/Vm/Invariants.lean	陈述侧	1	960	1,440	M09;Krepi.SpecProperties.Objects.Invariants	D2	不变量 11 条（结构 1、功能 10），各写建立者、保持者、消费者与能否判定；陈述 111 条：初始 11、保持 88、外来步 11、可达 1。`LeavesHeld` 含一款：没有重置的进程在窗口中的每个映射都落在它的某个区域内
+M15	verification/Krepi/SpecProperties/Vm/Errors.lean	陈述侧	1	330	495	M14	D3	性质 `ErrorsAsListed`：每个入口一张字面的（条件，错误）表，照契约的次序，条件另写、不引用 M05 的检查函数；含 `check_config` 成功时的值与 `armed` 一句
+M16	verification/Krepi/SpecProperties/Vm/Properties.lean	陈述侧	1	540	810	M14	D3	其余 7 条性质：`ReservePlaces`、`CommitMapsZeroPages`、`RangesChangeAsAsked`、`FramesReturnZeroed`、`NeverExecutable`、`LongOperationsComplete`、`WritesWithin`
+M17	verification/Krepi/SpecProperties/Vm/Align.lean	陈述侧	1	140	210	M14;Krepi.Spec.Loader.Validate;Krepi.SpecProperties.Loader.Properties	D1	对齐 5 条，不计入性质的 8 条。objects 3 条：`CommitProjects`、`AcknowledgeProjects`、`OthersProject`；loader 2 条：`WindowAboveImages`、`ChildKeepsTables`
+M18	verification/Krepi/SpecProperties/Vm/AlignPages.lean	陈述侧	1	190	285	M14;Krepi.Spec.PageTables.Map;Krepi.SpecProperties.PageTables.Properties	D1	真的 `PageTables.Tables .lower 32` 只在这里出现：与 `leaves`、`slots`、`tables` 的代表关系，写出提交途中还没建的表的差额；对齐 3 条：`PlansApply`、`OthersKeepTables`、`LookupMatchesLeaves`
+M19	verification/Krepi/SpecProperties/Vm/AlignCreation.lean	陈述侧	1	120	180	M14;Krepi.Spec.Creation.Commit;Krepi.Spec.Creation.Plans	D1	对齐 2 条：`TakesMatchCreation`、`PrivatePagesInOrder`。creation 的依赖最大，只由本模块导入；引用它登记的陈述时才另加 `Krepi.SpecProperties.Creation.Align`
+M20	verification/Krepi/SpecTests/Vm/Builder.lean	陈述侧	1	380	570	M13;M14;Krepi.SpecTests.Objects.Builder	D3	STP 与重放共用的夹具，由入口跑出，以 `#guard` 对照字面值；另放一份环境（真实的叶与内容），分“已执行、未确认”与“未执行”；“跑到结果”的函数。不计入的见证中要引 M14 的不变量的 4 条也在这里：W074–W076、W083
+M21	verification/Krepi/SpecTests/Vm/Stp.lean	陈述侧	1	620	930	M20	D3	STP 20 条，VM-R01–R10 各一正一反，名字为 `<主题>Accepted`、`<主题>Rejected`；输入与期望都是字面值
+M22	verification/Krepi/SpecTests/Vm/Replay.lean	陈述侧	1	560	840	M20	D3	`replay`：有用例的 8 条向量共 107 例，每条至少 1 例写成 `#guard`；读法严格，写法照 dispatch 与 creation 的重放（KD-486）。整份重放由会话在本机经锁跑一次
+M23	verification/Krepi/Proofs/Vm/{Invariants,Errors,Properties,Align,AlignPages,AlignCreation,Stp}.lean	证明侧（桩）	1	760	1,140	M14;M15;M16;M17;M18;M19;M21;Mathlib.Util.CountHeartbeats	D2、D3、D5	叶模块，桩 149 条：不变量侧 111、性质 1 + 7、对齐 5 + 3 + 2、STP 20
+M24	verification/Krepi/Proofs/Vm/	证明侧（证明）	2	11,000	16,500	M23 所证的陈述模块；别的组件证明侧的 `*Lemmas` 开批 2 时定	D2、D3	M23 的证明与新的 `*Lemmas`。上限为证明侧的停止线，不计入规格 PR 的合计
+M25	docs/domains/memory/vm/specification.md	文档	1	1,150	1,725	-	D1–D3	新建，照 creation 的同名页：模型与局部抽象各由谁对齐，不变量、性质、对齐、STP、见证，设计决定，契约与需求两张对应表，未覆盖的句与承接者
+M26	docs/domains/memory/vm/proof.md	文档	1	560	840	-	D4	新建：一个目标 `vm`（13 根；入口表 12 行，不拆分）；前提、`opaque` 与 `unconstrained`、编译期守卫、代码形状、变异表（合计至多 30）、可信边界、目标簇与预算
+M27	docs/domains/memory/vm/contract.md	文档	1	130	195	-	D1、D3	v10-t00-contract.tsv 中写到契约的 27 行（NC01–NC21、NC24、NC26–NC29、NC38）与 NC32 的契约一处，照 `change` 一栏改，与相应的陈述在同一个提交；语义、范围、新增的 14 行依决定第 3 题，文档的 13 行与 NC32 依决定第 2 题
+M28	docs/domains/memory/vm/requirements.md	文档	1	40	60	-	D1	同表写到需求的 4 行（NC31–NC34），依决定第 2 题：十条的 Specification 与 Proof path 两栏，VM-R06 两处（正文与判据）、VM-R10 一处，范围一节去掉两处 planned
+M29	docs/formal-verification.md	文档	1	40	60	-	D4	NC35 中这一页的五处：Status 两段（:24–32、:50–57）、Lanes（:1203–1217）与 Test vectors（:4328–4332）的列举加上 VM，依决定第 2 题；krepi#171 先合并，再并入 main 重写
+M30	docs/domains/objects-capabilities/creation/specification.md;docs/domains/runtime-sdk/dispatch/specification.md;docs/architecture.md;docs/domains/memory/README.md;docs/domains/objects-capabilities/creation/proof.md	文档	1	60	90	-	D1	NC35 除 M29 外的两页：说 VM 没有规格、或说留给 VM 规格的句子，依决定第 2 题。NC36 的两页：页何时归还，依决定第 4 题。NC37 的一页：四个函数改由 `creation` 目标再证，依决定第 2 题
+M31	verification/vectors/memory/vm.vectors	数据	1	只报告	-	-	D3	新建，107 例，契约的 `vectors` 块指向它；不加 `replay` 键
+M32	verification/targets.json	数据	1	只报告	-	-	D4	计划态目标 `vm`（module `Vm`），`start_from` 为 v10-t00-entries.tsv 的 13 个根；M01–M13 各一条 specifications，见证逐名同 v10-t00-witnesses.tsv 中写在 M11–M13 的各条，M20 的 4 条不登记
+M33	verification/lanes.json	数据	1	只报告	-	-	D4	新道 `vm`：只列组件 `Vm`，预算 2,400 s
+M34	verification/statements.json	数据	1	只报告	-	-	D5	计划态陈述 149 条与新的陈述哈希；哈希全库一个，并入 main 之后重算
