@@ -235,7 +235,7 @@
 | OD-C150 | 2026-12-26 | 0.3 做：由 `kalyx/0.3/F08/T02` 用第二个 PR 做“第一次尝试先用低精度判条件”，连同记住没有值的绑定；范围由计划变更补上，审过就合 | [2026-12-26-od-c150-plan-change](../../progress/history/kalyx/2026-12-26-od-c150-plan-change.md) |
 | OD-C151 | 2026-12-26 | 0.3 改 `f-ask`：条件补上留在式子里的部分的定义域，由 `kalyx/0.3/F08/T01` 做，计划变更加判据；已发布结果的变化连同 `kalyx/0.3/F08/T00` 的会签一起请 krepi 会签 | [2026-12-26-od-c151-plan-change](../../progress/history/kalyx/2026-12-26-od-c151-plan-change.md) |
 | OD-C152 | 2026-12-26 | 一并带入：基线照任务行 D1 取送审时最近的合格提交，包含 krepi#170 | — |
-| OD-C153 | 2026-12-26 | 0.3 改，并进 `kalyx/0.3/F08/T01` 的 D3：`f-series` 答 `unevaluated` 时，条件补上留在式子里的部分的定义域，计划变更加判据；已发布结果的变化连同 `kalyx/0.3/F08/T00` 的会签一起请 krepi 会签 | — |
+| OD-C153 | 2026-12-26 | 0.3 改，并进 `kalyx/0.3/F08/T01` 的 D3：`f-series` 答 `unevaluated` 时，条件补上留在式子里的部分的定义域，计划变更加判据；已发布结果的变化连同 `kalyx/0.3/F08/T00` 的会签一起请 krepi 会签 | [2026-12-26-od-c153-plan-change](../../progress/history/kalyx/2026-12-26-od-c153-plan-change.md) |
 
 ## 发现登记
 
