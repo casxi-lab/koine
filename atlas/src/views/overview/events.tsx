@@ -17,8 +17,8 @@ import { useAtlas } from '@/data';
 import { parseWorkResult, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { formatTime, mdToPlain } from '@/lib/format';
-import { EVENT_KIND_LABEL, FINDING_STATE_LABEL } from '@/lib/labels';
-import type { FeedKind } from '@/views/timeline/events';
+import { FINDING_STATE_LABEL } from '@/lib/labels';
+import { KIND_META, type FeedKind } from '@/views/timeline/events';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { relativeTime } from './model';
@@ -26,7 +26,8 @@ import { relativeTime } from './model';
 /** A bundle change event, or a timeline feed event (which adds casxi-build PR merges). */
 export type AnyEvent = Omit<ChangeEvent, 'kind'> & { kind: FeedKind };
 
-export const EVENT_ICON: Record<FeedKind, LucideIcon> = {
+/** Those of the bundle's events: what the live channel brings is on the timeline alone. */
+export const EVENT_ICON: Partial<Record<FeedKind, LucideIcon>> = {
   'task-status': ArrowRight,
   'milestone-status': ArrowRight,
   'task-added': CirclePlus,
@@ -47,7 +48,7 @@ export const EVENT_ICON: Record<FeedKind, LucideIcon> = {
   tag: Tag,
 };
 
-export const eventKindLabel = (k: FeedKind) => (k === 'build-pr' ? '合并 casxi-build PR' : EVENT_KIND_LABEL[k]);
+export const eventKindLabel = (k: FeedKind) => (k === 'build-pr' ? '合并 casxi-build PR' : KIND_META[k].label);
 
 function Transition({ from, to }: { from?: Work; to?: Work }) {
   if (!to) return null;

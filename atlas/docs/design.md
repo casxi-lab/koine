@@ -136,11 +136,12 @@ static hosting without SPA fallback):
 | Route | View |
 | --- | --- |
 | `/` | 总览: what is wrong now, what waits for the owner, project cards (current version progress ring, a row per task in progress with its batch, phase, checks and whom it waits for, blocked, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/board` | 进度看板: a row per project in progress and five columns, 可开工, 进行中, 等你, 阻塞, 今日完成, a card per task with its batch, phase, checks, whom it waits for and which session works on it; on a phone a card per project with the columns that have something. All of now, following the ledger without a reload |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
-| `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary |
+| `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary. The feed of a period that goes up to now also lists what the live channel brings before the bundle has it (events of the ledger, pull requests, checks), marked 实时; every number is of the bundle alone |
 | `/sessions` | 会话与用量: the Claude sessions on the Mac, those that wait for the owner first, each with its task and a link to the app; the accounts' weekly windows, the heavy-job slots and the memory; all of now, from the live channel |
-| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below |
+| `/tasks`, `/adrs`, `/findings`, `/decisions`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below. `/decisions` (待你决定) begins with everything that waits for the owner now, by urgency, following the ledger; below it 决定清单, the decisions the bundle has |
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 
@@ -203,7 +204,7 @@ Visual language (from the old timeline, fixed per the dataviz method):
   runs the cases `e2e/ci.txt` lists, on the fixture bundle (`scripts/write-fixture-bundle.ts`), in the
   workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it is not
   a required check (OD-D459). A case is added in a spec file the list has whole, or by a line of its own; the
-  comment at the end of the list names the cases left out, by the task that replaces them, and
+  comment at the end of the list names the cases left out (none now), by the task that replaces them, and
   `tests/ci/e2e-list.test.ts` checks the list against the specs. The command that starts the dev server
   writes the fixture bundle first, when there is no bundle: vite may answer 404 for a file written to
   `public/` once it is up. An open page always has a request waiting

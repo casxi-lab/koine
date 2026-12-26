@@ -13,7 +13,7 @@ import { PHASES } from '../../shared/ledger/kinds.ts';
 import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board, type Row, type Source } from './board.ts';
+import { board, edgeOf, until, waitsFor, waitText, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
@@ -344,26 +344,21 @@ export function phaseNodes(events: readonly LedgerEvent[], batch: number, phase:
   });
 }
 
-/** Whether the reviewers or the verifiers are at it (`out`) or have answered (`back`), where the last events say. */
-const edgeOf = ({ live, task, x }: Reading): unknown =>
-  (x?.phase === 'review' || x?.phase === 'verifying' ? lastEvent(live.recent, task.id, e => e.type === 'batch.phase')?.payload.edge : undefined);
-
 const mostRounds = (r: Reading, limit: number | undefined): string => (limit !== undefined ? `至多 ${limit} 轮` : planLags(r) ? '上限还没有读到' : '没有写上限');
 
 /** `第 2 轮 / 至多 3 轮`, and whether the reviewers are at it. */
 function reviewText(r: Reading, batch: number): string {
-  const { s, task, x } = r;
+  const { live, s, task, x } = r;
   const most = mostRounds(r, reviewLimit(s.plan, task.id, batch, s.facts));
   if (!x?.round) return `还没有审查 / ${most}`;
-  const edge = edgeOf(r), what = x.phase === 'review' ? '审查' : '核对';
+  const edge = edgeOf(live.recent, task.id, x), what = x.phase === 'review' ? '审查' : '核对';
   return `第 ${x.round} 轮 / ${most}${edge === 'out' ? `，${what}在跑` : edge === 'back' ? `，${what}已交回` : ''}`;
 }
 
-/** Whom it waits for, as on the overview; but once the reviewers or the verifiers have answered, for the session. Nobody once the batch is over. */
-function whomOf(r: Reading): Progress['whom'] {
-  const { row, lag } = r;
+/** Whom it waits for, as on the overview; nobody once the batch is over. */
+function whomOf({ row, lag }: Reading): Progress['whom'] {
   if (!row || lag.own !== undefined) return undefined;
-  return edgeOf(r) === 'back' && row.waits.endsWith('代理') ? { you: false, waits: '会话' } : { you: row.you, waits: row.waits, on: row.on };
+  return { you: row.you, waits: row.waits, on: row.on };
 }
 
 function progressOf(r: Reading): Progress {
@@ -411,19 +406,9 @@ function noticesOf({ live, head, s, task, row, flying, lag }: Reading): Pick<Pro
 
 // --- the next step ------------------------------------------------------------------------------
 
-/** What a wait is for, by its reason. */
-const WAIT: Readonly<Record<string, string>> = {
-  'owner-decision': '你的决定', 'after-decision': '决定后的收尾', counterpart: '对方答复', 'not-in-slot': '活动位', 'not-run': '实机或授权', prerequisite: '前提', merge: '合并', ci: 'CI',
-};
 /** Claims, as a sentence has them. */
 const CLAIM: Readonly<Record<string, string>> = { start: '开工', checked: '勾选', unchecked: '未勾选次数', progress: '进度', close: '关闭', merged: '合并' };
 const claimed = (all: readonly string[] | undefined): string => (all ?? []).map(c => CLAIM[c] ?? c).join('、');
-/** A space before a word that is not Chinese: `在等审查代理`, `在等 CI`. */
-const spaced = (word: string): string => (/^[!-~]/.test(word) ? ` ${word}` : word);
-export const waitsFor = (whom: string): string => `在等${spaced(whom)}`;
-const until = (when: string | null | undefined): string => (when ? `，直到${spaced(when)}` : '');
-const waitText = (reason: string | undefined, on: string | null | undefined, when: string | null | undefined): string =>
-  `${waitsFor(WAIT[reason ?? ''] ?? '前提')}${on ? `（${on}）` : ''}${until(when)}`;
 
 /** `能做的任务里排第 9`, or its place in the whole queue for a task that cannot be done yet. */
 const placeOf = (rank: number | null | undefined, queue: number | null | undefined): string => (rank ? `能做的任务里排第 ${rank}` : queue ? `队列第 ${queue} 个` : '没有排进队列');

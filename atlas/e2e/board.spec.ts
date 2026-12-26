@@ -110,7 +110,8 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
 
   const asks = page.getByTestId('asks');
   const count = 4 + bundleAsks(['krepi', 'kalyx']).length;
-  await expect(asks.getByRole('heading', { level: 2 })).toHaveText(`待你决定${count}`);
+  // The number is of those that wait for the owner to act: a merge to approve and a stopped task.
+  await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定2');
   // What holds up work in progress comes first, then the questions nobody waits for yet.
   await expect(asks.locator('[data-ask]')).toHaveCount(3);
   for (const [i, id] of [`${K}/F00/T02`, `${K}/F01/T00`, 'OD-K05'].entries()) await expect(asks.locator('[data-ask]').nth(i)).toHaveAttribute('data-id', id);
@@ -143,7 +144,7 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
   await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等你');
   await expect(asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`)).toContainText(`台账#${HEAD + 1}`);
-  await expect(asks.getByRole('heading', { level: 2 })).toHaveText(`待你决定${count + 1}`);
+  await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定3');
   expect(await page.evaluate('window.sameDocument')).toBe(true);
 
   // Cut off, the page keeps what it read and says from when it is.

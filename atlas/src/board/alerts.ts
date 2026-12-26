@@ -113,7 +113,7 @@ const named = (of: { repo: string }[]): string => (of.length > 2 ? `${repoName(o
 const LOOKED = `只看最近 ${RECENT} 条事件`;
 
 /** What a rejected claim was about: 开工, 关闭, … */
-const CLAIM: Record<string, string> = { start: '开工', checked: '勾选', unchecked: '未勾选次数', progress: '进度', close: '关闭', finding: '处置', merged: '合并' };
+export const CLAIM: Record<string, string> = { start: '开工', checked: '勾选', unchecked: '未勾选次数', progress: '进度', close: '关闭', finding: '处置', merged: '合并' };
 
 /**
  * The claims the reconciler rejected and nobody has made again: the criteria the projection holds as rejected, of tasks

@@ -139,7 +139,7 @@ Z14	D2	消掉的名字	绑定 k 为 fexpr 1/(x + 1)，{precision=53;scope=-} 之
 Z15	D2	消掉的名字	随机式子四份，固定种子，各把名字换成写出的值再做一次。at：512 个，由 f、Z04 的 y、多项式与 +、-、*、字面整数幂组成，各取 8 个有理点；ineq：256 个，前一类式子的比较与 and、or、not；f-subs {binding=x = 点}：512 个，前一类式子另加没有定下的 piecewise，各取 8 个点；alg、complex：各 128 个，由 a、w 组成的闭式子	at、f-subs、alg、complex：值相等或错误种类相同；ineq：解集、定义域与完整性都相等	3
 Z16	D2	消掉的名字	语法语料与契约例表中的条件，由读出的语法树建项，与 parse_condition 各做一次；另对式子与条件，把每个符号节点都换成放进它自己的项	前者条件、错误、span 与工作量都相同；后者建出的项相同，没有建到的节点查得出	1
 Z17	D2	消掉的名字	绑定 k 为 2，expand (x + 1)^k；绑定 y 同 Z04，at x^(0*y + 2) {point=3}	x^2 + 2*x + 1；NonIntegerExponent，与直接写出 x^(0*(1/(x - 1)) + 2) 相同	3
-Z18	D2	消掉的名字	fexpr derivative(0*f, x, 1)；绑定 m 为普通的项 x，fexpr derivative(m*x, x, 1)	条件含 x - 1 != 0；结果与批 3 之前的 main 相同：m 的 x 不被求导的变量捕获	3
+Z18	D2	消掉的名字	fexpr derivative(0*f, x, 1)；绑定 m 为普通的项 x，fexpr derivative(m*x, x, 1)	Unsupported（文案 E，见 R39；f 不是 term。照文字读、条件含 x - 1 != 0 的结果由 kalyx/0.3/F08/T03 交付）；结果与批 3 之前的 main 相同：m 的 x 不被求导的变量捕获	3
 N01	D2	0.2 形式的回归	237 行：75 个现有的位置各三条（合法、该操作数写成裸名字、写坏），5 个条件位置的 true 与 false，两个 input 的生成元 a；由批 2 改动之前的 main 生成，完整输出行与工作量存成夹具	经 execute 逐字节、逐工作量相同；经没有绑定的会话只多 1 单位，例外是不按表达式读的位置写裸名字的 26 行，由 Syntax 变 UnknownSymbol，另收查名的费用	2;3
 L01	D2	泄漏	checks/allocation 的 session_stored_names，100 次	泄漏 0 B	3
 D01	D4	文档	会话契约“Session-scoped assumptions”之后	写明缓存键字段的取值规则；依赖契约指回这一条	3

@@ -1,0 +1,10 @@
+no	subject	field	group	disposition	at_import	destination	answer
+1	OD-W05	tasks	A	照导入	有	切换之后由 kamp 的项目会话写更正事件，补上 `kamp/0.1/P00/T00`、`kamp/0.1/P01/T00` 与两处的 D6	答复 A 组
+2	OD-W06	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+3	OD-W07	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+4	OD-W08	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+5	OD-W11	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+6	OD-W12	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+7	OD-W15	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+8	OD-W21	recorded_in	B	照导入	有	“记入”留空；页上的链接留在 git 历史里，不补列	答复 B 组
+9	WD-41	state	C	确认	没有：补的记录已合并	kamp 补一份记录（koine#2018），合并之后取 RESOLVED	答复 C 组

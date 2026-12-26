@@ -29,9 +29,9 @@ describe('the dot of a task', () => {
     expect(dot(`${B}/T04`)).toMatchObject({ state: 'going', phase: 'opened', text: '开了批' }); // a single record: its start is pending
   });
 
-  it('is the owner\'s where the row waits for the owner', () => {
+  it('is the owner\'s where the row waits for the owner, not where the project\'s session goes on (DD-575)', () => {
     expect([`${K}/T01`, `${K}/T03`, `${A}/T01`, `${A}/T02`].map(id => dot(id))).toMatchObject([
-      { state: 'you', text: '可以开第 1 批' }, { state: 'you', text: '停下了' }, { state: 'you', text: '可以关闭' }, { state: 'you', text: '可以开第 2 批' },
+      { state: 'you', text: '可以开第 1 批' }, { state: 'you', text: '停下了' }, { state: 'going', text: '可以关闭' }, { state: 'going', text: '可以开第 2 批' },
     ]);
     expect(dot(`${K}/T03`)).not.toHaveProperty('fill'); // stopped in a batch: not where it was
   });

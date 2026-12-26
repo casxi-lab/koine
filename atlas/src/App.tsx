@@ -8,6 +8,7 @@ import { AppShell, type RouteHandle } from './shell/AppShell';
 import { RouteError } from './shell/DataGate';
 
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
+const BoardPage = lazy(() => import('./pages/BoardPage'));
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage'));
 const GraphPage = lazy(() => import('./pages/GraphPage'));
 const TimelinePage = lazy(() => import('./pages/TimelinePage'));
@@ -34,6 +35,7 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           { index: true, element: <OverviewPage /> },
+          { path: 'board', element: <BoardPage /> },
           { path: 'roadmap', element: <RoadmapPage />, handle: full },
           { path: 'graph', element: <GraphPage />, handle: full },
           { path: 'timeline', element: <TimelinePage /> },

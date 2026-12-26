@@ -1,0 +1,80 @@
+no	kind	page	lines	first_line	verdict	how
+1	页	progress/projects/kamp-0.1.md	1–146	# kamp 0.1 阶段：当前状态	改	整页改为指向页：页首一段说明与一段链接，下列各节只剩一句指向台账；标题与次序不变，锚点仍可达
+1	页	progress/projects/kamp-0.1.md	9–19	## 里程碑	改	指向句
+1	页	progress/projects/kamp-0.1.md	21–37	## 任务	改	指向句
+1	页	progress/projects/kamp-0.1.md	39–45	## 版本检查点	改	例外节，逐字留下；只把“各任务的进度只看上文的状态行。”改为“各任务的进度见台账。”（同 krino）
+1	页	progress/projects/kamp-0.1.md	47–53	## 活动位数	改	指向句（ADR-0116 与 plans/kamp-0.1.md 链接这个锚点，标题留下）
+1	页	progress/projects/kamp-0.1.md	55–59	## 下一步	改	指向句：渲染页没有这一节，指快照 tasks.tsv 的 slot 一列
+1	页	progress/projects/kamp-0.1.md	61–94	## 待负责人决定	改	指向句，连同“已决定”；两处讲台账的行（OD-W08、WD-23）随表进台账
+1	页	progress/projects/kamp-0.1.md	96–146	## 发现登记	改	指向句，连同“已处置”
+2	S	progress/README.md	13	| casξ · kamp | 进行 | IN PROGRESS | 2026-12-23 | — | kamp | [kamp 0.1 状	改	“IN PROGRESS”改“见台账”
+3	L	docs/governance/tracking.md	82	| kamp | 0.1 | 影子 |	改	“影子”改“台账”
+4	L	docs/governance/metadata.md	694	- **没有租约的项目的 ADR**（0.3 的 DD-466，`koine/0.3/A04/T07`）：ADR 号从台账领时，没有切换到台	改	括注“（现为 kamp；krino 已由……切换；……）”改为写明 krino、kamp 都已切换、现在没有这样的项目；`projects` 只写 `build` 的一半不变
+5	L	tools/skills/koine-plan-change/SKILL.md	26	15. 复制 [`templates/adr.md`](../../../templates/adr.md)；键、关系的种类与被关系一方的注	改	括注“（现为 kamp）”改为“（现在没有）”
+6	PS	plans/kamp.md	43	| 发现登记 | WD-01 起 | WD-01 | 登记在当前版本状态页的 [发现登记](../progress/projects/kam	改	加“（切换之后在台账，指向页该节链接它）”（同 krino、kalyx）
+7	PS	plans/kamp.md	44	| 待负责人决定 | OD-W01 起 | OD-W01 | 登记在当前版本状态页的 [待负责人决定](../progress/projec	改	同上
+8	P	plans/kamp.md	89	- **活动位与会话**：活动位是推进队列中前 N 个可执行条目，N=3（负责人已定，P-7），登在状态页的“活动位数”一节，由负责人随时改	改	N 的所在加“（切换之后为台账事件 `slots.set`）”（同 krino、kalyx、kyto）
+9	P	plans/kamp.md	94	- **活动位核对**：切换到台账之前，改完状态页的“下一步”后看 PR 上作业 `extractor` 的日志，`active-slot-	改	只留切换之后的一半，写法同 kyklo：“同 kosmo：活动位由台账算出，不与‘下一步’核对。”
+10	P	plans/kamp.md	114	- **护栏 10**：状态从收据派生。状态页只写判据勾选、批次与收据链接；计划只写范围与顺序。	改	换成 ADR-0080 决策 32 的统一句，脚本从 ADR 里取
+11	LP	plans/kamp.md	159	- **koine**：ADR 的编号由 koine 的项目会话代领；kamp 没有切换到台账，工作态手写在状态页上，何时切换由 koine	改	写明工作态自切换 PR 起在台账、ADR 号由本项目会话在线领（写法照 kyklo 的同一条）
+12	PS	plans/kamp-0.1.md	151	本表是 0.1 唯一的排序来源（TS-17）。活动位是推进队列中前 N 个可执行条目（N 见状态页的 [活动位数](../progress/	改	两处：N 的所在；同一 PR 更新的“下一步”（同 krino、kosmo）
+13	-	docs/decisions/0116-kamp-project.md	27	- 后续变更：2026-12-23 负责人定，任务会话逐个新开，用 Remote Control 会话，开在他指定的账号；项目会话换成“Ka	改	行末加注记：工作态、S 级任务的单份记录与 ADR 号自切换起的写法；正文不改
+-	L	docs/decisions/0116-kamp-project.md	82	   - TS-01–TS-19 适用于 kamp 的全部任务，读法写在 [读法表](../governance/task-scoping.	不改	决策 1 的正文（“立项时没有切换到台账”是立项时的事实），由第 13 处的注记改读法
+-	-	docs/decisions/0116-kamp-project.md	25	- 编号：0116，由 koine 的项目会话 2026-12-23 从台账代领（[编号与租约](../governance/metadat	不改	立项时由 koine 代领的事实
+-	S	docs/decisions/0116-kamp-project.md	26	- 状态：已采纳（经负责人批准后合并）。每条决策的标题后注明来源，只有四种。“负责人已定”直接来自下表的题，写明题号。“推荐默认”指默认-1	不改	ADR 正文；链接照旧可达
+-	S	docs/decisions/0116-kamp-project.md	90	3. **会话与活动位（负责人已定，P-4、P-7）。** 项目会话由做研究与起草立项的会话接着做，名为“Kamp 目标全集研究”[1d88	不改	ADR 正文；所链的“活动位数”锚点留下（krino 的 ADR-0087 决策 4 同式未改）
+-	S	docs/decisions/0116-kamp-project.md	169	    - 新建：本 ADR、[kamp 交付计划](../../plans/kamp.md)、[0.1 阶段计划](../../plans	不改	ADR 正文，立项时的改动清单
+-	-	docs/governance/metadata.md	692	- **下限。** 某项目导入时，各前缀以该项目各页（含已关闭阶段）、记录、ADR 与数据文件中提及的最大号为下限（不只看表：DD-187 	不改，登发现	五个项目之外的项目回退时怎样取 ADR 号，只写了 krino；切换之后 kamp 的处境相同。skill 第 15 步“回退之后的 krino”同此。任务行只点两处括注：与上面各行合登一条发现
+批1	L	docs/governance/metadata.md	693	- **新分配的号与引用。** 新分配的号指此前在 git 与台账中都没有分配过的号，含 `findings`、`resolves` 中首次	批 1 已改	“台账生效表中还没有行的项目（现为 kamp）”：加行的 PR 改（batch1.py）
+-	L	docs/governance/metadata.md	766	- **从立项起就用台账**（负责人 2026-12-23 定，OD-D676；`koine/0.4/A05/T02`，[实例化记录](..	不改	“此前立项的 kamp 不在内，……由 `koine/0.4/C00/T00` 切换”：切换之后仍成立
+-	L	docs/governance/metadata.md	628	- `on` 写所等的对象：任务编号、PR、ADR、决定编号、对方的项目键（即对方的项目会话），或 `<项目键>:proof`（该项目的证明	不改	列 kamp 在判据级前提记停止记录的项目中，与切换无关
+-	L	docs/governance/tracking.md	71	各项目的工作态以哪里为准（[ADR-0076](../decisions/0076-koine-ledger-task-board.md) 	不改	“此前立项的 kamp 不在内，OD-D674”：讲哪种 PR 加哪种行，切换之后仍成立
+-	LS	docs/governance/task-scoping.md	80	| TS-07 第 8 项 | 决策表指当前阶段状态页的 [待负责人决定](../../progress/projects/krepi-0.	不改	kamp 一列已写“自本项目切换到台账起，同 kosmo 一格中切换之后的读法”
+-	LS	docs/governance/task-scoping.md	81	| TS-08 | 发现登记指当前阶段状态页的 [发现登记](../../progress/projects/krepi-0.1.md#发现	不改	同上
+-	L	docs/governance/task-scoping.md	92	| TS-19 | 照原文；长清单的位置见 krepi 交付计划 [条文对应](../../plans/krepi.md#任务行与执行) 的	不改	同上（TS-06、TS-17、TS-18 三行的 kamp 一格也这样写）
+-	S	docs/governance/repositories.md	8	casξ 由多个独立 Git 仓库组成，本机的主 checkout 都在 `~/Documents/Repository/projects/	不改	链接照旧可达；先例同式未改
+-	S	docs/governance/repositories.md	40	| `casxi-lab/kamp` | 绘图应用：[CAP-04](../product/capabilities.md#数学与科学应用)	不改	同上
+-	L	docs/decisions/0076-koine-ledger-task-board.md	26	- 后续变更：2026-12-03 [ADR-0077](0077-koine-flex-line.md) 修订决策 24：0.3 期间另开	不改	写明 kamp 在 0.4 由本任务切换、怎样把关，切换之后仍成立
+-	S	README.md	14	| 继续当前工作 | [工作区](progress/WORKSPACE.md) → [krepi 0.1 当前状态](progress/pr	不改	链接照旧可达；各先例的同一行没有改
+-	PS	plans/kamp.md	3	项目键 `kamp`，显示名 `casξ · kamp`，实现仓库 `casxi-lab/kamp`。kamp（καμπύλη，曲线）是 c	不改	“当前状态从 0.1 阶段状态进入”：指向页仍是入口；先例的同一句都没有改
+-	PS	plans/kamp.md	7	各条末尾的括号写来源，只有四种：“负责人已定”带题号（题号与决定编号的对照见状态页的 [已决定](../progress/projects/	不改	“对照见状态页的已决定”：锚点留下，指向句链接的渲染页有同一张表
+-	P	plans/kamp.md	53	- **文件**：项目总则为本页；版本计划为 `plans/kamp-<版本>.md`，状态页为 `progress/projects/ka	不改	只写状态页的文件名，指向页同名
+-	PS	plans/kamp.md	64	| 0.1 | 契约与测量 | 7 个里程碑、13 个任务，PR 上限 29；只设检查点 `v0.1.0`；分界 ADR 的稿子与会签的处置	不改	阶段表的链接照旧可达
+-	P	plans/kamp.md	109	- **护栏 2**：一个任务收到的跨里程碑移交不超过 3 项，计数同 krepi；“不含”列只指四类去处，即本版或下一版已登记的任务、目标	不改	“当前版本状态页的发现登记”：同 kosmo、krino 的同一句，切换时都没有改；指向页该节链接台账
+-	P	plans/kamp.md	130	同 kalyx 交付计划的 [精简规则](kalyx.md#精简规则)（PR 规模、记录长度、负责人问题），规格规模一条不适用。去向：削减或	不改	“执行中的新发现进发现登记”：不写登在哪里，切换之后仍成立
+-	PS	plans/kamp-0.1.md	3	本页定义 kamp 0.1 的全部里程碑与任务。0.1 设 7 个里程碑、13 个任务，分属契约与数据（C）、画图与交互（P）、工程与收尾（	不改	“当前状态只读 0.1 阶段状态”：各切换项目的同一句都没有改
+-	PS	plans/kamp-0.1.md	39	- **核对与记录**：核对与打标签不是任务，不占活动位，由项目会话或当时不持有活动任务的会话进行；检查点记录不超过 8 KiB，以单独的记	不改	状态页的版本检查点链接它：例外节留下，仍成立
+-	P	plans/kamp-0.1.md	103	| kamp/0.1/C02/T02 | 照 kosmo 与 kalyx 的答复改过的 kamp 文档：给 kosmo 的需求页与 `coo	不改	任务行不改（任务行“不含”一格）；任务已 COMPLETE
+-	PS	plans/kamp-0.1.md	161	- P0：立项 PR：[ADR-0116](../docs/decisions/0116-kamp-project.md)、[kamp 交付	不改	P0 的历史叙述
+-	PS	plans/kamp-target-scope.md	7	本文只定义范围，不分配里程碑与任务编号，也不表示 0.2 起的任何条目已经批准实施。0.1 随立项实例化：里程碑、任务、推进队列与阶段门以 	不改	先例各项目的同一句都没有改
+-	P	plans/kamp-target-scope.md	72	1. **立项只实例化 0.1**（负责人已定，Q-N1，2026-12-23）。立项 ADR 与立项 PR 建计划、状态页与 0.1 的任	不改	立项时的叙述
+-	PS	plans/kamp-target-scope.md	176	- **要问的题**：Q-C8 的后一半，首测用哪块 Pi 5、什么时候测，登在 [0.1 阶段状态](../progress/projec	不改	OD-W05 登在哪里：链接到指向页，再到台账，仍可达
+-	PS	plans/kamp-target-scope.md	1047	| Q-C8 的前一半：三维的性能要求定多少 | 照提案的三条，现在就登记为正式要求 | 2026-12-25 答（OD-W23，[计划变更	不改	同上
+-	PS	plans/kamp-target-scope.md	1088	- **三维在 0.1 就测**。kamp 能拿来请求重议 GPU 的只有这份数据，越晚知道，返工越多。性能要求已定，见 [负责人已定的](	不改	同上
+-	PS	plans/kamp-target-scope.md	1116	要负责人定、还没有答的题共 12 道，都是 Q-C；Q-C1 已在 2026-12-23 答，Q-C8 的前一半已在 2026-12-25 	不改	同上
+-	PS	plans/kamp-target-scope.md	1168	- **kyklo** 已在 2026-12-25 立项（[ADR-0126](../docs/decisions/0126-kyklo-p	不改	所链的“发现登记”锚点留下
+-	P	plans/kamp-target-scope.md	1058	| 启动时另立项目（ADR-0029 决策 5；是已采纳的条文，ADR 的依据一行没有把它单列为负责人的选择） | `koine@7e52f	不改	钉住提交的引文与立项时的叙述
+-	LP	plans/kamp-target-scope.md	861	| koine-1 | koine | 请 | 分界 ADR 的编号；修订版标签（如 `v0.7.1`）的文法；kamp 以后把任务状态切换	不改，登发现	切换之后不成立：“kamp 以后把任务状态切换到台账时……请 koine 到时安排”已办，末格“状态照旧手写在状态页”不再是退路。不在任务行所列页面，属 kamp 的目标全集：告知 kamp 的项目会话，由它随下一次改这一页时改
+-	L	docs/research/kamp-target/z-engineering.md	988	- koine-1：立项登记、分界 ADR 的编号；kamp 的页与 koine 对应页的分界（ADR-0058 决策 5），例如 IF-2	不改，登发现	同上一行的研究底稿（“另有一件不急：……kamp 以后切换过去时……”）；研究文档与目标全集不一致时以目标全集为准，同一条里带过即可
+-	-	docs/research/kamp-target/z-engineering.md	2179	| koine-1 | 分界 ADR 的编号；修订版标签的文法（Z02、Z04、Z12、Z15）；以后切换到台账时改 atlas 的代码（Z	不改，登发现	同上（“不切换台账时，任务状态照旧手写”）
+-	L	atlas/README.md	1318	    without a row, kamp today, are in git alone and are not judged, an	不改，登发现	批 1 加行之后就不成立（kamp 有了行，它的号从此要核）。`atlas/` 不在任务行所列页面：登发现，由 atlas 的任务改为不点名
+-	L	atlas/ci/ledger-refs.ts	29	//   A project without a row (kamp until its cutover) has its numbers 	不改，登发现	代码注释，同上：批 1 之后 kamp 已有行
+-	L	atlas/ci/ledger-refs.ts	120	 * lease of a project that has never been on it (kamp), whose numbers 	不改，登发现	代码注释，同上
+-	L	tools/skills/koine-plan-change/SKILL.md	17	9. 依赖图：照本项目交付计划“护栏”一节的护栏 9 由抽取器检查，推送后读 PR 上作业 `extractor` 的日志（“stage c	不改，登发现	举 `plans/kamp.md` 的“活动位核对”作未切换项目怎样核对的例子，切换之后落空；任务行只点了本页的括注，这一处与下一行合登一条发现
+-	L	tools/skills/koine-record/SKILL.md	12	4. 记录写好后改阶段状态页：该任务的一行与“下一步”（限长与投影见第 1 步链接的那一节的 TS-19、TS-17，各项目的读法见 [`t	不改，登发现	同上的例子；这一页不在任务行所列页面
+-	L	atlas/README.md	852	  A repository-only project's style (kamp, krino, kyklo) is used only 	不改	讲项目键表的行，与台账无关
+-	L	atlas/ledger/import/importer.ts	316	 * kamp by its TS-18 cell of 读法表, which reads as krino's and, once swi	不改	讲导入时的读法，写的就是切换前后两种
+-	L	tools/skills/koine-line/SKILL.md	1	推进 casξ 的阶段任务（krepi、kalyx、kosmo、kyto、kamp、krino、kyklo 或 koine，任务会话或项目会	不改	讲两种写法，不说 kamp 是哪一种
+-	L	plans/koine.md	85	| 0.4 | 以任务为中心的实时看板 | 8 个里程碑、25 个任务：推进命令与签名回答的引用写法、每批代理数、旧规则的收口与公开之后的文	不改	版本表写 0.4 的内容：kamp 接入台账
+-	L	plans/koine.md	148	- **其他各项目**（[读法表](../docs/governance/task-scoping.md#读法表) 中 koine 以外的各	不改	“在 0.4 由 `koine/0.4/C00/T00` 切换……见 kamp 交付计划”：切换之后仍成立，所链的一节写了切换
+-	L	plans/koine-0.3.md	29、31	-	不改	已关闭的 0.3 的阶段门：写的是过门那天 kamp 没有切换
+-	L	plans/koine-0.4.md	3、30、32、52、69、151、162、175、188、248、249、255、259、282、306、308	-	不改	本版计划讲 kamp 的接入；任务行与判据不改。事项表“在那之前 kamp 照旧手写状态页，ADR 号由 koine 代领”限定在切换之前，仍成立
+-	L	plans/koine-target-scope.md	3、13、28、129、149、224、227、228、229	-	不改	目标全集写 kamp 在 0.4 切换，仍成立
+-	S	docs/proposals/kamp-boundary.md	20	- **依据**：Q-N3（第一问：由 kamp 起草；第二问：拆成两份时，第一份先合入算满足 kalyx 0.7 的前提）、Q-N4（图上	不改	所链的“已决定”锚点留下
+-	S	docs/research/kamp-target/s-surfaces-3d.md	1556	- Pi 5 一块。用哪一块、什么时候测，见 [0.1 阶段状态](../../../progress/projects/kamp-0.1.	不改	链接照旧可达
+-	S	docs/research/kamp-target/z-engineering.md	1613	**0.1 首测的清单。** 计时的有 [F14](f-render-2d.md#f14-命令预算图层缓存与局部重画) 的六个场景：1、4、	不改	同上
+-	S	plans/kyklo-target-scope.md	1882	负责人 2026-12-24（UTC）又对 kamp 答了七题，都管到 kyklo，本文写作“负责人 2026-12-24 已答”。koin	不改	钉住提交的引文
+-	S	plans/kyklo-target-scope.md	163	| 分界 ADR | kamp 0.1 起草 → 会签 → 负责人批准 | 0.4 要它已合入；kalyx 0.7 的实例化也要它 | 稿子	不改	钉住提交的引文与链接，仍可达
+-	LS	progress/history/**	63 行	-	不改	已合并的记录不重写；所链的锚点都留下
+-	LS	progress/data/**	25 行	-	不改	冻结的数据文件
+-	LS	atlas/tests/**	23 行	-	不改	合成的测试样例与用例；其中 `atlas/tests/ci/ledger-refs.test.ts` 一例的名字写“kamp until its cutover”，随 `atlas/ci/ledger-refs.ts` 的注释一起改

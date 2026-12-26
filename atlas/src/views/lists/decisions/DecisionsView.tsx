@@ -1,7 +1,8 @@
-// /decisions: owner decisions (待负责人决定, OD-…) of every project — open first, then decided,
+// /decisions (待你决定): on top what waits for the owner now, as the ledger has it (views/overview/LiveAsks.tsx; not on a
+// past day). Below 决定清单, the owner decisions (待负责人决定, OD-…) of every project — open first, then decided,
 // with what concluded each one (ADRs and records), the tasks it holds back, and the recommendation
 // on the table. Filters (state, project, how it was decided, text) and grouping live in the URL.
-// Few rows (tens), long Chinese text: cards on every screen size, grouped, no virtualization.
+// Long Chinese text: cards on every screen size, grouped, no virtualization.
 
 import { ArrowUpRight, CircleCheck, Group, Hourglass, MessageCircleQuestionMark } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -25,6 +26,7 @@ import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { useAtlasAt } from '@/views/atlasAt';
+import { LiveAsks } from '@/views/overview/LiveAsks';
 import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
@@ -153,16 +155,24 @@ export default function DecisionsView() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title="待决事项"
-        description="各状态页「待负责人决定」表中的事项：仍待决定的排在前面，已决定的列出作出决定的 ADR 或记录。“涉及”与“推荐默认与决定前的处理”取自原表。"
-        eyebrow={
-          <span className="tabular" data-testid="od-count">
+        title="待你决定"
+        description={asOf ? '各项目提给你的决定。' : '上面是现在等你的事，随台账更新；下面是各项目提给你的全部决定。'}
+        className="pb-1"
+      />
+      {!asOf && <LiveAsks title="现在等你的" whole />}
+
+      <header className={cn('min-w-0', !asOf && 'mt-4 border-t border-line pt-5')}>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-[15px] font-semibold text-ink-1">决定清单</h2>
+          <span className="tabular text-xs text-ink-3" data-testid="od-count">
             显示 {filtered.length} / {all.length} 项 · 待决定 {counts.open} · 已决定 {counts.decided}
             {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
           </span>
-        }
-        className="pb-1"
-      />
+        </div>
+        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
+          各状态页「待负责人决定」表中的事项：仍待决定的排在前面，已决定的列出作出决定的 ADR 或记录。“涉及”与“推荐默认与决定前的处理”取自原表。
+        </p>
+      </header>
 
       <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="od-projects">
         {byProjectSummary.map(([p, s]) => {
@@ -227,10 +237,10 @@ export default function DecisionsView() {
         <div className="flex min-w-0 flex-col gap-6" data-testid="od-list">
           {groups.map(([k, rows]) => (
             <section key={k} className="flex min-w-0 flex-col gap-2.5" aria-label={groupTitleText(group, k)}>
-              <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink-1">
+              <h3 className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink-1">
                 <GroupTitle group={group} k={k} />
                 <span className="tabular text-xs font-normal text-ink-3">{rows.length}</span>
-              </h2>
+              </h3>
               <div className="grid min-w-0 gap-2.5 lg:grid-cols-2">
                 <AnimatePresence initial={false}>
                   {rows.map(r => (

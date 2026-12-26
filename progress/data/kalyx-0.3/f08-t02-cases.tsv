@@ -1,0 +1,44 @@
+case	criterion	finding	source	expression	bindings	precision	before	after	note
+E01	D3	CD-235	正文	piecewise(x > 1, log(1/x), log(x + 2))	x=0	53	DivisionByZero	log 2	选中的一支是 log 2；研究版约 18 万单位，超过默认的 max_work
+E02	D3	CD-235	补记 2026-12-25	piecewise(defined(piecewise(and(t > 0, log(x) == 0), 1, 2)), 3, 4)	x=0;t=-1	53	4	3	and 有一项为假
+E03	D3	CD-235	补记 2026-12-26	piecewise(defined(1/x), asin(1/(x + 1)), log(1/(x - y)))	x=2;y=2	53	DivisionByZero	asin(1/3)	piecewise 自己造的定义域条件；研究版约 38 万单位
+E04	D3	CD-238	正文	piecewise(1/(x - 1) == 1/(x - 1), 1, 2)	x=1	53	1	DivisionByZero	两边是同一项，没有值
+E05	D3	CD-238	正文	piecewise(1/(x - 1) <= 1/(x - 1), 1, 2)	x=1	53	1	DivisionByZero	同上
+E06	D3	CD-238	正文	piecewise(1/(x - 1) >= 1/(x - 1), 1, 2)	x=1	53	1	DivisionByZero	同上
+E07	D3	CD-238	正文	piecewise(1/(x - 1) == 2/(2*x - 2), 1, 2)	x=1	53	1	DivisionByZero	化简后是同一项
+E08	D3	CD-238	正文	piecewise(defined(piecewise(log(x) == log(x), 1, 2)), 3, 4)	x=0	53	3	4	写在 defined 里
+E09	D3	CD-239	正文	piecewise(x > 0, 1, 2)	x=i	53	2	OutsideDomain	不是实数
+E10	D3	CD-239	正文	piecewise(not(x > 0), 1, 2)	x=i	53	1	OutsideDomain	没有定义的 not 仍没有定义
+E11	D3	CD-239	正文	piecewise(defined(piecewise(x > 0, 1, 2)), 10, 20)	x=i	53	10	20	写在 defined 里
+E12	D3	CD-238	正文（对照）	piecewise(1/(x - 1) > 2, 1, 2)	x=1	53	DivisionByZero	DivisionByZero	原来就对，不得变
+E13	D3	CD-239	处置建议（对照）	piecewise(and(is_real(x), x > 0), 1, 2)	x=i	53	2	2	原来就对，不得变成报错
+S01	D3	-	形状：同一项自比而没有绑定	piecewise(x == x, 1, 2)	-	53	1	UnknownSymbol	-
+S02	D3	-	形状：同一项自比而没有绑定	piecewise(defined(piecewise(x == x, 1, 2)), 3, 4)	-	53	3	UnknownSymbol	defined 不接住没有绑定
+S03	D3	-	形状：条件里有一阶以上的 derivative	piecewise(derivative(exp(x), x, 1) > 0, 1, 2)	x=1	53	Unsupported	Undecided	单独一个比较
+S04	D3	-	形状：条件里有一阶以上的 derivative	piecewise(is_real(derivative(exp(x), x, 1)), 1, 2)	x=1	53	Unsupported	Undecided	谓词
+S05	D3	-	形状：条件里有一阶以上的 derivative	piecewise(and(derivative(exp(x), x, 1) > 0, t > 0), 1, 2)	x=1;t=1	53	Unsupported	Undecided	别的项为真，定不了
+S06	D3	-	形状：条件里有一阶以上的 derivative	piecewise(and(derivative(exp(x), x, 1) > 0, t > 0), 1, 2)	x=1;t=-1	53	2	2	别的项为假，原来就对
+S07	D3	-	形状：x = exp(log(-2)) 的大小比较	piecewise(x > 0, 1, 2)	x=exp(log(-2))	53	2	Undecided	真值是 -2，证明不了是实数；研究版约 1,963 万单位
+S08	D3	-	形状：x = exp(log(-2)) 的大小比较	piecewise(or(x > 0, t > 0), 1, 2)	x=exp(log(-2));t=1	53	1	1	别的项为真
+K01	D1	-	-	piecewise(and(t > 0, log(x) == 0), 1, 2)	x=0;t=-1	53	OutsideDomain	2	没有值的一项按规范次序在前
+K02	D1	-	-	piecewise(or(t > 0, log(x) == 0), 1, 2)	x=0;t=1	53	OutsideDomain	1	or
+K03	D1	-	-	piecewise(defined(piecewise(or(t > 0, log(x) == 0), 1, 2)), 3, 4)	x=0;t=1	53	4	3	or 写在 defined 里
+K04	D1	-	-	piecewise(not(and(t > 0, log(x) == 0)), 1, 2)	x=0;t=-1	53	OutsideDomain	1	not 套 and
+K05	D1	-	-	piecewise(and(t > 0, 1/x > 0), 1, 2)	x=0;t=1	53	DivisionByZero	DivisionByZero	别的项为真，报没有值那一项的错
+K06	D1	-	-	piecewise(and(derivative(exp(x), x, 1) > 0, 1/t > 0), 1, 2)	x=1;t=0	53	DivisionByZero	Undecided	一项拿不准、一项没有值
+K07	D1	-	-	piecewise(or(exp(x) > 0, defined(1/x)), 1, 2)	x=1/2	bits: 24; rounding: nearest; abs: 0; rel: 1/8388608; guards: 16..64; iterations: 1	IterationLimit	1	到了迭代上限的一项在前，别的项为真
+K08	D1	-	-	piecewise(and(a > 0, b > 0), 1, 2)	b=-1	53	UnknownSymbol	UnknownSymbol	没有绑定不是没有值：照规范次序，先碰到就报
+K09	D1	-	-	piecewise(and(a > 0, b > 0), 1, 2)	a=-1	53	2	2	同上，能定的一项在前
+K10	D1	-	-	piecewise(and(1/y == 0, log(x) == 0), 1, 2)	x=0;y=0	53	DivisionByZero	DivisionByZero	两项各有各的错，报规范次序在前的
+K11	D1	-	-	piecewise(and(x == x, y > 0), 1, 2)	y=-1	53	2	UnknownSymbol	自比也要绑定，没有绑定的一项在前；会话与随机对照都碰不到，单列
+K12	D1	-	-	piecewise(or(exp(x) > 0, y > 1/3), 1, 2)	x=1/2;y=1/3 + 10^(-18)	bits: 24; rounding: nearest; abs: 0; rel: 1/8388608; guards: 16..64; iterations: 1	IterationLimit	IterationLimit	迭代上限在拿不准之前：不为后一项加精度，答不出
+C01	D2	-	-	piecewise(1/(x - 1) != 1/(x - 1), 1, 2)	x=1	53	2	DivisionByZero	其余三种关系的一种
+C02	D2	-	-	piecewise(1/(x - 1) < 1/(x - 1), 1, 2)	x=2	53	2	2	有值时照关系定
+C03	D2	-	-	piecewise(x <= x, 1, 2)	x=i	53	1	OutsideDomain	同一项自比，不是实数
+C04	D2	-	-	piecewise(x == x, 1, 2)	x=i	53	1	1	相等不要求实数
+C05	D2	-	-	piecewise(1 + i < 2 + i, 1, 2)	-	53	1	OutsideDomain	两边不是实数而差是实数
+C06	D2	-	-	piecewise(x > 0, 1, 2)	x=([-2, -1], [-1, 1])	53	2	Undecided	球里有实数也有非实数
+C07	D2	-	-	piecewise(x > 0, 1, 2)	x=([1, 2], [1, 2])	53	2	OutsideDomain	整个球都不是实数
+C08	D2	-	-	piecewise(or(x > 0, x == i), 1, 2)	x=i	53	1	1	大小比较没有值，别的项为真
+N01	D4	-	-	piecewise(not(and(C, x < k)), 1, 2)，C 自 x > 0（第 0 层）起逐层套，k 为层号	x=1/2;y=1	24	1–62 层有答案，63 层 ResourceLimit(max_depth)	1–62 层有答案，63 层 ResourceLimit(max_depth)	每层占 2 级深度；另在 max_depth 2048 下套 300 层，有答案
+N02	D4	-	-	piecewise(and(defined(E), y > 0), x + k, 2)，E 自 1/x（第 0 层）起逐层套，k 为层号	x=1/2;y=1	24	1–41 层有答案，42 层 ResourceLimit(max_depth)	1–41 层有答案，42 层 ResourceLimit(max_depth)	每层占 3 级深度；改前的调试构建在 2 MiB 栈上 38–41 层栈溢出（在 kalyx#265 合入之前的树上量，主线程）；另在 max_depth 2048 下套 300 层，有答案

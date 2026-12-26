@@ -39,3 +39,8 @@ vectors/terminal_session.tsv	line_306	kalyx/0.3/F06/T00	-	lo = -inf\n	`Unsupport
 vectors/terminal_session.tsv	line_307	kalyx/0.3/F06/T00	-	hi = 2\n	`Unsupported`（操作不在分派表）	CD-184	-
 vectors/terminal_session.tsv	line_308	kalyx/0.3/F06/T00	-	(-inf, 2]\n	上游未交付，未重放	CD-184	-
 vectors/terminal_session.tsv	line_309	kalyx/0.3/F06/T00	-	line 309: typed objects are not scalar expressions\n	`Unsupported`（操作不在分派表）	CD-184	-
+vectors/integration_tests.tsv	environment::sessions::boundaries::capped_evaluations_are_values_and_states_of_their_records	kalyx/0.3/F05/T01	-	`model-at`、`nl-*`、`ivp-*` 等命令的值与状态	没有重放：这些命令 0.6 才有	CD-136	-
+vectors/integration_tests.tsv	environment::sessions::boundaries::rational_function_bindings_keep_source_holes_through_reuse	kalyx/0.3/F05/T01	c1	`simplify f` 报 `UnsupportedSymbolic`	得 `1 + x + 0*(-1 + x)^(-1)`，条件留在项里	-	-
+vectors/integration_tests.tsv	environment::sessions::boundaries::rational_function_bindings_keep_source_holes_through_reuse	kalyx/0.3/F05/T01	-	`f` 由 `cancel` 取得，重定义 10 次也用 `cancel`	没有 `cancel`，改用 `rat-diff`，值与条件相同	CD-136	-
+vectors/integration_tests.tsv	environment::sessions::examples::ex4_rational_function_bindings_keep_their_excluded_points	kalyx/0.3/F05/T01	c1	`simplify f` 报 `UnsupportedSymbolic`	得 `1 + x + 0*(-1 + x)^(-1)`，条件留在项里	-	-
+vectors/integration_tests.tsv	environment::sessions::examples::ex4_rational_function_bindings_keep_their_excluded_points	kalyx/0.3/F05/T01	-	`f` 由 `cancel` 取得	没有 `cancel`，改用 `rat-diff`，值与条件相同	CD-136	-
