@@ -1,6 +1,6 @@
 path	prs	change
 framework/math-model/src/presentation/edit.rs	1	新文件：由编辑结构造呈现树
-framework/math-model/src/presentation/edit/tests.rs	1	新文件：逐种情形的用例
+framework/math-model/src/presentation/edit/tests.rs	1	新文件：逐种情形的用例；B-04
 framework/math-model/src/presentation.rs	1	模块；说明里点名新构造
 framework/math-model/src/presentation/from_tree.rs	1	三个小函数给新文件共用
 framework/math-model/src/parse.rs	1;3	缺少的节点记下缺哪一种（D2）；运算树的探针（D4）
@@ -52,7 +52,7 @@ framework/sdk/tests/frame_clock_dual_backend.rs	2	M-13
 display/server-host/src/config.rs	2	新文件：服务器的配置（UD-156）
 display/server-host/src/lib.rs	2	模块
 display/server-host/src/main.rs	2	调用它
-display/server-host/tests/d2_nested_conformance.rs	2	M-14
+display/server-host/tests/d2_nested_conformance.rs	2	M-14、M-15
 framework/ui/src/layout.rs	3	limit 可以写不止一个；与 kosmo/0.3/F06/T01 的 PR 3 同改
 framework/ui/src/layout/tests.rs	3	用例
 framework/controls/src/flex.rs	3	同上
@@ -65,7 +65,7 @@ framework/math-model/src/display.rs	3	错误位置照线性文字数
 framework/math-kalyx/src/output.rs	3	同上
 framework/math-kalyx/src/span.rs	3	同上
 desktop/calc/src/app.rs	3	输入行、粘贴、提示、记录；与 kosmo/0.3/F06/T01 同改
-desktop/calc/src/app/tests.rs	3	B-05、B-06、P-04
+desktop/calc/src/app/tests.rs	3	B-05、B-06、P-04、M-17
 desktop/calc/src/app/clipboard_tests.rs	3	P-01 至 P-03、K-06
 desktop/calc/src/entry.rs	3	一帧的数与编译时断言
 desktop/calc/src/lib.rs	3	记录的格式、键
@@ -86,6 +86,7 @@ desktop/kosmo/tests/two_dimensional_input_call_relations.rs	3	新测试二进制
 desktop/kosmo/tests/scripts/two-dimensional-input.script	3	S-01
 desktop/kosmo/tests/data/two-dimensional-input.*	3	S-01 的记录与像素
 desktop/kosmo/tests/structured_results.rs	3	S-01；脚本的键；错误位置
+desktop/kosmo/tests/shell_support/mod.rs	3	S-01 与 S-02 共用的跑脚本的函数
 desktop/kosmo/tests/scripts/structured-factorization.script	3	K-01
 desktop/kosmo/tests/scripts/structured-roots.script	3	K-02
 desktop/kosmo/tests/scripts/two-dimensional-eval.script	3	K-03

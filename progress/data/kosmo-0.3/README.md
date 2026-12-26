@@ -62,4 +62,4 @@
 | [f08-t02-tests.tsv](f08-t02-tests.tsv) | 同一记录的附表，D3 的对照：`framework` 默认测试的每个测试二进制与每个 crate 的文档测试，拆开前后各跑多少用例 | `crate`、`target`、`tests_before`、`tests_after`、`ignored_before`、`ignored_after`、`result` | 由两次 main 运行（51661999981 与 51672722759）的日志算出，不再改，共 150 行；`target` 是 Cargo 印出的目标，文档测试有第二段的 crate 多一行；`result` 为 `相同` 时用例名、用例数与忽略数都一样 |
 | [f03-t01-readings.tsv](f03-t01-readings.tsv) | `kosmo/0.3/F03/T01` [开工记录](../../history/kosmo/2026-12-26-f03-t01-start.md) 的附表：D1–D6 各条怎样读、怎样数，以及开工时要定的几处 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 51 行；`reading_id` 只在本表内有效；`criterion` 为 `-` 的 5 行不属某一条判据 |
 | [f03-t01-cases.tsv](f03-t01-cases.tsv) | 同一记录的附表：8 张像素金样，与其余判据的用例放在哪里 | `case_id`、`criterion`、`where`、`content` | 随该记录冻结，不再改，共 51 行；`G` 是金样，`T` 是穷举，`M` 是移动、命令与两处后端的用例，`S` 是 D4 的脚本与调用关系，`A` 是描述，`B` 是界与高度，`P` 是粘贴与编辑，`K` 是要补右键的脚本；`where` 相对 kosmo 的仓库根 |
-| [f03-t01-files.tsv](f03-t01-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 117 行；列的写法同 `f02-t01-files.tsv` |
+| [f03-t01-files.tsv](f03-t01-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 118 行；列的写法同 `f02-t01-files.tsv` |
