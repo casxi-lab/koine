@@ -98,7 +98,7 @@
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F08/T02 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-26-f08-t02-start](../../progress/history/kalyx/2026-12-26-f08-t02-start.md) |
+| kalyx/0.3/F08/T02 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2026-12-26-f08-t02-start](../../progress/history/kalyx/2026-12-26-f08-t02-start.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
