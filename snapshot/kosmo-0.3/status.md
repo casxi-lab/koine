@@ -12,7 +12,7 @@
 | kosmo/0.3/F02 | COMPLETE | PASS | 看到二维的结果；6 个任务；T00–T05 COMPLETE |
 | kosmo/0.3/F03 | IN PROGRESS | NOT RUN | 二维地键入式子，看到错在哪里；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | 能从模板面板与函数目录插入写法；1 个任务 |
-| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | 能翻看、引用、清除历史，也能撤销；2 个任务；T00 COMPLETE |
+| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | 能翻看、引用、清除历史，也能撤销；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE |
 | kosmo/0.3/F07 | PLANNED | NOT RUN | 能看到近似值、定义函数、写列表；5 个任务 |
 | kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；3 个任务；T00、T02 COMPLETE |
@@ -41,7 +41,7 @@
 | kosmo/0.3/F03/T02 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-26-f03-t02-start](../../progress/history/kosmo/2026-12-26-f03-t02-start.md) |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
-| kosmo/0.3/F05/T01 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F05/T01 | IN PROGRESS | NOT RUN | [2026-12-26-f05-t01-start](../../progress/history/kosmo/2026-12-26-f05-t01-start.md) |
 | kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-26-f06-t01-close](../../progress/history/kosmo/2026-12-26-f06-t01-close.md) |
 | kosmo/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
