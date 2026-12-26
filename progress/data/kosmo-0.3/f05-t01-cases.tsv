@@ -24,7 +24,7 @@ O-11	D2	desktop/calc/src/app/tests.rs	引用读不回的结果时该项置灰并
 O-12	D2	desktop/calc/src/app/tests.rs	引用 log(x-1)*0 一类带条件的结果时，输入行下面写明条件没有放进来（UD-187）
 O-13	D2	desktop/calc/tests/history.rs	选中一条时打字与粘贴：焦点回到输入行，字符不丢
 O-14	D2	desktop/calc/tests/history.rs	选中一条时翻页，照读法表“翻页”；菜单的滚动项相同
-O-15	D2	desktop/calc/tests/history.rs	同一轮里几个键：“下、Enter”“1、Backspace”“Ctrl+]、Enter”，照读法表
+O-15	D2	desktop/calc/tests/history.rs	同一轮里几个键，照读法表的各例；另把“下、上、Enter、Shift+Enter、Backspace、1”六个键的全部长 3 的序列各放在一轮里与分三轮里比，结果相同；做不到相同的列出来并写明原因（例如翻页之后按下，看得见的第一条要等排过才知道）
 C-01	D3	desktop/calc/src/app/tests.rs	功能页的表 7 × 2：逐格造出前提，再做一遍，十四格都能用
 C-02	D3	desktop/calc/src/app/tests.rs	取消键：最近一组未结束的每个作业
 C-03	D3	desktop/calc/src/app/tests.rs	取消键：没有最近一组时，在跑的补算与等着的补算
