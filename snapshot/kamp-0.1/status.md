@@ -29,7 +29,7 @@
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-e00-t00-close](../../progress/history/kamp/2026-12-23-e00-t00-close.md) |
 | kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-e00-t01-close](../../progress/history/kamp/2026-12-24-e00-t01-close.md) |
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-e00-t02-close](../../progress/history/kamp/2026-12-24-e00-t02-close.md) |
-| kamp/0.1/E01/T00 | PLANNED | NOT RUN | 批 1（ready） |
+| kamp/0.1/E01/T00 | PLANNED | NOT RUN | 批 1（recording） |
 | kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-p00-t00-close](../../progress/history/kamp/2026-12-24-p00-t00-close.md) |
 | kamp/0.1/P01/T00 | COMPLETE | QUALIFIED | D1–D6 勾选；批 4；[2026-12-25-p01-t00-close](../../progress/history/kamp/2026-12-25-p01-t00-close.md) |
 
