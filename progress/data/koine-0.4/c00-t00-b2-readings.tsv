@@ -1,0 +1,108 @@
+part	item	value
+read	base	ff79f2afebc2437617477eccee8176d2f3cb66d7
+read	cutover	d17a6a30e9cc535a5e37e05d994fd7cf5f2d4e9e
+read	snapshot/kamp-0.1 (git tree, the same in the three exports)	5f3cd692b0f24a614d4f40141633148e0e49e9b2
+export	shadow: commit	3a03431ba6581c93a2f73ccd4a6da775702e9dca
+export	shadow: seq	14817
+export	projection, rollback: commit	cd0135c186507be0f0f7a2d968f32441ffce2ac2
+export	projection, rollback: seq	14822
+export	rehearsal 1-6: commit	79e911dfedba454c04ba07b9631497d0f86be398
+export	rehearsal 1-6: seq	14835
+count	shadow: values a side	8316
+count	shadow: differences	0
+count	projection: values a side	2321
+count	projection: differences	0
+count	projection: left out by wording	57
+count	projection: of these, different	4
+report	readings/shadow-ff79f2af-3a03431b.json	8602682542c9d0561908f3efe0b8200d733ccd82107dd908c0e2fdf0c116a516
+report	readings/shadow-ff79f2af-3a03431b.json.page.txt	1cb60022edf8ed2be424d790165e8bbcd8e3e52b9cf7dd1489cf2bfb7160e157
+report	readings/shadow-ff79f2af-3a03431b.json.export.txt	1cb60022edf8ed2be424d790165e8bbcd8e3e52b9cf7dd1489cf2bfb7160e157
+report	readings/shadow-ff79f2af-3a03431b.meta	79d218e26239999ed6d142c6978be9d44055754d23b60469ae68f5486fc45b96
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/SHA256SUMS	45ee36fd5aa9b767c6abdc67dff0f2c01e2666f3d94e47360ae8c19c7d49739b
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/before.txt	621a609a1a9251c908deb6b034f936fe921fb2ab9a7f1e9e365a73ad418064d9
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/after.txt	621a609a1a9251c908deb6b034f936fe921fb2ab9a7f1e9e365a73ad418064d9
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/next.tsv	a65237f9f167ac531b9f27ccd206c3e5b423e315d2e4c85c96016334793728e0
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/worded.tsv	6c3f9b123733117d33a6716a8912fdaedf8b7aa6d871a5330cd7f8837caef7cc
+report	readings/projection-ff79f2af-d17a6a30-cd0135c1/selftest.txt	20c6b59a406a65d5ed5d9b3a533db0020d07943d8f6195105a0a6d0584a9f633
+report	readings/left-out-formal.tsv	736589dceba201c6157e03b3aab88c8d80a708419cb45f57c508625cbf89cbf4
+report	readings/p0-against-head.txt	339ae00a4f8a7711c85de180f13474459b2436bcf129be91d578433513243c42
+report	readings/rollback-d17a6a30/meta.txt	ad28f594344862dd45866833677ad6306ef739f19b164525ff154d7352d63db3
+report	readings/rollback-d17a6a30/rollback.patch	b63f746987c7232d69bb0af96a971acfd0cf88db3580526f2be13b1e6a593cb0
+report	readings/rollback-d17a6a30/revert.patch	8b30838afe133fdee986b98729fc2161ba42d057be58a97f71d788e4ef104830
+report	readings/extract-rollback-d17a6a30.out	38d1dd1be8bc502057b55d95460ec0155b5cab06393dd1830c3aa5e50cafd778
+report	logs/formal/rollback-tests.out	56bb62cfb9494657962b29e84545ac929ab23f4cf4436f3bf433da9a38bf2712
+report	rehearsal/runs/formal/r5-checkpoint.run1/steps.tsv	dceb4e8ce430bdf06ca9c5e0133752395ca4a15cfd111470b1baf07cf56e1bcc
+report	rehearsal/runs/formal/r5-checkpoint.run1/vitest-4.out	d1bb40a0a27db44d3d4a10ab9ff3468b175158d7741fcd40152fde14876347ed
+report	rehearsal/runs/formal/r5-checkpoint.run2/steps.tsv	8d8e2556c144d92a562a26562348a1ce124470712bfbe74d34d847e9022279be
+report	rehearsal/runs/formal/r5-checkpoint.run2/vitest-2.out	b2b30828cfdebab7a668440c8097e51838ef935843def0e71c96559e24d4989d
+report	rehearsal/runs/formal/r5-load.run2.tsv	99f5b0fb41b7ac7a3191e676a503fd7a6b2a7e99f45a9eed42383fcf382c520e
+report	rehearsal/runs/formal/r5-load.tsv	d4cf50a35933ecba5f65050bdd661466e3e011fa158882d98952d5b22415c673
+report	rehearsal/runs/formal/r5-checkpoint/steps.tsv	da763c8a46886ab0da729d997bf69829e91cee3b525717e3d3d720f58e669bd4
+fifth	run 1	2 workers; ended 2026-12-26T15:49:10Z; 1 test failed: checkout-readers.test.ts "the list without one row" 72267 ms (limit 60000 ms); test-times.test.ts "though files run at once" 1937 ms; load not sampled
+fifth	withdrawn	2 workers; started 2026-12-26T16:53:40Z, stopped after 15 s; typecheck only, no test ran
+fifth	run 2	1 worker by VITEST_MAX_WORKERS; ended 2026-12-26T19:26:57Z; 1 test failed: test-times.test.ts "though files run at once" (inner limit 5000 ms); checkout-readers.test.ts "the list without one row" 36262 ms; 161 samples: pressure 1 10, 2 151, 4 0; swap 5.6-8.2 GB; load 1 min 10-38
+fifth	run 3	1 worker by --maxWorkers; ended 2026-12-26T20:17:39Z; passed; checkout-readers.test.ts "the list without one row" 23158 ms; test-times.test.ts "though files run at once" 864 ms; 96 samples: pressure 1 5, 2 91, 4 0; swap 6.0-8.8 GB; load 1 min 5-26
+fifth	merged tree, the same in the three runs	bf8fd9a3a3e3
+report	rehearsal/list.md	52e62adbac301c7f6419bd075f0f22f499346cea1c26b2bcb7e08b91c8c9fc68
+report	rehearsal/logs/run.log	c9526f11e5f7722f009980f14085065664a7dbfc6263f3410bcc71ad89a0da6f
+report	rehearsal/readings/write-state.json	a7f2d96638ec02f91f803f5960a29963ac0174b9f3b9a5d1762b57c58fcfc584
+report	rehearsal/readings/check-state.json	04de4f07ec41b74c703287da56e3798797a0b5c629d8765b6915e1c5172050c7
+report	rehearsal/runs/formal/prs.json	7d83bb2da65ae1445062e1c454e44875db85c6827ae2c73bdea7a651342fd3b4
+report	rehearsal/runs/formal/runs.tsv	70d14b0f791a05f5bbb8c01b47133e265c037f8740a06a5eb7914277a98764b9
+report	rehearsal/runs/formal/results.txt	796723e618e496f523ddda3e2309948fe33bfb683ba3b354fd46cba321647708
+rehearsal	r2-single	54182c84f1b18807d9bf855219622b279aebbd05 expect pass: ok; scope records check 0; errors 0
+rehearsal	r2-single: steps.tsv	25070444d387ead865756c3b260b285dd4accd502549905f312782d5e2a56d33
+rehearsal	r3-close	2487159ba22274d2bbfecc03a0865838d20062e5 expect pass: ok; scope records check 0; errors 0
+rehearsal	r3-close: steps.tsv	2973f25eae94b026bbcb0402141486a4b4c3509d587a12739fab6283a4f0d10c
+rehearsal	r4-decision	d7c81c7e68729cd7db8e6f7a15f5374820bbfd2b expect pass: ok; scope records check 0; errors 0
+rehearsal	r4-decision: steps.tsv	ea20a21f6d829a3ccac69a9c06ae91cc9ef8a9f8be43c3470c65ea96bc7f89f8
+rehearsal	r5-checkpoint	a05625a65edf378584239823b4b89072bafd6b98 expect pass: ok; scope full check 0; errors 0
+rehearsal	r5-checkpoint: steps.tsv	da763c8a46886ab0da729d997bf69829e91cee3b525717e3d3d720f58e669bd4
+rehearsal	r6-adr	4e2b6af70ad1225e89c02060c532aa3e8bc6dca7 expect pass: ok; scope full check 0; errors 0
+rehearsal	r6-adr: steps.tsv	1f0d37b3a682225cf2bd06b65c9616f8d1dca224668a3f70cb2c1e19ecc15dc7
+rehearsal	u5-unregistered	8e7e2476db480324517be19dad9af0e8cd69c145 expect only: join-dangling-ref	-	record.commit: # ids that are not entities, e.g. kamp@c#: ok; scope records check 1; errors 1
+rehearsal	u5-unregistered: steps.tsv	7e5fd92b4e69119e78f757a09165b2cb9b2fff08618c569be06b2024d2c57895
+rehearsal	x1-unleased	2d23e24b01d941415e595e7e74c458cfd39c040d expect ledger-ref-unleased: ok; scope records check 1; errors 1
+rehearsal	x1-unleased: steps.tsv	6d26d49581066e16b79374fb507f575688f5ad7f5012657cb7d0eaaa2109fb2a
+rehearsal	x2-pointer	667e19c0961471b24a1f69c46b4ec33d5393fa68 expect ledger-pointer-changed: ok; scope records check 1; errors 1
+rehearsal	x2-pointer: steps.tsv	e1bb35a4d18abea38ebe4aefcf46312abd7354f2fa75f679e182ca57b03608b3
+script	scripts/cutover.py	c58ccbf6af5a8e38bbe8dc69b28543454eb85604365c3035462f9a3a0f532dad
+script	scripts/shadow.sh	eef5cf4d12a81c31d3ec0271c7047e7a02d9a4a35470e2f9e750ad9445f5f8a1
+script	scripts/shadow-read.py	d2f1e63c718ea145dcd8a3934475507272032c6b31158b94109fa3dde65ffa16
+script	scripts/projection.sh	c5c489dc90a6522a15991e31182429237c73d1644508eb61ead0ead8e3c2a541
+script	scripts/compare_projection.py	3c138ddbe81ec2294e70171d602e0576ba1645cd913c23f9da464bc800162b46
+script	scripts/left-out.py	5fb42da3899343bc226640f3cf7382e10b1f53acab59f6a944d37653468aedf0
+script	scripts/places-check.py	e0dbe2aef8ac80b7475f15871c3ebf1ead74c4882002ff376ef5a5a54e4f1ff7
+script	scripts/rollback.sh	c7948767da4a2b6ce0c93151a096c24c41eaea70a5a35314c4cbfc8b7e3474f2
+script	scripts/revert-1693.py	0d8aeb59d67b0235e0f3ec0fdd754d388b3479f80efe80c0d0ff140d92904f95
+script	scripts/rollback-hand.py	51da9a522d012aa13d6d908e6d25098d7aad047bcaadcee4b63ccb8cbda6982b
+script	scripts/b2-formal.sh	5d5fbf7521007bf8d6169a9861b5825530c5f6fe5506b1fc6ba80c72446b957a
+script	scripts/rerun-r5.sh	7c5a18731aa79cb1f3fb295ca2c4548e556278cd53a65752a68371686a481115
+script	rehearsal/scripts/answer.py	0c026581bfd27e802a9bf3a71288239e6b0d4a82609798e9a6a36c1ec902dd1d
+script	rehearsal/scripts/ask.mjs	5e36fe62c9aae14853f4404e5cf5a18d6a5d8fec270b0e8a30648e6715e807d9
+script	rehearsal/scripts/before-cutover.py	d570e11afa865e82907be70706f4fb526221cf722c100c6ab36e6a97c2c50bad
+script	rehearsal/scripts/check-events.py	9e433d107ae160d12062273712fd96a692b0a4fffed926ab8a18ccb8d9f13910
+script	rehearsal/scripts/check-state.mts	b686555dcb3ed956871a1ead7b2f7aaaf73b11f9c47200ef79fb6ee2e54174dc
+script	rehearsal/scripts/env.sh	e7943cd030cae30624b8bcb79ca9815e1be463fc20cccc46e464e9f6bb9cabf3
+script	rehearsal/scripts/events.py	0afb3fd4a7a5d19eceb9349afaae5b3beee3bb31fad61d4e5f1ccf071b33ae92
+script	rehearsal/scripts/latency.mjs	c6b239313f4d04fe61828dc995a631cdc126a46a3fffa9057c28db8b2ef1210a
+script	rehearsal/scripts/make-koine.sh	8dcabd73308b5c073805629ac18c4ddef52909dcb0ce28dec6034a1ca0dd82c8
+script	rehearsal/scripts/make-prs.py	98c0351630493be75e4ad5eb35d8a707f64c5ebf0e636a7d09d6115bcbcd562c
+script	rehearsal/scripts/make-repo.sh	08758dd3305ca318fe11748d2b77ce5f54cb775ff1761c4e841153cd5ed1b50c
+script	rehearsal/scripts/open-decision.py	93654eef4e749f3b028e1f71e6183943ef3035380c8bbffd640a6da64e062c2c
+script	rehearsal/scripts/pg.py	4c8bbbba73d1ae6d63d17c820ac5b88aa53cf3818753a568f5841bc0507cfae1
+script	rehearsal/scripts/pick-ledger.py	6e8b1fbc4adda82334f178ac68b3185c40510c70b132da28be542a4448e1d15f
+script	rehearsal/scripts/preflight.sh	5a508ae7f957c870705440bbb0f039dc6df1bfd5945c385c1e33694a09ac6f4c
+script	rehearsal/scripts/prepare.sh	4d1d3a475483f600e5ec263ef4b3916dba92911cbc61c6711a652289797af03d
+script	rehearsal/scripts/run-7.sh	98132da98f5b6f62c4ad3fce55d405bf313dad79181ccf3c0413a39747fe180e
+script	rehearsal/scripts/run-7a.sh	b32d11b01bf89104a75fa8236a4341501436554ec302b96e6b6b51d32131c8cc
+script	rehearsal/scripts/run-7c.sh	58159a35258401293497c33f0f31b4e11cd3af762956531bdc6c5386fc589ebb
+script	rehearsal/scripts/run-pr.sh	26b1f1cf63487765424ce655297998d90a61999a2370cc6950a7c1fdc60a2595
+script	rehearsal/scripts/run-prs.sh	d96fcb89ae5cc21404b4e1e516e043f335b157a254ceb976510b4b42e96e97a3
+script	rehearsal/scripts/run.sh	dbcccedaa640a0d91e4f8199d546c268563de1a7e6decdc5b7a36ee4099e177f
+script	rehearsal/scripts/shadow-tree.mts	f6ceb36a59e710095a502dc55c5f3c58f6e653fe8aaac9ffd5c36edb2da9ffb8
+script	rehearsal/scripts/svc.mts	a5598a8df2acedb119d5715af1e478bb11f2d7765afcafcca5fcfed075dfdfe8
+script	rehearsal/scripts/svc.sh	2dfbc3f17c47db3a0fcac8afc3486092bd20152a7f58d55e86a9423046a23885
+script	rehearsal/scripts/through.py	5588883535c833a27992f2e4d3035910d2b4f63eac2d8361e12c21465d78febd
+script	rehearsal/scripts/tool.mts	95748504b227ba6eeed59cb1a7511041c7f143fafdde4d1a28b43c45c98bbf39
+script	rehearsal/scripts/write-state.mts	219bec1048cf06ad09e5be2694ca05eab9ddedecbbaa6d706a82a9cdf7f7bbf2
