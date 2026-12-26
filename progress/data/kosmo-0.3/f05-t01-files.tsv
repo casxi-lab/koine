@@ -1,0 +1,147 @@
+path	prs	change
+framework/ui/src/layout.rs	1;3	ScrollList 节点；PR 3：文字叶子的标记
+framework/ui/src/layout/tests.rs	1	ScrollList 的用例与随机用例
+framework/ui/src/layout/tests/random.rs	1	ScrollList 的用例与随机用例
+framework/ui/src/layout/tests/containers.rs	1	ScrollList 的用例与随机用例
+framework/ui/src/layout/tests/list.rs	1	新文件：ScrollList 的用例
+framework/ui/src/round.rs	1	位置写回；几个窗口显示同一棵树；用例
+framework/ui/src/round/tests/layout.rs	1	位置写回；几个窗口显示同一棵树；用例
+framework/ui/src/app.rs	1;3	位置写回的方法；PR 3：文字裁剪的说明
+framework/ui/src/access.rs	1	ScrollList 的节点，跳过的条目没有边框；用例
+framework/ui/src/access/tests/random.rs	1	ScrollList 的节点，跳过的条目没有边框；用例
+framework/ui/src/lib.rs	1	导出与说明
+framework/controls/src/lib.rs	1	状态里放列表的位置
+framework/math-controls/src/math_view.rs	1	收小界的构造方法与探针
+framework/math-controls/src/lib.rs	1	收小界的构造方法与探针
+framework/math-controls/tests/drawing.rs	1	收小界的用例
+desktop/calc/src/history.rs	1;2;3	新文件：历史列表与一条历史
+desktop/calc/src/entry.rs	1	两个上限与最大的一帧
+desktop/calc/src/app.rs	1;2;3	视图、选中、命令、菜单与面板
+desktop/calc/src/app/tests.rs	1;2;3	单元用例
+desktop/calc/src/app/clipboard_tests.rs	1;2	随条目与选中改的用例
+desktop/calc/src/part.rs	1;2	新控件、条目自己的键
+desktop/calc/src/run.rs	1;2	焦点跟着选中的一条；条目的菜单
+desktop/calc/src/lib.rs	1;2	导出、命令与键
+desktop/calc/tests/history.rs	1;2	新测试二进制：逐帧
+desktop/calc/tests/focus_nav.rs	1	上下键与滚动的用例
+desktop/calc/tests/long_results.rs	1	上下键与滚动的用例
+desktop/calc/tests/call_relations.rs	1	探针名单
+desktop/calc/tests/display_call_relations.rs	1	探针名单
+desktop/calc/tests/frame_clock_call_relations.rs	1	探针名单
+desktop/calc/tests/undo_call_relations.rs	1	探针名单
+desktop/calc/tests/grid_call_relations.rs	1	探针名单与列表的角色
+desktop/calc/tests/resubmitted_line.rs	1	条目在无障碍树里的样子
+desktop/calc/tests/data/cancel.record	1;3	期望记录与像素摘要
+desktop/calc/tests/data/cancel-server.pixels	1;3	期望记录与像素摘要
+desktop/calc/tests/data/late.record	1;3	期望记录与像素摘要
+desktop/calc/tests/data/late-server.pixels	1;3	期望记录与像素摘要
+desktop/calc/tests/data/undo.record	1;3	期望记录与像素摘要
+desktop/calc/tests/data/undo-server.pixels	1;3	期望记录与像素摘要
+desktop/calc/tests/data/undo-isolation-server.pixels	1;3	期望记录与像素摘要
+desktop/shell/src/view.rs	1	溢出检查认得列表
+desktop/kosmo/tests/data/structured-condition.pixels	1;2;3	像素摘要：条目画成公式；菜单多一项；文字右边
+desktop/kosmo/tests/data/structured-error.pixels	1;2;3	像素摘要：条目画成公式；菜单多一项；文字右边
+desktop/kosmo/tests/data/structured-factorization.pixels	1;2;3	像素摘要：条目画成公式；菜单多一项；文字右边
+desktop/kosmo/tests/data/structured-roots.pixels	1;2;3	像素摘要：条目画成公式；菜单多一项；文字右边
+desktop/kosmo/tests/data/solve-inequality.pixels	1;2;3	像素摘要：条目画成公式；菜单多一项；文字右边
+desktop/kosmo/tests/data/two-dimensional-conditions.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/two-dimensional-eval.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/two-dimensional-input.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/long-expand.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/long-scroll.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/calc-clipboard-cross-client.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/reconnect-mid-job-and-multi-kill.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/data/stuck-shell-degraded-stop-switch.pixels	1;3	像素摘要：条目画成公式；文字右边
+desktop/kosmo/tests/frontend_key_meaning.rs	1;2	按键的意思与菜单的快照
+framework/scratchpad/src/scratchpad.rs	2	某一条能不能放进行里的查询，与引用同一处判断；探针
+framework/scratchpad/src/reuse.rs	2	某一条能不能放进行里的查询，与引用同一处判断；探针
+framework/scratchpad/tests/reuse.rs	2	查询的用例
+framework/ui/src/l10n.rs	1;2	新消息
+framework/ui/assets/l10n/en.msg	1;2	新消息
+framework/ui/assets/l10n/de.msg	1;2	新消息
+framework/ui/tests/menu_model.rs	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-empty-undo-redo-host.txt	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-history-submenu-host.txt	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-idle-device.txt	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-idle-host.txt	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-op-submenu-checked-host.txt	2	菜单项与快捷键的快照
+framework/ui/tests/data/command-states/calc-running-host.txt	2	菜单项与快捷键的快照
+desktop/kosmo/tests/shell_support/mod.rs	2;3	两条脚本；PR 3：树里没有名字的节点
+desktop/kosmo/tests/shell_support/script.rs	2	脚本的新键
+desktop/kosmo/tests/structured_results.rs	2	两条脚本的用例
+desktop/kosmo/tests/scripts/history-reuse.script	2	新文件：脚本与期望
+desktop/kosmo/tests/data/history-reuse.record	2	新文件：脚本与期望
+desktop/kosmo/tests/scripts/history-undo.script	2	新文件：脚本与期望
+desktop/kosmo/tests/data/history-undo.record	2	新文件：脚本与期望
+desktop/kosmo/tests/data/history-reuse.pixels	2;3	新文件：像素摘要；PR 3：文字右边
+desktop/kosmo/tests/data/history-undo.pixels	2;3	新文件：像素摘要；PR 3：文字右边
+desktop/kosmo/tests/history_call_relations.rs	2	新测试二进制：两条脚本的调用链
+desktop/kosmo/tests/data/calc-context-menu-exec.record	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/calc-context-menu-exec.pixels	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/calc-submenu-exec.record	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/calc-submenu-exec.pixels	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/menu-closes-on-focus-gen-change.record	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/menu-closes-on-focus-gen-change.pixels	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/calc-modal-dialog-trap-return.record	2;3	菜单的记录与像素摘要
+desktop/kosmo/tests/data/calc-modal-dialog-trap-return.pixels	2;3	菜单的记录与像素摘要
+desktop/calc/tests/palette.rs	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/palette_vm.rs	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/scripts/calc-palette-query-exec.script	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-font-tier.record	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-font-tier.pixels	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-high-contrast.record	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-high-contrast.pixels	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-query-exec.record	2;3	撤销写出对象；PR 3：面板多四个命令
+desktop/kosmo/tests/data/calc-palette-query-exec.pixels	2;3	撤销写出对象；PR 3：面板多四个命令
+framework/ui/src/paint.rs	3	绘制时把文字的裁剪往右放宽；用例
+framework/ui/src/paint/tests.rs	3	绘制时把文字的裁剪往右放宽；用例
+framework/ui/src/round/tests/draw.rs	3	绘制时把文字的裁剪往右放宽；用例
+framework/math-controls/tests/text_edges.rs	3	新测试二进制：文字的右边
+framework/math-controls/tests/support/mod.rs	3	文字两种放法的画面
+framework/math-controls/tests/support/golden.rs	3	文字两种放法的画面
+desktop/shell/tests/data/first-screen-launch.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/shell/tests/data/lifecycle-transitions.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/shell/tests/data/multi-app-switch.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/shell/tests/data/notifications-lifecycle.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/shell/tests/data/status-area-updates.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-context-menu-submenu.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-dialog-focus-return.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-overlay-focus-isolation.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-palette-add-remove-output.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-palette-appearance.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-palette-output-limit-and-migration.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/shell-palette-server-focus.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/calc-clipboard-restart-and-cut.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/reconnect-calc-shell-recovery.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+desktop/kosmo/tests/data/trusted-reserved-isolation.pixels	3	像素摘要：文字右边（可能变，没有变的在批次记录写明）
+framework/text/tests/coverage.rs	3	字形超出前进宽的界
+framework/controls/tests/golden/MANIFEST	3	因文字右边变的金样
+framework/controls/tests/golden/dialog-app.px	3	因文字右边变的金样
+framework/controls/tests/golden/dialog-system.px	3	因文字右边变的金样
+framework/controls/tests/golden/fixed-box.px	3	因文字右边变的金样
+framework/controls/tests/golden/flex.px	3	因文字右边变的金样
+framework/controls/tests/golden/grid.px	3	因文字右边变的金样
+framework/controls/tests/golden/group-box.px	3	因文字右边变的金样
+framework/controls/tests/golden/scroll.px	3	因文字右边变的金样
+framework/controls/tests/golden/separator.px	3	因文字右边变的金样
+framework/controls/tests/golden/stack.px	3	因文字右边变的金样
+framework/ui/tests/golden/MANIFEST	3	因文字右边变的金样
+framework/ui/tests/golden/tokens.px	3	因文字右边变的金样
+framework/ui/tests/golden/tokens-double.px	3	因文字右边变的金样
+framework/ui/tests/golden/tokens-high-contrast.px	3	因文字右边变的金样
+framework/ui/tests/golden/surface-lost-rebuild.px	3	因文字右边变的金样
+docs/features/desktop/calculator.md	1;2;3	历史、键、菜单、上限、要求
+docs/features/framework/layout.md	1;3	新节点；PR 3：文字的右边
+docs/features/framework/runtime.md	1;3	新节点；PR 3：文字的右边
+docs/features/framework/accessibility.md	1	列表与跳过的条目
+docs/features/framework/controls.md	1;3	只读公式控件有了调用者；PR 3：文字的右边
+docs/features/math/presentation-tree.md	1	历史的旧句
+docs/features/math/typesetting.md	1	历史的旧句
+docs/features/math/two-dimensional-editing.md	1	历史的旧句
+docs/features/math/formula-conversion.md	1	历史的旧句
+docs/features/framework/scratchpad.md	2	有了引用与删除的键；只读查询
+docs/features/framework/localization.md	1;2	消息的条数与字节数
+docs/architecture.md	1;2;3	上下键选条目；布局的规则；组件表
+docs/scope.md	1;2	历史的范围
+README.md	1;2	历史的范围
+CONTRIBUTING.md	1;2	探针的表与总数

@@ -1,0 +1,43 @@
+case_id	criterion	where	content
+H-01	D1	desktop/calc/tests/history.rs	32 条高低不同的历史，按下选到最旧、再按上回到输入行；每一轮选中的条目都看得见，开始与结束的像素逐字节相同
+H-02	D1	desktop/calc/tests/history.rs	同一次运行的每一轮：没有露出的条目没有排、没有命令；滚一格新量的条目数不超过新露出的
+H-03	D1	desktop/calc/tests/history.rs	一条比窗口还高：选中后按下滚到它的末尾，再按上回到它的开头；没有选中时用 PageDown 也能到末尾
+H-04	D1	desktop/calc/tests/history.rs	视口在顶部时来一条新的，仍在顶部，新的一条露出来
+H-05	D1	desktop/calc/tests/history.rs	视口不在顶部时来一条新的，视口顶上那一条的上边不动
+H-06	D1	desktop/calc/tests/history.rs	上面的条目由等待变成高的结果、字号改变时，选中的一条仍看得见
+H-07	D1	desktop/calc/src/app/tests.rs	最大的一帧：32 条都到每条的界，与输入行、结果的界一起放得进一份显示列表
+H-08	D1	desktop/calc/src/history.rs	一条到界的四种样子：字多，分数线多，拼成的括号高，条件长；都不超过 808 项、100 条命令
+H-09	D1	desktop/calc/tests/history.rs	条目画成二维：带分式与上标的一条，式子与值都有分数线，高度等于内容的高；7 种操作、错误、状态、等待中各画成读法表写的样子；常见长度的式子不退成文字
+H-10	D1	framework/ui/src/layout/tests/random.rs	随机的树里有 ScrollList：重排与从头排相同；用得到的位置再排一次，结果不变
+H-11	D1	desktop/calc/tests/focus_nav.rs	功能页“最大的一帧”的表与常量逐格相同
+O-01	D2	desktop/calc/tests/history.rs	上、下选条目，最新一条按上回到输入行，最旧一条按下不动；Ctrl+]、Ctrl+[ 到同一处；无障碍焦点跟着走
+O-02	D2	desktop/calc/src/app/tests.rs	引用结果：Enter 与菜单项各一次，插在光标处，一次撤销恢复，操作不变
+O-03	D2	desktop/calc/src/app/tests.rs	放回式子：Shift+Enter 与菜单项各一次，照读法表“放回式子”；一次撤销，行与操作都恢复
+O-04	D2	desktop/calc/src/app/tests.rs	放回以后又打字、再逐步撤销：撤到放回那一步，操作才回去；放回以后自己换过操作的，撤销不动它
+O-05	D2	desktop/calc/src/app/tests.rs	删除：Backspace 与菜单项各一次；选中移到相邻的一条；按住不重复，删掉最后一条以后也不接着删行里的字
+O-06	D2	desktop/calc/src/app/tests.rs	清除全部历史：Ctrl+Shift+Backspace 与菜单项各一次；没有确认框；一次撤销全部恢复
+O-07	D2	desktop/calc/src/app/tests.rs	清空当前行照旧弹确认框
+O-08	D2	desktop/calc/src/app/tests.rs	撤销的菜单项写编辑
+O-09	D2	desktop/calc/src/app/tests.rs	撤销的菜单项写删除条目
+O-10	D2	desktop/calc/src/app/tests.rs	撤销的菜单项写清除历史
+O-11	D2	desktop/calc/src/app/tests.rs	引用读不回的结果时该项置灰并写原因；六种原因逐个，与 NotReused 对应
+O-12	D2	desktop/calc/src/app/tests.rs	引用 log(x-1)*0 一类带条件的结果时，输入行下面写明条件没有放进来（UD-187）
+O-13	D2	desktop/calc/tests/history.rs	选中一条时打字与粘贴：焦点回到输入行，字符不丢
+O-14	D2	desktop/calc/tests/history.rs	选中一条时翻页，照读法表“翻页”；菜单的滚动项相同
+O-15	D2	desktop/calc/tests/history.rs	同一轮里几个键，照读法表的各例；另把“下、上、Enter、Shift+Enter、Backspace、1”六个键的全部长 3 的序列各放在一轮里与分三轮里比，结果相同；做不到相同的列出来并写明原因（例如翻页之后按下，看得见的第一条要等排过才知道）
+C-01	D3	desktop/calc/src/app/tests.rs	功能页的表 7 × 2：逐格造出前提，再做一遍，十四格都能用
+C-02	D3	desktop/calc/src/app/tests.rs	取消键：最近一组未结束的每个作业
+C-03	D3	desktop/calc/src/app/tests.rs	取消键：没有最近一组时，在跑的补算与等着的补算
+C-04	D3	desktop/calc/src/app/tests.rs	取消键：再没有时，更早的组里最新的一组
+S-01	D4	desktop/kosmo/tests/scripts/history-reuse.script	算三式，引用最早算的一条的结果，改一个数再算；另一条放回式子，再算
+S-02	D4	desktop/kosmo/tests/scripts/history-undo.script	清除历史，撤销，删除一条，再撤销
+S-03	D4	desktop/kosmo/tests/history_call_relations.rs	两条脚本到达提交组与历史操作的公共入口；补算列的入口不到，写明是例外
+A-01	D5	desktop/calc/tests/history.rs	条目的角色、名字、第几条与共几条；式子、值、条件各有名字；长式子的条目名字里仍有结果
+A-02	D5	desktop/calc/tests/history.rs	选中状态随每一个键变，只有一条是选中的
+A-03	D5	desktop/kosmo/tests/shell_support/mod.rs	两条脚本每一步产生的树里没有角色或名字的节点为 0，豁免不增加
+A-04	D5	framework/ui/src/l10n.rs	新文字在英文与德文两份目录里都有
+W-01	D6	framework/math-controls/tests/text_edges.rs	15 行文字、两种放法、四档字号，共 120 张，每张与右边留足余地的画面逐像素相同
+W-02	D6	framework/math-controls/tests/text_edges.rs	把文字的裁剪改回盒宽再画，标准字号下两条带位置的错误、IterationLimit、f、k 都不同
+W-03	D6	framework/math-controls/tests/text_edges.rs	盒被限窄、放不下的文字照旧在盒边裁断
+W-04	D6	framework/math-controls/tests/text_edges.rs	更新区域只有最后一个字右边那几列时，局部重画与整面重画逐像素相同
+W-05	D6	framework/text/tests/coverage.rs	内置字体里有前进宽的字形，墨超出前进宽不到半个 em
