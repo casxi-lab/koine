@@ -11,6 +11,8 @@ framework/math-model/tests/templates.rs	1	键入的辅助函数移走
 framework/math-model/tests/support/formulas.rs	1	键入的辅助函数移到这里，两个 crate 共用
 framework/math-layout/tests/math_queries.rs	1	T-03
 framework/math-controls/src/formula.rs	1;2;3	二维画法、光标与选区；上下键与新命令；删旧画法、描述
+framework/math-controls/src/formula/leaf.rs	1;2;3	新文件：二维画法的可度量叶子
+framework/math-controls/src/result.rs	1	项数边加边查
 framework/math-controls/src/math_view.rs	1	排版与绘制供控件共用；预算的说明
 framework/math-controls/src/lib.rs	1;2;3	导出与 crate 说明
 framework/math-controls/Cargo.toml	1	说明
@@ -35,7 +37,8 @@ framework/ui/tests/key_map.rs	2	M-09
 framework/math-model/src/buffer.rs	2	移到一个位置
 framework/math-model/src/buffer/selection.rs	2	空位照起始符号（UD-209）
 framework/math-model/src/buffer/tests.rs	2	用例
-framework/math-model/src/buffer/templates.rs	2	用例随签名改
+framework/math-model/src/buffer/templates/tests.rs	2	用例随签名改
+framework/ui/tests/template_undo.rs	2	用例随签名改
 framework/scratchpad/src/scratchpad.rs	2;3	空位、移到位置的转发；二维键入。与 kosmo/0.3/F02/T04、F06/T01 同改
 framework/scratchpad/src/scratchpad/tests.rs	2;3	用例
 framework/scratchpad/src/reuse.rs	3	结果读成模板
@@ -74,15 +77,15 @@ desktop/calc/tests/grid_call_relations.rs	3	同上
 desktop/calc/tests/frame_clock_call_relations.rs	3	同上
 desktop/calc/tests/undo_call_relations.rs	3	同上
 desktop/calc/tests/display_call_relations.rs	3	同上
-desktop/calc/tests/focus_nav.rs	2;3	新命令；上下键的记录
+desktop/calc/tests/focus_nav.rs	2;3	新命令；M-16
 desktop/calc/tests/palette.rs	3	输入行的高度
 desktop/calc/tests/resubmitted_line.rs	3	键入成模板
 desktop/calc/tests/display_server_e2e.rs	3	光标的写法
 desktop/calc/tests/data/*	3	显示列表与像素摘要
-desktop/kosmo/tests/two_dimensional_input.rs	3	新测试二进制：S-01 与调用关系
+desktop/kosmo/tests/two_dimensional_input_call_relations.rs	3	新测试二进制：S-02
 desktop/kosmo/tests/scripts/two-dimensional-input.script	3	S-01
 desktop/kosmo/tests/data/two-dimensional-input.*	3	S-01 的记录与像素
-desktop/kosmo/tests/structured_results.rs	3	脚本的键；错误位置
+desktop/kosmo/tests/structured_results.rs	3	S-01；脚本的键；错误位置
 desktop/kosmo/tests/scripts/structured-factorization.script	3	K-01
 desktop/kosmo/tests/scripts/structured-roots.script	3	K-02
 desktop/kosmo/tests/scripts/two-dimensional-eval.script	3	K-03
