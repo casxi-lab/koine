@@ -1,0 +1,72 @@
+group	row	criterion	reading	note
+E	RC01	D1	kernel/src/lib.rs：KernelRoot 8 个字段、SlotTables 4 个、CallTables 2 个，与 RF01–RF14 逐个相同；lib.rs 与 creation 中检索 static mut、Cell、Atomic 为 0；calls 与整个 CallTables 标 #[allow(dead_code)]；CI；审查 A、B	字段次序与表 RF 不同（capacities 在 objects 之前）；旁注写的是用它的模块 dispatch，不写任务号，因为仓库公开；contexts、spaces、processes 由批 2 的 first_return 读，编译器没有报，不标
+E	RC02	D1	kernel/src/tests.rs：the_root_and_its_tables_have_their_sizes 断言三个类型、14 个字段与 Staging；creation 契约 “The kernel root” 一条写 5,768、359,888、235,536 与 528；CI	手算与断言没有不符。14 个字段中 slots、calls 与 first_pool 合成一个元组断言。契约的一句在 e76d0695 补上，见 V03
+E	RC03	D1	kernel/src/tests.rs：the_tables_of_the_slots_start_empty；kernel/src/creation/tests/steps.rs：the_staging_records_start_without_a_cursor；CI	记录里的 plan 对测试私有：测的是常量 RootPlan::EMPTY 的每个字段，Staging::EMPTY 用它由读码得到。Access::ReadExecute 的判别值有断言；PageSource::Bundle 带数据，判别值没有断言，只由它是枚举第一项得出；整段是否全零由 RC45 核
+E	RC04	D1	kernel/src/tests.rs：ex7_a_root_takes_as_many_slots_as_its_tables_have_rows（255、256、256、256 成功；四个池各多 1 得 InvalidConfiguration；每次核 SlotTables 仍空）；CI	CallTables 不变没有断言，由读码得到：KernelRoot::new 只存它的引用
+E	RC05	D1	kernel/src/tests.rs：a_root_refuses_capacities_and_a_pool_number_of_another_table（进程数 5、3，池号加 1、减 1）；docs/domains/objects-capabilities/creation/contract.md “The kernel root” 一条写明其余容量由启动接线用同一份记录保证；CI	-
+E	RC06	D1	docs/architecture.md 的 Module order 一节；docs/conventions/provable-subset.md 规则 3 的正文与示例（exit_thread 拆借一次）、规则 8 的示例说明；作业 docs 步骤通过；审查 A、B、R	规则 3 比表 RT 多写“只拆借一次、入口以下的函数都不收内核根”（KD-546）
+E	RC07	D1	脚本 b1/record/rt_check.py：261 行套在基线 62ab78c7 上与 bb716d7f 逐处比，248 行逐字相同，13 行不同；契约第 131 行仍是 PROCESS_SLOT 一行	13 行：RT011、RT091、RT100、RT105、RT109、RT123、RT124、RT127、RT130、RT131、RT150、RT192、RT209，见 V03–V07
+E	RC08	D1	docs/domains/objects-capabilities/objects/contract.md 的 Reply 一格、Records that are not objects 与新的 Records of a slot 一条；docs/architecture.md 的 Thread 一格与 Capability table entries 一段；kernel/src/objects.rs 的 Reply 注释；检索 embedded 为 0；去掉注释后 objects.rs 与 main 相同；审查 A、B	“写集项仍按槽的键计”写在 Records of a slot 末句
+E	RC09	D2	kernel/src/address_space/tests/pool.rs：the_pool_holds_33_pages_for_each_process、a_segment_is_the_33_pages_of_its_slot；tests/layout.rs：the_window_and_the_boot_ranges_have_their_values（32 与 33）；CI	前两个测试由原名（32_tables）改名
+E	RC10	D2	kernel/src/creation.rs 的四条 const 断言：131,080 字节、33 × 4,096、对齐 4,096；CI；作业 image 通过（裸机目标也编译）	-
+E	RC11	D2	kernel/src/address_space/tests/pool.rs：the_pools_of_64_and_255_processes_carve_from_the_8_gb_pi5；CI	-
+E	RC12	D2	kernel/boards/qemu-virt/src/object_table/tests.rs：the_default_record_passes_its_checks_on_the_runners_ram（恰好够、少 1 页）；object_table.rs 的 TABLE_POOL = SEGMENT_PAGES；CI	-
+E	RC13	D2	kernel/boards/pi5/src/object_wiring/tests.rs：the_default_record_passes_its_checks_on_the_8_gb_model（恰好够、少 1 页）；object_wiring.rs 的 TABLE_POOL = SEGMENT_PAGES；CI	-
+E	RC14	D2	git diff：address-space.vectors 恰改 as-15.4、as-20.6、as-20.7、as-20.8、as-21.8 的期望，值同表；kernel/src/address_space/tests/results.rs 的 as_* 与 results_of_the_frozen_vectors 通过；CI	-
+E	RC15	D2	kernel/boards/qemu-virt/src/root/tests.rs：a_zeroed_segment_takes_the_copy_without_a_zeroing；CI	与 Tables::new 的目标相比，只少开头一个 Zero(0)
+E	RC16	D2	tools/src/qemu_boot.rs 的 TABLE_POOL 为 33；作业 qemu boot suite 与 suite（check 运行 52018050408）：object-table、object-table-too-large、root-boot、el0-processes、asid-reuse、context-switch、context-validate、budget-schedule 都 PASS	两个作业各 7 分 25 秒（445 s），线是 672 s
+E	RC17	D3	kernel/src/creation/tests/boot.rs：ex1_the_boot_makes_the_root_and_changes_nothing_else（与 with_root 的模型逐字段比，另核缓冲与副本为空）；CI	-
+E	RC18	D3	kernel/src/creation/tests/checks.rs：ex5_a_table_of_one_slot_does_not_hold_the_root（refuses 比整份状态、账本与调度快照、缓冲与副本）；CI	CallTables 没有比：creation 的内部函数都不收它，由签名得到
+E	RC19	D3	kernel/src/creation/tests/checks.rs：ex6_a_second_boot_is_refused（启动途中与得到结果之后各一次）；CI	-
+E	RC20	D3	kernel/src/creation/tests/checks.rs：each_failed_check_refuses_the_boot_and_changes_nothing（少 1）、the_smallest_table_and_limit_that_hold_the_root_are_enough（相等）；CI	-
+E	RC21	D3	kernel/src/creation/tests/checks.rs：each_failed_check_refuses_the_boot_and_changes_nothing（ASID 用尽、两个池用尽、切片只有 3 段）；CI	另加一例：表池只有 3 段
+E	RC22	D3	kernel/src/creation/tests/checks.rs：of_two_failed_checks_the_first_gives_the_error（8 种情形两两 28 对）；CI	比要求多：不相邻的也核。进程池与线程池错误相同，先后分不出，判据本来就只要错误不同的对
+E	RC23	D3	kernel/src/creation/tests/boot.rs：the_page_of_the_boot_information_is_not_charged（普通 2+1+16，控制 0；private_pages 多 1）；CI	-
+E	RC24	D3	kernel/src/creation/tests/boot.rs：the_limits_of_the_root_follow_the_capacity_record（3 份记录，五项上限，256 与 510）；CI	-
+E	RC25	D3	kernel/src/creation/tests/boot.rs：the_kernel_domain_is_charged_for_the_pair_alone（七项逐个比）；CI	-
+E	RC26	D3	kernel/src/creation/tests/boot.rs：ex2_the_two_fixed_handles_name_the_root_and_its_thread（权利 31 与 15 查得到，多一位得 PermissionDenied，WrongType，其余 14 个槽没有）；ex1 另逐字核两个表项；CI	-
+E	RC27	D3	kernel/src/creation/tests/boot.rs：the_thread_of_the_root_is_admitted_with_every_holding；CI	-
+E	RC28	D3	kernel/src/creation/tests/writes.rs：a_fault_in_the_first_write_set_leaves_the_state_from_before、an_error_empties_the_copies_of_every_component；CI	没有取走 ASID 由 state 的 asids 一项核
+E	RC29	D3	kernel/src/creation/tests/writes.rs：the_first_write_set_has_the_7_items_of_the_pair（总数 7，再放同样 7 个键仍为 7）；CI	-
+E	RC30	D3	kernel/src/creation/tests/writes.rs：the_admission_has_3_items_and_shares_1_with_the_pair（3 项，并集 9 项）；verification/Krepi/Spec/Creation/Boot.lean 的 bootKeys 列 10 项，多的一项是 vmHead；CI	线程槽核过键；未分配持有与调度记录的键是各组件私有的编号，只核了个数，内容由 RC27 与 ex1 核
+E	RC31	D3	kernel/src/creation/tests/writes.rs：the_write_sets_after_the_admission_have_1_item_and_the_last_2、the_end_holds_the_slots_of_the_root_and_of_its_thread；CI	末次两项经入口再核一次；审查后补的变异被杀死
+E	RC32	D3	kernel/src/creation/tests/writes.rs：a_refused_copy_of_the_kernel_tables_keeps_the_three_write_sets、a_refused_admission_keeps_the_first_write_set_alone；docs/domains/objects-capabilities/creation/contract.md Errors 的 Totality 与 An error at boot；CI	-
+E	RC33	D3	逐行对过表 RE 与 root.rs、plans.rs、staging.rs：有测试的行测试都在，“走不到”的理由仍成立；RE39 的接线调用与 RE40 归批 2，所以本批不计 RC33；审查 A	实现多出 4 处可失败的地方，见 V08；RE04、RE28 见 V09
+E	RC34	D3	kernel/src/creation/tests/steps.rs：ex3_the_plans_map_the_pages_of_the_root_plan_in_their_order（29 页逐页比计划与状态，然后是结果）；克隆计划在先由 tests.rs 的 boots 核；CI	期望的计划由 page_tables 的 map_page 在空表上给出；叶子的位由 RC35 独立核
+E	RC35	D3	kernel/boards/qemu-virt/src/root/tests.rs：the_executed_plans_map_the_kernel_and_the_root_and_nothing_else、no_page_of_the_root_is_writable_and_executable、the_root_uses_the_tables_that_the_contract_counts（7+2+1）、the_arguments_of_the_boot_keep_every_page_in_64_bits；CI	-
+E	RC36	D3	kernel/src/creation/tests/steps.rs：an_acknowledgement_without_a_cursor_is_refused（启动前、结果后、代次 0 与 2、别的池、线程的引用）；CI	-
+E	RC37	D3	kernel/src/creation/tests/steps.rs：a_refused_mapping_changes_nothing_and_its_page_comes_next、an_acknowledgement_without_the_segment_is_refused；CI	-
+E	RC38	D3	kernel/src/creation/tests/steps.rs：ex4_the_end_writes_the_context_of_the_thread_and_empties_the_record（0x4000001000、0x4000200000、0x340，validate 通过，其余状态不变）；CI	-
+E	RC49	D4	批 1 的部分：docs/features/kernel/root.md 新建，status: partial；五个源文件都有 //! Feature: krepi.kernel.root；作业 docs 步骤通过	只计批 1 新建一句；改 implemented、写明限度与 256、510 由哪段配置取代归批 2
+E	RC50	D5	kernel/src/creation.rs 恰有 boot_root 与 acknowledge 两个入口；docs/domains/objects-capabilities/creation/contract.md 入口表两行去掉 planned，PROCESS_SLOT、THREAD_SLOT 与 Step 同去；CI；审查 A、B	-
+E	RC51	D5	14a5b377（批 1 第一个提交）加 borrowed-structure-in-field、root-lent-in-parts、plan-from-slice-element，四种形状都在；完整门 52019241904 中三个都 VERIFIED	用例的内容随改形改过，个数不变，见 V11
+E	RC52	D5	运行 52013875080，提交 447582cc（父提交 2c197522，只多一个工作流文件并从 targets.json 去掉七个根）；收据 SCOPED，d43dcb028a84f679dcb30ce13093dd3c6f497d7dbe88aa4a13e46e14efa42c1d；诊断、外部函数、外部类型都为 0，类型检查以 --wfail 通过	父提交不是合并的 head，见 V01；三次与两次诊断见 V02
+E	RC53	D5	完整门 52019241904 的作业 formal scoped creation：Charon 报 7 条 does not correspond to any item，恰是 create_endpoint、create_notification 与五个 spawn_*	同一运行里 formal scoped loader、formal scoped dispatch 也红：两个模块还没有代码，与本批无关
+E	RC54	D5	kernel/compile-fail/：kernel-root-no-clone、kernel-slot-tables-no-clone、kernel-call-tables-no-clone、creation-staging-no-clone，都要 E0283；作业 cargo xtask check 的 subset 步骤：41 个编译失败用例通过	-
+E	RC55	D5	kernel/compile-fail/creation-staging-private-fields.toml，要 E0451；同上一行的 subset 步骤	用 lib.rs 里的 creation::Staging { ..record }
+E	RC56	D5	kernel/src/capabilities/tests/sources.rs：only_creation_may_replace_a_record、only_objects_and_capabilities_reach_the_words_and_the_counts；测试的说明与 objects 契约的调用者一格已改；CI	-
+E	RC57	D5	docs/domains/objects-capabilities/creation/contract.md 的 paths 块列三个路径；docs/domains/boot-platform/fdt/contract.md 的块与上面一句去掉 kernel/src/lib.rs；subset 步骤（80 个文件）与 formal step 的清单检查通过（check 运行 52018050408）	-
+E	RC58	D5	kernel/src/creation/tests/results.rs：the_vectors_of_the_boot_give_their_expected_outputs（设 KREPI_VECTOR_RESULTS 时写 objects-capabilities/creation.results）；契约没有 replay 键；CI	-
+E	RC59	D5	完整门 52019241904 合并记录 VERIFIED；七个正式目标的生成文件与 krepi#173 的门 52013886267 比：context、fdt、page-tables 摘要相同，objects、capabilities、budget-ledger、ipc 只差源位置的行号；address-space 只差 TablePool::pages、SEGMENT_BYTES（TablePool::segment 经它变）与新常量 SEGMENT_PAGES；201 个冻结函数去掉注释后与 main 相同	行号一项逐文件算过：把行号换算到基线，摘要等于基线的门所记；再换算到 head，摘要等于这次的门所记。waits 同样只差行号。address-space 不在正式目标里，它的基线是 scoped 运行 51881689433（a82912d8）。对照表 b1/gate/rc59.tsv，8f4029dfdcb76a3ad5b70d3203367b34d944af5bf81b6eea4693f388ee0858f7
+E	RC60	D6	docs/domains/objects-capabilities/creation/contract.md 的 OPEN 表：boot_root、acknowledge 去掉 planned，creation.rs、creation 两行 0.1，lib.rs 一行 0.2；budget-ledger 契约加 check_root_flag 一行 0.2；verification/open.json 多 4 行；作业 formal step（check 运行 52018050408）formal check 0 problems	承接写成 The refinement proof of the target creation，不写任务号，因为仓库公开
+E	RC61	D6	列过差异中新增的 pub 行：恰为 RF25–RF37 的 13 行，另有承载它们的 pub mod creation；生产代码没有新的 unsafe；审查 A、B	板 crate 的主机测试里有 unsafe，只在测试时编译
+E	RC62	D6	docs/porting/creation.md 新建（redesigned，写 cx-12 与启动规则的三份原型文件）；docs/porting/kernel.md 加内核根一条；OPEN 的承接同 RC60；作业 docs 步骤通过；审查 B	-
+V	V01	D5	RC52 写父提交即待合并的 head，写定第 13 条写证据之后再动到 kernel/、verification/ 或工具就重跑；实际取证的父提交是 2c197522，合并的 head 是 954fcdb6，其间 verification/ 的证明动过，没有重跑	其后只并入 krepi#173（证明与 statements.json）并改两处文档；kernel/、xtask/、verification/tooling/ 的树与 verification/targets.json、verification/toolchain.json 逐字节相同，照项目会话所定证据照用；Cargo.toml 与 Cargo.lock 都在 kernel/、xtask/ 之内
+V	V02	D5	提取用满 3 次：51989828499（d3874cdf）内存用尽，TOOL_FAILURE；51996540798（d68057be）翻译成功、类型检查没过，REJECTED；52013875080 成功。另有诊断 2 次：51991344379（dfeff28a，逐函数）、51997407376（3d09308b，两个入口的正文，SCOPED）	诊断由项目会话许，不算进三次，也不作 D5 的证据。生成的 Lean 文件不在第 3 次的制品里，没有行数；收据记 Funs.lean 1a5beaadf348aa1f48fffa8d8a2d9747db95ac08f0c75fa67d7be4715f76287b、Types.lean 53d6bc30799dc1140ff89f0fb503852b38eddeb69fee36d2535fc875691ebe77
+V	V03	D1	creation 契约 “The kernel root” 一条写上四个字节数	RC02 要契约写，表 RT 改这一段的 RT100 没有写出字节数；逐行对证据时发现漏做，补上之后 RT100 不再逐字相同
+V	V04	D1	表 RT 批 1 的 261 行中 248 行逐字相同，13 行与页面不同	RT100 见 V03；RT192 只是把占位换成三个文件名；RT209 并入 main 后照新页面套；其余 10 行见 V05–V07
+V	V05	D1	RT011、RT123、RT124、RT131	原文写于改形之前；页面改为只有入口收内核根、各拆借一次
+V	V06	D1	RT091、RT127、RT130	审查改准：游标一条按提交与启动分开写；Staging 现在只有游标一个字段；“暂存下一个游标”改为“为它暂存进程槽”
+V	V07	D1	RT105、RT109、RT150	RT105 补“还没有镜像调用”与出错即停机一条，RT109 随之改链接；RT150 补上 KernelRoot::new 也调 ObjectTable::resolve
+V	V08	D3	实现比表 RE 多 4 处可失败的地方	末次确认也查段（有测试）；plans::clone_kernel 再查切片长度（走不到）；staging 各函数遇越界槽号给空值或不写（由 KernelRoot::new 的容量前提排除）；RootBoot::new 给空值（RC35 测）
+V	V09	D3	表 RE 的 RE04、RE28 各要补一句	RE04 的排除理由只在写集 2 写回之后成立，之前出错再启动会再占一对槽，契约写明停机、不再调用；RE28 写丢弃缓冲与副本，那时没有进行中的写集，代码不丢，测试核到为空
+V	V10	D1	表 RF：内核根中 capacities 排在 objects 之前；dead_code 标在 calls 与整个 CallTables 上	次序照可证明子集的新规则；旁注写用它的模块，不写任务号，因为仓库公开
+V	V11	D5	第 14 条的第二、三种形状用了退路：入口只作一次字段拆借，正文在只收各部件的函数里	不是被工具拒绝，是内存代价（KD-546），不算停止条件触发；用例 root-lent-in-parts 随最终写法改
+V	V12	D1	docs/conventions/provable-subset.md 多两条规则	内核根只拆开借一次；结构的字段与模块同名时的次序。项目会话定写在本批；后一条没有资格用例
+V	V13	D1	清单外的过时说法，照开工决定 5 在 PR 正文单列	docs/formal-verification.md 的三个用例；四处“每个进程一个表池”与一处“64 table pools”的注释；qemu-virt 的 root.rs 模块说明与 address-space 契约中“creation 还不存在”一句；creation 需求页页首与各条的“没有功能文档”（其中 9 条不在表 RT）；creation/proof.md 补 check_root_flag 一行与内核根的守卫
+V	V14	D3	测试落点与名字：RC02–RC05 在 kernel/src/tests.rs；两个原有测试由 32_tables 改名为 33_pages	功能页的七个例子对应 ex1–ex7
+V	V15	D3	测试分辨不出的：缓冲之后，计数、账本、就绪队列三者写回的先后；写集 3 用的是哪个槽的键；进程池与线程池用尽的先后	三者都不会失败；键只有另一个 CPU 看得到；后两者错误相同
+V	V16	D3	RC04、RC18 说两组表不变，测试只比 SlotTables	CallTables 不变由读码得到：没有一个函数收它
+V	V17	D4	批 2 的 RN09 加 kernel/src/creation/staging.rs：只许一个只读函数，上限仍 160 行	项目会话定。RC39 要首次返回在确认途中给空值，而游标私有，表 RN 漏了这个文件；RC39 不改
+V	V18	D4	表 RT 批 2 的 RT060、RT226，before 的原文已被批 1 改掉	批 2 照现在的页面重写
+V	V19	D3	开工记录的批次划分把 D3 排在批 1；本批推进到 61/66，不勾	表 RS 的 RS31、RS32、RS40、RS44 是启动接线，表中写明在批 2，由 RC39–RC41 核；RC33 要表 RE 逐行有去处，RE39、RE40 的测试是批 2 的 RC41、RC39。做完才勾 D3，项目会话同意
