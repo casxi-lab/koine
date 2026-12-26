@@ -10,7 +10,7 @@ no	kind	page	lines	first_line	verdict	how
 2	S	progress/README.md	13	| casξ · kamp | 进行 | IN PROGRESS | 2026-12-23 | — | kamp | [kamp 0.1 状	改	“IN PROGRESS”改“见台账”
 3	L	docs/governance/tracking.md	82	| kamp | 0.1 | 影子 |	改	“影子”改“台账”
 4	L	docs/governance/metadata.md	694	- **没有租约的项目的 ADR**（0.3 的 DD-466，`koine/0.3/A04/T07`）：ADR 号从台账领时，没有切换到台	改	括注“（现为 kamp；krino 已由……切换；……）”改为写明 krino、kamp 都已切换、现在没有这样的项目；`projects` 只写 `build` 的一半不变
-5	L	tools/skills/koine-plan-change/SKILL.md	26	15. 复制 [`templates/adr.md`](../../../templates/adr.md)；键、关系的种类与被关系一方的注	改	括注“（现为 kamp）”改为“（现在没有）”；同一句“回退之后的 krino”改为“回退之后的 krino、kamp”，回退之后 kamp 的 ADR 号仍由 koine 代领
+5	L	tools/skills/koine-plan-change/SKILL.md	26	15. 复制 [`templates/adr.md`](../../../templates/adr.md)；键、关系的种类与被关系一方的注	改	括注“（现为 kamp）”改为“（现在没有）”
 6	PS	plans/kamp.md	43	| 发现登记 | WD-01 起 | WD-01 | 登记在当前版本状态页的 [发现登记](../progress/projects/kam	改	加“（切换之后在台账，指向页该节链接它）”（同 krino、kalyx）
 7	PS	plans/kamp.md	44	| 待负责人决定 | OD-W01 起 | OD-W01 | 登记在当前版本状态页的 [待负责人决定](../progress/projec	改	同上
 8	P	plans/kamp.md	89	- **活动位与会话**：活动位是推进队列中前 N 个可执行条目，N=3（负责人已定，P-7），登在状态页的“活动位数”一节，由负责人随时改	改	N 的所在加“（切换之后为台账事件 `slots.set`）”（同 krino、kalyx、kyto）
@@ -24,6 +24,7 @@ no	kind	page	lines	first_line	verdict	how
 -	S	docs/decisions/0116-kamp-project.md	26	- 状态：已采纳（经负责人批准后合并）。每条决策的标题后注明来源，只有四种。“负责人已定”直接来自下表的题，写明题号。“推荐默认”指默认-1	不改	ADR 正文；链接照旧可达
 -	S	docs/decisions/0116-kamp-project.md	90	3. **会话与活动位（负责人已定，P-4、P-7）。** 项目会话由做研究与起草立项的会话接着做，名为“Kamp 目标全集研究”[1d88	不改	ADR 正文；所链的“活动位数”锚点留下（krino 的 ADR-0087 决策 4 同式未改）
 -	S	docs/decisions/0116-kamp-project.md	169	    - 新建：本 ADR、[kamp 交付计划](../../plans/kamp.md)、[0.1 阶段计划](../../plans	不改	ADR 正文，立项时的改动清单
+-	-	docs/governance/metadata.md	692	- **下限。** 某项目导入时，各前缀以该项目各页（含已关闭阶段）、记录、ADR 与数据文件中提及的最大号为下限（不只看表：DD-187 	不改，登发现	五个项目之外的项目回退时怎样取 ADR 号，只写了 krino；切换之后 kamp 的处境相同。skill 第 15 步“回退之后的 krino”同此。任务行只点两处括注：与上面各行合登一条发现
 批1	L	docs/governance/metadata.md	693	- **新分配的号与引用。** 新分配的号指此前在 git 与台账中都没有分配过的号，含 `findings`、`resolves` 中首次	批 1 已改	“台账生效表中还没有行的项目（现为 kamp）”：加行的 PR 改（batch1.py）
 -	L	docs/governance/metadata.md	766	- **从立项起就用台账**（负责人 2026-12-23 定，OD-D676；`koine/0.4/A05/T02`，[实例化记录](..	不改	“此前立项的 kamp 不在内，……由 `koine/0.4/C00/T00` 切换”：切换之后仍成立
 -	L	docs/governance/metadata.md	628	- `on` 写所等的对象：任务编号、PR、ADR、决定编号、对方的项目键（即对方的项目会话），或 `<项目键>:proof`（该项目的证明	不改	列 kamp 在判据级前提记停止记录的项目中，与切换无关
