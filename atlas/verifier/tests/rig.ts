@@ -1,0 +1,117 @@
+// A verifier with everything around it given by the test: its state in a directory of its own, a clock the case
+// sets, a ledger that is an object, and commands signed by a software passkey.
+
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
+import { briefDigest, identify, questionDigest } from '../../shared/command/digest.ts';
+import type { Config } from '../config.ts';
+import { type Key, saveKeys } from '../keys.ts';
+import { type Append, createLogs, type Halt } from '../state.ts';
+import { type AskedQuestion, type Delivery, type Ledger, type Report, Unavailable, Verifier } from '../verifier.ts';
+import { LAB, type Odd, Passkey, PUBLIC, RP } from './passkey.ts';
+
+const dirs: string[] = [];
+export function tempDir(): string {
+  const d = mkdtempSync(path.join(tmpdir(), 'verifier-'));
+  dirs.push(d);
+  return d;
+}
+export const removeDirs = () => dirs.splice(0).forEach(d => rmSync(d, { recursive: true, force: true }));
+
+export const AT = '2027-01-15T08:30:12Z';
+export const BRIEF = '说明全文\n第二行\n';
+export const TASK = 'koine/0.4/A02/T00';
+
+/** The ledger as the test has it: `down` makes it answer nothing. */
+export class FakeLedger implements Ledger {
+  readonly questions = new Map<string, AskedQuestion>();
+  readonly written: Parameters<Ledger['write']>[0][] = [];
+  down = false;
+  refuses?: string;
+
+  async question(decision: string): Promise<AskedQuestion | undefined> {
+    if (this.down) throw new Unavailable();
+    return this.questions.get(decision);
+  }
+  async write(e: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
+    if (this.down) throw new Unavailable();
+    if (this.refuses) return this.refuses;
+    this.written.push(e);
+    if (e.command.kind === 'answer') this.questions.get(e.command.target.decision!)!.answeredBy = e.number;
+    return undefined;
+  }
+}
+
+export class Rig {
+  readonly dir = tempDir();
+  readonly config: Config = { state: this.dir, rpId: RP, origins: [LAB, PUBLIC], enrolOrigin: LAB };
+  readonly ledger = new FakeLedger();
+  readonly passkey = new Passkey();
+  now = Date.parse(AT) + 2000;
+  append?: Append;
+  verifier!: Verifier;
+  private nonces = 0;
+
+  constructor(keys: (p: Passkey) => Key[] = p => [p.key()]) {
+    const k = keys(this.passkey);
+    createLogs(this.dir);
+    if (k.length > 0) saveKeys(this.dir, k);
+    this.start();
+  }
+
+  /** Start the verifier (again, as a new process would: from its files alone). */
+  start(): Verifier {
+    this.verifier?.close();
+    return (this.verifier = new Verifier({ config: this.config, ledger: this.ledger, now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)) }));
+  }
+
+  async command(over: Partial<Command> = {}): Promise<Command> {
+    const nonce = Buffer.alloc(16);
+    nonce.writeUInt32BE(++this.nonces);
+    return {
+      format: COMMAND_FORMAT, kind: 'advance', at: AT, nonce: nonce.toString('base64url'), target: { task: TASK },
+      body: { action: 'close', basis: { seq: 7, commit: 'a'.repeat(40) } }, ...(over.kind === undefined || over.kind === 'advance' ? { object: await briefDigest(BRIEF) } : {}), ...over,
+    };
+  }
+
+  /** An answer to `q`, which the ledger then holds. */
+  async answer(q: Partial<AskedQuestion> = {}, over: Partial<Command> = {}): Promise<Command> {
+    const asked: AskedQuestion = { project: 'koine', decision: 'OD-D999', question: '先做哪一半？', options: ['服务端', '页面'], earlier: [], ...q };
+    this.ledger.questions.set(asked.decision, asked);
+    return this.command({ kind: 'answer', target: { decision: asked.decision }, body: { chosen: [asked.options[0]] }, object: await questionDigest(asked), ...over });
+  }
+
+  async withdrawal(of: Command, over: Partial<Command> = {}): Promise<Command> {
+    const { digest, number } = await identify(of);
+    return this.command({ kind: 'withdraw', target: { command: number }, body: {}, object: digest, ...over });
+  }
+
+  async delivery(command: Command, o: Odd = {}): Promise<Delivery> {
+    return { command: commandText(command), assertion: await this.passkey.signsCommand(command, o), ...(command.kind === 'advance' ? { brief: BRIEF } : {}) };
+  }
+
+  /** Deliver, and give the report; a halt fails the case. */
+  async receive(d: Delivery): Promise<Report> {
+    const r = await this.verifier.receive(d);
+    if ('halt' in r) throw r.halt;
+    return r;
+  }
+  async send(command: Command, o: Odd = {}): Promise<Report> {
+    return this.receive(await this.delivery(command, o));
+  }
+  async halted(d: Delivery): Promise<Halt> {
+    const r = await this.verifier.receive(d);
+    if (!('halt' in r)) throw new Error(`taken: ${JSON.stringify(r)}`);
+    return r.halt;
+  }
+
+  lines(name: 'nonces' | 'audit'): Record<string, any>[] {
+    return readFileSync(path.join(this.dir, `${name}.jsonl`), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  }
+  /** The audit's last line. */
+  get last(): Record<string, any> {
+    return this.lines('audit').at(-1)!;
+  }
+}

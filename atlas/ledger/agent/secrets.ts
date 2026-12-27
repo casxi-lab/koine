@@ -23,6 +23,13 @@ export class SecretError extends Error {}
 type StatOf = Pick<Stats, 'isFile' | 'isDirectory' | 'uid' | 'mode'>;
 type Stat = (p: string) => StatOf;
 
+/** Check an open file by its `fstat`: a regular file of `uid`, with no right for group or others. */
+export function checkOwnFile(file: string, s: StatOf, uid = process.getuid!()): void {
+  if (!s.isFile()) throw new SecretError(`${file} is not a regular file`);
+  if (s.uid !== uid) throw new SecretError(`${file} belongs to uid ${s.uid}, not to the agent's uid ${uid}`);
+  if ((s.mode & 0o077) !== 0) throw new SecretError(`${file} has mode ${(s.mode & 0o777).toString(8)}, wider than 600`);
+}
+
 /** The text of a secret file, after the checks above (`fstat` and `uid` injectable for tests). */
 export function readSecret(file: string, uid = process.getuid!(), fstat: (fd: number) => StatOf = fstatSync): string {
   let fd: number;
@@ -34,10 +41,7 @@ export function readSecret(file: string, uid = process.getuid!(), fstat: (fd: nu
     throw e;
   }
   try {
-    const s = fstat(fd);
-    if (!s.isFile()) throw new SecretError(`${file} is not a regular file`);
-    if (s.uid !== uid) throw new SecretError(`${file} belongs to uid ${s.uid}, not to the agent's uid ${uid}`);
-    if ((s.mode & 0o077) !== 0) throw new SecretError(`${file} has mode ${(s.mode & 0o777).toString(8)}, wider than 600`);
+    checkOwnFile(file, fstat(fd), uid);
     return readFileSync(fd, 'utf8').trim();
   } finally {
     closeSync(fd);

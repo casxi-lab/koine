@@ -13,6 +13,9 @@
 // helper (ledger/cwd-helper/main.ts; koine/0.3/A05/T03 D3, OD-D388) the same way, installed beside the
 // agent's bundle and run as the owner's user with the same Node (atlas/deploy/README.md, Ledger agent);
 // default output .cache/ledger-cwd-helper/ledger-cwd-helper.mjs.
+// `npm run -s verifier:bundle -- [<out.mjs>]` (`--verifier`) bundles the verifier of the owner's commands
+// (verifier/main.ts; koine/0.4/A02/T00) the same way, with the package it checks signatures with, which its own
+// lock file holds (`npm ci --ignore-scripts` in verifier/ first); default output .cache/verifier/verifier.mjs.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,17 +24,18 @@ import { build } from 'esbuild';
 
 const atlas = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
-const which = args[0] === '--rebuild' || args[0] === '--cwd-helper' ? args.shift() : undefined;
-const name = which === '--rebuild' ? 'ledger-rebuild' : which === '--cwd-helper' ? 'ledger-cwd-helper' : 'ledger-agent';
-const entry = which === '--rebuild' ? path.join(atlas, 'ledger', 'rebuild.ts')
-  : which === '--cwd-helper' ? path.join(atlas, 'ledger', 'cwd-helper', 'main.ts')
-  : path.join(atlas, 'ledger', 'agent', 'main.ts');
+const OTHERS = {
+  '--rebuild': ['ledger-rebuild', 'ledger/rebuild.ts'],
+  '--cwd-helper': ['ledger-cwd-helper', 'ledger/cwd-helper/main.ts'],
+  '--verifier': ['verifier', 'verifier/main.ts'],
+};
+const [name, source] = Object.hasOwn(OTHERS, args[0]) ? OTHERS[args.shift()] : ['ledger-agent', 'ledger/agent/main.ts'];
 const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));
 await build({
   // atlas/ as the working directory, so the bundle (whose comments name the sources by path) is the
   // same from wherever it is built.
   absWorkingDir: atlas,
-  entryPoints: [entry],
+  entryPoints: [path.join(atlas, source)],
   bundle: true,
   platform: 'node',
   format: 'esm',

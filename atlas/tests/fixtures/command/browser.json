@@ -1,0 +1,28 @@
+{
+ "about": "Written by scripts/write-command-fixtures.ts --browser: answers of headless Chromium's virtual authenticator, for a passkey that exists nowhere else. For tests only.",
+ "origin": "https://atlas.lab.erthoaers.com",
+ "rpId": "erthoaers.com",
+ "random": "Mbe7Bbt5NT4QLXzC_eNY-IC0JSzhttuP0-1KUt3quz4",
+ "enrolment": "{\"format\":\"atlas-enrol/1\",\"id\":\"tn8JOxYscx7tlo3LMErLPghTN8TAl30yeZnhQLV2_vk\",\"clientDataJSON\":\"eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoidktocXd1OGNIN216TzZHWVZCb0hmMXNDMlJEZDdlcW1URHIwQm1QVWUxRSIsIm9yaWdpbiI6Imh0dHBzOi8vYXRsYXMubGFiLmVydGhvYWVycy5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9\",\"attestationObject\":\"o2NmbXRkbm9uZWdhdHRTdG10oGhhdXRoRGF0YVik5wCNzXVbVSKjxrySuSpMShY0n7OeamGKM9KSDkl_xKhdAAAAAQECAwQFBgcIAQIDBAUGBwgAILZ_CTsWLHMe7ZaNyzBKyz4IUzfEwJd9MnmZ4UC1dv75pQECAyYgASFYICgslyDihSMqZ_87zgDcli7oRm8Uk0-QKZFgfv_yeoUtIlgg2etrjmPXyfElalZCTB8lrhxKg1xiuHbu4_OdahLQQWs\",\"tried\":{\"id\":\"tn8JOxYscx7tlo3LMErLPghTN8TAl30yeZnhQLV2_vk\",\"clientDataJSON\":\"eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiRlNuQmhtTU1QdlUwWHduVTl2YTQ5RDItWUQ2SUtqemdGNGk4V1o1VVl0SSIsIm9yaWdpbiI6Imh0dHBzOi8vYXRsYXMubGFiLmVydGhvYWVycy5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9\",\"authenticatorData\":\"5wCNzXVbVSKjxrySuSpMShY0n7OeamGKM9KSDkl_xKgdAAAAAg\",\"signature\":\"MEUCIEp-V5MdYFoc1qXh885q_ayeYl0gdsg-c_44tBP68vDSAiEA1iWC66UnamrS71qNfE8eFDFFInZDCt6aVocsGOPg4Nc\"}}",
+ "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKCyXIOKFIypn_zvOANyWLuhGbxSTT5ApkWB-__J6hS3Z62uOY9fJ8SVqVkJMHyWuHEqDXGK4du7j851qEtBBaw",
+ "fingerprint": "67f72f1b322ce9cb",
+ "command": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"action\":\"start\",\"agents\":{\"reviewers\":1,\"verifiers\":0,\"writers\":1},\"basis\":{\"commit\":\"a27fa2bacd5796b82680016a6b8865a616a9e4f6\",\"seq\":1234},\"tiers\":{\"reviewers\":\"中\",\"writers\":\"强\"}},\"format\":\"atlas-command/1\",\"kind\":\"advance\",\"nonce\":\"NgncJ4j_Tduos8uC155h3Q\",\"object\":\"d71b6a9f4a324dc1d96550ff75a9d4633f2bd6551fa42f6d0e356bcdfc2e314e\",\"target\":{\"task\":\"koine/0.4/A02/T00\"}}",
+ "signed": {
+  "id": "tn8JOxYscx7tlo3LMErLPghTN8TAl30yeZnhQLV2_vk",
+  "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidEhhSlVEUGJhQVhocHU0Y1JNamlvRVpNeldQaWNQTlVMN09jMUh4U2MtbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXRsYXMubGFiLmVydGhvYWVycy5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+  "authenticatorData": "5wCNzXVbVSKjxrySuSpMShY0n7OeamGKM9KSDkl_xKgdAAAAAw",
+  "signature": "MEUCICU11V1GTqvTMv69oOG_ypGTW9PCB-yWTYN2w7_iaZZTAiEA3bqthloWSy13YA6SxkPYPGPaaUvEPbZlkOoXH12pyyQ"
+ },
+ "withoutUserVerification": {
+  "id": "tn8JOxYscx7tlo3LMErLPghTN8TAl30yeZnhQLV2_vk",
+  "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidEhhSlVEUGJhQVhocHU0Y1JNamlvRVpNeldQaWNQTlVMN09jMUh4U2MtbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXRsYXMubGFiLmVydGhvYWVycy5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2UsIm90aGVyX2tleXNfY2FuX2JlX2FkZGVkX2hlcmUiOiJkbyBub3QgY29tcGFyZSBjbGllbnREYXRhSlNPTiBhZ2FpbnN0IGEgdGVtcGxhdGUuIFNlZSBodHRwczovL2dvby5nbC95YWJQZXgifQ",
+  "authenticatorData": "5wCNzXVbVSKjxrySuSpMShY0n7OeamGKM9KSDkl_xKgZAAAABA",
+  "signature": "MEUCIQDD5aANdrKA3ll1MOLGBtZmwr5vIqy0mTtoUoe57a1WbAIgdGm-5T_Tfh_vuqDGe6_1gO2dsgzKsW76-E7V_1_DkZE"
+ },
+ "withoutUserPresence": {
+  "id": "tn8JOxYscx7tlo3LMErLPghTN8TAl30yeZnhQLV2_vk",
+  "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidEhhSlVEUGJhQVhocHU0Y1JNamlvRVpNeldQaWNQTlVMN09jMUh4U2MtbyIsIm9yaWdpbiI6Imh0dHBzOi8vYXRsYXMubGFiLmVydGhvYWVycy5jb20iLCJjcm9zc09yaWdpbiI6ZmFsc2V9",
+  "authenticatorData": "5wCNzXVbVSKjxrySuSpMShY0n7OeamGKM9KSDkl_xKgcAAAABQ",
+  "signature": "MEUCIQDTGt9_qeMUd4ljaUG9bSyComOynsXWJ79Wy2Rn2FqgNwIgJe87xxYGcLXsYiaAlToQ5uSlD309XXskZGosyUgb2vo"
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "atlas-verifier",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Checks the owner's signed commands on the Mac (koine/0.4/A02/T00); the tools of its scripts are atlas's own",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.1"
+  }
+}

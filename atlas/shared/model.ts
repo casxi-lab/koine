@@ -785,8 +785,8 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   // only on a record whose file name's day is SPEC_GATE_FROM or later: `spec-record-value` checks all
   // of its NEW_KEYS when a commit adds or changes any line of the record, `spec-record-declaration`
   // checks artifact_rows and artifact_sha256 (and DD-206 the findings of absorbs, rejects and defers)
-  // when a commit adds or changes a line of that key; an older record's value, and `answers` always,
-  // is dropped without a diagnostic.
+  // when a commit adds or changes a line of that key; an older record's value is dropped without a
+  // diagnostic.
   /**
    * `criteria_reopened` of a plan change: the criteria of a task it reopens, whose ticks count again only when a batch after
    * `afterBatch` makes them (docs/governance/metadata.md#计划变更的判据重开).
@@ -816,8 +816,10 @@ export interface HistoryRecord extends EntityBase, Partial<DocFields> {
   reviews?: RecordReview[];
   /** `result`: the verification result of a close (or single) record (decision 17). */
   result?: Result;
-  /** `answers`: answer numbers (decision 18; not written in 0.3). */
+  /** `answers`: the numbers of the owner's answers the record rests on (decision 18; ADR-0122). */
   answers?: string[];
+  /** `commands`: the numbers of the owner's signed commands that led to it (ADR-0122). */
+  commands?: string[];
   /** Counters of the criteria line that the text ties to no criterion ("…，冻结句清单完成 9/93");
    *  the join moves those whose total is exactly one criterion's denominator into `progress`. */
   looseProgress?: string[];

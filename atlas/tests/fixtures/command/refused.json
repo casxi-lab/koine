@@ -1,0 +1,77 @@
+[
+ {
+  "case": 3,
+  "name": "a decimal",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2.5},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 3,
+  "name": "an integer beyond ±2^53",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":9007199254740993},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 3,
+  "name": "an unpaired surrogate, escaped",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"text\":\"\\ud800第 3 节。\"},\"format\":\"atlas-command/1\",\"kind\":\"message\",\"nonce\":\"ssALyutcFjvGiF4KkQbeeg\",\"target\":{\"session\":\"0a1b2c3d\"}}"
+ },
+ {
+  "case": 3,
+  "name": "an unpaired surrogate, as it is",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"text\":\"\ud800第 3 节。\"},\"format\":\"atlas-command/1\",\"kind\":\"message\",\"nonce\":\"ssALyutcFjvGiF4KkQbeeg\",\"target\":{\"session\":\"0a1b2c3d\"}}"
+ },
+ {
+  "case": 3,
+  "name": "a duplicate key",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":1,\"weight\":2},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "another order of the keys",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"weight\":2,\"level\":\"P1\"},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a space",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\": 2},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a line break at the end",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}\n"
+ },
+ {
+  "case": 15,
+  "name": "an exponent",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2e0},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "an escape that is not needed",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"\\u006boine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a key too many",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2,\"why\":\"x\"},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a key too many at the top",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2},\"format\":\"atlas-command/1\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"tag\":\"x\",\"target\":{\"project\":\"koine\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a nonce with padding",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"action\":\"start\",\"agents\":{\"reviewers\":1,\"verifiers\":0,\"writers\":1},\"basis\":{\"commit\":\"a27fa2bacd5796b82680016a6b8865a616a9e4f6\",\"seq\":1234},\"tiers\":{\"reviewers\":\"中\",\"writers\":\"强\"}},\"format\":\"atlas-command/1\",\"kind\":\"advance\",\"nonce\":\"NgncJ4j_Tduos8uC155h3Q==\",\"object\":\"d71b6a9f4a324dc1d96550ff75a9d4633f2bd6551fa42f6d0e356bcdfc2e314e\",\"target\":{\"task\":\"koine/0.4/A02/T00\"}}"
+ },
+ {
+  "case": 15,
+  "name": "a nonce with spare bits",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"action\":\"start\",\"agents\":{\"reviewers\":1,\"verifiers\":0,\"writers\":1},\"basis\":{\"commit\":\"a27fa2bacd5796b82680016a6b8865a616a9e4f6\",\"seq\":1234},\"tiers\":{\"reviewers\":\"中\",\"writers\":\"强\"}},\"format\":\"atlas-command/1\",\"kind\":\"advance\",\"nonce\":\"NgncJ4j_Tduos8uC155h3R\",\"object\":\"d71b6a9f4a324dc1d96550ff75a9d4633f2bd6551fa42f6d0e356bcdfc2e314e\",\"target\":{\"task\":\"koine/0.4/A02/T00\"}}"
+ },
+ {
+  "case": 15,
+  "name": "the format before",
+  "text": "{\"at\":\"2027-01-15T08:30:12Z\",\"body\":{\"level\":\"P1\",\"weight\":2},\"format\":\"atlas-command/0\",\"kind\":\"set\",\"nonce\":\"E51WjX1WnB-YMJo5Jkg32Q\",\"target\":{\"project\":\"koine\"}}"
+ }
+]
