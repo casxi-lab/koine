@@ -1,7 +1,7 @@
 case_id	criterion	where	content
 N-01	D1	framework/math-model/tests/number_format.rs	12,232 个分数各取 3、6、10 位：小数、科学、工程与长除法逐字节相同，分数与精确文本逐字节相同；个数与舍入过的个数写死
 N-02	D1	framework/math-model/tests/number_format.rs	分母至多 12 的 46 个分数乘 10 的 -9 至 12 次幂，正负各一，3 与 6 位：写法、小数点、指数各个变化处的两边
-N-03	D1	framework/math-model/tests/number_format.rs	4,096 位的整数，与以它为分子、分母 7、11、1000003 的分数
+N-03	D1	framework/math-model/tests/number_format.rs	二进制 4,096 位的整数、十进制恰 4,096 位的整数，与以它们为分子、分母 7、11、1000003 的分数
 N-04	D1	framework/math-model/src/number_format/tests.rs	9.995 取 3 位是 ≈ 10.0；999.95 取 4 位进到 1000；舍入跨过小数与科学的分界
 N-05	D1	framework/math-model/src/number_format/tests.rs	平局取偶：末位偶、末位奇、差一点点的两边
 N-06	D1	framework/math-model/src/number_format/tests.rs	负数、零、整数在每种记数法里的写法
