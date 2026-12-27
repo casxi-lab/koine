@@ -28,7 +28,7 @@ framework/controls/src/flex.rs	2	把它交给应用用
 framework/ui/src/l10n.rs	2	新消息
 framework/ui/assets/l10n/en.msg	2	新消息
 framework/ui/assets/l10n/de.msg	2	新消息
-framework/controls/tests/matrix.rs	2	消息条数
+framework/controls/tests/matrix.rs	2	带占位符的新消息怎样填
 desktop/calc/src/lib.rs	2	15 个命令与 Ctrl+E
 desktop/calc/src/app.rs	2	设置、命令、置灰、菜单与面板、常驻一行、记录
 desktop/calc/src/app/tests.rs	2	切换与到达的穷举
@@ -42,6 +42,7 @@ desktop/calc/tests/focus_nav.rs	2	窗口多一个子控件
 desktop/calc/tests/history.rs	2	同上
 desktop/calc/tests/long_results.rs	2	同上
 desktop/calc/tests/*_call_relations.rs	2	新入口进清单
+desktop/calc/tests/data/	2	四份 480×200 窗口的像素摘要因多一行重写
 desktop/kosmo/tests/scripts/display-settings.script	2	新文件：事件脚本
 desktop/kosmo/tests/structured_results.rs	2	跑这条脚本
 desktop/kosmo/tests/*_call_relations.rs	2	新入口进清单
@@ -49,6 +50,7 @@ desktop/kosmo/tests/data/	2	新的记录与像素摘要；计算器窗口的像�
 docs/features/desktop/calculator.md	2	设置、命令、键、常驻一行、复制的是精确文本、不保存
 docs/features/framework/controls.md	2	常驻一行的控件；结果视图的写法
 docs/features/framework/layout.md	2	Flex 的新子项
-docs/features/framework/localization.md	2	新消息的表
+docs/features/framework/localization.md	2	新消息的表与各处总数
 docs/features/math/formula-conversion.md	2	公开对照表：十进制写法一行
+docs/scope.md	2	结果显示一行：科学与工程记数、显示设置做到哪里
 README.md	2	能做什么的一句
