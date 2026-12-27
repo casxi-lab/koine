@@ -2,7 +2,7 @@
 // program of the owner's may have changed. So it is one line of a bounded length; it is not shown, only counted, for
 // it could draw what it likes; and it does not answer a question that is to be typed, which is then asked again. A
 // paste is told from typing by the marks the terminal puts around it ("bracketed paste") and, as a program that can
-// write to the terminal can turn those off, by how much of it comes in one read.
+// write to the terminal can turn those off, by how much comes in one read.
 //
 // What a command leaves unread, the owner's shell would run: before the terminal is given back, however the command
 // ends, the input is read until nothing more comes. An input that is no terminal is read by lines.
@@ -22,7 +22,7 @@ export class NoAnswer extends Error {}
 
 /** For how long nothing more may come before the input counts as read, in milliseconds. */
 const QUIET = 300;
-/** More characters than this in one read of the terminal are not typed. */
+/** More bytes than this in one read of the terminal are not typed. Bytes, for a paste may be thinned out with characters that are not shown. */
 const FEW = 5;
 const VISIBLE = /^[ -~]$/;
 /** The longest text to be pasted; the page's has about 1,000 characters. */
@@ -44,7 +44,7 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
   }
 
   let keys: (Key & { pasted: boolean })[] = [];
-  let many = 0;
+  let many = false;
   /** `kept`: the keys are for a question; else only that some `came` is noted, for a paste may be longer than memory. */
   let taken = false, stopped = false, kept = false, came = false;
   let wake = () => {};
@@ -57,11 +57,10 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
     taken = true;
     emitKeypressEvents(stdin);
     // Before the listener that makes the keys of what was read, which comes with the next line.
-    stdin.on('data', () => (many = 0));
+    stdin.on('data', (read: Buffer) => (many = read.length > FEW));
     stdin.on('keypress', (_, key: Key) => {
       came = true;
-      if (VISIBLE.test(key.sequence ?? '')) many += 1;
-      if (kept) keys.push({ ...key, pasted: many > FEW });
+      if (kept) keys.push({ ...key, pasted: many });
       wake();
     });
     // The terminal is gone (its window was closed): nothing to give back, and the keys' lock is not to be held on.

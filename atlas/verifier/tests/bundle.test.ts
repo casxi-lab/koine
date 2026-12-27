@@ -181,9 +181,15 @@ describe('in a terminal', () => {
     e.send(`${pasted(await p.enrols(e.random))}\r`);
     const [, number] = await e.until(/Type by hand (\d{4}),[^:]*: /);
     const print = await fingerprint(p.spki);
-    // Marked; then not, as after a program has turned the marks off: the fingerprint alone, and the whole answer.
+    // Marked; then not, as after a program has turned the marks off: the fingerprint alone, and the whole answer, also
+    // with much between their characters that is not shown. At last a key that is a few bytes itself.
+    const thin = (text: string, filler: string) => `${[...text].join(filler.repeat(400))}\r`;
     let asked = 1;
-    for (const [typed, clipboard] of [[`${number} `, pasted(print + more)], [`${number} `, `${print}\r`], ['', `${number} ${print}\r`]]) {
+    for (const [typed, clipboard] of [
+      [`${number} `, pasted(print + more)], [`${number} `, `${print}\r`], ['', `${number} ${print}\r`],
+      ...['\u200b', '中', '\u{1f3fd}'].map(filler => [`${number} `, thin(print, filler)]), ['', thin(`${number} ${print}`, '\u200b')],
+      [`${number} `, '\x1b[1;5C'],
+    ]) {
       await e.type(typed!);
       e.send(clipboard!);
       asked += 1;
@@ -192,7 +198,8 @@ describe('in a terminal', () => {
     }
     await e.type(`${number} ${print}\r`);
     const all = await leaves(e, 0);
-    expect(all.match(/that came all at once, as a paste does, and is not taken/g)).toHaveLength(3);
+    // More often than there are tries: none was used up.
+    expect(all.match(/that came all at once, as a paste does, and is not taken/g)).toHaveLength(8);
     expect(all).toContain('registered as k1');
   });
 

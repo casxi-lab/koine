@@ -5061,7 +5061,7 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
   counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
-  many characters at once; and what was not read is thrown away before the shell gets the terminal back.
+  more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), and `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's.
 
@@ -5072,7 +5072,9 @@ command shows its own only once the passkey is registered. For the same reason h
 not by an address that stands in the terminal. And he does not register inside tmux or screen: there another
 program can read what is shown and type for him.
 
-This holds against a program that changes the clipboard or writes to the terminal. It does not hold against one
+This holds against a program that changes the clipboard or writes to the terminal, but for one way that is
+left: a fingerprint pasted in pieces of up to five characters, once such a program has turned off the
+terminal's marks around a paste. So he types it, as he is asked to. And it does not hold against a program
 that runs as the owner and can type for him or change how his shell starts (tmux's `send-keys`, the system's
 permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
 `keys` lists what is registered, and `revoke` takes it back.
