@@ -19,9 +19,9 @@ answers: [kamp-20261227T0102Z]
 
 | 项 | 结论 |
 | --- | --- |
-| 1 任务 | 台账快照（`ledger` 分支 `fcc611b47`）里 13 个任务都是 COMPLETE：12 个 PASS，`kamp/0.1/P01/T00` 为 QUALIFIED |
+| 1 任务 | 台账快照（`ledger` 分支 `fcc611b47`）里 13 个任务都是 COMPLETE：12 个 PASS，`kamp/0.1/P01/T00` 为 QUALIFIED（计时的自查有 1 行没有过，由负责人放行；也没有盖到 Pi 5、空闲机器上的时间与装饰，见[关闭记录](2026-12-25-p01-t00-close.md)）。门只要求 COMPLETE |
 | 2 CI | 标签所在的提交上，`ubuntu-24.04-arm` 的 `cargo xtask check` 通过：运行 52027042852（main 的推送触发），11 步都是 `passed`，收据 SHA-256 `f8aaf55371055b662ad982179c2af75e186769c7af0ca0f4c6f3bc713966b267` |
-| 3 用户能力 | 没有给使用者的能力，标签说明 “What works” 的第一句写明；两张离屏图都在库里 |
+| 3 用户能力 | 没有给使用者的能力，标签说明 “What works” 的第一句写明。两张离屏图 `plot/bench2d/sample.png` 与 `plot/proto3d/tests/default.png` 在同一次运行里重画，像素与入库的相同 |
 | 4 组件证据 | 同一次运行里 `test` 与 `bench-counts` 通过，二维 17 行、三维 44 行与入库的相同；等级见下 |
 | 5 跨项目 | 都到了“送达”与“处置”，见单份记录 |
 | 6 覆盖 | 每个第三方包有许可与钉版记录，见下“依赖”；八种批体各有一正一负 |
@@ -40,21 +40,21 @@ answers: [kamp-20261227T0102Z]
 | 文件 @ `kamp@8ff7f590` | 条数 |
 | --- | --- |
 | `plot/Cargo.lock` | 83，其中第三方 72，本仓库 8，kosmo 3 |
-| `plot/allowlist.toml` | 72，与第三方的逐条相等 |
+| `plot/allowlist.toml` | 72，与第三方的逐条相等；另列两份随 kosmo 编进程序的字体，不计入 |
 | `xtask/Cargo.lock` | 24，其中第三方 23 |
 | `xtask/allowlist.toml` | 23，与第三方的逐条相等 |
-| `cases/requirements.txt` | 1（Python 包，只有算例的参照脚本用） |
+| `cases/requirements.txt`、`cases/allowlist.toml` | 各 1，同一个 Python 包，只有算例的参照脚本用；许可写在后者 |
 
 ## 组件等级
 
-等级的定义见交付计划的[验证分级](../../../plans/kamp.md#验证分级)；下面照标签说明，在用的都是 A0，没有 A1。
+等级的定义见交付计划的[验证分级](../../../plans/kamp.md#验证分级)；各组件的等级与测法登在 `kamp@8ff7f590:docs/testing.md`。在用的都是 A0，没有 A1，与标签说明相同：
 
 - 二维原型 `kamp-proto2d`、三维原型 `kamp-proto3d`：A0
 - 测量程序 `kamp-bench2d`、`kamp-bench3d`：A0；时间只记录，不比较
 - 检查 `xtask`：A0
 - `plot/bench2d/`、`plot/bench3d/` 的脚本：A0；`second.py` 不在检查里跑
 - 需求页的核对脚本 `docs/requirements/checks/` 与算例的参照脚本 `cases/reference.py`：A0
-- `kamp-spec`、`kamp-data`、`kamp-render2d`、`kamp-render3d`：还没有代码，不定等级
+- `kamp-spec`、`kamp-data`、`kamp-render2d`、`kamp-render3d`：还没有代码，标签说明不列等级；计划的等级是：读写格式、状态机与判定画什么、连不连线的部分 A1，其余画法 A0
 
 ## PR 数
 
@@ -62,7 +62,7 @@ answers: [kamp-20261227T0102Z]
 
 ## 没有了结的跨项目期限
 
-都由 kamp 的项目会话跟；逐件的情形见单份记录 D6，前三件的解除条件见[计划变更记录](2026-12-26-gate-deadlines-plan-change.md)。
+都由 kamp 的项目会话跟。表里是单份记录 D6 逐件核过、还没有了结的；前三件的解除条件见[计划变更记录](2026-12-26-gate-deadlines-plan-change.md)，后两行的编号在目标全集的[跨项目条目](../../../plans/kamp-target-scope.md#跨项目条目)。
 
 | 件 | 登记 | 最晚 |
 | --- | --- | --- |
@@ -70,8 +70,10 @@ answers: [kamp-20261227T0102Z]
 | kosmo 坐标平面的两条必需项 | WD-64，延后 | kosmo 带坐标平面的那一版实例化时 |
 | 数据应用与金融各归哪个组件 | WD-65，延后 | kalyx 0.6 实例化之前问；金融在 kalyx 0.7 实例化之前，两样在 kosmo 结构化数学版实例化之前 |
 | 采样用例的 66 条期望 | WD-58 | kalyx 0.7 实例化之前 |
-| 拟合图与值表；实时曲线与采样序列 | Q-C10 等 | 前者同 WD-65；后者在 krepi 0.9 之前 |
+| 拟合图与值表归谁；实时曲线与采样序列 | data-1 第二、三件（前者即 Q-C10） | 前者同 WD-65；后者在 krepi 0.9 之前 |
 | 修订版标签的文法 | koine-1 | 给交出的标签补修订版之前 |
+
+另有一件带期限的写在 WD-27：kosmo 的模板面板里要不要列 kamp 的条目，在 kosmo 带坐标平面的那一版实例化之前由负责人定，也由项目会话跟。
 
 ## 之后
 
