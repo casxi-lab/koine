@@ -1,0 +1,11 @@
+test	location	group	reason
+the_committed_calibration_passes_the_check	krepi@40e8b82ca:xtask/src/formal/inventory.rs:2011	校准	读 krepi 的校准工程，kalyx 没有带入
+a_dependency_outside_the_calibration_workspace_rejects_its_run	krepi@40e8b82ca:xtask/src/formal/run.rs:3055	校准	试校准工作区的依赖核对，kalyx 没有带入
+the_plan_of_the_calibration_has_every_part_and_is_of_one_run	krepi@40e8b82ca:xtask/src/formal/storage.rs:257	校准	读校准工程的分片登记，kalyx 没有带入
+the_crates_that_xtask_is_built_from_are_gate_inputs	krepi@40e8b82ca:xtask/src/formal/paths.rs:430	主机工具	xtask 的路径依赖由工作区清单模块读出；kalyx 的 xtask 没有路径依赖，也没有这个模块
+a_change_of_the_host_tooling_crate_is_affected	krepi@40e8b82ca:xtask/src/formal/paths.rs:550	主机工具	kalyx 没有 `tools/`
+the_path_dependencies_of_each_workspace_stay_inside_it	krepi@40e8b82ca:xtask/src/manifests.rs:1564	主机工具	试工作区清单模块，kalyx 是单包，没有这个模块
+the_steps_that_print_upstream_text_turn_workflow_commands_off	krepi@40e8b82ca:xtask/src/check/ci.rs:3531	镜像与金丝雀	读镜像与金丝雀的工作流，kalyx 没有
+a_workflow_command_that_git_prints_is_printed_with_the_commands_off	krepi@40e8b82ca:xtask/src/check/ci.rs:3561	镜像与金丝雀	同上
+the_canary_verdict_writes_one_annotation_whatever_its_detail	krepi@40e8b82ca:xtask/src/check/ci.rs:3597	镜像与金丝雀	读金丝雀的工作流，kalyx 没有
+the_publish_workflow_tries_a_failed_push_again	krepi@40e8b82ca:xtask/src/check/ci.rs:3625	镜像与金丝雀	读发布镜像的工作流，kalyx 没有
