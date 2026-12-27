@@ -12,7 +12,7 @@
 | kosmo/0.3/F02 | COMPLETE | PASS | 看到二维的结果；6 个任务；T00–T05 COMPLETE |
 | kosmo/0.3/F03 | COMPLETE | PASS | 二维地键入式子，看到错在哪里；3 个任务；T00–T02 COMPLETE |
 | kosmo/0.3/F04 | IN PROGRESS | NOT RUN | 能从模板面板与函数目录插入写法；1 个任务；T00 IN PROGRESS |
-| kosmo/0.3/F05 | IN PROGRESS | NOT RUN | 能翻看、引用、清除历史，也能撤销；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| kosmo/0.3/F05 | COMPLETE | PASS | 能翻看、引用、清除历史，也能撤销；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE |
 | kosmo/0.3/F07 | IN PROGRESS | NOT RUN | 能看到近似值、定义函数、写列表；5 个任务；T00 BLOCKED |
 | kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；3 个任务；T00、T02 COMPLETE |
@@ -41,7 +41,7 @@
 | kosmo/0.3/F03/T02 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-26-f03-t02-close](../../progress/history/kosmo/2026-12-26-f03-t02-close.md) |
 | kosmo/0.3/F04/T00 | IN PROGRESS | NOT RUN | D3 勾选；批 2（fixing）；[2026-12-26-f04-t00-batch1](../../progress/history/kosmo/2026-12-26-f04-t00-batch1.md) |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
-| kosmo/0.3/F05/T01 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 3（recording）；[2026-12-26-f05-t01-batch2](../../progress/history/kosmo/2026-12-26-f05-t01-batch2.md) |
+| kosmo/0.3/F05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-27-f05-t01-close](../../progress/history/kosmo/2026-12-27-f05-t01-close.md) |
 | kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-26-f06-t01-close](../../progress/history/kosmo/2026-12-26-f06-t01-close.md) |
 | kosmo/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
@@ -107,7 +107,7 @@
 | OD-U167 | 2026-12-26 | 自动回到输入行：与这时直接打字一样，历史的选中取消，插进输入行光标处 | [2026-12-26-f04-t00-start](../../progress/history/kosmo/2026-12-26-f04-t00-start.md) |
 | OD-U168 | 2026-12-26 | 同样自动离开：`]`、`}` 与列表、记录里的逗号与 `)`、`,` 同一条规则 | [2026-12-26-f07-t00-start](../../progress/history/kosmo/2026-12-26-f07-t00-start.md) |
 | OD-U169 | 2026-12-26 | 发布说明写了原因的不停，逐条登记后继续；没有写到的、与原因对不上的停下来报给负责人；写明过而新结果仍不对的也逐行报 | [2026-12-26-f07-t00-start](../../progress/history/kosmo/2026-12-26-f07-t00-start.md) |
-| OD-U170 | 2026-12-26 | 清除类命令（清除历史、清除本行）一律排到命令面板最后；清除历史仍不弹确认框 | — |
+| OD-U170 | 2026-12-26 | 清除类命令（清除历史、清除本行）一律排到命令面板最后；清除历史仍不弹确认框 | [2026-12-27-f05-t01-close](../../progress/history/kosmo/2026-12-27-f05-t01-close.md) |
 | OD-U171 | 2026-12-26 | 不算：F05/T01、F04/T00 都关闭之后，就在账号 3 开 F06/T00 与 F06/T02；F07/T00 等到 kalyx v0.3.0 发布之后仍在账号 2 做完 | — |
 
 ## 发现登记
