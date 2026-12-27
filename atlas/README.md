@@ -5095,8 +5095,11 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   expired, it took none, the queue or the disk was full) does the page say 没有送到, and 不发了 forgets it. Any other may
   have arrived, whatever a later list says: the server may have lost its volume, another may be storing it still, or 100 newer
   results have taken its place. Then the page says 不知道送到没有, the command is taken back as any other, and from
-  then on it is not sent again itself. Every tab goes by what is stored, where each sending is counted before it goes out: a
-  refusal is certain only while no other tab has sent the same one since.
+  then on it is not sent again itself.
+- **One tab at a time manages the commands**, the one that is looked at or in which something is pressed: it holds a lock of
+  the browser, and it alone stores, sends and forgets. The others show what is stored. A tab that sleeps with the lock is
+  robbed of it after a second; what it had on its way then is 不知道送到没有 until the list has it, whatever that tab
+  hears. A browser without such locks goes by what is stored alone: there, use one tab.
 - **What the site refuses for good** (a `409`, a `400`) is not sent again. If it may have arrived before, the page says so and
   why it is refused now, each page that is opened tries it once more, and it no longer stands in the way of signing anew.
 - **Taken back is what the Mac says is.** Until then the row says 撤销还没有结果. An answer can be taken back until it

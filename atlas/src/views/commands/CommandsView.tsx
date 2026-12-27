@@ -52,6 +52,21 @@ export default function CommandsView() {
   useEffect(() => {
     if (sign !== undefined) void commands.refresh();
   }, [sign]);
+  // The page that is looked at manages the commands: another one may be asleep, and send nothing.
+  const reads = sign !== undefined;
+  useEffect(() => {
+    if (!reads) return;
+    const look = () => {
+      if (document.visibilityState === 'visible' && document.hasFocus()) void commands.take();
+    };
+    look();
+    window.addEventListener('focus', look);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      window.removeEventListener('focus', look);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [reads]);
   const failed = sign !== undefined && (state.read === 'failed' || state.kept.some(k => k.sending === 'lost' || k.sending === 'disk-full'));
   useEffect(() => {
     if (!failed) return;

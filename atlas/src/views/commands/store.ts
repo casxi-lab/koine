@@ -19,6 +19,7 @@ export const commands = createCommands({
   url: `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/commands`,
   storage: stored(KEPT),
   keys: stored('atlas:command-keys'),
+  between: 'locks' in navigator ? { locks: navigator.locks, channel: new BroadcastChannel(KEPT) } : undefined,
   now: () => Date.now(),
 });
 

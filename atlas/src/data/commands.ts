@@ -8,8 +8,13 @@
 // The owner can stop one that is not delivered. Where that is certain (UNSENT) it is forgotten; where it is not, he signs a
 // withdrawal: from then on the command itself is not sent again, whatever becomes of the withdrawal, and withdrawals go first.
 // It is certain only of one that was refused each time it was sent. Of any other, a list without it says nothing: the server may
-// have lost its volume since, another server may be storing it still, or 100 newer results may have taken its place. And as another
-// tab may send it too, how one stands is always worked out from what is stored now, not from what this page last knew.
+// have lost its volume since, another server may be storing it still, or 100 newer results may have taken its place. How one
+// stands is worked out from what is stored now, which another page of this browser may have changed.
+//
+// One page at a time manages the commands: it alone stores, sends and forgets. The others show what is stored and listed. A
+// page that is looked at, or on which something is pressed, takes over: the one before lets go between two writes, and one that
+// does not is asleep, and is robbed. What that one had on its way still comes to an end there, but is not stored. It need not be:
+// before each sending the mark `undelivered` goes, so whoever takes over finds that nobody knows, and leaves it at that.
 // A command is known here by its whole digest, never by its number, which is 32 bits of it.
 //
 // Nothing here touches the window (src/views/commands/store.ts gives it), so that the tests run it without a browser.
@@ -20,6 +25,8 @@ import type { Question } from '../../shared/command/digest.ts';
 
 /** Seconds a request may take: the server writes a command to its disk before it answers, which may be slow. */
 const TIMEOUT = 30;
+/** Milliseconds in which a page that is not asleep has let go. */
+const PATIENCE = 1000;
 /** How long an advance is good (the verifier's OLDEST). */
 const GOOD_MS = 5 * 60_000;
 
@@ -35,11 +42,9 @@ export interface Signed {
 /**
  * `stopped`: a withdrawal of it was signed here, so it is not sent again. `undelivered`: it has certainly not arrived, as each
  * sending was answered with a refusal; one without this mark may have. The mark goes before the next sending: a page that is
- * closed then leaves the doubt, not the certainty, and a storage that is full takes the shorter text. `sent`: a count that goes
- * up before each sending, by whatever tab, and once more when it arrives: the mark is put on only where the count is still the one
- * of the sending that was refused (`post`).
+ * closed then leaves the doubt, not the certainty, and a storage that is full takes the shorter text.
  */
-type Kept = Signed & { stopped?: true; undelivered?: true; sent?: number };
+type Kept = Signed & { stopped?: true; undelivered?: true };
 
 /** What GET /api/commands gives; `questions`: null while the server cannot read its ledger. */
 export interface Listed {
@@ -70,6 +75,13 @@ export interface CommandsState {
 
 export interface Stored { get(): string | null; set(text: string): boolean }
 
+/** What the pages of a browser have between them: the lock of the one that manages the commands, and a channel to ask it to let go. */
+export interface Between {
+  locks: { request(name: string, options: LockOptions, got: (lock: unknown) => Promise<void> | undefined): Promise<unknown>; query(): Promise<unknown> };
+  channel: { postMessage(message: unknown): void; onmessage: ((e: never) => void) | null };
+}
+interface LockOptions { ifAvailable?: true; steal?: true; signal?: AbortSignal }
+
 export interface CommandsOptions {
   fetch(url: string, init: RequestInit): Promise<Pick<Response, 'type' | 'status' | 'json'>>;
   /** The path of /api/commands. */
@@ -77,6 +89,8 @@ export interface CommandsOptions {
   /** The stored text, of the commands and of the keys; `set` says whether it is stored now. */
   storage: Stored;
   keys: Stored;
+  /** Without it, in an old browser, this page goes on as if it were the only one. */
+  between?: Between;
   now(): number;
 }
 
@@ -109,7 +123,7 @@ export function createCommands(o: CommandsOptions) {
     const added = [...unstored].filter(([digest]) => !there.has(digest)).reverse();
     return [...new Map<string, Kept | null>([...added, ...stored, ...unstored]).values()].filter(k => k !== null);
   }
-  const store = (kept: readonly Kept[]) => o.storage.set(JSON.stringify(kept.map(({ number, digest, command, assertion, brief, stopped, undelivered, sent }) => ({ number, digest, command, assertion, brief, stopped, undelivered, sent }))));
+  const store = (kept: readonly Kept[]) => o.storage.set(JSON.stringify(kept.map(({ number, digest, command, assertion, brief, stopped, undelivered }) => ({ number, digest, command, assertion, brief, stopped, undelivered }))));
 
   /** How the last sending of each went from this page, undefined once it is in the list; one that this page has not sent is `lost`. */
   const went = new Map<string, Sending | undefined>();
@@ -128,8 +142,60 @@ export function createCommands(o: CommandsOptions) {
     went.set(digest, how);
     show();
   };
+
+  /** The lock, as this page has it now; undefined while another page does. */
+  let hold: object | undefined = o.between ? undefined : {};
+  let letGo = () => {};
+  let turn: Promise<unknown> = Promise.resolve();
+  // Another page may ask while this one is still getting the lock: it is heard, once this one has done what it wants the lock
+  // for. Else it would wait for all of PATIENCE.
+  if (o.between) o.between.channel.onmessage = () => void turn.then(() => letGo());
+  const lock = (options: LockOptions) => new Promise<void>(done => {
+    const own = {}, end = () => {
+      if (hold === own) hold = undefined; // robbed
+      done();
+    };
+    o.between!.locks.request('atlas-commands', options, got => {
+      if (!got) return;
+      hold = own;
+      show();
+      done();
+      return new Promise<void>(resolve => (letGo = () => {
+        hold = undefined;
+        resolve();
+      }));
+    }).then(end, end);
+  });
+  /**
+   * What a page that has slept takes for its lock may be another's by now, and its timers and clicks come before that news. It has
+   * come once the browser has answered this.
+   */
+  const news = () => o.between?.locks.query();
+  /** Have the lock: if nobody has it, or (`ask`) from the page that does. Whether it is new here. */
+  function claim(ask: boolean): Promise<boolean> {
+    const next = turn.then(async () => {
+      await news();
+      if (hold) return false;
+      do {
+        const got = lock(ask ? { signal: AbortSignal.timeout(PATIENCE) } : { ifAvailable: true });
+        if (ask) o.between!.channel.postMessage(null);
+        await got;
+        if (ask && !hold) await lock({ steal: true });
+        await news(); // it may have slept while it waited, had the lock, and been robbed of it again
+      } while (ask && !hold);
+      return hold !== undefined;
+    });
+    turn = next;
+    return next;
+  }
+
   type Change = readonly [digest: string, kept: Kept | null];
+  /**
+   * The one place where commands are stored. It is come to from an answer (`ask`) or a press (`claim`), which have waited for the
+   * `news`, and never from a timer: when a page wakes its timers run first, and it would write over what another has stored.
+   */
   function keep(changes: readonly Change[]): void {
+    if (!hold) return show();
     for (const [digest, k] of changes) unstored.set(digest, k);
     if (store(held())) unstored.clear();
     else {
@@ -139,7 +205,7 @@ export function createCommands(o: CommandsOptions) {
         const here = unstored.get(k.digest);
         return here === undefined ? k : here === null || here.stopped ? [] : { ...k, undelivered: k.undelivered && here.undelivered };
       });
-      // What is left lacks no more than a mark or a count, and says less without. So there the storage counts: another tab may
+      // What is left lacks no more than a mark, and says less without. So there the storage counts: another tab may
       // take one back, and this page must not send it all the same.
       if (store(left)) for (const [digest, k] of unstored) if (k === null || left.some(l => l.digest === digest)) unstored.delete(digest);
     }
@@ -153,6 +219,11 @@ export function createCommands(o: CommandsOptions) {
   }
 
   async function ask(init: RequestInit): Promise<Answer> {
+    const got = await answer(init);
+    await news(); // that there was no answer in time is a timer's word too
+    return got;
+  }
+  async function answer(init: RequestInit): Promise<Answer> {
     try {
       // `manual`: an expired login is a redirect of the login proxy to another host.
       const res = await o.fetch(o.url, { ...init, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT * 1000) });
@@ -167,26 +238,19 @@ export function createCommands(o: CommandsOptions) {
    * what else changes with it.
    */
   async function post(k: Kept, fresh: boolean, also: readonly Change[] = []): Promise<void> {
-    const { digest, command, assertion, brief } = k, sent = (k.sent ?? 0) + 1;
+    const { digest, command, assertion, brief } = k, own = hold;
     went.set(digest, 'sending');
-    keep([...also, [digest, { ...k, sent, undelivered: undefined }]]);
-    // A refusal of this sending says nothing of another one that a second tab began meanwhile, which may have arrived. Then the
-    // count in the storage is another one. So it is where this page's could not be stored: nobody can tell, and it is not certain.
-    const alone = () => signed()?.some(s => s.digest === digest && s.sent === sent) ?? false;
-    const certain = fresh && alone();
+    keep([...also, [digest, { ...k, undelivered: undefined }]]);
     const got = await ask({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command, assertion, ...(brief === undefined ? {} : { brief }) }) });
     if (typeof got === 'object' && (got.status === 200 || got.status === 201)) {
       const row = got.value as Row;
       const list = state.list && { ...state.list, commands: [row, ...state.list.commands.filter(c => c.digest !== digest)] };
       set({ list });
-      went.set(digest, undefined);
-      const here = held().find(h => h.digest === digest);
-      // Counted once more, now that it has arrived: two tabs that began in the same instant (the server wakes both) have the same
-      // count, and the other one may yet be refused, or has just said that it did not arrive.
-      return keep(settled(row.status) ? [[digest, null]] : here ? [[digest, { ...here, sent: (here.sent ?? 0) + 1, undelivered: undefined }]] : []);
+      return settled(row.status) ? keep([[digest, null]]) : mark(digest);
     }
     const how = refusalOf(got);
-    note(digest, certain && how !== 'lost' && alone(), how);
+    // If another page has managed them meanwhile, it may have sent this one too: then a refusal here says nothing of that.
+    note(digest, fresh && how !== 'lost' && hold === own, how);
   }
 
   let running: Promise<void> | undefined, again = false;
@@ -203,6 +267,7 @@ export function createCommands(o: CommandsOptions) {
   }
 
   async function round(): Promise<void> {
+    if (!hold) await claim(false);
     const got = await ask({});
     if (got === 'login') {
       for (const k of state.kept) if (k.sending && UNSENT.has(k.sending)) went.set(k.digest, 'login');
@@ -214,7 +279,7 @@ export function createCommands(o: CommandsOptions) {
     const rows = new Map(list.commands.map(c => [c.digest, c]));
     // `no-key` is the verifier's word that there is none; else an empty list only says that the server has not been told.
     const known = list.keys.length > 0 || list.why === 'no-key';
-    if (known) o.keys.set(JSON.stringify(list.keys));
+    if (known && hold) o.keys.set(JSON.stringify(list.keys));
     set({ list, read: 'ok', at: o.now(), ...(known ? { keys: list.keys } : {}) });
     keep(held().filter(k => settled(rows.get(k.digest)?.status)).map(k => [k.digest, null]));
     const all = state.kept.map(k => ({ digest: k.digest, ...(JSON.parse(k.command) as Command) })).reverse(); // as they were signed
@@ -226,7 +291,8 @@ export function createCommands(o: CommandsOptions) {
       else if (how && FINAL.has(how)) continue; // what the site refuses for good is tried again only by the next page
       else if (kind === 'advance' && o.now() - Date.parse(at) >= GOOD_MS) mark(digest, 'late');
       else if (!list.open && !(list.withdraw && kind === 'withdraw')) mark(digest, 'shut');
-      else await post(k, k.undelivered ?? false);
+      else if (hold) await post(k, k.undelivered ?? false);
+      else mark(digest, 'lost'); // the page that manages them may be sending it
     }
   }
 
@@ -237,16 +303,22 @@ export function createCommands(o: CommandsOptions) {
       return () => void listeners.delete(l);
     },
     refresh,
-    /** Another tab has changed what is stored. */
+    /** This page is looked at: from here on it manages the commands. */
+    async take(): Promise<void> {
+      if (o.between && (await claim(true))) await refresh();
+    },
+    /** Another page has changed what is stored. */
     changed: show,
     /** Keep a command that was just signed, and send it. */
     async send(s: Signed): Promise<void> {
+      if (o.between) await claim(true);
       const { kind, object } = JSON.parse(s.command) as Command;
       const target = kind === 'withdraw' ? held().find(k => k.digest === object) : undefined;
       await post(s, true, target ? [[target.digest, { ...target, stopped: true }]] : []);
     },
-    /** Forget one that will not be delivered, or of which nobody will know. Not one that is on its way again meanwhile, from here or from another tab. */
-    drop(digest: string) {
+    /** Forget one that will not be delivered, or of which nobody will know. Not one that is on its way again meanwhile. */
+    async drop(digest: string): Promise<void> {
+      if (o.between) await claim(true);
       show();
       const { sending } = state.kept.find(k => k.digest === digest) ?? {};
       if (sending && DROPS.has(sending)) keep([[digest, null]]);

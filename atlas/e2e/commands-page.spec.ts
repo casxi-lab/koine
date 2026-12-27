@@ -49,13 +49,13 @@ const made = (c: Pick<Command, 'kind' | 'target' | 'body'> & Partial<Command>): 
 const OPEN: CommandsTopic = { open: true, waiting: 0, recent: [] };
 
 /** A passkey in the browser, or, without `registered`, only what the page can make one with. */
-async function passkey(page: Page, registered = true) {
+async function passkey(page: Page, registered = true, pair = generateKeyPairSync('ec', { namedCurve: 'P-256' })) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
-  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' }), id = Buffer.alloc(16, 5);
+  const id = Buffer.alloc(16, 5);
   if (registered) {
     await cdp.send('WebAuthn.addCredential', { authenticatorId, credential: {
       credentialId: id.toString('base64'), isResidentCredential: true, rpId: 'localhost', userHandle: Buffer.alloc(16, 1).toString('base64'), signCount: 0,
@@ -63,7 +63,7 @@ async function passkey(page: Page, registered = true) {
     } });
   }
   return {
-    id: id.toString('base64url'), key: pair.publicKey,
+    id: id.toString('base64url'), key: pair.publicKey, pair,
     verified: (on: boolean) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: on }),
     /** The public key of the one the page made, as SubjectPublicKeyInfo. */
     made: async () => {
@@ -85,6 +85,8 @@ class Commands {
   swallows?: Command['kind'] | 'any';
   /** What it answers to each command, for good. */
   refuses?: number;
+  /** The next command is refused, once this is over. */
+  holds?: Promise<void>;
   /** How many commands were sent, whatever became of them. */
   tried = 0;
   readonly got: { command: Command; brief?: string }[] = [];
@@ -104,6 +106,12 @@ class Commands {
       const how = this.next;
       this.next = undefined;
       this.tried++;
+      if (this.holds) {
+        const until = this.holds;
+        this.holds = undefined;
+        await until;
+        return route.fulfill({ status: 503, json: { error: 'no command is taken now', why: 'halted' } });
+      }
       if (how === 'login') return route.fulfill({ status: 401, json: { error: 'login required' } });
       if (this.refuses) return route.fulfill({ status: this.refuses, json: { error: 'x' } });
       if (how === 'disk') return route.fulfill({ status: 507, json: { error: 'the command cannot be kept: the disk is full' } });
@@ -361,7 +369,7 @@ test('what is not delivered can be stopped: forgotten where that is certain, tak
   await page.reload();
   await expect(recent).toHaveCount(2);
   await expect(row(page, number!)).toHaveAttribute('data-status', 'stopped');
-  expect(server.got.map(g => g.command.kind)).toEqual(['withdraw']);
+  await expect.poll(() => server.got.map(g => g.command.kind)).toEqual(['withdraw']);
   await expect(back).toHaveCount(0);
   // The question is there to be answered anew.
   await expect(page.locator('[data-question]').getByRole('button', { name: '回答' })).toBeVisible();
@@ -369,6 +377,7 @@ test('what is not delivered can be stopped: forgotten where that is certain, tak
   await page.reload();
   await expect(said(recent)).toHaveText(['不再重发：你签了撤销', '撤销已记下']);
   await expect(recent.getByRole('button')).toHaveText(['不再显示']);
+  expect(server.got).toHaveLength(1);
 });
 
 test('two tabs: the login has expired in one, and the other delivers what it signed; the first no longer says that it was not delivered', async ({ page, context }) => {
@@ -398,6 +407,68 @@ test('two tabs: the login has expired in one, and the other delivers what it sig
   await expect(page.locator('#recent')).toContainText(/没有读到站点上的命令下面是 .* 读到的。/);
   await expect(page.locator('#recent')).not.toContainText('还没有命令');
   expect(server.got).toEqual([]);
+});
+
+test('two tabs side by side: each signs when the owner turns to it, whatever the other has on its way, and nothing is lost', async ({ page, context }) => {
+  // A headless browser has all its tabs in focus.
+  await context.addInitScript("{ let looked = true; document.hasFocus = () => looked; window.look = to => { looked = to; window.dispatchEvent(new Event(to ? 'focus' : 'blur')); }; }");
+  const { server, key } = await start(page), two = await context.newPage();
+  const turn = async (to: Page) => {
+    await (to === page ? two : page).evaluate('look(false)');
+    await to.bringToFront();
+    await to.evaluate('look(true)');
+    // It has the lock now, and so it alone sends.
+    await expect.poll(() => to.evaluate("navigator.locks.request('who', async () => { const { held } = await navigator.locks.query(), of = name => held.find(l => l.name === name)?.clientId; return of('atlas-commands') === of('who'); })")).toBe(true);
+  };
+  server.questions = ['OD-K990', 'OD-K991', 'OD-K992'].map(decision => ({ ...QUESTION, decision }));
+  await page.reload();
+  await passkey(two, true, key.pair);
+  await server.serve(two);
+  await openWith(two, '/commands', { events: all.slice(0, HEAD), topics: { commands: OPEN }, core: served });
+  const sign = async (on: Page, decision: string) => {
+    const card = on.locator(`[data-question="${decision}"]`);
+    await card.getByRole('button', { name: '回答' }).click();
+    await card.getByRole('checkbox').first().check();
+    await card.getByRole('button', { name: '看一遍再签' }).click();
+    await press(on);
+    await expect(confirmation(on)).toHaveCount(0);
+  };
+  const taken = () => server.got;
+
+  await turn(page);
+  await sign(page, 'OD-K990');
+  await expect.poll(taken).toHaveLength(1);
+  await turn(two);
+  await sign(two, 'OD-K991');
+  await expect.poll(taken).toHaveLength(2);
+
+  // The third is on its way in the one when the other takes it back.
+  await turn(page);
+  let over = () => {};
+  server.holds = new Promise(resolve => (over = resolve));
+  const { tried } = server;
+  await sign(page, 'OD-K992');
+  await expect.poll(() => server.tried).toBe(tried + 1);
+  const third = (on: Page) => on.locator('#recent [data-command]').filter({ has: on.getByRole('heading', { name: '回答 OD-K992', exact: true }) });
+  await expect(said(third(two))).toHaveText(['不知道送到没有']);
+  await expect(third(two).getByRole('button')).toHaveText(['撤销']);
+  server.swallows = 'answer';
+  await turn(two);
+  await third(two).getByRole('button', { name: '撤销' }).click();
+  await press(two);
+  await expect.poll(taken).toHaveLength(3);
+  over();
+  for (const on of [two, page]) await expect(said(third(on))).toHaveText([/^不再重发：你签了撤销/, '撤销还没有结果']);
+
+  server.swallows = undefined;
+  await turn(page);
+  await page.locator(`[data-advance="${TASK}"]`).getByRole('button', { name: '开第 2 批' }).click();
+  await press(page);
+  await expect.poll(taken).toHaveLength(4);
+  expect(server.got.map(g => g.command.kind)).toEqual(['answer', 'answer', 'withdraw', 'advance']);
+  const kept = await page.evaluate("JSON.parse(localStorage.getItem('atlas:commands'))") as { digest: string; stopped?: true }[];
+  expect(kept).toHaveLength(5);
+  expect(kept.filter(k => !k.stopped).map(k => k.digest)).toEqual(server.rows.map(r => r.digest));
 });
 
 test('a withdrawal that may have arrived and is refused for good can be signed again, and then takes back what it was for', async ({ page }) => {
