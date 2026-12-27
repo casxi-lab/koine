@@ -10,7 +10,7 @@
 | kosmo/0.3/F00 | COMPLETE | PASS | 决策与基座；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.3/F01 | COMPLETE | PASS | 能用 kalyx 0.2 的函数、常数与条件；4 个任务；T00–T03 COMPLETE |
 | kosmo/0.3/F02 | COMPLETE | PASS | 看到二维的结果；6 个任务；T00–T05 COMPLETE |
-| kosmo/0.3/F03 | IN PROGRESS | NOT RUN | 二维地键入式子，看到错在哪里；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| kosmo/0.3/F03 | COMPLETE | PASS | 二维地键入式子，看到错在哪里；3 个任务；T00–T02 COMPLETE |
 | kosmo/0.3/F04 | PLANNED | NOT RUN | 能从模板面板与函数目录插入写法；1 个任务 |
 | kosmo/0.3/F05 | IN PROGRESS | NOT RUN | 能翻看、引用、清除历史，也能撤销；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE |
@@ -38,7 +38,7 @@
 | kosmo/0.3/F02/T05 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-f02-t05-close](../../progress/history/kosmo/2026-12-23-f02-t05-close.md) |
 | kosmo/0.3/F03/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f03-t00-close](../../progress/history/kosmo/2026-12-24-f03-t00-close.md) |
 | kosmo/0.3/F03/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-26-f03-t01-close](../../progress/history/kosmo/2026-12-26-f03-t01-close.md) |
-| kosmo/0.3/F03/T02 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 3（recording）；[2026-12-26-f03-t02-batch2](../../progress/history/kosmo/2026-12-26-f03-t02-batch2.md) |
+| kosmo/0.3/F03/T02 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-26-f03-t02-close](../../progress/history/kosmo/2026-12-26-f03-t02-close.md) |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
 | kosmo/0.3/F05/T01 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-26-f05-t01-start](../../progress/history/kosmo/2026-12-26-f05-t01-start.md) |
