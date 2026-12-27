@@ -1178,7 +1178,7 @@ class Pusher:
         def compare(manifest, name, data):
             old = last.read(name) if last is not None else None
             made = patch.make(name, old, data, self.moved(last, manifest, carries) if old is not None else ())
-            if made is not None:
+            if made is not None and len(Path(name + PATCH).name) <= tarfile.LENGTH_NAME:  # else its name has no place in a tar header
                 patches[name] = made
 
         manifest = check_bundle(root, schema, heads, sent.files if sent is not None else None, compare)

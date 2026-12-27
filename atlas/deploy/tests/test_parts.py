@@ -205,6 +205,7 @@ class ReceiveTest(PartsCase):
         # An answer that waits for a large body is not lost: the server reads it to its end (64 MiB at most).
         big = os.urandom(3 << 20).hex().encode()
         self.assertEqual(self.part(two, [("core.json", b'"' + big + b'"')], base="0" * 64)[0], 409)
+        self.assertEqual(self.s.put(bytes(30 << 20), {"X-Atlas-Base": "none", "X-Atlas-Seq": "1"})[0], 400)  # no gzip at all
 
     def test_parts_make_it_whole_and_then_current(self):
         # case 11

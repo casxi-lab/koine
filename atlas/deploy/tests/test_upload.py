@@ -304,6 +304,11 @@ class DeliverTest(Upload):
         with self.assertRaisesRegex(PushError, rf"^{name} has no place in a tar header"):
             self.deliver(bundle(A, **{name: b"{}"}))
         self.assertEqual(self.store.seq, 0)
+        # Where only the patch's name does not fit, the file goes up whole.
+        name = f"docs/{'a' * 90}.json"
+        for note in ("one", "two"):
+            self.deliver(bundle(A, **{name: text({"plans/a.md": "# A " * 400, "plans/b.md": note})}))
+        self.assertRegex(self.last_line(), " 1 files and 0 patches, ")
 
 
 class OldServer(Upload):

@@ -159,6 +159,12 @@ class UnpackTest(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.refused(400, tar_gz([("manifest.json", data), *files.items()]), pattern)
 
+    def test_a_large_manifest_is_not_read(self):
+        body = gzip.compress(entry("manifest.json", b" " * (16 << 20)) + END)
+        with memory() as most:
+            self.refused(413, body, "manifest.json is larger than 1 MiB")
+        self.assertLess(most[0], 5)
+
     def test_not_a_gzip_tar(self):
         self.refused(400, b"plain text, not gzip", "not a gzip tar")
         self.refused(400, gzip.compress(b"x" * 2048), "not a gzip tar")

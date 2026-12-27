@@ -119,7 +119,10 @@ def bad_tars(files):
     for what, size in (("half a header", 256), ("a header and no file", 512), ("half a file", 512 + len(files[-1][1]) // 2),
                        ("a file without the rest of its block", 512 + len(files[-1][1]))):
         out[what] = (400, broken, good[:len(good) - last + size])
-    return {what: (status, why, gzip.compress(tar)) for what, (status, why, tar) in out.items()}
+    out = {what: (status, why, gzip.compress(tar)) for what, (status, why, tar) in out.items()}
+    end = gzip.compress(END)
+    out["compressed data that is none"] = (400, broken, gzip.compress(good) + end[:10] + b"\x07" + end[11:])  # a block of no kind there is
+    return out
 
 
 @contextlib.contextmanager
