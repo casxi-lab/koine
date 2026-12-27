@@ -41,7 +41,7 @@
 | kosmo/0.3/F03/T02 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-26-f03-t02-close](../../progress/history/kosmo/2026-12-26-f03-t02-close.md) |
 | kosmo/0.3/F04/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
-| kosmo/0.3/F05/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2026-12-26-f05-t01-start](../../progress/history/kosmo/2026-12-26-f05-t01-start.md) |
+| kosmo/0.3/F05/T01 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2026-12-26-f05-t01-batch1](../../progress/history/kosmo/2026-12-26-f05-t01-batch1.md) |
 | kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-26-f06-t01-close](../../progress/history/kosmo/2026-12-26-f06-t01-close.md) |
 | kosmo/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
@@ -66,6 +66,7 @@
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
 | OD-U163 | 二维键入怎样离开分母或指数（`kosmo/0.3/F03/T01` D6 的试用，kosmo@ffce25c4）。现在照 ADR-0113 决策 17：离开靠光标移动，键入运算符不会自动离开，所以 `1/2+1/3` 不先按右键得 1/(2+1/3)。负责人在主机预览窗口里试过以后定；没有答复时记录写“没有试”，照现在的规则 | `kosmo/0.3/F03/T01`、`kosmo/0.3/F03/T02`、`kosmo/0.3/F03/T01#D6` | 就这样（推荐）：离开要按一次右键，规则只有一条，`1/(x+1)` 这类分母里有加号的式子不用加括号；键入加减号时自动离开：`1/2+1/3` 不按右键就得 5/6；代价是分母或指数里要写加号时得先打括号，比较号也一样。要由计划变更改 ADR-0113 决策 17，在 `kosmo/0.3/F03/T02` 铺到另外四种模板之前改最便宜 |
+| OD-U166 | 计算器里光标在函数里时，提示现在写第几个参数、它是什么（如 `rootn(x, n), argument 2 (n): …`）。窗口小（480 × 200），提示放在哪里，任务行没有写 | `kosmo/0.3/F04/T00`、`kosmo/0.3/F04/T00#D4` | 输入行下面已有的那一行（推荐）：被拒的原因与这一行的错误优先，它们在时不显示提示；进出函数时下面的结果与历史上下移动一行；另占一行：可以与错误同时显示；多占一行高，字号大时结果更挤 |
 
 ### 已决定
 
