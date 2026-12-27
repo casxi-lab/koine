@@ -50,7 +50,8 @@ const SHUT: Readonly<Record<string, Shut>> = {
 /** Why nothing, or only a withdrawal, can be signed, or undefined. `supported`: whether the browser has passkeys; `known`: whether this one has read which count. */
 export function shutOf(live: Pick<LiveState, 'phase' | 'stale' | 'topics'>, supported: boolean, known: boolean, when: (t: string) => string): Shut | undefined {
   if (live.phase === 'expired') return { title: '登录过期了', text: '重新登录后再签。', help: 'login' };
-  if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。' };
+  // Without a connection a passkey signs all the same, and once there is one the withdrawal goes before what it takes back.
+  if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。', ...(supported && known && !live.stale ? { withdraw: 'later' as const } : {}) };
   if (live.stale) return { title: '这一页是旧的', text: '站点已经更新，刷新后再签。', help: 'reload' };
   const topic = live.topics.commands as CommandsTopic | undefined;
   if (!topic) return { title: '站点还没有开命令', text: '服务端没有配验签器的口令，这里只能看，不能签。' };

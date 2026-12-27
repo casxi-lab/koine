@@ -117,10 +117,12 @@ describe('case 53: why nothing can be signed', () => {
     const withdraw = (more: object, supported = true, known = true, phase = 'live') => said({ phase, topics: { commands: { open: false, waiting: 1, recent: [], ...more } } }, supported, known)!.withdraw;
     for (const why of [{ why: 'silent', last: '2027-01-15T08:00:00Z' }, { why: 'halted', halt: 'clock' }]) {
       expect(withdraw({ ...why, withdraw: true })).toBe('now');
-      expect([withdraw(why), withdraw({ ...why, withdraw: true }, false), withdraw({ ...why, withdraw: true }, true, true, 'retrying')]).toEqual([undefined, undefined, undefined]);
+      expect([withdraw(why), withdraw({ ...why, withdraw: true }, false)]).toEqual([undefined, undefined]);
     }
     expect([withdraw({ why: 'unknown' }), withdraw({ why: 'unknown' }, true, false), withdraw({ why: 'unknown' }, false)]).toEqual(['later', undefined, undefined]);
     expect(['no-key', 'unusable'].map(why => withdraw({ why }))).toEqual([undefined, undefined]);
+    const cut = (more: object, supported = true, known = true) => said({ phase: 'retrying', ...more }, supported, known)!.withdraw;
+    expect([cut({}), cut({}, false), cut({}, true, false), cut({ stale: true })]).toEqual(['later', undefined, undefined, undefined]);
   });
 });
 

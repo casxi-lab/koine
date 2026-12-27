@@ -16,7 +16,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { checkServerUrl } from '../ledger/agent/server.ts';
-import { isObj } from './assertion.ts';
+import { isObj } from '../shared/ledger/validate.ts';
 import type { Config } from './config.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
 

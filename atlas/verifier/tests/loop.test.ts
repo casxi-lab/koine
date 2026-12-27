@@ -230,7 +230,7 @@ describe('with the atlas server', () => {
     expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
     const back = await send(await r.delivery(await r.withdrawal(a)));
     await stopped.stop();
-    r.now += 3_600_000;
+    r.now += 4_200_000; // right again, and ten minutes on: a withdrawal has no oldest age (OD-D703)
     loop(r, at());
     await shows({ [back]: { status: 'accepted' }, [answer]: { status: 'refused', reason: 'withdrawn' } });
     expect(r.lines('audit').map(l => l.number).filter(n => n === back || n === answer)).toEqual([back, answer]);
