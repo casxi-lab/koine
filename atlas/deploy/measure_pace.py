@@ -56,8 +56,8 @@ It goes on to the end whatever happens, unless the server is gone, and then fail
   GIVES_UP, and so does this; the rest is for the way between the two, which is not here;
 - with a ledger, the container had more than MOST after an upload. MOST is by the most that it had in 40 uploads with `--write 10
   --loads 3 --compare 12`: 112 to 120 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
-  alone, 149 and 159 with MALLOC_ARENA_MAX alone, 265 with neither. In 200 uploads with both it was 121. Without a ledger the memory is
-  printed and not judged;
+  alone, 159 with MALLOC_ARENA_MAX alone, 149 with that and a threshold of 32 MiB, 265 with neither. In 200 uploads with both it
+  was 121. Without a ledger the memory is printed and not judged;
 - an upload failed, a page got another file, a request that waits had no answer, or the server was killed.
 
 `--env NAME=VALUE`, as often as needed, sets a variable of the container, to measure what one change does alone, for example

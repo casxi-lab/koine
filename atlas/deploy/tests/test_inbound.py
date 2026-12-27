@@ -1124,7 +1124,8 @@ class Failing(InboundCase):
         self.assertEqual([r["id"] for r in s.wait(f"?table={s.table}&after=1").value["rows"]], [2, 3])
 
     def test_the_log_is_copied_beside_the_commits(self):
-        s, copied, copy = self.start(), threading.Semaphore(0), I.Runs._copy_log
+        s, go_on, copied, copy = self.start(), threading.Event(), threading.Semaphore(0), I.Runs._copy_log
+        self.addCleanup(go_on.set)
 
         def in_the_file():  # as it is without the log
             with contextlib.closing(sqlite3.connect(f"{s.file.as_uri()}?immutable=1", uri=True)) as db:
@@ -1133,17 +1134,20 @@ class Failing(InboundCase):
         log = Path(f"{s.file}-wal")
         copy(s.runs)  # the empty tables
         with (mock.patch.object(I, "LOGGED", 30),
-              mock.patch.object(I.Runs, "_copy_log", lambda runs: (copy(runs), copied.release()))):
+              mock.patch.object(I.Runs, "_copy_log", lambda runs: (go_on.wait(LIMIT), copy(runs), copied.release()))):
             for n in range(1, 10):
                 s.deliver("check_run", payload("check_run", check(n)))
             self.assertFalse(copied.acquire(blocking=False))
             self.assertEqual(in_the_file(), 0)
-            s.deliver("check_run", payload("check_run", check(10)))
+            for n in (10, 11):  # the copy begins after the first of them, and neither waits for it
+                self.assertEqual(s.deliver("check_run", payload("check_run", check(n))).status, 202)
+            self.assertEqual((copied.acquire(blocking=False), in_the_file()), (False, 0))
+            go_on.set()
             self.assertTrue(copied.acquire(timeout=LIMIT))
-        self.assertEqual(in_the_file(), 10)
+        self.assertEqual(in_the_file(), 11)
         size = log.stat().st_size
-        s.deliver("check_run", payload("check_run", check(11)))  # begins the log anew
-        self.assertEqual((log.stat().st_size, len(s.rows())), (size, 11))
+        s.deliver("check_run", payload("check_run", check(12)))  # begins the log anew
+        self.assertEqual((log.stat().st_size, len(s.rows())), (size, 12))
 
     def test_a_log_that_cannot_be_copied(self):
         s, real, started = self.start(), sqlite3.connect, threading.Semaphore(0)

@@ -376,7 +376,7 @@ class _Delivery:
 
 
 class Runs:
-    """The run table and those who wait on it: one connection, and one lock for the writes and the waits.
+    """The run table and those who wait on it: one connection, but for `_copy_log`, and one lock for the writes and the waits.
 
     `now`: the time in seconds, for what expires. `clock`: a clock that never goes back, for RETRY. `wait_hook`,
     `waiter`: a wait's start and the wait itself (tests). It never raises at the start: a file that is damaged gives
@@ -511,9 +511,14 @@ class Runs:
 
     def _copy_log(self):
         """A checkpoint, by a connection of its own. SQLite makes one within a commit when the log is long, and that is
-        three flushes more: the longest that a delivery waits for on a slow disk. So no commit waits for it here. When
-        it fails, what is stored stays stored, in the log, and it is tried again after as many changes; when it goes on
-        failing, or commits come all the time, SQLite does it within a commit, once the log has LOG_PAGES."""
+        two flushes more, and one in the commit after it: the longest that a delivery waits for on a slow disk. Here a
+        commit has at most to wait for one of its flushes. When it fails, what is stored stays stored, in the log, and it
+        is tried again after as many changes; when it goes on failing, or commits come all the time, SQLite does it within
+        a commit, once the log has LOG_PAGES.
+
+        SQLite before 3.51.3 can damage a file when two connections checkpoint and commit at the very same moment
+        (sqlite.org/wal.html, the WAL-reset bug; the image has 3.46.1). By that page it is no likelier than a disk that
+        fails, and the table then gives way to a new one, which a backfill fills."""
         try:
             with contextlib.closing(sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True)) as db:
                 db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchall()

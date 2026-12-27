@@ -315,14 +315,15 @@ cannot be stored is refused by itself; a commit that fails is a `503` or `507` f
 its row is made, not until that is stored.
 
 A commit goes to SQLite's log, `inbound.sqlite3-wal`, and after some two hundred deliveries a connection of its own copies that into the
-file: three flushes, for which no commit waits. When it fails, the server's log says so, what was answered stays stored in SQLite's log,
-and it is tried again two hundred deliveries later. When it goes on failing, or commits come all the time, SQLite does it within a commit,
-once its log has 10,000 pages: so that file never has more than some 42 MB.
+file: three flushes, of which a commit waits for one at most. When it fails, the server's log says so, what was answered stays stored in
+SQLite's log, and it is tried again two hundred deliveries later. When it goes on failing, or commits come all the time, SQLite does it
+within a commit, once its log has 10,000 pages: so that file never has more than some 42 MB.
 
-GitHub waits 10 seconds for the answer. With 800 ms for each flush, and uploads one after another, the slowest of 751 deliveries took 4.75
-seconds, as measured (`measure_pace.py --flush 800`), and 4.8 is the worst by a calculation. In a run without that connection a delivery
-waited while SQLite copied its log, and took 7.97 seconds. The run in a pull request has some 280 deliveries: enough for that connection to
-copy the log once, not for SQLite to do it.
+GitHub waits 10 seconds for the answer. With 800 ms for each flush, and uploads one after another, the slowest of 1,109 deliveries took 4.18
+seconds, as measured (`measure_pace.py --flush 800 --count 16`), and 4.8 is the worst by a calculation. In an earlier run without that
+connection a delivery waited while SQLite copied its log, and took 7.97 seconds. Where the server may write 1 MiB a second, the slowest of
+704 took 4.06 (`--write 1 --count 10`). The run in a pull request has some 390 deliveries: enough for that connection to copy the log twice,
+not for SQLite to do it.
 
 At most 64 connections are open at once; one more is closed without an answer. No answer and no log line
 repeats a word of the request, and the same refusal is logged once a minute, with the number left out. An
