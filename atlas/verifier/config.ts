@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+import { checkServerUrl } from '../ledger/agent/server.ts';
 
 export interface Config {
   /** The directory of the state files (state.ts): the verifier's own, 0700, on a disk that keeps owners (not one mounted `noowners`). */
@@ -15,6 +16,9 @@ export interface Config {
   origins: string[];
   /** The one origin a passkey is enrolled on: the internal name. */
   enrolOrigin: string;
+  /** Where commands are fetched (loop.ts), which the local commands do without: the address of the site's upload port, and the file with the commands' token (0600). */
+  server?: string;
+  tokenFile?: string;
 }
 
 const DEFAULTS = {
@@ -28,12 +32,14 @@ const isOrigin = (v: unknown): v is string => typeof v === 'string' && URL.canPa
 
 export function parseConfig(text: string): Config {
   const c = { ...DEFAULTS, ...(JSON.parse(text) as Record<string, unknown>) } as Record<string, unknown>;
-  const other = Object.keys(c).filter(k => !['state', 'rpId', 'origins', 'enrolOrigin'].includes(k));
+  const other = Object.keys(c).filter(k => !['state', 'rpId', 'origins', 'enrolOrigin', 'server', 'tokenFile'].includes(k));
   if (other.length > 0) throw new Error(`the config has the key ${other.join(', ')}, which it does not know`);
   if (typeof c.state !== 'string' || !path.isAbsolute(c.state)) throw new Error('the config names no absolute path for state');
   if (typeof c.rpId !== 'string' || c.rpId === '') throw new Error('rpId is not a name');
   if (!Array.isArray(c.origins) || c.origins.length === 0 || !c.origins.every(isOrigin)) throw new Error('origins is not a list of origins (https://host, nothing after it)');
   if (!isOrigin(c.enrolOrigin) || !c.origins.includes(c.enrolOrigin)) throw new Error('enrolOrigin is not one of origins');
+  if (c.server !== undefined) checkServerUrl(String(c.server));
+  if (c.tokenFile !== undefined && (typeof c.tokenFile !== 'string' || !path.isAbsolute(c.tokenFile))) throw new Error('tokenFile is not an absolute path');
   return c as unknown as Config;
 }
 

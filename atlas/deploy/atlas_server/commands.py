@@ -1,0 +1,565 @@
+"""The owner's commands on their way to the Mac (koine/0.4/A02/T00 D3; ADR-0072 decision 8): the page /commands signs one
+and sends it to the pages port, it waits here, and the verifier on the Mac (atlas/verifier) fetches it with a long
+poll on the upload port and says what became of it.
+
+This server judges nothing. It looks at a command's size and at the few things it needs to give it its number, which it
+works out itself, and keeps it. It does not check the signature and never says that a command was accepted, only that it
+is here, and what the Mac said of it. One without an assertion is taken too: to refuse it is the verifier's, which has
+every refusal in its audit log. So of a queue that somebody changed, nothing is carried out that the owner did not sign.
+
+The queue is not the record: that is the Mac's audit log and the ledger. A page keeps what it signed until it sees what
+became of it, and sends it again when it is not here, so a lost volume loses no answer; an advance that never reached
+the Mac is void after 5 minutes. But nobody shall sign twice for a restart, so the queue is a file on the volume,
+`commands.sqlite3`, and a command is on the disk before it is answered. It is apart from the run table (inbound.py) and
+unlike it in two ways:
+
+- no WAL: SQLite before 3.51.3 can damage a file in WAL mode that two connections write, and the image has 3.46.1. With a
+  rollback journal and one connection there is no such case, and while a new server takes over from an old one, the
+  file's lock has them take turns. `synchronous=EXTRA`, because FULL does not outlast a power cut with such a journal.
+- a file that is damaged stays as it is, and nothing takes its place: every request here is a 503 until a person has
+  looked, and all else goes on.
+
+A commit is some four flushes, and the disk may take 0.8 seconds for each. So a command makes two in all: when it comes,
+and with what became of it. That it was handed to the Mac is written nowhere: it is handed out until its result is here,
+and the verifier knows it again by its digest.
+"""
+
+import contextlib
+import hashlib
+import hmac
+import json
+import re
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from .bundle import Refused
+from .inbound import RETRY, Quiet, body_length, failure
+from .ledger import jcs, parse_json, type_error
+from .signals import Heard
+
+FILE = "commands.sqlite3"
+PATH = "/api/commands"  # the pages port
+NEXT = "/api/commands/next"  # the upload port
+FORMAT = "atlas-command/1"  # atlas/shared/command/command.ts; a page of an older build may send an older one
+
+MAX_COMMAND, MAX_BRIEF, MAX_ASSERTION = 8 << 10, 32 << 10, 4 << 10  # bytes, as there (LIMITS)
+MAX_BODY = 128 << 10  # a brief full of line breaks and quotes is twice as long in JSON
+MAX_REPORT = 256 << 10
+MAX_WAITING = 100
+# Of those the Mac has answered, as many as may wait: when it is back after a night it works through a full queue in
+# one go, and each page must still find the result of what it sent.
+KEEP = MAX_WAITING
+BATCH = 10  # commands in one answer to the Mac
+LISTED = 100  # results, and commands in the verifier's hands, in one report
+RECENT = 5  # in the topic
+WAIT_MAX = 60  # seconds, as of /api/ledger/wait
+SILENCE = 90  # the verifier asks at least every 25 seconds, and after failures every 30
+BUSY = 10  # seconds for the commit of another server, on a slow disk
+
+SHA256 = re.compile(r"[0-9a-f]{64}")
+NUMBER = re.compile(r"cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
+WORD = re.compile(r"[a-z][a-z-]{0,31}")  # a status or a reason: which there are is the verifier's and the page's to know
+ANSWER = re.compile(r"[a-z][a-z0-9-]{0,40}-[0-9]{8}T[0-9]{6}Z")
+CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
+ORIGIN = re.compile(r"https?://[a-z0-9.-]+(?::[0-9]+)?")
+
+VERSION = 1
+SCHEMA = f"""
+CREATE TABLE commands (seq INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, digest TEXT NOT NULL UNIQUE,
+  received TEXT NOT NULL, withdraws INTEGER NOT NULL, command TEXT NOT NULL, assertion TEXT, brief TEXT,
+  changed INTEGER NOT NULL, status TEXT, reason TEXT, answer TEXT);
+PRAGMA user_version = {VERSION};
+"""
+CHANGED = "(SELECT coalesce(max(changed), 0) + 1 FROM commands)"
+UNUSABLE = "the commands' file cannot be used"
+SHUT = "no command is taken now"
+
+
+class _Unfit(Exception):
+    pass
+
+
+def _utc(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def _fits(text, most, what):
+    """Refuse a text that is too long, or that is none."""
+    if not isinstance(text, str):
+        raise Refused(400, f"{what} is not a text")
+    try:
+        size = len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise Refused(400, f"{what} holds an unpaired surrogate") from None
+    if size > most:
+        raise Refused(413, f"{what} is larger than {most} bytes")
+
+
+def identify(text):
+    """The number, the digest and the kind of a command. Both come from the text alone, never from what a page says of it."""
+    _fits(text, MAX_COMMAND, "the command")
+    try:
+        value = parse_json(text)
+        canonical = isinstance(value, dict) and jcs(value) == text
+    except (ValueError, RecursionError):  # JcsError is a ValueError
+        canonical = False
+    if not canonical:
+        raise Refused(400, "the command is not a JSON object in its canonical form")
+    if value.get("format") != FORMAT:
+        raise Refused(400, f"the command is not of the format {FORMAT}")
+    if type_error(None, {"t": "datetime"}, value.get("at"), "at"):
+        raise Refused(400, "the command does not say when it was issued")
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    issued = value["at"].replace("-", "").replace(":", "")
+    return f"cmd-{issued}-{digest[:8]}", digest, value.get("kind")
+
+
+def parse_command(body):
+    """The command, the assertion (its JSON) and the brief of a request's body, each None where there is none."""
+    try:
+        value = parse_json(body)
+        wrong = not isinstance(value, dict) or set(value) - {"command", "assertion", "brief"} or "command" not in value
+        assertion = None if wrong or value.get("assertion") is None else json.dumps(value["assertion"], ensure_ascii=False)
+    except (ValueError, RecursionError):
+        wrong = True
+    if wrong:
+        raise Refused(400, "the body is {\"command\": ..., \"assertion\": ..., \"brief\": ...} in UTF-8")
+    if assertion is not None:
+        _fits(assertion, MAX_ASSERTION, "the assertion")
+    if value.get("brief") is not None:
+        _fits(value["brief"], MAX_BRIEF, "the brief")
+    return value["command"], assertion, value.get("brief")
+
+
+def _like(pattern, value):
+    return isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _result(one, more=()):
+    """Whether `one` says what became of a command."""
+    return (isinstance(one, dict) and {"digest", "status"} <= set(one) <= {"digest", "status", "number", *more}
+            and _like(SHA256, one["digest"]) and _like(WORD, one["status"])
+            and all(name not in one or _like(pattern, one[name])
+                    for name, pattern in (("number", NUMBER), ("reason", WORD), ("answer", ANSWER))))
+
+
+def parse_report(body):
+    """What the verifier says when it asks: the ids of the passkeys that count (`keys`), why it takes no command (`halt`,
+    or null), what became of commands (`results`), the commands it holds that are not carried out (`held`), and how long
+    it would wait (`wait`, seconds)."""
+    try:
+        value = parse_json(body)
+        good = (isinstance(value, dict) and set(value) == {"keys", "halt", "results", "held", "wait"}
+                and all(isinstance(value[name], list) and len(value[name]) <= LISTED for name in ("keys", "results", "held"))
+                and all(_like(CREDENTIAL, one) for one in value["keys"])
+                and (value["halt"] is None or _like(WORD, value["halt"]))
+                and all(_result(one, ("reason", "answer")) for one in value["results"])
+                and all(_result(one) and "number" in one for one in value["held"])
+                and type(value["wait"]) is int and 0 <= value["wait"] <= WAIT_MAX)
+    except (ValueError, RecursionError):
+        good = False
+    if not good:
+        raise Refused(400, "the body is not a verifier's report")
+    return value
+
+
+class Presence(Heard):
+    """Whether the verifier asks: `unknown` until it first does, `on` with its passkeys and why it takes nothing, and
+    `silent` after SILENCE seconds without a request."""
+
+    def __init__(self, publish, now, clock):
+        super().__init__("commands", SILENCE, {"state": "unknown"}, publish, now, clock)
+
+    def silent(self, said, last):
+        return {**said, "state": "silent", "last": last}
+
+
+class Commands:
+    """The queue, those who wait on it, and the topic `commands` of the live channel.
+
+    `publish`: Hub.publish. `now`: the time in seconds. `clock`: a clock that never goes back, for RETRY and the
+    verifier's silence. `wait_hook`, `waiter`: a wait's start and the wait itself (tests). It never raises at the start: a
+    file that cannot be used is a 503 for each request here, and is tried again every RETRY seconds.
+    """
+
+    def __init__(self, path, publish, log=None, now=time.time, clock=time.monotonic, wait_hook=None, waiter=None):
+        self.path = Path(path)
+        self.publish = publish
+        self.log = log or (lambda line: None)
+        self.now = now
+        self.clock = clock
+        self.wait_hook = wait_hook
+        self.waiter = waiter or (lambda cond, predicate, timeout: cond.wait_for(predicate, timeout))
+        # Taken by the presence's thread with its own lock held; so nothing here calls the presence with this one held.
+        self._cond = threading.Condition()
+        self._db = None
+        self._again = 0
+        self._closed = False
+        self._mac = {"state": "unknown"}
+        self._held = []
+        self._waiting, self._recent = 0, []
+        with self._cond:
+            self._open()
+        self.presence = Presence(self._heard, now, clock)
+
+    @property
+    def closed(self):
+        return self._closed
+
+    def describe(self):
+        with self._cond:
+            return f"on, {self._waiting} waiting" if self._db is not None else "not usable (503)"
+
+    def close(self):
+        """Answer everyone who waits, and close the file. To be called while the listeners still run."""
+        with self._cond:
+            self._closed = True
+            self._release()
+            self._cond.notify_all()
+        self.presence.close()
+
+    # what the pages are told (under _cond)
+
+    def _heard(self, _, value):
+        with self._cond:
+            self._mac = value
+            self._tell()
+
+    def _shut(self):
+        """Why no command is taken now, or None: only while the Mac asks and has a passkey to check it with is there
+        anybody to judge one."""
+        if self._db is None:
+            return {"why": "unusable"}
+        if self._mac["state"] != "on":
+            return {"why": self._mac["state"], **({"last": self._mac["last"]} if "last" in self._mac else {})}
+        if self._mac["halt"] is not None:
+            return {"why": "halted", "halt": self._mac["halt"]}
+        return None if self._mac["keys"] else {"why": "no-key"}
+
+    def _state(self):
+        why = self._shut()
+        return {"open": why is None, **(why or {})}
+
+    def _tell(self):
+        """Publish the topic. A page that sees another value asks for the list: the commands that changed last are in it, so
+        each change makes it another. No text of a command, for it goes to every page of the site."""
+        self.publish("commands", {**self._state(), "waiting": self._waiting, "recent": self._recent})
+
+    # the pages port
+
+    def submit(self, command, assertion, brief):
+        """Keep a command. Returns whether it is new here, and its row. The same one again changes nothing."""
+        number, digest, kind = identify(command)
+        with self._cond:
+            self._usable()
+            if why := self._shut():
+                raise Refused(503, SHUT, **why)
+            with self._change() as db:
+                row = db.execute("SELECT digest, assertion, brief FROM commands WHERE number = ?", (number,)).fetchone()
+                if row not in (None, (digest, assertion, brief)):  # or it was signed twice: which of the two would count?
+                    raise Refused(409, "another command has this number, or this one came with another signature")
+                if row is None:
+                    if self._count(db) >= MAX_WAITING:
+                        raise Refused(429, f"{MAX_WAITING} commands wait for the Mac")
+                    db.execute("INSERT INTO commands (number, digest, received, withdraws, command, assertion, brief, changed) "
+                               f"VALUES (?, ?, ?, ?, ?, ?, ?, {CHANGED})",
+                               (number, digest, _utc(self.now()), kind == "withdraw", command, assertion, brief))
+            if row is None:
+                self.log(f"commands: {number} is here")
+                self._cond.notify_all()
+            return row is None, self._rows("WHERE digest = ?", digest)[0]
+
+    def read(self):
+        """What the page shows: whether commands are taken, the passkeys, and the commands here, the last first. Those that
+        the Mac holds and this file does not have (of a volume that was lost) come with their number and digest, which is
+        what a withdrawal needs."""
+        with self._cond:
+            self._usable()
+            rows = self._rows("ORDER BY seq DESC")
+            here = {row["digest"] for row in rows}
+            return {**self._state(), "keys": self._mac.get("keys", []),
+                    "commands": [*rows, *(one for one in self._held if one["digest"] not in here)]}
+
+    def _rows(self, which, *given):
+        """Rows as the pages get them, without the signature: nobody but the verifier needs it."""
+        names = "number", "digest", "received", "command", "status", "reason", "answer"
+        try:
+            found = self._db.execute(f"SELECT {', '.join(names)} FROM commands {which}", given).fetchall()
+        except sqlite3.Error as e:
+            self._undo(e)
+        return [{name: value for name, value in zip(names, row) if value is not None} for row in found]
+
+    # the upload port
+
+    def next(self, report):
+        """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes."""
+        self.presence.heard({"state": "on", "keys": report["keys"], "halt": report["halt"]})
+        with self._cond:
+            self._usable()
+            self._held = report["held"]
+            if report["results"]:
+                self._store(report["results"])
+            self._look()  # another server may have taken a command while this one takes over from it, or the reverse
+            if report["halt"] is not None:
+                return self._hold(lambda: False, report["wait"])
+            return self._hold(lambda: self._waiting > 0, report["wait"])
+
+    def _hold(self, due, timeout):
+        def over():
+            return self._closed or self._db is None or due()
+
+        if not over() and timeout > 0:
+            if self.wait_hook:
+                self.wait_hook()
+            self.waiter(self._cond, over, timeout)
+        if self._closed or not due():
+            return []
+        self._usable()
+        try:
+            # The withdrawals before all else, and so each before the command it takes back: whichever of the two reaches the
+            # Mac first counts, and after a night in which both waited here the command would always win.
+            found = self._db.execute("SELECT command, assertion, brief FROM commands WHERE status IS NULL "
+                                     "ORDER BY withdraws DESC, seq LIMIT ?", (BATCH,)).fetchall()
+        except sqlite3.Error as e:
+            self._undo(e)
+        return [{"command": command, **({"assertion": json.loads(assertion)} if assertion is not None else {}),
+                 **({"brief": brief} if brief is not None else {})} for command, assertion, brief in found]
+
+    def _store(self, results):
+        """What became of commands. One that is not here is left out: its page will send it again and be told."""
+        done = []
+        with self._change() as db:
+            for one in results:
+                new = one["status"], one.get("reason"), one.get("answer")
+                row = db.execute("SELECT number, status, reason, answer FROM commands WHERE digest = ?", (one["digest"],)).fetchone()
+                if row is not None and row[1:] != new:
+                    db.execute(f"UPDATE commands SET status = ?, reason = ?, answer = ?, changed = {CHANGED} WHERE digest = ?",
+                               (*new, one["digest"]))
+                    done.append(f"commands: {row[0]} {' '.join(filter(None, new[:2]))}")
+            if done:
+                db.execute("DELETE FROM commands WHERE status IS NOT NULL AND seq NOT IN "
+                           "(SELECT seq FROM commands WHERE status IS NOT NULL ORDER BY seq DESC LIMIT ?)", (KEEP,))
+        for line in done:
+            self.log(line)
+
+    # the file (all of it under _cond)
+
+    @staticmethod
+    def _count(db):
+        return db.execute("SELECT count(*) FROM commands WHERE status IS NULL").fetchone()[0]
+
+    def _look(self):
+        """Read what the topic says, and tell it."""
+        try:
+            self._waiting = self._count(self._db)
+            self._recent = [list(row) for row in self._db.execute(
+                "SELECT number, status FROM commands ORDER BY changed DESC, seq DESC LIMIT ?", (RECENT,))]
+        except sqlite3.Error as e:
+            self._undo(e)
+        self._tell()
+
+    @contextlib.contextmanager
+    def _change(self):
+        try:
+            self._db.execute("BEGIN IMMEDIATE")
+            yield self._db
+            self._db.execute("COMMIT")
+        except BaseException as e:
+            self._undo(e)
+        self._look()
+
+    def _usable(self):
+        if self._closed:
+            raise Refused(503, "the server is stopping")
+        if self._db is None and self.clock() >= self._again:
+            self._open()
+        if self._db is None:
+            raise Refused(503, UNUSABLE, why="unusable")
+
+    def _open(self):
+        try:
+            self._db = self._connect()
+        except (sqlite3.Error, UnicodeDecodeError, _Unfit) as e:  # the second of a message that quotes the file
+            self._release()
+            self.log(f"commands: {UNUSABLE} and stays as it is ({_name(e)})")
+        else:
+            with contextlib.suppress(Refused):  # then it is not open, and is tried again
+                self._look()
+
+    def _connect(self):
+        db = sqlite3.connect(self.path, timeout=BUSY, isolation_level=None, check_same_thread=False)
+        try:
+            mode = db.execute("PRAGMA journal_mode = TRUNCATE").fetchone()[0]
+            db.execute("PRAGMA synchronous = EXTRA")
+            tables = "SELECT 1 FROM sqlite_master LIMIT 1"
+            if not db.execute(tables).fetchone():
+                db.execute("BEGIN IMMEDIATE")
+                if not db.execute(tables).fetchone():  # another server that starts too may have made them just now
+                    for statement in SCHEMA.split(";"):
+                        db.execute(statement)
+                db.execute("COMMIT")
+            if (mode != "truncate" or db.execute("PRAGMA synchronous").fetchone()[0] != 3  # 3: EXTRA
+                    or db.execute("PRAGMA user_version").fetchone()[0] != VERSION
+                    or db.execute("PRAGMA integrity_check(1)").fetchone()[0] != "ok"):
+                raise _Unfit
+        except BaseException:
+            db.close()
+            raise
+        return db
+
+    def _release(self):
+        db, self._db = self._db, None
+        self._again = self.clock() + RETRY
+        if db is not None:
+            with contextlib.suppress(sqlite3.Error):
+                db.close()
+        self._tell()
+
+    def _undo(self, e):
+        """After an error: no transaction stays open, and SQLite's own errors become a refusal. The connection is kept
+        only when the disk is full or another server holds the file; otherwise the file is opened, and so checked, again."""
+        kept = getattr(e, "sqlite_errorcode", 0) & 0xFF in (sqlite3.SQLITE_FULL, sqlite3.SQLITE_BUSY)
+        broken = isinstance(e, sqlite3.Error) and not kept
+        try:
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
+        except sqlite3.Error:
+            broken = True
+        if broken:
+            self._release()
+            self._cond.notify_all()
+        if not isinstance(e, sqlite3.Error):
+            raise e
+        self.log(f"commands: the file failed ({_name(e)})")
+        if getattr(e, "sqlite_errorcode", 0) & 0xFF == sqlite3.SQLITE_FULL:
+            raise Refused(507, "the command cannot be kept: the disk is full") from None
+        raise Refused(503, UNUSABLE, why="unusable") from None
+
+
+def _name(e):
+    return getattr(e, "sqlite_errorname", None) or type(e).__name__
+
+
+class Questions:
+    """The questions that wait for the owner, as this server's ledger has them: of each open decision the event that
+    asked it, or corrected it, last. The four things an answer's digest is made of (atlas/shared/command/digest.ts), and
+    nothing else. None while the ledger cannot be read. A decision imported without its question is not among them."""
+
+    def __init__(self, ledger, log=None):
+        self.ledger = ledger
+        self.log = log or (lambda line: None)
+        self._asked = {}  # seq -> the question: an event never changes
+
+    def __call__(self):
+        if self.ledger is None:
+            return None
+        try:
+            asked = {seq: self._asked[seq] if seq in self._asked else self._read(seq, decision)
+                     for decision, seq in self.ledger.open_decisions().items()}
+        except Exception as e:  # the store, or a broken ledger: the rest of the page does without
+            self.log(f"commands: the open questions cannot be read ({type(e).__name__})")
+            return None
+        self._asked = asked
+        return [question for _, question in sorted(asked.items()) if question]
+
+    def _read(self, seq, decision):
+        event, = self.ledger.events_after(seq - 1, 1)
+        if event["type"] != "decision.open" or event["subject"] != decision:
+            return {}
+        payload = event["payload"]
+        return {"decision": decision, "question": payload["question"], "options": payload["options"], "earlier": payload.get("earlier", [])}
+
+
+class PagesPath:
+    """GET and POST /api/commands on the pages port, behind the login; the first path there that stores anything. The
+    login says who may look, not who may command: that is the signature's alone. What is asked of a POST beyond the
+    login keeps other sites from filling the queue with the owner's cookie. A browser says in `Origin` which page
+    sends it, and asks this server first (OPTIONS, which it refuses) before it sends JSON to it from another site."""
+
+    def __init__(self, commands, origins, questions, log):
+        self.commands = commands
+        self.origins = origins
+        self.questions = questions
+        self.log = log
+
+    def answer(self, request):
+        """Answer `request`, a request handler of the server that has seen the login."""
+        try:
+            if request.command == "POST":
+                new, row = self._post(request)
+                return request.json(201 if new else 200, row)
+            value = self.commands.read()
+        except (ConnectionError, TimeoutError):
+            raise
+        except Exception as e:
+            code, value, headers = failure(e, "commands", self.log)
+            return request.json(code, {**value, **getattr(e, "more", {})}, headers, close=True)
+        request.json(200, {**value, "questions": self.questions()})
+
+    def _post(self, request):
+        if request.headers.get("Content-Type", "").partition(";")[0].strip().lower() != "application/json":
+            raise Refused(415, "the body is JSON")
+        if request.headers.get("Origin") not in self.origins:
+            raise Refused(403, "the request is not from a page of this site")
+        return self.commands.submit(*parse_command(request.rfile.read(body_length(request.headers, MAX_BODY))))
+
+
+class UploadPath:
+    """POST /api/commands/next on the upload port, with a token of its own. It is no contact for the topic `mac`: that
+    says whether the agent and the pusher reach the server, and the verifier runs apart from them."""
+
+    def __init__(self, commands, token, log):
+        self.commands = commands
+        self.expected = f"Bearer {token}".encode()
+        self.log = log
+
+    def answer(self, request):
+        """Answer `request`, a request handler of the server, on this path."""
+        if request.command != "POST":
+            return request.json(405, {"error": "method not allowed"}, {"Allow": "POST"}, close=True)
+        sent = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
+        if not hmac.compare_digest(sent, self.expected):
+            return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
+        code, headers = 200, {}
+        try:
+            value = {"commands": self.commands.next(parse_report(request.rfile.read(body_length(request.headers, MAX_REPORT))))}
+        except (ConnectionError, TimeoutError):
+            raise
+        except Exception as e:
+            code, value, headers = failure(e, "commands", self.log)
+        try:
+            request.json(code, value, headers, close=code != 200 or self.commands.closed)
+        except ConnectionError:
+            request.close_connection = True  # it left while it waited, and will ask again
+
+
+class Service:
+    """The commands of a server: the queue and what its two paths need."""
+
+    def __init__(self, commands, token, origins, ledger, log):
+        self.commands = commands
+        self.pages = PagesPath(commands, origins, Questions(ledger, log), log)
+        self.upload = UploadPath(commands, token, log)
+        self.describe, self.close = commands.describe, commands.close
+
+
+def origins_of(token, origins, tokens):
+    """The options of `serve`: the site's origins, or None without a token. `tokens`: the server's others, which this one
+    must differ from: each opens its own paths, and whoever has this one says what became of a command."""
+    if token is None:
+        if origins is not None:
+            raise SystemExit("--site-origins needs --commands-token-file")
+        return None
+    if token in tokens:
+        raise SystemExit("the commands' token must differ from the upload token, the ledger token and the hooks secret")
+    given = tuple((origins or "").split(","))
+    if not all(ORIGIN.fullmatch(one) for one in given):
+        raise SystemExit("--commands-token-file needs --site-origins, the site's origins (https://host) with commas between them")
+    return given
+
+
+def open_commands(data, token, origins, ledger, publish, log):
+    quiet = Quiet(log)
+    return Service(Commands(Path(data) / FILE, publish, quiet), token, origins, ledger, quiet)

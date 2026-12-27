@@ -22,6 +22,8 @@ import { type Append, type Decision, type Entry, Halt, Locked, pending, State } 
 
 /** The oldest and the earliest a command may be when it arrives (OD-D701); an answer has no oldest: its question is open or not. */
 const OLDEST = 5 * 60_000, EARLIEST = 30_000;
+/** How old the audit's last line gets (`noteTime`). */
+const NOTED = 3_600_000;
 
 /** The ledger could not be asked, or not now: the command waits. */
 export class Unavailable extends Error {}
@@ -153,6 +155,26 @@ export class Verifier {
   /** The results the site has not taken yet. */
   reports(): Promise<Report[] | { halt: Halt }> {
     return this.inTurn(async s => [...s.entries.values()].filter(e => !e.delivered).map(reportOf));
+  }
+
+  /** The passkeys that count, by their credential ids, and the commands still to be carried out: what the site shows of the verifier itself. */
+  holds(): Promise<{ keys: string[]; held: Report[] } | { halt: Halt }> {
+    return this.inTurn(async s => ({ keys: this.keys().filter(k => k.revoked === undefined).map(k => k.id), held: [...s.entries.values()].filter(pending).map(reportOf) }));
+  }
+
+  /**
+   * Put the time in the audit when its last line is an hour old: the clock is measured against that line, and in days
+   * without a command nothing else would tell that it was set back.
+   */
+  noteTime(): Promise<void | { halt: Halt }> {
+    return this.inTurn(async s => {
+      if (s.latest === undefined || this.now() - s.latest >= NOTED) s.audit({ what: 'time' });
+    });
+  }
+
+  /** How many commands of the owner's have come. One that is refused before its signature held, or comes again, is no more. */
+  get taken(): number {
+    return this.state?.entries.size ?? 0;
   }
 
   /** The site has taken this report. */

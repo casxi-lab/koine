@@ -61,10 +61,10 @@ COLUMNS = ["n", "commit", "seconds", *PARTS, "mode", "errors", "load", "pressure
 class Local:
     """The server of this checkout, in a process of its own."""
 
-    def __init__(self, site, data, token, secret, commit):
+    def __init__(self, site, data, token, secret, commit, arguments=()):
         self.process = subprocess.Popen(
             [sys.executable, "-m", "atlas_server", "serve", "--site", str(site), "--data", str(data), "--port", "0", "--upload-port", "0", "--hooks-port", "0",
-             "--token-file", str(token), "--hooks-secret-file", str(secret), "--hooks-repos", REPO, "--commit", commit],
+             "--token-file", str(token), "--hooks-secret-file", str(secret), "--hooks-repos", REPO, "--commit", commit, *arguments],
             cwd=Path(__file__).parent, stderr=subprocess.PIPE, text=True)
         for line in self.process.stderr:
             ports = re.search(r"pages on (\S+), upload on (\S+), .* hooks on (\S+), ", line)

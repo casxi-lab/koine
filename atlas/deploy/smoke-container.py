@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Smoke-test the server image the way the cluster runs it.
 
-Runs the image read-only as its non-root user with a token file, a hooks secret and empty /tmp and
-/data, with its own command and the hooks' options after it, then checks health on the three ports,
+Runs the image read-only as its non-root user with a token file, a hooks secret, the commands' token and
+empty /tmp and /data, with its own command and the options of the last two after it, then checks health on the three ports,
 the outpost header, the site and its headers, the history fallback, that the image holds no bundle,
 token checks, the probe's commit and schema, an upload and the data it serves, that refused uploads
-(hash mismatch, schema mismatch) leave it served, and a signed and an unsigned delivery.
+(hash mismatch, schema mismatch) leave it served, a signed and an unsigned delivery, and a command on
+its way from the page to the verifier and what became of it back.
 
     python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/atlas:ci
     python3 deploy/smoke-container.py --local --site dist     # the same checks on a local process
@@ -32,6 +33,7 @@ from pathlib import Path
 
 DEPLOY = Path(__file__).resolve().parent
 USER = {"X-authentik-username": "smoke"}
+ORIGIN = "https://smoke.example"
 
 
 def request(url, data=None, headers=None, method=None):
@@ -83,7 +85,36 @@ def ping(hooks, secret):
                                              "Content-Type": "application/json", **signature}, "POST")[0]
 
 
-def checks(pages, upload, hooks, token, secret, commit, container):
+def commands(pages, upload, token, other):
+    """One command through the queue: refused until the verifier has asked, and until it says what became of it, waiting."""
+    out, path = {}, "/api/commands"
+    text = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "format": "atlas-command/1", "kind": "answer"}, separators=(",", ":"))
+    digest = hashlib.sha256(text.encode()).hexdigest()
+
+    def send(**headers):
+        given = {**USER, "Origin": ORIGIN, "Content-Type": "application/json", **headers}
+        return request(pages + path, json.dumps({"command": text}).encode(), given, "POST")[0]
+
+    def ask(key, results=()):
+        report = {"keys": ["AAAA"], "halt": None, "results": list(results), "held": [], "wait": 0}
+        status, _, body = request(upload + path + "/next", json.dumps(report).encode(), {"Authorization": f"Bearer {key}"}, "POST")
+        return status, json.loads(body).get("commands")
+
+    out["commands refused without the outpost header"] = request(pages + path)[0] == 401
+    out["no command taken before the verifier asks"] = send() == 503
+    out["the upload token opens no commands"] = ask(other) == (401, None)
+    out["no command waits"] = ask(token) == (200, [])
+    out["a command from another site refused"] = send(Origin="https://other.example") == 403
+    out["a command taken"] = send() == 201
+    out["the verifier is given it"] = ask(token) == (200, [{"command": text}])
+    out["the verifier's word stored"] = ask(token, [{"digest": digest, "status": "refused", "reason": "malformed"}]) == (200, [])
+    status, _, body = request(pages + path, headers=USER)
+    value = json.loads(body) if status == 200 else {"commands": []}
+    out["the page is told"] = value.get("open") is True and [(one["digest"], one.get("status")) for one in value["commands"]] == [(digest, "refused")]
+    return out
+
+
+def checks(pages, upload, hooks, token, secret, commands_token, commit, container):
     out = {}
     auth = {"Authorization": f"Bearer {token}"}
     status, _, body = request(pages + "/api/health")
@@ -104,7 +135,8 @@ def checks(pages, upload, hooks, token, secret, commit, container):
     live = json.loads(live) if status == 200 else {}
     out["live with the header"] = (set(live) == {"build", "mark", "topics"} and h.get("cache-control") == "private, no-store"
                                    and live["topics"] == {"status": json.loads(body), "github": {"state": "empty"},
-                                                       "sessions": {"state": "unknown"}}
+                                                       "sessions": {"state": "unknown"},
+                                                       "commands": {"open": False, "why": "unknown", "waiting": 0, "recent": []}}
                                    and (commit is None or live["build"] == commit))
     # The same without a ledger. Its table (board_view.json) the server reads at its start.
     status, _, part = request(pages + "/api/live?view=board", headers=USER)
@@ -156,6 +188,7 @@ def checks(pages, upload, hooks, token, secret, commit, container):
     out["ping with another secret refused"] = ping(hooks, "0" * 64) == 401
     status, _, body = request(upload + "/api/inbound/wait", headers=auth)
     out["run table on the volume"] = status == 200 and set(json.loads(body)) == {"table", "cursor"}
+    out.update(commands(pages, upload, commands_token, token))
     if container:
         engine, name = container
         run = lambda *a: subprocess.run([engine, "exec", name, *a], capture_output=True, text=True)  # noqa: E731
@@ -177,11 +210,11 @@ def main():
     args = ap.parse_args()
     if not args.local and not args.image:
         ap.error("give an image, or --local")
-    token, secret = secrets.token_hex(32), secrets.token_hex(32)
+    token, secret, commands_token = (secrets.token_hex(32) for _ in range(3))
     pages, upload, hooks = (f"http://127.0.0.1:{args.port + n}" for n in range(3))
     with tempfile.TemporaryDirectory() as tmp:
-        token_file, secret_file = Path(tmp) / "upload-token", Path(tmp) / "hooks-secret"
-        for path, value in ((token_file, token), (secret_file, secret)):
+        token_file, secret_file, commands_file = (Path(tmp) / name for name in ("upload-token", "hooks-secret", "commands-token"))
+        for path, value in ((token_file, token), (secret_file, secret), (commands_file, commands_token)):
             path.write_text(value)
             path.chmod(0o644)  # readable by the image's uid 10001
         if args.local:
@@ -190,7 +223,8 @@ def main():
                                      str(data), "--port", str(args.port), "--upload-port", str(args.port + 1),
                                      "--token-file", str(token_file), "--commit", args.commit or "local",
                                      "--hooks-port", str(args.port + 2), "--hooks-secret-file", str(secret_file),
-                                     "--hooks-repos", "example/one"],
+                                     "--hooks-repos", "example/one", "--commands-token-file", str(commands_file),
+                                     "--site-origins", ORIGIN],
                                     cwd=DEPLOY, stderr=subprocess.PIPE, text=True,
                                     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
             container = None
@@ -205,14 +239,16 @@ def main():
                             "--read-only", "--tmpfs", "/tmp", "--tmpfs", "/data:uid=10001,gid=10001",
                             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                             "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro",
-                            "-v", f"{secret_file}:/run/secrets/atlas/hooks-secret:ro", args.image, *command,
-                            "--hooks-secret-file", "/run/secrets/atlas/hooks-secret", "--hooks-repos", "example/one"],
+                            "-v", f"{secret_file}:/run/secrets/atlas/hooks-secret:ro",
+                            "-v", f"{commands_file}:/run/secrets/atlas/commands-token:ro", args.image, *command,
+                            "--hooks-secret-file", "/run/secrets/atlas/hooks-secret", "--hooks-repos", "example/one",
+                            "--commands-token-file", "/run/secrets/atlas/commands-token", "--site-origins", ORIGIN],
                            check=True)
             container = (args.engine, name)
         results, logs = {}, ""
         try:
             wait_healthy(pages + "/api/health")
-            results = checks(pages, upload, hooks, token, secret, args.commit, container)
+            results = checks(pages, upload, hooks, token, secret, commands_token, args.commit, container)
         finally:
             if container:
                 p = subprocess.run([args.engine, "logs", container[1]], capture_output=True, text=True)
@@ -223,8 +259,8 @@ def main():
                 logs = proc.communicate(timeout=10)[1]
     for k, ok in results.items():
         print(("PASS " if ok else "FAIL ") + k)
-    if token in logs or secret in logs:
-        print("FAIL the token or the hooks secret appears in the server log")
+    if any(value in logs for value in (token, secret, commands_token)):
+        print("FAIL a token or the hooks secret appears in the server log")
         return 1
     if not results or not all(results.values()):
         print(logs, file=sys.stderr)

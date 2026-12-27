@@ -25,7 +25,10 @@ The server of that day had more to do than this. Each of these adds one thing of
   day, and the last LEFT are written one by one, one every few seconds; the ledger's agent waits for the next, as the pages do;
 - `--loads N`: N browsers that open the site again and again, and so get the ledger's projection whole (GET /api/live without a
   query), every second one what a phone asks for;
-- `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour.
+- `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour;
+- `--commands`: the owner sends a command (atlas_server/commands.py) at the moment at which each burst of deliveries begins, and
+  what stands in for the verifier fetches it and says what became of it. The two write to one disk, and each command makes two
+  commits of some four flushes; at the end it prints what the deliveries that came with a command waited, and the others.
 
 With `--whole` each upload is the whole bundle in one request, as from an older pusher or while there is <state>/whole.
 
@@ -58,7 +61,8 @@ It goes on to the end whatever happens, unless the server is gone, and then fail
   --loads 3 --compare 12`: 112 to 120 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
   alone, 159 with MALLOC_ARENA_MAX alone, 149 with that and a threshold of 32 MiB, 265 with neither. In 200 uploads with both it
   was 121. Without a ledger the memory is printed and not judged;
-- an upload failed, a page got another file, a request that waits had no answer, or the server was killed.
+- an upload failed, a page got another file, a request that waits had no answer, a command was not taken, or the server was
+  killed. How long a command takes is printed and not judged.
 
 `--env NAME=VALUE`, as often as needed, sets a variable of the container, to measure what one change does alone, for example
 MALLOC_ARENA_MAX=8.
@@ -97,6 +101,7 @@ MOST = 135  # MiB
 LATE, GIVES_UP = 8, 10  # seconds
 PAUSE = 5  # seconds
 BLOCK = 4 * MIB
+ORIGIN = "https://atlas.example"  # of the page that sends the commands
 LIBRARY = "/flush.so"
 ARENA = 64 * MIB  # malloc starts what it maps for its arenas at multiples of this
 PATCHES = (3, 17, 3, 14, 3, 12, 21, 8, 11, 4, 11, 4, 4, 14, 17, 3, 3, 2, 2, 22, 3, 10, 3, 25)
@@ -173,10 +178,10 @@ Delivery = collections.namedtuple("Delivery", "at burst event bytes status secon
 
 class Slow(Container):
     """The server in a container whose /data is on a slow disk, with a Ledger or without: it writes no more than `write` bytes a
-    second, or each flush takes `flush` milliseconds more, or both. What is read of it is read on the host: `docker exec` would write
-    to the same disk, and be part of what is measured."""
+    second, or each flush takes `flush` milliseconds more, or both; and with an Owner's commands or without. What is
+    read of it is read on the host: `docker exec` would write to the same disk, and be part of what is measured."""
 
-    def __init__(self, engine, image, token_file, hooks, env, write=None, flush=None, ledger=None):
+    def __init__(self, engine, image, token_file, hooks, env, write=None, flush=None, ledger=None, owner=None):
         self.engine, self.limit, self.flush = engine, write, flush
         at = self.run("run", "--rm", "--entrypoint", "python3", image, "-c", "import os; at = os.stat('/data').st_dev; print(f'{os.major(at)}:{os.minor(at)}')")
         disk = Path("/sys/dev/block", at).resolve(strict=True)
@@ -189,8 +194,9 @@ class Slow(Container):
             subprocess.run(["cc", "-shared", "-fPIC", "-O2", f"-DFLUSH_MS={flush}", "-x", "c", "-", "-o", library], input=FLUSH, text=True, check=True)
             slow += ["-v", f"{library}:{LIBRARY}:ro", "--env", f"LD_PRELOAD={LIBRARY}"]
         variables = itertools.chain(*(("--env", one) for one in env))
-        more = {"arguments": ledger.arguments, "network": ledger.postgres} if ledger else {}
-        super().__init__(engine, image, token_file, hooks, [*slow, *variables, *(ledger.options if ledger else ())], **more)
+        has = [one for one in (ledger, owner) if one]
+        super().__init__(engine, image, token_file, hooks, [*slow, *variables, *(option for one in has for option in one.options)],
+                         [argument for one in has for argument in one.arguments], ledger and ledger.postgres)
         self.cgroup = Path("/sys/fs/cgroup" + Path(f"/proc/{self.pid}/cgroup").read_text().strip().removeprefix("0::"))
 
     def check(self):
@@ -302,6 +308,53 @@ class Ledger:
         self.thread.join()
 
 
+class Owner:
+    """The owner, who sends commands from the page, and the verifier on the Mac, which asks for them all the time and takes every one.
+    `took`: the seconds until each was answered."""
+
+    def __init__(self, work):
+        self.token, self.file, there = secrets.token_hex(24), work / "commands-token", "/run/secrets/atlas/commands-token"
+        self.file.write_text(self.token)
+        self.file.chmod(0o644)
+        self.options, self.arguments = ["-v", f"{self.file}:{there}:ro"], ["--commands-token-file", there, "--site-origins", ORIGIN]
+        self.took, self.wrong, self.done, self.over = [], [], [], threading.Event()
+
+    def start(self, server):
+        self.server = server
+        self.fetch(0)  # until the verifier has asked, no command is taken
+        threading.Thread(target=self.go_on, daemon=True).start()
+
+    def go_on(self):
+        while not self.over.is_set():
+            try:
+                self.fetch(25)
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                if not self.over.is_set():
+                    self.wrong.append(f"the verifier had no answer: {e}")
+                self.over.wait(1)
+
+    def fetch(self, wait):
+        report = {"keys": ["AAAA"], "halt": None, "results": self.done, "held": [], "wait": wait}
+        given = self.ask(self.server.upload + "/api/commands/next", report, {"Authorization": f"Bearer {self.token}"})["commands"]
+        self.done = [{"digest": hashlib.sha256(one["command"].encode()).hexdigest(), "status": "accepted"} for one in given]
+
+    def send(self, n):
+        command = json.dumps({"at": time.strftime(STAMP, time.gmtime()), "format": "atlas-command/1", "kind": "advance", "nonce": str(n)}, separators=(",", ":"))
+        assertion = dict.fromkeys(("id", "clientDataJSON", "authenticatorData", "signature"), "A" * 200)
+        began = time.monotonic()
+        try:
+            self.ask(self.server.pages + "/api/commands", {"command": command, "assertion": assertion, "brief": "x" * 4000},
+                     {"X-authentik-username": "measure", "Origin": ORIGIN, "Content-Type": "application/json"})
+        except (OSError, http.client.HTTPException) as e:
+            return self.wrong.append(f"command {n} was not taken: {e}")
+        self.took.append(time.monotonic() - began)
+
+    @staticmethod
+    def ask(url, body, headers):
+        with urllib.request.urlopen(urllib.request.Request(url, data=compact(body), headers=headers), timeout=60) as r:
+            return json.load(r)
+
+
 class Timed(Pusher):
     """`requests`: of each that had a body, when it began and ended, and its bytes."""
 
@@ -365,10 +418,11 @@ class Bundles:
 
 class GitHub:
     """Delivers from `start` to `end`, each delivery on a connection of its own, with PAUSE to three times PAUSE seconds between two
-    bursts; `sent` has those that are over, with the time since `clock` at which each began."""
+    bursts; `sent` has those that are over, with the time since `clock` at which each began. With each burst's first, its push, the
+    `owner`, if there is one, sends a command."""
 
-    def __init__(self, server, secret, sample, clock, seed=2):
-        self.server, self.secret, self.sample, self.clock, self.rng = server, secret, sample, clock, random.Random(seed)
+    def __init__(self, server, secret, sample, clock, owner=None, seed=2):
+        self.server, self.secret, self.sample, self.clock, self.owner, self.rng = server, secret, sample, clock, owner, random.Random(seed)
         self.sent, self.told, self.threads, self.over = [], 0, [], threading.Event()
 
     def start(self):
@@ -380,7 +434,10 @@ class GitHub:
 
     def go_on(self):
         for n in itertools.count(1):
-            for event, body in list(self.burst(n)):
+            burst = list(self.burst(n))
+            if self.owner:
+                self.thread(self.owner.send, n)
+            for event, body in burst:
                 self.thread(self.deliver, n, event, body)
                 self.over.wait(self.rng.uniform(0, 0.2))
             if self.over.wait(self.rng.uniform(PAUSE, 3 * PAUSE)):
@@ -463,7 +520,7 @@ class Waiting:
                 self.over.wait(1)
 
 
-def measure(server, work, out, bundles, secret, args, ledger=None):
+def measure(server, work, out, bundles, secret, args, ledger=None, owner=None):
     """The uploads, with all that goes on beside them; returns the readings, the first while idle, the deliveries, and what
     failed. `args`: what `options` gives."""
     healthy(server)
@@ -474,7 +531,7 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
     if args.whole:
         pusher.state.mkdir(exist_ok=True)
         (pusher.state / WHOLE).touch()
-    github, waiting = GitHub(server, secret, bundles.sample, began), Waiting(server, token, args.loads, ledger)
+    github, waiting = GitHub(server, secret, bundles.sample, began, owner), Waiting(server, token, args.loads, ledger)
 
     def show(*values):
         for file in (out, sys.stdout):  # there too, at once: the log of a job that is stopped has what there was
@@ -495,6 +552,8 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
         readings.append(read("idle"))
         for n, patches in enumerate((0, *itertools.islice(itertools.cycle(PATCHES), args.count))):  # first the whole bundle
             if n == 1:
+                if owner:
+                    owner.start(server)
                 github.start()
                 waiting.start()
                 if ledger:
@@ -525,6 +584,15 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
         wrong.append(f"after {len(readings) - 1} uploads it went no further: {e}")
     waiting.over.set()
     github.end()
+    if owner:
+        owner.over.set()
+        wrong += owner.wrong
+        if not owner.took:
+            wrong.append("commands: none was taken")
+        pushes, others = ([one.seconds for one in github.sent if one.status == 202 and (one.event == "push") == push] for push in (True, False))
+        for what, took in (("commands, taken", owner.took), ("pushes that came with one, a 202", pushes), ("other deliveries, a 202", others)):
+            if took:
+                print(f"{len(took)} {what} after p50 {rank(took, 50):.2f}, p95 {rank(took, 95):.2f}, max {max(took):.2f} s", file=sys.stderr)
     if ledger and len(readings) > 1:
         ledger.end()
         wrong += ledger.wrong
@@ -562,6 +630,7 @@ def options(argv=None):
     ap.add_argument("--postgres", metavar="CONTAINER", help="its database: a running container of the image postgres, which publishes the ports 8080 to 8082")
     ap.add_argument("--loads", type=int, default=0, help="browsers that load the ledger's projection whole, again and again")
     ap.add_argument("--compare", type=int, default=0, metavar="N", help="have the server read its files again after every Nth upload")
+    ap.add_argument("--commands", action="store_true", help="send a command of the owner's with each burst of deliveries")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=VALUE", help="a variable of the container")
     ap.add_argument("--engine", default="docker")
     ap.add_argument("image")
@@ -583,12 +652,13 @@ def main(argv=None):
         file.chmod(0o644)  # readable by the image's uid
     bundles = Bundles(Sample(1), work)
     ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
-    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, args.write and int(args.write * MIB), args.flush, ledger)
+    owner = Owner(work) if args.commands else None
+    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, args.write and int(args.write * MIB), args.flush, ledger, owner)
     wrong = ["it did not come to its end"]
     try:
         server.check()
         with open(args.out, "w") as out:
-            readings, sent, wrong = measure(server, work, out, bundles, secret.read_text(), args, ledger)
+            readings, sent, wrong = measure(server, work, out, bundles, secret.read_text(), args, ledger, owner)
         with open(args.out.with_name(f"{args.out.stem}-deliveries.tsv"), "w") as out:
             print("\t".join(["at_s", *Delivery._fields[1:]]), file=out)
             for one in sorted(sent, key=lambda one: one.at):

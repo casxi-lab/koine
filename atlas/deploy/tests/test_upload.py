@@ -435,6 +435,12 @@ class MeasureTest(unittest.TestCase):
         # The first burst is the one that comes with uploads.
         self.assertEqual(*(sorted((one.event, one.bytes) for one in of if one.burst == 1) for of in (sent, self.pace("--count", "1")[2])))
 
+    def test_a_command_with_each_burst(self):
+        _, _, sent, said = self.pace("--count", "3", "--commands")
+        self.assertEqual({one.status for one in sent}, {202})
+        pushes = sum(one.event == "push" for one in sent)
+        self.assertRegex(said, rf"(?m)^{pushes} commands, taken after p50 .+\n{pushes} pushes that came with one, a 202 after p50 .+\n{len(sent) - pushes} other deliveries, ")
+
     def pace(self, *given):
         """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
         class Here(measure_site.Local):
@@ -448,11 +454,13 @@ class MeasureTest(unittest.TestCase):
             for name in ("token", "secret"):
                 (work / name).write_text(name * 10)
             bundles = measure_pace.Bundles(measure_pace.Sample(0.02), work)
-            server = Here(work, work / "data", work / "token", work / "secret", COMMIT)
+            owner = measure_pace.Owner(work) if args.commands else None
+            commands = ["--commands-token-file", str(owner.file), "--site-origins", measure_pace.ORIGIN] if owner else []
+            server = Here(work, work / "data", work / "token", work / "secret", COMMIT, commands)
             self.addCleanup(server.process.stderr.close)
             try:
                 with open(work / "rows.tsv", "w") as out:
-                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, args)
+                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, args, owner=owner)
             finally:
                 server.end()
             rows = [line.split("\t") for line in (work / "rows.tsv").read_text().splitlines()]

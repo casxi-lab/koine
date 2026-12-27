@@ -1601,6 +1601,13 @@ class Ledger:
         with self._cond:
             return {"seq": self._head[0], "hash": self._head[1], "projection": copy.deepcopy(self._projection)}
 
+    def open_decisions(self):
+        """Each open decision of the projects' own events, with the seq of the event that asked or corrected it last."""
+        self._usable(reads=True)
+        with self._cond:
+            held = self._projection["groups"]["main"]["decisions"]
+            return {id_: decision["seq"] for id_, decision in held.items() if decision["state"] == "open"}
+
     def projection_text(self):
         with self._cond:
             return jcs(self._projection)

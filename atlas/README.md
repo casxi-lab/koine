@@ -69,6 +69,7 @@ npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one fil
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
 npm run -s live:bench -- --dir <new dir> [--pages]  # time how long an event takes to reach an open page, or three (see The live channel)
 npm run -s pulls:bench -- --dir <new dir>  # the same for GitHub's events and /prs (see The open pull requests)
+npm run -s commands:bench -- --dir <new dir>  # time how long a command of the owner's takes from the click to its result (see The owner's commands)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
 npm run -s ledger:write -- <command> …  # the writing tool: a preview, or with --write a write (see The writing tool)
 npm run dev       # local site
@@ -4452,8 +4453,8 @@ An open page follows the ledger and a few facts beside it without loading again 
   [the board of the overview](#the-board-of-the-overview), [the progress board](#the-progress-board),
   [the timeline and 待你决定](#the-timeline-and-待你决定),
   [the pages of a project and a version](#the-pages-of-a-project-and-a-version),
-  [the page of a task](#the-page-of-a-task) and [the open pull requests](#the-open-pull-requests) on `/prs`. The
-  other pages read the bundle alone, which an open page [replaces by itself](#the-bundle-of-an-open-page).
+  [the page of a task](#the-page-of-a-task), [the open pull requests](#the-open-pull-requests) on `/prs` and
+  [the owner's commands](#the-owners-commands). The other pages read the bundle alone, which an open page [replaces by itself](#the-bundle-of-an-open-page).
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
   `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts` and `src/data/update.ts`;
@@ -5020,9 +5021,10 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 ## The owner's commands
 
 The owner signs a command on the site with a passkey, and a process on the Mac checks it (ADR-0072
-decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00). Here now: the format, the judgement
-and the registering of passkeys. The queue between the two, the page and the ledger's events come with
-the task's next batches, so nothing here is reached from the site yet.
+decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00). In between the site's server keeps
+it ([deploy/README.md](deploy/README.md#the-owners-commands)). Here now: the format, the page, the way to
+the Mac, the judgement and the registering of passkeys. The ledger's events come with the task's next
+batch, and until then no verifier runs, so the page says that nothing can be signed.
 
 `shared/command/` is what the browser, the verifier, the gate on records and the writing tool share; it
 imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
@@ -5035,6 +5037,31 @@ imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
   brief and of a question, the two challenges of an enrolment, a passkey's fingerprint.
 - `numbers.ts`: the shapes of answer and command numbers, and the numbers a command gives itself.
 - `reasons.ts`: the codes of a refusal.
+
+The page `/commands` (命令) answers the open questions, has a task started, a batch opened or a task closed
+(what `shared/ledger/advance.ts` has a brief for), takes a command back and registers a passkey:
+
+- **What is shown is what is signed.** `src/board/command.ts` makes a command once, whole, with its brief, and the
+  confirmation shows that one. It does not follow the ledger while it is open; that the task or the question has
+  changed since is said. Control characters and other invisible ones are shown as their code points.
+- **Nobody signs in vain.** Without the topic `commands` the page does not ask for the list and offers nothing. While the
+  verifier is not there, is stopped or has no passkey, while the page is cut off or an older one, it says why.
+- **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser until the server's list has a
+  result for it. One that is not in the list is sent again, the same bytes, so it stays one command. An advance is not
+  sent after its 5 minutes; an answer and a withdrawal are. An expired login is said, with the link; the page does not leave by itself.
+- **Taken back is what the Mac says is.** Until then the row says 撤销还没有送到. An answer can be taken back until it
+  reaches the Mac: whichever of the two is there first counts.
+- **A passkey** is registered under the internal name alone. The page gives one line to copy to the Mac, and
+  apart from it the fingerprint, to be typed there by hand: that is the owner's own look at the two being the same.
+
+`@simplewebauthn/browser` (exact) is loaded with this page only.
+
+`npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`verifier/bench.ts`, after
+`npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
+签名并发送 to its result on the page: the server with the built site and a new ledger, the verifier with a stand-in
+for its side of the ledger, and headless Chromium with a virtual authenticator, so without the seconds a person takes to confirm.
+40 commands by default, every 10th after a pause longer than the verifier's request is held for. It prints p50, p95 and
+the maximum (also `<dir>/commands-bench.json`, with every command), and fails when p95 is over 10 seconds.
 
 `verifier/` is a program of its own, with its own `package.json` and lock file (`@simplewebauthn/server`,
 exact) and its own type check and tests; neither `npm run typecheck` nor `npm test` of `atlas/` reads it.
@@ -5051,6 +5078,9 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   (`tick`), and gives the results the site has not taken (`reports`, `delivered`). The questions and the
   writing are an interface (`Ledger`). Its head comment has the order of the checks and what a repeated
   command is.
+- `loop.ts` fetches commands from the site (`fetchCommands`): one long poll after another, which says what
+  became of the last ones and is held for 25 seconds. After a failure it waits, up to 30 seconds, and goes
+  on. Its head comment has what it does not trust the server with. No command of `main.ts` starts it yet.
 - `assertion.ts` checks a passkey's answer: every item by our own code, with our own reasons, and the
   whole again by the package.
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
@@ -5060,7 +5090,8 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
-  mounted `noowners` keeps nobody out), and `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's.
+  mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
+  loop `server` (the address of the site's upload port) and `tokenFile` (the commands' token, 0600).
 
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is
@@ -5070,8 +5101,10 @@ were it wrong and behind, a command the server had held back would count as fres
 The samples are `tests/fixtures/command/`, written by `scripts/write-command-fixtures.ts`: `commands.json`
 and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) and the server
 (`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
-a passkey that existed only in the run that wrote it. The tests in `verifier/tests/` name the case they
-cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
+a passkey that existed only in the run that wrote it. The page's tests are `tests/site/commands.test.ts` (what can be
+signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the page at both sizes, signing for real);
+`verifier/tests/loop.test.ts` runs the loop against the server itself, `deploy/tests/test_commands.py` the server alone. The
+tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 
 ## Deployment
 

@@ -9,6 +9,7 @@ Layout under the data directory (the volume):
     pusher-status.json     the pusher's last report of consecutive failures, replaced atomically
     staging/<random>/      the upload that is not whole yet; cleared at start
     inbound.sqlite3        not this module's: the run table (inbound.py)
+    commands.sqlite3       nor this: the owner's commands on their way to the Mac (commands.py)
 
 An upload is the whole bundle in one request (`receive`), or what of it is not the same as in the
 current one, in one request or more (`receive_part`). Either way the new bundle is made whole in
@@ -18,7 +19,7 @@ part names the bundle it is made from and the number its own is to have, so one 
 twice or in the wrong order changes nothing. Of the older bundles stay the two that were current
 before and the first upload of each of the last two periods of six hours that have one; the others
 are removed after the switch, and at start the directories state.json does not name (an interrupted
-switch). Everything here is generated from the sources: losing the volume costs a re-push.
+switch). Everything of this module's is generated from the sources: losing it costs a re-push.
 """
 
 import calendar

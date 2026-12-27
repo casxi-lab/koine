@@ -7,7 +7,7 @@
 import type { EntityId, Md, Result, Task, Work } from '../../shared/model.ts';
 import { normRepo } from '../../shared/ids.ts';
 import {
-  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type Condition, type ConditionKey, type Crew,
+  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type BriefInput, type Condition, type ConditionKey, type Crew,
 } from '../../shared/ledger/advance.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
@@ -194,18 +194,30 @@ const uncounted = ({ lag }: Reading): string | undefined => {
 const planLags = ({ lag }: Reading): boolean => lag.start || lag.before.length > 0;
 const LATE = '已合并，这里的数据里还没有';
 
-function build(atlas: Atlas, live: BoardLive, projection: Projection, id: EntityId): TaskBoard | undefined {
+function readingOf(atlas: Atlas, live: BoardLive, projection: Projection, id: EntityId): Reading | undefined {
   const s = stagesOf(atlas, live).find(x => x.next.tasks.has(id));
   const task = atlas.getAs(id, 'task');
   const advance = s && advanceOf(s.plan, s.facts, s.next, id, live.spec ?? undefined);
   if (!s || !task || !advance) return undefined;
   const x = Object.hasOwn(projection.groups.main.tasks, id) ? projection.groups.main.tasks[id] : undefined;
   const flying = x && inProgress(x) && x.batch !== null && !recordMerged(s.plan, id, x.batch) ? x.batch : null;
-  const r: Reading = {
+  return {
     atlas, live, head: projection.seq, s, task, x, advance, near: `${s.project}/${s.stage}/`,
     row: board(atlas, live).projects.get(s.project)?.rows?.find(w => w.task === id),
     states: criterionStates(live, id, keysOf(task), x), flying, lag: lagOf(live, s, id, x, flying), single: isSingle(live, id, x),
   };
+}
+
+/** What can be done of the task `id` now, and what its full text is written from: for a command that has the owner sign that text (./command.ts). */
+export function advanceInput(atlas: Atlas, live: BoardLive, id: EntityId): { advance: Advance; input: BriefInput } | undefined {
+  const r = live.projection ? readingOf(atlas, live, live.projection, id) : undefined;
+  return r && { advance: r.advance, input: inputOf(r) };
+}
+
+function build(atlas: Atlas, live: BoardLive, projection: Projection, id: EntityId): TaskBoard | undefined {
+  const r = readingOf(atlas, live, projection, id);
+  if (!r) return undefined;
+  const { s, task, x, advance } = r;
   const over = advance.step.kind === 'complete' || advance.step.kind === 'cancelled';
   const { work, result } = liveAtlas(atlas, live).getAs(id, 'task') ?? task;
   return {
@@ -507,27 +519,33 @@ function conditionLine(r: Reading, c: Condition): ConditionLine {
   }
 }
 
+function inputOf(r: Reading): BriefInput {
+  const { atlas, live, s, task, x, head } = r;
+  const opened = lastEvent(live.recent, task.id, e => e.type === 'batch.open');
+  const stagePlan = atlas.getAs(task.version, 'version')?.plan ?? `plans/${s.project}-${s.stage}.md`;
+  return {
+    plan: s.plan, facts: s.facts, task: task.id, title: task.title, seq: head, unread: uncounted(r),
+    // `null`: the task had batches, but the last events do not reach back to the opening of one.
+    last: opened?.payload ?? (currentBatch(s.plan, task.id, x?.batch) === null ? undefined : null),
+    texts: Object.fromEntries(keysOf(task).map(k => [k, atlas.getAs(`${task.id}#${k}`, 'criterion')?.text ?? ''])),
+    row: task.src?.path ?? stagePlan, stagePlan,
+    commit: (atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '').slice(0, 9),
+  };
+}
+
 function nextCard(r: Reading): NextCard {
-  const { atlas, live, advance, s, task, x, head } = r;
+  const { advance, s, task, x, head } = r;
   const { step, action } = advance;
   const conditions = advance.conditions.map(c => conditionLine(r, c));
   const failing = conditions.find(c => !c.holds);
-  const opened = lastEvent(live.recent, task.id, e => e.type === 'batch.open');
-  // `null`: the task had batches, but the last events do not reach back to the opening of one.
-  const last = opened?.payload ?? (currentBatch(s.plan, task.id, x?.batch) === null ? undefined : null);
-  const crew = defaultCrew(s.project, last);
-  const stagePlan = atlas.getAs(task.version, 'version')?.plan ?? `plans/${s.project}-${s.stage}.md`;
+  const input = inputOf(r);
+  const crew = defaultCrew(s.project, input.last);
   return {
     kind: step.kind, action, text: sentence(r), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
     over: !action && advance.conditions.length === 0, ...(action === 'gate' ? { version: task.version } : {}),
     button: actionText(advance), ...(!action && failing ? { why: failing.text } : {}),
     ...(action === 'start' || action === 'open-batch' ? { crew: { text: crewText(crew), basis: crew.basis } } : {}),
     conditions,
-    brief: advanceBrief(advance, {
-      plan: s.plan, facts: s.facts, task: task.id, title: task.title, last, seq: head, unread: uncounted(r),
-      texts: Object.fromEntries(keysOf(task).map(k => [k, atlas.getAs(`${task.id}#${k}`, 'criterion')?.text ?? ''])),
-      row: task.src?.path ?? stagePlan, stagePlan,
-      commit: (atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '').slice(0, 9),
-    }),
+    brief: advanceBrief(advance, input),
   };
 }

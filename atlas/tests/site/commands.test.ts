@@ -1,0 +1,325 @@
+// The page 命令 without a browser (koine/0.4/A02/T00 D1, D3, D4): what can be signed and the command it makes
+// (src/board/command.ts), on the sample of tests/fixtures/board/task-sample.ts; what is said of each result; and what is
+// kept, sent and sent again (src/data/commands.ts), against a server that is an object. "Case n" is a row of
+// progress/data/koine-0.4/a02-t00-cases.tsv. The page itself, with a passkey, is e2e/commands-page.spec.ts.
+
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { commandText, readCommand } from '../../shared/command/command.ts';
+import { identify, type Question } from '../../shared/command/digest.ts';
+import { REASONS } from '../../shared/command/reasons.ts';
+import {
+  advanceDraft, advanceSteps, answerDraft, commandOf, commandTitle, crewSet, lineNote, pieces, rowSaid, sendingSaid, shutOf, stepAbout, underWay, withdrawable, withdrawDraft, type Draft, type Row,
+} from '../../src/board/command.ts';
+import { taskBoard } from '../../src/board/task.ts';
+import { buildAtlas } from '../../src/data/atlas.ts';
+import { createCommands, type Signed } from '../../src/data/commands.ts';
+import { event } from '../fixtures/board/sample.ts';
+import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+
+const HEAD = 'c0ffee'.padEnd(40, '0');
+const atlas = buildAtlas({ ...taskCore, repos: taskCore.repos.map(r => ({ ...r, head: HEAD })) });
+const live = taskLive();
+const NOW = Date.parse('2027-01-15T08:30:12.345Z');
+const random = new Uint8Array(16).fill(7);
+const signed = (d: Draft, now = NOW) => commandOf(d, now, random);
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const QUESTION: Question = { decision: 'OD-D999', question: '先做哪一半？', options: ['服务端', '页面'], earlier: [] };
+
+describe('what can be signed', () => {
+  const steps = advanceSteps(atlas, live);
+
+  it('is each step that the task pages give a full text for, with that text, and its command is one of the format', async () => {
+    const ids = atlas.ofKind('task').map(t => t.id);
+    const can = ids.filter(id => taskBoard(atlas, live, id)?.next.action);
+    const gates = can.filter(id => taskBoard(atlas, live, id)!.next.action === 'gate');
+    // A stage's gate once, however many of its tasks say so.
+    const stages = [...new Set(gates.map(id => id.split('/').slice(0, 2).join('/')))];
+    expect(steps.map(s => s.subject).sort()).toEqual([...can.filter(id => !gates.includes(id)), ...stages].sort());
+    expect(new Set(steps.map(s => s.action))).toEqual(new Set(['start', 'open-batch', 'close', 'write-stop', 'gate']));
+    for (const s of steps) {
+      const { next } = taskBoard(atlas, live, s.target.task ?? gates.find(id => id.startsWith(`${s.subject}/`))!)!;
+      expect([s.brief(), s.brief(s.crew), s.button]).toEqual([next.brief, next.brief, next.button]);
+      const draft = await advanceDraft(s, s.crew), c = signed(draft);
+      expect(readCommand(commandText(c))).toEqual(c);
+      expect(c).toMatchObject({ kind: 'advance', at: '2027-01-15T08:30:12Z', target: s.action === 'gate' ? { stage: s.subject } : { task: s.subject }, object: sha(draft.brief!), body: { action: s.action, basis: { seq: live.projection!.seq, commit: HEAD } } });
+      expect('agents' in c.body).toBe(s.action === 'start' || s.action === 'open-batch');
+      expect(commandTitle(c)).toBe(`${s.button.replace('（预留行）', '')} ${s.subject}`);
+    }
+  });
+
+  it('has the agents the owner sets, in the text and in the command', async () => {
+    const s = steps.find(x => x.action === 'open-batch')!;
+    const crew = crewSet(s.crew!, { writers: 2, reviewers: 1, verifiers: 0 }, { ...s.crew!.tiers, writers: '轻' });
+    const { brief, command } = await advanceDraft(s, crew);
+    expect(brief).toContain(`- 写作 2 名（轻）、复核 1 名（${s.crew!.tiers.reviewers}）、核对 0 名。\n- 人数：负责人签名时定。档位：负责人签名时定。`);
+    expect(command.body).toMatchObject({ batch: s.batch, agents: { writers: 2, reviewers: 1, verifiers: 0 }, tiers: { writers: '轻', reviewers: s.crew!.tiers.reviewers } });
+    expect(command.body.tiers).not.toHaveProperty('verifiers');
+    expect(crewSet(s.crew!, s.crew!.agents, s.crew!.tiers).basis).toEqual(s.crew!.basis);
+  });
+
+  it('has another mark after an event of the task, and a text that is made already stays', async () => {
+    const s = steps.find(x => x.action === 'open-batch' && x.subject.startsWith('koine/'))!;
+    const before = await advanceDraft(s, s.crew);
+    const after = (...more: Parameters<typeof event>[]) => advanceSteps(atlas, taskLive({}, more.map(e => event(...e)))).find(x => x.subject === s.subject);
+    const paused = after(['task.pause', s.subject, { record: 'x' }], ['task.unpause', s.subject, { record: 'y' }])!;
+    expect([paused.button, paused.basis.seq, paused.last]).toEqual([s.button, s.basis.seq + 2, s.basis.seq + 2]);
+    expect(after(['batch.open', s.subject, { batch: s.batch, criteria: [] }])).toBeUndefined();
+    expect(await advanceDraft(s, s.crew)).toEqual(before);
+  });
+
+  it('answers and withdraws', async () => {
+    const answer = signed(await answerDraft(QUESTION, { chosen: ['页面', '服务端'], own: ' 先画图 ', note: '' }));
+    expect(answer).toMatchObject({ kind: 'answer', target: { decision: 'OD-D999' }, body: { chosen: ['服务端', '页面'], own: '先画图' }, object: sha(JSON.stringify({ decision: 'OD-D999', earlier: [], options: ['服务端', '页面'], question: '先做哪一半？' })) });
+    expect(answer.body).not.toHaveProperty('note');
+    const { number, digest } = await identify(answer);
+    const back = signed(withdrawDraft({ number, digest }));
+    expect(readCommand(commandText(back))).toMatchObject({ kind: 'withdraw', target: { command: number }, object: digest, body: {} });
+    expect([commandTitle(answer), commandTitle(back)]).toEqual(['回答 OD-D999', `撤销 ${number}`]);
+  });
+
+  it('case 45: says of a line, before it is signed, what is wrong with it or will look otherwise', () => {
+    expect(lineNote('先画图，见 https://example.org/a')).toBeUndefined();
+    expect(lineNote(' 一行\n')).toBeUndefined(); // the ends are cut off
+    for (const text of ['一\n二', '一\u2028二', '一\t二']) expect(lineNote(text)).toMatchObject({ wrong: true });
+    expect(lineNote('字'.repeat(1000))).toBeUndefined();
+    expect(lineNote('字'.repeat(1003))).toEqual({ wrong: true, text: '多了 3 个字，至多 1000 个。' });
+    for (const text of ['甲 | 乙', '见[这里](../x.md)']) expect(lineNote(text)).toMatchObject({ wrong: false });
+    expect(lineNote('见[这里](https://example.org/)')).toBeUndefined();
+  });
+
+  it('shows the characters that do not show', () => {
+    expect(pieces('说明\n第二 行　')).toEqual(['说明\n第二 行　']);
+    expect(pieces('a\u202eb\u200b\u00a0c\ufe0f\u{e0041}\u3164\r')).toEqual(['a', { code: 'U+202E' }, 'b', { code: 'U+200B' }, { code: 'U+00A0' }, 'c', { code: 'U+FE0F' }, { code: 'U+E0041' }, { code: 'U+3164' }, { code: 'U+000D' }]);
+    expect(pieces('')).toEqual([]);
+  });
+});
+
+describe('case 53: why nothing can be signed', () => {
+  const at = { phase: 'live', stale: false, topics: { commands: { open: true, waiting: 0, recent: [] } } } as const;
+  const said = (l: object, supported = true) => shutOf({ ...at, ...l } as never, supported, t => `<${t}>`);
+
+  it('says each reason in other words, and none while the interface is open', () => {
+    expect(said({})).toBeUndefined();
+    const closed = (more: object) => said({ topics: { commands: { open: false, waiting: 0, recent: [], ...more } } });
+    const all = [
+      said({ phase: 'expired' }), said({ phase: 'retrying' }), said({ stale: true }), said({ topics: {} }), said({}, false), closed({ why: 'unknown' }), closed({ why: 'no-key' }),
+      closed({ why: 'unusable' }), closed({ why: 'silent', last: '2027-01-15T08:00:00Z' }),
+      ...['write-failed', 'files-damaged', 'files-missing', 'clock'].map(halt => closed({ why: 'halted', halt })),
+    ];
+    expect(new Set(all.map(s => s!.text)).size).toBe(all.length);
+    expect(all[8]!.text).toContain('<2027-01-15T08:00:00Z>');
+    expect([all[0]!.help, all[2]!.help]).toEqual(['login', 'reload']);
+    expect(closed({ why: 'halted', halt: 'new-one' })!.text).toContain('new-one');
+  });
+});
+
+describe('what is said of a command', () => {
+  const row = (kind: string, more: Partial<Row>): Row => ({ number: 'cmd-20270115T083012Z-00000000', digest: '0'.repeat(64), received: '2027-01-15T08:30:13Z', command: JSON.stringify({ format: 'atlas-command/1', kind, at: '2027-01-15T08:30:12Z', target: {}, body: {} }), ...more });
+
+  it('every reason has its own words, and what the owner does next', () => {
+    const words = REASONS.map(reason => rowSaid(row('advance', { status: 'refused', reason })));
+    for (const [i, s] of words.entries()) {
+      expect(s, REASONS[i]).toMatchObject({ tone: 'bad', word: expect.stringMatching(/^没有接受：.{4,}$/), next: expect.stringMatching(/。$/) });
+      expect(s.word).not.toContain(REASONS[i]);
+    }
+    expect(new Set(words.map(s => s.word)).size).toBe(REASONS.length);
+    expect(rowSaid(row('advance', { status: 'refused', reason: 'new-one' })).word).toContain('new-one');
+  });
+
+  it('one signed by a clock that is fast is told how fast, and to set the clock before signing again', () => {
+    const early = (received?: string) => rowSaid(row('answer', { status: 'refused', reason: 'early', received }));
+    expect(early('2027-01-15T08:28:42Z')).toMatchObject({ word: '没有接受：签它的那台设备，钟快了约 90 秒', next: expect.stringMatching(/^先把那台设备的钟校准.*再重新签一次/) });
+    expect(early('2027-01-15T07:30:12Z').word).toContain('约 60 分钟');
+    expect(early(undefined).word).toBe('没有接受：签它的那台设备，钟快了');
+    expect(rowSaid(row('advance', { status: 'refused', reason: 'expired' })).next).toContain('重新签');
+  });
+
+  it('a changed question, another brief and another command are three things', () => {
+    const next = ['answer', 'advance', 'withdraw'].map(kind => rowSaid(row(kind, { status: 'refused', reason: 'object-mismatch' })).word);
+    expect(new Set(next).size).toBe(3);
+  });
+
+  it('what is under way is known by its decision, or by its step and task', () => {
+    const steps = advanceSteps(atlas, live), s = steps.find(x => x.action === 'open-batch')!;
+    const batch = (more: Partial<Row>) => ({ ...row('advance', more), command: JSON.stringify({ format: 'atlas-command/1', kind: 'advance', target: s.target, body: { action: s.action, batch: s.batch } }) });
+    const answer = (more: Partial<Row>) => ({ ...row('answer', more), command: JSON.stringify({ format: 'atlas-command/1', kind: 'answer', target: { decision: 'OD-D999' }, body: {} }) });
+    for (const status of [undefined, 'waiting', 'accepted']) expect(underWay([batch({ status }), answer({ status })])).toEqual(new Set([stepAbout(s), 'OD-D999']));
+    for (const status of ['refused', 'withdrawn', 'voided']) expect(underWay([batch({ status }), answer({ status })]).size).toBe(0);
+    expect(new Set(steps.map(stepAbout)).size).toBe(steps.length);
+  });
+
+  it('OD-D702: an answer can be taken back until the Mac has it, an advance until it is handed on', () => {
+    const can = (kind: string) => [undefined, 'waiting', 'accepted', 'handed', 'withdrawn', 'voided', 'refused'].filter(status => withdrawable(row(kind, { status })));
+    expect([can('answer'), can('advance'), can('withdraw')]).toEqual([[undefined], [undefined, 'waiting', 'accepted'], []]);
+    expect(withdrawable({ number: 'x', digest: 'y', status: 'accepted' })).toBe(true); // the Mac's own, of a volume that was lost
+    expect(rowSaid(row('answer', { status: 'accepted', answer: 'koine-20270115T083012Z' }))).toEqual({ tone: 'good', word: '已进台账，回答号 koine-20270115T083012Z', next: '已经算数，不能撤。要改，请让会话重新问。' });
+    // The server alone has it: it does not say that it is accepted.
+    expect(rowSaid(row('answer', {})).word).toBe('站点收到了，等 Mac 来取');
+    expect([rowSaid(row('advance', { status: 'accepted' })).word, rowSaid(row('advance', { status: 'withdrawn' })).word]).toEqual(['已接受，排队中', '已撤']);
+  });
+});
+
+describe('case 35: what was signed is kept until something came of it', () => {
+  type How = 'ok' | 'offline' | 'no answer' | 'login' | number;
+
+  /** The server and the browser around a page: `how` it answers the next requests, what it stores, and the storage. */
+  function site() {
+    const s = {
+      now: NOW, stored: null as string | null, full: false, rows: [] as Row[], open: true, posts: [] as string[], how: [] as How[],
+      page: () => createCommands({
+        url: '/api/commands', now: () => s.now,
+        storage: { get: () => s.stored, set: text => (s.full ? false : ((s.stored = text), true)) },
+        fetch: async (_, init) => {
+          const how = s.how.shift() ?? 'ok';
+          if (how === 'offline') throw new TypeError('Load failed');
+          if (how === 'login') return { type: 'opaqueredirect', status: 0, json: async () => ({}) };
+          if (typeof how === 'number') return { type: 'basic', status: how, json: async () => ({ error: 'x' }) };
+          let value: unknown = { open: s.open, keys: ['AAAA'], questions: [], commands: s.rows.map(r => ({ ...r })) }, status = 200;
+          if (init.method === 'POST') {
+            const body = JSON.parse(init.body as string) as { command: string; brief?: string; assertion: unknown };
+            expect(body.assertion).toEqual(ASSERTION);
+            s.posts.push(body.command);
+            const digest = sha(body.command);
+            let row = s.rows.find(r => r.digest === digest);
+            if (!row) s.rows.unshift((row = { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: body.command, received: '2027-01-15T08:30:13Z' }));
+            [value, status] = [{ ...row }, 201];
+          }
+          if (how === 'no answer') throw new DOMException('timed out', 'TimeoutError');
+          return { type: 'basic', status, json: async () => value };
+        },
+      }),
+    };
+    return s;
+  }
+  const ASSERTION = { id: 'AAAA', clientDataJSON: 'BBBB', authenticatorData: 'CCCC', signature: 'DDDD' };
+  let n = 0;
+  const one = async (kind: 'answer' | 'withdraw' | 'advance'): Promise<Signed> => {
+    const object = (++n).toString().padStart(64, '0');
+    const draft = kind === 'answer' ? await answerDraft(QUESTION, { chosen: ['页面'], own: `${n}`, note: '' })
+      : kind === 'withdraw' ? withdrawDraft({ number: 'cmd-20270115T083000Z-00000000', digest: object })
+        : await advanceDraft(advanceSteps(atlas, live).find(s => s.action === 'close')!, undefined);
+    const { text, number, digest } = await identify(signed(draft));
+    return { number, digest, command: text, assertion: ASSERTION };
+  };
+
+  it('kept before it is sent, over a page that is opened again, until its result is read', async () => {
+    const s = site();
+    const p = s.page(), a = await one('answer');
+    const sending = p.send(a);
+    expect(JSON.parse(s.stored!)).toEqual([a]);
+    expect(p.get().kept).toMatchObject([{ number: a.number, sending: 'sending' }]);
+    await sending;
+    expect(p.get().kept).toMatchObject([{ number: a.number, sending: undefined }]);
+    const again = s.page();
+    expect(again.get().kept).toMatchObject([{ number: a.number, sending: 'lost' }]);
+    await again.refresh();
+    expect(again.get()).toMatchObject({ read: 'ok', kept: [{ number: a.number, sending: undefined }], list: { commands: [{ number: a.number }] } });
+    s.rows[0].status = 'waiting';
+    await again.refresh();
+    expect(again.get().kept).toHaveLength(1);
+    s.rows[0].status = 'accepted';
+    await again.refresh();
+    expect([again.get().kept, s.stored, s.posts.length]).toEqual([[], '[]', 1]);
+  });
+
+  it('an expired login, no connection and no answer: it says so, and is sent again, never as a second one', async () => {
+    for (const [how, said] of [['login', '没有送到：登录过期了'], ['offline', '不知道送到没有'], ['no answer', '不知道送到没有'], [502, '不知道送到没有'], [503, '没有送到：站点现在不收'], [429, '没有送到：排队的满了']] as const) {
+      const s = site();
+      const p = s.page(), a = await one('answer');
+      s.how = [how];
+      await p.send(a);
+      const { sending } = p.get().kept[0];
+      expect(sendingSaid(sending!).word).toBe(said);
+      s.now += 3_600_000; // an answer has no end
+      await p.refresh();
+      expect(s.rows).toHaveLength(1);
+      expect(p.get().kept[0].sending).toBeUndefined();
+      expect(s.posts.length).toBe(1); // of the one that arrived without an answer, the list told
+    }
+  });
+
+  it('while the list cannot be read either, nothing changes but that the login is gone', async () => {
+    const s = site();
+    const p = s.page(), a = await one('answer');
+    s.how = ['offline', 'offline', 500, 'login'];
+    await p.send(a);
+    for (const [read, sending] of [['failed', 'lost'], ['failed', 'lost'], ['login', 'login']]) {
+      await p.refresh();
+      expect(p.get()).toMatchObject({ read, kept: [{ sending }] });
+    }
+    await p.refresh();
+    expect(s.rows).toHaveLength(1);
+  });
+
+  it('the server\'s volume lost: an answer and a withdrawal are sent again whenever, an advance only while it is good', async () => {
+    const s = site();
+    const p = s.page(), a = await one('answer'), w = await one('withdraw'), v = await one('advance');
+    for (const x of [a, w, v]) await p.send(x);
+    s.rows = [];
+    s.now += 4 * 60_000;
+    await p.refresh();
+    const there = () => s.rows.map(r => r.digest).sort();
+    expect(there()).toEqual([a.digest, w.digest, v.digest].sort());
+    s.rows = [];
+    s.now += 61_000;
+    await p.refresh();
+    expect(there()).toEqual([a.digest, w.digest].sort());
+    const late = p.get().kept.find(k => k.digest === v.digest)!;
+    expect([late.sending, sendingSaid('late').word]).toEqual(['late', '没有送到，已经过期']);
+    p.drop(v.digest);
+    expect(JSON.parse(s.stored!)).toEqual([w, a]);
+  });
+
+  it('knows a command by its whole digest: a result of another with the same number is not its own', async () => {
+    const s = site();
+    const p = s.page(), a = await one('answer');
+    await p.send(a);
+    s.rows = [{ number: a.number, digest: a.digest.slice(0, 8).padEnd(64, '0'), status: 'refused', reason: 'no-assertion' }];
+    await p.refresh();
+    expect(p.get().kept).toMatchObject([{ digest: a.digest }]);
+    expect(s.rows.map(r => r.digest)).toContain(a.digest);
+  });
+
+  it('what is refused for good is not sent again, and what the server does not take now waits until it does', async () => {
+    const s = site();
+    const p = s.page();
+    for (const [status, sending] of [[409, 'clash'], [400, 'rejected'], [413, 'rejected']] as const) {
+      const a = await one('answer');
+      s.how = [status];
+      await p.send(a);
+      await p.refresh();
+      expect(p.get().kept[0].sending).toBe(sending);
+      p.drop(a.digest);
+    }
+    expect(s.posts).toEqual([]);
+    const a = await one('answer');
+    s.open = false;
+    s.how = [503];
+    await p.send(a);
+    await p.refresh();
+    expect([p.get().kept[0].sending, s.posts.length]).toEqual(['shut', 0]);
+    s.open = true;
+    await p.refresh();
+    expect(s.rows).toHaveLength(1);
+  });
+
+  it('two tabs do not lose each other\'s, and a browser that stores nothing says so and keeps them while the page is open', async () => {
+    const s = site();
+    const [p, q] = [s.page(), s.page()];
+    const [a, b] = [await one('answer'), await one('answer')];
+    s.how = ['offline', 'offline'];
+    await p.send(a);
+    await q.send(b);
+    expect(JSON.parse(s.stored!)).toEqual([b, a]);
+    const f = site();
+    f.full = true;
+    const r = f.page();
+    f.how = ['offline', 'offline'];
+    await r.send(a);
+    await r.send(b);
+    expect(r.get()).toMatchObject({ volatile: true, kept: [{ number: b.number }, { number: a.number }] });
+    await r.refresh();
+    expect(f.rows).toHaveLength(2);
+  });
+});
