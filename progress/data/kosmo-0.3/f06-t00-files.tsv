@@ -1,0 +1,56 @@
+path	prs	change
+framework/math-model/src/number_format.rs	1	新文件：记数法、位数与由精确文本算出的写法
+framework/math-model/src/number_format/tests.rs	1	新文件：用例
+framework/math-model/src/presentation/number.rs	1	新文件：写法变成呈现树
+framework/math-model/src/presentation/number/tests.rs	1	新文件：用例
+framework/math-model/src/presentation/result.rs	1	DisplayItem::parts_in、ResultPart::is_rounded
+framework/math-model/src/presentation.rs	1	挂上新模块，模块说明一段
+framework/math-model/src/lib.rs	1	公开新模块
+framework/math-model/tests/number_format.rs	1	新测试二进制：长除法与穷举
+framework/math-model/Cargo.toml	1	num-bigint
+framework/Cargo.toml	1	工作区的依赖声明
+framework/Cargo.lock	1	kosmo-math-model 多一条依赖
+desktop/Cargo.lock	1	同上
+framework/allowlist.toml	1	五项各加 kosmo-math-model
+desktop/allowlist.toml	1	同上
+layout.toml	1	kosmo-math-model 的 external 一处
+docs/architecture.md	1;2	外部依赖表、数的写法的规则、组件表；批 2 加显示设置一行
+docs/features/math/presentation-tree.md	1;2	数的写法一节与要求；批 2 改“还没有程序提供”一句
+CONTRIBUTING.md	1;2	探针表的一行；批 2 加新探针
+framework/math-controls/src/settings.rs	2	新文件：显示设置的模型、常驻一行的文字与控件
+framework/math-controls/src/result.rs	2	照写法画值，舍入过的文字
+framework/math-controls/src/omissions.rs	2	省略处照换过写法的树找
+framework/math-controls/src/lib.rs	2	导出与说明
+framework/math-controls/tests/display_settings.rs	2	新测试二进制
+framework/ui/src/layout.rs	2	Flex 的一种子项：放不下就不占高度
+framework/ui/src/layout/tests.rs	2	用例
+framework/controls/src/flex.rs	2	把它交给应用用
+framework/ui/src/l10n.rs	2	新消息
+framework/ui/assets/l10n/en.msg	2	新消息
+framework/ui/assets/l10n/de.msg	2	新消息
+framework/controls/tests/matrix.rs	2	带占位符的新消息怎样填
+desktop/calc/src/lib.rs	2	15 个命令与 Ctrl+E
+desktop/calc/src/app.rs	2	设置、命令、置灰、菜单与面板、常驻一行、记录
+desktop/calc/src/app/tests.rs	2	切换与到达的穷举
+desktop/calc/src/app/clipboard_tests.rs	2	面板条数
+desktop/calc/src/history.rs	2	条目照写法重做
+desktop/calc/src/entry.rs	2	条目的文字；最大一帧的说明
+desktop/calc/src/part.rs	2	常驻一行的控件
+desktop/calc/tests/display_settings.rs	2	新测试二进制
+desktop/calc/tests/palette.rs	2	面板条数、次序与滚动位置
+desktop/calc/tests/focus_nav.rs	2	窗口多一个子控件
+desktop/calc/tests/history.rs	2	同上
+desktop/calc/tests/long_results.rs	2	同上
+desktop/calc/tests/*_call_relations.rs	2	新入口进清单
+desktop/calc/tests/data/	2	四份 480×200 窗口的像素摘要因多一行重写
+desktop/kosmo/tests/scripts/display-settings.script	2	新文件：事件脚本
+desktop/kosmo/tests/structured_results.rs	2	跑这条脚本
+desktop/kosmo/tests/*_call_relations.rs	2	新入口进清单
+desktop/kosmo/tests/data/	2	新的记录与像素摘要；计算器窗口的像素摘要因多一行重写
+docs/features/desktop/calculator.md	2	设置、命令、键、常驻一行、复制的是精确文本、不保存
+docs/features/framework/controls.md	2	常驻一行的控件；结果视图的写法
+docs/features/framework/layout.md	2	Flex 的新子项
+docs/features/framework/localization.md	2	新消息的表与各处总数
+docs/features/math/formula-conversion.md	2	公开对照表：十进制写法一行
+docs/scope.md	2	结果显示一行：科学与工程记数、显示设置做到哪里
+README.md	2	能做什么的一句

@@ -1,0 +1,35 @@
+case_id	criterion	where	content
+N-01	D1	framework/math-model/tests/number_format.rs	12,232 个分数各取 3、6、10 位：小数、科学、工程与长除法逐字节相同，分数与精确文本逐字节相同；个数与舍入过的个数写死
+N-02	D1	framework/math-model/tests/number_format.rs	分母至多 12 的 46 个分数乘 10 的 -9 至 12 次幂，正负各一，3 与 6 位：写法、小数点、指数各个变化处的两边
+N-03	D1	framework/math-model/tests/number_format.rs	二进制 4,096 位的整数、十进制恰 4,096 位的整数，与以它们为分子、分母 7、11、1000003 的分数
+N-04	D1	framework/math-model/src/number_format/tests.rs	9.995 取 3 位是 ≈ 10.0；999.95 取 4 位进到 1000；舍入跨过小数与科学的分界
+N-05	D1	framework/math-model/src/number_format/tests.rs	平局取偶：末位偶、末位奇、差一点点的两边
+N-06	D1	framework/math-model/src/number_format/tests.rs	负数、零、整数在每种记数法里的写法
+N-07	D1	framework/math-model/src/number_format/tests.rs	小数点前比位数长：恰好、多 1 位、平局、进位多出一位
+N-08	D1	framework/math-model/src/number_format/tests.rs	很小的数：1/10000 仍是小数，1/20000 是科学记数
+N-09	D1	framework/math-model/src/number_format/tests.rs	不是数的文字 24 例原样；位数的上下界；最长的数
+N-10	D1	kosmo 的 CI	放行表、layout.toml 与锁文件：布局与依赖检查通过；外部包集合由脚本比对，新旧相同
+P-01	D2	framework/math-model/src/presentation/number/tests.rs	恰有一个有原点的节点，原点是全部文字；“≈”是 Frame
+P-02	D2	framework/math-model/src/presentation/number/tests.rs	23 种值里只有 4 种会换；系数、条件、假设、状态、被截短的值不变
+P-03	D2	framework/math-model/src/presentation/number/tests.rs	parts() 的树与直接读文字得到的相同，与位数无关
+P-04	D2	framework/math-model/src/presentation/number/tests.rs	先换写法再省略：45 位的舍到个位的数、45 位的整数、同一个数的科学记数
+P-05	D2	framework/math-controls/tests/display_settings.rs	结果视图：舍入过的画“≈”、文字写 approximately，恰好写完的都没有；各 2 例；德文 1 例（ungefähr 不被转义）
+P-06	D2	desktop/calc/tests/display_settings.rs	复制 2 例（当前结果、历史条目）、放回 2 例（结果、式子），在小数与科学记数下都得到精确文本
+P-07	D2	desktop/calc/tests/display_settings.rs	x/3 的求值、解集在小数记数法下不变；带条件的数只换值，条件不变
+C-01	D3	desktop/calc/tests/display_settings.rs	两组各恰有一项勾选，逐条选过去都成立；菜单与面板相同
+C-02	D3	desktop/calc/tests/display_settings.rs	面板里 Digits06 在 Digits10 之前，清除类仍在最后
+C-03	D3	desktop/calc/tests/display_settings.rs	6 条置灰命令各 1 例：原因、从菜单与面板执行都没有效果、不发请求
+C-04	D3	desktop/calc/tests/display_settings.rs	用分数时选位数换成小数；用科学记数时只改位数；选回分数再选小数，位数仍在
+C-05	D3	desktop/calc/tests/display_settings.rs	Ctrl+E 走一圈回到分数，两套键位各 1 例
+V-01	D4	desktop/calc/tests/display_settings.rs	作业未完成时切换，结果到达后按新写法显示
+V-02	D4	desktop/calc/tests/display_settings.rs	结果到达后切换，结果与旧条目都重排；提交数为 0，三种版本不变；打开过省略处再换写法，回到没有打开的样子，公式的不清；过期的结果同样换
+V-03	D4	desktop/calc/src/app/tests.rs	五种事、长度 1 到 5 的全部 3,905 种次序
+V-04	D4	desktop/calc/tests/display_settings.rs	历史滚到中间时切换，所看的条目不动；在顶时留在顶
+L-01	D5	framework/ui/src/layout/tests.rs	放不下就不占高度的子项：在与不在时别的子项怎样分，各 1 例；恰好放得下、差 1/64 像素各 1 例；不画时不占间距；不画时读屏树里有它、没有外框；没有这种子项时逐字节与现在相同
+L-02	D5	framework/math-controls/tests/display_settings.rs	一行写不下：从最后一项起整项不显示；四档字号
+L-03	D5	desktop/calc/tests/display_settings.rs	四档字号、有没有提示、一行与三层分数，另有输入行碰着上限、进度条在与不在：画不画与读法表的让位规则相同，读屏总有四项
+L-04	D5	desktop/calc/tests/display_settings.rs	角色、名字与 value，英文与德文各 1 例；换设置后随之更新
+L-05	D5	desktop/kosmo/tests/scripts/display-settings.script	求 1/3，切到 6 位、科学记数、分数，三次都有期望记录；经显示服务器跑两遍相同
+L-06	D5	desktop/calc 现有的最大一帧测试	常驻一行与参数提示一起在“其余”的界内
+L-07	D5	framework/ui 与 controls 现有的消息目录测试	新消息两种语言齐全，伪本地化排得下
+L-08	D5	framework/math-controls/tests/display_settings.rs、desktop/kosmo/tests/	新的公共入口都有调用者：调用关系测试的清单随改
