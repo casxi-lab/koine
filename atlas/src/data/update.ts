@@ -16,9 +16,9 @@
 //
 // Nothing here touches the window: the network, the clock and what the page holds are given (./bundle.ts, ./live-site.ts).
 
-import { applyPatch } from './patch';
+import { applyPatch, type Content } from './patch';
 import type { AtlasStatus } from './pusher';
-import { readFile, type Content, type Fetch, type Read } from './read';
+import { readFile, type Fetch, type Read } from './read';
 
 /** The most patches of a file one after another; from further back it is taken whole. */
 export const STEPS = 32;

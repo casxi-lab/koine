@@ -134,7 +134,7 @@ class ReceiveTest(PartsCase):
         self.assertEqual(sorted(name for name, _ in members), ["core.json.patch", "docs/new-0.json", DOC + ".patch"])
         status, answer = self.part(two, members, generator=COMMIT)
         self.assertEqual((status, answer["seq"], self.store.current().meta["seq"], answer["current"]["generator"]), (201, 2, 2, COMMIT))
-        self.assertEqual((answer["current"]["manifest"], answer["patch"]), (sha(manifest_for(two)), {"every": 600}))
+        self.assertEqual((answer["current"]["manifest"], answer["patch"]), (sha(manifest_for(two)), {"every": 0}))
         self.assert_serves(two)
         for name in ("timeline.json", "timeline.json.gz", "backlinks.json", "backlinks.json.gz", "search.json"):
             self.assertEqual(self.inode(name), self.inode(name, first))

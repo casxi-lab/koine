@@ -3,7 +3,8 @@
 // old one that are the same in it, so what the pages keep by an object stays where that did, and the old value is as it was: a
 // page may still be drawing it. Whatever does not fit is an error, and the caller takes the whole file (./update.ts).
 
-import type { Content } from './read';
+/** A file as it was read: its value and its SHA-256, undefined where that is not known. */
+export interface Content { value: unknown; sha256: string | undefined }
 
 /** Copied from the old file, or new: [which, first, count, start, end]. The bytes are the server's, but for those of the new. */
 type Segment = ['=' | '+', number, number, number, number];

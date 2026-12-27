@@ -7,7 +7,8 @@ import { DESKTOP } from '../lib/media';
 import { injectTokens } from '../lib/tokens';
 import { buildAtlas, type Atlas } from './atlas';
 import { timer } from './live';
-import type { Content, Read } from './read';
+import type { Content } from './patch';
+import type { Read } from './read';
 import { createUpdate } from './update';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');

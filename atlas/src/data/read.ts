@@ -5,8 +5,7 @@
 // asked for once more, past the browser's cache. An older server does not look at `?v=` and answers with what it has now: by the
 // ETag that is another content, and here as none.
 
-/** A file as it was read: its value and its SHA-256, undefined where that is not known. */
-export interface Content { value: unknown; sha256: string | undefined }
+import type { Content } from './patch';
 
 /** `missing`: there is no such file, or not this content of it. `expired`: the login in front of the site has. */
 export type Read = ({ kind: 'content' } & Content) | { kind: 'expired' | 'missing' | 'failed'; why: string };
