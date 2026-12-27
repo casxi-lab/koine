@@ -132,7 +132,7 @@ describe('enrol', () => {
     await refuses(r, random => r.passkey.enrols(random), 'already-registered');
     for (const text of ['', 'yes', '{}', '[]', '{"format":"atlas-enrol/0"}']) await refuses(r, async () => text, 'malformed');
     const p = new Passkey();
-    await refuses(r, async random => (await p.enrols(random)).replace('{', '{"more":1,'), 'malformed');
+    await refuses(r, async random => `{"more":1,${(await p.enrols(random)).slice(1)}`, 'malformed');
     await refuses(r, async random => (await p.enrols(random)).replace('"id":"', '"id":"AA'), 'malformed');
   });
 

@@ -470,7 +470,8 @@ describe('what it keeps on disk', () => {
       r.verifier.close();
       const file = path.join(r.dir, `${name}.jsonl`);
       const text = readFileSync(file, 'utf8');
-      for (const bad of [`x${text}`, text.replace('\n', ''), text.replace('"digest":"', '"digest":"0'), text.replace('\n', '\n\n')]) {
+      const [first, ...rest] = text.split('\n');
+      for (const bad of [`x${text}`, first + rest.join('\n'), text.replace('"digest":"', '"digest":"0'), [first, '', ...rest].join('\n')]) {
         writeFileSync(file, bad);
         r.start();
         expect(r.verifier.halt).toMatchObject({ code: 'files-damaged' });
