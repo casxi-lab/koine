@@ -5,37 +5,37 @@ RD-03	D1	由谁写出，怎样核对	由重放测试文件里平时不跑的 wri
 RD-04	D1	覆盖	23 种顶层值、五种行（value、state、error、answer、error-at）、65 个操作、19 种操作数角色都有；FaultKind 由请求得到的 10 种是 Syntax、UnknownSymbol、OutsideDomain、DivisionByZero、NonIntegerExponent、NotPolynomial、Unsupported、InvalidInterval、InvalidBinding、ContradictoryAssumptions，ResourceLimit 另计。由测试核对，少一种即不通过。值写不下而没有输出行的另计，output 写 -
 RD-05	D1	VariableMismatch 与 Internal	0.2.0 没有请求能产生，用构造的行测显示。现有测试已有这两例（output_lines.rs 与 displayed_errors.rs），PR 1 不另加
 RD-06	D1	重放用哪一套限额	冻结时 kosmo 的缺省：max_work 1,000,000，其余八项与 kalyx 0.2.0 的缺省相同。用户看到的就是这一套。每行在 limits 栏写明 max_work；limits/ 里另有较小的数，写 - 的是 kalyx 0.2.0 自己的缺省（max_work 100,000）。没有写到的各项由测试逐个写死，不取 Limits::new()，所以以后改缺省不会改请求。写进数据 README
-RD-07	D1	kalyx 预告会变的行	cancelled/ 62 行：被 0 乘、取 0 次幂或互相抵消，而那东西是带负次幂的 piecewise、substitute 或含它们的 derivative，经 simplify、subs、diff、fexpr、f-*、ineq、at、apart 等求值。用 kalyx 还没有合并的改正试跑，其中 49 行会变；limits/28 因计费改动会变。conditions/ 里 f-ask、f-series 的几行等 kalyx/0.3/F08/T01 做完才变。这是预估，不写进测试；清单在工件目录 corpus/predicted.tsv
-RD-08	D1	贴着限额两侧的行	limits/ 80 行。max_work 在 1,000,000 与 100,000 两处各取一族请求里最后一个写得下的与头一个写不下的；另有值算得出而行写不下的。其余八项限额各有刚好够与少 1 的一对，kosmo 提交的操作与不提交的操作都有
+RD-07	D1	kalyx 预告会变的行	cancelled/ 62 行：被 0 乘、取 0 次幂或互相抵消，而那东西是带负次幂的 piecewise、substitute 或含它们的 derivative，经 simplify、subs、diff、fexpr、f-*、ineq、at、apart 等求值。用 kalyx 还没有合并的改正试跑，其中 49 行会变；limits/28 因计费改动会变；同一次试跑里至少 42 行（都在 cancelled/）连文本读成的项也变。旧值读回 265 行都没有变。conditions/ 里 f-ask、f-series 的几行等 kalyx/0.3/F08/T01 做完才变。这是预估，不写进测试；清单在工件目录 corpus/predicted.tsv
+RD-08	D1	贴着限额两侧的行	limits/ 80 行。max_work 在 1,000,000 与 100,000 两处各取一族请求里最后一个写得下的与头一个写不下的；另有值算得出而行写不下的。其余八项限额各有刚好够与少 1 的一对，除 max_frames 外 kosmo 提交的操作与不提交的操作都有；max_frames 只有不提交的 rel-and 一对
 RD-09	D1	不进语料的	0.2.0 没有的操作与写法（approx、会话、列表、记录、字符串、fn、:=、作用域里的 ! 等）。errors/ 里 f(x) 一行是 0.2.0 文法里不认识的函数名，留着
-RD-10	D1	怎样算相同	两份语料用同一套比较：输出行整行逐字节比，不同的须在各自的差异表登记一行（id、旧输出、新输出、契约出处），多出、缺少、不符都不通过。直接不通过、不得登记的：文本读成另一个项、条件或集合，或读不成；旧值读不回同一个值；值变成别的值，或变成限额以外的错误。答案的条件与假设不算值，变了登记。预告的改正在 PR 2 另设登记办法（RD-20）
+RD-10	D1	怎样算相同	两份语料用同一套比较：输出行整行逐字节比，不同的须在各自的差异表登记一行（id、旧输出、新输出、契约出处），多出、缺少、不符都不通过。除 RD-20 以后放行的以外，直接不通过、不得登记的：文本读成另一个项、条件或集合，或读不成；旧值读不回同一个值；值变成别的值，或变成限额以外的错误。答案的条件与假设不算值，变了登记。PR 1 的测试一样也不放行
 RD-11	D1	测试放在哪里	并进现有的 tests/replay.rs，新增测试二进制 0 个。第一份语料的文件一个字节不改；三个测试改名，公开页 formula-conversion.md 第 12 条跟着改测试名并写上第二份语料。产品代码、锁定版本都不动
 RD-12	D1	CI 用时	重放在 CI 上由 5.3 s 到约 6.5 s（同一个二进制里并行，取最长的一项）。PR 上看收据的 framework_ms，超过快档 175 s、慢档 235 s 先报项目会话
-RD-13	D2	重核什么	事实表 f07-t00-facts.tsv 76 条，五组加三问：每条写计划或 ADR 依据的说法、kalyx main（d92d905c）现在的情形与重核办法。现在相同 50、不同 13、kalyx 还没有定 13。标签到了逐条重跑，写“相同”或“不同与怎样改判据”，写进 PR 2 的批次记录。请求文件与 main 上的输出在工件目录 research/d2-recheck-*
+RD-13	D2	重核什么	事实表 f07-t00-facts.tsv 76 条，五组加三问：每条写计划或 ADR 依据的说法、kalyx main（d92d905c）现在的情形与重核办法。现在相同 49、不同 14、kalyx 还没有定 13。标签到了逐条重跑，写“相同”或“不同与怎样改判据”，写进 PR 2 的批次记录，附表放 progress/data/kosmo-0.3/。请求文件、脚本与 main 上的输出在工件目录 research/ 的 d2-*
 RD-14	D2	三问	对标签实跑：会话里 eval 读不读 f(3) + 1（main 上读不了，fn 还没有）；单独一行 [1, 2] 由哪个操作读（main 上没有）；不带名字的清除清不清假设（已写进契约：不清）
-RD-15	D2	停止条件 (1) 怎样读	停的是预告以外的变化。kalyx 的发布说明点名了操作与原因、并送过会签的改正，登记差异并引那一条，不停；发布说明没有写的，或与写的原因对不上的，停。预告过、但新结果是错的（kalyx 已知的一类），登记，并逐行报负责人。标签上的发布说明没有这一节时退回 kosmo/0.3/F01/T00 的读法（RD-12、RD-15）：值变成数学上的另一个值就停。等负责人答复，只影响 PR 2；答复前照最严的办
-RD-16	D2	停止条件 (2)	重核出的不同使 kosmo/0.3/F07/T01、T02 的判据写不成时，由项目会话写计划变更；任务行没有点名的 T04 照同样办。现在看得到的两处：fn、call 没有随标签交付；值摘要、由结果得到值、引擎版本三项没有公开。都归 kalyx 0.3 还没做完的任务，已请项目会话问
-RD-17	D2	依赖	kalyx =0.3.0，来自 crates.io 并带校验和。外部包新增 0 个：sha2 一组 9 个（block-buffer、cfg-if、cpufeatures、crypto-common、digest、hybrid-array、libc、sha2、typenum）已在锁文件里，framework 与 desktop 两份放行表各把 kosmo-math-kalyx 加进这 9 项。其中三个包 kosmo 锁的补丁版本比 kalyx 自己的锁旧，能不能留由 CI 看
+RD-15	D2	停止条件 (1) 怎样读	停的是预告以外的变化。kalyx 的发布说明点名了操作与原因、并送过会签的改正，登记差异并引那一条，不停；发布说明没有写的，或与写的原因对不上的，停。预告过、但新结果是错的（kalyx 已知的一类），登记，并逐行报负责人。标签上的发布说明没有这一节时退回 kosmo/0.3/F01/T00 的读法（RD-12、RD-15）：值变成数学上的另一个值就停。等负责人答复，只影响 PR 2；答复前见到任何不同就停
+RD-16	D2	停止条件 (2)	重核出的不同使 kosmo/0.3/F07/T01、T02 的判据写不成时，由项目会话写计划变更；任务行没有点名的 T04 照同样办。现在看得到的两处：fn、call 没有随标签交付；值摘要、由结果得到值、引擎版本三项没有公开。kalyx 0.3 的计划里都有任务承接，都排在 v0.3.0 之前（kalyx/0.3/F06/T01 与 kalyx/0.3/F05/T05），现在都还没做
+RD-17	D2	依赖	kalyx =0.3.0，来自 crates.io 并带校验和。外部包新增 0 个：sha2 一组 9 个（block-buffer、cfg-if、cpufeatures、crypto-common、digest、hybrid-array、libc、sha2、typenum）已在锁文件里，framework 与 desktop 两份放行表各把 kosmo-math-kalyx 加进这 9 项，作为锁定面 L11 的改动写进批次记录。其中三个包 kosmo 锁的补丁版本比 kalyx 自己的锁旧，能不能留由 CI 看
 RD-18	D2	num-traits 的 std	kalyx main 没有收紧。标签仍是这样时在放行项写理由。放行表不许多余的键，理由写成放行项上面的注释
 RD-19	D2	四份锁文件	framework 与 desktop 改 kalyx；display 只随版本号变；xtask 不变，只核对。desktop 的锁由 framework 的复制后裁剪，不从旧锁起
-RD-20	D2	预告的改正怎样登记	差异表照旧四栏；会使值变成别的值或变成限额以外的错误的，另加一栏写发布说明的出处，测试只对有出处的行放行，出处核对到节名。没有登记的差异 0
+RD-20	D2	预告的改正怎样登记	随 RD-15 的答复：同意时，差异表另加一栏写发布说明的出处，核对到节名；测试只对有出处的行放行三样：文本读成的项变了、值变成别的值、值变成限额以外的错误。输出行不变而只有读成的项变了的也要登记，写明新的项。不同意时一样也不放行。旧值读不回同一个值的始终不放行。读回语料 r02.tsv 对 0.3.0 有差异时登在数据 README。没有登记的差异 0
 RD-21	D2	版本号	v0.3.0-dev.1 的标签之后第一个合并把三个产品工作区与 kosmo --version 改成 0.3.0，预定是 PR 2。PR 1 若在标签之后才合并，由 PR 1 改
 RD-22	D2	再量一次 max_work	UD-155 要求换版本时重量；量法与数据在 kosmo/0.3/F01/T00 的工件目录 scripts/need.py、work.py。结论写进 PR 2 的批次记录；要改 1,000,000 时先问负责人
 RD-23	D2	ADR-0113 两句旧话	决策 26 只写了 precision，main 上 approx 的 scope 也必需；决策 28 说“清除清不清假设”没有写定，现在写定了。都不改判据，PR 2 的附表写明，要不要补 ADR 由项目会话定
-RD-24	D3	起始符号	加 Literal 与 Scope 两种（名字暂定）。集合只从 Literal 读，现有的 Input 不放宽：放宽之后 :diff x [x, 1] 会判为完整，而 kalyx 一定报 Syntax
+RD-24	D3	起始符号	加 Literal 与 Scope 两种（名字暂定）。集合只从 Literal 读，现有的 Input 不放宽：放宽之后 :diff x [x, 1] 会判为完整，而 kalyx 一定报 Syntax。从 Input 读到 [ 或 { 判 UnexpectedToken，指在这个字符；读到 : 判 MisplacedColon。标签上有操作读字面量时，求值行改从 Literal 读；没有时见 RD-33
 RD-25	D3	空位与无效种类	不加空位种类：缺一整项算 MissingOperand，键后缺冒号与值算 MissingRelation，没有 ] 或 } 算 MissingRightBracket。无效种类加两个：MisplacedColon；Unsupported，给 kalyx 收而 kosmo 不收的写法，提示才能说“不支持”而不是“写错了”。右括号要与最里层的左括号同类
-RD-26	D3	键与构造式	第一个键定下是记录还是映射；{} 是空映射，空记录写 record()。list、tuple、record、map 四个构造式能键入，显示用的就是它们。重复的键无效，整数键按值比。映射的键写成 1. 由 kosmo 判无效，否则转换去掉末尾的点，会把 kalyx 不收的写法变成收的
+RD-26	D3	键与构造式	第一个键定下是记录还是映射；{} 是空映射，空记录写 record()。list、tuple、record、map 四个构造式能键入，显示用的就是它们。重复的键无效，整数键按值比。映射后面的键正写到一半（{1: 1, t）先判未完成，写到冒号还不是合法的键才无效。映射的键写成 1. 由 kosmo 判无效，否则转换去掉末尾的点，会把 kalyx 不收的写法变成收的
 RD-27	D3	单独的 ()	照现状是空位，空元组写 tuple()。任务行只写了 []、f() 合法
-RD-28	D3	离开分母	ADR-0113 决策 17 只写了键入 ) 与 , 时离开槽位。照同一规则用到 ]、} 与列表、记录里的逗号，否则逐键键入 [1/2, 3] 时逗号留在分母里。超出 ADR 的字面，等答复，只影响 PR 3 与用例 L114 至 L116
+RD-28	D3	离开分母	ADR-0113 决策 17 只写了键入 ) 与 , 时离开槽位。把其中“外面那一块左边有未配对的左括号，光标到模板之后，再插入这个字符”一支扩到 [ 与 {：] 只由 [ 接，} 只由 { 接，逗号三种都接；] 与 } 遇到根式一类函数模板时继续往外找，不当作关上它，字符照样插入。否则逐键键入 [1/2, 3] 时逗号留在分母里。超出 ADR 的字面，等答复，只影响 PR 3；答复为不离开时，L114、L115、L116、L128 的期望改成照现有规则得到的无效，不算改判据
 RD-29	D3	字符串	双引号不在 82 个字符里，编辑与粘贴时拒绝。Rejected 加一种带位置的，提示“不支持字符串”与位置；现在粘贴遇到这种字符提示的是“不是完整的式子”，一起改
-RD-30	D3	:= 与语句块	指在 := 上；语句块指在语句的词上（let、for、return、if、fn、call、run，其后不是冒号），program 后接左花括号指在 program 上。{ x } 分不出是没写完的记录还是语句块，判未完成
-RD-31	D3	粘贴	含分号或换行的整段拒绝，当前行与它的版本不变。末尾只有一个换行的也照字面拒绝，用户感觉得到
+RD-30	D3	:= 与语句块	fn f(x) := … 指在 := 上。左花括号之后的第一个记号是 let、for、return、if、fn、call、run 之一，后面还有记号而那个记号不是冒号时，是语句块，指在这个词上；行到这个词就结束的照没写完的记录判未完成，因为它可能是 {return: 1} 的开头。program 后接左花括号指在 program 上。{ x } 判未完成
+RD-31	D3	粘贴	含分号或换行的整段拒绝，当前行与它的版本不变。末尾只有一个换行的也照字面拒绝；从终端复制一行常带着末尾换行，所以拒绝的说明要写出是换行的缘故
 RD-32	D3	作用域	x: positive, y: real。:ask 的第三段、:fexpr 的第二段是作用域，可以不写；写了而空着是未完成。性质名与保留名照旧由 kalyx 判。! 已在字符集里，能写 x: !integer；& 不在，用两条事实代替
-RD-33	D3	由 kalyx 读入	kalyx main 上还没有操作读列表一类的字面量（kalyx 的 CD-129）。次序照计划“跨项目前提”：先看单独一行，再看经赋值，都不行走计划变更。标签上没有操作读时，不拿公开的库函数 parse_literal 代替后勾 D3
+RD-33	D3	由 kalyx 读入	kalyx main 上还没有操作读列表一类的字面量（kalyx 的 CD-129，由 kalyx/0.3/F05/T04 与 kalyx/0.3/F06/T01 承接，排在 v0.3.0 之前）。次序照计划“跨项目前提”：先看单独一行；没有操作能读时，由测试直接造 session-set 请求经赋值核对，算满足 D3（用户键入赋值归 kosmo/0.3/F07/T02），单独一行显示“还不支持单独求值”并指在左括号上（判 Unsupported）；赋值也不能读时走计划变更。不拿公开的库函数 parse_literal 代替后勾 D3
 RD-34	D3	函数调用	f()、f(1, 2) 的键入与转换在本行；fn 定义与“下一行可用”归 kosmo/0.3/F07/T02。f() 由未完成变成完整，现有的一条期望与功能页的例子跟着改
-RD-35	D3	一次加完的操作	Request 加 Approx、Assign（session-set）、Define（fn）、Call、Clear（session-clear）、Vars（session-vars）与由 runner 自己执行的 Restore；角色加 scope、precision、name、operation；ask 与 fexpr 能带 scope。各操作的执行归 kosmo/0.3/F07/T01、T02，那之前 runner 遇到会话类的操作报内部错误。名字暂定
+RD-35	D3	一次加完的操作	Request 加 Approx、Assign（session-set）、Define（fn）、Call、Clear（session-clear）、Vars（session-vars）与由 runner 自己执行的 Restore；角色加 scope、precision、name、operation；ask 与 fexpr 能带 scope。ADR-0113 决策 26 随操作列的四个方法（changes_context、without_context、uses_context、steps）也在本行加。各操作的执行归 kosmo/0.3/F07/T01、T02，那之前 runner 遇到会话类的操作报内部错误。名字暂定
 RD-36	D3	显示	照 kalyx 的显示文字 list(1, 2) 画，不改写成 [1, 2]；[[1, 2], [3, 4]] 画成列表的列表，不画成矩阵
-RD-37	D3	用例表	f07-t00-cases.tsv 122 行：现在可写 85 行，等标签 37 行（能提交而 kalyx main 上没有操作读的，输出在标签上补）。kosmo 三态一栏不等标签
+RD-37	D3	用例表	f07-t00-cases.tsv 128 行：现在可写 90 行，等标签 38 行（能提交而 kalyx main 上没有操作读的，输出在标签上补）。kosmo 三态一栏不等标签
 RD-38	D4	提交行的栏数	committed 行 9 栏；值种类是 real-ball 或 complex-ball 时 10 栏。answer 行同样：8 栏，球类 9 栏。先看种类再定栏数，不写成“9 或 10 都收”：非球类多 1 栏正好是 10，球类少 1 栏正好是 9。数照标签重核
 RD-39	D4	多 1、少 1	committed 两种形状各多 1、少 1 共 4 例，answer 球类 2 例；第 2 至 4 栏各错一栏 3 例；第 5 栏不是第 3 栏加 1 的 1 例。都显示为内部错误
 RD-40	D4	上下文版本的换算	撤销后换新会话，kalyx 的版本从头数，kosmo 的只增不减。runner 交出报告之前把第 3 栏与 committed 的第 5 栏换成 kosmo 的版本，读行的一侧只见 kosmo 的版本；报告里“原字节”的说明跟着改。本行用构造的行测两者相同与不同各一例，真的会话由 kosmo/0.3/F07/T02 测
@@ -46,9 +46,9 @@ RD-44	D4	逐行相等的分母	值种类取标签上 kalyx 会写进输出行的
 RD-45	D4	非 ASCII 的文字	字符串值里可以有别的字符，而 kalyx 的契约说输出行是可打印 ASCII。标签上实跑一次再定：写得出这种行就放宽 kosmo 的检查，写不出就不动
 RD-46	D5	37,448 条序列	8 个记号直接相连，长 1 到 5，从 Literal 读。直接相连时 xx 是一个名字，:= 是一个记号。另把从 Scope 读、以空格隔开的各跑一遍，不计入分母。完整的条数写进断言
 RD-47	D5	参照解析	先把新规则写进公开页 one-line-editing.md，再由没有看过产品解析器的代理只照公开页扩参照解析。比三态，也比空位与无效处的种类和位置
-RD-48	D5	10,000 条	扩现有的行生成器，另用一个固定种子，原来的 10,000 条不动。每条至少有一种新写法，各种写法的次数有下限断言。不生成没有定义的函数名、不认识的性质名、重复的键与以比较式作元素的列表：它们的 kalyx 错误不是写法问题。只在 kalyx 0.3.0 有操作或公开函数读的起始符号上核对
+RD-48	D5	10,000 条	扩现有的行生成器，另用一个固定种子，原来的 10,000 条不动。每条至少有一种新写法，各种写法的次数有下限断言。不生成没有定义的函数名与不认识的性质名：这两种在 kosmo 可提交，kalyx 报 Syntax，但不是写法问题。函数调用只在标签上 kalyx 能先定义函数再读调用时才进这一批，否则由 kosmo/0.3/F07/T02 核对。要有操作能读才算可提交：标签上没有操作读列表一类时，与 D3 一同照 RD-33 办；公开的库函数只作另加的核对，不代替
 RD-49	D5	ADR-0033 的复核条件	“kalyx v0.3.0 发布而未上 crates.io”写有没有触发；“发布之后复核升级与近似显示”随发布就触发，升级一半由本行写结论，近似显示一半由 kosmo/0.3/F07/T01 写。其余各条与升级无关，一句带过
-RD-50	D5	现状写着 kalyx 0.2.0 的地方	用工件目录 research/d45-count.py 数，跨行、反引号、清单写法都算；基线 161 处、60 个文件。关闭时剩下的逐处列出属语料还是版本历史。脚本查不到、也要改的三处记在工件目录 research/d4-d5-notes.md
+RD-50	D5	现状写着 kalyx 0.2.0 的地方	用工件目录 research/d45-count.py 数，跨行、反引号、清单写法都算；基线 161 处、60 个文件。关闭时剩下的逐处列出属语料还是版本历史。脚本查不到、也要改的三处记在工件目录 research/d4-d5-notes.md。同一判据的另两样照任务行：本行的组件已记进组件表；公开写法检索 0 命中
 RD-51	D5	新增的测试二进制	framework 2 个，都在 PR 3：kosmo-math-model 的穷举，kosmo-math-kalyx 的 10,000 条与转换。desktop 0 个
 RD-52	D5	PR 3 的 CI 用时	穷举与 10,000 条合计约多 1 至 2.5 秒，另加两个二进制的启动。慢档现在离登记线很近，PR 3 动手前照最近的 main 重估，不够就把穷举并进 bounded_lines.rs
 RD-53	-	评审	三个 PR 都按级 2：3 个视角，一个换 Gemini，至多 3 轮；代码另做单点变异。PR 1 的变异对重放测试与语料做：语料改一个字节、少一行、换次序，各来源行数与比较规则各改一处，都要被测试抓到
