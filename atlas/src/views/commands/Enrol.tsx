@@ -49,6 +49,7 @@ export function Enrol({ keys }: { keys: readonly string[] }) {
 
   return (
     <div className="flex max-w-xl min-w-0 flex-col gap-3" data-testid="enrol">
+      <p className="text-[12px] text-ink-2">登记命令直接在 Mac 的终端窗口里运行，不要在 tmux 或 screen 里。这一页的网址自己输入，不要照终端里显示的打开。</p>
       <label className="min-w-0 text-[13px] text-ink-1">
         Mac 上的登记命令给的随机串
         <Input value={random} onChange={e => change(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} className="mt-1 font-mono" />

@@ -369,6 +369,7 @@ test('a passkey is made and tried, with a line to copy and a fingerprint to type
   await expect(shown.locator('span')).toHaveText(fingerprint.match(/.{4}/g)!);
   await expect(shown).toHaveCSS('user-select', 'none');
   await expect(enrol).toContainText('照这里手打，不要复制；终端里出现的指纹不要照着打。');
+  await expect(enrol).toContainText('不要在 tmux 或 screen 里');
   await expect(enrol.getByRole('button', { name: '复制' })).toHaveCount(1);
   expect(text).not.toContain(fingerprint);
   expect(server.got).toEqual([]);
