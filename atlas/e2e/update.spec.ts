@@ -244,31 +244,30 @@ test('case 28: new data under a form that is half filled in: what was typed stay
   await expect(page.getByTestId('pr-from')).toHaveValue('7');
 });
 
-test('case 28: new data under the plan row of a task: the view chosen and the place scrolled to stay', async ({ page }) => {
+test('case 28: new data under the plan row of a task: the place scrolled to and the view chosen stay', async ({ page }) => {
   const server = new Server(page);
   // Long enough to be scrolled in its box.
   server.merge(9, (_, insert) => insert(PLAN, SECTION, Array.from({ length: 40 }, (_, i) => `\n说明的第 ${i + 1} 段。`).join('\n').split('\n')));
   await server.open(`/e/${TASK}`);
   const mode = page.getByRole('radiogroup', { name: '原文视图' }).first(), box = page.locator('[aria-label$="附近的原文"]').first();
-  await expect(mode.getByRole('radio', { name: '逐列' })).toBeChecked();
-  await mode.getByRole('radio', { name: '本节' }).click();
-  const at = () => box.evaluate('e => e.scrollTop') as Promise<number>;
+  await expect(mode.getByRole('radio', { name: '本节' })).toBeChecked(); // as for every short row
+  const at = () => box.evaluate(el => el.scrollTop);
   await expect.poll(at).toBeGreaterThan(400); // its row, which is below the text put in
-  await box.evaluate('e => { e.scrollTop = 150; }');
-  for (const n of [1, 2]) {
-    server.merge(n, (_, insert) => insert(PLAN, '## 依赖链', ['', `第 ${n} 次合并加在后面的。`]));
+  await box.evaluate(el => void (el.scrollTop = 150));
+  // Behind the row, and before it, by which the row is another line.
+  for (const [n, place] of [[1, '## 依赖链'], [2, '## 里程碑']] as const) {
+    server.merge(n, (_, insert) => insert(PLAN, place, ['', `第 ${n} 次合并加的。`]));
     await server.say();
     await server.shown();
     await quiet(page);
     expect(await at()).toBe(150);
   }
-  // And with lines put in before the row, which is another line then.
-  server.merge(3, (_, insert) => insert(PLAN, '## 里程碑', ['', '第 3 次合并加在前面的。']));
+  await mode.getByRole('radio', { name: '逐列' }).click();
+  server.merge(3, (_, insert) => insert(PLAN, '## 里程碑', ['', '第 3 次合并加的。']));
   await server.say();
   await server.shown();
   await quiet(page);
-  await expect(mode.getByRole('radio', { name: '本节' })).toBeChecked();
-  expect(await at()).toBe(150);
+  await expect(mode.getByRole('radio', { name: '逐列' })).toBeChecked();
 });
 
 test('case 28: three times new data under a document: its text is the new one, and the page stays where it was scrolled to', async ({ page }) => {
