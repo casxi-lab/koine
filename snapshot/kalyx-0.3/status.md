@@ -70,11 +70,11 @@
 | kalyx/0.3/V00/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t01-close](../../progress/history/kalyx/2026-12-19-v00-t01-close.md) |
 | kalyx/0.3/V00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-19-v00-t02-close](../../progress/history/kalyx/2026-12-19-v00-t02-close.md) |
 | kalyx/0.3/V00/T03 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-v00-t03-close](../../progress/history/kalyx/2026-12-23-v00-t03-close.md) |
-| kalyx/0.3/V00/T04 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2026-12-26-v00-t04-start](../../progress/history/kalyx/2026-12-26-v00-t04-start.md) |
+| kalyx/0.3/V00/T04 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-26-v00-t04-start](../../progress/history/kalyx/2026-12-26-v00-t04-start.md) |
 | kalyx/0.3/V01/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-20-v01-t00-close](../../progress/history/kalyx/2026-12-20-v01-t00-close.md) |
 | kalyx/0.3/V01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-21-v01-t01-close](../../progress/history/kalyx/2026-12-21-v01-t01-close.md) |
 | kalyx/0.3/V01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v01-t02-close](../../progress/history/kalyx/2026-12-20-v01-t02-close.md) |
-| kalyx/0.3/V01/T03 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（ready）；[2026-12-26-v01-t03-batch1](../../progress/history/kalyx/2026-12-26-v01-t03-batch1.md) |
+| kalyx/0.3/V01/T03 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2026-12-26-v01-t03-batch1](../../progress/history/kalyx/2026-12-26-v01-t03-batch1.md) |
 | kalyx/0.3/V02/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-22-v02-t00-close](../../progress/history/kalyx/2026-12-22-v02-t00-close.md) |
 | kalyx/0.3/V02/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-v02-t01-close](../../progress/history/kalyx/2026-12-23-v02-t01-close.md) |
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
@@ -113,8 +113,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C160 | CD-260：会话操作 series-coeff 取出一个系数后，别的系数里的参数极点看不见，条件也没有写。0.3 改不改 | `kalyx/0.3/F08/T01` | 甲 0.3 改，并进 kalyx/0.3/F08/T01，与 OD-C159 同一次计划变更（推荐）；乙 0.3 不改，会话契约写成限制 |
-| OD-C161 | CD-259：FunctionValue::new 造的、条件没有写全的值，refine 有两处丢掉见证里的定义域，v0.2.0 碰巧对。怎么处理 | `kalyx/0.3/F08/T00` | 甲 代码不改，函数契约 FEX-R09 写明两处例外，由 kalyx#268 这次改文字一并做（推荐）；乙 在 kalyx#268 里改代码，另加一轮审查 |
 
 ### 已决定
 
@@ -244,6 +242,8 @@
 | OD-C157 | 2026-12-26 | 由删旧的 PR 一并改：只限项契约里讲陈述放在哪份文件、哪四条还没有证的几句，送审时单列；需求表与性质名不变；这个 PR 合并之前仍由负责人批准 | [2026-12-26-od-c157-plan-change](../../progress/history/kalyx/2026-12-26-od-c157-plan-change.md) |
 | OD-C158 | 2026-12-26 | 0.3 不改求导法则，写明限制：写进函数契约、发布说明与给 krepi 的会签条目，列为第 5 种长期的来由；以后的版本要不要改另定 | — |
 | OD-C159 | 2026-12-26 | 0.3 修，并进 `kalyx/0.3/F08/T01`：它的 D3 放宽到系数里看不出来的参数极点都进条件，经一次计划变更；kalyx#268 不改代码，只改契约与会签条目的文字，由一名审查者核差别后收尾，不另加整轮 | — |
+| OD-C160 | 2026-12-26 | 0.3 改，并进 `kalyx/0.3/F08/T01`：`series-coeff` 的条件并上别的系数里写着、取出的系数里没有写的底不为 0，与 OD-C159 同一次计划变更 | — |
+| OD-C161 | 2026-12-26 | 不改代码，函数契约 FEX-R09 写明两处例外，随 kalyx#268 这次改文字一起做，不另加审查轮 | — |
 
 ## 发现登记
 
