@@ -16,6 +16,18 @@ or two and the next ones 5 to 15 seconds later: a push, a pull request and check
 of some hundred KB. Two clients wait at /api/inbound/wait and four pages at /api/live, always; and after every third upload a page
 gets core.json, which has to be the one uploaded.
 
+With `--still` nothing is uploaded after the whole bundle, and all the rest goes on for so many seconds, the same deliveries at the
+same moments: what fails then does not fail for the uploads.
+
+The server of that day had more to do than this. Each of these adds one thing of it, to see what it does to the memory:
+
+- `--ledger` and `--postgres`: a real ledger. Some 15,000 events are in the database when the server starts, as they were on that
+  day, and the last LEFT are written one by one, one every few seconds; the ledger's agent waits for the next, as the pages do;
+- `--loads N`: N browsers that open the site again and again, and so get the ledger's projection whole (GET /api/live without a
+  query), every second one what a phone asks for;
+- `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour;
+- `--pages N`: so many pages that wait and not four. Each is a thread of the server.
+
 The container has half a processor and 512 MiB, without swap, and may write `--write` MiB a second to the disk its /data is on
 (docker's --device-write-bps, which is wbps in io.max of cgroup v2). On that day it was 1 to 3 MB a second at worst, and 10 or
 more otherwise. The limit holds for files written through the page cache too, as the server writes them: with cgroup v2, and on a
@@ -26,18 +38,21 @@ answered once it is on the disk, waits for the megabytes of an upload before it,
 
 The rows are one for each upload, read when it is over: the seconds from its first request to the answer, what the container has
 written since its start, the server's anonymous memory (RssAnon), the container's (memory.current less inactive_file, the page
-cache that can be had back: what `kubectl top` shows), and the deliveries that ended since the last row. The deliveries, one by
-one, are in <rows>-deliveries.tsv, by the same clock (at_s).
+cache that can be had back: what `kubectl top` shows), the deliveries that ended since the last row, and how many anonymous
+mappings have BLOCK or more resident, and how much they have together. The deliveries, one by one, are in <rows>-deliveries.tsv, by
+the same clock (at_s). At the end it prints the largest twenty of the mappings.
 
 It goes on to the end whatever happens, unless the server is gone, and then fails for each of these by itself:
 
 - a delivery was answered with something else than a 202, or after 10 s or more, when GitHub gives up;
-- the container took more than MORE above idle after an upload. It is the container that counts, as a server that takes 300 MiB is
-  put back to the version before. Of these, one with the ledger and the site, which this one is without, had 103 at its start, and
-  some 40 more after days without uploads in parts;
-- the anonymous memory still rises at the end: its median over the last quarter of the uploads is more than RISE above that over
-  the quarter before. The server's and not the container's, in which page cache that is in use goes up and down. On that day the
-  memory lay in some 18 mappings of 7 to 34 MiB each: one more of these, unless it is among the smallest, shows;
+- the container had more than MOST after an upload. It is the container that counts, as a server that takes 300 MiB is put back to
+  the version before; MOST is 50 less. Without the ledger it is 80 less again: so much more had the server of that day at its start,
+  with the ledger and the site (103), than this one has (21);
+- by the line through its readings it has more than MOST after LATER uploads. The line leaves out the first third of the uploads,
+  in which memory that is used again and again is taken for the first time. Its slope is the median of those between any two of the
+  readings (Theil-Sen), which a jump of a few of them does not move, as it moves means and the medians of short stretches. What is
+  printed with it is the slope's 95% interval. The memory goes up in steps, a mapping now and then, so it is less sure than that:
+  36 uploads tell a rise from none, and what there is after 200 is best read after 200 (`--write 10 --count 200`);
 - an upload failed, a page got another file, or the server was killed.
 
 `--env NAME=VALUE`, as often as needed, sets a variable of the container, to measure what one change does alone, for example
@@ -47,16 +62,21 @@ MALLOC_ARENA_MAX=2.
 import argparse
 import collections
 import contextlib
+import csv
+import gzip
 import hashlib
 import http.client
 import io
 import itertools
 import json
+import math
 import os
 import random
+import re
 import secrets
 import shutil
 import statistics
+import subprocess
 import sys
 import threading
 import time
@@ -65,20 +85,27 @@ import urllib.request
 from pathlib import Path
 
 from atlas_pusher.pusher import Pusher, PushError
+from atlas_server import ledger as ledger_mod
 from measure_site import REPO
 from measure_upload import COUNTS, MIB, Container, Sample, compact, core_of, fetched, healthy, hook, manifest_of, timeline_of
 from measure_wake import rank
 
-MORE = 150 * MIB  # 300 less the 103 and the 40 above, rounded down
-RISE = 8 * MIB
+MOST = {True: 250, False: 170}  # MiB, with and without the ledger
+LATER = 200  # uploads
 LATE = 10  # seconds
+BLOCK = 4 * MIB
+ARENA = 64 * MIB  # malloc starts what it maps for its arenas at multiples of this
 PATCHES = (3, 17, 3, 14, 3, 12, 21, 8, 11, 4, 11, 4, 4, 14, 17, 3, 3, 2, 2, 22, 3, 10, 3, 25)
-PAUSE = 5, 15  # seconds between two bursts of deliveries
+LEFT = 500  # events
+WRITE = 1, 6  # seconds between two of them
+LOAD = 5  # seconds from one load of the whole projection to the next
 REST = 10  # seconds from the end of everything to the last reading
 FIRST = "a" * 40  # the commit the elements are made with; each bundle has another in its place
 GENERATOR = "1" * 40
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
-COLUMNS = ["n", "patches", "at_s", "seconds", "body", "written_mib", "anon_mib", "container_mib", "threads", "deliveries", "not_202", "slowest_s"]
+COLUMNS = ["n", "patches", "at_s", "seconds", "body", "written_mib", "anon_mib", "container_mib", "threads", "deliveries", "not_202", "slowest_s",
+           "blocks", "blocks_mib"]
+MAPPING = re.compile(r"([0-9a-f]+)-([0-9a-f]+) \S+ \S+ \S+ (\d+) *(.*)")  # the first line of each in /proc/<pid>/smaps
 # Writes as many MiB as it is told, as the server does, and prints the seconds until they are on the disk.
 PROBE = """
 import os, sys, time
@@ -92,15 +119,15 @@ print(time.monotonic() - began)
 os.unlink("/data/.probe")
 """
 
-Reading = collections.namedtuple("Reading", "anon container threads written")
+Reading = collections.namedtuple("Reading", "anon container threads written blocks")
 Delivery = collections.namedtuple("Delivery", "at burst event bytes status seconds")
 
 
 class Slow(Container):
-    """The server in a container that writes no more than `rate` bytes a second to the disk of its /data. What is read of it is read
-    on the host: `docker exec` would write to the same disk, and be part of what is measured."""
+    """The server in a container that writes no more than `rate` bytes a second to the disk of its /data, with a Ledger or without.
+    What is read of it is read on the host: `docker exec` would write to the same disk, and be part of what is measured."""
 
-    def __init__(self, engine, image, token_file, hooks, rate, env):
+    def __init__(self, engine, image, token_file, hooks, rate, env, ledger=None):
         self.engine, self.rate = engine, rate
         at = self.run("run", "--rm", "--entrypoint", "python3", image, "-c", "import os; at = os.stat('/data').st_dev; print(f'{os.major(at)}:{os.minor(at)}')")
         disk = Path("/sys/dev/block", at).resolve(strict=True)
@@ -108,7 +135,9 @@ class Slow(Container):
             disk = disk.parent
         self.disk, self.device = f"/dev/{disk.name}", (disk / "dev").read_text().strip()
         variables = itertools.chain(*(("--env", one) for one in env))
-        super().__init__(engine, image, token_file, hooks, ["--device-write-bps", f"{self.disk}:{rate}", *variables])
+        more = {"arguments": ledger.arguments, "network": ledger.postgres} if ledger else {}
+        super().__init__(engine, image, token_file, hooks,
+                         ["--device-write-bps", f"{self.disk}:{rate}", *variables, *(ledger.options if ledger else ())], **more)
         self.cgroup = Path("/sys/fs/cgroup" + Path(f"/proc/{self.pid}/cgroup").read_text().strip().removeprefix("0::"))
 
     def check(self):
@@ -126,15 +155,85 @@ class Slow(Container):
             if device == self.device:
                 written = int(dict(count.split("=") for count in counts)["wbytes"])
         container = int((self.cgroup / "memory.current").read_text()) - int(memory["inactive_file"])
-        return Reading(self.memory("RssAnon"), container, self.status("Threads"), written)
+        blocks = [resident for _, _, _, resident in self.mappings() if resident >= BLOCK]
+        return Reading(self.memory("RssAnon"), container, self.status("Threads"), written, blocks)
+
+    def mappings(self):
+        """Its anonymous mappings, those with the most resident first: (what it is, start, size, resident)."""
+        file, found = f"/proc/{self.pid}/smaps", []
+        # For root alone, as the server runs as another user.
+        for line in subprocess.run([*(["sudo", "-n"] if os.geteuid() else []), "cat", file], check=True, capture_output=True, text=True).stdout.splitlines():
+            if first := MAPPING.fullmatch(line):
+                start, end, inode, name = int(first[1], 16), int(first[2], 16), first[3], first[4]
+                what = "heap" if name == "[heap]" else "other" if start % ARENA else "arena"
+                if inode != "0" or name and not name.startswith(("[heap]", "[anon")):  # a file, a stack or the kernel's
+                    what = None
+            elif what and line.startswith("Rss:") and (resident := int(line.split()[1]) << 10):
+                found.append((what, start, end - start, resident))
+        return sorted(found, key=lambda one: -one[3])
 
     def said(self):
         """What else tells of the memory and the disk, at the end."""
         kinds = [line for line in (self.cgroup / "memory.stat").read_text().splitlines()
                  if line.split()[0] in ("anon", "kernel", "active_file", "inactive_file")]
         files = [self.cgroup / "memory.events", self.cgroup / "io.pressure"]  # the second only where the kernel keeps it
+        mappings, sums = self.mappings(), []
+        for what, says in (("heap", "[heap]"), ("arena", "other arenas of malloc"), ("other", "mapped by themselves, Python's own arenas among them")):
+            has = [resident for one, _, _, resident in mappings if one == what]
+            sums.append(f"{sum(has) / MIB:.0f} MiB in {len(has)} ({says})")
         return [f"the most the server had resident at once: {self.memory('VmHWM') / MIB:.0f} MiB", f"memory.stat: {', '.join(kinds)}",
-                *(f"{file.name}: {', '.join(file.read_text().splitlines())}" for file in files if file.exists())]
+                *(f"{file.name}: {', '.join(file.read_text().splitlines())}" for file in files if file.exists()),
+                f"anonymous mappings: {', '.join(sums)}; the largest:",
+                *(f"  {start:x} {what}: {size / MIB:.1f} MiB, resident {resident / MIB:.1f}" for what, start, size, resident in mappings[:20])]
+
+
+class Ledger:
+    """The ledger for a server: a table in the PostgreSQL of the container `postgres`, whose network the server's container shares (the
+    image trusts what comes from 127.0.0.1). `events` is the directory of that name of koine's branch `ledger`."""
+
+    def __init__(self, engine, postgres, events, work, seed=3):
+        self.postgres, self.rng, self.token = postgres, random.Random(seed), secrets.token_hex(24)
+        lines = [line for file in sorted(events.glob("*.jsonl")) for line in file.read_text(encoding="utf-8").split("\n") if line]
+        self.first, self.left, rows = len(lines) - LEFT, lines[-LEFT:], io.StringIO()
+        table = csv.writer(rows, lineterminator="\n")
+        for line in lines[:-LEFT]:
+            event = json.loads(line)
+            table.writerow([*(event[name] for name in ledger_mod.COLUMNS), line])
+        schema = ledger_mod.DEFAULT_SCHEMA
+        done = subprocess.run([engine, "exec", "-i", postgres, "psql", "-q", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c", f'CREATE SCHEMA "{schema}"',
+                               "-c", ledger_mod.table_ddl(schema), "-c", f'COPY "{schema}".events FROM STDIN (FORMAT csv)'],
+                              input=rows.getvalue().encode(), capture_output=True)
+        if done.returncode:
+            raise RuntimeError(f"the events did not get into the database: {done.stderr.decode().strip()}")
+        self.options, self.arguments, self.took, self.wrong, self.over = [], [], [], [], threading.Event()
+        for name, text in (("pg", "host=127.0.0.1 port=5432 dbname=postgres user=postgres sslmode=disable"), ("pg-password", "none"), ("token-file", self.token)):
+            file, there = work / f"ledger-{name}", f"/run/secrets/atlas/ledger-{name}"
+            file.write_text(text)
+            file.chmod(0o644)
+            self.options += ["-v", f"{file}:{there}:ro"]
+            self.arguments += [f"--ledger-{name}", there]
+
+    def start(self, server):
+        self.thread = threading.Thread(target=self.write, args=(server,), daemon=True)
+        self.thread.start()
+
+    def write(self, server):
+        for n, line in enumerate(self.left, self.first + 1):
+            if self.over.wait(self.rng.uniform(*WRITE)):
+                return
+            event = {name: value for name, value in json.loads(line).items() if name not in ("seq", "prev", "hash")}
+            began = time.monotonic()
+            try:
+                with urllib.request.urlopen(urllib.request.Request(server.upload + "/api/ledger/events", data=compact({"events": [event]}),
+                                                                   headers={"Authorization": f"Bearer {self.token}"}), timeout=30) as r:
+                    r.read()
+            except (OSError, http.client.HTTPException) as e:  # those after it may build on it
+                return self.wrong.append(f"the ledger did not take event {n}: {e}")
+            self.took.append(time.monotonic() - began)
+
+    def end(self):
+        self.over.set()
+        self.thread.join()
 
 
 class Timed(Pusher):
@@ -199,11 +298,11 @@ class Bundles:
 
 
 class GitHub:
-    """Delivers from `start` to `end`, each delivery on a connection of its own; `sent` has those that are over, with the time
-    since `clock` at which each began."""
+    """Delivers from `start` to `end`, each delivery on a connection of its own, with `pause` to three times `pause` seconds between
+    two bursts; `sent` has those that are over, with the time since `clock` at which each began."""
 
-    def __init__(self, server, secret, sample, clock, seed=2):
-        self.server, self.secret, self.sample, self.clock, self.rng = server, secret, sample, clock, random.Random(seed)
+    def __init__(self, server, secret, sample, clock, pause, seed=2):
+        self.server, self.secret, self.sample, self.clock, self.pause, self.rng = server, secret, sample, clock, pause, random.Random(seed)
         self.sent, self.told, self.threads, self.over = [], 0, [], threading.Event()
 
     def start(self):
@@ -218,7 +317,7 @@ class GitHub:
             for event, body in list(self.burst(n)):
                 self.thread(self.deliver, n, event, body)
                 self.over.wait(self.rng.uniform(0, 0.2))
-            if self.over.wait(self.rng.uniform(*PAUSE)):
+            if self.over.wait(self.rng.uniform(self.pause, 3 * self.pause)):
                 return
 
     def burst(self, n):
@@ -264,40 +363,49 @@ class GitHub:
 
 
 class Waiting:
-    """The clients that always have a request open; `answers` counts what became of the requests."""
+    """The clients that always have a request open, and the browsers that load; `answers` counts what became of the requests."""
 
-    def __init__(self, server, token):
+    def __init__(self, server, token, pages, loads, ledger):
+        browser = server.pages, {"X-authentik-username": "measure", "Accept-Encoding": "gzip"}
         pusher = server.upload, {"Authorization": f"Bearer {token}"}, "/api/inbound/wait", "/api/inbound/wait?table={table}&after={cursor}&kinds=push&timeout=60"
-        page = server.pages, {"X-authentik-username": "measure"}, "/api/live", "/api/live?after=0&mark={mark}"
-        self.clients, self.answers, self.over = [pusher] * 2 + [page] * 4, collections.Counter(), threading.Event()
+        self.clients = [pusher] * 2 + [(*browser, "/api/live", "/api/live?after={seq}&mark={mark}")] * pages
+        for n in range(loads):
+            path = "/api/live?view=board" if n % 2 else "/api/live"
+            self.clients.append((*browser, path, path, LOAD))
+        if ledger:
+            wait = "/api/ledger/wait?timeout=50&after="
+            self.clients.append((server.upload, {"Authorization": f"Bearer {ledger.token}"}, f"{wait}{ledger.first}", wait + "{seq}"))
+        self.answers, self.over = collections.Counter(), threading.Event()
 
     def start(self):
         for client in self.clients:
             threading.Thread(target=self.wait, args=client, daemon=True).start()
 
-    def wait(self, server, headers, first, then):
-        """Ask `first`, and then again and again `then`, with what the last answer says."""
-        path = first
-        while not self.over.is_set():
+    def wait(self, server, headers, first, then, rest=0):
+        """Ask `first`, and then again and again, after `rest` seconds, `then`, with what the last answer says."""
+        path, seq = first, 0
+        while not self.over.wait(rest):
             try:
                 with urllib.request.urlopen(urllib.request.Request(server + path, headers=headers), timeout=90) as r:
-                    path = then.format(**json.load(r))
-                self.answers["answered"] += 1
+                    answer = json.load(gzip.GzipFile(fileobj=r) if r.headers["Content-Encoding"] == "gzip" else r)
+                seq = (answer.get("events") or [answer])[-1].get("seq", seq)  # as a page: the last it has
+                path = first if "reload" in answer else then.format(**{**answer, "seq": seq})
+                self.answers["reload" if "reload" in answer else "answered"] += 1
             except (OSError, http.client.HTTPException, ValueError, KeyError) as e:
                 self.answers[type(e).__name__] += 1
                 path = first
                 self.over.wait(1)
 
 
-def measure(server, work, out, bundles, secret, count):
+def measure(server, work, out, bundles, secret, args, ledger=None):
     """The uploads, with all that goes on beside them; returns the readings, the first while idle, the deliveries, and what
-    failed."""
+    failed. `args`: what `options` gives."""
     healthy(server)
     time.sleep(REST / 2)
     token, began, readings, wrong = (work / "token").read_text(), time.monotonic(), [], []
     pusher = Timed(server=server.upload, state=work / "state", root=work, out=io.StringIO(), env={"ATLAS_TOKEN_FILE": str(work / "token")})
     pusher.requests = []
-    github, waiting = GitHub(server, secret, bundles.sample, began), Waiting(server, token)
+    github, waiting = GitHub(server, secret, bundles.sample, began, args.pause), Waiting(server, token, args.pages, args.loads, ledger)
 
     def show(*values):
         for file in (out, sys.stdout):  # there too, at once: the log of a job that is stopped has what there was
@@ -309,68 +417,109 @@ def measure(server, work, out, bundles, secret, count):
             begins, ends, sizes = zip(*pusher.requests)
             upload = [f"{begins[0] - began:.1f}", f"{ends[-1] - begins[0]:.1f}", sum(sizes)]
         show(n, patches, *upload, *(f"{size / MIB:.1f}" for size in (now.written, now.anon, now.container)), now.threads,
-             len(sent), sum(one.status != 202 for one in sent), f"{max((one.seconds for one in sent), default=0):.1f}")
+             len(sent), sum(one.status != 202 for one in sent), f"{max((one.seconds for one in sent), default=0):.1f}",
+             len(now.blocks), f"{sum(now.blocks) / MIB:.1f}")
         return now
 
     show(*COLUMNS)
     try:
         readings.append(read("idle"))
-        for n, patches in enumerate((0, *itertools.islice(itertools.cycle(PATCHES), count))):  # first the whole bundle
+        for n, patches in enumerate((0, *itertools.islice(itertools.cycle(PATCHES), args.count))):  # first the whole bundle
             if n == 1:
                 github.start()
                 waiting.start()
-            if n:
+                if ledger:
+                    ledger.start(server)
+            still = n and args.still is not None
+            if n and not still:
                 bundles.next(patches)
             pusher.requests = []
             try:
-                pusher.deliver(bundles.root, 1, None, GENERATOR, token)
+                if still:
+                    time.sleep(args.still / args.count)
+                else:
+                    pusher.deliver(bundles.root, 1, None, GENERATOR, token)
+                if n and args.compare and n % args.compare == 0:
+                    pusher.compare(token)
+                    if "as they were uploaded" not in pusher.out.getvalue().splitlines()[-1]:
+                        wrong.append(f"upload {n}: the server does not have its files as they were uploaded")
                 if n % 3 == 0 and fetched(server, "core.json", packed=True) != bundles.listed["core.json"][1]:
                     wrong.append(f"upload {n}: a page gets another core.json")
             except (PushError, OSError) as e:
                 wrong.append(f"upload {n}: {e}")
-            readings.append(read(n, patches))
+            readings.append(read(n, "" if still else patches))
         github.end()
         time.sleep(REST)
         pusher.requests = []
         read("rest")
-    except (OSError, RuntimeError) as e:
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
         wrong.append(f"after {len(readings) - 1} uploads it went no further: {e}")
     waiting.over.set()
     github.end()
+    if ledger and len(readings) > 1:
+        ledger.end()
+        wrong += ledger.wrong
+        if ledger.took:
+            print(f"{len(ledger.took)} events written, after p50 {rank(ledger.took, 50):.2f}, max {max(ledger.took):.2f} s", file=sys.stderr)
     print(f"the requests that wait: {dict(waiting.answers)}", file=sys.stderr)
     return readings, github.sent, wrong
 
 
-def judge(readings, sent):
-    """What the readings, the first while idle, and the deliveries say against the server."""
-    wrong, idle, uploads = [], readings[0], readings[1:]
+def line(points):
+    """The line through (x, y) points by medians (Theil-Sen): (slope, y at LATER), and these for both ends of the slope's 95%
+    interval (Sen, with the normal approximation)."""
+    n, slopes = len(points), sorted((y2 - y1) / (x2 - x1) for (x1, y1), (x2, y2) in itertools.combinations(points, 2))
+    off = 1.96 * math.sqrt(n * (n - 1) * (2 * n + 5) / 18)
+    ends = slopes[max(0, round((len(slopes) - off) / 2))], slopes[min(len(slopes) - 1, round((len(slopes) + off) / 2))]
+    return [(slope, statistics.median(y - slope * x for x, y in points) + slope * LATER) for slope in (statistics.median(slopes), *ends)]
+
+
+def judge(readings, sent, limit):
+    """What the readings, the first while idle, and the deliveries say against the server; `limit`: the MiB it may have."""
+    wrong, uploads = [], readings[1:]
     late = collections.Counter("202 too late" if one.status == 202 else one.status for one in sent if one.status != 202 or one.seconds >= LATE)
     if late:
         what = ", ".join(f"{status}: {n}" for status, n in late.most_common())
         wrong.append(f"deliveries: {sum(late.values())} of {len(sent)} had no 202 within {LATE} s ({what})")
-    most = max((one.container for one in uploads), default=idle.container) - idle.container
-    if most > MORE:
-        wrong.append(f"memory: the container took {most / MIB:.0f} MiB more than idle, and may take {MORE // MIB}")
-    quarter = len(uploads) // 4
-    if quarter:
-        before, last = (statistics.median(one.anon for one in part) / MIB for part in (uploads[-2 * quarter:-quarter], uploads[-quarter:]))
-        print(f"anonymous memory, median of the last {quarter} uploads: {last:.1f} MiB, of the {quarter} before them: {before:.1f}", file=sys.stderr)
-        if last - before > RISE / MIB:
-            wrong.append(f"memory: it still rises at the end, by {last - before:.0f} MiB in {quarter} uploads, and may by {RISE // MIB}")
+    most = max((one.container for one in uploads), default=0) / MIB
+    if most > limit:
+        wrong.append(f"memory: the container had {most:.0f} MiB, and may have {limit}")
+    points = [(n, one.container / MIB) for n, one in enumerate(uploads) if 3 * n >= len(uploads)]
+    if len(points) > 2:
+        (slope, later), (least, low), (steepest, high) = line(points)
+        print(f"the container, by the line from upload {points[0][0]} on: {slope:.2f} MiB more with each ({least:.2f} to {steepest:.2f}), and after "
+              f"{LATER} uploads {later:.0f} MiB ({low:.0f} to {high:.0f}); it may have {limit}"
+              + (", so it takes more uploads to tell" if low <= limit < high else ""), file=sys.stderr)
+        if later > limit:
+            wrong.append(f"memory: by the line the container has {later:.0f} MiB after {LATER} uploads, and may have {limit}")
     return wrong
 
 
-def main(argv=None):
+def options(argv=None):
     ap = argparse.ArgumentParser(description=" ".join(__doc__.split("\n\n")[0].split()), epilog="What it does is in the head of the file.")
     ap.add_argument("--work", required=True, type=Path, help="a new directory, for all it writes: some 400 MB, better on another disk than the volume")
     ap.add_argument("--out", required=True, type=Path, help="the rows, as TSV")
     ap.add_argument("--count", type=int, default=36, help="how many uploads after the first")
     ap.add_argument("--write", type=float, default=3, help="MiB a second the container may write")
+    ap.add_argument("--pause", type=float, default=5, help="seconds from one burst of deliveries to the next at least, and a third of the most")
+    ap.add_argument("--still", type=float, metavar="SECONDS", help="upload nothing after the first, for so long, with as many rows")
+    ap.add_argument("--ledger", type=Path, metavar="EVENTS", help="with a ledger: the directory `events` of koine's branch `ledger`")
+    ap.add_argument("--postgres", metavar="CONTAINER", help="its database: a running container of the image postgres, which publishes the ports 8080 to 8082")
+    ap.add_argument("--loads", type=int, default=0, help="browsers that load the ledger's projection whole, again and again")
+    ap.add_argument("--compare", type=int, default=0, metavar="N", help="have the server read its files again after every Nth upload")
+    ap.add_argument("--pages", type=int, default=4, help="pages that wait")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=VALUE", help="a variable of the container")
     ap.add_argument("--scale", type=float, default=1, help="how many times the real bundle (measure_upload.py)")
     ap.add_argument("--engine", default="docker")
     ap.add_argument("image")
     args = ap.parse_args(argv)
+    if (args.ledger is None) != (args.postgres is None) or args.loads and args.ledger is None:
+        ap.error("--ledger and --postgres go together, and --loads needs them")
+    return args
+
+
+def main(argv=None):
+    args = options(argv)
     began, work = time.monotonic(), args.work.resolve()
     work.mkdir(parents=True)
     token, secret = work / "token", work / "secret"
@@ -378,12 +527,13 @@ def main(argv=None):
         file.write_text(secrets.token_hex(24))
         file.chmod(0o644)  # readable by the image's uid
     bundles = Bundles(Sample(args.scale), work)
-    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), int(args.write * MIB), args.env)
+    ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
+    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), int(args.write * MIB), args.env, ledger)
     wrong = ["it did not come to its end"]
     try:
         server.check()
         with open(args.out, "w") as out:
-            readings, sent, wrong = measure(server, work, out, bundles, secret.read_text(), args.count)
+            readings, sent, wrong = measure(server, work, out, bundles, secret.read_text(), args, ledger)
         with open(args.out.with_name(f"{args.out.stem}-deliveries.tsv"), "w") as out:
             print("\t".join(["at_s", *Delivery._fields[1:]]), file=out)
             for one in sorted(sent, key=lambda one: one.at):
@@ -393,8 +543,8 @@ def main(argv=None):
             print(f"{len(took)} of {len(sent)} deliveries got a 202, after p50 {rank(took, 50):.2f}, p95 {rank(took, 95):.2f}, max {max(took):.2f} s",
                   file=sys.stderr)
         if readings:
-            wrong += judge(readings, sent)
-        with contextlib.suppress(OSError, RuntimeError):  # it is gone
+            wrong += judge(readings, sent, MOST[ledger is not None])
+        with contextlib.suppress(OSError, RuntimeError, subprocess.CalledProcessError):  # it is gone
             print("\n".join(server.said()), file=sys.stderr)
     finally:
         end = server.end()

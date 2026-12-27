@@ -417,13 +417,30 @@ class MeasureTest(unittest.TestCase):
                 self.assertFalse(passes(*other), other)
 
     def test_uploads_and_deliveries_at_once(self):
-        # measure_pace.py, but for the container: small bundles, and the server of this checkout.
+        rows, last, sent, said = self.pace("--count", "4", "--compare", "4")
+        self.assertEqual(last["seq"], 5)
+        self.assertEqual([row[:2] for row in rows], [["n", "patches"], ["idle", ""], ["0", "0"], ["1", "3"], ["2", "17"], ["3", "3"], ["4", "14"], ["rest", ""]])
+        self.assertEqual({len(row) for row in rows}, {len(measure_pace.COLUMNS)})
+        self.assertEqual((sum(int(row[9]) for row in rows[1:]), {one.status for one in sent}), (len(sent), {202}))
+        self.assertTrue({"push", "pull_request", "check_run"} <= {one.event for one in sent})
+        self.assertRegex(said, r"(?m)^the requests that wait: \{'answered': \d+\}$")
+
+    def test_the_same_without_the_uploads(self):
+        rows, last, sent, _ = self.pace("--count", "3", "--still", "0.6")
+        self.assertEqual(last["seq"], 1)
+        self.assertEqual([[*row[:2], *row[3:5]] for row in rows[4:]], [["2", "", "", ""], ["3", "", "", ""], ["rest", "", "", ""]])
+        self.assertEqual({one.status for one in sent}, {202})
+        # The first burst is the one that comes with uploads.
+        self.assertEqual(*(sorted((one.event, one.bytes) for one in of if one.burst == 1) for of in (sent, self.pace("--count", "1")[2])))
+
+    def pace(self, *given):
+        """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
         class Here(measure_site.Local):
             def read(self):
-                return measure_pace.Reading(1, 2, 3, 4)
+                return measure_pace.Reading(1, 2, 3, 4, [5])
 
-        said = io.StringIO()
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(measure_pace, PAUSE=(0.1, 0.2), REST=0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", "--pause", "0.1", *given, "image"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(measure_pace, "REST", 0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             work = Path(tmp)
             (work / "index.html").write_text("<!doctype html>")
             for name in ("token", "secret"):
@@ -433,37 +450,39 @@ class MeasureTest(unittest.TestCase):
             self.addCleanup(server.process.stderr.close)
             try:
                 with open(work / "rows.tsv", "w") as out:
-                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, 4)
+                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, args)
             finally:
                 server.end()
             rows = [line.split("\t") for line in (work / "rows.tsv").read_text().splitlines()]
             last = json.loads((work / "state" / "last-push.json").read_text())
-        self.assertEqual((wrong, last["seq"], len(readings)), ([], 5, 6))
-        self.assertEqual([row[:2] for row in rows], [["n", "patches"], ["idle", ""], ["0", "0"], ["1", "3"], ["2", "17"], ["3", "3"], ["4", "14"], ["rest", ""]])
-        self.assertEqual({len(row) for row in rows}, {len(measure_pace.COLUMNS)})
-        self.assertEqual((sum(int(row[9]) for row in rows[1:]), {one.status for one in sent}), (len(sent), {202}))
-        self.assertTrue({"push", "pull_request", "check_run"} <= {one.event for one in sent})
-        self.assertRegex(said.getvalue(), r"(?m)^the requests that wait: \{'answered': \d+\}$")
+        self.assertEqual((wrong, len(readings)), ([], args.count + 2))
+        return rows, last, sent, said.getvalue()
 
     def test_what_the_pace_is_judged_by(self):
-        def judged(anon, deliveries=((202, 9.9),), more=0):
-            readings = [measure_pace.Reading(mib * measure_pace.MIB, (mib + more * (n > 0)) * measure_pace.MIB, 1, 1) for n, mib in enumerate(anon)]
-            with contextlib.redirect_stderr(io.StringIO()):
-                return measure_pace.judge(readings, [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries])
+        def judged(container, deliveries=((202, 9.9),)):
+            with contextlib.redirect_stderr(io.StringIO()) as said:
+                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container],
+                                           [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], 170)
+            return wrong, said.getvalue()
 
-        level = [30, *range(40, 58), *[60, 66] * 9]  # it rises in the first half
-        self.assertEqual(judged(level), [])
-        self.assertEqual(judged(level, more=114), [])
-        for given, said in (
+        # It rises in the first third only, and a few times it jumps.
+        level = [30, *range(40, 52), *[60, 66] * 12]
+        level[20] = level[30] = 170
+        self.assertEqual(judged(level)[0], [])
+        rises = [30, *range(40, 76)]  # by 1 with each: 40 + 200
+        self.assertEqual(judged(rises)[1], "the container, by the line from upload 12 on: 1.00 MiB more with each (1.00 to 1.00), and after 200 uploads 240 MiB "
+                                           "(240 to 240); it may have 170\n")
+        self.assertRegex(judged([30, *([50, 90, 60, 80] * 9)])[1], r"it may have 170, so it takes more uploads to tell\n$")
+        line = "memory: by the line the container has {} MiB after 200 uploads, and may have 170"
+        for given, wrong in (
                 ((level, ((202, 1), (202, 10), (503, 3), (503, 3), ("no answer", 10))),
                  ["deliveries: 4 of 5 had no 202 within 10 s (503: 2, 202 too late: 1, no answer: 1)"]),
-                ((level, ((202, 1),), 115), ["memory: the container took 151 MiB more than idle, and may take 150"]),
-                (([30, *range(40, 76)],), ["memory: it still rises at the end, by 9 MiB in 9 uploads, and may by 8"]),
-                (([30, *range(40, 184, 4)], ((503, 3),), 11),
-                 ["deliveries: 1 of 1 had no 202 within 10 s (503: 1)", "memory: the container took 161 MiB more than idle, and may take 150",
-                  "memory: it still rises at the end, by 36 MiB in 9 uploads, and may by 8"])):
-            with self.subTest(said):
-                self.assertEqual(judged(*given), said)
+                (([*level, 171],), ["memory: the container had 171 MiB, and may have 170"]),
+                ((rises,), [line.format(240)]),
+                (([30, *range(40, 184, 4)], ((503, 3),)),
+                 ["deliveries: 1 of 1 had no 202 within 10 s (503: 1)", "memory: the container had 180 MiB, and may have 170", line.format(840)])):
+            with self.subTest(wrong):
+                self.assertEqual(judged(*given)[0], wrong)
 
 
 class CompareTest(Upload):

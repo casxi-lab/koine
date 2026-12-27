@@ -138,16 +138,19 @@ class Sample:
 
 class Container:
     """The server in its image, run as by smoke-container.py but for the limits and the volume above. `hooks`: with the port for
-    GitHub's deliveries too, the file of its secret, the repositories and the commit the server is to say it is of. `options`:
-    more of the engine's `run`."""
+    GitHub's deliveries too, the file of its secret, the repositories and the commit the server is to say it is of; and then
+    `arguments`, more of the server's. `options`: more of the engine's `run`. `network`: a container whose network this one is to
+    share, and which publishes its ports."""
 
-    def __init__(self, engine, image, token_file, hooks=None, options=()):
+    def __init__(self, engine, image, token_file, hooks=None, options=(), arguments=(), network=None):
         self.engine, self.name = engine, "atlas-measure-" + secrets.token_hex(4)
         self.run("volume", "create", self.name)
+        self.publisher, ports = network or self.name, ("8080", "8081", *(["8082"] if hooks else []))
+        reached = [f"--network=container:{network}"] if network else [f"--publish=127.0.0.1::{port}" for port in ports]
         # Not --rm: a container that was killed for its memory is looked at first (`end`).
-        self.run("run", "-d", "--name", self.name, "--cpus", "0.5", "--memory", "512m", "--memory-swap", "512m", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::8081",
+        self.run("run", "-d", "--name", self.name, "--cpus", "0.5", "--memory", "512m", "--memory-swap", "512m", *reached,
                  "--read-only", "--tmpfs", "/tmp:size=64m", "-v", f"{self.name}:/data", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", *options, *([image] if hooks is None else self.hooked(image, *hooks)))
+                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", *options, *([image] if hooks is None else self.hooked(image, *hooks)), *arguments)
         self.pages, self.upload = map(self.address, ("8080/tcp", "8081/tcp"))
         self.hooks = None if hooks is None else self.address("8082/tcp")
         self.pid = int(self.run("inspect", "--format", "{{.State.Pid}}", self.name))
@@ -159,12 +162,12 @@ class Container:
         return done.stdout.strip()
 
     def address(self, port):
-        return f"http://{self.run('port', self.name, port).splitlines()[0]}"
+        return f"http://127.0.0.1:{self.run('port', self.publisher, port).splitlines()[0].rpartition(':')[2]}"
 
     @staticmethod
     def hooked(image, secret_file, repos, commit):
         secrets = "/run/secrets/atlas"
-        return ["-p", "127.0.0.1::8082", "-v", f"{secret_file}:{secrets}/hooks-secret:ro", image, "serve", "--site", "/app/site", "--data", "/data",
+        return ["-v", f"{secret_file}:{secrets}/hooks-secret:ro", image, "serve", "--site", "/app/site", "--data", "/data",
                 "--bind", "0.0.0.0", "--token-file", f"{secrets}/upload-token", "--hooks-secret-file", f"{secrets}/hooks-secret",
                 "--hooks-repos", repos, "--commit", commit]
 

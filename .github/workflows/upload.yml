@@ -6,8 +6,9 @@
 # - page：atlas/deploy/measure_page.py 以真的生成器、推送程序与服务端各改一页计划，一次更新的请求正文超过 1 MiB 即失败。
 #   提交只写进本次的检出，不推送；私有仓库不读，所以数据包比线上的略小。
 # - pace：atlas/deploy/measure_pace.py 在限 0.5 核、512 MiB 而且写盘每秒 3 MiB 的容器里，连着分份上传 36 次与现在一样大的数据包，同时
-#   成批地发 GitHub 的投递。有投递不是 10 秒内的 202、内存比空闲时多用 150 MiB 以上或到最后还在涨，即失败；各样分开报。手动触发时
-#   填了 pace 一栏，就只跑这个作业，栏里的话接在它的命令后面（只试一种改法、换写速）。
+#   成批地发 GitHub 的投递。有投递不是 10 秒内的 202、容器的内存超过上限或照后三分之二的走势到第 200 次会超过，即失败；各样分开
+#   报。手动触发时填了 pace 一栏，就只跑这个作业，栏里的话接在它的命令后面（不上传的对照、只试一种改法、换写速）；ledger 一栏另给它
+#   一份真的台账。
 # - site：只在手动触发时运行。atlas/deploy/measure_site.py 把 main 上最后 5 次合并逐次当作 GitHub 的投递发给本机的服务端，
 #   量到开着的看板页显示那次合并为止，分段打印用时。读数只作参考，不判过不过；推送程序自己从 GitHub 克隆公开仓库。
 # 只读：检出不留凭据，公开的实现仓库不带凭据克隆。action 按完整提交 SHA 钉住，注释写版本。
@@ -20,6 +21,10 @@ on:
         description: 只跑作业 pace，并给 measure_pace.py 这些选项，如 --env MALLOC_ARENA_MAX=2 或 --write 10；留空则四个作业都跑
         type: string
         default: ""
+      ledger:
+        description: 作业 pace 带上台账（PostgreSQL 与导出分支上的约 1.55 万条事件），与 pace 一栏同填
+        type: boolean
+        default: false
   pull_request:
     paths:
       - .github/workflows/upload.yml
@@ -121,7 +126,25 @@ jobs:
     name: 连着上传时的投递与内存
     # 写盘的限速要 cgroup v2 与 ext4，这一种运行机器两样都有；量具先写一份试过，限不住就不量。
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.pace && 45 || 20 }}
+    # 要台账时才起（镜像一栏为空即不起）；镜像摘要、环境变量与健康检查同 check.yml 的作业 deploy。服务端用这个容器的网络，所以端口是
+    # 服务端的三个。数据放内存里，不占被限速的那块盘。
+    services:
+      postgres:
+        image: ${{ inputs.ledger && 'docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9' || '' }}
+        env:
+          POSTGRES_PASSWORD: atlas-ci-test-only
+          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+        ports:
+          - 8080/tcp
+          - 8081/tcp
+          - 8082/tcp
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
     steps:
       - name: 检出
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,21 +156,42 @@ jobs:
         with:
           python-version: "3.14"
 
-      # 与作业 memory 相同。
+      - name: 装 Node.js 24
+        if: ${{ inputs.ledger }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # 事件取导出分支 ledger 上固定的一次提交（15,562 条），各次运行读的是同一份。
+      - name: 备好台账的规格与事件
+        if: ${{ inputs.ledger }}
+        env:
+          EVENTS: 20392509d197e3f5a85dc5d62fe5a168878afbeb
+        run: |
+          (cd atlas && npm ci --ignore-scripts --no-audit --no-fund && npm run -s ledger:spec -- --out deploy/atlas_server/ledger_spec.json)
+          git -c credential.helper= fetch --quiet --depth 1 origin "$EVENTS"
+          mkdir "$RUNNER_TEMP/ledger"
+          git archive "$EVENTS" events | tar -x -C "$RUNNER_TEMP/ledger"
+
+      # 与作业 memory 相同，但规格可能已经有了。
       - name: 造镜像
         working-directory: atlas
         run: |
           mkdir dist
           echo '<!doctype html><title>measure</title>' > dist/index.html
-          echo '{}' > deploy/atlas_server/ledger_spec.json
+          test -f deploy/atlas_server/ledger_spec.json || echo '{}' > deploy/atlas_server/ledger_spec.json
           docker build --quiet -t atlas:measure -f deploy/Dockerfile .
 
       # 量具自己的文件放内存里（/dev/shm）：放在容器写的那块盘上，会与它排同一个文件系统日志的队。
       - name: 连着上传 36 次，同时收投递
         env:
           OPTIONS: ${{ inputs.pace }}
+          PG_ID: ${{ job.services.postgres.id }}
         run: |
           read -ra options <<< "$OPTIONS"
+          if [ -n "$PG_ID" ]; then
+            options+=(--ledger "$RUNNER_TEMP/ledger/events" --postgres "$PG_ID")
+          fi
           python3 atlas/deploy/measure_pace.py --work /dev/shm/work --out "$RUNNER_TEMP/rows.tsv" "${options[@]}" atlas:measure
 
       - name: 逐条的投递

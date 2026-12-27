@@ -1667,9 +1667,11 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
   pusher does not.
 - `measure_pace.py`: the server in its image with half a processor and 512 MiB, which may write 3 MiB a second to its volume, gets 36 uploads in
   parts, one right after another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when a
-  delivery has no 202 within 10 seconds, when the container takes 150 MiB more than while idle, and when its memory still rises at the end, and
-  says each by itself. A manual run with something in the field `pace` runs this one alone, with that as further options: `--env NAME=VALUE`
-  tries one setting of the container, `--write` another speed of the disk.
+  delivery has no 202 within 10 seconds, when the container has more memory than it may, and when it would by the line through its readings
+  after 200 uploads, and says each by itself. A manual run with something in the field `pace` runs this one alone, with that as further
+  options: `--still SECONDS` does the same without the uploads, `--env NAME=VALUE` tries one setting of the container, `--write` another
+  speed of the disk, and `--loads`, `--compare` and `--pages` each add some of what the real server has to do; the field `ledger` adds a
+  ledger with the events of the branch `ledger`.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in
