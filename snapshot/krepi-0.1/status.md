@@ -159,7 +159,7 @@
 | krepi/0.1/V00/T17 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-24-v00-t17-single](../../progress/history/krepi/2026-12-24-v00-t17-single.md) |
 | krepi/0.1/V00/T18 | COMPLETE | PASS | D1–D4 勾选；批 3；[2026-12-25-v00-t18-close](../../progress/history/krepi/2026-12-25-v00-t18-close.md) |
 | krepi/0.1/V00/T19 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v00-t19-close](../../progress/history/krepi/2026-12-22-v00-t19-close.md) |
-| krepi/0.1/V00/T20 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-26-v00-t20-start](../../progress/history/krepi/2026-12-26-v00-t20-start.md) |
+| krepi/0.1/V00/T20 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-26-v00-t20-start](../../progress/history/krepi/2026-12-26-v00-t20-start.md) |
 | krepi/0.1/V00/T21 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-26-v00-t21-single](../../progress/history/krepi/2026-12-26-v00-t21-single.md) |
 
 ### krepi/0.1/V01
