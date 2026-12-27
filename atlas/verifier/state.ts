@@ -242,6 +242,13 @@ export class State {
   }
 
   isWithdrawn = (digest: string): boolean => this.withdrawals.has(digest);
+  /** Whether a withdrawal of this command has come and is not judged yet. */
+  withdrawalWaits = (digest: string): boolean => [...this.entries.values()].some(e => e.kind === 'withdraw' && e.status === 'waiting' && e.object === digest);
+  /** Whether the first of two commands that came was there before the second. */
+  cameBefore(first: string, second: string): boolean {
+    const order = [...this.entries.keys()];
+    return order.indexOf(first) < order.indexOf(second);
+  }
   answerTaken = (answer: string): boolean => [...this.entries.values()].some(e => e.answer === answer);
 
   /** Use up a signed command's nonce, before anything else is judged of it. */

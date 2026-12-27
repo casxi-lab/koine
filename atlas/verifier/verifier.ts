@@ -259,6 +259,9 @@ export class Verifier {
     } catch {
       throw new Refused('malformed', 'the format has changed since it came');
     }
+    // Whichever of a command and its withdrawal came first counts (OD-D702): the command waits while that is not judged.
+    if (s.isWithdrawn(e.digest)) throw new Refused('withdrawn');
+    if (s.withdrawalWaits(e.digest)) throw new Unavailable();
     let answer: string | undefined;
     if (command.kind === 'answer') {
       const q = await this.o.ledger.question(command.target.decision!);
@@ -268,9 +271,8 @@ export class Verifier {
       // This very answer: it was written, and the verifier stopped before it noted so.
       if (q.answeredBy === e.number) return { status: 'accepted', answer };
       await this.checkAnswer(s, command, q, answer);
-    } else if (command.kind === 'withdraw') this.checkWithdrawal(s, command);
+    } else if (command.kind === 'withdraw') this.checkWithdrawal(s, e, command);
     else if (e.brief === undefined || (await digestOf(e.brief)) !== command.object) throw new Refused('object-mismatch');
-    else if (s.isWithdrawn(e.digest)) throw new Refused('withdrawn');
     if (this.keys().find(k => k.name === e.key)?.revoked !== undefined) return { status: 'voided', reason: 'key-revoked' };
     const refusal = await this.o.ledger.write({ number: e.number, digest: e.digest, key: e.key, command, ...(answer ? { answer } : {}) });
     if (refusal !== undefined) throw new Refused('ledger', refusal);
@@ -285,15 +287,18 @@ export class Verifier {
     if (s.answerTaken(answer)) throw new Refused('answer-number-taken');
   }
 
-  /** A withdrawal takes back an advance not begun, or one that has not come: it is then refused when it comes (an answer is not: OD-D701). */
-  private checkWithdrawal(s: State, command: Command): void {
+  /**
+   * A withdrawal takes back an advance not begun, or a command that had not come when it did, which is then refused
+   * (OD-D701 and, for an answer, OD-D702). An answer that came before it stands, also while it waits for the ledger.
+   */
+  private checkWithdrawal(s: State, e: Entry, command: Command): void {
     const digest = command.object!, number = command.target.command!;
     const target = s.entries.get(digest);
     if (!number.endsWith(digest.slice(0, 8)) || (target && target.number !== number)) throw new Refused('object-mismatch');
-    if (target ? target.status === 'withdrawn' : s.isWithdrawn(digest)) throw new Refused('already-withdrawn');
-    if (!target) return;
-    if (target.kind === 'answer') throw new Refused('answer-stands');
+    if (s.isWithdrawn(digest)) throw new Refused('already-withdrawn');
+    if (!target || s.cameBefore(e.digest, digest)) return;
     if (target.status === 'handed') throw new Refused('already-started');
+    if (target.kind === 'answer' && (target.status === 'waiting' || target.status === 'accepted')) throw new Refused('answer-stands');
     if (target.kind !== 'advance' || !pending(target)) throw new Refused('not-withdrawable');
   }
 }

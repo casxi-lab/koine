@@ -425,7 +425,7 @@ describe('withdrawals (the verifier\'s part of cases 30 to 32)', () => {
     await refuses(r, await r.delivery(await r.withdrawal(begun)), 'already-started');
   });
 
-  it('before the command: noted, and the command refused when it comes; an answer comes in all the same', async () => {
+  it('before the command: noted, and the command refused when it comes, an answer too (OD-D702)', async () => {
     const r = rig();
     const [c, a] = [await r.command(), await r.answer()];
     expect(await r.send(await r.withdrawal(c))).toMatchObject({ status: 'accepted' });
@@ -433,7 +433,57 @@ describe('withdrawals (the verifier\'s part of cases 30 to 32)', () => {
     await refuses(r, await r.delivery(await r.withdrawal(c)), 'already-withdrawn');
     r.start();
     await refuses(r, await r.delivery(c), 'withdrawn');
-    expect(await r.send(a)).toMatchObject({ status: 'accepted' });
+    await refuses(r, await r.delivery(a), 'withdrawn');
+    expect(r.ledger.written.map(e => e.command.kind)).toEqual(['withdraw', 'withdraw']);
+  });
+
+  it('an answer and its withdrawal at the same moment: the one that came first counts (OD-D702)', async () => {
+    for (const answerFirst of [true, false]) {
+      const r = rig();
+      const a = await r.answer();
+      const [answer, withdrawal] = [await r.delivery(a), await r.delivery(await r.withdrawal(a))];
+      const got = await Promise.all((answerFirst ? [answer, withdrawal] : [withdrawal, answer]).map(d => r.receive(d)));
+      expect(got).toMatchObject([{ status: 'accepted' }, { status: 'refused', reason: answerFirst ? 'answer-stands' : 'withdrawn' }]);
+      expect(r.ledger.written.map(e => e.command.kind)).toEqual([answerFirst ? 'answer' : 'withdraw']);
+    }
+  });
+
+  it('the one that came first counts also when both waited for the ledger, over a restart (OD-D702)', async () => {
+    for (const answerFirst of [true, false]) {
+      const r = rig();
+      const a = await r.answer();
+      const both = [a, await r.withdrawal(a)];
+      r.ledger.down = true;
+      for (const c of answerFirst ? both : both.reverse()) await r.send(c);
+      r.start();
+      r.ledger.down = false;
+      await r.verifier.tick();
+      await r.verifier.tick();
+      expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted' }, { status: 'refused', reason: answerFirst ? 'answer-stands' : 'withdrawn' }]);
+      expect(r.ledger.written.map(e => e.command.kind)).toEqual([answerFirst ? 'answer' : 'withdraw']);
+    }
+  });
+
+  it('a command does not get past a withdrawal that came first and waits for the ledger (OD-D702)', async () => {
+    for (const kind of ['answer', 'advance'] as const) {
+      const r = rig();
+      const c = kind === 'answer' ? await r.answer() : await r.command();
+      r.ledger.down = true;
+      expect(await r.send(await r.withdrawal(c))).toMatchObject({ status: 'waiting' });
+      r.ledger.down = false;
+      expect(await r.send(c)).toMatchObject({ status: 'waiting' });
+      expect(r.ledger.written).toEqual([]);
+      await r.verifier.tick();
+      expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted' }, kind === 'answer' ? { status: 'refused', reason: 'withdrawn' } : { status: 'withdrawn' }]);
+      expect(r.ledger.written.map(e => e.command.kind)).toEqual(['withdraw']);
+    }
+  });
+
+  it('an answer that was refused is not one that stands', async () => {
+    const r = rig();
+    const a = await r.answer({}, { body: { chosen: ['没有这一项'] } });
+    await refuses(r, await r.delivery(a), 'not-an-option');
+    await refuses(r, await r.delivery(await r.withdrawal(a)), 'not-withdrawable');
   });
 });
 
