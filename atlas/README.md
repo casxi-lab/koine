@@ -5093,18 +5093,24 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   again; `clock` until the clock is right again.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
-- `terminal.ts` is the terminal those commands talk with: a pasted text is one line, counted and not shown;
-  an answer that is to be typed is not taken from the clipboard; and what was not read is thrown away before
-  the shell gets the terminal back.
+- `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
+  counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
+  many characters at once; and what was not read is thrown away before the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
   loop `server` (the address of the site's upload port) and `tokenFile` (the commands' token, 0600).
 
 `enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
-in three tries at most. Any
-program of the owner's can write to his terminal and change his clipboard, so only the page is to be read: a
-fingerprint in the terminal may be of a key such a program made, and the command shows its own only once the
-passkey is registered.
+in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
+only the page is to be read: a fingerprint in the terminal may be of a key such a program made, and the
+command shows its own only once the passkey is registered. For the same reason he opens the page himself,
+not by an address that stands in the terminal. And he does not register inside tmux or screen: there another
+program can read what is shown and type for him.
+
+This holds against a program that changes the clipboard or writes to the terminal. It does not hold against one
+that runs as the owner and can type for him or change how his shell starts (tmux's `send-keys`, the system's
+permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
+`keys` lists what is registered, and `revoke` takes it back.
 
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is

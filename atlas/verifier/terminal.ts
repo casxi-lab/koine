@@ -1,9 +1,11 @@
 // The terminal the local commands talk with (koine/0.4/A02/T00). A pasted text comes from the clipboard, which any
-// program of the owner's may have changed. So a paste is told from typing by the marks the terminal puts around it
-// ("bracketed paste"); it is one line; it is not shown, only counted, for it could draw what it likes; and it does
-// not answer a question that is to be typed, which is then asked again. What a command leaves unread, the owner's shell would run: before the
-// terminal is given back, however the command ends, the input is read until nothing more comes. That also holds for
-// a terminal that gives no marks. An input that is no terminal is read by lines.
+// program of the owner's may have changed. So it is one line of a bounded length; it is not shown, only counted, for
+// it could draw what it likes; and it does not answer a question that is to be typed, which is then asked again. A
+// paste is told from typing by the marks the terminal puts around it ("bracketed paste") and, as a program that can
+// write to the terminal can turn those off, by how much of it comes in one read.
+//
+// What a command leaves unread, the owner's shell would run: before the terminal is given back, however the command
+// ends, the input is read until nothing more comes. An input that is no terminal is read by lines.
 
 import { createInterface, emitKeypressEvents, type Key } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -20,6 +22,11 @@ export class NoAnswer extends Error {}
 
 /** For how long nothing more may come before the input counts as read, in milliseconds. */
 const QUIET = 300;
+/** More characters than this in one read of the terminal are not typed. */
+const FEW = 5;
+const VISIBLE = /^[ -~]$/;
+/** The longest text to be pasted; the page's has about 1,000 characters. */
+const LONGEST = 16_384;
 
 export function openTerminal(): Terminal & { close(): Promise<void> } {
   const { stdin, stdout } = process;
@@ -36,8 +43,10 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
     return { say, ask, close: async () => lines.close() };
   }
 
-  let keys: Key[] = [], at = 0;
-  let taken = false, stopped = false;
+  let keys: (Key & { pasted: boolean })[] = [];
+  let many = 0;
+  /** `kept`: the keys are for a question; else only that some `came` is noted, for a paste may be longer than memory. */
+  let taken = false, stopped = false, kept = false, came = false;
   let wake = () => {};
   const stop = () => {
     stopped = true;
@@ -47,8 +56,12 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
   const take = () => {
     taken = true;
     emitKeypressEvents(stdin);
+    // Before the listener that makes the keys of what was read, which comes with the next line.
+    stdin.on('data', () => (many = 0));
     stdin.on('keypress', (_, key: Key) => {
-      keys.push(key);
+      came = true;
+      if (VISIBLE.test(key.sequence ?? '')) many += 1;
+      if (kept) keys.push({ ...key, pasted: many > FEW });
       wake();
     });
     // The terminal is gone (its window was closed): nothing to give back, and the keys' lock is not to be held on.
@@ -58,18 +71,19 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
     stdout.write('\x1b[?2004h');
   };
   const next = async () => {
-    while (at === keys.length && !stopped) await new Promise<void>(r => (wake = r));
+    while (keys.length === 0 && !stopped) await new Promise<void>(r => (wake = r));
     if (stopped) throw new NoAnswer('stopped: nothing was changed');
-    return keys[at++];
+    return keys.shift()!;
   };
   /** Read on, and forget it, until nothing has come for a while. Gives whether anything had. */
   const drain = async () => {
-    let some = at < keys.length;
+    let some = keys.length > 0;
+    kept = false;
+    keys = [];
     for (;;) {
-      keys = [];
-      at = 0;
+      came = false;
       await sleep(QUIET);
-      if (keys.length === 0) return some;
+      if (!came) return some;
       some = true;
     }
   };
@@ -77,26 +91,27 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
   const ask: Terminal['ask'] = async (question, how) => {
     if (!taken) take();
     stdout.write(question);
-    let line = '', pasting = false, passing = false;
+    kept = true;
+    let line = '', pasting = false;
     try {
       for (;;) {
-        const { name, ctrl, sequence = '' } = await next();
+        const { name, ctrl, sequence = '', pasted } = await next();
         if (ctrl && (name === 'c' || name === 'd')) throw new NoAnswer('broken off: nothing was changed');
-        if (passing) {
-          if (name !== 'paste-end') continue;
-          passing = false;
+        if (how === 'typed' && (name === 'paste-start' || pasted)) {
+          await drain();
+          kept = true;
           line = '';
-          stdout.write(`\nthat was pasted, and is not taken: type it by hand\n${question}`);
-        } else if (name === 'paste-start') {
-          if (how === 'typed') passing = true;
-          else pasting = true;
-        } else if (name === 'paste-end') pasting = false;
+          stdout.write(`\nthat came all at once, as a paste does, and is not taken: type it by hand\n${question}`);
+        } else if (name === 'paste-start') pasting = true;
+        else if (name === 'paste-end') pasting = false;
         else if ((name === 'return' || name === 'enter') && !pasting) break;
-        else if (how === 'pasted') line += sequence;
-        else if (name === 'backspace' && line !== '') {
+        else if (how === 'pasted') {
+          line += sequence;
+          if (line.length > LONGEST) throw new NoAnswer('too long a text was pasted: nothing was changed; run the command again');
+        } else if (name === 'backspace' && line !== '') {
           line = line.slice(0, -1);
           stdout.write('\b \b');
-        } else if (/^[ -~]$/.test(sequence)) {
+        } else if (VISIBLE.test(sequence)) {
           line += sequence;
           stdout.write(sequence);
         }

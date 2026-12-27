@@ -621,6 +621,19 @@ describe('what it keeps on disk', () => {
     }
   });
 
+  it('case 20: a refusal of one that came unsigned does not refuse, after a restart, the same command signed, which waits', async () => {
+    const r = rig();
+    const a = await r.answer(), d = await r.delivery(a);
+    r.ledger.down = true;
+    await r.receive(d);
+    await r.receive({ ...d, assertion: undefined });
+    expect(r.last).toMatchObject({ status: 'refused', reason: 'no-assertion' });
+    r.ledger.down = false;
+    r.start();
+    await r.verifier.tick();
+    expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted' }]);
+  });
+
   it('a result the site takes after it has changed is not noted as taken', async () => {
     const r = rig();
     r.ledger.down = true;

@@ -60,7 +60,7 @@ export function usage(t: Terminal): number {
   return 2;
 }
 
-/** How often the fingerprint may be typed: a slip in 16 characters is not to cost a passkey made anew, and a guess of the number is one in 9000. */
+/** How often the fingerprint may be typed: a slip in 16 characters is not to cost a passkey made anew, and three guesses of the number are three in 9000. */
 const TRIES = 3;
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -97,7 +97,7 @@ async function enrol(label: string, config: Config, t: Terminal, now: () => numb
     left -= 1;
     t.say(typed.slice(0, 4) !== number ? `the answer does not begin with ${number}.` : 'that is not the fingerprint of the passkey in the pasted text: a slip in typing, or the text was changed on its way.');
     if (left === 0) {
-      t.say('Nothing was registered. If you typed what the web page shows, a program on this Mac changed the text: find it before you run this again.');
+      t.say('Nothing was registered. If you typed what the web page shows, a program on this Mac changed the text: find it before you run this again. After mere slips, start again: with a new text, and a new passkey on the page.');
       return 1;
     }
   }
