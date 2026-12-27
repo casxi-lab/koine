@@ -10,8 +10,8 @@
 // every query runs again as each shard arrives. On touch devices the index exists only while the
 // palette is open (searchStaysWarm).
 //
-// Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
-// item of an earlier query that is still listed), and Enter typed before the results of the
+// Keyboard: with each query the highlight goes to the first item (cmdk would keep an item of an
+// earlier query that is still listed), and Enter typed before the results of the
 // current query arrive opens their top hit once they do; on the toggle, Enter presses it. Text typed
 // after ⌘K before this input had focus waits in the shell's typeahead (src/shell/typeahead.ts); the
 // input takes it over when it takes focus, caret at the end, never selected, so the next key appends.
@@ -21,7 +21,7 @@ import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind, Lifecycle } from '@shared/model';
-import { DATA_BASE, entityHref, useAtlas, useUi, useWhole, type Atlas } from '@/data';
+import { DATA_BASE, entityHref, update, useAtlas, useUi, useWhole, type Atlas } from '@/data';
 import { openSearch, type SearchHit, type SearchIndex, type TextState } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
@@ -34,8 +34,9 @@ import { ProjectBadge } from './ProjectBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Kbd } from './ui/kbd';
 
-// One index per loaded atlas (reopening the palette does not rebuild it, except on touch devices).
-let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController } | undefined;
+// One index per atlas (reopening the palette does not rebuild it, except on touch devices). `text`: the palette has been open,
+// so the text shards are wanted too.
+let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController; text: boolean } | undefined;
 
 const TOUCH = '(pointer: coarse)';
 
@@ -52,15 +53,21 @@ export function searchStaysWarm(): boolean {
 /**
  * Start building the search index of ids and titles for `atlas` (idempotent; it fetches no text).
  * The shell calls it on idle after the first paint where the index may stay warm, so the first ⌘K
- * finds it ready; the palette has it fetch the text shards when it opens.
+ * finds it ready; the palette has it fetch the text shards when it opens (`text`). The index of the data the page had before is
+ * released, and the new one fetches the text too when that one was to.
  */
-export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
+export function warmSearch(atlas: Atlas, text = false): Promise<SearchIndex> {
   if (!cached || cached.atlas !== atlas) {
+    text ||= !!cached?.text;
     releaseSearch();
     const abort = new AbortController();
     // The manifest of the text shards. Absolute, so the worker resolves it the same way under any base path.
     const url = new URL(`${DATA_BASE}search.json`, window.location.href).href;
-    cached = { atlas, index: openSearch(atlas, url, abort.signal), abort };
+    cached = { atlas, index: openSearch(atlas, url, abort.signal, update.files()), abort, text: false };
+  }
+  if (text && !cached.text) {
+    cached.text = true;
+    void cached.index.then(i => i.loadText(), () => {});
   }
   return cached.index;
 }
@@ -88,11 +95,7 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
     let live = true;
     // A build released on close rejects (aborted); there is nothing to show then. An open palette
     // fetches the text shards (once per index).
-    void warmSearch(atlas).then(i => {
-      if (!live) return;
-      if (open) i.loadText();
-      setIndex(i);
-    }, () => {});
+    void warmSearch(atlas, open).then(i => live && setIndex(i), () => {});
     return () => {
       live = false;
       if (!warm) {
@@ -114,15 +117,28 @@ function useTextState(index: SearchIndex | undefined): TextState | undefined {
 // One empty list, so the highlight (which compares lists by identity) does not reset every render.
 const NO_HITS: SearchHit[] = [];
 
+interface Answer { index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }
+const NONE: Answer = { query: '', frozen: false, hits: NO_HITS };
+/**
+ * What stays of the last answer when the palette has `index`: of another one the hits, until this one has answered too, and nothing
+ * while there is none. Never that other one, which holds the data it was made of.
+ */
+export function answerOf(last: Answer, index: SearchIndex | undefined): Answer {
+  if (!last.index || last.index === index) return last;
+  return index ? { ...NONE, index, hits: last.hits } : NONE;
+}
+
 /**
  * Hits of the latest query (with frozen and archived documents when `frozen`), asked again whenever
  * `text` changes (a text shard arrived); results of superseded queries are dropped, and the previous
  * hits stay on screen until the new ones arrive (`settled` is false meanwhile, but not while only
- * the text changed). Hits of another index (one released when the palette closed on a touch device)
- * are never shown.
+ * the text changed), also those of the index of the data before. None are shown without an index
+ * (released when the palette closed on a touch device).
  */
 function useHits(index: SearchIndex | undefined, query: string, frozen: boolean, text: TextState | undefined): { hits: SearchHit[]; settled: boolean } {
-  const [result, setResult] = useState<{ index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }>({ query: '', frozen: false, hits: [] });
+  const [last, setResult] = useState(NONE);
+  const result = answerOf(last, index);
+  if (result !== last) setResult(result);
   const q = query.trim();
   useEffect(() => {
     if (!index || !q) return;
@@ -184,12 +200,17 @@ export default function CommandPalette() {
   const groups = useMemo(() => groupHits(hits), [hits]);
   const q = query.trim();
 
-  // The highlighted item (cmdk value). It goes back to the first item whenever the list changes.
+  // The highlighted item (cmdk value): the first, until the reader goes to another. That one stays where the list changes without
+  // them, by a text shard or new data, while it is in it; when they ask for something else, it is the first again.
   const recentShown = useMemo(() => recent.filter(id => atlas.get(id)), [recent, atlas]);
   const firstValue = q ? (hits[0]?.id ?? '') : recentShown.length ? `recent:${recentShown[0]}` : `page:${NAV[0]?.to ?? '/'}`;
-  const listKey = q ? hits : recentShown;
-  const [highlight, setHighlight] = useState({ list: listKey as unknown, value: firstValue });
-  if (highlight.list !== listKey) setHighlight({ list: listKey, value: firstValue });
+  const list: unknown = q ? hits : recentShown, asked = `${open} ${frozen} ${q}`;
+  const [highlight, setHighlight] = useState({ list, asked, value: firstValue, first: firstValue });
+  if (settled && (highlight.list !== list || highlight.asked !== asked)) {
+    const { value } = highlight, chosen = highlight.asked === asked && value !== highlight.first;
+    const there = q ? groups.some(g => g.hits.some(h => h.id === value)) : value.startsWith('page:') || recentShown.some(id => value === `recent:${id}`);
+    setHighlight({ list, asked, value: chosen && there ? value : firstValue, first: firstValue });
+  }
 
   const go = (to: string, id?: string) => {
     setOpen(false);
@@ -260,7 +281,9 @@ export default function CommandPalette() {
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (q && (!index || !settled)) {
+    // Under new data the hits on screen are still those of this query: the highlighted one is meant, and opens at once.
+    const answered = hits.length > 0 && highlight.asked === asked;
+    if (q && (!index || !settled) && !answered) {
       e.preventDefault();
       pendingEnter.current = q;
     }

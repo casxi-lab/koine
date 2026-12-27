@@ -35,6 +35,7 @@ sessions.spec.ts
 smoke.spec.ts
 task-live.spec.ts
 timeline.spec.ts
+update.spec.ts
 
 overview.spec.ts › home renders (light)
 overview.spec.ts › home renders (dark)

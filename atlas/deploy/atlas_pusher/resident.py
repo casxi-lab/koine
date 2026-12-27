@@ -920,13 +920,17 @@ class Resident:
     # Uploads --------------------------------------------------------------------------------
 
     def since_upload(self):
-        """The seconds until the next upload, by last-push.json."""
+        """The seconds until the next upload, by last-push.json: when the last one was, and what the server then said."""
         try:
-            last = json.loads((self.p.state / "last-push.json").read_text())["time"]
-            ago = self.p.clock() - calendar.timegm(time.strptime(last, "%Y%m%dT%H%M%SZ"))
-            return min(max(0, self.UPLOAD_EVERY - ago), self.UPLOAD_EVERY)
+            last = json.loads((self.p.state / "last-push.json").read_text())
+            ago, every = self.p.clock() - calendar.timegm(time.strptime(last["time"], "%Y%m%dT%H%M%SZ")), self.between(last.get("every"))
+            return min(max(0, every - ago), every)
         except (OSError, ValueError, LookupError, TypeError):
             return 0
+
+    def between(self, every):
+        """The seconds from an upload to the next one; `every`: what the server said then, None after a whole bundle."""
+        return self.UPLOAD_EVERY if every is None else every
 
     def waits(self):
         """Whether a bundle waits for its upload. Not one of another schema than the server's when the server has another commit
@@ -958,7 +962,7 @@ class Resident:
             self.made, self.update_at = None, self.clock() + self.UPLOAD_EVERY  # the next one goes up in its place
             raise
         self.pending = False
-        self.upload_at = self.clock() + (self.UPLOAD_EVERY if p.every is None else p.every)
+        self.upload_at = self.clock() + self.between(p.every)
         self.failed.discard("upload")
         self.succeeded()
 

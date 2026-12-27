@@ -171,7 +171,7 @@ describe('the steps of the cases', () => {
       writeFileSync(mark, '');
     }
     const core = JSON.stringify({ schema: 1, generatedAt: '2026-12-24T00:00:00-08:00', repos: [], entities: [], edges: [], diagnostics: [] });
-    writeFiles(out, { 'core.json': core, 'manifest.json': '{}\n' });
+    writeFiles(out, { 'core.json': core, 'manifest.json': '{"repos":[],"files":[]}\n' });
     writeFileSync(log, '');
     return Promise.resolve({ code: 0, ...(side === 'from' ? {} : { mode: 'incremental', ms: 1500 }) });
   };

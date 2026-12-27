@@ -42,7 +42,7 @@ from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, 
 
 KEEP_PREVIOUS = 2
 KEEP_PERIODS, PERIOD = 2, 6 * 3600  # seconds; the periods begin at 0, 6, 12 and 18 o'clock UTC
-EVERY = 600  # seconds the pusher is to leave between two uploads: a page that is open does not take new data by itself
+EVERY = 0  # seconds the pusher is to leave between two uploads in parts: an open page goes over to each bundle by itself
 META = ".atlas-meta.json"
 PUSHER_STATUS = "pusher-status.json"
 STAMP = "%Y-%m-%dT%H:%M:%SZ"

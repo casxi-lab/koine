@@ -1,6 +1,6 @@
 // React hooks over the bundle. Components under <DataGate> can rely on useAtlas() being ready.
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Backlinks, Doc, DocShard, Edge, Entity, EntityId, Timeline } from '@shared/model';
 import type { Atlas } from './atlas';
 import {
@@ -85,10 +85,16 @@ export function useDocText(id: EntityId | undefined): Loadable<string | undefine
   const atlas = useAtlas();
   const doc = id ? resolveDoc(atlas, id) : undefined;
   const shard = useResource(doc ? shardResource(doc.contentShard) : NO_SHARD);
-  return useMemo(() => {
+  const text = useMemo((): Loadable<string | undefined> & { doc?: Doc } => {
     if (!doc) return { status: 'ready', value: undefined };
     return { ...loadable(shard, s => s[doc.id], undefined), doc };
   }, [doc, shard]);
+  // In new data the document may be in another shard: until that one is there, it stays as it was.
+  const last = useRef(text);
+  useEffect(() => {
+    if (text.status === 'ready') last.current = text;
+  }, [text]);
+  return text.status === 'loading' && last.current.doc && last.current.doc.id === doc?.id ? last.current : text;
 }
 
 // A resource that never loads, so useDocText can call useResource unconditionally. The snapshot

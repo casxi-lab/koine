@@ -1,10 +1,9 @@
-// The refresh button in the top bar, as in Claude usage: the bundle is read once per page load, and
-// the Mac pusher uploads a new one when casxi-build changes (checked every 10 minutes). It reads
-// the server's status: newer data reloads the page, an expired login goes to the login page,
-// otherwise it says the data is current. A dot marks newer data, seen by the live channel or the
-// banner's polling, and a newer version of the site itself (the server's version has changed since the
-// page was loaded), which reloads too; so does a page whose channel stopped at an expired login, once
-// the login is valid again.
+// The refresh button in the top bar, as in Claude usage. An open page goes over to newer data by itself, some seconds after
+// the server has it (src/data/update.ts); a dot marks newer data until then, and for as long as the page does not: when it
+// could not have the data, or the server has another version of the site itself, or an older one that does not name its data.
+// The button reads the server's status: newer data or another version loads the page again, an expired login goes to the login
+// page, otherwise it says the data is current. So it does for a page whose live channel stopped at an expired login, once the
+// login is valid again.
 
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -15,7 +14,7 @@ import { newerData, onStatus, readStatus, refreshAction } from '@/data/pusher';
 import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
-const TITLE = '检查新数据（Mac 每 10 分钟检查一次 casxi-build 的更新）';
+const TITLE = '检查新数据（打开着的页面会自己换上新数据）';
 
 export function RefreshButton({ compact }: { compact?: boolean }) {
   const s = useAtlasState();

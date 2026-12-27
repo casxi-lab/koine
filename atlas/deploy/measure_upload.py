@@ -122,20 +122,32 @@ class Sample:
 
 
 class Container:
-    """The server in its image, run as by smoke-container.py but for the limits and the volume above."""
+    """The server in its image, run as by smoke-container.py but for the limits and the volume above. `hooks`: with the port for
+    GitHub's deliveries too, the file of its secret, the repositories and the commit the server is to say it is of."""
 
-    def __init__(self, engine, image, token_file):
+    def __init__(self, engine, image, token_file, hooks=None):
         self.engine, self.name = engine, "atlas-measure-" + secrets.token_hex(4)
         self.run("volume", "create", self.name)
         # Not --rm: a container that was killed for its memory is looked at first (`end`).
         self.run("run", "-d", "--name", self.name, "--cpus", "0.5", "--memory", "512m", "--memory-swap", "512m", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::8081",
                  "--read-only", "--tmpfs", "/tmp:size=64m", "-v", f"{self.name}:/data", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", image)
-        self.pages, self.upload = (f"http://{self.run('port', self.name, port).splitlines()[0]}" for port in ("8080/tcp", "8081/tcp"))
+                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", *([image] if hooks is None else self.hooked(image, *hooks)))
+        self.pages, self.upload = map(self.address, ("8080/tcp", "8081/tcp"))
+        self.hooks = None if hooks is None else self.address("8082/tcp")
         self.pid = int(self.run("inspect", "--format", "{{.State.Pid}}", self.name))
 
     def run(self, *args, check=True):
         return subprocess.run([self.engine, *args], check=check, capture_output=True, text=True).stdout.strip()
+
+    def address(self, port):
+        return f"http://{self.run('port', self.name, port).splitlines()[0]}"
+
+    @staticmethod
+    def hooked(image, secret_file, repos, commit):
+        secrets = "/run/secrets/atlas"
+        return ["-p", "127.0.0.1::8082", "-v", f"{secret_file}:{secrets}/hooks-secret:ro", image, "serve", "--site", "/app/site", "--data", "/data",
+                "--bind", "0.0.0.0", "--token-file", f"{secrets}/upload-token", "--hooks-secret-file", f"{secrets}/hooks-secret",
+                "--hooks-repos", repos, "--commit", commit]
 
     def memory(self, field):
         """A field of the server's /proc/<pid>/status, in bytes; it is process 1 of the container."""

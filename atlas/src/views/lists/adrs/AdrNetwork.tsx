@@ -16,6 +16,7 @@ import { useReducedMotion } from 'motion/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import type { Adr } from '@shared/model';
 import { projectLabel } from '@/components/ProjectBadge';
+import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { mdToPlain, plainTitle } from '@/lib/format';
 import { useCanHover } from '@/lib/media';
@@ -372,14 +373,19 @@ function Inner({ adrs, edges, mode, selected, onSelect, onOpen, className, right
 
   // Fit the whole layout when the layout (or the set of ADRs) changes.
   const fitKey = `${mode}|${aspect}|${adrs.length}|${adrs[0]?.id ?? ''}|${adrs[adrs.length - 1]?.id ?? ''}`;
+  const data = useAtlas(), fitted = useRef<unknown>(undefined);
   useEffect(() => {
     if (!ready) return;
+    // Another set by new data in the page: the reader stays where they are.
+    const arrived = fitted.current !== undefined && fitted.current !== data;
+    fitted.current = data;
+    if (arrived) return;
     userMoved.current = false;
     // Wait a frame so the canvas has its final size.
     const raf = requestAnimationFrame(() => rf.fitBounds(boundsOf(layout), { padding: 0.08, duration: reduce ? 0 : 420 }));
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, ready]);
+  }, [fitKey, ready, data]);
   // Refit when the canvas is resized, until the reader pans or zooms.
   useEffect(() => {
     const el = wrap.current;

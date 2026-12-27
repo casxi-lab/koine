@@ -11,13 +11,13 @@ interface Resource<T> { get(): { status: string; value?: T; error?: Error }; loa
 interface BundleModule {
   isSmallPage: (path: string) => boolean;
   beginsSmall: (w: { location: { pathname: string; search: string }; matchMedia: (q: string) => { matches: boolean } }, base: string) => boolean;
-  createResource: <T>(loader: () => Promise<T>, again?: boolean) => Resource<T>;
-  readAtlas: (file: string) => Promise<{ core: Core }>;
+  bundleFile: <T>(file: string, valueOf: (raw: unknown) => T, again?: boolean) => Resource<T>;
+  atlasOf: (raw: unknown) => { core: Core };
   smallFirst: <T>(small: Resource<T>, whole: Resource<T>) => Resource<T>;
   SessionExpiredError: new (url: string, detail: string, reloading: boolean) => Error;
 }
 const BUNDLE = '../../src/data/bundle.ts';
-const { beginsSmall, createResource, isSmallPage, readAtlas, SessionExpiredError, smallFirst } = (await import(BUNDLE)) as BundleModule;
+const { atlasOf, beginsSmall, bundleFile, isSmallPage, SessionExpiredError, smallFirst } = (await import(BUNDLE)) as BundleModule;
 
 describe('the site begins with little', () => {
   const at = (path: string, desktop = false, base = '/') => {
@@ -42,15 +42,15 @@ describe('the site begins with little', () => {
 describe('docs/board.json that cannot be had', () => {
   afterEach(() => vi.unstubAllGlobals());
   /** The resource of the site on such a server, and the files it asked for. */
-  function site(answer: (file: string) => { status?: number; type?: string; body?: string }) {
+  function site(answer: (file: string) => { status?: number; body?: string }) {
     const asked: string[] = [];
     vi.stubGlobal('fetch', async (url: string) => {
       asked.push(url.replace(/^.*\/data\//, ''));
-      const { status = 200, type = 'basic', body = '' } = answer(asked.at(-1)!);
-      return { type, status, ok: status === 200, text: async () => body };
+      const { status = 200, body = '' } = answer(asked.at(-1)!);
+      return new Response(body, { status });
     });
-    const whole = createResource(() => readAtlas('core.json'), true);
-    return { asked, whole, atlas: smallFirst(createResource(() => readAtlas('docs/board.json')), whole) };
+    const whole = bundleFile('core.json', atlasOf, true);
+    return { asked, whole, atlas: smallFirst(bundleFile('docs/board.json', atlasOf), whole) };
   }
   const small = JSON.stringify({ ...core, entities: core.entities.slice(0, 5) }), all = JSON.stringify(core);
   const count = (r: Resource<{ core: Core }>) => r.get().value?.core.entities.length;

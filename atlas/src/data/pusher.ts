@@ -1,6 +1,7 @@
 // The Mac pusher's report of failed data updates and the bundle being served, for the banner the shell
 // shows after failures in a row and the refresh button's mark. It comes from the server's GET /api/status
-// (deploy/atlas_server), and the same value as the topic `status` of the live channel (./live.ts).
+// (deploy/atlas_server), and the same value as the topic `status` of the live channel (./live.ts). An open page goes over to
+// the bundle it names (./update.ts).
 
 export interface PusherStatus {
   failures: number;
@@ -11,7 +12,8 @@ export interface PusherStatus {
 
 export interface AtlasStatus {
   pusher: PusherStatus | null;
-  current: { id: string; uploadedAt: string; generatedAt?: string | null } | null;
+  /** `manifest`: the SHA-256 of its manifest, which an older server does not say. */
+  current: { id: string; manifest?: string; uploadedAt: string; generatedAt?: string | null } | null;
 }
 
 /** Failed runs in a row before the site says so: about half an hour at one run per 10 minutes. */
