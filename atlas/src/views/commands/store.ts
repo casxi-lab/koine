@@ -12,10 +12,17 @@ const stored = (key: string): Stored => ({
   },
 });
 
+const KEPT = 'atlas:commands';
+
 export const commands = createCommands({
   fetch: (url, init) => window.fetch(url, init),
   url: `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}api/commands`,
-  storage: stored('atlas:commands'),
+  storage: stored(KEPT),
   keys: stored('atlas:command-keys'),
   now: () => Date.now(),
+});
+
+// It comes from another tab alone; without a key, all of the storage was cleared.
+window.addEventListener('storage', e => {
+  if (e.key === KEPT || e.key === null) commands.changed();
 });

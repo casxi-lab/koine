@@ -336,19 +336,22 @@ class Commands:
         """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes.
 
         The verifier asks again only once it has given the last request up. That one may still be here, waiting for its turn
-        while others are written to a slow disk, and what it says is no longer so: it changes nothing, and is given nothing."""
+        while others are written to a slow disk, and what it says is no longer so: it changes nothing, and is refused, so that
+        whoever does listen to it still says its results again."""
+        def current():
+            if mine != self._asked:
+                raise Refused(503, "the verifier has asked again since", why="overtaken")
+
         with self._numbers:
             mine = self._asked = self._asked + 1
         with self._order:  # else an older one could be heard after a newer one
             with self._cond:
                 # One that has stopped and cannot read its keys names none: those it named last still count here.
                 keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
-            if mine != self._asked:
-                return []
+            current()
             self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
         with self._cond:
-            if mine != self._asked:
-                return []
+            current()
             self._usable()
             self._held = report["held"]
             if report["results"]:
@@ -581,6 +584,7 @@ class UploadPath:
             raise
         except Exception as e:
             code, value, headers = failure(e, "commands", self.log)
+            value |= getattr(e, "more", {})
         try:
             request.json(code, value, headers, close=code != 200 or self.commands.closed)
         except ConnectionError:

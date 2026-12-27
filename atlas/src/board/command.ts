@@ -196,10 +196,14 @@ export interface Row {
 export const settled = (status: string | undefined): boolean => status !== undefined && status !== 'waiting';
 
 /** How a command that this browser signed stands with the server, while it is not in the list. */
-export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'lost-late' | 'clash' | 'rejected' | 'stopped' | 'loose';
+export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'clash' | 'rejected' | 'lost-late' | 'lost-clash' | 'lost-rejected' | 'stopped' | 'loose';
 
 /** A line about a command: what it is now, and what the owner does next, if anything. */
 export interface Said { tone: 'good' | 'bad' | 'wait'; word: string; next?: string }
+
+const LOOK = '先看台账，再决定要不要重签。', ONCE = '重开这一页时再试一次。';
+/** Of one that may have arrived and is not taken any more: what the owner can do. */
+const ANEW: Readonly<Record<string, string>> = { advance: LOOK, answer: '还要答，就重新回答：先到 Mac 的那条算数。', withdraw: '还要撤，就在那一条上重新签一次撤销。' };
 
 /** `没有送到` is said only of what certainly did not arrive (`undelivered`, src/data/commands.ts). */
 const SENDING: Readonly<Record<Sending, Said>> = {
@@ -210,9 +214,11 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   full: { tone: 'wait', word: '没有送到：排队的满了', next: '已有 100 条在等 Mac。等它取走一些，会自己重发。' },
   'disk-full': { tone: 'bad', word: '没有送到：站点的盘满了', next: '站点没有收下。让会话去腾出空间，腾出来之后会自己重发。' },
   late: { tone: 'bad', word: '没有送到，已经过期', next: '推进的签名只在 5 分钟内有效。还要做，就重新签一次。' },
-  'lost-late': { tone: 'bad', word: '不知道送到没有，签名已经过期', next: '先看台账，再决定要不要重签。' },
   clash: { tone: 'bad', word: '没有送到：编号与另一条相同', next: '重新签一次。' },
   rejected: { tone: 'bad', word: '没有送到：站点不认这条命令', next: '刷新后重新签；又是这样，就告诉会话。' },
+  'lost-late': { tone: 'bad', word: '不知道送到没有，签名已经过期', next: LOOK },
+  'lost-clash': { tone: 'bad', word: '不知道送到没有；站点现在不收：编号与另一条相同', next: ONCE },
+  'lost-rejected': { tone: 'bad', word: '不知道送到没有；站点现在不收：不认这条命令', next: ONCE },
   stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: '不知道它送到没有。真送到了，它与撤销以先到 Mac 的为准。' },
   loose: { tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' },
 };
@@ -224,6 +230,7 @@ const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full', '
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
   const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
+  if (s === 'lost-clash' || s === 'lost-rejected') return { ...said, next: `${ANEW[c?.kind ?? ''] ?? ''}${said.next}` };
   if (s === 'loose' && c?.kind !== 'answer') return { ...said, word: said.word.replace('回答', '它') };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };

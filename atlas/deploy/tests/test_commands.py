@@ -324,6 +324,13 @@ class Queue(CommandsCase):
         self.given(results=[result(other, "withdrawn")])
         self.assertEqual(self.topic()["recent"][0], [number(other), "withdrawn"])
 
+    @staticmethod
+    def refusal(f):
+        try:
+            return f()
+        except C.Refused as e:
+            return e.status, e.more
+
     def test_a_request_that_was_given_up_and_has_its_turn_last_changes_nothing(self):
         # On a slow disk, where the connection broke and the verifier has asked again meanwhile.
         for lock in ("_order", "_cond"):
@@ -345,13 +352,13 @@ class Queue(CommandsCase):
                     old, new = ({**one, **({"results": [result(command(), one["results"])]} if "results" in one else {})} for one in (old, new))
                     behind, said = Behind(self.queue, getattr(self.queue, lock)), []
                     setattr(self.queue, lock, behind)
-                    thread = threading.Thread(target=lambda: said.append(self.queue.next({**REPORT, **old})), name="old")
+                    thread = threading.Thread(target=lambda: said.append(self.refusal(lambda: self.queue.next({**REPORT, **old}))), name="old")
                     thread.start()
                     self.assertTrue(behind.there.wait(LIMIT))
                     self.ask(**new)
                     behind.go.set()
                     thread.join(LIMIT)
-                    self.assertEqual(said, [[]])
+                    self.assertEqual(said, [(503, {"why": "overtaken"})])  # not a 200, with which its results would count as taken
                     self.assertEqual([one.get("status") for one in self.list()["commands"]], states)
                     self.assertLessEqual(topic.items(), self.topic().items())
 
@@ -382,9 +389,8 @@ class File(CommandsCase):
             self.file.write_bytes(bad)
             self.start()
             self.assertEqual(self.topic(), {"open": False, "why": "unusable", "waiting": 0, "recent": []})
-            self.assertEqual(self.ask()[0], 503)
-            status, value = self.send(command(1))
-            self.assertEqual((status, value["why"]), (503, "unusable"))
+            for status, value in (self.ask(), self.send(command(1))):
+                self.assertEqual((status, value["why"]), (503, "unusable"))
             self.assertEqual(self.s.get(C.PATH, USER)[0], 503)
             self.assertEqual(self.s.get("/api/status", USER)[0], 200)
             self.assertEqual(self.s.put()[0], 200)

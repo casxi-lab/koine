@@ -461,8 +461,8 @@ of commands (`{"digest", "status", "number"?, "reason"?, "answer"?}`), those it 
 how many seconds it would wait (0 to 60). The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
-up, so one that still waits for its turn when a newer one has come changes nothing and is given nothing. A body over 256 KiB is
-a `413`, one that is not this a `400`.
+up, so one that still waits for its turn when a newer one has come changes nothing: it is a `503`, `why` being `overtaken`, as a
+result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`.
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
 answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. Kept are all that wait and the

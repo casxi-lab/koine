@@ -5,13 +5,13 @@
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore } from 'react';
 import {
-  advanceDraft, advanceSteps, answerDraft, commandTitle, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
+  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOfRow, commandTitle, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
 } from '@/board/command';
 import { PageHeader, Section } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAtlas, useLive } from '@/data';
-import { FINAL } from '@/data/commands';
+import { DOUBT, UNSENT } from '@/data/commands';
 import { formatTime } from '@/lib/format';
 import { AsOfNote } from '@/views/asof-ui';
 import type { Command } from '@shared/command/command';
@@ -65,7 +65,9 @@ export default function CommandsView() {
   const steps = advanceSteps(atlas, live);
   const questions = state.list?.questions;
   const listed = state.list?.commands ?? [];
-  const mine = state.kept.filter(k => !(k.sending && FINAL.has(k.sending)));
+  // What this browser signed and still means to deliver, or has; and what it no longer sends, though it may have arrived.
+  const mine = state.kept.filter(({ sending: s }) => !s || s === 'sending' || s === 'lost' || UNSENT.has(s));
+  const doubt = new Set(state.kept.filter(k => k.sending && DOUBT.has(k.sending)).flatMap(k => commandOfRow(k) ?? []).map(aboutOf));
   const under = underWay([...listed, ...mine.filter(k => !listed.some(c => c.digest === k.digest))], new Set(mine.map(k => k.digest)));
 
   const ask = async (title: string, about: About, draft: Asked['draft'] | Promise<Asked['draft']>, view: Asked['view']) => setAsked({ title, about, draft: await draft, view });
@@ -111,13 +113,13 @@ export default function CommandsView() {
               <Section title="回答问题" count={questions?.length}>
                 {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions} under={under} onAsk={onAnswer} />}
               </Section>
-              <Section title="推进" count={steps.length}><Advance steps={steps} under={under} onAsk={onAdvance} /></Section>
+              <Section title="推进" count={steps.length}><Advance steps={steps} under={under} doubt={doubt} onAsk={onAdvance} /></Section>
             </>
           )}
         </div>
         <Section title="最近的命令" className="lg:col-start-2" id="recent">
           {state.volatile && <SaidLine said={{ tone: 'bad', word: '这个浏览器存不下签过的命令', next: '有结果之前不要关这一页。' }} />}
-          <Recent state={state} under={under} reads={topic !== undefined || live.phase !== 'live'} shut={shut !== undefined && !shut.withdraw} onWithdraw={onWithdraw} onDrop={commands.drop} />
+          <Recent state={state} under={under} cut={live.phase === 'expired' || live.phase === 'retrying'} reads={topic !== undefined || live.phase !== 'live'} shut={shut !== undefined && !shut.withdraw} onWithdraw={onWithdraw} onDrop={commands.drop} />
         </Section>
         {topic && supported && enrolsHere && (
           <Section title="登记通行密钥" description="先在 Mac 上运行登记命令。只有登记过的通行密钥签的命令才算数。" className="lg:col-start-1" id="enrol">

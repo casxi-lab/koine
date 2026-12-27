@@ -13,9 +13,11 @@ import { ROLE_NAME, ROLES, type Crew, type Tier } from '@shared/ledger/advance';
 const TIERS: Tier[] = ['轻', '中', '强'];
 const MOST = 9;
 
-function StepCard({ step: s, under, onAsk }: { step: AdvanceStep; under: UnderWay; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
+function StepCard({ step: s, under, doubt, onAsk }: { step: AdvanceStep; under: UnderWay; doubt: ReadonlySet<string>; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
   const [set, setSet] = useState<Pick<Crew, 'agents' | 'tiers'>>();
-  const about = stepAbout(s), also = under.signed.has(about) ? '已经签过一条，还在等；再签就是两条' : under.unproven.has(about) ? '另有一条在等 Mac，还没有验过签名' : undefined;
+  const about = stepAbout(s);
+  const also = under.signed.has(about) ? '已经签过一条，还在等；再签就是两条' : doubt.has(about) ? '签过一条，不知道送到没有；先看台账，再决定要不要重签'
+    : under.unproven.has(about) ? '另有一条在等 Mac，还没有验过签名' : undefined;
   const crew = s.crew && (set ? crewSet(s.crew, set.agents, set.tiers) : s.crew);
   return (
     <Card className="relative flex min-w-0 flex-col gap-3 overflow-hidden py-3 pl-4 pr-3" data-advance={s.subject}>
@@ -53,9 +55,9 @@ function StepCard({ step: s, under, onAsk }: { step: AdvanceStep; under: UnderWa
   );
 }
 
-/** `under`: the steps with a command under way (`aboutOf`). */
-export function Advance({ steps, under, onAsk }: { steps: AdvanceStep[]; under: UnderWay; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
+/** `under`: the steps with a command under way (`aboutOf`); `doubt`: those with one that is not sent again and may have arrived. */
+export function Advance({ steps, under, doubt, onAsk }: { steps: AdvanceStep[]; under: UnderWay; doubt: ReadonlySet<string>; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
   if (steps.length === 0) return <p className="text-[13px] text-ink-2">现在没有能推进的任务。为什么不能，看任务自己的页面。</p>;
   // Another step of the same task begins with its own agents.
-  return <div className="grid min-w-0 gap-3 lg:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} under={under} onAsk={onAsk} />)}</div>;
+  return <div className="grid min-w-0 gap-3 lg:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} under={under} doubt={doubt} onAsk={onAsk} />)}</div>;
 }
