@@ -58,7 +58,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
     <Card className="overflow-hidden">
       <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
         <caption className="sr-only">会话，等你的在前</caption>
-        <colgroup>{['8%', '23%', '11%', '14%', '10%', '12%', '12%', '10%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        <colgroup>{['8%', '22%', '12%', '13%', '12%', '12%', '12%', '9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ row: r, step }) => {
@@ -114,7 +114,7 @@ function Task({ row: r }: { row: SessionRow }) {
 
 const Status = ({ row: r, now }: { row: SessionRow; now: number }) => (
   <span className="inline-flex items-baseline gap-1.5">
-    <span aria-hidden className={cn('size-2 shrink-0 rounded-full', r.status === '没有读数' && 'border border-line-strong')} style={{ background: DOT[r.status] }} /><span className="tabular">{statusText(r, now)}</span>
+    <span aria-hidden className={cn('size-2 shrink-0 rounded-full', r.status === '没有读数' && 'border border-line-strong')} style={{ background: DOT[r.status] }} /><span className="tabular whitespace-nowrap">{statusText(r, now)}</span>
   </span>
 );
 

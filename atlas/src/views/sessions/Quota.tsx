@@ -12,7 +12,7 @@ import type { State } from '@shared/usage/forecast';
 import { daysOf, plotOf, roomLabel, xOf, type Plot } from '@/board/quota-lanes';
 import type { SessionsView } from '@/board/sessions';
 import {
-  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf,
+  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when,
   type Group, type Line, type Readout,
 } from '@/board/usage';
 import { Section } from '@/components/Layout';
@@ -170,7 +170,7 @@ function Axis({ plot }: { plot: Plot }) {
   const here = xOf(plot, plot.now);
   return (
     <div aria-hidden className="text-[11px] leading-4 text-ink-3">
-      <span className="absolute top-0 whitespace-nowrap font-medium text-ink-1" style={{ left: here + 7 }}>现在</span>
+      <span className="absolute top-0 whitespace-nowrap font-medium text-ink-1" style={{ left: here + 7 }}>现在 {when(plot.now, plot.now).split(' ')[1]}</span>
       <span className="absolute top-0.5 border-x-[4.5px] border-t-[6px] border-x-transparent border-t-ink-1" style={{ left: here - 4.5 }} />
       {daysOf(plot).map(d => d.text && <span key={d.middle} className={cn('absolute top-[18px] -translate-x-1/2 whitespace-nowrap', d.today && 'font-medium text-ink-1')} style={{ left: d.middle }}>{d.text}</span>)}
     </div>
@@ -255,10 +255,11 @@ function Rooms({ groups, now }: { groups: Group[]; now: number }) {
 
 function Narrow({ groups, now, old, opened }: Props) {
   const any = groups.some(g => g.lines.some(l => goes(l) && opened.has(`lane ${l.key}`)));
+  const [usable, ...which] = roomText(groups, now).split('：');
   return (
     <>
       <div className="mb-3 grid gap-4 border-b border-line pb-3">
-        {!old && <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable">{roomText(groups, now)}</p>}
+        {!old && <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => `：${w}`)}</p>}
         <Coming groups={groups} now={now} old={old} opened={opened} first={3} />
         {!old && opened.has('next') && <Rooms groups={groups} now={now} />}
       </div>

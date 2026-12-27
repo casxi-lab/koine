@@ -30,7 +30,7 @@ export const widthOf = (text: string): number => [...text].reduce((n, c) => n + 
 
 /** The places of one quota; the upper edge is 100 %. */
 export function laneOf(line: Line, plot: Plot): Lane {
-  const { f, reading } = line, { now, from, to, width, narrow } = plot;
+  const { f, reading } = line, { now, from, width, narrow } = plot;
   const top = narrow ? 9 : 13, high = narrow ? 30 : 52, bottom = top + high;
   const x = (t: number) => xOf(plot, t), y = (used: number) => bottom - 1 - (Math.min(100, used) / 100) * (high - 2);
   const marks: Mark[] = [], labels: Label[] = [], lane: Lane = { height: narrow ? 56 : 78, marks, labels };
@@ -152,8 +152,8 @@ function runsOf({ reading: { hours, at } }: Line, from: number): { at: number; u
   return runs;
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('zh-CN', { timeZone: PROJECT_TZ, weekday: 'short' });
-/** The days on the axis: where each begins, and as much of it as is on the axis. */
+const WEEKDAY = new Intl.DateTimeFormat('zh-CN', { timeZone: PROJECT_TZ, weekday: 'narrow' });
+/** The days on the axis: where each begins, and as much of it as is on the axis. The word of today is beside the line of now, not under it. */
 export interface AxisDay { begins?: number; middle: number; text: string; today: boolean }
 export function daysOf(plot: Plot): AxisDay[] {
   const { now, from, to } = plot, today = dayOf(new Date(now));
@@ -162,8 +162,9 @@ export function daysOf(plot: Plot): AxisDay[] {
   for (let t = Math.ceil(from / HOUR) * HOUR; t < to; t += HOUR) if (dayOf(new Date(t)) !== dayOf(new Date(t - HOUR))) cuts.push(t);
   return cuts.flatMap((t, i): AxisDay[] => {
     const a = xOf(plot, t), b = xOf(plot, cuts[i + 1] ?? to), day = dayOf(new Date(t));
-    const wide = b - a, said = day === today ? '今天' : `${day.slice(5)}${wide < 74 ? '' : ` ${WEEKDAY.format(new Date(t))}`}`;
-    return [{ ...(i === 0 ? {} : { begins: a }), middle: (a + b) / 2, text: wide < 36 ? '' : said, today: day === today }];
+    const wide = b - a, said = day === today ? '今天' : `${day.slice(5)}${wide < 54 ? '' : ` ${WEEKDAY.format(new Date(t))}`}`;
+    const middle = (a + b) / 2, here = xOf(plot, now), clear = widthOf(said) / 2 + 4;
+    return [{ ...(i === 0 ? {} : { begins: a }), middle: Math.abs(middle - here) < clear ? here + clear : middle, text: wide < 36 ? '' : said, today: day === today }];
   });
 }
 

@@ -233,9 +233,12 @@ describe('the lanes', () => {
   });
   it('stand under days of the site\'s time zone, the first and the last of them cut', () => {
     const days = daysOf(plotOf(NOW, 900, false));
-    expect(days.map(d => d.text)).toEqual(['12-23 周三', '12-24 周四', '今天', '12-26 周六', '12-27 周日', '12-28 周一', '12-29 周二', '12-30 周三', '12-31 周四', '']);
+    expect(days.map(d => d.text)).toEqual(['12-23 三', '12-24 四', '今天', '12-26 六', '12-27 日', '12-28 一', '12-29 二', '12-30 三', '12-31 四', '']);
     expect(days.map(d => d.begins !== undefined)).toEqual([false, ...Array(9).fill(true)]);
     expect([xOf(plotOf(NOW, 900, false), NOW), xOf(plotOf(NOW, 400, true), NOW)]).toEqual([200, 50]);
+    // At noon the word of today is beside the line of now, not under it.
+    const noon = plotOf(NOW + 8 * HOUR, 525, false), word = daysOf(noon).find(d => d.today)!;
+    expect(word.middle - widthOf(word.text) / 2).toBeGreaterThan(xOf(noon, noon.now));
   });
   it('and the strip says as much as it has room for', () => {
     const [now] = roomsOf(usageOf(viewOf(published(2)), NOW), NOW);
