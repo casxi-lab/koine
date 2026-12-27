@@ -1,6 +1,7 @@
 // The tasks of one project in one column of the progress board, one under the other with a line between: the number and what
 // of the budget is used, the title, the batch and the phase, the pull requests with their checks, whom it waits for, and
-// which session works on it. In the table the column says what state a task is in; on a phone a label before each does.
+// which session works on it. In the table the column says what state a task is in; on a phone a label before each does, and
+// whom it waits for stands behind the phase.
 // The task's link covers its part; the links to GitHub and to the app stand above it. On a touch screen the hit area of
 // those two is 44 px high and reaches over the lines around them, which lead nowhere else: the line between them keeps
 // the two apart.
@@ -26,6 +27,9 @@ const ICON: Record<Column, { icon: LucideIcon; look: string }> = {
   start: { icon: Circle, look: 'text-ink-3' }, active: { icon: CircleDot, look: 'text-good' }, yours: { icon: User, look: 'text-warning' },
   blocked: { icon: OctagonPause, look: 'text-critical' }, done: { icon: Check, look: 'text-good' },
 };
+
+/** Beside the number in the table: the column says the rest. */
+const mark = (column: Column) => ICON[column === 'yours' ? 'active' : column];
 
 /** What the dot before a phase says, and its colour; the words beside it say the same. */
 export const TONES = [['going', '在走', 'var(--st-good)'], ['you', '等你', 'var(--st-warning)'], ['else', '等别处', 'var(--axis)'], ['held', '阻塞', 'var(--st-critical)']] as const;
@@ -66,24 +70,35 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
   const batch = c.batch !== undefined && `第 ${c.batch}${c.batches !== undefined ? `/${c.batches}` : ''} 批`;
   const at = [batch, c.phase].filter(Boolean).join(' · ');
   const tone = TONES.find(([key]) => key === toneOf(c, column))!;
-  // On a phone the label says 等你 already.
+  // On a phone the label says 等你 already, and whom else it waits for stands behind the phase.
   const waits = c.waits && !(phone && c.waits === '你') ? c.waits : undefined;
+  const { icon: Mark, look } = mark(column);
   return (
     <div className={cn('flex min-w-0 flex-col gap-1 leading-snug text-ink-3', phone ? 'text-[12px]' : 'text-[11px]', c.session?.session?.href && 'pointer-coarse:pb-2')}>
       <p className="flex min-w-0 items-center gap-1.5">
         {phone && <State column={column} />}
-        <span className="truncate font-mono text-[11px]" data-cell="number">{c.number}</span>
-        {c.closedAt ? (
-          <span className="tabular ml-auto flex shrink-0 items-center gap-1" data-cell="closed">{!phone && <Check aria-hidden className="size-3 text-good" strokeWidth={3} />}{clock(c.closedAt)} 关闭</span>
-        ) : c.budget && <span className="tabular ml-auto shrink-0" data-cell="budget">{c.budget}</span>}
+        <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1">
+          {!phone && <Mark aria-hidden className={cn('size-3 shrink-0', look)} strokeWidth={2.5} />}
+          <span className="truncate" data-cell="number">{c.number}</span>
+        </span>
+        {phone && c.closedAt ? <span className="tabular ml-auto shrink-0" data-cell="closed">{clock(c.closedAt)} 关闭</span>
+          : c.budget && <span className="tabular ml-auto shrink-0" data-cell="budget">{c.budget}</span>}
       </p>
-      <p className={cn('line-clamp-2 text-ink-1 [overflow-wrap:anywhere]', phone ? 'text-[14px] font-medium' : 'text-[13px]')} data-cell="title">
+      <p className={cn('line-clamp-2 text-ink-1 [overflow-wrap:anywhere]', phone ? 'text-[14px]' : 'text-[13px]', column === 'done' || column === 'start' ? 'font-normal' : 'font-medium')} data-cell="title">
         {/* A task newer than the bundle has no page yet. */}
         {atlas.get(c.task) ? <Link to={entityHref(c.task)} className="text-inherit no-underline after:absolute after:inset-0 hover:underline">{title}</Link> : title}
       </p>
-      {at && (
+      {!phone && c.closedAt && (
+        <p className="tabular flex items-center gap-1 text-ink-2" data-cell="closed"><Check aria-hidden className="size-3 text-good" strokeWidth={3} />{clock(c.closedAt)} 关闭</p>
+      )}
+      {phone && (at || waits) && (
+        <p className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">
+          {at && <span data-cell="phase">{at}</span>}{at && waits && ' · '}{waits && <span data-cell="waits" title={waitsFor(c.on ?? waits)}>{waitsFor(waits)}</span>}
+        </p>
+      )}
+      {!phone && at && (
         <p className="flex min-w-0 items-baseline gap-1.5 text-ink-2">
-          {!phone && <span aria-hidden title={tone[1]} data-tone={tone[0]} className="size-1.5 shrink-0 -translate-y-px rounded-full" style={{ background: tone[2] }} />}
+          <span aria-hidden title={tone[1]} data-tone={tone[0]} className="size-1.5 shrink-0 -translate-y-px rounded-full" style={{ background: tone[2] }} />
           <span className="min-w-0" data-cell="phase">{at}</span>
         </p>
       )}
@@ -91,9 +106,11 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
       {c.pulls && c.pulls.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-2" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
-      {waits && (
-        <p className="min-w-0" data-cell="waits" title={waitsFor(c.on ?? waits)}>
-          <span className={cn('inline-block max-w-full truncate align-top', column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(waits)}</span>
+      {!phone && waits && (
+        <p className="flex min-w-0 items-center text-ink-2" data-cell="waits" title={waitsFor(c.on ?? waits)}>
+          {waits.startsWith('你') ? (
+            <>在等<User aria-hidden className="mx-1 size-3 shrink-0 text-warning" strokeWidth={2.5} /><span className="truncate font-medium text-ink-1">{waits}</span></>
+          ) : <span className="truncate">{waitsFor(waits)}</span>}
         </p>
       )}
       {c.session && <Session line={c.session} />}

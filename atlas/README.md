@@ -4635,9 +4635,9 @@ of these that holds, and in no other; the page has the columns in another order,
   above has the words.
 - 批 k/N is as in the row of the overview. The budget, `PR 2/≤3`, `批 1/≤4` or `≤3 PR` (`budget.ts`), is the first clause of the
   plan's cell and the figure of the last record that has one, and so as old as the bundle. A task that has not begun has the
-  limit alone, one that is done nothing.
-- The checks of a pull request are small squares, 12 at most (`squaresOf` in `github.ts`, `src/components/CiSquares.tsx`): by
-  share, but one at the least for each kind there is, so that a single failure among many is seen; beside them 18/20 and the name
+  limit alone, one that is done the figure of its closing record, once the bundle has that.
+- The checks of a pull request are a tick with 20/20 once all have passed, until then small squares, 12 at most (`squaresOf` in
+  `github.ts`, `src/components/CiSquares.tsx`): by share, but one at the least for each kind there is, so that a single failure among many is seen; beside them 18/20 and the name
   of what failed. The kinds differ in shape too, and the whole is in words for who does not see them.
 - A task says nothing of pull requests where it has none, as before its first; where they cannot be read it says
   PR：没有读数.
@@ -4686,7 +4686,8 @@ row for each thing and how many there are of each kind:
   when it stands still, as `task.stop` has it; and the conditions of the task's next step, as its page has them. What the last
   500 events do not have is said to be not read.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
-  that leads the stage. Signing on the site is not connected yet, and its button is shut.
+  that leads the stage. Signing on the site is not connected yet, and its button is shut; what a
+  session alone asks has none, for that is answered in the app.
 - Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
   `later`, of which twenty are drawn until the reader asks for the rest.
 - On a past day it says that it is of now, and leads to the list as it was that day.

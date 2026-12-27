@@ -58,6 +58,15 @@ export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 
   return kind === 'gate' || kind === 'close' ? 2 : 3;
 }
 
+/** A task's number as a page has it beside its project: without that, and without the stage the project is at. */
+export function numberOf(atlas: Atlas, project: ProjectId, id: EntityId): string {
+  const near = `${project}/${stageAt(atlas, project)}/`;
+  return id.startsWith(near) ? id.slice(near.length) : id.startsWith(`${project}/`) ? id.slice(project.length + 1) : id;
+}
+/** The stage a project is at: the ledger's of a switched one, else its current version. */
+export const stageAt = (atlas: Atlas, project: ProjectId): string | undefined =>
+  atlas.core.ledger?.switched.find(s => s.project === project)?.stage ?? atlas.getAs(atlas.getAs(project, 'project')?.currentVersion, 'version')?.version;
+
 /** The order of two cards: by group; in the first the one that has waited longest, else by class and project, questions then as they were asked. */
 function inTurn(a: Ask, b: Ask): number {
   const g = askGroup(a);

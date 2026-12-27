@@ -6,6 +6,7 @@
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, KeyRound, MessageCircleQuestionMark, OctagonPause, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { numberOf } from '@/board/board';
 import { linesText } from '@/board/github';
 import type { Need } from '@/board/prompts';
 import { waitedText, type Times } from '@/board/sessions';
@@ -23,7 +24,9 @@ import { cn } from '@/lib/cn';
 import { Questions } from '@/views/sessions/SessionRows';
 import { HIT } from '@/views/task/ui';
 
-const ICON: Record<Need, LucideIcon> = { approve: ShieldCheck, settle: OctagonPause, answer: MessageCircleQuestionMark };
+export const ICON: Record<Need, LucideIcon> = { approve: ShieldCheck, settle: OctagonPause, answer: MessageCircleQuestionMark };
+/** What will be signed on the site: of a thing that a session alone asks, in the app, nothing will. */
+const SIGN: Record<Need, string> = { approve: '批准合并', settle: '签名处置', answer: '签名作答' };
 
 /** Where the page 待你决定 opens a thing: the hash is the number of the task or the decision, else the session's. */
 const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
@@ -52,13 +55,14 @@ export function TodoList({ todos, live, times, open, onOpen, side }: {
 }
 
 function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live: LiveState; times: Times; open: boolean; onToggle: () => void; side?: boolean }) {
-  const Icon = ICON[t.need], title = <RichTitle text={t.title} />;
+  const atlas = useAtlas();
+  const Icon = ICON[t.need], title = <>{t.ask?.kind === 'approve' && '批准合并：'}<RichTitle text={t.title} /></>;
   return (
     <article className="flex h-full min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
         <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-wash px-1.5 text-[11px] font-medium text-ink-1" data-cell="need"><Icon aria-hidden className="size-3" strokeWidth={2.25} />{NEED[t.need]}</span>
         {t.project && <ProjectBadge project={t.project} size="sm" />}
-        {t.id && <EntityLink id={t.id} preview={false} className={cn(HIT, 'min-w-0 truncate font-mono text-[11px] text-ink-2 no-underline hover:underline')}>{t.id}</EntityLink>}
+        {t.id && <EntityLink id={t.id} preview={false} className={cn(HIT, 'inline-block min-w-0 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1 no-underline hover:underline')}>{t.project ? numberOf(atlas, t.project, t.id) : t.id}</EntityLink>}
         {t.batch !== undefined && <span className="tabular" data-cell="batch">第 {t.batch} 批</span>}
         {t.since && <span className="tabular ml-auto text-ink-2" data-cell="waited">{waitedText(t.since, times)}</span>}
       </div>
@@ -72,8 +76,8 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
         {t.app && (
           <a href={t.app.href} target="_blank" rel="noreferrer" title={`会话 ${t.app.name}`} className={buttonVariants({ size: 'sm' })} data-cell="app">去 App 里答<ArrowUpRight /></a>
         )}
-        <Button size="sm" disabled variant="subtle" title="在网站上签还没有接上" className="border border-dashed border-line-strong text-ink-3 disabled:opacity-100" data-cell="sign"><KeyRound aria-hidden />签名</Button>
-        {open && <span className="text-[12px] text-ink-3">在网站上签还没有接上</span>}
+        {t.ask && <Button size="sm" disabled variant="subtle" title="在网站上签还没有接上" className="border border-dashed border-line-strong text-ink-3 disabled:opacity-100" data-cell="sign"><KeyRound aria-hidden />{SIGN[t.need]}</Button>}
+        {open && t.ask && <span className="text-[12px] text-ink-3">在网站上签还没有接上</span>}
       </div>
     </article>
   );
@@ -95,28 +99,32 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
   const part = usePart(live);
   const d = detailOf(atlas, live, t, part);
   const of = d.of && (atlas.getAs(d.of, 'task')?.title ?? d.of);
+  /** What the owner is asked, on the right as in the mock; of what asks nothing the conditions stand there. */
+  const asked = d.options !== undefined || t.sessions.length > 0;
+  const conditions = d.conditions ? (
+    <Part name="conditions" title={`前提：${of}的下一步`}>
+      <ul className="grid gap-1.5">
+        {d.conditions.map(c => (
+          <li key={c.key} data-condition={c.key} data-holds={c.holds ? '1' : '0'} className={cn('flex min-w-0 items-start gap-2', !c.holds && 'font-medium')}>
+            {c.holds ? <Check role="img" aria-label="成立" className="mt-0.5 size-3.5 shrink-0 text-good" strokeWidth={3} /> : <X role="img" aria-label="不成立" className="mt-0.5 size-3.5 shrink-0 text-critical" strokeWidth={3} />}
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.text}</span>
+            <Mark of={c.source} />
+          </li>
+        ))}
+      </ul>
+    </Part>
+  ) : part && d.of && (
+    <Part name="conditions" title={`前提：${of}的下一步`}><p className="text-ink-2">这里只载了一部分数据，<Link to={entityHref(d.of)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>在任务页上看</Link></p></Part>
+  );
   return (
     <div className="my-1 grid min-w-0 items-start gap-x-8 gap-y-4 border-y border-line py-3 text-[13px] leading-snug text-ink-1 lg:grid-cols-2" data-testid="todo-detail">
       <div className="flex min-w-0 flex-col gap-4">
-        {d.options !== undefined && (
-          <Part name="options" title="可以怎样答">
-            {d.options ? <ul className="grid gap-1">{d.options.map((o, i) => <li key={i} className="rounded-md bg-wash px-2 py-1 [overflow-wrap:anywhere]">{o}</li>)}</ul>
-              : <p className="text-ink-2">选项没有读到，看{atlas.get(t.ref) ? <Link to={entityHref(t.ref)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>决定页</Link> : '台账里的原文'}</p>}
-          </Part>
-        )}
-        {t.sessions.map(s => (
-          <Part key={s.key} name="session" title={`会话 ${s.name ?? s.title} · ${s.account}`}>
-            <p>{s.waits}</p>
-            {s.asks ? <Questions asks={s.asks} /> : s.need === 'answer' && <p className="mt-1 text-ink-2">问的是什么没有读到，去 App 里看</p>}
-          </Part>
-        ))}
         {(d.pulls.length > 0 || d.noPulls) && (
           <Part name="pulls" title="PR">
             {d.pulls.length > 0 ? <ul className="grid gap-2.5">{d.pulls.map(p => <PullItem key={p.pull.href} of={p} />)}</ul> : <p className="text-ink-2">{d.noPulls}</p>}
           </Part>
         )}
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
+        {asked && conditions}
         {d.basis.length > 0 && (
           <Part name="basis" title="依据">
             <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5">
@@ -130,21 +138,21 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
             </dl>
           </Part>
         )}
-        {d.conditions ? (
-          <Part name="conditions" title={`前提：${of}的下一步`}>
-            <ul className="grid gap-1.5">
-              {d.conditions.map(c => (
-                <li key={c.key} data-condition={c.key} data-holds={c.holds ? '1' : '0'} className={cn('flex min-w-0 items-start gap-2', !c.holds && 'font-medium')}>
-                  {c.holds ? <Check role="img" aria-label="成立" className="mt-0.5 size-3.5 shrink-0 text-good" strokeWidth={3} /> : <X role="img" aria-label="不成立" className="mt-0.5 size-3.5 shrink-0 text-critical" strokeWidth={3} />}
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.text}</span>
-                  <Mark of={c.source} />
-                </li>
-              ))}
-            </ul>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {d.options !== undefined && (
+          <Part name="options" title="可以怎样答（推荐的在前；现在只能看）">
+            {d.options ? <ul className="grid gap-1">{d.options.map((o, i) => <li key={i} className="rounded-md bg-wash px-2 py-1 [overflow-wrap:anywhere]">{o}</li>)}</ul>
+              : <p className="text-ink-2">选项没有读到，看{atlas.get(t.ref) ? <Link to={entityHref(t.ref)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>决定页</Link> : '台账里的原文'}</p>}
           </Part>
-        ) : part && d.of && (
-          <Part name="conditions" title={`前提：${of}的下一步`}><p className="text-ink-2">这里只载了一部分数据，<Link to={entityHref(d.of)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>在任务页上看</Link></p></Part>
         )}
+        {t.sessions.map(s => (
+          <Part key={s.key} name="session" title={`会话 ${s.name ?? s.title} · ${s.account}`}>
+            {s.waits !== t.why && <p>{s.waits}</p>}
+            {s.asks ? <Questions asks={s.asks} /> : s.need === 'answer' && <p className="mt-1 text-ink-2">问的是什么没有读到，去 App 里看</p>}
+          </Part>
+        ))}
+        {!asked && conditions}
       </div>
     </div>
   );

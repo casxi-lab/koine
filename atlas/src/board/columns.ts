@@ -10,7 +10,7 @@ import { READING } from '../../shared/ledger/next.ts';
 import type { TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { dayOf } from '../lib/format.ts';
-import { board, inOrder, whomNow, type Row } from './board.ts';
+import { board, inOrder, numberOf, stageAt, whomNow, type Row } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
 import { closingRecord } from './gate.ts';
 import { promptsOn } from './prompts.ts';
@@ -26,7 +26,7 @@ export interface Card extends Partial<Pick<Row, 'batch' | 'batches' | 'phase' | 
   task: EntityId;
   number: string;
   title: Md;
-  /** What of its budget is used, `PR 2/≤3`; of one that has not begun what there is. */
+  /** What of its budget is used, `PR 2/≤3`; of one that has not begun what there is, of one that is done what its last record says. */
   budget?: string;
   /** Of a task that is done. */
   closedAt?: Time;
@@ -49,8 +49,8 @@ export interface Lane {
 
 /** A task and what is known of it. */
 interface Reading { card: Card; is: Record<Column, boolean> }
-/** What the tasks of a project are read for. `near`: the stage it is at, `koine/0.4/`. */
-interface Place { project: ProjectId; near: string; today: Day }
+/** What the tasks of a project are read for. */
+interface Place { project: ProjectId; today: Day }
 /** The place of each task on the list of what waits for the owner, the longest first. */
 type Turns = ReadonlyMap<EntityId, number>;
 
@@ -69,9 +69,8 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
   const turns = new Map(todosOf(atlas, live).mine.flatMap((t, i) => t.tasks.map((id): [EntityId, number] => [id, i])).reverse());
   return ACTIVE_PROJECTS.flatMap((project): Lane[] => {
     const own = stages.filter(s => s.project === project);
-    const switched = atlas.core.ledger?.switched.find(s => s.project === project);
-    const stage = switched?.stage ?? atlas.getAs(atlas.getAs(project, 'project')?.currentVersion, 'version')?.version;
-    const at: Place = { project, near: `${project}/${stage}/`, today };
+    const switched = atlas.core.ledger?.switched.some(s => s.project === project) ?? false;
+    const stage = stageAt(atlas, project), at: Place = { project, today };
     const readings = own.length > 0 ? ofLedger(atlas, live, at, own, turns) : ofBundle(atlas, live, at, turns);
     const columns: Lane['columns'] = { start: [], active: [], yours: [], blocked: [], done: [] };
     for (const r of inTurn(readings, turns)) {
@@ -87,7 +86,7 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
     if (rest.length === 0 && COLUMNS.every(c => columns[c].length === 0)) return [];
     const asks = (id: EntityId) => own.some(s => ['answer', 'authorize'].includes(s.next.tasks.get(id)?.step.kind ?? ''));
     const later = { count: rest.length, asked: rest.filter(r => asks(r.card.task)).length, versions: own.map(s => `${project}@${s.stage}`) };
-    return [{ project, stage, switched: switched !== undefined, columns, ...(own.length > 0 ? { later } : {}) }];
+    return [{ project, stage, switched, columns, ...(own.length > 0 ? { later } : {}) }];
   });
 }
 
@@ -114,10 +113,10 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     const pending = !row && x?.start === 'pending';
     const budget = s && budgetOf(s, id);
     // Of one that has not begun there is nothing used to speak of, only what there is.
-    const has = budget && (row || pending || budget.limit === undefined ? budget : { ...budget, used: undefined });
+    const has = budget && (row || pending || closedAt || budget.limit === undefined ? budget : { ...budget, used: undefined });
     return {
       card: {
-        task: id, number: numberOf(id, at), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && asked ? { waits: asked } : {}),
+        task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && asked ? { waits: asked } : {}),
         ...(pending ? { phase: '等开工记录合并' } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
       },
       is: {
@@ -129,7 +128,9 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
   // Of every stage: the one before may have closed its last task today.
   const closed = Object.keys(tasks).filter(id => tasks[id].closed && id.startsWith(`${at.project}/`)).flatMap(id => {
     const when = closedAt(atlas, live, id);
-    return when && dayOf(when) === at.today ? [reading(id, tasks[id], undefined, when)] : [];
+    // What it used the closing record says: until the bundle has that, the figure would be the one of the batch before.
+    const stage = closingRecord(atlas, id)?.addedAt === when ? stages.find(s => id.startsWith(`${s.project}/${s.stage}/`)) : undefined;
+    return when && dayOf(when) === at.today ? [reading(id, tasks[id], stage, when)] : [];
   });
   // One the bundle's plan does not have yet is known by its events, as soon as its start is proposed.
   const unplanned = (s: StageSteps) => Object.keys(tasks).filter(id => id.startsWith(`${s.project}/${s.stage}/`) && !s.next.tasks.has(id) && tasks[id].start === 'pending');
@@ -169,7 +170,7 @@ function ofBundle(atlas: Atlas, live: BoardLive, at: Place, turns: Turns): Readi
     const waits = naming.length > 0 ? `你回答 ${naming.map(d => d.id).join('、')}` : done ? undefined : prompts.get(t.id)?.whom;
     return [{
       card: {
-        task: t.id, number: numberOf(t.id, at), title: t.title,
+        task: t.id, number: numberOf(atlas, at.project, t.id), title: t.title,
         ...(waits ? { waits } : {}), ...(done ? { closedAt: when } : {}),
       },
       is: { done, yours: turns.has(t.id), blocked, active: begun, start: false },
@@ -179,6 +180,3 @@ function ofBundle(atlas: Atlas, live: BoardLive, at: Place, turns: Turns): Readi
 
 /** How many of the cards in one place are drawn until the reader asks for the others: of more than three in a cell of the table two; on a phone all, but of more than two that can begin one. */
 export const firstOf = (column: Column, cards: number, phone: boolean): number => (phone ? (column === 'start' && cards > 2 ? 1 : cards) : cards > 3 ? 2 : cards);
-
-/** As the overview has it: without the project, and without the stage the project is at. */
-const numberOf = (id: EntityId, { project, near }: Place): string => id.slice(id.startsWith(near) ? near.length : project.length + 1);

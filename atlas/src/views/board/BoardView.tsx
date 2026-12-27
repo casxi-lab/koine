@@ -93,9 +93,14 @@ function Table({ lanes }: { lanes: Lane[] }) {
   const head = 'sticky top-[var(--nav-h)] z-[11] border-b border-line bg-wash px-2.5 py-2 text-left align-top first:rounded-tl-xl first:pl-4 last:rounded-tr-xl';
   return (
     <>
-      <p className="mb-2 flex justify-end gap-x-3 text-[11px] text-ink-3" data-testid="board-legend">
-        {TONES.map(([key, word, colour]) => <span key={key} className="flex items-center gap-1"><span aria-hidden className="size-1.5 rounded-full" style={{ background: colour }} />{word}</span>)}
-      </p>
+      <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-2">
+        {COLUMNS.map(c => (
+          <span key={c} className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5" data-total={c}><Dot column={c} />{NAME[c]} <b className="tabular font-semibold text-ink-1">{totalOf(lanes, c)}</b></span>
+        ))}
+        <p className="ml-auto flex gap-x-3 text-[11px] text-ink-3" data-testid="board-legend">
+          {TONES.map(([key, word, colour]) => <span key={key} className="flex items-center gap-1"><span aria-hidden className="size-1.5 rounded-full" style={{ background: colour }} />{word}</span>)}
+        </p>
+      </div>
       <div className="rounded-xl border border-line bg-surface">
         <table className="w-full table-fixed border-separate border-spacing-0" data-testid="board-table">
           <caption className="sr-only">每个项目的任务，照现在的情况分列</caption>

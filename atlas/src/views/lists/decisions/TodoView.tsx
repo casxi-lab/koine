@@ -5,7 +5,7 @@
 // 决定清单 (./DecisionsView.tsx, /decisions/list), whose filters were in this page's address before: an address that has
 // them goes there. The page is of now: on a past day it says so and leads to the list as it was that day.
 
-import { ChevronDown, ChevronRight, ChevronUp, Copy, ListOrdered } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Copy, ListOrdered, Play } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { noteOf } from '@/board/alerts';
@@ -28,7 +28,7 @@ import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { relativeTime } from '@/views/overview/model';
 import { useNow } from '@/views/overview/states';
-import { TodoList, usePart } from '@/views/overview/Todos';
+import { ICON, TodoList, usePart } from '@/views/overview/Todos';
 import { HIT } from '@/views/task/ui';
 
 /** Of the questions that can wait, of which there is no bound, so many are drawn until the reader asks for the rest. */
@@ -90,7 +90,11 @@ function Now() {
       <div data-testid="asks">
         <Section title="现在等你的" count={owing(atlas, live)} description={noteOf(live, now)}>
           <p className="mb-3 flex flex-wrap gap-1.5 text-[12px] text-ink-2" data-testid="needs">
-            {NEEDS.map(n => <span key={n} data-need-count={n} className="rounded-md border border-line bg-surface px-2 py-0.5">{NEED[n]} <b className="tabular font-semibold text-ink-1">{mine.filter(t => t.need === n).length}</b></span>)}
+            {NEEDS.map(n => {
+              const Icon = ICON[n];
+              return <span key={n} data-need-count={n} className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-0.5"><Icon aria-hidden className="size-3.5" />{NEED[n]} <b className="tabular font-semibold text-ink-1">{mine.filter(t => t.need === n).length}</b></span>;
+            })}
+            {lead.length > 0 && <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-2 py-0.5"><Play aria-hidden className="size-3.5" />{leadText(lead)} · 由项目会话做</span>}
           </p>
           {target && !there && <p className="mb-3 text-[13px] text-ink-2" data-cell="gone">链接里的 {atlas.get(target) ? <EntityLink id={target}>{target}</EntityLink> : target} 现在没有在等你。</p>}
           {mine.length > 0 ? (
