@@ -13,7 +13,7 @@ O-11	2	desktop/calc/tests/history.rs	a_command_of_an_entry_says_why_it_cannot_ru
 O-12	2	desktop/calc/tests/history.rs	a_value_that_is_reused_without_its_conditions_names_them
 O-13	2	desktop/calc/tests/history.rs	what_is_typed_with_an_entry_selected_goes_on_in_the_line（打字）、desktop/calc/src/app/clipboard_tests.rs 的 pair_05_history_entry_to_formula（粘贴）
 O-14	2	desktop/calc/tests/history.rs	a_page_leaves_the_selection_and_down_selects_the_first_entry_in_view、the_menu_of_the_selected_entry_has_its_commands_and_its_scroll_items_leave_it
-O-15	2	desktop/calc/tests/history.rs	keys_of_an_entry_do_the_same_in_one_round_as_in_rounds_of_their_own（216 个序列）、keys_that_edit_or_move_the_focus_do_the_same_in_one_round（Ctrl+]、Ctrl+[；读法表里后接 Enter 的两例以后接 Backspace 的代，由同一处推迟）、keys_right_behind_execute_find_the_history_with_its_entry；做不到相同的写在功能页
+O-15	2	desktop/calc/tests/history.rs	keys_of_an_entry_do_the_same_in_one_round_as_in_rounds_of_their_own（216 个序列，两个起点共 432 步；在 kosmo@ad6c2252 上第 52 步起提交都被拒、第 282 步起历史不足 3 条，以批 3 的 PR 改好的同名用例为准）、keys_that_edit_or_move_the_focus_do_the_same_in_one_round（Ctrl+]、Ctrl+[；读法表里后接 Enter 的两例以后接 Backspace 的代，由同一处推迟）、keys_right_behind_execute_find_the_history_with_its_entry；做不到相同的写在功能页
 S-01	2	desktop/kosmo/tests/scripts/history-reuse.script	全文，期望的记录在 tests/data
 S-02	2	desktop/kosmo/tests/scripts/history-undo.script	全文，期望的记录在 tests/data
 S-03	2	desktop/kosmo/tests/history_call_relations.rs	全文
