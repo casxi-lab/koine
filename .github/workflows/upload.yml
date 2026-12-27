@@ -7,8 +7,8 @@
 #   提交只写进本次的检出，不推送；私有仓库不读，所以数据包比线上的略小。
 # - pace：atlas/deploy/measure_pace.py 在限 0.5 核、512 MiB 而且写盘每秒 3 MiB 的容器里，连着分份上传 36 次与现在一样大的数据包，同时
 #   成批地发 GitHub 的投递。有投递不是 10 秒内的 202、容器的内存超过上限或照后三分之二的走势到第 200 次会超过，即失败；各样分开
-#   报。手动触发时填了 pace 一栏，就只跑这个作业，栏里的话接在它的命令后面（不上传的对照、只试一种改法、换写速）；ledger 一栏另给它
-#   一份真的台账。
+#   报。手动触发时填了 pace 一栏，就只跑这个作业，栏里的话接在它的命令后面（不上传的对照、只试一种改法、换写速、改限每秒写几次）；
+#   ledger 一栏另给它一份真的台账。
 # - site：只在手动触发时运行。atlas/deploy/measure_site.py 把 main 上最后 5 次合并逐次当作 GitHub 的投递发给本机的服务端，
 #   量到开着的看板页显示那次合并为止，分段打印用时。读数只作参考，不判过不过；推送程序自己从 GitHub 克隆公开仓库。
 # 只读：检出不留凭据，公开的实现仓库不带凭据克隆。action 按完整提交 SHA 钉住，注释写版本。
@@ -35,6 +35,7 @@ on:
       - atlas/deploy/atlas_server/inbound.py
       - atlas/deploy/atlas_server/patch.py
       - atlas/deploy/atlas_server/store.py
+      - atlas/deploy/atlas_server/turns.py
       - atlas/deploy/measure_upload.py
       - atlas/deploy/measure_page.py
       - atlas/deploy/measure_pace.py

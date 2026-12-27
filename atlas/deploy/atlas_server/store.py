@@ -36,7 +36,7 @@ import time
 import zlib
 from pathlib import Path
 
-from . import patch
+from . import patch, turns
 from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, is_json_start, parse_manifest, reading,
                      unpack)
 
@@ -51,6 +51,11 @@ MAX_ERROR = 500
 GZIP_MIN = 1024
 GZIP_LARGE = 1 << 20  # above it the fast level: the slow one takes four times as long for a fifth less
 STEPS = 8 << 20  # bytes of patches kept in memory for the pages
+PIECE = 1 << 20  # bytes of a new file that are flushed at once: a third of a second on a disk that writes 3 MiB a second
+if turns.TRY == "old":  # TEMPORARY
+    PIECE = 1 << 40
+elif "ATLAS_TRY_PIECE" in os.environ:  # TEMPORARY
+    PIECE = int(os.environ["ATLAS_TRY_PIECE"]) << 20
 
 
 def now_iso(at=None):
@@ -193,29 +198,51 @@ class _Copied:
         return bytes(self.kept + self.out.flush()) if self.out is not None else b""
 
 
+class _Flushed:
+    """An open file that goes to the disk a piece at a time, each when it is this one's turn (turns.py)."""
+
+    def __init__(self, file, turn):
+        self.file, self.turn, self.new = file, turn, 0
+
+    def write(self, data):
+        """`data` has PIECE bytes at most, so there are never two pieces to flush."""
+        self.file.write(data)
+        self.new += len(data)
+        if self.new >= PIECE:
+            self.flush()
+
+    def flush(self):
+        self.turn.after()
+        self.file.flush()
+        os.fsync(self.file.fileno())
+        self.new = 0
+
+
 class _Written:
     """What a new file is written through: the file, its compressed copy, and the digest of it."""
 
-    def __init__(self, out, beside, size):
-        self.out, self.beside, self.packed = out, beside, zlib.compressobj(_level(size), zlib.DEFLATED, 31)
+    def __init__(self, out, beside, size, turn):
+        self.out, self.beside, self.packed = _Flushed(out, turn), _Flushed(beside, turn), zlib.compressobj(_level(size), zlib.DEFLATED, 31)
         self.digest, self.size, self.first, self.gzipped = hashlib.sha256(), 0, b"", False
 
     def write(self, data):
         self.first = self.first or bytes(data[:1])
         self.size += len(data)
-        self.digest.update(data)
-        self.out.write(data)
-        self.beside.write(self.packed.compress(data))
+        whole = memoryview(data)
+        for at in range(0, len(whole), PIECE):
+            piece = whole[at:at + PIECE]
+            self.digest.update(piece)
+            self.out.write(piece)
+            self.beside.write(self.packed.compress(piece))
 
     def end(self):
         self.beside.write(self.packed.flush())
         for file in (self.out, self.beside):
             file.flush()
-            os.fsync(file.fileno())
 
 
 @contextlib.contextmanager
-def _new_file(path, listed):
+def _new_file(path, listed, turn):
     """A new file at `path`, to be written in the block, and its compressed copy at once, so that it need not be read again;
     `gzipped` says afterwards whether that is kept. Nothing of the two stays when they are not what the manifest says
     (`listed`: size and SHA-256), a 422, or when anything raises."""
@@ -223,7 +250,7 @@ def _new_file(path, listed):
     beside = path.with_name(path.name + ".gz")
     try:
         with open(path, "xb") as out, open(beside, "xb") as packed:
-            file = _Written(out, packed, listed[0])
+            file = _Written(out, packed, listed[0], turn)
             yield file
             file.end()
         if (file.size, file.digest.hexdigest()) != listed:
@@ -248,10 +275,10 @@ class _Part:
 class Store:
     """The bundles and the pusher's report. `on_change`, when set, is called without arguments after another
     bundle became current or a report was stored, on the thread that did it; an error in it is only logged.
-    `now`: the time of day in seconds."""
+    `now`: the time of day in seconds. `turn`: the turns.Turns of those who write to the same volume."""
 
-    def __init__(self, root, schema=SCHEMA, keep=KEEP_PREVIOUS, limits=None, now=time.time):
-        self.root = Path(root)
+    def __init__(self, root, schema=SCHEMA, keep=KEEP_PREVIOUS, limits=None, now=time.time, turn=None):
+        self.root, self.turn = Path(root), turn or turns.Turns()
         self.on_change = None
         self.schema, self.keep, self.limits, self.now = schema, keep, limits or {}, now
         self.bundles = self.root / "bundles"
@@ -459,16 +486,14 @@ class Store:
         gzipped = sorted(name for name, gzipped in part.files.items() if gzipped)
         return 201, {"stored": self._put(part.path, manifest, sha, gzipped, generator)}, *counts
 
-    @staticmethod
-    def _whole(part, name, listed, file):
-        with _new_file(part.path / name, listed) as out:
+    def _whole(self, part, name, listed, file):
+        with _new_file(part.path / name, listed, self.turn) as out:
             shutil.copyfileobj(file, out, CHUNK)
             if not is_json_start(out.first):
                 raise Refused(400, f"{name} is not JSON")
         part.files[name] = out.gzipped
 
-    @staticmethod
-    def _patched(part, name, listed, file, size, cur):
+    def _patched(self, part, name, listed, file, size, cur):
         """Make the file `name` of the patch `file` of `size` bytes and of the current bundle's file, a piece at a time."""
         line = file.readline(patch.MAX_HEAD + 1)
         head = patch.head(line)
@@ -483,7 +508,7 @@ class Store:
         except FileNotFoundError:
             raise Refused(422, f"the stored {name} is gone") from None
         copied = _Copied(line, file)
-        with old, _new_file(part.path / name, listed) as out:
+        with old, _new_file(part.path / name, listed, self.turn) as out:
             patch.apply(head, old, copied, out)
         part.files[name] = out.gzipped
         part.steps.add(name, head.old[1], copied.step())

@@ -35,6 +35,7 @@ from typing import NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
 from .bundle import Refused
+from .turns import Turns
 
 FILE = "inbound.sqlite3"
 HOOK = "/github"
@@ -372,11 +373,13 @@ class Runs:
     tried again every RETRY seconds.
 
     A commit is on the disk when it returns (`synchronous=FULL`, not NORMAL): a delivery answered 202 is not sent
-    again, and a cursor that went back after a power cut would hide the rows that then get the same numbers.
+    again, and a cursor that went back after a power cut would hide the rows that then get the same numbers. `turn`: the
+    turns.Turns of those who write to the same volume; an upload lets the commits go first.
     """
 
-    def __init__(self, path, now=time.time, clock=time.monotonic, log=None, wait_hook=None, waiter=None):
+    def __init__(self, path, now=time.time, clock=time.monotonic, log=None, wait_hook=None, waiter=None, turn=None):
         self.path = Path(path)
+        self.turn = turn or Turns()
         self.now = now
         self.clock = clock
         self.log = log or (lambda line: None)
@@ -434,7 +437,7 @@ class Runs:
 
     @contextlib.contextmanager
     def _change(self):
-        with self._cond:
+        with self.turn.first(), self._cond:
             self._usable()
             change = _Change(self._db, self._cursor, int(self.now()))
             try:
@@ -773,16 +776,16 @@ class Inbound:
         return self.runs.wait(table, None if after is None else int(after), kinds, int(timeout))
 
 
-def open_inbound(data, repos=None, secret=None, tokens=(), log=None):
+def open_inbound(data, repos=None, secret=None, tokens=(), log=None, turn=None):
     """The run table in the data directory with the options of `serve`; `tokens`: the server's others, which the
-    secret must differ from."""
+    secret must differ from; `turn`: as of Runs."""
     if secret is not None and repos is None:
         raise SystemExit("--hooks-secret-file needs --hooks-repos")
     if secret is not None and secret in tokens:
         raise SystemExit("the hooks secret must differ from the upload token and the ledger token")
     repos = parse_repos(repos) if repos is not None else None
     quiet = Quiet(log or (lambda line: None))
-    return Inbound(Runs(Path(data) / FILE, log=quiet), repos, secret, quiet)
+    return Inbound(Runs(Path(data) / FILE, log=quiet, turn=turn), repos, secret, quiet)
 
 
 class UploadPaths:

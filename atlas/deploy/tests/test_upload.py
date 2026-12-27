@@ -437,7 +437,7 @@ class MeasureTest(unittest.TestCase):
         """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
         class Here(measure_site.Local):
             def read(self):
-                return measure_pace.Reading(1, 2, 3, 4, [5])
+                return measure_pace.Reading(1, 2, 3, 4, [5], 6)
 
         said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", "--pause", "0.1", *given, "image"])
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(measure_pace, "REST", 0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
@@ -461,7 +461,7 @@ class MeasureTest(unittest.TestCase):
     def test_what_the_pace_is_judged_by(self):
         def judged(container, deliveries=((202, 9.9),)):
             with contextlib.redirect_stderr(io.StringIO()) as said:
-                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container],
+                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, [], 1) for mib in container],
                                            [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], 170)
             return wrong, said.getvalue()
 

@@ -224,6 +224,10 @@ and its default below, and `.atlas-meta.json`), `state.json` (`{"current": id, "
 put together and checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`. What is the same
 in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in
 place. Where a link cannot be made the file is copied, which takes more room.
+What is written to a disk stands in one queue there, and a delivery of GitHub's is answered once its commit is on the disk. So an upload in
+parts writes a file 1 MiB at a time, each flushed before the next, and before each lets the commits through that wait
+(`atlas_server/turns.py`); behind all of `core.json` they would wait longer than GitHub does. A commit never waits for the upload, and the
+upload only for those that are there when it asks, 2 seconds at most.
 `seq` goes up by one with every switch, one back to an older bundle too; each bundle's `.atlas-meta.json` has its own as well, so
 that a `state.json` without it, which an older server writes, goes on from the highest of those, and from 0 when none has one.
 
@@ -1670,8 +1674,9 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
   delivery has no 202 within 10 seconds, when the container has more memory than it may, and when it would by the line through its readings
   after 200 uploads, and says each by itself. A manual run with something in the field `pace` runs this one alone, with that as further
   options: `--still SECONDS` does the same without the uploads, `--env NAME=VALUE` tries one setting of the container, `--write` another
-  speed of the disk, and `--loads`, `--compare` and `--pages` each add some of what the real server has to do; the field `ledger` adds a
-  ledger with the events of the branch `ledger`.
+  speed of the disk, `--writes N` one that writes N times a second, more like a disk on which every flush is slow, and `--loads`,
+  `--compare` and `--pages` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the
+  branch `ledger`.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

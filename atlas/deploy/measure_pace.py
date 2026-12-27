@@ -30,17 +30,21 @@ The server of that day had more to do than this. Each of these adds one thing of
 
 The container has half a processor and 512 MiB, without swap, and may write `--write` MiB a second to the disk its /data is on
 (docker's --device-write-bps, which is wbps in io.max of cgroup v2). On that day it was 1 to 3 MB a second at worst, and 10 or
-more otherwise. The limit holds for files written through the page cache too, as the server writes them: with cgroup v2, and on a
-file system that keeps account of who wrote a page (ext4, as GitHub's runners have it; btrfs, xfs), what is written back later or
-by fsync counts for the cgroup that wrote it. To be sure, some MiB are written so and flushed before anything else, and unless
-that takes as long as the limit says, nothing is measured. What waits for the disk stands in one queue: a delivery, which is
-answered once it is on the disk, waits for the megabytes of an upload before it, as on a disk that is slow by itself.
+more otherwise. With `--writes N` it may instead write N times a second, however much each time (--device-write-iops, wiops): that
+is more like a disk on which every flush is slow, and there it costs to flush often. The limit holds for files written through the
+page cache too, as the server writes them: with cgroup v2, and on a file system that keeps account of who wrote a page (ext4, as
+GitHub's runners have it; btrfs, xfs), what is written back later or by fsync counts for the cgroup that wrote it. (What the file
+system writes to its own journal then does not.) To be sure, some MiB are written so and flushed before anything else, or some KB
+again and again, each flushed, and unless that takes as long as the limit says, nothing is measured. What waits for the disk
+stands in one queue: a delivery, which is answered once it is on the disk, waits for the megabytes of an upload before it, as on a
+disk that is slow by itself.
 
 The rows are one for each upload, read when it is over: the seconds from its first request to the answer, what the container has
 written since its start, the server's anonymous memory (RssAnon), the container's (memory.current less inactive_file, the page
 cache that can be had back: what `kubectl top` shows), the deliveries that ended since the last row, and how many anonymous
-mappings have BLOCK or more resident, and how much they have together. The deliveries, one by one, are in <rows>-deliveries.tsv, by
-the same clock (at_s). At the end it prints the largest twenty of the mappings.
+mappings have BLOCK or more resident, and how much they have together, and how many times the container has written. The
+deliveries, one by one, are in <rows>-deliveries.tsv, by the same clock (at_s). At the end it prints the largest twenty of the
+mappings.
 
 It goes on to the end whatever happens, unless the server is gone, and then fails for each of these by itself:
 
@@ -104,31 +108,33 @@ FIRST = "a" * 40  # the commit the elements are made with; each bundle has anoth
 GENERATOR = "1" * 40
 STAMP = "%Y-%m-%dT%H:%M:%SZ"
 COLUMNS = ["n", "patches", "at_s", "seconds", "body", "written_mib", "anon_mib", "container_mib", "threads", "deliveries", "not_202", "slowest_s",
-           "blocks", "blocks_mib"]
+           "blocks", "blocks_mib", "writes"]
 MAPPING = re.compile(r"([0-9a-f]+)-([0-9a-f]+) \S+ \S+ \S+ (\d+) *(.*)")  # the first line of each in /proc/<pid>/smaps
-# Writes as many MiB as it is told, as the server does, and prints the seconds until they are on the disk.
+# Writes, as the server does, so many times so many bytes, flushed once or each time, and prints the seconds until all is on the disk.
 PROBE = """
 import os, sys, time
-data, began = os.urandom(1 << 20), time.monotonic()
-with open("/data/.probe", "xb") as out:
-    for _ in range(int(sys.argv[1])):
+times, size, each = map(int, sys.argv[1:])
+data, began = os.urandom(size), time.monotonic()
+with open("/data/.probe", "xb", buffering=0) as out:
+    for n in range(1, times + 1):
         out.write(data)
-    out.flush()
-    os.fsync(out.fileno())
+        if each or n == times:
+            os.fsync(out.fileno())
 print(time.monotonic() - began)
 os.unlink("/data/.probe")
 """
 
-Reading = collections.namedtuple("Reading", "anon container threads written blocks")
+Reading = collections.namedtuple("Reading", "anon container threads written blocks writes")
 Delivery = collections.namedtuple("Delivery", "at burst event bytes status seconds")
 
 
 class Slow(Container):
-    """The server in a container that writes no more than `rate` bytes a second to the disk of its /data, with a Ledger or without.
-    What is read of it is read on the host: `docker exec` would write to the same disk, and be part of what is measured."""
+    """The server in a container that writes no more than `limit` a second to the disk of its /data, bytes ("wbps") or times ("wiops")
+    as `what` says, with a Ledger or without. What is read of it is read on the host: `docker exec` would write to the same disk, and
+    be part of what is measured."""
 
-    def __init__(self, engine, image, token_file, hooks, rate, env, ledger=None):
-        self.engine, self.rate = engine, rate
+    def __init__(self, engine, image, token_file, hooks, what, limit, env, ledger=None):
+        self.engine, self.what, self.limit = engine, what, limit
         at = self.run("run", "--rm", "--entrypoint", "python3", image, "-c", "import os; at = os.stat('/data').st_dev; print(f'{os.major(at)}:{os.minor(at)}')")
         disk = Path("/sys/dev/block", at).resolve(strict=True)
         if (disk / "partition").exists():  # the kernel limits whole disks alone
@@ -137,26 +143,29 @@ class Slow(Container):
         variables = itertools.chain(*(("--env", one) for one in env))
         more = {"arguments": ledger.arguments, "network": ledger.postgres} if ledger else {}
         super().__init__(engine, image, token_file, hooks,
-                         ["--device-write-bps", f"{self.disk}:{rate}", *variables, *(ledger.options if ledger else ())], **more)
+                         [f"--device-write-{'bps' if what == 'wbps' else 'iops'}", f"{self.disk}:{limit}", *variables, *(ledger.options if ledger else ())], **more)
         self.cgroup = Path("/sys/fs/cgroup" + Path(f"/proc/{self.pid}/cgroup").read_text().strip().removeprefix("0::"))
 
     def check(self):
         """Raise unless what is written through the page cache is as slow as it is to be."""
-        limits, size = (self.cgroup / "io.max").read_text().strip(), max(1, 4 * self.rate // MIB)
-        speed = size * MIB / float(self.run("exec", self.name, "python3", "-c", PROBE, str(size)))
-        print(f"{self.disk}, {limits or 'without a limit'}: {size} MiB written and flushed at {speed / MIB:.2f} MiB a second", file=sys.stderr)
-        if f"wbps={self.rate}" not in limits or not 0.5 < speed / self.rate < 1.5:
+        limits = (self.cgroup / "io.max").read_text().strip()
+        # A flush may take the disk more than one write.
+        times, size, each, least = (max(1, 4 * self.limit // MIB), MIB, 0, 0.5) if self.what == "wbps" else (4 * self.limit, 4096, 1, 0.25)
+        speed = times / float(self.run("exec", self.name, "python3", "-c", PROBE, str(times), str(size), str(each)))
+        says = f"{times} MiB written and flushed at {speed:.2f} MiB a second" if self.what == "wbps" else f"{times} times 4 KiB written and flushed at {speed:.0f} a second"
+        print(f"{self.disk}, {limits or 'without a limit'}: {says}", file=sys.stderr)
+        if f"{self.what}={self.limit}" not in limits.split() or not least < speed * (size if self.what == "wbps" else 1) / self.limit < 1.5:
             raise RuntimeError("the container does not write as slowly as it is to")
 
     def read(self):
-        memory, written = dict(line.split() for line in (self.cgroup / "memory.stat").read_text().splitlines()), 0
+        memory, wrote = dict(line.split() for line in (self.cgroup / "memory.stat").read_text().splitlines()), {}
         for line in (self.cgroup / "io.stat").read_text().splitlines():
             device, *counts = line.split()
             if device == self.device:
-                written = int(dict(count.split("=") for count in counts)["wbytes"])
+                wrote = dict(count.split("=") for count in counts)
         container = int((self.cgroup / "memory.current").read_text()) - int(memory["inactive_file"])
         blocks = [resident for _, _, _, resident in self.mappings() if resident >= BLOCK]
-        return Reading(self.memory("RssAnon"), container, self.status("Threads"), written, blocks)
+        return Reading(self.memory("RssAnon"), container, self.status("Threads"), int(wrote.get("wbytes", 0)), blocks, int(wrote.get("wios", 0)))
 
     def mappings(self):
         """Its anonymous mappings, those with the most resident first: (what it is, start, size, resident)."""
@@ -418,7 +427,7 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
             upload = [f"{begins[0] - began:.1f}", f"{ends[-1] - begins[0]:.1f}", sum(sizes)]
         show(n, patches, *upload, *(f"{size / MIB:.1f}" for size in (now.written, now.anon, now.container)), now.threads,
              len(sent), sum(one.status != 202 for one in sent), f"{max((one.seconds for one in sent), default=0):.1f}",
-             len(now.blocks), f"{sum(now.blocks) / MIB:.1f}")
+             len(now.blocks), f"{sum(now.blocks) / MIB:.1f}", now.writes)
         return now
 
     show(*COLUMNS)
@@ -500,7 +509,9 @@ def options(argv=None):
     ap.add_argument("--work", required=True, type=Path, help="a new directory, for all it writes: some 400 MB, better on another disk than the volume")
     ap.add_argument("--out", required=True, type=Path, help="the rows, as TSV")
     ap.add_argument("--count", type=int, default=36, help="how many uploads after the first")
-    ap.add_argument("--write", type=float, default=3, help="MiB a second the container may write")
+    limit = ap.add_mutually_exclusive_group()
+    limit.add_argument("--write", type=float, default=3, help="MiB a second the container may write")
+    limit.add_argument("--writes", type=int, metavar="N", help="times a second it may write, without a limit for the bytes")
     ap.add_argument("--pause", type=float, default=5, help="seconds from one burst of deliveries to the next at least, and a third of the most")
     ap.add_argument("--still", type=float, metavar="SECONDS", help="upload nothing after the first, for so long, with as many rows")
     ap.add_argument("--ledger", type=Path, metavar="EVENTS", help="with a ledger: the directory `events` of koine's branch `ledger`")
@@ -528,7 +539,7 @@ def main(argv=None):
         file.chmod(0o644)  # readable by the image's uid
     bundles = Bundles(Sample(args.scale), work)
     ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
-    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), int(args.write * MIB), args.env, ledger)
+    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), *(("wiops", args.writes) if args.writes else ("wbps", int(args.write * MIB))), args.env, ledger)
     wrong = ["it did not come to its end"]
     try:
         server.check()
