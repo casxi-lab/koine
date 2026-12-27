@@ -1,0 +1,61 @@
+no	part	field	type	limit	source	use	new
+1	report	v	整数	1 或 2	-	格式的版本；1 是现在的 42 个字段，2 是本表	改
+2	report	at	时刻	UTC，到秒	采集程序的时钟	这一轮读完的时刻	-
+3	report	accounts	列表	至多 9 项	-	各账号	-
+4	report	sessions	列表	至多 200 项	-	各会话	-
+5	report	heavy	对象或空	-	-	重任务槽与内存；读不到时为空，页面写“没有读数”	-
+6	report	questions	列表	至多 20 项	-	镜像的提问；第 3 批之前总是空列表	-
+7	report	antigravity	列表	至多 4 项	-	Antigravity 的各账号；配置里没有写就是空列表	新
+8	account	name	文字	只认“账号 1”到“账号 9”	本机的配置（不入库）	中性短名；目录名与邮箱不上传	-
+9	account	short	文字或空	1–20 个 ASCII 字母、数字、空格、连字符或下划线，头尾是字母或数字；最后一段是常见域名后缀的拒收；采集另查：标点归一之后含有某个账号目录名或 Antigravity 账号邮箱的拒收	本机的配置（不入库）	短名；写在“账号 1”后面。只给登录之后的页面，不落盘、不进日志	新
+10	account	read	枚举	ok、failed	会话清单命令的结果	这个账号读没读出来	-
+11	account	week	数或空	0–1000，至多 1 位小数	claude-usage 的本机库	每周窗口已用的百分比；没有读数为空，不写 0	-
+12	account	resets	时刻或空	UTC，到分	同上	每周窗口何时重置	-
+13	account	usageAt	时刻或空	UTC，到秒	同上	这个用量读数的时刻	-
+14	account	usageWhy	枚举或空	expired、unreadable、old、none	同上	没有读数的原因	-
+15	account	lastWeek	数或空	0–1000，至多 1 位小数	claude-usage 的本机库	读不到时，上一次读到的百分比；读到时为空	新
+16	account	lastAt	时刻或空	UTC，到秒	同上	上一次读到的时刻；读到时为空	新
+17	account	hours	列表或空	恰好 49 项，每项为数或空，同 week	同上	usageAt 之前 48、47……0 小时的已用百分比，画过去两天的线、算速度；那一刻之前 90 分钟没有存过读数的为空，现在读不到时整个为空	新
+18	antigravity	name	文字	只认“Antigravity 1”到“Antigravity 4”	本机的配置（不入库）	中性短名；库里的账号键含邮箱，不上传	新
+19	antigravity	short	文字或空	同 account.short	同上	短名	新
+20	antigravity	at	时刻或空	UTC，到秒	claude-usage 的本机库	两组读数的时刻；没有读数为空	新
+21	antigravity	why	枚举或空	signed-out、closed、unreadable、old、none	同上	没有读数的原因：没有登录、App 没有开、读不出、太旧、从来没有	新
+22	antigravity	lastAt	时刻或空	UTC，到秒	同上	上一次读到的时刻；读到时为空	新
+23	antigravity	groups	列表	至多 2 项，id 不重复	-	两组模型	新
+24	antigravity.group	id	枚举	gemini、3p	claude-usage 的本机库	哪一组：Gemini；Claude 与 GPT	新
+25	antigravity.group	week	数或空	同 account.week	同上	每周额度已用的百分比；小于 0 的读数记 0	新
+26	antigravity.group	resets	时刻或空	UTC，到分	同上	每周额度何时重置；没有在用时为空（采集判，见额度清单）	新
+27	antigravity.group	five	数或空	同 account.week	同上	5 小时额度已用的百分比	新
+28	antigravity.group	fiveResets	时刻或空	UTC，到分	同上	5 小时额度何时重置；读数为 0 时为空	新
+29	antigravity.group	lastWeek	数或空	同 account.week	同上	读不到或没有登录时，上一次读到的百分比	新
+30	antigravity.group	hours	列表或空	同 account.hours	同上	同 account.hours	新
+31	session	id	文字	8 位十六进制	会话编号的前 8 位	认同一个会话，把提问对上会话	-
+32	session	account	文字	同 account.name	本机的配置	在哪个账号	-
+33	session	name	文字	遮盖之后至多 80 字	会话清单命令的 name	会话的标题，认任务与项目会话只凭它；起名的人可能写进私有仓库的事，所以遮盖后才上传，只在登录之后显示，不落盘、不进日志	-
+34	session	kind	枚举	interactive、background	同上的 kind	哪一种会话	-
+35	session	status	枚举	busy、waiting、idle、none	同上的 status	忙、停在提示上、空闲；none 为没有进程	-
+36	session	state	枚举或空	working、blocked、done、failed、stopped	同上的 state	只有后台会话有	-
+37	session	waitingFor	枚举或空	permission、input、sandbox、worker、dialog、other	同上的 waitingFor	停在哪一种提示上	-
+38	session	since	时刻或空	UTC，到秒	会话文件的 statusUpdatedAt，此后为采集程序看到变化的时刻	现在这个状态从何时起	-
+39	session	link	文字或空	session_ 加字母与数字，至多 64 字	会话文件的 bridgeSessionId	到 App 中该会话的链接；网址由页面拼	-
+40	heavy	slots	整数	0–99	heavy.sh --status --json	普通槽数	-
+41	heavy	short	整数	0–99	同上	短任务槽数	-
+42	heavy	held	列表	至多 99 项	同上	占着的槽	-
+43	heavy.held	slot	文字	1–2 位数字，或 s 加 1–2 位数字	同上	哪一个槽	-
+44	heavy.held	project	枚举或空	项目键	命令所在目录的一段	哪个项目在用；命令与路径不上传	-
+45	heavy.held	since	时刻	UTC，到秒	同上	从何时起	-
+46	heavy	queue	列表	至多 99 项	同上	排着的作业	-
+47	heavy.queue	project	枚举或空	项目键	同 heavy.held.project	哪个项目在排	-
+48	heavy.queue	need	整数	1–99	同上	要几个槽	-
+49	heavy.queue	short	是或否	-	同上	是不是短任务	-
+50	heavy.queue	since	时刻	UTC，到秒	同上	从何时起	-
+51	heavy	pressure	整数或空	1、2、4	同上的 memory	系统的内存压力	-
+52	heavy	swapMiB	整数或空	≥0	同上的 memory	交换区已用	-
+53	question	session	文字	同 session.id	hook 写下的文件	哪个会话在问	-
+54	question	at	时刻	UTC，到秒	该文件的修改时刻	何时问的	-
+55	question	items	列表	1–4 项	提问工具的 questions	一次问的几题	-
+56	question.item	question	文字	遮盖之后至多 2,000 字	同上	题面	-
+57	question.item	multi	是或否	-	同上的 multiSelect	能不能多选	-
+58	question.item	options	列表	至多 8 项	同上	选项	-
+59	question.option	label	文字	遮盖之后至多 200 字	同上	选项的名称	-
+60	question.option	description	文字	遮盖之后至多 1,000 字	同上	选项的说明	-
