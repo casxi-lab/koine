@@ -112,9 +112,9 @@ L110	粘贴	1+1\n2+2	Literal	rejected: Character('\n')@3	-	否	换行在中间�
 L111	粘贴	[1, 2]\r\n	Literal	rejected: Character('\r')@6	-	否	只在末尾有换行也整段拒绝，照任务行的字面
 L112	粘贴	[1, 2]	Literal	complete	[1, 2]	是	对照例：整段收下，算一次编辑、撤销一步
 L113	粘贴	[1, ]	Literal	incomplete: MissingOperand@4	-	否	文字的状态是未完成，所以粘贴被拒（PasteError::ReadBackFailed），当前行不变；逐键键入时照收
-L114	逐键键入	[{1|2}, 3]	Literal	complete	[1/2, 3]	是	逐键键入 [1/2, 3]，不按右键：逗号离开分母（RD-28，等答复）
-L115	逐键键入	[{1|2}]	Literal	complete	[1/2]	是	逐键键入 [1/2]：] 离开分母（RD-28，等答复）
-L116	逐键键入	{a: {1|2}}	Literal	complete	{a: 1/2}	是	逐键键入 {a: 1/2}：} 离开分母（RD-28，等答复）。外面一对花括号是记录，里面 {1|2} 是分式模板的记法
+L114	逐键键入	[{1|2}, 3]	Literal	complete	[1/2, 3]	是	逐键键入 [1/2, 3]，不按右键：逗号离开分母（RD-28、OD-U168）
+L115	逐键键入	[{1|2}]	Literal	complete	[1/2]	是	逐键键入 [1/2]：] 离开分母（RD-28、OD-U168）
+L116	逐键键入	{a: {1|2}}	Literal	complete	{a: 1/2}	是	逐键键入 {a: 1/2}：} 离开分母（RD-28、OD-U168）。外面一对花括号是记录，里面 {1|2} 是分式模板的记法
 L117	显示	list()	Literal	complete	-	是	显示文字从 Literal 读回，画成一次调用的样子，不改写成 []
 L118	显示	list(list(1, 2), list(3, 4))	Literal	complete	-	是	列表的列表；不画成矩阵
 L119	显示	tuple(5)	Literal	complete	-	是	-
@@ -126,4 +126,4 @@ L124	记录	{let	Literal	incomplete: MissingRelation@4, MissingRightBracket@4	-	
 L125	映射	{1: 1, t	Literal	incomplete: MissingRelation@8, MissingRightBracket@8	-	否	{1: 1, true: 2} 的开头；写到冒号还不是合法的键才照 L054
 L126	列表	[x, 1]	Input	invalid: UnexpectedToken@0..1	-	否	别的操作的输入，如 :diff x [x, 1]：Input 不收列表
 L127	记录	{a: 1}	Input	invalid: UnexpectedToken@0..1	-	否	同上
-L128	逐键键入	[{sqrt:2}]	Literal	complete	[sqrt(2)]	是	逐键键入 [sqrt(2]，不按右键：] 不关根式，越过它由 [ 接住（RD-28，等答复）
+L128	逐键键入	[{sqrt:2}]	Literal	complete	[sqrt(2)]	是	逐键键入 [sqrt(2]，不按右键：] 不关根式，越过它由 [ 接住（RD-28、OD-U168）
