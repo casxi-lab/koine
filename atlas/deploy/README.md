@@ -1323,7 +1323,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
       The log says `started: … accounts`, and the page says 采集程序还是旧的一版，不推算. To go forward, the same with the checkout's
       own `atlas/deploy` as the path; then the worktree can go.
-   3. The image, only after step 2: an older one refuses the new collector's reports, as above. Nothing on the volume is converted.
+   3. The image, only after step 2: an older one refuses the new collector's reports, as above. And only as long as the ledger has
+      no event it does not know (item 1). Nothing on the volume is converted.
 
 Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Their order: the image (item 1), 19, 16
 (the secret on the server), 15, 14, 16 (the webhook), 17, then the agent installed again with 18 (step 11 of

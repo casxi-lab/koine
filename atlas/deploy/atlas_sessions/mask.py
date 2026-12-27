@@ -81,7 +81,7 @@ def masker(directories, home, user, emails=()):
     `directories`: the accounts'. `home`, `user`: whose Mac it is. `emails`: Antigravity's accounts, for an address is
     also hidden where it stands with `-` for its signs."""
     places = {*directories, *map(os.path.realpath, directories)}
-    names = {os.path.basename(d) for d in directories}
+    names = {os.path.basename(d) for d in places}
     # What follows `.claude-` is an address too, with `-` for its other signs.
     addresses = {name.removeprefix(".claude-") for name in names if name.count("-") > 1} | set(map(_words, emails))
     # A directory of an account that the config does not name has an address in its name as well; in the name of a

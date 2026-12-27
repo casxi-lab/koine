@@ -969,6 +969,12 @@ class Mask(unittest.TestCase):
             link.symlink_to(real)
             self.assertEqual(masker([str(link)], self.HOME, "tester")(f"in {real}/x", 200), "in <账号目录>/x")
             self.assertEqual([tells(name, [str(link)], []) for name in ("elsewhere", "account", "other")], [True, True, False])
+            real, link = Path(tmp, ".claude-someone-example-org"), Path(tmp, ".claude-2")
+            real.mkdir()
+            link.symlink_to(real)
+            mask = masker([str(link)], self.HOME, "tester")
+            for text, said in (("someone-example-org 的会话", "<账号目录> 的会话"), ("Someone_Example.Org", "<已隐去>")):
+                self.assertEqual(mask(text, 200), said)
 
     def test_an_address_of_antigravity_without_its_signs(self):
         mask = masker([f"{self.HOME}/.claude"], self.HOME, "tester", ["jo.other@example.net"])

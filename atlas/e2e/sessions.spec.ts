@@ -111,6 +111,7 @@ for (const theme of ['light', 'dark'] as const) {
       await account(page, '账号 1').getByRole('button', { name: '走势：账号 1' }).tap();
       await expect(account(page, '账号 1').locator('svg[data-lane]')).toBeVisible();
       await expect(page.getByTestId('quota-legend')).toBeVisible();
+      await expect(account(page, 'Antigravity 1 gemini').getByRole('button')).toHaveAccessibleName(/^走势：Antigravity\s1\s·\snorth-\u20602（Gemini）$/);
     } else {
       await expect(page.locator('#quota svg[data-lane]')).toHaveCount(8);
       await expect(page.locator('#quota svg[data-lane="账号 1"]')).toHaveAccessibleName('账号 1 · alpha：照近 24 小时的速度，约今天 20:15 用完');
@@ -181,6 +182,17 @@ test('no reading, nobody signed in, as good as used up: each says so, and nothin
   else await expect(page.getByTestId('quota-many')).toContainText('没有读数的不算在内');
   await noSidewaysScroll(page);
   await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-alert-${info.project.name}.png`, fullPage: true, animations: 'disabled' });
+});
+
+test('with little to come a phone says at once how many accounts can be used until when', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide window has it beside the axis');
+  const report = published(2), none = { week: null, resets: null, usageAt: null, usageWhy: 'expired' as const, hours: null, lastWeek: null, lastAt: null };
+  await open(page, { ...report, accounts: report.accounts.map((a, i) => (i === 0 ? a : { ...a, ...none })), antigravity: [] });
+  await expect(page.getByTestId('quota-next').locator('li')).toHaveCount(2); // 账号 1 used up, and given anew
+  await expect(page.getByTestId('quota-next').getByRole('button')).toHaveCount(0);
+  await expect(page.getByTestId('quota-many').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('quota-many')).toContainText('别的号会用得更快，这里没有算');
+  await noSidewaysScroll(page);
 });
 
 test('the arrow keys and the pointer read the axis hour by hour', async ({ page, isMobile }) => {
