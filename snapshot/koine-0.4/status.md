@@ -174,7 +174,7 @@
 | OD-D697 | 2026-12-26 | 照原话：都批准（一次答五件，本条是第 4 件）。会话的读法：同意照样稿第二版改网站，加两个任务，各至多 3 个 PR，有空位再开工；随之 Antigravity 的额度改成要做，用完时间的推算提前到第一个任务，账号短名传到登录后才能看的网站上，总览把合计放最上面 | [2026-12-26-site-mockup-plan-change](../../progress/history/koine/2026-12-26-site-mockup-plan-change.md) |
 | OD-D698 | 2026-12-26 | 可以 | [2026-12-26-od-d698-merge-cleanup](../../progress/history/maintenance/2026-12-26-od-d698-merge-cleanup.md) |
 | OD-D699 | 2026-12-26 | 同意 | [2026-12-26-od-d699-no-task-handoff](../../progress/history/maintenance/2026-12-26-od-d699-no-task-handoff.md) |
-| OD-D700 | 2026-12-27 | 可以 | — |
+| OD-D700 | 2026-12-27 | 可以 | [2026-12-27-od-d700-unrelated-failing-check](../../progress/history/maintenance/2026-12-27-od-d700-unrelated-failing-check.md) |
 
 ## 发现登记
 
