@@ -72,4 +72,4 @@ G5	下限：series with a scope	5,200；开发种子每个平均 769.0，照种�
 G5	下限：before wrong: CD-260	6,000；开发种子每个平均 896.0，照种子数预计 7,168
 G6	下限：别的操作的结果行	18,000；开发种子每个平均 4419.3，照种子数预计 22,096
 G6	下限：判了的点	33,000；开发种子每个平均 7978.0，照种子数预计 39,890
-各组	脚本	`groups.py`、`forms.py`、`gate.py`、`gen.py`、`judge.py`、`sweep.py`、`ev2.py`、`cf.py`、`oracle.py`、`poles.py`、`mini.py`、`selftest.py`、`run-final.sh`、`seeds.tsv`、`floors.tsv` 依次合起来的 SHA-256 7e96e1b2d14f808ecedb28e4ea48239d7eeb8536b0a779ca592d52dc08fe684e，在项目组工件目录 `kalyx/0.3-f08-t01/scripts/sweep`；`run-final.sh 目录` 先跑自检再跑全部种子。冻结之后改了哪一个就重跑，批次记录写明
+各组	脚本	`groups.py`、`forms.py`、`gate.py`、`gen.py`、`judge.py`、`sweep.py`、`ev2.py`、`cf.py`、`oracle.py`、`poles.py`、`mini.py`、`selftest.py`、`run-final.sh`、`seeds.tsv`、`floors.tsv` 依次合起来的 SHA-256 b77912ee5dbdbe450771fdaecf7463f2656065f2c6d227b2dbe32d40071637e9，在项目组工件目录 `kalyx/0.3-f08-t01/scripts/sweep`；`run-final.sh 目录` 先跑自检再跑全部种子。冻结之后改了哪一个就重跑，批次记录写明
