@@ -148,7 +148,8 @@ describe('enrol', () => {
     const swapped = new Passkey(), page = new Passkey();
     const before = keysOf(r);
     const { code, said } = await enrol(r, random => swapped.enrols(random), page);
-    expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(/^that is not the fingerprint of the passkey in the pasted text: .* Nothing was registered\.$/)]);
+    expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(/^Nothing was registered\. .* a program on this Mac changed the text/)]);
+    expect(said.filter(l => l.startsWith('that is not the fingerprint of the passkey in the pasted text'))).toHaveLength(3);
     expect(said.join('\n')).not.toContain(await fingerprint(swapped.spki));
     expect(keysOf(r)).toBe(before);
   });
@@ -164,10 +165,14 @@ describe('enrol', () => {
     ];
     for (const [answer, why] of answers) {
       const { code, said } = await enrol(r, random => p.enrols(random), p, answer);
-      expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(why)]);
-      expect(said.at(-1)).toMatch(/Nothing was registered\.$/);
+      expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(/^Nothing was registered\./)]);
+      expect(said.filter(l => why.test(l))).toHaveLength(3);
     }
     expect(keysOf(r)).toBe(before);
+    // A slip, and then what the page shows.
+    let tries = 0;
+    expect((await enrol(r, random => p.enrols(random), p, (n, print) => (++tries < 3 ? `${n} ${print.slice(0, 15)}` : `${n} ${print}`))).code).toBe(0);
+    expect(tries).toBe(3);
   });
 
   it('a name with a control character in it is not taken', async () => {

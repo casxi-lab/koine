@@ -60,6 +60,9 @@ export function usage(t: Terminal): number {
   return 2;
 }
 
+/** How often the fingerprint may be typed: a slip in 16 characters is not to cost a passkey made anew, and a guess of the number is one in 9000. */
+const TRIES = 3;
+
 const iso = (ms: number) => new Date(ms).toISOString();
 
 async function enrol(label: string, config: Config, t: Terminal, now: () => number): Promise<number> {
@@ -88,11 +91,15 @@ async function enrol(label: string, config: Config, t: Terminal, now: () => numb
   }
   const number = String(randomInt(1000, 10_000));
   t.say('The web page shows the fingerprint of the passkey, 16 characters. Type what is there, and no fingerprint that appears in this terminal.');
-  const typed = (await t.ask(`Type by hand ${number}, a space, and the fingerprint on the web page: `, 'typed')).replace(/\s/g, '').toLowerCase();
-  if (typed.slice(0, 4) !== number || typed.slice(4) !== checked.fingerprint) {
-    t.say(typed.slice(0, 4) !== number ? `the answer does not begin with ${number}. Nothing was registered.`
-      : 'that is not the fingerprint of the passkey in the pasted text: a slip in typing, or the text was changed on its way. Nothing was registered.');
-    return 1;
+  for (let left = TRIES; ;) {
+    const typed = (await t.ask(`Type by hand ${number}, a space, and the fingerprint on the web page: `, 'typed')).replace(/\s/g, '').toLowerCase();
+    if (typed === number + checked.fingerprint) break;
+    left -= 1;
+    t.say(typed.slice(0, 4) !== number ? `the answer does not begin with ${number}.` : 'that is not the fingerprint of the passkey in the pasted text: a slip in typing, or the text was changed on its way.');
+    if (left === 0) {
+      t.say('Nothing was registered. If you typed what the web page shows, a program on this Mac changed the text: find it before you run this again.');
+      return 1;
+    }
   }
   const name = `k${keys.length + 1}`;
   saveKeys(config.state, [...keys, { name, ...checked.key, label, added: iso(now()) }]);

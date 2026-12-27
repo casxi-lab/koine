@@ -164,13 +164,26 @@ describe('in a terminal', () => {
     }
   });
 
-  it('case 24: the fingerprint is not taken from the clipboard', async () => {
+  it('case 24: the fingerprint is not taken from the clipboard, and can still be typed after that', async () => {
     const e = await enrolling();
     const p = new Passkey();
     e.type(`${pasted(await p.enrols(e.random))}\r`);
     const [, number] = await e.until(/Type by hand (\d{4}),[^:]*: /);
     e.type(`${number} ${pasted(await fingerprint(p.spki) + more)}`);
-    expect(await leaves(e, 1)).toContain('this answer is to be typed by hand');
+    await e.until(/that was pasted, and is not taken: type it by hand\r\nType by hand/);
+    expect(e.registered()).toBe(false);
+    e.type(`${number} ${await fingerprint(p.spki)}\r`);
+    expect(await leaves(e, 0)).toContain('registered as k1');
+  });
+
+  it('case 24: a paste with an end mark of its own has no more tries than the owner', async () => {
+    const e = await enrolling();
+    const p = new Passkey(), print = await fingerprint(p.spki);
+    e.type(`${pasted(await p.enrols(e.random))}\r`);
+    const [, number] = await e.until(/Type by hand (\d{4}),[^:]*: /);
+    const guesses = [1, 2, 3, 0].map(n => `${((Number(number) - 1000 + n) % 9000) + 1000} ${print}`);
+    e.type(pasted(`\x1b[201~${guesses.join('\r')}\r`));
+    expect(await leaves(e, 1)).toContain('Nothing was registered.');
     expect(e.registered()).toBe(false);
   });
 

@@ -5065,7 +5065,8 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), and `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's.
 
-`enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand. Any
+`enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
+in three tries at most. Any
 program of the owner's can write to his terminal and change his clipboard, so only the page is to be read: a
 fingerprint in the terminal may be of a key such a program made, and the command shows its own only once the
 passkey is registered.
