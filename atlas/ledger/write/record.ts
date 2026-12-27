@@ -53,6 +53,7 @@ import { GitRepo } from '../../extractor/lib/git.ts';
 import { parseMetadataRules } from '../../extractor/lib/metadata.ts';
 import { parseTableSpec, tableSpec, type TableSpec } from '../../extractor/lib/spec.ts';
 import { splitFrontMatter } from '../../parse/frontmatter.ts';
+import { numberListProblem } from '../../shared/command/numbers.ts';
 import type { Diagnostic } from '../../shared/model.ts';
 import { FREEZE_HEADING, SECOND_HEADING, sectionOf, SINGLE_FROM, singleEnding } from '../../shared/single.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
@@ -107,7 +108,7 @@ export const KEY_FORMS: Readonly<Record<string, Form>> = {
   batch: 'int', criteria_checked: 'list', criteria_unchecked: 'int', criteria_progress: 'quoted', criteria_others: 'list', result: 'scalar',
   budget_used: 'int', budget_prs: 'list', gate_runs_used: 'int', prs: 'list', merges: 'list', artifacts: 'list', artifact_rows: 'counts',
   artifact_sha256: 'strings', adrs: 'list', findings: 'list', resolves: 'list', absorbs: 'list', rejects: 'list', defers: 'list',
-  reviews: 'reviews', tasks: 'list', criteria_reopened: 'reopened',
+  reviews: 'reviews', answers: 'list', commands: 'list', tasks: 'list', criteria_reopened: 'reopened',
 };
 
 /**
@@ -504,7 +505,12 @@ async function run(r: RecordRun): Promise<number> {
     if (!allowed.has(key)) throw new UsageError(`a ${kind} record has no ${key} (metadata.md, 历史记录)`);
     if (!Object.hasOwn(KEY_FORMS, key)) throw new UsageError(`--${flag} cannot be given on the command line`);
     if (kind === 'single' && freeze && !FREEZE_KEYS.has(key)) throw new UsageError(`--${flag}: at --freeze a single record holds the head's start side only (${[...FREEZE_KEYS].join(', ')}); the rest is written at --complete`);
-    values.set(key, keyValue(key, raw));
+    const value = keyValue(key, raw);
+    if (key === 'answers' || key === 'commands') {
+      const why = numberListProblem(key, value, (page.table?.projectKeys ?? []).map(p => p.key));
+      if (why) throw new UsageError(`--${flag}: ${why}`);
+    }
+    values.set(key, value);
   }
   for (const s of args.switches) if (!['write', 'json', 'help', ...RECORD_SWITCHES].includes(s)) throw new UsageError(`record new has no --${s}`);
 

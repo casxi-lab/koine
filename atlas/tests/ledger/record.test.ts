@@ -76,21 +76,21 @@ describe('the seven records previewed and written (inventory no 1–8)', () => {
     for (const kind of KINDS) expect(headOf(await tool(s, ['record', 'new', kind, ...SAMPLES[kind].argv, '--json'], { singleFrom: DAY })), kind).toBe(['---', ...want[kind], '---', ''].join('\n'));
     // A close and a plan change with every key they may have. SHA-256s and other strings YAML would read as numbers are quoted.
     const DATA = 'progress/data/koine-0.3/x.tsv';
-    const close = headOf(await tool(none, ['record', 'new', 'close', T, '--reviews', REVIEW, '--defers', 'DD-2', '--resolves', 'DD-01', '--findings', 'DD-05', '--adrs', 'ADR-0083',
+    const close = headOf(await tool(none, ['record', 'new', 'close', T, '--commands', 'cmd-20261206T083012Z-1a2b3c4d,cmd-20261207T083012Z-5e6f7081', '--answers', 'koine-20261206T0830Z', '--answers', 'krepi-544', '--reviews', REVIEW, '--defers', 'DD-2', '--resolves', 'DD-01', '--findings', 'DD-05', '--adrs', 'ADR-0083',
       '--artifact-sha256', `${DATA}=1e${'0'.repeat(62)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--gate-runs-used', '1', '--budget-prs', 'koine#12', '--budget-used', '3', '--merges', 'koine@1234abcd',
       '--prs', 'koine#11', '--baseline', 'koine@abcdef12', '--criteria-others', 'koine/0.3/A03/T00#D1', '--denominators', 'D3=10', '--criteria-progress', 'D3=10/10', '--criteria-checked', 'D4',
       '--result', 'PASS', '--batch', '3', '--tasks', 'koine/0.3/A03/T00', '--date-end', '2026-12-08', '--json']));
     expect(close).toBe(['---', 'kind: close', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, 'tasks: [koine/0.3/A03/T00]', 'batch: 3', 'closes: true', 'result: PASS',
       'criteria_checked: [D4]', 'criteria_progress: {D3: "10/10"}', 'denominators: {D3: 10}', 'criteria_others: [koine/0.3/A03/T00#D1]', 'baseline: [koine@abcdef12]', 'prs: [koine#11]',
       'merges: [koine@1234abcd]', 'budget_used: 3', 'budget_prs: [koine#12]', 'gate_runs_used: 1', `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "1e${'0'.repeat(62)}"}`,
-      'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'defers: [DD-2]', R, '---', ''].join('\n'));
+      'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'defers: [DD-2]', R, 'answers: [koine-20261206T0830Z, krepi-544]', 'commands: [cmd-20261206T083012Z-1a2b3c4d, cmd-20261207T083012Z-5e6f7081]', '---', ''].join('\n'));
     expect((readHead(close)!.artifact_sha256 as Record<string, unknown>)[DATA]).toBe(`1e${'0'.repeat(62)}`);
     const pc = headOf(await tool(none, ['record', 'new', 'plan-change', T, '--title', 'A03 拆分', '--slug', 'a03-split', '--merges', 'koine@1234abcd', '--prs', 'koine#11', '--resolves', 'DD-01', '--findings', 'DD-05',
-      '--adrs', 'ADR-0083', '--artifact-sha256', `${DATA}=${'7'.repeat(64)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--criteria-reopened', `${T}:1:D1`, '--reviews', REVIEW,
+      '--adrs', 'ADR-0083', '--artifact-sha256', `${DATA}=${'7'.repeat(64)}`, '--artifact-rows', `${DATA}=4`, '--artifacts', DATA, '--criteria-reopened', `${T}:1:D1`, '--reviews', REVIEW, '--answers', 'koine-20261206T083000Z', '--commands', 'cmd-20261206T083012Z-1a2b3c4d',
       '--defers', 'DD-2', '--absorbs', 'DD-3', '--criteria-others', 'koine/0.3/A03/T00#D2', '--review-limits', '3=3', '--review-limits', '4=2', '--batches', '3=D3', '--batches', '4=D4,D5', '--denominators', 'D3=11', '--baseline', 'koine@abcdef12',
       '--tasks', T, '--date-end', '2026-12-08', '--json']));
     expect(pc).toBe(['---', 'kind: plan-change', `date: ${DAY}`, 'date_end: 2026-12-08', `task: ${T}`, `tasks: [${T}]`, 'baseline: [koine@abcdef12]', 'denominators: {D3: 11}',
-      'batches: {3: [D3], 4: [D4, D5]}', 'review_limits: {3: 3, 4: 2}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
+      'batches: {3: [D3], 4: [D4, D5]}', 'review_limits: {3: 3, 4: 2}', 'criteria_others: [koine/0.3/A03/T00#D2]', 'absorbs: [DD-3]', 'defers: [DD-2]', R, 'answers: [koine-20261206T083000Z]', 'commands: [cmd-20261206T083012Z-1a2b3c4d]', `criteria_reopened: [{task: ${T}, after_batch: 1, criteria: [D1]}]`,
       `artifacts: [${DATA}]`, `artifact_rows: {${DATA}: 4}`, `artifact_sha256: {${DATA}: "${'7'.repeat(64)}"}`, 'adrs: [ADR-0083]', 'findings: [DD-05]', 'resolves: [DD-01]', 'prs: [koine#11]',
       'merges: [koine@1234abcd]', '---', ''].join('\n'));
     expect(readHead(pc)).toMatchObject({ batches: { 3: ['D3'], 4: ['D4', 'D5'] }, review_limits: { 3: 3, 4: 2 }, artifact_sha256: { [DATA]: '7'.repeat(64) } });
@@ -721,6 +721,32 @@ describe('the single record (inventory no 12, 32)', () => {
       expect(r.text).toContain(`${flag}: ${flag.slice(2)} is of the start side, which --freeze wrote and which is not changed from frozen on (ADR-0083 decision 3)`);
     }
     expect(status(s)).toBe(` M ${rec}\n`);
+  });
+
+  it('case 50: answers and commands of a single record (DD-539): written at --complete, kept when they were added by hand and at a second one, and never a number of another shape', async () => {
+    const s = setup();
+    const { file, complete } = await frozenSingle(s);
+    const tail = ['--budget-used', '1', '--reviews', REVIEW, '--write'];
+    // By hand at the freeze: until this command knew the keys, --complete then ended in a stack trace.
+    writeFileSync(file, readFileSync(file, 'utf8').replace('\n---\n', '\nanswers: [koine-20261206T0830Z]\n---\n'));
+    const first = await tool(s, [...complete, ...tail, '--commands', 'cmd-20261206T083012Z-1a2b3c4d'], { singleFrom: DAY });
+    expect(first.code, first.text).toBe(0);
+    const both = { answers: ['koine-20261206T0830Z'], commands: ['cmd-20261206T083012Z-1a2b3c4d'] };
+    expect(readHead(readFileSync(file, 'utf8'))).toMatchObject(both);
+    expect((await tool(s, [...complete, ...tail], { singleFrom: DAY })).code).toBe(0);
+    expect(readHead(readFileSync(file, 'utf8'))).toMatchObject(both);
+    const again = await tool(s, [...complete, ...tail, '--answers', 'koine-20261206T0830Z,koine-20261207T0830Z'], { singleFrom: DAY });
+    expect(again.code, again.text).toBe(0);
+    expect(readHead(readFileSync(file, 'utf8'))).toMatchObject({ answers: ['koine-20261206T0830Z', 'koine-20261207T0830Z'], commands: both.commands });
+    const before = readFileSync(file, 'utf8');
+    for (const [flag, value, why] of [
+      ['--answers', 'OD-D682', 'is not an answer number'], ['--answers', 'krepi-544,krepi-544', 'lists an entry twice'], ['--answers', '', 'must be a non-empty list'],
+      ['--commands', 'cmd-20261206T0830Z-1a2b3c4d', 'is not a command number'], ['--commands', 'cmd-20261306T083012Z-1a2b3c4d', 'names a moment that does not exist'],
+    ]) {
+      const r = await tool(s, [...complete, ...tail, flag, value], { singleFrom: DAY });
+      expect([r.code, r.text], value).toEqual([2, expect.stringContaining(why)]);
+    }
+    expect(readFileSync(file, 'utf8')).toBe(before);
   });
 
   it('--frozen names a commit without the file, or without the section 冻结: refused (inventory no 32)', async () => {

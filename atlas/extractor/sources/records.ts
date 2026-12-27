@@ -127,6 +127,7 @@ function readRecordHead(path: string, info: RecordPath, md: MdDoc, ctx: ParseCtx
     reviews: items(d.reviews, x => review(x, buildName)),
     result: (text(d.result) || undefined) as Result | undefined,
     answers: strings(d.answers),
+    commands: strings(d.commands),
     mentionedPrs: mentionedPrs.length > 0 ? mentionedPrs : undefined,
     citedAdrs: citedAdrs.length > 0 ? citedAdrs : undefined,
   } satisfies Partial<ParsedRecord>;

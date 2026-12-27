@@ -56,8 +56,10 @@ npm run candidates -- four-kinds      # backfill values, from public/data/
 npm run contracts:golden              # rewrite the contract reader's golden samples (see below)
 npm run ledger:spec -- --out <file>   # the ledger spec of the server's image (see Ledger)
 npm run ledger:fixtures               # rewrite the ledger's cross-language samples (see Ledger)
+npm run -s command:fixtures [-- --browser]  # rewrite the samples of the owner's commands (see The owner's commands)
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
+npm run -s verifier:bundle -- <out.mjs>  # bundle the verifier of the owner's commands the same way (see The owner's commands)
 npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir> [--reconcile [--seed <dir>]]  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
@@ -1132,7 +1134,7 @@ D3's declarations) is read only when its file name starts with that day or a lat
 | `spec-tsv-dialect` | a root TSV (T40, T41) breaks the data-file dialect (`extractor/lib/tsv.ts`): a data row on an added or changed line, or the header and the file as a whole (a byte order mark, no LF at the end) whenever the file changes; a CR is a problem of its line. For T40, the known list, only the file as a whole (no LF at the end): its header, rows, CRs and byte order mark are the line citation check's (`citations-known`, above), on every run | the line (0: the file) |
 | `spec-enum-mismatch` | 工作状态 or 验证结果 enumerate other values on `metadata.md` than on `docs/governance/tracking.md`, when either page changed | none |
 | `spec-record-required` | a dated record added or changed lacks a key required from the effective day: those the 必填的键 cell of the kind table (T22) adds after 自生效日起另加 (start `batches`, batch `budget_used`, close `budget_used` and `result`), and `reviews` as OD-D257 question 3 reads it (batch, close and single records always, `REVIEWS_ALWAYS`, single as its T22 row writes `reviews` like a close record's, ADR-0083 decision 2; stop and decision records, `REVIEWS_WHEN`, when `merges` is not empty or the task's budget unit, the first clause of its task row's budget cell, is 批; when that plan page is in `UNMIGRATED_PAGES` the unit is not read and only `merges` counts; a kind in neither set is not judged on `reviews`, and a test fails when koine's page requires it of such a kind) | line 1 |
-| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`) or `review_limits` (batch number to review rounds, positive integers) is not of the key tables' shape (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
+| `spec-record-value` | in such a record, a key ADR-0081 added or widened (`batches`, `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others`, `result`), `review_limits` (batch number to review rounds, positive integers), `answers` or `commands` (`shared/command/numbers.ts`; not whether the ledger holds the numbers) is not of the key tables' shape, or a record of `progress/history/maintenance/` has `commands` (`reviews`: each entry's keys, `round`, `role` of 审查角色, `verdict` of 审查结论, one of `commit` and `draft_sha256`, `sha256`, `lens`, `pr`) | the key's line |
 | `spec-record-unmentioned` | in such a record, when a line of `absorbs`, `rejects` or `defers` is added or changed (a key's lines run to the next top-level key, so an item of a block list counts), a finding it lists occurs neither in the body, nor in a file of this repository the body links, nor in a data file `artifacts` lists (DD-206) | the key's line |
 | `spec-record-declaration` | in such a record, when a line of `artifact_rows` or `artifact_sha256` is added or changed, a path it declares is not in `artifacts`, is not a data file of this repository or is not at the commit read, or the file has another number of data rows (the header aside) or another SHA-256 (of the whole file) | the key's line |
 | `spec-record-frozen` | a single record past its draft stage (ADR-0083 decision 8; in the draft stage the keys required from the effective day and `reviews` are not judged either), added or changed, against the commit its `frozen` names (decision 3; koine/0.3/A03/T00 inventory no 33): the reference names no commit of the repository read, the commit is not in the history of the commit read (the draft pull request merged with a merge commit, decision 7), the record is not there, its section 冻结 does not read byte for byte as there, a key of the start side (`baseline`, `denominators`, `context`, `absorbs`, `rejects`, `defers`) has another value, or a data file the head there declares in `artifact_sha256` is declared otherwise or reads otherwise at the commit read | the key's line, the section's heading |
@@ -2053,7 +2055,8 @@ with its own `timeout-minutes` (set on each job; the workflow's head comment say
 - `vitest 1/4` to `vitest 4/4` (one matrix job per shard, `fail-fast: false`; Unit test shards, below)
   and `deploy` (`atlas/deploy`'s tests), only when the scope is `full`: they have the PostgreSQL 17
   service container and the ledger's driver installed from its lock file (Local PostgreSQL), the
-  shards also the native module.
+  shards also the native module. Shard 3 also installs `verifier/`'s own dependencies and runs its type
+  check and its tests (The owner's commands), which nothing else needs.
 - `vitest-checkout`, only when the scope is `records`: `npx vitest run` of the files listed in
   `ci/checkout-tests.tsv`, the tests that read the checkout's `progress/` or `plans/`; no Python,
   native module or PostgreSQL. The list has the header `file<TAB>reads`, then one row per test file
@@ -2922,7 +2925,8 @@ session, and says nothing of the write that answer is about.
   gives them (`RECORD_KINDS`). The YAML head holds the command's `kind`, `date`, `task` (and `closes` of a
   close) and the keys given as flags, each named after its key with hyphens (`--criteria-checked D1,D2`,
   a list by commas or the flag again; `--denominators D3=10`, `--criteria-progress D3=1/10`;
-  `--reviews round=1,role=review,commit=koine@…,verdict=pass,sha256=…` once per report; `KEY_FORMS`),
+  `--reviews round=1,role=review,commit=koine@…,verdict=pass,sha256=…` once per report; `--answers` and
+  `--commands`, the numbers of the owner's answers and signed commands, as a list; `KEY_FORMS`),
   only those koine's `metadata.md` (历史记录, read from the worktree) gives the kind, in the order of
   the template's head, the keys it lacks placed by `PLACES` (`date_end` after `date`, `tasks` after
   `task`, a close's `closes` and `result` after `batch` and a plan change's `baseline` after `tasks`
@@ -2983,7 +2987,7 @@ session, and says nothing of the write that answer is about.
     judged by CI's job `extractor` on the pull request (OD-D648), which the output says; errors of other files
     on the branch do not matter to the command. The gate's too are the values of `batches`, `review_limits`,
     `budget_used`, `budget_prs`, `gate_runs_used`, `reviews`, `absorbs`, `rejects`, `defers`, `criteria_others` and
-    `result`, and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
+    `result` (the numbers of `--answers` and `--commands` the command judges itself), and whether `artifact_rows` and `artifact_sha256` agree with the files. `--no-readback` is taken, for the commands written with it,
     and does nothing, which is said too.
   - The single record (metadata.md 单份记录, ADR-0083). Only for a project in 台账 and from S05's effective
     day (`SINGLE_FROM` of `shared/single.ts`; refused otherwise, saying to write a start and a close
@@ -5012,6 +5016,79 @@ recorded by `--record` only; the whole extractor on the rollback merged and on t
 koine/0.3/A04/T07),
 `tests/ledger/test-service.test.ts` (no 128: on the test service, `--fetch 1` so
 the agent reads the merged rollback within a second, the voids reach main's T58).
+
+## The owner's commands
+
+The owner signs a command on the site with a passkey, and a process on the Mac checks it (ADR-0072
+decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00). Here now: the format, the judgement
+and the registering of passkeys. The queue between the two, the page and the ledger's events come with
+the task's next batches, so nothing here is reached from the site yet.
+
+`shared/command/` is what the browser, the verifier, the gate on records and the writing tool share; it
+imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
+
+- `command.ts`: the twenty kinds (`FORMS`), their fields in the ledger's type language, the limits, and
+  the one text of a command (`commandText`, `readCommand`): RFC 8785, compared byte for byte, so no other
+  way to write it is taken. `taken` marks the kinds the verifier takes (`advance`, `answer`, `withdraw`);
+  the others have a format and samples.
+- `digest.ts`: a command's digest, which is the challenge the passkey signs (`identify`), the digests of a
+  brief and of a question, the two challenges of an enrolment, a passkey's fingerprint.
+- `numbers.ts`: the shapes of answer and command numbers, and the numbers a command gives itself.
+- `reasons.ts`: the codes of a refusal.
+
+`verifier/` is a program of its own, with its own `package.json` and lock file (`@simplewebauthn/server`,
+exact) and its own type check and tests; neither `npm run typecheck` nor `npm test` of `atlas/` reads it.
+Its tools are atlas's:
+
+```sh
+npm ci && cd verifier && npm ci --ignore-scripts
+npm run typecheck && npm test
+cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
+node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock
+```
+
+- `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
+  (`tick`), and gives the results the site has not taken (`reports`, `delivered`). The questions and the
+  writing are an interface (`Ledger`). Its head comment has the order of the checks and what a repeated
+  command is.
+- `assertion.ts` checks a passkey's answer: every item by our own code, with our own reasons, and the
+  whole again by the package.
+- `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
+  holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
+  (`Halt`): `write-failed`, `files-damaged`, `files-missing` until a person has looked and started it
+  again; `clock` until the clock is right again.
+- `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
+  commands. `keys.json` is read again at every command, so a revocation counts without a restart.
+- `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
+  counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
+  more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
+- `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
+  mounted `noowners` keeps nobody out), and `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's.
+
+`enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
+in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
+only the page is to be read: a fingerprint in the terminal may be of a key such a program made, and the
+command shows its own only once the passkey is registered. For the same reason he opens the page himself,
+not by an address that stands in the terminal. And he does not register inside tmux or screen: there another
+program can read what is shown and type for him.
+
+This holds against a program that changes the clipboard or writes to the terminal, but for one way that is
+left: a fingerprint pasted in pieces of up to five characters, once such a program has turned off the
+terminal's marks around a paste. So he types it, as he is asked to. And it does not hold against a program
+that runs as the owner and can type for him or change how his shell starts (tmux's `send-keys`, the system's
+permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
+`keys` lists what is registered, and `revoke` takes it back.
+
+`resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
+and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is
+a line of the audit log, and the clock is measured from there. Compare the clock with another one first:
+were it wrong and behind, a command the server had held back would count as fresh.
+
+The samples are `tests/fixtures/command/`, written by `scripts/write-command-fixtures.ts`: `commands.json`
+and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) and the server
+(`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
+a passkey that existed only in the run that wrote it. The tests in `verifier/tests/` name the case they
+cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 
 ## Deployment
 

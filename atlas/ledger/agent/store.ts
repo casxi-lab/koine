@@ -12,7 +12,7 @@
 // or the new content; the mirror is a JSONL file appended to and fsync'd; at load a torn last line
 // is cut off, and any other bad line stops the agent.
 
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, truncateSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, truncateSync, writeFileSync, writeSync } from 'node:fs';
 import path from 'node:path';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
@@ -88,11 +88,12 @@ export class MemoryStore implements AgentStore {
   }
 }
 
-function writeWhole(file: string, text: string): void {
+/** Replace a file whole, durably (0600): the old or the new content after a crash, never a part. */
+export function writeWhole(file: string, text: string): void {
   const tmp = `${file}.tmp`;
   const fd = openSync(tmp, 'w', 0o600);
   try {
-    writeSync(fd, text);
+    writeFileSync(fd, text); // writes on until all is written, which writeSync does not on a disk almost full
     fsyncSync(fd);
   } finally {
     closeSync(fd);
