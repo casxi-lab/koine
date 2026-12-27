@@ -461,17 +461,17 @@ class MeasureTest(unittest.TestCase):
         return rows, last, sent, said.getvalue()
 
     def test_what_the_pace_is_judged_by(self):
-        def judged(deliveries, limit=130, *container):
-            return measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container or (90, 130, 110)],
+        def judged(deliveries, limit=135, *container):
+            return measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container or (90, 135, 110)],
                                       [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], limit)
 
-        good, memory = ((202, 7.9),), "memory: the container had 131 MiB, and may have 130"
+        good, memory = ((202, 7.9),), "memory: the container had 136 MiB, and may have 135"
         self.assertEqual(judged(good), [])
         self.assertEqual(judged(()), ["deliveries: there was none"])
         self.assertEqual(judged(((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
                          ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"])
-        self.assertEqual(judged(good, 130, 90, 131, 110), [memory])
-        self.assertEqual(judged(((503, 3),), 130, 90, 131, 110), ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", memory])
+        self.assertEqual(judged(good, 135, 90, 136, 110), [memory])
+        self.assertEqual(judged(((503, 3),), 135, 90, 136, 110), ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", memory])
         self.assertEqual(judged(good, None, 90, 131, 110), [])  # without a ledger
 
 

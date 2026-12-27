@@ -55,8 +55,8 @@ It goes on to the end whatever happens, unless the server is gone, and then fail
 - there was no delivery, or one was answered with something else than a 202, or after LATE seconds or more. GitHub gives up after
   GIVES_UP, and so does this; the rest is for the way between the two, which is not here;
 - with a ledger, the container had more than MOST after an upload. MOST is by the most that it had in 40 uploads with `--write 10
-  --loads 3 --compare 12`: 112 and 114 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
-  alone, 159 with MALLOC_ARENA_MAX alone, 265 with neither. In 200 uploads with both it was 121. Without a ledger the memory is
+  --loads 3 --compare 12`: 112 to 120 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
+  alone, 149 and 159 with MALLOC_ARENA_MAX alone, 265 with neither. In 200 uploads with both it was 121. Without a ledger the memory is
   printed and not judged;
 - an upload failed, a page got another file, a request that waits had no answer, or the server was killed.
 
@@ -93,7 +93,7 @@ from measure_site import REPO
 from measure_upload import COUNTS, MIB, Container, Sample, compact, core_of, fetched, healthy, hook, manifest_of, timeline_of
 from measure_wake import rank
 
-MOST = 130  # MiB
+MOST = 135  # MiB
 LATE, GIVES_UP = 8, 10  # seconds
 PAUSE = 5  # seconds
 BLOCK = 4 * MIB

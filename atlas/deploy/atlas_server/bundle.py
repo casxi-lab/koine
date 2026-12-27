@@ -51,7 +51,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 HEAD = re.compile(r"[0-9a-f]{0,64}")
 REPO_KEY = re.compile(r"[A-Za-z0-9._-]{1,64}")
 CHUNK = 1 << 20
-PIECE = 4 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
+PIECE = 2 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
 BLOCK = tarfile.BLOCKSIZE
 USTAR = b"ustar\x0000"  # the magic and version of a header, at byte 257; GNU tar has another
 

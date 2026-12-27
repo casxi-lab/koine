@@ -225,7 +225,7 @@ put together and checked in `staging/`, renamed into `bundles/`, then made curre
 in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in
 place. Where a link cannot be made the file is copied, which takes more room.
 What is written to a disk stands in one queue there, and a delivery of GitHub's is answered once its commit is on the disk. So an upload
-writes a file 4 MiB at a time, each flushed before the next: behind all of `core.json` a delivery would wait longer than GitHub does.
+writes a file 2 MiB at a time, each flushed before the next: behind all of `core.json` a delivery would wait longer than GitHub does.
 `seq` goes up by one with every switch, one back to an older bundle too; each bundle's `.atlas-meta.json` has its own as well, so
 that a `state.json` without it, which an older server writes, goes on from the highest of those, and from 0 when none has one.
 
@@ -1684,7 +1684,7 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
   pusher does not.
 - `measure_pace.py`: the server in its image with half a processor and 512 MiB, on a slow disk, gets uploads in parts, one right after
   another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when there is no delivery,
-  when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 130 MiB, and says each by itself. In a pull
+  when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 135 MiB, and says each by itself. In a pull
   request it runs three times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
   keep down; where the server may write 3 MiB a second; and where every flush takes 0.8 seconds more. A manual run with something in the field
   `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
