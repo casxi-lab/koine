@@ -1,10 +1,13 @@
-# 数据包上传的三个量具（koine/0.4/A00/T03；用例 progress/data/koine-0.4/a00-t03-cases.tsv 第 10、13 行与判据 D5；用法见各脚本的
-# 开头与 atlas/deploy/README.md 的 Tests 一节）。不是 required 检查，规则集不变。可以手动运行；PR 改到补丁的格式、数据包的上限、
-# 服务端的存储、推送程序怎样上传、前两个量具或本文件时，前两个作业也运行。作业互不等待，各自打印用时：
+# 数据包上传的四个量具（koine/0.4/A00/T03；用例 progress/data/koine-0.4/a00-t03-cases.tsv 第 10、13 行、判据 D5 与 DD-588；用法见各
+# 脚本的开头与 atlas/deploy/README.md 的 Tests 一节）。不是 required 检查，规则集不变。可以手动运行；PR 改到补丁的格式、数据包的
+# 上限、服务端的存储与投递的表、镜像、推送程序怎样上传、前三个量具或本文件时，前三个作业也运行。作业互不等待，各自打印用时：
 # - memory：atlas/deploy/measure_upload.py 按固定的种子造一份 3 倍于现在的数据包，传给限 0.5 核、512 MiB 的容器里的
 #   服务端（镜像由作业自己造，不发布），再传一份接近一半的补丁，再请它重读一遍；哪一步比空闲时多用 100 MiB 以上即失败。
 # - page：atlas/deploy/measure_page.py 以真的生成器、推送程序与服务端各改一页计划，一次更新的请求正文超过 1 MiB 即失败。
 #   提交只写进本次的检出，不推送；私有仓库不读，所以数据包比线上的略小。
+# - pace：atlas/deploy/measure_pace.py 在限 0.5 核、512 MiB 而且写盘每秒 3 MiB 的容器里，连着分份上传 36 次与现在一样大的数据包，同时
+#   成批地发 GitHub 的投递。有投递不是 10 秒内的 202、内存比空闲时多用 150 MiB 以上或到最后还在涨，即失败；各样分开报。手动触发时
+#   填了 pace 一栏，就只跑这个作业，栏里的话接在它的命令后面（只试一种改法、换写速）。
 # - site：只在手动触发时运行。atlas/deploy/measure_site.py 把 main 上最后 5 次合并逐次当作 GitHub 的投递发给本机的服务端，
 #   量到开着的看板页显示那次合并为止，分段打印用时。读数只作参考，不判过不过；推送程序自己从 GitHub 克隆公开仓库。
 # 只读：检出不留凭据，公开的实现仓库不带凭据克隆。action 按完整提交 SHA 钉住，注释写版本。
@@ -12,16 +15,24 @@ name: upload
 
 on:
   workflow_dispatch:
+    inputs:
+      pace:
+        description: 只跑作业 pace，并给 measure_pace.py 这些选项，如 --env MALLOC_ARENA_MAX=2 或 --write 10；留空则四个作业都跑
+        type: string
+        default: ""
   pull_request:
     paths:
       - .github/workflows/upload.yml
       - atlas/ci/page-cases.ts
+      - atlas/deploy/Dockerfile
       - atlas/deploy/atlas_pusher/pusher.py
       - atlas/deploy/atlas_server/bundle.py
+      - atlas/deploy/atlas_server/inbound.py
       - atlas/deploy/atlas_server/patch.py
       - atlas/deploy/atlas_server/store.py
       - atlas/deploy/measure_upload.py
       - atlas/deploy/measure_page.py
+      - atlas/deploy/measure_pace.py
 
 permissions:
   contents: read
@@ -38,6 +49,7 @@ defaults:
 jobs:
   memory:
     name: 3 倍样例的内存
+    if: ${{ !inputs.pace }}
     # 与线上的镜像同一种处理器（atlas-image.yml）。
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -66,6 +78,7 @@ jobs:
 
   page:
     name: 改一页计划的上传体积
+    if: ${{ !inputs.pace }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:
@@ -104,9 +117,46 @@ jobs:
       - name: 三种改动各传一次
         run: python3 atlas/deploy/measure_page.py --work "$RUNNER_TEMP/work" --repos "$RUNNER_TEMP/repos" --out "$RUNNER_TEMP/rows.tsv"
 
+  pace:
+    name: 连着上传时的投递与内存
+    # 写盘的限速要 cgroup v2 与 ext4，这一种运行机器两样都有；量具先写一份试过，限不住就不量。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 检出
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 装 Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      # 与作业 memory 相同。
+      - name: 造镜像
+        working-directory: atlas
+        run: |
+          mkdir dist
+          echo '<!doctype html><title>measure</title>' > dist/index.html
+          echo '{}' > deploy/atlas_server/ledger_spec.json
+          docker build --quiet -t atlas:measure -f deploy/Dockerfile .
+
+      # 量具自己的文件放内存里（/dev/shm）：放在容器写的那块盘上，会与它排同一个文件系统日志的队。
+      - name: 连着上传 36 次，同时收投递
+        env:
+          OPTIONS: ${{ inputs.pace }}
+        run: |
+          read -ra options <<< "$OPTIONS"
+          python3 atlas/deploy/measure_pace.py --work /dev/shm/work --out "$RUNNER_TEMP/rows.tsv" "${options[@]}" atlas:measure
+
+      - name: 逐条的投递
+        if: ${{ !cancelled() }}
+        run: cat "$RUNNER_TEMP/rows-deliveries.tsv"
+
   site:
     name: 从投递到页面的用时（参考）
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.pace }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     steps:

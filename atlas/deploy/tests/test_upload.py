@@ -1,6 +1,7 @@
 """What the pusher uploads (atlas_pusher/pusher.py `deliver` and `compare`; koine/0.4/A00/T03), against a server in this process.
 `# case n` is the row of koine's progress/data/koine-0.4/a00-t03-cases.tsv; the pusher that stays is in test_resident.py."""
 
+import contextlib
 import errno
 import io
 import json
@@ -13,7 +14,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import measure_pace
 import measure_page
+import measure_site
 from atlas_pusher import pusher
 from atlas_pusher.pusher import InvalidBundle, Pusher, PushError
 from atlas_server import store
@@ -412,6 +415,55 @@ class MeasureTest(unittest.TestCase):
             self.assertTrue(passes(1, "ledger-retired"))
             for other in ((2, "ledger-retired"), (None, "ledger-retired"), (1,), (1, "link-broken"), (1, "ledger-retired", "link-broken")):
                 self.assertFalse(passes(*other), other)
+
+    def test_uploads_and_deliveries_at_once(self):
+        # measure_pace.py, but for the container: small bundles, and the server of this checkout.
+        class Here(measure_site.Local):
+            def read(self):
+                return measure_pace.Reading(1, 2, 3, 4)
+
+        said = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(measure_pace, PAUSE=(0.1, 0.2), REST=0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            work = Path(tmp)
+            (work / "index.html").write_text("<!doctype html>")
+            for name in ("token", "secret"):
+                (work / name).write_text(name * 10)
+            bundles = measure_pace.Bundles(measure_pace.Sample(0.02), work)
+            server = Here(work, work / "data", work / "token", work / "secret", COMMIT)
+            self.addCleanup(server.process.stderr.close)
+            try:
+                with open(work / "rows.tsv", "w") as out:
+                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, 4)
+            finally:
+                server.end()
+            rows = [line.split("\t") for line in (work / "rows.tsv").read_text().splitlines()]
+            last = json.loads((work / "state" / "last-push.json").read_text())
+        self.assertEqual((wrong, last["seq"], len(readings)), ([], 5, 6))
+        self.assertEqual([row[:2] for row in rows], [["n", "patches"], ["idle", ""], ["0", "0"], ["1", "3"], ["2", "17"], ["3", "3"], ["4", "14"], ["rest", ""]])
+        self.assertEqual({len(row) for row in rows}, {len(measure_pace.COLUMNS)})
+        self.assertEqual((sum(int(row[9]) for row in rows[1:]), {one.status for one in sent}), (len(sent), {202}))
+        self.assertTrue({"push", "pull_request", "check_run"} <= {one.event for one in sent})
+        self.assertRegex(said.getvalue(), r"(?m)^the requests that wait: \{'answered': \d+\}$")
+
+    def test_what_the_pace_is_judged_by(self):
+        def judged(anon, deliveries=((202, 9.9),), more=0):
+            readings = [measure_pace.Reading(mib * measure_pace.MIB, (mib + more * (n > 0)) * measure_pace.MIB, 1, 1) for n, mib in enumerate(anon)]
+            with contextlib.redirect_stderr(io.StringIO()):
+                return measure_pace.judge(readings, [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries])
+
+        level = [30, *range(40, 58), *[60, 66] * 9]  # it rises in the first half
+        self.assertEqual(judged(level), [])
+        self.assertEqual(judged(level, more=114), [])
+        for given, said in (
+                ((level, ((202, 1), (202, 10), (503, 3), (503, 3), ("no answer", 10))),
+                 ["deliveries: 4 of 5 had no 202 within 10 s (503: 2, 202 too late: 1, no answer: 1)"]),
+                ((level, ((202, 1),), 115), ["memory: the container took 151 MiB more than idle, and may take 150"]),
+                (([30, *range(40, 76)],), ["memory: it still rises at the end, by 9 MiB in 9 uploads, and may by 8"]),
+                (([30, *range(40, 184, 4)], ((503, 3),), 11),
+                 ["deliveries: 1 of 1 had no 202 within 10 s (503: 1)", "memory: the container took 161 MiB more than idle, and may take 150",
+                  "memory: it still rises at the end, by 36 MiB in 9 uploads, and may by 8"])):
+            with self.subTest(said):
+                self.assertEqual(judged(*given), said)
 
 
 class CompareTest(Upload):

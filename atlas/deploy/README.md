@@ -26,6 +26,7 @@ data (the bundles and the run table).
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `measure_site.py` | how long a merge takes from GitHub's delivery to a page that is open ([Tests](#tests)) |
 | `measure_upload.py`, `measure_page.py` | the server's memory for a bundle three times as large, and the bytes an update uploads ([Tests](#tests)) |
+| `measure_pace.py` | deliveries and memory while one upload follows another, on a slow disk ([Tests](#tests)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
@@ -1653,8 +1654,8 @@ files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, wh
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
 of the first two.
 
-**Two measurements** of the uploads run by hand, and on a pull request that changes the format, the store, how the pusher uploads or one of them, in
-`.github/workflows/upload.yml`; neither is a required check, and what each does is in the head of its file:
+**Three measurements** of the uploads run by hand, and on a pull request that changes the format, the store, the run table, the image, how the
+pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a required check, and what each does is in the head of its file:
 
 - `measure_upload.py`: the server in its image with half a processor and 512 MiB gets a made-up bundle three times as large as the real one of
   2026-12-26, then patches of nearly half of `core.json` and `backlinks.json`, then reads it all again. It fails when a step takes 100 MiB more
@@ -1664,6 +1665,11 @@ of the first two.
   requests. The largest page is a retired one whose text is held to a SHA-256, so the generator writes the bundle and exits 1 with
   `ledger-retired`: the measurement lets that one error pass and prints it, as the case takes the largest pages whatever they are. The
   pusher does not.
+- `measure_pace.py`: the server in its image with half a processor and 512 MiB, which may write 3 MiB a second to its volume, gets 36 uploads in
+  parts, one right after another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when a
+  delivery has no 202 within 10 seconds, when the container takes 150 MiB more than while idle, and when its memory still rises at the end, and
+  says each by itself. A manual run with something in the field `pace` runs this one alone, with that as further options: `--env NAME=VALUE`
+  tries one setting of the container, `--write` another speed of the disk.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

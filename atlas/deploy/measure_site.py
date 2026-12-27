@@ -33,7 +33,6 @@ and what the machine is. `--sources` leaves out repositories that cannot be read
 """
 
 import argparse
-import hmac
 import json
 import os
 import platform
@@ -44,13 +43,11 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
-import uuid
 from pathlib import Path
 
 from atlas_pusher.pusher import CHECKOUT, SOURCES
 from atlas_pusher.resident import KOINE, Resident, memory_pressure
-from measure_upload import Container, healthy
+from measure_upload import Container, healthy, hook
 from measure_wake import Driver, Measured, rank, swap_used
 
 REPO = "casxi-lab/koine"
@@ -199,11 +196,7 @@ class Replay(Driver):
         """The push of a merge, as GitHub delivers it."""
         body = json.dumps({"ref": "refs/heads/main", "before": before, "after": commit, "deleted": False, "repository": {"full_name": REPO},
                            "head_commit": {"timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))}}).encode()
-        signed = "sha256=" + hmac.digest(self.secret.encode(), body, "sha256").hex()
-        request = urllib.request.Request(self.server.hooks + "/github", data=body, headers={
-            "Content-Type": "application/json", "X-GitHub-Event": "push", "X-GitHub-Delivery": str(uuid.uuid4()), "X-Hub-Signature-256": signed})
-        with urllib.request.urlopen(request, timeout=30) as r:
-            r.read()
+        hook(self.server, self.secret, "push", body)
 
 
 def summary(rows, apart):
