@@ -281,7 +281,9 @@ export default function CommandPalette() {
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (q && (!index || !settled)) {
+    // Under new data the hits on screen are still those of this query: the highlighted one is meant, and opens at once.
+    const answered = hits.length > 0 && highlight.asked === asked;
+    if (q && (!index || !settled) && !answered) {
       e.preventDefault();
       pendingEnter.current = q;
     }

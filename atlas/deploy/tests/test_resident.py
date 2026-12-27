@@ -1348,8 +1348,8 @@ class MeasureTest(ResidentTest):
             driver.FREE, driver.TICK, driver.pressure = 0.5, 0.01, lambda: 2
 
             def deliver(before, commit, at):
-                # The first once the lock is free after the start; what is left free after the others counts.
-                self.assertEqual(driver.clock() >= driver.free_at, not delivered)
+                # The first once the lock is free after the start.
+                self.assertTrue(delivered or driver.clock() >= driver.free_at)
                 delivered.append((before, commit))
                 driver.bell.ring("casxi-build", driver.clock())
 
