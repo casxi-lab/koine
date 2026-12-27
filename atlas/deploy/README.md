@@ -1748,8 +1748,8 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
   when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 135 MiB, and says each by itself. In a pull
   request it runs four times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
   keep down; where the server may write 3 MiB a second; where every flush takes 0.8 seconds more; and there once more with `--commands`,
-  a command of the owner's with each burst, which prints what the deliveries that came with one waited. A manual run with something in the field
-  `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
+  the owner's commands, one after the other, each with a burst, which prints what the pushes that came with one waited. A manual run with
+  something in the field `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
   the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and
   `--compare` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and
   `server` takes the server of another commit.

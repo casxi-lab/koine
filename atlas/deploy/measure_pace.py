@@ -26,9 +26,10 @@ The server of that day had more to do than this. Each of these adds one thing of
 - `--loads N`: N browsers that open the site again and again, and so get the ledger's projection whole (GET /api/live without a
   query), every second one what a phone asks for;
 - `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour;
-- `--commands`: the owner sends a command (atlas_server/commands.py) at the moment at which each burst of deliveries begins, and
-  what stands in for the verifier fetches it and says what became of it. The two write to one disk, and each command makes two
-  commits of some four flushes; at the end it prints what the deliveries that came with a command waited, and the others.
+- `--commands`: the owner sends a command (atlas_server/commands.py) at the moment at which a burst of deliveries begins, unless
+  the last one is still on its way: a person signs one after the other. What stands in for the verifier fetches it and says what
+  became of it. The two write to one disk, and each command makes two commits of some four flushes; at the end it prints what the
+  pushes that came with a command waited, and the other deliveries.
 
 With `--whole` each upload is the whole bundle in one request, as from an older pusher or while there is <state>/whole.
 
@@ -310,7 +311,7 @@ class Ledger:
 
 class Owner:
     """The owner, who sends commands from the page, and the verifier on the Mac, which asks for them all the time and takes every one.
-    `took`: the seconds until each was answered."""
+    `took`: the seconds until each was answered; `bursts`: those that one came with."""
 
     def __init__(self, work):
         self.token, self.file, there = secrets.token_hex(24), work / "commands-token", "/run/secrets/atlas/commands-token"
@@ -318,6 +319,7 @@ class Owner:
         self.file.chmod(0o644)
         self.options, self.arguments = ["-v", f"{self.file}:{there}:ro"], ["--commands-token-file", there, "--site-origins", ORIGIN]
         self.took, self.wrong, self.done, self.over = [], [], [], threading.Event()
+        self.bursts, self.signing = set(), threading.Lock()
 
     def start(self, server):
         self.server = server
@@ -339,6 +341,14 @@ class Owner:
         self.done = [{"digest": hashlib.sha256(one["command"].encode()).hexdigest(), "status": "accepted"} for one in given]
 
     def send(self, n):
+        if self.signing.acquire(blocking=False):
+            try:
+                self.bursts.add(n)
+                self.sign(n)
+            finally:
+                self.signing.release()
+
+    def sign(self, n):
         command = json.dumps({"at": time.strftime(STAMP, time.gmtime()), "format": "atlas-command/1", "kind": "advance", "nonce": str(n)}, separators=(",", ":"))
         assertion = dict.fromkeys(("id", "clientDataJSON", "authenticatorData", "signature"), "A" * 200)
         began = time.monotonic()
@@ -589,7 +599,8 @@ def measure(server, work, out, bundles, secret, args, ledger=None, owner=None):
         wrong += owner.wrong
         if not owner.took:
             wrong.append("commands: none was taken")
-        pushes, others = ([one.seconds for one in github.sent if one.status == 202 and (one.event == "push") == push] for push in (True, False))
+        pushes, others = ([one.seconds for one in github.sent if one.status == 202 and (one.event == "push" and one.burst in owner.bursts) == with_one]
+                          for with_one in (True, False))
         for what, took in (("commands, taken", owner.took), ("pushes that came with one, a 202", pushes), ("other deliveries, a 202", others)):
             if took:
                 print(f"{len(took)} {what} after p50 {rank(took, 50):.2f}, p95 {rank(took, 95):.2f}, max {max(took):.2f} s", file=sys.stderr)

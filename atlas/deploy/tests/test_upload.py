@@ -6,9 +6,11 @@ import errno
 import io
 import json
 import os
+import re
 import shutil
 import tarfile
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -435,11 +437,25 @@ class MeasureTest(unittest.TestCase):
         # The first burst is the one that comes with uploads.
         self.assertEqual(*(sorted((one.event, one.bytes) for one in of if one.burst == 1) for of in (sent, self.pace("--count", "1")[2])))
 
-    def test_a_command_with_each_burst(self):
+    def test_a_command_with_a_burst(self):
         _, _, sent, said = self.pace("--count", "3", "--commands")
         self.assertEqual({one.status for one in sent}, {202})
-        pushes = sum(one.event == "push" for one in sent)
-        self.assertRegex(said, rf"(?m)^{pushes} commands, taken after p50 .+\n{pushes} pushes that came with one, a 202 after p50 .+\n{len(sent) - pushes} other deliveries, ")
+        commands, others = re.search(r"(?m)^(\d+) commands, taken after p50 .+\n\1 pushes that came with one, a 202 after p50 .+\n(\d+) other deliveries, ", said).groups()
+        self.assertEqual(int(commands) + int(others), len(sent))
+
+    def test_no_command_while_the_last_one_is_on_its_way(self):
+        with tempfile.TemporaryDirectory() as work:
+            owner = measure_pace.Owner(Path(work))
+        begun, taken = threading.Event(), threading.Event()
+        owner.sign = lambda n: (begun.set(), taken.wait(10))
+        first = threading.Thread(target=owner.send, args=(1,))
+        first.start()
+        self.assertTrue(begun.wait(10))
+        owner.send(2)
+        taken.set()
+        first.join()
+        owner.send(3)
+        self.assertEqual(owner.bursts, {1, 3})
 
     def pace(self, *given):
         """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
