@@ -2,20 +2,20 @@ case_id	criterion	where	content
 T-01 至 T-06	D1	framework/math-controls/tests/panels.rs	6 种模板各从面板插进空行：光标在第一个空槽位
 T-07 至 T-12	D1	framework/math-controls/tests/panels.rs	6 种模板各在有选区时插入：选中内容进第一个槽位，上标作底
 T-13	D1	framework/math-controls/tests/panels.rs	选中 x+1 插入上标：加可见的括号，光标在指数
-T-14	D1	framework/scratchpad/src/scratchpad/tests.rs	三种插入各恰一步撤销；撤销恢复行、光标与选区，重做再得到插入后的样子
+T-14	D1	framework/scratchpad/tests/undo.rs	三种插入各恰一步撤销；撤销恢复行、光标与选区，重做再得到插入后的样子
 T-15	D1	framework/math-controls/tests/panels.rs	嵌套到上限：条目置灰并写原因，Enter 没有效果
 T-16	D1	framework/math-controls/tests/panels.rs	行满：条目置灰并写原因
-T-17	D1	framework/math-controls/tests/panels.rs；批 2 加 desktop/calc/src/app/tests.rs	焦点不在公式里：要插入的条目都置灰，写 reason.no_formula
+T-17	D1	framework/math-controls/tests/panels.rs；批 2 加 desktop/calc/src/app/tests.rs	没有公式时：要插入的条目都置灰，写 reason.no_formula。批 2 在计算器里：选中一条历史时打开面板，回到输入行、取消选中，条目可以插入
 T-18	D1	framework/math-controls/tests/panels.rs；批 2 加 desktop 的脚本	事件脚本：打开、筛选、上下、翻页、Enter 插入，运行两次相同
 T-19	D1	framework/math-controls/tests/panels.rs；批 2 加 desktop/calc/src/app/tests.rs	Escape：行不变，焦点回到公式
 C-01	D2	framework/math-controls/src/catalog.rs	83 条各有签名、参数名、说明与定义域，三类的条数 16、2、65
 C-02	D2	framework/math-controls/tests/panels.rs	搜名字：root 先给 root，再给名字里有它的
 C-03	D2	framework/math-controls/tests/panels.rs	搜说明里的词，英文与德文各 1 个
 C-04	D2	framework/math-controls/tests/panels.rs	查不到：一句话，没有选中，Enter 没有效果
-C-05	D2	framework/math-model/src/buffer/insertion.rs	16 个头各插进空行：写法、第一个空参数、四个用模板
-C-06	D2	framework/math-model/src/buffer/insertion.rs	有选区时：一个参数的、两个参数的、参数全满的各 1 例；括号不成对的被拒
-C-07	D2	framework/math-model/src/buffer/insertion.rs	左边、右边、两边紧挨着名字或数字；常量换掉选中内容
-C-08	D2	desktop/kosmo/src/command.rs	12 个终端写法填上样例，各由命令的解析读成同名的操作；解析认得而表里没有的命令词为 0
+C-05	D2	framework/math-model/src/buffer/insertion/tests.rs	16 个头各插进空行：写法、第一个空参数、四个用模板
+C-06	D2	framework/math-model/src/buffer/insertion/tests.rs	有选区时：一个参数的、两个参数的、参数全满的各 1 例；括号不成对的被拒
+C-07	D2	framework/math-model/src/buffer/insertion/tests.rs	左边、右边、两边紧挨着名字或数字；常量换掉选中内容
+C-08	D2	desktop/kosmo/src/command.rs	65 个名字逐个作命令词：解析认得的恰是表里标了终端写法的 11 个（eval 没有命令词，直接键入式子）；12 个写法填上样例，各读成同名的操作
 C-09	D2	desktop/calc/src/app/tests.rs	计算器里 65 个操作分 7、5、53，两句原因各在该在的条目上
 C-10	D2	desktop/calc/src/app/tests.rs	在 7 个操作的条目上按 Enter：当前操作换成它，行不变
 K-01	D3	framework/math-kalyx/tests/catalog.rs	16 个头的正例都能读
@@ -24,11 +24,11 @@ K-03	D3	framework/math-kalyx/tests/catalog.rs	2 个常量都能读，作名字�
 K-04	D3	framework/math-kalyx/tests/catalog.rs	6 种模板填入样例后都能解析
 K-05	D3	framework/math-kalyx/tests/catalog.rs	65 个操作名与索引副本逐行相同
 K-06	D3	framework/math-kalyx/tests/catalog.rs	负例：多一条、少一条各 1 例，报出名字
-K-07	D3	framework/math-kalyx/tests/catalog.rs	65 个操作各读签名里的角色与变量，不读别的；造的名字不认得
+K-07	D3	framework/math-kalyx/tests/catalog.rs	65 个操作各读签名里的角色与变量，不读别的；poly-ring 不读输入，单列；造的名字不认得
 K-08	D3	framework/math-kalyx/tests/catalog.rs	函数的名单与参数个数等于已核过的头表
 H-01	D4	framework/math-controls/tests/panels.rs；desktop/calc/src/app/tests.rs	在调用里：函数名、第几个参数、说明
 H-02	D4	framework/math-model/src/call.rs	嵌套取最内层
-H-03	D4	framework/math-model/src/call.rs	没写完：只有左括号，参数写到一半
+H-03	D4	framework/math-model/src/call.rs	没写完：只有左括号，参数写到一半，名字与括号之间有空格（root (p, ）
 H-04	D4	desktop/calc/src/app/tests.rs	不在调用里：树里没有这个控件；名字里、右括号后也没有
 H-05	D4	framework/math-model/src/call.rs	四种函数模板的每个槽位，照参数次序
 H-06	D4	framework/math-model/src/call.rs	调用里的分式与上标、没有名字的括号、不认得的函数：都取外面的调用
@@ -37,7 +37,7 @@ H-08	D4	desktop/calc/src/app/tests.rs	让位：被拒的原因、这一行错在
 H-09	D4	desktop/calc/tests/focus_nav.rs	最长的提示不超过这一行的预算，最大的一帧仍在上限内
 A-01	D5	framework/math-controls/tests/panels.rs	四种角色与名字，条目的 description，第几条与共几条
 A-02	D5	framework/math-controls/tests/panels.rs	每一步恰有一条选中；查不到时没有
-A-03	D5	framework/math-controls/tests/panels.rs	置灰的条目 disabled 并带原因
+A-03	D5	framework/math-controls/tests/panels.rs	置灰的条目 disabled 并带原因；200% 字号、480 × 200 的窗口里，比列表高的条目能滚到它的原因
 A-04	D5	framework/math-controls/tests/panels.rs；framework/ui/src/l10n.rs	两种语言的键、字形、伪本地化的宽度；签名不翻译
 A-05	D5	desktop/kosmo/tests/scripts/insert-template.script	模板面板的脚本，运行两次逐字节相同
 A-06	D5	desktop/kosmo/tests/scripts/insert-function.script	函数目录的脚本，运行两次逐字节相同
