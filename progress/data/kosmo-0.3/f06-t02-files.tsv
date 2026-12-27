@@ -1,21 +1,24 @@
 path	prs	change
 framework/math-model/src/presentation/places.rs	1	新文件：树上的一处与走法，纯数据
+framework/math-model/src/presentation/places/tests.rs	1	新文件：走法的单元测试
 framework/math-model/src/presentation/copy.rs	2	新文件：整个结果与一处的复制文字、是不是数学、能不能放回
 framework/math-model/src/presentation.rs	1;2	导出与模块说明
 framework/math-model/src/presentation/result.rs	2	一部分的运算树（若需要）
 framework/math-model/src/lib.rs	1;2	crate 说明
-framework/math-controls/src/reading.rs	1	新文件：Reading（省略与选中处）、矩形、由盒查原点
-framework/math-controls/src/result.rs	1;3	选中处的底色与滚进视口；等待中与近似的行；参数换成 Reading
+framework/math-controls/src/reading.rs	1	新文件：ResultReading（省略与选中处）、矩形、由盒查原点
+framework/math-controls/src/reading/tests.rs	1	新文件：48 个公式走遍，换数的写法
+framework/math-controls/src/result.rs	1;3	选中处的底色与滚进视口；等待中与近似的行；参数换成 ResultReading
 framework/math-controls/src/omissions.rs	1	省略与选中处合用一处
 framework/math-controls/src/lib.rs	1;2	导出与 crate 说明
 framework/math-controls/tests/result_selection.rs	1;2	新测试二进制 1/2
-framework/math-controls/tests/long_results.rs	1	参数换成 Reading
+framework/math-controls/tests/long_results.rs	1	参数换成 ResultReading
 framework/math-controls/tests/result_view.rs	1	等待中与近似的行
 framework/math-controls/tests/support/mod.rs	1	测试用的应用：选中处、等待中
 framework/math-controls/tests/support/results.rs	1	近似的替身数据
 framework/math-controls/tests/accessibility.rs	1	名字与 value
 framework/math-kalyx/tests/copied_parts.rs	2	新测试二进制 2/2
 framework/math-kalyx/tests/data/README.md	2	语料统计的方法与数（若写在这里）
+framework/ui/src/clipboard.rs	2	CopyError 加“有空位”一种
 framework/ui/src/l10n.rs	1;2;3	消息：等待中、近似；全文、没有复制；置灰的原因
 framework/ui/assets/l10n/en.msg	1;2;3	同上
 framework/ui/assets/l10n/de.msg	1;2;3	同上
@@ -29,9 +32,9 @@ docs/scope.md	1;3	结果的选取、复制与放回一行
 CONTRIBUTING.md	1;3	探针表
 xtask/std-paths.toml	1;2	新用到的 std 路径（若需要）
 layout.toml	1;2;3	登记（若需要）
-desktop/calc/src/app.rs	2;3	批 2：复制换成 copy.rs 的入口；批 3：选中处、放回、通知、命令状态
+desktop/calc/src/app.rs	1;2;3	批 1：换成 ResultReading；批 2：复制换成 copy.rs 的入口、几句通知；批 3：选中处、放回、命令状态
 desktop/calc/src/app/panel.rs	3	打开面板清掉选中处
-desktop/calc/src/app/tests.rs	3	命令状态、最大一帧
+desktop/calc/src/app/tests.rs	1;3	命令状态、最大一帧
 desktop/calc/src/app/clipboard_tests.rs	2;3	类型与上限的提示；键位
 desktop/calc/src/history.rs	3	焦点的三个去处
 desktop/calc/src/part.rs	3	结果控件的键
@@ -42,10 +45,10 @@ desktop/calc/tests/result_selection.rs	3	新测试二进制（桌面 1/1）
 desktop/calc/tests/support/mod.rs	3	测试用的窗口
 desktop/calc/tests/history.rs	3	因键位而改的脚本
 desktop/calc/tests/focus_nav.rs	3	同上；焦点的环
-desktop/calc/tests/long_results.rs	3	⋯ 与选中处合用
+desktop/calc/tests/long_results.rs	1;3	换成 ResultReading；⋯ 与选中处合用
 desktop/calc/tests/palette.rs	3	命令面板里的条目（若变）
 desktop/calc/tests/call_relations.rs	3	入口清单
-desktop/calc/tests/data	3	因键位或等待中而改的记录
+desktop/calc/tests/data	3	新脚本的期望记录；因键位或等待中而改的记录
 desktop/kosmo/tests/structured_results.rs	3	脚本用的键与操作（若放在这里）
 desktop/kosmo/tests/menus_dialogs_vm.rs	3	因键位而改的脚本
 desktop/kosmo/tests/menus_dialogs_call_relations.rs	3	同上
