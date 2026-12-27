@@ -96,7 +96,7 @@
 | kalyx/0.3/V05/T05 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v05-t05-close](../../progress/history/kalyx/2026-12-22-v05-t05-close.md) |
 | kalyx/0.3/V05/T06 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-v05-t06-close](../../progress/history/kalyx/2026-12-23-v05-t06-close.md) |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
-| kalyx/0.3/F08/T00 | IN PROGRESS | NOT RUN | 批 1（awaiting-owner）；[2026-12-26-f08-t00-start](../../progress/history/kalyx/2026-12-26-f08-t00-start.md) |
+| kalyx/0.3/F08/T00 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-26-f08-t00-start](../../progress/history/kalyx/2026-12-26-f08-t00-start.md) |
 | kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T02 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-26-f08-t02-close](../../progress/history/kalyx/2026-12-26-f08-t02-close.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
@@ -113,7 +113,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C163 | krepi 会签 kalyx#268 的条目时附带的两处文字改动同不同意：已发布请求写出的行不变的承诺加一个例外（命令入口契约、架构页、语义页各一处，连同表里两格），条目里一个链接改指页首约束 | `kalyx/0.3/F08/T00` | 甲 同意，照草稿改，推上去跑完整门后合并（推荐）；乙 不改承诺，另想写法，再问 krepi |
 
 ### 已决定
 
@@ -246,6 +245,7 @@
 | OD-C160 | 2026-12-26 | 0.3 改，并进 `kalyx/0.3/F08/T01`：`series-coeff` 的条件并上别的系数里写着、取出的系数里没有写的底不为 0，与 OD-C159 同一次计划变更 | [2026-12-26-od-c159-plan-change](../../progress/history/kalyx/2026-12-26-od-c159-plan-change.md) |
 | OD-C161 | 2026-12-26 | 不改代码，函数契约 FEX-R09 写明两处例外，随 kalyx#268 这次改文字一起做，不另加审查轮 | — |
 | OD-C162 | 2026-12-26 | 同意照这份送 krepi 会签；f-subs 所绑定的值的极点一律留住，照条目与 kalyx/0.3/F08/T01 的 D3，不改计划 | — |
+| OD-C163 | 2026-12-27 | 同意，照草稿改：三页的承诺加第二个例外，表里两格写明说的是格式，条目里一个链接改到 #command-entry；推上去由一名审查者看差别，跑完整门后合并 | — |
 
 ## 发现登记
 
