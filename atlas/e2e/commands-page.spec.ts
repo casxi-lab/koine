@@ -83,7 +83,7 @@ class Commands {
   is: { open: boolean; why?: string; withdraw?: true } = { open: true };
   /** No answer comes to a command of this kind, and it does not arrive. */
   swallows?: Command['kind'] | 'any';
-  /** What it answers to each command, for good. */
+  /** What it answers to each command, for good; 401, the login has expired, also when it is asked for the list. */
   refuses?: number;
   /** The next command is refused, once this is over. */
   holds?: Promise<void>;
@@ -101,6 +101,7 @@ class Commands {
       const request = route.request();
       if (request.method() === 'GET') {
         this.gets++;
+        if (this.refuses === 401) return route.fulfill({ status: 401, json: { error: 'login required' } });
         return route.fulfill({ json: { ...this.is, keys: this.is.why === 'unknown' ? [] : [this.key.id], questions: this.questions, commands: this.rows } });
       }
       const how = this.next;
@@ -232,7 +233,7 @@ test('cases 35 and 48: an answer whose login has expired is there after a reload
   await press(page);
   const recent = page.locator('#recent [data-command]');
   await expect(recent).toHaveCount(1);
-  await expect(recent).toContainText('没有送到：登录过期了');
+  await expect(recent).toContainText('站点这一次没有收：登录过期了');
   await expect(recent.getByRole('link', { name: '重新登录' })).toHaveAttribute('href', /\/login\?rd=%2Fcommands$/);
   expect(new URL(page.url()).pathname).toBe('/commands');
 
@@ -324,7 +325,7 @@ test('OD-D702: an answer that waits is taken back while the Mac is away, and als
   await two.getByRole('button', { name: '撤销' }).click();
   await press(page);
   const kept = page.locator('#recent [data-status="shut"]');
-  await expect(said(kept)).toHaveText(['现在发不出去，会接着重发']);
+  await expect(said(kept)).toHaveText(['站点这一次没有收：现在不收']);
   await expect(said(two)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有结果']);
   expect(server.got).toHaveLength(3);
   // This time the Mac has the answer before the page can send what it kept.
@@ -338,23 +339,72 @@ test('OD-D702: an answer that waits is taken back while the Mac is away, and als
   await expect(said(two)).toHaveText(['已进台账，回答号 kalyx-20270115T083012Z']);
 });
 
-test('what is not delivered can be stopped: forgotten where that is certain, taken back where it is not', async ({ page }) => {
+for (const [when, shut, word] of [
+  ['the login has expired', '登录过期了', '站点这一次没有收：登录过期了'],
+  ['the site takes nothing', 'Mac 停收了命令', '站点这一次没有收：现在不收'],
+  ['there is no connection', '连不上站点', '不知道送到没有'],
+] as const) {
+  test(`what is sent again is stopped by its withdrawal alone, which can be signed while ${when}`, async ({ page }) => {
+    const { server, say } = await start(page);
+    const recent = page.locator('#recent [data-command]');
+    if (when === 'the login has expired') server.refuses = 401;
+    else if (when === 'the site takes nothing') server.is = { open: false, why: 'halted' };
+    else server.swallows = 'any';
+    await answer(page);
+    await expect(said(recent)).toHaveText([word]);
+    await expect(recent).toContainText('要停它，签一次撤销，签下就不再发。');
+    if (when === 'there is no connection') await page.route('**/api/live**', route => route.abort());
+    await say({ commands: { ...server.topic({ halt: 'clock' }), waiting: 1 } });
+    await expect(page.getByTestId('commands-shut')).toContainText(new RegExp(`${shut}.*现在只能签撤销，签了先留在这个浏览器里`));
+    await expect(recent.getByRole('button')).toHaveText(['撤销']);
+    const number = await recent.getAttribute('data-command');
+    await recent.getByRole('button', { name: '撤销' }).click();
+    await press(page);
+    await expect(row(page, number!)).toContainText('不再重发：你签了撤销');
+    await expect(recent).toHaveCount(2);
+
+    Object.assign(server, { refuses: undefined, swallows: undefined, is: { open: true } });
+    await page.unroute('**/api/live**');
+    await page.reload();
+    await expect.poll(() => server.got.map(g => g.command.kind)).toEqual(['withdraw']);
+    await expect(row(page, number!)).toHaveAttribute('data-status', 'stopped');
+    expect(server.got).toHaveLength(1);
+  });
+}
+
+test('an answer is changed: signed, not answered by the site, taken back and signed anew, and only the new one arrives', async ({ page }) => {
   const { server } = await start(page);
   const recent = page.locator('#recent [data-command]');
-  server.next = 'login';
+  server.swallows = 'any';
   await answer(page);
-  await expect(said(recent)).toHaveText(['没有送到：登录过期了']);
-  await expect(recent.getByRole('button', { name: '撤销' })).toHaveCount(0);
-  await recent.getByRole('button', { name: '不发了' }).click();
-  await expect(recent).toHaveCount(0);
+  const first = await recent.getAttribute('data-command');
+  await recent.getByRole('button', { name: '撤销' }).click();
+  await press(page);
+  await expect(row(page, first!)).toContainText('不再重发：你签了撤销');
+  await page.getByRole('checkbox').last().check(); // the form was left open
+  await page.getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect(recent).toHaveCount(3);
+  await expect(said(recent.first())).toHaveText(['不知道送到没有']);
+  server.swallows = undefined;
   await page.reload();
-  await expect(page.getByText('还没有命令。')).toBeVisible();
-  expect(await page.evaluate("localStorage.getItem('atlas:commands')")).toBe('[]');
+  await expect.poll(() => server.got.map(g => g.command)).toMatchObject([{ kind: 'withdraw', target: { command: first } }, { kind: 'answer', body: { chosen: [QUESTION.options[1]] } }]);
+  Object.assign(server.rows[1], { status: 'accepted' });
+  Object.assign(server.rows[0], { status: 'accepted', answer: 'kalyx-20270115T083012Z' });
+  await page.reload();
+  await expect(said(recent)).toHaveText(['不再重发：你签了撤销', '已进台账，回答号 kalyx-20270115T083012Z', '撤销已记下']);
+  await expect(row(page, first!)).toContainText('可能已经送到，先看台账');
+  await row(page, first!).getByRole('button', { name: '不再显示' }).click();
+  await expect(recent).toHaveCount(2);
+  expect(server.got).toHaveLength(2);
+});
 
+test('one that is taken back stays so whatever the site says of the withdrawal, of which another can be signed', async ({ page }) => {
+  const { server } = await start(page);
+  const recent = page.locator('#recent [data-command]');
   server.swallows = 'answer';
   await answer(page);
   await expect(said(recent)).toHaveText(['不知道送到没有']);
-  await expect(recent.getByRole('button', { name: '不发了' })).toHaveCount(0);
   const number = await recent.getAttribute('data-command');
   server.swallows = 'any';
   await recent.getByRole('button', { name: '撤销' }).click();
@@ -380,13 +430,12 @@ test('what is not delivered can be stopped: forgotten where that is certain, tak
   expect(server.got).toHaveLength(1);
 });
 
-test('two tabs: the login has expired in one, and the other delivers what it signed; the first no longer says that it was not delivered', async ({ page, context }) => {
+test('two tabs: the login has expired in one, and the other delivers what it signed, of which the first says no more than it knows', async ({ page, context }) => {
   const { server, say, key } = await start(page);
   const recent = page.locator('#recent [data-command]');
   server.next = 'login';
   await answer(page);
-  await expect(said(recent)).toHaveText(['没有送到：登录过期了']);
-  await expect(recent.getByRole('button', { name: '不发了' })).toBeVisible();
+  await expect(said(recent)).toHaveText(['站点这一次没有收：登录过期了']);
   // From here on this one is not told anything by the site: its channel has ended with the login.
   await page.route('**/api/live**', route => route.fulfill({ status: 401, json: {} }));
   await say({});
@@ -397,8 +446,7 @@ test('two tabs: the login has expired in one, and the other delivers what it sig
   const channel = await openWith(two, '/commands', { events: all.slice(0, HEAD), topics: { commands: OPEN }, core: served });
   await expect(said(theirs)).toHaveText(['站点收到了，等 Mac 来取']);
   expect(other.got).toHaveLength(1);
-  await expect(said(recent)).toHaveText(['不知道送到没有']);
-  await expect(recent.getByRole('button', { name: '不发了' })).toHaveCount(0);
+  await expect(recent.getByRole('button')).toHaveText(['撤销']);
   Object.assign(other.rows[0], { status: 'accepted', answer: 'kalyx-20270115T083012Z' });
   await (await channel.asked(after(HEAD, 1))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { commands: other.topic() } } });
   await expect(said(theirs)).toHaveText(['已进台账，回答号 kalyx-20270115T083012Z']);
@@ -469,9 +517,18 @@ test('two tabs side by side: each signs when the owner turns to it, whatever the
   const kept = await page.evaluate("JSON.parse(localStorage.getItem('atlas:commands'))") as { digest: string; stopped?: true }[];
   expect(kept).toHaveLength(5);
   expect(kept.filter(k => !k.stopped).map(k => k.digest)).toEqual(server.rows.map(r => r.digest));
+
+  // One goes to another page of the site while nobody knows whether what it signed arrived: the other one sends it, unasked.
+  await turn(two);
+  server.swallows = 'answer';
+  await sign(two, 'OD-K992');
+  await expect(said(third(two).first())).toHaveText(['不知道送到没有']);
+  await two.getByRole('link', { name: '看板', exact: true }).first().click();
+  server.swallows = undefined;
+  await expect.poll(taken, { timeout: 15_000 }).toHaveLength(5);
 });
 
-test('a withdrawal that may have arrived and is refused for good can be signed again, and then takes back what it was for', async ({ page }) => {
+test('a withdrawal that is refused for good can be signed again, and then takes back what it was for', async ({ page }) => {
   const { server, say } = await start(page);
   await answer(page);
   await expect.poll(() => server.got.length).toBe(1);
@@ -483,8 +540,8 @@ test('a withdrawal that may have arrived and is refused for good can be signed a
   await expect(back).toHaveCount(0);
   server.refuses = 400;
   await say({ commands: server.topic() });
-  const first = page.locator('#recent [data-status="lost-rejected"]');
-  await expect(first).toContainText('不知道送到没有；站点现在不收：不认这条命令还要撤，就在那一条上重新签一次撤销。', { timeout: 15_000 });
+  const first = page.locator('#recent [data-status="rejected"]');
+  await expect(first).toContainText('站点不收：不认这条命令可能已经送到，先看台账。还要撤，就在那一条上重新签一次撤销。', { timeout: 15_000 });
   await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取']);
   const { tried } = server;
   for (const waiting of [2, 3]) {
@@ -508,7 +565,7 @@ test('a withdrawal that may have arrived and is refused for good can be signed a
   await expect(page.locator('#recent [data-command]')).toHaveCount(2);
 });
 
-test('an answer and an advance that may have arrived and are refused for good, or too old: they can be signed again, with a word of the first', async ({ page }) => {
+test('an answer and an advance that are refused for good, or too old: they can be signed again, with a word of the first', async ({ page }) => {
   await page.addInitScript('{ const now = Date.now; window.later = 0; Date.now = () => now() + window.later; }');
   const { server } = await start(page);
   const card = page.locator('[data-question="OD-K990"]'), step = page.locator(`[data-advance="${TASK}"]`), recent = page.locator('#recent [data-command]');
@@ -522,7 +579,7 @@ test('an answer and an advance that may have arrived and are refused for good, o
   await answer(page);
   await expect(card).toContainText('已经签了回答');
   server.refuses = 409;
-  await expect(said(recent)).toHaveText(['不知道送到没有；站点现在不收：编号与另一条相同'], { timeout: 15_000 });
+  await expect(said(recent)).toHaveText(['站点不收：编号与另一条相同'], { timeout: 15_000 });
   await expect(card).not.toContainText('已经签了回答');
   await expect(card.getByRole('button', { name: '看一遍再签' })).toBeVisible(); // the form was left open
   await expect(recent.getByRole('button')).toHaveText(['不再显示', '撤销']);
@@ -533,13 +590,13 @@ test('an answer and an advance that may have arrived and are refused for good, o
   server.refuses = 409;
   await expect(step).toContainText(doubt, { timeout: 15_000 });
 
-  // Another one, of which nobody knows after its 5 minutes either.
+  // Another one, which is not sent after its 5 minutes either.
   await recent.first().getByRole('button', { name: '不再显示' }).click();
   await expect(step).not.toContainText('签过一条');
   server.refuses = undefined;
   await advance();
   await page.evaluate('later = 6 * 60_000');
-  await expect(said(recent.first())).toHaveText(['不知道送到没有，签名已经过期'], { timeout: 15_000 });
+  await expect(said(recent.first())).toHaveText(['签名已经过期，不再发'], { timeout: 15_000 });
   await expect(step).toContainText(doubt);
   await expect(step).not.toContainText('还在等');
 });
@@ -549,8 +606,8 @@ test('the site\'s disk is full: that is said, and the command is sent again by i
   server.next = 'disk';
   await answer(page);
   const recent = page.locator('#recent [data-command]');
-  await expect(said(recent)).toHaveText(['没有送到：站点的盘满了']);
-  await expect(recent.getByRole('button', { name: '不发了' })).toBeVisible();
+  await expect(said(recent)).toHaveText(['站点这一次没有收：站点的盘满了']);
+  await expect(recent.getByRole('button')).toHaveText(['撤销']);
   await expect(said(recent)).toHaveText(['站点收到了，等 Mac 来取'], { timeout: 15_000 });
   expect(server.got).toHaveLength(1);
 });
@@ -694,7 +751,7 @@ test('no room in the browser for a withdrawal: the page says so, and a page that
   await expect(recent).toHaveCount(2);
   await expect(recent.first()).toContainText('撤销没有存下，先不要关这一页。');
   await expect(recent.last()).toContainText('不再重发：你签了撤销');
-  await expect(page.locator('#recent')).toContainText('有结果之前不要关这一页。');
+  await expect(page.locator('#recent')).toContainText('这一行还在，就先不要关这一页');
   server.swallows = undefined;
   await page.reload();
   await expect(page.getByText('还没有命令。')).toBeVisible();

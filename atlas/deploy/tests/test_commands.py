@@ -491,11 +491,28 @@ class Shut(CommandsCase):
             away()
             self.assertEqual(self.topic()["why"], why)
             self.assertEqual(self.send(command("new", kind="answer"))[0], 503)
-            self.assertEqual(self.send(answer)[0], 503)  # not even one that is here: its page reads the list
+            self.assertEqual(self.send(answer)[0], 200)  # it is here: nothing is taken
             self.assertEqual([self.send(back)[0] for _ in range(2)], [201, 200])
             self.assertEqual(self.topic()["waiting"], 2)
             self.assertEqual(self.given(), [back, answer])
             self.given(results=[result(back), result(answer, "refused", reason="withdrawn")])
+
+    def test_one_that_is_here_is_answered_so_whatever_is_taken_now(self):
+        # A browser whose connection broke sends a request again itself, and its page hears only the second answer.
+        texts = [command(n) for n in range(C.MAX_WAITING)]
+        self.ask()
+        for text in texts:
+            self.send(text, brief="x")
+        for why, now in ((None, lambda: None), ("silent", self.sleeps), ("halted", lambda: self.ask(keys=[], halt="clock")),
+                         ("no-key", lambda: self.ask(keys=[])), ("unknown", self.start)):
+            with self.subTest(why):
+                now()
+                self.assertEqual(self.topic().get("why"), why)
+                status, row = self.send(texts[0], brief="x")
+                self.assertEqual((status, row.get("number")), (200, number(texts[0])))
+                # Another one, or with another signature or brief, is not here.
+                other = {"command": texts[0], "assertion": {**ASSERTION, "signature": "EEEE"}, "brief": "x"}
+                self.assertEqual([self.send(command("new"))[0], self.post(other)[0], self.send(texts[0])[0]], [503, 503, 503] if why else [429, 409, 409])
 
     def test_what_is_taken_meanwhile_is_a_withdrawal_and_nothing_else(self):
         one = command()

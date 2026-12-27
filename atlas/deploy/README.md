@@ -429,7 +429,7 @@ python3 -m atlas_server serve … \
 | Request | Answer |
 |---|---|
 | `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?}`, then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
-| `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already |
+| `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already, whatever the site takes now: a browser whose connection broke sends a request again itself, and its page hears only the second answer |
 | a body that is not this; a command that is not JSON in its canonical form (RFC 8785), not of the format `atlas-command/1` or without the time it was signed | `400` |
 | an `Origin` that is not in `--site-origins`, or none | `403` |
 | another command has its number, or it came before with another signature | `409` |
@@ -438,7 +438,7 @@ python3 -m atlas_server serve … \
 | not `application/json` | `415` |
 | 100 commands wait | `429` |
 | the site takes none now, or none but a withdrawal (below): `why`, `last` and `halt` as in the topic | `503` with `Retry-After: 5` |
-| it waited 20 seconds for its turn, on a disk that is slow: it is not taken later, for the page gives up after 30 and may then say that it was not delivered | `503`, `why` being `busy` |
+| it waited 20 seconds for its turn, on a disk that is slow: it is not taken later, for the page gives up after 30 and sends it again | `503`, `why` being `busy` |
 | the disk is full | `507` |
 
 **While the verifier is silent or has stopped** a withdrawal is taken all the same, within the same bounds: what was signed before waits

@@ -49,20 +49,20 @@ const SHUT: Readonly<Record<string, Shut>> = {
 
 /** Why nothing, or only a withdrawal, can be signed, or undefined. `supported`: whether the browser has passkeys; `known`: whether this one has read which count. */
 export function shutOf(live: Pick<LiveState, 'phase' | 'stale' | 'topics'>, supported: boolean, known: boolean, when: (t: string) => string): Shut | undefined {
-  if (live.phase === 'expired') return { title: '登录过期了', text: '重新登录后再签。', help: 'login' };
-  // Without a connection a passkey signs all the same, and once there is one the withdrawal goes before what it takes back.
-  if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。', ...(supported && known && !live.stale ? { withdraw: 'later' as const } : {}) };
+  // Whatever keeps a command from going out, a passkey signs a withdrawal all the same, and that goes before what it takes back
+  // once anything can be sent.
+  const later = supported && known && !live.stale ? { withdraw: 'later' as const } : {};
+  if (live.phase === 'expired') return { title: '登录过期了', text: '重新登录后再签。', help: 'login', ...later };
+  if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。', ...later };
   if (live.stale) return { title: '这一页是旧的', text: '站点已经更新，刷新后再签。', help: 'reload' };
   const topic = live.topics.commands as CommandsTopic | undefined;
   if (!topic) return { title: '站点还没有开命令', text: '服务端没有配验签器的口令。' };
   if (!topic.open) {
-    // A server that started anew does not know yet which passkeys count, and takes nothing. The owner need not wait for the Mac
-    // to think better of a command: by then the Mac has it.
-    const back = !supported ? {} : topic.withdraw ? { withdraw: 'now' as const } : topic.why === 'unknown' && known ? { withdraw: 'later' as const } : {};
+    // The owner need not wait for the Mac to think better of a command: by then the Mac has it.
+    const back = supported && topic.withdraw ? { withdraw: 'now' as const } : topic.why === 'no-key' ? {} : later;
     if (topic.why === 'silent') return { title: 'Mac 没有来取命令', text: `最后一次是 ${when(topic.last ?? '')}。Mac 睡了、断了网，或验签器停了；它再来时这里自己打开。`, ...back };
     if (topic.why === 'halted') return { title: 'Mac 停收了命令', text: HALT[topic.halt ?? ''] ?? `验签器给的原因是 ${topic.halt}。让会话去看。`, ...back };
-    if (topic.why === 'unknown') return { ...SHUT.unknown, ...back };
-    return SHUT[topic.why ?? ''] ?? { title: '现在不收命令', text: `站点给的原因是 ${topic.why}。让会话去看。` };
+    return { ...(SHUT[topic.why ?? ''] ?? { title: '现在不收命令', text: `站点给的原因是 ${topic.why}。让会话去看。` }), ...back };
   }
   return supported ? undefined : { title: '这个浏览器没有通行密钥', text: '换 Safari 或 Chrome 打开这一页。' };
 }
@@ -196,41 +196,43 @@ export interface Row {
 export const settled = (status: string | undefined): boolean => status !== undefined && status !== 'waiting';
 
 /** How a command that this browser signed stands with the server, while it is not in the list. */
-export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'clash' | 'rejected' | 'lost-late' | 'lost-clash' | 'lost-rejected' | 'stopped' | 'loose';
+export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'clash' | 'rejected' | 'stopped' | 'loose';
+/** Sent again as soon as it can be: only a withdrawal stops it. */
+export const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full', 'disk-full']);
+/** Not sent again by this page. */
+export const FINAL: ReadonlySet<Sending> = new Set(['late', 'clash', 'rejected']);
+/** What the owner can take out of sight; of each of these the page says that it may have arrived. */
+export const DROPS: ReadonlySet<Sending> = new Set([...FINAL, 'stopped']);
 
 /** A line about a command: what it is now, and what the owner does next, if anything. */
 export interface Said { tone: 'good' | 'bad' | 'wait'; word: string; next?: string }
 
-const LOOK = '先看台账，再决定要不要重签。', ONCE = '重开这一页时再试一次。';
-/** Of one that may have arrived and is not taken any more: what the owner can do. */
-const ANEW: Readonly<Record<string, string>> = { advance: LOOK, answer: '还要答，就重新回答：先到 Mac 的那条算数。', withdraw: '还要撤，就在那一条上重新签一次撤销。' };
+const MAYBE = '可能已经送到，先看台账';
+/** Of one that is not sent again: what the owner can do once he has looked. */
+const ANEW: Readonly<Record<string, string>> = { advance: '，再决定要不要重签。', answer: '。还要答，就重新回答：先到 Mac 的那条算数。', withdraw: '。还要撤，就在那一条上重新签一次撤销。' };
 
-/** `没有送到` is said only of what certainly did not arrive (`undelivered`, src/data/commands.ts). */
+/** What each says is of the last sending alone. Whether an earlier one arrived the page cannot know, and never says that it did not. */
 const SENDING: Readonly<Record<Sending, Said>> = {
   sending: { tone: 'wait', word: '正在发送' },
-  lost: { tone: 'wait', word: '不知道送到没有', next: '连得上、站点也在收的时候自己核对，没有送到的会重发，不会变成两条。' },
-  login: { tone: 'bad', word: '没有送到：登录过期了', next: '重新登录，再回到这一页，它会自己重发。' },
-  shut: { tone: 'wait', word: '没有送到：站点现在不收', next: '站点开始收了就自己重发。' },
-  full: { tone: 'wait', word: '没有送到：排队的满了', next: '已有 100 条在等 Mac。等它取走一些，会自己重发。' },
-  'disk-full': { tone: 'bad', word: '没有送到：站点的盘满了', next: '站点没有收下。让会话去腾出空间，腾出来之后会自己重发。' },
-  late: { tone: 'bad', word: '没有送到，已经过期', next: '推进的签名只在 5 分钟内有效。还要做，就重新签一次。' },
-  clash: { tone: 'bad', word: '没有送到：编号与另一条相同', next: '重新签一次。' },
-  rejected: { tone: 'bad', word: '没有送到：站点不认这条命令', next: '刷新后重新签；又是这样，就告诉会话。' },
-  'lost-late': { tone: 'bad', word: '不知道送到没有，签名已经过期', next: LOOK },
-  'lost-clash': { tone: 'bad', word: '不知道送到没有；站点现在不收：编号与另一条相同', next: ONCE },
-  'lost-rejected': { tone: 'bad', word: '不知道送到没有；站点现在不收：不认这条命令', next: ONCE },
-  stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: '不知道它送到没有。真送到了，它与撤销以先到 Mac 的为准。' },
+  lost: { tone: 'wait', word: '不知道送到没有', next: '连得上、站点也在收的时候自己核对，站点上没有的会重发，不会变成两条。' },
+  login: { tone: 'bad', word: '站点这一次没有收：登录过期了', next: '重新登录，再回到这一页，它会自己重发。' },
+  shut: { tone: 'wait', word: '站点这一次没有收：现在不收', next: '站点开始收了就自己重发。' },
+  full: { tone: 'wait', word: '站点这一次没有收：排队的满了', next: '已有 100 条在等 Mac。等它取走一些，会自己重发。' },
+  'disk-full': { tone: 'bad', word: '站点这一次没有收：站点的盘满了', next: '让会话去腾出空间，腾出来之后会自己重发。' },
+  late: { tone: 'bad', word: '签名已经过期，不再发' },
+  clash: { tone: 'bad', word: '站点不收：编号与另一条相同' },
+  rejected: { tone: 'bad', word: '站点不收：不认这条命令' },
+  stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: `${MAYBE}：它与撤销以先到 Mac 的为准。` },
   loose: { tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' },
 };
 const BACK: Partial<Record<Sending, Said>> = {
   lost: { tone: 'wait', word: '撤销还没有结果', next: '不知道它送到没有。连上后自己重发，不会变成两条。' },
-  shut: { tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。' },
+  shut: { ...SENDING.shut, next: '还没有撤成，会接着重发。' },
 };
-const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full', 'disk-full']);
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
   const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
-  if (s === 'lost-clash' || s === 'lost-rejected') return { ...said, next: `${ANEW[c?.kind ?? ''] ?? ''}${said.next}` };
+  if (FINAL.has(s)) return { ...said, next: `${MAYBE}${ANEW[c?.kind ?? ''] ?? '。'}${s === 'late' ? '' : '重开这一页时再试一次。'}` };
   if (s === 'loose' && c?.kind !== 'answer') return { ...said, word: said.word.replace('回答', '它') };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };

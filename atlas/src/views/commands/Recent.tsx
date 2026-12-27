@@ -1,10 +1,10 @@
 // 最近的命令: what this browser signed and nobody has said the end of, then the server's list, the last first.
 
 import { useState } from 'react';
-import { commandOfRow, commandTitle, rowSaid, sendingSaid, withdrawable, type Row, type Said, type Sending, type UnderWay } from '@/board/command';
+import { commandOfRow, commandTitle, DROPS, RESENT, rowSaid, sendingSaid, withdrawable, type Row, type Said, type Sending, type UnderWay } from '@/board/command';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { DROPS, FINAL, UNSENT, type CommandsState } from '@/data/commands';
+import type { CommandsState } from '@/data/commands';
 import { formatTime } from '@/lib/format';
 import type { Command } from '@shared/command/command';
 import { Exact, LoginLink, SaidLine } from './parts';
@@ -47,7 +47,7 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
       <ul className="grid min-w-0 gap-2">
         {(all ? lines : lines.slice(0, FIRST)).map(({ row, command, said, status, sending }) => {
           const can = withdrawable(row, command), going = can && under.signed.has(row.digest);
-          const unsent = sending && UNSENT.has(sending), never = unsent || (sending && FINAL.has(sending));
+          const asks = can && !shut && !going && !back.has(row.digest);
           return (
             <li key={row.digest}>
               <Card className="flex min-w-0 flex-col gap-1.5 px-4 py-3" data-command={row.number} data-status={status}>
@@ -59,8 +59,9 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
                   <span className="min-w-0 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[row.number, command && formatTime(command.at)].filter(Boolean).join(' · ')}</span>
                   <span className="ml-auto flex items-center gap-2">
                     {sending === 'login' && <LoginLink />}
-                    {sending && DROPS.has(sending) && <Button size="sm" onClick={() => onDrop(row.digest)}>{unsent ? '不发了' : '不再显示'}</Button>}
-                    {can && !never && !shut && !going && !back.has(row.digest) && <Button size="sm" onClick={() => onWithdraw(row, command)}>撤销</Button>}
+                    {sending && DROPS.has(sending) && <Button size="sm" onClick={() => onDrop(row.digest)}>不再显示</Button>}
+                    {asks && sending && RESENT.has(sending) && <span className="min-w-0 text-[12px] text-ink-2">要停它，签一次撤销，签下就不再发。</span>}
+                    {asks && <Button size="sm" onClick={() => onWithdraw(row, command)}>撤销</Button>}
                   </span>
                 </div>
               </Card>

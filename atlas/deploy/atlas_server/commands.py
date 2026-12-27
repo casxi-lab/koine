@@ -64,9 +64,8 @@ RECENT = 5  # in the topic
 WAIT_MAX = 60  # seconds, as of /api/ledger/wait
 SILENCE = 90  # the verifier asks at least every 25 seconds, and after failures every 30
 BUSY = 10  # seconds for the commit of another server, on a slow disk
-# Seconds a command may wait for its turn. After 30 (TIMEOUT, atlas/src/data/commands.ts) the page has given up, and when the
-# list does not have the command it may say that it was not delivered and let the owner forget it. So it is not taken later;
-# one whose turn has come by then is in the list, which waits for it.
+# Seconds a command may wait for its turn. After 30 (TIMEOUT, atlas/src/data/commands.ts) the page has given up, and sends it
+# again when the list does not have it: so it is not taken later. One whose turn has come by then is in the list, which waits for it.
 PATIENCE = 20
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -284,6 +283,9 @@ class Commands:
         number, digest, value = identify(command)
         with self._turn():
             self._usable()
+            # Nothing is taken now: a browser whose connection broke sent it again itself, and its page hears only this answer.
+            if here := self._rows("WHERE digest = ? AND assertion IS ? AND brief IS ?", digest, assertion, brief):
+                return False, here[0]
             if (why := self._shut()) and not (self._takes_back() and takes_back(value, assertion, self._mac["keys"]) and brief is None):
                 raise Refused(503, SHUT, **why)
             with self._change() as db:

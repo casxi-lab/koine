@@ -5,13 +5,12 @@
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore } from 'react';
 import {
-  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOfRow, commandTitle, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
+  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOfRow, commandTitle, FINAL, RESENT, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
 } from '@/board/command';
 import { PageHeader, Section } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAtlas, useLive } from '@/data';
-import { DOUBT, UNSENT } from '@/data/commands';
 import { formatTime } from '@/lib/format';
 import { AsOfNote } from '@/views/asof-ui';
 import type { Command } from '@shared/command/command';
@@ -40,8 +39,10 @@ export default function CommandsView() {
   useEffect(() => {
     const prev = document.title;
     document.title = '命令 · atlas';
+    commands.open(true);
     return () => {
       document.title = prev;
+      commands.open(false);
     };
   }, []);
 
@@ -75,14 +76,14 @@ export default function CommandsView() {
   }, [failed, state]);
 
   const loading = live.phase === 'connecting';
-  const why = shutOf(live, supported, state.keys.length > 0, t => formatTime(t));
-  const shut: Shut | undefined = state.read === 'login' && (!why || why.withdraw) ? { title: '登录过期了', text: '重新登录后再签。', help: 'login' } : why;
+  const shutBy = (l: typeof live) => shutOf(l, supported, state.keys.length > 0, t => formatTime(t));
+  const why = shutBy(live), shut = state.read === 'login' && (!why || why.withdraw) ? shutBy({ ...live, phase: 'expired' }) : why;
   const steps = advanceSteps(atlas, live);
   const questions = state.list?.questions;
   const listed = state.list?.commands ?? [];
-  // What this browser signed and still means to deliver, or has; and what it no longer sends, though it may have arrived.
-  const mine = state.kept.filter(({ sending: s }) => !s || s === 'sending' || s === 'lost' || UNSENT.has(s));
-  const doubt = new Set(state.kept.filter(k => k.sending && DOUBT.has(k.sending)).flatMap(k => commandOfRow(k) ?? []).map(aboutOf));
+  // What this browser signed and still sends, or the site has; and what it no longer sends, though it may have arrived.
+  const mine = state.kept.filter(({ sending: s }) => !s || s === 'sending' || RESENT.has(s));
+  const doubt = new Set(state.kept.filter(k => k.sending && FINAL.has(k.sending)).flatMap(k => commandOfRow(k) ?? []).map(aboutOf));
   const under = underWay([...listed, ...mine.filter(k => !listed.some(c => c.digest === k.digest))], new Set(mine.map(k => k.digest)));
 
   const ask = async (title: string, about: About, draft: Asked['draft'] | Promise<Asked['draft']>, view: Asked['view']) => setAsked({ title, about, draft: await draft, view });
@@ -133,7 +134,7 @@ export default function CommandsView() {
           )}
         </div>
         <Section title="最近的命令" className="lg:col-start-2" id="recent">
-          {state.volatile && <SaidLine said={{ tone: 'bad', word: '这个浏览器存不下签过的命令', next: '有结果之前不要关这一页。' }} />}
+          {state.volatile && <SaidLine said={{ tone: 'bad', word: '签过的命令还没有存进这个浏览器', next: '这一行还在，就先不要关这一页；一直在，就是浏览器存满了。' }} />}
           <Recent state={state} under={under} cut={live.phase === 'expired' || live.phase === 'retrying'} reads={topic !== undefined || live.phase !== 'live'} shut={shut !== undefined && !shut.withdraw} onWithdraw={onWithdraw} onDrop={commands.drop} />
         </Section>
         {topic && supported && enrolsHere && (

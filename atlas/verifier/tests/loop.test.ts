@@ -15,8 +15,8 @@ import { httpServer } from '../../ledger/agent/server.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
-import { commandOfRow, rowSaid, sendingSaid } from '../../src/board/command.ts';
-import { createCommands, type Signed, type Stored, UNSENT } from '../../src/data/commands.ts';
+import { commandOfRow, RESENT, rowSaid, sendingSaid } from '../../src/board/command.ts';
+import { createCommands, type Signed, type Stored } from '../../src/data/commands.ts';
 import { parseConfig } from '../config.ts';
 import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
@@ -81,29 +81,26 @@ const refreshed = (page: Page, what: () => void) => vi.waitFor(async () => {
   what();
 }, { timeout: 30_000, interval: 20 });
 
-/** Hold what the page says against the verifier's audit log, each time that it says something. That nobody knows is no untruth. */
+/**
+ * Hold what the page says against the verifier's audit log, each time that it says something: `untrue` is that one counts when it does
+ * not, or in the end one that counts and has gone from the page.
+ */
 function watch(r: Rig, page: Page) {
-  const audited = (status?: string) => new Set(r.lines('audit').filter(l => status === undefined || l.status === status).map(l => l.digest as string));
-  const heard = new Set<string>(), untrue: string[] = [];
-  /** What the page said was not delivered, or offered to forget, and has not sent since: the Mac must never have it. */
-  const never = new Map<string, string>();
+  const accepted = () => new Set(r.lines('audit').filter(l => l.status === 'accepted').map(l => l.digest as string));
+  const heard = new Set<string>(), untrue: string[] = [], had = new Set<string>();
   page.subscribe(() => {
     const { list, kept } = page.get();
     for (const c of list?.commands ?? []) {
       const { word } = rowSaid(c), done = /^(已进台账|已接受|撤销已记下)/.test(word);
-      if (done !== (c.status === 'accepted') || (done && !audited('accepted').has(c.digest))) untrue.push(`${word}: ${c.number}`);
+      if (done !== (c.status === 'accepted') || (done && !accepted().has(c.digest))) untrue.push(`${word}: ${c.number}`);
     }
     for (const k of kept) {
-      if (k.sending === 'sending') never.delete(k.digest);
-      if (!k.sending) continue;
-      const { word } = sendingSaid(k.sending, commandOfRow(k));
-      heard.add(word);
-      if (!word.startsWith('没有送到') && !UNSENT.has(k.sending)) continue;
-      never.set(k.digest, `${word}: ${k.number}`);
-      if (audited().has(k.digest)) untrue.push(`${word}: ${k.number}`);
+      had.add(k.digest);
+      if (k.sending) heard.add(sendingSaid(k.sending, commandOfRow(k)).word);
     }
   });
-  return { heard, accepted: () => audited('accepted'), untrue: () => [...untrue, ...[...never].filter(([digest]) => audited().has(digest)).map(([, said]) => said)] };
+  const there = () => new Set([...(page.get().list?.commands ?? []), ...page.get().kept].map(c => c.digest));
+  return { heard, accepted, untrue: () => [...untrue, ...[...had].filter(digest => accepted().has(digest) && !there().has(digest)).map(digest => `gone: ${digest}`)] };
 }
 
 describe('with the atlas server', () => {
@@ -279,15 +276,15 @@ describe('with the atlas server', () => {
     }
     r.now += 6 * 60_000;
     await again.refresh();
-    expect(again.get().kept).toMatchObject([{ sending: 'lost-late' }, { sending: 'lost' }]);
+    expect(again.get().kept).toMatchObject([{ sending: 'late' }, { sending: 'lost' }]);
     loop(r, at());
     for (const p of [page, again]) await refreshed(p, () => expect(p.get().kept).toEqual([]));
     expect([said.untrue(), saidAgain.untrue()]).toEqual([[], []]);
-    expect(saidAgain.heard).toEqual(new Set(['不知道送到没有', '不知道送到没有，签名已经过期']));
+    expect(saidAgain.heard).toEqual(new Set(['不知道送到没有', '签名已经过期，不再发']));
     expect(r.ledger.written).toHaveLength(2);
   });
 
-  it('100 newer results have taken the place of what the page has not read yet: it asks again for the answer, and of the advance says that it does not know', { timeout: 60_000 }, async () => {
+  it('100 newer results have taken the place of what the page has not read yet: it asks again for the answer, and of the advance says that it may have arrived', { timeout: 60_000 }, async () => {
     const r = new Rig(), storage = stored();
     const running = loop(r, at());
     await opened();
@@ -306,7 +303,7 @@ describe('with the atlas server', () => {
     for (let i = 0; i < 100; i++) await send(await r.delivery(await r.answer({ decision: `OD-D${100 + i}` }, { at: new Date(r.now - (200 - i) * 1000).toISOString().replace(/\.\d+Z/, 'Z') })));
     await vi.waitFor(async () => expect((await list()).commands.filter(c => !c.status || c.digest === a.digest || c.digest === v.digest)).toEqual([]), { timeout: 40_000, interval: 50 });
     const page = pageOn(r, () => server, storage), said = watch(r, page);
-    await refreshed(page, () => expect(page.get().kept).toMatchObject([{ digest: v.digest, sending: 'lost-late' }]));
+    await refreshed(page, () => expect(page.get().kept).toMatchObject([{ digest: v.digest, sending: 'late' }]));
     expect(rowSaid(page.get().list!.commands.find(c => c.digest === a.digest)!).word).toMatch(/^已进台账/);
     expect(said.untrue()).toEqual([]);
     expect(r.ledger.written.filter(e => e.digest === a.digest)).toHaveLength(1);
@@ -366,21 +363,23 @@ sys.exit(__main__.main(sys.argv[3:]))
 `;
 
 describe('with the atlas server on a slow disk, and the page', () => {
-  it('five answers signed in a row: each is in the ledger, or the page says that it was not delivered; and whatever the page says is so by the verifier\'s audit log', { timeout: 60_000 }, async () => {
+  it('five answers signed in a row: each is in the ledger, or taken back; and whatever the page says is so by the verifier\'s audit log', { timeout: 60_000 }, async () => {
     const server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '0.4', '0.6'] });
     ends.push(() => stopProcess(server.child));
     const at = { server: server.upload, token: server.commands!.token };
     const r = new Rig();
     const before = loop(r, at);
 
-    // The page gives up after 1 second, and after 0.2 on the second command, whose storing takes longer. Of what was not
-    // delivered the owner drops one.
-    let posts = 0, dropped: string | undefined;
+    // The page gives up after 1 second, and after 0.2 on the second command, whose storing takes longer. Of what the site did not
+    // take the owner takes one back.
+    let posts = 0, taken: string | undefined, back: Signed;
     const page = pageOn(r, () => server, stored(), method => (method === 'POST' && ++posts === 2 ? 200 : 1000));
     const said = watch(r, page), accepted = said.accepted;
     page.subscribe(() => {
-      const k = page.get().kept.find(x => x.sending && UNSENT.has(x.sending));
-      if (k && !dropped) page.drop((dropped = k.digest));
+      const k = page.get().kept.find(x => x.sending && x.sending !== 'lost' && RESENT.has(x.sending));
+      if (!k || taken) return;
+      taken = k.digest;
+      void r.withdrawal(JSON.parse(k.command) as Command).then(w => signedOf(r, w)).then(w => page.send((back = w)));
     });
 
     const sign = async (i: number) => signedOf(r, await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` }));
@@ -390,27 +389,27 @@ describe('with the atlas server on a slow disk, and the page', () => {
     await Promise.all(five.slice(0, 3).map(s => page.send(s)));
     await refreshed(page, () => expect(accepted().size).toBeGreaterThan(0));
 
-    // The Mac's clock is set back, and the verifier stops: the last two are not taken, and one of them is given up.
+    // The Mac's clock is set back, and the verifier stops: the last two are not taken, and one of them is taken back.
     await before.stop();
     r.now -= 3_600_000;
     const stopped = loop(r, at);
     await refreshed(page, () => expect(page.get().list).toMatchObject({ open: false, why: 'halted' }));
     await Promise.all(five.slice(3).map(s => page.send(s)));
-    expect(five.slice(3).map(s => s.digest)).toContain(dropped);
+    expect(five.slice(3).map(s => s.digest)).toContain(taken);
     await stopped.stop();
     r.now += 3_600_000;
     loop(r, at);
 
-    const rest = five.filter(s => s.digest !== dropped);
+    const rest = five.filter(s => s.digest !== taken);
     await refreshed(page, () => {
       const rows = new Map(page.get().list!.commands.map(c => [c.digest, c]));
       expect(rest.map(s => rows.get(s.digest)?.status)).toEqual(rest.map(() => 'accepted'));
-      expect(page.get().kept).toEqual([]);
+      expect(page.get().kept).toMatchObject([{ digest: taken, sending: 'stopped' }]);
     });
     expect(said.untrue()).toEqual([]);
-    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '没有送到：站点现在不收']));
-    expect([...accepted()].sort()).toEqual(rest.map(s => s.digest).sort());
-    expect(r.ledger.written.map(e => e.digest).sort()).toEqual(rest.map(s => s.digest).sort());
+    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '站点这一次没有收：现在不收', '不再重发：你签了撤销']));
+    const count = [...rest, back!].map(s => s.digest).sort();
+    expect([[...accepted()].sort(), r.ledger.written.map(e => e.digest).sort()]).toEqual([count, count]);
   });
 
   it('case 33: a server takes over while the one before it is still storing an answer: the page that asks the new one does not say that it was not delivered', { timeout: 60_000 }, async () => {

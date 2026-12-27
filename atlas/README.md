@@ -5083,25 +5083,28 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   changed since is said. Control characters and other invisible ones are shown as their code points.
 - **Nobody signs in vain.** Without the topic `commands` the page does not ask for the list and offers nothing. While the
   verifier is not there, is stopped or has no passkey, while the page is cut off or an older one, it says why. A
-  withdrawal alone can be signed while the verifier is silent or stopped, when the server takes it, and after a start of the
-  server before the verifier has asked: with the passkeys this browser read last, and kept here until the server takes it.
+  withdrawal alone can be signed while the login has expired, the page is cut off or the site takes nothing else, with the
+  passkeys this browser read last: the server takes it while the verifier is silent or stopped, else it is kept here until it does.
 - **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser until the server's list has a
   result for it. One that is not in the list is sent again, the same bytes, so it stays one command, the oldest first and
   withdrawals before all else. An advance is not sent after its 5 minutes; an answer and a withdrawal are. An expired login is
   said, with the link; the page does not leave by itself. A browser that has no room for one says so, and does not touch what
   another tab stored; it stores none that was taken back, so no page opened later sends that. Kept only in the browser
   means gone with it: whoever clears the site's data loses, without a word, what had not been delivered.
-- **What is not delivered can be stopped.** Only of a command that the site refused each time it was sent (the login had
-  expired, it took none, the queue or the disk was full) does the page say 没有送到, and 不发了 forgets it. Any other may
-  have arrived, whatever a later list says: the server may have lost its volume, another may be storing it still, or 100 newer
-  results have taken its place. Then the page says 不知道送到没有, the command is taken back as any other, and from
-  then on it is not sent again itself.
+- **A command that was signed, and whose withdrawal was not, does not go from the page and count all the same.** The page cannot
+  know that one did not arrive: the server may have lost its volume, another may be storing it still, 100 newer results may
+  have taken its place, and a browser sends a request again itself when its connection breaks. So the page says how the last
+  sending went (站点这一次没有收 and why, or 不知道送到没有), never that it is not there. What is sent again is stopped by its
+  withdrawal alone, and from the moment that is signed the command itself is not sent again. Only one that is not sent again (an
+  advance after its 5 minutes, or what the site refuses for good) has 不再显示, beside the words that it may have arrived;
+  if the site has it, it is shown still.
 - **One tab at a time manages the commands**, the one that is looked at or in which something is pressed: it holds a lock of
   the browser, and it alone stores, sends and forgets. The others show what is stored. A tab that sleeps with the lock is
-  robbed of it after a second; what it had on its way then is 不知道送到没有 until the list has it, whatever that tab
-  hears. A browser without such locks goes by what is stored alone: there, use one tab.
-- **What the site refuses for good** (a `409`, a `400`) is not sent again. If it may have arrived before, the page says so and
-  why it is refused now, each page that is opened tries it once more, and it no longer stands in the way of signing anew.
+  robbed of it after a second, in which the other says that what was signed there is not stored yet; one that leaves the page
+  gives it back. What either had on its way then is not stored. A browser without such locks, or that refuses them, goes by
+  what is stored alone: there, use one tab.
+- **What the site refuses for good** (a `409`, a `400`) is not sent again. The page says why, each page that is opened
+  tries it once more, and it does not stand in the way of signing anew.
 - **Taken back is what the Mac says is.** Until then the row says 撤销还没有结果. An answer can be taken back until it
   reaches the Mac: whichever of the two is there first counts, and a withdrawal that was second says 没有撤成.
 - **Whoever is logged in can send a command, and only a passkey signs one.** So a row is read as a command of the format or has
