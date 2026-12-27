@@ -1,0 +1,129 @@
+case_id	group	line	start	state	text	needs_tag	note
+L001	五个字符	[	Literal	incomplete: MissingRightBracket@1	-	否	空列表合法，所以只缺右括号，不缺操作数；同现有 union( 的处理
+L002	五个字符	]	Literal	invalid: SurplusRightBracket@0..1	-	否	沿用现有种类
+L003	五个字符	{	Literal	incomplete: MissingRightBracket@1	-	否	空映射 {} 合法，所以只缺右括号
+L004	五个字符	}	Literal	invalid: SurplusRightBracket@0..1	-	否	-
+L005	五个字符	:	Literal	invalid: MisplacedColon@0..1	-	否	公式行内；终端里以冒号开头的一行是命令，照旧走命令一路
+L006	列表	[]	Literal	complete	[]	是	-
+L007	列表	[1]	Literal	complete	[1]	是	-
+L008	列表	[1, 2]	Literal	complete	[1, 2]	是	与写成 list(1, 2) 是同一个值
+L009	列表	[[1, 2], [3, 4]]	Literal	complete	[[1, 2], [3, 4]]	是	kosmo 的树：外层列表有两个子节点，各是列表；不画成矩阵
+L010	列表	[1, ]	Literal	incomplete: MissingOperand@4	-	否	空位在右括号之前
+L011	列表	[1, 2,]	Literal	incomplete: MissingOperand@6	-	否	-
+L012	列表	[,1]	Literal	incomplete: MissingOperand@1	-	否	-
+L013	列表	[,]	Literal	incomplete: MissingOperand@1, MissingOperand@2	-	否	两个空位
+L014	列表	[1	Literal	incomplete: MissingRightBracket@2	-	否	键入中途
+L015	列表	[1,	Literal	incomplete: MissingOperand@3, MissingRightBracket@3	-	否	行尾先缺操作数，再缺右括号
+L016	列表	[1 2]	Literal	incomplete: MissingOperator@3	-	否	沿用“缺运算符”；不判为缺逗号
+L017	列表	[1)	Literal	invalid: SurplusRightBracket@2..3	-	否	右括号要与最里层的左括号同类
+L018	列表	(1]	Literal	invalid: SurplusRightBracket@2..3	-	否	-
+L019	列表	[1: 2]	Literal	invalid: MisplacedColon@2..3	-	否	-
+L020	列表	[x < 1]	Literal	invalid: MisplacedCondition@3..4	-	否	列表的元素是值，不收条件；与现有 (x > 0) 相同
+L021	列表	x[1]	Literal	incomplete: MissingOperator@1	-	否	没有下标写法；按两个操作数相邻处理
+L022	列表	[1, 2] + 1	Literal	complete	[1, 2] + 1	是	kosmo 不判种类，错误由 kalyx 给出、画在列表上
+L023	列表	2*[1, 2]	Literal	complete	2*[1, 2]	是	粘贴 [1, 2] 到 2* 之后也得这一行：列表是一个操作数，不加括号
+L024	列表	[.5, 1.]	Literal	complete	[0.5, 1]	是	转换照现有规则补 0、去末尾的点
+L025	列表	[{1|2}, {sqrt:x}]	Literal	complete	[1/2, sqrt(x)]	是	行里是分式与平方根两个模板，照 test_notation.rs 的记法；元素两边是逗号与方括号，不加圆括号
+L026	列表	[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]	Literal	complete	[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]	是	深度恰 64；再多一层的编辑以 TooDeep 拒绝
+L027	元组	(1, 2)	Literal	complete	(1, 2)	是	现在是 SurplusComma@2..3；operation-trees.tsv:113 的 (1,2) 仍从 Input 读，不变
+L028	元组	(1,)	Literal	complete	(1,)	是	只有一个元素的元组才许末尾有逗号
+L029	元组	(1, 2,)	Literal	incomplete: MissingOperand@6	-	否	-
+L030	元组	(1,	Literal	incomplete: MissingRightBracket@3	-	否	补上右括号就是 (1,)，所以不缺操作数
+L031	元组	(,)	Literal	incomplete: MissingOperand@1	-	否	补上一个元素就是 (x,)
+L032	元组	()	Literal	incomplete: MissingOperand@1	-	否	照现状留空位；空元组写 tuple()
+L033	元组	((1, 2), 3)	Literal	complete	((1, 2), 3)	是	-
+L034	元组	1, 2	Literal	invalid: SurplusComma@1..2	-	否	没有括号的逗号照旧无效
+L035	记录	{a: 1, b: 2}	Literal	complete	{a: 1, b: 2}	是	-
+L036	记录	{a: 1}	Literal	complete	{a: 1}	是	-
+L037	记录	{a: [1, 2], b: {c: 3}}	Literal	complete	{a: [1, 2], b: {c: 3}}	是	嵌套
+L038	记录	{a	Literal	incomplete: MissingRelation@2, MissingRightBracket@2	-	否	冒号与值一起算一个空位，仿 substitute(x, y)
+L039	记录	{a}	Literal	incomplete: MissingRelation@2	-	否	-
+L040	记录	{a:}	Literal	incomplete: MissingOperand@3	-	否	-
+L041	记录	{a: 1, }	Literal	incomplete: MissingOperand@7	-	否	缺一整项算 MissingOperand，仿 substitute(x, )
+L042	记录	{: 1}	Literal	incomplete: MissingOperand@1	-	否	缺键
+L043	记录	{a: 1, a: 2}	Literal	invalid: RepeatedName@7..8	-	否	kalyx 一看到重复的键就报；kosmo 照现有规则等到有冒号才算
+L044	记录	{a: 1, 1: 2}	Literal	invalid: UnexpectedToken@7..8	-	否	第一个键定下是记录还是映射
+L045	记录	{a 1}	Literal	invalid: UnexpectedToken@3..4	-	否	键之后只能是冒号、逗号或右括号
+L046	记录	{a = 1}	Literal	invalid: MisplacedEquals@3..4	-	否	-
+L047	记录	{pi: 1}	Literal	complete	{pi: 1}	是	保留名可以作键
+L048	记录	record(a: 1)	Literal	complete	record(a: 1)	是	构造函数写法，与显示相同
+L049	记录	record()	Literal	complete	record()	是	空记录只有这一种写法
+L050	映射	{}	Literal	complete	{}	是	空花括号是空映射，不是空记录
+L051	映射	{1: 2, -3: 4}	Literal	complete	{1: 2, -3: 4}	是	键可以带一个负号
+L052	映射	{true: 1, false: 2}	Literal	complete	{true: 1, false: 2}	是	真值作键
+L053	映射	map(1: 2)	Literal	complete	map(1: 2)	是	-
+L054	映射	{1: 1, a: 2}	Literal	invalid: UnexpectedToken@7..8	-	否	-
+L055	映射	{0: 1, -0: 2}	Literal	invalid: RepeatedName@7..9	-	否	键按值比，-0 与 0 相同，01 与 1 相同
+L056	映射	{1.5: 0}	Literal	invalid: UnexpectedToken@1..4	-	否	-
+L057	映射	{1.: 0}	Literal	invalid: UnexpectedToken@1..3	-	否	不拦住的话，转换会去掉末尾的点，交出 {1: 0}，把错的键变成对的
+L058	映射	{1+1: 2}	Literal	invalid: UnexpectedToken@2..3	-	否	键不是表达式
+L059	函数调用	f()	Literal	complete	f()	是	现在是 MissingOperand@2；heads.rs 的 UNKNOWN 至少 1 个参数改成 0 个。从 Input 读也合法
+L060	函数调用	f(1, 2)	Literal	complete	f(1, 2)	是	要先定义 f
+L061	函数调用	sq(3) + 1	Literal	complete	sq(3) + 1	是	要先定义 sq；eval 读不读这种式子等标签
+L062	函数调用	f([1, 2], (3, 4))	Literal	complete	f([1, 2], (3, 4))	是	参数里可以有集合，只在程序的值里；eval 能不能收待标签
+L063	函数调用	f(	Literal	incomplete: MissingRightBracket@2	-	否	随 f() 改：现在是 MissingOperand@2 与 MissingRightBracket@2
+L064	函数调用	f(1, )	Literal	incomplete: MissingOperand@5	-	否	与现在相同
+L065	函数调用	sin()	Literal	incomplete: MissingOperand@4	-	否	表里的函数照旧要参数
+L066	函数调用	list(1, 2)	Literal	complete	list(1, 2)	是	四个构造函数进 heads.rs，只在 Literal 起始符号下认得
+L067	函数调用	list(1,)	Literal	incomplete: MissingOperand@7	-	否	-
+L068	作用域	x: positive	Scope	complete	x: positive	否	-
+L069	作用域	x: positive, y: real	Scope	complete	x: positive, y: real	否	几条事实用逗号分开
+L070	作用域	x:positive	Scope	complete	x:positive	否	空格照键入的交出
+L071	作用域	x: !integer	Scope	complete	x: !integer	否	0.3 新增；! 已在字符集里。0.2.0 的探针报 Syntax 3..4
+L072	作用域	x: real, x: !integer	Scope	complete	x: real, x: !integer	否	字符集没有 &，real&!integer 用这种写法代替，两者相等
+L073	作用域	x: positive, x: negative	Scope	complete	x: positive, x: negative	否	kosmo 不判矛盾，kalyx 报 ContradictoryAssumptions；错误的位置是第二条事实
+L074	作用域	x: prime	Scope	complete	x: prime	否	kosmo 不判性质名，与 :ask 的 property 相同；kalyx 报 Syntax
+L075	作用域	pi: real	Scope	complete	pi: real	否	保留名由 kalyx 判，报 Unsupported；与 derivative(x, pi, 1) 相同
+L076	作用域	（空）	Scope	incomplete: EmptyLine@0	-	否	-
+L077	作用域	x	Scope	incomplete: MissingRelation@1	-	否	缺冒号与性质
+L078	作用域	x:	Scope	incomplete: MissingOperand@2	-	否	-
+L079	作用域	x: !	Scope	incomplete: MissingOperand@4	-	否	-
+L080	作用域	x: positive,	Scope	incomplete: MissingOperand@12	-	否	-
+L081	作用域	: real	Scope	incomplete: MissingOperand@0	-	否	缺名字
+L082	作用域	2: real	Scope	invalid: NotAName@0..1	-	否	-
+L083	作用域	x: real: positive	Scope	invalid: MisplacedColon@7..8	-	否	-
+L084	作用域	x real	Scope	invalid: NotAName@2..6	-	否	名字之后多出来的第一个记号
+L085	作用域	x: real y: real	Scope	invalid: NotAName@8..9	-	否	-
+L086	作用域	x: !!real	Scope	invalid: UnreadableCharacter@4..5	-	否	一个性质前只收一个 !
+L087	作用域	x: positive	Literal	invalid: MisplacedColon@1..2	-	否	写在式子里的作用域无效
+L088	作用域（终端命令）	:ask x^2+1; positive; x: real	Scope	complete	input=x^2+1 | property= positive | scope= x: real	否	第三段是作用域；位置按各段自己的文字数，含分号后的空格
+L089	作用域（终端命令）	:ask x; positive; x: positive	Scope	complete	input=x | property= positive | scope= x: positive	否	-
+L090	作用域（终端命令）	:ask x; positive	Scope	complete	input=x | property= positive	否	不写作用域时与现在相同
+L091	作用域（终端命令）	:fexpr sqrt(x); x: positive	Scope	complete	input=sqrt(x) | scope= x: positive	否	第二段是作用域
+L092	作用域（终端命令）	:fexpr log(x)	Scope	complete	input=log(x)	否	不写作用域时与现在相同
+L093	作用域（终端命令）	:ask x; positive; x	Scope	incomplete: MissingRelation@2（操作数 2）	-	否	空位在第 2 个操作数里
+L094	作用域（终端命令）	:ask x; positive;	Scope	incomplete: EmptyLine@0（操作数 2）	-	否	空的一段是缺内容，不当作没有写
+L095	作用域（终端命令）	:ask x; x: positive	Input	invalid: MisplacedColon@2..3（操作数 1）	-	否	第二段是性质，作用域不能放在它的位置
+L096	不支持	fn f(x) := x^2	Literal	invalid: Unsupported@8..10	-	否	指在 := 上；改成 = 就是 F07/T02 收的写法
+L097	不支持	fn f(x) := { return x }	Literal	invalid: Unsupported@8..10	-	否	kalyx 收、kosmo 不收，所以要说“不支持”而不是“写错了”
+L098	不支持	fn f(x) = x^2	Literal	invalid: MisplacedEquals@8..9	-	否	本行仍是现状；起始符号与键入由 kosmo/0.3/F07/T02 加
+L099	不支持	{ return x }	Literal	invalid: Unsupported@2..8	-	否	花括号后是语句的词、其后不是冒号，就指在这个词上
+L100	不支持	{ let x = 1 }	Literal	invalid: Unsupported@2..5	-	否	-
+L101	不支持	program { 1 }	Literal	invalid: Unsupported@0..7	-	否	program 后接左花括号
+L102	不支持	{return: 1}	Literal	complete	{return: 1}	是	语句的词后面是冒号时是键，不能误判
+L103	不支持	{ x }	Literal	incomplete: MissingRelation@4	-	否	分不出是没写完的记录还是语句块，照记录判为未完成
+L104	不支持	"abc"	Literal	rejected: Unsupported@0	-	否	双引号不在 82 个字符里，所以在编辑时就拒；位置是文字里的字节数
+L105	不支持	["a", 1]	Literal	rejected: Unsupported@1	-	否	整段拒绝，不留下 [
+L106	不支持	{"k": 1}	Literal	rejected: Unsupported@1	-	否	字符串作映射的键同样不收
+L107	不支持	x: real&positive	Scope	rejected: Character('&')@7	-	否	& 不在 82 个字符里；kalyx 收，用两条事实代替
+L108	粘贴	[1, 2]; [3]	Literal	rejected: Character(';')@6	-	否	当前行原有 x+，粘贴后仍是 x+，版本不变
+L109	粘贴	{ 1; 2 }	Literal	rejected: Character(';')@3	-	否	语句块带分号时在这里就拒了
+L110	粘贴	1+1\n2+2	Literal	rejected: Character('\n')@3	-	否	换行在中间；line 栏的换行写作 \n
+L111	粘贴	[1, 2]\r\n	Literal	rejected: Character('\r')@6	-	否	只在末尾有换行也整段拒绝，照任务行的字面
+L112	粘贴	[1, 2]	Literal	complete	[1, 2]	是	对照例：整段收下，算一次编辑、撤销一步
+L113	粘贴	[1, ]	Literal	incomplete: MissingOperand@4	-	否	文字的状态是未完成，所以粘贴被拒（PasteError::ReadBackFailed），当前行不变；逐键键入时照收
+L114	逐键键入	[{1|2}, 3]	Literal	complete	[1/2, 3]	是	逐键键入 [1/2, 3]，不按右键：逗号离开分母（RD-28、OD-U168）
+L115	逐键键入	[{1|2}]	Literal	complete	[1/2]	是	逐键键入 [1/2]：] 离开分母（RD-28、OD-U168）
+L116	逐键键入	{a: {1|2}}	Literal	complete	{a: 1/2}	是	逐键键入 {a: 1/2}：} 离开分母（RD-28、OD-U168）。外面一对花括号是记录，里面 {1|2} 是分式模板的记法
+L117	显示	list()	Literal	complete	-	是	显示文字从 Literal 读回，画成一次调用的样子，不改写成 []
+L118	显示	list(list(1, 2), list(3, 4))	Literal	complete	-	是	列表的列表；不画成矩阵
+L119	显示	tuple(5)	Literal	complete	-	是	-
+L120	显示	record(a: list(1), b: 2)	Literal	complete	-	是	键照次序排好，kosmo 不重排
+L121	显示	map(false: map(), -1: record(), 2: 3)	Literal	complete	-	是	三类键里 kosmo 读得回两类
+L122	显示	list("a")	Literal	invalid: UnreadableCharacter@5..6	-	否	列名的结果就是这种值；含字符串的整段画成一个 Text，仍能看、能复制，不能放回当前行
+L123	记录	{return	Literal	incomplete: MissingRelation@7, MissingRightBracket@7	-	否	{return: 1} 的开头，不判为语句块
+L124	记录	{let	Literal	incomplete: MissingRelation@4, MissingRightBracket@4	-	否	{letter: 1} 的开头
+L125	映射	{1: 1, t	Literal	incomplete: MissingRelation@8, MissingRightBracket@8	-	否	{1: 1, true: 2} 的开头；写到冒号还不是合法的键才照 L054
+L126	列表	[x, 1]	Input	invalid: UnexpectedToken@0..1	-	否	别的操作的输入，如 :diff x [x, 1]：Input 不收列表
+L127	记录	{a: 1}	Input	invalid: UnexpectedToken@0..1	-	否	同上
+L128	逐键键入	[{sqrt:2}]	Literal	complete	[sqrt(2)]	是	逐键键入 [sqrt(2]，不按右键：] 不关根式，越过它由 [ 接住（RD-28、OD-U168）
