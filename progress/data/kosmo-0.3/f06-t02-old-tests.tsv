@@ -1,0 +1,20 @@
+file	test	before	after	reason
+desktop/calc/tests/focus_nav.rs	the_keys_of_the_result_leave_the_focus_where_it_is	Alt+下 一次就到历史条目，两处各核一遍	Alt+下 先到结果、再到条目，三处各核一遍；多断言三处的焦点两两不同	OD-U176：切换键依次经过输入行、结果、历史
+desktop/calc/tests/history.rs	settle（每次按键后核对焦点）	没有选中的条目时，焦点的角色是 TextInput	按计算器所在处核对：条目 ListItem、结果 Status、输入行 TextInput；选中的条目数照旧核对	OD-U176
+desktop/calc/tests/history.rs	keys_right_behind_execute_find_the_history_with_its_entry	Execute 与 Ctrl+] 同一轮：选中条目 3（旧的最新一条）	Execute 与两次 Ctrl+] 同一轮：选中条目 4（新的一条）。第一次先停在结果，第二次因焦点未到而推迟，那时新条目已在	OD-U176；比原来更准
+desktop/calc/tests/history.rs	keys_that_edit_or_move_the_focus_do_the_same_in_one_round	从最旧一条出发用三次 下	用一次 Ctrl+[（环上从输入行往回就是最旧一条）；末尾剪贴板为 11 的断言不变	三次 下 之后 Ctrl+] 到输入行、不再到最新一条，最后一组三键要从最旧一条出发
+desktop/calc/tests/history.rs	keys_of_an_entry_do_the_same_in_one_round_as_in_rounds_of_their_own	(输入行; Ctrl+] Enter 1)	保留，另加 (输入行; Ctrl+] Ctrl+] Enter)	Ctrl+] 之后的 Enter 现在是放回结果的一部分
+desktop/calc/tests/history.rs	a_command_of_an_entry_says_why_it_cannot_run	Ctrl+] 一次到条目	Ctrl+] 两次	OD-U176，断言不变
+desktop/calc/src/app/clipboard_tests.rs	pair_05_history_entry_to_formula、pair_06_history_entry_to_text_input、a_copy_of_a_value_takes_its_condition_along、a_text_that_is_too_long_is_not_copied_and_the_line_below_the_input_says_so、a_copy_of_a_result_that_is_shown_in_part_is_whole_and_says_so、a_copy_of_an_entry_that_is_shown_in_part_is_whole_and_says_so、enter_in_a_palette_that_has_just_opened_removes_nothing	Ctrl+] 一次到条目，Ctrl+[ 一次回来	switch_to_history、switch_to_line：各两次，中间断言停在结果	OD-U176，断言不变
+desktop/calc/src/app/tests.rs	（一处调用）	move_in_history(None, ..)	move_in_history(FocusPlace::Line, ..)	类型改了
+desktop/kosmo/tests/history_call_relations.rs	the_scripts_of_the_history_reach_its_public_entries	-	改名为 the_scripts_of_the_history_and_of_the_result_reach_their_public_entries，另加：历史的两个脚本不问布局的两个查询，result-reuse 两个都问	U-02
+desktop/calc/tests/resubmitted_line.rs	a_late_result_goes_only_to_its_entry_and_no_result_changes_the_line（与 data/late.record、late-server.pixels）	第一个检查点的结果区是空的：result -	result pending (source 3, settings 0)，画面多一行字；其余检查点逐字节不变	RD-16：没有旧结果而在算时写 pending
+desktop/kosmo/tests/reconnect_vm.rs	reconnect_mid_job_and_multi_kill_is_reproducible（data/reconnect-mid-job-and-multi-kill.record、.pixels）	任务没有结束的三个检查点：result -	result pending (source 3, settings 0)，其中两个检查点的整帧摘要跟着变；第三个是服务器重启前，画面不变；其余逐字节不变	RD-16
+desktop/kosmo/tests/trusted_presentation_vm.rs	stuck_shell_degrades_and_recovers_stop_and_switch_reproducibly（data/stuck-shell-degraded-stop-switch.record、.pixels）	任务没有结束的三个检查点：两个计算器都是 result -	都是 result pending (source 3, settings 0)，三个检查点的整帧摘要跟着变；任务结束或取消之后的逐字节不变	RD-16
+desktop/calc/src/app/clipboard_tests.rs	a_copy_of_a_number_is_exact_and_whole_in_every_notation（kosmo#189 的）	Ctrl+] 一次到条目，复制两处（结果、条目）	Ctrl+] 先停在结果，再到条目，复制三处，多核选着整个结果时；断言不变	OD-U176
+desktop/calc/src/app/clipboard_tests.rs	a_formula_with_a_hole_is_not_copied_and_the_line_below_the_input_says_so	-	多一例 y+piecewise(x+1□, 2, 3)；原有断言不变	RD-28，批 2 核对留下的一例
+desktop/calc/src/app/clipboard_tests.rs	a_copy_of_a_value_takes_its_condition_along	-	另多两步：选着整个值时复制连同条件，里面的一处只复制自己；原有断言不变	RD-20，第 1 轮 B 的中-2
+desktop/calc/tests/display_settings.rs	the_result_stays_where_it_is_when_the_notation_changes_but_for_a_mark（kosmo#189 的）	-	多一段：分子退到整个数时滚进视口，之后不再动；原有断言不变	RD-08、RD-11，第 1 轮 B 的中-1
+framework/ui/src/l10n.rs	消息总数与 simple_expected	164、146	165、147	加了一条消息
+desktop/calc/src/app/panel/tests.rs	（没有断言）	Window 与它的几个函数只在本模块可见	app 模块里都可见，供 result_tests.rs 用	-
+desktop/kosmo/tests/structured_results.rs	SCRIPTS	17 条脚本	18 条，加 result-reuse	U-01
