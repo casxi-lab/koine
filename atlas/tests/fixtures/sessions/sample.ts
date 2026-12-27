@@ -1,6 +1,7 @@
 // The topic `sessions` of the live channel as the server gives it (koine/0.4/A03/T00), over the ledger of
 // tests/fixtures/board/sample.ts: each way a session can stand and each reason to wait at least once. Invented.
 
+import { readFileSync } from 'node:fs';
 import type { AccountReading, Asked, SessionReading, SessionsTopic } from '../../../src/board/sessions.ts';
 
 const LINK = 'session_01';
@@ -61,3 +62,21 @@ export const topic: Extract<SessionsTopic, { state: 'ok' }> = {
     ],
   },
 };
+
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/;
+/**
+ * The topic that a whole report of the collector makes, as the server publishes it: report-v1.json was printed by the
+ * collector of koine@87c902ee8, before it knew short names, hours and Antigravity, report-v2.json by the one that does, both
+ * of the same invented Mac. `now` (milliseconds): when it is to have been sent, all its times moved as far.
+ */
+export function published(version: 1 | 2, now?: number): Extract<SessionsTopic, { state: 'ok' }> {
+  const text = readFileSync(new URL(`./report-v${version}.json`, import.meta.url), 'utf8');
+  const by = now === undefined ? 0 : now - Date.parse((JSON.parse(text) as { at: string }).at);
+  const { v, at, ...parts } = JSON.parse(text, (_, x: unknown) =>
+    (typeof x === 'string' && TIME.test(x) ? `${new Date(Date.parse(x) + by).toISOString().slice(0, x.length - 1)}Z` : x));
+  return { state: 'ok', ...parts };
+}
+
+/** A text as the page has it: no line ends within `账号 1 · alpha`. */
+export const tied = (text: string): string =>
+  text.replace(/(?<=\d) · (?=[a-z])/g, '\u00a0·\u00a0').replace(/(?<=账号|Antigravity) (?=\d\u00a0)/g, '\u00a0').replace(/(?<=·\u00a0[a-z]+)-/g, '-\u2060');

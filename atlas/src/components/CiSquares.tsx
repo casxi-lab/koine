@@ -16,7 +16,7 @@ const LOOK: Record<Square, CSSProperties> = {
 };
 
 /** What GitHub does not give reads as not read, never as passed. */
-export function CiSquares({ ci, checks }: Pick<PullLine, 'ci' | 'checks'>) {
+function CiSquares({ ci, checks }: Pick<PullLine, 'ci' | 'checks'>) {
   if (!checks) return <span data-ci="unread">CI：没有读数</span>;
   if (checks.total === 0) return <span data-ci={ci.state}>{ci.text}</span>;
   if (ci.state === 'passed') {
@@ -28,11 +28,14 @@ export function CiSquares({ ci, checks }: Pick<PullLine, 'ci' | 'checks'>) {
     );
   }
   return (
-    <span data-ci={ci.state} className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 align-middle">
-      <span role="img" aria-label={`CI，${checksText(checks)}`} className="inline-flex gap-px">
-        {squaresOf(checks).map((k, i) => <i key={i} data-square={k} className="block h-2.5 w-1.5 rounded-[1.5px]" style={LOOK[k]} />)}
+    // In the line of the pull request, which breaks before the squares or after their number, not between them.
+    <span data-ci={ci.state} className="contents">
+      <span className="inline-flex items-center gap-1.5">
+        <span role="img" aria-label={`CI，${checksText(checks)}`} className="inline-flex gap-px">
+          {squaresOf(checks).map((k, i) => <i key={i} data-square={k} className="block h-2.5 w-1.5 rounded-[1.5px]" style={LOOK[k]} />)}
+        </span>
+        <span aria-hidden className="tabular">{passedOf(checks)}/{checks.total}</span>
       </span>
-      <span aria-hidden className="tabular">{passedOf(checks)}/{checks.total}</span>
       {checks.failures > 0 && <span aria-hidden className="font-medium text-critical-ink [overflow-wrap:anywhere]">{failedText(checks)} 没过</span>}
       {ci.state === 'unknown' && <span>{ci.text}</span>}
     </span>
@@ -47,7 +50,7 @@ export function PullChecks({ pull: p, className }: { pull: PullLine; className?:
       <a href={p.href} target="_blank" rel="noreferrer" className="relative z-10 font-mono text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5 pointer-coarse:after:content-['']">
         {p.label}
       </a>
-      {p.draft && '（草稿）'}
+      {p.draft && <span className="text-ink-3">草稿</span>}
       <CiSquares ci={p.ci} checks={p.checks} />
     </span>
   );

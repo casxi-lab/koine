@@ -11,7 +11,7 @@ import { linesText } from '@/board/github';
 import type { Need } from '@/board/prompts';
 import { waitedText, type Times } from '@/board/sessions';
 import type { ConditionLine } from '@/board/task';
-import { NEED, type Todo } from '@/board/todo';
+import { NEED, todoHref, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
@@ -22,7 +22,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, useWhole } from '@/data';
 import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
-import { Questions } from '@/views/sessions/SessionRows';
+import { Questions } from '@/views/sessions/Questions';
 import { HIT } from '@/views/task/ui';
 
 export const ICON: Record<Need, LucideIcon> = { approve: ShieldCheck, settle: OctagonPause, answer: MessageCircleQuestionMark };
@@ -33,8 +33,6 @@ const SIGN: Record<Need, string> = { approve: '批准合并', settle: '签名处
 
 /** On a touch screen the number's area grows upwards: the title under it is a link too. */
 const NUMBER = 'pointer-coarse:after:-top-[18px] pointer-coarse:after:-bottom-1.5';
-/** Where the page 待你决定 opens a thing: the hash is the number of the task or the decision, else the session's. */
-const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
 
 /** Whether the page holds only the little a phone began with, of the bundle or of the ledger. */
 export function usePart(live: LiveState): boolean {

@@ -1,6 +1,7 @@
-"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, the server's side): exactly the 42 fields and
-nothing else, each value within its bounds, no value of a refused report in the answer or in the log, and what the pages
-are told and when. All data is invented. Nothing sleeps: the clocks stand still until a case moves them."""
+"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5 and koine/0.4/A01/T03 D5, the server's side):
+exactly the 60 fields and nothing else, or of an older collector exactly the 42 there were, each value within its bounds,
+no value of a refused report in the answer or in the log, and what the pages are told and when. All data is invented.
+Nothing sleeps: the clocks stand still until a case moves them."""
 
 import copy
 import json
@@ -14,12 +15,12 @@ from atlas_server import live
 from atlas_server import sessions as S
 from atlas_server.bundle import Refused
 
-from .helpers import COMMIT, TOKEN
+from .helpers import COMMIT, ROOT, TOKEN
 from .test_server import USER, Servers
 
-# The frozen list (koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv), written out once more: a field added on
-# one side only fails here or in test_sessions_collector.py.
-FIELDS = {
+# The frozen list (koine's progress/data/koine-0.4/a01-t03-upload-fields.tsv), written out once more: a field added on
+# one side only fails here or in test_sessions_collector.py. First those there were before it, which a report with `v` 1 has.
+FIELDS_1 = {
     ("report", "v"), ("report", "at"), ("report", "accounts"), ("report", "sessions"), ("report", "heavy"),
     ("report", "questions"),
     ("account", "name"), ("account", "read"), ("account", "week"), ("account", "resets"), ("account", "usageAt"),
@@ -33,33 +34,57 @@ FIELDS = {
     ("question.item", "question"), ("question.item", "multi"), ("question.item", "options"),
     ("question.option", "label"), ("question.option", "description"),
 }
+FIELDS = FIELDS_1 | {
+    ("account", "short"), ("account", "lastWeek"), ("account", "lastAt"), ("account", "hours"),
+    ("report", "antigravity"),
+    ("antigravity", "name"), ("antigravity", "short"), ("antigravity", "at"), ("antigravity", "why"),
+    ("antigravity", "lastAt"), ("antigravity", "groups"),
+    ("antigravity.group", "id"), ("antigravity.group", "week"), ("antigravity.group", "resets"),
+    ("antigravity.group", "five"), ("antigravity.group", "fiveResets"), ("antigravity.group", "lastWeek"),
+    ("antigravity.group", "hours"),
+}
+SAMPLES = ROOT / "tests" / "fixtures" / "sessions"  # two reports of the program itself, on an invented Mac
 AT = "2026-12-24T21:00:00Z"
 QUESTION = {"session": "0a1b2c3d", "at": AT, "items": [
     {"question": "先做哪一个？\n两个都可以。", "multi": False,
      "options": [{"label": "页面", "description": "先有东西看"}, {"label": "采集", "description": ""}]}]}
+HOURS = [None, 98.6, 0, *(n / 2 for n in range(40, 86))]
+GROUP = {"id": "gemini", "week": 9.4, "resets": "2026-12-27T09:00Z", "five": 5.1, "fiveResets": "2026-12-25T01:00Z",
+         "lastWeek": None, "hours": HOURS}
 REPORT = {
-    "v": 1, "at": AT,
+    "v": 2, "at": AT,
     "accounts": [
-        {"name": "账号 1", "read": "ok", "week": 42.5, "resets": "2026-12-27T09:00Z", "usageAt": AT, "usageWhy": None},
-        {"name": "账号 2", "read": "failed", "week": None, "resets": None, "usageAt": None, "usageWhy": "expired"}],
+        {"name": "账号 1", "short": "alpha", "read": "ok", "week": 42.5, "resets": "2026-12-27T09:00Z", "usageAt": AT,
+         "usageWhy": None, "lastWeek": None, "lastAt": None, "hours": HOURS},
+        {"name": "账号 2", "short": None, "read": "failed", "week": None, "resets": None, "usageAt": None,
+         "usageWhy": "expired", "lastWeek": 68.1, "lastAt": AT, "hours": None}],
     "sessions": [
         {"id": "0a1b2c3d", "account": "账号 1", "name": "Koine 0.4 A03/T00", "kind": "background", "status": "waiting",
          "state": "blocked", "waitingFor": "input", "since": AT, "link": "session_01AbCdEf"}],
     "heavy": {"slots": 3, "short": 1, "held": [{"slot": "2", "project": "kalyx", "since": AT}],
               "queue": [{"project": None, "need": 2, "short": True, "since": AT}], "pressure": 2, "swapMiB": 4949},
-    "questions": [QUESTION]}
+    "questions": [QUESTION],
+    "antigravity": [
+        {"name": "Antigravity 1", "short": "north-2", "at": AT, "why": None, "lastAt": None,
+         "groups": [GROUP, {**GROUP, "id": "3p", "week": 0, "resets": None, "five": 0, "fiveResets": None}]},
+        {"name": "Antigravity 2", "short": None, "at": None, "why": "signed-out", "lastAt": AT, "groups": [
+            {"id": "3p", "week": None, "resets": None, "five": None, "fiveResets": None, "lastWeek": 51, "hours": None}]}]}
+# The same of a collector that knows nothing of the 18.
+REPORT_1 = {**{key: value for key, value in REPORT.items() if key != "antigravity"}, "v": 1, "accounts": [
+    {key: value for key, value in account.items() if ("account", key) in FIELDS_1} for account in REPORT["accounts"]]}
 # Where REPORT has an object of each part.
 PLACES = {
-    "report": (), "account": ("accounts", 0), "session": ("sessions", 0), "heavy": ("heavy",),
+    "report": (), "antigravity": ("antigravity", 0), "antigravity.group": ("antigravity", 0, "groups", 0),
+    "account": ("accounts", 0), "session": ("sessions", 0), "heavy": ("heavy",),
     "heavy.held": ("heavy", "held", 0), "heavy.queue": ("heavy", "queue", 0), "question": ("questions", 0),
     "question.item": ("questions", 0, "items", 0), "question.option": ("questions", 0, "items", 0, "options", 0)}
 SECRET = "Umbrella"  # in what is refused, and nowhere else
 LEFT_OUT = object()
 
 
-def changed(part, field, value):
-    """REPORT with another value in one field of the object that PLACES names, or without the field (LEFT_OUT)."""
-    report = copy.deepcopy(REPORT)
+def changed(part, field, value, report=REPORT):
+    """`report` with another value in one field of the object that PLACES names, or without the field (LEFT_OUT)."""
+    report = copy.deepcopy(report)
     at = report
     for step in PLACES[part]:
         at = at[step]
@@ -86,8 +111,15 @@ def texts(most):
 # For every field, values it may not have.
 TIMES = (None, 0, "2026-12-24", "2026-12-24T21:00Z", "2026-12-24T21:00:00+00:00", "2026-02-30T21:00:00Z",
          "２026-12-24T21:00:00Z")
+MINUTES = (AT, 0, "2026-12-27T25:00Z")
+ALL_HOURS = ([], HOURS[1:], [*HOURS, 0], {}, 42, *([*HOURS[:-1], odd] for odd in (-1, 1000.1, 42.55, "42", True)))
+WEEKS = (-1, 1000.1, 42.55, "42", True)
+# The first is an address, the next five as one is written without its signs.
+SHORTS = (f"{SECRET}@example.org", f"{SECRET}-example-org", f"{SECRET}_example_net", f"{SECRET} gmail COM", f"x {SECRET}-cc",
+          "me", f"{SECRET}.x", f"{SECRET}@x", f"{SECRET}{'x' * 13}", "", f"-{SECRET}", f"{SECRET} ", f"{SECRET}/x",
+          f"{SECRET}\n", f"{SECRET}é", f"{SECRET}２", f"账号 {SECRET}", 7, [SECRET])
 WRONG = {
-    ("report", "v"): (2, "1", True, 1.0, None),
+    ("report", "v"): (0, 3, "2", True, 2.0, None),
     ("report", "at"): TIMES,
     ("report", "accounts"): ({}, None, [REPORT["accounts"][0]] * 10, ["账号 1"]),
     ("report", "sessions"): ({}, None, sessions(201), [[]]),
@@ -95,10 +127,28 @@ WRONG = {
     ("report", "questions"): ({}, None, [QUESTION] * 21),
     ("account", "name"): ("账号 0", "账号 10", "账号1", SECRET, None),
     ("account", "read"): ("OK", None, True),
-    ("account", "week"): (-1, 1000.1, 42.55, "42", True),
-    ("account", "resets"): (AT, 0, "2026-12-27T25:00Z"),
+    ("account", "short"): SHORTS,
+    ("account", "week"): WEEKS,
+    ("account", "resets"): MINUTES,
     ("account", "usageAt"): TIMES[1:],
     ("account", "usageWhy"): ("ok", 0, SECRET),
+    ("account", "lastWeek"): WEEKS,
+    ("account", "lastAt"): TIMES[1:],
+    ("account", "hours"): ALL_HOURS,
+    ("report", "antigravity"): ({}, None, [REPORT["antigravity"][0]] * 5, ["Antigravity 1"]),
+    ("antigravity", "name"): ("Antigravity 0", "Antigravity 5", "Antigravity", "账号 1", f"antigravity/{SECRET}", None),
+    ("antigravity", "short"): SHORTS,
+    ("antigravity", "at"): TIMES[1:],
+    ("antigravity", "why"): ("inactive", "expired", SECRET, 0),
+    ("antigravity", "lastAt"): TIMES[1:],
+    ("antigravity", "groups"): ({}, None, [GROUP] * 3),
+    ("antigravity.group", "id"): (SECRET, "GEMINI", 3, None),
+    ("antigravity.group", "week"): WEEKS,
+    ("antigravity.group", "resets"): MINUTES,
+    ("antigravity.group", "five"): WEEKS,
+    ("antigravity.group", "fiveResets"): MINUTES,
+    ("antigravity.group", "lastWeek"): WEEKS,
+    ("antigravity.group", "hours"): ALL_HOURS,
     ("session", "id"): ("0a1b2c3", "0A1B2C3D", "0a1b2c3d-1111", None, 7),
     ("session", "account"): (SECRET, None),
     ("session", "name"): texts(80),
@@ -166,16 +216,44 @@ class Form(unittest.TestCase):
         self.assertNotIn(SECRET, str(caught.exception))
         return str(caught.exception)
 
-    def test_the_42_fields_and_no_other(self):
-        self.assertEqual(len(FIELDS), 42)
-        self.assertEqual({(part, field) for part, fields in S.PARTS.items() for field in fields}, FIELDS)
-        self.assertEqual(set(PLACES), set(S.PARTS))
+    def test_the_60_fields_and_no_other(self):
+        self.assertEqual((len(FIELDS), len(FIELDS_1)), (60, 42))
+        older = {f"{part} of v 1": {f for p, f in FIELDS_1 if p == part} for part in ("report", "account")}
+        self.assertEqual({part: set(fields) for part, fields in S.PARTS.items()}, older | {
+            part: {f for p, f in FIELDS if p == part} for part in PLACES})
+
+    def test_a_report_of_an_older_collector_has_the_42_and_no_other(self):
+        self.assertEqual(S.parse(encoded(REPORT_1)), REPORT_1)
+        for part, field in sorted(FIELDS_1):
+            with self.subTest(part=part, without=field):
+                self.assertEqual(self.refusal(changed(part, field, LEFT_OUT, REPORT_1)),
+                                 f"{path_of(part)} lacks {field}")
+        for part, field in sorted(FIELDS - FIELDS_1):
+            if part in ("report", "account"):
+                with self.subTest(part=part, field=field):
+                    value = REPORT[field] if part == "report" else REPORT["accounts"][0][field]
+                    self.assertEqual(self.refusal(changed(part, field, value, REPORT_1)),
+                                     f"{path_of(part)} has a key that is not in the list of fields")
+        self.assertEqual(self.refusal({**REPORT_1, "v": 2}), "report lacks antigravity")
+        self.assertEqual(self.refusal({**REPORT, "v": 1}), "report has a key that is not in the list of fields")
+
+    def test_the_reports_of_the_program_itself(self):
+        """`report-v1.json` is what the collector printed (`--once`) before koine/0.4/A01/T03, at koine@87c902ee8, and
+        `report-v2.json` what it prints since, both on the same invented Mac. The pages are tried on the same two."""
+        for version in (1, 2):
+            with self.subTest(version):
+                body = (SAMPLES / f"report-v{version}.json").read_bytes()
+                self.assertEqual(S.parse(body)["v"], version)
 
     def test_what_is_taken(self):
         self.assertEqual(S.parse(encoded(REPORT)), REPORT)
         for part, field, value in (
                 ("report", "heavy", None), ("report", "questions", []), ("report", "sessions", sessions(200)),
                 ("account", "week", 0), ("account", "week", 1000), ("session", "name", "x" * 80),
+                ("report", "antigravity", []), ("antigravity", "groups", []), ("account", "hours", [None] * 49),
+                ("account", "hours", [1000] * 49), ("account", "hours", None), ("antigravity", "short", None),
+                *(("account", "short", text) for text in (
+                    None, "a", "7", "north-2", "x" * 20, "a b_c-d", "org-1", "example")),
                 ("session", "state", None), ("session", "waitingFor", None), ("session", "since", None),
                 ("session", "link", None),
                 ("heavy", "pressure", None), ("heavy", "swapMiB", None), ("heavy", "held", []), ("heavy", "queue", []),
@@ -211,6 +289,11 @@ class Form(unittest.TestCase):
         one, other = REPORT["accounts"]
         self.assertEqual(self.refusal(changed("report", "accounts", [one, other, one])),
                          "report.accounts has an account twice")
+        first = REPORT["antigravity"][0]
+        self.assertEqual(self.refusal(changed("report", "antigravity", [first, first])),
+                         "report.antigravity has an account twice")
+        self.assertEqual(self.refusal(changed("antigravity", "groups", [GROUP, GROUP])),
+                         "report.antigravity[0].groups has a group twice")
         self.assertEqual(self.refusal(changed("report", "accounts", [other])),
                          "report.sessions[0].account is not among the accounts")
         self.assertEqual(self.refusal(changed("report", "sessions", REPORT["sessions"] * 2)),
@@ -223,7 +306,7 @@ class Form(unittest.TestCase):
     def test_a_body_that_is_not_json_or_has_a_key_twice(self):
         whole = encoded(REPORT)
         for body in (b"", b"null"[:3], whole[:-1], whole.replace(b"42.5", b"NaN"), whole.replace(b"42.5", b"Infinity"),
-                     whole.replace(b'"v": 1', b'"v": 1, "v": 1'), json.dumps(REPORT).encode("utf-16"),
+                     whole.replace(b'"v": 2', b'"v": 2, "v": 2'), json.dumps(REPORT).encode("utf-16"),
                      b"[" * 100_000, b'{"' + SECRET.encode()):
             with self.subTest(body[:20]):
                 self.assertEqual(self.refusal(body), "the body is not JSON in UTF-8 with each key once")
@@ -269,7 +352,7 @@ class Served(unittest.TestCase):
 
 
 class Topic(Served):
-    PARTS = {key: REPORT[key] for key in ("accounts", "sessions", "heavy", "questions")}
+    PARTS = {key: REPORT[key] for key in ("accounts", "sessions", "heavy", "questions", "antigravity")}
 
     def test_a_report_the_same_again_a_silence_and_the_next(self):
         self.assertEqual(self.topic(), {"state": "unknown"})
@@ -293,6 +376,14 @@ class Topic(Served):
         self.assertEqual(self.put(REPORT)[0], 200)
         self.assertEqual(self.topic(), {"state": "ok", **self.PARTS})
 
+    def test_what_an_older_collector_does_not_say_is_not_there(self):
+        self.assertEqual(self.put(REPORT_1)[0], 200)
+        topic = self.topic()
+        self.assertEqual(topic, {"state": "ok", **{key: REPORT_1[key] for key in (
+            "accounts", "sessions", "heavy", "questions")}})
+        self.assertEqual(self.put(REPORT)[0], 200)
+        self.assertEqual(self.topic(), {"state": "ok", **self.PARTS})
+
     def test_the_thread_looks_again_90_seconds_after_the_first_report(self):
         cond, waits = self.sessions._cond, queue.Queue()
         wait = cond.wait
@@ -303,9 +394,9 @@ class Topic(Served):
     def test_nothing_is_written_down(self):
         self.put(REPORT)
         self.put(changed("session", "name", 7))
-        name = REPORT["sessions"][0]["name"].encode()
-        self.assertEqual([f for f in self.volume.rglob("*") if f.is_file() and name in f.read_bytes()], [])
-        self.assertNotIn(REPORT["sessions"][0]["name"], "\n".join(self.s.logs))
+        for text in (REPORT["sessions"][0]["name"], "alpha", "north-2"):
+            self.assertEqual([f for f in self.volume.rglob("*") if f.is_file() and text.encode() in f.read_bytes()], [])
+            self.assertNotIn(text, "\n".join(self.s.logs))
 
     def test_the_thread_ends_with_the_server(self):
         self.sessions.close()
@@ -320,7 +411,12 @@ class Requests(Served):
                 ("session", "name", f"to {SECRET}@mail.example.org", "report.sessions[0].name holds an e-mail address"),
                 ("question.item", "question", f"see /Users/{SECRET}/x",
                  "report.questions[0].items[0].question holds a home directory"),
-                ("session", SECRET, SECRET, "report.sessions[0] has a key that is not in the list of fields")):
+                ("session", SECRET, SECRET, "report.sessions[0] has a key that is not in the list of fields"),
+                *((part, "short", text, f"{path_of(part)}.short {why}") for part in ("account", "antigravity")
+                  for text, why in ((f"{SECRET}@mail.example.org", "holds an e-mail address"),
+                                    (f"{SECRET}-example-org", "ends as an address does"),
+                                    *((odd, "is not 1 to 20 ASCII letters, digits, spaces, hyphens or underscores with a "
+                                            "letter or a digit at either end") for odd in (f"{SECRET}.x", SECRET * 3))))):
             with self.subTest(field):
                 self.s.logs.clear()
                 self.assertEqual(self.put(changed(part, field, value)), (400, {"error": said}))

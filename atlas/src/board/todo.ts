@@ -65,6 +65,9 @@ export function todosOf(atlas: Atlas, live: BoardLive): Todos {
   return todos;
 }
 
+/** Where the page 待你决定 opens a thing: the hash is its `ref`. */
+export const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
+
 /** How many wait for the owner, the one number of every page; undefined without a ledger, which alone says that there are no more. */
 export const owing = (atlas: Atlas, live: BoardLive): number | undefined => (live.projection ? todosOf(atlas, live).mine.length : undefined);
 

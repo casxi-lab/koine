@@ -1,155 +1,321 @@
-// 会话与用量 (/sessions), at both sizes: the sessions that wait for the owner stand first and lead to the app, a change shows
-// without a reload, and a source that was not read says so. The case answers GET /api/live (./channel.ts) as a server
-// without a ledger does, so that a task's state is the bundle's; the rules are tested in tests/site/sessions.test.ts.
-// Screenshots: <output folder>/screens/sessions-<size>-<theme>.png.
+// 会话与用量 (/sessions), at both sizes: what the sessions ask of the owner leads to its place on 待你决定, the quotas of the
+// accounts stand on one time axis that the pointer and the arrow keys read, the sessions are a table with those that wait for
+// him first, and the slots of the heavy jobs a card each; a change shows without a reload; a source that was not read, an
+// account that nobody is signed in to and one that is as good as used up each say so; and a report of the collector there was
+// before shows what it has and no more. The case answers GET /api/live (./channel.ts), and the clock of the page stands at the
+// time of the reports (tests/fixtures/sessions). The rules are tested in tests/shared/forecast.test.ts and
+// tests/site/{usage,sessions}.test.ts.
+// Screenshots: <output folder>/screens/sessions-<size>-<theme>.png and sessions-alert-<size>.png.
 
 import type { Page } from '@playwright/test';
-import type { SessionReading, SessionsTopic } from '../src/board/sessions.ts';
-import { accounts, asks, session, topic } from '../tests/fixtures/sessions/sample.ts';
-import { after, BUILD, Channel, mark } from './channel.ts';
+import type { GithubTopic } from '../src/board/github.ts';
+import type { AccountReading, SessionsTopic } from '../src/board/sessions.ts';
+import { published, tied } from '../tests/fixtures/sessions/sample.ts';
+import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
+import { after, BUILD, Channel, mark, openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
 
-const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString().replace(/\.\d+/, '');
-const at = (minutes: number, more: Partial<SessionReading> = {}): Partial<SessionReading> => ({ since: ago(minutes), ...more });
-const idle = { kind: 'interactive', status: 'idle', state: null } as const;
-/** Made anew for each case: the page says how long ago they are. */
-const sample = () => {
-  const asking = session('Krepi 0.1 F00/T02', at(12, { status: 'waiting', state: 'blocked', waitingFor: 'permission', link: 'session_01permission' }));
-  const working = session('Krepi 0.1 F00/T03 证明', at(3, { account: '账号 2' }));
-  const questioning = session('repository-90', at(95, { status: 'waiting', state: null, waitingFor: 'input', account: '账号 4', link: 'session_01input' }));
-  const sessions = [
-    session('Krepi 0.1', at(50, { ...idle, link: null })), working, asking, session('Kalyx 0.2 F03/T01', at(8, { account: '账号 2' })),
-    session('一个名字很长、没有写明任务的会话，用来看窄的屏幕上怎样换行；看 $PATH 与 $HOME', at(200, { ...idle, link: null })),
-    session('整理笔记', at(20, { state: 'blocked', account: '账号 2' })),
-    questioning,
-  ];
-  return { asking, working, sessions, questions: [{ session: questioning.id, at: ago(95), items: asks }] };
-};
-type Parts = Extract<SessionsTopic, { state: 'ok' }>;
-const read = (more: Partial<Parts> = {}, { sessions, questions } = sample()): Parts => ({
-  state: 'ok', sessions, questions, accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(3) })),
-  heavy: {
-    ...topic.heavy!, held: topic.heavy!.held.map((x, i) => ({ ...x, since: ago(14 - 9 * i) })), queue: topic.heavy!.queue.map(x => ({ ...x, since: ago(5) })),
-  },
-  ...more,
-});
+/** When both reports were sent: 04:00 in the site's time zone. */
+const NOW = Date.parse('2026-12-25T12:00:00Z');
+const K = 'krepi/0.1/F00', T = 'kalyx/0.2/F03/T01';
+const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString().replace(/\.\d+/, '');
 
-async function open(page: Page, topics: Record<string, unknown>) {
-  const channel = new Channel();
-  await channel.open(page);
-  await page.goto('/sessions');
-  await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics } });
+/** kalyx 0.2 alone is switched to the ledger: one task, in the review of its second batch, with a pull request whose checks run. */
+const ev = (type: string, payload: Record<string, unknown>): EventDraft => ({ type, project: 'kalyx', subject: T, payload, at: at(-1) });
+const events = chain([
+  ev('claim.confirm', { claim: 'start', record: 'progress/history/kalyx/2026-12-24-start.md', values: {}, commit: 'c'.repeat(40) }),
+  ev('batch.open', { batch: 2, criteria: [] }), ev('batch.phase', { batch: 2, phase: 'review', round: 1 }),
+]);
+const checks = { total: 25, running: 6, failed: [], failures: 0, cancelled: 0 };
+const github: GithubTopic = {
+  state: 'ok', repos: [{ repo: 'casxi-lab/koine', checks: true }], mains: [], ended: [],
+  pulls: [{ repo: 'casxi-lab/koine', number: 1845, state: 'draft', branch: 'docs/kalyx-0.2-f03-t01-batch2', checks, at: at(-3) }],
+};
+
+type Report = Extract<SessionsTopic, { state: 'ok' }>;
+/** 49 readings that go evenly from one number to the other. */
+const climb = (from: number, to: number) => Array.from({ length: 49 }, (_, i) => Math.round((from + ((to - from) * i) / 48) * 10) / 10);
+/** The Mac of report-v2.json on a day on which every account can be read and none is used up. */
+function calm(): Report {
+  const report = published(2), read = { usageAt: at(-2), usageWhy: null, lastWeek: null, lastAt: null };
+  const now: Record<string, Partial<AccountReading>> = {
+    '账号 2': { week: 62, hours: climb(52.4, 62) },
+    '账号 3': { ...read, short: 'gamma', week: 5.3, resets: at(159 * 60), hours: [...Array<number>(43).fill(0), 0.3, 1.3, 2.3, 3.3, 4.3, 5.3] },
+  };
+  const group = { fiveResets: at(100), lastWeek: null, resets: at(80 * 60) };
+  return {
+    ...report, accounts: report.accounts.map(a => ({ ...a, ...now[a.name] })),
+    antigravity: report.antigravity!.map(a => (a.why === null ? a : {
+      ...a, at: at(-2), why: null, lastAt: null,
+      groups: [{ ...group, id: 'gemini' as const, week: 34, five: 82, hours: climb(20, 34) }, { ...group, id: '3p' as const, week: 88, five: 12, hours: climb(84, 88) }],
+    })),
+  };
+}
+
+const topicsOf = (sessions: SessionsTopic) => ({ sessions, github });
+async function open(page: Page, sessions: SessionsTopic, path = '/sessions') {
+  await page.clock.setFixedTime(NOW);
+  const channel = await openWith(page, path, { events, topics: topicsOf(sessions) });
   await quiet(page);
   return channel;
 }
-const yours = (page: Page) => page.locator('#yours [data-session]');
-const others = (page: Page) => page.locator('#others [data-session]');
+const account = (page: Page, key: string) => page.locator(`#quota [data-account="${key}"]`);
+const rows = (page: Page) => page.locator('#sessions [data-session]');
+const cells = (page: Page, name: string) => rows(page).locator(`[data-cell="${name}"]`);
+
+async function noSidewaysScroll(page: Page) {
+  const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
+  expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(1);
+}
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`who waits for the owner, what the others do, what is left (${theme})`, async ({ page }, info) => {
-    await page.emulateMedia({ colorScheme: theme });
-    await open(page, { sessions: read() });
+  test(`what is asked, how long the quotas last, what each session does (${theme})`, async ({ page, isMobile }, info) => {
+    const errors: string[] = [];
+    page.on('console', m => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', e => errors.push(e.message));
+    await open(page, calm(), `/sessions?theme=${theme}`);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-    // The longest first; one sentence for what, and the whole card leads to the session in the app.
-    await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '停下了，等你处理', '等你批准一个操作']);
-    await expect(yours(page).locator('[data-cell="waited"]')).toHaveText(['等了 1 小时', '等了 20 分钟', '等了 12 分钟']);
-    await expect(yours(page).locator('[data-cell="status"]')).toHaveText(['停着']); // at a prompt the sentence says it
-    const link = yours(page).nth(2).getByRole('link', { name: /^在 App 打开/ });
-    await expect(link).toHaveAttribute('href', 'https://claude.ai/code/session_01permission');
-    await expect(link).toHaveAttribute('target', '_blank');
-    // The question it asks stands there to be read, every part of it, and the tap still leads to the app.
-    await expect(yours(page).nth(0).locator('[data-cell="asks"]')).toContainText('用哪个账号？');
-    await expect(yours(page).nth(0).locator('[data-cell="asks"] li')).toHaveCount(4);
-    await expect(yours(page).nth(0).locator('[data-cell="asks"]').locator('button, input, a')).toHaveCount(0);
-    await expect(yours(page).nth(1).locator('[data-cell="asks"]')).toHaveCount(0);
-    // Every part of the card but the task's number, which leads to the task's page.
-    const card = (await yours(page).nth(2).boundingBox())!;
-    const hit = await page.evaluate(`document.elementFromPoint(${card.x + card.width - 12}, ${card.y + 14}).closest('a')?.getAttribute('href')`);
-    expect(hit).toBe('https://claude.ai/code/session_01permission');
-    await expect(yours(page).nth(2).getByRole('link', { name: 'krepi/0.1/F00/T02' })).toHaveAttribute('href', '/e/krepi/0.1/F00/T02');
+    // What is asked in the app, the longest first, each a way to its place on 待你决定.
+    const waiting = page.getByTestId('sessions-waiting');
+    await expect(waiting).toContainText('2 个会话在 App 里等你，最久的等了 1 小时');
+    await expect(waiting.getByRole('link')).toHaveText(['repository-90 · 问 1 题', 'krepi · 授权']);
+    await expect(waiting.getByRole('link').last()).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/T02`)}`);
 
-    await expect(others(page).locator('[data-cell="status"]')).toHaveText(['空闲', '忙', '忙', '空闲']);
-    await expect(others(page).locator('[data-cell="since"]')).toHaveText(['50 分钟', '3 分钟', '8 分钟', '3 小时']);
-    await expect(others(page).locator('[data-cell="note"]')).toHaveText(['证明']);
-    await expect(others(page).first()).toContainText('krepi 0.1 项目会话');
-    await expect(others(page).first().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找“Krepi 0.1”');
-    await expect(others(page).last()).toContainText('不属于任务');
-    await expect(others(page).last()).toContainText('看 $PATH 与 $HOME'); // as it is, not a formula
-    const cut = `[...document.querySelectorAll('#others [data-session]')].at(-1).querySelectorAll('span')`;
-    expect(await page.evaluate(`[...${cut}].filter(e => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflow !== 'visible').length`), 'a name to look for is cut').toBe(0);
-    await expect(others(page).last().locator('[data-cell="find"]')).toHaveText('没有链接，在 App 里找这个名字');
+    // Three groups; a name with its short one, how much is used, the state in a word.
+    await expect(page.locator('#quota h3').filter({ hasText: /^(?:Claude Code|Antigravity)/ })).toHaveText(['Claude Code', 'Antigravity：Gemini', 'Antigravity：Claude 与 GPT']);
+    await expect(page.locator('#quota [data-account] [data-cell="name"]')).toHaveText([
+      '账号 1 · alpha', '账号 2 · north-2', '账号 3 · gamma', '账号 4 · delta', 'Antigravity 1 · north-2', 'Antigravity 2', 'Antigravity 1 · north-2', 'Antigravity 2',
+    ]);
+    await expect(page.locator('#quota [data-account] [data-cell="state"]')).toHaveText(['会提前用完', '够用到重置', '刚开始用，还说不准', '够用到重置', '够用到重置', '够用到重置', '没有在用', '接近上限']);
+    await expect(account(page, '账号 1').locator('[data-cell="week"]')).toHaveText('已用 85%');
+    await expect(account(page, '账号 1').locator('[data-cell="reset"]')).toHaveText('12-30 04:00 重置 · 还有 5 天');
+    await expect(account(page, '账号 1').getByRole('img').first()).toHaveAccessibleName('已用 85%；照均匀用法，现在该到 29%');
+    await expect(account(page, '账号 2').locator('[data-cell="work"]')).toHaveText('在做：krepi 1、kalyx 1');
+    await expect(account(page, '账号 3').locator('[data-cell="few"]')).toHaveText('近 24 小时里只有 6 个小时在用');
+    await expect(account(page, 'Antigravity 2 gemini').locator('[data-cell="five"]')).toHaveText('5 小时额度：接近上限，已用 82%，今天 05:40 重置');
+    await expect(account(page, 'Antigravity 1 3p').locator('[data-cell="five"]')).toHaveText('5 小时额度：没有在用');
+    await expect(page.locator('#quota a')).toHaveCount(0);
 
-    await expect(page.locator('[data-account="账号 1"] [data-cell="week"]')).toHaveText('已用 43%');
-    await expect(page.locator('[data-account="账号 2"] [data-cell="week"]')).toHaveText('已用 86.5%，不多了');
-    await expect(page.locator('[data-account="账号 4"]')).toContainText('没有读数');
-    await expect(page.locator('[data-account="账号 4"]')).not.toContainText('0%');
-    await expect(page.locator('[data-cell="slots"]')).toHaveText('1 / 3 占着');
-    await expect(page.locator('[data-cell="queue"]')).toHaveText('3 个：krepi 2、koine');
-    await expect(page.getByTestId('sessions-notes')).toContainText('账号 3 的会话现在读不到');
-
-    // The two lists follow each other, however long the column beside them is.
-    if (info.project.name === 'desktop') {
-      const [a, b] = [(await page.locator('#yours').boundingBox())!, (await page.locator('#others').boundingBox())!];
-      expect(b.y - (a.y + a.height)).toBeLessThan(40);
+    if (isMobile) {
+      // First how many can be used, then what comes next; the course of an account when it is asked for.
+      await expect(page.getByTestId('quota-usable')).toContainText(tied('现在能用 4 个 Claude 账号：账号 1 · alpha、2 · north-2、3 · gamma、4 · delta；约今天 20:15 起 3 个'));
+      await expect(page.getByTestId('quota-reckoned')).toHaveText('照各自近 24 小时的速度推算，没有算活转过来');
+      await expect(page.getByTestId('quota-next').locator('li')).toHaveCount(3);
+      await expect(page.locator('#quota svg[data-lane]')).toHaveCount(0);
+      await expect(account(page, '账号 1').locator('[data-cell="course"]')).toHaveText('照近 24 小时的速度，约今天 20:15 用完');
+      await account(page, '账号 1').getByRole('button', { name: '走势：账号 1' }).tap();
+      await expect(account(page, '账号 1').locator('svg[data-lane]')).toBeVisible();
+      await expect(page.getByTestId('quota-legend')).toBeVisible();
+      await expect(account(page, 'Antigravity 1 gemini').getByRole('button')).toHaveAccessibleName(/^走势：Antigravity\s1\s·\snorth-\u20602（Gemini）$/);
+    } else {
+      await expect(page.locator('#quota svg[data-lane]')).toHaveCount(8);
+      await expect(page.locator('#quota svg[data-lane="账号 1"]')).toHaveAccessibleName('账号 1 · alpha：照近 24 小时的速度，约今天 20:15 用完');
+      for (const look of ['band', 'read', 'day', 'reset', 'out', 'next']) await expect(page.locator(`svg[data-lane="账号 1"] [data-look="${look}"]`)).not.toHaveCount(0);
+      await expect(page.locator('svg[data-lane="账号 3"] [data-look="six"]')).toHaveCount(1);
+      await expect(page.getByTestId('quota-rooms')).toContainText('4 个');
+      await expect(page.getByTestId('quota-many').locator('li').first()).toHaveText(tied('现在4 个，账号 1 · alpha、2 · north-2、3 · gamma、4 · delta'));
+      await expect(page.getByTestId('quota-many')).toContainText('别的号会用得更快，这里没有算');
+      await expect(page.getByTestId('quota-many')).toContainText('账号 3 · gamma 近 24 小时里只有 6 个小时在用，也算在能用的里面，但说不准');
     }
+    await expect(page.getByTestId('quota-next').locator('li').first()).toHaveText(tied('约今天 20:15账号 1 · alpha 用完还能用账号 2 · north-2、3 · gamma、4 · delta'));
 
-    const wide = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
-    expect(wide, 'the page scrolls sideways').toBeLessThanOrEqual(1);
-    await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-${info.project.name}-${theme}.png`, fullPage: true });
+    // Those that wait for the owner first; on a phone the others behind a button.
+    if (isMobile) {
+      await expect(rows(page)).toHaveCount(2);
+      await page.locator('[data-more="rest"]').tap();
+    }
+    await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', '整理笔记']);
+    await expect(rows(page).first()).toHaveAttribute('data-who', 'you');
+    await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '忙 3 分钟', '忙 8 分钟', '空闲 3 小时']);
+    await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', '账号 2 · north-2', '账号 2 · north-2', '账号 4 · delta'].map(tied));
+    const asked = rows(page).nth(1), kalyx = rows(page).nth(3);
+    await expect(asked.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
+    await expect(asked.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://claude.ai/code/session_01sample4202');
+    await expect(asked.locator('[data-cell="app"] a')).toHaveAttribute('target', '_blank');
+    await expect(asked.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${K}/T02`);
+    // How far a task is, by the ledger, with its checks; what is not on the ledger says so.
+    await expect(kalyx.locator('[data-cell="step"]')).toContainText('第 2 批 · 第 1 轮审查');
+    await expect(kalyx.locator('[data-cell="step"]').getByRole('img')).toHaveAccessibleName('CI，25 项检查：19 项通过，6 项在跑');
+    await expect(asked.locator('[data-cell="step"]')).toHaveText('还没有接入台账');
+    // A pull request with its squares is one line of the table.
+    if (!isMobile) expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height).toBeLessThan(24);
+    await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
+    // The sessions that lead a project are there once they are asked for.
+    const leads = page.locator('[data-more="leads"]');
+    await expect(leads).toHaveText('项目会话 1 个：1 个空闲');
+    await leads.click();
+    await expect(rows(page).last().locator('[data-cell="session"]')).toHaveText('Krepi 0.1');
+    await expect(rows(page).last().locator('[data-cell="status"]')).toHaveText('空闲 50 分钟');
+
+    // The slots, a card each, and the queue; not what runs in them.
+    await expect(page.locator('#heavy [data-slot]')).toHaveText(['槽 114 分钟kalyx', '槽 2空', '槽 3空', '短任务槽4 分钟krepi']);
+    await expect(page.locator('[data-cell="heavy"]')).toHaveText('2 格占着，2 格空 · 内存偏紧，交换区 4.8 GB');
+    await expect(page.locator('[data-cell="queue"]')).toHaveText('排队 11. krepi，要 2 格，等了 6 分钟');
+
+    await noSidewaysScroll(page);
+    if (isMobile) {
+      const small = (await page.evaluate(`[...document.querySelectorAll('#quota button, #sessions button, #sessions [data-cell="app"] a')].filter(e => e.getBoundingClientRect().height < 44).map(e => e.textContent)`)) as string[];
+      expect(small, 'targets of less than 44 px').toEqual([]);
+    }
+    await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    expect(errors).toEqual([]);
   });
 }
 
+test('no reading, nobody signed in, as good as used up: each says so, and nothing is worked out of what is not known', async ({ page, isMobile }, info) => {
+  await open(page, published(2));
+  await expect(page.locator('#quota [data-account] [data-cell="state"]')).toHaveText(['会提前用完', '几乎用完', '没有读数', '够用到重置', '够用到重置', '没有登录', '没有在用', '没有登录']);
+  const expired = account(page, '账号 3'), out = account(page, 'Antigravity 2 3p');
+  await expect(expired.locator('[data-cell="why"]')).toHaveText('登录过期了，用这个号运行一次就恢复；上一次读到已用 69%，昨天 21:58');
+  await expect(out.locator('[data-cell="why"]')).toHaveText('上次登录时读到已用 51%，12-19 07:58，不算现在的');
+  for (const none of [expired, out]) {
+    await expect(none.locator('[data-cell="week"], [data-cell="meter"], [data-cell="reset"], [data-look]')).toHaveCount(0);
+  }
+  await expect(account(page, '账号 2').locator('[data-cell="week"]')).toHaveText('已用 99.6%'); // not 100
+  await expect(page.locator('#quota [data-cell="sum"]').first()).toHaveText('1 个没有读数，1 个几乎用完，1 个约今天 20:15 用完，1 个够用到重置');
+  if (isMobile) await expect(page.getByTestId('quota-usable')).toHaveText('现在能用 2 个 Claude 账号：账号 1 · alpha、4 · delta；约今天 20:15 起 1 个；1 个没有读数，不算在内');
+  else await expect(page.getByTestId('quota-many')).toContainText('没有读数的不算在内');
+  await noSidewaysScroll(page);
+  await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-alert-${info.project.name}.png`, fullPage: true, animations: 'disabled' });
+});
+
+test('with little to come a phone says at once how many accounts can be used until when', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide window has it beside the axis');
+  const report = published(2), none = { week: null, resets: null, usageAt: null, usageWhy: 'expired' as const, hours: null, lastWeek: null, lastAt: null };
+  await open(page, { ...report, accounts: report.accounts.map((a, i) => (i === 0 ? a : { ...a, ...none })), antigravity: [] });
+  await expect(page.getByTestId('quota-next').locator('li')).toHaveCount(2); // 账号 1 used up, and given anew
+  await expect(page.getByTestId('quota-next').getByRole('button')).toHaveCount(0);
+  await expect(page.getByTestId('quota-many').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('quota-many')).toContainText('别的号会用得更快，这里没有算');
+  await noSidewaysScroll(page);
+});
+
+test('the arrow keys and the pointer read the axis hour by hour', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone has the sentence of each account');
+  await open(page, published(2));
+  const axis = page.getByRole('slider', { name: /^额度读数线/ }), readout = page.getByTestId('quota-readout');
+  const said = (key: string) => readout.locator(`[data-read="${key}"] b`);
+  await expect(axis).toHaveAttribute('aria-valuetext', /^现在，今天 04:00：账号\s1\s·\salpha 85%；账号\s2\s·\snorth-\u20602 99\.6%；账号 3 没有读数；/);
+  await expect(readout).toHaveCount(0);
+  await axis.focus();
+  await expect(readout.locator('p').first()).toHaveText('现在，今天 04:00');
+  await page.keyboard.press('ArrowRight');
+  await expect(readout.locator('p').first()).toHaveText('今天 05:00，推算');
+  await expect(said('账号 1')).toHaveText('约 86%');
+  await expect(said('账号 2')).toHaveText('几乎用完');
+  await expect(said('账号 3')).toHaveText('没有读数');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(readout.locator('p').first()).toHaveText('今天 03:00');
+  await expect(said('账号 1')).toHaveText('84%');
+  await expect(axis).toHaveAttribute('aria-valuetext', /^今天 03:00：账号\s1\s·\salpha 84%；/);
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(readout.locator('p').first()).toHaveText('明天 03:00，推算');
+  await expect(said('账号 1')).toHaveText('用完');
+  await page.keyboard.press('Home');
+  await expect(axis).toHaveAttribute('aria-valuenow', '-48');
+  await page.keyboard.press('End');
+  await expect(axis).toHaveAttribute('aria-valuenow', '168');
+  await page.keyboard.press('Escape');
+  await expect(readout).toHaveCount(0);
+
+  // 60 of the 216 hours after now, over the lanes.
+  const box = (await axis.boundingBox())!;
+  await page.mouse.move(box.x + (box.width * (48 + 60)) / 216 + 0.5, box.y + 200);
+  await expect(readout.locator('p').first()).toHaveText('12-27 16:00，推算');
+  await expect(said('账号 2')).toHaveText('新的一周');
+  await noSidewaysScroll(page);
+  await page.mouse.move(box.x - 60, box.y + 200);
+  await expect(readout).toHaveCount(0);
+});
+
+test('a report of the collector there was before: what is used and when it is given anew, and that nothing is worked out', async ({ page }) => {
+  await open(page, published(1));
+  await expect(page.getByTestId('quota-note')).toContainText('采集程序还是旧的一版，不推算');
+  await expect(page.locator('#quota [data-account]')).toHaveCount(4);
+  await expect(page.locator('#quota')).not.toContainText('Antigravity');
+  await expect(page.locator('#quota [data-account] [data-cell="name"]')).toHaveText(['账号 1', '账号 2', '账号 3', '账号 4']);
+  await expect(account(page, '账号 1').locator('[data-cell="week"]')).toHaveText('已用 85%');
+  await expect(account(page, '账号 1').locator('[data-cell="reset"]')).toHaveText('12-30 04:00 重置 · 还有 5 天');
+  await expect(account(page, '账号 3').locator('[data-cell="why"]')).toHaveText('登录过期了，用这个号运行一次就恢复');
+  await expect(page.locator('#quota [data-cell="state"]')).toHaveText(['没有读数']);
+  await expect(page.locator('#quota').locator('[data-cell="even"], [data-look="read"], [data-look="day"]')).toHaveCount(0);
+  await expect(page.locator('#quota')).not.toContainText(/用完|够用|还能用|现在能用/);
+  await expect(page.getByRole('slider', { name: /^额度读数线/ })).toHaveCount(0);
+  await expect(page.getByTestId('quota-next').locator('li')).toHaveCount(3);
+  await noSidewaysScroll(page);
+});
+
+test('what is asked leads to its place, and the page is as it was left on the way back', async ({ page, isMobile }) => {
+  await open(page, published(2));
+  await page.locator('[data-more="leads"]').click();
+  await expect(page.locator('[data-more="leads"]')).toHaveAttribute('aria-expanded', 'true');
+  await page.locator(`[data-todo="${K}/T02"]`).click();
+  await expect(page).toHaveURL(url => url.pathname === '/decisions' && decodeURIComponent(url.hash) === `#${K}/T02`);
+  const thing = page.locator(`[data-ask][data-id="${K}/T02"]`);
+  await expect(thing.getByRole('button', { name: /^收起/ })).toHaveAttribute('aria-expanded', 'true');
+  await expect(thing.locator('[data-part="session"] h4')).toHaveText('会话 Krepi 0.1 F00/T02 · 账号 1 · alpha');
+  await page.goBack();
+  await expect(page.locator('[data-more="leads"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows(page)).toHaveCount(isMobile ? 3 : 6); // two that wait and the one that leads; on a phone the others are still behind their button
+});
+
 test('a change shows without a reload', async ({ page }) => {
-  const { asking, working, sessions } = sample();
-  const channel = await open(page, { sessions: read({ sessions }) });
-  await expect(yours(page)).toHaveCount(3);
-  const next = sessions.map(s => (s === working ? { ...s, ...at(0, { status: 'waiting', state: 'blocked', waitingFor: 'input' }) } : s === asking ? { ...s, ...at(0, { status: 'busy', state: 'working', waitingFor: null }) } : s));
-  await (await channel.asked(after(0))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { sessions: read({ sessions: next }) } } });
-  await expect(yours(page).locator('[data-cell="waits"]')).toHaveText(['等你回答问题', '停下了，等你处理', '等你回答问题']);
-  await expect(yours(page).last()).toContainText('krepi/0.1/F00/T03');
-  await expect(others(page).filter({ hasText: 'krepi/0.1/F00/T02' }).locator('[data-cell="status"]')).toHaveText('忙');
+  const report = published(2), channel = await open(page, report);
+  await page.evaluate('window.sameDocument = true');
+  await expect(page.locator('[data-todo]')).toHaveCount(2);
+  // One goes on, another begins to ask.
+  const sessions = report.sessions.map(s => (s.name === 'Krepi 0.1 F00/T02' ? { ...s, status: 'busy' as const, state: 'working' as const, waitingFor: null, since: at(0) }
+    : s.name === 'Kalyx 0.2 F03/T01' ? { ...s, status: 'waiting' as const, state: 'blocked' as const, waitingFor: 'worker' as const, since: at(0) } : s));
+  await (await channel.asked(after(events.length))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: { sessions: { ...report, sessions } } } });
+  await expect(page.locator(`[data-todo="${T}"]`)).toBeVisible();
+  await expect(page.locator(`[data-todo="${K}/T02"]`)).toHaveCount(0);
+  await expect(cells(page, 'waits').nth(1)).toHaveText('等你批准子代理的操作');
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
 });
 
 test('what was not read is said', async ({ page }) => {
-  const main = page.locator('main');
-  const { accounts: some, heavy, sessions } = read({ accounts: accounts.map(a => ({ ...a, usageAt: a.usageAt && ago(33) })) });
-  const last = ago(30);
-  const channel = await open(page, {});
+  await page.clock.setFixedTime(NOW);
+  const main = page.locator('main'), report = published(2), channel = new Channel();
+  await channel.open(page);
+  await page.goto('/sessions');
+  await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics: {} } });
+  await quiet(page);
   await expect(main).toContainText('会话状态还没有接上');
   const say = async (n: number, sessions: SessionsTopic) =>
     (await channel.asked(after(0, n))).fulfill({ json: { build: BUILD, mark: mark(n + 1), events: [], topics: { sessions } } });
   await say(1, { state: 'unknown' });
   await expect(main).toContainText('还没有收到会话状态');
-  const all = (state: 'ok' | 'failed') => some.map(a => ({ ...a, read: state }));
-  await say(2, read({ heavy: null, sessions: [], accounts: all('ok') }));
+  const all = (state: 'ok' | 'failed') => report.accounts.map(a => ({ ...a, read: state }));
+  const none = { ...report, sessions: [], questions: [] };
+  await say(2, { ...none, heavy: null });
   await expect(page.locator('#heavy')).toContainText('没有读数');
-  await expect(page.locator('#yours')).toContainText('现在没有会话在等你');
-  await say(3, read({ sessions: [] })); // one account was not read
-  await expect(page.locator('#yours')).toHaveText('等你处理读到的账号里没有会话在等你。');
-  await say(4, read({ sessions: [], accounts: all('failed') }));
-  await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
-  await expect(page.locator('#others')).toHaveText('其余会话没有读数');
-  await say(5, read({ sessions: [], accounts: [] }));
-  await expect(page.locator('#yours')).toHaveText('等你处理没有读数');
-  // Its last report is 30 minutes old: the sessions stay as they were then, and the usage is no reading any more.
-  await say(6, { state: 'silent', last, accounts: some, heavy, sessions, questions: [] });
+  await expect(page.locator('#sessions')).toHaveText('会话0现在没有会话。');
+  await expect(page.getByTestId('sessions-waiting')).toHaveCount(0);
+  await say(3, { ...none, accounts: report.accounts.map((a, i) => (i === 1 ? { ...a, read: 'failed' as const } : a)) });
+  await expect(page.locator('#sessions')).toHaveText('会话读到的账号里没有会话。');
+  await expect(page.getByTestId('sessions-notes')).toHaveText(tied('账号 2 · north-2 的会话现在读不到，下面不全。'));
+  await expect(account(page, '账号 2').locator('[data-cell="work"]')).toHaveText('会话读不到');
+  await say(4, { ...none, accounts: all('failed') });
+  await expect(page.locator('#sessions')).toHaveText('会话没有读数');
+  await say(5, { ...none, accounts: [] });
+  await expect(page.locator('#sessions')).toHaveText('会话没有读数');
+  await expect(page.locator('#quota')).toContainText('Claude 账号都没有读数，说不出现在能用几个');
+  // The last report is half an hour old: the sessions stay as they were then, and what was used is no reading any more.
+  await say(6, { ...published(2, NOW - 30 * 60_000), state: 'silent', last: at(-30) });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
-  await expect(yours(page)).toHaveCount(3);
-  await expect(page.locator('[data-account="账号 1"]')).toContainText('没有读数');
-  await expect(page.locator('[data-account="账号 1"]')).toContainText('读数太旧');
-  await expect(page.locator('[data-account="账号 1"]')).toContainText('33 分钟前读的');
-});
-
-test('the focus of the keyboard goes around the whole card', async ({ page }) => {
-  await open(page, { sessions: read() });
-  const link = yours(page).first().getByRole('link', { name: /^在 App 打开/ });
-  await link.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(link).toBeFocused();
-  const ring = (await page.evaluate(`(s => [s.outlineStyle, s.outlineWidth, s.outlineOffset, s.width])(getComputedStyle(document.activeElement, '::after'))`)) as string[];
-  expect(ring.slice(0, 3)).toEqual(['solid', '2px', '-2px']);
-  expect(parseFloat(ring[3])).toBeCloseTo((await yours(page).first().boundingBox())!.width, -1);
+  await expect(page.getByTestId('sessions-waiting')).toContainText('最久的到 03:30 等了 1 小时');
+  await expect(cells(page, 'status').nth(1)).toHaveText('等输入 12 分钟');
+  await expect(account(page, '账号 1').locator('[data-cell="state"]')).toHaveText('没有读数');
+  await expect(account(page, '账号 1').locator('[data-cell="why"]')).toHaveText('读数太旧；上一次读到已用 85%，今天 03:28');
+  // Read 6 minutes ago and given anew 3 minutes ago: what was used before is not what is used now.
+  await say(7, { ...report, accounts: report.accounts.map((a, i) => (i === 0 ? { ...a, usageAt: at(-6), resets: '2026-12-25T11:57Z' } : a)) });
+  await expect(account(page, '账号 1').locator('[data-cell="state"]')).toHaveText('刚重置，等新读数');
+  await expect(account(page, '账号 1').locator('[data-cell="why"]')).toHaveText('重置前读到已用 85%，今天 03:54');
+  await expect(account(page, '账号 1').locator('[data-cell="week"], [data-cell="meter"]')).toHaveCount(0);
 });

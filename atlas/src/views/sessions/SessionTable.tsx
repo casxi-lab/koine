@@ -1,0 +1,132 @@
+// The sessions of 会话与用量 as a table, those that wait for the owner first: the project, the task, the account, the
+// session, what it does and for how long, whom it waits for, how far its task is by the ledger, and the way to the app. Where
+// the table has no room each is a block of its own. The sessions that lead a project stand below, once the reader asks for
+// them, and on a phone so do those that do not wait for the owner.
+
+import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { numberOf } from '@/board/board';
+import { statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
+import { PullChecks } from '@/components/CiSquares';
+import { EntityLink } from '@/components/EntityLink';
+import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
+import { RichTitle } from '@/components/RichTitle';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { useAtlas } from '@/data';
+import type { LiveState } from '@/data/live';
+import { cn } from '@/lib/cn';
+import { useIsDesktop, useMediaQuery } from '@/lib/media';
+import { HIT } from '@/views/task/ui';
+import type { Opened } from './Quota';
+
+const DOT: Record<SessionRow['status'], string> = {
+  忙: 'var(--st-active)', 等输入: 'var(--st-warning)', 停着: 'var(--st-warning)', 出错停下: 'var(--st-critical)', 空闲: 'var(--track)', 没有读数: 'transparent',
+};
+/** As in the board's 等你. */
+const YOURS = 'bg-[color-mix(in_oklab,var(--st-warning)_9%,var(--surface))]';
+
+/** `now`: when what the Mac said is of. */
+export function SessionTable({ yours, others, live, now, opened }: { yours: SessionRow[]; others: SessionRow[]; live: LiveState; now: number; opened: Opened }) {
+  const atlas = useAtlas();
+  const table = useMediaQuery('(min-width: 1240px)'), phone = !useIsDesktop();
+  const leads = others.filter(r => r.leads), rest = others.filter(r => !r.leads);
+  const shut = phone && yours.length > 0 && rest.length > 0 && !opened.has('rest'), led = opened.has('leads');
+  const rows = [...yours, ...(shut ? [] : rest), ...(led ? leads : [])].map(row => ({ row, step: stepOf(atlas, live, row) }));
+  const counts = [...new Set(leads.map(r => r.status))].map(s => `${leads.filter(r => r.status === s).length} 个${s}`);
+  return (
+    <>
+      {rows.length > 0 && (table ? <Table rows={rows} now={now} /> : <Card className="overflow-hidden"><ul className="divide-y divide-line">{rows.map(r => <Block key={r.row.key} {...r} now={now} />)}</ul></Card>)}
+      <div className="mt-2 flex flex-wrap gap-2 pointer-coarse:gap-y-3.5">
+        {phone && yours.length > 0 && rest.length > 0 && <More name="rest" open={!shut} opened={opened}>{shut ? `另有 ${rest.length} 个不在等你` : '只看等你的'}</More>}
+        {leads.length > 0 && <More name="leads" open={led} opened={opened}>{led ? '收起项目会话' : `项目会话 ${leads.length} 个：${counts.join('，')}`}</More>}
+      </div>
+    </>
+  );
+}
+
+function More({ name, open, opened, children }: { name: string; open: boolean; opened: Opened; children: ReactNode }) {
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return <Button size="sm" className="max-md:h-11" aria-expanded={open} data-more={name} onClick={() => opened.toggle(name)}>{children}<Chevron /></Button>;
+}
+
+interface Shown { row: SessionRow; step?: Step; now: number }
+
+function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
+  const head = 'border-b border-line px-2.5 py-2 text-left text-[12px] font-medium text-ink-3 first:pl-4 last:pr-4';
+  return (
+    <Card className="overflow-hidden">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
+        <caption className="sr-only">会话，等你的在前</caption>
+        <colgroup>{['6.9%', '17.3%', '12.1%', '10.2%', '10.7%', '9.9%', '24.5%', '8.4%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map(({ row: r, step }) => {
+            const cell = cn('border-b border-line px-2.5 py-2 align-top leading-snug [overflow-wrap:anywhere] first:pl-4 last:pr-4 group-last:border-b-0', r.who === 'you' && YOURS);
+            return (
+              <tr key={r.key} data-session={r.key} data-who={r.who} className="group">
+                <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
+                <td className={cell} data-cell="task"><Task row={r} /></td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account">{r.account}</td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
+                <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
+                <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="step"><Place step={step} /></td>
+                <td className={cell} data-cell="app"><App row={r} short /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+function Block({ row: r, step, now }: Shown) {
+  return (
+    <li data-session={r.key} data-who={r.who} className={cn('grid min-w-0 gap-1.5 px-4 py-3 text-[12px] leading-snug text-ink-2', r.who === 'you' && YOURS)}>
+      <div className="flex min-w-0 items-center justify-between gap-2 text-[13px]"><span className="min-w-0 font-semibold text-ink-1" data-cell="project"><Project row={r} /></span><span className="shrink-0" data-cell="status"><Status row={r} now={now} /></span></div>
+      <div className="min-w-0 text-[13px] text-ink-1" data-cell="task"><Task row={r} /></div>
+      {r.waits && <div data-cell="waits"><Waits row={r} /></div>}
+      {step && <div data-cell="step"><Place step={step} /></div>}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pointer-coarse:gap-y-3">
+        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span className="inline-block max-w-full" data-cell="account">{r.account}</span></span>
+        <span data-cell="app"><App row={r} /></span>
+      </div>
+    </li>
+  );
+}
+
+const Project = ({ row: { project } }: { row: SessionRow }) => (project ? (
+  <span className="inline-flex items-center gap-1.5"><ProjectStripe project={project} className="h-3.5 self-center" />{projectLabel(project)}</span>
+) : <span className="font-normal text-ink-3">没有项目</span>);
+
+/** The number and the title, which lead to the task's page; of a session of no task that it has none. */
+function Task({ row: r }: { row: SessionRow }) {
+  const atlas = useAtlas();
+  if (!r.task) return <span className="text-ink-3">{r.leads ? '项目会话，不做任务' : '不属于任务'}</span>;
+  return (
+    <EntityLink id={r.task} className={cn(HIT, 'inline-block no-underline hover:underline')}>
+      <span className="mr-1.5 inline-block rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px]">{r.project ? numberOf(atlas, r.project, r.task) : r.task}</span><RichTitle text={r.title} />
+    </EntityLink>
+  );
+}
+
+const Status = ({ row: r, now }: { row: SessionRow; now: number }) => (
+  <span className="inline-flex items-baseline gap-1.5">
+    <span aria-hidden className={cn('size-2 shrink-0 rounded-full', r.status === '没有读数' && 'border border-line-strong')} style={{ background: DOT[r.status] }} /><span className="tabular whitespace-nowrap">{statusText(r, now)}</span>
+  </span>
+);
+
+const Waits = ({ row: r }: { row: SessionRow }) => (r.who === 'you' ? (
+  <span className="font-medium text-ink-1"><User aria-hidden className="mr-1 inline size-3 -translate-y-px text-warning" strokeWidth={2.5} />{r.waits}</span>
+) : r.waits ? <span className="text-ink-2">{r.waits}</span> : <span className="text-ink-3">—</span>);
+
+/** 第 2/3 批 · 第 1 轮审查, and under it the pull requests with their checks. */
+const Place = ({ step }: { step?: Step }) => (step ? (
+  <span className="grid gap-0.5 pointer-coarse:gap-3.5"><span>{step.text}</span>{step.pulls.map(p => <PullChecks key={p.label} pull={p} />)}{step.unread && <span>PR：没有读数</span>}</span>
+) : <span className="text-ink-3">—</span>);
+
+const App = ({ row: r, short }: { row: SessionRow; short?: boolean }) => (r.href ? (
+  <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>
+) : <span className="text-[12px] text-ink-3" title={short ? '在 App 里找这个名字' : undefined}>没有链接{!short && '，在 App 里找这个名字'}</span>);
