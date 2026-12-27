@@ -77,10 +77,13 @@ export function PipMeter({ used, cap, done, compact, className }: { used: number
 // ------------------------------------------------------------------------------------------------
 // Clamped text with 展开
 
-/** Clamp content to `lines` lines; a 展开 / 收起 toggle appears only when it overflows. */
+/**
+ * Clamp content to `lines` lines; a 展开 / 收起 toggle appears only when it overflows. `atOnce`: in a row of a virtual list,
+ * whose height is read as it is drawn: a toggle that came a frame later would push what the reader has in front of him.
+ */
 export function Clamp({
-  lines = 3, children, className, contentClassName,
-}: { lines?: number; children: ReactNode; className?: string; contentClassName?: string }) {
+  lines = 3, children, className, contentClassName, atOnce,
+}: { lines?: number; children: ReactNode; className?: string; contentClassName?: string; atOnce?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [over, setOver] = useState(false);
@@ -90,10 +93,11 @@ export function Clamp({
     // Measured by the ResizeObserver (its first call comes after layout), not synchronously here:
     // a read in the layout effect would force a layout per clamp while a page mounts.
     const check = () => setOver(el.scrollHeight > el.clientHeight + 2);
+    if (atOnce) check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [open, children]);
+  }, [open, children, atOnce]);
   return (
     <div className={cn('min-w-0', className)}>
       <div

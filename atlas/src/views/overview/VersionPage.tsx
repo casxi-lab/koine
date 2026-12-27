@@ -314,7 +314,7 @@ export function VersionPage({ version: v }: { version: Version }) {
           title="待负责人决定"
           count={openOds}
           description={`本版状态页登记的、涉及本版任务的，以及由本版记录或相关 ADR 决定的；待决定 ${openOds} 项，已决定 ${odRows.length - openOds} 项`}
-          actions={<TimelineLink to="/decisions">全部事项</TimelineLink>}
+          actions={<TimelineLink to="/decisions/list">全部事项</TimelineLink>}
         >
           <RelatedOdList rows={odRows} relativeTo={`${v.project}/${v.version}/`} empty="没有相关的待决事项。" showVia={false} />
         </PageSection>

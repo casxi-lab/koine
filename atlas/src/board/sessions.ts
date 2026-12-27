@@ -15,7 +15,7 @@
 // What a session itself says it waits for comes from its conversation and is not read; the question it asks with the
 // question tool is, for a hook passes that on (deploy/README.md, Questions of a session).
 
-import type { EntityId, Md, ProjectId } from '../../shared/model.ts';
+import type { EntityId, Md, ProjectId, Time } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { recordMerged } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
@@ -25,6 +25,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
 import { AGENTS, edgeOf, WAIT, YOURS } from './board.ts';
+import { promptOf, type Need } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
 export interface AccountReading {
@@ -86,6 +87,8 @@ export interface SessionRow {
   who?: Who;
   /** One sentence: 等你批准一个操作. */
   waits?: string;
+  /** What the owner has to do, where the session itself waits for him and no reason of the ledger says it. */
+  need?: Need;
   /** What it asks, where a hook on the Mac passed it on. */
   asks?: Asked[];
   /** Since when it waits for the owner, where that is known: by the ledger when the ledger has the reason. */
@@ -111,10 +114,6 @@ export interface SessionsView {
   heavy: HeavyReading | null;
 }
 
-const PROMPT: Record<NonNullable<SessionReading['waitingFor']>, string> = {
-  permission: '等你批准一个操作', input: '等你回答问题', sandbox: '等你放行一个受限的操作', worker: '等你批准子代理的操作',
-  dialog: '有一个对话框等你点', other: '停在一个提示上，等你处理',
-};
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
@@ -211,17 +210,19 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   const still = s.status !== 'waiting' && (s.state === 'blocked' || s.state === 'done' || (s.state === null && s.status === 'idle'));
   let who: Who | undefined;
   let waits: string | undefined;
+  let need: Need | undefined;
   let waited: Since | undefined = s.since ? { at: s.since } : undefined;
-  if (s.status === 'waiting') [who, waits] = ['you', PROMPT[s.waitingFor ?? 'other']];
+  const prompt = promptOf(s);
+  if (prompt) [who, waits, need] = ['you', prompt.waits, prompt.need];
   else if (fact?.wait) ({ who, text: waits, since: waited } = fact.wait);
   else if (fact && !fact.closed && still && fact.decisions.length > 0) [who, waits, waited] = ['you', `等你回答 ${fact.decisions.join('、')}`, fact.asked];
   else if (fact?.begun && still) [who, waits] = fact.agents ? ['other', `等${fact.agents}`] : ['lead', '等项目会话'];
-  else if (!fact && s.state === 'blocked') [who, waits] = ['you', '停下了，等你处理'];
+  else if (!fact && s.state === 'blocked') [who, waits, need] = ['you', '停下了，等你处理', 'settle'];
   else if (fact?.closed) waits = '任务已关闭';
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage} 项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
-    ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
+    ...(need ? { need } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
@@ -260,6 +261,32 @@ export function waitedText(w: Since, { ledger, mac }: Times): string {
 
 /** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */
 export const usageLevel = (week: number): 'fine' | 'short' | 'gone' => (week >= 95 ? 'gone' : week >= 80 ? 'short' : 'fine');
+
+/** Who works on a task, by the names of the sessions the Mac reports; an event of the ledger does not say it. */
+export interface SessionLine {
+  /** `own`: a session whose name has the task. `none`: all were read, and none has. `unread`: it is not known. */
+  kind: 'own' | 'none' | 'unread';
+  /** Of `none` the session that leads the project's stage, where there is one. */
+  session?: { name: string; account: string; status: SessionRow['status']; href?: string };
+  /** How many more have the task in their name. */
+  more: number;
+  /** When the Mac reported last, once it no longer does. */
+  last?: Time;
+}
+
+/** Which session works on a task. While one account could not be read, a session of the task may be there. */
+export function sessionOn(view: SessionsView, task: EntityId): SessionLine {
+  const all = [...view.yours, ...view.others];
+  const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
+  const lineOf = ({ name, title, account, status, href }: SessionRow) => ({ name: name ?? title, account, status, ...(href ? { href } : {}) });
+  const last = view.silent ? { last: view.silent } : {};
+  const own = busiest(all.filter(r => r.task === task));
+  if (own.length > 0) return { kind: 'own', session: lineOf(own[0]), more: own.length - 1, ...last };
+  if (view.missing !== undefined || view.unread.length > 0) return { kind: 'unread', more: 0 };
+  const [project, stage] = task.split('/');
+  const lead = busiest(all.filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage))[0];
+  return { kind: 'none', ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };
+}
 
 /** What the system says of its memory. */
 export const pressureText = (p: HeavyReading['pressure']): string => (p === null ? '没有读数' : p === 1 ? '正常' : p === 2 ? '偏紧' : '很紧');

@@ -20,6 +20,9 @@ const titleOf = (id: string) => core().entities.find(e => e.id === id)!.title;
 /** The open decisions the bundle has of the projects that are not `switched`. */
 const bundleAsks = (switched: string[]) =>
   core().entities.filter((e): e is OwnerDecision => e.kind === 'owner-decision' && e.state === 'open' && e.present && !switched.includes(e.project));
+/** Whether the bundle has a task in progress that waits for it: the others can wait. */
+const holds = (d: OwnerDecision) =>
+  core().entities.some(e => e.kind === 'task' && d.tasks.includes(e.id) && (e.work === 'IN PROGRESS' || (e.work === 'BLOCKED' && !!e.started)));
 
 const K = 'krepi/0.1', C = 'kalyx/0.2/F03';
 const project = (subject: string) => (subject.startsWith('OD-K') ? 'krepi' : subject.split('/')[0]);
@@ -52,7 +55,7 @@ const checks = { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 };
 const github = {
   state: 'ok', repos: [{ repo: 'casxi-lab/koine', checks: true }], mains: [{ repo: 'casxi-lab/koine', head: 'd'.repeat(40), checks }],
   pulls: [
-    { repo: 'casxi-lab/koine', number: 1844, state: 'open', branch: 'docs/krepi-0.1-f00-t02-batch2', checks: { ...checks, failed: ['build', 'vitest'], failures: 2 } },
+    { repo: 'casxi-lab/koine', number: 1844, state: 'open', branch: 'docs/krepi-0.1-f00-t02-batch2', checks: { ...checks, failed: ['build', 'vitest'], failures: 2 }, head: 'a1b2c3d4e', lines: [120, 8, 6] },
     { repo: 'casxi-lab/koine', number: 1845, state: 'open', branch: 'docs/kalyx-0.2-f03-t01-batch2', checks: { ...checks, running: 2 } },
     { repo: 'casxi-lab/koine', number: 1846, state: 'open', branch: 'docs/kalyx-0.2-status', checks },
   ],
@@ -85,7 +88,7 @@ async function noSidewaysScroll(page: Page) {
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-test('what is wrong, what waits for the owner and where each task stands; a new event shows without a reload', async ({ page }) => {
+test('what is wrong, what waits for the owner and where each task stands; a new event shows without a reload', async ({ page, isMobile }) => {
   const channel = await follow(page);
 
   const alerts = page.getByTestId('alerts');
@@ -100,22 +103,43 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(alerts.locator('[data-alert="export"] a').first()).toHaveAttribute('href', '/quality');
 
   const asks = page.getByTestId('asks');
-  const count = 4 + bundleAsks(['krepi', 'kalyx']).length;
-  // The number is of those that wait for the owner to act: a merge to approve and a stopped task.
+  // Those that wait for the owner to act, the longest first, and the same number in the bars: a merge to approve and a stopped task.
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定2');
-  // What holds up work in progress comes first, then the questions nobody waits for yet.
-  await expect(asks.locator('[data-ask]')).toHaveCount(3);
-  for (const [i, id] of [`${K}/F00/T02`, `${K}/F01/T00`, 'OD-K05'].entries()) await expect(asks.locator('[data-ask]').nth(i)).toHaveAttribute('data-id', id);
-  await expect(asks.locator('[data-id="OD-K05"]')).toContainText('要你回答（不急）');
-  await expect(asks.locator('[data-id="OD-K05"]')).toContainText(`台账#${seqOf('decision.open', 'OD-K05')}`);
-  await asks.getByRole('button', { name: `另有 ${count - 3} 项` }).press('Enter');
-  await expect(asks.locator('[data-ask]')).toHaveCount(count);
-  await expect(asks.locator('[data-id="OD-K90"]')).toContainText('首个分片放在哪台机器上？');
-  const merge = asks.locator(`[data-ask="approve"][data-id="${K}/F00/T02"]`);
-  await expect(merge).toContainText('等你批准合并');
-  await expect(merge.getByRole('link', { name: titleOf(`${K}/F00/T02`) })).toHaveAttribute('href', `/e/${K}/F00/T02`);
-  await expect(merge.getByTestId('source-mark')).toHaveText(`台账#${seqOf('batch.phase', `${K}/F00/T02`)}`);
-  await expect(asks.locator(`[data-ask="stopped"][data-id="${K}/F01/T00"]`)).toContainText('停下了，等你处置');
+  await expect(page.getByTestId('waiting')).toHaveText('2');
+  await expect(asks.locator('[data-ask]')).toHaveCount(2);
+  const merge = asks.locator('[data-ask]').nth(0), stopped = asks.locator('[data-ask]').nth(1);
+  await expect(merge).toHaveAttribute('data-id', `${K}/F00/T02`);
+  await expect(merge.locator('[data-cell="need"]')).toHaveText('授权');
+  await expect(merge.locator('[data-cell="why"]')).toHaveText('第 2 批审查过了，合并要你批准');
+  await expect(merge.locator('[data-cell="waited"]')).toHaveText(/^等了 \d+ 分钟$/);
+  await expect(merge.getByRole('link', { name: titleOf(`${K}/F00/T02`) })).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/F00/T02`)}`);
+  await expect(stopped).toHaveAttribute('data-id', `${K}/F01/T00`);
+  await expect(stopped.locator('[data-cell="need"]')).toHaveText('处置');
+  await expect(stopped.locator('[data-cell="why"]')).toHaveText('停下了，到什么为止：负责人决定');
+  // Of the questions that nobody waits for, only how many there are.
+  await expect(asks.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${2 + bundleAsks(['krepi', 'kalyx']).length}`);
+
+  // One opens in its place, and shuts the one before it.
+  const detail = page.getByTestId('todo-detail');
+  await expect(detail).toHaveCount(0);
+  await merge.getByRole('button', { name: /^展开/ }).press('Enter');
+  await expect(merge.getByRole('button', { name: /^收起/ })).toHaveAttribute('aria-expanded', 'true');
+  const pull = detail.locator('[data-pull-item="koine#1844"]');
+  await expect(pull.getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项没过：build、vitest');
+  await expect(pull.locator('[data-square]')).toHaveCount(9);
+  await expect(pull.locator('[data-cell="head"]')).toHaveText('a1b2c3d4e');
+  await expect(pull.locator('[data-cell="lines"]')).toHaveText('+120 −8，6 个文件');
+  await expect(pull.locator('[data-cell="review"]')).toContainText('第 2 批 · 审查过了');
+  await expect(detail.locator('[data-part="basis"]').getByTestId('source-mark').first()).toHaveText(`台账#${seqOf('batch.phase', `${K}/F00/T02`)}`);
+  // A phone holds too little yet to say what has to hold, and says so.
+  if (isMobile) await expect(detail.locator('[data-part="conditions"]')).toContainText('这里只载了一部分数据');
+  else await expect(detail.locator('[data-condition="decisions"]')).toHaveAttribute('data-holds', '1');
+  await expect(merge.locator('[data-cell="sign"]')).toBeDisabled();
+  await expect(merge.locator('[data-cell="app"]')).toHaveCount(0); // no session is known
+  await noSidewaysScroll(page);
+  await stopped.getByRole('button', { name: /^展开/ }).press('Enter');
+  await expect(detail).toHaveCount(1);
+  await expect(stopped.getByTestId('todo-detail')).toContainText('停止条件第 1 条');
 
   await expect(cell(page, `${K}/F00/T02`, 'number')).toHaveText('F00/T02');
   await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('等你批准');
@@ -134,7 +158,8 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: events.slice(HEAD) } });
   await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
   await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等你');
-  await expect(asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`)).toContainText(`台账#${HEAD + 1}`);
+  await expect(asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`)).toContainText('第 2 批审查过了，合并要你批准');
+  await expect(stopped.getByTestId('todo-detail')).toBeVisible(); // what is open stays so
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定3');
   expect(await page.evaluate('window.sameDocument')).toBe(true);
 
@@ -263,6 +288,9 @@ for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const heading = await page.getByTestId('asks').getByRole('heading', { level: 2 }).boundingBox();
     expect(heading!.y + heading!.height).toBeLessThan(viewport!.height);
+    // Dark on yellow in both themes.
+    await expect(page.getByTestId('waiting')).toHaveCSS('background-color', 'rgb(250, 178, 25)');
+    await expect(page.getByTestId('waiting')).toHaveCSS('color', 'rgb(11, 11, 11)');
     await noSidewaysScroll(page);
     const { name, outputDir } = test.info().project;
     await page.screenshot({ path: `${outputDir}/screens/board-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
@@ -323,9 +351,11 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   await expect(page.getByTestId('asks')).toContainText('读不到台账，只列数据包里还开着的决定');
   // How many wait for the owner to act is not known, which is not to say that there are none.
   await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('待你决定');
-  await expect(page.getByTestId('asks')).not.toContainText('现在没有急着要你动手的');
+  await expect(page.getByTestId('asks')).not.toContainText('现在没有要你动手的');
   await expect(page.getByTestId('waiting')).toHaveCount(0);
-  await expect(page.locator('[data-ask]')).toHaveCount(Math.min(bundleAsks([]).length, 3));
+  await expect(page.locator('[data-ask]')).toHaveCount(Math.min(bundleAsks([]).filter(holds).length, 3));
+  const later = bundleAsks([]).filter(d => !holds(d)).length;
+  if (later > 0) await expect(page.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${later}`);
   await expect(page.getByTestId('live-rows')).toHaveCount(0);
   await expect(page.locator('[data-project-card] [data-slot]').first()).toBeVisible();
   await page.goto('/decisions');
@@ -336,4 +366,9 @@ test('on a past day nothing is live', async ({ page }) => {
   await follow(page, '/?asof=2026-11-11');
   await expect(page.locator('[data-project-card]').first()).toBeVisible();
   for (const block of ['alerts', 'asks', 'live-rows', 'waiting']) await expect(page.getByTestId(block)).toHaveCount(0);
+  // Nor has 待你决定, which says so and leads to the decisions as they were that day.
+  await page.goto('/decisions?asof=2026-11-11');
+  await expect(page.getByTestId('todo-past')).toContainText('这里只有现在的情况');
+  await expect(page.getByTestId('asks')).toHaveCount(0);
+  await expect(page.getByTestId('to-list')).toHaveAttribute('href', '/decisions/list?asof=2026-11-11');
 });

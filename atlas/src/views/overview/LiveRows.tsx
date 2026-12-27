@@ -6,7 +6,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { EntityLink } from '@/components/EntityLink';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
-import { waitsFor, type ProjectBoard, type Row } from '@/board/board';
+import { waitsFor, whomNow, type ProjectBoard, type Row } from '@/board/board';
 import type { PullLine } from '@/board/github';
 import { cn } from '@/lib/cn';
 import type { SlotTask } from './model';
@@ -28,8 +28,9 @@ export function Pull({ pull: p }: { pull: PullLine }) {
 }
 
 function TaskRow({ row: r }: { row: Row }) {
+  const { you, waits, on } = whomNow(r);
   return (
-    <li className="relative py-2" data-row={r.task} data-you={r.you ? '1' : undefined}>
+    <li className="relative py-2" data-row={r.task} data-you={you ? '1' : undefined}>
       <div className="flex min-w-0 items-baseline gap-2">
         <EntityLink id={r.task} preview={false} className="min-w-0 flex-1 truncate text-[13px] no-underline after:absolute after:inset-0 hover:underline">
           <RichTitle text={r.title} />
@@ -42,10 +43,10 @@ function TaskRow({ row: r }: { row: Row }) {
         <span data-cell="ci">{r.pulls.length > 0 ? r.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>) : r.noPulls}</span>
         <span
           data-cell="waits"
-          title={waitsFor(r.on ?? r.waits)}
-          className={cn('max-w-full truncate', r.you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}
+          title={waitsFor(on ?? waits)}
+          className={cn('max-w-full truncate', you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}
         >
-          {waitsFor(r.waits)}
+          {waitsFor(waits)}
         </span>
       </div>
     </li>

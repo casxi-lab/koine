@@ -45,6 +45,7 @@ A, B, C, D = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 TEN, ELEVEN, NOON = "2026-12-24T10:00:00Z", "2026-12-24T11:00:00Z", "2026-12-24T12:00:00Z"
 NOW = calendar.timegm((2026, 12, 24, 12, 0, 0))
 DAY = 86400
+NO_LINES = {"additions": None, "deletions": None, "changedFiles": None}
 KEPT_NOWHERE = ("a title of its own", "a text of its own", "stranger-login", "stranger-branch")
 
 
@@ -56,15 +57,17 @@ def repository(name=REPO):
 
 
 def pull(number=1, head=A, state="open", draft=False, merged_at=None, merge=D, updated=TEN, closed=None,
-         branch="topic", source=REPO):
-    """`pull_request` of a delivery. `source`: the repository of its branch, None when that fork is gone."""
+         branch="topic", source=REPO, lines=()):
+    """`pull_request` of a delivery. `source`: the repository of its branch, None when that fork is gone. `lines`: how
+    many it adds and removes, in how many files, which every delivery has and the REST API's lists do not."""
     return {"id": 900 + number, "number": number, "state": state, "locked": False, "title": KEPT_NOWHERE[0],
             "body": KEPT_NOWHERE[1], "user": {"login": KEPT_NOWHERE[2]}, "created_at": "2026-12-23T00:00:00Z",
             "updated_at": updated, "closed_at": closed, "merged_at": merged_at, "merge_commit_sha": merge,
             "draft": draft, "author_association": "NONE",
             "head": {"label": f"x:{branch}", "ref": branch, "sha": head, "repo": source and repository(source)},
             "base": {"label": "example:main", "ref": "main", "sha": C, "repo": repository()},
-            "merged": merged_at is not None, "mergeable": None, "commits": 1, "changed_files": 1}
+            "merged": merged_at is not None, "mergeable": None, "commits": 1,
+            **dict(zip(("additions", "deletions", "changed_files"), lines))}
 
 
 def fork(number=2, head=B, source="stranger/one", **kw):
@@ -367,6 +370,9 @@ class Deliveries(InboundCase):
                            ("a wrong type", payload("pull_request", {**pull(), "number": "1"})),
                            ("true for a number", payload("pull_request", {**pull(), "number": True})),
                            ("a number past 2^53", payload("pull_request", {**pull(), "number": 1 << 60})),
+                           ("text for a count", payload("pull_request", pull(lines=(1, "2", 3)))),
+                           ("less than no lines", payload("pull_request", pull(lines=(-1, 0, 0)))),
+                           ("null for a count", payload("pull_request", pull(lines=(1, 0, None)))),
                            ("no commit", payload("pull_request", pull(head="main"))),
                            ("no offset", payload("push", push(at="2026-12-24T10:00:00")))):
             with self.subTest(name):
@@ -558,7 +564,7 @@ class Kept(InboundCase):
     def test_pull_requests(self):  # row 14
         s = self.start()
         row = {"kind": "pull_request", "repo": REPO, "number": 1, "state": "open", "head": A, "branch": "topic",
-               "fork": False, "updatedAt": TEN, "closedAt": None, "mergeCommit": None}
+               "fork": False, "updatedAt": TEN, "closedAt": None, "mergeCommit": None, **NO_LINES}
         soon, later = "2026-12-24T10:01:00Z", "2026-12-24T11:30:00Z"
         for name, value, changed in (
                 ("open", pull(), {}),
@@ -571,6 +577,44 @@ class Kept(InboundCase):
             with self.subTest(name):
                 self.assertEqual(s.deliver("pull_request", payload("pull_request", value)).value["changed"], 1)
                 self.assertEqual(s.one("pull_request"), {**row, **changed})
+
+    def test_how_large_a_pull_request_is(self):  # koine/0.4/A01/T03
+        s = self.start(ledger=Memory())
+
+        def kept():
+            row = s.one("pull_request")
+            return row["head"], *(row[name] for name in I.LINES)
+
+        s.deliver("pull_request", payload("pull_request", pull(lines=(120, 8, 6))))
+        self.assertEqual(kept(), (A, 120, 8, 6))
+        # The backfill's lists do not say it. While the head is the same, what was said of it stands: that is no change,
+        # also when another field did change.
+        self.assertEqual(s.fill(rest("pull_request", pull())).value["changed"], 0)
+        self.assertEqual(s.fill(rest("pull_request", pull(updated=ELEVEN, draft=True))).value["changed"], 1)
+        self.assertEqual(kept(), (A, 120, 8, 6))
+        # Of another head it is not known until a delivery says it, and never taken from the head before.
+        self.assertEqual(s.fill(rest("pull_request", pull(head=B, updated=NOON, draft=True))).value["changed"], 1)
+        self.assertEqual(kept(), (B, None, None, None))
+        s.deliver("pull_request", payload("pull_request", pull(head=B, updated=NOON, draft=True, lines=(3, 0, 1))))
+        self.assertEqual(kept(), (B, 3, 0, 1))
+        # Nor is it kept of a fork's.
+        s.deliver("pull_request", payload("pull_request", fork(lines=(5, 5, 5))))
+        self.assertEqual({name: s.rows("pull_request")[-1][name] for name in I.LINES}, NO_LINES)
+
+    def test_a_row_of_before_that_was_kept(self):  # koine/0.4/A01/T03: a table of an older server, of the same version
+        runs = I.Runs(self.root / "runs.sqlite", now=Clock(NOW))
+        self.addCleanup(runs.close)
+        runs.fill([I.row_of(I.PULL, REPO, pull())])
+        with contextlib.closing(sqlite3.connect(self.root / "runs.sqlite")) as db, db:
+            db.execute("UPDATE rows SET value = json_remove(value, '$.additions', '$.deletions', '$.changedFiles')")
+        old = runs.open_work()["pulls"][0]
+        self.assertNotIn("additions", old)
+        cursor = runs.wait()["cursor"]
+        runs.fill([I.row_of(I.PULL, REPO, pull())])  # the next backfill does not take it for another one
+        self.assertEqual(runs.wait()["cursor"], cursor)
+        runs.fill([I.row_of(I.PULL, REPO, pull(lines=(1, 2, 3)))])
+        self.assertEqual({name: runs.open_work()["pulls"][0][name] for name in I.LINES},
+                         {"additions": 1, "deletions": 2, "changedFiles": 3})
 
     def test_checks(self):  # row 15
         s = self.start()
@@ -935,7 +979,7 @@ class Waiting(InboundCase):
         self.assertRegex(s.table, r"^[0-9a-f]{16}$")
         s.deliver("pull_request", payload("pull_request", pull()))
         row = {"kind": "pull_request", "cursor": 1, "repo": REPO, "number": 1, "state": "open", "head": A,
-               "branch": "topic", "fork": False, "updatedAt": TEN, "closedAt": None, "mergeCommit": None}
+               "branch": "topic", "fork": False, "updatedAt": TEN, "closedAt": None, "mergeCommit": None, **NO_LINES}
         self.assertEqual(s.wait(f"?table={s.table}&after=0").value,
                          {"table": s.table, "cursor": 1, "rows": [row], "more": False})
         held = [s.held(f"?table={s.table}&after=1&timeout=60", token=token) for token in (TOKEN, LEDGER_TOKEN)]

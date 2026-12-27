@@ -130,16 +130,24 @@ class Github(GithubCase):
             "state": "ok",
             "repos": [{"repo": REPO, "checks": True}, {"repo": OTHER, "checks": False}],
             "pulls": [
-                {"repo": REPO, "number": 3, "state": "open", "branch": "work/a",
+                {"repo": REPO, "number": 3, "state": "open", "branch": "work/a", "head": A[:9],
                  "checks": {**NONE, "total": 4, "running": 2, "failed": ["docs"], "failures": 1},
                  "runs": [["docs", "failed"], ["build", "passed"], ["lint", "running"], ["test", "running"]],
                  "at": ELEVEN},
-                {"repo": REPO, "number": 12, "state": "draft", "branch": "work/b", "checks": NONE, "runs": []},
-                {"repo": OTHER, "number": 1, "state": "open", "branch": "topic", "checks": NONE, "runs": []}],
+                {"repo": REPO, "number": 12, "state": "draft", "branch": "work/b", "head": B[:9], "checks": NONE,
+                 "runs": []},
+                {"repo": OTHER, "number": 1, "state": "open", "branch": "topic", "head": D[:9], "checks": NONE,
+                 "runs": []}],
             "forks": [],
             "ended": [{"repo": REPO, "number": 4, "state": "closed", "at": NOON},
                       {"repo": REPO, "number": 5, "state": "merged", "at": NOON}],
             "mains": [{"repo": REPO, "head": C, "checks": {**NONE, "total": 1}, "at": ELEVEN}]})
+
+    def test_how_large_one_is_when_a_delivery_has_said_it(self):  # koine/0.4/A01/T03
+        self.assertEqual(self.value(*pulls(pull(lines=(120, 8, 6))))["pulls"][0]["lines"], [120, 8, 6])
+        self.assertEqual(self.value(*pulls(pull(lines=(0, 0, 0))))["pulls"][0]["lines"], [0, 0, 0])
+        self.assertNotIn("lines", self.pull())
+        self.assertNotIn("lines", self.value(*pulls(pull(lines=(120, 8))))["pulls"][0])
 
     def test_what_counts_as_failed(self):
         for conclusion, failed, cancelled in (

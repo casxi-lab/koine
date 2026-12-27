@@ -43,7 +43,7 @@ function loadPalette(): Promise<PaletteModule> {
   return palettePromise;
 }
 const LazyPalette = lazy(loadPalette);
-/** Lazy, for it brings the overview's and the board's own code; the bar does without it where that cannot be loaded. */
+/** Lazy, for it brings the overview's and the board's own code; the bars do without it where that cannot be loaded. */
 const Waiting = lazy(() => import('./Waiting').catch(() => ({ default: () => null })));
 
 /** Route handle: `{ layout: 'full' }` drops the page width limit (graphs, roadmap). */
@@ -149,6 +149,7 @@ function navActive(item: NavItem, pathname: string) {
 
 function Sidebar() {
   const { pathname } = useLocation();
+  const desktop = useIsDesktop();
   const groups = (['views', 'lists', 'meta'] as const).map(g => ({ g, items: NAV.filter(n => n.group === g) }));
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-surface md:flex" aria-label="主导航">
@@ -174,6 +175,7 @@ function Sidebar() {
                 >
                   <Icon className={cn('size-4 shrink-0', active ? 'text-ink-1' : 'text-ink-3')} />
                   {item.label}
+                  {desktop && item.to === '/decisions' && <Suspense fallback={null}><Waiting side /></Suspense>}
                 </NavLink>
               );
             })}

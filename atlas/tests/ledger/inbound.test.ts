@@ -224,7 +224,7 @@ describe('the backfill of the run table (D3)', () => {
     const rows = await rowsOf(missed);
     expect(rows.map(r => r.kind)).toEqual(['check_run', 'pull_request', 'pull_request_review', 'push']);
     expect(rows).toEqual(await rowsOf(heard));
-    expect(rows[1]).toEqual({ kind: 'pull_request', number: 1, state: 'open', head: A, branch: 'topic', fork: false, updatedAt: at(0), closedAt: null, mergeCommit: null });
+    expect(rows[1]).toEqual({ kind: 'pull_request', number: 1, state: 'open', head: A, branch: 'topic', fork: false, updatedAt: at(0), closedAt: null, mergeCommit: null, additions: null, deletions: null, changedFiles: null });
     // sent cut to what is read there: no title, no text, no author
     expect(JSON.stringify(f.sent)).not.toMatch(/a title|a text|someone/);
     expect(f.b.status()).toEqual({ table: (await top()).table, last: expect.objectContaining({ at: at(60), rows: 5 }), repos: { [missed]: { read: readAt(60) } } });

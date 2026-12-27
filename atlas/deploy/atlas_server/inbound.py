@@ -110,6 +110,10 @@ def _number(v):
     return v if type(v) is int and 0 < v <= MAX_SAFE else None
 
 
+def _count(v):
+    return v if type(v) is int and 0 <= v <= MAX_SAFE else None
+
+
 def _bool(v):
     return v if isinstance(v, bool) else None
 
@@ -128,7 +132,7 @@ def _time(v):
 
 
 WHAT = {_text: "a string", _word: "one of GitHub's words", _sha: "a commit", _number: "a positive integer",
-        _bool: "a boolean", _object: "an object", _time: "a time with its offset"}
+        _count: "an integer of 0 or more", _bool: "a boolean", _object: "an object", _time: "a time with its offset"}
 
 
 def _field(value, path, read, null=False):
@@ -158,6 +162,10 @@ def _from_fork(v):
     return _field(v, "head.repo.full_name", _text).lower() != base.lower()
 
 
+# How large a pull request is, by the row's names. Only a delivery has them: the REST API's lists do not.
+LINES = {"additions": "additions", "deletions": "deletions", "changedFiles": "changed_files"}
+
+
 def _pull(repo, v):
     state = _field(v, "state", _word)
     if state not in ("open", "closed"):
@@ -167,12 +175,14 @@ def _pull(repo, v):
     closed = state == "closed"
     state = ("merged" if merged else "closed") if closed else ("draft" if draft else "open")
     number, head = _field(v, "number", _number), _field(v, "head.sha", _sha)
+    lines = {name: _field(v, field, _count) if field in v else None for name, field in LINES.items()}
     return Row(PULL, number, head, {
         "repo": repo, "number": number, "state": state, "head": head,
         "branch": None if fork else _clean(_field(v, "head.ref", _text), MAX_BRANCH), "fork": fork,
         "updatedAt": _field(v, "updated_at", _time), "closedAt": _field(v, "closed_at", _time) if closed else None,
         # Before the merge GitHub names the commit of its own trial merge here.
-        "mergeCommit": _field(v, "merge_commit_sha", _sha, null=True) if state == "merged" else None})
+        "mergeCommit": _field(v, "merge_commit_sha", _sha, null=True) if state == "merged" else None,
+        **(dict.fromkeys(LINES) if fork else lines)})
 
 
 def _check(repo, v):
@@ -306,6 +316,10 @@ class _Change:
         found = self.db.execute("SELECT value FROM rows WHERE kind = ? AND repo = ? AND key = ?",
                                 (row.kind, repo, row.key)).fetchone()
         old = json.loads(found[0]) if found else None
+        if old and row.kind == PULL:
+            old = {**dict.fromkeys(LINES), **old}  # a row of before they were kept
+            if old["head"] == row.ref:  # of the same commit they are still what the last delivery said
+                row.value.update({name: old[name] for name in LINES if row.value[name] is None})
         if "origin" in row.value:
             row.value["origin"] = max(row.value["origin"], old["origin"] if old else "unknown",
                                       self._origin(row.kind, repo, row.ref), key=ORIGINS.index)

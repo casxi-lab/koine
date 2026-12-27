@@ -1,74 +1,105 @@
-// The cards of one project in one column of the progress board, the first three shown: the task by its title, then in small
-// print its number, batch and phase, its pull requests with their checks, whom it waits for, and which session works on it.
-// The task's link covers the card; the links to GitHub and to the app stand above it. On a touch screen the hit area of
+// The tasks of one project in one column of the progress board, one under the other with a line between: the number and what
+// of the budget is used, the title, the batch and the phase, the pull requests with their checks, whom it waits for, and
+// which session works on it. In the table the column says what state a task is in; on a phone a label before each does.
+// The task's link covers its part; the links to GitHub and to the app stand above it. On a touch screen the hit area of
 // those two is 44 px high and reaches over the lines around them, which lead nowhere else: the line between them keeps
 // the two apart.
 
-import { Fragment, memo, useState } from 'react';
+import { Check, Circle, CircleDot, OctagonPause, User, type LucideIcon } from 'lucide-react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { waitsFor } from '@/board/board';
-import type { Card as TaskCard, Column, SessionLine } from '@/board/columns';
+import { firstOf, type Card as TaskCard, type Column } from '@/board/columns';
+import type { SessionLine } from '@/board/sessions';
+import { PullChecks } from '@/components/CiSquares';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
-import { Pull } from '@/views/overview/LiveRows';
 
-const FIRST = 3;
 const clock = (t: string) => formatTime(t).slice(-5);
 
-/** The two columns to be seen at a glance; the word over the cards says the same. */
-export const EDGE: Partial<Record<Column, string>> = { yours: 'var(--st-warning)', blocked: 'var(--st-critical)' };
+/** The columns' names, on both sizes. */
+export const NAME: Record<Column, string> = { start: '可开工', active: '进行中', yours: '等你', blocked: '阻塞', done: '今日完成' };
+const ICON: Record<Column, { icon: LucideIcon; look: string }> = {
+  start: { icon: Circle, look: 'text-ink-3' }, active: { icon: CircleDot, look: 'text-good' }, yours: { icon: User, look: 'text-warning' },
+  blocked: { icon: OctagonPause, look: 'text-critical' }, done: { icon: Check, look: 'text-good' },
+};
 
-export function Cards({ cards, column }: { cards: TaskCard[]; column: Column }) {
+/** What the dot before a phase says, and its colour; the words beside it say the same. */
+export const TONES = [['going', '在走', 'var(--st-good)'], ['you', '等你', 'var(--st-warning)'], ['else', '等别处', 'var(--axis)'], ['held', '阻塞', 'var(--st-critical)']] as const;
+const toneOf = (c: TaskCard, column: Column) => (column === 'yours' ? 'you' : column === 'blocked' ? 'held' : c.on !== undefined ? 'else' : 'going');
+
+export function Cards({ cards, column, phone }: { cards: TaskCard[]; column: Column; phone?: boolean }) {
   const [all, setAll] = useState(false);
+  const first = firstOf(column, cards.length, !!phone);
   return (
     <>
-      <ul className="grid min-w-0 gap-2">
-        {(all ? cards : cards.slice(0, FIRST)).map(c => <li key={c.task} data-card={c.task} className="min-w-0"><Shown card={c} column={column} /></li>)}
+      <ul className="min-w-0 divide-y divide-line">
+        {(all ? cards : cards.slice(0, first)).map(c => (
+          <li key={c.task} data-card={c.task} className={cn('relative min-w-0 hover:bg-wash', phone ? 'px-3.5 py-3' : 'px-2.5 py-2.5')}><Shown card={c} column={column} phone={phone} /></li>
+        ))}
       </ul>
-      {cards.length > FIRST && (
-        <Button variant="ghost" size="sm" className="mt-1 max-md:h-11" aria-expanded={all} onClick={() => setAll(v => !v)}>
-          {all ? '收起' : `另有 ${cards.length - FIRST} 个`}
+      {cards.length > first && (
+        <Button variant="ghost" size="sm" className={cn(phone ? 'h-11 w-full justify-start rounded-none border-t border-line px-3.5' : 'mb-1.5 ml-0.5')} aria-expanded={all} onClick={() => setAll(v => !v)}>
+          {all ? '收起' : `另有 ${cards.length - first} 个${phone ? NAME[column] : ''}`}
         </Button>
       )}
     </>
   );
 }
 
-/** The cards are made anew with every event of the ledger, and most are as they were: those are not drawn again. */
-const Shown = memo(function Shown({ card: c, column }: { card: TaskCard; column: Column }) {
+function State({ column }: { column: Column }) {
+  const { icon: Icon, look } = ICON[column];
+  return (
+    <span data-cell="state" className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-wash px-1.5 text-[11px] font-medium text-ink-1">
+      <Icon aria-hidden className={cn('size-3', look)} strokeWidth={2.5} />{NAME[column]}
+    </span>
+  );
+}
+
+/** The tasks are read anew with every event of the ledger, and most are as they were: those are not drawn again. */
+const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; column: Column; phone?: boolean }) {
   const atlas = useAtlas();
   const title = <RichTitle text={c.title} />;
   const batch = c.batch !== undefined && `第 ${c.batch}${c.batches !== undefined ? `/${c.batches}` : ''} 批`;
   const at = [batch, c.phase].filter(Boolean).join(' · ');
+  const tone = TONES.find(([key]) => key === toneOf(c, column))!;
+  // On a phone the label says 等你 already.
+  const waits = c.waits && !(phone && c.waits === '你') ? c.waits : undefined;
   return (
-    <Card interactive className={cn('relative flex flex-col gap-1 overflow-hidden rounded-lg py-2 pl-3 pr-2 text-[11px] leading-snug text-ink-3 pointer-coarse:text-[12px]', c.session?.session?.href && 'pointer-coarse:pb-3.5')}>
-      {EDGE[column] && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: EDGE[column] }} />}
-      <p className="line-clamp-2 text-[13px] text-ink-1 [overflow-wrap:anywhere]" data-cell="title">
+    <div className={cn('flex min-w-0 flex-col gap-1 leading-snug text-ink-3', phone ? 'text-[12px]' : 'text-[11px]', c.session?.session?.href && 'pointer-coarse:pb-2')}>
+      <p className="flex min-w-0 items-center gap-1.5">
+        {phone && <State column={column} />}
+        <span className="truncate font-mono text-[11px]" data-cell="number">{c.number}</span>
+        {c.closedAt ? (
+          <span className="tabular ml-auto flex shrink-0 items-center gap-1" data-cell="closed">{!phone && <Check aria-hidden className="size-3 text-good" strokeWidth={3} />}{clock(c.closedAt)} 关闭</span>
+        ) : c.budget && <span className="tabular ml-auto shrink-0" data-cell="budget">{c.budget}</span>}
+      </p>
+      <p className={cn('line-clamp-2 text-ink-1 [overflow-wrap:anywhere]', phone ? 'text-[14px] font-medium' : 'text-[13px]')} data-cell="title">
         {/* A task newer than the bundle has no page yet. */}
         {atlas.get(c.task) ? <Link to={entityHref(c.task)} className="text-inherit no-underline after:absolute after:inset-0 hover:underline">{title}</Link> : title}
       </p>
-      <p className="flex min-w-0 flex-wrap gap-x-2">
-        <span className="font-mono" data-cell="number">{c.number}</span>
-        {c.closedAt && <span className="tabular" data-cell="closed">{clock(c.closedAt)} 关闭</span>}
-        {at && <span className="text-ink-2" data-cell="phase">{at}</span>}
-      </p>
+      {at && (
+        <p className="flex min-w-0 items-baseline gap-1.5 text-ink-2">
+          {!phone && <span aria-hidden title={tone[1]} data-tone={tone[0]} className="size-1.5 shrink-0 -translate-y-px rounded-full" style={{ background: tone[2] }} />}
+          <span className="min-w-0" data-cell="phase">{at}</span>
+        </p>
+      )}
       {/* That a task has no pull request, as before its first, is no news. */}
       {c.pulls && c.pulls.length > 0 ? (
-        <p data-cell="ci">{c.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>)}</p>
+        <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-2" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
-      {c.waits && (
-        <p className="min-w-0" data-cell="waits" title={waitsFor(c.on ?? c.waits)}>
-          <span className={cn('inline-block max-w-full truncate align-top', column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(c.waits)}</span>
+      {waits && (
+        <p className="min-w-0" data-cell="waits" title={waitsFor(c.on ?? waits)}>
+          <span className={cn('inline-block max-w-full truncate align-top', column === 'yours' ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>{waitsFor(waits)}</span>
         </p>
       )}
       {c.session && <Session line={c.session} />}
-    </Card>
+    </div>
   );
-}, (a, b) => a.column === b.column && JSON.stringify(a.card) === JSON.stringify(b.card));
+}, (a, b) => a.column === b.column && a.phone === b.phone && JSON.stringify(a.card) === JSON.stringify(b.card));
 
 /** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · 忙`, or that none has the task, and then who leads the stage. */
 function Session({ line: { kind, session: s, more, last } }: { line: SessionLine }) {

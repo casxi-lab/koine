@@ -15,6 +15,10 @@ export type RunState = 'running' | 'passed' | 'failed' | 'cancelled' | 'skipped'
 /** `at`: when the last of its checks ended or began; an older server gives none. `runs`: its checks one by one, those that failed first; `more`: how many are left out. `review`: the last of a member's that takes a side; `mixed`: an approval after a request for changes that stands. */
 export interface TopicPull {
   repo: string; number: number; state: 'open' | 'draft'; branch: string | null; checks: Checks; at?: string;
+  /** The first 9 characters of its commit; an older server does not give it. */
+  head?: string;
+  /** How many lines it adds and removes, in how many files; absent until GitHub has said it of this commit. */
+  lines?: [added: number, removed: number, files: number];
   runs?: [name: string, state: RunState][]; more?: number; review?: 'approved' | 'changes_requested' | 'mixed';
 }
 /** One of our own that was merged or closed, and when. */
@@ -42,6 +46,10 @@ export interface PullLine {
   href: string;
   draft: boolean;
   ci: Ci;
+  /** The counts `ci` is made of; absent where GitHub does not give this repository's checks. */
+  checks?: Checks;
+  head?: string;
+  lines?: TopicPull['lines'];
 }
 export interface Ci { state: 'passed' | 'failed' | 'running' | 'unknown'; text: string }
 
@@ -82,6 +90,42 @@ export function ciOf(c: Checks, readable: boolean, runs: TopicPull['runs'] = [])
   return { state: 'passed', text: 'CI 通过' };
 }
 
+/** So many squares stand for the checks at most. */
+export const SQUARES = 12;
+/** The kinds of checks as the squares have them, in their order. */
+const KINDS = ['passed', 'running', 'cancelled', 'failed'] as const;
+export type Square = (typeof KINDS)[number];
+
+/** How many checks passed; one that was skipped counts as passed, as GitHub counts it. */
+export const passedOf = (c: Checks): number => c.total - c.running - c.failures - c.cancelled;
+
+/**
+ * The checks of a commit as small squares, one each; of more than SQUARES the kinds by their share, and each kind there is has
+ * one at the least, so that a single check that failed among many is seen.
+ */
+export function squaresOf(c: Checks): Square[] {
+  const of = { passed: passedOf(c), running: c.running, cancelled: c.cancelled, failed: c.failures };
+  const kinds = KINDS.filter(k => of[k] > 0);
+  const share = (k: Square) => (of[k] * Math.min(1, SQUARES / c.total));
+  const count = new Map(kinds.map(k => [k, Math.max(1, Math.floor(share(k)))]));
+  const sum = () => [...count.values()].reduce((a, b) => a + b, 0);
+  const furthest = (sign: 1 | -1) => kinds.filter(k => sign === 1 || count.get(k)! > 1).reduce((a, b) => (sign * (share(b) - count.get(b)!) > sign * (share(a) - count.get(a)!) ? b : a));
+  for (const all = Math.min(SQUARES, c.total); sum() !== all;) {
+    const sign = sum() < all ? 1 : -1, k = furthest(sign);
+    count.set(k, count.get(k)! + sign);
+  }
+  return kinds.flatMap(k => Array<Square>(count.get(k)!).fill(k));
+}
+
+/** The checks in words, for who does not see the squares: `20 项检查：18 项通过，1 项在跑，1 项没过：vitest`. */
+export function checksText(c: Checks): string {
+  const parts = [[passedOf(c), '通过'], [c.running, '在跑'], [c.cancelled, '取消了'], [c.failures, `没过${c.failed.length > 0 ? `：${c.failed.join('、')}${c.failures > c.failed.length ? ' 等' : ''}` : ''}`]] as const;
+  return `${c.total} 项检查：${parts.filter(([n]) => n > 0).map(([n, word]) => `${n} 项${word}`).join('，')}`;
+}
+
+/** `+120 −8，6 个文件` */
+export const linesText = ([added, removed, files]: NonNullable<TopicPull['lines']>): string => `+${added} −${removed}，${files} 个文件`;
+
 /** A branch of koine by its fixed form, `<project>[-/]<stage>-<milestone>-<task>`, with anything before a `/` and after it: `docs/krepi-0.1-f03-t04-batch3`. */
 const TASK_BRANCH = /(?:^|\/)([a-z]+)[-/](\d+\.\d+)-([a-z]\d{2})-(t\d{2})(?![0-9a-z])/i;
 const STAGE_BRANCH = /(?:^|\/)([a-z]+)[-/]\d+\.\d+(?![0-9])/i;
@@ -115,7 +159,8 @@ export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: 
     const key = repoKey(atlas, p.repo);
     const line: PullLine = {
       label: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}`,
-      draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false, p.runs),
+      draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false, p.runs), ...(readable.get(p.repo) ? { checks: p.checks } : {}),
+      ...(p.head ? { head: p.head } : {}), ...(p.lines ? { lines: p.lines } : {}),
     };
     const koine = key === normRepo('koine');
     const named = koine ? TASK_BRANCH.exec(p.branch ?? '') : null;

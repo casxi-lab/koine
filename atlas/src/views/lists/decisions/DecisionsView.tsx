@@ -1,7 +1,6 @@
-// /decisions (待你决定): on top what waits for the owner now, as the ledger has it (views/overview/LiveAsks.tsx; not on a
-// past day). Below 决定清单, the owner decisions (待负责人决定, OD-…) of every project — open first, then decided,
-// with what concluded each one (ADRs and records), the tasks it holds back, and the recommendation
-// on the table. Filters (state, project, how it was decided, text) and grouping live in the URL.
+// /decisions/list (决定清单): the owner decisions (待负责人决定, OD-…) of every project — open first, then decided, with what
+// concluded each one (ADRs and records), the tasks it holds back, and the recommendation on the table. What waits for the
+// owner now is the page above it (./TodoView.tsx). Filters (state, project, how it was decided, text) and grouping live in the URL.
 // Long Chinese text: cards on every screen size, two in a row on a wide one, under the heading of their group. There
 // are more than a thousand, each some hundred elements: only those near the screen are drawn (../virtual).
 
@@ -16,18 +15,17 @@ import { ProjectBadge, ProjectStripe } from '@/components/ProjectBadge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { entityHref, useAtlas, WithoutPart } from '@/data';
+import { entityHref, useAtlas } from '@/data';
 import { dayOfTime, useAsOf } from '@/data/asof';
 import { cn } from '@/lib/cn';
 import { askedSrc } from '@/lib/entity';
 import { mdToPlain } from '@/lib/format';
 import { cellSrc } from '@/lib/ledger';
 import { useMediaQuery } from '@/lib/media';
-import { Clamp } from '@/views/task/ui';
+import { Clamp, HIT } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { useAtlasAt } from '@/views/atlasAt';
-import { LiveAsks } from '@/views/overview/LiveAsks';
 import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
@@ -165,25 +163,16 @@ export default function DecisionsView() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
-        title="待你决定"
-        description={asOf ? '各项目提给你的决定。' : '上面是现在等你的事，随台账更新；下面是各项目提给你的全部决定。标题旁与手机底栏上的数，是要你动手的几件：挡着在做的任务的问题、等你批准的合并、停下待你处置的任务。'}
+        title="决定清单"
+        eyebrow={<Link to={`/decisions${asOf ? `?asof=${asOf}` : ''}`} className={cn(HIT, 'text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')}>待你决定</Link>}
+        description="各状态页「待负责人决定」表中的事项：仍待决定的排在前面，已决定的列出作出决定的 ADR 或记录。“涉及”与“推荐默认与决定前的处理”取自原表。"
         className="pb-1"
-      />
-      {/* These are the overview's, for which the board's part of the ledger is enough: the same as the number in the bottom bar. */}
-      {!asOf && <WithoutPart value={false}><LiveAsks title="现在等你的" whole /></WithoutPart>}
-
-      <header className={cn('min-w-0', !asOf && 'mt-4 border-t border-line pt-5')}>
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-[15px] font-semibold text-ink-1">决定清单</h2>
-          <span className="tabular text-xs text-ink-3" data-testid="od-count">
-            显示 {filtered.length} / {all.length} 项 · 待决定 {counts.open} · 已决定 {counts.decided}
-            {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
-          </span>
-        </div>
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-ink-2">
-          各状态页「待负责人决定」表中的事项：仍待决定的排在前面，已决定的列出作出决定的 ADR 或记录。“涉及”与“推荐默认与决定前的处理”取自原表。
+      >
+        <p className="tabular text-xs text-ink-3" data-testid="od-count">
+          显示 {filtered.length} / {all.length} 项 · 待决定 {counts.open} · 已决定 {counts.decided}
+          {asOf && <span className="ml-1.5 rounded bg-wash px-1.5 py-0.5 text-ink-2">截至 {asOf}</span>}
         </p>
-      </header>
+      </PageHeader>
 
       <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="od-projects">
         {byProjectSummary.map(([p, s]) => {
@@ -331,7 +320,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
       </header>
 
       <div className="min-w-0">
-        <Clamp lines={3} contentClassName="text-[14px] font-medium leading-relaxed text-ink-1">
+        <Clamp atOnce lines={3} contentClassName="text-[14px] font-medium leading-relaxed text-ink-1">
           <MarkdownView text={o.question || o.title} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
         </Clamp>
       </div>
@@ -342,7 +331,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
             <div className="min-w-0">
               <dt className="mb-0.5 text-xs text-ink-3">涉及的任务与判据</dt>
               <dd className="min-w-0 text-ink-2">
-                <Clamp lines={2}>
+                <Clamp atOnce lines={2}>
                   <MarkdownView text={concerns} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
                 </Clamp>
               </dd>
@@ -352,7 +341,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
             <div className="min-w-0">
               <dt className="mb-0.5 text-xs text-ink-3">推荐默认与决定前的处理</dt>
               <dd className="min-w-0 text-ink-2">
-                <Clamp lines={2}>
+                <Clamp atOnce lines={2}>
                   <MarkdownView text={o.recommendation} docPath={askedSrc(o)?.path} sha={askedSrc(o)?.sha} inline />
                 </Clamp>
               </dd>
@@ -364,7 +353,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
       {decided && o.decidedText && (
         <div className="min-w-0 rounded-lg bg-wash px-3 py-2 text-[13px] text-ink-2">
           <div className="mb-0.5 text-xs text-ink-3">结论（原文）</div>
-          <Clamp lines={2}>
+          <Clamp atOnce lines={2}>
             <MarkdownView text={o.decidedText} docPath={cellSrc(o)?.path} sha={cellSrc(o)?.sha} inline />
           </Clamp>
         </div>

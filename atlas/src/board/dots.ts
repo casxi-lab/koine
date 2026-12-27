@@ -7,7 +7,7 @@ import type { EntityId, Md, Work } from '../../shared/model.ts';
 import { WORK_STYLE } from '../../shared/config.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board } from './board.ts';
+import { board, whomNow } from './board.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { stagesOf, type BoardLive } from './steps.ts';
 
@@ -42,7 +42,7 @@ export function dotsOf(atlas: Atlas, live: BoardLive | null, ids: readonly Entit
     if (row) {
       const place = (PHASES as readonly string[]).indexOf(row.at ?? '') + 1;
       return [{
-        ...base, state: row.you ? 'you' : t.work === 'BLOCKED' && row.at === undefined ? 'held' : 'going', text: row.phase,
+        ...base, state: whomNow(row).you ? 'you' : t.work === 'BLOCKED' && row.at === undefined ? 'held' : 'going', text: row.phase,
         ...(place > 0 ? { phase: row.at, fill: place / PHASES.length } : {}),
       }];
     }

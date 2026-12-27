@@ -161,7 +161,7 @@ for (const theme of THEMES) {
 for (const theme of THEMES) {
   test(`decisions: cards, state and project filters (${theme})`, async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto(`/decisions?theme=${theme}`);
+    await page.goto(`/decisions/list?theme=${theme}`);
     await settle(page);
     const ods = core().entities.filter(e => e.kind === 'owner-decision') as { state: string; project: string }[];
     await expect(page.getByTestId('od-count')).toContainText(`/ ${ods.length}`);
@@ -180,7 +180,7 @@ for (const theme of THEMES) {
     const p = search(page).get('p')!;
     await expect(page.getByTestId('od-card')).toHaveCount(ods.filter(o => o.state === 'open' && o.project === p).length);
     // Group by decided-by.
-    await page.goto(`/decisions?theme=${theme}&group=by&st=decided`);
+    await page.goto(`/decisions/list?theme=${theme}&group=by&st=decided`);
     await settle(page);
     await expect(page.getByTestId('od-card').first()).toBeVisible();
     await noSidewaysScroll(page);
@@ -422,7 +422,7 @@ test('as-of day scopes the registers', async ({ page }) => {
   const prs = ents.filter(e => e.kind === 'pr' && e.mergedAt && day(e.mergedAt) <= asof).length;
   await expect(page.getByTestId('pr-count')).toContainText(`/ ${prs} 项`);
   await expect(page.getByTestId('pr-count')).toContainText(`截至 ${asof}`);
-  await page.goto(`/decisions?asof=${asof}`);
+  await page.goto(`/decisions/list?asof=${asof}`);
   await settle(page);
   const ods = ents.filter(e => e.kind === 'owner-decision' && (!e.addedIn || day(e.addedIn.t) <= asof)).length;
   await expect(page.getByTestId('od-count')).toContainText(`/ ${ods} 项`);
