@@ -6,9 +6,10 @@
 # - page：atlas/deploy/measure_page.py 以真的生成器、推送程序与服务端各改一页计划，一次更新的请求正文超过 1 MiB 即失败。
 #   提交只写进本次的检出，不推送；私有仓库不读，所以数据包比线上的略小。
 # - pace：atlas/deploy/measure_pace.py 在限 0.5 核、512 MiB 的容器里连着分份上传与现在一样大的数据包，同时成批地发 GitHub 的投递。有投递
-#   不是 8 秒内的 202，或带台账时容器的内存超过 135 MiB，即失败，各样分开报。自动跑四组，各管一样：内存（带台账、命令、整份取与比对，
-#   上传 40 次）；写盘每秒 3 MiB 时的投递；每次落盘多用 0.8 秒时的投递；落盘同样慢、每批投递到的同时又交一条命令时的投递
-#   （koine/0.4/A02/T00 用例第 60 行），与前一组对着看，命令让投递多等了多久。
+#   不是 8 秒内的 202，或带台账时容器的内存超过 135 MiB，即失败，各样分开报。自动跑五组，各管一样：内存（带台账、命令、整份取与比对，
+#   上传 40 次）；写盘每秒 3 MiB 时的投递；每次落盘多用 0.8 秒时的投递；落盘同样慢、投递到的同时负责人又交命令时的投递
+#   （koine/0.4/A02/T00 用例第 60 行），与前一组对着看，命令让投递多等了多久；最后一组每批投递都配一条命令、不等上一条，比人签得密，
+#   快慢只打印、不判。后两组里命令丢了都算失败。
 #   手动触发时填了 pace 一栏，就只跑这个作业的一组，栏里的话接在它的命令后面；ledger 一栏给它一份真的台账，server 一栏换上别的提交的
 #   服务端，作改前改后的对照。
 # - site：只在手动触发时运行。atlas/deploy/measure_site.py 把 main 上最后 5 次合并逐次当作 GitHub 的投递发给本机的服务端，
@@ -133,16 +134,17 @@ jobs:
     name: 连着上传时的投递与内存${{ matrix.what }}
     # 写盘的限速要 cgroup v2 与 ext4，这一种运行机器两样都有；量具先写一份试过，限不住就不量。
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.pace && 45 || 20 }}
+    timeout-minutes: ${{ inputs.pace && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
         include: >-
           ${{ fromJSON(inputs.pace && '[{"what": ""}]' || '[
-            {"what": "（内存）", "ledger": true, "options": "--write 10 --count 40 --loads 3 --compare 12 --commands"},
+            {"what": "（内存）", "ledger": true, "options": "--write 10 --count 40 --loads 3 --compare 12 --commands one"},
             {"what": "（写盘慢）", "options": "--write 3 --count 12"},
             {"what": "（每次落盘都慢）", "options": "--flush 800 --count 6"},
-            {"what": "（每次落盘都慢，同时交命令）", "options": "--flush 800 --count 6 --commands"}
+            {"what": "（每次落盘都慢，同时交命令）", "options": "--flush 800 --count 6 --commands one"},
+            {"what": "（每次落盘都慢，命令叠着来，快慢只报数）", "options": "--flush 800 --count 6 --commands each"}
           ]') }}
     # 要台账时才起（镜像一栏为空即不起）；镜像摘要、环境变量与健康检查同 check.yml 的作业 deploy。服务端用这个容器的网络，所以端口是
     # 服务端的三个。数据放内存里，不占被限速的那块盘。

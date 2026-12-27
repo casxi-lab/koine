@@ -26,10 +26,14 @@ The server of that day had more to do than this. Each of these adds one thing of
 - `--loads N`: N browsers that open the site again and again, and so get the ledger's projection whole (GET /api/live without a
   query), every second one what a phone asks for;
 - `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour;
-- `--commands`: the owner sends a command (atlas_server/commands.py) at the moment at which a burst of deliveries begins, unless
-  the last one is still on its way: a person signs one after the other. What stands in for the verifier fetches it and says what
-  became of it. The two write to one disk, and each command makes two commits of some four flushes; at the end it prints what the
-  pushes that came with a command waited, and the other deliveries.
+- `--commands one`: the owner sends a command (atlas_server/commands.py) at the moment at which a burst of deliveries begins,
+  unless the last one is still on its way, and with the burst IN_A_ROW five, one every few seconds, without waiting for the
+  answers. Like the page he sends a command again that got no answer or was not taken, and what stands in for the verifier
+  fetches it and says what became of it. The two write to one disk, and each command makes two commits of five flushes. At the
+  end it prints how long the commands took, and what the pushes that came with one waited, and the other deliveries. One that
+  was never taken, or was taken and did not get to the verifier, is a failure; that it took long is not.
+- `--commands each`: the same with a command in every burst, however many are on their way. That is more than an owner does, and
+  what is slow then is printed (NOTE) and not judged, the deliveries included. A command that is lost still is a failure.
 
 With `--whole` each upload is the whole bundle in one request, as from an older pusher or while there is <state>/whole.
 
@@ -103,6 +107,9 @@ LATE, GIVES_UP = 8, 10  # seconds
 PAUSE = 5  # seconds
 BLOCK = 4 * MIB
 ORIGIN = "https://atlas.example"  # of the page that sends the commands
+IN_A_ROW, ROW, SIGNS = 3, 5, 3  # the burst that so many commands come with, one after so many seconds
+ANSWERS, AGAIN = 30, 5  # seconds the page waits for an answer (TIMEOUT, ../src/data/commands.ts), and until it sends again
+LONG, NEVER = 60, 300  # seconds after which a command took long, and after which it was not taken
 LIBRARY = "/flush.so"
 ARENA = 64 * MIB  # malloc starts what it maps for its arenas at multiples of this
 PATCHES = (3, 17, 3, 14, 3, 12, 21, 8, 11, 4, 11, 4, 4, 14, 17, 3, 3, 2, 2, 22, 3, 10, 3, 25)
@@ -311,15 +318,17 @@ class Ledger:
 
 class Owner:
     """The owner, who sends commands from the page, and the verifier on the Mac, which asks for them all the time and takes every one.
-    `took`: the seconds until each was answered; `bursts`: those that one came with."""
+    `each`: with every burst. `took`: the seconds until each was taken; `bursts`: those that one came with; `again`: why one was
+    sent again; `slow`: what is only told."""
 
-    def __init__(self, work):
+    def __init__(self, work, each=False):
+        self.each = each
         self.token, self.file, there = secrets.token_hex(24), work / "commands-token", "/run/secrets/atlas/commands-token"
         self.file.write_text(self.token)
         self.file.chmod(0o644)
         self.options, self.arguments = ["-v", f"{self.file}:{there}:ro"], ["--commands-token-file", there, "--site-origins", ORIGIN]
-        self.took, self.wrong, self.done, self.over = [], [], [], threading.Event()
-        self.bursts, self.signing = set(), threading.Lock()
+        self.took, self.wrong, self.slow, self.done, self.over = [], [], [], [], threading.Event()
+        self.bursts, self.signing, self.taken, self.given, self.again = set(), threading.Lock(), {}, set(), collections.Counter()
 
     def start(self, server):
         self.server = server
@@ -332,19 +341,29 @@ class Owner:
                 self.fetch(25)
             except (OSError, http.client.HTTPException, ValueError) as e:
                 if not self.over.is_set():
-                    self.wrong.append(f"the verifier had no answer: {e}")
+                    self.slow.append(f"the verifier had no answer: {e}")
                 self.over.wait(1)
 
     def fetch(self, wait):
         report = {"keys": ["AAAA"], "halt": None, "results": self.done, "held": [], "wait": wait}
         given = self.ask(self.server.upload + "/api/commands/next", report, {"Authorization": f"Bearer {self.token}"})["commands"]
         self.done = [{"digest": hashlib.sha256(one["command"].encode()).hexdigest(), "status": "accepted"} for one in given]
+        self.given.update(one["digest"] for one in self.done)
 
     def send(self, n):
-        if self.signing.acquire(blocking=False):
+        if self.each:
+            self.bursts.add(n)
+            self.sign(n)
+        elif self.signing.acquire(blocking=False):
             try:
                 self.bursts.add(n)
-                self.sign(n)
+                signs = [threading.Thread(target=self.sign, args=(f"{n}.{i}",), daemon=True) for i in range(ROW if n == IN_A_ROW else 1)]
+                for i, one in enumerate(signs):
+                    if i:
+                        time.sleep(SIGNS)
+                    one.start()
+                for one in signs:
+                    one.join()
             finally:
                 self.signing.release()
 
@@ -352,16 +371,32 @@ class Owner:
         command = json.dumps({"at": time.strftime(STAMP, time.gmtime()), "format": "atlas-command/1", "kind": "advance", "nonce": str(n)}, separators=(",", ":"))
         assertion = dict.fromkeys(("id", "clientDataJSON", "authenticatorData", "signature"), "A" * 200)
         began = time.monotonic()
-        try:
-            self.ask(self.server.pages + "/api/commands", {"command": command, "assertion": assertion, "brief": "x" * 4000},
-                     {"X-authentik-username": "measure", "Origin": ORIGIN, "Content-Type": "application/json"})
-        except (OSError, http.client.HTTPException) as e:
-            return self.wrong.append(f"command {n} was not taken: {e}")
-        self.took.append(time.monotonic() - began)
+        while time.monotonic() - began < NEVER:
+            try:
+                self.ask(self.server.pages + "/api/commands", {"command": command, "assertion": assertion, "brief": "x" * 4000},
+                         {"X-authentik-username": "measure", "Origin": ORIGIN, "Content-Type": "application/json"}, ANSWERS)
+            except urllib.error.HTTPError as e:
+                with e:
+                    self.again[f"a {e.code}"] += 1
+            except (OSError, http.client.HTTPException):
+                self.again["no answer"] += 1
+            else:
+                self.took.append(time.monotonic() - began)
+                self.taken[hashlib.sha256(command.encode()).hexdigest()] = n
+                return
+            time.sleep(AGAIN)
+        (self.slow if self.each else self.wrong).append(f"command {n} was not taken in {NEVER} seconds")
+
+    def lost(self):
+        """Of the commands that were taken, those the verifier is not given, however long it asks."""
+        until = time.monotonic() + LONG
+        while not self.taken.keys() <= self.given and time.monotonic() < until:
+            time.sleep(0.1)
+        return [f"command {n} was taken and did not get to the verifier" for digest, n in self.taken.items() if digest not in self.given]
 
     @staticmethod
-    def ask(url, body, headers):
-        with urllib.request.urlopen(urllib.request.Request(url, data=compact(body), headers=headers), timeout=60) as r:
+    def ask(url, body, headers, timeout=60):
+        with urllib.request.urlopen(urllib.request.Request(url, data=compact(body), headers=headers), timeout=timeout) as r:
             return json.load(r)
 
 
@@ -595,10 +630,11 @@ def measure(server, work, out, bundles, secret, args, ledger=None, owner=None):
     waiting.over.set()
     github.end()
     if owner:
+        wrong += owner.wrong + owner.lost()
         owner.over.set()
-        wrong += owner.wrong
         if not owner.took:
             wrong.append("commands: none was taken")
+        print(f"commands that took more than {LONG} s: {sum(one > LONG for one in owner.took)}; sent again after: {dict(owner.again)}", file=sys.stderr)
         pushes, others = ([one.seconds for one in github.sent if one.status == 202 and (one.event == "push" and one.burst in owner.bursts) == with_one]
                           for with_one in (True, False))
         for what, took in (("commands, taken", owner.took), ("pushes that came with one, a 202", pushes), ("other deliveries, a 202", others)):
@@ -641,7 +677,7 @@ def options(argv=None):
     ap.add_argument("--postgres", metavar="CONTAINER", help="its database: a running container of the image postgres, which publishes the ports 8080 to 8082")
     ap.add_argument("--loads", type=int, default=0, help="browsers that load the ledger's projection whole, again and again")
     ap.add_argument("--compare", type=int, default=0, metavar="N", help="have the server read its files again after every Nth upload")
-    ap.add_argument("--commands", action="store_true", help="send a command of the owner's with each burst of deliveries")
+    ap.add_argument("--commands", choices=("one", "each"), help="the owner's commands, one after the other or one with each burst of deliveries")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=VALUE", help="a variable of the container")
     ap.add_argument("--engine", default="docker")
     ap.add_argument("image")
@@ -663,7 +699,7 @@ def main(argv=None):
         file.chmod(0o644)  # readable by the image's uid
     bundles = Bundles(Sample(1), work)
     ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
-    owner = Owner(work) if args.commands else None
+    owner = Owner(work, args.commands == "each") if args.commands else None
     server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, args.write and int(args.write * MIB), args.flush, ledger, owner)
     wrong = ["it did not come to its end"]
     try:
@@ -679,7 +715,8 @@ def main(argv=None):
             print(f"{len(took)} of {len(sent)} deliveries got a 202, after p50 {rank(took, 50):.2f}, p95 {rank(took, 95):.2f}, max {max(took):.2f} s",
                   file=sys.stderr)
         if readings:
-            wrong += judge(readings, sent, MOST if ledger else None)
+            said = judge(readings, sent, MOST if ledger else None)
+            (owner.slow if owner and owner.each else wrong).extend(said)
         with contextlib.suppress(OSError, RuntimeError, subprocess.CalledProcessError):  # it is gone
             print("\n".join(server.said()), file=sys.stderr)
     finally:
@@ -689,6 +726,8 @@ def main(argv=None):
     if end.startswith("killed for its memory: true"):
         wrong.append("memory: the server was killed for it")
     print(f"all of it took {time.monotonic() - began:.0f} s", file=sys.stderr)
+    for line in owner.slow if owner else ():
+        print(f"NOTE {line}", file=sys.stderr)
     for line in wrong:
         print(f"FAIL {line}", file=sys.stderr)
     return 1 if wrong else 0

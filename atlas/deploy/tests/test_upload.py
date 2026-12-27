@@ -438,10 +438,40 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(*(sorted((one.event, one.bytes) for one in of if one.burst == 1) for of in (sent, self.pace("--count", "1")[2])))
 
     def test_a_command_with_a_burst(self):
-        _, _, sent, said = self.pace("--count", "3", "--commands")
-        self.assertEqual({one.status for one in sent}, {202})
-        commands, others = re.search(r"(?m)^(\d+) commands, taken after p50 .+\n\1 pushes that came with one, a 202 after p50 .+\n(\d+) other deliveries, ", said).groups()
-        self.assertEqual(int(commands) + int(others), len(sent))
+        for given in ("one", "each"):
+            with self.subTest(given), mock.patch.object(measure_pace, "SIGNS", 0.01):
+                _, _, sent, said = self.pace("--count", "3", "--commands", given)
+                self.assertEqual({one.status for one in sent}, {202})
+                pushes, others = map(int, re.search(r"(?m)^commands that took more than 60 s: 0; sent again after: \{\}\n\d+ commands, taken after p50 .+\n"
+                                                    r"(\d+) pushes that came with one, a 202 after p50 .+\n(\d+) other deliveries, ", said).groups())
+                self.assertEqual(pushes + others, len(sent))
+
+    def test_what_becomes_of_the_commands(self):
+        """Sent again until it is taken; and one that is taken and does not get to the verifier is told."""
+        with tempfile.TemporaryDirectory() as work:
+            owner = measure_pace.Owner(Path(work))
+        answers = [TimeoutError(), measure_pace.urllib.error.HTTPError("", 503, "", {}, io.BytesIO()), {}]
+        owner.server = SimpleNamespace(pages="")
+        with mock.patch.multiple(measure_pace, AGAIN=0, LONG=0), mock.patch.object(owner, "ask", side_effect=answers) as ask:
+            owner.sign("3.0")
+            self.assertEqual(len({one.args[1]["command"] for one in ask.call_args_list}), 1)
+            self.assertEqual((ask.call_count, dict(owner.again), owner.wrong), (3, {"no answer": 1, "a 503": 1}, []))
+            self.assertEqual(owner.lost(), ["command 3.0 was taken and did not get to the verifier"])
+            owner.given.update(owner.taken)
+            self.assertEqual(owner.lost(), [])
+            with mock.patch.object(measure_pace, "NEVER", 0):
+                owner.sign("4.0")
+        self.assertEqual(owner.wrong, ["command 4.0 was not taken in 0 seconds"])
+
+    def test_with_the_third_burst_five_in_a_row(self):
+        with tempfile.TemporaryDirectory() as work:
+            owner = measure_pace.Owner(Path(work))
+        signed = []
+        owner.sign = signed.append
+        with mock.patch.object(measure_pace, "SIGNS", 0):
+            for n in (2, 3):
+                owner.send(n)
+        self.assertEqual(sorted(signed), ["2.0", "3.0", "3.1", "3.2", "3.3", "3.4"])
 
     def test_no_command_while_the_last_one_is_on_its_way(self):
         with tempfile.TemporaryDirectory() as work:
@@ -454,8 +484,8 @@ class MeasureTest(unittest.TestCase):
         owner.send(2)
         taken.set()
         first.join()
-        owner.send(3)
-        self.assertEqual(owner.bursts, {1, 3})
+        owner.send(4)
+        self.assertEqual(owner.bursts, {1, 4})
 
     def pace(self, *given):
         """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
@@ -470,7 +500,7 @@ class MeasureTest(unittest.TestCase):
             for name in ("token", "secret"):
                 (work / name).write_text(name * 10)
             bundles = measure_pace.Bundles(measure_pace.Sample(0.02), work)
-            owner = measure_pace.Owner(work) if args.commands else None
+            owner = measure_pace.Owner(work, args.commands == "each") if args.commands else None
             commands = ["--commands-token-file", str(owner.file), "--site-origins", measure_pace.ORIGIN] if owner else []
             server = Here(work, work / "data", work / "token", work / "secret", COMMIT, commands)
             self.addCleanup(server.process.stderr.close)
