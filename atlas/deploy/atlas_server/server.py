@@ -688,7 +688,7 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     inbound = inbound_mod.open_inbound(data_dir, hooks_repos, secret, (token, ledger_token), log_line)
     hub = live.Hub(commit, ledger, log=log_line)
     github = signals.Github(inbound.runs, hub.publish, inbound.log)
-    # Without a ledger there is no agent that asks every minute, and the pusher's silence of ten minutes says nothing.
+    # Without a ledger there is no agent that asks every minute; the pusher alone may be silent for ten, which says nothing.
     mac = signals.Mac(hub.publish) if ledger is not None else None
     sessions = sessions_mod.Sessions(hub.publish)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,

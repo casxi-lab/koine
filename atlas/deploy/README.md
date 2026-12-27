@@ -134,8 +134,9 @@ again and again with the seq and the mark it holds, and applies the events itsel
   the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
   of the sessions and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
   is then refused. The ledger agent there makes one at least every minute. Neither topic is stored: both are
-  worked out again at the start. A server without a ledger has no `mac`: without the agent, the pusher's contacts
-  every ten minutes would say nothing.
+  worked out again at the start. So `online` says that the Mac reaches this server, not that the agent runs: with the agent
+  stopped, each request of the pusher at `/api/bundle` keeps it `online` for 300 seconds. A server without a ledger has no
+  `mac`: without the agent, the pusher's requests, up to ten minutes apart, would say nothing.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
   `after` is still required but not looked at.
 - **Compression.** gzip when accepted: a load from the top with a ledger always, any other answer above 1 KiB. The
@@ -982,18 +983,27 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<public name>/github   # not 401: this port is on no other name
    ```
 
+   Where a proxy in front makes the checks of item 15, the first three get its refusal (a `403`, say) from any address but
+   GitHub's. Then ask port 8082 itself for the server's own answers: `401` without a signature, `405` for a `GET`, `404` for
+   another path.
+
 15. **Three limits in front of port 8082.** The server bounds what strangers can hold there, but a full port refuses GitHub too:
    eight slow bodies, or 64 connections that send nothing, are enough. GitHub does not send a refused delivery again; only the
    backfill mends it. So all three, before the webhook is made:
 
    - *Only GitHub's addresses.* The ranges under `hooks` in `https://api.github.com/meta`; anything else gets no connection.
-     GitHub changes them from time to time and does not call the list complete. So a job in homelab-build reads the
-     list once a day and opens a pull request when it differs; nobody types it in by hand. The list now:
+     GitHub changes them from time to time and does not call the list complete. So a daily job in the deployment repository
+     compares it with the reviewed list there and fails when they differ; the list and the rule made from it are then changed
+     as any other change, with a review. The list now:
      `curl -sS https://api.github.com/meta | python3 -I -c 'import json, sys; print(*json.load(sys.stdin)["hooks"], sep="\n")'`.
-     Behind a proxy or a tunnel, the address compared is the sender's, not the proxy's.
+     Behind a proxy or a tunnel, the address compared is the sender's, not the proxy's. A check made at the proxy does not
+     hold for a client that reaches the gateway without it: there only the signature does.
    - *Connections and rate for one source address.* So few connections at once that no one address takes the server's 64 (a
      quarter of them, say), and a rate with room for a burst: a run of koine's CI sends two events for each of its
-     jobs. Also a time limit of a few seconds for the request's headers.
+     jobs. Also a time limit of a few seconds for the request's headers. A proxy that ends the connections itself does for
+     this too: idle ones stay with it, and a request from another address than GitHub's never reaches the server. Ours, since
+     2026-12-27, has no rate; it lets through only `POST /github` from GitHub's addresses with the number of one of our
+     repositories in `X-GitHub-Hook-Installation-Target-ID`.
    - *The size of the headers.* A delivery's are under 4 KiB; 16 KiB is ample. The server itself takes up to 80 KiB on each
      connection. The body must pass up to 2 MiB, the server's own limit: do not set it lower.
 
@@ -1063,11 +1073,11 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    ```
 
    The first number is that of the `.gz` files, the second unpacked. On 2026-12-26 they were 32 and 112, so six bundles that share nothing
-   take 0.85 GiB. The pusher's log says with every upload how much of the 512 MiB the bundle has and how full the volume's file system
-   is, and has a line of its own (`more than half: …`) when one of the two is over half. When to act: at that line, plan it; the
-   volume is enlarged in any case before six times the sum of the two numbers is over three quarters of it. Too late, an upload is a
-   `507`, and the site stays at its last bundle. A bundle of over 512 MiB is a `413`: the limit is `MAX_UNPACKED` of
-   `atlas_server/bundle.py`, the same for both sides. Check: `df -h` on the volume in the pod.
+   take 0.85 GiB, and the volume, 4 GiB since 2026-12-27, is enough for now. The pusher's log says with every upload how much of the
+   512 MiB the bundle has and how full the volume's file system is, and has a line of its own (`more than half: …`) when one of the two
+   is over half. When to act: at that line, plan it; the volume is enlarged in any case before six times the sum of the two numbers is
+   over three quarters of it. Too late, an upload is a `507`, and the site stays at its last bundle. A bundle of over 512 MiB is a
+   `413`: the limit is `MAX_UNPACKED` of `atlas_server/bundle.py`, the same for both sides. Check: `df -h` on the volume in the pod.
 20. **The server's memory, by the length of the ledger** (DD-296). The server reads the whole ledger into memory at its start. How
    many events there are, in a clone of koine:
 
