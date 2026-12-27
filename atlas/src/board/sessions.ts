@@ -24,18 +24,44 @@ import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
-import { AGENTS, edgeOf, WAIT, YOURS } from './board.ts';
+import { AGENTS, board, edgeOf, placeText, WAIT, YOURS } from './board.ts';
+import type { PullLine } from './github.ts';
 import { promptOf, type Need } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
 export interface AccountReading {
   name: string;
+  /** What its owner calls it, who wrote it in the collector's configuration. */
+  short?: string | null;
   read: 'ok' | 'failed';
   /** The weekly window, used, in percent; null: no reading, and `usageWhy` says why. */
   week: number | null;
   resets: string | null;
   usageAt: string | null;
   usageWhy: 'expired' | 'unreadable' | 'old' | 'none' | null;
+  /** What was used when it was read last, while it cannot be read, and when that was. */
+  lastWeek?: number | null;
+  lastAt?: string | null;
+  /** What was used 48, 47, … 0 hours before `usageAt`. A report of an older collector has not the field, nor the other new ones. */
+  hours?: (number | null)[] | null;
+}
+/** An account of Antigravity: the quotas of its two groups of models, each of a week and of 5 hours. It has no sessions here. */
+export interface AntigravityReading {
+  name: string;
+  short: string | null;
+  at: string | null;
+  why: 'signed-out' | 'closed' | 'unreadable' | 'old' | 'none' | null;
+  lastAt: string | null;
+  groups: GroupReading[];
+}
+export interface GroupReading {
+  id: 'gemini' | '3p';
+  week: number | null;
+  resets: string | null;
+  five: number | null;
+  fiveResets: string | null;
+  lastWeek: number | null;
+  hours: (number | null)[] | null;
 }
 export interface SessionReading {
   id: string;
@@ -59,7 +85,11 @@ export interface HeavyReading {
 /** One question of those a session asks at once. The answer is given in the app and is not read. */
 export interface Asked { question: string; multi: boolean; options: { label: string; description: string }[] }
 export interface QuestionReading { session: string; at: string; items: Asked[] }
-interface Parts { accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[] }
+interface Parts {
+  accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[];
+  /** Absent from a report of an older collector. */
+  antigravity?: AntigravityReading[];
+}
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);
 
 /** Since when something waits. `ledger`: by an event of the ledger; `atLeast`: longer, it began before the events the site holds. */
@@ -70,6 +100,7 @@ export type Who = 'you' | 'lead' | 'other';
 
 export interface SessionRow {
   key: string;
+  /** As every page writes it (`accountName`). */
   account: string;
   /** The task's title, 项目会话, or the session's own name. */
   title: Md;
@@ -81,6 +112,8 @@ export interface SessionRow {
   /** What its name says after the task's number. */
   note?: string;
   leads: boolean;
+  /** The ledger, or the bundle, has its task closed. */
+  closed?: boolean;
   status: '忙' | '等输入' | '停着' | '出错停下' | '空闲' | '没有读数';
   /** Since when it has that status. */
   since?: string;
@@ -111,10 +144,15 @@ export interface SessionsView {
   /** The others: by project, the leading session first, then by name. */
   others: SessionRow[];
   accounts: AccountReading[];
+  antigravity?: AntigravityReading[];
   heavy: HeavyReading | null;
 }
 
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
+
+/** An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. No line ends between the number and the short name, nor within it. */
+export const accountName = ({ name, short }: { name: string; short?: string | null }): string =>
+  (short ? `${name} · ${short}`.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060') : name);
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';
@@ -138,7 +176,8 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
 
   const facts = taskFacts(atlas, live);
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
-  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
+  const names = new Map(topic.accounts.map(a => [a.name, accountName(a)]));
+  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), account: names.get(s.account) ?? s.account, ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
   const since = (r: SessionRow) => r.waited?.at ?? '9';
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
@@ -146,7 +185,8 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   return {
     ...(cut ? { cut: { at: new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' } } : {}),
     ...(topic.state === 'silent' ? { silent: topic.last } : {}),
-    unread: topic.accounts.filter(a => a.read === 'failed').map(a => a.name), yours, others, accounts: topic.accounts, heavy: topic.heavy,
+    unread: topic.accounts.filter(a => a.read === 'failed').map(accountName), yours, others,
+    accounts: topic.accounts, ...(topic.antigravity ? { antigravity: topic.antigravity } : {}), heavy: topic.heavy,
   };
 }
 
@@ -222,22 +262,13 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage} 项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
-    ...(need ? { need } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
+    ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const order = (p: ProjectId | undefined): number => (p && ACTIVE_PROJECTS.includes(p) ? ACTIVE_PROJECTS.indexOf(p) : ACTIVE_PROJECTS.length);
-
-const WHY: Record<NonNullable<AccountReading['usageWhy']>, string> = {
-  expired: '这个账号的登录过期了', unreadable: '用量读不出来', old: '读数太旧', none: '还没有读过',
-};
-const FRESH = 15 * 60_000;
-/** The reading of the usage as it counts at `now`: one of more than 15 minutes ago is none, whoever kept it that long. */
-export const usageNow = (a: AccountReading, now: number): AccountReading =>
-  a.week !== null && a.usageAt !== null && now - Date.parse(a.usageAt) > FRESH ? { ...a, week: null, resets: null, usageWhy: 'old' } : a;
-export const usageWhy = (a: AccountReading): string => WHY[a.usageWhy ?? 'none'];
 
 /** Of when what the page shows is: what comes from the ledger, and what comes from the Mac. */
 export interface Times { ledger: number; mac: number }
@@ -261,26 +292,29 @@ export function waitedText(w: Since, { ledger, mac }: Times): string {
   return `${until}等了 ${span(now, w.at)}${w.atLeast ? '以上' : ''}`;
 }
 
-/** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */
-export const usageLevel = (week: number): 'fine' | 'short' | 'gone' => (week >= 95 ? 'gone' : week >= 80 ? 'short' : 'fine');
+/** For how long a session has what it has, 忙 12 分钟; without a time, and of one that was not read, the word alone. */
+export const statusText = ({ status, since }: Pick<SessionRow, 'status' | 'since'>, now: number): string =>
+  (!since || status === '没有读数' ? status : now - Date.parse(since) < 60_000 ? `${status} 不到 1 分钟` : `${status} ${span(now, since)}`);
 
 /** Who works on a task, by the names of the sessions the Mac reports; an event of the ledger does not say it. */
 export interface SessionLine {
   /** `own`: a session whose name has the task. `none`: all were read, and none has. `unread`: it is not known. */
   kind: 'own' | 'none' | 'unread';
   /** Of `none` the session that leads the project's stage, where there is one. */
-  session?: { name: string; account: string; status: SessionRow['status']; href?: string };
+  session?: { name: string; account: string; /** 忙, and with a clock also for how long. */ status: string; href?: string };
   /** How many more have the task in their name. */
   more: number;
   /** When the Mac reported last, once it no longer does. */
   last?: Time;
 }
 
-/** Which session works on a task. While one account could not be read, a session of the task may be there. */
-export function sessionOn(view: SessionsView, task: EntityId): SessionLine {
+/** Which session works on a task, and at `clock` for how long it has done what it does. While one account could not be read, a session of the task may be there. */
+export function sessionOn(view: SessionsView, task: EntityId, clock?: number): SessionLine {
   const all = [...view.yours, ...view.others];
   const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
-  const lineOf = ({ name, title, account, status, href }: SessionRow) => ({ name: name ?? title, account, status, ...(href ? { href } : {}) });
+  const lineOf = (r: SessionRow) => ({
+    name: r.name ?? r.title, account: r.account, status: clock === undefined ? r.status : statusText(r, timesOf(view, clock).mac), ...(r.href ? { href: r.href } : {}),
+  });
   const last = view.silent ? { last: view.silent } : {};
   const own = busiest(all.filter(r => r.task === task));
   if (own.length > 0) return { kind: 'own', session: lineOf(own[0]), more: own.length - 1, ...last };
@@ -288,6 +322,15 @@ export function sessionOn(view: SessionsView, task: EntityId): SessionLine {
   const [project, stage] = task.split('/');
   const lead = busiest(all.filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage))[0];
   return { kind: 'none', ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };
+}
+
+/** How far the task of a session is, by its row of the board: the batch and its phase, and the pull requests with their checks. */
+export interface Step { text: string; pulls: PullLine[]; /** They cannot be read. */ unread: boolean }
+export function stepOf(atlas: Atlas, live: BoardLive, { task, project, closed }: SessionRow): Step | undefined {
+  if (!task || closed) return undefined;
+  const rows = board(atlas, live).projects.get(project!)?.rows, row = rows?.find(r => r.task === task);
+  if (row) return { text: placeText(row), pulls: row.pulls, unread: row.unread };
+  return { text: !live.projection ? '台账没有读数' : rows ? '台账里没有在做' : '还没有接入台账', pulls: [], unread: false };
 }
 
 /** What the system says of its memory. */

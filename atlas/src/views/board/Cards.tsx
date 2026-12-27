@@ -9,7 +9,7 @@
 import { Check, Circle, CircleDot, OctagonPause, User, type LucideIcon } from 'lucide-react';
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
-import { waitsFor } from '@/board/board';
+import { placeText, waitsFor } from '@/board/board';
 import { firstOf, type Card as TaskCard, type Column } from '@/board/columns';
 import type { SessionLine } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
@@ -67,8 +67,7 @@ function State({ column }: { column: Column }) {
 const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; column: Column; phone?: boolean }) {
   const atlas = useAtlas();
   const title = <RichTitle text={c.title} />;
-  const batch = c.batch !== undefined && `第 ${c.batch}${c.batches !== undefined ? `/${c.batches}` : ''} 批`;
-  const at = [batch, c.phase].filter(Boolean).join(' · ');
+  const at = placeText(c);
   const tone = TONES.find(([key]) => key === toneOf(c, column))!;
   // On a phone the label says 等你 already, and whom else it waits for stands behind the phase.
   const waits = c.waits && !(phone && c.waits === '你') ? c.waits : undefined;
@@ -118,7 +117,7 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
   );
 }, (a, b) => a.column === b.column && a.phone === b.phone && JSON.stringify(a.card) === JSON.stringify(b.card));
 
-/** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · 忙`; where none has the task who leads the stage, `项目会话 Koine 0.4 · …`, or that there is none. */
+/** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · north-2 · 忙 12 分钟`; where none has the task who leads the stage, `项目会话 Koine 0.4 · …`, or that there is none. */
 function Session({ line: { kind, session: s, more, last }, phone }: { line: SessionLine; phone?: boolean }) {
   if (kind === 'unread') return <p data-cell="session" data-kind={kind}>会话：没有读数</p>;
   const name = s && (s.href ? (
@@ -130,7 +129,9 @@ function Session({ line: { kind, session: s, more, last }, phone }: { line: Sess
   return (
     <p className={cn('[overflow-wrap:anywhere]', phone && 'mt-1.5')} data-cell="session" data-kind={kind}>
       {kind === 'own' ? '会话 ' : s ? '项目会话 ' : '没有自己的会话'}
-      {name}{more > 0 && ` 等 ${more + 1} 个`}{s && ` · ${s.account} · ${s.status}`}{last && `（到 ${clock(last)}）`}
+      {name}{more > 0 && ` 等 ${more + 1} 个`}
+      {/* In a narrow column the account goes to the next line as a whole, and what follows with its own words. */}
+      {s && <> · <span className="inline-block max-w-full">{s.account}</span> · <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}
     </p>
   );
 }

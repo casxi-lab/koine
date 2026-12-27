@@ -16,7 +16,7 @@ import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { closing, closingPath, columnsCore, columnsLive, proposed, waiting } from '../fixtures/board/columns-sample.ts';
 import { confirm, event, live, NOW, open, phase, spec, started, timeAt } from '../fixtures/board/sample.ts';
-import { session, topic } from '../fixtures/sessions/sample.ts';
+import { session, tied, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(columnsCore);
 const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01', U = 'kosmo/0.1/F00';
@@ -248,6 +248,13 @@ describe('the session that works on a task', () => {
     // Of several the one at work, and how many more there are.
     const several = { ...read, sessions: [session('Koine 0.4 A01/T01', idle), session('Koine 0.4 A01/T01 审查', { account: '账号 2' }), session('Koine 0.4 A01/T01 数据', idle)] };
     expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 审查', account: '账号 2', status: '忙' }, more: 2 });
+  });
+
+  it('says for how long, on the card, until the Mac falls silent', () => {
+    const l = withTopic({ ...read, accounts: read.accounts.map(a => ({ ...a, short: a.name === '账号 1' ? 'alpha' : null })) });
+    expect(placesOf(`${B}/T01`, l)).toMatchObject([['active', { session: { session: { account: tied('账号 1 · alpha'), status: '忙 1 小时' } } }]]);
+    const silent: SessionsTopic = { ...read, state: 'silent', last: '2026-12-24T11:45:00Z' };
+    expect(placesOf(`${B}/T01`, withTopic(silent))).toMatchObject([['active', { session: { session: { account: '账号 1', status: '忙 45 分钟' } } }]]);
   });
 
   it('is none where all were read, and then the one that leads the stage is named', () => {

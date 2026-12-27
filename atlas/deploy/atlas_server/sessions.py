@@ -1,14 +1,15 @@
-"""What the Mac's collector (atlas_sessions) says of the sessions, the weekly usage, the heavy-jobs slots and the
-questions asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the
-topic `sessions` of the live channel (live.py).
+"""What the Mac's collector (atlas_sessions) says of the sessions, the usage, the heavy-jobs slots and the questions
+asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the topic
+`sessions` of the live channel (live.py).
 
-`PARTS` is all that may come: the 42 fields listed in koine's progress/data/koine-0.4/a03-t00-upload-fields.tsv, but
-for the `header` of a question, which the page has no use for. A report has exactly these, each of its type and within
-its bounds; of any other nothing is taken. The collector hides what a free text must not say, and here each one is
-looked at once more, apart from it.
+`PARTS` is all that may come: the 60 fields listed in koine's progress/data/koine-0.4/a01-t03-upload-fields.tsv. A
+report has exactly these, each of its type and within its bounds; of any other nothing is taken. One with `v` 1, from a
+collector older than that list, has exactly the 42 fields there were before it. The collector hides what a free text
+must not say, and here each one is looked at once more, apart from it.
 
-A session's name and a question may tell of a private repository. So nothing of a report is written to the volume, and
-a refusal, in the answer and in the log, names the field and the rule but no value.
+A session's name and a question may tell of a private repository, and an account's short name is its owner's own. So
+nothing of a report is written to the volume, and a refusal, in the answer and in the log, names the field and the rule
+but no value.
 """
 
 import hmac
@@ -29,12 +30,20 @@ MAX_BODY = 256 << 10
 SILENCE = 90  # the collector reports at least every 30 seconds
 
 PROJECTS = ("krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "koine", "kyklo", "ktema")
+VERSIONS = (1, 2)  # of a report
+GROUPS = ("gemini", "3p")  # of Antigravity's models: Gemini; Claude and GPT
 KINDS = ("interactive", "background")
 STATUSES = ("busy", "waiting", "idle", "none")
 STATES = ("working", "blocked", "done", "failed", "stopped")
 WAITS = ("permission", "input", "sandbox", "worker", "dialog", "other")
 SECOND, MINUTE = "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%MZ"
+HOURS = 49  # readings of a week's usage: one for each hour of the last 48, and the one now
 ACCOUNT = re.compile(r"账号 [1-9]")
+ANTIGRAVITY = re.compile(r"Antigravity [1-4]")
+SHORT = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 _-]{0,18}[A-Za-z0-9])?")
+# How an address ends that is written without its signs, as an account's directory has it: someone-example-org.
+ENDINGS = frozenset("""com net org edu gov mil int info biz io ai app dev cc me co tv xyz top site online tech cloud
+    club shop email cn hk tw jp kr sg in uk us ca eu de fr nl ch at it es se no fi pl ru au nz br""".split())
 SESSION = re.compile(r"[0-9a-f]{8}")
 LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
@@ -97,6 +106,24 @@ def private(text):
     return "holds an e-mail address" if EMAIL.search(text) else "holds a home directory" if HOME.search(text) else None
 
 
+def short(text):
+    """Why a text may not be an account's short name, or None. The collector asks the same of its config, and there
+    also whether it says a directory or an address (its mask.py)."""
+    why = private(text)
+    if why is not None:
+        return why
+    if not SHORT.fullmatch(text):
+        return ("is not 1 to 20 ASCII letters, digits, spaces, hyphens or underscores with a letter or a digit at "
+                "either end")
+    return "ends as an address does" if re.split("[ _-]", text)[-1].casefold() in ENDINGS else None
+
+
+def _short(value, path):
+    why = short(value) if isinstance(value, str) else "is not text"
+    if why is not None:
+        _refuse(path, why)
+
+
 def _text(most):
     def check(value, path):
         if not isinstance(value, str):
@@ -113,6 +140,13 @@ def _text(most):
 
 def _or_null(rule):
     return lambda value, path: None if value is None else rule(value, path)
+
+
+def _hours(value, path):
+    if not isinstance(value, list) or len(value) != HOURS:
+        _refuse(path, f"is not a list of {HOURS}")
+    for n, one in enumerate(value):
+        _or_null(_PERCENT)(one, f"{path}[{n}]")
 
 
 def _object(part):
@@ -147,20 +181,42 @@ _PERCENT = _rule("a number from 0 to 1000 with at most one decimal",
 
 PARTS = {
     "report": {
-        "v": _one_of((1,)),
+        "v": _one_of(VERSIONS),
         "at": _time(SECOND),
         "accounts": _list("account", 9),
         "sessions": _list("session", 200),
         "heavy": _or_null(_object("heavy")),
         "questions": _list("question", 20),
+        "antigravity": _list("antigravity", 4),
     },
     "account": {
         "name": _ACCOUNT,
+        "short": _or_null(_short),
         "read": _one_of(("ok", "failed")),
         "week": _or_null(_PERCENT),
         "resets": _or_null(_time(MINUTE)),
         "usageAt": _or_null(_time(SECOND)),
         "usageWhy": _or_null(_one_of(("expired", "unreadable", "old", "none"))),
+        "lastWeek": _or_null(_PERCENT),
+        "lastAt": _or_null(_time(SECOND)),
+        "hours": _or_null(_hours),
+    },
+    "antigravity": {
+        "name": _like(ANTIGRAVITY, "an Antigravity account's name"),
+        "short": _or_null(_short),
+        "at": _or_null(_time(SECOND)),
+        "why": _or_null(_one_of(("signed-out", "closed", "unreadable", "old", "none"))),
+        "lastAt": _or_null(_time(SECOND)),
+        "groups": _list("antigravity.group", 2),
+    },
+    "antigravity.group": {
+        "id": _one_of(GROUPS),
+        "week": _or_null(_PERCENT),
+        "resets": _or_null(_time(MINUTE)),
+        "five": _or_null(_PERCENT),
+        "fiveResets": _or_null(_time(MINUTE)),
+        "lastWeek": _or_null(_PERCENT),
+        "hours": _or_null(_hours),
     },
     "session": {
         "id": _SESSION,
@@ -207,11 +263,21 @@ PARTS = {
         "description": _text(1000),
     },
 }
+# The two parts of a report with `v` 1 that are not as above: without the fields that koine/0.4/A01/T03 added.
+PARTS["account of v 1"] = {name: rule for name, rule in PARTS["account"].items()
+                           if name not in ("short", "lastWeek", "lastAt", "hours")}
+PARTS["report of v 1"] = {name: rule for name, rule in PARTS["report"].items() if name != "antigravity"}
+PARTS["report of v 1"]["accounts"] = _list("account of v 1", 9)
 
 
 def check(part, value):
     """Refuse a value that is not one of `part`; the collector asks it too, of what it made of heavy.sh's answer."""
     _object(part)(value, part)
+
+
+def _no_two(values, path, what):
+    if len(set(values)) < len(values):
+        _refuse(path, f"has {what} twice")
 
 
 def _once(pairs):
@@ -231,15 +297,17 @@ def parse(body):
         report = json.loads(body.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_constant)
     except (ValueError, RecursionError):
         raise Refused(400, "the body is not JSON in UTF-8 with each key once") from None
-    check("report", report)
+    old = isinstance(report, dict) and type(report.get("v")) is int and report["v"] == 1
+    _object("report of v 1" if old else "report")(report, "report")
     accounts = [a["name"] for a in report["accounts"]]
-    if len(set(accounts)) < len(accounts):
-        _refuse("report.accounts", "has an account twice")
+    _no_two(accounts, "report.accounts", "an account")
+    _no_two([a["name"] for a in report.get("antigravity", ())], "report.antigravity", "an account")
+    for n, account in enumerate(report.get("antigravity", ())):
+        _no_two([g["id"] for g in account["groups"]], f"report.antigravity[{n}].groups", "a group")
     for n, session in enumerate(report["sessions"]):
         if session["account"] not in accounts:
             _refuse(f"report.sessions[{n}].account", "is not among the accounts")
-    if len({(s["account"], s["id"]) for s in report["sessions"]}) < len(report["sessions"]):
-        _refuse("report.sessions", "has a session of one account twice")
+    _no_two([(s["account"], s["id"]) for s in report["sessions"]], "report.sessions", "a session of one account")
     ids = {s["id"] for s in report["sessions"]}
     for n, question in enumerate(report["questions"]):
         if question["session"] not in ids:
@@ -250,7 +318,7 @@ def parse(body):
 class Sessions(Heard):
     """Publishes `sessions`: `unknown` until the first report, then `ok` with what the last one says, and after a
     silence `silent` with the same and the time of that report. The report's own time is left out, so that one that
-    says nothing new wakes no page."""
+    says nothing new wakes no page. What an older collector does not say is not there: nothing is put in its place."""
 
     def __init__(self, publish, now=time.time, clock=time.monotonic):
         super().__init__("sessions", SILENCE, {"state": "unknown"}, publish, now, clock)

@@ -144,7 +144,7 @@ static hosting without SPA fallback):
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary. The feed of a period that goes up to now also lists what the live channel brings before the bundle has it (events of the ledger, pull requests, checks), marked 实时; every number is of the bundle alone |
-| `/sessions` | 会话与用量: the Claude sessions on the Mac, those that wait for the owner first, each with its task and a link to the app; the accounts' weekly windows, the heavy-job slots and the memory; all of now, from the live channel |
+| `/sessions` | 会话与用量: what the sessions ask of the owner in the app, each a way to its place on 待你决定; how long the weekly quotas of the Claude and the Antigravity accounts last, on one time axis; the Claude sessions on the Mac as a table, those that wait for the owner first, each with its task, how far that is and a link to the app; the heavy-job slots and the memory. All of now, from the live channel ([below](#the-page-会话与用量)) |
 | `/commands` | 命令: the owner answers the open questions, has a task started, a batch opened or a task closed, and takes a command back, each signed with a passkey and carried out by the Mac alone; what became of the last ones; the registering of a passkey. While nobody could judge a command the page says why and nothing can be signed |
 | `/tasks`, `/adrs`, `/findings`, `/decisions/list`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below. `/decisions/list` (决定清单) has the decisions of the bundle; it is reached from 待你决定 and from the registers of a project |
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
@@ -163,6 +163,32 @@ are in the header.
 - On both pages the parts that show states follow the live channel without a reload; on a past day they show that day's.
 - A dot has one of five states (planned, going, waiting for the owner, held, done), told apart by shape as well as by
   colour; one with a batch in flight is filled by its phase. A legend stands beside the milestones.
+
+### The page 会话与用量
+
+(`/sessions`, koine/0.4/A01/T03; its rules are koine's `progress/data/koine-0.4/a01-t03-quota.tsv`, the fields it rests on
+[deploy/README.md](../deploy/README.md#the-usage-of-the-last-two-days).)
+
+- **Where what is.** `shared/usage/forecast.ts` works out from a reading what state a quota is in, when it is used up at the
+  pace of the last 24 hours and of the last 6, which accounts have room left until when, and what comes next: of numbers and
+  times alone, the time given, so that another page can use it. `src/board/usage.ts` has every sentence,
+  `src/board/quota-lanes.ts` the places of the lines, marks and words of the chart, `src/views/sessions/` draws them.
+- **The chart** is drawn as SVG, without a library: the last 2 days and the next 7, a lane for each quota in three groups
+  (Claude Code; Antigravity's Gemini; its Claude and GPT). The band is the week it is in, the line what was used, its
+  upper edge 100 %; broken is the pace of the last 24 hours, dotted that of the last 6, a triangle where it is used up, hollow
+  where that is not certain, a bar where the quota is given anew. The marks differ in shape, not by colour alone.
+- **It is read** hour by hour with the pointer or with ← and → (a day at a time with Shift). The axis is a slider for a screen
+  reader, and its value is the whole readout; each lane has its sentence for a name.
+- **Nothing is worked out of what is not known.** Without a reading there is no line and no time, only 没有读数 with the
+  reason and what was read last; an account nobody is signed in to says 没有登录, and its last reading is not one of now. What was
+  read before a quota was given anew stands in the small print until there is a new reading. A week that has just begun to be used says 还说不准, with both paces in the small print and no green tick. A report of an
+  older collector shows what is used and when it is given anew, and says that nothing is worked out.
+- **How many accounts can be used** is worked out from each one's own pace. That the others are used faster once one is
+  used up is not in it, and the page says so.
+- **On a phone** the first line is how many Claude accounts can be used now, then the next three things to come, then a block
+  for each account, its lane behind 走势. The sessions are a block each, those that do not wait for the owner behind a line.
+- **An account** is its number with its short name, `账号 3 · north-2`, on this page, the board and 待你决定
+  (`accountName` in `src/board/sessions.ts`); without a short name its number alone.
 
 Global:
 - ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);

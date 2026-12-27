@@ -128,6 +128,10 @@ const PHASE: Record<string, string> = {
 export const phaseText = ({ phase, round }: { phase: string | null; round: number | null }): string =>
   (phase === 'review' ? (round ? `第 ${round} 轮审查` : '审查中') : PHASE[phase ?? ''] ?? '在途');
 
+/** Where a task is as a page has it in one line: 第 2/3 批 · 第 1 轮审查. */
+export const placeText = ({ batch, batches, phase }: Partial<Pick<Row, 'batch' | 'batches' | 'phase'>>): string =>
+  [batch !== undefined && `第 ${batch}${batches !== undefined ? `/${batches}` : ''} 批`, phase].filter(Boolean).join(' · ');
+
 /** The reasons of a wait, for one that does not say on what. */
 export const WAIT: Record<string, string> = {
   'after-decision': '决定后收尾', counterpart: '对方答复', 'not-in-slot': '活动位', 'not-run': '实机或授权', prerequisite: '前提', merge: '合并', ci: 'CI',

@@ -76,7 +76,7 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
     for (const r of inTurn(readings, turns)) {
       const column = columnOf(r);
       if (!column) continue;
-      const session = column === 'done' ? undefined : sessionOn(sessions, r.card.task);
+      const session = column === 'done' ? undefined : sessionOn(sessions, r.card.task, now);
       // That nobody works on a task that has not begun is no news.
       const said = session && (column !== 'start' || session.kind === 'own');
       columns[column].push(said ? { ...r.card, session } : r.card);

@@ -58,18 +58,32 @@ def _words(text):
     return re.sub(r"[\W_]+", "-", text.casefold())
 
 
+def tells(short, directories, addresses):
+    """Whether an account's short name says the name of one of the accounts' directories, also where that is a link to
+    another one, what follows `.claude-` in it, which is an address, or one of `addresses`: with any sign or none between the words. What stands before an address's `@`
+    is no address, and its owner's to use."""
+    def letters(text):
+        return re.sub(r"[\W_]+", "", text.casefold())
+
+    names = {os.path.basename(d) for d in (*directories, *map(os.path.realpath, directories))}
+    hidden = {*names, *(name.removeprefix(".claude-") for name in names if name.count("-") > 1),
+              *addresses}
+    return any(word in letters(short) for word in map(letters, hidden) if word)
+
+
 def _any(names):
     """One of `names`, the longest first, and not the beginning of a longer one."""
     return f"(?:{'|'.join(re.escape(name) for name in sorted(names, key=len, reverse=True))})(?![A-Za-z0-9_-])"
 
 
-def masker(directories, home, user):
+def masker(directories, home, user, emails=()):
     """The function `mask(text, most, lines=False)`: the text with all that hidden, and then cut to `most` characters.
-    `directories`: the accounts'. `home`, `user`: whose Mac it is."""
+    `directories`: the accounts'. `home`, `user`: whose Mac it is. `emails`: Antigravity's accounts, for an address is
+    also hidden where it stands with `-` for its signs."""
     places = {*directories, *map(os.path.realpath, directories)}
-    names = {os.path.basename(d) for d in directories}
+    names = {os.path.basename(d) for d in places}
     # What follows `.claude-` is an address too, with `-` for its other signs.
-    addresses = {name.removeprefix(".claude-") for name in names if name.count("-") > 1}
+    addresses = {name.removeprefix(".claude-") for name in names if name.count("-") > 1} | set(map(_words, emails))
     # A directory of an account that the config does not name has an address in its name as well; in the name of a
     # project's directory it begins with `--`.
     account = re.compile(rf"{_any(places)}|(?:\.|--)claude-[A-Za-z0-9._%+@-]+"
