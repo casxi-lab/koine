@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { ASK_KINDS, askGroup, board, forOwner, type Ask, type Row } from '../../src/board/board.ts';
-import { ciOf } from '../../src/board/github.ts';
+import { ASK_KINDS, askGroup, board, type Ask, type Row } from '../../src/board/board.ts';
+import { checksText, ciOf, linesText, passedOf, SQUARES, squaresOf, type Checks } from '../../src/board/github.ts';
 import { liveAtlas } from '../../src/board/live-atlas.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
@@ -115,8 +115,8 @@ describe('待你决定', () => {
     expect(cards(live({}, [stopped]), `${K}/T04`)).toEqual(['停下了，等你处置']);
   });
 
-  it('counts for the owner what holds up work: no batch to open, no task to begin or to close, no question that can wait', () => {
-    expect(forOwner(all)).toBe(6);
+  it('is the owner\'s where it holds up work: no batch to open, no task to begin or to close, no question that can wait', () => {
+    expect(all.filter(a => askGroup(a) === 1)).toHaveLength(6);
     expect([...new Set(all.slice(0, 6).map(a => a.kind))].sort()).toEqual(['answer', 'approve', 'stopped']);
     expect(all.length).toBeGreaterThan(6);
   });
@@ -126,6 +126,14 @@ describe('待你决定', () => {
     expect(merging(live())).toEqual([[`${K}/T02`, [], '没找到对应的 PR'], [`${K}/T04`, [['koine#1844', 'CI 通过']], '没找到对应的 PR']]);
     expect(merging(live({ topics: {} })).map(m => m.slice(1))).toEqual([[[], 'PR 与 CI 还没有接上'], [[], 'PR 与 CI 还没有接上']]);
     expect(all.filter(a => a.kind !== 'approve' && (a.pulls || a.noPulls))).toEqual([]);
+  });
+
+  it('has of a decision the tasks in progress that wait for it, whether it names them or they name it', () => {
+    const of = (l: BoardLive, id: string) => asks(l).find(a => a.id === id)!.tasks;
+    // OD-U01 names two, of which one has begun.
+    expect([of(live(), 'OD-K01'), of(live(), 'OD-U01'), of(live(), 'OD-K02')]).toEqual([[`${K}/T02`], ['kosmo/0.1/F00/T00'], undefined]);
+    const waits = event('wait.set', `${K}/T01`, { reason: 'owner-decision', criteria: [], on: 'OD-K02', until: '回答' });
+    expect(of(live({}, [waits]), 'OD-K02')).toEqual([`${K}/T01`]);
   });
 
   it('says what a wait for the owner is on, and how many tasks a decision names', () => {
@@ -284,12 +292,49 @@ describe('a row', () => {
   });
 });
 
+describe('the squares of the checks', () => {
+  const checks = (total: number, more: Partial<Checks> = {}): Checks => ({ total, running: 0, failed: [], failures: 0, cancelled: 0, ...more });
+  const count = (c: Checks) => squaresOf(c).reduce<Record<string, number>>((n, k) => ({ ...n, [k]: (n[k] ?? 0) + 1 }), {});
+
+  it('are one for each, and of many never more than there is room for', () => {
+    expect(squaresOf(checks(4, { running: 1, failures: 1 }))).toEqual(['passed', 'passed', 'running', 'failed']);
+    expect(squaresOf(checks(0))).toEqual([]);
+    for (const total of [12, 13, 20, 25, 100]) for (const failures of [0, 1, 7, 12]) expect(squaresOf(checks(total, { failures })), `${total}, ${failures}`).toHaveLength(SQUARES);
+    expect(count(checks(25, { failures: 12 }))).toEqual({ passed: 6, failed: 6 });
+  });
+
+  it('show each kind there is, and so one that failed among a hundred', () => {
+    expect(count(checks(100, { failures: 1 }))).toEqual({ passed: 11, failed: 1 });
+    expect(count(checks(40, { running: 1, cancelled: 1, failures: 1 }))).toEqual({ passed: 9, running: 1, cancelled: 1, failed: 1 });
+  });
+
+  it('are said in words with every number, and those that failed by name', () => {
+    const c = checks(20, { running: 1, failures: 1, failed: ['vitest'] });
+    expect([passedOf(c), checksText(c)]).toEqual([18, '20 项检查：18 项通过，1 项在跑，1 项没过：vitest']);
+    expect(checksText(checks(9, { cancelled: 2, failures: 3, failed: ['build', 'vitest'] }))).toBe('9 项检查：4 项通过，2 项取消了，3 项没过：build、vitest 等');
+  });
+});
+
+it('a pull request has its commit and how large it is where the server gives them', () => {
+  const pulls = github.pulls.map(p => (p.number === 1844 ? { ...p, head: 'a1b2c3d4e', lines: [120, 8, 6] as [number, number, number] } : p));
+  const line = (l: BoardLive) => row(l, `${K}/T04`).pulls[0];
+  expect(line(live({ topics: { github: { ...github, pulls } } }))).toMatchObject({ head: 'a1b2c3d4e', lines: [120, 8, 6], checks: { total: 9 } });
+  expect(linesText([120, 8, 6])).toBe('+120 −8，6 个文件');
+  const none = line(live());
+  expect(none).not.toHaveProperty('head');
+  expect(none).not.toHaveProperty('lines');
+  // Checks that GitHub does not give are not counted as none.
+  expect(board(atlas, live()).projects.get('krepi')!.rest.find(l => l.label === 'krepi#12')).not.toHaveProperty('checks');
+});
+
 describe('the board', () => {
   it('is worked out again when an answer changes what it reads, and only then', () => {
     const l = live();
     const b = board(atlas, l);
     expect(board(atlas, { ...l, topics: { ...l.topics, status: 1 } })).toBe(b);
     expect(board(atlas, { ...l, topics: { github: { ...github, pulls: [] } } })).not.toBe(b);
+    const c = board(atlas, l);
+    expect(board(atlas, { ...l, topics: { ...l.topics, sessions: { state: 'unknown' } } })).not.toBe(c); // the sessions that ask are in its rows
     expect(board(atlas, live())).not.toBe(b);
   });
 });

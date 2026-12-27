@@ -11,6 +11,6 @@
   "events": {
     "last": 500,
     "fields": ["seq", "at", "type", "project", "subject", "mode", "corrects"],
-    "payload": ["claim", "record", "phase", "edge", "question"]
+    "payload": ["claim", "record", "phase", "edge", "question", "options", "until", "rule", "reason"]
   }
 }

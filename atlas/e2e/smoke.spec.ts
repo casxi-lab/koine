@@ -22,6 +22,7 @@ const ROUTES: [name: string, path: string][] = [
   ['adrs', '/adrs'],
   ['findings', '/findings'],
   ['decisions', '/decisions'],
+  ['decision-list', '/decisions/list'],
   ['docs', '/docs'],
   ['prs', '/prs'],
   ['sessions', '/sessions'],

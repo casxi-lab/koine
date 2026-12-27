@@ -54,7 +54,7 @@ export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision
   const { asOf } = useAsOf();
   return (
     <Card className={cn('flex min-w-0 flex-col', className)} data-testid="owner-decisions">
-      <PanelHead title="待负责人决定" count={items.length} action={<TimelineLink to="/decisions">全部事项</TimelineLink>} />
+      <PanelHead title="待负责人决定" count={items.length} action={<TimelineLink to="/decisions/list">全部事项</TimelineLink>} />
       {items.length === 0 ? (
         <p className="px-4 py-4 text-[13px] text-ink-3">没有待决定的事项。</p>
       ) : (

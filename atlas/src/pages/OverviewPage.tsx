@@ -134,7 +134,7 @@ export default function OverviewPage() {
       note: blocked ? `${versions.length} 个当前版本中状态记 BLOCKED` : `${versions.length} 个当前版本中没有阻塞的任务`,
     },
     {
-      key: 'ods', label: '待负责人决定', value: ods.length, icon: MessageCircleQuestionMark, to: '/decisions',
+      key: 'ods', label: '待负责人决定', value: ods.length, icon: MessageCircleQuestionMark, to: '/decisions/list?st=open',
       note: Object.entries(odByProject).map(([p, n]) => `${p} ${n}`).join(' · ') || '没有待决事项',
     },
     {

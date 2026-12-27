@@ -8,13 +8,13 @@
 
 import type { EntityId, Md, ProjectId, SourceRef, Task } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS, PROJECT } from '../../shared/config.ts';
-import { scanRefs } from '../../shared/ids.ts';
 import { batchPlan, currentBatch, recordMerged, type PlanStage, type Step, type TaskNext } from '../../shared/ledger/next.ts';
 import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
-import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { promptsOn } from './prompts.ts';
+import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -27,6 +27,8 @@ export interface Ask {
   kind: AskKind;
   /** Of a question: a task in progress waits for its answer. */
   holds?: boolean;
+  /** Of a decision: the tasks in progress that it holds up. */
+  tasks?: EntityId[];
   /** The class in words: 可以开第 3 批. */
   word: string;
   project: ProjectId;
@@ -45,8 +47,9 @@ export interface Ask {
 }
 
 /**
- * The group a card is shown in: 1 what holds up work in progress, 2 a gate to pass or a task to close, 3 what could
- * begin, 4 the other questions, which can wait: there are many, and before the others they would hide them.
+ * The group a card is in: 1 what holds up work in progress and waits for the owner to act, 2 a gate to pass or a task to
+ * close, 3 what could begin, both the project's session's to do, 4 the other questions, which can wait. ./todo.ts makes the
+ * lists of 待你决定 of them.
  */
 export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 3 | 4 {
   if (kind === 'answer') return holds ? 1 : 4;
@@ -54,11 +57,14 @@ export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 
   return kind === 'gate' || kind === 'close' ? 2 : 3;
 }
 
-/**
- * How many of the cards wait for the owner to act: those of the first group. The project's session begins and closes, and
- * the other questions can wait.
- */
-export const forOwner = (asks: readonly Ask[]): number => asks.filter(a => askGroup(a) === 1).length;
+/** A task's number as a page has it beside its project: without that, and without the stage the project is at. */
+export function numberOf(atlas: Atlas, project: ProjectId, id: EntityId): string {
+  const near = `${project}/${stageAt(atlas, project)}/`;
+  return id.startsWith(near) ? id.slice(near.length) : id.startsWith(`${project}/`) ? id.slice(project.length + 1) : id;
+}
+/** The stage a project is at: the ledger's of a switched one, else its current version. */
+export const stageAt = (atlas: Atlas, project: ProjectId): string | undefined =>
+  atlas.core.ledger?.switched.find(s => s.project === project)?.stage ?? atlas.getAs(atlas.getAs(project, 'project')?.currentVersion, 'version')?.version;
 
 /** The order of two cards: by group; in the first the one that has waited longest, else by class and project, questions then as they were asked. */
 function inTurn(a: Ask, b: Ask): number {
@@ -90,7 +96,15 @@ export interface Row {
   waits: string;
   /** What its wait is on as the ledger has it, where `waits` is shorter. */
   on?: string;
+  /** What a session of the task asks of the owner in the app (./prompts.ts), as `waits` has it. */
+  asked?: string;
 }
+/**
+ * Whom a row waits for now: where the ledger does not say that it is the owner, a session that stands at a prompt does. Apart
+ * from `you` and `waits`, which are the ledger's own: the page of a task (./task.ts) reads those and is made anew only with
+ * the ledger or GitHub.
+ */
+export const whomNow = ({ you, waits, on, asked }: Row): Pick<Row, 'you' | 'waits' | 'on'> => (asked && !you ? { you: true, waits: asked } : { you, waits, on });
 
 export interface ProjectBoard {
   /** The tasks in progress; null: the project is not switched to the ledger. */
@@ -159,7 +173,8 @@ const boards = new WeakMap<object, { atlas: Atlas; live: BoardLive; board: Board
 export function board(atlas: Atlas, live: BoardLive): Board {
   const key = live.projection ?? atlas;
   const held = boards.get(key);
-  if (held && held.atlas === atlas && held.live.recent === live.recent && held.live.topics.github === live.topics.github) return held.board;
+  if (held && held.atlas === atlas && held.live.recent === live.recent && held.live.topics.github === live.topics.github
+    && held.live.topics.sessions === live.topics.sessions) return held.board;
   const made = build(atlas, live);
   boards.set(key, { atlas, live, board: made });
   return made;
@@ -171,7 +186,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const switched = new Set(stages.map(s => s.project));
   const tasks: Tasks = projection?.groups.main.tasks ?? {};
   const decisions: Readonly<Record<string, Decision>> = projection?.groups.main.decisions ?? {};
-  const naming = projection ? decisionsNaming(projection.groups.main) : new Map<string, string[]>();
+  const naming = projection ? decisionsNaming(atlas, projection.groups.main) : new Map<string, string[]>();
   const asks: Ask[] = [];
   const title = (id: EntityId): Md => atlas.getAs(id, 'task')?.title ?? id;
   /** The source of a fact the ledger holds: the last event that `test` accepts, else the last one of the subject. */
@@ -181,19 +196,17 @@ function build(atlas: Atlas, live: BoardLive): Board {
   };
 
   // The questions: the ledger's for a switched project, the bundle's for another, whose tasks are as the bundle has them.
-  const question = (holds: boolean) => ({ kind: 'answer' as const, holds, word: holds ? '要你回答' : '要你回答（不急）' });
+  const question = (holds: boolean, held: EntityId[] = []) => ({ kind: 'answer' as const, holds, word: holds ? '要你回答' : '要你回答（不急）', ...(held.length > 0 ? { tasks: held } : {}) });
   for (const d of atlas.ofKind('owner-decision')) {
     if (!switched.has(d.project) && d.state === 'open' && d.present) {
       const begun = (t: Task | undefined) => t?.work === 'IN PROGRESS' || (t?.work === 'BLOCKED' && !!t.started);
-      const holds = d.tasks.some(t => begun(atlas.getAs(t, 'task')));
-      asks.push({ ...question(holds), project: d.project, id: d.id, title: d.question || d.title, note: many(d.tasks.length), at: d.addedIn?.t, source: { src: d.src } });
+      const held = d.tasks.filter(t => begun(atlas.getAs(t, 'task')));
+      asks.push({ ...question(held.length > 0, held), project: d.project, id: d.id, title: d.question || d.title, note: many(d.tasks.length), at: d.addedIn?.t, source: { src: d.src } });
     }
   }
   const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
   /** The tasks with a row: what a question holds up is one of them. */
   const going = new Set(rowed.flatMap(x => x.ids));
-  /** The decisions a wait for the owner names: they hold up that task, whether or not they name it. */
-  const awaited = new Set([...going].flatMap(id => (tasks[id].wait?.reason === 'owner-decision' ? decisionsOn(tasks[id]) : [])));
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -202,10 +215,10 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
-      const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
-      const holds = awaited.has(id) || named.some(t => going.has(t));
+      const named = namedBy(atlas, projection!.groups.main, id);
+      const held = [...new Set([...named, ...naming.keys()])].filter(t => going.has(t) && naming.get(t)!.includes(id));
       asks.push({
-        ...question(holds), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
+        ...question(held.length > 0, held), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
         note: many(named.length), ...from(id, d.seq),
       });
     }
@@ -228,7 +241,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
         asks.push({ ...card, kind: 'approve', word: '等你批准合并', ...batchOf(x), ...from(id, x.seq, e => e.type === 'batch.phase' && e.payload.phase === 'awaiting-owner') });
       }
       // An open decision that names the task has its own card, whatever else the task waits for.
-      if (naming.has(id)) continue;
+      if (naming.get(id)?.some(d => owned.has(d))) continue;
       if (x?.stopped) asks.push({ ...card, kind: 'stopped', word: '停下了，等你处置', ...batchOf(x), ...from(id, x.seq, e => e.type === 'task.stop') });
       else if (x?.wait?.reason === 'owner-decision') {
         if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(going.has(id)), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
@@ -253,6 +266,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
   const tasks: Tasks = live.projection.groups.main.tasks;
   const { topic, missing } = githubOf(live);
   const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)));
+  const prompts = promptsOn(live);
   for (const { s, ids } of rowed) {
     const rows = out.get(s.project)?.rows ?? [];
     out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [] });
@@ -269,13 +283,13 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
         // With a batch in flight the step is to stop for one reason alone: its review started a round past the limit.
         phase: flies ? `${phaseText(x)}${next?.step.kind === 'write-stop' ? '，超过上限' : ''}` : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR', unread: missing !== undefined,
-        ...whom(x, flies, edgeOf(live.recent, id, x) === 'back', next, naming.get(id), near),
+        ...whom(x, flies, edgeOf(live.recent, id, x) === 'back', next, naming.get(id), near), ...(prompts.has(id) ? { asked: prompts.get(id)!.whom } : {}),
       });
     }
   }
   for (const [project, rest] of pulls.rest) if (!out.has(project)) out.set(project, { rows: null, rest });
   // The owner's first, then those whose checks failed; the queue's order within each.
-  const rank = (r: Row) => (r.you ? 0 : r.pulls.some(l => l.ci.state === 'failed') ? 1 : 2);
+  const rank = (r: Row) => (whomNow(r).you ? 0 : r.pulls.some(l => l.ci.state === 'failed') ? 1 : 2);
   for (const { rows } of out.values()) rows?.sort((a, b) => rank(a) - rank(b));
   return out;
 }
@@ -320,7 +334,5 @@ const batchOf = (x: TaskState): { batch?: number } => (x.batch === null ? {} : {
 const confirmed = (e: LedgerEvent): boolean => e.type === 'claim.confirm';
 const many = (n: number): string | undefined => (n > 1 ? `涉及 ${n} 个任务` : undefined);
 const waitNote = ({ wait }: TaskState): string | undefined => [wait?.on && `等${wait.on}`, wait?.until && `直到${wait.until}`].filter(Boolean).join('，') || undefined;
-/** The decisions the `on` of a wait names. */
-const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
 /** The project whose prefix a decision's number has. */
 const projectOf = (live: BoardLive, decision: string): string | undefined => live.spec?.prefixes[decision.replace(/\d+$/, '')];

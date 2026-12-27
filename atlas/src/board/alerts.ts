@@ -1,6 +1,7 @@
 // The overview's 异常条 (koine/0.4/A01/T00 D2): the five things that are wrong now, and what cannot be seen from here,
 // which is never told as nothing wrong. Pure: the time is given.
 
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { RECENT } from '../data/live.ts';
@@ -118,26 +119,40 @@ export const CLAIM: Record<string, string> = { start: '开工', checked: '勾选
 /**
  * The claims the reconciler rejected and nobody has made again: the criteria the projection holds as rejected, of tasks
  * not closed; and of the recent events each `claim.reject` with no later claim of the same kind on the same subject. The
- * second kind says how far back it looks: an older one is not found.
+ * second kind says how far back it looks: an older one is not found. Each says why, in the reconciler's own words.
  */
 function rejections(atlas: Atlas, live: BoardLive): AlertItem[] {
   const out = new Map<string, AlertItem>();
-  const add = (subject: EntityId, claim: string, what: string, seq: number) => {
+  const add = (subject: EntityId, claim: string, what: string, seq: number, reason: unknown) => {
     const e = atlas.get(subject);
-    out.set(`${subject} ${claim}`, { text: `对账驳回：${e?.kind === 'task' ? e.title : subject} 的${what}`, detail: subject, entity: e?.id, source: { ledger: { seq } } });
+    const why = typeof reason === 'string' && reason ? reason : '驳回的原因没有读到';
+    out.set(`${subject} ${claim}`, { text: `对账驳回：${e?.kind === 'task' ? e.title : subject} 的${what}`, detail: `${subject} · ${why}`, entity: e?.id, source: { ledger: { seq } } });
   };
   for (const e of eventsOf(live.recent)) {
     const { claim } = e.payload;
     if (typeof claim !== 'string') continue;
-    if (e.type === 'claim.reject') add(e.subject, claim, `${CLAIM[claim] ?? claim}（${LOOKED}）`, e.seq);
-    else out.delete(`${e.subject} ${claim}`);
+    if (e.type !== 'claim.reject' || settledBefore(live, e)) out.delete(`${e.subject} ${claim}`);
+    else add(e.subject, claim, `${CLAIM[claim] ?? claim}（${LOOKED}）`, e.seq, e.payload.reason);
   }
   for (const [id, x] of Object.entries(live.projection?.groups.main.tasks ?? {})) {
     if (x.closed || x.rejected.length === 0) continue;
-    const seq = lastEvent(live.recent, id, e => e.type === 'claim.reject' && e.payload.claim === 'checked')?.seq ?? x.seq;
-    add(id, 'checked', ` ${x.rejected.join('、')}`, seq);
+    const e = lastEvent(live.recent, id, y => y.type === 'claim.reject' && y.payload.claim === 'checked');
+    add(id, 'checked', ` ${x.rejected.join('、')}`, e?.seq ?? x.seq, e?.payload.reason);
   }
   return [...out.values()];
+}
+
+/** The states of a finding that is still to be settled; the board's part of the ledger has these alone (deploy/atlas_server/board_view.json). */
+const UNSETTLED: readonly string[] = ['OPEN', 'DEFERRED'];
+
+/**
+ * Whether a rejected disposition leaves nothing to put right (DD-587): the finding was not assigned to the task whose record
+ * lists it, for it had been settled already, by whichever disposition. Listing it again has no effect; the finding stays as it is.
+ */
+function settledBefore({ projection }: BoardLive, { subject, payload }: LedgerEvent): boolean {
+  if (payload.claim !== 'finding' || typeof payload.reason !== 'string' || !payload.reason.startsWith('not-assigned')) return false;
+  const findings = projection?.groups.main.findings;
+  return !!findings && !(Object.hasOwn(findings, subject) && UNSETTLED.includes(findings[subject].state));
 }
 
 /** The time from `t` until `now`: `12 分钟`, `3 小时`, `2 天`. */

@@ -140,7 +140,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
     }] : []),
     { key: 'adrs', label: '相关 ADR', icon: Scale, value: adrs.length, to: '/adrs', note: adrs[0] ? `最新 ${adrs[0].id}` : '没有' },
     { key: 'findings', label: '未处置的发现', icon: Lightbulb, value: openFindings, to: `/findings?p=${p.id}&s=open,awaiting-owner`, note: `共登记 ${findings.length}` },
-    { key: 'ods', label: '待负责人决定', icon: MessageCircleQuestionMark, value: openOds.length, to: '/decisions', note: `已决定 ${decidedOds.length}` },
+    { key: 'ods', label: '待负责人决定', icon: MessageCircleQuestionMark, value: openOds.length, to: '/decisions/list', note: `已决定 ${decidedOds.length}` },
     { key: 'week', label: `${period.short}变化`, icon: CalendarClock, value: week, to: period.href({ projects: [p.id] }), note: events[0] ? `最近 ${events[0].day}` : '没有记录' },
   ];
 
@@ -357,7 +357,7 @@ export function ProjectPage({ project: p }: { project: Project }) {
             <div className="min-w-0 rounded-xl border border-line bg-surface">
               <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-[13px]">
                 <span className="font-medium text-ink-1">待负责人决定 <span className="tabular font-normal text-ink-3">{openOds.length} 待决 · {decidedOds.length} 已决定</span></span>
-                <TimelineLink to="/decisions">全部</TimelineLink>
+                <TimelineLink to="/decisions/list">全部</TimelineLink>
               </div>
               {openOds.length === 0 ? (
                 <p className="px-4 py-3 text-[12px] text-ink-3">没有待决定的事项。</p>

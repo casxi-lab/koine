@@ -1,12 +1,12 @@
 // What a phone alone has: the bottom bar of four cells with the number that waits for the owner, the first screen of the
-// overview and the board from little data (SMALL in src/data/bundle.ts) and what they do without it, and 待你决定 with more
-// decisions than are drawn. The case answers GET /api/live (./channel.ts); the bundle is served with krepi 0.1 switched to
+// overview and the board from little data (SMALL in src/data/bundle.ts) and what they do without it, and the list of decisions
+// with more than are drawn. The case answers GET /api/live (./channel.ts); the bundle is served with krepi 0.1 switched to
 // the ledger too. The rules are tested in tests/site/{live,small-start,board-part}.test.ts.
 // Screenshots: <output folder>/screens/phone-<page>-<theme>.png, each the first screen.
 
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import type { Page, Response, Route } from '@playwright/test';
+import type { CDPSession, Page, Response, Route } from '@playwright/test';
 import type { Core, OwnerDecision } from '../shared/model.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BOARD, BUILD, Channel, mark, openWith, serveCore } from './channel.ts';
@@ -168,10 +168,14 @@ test('the overview opens with little: what it cannot say yet is a button and not
   await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
 });
 
+/** Open kalyx on the board, where it is one line while nothing in it waits for the owner. */
+const unfold = (page: Page) => page.locator('[data-lane="kalyx"] [data-cell="fold"]').tap();
+
 test('the board opens with little; a card opens its task, which loads the whole, and the board is right after it', async ({ page }) => {
   const seen = traffic(page);
   const channel = await follow(page, '/board');
   await expect(card(page, 'yours', `${K}/T02`)).toBeVisible();
+  await unfold(page);
   await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
   await expect(page.locator('[data-col="done"] [data-card]')).toHaveCount(3);
   expect(new Set(seen.asked)).toEqual(ALL);
@@ -213,6 +217,7 @@ test('the search, 截至 and a wider window load the whole; the board stays', as
 
 test('a ledger that can no longer be read keeps no page back: it is drawn from the bundle, and with the ledger when that is there again', async ({ page }) => {
   await follow(page, '/board');
+  await unfold(page);
   const live = (url: URL) => url.pathname === '/api/live';
   await page.route(live, route => route.fulfill({ status: 503, json: { error: 'the ledger cannot be read' } }));
   await card(page, 'active', `${C}/T01`).locator('[data-cell="title"] a').tap();
@@ -290,6 +295,7 @@ for (const [what, url, answer] of LOST) {
     await page.route(url, answer);
     await page.goto('/board');
     await channel.waits(after(HEAD));
+    await unfold(page);
     await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
     await expect.poll(seen.files).toContain(WHOLE);
     await expect.poll(() => seen.asked).toContain('/api/live');
@@ -303,40 +309,58 @@ for (const [what, url, answer] of LOST) {
 }
 
 const DECISIONS = 1000;
-test('待你决定 with a thousand decisions draws those near the screen, reaches the last and keeps its place', async ({ page }) => {
+const scrolled = (page: Page) => page.evaluate('Math.round(window.scrollY)') as Promise<number>;
+/** Until three looks find the page at the same place. */
+async function still(page: Page) {
+  const at: number[] = [];
+  await expect.poll(async () => at.push(await scrolled(page)) > 2 && new Set(at.slice(-3)).size === 1, { intervals: [200] }).toBe(true);
+}
+/**
+ * One finger that moves by `by` px, up the screen where it is less than 0, again and again until the page is at `to`. Each
+ * step waits until the page has taken it: the scroll gesture that Chromium makes by itself now and then ends after a few px.
+ */
+async function swipe(page: Page, cdp: CDPSession, by: number, to: number) {
+  const steps = 10, from = 420 - by / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...ys: number[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ys.map(y => ({ x: 195, y })) });
+  await expect(async () => {
+    await touch('touchStart', from);
+    for (let i = 1; i <= steps; i++) await touch('touchMove', from + (by * i) / steps);
+    await touch('touchEnd');
+    const at = await scrolled(page);
+    expect(by < 0 ? at >= to : at <= to, `the finger scrolls the page to ${to}, it is at ${at}`).toBe(true);
+  }).toPass({ intervals: [0], timeout: 20_000 });
+  await still(page);
+}
+/** The list with a thousand decisions of long texts more than the bundle has; how many that are. */
+async function manyDecisions(page: Page): Promise<number> {
   const like = core().entities.filter((e): e is OwnerDecision => e.kind === 'owner-decision');
   const long = '一句比屏幕宽的话，说明要决定的是什么。'.repeat(20);
   const copies = Array.from({ length: DECISIONS }, (_, i): OwnerDecision => ({ ...like[i % like.length], id: `OD-K${1000 + i}`, number: `OD-K${1000 + i}`, question: long }));
   await serveCore(page, c => ({ ...c, entities: [...c.entities, ...copies] }));
-  await page.goto('/decisions');
+  await page.goto('/decisions/list');
   await quiet(page);
+  await expect(page.getByTestId('od-card').first()).toBeVisible();
+  return like.length + DECISIONS;
+}
+
+test('the list of a thousand decisions draws those near the screen, reaches the last and keeps its place', async ({ page }) => {
+  const count = await manyDecisions(page);
   const list = page.getByTestId('od-list'), cards = page.getByTestId('od-card');
-  await expect(cards.first()).toBeVisible();
-  await expect(page.getByTestId('od-count')).toContainText(`/ ${like.length + DECISIONS} 项`);
-  // Of the page: half of the decisions are open, and so are questions of the part above the list too.
-  const drawn = page.locator('[data-ask], [data-testid="od-card"]');
-  expect(await drawn.count()).toBeLessThanOrEqual(60);
-  const questions = page.locator('[data-ask-group="4"]');
-  await expect(questions.locator('[data-ask]')).toHaveCount(20);
-  await expect(questions.getByRole('button', { name: /^另有 \d+ 个$/ })).toBeVisible();
+  await expect(page.getByTestId('od-count')).toContainText(`/ ${count} 项`);
+  expect(await cards.count()).toBeLessThanOrEqual(40);
 
   // The last of all: after the two headings, which are there wherever the reader is.
-  const last = list.locator(`[data-index="${like.length + DECISIONS + 2 - 1}"]`).getByTestId('od-card');
+  const last = list.locator(`[data-index="${count + 2 - 1}"]`).getByTestId('od-card');
   await expect.poll(async () => {
     await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
     return last.isVisible();
   }).toBe(true);
-  expect(await drawn.count()).toBeLessThanOrEqual(60);
+  expect(await cards.count()).toBeLessThanOrEqual(40);
   await expect(list.getByRole('heading', { level: 3 })).toHaveCount(2);
 
   // In the middle: a card that opens pushes the next one down and stays where it is.
   await page.evaluate('window.scrollTo(0, 60000)');
-  const scrolled = () => page.evaluate('Math.round(window.scrollY)') as Promise<number>;
-  const still = async () => {
-    const at: number[] = [];
-    await expect.poll(async () => at.push(await scrolled()) > 2 && new Set(at.slice(-3)).size === 1, { intervals: [200] }).toBe(true);
-  };
-  await still();
+  await still(page);
   await page.evaluate(`[...document.querySelectorAll('[data-testid="od-list"] [data-index]')].find(e => e.getBoundingClientRect().top > 80).setAttribute('data-e2e-target', '')`);
   const row = page.locator('[data-e2e-target]');
   const index = Number(await row.getAttribute('data-index'));
@@ -350,16 +374,51 @@ test('待你决定 with a thousand decisions draws those near the screen, reache
 
   // To a decision and back. The card is put under the bar first: a tap on what is out of sight scrolls the page, and the place is that of leaving.
   await row.getByRole('button', { name: '收起' }).first().tap();
-  await still();
+  await still(page);
   await row.evaluate('e => window.scrollBy(0, e.getBoundingClientRect().top - 120)');
-  await still();
-  const place = await scrolled(), id = (await row.getByRole('link').first().innerText()).trim();
-  await row.getByRole('link', { name: id, exact: true }).tap();
+  await still(page);
+  const id = (await row.getByRole('link').first().innerText()).trim(), link = row.getByRole('link', { name: id, exact: true });
+  await expect(link).toBeInViewport({ ratio: 1 });
+  const place = await scrolled(page);
+  await link.tap();
   await expect(page).toHaveURL(url => url.pathname === `/e/${id}`);
+  // The list is on the page until the decision's is there: only then is going back a way back.
+  await expect(list).toHaveCount(0);
   await expect(page.locator('main h1').first()).toBeVisible();
   await page.goBack();
-  await expect.poll(scrolled).toBe(place);
+  await expect.poll(() => scrolled(page)).toBe(place);
   await expect(cards.filter({ hasText: id })).toBeVisible();
+});
+
+test('the list of decisions stands still under a finger that scrolls it up (DD-583)', async ({ page }) => {
+  await manyDecisions(page);
+  await page.evaluate('window.scrollTo(0, 20000)');
+  await still(page);
+  // From one frame to the next a card moves by what the finger scrolls. What the list scrolls by itself, to make up for a card
+  // above that changed its height, is no move of a card; whatever is left is a jump, and window.jumps has those of 2 px and more.
+  await page.evaluate(`(() => {
+    const jumps = (window.jumps = []), scroll = window.scrollTo.bind(window);
+    let own = 0, before = new Map();
+    window.scrollTo = (...to) => { const y = window.scrollY; scroll(...to); own += window.scrollY - y; };
+    const frame = () => {
+      // The headings of the groups stay at the top of the screen: only the cards.
+      const now = new Map([...document.querySelectorAll('[data-testid="od-list"] [data-index]')].filter(e => e.querySelector('[data-testid="od-card"]')).map(e => {
+        const { top } = e.getBoundingClientRect();
+        return [e.dataset.index, { top, at: top + window.scrollY }];
+      }));
+      const seen = [...now].find(([i, { top }]) => before.has(i) && top > 60 && top < 700);
+      const jump = seen ? seen[1].at - before.get(seen[0]).at - own : 0;
+      if (Math.abs(jump) >= 2) jumps.push(Math.round(jump));
+      own = 0;
+      before = now;
+      requestAnimationFrame(frame);
+    };
+    frame();
+  })()`);
+  // Down, then up over cards that were drawn before, and on over new ones.
+  const cdp = await page.context().newCDPSession(page);
+  for (const [by, to] of [[-500, 24000], [500, 20000], [500, 17000]]) await swipe(page, cdp, by, to);
+  expect(await page.evaluate('window.jumps')).toEqual([]);
 });
 
 for (const theme of ['light', 'dark']) {

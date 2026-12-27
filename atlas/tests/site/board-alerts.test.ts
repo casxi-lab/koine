@@ -1,8 +1,9 @@
 // The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D2) on the sample of tests/fixtures/board/sample.ts: each
-// of the five kinds, several of one kind, and what is said of a source that cannot be seen, which is never that nothing
-// is wrong. The time is given.
+// of the five kinds, several of one kind, which rejected claim leaves nothing to put right, and what is said of a source
+// that cannot be seen, which is never that nothing is wrong. The time is given.
 
 import { describe, expect, it } from 'vitest';
+import { boardProjection, boardRecent } from '../../ledger/board-view.ts';
 import { ALERT_KINDS, alertsOf, noteOf } from '../../src/board/alerts.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
@@ -66,6 +67,40 @@ describe('a rejected claim', () => {
   it('of a closed task\'s criteria is over', () => {
     const l = live({ recent: null }, [confirm(`${B}/T01`, 'close', { result: 'PASS' })]);
     expect(texts(l, 'reject')).toEqual([]);
+  });
+});
+
+describe('a rejected disposition of a finding (DD-587)', () => {
+  const task = `${B}/T02`, DD = 'DD-02';
+  const claim = (verb: 'confirm' | 'reject', how: string, more: object) =>
+    event(`claim.${verb}`, DD, { claim: 'finding', record: 'progress/history/koine/2026-12-24-a01-t02-start.md', values: { [how]: [DD], task }, ...more });
+  const opened = event('finding.open', DD, { stage: 'koine/0.4', date: '2026-12-23', severity: '低', origin: '样例', text: '样例', suggestion: '样例', assignees: [task] });
+  const settled = (how: string) => [opened, claim('confirm', how, { commit: 'c'.repeat(40) })];
+  const elsewhere = `not-assigned: ${DD} is not assigned to ${task}`;
+  /** The state of the finding, and what is said of it with the whole ledger and with a phone's part. */
+  const told = (...more: EventDraft[]) => {
+    const l = live({}, more), phone = { ...l, projection: boardProjection(l.projection!), recent: boardRecent(l.recent!.events) };
+    const of = (x: BoardLive) => alertsOf(calm, x, null, NOW).alerts.filter(a => a.kind === 'reject').flatMap(a => a.items).filter(i => i.text.includes(DD)).map(i => i.detail);
+    return [l.projection!.groups.main.findings[DD].state, of(l), of(phone)];
+  };
+
+  it('is told of no more once the finding is settled, by whichever disposition', () => {
+    // As the ledger had it at 15122 and 15608: absorbed, and then listed again by the start record and by the closing one.
+    expect(told(...settled('absorbs'), claim('reject', 'absorbs', { reason: elsewhere }))).toEqual(['ABSORBED', [], []]);
+    expect(told(...settled('absorbs'), claim('reject', 'absorbs', { reason: elsewhere }), claim('reject', 'resolves', { reason: elsewhere }))).toEqual(['ABSORBED', [], []]);
+    expect(told(...settled('resolves'), claim('reject', 'resolves', { reason: elsewhere }))).toEqual(['RESOLVED', [], []]);
+  });
+
+  it('is told of while the finding is still to be settled, with the reason', () => {
+    const said = [`${DD} · ${elsewhere}`];
+    expect(told(opened, claim('reject', 'resolves', { reason: elsewhere }))).toEqual(['OPEN', said, said]);
+    expect(told(...settled('defers'), claim('reject', 'resolves', { reason: elsewhere }))).toEqual(['DEFERRED', said, said]);
+  });
+
+  it('is told of for any other reason, whatever the finding is', () => {
+    const reason = 'cross-project: the finding is another project\'s';
+    expect(told(...settled('absorbs'), claim('reject', 'resolves', { reason }))).toEqual(['ABSORBED', [`${DD} · ${reason}`], [`${DD} · ${reason}`]]);
+    expect(told(...settled('absorbs'), claim('reject', 'resolves', {}))).toEqual(['ABSORBED', [`${DD} · 驳回的原因没有读到`], [`${DD} · 驳回的原因没有读到`]]);
   });
 });
 
