@@ -13,7 +13,7 @@
 | kosmo/0.3/F03 | COMPLETE | PASS | 二维地键入式子，看到错在哪里；3 个任务；T00–T02 COMPLETE |
 | kosmo/0.3/F04 | COMPLETE | PASS | 能从模板面板与函数目录插入写法；1 个任务；T00 COMPLETE |
 | kosmo/0.3/F05 | COMPLETE | PASS | 能翻看、引用、清除历史，也能撤销；2 个任务；T00、T01 COMPLETE |
-| kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE；T02 IN PROGRESS |
+| kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE；T00、T02 IN PROGRESS |
 | kosmo/0.3/F07 | IN PROGRESS | NOT RUN | 能看到近似值、定义函数、写列表；5 个任务；T00 BLOCKED |
 | kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；4 个任务；T00、T02 COMPLETE |
 | kosmo/0.3/P00 | PLANNED | NOT RUN | 主机侧性能；1 个任务 |
@@ -42,7 +42,7 @@
 | kosmo/0.3/F04/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-27-f04-t00-close](../../progress/history/kosmo/2026-12-27-f04-t00-close.md) |
 | kosmo/0.3/F05/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-f05-t00-close](../../progress/history/kosmo/2026-12-24-f05-t00-close.md) |
 | kosmo/0.3/F05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-27-f05-t01-close](../../progress/history/kosmo/2026-12-27-f05-t01-close.md) |
-| kosmo/0.3/F06/T00 | PLANNED | NOT RUN | 未开工 |
+| kosmo/0.3/F06/T00 | IN PROGRESS | NOT RUN | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 | kosmo/0.3/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-26-f06-t01-close](../../progress/history/kosmo/2026-12-26-f06-t01-close.md) |
 | kosmo/0.3/F06/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-27-f06-t02-start](../../progress/history/kosmo/2026-12-27-f06-t02-start.md) |
 | kosmo/0.3/F07/T00 | BLOCKED | NOT RUN | D1 勾选；批 1（recording）；[2026-12-26-f07-t00-stop](../../progress/history/kosmo/2026-12-26-f07-t00-stop.md) |
@@ -110,13 +110,13 @@
 | OD-U169 | 2026-12-26 | 发布说明写了原因的不停，逐条登记后继续；没有写到的、与原因对不上的停下来报给负责人；写明过而新结果仍不对的也逐行报 | [2026-12-26-f07-t00-start](../../progress/history/kosmo/2026-12-26-f07-t00-start.md) |
 | OD-U170 | 2026-12-26 | 清除类命令（清除历史、清除本行）一律排到命令面板最后；清除历史仍不弹确认框 | [2026-12-27-f05-t01-close](../../progress/history/kosmo/2026-12-27-f05-t01-close.md) |
 | OD-U171 | 2026-12-26 | 不算：F05/T01、F04/T00 都关闭之后，就在账号 3 开 F06/T00 与 F06/T02；F07/T00 等到 kalyx v0.3.0 发布之后仍在账号 2 做完 | [2026-12-27-parallel-check-plan-change](../../progress/history/kosmo/2026-12-27-parallel-check-plan-change.md) |
-| OD-U172 | 2026-12-27 | 小数点前写全 | — |
-| OD-U173 | 2026-12-27 | 结果和历史之间 | — |
-| OD-U174 | 2026-12-27 | 顺便换成小数 | — |
-| OD-U175 | 2026-12-27 | Ctrl+E | — |
+| OD-U172 | 2026-12-27 | 小数点前写全 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
+| OD-U173 | 2026-12-27 | 结果和历史之间 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
+| OD-U174 | 2026-12-27 | 顺便换成小数 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
+| OD-U175 | 2026-12-27 | Ctrl+E | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 | OD-U176 | 2026-12-27 | 用现有的切换键 | — |
 | OD-U177 | 2026-12-27 | 按公式的里外层 | — |
-| OD-U178 | 2026-12-27 | 小于 0.0001 换科学记数 | — |
+| OD-U178 | 2026-12-27 | 小于 0.0001 换科学记数 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 
 ## 发现登记
 
