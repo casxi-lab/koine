@@ -138,4 +138,4 @@ R8	kalyx@d92d905c4:src/value/collection/key.rs:62	-	不改	-	`MapKey::Bool` 正�
 PR 模板	kalyx@d92d905c4:.github/pull_request_template.md:20	-	不改	-	照抄的文件，新旧基线相同，说法仍属实	PR 模板
 资格数	kalyx@d92d905c4:xtask/src/formal/qualify.rs:1232	-	改	1	随照抄换入：用例 156 改 182，单元 159 改 185；说明页没有写这两个数	资格单元
 说明页	kalyx@d92d905c4:docs/formal-verification.md:561	-	改	1	其后加：目标自己的构建里再核一次，每条已证定理的类型就是登记的陈述，不是就拒绝这个目标	目标的审计
-说明页	kalyx@d92d905c4:docs/formal-verification.md:890	-	改	1	其后加：全部手写模块里，不是 `private` 的名字不得重复，每个声明要读得懂，否则 `cargo xtask check` 不过	手写模块的名字
+说明页	kalyx@d92d905c4:docs/formal-verification.md:890	-	改	1	其后加：全部手写模块里，同一个名字不得声明两次（两处都是 `private` 且在不同模块的除外），每个声明要读得懂，否则 `cargo xtask check` 不过	手写模块的名字
