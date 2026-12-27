@@ -123,7 +123,7 @@ export function laneOf(line: Line, plot: Plot): Lane {
       if (slow) {
         const text = `近 24 小时：${slow}`, over = day.end === undefined ? 0 : y(day.end) - 6;
         if (day.out !== undefined) beside(x(day.out), low, low, [text]);
-        else if (end - here > widthOf(text) + 24) say(text, end - 9, over < top + 26 ? low : over, 'end');
+        else if (end - here > widthOf(text) + 24) say(text, end - 9, over < top + 24 ? low : over, 'end');
         else beside(end, low, low, [text]);
       }
       if (!quick && !slow) say(courseText(f, now), here + 10, mid);
