@@ -13,8 +13,7 @@ import os
 import threading
 
 WAIT = 2  # seconds: a commit that takes longer waits for the disk itself, and the upload with it
-# TEMPORARY, to measure what each change does by itself (measure_pace.py --env): `old` is neither pieces nor turns, `pieces` no turns.
-TRY = os.environ.get("ATLAS_TRY", "")
+ON = os.environ.get("ATLAS_TRY_TURNS") != "0"  # TEMPORARY, to measure what the turns do (measure_pace.py --env)
 
 
 class Turns:
@@ -36,7 +35,7 @@ class Turns:
 
     def after(self):
         """Before a piece of an upload: wait for the commits that are there now, not for those that come meanwhile."""
-        if TRY in ("old", "pieces"):
+        if not ON:  # TEMPORARY
             return
         with self._cond:
             before = set(self._there)

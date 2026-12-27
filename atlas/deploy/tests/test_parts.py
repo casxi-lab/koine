@@ -562,14 +562,24 @@ class TurnsTest(PartsCase):
             flushed.setdefault(os.fstat(fd).st_ino, [0]).append(os.fstat(fd).st_size)
             fsync(fd)
 
-        with mock.patch.object(os, "fsync", noted):
-            self.stored(self.two, patches(self.one, self.two))
-        for name in ("core.json", "core.json.gz", DOC):
-            sizes = flushed[self.inode(name)]
-            self.assertEqual(sizes[-1], (self.store.current().path / name).stat().st_size)
-            self.assertLess(max(after - before for before, after in pairwise(sizes)), 2 * store.PIECE)
-        self.assertGreater(len(flushed[self.inode("core.json")]), 10)
-        self.assert_serves(self.two)
+        def whole(files):
+            body = tar_gz([("manifest.json", manifest_for(files)), *files.items()])
+            self.assertEqual(self.s.put(body)[0], 201)
+
+        def parts(files):
+            self.stored(files, patches(self.one, files))
+
+        # A file of a whole bundle is read and written by CHUNK, which is no less than a tar's end.
+        for upload, files, most, least in ((parts, self.two, 2 * store.PIECE, 10), (whole, bundle(C, "three"), store.PIECE + 20_000, 3)):
+            flushed.clear()
+            with self.subTest(upload.__name__), mock.patch.object(os, "fsync", noted), mock.patch.object(bundle_rules, "CHUNK", 20_000):
+                upload(files)
+                for name in ("core.json", "core.json.gz", DOC):
+                    sizes = flushed[self.inode(name)]
+                    self.assertEqual(sizes[-1], (self.store.current().path / name).stat().st_size)
+                    self.assertLessEqual(max(after - before for before, after in pairwise(sizes)), most)
+                self.assertGreater(len(flushed[self.inode("core.json")]), least)
+                self.assert_serves(files)
 
     def test_an_upload_waits_for_the_commits_that_are_there(self):
         asked, after, flush = threading.Event(), self.store.turn.after, mock.Mock(wraps=os.fsync)

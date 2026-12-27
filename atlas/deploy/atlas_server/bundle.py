@@ -240,9 +240,18 @@ def is_json_start(byte):
     return len(byte) == 1 and byte in b"{["
 
 
+@contextlib.contextmanager
+def _new(path):
+    with open(path, "xb") as out:
+        yield out
+        out.flush()
+        os.fsync(out.fileno())
+
+
 def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
-           max_unpacked=MAX_UNPACKED, max_files=MAX_FILES):
+           max_unpacked=MAX_UNPACKED, max_files=MAX_FILES, new=_new):
     """Unpack a gzip tar bundle of `length` bytes from `stream` into the empty directory `dest`.
+    `new`: makes the file at a path, to be written in a block after which all of it is on the disk.
 
     Returns (manifest, manifest SHA-256). Raises Refused; on failure `dest` may hold a part of
     the bundle, which the caller removes. OSError (a full volume) passes through.
@@ -253,7 +262,7 @@ def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
         for name, size, file in members:
             if manifest is not None and name != MANIFEST:
                 _check_listed(manifest, name, size)
-            seen[name] = _write_member(file, size, dest / name)
+            seen[name] = _write_member(file, size, dest / name, new)
             if name == MANIFEST:
                 manifest = parse_manifest((dest / name).read_bytes(), schema, max_files, max_unpacked)
                 for early in seen:
@@ -280,11 +289,11 @@ def _check_listed(manifest, name, size):
         raise Refused(422, f"{name} does not match its size in the manifest")
 
 
-def _write_member(src, size, path):
+def _write_member(src, size, path, new):
     """Copy one member to `path` (a new file); return (bytes, sha256, first non-blank byte)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     digest, n, first = hashlib.sha256(), 0, b""
-    with open(path, "xb") as out:
+    with new(path) as out:
         while True:
             chunk = src.read(CHUNK)
             if not chunk:
@@ -295,8 +304,6 @@ def _write_member(src, size, path):
             digest.update(chunk)
             out.write(chunk)
             n += len(chunk)
-        out.flush()
-        os.fsync(out.fileno())
     if n != size:
         raise Refused(400, f"{path.name} is truncated")
     return n, digest.hexdigest(), first

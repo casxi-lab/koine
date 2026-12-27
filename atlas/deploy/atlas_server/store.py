@@ -51,11 +51,8 @@ MAX_ERROR = 500
 GZIP_MIN = 1024
 GZIP_LARGE = 1 << 20  # above it the fast level: the slow one takes four times as long for a fifth less
 STEPS = 8 << 20  # bytes of patches kept in memory for the pages
-PIECE = 1 << 20  # bytes of a new file that are flushed at once: a third of a second on a disk that writes 3 MiB a second
-if turns.TRY == "old":  # TEMPORARY
-    PIECE = 1 << 40
-elif "ATLAS_TRY_PIECE" in os.environ:  # TEMPORARY
-    PIECE = int(os.environ["ATLAS_TRY_PIECE"]) << 20
+PIECE = 4 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
+PIECE = int(os.environ.get("ATLAS_TRY_PIECE", 4)) << 20  # TEMPORARY
 
 
 def now_iso(at=None):
@@ -218,11 +215,20 @@ class _Flushed:
         self.new = 0
 
 
+@contextlib.contextmanager
+def _flushed(path, turn):
+    """A new file at `path` to write in the block, all of it on the disk after that."""
+    with open(path, "xb") as out:
+        file = _Flushed(out, turn)
+        yield file
+        file.flush()
+
+
 class _Written:
     """What a new file is written through: the file, its compressed copy, and the digest of it."""
 
-    def __init__(self, out, beside, size, turn):
-        self.out, self.beside, self.packed = _Flushed(out, turn), _Flushed(beside, turn), zlib.compressobj(_level(size), zlib.DEFLATED, 31)
+    def __init__(self, out, beside, size):
+        self.out, self.beside, self.packed = out, beside, zlib.compressobj(_level(size), zlib.DEFLATED, 31)
         self.digest, self.size, self.first, self.gzipped = hashlib.sha256(), 0, b"", False
 
     def write(self, data):
@@ -237,8 +243,6 @@ class _Written:
 
     def end(self):
         self.beside.write(self.packed.flush())
-        for file in (self.out, self.beside):
-            file.flush()
 
 
 @contextlib.contextmanager
@@ -249,8 +253,8 @@ def _new_file(path, listed, turn):
     path.parent.mkdir(exist_ok=True)
     beside = path.with_name(path.name + ".gz")
     try:
-        with open(path, "xb") as out, open(beside, "xb") as packed:
-            file = _Written(out, packed, listed[0], turn)
+        with _flushed(path, turn) as out, _flushed(beside, turn) as packed:
+            file = _Written(out, packed, listed[0])
             yield file
             file.end()
         if (file.size, file.digest.hexdigest()) != listed:
@@ -392,12 +396,12 @@ class Store:
             self._clear()
             try:
                 work = Path(tempfile.mkdtemp(dir=self.staging))
-                manifest, manifest_sha = unpack(stream, length, work, self.schema, **self.limits)
+                manifest, manifest_sha = unpack(stream, length, work, self.schema, new=lambda path: _flushed(path, self.turn), **self.limits)
                 cur = self.current()
                 if cur and cur.sha(MANIFEST) == manifest_sha and cur.meta.get("generator") == generator:
                     return False, {"unchanged": cur.id}
                 gzipped = [name for name, (size, _) in sorted(manifest["files"].items())
-                           if size >= GZIP_MIN and _compress(work / name)]
+                           if size >= GZIP_MIN and _compress(work / name, self.turn)]
                 return True, {"stored": self._put(work, manifest, manifest_sha, gzipped, generator)}
             finally:
                 self._clear()
@@ -648,14 +652,12 @@ def _level(size):
     return 1 if size > GZIP_LARGE else 6
 
 
-def _compress(path):
+def _compress(path, turn):
     """Write `<path>.gz` if it is smaller than the file; return whether it was kept."""
     target = path.with_name(path.name + ".gz")
-    with open(path, "rb") as src, open(target, "xb") as raw:
+    with open(path, "rb") as src, _flushed(target, turn) as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=_level(path.stat().st_size), mtime=0) as gz:
             shutil.copyfileobj(src, gz, CHUNK)
-        raw.flush()
-        os.fsync(raw.fileno())
     if target.stat().st_size >= path.stat().st_size:
         target.unlink()
         return False

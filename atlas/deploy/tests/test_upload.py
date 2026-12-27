@@ -423,6 +423,8 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual({len(row) for row in rows}, {len(measure_pace.COLUMNS)})
         self.assertEqual((sum(int(row[9]) for row in rows[1:]), {one.status for one in sent}), (len(sent), {202}))
         self.assertTrue({"push", "pull_request", "check_run"} <= {one.event for one in sent})
+        whole = self.pace("--count", "1", "--whole")[0]
+        self.assertGreater(int(whole[3][4]), 10 * int(rows[3][4]))
         self.assertRegex(said, r"(?m)^the requests that wait: \{'answered': \d+\}$")
 
     def test_the_same_without_the_uploads(self):
@@ -437,7 +439,7 @@ class MeasureTest(unittest.TestCase):
         """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
         class Here(measure_site.Local):
             def read(self):
-                return measure_pace.Reading(1, 2, 3, 4, [5], 6)
+                return measure_pace.Reading(1, 2, 3, 4, [5])
 
         said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", "--pause", "0.1", *given, "image"])
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(measure_pace, "REST", 0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
@@ -459,9 +461,9 @@ class MeasureTest(unittest.TestCase):
         return rows, last, sent, said.getvalue()
 
     def test_what_the_pace_is_judged_by(self):
-        def judged(container, deliveries=((202, 9.9),)):
+        def judged(container, deliveries=((202, 7.9),)):
             with contextlib.redirect_stderr(io.StringIO()) as said:
-                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, [], 1) for mib in container],
+                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container],
                                            [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], 170)
             return wrong, said.getvalue()
 
@@ -475,12 +477,13 @@ class MeasureTest(unittest.TestCase):
         self.assertRegex(judged([30, *([50, 90, 60, 80] * 9)])[1], r"it may have 170, so it takes more uploads to tell\n$")
         line = "memory: by the line the container has {} MiB after 200 uploads, and may have 170"
         for given, wrong in (
-                ((level, ((202, 1), (202, 10), (503, 3), (503, 3), ("no answer", 10))),
-                 ["deliveries: 4 of 5 had no 202 within 10 s (503: 2, 202 too late: 1, no answer: 1)"]),
+                ((level, ((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
+                 ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"]),
                 (([*level, 171],), ["memory: the container had 171 MiB, and may have 170"]),
                 ((rises,), [line.format(240)]),
+                ((rises[:-1],), []),  # too few to tell
                 (([30, *range(40, 184, 4)], ((503, 3),)),
-                 ["deliveries: 1 of 1 had no 202 within 10 s (503: 1)", "memory: the container had 180 MiB, and may have 170", line.format(840)])):
+                 ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", "memory: the container had 180 MiB, and may have 170", line.format(840)])):
             with self.subTest(wrong):
                 self.assertEqual(judged(*given)[0], wrong)
 

@@ -18,10 +18,14 @@
 FROM docker.io/library/python:3.13-slim@sha256:9d2e5553305c7c7b0097999bb17187c69b921ccd6bc9d40e4bb5ebe652c00285
 
 ARG ATLAS_COMMIT=unknown
+# MALLOC_MMAP_THRESHOLD_: a block of 1 MiB or more is mapped by itself, and goes back when it is freed. By itself glibc raises that
+# threshold up to 32 MiB as such blocks are freed; they then come from the arenas, one or more for each thread, which keep what was
+# in use at once at any time: some 2 MiB more after every upload. ../../.github/workflows/upload.yml fails without it (job `pace`).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TMPDIR=/tmp \
     PSYCOPG_IMPL=binary \
+    MALLOC_MMAP_THRESHOLD_=1048576 \
     ATLAS_COMMIT=${ATLAS_COMMIT}
 
 # The driver (psycopg and its binary implementation, which brings its own libpq) from the lockfile, by
