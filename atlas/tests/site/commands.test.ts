@@ -150,8 +150,12 @@ describe('what is said of a command', () => {
   it('a withdrawal that came to nothing says so, and one that waits here is not said to be done', () => {
     expect(rowSaid(row('withdraw', { status: 'refused', reason: 'answer-stands' })).word).toBe('没有撤成：那条回答已经算数，撤不掉');
     const [w, a] = ['withdraw', 'answer'].map(kind => commandOfRow(row(kind, {})));
-    expect(sendingSaid('shut', w)).toEqual({ tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。这一页要开着，或再打开一次。' });
-    expect(sendingSaid('shut', a)).toEqual(sendingSaid('shut'));
+    const kept = '关掉这一页不会丢，再打开时接着发。';
+    expect(sendingSaid('shut', w)).toEqual({ tone: 'wait', word: '现在发不出去，会接着重发', next: `还没有撤成。${kept}` });
+    expect(sendingSaid('lost', w)).toEqual({ tone: 'wait', word: '撤销还没有送到', next: `还没有撤成。连上后自己重发。${kept}` });
+    expect([sendingSaid('login', a).next!.endsWith(kept), sendingSaid('login', commandOfRow(row('advance', {}))).next!.endsWith(kept)]).toEqual([true, false]);
+    // A browser that stores nothing says no such thing.
+    expect(sendingSaid('shut', w, false).next).toBe('还没有撤成。');
   });
 
   it('a changed question, another brief and another command are three things', () => {

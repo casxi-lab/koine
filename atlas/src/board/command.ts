@@ -205,15 +205,23 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   sending: { tone: 'wait', word: '正在发送' },
   lost: { tone: 'wait', word: '不知道送到没有', next: '断线了，或站点没有回答。连上后自己核对，没有送到的会重发，不会变成两条。' },
   login: { tone: 'bad', word: '没有送到：登录过期了', next: '重新登录，再回到这一页，它会自己重发。' },
-  shut: { tone: 'wait', word: '没有送到：站点现在不收', next: '打开后自己重发，这一页要开着。' },
+  shut: { tone: 'wait', word: '没有送到：站点现在不收', next: '站点开始收了就自己重发。' },
   full: { tone: 'wait', word: '没有送到：排队的满了', next: '已有 100 条在等 Mac。等它取走一些，会自己重发。' },
   late: { tone: 'bad', word: '没有送到，已经过期', next: '推进的签名只在 5 分钟内有效。还要做，就重新签一次。' },
   clash: { tone: 'bad', word: '没有送到：编号与另一条相同', next: '重新签一次。' },
   rejected: { tone: 'bad', word: '没有送到：站点不认这条命令', next: '刷新后重新签；又是这样，就告诉会话。' },
   stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: '不知道它送到没有。真送到了，它与撤销以先到 Mac 的为准。' },
 };
-export const sendingSaid = (s: Sending, c?: Command): Said =>
-  (s === 'shut' && c?.kind === 'withdraw' ? { tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。这一页要开着，或再打开一次。' } : SENDING[s]);
+const BACK: Partial<Record<Sending, Said>> = {
+  lost: { tone: 'wait', word: '撤销还没有送到', next: '还没有撤成。连上后自己重发。' },
+  shut: { tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。' },
+};
+const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full']);
+/** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
+export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
+  const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
+  return stored && RESENT.has(s) && (c?.kind === 'withdraw' || c?.kind === 'answer') ? { ...said, next: `${said.next}关掉这一页不会丢，再打开时接着发。` } : said;
+}
 
 const AGAIN = '重新签一次。', TELL = '重新签一次；又是这样就先不要签，告诉会话。', RELOAD = '刷新后重新签；又是这样，就告诉会话。', ASK = '要改，请让会话重新问。';
 

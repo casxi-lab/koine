@@ -22,7 +22,7 @@ export function Recent({ state, shut, onWithdraw, onDrop }: { state: CommandsSta
     ...state.kept.filter(k => k.sending && !here.has(k.digest)).map((k): Line => {
       const row = { number: k.number, digest: k.digest, command: k.command }, sending = k.sending!;
       const command = commandOfRow(row);
-      return { row, command, said: sendingSaid(sending, command), status: sending, sending };
+      return { row, command, said: sendingSaid(sending, command, !state.volatile), status: sending, sending };
     }),
     ...rows.map((row): Line => {
       const command = commandOfRow(row);

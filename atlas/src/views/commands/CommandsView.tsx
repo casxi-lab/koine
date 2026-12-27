@@ -166,7 +166,7 @@ function Closed({ shut }: { shut: Shut }) {
       <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-2" />
       <div className="min-w-0 text-[13px] leading-relaxed text-ink-2">
         <h2 className="text-[15px] font-semibold text-ink-1">{shut.title}</h2>
-        <p className="mt-0.5">{shut.text}{shut.withdraw === 'now' ? '现在只能签撤销，它再来时先收到撤销。' : shut.withdraw ? '现在只能签撤销，签了先留在这个浏览器里，能发时自己发出去。' : '现在什么都不能签。'}</p>
+        <p className="mt-0.5">{shut.text}{shut.withdraw === 'now' ? '现在只能签撤销，它再来时先收到撤销。' : shut.withdraw ? '现在只能签撤销，签了先留在这个浏览器里，能发时自己发出去。没有送到之前，都不算撤成。' : '现在什么都不能签。'}</p>
         {shut.help === 'login' && <LoginLink />}
         {shut.help === 'reload' && <Button className="mt-2 max-md:h-11" onClick={() => window.location.reload()}>刷新</Button>}
       </div>
