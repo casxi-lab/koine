@@ -53,9 +53,9 @@ RF051	门→其余	formal/paths.rs	437	测试	crate::manifests::dependency_paths
 RF052	门→其余	formal/premises.rs	1402	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
 RF053	门→其余	formal/premises.rs	1402	测试	crate::repo::self	公用库	common/repo.rs	整个文件移动
 RF054	门→其余	formal/process.rs	411	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
-RF055	门→其余	formal/qualify.rs	1834	测试	crate::scratch::Scratch::new	公用库	common/scratch.rs	整个文件移动
-RF056	门→其余	formal/qualify.rs	2442	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
-RF057	门→其余	formal/qualify.rs	2444	测试	crate::check::cargo	公用库	common/command.rs	移出 check.rs
+RF055	门→其余	formal/qualify.rs	1837	测试	crate::scratch::Scratch::new	公用库	common/scratch.rs	整个文件移动
+RF056	门→其余	formal/qualify.rs	2445	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF057	门→其余	formal/qualify.rs	2447	测试	crate::check::cargo	公用库	common/command.rs	移出 check.rs
 RF058	门→其余	formal/run.rs	32	生产	crate::manifests	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门。经这一行的测试用法另有三处：2310 的 check_kernel_workspace 移到 krepi 一侧，断言改用公用库的函数；4521、4523 的 KERNEL 改用布局的字段
 RF059	门→其余	formal/run.rs	33	生产	crate::repo::Entry	公用库	common/repo.rs	整个文件移动
 RF060	门→其余	formal/run.rs	33	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动

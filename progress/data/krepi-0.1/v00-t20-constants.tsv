@@ -36,7 +36,7 @@ CN034	drt ENTRIES	formal/drt/report.rs	18–44	krepi	krepi/drt/report.rs	随整�
 CN035	drt NEGATIVES	formal/drt/report.rs	165–168	krepi	krepi/drt/report.rs	随整个差分测试移动
 CN036	drt NUMBERS	formal/drt/wire.rs	14–15	krepi	krepi/drt/wire.rs	随整个差分测试移动
 CN037	drt 其余代码	formal/drt.rs、formal/drt/	全部	krepi	krepi/drt.rs、krepi/drt/	6 个文件整个移动，只改路径与 use；命令仍是 cargo xtask formal drt
-CN038	资格用例名单 KEPT、NEW	formal/qualify.rs	1063–1258	krepi	krepi/cases.rs	移到通用部分之外；与 cases.json 逐名按序相等的核对随它移动
+CN038	资格用例名单 KEPT、NEW	formal/qualify.rs	1063–1261	krepi	krepi/cases.rs	移到通用部分之外；与 cases.json 逐名按序相等的核对随它移动
 CN039	WALL_CLOCK	formal/merge.rs	28	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
 CN040	MERGE	formal/merge.rs	32	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
 CN041	SHARD_LIMIT	formal/merge.rs	35	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
