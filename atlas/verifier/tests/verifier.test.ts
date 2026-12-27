@@ -14,7 +14,7 @@ import { run } from '../commands.ts';
 import { checkEnrolment } from '../enrol.ts';
 import { saveKeys } from '../keys.ts';
 import { type Append, holdLock, Locked, State } from '../state.ts';
-import type { Delivery, Report } from '../verifier.ts';
+import { type Delivery, type Report, Unavailable } from '../verifier.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
 import { AT, BRIEF, removeDirs, Rig } from './rig.ts';
 
@@ -192,7 +192,7 @@ describe('refused before anything is used up', () => {
 });
 
 describe('when it was issued', () => {
-  it('case 7: 5 minutes old is taken, 1 second more is not; an answer has no such limit', async () => {
+  it('case 7: 5 minutes old is taken, 1 second more is not; an answer and a withdrawal have no such limit', async () => {
     const r = rig();
     const c = [await r.command(), await r.command()];
     r.now = Date.parse(AT) + 300_000;
@@ -201,6 +201,7 @@ describe('when it was issued', () => {
     await refuses(r, await r.delivery(c[1]), 'expired');
     r.now += 3 * 86_400_000;
     expect(await r.send(await r.answer())).toMatchObject({ status: 'accepted' });
+    expect(await r.send(await r.withdrawal(c[0]))).toMatchObject({ status: 'accepted' });
   });
 
   it('case 12: 31 seconds early is refused, 29 is taken; an answer too', async () => {
@@ -209,6 +210,7 @@ describe('when it was issued', () => {
     r.now = Date.parse(AT) - 31_000;
     await refuses(r, await r.delivery(c[0]), 'early');
     await refuses(r, await r.delivery(c[2]), 'early');
+    await refuses(r, await r.delivery(await r.withdrawal(c[1])), 'early');
     r.now = Date.parse(AT) - 29_000;
     expect(await r.send(c[1])).toMatchObject({ status: 'accepted' });
     // The one refused as early stays refused now that its time has come: the owner was told no.
@@ -234,6 +236,8 @@ describe('the same command again', () => {
     await refuses(r, await r.delivery(other), 'nonce-used');
     r.start();
     await refuses(r, await r.delivery(other), 'nonce-used');
+    r.now += 3_600_000;
+    await refuses(r, await r.delivery(other), 'expired'); // the time comes before the nonce
   });
 
   it('case 8: a replay with a bad assertion does not change the first result either', async () => {
@@ -274,6 +278,28 @@ describe('the same command again', () => {
     appendFileSync(path.join(r.dir, 'nonces.jsonl'), `${JSON.stringify({ at: AT, digest: createHash('sha256').update(text).digest('hex'), number, kind: 'advance', nonce: 'x', key: 'k1', command: text, status: 'refused' })}\n`);
     r.start();
     await refuses(r, await r.delivery(c), 'number-taken');
+  });
+
+  it('case 17: the number of an answer is taken before the ledger is asked, for good, and does not stand in its own way', async () => {
+    const r = rig();
+    const [a, b] = [await r.answer(), await r.answer({ decision: 'OD-D998' })];
+    const write = r.ledger.write.bind(r.ledger);
+    let answered = false;
+    r.ledger.write = async e => { // written, and the reply lost
+      await write(e);
+      if (!answered) throw new Unavailable();
+      return undefined;
+    };
+    expect(await r.send(a)).toMatchObject({ status: 'waiting' });
+    await refuses(r, await r.delivery(b), 'answer-number-taken');
+    r.start();
+    answered = true;
+    r.ledger.questions.get('OD-D999')!.answeredBy = undefined; // as if it had not been written: asked again
+    await r.verifier.tick();
+    expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted', answer: 'koine-20270115T083012Z' }, { status: 'refused' }]);
+    expect(r.ledger.written.map(e => e.answer)).toEqual(['koine-20270115T083012Z', 'koine-20270115T083012Z']); // one event, by its id
+    expect(r.lines('nonces').filter(l => l.takes)).toHaveLength(1);
+    await refuses(r, await r.delivery(await r.answer({ decision: 'OD-D997' })), 'answer-number-taken');
   });
 
   it('two at the same moment are judged one after the other', async () => {
@@ -479,6 +505,56 @@ describe('withdrawals (the verifier\'s part of cases 30 to 32)', () => {
     }
   });
 
+  it('case 32: the Mac was away for more than 5 minutes: the withdrawal still overtakes the answer (OD-D702)', async () => {
+    const r = rig();
+    const a = await r.answer();
+    const w = await r.withdrawal(a, { at: '2027-01-15T08:31:00Z' });
+    r.now = Date.parse('2027-01-15T08:37:00Z');
+    expect(await r.send(w)).toMatchObject({ status: 'accepted' });
+    await refuses(r, await r.delivery(a), 'withdrawn');
+    expect(r.ledger.written.map(e => e.command.kind)).toEqual(['withdraw']);
+  });
+
+  it('a withdrawal that is void, its passkey revoked while it waited, does not hold the command up', async () => {
+    const second = new Passkey();
+    const r = rig(p => [p.key(), second.key('k2')]);
+    const c = await r.command(), w = await r.withdrawal(c);
+    r.ledger.down = true;
+    expect(await r.receive({ ...(await r.delivery(w)), assertion: await second.signsCommand(w) })).toMatchObject({ status: 'waiting' });
+    expect(await r.send(c)).toMatchObject({ status: 'waiting' });
+    r.ledger.down = false;
+    saveKeys(r.dir, [r.passkey.key(), { ...second.key('k2'), revoked: AT }]);
+    await r.verifier.tick();
+    expect(await r.verifier.reports()).toMatchObject([{ status: 'voided', reason: 'key-revoked' }, { status: 'accepted' }]);
+  });
+
+  it('names a command by its whole digest and its number: a number of another moment or another digest is not its', async () => {
+    const r = rig();
+    const c = await r.command();
+    const { digest, number } = await identify(c);
+    const at = (command: string) => r.withdrawal(c, { target: { command } });
+    await refuses(r, await r.delivery(await at(`${number.slice(0, -8)}00000000`)), 'object-mismatch'); // also of one that has not come
+    await r.send(c);
+    await refuses(r, await r.delivery(await at(`cmd-20270115T083011Z-${digest.slice(0, 8)}`)), 'object-mismatch');
+    expect(await r.send(await at(number))).toMatchObject({ status: 'accepted' });
+  });
+
+  it('the command taken back has its own line in the audit, before anything of it is noted', async () => {
+    const r = rig();
+    const c = await r.command();
+    const { digest, number } = await r.send(c);
+    const written: string[] = [];
+    r.append = (fd, text) => {
+      const l = JSON.parse(text) as Record<string, string>;
+      written.push(`${l.what ?? 'state'} ${l.status} ${l.digest === digest ? 'command' : 'withdrawal'}`);
+      appendFileSync(fd, text);
+    };
+    r.start();
+    const w = await r.send(await r.withdrawal(c));
+    expect(written).toEqual(['state waiting withdrawal', 'arrival accepted withdrawal', 'later withdrawn command', 'state accepted withdrawal']);
+    expect(r.last).toMatchObject({ what: 'later', digest, number, key: 'k1', status: 'withdrawn', by: w.number });
+  });
+
   it('an answer that was refused is not one that stands', async () => {
     const r = rig();
     const a = await r.answer({}, { body: { chosen: ['没有这一项'] } });
@@ -510,7 +586,76 @@ describe('what it keeps on disk', () => {
       r.start();
       expect(r.verifier.halt).toBeUndefined();
       expect(await r.send(await r.command())).toMatchObject({ status: 'accepted' });
+      // And what was written after the cut reads back whole.
+      r.start();
+      expect(r.verifier.halt).toBeUndefined();
+      expect(await r.verifier.reports()).toHaveLength(log === '"command"' ? 2 : 3);
     }
+  });
+
+  it('case 20: stopped between the audit\'s refusal and the status: it stays refused, whatever was put right since', async () => {
+    for (const later of [false, true]) {
+      const r = rig();
+      const a = await r.answer();
+      const q = r.ledger.questions.get('OD-D999')!;
+      if (later) {
+        r.ledger.down = true;
+        await r.send(a);
+        r.ledger.down = false;
+      }
+      q.question = '换过的题面';
+      r.append = (fd, text) => {
+        if (!text.includes('"what"') && text.includes('"refused"')) throw new Error('stopped here');
+        appendFileSync(fd, text);
+      };
+      r.start();
+      expect(later ? await r.verifier.tick() : { halt: await r.halted(await r.delivery(a)) }).toMatchObject({ halt: { code: 'write-failed' } });
+      expect(r.last).toMatchObject({ what: later ? 'later' : 'arrival', key: 'k1', status: 'refused', reason: 'object-mismatch' });
+      r.append = undefined;
+      q.question = '先做哪一半？';
+      r.start();
+      await r.verifier.tick();
+      expect(await r.verifier.reports()).toMatchObject([{ status: 'refused', reason: 'object-mismatch' }]);
+      expect(r.lines('nonces').at(-1)).toMatchObject({ status: 'refused', reason: 'object-mismatch' });
+      expect(r.ledger.written).toEqual([]);
+    }
+  });
+
+  it('a result the site takes after it has changed is not noted as taken', async () => {
+    const r = rig();
+    r.ledger.down = true;
+    const first = await r.send(await r.command());
+    r.ledger.down = false;
+    await r.verifier.tick();
+    await r.verifier.delivered(first);
+    expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted' }]);
+    r.start();
+    const [now] = await r.verifier.reports() as Report[];
+    await r.verifier.delivered(now);
+    expect(await r.verifier.reports()).toEqual([]);
+  });
+
+  it('a later change is in the audit before its status is noted', async () => {
+    const r = rig();
+    r.ledger.down = true;
+    await r.send(await r.command());
+    r.ledger.down = false;
+    const written: string[] = [];
+    r.append = (fd, text) => {
+      written.push((JSON.parse(text) as { what?: string }).what ?? 'state');
+      appendFileSync(fd, text);
+    };
+    r.start();
+    await r.verifier.tick();
+    expect(written).toEqual(['later', 'state']);
+  });
+
+  it('once closed it does not take the state again', async () => {
+    const r = rig();
+    const d = await r.delivery(await r.command());
+    r.verifier.close();
+    for (const call of [() => r.verifier.receive(d), () => r.verifier.tick(), () => r.verifier.reports()]) await expect(call()).rejects.toThrow('the verifier is closed');
+    holdLock(path.join(r.dir, 'lock')).close();
   });
 
   it('case 20: a file damaged before its last line stops it, and is left as it is', async () => {
@@ -521,7 +666,9 @@ describe('what it keeps on disk', () => {
       const file = path.join(r.dir, `${name}.jsonl`);
       const text = readFileSync(file, 'utf8');
       const [first, ...rest] = text.split('\n');
-      for (const bad of [`x${text}`, first + rest.join('\n'), text.replace('"digest":"', '"digest":"0'), [first, '', ...rest].join('\n')]) {
+      // Of a command: another text than its digest's, and its first line twice.
+      const ofCommand = name === 'nonces' ? [text.replace('atlas-command', 'atlas-comment'), [first, first, ...rest].join('\n')] : [];
+      for (const bad of [`x${text}`, first + rest.join('\n'), text.replace('"digest":"', '"digest":"0'), [first, '', ...rest].join('\n'), ...ofCommand]) {
         writeFileSync(file, bad);
         r.start();
         expect(r.verifier.halt).toMatchObject({ code: 'files-damaged' });
@@ -531,13 +678,28 @@ describe('what it keeps on disk', () => {
     }
   });
 
-  it('case 20: a log cut short at the end of a line is seen where the other one tells', async () => {
-    const r = rig();
-    await r.send(await r.command());
-    r.verifier.close();
-    writeFileSync(path.join(r.dir, 'nonces.jsonl'), '');
-    r.start();
-    expect(r.verifier.halt).toMatchObject({ code: 'files-damaged' });
+  it('a keys.json that is not one the commands write stops it, also while it runs', async () => {
+    for (const keys of ['{', '{"keys":[]}', JSON.stringify({ keys: [new Passkey().key('k2')] }), JSON.stringify({ keys: [{ ...new Passkey().key(), publicKey: 'AA' }] })]) {
+      const r = rig();
+      const d = await r.delivery(await r.command());
+      writeFileSync(path.join(r.dir, 'keys.json'), keys);
+      expect((await r.halted(d)).code, keys).toBe('files-damaged');
+      r.start();
+      expect(r.verifier.halt, keys).toMatchObject({ code: 'files-damaged' });
+    }
+  });
+
+  it('case 20: a log cut short at the end of a line is seen where the other one tells, also of a command that was refused', async () => {
+    for (const refused of [false, true]) {
+      const r = rig();
+      const a = await r.answer();
+      if (refused) r.ledger.questions.get('OD-D999')!.question = '换过的题面';
+      expect(await r.send(a)).toMatchObject({ status: refused ? 'refused' : 'accepted' });
+      r.verifier.close();
+      writeFileSync(path.join(r.dir, 'nonces.jsonl'), '');
+      r.start();
+      expect(r.verifier.halt).toMatchObject({ code: 'files-damaged' });
+    }
   });
 
   it('case 21: a file that is gone while passkeys are registered stops it, and is not made again', async () => {
@@ -693,6 +855,15 @@ describe('the clock', () => {
     expect(reports.filter(x => x.status === 'accepted')).toHaveLength(2); // the answer, and the other key's
     r.start();
     expect((await r.verifier.reports() as Report[]).filter(x => x.status === 'voided')).toHaveLength(2);
+  });
+
+  it('case 26: what a revoked passkey signed is void at the next command that comes, too', async () => {
+    const r = rig();
+    await r.send(await r.command());
+    const d = await r.delivery(await r.command());
+    saveKeys(r.dir, [{ ...r.passkey.key(), revoked: AT }]);
+    expect(await r.receive(d)).toMatchObject({ status: 'refused', reason: 'key-revoked' });
+    expect(r.lines('audit').slice(-2)).toMatchObject([{ what: 'later', status: 'voided', reason: 'key-revoked' }, { what: 'arrival', status: 'refused' }]);
   });
 
   it('a key revoked while the ledger was being asked is seen before the event is written', async () => {

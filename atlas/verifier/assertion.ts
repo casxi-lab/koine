@@ -13,6 +13,7 @@ import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { LIMITS } from '../shared/command/command.ts';
 import { base64url } from '../shared/command/digest.ts';
 import type { Reason } from '../shared/command/reasons.ts';
+import { isObj } from '../shared/ledger/validate.ts';
 import type { Config } from './config.ts';
 import type { Key } from './keys.ts';
 
@@ -32,8 +33,6 @@ export interface Assertion {
   authenticatorData: string;
   signature: string;
 }
-
-export const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The bytes of a base64url text written its one way: no padding, no other alphabet, no spare bits. */
 export function bytesOf(v: unknown): Buffer | undefined {

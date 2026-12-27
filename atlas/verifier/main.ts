@@ -1,27 +1,17 @@
 // The verifier's program: the entry of its bundle (ledger/agent/bundle.mjs --verifier). For now its local commands
 // (commands.ts); the loop that fetches commands from the site comes with the server's side (koine/0.4/A02/T00 batch 2).
 
-import { createInterface } from 'node:readline';
-import { run, type Terminal, usage } from './commands.ts';
+import { run, usage } from './commands.ts';
 import { readConfig } from './config.ts';
+import { openTerminal } from './terminal.ts';
 
 async function main(): Promise<number> {
   const [flag, file, ...argv] = process.argv.slice(2);
-  // By lines, not `question()`, which drops a line that comes before it is asked for.
-  const lines = createInterface({ input: process.stdin, output: process.stdout });
-  const next = lines[Symbol.asyncIterator]();
-  const t: Terminal = {
-    say: line => void process.stdout.write(`${line}\n`),
-    ask: async question => {
-      process.stdout.write(question);
-      const l = await next.next();
-      return l.done ? '' : l.value.trim();
-    },
-  };
+  const t = openTerminal();
   try {
     return flag === '--config' && file ? await run(argv, readConfig(file), t) : usage(t);
   } finally {
-    lines.close();
+    await t.close();
   }
 }
 

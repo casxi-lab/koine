@@ -9,7 +9,7 @@
 
 import { JcsError, jcs, utf8Length } from '../ledger/jcs.ts';
 import { ANY_DECISION, FIXED_SHAPES, type LedgerType } from '../ledger/kinds.ts';
-import { typeError } from '../ledger/validate.ts';
+import { isObj, typeError } from '../ledger/validate.ts';
 import { commandNumberProblem } from './numbers.ts';
 
 /** The version of the format. A change of any field of any kind is a new one, and an old one is refused. */
@@ -113,8 +113,6 @@ export const FORMS: readonly Form[] = [
 export const formOf = (c: Pick<Command, 'kind' | 'body'>): Form | undefined => FORMS.find(f => f.kind === c.kind && f.action === (f.kind === 'advance' ? c.body?.action : undefined));
 
 export class CommandError extends Error {}
-
-const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * The first string of `v` that holds a line break or another control character, by its path. The answers and the
