@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import type { Page, Response, Route } from '@playwright/test';
+import type { CDPSession, Page, Response, Route } from '@playwright/test';
 import type { Core, OwnerDecision } from '../shared/model.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BOARD, BUILD, Channel, mark, openWith, serveCore } from './channel.ts';
@@ -315,6 +315,22 @@ async function still(page: Page) {
   const at: number[] = [];
   await expect.poll(async () => at.push(await scrolled(page)) > 2 && new Set(at.slice(-3)).size === 1, { intervals: [200] }).toBe(true);
 }
+/**
+ * One finger that moves by `by` px, up the screen where it is less than 0, again and again until the page is at `to`. Each
+ * step waits until the page has taken it: the scroll gesture that Chromium makes by itself now and then ends after a few px.
+ */
+async function swipe(page: Page, cdp: CDPSession, by: number, to: number) {
+  const steps = 10, from = 420 - by / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...ys: number[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: ys.map(y => ({ x: 195, y })) });
+  await expect(async () => {
+    await touch('touchStart', from);
+    for (let i = 1; i <= steps; i++) await touch('touchMove', from + (by * i) / steps);
+    await touch('touchEnd');
+    const at = await scrolled(page);
+    expect(by < 0 ? at >= to : at <= to, `the finger scrolls the page to ${to}, it is at ${at}`).toBe(true);
+  }).toPass({ intervals: [0], timeout: 20_000 });
+  await still(page);
+}
 /** The list with a thousand decisions of long texts more than the bundle has; how many that are. */
 async function manyDecisions(page: Page): Promise<number> {
   const like = core().entities.filter((e): e is OwnerDecision => e.kind === 'owner-decision');
@@ -399,13 +415,9 @@ test('the list of decisions stands still under a finger that scrolls it up (DD-5
     };
     frame();
   })()`);
-  const cdp = await page.context().newCDPSession(page);
   // Down, then up over cards that were drawn before, and on over new ones.
-  for (const [distance, end] of [[-4000, 24000], [4000, 20000], [3000, 17000]]) {
-    await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 420, yDistance: distance, speed: 1600, gestureSourceType: 'touch', preventFling: true });
-    await still(page);
-    expect(Math.abs((await scrolled(page)) - end), 'the finger did scroll the page').toBeLessThan(1500);
-  }
+  const cdp = await page.context().newCDPSession(page);
+  for (const [by, to] of [[-500, 24000], [500, 20000], [500, 17000]]) await swipe(page, cdp, by, to);
   expect(await page.evaluate('window.jumps')).toEqual([]);
 });
 
