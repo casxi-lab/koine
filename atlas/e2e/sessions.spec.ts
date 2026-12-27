@@ -187,7 +187,7 @@ test('the arrow keys and the pointer read the axis hour by hour', async ({ page,
   await open(page, published(2));
   const axis = page.getByRole('slider', { name: /^额度读数线/ }), readout = page.getByTestId('quota-readout');
   const said = (key: string) => readout.locator(`[data-read="${key}"] b`);
-  await expect(axis).toHaveAttribute('aria-valuetext', /^现在，今天 04:00：账号 1 · alpha 85%；账号 2 · north-2 99\.6%；账号 3 没有读数；/);
+  await expect(axis).toHaveAttribute('aria-valuetext', /^现在，今天 04:00：账号\s1\s·\salpha 85%；账号\s2\s·\snorth-2 99\.6%；账号 3 没有读数；/);
   await expect(readout).toHaveCount(0);
   await axis.focus();
   await page.keyboard.press('ArrowRight');
@@ -199,7 +199,7 @@ test('the arrow keys and the pointer read the axis hour by hour', async ({ page,
   await page.keyboard.press('ArrowLeft');
   await expect(readout.locator('p').first()).toHaveText('今天 03:00');
   await expect(said('账号 1')).toHaveText('84%');
-  await expect(axis).toHaveAttribute('aria-valuetext', /^今天 03:00：账号 1 · alpha 84%；/);
+  await expect(axis).toHaveAttribute('aria-valuetext', /^今天 03:00：账号\s1\s·\salpha 84%；/);
   await page.keyboard.press('Shift+ArrowRight');
   await expect(readout.locator('p').first()).toHaveText('明天 03:00，推算');
   await expect(said('账号 1')).toHaveText('用完');

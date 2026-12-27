@@ -136,7 +136,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
     // What there is of a budget of which nothing is used yet.
     await expect(cell('start', `${K}/F01/T01`, 'budget')).toHaveText('≤3 PR');
-    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号 1 · alpha · 忙 1\d 分钟$/);
+    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号\s1\s·\salpha · 忙 1\d 分钟$/);
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     // In the table the dot before the phase has the colour of the state; on a phone a label says the state, 等你 among them.
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
