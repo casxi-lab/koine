@@ -12,7 +12,7 @@ import { SourceLink } from '@/components/SourceLink';
 import { buttonVariants } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref, sectionRange, sliceLines, useDocText } from '@/data';
+import { entityHref, sectionRange, sliceLines, useAtlas, useDocText } from '@/data';
 import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { splitRow, tableHeaderOf } from './model';
@@ -52,9 +52,13 @@ export function SourceExcerpt({ docId, line, endLine = line, label, defaultMode,
   const effective = mode === 'row' && !row ? 'section' : mode;
   const box = useRef<HTMLDivElement>(null);
 
-  // Scroll the box (not the page) so the highlighted block sits near the top third.
+  // Scroll the box (not the page) so the highlighted block sits near the top third. Not where it moved because the page went over
+  // to new data: the reader stays where they are.
+  const data = useAtlas(), seen = useRef(data), ready = !!body;
   useEffect(() => {
-    if (effective !== 'section' || !body) return;
+    const moved = seen.current !== data;
+    seen.current = data;
+    if (moved || effective !== 'section' || !ready) return;
     const raf = requestAnimationFrame(() => {
       const el = box.current;
       const hl = el?.querySelector<HTMLElement>('.md-hl');
@@ -63,7 +67,7 @@ export function SourceExcerpt({ docId, line, endLine = line, label, defaultMode,
       el.scrollTop = Math.max(0, top - el.clientHeight / 4);
     });
     return () => cancelAnimationFrame(raf);
-  }, [effective, body, line]);
+  }, [effective, ready, doc?.id, line, data]);
 
   if (!doc) return <p className="text-[13px] text-ink-3">数据包中没有这份文档。</p>;
   const src = doc.src ? { ...doc.src, path: doc.path, line, endLine } : undefined;

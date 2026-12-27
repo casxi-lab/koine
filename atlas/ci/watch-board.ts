@@ -1,7 +1,8 @@
 // The board page as somebody has it open, for the measurement from a delivery to the page (deploy/measure_site.py;
 // koine/0.4/A00/T03 D5): `tsx ci/watch-board.ts` starts headless Chromium with a desktop's window, reads the server's address
 // from its input, opens the board there behind the login header, and prints a line each time the top bar names another commit
-// of main (src/shell/LiveStrip.tsx): the milliseconds since 1970 and the commit, shortened as there. It ends with its input.
+// of main (src/shell/LiveStrip.tsx): the milliseconds since 1970 and the commit, shortened as there. That is when the document
+// says so, about a frame before the screen does. It ends with its input.
 
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';

@@ -41,8 +41,8 @@ class Server {
   /** Another answer than its own, by what is asked for as in `asked`. */
   instead: (asked: string, init: RequestInit) => Response | Promise<Response> | undefined = () => undefined;
 
-  /** Take the next bundle: the last one with these files instead. */
-  put(files: Files): Served {
+  /** Take the next bundle: the last one with these files instead. `listed`: what its manifest says of its files instead. */
+  put(files: Files, listed?: unknown[]): Served {
     const before = this.kept.at(-1), n = ++this.count, next = new Map(before);
     next.delete('manifest.json');
     for (const [file, value] of Object.entries(files)) next.set(file, JSON.stringify(value));
@@ -50,7 +50,7 @@ class Server {
       const old = before?.get(file);
       if (old !== undefined && old !== text) this.patches.set(`${file} ${sha256(old)}`, patchOf(file, old, text));
     }
-    next.set('manifest.json', JSON.stringify({ files: [...next].map(([file, text]) => ({ file, bytes: text.length, sha256: sha256(text) })), n }));
+    next.set('manifest.json', JSON.stringify({ files: listed ?? [...next].map(([file, text]) => ({ file, bytes: text.length, sha256: sha256(text) })), n }));
     for (const text of next.values()) if (!this.names.has(sha256(text))) this.names.set(sha256(text), n);
     this.kept.push(next);
     return this.status();
@@ -115,6 +115,7 @@ beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Enough turns for everything to happen that waits for no time, or until `done`. */
@@ -321,6 +322,7 @@ describe('what cannot be had', () => {
   });
 
   it('case 27: a core.json that the page cannot show changes nothing, its settings neither', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const { server, update, atlasResource, dot } = await open();
     const { ACTIVE_PROJECTS } = (await import(CONFIG)) as { ACTIVE_PROJECTS: string[] };
     const before = atlasResource.get().value, projects = [...ACTIVE_PROJECTS];
@@ -356,6 +358,90 @@ describe('what cannot be had', () => {
     await settled();
     await pass(15);
     expect(await failing).toBe('BundleGoneError');
+  });
+
+  it('a request without an answer is given up, and the page goes over all the same, or to the next one', async () => {
+    const { server, update, made } = await open();
+    const hang = (...files: string[]) => (server.instead = asked => (files.includes(asked) ? (new Promise(() => {}) as unknown as Response) : undefined));
+    hang('core.json?from=1');
+    update.follow(server.put({ 'core.json': coreOf(2) }));
+    await settled();
+    await pass(119);
+    await settled();
+    expect(made()).toBe('01');
+    await pass(1);
+    await until(() => made() === '02');
+    hang('manifest.json?v=3');
+    update.follow(server.put({ 'core.json': coreOf(3) }));
+    await settled();
+    update.follow(server.put({ 'core.json': coreOf(4) }));
+    await pass(120);
+    await settled();
+    await pass(5); // the next try
+    await until(() => made() === '04');
+  });
+
+  it('whatever is thrown on the way, by who draws the new data too, the next bundle is taken', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { server, update, atlasResource, made } = await open();
+    update.follow(server.put({ 'core.json': coreOf(2) }, [null]));
+    await settled();
+    await pass(35);
+    await settled();
+    expect([made(), said.mock.calls.length]).toEqual(['01', 3]);
+    let once = true;
+    atlasResource.subscribe(() => {
+      if (!once) return;
+      once = false;
+      throw new Error('a view');
+    });
+    update.follow(server.put({ 'core.json': coreOf(3) }));
+    await until(() => made() === '03');
+    await settled();
+    server.since();
+    update.follow(server.put({ 'core.json': coreOf(4) }));
+    await until(() => made() === '04');
+    expect(server.since()).toEqual(['manifest.json?v=4', 'core.json?from=3']);
+  });
+
+  it('a file that could not be had is loaded again once the page has gone over, for those who still want it', async () => {
+    const { server, update, shardResource, made } = await open();
+    server.instead = asked => (asked.startsWith('docs/') ? new Response(null, { status: 503 }) : undefined);
+    const [wanted, left] = ['krepi', 'kalyx'].map(shard => shardResource(shard)), seen: string[] = [];
+    await Promise.allSettled([wanted.load(), left.load()]);
+    expect([wanted.get().status, left.get().status]).toEqual(['error', 'error']);
+    wanted.subscribe(() => seen.push(wanted.get().status));
+    server.instead = () => undefined;
+    server.since();
+    update.follow(server.put({ 'core.json': coreOf(2), 'docs/kalyx.json': { n: 2 } }));
+    await until(() => made() === '02');
+    await settled();
+    expect([seen, wanted.get().value, left.get().status]).toEqual([['loading', 'ready'], { n: 1 }, 'idle']);
+    expect(server.since()).toEqual(['manifest.json?v=2', 'core.json?from=1', 'docs/krepi.json?v=1']);
+    expect(await left.load()).toEqual({ n: 2 });
+  });
+
+  it('design 26: a reader waits for a page that is on its way, however long that takes; not when it stays where it is', async () => {
+    for (const arrives of [true, false]) {
+      const { server, update, shardResource, made } = await open();
+      update.follow(server.put({ 'core.json': coreOf(2), 'docs/krepi.json': { n: 2 } }));
+      await until(() => made() === '02');
+      const third = server.put({ 'core.json': coreOf(3), 'docs/krepi.json': { n: 3 } });
+      server.kept.splice(0, 2);
+      let answer = (_: Response | undefined) => {};
+      server.instead = asked => {
+        if (asked === 'core.json?from=2') return new Promise<Response>(done => (answer = done as typeof answer));
+        return asked === 'core.json?v=3' && !arrives ? new Response(null, { status: 503 }) : undefined;
+      };
+      update.follow(third);
+      const krepi = shardResource('krepi'), loading = krepi.load().then(v => v, (e: Error) => e.name);
+      await settled();
+      await pass(60);
+      await settled();
+      expect([made(), krepi.get().status]).toEqual(['02', 'loading']);
+      answer(arrives ? undefined : new Response(null, { status: 404 }));
+      expect(await loading).toEqual(arrives ? { n: 3 } : 'BundleGoneError');
+    }
   });
 
   it('case 17: a wrong content from the browser\'s cache is asked for once more past it, named or not', async () => {

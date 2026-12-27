@@ -61,7 +61,7 @@ export function SourceSection({ task, sources }: { task: Task; sources: TaskSour
                 options={refs.map(w => ({ value: w, label: WHICH_LABEL[w] }))}
               />
             )}
-            <SourceExcerpt key={`${current.doc.id}:${current.line}`} docId={current.doc.id} line={current.line} label={WHICH_LABEL[currentKey]} />
+            <SourceExcerpt key={`${current.doc.id}:${currentKey}`} docId={current.doc.id} line={current.line} label={WHICH_LABEL[currentKey]} />
           </div>
         )}
         {sources.loading && refs.length <= 1 && <p className="text-xs text-ink-3">正在定位状态页与队列中的行…</p>}

@@ -4487,13 +4487,16 @@ An open page goes over to each new bundle by itself (koine/0.4/A00/T03 D4), and 
 - What the page loads first it asks for without a name, as the server has it. Once it has gone over to a bundle, it asks for whatever
   it loads later by the SHA-256 in that one's manifest (`src/data/read.ts`), so that all it holds is of one bundle. When the
   server no longer keeps that one, the page goes over to the one there is first.
-- Where anything fails the page stays as it was, and the mark of the refresh button says that there is newer data. It is tried
-  again after 5 and after 30 seconds, then when the next status comes or the page is in front again. In the background a page waits.
+- Where anything fails, or a file is not there within 120 seconds, the page stays as it was, and the mark of the refresh button
+  says that there is newer data. It is tried again after 5 and after 30 seconds, then when the next status comes or the page
+  is in front again. In the background a page waits. A file that could not be had is loaded again once the page has gone over,
+  for those who still want it.
 - A page whose own code is older than the server's (`stale`) does not go over, nor one at a server that does not name its bundle:
   the refresh button loads those anew.
-- So a page's data may change under any view. An effect that scrolls, or fits a graph to its frame, goes by what the reader opened
-  and not by the data; and what a module keeps of the bundle it keeps by the object it was made of (a `WeakMap`), as `useAtlas()`
-  gives another one after each change.
+- So a page's data may change under any view. An effect that scrolls, fits a graph to its frame or fills in a form goes by what the
+  reader opened and not by the data; and what a module keeps of the bundle it keeps by the object it was made of (a `WeakMap`),
+  as `useAtlas()` gives another one after each change. A text stays as it is drawn until React has made the new one in pieces
+  (`src/components/markdown/MarkdownView.tsx`), as all links and references of a long one are worked out anew.
 - The search's index is of one atlas (`src/data/search.ts`). When there is another, the index is given up with its worker,
   and a query that still waits is answered at once with the entities it names; the palette then has an index made of the new
   atlas, whose worker asks for the text by the names of the same bundle.
@@ -5015,8 +5018,8 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main`, its export `ledger` or a component repository changes and uploads what changed in it with a token, at most every
-10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
+whenever koine `main`, its export `ledger` or a component repository changes and uploads what changed in it with a token
+(`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.
 
 A second program on the Mac, the collector (`python3 -m atlas_sessions`), reports the Claude Code sessions there, the

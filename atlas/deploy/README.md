@@ -261,6 +261,10 @@ the new elements:
 - A file goes whole instead when the server has none to make it from, when its patch would be more than half of it, when it is not written as
   `JSON.stringify` writes it, and when a level of it has a key twice, one like a whole number or `__proto__`: an object of JavaScript
   does not keep those in their place, so a number would mean another element to a page.
+- A page does not work out the SHA-256 of what it has made, for which it would have to write the whole file. It holds the old one against
+  that of its file, checks that the numbers are in order, within the old file and as many as `count` says, and takes the new one from the
+  head. That the numbers mean the same elements as the bytes is up to the maker: one comparison gives both, and
+  `../ci/patches.ts` holds the files made by the numbers against the right ones, byte for byte, between real merges.
 
 ### GitHub's events
 

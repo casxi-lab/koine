@@ -19,6 +19,7 @@ const DATA = new URL('../public/data/', import.meta.url), DEPLOY = fileURLToPath
 const LONG = 'plans/krepi-target-scope.md'; // the longest document of the fixture bundle, in the shard d000
 const PLACE = '## 网络'; // about its middle
 const TASK = 'krepi/0.1/F00/T03';
+const PLAN = 'plans/krepi-0.1.md', SECTION = '## F00 工具链与检查门'; // the plan with that task's row, and the heading above it
 const sha256 = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
 /** The patches of files, as the pusher makes them; members of more than 2,000 bytes count as large, for the bundle is small. */
@@ -34,6 +35,9 @@ print(json.dumps([m and base64.b64encode(m).decode() for m in made]))
 `, DEPLOY], { input: JSON.stringify({ files, commits }), encoding: 'utf8', maxBuffer: 2 ** 26 });
   return (JSON.parse(out) as (string | null)[]).map(m => (m === null ? null : Buffer.from(m, 'base64')));
 }
+
+/** Puts lines into a document behind its line `place`; whatever is behind them moves. */
+type Insert = (id: string, place: string, lines: string[]) => void;
 
 /** The server of one page. */
 class Server {
@@ -67,18 +71,26 @@ class Server {
    * The next merge, `n`: every element names its commit, `change` is what it did besides, and LONG has two lines more, at
    * PLACE; from then on it is in the shard `shard`.
    */
-  merge(n: number, change: (core: Core) => void = () => {}, shard = 'd000') {
+  merge(n: number, change: (core: Core, insert: Insert) => void = () => {}, shard = 'd000') {
     const before = new Map(this.now), old = this.head, core = this.core();
+    const find = (id: string) => {
+      const doc = core.entities.find((e): e is Doc => e.id === id)!, file = `docs/${doc.contentShard}.json`;
+      return { doc, file, texts: JSON.parse(this.now.get(file)!) as Record<string, string> };
+    };
+    const insert: Insert = (id, place, more) => {
+      const { doc, file, texts } = find(id), lines = texts[id].split('\n'), at = lines.indexOf(place) + 1;
+      lines.splice(at, 0, ...more);
+      this.have(file, JSON.stringify({ ...texts, [id]: lines.join('\n') }));
+      for (const h of doc.headings ?? []) if (h.line > at) h.line += more.length;
+      for (const { src } of core.entities) if (src?.path === doc.path && src.line && src.line > at) src.line += more.length;
+    };
     this.head = `${n}`.repeat(40);
-    change(core);
-    const doc = core.entities.find((e): e is Doc => e.id === LONG)!, was = `docs/${doc.contentShard}.json`;
-    const { [LONG]: text, ...others } = JSON.parse(this.now.get(was)!) as Record<string, string>, lines = text.split('\n');
-    const place = lines.indexOf(PLACE) + 1;
-    lines.splice(place, 0, '', `第 ${n} 次合并加的一段。`);
-    for (const h of doc.headings ?? []) if (h.line > place) h.line += 2;
+    change(core, insert);
+    insert(LONG, PLACE, ['', `第 ${n} 次合并加的一段。`]);
+    const { doc, file, texts: { [LONG]: text, ...others } } = find(LONG);
     doc.contentShard = shard;
-    this.have(was, JSON.stringify(others));
-    this.have(`docs/${shard}.json`, JSON.stringify({ ...JSON.parse(this.now.get(`docs/${shard}.json`) ?? '{}') as object, [LONG]: lines.join('\n') }));
+    this.have(file, JSON.stringify(others));
+    this.have(`docs/${shard}.json`, JSON.stringify({ ...JSON.parse(this.now.get(`docs/${shard}.json`) ?? '{}') as object, [LONG]: text }));
     core.generatedAt = `2099-01-0${n}T00:00:00-08:00`;
     const made = JSON.parse(JSON.stringify(core).replaceAll(old, this.head)) as Core;
     this.have('core.json', JSON.stringify(made));
@@ -133,7 +145,7 @@ class Server {
   }
 }
 
-test('case 28: three times new data under a graph with a task selected: its panel, the selection and the view stay', async ({ page, isMobile }) => {
+test('case 28: three times new data under a graph with a task selected and moved out of sight: its panel, the selection and the view stay', async ({ page, isMobile }) => {
   const server = new Server(page);
   await server.open(`/graph?level=task&sel=${TASK}`);
   const canvas = page.locator('[data-testid="graph-canvas"][data-ready="1"]').first();
@@ -143,6 +155,12 @@ test('case 28: three times new data under a graph with a task selected: its pane
   await expect(panel.getByTestId('graph-open-entity')).toHaveAttribute('href', `/e/${TASK}`);
   await page.evaluate(`document.querySelector('[data-testid="graph-detail-task"]').kept = true`);
   const view = () => page.locator('.react-flow__viewport').first().getAttribute('style');
+  // Under the panel, or above the canvas on a phone, whose panel is at the bottom.
+  const opened = await view(), box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await (isMobile ? page.mouse.wheel(0, 600) : page.mouse.wheel(-600, 0));
+  await expect.poll(view).not.toBe(opened);
+  await quiet(page);
   const before = await view();
   server.since();
   for (const n of [1, 2, 3]) {
@@ -181,6 +199,76 @@ test('case 28: another ADR in the network of them: the view stays', async ({ pag
   await expect(page.locator('.react-flow__node')).toHaveCount(count + 1);
   await quiet(page);
   expect(await view()).toBe(before);
+});
+
+test('case 28: new data under the search: the hit the reader has gone to stays chosen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'by the keyboard');
+  const server = new Server(page);
+  await server.open('/tasks');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByTestId('palette-input').fill('F01/T00');
+  const hits = page.getByTestId('palette-item'), chosen = page.locator('[cmdk-item][data-selected="true"]');
+  await expect(hits.nth(1)).toBeVisible();
+  await expect(page.getByTestId('palette-text')).toHaveCount(0); // every text shard is in
+  await expect(chosen).toHaveAttribute('data-value', (await hits.first().getAttribute('data-value'))!);
+  const second = (await hits.nth(1).getAttribute('data-value'))!;
+  await page.keyboard.press('ArrowDown');
+  await expect(chosen).toHaveAttribute('data-value', second);
+  // A hit that comes before them, by which the new index is known.
+  server.merge(1, core => {
+    const task = core.entities.find((e): e is Task => e.id === TASK)!;
+    core.entities.unshift({ ...task, id: 'krepi/0.0/F01/T00', title: '新来的任务' } as Task);
+  });
+  await server.say();
+  await server.shown();
+  await expect(page.locator('[data-testid="palette-item"][data-value="krepi/0.0/F01/T00"]')).toBeVisible();
+  await expect(page.getByTestId('palette-text')).toHaveCount(0);
+  await quiet(page);
+  await expect(chosen).toHaveAttribute('data-value', second);
+  // Another query: the first one again.
+  await page.keyboard.press('Backspace');
+  await expect.poll(async () => await chosen.getAttribute('data-value') === await hits.first().getAttribute('data-value')).toBe(true);
+});
+
+test('case 28: new data under a form that is half filled in: what was typed stays', async ({ page }) => {
+  const server = new Server(page);
+  await server.open('/timeline');
+  await page.getByTestId('custom-trigger').click();
+  await page.getByTestId('custom-from').fill('2026-11-04');
+  await page.getByTestId('pr-from').fill('7');
+  server.merge(1);
+  await server.say();
+  await server.shown();
+  await quiet(page);
+  await expect(page.getByTestId('custom-from')).toHaveValue('2026-11-04');
+  await expect(page.getByTestId('pr-from')).toHaveValue('7');
+});
+
+test('case 28: new data under the plan row of a task: the view chosen and the place scrolled to stay', async ({ page }) => {
+  const server = new Server(page);
+  // Long enough to be scrolled in its box.
+  server.merge(9, (_, insert) => insert(PLAN, SECTION, Array.from({ length: 40 }, (_, i) => `\n说明的第 ${i + 1} 段。`).join('\n').split('\n')));
+  await server.open(`/e/${TASK}`);
+  const mode = page.getByRole('radiogroup', { name: '原文视图' }).first(), box = page.locator('[aria-label$="附近的原文"]').first();
+  await expect(mode.getByRole('radio', { name: '逐列' })).toBeChecked();
+  await mode.getByRole('radio', { name: '本节' }).click();
+  const at = () => box.evaluate('e => e.scrollTop') as Promise<number>;
+  await expect.poll(at).toBeGreaterThan(400); // its row, which is below the text put in
+  await box.evaluate('e => { e.scrollTop = 150; }');
+  for (const n of [1, 2]) {
+    server.merge(n, (_, insert) => insert(PLAN, '## 依赖链', ['', `第 ${n} 次合并加在后面的。`]));
+    await server.say();
+    await server.shown();
+    await quiet(page);
+    expect(await at()).toBe(150);
+  }
+  // And with lines put in before the row, which is another line then.
+  server.merge(3, (_, insert) => insert(PLAN, '## 里程碑', ['', '第 3 次合并加在前面的。']));
+  await server.say();
+  await server.shown();
+  await quiet(page);
+  await expect(mode.getByRole('radio', { name: '本节' })).toBeChecked();
+  expect(await at()).toBe(150);
 });
 
 test('case 28: three times new data under a document: its text is the new one, and the page stays where it was scrolled to', async ({ page }) => {

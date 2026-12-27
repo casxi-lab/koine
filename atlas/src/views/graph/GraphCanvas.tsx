@@ -395,12 +395,17 @@ function CanvasInner(p: GraphCanvasProps) {
     if (p.reveal) centreOnRef.current(p.reveal.id, reduce ? 0 : 450);
   }, [p.reveal, reduce]);
 
+  // The two below do so once for a selection and what covers it: not again for a new layout, which new data brings too.
+  const slid = useRef('');
+  const under = selected ? `${selected} ${p.drawer} ${p.rightInset}` : '';
   // A node selected under the phone drawer (low snap point) slides into the part of the canvas above it.
   useEffect(() => {
     const el = wrapRef.current;
+    if (!selected) slid.current = '';
     if (!selected || !el || !ready || !p.drawer) return;
     const b = layout.nodes.get(selected);
-    if (!b) return;
+    if (!b || slid.current === under) return;
+    slid.current = under;
     const rect = el.getBoundingClientRect();
     const visibleBottom = Math.min(el.clientHeight, window.innerHeight * (1 - p.drawer) - rect.top);
     const vp = rf.getViewport();
@@ -409,18 +414,19 @@ function CanvasInner(p: GraphCanvasProps) {
     if (bottom <= visibleBottom - 12 && top >= 8) return;
     const y = Math.max(visibleBottom, 120) / 2 - (b.y + b.height / 2) * vp.zoom;
     void rf.setViewport({ x: vp.x, y, zoom: vp.zoom }, { duration: reduce ? 0 : 300 });
-  }, [selected, p.drawer, ready, layout, rf, reduce]);
+  }, [selected, under, p.drawer, ready, layout, rf, reduce]);
 
   // A node selected under the detail panel slides into the visible part of the canvas.
   useEffect(() => {
     const el = wrapRef.current;
     if (!selected || !el || !ready || !p.rightInset) return;
     const b = layout.nodes.get(selected);
-    if (!b) return;
+    if (!b || slid.current === under) return;
+    slid.current = under;
     const vp = rf.getViewport();
     const right = (b.x + b.width) * vp.zoom + vp.x;
     if (right > el.clientWidth - p.rightInset - 16) centreOnRef.current(selected, reduce ? 0 : 350);
-  }, [selected, p.rightInset, ready, layout, rf, reduce]);
+  }, [selected, under, p.rightInset, ready, layout, rf, reduce]);
 
   const minimapColor = useCallback((n: Node) => {
     const g = (n.data as { g: GNode }).g;

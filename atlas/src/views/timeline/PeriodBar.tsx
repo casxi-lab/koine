@@ -295,7 +295,9 @@ function CustomPicker({
       setPa(String(period.prs.a));
       setPb(String(period.prs.b));
     }
-  }, [open, period]);
+    // Only when it opens: new data gives another `period`, and what the reader has typed stays.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   const custom = !period.preset && !period.since;
   const prA = useMemo(() => prs.find(p => p.number >= Number(pa)), [prs, pa]);
   const prB = useMemo(() => [...prs].reverse().find(p => p.number <= Number(pb)), [prs, pb]);

@@ -16,6 +16,8 @@ interface DataModule {
   atlasResource: { get(): { value?: Atlas }; load(): Promise<Atlas> };
   update: { start(by: object): void; follow(served: object): void };
 }
+interface Answer { index?: SearchIndex; query: string; frozen: boolean; hits: unknown[] }
+interface PaletteModule { answerOf(last: Answer, index: SearchIndex | undefined): Answer; warmSearch(atlas: Atlas, text?: boolean): Promise<SearchIndex> }
 // Variables, as in bundle-session.test.ts.
 const SEARCH = '../../src/data/search.ts', PALETTE = '../../src/components/CommandPalette.tsx', DATA = '../../src/data/index.ts';
 
@@ -106,7 +108,7 @@ describe('case 20: new data in the page', () => {
       return searchParams.has('from') ? new Response(null, { status: 404 }) : new Response(text, { headers: { etag: `W/"${sha256(text)}"` } });
     });
     const { atlasResource, update } = (await import(DATA)) as DataModule;
-    const { warmSearch } = (await import(PALETTE)) as { warmSearch(atlas: Atlas, text?: boolean): Promise<SearchIndex> };
+    const { answerOf, warmSearch } = (await import(PALETTE)) as PaletteModule;
     update.start({ stale: () => false, visible: { get: () => true, subscribe: () => () => {} } });
     const next = async () => {
       made++;
@@ -114,7 +116,7 @@ describe('case 20: new data in the page', () => {
       await vi.waitFor(() => expect(atlasResource.get().value?.core.generatedAt).toBe(`t${made}`), 5000);
       return { atlas: atlasResource.get().value!, named: { 'search.json': sha256(files()['search.json']), 'docs/search-koine-0-4.json': sha256(files()['docs/search-koine-0-4.json']) } };
     };
-    return { atlas: await atlasResource.load(), atlasResource, warmSearch, next };
+    return { atlas: await atlasResource.load(), atlasResource, answerOf, warmSearch, next };
   }
 
   it('the text was loaded: the old worker is ended, and the new index loads the text of the same bundle', async () => {
@@ -134,11 +136,16 @@ describe('case 20: new data in the page', () => {
     expect(workers[1].types()).toEqual(['build', 'text', 'search']);
   });
 
-  it('nothing keeps the old data or its index', async () => {
-    const { atlasResource, warmSearch, next } = await page();
+  it('nothing keeps the old data or its index, a palette that has shown an answer of it neither', async () => {
+    const { atlasResource, answerOf, warmSearch, next } = await page();
     const old = [new WeakRef(atlasResource.get().value!), new WeakRef(await warmSearch(atlasResource.get().value!, true))];
     void (await warmSearch(atlasResource.get().value!)).search('T03');
-    await warmSearch((await next()).atlas);
+    let answer: Answer = { index: await warmSearch(atlasResource.get().value!), query: 'T03', frozen: false, hits: [] };
+    const { hits } = answer;
+    answer = answerOf(answer, await warmSearch((await next()).atlas));
+    // The hits stay on screen, as those of no query, until the new index has answered.
+    expect([answer.query, answer.hits === hits, answerOf(answer, answer.index) === answer]).toEqual(['', true, true]);
+    expect(answerOf(answer, undefined)).toEqual({ query: '', frozen: false, hits: [] });
     workers.shift();
     setFlagsFromString('--expose-gc');
     const collect = runInNewContext('gc') as () => void;

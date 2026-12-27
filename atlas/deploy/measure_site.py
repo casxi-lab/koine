@@ -18,9 +18,12 @@ packs and uploads it, the page is told of it and goes over to it. The time ends 
 
 Every merge counts, also one for which the generator reads everything, and a bundle with errors does. What is not in the times:
 the way from the merge to the delivery, which is GitHub's; waiting for an update that is under way, as each begins when the last
-one is over; and what a real fetch downloads, as the merges are in the mirror already. How far apart the merges really were is
-printed. With `--image` the server is that image in a container with half a processor and 512 MiB (measure_upload.py), so that
-the upload and the switch are timed there.
+one is over; what a real fetch downloads, as the merges are in the mirror already; the looks by the clock, the ledger's review
+and the daily reading of everything, which there are none of here; and memory that was given away: the generator's is still in
+place some seconds after a bundle, where minutes pass between two merges on main and what was swapped out is read back first.
+How far apart the merges really were is printed. The first is delivered once the lock is free after the start, in which
+everything is read; where everything is read later on, that and what is waited for after it count. With `--image` the server is
+that image in a container with half a processor and 512 MiB (measure_upload.py), so that the upload and the switch are timed there.
 
 The parts of the way: wake, from just before the delivery to the start of the fetch, with the seconds the pusher leaves the lock
 free after its last turn; fetch; make, until the bundle is in place; pack, until the first request with files is sent: the check
@@ -163,6 +166,8 @@ class Replay(Driver):
         self.board.open(self.server.pages)
         before = p.merges[0][1]
         yield from self.shown(before)
+        while self.clock() < self.free_at:
+            yield
         print("\t".join(COLUMNS), file=self.out, flush=True)
         for n, (commit, _, at) in enumerate(p.merges, 1):
             until = self.clock() + rng.uniform(*GAP)

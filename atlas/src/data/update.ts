@@ -7,8 +7,9 @@
 //   than its files. Once it has gone over to a bundle, it asks for whatever it loads later by the names of that one.
 // - One bundle is taken at a time. When another comes meanwhile, the page goes over to the one it has begun with, which is whole,
 //   and then looks again.
-// - Where anything fails, all stays as it was, and the refresh button says that there is newer data (src/shell/RefreshButton.tsx).
-//   It is tried again after AGAIN, and then when the next status comes or the page is in front again.
+// - Where anything fails, or has no answer within LIMIT, all stays as it was, and the refresh button says that there is newer
+//   data (src/shell/RefreshButton.tsx). It is tried again after AGAIN, and then when the next status comes or the page is in
+//   front again. A file that could not be had is loaded again once the page has gone over.
 // - A page whose own code is older than the server's does not go over: the new data may need the new code. Nor does one before a
 //   server that does not name its bundle, an older one. The refresh button loads those anew. The channel says both in one answer,
 //   the server's version and its status; GET /api/status says the status alone, so it is not followed here.
@@ -24,8 +25,13 @@ import { readFile, type Fetch, type Read } from './read';
 export const STEPS = 32;
 /** Seconds until the next try after one, two failures in a row; then the page waits for the next status. */
 export const AGAIN = [5, 30] as const;
-/** Seconds a reader waits for a file that the server no longer has, until the page has gone over to the bundle there is. */
-export const SOON = 15;
+/** Seconds a reader waits for a file that the server no longer has, until the page is on its way to the bundle there is. */
+const SOON = 15;
+/**
+ * Seconds until a file on the way to another bundle is given up, or no later bundle would be taken while one request has no
+ * answer. A slow network gets all of core.json in it, some 6 MB compressed, at 0.4 Mbit/s.
+ */
+const LIMIT = 120;
 /** Milliseconds of work at a time, between which the page can answer to its reader. */
 const SLICE = 10;
 
@@ -42,7 +48,8 @@ export interface UpdateOptions {
   made(): string | undefined;
   /**
    * Put these contents in the place of those held, all in one step; the call that is returned tells those who draw them. Throws
-   * when they are no data the page can show, and nothing is changed then.
+   * when they are no data the page can show, and nothing is changed then. A file that could not be had is loaded again for
+   * those who still want it.
    */
   show(contents: ReadonlyMap<string, Content>, files: Files): () => void;
   /** The error for a reader who waits for a file that cannot be had. `named`: the content of the bundle shown was asked for. */
@@ -86,6 +93,8 @@ export function createUpdate(o: UpdateOptions): Update {
   /** The bundle the page has gone over to: the SHA-256 of its manifest, and its files. */
   let shown: { manifest: string; files: Files } | undefined;
   let busy = false;
+  /** The try to go over that is being made; it never rejects. */
+  let going: Promise<void> | undefined;
   const waiting: (() => void)[] = []; // who waits until the page has gone over
 
   const newer = (): boolean => {
@@ -105,10 +114,26 @@ export function createUpdate(o: UpdateOptions): Update {
     }
   }
 
-  /** The patch of a file from the content `from` on, or undefined. */
-  async function patch(file: string, from: string): Promise<Uint8Array | undefined> {
+  /** What `ask` gives, or undefined after LIMIT; its request is then ended. */
+  async function inTime<T>(ask: (signal: AbortSignal) => Promise<T>): Promise<T | undefined> {
+    const request = new AbortController(), clock = new AbortController();
     try {
-      const res = await o.fetch(`${o.base}${file}?from=${from}`, { redirect: 'manual', cache: 'no-store' });
+      return await Promise.race([ask(request.signal), o.wait(LIMIT * 1000, clock.signal).then(() => undefined)]);
+    } finally {
+      request.abort();
+      clock.abort();
+    }
+  }
+  /** The content `want` of a file, or undefined. */
+  async function named(file: string, want: string): Promise<Content | undefined> {
+    const read = await inTime(signal => readFile(o.fetch, o.base + file, want, signal));
+    return read?.kind === 'content' ? read : undefined;
+  }
+
+  /** The patch of a file from the content `from` on, or undefined. */
+  async function patch(file: string, from: string, signal: AbortSignal): Promise<Uint8Array | undefined> {
+    try {
+      const res = await o.fetch(`${o.base}${file}?from=${from}`, { redirect: 'manual', cache: 'no-store', signal });
       // An older server gives the whole file here, which is JSON.
       if (res.ok && res.headers.get('content-type') === 'application/octet-stream') return new Uint8Array(await res.arrayBuffer());
       void res.body?.cancel();
@@ -122,7 +147,7 @@ export function createUpdate(o: UpdateOptions): Update {
   async function bring(file: string, had: Content, want: string): Promise<Content | undefined> {
     let at = had;
     for (let n = 0; n < STEPS && at.sha256 !== undefined; n++) {
-      const bytes = await patch(file, at.sha256);
+      const from = at.sha256, bytes = await inTime(signal => patch(file, from, signal));
       if (!bytes) break;
       try {
         at = await unhurried(applyPatch(bytes, file, at));
@@ -131,15 +156,13 @@ export function createUpdate(o: UpdateOptions): Update {
       }
       if (at.sha256 === want) return at;
     }
-    const read = await readFile(o.fetch, o.base + file, want);
-    return read.kind === 'content' ? read : undefined;
+    return named(file, want);
   }
 
-  /** Go over to the bundle `manifest`; false when the page is still at what it was. */
-  async function goOver(manifest: string): Promise<boolean> {
-    const read = await readFile(o.fetch, `${o.base}manifest.json`, manifest);
-    const files = read.kind === 'content' ? filesOf(read.value) : undefined;
-    if (!files) return false;
+  /** Go over to the bundle `manifest`, where that can be done. */
+  async function goOver(manifest: string): Promise<void> {
+    const files = filesOf((await named('manifest.json', manifest))?.value);
+    if (!files) return;
     const ready = new Map<string, Content>();
     const behind = () => [...o.held()].flatMap(([file, held]) => {
       const at = ready.get(file) ?? held, want = files.get(file);
@@ -149,37 +172,38 @@ export function createUpdate(o: UpdateOptions): Update {
     for (let left = behind(); left.length > 0; left = behind()) {
       for (const { file, at, want } of left) {
         const got = await bring(file, at, want);
-        if (!got) return false;
+        if (!got) return;
         ready.set(file, got);
       }
     }
-    if (by!.stale()) return false;
+    if (by!.stale()) return;
     // From here on nothing is waited for.
-    let tell: () => void;
-    try {
-      tell = o.show(ready, files);
-    } catch {
-      return false;
-    }
+    const tell = o.show(ready, files);
     shown = { manifest, files };
-    tell();
     for (const done of waiting.splice(0)) done();
-    return true;
+    tell();
   }
 
   /** Go over to the server's bundle, if it is another, and to the one that came meanwhile. */
   async function look(): Promise<void> {
     if (busy) return;
     busy = true;
-    for (let failures = 0; newer();) {
-      if (await goOver(served!.manifest!)) {
-        failures = 0;
-        continue;
+    try {
+      for (let failures = 0; newer();) {
+        const manifest = served!.manifest!;
+        // Whatever is thrown on the way, by who draws the new data too: what counts is where the page is then.
+        await (going = goOver(manifest).catch((e: unknown) => console.error(e)));
+        going = undefined;
+        if (shown?.manifest === manifest) {
+          failures = 0;
+          continue;
+        }
+        if (failures === AGAIN.length) break;
+        await o.wait(AGAIN[failures++] * 1000, never);
       }
-      if (failures === AGAIN.length) break;
-      await o.wait(AGAIN[failures++] * 1000, never);
+    } finally {
+      busy = false;
     }
-    busy = false;
   }
 
   return {
@@ -204,6 +228,7 @@ export function createUpdate(o: UpdateOptions): Update {
           // The server no longer has the bundle shown: the page goes over to the one there is first.
           void look();
           await Promise.race([new Promise<void>(done => waiting.push(done)), o.wait(SOON * 1000, never)]);
+          if (shown === at) await going;
           if (shown !== at) continue;
         }
         throw o.lost(file, read, at !== undefined);

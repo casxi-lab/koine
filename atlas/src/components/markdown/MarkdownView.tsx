@@ -21,7 +21,7 @@
 
 import 'katex/dist/katex.min.css';
 import './markdown.css';
-import { memo, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import { Link, useLocation } from 'react-router';
 import rehypeKatex from 'rehype-katex';
@@ -251,11 +251,18 @@ export const MarkdownView = memo(function MarkdownView({
     return () => cancelAnimationFrame(raf);
   }, [shouldScroll, hlKey, docPath, atlas]);
 
-  const md: ReactNode = (
-    <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
-      {body}
-    </Markdown>
-  );
+  const latest = useMemo(() => ({
+    atlas, of: `${docPath} ${hlKey}`,
+    md: (
+      <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+        {body}
+      </Markdown>
+    ),
+  }), [atlas, docPath, hlKey, remarkPlugins, rehypePlugins, components, body]);
+  // Each new data gives all links and references anew, in a long document hundreds of milliseconds of work: what the reader has
+  // in front of them stays until React has made that in pieces. What the reader opens is drawn at once.
+  const last = useDeferredValue(latest);
+  const md: ReactNode = last.atlas !== atlas && last.of === latest.of ? last.md : latest.md;
   if (inline) {
     return (
       <span ref={ref as unknown as React.Ref<HTMLSpanElement>} className={cn('md md-inline', className)}>

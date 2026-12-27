@@ -1345,9 +1345,11 @@ class MeasureTest(ResidentTest):
         self.p, self.out = self.pusher_with(Local)
         with open(out, "w") as rows, mock.patch.object(measure_site, "GAP", (0.1, 0.2)):
             driver = measure_site.Replay(self.p, SimpleNamespace(seed=1, out=out), rows, SimpleNamespace(pages="http://pages"), board, "secret")
-            driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 2
+            driver.FREE, driver.TICK, driver.pressure = 0.5, 0.01, lambda: 2
 
             def deliver(before, commit, at):
+                # The first once the lock is free after the start; what is left free after the others counts.
+                self.assertEqual(driver.clock() >= driver.free_at, not delivered)
                 delivered.append((before, commit))
                 driver.bell.ring("casxi-build", driver.clock())
 

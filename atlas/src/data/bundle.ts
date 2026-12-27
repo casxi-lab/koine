@@ -137,13 +137,16 @@ interface Part {
   valueOf(raw: unknown): unknown;
   /** Hold a content, and the value made of it, in the place of the last; the call that is returned tells those who draw it. */
   put(content: Content, value: unknown): () => void;
+  /** After a load that failed: as if nobody had asked for it yet, but for those who still want it, for whom it is loaded. */
+  retry(): void;
 }
 const parts = new Map<string, Part>();
 const WHOLE = 'core.json', LITTLE = 'docs/board.json';
 
-/** The files the page holds; not the little a phone began with once the whole is there, which nobody sees any more. */
-const held = () => new Map([...parts].flatMap(([file, { content }]) => (
-  content && !(file === LITTLE && parts.get(WHOLE)?.content) ? [[file, content] as const] : [])));
+/** The files asked for; not the little a phone began with once the whole is there, which nobody sees any more. */
+const used = () => [...parts].filter(([file]) => !(file === LITTLE && parts.get(WHOLE)?.content));
+/** The files the page holds. */
+const held = () => new Map(used().flatMap(([file, { content }]) => (content ? [[file, content] as const] : [])));
 
 /** The site's bundle as it changes on the server. */
 export const update = createUpdate({
@@ -160,7 +163,10 @@ export const update = createUpdate({
       return { part, content, value: part.valueOf(content.value) };
     });
     const tell = next.map(({ part, content, value }) => part.put(content, value));
-    return () => tell.forEach(t => t());
+    return () => {
+      tell.forEach(t => t());
+      for (const [, part] of used()) part.retry();
+    };
   },
   lost,
   wait: timer,
@@ -181,9 +187,15 @@ export function bundleFile<T>(file: string, valueOf: (raw: unknown) => T, again 
       promise = Promise.resolve(value as T);
       return emit;
     },
+    retry() {
+      if (state.status !== 'error') return;
+      state = { status: 'idle' };
+      promise = undefined;
+      if (listeners.size > 0) void resource.load();
+    },
   };
   parts.set(file, part);
-  return {
+  const resource: Resource<T> = {
     get: () => state,
     load() {
       if (!promise) {
@@ -207,6 +219,7 @@ export function bundleFile<T>(file: string, valueOf: (raw: unknown) => T, again 
       return () => listeners.delete(cb);
     },
   };
+  return resource;
 }
 
 /** core.json, or the little of it in docs/board.json, with its indexes. */

@@ -10,8 +10,8 @@
 // every query runs again as each shard arrives. On touch devices the index exists only while the
 // palette is open (searchStaysWarm).
 //
-// Keyboard: the highlight moves to the first item whenever the list changes (cmdk would keep an
-// item of an earlier query that is still listed), and Enter typed before the results of the
+// Keyboard: with each query the highlight goes to the first item (cmdk would keep an item of an
+// earlier query that is still listed), and Enter typed before the results of the
 // current query arrive opens their top hit once they do; on the toggle, Enter presses it. Text typed
 // after ⌘K before this input had focus waits in the shell's typeahead (src/shell/typeahead.ts); the
 // input takes it over when it takes focus, caret at the end, never selected, so the next key appends.
@@ -117,15 +117,28 @@ function useTextState(index: SearchIndex | undefined): TextState | undefined {
 // One empty list, so the highlight (which compares lists by identity) does not reset every render.
 const NO_HITS: SearchHit[] = [];
 
+interface Answer { index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }
+const NONE: Answer = { query: '', frozen: false, hits: NO_HITS };
+/**
+ * What stays of the last answer when the palette has `index`: of another one the hits, until this one has answered too, and nothing
+ * while there is none. Never that other one, which holds the data it was made of.
+ */
+export function answerOf(last: Answer, index: SearchIndex | undefined): Answer {
+  if (!last.index || last.index === index) return last;
+  return index ? { ...NONE, index, hits: last.hits } : NONE;
+}
+
 /**
  * Hits of the latest query (with frozen and archived documents when `frozen`), asked again whenever
  * `text` changes (a text shard arrived); results of superseded queries are dropped, and the previous
  * hits stay on screen until the new ones arrive (`settled` is false meanwhile, but not while only
- * the text changed). Hits of another index (one released when the palette closed on a touch device)
- * are never shown.
+ * the text changed), also those of the index of the data before. None are shown without an index
+ * (released when the palette closed on a touch device).
  */
 function useHits(index: SearchIndex | undefined, query: string, frozen: boolean, text: TextState | undefined): { hits: SearchHit[]; settled: boolean } {
-  const [result, setResult] = useState<{ index?: SearchIndex; query: string; frozen: boolean; hits: SearchHit[] }>({ query: '', frozen: false, hits: [] });
+  const [last, setResult] = useState(NONE);
+  const result = answerOf(last, index);
+  if (result !== last) setResult(result);
   const q = query.trim();
   useEffect(() => {
     if (!index || !q) return;
@@ -187,12 +200,17 @@ export default function CommandPalette() {
   const groups = useMemo(() => groupHits(hits), [hits]);
   const q = query.trim();
 
-  // The highlighted item (cmdk value). It goes back to the first item whenever the list changes.
+  // The highlighted item (cmdk value): the first, until the reader goes to another. That one stays where the list changes without
+  // them, by a text shard or new data, while it is in it; when they ask for something else, it is the first again.
   const recentShown = useMemo(() => recent.filter(id => atlas.get(id)), [recent, atlas]);
   const firstValue = q ? (hits[0]?.id ?? '') : recentShown.length ? `recent:${recentShown[0]}` : `page:${NAV[0]?.to ?? '/'}`;
-  const listKey = q ? hits : recentShown;
-  const [highlight, setHighlight] = useState({ list: listKey as unknown, value: firstValue });
-  if (highlight.list !== listKey) setHighlight({ list: listKey, value: firstValue });
+  const list: unknown = q ? hits : recentShown, asked = `${open} ${frozen} ${q}`;
+  const [highlight, setHighlight] = useState({ list, asked, value: firstValue, first: firstValue });
+  if (settled && (highlight.list !== list || highlight.asked !== asked)) {
+    const { value } = highlight, chosen = highlight.asked === asked && value !== highlight.first;
+    const there = q ? groups.some(g => g.hits.some(h => h.id === value)) : value.startsWith('page:') || recentShown.some(id => value === `recent:${id}`);
+    setHighlight({ list, asked, value: chosen && there ? value : firstValue, first: firstValue });
+  }
 
   const go = (to: string, id?: string) => {
     setOpen(false);
