@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
-import { notesOf, sessionsOf, timesOf, usageLevel, usageNow, usageWhy, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { notesOf, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { formatTime } from '../../src/lib/format.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { core, event, live, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
+import { core, event, live, NOW, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
 import { asks, session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
@@ -261,20 +261,32 @@ describe('what the page shows', () => {
     expect(status({ status: 'none', state: 'working' })).toBe('没有读数');
   });
 
-  it('an account that could not be read, and one without a reading of its usage', () => {
-    expect(view.unread).toEqual(['账号 3']);
-    const four = view.accounts.find(a => a.name === '账号 4')!;
-    expect([four.week, usageWhy(four)]).toEqual([null, '这个账号的登录过期了']);
-    expect([79, 80, 94.9, 95].map(usageLevel)).toEqual(['fine', 'short', 'short', 'gone']);
+  it('for how long, where the report says since when', () => {
+    const text = (status: SessionRow['status'], since?: string) => statusText({ status, since }, NOW);
+    expect([text('忙', '2026-12-24T11:49:00Z'), text('忙', '2026-12-24T12:00:00Z'), text('忙', '2026-12-24T12:00:01Z'), text('空闲', '2026-12-22T11:00:00Z')]).toEqual(['忙 12 分钟', '忙 1 分钟', '忙 不到 1 分钟', '空闲 2 天']);
+    expect([text('忙'), text('没有读数', '2026-12-24T11:48:00Z')]).toEqual(['忙', '没有读数']);
   });
 
-  it('a reading of the usage older than 15 minutes is none, whatever has kept it', () => {
-    const [one, , , four] = view.accounts;
-    const at = (minutes: number) => usageNow(one, Date.parse(one.usageAt!) + minutes * 60_000);
-    expect(at(15)).toBe(one);
-    expect(at(15.1)).toEqual({ ...one, week: null, resets: null, usageWhy: 'old' });
-    const expired = { ...four, usageAt: one.usageAt };
-    expect(usageNow(expired, Infinity)).toBe(expired); // it keeps its own reason
+  it('an account with its short name, wherever it is named; one without has its number alone', () => {
+    const short: Record<string, string> = { '账号 1': 'alpha', '账号 3': 'north-2' };
+    const v = sessionsOf(atlas, withTopic({ ...topic, accounts: topic.accounts.map(a => ({ ...a, short: short[a.name] ?? null })) }));
+    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha']);
+    expect([v.unread, notesOf(v)]).toEqual([['账号 3 · north-2'], ['账号 3 · north-2 的会话现在读不到，下面不全。']]);
+    // What an address names a session by does not have it.
+    expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
+    expect(view.unread).toEqual(['账号 3']);
+  });
+
+  it('how far its task is, by the row of the board', () => {
+    const step = (name: string, o: Partial<BoardLive> = {}) => {
+      const l = withTopic({ ...topic, sessions: [session(name)] }, o), v = sessionsOf(atlas, l), s = stepOf(atlas, l, [...v.yours, ...v.others][0]);
+      return s && [s.text, ...s.pulls.map(p => p.label)];
+    };
+    expect(step('Koine 0.4 A01/T01')).toEqual(['第 2/2 批 · 第 2 轮审查', 'koine#1843']);
+    expect(step('Koine 0.4 A01/T03')).toEqual(['台账里没有在做']); // not begun
+    expect(step('Kosmo 0.1 F00/T00')).toEqual(['还没有接入台账']);
+    expect(step('Koine 0.4 A01/T01', { projection: null, spec: null, recent: null })).toEqual(['台账没有读数']);
+    expect(['Koine 0.4 A00/T00', 'Koine 0.4', '整理笔记'].map(n => step(n))).toEqual([undefined, undefined, undefined]); // closed; no task
   });
 });
 

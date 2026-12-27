@@ -77,7 +77,7 @@ const OBSERVE = `(() => {
   const look = () => {
     const at = Date.now();
     for (const e of document.querySelectorAll('[data-session]')) {
-      const key = e.getAttribute('data-session'), status = e.querySelector('[data-cell="status"]')?.textContent.trim();
+      const key = e.getAttribute('data-session'), status = e.querySelector('[data-cell="status"]')?.textContent.trim().split(' ')[0]; // 忙 12 分钟
       if (last.get(key) !== status) { last.set(key, status); shown.push({ key, status, at }); }
     }
   };

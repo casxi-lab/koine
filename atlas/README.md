@@ -4828,9 +4828,9 @@ Tests: `tests/site/open-pulls.test.ts` (each cell and the order, on the two samp
 
 ### The page of sessions and usage
 
-`/sessions` (会话与用量, koine/0.4/A03/T00) shows the Claude sessions on the Mac as they are now: those that wait for the
-owner first, then the others, how much of each account's weekly window is used, and whether the machine has room.
-It reads the topic `sessions` of [the live channel](#the-live-channel), which a program on the Mac fills
+`/sessions` (会话与用量, koine/0.4/A03/T00) shows the Claude sessions on the Mac as they are now, those that wait for the
+owner first, how long the accounts' weekly quotas last, and whether the machine has room; how it is laid out and what of the
+quotas is worked out is in [docs/design.md](docs/design.md#the-page-会话与用量) (koine/0.4/A01/T03). It reads the topic `sessions` of [the live channel](#the-live-channel), which a program on the Mac fills
 ([deploy/README.md](deploy/README.md#collector)), and the ledger's projection; nothing on it can be acted on but the links to the app.
 
 - **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
@@ -4844,8 +4844,9 @@ It reads the topic `sessions` of [the live channel](#the-live-channel), which a 
   often the session has changed since; where the last 500 events do not go back that far, `等了 9 小时以上` from the first of
   them. It is counted on while the Mac is silent: the ledger is still read then. Otherwise since the session is in its state.
 - **Not read is not zero.** Without the topic, before the first report, after 90 seconds of silence, while the page is cut
-  off, for an account that did not answer, a window or the heavy jobs without a reading, the page says so, and from
-  when what it still shows is. A reading of the usage that is 15 minutes old by the page's own clock is none any more.
+  off, for an account that did not answer, a quota or the heavy jobs without a reading, the page says so, and from
+  when what it still shows is. A reading of the usage that is more than 15 minutes old by the page's own clock is none any more.
+- **For how long** a session is busy or idle stands beside the word (`忙 12 分钟`, on the board too), where its file on the Mac says since when.
 
 `npm run -s sessions:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`scripts/sessions-bench.ts`,
 after `npm run build`, through the heavy-jobs lock) reads how long a change of a session's state takes to reach the page: a
@@ -4853,7 +4854,9 @@ server without a ledger, the collector, four invented accounts whose `claude` is
 headless Chromium. It prints p50, p95 and the maximum (also `<dir>/sessions-bench.json`, with every change).
 
 Tests: `tests/site/sessions.test.ts` (each rule, the order, what is missing; on `tests/fixtures/sessions/sample.ts` over the
-ledger of `tests/fixtures/board/sample.ts`) and `e2e/sessions.spec.ts` (the page at both sizes, a change without a reload).
+ledger of `tests/fixtures/board/sample.ts`), `tests/shared/forecast.test.ts` (the rules of the quotas, a case for each row of their
+list), `tests/site/usage.test.ts` (their sentences and the chart, over a report of the older collector and one of the new) and
+`e2e/sessions.spec.ts` (the page at both sizes, the readout, a change without a reload).
 
 ### Shadow comparison
 
