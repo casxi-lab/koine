@@ -3,13 +3,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
-import { notesOf, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { accountName, notesOf, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { formatTime } from '../../src/lib/format.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, live, NOW, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
-import { asks, session, topic } from '../fixtures/sessions/sample.ts';
+import { asks, session, tied, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const withTopic = (t: SessionsTopic | undefined, o: Partial<BoardLive> = {}, more: EventDraft[] = []) => {
@@ -270,8 +270,10 @@ describe('what the page shows', () => {
   it('an account with its short name, wherever it is named; one without has its number alone', () => {
     const short: Record<string, string> = { '账号 1': 'alpha', '账号 3': 'north-2' };
     const v = sessionsOf(atlas, withTopic({ ...topic, accounts: topic.accounts.map(a => ({ ...a, short: short[a.name] ?? null })) }));
-    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha']);
-    expect([v.unread, notesOf(v)]).toEqual([['账号 3 · north-2'], ['账号 3 · north-2 的会话现在读不到，下面不全。']]);
+    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha'].map(tied));
+    expect([v.unread, notesOf(v)]).toEqual([[tied('账号 3 · north-2')], [tied('账号 3 · north-2 的会话现在读不到，下面不全。')]]);
+    // No line ends within it, also after the hyphen.
+    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'x-ray' }), accountName({ name: '账号 3' })]).toEqual(['账号\u00a03\u00a0·\u00a0north-2', '账号\u00a03\u00a0·\u00a0x-\u2060ray', '账号 3']);
     // What an address names a session by does not have it.
     expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
     expect(view.unread).toEqual(['账号 3']);

@@ -150,8 +150,9 @@ export interface SessionsView {
 
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
-/** An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. */
-export const accountName = ({ name, short }: { name: string; short?: string | null }): string => (short ? `${name} · ${short}` : name);
+/** An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. No line ends between the number and the short name, nor within it. */
+export const accountName = ({ name, short }: { name: string; short?: string | null }): string =>
+  (short ? `${name} · ${short}`.replaceAll(' ', '\u00a0').replace(/-(?=[A-Za-z])/g, '-\u2060') : name);
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';

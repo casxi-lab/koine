@@ -76,3 +76,6 @@ export function published(version: 1 | 2, now?: number): Extract<SessionsTopic, 
     (typeof x === 'string' && TIME.test(x) ? `${new Date(Date.parse(x) + by).toISOString().slice(0, x.length - 1)}Z` : x));
   return { state: 'ok', ...parts };
 }
+
+/** A text as the page has it: no line ends within `账号 1 · alpha`. */
+export const tied = (text: string): string => text.replace(/(?<=\d) · (?=[a-z])/g, '\u00a0·\u00a0').replace(/(?<=账号|Antigravity) (?=\d\u00a0)/g, '\u00a0');

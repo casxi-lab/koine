@@ -154,11 +154,11 @@ function fiveText({ five, fiveResets }: GroupReading, now: number): string {
   return `5 小时额度：${{ unused: '没有在用', reset: '刚重置，等新读数', near: `接近上限，${used}`, lasts: used }[fiveOf(five, resets, now)]}`;
 }
 
-/** The whole group in a line: `1 个几乎用完，1 个约明天 14:15 用完，2 个够用到重置`. */
+/** The whole group in a line: `1 个几乎用完，1 个约明天 14:15 用完，2 个够用到重置`; those that run out in the order in which they do. */
 export function groupText({ lines }: Group, now: number): string {
   const of = (state: State) => lines.filter(l => l.f.state === state);
   const said = ([['unread', '没有读数'], ['gone', '几乎用完'], ['runs-out', ''], ['near', '接近上限'], ['lasts', '够用到重置'], ['new', '还说不准'], ['reset', '刚重置'], ['unused', '没有在用'], ['signed-out', '没有登录']] as const)
-    .flatMap(([state, word]) => (state === 'runs-out' ? of(state).map(l => `1 个${lead(l.f.day!, now)}`) : of(state).length > 0 ? [`${of(state).length} 个${word}`] : []));
+    .flatMap(([state, word]) => (state === 'runs-out' ? of(state).sort((a, b) => a.f.day!.out! - b.f.day!.out!).map(l => `1 个${lead(l.f.day!, now)}`) : of(state).length > 0 ? [`${of(state).length} 个${word}`] : []));
   return said.join('，') || (lines.length === 0 ? '没有读数' : '');
 }
 
@@ -184,8 +184,8 @@ export function nextOf(groups: readonly Group[], now: number): Next[] {
 }
 
 /** `账号 1 · alpha、4 · delta`. */
-const namesOf = (lines: readonly Line[]): string => `账号 ${numbersOf(lines)}`;
-const numbersOf = (lines: readonly Line[]): string => lines.map(l => accountName(l).replace(/^账号 /, '')).join('、');
+const namesOf = ([first, ...others]: readonly Line[]): string => [accountName(first), ...others.map(numberOf)].join('、');
+const numberOf = (l: Line): string => accountName(l).replace(/^账号\s/, '');
 
 /** Which Claude accounts have room left, from now for 7 days, part by part. */
 export interface Room { from: number; to: number; time: string; count: number; names: string; /** The numbers and the short names alone, for a narrow place. */ short: string }
@@ -194,7 +194,7 @@ export function roomsOf(groups: readonly Group[], now: number): Room[] {
   const outs = new Set(comingOf(list).filter(c => c.what === 'out').map(c => c.at));
   return spansOf(list, now, now + WEEK).map(({ from, to, who }, i): Room => {
     const of = who.map(n => lines[n]);
-    return { from, to, time: i === 0 ? '现在' : `${outs.has(from) ? about(from, now) : when(from, now)} 起`, count: of.length, names: of.length > 0 ? namesOf(of) : '', short: numbersOf(of) };
+    return { from, to, time: i === 0 ? '现在' : `${outs.has(from) ? about(from, now) : when(from, now)} 起`, count: of.length, names: of.length > 0 ? namesOf(of) : '', short: of.map(numberOf).join('、') };
   });
 }
 const unreadIn = (groups: readonly Group[]): number => groups[0].lines.filter(l => l.f.state === 'unread').length;

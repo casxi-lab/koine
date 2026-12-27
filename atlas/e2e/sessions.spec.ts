@@ -26,10 +26,10 @@ const events = chain([
   ev('claim.confirm', { claim: 'start', record: 'progress/history/kalyx/2026-12-24-start.md', values: {}, commit: 'c'.repeat(40) }),
   ev('batch.open', { batch: 2, criteria: [] }), ev('batch.phase', { batch: 2, phase: 'review', round: 1 }),
 ]);
-const checks = { total: 9, running: 2, failed: [], failures: 0, cancelled: 0 };
+const checks = { total: 25, running: 6, failed: [], failures: 0, cancelled: 0 };
 const github: GithubTopic = {
   state: 'ok', repos: [{ repo: 'casxi-lab/koine', checks: true }], mains: [], ended: [],
-  pulls: [{ repo: 'casxi-lab/koine', number: 1845, state: 'open', branch: 'docs/kalyx-0.2-f03-t01-batch2', checks, at: at(-3) }],
+  pulls: [{ repo: 'casxi-lab/koine', number: 1845, state: 'draft', branch: 'docs/kalyx-0.2-f03-t01-batch2', checks, at: at(-3) }],
 };
 
 type Report = Extract<SessionsTopic, { state: 'ok' }>;
@@ -138,8 +138,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(asked.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${K}/T02`);
     // How far a task is, by the ledger, with its checks; what is not on the ledger says so.
     await expect(kalyx.locator('[data-cell="step"]')).toContainText('第 2 批 · 第 1 轮审查');
-    await expect(kalyx.locator('[data-cell="step"]').getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项在跑');
+    await expect(kalyx.locator('[data-cell="step"]').getByRole('img')).toHaveAccessibleName('CI，25 项检查：19 项通过，6 项在跑');
     await expect(asked.locator('[data-cell="step"]')).toHaveText('还没有接入台账');
+    // A pull request with its squares is one line of the table.
+    if (!isMobile) expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height).toBeLessThan(24);
     await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
     // The sessions that lead a project are there once they are asked for.
     const leads = page.locator('[data-more="leads"]');

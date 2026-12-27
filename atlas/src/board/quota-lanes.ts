@@ -28,6 +28,17 @@ const box = (x: number, y: number, w: number, h: number, r: number): string =>
 /** About how wide a text of 11 px is. */
 export const widthOf = (text: string): number => [...text].reduce((n, c) => n + (c > '\u2e7f' ? 11 : 6.4), 0);
 
+/** Where a word begins. */
+export const leftOf = ({ x, at, text }: Label): number => (at === 'start' ? x : at === 'end' ? x - widthOf(text) : x - widthOf(text) / 2);
+
+interface Course2D { x1: number; y1: number; x2: number; y2: number }
+/** How far a line goes through a place, from left to right. */
+function within({ x1, y1, x2, y2 }: Course2D, at: { left: number; right: number; top: number; bottom: number }): number {
+  const rise = (y2 - y1) / (x2 - x1), xAt = (y: number) => x1 + (y - y1) / rise;
+  const [a, b] = rise === 0 ? (y1 > at.top && y1 < at.bottom ? [x1, x2] : [0, 0]) : [xAt(at.top), xAt(at.bottom)].sort((p, q) => p - q);
+  return Math.max(0, Math.min(x2, b, at.right) - Math.max(x1, a, at.left));
+}
+
 /** The places of one quota; the upper edge is 100 %. */
 export function laneOf(line: Line, plot: Plot): Lane {
   const { f, reading } = line, { now, from, width, narrow } = plot;
@@ -37,19 +48,35 @@ export function laneOf(line: Line, plot: Plot): Lane {
   const add = (look: Look, d: string) => marks.push({ look, d });
   const bar = (at: number, over = 3) => `M${px(at)},${top - over}V${bottom + over}`;
   const mid = top + high / 2 + 4, here = x(now);
+  const { state, day, six } = f, { resets } = reading, end = resets === null ? here : x(resets);
   const say = (text: string, at: number, height: number, side: Label['at'] = 'start', soft = false) => labels.push({ x: at, y: height, text, at: side, ...(soft ? { soft } : {}) });
-  /** To the right of a place; where that is too narrow to its left, `low`. */
-  const beside = (place: number, height: number, low: number, texts: readonly string[]) => {
-    const right = place + 10 + Math.max(...texts.map(widthOf)) <= width;
-    texts.forEach((text, i) => say(text, right ? place + 10 : place - 10, (right ? height : low) + 16 * i, right ? 'start' : 'end', i > 0));
+  /** Where the paces lead: words keep clear of them where they can. */
+  const courses: Course2D[] = [];
+  /**
+   * Words to the right of `place`, or to its left, at about `height`; where they would cross the bar of now or of the reset,
+   * other words or a course, at the place nearest to it where they do not, the bars before the others.
+   */
+  const put = (text: string, place: number, height: number, { before = false, soft = false } = {}) => {
+    const w = widthOf(text), want = before ? place - 9 - w : place + 10;
+    let best: { cost: number; left: number; side: 'start' | 'end'; base: number } | undefined;
+    for (const [left, side] of [[place + 10, 'start'], [place - 9 - w, 'end'], [end - 9 - w, 'end'], [end + 10, 'start'], [here + 10, 'start']] as const) {
+      if (left < 0 || left + w > width) continue;
+      const crossed = [here, end].filter(b => b > left - 3 && b < left + w + 3).length;
+      for (let base = top + 11; base <= bottom - 5; base++) {
+        const area = { left: left - 2, right: left + w + 2, top: base - 10, bottom: base + 4 };
+        const over = labels.filter(l => Math.abs(l.y - base) < 14 && leftOf(l) < area.right && leftOf(l) + widthOf(l.text) > area.left).length;
+        const along = courses.reduce((n, c) => n + (within(c, area) > 0 ? 10 + within(c, area) : 0), 0);
+        const cost = crossed * 1000 + over * 500 + along + Math.abs(left - want) * 0.15 + Math.abs(base - height) * 0.3;
+        if (!best || cost < best.cost) best = { cost, left, side, base };
+      }
+    }
+    if (best) say(text, best.side === 'start' ? best.left : best.left + w, best.base, best.side, soft);
   };
-  const { state, day, six } = f, { resets } = reading;
   if (state === 'signed-out' || state === 'unread') {
     if (!narrow) say(courseText(f, now), here + 10, mid, 'start', true);
     return lane;
   }
 
-  const end = resets === null ? here : x(resets);
   if (resets !== null) {
     const start = resets - WEEK;
     if (start > from) {
@@ -69,7 +96,9 @@ export function laneOf(line: Line, plot: Plot): Lane {
   const course = (look: 'day' | 'six', { pace, out, end: used }: Course) => {
     const until = out ?? resets;
     if (until === null || (out === undefined && used === undefined) || x(until) - here < 4 || (look === 'six' && pace === 0)) return;
-    add(look, `M${px(here + 2)},${px(y(f.used!))}L${px(x(until))},${px(y(out === undefined ? used! : 100))}`);
+    const c = { x1: here + 2, y1: y(f.used!), x2: x(until), y2: y(out === undefined ? used! : 100) };
+    courses.push(c);
+    add(look, `M${px(c.x1)},${px(c.y1)}L${px(c.x2)},${px(c.y2)}`);
   };
   if (six) course('six', six);
   if (day) course('day', day);
@@ -89,47 +118,31 @@ export function laneOf(line: Line, plot: Plot): Lane {
     }
     return lane;
   }
-  const low = bottom - 7;
-  /** For the words about the last 6 hours: beside the upper edge, or under the line where that is near it. */
-  const upper = f.used !== undefined && y(f.used) < top + 22 ? top + 28 : top + 12;
+  const upper = top + 12;
   switch (state) {
-    case 'plain': {
+    case 'plain':
       if (resets === null) say('重置时间没有读数', here + 10, mid);
-      else beside(end, mid, mid, [`${when(resets, now)} 重置`]);
+      else put(`${when(resets, now)} 重置`, end, mid);
       break;
-    }
-    case 'gone': {
-      const text = courseText(f, now);
-      if (resets === null || end - here > widthOf(text) + 20) say(text, here + 10, mid);
-      else beside(end, mid, mid, [text]);
-      break;
-    }
     case 'runs-out': {
-      const more = sixText(f, now);
-      beside(x(day!.out!), more ? mid - 7 : mid, more ? low - 16 : low, [`${about(day!.out!, now)} 用完`, ...(more ? [more] : [])]);
+      const more = sixText(f, now), at = x(day!.out!);
+      put(`${about(day!.out!, now)} 用完`, at, more ? mid - 7 : mid);
+      if (more) put(more, at, (labels[0]?.y ?? mid) + 16, { soft: true });
       break;
     }
     case 'near':
-    case 'lasts': {
-      const text = lead(day!, now)!, over = y(day!.end!) - 9;
-      if (end - here <= widthOf(text) + 24) beside(end, mid, mid, [text]);
-      else say(text, end - 9, six || over < top + 11 ? low : over, 'end');
-      if (six?.out !== undefined) beside(x(six.out), upper, low, [sixText(f, now)!]);
+    case 'lasts':
+      put(lead(day!, now)!, end, y(day!.end!) - 9, { before: true });
+      if (six?.out !== undefined) put(sixText(f, now)!, x(six.out), upper);
       break;
-    }
     case 'new': {
       const quick = sixText(f, now), slow = day && lead(day, now);
-      if (quick) beside(six!.out === undefined ? here : x(six!.out), upper, upper, [quick]);
-      if (slow) {
-        const text = `近 24 小时：${slow}`, over = day.end === undefined ? 0 : y(day.end) - 6;
-        if (day.out !== undefined) beside(x(day.out), low, low, [text]);
-        else if (end - here > widthOf(text) + 24) say(text, end - 9, over < top + 24 ? low : over, 'end');
-        else beside(end, low, low, [text]);
-      }
-      if (!quick && !slow) say(courseText(f, now), here + 10, mid);
+      if (slow) put(`近 24 小时：${slow}`, day.out === undefined ? end : x(day.out), day.out === undefined ? y(day.end!) - 6 : bottom - 7, { before: day.out === undefined });
+      if (quick) put(quick, six!.out === undefined ? here : x(six!.out), upper);
+      if (!quick && !slow) put(courseText(f, now), here, mid);
       break;
     }
-    default: say(courseText(f, now), here + 10, mid);
+    default: put(courseText(f, now), here, mid);
   }
   return lane;
 }

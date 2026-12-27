@@ -58,7 +58,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
     <Card className="overflow-hidden">
       <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
         <caption className="sr-only">会话，等你的在前</caption>
-        <colgroup>{['8%', '22%', '12%', '13%', '12%', '12%', '12%', '9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        <colgroup>{['6.9%', '17.3%', '12.1%', '10.2%', '10.7%', '9.9%', '24.5%', '8.4%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ row: r, step }) => {
@@ -67,10 +67,10 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
               <tr key={r.key} data-session={r.key} data-who={r.who} className="group">
                 <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
                 <td className={cell} data-cell="task"><Task row={r} /></td>
-                <td className={cn(cell, 'text-ink-2')} data-cell="account">{r.account}</td>
-                <td className={cn(cell, 'text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
-                <td className={cell} data-cell="status"><Status row={r} now={now} /></td>
-                <td className={cell} data-cell="waits"><Waits row={r} /></td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account">{r.account}</td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
+                <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
+                <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="step"><Place step={step} /></td>
                 <td className={cell} data-cell="app"><App row={r} short /></td>
               </tr>

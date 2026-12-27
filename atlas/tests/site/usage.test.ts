@@ -5,14 +5,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
-import { daysOf, laneOf, plotOf, roomLabel, widthOf, xOf } from '../../src/board/quota-lanes.ts';
+import { daysOf, laneOf, leftOf, plotOf, roomLabel, widthOf, xOf } from '../../src/board/quota-lanes.ts';
 import { sessionsOf, type AccountReading, type AntigravityReading, type SessionsTopic, type SessionsView } from '../../src/board/sessions.ts';
 import {
   courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when, type Line,
 } from '../../src/board/usage.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { core, live } from '../fixtures/board/sample.ts';
-import { published, session } from '../fixtures/sessions/sample.ts';
+import { published, session, tied } from '../fixtures/sessions/sample.ts';
 
 /** 04:00 in the site's time zone. */
 const NOW = Date.parse('2026-12-25T12:00:00Z');
@@ -86,17 +86,21 @@ describe('a report of the new collector', () => {
   });
   it('says what comes in the next days, and who can be used then', () => {
     expect(nextOf(groups, NOW).map(n => [n.time, n.what, n.more])).toEqual([
-      ['约今天 20:15', '账号 1 · alpha 用完', '还能用账号 4 · delta'],
-      ['12-27 13:00', '账号 2 · north-2 重置', '又能用了，这时能用 2 个'],
-      ['12-30 04:00', '账号 1 · alpha 重置', '又能用了，这时能用 3 个'],
-      ['12-31 04:00', '账号 4 · delta 重置', undefined],
-      ['12-31 07:30', 'Antigravity 1 · north-2（Gemini）重置', undefined],
+      ['约今天 20:15', tied('账号 1 · alpha 用完'), tied('还能用账号 4 · delta')],
+      ['12-27 13:00', tied('账号 2 · north-2 重置'), '又能用了，这时能用 2 个'],
+      ['12-30 04:00', tied('账号 1 · alpha 重置'), '又能用了，这时能用 3 个'],
+      ['12-31 04:00', tied('账号 4 · delta 重置'), undefined],
+      ['12-31 07:30', tied('Antigravity 1 · north-2（Gemini）重置'), undefined],
     ]);
     expect(roomsOf(groups, NOW).map(r => [r.time, r.count, r.names])).toEqual([
-      ['现在', 2, '账号 1 · alpha、4 · delta'], ['约今天 20:15 起', 1, '账号 4 · delta'], ['12-27 13:00 起', 2, '账号 2 · north-2、4 · delta'], ['12-30 04:00 起', 3, '账号 1 · alpha、2 · north-2、4 · delta'],
+      ['现在', 2, tied('账号 1 · alpha、4 · delta')], ['约今天 20:15 起', 1, tied('账号 4 · delta')], ['12-27 13:00 起', 2, tied('账号 2 · north-2、4 · delta')], ['12-30 04:00 起', 3, tied('账号 1 · alpha、2 · north-2、4 · delta')],
     ]);
-    expect(roomText(groups, NOW)).toBe('现在能用 2 个 Claude 账号：账号 1 · alpha、4 · delta；约今天 20:15 起 1 个；1 个没有读数，不算在内');
+    expect(roomText(groups, NOW)).toBe(tied('现在能用 2 个 Claude 账号：账号 1 · alpha、4 · delta；约今天 20:15 起 1 个；1 个没有读数，不算在内'));
     expect(roomNotes(groups)).toEqual(['一个号用完以后，它的活会转到别的号，别的号会用得更快，这里没有算。', '没有读数的不算在内。']);
+  });
+  it('names those that run out in the order in which they do', () => {
+    const [claude] = groupsOf(account('账号 1', 30, 150, [1]), account('账号 2', 35, 110, [2]), account('账号 3', 91, 100, [0.5]));
+    expect(groupText(claude, NOW)).toBe('1 个约今天 22:00 用完，1 个约 12-27 00:30 用完，1 个约 12-28 02:00 用完');
   });
   it('is read hour by hour', () => {
     const at = (step: number) => { const { time, rows } = readoutOf(groups, step, NOW); return [time, ...rows.map(r => r.value)]; };
@@ -106,7 +110,7 @@ describe('a report of the new collector', () => {
     expect(at(1)).toEqual(['今天 05:00，推算', '约 86%', '几乎用完', '没有读数', '约 29%', '约 10%', ...none]);
     expect(at(24)).toEqual(['明天 04:00，推算', '用完', '几乎用完', '没有读数', '约 34%', '约 13%', ...none]);
     expect(at(60)).toEqual(['12-27 16:00，推算', '用完', '新的一周', '没有读数', '约 41%', '约 18%', ...none]);
-    expect(readoutOf(groups, 0, NOW).rows.map(r => r.name).slice(3, 5)).toEqual(['账号 4 · delta', 'Antigravity 1 · north-2（Gemini）']);
+    expect(readoutOf(groups, 0, NOW).rows.map(r => r.name).slice(3, 5)).toEqual([tied('账号 4 · delta'), tied('Antigravity 1 · north-2（Gemini）')]);
   });
 });
 
@@ -118,7 +122,7 @@ describe('the sentence of each state', () => {
     expect(said(l)).toEqual(['刚开始用，还说不准', '刚开始用，还说不准：照近 24 小时的速度，到重置时约 40%；照近 6 小时，约 12-29 15:15 用完']);
     expect(STATE.new.level).toBe('none'); // no green tick
     expect(fewText(l.f)).toBe('近 24 小时里只有 5 个小时在用');
-    expect(roomNotes(groupsOf(account('账号 3', 5.3, 159, [2, 2, 1, 0.2, 0.1, ...every(43, 0)], { short: 'gamma' })))[1]).toBe('账号 3 · gamma 近 24 小时里只有 5 个小时在用，也算在能用的里面，但说不准。');
+    expect(roomNotes(groupsOf(account('账号 3', 5.3, 159, [2, 2, 1, 0.2, 0.1, ...every(43, 0)], { short: 'gamma' })))[1]).toBe(tied('账号 3 · gamma 近 24 小时里只有 5 个小时在用，也算在能用的里面，但说不准。'));
   });
   it('接近上限', () => expect(said(lineOf('账号 1', 85, 24, [...[0, 1].flatMap(() => [0.1, 0]), ...every(10, 0.1), ...every(34, 0)]))).toEqual(['接近上限', '接近上限，到重置时约 86%']));
   it('没有在用, 刚重置, and a week of which nothing says when it ends', () => {
@@ -206,10 +210,29 @@ describe('the lanes', () => {
       for (const l of lines) {
         const { marks, labels } = laneOf(l, plotOf(NOW, width, width < 400));
         for (const t of labels) {
-          const left = t.at === 'start' ? t.x : t.at === 'end' ? t.x - widthOf(t.text) : t.x - widthOf(t.text) / 2;
+          const left = leftOf(t);
           expect([left >= -1, left + widthOf(t.text) <= width + 1], `${width} ${l.name} ${t.text}`).toEqual([true, true]);
         }
         for (const m of marks) expect(m.d, `${width} ${l.name} ${m.look}`).not.toMatch(/NaN|Infinity|undefined/);
+      }
+    }
+  });
+  it('keep a word off the bars of now and of the reset, off the others and off the courses', () => {
+    // The first runs out a day and a half before its reset, and what is said of the last 6 hours is longer than that; the second has the course of the last 6 hours over the other's word.
+    const close = account('账号 3', 35.1, 117, [...every(6, 4), ...every(18, 0.2)]), steep = account('账号 2', 30.1, 152, [...every(6, 0.8), ...every(18, 3.2)]);
+    for (const l of [...groupsOf(close, steep)[0].lines, ...lines]) {
+      for (const width of [525, 640, 900]) {
+        const plot = plotOf(NOW, width, false), { labels, marks } = laneOf(l, plot), bars = [NOW, l.reading.resets!].map(t => xOf(plot, t));
+        const areas = labels.map(t => ({ text: t.text, left: leftOf(t), right: leftOf(t) + widthOf(t.text), y: t.y }));
+        for (const a of areas) {
+          expect(bars.filter(b => b > a.left && b < a.right), `${width} ${l.name} ${a.text}`).toEqual([]);
+          expect(areas.filter(b => b !== a && Math.abs(b.y - a.y) < 12 && b.left < a.right && b.right > a.left), `${width} ${l.name} ${a.text}`).toEqual([]);
+        }
+        if (l.name !== '账号 2' || width !== 525) continue;
+        for (const { d } of marks.filter(m => m.look === 'day' || m.look === 'six')) {
+          const [x1, y1, x2, y2] = d.match(/[\d.]+/g)!.map(Number);
+          for (const a of areas) for (let x = Math.max(a.left, x1); x <= Math.min(a.right, x2); x++) expect(Math.abs(y1 + ((y2 - y1) * (x - x1)) / (x2 - x1) - (a.y - 4)), `${l.name} ${a.text} at ${x}`).toBeGreaterThan(5);
+        }
       }
     }
   });
@@ -242,7 +265,7 @@ describe('the lanes', () => {
   });
   it('and the strip says as much as it has room for', () => {
     const [now] = roomsOf(usageOf(viewOf(published(2)), NOW), NOW);
-    expect([200, 60, 20, 10].map(w => roomLabel(now, 4, w))).toEqual(['2 个：1 · alpha、4 · delta', '2 个', '2', '']);
+    expect([200, 60, 20, 10].map(w => roomLabel(now, 4, w))).toEqual([tied('2 个：1 · alpha、4 · delta'), '2 个', '2', '']);
     expect([roomLabel(now, 2, 90), roomLabel({ ...now, count: 0, names: '', short: '' }, 4, 90)]).toEqual(['2 个都能用', '没有能用的']);
   });
 });
