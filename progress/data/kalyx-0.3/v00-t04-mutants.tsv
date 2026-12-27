@@ -1,0 +1,8 @@
+target	old_generated	old_skipped	old_rejected	old_survived	old_untranslated	points	skipped	new_points	old_run	seconds_est	contract
+monomial-orders	22	18	22	0	0	40	0	18	51445578337	679	kalyx@d92d905c4:docs/components/multivariate/contract.md
+binary64-eft	71	33	67	3	1	52	0	18	51720350486	519	kalyx@d92d905c4:docs/components/binary64/contract.md:860–943
+series-kernels	108	44	77	31	0	104	0	33	51638378830	2973	kalyx@d92d905c4:docs/components/numerical/contract.md:1242–1330
+collection-tree-text	34	63	33	1	0	96	0	67	51638378830	3345	kalyx@d92d905c4:docs/components/value/contract.md
+context-budget-core	68	6	68	0	0	74	0	6	51646360209	1391	kalyx@d92d905c4:docs/components/context/contract.md
+binary64-directed	55	36	54	0	1	91	0	36	51720350486	1581	kalyx@d92d905c4:docs/components/binary64/contract.md:860–943
+binary64-interval	92	54	76	15	1	64	0	15	51720350486	1179	kalyx@d92d905c4:docs/components/binary64/contract.md:860–943

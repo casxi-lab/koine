@@ -1,0 +1,141 @@
+group	location	hits	action	batch	change	item
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:352	1	改	1	换新 SHA	.gitattributes
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:353	1	改	1	换新 SHA	.github/pull_request_template.md
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:354	1	改	1	换新 SHA	.github/scripts/deadline.sh
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:355	1	改	1	换新 SHA	.github/workflows/check.yml
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:356	1	改	1	换新 SHA；说明加：带入上游的一步，作业 `formal guard` 把事件里的标签换成此刻的标签，权限多 `pull-requests: read`；一个目标的变异条目至多 12 条	.github/workflows/formal.yml
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:357	2	改	1	换新 SHA	verification/Kalyx/Qualification/Arithmetic.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:358	2	改	1	换新 SHA	verification/Kalyx/Qualification/Checked.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:359	1	改	1	换新 SHA	verification/Kalyx/Qualification/Models/Arc.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:360	1	改	1	换新 SHA	verification/Kalyx/Qualification/Models/FromStr.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:361	2	改	1	换新 SHA	verification/Kalyx/Qualification/SingleLoop.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:362	1	改	1	换新 SHA	verification/axioms.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:363	2	改	1	换新 SHA	verification/externals/
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:364	1	改	1	换新 SHA；上游只改了讲 krepi 自己目标的注释，不带入；说明不改	verification/extraction.toml
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:365	1	改	1	换新 SHA	verification/image-pin.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:366	1	改	1	换新 SHA	verification/lake-manifest.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:367	1	改	1	换新 SHA	verification/lakefile.toml
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:368	1	改	1	换新 SHA	verification/lanes.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:369	1	改	1	换新 SHA	verification/lean-toolchain
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:370	1	改	1	换新 SHA	verification/models.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:371	1	改	1	换新 SHA	verification/open.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:372	2	改	1	换新 SHA；说明不改（26 个新用例随目录照抄）	verification/qualification/
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:373	1	改	1	换新 SHA	verification/shards.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:374	1	改	1	换新 SHA	verification/statements.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:375	1	改	1	换新 SHA	verification/targets.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:376	1	改	1	换新 SHA	verification/tcb.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:377	1	改	1	换新 SHA	verification/toolchain.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:378	1	改	1	换新 SHA	verification/tooling/LICENSE-Apache-2.0
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:379	1	改	1	换新 SHA	verification/tooling/aeneas-option-unwrap-mut-and-prefix.patch
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:380	1	改	1	换新 SHA	verification/waivers.json
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:381	1	改	1	换新 SHA	xtask/Cargo.lock
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:382	1	改	1	换新 SHA	xtask/Cargo.toml
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:383	1	改	1	换新 SHA	xtask/src/check.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:384	1	改	1	换新 SHA	xtask/src/check/formal.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:385	1	改	1	换新 SHA	xtask/src/check/lanes.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:386	1	改	1	换新 SHA	xtask/src/formal/base.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:387	1	改	1	换新 SHA；说明补写 krepi 自旧实现取来的部分（docs/porting/xtask-formal-classify.md 有记录，现在的行漏写）	xtask/src/formal/classify.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:388	1	改	1	换新 SHA	xtask/src/formal/comparator.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:389	1	改	1	换新 SHA；说明补写 krepi 自旧实现取来的部分（docs/porting/xtask-formal-externals.md，现在的行漏写）	xtask/src/formal/externals.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:390	2	改	1	换新 SHA	xtask/src/formal/extract.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:391	1	改	1	换新 SHA；说明加：夹具不写上游的 `tools/README`，写 `.github/scripts/deadline.sh`	xtask/src/formal/fixture.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:392	1	改	1	换新 SHA；说明加：`premises/` 的两份打印结果用钉住的 Lean 重印（首行的哈希随改名而变）	xtask/src/formal/fixtures/
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:393	1	改	1	换新 SHA；“krepi's 18 registry rules”改为 19 条，并写 `tool-pins-need-spec` 一并带入；补写 `registry-premise-changed` 的一半来自旧实现（docs/porting/xtask-formal-premises.md）	xtask/src/formal/guard.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:394	2	改	1	换新 SHA；说明加：读计划态陈述的导入与前提的文本检查随上游带入（前提的拒绝若放在这个文件，也写在这里）；不带入的测试加 `the_committed_calibration_passes_the_check`	xtask/src/formal/inventory.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:395	1	改	1	换新 SHA	xtask/src/formal/lanes.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:396	2	改	1	换新 SHA	xtask/src/formal/lean.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:397	1	改	1	换新 SHA	xtask/src/formal/merge.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:398	1	改	1	换新 SHA；“eight new modules”改为九个，加 `premises`	xtask/src/formal/mod.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:399	1	改	1	换新 SHA；说明改：`Site::CargoCheck` 现在跑 `cargo build`；补写 krepi 自旧实现取来的部分（docs/porting/xtask-formal-mutants.md，现在的行漏写）	xtask/src/formal/mutants.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:400	2	改	1	换新 SHA；说明加 `PremiseTerms`	xtask/src/formal/outcome.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:401	1	改	1	换新 SHA；门输入的清单加 `.github/scripts`（9 项），写明不取上游的 `tools`；“verify `.github/scripts/deadline.sh` is outside them”删去；不带入的测试加 `the_crates_that_xtask_is_built_from_are_gate_inputs`、`a_change_of_the_host_tooling_crate_is_affected`	xtask/src/formal/paths.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:402	1	改	1	换新 SHA	xtask/src/formal/process.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:403	2	改	1	换新 SHA	xtask/src/formal/qualify.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:404	1	改	1	换新 SHA；由照抄变改写：判“输入变了就不再 CURRENT”的测试去掉 `tools`	xtask/src/formal/receipt.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:405	2	改	1	换新 SHA；kalyx 保留“拒绝任何前提”的规则与它的负例，由照抄变改写（规则若移到 inventory.rs，这一行仍是照抄）；补写取自 docs/porting/xtask-formal-premises.md 的部分	xtask/src/formal/registry.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:406	1	改	1	换新 SHA；“the files referenced by `State::Formal` targets”改为正式目标与 `proves` 不空的计划态目标；不带入的测试加 `a_dependency_outside_the_calibration_workspace_rejects_its_run`	xtask/src/formal/run.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:407	1	改	1	换新 SHA；由照抄变改写：去掉一个读校准登记的测试；不带入的测试加 `the_plan_of_the_calibration_has_every_part_and_is_of_one_run`	xtask/src/formal/storage.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:408	1	改	1	换新 SHA	xtask/src/formal/toolchain.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:409	1	改	1	换新 SHA；说明不改（几个回放合成一次构建随上游带入）	xtask/src/formal/vectors.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:410	1	改	1	换新 SHA	xtask/src/formal/vectors/Driver.lean
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:411	1	改	1	换新 SHA	xtask/src/formal/waiver.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:412	1	改	1	换新 SHA	xtask/src/main.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:413	1	改	1	换新 SHA	xtask/src/receipt.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:414	1	改	1	换新 SHA	xtask/src/repo.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:415	1	改	1	换新 SHA	xtask/src/scratch.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:416	1	改	1	换新 SHA	xtask/src/subset.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:417	1	改	1	换新 SHA	xtask/src/workflows.rs
+旧基线 SHA	kalyx@d92d905c4:docs/conventions/provable-subset.md:6	1	改	1	换新 SHA；新基线上锚点 `#r6-enumeration-names-across-targets`、`#mechanical-checks` 都在	指针页
+旧基线 SHA	kalyx@d92d905c4:docs/conventions/provable-subset.md:7	1	改	1	换新 SHA；新基线上锚点 `#r6-enumeration-names-across-targets`、`#mechanical-checks` 都在	指针页
+旧基线 SHA	kalyx@d92d905c4:docs/conventions/provable-subset.md:17	1	改	1	换新 SHA；新基线上锚点 `#r6-enumeration-names-across-targets`、`#mechanical-checks` 都在	指针页
+旧基线 SHA	kalyx@d92d905c4:docs/conventions/provable-subset.md:47	1	改	1	换新 SHA；新基线上锚点 `#r6-enumeration-names-across-targets`、`#mechanical-checks` 都在	指针页
+PORTING 新行	kalyx@d92d905c4:PORTING.md:402	-	改	1	其后加一行 `xtask/src/formal/premises.rs`，改写；写旧实现的提交与 krepi 的 docs/porting/xtask-formal-premises.md	premises.rs
+规则页	kalyx@d92d905c4:docs/conventions/provable-subset.md:37	-	不改	-	kalyx 自己更严的枚举取名一条 0.3 保留（计划变更写明不改）	R6
+规则页	kalyx@d92d905c4:docs/conventions/provable-subset.md:41	-	改	1	其后加一节，指到新基线的 R8、R9，写明只管新代码、没有机械检查、门的类型检查会拒绝	R8、R9
+规则页	kalyx@d92d905c4:docs/conventions/provable-subset.md:35	-	改	1	加一句，资格用例 `r6-same-enum-name` 与 `enum-in-two-parts` 各记一种情形	R6 的两个用例
+说明页	kalyx@d92d905c4:docs/formal-verification.md:62	-	改	1	数不变，核一次；加一句，报告先逐个列出正式目标在 `unclosed` 里的函数，最后一行指出没有记下所试函数的变异清单（批 2 后剩 prime-field、positive-normalization、series-summer 三份）	formal check 的输出
+说明页	kalyx@d92d905c4:docs/formal-verification.md:356	-	改	1	本段末加一句：改 `verification/toolchain.json`、`extraction.toml` 或 `verification/tooling/` 要标签 `spec` 与各字段，只改镜像钉不要	换钉
+说明页	kalyx@d92d905c4:docs/formal-verification.md:384	-	改	1	规则的对象加工具钉（tool pins）	命令表
+说明页	kalyx@d92d905c4:docs/formal-verification.md:386	-	改	1	加：不带计划态陈述的手写模块不得导入带计划态陈述的模块；任何目标登记前提都是问题	命令表
+说明页	kalyx@d92d905c4:docs/formal-verification.md:388	-	改	1	改为“对一个正式目标 `proves` 里的函数生成源码变异”，链接新的一节 Source mutants	命令表
+说明页	kalyx@d92d905c4:docs/formal-verification.md:441	-	改	1	加 `.github/scripts/`，其中的脚本运行工作流的命令；其余 8 项不变，共 9 项	门输入
+说明页	kalyx@d92d905c4:docs/formal-verification.md:504	-	改	1	`cargo check` 改为源码变异的 `cargo build`	离线依赖
+说明页	kalyx@d92d905c4:docs/formal-verification.md:571	-	改	1	其后加：`formal check` 在构建之前就拒绝这样的导入，写出路径；另加单元 `premises`，kalyx 没有登记前提，它为 `VERIFIED`	planned_imports
+说明页	kalyx@d92d905c4:docs/formal-verification.md:580	-	改	1	由“decide 的选项 native”改为“名字 native”：紧跟在同一行 `|` 或 `.` 之后的是构造子或字段，不算；条目的 `file` 只认手写模块	源规则
+说明页	kalyx@d92d905c4:docs/formal-verification.md:591	-	改	1	加：CI 里标签取作业运行那一刻 PR 上的，其余照事件	守卫
+说明页	kalyx@d92d905c4:docs/formal-verification.md:598	-	改	1	所找的东西加工具钉的三处路径，只看路径，改注释也算	守卫
+说明页	kalyx@d92d905c4:docs/formal-verification.md:623	-	改	1	`spec` 也用于工具钉与登记的改动	守卫的标签
+说明页	kalyx@d92d905c4:docs/formal-verification.md:635	-	改	1	表里加一行 `tool-pins-need-spec`	守卫的规则
+说明页	kalyx@d92d905c4:docs/formal-verification.md:637	-	改	1	改为十九条、27，名单加 `registry-premise-changed`	守卫的规则
+说明页	kalyx@d92d905c4:docs/formal-verification.md:672	-	改	1	这一行与下一行的调用处加源码变异的 `cargo build`；另加两行：没有一条错误指到代码位置的为 `TOOL_FAILURE`；前提项的打印失败或行数不符为 `TOOL_FAILURE`	结果表
+说明页	kalyx@d92d905c4:docs/formal-verification.md:710	-	改	1	加：点名的计划态目标，`proves` 不空就照正式目标核对整份登记，有问题为 `REJECTED`	计划态目标的登记核对
+说明页	kalyx@d92d905c4:docs/formal-verification.md:750	-	改	1	`units`、`commands`、`failures` 的原因里，仓库内的路径写成相对路径	收据
+说明页	kalyx@d92d905c4:docs/formal-verification.md:758	-	改	1	加：目标印出的前提的项，kalyx 没有前提，恒为空	收据
+说明页	kalyx@d92d905c4:docs/formal-verification.md:759	-	改	1	加：标签是本次事件的；作业 `formal guard` 判的是当时 PR 上的	收据
+说明页	kalyx@d92d905c4:docs/formal-verification.md:772	-	改	1	加：作业先向 API 取 PR 当时的标签；请求失败、head 已变、标签与事件不合都判失败	CI 作业
+说明页	kalyx@d92d905c4:docs/formal-verification.md:785	-	改	1	加：并核对它的登记，结论 `SCOPED` 或 `REJECTED`	计划态目标的登记核对
+说明页	kalyx@d92d905c4:docs/formal-verification.md:792	-	改	1	加：一个目标至多 12 条，每条是全部运算符、几种运算符或一种运算符的第 i/k 份	作业份数上限
+说明页	kalyx@d92d905c4:docs/formal-verification.md:888	-	改	1	其后加：已登记的陈述写成一行 `def S : Prop := ...`，前面没有属性与修饰，没有参数，在 `@[expose] public section` 里；有测试核对	陈述的写法
+说明页	kalyx@d92d905c4:docs/formal-verification.md:918	-	改	1	其后加一句指到规则页的 R8、R9	可证明子集
+说明页	kalyx@d92d905c4:docs/formal-verification.md:940	-	改	1	Limitations 加两条：前提检查已带入、kalyx 不用；登记带 `models` 的目标被拒绝	限制
+说明页	kalyx@d92d905c4:docs/formal-verification.md:301	-	改	2	照新清单改写：不再有 `unclosed` 函数里的存活；`binary64-eft`、`binary64-interval`、`series-kernels`、`collection-tree-text` 几句都要变；`functions` 一项写明	变异清单
+旧错	kalyx@d92d905c4:docs/formal-verification.md:11	-	不改	-	早已不属实，不由本次同步引起；归说明页的收口，本行不碰，除非同一句正要改	没有代码已证
+旧错	kalyx@d92d905c4:docs/formal-verification.md:33	-	不改	-	早已不属实，不由本次同步引起；归说明页的收口，本行不碰，除非同一句正要改	四条分道
+旧错	kalyx@d92d905c4:docs/formal-verification.md:211	-	不改	-	早已不属实，不由本次同步引起；归说明页的收口，本行不碰，除非同一句正要改	没有登记目标
+旧错	kalyx@d92d905c4:docs/formal-verification.md:383	-	不改	-	早已不属实，不由本次同步引起；归说明页的收口，本行不碰，除非同一句正要改	没有登记目标
+旧错	kalyx@d92d905c4:docs/formal-verification.md:498	-	不改	-	早已不属实，不由本次同步引起；归说明页的收口，本行不碰，除非同一句正要改	没有登记目标
+旧错	kalyx@d92d905c4:AGENTS.md:62	-	不改	-	同上	没有登记目标
+旧错	kalyx@d92d905c4:README.md:99	-	不改	-	同上（155 条、9 项、没有代码已证）	没有代码已证
+旧错	kalyx@d92d905c4:README.md:270	-	不改	-	同上	没有代码已证
+旧错	kalyx@d92d905c4:README.md:410	-	不改	-	同上	没有代码已证
+旧错	kalyx@d92d905c4:verification/extraction.toml:29	-	不改	-	注释早已不属实；这个文件从此是工具钉，改注释也要 `spec`	没有登记目标
+旧错	kalyx@d92d905c4:docs/components/registry/contract.md:1115	-	不改	-	理由早已不属实，归 registry 目标转正式的那一行	OPEN 的理由
+OPEN	kalyx@d92d905c4:docs/components/numbers/contract.md:2040	-	改	1	“library-model differential checking and precondition checks are not yet implemented”改写，只缺库模型比对，前提检查已有而 kalyx 不登记	prime
+OPEN	kalyx@d92d905c4:docs/components/numbers/contract.md:2050	-	改	1	改写 Carrier 一格；阶段 0.4 不变	prime
+OPEN	kalyx@d92d905c4:verification/open.json:9	-	改	1	由 `cargo xtask formal check --write` 重新生成，25 条、阶段都不变，只有这一条的 `carrier` 变	prime
+OPEN	kalyx@d92d905c4:docs/formal-verification.md:157	-	改	1	“charging trait implementations; precondition checks and …”照新理由改	prime
+登记	kalyx@d92d905c4:verification/targets.json:2239	-	改	1	`unclosed` 补 `src/error.rs#Error::new` 之后，说明里“a function that this target does not list yet”不再属实，改为已列在 `unclosed`	function-registry-lookup
+变异的契约文字	kalyx@d92d905c4:docs/components/binary64/contract.md:864	-	改	2	“lists in `proves` or `unclosed`”改为只在 `proves`；整节照新清单重写（:860–943）	binary64
+变异的契约文字	kalyx@d92d905c4:docs/components/binary64/contract.md:884	-	改	2	18 个存活都在切断的函数里，新工具不再改它们，条目与 :884–908 的文字随之删去或改写	binary64
+变异的契约文字	kalyx@d92d905c4:docs/components/binary64/contract.md:912	-	改	1;2	批 1 加一句“清单由较早的工具生成”；批 2 改数：跳过的 36、54、33 应为 0，`mul` 不再没有变异	binary64
+变异的契约文字	kalyx@d92d905c4:docs/components/binary64/contract.md:920	-	改	2	照新清单核；没有可改处的函数名单要重数（守卫、整行都算进来了）	binary64
+变异的契约文字	kalyx@d92d905c4:docs/components/binary64/contract.md:931	-	改	2	调用者看不出差别的两处，照新运行核	binary64
+变异的契约文字	kalyx@d92d905c4:docs/components/numerical/contract.md:1246	-	改	2	“lists in `proves` or `unclosed`”改为只在 `proves`；整节重写（:1242–1330）	series
+变异的契约文字	kalyx@d92d905c4:docs/components/numerical/contract.md:1258	-	改	1;2	批 1 加一句“清单由较早的工具生成”；批 2：跳过的 44 应为 0，九个函数的名单重写	series
+变异的契约文字	kalyx@d92d905c4:docs/components/numerical/contract.md:1271	-	改	1;2	“The tool does not edit the guard of a `match` arm”不再属实，改为“那次运行的工具”；批 2 删去，并写 `Integer::div_rem_rounded` 是切断的，新工具不改它	series
+变异的契约文字	kalyx@d92d905c4:docs/components/numerical/contract.md:1276	-	改	2	31 个存活都在切断的函数里，表与 :1276–1308 随之删去或改写	series
+变异的契约文字	kalyx@d92d905c4:docs/components/numerical/contract.md:1321	-	改	2	`sum_series_steps` 在 `series-kernels` 的 `unclosed` 里，只为 `series-summer` 生成变异	series
+变异的契约文字	kalyx@d92d905c4:docs/components/context/contract.md:785	-	改	2	新工具会改条件与守卫，“没有一个去掉这几次调用”要照新运行重核	context
+变异的契约文字	kalyx@d92d905c4:docs/components/context/contract.md:863	-	改	2	其后加一节讲怎样读清单：跳过的点、没有变异改到的函数、切断的 4 个函数、看不出差别的 5 处	context
+变异的契约文字	kalyx@d92d905c4:docs/components/value/contract.md:1809	-	改	2	`collection-tree-text` 的契约现在没有讲生成的变异；补一段或只写在清单里，由批 2 定	value
+变异的契约文字	kalyx@d92d905c4:docs/components/multivariate/contract.md:657	-	不改	-	没有讲生成的变异；新清单若有存活再写	multivariate
+贡献页	kalyx@d92d905c4:CONTRIBUTING.md:336	-	改	1	先开 PR 再加标签的理由只剩 `full-check` 一种：`formal guard` 改读当时的标签，`spec`、`proof` 随开随带不再误判	标签
+R1–R7	kalyx@d92d905c4:docs/components/numbers/contract.md:1900	-	不改	-	仍属实：说的是照这七条写；新基线共九条，R9 只管新代码，R8 没有核过这些文件	契约
+R1–R7	kalyx@d92d905c4:docs/components/numbers/contract.md:1934	-	不改	-	仍属实：说的是照这七条写；新基线共九条，R9 只管新代码，R8 没有核过这些文件	契约
+R1–R7	kalyx@d92d905c4:docs/components/terms/contract.md:1861	-	不改	-	仍属实：说的是照这七条写；新基线共九条，R9 只管新代码，R8 没有核过这些文件	契约
+R1–R7	kalyx@d92d905c4:docs/components/registry/contract.md:1064	-	不改	-	仍属实：说的是照这七条写；新基线共九条，R9 只管新代码，R8 没有核过这些文件	契约
+R8	kalyx@d92d905c4:src/value/collection/key.rs:62	-	不改	-	`MapKey::Bool` 正是 R8 所说的变体名，枚举派生 `PartialEq`；已合并的代码保留名字，目标 `collection-tree-text` 切断它的三个方法	MapKey
+PR 模板	kalyx@d92d905c4:.github/pull_request_template.md:20	-	不改	-	照抄的文件，新旧基线相同，说法仍属实	PR 模板
+资格数	kalyx@d92d905c4:xtask/src/formal/qualify.rs:1232	-	改	1	随照抄换入：用例 156 改 182，单元 159 改 185；说明页没有写这两个数	资格单元
+说明页	kalyx@d92d905c4:docs/formal-verification.md:561	-	改	1	其后加：目标自己的构建里再核一次，每条已证定理的类型就是登记的陈述，不是就拒绝这个目标	目标的审计
+说明页	kalyx@d92d905c4:docs/formal-verification.md:890	-	改	1	其后加：全部手写模块里，不是 `private` 的名字不得重复，每个声明要读得懂，否则 `cargo xtask check` 不过	手写模块的名字
