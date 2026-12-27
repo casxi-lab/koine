@@ -199,6 +199,8 @@ describe('since when a session waits for the owner', () => {
     expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard }, 'ok')).toEqual(['等了 2 小时', '等了 2 小时']);
     expect(text('2026-12-24T10:00:00Z', {}, 'ok')).toEqual(['等了 9 小时', '等了 9 小时']);
     expect(waitedText({ at: '2026-12-24T10:00:00Z', ledger: true, atLeast: true }, { mac: heard, ledger: heard })).toBe('等了 2 小时以上');
+    const at = new Date(Date.parse('2026-12-24T10:00:00Z')).toISOString(), then = Date.parse(at);
+    expect([59_999, 60_000].map(ms => waitedText({ at, ledger: true }, { mac: heard, ledger: then + ms }))).toEqual(['刚刚', '等了 1 分钟']);
   });
 
   it('by the session, at a prompt or without a task', () => {

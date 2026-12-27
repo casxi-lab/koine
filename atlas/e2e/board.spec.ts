@@ -111,11 +111,11 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(merge).toHaveAttribute('data-id', `${K}/F00/T02`);
   await expect(merge.locator('[data-cell="need"]')).toHaveText('授权');
   await expect(merge.locator('[data-cell="why"]')).toHaveText('第 2 批审查过了，合并要你批准');
-  await expect(merge.locator('[data-cell="waited"]')).toHaveText(/^等了 \d+ 分钟$/);
+  await expect(merge.locator('[data-cell="waited"]')).toHaveText(/^(?:刚刚|等了 \d+ 分钟)$/);
   await expect(merge.getByRole('link', { name: titleOf(`${K}/F00/T02`) })).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/F00/T02`)}`);
   await expect(stopped).toHaveAttribute('data-id', `${K}/F01/T00`);
   await expect(stopped.locator('[data-cell="need"]')).toHaveText('处置');
-  await expect(stopped.locator('[data-cell="why"]')).toHaveText('停下了，到什么为止：负责人决定');
+  await expect(stopped.locator('[data-cell="why"]')).toHaveText('停下了，在等：负责人决定');
   // Of the questions that nobody waits for, only how many there are.
   await expect(asks.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${2 + bundleAsks(['krepi', 'kalyx']).length}`);
 
@@ -133,7 +133,12 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(detail.locator('[data-part="basis"]').getByTestId('source-mark').first()).toHaveText(`台账#${seqOf('batch.phase', `${K}/F00/T02`)}`);
   // A phone holds too little yet to say what has to hold, and says so.
   if (isMobile) await expect(detail.locator('[data-part="conditions"]')).toContainText('这里只载了一部分数据');
-  else await expect(detail.locator('[data-condition="decisions"]')).toHaveAttribute('data-holds', '1');
+  else {
+    // Those that do not hold; the others behind a line.
+    await expect(detail.locator('[data-condition][data-holds="1"]')).toHaveCount(0);
+    await detail.locator('[data-cell="holding"]').click();
+    await expect(detail.locator('[data-condition="decisions"]')).toHaveAttribute('data-holds', '1');
+  }
   await expect(merge.locator('[data-cell="sign"]')).toBeDisabled();
   await expect(merge.locator('[data-cell="app"]')).toHaveCount(0); // no session is known
   await noSidewaysScroll(page);

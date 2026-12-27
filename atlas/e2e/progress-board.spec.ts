@@ -5,7 +5,7 @@
 // page left open past midnight; and what a server without the channel shows.
 // The case answers GET /api/live (./channel.ts) with a ledger over the tasks of the bundle, which is served with krepi 0.1
 // switched to the ledger too. The rules are tested in tests/site/{columns,happenings,board,todo}.test.ts.
-// Screenshots: <output folder>/screens/{progress-board,todo}-<size>-<theme>.png.
+// Screenshots: <output folder>/screens/{progress-board,todo,todo-question}-<size>-<theme>.png.
 
 import type { Page } from '@playwright/test';
 import type { Core } from '../shared/model.ts';
@@ -139,7 +139,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
     await expect(cell('yours', `${K}/F00/T02`, 'state')).toHaveText(isMobile ? ['等你'] : []);
     await expect(page.locator('[data-tone]')).toHaveCount(isMobile ? 0 : 4);
-    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('没有自己的会话，项目会话 Krepi 0.1 · 账号 1 · 忙');
+    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('项目会话 Krepi 0.1 · 账号 1 · 忙');
     await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等新的板子');
     await expect(cell('blocked', `${K}/F00/T03`, 'ci')).toHaveCount(0); // that it has no pull request is not said
     await expect(cell('done', `${K}/F00/T00`, 'closed')).toHaveText(/^\d\d:\d\d 关闭$/);
@@ -325,8 +325,9 @@ test('待你决定: an event brings a merge to approve, with its pull request an
   await expect(counts).toHaveText(['授权 1', '处置 0', '回答 0']);
   // The one that has waited longest is open.
   await expect(first.locator('[data-pull-item="koine#1844"]').getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项没过：build、vitest');
-  await expect(first.locator('[data-cell="head"]')).toHaveText('head 没有读数'); // an older server
-  await expect(first.locator('[data-cell="lines"]')).toHaveText('改动行数没有读数');
+  await expect(first.locator('[data-cell="lines"]')).toHaveText('head 与改动行数没有读数'); // an older server
+  await expect(first.locator('[data-condition][data-holds="1"]')).toHaveCount(0);
+  await first.locator('[data-cell="holding"]').click();
   await expect(first.locator('[data-condition="decisions"]')).toHaveAttribute('data-holds', '1');
   await expect(first.locator('[data-cell="app"]')).toHaveAttribute('href', /^https:\/\/claude\.ai\/code\/session_/); // the project's session
   await expect(first.locator('[data-cell="sign"]')).toBeDisabled();
@@ -394,13 +395,15 @@ for (const theme of ['light', 'dark']) {
     await quiet(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('[data-need-count]')).toHaveText(['授权 1', '处置 1', '回答 1']);
+    const { name, outputDir } = test.info().project;
+    await page.screenshot({ path: `${outputDir}/screens/todo-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
     const question = ask(page, `${C}/T01`);
+    await expect(question.getByRole('heading', { level: 3 })).toHaveText(`${asks[0].question}（另有 1 题）`);
     await question.getByRole('button', { name: /^展开/ }).click();
     await expect(question.locator('[data-part="session"]')).toContainText(asks[0].options[0].label);
     await expect(question.locator('[data-cell="app"]')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     await noSidewaysScroll(page);
-    const { name, outputDir } = test.info().project;
-    await page.screenshot({ path: `${outputDir}/screens/todo-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: `${outputDir}/screens/todo-question-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
   });
 }
 

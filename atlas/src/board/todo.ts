@@ -7,6 +7,7 @@
 import type { EntityId, Md, ProjectId } from '../../shared/model.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
+import { mdToPlain } from '../lib/format.ts';
 import { askGroup, board, type Ask, type AskKind, type Source } from './board.ts';
 import type { Need } from './prompts.ts';
 import { sessionOn, sessionsOf, type SessionRow, type Since } from './sessions.ts';
@@ -25,6 +26,8 @@ export interface Todo {
   /** The task or the decision; absent for a session that works on none. */
   id?: EntityId;
   title: Md;
+  /** Where a session alone asks, in the app: the first of its questions in its own words, which a page has for the title, and how many more there are. */
+  asked?: { text: string; more: number };
   batch?: number;
   /** One sentence: why it waits for the owner. */
   why: string;
@@ -81,7 +84,8 @@ function build(atlas: Atlas, live: BoardLive): Todos {
     else {
       mine.push({
         key: `session ${row.key}`, ref: row.task ?? row.key, need: row.need, ...(row.project ? { project: row.project } : {}), ...(row.task ? { id: row.task } : {}), title: row.title,
-        why: row.waits!, tasks: row.task ? [row.task] : [], ...(row.waited ? { since: row.waited } : {}), sessions: [row],
+        ...(row.asks?.[0] ? { asked: { text: row.asks[0].question, more: row.asks.length - 1 } } : {}),
+        why: row.asks?.[0] ? `${mdToPlain(row.title)}；会话在 App 里问的，还没有记进台账` : row.waits!, tasks: row.task ? [row.task] : [], ...(row.waited ? { since: row.waited } : {}), sessions: [row],
       });
     }
   }
@@ -118,9 +122,9 @@ export const textOf = (x: unknown): string | undefined => (typeof x === 'string'
 
 function whyOf(atlas: Atlas, live: BoardLive, a: Ask): string {
   if (a.kind === 'approve') return `第 ${a.batch} 批审查过了，合并要你批准`;
-  if (a.kind === 'stopped') return `停下了，到什么为止：${textOf(stopOf(live, a.id)?.payload.until) ?? UNREAD}`;
+  if (a.kind === 'stopped') return `停下了，在等：${textOf(stopOf(live, a.id)?.payload.until) ?? UNREAD}`;
   const [first, ...more] = a.tasks ?? [];
-  if (first) return `${atlas.getAs(first, 'task')?.title ?? first}${more.length > 0 ? ` 等 ${more.length + 1} 个任务` : ''}在等这个回答`;
+  if (first) return `${mdToPlain(atlas.getAs(first, 'task')?.title) || first}${more.length > 0 ? ` 等 ${more.length + 1} 个任务` : ''}在等这个回答`;
   return a.note ?? '在等你的决定';
 }
 

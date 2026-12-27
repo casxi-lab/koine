@@ -4637,16 +4637,17 @@ of these that holds, and in no other; the page has the columns in another order,
   plan's cell and the figure of the last record that has one, and so as old as the bundle. A task that has not begun has the
   limit alone, one that is done the figure of its closing record, once the bundle has that.
 - The checks of a pull request are a tick with 20/20 once all have passed, until then small squares, 12 at most (`squaresOf` in
-  `github.ts`, `src/components/CiSquares.tsx`): by share, but one at the least for each kind there is, so that a single failure among many is seen; beside them 18/20 and the name
-  of what failed. The kinds differ in shape too, and the whole is in words for who does not see them.
+  `github.ts`, `src/components/CiSquares.tsx`): by share, but one at the least for each kind there is, so that a single failure
+  among many is seen; beside them 18/20 and the name of what failed. The kinds differ in shape too, and the whole is in words
+  for who does not see them.
 - A task says nothing of pull requests where it has none, as before its first; where they cannot be read it says
   PR：没有读数.
 - What has not begun and cannot begin yet is not on the board. The end of each row says how many there are, and how many of
   them wait for an answer of the owner's, with a link to the list of tasks.
 - **Which session works on a task** is read from the names of the sessions the Mac reports, as on
   [their page](#the-page-of-sessions-and-usage): an event of the ledger does not say it, since the project's session writes
-  most of them. With every account read and none of that name it says 没有自己的会话 and who leads the stage; with an
-  account that did not answer, or without the topic, 没有读数. A task that can begin has the line only where there is such a
+  most of them. With every account read and none of that name it says who leads the stage, 项目会话 Krepi 0.1, or
+  没有自己的会话 where nobody does; with an account that did not answer, or without the topic, 没有读数. A task that can begin has the line only where there is such a
   session, one that was closed today has none.
 - A project that is not switched has 进行中 and 阻塞 from the bundle's states and 今日完成 from the closing records, and says
   that neither the phases nor what can begin are to be seen. So does every project without a ledger to read.
@@ -4683,11 +4684,12 @@ row for each thing and how many there are of each kind:
 - One is open at a time, the first to begin with; `/decisions#<number of the task or of the decision>` opens that one. What is
   behind it is worked out then (`detailOf`, `todo-detail.ts`): the choices of a decision, which only its event has; the pull
   requests with their commit, lines, checks and review; the facts of the ledger with the event of each, of a stopped task until
-  when it stands still, as `task.stop` has it; and the conditions of the task's next step, as its page has them. What the last
-  500 events do not have is said to be not read.
+  when it stands still, as `task.stop` has it; and, of a merge to approve and of a stopped task, the conditions of its next step as
+  its page has them, those that hold behind a line. What the last 500 events do not have is said to be not read.
+- What a session alone asks, which the ledger does not have, has the question for its title, and says so.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
-  that leads the stage. Signing on the site is not connected yet, and its button is shut; what a
-  session alone asks has none, for that is answered in the app.
+  that leads the stage. Signing on the site is not connected yet, and its button is shut; what a session alone
+  asks has none, for that is answered in the app.
 - Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
   `later`, of which twenty are drawn until the reader asks for the rest.
 - On a past day it says that it is of now, and leads to the list as it was that day.

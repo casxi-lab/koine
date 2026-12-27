@@ -43,7 +43,7 @@ describe('what waits for the owner', () => {
       ['回答', `${K}/T01`, '首测的板子', '等板子的型号，直到负责人回答'],
       ['回答', 'OD-K01', '启动时先开哪几个核？', '启动流程在等这个回答'],
       ['授权', `${K}/T02`, '启动流程', '第 1 批审查过了，合并要你批准'],
-      ['处置', `${K}/T03`, '串口输出', '停下了，到什么为止：负责人决定'],
+      ['处置', `${K}/T03`, '串口输出', '停下了，在等：负责人决定'],
       ['授权', `${K}/T04`, '页表', '第 1 批审查过了，合并要你批准'],
     ]);
     expect(owing(atlas, live())).toBe(6);
@@ -94,12 +94,12 @@ describe('what waits for the owner', () => {
   it('says of a stopped task until when, in the event\'s own words, on a phone too', () => {
     const until = '负责人答复 q-90（板子到货之后）';
     const l = live({}, [event('task.stop', `${B}/T01`, { rule: 3, record: 'progress/history/koine/2026-12-24-stop.md', until })]);
-    expect(one(l, `${B}/T01`)).toMatchObject({ need: 'settle', why: `停下了，到什么为止：${until}` });
+    expect(one(l, `${B}/T01`)).toMatchObject({ need: 'settle', why: `停下了，在等：${until}` });
     const phone = { ...l, recent: boardRecent(l.recent!.events) };
     expect(one(phone, `${B}/T01`)).toEqual(one(l, `${B}/T01`));
     expect(detailOf(atlas, phone, one(phone, `${B}/T01`), true)).toEqual(detailOf(atlas, l, one(l, `${B}/T01`), true));
     // The event is no longer among the last: that it stopped is known, and until when is not.
-    expect(one(only(live(), 38), `${K}/T03`).why).toBe('停下了，到什么为止：没有读数');
+    expect(one(only(live(), 38), `${K}/T03`).why).toBe('停下了，在等：没有读数');
   });
 });
 
@@ -178,13 +178,18 @@ describe('what is behind one', () => {
     expect(detail(live({ topics: {} }), `${K}/T04`)).toMatchObject({ pulls: [], noPulls: 'PR 与 CI 还没有接上' });
   });
 
-  it('has what must hold before the task\'s next step, as its page has it; not where the page holds a part', () => {
-    const { conditions, of } = detail(live(), 'OD-K01');
-    expect(of).toBe(`${K}/T02`);
-    expect(conditions).toEqual(taskBoard(atlas, live(), `${K}/T02`)!.next.conditions);
-    expect(conditions!.find(c => c.key === 'decisions')!.holds).toBe(false);
-    expect(detail(live(), 'OD-K01', true)).not.toHaveProperty('conditions');
-    expect(detail(live(), 'OD-U01')).not.toHaveProperty('conditions'); // not switched
+  it('has what must hold before the next step of a task to approve or to settle, as its page has it; not where the page holds a part', () => {
+    const { conditions, of } = detail(live(), `${K}/T03`);
+    expect(of).toBe(`${K}/T03`);
+    expect(conditions).toEqual(taskBoard(atlas, live(), `${K}/T03`)!.next.conditions);
+    expect(conditions!.some(c => !c.holds)).toBe(true);
+    const part = detail(live(), `${K}/T03`, true);
+    expect(part).not.toHaveProperty('conditions');
+    expect(part.of).toBe(`${K}/T03`);
+    // An answer does not depend on them, nor does a click in the app.
+    for (const ref of ['OD-K01', `${K}/T01`]) expect(detail(live(), ref)).not.toHaveProperty('of');
+    const asks = withSessions(live(), session('Koine 0.4 A01/T01', asking('permission')));
+    expect(detail(asks, `${B}/T01`)).not.toHaveProperty('of');
   });
 
   it('leads to the app where a session of the task is, or the one that leads its stage; else nowhere', () => {
@@ -200,6 +205,12 @@ describe('what is behind one', () => {
   it('has the question that a session asks, where the Mac passed it on', () => {
     const at = session('Koine 0.4 A01/T01', asking('input')), l = withSessions(live(), at);
     const read = { ...l, topics: { ...l.topics, sessions: { ...(l.topics.sessions as SessionsTopic), questions: [{ session: at.id, at: '2026-12-24T11:58:00Z', items: asks }] } } };
-    expect(one(read, `${B}/T01`).sessions[0].asks).toEqual(asks);
+    const said = one(read, `${B}/T01`);
+    expect(said.sessions[0].asks).toEqual(asks);
+    // The question stands for the title, and that the ledger does not have it is said. One it has keeps its own title.
+    expect(said).toMatchObject({ asked: { text: asks[0].question, more: 1 }, why: `${said.title}；会话在 App 里问的，还没有记进台账` });
+    expect(one(l, `${B}/T01`)).toMatchObject({ why: '等你回答问题' });
+    expect(one(l, `${B}/T01`)).not.toHaveProperty('asked');
+    expect(mine(read).filter(t => t.ask && t.asked)).toEqual([]);
   });
 });

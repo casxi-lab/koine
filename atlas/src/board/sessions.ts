@@ -253,10 +253,12 @@ export function notesOf(view: SessionsView): string[] {
     ...(view.unread.length > 0 ? [`${view.unread.join('、')} 的会话现在读不到，下面不全。`] : []),
   ];
 }
-/** 等了 82 分钟; while the Mac is silent, of what a session waits for by itself, 到 13:45 等了 15 分钟. */
+/** 等了 82 分钟, 刚刚; while the Mac is silent, of what a session waits for by itself, 到 13:45 等了 15 分钟. */
 export function waitedText(w: Since, { ledger, mac }: Times): string {
   const until = !w.ledger && mac !== ledger ? `到 ${formatTime(new Date(mac).toISOString()).slice(-5)} ` : '';
-  return `${until}等了 ${span(w.ledger ? ledger : mac, w.at)}${w.atLeast ? '以上' : ''}`;
+  const now = w.ledger ? ledger : mac;
+  if (!until && !w.atLeast && now - Date.parse(w.at) < 60_000) return '刚刚';
+  return `${until}等了 ${span(now, w.at)}${w.atLeast ? '以上' : ''}`;
 }
 
 /** How full the weekly window is: from 80 % it is getting short, from 95 % it is nearly gone. */

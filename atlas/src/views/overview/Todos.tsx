@@ -4,12 +4,13 @@
 // them. A row is read here and answered in the app: signing on the site is not connected yet, and its button is shut.
 
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, KeyRound, MessageCircleQuestionMark, OctagonPause, ShieldCheck, X, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { numberOf } from '@/board/board';
 import { linesText } from '@/board/github';
 import type { Need } from '@/board/prompts';
 import { waitedText, type Times } from '@/board/sessions';
+import type { ConditionLine } from '@/board/task';
 import { NEED, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
 import { PullChecks } from '@/components/CiSquares';
@@ -25,6 +26,8 @@ import { Questions } from '@/views/sessions/SessionRows';
 import { HIT } from '@/views/task/ui';
 
 export const ICON: Record<Need, LucideIcon> = { approve: ShieldCheck, settle: OctagonPause, answer: MessageCircleQuestionMark };
+/** Before the title of the task. */
+const TITLE: Partial<Record<Need, string>> = { approve: '批准合并：', settle: '处置：' };
 /** What will be signed on the site: of a thing that a session alone asks, in the app, nothing will. */
 const SIGN: Record<Need, string> = { approve: '批准合并', settle: '签名处置', answer: '签名作答' };
 
@@ -56,7 +59,7 @@ export function TodoList({ todos, live, times, open, onOpen, side }: {
 
 function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live: LiveState; times: Times; open: boolean; onToggle: () => void; side?: boolean }) {
   const atlas = useAtlas();
-  const Icon = ICON[t.need], title = <>{t.ask?.kind === 'approve' && '批准合并：'}<RichTitle text={t.title} /></>;
+  const Icon = ICON[t.need], title = t.asked ? <>{t.asked.text}{t.asked.more > 0 && `（另有 ${t.asked.more} 题）`}</> : <>{t.ask && TITLE[t.need]}<RichTitle text={t.title} /></>;
   return (
     <article className="flex h-full min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
@@ -99,20 +102,10 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
   const part = usePart(live);
   const d = detailOf(atlas, live, t, part);
   const of = d.of && (atlas.getAs(d.of, 'task')?.title ?? d.of);
-  /** What the owner is asked, on the right as in the mock; of what asks nothing the conditions stand there. */
+  // What the owner is asked stands on the right, as in the mock; of what asks nothing the conditions do.
   const asked = d.options !== undefined || t.sessions.length > 0;
   const conditions = d.conditions ? (
-    <Part name="conditions" title={`前提：${of}的下一步`}>
-      <ul className="grid gap-1.5">
-        {d.conditions.map(c => (
-          <li key={c.key} data-condition={c.key} data-holds={c.holds ? '1' : '0'} className={cn('flex min-w-0 items-start gap-2', !c.holds && 'font-medium')}>
-            {c.holds ? <Check role="img" aria-label="成立" className="mt-0.5 size-3.5 shrink-0 text-good" strokeWidth={3} /> : <X role="img" aria-label="不成立" className="mt-0.5 size-3.5 shrink-0 text-critical" strokeWidth={3} />}
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.text}</span>
-            <Mark of={c.source} />
-          </li>
-        ))}
-      </ul>
-    </Part>
+    <Part name="conditions" title={`前提：${of}的下一步`}><Conditions of={d.conditions} /></Part>
   ) : part && d.of && (
     <Part name="conditions" title={`前提：${of}的下一步`}><p className="text-ink-2">这里只载了一部分数据，<Link to={entityHref(d.of)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>在任务页上看</Link></p></Part>
   );
@@ -158,6 +151,32 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
   );
 }
 
+/** Those that do not hold; those that do are a line until the reader opens it. */
+function Conditions({ of }: { of: ConditionLine[] }) {
+  const [all, setAll] = useState(false);
+  const holding = of.filter(c => c.holds).length, shown = of.filter(c => all || !c.holds);
+  return (
+    <>
+      {shown.length > 0 && (
+        <ul className="grid gap-1.5">
+          {shown.map(c => (
+            <li key={c.key} data-condition={c.key} data-holds={c.holds ? '1' : '0'} className={cn('flex min-w-0 items-start gap-2', !c.holds && 'font-medium')}>
+              {c.holds ? <Check role="img" aria-label="成立" className="mt-0.5 size-3.5 shrink-0 text-good" strokeWidth={3} /> : <X role="img" aria-label="不成立" className="mt-0.5 size-3.5 shrink-0 text-critical" strokeWidth={3} />}
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.text}</span>
+              <Mark of={c.source} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {holding > 0 && (
+        <button type="button" aria-expanded={all} onClick={() => setAll(v => !v)} data-cell="holding" className={cn(HIT, 'mt-1.5 inline-flex items-center gap-1 text-[12px] text-ink-2 first:mt-0 hover:text-ink-1')}>
+          <Check aria-hidden className="size-3.5 shrink-0 text-good" strokeWidth={3} />{holding < of.length ? `另有 ${holding} 条成立` : `${holding} 条都成立`}{all ? <ChevronUp aria-hidden className="size-3.5" /> : <ChevronDown aria-hidden className="size-3.5" />}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** A task by its title, a record by its file; one the bundle does not have yet by what the ledger calls it. */
 function Named({ id }: { id: string }) {
   const e = useAtlas().get(id);
@@ -169,7 +188,7 @@ function PullItem({ of: { pull: p, review } }: { of: TodoPull }) {
   return (
     <li className="flex min-w-0 flex-col gap-1" data-pull-item={p.label}>
       <PullChecks pull={p} />
-      <p className="tabular text-[12px] text-ink-2"><span data-cell="head">{p.head ? <span className="font-mono">{p.head}</span> : 'head 没有读数'}</span> · <span data-cell="lines">{p.lines ? linesText(p.lines) : '改动行数没有读数'}</span></p>
+      <p className="tabular text-[12px] text-ink-2">{p.head || p.lines ? <><span data-cell="head">{p.head ? <span className="font-mono">{p.head}</span> : 'head 没有读数'}</span> · <span data-cell="lines">{p.lines ? linesText(p.lines) : '改动行数没有读数'}</span></> : <span data-cell="lines">head 与改动行数没有读数</span>}</p>
       {review.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-ink-2" data-cell="review">
           {review.map(c => <span key={c.text} className="inline-flex items-center gap-1.5">{c.text}{c.from && (c.from === 'GitHub' ? <span className="font-mono text-[11px] text-ink-3">GitHub</span> : <Mark of={c.from} />)}</span>)}

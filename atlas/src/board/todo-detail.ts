@@ -22,7 +22,10 @@ export interface TodoDetail {
   /** The open pull requests of its tasks; `noPulls`: why there is none. Neither for what is about no task. */
   pulls: TodoPull[];
   noPulls?: string;
-  /** What has to hold before the next step of `of`, as its page has it; absent where the page holds too little to work it out. */
+  /**
+   * Of a merge to approve and of a stopped task what has to hold before the next step of `of`, as its page has it; absent where
+   * the page holds too little to work it out. An answer, or a click in the app, does not depend on it.
+   */
   conditions?: ConditionLine[];
   of?: EntityId;
 }
@@ -33,12 +36,13 @@ export function detailOf(atlas: Atlas, live: BoardLive, t: Todo, part: boolean):
   const rows = [...board(atlas, live).projects.values()].flatMap(p => p.rows ?? []).filter(r => t.tasks.includes(r.task));
   const lines = new Map(rows.flatMap(r => r.pulls).map(p => [p.href, p]));
   const reviews = lines.size > 0 ? new Map(openPulls(atlas, live).rows.map(r => [r.href, r.review])) : undefined;
-  const conditions = part || !task ? undefined : taskBoard(atlas, live, task)?.next.conditions;
+  const of = t.ask && t.need !== 'answer' ? task : undefined;
+  const conditions = part || !of ? undefined : taskBoard(atlas, live, of)?.next.conditions;
   return {
     ...(t.ask?.kind === 'answer' && t.ask.id !== task ? { options: optionsOf(live, t.ask.id) } : {}),
     basis: basisOf(live, t), pulls: [...lines.values()].map(pull => ({ pull, review: reviews?.get(pull.href) ?? [] })),
     ...(lines.size === 0 && rows[0] ? { noPulls: rows[0].noPulls } : {}),
-    ...(conditions && conditions.length > 0 ? { conditions } : {}), ...(task ? { of: task } : {}),
+    ...(conditions && conditions.length > 0 ? { conditions } : {}), ...(of ? { of } : {}),
   };
 }
 

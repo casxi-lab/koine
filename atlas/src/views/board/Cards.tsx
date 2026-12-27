@@ -3,8 +3,8 @@
 // which session works on it. In the table the column says what state a task is in; on a phone a label before each does, and
 // whom it waits for stands behind the phase.
 // The task's link covers its part; the links to GitHub and to the app stand above it. On a touch screen the hit area of
-// those two is 44 px high and reaches over the lines around them, which lead nowhere else: the line between them keeps
-// the two apart.
+// those two is 44 px high and reaches over the lines around them, which lead nowhere else: in the table the line between
+// them keeps the two apart, on a phone the space above the session and the one below it, which every card has.
 
 import { Check, Circle, CircleDot, OctagonPause, User, type LucideIcon } from 'lucide-react';
 import { memo, useState } from 'react';
@@ -42,7 +42,7 @@ export function Cards({ cards, column, phone }: { cards: TaskCard[]; column: Col
     <>
       <ul className="min-w-0 divide-y divide-line">
         {(all ? cards : cards.slice(0, first)).map(c => (
-          <li key={c.task} data-card={c.task} className={cn('relative min-w-0 hover:bg-wash', phone ? 'px-3.5 py-3' : 'px-2.5 py-2.5')}><Shown card={c} column={column} phone={phone} /></li>
+          <li key={c.task} data-card={c.task} className={cn('relative min-w-0 hover:bg-wash', phone ? 'p-3.5' : 'px-2.5 py-2.5')}><Shown card={c} column={column} phone={phone} /></li>
         ))}
       </ul>
       {cards.length > first && (
@@ -74,7 +74,7 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
   const waits = c.waits && !(phone && c.waits === '你') ? c.waits : undefined;
   const { icon: Mark, look } = mark(column);
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 leading-snug text-ink-3', phone ? 'text-[12px]' : 'text-[11px]', c.session?.session?.href && 'pointer-coarse:pb-2')}>
+    <div className={cn('flex min-w-0 flex-col gap-1 leading-snug text-ink-3', phone ? 'gap-1.5 text-[12px]' : 'text-[11px]', !phone && c.session?.session?.href && 'pointer-coarse:pb-2')}>
       <p className="flex min-w-0 items-center gap-1.5">
         {phone && <State column={column} />}
         <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1">
@@ -113,23 +113,23 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
           ) : <span className="truncate">{waitsFor(waits)}</span>}
         </p>
       )}
-      {c.session && <Session line={c.session} />}
+      {c.session && <Session line={c.session} phone={phone} />}
     </div>
   );
 }, (a, b) => a.column === b.column && a.phone === b.phone && JSON.stringify(a.card) === JSON.stringify(b.card));
 
-/** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · 忙`, or that none has the task, and then who leads the stage. */
-function Session({ line: { kind, session: s, more, last } }: { line: SessionLine }) {
+/** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · 忙`; where none has the task who leads the stage, `项目会话 Koine 0.4 · …`, or that there is none. */
+function Session({ line: { kind, session: s, more, last }, phone }: { line: SessionLine; phone?: boolean }) {
   if (kind === 'unread') return <p data-cell="session" data-kind={kind}>会话：没有读数</p>;
   const name = s && (s.href ? (
     <a href={s.href} target="_blank" rel="noreferrer" title="在 App 打开"
-      className="relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5 pointer-coarse:after:content-['']">
+      className={cn('relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-[\'\']', phone ? 'pointer-coarse:after:-bottom-[15px] pointer-coarse:after:-top-3' : 'pointer-coarse:after:-inset-y-3.5')}>
       {s.name}
     </a>
   ) : <span className="text-ink-2">{s.name}</span>);
   return (
-    <p className="[overflow-wrap:anywhere]" data-cell="session" data-kind={kind}>
-      {kind === 'own' ? '会话 ' : `没有自己的会话${s ? '，项目会话 ' : ''}`}
+    <p className={cn('[overflow-wrap:anywhere]', phone && 'mt-1.5')} data-cell="session" data-kind={kind}>
+      {kind === 'own' ? '会话 ' : s ? '项目会话 ' : '没有自己的会话'}
       {name}{more > 0 && ` 等 ${more + 1} 个`}{s && ` · ${s.account} · ${s.status}`}{last && `（到 ${clock(last)}）`}
     </p>
   );
