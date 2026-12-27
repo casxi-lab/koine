@@ -23,7 +23,7 @@ RD-21	D2	原点	整个数恰有一个有原点的节点，原点是精确文本�
 RD-22	D2	复制与复用	照旧取 DisplayItem 的文字，不经过树；ResultPart::block 在每种写法里都是精确文本。各 2 例：复制当前结果、复制历史条目；放回结果、放回式子。“≈”一条的 2 例由 P-05 给，不另计入分母
 RD-23	D2	哪些不变	只换种类能读回输入行（term、function-value、real-algebraic、complex-algebraic）而文字整个是数的值。公式里的系数、条件、假设、集合、数域、状态、错误、根的个数、只显示的 16 种，与被截短的值都不变；x/3 仍画成分数
 RD-24	D2	parts() 不变	parts() 等于用“分数”写法的 parts_in，树、文字与原点逐字节不变，有测试守着；调用探针 kosmo-math-model::parts 不改名
-RD-25	D2	读屏与记录	结果的 value、历史条目的名字与记录里，舍入过的写作 approximately 0.333333（德文 ungefähr），一条消息；这个词在转义之后加，不会读成 \u{e4}；恰好写完的不加。画面上是“≈”
+RD-25	D2	读屏与记录	结果的 value、历史条目的名字与记录里，舍入过的写作 approximately 0.333333（德文 ungefähr），一条消息；这个词在转义之后加，所以 ä 不会变成转义码；恰好写完的不加。画面上是“≈”
 RD-26	D2	先换写法再省略	省略作用在换好写法的树上。带小数点的数不省；四十位以上的整数与舍到个位的数照现在的门槛省掉中间；科学记数先变短，没有可省的
 RD-27	D3	命令	位数四条 Digits06、Digits10、Digits12、Digits30，记数法四条 NotationDecimal、NotationEngineering、NotationFraction、NotationScientific，都带勾选，每组恰有一项；另有 NextNotation，由 Ctrl+E 按，分数到小数到科学到工程再到分数（负责人选的，q-01 第 4 题）。命名空间都是 calc
 RD-28	D3	用分数时选位数	同时把记数法换成小数；已经是另三种时只改位数。再选回分数时位数记着（负责人选的，q-01 第 3 题）
