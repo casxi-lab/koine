@@ -51,6 +51,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 HEAD = re.compile(r"[0-9a-f]{0,64}")
 REPO_KEY = re.compile(r"[A-Za-z0-9._-]{1,64}")
 CHUNK = 1 << 20
+PIECE = 2 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
 BLOCK = tarfile.BLOCKSIZE
 USTAR = b"ustar\x0000"  # the magic and version of a header, at byte 257; GNU tar has another
 
@@ -240,6 +241,38 @@ def is_json_start(byte):
     return len(byte) == 1 and byte in b"{["
 
 
+class _Flushed:
+    """A new file of which every PIECE bytes are on the disk before the next are written. What is written to a disk stands in one
+    queue there, and a delivery of GitHub's is answered once its commit is on the disk (inbound.py): behind all of core.json it
+    would wait longer than GitHub does."""
+
+    def __init__(self, file):
+        self.file, self.room = file, PIECE
+
+    def write(self, data):
+        data = memoryview(data)
+        while len(data) >= self.room:
+            piece, data = data[:self.room], data[self.room:]
+            self.file.write(piece)
+            self.flush()
+        self.file.write(data)
+        self.room -= len(data)
+
+    def flush(self):
+        self.file.flush()
+        os.fsync(self.file.fileno())
+        self.room = PIECE
+
+
+@contextlib.contextmanager
+def flushed(path):
+    """A new file at `path`, to be written in the block; after that all of it is on the disk."""
+    with open(path, "xb") as out:
+        file = _Flushed(out)
+        yield file
+        file.flush()
+
+
 def unpack(stream, length, dest, schema=SCHEMA, max_compressed=MAX_COMPRESSED,
            max_unpacked=MAX_UNPACKED, max_files=MAX_FILES):
     """Unpack a gzip tar bundle of `length` bytes from `stream` into the empty directory `dest`.
@@ -284,7 +317,7 @@ def _write_member(src, size, path):
     """Copy one member to `path` (a new file); return (bytes, sha256, first non-blank byte)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     digest, n, first = hashlib.sha256(), 0, b""
-    with open(path, "xb") as out:
+    with flushed(path) as out:
         while True:
             chunk = src.read(CHUNK)
             if not chunk:
@@ -295,8 +328,6 @@ def _write_member(src, size, path):
             digest.update(chunk)
             out.write(chunk)
             n += len(chunk)
-        out.flush()
-        os.fsync(out.fileno())
     if n != size:
         raise Refused(400, f"{path.name} is truncated")
     return n, digest.hexdigest(), first

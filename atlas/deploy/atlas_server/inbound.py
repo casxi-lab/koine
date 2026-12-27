@@ -27,6 +27,7 @@ import sqlite3
 import sys
 import threading
 import time
+from collections import deque
 from datetime import datetime, timezone
 from http.client import LineTooLong
 from http.server import ThreadingHTTPServer
@@ -58,9 +59,11 @@ RETRY = 5  # seconds before a table that cannot be used is opened again, and the
 READ_SECONDS = 8  # for the request line, the headers and the body together, from the connection on
 MAX_HEAD = 80 << 10  # the request line and the headers; the library alone would hold 6 MiB of them, and parse them
 ANSWER_SECONDS = 5  # for a client that does not take its answer
-READERS = 8  # bodies held at once, so 16 MiB at most
+READERS = 8  # bodies held at once, so 16 MiB at most; each until its row is made, not while that waits for the disk
 SLOT_SECONDS = 3  # a body waits this long for its turn; what is left of READ_SECONDS is enough to read it
 CONNECTIONS = 64  # threads and descriptors, which are the pages' too; GitHub sends a run's checks some tens at once
+LOGGED = 400  # changes in SQLite's log before they are copied into the table's file, some two hundred deliveries
+LOG_PAGES = 10_000  # of 4 KiB, when that does not come about: the log, inbound.sqlite3-wal, never has more than some 42 MB
 LOG_EVERY = 60  # seconds between two lines that say the same
 FORKS = 50  # open pull requests from forks given to the pages: strangers can open any number of them
 
@@ -363,8 +366,17 @@ class _Change:
                 self._store(kind, repo, key, ref, {**value, "origin": origin})
 
 
+class _Delivery:
+    """One that waits to be stored, and what became of it: `over`, with an `error`, or with None there and in `changed`
+    what `Runs.deliver` returns. It is an error until it is said to be stored, so none is taken for stored by mistake."""
+
+    def __init__(self, ident, row):
+        self.ident, self.row, self.over, self.changed = ident, row, False, None
+        self.error = RuntimeError("a delivery was left out")
+
+
 class Runs:
-    """The run table and those who wait on it: one connection, and one lock for the writes and the waits.
+    """The run table and those who wait on it: one connection, but for `_copy_log`, and one lock for the writes and the waits.
 
     `now`: the time in seconds, for what expires. `clock`: a clock that never goes back, for RETRY. `wait_hook`,
     `waiter`: a wait's start and the wait itself (tests). It never raises at the start: a file that is damaged gives
@@ -383,10 +395,12 @@ class Runs:
         self.wait_hook = wait_hook
         self.waiter = waiter or (lambda cond, predicate, timeout: cond.wait_for(predicate, timeout))
         self._cond = threading.Condition()
+        self._coming = deque()  # each _Delivery that waits; taken out under _cond
         self._db = None
         self._id = None
         self._cursor = 0
         self._latest = {}  # kind -> the cursor of its last change
+        self._copied = 0  # the connection's changes when its log was last copied
         self._again = 0
         self._closed = False
         with self._cond:
@@ -411,16 +425,54 @@ class Runs:
 
     def deliver(self, delivery, row):
         """Store a delivery's row (None: nothing to keep) and its id, together or not at all. Returns how many rows
-        changed, or None for an id seen in the last KEEP_DELIVERIES seconds, which changes nothing."""
-        with self._change() as change:
-            if change.db.execute("SELECT 1 FROM deliveries WHERE id = ?", (delivery,)).fetchone():
-                return None
-            change.db.execute("INSERT INTO deliveries (id, expires) VALUES (?, ?)",
-                              (delivery, change.now + KEEP_DELIVERIES))
-            first = change.cursor
-            if row is not None:
-                change.put(row)
-            return change.cursor - first
+        changed, or None for an id seen in the last KEEP_DELIVERIES seconds, which changes nothing.
+
+        A commit is a flush, and on a slow disk the last of twenty would wait for twenty. So those that come while
+        one is written (CONNECTIONS at most) are stored together in the next, by whichever of them has the lock first,
+        and each returns after that commit; one that comes alone waits for nobody."""
+        one = _Delivery(delivery, row)
+        self._coming.append(one)
+        with self._cond:
+            if not one.over:
+                self._store_together()
+        if one.error is not None:
+            raise one.error
+        return one.changed
+
+    def _store_together(self):
+        """Store those that wait, in the order they came (under _cond)."""
+        some = []
+        try:
+            while self._coming:
+                some.append(self._coming.popleft())
+            with self._change() as change:
+                for one in some:
+                    self._take(change, one)
+        except BaseException as e:  # the transaction's: not one of them is stored
+            for one in some:
+                one.error = e
+        for one in some:
+            one.over = True
+
+    @staticmethod
+    def _take(change, one):
+        """Store one of the transaction's. What fails for its row alone leaves the others as they are."""
+        db, first, latest = change.db, change.cursor, dict(change.latest)
+        if db.execute("SELECT 1 FROM deliveries WHERE id = ?", (one.ident,)).fetchone():
+            one.changed, one.error = None, None
+            return
+        db.execute("SAVEPOINT one")
+        try:
+            db.execute("INSERT INTO deliveries (id, expires) VALUES (?, ?)", (one.ident, change.now + KEEP_DELIVERIES))
+            if one.row is not None:
+                change.put(one.row)
+            one.changed, one.error = change.cursor - first, None
+        except sqlite3.Error:
+            raise  # the table's
+        except Exception as e:
+            db.execute("ROLLBACK TO one")
+            change.cursor, change.latest, one.error = first, latest, e
+        db.execute("RELEASE one")
 
     def fill(self, rows):
         """Store the rows of a backfill in one transaction; the table's name, its cursor and how far it moved. The
@@ -452,6 +504,26 @@ class Runs:
                 self._cursor = change.cursor
                 self._latest.update(change.latest)
                 self._cond.notify_all()
+            if self._db.total_changes - self._copied >= LOGGED:
+                self._copied = self._db.total_changes
+                with contextlib.suppress(RuntimeError):  # no thread to be had: the rows are stored all the same
+                    threading.Thread(target=self._copy_log, daemon=True).start()
+
+    def _copy_log(self):
+        """A checkpoint, by a connection of its own. SQLite makes one within a commit when the log is long, and that is
+        two flushes more, and one in the commit after it: the longest that a delivery waits for on a slow disk. Here a
+        commit has at most to wait for one of its flushes. When it fails, what is stored stays stored, in the log, and it
+        is tried again after as many changes; when it goes on failing, or commits come all the time, SQLite does it within
+        a commit, once the log has LOG_PAGES.
+
+        SQLite before 3.51.3 can damage a file when two connections checkpoint and commit at the very same moment
+        (sqlite.org/wal.html, the WAL-reset bug; the image has 3.46.1). By that page it is no likelier than a disk that
+        fails, and the table then gives way to a new one, which a backfill fills."""
+        try:
+            with contextlib.closing(sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True)) as db:
+                db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchall()
+        except sqlite3.Error as e:
+            self.log(f"inbound: the run table's log was not copied ({_name(e)})")
 
     # waiting
 
@@ -558,6 +630,7 @@ class Runs:
         try:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("PRAGMA synchronous = FULL")
+            db.execute(f"PRAGMA wal_autocheckpoint = {LOG_PAGES}")
             tables = "SELECT 1 FROM sqlite_master LIMIT 1"
             if not db.execute(tables).fetchone():
                 db.execute("BEGIN IMMEDIATE")
@@ -576,7 +649,7 @@ class Runs:
         except BaseException:
             db.close()
             raise
-        self._db, (self._id, self._cursor), self._latest = db, top[0], latest
+        self._db, (self._id, self._cursor), self._latest, self._copied = db, top[0], latest, 0
 
     def _release(self):
         db, self._db = self._db, None
@@ -697,18 +770,23 @@ class Inbound:
         try:
             if self.read_hook:
                 self.read_hook()
-            try:
-                body = stream.read(length)
-            except TimeoutError:
-                raise Refused(408, "the body did not arrive in time") from None
-            right = "sha256=" + hmac.digest(self.secret.encode(), body, "sha256").hex()
-            if not hmac.compare_digest(right, sent):
-                raise Refused(401, UNSIGNED)
-            return self._take(headers, body)
+            event, delivery, row = self._read(headers, stream, length)
         finally:
-            self._slots.release()
+            self._slots.release()  # and the body is let go: those who wait for the disk keep nobody from being read
+        if event == "ping":
+            return {"ok": True}
+        changed = self.runs.deliver(delivery, row)
+        return {"ok": True, "duplicate": True} if changed is None else {"ok": True, "changed": changed}
 
-    def _take(self, headers, body):
+    def _read(self, headers, stream, length):
+        """The event, the id and the row (None: nothing to keep) of a delivery."""
+        try:
+            body = stream.read(length)
+        except TimeoutError:
+            raise Refused(408, "the body did not arrive in time") from None
+        right = "sha256=" + hmac.digest(self.secret.encode(), body, "sha256").hex()
+        if not hmac.compare_digest(right, headers["X-Hub-Signature-256"]):
+            raise Refused(401, UNSIGNED)
         delivery = headers.get("X-GitHub-Delivery", "")
         if not DELIVERY.fullmatch(delivery):
             raise Refused(400, "X-GitHub-Delivery is not a delivery's id")
@@ -720,11 +798,8 @@ class Inbound:
             repo = self._repo(_field(payload, "repository.full_name", _text))
             if repo is None:
                 raise Refused(403, UNLISTED)
-        if event == "ping":
-            return {"ok": True}
-        found = delivered(event, payload)
-        changed = self.runs.deliver(delivery.lower(), row_of(event, repo, found) if found is not None else None)
-        return {"ok": True, "duplicate": True} if changed is None else {"ok": True, "changed": changed}
+        found = delivered(event, payload) if event != "ping" else None
+        return event, delivery.lower(), row_of(event, repo, found) if found is not None else None
 
     # the upload port
 

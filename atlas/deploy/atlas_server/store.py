@@ -37,8 +37,8 @@ import zlib
 from pathlib import Path
 
 from . import patch
-from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, is_json_start, parse_manifest, reading,
-                     unpack)
+from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, flushed, is_json_start, parse_manifest,
+                     reading, unpack)
 
 KEEP_PREVIOUS = 2
 KEEP_PERIODS, PERIOD = 2, 6 * 3600  # seconds; the periods begin at 0, 6, 12 and 18 o'clock UTC
@@ -102,10 +102,8 @@ def _name(old, new):
         raise
     except OSError:
         new.unlink(missing_ok=True)  # never written into: it may be `old` by now
-        with open(old, "rb") as src, open(new, "xb") as out:
+        with open(old, "rb") as src, flushed(new) as out:
             shutil.copyfileobj(src, out, CHUNK)
-            out.flush()
-            os.fsync(out.fileno())
 
 
 def _fsync_tree(path):
@@ -209,9 +207,6 @@ class _Written:
 
     def end(self):
         self.beside.write(self.packed.flush())
-        for file in (self.out, self.beside):
-            file.flush()
-            os.fsync(file.fileno())
 
 
 @contextlib.contextmanager
@@ -222,7 +217,7 @@ def _new_file(path, listed):
     path.parent.mkdir(exist_ok=True)
     beside = path.with_name(path.name + ".gz")
     try:
-        with open(path, "xb") as out, open(beside, "xb") as packed:
+        with flushed(path) as out, flushed(beside) as packed:
             file = _Written(out, packed, listed[0])
             yield file
             file.end()
@@ -626,11 +621,9 @@ def _level(size):
 def _compress(path):
     """Write `<path>.gz` if it is smaller than the file; return whether it was kept."""
     target = path.with_name(path.name + ".gz")
-    with open(path, "rb") as src, open(target, "xb") as raw:
+    with open(path, "rb") as src, flushed(target) as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=_level(path.stat().st_size), mtime=0) as gz:
             shutil.copyfileobj(src, gz, CHUNK)
-        raw.flush()
-        os.fsync(raw.fileno())
     if target.stat().st_size >= path.stat().st_size:
         target.unlink()
         return False

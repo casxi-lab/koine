@@ -18,10 +18,17 @@
 FROM docker.io/library/python:3.13-slim@sha256:9d2e5553305c7c7b0097999bb17187c69b921ccd6bc9d40e4bb5ebe652c00285
 
 ARG ATLAS_COMMIT=unknown
+# glibc's malloc, which else keeps what the server once held in use, more with every upload. MALLOC_MMAP_THRESHOLD_: a block of
+# 1 MiB or more is mapped by itself and goes back when it is freed; unset, that threshold rises, up to 32 MiB, as such blocks are freed.
+# MALLOC_ARENA_MAX: the threads take smaller blocks from two arenas, not from up to eight for each processor, each of which stays as
+# large as it once was. ../../.github/workflows/upload.yml (job `pace`) fails when the memory goes over its limit. Without the first
+# it does; without the second alone it does not: that one is worth some 10 MiB after 40 uploads and 20 after 200.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TMPDIR=/tmp \
     PSYCOPG_IMPL=binary \
+    MALLOC_MMAP_THRESHOLD_=1048576 \
+    MALLOC_ARENA_MAX=2 \
     ATLAS_COMMIT=${ATLAS_COMMIT}
 
 # The driver (psycopg and its binary implementation, which brings its own libpq) from the lockfile, by

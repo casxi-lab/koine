@@ -26,6 +26,7 @@ data (the bundles and the run table).
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `measure_site.py` | how long a merge takes from GitHub's delivery to a page that is open ([Tests](#tests)) |
 | `measure_upload.py`, `measure_page.py` | the server's memory for a bundle three times as large, and the bytes an update uploads ([Tests](#tests)) |
+| `measure_pace.py` | deliveries and memory while one upload follows another, on a slow disk ([Tests](#tests)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
@@ -223,6 +224,8 @@ and its default below, and `.atlas-meta.json`), `state.json` (`{"current": id, "
 put together and checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`. What is the same
 in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in
 place. Where a link cannot be made the file is copied, which takes more room.
+What is written to a disk stands in one queue there, and a delivery of GitHub's is answered once its commit is on the disk. So an upload
+writes a file 2 MiB at a time, each flushed before the next: behind all of `core.json` a delivery would wait longer than GitHub does.
 `seq` goes up by one with every switch, one back to an older bundle too; each bundle's `.atlas-meta.json` has its own as well, so
 that a `state.json` without it, which an older server writes, goes on from the highest of those, and from 0 when none has one.
 
@@ -305,6 +308,22 @@ and the events `pull_request`, `check_run`, `push` and `pull_request_review`. Th
 | a delivery's id seen in the last 7 days | `202` `{"ok": true, "duplicate": true}`; nothing changes |
 | anything else | `202` `{"ok": true, "changed": <rows changed>}`, after the row and the id are on the disk; `0` when there is nothing to keep (a push to another branch) or nothing new |
 | the table cannot be written | `503` with `Retry-After: 5`, `507` when the disk is full; the id is not stored, so a redelivery counts |
+
+The storage under the volume merges its snapshots from time to time, and the disk is slow meanwhile: each flush may take most of a second.
+So the deliveries that come while one is stored go into one transaction together, and each is answered after its commit. One whose row
+cannot be stored is refused by itself; a commit that fails is a `503` or `507` for all of them. A body has its place among the eight until
+its row is made, not until that is stored.
+
+A commit goes to SQLite's log, `inbound.sqlite3-wal`, and after some two hundred deliveries a connection of its own copies that into the
+file: three flushes, of which a commit waits for one at most. When it fails, the server's log says so, what was answered stays stored in
+SQLite's log, and it is tried again two hundred deliveries later. When it goes on failing, or commits come all the time, SQLite does it
+within a commit, once its log has 10,000 pages: so that file never has more than some 42 MB.
+
+GitHub waits 10 seconds for the answer. With 800 ms for each flush, and uploads one after another, the slowest of 1,109 deliveries took 4.18
+seconds, as measured (`measure_pace.py --flush 800 --count 16`), and 4.8 is the worst by a calculation. In an earlier run without that
+connection a delivery waited while SQLite copied its log, and took 7.97 seconds. Where the server may write 1 MiB a second, the slowest of
+704 took 4.06 (`--write 1 --count 10`). The run in a pull request has some 390 deliveries: enough for that connection to copy the log twice,
+not for SQLite to do it.
 
 At most 64 connections are open at once; one more is closed without an answer. No answer and no log line
 repeats a word of the request, and the same refusal is logged once a minute, with the number left out. An
@@ -1653,8 +1672,8 @@ files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, wh
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
 of the first two.
 
-**Two measurements** of the uploads run by hand, and on a pull request that changes the format, the store, how the pusher uploads or one of them, in
-`.github/workflows/upload.yml`; neither is a required check, and what each does is in the head of its file:
+**Three measurements** of the uploads run by hand, and on a pull request that changes the format, the store, the run table, the image, how the
+pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a required check, and what each does is in the head of its file:
 
 - `measure_upload.py`: the server in its image with half a processor and 512 MiB gets a made-up bundle three times as large as the real one of
   2026-12-26, then patches of nearly half of `core.json` and `backlinks.json`, then reads it all again. It fails when a step takes 100 MiB more
@@ -1664,6 +1683,15 @@ of the first two.
   requests. The largest page is a retired one whose text is held to a SHA-256, so the generator writes the bundle and exits 1 with
   `ledger-retired`: the measurement lets that one error pass and prints it, as the case takes the largest pages whatever they are. The
   pusher does not.
+- `measure_pace.py`: the server in its image with half a processor and 512 MiB, on a slow disk, gets uploads in parts, one right after
+  another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when there is no delivery,
+  when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 135 MiB, and says each by itself. In a pull
+  request it runs three times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
+  keep down; where the server may write 3 MiB a second; and where every flush takes 0.8 seconds more. A manual run with something in the field
+  `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
+  the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and
+  `--compare` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and
+  `server` takes the server of another commit.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

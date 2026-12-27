@@ -19,7 +19,9 @@ sample is not like a real bundle: compressed to between a third and an eighth, w
 """
 
 import argparse
+import gzip
 import hashlib
+import hmac
 import io
 import json
 import random
@@ -30,6 +32,7 @@ import tarfile
 import threading
 import time
 import urllib.request
+import uuid
 from pathlib import Path
 
 from atlas_pusher.pusher import Pusher
@@ -49,6 +52,22 @@ COLUMNS = ["step", "seconds", "requests", "largest_body", "bodies", "idle_mib", 
 
 def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def core_of(head, entities, edges, diagnostics):
+    """core.json at the commit `head`, of the elements of its lists."""
+    return b"".join((b'{"schema":1,"generatedAt":"', head[:1].encode(), b'","repos":', compact([{"key": "casxi-build", "head": head}]), b',"entities":[',
+                     entities, b'],"edges":[', edges, b'],"diagnostics":[', diagnostics, b"]}"))
+
+
+def timeline_of(commits, events):
+    return b"".join((b'{"commits":[', commits, b'],"events":[', events, b"]}"))
+
+
+def manifest_of(head, listed):
+    """The manifest of a bundle: `listed` has the size and SHA-256 of each file."""
+    return compact({"schema": 1, "generatedAt": f"{NOW}T00:00:00Z", "buildHead": head, "repos": [{"key": "casxi-build", "ref": "origin/main", "head": head}],
+                    "files": [{"file": name, "bytes": size, "sha256": sha} for name, (size, sha) in listed.items()]})
 
 
 class Sample:
@@ -90,9 +109,8 @@ class Sample:
         """The files of a bundle, one after another."""
         head = ("b" if second else "a") * 40
         of = lambda kind, change=False: self.elements(kind, head, second and change)  # noqa: E731
-        yield "core.json", b"".join((b'{"schema":1,"generatedAt":"', head[:1].encode(), b'","repos":', compact([{"key": "casxi-build", "head": head}]), b',"entities":[',
-                                     of("entities", True), b'],"edges":[', of("edges"), b'],"diagnostics":[', of("diagnostics"), b"]}"))
-        yield "timeline.json", b"".join((b'{"commits":[', of("commits"), b'],"events":[', of("events"), b"]}"))
+        yield "core.json", core_of(head, of("entities", True), of("edges"), of("diagnostics"))
+        yield "timeline.json", timeline_of(of("commits"), of("events"))
         yield "backlinks.json", b"{" + of("backlinks", True) + b"}"
         yield "search.json", b"[]"
         n = int(DOCS * self.scale)
@@ -114,47 +132,55 @@ class Sample:
         for name, data in self.files(second):
             (root / name).write_bytes(data)
             listed[name] = len(data), hashlib.sha256(data).hexdigest()
-        head = ("b" if second else "a") * 40
-        manifest = {"schema": 1, "generatedAt": f"{NOW}T00:00:00Z", "buildHead": head, "repos": [{"key": "casxi-build", "ref": "origin/main", "head": head}],
-                    "files": [{"file": name, "bytes": size, "sha256": sha} for name, (size, sha) in listed.items()]}
-        (root / "manifest.json").write_bytes(compact(manifest))
+        (root / "manifest.json").write_bytes(manifest_of(("b" if second else "a") * 40, listed))
         return listed
 
 
 class Container:
     """The server in its image, run as by smoke-container.py but for the limits and the volume above. `hooks`: with the port for
-    GitHub's deliveries too, the file of its secret, the repositories and the commit the server is to say it is of."""
+    GitHub's deliveries too, the file of its secret, the repositories and the commit the server is to say it is of; and then
+    `arguments`, more of the server's. `options`: more of the engine's `run`. `network`: a container whose network this one is to
+    share, and which publishes its ports."""
 
-    def __init__(self, engine, image, token_file, hooks=None):
+    def __init__(self, engine, image, token_file, hooks=None, options=(), arguments=(), network=None):
         self.engine, self.name = engine, "atlas-measure-" + secrets.token_hex(4)
         self.run("volume", "create", self.name)
+        self.publisher, ports = network or self.name, ("8080", "8081", *(["8082"] if hooks else []))
+        reached = [f"--network=container:{network}"] if network else [f"--publish=127.0.0.1::{port}" for port in ports]
         # Not --rm: a container that was killed for its memory is looked at first (`end`).
-        self.run("run", "-d", "--name", self.name, "--cpus", "0.5", "--memory", "512m", "--memory-swap", "512m", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::8081",
+        self.run("run", "-d", "--name", self.name, "--cpus", "0.5", "--memory", "512m", "--memory-swap", "512m", *reached,
                  "--read-only", "--tmpfs", "/tmp:size=64m", "-v", f"{self.name}:/data", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", *([image] if hooks is None else self.hooked(image, *hooks)))
+                 "-v", f"{token_file}:/run/secrets/atlas/upload-token:ro", *options, *([image] if hooks is None else self.hooked(image, *hooks)), *arguments)
         self.pages, self.upload = map(self.address, ("8080/tcp", "8081/tcp"))
         self.hooks = None if hooks is None else self.address("8082/tcp")
         self.pid = int(self.run("inspect", "--format", "{{.State.Pid}}", self.name))
 
     def run(self, *args, check=True):
-        return subprocess.run([self.engine, *args], check=check, capture_output=True, text=True).stdout.strip()
+        done = subprocess.run([self.engine, *args], capture_output=True, text=True)
+        if check and done.returncode:
+            raise RuntimeError(f"{self.engine} {args[0]} exited {done.returncode}: {done.stderr.strip()}")
+        return done.stdout.strip()
 
     def address(self, port):
-        return f"http://{self.run('port', self.name, port).splitlines()[0]}"
+        return f"http://127.0.0.1:{self.run('port', self.publisher, port).splitlines()[0].rpartition(':')[2]}"
 
     @staticmethod
     def hooked(image, secret_file, repos, commit):
         secrets = "/run/secrets/atlas"
-        return ["-p", "127.0.0.1::8082", "-v", f"{secret_file}:{secrets}/hooks-secret:ro", image, "serve", "--site", "/app/site", "--data", "/data",
+        return ["-v", f"{secret_file}:{secrets}/hooks-secret:ro", image, "serve", "--site", "/app/site", "--data", "/data",
                 "--bind", "0.0.0.0", "--token-file", f"{secrets}/upload-token", "--hooks-secret-file", f"{secrets}/hooks-secret",
                 "--hooks-repos", repos, "--commit", commit]
 
-    def memory(self, field):
-        """A field of the server's /proc/<pid>/status, in bytes; it is process 1 of the container."""
+    def status(self, field):
+        """A number of the server's /proc/<pid>/status; it is process 1 of the container."""
         for line in Path(f"/proc/{self.pid}/status").read_text().splitlines():
             if line.startswith(field + ":"):
-                return int(line.split()[1]) << 10
+                return int(line.split()[1])
         raise RuntimeError(f"/proc/{self.pid}/status has no {field}")
+
+    def memory(self, field):
+        """One that is an amount of memory, in bytes."""
+        return self.status(field) << 10
 
     def forget_peak(self):
         """Set VmHWM back to VmRSS; whether that worked."""
@@ -204,13 +230,24 @@ class Peak:
         return self.server.memory("VmHWM") if self.by == "VmHWM" else self.most
 
 
-def fetched(server, name):
-    """The SHA-256 of a file as a page gets it."""
-    digest = hashlib.sha256()
-    with urllib.request.urlopen(urllib.request.Request(f"{server.pages}/data/{name}", headers={"X-authentik-username": "measure"}), timeout=120) as r:
-        while data := r.read(MIB):
+def fetched(server, name, packed=False):
+    """The SHA-256 of a file as a page gets it; `packed`: from its compressed copy, as a browser does."""
+    digest, headers = hashlib.sha256(), {"X-authentik-username": "measure", **({"Accept-Encoding": "gzip"} if packed else {})}
+    with urllib.request.urlopen(urllib.request.Request(f"{server.pages}/data/{name}", headers=headers), timeout=120) as r:
+        file = gzip.GzipFile(fileobj=r) if packed else r
+        while data := file.read(MIB):
             digest.update(data)
     return digest.hexdigest()
+
+
+def hook(server, secret, event, body, timeout=30):
+    """Deliver `body` to the server's hooks port, signed as GitHub does; returns the status."""
+    signed = "sha256=" + hmac.digest(secret.encode(), body, "sha256").hex()
+    request = urllib.request.Request(server.hooks + "/github", data=body, headers={
+        "Content-Type": "application/json", "X-GitHub-Event": event, "X-GitHub-Delivery": str(uuid.uuid4()), "X-Hub-Signature-256": signed})
+    with urllib.request.urlopen(request, timeout=timeout) as r:
+        r.read()
+        return r.status
 
 
 def healthy(server):

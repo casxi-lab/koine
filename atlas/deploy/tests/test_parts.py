@@ -478,9 +478,11 @@ class FailureTest(PartsCase):
         self.assert_serves(one)
         self.stored(two, patches(one, two))
 
+    @mock.patch.object(bundle_rules, "PIECE", 200)
     def test_a_switch_that_stops_at_any_step(self):
-        # Each call of what the volume is changed by fails once, before it did anything and after it. `killed`: the volume as it
-        # is when the process ends there. A start finds one whole bundle, whichever, and nothing half made.
+        # Each call of what the volume is changed by fails once, before it did anything and after it, the flush of each piece of a
+        # file too. `killed`: the volume as it is when the process ends there. A start finds one whole bundle, whichever, and
+        # nothing half made.
         one, two = bundle(A, n=5), {**bundle(B, "two", n=5), "docs/x-0.json": b"[1]"}
         body = tar_gz([("manifest.json", manifest_for(two)), *patches(one, two)])
         base, files = sha(manifest_for(one)), {sha(manifest_for(one)): one, sha(manifest_for(two)): two}
@@ -521,12 +523,41 @@ class FailureTest(PartsCase):
                 self.assertEqual(s.receive_part(io.BytesIO(body), len(body), base, 2)[0], 201)
             return True
 
-        for where, name, least in ((os, "link", 4), (os, "replace", 2), (os, "fsync", 10), (store, "_write_json", 1)):
+        for where, name, least in ((os, "link", 4), (os, "replace", 2), (os, "fsync", 14), (store, "_write_json", 1)):
             for after in (False, True) if name != "fsync" else (False,):  # a sync that was done leaves nothing else than one that was not
                 n = 1
                 while stopped_at(where, name, n, after):
                     n += 1
                 self.assertGreater(n, least, name)
+
+
+class PiecesTest(PartsCase):
+    @mock.patch.object(bundle_rules, "PIECE", 5000)
+    def test_a_file_goes_to_the_disk_a_piece_at_a_time(self):
+        one, two, three, four = bundle(A), bundle(B, "two"), bundle(C, "three"), bundle(D, "four")
+        flushed, fsync = {}, os.fsync  # by inode, the size at each
+
+        def noted(fd):
+            flushed.setdefault(os.fstat(fd).st_ino, []).append(os.fstat(fd).st_size)
+            fsync(fd)
+
+        def assert_pieces(files, *names):
+            for name in names:
+                size = (self.store.current().path / name).stat().st_size
+                self.assertGreater(size, 5000)
+                self.assertEqual(flushed[self.inode(name)], [*range(5000, size, 5000), size], name)
+            flushed.clear()
+            self.assert_serves(files)
+
+        self.stored(one)
+        with mock.patch.object(os, "fsync", noted):
+            self.stored(two, patches(one, two))
+            assert_pieces(two, "core.json", "core.json.gz")
+            self.assertEqual(self.s.put(tar_gz([("manifest.json", manifest_for(three)), *three.items()]))[0], 201)
+            assert_pieces(three, "core.json", "core.json.gz", "timeline.json")
+            with mock.patch.object(os, "link", side_effect=OSError(errno.EPERM, "Operation not permitted")):
+                self.stored(four, patches(three, four))
+            assert_pieces(four, "core.json", "timeline.json")  # the second is the same, and copied
 
 
 class MendTest(PartsCase):

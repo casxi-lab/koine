@@ -1,6 +1,7 @@
 """What the pusher uploads (atlas_pusher/pusher.py `deliver` and `compare`; koine/0.4/A00/T03), against a server in this process.
 `# case n` is the row of koine's progress/data/koine-0.4/a00-t03-cases.tsv; the pusher that stays is in test_resident.py."""
 
+import contextlib
 import errno
 import io
 import json
@@ -13,7 +14,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import measure_pace
 import measure_page
+import measure_site
 from atlas_pusher import pusher
 from atlas_pusher.pusher import InvalidBundle, Pusher, PushError
 from atlas_server import store
@@ -412,6 +415,64 @@ class MeasureTest(unittest.TestCase):
             self.assertTrue(passes(1, "ledger-retired"))
             for other in ((2, "ledger-retired"), (None, "ledger-retired"), (1,), (1, "link-broken"), (1, "ledger-retired", "link-broken")):
                 self.assertFalse(passes(*other), other)
+
+    def test_uploads_and_deliveries_at_once(self):
+        rows, last, sent, said = self.pace("--count", "4", "--compare", "4")
+        self.assertEqual(last["seq"], 5)
+        self.assertEqual([row[:2] for row in rows], [["n", "patches"], ["idle", ""], ["0", "0"], ["1", "3"], ["2", "17"], ["3", "3"], ["4", "14"], ["rest", ""]])
+        self.assertEqual({len(row) for row in rows}, {len(measure_pace.COLUMNS)})
+        self.assertEqual((sum(int(row[9]) for row in rows[1:]), {one.status for one in sent}), (len(sent), {202}))
+        self.assertTrue({"push", "pull_request", "check_run"} <= {one.event for one in sent})
+        whole = self.pace("--count", "1", "--whole")[0]
+        self.assertGreater(int(whole[3][4]), 10 * int(rows[3][4]))
+        self.assertRegex(said, r"(?m)^the requests that wait: \{'answered': \d+\}$")
+
+    def test_the_same_without_the_uploads(self):
+        rows, last, sent, _ = self.pace("--count", "3", "--still", "0.6")
+        self.assertEqual(last["seq"], 1)
+        self.assertEqual([[*row[:2], *row[3:5]] for row in rows[4:]], [["2", "", "", ""], ["3", "", "", ""], ["rest", "", "", ""]])
+        self.assertEqual({one.status for one in sent}, {202})
+        # The first burst is the one that comes with uploads.
+        self.assertEqual(*(sorted((one.event, one.bytes) for one in of if one.burst == 1) for of in (sent, self.pace("--count", "1")[2])))
+
+    def pace(self, *given):
+        """measure_pace.py, but for the container: small bundles, and the server of this checkout."""
+        class Here(measure_site.Local):
+            def read(self):
+                return measure_pace.Reading(1, 2, 3, 4, [5])
+
+        said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", *given, "image"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(measure_pace, REST=0, PAUSE=0.1), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            work = Path(tmp)
+            (work / "index.html").write_text("<!doctype html>")
+            for name in ("token", "secret"):
+                (work / name).write_text(name * 10)
+            bundles = measure_pace.Bundles(measure_pace.Sample(0.02), work)
+            server = Here(work, work / "data", work / "token", work / "secret", COMMIT)
+            self.addCleanup(server.process.stderr.close)
+            try:
+                with open(work / "rows.tsv", "w") as out:
+                    readings, sent, wrong = measure_pace.measure(server, work, out, bundles, "secret" * 10, args)
+            finally:
+                server.end()
+            rows = [line.split("\t") for line in (work / "rows.tsv").read_text().splitlines()]
+            last = json.loads((work / "state" / "last-push.json").read_text())
+        self.assertEqual((wrong, len(readings)), ([], args.count + 2))
+        return rows, last, sent, said.getvalue()
+
+    def test_what_the_pace_is_judged_by(self):
+        def judged(deliveries, limit=135, *container):
+            return measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container or (90, 135, 110)],
+                                      [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], limit)
+
+        good, memory = ((202, 7.9),), "memory: the container had 136 MiB, and may have 135"
+        self.assertEqual(judged(good), [])
+        self.assertEqual(judged(()), ["deliveries: there was none"])
+        self.assertEqual(judged(((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
+                         ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"])
+        self.assertEqual(judged(good, 135, 90, 136, 110), [memory])
+        self.assertEqual(judged(((503, 3),), 135, 90, 136, 110), ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", memory])
+        self.assertEqual(judged(good, None, 90, 131, 110), [])  # without a ledger
 
 
 class CompareTest(Upload):
