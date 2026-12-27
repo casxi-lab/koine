@@ -34,7 +34,7 @@ H-05	D4	framework/math-model/src/call.rs	四种函数模板的每个槽位，照
 H-06	D4	framework/math-model/src/call.rs	调用里的分式与上标、没有名字的括号、不认得的函数：都取外面的调用
 H-07	D4	framework/math-model/src/call.rs	参数写多了；substitute 的第三个参数
 H-08	D4	desktop/calc/src/app/tests.rs	让位：被拒的原因、这一行错在哪里在时没有提示，过去以后又有
-H-09	D4	desktop/calc/tests/focus_nav.rs	最长的提示不超过这一行的预算，最大的一帧仍在上限内
+H-09	D4	desktop/calc/tests/focus_nav.rs	四档字号、三种语言里提示都恰占一行；最长的提示不超过这一行的预算，最大的一帧仍在上限内
 A-01	D5	framework/math-controls/tests/panels.rs	四种角色与名字，条目的 description，第几条与共几条
 A-02	D5	framework/math-controls/tests/panels.rs	每一步恰有一条选中；查不到时没有
 A-03	D5	framework/math-controls/tests/panels.rs	置灰的条目 disabled 并带原因；200% 字号、480 × 200 的窗口里，比列表高的条目能滚到它的原因
