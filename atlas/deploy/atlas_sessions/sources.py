@@ -2,10 +2,11 @@
 nothing is passed on whole, so that what a source adds one day stays here.
 
 Read are the answer of `claude agents --json`, documented for scripts; two keys of a session's own file; the weekly
-usage in claude-usage's database, which belongs to another project and may change; the answer of `heavy.sh --status
---json`. No conversation is read.
+usage, of Claude Code and of Antigravity, in claude-usage's database, which belongs to another project and may change;
+the answer of `heavy.sh --status --json`. No conversation is read.
 """
 
+import bisect
 import contextlib
 import glob
 import json
@@ -25,6 +26,10 @@ WAITS = {"permission prompt": "permission", "input needed": "input", "sandbox re
 FILE_KEYS = ("sessionId", "bridgeSessionId", "statusUpdatedAt")
 LOCKED = 1  # seconds to wait while another process writes to claude-usage's database
 OLD = 900  # seconds after which a reading of the usage says nothing of now; claude-usage reads every 5 minutes
+HOUR = 3600_000  # this and the next in milliseconds, as claude-usage has its times
+GAP = 90 * 60_000  # it stores a reading that says nothing new once an hour, so after this long there was none
+IDLE = 167 * 3600  # seconds from a reading to the reset of a week of which nothing is used: 7 days, or it has begun
+SIGNED_OUT = {"inactive": "signed-out", "signed_out": "signed-out", "app_closed": "closed"}
 PLACE = re.compile(r"/(worktrees|artifacts|repos)/([^/]+)(?:/([a-z]+)-)?")
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 # What an answer of another shape, or a file that cannot be read, raises here.
@@ -100,46 +105,152 @@ def sessions(text, account, directory, seen, mask, now):
     return [found[key] for key in sorted(found)], states, partly
 
 
-def no_usage(why):
-    return {"week": None, "resets": None, "usageAt": None, "usageWhy": why}
+def no_usage(why, reading=None):
+    """`reading`: the last one there is, (when, payload)."""
+    used, at = None, None
+    if reading is not None:
+        with contextlib.suppress(*ODD):
+            used, at = _percent(_claude(reading[1])[0]), utc(reading[0] / 1000)
+    return {"week": None, "resets": None, "usageAt": None, "usageWhy": why, "lastWeek": used, "lastAt": at,
+            "hours": None}
 
 
-def usage(file, accounts, now):
-    """The weekly usage of each of `accounts` (the names of their directories). Raises sqlite3.Error when the database
-    cannot be read or has no such table or column."""
-    asked = "SELECT live_at, live_status FROM accounts WHERE account = ? AND product = 'claude'"
-    stored = "SELECT payload FROM snapshots WHERE account = ? ORDER BY fetched_at DESC LIMIT 1"
+def no_quota(why):
+    return {"at": None, "why": why, "lastAt": None, "groups": []}
+
+
+def usage(file, accounts, antigravity, now):
+    """What each of `accounts` (the names of their directories) and of `antigravity` (their keys in the database) has
+    used of its week. Raises sqlite3.Error when the database cannot be read or has no such table or column."""
+    asked = "SELECT live_at, live_status FROM accounts WHERE account = ? AND product = ?"
+    # The readings since then and the one before them, by the table's own index.
+    stored = """SELECT fetched_at, payload FROM snapshots WHERE account = :account AND fetched_at <= :now
+                AND fetched_at >= coalesce((SELECT max(fetched_at) FROM snapshots
+                                            WHERE account = :account AND fetched_at <= :since), 0) ORDER BY fetched_at"""
     uri = f"{Path(file).absolute().as_uri()}?mode=ro"
+    found, end = {}, int(now * 1000)
     with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=LOCKED)) as db:
-        rows = {account: [db.execute(query, (account,)).fetchone() for query in (asked, stored)]
-                for account in accounts}
-    return {account: _week(*found, now) for account, found in rows.items()}
+        for product, names, said in (("claude", accounts, _week), ("antigravity", antigravity, _quota)):
+            for account in names:
+                row = db.execute(asked, (account, product)).fetchone()
+                given = row is not None and row[1] == "ok" and type(row[0]) is int
+                since = row[0] - (rules.HOURS - 1) * HOUR if given else end  # else the last one is enough
+                found[account] = said(row, db.execute(
+                    stored, {"account": account, "now": end, "since": since}).fetchall(), now)
+    return found
 
 
-def _week(row, reading, now):
-    """`row`: when and with what outcome claude-usage last asked. It stores an answer that is the same as before only
-    once an hour, so the last one stored (`reading`) is as of `row` while the outcome is ok."""
-    if row is None or None in row:
-        return no_usage("none")
-    asked, outcome = row
+def _claude(payload):
+    """(how much of the week is used, when it is reset) in an answer of /usage."""
+    week = json.loads(payload)["seven_day"]
+    precise = week.get("utilization_precise")
+    return week["utilization"] if precise is None else precise, week["resets_at"]
+
+
+def _google(group, window):
+    """The function that finds the same of a group of Antigravity's models in a reading of it, for one of its windows."""
+    def find(payload):
+        given = {g["id"]: g for g in json.loads(payload)["groups"]}[group][window]
+        return given["utilization"], given.get("resets_at")
+    return find
+
+
+def _percent(used):
+    """As the report has it: with one decimal, and what is under 0 is 0."""
+    if type(used) not in (int, float) or not used <= 1000:  # nor is NaN
+        raise ValueError("no percentage")
+    return max(0, round(used, 1))
+
+
+def _seconds(reset):
+    return (datetime.fromisoformat(reset) - EPOCH).total_seconds()
+
+
+def _reset(reset):
+    """It varies by less than a second, around the full minute, from one answer to the next."""
+    return None if reset is None else utc(_seconds(reset) + 30, rules.MINUTE)
+
+
+def _as_of(stored, moment):
+    """What the last reading says that was stored until then; None when there is none, or it is too long ago."""
+    n = bisect.bisect_right(stored, moment, key=lambda one: one[0]) - 1
+    return stored[n][1] if n >= 0 and moment - stored[n][0] < GAP else None
+
+
+def _hours(stored, at, find):
+    """The report's `hours`: what is used as of `at` and as of each hour of the 48 before it, None where that is not
+    known."""
+    points = []
+    for back in reversed(range(rules.HOURS)):
+        point = None
+        with contextlib.suppress(*ODD):  # also when there is no reading
+            point = _percent(find(_as_of(stored, at - back * HOUR))[0])
+        points.append(point)
+    return points
+
+
+def _standing(row, stored, now, whys):
+    """((when, payload) of the last reading there is, or None; why it says nothing of now, or None). `row`: when and with
+    what outcome claude-usage last asked. It stores an answer that is the same as before only once an hour, so the last
+    one stored is as of `row` while the outcome is ok."""
+    asked, outcome = row or (None, None)
+    last = stored[-1] if stored else None
     if outcome != "ok":
-        return no_usage("expired" if outcome == "expired" else "unreadable")
+        return last, "none" if outcome is None else whys.get(outcome, "unreadable")
+    if asked is None or last is None:
+        return last, "none"
+    if type(asked) is not int:
+        return last, "unreadable"
+    payload = _as_of(stored, asked)
+    if payload is None:
+        return last, "old"
+    return (asked, payload), "old" if now - asked / 1000 > OLD else None
+
+
+def _week(row, stored, now):
+    reading, why = _standing(row, stored, now, {"expired": "expired"})
+    if why is None:
+        try:
+            at, payload = reading
+            used, resets = _claude(payload)
+            value = {"week": _percent(used), "resets": _reset(resets), "usageAt": utc(at / 1000), "usageWhy": None,
+                     "lastWeek": None, "lastAt": None, "hours": _hours(stored, at, _claude)}
+            rules.check("account", {"name": "账号 1", "short": None, "read": "ok", **value})
+            return value
+        except ODD:
+            why = "unreadable"
+    return no_usage(why, reading)
+
+
+def _quota(row, stored, now):
+    """The two groups of Antigravity's models. The App says it of the account that is signed in only, so of another one, or
+    while it is closed, the last reading is all there is. A group of which a reading does not say it is left out."""
+    reading, why = _standing(row, stored, now, SIGNED_OUT)
     if reading is None:
-        return no_usage("none")
-    try:
-        if now - asked / 1000 > OLD:
-            return no_usage("old")
-        window = json.loads(reading[0])["seven_day"]
-        used = window.get("utilization_precise")
-        used = window["utilization"] if used is None else used
-        resets = window["resets_at"]
-        if resets is not None:  # it varies by less than a second, around the full minute, from one answer to the next
-            resets = utc((datetime.fromisoformat(resets) - EPOCH).total_seconds() + 30, rules.MINUTE)
-        value = {"week": round(used, 1), "resets": resets,
-                 "usageAt": utc(asked / 1000), "usageWhy": None}
-        rules.check("account", {"name": "账号 1", "read": "ok", **value})
-    except ODD:
-        return no_usage("unreadable")
+        return no_quota(why)
+    at, payload = reading
+    groups = []
+    for name in rules.GROUPS:
+        with contextlib.suppress(*ODD):
+            groups.append(_group(name, stored, at, payload, why is None))
+    if not groups:
+        return no_quota(why or "unreadable")
+    at = utc(at / 1000)
+    return {"at": at if why is None else None, "why": why, "lastAt": None if why is None else at, "groups": groups}
+
+
+def _group(name, stored, at, payload, of_now):
+    find = _google(name, "seven_day")
+    used, resets = find(payload)
+    value = {"id": name, "week": None, "resets": None, "five": None, "fiveResets": None, "lastWeek": None, "hours": None}
+    if not of_now:
+        return {**value, "lastWeek": _percent(used)}
+    # While nothing is used the App gives as the reset the time that is a whole window ahead, or none: it is no reset.
+    begun = used > 0 or (resets is not None and _seconds(resets) - at / 1000 < IDLE)
+    value.update(week=_percent(used), resets=_reset(resets) if begun else None, hours=_hours(stored, at, find))
+    with contextlib.suppress(*ODD):
+        used, resets = _google(name, "five_hour")(payload)
+        value.update(five=_percent(used), fiveResets=_reset(resets) if used > 0 else None)
     return value
 
 

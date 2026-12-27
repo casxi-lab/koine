@@ -58,6 +58,18 @@ def _words(text):
     return re.sub(r"[\W_]+", "-", text.casefold())
 
 
+def tells(short, directories, addresses):
+    """Whether an account's short name says the name of one of the accounts' directories, what follows `.claude-` in it,
+    which is an address, or one of `addresses`, whole or up to its `@`: with any sign or none between the words."""
+    def letters(text):
+        return re.sub(r"[\W_]+", "", text.casefold())
+
+    names = {os.path.basename(d) for d in directories}
+    hidden = {*names, *(name.removeprefix(".claude-") for name in names if name.count("-") > 1),
+              *addresses, *(address.partition("@")[0] for address in addresses)}
+    return any(word in letters(short) for word in map(letters, hidden) if word)
+
+
 def _any(names):
     """One of `names`, the longest first, and not the beginning of a longer one."""
     return f"(?:{'|'.join(re.escape(name) for name in sorted(names, key=len, reverse=True))})(?![A-Za-z0-9_-])"

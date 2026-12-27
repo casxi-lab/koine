@@ -1,7 +1,7 @@
-"""The collector of the sessions (atlas_sessions; koine/0.4/A03/T00 D5): what it reads and how often, what it says of a
-source that fails, what it hides, and what it sends when. The accounts, their directories and all that is read there are
-invented. The commands, the network and the clocks are the cases' own (`Machine`): nothing sleeps, but for the case of
-a real command that is killed at its time limit."""
+"""The collector of the sessions (atlas_sessions; koine/0.4/A03/T00 D5 and koine/0.4/A01/T03 D5): what it reads and how
+often, what it says of a source that fails, what it hides, and what it sends when. The accounts, their directories, their
+short names and all that is read there are invented. The commands, the network and the clocks are the cases' own
+(`Machine`): nothing sleeps, but for the case of a real command that is killed at its time limit."""
 
 import base64
 import contextlib
@@ -27,7 +27,7 @@ from atlas_server import sessions as S
 from atlas_sessions import __main__ as command
 from atlas_sessions import collector as C
 from atlas_sessions import sources
-from atlas_sessions.mask import masker
+from atlas_sessions.mask import masker, tells
 
 from .helpers import TOKEN
 from .test_pusher_processes import DEPLOY, GroupTest, read_ids
@@ -36,6 +36,8 @@ from .test_sessions_server import ADDRESSES, AT, FIELDS, HOMES, PLAIN, QUESTION,
 NOON = 1798200000  # 2026-12-25T12:00:00Z
 ONE, TWO = "账号 1", "账号 2"
 OTHER = ".claude-someone-example-org"  # the directory of TWO; that of ONE is ~/.claude
+GOOGLE, SECOND_GOOGLE = "antigravity/someone@example.org", "antigravity/other.one@example.net"
+FIRST, SECOND = "Antigravity 1", "Antigravity 2"
 IDENT = "0a1b2c3{}-0000-4000-8000-000000000000"
 HEAVY = {
     "version": "2.1.0", "slots": 3, "short_slots": 1, "v1_waiters": [],
@@ -57,7 +59,7 @@ class Machine:
     gives, as (exit code, output, seconds of the processor). `replies`: what the server answers, the last one again and
     again; an exception is raised."""
 
-    def __init__(self, case, heavy=True, usage=None):
+    def __init__(self, case, heavy=True, usage=None, antigravity=(), shorts={}):
         tmp = tempfile.TemporaryDirectory()
         case.addCleanup(tmp.cleanup)
         self.home = Path(os.path.realpath(tmp.name)) / "Users" / "tester"
@@ -73,7 +75,8 @@ class Machine:
         self.runs, self.sent, self.logs = [], [], []
         self.config = C.Config("https://atlas.example.org", self.home / "state", str(self.home / "bin" / "claude"),
                                {name: str(d) for name, d in self.dirs.items()},
-                               str(self.home / "heavy.sh") if heavy else None, usage and str(usage))
+                               str(self.home / "heavy.sh") if heavy else None, usage and str(usage),
+                               {f"Antigravity {n}": key for n, key in enumerate(antigravity, 1)}, shorts)
         self.start()
 
     def start(self):
@@ -156,11 +159,13 @@ class Machine:
 
 
 def usage_file(path, rows=(), snapshots=(), column="live_at"):
-    """A database as claude-usage's; `rows`: (account, asked, outcome), `snapshots`: (account, asked, payload)."""
+    """A database as claude-usage's; `rows`: (account, asked, outcome), `snapshots`: (account, stored, payload)."""
     db = sqlite3.connect(path)
     db.execute(f"CREATE TABLE accounts (account TEXT, email TEXT, {column} INTEGER, live_status TEXT, product TEXT)")
-    db.execute("CREATE TABLE snapshots (account TEXT, fetched_at INTEGER, payload TEXT)")
-    db.executemany("INSERT INTO accounts VALUES (?, 'someone@example.org', ?, ?, 'claude')", rows)
+    db.execute("CREATE TABLE snapshots (account TEXT, fetched_at INTEGER, payload TEXT, "
+               "PRIMARY KEY (account, fetched_at))")
+    db.executemany("INSERT INTO accounts VALUES (?, 'someone@example.org', ?, ?, ?)",
+                   [(*row, "antigravity" if row[0].startswith("antigravity/") else "claude") for row in rows])
     db.executemany("INSERT INTO snapshots VALUES (?, ?, ?)", snapshots)
     db.commit()
     return db
@@ -168,6 +173,17 @@ def usage_file(path, rows=(), snapshots=(), column="live_at"):
 
 def week(used=42, resets="2026-12-27T08:59:59.873+00:00", **more):
     return json.dumps({"five_hour": None, "seven_day": {"utilization": used, "resets_at": resets, **more}})
+
+
+def quota(gemini=(9.41, "2026-12-27T08:59:59Z"), other=(99.3, "2026-12-26T09:00:00Z"),
+          five=(5.08, "2026-12-25T14:46:00Z")):
+    """A reading of Antigravity as claude-usage stores it, each as (used, reset); a group that is None is not in it."""
+    def window(given):
+        return {"utilization": given[0], "resets_at": given[1]}
+
+    return json.dumps({"groups": [
+        {"id": name, "name": "x", "description": "x", "seven_day": window(given), "five_hour": window(five)}
+        for name, given in (("gemini", gemini), ("3p", other)) if given is not None]})
 
 
 class Case(unittest.TestCase):
@@ -181,10 +197,13 @@ class Whole(Case, Served):
     def full(self):
         """A machine on which every field has something to say."""
         file = Path(self.volume.parent) / "usage.db"
-        db = usage_file(file, [(".claude", (NOON - 60) * 1000, "ok"), (OTHER, (NOON - 60) * 1000, "expired")],
-                        [(".claude", 1, week())])
+        asked = (NOON - 60) * 1000
+        db = usage_file(file, [(".claude", asked, "ok"), (OTHER, asked, "expired"), (GOOGLE, asked, "ok"),
+                               (SECOND_GOOGLE, None, "inactive")],
+                        [(".claude", asked, week()), (OTHER, (NOON - 7200) * 1000, week(68.14)), (GOOGLE, asked, quota()),
+                         (SECOND_GOOGLE, (NOON - 6 * 86400) * 1000, quota((99.95, "2026-12-22T00:00:00Z")))])
         db.close()
-        m = self.machine(usage=file)
+        m = self.machine(usage=file, antigravity=(GOOGLE, SECOND_GOOGLE), shorts={ONE: "alpha", FIRST: "north-2"})
         m.file()
         m.answers[ONE] = m.list(listed(1, status="waiting", state="blocked", waitingFor="input needed",
                                        name=f"tester@example.org {m.dirs[TWO]} tester in {m.home}/x"))
@@ -194,7 +213,8 @@ class Whole(Case, Served):
         m = self.full()
         report = json.loads(m.collector.text({**m.report(), "questions": [QUESTION]}))
         lists = {("report", "accounts"): "account", ("report", "sessions"): "session",
-                 ("report", "questions"): "question", ("heavy", "held"): "heavy.held",
+                 ("report", "questions"): "question", ("report", "antigravity"): "antigravity",
+                 ("antigravity", "groups"): "antigravity.group", ("heavy", "held"): "heavy.held",
                  ("heavy", "queue"): "heavy.queue", ("question", "items"): "question.item",
                  ("question.item", "options"): "question.option"}
         found = set()
@@ -209,7 +229,7 @@ class Whole(Case, Served):
 
         walk("report", report)
         self.assertEqual(found, FIELDS)
-        self.assertEqual(len(found), 42)
+        self.assertEqual(len(found), 60)
 
     def test_from_the_collector_through_the_server_to_the_page(self):
         m = self.full()
@@ -220,11 +240,21 @@ class Whole(Case, Served):
         topic = self.topic()
         self.assertEqual(topic.pop("state"), "ok")
         report = m.collector.report()
-        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 1, **report})
+        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 2, **report})
         self.assertEqual(topic["accounts"], [
-            {"name": ONE, "read": "ok", "week": 42, "resets": "2026-12-27T09:00Z", "usageAt": "2026-12-25T11:59:00Z",
-             "usageWhy": None},
-            {"name": TWO, "read": "ok", "week": None, "resets": None, "usageAt": None, "usageWhy": "expired"}])
+            {"name": ONE, "short": "alpha", "read": "ok", "week": 42, "resets": "2026-12-27T09:00Z",
+             "usageAt": "2026-12-25T11:59:00Z", "usageWhy": None, "lastWeek": None, "lastAt": None,
+             "hours": [None] * 48 + [42]},
+            {"name": TWO, "short": None, "read": "ok", "week": None, "resets": None, "usageAt": None,
+             "usageWhy": "expired", "lastWeek": 68.1, "lastAt": "2026-12-25T10:00:00Z", "hours": None}])
+        none = {"week": None, "resets": None, "five": None, "fiveResets": None, "hours": None}
+        self.assertEqual(topic["antigravity"], [
+            {"name": FIRST, "short": "north-2", "at": "2026-12-25T11:59:00Z", "why": None, "lastAt": None, "groups": [
+                {"id": name, "week": used, "resets": resets, "five": 5.1, "fiveResets": "2026-12-25T14:46Z",
+                 "lastWeek": None, "hours": [None] * 48 + [used]}
+                for name, used, resets in (("gemini", 9.4, "2026-12-27T09:00Z"), ("3p", 99.3, "2026-12-26T09:00Z"))]},
+            {"name": SECOND, "short": None, "at": None, "why": "signed-out", "lastAt": "2026-12-19T12:00:00Z",
+             "groups": [{**none, "id": "gemini", "lastWeek": 100}, {**none, "id": "3p", "lastWeek": 99.3}]}])
         self.assertEqual(topic["sessions"], [
             {"id": "0a1b2c31", "account": ONE, "name": "<邮箱> <账号目录> <用户> in ~/x", "kind": "background",
              "status": "waiting", "state": "blocked", "waitingFor": "input", "since": "2026-12-25T11:59:00Z",
@@ -240,8 +270,8 @@ class Whole(Case, Served):
         m.settled()
         self.assertTrue(m.sent)
         for _, _, body in m.sent:
-            for word in (str(m.home), ".claude", OTHER, "someone", "tester", TOKEN, "t0ken", "@", "/Users", "/Volumes",
-                         "workshop", "cargo", "4201", "4202", "4242", "cwd", "pid", "token", IDENT.format(1)):
+            for word in (str(m.home), ".claude", OTHER, "someone", "other", "tester", TOKEN, "t0ken", "@", "/Users",
+                         "/Volumes", "workshop", "cargo", "4201", "4202", "4242", "cwd", "pid", "token", IDENT.format(1)):
                 self.assertNotIn(word, body.decode(), word)
 
 
@@ -336,7 +366,7 @@ class Pace(Case):
 
     def test_nor_the_usage_when_it_cannot_be_read_at_once(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory()), "usage.db")
-        usage_file(path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
+        usage_file(path, [(".claude", NOON * 1000, "ok")], [(".claude", NOON * 1000, week())]).close()
         m = self.machine(usage=path).settled()
         self.assertEqual(m.sent[-1][1]["accounts"][0]["week"], 42)
         m.sent.clear()
@@ -563,52 +593,88 @@ class Sessions(Case):
         self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:05:00Z")
 
 
-class Usage(Case):
-    NONE = {"week": None, "resets": None, "usageAt": None}
+HOUR = 3600_000
 
+
+class Database(Case):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "usage 1?.db"
 
-    def read(self, rows=(), snapshots=(), **kw):
-        """What is said of ONE by such a database."""
+    def report(self, rows=(), snapshots=(), column="live_at", **kw):
+        """The report on a machine with such a database."""
         self.path.unlink(missing_ok=True)
-        usage_file(self.path, rows, snapshots, **kw).close()
-        m = self.machine(usage=self.path)
-        got = m.account()
-        self.assertEqual((got.pop("name"), got.pop("read")), (ONE, "ok"))
+        usage_file(self.path, rows, snapshots, column).close()
+        m = self.machine(usage=self.path, **kw)
         self.logs = m.logs
+        return m.report()
+
+
+class Usage(Database):
+    NONE = {"week": None, "resets": None, "usageAt": None, "lastWeek": None, "lastAt": None, "hours": None}
+
+    def read(self, rows=(), snapshots=(), **kw):
+        """What is said of the usage of ONE by such a database."""
+        got = self.report(rows, snapshots, **kw)["accounts"][0]
+        self.assertEqual((got.pop("name"), got.pop("short"), got.pop("read")), (ONE, None, "ok"))
         return got
 
     def test_a_reading(self):
         asked, sunday = (NOON - 900) * 1000, "2026-12-27T09:00Z"
         for payload, used, resets in (
                 (week(), 42, sunday), (week(0, None), 0, None), (week(41, utilization_precise=41.96), 42.0, sunday),
-                (week(42, utilization_precise=None), 42, sunday),
+                (week(42, utilization_precise=None), 42, sunday), (week(-1), 0, sunday), (week(1000), 1000, sunday),
                 (week(100, "2026-12-27T01:00:00.2-08:00"), 100, sunday)):
             with self.subTest(payload):
-                got = self.read([(".claude", asked, "ok")], [(".claude", 1, week(7)), (".claude", 2, payload)])
-                self.assertEqual(got, {"week": used, "resets": resets, "usageAt": "2026-12-25T11:45:00Z",
-                                       "usageWhy": None})
+                got = self.read([(".claude", asked, "ok")],
+                                [(".claude", asked - 2 * HOUR, week(7)), (".claude", asked, payload)])
+                self.assertEqual(got, {**self.NONE, "week": used, "resets": resets, "usageAt": "2026-12-25T11:45:00Z",
+                                       "usageWhy": None, "hours": [None] * 46 + [7, 7, used]})
+
+    def test_the_hours_before_it(self):
+        """One point an hour, back from when it was asked: the last reading before it, if that was within 90 minutes."""
+        asked = (NOON - 100) * 1000
+        got = self.read([(".claude", asked, "ok")], [(".claude", int(asked - back * HOUR), payload) for back, payload in (
+            (200, week(1)), (50, week(2)), (48.5, week(3)), (46, week(4)), (43.5, week(-2)), (40, "{}"),
+            (0.5, week(50.04)))])
+        self.assertEqual(got["hours"], [3, None, 4, 4, None, 0, *[None] * 42, 50])
+        self.assertEqual((got["week"], got["lastWeek"]), (50, None))
+
+    def test_90_minutes_without_a_reading(self):
+        asked = NOON * 1000
+        for before, why, hours in ((90 * 60_000 - 1, None, [None] * 47 + [42, 42]), (90 * 60_000, "old", None)):
+            with self.subTest(before):
+                got = self.read([(".claude", asked, "ok")], [(".claude", asked - before, week())])
+                self.assertEqual((got["usageWhy"], got["hours"], got["lastWeek"], got["lastAt"]),
+                                 (why, hours, *((42, "2026-12-25T10:30:00Z") if why else (None, None))))
 
     def test_why_there_is_none(self):
-        now, good, asked = NOON * 1000, [(".claude", 1, week())], [(".claude", NOON * 1000, "ok")]
-        for rows, snapshots, why in (
-                ([(".claude", now - 900_001, "ok")], good, "old"), ([(".claude", now, "expired")], good, "expired"),
-                ([], good, "none"), ([(OTHER, now, "ok")], good, "none"), (asked, [], "none"),
-                ([(".claude", None, None)], good, "none"),
-                *(([(".claude", now, said)], good, "unreadable") for said in ("http_429", "network", "unreadable")),
-                ([(".claude", "x", "ok")], good, "unreadable"),
-                *((asked, [(".claude", 1, payload)], "unreadable") for payload in (
+        now, stored = NOON * 1000, (NOON - 600) * 1000
+        good, asked = [(".claude", stored, week())], [(".claude", now, "ok")]
+        last, none = (42, "2026-12-25T11:50:00Z"), (None, None)
+        for rows, snapshots, why, said in (
+                ([(".claude", now - 900_001, "ok")], [(".claude", now - HOUR, week())], "old",
+                 (42, "2026-12-25T11:44:59Z")),  # it was read then, and only not stored once more
+                ([(".claude", now, "expired")], good, "expired", last),
+                ([(".claude", now, "expired")], [], "expired", none),
+                ([(".claude", now, "expired")], [(".claude", now - 900 * HOUR, week(3)), *good], "expired", last),
+                ([], good, "none", last), ([(OTHER, now, "ok")], good, "none", last), (asked, [], "none", none),
+                ([(".claude", None, None)], good, "none", last),
+                *(([(".claude", now, odd)], good, "unreadable", last) for odd in ("http_429", "network", "unreadable")),
+                ([(".claude", "x", "ok")], good, "unreadable", last),
+                *((asked, [(".claude", stored, payload)], "unreadable", none) for payload in (
                     "", "[]", "{}", '{"seven_day": null}', '{"seven_day": {"utilization": 42}}', week(None), week("42"),
-                    week(-1), week(1001), week(float("nan")), week(42, "soon"), week(42, "2026-12-27T09:00:00")))):
+                    week(1001), week(float("nan")), week(True))),
+                *((asked, [(".claude", stored, week(42, odd))], "unreadable", (42, "2026-12-25T12:00:00Z"))
+                  for odd in ("soon", "2026-12-27T09:00:00"))):
             with self.subTest(rows=rows, snapshots=snapshots):
-                self.assertEqual(self.read(rows, snapshots), {**self.NONE, "usageWhy": why})
+                self.assertEqual(self.read(rows, snapshots),
+                                 {**self.NONE, "usageWhy": why, "lastWeek": said[0], "lastAt": said[1]})
                 self.assertEqual(self.logs, [])  # it is read, and says that
 
     def test_a_database_that_cannot_be_read(self):
-        good = [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]
+        good = [(".claude", NOON * 1000, "ok")], [(".claude", NOON * 1000, week())]
         self.assertEqual(self.read(*good, column="asked_at"), {**self.NONE, "usageWhy": "unreadable"})
         self.assertEqual(self.logs, ["the usage: SQLITE_ERROR"])
         self.path.write_text("no database " * 100)
@@ -639,7 +705,7 @@ class Usage(Case):
                 opened.execute("DELETE FROM accounts")
 
     def test_one_failure_is_tried_again_before_it_counts(self):
-        usage_file(self.path, [(".claude", NOON * 1000, "ok")], [(".claude", 1, week())]).close()
+        usage_file(self.path, [(".claude", NOON * 1000, "ok")], [(".claude", NOON * 1000, week())]).close()
         m, reading = self.machine(usage=self.path).settled(), sources.usage
         for failures in (1, 2):
             with self.subTest(failures):
@@ -672,6 +738,111 @@ class Usage(Case):
             m.go(121)
         self.assertEqual(usage.call_count, 3)
         self.assertEqual(self.machine().account()["usageWhy"], "none")  # none is configured
+
+
+class Quota(Database):
+    """The two groups of Antigravity's models."""
+    ASKED, STORED = NOON * 1000, (NOON - 600) * 1000
+
+    def read(self, payload=None, outcome="ok", asked=ASKED, stored=STORED, rows=None):
+        """What is said of one account of Antigravity with this reading."""
+        found = self.report([(GOOGLE, asked, outcome)] if rows is None else rows,
+                            [(GOOGLE, stored, payload)] if payload is not None else (), antigravity=(GOOGLE,))
+        self.assertEqual([(a["name"], a["short"]) for a in found["antigravity"]], [(FIRST, None)])
+        self.assertEqual((found["accounts"][0]["usageWhy"], self.logs), ("none", []))
+        S.parse(json.dumps({**found, "at": AT}).encode())  # and the server takes it
+        return found["antigravity"][0]
+
+    def week(self, *given):
+        """(used, reset) of Gemini's week."""
+        group, _ = self.read(quota(given))["groups"]
+        return group["week"], group["resets"]
+
+    def five(self, *given):
+        group, _ = self.read(quota(five=given))["groups"]
+        return group["five"], group["fiveResets"]
+
+    def test_who_there_is(self):
+        rows = [(GOOGLE, self.ASKED, "ok"), (SECOND_GOOGLE, None, "inactive")]
+        stored = [(GOOGLE, self.STORED, quota((1, None))), (SECOND_GOOGLE, self.STORED, quota((2, None)))]
+        for order, said in (((GOOGLE, SECOND_GOOGLE), [(FIRST, 1), (SECOND, 2)]), ((SECOND_GOOGLE,), [(FIRST, 2)]),
+                            ((), [])):
+            with self.subTest(order):
+                found = self.report(rows, stored, antigravity=order)["antigravity"]
+                self.assertEqual([(a["name"], a["groups"][0]["week"] or a["groups"][0]["lastWeek"]) for a in found], said)
+
+    def test_a_reading_and_the_hours_before_it(self):
+        found = self.report([(GOOGLE, self.ASKED, "ok")], [
+            (GOOGLE, self.ASKED - 2 * HOUR, quota((-0.02, None), (99.3, None))), (GOOGLE, self.STORED, quota())],
+            antigravity=(GOOGLE,))["antigravity"]
+        self.assertEqual(found, [{
+            "name": FIRST, "short": None, "at": "2026-12-25T12:00:00Z", "why": None, "lastAt": None, "groups": [
+                {"id": name, "week": used, "resets": resets, "five": 5.1, "fiveResets": "2026-12-25T14:46Z",
+                 "lastWeek": None, "hours": [None] * 46 + [before, before, used]}
+                for name, before, used, resets in (("gemini", 0, 9.4, "2026-12-27T09:00Z"),
+                                                   ("3p", 99.3, 99.3, "2026-12-26T09:00Z"))]}])
+
+    def test_a_week_of_which_nothing_is_used(self):
+        """It has not begun while its reset is a whole week ahead, however that moves. One that was reset before its time
+        keeps the reset it had."""
+        at = "2027-01-01T11:00:{}Z"  # 6 days and 23 hours after the reading
+        for given, said in (
+                ((0, None), (0, None)), ((0.0, "2027-01-01T11:59:59Z"), (0, None)),
+                ((-0.3, "2027-01-01T12:00:00Z"), (0, None)),
+                ((0, at.format("00")), (0, None)), ((0, "2027-01-01T10:59:59Z"), (0, "2027-01-01T11:00Z")),
+                ((0, "2026-12-28T12:00:00Z"), (0, "2026-12-28T12:00Z")),
+                ((0.4, "2027-01-01T12:00:00Z"), (0.4, "2027-01-01T12:00Z")), ((3, None), (3, None))):
+            with self.subTest(given):
+                self.assertEqual(self.week(*given), said)
+
+    def test_five_hours_of_which_nothing_is_used(self):
+        for given, said in (((0, "2026-12-25T17:00:00Z"), (0, None)), ((0, "2026-12-25T13:00:00Z"), (0, None)),
+                            ((-0.1, None), (0, None)), ((0.3, "2026-12-25T16:59:59Z"), (0.3, "2026-12-25T17:00Z")),
+                            ((None, None), (None, None)), (("5", None), (None, None))):
+            with self.subTest(given):
+                self.assertEqual(self.five(*given), said)
+
+    def test_why_there_is_none(self):
+        last = {"week": None, "resets": None, "five": None, "fiveResets": None, "hours": None}
+        groups = [{**last, "id": "gemini", "lastWeek": 9.4}, {**last, "id": "3p", "lastWeek": 99.3}]
+        ten = "2026-12-25T11:50:00Z"
+        for outcome, asked, stored, why, at in (
+                ("signed_out", None, self.STORED, "signed-out", ten), ("inactive", 1, self.STORED, "signed-out", ten),
+                ("app_closed", self.ASKED, self.STORED, "closed", ten),
+                ("a new one", self.ASKED, self.STORED, "unreadable", ten),
+                (None, None, self.STORED, "none", ten), ("ok", "x", self.STORED, "unreadable", ten),
+                ("ok", self.ASKED - 900_001, self.ASKED - HOUR, "old", "2026-12-25T11:44:59Z"),
+                ("ok", self.ASKED, self.ASKED - 90 * 60_000, "old", "2026-12-25T10:30:00Z"),
+                ("signed_out", None, self.ASKED - 200 * HOUR, "signed-out", "2026-12-17T04:00:00Z")):
+            with self.subTest(outcome=outcome, why=why, at=at):
+                self.assertEqual(self.read(quota(), outcome, asked, stored), {
+                    "name": FIRST, "short": None, "at": None, "why": why, "lastAt": at, "groups": groups})
+        nothing = {"name": FIRST, "short": None, "at": None, "lastAt": None, "groups": []}
+        for payload, outcome, rows, why in (
+                (None, "ok", None, "none"), (None, "signed_out", None, "signed-out"), (None, "ok", [], "none"),
+                *((odd, "ok", None, "unreadable") for odd in ("", "[]", "{}", '{"groups": []}', '{"groups": [{"id": "x"}]}',
+                                                              quota(None, None), quota((None, None), (1001, None)))),
+                ("{}", "app_closed", None, "closed")):
+            with self.subTest(payload=payload, outcome=outcome):
+                self.assertEqual(self.read(payload, outcome, rows=rows), {**nothing, "why": why})
+
+    def test_15_minutes_and_90_minutes(self):
+        for asked, stored, why in ((900_000, 900_000, None), (900_001, 900_001, "old"),
+                                   (0, 90 * 60_000 - 1, None), (0, 90 * 60_000, "old")):
+            with self.subTest(asked=asked, stored=stored):
+                self.assertEqual(self.read(quota(), asked=self.ASKED - asked, stored=self.ASKED - stored)["why"], why)
+
+    def test_a_group_the_reading_does_not_have(self):
+        self.assertEqual([g["id"] for g in self.read(quota(None))["groups"]], ["3p"])
+        self.assertEqual([g["id"] for g in self.read(quota(other=None), "signed_out")["groups"]], ["gemini"])
+        self.assertEqual([g["id"] for g in self.read(quota(gemini=(9, "soon")))["groups"]], ["3p"])
+
+    def test_a_database_that_cannot_be_read_or_is_not_there(self):
+        found = self.report(column="asked_at", antigravity=(GOOGLE,))["antigravity"]
+        self.assertEqual([(a["why"], a["groups"]) for a in found], [("unreadable", [])])
+        self.assertEqual(self.logs, ["the usage: SQLITE_ERROR"])
+        m = self.machine(antigravity=(GOOGLE,))
+        self.assertEqual([a["why"] for a in m.report()["antigravity"]], ["none"])  # none is configured
 
 
 class Heavy(Case):
@@ -802,6 +973,19 @@ class Mask(unittest.TestCase):
                                (f"/Users/{user}/x", "~/x"), ("josmith, jo smithers, banjo smith", "josmith, jo smithers, banjo smith")):
                 self.assertEqual(mask(text, 200), said)
 
+    def test_a_short_name_that_says_a_directory_or_an_address(self):
+        """`someone` alone is the beginning of a directory's name, and its owner's to use; of an address of Antigravity it is
+        the whole of what stands before the `@`."""
+        directories = [f"{self.HOME}/.claude", f"{self.HOME}/{OTHER}", "/srv/profiles/work"]
+        addresses = ["jo.other@example.net"]
+        for name, said in (
+                ("alpha", False), ("someone", False), ("someone 2", False), ("someone-example", False), ("jo", False),
+                ("other", False), ("example", False), ("someone-example-org", True), ("Someone Example_Org 2", True),
+                ("x-someoneexampleorg", True), ("work", True), ("my-Work", True), ("claude", True),
+                ("jo-other", True), ("JOOTHER", True), ("jo other 2", True), ("jo-other-example-net", True)):
+            with self.subTest(name):
+                self.assertIs(tells(name, directories, addresses), said)
+
     def test_lines_stay_only_where_asked(self):
         self.assertEqual(self.mask("a\r\nb\nc\td", 200, lines=True), "a\nb\nc d")
 
@@ -930,7 +1114,8 @@ class Command(unittest.TestCase):
 
     def test_a_config(self):
         self.assertEqual(C.load_config(self.write()), C.Config(
-            "http://127.0.0.1:9", self.dir / "state", str(self.dir / "claude"), {ONE: str(self.account)}, None, None))
+            "http://127.0.0.1:9", self.dir / "state", str(self.dir / "claude"), {ONE: str(self.account)}, None, None,
+            {}, {}))
         one = self.good["accounts"][0]
         for more, why in (
                 ({"extra": 1}, "keys"), ({"server": "http://atlas.example.org"}, "https"), ({"server": None}, "https"),
@@ -942,6 +1127,11 @@ class Command(unittest.TestCase):
                 with self.assertRaisesRegex(C.ConfigError, why) as caught:
                     C.load_config(self.write({**self.good, **more}))
                 self.assertNotIn("someone", str(caught.exception))
+        found = C.load_config(self.write({**self.good, "accounts": [{**one, "short": "alpha"}], "antigravity": [
+            {"account": GOOGLE}, {"account": SECOND_GOOGLE, "short": "north-2"}]}))
+        self.assertEqual(found.antigravity, {FIRST: GOOGLE, SECOND: SECOND_GOOGLE})
+        self.assertEqual(found.shorts, {ONE: "alpha", SECOND: "north-2"})
+        self.assertEqual(C.load_config(self.write({**self.good, "antigravity": []})).antigravity, {})
         for mode in (0o640, 0o604, 0o666):
             with self.assertRaisesRegex(C.ConfigError, "chmod 600"):
                 C.load_config(self.write(mode=mode))
@@ -949,6 +1139,39 @@ class Command(unittest.TestCase):
         self.file.chmod(0o600)
         with self.assertRaisesRegex(C.ConfigError, "JSONDecodeError"):
             C.load_config(self.file)
+
+    def test_the_accounts_of_antigravity_in_the_config(self):
+        account = {"account": GOOGLE}
+        for given in (None, {}, account, [GOOGLE], [{}], [{"account": 7}], [{"account": "someone@example.org"}],
+                      [{"account": "antigravity/someone"}], [{**account, "name": FIRST}],
+                      [{"account": f"antigravity/{n}someone@example.org"} for n in range(5)]):
+            with self.subTest(given):
+                with self.assertRaisesRegex(C.ConfigError, "^antigravity is at most 4 of") as caught:
+                    C.load_config(self.write({**self.good, "antigravity": given}))
+                self.assertNotIn("someone", str(caught.exception))
+        with self.assertRaisesRegex(C.ConfigError, "^an account is there twice$"):
+            C.load_config(self.write({**self.good, "antigravity": [account, {**account, "short": "alpha"}]}))
+
+    def test_a_short_name_that_is_refused_is_not_repeated(self):
+        """By the server's rule, and by what only the collector knows: neither the message nor the log has it."""
+        form = ("is not 1 to 20 ASCII letters, digits, spaces, hyphens or underscores with a letter or a digit at "
+                "either end")
+        says = "says an account's directory or address"
+        for text, why in (("quux@mail.example.net", "holds an e-mail address"), ("quux.x", form), ("quux" * 6, form),
+                          ("quux-example-net", "ends as an address does"),
+                          ("someone example-org2", says), ("other-one", says), ("Someone", says), (["quux"], "is not text"),
+                          (None, "is not text")):
+            for name, more in ((ONE, {"accounts": [{**self.good["accounts"][0], "short": text}], "antigravity": [
+                    {"account": GOOGLE}, {"account": SECOND_GOOGLE}]}),
+                               (SECOND, {"antigravity": [{"account": GOOGLE}, {"account": SECOND_GOOGLE, "short": text}]})):
+                with self.subTest(name=name, text=text):
+                    with self.assertRaises(C.ConfigError) as caught:
+                        C.load_config(self.write({**self.good, **more}))
+                    self.assertEqual(str(caught.exception), f"the short name of {name} {why}")
+                    lines = []
+                    with mock.patch.object(command, "log_line", lines.append), mock.patch.object(command.os, "dup2"):
+                        self.assertEqual(command.main(["--config", str(self.file)]), 1)
+                    self.assertEqual(lines, [f"the short name of {name} {why}"])
 
     def test_one_at_a_time(self):
         state = self.dir / "state"

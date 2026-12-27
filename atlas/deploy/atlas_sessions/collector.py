@@ -1,5 +1,5 @@
-"""Reads which sessions run under the accounts of this Mac, what each waits for, how much of the weekly usage is left
-and who holds the heavy-jobs slots, and reports it to the server (koine/0.4/A03/T00).
+"""Reads which sessions run under the accounts of this Mac, what each waits for, how much of the weekly usage is left,
+Antigravity's too, and who holds the heavy-jobs slots, and reports it to the server (koine/0.4/A03/T00).
 
 It must not slow down the sessions it tells of, on a machine that is often short of memory:
 
@@ -12,7 +12,8 @@ It must not slow down the sessions it tells of, on a machine that is often short
   every SLOW seconds.
 
 What it says of a source that fails is that it failed: neither the last reading nor a zero stands in for it. The log
-has the accounts' short names and no name of a session, path of an account, command line or answer.
+has the accounts' neutral names (`账号 1`, `Antigravity 1`) and no name of a session, path, address or short name of an
+account, command line or answer.
 """
 
 import fcntl
@@ -20,6 +21,7 @@ import http.client
 import json
 import os
 import pwd
+import re
 import resource
 import sqlite3
 import subprocess
@@ -35,7 +37,7 @@ from atlas_pusher.pusher import PushError, read_token, run_in_group
 from atlas_server import sessions as rules
 
 from . import asked, sources
-from .mask import masker
+from .mask import masker, tells
 
 LOOK = 1  # seconds between two looks at the times of the files
 GAP = 4
@@ -65,14 +67,19 @@ class Config(NamedTuple):
     server: str
     state: Path
     claude: str
-    accounts: dict  # short name -> directory
+    accounts: dict  # neutral name -> directory
     heavy: str | None
     usage: str | None
+    antigravity: dict = {}  # neutral name -> the account's key in claude-usage's database, which has its address
+    shorts: dict = {}  # neutral name -> short name, for those that have one
+
+
+KEYS = ("server", "state", "claude", "accounts", "heavy", "usage")
 
 
 def load_config(file):
-    """The config, a JSON file that only its owner can read: it names the accounts' directories. No message repeats
-    one of them."""
+    """The config, a JSON file that only its owner can read: it has the accounts' directories, Antigravity's addresses and
+    the short names. No message repeats one of them."""
     def path(value, what):
         value = Path(value).expanduser() if isinstance(value, str) else None
         if value is None or not value.is_absolute():
@@ -87,8 +94,8 @@ def load_config(file):
             given = json.load(f)
     except (OSError, ValueError) as e:
         raise ConfigError(f"the config cannot be read ({type(e).__name__})") from None
-    if not isinstance(given, dict) or set(given) != set(Config._fields):
-        raise ConfigError(f"the keys of the config are {', '.join(Config._fields)}")
+    if not isinstance(given, dict) or not {*KEYS} <= set(given) <= {*KEYS, "antigravity"}:
+        raise ConfigError(f"the keys of the config are {', '.join(KEYS)}, and antigravity if wanted")
     server = given["server"]
     url = urlsplit(server) if isinstance(server, str) else None
     # The token travels in a header.
@@ -96,14 +103,28 @@ def load_config(file):
         raise ConfigError("server is not an https URL (http only on 127.0.0.1)")
     accounts = given["accounts"]
     if not isinstance(accounts, list) or not 1 <= len(accounts) <= 9 or not all(
-            isinstance(a, dict) and set(a) == {"name", "dir"} and isinstance(a["name"], str)
+            isinstance(a, dict) and {"name", "dir"} <= set(a) <= {"name", "dir", "short"} and isinstance(a["name"], str)
             and rules.ACCOUNT.fullmatch(a["name"]) for a in accounts):
-        raise ConfigError('accounts are 1 to 9 of {"name": "账号 1" to "账号 9", "dir": ...}')
+        raise ConfigError('accounts are 1 to 9 of {"name": "账号 1" to "账号 9", "dir": ...}, and "short" if wanted')
     directories = {a["name"]: path(a["dir"], f"the directory of {a['name']}") for a in accounts}
-    if len(directories) < len(accounts) or len(set(directories.values())) < len(accounts):
+    others = given.get("antigravity", [])
+    if not isinstance(others, list) or len(others) > 4 or not all(
+            isinstance(a, dict) and {"account"} <= set(a) <= {"account", "short"} and isinstance(a["account"], str)
+            and re.fullmatch(r"antigravity/[^@\s]+@[^@\s]+", a["account"]) for a in others):
+        raise ConfigError('antigravity is at most 4 of {"account": "antigravity/<address>"}, and "short" if wanted')
+    antigravity = {f"Antigravity {n}": a["account"] for n, a in enumerate(others, 1)}
+    if any(len({*named.values()}) < len(listed) for named, listed in ((directories, accounts), (antigravity, others))):
         raise ConfigError("an account is there twice")
+    shorts = {name: a["short"] for name, a in zip((*directories, *antigravity), (*accounts, *others)) if "short" in a}
+    for name, text in shorts.items():
+        why = rules.short(text) if isinstance(text, str) else "is not text"
+        if why is None and tells(text, directories.values(), [key.partition("/")[2] for key in antigravity.values()]):
+            why = "says an account's directory or address"
+        if why is not None:
+            raise ConfigError(f"the short name of {name} {why}")
     return Config(server.rstrip("/"), Path(path(given["state"], "state")), path(given["claude"], "claude"), directories,
-                  *(None if given[key] is None else path(given[key], key) for key in ("heavy", "usage")))
+                  *(None if given[key] is None else path(given[key], key) for key in ("heavy", "usage")),
+                  antigravity, shorts)
 
 
 def lock(state):
@@ -219,6 +240,7 @@ class Collector:
         self.slots = Source(self._read_heavy, HEAVY_EVERY)
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
+        self.antigravity = {}  # by the neutral name, what is said of its two groups of models
         self.questions = []
         self._asked = {}  # those of the hook's files, by the file
         self.pressure = None  # the last one read
@@ -344,20 +366,23 @@ class Collector:
 
     def read_usage(self):
         self._usage_at = self.clock()
-        names = {a.name: os.path.basename(a.directory) for a in self.accounts}
+        names, others = {a.name: os.path.basename(a.directory) for a in self.accounts}, self.config.antigravity
         why, before = None, self._usage_read
         try:
-            found = sources.usage(self.config.usage, names.values(), self.now()) if self.config.usage else {}
+            found = (sources.usage(self.config.usage, names.values(), others.values(), self.now())
+                     if self.config.usage else {})
             self._usage_read = True
         except sqlite3.Error as e:
             self._usage_read = False
             if before:  # claude-usage was at it, most likely: once more, and the last reading has its time with it
                 self._usage_at += SOON - USAGE_EVERY
                 return
-            found = dict.fromkeys(names.values(), sources.no_usage("unreadable"))
+            found = {**dict.fromkeys(names.values(), sources.no_usage("unreadable")),
+                     **dict.fromkeys(others.values(), sources.no_quota("unreadable"))}
             why = getattr(e, "sqlite_errorname", type(e).__name__)
         for account in self.accounts:
             account.usage = found.get(names[account.name], sources.no_usage("none"))
+        self.antigravity = {name: found.get(key, sources.no_quota("none")) for name, key in others.items()}
         self._tell("the usage", why)
 
     def read_questions(self, keep=False):
@@ -373,15 +398,18 @@ class Collector:
         for a in self.accounts:
             sessions += a.sessions or ()
             read = a.sessions is not None and (not a.sessions or len(sessions) <= MOST)
-            accounts.append({"name": a.name, "read": "ok" if read else "failed", **a.usage})
+            accounts.append({"name": a.name, "short": self.config.shorts.get(a.name),
+                             "read": "ok" if read else "failed", **a.usage})
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
         sessions = sessions[:MOST]
         listed = {s["id"] for s in sessions}
-        return {"v": 1,
+        return {"v": 2,
                 "accounts": accounts,
                 "sessions": sessions,
                 "heavy": self.heavy,
-                "questions": [q for q in self.questions if q["session"] in listed]}
+                "questions": [q for q in self.questions if q["session"] in listed],
+                "antigravity": [{"name": name, "short": self.config.shorts.get(name), **said}
+                                for name, said in self.antigravity.items()]}
 
     def text(self, report):
         return json.dumps({**report, "at": sources.utc(self.now())}, ensure_ascii=False)
