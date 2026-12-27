@@ -6,7 +6,8 @@ import path from 'node:path';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { writeWhole } from '../ledger/agent/store.ts';
 import { fingerprint } from '../shared/command/digest.ts';
-import { bytesOf, isObj } from './assertion.ts';
+import { isObj } from '../shared/ledger/validate.ts';
+import { bytesOf } from './assertion.ts';
 
 export interface Key {
   name: string;

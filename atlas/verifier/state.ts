@@ -1,10 +1,13 @@
 // What the verifier keeps on disk (koine/0.4/A02/T00; design rows 14 and 16; ADR-0072 decisions 9, 12 and 13), in
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
-//   for each change of its status and one when the site has taken a result. What this file says is what holds.
-// - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock.
-// Each line is written and fsync'd before anything is done on it, an arrival's audit line before its status: a
-// crash in between leaves a command that waits, never one that was acted on without a trace.
+//   for each change of its status, one when it takes the number of its answer, and one when the site has taken a
+//   result. What this file says is what holds.
+// - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
+//   line with a `key` is of a command that is used up.
+// Each line is written and fsync'd before anything is done on it, a change's audit line before its status: a
+// crash in between leaves a command that waits, never one that was acted on without a trace. What waits is judged
+// again after a start, unless the audit says it was refused: then it stays refused, whatever was put right since.
 //
 // The verifier stops taking commands rather than go on without this record (`Halt`): a line that cannot be
 // written, a file damaged before its last line (a torn last line is cut off: nothing was done on it), a file gone
@@ -18,7 +21,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
 import type { Reason } from '../shared/command/reasons.ts';
-import { isObj } from './assertion.ts';
+import { isObj } from '../shared/ledger/validate.ts';
 import { KEYS, readKeys } from './keys.ts';
 
 const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
@@ -73,7 +76,7 @@ export interface Entry extends Signed, Decision {
 /** Whether a command of the owner's is still to be carried out: an answer is, once accepted, in the ledger. */
 export const pending = (e: Entry): boolean => e.status === 'waiting' || (e.status === 'accepted' && e.kind === 'advance');
 
-const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+export const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 
 /** Hold `file` until the process ends or `close()`: SQLite's lock, which the system lets go with the process, so none is left behind by a crash. */
 export function holdLock(file: string): { close(): void } {
@@ -88,8 +91,9 @@ export function holdLock(file: string): { close(): void } {
   return db;
 }
 
-/** Make the two logs that are not there yet; never called once a passkey is registered. */
+/** Make the two logs that are not there yet: called while no passkey is registered. Halts when one was, and signed: `keys.json` is then gone. */
 export function createLogs(dir: string): void {
+  if (statSync(path.join(dir, NONCES), { throwIfNoEntry: false })?.size) throw new Halt('files-missing', `commands were signed and ${KEYS} is not there`);
   for (const f of [NONCES, AUDIT]) closeSync(openSync(path.join(dir, f), constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW, 0o600));
 }
 
@@ -116,6 +120,8 @@ export class State {
   private readonly numbers = new Set<string>();
   /** The digests a withdrawal names, also of commands that have not come. */
   private readonly withdrawals = new Set<string>();
+  /** The numbers of answers the ledger was or is being asked to write, each with the digest of its command. */
+  private readonly answers = new Map<string, string>();
   /** The audit's latest moment, since the owner last set it right. */
   latest?: number;
   private readonly o: StateOptions;
@@ -148,11 +154,15 @@ export class State {
       for (const f of [NONCES, AUDIT]) if (!existsSync(path.join(dir, f))) throw new Halt('files-missing', `passkeys are registered and ${f} is not there`);
     } else createLogs(dir);
     this.read(NONCES, l => this.apply(l));
+    const refused = new Map<string, Decision>();
     this.read(AUDIT, l => {
-      // A command's own line is written first, so one the audit saw taken and `nonces.jsonl` does not hold was lost there.
-      if (typeof l.digest === 'string' && l.status !== 'refused' && !this.entries.has(l.digest)) throw new Error(`${NONCES} does not hold the command`);
+      const digest = String(l.digest);
+      // A command's own line is written first, so one the audit saw used up and `nonces.jsonl` does not hold was lost there.
+      if (l.digest !== undefined && (l.key !== undefined || l.status !== 'refused') && !this.entries.has(digest)) throw new Error(`${NONCES} does not hold the command`);
+      if (l.key !== undefined && l.status === 'refused') refused.set(digest, { status: 'refused', reason: l.reason as Reason });
       this.seen(l);
     });
+    for (const [digest, d] of refused) if (this.entries.get(digest)!.status === 'waiting') this.decide(digest, d);
   }
 
   /** Open a log, cut off a torn last line, and hand on each line. */
@@ -203,11 +213,21 @@ export class State {
       e.delivered = true;
       return;
     }
+    if (l.takes !== undefined) {
+      this.answers.set(String(l.takes), digest);
+      return;
+    }
     Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, delivered: false });
     if (e.kind !== 'withdraw' || e.status !== 'accepted') return;
+    const target = this.takenBackBy(e);
     this.withdrawals.add(e.object!);
-    const target = this.entries.get(e.object!);
-    if (target && target.kind === 'advance' && pending(target)) Object.assign(target, { status: 'withdrawn', delivered: false });
+    if (target) Object.assign(target, { status: 'withdrawn', delivered: false });
+  }
+
+  /** The command that this withdrawal, once accepted, takes back, if it is here: an answer it came before is refused when it is judged. */
+  takenBackBy(withdrawal: Entry): Entry | undefined {
+    const target = this.entries.get(withdrawal.object!);
+    return target && target.kind === 'advance' && pending(target) ? target : undefined;
   }
 
   private seen(l: Line): void {
@@ -249,7 +269,11 @@ export class State {
     const order = [...this.entries.keys()];
     return order.indexOf(first) < order.indexOf(second);
   }
-  answerTaken = (answer: string): boolean => [...this.entries.values()].some(e => e.answer === answer);
+  /** Take `answer` for the command, before the ledger is asked to write it: false when another command's took it, whatever became of that one. */
+  takeAnswer(answer: string, digest: string): boolean {
+    if (!this.answers.has(answer)) this.apply(this.write(0, { digest, takes: answer }));
+    return this.answers.get(answer) === digest;
+  }
 
   /** Use up a signed command's nonce, before anything else is judged of it. */
   use(command: Signed, d: Decision): Entry {

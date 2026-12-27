@@ -2,9 +2,10 @@
 // user, never by a session (ADR-0072 decision 9): `node <verifier.mjs> --config <file> <command>`.
 //
 //   keys              the registered passkeys
-//   enrol <label>     register one: gives a random text, takes the page's answer, shows the fingerprint, asks for a
-//                     yes with a number made up then: a program that puts its own answer in the clipboard could
-//                     put a "yes" after it, and the owner would have pasted both
+//   enrol <label>     register one: gives a random text, takes the page's answer, and has the owner type the
+//                     fingerprint the page shows. It does not show its own before that, nor ask whether two are the
+//                     same: a program of the owner's may write to his terminal, or paste what draws there, and he
+//                     would compare what it drew. The number he types with it was not known when he pasted
 //   revoke <key>      revoke one (`k1`): the running verifier sees it at its next command or round, and voids what
 //                     that key signed and was not carried out
 //   resume-clock      when the verifier stopped because the clock is behind the audit's last moment, and it is the
@@ -22,14 +23,9 @@ import type { Config } from './config.ts';
 import { checkEnrolment, ENROL_MS } from './enrol.ts';
 import { fingerprintOf, readKeys, saveKeys } from './keys.ts';
 import { CLOCK_SLACK, createLogs, holdLock, Locked, State } from './state.ts';
+import type { Terminal } from './terminal.ts';
 
 const USAGE = 'usage: node <verifier.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock';
-
-/** What a command talks with: a terminal, or a test. `ask` gives the next line, '' at the end of the input. */
-export interface Terminal {
-  say(line: string): void;
-  ask(question: string): Promise<string>;
-}
 
 /** Runs one command; its exit status. */
 export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now): Promise<number> {
@@ -64,15 +60,26 @@ export function usage(t: Terminal): number {
   return 2;
 }
 
+/** How often the fingerprint may be typed: a slip in 16 characters is not to cost a passkey made anew, and a guess of the number is one in 9000. */
+const TRIES = 3;
+
 const iso = (ms: number) => new Date(ms).toISOString();
 
 async function enrol(label: string, config: Config, t: Terminal, now: () => number): Promise<number> {
+  if (/[\p{C}\p{Zl}\p{Zp}]/u.test(label)) {
+    t.say('the name holds a control character. Nothing was registered.');
+    return 1;
+  }
+  let keys = readKeys(config.state);
+  if (!keys) {
+    createLogs(config.state);
+    keys = [];
+  }
   const random = randomBytes(32).toString('base64url');
   const issued = now();
   t.say(`On ${config.enrolOrigin}, give the page this text (good until ${iso(issued + ENROL_MS)}):`);
   t.say(random);
-  const text = await t.ask('Paste the text the page gives, one line: ');
-  const keys = readKeys(config.state) ?? [];
+  const text = await t.ask('Paste the text the page gives, then press Enter (it is not shown): ', 'pasted');
   let checked;
   try {
     checked = await checkEnrolment({ text, random, issued, now: now(), keys, config });
@@ -82,16 +89,21 @@ async function enrol(label: string, config: Config, t: Terminal, now: () => numb
     t.say(`refused: ${e.reason}${e.message ? ` (${e.message.replace(/[^\x20-\x7e]/g, '?')})` : ''}. Nothing was registered.`);
     return 1;
   }
-  t.say(`fingerprint: ${checked.fingerprint}`);
-  const yes = `yes ${randomInt(1000, 10_000)}`;
-  if ((await t.ask(`Does the page show the same fingerprint? Type "${yes}" to register this passkey: `)) !== yes) {
-    t.say('Nothing was registered.');
-    return 1;
+  const number = String(randomInt(1000, 10_000));
+  t.say('The web page shows the fingerprint of the passkey, 16 characters. Type what is there, and no fingerprint that appears in this terminal.');
+  for (let left = TRIES; ;) {
+    const typed = (await t.ask(`Type by hand ${number}, a space, and the fingerprint on the web page: `, 'typed')).replace(/\s/g, '').toLowerCase();
+    if (typed === number + checked.fingerprint) break;
+    left -= 1;
+    t.say(typed.slice(0, 4) !== number ? `the answer does not begin with ${number}.` : 'that is not the fingerprint of the passkey in the pasted text: a slip in typing, or the text was changed on its way.');
+    if (left === 0) {
+      t.say('Nothing was registered. If you typed what the web page shows, a program on this Mac changed the text: find it before you run this again.');
+      return 1;
+    }
   }
-  if (keys.length === 0) createLogs(config.state);
   const name = `k${keys.length + 1}`;
   saveKeys(config.state, [...keys, { name, ...checked.key, label, added: iso(now()) }]);
-  t.say(`registered as ${name}`);
+  t.say(`registered as ${name}, fingerprint ${checked.fingerprint}`);
   return 0;
 }
 
@@ -126,7 +138,7 @@ async function resumeClock(config: Config, t: Terminal, now: () => number): Prom
     t.say(`this Mac's clock now:         ${iso(at)}`);
     t.say(`the clock is behind by ${Math.round((latest - at) / 1000)} seconds`);
     t.say('Compare the clock with another one first. If the clock is wrong, set it right instead: the verifier then goes on by itself.');
-    if ((await t.ask('Is the clock right now, and was the last moment in the log wrong? Type yes to go on from this clock: ')) !== 'yes') {
+    if ((await t.ask('Is the clock right now, and was the last moment in the log wrong? Type yes to go on from this clock: ', 'typed')) !== 'yes') {
       t.say('Nothing was changed.');
       return 1;
     }

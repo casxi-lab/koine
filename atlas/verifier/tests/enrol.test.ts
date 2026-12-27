@@ -2,7 +2,7 @@
 // runs them, with a terminal the test reads and writes. Every refusal leaves `keys.json` as it was.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enrolChallenge, fingerprint } from '../../shared/command/digest.ts';
@@ -28,13 +28,18 @@ afterEach(() => {
 
 const keysOf = (r: Rig) => (existsSync(path.join(r.dir, 'keys.json')) ? readFileSync(path.join(r.dir, 'keys.json'), 'utf8') : undefined);
 
-/** Run `enrol`: `page` makes the pasted text of the random text shown; `confirm` answers the question after the fingerprint, given the words it asks for. */
-async function enrol(r: Rig, page: (random: string) => Promise<string>, confirm: (shown: string, yes: string) => string = (_, yes) => yes) {
+const asTyped = (number: string, fingerprint: string) => `${number} ${fingerprint}`;
+
+/**
+ * Run `enrol`: `page` makes the pasted text of the random text shown, and the page shows the fingerprint of `p`, the
+ * owner's passkey; `answer` is what he types, given the number he is asked for and that fingerprint.
+ */
+async function enrol(r: Rig, page: (random: string) => Promise<string>, p = r.passkey, answer = asTyped) {
   const said: string[] = [];
-  let asked = 0;
+  const shown = await fingerprint(p.spki);
   const code = await run(['enrol', 'phone'], r.config, {
     say: l => void said.push(l),
-    ask: async q => (asked++ === 0 ? page(said[1]) : confirm(said.at(-1)!.slice('fingerprint: '.length), /"(yes \d{4})"/.exec(q)![1])),
+    ask: async (q, how) => (how === 'pasted' ? page(said[1]) : answer(/Type by hand (\d{4}),/.exec(q)![1], shown)),
   }, () => r.now);
   return { code, said };
 }
@@ -48,16 +53,17 @@ async function refuses(r: Rig, page: (random: string) => Promise<string>, reason
 }
 
 describe('enrol', () => {
-  it('registers what the page made once the owner said the fingerprints are the same, and its commands are then taken', async () => {
+  it('registers what the page made once the owner typed the fingerprint it shows, and its commands are then taken', async () => {
     const r = rig(() => []);
-    const page = await fingerprint(r.passkey.spki); // what the page computes, from what the browser gives it
-    const { code, said } = await enrol(r, random => r.passkey.enrols(random), (shown, yes) => (shown === page ? yes : 'no'));
+    const { code, said } = await enrol(r, random => r.passkey.enrols(random));
     expect(code).toBe(0);
-    expect(said.at(-1)).toBe('registered as k1');
+    expect(said.at(-1)).toBe(`registered as k1, fingerprint ${await fingerprint(r.passkey.spki)}`);
     expect(JSON.parse(keysOf(r)!)).toEqual({ keys: [{ name: 'k1', id: r.passkey.id, publicKey: r.passkey.cose.toString('base64url'), backupEligible: true, label: 'phone', added: new Date(r.now).toISOString() }] });
     expect(await r.send(await r.command())).toMatchObject({ status: 'accepted' });
     const other = new Passkey();
-    expect((await enrol(r, random => other.enrols(random))).said.at(-1)).toBe('registered as k2');
+    // As the page writes it, in fours; and as a person may type it.
+    const inFours = (number: string, print: string) => ` ${number}  ${print.toUpperCase().match(/.{4}/g)!.join(' ')} `;
+    expect((await enrol(r, random => other.enrols(random), other, inFours)).said.at(-1)).toMatch(/^registered as k2, /);
   });
 
   it('takes a real browser\'s answers, and both sides have the same fingerprint of them', async () => {
@@ -130,23 +136,63 @@ describe('enrol', () => {
     await refuses(r, random => r.passkey.enrols(random), 'already-registered');
     expect(await run(['revoke', 'k1'], r.config, { say: () => undefined, ask: async () => '' }, () => r.now)).toBe(0);
     await refuses(r, random => r.passkey.enrols(random), 'already-registered');
+    await refuses(r, random => Object.assign(new Passkey(), r.passkey, { id: new Passkey().id }).enrols(random), 'already-registered'); // its key under another id
     for (const text of ['', 'yes', '{}', '[]', '{"format":"atlas-enrol/0"}']) await refuses(r, async () => text, 'malformed');
     const p = new Passkey();
     await refuses(r, async random => `{"more":1,${(await p.enrols(random)).slice(1)}`, 'malformed');
     await refuses(r, async random => (await p.enrols(random)).replace('"id":"', '"id":"AA'), 'malformed');
   });
 
-  it('case 24: the text swapped for another key\'s shows another fingerprint; without a yes nothing is registered', async () => {
+  it('case 24: the text swapped for another key\'s does not go with the fingerprint of the page, and the command does not say whose it has', async () => {
     const r = rig();
-    const page = await fingerprint(r.passkey.spki);
-    const swapped = new Passkey();
+    const swapped = new Passkey(), page = new Passkey();
     const before = keysOf(r);
-    // The owner compares, and does not find his own.
-    const { code, said } = await enrol(r, random => swapped.enrols(random), (shown, yes) => (shown === page ? yes : 'no'));
-    expect(said.find(l => l.startsWith('fingerprint: '))).not.toBe(`fingerprint: ${page}`);
-    expect([code, said.at(-1)]).toEqual([1, 'Nothing was registered.']);
-    for (const word of ['', 'y', 'yes', 'yes 0000']) expect((await enrol(r, random => new Passkey().enrols(random), () => word)).code).toBe(1);
+    const { code, said } = await enrol(r, random => swapped.enrols(random), page);
+    expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(/^Nothing was registered\. .* a program on this Mac changed the text/)]);
+    expect(said.filter(l => l.startsWith('that is not the fingerprint of the passkey in the pasted text'))).toHaveLength(3);
+    expect(said.join('\n')).not.toContain(await fingerprint(swapped.spki));
     expect(keysOf(r)).toBe(before);
+  });
+
+  it('case 24: without the number asked for, and the whole fingerprint, nothing is registered', async () => {
+    const r = rig();
+    const before = keysOf(r);
+    const p = new Passkey();
+    const other = (n: string) => String(((Number(n) - 1000 + 1) % 9000) + 1000);
+    const answers: [(n: string, print: string) => string, RegExp][] = [
+      [() => '', /does not begin with \d{4}/], [() => 'yes', /does not begin/], [(_, print) => print, /does not begin/], [(n, print) => `${other(n)} ${print}`, /does not begin/],
+      [n => n, /not the fingerprint/], [n => `yes ${n}`, /does not begin/], [(n, print) => `${n} ${print.slice(0, 15)}`, /not the fingerprint/], [(n, print) => `${n} ${print}0`, /not the fingerprint/],
+    ];
+    for (const [answer, why] of answers) {
+      const { code, said } = await enrol(r, random => p.enrols(random), p, answer);
+      expect([code, said.at(-1)]).toEqual([1, expect.stringMatching(/^Nothing was registered\./)]);
+      expect(said.filter(l => why.test(l))).toHaveLength(3);
+    }
+    expect(keysOf(r)).toBe(before);
+    // A slip, and then what the page shows.
+    let tries = 0;
+    expect((await enrol(r, random => p.enrols(random), p, (n, print) => (++tries < 3 ? `${n} ${print.slice(0, 15)}` : `${n} ${print}`))).code).toBe(0);
+    expect(tries).toBe(3);
+  });
+
+  it('a name with a control character in it is not taken', async () => {
+    const r = rig();
+    const before = keysOf(r);
+    for (const label of ['a\u001b[2Jb', 'a\nb', 'a\u202eb', 'a\u2028b']) {
+      expect(await run(['enrol', label], r.config, { say: () => undefined, ask: () => Promise.reject(new Error('it asked')) }, () => r.now)).toBe(1);
+    }
+    expect(keysOf(r)).toBe(before);
+  });
+
+  it('keys.json gone after a command was signed: no passkey is registered in its place', async () => {
+    const r = rig();
+    await r.send(await r.command());
+    r.verifier.close();
+    rmSync(path.join(r.dir, 'keys.json'));
+    await expect(enrol(r, random => r.passkey.enrols(random))).rejects.toMatchObject({ code: 'files-missing', message: 'commands were signed and keys.json is not there' });
+    expect(keysOf(r)).toBeUndefined();
+    r.start();
+    expect(r.verifier.halt).toMatchObject({ code: 'files-missing' });
   });
 
   it('case 25: the trial\'s assertion does not sign a command, nor a command\'s the trial', async () => {
@@ -176,10 +222,12 @@ describe('the other commands', () => {
     expect(await run(['keys'], r.config, t)).toBe(0);
     expect(said.splice(0)).toEqual([`k1  ${print}  added 2027-01-01T00:00:00.000Z  test`]);
     expect(await run(['revoke', 'k2'], r.config, t)).toBe(1);
-    await enrol(r, async random => {
+    const second = new Passkey();
+    const { code } = await enrol(r, async random => {
       await expect(run(['revoke', 'k1'], r.config, t)).rejects.toThrow(/another process holds/);
-      return new Passkey().enrols(random);
-    });
+      return second.enrols(random);
+    }, second);
+    expect(code).toBe(0);
     expect(await run(['revoke', 'k1'], r.config, t, () => r.now)).toBe(0);
     expect(await run(['revoke', 'k1'], r.config, t)).toBe(1);
     said.length = 0;

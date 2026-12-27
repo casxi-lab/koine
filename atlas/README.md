@@ -5093,9 +5093,18 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   again; `clock` until the clock is right again.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
+- `terminal.ts` is the terminal those commands talk with: a pasted text is one line, counted and not shown;
+  an answer that is to be typed is not taken from the clipboard; and what was not read is thrown away before
+  the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
   loop `server` (the address of the site's upload port) and `tokenFile` (the commands' token, 0600).
+
+`enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
+in three tries at most. Any
+program of the owner's can write to his terminal and change his clipboard, so only the page is to be read: a
+fingerprint in the terminal may be of a key such a program made, and the command shows its own only once the
+passkey is registered.
 
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is

@@ -5,25 +5,27 @@
 // The order (design row 12): format, kind, passkey, the assertion's items and its signature, time, nonce, object,
 // ledger; what fails a step goes no further, and every arrival is in the audit log. From the signature on:
 // - a command the owner signed is used up by its first arrival, whatever comes of it: also when its time is wrong,
-//   so that one refused as late or early does not become good again when the clock moves;
+//   so that one refused as late or early does not become good again when the clock moves. Only one whose nonce or
+//   number is another command's is not noted; it is refused each time, for the other's are kept for good;
 // - the same command again is known by its whole digest, before its time is judged. Its first result stands and is
 //   what is reported: until the site has taken that result it is only sent again, afterwards it is a replay.
 // - what needs the ledger waits (`waiting`) while the ledger cannot be asked; `tick` asks again. The object is then
 //   judged as it is at that moment, and the key once more just before the event is written.
 
-import { createHash } from 'node:crypto';
 import { type Command, CommandError, formOf, LIMITS, readCommand } from '../shared/command/command.ts';
 import { briefDigest, identify, questionDigest, type Question } from '../shared/command/digest.ts';
 import { signedAnswerNumber } from '../shared/command/numbers.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
 import { type Key, readKeys } from './keys.ts';
-import { type Append, type Decision, type Entry, Halt, Locked, pending, State } from './state.ts';
+import { type Append, type Decision, type Entry, Halt, Locked, pending, sha256, State } from './state.ts';
 
-/** The oldest and the earliest a command may be when it arrives (OD-D701); an answer has no oldest: its question is open or not. */
+/** The oldest and the earliest a command may be when it arrives (OD-D701). */
 const OLDEST = 5 * 60_000, EARLIEST = 30_000;
 /** How old the audit's last line gets (`noteTime`). */
 const NOTED = 3_600_000;
+/** The kinds with no oldest: an answer's question is open or not, and a withdrawal must be able to overtake an answer after days (OD-D702); late, it only undoes. */
+const LATE = new Set(['answer', 'withdraw']);
 
 /** The ledger could not be asked, or not now: the command waits. */
 export class Unavailable extends Error {}
@@ -67,7 +69,6 @@ export interface VerifierOptions {
   append?: Append;
 }
 
-const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 const reportOf = (e: Entry): Report => ({ digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}) });
 
 export class Verifier {
@@ -77,6 +78,7 @@ export class Verifier {
   private readonly o: VerifierOptions;
   private readonly now: () => number;
   private queue: Promise<unknown> = Promise.resolve();
+  private closed = false;
 
   /** Throws when another process holds the state, or a file or the directory is not the verifier's alone. */
   constructor(o: VerifierOptions) {
@@ -107,6 +109,7 @@ export class Verifier {
    * but for the clock's: then the state was let go, for `resume-clock` to take, and is read again from its files here.
    */
   private ready(): State | undefined {
+    if (this.closed) throw new Error('the verifier is closed');
     if (this.halt && this.halt.code !== 'clock') return undefined;
     try {
       this.state ??= new State({ dir: this.o.config.state, now: this.now, append: this.o.append });
@@ -127,7 +130,9 @@ export class Verifier {
     this.halt = halt;
   }
 
+  /** Let the state go, for good: every call after this throws. */
   close(): void {
+    this.closed = true;
     this.state?.close();
     this.state = undefined;
   }
@@ -195,10 +200,12 @@ export class Verifier {
     for (const e of s.entries.values()) if (pending(e) && revoked.has(e.key)) this.decide(s, e, { status: 'voided', reason: 'key-revoked' });
   }
 
-  /** A later change of a command: the audit first, as at an arrival. */
-  private decide(s: State, e: Entry, d: Decision, seen: Seen = {}): void {
-    s.audit({ what: 'later', digest: e.digest, number: e.number, ...d, ...seen });
-    s.decide(e.digest, d);
+  /** What became of a command, at its arrival or later: in the audit first, with a line for the command it takes back, and then its status. */
+  private decide(s: State, e: Entry, d: Decision, line: Record<string, unknown> = {}): void {
+    s.audit({ what: 'later', digest: e.digest, number: e.number, ...line, key: e.key, ...d });
+    const back = e.kind === 'withdraw' && d.status === 'accepted' ? s.takenBackBy(e) : undefined;
+    if (back) s.audit({ what: 'later', digest: back.digest, number: back.number, key: back.key, status: 'withdrawn', by: e.number });
+    if (d.status !== e.status) s.decide(e.digest, d);
   }
 
   private async judge(s: State, d: Delivery): Promise<Report> {
@@ -219,7 +226,7 @@ export class Verifier {
         return reportOf(known);
       }
       const age = this.now() - Date.parse(command.at);
-      const untimely = age > OLDEST && command.kind !== 'answer' ? 'expired' : age < -EARLIEST ? 'early' : undefined;
+      const untimely = age > OLDEST && !LATE.has(command.kind) ? 'expired' : age < -EARLIEST ? 'early' : undefined;
       const number = String(came.number);
       const clash = s.clash(command.nonce, number);
       if (clash) throw new Refused(untimely ?? clash);
@@ -234,8 +241,7 @@ export class Verifier {
       return known ? reportOf(known) : { digest, ...(came.number ? { number: String(came.number) } : {}), status: 'refused', reason: e.reason as Report['reason'] };
     }
     const { decision, seen } = entry.status === 'waiting' ? await this.settle(s, entry) : { decision: reportOf(entry), seen: {} };
-    s.audit({ ...came, key: entry.key, ...decision, ...seen });
-    if (decision.status !== entry.status) s.decide(digest, decision);
+    this.decide(s, entry, decision, { ...came, ...seen });
     return reportOf(entry);
   }
 
@@ -292,7 +298,7 @@ export class Verifier {
       answer = signedAnswerNumber(q.project, command.at);
       // This very answer: it was written, and the verifier stopped before it noted so.
       if (q.answeredBy === e.number) return { status: 'accepted', answer };
-      await this.checkAnswer(s, command, q, answer);
+      await this.checkAnswer(s, e, command, q, answer);
     } else if (command.kind === 'withdraw') this.checkWithdrawal(s, e, command);
     else if (e.brief === undefined || (await digestOf(e.brief)) !== command.object) throw new Refused('object-mismatch');
     if (this.keys().find(k => k.name === e.key)?.revoked !== undefined) return { status: 'voided', reason: 'key-revoked' };
@@ -301,12 +307,12 @@ export class Verifier {
     return { status: 'accepted', ...(answer ? { answer } : {}) };
   }
 
-  private async checkAnswer(s: State, command: Command, q: AskedQuestion, answer: string): Promise<void> {
+  private async checkAnswer(s: State, e: Entry, command: Command, q: AskedQuestion, answer: string): Promise<void> {
     if (q.answeredBy !== undefined) throw new Refused('question-answered');
     if ((await questionDigest(q)) !== command.object) throw new Refused('object-mismatch');
     const chosen = command.body.chosen as string[];
     if (new Set(chosen).size !== chosen.length || !chosen.every(c => q.options.includes(c))) throw new Refused('not-an-option');
-    if (s.answerTaken(answer)) throw new Refused('answer-number-taken');
+    if (!s.takeAnswer(answer, e.digest)) throw new Refused('answer-number-taken');
   }
 
   /**

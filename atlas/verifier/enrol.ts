@@ -3,7 +3,7 @@
 // makes a passkey for one challenge computed from it, signs a second one with it (OD-D701), and gives back one
 // JSON text of the two answers. What is judged here cannot tell the owner's passkey from a key some program on
 // this Mac made: a creation without a certificate proves nothing of who made it. That is what the fingerprint is
-// for, which the page and the command each show and the owner compares before he says yes.
+// for, which the page shows and the owner types here, before the command says what it read.
 //
 // `fmt` is read before the package is called: with a certificate in it, the package would fetch what the message
 // names. Only ES256 is taken, by the key's own bytes (keys.ts isEs256).
@@ -12,7 +12,8 @@ import { verifyRegistrationResponse } from '@simplewebauthn/server';
 import { decodeAttestationObject } from '@simplewebauthn/server/helpers';
 import { base64url, enrolChallenge } from '../shared/command/digest.ts';
 import type { Reason } from '../shared/command/reasons.ts';
-import { bytesOf, checkAuthenticatorData, checkClientData, checkSigned, isObj, readAssertion, Refused } from './assertion.ts';
+import { isObj } from '../shared/ledger/validate.ts';
+import { bytesOf, checkAuthenticatorData, checkClientData, checkSigned, readAssertion, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
 import { fingerprintOf, isEs256, type Key } from './keys.ts';
 
