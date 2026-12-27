@@ -15,7 +15,7 @@
 | kosmo/0.3/F05 | COMPLETE | PASS | 能翻看、引用、清除历史，也能撤销；2 个任务；T00、T01 COMPLETE |
 | kosmo/0.3/F06 | IN PROGRESS | NOT RUN | 能换数的写法、看清长结果、取用其中一部分；3 个任务；T01 COMPLETE |
 | kosmo/0.3/F07 | IN PROGRESS | NOT RUN | 能看到近似值、定义函数、写列表；5 个任务；T00 BLOCKED |
-| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；3 个任务；T00、T02 COMPLETE |
+| kosmo/0.3/F08 | IN PROGRESS | NOT RUN | 放行表与收尾；4 个任务；T00、T02 COMPLETE |
 | kosmo/0.3/P00 | PLANNED | NOT RUN | 主机侧性能；1 个任务 |
 
 ## 任务
@@ -53,6 +53,7 @@
 | kosmo/0.3/F08/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-f08-t00-close](../../progress/history/kosmo/2026-12-23-f08-t00-close.md) |
 | kosmo/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F08/T02 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-24-f08-t02-single](../../progress/history/kosmo/2026-12-24-f08-t02-single.md) |
+| kosmo/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/P00/T00 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
