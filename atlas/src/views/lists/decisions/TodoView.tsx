@@ -10,8 +10,8 @@ import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from '
 import { Link, Navigate, useLocation } from 'react-router';
 import { noteOf } from '@/board/alerts';
 import type { Ask } from '@/board/board';
-import { notesOf, sessionsOf, timesOf } from '@/board/sessions';
-import { leadText, NEED, NEEDS, owing, todosOf, type Todos } from '@/board/todo';
+import { sessionsOf, timesOf } from '@/board/sessions';
+import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } from '@/board/todo';
 import { taskBoard } from '@/board/task';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader, Section } from '@/components/Layout';
@@ -70,37 +70,42 @@ function Now() {
   const live = useDeferredValue(useLive());
   const now = useNow();
   const target = named(useLocation().hash);
-  /** What the reader opened or shut, under this address: a link to another thing opens that one. */
-  const [choice, setChoice] = useKept<{ target: string; key: string | null } | undefined>(undefined);
+  /** The address the page has gone to, and what the reader opened or shut under it: a link to another thing opens that one. */
+  const [choice, setChoice] = useKept<{ target: string; key?: string | null } | undefined>(undefined);
   const connecting = live.phase === 'connecting';
   const { mine, lead, later }: Todos = connecting ? { mine: [], lead: [], later: [] } : todosOf(atlas, live);
   const there = mine.some(t => t.ref === target);
+  // Once: who comes back to the page finds it where he left it, and one that ends and begins again does not move it.
+  const gone = choice?.target === target;
   useEffect(() => {
-    if (there) document.getElementById(target)?.scrollIntoView({ block: 'start' });
-  }, [target, there]);
+    if (!there || gone) return;
+    document.getElementById(target)?.scrollIntoView({ block: 'start' });
+    setChoice({ target });
+  }, [target, there, gone, setChoice]);
   if (connecting) return <div data-testid="asks"><Section title="现在等你的"><Loading /></Section></div>;
 
-  const chosen = choice?.target === target && (choice.key === null || mine.some(t => t.key === choice.key)) ? choice.key : undefined;
+  const chosen = gone && (choice.key === null || mine.some(t => t.key === choice.key)) ? choice.key : undefined;
   const open = chosen === undefined ? (mine.find(t => t.ref === target) ?? mine[0])?.key : chosen ?? undefined;
   const view = sessionsOf(atlas, live);
-  // What the sessions wait for is a part of the list: where they are not read, it may have more.
-  const unread = [view.missing ?? notesOf(view).join('')].filter(Boolean);
+  const unread = partOf(view);
+  const counts = NEEDS.map(n => [n, mine.filter(t => t.need === n).length] as const);
   return (
     <>
       <div data-testid="asks">
         <Section title="现在等你的" count={owing(atlas, live)} description={noteOf(live, now)}>
           <p className="mb-3 flex flex-wrap gap-1.5 text-[12px] text-ink-2" data-testid="needs">
-            {NEEDS.map(n => {
+            {/* Without the ledger, that there is none of a kind is not known. */}
+            {counts.filter(([, count]) => live.projection || count > 0).map(([n, count]) => {
               const Icon = ICON[n];
-              return <span key={n} data-need-count={n} className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-0.5"><Icon aria-hidden className="size-3.5" />{NEED[n]} <b className="tabular font-semibold text-ink-1">{mine.filter(t => t.need === n).length}</b></span>;
+              return <span key={n} data-need-count={n} className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-0.5"><Icon aria-hidden className="size-3.5" />{NEED[n]} <b className="tabular font-semibold text-ink-1">{count}</b></span>;
             })}
             {lead.length > 0 && <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-2 py-0.5"><Play aria-hidden className="size-3.5" />{leadText(lead)} · 由项目会话做</span>}
           </p>
           {target && !there && <p className="mb-3 text-[13px] text-ink-2" data-cell="gone">链接里的 {atlas.get(target) ? <EntityLink id={target}>{target}</EntityLink> : target} 现在没有在等你。</p>}
           {mine.length > 0 ? (
             <TodoList todos={mine} live={live} times={timesOf(view, now)} open={open} onOpen={key => setChoice({ target, key })} />
-          ) : <p className="text-[13px] text-ink-2" data-cell="none">{live.projection ? '现在没有要你动手的。' : '数据包里没有挡着在做的任务的决定。'}</p>}
-          {unread.map(u => <p key={u} className="mt-2 text-[12px] text-ink-3" data-cell="unread">会话在 App 里等你的可能不全：{u}</p>)}
+          ) : <p className="text-[13px] text-ink-2" data-cell="none">{live.projection ? noneText(view) : '数据包里没有挡着在做的任务的决定。'}</p>}
+          {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread">{unread}</p>}
         </Section>
       </div>
       {lead.length > 0 && (

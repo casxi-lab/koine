@@ -356,6 +356,15 @@ test('待你决定: an address with the number of one opens it, and an address o
   await expect(page).toHaveURL(url => url.pathname === '/decisions' && decodeURIComponent(url.hash) === `#${C}/T01`);
   await expect(second.getByTestId('todo-detail')).toBeVisible();
   await expect(ask(page, `${K}/F00/T02`).getByTestId('todo-detail')).toHaveCount(0);
+  // Who comes back to the page finds it where he left it, not at the one of the address.
+  const top = () => page.evaluate('Math.round(scrollY)');
+  await page.evaluate('scrollTo(0, 0)');
+  await page.getByTestId('to-list').dispatchEvent('click');
+  await expect(page.locator('main h1')).toHaveText('决定清单');
+  await page.goBack();
+  await expect(second.getByTestId('todo-detail')).toBeVisible();
+  await quiet(page);
+  expect(await top()).toBe(0);
   // One that is over by now is said to be so, and the first is open.
   await page.goto(`/decisions#${encodeURIComponent(`${K}/F00/T00`)}`);
   await page.reload();

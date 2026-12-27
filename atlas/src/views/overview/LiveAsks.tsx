@@ -8,7 +8,7 @@ import { useDeferredValue } from 'react';
 import { Link } from 'react-router';
 import { noteOf } from '@/board/alerts';
 import { sessionsOf, timesOf } from '@/board/sessions';
-import { leadText, owing, todosOf } from '@/board/todo';
+import { leadText, noneText, owing, partOf, todosOf } from '@/board/todo';
 import { Section } from '@/components/Layout';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,6 +33,7 @@ export function LiveAsks() {
     );
   }
   const { mine, lead, later } = todosOf(atlas, live);
+  const view = sessionsOf(atlas, live), unread = partOf(view);
   const at = mine.findIndex(t => t.key === open);
   // The open one takes a line of its own, and the fourth fills the one under it.
   const shown = mine.slice(0, at >= 0 && at < FIRST ? FIRST + 1 : FIRST);
@@ -47,8 +48,9 @@ export function LiveAsks() {
           </Link>
         }
       >
-        {mine.length > 0 ? <TodoList todos={shown} live={live} times={timesOf(sessionsOf(atlas, live), now)} open={open ?? undefined} onOpen={setOpen} side />
-          : live.projection && <p className="text-[13px] text-ink-2" data-cell="none">现在没有要你动手的。</p>}
+        {mine.length > 0 ? <TodoList todos={shown} live={live} times={timesOf(view, now)} open={open ?? undefined} onOpen={setOpen} side />
+          : live.projection && <p className="text-[13px] text-ink-2" data-cell="none">{noneText(view)}</p>}
+        {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread">{unread}</p>}
         {rest && <p className="mt-2 text-[12px] text-ink-3" data-cell="rest">不用你动手的：{rest}</p>}
       </Section>
     </div>

@@ -87,7 +87,7 @@ function basisOf(live: BoardLive, { ask: a, tasks }: Todo): Basis[] {
   }
   const d = g && Object.hasOwn(g.decisions, a.id) ? g.decisions[a.id] : undefined;
   return [
-    ...(tasks.length > 0 ? [{ label: '在等的任务', to: tasks, source: a.source }] : []),
+    ...(a.tasks ? [{ label: '在等的任务', to: a.tasks, source: a.source }] : []),
     ...(d && d.criteria.length > 0 ? [line('点到的判据', d.criteria.join('、'))] : []), ...stops,
   ];
 }

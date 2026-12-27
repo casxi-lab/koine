@@ -159,7 +159,7 @@ const BEGAN: Record<string, string> = { 'owner-decision': 'wait.set', 'owner-pau
 /** What the ledger says of a task, of the tasks it holds or the bundle's plans have. */
 function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | undefined {
   const g = live.projection?.groups.main;
-  const naming = g ? decisionsNaming(g) : new Map<string, string[]>();
+  const naming = g ? decisionsNaming(atlas, g) : new Map<string, string[]>();
   const stages = new Map(stagesOf(atlas, live).map(s => [`${s.project}/${s.stage}`, s]));
   const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
   const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {

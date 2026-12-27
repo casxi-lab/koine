@@ -104,7 +104,7 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
       )}
       {/* That a task has no pull request, as before its first, is no news. */}
       {c.pulls && c.pulls.length > 0 ? (
-        <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-2" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
+        <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-3.5" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
       {!phone && waits && (
         <p className="flex min-w-0 items-center text-ink-2" data-cell="waits" title={waitsFor(c.on ?? waits)}>

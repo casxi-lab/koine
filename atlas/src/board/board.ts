@@ -8,14 +8,13 @@
 
 import type { EntityId, Md, ProjectId, SourceRef, Task } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS, PROJECT } from '../../shared/config.ts';
-import { scanRefs } from '../../shared/ids.ts';
 import { batchPlan, currentBatch, recordMerged, type PlanStage, type Step, type TaskNext } from '../../shared/ledger/next.ts';
 import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
 import { promptsOn } from './prompts.ts';
-import { decisionsNaming, inProgress, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -187,7 +186,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const switched = new Set(stages.map(s => s.project));
   const tasks: Tasks = projection?.groups.main.tasks ?? {};
   const decisions: Readonly<Record<string, Decision>> = projection?.groups.main.decisions ?? {};
-  const naming = projection ? decisionsNaming(projection.groups.main) : new Map<string, string[]>();
+  const naming = projection ? decisionsNaming(atlas, projection.groups.main) : new Map<string, string[]>();
   const asks: Ask[] = [];
   const title = (id: EntityId): Md => atlas.getAs(id, 'task')?.title ?? id;
   /** The source of a fact the ledger holds: the last event that `test` accepts, else the last one of the subject. */
@@ -208,8 +207,6 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
   /** The tasks with a row: what a question holds up is one of them. */
   const going = new Set(rowed.flatMap(x => x.ids));
-  /** The tasks whose wait for the owner names a decision: it holds them up, whether or not it names them. */
-  const awaiting = (d: string) => [...going].filter(id => tasks[id].wait?.reason === 'owner-decision' && decisionsOn(tasks[id]).includes(d));
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -218,8 +215,8 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
-      const named = d.tasks.length > 0 ? d.tasks : known?.tasks ?? [];
-      const held = [...new Set([...named.filter(t => going.has(t)), ...awaiting(id)])];
+      const named = namedBy(atlas, projection!.groups.main, id);
+      const held = [...new Set([...named, ...naming.keys()])].filter(t => going.has(t) && naming.get(t)!.includes(id));
       asks.push({
         ...question(held.length > 0, held), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
         note: many(named.length), ...from(id, d.seq),
@@ -244,7 +241,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
         asks.push({ ...card, kind: 'approve', word: '等你批准合并', ...batchOf(x), ...from(id, x.seq, e => e.type === 'batch.phase' && e.payload.phase === 'awaiting-owner') });
       }
       // An open decision that names the task has its own card, whatever else the task waits for.
-      if (naming.has(id)) continue;
+      if (naming.get(id)?.some(d => owned.has(d))) continue;
       if (x?.stopped) asks.push({ ...card, kind: 'stopped', word: '停下了，等你处置', ...batchOf(x), ...from(id, x.seq, e => e.type === 'task.stop') });
       else if (x?.wait?.reason === 'owner-decision') {
         if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(going.has(id)), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
@@ -337,7 +334,5 @@ const batchOf = (x: TaskState): { batch?: number } => (x.batch === null ? {} : {
 const confirmed = (e: LedgerEvent): boolean => e.type === 'claim.confirm';
 const many = (n: number): string | undefined => (n > 1 ? `涉及 ${n} 个任务` : undefined);
 const waitNote = ({ wait }: TaskState): string | undefined => [wait?.on && `等${wait.on}`, wait?.until && `直到${wait.until}`].filter(Boolean).join('，') || undefined;
-/** The decisions the `on` of a wait names. */
-const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
 /** The project whose prefix a decision's number has. */
 const projectOf = (live: BoardLive, decision: string): string | undefined => live.spec?.prefixes[decision.replace(/\d+$/, '')];

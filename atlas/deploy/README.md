@@ -355,7 +355,9 @@ answer to a request that was not read to its end (`413`, `431`) may reach the se
 - **How large a pull request is.** GitHub says `additions`, `deletions` and `changed_files` in a delivery alone: the
   REST API's lists, which the backfill reads, do not have them. So a row without them keeps those the table has of the
   same `head`, which is no change; of another `head` they are `null` until a delivery says them, never those of the
-  head before. A row that an older server wrote has none of the three keys and reads as `null`.
+  head before. A delivery that comes after a newer answer of the lists is an older version and changes nothing but
+  these three, where the row has none and the `head` is the same. A row that an older server wrote has none of the
+  three keys and reads as `null`.
 - **What goes.** A check or a review 30 days after its last change, a pull request 30 days after its close, a
   delivery's id after 7 days. The cursor does not move for it.
 - **How large it gets.** 100,000 checks take about 50 MB.

@@ -344,6 +344,8 @@ test('without the pull requests and before the Mac\'s first contact it says so, 
   await expect(alerts).toContainText('还不知道 Mac 在不在线 · PR 与 CI 还没有接上');
   await expect(alerts.locator('[data-alert="ci"]')).toHaveCount(0);
   await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('PR 与 CI 还没有接上');
+  // Nor are the sessions read, which may wait for the owner too.
+  await expect(page.getByTestId('asks').locator('[data-cell="unread"]')).toContainText('会话在 App 里等你的可能不全');
   await expect(page.getByTestId('overview')).not.toContainText('CI 通过');
 });
 
@@ -363,6 +365,10 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   if (later > 0) await expect(page.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${later}`);
   await expect(page.getByTestId('live-rows')).toHaveCount(0);
   await expect(page.locator('[data-project-card] [data-slot]').first()).toBeVisible();
+
+  await page.goto('/decisions');
+  await expect(page.getByTestId('needs')).toBeAttached();
+  await expect(page.locator('[data-need-count]').filter({ hasText: / 0$/ })).toHaveCount(0);
   await page.goto('/decisions');
   await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('现在等你的');
 });

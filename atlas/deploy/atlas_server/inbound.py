@@ -330,6 +330,9 @@ class _Change:
         else:
             what = _compare(row, old)
             if what is None:
+                if row.kind == PULL and old["head"] == row.ref and any(old[n] is None and row.value[n] is not None for n in LINES):
+                    # A delivery overtaken by an answer of the lists, which cannot say how large the commit is.
+                    self._store(PULL, repo, row.key, row.ref, {**old, **{n: row.value[n] for n in LINES}})
                 return
             if what == "time":
                 self.db.execute("UPDATE rows SET value = ? WHERE kind = ? AND repo = ? AND key = ?",

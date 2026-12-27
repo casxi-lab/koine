@@ -10,11 +10,11 @@ import { board, whomNow } from '../../src/board/board.ts';
 import { COLUMNS, columnsOf } from '../../src/board/columns.ts';
 import { dotsOf } from '../../src/board/dots.ts';
 import type { GithubTopic } from '../../src/board/github.ts';
-import { waitedText, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
+import { sessionsOf, waitedText, type Asked, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { detailOf } from '../../src/board/todo-detail.ts';
-import { leadText, NEED, owing, todosOf, type Todo } from '../../src/board/todo.ts';
+import { leadText, NEED, noneText, owing, partOf, todosOf, type Todo } from '../../src/board/todo.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, github, live, NOW, timeAt } from '../fixtures/board/sample.ts';
@@ -100,6 +100,85 @@ describe('what waits for the owner', () => {
     expect(detailOf(atlas, phone, one(phone, `${B}/T01`), true)).toEqual(detailOf(atlas, l, one(l, `${B}/T01`), true));
     // The event is no longer among the last: that it stopped is known, and until when is not.
     expect(one(only(live(), 38), `${K}/T03`).why).toBe('停下了，在等：没有读数');
+  });
+});
+
+describe('a question that a session puts in the app and the ledger has', () => {
+  const ask = (question: string): Asked => ({ question, multi: false, options: [{ label: '四个', description: '' }] });
+  const K01 = '启动时先开哪几个核？', K02 = '页的大小用多少？', NEW = '测试用哪个账号？';
+  /** The sample's ledger while a session of this name stands at these questions. */
+  const during = (name: string, questions: string[], l = live()): BoardLive => {
+    const at = session(name, asking('input')), read = withSessions(l, at);
+    return { ...read, topics: { ...read.topics, sessions: { ...(read.topics.sessions as SessionsTopic), questions: [{ session: at.id, at: '2026-12-24T11:49:00Z', items: questions.map(ask) }] } } };
+  };
+  const under = (t: Todo) => t.sessions.map(s => s.asks?.map(a => a.question));
+  const alone = (l: BoardLive) => mine(l).filter(t => !t.ask);
+
+  it('is one thing, asked by the project\'s session, which works on no task: the count stays', () => {
+    const l = during('Krepi 0.1', [K01]);
+    expect(owing(atlas, l)).toBe(6);
+    expect(under(one(l, 'OD-K01'))).toEqual([[K01]]);
+    expect(one(l, 'OD-K01')).toMatchObject({ why: '启动流程在等这个回答', since: { at: timeAt(35) }, tasks: [`${K}/T02`], app: { name: 'Krepi 0.1' } });
+    expect(alone(l)).toEqual([]);
+  });
+
+  it('is known by its words whatever the spaces and the markup, or by its number; what is only alike is another one', () => {
+    for (const said of ['**启动时**先开哪 几个\n核？', '台账里的 OD-K01：几个核？']) expect([said, alone(during('Krepi 0.1', [said]))]).toEqual([said, []]);
+    // Another question, another number, and the same words in another project.
+    for (const [name, said] of [['Krepi 0.1', '启动时先开哪几个核'], ['Krepi 0.1', 'OD-K011 怎么办？'], ['Koine 0.4', K01]]) {
+      const l = during(name, [said]);
+      expect([said, alone(l).map(t => t.asked!.text), under(one(l, 'OD-K01'))]).toEqual([said, [said], []]);
+    }
+    // One that is answered is no longer open.
+    const answer = event('decision.answer', 'OD-K01', { answer: '一个', answered_by: '负责人', file: 'a.json', sha256: 'a'.repeat(64) });
+    expect(alone(during('Krepi 0.1', [K01], live({}, [answer])))).toHaveLength(1);
+  });
+
+  it('comes from what can wait to what waits now, and stands in one of the two', () => {
+    const l = during('Krepi 0.1', [K02]), { later } = todosOf(atlas, l);
+    expect([owing(atlas, l), later]).toEqual([7, []]);
+    expect(one(l, 'OD-K02')).toMatchObject({ need: 'answer', title: K02, why: 'krepi 0.1 项目会话；会话在 App 里问的', tasks: [], since: { at: '2026-12-24T11:49:00Z' } });
+    expect(detailOf(atlas, l, one(l, 'OD-K02'), false)).toMatchObject({ options: ['4 KB', '16 KB'], basis: [], pulls: [] });
+  });
+
+  it('is taken out of several asked at once: the others are one thing more, with a title of their own', () => {
+    const l = during('Krepi 0.1', [NEW, K01, '再问一题？']);
+    expect(owing(atlas, l)).toBe(7);
+    expect(under(one(l, 'OD-K01'))).toEqual([[K01]]);
+    expect(alone(l)).toMatchObject([{ asked: { text: NEW, more: 1 }, why: 'krepi 0.1 项目会话；会话在 App 里问的，台账里没有对上的题' }]);
+    expect(under(alone(l)[0])).toEqual([[NEW, '再问一题？']]);
+    // Each of two that it has goes to its own.
+    const both = during('Krepi 0.1', [K01, K02]);
+    expect([owing(atlas, both), alone(both), under(one(both, 'OD-K01')), under(one(both, 'OD-K02'))]).toEqual([7, [], [[K01]], [[K02]]]);
+  });
+
+  it('asked by the session of a task, holds that task up too, which is in 等你; all it asks is one thing', () => {
+    const task = `${B}/T01`, D09 = event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' });
+    const l = during('Koine 0.4 A01/T01', ['先等吗？', NEW], live({}, [D09]));
+    expect([owing(atlas, l), alone(l), under(one(l, 'OD-D09'))]).toEqual([7, [], [['先等吗？', NEW]]]);
+    expect(one(l, 'OD-D09').tasks).toEqual([task]);
+    expect(columnsOf(atlas, l, NOW).flatMap(x => x.columns.yours.map(c => c.task))).toContain(task);
+    // The ledger does not say that the task waits for it.
+    expect(detailOf(atlas, l, one(l, 'OD-D09'), false).basis).toEqual([]);
+  });
+
+  it('says that the ledger does not have it only where the two were compared', () => {
+    const why = (l: BoardLive) => alone(l)[0].why;
+    expect(why(during('Krepi 0.1', [NEW]))).toContain('台账里没有对上的题');
+    expect([why(during('repository-90', [NEW])), why(during('Kosmo 0.1', [NEW])), why(during('Krepi 0.1', [NEW], { ...live(), projection: null }))])
+      .toEqual(['repository-90；会话在 App 里问的', 'kosmo 0.1 项目会话；会话在 App 里问的', 'krepi 0.1 项目会话；会话在 App 里问的']);
+  });
+});
+
+describe('that nothing waits', () => {
+  it('is said of the ledger alone while the sessions, or some of them, are not read', () => {
+    const said = (l: BoardLive) => { const v = sessionsOf(atlas, l); return [noneText(v), partOf(v)?.slice(0, 14)]; };
+    const part = ['台账里没有要你动手的。', '会话在 App 里等你的可能不全'.slice(0, 14)];
+    expect(said(withSessions(live()))).toEqual(['现在没有要你动手的。', undefined]);
+    expect(said(live({ topics: {} }))).toEqual(part);
+    expect(said(live({ topics: { sessions: { state: 'unknown' } } }))).toEqual(part);
+    expect(said(live({ topics: { sessions: topic } }))).toEqual(part); // 账号 3 was not read
+    expect(said(live({ topics: { sessions: { ...topic, accounts: [], state: 'silent', last: '2026-12-24T11:00:00Z' } } }))).toEqual(part);
   });
 });
 
@@ -211,7 +290,7 @@ describe('what is behind one', () => {
     const said = one(read, `${B}/T01`);
     expect(said.sessions[0].asks).toEqual(asks);
     // The question stands for the title, and that the ledger does not have it is said. One it has keeps its own title.
-    expect(said).toMatchObject({ asked: { text: asks[0].question, more: 1 }, why: `${said.title}；会话在 App 里问的，还没有记进台账` });
+    expect(said).toMatchObject({ asked: { text: asks[0].question, more: 1 }, why: `${said.title}；会话在 App 里问的，台账里没有对上的题` });
     expect(one(l, `${B}/T01`)).toMatchObject({ why: '等你回答问题' });
     expect(one(l, `${B}/T01`)).not.toHaveProperty('asked');
     expect(mine(read).filter(t => t.ask && t.asked)).toEqual([]);

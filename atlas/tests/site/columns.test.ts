@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { Core } from '../../shared/model.ts';
+import { board, whomNow } from '../../src/board/board.ts';
 import { budgetOf, budgetText } from '../../src/board/budget.ts';
 import { COLUMNS, columnsOf, firstOf, type Card, type Column, type Lane } from '../../src/board/columns.ts';
 import { sessionOn, sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
@@ -150,11 +151,17 @@ describe('the tasks that are on no column', () => {
 describe('等你', () => {
   it('has the tasks of the list of 待你决定, and one the owner has paused himself, which is not on it', () => {
     const pause = event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' });
-    for (const l of [columnsLive(), columnsLive({}, [pause])]) {
-      const listed = new Set(todosOf(atlas, l).mine.flatMap(t => t.tasks));
-      const shown = columnsOf(atlas, l, NOW).flatMap(x => x.columns.yours.map(k => k.task));
+    // The ledger has no task of the last one, and the bundle has.
+    const inBundle = event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' });
+    const known = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, { ...columnsCore.entities.find(e => e.id === 'OD-K01')!, id: 'OD-D09', number: 'OD-D09', project: 'koine', tasks: [`${B}/T02`] }] } as Core);
+    for (const [of, l] of [[atlas, columnsLive()], [atlas, columnsLive({}, [pause])], [known, columnsLive({}, [inBundle])]] as const) {
+      const listed = new Set(todosOf(of, l).mine.flatMap(t => t.tasks));
+      const shown = columnsOf(of, l, NOW).flatMap(x => x.columns.yours.map(k => k.task));
       expect(shown.filter(id => !listed.has(id))).toEqual(l.projection!.groups.main.tasks[`${B}/T01`].paused ? [`${B}/T01`] : []);
       expect([...listed].filter(id => !shown.includes(id))).toEqual([]);
+      // The row on the overview, and with it the card's words and the dot, say the same.
+      const rows = [...board(of, l).projects.values()].flatMap(p => p.rows ?? []);
+      expect(rows.filter(r => whomNow(r).you).map(r => r.task).sort()).toEqual(shown.filter(id => rows.some(r => r.task === id)).sort());
     }
   });
 

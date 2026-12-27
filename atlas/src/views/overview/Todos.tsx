@@ -31,6 +31,8 @@ const TITLE: Partial<Record<Need, string>> = { approve: '批准合并：', settl
 /** What will be signed on the site: of a thing that a session alone asks, in the app, nothing will. */
 const SIGN: Record<Need, string> = { approve: '批准合并', settle: '签名处置', answer: '签名作答' };
 
+/** On a touch screen the number's area grows upwards: the title under it is a link too. */
+const NUMBER = 'pointer-coarse:after:-top-[18px] pointer-coarse:after:-bottom-1.5';
 /** Where the page 待你决定 opens a thing: the hash is the number of the task or the decision, else the session's. */
 const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
 
@@ -65,7 +67,7 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
         <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md bg-wash px-1.5 text-[11px] font-medium text-ink-1" data-cell="need"><Icon aria-hidden className="size-3" strokeWidth={2.25} />{NEED[t.need]}</span>
         {t.project && <ProjectBadge project={t.project} size="sm" />}
-        {t.id && <EntityLink id={t.id} preview={false} className={cn(HIT, 'inline-block min-w-0 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1 no-underline hover:underline')}>{t.project ? numberOf(atlas, t.project, t.id) : t.id}</EntityLink>}
+        {t.id && <EntityLink id={t.id} preview={false} className={cn(HIT, NUMBER, 'inline-block min-w-0 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1 no-underline hover:underline')}>{t.project ? numberOf(atlas, t.project, t.id) : t.id}</EntityLink>}
         {t.batch !== undefined && <span className="tabular" data-cell="batch">第 {t.batch} 批</span>}
         {t.since && <span className="tabular ml-auto text-ink-2" data-cell="waited">{waitedText(t.since, times)}</span>}
       </div>
