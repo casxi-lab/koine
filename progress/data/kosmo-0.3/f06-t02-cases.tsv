@@ -1,0 +1,77 @@
+case_id	criterion	where	content
+P-01	D1	framework/math-controls/src/reading/tests.rs	引擎的 48 个冻结公式，从最外层走遍再走回，每个画出来的原点恰到一次；没有到的恰是 4 个空盒，逐个点名；每一处的矩形等于 boxes_of（分母记 48）。公式是树，不是结果的文字，所以放在 crate 内
+P-02	D1	framework/math-controls/tests/result_selection.rs	选区跨断行：断成三行的和，选整个值，每行一个矩形；选跨行的一处同样
+P-03	D1	framework/math-controls/tests/result_selection.rs	含省略处：41 项的和，走到 ⋯，底色盖住记号与数目；展开一步仍选着 ⋯，全部展开以后落到整个和；选着一项时展开，仍选着它
+P-04	D1	framework/math-controls/tests/result_selection.rs	分段函数的一格：值的一格、条件的一格，各有自己的矩形
+P-05	D1	framework/math-controls/tests/result_selection.rs	读不回的一种值只有一处，底色在文字上、不含行首；上下左右都不动
+P-06	D1	framework/math-controls/tests/result_selection.rs	值、条件、假设三部分相邻，左右键在它们之间走
+P-07	D1	framework/math-controls/tests/result_selection.rs	选中处滚进视口：向下与向上、向右与向左各一次；手动滚走以后不拉回来
+P-08	D1	framework/math-controls/tests/result_selection.rs	选中处的去向：换了值、只换了条件、过期、换字号、换高对比、展开与收起
+P-09	D1	framework/math-controls/src/reading/tests.rs	换数的写法（替身树）：正选着分子时退到整个数，换回以后仍是整个数；整个值是数与公式里含有数各一例
+P-10	D1	framework/math-controls/tests/result_selection.rs	断成 40 行的值整个选中：32 个矩形，首尾各是自己的一行，合起来盖住全部
+V-01	D2	framework/math-controls/tests/result_selection.rs	值：1/2
+V-02	D2	framework/math-controls/tests/result_selection.rs	数学状态：IterationLimit
+V-03	D2	framework/math-controls/tests/result_selection.rs	错误：DivisionByZero，带位置
+V-04	D2	framework/math-controls/tests/result_selection.rs	过期：1/2 标 stale，次要颜色
+V-05	D2	framework/math-controls/tests/result_selection.rs	等待中：pending，没有可选的
+V-06	D2	framework/math-controls/tests/result_selection.rs	精确与近似并列：精确在上；精确等待中而近似已到时，上面一行是 pending
+K-01	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：term -2/3
+K-02	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：term piecewise(x > 0, x + y, 1)
+K-03	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：function-value abs(y) + rootn(x, 3)（replay typed/16）
+K-04	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：function-value -x^(-2)（replay conditions/25）
+K-05	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：real-algebraic root(-2 + x^2, 0)
+K-06	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：real-algebraic root(-4 + x^3, 0)
+K-07	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：complex-algebraic croot(5 - 2*x + x^2, 1)
+K-08	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：complex-algebraic croot(-2 + x^3, 0)
+K-09	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：real-set Ico(-1/2, root(-2 + x^2, 1))
+K-10	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：real-set union(Iio(0), Ioc(1, root(-5 + x^2, 1)))
+K-11	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：number-field field(1 + x^2, 1)
+K-12	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：number-field field(-2 + x^3, 2)
+K-13	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：field-element field_element(field(1 + x^2, 1), -a)
+K-14	D3	framework/math-kalyx/tests/copied_parts.rs	整个值，两种标签：field-element field_element(field(-2 + x^3, 2), -1 + a)
+S-01	D3	framework/math-kalyx/tests/copied_parts.rs	-2/3 里的 -2，两种标签
+S-02	D3	framework/math-kalyx/tests/copied_parts.rs	-2/3 里的 3，两种标签
+S-03	D3	framework/math-kalyx/tests/copied_parts.rs	piecewise(x > 0, x + y, 1) 里的 x + y，两种标签
+S-04	D3	framework/math-kalyx/tests/copied_parts.rs	piecewise(x > 0, x + y, 1) 里的 1，两种标签
+S-05	D3	framework/math-kalyx/tests/copied_parts.rs	log(x) + tan(y) 里的 log(x)，两种标签
+S-06	D3	framework/math-kalyx/tests/copied_parts.rs	log(x) + tan(y) 里的 tan(y)，两种标签
+S-07	D3	framework/math-kalyx/tests/copied_parts.rs	cos(x)^(-2) 里的 cos(x)，两种标签
+S-08	D3	framework/math-kalyx/tests/copied_parts.rs	cos(x)^(-2) 里的 (-2)，两种标签
+S-09	D3	framework/math-kalyx/tests/copied_parts.rs	root(-2 + x^2, 0) 里的 -2 + x^2，两种标签
+S-10	D3	framework/math-kalyx/tests/copied_parts.rs	root(-2 + x^2, 0) 里的 x^2，两种标签
+S-11	D3	framework/math-kalyx/tests/copied_parts.rs	root(-4 + x^3, 0) 里的 -4，两种标签
+S-12	D3	framework/math-kalyx/tests/copied_parts.rs	croot(5 - 2*x + x^2, 1) 里的 2*x，两种标签
+S-13	D3	framework/math-kalyx/tests/copied_parts.rs	croot(5 - 2*x + x^2, 1) 里的 5 - 2*x + x^2，两种标签
+S-14	D3	framework/math-kalyx/tests/copied_parts.rs	croot(-2 + x^3, 0) 里的 x^3，两种标签
+S-15	D3	framework/math-kalyx/tests/copied_parts.rs	Ico(-1/2, root(-2 + x^2, 1)) 里的 -1/2，两种标签
+S-16	D3	framework/math-kalyx/tests/copied_parts.rs	Ico(-1/2, root(-2 + x^2, 1)) 里的 root(-2 + x^2, 1)，两种标签
+S-17	D3	framework/math-kalyx/tests/copied_parts.rs	union(Iio(0), Ioc(1, root(-5 + x^2, 1))) 里的 Iio(0)，两种标签
+S-18	D3	framework/math-kalyx/tests/copied_parts.rs	union(Iio(0), Ioc(1, root(-5 + x^2, 1))) 里的 Ioc(1, root(-5 + x^2, 1))，两种标签
+S-19	D3	framework/math-kalyx/tests/copied_parts.rs	union(Iio(0), Ioc(1, root(-5 + x^2, 1))) 里的 root(-5 + x^2, 1)，两种标签
+S-20	D3	framework/math-kalyx/tests/copied_parts.rs	field(1 + x^2, 1) 里的 1 + x^2，两种标签
+S-21	D3	framework/math-kalyx/tests/copied_parts.rs	field(-2 + x^3, 2) 里的 -2 + x^3，两种标签
+S-22	D3	framework/math-kalyx/tests/copied_parts.rs	field_element(field(1 + x^2, 1), -a) 里的 field(1 + x^2, 1)，两种标签
+S-23	D3	framework/math-kalyx/tests/copied_parts.rs	field_element(field(-2 + x^3, 2), -1 + a) 里的 -1 + a，两种标签
+S-24	D3	framework/math-kalyx/tests/copied_parts.rs	sqrt(x)^(-1) - 1/4*abs(x)*sqrt(x)^(-3)（replay operations/16） 里的 sqrt(x)（第一处），两种标签
+S-25	D3	framework/math-kalyx/tests/copied_parts.rs	sqrt(x)^(-1) - 1/4*abs(x)*sqrt(x)^(-3)（replay operations/16） 里的 abs(x)，两种标签
+S-26	D3	framework/math-kalyx/tests/copied_parts.rs	abs(y) + rootn(x, 3)（replay typed/16） 里的 rootn(x, 3)，两种标签
+C-01	D3	framework/math-kalyx/tests/copied_parts.rs	其余 16 种各一个，只标 text/plain
+C-02	D3	framework/math-kalyx/tests/copied_parts.rs	带条件的值 log(x) + tan(y) 与 cos(x)^(-2)：值与条件一起，只标 text/plain；里面的一处（S-05 至 S-08）仍按自己的文字、两种标签
+C-03	D3	framework/math-kalyx/tests/copied_parts.rs	不标数学类型的几处：函数名、运算符、参数表、条件的一格、露出一半的数字、⋯ 盖住的几项
+C-04	D3	framework/math-controls/tests/result_selection.rs	省略过的结果复制得到全文，并知道画面上有省略
+C-05	D3	desktop/calc/src/app/clipboard_tests.rs	复制省略过的结果：剪贴板是全文，输入行下面说“复制的是全文，没有省略”；没有省略时不说。英文与德文各一次
+C-06	D3	framework/math-kalyx/tests/copied_parts.rs	核对本身的反例：-2 + x^2 里取成 -2 + x，逐字节与放回原式两项都不通过
+L-01	D4	framework/math-kalyx/tests/copied_parts.rs	恰 4,096 字节通过，4,097 字节拒绝并给出字节数
+L-02	D4	framework/math-kalyx/tests/copied_parts.rs	语料统计：replay-0.1.0.tsv 与 replay-0.2.0.tsv 里复制文字超过 4,096 字节的条数，分别与合计
+L-03	D4	desktop/calc/src/app/clipboard_tests.rs	计算器里超过上限：历史条目，用 term 种类的长值，英文与德文各一次；剪贴板不变，也不改为复制输入式，界面说一句
+L-04	D4	desktop/calc/src/app/clipboard_tests.rs	同上：当前行、整个结果、选中的子式各一次；恰 4,096 字节通过；剪切不删原文
+L-05	D4	desktop/calc/src/app/clipboard_tests.rs	含空位的选区、没有选区而整行有空位、剪切：都不写剪贴板，界面说一句，剪切不删原文
+U-01	D5	desktop/calc/tests/result_selection.rs	脚本：求值、走到分母、放进新的一行、再求值，两次记录相同，并与入库的期望记录逐字节相同
+U-02	D5	desktop/calc/tests/result_selection.rs	脚本的调用关系：由原点查盒、由盒查原点都在
+U-03	D5	desktop/calc/tests/result_selection.rs	脚本每一步的无障碍树：没有角色或名字的节点为 0
+U-04	D5	desktop/calc/tests/result_selection.rs	放进 2*□ 与指数里时加括号；一次撤销回到原行；历史条目不变
+U-05	D5	desktop/calc/tests/result_selection.rs	过期的结果可以复制，也可以放回，仍标 stale
+U-06	D5	desktop/calc/tests/result_selection.rs	读不回的值、运算符：命令置灰，按键时说同一个原因，行不变
+U-07	D5	desktop/calc/tests/result_selection.rs	带条件的结果：放回分母后说条件没有带进来
+U-08	D5	desktop/calc/tests/result_selection.rs	进出结果、打字与粘贴回输入行、菜单与面板打开时的选中处，两套键位
+U-09	D5	desktop/calc/src/app/tests.rs	共用判据 VS：源、设置、上下文与提交组各有结果先到、后到，选中处与放回的文字照结果槽的判定
