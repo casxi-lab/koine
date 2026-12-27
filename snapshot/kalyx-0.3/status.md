@@ -22,7 +22,7 @@
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
-| kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；4 个任务；T00、T02 COMPLETE |
+| kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；4 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
 
 ## 任务
 
@@ -97,7 +97,7 @@
 | kalyx/0.3/V05/T06 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-v05-t06-close](../../progress/history/kalyx/2026-12-23-v05-t06-close.md) |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
-| kalyx/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F08/T01 | IN PROGRESS | NOT RUN | [2026-12-27-f08-t01-start](../../progress/history/kalyx/2026-12-27-f08-t01-start.md) |
 | kalyx/0.3/F08/T02 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-26-f08-t02-close](../../progress/history/kalyx/2026-12-26-f08-t02-close.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
@@ -247,7 +247,7 @@
 | OD-C162 | 2026-12-26 | 同意照这份送 krepi 会签；f-subs 所绑定的值的极点一律留住，照条目与 kalyx/0.3/F08/T01 的 D3，不改计划 | [2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
 | OD-C163 | 2026-12-27 | 同意，照草稿改：三页的承诺加第二个例外，表里两格写明说的是格式，条目里一个链接改到 #command-entry；推上去由一名审查者看差别，跑完整门后合并 | [2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
 | OD-C164 | 2026-12-27 | 行为不改：照 kalyx/0.3/F08/T01 D3，函数契约写明 `subs` 不报所绑定的值没有定义的点，要看条件的用 `f-subs`；这样的点不计入对照，9 点归到 CD-242 | [2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
-| OD-C165 | 2026-12-27 | 三处都照拟改，经计划变更改写 kalyx/0.3/F08/T01 的任务行：D1 加“结果的条件一栏已写明没有定义的，也可以化简”；D7 与 D3 加“条件的 `and`、`or` 之下的除数不另写”，连带四句照改；“改后条件仍成立”只在 `f-ask` 与展不开的 `f-series` 加窄例外（三种已定为不改的情形），逐条列出；“不含”一栏补 CD-246 一句 | — |
+| OD-C165 | 2026-12-27 | 三处都照拟改，经计划变更改写 kalyx/0.3/F08/T01 的任务行：D1 加“结果的条件一栏已写明没有定义的，也可以化简”；D7 与 D3 加“条件的 `and`、`or` 之下的除数不另写”，连带四句照改；“改后条件仍成立”只在 `f-ask` 与展不开的 `f-series` 加窄例外（三种已定为不改的情形），逐条列出；“不含”一栏补 CD-246 一句 | [2026-12-27-od-c165-plan-change](../../progress/history/kalyx/2026-12-27-od-c165-plan-change.md) |
 | OD-C166 | 2026-12-27 | 以后同类也不用问：kalyx 的任务关闭以后，编译产物、源码副本、数据包副本和缓存这几类能重做的，由会话列清单、另存证据后自己删，删完告诉负责人；别的仍先问 | — |
 
 ## 发现登记
