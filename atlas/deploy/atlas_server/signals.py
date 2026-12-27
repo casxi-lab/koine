@@ -23,6 +23,7 @@ SHOWN = (inbound.PULL, inbound.CHECK, inbound.HEAD, inbound.REVIEW)
 NAMED = 5  # failed checks given by name
 RUNS = 60  # checks of a pull request given one by one
 CLOSED = 30  # pull requests that ended in the last day
+HEAD = 9  # characters of a pull request's head
 # A check that ended with another conclusion (cancelled, stale) neither passed nor failed: "cancelled".
 ENDED = {"success": "passed", "neutral": "skipped", "skipped": "skipped",
          "failure": "failed", "timed_out": "failed", "startup_failure": "failed"}
@@ -78,6 +79,12 @@ def _review(rows):
     return {"review": "mixed" if last == "approved" and any(row["state"] != last for row in said) else last}
 
 
+def _lines(pull):
+    """[added, removed, files] of an open pull request; absent until a delivery of its head has said them."""
+    lines = [pull.get(name) for name in inbound.LINES]
+    return {} if None in lines else {"lines": lines}
+
+
 def github_value(work):
     """The topic's value for what `Runs.open_work` gave."""
     if not work["repos"]:
@@ -89,6 +96,7 @@ def github_value(work):
     return {"state": "ok",
             "repos": [{"repo": repo, "checks": checked} for repo, checked in work["repos"].items()],
             "pulls": [{"repo": p["repo"], "number": p["number"], "state": p["state"], "branch": p["branch"],
+                       "head": p["head"][:HEAD], **_lines(p),
                        "checks": _checks(states[p["repo"], p["head"]]), **_runs(states[p["repo"], p["head"]]),
                        **_at(latest[p["repo"], p["head"]]),
                        **_review(work["reviews"][p["repo"], p["number"]])} for p in work["pulls"]],

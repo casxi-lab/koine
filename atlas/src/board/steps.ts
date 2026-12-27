@@ -3,7 +3,8 @@
 // when something happened and which claims are pending. Pure; kept per projection, for one answer of the server gives
 // several readers (the cards, the rows, the project's figures) the same.
 
-import type { ProjectId } from '../../shared/model.ts';
+import { scanRefs } from '../../shared/ids.ts';
+import type { EntityId, ProjectId } from '../../shared/model.ts';
 import { ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type LedgerFacts, type NextResult, type PlanStage, type TaskFacts } from '../../shared/ledger/next.ts';
 import { groupOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
@@ -108,11 +109,24 @@ export function timeOf(recent: LiveState['recent'], seq: number | undefined): st
   return typeof at === 'string' ? at : undefined;
 }
 
-/** The open decisions that name each task. */
-export function decisionsNaming(g: Group): Map<string, string[]> {
+/** The decisions the `on` of a wait names. */
+export const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
+
+/** The tasks a decision names: in the ledger, or where it names none there, in the bundle. */
+export const namedBy = (atlas: Atlas, g: Group, id: string): EntityId[] =>
+  (g.decisions[id].tasks.length > 0 ? g.decisions[id].tasks : atlas.getAs(id, 'owner-decision')?.tasks ?? []);
+
+/**
+ * The open decisions that hold up each task: those that name it, and those its own wait for the owner names. Whom a task,
+ * its session and its pull request wait for, and which tasks a question holds up, are all read from this one map.
+ */
+export function decisionsNaming(atlas: Atlas, g: Group): Map<string, string[]> {
   const out = new Map<string, string[]>();
+  const waiting = Object.entries(g.tasks).filter(([, x]) => x.wait?.reason === 'owner-decision').map(([t, x]) => [t, decisionsOn(x)] as const);
   for (const [id, d] of Object.entries(g.decisions)) {
-    if (d.state === 'open') for (const t of d.tasks) out.set(t, [...(out.get(t) ?? []), id]);
+    if (d.state !== 'open') continue;
+    const held = new Set([...namedBy(atlas, g, id), ...waiting.filter(([, on]) => on.includes(id)).map(([t]) => t)]);
+    for (const t of held) out.set(t, [...(out.get(t) ?? []), id]);
   }
   return out;
 }

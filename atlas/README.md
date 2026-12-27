@@ -4520,7 +4520,8 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
 - `docs/board.json` is a `Core` with fewer entities and fewer fields of each, made of the `core.json` of the same bundle by
   `extractor/board-file.ts`, whose head says what is in it. It grows with the tasks that are not finished, whose budget and
   criteria the next step is worked out from; a finished one is a title. It has no finding, so that a rejected disposition of
-  one is said among the alerts without a link until the whole is in. At the same commits it is the same on another day but
+  one is said among the alerts without a link until the whole is in. Nor has it all that the conditions of a next step rest
+  on: what 待你决定 opens says so, with a link to the task's page. At the same commits it is the same on another day but
   for `generatedAt`: which tasks were closed today the page says, and the file has those of the 48 hours before the last one
   that was closed. No text shard, though it lies beside them.
 - The answer of `view=board` has of the projection what the board and the overview read, and the last events with it
@@ -4534,8 +4535,8 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
 - The whole of both is loaded when another page, the search or 截至 is opened, the button is pressed or the window gets
   the width of a desktop, and then stays. Until it is in, the overview and the board stay as they are. Every other page is
   drawn when the bundle is in, and has the ledger when the whole of that is: the part would tell it that there are no findings
-  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`). The bars around the page and the
-  upper half of 待你决定 go by the part meanwhile, so that where the whole cannot be had the strip has a later seq than the page.
+  (`loadWhole` and `WithoutPart` in `src/data/live-site.ts`, `src/shell/DataGate.tsx`). The bars around the page and 待你决定
+  itself go by the part meanwhile, so that where the whole cannot be had the strip has a later seq than the page.
 - Where one half cannot be had (a bundle without the file, one of another `schema`, a file that cannot be read, a server that
   answers `400`), the page loads the whole of both. An expired login goes to the login page as ever.
 
@@ -4564,22 +4565,31 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
   projection's task states and what follows from them: the counts of versions, milestones and checkpoints,
   and a milestone's own state.
-- The overview shows the first three cards of 待你决定, [its own page](#the-timeline-and-待你决定) all of them. One for a
-  merge to approve has the task's pull requests with their checks, or says why there are none.
+- `todosOf(atlas, live)` (`todo.ts`, koine/0.4/A01/T03 D3) makes the one list of 待你决定 of the cards: `mine`, what the owner
+  himself has to do, `lead`, what the project's session does without him, `later`, the questions that can wait. `owing` is how
+  many are in `mine`, the one number of every page: beside the title, on 待你决定 in the sidebar and in a phone's bottom bar
+  (`src/shell/Waiting.tsx`, dark on yellow; not for 0), and by the same list the column 等你 of the board. Without a ledger
+  to read there is no number, which would say that nothing waits.
+- In `mine` a thing is of one of three kinds: 授权, a merge to approve or an operation a session wants to do; 处置, a stopped
+  task or a session that stands still without one; 回答, a question of the ledger or of a session. The sessions are those that
+  stand at a prompt in the app (`prompts.ts`) or, with no task, are blocked; what the ledger and a session both say of one
+  task is one thing. The longest is first, and before it what began before the events the page holds, 等了 … 以上.
+- A session that begins to ask writes no event of the ledger. The row of its task then waits for the owner (`whomNow`), and
+  with it the column of the board, the dot of the milestone and the number. The page of the task has only what the ledger says.
+- The overview shows the first three, one more beside one that is open, and what else there is as a line of numbers;
+  [the page 待你决定](#the-timeline-and-待你决定) has all of them.
 - Whom a task waits for is worked out once (`whom`) and said in the same words on the overview, the board and the task's
   page. One whose next step is to open a batch or to close waits for the project's session, 在等项目会话: 在等你 is said only
   where the owner has to act (DD-575). One in review waits for the agents until they have answered (`edge`), then for its
   session; where the last events do not have that answer it still waits for the agents. `/sessions` says whom a *session*
   waits for, and has a rule of its own.
-- The cards for what the project's session does (a gate to pass, a task to begin or to close, a batch to open) stay in
-  待你决定, since the owner may say when; the number beside the title leaves them and the questions that can wait out
-  (`forOwner`). Where that is 0, a line above the cards of the overview says who does them. The same number is on the cell
-  待你决定 of a phone's bottom bar (`src/shell/Waiting.tsx`), but for 0. Without a ledger to read there is neither number
-  nor line, which would say that nothing waits.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
-  task, a question that a task with a row is named in or waits for), the longest first by the seq of its
-  event; a gate to pass, a task to close; a batch to open, a task to start; the other questions, 要你回答（不急）,
-  last and as they were asked, so that many old ones hide nothing.
+  task, a question that a task with a row is named in or waits for); a gate to pass, a task to close; a batch to open, a
+  task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
+  project's session does these (DD-575), the last is `later`.
+- A rejected claim is said with the reconciler's reason. One disposition is left out (DD-587): of a finding that is settled
+  already, by whichever disposition, rejected because the finding is not assigned to the task (`not-assigned`). Nothing is
+  left to put right there; while the finding is open or deferred, and for any other reason, the alert stands.
 - A batch whose review started a round past its limit (`write-stop`, [Active slots and the next
   step](#active-slots-and-the-next-step)) has 超过上限 after its phase.
 - A task is in progress from its effective start to its close. One with a single record is too once its
@@ -4603,7 +4613,7 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 - After an interruption the last state read stays, with the time of the last answer. On a past day (`?asof=`) none of this is shown.
 
 Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `tests/fixtures/board/sample.ts`),
-`tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
+`tests/site/todo.test.ts` (the list, what is behind each thing, a session that begins to ask), `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
 
@@ -4615,22 +4625,33 @@ of these that holds, and in no other; the page has the columns in another order,
 | Column | When | From |
 | --- | --- | --- |
 | 今日完成 | it was closed today, in Los Angeles | the merge of its closing record in the bundle; until the bundle has it, the event that confirmed the close |
-| 等你 | it has begun and the owner has to act: an open decision names it, it waits for the owner's decision or pause, it is stopped, or its batch is in `awaiting-owner` | its row on [the overview](#the-board-of-the-overview) |
+| 等你 | it is on the owner's list (`todosOf`): an open decision holds it up, it waits for his decision, it is stopped, its batch is in `awaiting-owner`, or a session of it stands at a prompt in the app; also while he has paused it himself, which is not on the list | [待你决定](#the-board-of-the-overview) and its row on the overview |
 | 阻塞 | it has begun and is BLOCKED | the projection |
 | 进行中 | it has begun, or its start waits for the merge of the record | the same |
 | 可开工 | its next step is `start` or `start-reserved` | `nextSteps` |
 
 - `columnsOf(atlas, live, now)` (`src/board/columns.ts`) works the columns out, `src/views/board/BoardView.tsx` shows them:
-  from 1,200 px on a table, below that a card for each project with the columns that have something. Of more than three
-  cards in a column the rest is behind a button.
-- A card says nothing of pull requests where the task has none, as before its first; where they cannot be read it says
+  from 1,200 px on a table, in whose cells the tasks stand under each other with a line between, and of more than three the
+  first two (`firstOf`). Below that a block for each project, 等你 first, with a label before each task that says its state; a
+  project in which nothing waits for the owner and nothing is blocked is one line with its counts until the reader opens it
+  (one whose ledger is not read is not: it cannot be told), and of more than two tasks that can begin one is shown.
+- In the table a dot before the phase says the state in colour: 在走, 等你, 等别处 (its wait names something), 阻塞. The legend
+  above has the words.
+- 批 k/N is as in the row of the overview. The budget, `PR 2/≤3`, `批 1/≤4` or `≤3 PR` (`budget.ts`), is the first clause of the
+  plan's cell and the figure of the last record that has one, and so as old as the bundle. A task that has not begun has the
+  limit alone, one that is done the figure of its closing record, once the bundle has that.
+- The checks of a pull request are a tick with 20/20 once all have passed, until then small squares, 12 at most (`squaresOf` in
+  `github.ts`, `src/components/CiSquares.tsx`): by share, but one at the least for each kind there is, so that a single failure
+  among many is seen; beside them 18/20 and the name of what failed. The kinds differ in shape too, and the whole is in words
+  for who does not see them.
+- A task says nothing of pull requests where it has none, as before its first; where they cannot be read it says
   PR：没有读数.
 - What has not begun and cannot begin yet is not on the board. The end of each row says how many there are, and how many of
   them wait for an answer of the owner's, with a link to the list of tasks.
 - **Which session works on a task** is read from the names of the sessions the Mac reports, as on
   [their page](#the-page-of-sessions-and-usage): an event of the ledger does not say it, since the project's session writes
-  most of them. With every account read and none of that name it says 没有自己的会话 and who leads the stage; with an
-  account that did not answer, or without the topic, 没有读数. A task that can begin has the line only where there is such a
+  most of them. With every account read and none of that name it says who leads the stage, 项目会话 Krepi 0.1, or
+  没有自己的会话 where nobody does; with an account that did not answer, or without the topic, 没有读数. A task that can begin has the line only where there is such a
   session, one that was closed today has none.
 - A project that is not switched has 进行中 and 阻塞 from the bundle's states and 今日完成 from the closing records, and says
   that neither the phases nor what can begin are to be seen. So does every project without a ledger to read.
@@ -4661,15 +4682,31 @@ gives those events and `src/views/timeline/LiveFeed.tsx` lists them with the bun
 - Of a pull request that ended the topic has the number and the repository alone: a merge in koine's repository stands under
   no project until the bundle has it.
 
-`/decisions` is 待你决定: on top every card of the overview's 待你决定, by the four groups (`LiveAsks`, `whole`), and below them
-决定清单, the decisions the bundle has. On a past day there is only the list. Of its cards, more than a thousand, only those
-near the screen are drawn, and the headings of all its groups (`VirtualList`, `keepGroups`). Above it the questions that can
-wait are twenty until the reader asks for the rest.
+`/decisions` is 待你决定 (`src/views/lists/decisions/TodoView.tsx`), what is in `mine` of [`todosOf`](#the-board-of-the-overview), a
+row for each thing and how many there are of each kind:
+
+- One is open at a time, the first to begin with; `/decisions#<number of the task or of the decision>` opens that one. What is
+  behind it is worked out then (`detailOf`, `todo-detail.ts`): the choices of a decision, which only its event has; the pull
+  requests with their commit, lines, checks and review; the facts of the ledger with the event of each; and, of a merge to approve and
+  of a stopped task, the conditions of its next step as its page has them, those that hold behind a line. What a stopped task
+  waits for, as `task.stop` has it, stands under its title. What the last 500 events do not have is said to be not read.
+- What a session alone asks, which the ledger does not have, has the question for its title, and says so.
+- It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
+  that leads the stage. Signing on the site is not connected yet, and its button is shut; what a session alone
+  asks has none, for that is answered in the app.
+- Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
+  `later`, of which twenty are drawn until the reader asks for the rest.
+- On a past day it says that it is of now, and leads to the list as it was that day.
+
+`/decisions/list` is 决定清单, the decisions the bundle has. An address of `/decisions` with the parameters of the list (`q`, `st`,
+`p`, `by`, `group`), which had them until koine/0.4/A01/T03, leads there. Of its cards, more than a thousand, only those near the
+screen are drawn, and the headings of all its groups (`VirtualList`, `keepGroups`). Whether a long text has 展开 is measured as its
+card is drawn (`Clamp`, `atOnce`): a button that came a frame later made the page jump under a finger that scrolls it up (DD-583).
 
 Tests: `tests/site/happenings.test.ts` (each class once, what the bundle has already, the phases of a batch, the 24 hours, an
-older server), `tests/site/board.test.ts` (the cards), `e2e/progress-board.spec.ts` (an event, a pull request and its checks
-come into the open timeline, also past midnight; a merge to approve comes into 待你决定, and its checks change), `e2e/timeline.spec.ts`,
-`e2e/phone.spec.ts` (a thousand decisions) and `deploy/tests/test_signals.py` (the topic).
+older server), `tests/site/todo.test.ts` (the list), `e2e/progress-board.spec.ts` (an event, a pull request and its checks
+come into the open timeline, also past midnight; a merge to approve comes into 待你决定, and its checks change; the addresses),
+`e2e/timeline.spec.ts`, `e2e/phone.spec.ts` (a thousand decisions, and that they stand still) and `deploy/tests/test_signals.py` (the topic).
 
 ### The pages of a project and a version
 

@@ -82,6 +82,14 @@ describe('whom a session waits for: the first that holds', () => {
     expect(at(null)).toEqual(['you', '停在一个提示上，等你处理']);
   });
 
+  it('and what he has to do, where the session itself is what waits for him: to approve, to answer or to settle', () => {
+    const need = (waitingFor: SessionReading['waitingFor']) => row('Koine 0.4 A01/T02', { status: 'waiting', state: 'blocked', waitingFor }).need;
+    expect((['permission', 'sandbox', 'worker', 'input', 'dialog', 'other', null] as const).map(need)).toEqual(['approve', 'approve', 'approve', 'answer', 'answer', 'settle', 'settle']);
+    expect(row('整理笔记', blocked).need).toBe('settle');
+    // The ledger's own reasons are on the list of 待你决定 already, by the ledger.
+    expect(view.yours.filter(r => !r.need).map(r => r.name)).toEqual(expect.arrayContaining(['Krepi 0.1 F00/T03', 'Krepi 0.1 F00/T04 证明']));
+  });
+
   it('2: the owner, by the ledger, also while the session is at work', () => {
     expect(waits('Krepi 0.1 F00/T01')).toEqual(['you', '等你定：板子的型号']);
     expect(waits('Krepi 0.1 F00/T03')).toEqual(['you', '任务停下了，等你处置']);
@@ -191,6 +199,8 @@ describe('since when a session waits for the owner', () => {
     expect(text('2026-12-24T10:00:00Z', { phase: 'expired', heard }, 'ok')).toEqual(['等了 2 小时', '等了 2 小时']);
     expect(text('2026-12-24T10:00:00Z', {}, 'ok')).toEqual(['等了 9 小时', '等了 9 小时']);
     expect(waitedText({ at: '2026-12-24T10:00:00Z', ledger: true, atLeast: true }, { mac: heard, ledger: heard })).toBe('等了 2 小时以上');
+    const at = new Date(Date.parse('2026-12-24T10:00:00Z')).toISOString(), then = Date.parse(at);
+    expect([59_999, 60_000].map(ms => waitedText({ at, ledger: true }, { mac: heard, ledger: then + ms }))).toEqual(['刚刚', '等了 1 分钟']);
   });
 
   it('by the session, at a prompt or without a task', () => {

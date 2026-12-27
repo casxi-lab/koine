@@ -1,14 +1,17 @@
 // The progress board (src/board/columns.ts; koine/0.4/A01/T02 D1) on the samples of tests/fixtures/board: a task for each
 // column, the first column that holds, one task led through all five by events, a project that is not switched, a server
-// without a ledger, the turn of the day in Los Angeles, the order in a column, and which session works on a task. The page
-// itself is in e2e/progress-board.spec.ts.
+// without a ledger, the turn of the day in Los Angeles, the order in a column, what of its budget a
+// task has used, and which session works on it. The page itself is in e2e/progress-board.spec.ts.
 
 import { describe, expect, it } from 'vitest';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { Core } from '../../shared/model.ts';
-import { COLUMNS, columnsOf, sessionOn, type Card, type Column, type Lane } from '../../src/board/columns.ts';
-import { sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
-import type { BoardLive } from '../../src/board/steps.ts';
+import { board, whomNow } from '../../src/board/board.ts';
+import { budgetOf, budgetText } from '../../src/board/budget.ts';
+import { COLUMNS, columnsOf, firstOf, type Card, type Column, type Lane } from '../../src/board/columns.ts';
+import { sessionOn, sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
+import { stagesOf, type BoardLive } from '../../src/board/steps.ts';
+import { todosOf } from '../../src/board/todo.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { closing, closingPath, columnsCore, columnsLive, proposed, waiting } from '../fixtures/board/columns-sample.ts';
@@ -94,6 +97,32 @@ describe('the columns', () => {
   });
 });
 
+describe('what of its budget a task has used', () => {
+  // The cell of every plan in the sample says `M；≤5 个 PR`.
+  const budgets = (l: BoardLive, of = atlas) => Object.fromEntries(COLUMNS.flatMap(c => lane('koine', l, NOW, of).columns[c].map(k => [k.number, k.budget])));
+  const recorded = (id: string, more: object, of = columnsCore) =>
+    buildAtlas({ ...of, entities: of.entities.map(e => (e.kind === 'record' && e.id === id ? { ...e, ...more } : e)) } as Core);
+
+  it('is by the last record that says it; of one that has not begun what there is; of one that is done nothing', () => {
+    const l = columnsLive(), of = recorded('progress/history/koine/2026-12-23-a01-t01-batch1.md', { budgetUsed: 2 });
+    expect(budgets(l, of)).toMatchObject({ 'A01/T01': 'PR 2/≤5', 'A01/T02': 'PR 0/≤5', 'A01/T00': '≤5 PR', 'A00/T00': undefined });
+    // A batch record that does not say it: how much is used is not known.
+    expect(budgets(l)['A01/T01']).toBe('≤5 PR');
+  });
+
+  it('is in batches where the plan counts them, and is left out where neither the plan nor a record has a figure', () => {
+    const id = `${B}/T01`;
+    const cell = (raw: string, used?: number) => {
+      const of = recorded('progress/history/koine/2026-12-23-a01-t01-batch1.md', used === undefined ? {} : { budgetUsed: used });
+      const plan = buildAtlas({ ...of.core, entities: of.core.entities.map(e => (e.id === id ? { ...e, budget: { raw } } : e)) } as Core);
+      const b = budgetOf(stagesOf(plan, live()).find(s => s.project === 'koine')!, id);
+      return b && budgetText(b);
+    };
+    expect([cell('M，≤4 批；评审级 2', 1), cell('S，1 个批次', 1), cell('M，≤4 个 `atlas/` 的 PR；评审级 2', 1), cell('M，≤4 PR；完整门 ≤2 次', 3), cell('', 3), cell('')])
+      .toEqual(['批 1/≤4', '批 1/≤1', 'PR 1/≤4', 'PR 3/≤4', 'PR 3', undefined]);
+  });
+});
+
 describe('the tasks that are on no column', () => {
   it('are counted: those that have not begun and cannot yet, and of them those that wait for an answer', () => {
     expect(lane('koine', live()).later).toEqual({ count: 1, asked: 0, versions: ['koine@0.4'] });
@@ -116,6 +145,30 @@ describe('the tasks that are on no column', () => {
   it('a project with nothing on the board and nothing left has no lane', () => {
     const core = { ...columnsCore, entities: columnsCore.entities.filter(e => !e.id.startsWith('kosmo/')) } as Core;
     expect(columnsOf(buildAtlas(core), columnsLive(), NOW).map(x => x.project)).toEqual(['krepi', 'kalyx', 'koine']);
+  });
+});
+
+describe('等你', () => {
+  it('has the tasks of the list of 待你决定, and one the owner has paused himself, which is not on it', () => {
+    const pause = event('task.pause', `${B}/T01`, { decision: 'OD-D02', record: 'progress/history/koine/2026-12-24-pause.md' });
+    // The ledger has no task of the last one, and the bundle has.
+    const inBundle = event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' });
+    const known = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, { ...columnsCore.entities.find(e => e.id === 'OD-K01')!, id: 'OD-D09', number: 'OD-D09', project: 'koine', tasks: [`${B}/T02`] }] } as Core);
+    for (const [of, l] of [[atlas, columnsLive()], [atlas, columnsLive({}, [pause])], [known, columnsLive({}, [inBundle])]] as const) {
+      const listed = new Set(todosOf(of, l).mine.flatMap(t => t.tasks));
+      const shown = columnsOf(of, l, NOW).flatMap(x => x.columns.yours.map(k => k.task));
+      expect(shown.filter(id => !listed.has(id))).toEqual(l.projection!.groups.main.tasks[`${B}/T01`].paused ? [`${B}/T01`] : []);
+      expect([...listed].filter(id => !shown.includes(id))).toEqual([]);
+      // The row on the overview, and with it the card's words and the dot, say the same.
+      const rows = [...board(of, l).projects.values()].flatMap(p => p.rows ?? []);
+      expect(rows.filter(r => whomNow(r).you).map(r => r.task).sort()).toEqual(shown.filter(id => rows.some(r => r.task === id)).sort());
+    }
+  });
+
+  it('has a task that a session asks about, also of a project that is not switched', () => {
+    const asked = (name: string) => { const l = columnsLive(); return { ...l, topics: { ...l.topics, sessions: { ...topic, sessions: [session(name, { status: 'waiting', state: 'blocked', waitingFor: 'permission' })] } } }; };
+    expect(placesOf(`${A}/T02`, asked('Koine 0.4 A00/T02'))).toMatchObject([['yours', { waits: '你批准一个操作', session: { kind: 'own' } }]]);
+    expect(placesOf(`${U}/T02`, asked('Kosmo 0.1 F00/T02'))).toMatchObject([['yours', { waits: '你批准一个操作' }]]);
   });
 });
 
@@ -176,6 +229,12 @@ describe('the order in a column', () => {
     const more = ['T01', 'T02'].flatMap(t => [confirm(`${K}/${t}`, 'checked', { criteria_checked: ['D1', 'D2'] }), confirm(`${K}/${t}`, 'close', { result: 'PASS' })]);
     expect(lane('krepi', columnsLive({}, more)).columns.done.map(k => k.number)).toEqual(['F00/T02', 'F00/T01', 'F00/T00']);
   });
+});
+
+it('of many in one place draws the first: two of more than three in the table, on a phone one of more than two that can begin', () => {
+  const first = (column: Column, phone: boolean) => [1, 2, 3, 4, 9].map(n => firstOf(column, n, phone));
+  expect([first('start', false), first('done', false)]).toEqual([[1, 2, 3, 2, 2], [1, 2, 3, 2, 2]]);
+  expect([first('start', true), first('active', true)]).toEqual([[1, 2, 1, 1, 1], [1, 2, 3, 4, 9]]);
 });
 
 describe('the session that works on a task', () => {

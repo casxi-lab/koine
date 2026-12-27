@@ -1,16 +1,17 @@
 // The progress board (/board), the live channel on the timeline (/timeline) and 待你决定 (/decisions), at both sizes: the five
-// columns with their cards and the session that works on each; an event moves a card from column to column, adds to the
-// timeline and brings a card that waits for the owner, all without a reload; a page left open past midnight; and what a
-// server without the channel shows.
+// columns with their tasks and the session that works on each, and on a phone the projects that are one line; an event moves a
+// task from column to column, adds to the timeline and brings one that waits for the owner, and so does a session that begins
+// to ask, all without a reload; what 待你决定 opens and shuts, and the addresses that lead to it and to the list of decisions; a
+// page left open past midnight; and what a server without the channel shows.
 // The case answers GET /api/live (./channel.ts) with a ledger over the tasks of the bundle, which is served with krepi 0.1
-// switched to the ledger too. The rules are tested in tests/site/{columns,happenings,board}.test.ts.
-// Screenshots: <output folder>/screens/progress-board-<size>-<theme>.png.
+// switched to the ledger too. The rules are tested in tests/site/{columns,happenings,board,todo}.test.ts.
+// Screenshots: <output folder>/screens/{progress-board,todo,todo-question}-<size>-<theme>.png.
 
 import type { Page } from '@playwright/test';
 import type { Core } from '../shared/model.ts';
 import type { GithubTopic } from '../src/board/github.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
-import { accounts, session, topic } from '../tests/fixtures/sessions/sample.ts';
+import { accounts, asks, session, topic } from '../tests/fixtures/sessions/sample.ts';
 import { after, BUILD, mark, openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
 
@@ -19,7 +20,7 @@ const K = 'krepi/0.1', C = 'kalyx/0.2/F03';
 const served = (core: Core): Core => ({
   ...core,
   ledger: { ...core.ledger!, switched: [...core.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }] },
-  entities: core.entities.map(e => (e.kind === 'task' && e.milestone === `${K}/F01` ? { ...e, deps: [] } : e)),
+  entities: core.entities.map(e => (e.kind === 'task' && e.milestone === `${K}/F01` ? { ...e, deps: [], budget: { ...e.budget, raw: 'M，≤3 PR' } } : e)),
 });
 
 const ev = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: subject.split('/')[0], subject, payload });
@@ -67,11 +68,19 @@ const later = (): GithubTopic => {
 };
 const sessions = { ...topic, accounts: accounts.map(a => ({ ...a, read: 'ok' })), sessions: [session('Kalyx 0.2 F03/T01', { link: 'session_01kalyx' }), session('Krepi 0.1')], questions: [] };
 
-/** The page once it holds the ledger up to HEAD and the topics. */
+/** On a phone a project in which nothing waits for the owner and nothing is held up is one line: open those. */
+async function unfold(page: Page) {
+  await expect(page.locator('[data-lane]').first()).toBeVisible();
+  const shut = page.locator('[data-cell="fold"][aria-expanded="false"]');
+  while ((await shut.count()) > 0) await shut.first().click();
+}
+
+/** The page once it holds the ledger up to HEAD and the topics; the board with every project open. */
 async function follow(page: Page, path: string) {
   const channel = await openWith(page, path, { events: events.slice(0, HEAD), topics: { github: github(), sessions }, core: served });
   await quiet(page);
   await expect(page.locator('main h1').first()).toBeVisible();
+  if (path.startsWith('/board')) await unfold(page);
   await page.evaluate('window.sameDocument = true');
   return {
     /** How many requests the page has made. */
@@ -95,7 +104,7 @@ async function noSidewaysScroll(page: Page) {
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const theme of ['light', 'dark']) {
-  test(`the five columns with their cards, and which session works on each (${theme})`, async ({ page }) => {
+  test(`the five columns with their tasks, and which session works on each (${theme})`, async ({ page, isMobile }) => {
     const errors: string[] = [];
     page.on('console', m => {
       if (m.type() === 'error') errors.push(m.text());
@@ -117,11 +126,20 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('active', `${C}/T01`, 'number')).toHaveText('F03/T01');
     await expect(cell('active', `${C}/T01`, 'phase')).toHaveText('第 2 批 · 第 1 轮审查');
     await expect(cell('active', `${C}/T01`, 'waits')).toHaveText('在等审查代理');
-    await expect(cell('active', `${C}/T01`, 'ci')).toHaveText('koine#1845 CI 在跑 7/9');
+    const ci = cell('active', `${C}/T01`, 'ci');
+    await expect(ci.getByRole('link')).toHaveText('koine#1845');
+    await expect(ci.getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项在跑');
+    await expect(ci).toContainText('7/9');
+    await expect(cell('yours', `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
+    // What there is of a budget of which nothing is used yet.
+    await expect(cell('start', `${K}/F01/T01`, 'budget')).toHaveText('≤3 PR');
     await expect(cell('active', `${C}/T01`, 'session')).toHaveText('会话 Kalyx 0.2 F03/T01 · 账号 1 · 忙');
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
-    await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText('在等你');
-    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('没有自己的会话，项目会话 Krepi 0.1 · 账号 1 · 忙');
+    // In the table the dot before the phase has the colour of the state; on a phone a label says the state, 等你 among them.
+    await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
+    await expect(cell('yours', `${K}/F00/T02`, 'state')).toHaveText(isMobile ? ['等你'] : []);
+    await expect(page.locator('[data-tone]')).toHaveCount(isMobile ? 0 : 4);
+    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('项目会话 Krepi 0.1 · 账号 1 · 忙');
     await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等新的板子');
     await expect(cell('blocked', `${K}/F00/T03`, 'ci')).toHaveCount(0); // that it has no pull request is not said
     await expect(cell('done', `${K}/F00/T00`, 'closed')).toHaveText(/^\d\d:\d\d 关闭$/);
@@ -150,6 +168,54 @@ test('an event moves a card from 进行中 to 等你, the next one to 今日完�
   await expect(cards).toHaveCount(1);
   await expect(page.locator('[data-count="done"]')).toContainText('4');
   expect(await sameDocument(page)).toBe(true);
+});
+
+test('a session that begins to ask moves its task to 等你 and is counted, without a reload', async ({ page }) => {
+  const channel = await follow(page, '/board');
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+  await expect(page.getByTestId('waiting')).toHaveText('1');
+  const asking = session('Kalyx 0.2 F03/T01', { status: 'waiting', state: 'blocked', waitingFor: 'input', since: ago(1), link: 'session_01kalyx' });
+  await channel.next(0, { event: false, topics: { sessions: { ...sessions, sessions: [asking] } }, marks: [1, 2] });
+  await expect(card(page, 'yours', `${C}/T01`).locator('[data-cell="waits"]')).toHaveText('在等你回答问题');
+  await expect(page.locator('[data-count="yours"]')).toContainText('2');
+  await expect(page.getByTestId('waiting')).toHaveText('2');
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('of many tasks in one place the first are drawn, and the others behind a button', async ({ page, isMobile }) => {
+  const four = ['T00', 'T01', 'T02', 'T03'].flatMap(t => closed(`${K}/F00/${t}`));
+  await openWith(page, '/board', { events: chain(four.map((d, i) => ({ ...d, at: time(START + i * 1000) }))), topics: { github: github(), sessions }, core: served });
+  await quiet(page);
+  await unfold(page);
+  const done = page.locator('[data-lane="krepi"] [data-col="done"]'), more = done.getByRole('button', { name: '另有 2 个' });
+  await expect(done.locator('[data-card]')).toHaveCount(isMobile ? 4 : 2);
+  if (isMobile) return;
+  await more.click();
+  await expect(done.locator('[data-card]')).toHaveCount(4);
+  await done.getByRole('button', { name: '收起' }).click();
+  await expect(done.locator('[data-card]')).toHaveCount(2);
+});
+
+test('on a phone a project in which nothing waits for the owner is one line, and stays open on the way back from a task', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the table has a row for each project');
+  await openWith(page, '/board', { events: events.slice(0, HEAD), topics: { github: github(), sessions }, core: served });
+  await quiet(page);
+  const kalyx = page.locator('[data-lane="kalyx"]'), fold = kalyx.locator('[data-cell="fold"]');
+  await expect(fold).toHaveText('进行中 1 · 今日完成 1');
+  await expect(kalyx.locator('[data-card]')).toHaveCount(0);
+  await expect(page.locator('[data-lane="krepi"] [data-cell="fold"]')).toHaveCount(0); // one waits for the owner
+  await expect(page.locator('[data-lane="krepi"] [data-col]').first()).toHaveAttribute('data-col', 'yours');
+  await fold.tap();
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+  await card(page, 'active', `${C}/T01`).locator('[data-cell="title"] a').tap();
+  await expect(page).toHaveURL(url => url.pathname === `/e/${C}/T01`);
+  await page.goBack();
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
+  // The number of a column leads to the first place that has one, and opens it.
+  await fold.tap();
+  await expect(kalyx.locator('[data-card]')).toHaveCount(0);
+  await page.locator('[data-count="active"]').tap();
+  await expect(card(page, 'active', `${C}/T01`)).toBeVisible();
 });
 
 test('what cannot begin is counted beside the project, with the way to it', async ({ page }) => {
@@ -235,40 +301,120 @@ test('the timeline of a past day has nothing of the live channel', async ({ page
   await expect(page.getByTestId('feed-live-note')).toHaveCount(0);
 });
 
-test('the overview says who acts on the cards when none is for the owner', async ({ page }) => {
+test('the overview says that nothing waits for the owner, and what goes on without him', async ({ page }) => {
   const approved = [...DRAFTS, phase(`${K}/F00/T02`, 2, 'ready')].map((d, i) => ({ ...d, at: time(START + i * 1000) }));
   await openWith(page, '/', { events: chain(approved), topics: { github: github(), sessions }, core: served });
   const asks = page.getByTestId('asks');
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定0');
-  await expect(asks.locator('[data-ask="start"]').first()).toBeVisible();
-  await expect(asks.locator('[data-cell="none"]')).toContainText('现在没有急着要你动手的');
+  await expect(asks.locator('[data-ask]')).toHaveCount(0);
+  await expect(asks.locator('[data-cell="none"]')).toHaveText('现在没有要你动手的。');
+  await expect(asks.locator('[data-cell="rest"]')).toContainText('可以开工 1，由项目会话做');
+  await expect(page.getByTestId('waiting')).toHaveCount(0);
 });
+
+/** One thing that waits for the owner, by the task or the decision. */
+const ask = (page: Page, id: string) => page.getByTestId('asks').locator(`[data-ask][data-id="${id}"]`);
 
 test('待你决定: an event brings a merge to approve, with its pull request and its checks as they change', async ({ page }) => {
   const channel = await follow(page, '/decisions');
   await expect(page.locator('main h1')).toHaveText('待你决定');
-  const asks = page.getByTestId('asks');
-  const merge = asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`);
-  await expect(asks.locator(`[data-ask="approve"][data-id="${K}/F00/T02"] [data-cell="ci"]`)).toHaveText('koine#1844 CI 没过：build 等 2 项');
-  await expect(merge).toHaveCount(0);
+  const heading = page.getByTestId('asks').getByRole('heading', { level: 2 }), counts = page.locator('[data-need-count]');
+  const first = ask(page, `${K}/F00/T02`), merge = ask(page, `${C}/T01`);
   // The number is of those the owner has to act on; that a task can begin is not one.
-  const heading = asks.getByRole('heading', { level: 2 });
   await expect(heading).toHaveText('现在等你的1');
-  await expect(asks.locator('[data-ask-group="3"] [data-cell="by"]')).toHaveText('由项目会话做，不用你动手');
+  await expect(counts).toHaveText(['授权 1', '处置 0', '回答 0']);
+  // The one that has waited longest is open.
+  await expect(first.locator('[data-pull-item="koine#1844"]').getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项没过：build、vitest');
+  await expect(first.locator('[data-cell="lines"]')).toHaveText('head 与改动行数没有读数'); // an older server
+  await expect(first.locator('[data-condition][data-holds="1"]')).toHaveCount(0);
+  await first.locator('[data-cell="holding"]').click();
+  await expect(first.locator('[data-condition="decisions"]')).toHaveAttribute('data-holds', '1');
+  await expect(first.locator('[data-cell="app"]')).toHaveAttribute('href', /^https:\/\/claude\.ai\/code\/session_/); // the project's session
+  await expect(first.locator('[data-cell="sign"]')).toBeDisabled();
+  await expect(merge).toHaveCount(0);
 
   await channel.next(0, { marks: [1, 1] });
   await expect(heading).toHaveText('现在等你的2');
-  await expect(merge).toContainText('等你批准合并');
-  await expect(asks.locator('[data-ask-group="1"]').locator(`[data-id="${C}/T01"]`)).toHaveCount(1);
-  await expect(merge.locator('[data-cell="ci"]')).toHaveText('koine#1845 CI 在跑 7/9');
+  await expect(counts).toHaveText(['授权 2', '处置 0', '回答 0']);
+  await expect(merge.locator('[data-cell="why"]')).toHaveText('第 2 批审查过了，合并要你批准');
+  await expect(page.getByTestId('todo-detail')).toHaveCount(1);
+  await merge.getByRole('button', { name: /^展开/ }).press('Enter');
+  await expect(page.getByTestId('todo-detail')).toHaveCount(1); // one at a time
+  const ci = merge.locator('[data-pull-item="koine#1845"]').getByRole('img');
+  await expect(ci).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项在跑');
   await channel.next(1, { event: false, topics: { github: later() }, marks: [1, 2] });
-  await expect(merge.locator('[data-cell="ci"]')).toHaveText('koine#1845 CI 通过');
+  await expect(ci).toHaveAccessibleName('CI，9 项检查：9 项通过');
   expect(await sameDocument(page)).toBe(true);
-  // The list of all the decisions is below.
-  await expect(page.getByRole('heading', { name: '决定清单' })).toBeVisible();
-  await expect(page.getByTestId('od-card').first()).toBeVisible();
   await noSidewaysScroll(page);
 });
+
+test('待你决定: an address with the number of one opens it, and an address of before leads to the list of decisions', async ({ page }) => {
+  await openWith(page, '/', { events: events.slice(0, HEAD + 1), topics: { github: github(), sessions }, core: served });
+  await quiet(page);
+  const second = ask(page, `${C}/T01`);
+  await second.getByRole('heading', { level: 3 }).getByRole('link').click();
+  await expect(page).toHaveURL(url => url.pathname === '/decisions' && decodeURIComponent(url.hash) === `#${C}/T01`);
+  await expect(second.getByTestId('todo-detail')).toBeVisible();
+  await expect(ask(page, `${K}/F00/T02`).getByTestId('todo-detail')).toHaveCount(0);
+  // Who comes back to the page finds it where he left it, not at the one of the address.
+  const top = () => page.evaluate('Math.round(scrollY)');
+  await page.evaluate('scrollTo(0, 0)');
+  await page.getByTestId('to-list').dispatchEvent('click');
+  await expect(page.locator('main h1')).toHaveText('决定清单');
+  await page.goBack();
+  await expect(second.getByTestId('todo-detail')).toBeVisible();
+  await quiet(page);
+  expect(await top()).toBe(0);
+  // One that is over by now is said to be so, and the first is open.
+  await page.goto(`/decisions#${encodeURIComponent(`${K}/F00/T00`)}`);
+  await page.reload();
+  await expect(page.locator('[data-cell="gone"]')).toContainText('现在没有在等你');
+  await expect(ask(page, `${K}/F00/T02`).getByTestId('todo-detail')).toBeVisible();
+
+  await page.getByTestId('to-list').click();
+  await expect(page).toHaveURL(url => url.pathname === '/decisions/list');
+  await expect(page.locator('main h1')).toHaveText('决定清单');
+  await expect(page.getByTestId('od-card').first()).toBeVisible();
+  await page.goto('/decisions?st=open&p=krepi&group=project');
+  await expect(page).toHaveURL(url => url.pathname === '/decisions/list' && url.search === '?st=open&p=krepi&group=project');
+  await expect(page.getByTestId('od-count')).toBeVisible();
+});
+
+test('待你决定: what the project\'s sessions do is a line, with the tasks and the text for the session behind it', async ({ page }) => {
+  await follow(page, '/decisions');
+  const lead = page.locator('[data-fold="lead"]');
+  await expect(lead).toContainText('不用你动手的：可以开工 1');
+  await expect(lead.locator('[data-line]')).toHaveCount(0);
+  await lead.getByRole('button').click();
+  await expect(lead.locator('[data-line]')).toHaveCount(1);
+  await lead.getByRole('button', { name: '给会话的说明' }).click();
+  await expect(lead.locator('[data-brief] pre')).toContainText(`${K}/F01/T01`);
+  await expect(lead.getByRole('button', { name: '复制全文' })).toBeVisible();
+  await noSidewaysScroll(page);
+});
+
+for (const theme of ['light', 'dark']) {
+  test(`待你决定: the question a session asks, a stopped task and a merge (${theme})`, async ({ page }) => {
+    const stopped = ev('task.stop', `${K}/F01/T00`, { rule: 1, record: 'progress/history/krepi/2026-11-12-stop.md', until: '负责人决定' });
+    const asking = session('Kalyx 0.2 F03/T01', { status: 'waiting', state: 'blocked', waitingFor: 'input', since: ago(0), link: 'session_01kalyx' });
+    await openWith(page, `/decisions?theme=${theme}`, {
+      events: chain([...DRAFTS, stopped].map((d, i) => ({ ...d, at: time(START + i * 1000) }))), core: served,
+      topics: { github: github(), sessions: { ...sessions, sessions: [asking], questions: [{ session: asking.id, at: ago(0), items: asks }] } },
+    });
+    await quiet(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.locator('[data-need-count]')).toHaveText(['授权 1', '处置 1', '回答 1']);
+    const { name, outputDir } = test.info().project;
+    await page.screenshot({ path: `${outputDir}/screens/todo-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+    const question = ask(page, `${C}/T01`);
+    await expect(question.getByRole('heading', { level: 3 })).toHaveText(`${asks[0].question}（另有 1 题）`);
+    await question.getByRole('button', { name: /^展开/ }).click();
+    await expect(question.locator('[data-part="session"]')).toContainText(asks[0].options[0].label);
+    await expect(question.locator('[data-cell="app"]')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
+    await noSidewaysScroll(page);
+    await page.screenshot({ path: `${outputDir}/screens/todo-question-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });
+  });
+}
 
 test('a server without the live channel: the board has the tasks in progress as the bundle has them, and says so', async ({ page }) => {
   await page.route(url => url.pathname.endsWith('/api/live'), route => route.fulfill({ status: 404, json: { error: 'not found' } }));

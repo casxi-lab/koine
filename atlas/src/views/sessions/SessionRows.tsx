@@ -57,7 +57,7 @@ function Small({ row: r }: { row: SessionRow }) {
 }
 
 /** What the session asks, to be read; it is answered in the app. */
-function Questions({ asks }: { asks: Asked[] }) {
+export function Questions({ asks }: { asks: Asked[] }) {
   return (
     <div className="mt-1 grid gap-3 border-t border-line pt-2" data-cell="asks">
       {asks.map((q, i) => (
