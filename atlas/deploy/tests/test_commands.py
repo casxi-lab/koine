@@ -69,6 +69,27 @@ class Clock:
         return self.t
 
 
+class Behind:
+    """A lock of `queue` that the thread "old" gets last: everybody else is served first, until `go`. Not while that thread
+    has `queue._order`, within which nobody can pass it."""
+
+    def __init__(self, queue, lock):
+        self.queue, self.lock = queue, lock
+        self.there, self.go = threading.Event(), threading.Event()
+
+    def __enter__(self):
+        if threading.current_thread().name == "old" and not self.queue._order.locked():
+            self.there.set()
+            self.go.wait(LIMIT)
+        return self.lock.__enter__()
+
+    def __exit__(self, *e):
+        return self.lock.__exit__(*e)
+
+    def __getattr__(self, name):
+        return getattr(self.lock, name)
+
+
 class CommandsCase(unittest.TestCase):
     ledger = None
 
@@ -213,6 +234,15 @@ class Queue(CommandsCase):
         self.assertEqual(self.asked("SELECT number, status FROM commands ORDER BY seq"), [(number(one), "accepted") for one in (first, second, third)])
         self.assertEqual(old_queue.describe(), "on, 0 waiting")
 
+    def test_case_33_what_another_server_took_meanwhile_is_given(self):
+        self.ask()
+        old = self.queue
+        self.start()  # the verifier asks this one from here on, while a page still reaches the other
+        self.ask()
+        old.submit(command(), None, None)
+        self.assertEqual(self.given(), [command()])
+        self.assertEqual(self.topic()["waiting"], 1)
+
     def test_case_34_again_another_with_its_number_and_too_many(self):
         self.ask()
         one = command()
@@ -293,6 +323,37 @@ class Queue(CommandsCase):
         self.assertEqual(self.topic(), before)
         self.given(results=[result(other, "withdrawn")])
         self.assertEqual(self.topic()["recent"][0], [number(other), "withdrawn"])
+
+    def test_a_request_that_was_given_up_and_has_its_turn_last_changes_nothing(self):
+        # On a slow disk, where the connection broke and the verifier has asked again meanwhile.
+        for lock in ("_order", "_cond"):
+            for what, before, old, new, states, topic in (
+                    ("its ledger is back", None, {"results": "waiting"}, {"results": "accepted"}, ["accepted"], {"open": True}),
+                    ("it was taken back", "accepted", {"results": "accepted"}, {"results": "withdrawn"}, ["withdrawn"], {"open": True}),
+                    ("its clock is right again", None, {"halt": "clock"}, {}, [None], {"open": True}),
+                    ("it has stopped", None, {}, {"halt": "clock"}, [None], {"open": False, "why": "halted"}),
+                    ("the last passkey is revoked", None, {}, {"keys": []}, [None], {"open": False, "why": "no-key"}),
+                    ("nothing is held any more", "accepted", {"held": [result(command(9), "accepted")]}, {}, ["accepted"], {"open": True})):
+                with self.subTest(what, lock=lock):
+                    self.stop()
+                    self.file.unlink(missing_ok=True)
+                    self.start()
+                    self.ask()
+                    self.send(command())
+                    if before:
+                        self.ask(results=[result(command(), before)])
+                    old, new = ({**one, **({"results": [result(command(), one["results"])]} if "results" in one else {})} for one in (old, new))
+                    behind, said = Behind(self.queue, getattr(self.queue, lock)), []
+                    setattr(self.queue, lock, behind)
+                    thread = threading.Thread(target=lambda: said.append(self.queue.next({**REPORT, **old})), name="old")
+                    thread.start()
+                    self.assertTrue(behind.there.wait(LIMIT))
+                    self.ask(**new)
+                    behind.go.set()
+                    thread.join(LIMIT)
+                    self.assertEqual(said, [[]])
+                    self.assertEqual([one.get("status") for one in self.list()["commands"]], states)
+                    self.assertLessEqual(topic.items(), self.topic().items())
 
     def test_what_the_mac_holds_and_a_lost_volume_does_not(self):
         one, lost = command(), command(1)
@@ -378,7 +439,7 @@ class Shut(CommandsCase):
         self.ask()
         self.assertTrue(self.topic()["open"])
         for halt in ("files-damaged", "clock"):
-            self.ask(keys=[], halt=halt)  # it names none while it has stopped
+            self.ask(keys=[], halt=halt)  # it cannot read them
             self.shut(withdraw=True, why="halted", halt=halt)
             self.assertEqual(self.list()["keys"], ["AAAA"])
         self.ask(keys=[])  # the last one was revoked
@@ -387,6 +448,12 @@ class Shut(CommandsCase):
         self.shut(why="halted", halt="clock")
         self.ask()
         self.assertEqual(self.send(command())[0], 201)
+
+    def test_a_server_that_starts_anew_while_the_verifier_has_stopped(self):
+        self.ask(halt="clock")  # its keys can be read still
+        self.shut(withdraw=True, why="halted", halt="clock")
+        self.assertEqual(self.list()["keys"], ["AAAA"])
+        self.assertEqual(self.send(withdrawal(command()))[0], 201)
 
     def test_after_90_seconds_without_it(self):
         self.ask()
@@ -436,6 +503,9 @@ class Shut(CommandsCase):
             with self.subTest(what):
                 self.assertEqual(self.send(withdrawal(one, **more))[0], 503)
         self.assertEqual(self.send(withdrawal(one), brief="x")[0], 503)
+        for assertion in (None, "AAAA", [], {}, {"id": None}, {"id": ["AAAA"]}, {**ASSERTION, "id": "BBBB"}):
+            with self.subTest(assertion=assertion):  # from somebody who is logged in and has no passkey
+                self.assertEqual(self.post({"command": withdrawal(one), "assertion": assertion})[0], 503)
         self.assertEqual(self.states(), [(number(one), None)])
         self.assertEqual(self.send(withdrawal(one))[0], 201)
 

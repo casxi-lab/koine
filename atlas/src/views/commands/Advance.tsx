@@ -1,7 +1,7 @@
 // 推进: what can be done now, each with the agents it gets, which the owner may change before he signs.
 
 import { useState } from 'react';
-import { crewSet, stepAbout, type AdvanceStep } from '@/board/command';
+import { crewSet, stepAbout, type AdvanceStep, type UnderWay } from '@/board/command';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,9 @@ import { ROLE_NAME, ROLES, type Crew, type Tier } from '@shared/ledger/advance';
 const TIERS: Tier[] = ['轻', '中', '强'];
 const MOST = 9;
 
-function StepCard({ step: s, signed, onAsk }: { step: AdvanceStep; signed: boolean; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
+function StepCard({ step: s, under, onAsk }: { step: AdvanceStep; under: UnderWay; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
   const [set, setSet] = useState<Pick<Crew, 'agents' | 'tiers'>>();
+  const about = stepAbout(s), also = under.signed.has(about) ? '已经签过一条，还在等；再签就是两条' : under.unproven.has(about) ? '另有一条在等 Mac，还没有验过签名' : undefined;
   const crew = s.crew && (set ? crewSet(s.crew, set.agents, set.tiers) : s.crew);
   return (
     <Card className="relative flex min-w-0 flex-col gap-3 overflow-hidden py-3 pl-4 pr-3" data-advance={s.subject}>
@@ -46,15 +47,15 @@ function StepCard({ step: s, signed, onAsk }: { step: AdvanceStep; signed: boole
       )}
       <div className="flex min-w-0 items-center gap-3">
         <Button size="lg" onClick={() => onAsk(s, crew)}>{s.button}</Button>
-        {signed && <span className="min-w-0 text-[12px] text-ink-2">已经签过一条，还在等；再签就是两条</span>}
+        {also && <span className="min-w-0 text-[12px] text-ink-2">{also}</span>}
       </div>
     </Card>
   );
 }
 
-/** `done`: the steps with a command under way (`aboutOf`). */
-export function Advance({ steps, done, onAsk }: { steps: AdvanceStep[]; done: ReadonlySet<string>; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
+/** `under`: the steps with a command under way (`aboutOf`). */
+export function Advance({ steps, under, onAsk }: { steps: AdvanceStep[]; under: UnderWay; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
   if (steps.length === 0) return <p className="text-[13px] text-ink-2">现在没有能推进的任务。为什么不能，看任务自己的页面。</p>;
   // Another step of the same task begins with its own agents.
-  return <div className="grid min-w-0 gap-3 lg:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} signed={done.has(stepAbout(s))} onAsk={onAsk} />)}</div>;
+  return <div className="grid min-w-0 gap-3 lg:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} under={under} onAsk={onAsk} />)}</div>;
 }

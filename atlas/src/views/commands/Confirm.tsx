@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import type { Signed } from '@/data/commands';
 import { identify, type Identified } from '@shared/command/digest';
-import { SaidLine } from './parts';
-import { sign, whyNot } from './passkey';
+import { Exact, SaidLine } from './parts';
+import { cancel, sign, whyNot } from './passkey';
 
 export interface Asked { title: string; draft: Draft; view: ReactNode }
 
@@ -41,6 +41,9 @@ export function Confirm({ asked, keys, old, shut, onSigned, onClose }: {
   const made = useIdentified(asked?.draft);
   const ready = made && !(made instanceof Error) ? made : undefined;
 
+  // Closed, or gone to another page: a finger that comes later signs nothing.
+  useEffect(() => cancel, [asked]);
+
   function go() {
     if (!ready || !asked) return;
     setState({ of: asked, signing: true });
@@ -51,7 +54,7 @@ export function Confirm({ asked, keys, old, shut, onSigned, onClose }: {
   }
 
   return (
-    <Sheet open={asked !== null} onOpenChange={open => !open && onClose()} title={asked?.title ?? ''} description="下面就是你要签的全部内容。">
+    <Sheet open={asked !== null} onOpenChange={open => !open && onClose()} title={<Exact text={asked?.title ?? ''} />} description="下面就是你要签的全部内容。">
       {asked && (
         <div className="flex min-w-0 flex-col gap-3" data-testid="confirm">
           {asked.view}

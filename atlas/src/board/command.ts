@@ -3,7 +3,7 @@
 // A command is made here once, whole, and both shown and signed from that: nothing is worked out again after the owner has
 // read it. What a command may be is shared/command's, what can be done of a task shared/ledger/advance.ts's.
 
-import { COMMAND_FORMAT, type Command } from '../../shared/command/command.ts';
+import { COMMAND_FORMAT, readCommand, type Command } from '../../shared/command/command.ts';
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
 import type { Reason } from '../../shared/command/reasons.ts';
 import { normRepo } from '../../shared/ids.ts';
@@ -54,7 +54,7 @@ export function shutOf(live: Pick<LiveState, 'phase' | 'stale' | 'topics'>, supp
   if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。', ...(supported && known && !live.stale ? { withdraw: 'later' as const } : {}) };
   if (live.stale) return { title: '这一页是旧的', text: '站点已经更新，刷新后再签。', help: 'reload' };
   const topic = live.topics.commands as CommandsTopic | undefined;
-  if (!topic) return { title: '站点还没有开命令', text: '服务端没有配验签器的口令，这里只能看，不能签。' };
+  if (!topic) return { title: '站点还没有开命令', text: '服务端没有配验签器的口令。' };
   if (!topic.open) {
     // A server that started anew does not know yet which passkeys count, and takes nothing. The owner need not wait for the Mac
     // to think better of a command: by then the Mac has it.
@@ -163,7 +163,7 @@ export function lineNote(text: string): { wrong: boolean; text: string } | undef
 
 // --- the characters that do not show -------------------------------------------------------------
 
-const UNSEEN = /(?!\n)[\p{C}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]|(?![\n \u3000])\s/gu;
+const UNSEEN = /(?!\n)[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]|(?![\n \u3000])\s/gu;
 
 /** `text` in pieces, each character that does not show as its code: such a one can turn the order of what is read round, or hide in a word. */
 export function pieces(text: string): (string | { code: string })[] {
@@ -196,31 +196,37 @@ export interface Row {
 export const settled = (status: string | undefined): boolean => status !== undefined && status !== 'waiting';
 
 /** How a command that this browser signed stands with the server, while it is not in the list. */
-export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'late' | 'clash' | 'rejected' | 'stopped';
+export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'lost-late' | 'clash' | 'rejected' | 'stopped' | 'loose';
 
 /** A line about a command: what it is now, and what the owner does next, if anything. */
 export interface Said { tone: 'good' | 'bad' | 'wait'; word: string; next?: string }
 
+/** `没有送到` is said only of what certainly did not arrive (`undelivered`, src/data/commands.ts). */
 const SENDING: Readonly<Record<Sending, Said>> = {
   sending: { tone: 'wait', word: '正在发送' },
-  lost: { tone: 'wait', word: '不知道送到没有', next: '断线了，或站点没有回答。连上后自己核对，没有送到的会重发，不会变成两条。' },
+  lost: { tone: 'wait', word: '不知道送到没有', next: '连得上、站点也在收的时候自己核对，没有送到的会重发，不会变成两条。' },
   login: { tone: 'bad', word: '没有送到：登录过期了', next: '重新登录，再回到这一页，它会自己重发。' },
   shut: { tone: 'wait', word: '没有送到：站点现在不收', next: '站点开始收了就自己重发。' },
   full: { tone: 'wait', word: '没有送到：排队的满了', next: '已有 100 条在等 Mac。等它取走一些，会自己重发。' },
+  'disk-full': { tone: 'bad', word: '没有送到：站点的盘满了', next: '站点没有收下。让会话去腾出空间，腾出来之后会自己重发。' },
   late: { tone: 'bad', word: '没有送到，已经过期', next: '推进的签名只在 5 分钟内有效。还要做，就重新签一次。' },
+  'lost-late': { tone: 'bad', word: '不知道送到没有，签名已经过期', next: '先看台账，再决定要不要重签。' },
   clash: { tone: 'bad', word: '没有送到：编号与另一条相同', next: '重新签一次。' },
   rejected: { tone: 'bad', word: '没有送到：站点不认这条命令', next: '刷新后重新签；又是这样，就告诉会话。' },
   stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: '不知道它送到没有。真送到了，它与撤销以先到 Mac 的为准。' },
+  loose: { tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' },
 };
 const BACK: Partial<Record<Sending, Said>> = {
-  lost: { tone: 'wait', word: '撤销还没有送到', next: '还没有撤成。连上后自己重发。' },
+  lost: { tone: 'wait', word: '撤销还没有结果', next: '不知道它送到没有。连上后自己重发，不会变成两条。' },
   shut: { tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。' },
 };
-const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full']);
+const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full', 'disk-full']);
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
   const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
-  return stored && RESENT.has(s) && (c?.kind === 'withdraw' || c?.kind === 'answer') ? { ...said, next: `${said.next}关掉这一页不会丢，再打开时接着发。` } : said;
+  if (s === 'loose' && c?.kind !== 'answer') return { ...said, word: said.word.replace('回答', '它') };
+  if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
+  return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };
 }
 
 const AGAIN = '重新签一次。', TELL = '重新签一次；又是这样就先不要签，告诉会话。', RELOAD = '刷新后重新签；又是这样，就告诉会话。', ASK = '要改，请让会话重新问。';
@@ -292,11 +298,13 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
   }
 }
 
-/** The command of a row; undefined where it has no text, or one that is not of this format. */
+/**
+ * The command of a row; undefined where it has no text, or one that is not a command of the format. The server takes whatever has a
+ * format and a time, from anyone who is logged in, so nothing of a row is read or shown but through this.
+ */
 export function commandOfRow(row: Pick<Row, 'command'>): Command | undefined {
   try {
-    const c = row.command === undefined ? undefined : (JSON.parse(row.command) as Command);
-    return c?.format === COMMAND_FORMAT && typeof c.target === 'object' && typeof c.body === 'object' ? c : undefined;
+    return row.command === undefined ? undefined : readCommand(row.command);
   } catch {
     return undefined;
   }
@@ -311,12 +319,29 @@ export function commandTitle(c: Command | undefined): string {
   return `${actionText({ action, step: { kind: 'none', batch } })} ${c.target.task ?? c.target.stage}`;
 }
 
-/** What a command is about, to tell that one like it is under way: the decision, or the step and its task. */
-export const aboutOf = (c: Command): string => (c.kind === 'answer' ? c.target.decision! : commandTitle(c));
+/** What a command is about, to tell that one like it is under way: the decision, the step and its task, or the digest of what it takes back. */
+export const aboutOf = (c: Command): string => (c.kind === 'answer' ? c.target.decision! : c.kind === 'withdraw' ? c.object! : commandTitle(c));
 
-/** Of these, what still may be done or is: neither refused, nor taken back, nor void. */
-export const underWay = (rows: readonly Row[]): ReadonlySet<string> =>
-  new Set(rows.filter(r => r.status === undefined || r.status === 'waiting' || r.status === 'accepted').flatMap(r => commandOfRow(r) ?? []).map(aboutOf));
+/** What commands that still may come to something are about (`aboutOf`). */
+export interface UnderWay {
+  /** Signed: in this browser, or with a signature that the Mac has checked. */
+  signed: ReadonlySet<string>;
+  /** Of these somebody who is logged in says so, and nobody has checked it: they are told of, and take no button away. */
+  unproven: ReadonlySet<string>;
+}
+
+/** `own`: the digests of those that were signed in this browser. */
+export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderWay {
+  const signed = new Set<string>(), unproven = new Set<string>();
+  for (const r of rows) {
+    const c = commandOfRow(r);
+    if (!c) continue;
+    // An accepted withdrawal has done what it can; what it took back says so itself.
+    if (r.status === 'waiting' || (c.kind !== 'withdraw' && (r.status === 'accepted' || r.status === 'handed'))) signed.add(aboutOf(c));
+    else if (r.status === undefined) (own.has(r.digest) ? signed : unproven).add(aboutOf(c));
+  }
+  return { signed, unproven };
+}
 
 /** Whether taking a command back can still come to something: an answer only until the Mac has it, an advance until it is handed on. */
 export const withdrawable = (row: Row, command = commandOfRow(row)): boolean =>

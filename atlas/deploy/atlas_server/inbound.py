@@ -701,7 +701,8 @@ class Runs:
 
 class Quiet:
     """A log in which the same line comes at most once in LOG_EVERY seconds; the next one says how many were left
-    out. The lines are of a fixed set (no text of a request), so what is remembered does not grow."""
+    out. Nothing more is remembered of a line of which none was left out in that time: some name a command, and there is
+    no end of those."""
 
     def __init__(self, log, clock=time.monotonic):
         self.log = log
@@ -716,6 +717,7 @@ class Quiet:
             if at is not None and now - at < LOG_EVERY:
                 self._last[line] = at, missed + 1
                 return
+            self._last = {one: said for one, said in self._last.items() if said[1] or now - said[0] < LOG_EVERY}
             self._last[line] = now, 0
         self.log(f"{line} (and {missed} more since the last such line)" if missed else line)
 

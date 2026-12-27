@@ -26,8 +26,9 @@ unlike it in two ways:
   looked, and all else goes on.
 
 A commit is five flushes (the journal, its directory, the journal's head, the file, the emptied journal), and the disk may
-take 0.8 seconds for each. So a command makes two commits in all: when it comes, and with what became of it. That it was handed to the Mac is written nowhere: it is handed out until its result is here,
-and the verifier knows it again by its digest.
+take 0.8 seconds for each. So a command makes two commits in all: when it comes, and with what became of it. That it was
+handed to the Mac is written nowhere: it is handed out until its result is here, and the verifier knows it again by its
+digest.
 """
 
 import contextlib
@@ -126,13 +127,16 @@ def identify(text):
     return f"cmd-{issued}-{digest[:8]}", digest, value
 
 
-def takes_back(command):
-    """Whether a command is a withdrawal and nothing besides, by its form (FORMS of atlas/shared/command/command.ts). Only this
-    one is looked at so closely, as it is taken when nothing else is."""
-    target = command.get("target")
+def takes_back(command, assertion, keys):
+    """Whether a command is a withdrawal and nothing besides, by its form (FORMS of atlas/shared/command/command.ts), and its
+    assertion names one of `keys`. Only this one is looked at so closely, as it is taken when nothing else is. Nothing is
+    verified by that: the ids stand in the list each page reads. It turns away no more than the least trouble, that of
+    somebody who is logged in and sends one without any passkey."""
+    target, signed = command.get("target"), None if assertion is None else json.loads(assertion)
     return (set(command) == {"format", "kind", "at", "nonce", "target", "object", "body"} and command["kind"] == "withdraw"
             and isinstance(target, dict) and set(target) == {"command"} and _like(NUMBER, target["command"])
-            and _like(SHA256, command["object"]) and command["body"] == {})
+            and _like(SHA256, command["object"]) and command["body"] == {}
+            and isinstance(signed, dict) and signed.get("id") in keys)
 
 
 def parse_command(body):
@@ -219,6 +223,9 @@ class Commands:
         self._mac = {"state": "unknown"}
         self._held = []
         self._waiting, self._recent = 0, []
+        self._asked = 0  # how many requests of the verifier have come; the number of the last
+        self._numbers = threading.Lock()  # held for no longer than it takes to count one
+        self._order = threading.Lock()  # taken before the presence's lock and `_cond`, never within them
         with self._cond:
             self._open()
         self.presence = Presence(self._heard, now, clock)
@@ -277,7 +284,7 @@ class Commands:
         number, digest, value = identify(command)
         with self._turn():
             self._usable()
-            if (why := self._shut()) and not (self._takes_back() and takes_back(value) and brief is None):
+            if (why := self._shut()) and not (self._takes_back() and takes_back(value, assertion, self._mac["keys"]) and brief is None):
                 raise Refused(503, SHUT, **why)
             with self._change() as db:
                 row = db.execute("SELECT digest, assertion, brief FROM commands WHERE number = ?", (number,)).fetchone()
@@ -326,12 +333,22 @@ class Commands:
     # the upload port
 
     def next(self, report):
-        """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes."""
+        """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes.
+
+        The verifier asks again only once it has given the last request up. That one may still be here, waiting for its turn
+        while others are written to a slow disk, and what it says is no longer so: it changes nothing, and is given nothing."""
+        with self._numbers:
+            mine = self._asked = self._asked + 1
+        with self._order:  # else an older one could be heard after a newer one
+            with self._cond:
+                # One that has stopped and cannot read its keys names none: those it named last still count here.
+                keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
+            if mine != self._asked:
+                return []
+            self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
         with self._cond:
-            # One that has stopped reads no keys and names none: those it named last still count here.
-            keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
-        self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
-        with self._cond:
+            if mine != self._asked:
+                return []
             self._usable()
             self._held = report["held"]
             if report["results"]:

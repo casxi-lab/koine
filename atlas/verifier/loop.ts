@@ -73,7 +73,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     const sent = [...results.values()].slice(0, LISTED);
     const began = clock();
     const given = await ask({
-      ...('halt' in holds ? { keys: [], halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
+      ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
       results: sent, wait: WAIT,
     });
     for (const r of sent) {

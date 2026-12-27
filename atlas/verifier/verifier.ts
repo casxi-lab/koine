@@ -71,6 +71,8 @@ export interface VerifierOptions {
 
 const reportOf = (e: Entry): Report => ({ digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}) });
 
+const active = (keys: Key[]): string[] => keys.filter(k => k.revoked === undefined).map(k => k.id);
+
 export class Verifier {
   /** Why no command is taken, while none is. */
   halt?: Halt;
@@ -164,7 +166,16 @@ export class Verifier {
 
   /** The passkeys that count, by their credential ids, and the commands still to be carried out: what the site shows of the verifier itself. */
   holds(): Promise<{ keys: string[]; held: Report[] } | { halt: Halt }> {
-    return this.inTurn(async s => ({ keys: this.keys().filter(k => k.revoked === undefined).map(k => k.id), held: [...s.entries.values()].filter(pending).map(reportOf) }));
+    return this.inTurn(async s => ({ keys: active(this.keys()), held: [...s.entries.values()].filter(pending).map(reportOf) }));
+  }
+
+  /** The same passkeys while no command is taken: a site that started anew takes a withdrawal only once it knows them. None when they cannot be read. */
+  stillCounts(): string[] {
+    try {
+      return active(readKeys(this.o.config.state) ?? []);
+    } catch {
+      return [];
+    }
   }
 
   /**

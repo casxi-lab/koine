@@ -7,7 +7,7 @@
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
-import { readCommand, type Command } from '../shared/command/command.ts';
+import { commandText, readCommand, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
 import type { CommandsTopic, Row } from '../src/board/command.ts';
@@ -38,6 +38,14 @@ const QUESTION: Question = {
 
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest();
 const b64 = (s: string) => Buffer.from(s, 'base64url');
+/** A row of the server's list as anyone who is logged in can have it there: `text` need be no command. */
+const rowWith = (text: string, more: Partial<Row> = {}, at = '2027-01-15T08:30:12Z'): Row => {
+  const digest = sha(text).toString('hex');
+  return { number: `cmd-${at.replace(/[-:]/g, '')}-${digest.slice(0, 8)}`, digest, received: at, command: text, ...more };
+};
+const BASIS = { seq: 7, commit: 'c'.repeat(40) }, CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+/** The parts of a command that this file does not look at. */
+const made = (c: Pick<Command, 'kind' | 'target' | 'body'> & Partial<Command>): string => commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), ...c });
 const OPEN: CommandsTopic = { open: true, waiting: 0, recent: [] };
 
 /** A passkey in the browser, or, without `registered`, only what the page can make one with. */
@@ -70,7 +78,7 @@ class Commands {
   rows: Row[] = [];
   questions: Question[] = [QUESTION];
   gets = 0;
-  next?: 'login' | 'lost';
+  next?: 'login' | 'lost' | 'disk';
   /** What it says of itself; closed, it takes a withdrawal or nothing. */
   is: { open: boolean; why?: string; withdraw?: true } = { open: true };
   /** No answer comes to a command of this kind, and it does not arrive. */
@@ -92,6 +100,7 @@ class Commands {
       const how = this.next;
       this.next = undefined;
       if (how === 'login') return route.fulfill({ status: 401, json: { error: 'login required' } });
+      if (how === 'disk') return route.fulfill({ status: 507, json: { error: 'the command cannot be kept: the disk is full' } });
       const { command: text, assertion, brief, ...more } = request.postDataJSON() as { command: string; assertion: Record<string, string>; brief?: string };
       const command = readCommand(text), digest = sha(text).toString('hex');
       // What the verifier asks of it, in short: this very text is what the passkey signed, here, with the owner verified.
@@ -173,7 +182,7 @@ test('a batch is opened: what is signed is what was shown, though the ledger wen
   await press(page);
   await expect.poll(() => server.got.length).toBe(2);
   expect(server.got[1].command).toMatchObject({ kind: 'withdraw', target: { command: server.rows[1].number }, object: server.rows[1].digest });
-  await expect(one).toContainText('撤销还没有送到');
+  await expect(one).toContainText('撤销还没有结果');
   await expect(one.getByRole('button', { name: '撤销' })).toHaveCount(0);
   await expect(one).not.toContainText('已撤');
   server.rows[0].status = 'accepted';
@@ -283,7 +292,7 @@ test('OD-D702: an answer that waits is taken back while the Mac is away, and als
   await press(page);
   await expect.poll(() => server.got.length).toBe(2);
   expect(server.got[1].command).toMatchObject({ kind: 'withdraw', object: server.rows[1].digest });
-  await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有送到']);
+  await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有结果']);
   // The Mac is back, and had the withdrawal first.
   server.is = { open: true };
   Object.assign(server.rows[0], { status: 'accepted' });
@@ -302,7 +311,7 @@ test('OD-D702: an answer that waits is taken back while the Mac is away, and als
   await press(page);
   const kept = page.locator('#recent [data-status="shut"]');
   await expect(said(kept)).toHaveText(['现在发不出去，会接着重发']);
-  await expect(said(two)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有送到']);
+  await expect(said(two)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有结果']);
   expect(server.got).toHaveLength(3);
   // This time the Mac has the answer before the page can send what it kept.
   server.is = { open: true };
@@ -345,6 +354,163 @@ test('what is not delivered can be stopped: forgotten where that is certain, tak
   await expect(page.locator('[data-question]').getByRole('button', { name: '回答' })).toBeVisible();
 });
 
+test('the site\'s disk is full: that is said, and the command is sent again by itself', async ({ page }) => {
+  const { server } = await start(page);
+  server.next = 'disk';
+  await answer(page);
+  const recent = page.locator('#recent [data-command]');
+  await expect(said(recent)).toHaveText(['没有送到：站点的盘满了']);
+  await expect(recent.getByRole('button', { name: '不发了' })).toBeVisible();
+  await expect(said(recent)).toHaveText(['站点收到了，等 Mac 来取'], { timeout: 15_000 });
+  expect(server.got).toHaveLength(1);
+});
+
+test('what somebody without a passkey sends takes nothing from the owner: no page, no button, no word that something is signed', async ({ page }) => {
+  const { server, say } = await start(page);
+  const card = page.locator('[data-question="OD-K990"]'), step = page.locator(`[data-advance="${TASK}"]`), recent = page.locator('#recent [data-command]');
+  // What the server takes and is no command: each is a row without content, and can be opened for a withdrawal like any other.
+  const good = { format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64) };
+  const wrong = [
+    { kind: 'answer', target: null, body: {} }, { kind: 'answer', target: { decision: 'OD-K990' }, body: null }, { kind: 'answer', target: [], body: 5 }, { kind: 'answer', target: { decision: 7 }, body: { chosen: 'x' } },
+    { kind: 'advance', target: { task: TASK }, body: {} }, { kind: 'advance', target: { task: TASK }, body: { action: 'toString', basis: BASIS } }, { kind: 'advance', target: { stage: null }, body: { action: 'gate', basis: BASIS } },
+    { kind: 'withdraw', target: null, body: {} }, { kind: 'constructor', target: {}, body: {} }, { kind: null }, {},
+    { kind: 'answer', target: { decision: 'OD-K990\u202e' }, body: { chosen: ['甲'] } },
+  ].map(c => JSON.stringify({ ...good, ...c }));
+  server.rows = wrong.map((text, i) => rowWith(text, i % 3 ? {} : { status: 'refused', reason: 'malformed' }));
+  await say({ commands: server.topic() });
+  await expect(recent).toHaveCount(wrong.length);
+  await expect(recent.getByRole('heading')).toHaveText(wrong.map(() => '命令'));
+  await expect(recent.first()).toContainText('没有接受：格式不对');
+  await expect(recent.first()).toContainText(server.rows[0].number);
+  await recent.nth(1).getByRole('button', { name: '撤销' }).click();
+  await expect(confirmation(page)).toContainText(server.rows[1].number);
+  await page.keyboard.press('Escape');
+  await expect(card.getByRole('button', { name: '回答' })).toBeVisible();
+  await expect(card).not.toContainText('另有一条');
+
+  // Good commands without a signature that anybody has checked: they are told of, and that is all.
+  const theirs = [made({ kind: 'answer', target: { decision: 'OD-K990' }, body: { chosen: ['甲'] } }), made({ kind: 'advance', target: { task: TASK }, body: { action: 'open-batch', batch: 2, ...CREW, basis: BASIS } })].map(t => rowWith(t));
+  server.rows = [...theirs];
+  await say({ commands: server.topic() });
+  await expect(card).toContainText('另有一条回答在等 Mac，还没有验过签名');
+  await expect(step).toContainText('另有一条在等 Mac，还没有验过签名');
+  for (const one of [card, step]) await expect(one).not.toContainText('已经签');
+  await answer(page);
+  await expect(card).toContainText('已经签了回答');
+  await expect(card).not.toContainText('另有一条');
+  const mine = server.rows[0], one = row(page, mine.number), back = one.getByRole('button', { name: '撤销' });
+  server.is = { open: false, why: 'silent', withdraw: true };
+  server.rows = [rowWith(made({ kind: 'withdraw', target: { command: mine.number }, object: mine.digest, body: {} })), mine];
+  await say({ commands: server.topic({ last: '2027-01-15T08:30:12Z' }) });
+  await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取', '另有一条撤销在等 Mac，还没有验过签名']);
+  await back.click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(2);
+  await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有结果']);
+  await expect(back).toHaveCount(0);
+
+  // What the Mac has checked counts, from whatever browser it came.
+  server.is = { open: true };
+  server.rows = theirs.map(r => ({ ...r, status: 'waiting' }));
+  await page.evaluate(() => localStorage.removeItem('atlas:commands'));
+  await say({ commands: server.topic() });
+  await page.reload();
+  await expect(card).toContainText('已经签了回答');
+  await expect(step).toContainText('已经签过一条');
+});
+
+test('until the list is read the page says so, and nothing is signed without knowing the passkeys', async ({ page }) => {
+  const { server } = await start(page);
+  await expect(page.locator('[data-question]')).toHaveCount(1);
+  let how: 'hold' | 'fail' | 'ok' = 'hold';
+  const waits: (() => void)[] = [];
+  await page.route('**/api/commands', async route => {
+    if (route.request().method() !== 'GET' || how === 'ok') return route.fallback();
+    if (how === 'fail') return route.abort();
+    await new Promise<void>(resolve => waits.push(resolve));
+    return route.fallback();
+  });
+  await page.evaluate(() => localStorage.removeItem('atlas:command-keys'));
+  await page.reload();
+  const recent = page.locator('#recent'), step = page.locator(`[data-advance="${TASK}"]`).getByRole('button', { name: '开第 2 批' });
+  await expect(recent).toContainText('正在读……');
+  await step.click();
+  const go = confirmation(page).getByRole('button', { name: '签名并发送' });
+  await expect(confirmation(page)).toContainText('还没有读到登记过的通行密钥，现在不能签');
+  await expect(go).toBeDisabled();
+  how = 'ok';
+  waits.splice(0).forEach(go => go());
+  await expect(go).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(recent).toContainText('还没有命令。');
+
+  // The passkeys are known from before, and the list cannot be read: what the site has taken is still there to be seen.
+  how = 'fail';
+  await page.reload();
+  await expect(recent).toContainText('没有读到站点上的命令');
+  await expect(recent).not.toContainText('还没有命令');
+  await step.click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  await expect(recent.locator('[data-command]')).toContainText('站点收到了，等 Mac 来取');
+  await expect(recent).toContainText('下面只有这个浏览器签过的。');
+});
+
+test('a confirmation that is closed takes the passkey\'s prompt with it: a finger that comes later signs nothing', async ({ page }) => {
+  await page.addInitScript(`{
+    const c = navigator.credentials, get = c.get.bind(c);
+    c.get = async o => {
+      await new Promise(resolve => (window.finger = resolve));
+      return get(o);
+    };
+  }`);
+  const { server } = await start(page);
+  await page.locator('[data-question]').getByRole('button', { name: '回答' }).click();
+  await page.getByRole('checkbox').first().check();
+  const next = page.getByRole('button', { name: '看一遍再签' });
+  await next.click();
+  await press(page);
+  await expect(confirmation(page)).toContainText('等你确认');
+  await page.keyboard.press('Escape');
+  await expect(confirmation(page)).toHaveCount(0);
+  await page.evaluate('finger()');
+  // The next one is signed, and is the only one.
+  await next.click();
+  await press(page);
+  await expect(confirmation(page)).toContainText('等你确认');
+  await page.evaluate('finger()');
+  await expect(confirmation(page)).toHaveCount(0);
+  await expect(page.locator('#recent [data-command]')).toHaveCount(1);
+  expect(server.got).toHaveLength(1);
+});
+
+test('no room in the browser for a withdrawal: the page says so, and a page that is opened later does not send the answer', async ({ page }) => {
+  const { server } = await start(page);
+  server.swallows = 'answer';
+  await answer(page);
+  const recent = page.locator('#recent [data-command]');
+  await expect(said(recent)).toHaveText(['不知道送到没有']);
+  // From here on the browser keeps nothing that is longer than what it has.
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'atlas:commands' && value.length > (this.getItem(key) ?? '').length) throw new DOMException('full', 'QuotaExceededError');
+      set.call(this, key, value);
+    };
+  });
+  server.swallows = 'withdraw';
+  await recent.getByRole('button', { name: '撤销' }).click();
+  await press(page);
+  await expect(recent).toHaveCount(2);
+  await expect(recent.first()).toContainText('撤销没有存下，先不要关这一页。');
+  await expect(recent.last()).toContainText('不再重发：你签了撤销');
+  await expect(page.locator('#recent')).toContainText('有结果之前不要关这一页。');
+  server.swallows = undefined;
+  await page.reload();
+  await expect(page.getByText('还没有命令。')).toBeVisible();
+  expect(server.got).toEqual([]);
+});
+
 test('a passkey is made and tried, with a line to copy and a fingerprint to type, and nothing of it goes to the site', async ({ page }, info) => {
   const key = await passkey(page, false), server = new Commands(key);
   await server.serve(page);
@@ -382,14 +548,12 @@ for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     const { server, say } = await start(page);
     const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString().replace(/\.\d+/, '');
-    const sample = (minutes: number, kind: string, target: object, more: Partial<Row> = {}, body: object = {}): Row => {
-      const command = JSON.stringify({ format: 'atlas-command/1', kind, at: at(minutes), target, body }), digest = sha(command).toString('hex');
-      return { number: `cmd-${at(minutes).replace(/[-:]/g, '')}-${digest.slice(0, 8)}`, digest, received: at(minutes), command, ...more };
-    };
+    const sample = (minutes: number, target: Command['target'], more: Partial<Row> = {}, body?: object): Row =>
+      rowWith(made({ kind: body ? 'advance' : 'answer', at: at(minutes), target, body: body ? { ...body, basis: BASIS } : { chosen: ['甲'] } }), more, at(minutes));
     server.rows = [
-      sample(1, 'answer', { decision: 'OD-K989' }), sample(4, 'advance', { task: 'kalyx/0.2/F03/T02' }, { status: 'accepted' }, { action: 'start' }),
-      sample(9, 'advance', { task: TASK }, { status: 'refused', reason: 'expired' }, { action: 'open-batch', batch: 2 }),
-      sample(30, 'answer', { decision: 'OD-K988' }, { status: 'refused', reason: 'early', received: at(95) }), sample(50, 'answer', { decision: 'OD-K987' }, { status: 'accepted', answer: 'kalyx-20270115T083012Z' }),
+      sample(1, { decision: 'OD-K989' }), sample(4, { task: 'kalyx/0.2/F03/T02' }, { status: 'accepted' }, { action: 'start', ...CREW }),
+      sample(9, { task: TASK }, { status: 'refused', reason: 'expired' }, { action: 'open-batch', batch: 2, ...CREW }),
+      sample(30, { decision: 'OD-K988' }, { status: 'refused', reason: 'early', received: at(95) }), sample(50, { decision: 'OD-K987' }, { status: 'accepted', answer: 'kalyx-20270115T083012Z' }),
     ];
     await say({ commands: server.topic() });
     await expect(page.locator('#recent [data-command]')).toHaveCount(5);

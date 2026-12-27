@@ -7,6 +7,8 @@
 // cannot become two. An advance is good for 5 minutes and is not sent after that; an answer and a withdrawal have no end.
 // The owner can stop one that is not delivered. Where that is certain (UNSENT) it is forgotten; where it is not, he signs a
 // withdrawal: from then on the command itself is not sent again, whatever becomes of the withdrawal, and withdrawals go first.
+// It is certain only of one that was refused each time it was sent. Of any other, a list without it says nothing: the server may
+// have lost its volume since, another server may be storing it still, or 100 newer results may have taken its place.
 // A command is known here by its whole digest, never by its number, which is 32 bits of it.
 //
 // Nothing here touches the window (src/views/commands/store.ts gives it), so that the tests run it without a browser.
@@ -29,8 +31,12 @@ export interface Signed {
   brief?: string;
 }
 
-/** `stopped`: a withdrawal of it was signed here, so it is not sent again. */
-type Kept = Signed & { stopped?: true };
+/**
+ * `stopped`: a withdrawal of it was signed here, so it is not sent again. `undelivered`: it has certainly not arrived, as each
+ * sending was answered with a refusal; one without this mark may have. The mark goes before the next sending: a page that is
+ * closed then leaves the doubt, not the certainty, and a storage that is full takes the shorter text.
+ */
+type Kept = Signed & { stopped?: true; undelivered?: true };
 
 /** What GET /api/commands gives; `questions`: null while the server cannot read its ledger. */
 export interface Listed {
@@ -50,11 +56,12 @@ export interface CommandsState {
   list: Listed | null;
   /** The passkeys that count, as this browser last read them: while the server does not know them, a withdrawal can be signed all the same. */
   keys: readonly string[];
-  /** How the last reading of the list ended. */
+  /** How the last reading of the list ended, and when `list` was read. */
   read: 'none' | 'ok' | 'login' | 'failed';
-  /** What was signed here and has no result yet, the last first, each with how it stands while it is not in the list. */
-  kept: readonly (Kept & { sending?: Sending })[];
-  /** The browser does not store them: they are gone with the page. */
+  at?: number;
+  /** What was signed here and has no result yet, the last first, each with how it stands while it is not in the list. `unstored`: the browser does not have it as it is here. */
+  kept: readonly (Kept & { sending?: Sending; unstored?: true })[];
+  /** Something is not stored, and gone with the page. */
   volatile: boolean;
 }
 
@@ -89,19 +96,50 @@ export function createCommands(o: CommandsOptions) {
     listeners.forEach(l => l());
   };
 
-  /** What is kept as it is stored: another tab may have signed, stopped or settled one meanwhile. */
-  const held = (): readonly Kept[] => (state.volatile ? state.kept : signed() ?? state.kept);
-  /** How one stands that is not in the list; undefined while it is. */
-  const stands = (k: Kept, sending: Sending | undefined) => ({ ...k, sending: sending && k.stopped ? 'stopped' as const : sending });
-  function keep(add: Signed | undefined, gone: ReadonlySet<string>): void {
-    const how = new Map(state.kept.map(k => [k.digest, k.sending]));
-    const { kind, object } = add ? (JSON.parse(add.command) as Command) : {};
-    const kept = [...(add ? [add] : []), ...held().filter(k => k.digest !== add?.digest && !gone.has(k.digest))]
-      .map((k: Kept): Kept => (kind === 'withdraw' && k.digest === object ? { ...k, stopped: true } : k));
-    const volatile = !o.storage.set(JSON.stringify(kept.map(({ number, digest, command, assertion, brief, stopped }) => ({ number, digest, command, assertion, brief, stopped }))));
-    set({ kept: kept.map(k => stands(k, how.has(k.digest) ? how.get(k.digest) : 'lost')), volatile });
+  /**
+   * What this page changed and could not store, by its digest: a command as it is here, or null for one that is gone. All else
+   * is as it is stored: another tab may have signed, stopped or settled one meanwhile.
+   */
+  const unstored = new Map<string, Kept | null>();
+  function held(): Kept[] {
+    const stored = (signed() ?? state.kept).map(k => [k.digest, k] as const), there = new Set(stored.map(([digest]) => digest));
+    const added = [...unstored].filter(([digest]) => !there.has(digest)).reverse();
+    return [...new Map<string, Kept | null>([...added, ...stored, ...unstored]).values()].filter(k => k !== null);
+  }
+  const store = (kept: readonly Kept[]) => o.storage.set(JSON.stringify(kept.map(({ number, digest, command, assertion, brief, stopped, undelivered }) => ({ number, digest, command, assertion, brief, stopped, undelivered }))));
+
+  /** One that is not in the list and how it stands (undefined while it is there): what was refused this time may have arrived before. */
+  function stands(k: Kept, sending: Sending | undefined): CommandsState['kept'][number] {
+    const how = !sending || sending === 'sending' ? sending
+      // Stopped, and yet a page that is opened later would send it: that could not be stored.
+      : k.stopped ? (signed()?.some(s => s.digest === k.digest && !s.stopped) ? 'loose' : 'stopped')
+        : k.undelivered ? sending : sending === 'late' ? 'lost-late' : 'lost';
+    return { ...k, sending: how, unstored: unstored.has(k.digest) || undefined };
+  }
+  type Change = readonly [digest: string, kept: Kept | null];
+  /** Change what is kept; `now`: how one of them stands from here on. */
+  function keep(changes: readonly Change[], now?: readonly [digest: string, sending: Sending | undefined]): void {
+    for (const [digest, k] of changes) unstored.set(digest, k);
+    const kept = held();
+    if (store(kept)) unstored.clear();
+    else {
+      // No room for it all. But a shorter text has room: what the owner took back or gave up goes, so that no page that is opened
+      // later sends it, and an `undelivered` that no longer holds.
+      store((signed() ?? []).flatMap(k => {
+        const here = unstored.get(k.digest);
+        return here === undefined ? k : here === null || here.stopped ? [] : { ...k, undelivered: k.undelivered && here.undelivered };
+      }));
+    }
+    const how = new Map([...state.kept.map(k => [k.digest, k.sending] as const), ...(now ? [now] : [])]);
+    set({ kept: kept.map(k => stands(k, how.has(k.digest) ? how.get(k.digest) : 'lost')), volatile: unstored.size > 0 });
   }
   const mark = (digest: string, sending?: Sending) => set({ kept: state.kept.map(k => (k.digest === digest ? stands(k, sending) : k)) });
+  /** The same, and whether it has certainly not arrived. */
+  function note(digest: string, undelivered: boolean, sending?: Sending): void {
+    const k = held().find(h => h.digest === digest);
+    if (!k || (k.undelivered ?? false) === undelivered) return mark(digest, sending);
+    keep([[digest, { ...k, undelivered: undelivered || undefined }]], [digest, sending]);
+  }
 
   async function ask(init: RequestInit): Promise<Answer> {
     try {
@@ -113,21 +151,18 @@ export function createCommands(o: CommandsOptions) {
     }
   }
 
-  /** Send one, and note how it went; what becomes of it is in the list. */
-  async function post({ digest, command, assertion, brief }: Signed): Promise<void> {
-    mark(digest, 'sending');
+  /** Send one, and note how it went; what becomes of it is in the list. `fresh`: until now it has certainly not arrived. */
+  async function post({ digest, command, assertion, brief }: Signed, fresh: boolean): Promise<void> {
+    note(digest, false, 'sending');
     const got = await ask({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command, assertion, ...(brief === undefined ? {} : { brief }) }) });
-    if (got === 'login') return mark(digest, 'login');
-    if (got === 'none') return mark(digest, 'lost');
-    if (got.status === 200 || got.status === 201) {
+    if (typeof got === 'object' && (got.status === 200 || got.status === 201)) {
       const row = got.value as Row;
       const list = state.list && { ...state.list, commands: [row, ...state.list.commands.filter(c => c.digest !== digest)] };
       set({ list });
-      return settled(row.status) ? keep(undefined, new Set([digest])) : mark(digest);
+      return settled(row.status) ? keep([[digest, null]]) : note(digest, false);
     }
-    // `unusable` may come of a file that failed while it stored this one, and `busy` while an earlier sending of it is stored.
-    const shut = got.status === 503 && !['unusable', 'busy'].includes((got.value as { why?: string }).why ?? '');
-    mark(digest, got.status === 409 ? 'clash' : got.status === 429 ? 'full' : shut ? 'shut' : got.status < 500 ? 'rejected' : 'lost');
+    const how = refusalOf(got);
+    note(digest, fresh && how !== 'lost', how);
   }
 
   let running: Promise<void> | undefined, again = false;
@@ -153,16 +188,18 @@ export function createCommands(o: CommandsOptions) {
     // `no-key` is the verifier's word that there is none; else an empty list only says that the server has not been told.
     const known = list.keys.length > 0 || list.why === 'no-key';
     if (known) o.keys.set(JSON.stringify(list.keys));
-    set({ list, read: 'ok', ...(known ? { keys: list.keys } : {}) });
-    keep(undefined, new Set(state.kept.filter(k => settled(rows.get(k.digest)?.status)).map(k => k.digest)));
-    const all = state.kept.map(k => ({ k, ...(JSON.parse(k.command) as Command) }));
-    for (const { k, kind, at } of [...all.filter(c => c.kind === 'withdraw'), ...all.filter(c => c.kind !== 'withdraw')]) {
-      if (rows.has(k.digest)) mark(k.digest);
-      else if (k.stopped) mark(k.digest, 'stopped');
-      else if (k.sending && FINAL.has(k.sending)) continue;
-      else if (kind === 'advance' && o.now() - Date.parse(at) >= GOOD_MS) mark(k.digest, 'late');
-      else if (!list.open && !(list.withdraw && kind === 'withdraw')) mark(k.digest, 'shut');
-      else if (held().some(h => h.digest === k.digest && !h.stopped)) await post(k); // or it was stopped since the list was asked for
+    set({ list, read: 'ok', at: o.now(), ...(known ? { keys: list.keys } : {}) });
+    keep(state.kept.filter(k => settled(rows.get(k.digest)?.status)).map(k => [k.digest, null]));
+    const all = state.kept.map(k => ({ digest: k.digest, ...(JSON.parse(k.command) as Command) })).reverse(); // as they were signed
+    for (const { digest, kind, at } of [...all.filter(c => c.kind === 'withdraw'), ...all.filter(c => c.kind !== 'withdraw')]) {
+      const k = held().find(h => h.digest === digest), { sending } = state.kept.find(h => h.digest === digest) ?? {};
+      if (!k || sending === 'sending') continue; // forgotten since the list was asked for, or on its way: its own answer says more than the list
+      if (rows.has(digest)) note(digest, false);
+      else if (k.stopped) mark(digest, 'stopped');
+      else if (sending && FINAL.has(sending)) continue;
+      else if (kind === 'advance' && o.now() - Date.parse(at) >= GOOD_MS) mark(digest, 'late');
+      else if (!list.open && !(list.withdraw && kind === 'withdraw')) mark(digest, 'shut');
+      else await post(k, k.undelivered ?? false);
     }
   }
 
@@ -175,18 +212,32 @@ export function createCommands(o: CommandsOptions) {
     refresh,
     /** Keep a command that was just signed, and send it. */
     async send(s: Signed): Promise<void> {
-      keep(s, new Set());
-      await post(s);
+      const { kind, object } = JSON.parse(s.command) as Command;
+      const target = kind === 'withdraw' ? held().find(k => k.digest === object) : undefined;
+      keep([...(target ? [[target.digest, { ...target, stopped: true }] satisfies Change] : []), [s.digest, s]], [s.digest, 'sending']);
+      await post(s, true);
     },
-    /** Forget one that will not be delivered. Not one that is on its way again meanwhile. */
+    /** Forget one that will not be delivered, or of which nobody will know. Not one that is on its way again meanwhile. */
     drop(digest: string) {
       const { sending } = state.kept.find(k => k.digest === digest) ?? {};
-      if (sending && (UNSENT.has(sending) || FINAL.has(sending))) keep(undefined, new Set([digest]));
+      if (sending && DROPS.has(sending)) keep([[digest, null]]);
     },
   };
 }
 
-/** Not sent again: only another signature helps. */
-export const FINAL: ReadonlySet<Sending> = new Set(['late', 'clash', 'rejected', 'stopped']);
+/** What an answer that is not the command's row says of its sending; `lost`: not whether it was taken. */
+function refusalOf(got: Answer): Sending {
+  if (got === 'login') return 'login';
+  if (got === 'none') return 'lost';
+  const { why } = (got.value ?? {}) as { why?: string };
+  // `unusable` may come of a file that failed while it stored this one, and `busy` while an earlier sending of it is stored.
+  if (got.status === 503) return why === 'unusable' || why === 'busy' ? 'lost' : 'shut';
+  return ({ 409: 'clash', 429: 'full', 507: 'disk-full' } as const)[got.status] ?? (got.status < 500 ? 'rejected' : 'lost');
+}
+
+/** Not sent again by this page: only another signature helps. */
+export const FINAL: ReadonlySet<Sending> = new Set(['late', 'clash', 'rejected', 'stopped', 'loose']);
 /** Certainly not delivered, and sent again as soon as it can be. */
-export const UNSENT: ReadonlySet<Sending> = new Set(['login', 'shut', 'full']);
+export const UNSENT: ReadonlySet<Sending> = new Set(['login', 'shut', 'full', 'disk-full']);
+/** What the owner can have forgotten here. */
+export const DROPS: ReadonlySet<Sending> = new Set([...UNSENT, 'late', 'clash', 'rejected', 'stopped', 'lost-late']);

@@ -1,7 +1,7 @@
 // 回答问题: the questions that wait for the owner, one open at a time.
 
 import { useState } from 'react';
-import { lineNote } from '@/board/command';
+import { lineNote, type UnderWay } from '@/board/command';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { Question } from '@shared/command/digest';
@@ -45,15 +45,15 @@ function Form({ question: q, onAsk }: { question: Question; onAsk: (g: Given) =>
 /** Forget what was written for a question: it is signed. */
 export const forget = (q: Question): void => void written.delete(keyOf(q));
 
-/** `done`: the decisions with an answer under way; the ledger has it as open until that is in. */
-export function Answer({ questions, done, onAsk }: { questions: Question[] | null; done: ReadonlySet<string>; onAsk: (q: Question, g: Given) => void }) {
+/** `under`: the decisions with an answer under way; the ledger has them as open until that is in. */
+export function Answer({ questions, under, onAsk }: { questions: Question[] | null; under: UnderWay; onAsk: (q: Question, g: Given) => void }) {
   const [open, setOpen] = useState<string>();
   if (!questions) return <p className="text-[13px] text-ink-2">站点现在读不到台账，问题列不出来。</p>;
   if (questions.length === 0) return <p className="text-[13px] text-ink-2">没有等你回答的问题。</p>;
   return (
     <div className="grid min-w-0 gap-3">
       {questions.map(q => {
-        const signed = done.has(q.decision), on = open === q.decision && !signed;
+        const signed = under.signed.has(q.decision), on = open === q.decision && !signed;
         return (
           <Card key={keyOf(q)} className="flex min-w-0 flex-col gap-2 px-4 py-3" data-question={q.decision}>
             <h3 className="min-w-0 whitespace-pre-wrap text-[14px] leading-snug text-ink-1 [overflow-wrap:anywhere]"><Exact text={q.question} /></h3>
@@ -63,6 +63,7 @@ export function Answer({ questions, done, onAsk }: { questions: Question[] | nul
                 ? <span className="text-[12px] text-ink-2">已经签了回答，结果在“最近的命令”里</span>
                 : <Button className="max-md:h-11" aria-expanded={on} onClick={() => setOpen(on ? undefined : q.decision)}>{on ? '收起' : '回答'}</Button>}
             </div>
+            {!signed && under.unproven.has(q.decision) && <p className="text-[12px] text-ink-2">另有一条回答在等 Mac，还没有验过签名</p>}
             {on && <Form question={q} onAsk={g => onAsk(q, g)} />}
           </Card>
         );

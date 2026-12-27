@@ -18,8 +18,11 @@ export const supported = browserSupportsWebAuthn();
 /** What the browser is asked to allow, and after how long it is given up here: a browser may let its prompt go without a word. */
 const TIMEOUT = 60_000, GIVE_UP = 90_000;
 
+/** Take the browser's prompt away, if there is one: what it was for is no longer on the page. */
+export const cancel = (): void => WebAuthnAbortService.cancelCeremony();
+
 async function within<T>(ceremony: Promise<T>): Promise<T> {
-  const timer = window.setTimeout(() => WebAuthnAbortService.cancelCeremony(), GIVE_UP);
+  const timer = window.setTimeout(cancel, GIVE_UP);
   return ceremony.finally(() => window.clearTimeout(timer));
 }
 

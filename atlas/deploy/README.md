@@ -443,7 +443,14 @@ python3 -m atlas_server serve … \
 
 **While the verifier is silent or has stopped** a withdrawal is taken all the same, within the same bounds: what was signed before waits
 here, the owner may think better of it, and the verifier gets withdrawals first. It has to have named a passkey since this server
-started, so not at `unknown` or `no-key`; and the command has to be a withdrawal in every field, not by its `kind` alone.
+started, so not at `unknown` or `no-key`; and the command has to be a withdrawal in every field, not by its `kind` alone, with an
+assertion that names one of those passkeys. That is no check of the signature, which is the verifier's, and the ids are in the
+list: it only spares the queue what somebody sends without any passkey. A verifier that has stopped still names its passkeys
+while it can read them; when it names none, those it named last count.
+
+**Whoever is logged in can fill the queue**, for a command is taken without its signature being checked: 100 of them, and the owner's
+own are a `429` until the Mac has refused those. Before anyone else is let into the login's group, a limit for each
+login and room of their own for withdrawals have to be made.
 
 The number, `cmd-<time signed>-<the first 8 digits of the digest>`, is worked out here from the text, never taken from the page.
 It is short enough to read out, so what became of a command is matched by the whole digest (SHA-256) and not by it.
@@ -453,7 +460,9 @@ The body is `{"keys", "halt", "results", "held", "wait"}`: the passkeys' ids, wh
 of commands (`{"digest", "status", "number"?, "reason"?, "answer"?}`), those it holds that are still to be carried out, and
 how many seconds it would wait (0 to 60). The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
-or the time is over. A command is given again until its result is here. A body over 256 KiB is a `413`, one that is not this a `400`.
+or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
+up, so one that still waits for its turn when a newer one has come changes nothing and is given nothing. A body over 256 KiB is
+a `413`, one that is not this a `400`.
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
 answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. Kept are all that wait and the

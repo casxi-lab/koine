@@ -5086,12 +5086,21 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   withdrawal alone can be signed while the verifier is silent or stopped, when the server takes it, and after a start of the
   server before the verifier has asked: with the passkeys this browser read last, and kept here until the server takes it.
 - **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser until the server's list has a
-  result for it. One that is not in the list is sent again, the same bytes, so it stays one command. An advance is not
-  sent after its 5 minutes; an answer and a withdrawal are. An expired login is said, with the link; the page does not leave by itself.
-- **What is not delivered can be stopped.** Where that is certain (the login had expired, the site took none, the queue was full)
-  不发了 forgets it. Where nobody knows, it is taken back as any other, and from then on it is not sent again itself.
-- **Taken back is what the Mac says is.** Until then the row says 撤销还没有送到. An answer can be taken back until it
+  result for it. One that is not in the list is sent again, the same bytes, so it stays one command, the oldest first and
+  withdrawals before all else. An advance is not sent after its 5 minutes; an answer and a withdrawal are. An expired login is
+  said, with the link; the page does not leave by itself. A browser that has no room for one says so, and does not touch what
+  another tab stored; it stores none that was taken back, so no page opened later sends that. Kept only in the browser
+  means gone with it: whoever clears the site's data loses, without a word, what had not been delivered.
+- **What is not delivered can be stopped.** Only of a command that the site refused each time it was sent (the login had
+  expired, it took none, the queue or the disk was full) does the page say 没有送到, and 不发了 forgets it. Any other may
+  have arrived, whatever a later list says: the server may have lost its volume, another may be storing it still, or 100 newer
+  results have taken its place. Then the page says 不知道送到没有, the command is taken back as any other, and from
+  then on it is not sent again itself.
+- **Taken back is what the Mac says is.** Until then the row says 撤销还没有结果. An answer can be taken back until it
   reaches the Mac: whichever of the two is there first counts, and a withdrawal that was second says 没有撤成.
+- **Whoever is logged in can send a command, and only a passkey signs one.** So a row is read as a command of the format or has
+  no content, and that something is signed, or being taken back, is said only of what this browser signed or the Mac has
+  checked. Of any other the page says that it waits and is not verified, and no button goes away for it.
 - **A passkey** is registered under the internal name alone. The page gives one line to copy to the Mac, and
   apart from it the fingerprint, to be typed there by hand: that is the owner's own look at the two being the same.
 

@@ -15,8 +15,8 @@ import { httpServer } from '../../ledger/agent/server.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
-import { rowSaid, sendingSaid } from '../../src/board/command.ts';
-import { createCommands, type Signed, UNSENT } from '../../src/data/commands.ts';
+import { commandOfRow, rowSaid, sendingSaid } from '../../src/board/command.ts';
+import { createCommands, type Signed, type Stored, UNSENT } from '../../src/data/commands.ts';
 import { parseConfig } from '../config.ts';
 import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
@@ -52,6 +52,58 @@ function loop(r: Rig, at: Pick<LoopOptions, 'server' | 'token'>, o: Partial<Loop
   };
   ends.push(stop);
   return { pauses, log, stop };
+}
+
+// --- the page, by its own code --------------------------------------------------------------------
+
+function stored(): Stored {
+  let text: string | null = null;
+  return { get: () => text, set: t => ((text = t), true) };
+}
+
+/** A page over `at()`, which may be another server from one request to the next; it gives one up after `patience` ms. */
+const pageOn = (r: Rig, at: () => LocalServer, storage = stored(), patience: (method?: string) => number = () => 15_000) => createCommands({
+  url: '/api/commands', now: () => r.now, storage, keys: stored(),
+  fetch: (url, init) => fetch(at().pages + url, {
+    ...init, headers: { ...(init.headers as Record<string, string>), 'X-authentik-username': 'test', origin: at().commands!.origin }, signal: AbortSignal.timeout(patience(init.method)),
+  }),
+});
+type Page = ReturnType<typeof pageOn>;
+
+const signedOf = async (r: Rig, c: Command): Promise<Signed> => {
+  const { text, number, digest } = await identify(c), { assertion, brief } = await r.delivery(c);
+  return { command: text, number, digest, assertion: assertion as Signed['assertion'], ...(brief === undefined ? {} : { brief: brief as string }) };
+};
+
+/** Read the list until `what` holds of it. */
+const refreshed = (page: Page, what: () => void) => vi.waitFor(async () => {
+  await page.refresh();
+  what();
+}, { timeout: 30_000, interval: 20 });
+
+/** Hold what the page says against the verifier's audit log, each time that it says something. That nobody knows is no untruth. */
+function watch(r: Rig, page: Page) {
+  const audited = (status?: string) => new Set(r.lines('audit').filter(l => status === undefined || l.status === status).map(l => l.digest as string));
+  const heard = new Set<string>(), untrue: string[] = [];
+  /** What the page said was not delivered, or offered to forget, and has not sent since: the Mac must never have it. */
+  const never = new Map<string, string>();
+  page.subscribe(() => {
+    const { list, kept } = page.get();
+    for (const c of list?.commands ?? []) {
+      const { word } = rowSaid(c), done = /^(已进台账|已接受|撤销已记下)/.test(word);
+      if (done !== (c.status === 'accepted') || (done && !audited('accepted').has(c.digest))) untrue.push(`${word}: ${c.number}`);
+    }
+    for (const k of kept) {
+      if (k.sending === 'sending') never.delete(k.digest);
+      if (!k.sending) continue;
+      const { word } = sendingSaid(k.sending, commandOfRow(k));
+      heard.add(word);
+      if (!word.startsWith('没有送到') && !UNSENT.has(k.sending)) continue;
+      never.set(k.digest, `${word}: ${k.number}`);
+      if (audited().has(k.digest)) untrue.push(`${word}: ${k.number}`);
+    }
+  });
+  return { heard, accepted: () => audited('accepted'), untrue: () => [...untrue, ...[...never].filter(([digest]) => audited().has(digest)).map(([, said]) => said)] };
 }
 
 describe('with the atlas server', () => {
@@ -208,6 +260,60 @@ describe('with the atlas server', () => {
     expect(r.ledger.written).toHaveLength(2);
   });
 
+  it('case 35: a volume that is lost once the site had taken them: the page says that it does not know whether they arrived, until the Mac has said what became of them', async () => {
+    const r = new Rig(), storage = stored();
+    const running = loop(r, at());
+    await opened();
+    const page = pageOn(r, () => server, storage), said = watch(r, page);
+    const [a, v] = [await signedOf(r, await r.answer({ decision: 'OD-D995' })), await signedOf(r, await r.command())];
+    for (const x of [a, v]) await page.send(x);
+    await vi.waitFor(() => expect(said.accepted()).toEqual(new Set([a.digest, v.digest])), LIMIT);
+    await running.stop();
+    await stopProcess(server.child);
+    writeFileSync(path.join(dir, 'data', 'commands.sqlite3'), '');
+    await start(server);
+    const again = pageOn(r, () => server, storage), saidAgain = watch(r, again);
+    for (const p of [page, again]) {
+      await p.refresh();
+      expect(p.get()).toMatchObject({ list: { open: false, why: 'unknown' }, kept: [{ digest: v.digest, sending: 'lost' }, { digest: a.digest, sending: 'lost' }] });
+    }
+    r.now += 6 * 60_000;
+    await again.refresh();
+    expect(again.get().kept).toMatchObject([{ sending: 'lost-late' }, { sending: 'lost' }]);
+    loop(r, at());
+    for (const p of [page, again]) await refreshed(p, () => expect(p.get().kept).toEqual([]));
+    expect([said.untrue(), saidAgain.untrue()]).toEqual([[], []]);
+    expect(saidAgain.heard).toEqual(new Set(['不知道送到没有', '不知道送到没有，签名已经过期']));
+    expect(r.ledger.written).toHaveLength(2);
+  });
+
+  it('100 newer results have taken the place of what the page has not read yet: it asks again for the answer, and of the advance says that it does not know', { timeout: 60_000 }, async () => {
+    const r = new Rig(), storage = stored();
+    const running = loop(r, at());
+    await opened();
+    const [a, v] = [await signedOf(r, await r.answer({ decision: 'OD-D994' })), await signedOf(r, await r.command())];
+    const closed = pageOn(r, () => server, storage);
+    for (const x of [a, v]) await closed.send(x);
+    await shows({ [a.number]: { status: 'accepted' }, [v.number]: { status: 'accepted' } });
+    await running.stop();
+    r.verifier.close();
+    const s = new State({ dir: r.dir, now: () => r.now });
+    s.decide(v.digest, { status: 'handed' }); // so the Mac no longer holds it
+    s.close();
+    r.start();
+    r.now += 3_600_000;
+    loop(r, at());
+    for (let i = 0; i < 100; i++) await send(await r.delivery(await r.answer({ decision: `OD-D${100 + i}` }, { at: new Date(r.now - (200 - i) * 1000).toISOString().replace(/\.\d+Z/, 'Z') })));
+    await vi.waitFor(async () => expect((await list()).commands.filter(c => !c.status || c.digest === a.digest || c.digest === v.digest)).toEqual([]), { timeout: 40_000, interval: 50 });
+    const page = pageOn(r, () => server, storage), said = watch(r, page);
+    await refreshed(page, () => expect(page.get().kept).toMatchObject([{ digest: v.digest, sending: 'lost-late' }]));
+    expect(rowSaid(page.get().list!.commands.find(c => c.digest === a.digest)!).word).toMatch(/^已进台账/);
+    expect(said.untrue()).toEqual([]);
+    expect(r.ledger.written.filter(e => e.digest === a.digest)).toHaveLength(1);
+    page.drop(v.digest);
+    expect(storage.get()).toBe('[]');
+  });
+
   it('while the verifier is stopped the page is told why, and nothing is taken', async () => {
     const r = new Rig();
     loop(r, at());
@@ -227,8 +333,12 @@ describe('with the atlas server', () => {
     const answer = await send(await r.delivery(a));
     r.now -= 3_600_000;
     const stopped = loop(r, at());
-    // It names no keys while it has stopped: the server has those it named before.
-    await vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock', withdraw: true, keys: [r.passkey.id] }), LIMIT);
+    const halted = () => vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock', withdraw: true, keys: [r.passkey.id] }), LIMIT);
+    await halted();
+    // Nor is a server that starts anew meanwhile in the way: it is told which passkeys count.
+    await stopProcess(server.child);
+    await start(server);
+    await halted();
     expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
     const back = await send(await r.delivery(await r.withdrawal(a)));
     await stopped.stop();
@@ -263,59 +373,28 @@ describe('with the atlas server on a slow disk, and the page', () => {
     const r = new Rig();
     const before = loop(r, at);
 
-    // The page: its own code, but it gives up after 1 second, and after 0.2 on the second command, whose storing takes longer.
-    const stored = () => {
-      let text: string | null = null;
-      return { get: () => text, set: (t: string) => ((text = t), true) };
-    };
-    let posts = 0;
-    const page = createCommands({
-      url: `${server.pages}/api/commands`, now: () => r.now, storage: stored(), keys: stored(),
-      fetch: (url, init) => fetch(url, {
-        ...init, headers: { ...(init.headers as Record<string, string>), 'X-authentik-username': 'test', origin: server.commands!.origin }, signal: AbortSignal.timeout(init.method === 'POST' && ++posts === 2 ? 200 : 1000),
-      }),
-    });
-    const refreshed = (what: () => void) => vi.waitFor(async () => {
-      await page.refresh();
-      what();
-    }, { timeout: 30_000, interval: 20 });
-
-    // Each time the page says something that is certain, the audit log is asked; what was not delivered the owner drops, once.
-    const accepted = () => new Set(r.lines('audit').filter(l => l.status === 'accepted').map(l => l.digest as string));
-    const known = () => new Set(r.lines('audit').map(l => l.digest as string));
-    const heard = new Set<string>(), untrue: string[] = [];
-    let dropped: string | undefined;
+    // The page gives up after 1 second, and after 0.2 on the second command, whose storing takes longer. Of what was not
+    // delivered the owner drops one.
+    let posts = 0, dropped: string | undefined;
+    const page = pageOn(r, () => server, stored(), method => (method === 'POST' && ++posts === 2 ? 200 : 1000));
+    const said = watch(r, page), accepted = said.accepted;
     page.subscribe(() => {
-      const { list, kept } = page.get();
-      for (const c of list?.commands ?? []) {
-        const { word } = rowSaid(c);
-        if (word.startsWith('已进台账') !== (c.status === 'accepted') || (c.status === 'accepted' && !accepted().has(c.digest))) untrue.push(`${word}: ${c.number}`);
-      }
-      for (const k of kept) {
-        if (!k.sending) continue;
-        const { word } = sendingSaid(k.sending);
-        heard.add(word);
-        if (word.startsWith('没有送到') !== UNSENT.has(k.sending) || (UNSENT.has(k.sending) && known().has(k.digest))) untrue.push(`${word}: ${k.number}`);
-        if (UNSENT.has(k.sending) && !dropped) page.drop((dropped = k.digest));
-      }
+      const k = page.get().kept.find(x => x.sending && UNSENT.has(x.sending));
+      if (k && !dropped) page.drop((dropped = k.digest));
     });
 
-    const sign = async (i: number): Promise<Signed> => {
-      const c = await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` });
-      const { text, number, digest } = await identify(c);
-      return { command: text, number, digest, assertion: (await r.delivery(c)).assertion as Signed['assertion'] };
-    };
+    const sign = async (i: number) => signedOf(r, await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` }));
     r.now += 10_000;
     const five = [await sign(0), await sign(1), await sign(2), await sign(3), await sign(4)];
-    await refreshed(() => expect(page.get().list).toMatchObject({ open: true }));
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: true }));
     await Promise.all(five.slice(0, 3).map(s => page.send(s)));
-    await refreshed(() => expect(accepted().size).toBeGreaterThan(0));
+    await refreshed(page, () => expect(accepted().size).toBeGreaterThan(0));
 
     // The Mac's clock is set back, and the verifier stops: the last two are not taken, and one of them is given up.
-    r.now -= 3_600_000;
     await before.stop();
+    r.now -= 3_600_000;
     const stopped = loop(r, at);
-    await refreshed(() => expect(page.get().list).toMatchObject({ open: false, why: 'halted' }));
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: false, why: 'halted' }));
     await Promise.all(five.slice(3).map(s => page.send(s)));
     expect(five.slice(3).map(s => s.digest)).toContain(dropped);
     await stopped.stop();
@@ -323,15 +402,46 @@ describe('with the atlas server on a slow disk, and the page', () => {
     loop(r, at);
 
     const rest = five.filter(s => s.digest !== dropped);
-    await refreshed(() => {
+    await refreshed(page, () => {
       const rows = new Map(page.get().list!.commands.map(c => [c.digest, c]));
       expect(rest.map(s => rows.get(s.digest)?.status)).toEqual(rest.map(() => 'accepted'));
       expect(page.get().kept).toEqual([]);
     });
-    expect(untrue).toEqual([]);
-    expect([...heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '没有送到：站点现在不收']));
+    expect(said.untrue()).toEqual([]);
+    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '没有送到：站点现在不收']));
     expect([...accepted()].sort()).toEqual(rest.map(s => s.digest).sort());
     expect(r.ledger.written.map(e => e.digest).sort()).toEqual(rest.map(s => s.digest).sort());
+  });
+
+  it('case 33: a server takes over while the one before it is still storing an answer: the page that asks the new one does not say that it was not delivered', { timeout: 60_000 }, async () => {
+    const both = { dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '2', '20'] };
+    const old = await startLedgerServer(both);
+    ends.push(() => stopProcess(old.child));
+    const r = new Rig();
+    const running = loop(r, { server: old.upload, token: old.commands!.token });
+    let site = old;
+    const page = pageOn(r, () => site, stored(), method => (method === 'POST' ? 500 : 15_000)), said = watch(r, page);
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: true }));
+    const next = await startLedgerServer(both);
+    ends.push(() => stopProcess(next.child));
+
+    const a = await signedOf(r, await r.answer({ decision: 'OD-D991' }));
+    const sending = page.send(a);
+    site = next;
+    await page.refresh();
+    expect(page.get()).toMatchObject({ list: { open: false, why: 'unknown', commands: [] }, kept: [{ sending: 'sending' }] });
+    await sending;
+    await page.refresh();
+    expect(page.get()).toMatchObject({ list: { commands: [] }, kept: [{ sending: 'lost' }] });
+    page.drop(a.digest);
+    expect(page.get().kept).toHaveLength(1);
+
+    await vi.waitFor(() => expect(said.accepted()).toEqual(new Set([a.digest])), { timeout: 30_000 });
+    await running.stop();
+    loop(r, { server: next.upload, token: next.commands!.token });
+    await refreshed(page, () => expect(page.get().kept).toEqual([]));
+    expect(page.get().list!.commands).toMatchObject([{ digest: a.digest, status: 'accepted' }]);
+    expect([said.untrue(), r.ledger.written.length]).toEqual([[], 1]);
   });
 });
 
@@ -458,10 +568,16 @@ describe('with a server that is not trusted', () => {
     const d = await r.delivery(await r.command());
     await r.send(await r.command());
     r.now -= 60_000;
-    const s = await server(gives(d), gives(d));
+    const damaged: Answer = (_, res) => {
+      writeFileSync(path.join(r.dir, 'keys.json'), '{');
+      gives(d)({}, res);
+    };
+    const s = await server(gives(d), damaged);
     loop(r, s.at);
-    await asked(s, 2);
-    expect(s.bodies[1]).toMatchObject({ keys: [], halt: 'clock', results: [], held: [] });
+    await asked(s, 3);
+    // Its passkeys as long as they can be read: a server that started anew takes a withdrawal only once it knows them.
+    expect(s.bodies[1]).toMatchObject({ keys: [r.passkey.id], halt: 'clock', results: [], held: [] });
+    expect(s.bodies[2]).toMatchObject({ keys: [], halt: 'files-damaged' });
     expect(r.lines('nonces').filter(l => l.command)).toHaveLength(1);
   });
 

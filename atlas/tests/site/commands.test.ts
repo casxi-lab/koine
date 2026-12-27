@@ -5,7 +5,7 @@
 
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { commandText, readCommand } from '../../shared/command/command.ts';
+import { commandText, FORMS, readCommand, type Command } from '../../shared/command/command.ts';
 import { identify, type Question } from '../../shared/command/digest.ts';
 import { REASONS } from '../../shared/command/reasons.ts';
 import {
@@ -13,7 +13,7 @@ import {
 } from '../../src/board/command.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
-import { createCommands, UNSENT, type Signed } from '../../src/data/commands.ts';
+import { createCommands, DROPS, UNSENT, type Signed } from '../../src/data/commands.ts';
 import { event } from '../fixtures/board/sample.ts';
 import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 
@@ -91,6 +91,9 @@ describe('what can be signed', () => {
   it('shows the characters that do not show', () => {
     expect(pieces('说明\n第二 行　')).toEqual(['说明\n第二 行　']);
     expect(pieces('a\u202eb\u200b\u00a0c\ufe0f\u{e0041}\u3164\r')).toEqual(['a', { code: 'U+202E' }, 'b', { code: 'U+200B' }, { code: 'U+00A0' }, 'c', { code: 'U+FE0F' }, { code: 'U+E0041' }, { code: 'U+3164' }, { code: 'U+000D' }]);
+    for (const c of [0x34f, 0x115f, 0x17b4, 0x17b5, 0x180b, 0x180f, 0x2061, 0x2800, 0xfe00, 0xffa0, 0xe0100]) {
+      expect(pieces(`a${String.fromCodePoint(c)}b`)).toEqual(['a', { code: `U+${c.toString(16).toUpperCase().padStart(4, '0')}` }, 'b']);
+    }
     expect(pieces('')).toEqual([]);
   });
 });
@@ -108,6 +111,7 @@ describe('case 53: why nothing can be signed', () => {
       ...['write-failed', 'files-damaged', 'files-missing', 'clock'].map(halt => closed({ why: 'halted', halt })),
     ];
     expect(new Set(all.map(s => s!.text)).size).toBe(all.length);
+    for (const s of all) expect(s!.text).not.toContain('不能签'); // the page says that after each
     expect(all[8]!.text).toContain('<2027-01-15T08:00:00Z>');
     expect([all[0]!.help, all[2]!.help]).toEqual(['login', 'reload']);
     expect(closed({ why: 'halted', halt: 'new-one' })!.text).toContain('new-one');
@@ -127,7 +131,14 @@ describe('case 53: why nothing can be signed', () => {
 });
 
 describe('what is said of a command', () => {
-  const row = (kind: string, more: Partial<Row>): Row => ({ number: 'cmd-20270115T083012Z-00000000', digest: '0'.repeat(64), received: '2027-01-15T08:30:13Z', command: JSON.stringify({ format: 'atlas-command/1', kind, at: '2027-01-15T08:30:12Z', target: {}, body: {} }), ...more });
+  const WHAT: Record<string, Partial<Command>> = {
+    answer: { target: { decision: 'OD-D999' }, body: { chosen: ['页面'] } },
+    advance: { target: { task: 'koine/0.4/A02/T00' }, body: { action: 'close', basis: { seq: 7, commit: HEAD } } },
+    withdraw: { target: { command: 'cmd-20270115T083000Z-00000000' }, body: {} },
+  };
+  const commandWith = (kind: string, more: object = {}) => ({ format: 'atlas-command/1', kind, at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), ...WHAT[kind], ...more }) as Command;
+  const rowOf = (command: string, more: Partial<Row> = {}): Row => ({ number: 'cmd-20270115T083012Z-00000000', digest: '0'.repeat(64), received: '2027-01-15T08:30:13Z', command, ...more });
+  const row = (kind: string, more: Partial<Row>, command: object = {}): Row => rowOf(commandText(commandWith(kind, command)), more);
 
   it('every reason has its own words, and what the owner does next', () => {
     const words = REASONS.map(reason => rowSaid(row('advance', { status: 'refused', reason })));
@@ -152,10 +163,40 @@ describe('what is said of a command', () => {
     const [w, a] = ['withdraw', 'answer'].map(kind => commandOfRow(row(kind, {})));
     const kept = '关掉这一页不会丢，再打开时接着发。';
     expect(sendingSaid('shut', w)).toEqual({ tone: 'wait', word: '现在发不出去，会接着重发', next: `还没有撤成。${kept}` });
-    expect(sendingSaid('lost', w)).toEqual({ tone: 'wait', word: '撤销还没有送到', next: `还没有撤成。连上后自己重发。${kept}` });
+    // Nor that it is not: nobody knows whether it arrived.
+    expect(sendingSaid('lost', w)).toEqual({ tone: 'wait', word: '撤销还没有结果', next: `不知道它送到没有。连上后自己重发，不会变成两条。${kept}` });
     expect([sendingSaid('login', a).next!.endsWith(kept), sendingSaid('login', commandOfRow(row('advance', {}))).next!.endsWith(kept)]).toEqual([true, false]);
-    // A browser that stores nothing says no such thing.
-    expect(sendingSaid('shut', w, false).next).toBe('还没有撤成。');
+    // Of one that the browser did not store it says so.
+    expect(sendingSaid('shut', w, false).next).toBe('还没有撤成。撤销没有存下，先不要关这一页。');
+    expect(sendingSaid('lost', a, false).next).toMatch(/它没有存下，先不要关这一页。$/);
+  });
+
+  it('what is not a command of the format has no content: anyone who is logged in can have the server list it', () => {
+    const wrong: Record<string, unknown> = {};
+    for (const kind of Object.keys(WHAT)) {
+      for (const key of ['target', 'body', 'at', 'object', 'nonce']) {
+        for (const v of [null, [], ['x'], 5, 'x', true, {}, { x: null }]) if (!(key === 'body' && kind === 'withdraw' && JSON.stringify(v) === '{}')) wrong[`${kind}: ${key} ${JSON.stringify(v)}`] = commandWith(kind, { [key]: v });
+        wrong[`${kind}: no ${key}`] = commandWith(kind, { [key]: undefined });
+      }
+      wrong[`${kind}: a key more`] = commandWith(kind, { more: 1 });
+    }
+    for (const kind of ['toString', '', 5, null, undefined]) wrong[`kind ${String(kind)}`] = commandWith('answer', { kind });
+    for (const action of ['toString', 5, null, undefined]) wrong[`action ${String(action)}`] = commandWith('advance', { body: { ...WHAT.advance!.body, action } });
+    wrong['a decision that is none'] = commandWith('answer', { target: { decision: 'OD-K990\u202e' } });
+    wrong['no command'] = null;
+    const texts = [...Object.entries(wrong).map(([what, v]) => [what, JSON.stringify(v)] as const), ['no JSON', '{'], ['other bytes of a good one', ` ${commandText(commandWith('answer'))}`]] as const;
+    for (const [what, text] of texts) {
+      for (const status of [undefined, 'waiting', 'accepted', 'handed', 'withdrawn', 'voided', 'refused']) {
+        for (const reason of status === 'refused' ? REASONS : [undefined]) {
+          const r = rowOf(text, { status, reason });
+          expect([commandOfRow(r), commandTitle(commandOfRow(r))], what).toEqual([undefined, '命令']);
+          expect(rowSaid(r).word, what).toMatch(/./);
+          expect(underWay([r], new Set([r.digest])), what).toEqual({ signed: new Set(), unproven: new Set() });
+        }
+      }
+    }
+    // And of every kind of the format there is a title.
+    for (const { kind, action } of FORMS) expect(commandTitle({ ...commandWith(kind), body: { action } } as Command)).toMatch(/^[^\s]/);
   });
 
   it('a changed question, another brief and another command are three things', () => {
@@ -163,12 +204,20 @@ describe('what is said of a command', () => {
     expect(new Set(next).size).toBe(3);
   });
 
-  it('what is under way is known by its decision, or by its step and task', () => {
+  it('what is under way is known by its decision, by its step and task, or by what it takes back', () => {
     const steps = advanceSteps(atlas, live), s = steps.find(x => x.action === 'open-batch')!;
-    const batch = (more: Partial<Row>) => ({ ...row('advance', more), command: JSON.stringify({ format: 'atlas-command/1', kind: 'advance', target: s.target, body: { action: s.action, batch: s.batch } }) });
-    const answer = (more: Partial<Row>) => ({ ...row('answer', more), command: JSON.stringify({ format: 'atlas-command/1', kind: 'answer', target: { decision: 'OD-D999' }, body: {} }) });
-    for (const status of [undefined, 'waiting', 'accepted']) expect(underWay([batch({ status }), answer({ status })])).toEqual(new Set([stepAbout(s), 'OD-D999']));
-    for (const status of ['refused', 'withdrawn', 'voided']) expect(underWay([batch({ status }), answer({ status })]).size).toBe(0);
+    const agents = { writers: 1, reviewers: 0, verifiers: 0 }, basis = { seq: 7, commit: HEAD };
+    const batch = (more: Partial<Row>) => row('advance', more, { target: s.target, body: { action: s.action, batch: s.batch, agents, tiers: { writers: '强' }, basis } });
+    const all = (status?: string) => [batch({ status }), row('answer', { status }), row('withdraw', { status })];
+    const [step, answer, back] = [stepAbout(s), 'OD-D999', '1'.repeat(64)], none = new Set<string>(), mine = new Set(['0'.repeat(64)]);
+    // Signed is what this browser signed, or what the Mac has checked; whatever else the site has may be anybody's.
+    expect(underWay(all(), mine)).toEqual({ signed: new Set([step, answer, back]), unproven: none });
+    expect(underWay(all(), none)).toEqual({ signed: none, unproven: new Set([step, answer, back]) });
+    for (const own of [none, mine]) {
+      expect(underWay(all('waiting'), own)).toEqual({ signed: new Set([step, answer, back]), unproven: none });
+      for (const status of ['accepted', 'handed']) expect(underWay(all(status), own)).toEqual({ signed: new Set([step, answer]), unproven: none });
+      for (const status of ['refused', 'withdrawn', 'voided']) expect(underWay(all(status), own)).toEqual({ signed: none, unproven: none });
+    }
     expect(new Set(steps.map(stepAbout)).size).toBe(steps.length);
   });
 
@@ -189,12 +238,12 @@ describe('case 35: what was signed is kept until something came of it', () => {
   /** The server and the browser around a page: `how` it answers the next requests, what it stores, and the storage. */
   function site() {
     const s = {
-      now: NOW, stored: null as string | null, keys: null as string | null, full: false, rows: [] as Row[], posts: [] as string[], how: [] as How[], during: undefined as (() => void) | undefined,
+      now: NOW, stored: null as string | null, keys: null as string | null, full: false, room: Infinity, rows: [] as Row[], posts: [] as string[], how: [] as How[], during: undefined as (() => void | Promise<void>) | undefined,
       /** What the list says of the interface. */
       is: { open: true, keys: ['AAAA'] } as { open: boolean; why?: string; withdraw?: true; keys: string[] },
       page: () => createCommands({
         url: '/api/commands', now: () => s.now,
-        storage: { get: () => s.stored, set: text => (s.full ? false : ((s.stored = text), true)) },
+        storage: { get: () => s.stored, set: text => (s.full || text.length > s.room ? false : ((s.stored = text), true)) },
         keys: { get: () => s.keys, set: text => ((s.keys = text), true) },
         fetch: async (_, init) => {
           const how = s.how.shift() ?? 'ok';
@@ -207,7 +256,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
             const body = JSON.parse(init.body as string) as { command: string; brief?: string; assertion: unknown };
             expect(body.assertion).toEqual(ASSERTION);
             s.posts.push(body.command);
-            s.during?.();
+            await s.during?.();
             const digest = sha(body.command);
             let row = s.rows.find(r => r.digest === digest);
             if (!row) s.rows.unshift((row = { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: body.command, received: '2027-01-15T08:30:13Z' }));
@@ -236,7 +285,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     const p = s.page(), a = await one('answer');
     const sending = p.send(a);
     expect(JSON.parse(s.stored!)).toEqual([a]);
-    expect(p.get().kept).toMatchObject([{ number: a.number, sending: 'sending' }]);
+    expect(p.get()).toMatchObject({ kept: [{ number: a.number, sending: 'sending' }], volatile: false });
     await sending;
     expect(p.get().kept).toMatchObject([{ number: a.number, sending: undefined }]);
     const again = s.page();
@@ -252,7 +301,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
   });
 
   it('an expired login, no connection and no answer: it says so, and is sent again, never as a second one', async () => {
-    for (const [how, said] of [['login', '没有送到：登录过期了'], ['offline', '不知道送到没有'], ['no answer', '不知道送到没有'], [502, '不知道送到没有'], [503, '没有送到：站点现在不收'], [429, '没有送到：排队的满了']] as const) {
+    for (const [how, said] of [['login', '没有送到：登录过期了'], ['offline', '不知道送到没有'], ['no answer', '不知道送到没有'], [502, '不知道送到没有'], [503, '没有送到：站点现在不收'], [429, '没有送到：排队的满了'], [507, '没有送到：站点的盘满了']] as const) {
       const s = site();
       const p = s.page(), a = await one('answer');
       s.how = [how];
@@ -281,7 +330,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     expect(s.rows).toHaveLength(1);
   });
 
-  it('the server\'s volume lost: an answer and a withdrawal are sent again whenever, an advance only while it is good', async () => {
+  it('the server\'s volume lost: an answer and a withdrawal are sent again whenever, an advance only while it is good, and of that nobody knows whether it arrived', async () => {
     const s = site();
     const p = s.page(), a = await one('answer'), w = await one('withdraw'), v = await one('advance');
     for (const x of [a, w, v]) await p.send(x);
@@ -295,9 +344,85 @@ describe('case 35: what was signed is kept until something came of it', () => {
     await p.refresh();
     expect(there()).toEqual([a.digest, w.digest].sort());
     const late = p.get().kept.find(k => k.digest === v.digest)!;
-    expect([late.sending, sendingSaid('late').word]).toEqual(['late', '没有送到，已经过期']);
+    expect([late.sending, sendingSaid('lost-late')]).toEqual(['lost-late', { tone: 'bad', word: '不知道送到没有，签名已经过期', next: '先看台账，再决定要不要重签。' }]);
     p.drop(v.digest);
     expect(JSON.parse(s.stored!)).toEqual([w, a]);
+    // One that the site refused each time certainly did not arrive.
+    const u = await one('advance');
+    s.how = [503];
+    await p.send(u);
+    s.now += 5 * 60_000;
+    await p.refresh();
+    expect(p.get().kept.find(k => k.digest === u.digest)!.sending).toBe('late');
+    expect(sendingSaid('late').word).toBe('没有送到，已经过期');
+  });
+
+  it('one that may have arrived is never said not to have, whatever the site answers later and on whatever page', async () => {
+    // It is in no list, for the server lost its volume or has taken over from one that is storing it still, or 100 results came after it.
+    for (const first of ['ok', 'no answer', 'offline', 502, { why: 'busy' }] as How[]) {
+      for (const later of ['login', 503, 429, 507, 409, 400, 'closed'] as const) {
+        const s = site(), a = await one('answer');
+        let p = s.page();
+        s.how = [first];
+        await p.send(a);
+        for (const again of [false, true]) {
+          s.rows = [];
+          if (later === 'closed') s.is = { open: false, why: 'unknown', keys: [] };
+          else s.how = ['ok', later];
+          if (again) p = s.page();
+          await p.refresh();
+          const what = `${JSON.stringify(first)}, then ${later}`, [k] = p.get().kept;
+          expect(k!.sending, what).toBe('lost');
+          expect(UNSENT.has(k!.sending!) || DROPS.has(k!.sending!), what).toBe(false);
+          p.drop(a.digest);
+          expect(p.get().kept, what).toHaveLength(1);
+        }
+        s.is = { open: true, keys: ['AAAA'] };
+        s.how = [];
+        await p.refresh();
+        expect(s.rows.map(r => r.digest)).toEqual([a.digest]);
+      }
+    }
+  });
+
+  it('one that is on its way is left alone by the list that is read meanwhile', async () => {
+    const s = site(), p = s.page(), a = await one('answer');
+    let arrives = () => {};
+    s.during = () => new Promise(resolve => (arrives = resolve));
+    const sending = p.send(a);
+    s.is = { open: false, why: 'unknown', keys: [] };
+    const rows = s.rows;
+    s.rows = [];
+    await p.refresh();
+    expect(p.get().kept).toMatchObject([{ digest: a.digest, sending: 'sending' }]);
+    p.drop(a.digest);
+    s.rows = rows;
+    arrives();
+    await sending;
+    expect(p.get().kept).toMatchObject([{ digest: a.digest, sending: undefined }]);
+  });
+
+  it('that one did not arrive is certain no longer once it is sent again, or is in the list: neither on a page that is opened later', async () => {
+    const s = site(), p = s.page(), [a, b] = [await one('answer'), await one('answer')];
+    s.how = [503, 503];
+    for (const x of [b, a]) await p.send(x);
+    const kept = () => JSON.parse(s.stored!) as unknown[];
+    expect(kept()).toEqual([{ ...a, undelivered: true }, { ...b, undelivered: true }]);
+    let meanwhile: unknown[] = [];
+    s.rows = [{ number: b.number, digest: b.digest, command: b.command }]; // another tab was faster
+    s.during = () => void (meanwhile = kept());
+    s.how = ['ok', 'no answer'];
+    await p.refresh();
+    expect([meanwhile, kept()]).toEqual([[a, b], [a, b]]);
+  });
+
+  it('they are sent again as they were signed, the withdrawals before all else', async () => {
+    const s = site(), p = s.page();
+    const all = [await one('answer'), await one('withdraw'), await one('advance'), await one('answer'), await one('withdraw')];
+    s.how = all.map(() => 'offline');
+    for (const x of all) await p.send(x);
+    await p.refresh();
+    expect(s.posts.map(t => all.findIndex(x => x.command === t))).toEqual([1, 4, 0, 2, 3]);
   });
 
   it('knows a command by its whole digest: a result of another with the same number is not its own', async () => {
@@ -349,7 +474,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
   });
 
   it('one that certainly was not delivered is forgotten when the owner stops it, and not sent again', async () => {
-    for (const how of ['login', 503, 429] as const) {
+    for (const how of ['login', 503, 429, 507] as const) {
       const s = site();
       const p = s.page(), a = await one('answer');
       s.how = [how];
@@ -369,11 +494,11 @@ describe('case 35: what was signed is kept until something came of it', () => {
     s.during = () => {
       s.during = undefined;
       p.drop(b.digest);
-      expect(p.get().kept.find(k => k.digest === c.digest)!.sending).toBe('sending');
-      p.drop(c.digest);
+      expect(p.get().kept.find(k => k.digest === a.digest)!.sending).toBe('sending');
+      p.drop(a.digest);
     };
     await p.refresh();
-    expect(s.posts).toEqual([c.command, a.command]);
+    expect(s.posts).toEqual([a.command, c.command]);
     expect(p.get().kept.map(k => k.digest)).toEqual([c.digest, a.digest]);
     // Stopped in another tab.
     const d = await one('answer');
@@ -433,7 +558,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     s.is = { open: false, why: 'silent', withdraw: true, keys: ['AAAA'] };
     await p.refresh();
     expect(s.posts).toEqual([w.command]);
-    expect(p.get().kept).toMatchObject([{ digest: a.digest, sending: 'shut' }, { digest: w.digest, sending: undefined }]);
+    expect(p.get().kept).toMatchObject([{ digest: a.digest, sending: 'lost' }, { digest: w.digest, sending: undefined }]);
   });
 
   it('a server that started anew takes no withdrawal: it waits here, signed with a key this browser has read, until one is taken', async () => {
@@ -473,5 +598,68 @@ describe('case 35: what was signed is kept until something came of it', () => {
     expect(r.get()).toMatchObject({ volatile: true, kept: [{ number: b.number }, { number: a.number }] });
     await r.refresh();
     expect(f.rows).toHaveLength(2);
+  });
+
+  /** An answer of which nobody knows whether it arrived, and then no room for its withdrawal. */
+  async function noRoom() {
+    const s = site(), p = s.page(), a = await one('answer');
+    s.how = ['offline', 'offline'];
+    await p.send(a);
+    const { text, number, digest } = await identify(signed(withdrawDraft(a)));
+    s.room = s.stored!.length;
+    return { s, p, a, w: { number, digest, command: text, assertion: ASSERTION } satisfies Signed, how: () => p.get().kept.map(k => [k.digest, k.sending, k.unstored]) };
+  }
+
+  it('no room for a withdrawal: what it takes back is no longer stored, so a page that is opened later does not send it', async () => {
+    const { s, p, a, w, how } = await noRoom();
+    await p.send(w);
+    expect(JSON.parse(s.stored!)).toEqual([]);
+    expect(p.get().volatile).toBe(true);
+    expect(how()).toEqual([[w.digest, 'lost', true], [a.digest, 'stopped', true]]);
+    const later = s.page();
+    await later.refresh();
+    expect(s.posts).toEqual([]);
+    // The page that is open still has the withdrawal, and sends it; once there is room for it, it is stored.
+    s.room = Infinity;
+    s.how = ['ok', 'offline'];
+    await p.refresh();
+    expect(how()).toEqual([[w.digest, 'lost', undefined], [a.digest, 'stopped', undefined]]);
+    expect(JSON.parse(s.stored!)).toEqual([w, { ...a, stopped: true }]);
+    await s.page().refresh();
+    expect(s.posts).toEqual([w.command]);
+  });
+
+  it('nothing at all can be stored any more: the page says that the answer is sent when it is closed, and not that it is stopped', async () => {
+    const { s, p, a, w, how } = await noRoom();
+    s.full = true;
+    await p.send(w);
+    expect(how()).toEqual([[w.digest, 'lost', true], [a.digest, 'loose', true]]);
+    expect(sendingSaid('loose', commandOfRow(a))).toEqual({ tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' });
+    p.drop(a.digest);
+    s.how = ['ok', 'offline'];
+    await p.refresh();
+    expect(how()).toHaveLength(2);
+    // It is so.
+    await s.page().refresh();
+    expect(s.posts).toEqual([a.command]);
+    Object.assign(s, { full: false, room: Infinity, rows: [], how: ['ok', 'offline'] });
+    await p.refresh();
+    expect(how()).toEqual([[w.digest, 'lost', undefined], [a.digest, 'stopped', undefined]]);
+  });
+
+  it('a tab that could not store its own leaves alone what another has stored', async () => {
+    const s = site(), [p, q] = [s.page(), s.page()], [a, b, c] = [await one('answer'), await one('answer'), await one('answer')];
+    s.how = [503, 503, 503];
+    await q.send(b);
+    s.room = s.stored!.length;
+    await p.send(a);
+    expect([p.get().volatile, JSON.parse(s.stored!)]).toEqual([true, [{ ...b, undelivered: true }]]);
+    s.room = Infinity;
+    await q.send(c);
+    q.drop(b.digest);
+    s.is = { open: false, why: 'silent', keys: ['AAAA'] };
+    await p.refresh();
+    expect(p.get()).toMatchObject({ volatile: false, kept: [{ digest: a.digest }, { digest: c.digest }] });
+    expect(JSON.parse(s.stored!)).toEqual([{ ...a, undelivered: true }, { ...c, undelivered: true }]);
   });
 });
