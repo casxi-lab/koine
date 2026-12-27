@@ -12,7 +12,7 @@ from pathlib import Path
 from atlas_server import bundle
 from atlas_server.bundle import Refused, parse_manifest, read_dir, unpack
 
-from .helpers import ROOT, bundle_tar, contents, manifest_for, tar_gz, write_bundle
+from .helpers import END, ROOT, bad_tars, bundle_tar, contents, entry, manifest_for, memory, tar_gz, write_bundle
 
 
 class Unreadable(io.RawIOBase):
@@ -132,6 +132,8 @@ class UnpackTest(unittest.TestCase):
     def test_file_count_limit(self):
         files = {**contents(), **{f"docs/s-{i}.json": b"{}" for i in range(10)}}
         self.refused(413, bundle_tar(files), "more than 8 files", max_files=8)
+        # Without its manifest first, too.
+        self.refused(413, tar_gz([*files.items(), ("manifest.json", manifest_for(files))]), "the upload has more than 8 files", max_files=8)
 
     def test_default_limits(self):
         self.assertEqual(bundle.MAX_COMPRESSED, 128 * 1024 * 1024)
@@ -146,6 +148,7 @@ class UnpackTest(unittest.TestCase):
         files = contents()
         cases = {
             b"not json": "not JSON",
+            b"[" * 200_000: "not JSON",
             b"[]": "not an object",
             b'{"files": []}': "no integer schema",
             json.dumps({"schema": 1, "fixture": True, "files": []}).encode(): "fixture",
@@ -156,12 +159,35 @@ class UnpackTest(unittest.TestCase):
             with self.subTest(pattern=pattern):
                 self.refused(400, tar_gz([("manifest.json", data), *files.items()]), pattern)
 
+    def test_a_large_manifest_is_not_read(self):
+        body = gzip.compress(entry("manifest.json", b" " * (16 << 20)) + END)
+        with memory() as most:
+            self.refused(413, body, "manifest.json is larger than 1 MiB")
+        self.assertLess(most[0], 5)
+
     def test_not_a_gzip_tar(self):
         self.refused(400, b"plain text, not gzip", "not a gzip tar")
         self.refused(400, gzip.compress(b"x" * 2048), "not a gzip tar")
         body = bundle_tar()
         self.refused(400, body + b"trailing", "not a gzip tar")
         self.refused(400, body, "ended before Content-Length", length=len(body) + 10)
+
+    def test_only_plain_ustar_is_read(self):
+        files = contents()
+        good = [("manifest.json", manifest_for(files)), *files.items()]
+        self.unpack(gzip.compress(b"".join(entry(*file) for file in good) + END))
+        for what, (status, why, body) in bad_tars(good).items():
+            with self.subTest(what):
+                with memory() as most:
+                    self.refused(status, body, why)
+                self.assertLess(most[0], 5)
+
+    def test_files_before_the_manifest_stop_at_the_limit_together(self):
+        # Nothing says yet how large they may be, and each is within the limit.
+        files = {**contents(), "docs/made-0.json": b"[]" + b" " * 60_000, "docs/made-1.json": b"[]" + b" " * 60_000}
+        body, larger = [*files.items(), ("manifest.json", manifest_for(files))], sum(map(len, files.values())) + len(manifest_for(files))
+        self.unpack(tar_gz(body), max_unpacked=larger)
+        self.refused(413, tar_gz(body), "more than the limit", max_unpacked=100_000)
 
     def test_content_must_be_json(self):
         files = {**contents(), "search.json": b"<!doctype html>"}

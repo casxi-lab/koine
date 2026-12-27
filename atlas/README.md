@@ -2270,7 +2270,7 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
   merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
-  another, for `deploy/measure_wake.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher),
+  another, for `deploy/measure_wake.py`, and `ci/page-cases.ts` those of one page for `deploy/measure_page.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher),
   `tests/timeline/resume.test.ts`, `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`,
   `tests/records/artifacts.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`, `git-child.test.ts`,
   `bundle-files.test.ts` and `search-terms.test.ts`.
@@ -4981,7 +4981,7 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 The site runs as a private service behind authentik login, on an internal and a public host name; see [deploy/README.md](deploy/README.md).
 The image (`deploy/Dockerfile`, built by the repository's `.github/workflows/atlas-image.yml`) holds the built site and a
 Python standard-library server, never data. A Mac regenerates the bundle from its own mirror clones
-whenever koine `main`, its export `ledger` or a component repository changes and uploads it with a token, at most every
+whenever koine `main`, its export `ledger` or a component repository changes and uploads what changed in it with a token, at most every
 10 minutes (`python3 -m atlas_pusher` in `deploy/`, a launchd agent that stays). Server and pusher tests:
 `cd deploy && python3 -m unittest discover -s tests -t .`.
 

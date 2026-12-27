@@ -1,13 +1,15 @@
 // The changes `npm run incremental -- --session --cases` reads after the merges (ci/cases.ts, ci/incremental.ts;
 // koine/0.4/A00/T02), on invented repositories: what each commit changes, that no branch, index or file of the
 // repositories does, what cannot be made, and the steps with functions in place of the extractors, the last of them with
-// a repository cloned again at its path (ci/rebuild.ts); and the same changes one after another (ci/wake-cases.ts).
+// a repository cloned again at its path (ci/rebuild.ts); and the same changes one after another (ci/wake-cases.ts), and
+// those whose upload is measured (ci/page-cases.ts).
 
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CASES_TABLE, makeCases, type Case } from '../../ci/cases.ts';
 import { COLUMNS, incremental, type Reader } from '../../ci/incremental.ts';
+import { pageCases } from '../../ci/page-cases.ts';
 import { wakeCases } from '../../ci/wake-cases.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import { commitFiles, git, GIT_ENV, initRepo, tempDir, writeFiles } from '../lib/temp-repo.ts';
@@ -137,6 +139,19 @@ describe('the cases one after another (ci/wake-cases.ts)', () => {
     await expect(wakeCases([join(tmp.dir, 'wake-1')], env)).rejects.toThrow('usage: ');
     await expect(wakeCases([join(tmp.dir, 'wake-2'), 'other'], env)).rejects.toThrow(`${CASES_TABLE} has no case other`);
     await expect(wakeCases([join(tmp.dir, 'wake-3'), 'ledger'], env)).rejects.toThrow('the case ledger is no commit');
+  });
+});
+
+describe('the changes of a page whose upload is measured (ci/page-cases.ts)', () => {
+  it('are each made on the one before: the change `plan`, and a line at the start of the two largest plans', async () => {
+    const before = state(koineDir), index = join(tmp.dir, 'page');
+    const [plan, page, ...more] = (await pageCases(index, env)).map(l => l.split('\t'));
+    expect([plan[0], page[0], more]).toEqual(['plan', 'plans/koine-0.4.md', []]); // the only plan here
+    expect(git(koineDir, 'rev-parse', `${plan[1]}^1`, `${page[1]}^1`).trim().split('\n')).toEqual([base, plan[1]]);
+    expect(git(koineDir, 'diff', '--stat', '--format=', plan[1], page[1])).toMatch(/1 file changed, 1 insertion\(\+\)\n$/);
+    expect(git(koineDir, 'show', `${page[1]}:${page[0]}`).split('\n')[1]).toBe('# koine 0.4');
+    expect([state(koineDir), existsSync(index)]).toEqual([before, false]);
+    await expect(pageCases(undefined, env)).rejects.toThrow('usage: ');
   });
 });
 

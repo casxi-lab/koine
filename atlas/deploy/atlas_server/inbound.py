@@ -788,11 +788,13 @@ def open_inbound(data, repos=None, secret=None, tokens=(), log=None):
 class UploadPaths:
     """The two paths on the upload port. The rows are the ledger agent's to write, so only the ledger's token
     opens them and a server without a ledger does not have the path; either token may wait. `contact`: called for
-    each request with a valid token."""
+    each request with the ledger's token. The pusher waits here all the time: its requests would say that the Mac
+    is there while the agent is not."""
 
     def __init__(self, inbound, upload_token, ledger_token=None, contact=lambda: None):
         self.inbound = inbound
         self.contact = contact
+        self._upload = f"Bearer {upload_token}".encode()
         tokens = [t for t in (upload_token, ledger_token) if t is not None]
         self._paths = {WAIT: ("GET", tokens, inbound.wait)}
         if ledger_token is not None:
@@ -809,7 +811,8 @@ class UploadPaths:
         sent = request.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
         if not any([hmac.compare_digest(sent, f"Bearer {token}".encode()) for token in tokens]):
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
-        self.contact()
+        if not hmac.compare_digest(sent, self._upload):
+            self.contact()
         code, headers = 200, {}
         try:
             value = handle(request)

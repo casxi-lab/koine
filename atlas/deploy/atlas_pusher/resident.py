@@ -1,18 +1,21 @@
 """The pusher that stays (koine/0.4/A00/T02): what launchd starts, `python3 -m atlas_pusher` without an option for one run.
 
 It keeps the bundle in <state>/work/data at what koine's main, its export and the implementation repositories hold, some
-seconds after they change, and uploads it at most every ten minutes. It does what one run does (pusher.py), with the same
+seconds after they change, and uploads it as often as the server says. It does what one run does (pusher.py), with the same
 mirrors, checkout, checks, failure count and review; what is different:
 
-- When. It is woken through the socket <state>/wake.sock (Bell), and looks by itself: at koine's `main` and `ledger` every
-  LOOK seconds, at the other repositories and the server's commit every LOOK_ALL. Woken, it fetches the repository named at
-  once, without asking the remotes or the server first. Several wakes while it is busy are one.
+- When. It is woken by GitHub's pushes, for which it waits at the server (Pushes), and through the socket <state>/wake.sock
+  (Bell), and looks by itself: at koine's `main` and `ledger` every LOOK seconds, at the other repositories and the server's
+  commit every LOOK_ALL. Woken, it fetches the repository named at once, without asking the remotes or the server first.
+  Several wakes while it is busy are one.
 - How. A generator that has `extractor/serve.ts` stays too (Generator): it reads again only what changed. One without it is
   run as before, the whole extractor each time, at most every UPLOAD_EVERY.
-- Uploads. A bundle is uploaded UPLOAD_EVERY after the last upload at the earliest; of several made meanwhile, the last.
+- Uploads. A bundle is uploaded at the earliest as long after the last upload as the server says, or UPLOAD_EVERY after a
+  whole one; of several made meanwhile, the last.
+- Every COMPARE_EVERY it has the server read its files again, and sends those that are not right once more (pusher.compare).
 
 Processes and locks. One resident pusher at a time: <state>/resident.lock, for as long as it lives. <state>/lock is held
-only while it fetches, generates or uploads. What brings the checkout of this code forward (main-sync, every five minutes)
+only while it fetches, generates, uploads or compares. What brings the checkout of this code forward (main-sync, every five minutes)
 does so only when it gets this lock at once, and a run by hand takes it too, so it is left free for FREE seconds after each
 turn; after one longer than LONG for as long, at most UPLOAD_EVERY, and, when it was not free for SYNC in one piece for
 SYNC_EVERY, for SYNC. Both are ten minutes, more than the time between two of those tries, so one falls into the time after a
@@ -81,6 +84,8 @@ import sys
 import threading
 import time
 import traceback
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from . import LOADED, code
@@ -183,6 +188,78 @@ class Bell:
             last.connect(str(self.path))
         with contextlib.suppress(OSError):  # gone with its volume
             self.path.unlink(missing_ok=True)
+
+
+class _Stay(urllib.request.HTTPRedirectHandler):
+    """Follows no redirect: urllib would take the token along, to whatever host the answer names."""
+
+    def redirect_request(self, *args):
+        return None
+
+
+class Pushes:
+    """Waits at the server for the pushes GitHub tells it of (GET /api/inbound/wait, deploy/README.md "GitHub's events"), in a
+    thread of its own, and calls `ring` with the key of each repository whose main was pushed (`names`: name -> key), or with
+    each key when it cannot tell which were. Where the path is not open, a login page or nothing answers; then, as after any
+    other failure, it tries again, less and less often. Nothing here is a failure of the pusher, which looks by itself too."""
+    PATH = "/api/inbound/wait"
+    HOLD = 50  # seconds the server is asked to hold a request that has nothing to answer yet
+    AGAIN, MOST = 5, 300  # seconds until the first try after a failure, doubled for each one after it
+
+    def __init__(self, server, token, names, ring, log):
+        self.server, self.token, self.names, self.ring, self.log = server, token, names, ring, log
+        self.opener, self.over = urllib.request.build_opener(_Stay), threading.Event()
+        self.open = None  # whether the last request was answered: only a change of it is logged
+
+    def start(self):
+        threading.Thread(target=self._follow, name="pushes", daemon=True).start()
+
+    def stop(self):
+        """The thread may be in a request for another minute: it is a daemon, and rings nobody any more."""
+        self.over.set()
+
+    def now(self, open, said):
+        if open != self.open and not self.over.is_set():
+            self.open = open
+            self.log(said)
+
+    def _follow(self):
+        token = at = None
+        wait = self.AGAIN
+        while not self.over.is_set():
+            try:
+                token = token or self.token()
+                at, keys = self.ask(token, at)
+            except Exception as e:  # whatever it is: without this thread no push would wake the pusher, and nothing would say so
+                self.now(False, f"the server does not tell of pushes ({self.why(e)}): it is asked again, every {self.MOST} seconds in the end")
+                self.over.wait(wait)
+                token, wait = None, min(2 * wait, self.MOST)
+                continue
+            self.now(True, "the server tells of pushes")
+            wait = self.AGAIN
+            for key in keys if not self.over.is_set() else ():
+                self.ring(key)
+            if not keys:
+                self.over.wait(1)  # a server that is about to stop answers at once each time
+
+    @staticmethod
+    def why(e):
+        if isinstance(e, urllib.error.HTTPError):
+            e.close()
+            return f"it answers {e.code}"
+        return "its answer is another page" if isinstance(e, (ValueError, LookupError, TypeError, AttributeError)) else str(e) or type(e).__name__
+
+    def ask(self, token, at):
+        """One request from the place `at` on, None for the first: the place after it, and the keys it tells of."""
+        query = "" if at is None else f"?table={at[0]}&after={at[1]}&kinds=push&timeout={self.HOLD}"
+        request = urllib.request.Request(self.server + self.PATH + query, headers={"Authorization": f"Bearer {token}", "User-Agent": "atlas-pusher"})
+        with self.opener.open(request, timeout=self.HOLD + 20) as r:
+            answer = json.loads(r.read(8 << 20))
+        place = str(answer["table"]), int(answer["cursor"])
+        if answer.get("reset") or answer.get("more"):
+            return place, sorted(set(self.names.values()))
+        found = (self.names.get(row["repo"].rsplit("/", 1)[-1]) for row in answer.get("rows", []))
+        return place, sorted({key for key in found if key is not None})
 
 
 class Generator:
@@ -327,7 +404,8 @@ Made = collections.namedtuple("Made", "at repos carries manifest schema")
 class Resident:
     LOOK = 60  # seconds between two looks at koine's branches
     LOOK_ALL = 600  # and at everything
-    UPLOAD_EVERY = 600  # from one upload to the next, and from a failed generation or upload to the next try
+    UPLOAD_EVERY = 600  # from one whole upload to the next, and from a failed generation or upload to the next try
+    COMPARE_EVERY = 3600
     COUNT_EVERY = 540  # seconds a failure is not counted again: one run in ten minutes counted once
     RENEW_EVERY, RENEW_BY = 24 * 3600, 3 * 24 * 3600
     REVIEW_BY = 24 * 3600
@@ -346,6 +424,7 @@ class Resident:
         self.p, self.clock, self.execute, self.pressure, self.serve = pusher, clock, execute, pressure, serve
         names = {url.rsplit("/", 1)[-1].removesuffix(".git"): key for key, url in pusher.sources.items()}
         self.bell = Bell(pusher.state / WAKE, {**{key: key for key in pusher.sources}, **names}, clock)
+        self.pushes = Pushes(pusher.server, lambda: read_token(pusher.env), names, lambda key: self.bell.ring(key, clock()), pusher.log)
         self.wait = wait or self.bell.wait
         self.generator = self.answer = None
         self.weight = None  # of the generator: "light", once it held less than HELD, then "grown"; or "heavy" from the first
@@ -360,6 +439,7 @@ class Resident:
         self.locked_at = None  # since when another has the lock while something is due
         self.ask_at, self.short = clock(), False  # when to ask next how short memory is, and the last answer
         self.upload_at = clock() + self.since_upload()
+        self.compare_at = clock() + self.COMPARE_EVERY
         self.rejected, self.rejected_until = None, 0  # what a bundle with errors was made of
         self.confirmed, self.confirm_at = None, clock()  # the errors reading everything gave, with its commits; the next time
         self.crashes = 0  # failures of the resident generator in a row
@@ -385,6 +465,7 @@ class Resident:
                         self.bell.open()
                     except OSError as e:
                         p.log(f"nobody can wake the pusher, it looks every {self.LOOK} seconds: {self.bell.path}: {e}")
+                    self.pushes.start()
                     changed = self.stay()
                 finally:
                     self.close()
@@ -436,6 +517,7 @@ class Resident:
             self.review_lock.close()
             self.review = None
         self.stop_generator("the pusher ends")
+        self.pushes.stop()
         self.bell.close()
 
     def once(self, message):
@@ -465,6 +547,8 @@ class Resident:
             turn, given = self.attempt, ("update", self.renew)
         elif self.review_over() or self.update_due() or self.upload_due():
             turn, given = self.turn, ()
+        elif self.compare_due():
+            turn, given = self.attempt, ("compare", self.compare)
         elif self.renewal_due():
             turn, given = self.attempt, ("update", self.renew)
         elif self.review_due():
@@ -561,6 +645,8 @@ class Resident:
             # corrected is of the same commits as what is there. So only an upload ends that; it may be one too many.
             self.pending = self.pending or not self.on_site(self.at)
         self.failed -= {"look", "look at koine"}
+        if "patch" not in self.seen.info:
+            self.failed.discard("compare")  # an older image, which is not asked for one
         self.succeeded()
 
     def look_koine(self):
@@ -872,9 +958,17 @@ class Resident:
             self.made, self.update_at = None, self.clock() + self.UPLOAD_EVERY  # the next one goes up in its place
             raise
         self.pending = False
-        self.upload_at = self.clock() + self.UPLOAD_EVERY
+        self.upload_at = self.clock() + (self.UPLOAD_EVERY if p.every is None else p.every)
         self.failed.discard("upload")
         self.succeeded()
+
+    def compare_due(self):
+        return self.clock() >= self.compare_at and self.seen is not None and "patch" in self.seen.info
+
+    def compare(self):
+        self.compare_at = self.clock() + self.UPLOAD_EVERY  # after a failure
+        self.p.compare(read_token(self.p.env))
+        self.compare_at = self.clock() + self.COMPARE_EVERY
 
     # The periodic review of the ledger --------------------------------------------------------
 

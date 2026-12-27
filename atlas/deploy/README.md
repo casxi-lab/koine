@@ -21,9 +21,10 @@ data (the bundles and the run table).
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` (bundle rules, shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
+| `measure_upload.py`, `measure_page.py` | the server's memory for a bundle three times as large, and the bytes an update uploads ([Tests](#tests)) |
 | `Dockerfile`, `Dockerfile.dockerignore` | the image: `dist/`, `atlas_server/` and the driver of `requirements.txt` on `python:3.13-slim` pinned by digest |
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
@@ -64,7 +65,17 @@ means a login. `GET` and `HEAD` only.
   shards `docs/search-<name>.json`, whose manifest `search.json` is, and `docs/board.json`, the little of
   `core.json` a phone begins with), `404` before the first upload;
   gzip when accepted (precompressed at upload), weak ETag from the manifest's SHA-256, `private,
-  no-cache`.
+  no-cache`. Two parameters name a content by its SHA-256, as the manifest gives it:
+  - `?v=<sha256>`: that file of whichever kept bundle has it, `private, max-age=31536000, immutable`; `404` when none
+    has. So a page that takes the manifest and then each file by it gets the files of one bundle, whatever is uploaded
+    meanwhile.
+  - `?from=<sha256>`: the [patch](#the-patch-of-a-file) that made the next version of that content, gzip only, `private,
+    no-store`; from the version it makes a page asks again, until it is at the one it wants. The last 8 MiB of them
+    (compressed) are kept, in memory only; `404` when there is none: after a start, after a whole file, or for a content
+    that was current before somebody went back to an older bundle.
+
+  A file that was mended (below) is not answered with `304` until the server starts anew: a browser may hold what the
+  volume had before.
 - Headers on every answer: a same-origin `Content-Security-Policy` (`frame-ancestors 'none'`, inline
   scripts of `index.html` allowed by hash, no `unsafe-eval`), `Referrer-Policy: no-referrer`,
   `X-Content-Type-Options: nosniff`, and `Cache-Control: private, …` (hashed assets
@@ -120,7 +131,8 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
   the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
-  of the sessions, also one that is then refused; the ledger agent there makes one at least every minute. Neither topic is stored: both are
+  of the sessions and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
+  is then refused. The ledger agent there makes one at least every minute. Neither topic is stored: both are
   worked out again at the start. A server without a ledger has no `mac`: without the agent, the pusher's contacts
   every ten minutes would say nothing.
 - **Without a ledger** a load has no `seq` and the other keys of the ledger, and a wait is for the topics only:
@@ -143,26 +155,50 @@ On SIGTERM the waiting pages get their empty answer at once, before the ledger c
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`. The other paths of
 this port are the [ledger's](#ledger), those of the [run table](#githubs-events) and `/api/sessions` (below); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
-(id, upload time, generator, koine head, repository heads, sizes).
+(id, the SHA-256 of the manifest, upload time, generator, koine head, repository heads, sizes; `compressedBytes` is what the
+files take as the volume keeps them for the pages), `seq` (the number of the last switch), `patch` (`{"every": 600}`: the server
+takes an upload in parts, and the seconds the pusher is to leave between two) and `volume` (`bytes` and `free` of its file system).
 
 | Request | Answer |
 |---|---|
 | empty body | `200`: the state only (the pusher's probe) |
-| empty body, `X-Atlas-Activate: <id>` | `200`: a kept bundle is current again; unknown id `404` |
+| empty body, `X-Atlas-Activate: <id>` | `200`: a kept bundle is current again; unknown id `404`; `422` with `files` when the volume does not have those as they were uploaded |
+| empty body, `X-Atlas-Compare: <SHA-256 of the current manifest>` | `200` with `files`: the SHA-256 of each file of the current bundle, the manifest too, as read from the volume now; `null` for one that cannot be read or whose `.gz` holds something else. Another manifest: `409` |
 | `X-Atlas-Report: pusher-status`, JSON `{"failures": n, "since": "…Z" or null, "lastError": one line ≤ 500 or null}` (≤ 4 KiB) | `200`: stored in `pusher-status.json` on the volume; anything else `400`, larger `413` |
 | gzip tar of the bundle, optional `X-Atlas-Generator: <atlas commit>` | `201` stored and current; `200` unchanged if the manifest and generator equal the current ones |
+| gzip tar of a part of it, `X-Atlas-Base` and `X-Atlas-Seq` (next paragraph) | `201`, `200`, `202`, or `409` or `422` with `files` |
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
-| over 128 MiB compressed, 512 MiB unpacked or 4096 files | `413` |
-| not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
+| over 128 MiB compressed (a part: 64 MiB), 512 MiB unpacked or 4096 files | `413` |
+| not a gzip tar, not plain ustar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
 | another upload in progress | `503` |
 | the volume cannot store it | `507` |
 
 A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
-(compressed, decompressed including headers, per file), so a gzip bomb or a large pax header stops at
-the limit.
+(compressed, the files together, each file), so a gzip bomb stops at the limit. **Only plain ustar is taken**
+(`tar --format=ustar`), which is what the pusher writes: a tar with extended headers (pax, GNU) is a `400`, because those may be of
+any size and say anything of the file behind them.
+
+**An upload in parts (8081).** `X-Atlas-Base` is the SHA-256 of the manifest of the server's current bundle (`none` when it has
+none), and `X-Atlas-Seq` the number the new one is to have, `seq` + 1; one without the other is a `400`. So an upload that
+comes late or in the wrong order, or that was made before somebody went back to an older bundle, changes nothing. The tar has the
+new bundle's `manifest.json` first, and then some of the files that are not the same in the current bundle, each whole or as
+`<file>.patch` ([below](#the-patch-of-a-file)); what is the same is not sent. Unpacked, it may have no more bytes than the manifest lists.
+
+| Answer | When |
+|---|---|
+| `201` | every file is there: the bundle is stored and current |
+| `202`, `missing`: names | these files are not there yet. What came stays in `staging/` until the requests that bring the rest, which have the same manifest, generator, base and number. An upload of anything else takes its place, and a start of the server clears it; the answer then names those files again |
+| `200` | the current bundle has this manifest and generator already: nothing changes. This is looked at first, so what comes twice is no conflict |
+| `409`, `files`: name to SHA-256 | the base or the number is not the current one; `files` are those of the bundle that is |
+| `422`, `files` and `missing`: names | `files` did not come out as the manifest says: the file or the patch is wrong, or the file of the current bundle it is made from is damaged. The sender brings them whole |
+
+**Files that are not right on the volume.** With the current manifest as the base and the current `seq` as the number, a part mends:
+its files, checked as always, take the place of those of the same content in every bundle that is kept, and so does the
+manifest. The bundle keeps its id and number; the answer is `200` with `mended`. The pusher does this every hour with what
+`X-Atlas-Compare` shows ([Pusher](#pusher)).
 
 **Sessions (8081).** `PUT /api/sessions` with the same token, not the ledger's: a report of the
 [collector](#collector), published as the topic `sessions`. It is held in memory only, and no answer and no log line
@@ -178,16 +214,51 @@ repeats a value of it: a session's name or a question may tell of a private repo
 | no `Content-Length` or chunked | `411` |
 | over 256 KiB | `413` |
 
-**Volume (`--data`).** `bundles/<id>/` (complete, immutable; `<file>.gz` beside larger files and
-`.atlas-meta.json`), `state.json` (`{"current": id, "previous": [two newest first]}`, replaced by one
-atomic rename) and `staging/` (the upload being unpacked; cleared at start). An upload is unpacked and
-checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`; bundles
-beyond the two previous ones are deleted after the switch. One replica, one upload at a time. The volume
-holds up to four bundles at once (the current one, the two previous ones and the one being unpacked),
-each at its unpacked size plus that of its `.gz` files; an upload that does not fit is a `507`, and the
-server goes on serving the bundle it has. `inbound.sqlite3` (with `-wal` and `-shm` while the server
+**Volume (`--data`).** `bundles/<id>/` (complete; `<file>.gz` beside larger files, made with gzip's fastest level above 1 MiB
+and its default below, and `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [the last current one first],
+"seq": n}`, replaced by one atomic rename) and `staging/` (the upload that is not whole yet; cleared at start). An upload is
+put together and checked in `staging/`, renamed into `bundles/`, then made current by replacing `state.json`. What is the same
+in the current bundle is linked from there with its `.gz`: one file with a name in each bundle, so nothing is ever changed in
+place. Where a link cannot be made the file is copied, which takes more room.
+`seq` goes up by one with every switch, one back to an older bundle too; each bundle's `.atlas-meta.json` has its own as well, so
+that a `state.json` without it, which an older server writes, goes on from the highest of those, and from 0 when none has one.
+
+Kept are the current bundle, the two that were current before it, and the first upload of each of the last two periods of six
+hours (from 0, 6, 12 and 18 o'clock UTC) that have one: with an upload every few minutes the two before are minutes old, and there is still
+one from some hours ago to go back to. The others are deleted after the switch. One replica, one upload at a time. So there are at most
+six bundles on the volume, the one in `staging/` with them ([item 19](#deployment-items): how much that is); an upload that does not
+fit is a `507`, and the server goes on serving the bundle it has. `inbound.sqlite3` (with `-wal` and `-shm` while the server
 runs) is the [run table](#githubs-events). All of it is generated, so a lost volume is a re-push, and a
 backfill of the run table.
+
+### The patch of a file
+
+A merge changes the commit that nearly every element of `core.json` names, and few elements otherwise. So a patch swaps commits,
+copies what is the same after that from the old file, and brings the rest (`atlas_server/patch.py`; made by the pusher, applied by
+the server and, by the numbers instead of the bytes, for a page that has the old file parsed). It is one line of JSON, the head, and then the bytes of
+the new elements:
+
+```text
+{"v": 1, "file": "core.json", "old": [bytes, "<sha256>"], "new": [bytes, "<sha256>"],
+ "swap": [["<old commit>", "<new commit>"], …],
+ "body": {"is": "{", "count": 13, "parts": [
+   ["=", 0, 1, 1, 11], ["+", 0, 2, 0, 96],
+   {"key": "entities", "from": 3, "is": "[", "count": 19548, "parts": [["=", 0, 812, 2193, 1360417], …]}, …]}}
+```
+
+- An element is an item of the file's top-level array or a member of its object. A member whose value is an array or object of more than
+  64 KiB is compared element by element too, one level and no further: it is a part of its own with its `key`, and `from`, which
+  member of the old file its copies come from (`null`: none). `is` says whether it is an array or an object, and `count` how many elements it has.
+- `["=", first, count, start, end]` copies `count` elements of the old file, from the element `first` of the same level on, which are its bytes
+  `start` to `end`. `["+", first, count, start, end]` takes new ones: numbered through the whole patch, and bytes of the text after the head, in
+  order and without a gap. Between two parts stands a comma, and the brackets and keys come from the head.
+- `swap` holds for what is copied, keys too: every place once, all pairs in one pass, so no commit in it is both an old and a new one.
+- Limits: the head 4 MiB, 200,000 segments, 8 MiB for one copy, 16 pairs, and 2^53 - 1 for any number. The server checks every number,
+  and that the parts make as many bytes as the manifest says, before it writes any; then it copies a segment at a time and compares the
+  SHA-256 at the end.
+- A file goes whole instead when the server has none to make it from, when its patch would be more than half of it, when it is not written as
+  `JSON.stringify` writes it, and when a level of it has a key twice, one like a whole number or `__proto__`: an object of JavaScript
+  does not keep those in their place, so a number would mean another element to a page.
 
 ### GitHub's events
 
@@ -975,20 +1046,22 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    deployment is recorded. Renew it before: put the new one in the file and start the agent again, which reads it at its
    start only. Check: `inbound.backfill` in the agent's `status` has the four times of `read` for every public repository, three for a
    private one (no `checks`), and no trouble but the one above. An expired token reads `GitHub refuses the token (401)` under `github`; the webhook and the ledger go on.
-19. **A larger volume.** It holds up to four bundles at once, each at its unpacked size and that of its `.gz` files. At the
-   limits of the new image (128 MiB compressed, 512 MiB unpacked) that is about 2.5 GiB; so 4 GiB, which also has room for the run
-   table (100,000 checks take about 50 MB, an estimate of what koine alone brings in a month; rows go after 30 days) and to
-   spare. How large the bundle is now, from the Mac:
+19. **A larger volume.** It holds up to six bundles at once ([Volume](#server)), each at its unpacked size and that of its `.gz` files,
+   but what is the same in two of them once. Between two updates little but `core.json` and a few shards is new; bundles that went up
+   whole share nothing. At the limit of a bundle (512 MiB unpacked, some 150 MiB in `.gz` files) six that share nothing are about 4 GiB; so
+   5 GiB, which also has room for the run table (100,000 checks take about 50 MB, an estimate of what koine alone brings in a month; rows
+   go after 30 days) and to spare. How large the bundle is now, from the Mac:
 
    ```sh
    python3 -m atlas_pusher --status | python3 -c 'import json, sys; c = json.load(sys.stdin)["current"]; print(*(f"{c[k] / 2**20:.1f} MiB" for k in ("compressedBytes", "bytes")))'
    ```
 
-   The first number is compressed, the second unpacked. On 2026-12-24 they were 26.7 and 100.7, so four bundles take about 0.5 GiB.
-   When to act: at 40 MiB compressed, plan it; before 52 MiB, the image with the new limit (item 1) must be pinned, since the one
-   before it refuses a bundle over 64 MiB. The volume is enlarged with that image, and in any case before four times the sum of the two
-   numbers is over three quarters of it. Too late, an upload is a `507`, and the site stays at its last bundle. Check: `df -h`
-   on the volume in the pod.
+   The first number is that of the `.gz` files, the second unpacked. On 2026-12-26 they were 32 and 112, so six bundles that share nothing
+   take 0.85 GiB. The pusher's log says with every upload how much of the 512 MiB the bundle has and how full the volume's file system
+   is, and has a line of its own (`more than half: …`) when one of the two is over half. When to act: at that line, plan it; the
+   volume is enlarged in any case before six times the sum of the two numbers is over three quarters of it. Too late, an upload is a
+   `507`, and the site stays at its last bundle. A bundle of over 512 MiB is a `413`: the limit is `MAX_UNPACKED` of
+   `atlas_server/bundle.py`, the same for both sides. Check: `df -h` on the volume in the pod.
 20. **The server's memory, by the length of the ledger** (DD-296). The server reads the whole ledger into memory at its start. How
    many events there are, in a clone of koine:
 
@@ -1042,19 +1115,10 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    backfill brings it (items 16 to 18).
 23. **The pusher that stays** (koine/0.4/A00/T02). Its code runs as soon as main has it, from the checkout the launchd
    agent runs; the generator that stays, once the image of a commit with `extractor/serve.ts` is pinned (item 1): until
-   then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. Nothing wakes it yet: it
-   looks by itself every minute, and the ledger agent has no code that calls `<state>/wake.sock` ([Pusher](#pusher)), which
-   is koine/0.4/A00/T03's. The agent will call as another system user: while the Repository volume ignores
-   ownership (item 10) it can; with ownership on, give the agent's group search access down to `<state>`, make `<state>`
-   that group's with mode 0710 (the socket is made with the directory's group, mode 0660). Then check once as the agent's
-   user that a wake is logged:
-
-   ```sh
-   python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); s.sendall(b"koine\n")' <state>/wake.sock
-   tail -n 2 ~/Library/Logs/atlas-pusher.log     # after a change of main: generated in … s from the wake
-   ```
-
-   Without a wake it finds a change within a minute. It has files open on the Repository volume all the time: before the
+   then the pusher runs the one-off command, at most every 10 minutes. The plist needs no change. GitHub's pushes wake it once
+   `GET /api/inbound/wait` is routed (item 17), with the upload token, which it has; the log then says `the server tells of
+   pushes`, and `generated in … s from the wake` after a merge. Until then it says once `the server does not tell of pushes (…)` and why, and a
+   change is found within a minute, as it looks by itself. It has files open on the Repository volume all the time: before the
    volume is ejected, `launchctl bootout gui/$(id -u)/atlas-pusher`.
 
    **What to look at.** Two moments, each read in `~/Library/Logs/atlas-pusher.log`:
@@ -1098,7 +1162,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    2. *For good*: revert the merge on main. The pusher that stays sees that its files changed, ends what it does and starts itself
       anew as the old code, one run each time; nothing is done by hand.
    3. *Only the site's data*: `bootout` as above, then `python3 -m atlas_pusher --activate <id>` (`--status` lists the kept
-      bundles). With the pusher running, it would upload the current one again within ten minutes.
+      bundles). With the pusher running, it would upload the newest one again within ten minutes. A bundle of which a file is
+      damaged is refused, with the file's name, and the current one stays.
 
    The image is not what to go back with: an older one may refuse to start on the events stored since (item 1).
 24. **The collector of the sessions** (koine/0.4/A03/T00). In this order:
@@ -1151,6 +1216,33 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    It runs from this checkout: before the volume that has it is ejected, `launchctl bootout gui/$(id -u)/atlas-sessions`.
    To take it out for good: the same, then remove the plist, the config and its `state` directory; the
    topic says `silent` after 90 seconds. Nothing else needs it.
+25. **The image that takes patches of the bundle** (koine/0.4/A00/T03). The pusher's side runs as soon as main has it (item 23), and
+   uploads whole bundles, ten minutes apart, while the server's answers have no `patch`. Then, in this order:
+
+   1. See by item 19 that the volume has room for six bundles; then pin the image (item 1) of a commit that has `atlas_server/patch.py`.
+      Nothing is converted: the server reads what the older one left on the volume, and the first patches are made from the last whole
+      bundle, which the pusher has kept.
+   2. Look at `~/Library/Logs/atlas-pusher.log`. The first upload after the change of the server's commit says `uploaded: stored …, n files
+      and m patches, … bytes in 1 request`; that is the state to stay in, with some tens or hundreds of kilobytes for a merge. An hour later:
+      `compared: the server has its … files as they were uploaded`, and the same every hour.
+   3. The route of item 17 for `GET /api/inbound/wait`, for the wakes (item 23).
+
+   Not good, though the site stays right: `the server cannot make … of its patch` or `compared: the server's volume did not have …` more
+   than once: something damages files on the volume. `the server's bundle is another than the last one uploaded`, when nobody made another
+   one current and no upload failed just before: somebody else uploads too.
+
+   **How to go back.** Nothing is converted for any of these either:
+
+   1. *At once, without a merge*: `touch <state>/whole`. Every upload is the whole bundle from then on, ten minutes apart. `rm <state>/whole` goes
+      forward again.
+   2. *For good*: revert the merge on main. The pusher starts itself anew as the old code (item 23), which uploads whole bundles; the
+      server takes those as before.
+   3. *The older image*, as long as the ledger has no event it does not know (item 1; otherwise the two above). It reads the volume, keeps the
+      current bundle and the two before it, and the pusher uploads whole bundles to it by itself. When the newer image comes
+      back, `seq` goes on from the highest number a bundle that is still there has; after three whole uploads none has one, and it begins
+      at 0 again. That harms nothing: it only tells the next upload from any other, and is no order of all there were.
+
+   To put the site back to an older bundle, see item 23: the pusher has to be stopped first.
 
 Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Their order: the image (item 1), 19, 16
 (the secret on the server), 15, 14, 16 (the webhook), 17, then the agent installed again with 18 (step 11 of
@@ -1180,16 +1272,37 @@ python3 -m atlas_pusher --dry-run /path/out.tar.gz      # generate and pack; no 
 python3 -m atlas_pusher --bundle ../public/data --dry-run /path/out.tar.gz   # pack an existing bundle
 python3 -m atlas_pusher --bundle ../public/data         # upload an existing bundle (no generator named)
 python3 -m atlas_pusher --status                        # the server's commit, schema and bundles
-python3 -m atlas_pusher --activate <id>                 # make a kept bundle current again
+python3 -m atlas_pusher --activate <id>                 # make a kept bundle current again (stop the one that stays first)
 python3 -m atlas_pusher --force                         # regenerate even if nothing changed
 ```
+
+**What is uploaded** (koine/0.4/A00/T03). The server's current bundle is mostly the one uploaded last, which the pusher keeps in
+`<state>/work/sent/data` (links to the files, no copy). Of each file that is another now it makes the
+[patch](#the-patch-of-a-file) and sends that, or the whole file where there is none, and nothing of the files that are the same. What is
+kept is only used for a patch when its SHA-256 is still that of the upload; otherwise the file goes whole.
+
+- The upload is one request; one that has more than 32 MiB of files and patches (a first upload, or one after the volume was lost)
+  is several, of 32 MiB each at most or of one larger file. The first of several has the manifest alone and so asks what is missing: an
+  upload that broke off goes on where it was. It is the same when the server's bundle is not the one uploaded last.
+- The server's answers (`202`, `409`, `422`, [Server](#server)) say what goes up next, whole. Five answers that bring an
+  upload no further end it, and that is a failure of the update.
+- A server that does not say `patch` gets the whole bundle as one tarball, and so does every server while the file `<state>/whole` is
+  there. When an older image takes the place of a newer one between the question and the upload, it answers `400` or `422`: the pusher
+  asks it again and uploads the whole bundle, which is no failure.
+- The log has one line for each upload: `uploaded: stored <id> (casxi-build <commit>, 169 files, 117500000 bytes, 1 files and 6 patches,
+  160000 bytes in 1 request; 22% of the size a bundle may have, the volume 31% full)`, and one more when one of the two shares is over
+  half ([item 19](#deployment-items)).
 
 **The pusher that stays** (`atlas_pusher/resident.py`; koine/0.4/A00/T02) is what launchd starts. It does what one run does,
 below, again and again, with these differences:
 
 - It looks at koine's `main` and `ledger` every minute, and at the other repositories and the server's commit every 10
-  minutes; it fetches only the repositories that changed. A connection to the Unix socket `<state>/wake.sock` wakes it, and
-  it fetches at once. Nothing connects yet: the ledger agent is to (koine/0.4/A00/T03). What the caller writes, if
+  minutes; it fetches only the repositories that changed. A push that GitHub told the server of wakes it, and it fetches that repository
+  at once: it waits for them at `GET /api/inbound/wait` ([GitHub's events](#githubs-events)) with the upload token, for 50 seconds a
+  request, in a thread of its own. It follows no redirect, as the token would go along. While the path is not open (a redirect to the
+  login or its page, `401`, `403`, `404`, no connection) it tries again after 5 seconds, then twice as long each time, 300 at most; the log says
+  once that the path is not open, and once that it is. That is no failure: the looks go on.
+- A connection to the Unix socket `<state>/wake.sock` wakes it too. What the caller writes, if
   anything, is the repository that changed (`koine`, `krepi`, …; at most 256 bytes); anything else counts as koine, and no
   answer is given. Several wakes while it is busy are one.
 - When the generator's checkout has `extractor/serve.ts` ([../README.md](../README.md#sessions)), that process stays too and
@@ -1197,14 +1310,18 @@ below, again and again, with these differences:
   the commit checked out, and a new one started; and a new one reads everything as soon as a mirror was removed or cloned
   anew, by a run by hand too (`<state>/mirrors-id` is then another), as the old one has the removed mirror open and finds no
   object in it. A checkout without the file is run as in one run, at most every 10 minutes.
-- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest: of several, the last.
+- A bundle is made for every change and uploaded 10 minutes after the last upload at the earliest, or as many seconds after it as the
+  server says (`patch.every`) when that was no whole bundle: of several, the last.
   While main keeps moving it does not wait for a pause: each turn makes the update first and then uploads what is due, the
   bundle made before when the update failed. So the next upload comes at most some 10 minutes and the time of one update
   after the last, and after an update of more than a minute also the time the lock is then left free (next item). One that
   waits is uploaded at once before a generator reads everything, unless that is because the last one failed or took too much
   memory. Before the upload it is checked as below. After a start everything is read once; nothing is uploaded when the site
   has it.
-- `<state>/lock` is held only while it fetches, generates or uploads, not while it waits or the ledger is reviewed, and then
+- Every hour it has the server read the files of its bundle from the volume again (`X-Atlas-Compare`) and compares the answer with
+  what it uploaded last. The same: one line in the log and nothing is sent. Otherwise the files that are not right go up again, whole, and the
+  server puts them in place in every bundle it keeps. A run with `--once` does not compare.
+- `<state>/lock` is held only while it fetches, generates, uploads or compares, not while it waits or the ledger is reviewed, and then
   left free for 5 seconds, or, after more than a minute, for as long as it was held, at most 10 minutes; and for 10 minutes
   when it was never free that long in the last half hour. So a run by hand, or what brings this checkout forward every five
   minutes, gets it in between, after an extraction of hours too. The checkout may go forward while an update or a review
@@ -1220,7 +1337,7 @@ below, again and again, with these differences:
 - The generator holds about 1 GB between two bundles, and stays however long nothing changes. While memory is short an update
   takes minutes, as that is read back from the swap: it has the extractor's time limit (three hours), what changes
   meanwhile is one update after it, and the log says how long it took and how short memory was. The pusher itself holds some
-  40 MB, and 0.25 GB for the seconds in which it checks the bundle of an upload (read on the shared Mac).
+  40 MB, and 0.35 GB for the seconds in which it compares `core.json` with the last one (read on the shared Mac).
 - The generator has two limits besides that of its heap (2,304 MB, at which it ends itself). *At its peak*: 2.5 GB are usual
   for reading everything (the one-off command takes up to 2.8); above 3 GB (`PEAK`) the bundle is used, and the generator is
   stopped and logged with what it took. That counts as a failure of it (next item), not of the update; the next bundle is
@@ -1280,9 +1397,9 @@ bundle; and, if nothing changed, generates nothing (one uploaded with `--bundle`
 clones (removing the mirror of a repository it no longer reads, such as kyma after its deletion),
 checks out the server's commit in its own atlas clone (running `npm ci` when the lockfile changes),
 runs the extractor there with `CASXI_REPOS` set to the mirrors, puts the bundle, once whole, in the place of the last one,
-checks it as the server will plus a full JSON parse and the
-mirrored heads, packs a deterministic tar.gz (manifest first, then sorted; times, owners and modes
-fixed) and uploads it. Then the ledger is reviewed when that is due (below). A failure changes nothing
+checks it as the server will, that every file is JSON and that its heads are the mirrors' (a file that is the same as in the
+last upload was checked then, and is not read again), and uploads what changed (above; a whole bundle as a deterministic tar.gz: manifest
+first, then sorted; times, owners and modes fixed). Then the ledger is reviewed when that is due (below). A failure changes nothing
 on the server and is retried by the next run.
 Each command it waits on (git, npm, the extractor and the review) runs in a process group of its
 own, and at its time limit the whole group is killed (SIGKILL), so no process the command started
@@ -1297,7 +1414,8 @@ stops and continues the pusher only, not the command it waits on, and a pusher k
 running. A git that is killed so leaves its lock (`.git/index.lock` and the like), at which every later one fails: before
 it fetches or checks out, a run takes the locks of 15 minutes and more out of its own checkout and mirrors, and logs
 `took away …` for each (koine DD-569). Until one is that old the runs fail, so after a stop the site can wait for two or
-three runs.
+three runs. A clone that is killed leaves nothing in the way: a repository is cloned to `<state>/clone` and then moved to its
+place, and the next clone begins by removing what is there (koine DD-570).
 
 **The periodic review of the ledger** (koine/0.3/A05/T01 D4, OD-D279 question 4;
 [../README.md](../README.md#periodic-review)) takes from 20 minutes to its time limit of an hour, and
@@ -1340,10 +1458,10 @@ stays goes on with every change meanwhile, and does not hold the lock for the re
   the moment in which the next takes its place), `work/last/data/` the one before it and `work/next/data/` the one being
   made (the files of the three may be links to one another: none is changed in place). A copy of `work/data/` may be of two
   bundles, as the next takes its place within a minute or so while main and the ledger move: compare its `manifest.json`
-  with the one there after the copy, and copy again when they differ. Also
-  `bundles/*.tar.gz` the last three uploads, `last-push.json` (the last upload: the heads, the
-  generator, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
-  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `one-run`, `mirrors-id` and `generator.log` (above); after a
+  with the one there after the copy, and copy again when they differ. `work/sent/data/` is the last upload (above). Also
+  `bundles/*.tar.gz` the last three uploads of a whole bundle, `last-push.json` (the last upload: the heads, the
+  generator, the server's `seq`, and the commit of `ledger` and the SHA-256 of the review result it was generated with),
+  `review/` (above), `lock`, `resident.lock`, `review.lock`, `wake.sock`, `one-run`, `whole`, `mirrors-id` and `generator.log` (above); after a
   failed automatic run `failures.json` (the count in a row, the first failure's time, the error line, also reported to
   the server) and `last-failure.log` (the failing command's whole output). The log line names the
   error line above the output's last five lines. The next successful run reports zero and removes
@@ -1492,7 +1610,9 @@ python3 pgtemp.py stop --dir <that directory>
 Bundle rules (member types and paths, manifest hashes, limits, the schema and its agreement with the
 TypeScript contract), the pages and the upload (outpost header, headers, gzip, ETag, history fallback, token
 checks, refusals that keep the served bundle, atomic switching under concurrent reads, retention,
-re-activation, restart), the live endpoint (a load, a wait ended by an event or a topic, the range of events
+re-activation, restart), the uploads in parts (what a patch makes, by its bytes and by its numbers, on 200 random changes; each number of a
+patch's head that is not right; the order and the number of uploads; parts that come twice, late or not at all; a switch
+that stops at any step; files damaged on the volume; what the pages get by a file's SHA-256), the live endpoint (a load, a wait ended by an event or a topic, the range of events
 kept, a restart, a ledger that cannot be read, a page that leaves, a server that stops), GitHub's events
 (signatures and refusals, the four kinds of row by delivery and by backfill, which version stays, whose a
 row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of too many),
@@ -1501,8 +1621,8 @@ fork, when the checks changed last and what ended in the last day, a table that 
 many changes at once, a silence and the contact that ends it, the stop), the pusher (deterministic tarball, refusal of
 invalid bundles, the volume check, the token sources, change detection and mirror isolation against local
 git remotes and a local server, dry runs, the lock, the killing of a command's process group at its time
-limit and on a stop signal, and the pusher that stays, on a clock its waits move; with the real generator it
-is tested in `../tests/session/resident.test.ts`), and the ledger's store (the table and its checks at start,
+limit and on a stop signal, what it uploads and to which server, and the pusher that stays, on a clock its waits move; with the real
+generator it is tested in `../tests/session/resident.test.ts`), and the ledger's store (the table and its checks at start,
 the single writer, a rebuild request as one transaction, a commit whose outcome is unknown, a store behind or
 ahead, a lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.
@@ -1512,6 +1632,18 @@ The sessions have four files: `test_sessions_server.py` (the 42 fields, every re
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
 of the first two.
+
+**Two measurements** of the uploads run by hand, and on a pull request that changes the format, the store, how the pusher uploads or one of them, in
+`.github/workflows/upload.yml`; neither is a required check, and what each does is in the head of its file:
+
+- `measure_upload.py`: the server in its image with half a processor and 512 MiB gets a made-up bundle three times as large as the real one of
+  2026-12-26, then patches of nearly half of `core.json` and `backlinks.json`, then reads it all again. It fails when a step takes 100 MiB more
+  than the idle server.
+- `measure_page.py`: the real generator, pusher and server, and one page of a plan changed: a sentence, and a line put at the start of each of
+  the two largest (`../ci/page-cases.ts`). It prints what each file of the upload takes and fails when one update has more than 1 MiB in its
+  requests. The largest page is a retired one whose text is held to a SHA-256, so the generator writes the bundle and exits 1 with
+  `ledger-retired`: the measurement lets that one error pass and prints it, as the case takes the largest pages whatever they are. The
+  pusher does not.
 
 ## The site's side
 
