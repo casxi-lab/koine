@@ -17,3 +17,18 @@ O-15	2	desktop/calc/tests/history.rs	keys_of_an_entry_do_the_same_in_one_round_a
 S-01	2	desktop/kosmo/tests/scripts/history-reuse.script	全文，期望的记录在 tests/data
 S-02	2	desktop/kosmo/tests/scripts/history-undo.script	全文，期望的记录在 tests/data
 S-03	2	desktop/kosmo/tests/history_call_relations.rs	全文
+O-15	3	desktop/calc/tests/history.rs	keys_of_an_entry_do_the_same_in_one_round_as_in_rounds_of_their_own（以这一行为准：每步断言至少 3 条、没有活着的作业、提交被接受；另加 Ctrl+]、Ctrl+[ 后接 Enter）、keys_that_edit_or_move_the_focus_do_the_same_in_one_round
+C-01	3	desktop/calc/src/app/tests.rs	what_works_while_a_job_runs_is_what_the_table_says；tests/focus_nav.rs：the_documentation_has_the_table_of_what_works_while_a_job_runs
+C-02	3	desktop/calc/src/app/tests.rs	cancel_asks_every_job_of_the_latest_submission_to_end
+C-03	3	desktop/calc/src/app/tests.rs	cancel_ends_a_back_computation_and_those_that_wait_when_the_latest_submission_has_ended
+C-04	3	desktop/calc/src/app/tests.rs	cancel_ends_the_newest_of_the_older_submissions_last
+RD-38	3	desktop/calc/tests/history.rs	the_command_palette_acts_on_the_entry_that_stays_selected_below_it、the_command_palette_leaves_an_entry_only_with_a_command_of_the_line；tests/palette.rs：calculator_palette_inclusion_exclusion_tie_break_target_dispatch_and_appearance_commands；app/clipboard_tests.rs：enter_in_a_palette_that_has_just_opened_removes_nothing
+A-01	3	desktop/calc/tests/history.rs	assistive_technology_learns_what_every_entry_is_and_where；entry.rs：what_was_asked_and_its_outcome_each_have_a_share_of_the_line
+A-02	3	desktop/calc/tests/history.rs	夹具 settle 每个键之后核对选中与焦点，每个用例都经过它；every_entry_can_be_selected_and_up_goes_back_to_the_line_as_it_was
+A-03	3	desktop/kosmo/tests/structured_results.rs	a_result_and_a_calculation_of_the_history_are_used_again、a_cleared_history_and_a_deleted_entry_come_back（夹具 shell_support 的 take_tree 查每一步的树）
+A-04	3	framework/ui/src/l10n.rs	builtin_catalogs_validate_and_format_all_messages、pseudo_localization_covers_all_messages_with_expansion_and_zero_missing_glyphs
+W-01	3	framework/math-controls/tests/text_edges.rs	a_line_of_text_is_whole_in_a_box_of_its_width_at_every_font_size
+W-02	3	framework/math-controls/tests/text_edges.rs	a_clip_at_the_box_would_dim_the_last_glyph
+W-03	3	framework/math-controls/tests/text_edges.rs	a_text_that_does_not_fit_is_cut_at_its_box
+W-04	3	framework/math-controls/tests/text_edges.rs	the_pixels_behind_the_box_are_drawn_again_alone；framework/ui/src/paint/tests.rs：the_end_of_a_text_is_drawn_when_only_what_is_behind_its_box_is_damaged
+W-05	3	framework/text/tests/coverage.rs	no_glyph_reaches_half_an_em_beyond_its_advance

@@ -1,0 +1,43 @@
+file	pictures	pixels	largest	text
+framework/controls/tests/golden/dialog-app.px	1	4	9	对话框的一行“Clear current line?”
+framework/controls/tests/golden/dialog-system.px	1	4	10	对话框的一行“… session now?”
+framework/controls/tests/golden/fixed-box.px	1	3	20	“History”
+framework/controls/tests/golden/flex.px	1	3	20	“History”
+framework/controls/tests/golden/grid.px	1	2	1	“3”与“2*3”
+framework/controls/tests/golden/group-box.px	1	1	13	“Exact”
+framework/controls/tests/golden/separator.px	1	5	35	“Input”与“Result”
+framework/ui/tests/golden/surface-lost-rebuild.px	1	1	5	“Result”
+framework/ui/tests/golden/tokens-double.px	1	1	20	“Result”
+framework/ui/tests/golden/tokens-high-contrast.px	1	1	5	“Result”
+framework/ui/tests/golden/tokens.px	1	1	5	“Result”
+desktop/calc/tests/data/cancel-server.pixels	2	3	2	历史里的操作名“Differentiate x”
+desktop/calc/tests/data/late-server.pixels	3	7	9	历史里的操作名“Differentiate x”与“pending”
+desktop/kosmo/tests/data/calc-clipboard-cross-client.pixels	4	8	8	状态栏一行的末字，“… gen=4”“… gen=7”与“… gen=8”
+desktop/kosmo/tests/data/calc-clipboard-restart-and-cut.pixels	1	1	3	状态栏一行的末字，“… gen=4”
+desktop/kosmo/tests/data/calc-context-menu-exec.pixels	2	28	14	菜单里的原因“No calculation is running”与“Nothing to redo”
+desktop/kosmo/tests/data/calc-modal-dialog-trap-return.pixels	3	3	4	对话框的一行“… expression 1+2?”
+desktop/kosmo/tests/data/calc-submenu-exec.pixels	2	16	14	菜单里的原因“No calculation is running”与“Nothing to redo”；历史里的操作名“Differentiate x”
+desktop/kosmo/tests/data/history-reuse.pixels	5	5	2	历史里的操作名“Differentiate x”
+desktop/kosmo/tests/data/history-undo.pixels	1	11	3	菜单里的快捷键“Ctrl+Shift+Backspace”
+desktop/kosmo/tests/data/long-expand.pixels	2	2	7	历史里的操作名“Expand in x”
+desktop/kosmo/tests/data/menu-closes-on-focus-gen-change.pixels	1	13	14	菜单里的原因“No calculation is running”
+desktop/kosmo/tests/data/reconnect-mid-job-and-multi-kill.pixels	2	2	9	历史里的“pending”
+desktop/kosmo/tests/data/shell-overlay-focus-isolation.pixels	1	1	4	对话框的一行“… expression 1+2?”
+desktop/kosmo/tests/data/shell-palette-add-remove-output.pixels	1	5	8	状态栏一行的末字，“… gen=7”
+desktop/kosmo/tests/data/shell-palette-appearance.pixels	1	2	7	状态栏一行的末字，“… gen=7”（高对比、大字号）
+desktop/kosmo/tests/data/shell-palette-output-limit-and-migration.pixels	2	6	4	状态栏一行的末字，“… gen=16”与“… gen=19”
+desktop/kosmo/tests/data/shell-palette-server-focus.pixels	1	2	12	状态栏一行的末字，“… gen=5”
+desktop/kosmo/tests/data/solve-inequality.pixels	2	16	14	菜单里的原因“No calculation is running”与“Nothing to redo”；历史里的操作名“Solve Inequality in x”
+desktop/kosmo/tests/data/structured-condition.pixels	1	15	14	菜单里的原因“No calculation is running”与“Nothing to redo”
+desktop/kosmo/tests/data/structured-error.pixels	2	16	14	菜单里的原因“No calculation is running”与“Nothing to redo”；历史里的操作名“Find Roots in x”
+desktop/kosmo/tests/data/structured-factorization.pixels	2	16	14	菜单里的原因“No calculation is running”与“Nothing to redo”；历史里的操作名“Factor in x”
+desktop/kosmo/tests/data/structured-roots.pixels	2	16	14	菜单里的原因“No calculation is running”与“Nothing to redo”；历史里的操作名“Find Roots in x”
+desktop/kosmo/tests/data/stuck-shell-degraded-stop-switch.pixels	3	3	9	历史里的“pending”
+desktop/kosmo/tests/data/trusted-reserved-isolation.pixels	1	3	2	状态栏一行的末字，“… gen=2”
+desktop/kosmo/tests/data/two-dimensional-error.pixels	2	4	4	输入行下面的错误“… compares two values”
+desktop/shell/tests/data/first-screen-launch.pixels	1	2	6	状态栏一行的末字，“… ready”
+desktop/shell/tests/data/lifecycle-transitions.pixels	1	2	13	状态栏一行的末字，“… exited app1 | ready”
+desktop/shell/tests/data/multi-app-switch.pixels	2	3	2	状态栏一行的末字，“… gen=2”与“… gen=3”
+desktop/shell/tests/data/status-area-updates.pixels	2	4	6	状态栏一行的末字，“… ready”与“… pwr=--”
+desktop/calc/tests/data/cancel.record	-	-	-	历史里的操作名“Differentiate x”与写明取消的一行，裁剪变宽，共 5 行；画面的摘要 2 行随 cancel-server.pixels 变
+desktop/calc/tests/data/late.record	-	-	-	历史里的操作名“Differentiate x”与“pending”，裁剪变宽，共 7 行；画面的摘要 3 行随 late-server.pixels 变
