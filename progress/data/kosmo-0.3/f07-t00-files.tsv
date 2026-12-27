@@ -1,0 +1,119 @@
+path	prs	change
+framework/math-kalyx/tests/replay.rs	1;2	PR 1：两份语料同一套重放；五个测试改名或新加；PR 2：两份语料对 0.3.0 重放；差异条数的断言
+framework/math-kalyx/tests/data/replay-0.2.0.tsv	1	PR 1：新文件：第二份语料
+framework/math-kalyx/tests/data/replay-0.2.0-differences.tsv	1;2	PR 1：新文件：它的差异表，只有表头；PR 2：第二份语料对 0.3.0 的差异填进来
+framework/math-kalyx/tests/data/README.md	1;2	PR 1：第二份语料的一节；PR 2：r02.tsv 与 long-value.txt 的出处换成 0.3.0；两份语料的差异表说明
+docs/features/math/formula-conversion.md	1;2;3	PR 1：第 12 条的测试名与第二份语料；PR 2：版本字样 22 处；适用版本一行；Limits 一节照 0.3.0 重核；0.1.0 与 0.2.0 的比较改成历史句；PR 3：对照表的 14 项；行、值、错误三张表
+CONTRIBUTING.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：只在集成测试的说明写了现有数目时改
+desktop/Cargo.lock	2	PR 2：随清单重生成：kalyx 0.3.0、sha2 一组、本仓库各包版本
+desktop/allowlist.toml	2	PR 2：kalyx 版本；sha2 一组的放行项
+desktop/calc/src/app.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+desktop/calc/tests/resubmitted_line.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+desktop/calc/tests/support/mod.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+desktop/kosmo/tests/typed_functions.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+docs/architecture.md	2;3	PR 2：版本字样 9 处；42 至 46 行“要更晚的版本”的说法；PR 3：解析器与起始符号的说明；组件表
+docs/features/desktop/calculator.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：能键入的新写法
+docs/features/desktop/line-mode-terminal.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：作用域的写法与提交行
+docs/features/framework/job-layer.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（7 处）；PR 3：新操作与操作数角色
+docs/features/framework/resubmitted-input.md	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（6 处）
+docs/features/framework/scratchpad.md	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（7 处）
+docs/features/math/one-line-editing.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）；PR 3：新文法、头表、空位、无效种类、字符数；先于参照解析写好
+docs/features/math/presentation-tree.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：集合与作用域的呈现
+docs/scope.md	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：新增的能力
+framework/Cargo.lock	2	PR 2：随清单重生成：kalyx 0.3.0、sha2 一组、本仓库各包版本
+framework/Cargo.toml	2	PR 2：kalyx 锁 =0.3.0；工作区版本号与内部依赖改 0.3.0
+framework/allowlist.toml	2	PR 2：kalyx 版本；sha2 一组 9 个包的 crates 加 kosmo-math-kalyx
+framework/jobs/src/request.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）；PR 3：一次加完本里程碑要用的操作
+framework/jobs/src/stub.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/math-kalyx/Cargo.toml	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/math-kalyx/src/conversion.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）；PR 3：新写法转成 kalyx 的线性文本；新起始符号
+framework/math-kalyx/src/lib.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）；PR 3：导出与说明
+framework/math-kalyx/src/output.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）；PR 3：行栏数改由值种类定；读 committed；第 5 栏核对；球类尾栏
+framework/math-kalyx/src/read_back.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）；PR 3：集合与作用域的读回；23 与 16 的数
+framework/math-kalyx/src/read_back/tests.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：读回的用例
+framework/math-kalyx/src/request_lines.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：scope 等操作数角色与它们的起始符号
+framework/math-kalyx/src/runner.rs	2;3	PR 2：版本字样；接口有变时跟着改；PR 3：新操作的请求；上下文版本换算（若定在 runner）
+framework/math-kalyx/src/span.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/math-kalyx/tests/bounded_display.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）
+framework/math-kalyx/tests/complete_inputs.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/math-kalyx/tests/derivative_by_structure.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/math-kalyx/tests/displayed_errors.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）；PR 3：StaleEnvironment 的显示
+framework/math-kalyx/tests/displayed_states.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）；PR 3：未收敛的近似显示为状态
+framework/math-kalyx/tests/displayed_values.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/math-kalyx/tests/error_spans.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/math-kalyx/tests/output_lines.rs	2;3	PR 2：版本字样 6 处；先保证旧行种类照 0.3.0 读得对；PR 3：KINDS 改 8 种形状；值种类与错误种类的数；文档表逐行相等加错误种类
+framework/math-kalyx/tests/presented_results.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/math-kalyx/tests/random_lines.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（5 处）
+framework/math-kalyx/tests/read_back.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）；PR 3：新值种类的读回
+framework/math-kalyx/tests/support/mod.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）；PR 3：共用生成器的模块声明
+framework/math-kalyx/tests/support/values.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（4 处）
+framework/math-kalyx/tests/template_lines.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/math-kalyx/tests/typed_lines.rs	2;3	PR 2：CHECKED_VERSION 改 0.3.0，头表重核；PR 3：生成器移到 support 后改引用；构造头进头表
+framework/math-model/src/display.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（3 处）；PR 3：LineKind 加 committed；ErrorKind 加 4 种；提交行的内容
+framework/math-model/src/display/value_kind.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）；PR 3：ValueKind 加 6 种起，数照标签；各自的起始符号
+framework/math-model/src/lib.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：导出新类型
+framework/math-model/src/parse.rs	2;3	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）；PR 3：列表、元组、记录、映射、作用域的解析；新起始符号；新的空位与无效种类
+framework/math-model/src/parse/heads.rs	2;3	PR 2：版本字样；头表照 0.3.0 重核，有新函数就加行；PR 3：list、tuple、record、map 等构造头
+framework/math-model/src/version.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/scratchpad/src/lib.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/scratchpad/src/scratchpad.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/scratchpad/tests/resubmitted_input.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+framework/scratchpad/tests/support/mod.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（2 处）
+framework/scratchpad/tests/with_kalyx.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+layout.toml	2	PR 2：kosmo-math-kalyx 的外部依赖 kalyx 改 =0.3.0
+xtask/src/layout/platform.rs	2	PR 2：把写作现状的 kalyx 0.2.0 改成 0.3.0（1 处）
+desktop/Cargo.toml	2	PR 2：工作区版本号与内部依赖改 0.3.0
+display/Cargo.toml	2	PR 2：工作区版本号改 0.3.0
+display/Cargo.lock	2	PR 2：随版本号重生成
+README.md	2	PR 2：写着 0.3.0-dev.1 的地方；写不写随 PR 内核对
+framework/math-kalyx/tests/data/replay-0.1.0-differences.tsv	2	PR 2：差异登记照 0.3.0 更新
+framework/math-kalyx/tests/data/r02.tsv	2	PR 2：换成 0.3.0 包里的文件；main 与 0.2.0 逐字节相同，多半不变
+framework/math-kalyx/tests/data/long-value.txt	2	PR 2：照 README 的命令用 0.3.0 重写；多半不变
+framework/math-model/src/buffer.rs	3	PR 3：字符集 77 加方括号、花括号、冒号到 82
+framework/math-model/src/buffer/tests.rs	3	PR 3：字符集的数与测试名改 82
+framework/math-model/src/linear_text.rs	3	PR 3：新记号；空位与无效种类的写法
+framework/math-model/src/linear_text/brackets.rs	3	PR 3：方括号与花括号的配对
+framework/math-model/src/parse/tests.rs	3	PR 3：新写法的用例
+framework/math-model/src/tree.rs	3	PR 3：Start 加字面量与作用域；操作树加集合的节点
+framework/math-model/src/tree/tests.rs	3	PR 3：新节点的用例
+framework/math-model/src/display/tests.rs	3	PR 3：新种类与提交行的用例
+framework/math-model/src/presentation/from_tree.rs	3	PR 3：集合与作用域的呈现
+framework/math-model/src/presentation/from_tree/tests.rs	3	PR 3：集合呈现的用例
+framework/math-model/src/presentation/edit.rs	3	PR 3：新空位与括号的呈现
+framework/math-model/src/presentation/result.rs	3	PR 3：新值种类的呈现；提交行；字符串只显示
+framework/math-model/src/presentation/result/tests.rs	3	PR 3：新值种类的用例
+framework/math-model/tests/support/reference.rs	3	PR 3：参照解析照公开页扩：方括号、花括号、冒号、新起始符号；由没看过解析器的代理写
+framework/math-model/tests/bounded_lines.rs	3	PR 3：穷举若并进来就改这里；否则只随参照解析的接口改
+framework/math-model/tests/tokens.rs	3	PR 3：新记号
+framework/math-model/tests/incomplete_inputs.rs	3	PR 3：新空位
+framework/math-model/tests/operation_trees.rs	3	PR 3：集合与作用域的树
+framework/math-model/tests/data/operation-trees.tsv	3	PR 3：新写法的行
+framework/math-model/tests/random_sequences.rs	3	PR 3：字符集变大后的随机序列
+framework/math-kalyx/src/conversion/tests.rs	3	PR 3：新写法转换的用例
+framework/math-kalyx/src/request_lines/tests.rs	3	PR 3：作用域操作数的用例
+framework/math-kalyx/src/output/tests.rs	3	PR 3：committed 多 1、少 1、版本换算、第 5 栏的用例
+framework/math-kalyx/src/runner/tests.rs	3	PR 3：新操作与换算的用例
+framework/math-kalyx/tests/job_requests.rs	3	PR 3：新操作与操作数
+framework/jobs/src/report.rs	3	PR 3：只在报告另带会话版本，或“原字节”的说明要改时改
+framework/math-controls/src/result.rs	3	PR 3：4 个新错误种类的解释
+framework/math-controls/src/formula.rs	3	PR 3：新无效种类的标记，若加了种类
+framework/math-controls/tests/result_view.rs	3	PR 3：新错误解释的用例
+framework/math-controls/tests/two_dimensional_input.rs	3	PR 3：字符集 82
+framework/ui/src/l10n.rs	3	PR 3：新错误解释的消息编号，4 条或 1 条
+framework/ui/assets/l10n/en.msg	3	PR 3：英文消息
+framework/ui/assets/l10n/de.msg	3	PR 3：德文消息
+framework/text/tests/data/interface-strings.txt	3	PR 3：随消息更新字形清单
+framework/scratchpad/src/reuse.rs	3	PR 3：新值种类能不能取用；多半只是编译要求
+framework/sdk/src/lib.rs	3	PR 3：新公开类型的导出
+desktop/kosmo/src/command.rs	3	PR 3：:ask 与 :fexpr 带作用域
+desktop/kosmo/src/terminal.rs	3	PR 3：新命令写法的接入
+desktop/kosmo/src/output.rs	3	PR 3：新空位与无效种类的名字；提交行
+desktop/kosmo/tests/terminal.rs	3	PR 3：字符集 82；作用域命令的用例
+docs/features/math/two-dimensional-editing.md	3	PR 3：新字符的键入
+docs/features/framework/controls.md	3	PR 3：新错误解释
+docs/features/framework/localization.md	3	PR 3：新消息
+docs/requirements/typed-values.md	3	PR 3：字符数、值种类数、测试名
+xtask/std-paths.toml	3	PR 3：只在用到新的 std 路径时改
+framework/math-model/tests/bracket_lines.rs	3	PR 3：新文件：37,448 条与参照解析逐条比；文件名是建议
+framework/math-kalyx/tests/collection_lines.rs	3	PR 3：新文件：10,000 条不报 Syntax；转换与读回；文件名是建议
+framework/math-kalyx/tests/support/lines.rs	3	PR 3：新文件：从 typed_lines.rs 移出的行生成器；文件名是建议
