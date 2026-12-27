@@ -1663,6 +1663,9 @@ Playwright's Chromium, and clones the repositories into `--work`; what it leaves
 heavy.sh python3 measure_site.py --work <new directory on the volume> --out <rows.tsv> --seed 1
 ```
 
+A manual run of `.github/workflows/upload.yml` replays the last five merges too, on a runner of GitHub's and of the public repositories
+alone: for a look at the parts of the way, not for the criterion.
+
 ## The site's side
 
 The site recognises references (findings, owner decisions, PRs and commits named in the text) by
