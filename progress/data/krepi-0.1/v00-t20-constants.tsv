@@ -120,3 +120,4 @@ CN118	STEP_MARGIN	formal/canary.rs	116	门	不动	第 7 组 金丝雀的参数�
 CN119	EVERY_ROW	formal/canary.rs	121	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
 CN120	REMOVAL	formal/canary.rs	124	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
 CN121	测试夹具里的 Krepi 名字与变量名	formal/ 各文件的测试与 formal/fixtures/	全部	门	不动	第 8 组 测试夹具：夹具工程自己的名字，随门的测试
+CN122	--write 的帮助文字	formal/inventory.rs	572	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变；开工时漏列，批 2 补
