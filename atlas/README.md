@@ -5045,12 +5045,16 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   confirmation shows that one. It does not follow the ledger while it is open; that the task or the question has
   changed since is said. Control characters and other invisible ones are shown as their code points.
 - **Nobody signs in vain.** Without the topic `commands` the page does not ask for the list and offers nothing. While the
-  verifier is not there, is stopped or has no passkey, while the page is cut off or an older one, it says why.
+  verifier is not there, is stopped or has no passkey, while the page is cut off or an older one, it says why. A
+  withdrawal alone can be signed while the verifier is silent or stopped, when the server takes it, and after a start of the
+  server before the verifier has asked: with the passkeys this browser read last, and kept here until the server takes it.
 - **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser until the server's list has a
   result for it. One that is not in the list is sent again, the same bytes, so it stays one command. An advance is not
   sent after its 5 minutes; an answer and a withdrawal are. An expired login is said, with the link; the page does not leave by itself.
+- **What is not delivered can be stopped.** Where that is certain (the login had expired, the site took none, the queue was full)
+  不发了 forgets it. Where nobody knows, it is taken back as any other, and from then on it is not sent again itself.
 - **Taken back is what the Mac says is.** Until then the row says 撤销还没有送到. An answer can be taken back until it
-  reaches the Mac: whichever of the two is there first counts.
+  reaches the Mac: whichever of the two is there first counts, and a withdrawal that was second says 没有撤成.
 - **A passkey** is registered under the internal name alone. The page gives one line to copy to the Mac, and
   apart from it the fingerprint, to be typed there by hand: that is the owner's own look at the two being the same.
 

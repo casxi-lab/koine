@@ -6,7 +6,7 @@
 // Screenshots: <output folder>/screens/commands-<what>-<size>-<theme>.png.
 
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { readCommand, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
@@ -71,6 +71,10 @@ class Commands {
   questions: Question[] = [QUESTION];
   gets = 0;
   next?: 'login' | 'lost';
+  /** What it says of itself; closed, it takes a withdrawal or nothing. */
+  is: { open: boolean; why?: string; withdraw?: true } = { open: true };
+  /** No answer comes to a command of this kind, and it does not arrive. */
+  swallows?: Command['kind'];
   readonly got: { command: Command; brief?: string }[] = [];
   private readonly key: Awaited<ReturnType<typeof passkey>>;
 
@@ -83,7 +87,7 @@ class Commands {
       const request = route.request();
       if (request.method() === 'GET') {
         this.gets++;
-        return route.fulfill({ json: { open: true, keys: [this.key.id], questions: this.questions, commands: this.rows } });
+        return route.fulfill({ json: { ...this.is, keys: this.is.why === 'unknown' ? [] : [this.key.id], questions: this.questions, commands: this.rows } });
       }
       const how = this.next;
       this.next = undefined;
@@ -97,6 +101,8 @@ class Commands {
       expect(JSON.parse(client.toString())).toMatchObject({ type: 'webauthn.get', challenge: sha(text).toString('base64url'), origin: new URL(page.url()).origin });
       expect(data[32] & 5).toBe(5);
       expect(verify('sha256', Buffer.concat([data, sha(client)]), this.key.key, b64(assertion.signature))).toBe(true);
+      if (command.kind === this.swallows) return route.abort();
+      if (!this.is.open && !(this.is.withdraw && command.kind === 'withdraw')) return route.fulfill({ status: 503, json: { error: 'no command is taken now', why: this.is.why } });
       this.got.push({ command, brief });
       const row = { number: `cmd-${command.at.replace(/[-:]/g, '')}-${digest.slice(0, 8)}`, digest, command: text, received: command.at };
       if (!this.rows.some(r => r.digest === digest)) this.rows.unshift(row);
@@ -104,7 +110,7 @@ class Commands {
     });
   }
 
-  topic = (): CommandsTopic => ({ open: true, waiting: this.rows.filter(r => !r.status).length, recent: this.rows.slice(0, 5).map(r => [r.number, r.status ?? null]) });
+  topic = (more: Partial<CommandsTopic> = {}): CommandsTopic => ({ ...this.is, ...more, waiting: this.rows.filter(r => !r.status).length, recent: this.rows.slice(0, 5).map(r => [r.number, r.status ?? null]) });
 }
 
 /** The page over a ledger in which the task's second batch can be opened, with a registered passkey. */
@@ -252,6 +258,93 @@ test('case 53: while nothing can be signed the page says why, and without the to
   await expect(confirmation(page)).toContainText('Mac 停收了命令，现在不能签');
 });
 
+/** An answer to the question, signed and sent. */
+async function answer(page: Page) {
+  await page.locator('[data-question]').getByRole('button', { name: '回答' }).click();
+  await page.getByRole('checkbox').first().check();
+  await page.getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect(confirmation(page)).toHaveCount(0);
+}
+const said = (l: Locator) => l.locator('[data-cell="said"]');
+
+test('OD-D702: an answer that waits is taken back while the Mac is away, and also while the server does not know the Mac yet', async ({ page }) => {
+  const { server, say } = await start(page);
+  const shut = page.getByTestId('commands-shut');
+  await answer(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  const one = row(page, server.rows[0].number), back = one.getByRole('button', { name: '撤销' });
+  server.is = { open: false, why: 'silent', withdraw: true };
+  await say({ commands: server.topic({ last: '2027-01-15T08:30:12Z' }) });
+  await expect(shut).toContainText('现在只能签撤销');
+  await expect(shut).not.toContainText('什么都不能签');
+  await expect(page.locator('[data-advance], [data-question]')).toHaveCount(0);
+  await back.click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(2);
+  expect(server.got[1].command).toMatchObject({ kind: 'withdraw', object: server.rows[1].digest });
+  await expect(said(one)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有送到']);
+  // The Mac is back, and had the withdrawal first.
+  server.is = { open: true };
+  Object.assign(server.rows[0], { status: 'accepted' });
+  Object.assign(server.rows[1], { status: 'refused', reason: 'withdrawn' });
+  await say({ commands: server.topic() });
+  await expect(said(one)).toHaveText(['没有接受：撤销比它先到']);
+
+  // Another one, and the server starts anew while the Mac sleeps.
+  await answer(page);
+  await expect.poll(() => server.got.length).toBe(3);
+  const two = row(page, server.rows[0].number), answered = server.rows[0];
+  server.is = { open: false, why: 'unknown' };
+  await say({ commands: server.topic() });
+  await expect(shut).toContainText('签了先留在这个浏览器里');
+  await two.getByRole('button', { name: '撤销' }).click();
+  await press(page);
+  const kept = page.locator('#recent [data-status="shut"]');
+  await expect(said(kept)).toHaveText(['现在发不出去，会接着重发']);
+  await expect(said(two)).toHaveText(['站点收到了，等 Mac 来取', '撤销还没有送到']);
+  expect(server.got).toHaveLength(3);
+  // This time the Mac has the answer before the page can send what it kept.
+  server.is = { open: true };
+  Object.assign(answered, { status: 'accepted', answer: 'kalyx-20270115T083012Z' });
+  await say({ commands: server.topic() });
+  await expect.poll(() => server.got.length).toBe(4);
+  Object.assign(server.rows[0], { status: 'refused', reason: 'answer-stands' });
+  await say({ commands: server.topic() });
+  await expect(said(row(page, server.rows[0].number))).toHaveText(['没有撤成：那条回答已经算数，撤不掉']);
+  await expect(said(two)).toHaveText(['已进台账，回答号 kalyx-20270115T083012Z']);
+});
+
+test('what is not delivered can be stopped: forgotten where that is certain, taken back where it is not', async ({ page }) => {
+  const { server } = await start(page);
+  const recent = page.locator('#recent [data-command]');
+  server.next = 'login';
+  await answer(page);
+  await expect(said(recent)).toHaveText(['没有送到：登录过期了']);
+  await expect(recent.getByRole('button', { name: '撤销' })).toHaveCount(0);
+  await recent.getByRole('button', { name: '不发了' }).click();
+  await expect(recent).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('还没有命令。')).toBeVisible();
+  expect(await page.evaluate("localStorage.getItem('atlas:commands')")).toBe('[]');
+
+  server.swallows = 'answer';
+  await answer(page);
+  await expect(said(recent)).toHaveText(['不知道送到没有']);
+  await expect(recent.getByRole('button', { name: '不发了' })).toHaveCount(0);
+  const number = await recent.getAttribute('data-command');
+  await recent.getByRole('button', { name: '撤销' }).click();
+  await press(page);
+  await expect(row(page, number!)).toContainText('不再重发：你签了撤销');
+  server.swallows = undefined;
+  await page.reload();
+  await expect(recent).toHaveCount(2);
+  await expect(row(page, number!)).toHaveAttribute('data-status', 'stopped');
+  expect(server.got.map(g => g.command.kind)).toEqual(['withdraw']);
+  // The question is there to be answered anew.
+  await expect(page.locator('[data-question]').getByRole('button', { name: '回答' })).toBeVisible();
+});
+
 test('a passkey is made and tried, with a line to copy and a fingerprint to type, and nothing of it goes to the site', async ({ page }, info) => {
   const key = await passkey(page, false), server = new Commands(key);
   await server.serve(page);
@@ -306,5 +399,10 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: '开第 2 批' }).click();
     await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
     await shot('confirm', false);
+    await page.keyboard.press('Escape');
+    await say({ commands: { ...server.topic(), open: false, why: 'silent', last: at(3), withdraw: true } });
+    await expect(page.getByTestId('commands-shut')).toBeVisible();
+    await expect(confirmation(page)).toHaveCount(0);
+    await shot('away', false);
   });
 }

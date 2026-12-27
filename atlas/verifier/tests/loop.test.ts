@@ -27,7 +27,7 @@ const LIMIT = { timeout: 15_000, interval: 10 };
 const SPEC = fileURLToPath(new URL('../../tests/fixtures/ledger/spec.json', import.meta.url));
 
 interface Row extends Partial<Report> { command?: string }
-interface Listed { open: boolean; why?: string; halt?: string; keys: string[]; questions: Question[]; commands: Row[] }
+interface Listed { open: boolean; why?: string; halt?: string; withdraw?: true; keys: string[]; questions: Question[]; commands: Row[] }
 
 const ends: (() => unknown)[] = [];
 afterEach(async () => {
@@ -214,6 +214,26 @@ describe('with the atlas server', () => {
     await send(await r.delivery(await r.command()));
     await vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock' }), LIMIT);
     expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
+  });
+
+  it('OD-D702: while the verifier is stopped an answer that waits is taken back, and the verifier, right again, gets the withdrawal first', async () => {
+    const r = new Rig();
+    const before = loop(r, at());
+    await opened();
+    await before.stop();
+    const a = await r.answer({ decision: 'OD-D996' });
+    const answer = await send(await r.delivery(a));
+    r.now -= 3_600_000;
+    const stopped = loop(r, at());
+    // It names no keys while it has stopped: the server has those it named before.
+    await vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock', withdraw: true, keys: [r.passkey.id] }), LIMIT);
+    expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
+    const back = await send(await r.delivery(await r.withdrawal(a)));
+    await stopped.stop();
+    r.now += 3_600_000;
+    loop(r, at());
+    await shows({ [back]: { status: 'accepted' }, [answer]: { status: 'refused', reason: 'withdrawn' } });
+    expect(r.lines('audit').map(l => l.number).filter(n => n === back || n === answer)).toEqual([back, answer]);
   });
 });
 

@@ -19,6 +19,8 @@ import { advanceInput } from './task.ts';
 export interface CommandsTopic {
   open: boolean;
   why?: string;
+  /** Not open, but a withdrawal is taken: the Mac is away or has stopped. */
+  withdraw?: true;
   /** When the verifier last asked, once it is silent. */
   last?: string;
   halt?: string;
@@ -26,13 +28,16 @@ export interface CommandsTopic {
   recent: [number: string, status: string | null][];
 }
 
-/** Why nothing can be signed now; `help`: what the page offers besides the words. */
-export interface Shut { title: string; text: string; help?: 'login' | 'reload' }
+/**
+ * Why nothing can be signed now, or with `withdraw` nothing but a withdrawal: the server takes it (`now`), or it stays in this
+ * browser until the server does (`later`). `help`: what the page offers besides the words.
+ */
+export interface Shut { title: string; text: string; help?: 'login' | 'reload'; withdraw?: 'now' | 'later' }
 
 const HALT: Readonly<Record<string, string>> = {
   'write-failed': '它的记录写不进磁盘了，多半是磁盘满了。在 Mac 上腾出空间，再重新启动验签器。',
-  'files-damaged': '它的记录文件坏了。先不要删改，让会话照安装说明查看；查清之前什么命令都不收。',
-  'files-missing': '它的记录文件少了。先不要重建，让会话照安装说明查看；查清之前什么命令都不收。',
+  'files-damaged': '它的记录文件坏了。先不要删改，让会话照安装说明查看；查清之前它不取命令。',
+  'files-missing': '它的记录文件少了。先不要重建，让会话照安装说明查看；查清之前它不取命令。',
   clock: 'Mac 的钟比上一条记录还早。把钟校准，它会自己恢复；钟是对的，就在 Mac 上运行 resume-clock。',
 };
 
@@ -42,16 +47,20 @@ const SHUT: Readonly<Record<string, Shut>> = {
   unusable: { title: '站点存不了命令', text: '存命令的文件坏了，或磁盘写不进去。文件会原样留着，让会话去看。' },
 };
 
-/** Why nothing can be signed, or undefined. `supported`: whether the browser has passkeys. */
-export function shutOf(live: Pick<LiveState, 'phase' | 'stale' | 'topics'>, supported: boolean, when: (t: string) => string): Shut | undefined {
+/** Why nothing, or only a withdrawal, can be signed, or undefined. `supported`: whether the browser has passkeys; `known`: whether this one has read which count. */
+export function shutOf(live: Pick<LiveState, 'phase' | 'stale' | 'topics'>, supported: boolean, known: boolean, when: (t: string) => string): Shut | undefined {
   if (live.phase === 'expired') return { title: '登录过期了', text: '重新登录后再签。', help: 'login' };
   if (live.phase === 'retrying') return { title: '连不上站点', text: '连上之后这里自己打开。' };
   if (live.stale) return { title: '这一页是旧的', text: '站点已经更新，刷新后再签。', help: 'reload' };
   const topic = live.topics.commands as CommandsTopic | undefined;
   if (!topic) return { title: '站点还没有开命令', text: '服务端没有配验签器的口令，这里只能看，不能签。' };
   if (!topic.open) {
-    if (topic.why === 'silent') return { title: 'Mac 没有来取命令', text: `最后一次是 ${when(topic.last ?? '')}。Mac 睡了、断了网，或验签器停了；它再来时这里自己打开。` };
-    if (topic.why === 'halted') return { title: 'Mac 停收了命令', text: HALT[topic.halt ?? ''] ?? `验签器给的原因是 ${topic.halt}。让会话去看。` };
+    // A server that started anew does not know yet which passkeys count, and takes nothing. The owner need not wait for the Mac
+    // to think better of a command: by then the Mac has it.
+    const back = !supported ? {} : topic.withdraw ? { withdraw: 'now' as const } : topic.why === 'unknown' && known ? { withdraw: 'later' as const } : {};
+    if (topic.why === 'silent') return { title: 'Mac 没有来取命令', text: `最后一次是 ${when(topic.last ?? '')}。Mac 睡了、断了网，或验签器停了；它再来时这里自己打开。`, ...back };
+    if (topic.why === 'halted') return { title: 'Mac 停收了命令', text: HALT[topic.halt ?? ''] ?? `验签器给的原因是 ${topic.halt}。让会话去看。`, ...back };
+    if (topic.why === 'unknown') return { ...SHUT.unknown, ...back };
     return SHUT[topic.why ?? ''] ?? { title: '现在不收命令', text: `站点给的原因是 ${topic.why}。让会话去看。` };
   }
   return supported ? undefined : { title: '这个浏览器没有通行密钥', text: '换 Safari 或 Chrome 打开这一页。' };
@@ -186,7 +195,7 @@ export interface Row {
 export const settled = (status: string | undefined): boolean => status !== undefined && status !== 'waiting';
 
 /** How a command that this browser signed stands with the server, while it is not in the list. */
-export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'late' | 'clash' | 'rejected';
+export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'late' | 'clash' | 'rejected' | 'stopped';
 
 /** A line about a command: what it is now, and what the owner does next, if anything. */
 export interface Said { tone: 'good' | 'bad' | 'wait'; word: string; next?: string }
@@ -200,8 +209,10 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   late: { tone: 'bad', word: '没有送到，已经过期', next: '推进的签名只在 5 分钟内有效。还要做，就重新签一次。' },
   clash: { tone: 'bad', word: '没有送到：编号与另一条相同', next: '重新签一次。' },
   rejected: { tone: 'bad', word: '没有送到：站点不认这条命令', next: '刷新后重新签；又是这样，就告诉会话。' },
+  stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: '不知道它送到没有。真送到了，它与撤销以先到 Mac 的为准。' },
 };
-export const sendingSaid = (s: Sending): Said => SENDING[s];
+export const sendingSaid = (s: Sending, c?: Command): Said =>
+  (s === 'shut' && c?.kind === 'withdraw' ? { tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。这一页要开着，或再打开一次。' } : SENDING[s]);
 
 const AGAIN = '重新签一次。', TELL = '重新签一次；又是这样就先不要签，告诉会话。', RELOAD = '刷新后重新签；又是这样，就告诉会话。', ASK = '要改，请让会话重新问。';
 
@@ -266,7 +277,7 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
     case 'voided': return { tone: 'bad', word: '作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
     case 'refused': {
       const [why, next] = refusal(row, command);
-      return { tone: 'bad', word: `没有接受：${why}`, next };
+      return { tone: 'bad', word: `${command?.kind === 'withdraw' ? '没有撤成' : '没有接受'}：${why}`, next };
     }
     default: return { tone: 'wait', word: row.status };
   }

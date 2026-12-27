@@ -7,6 +7,11 @@ works out itself, and keeps it. It does not check the signature and never says t
 is here, and what the Mac said of it. One without an assertion is taken too: to refuse it is the verifier's, which has
 every refusal in its audit log. So of a queue that somebody changed, nothing is carried out that the owner did not sign.
 
+While the Mac is away or has stopped, a withdrawal is taken and nothing else (OD-D702), once the verifier has named a
+passkey to this server. What was signed before that waits here, and the owner may think better of it until the Mac has it;
+withdrawals are handed out first, so one that comes while the Mac sleeps is there before the command it takes back. For
+anything new nobody could say what becomes of it.
+
 The queue is not the record: that is the Mac's audit log and the ledger. A page keeps what it signed until it sees what
 became of it, and sends it again when it is not here, so a lost volume loses no answer; an advance that never reached
 the Mac is void after 5 minutes. But nobody shall sign twice for a restart, so the queue is a file on the volume,
@@ -98,7 +103,7 @@ def _fits(text, most, what):
 
 
 def identify(text):
-    """The number, the digest and the kind of a command. Both come from the text alone, never from what a page says of it."""
+    """The number, the digest and the value of a command. All come from the text alone, never from what a page says of it."""
     _fits(text, MAX_COMMAND, "the command")
     try:
         value = parse_json(text)
@@ -113,7 +118,16 @@ def identify(text):
         raise Refused(400, "the command does not say when it was issued")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     issued = value["at"].replace("-", "").replace(":", "")
-    return f"cmd-{issued}-{digest[:8]}", digest, value.get("kind")
+    return f"cmd-{issued}-{digest[:8]}", digest, value
+
+
+def takes_back(command):
+    """Whether a command is a withdrawal and nothing besides, by its form (FORMS of atlas/shared/command/command.ts). Only this
+    one is looked at so closely, as it is taken when nothing else is."""
+    target = command.get("target")
+    return (set(command) == {"format", "kind", "at", "nonce", "target", "object", "body"} and command["kind"] == "withdraw"
+            and isinstance(target, dict) and set(target) == {"command"} and _like(NUMBER, target["command"])
+            and _like(SHA256, command["object"]) and command["body"] == {})
 
 
 def parse_command(body):
@@ -228,8 +242,8 @@ class Commands:
             self._tell()
 
     def _shut(self):
-        """Why no command is taken now, or None: only while the Mac asks and has a passkey to check it with is there
-        anybody to judge one."""
+        """Why no command is taken now but a withdrawal (`_takes_back`), or None: only while the Mac asks and has a passkey
+        to check it with is there anybody to judge one."""
         if self._db is None:
             return {"why": "unusable"}
         if self._mac["state"] != "on":
@@ -238,9 +252,13 @@ class Commands:
             return {"why": "halted", "halt": self._mac["halt"]}
         return None if self._mac["keys"] else {"why": "no-key"}
 
+    def _takes_back(self):
+        """Whether a withdrawal is taken: also while the Mac is silent or has stopped, once it has asked with a passkey."""
+        return self._db is not None and bool(self._mac.get("keys"))
+
     def _state(self):
         why = self._shut()
-        return {"open": why is None, **(why or {})}
+        return {"open": True} if why is None else {"open": False, **why, **({"withdraw": True} if self._takes_back() else {})}
 
     def _tell(self):
         """Publish the topic. A page that sees another value asks for the list: the commands that changed last are in it, so
@@ -251,10 +269,10 @@ class Commands:
 
     def submit(self, command, assertion, brief):
         """Keep a command. Returns whether it is new here, and its row. The same one again changes nothing."""
-        number, digest, kind = identify(command)
+        number, digest, value = identify(command)
         with self._cond:
             self._usable()
-            if why := self._shut():
+            if (why := self._shut()) and not (self._takes_back() and takes_back(value) and brief is None):
                 raise Refused(503, SHUT, **why)
             with self._change() as db:
                 row = db.execute("SELECT digest, assertion, brief FROM commands WHERE number = ?", (number,)).fetchone()
@@ -265,7 +283,7 @@ class Commands:
                         raise Refused(429, f"{MAX_WAITING} commands wait for the Mac")
                     db.execute("INSERT INTO commands (number, digest, received, withdraws, command, assertion, brief, changed) "
                                f"VALUES (?, ?, ?, ?, ?, ?, ?, {CHANGED})",
-                               (number, digest, _utc(self.now()), kind == "withdraw", command, assertion, brief))
+                               (number, digest, _utc(self.now()), value.get("kind") == "withdraw", command, assertion, brief))
             if row is None:
                 self.log(f"commands: {number} is here")
                 self._cond.notify_all()
@@ -295,7 +313,10 @@ class Commands:
 
     def next(self, report):
         """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes."""
-        self.presence.heard({"state": "on", "keys": report["keys"], "halt": report["halt"]})
+        with self._cond:
+            # One that has stopped reads no keys and names none: those it named last still count here.
+            keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
+        self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
         with self._cond:
             self._usable()
             self._held = report["held"]

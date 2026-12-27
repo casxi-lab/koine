@@ -60,7 +60,8 @@ export default function CommandsView() {
   }, [failed, state]);
 
   const loading = live.phase === 'connecting';
-  const shut: Shut | undefined = shutOf(live, supported, t => formatTime(t)) ?? (state.read === 'login' ? { title: '登录过期了', text: '重新登录后再签。', help: 'login' } : undefined);
+  const why = shutOf(live, supported, state.keys.length > 0, t => formatTime(t));
+  const shut: Shut | undefined = state.read === 'login' && (!why || why.withdraw) ? { title: '登录过期了', text: '重新登录后再签。', help: 'login' } : why;
   const steps = advanceSteps(atlas, live);
   const questions = state.list?.questions;
   const listed = state.list?.commands ?? [];
@@ -115,16 +116,16 @@ export default function CommandsView() {
         </div>
         <Section title="最近的命令" className="lg:col-start-2" id="recent">
           {state.volatile && <SaidLine said={{ tone: 'bad', word: '这个浏览器存不下签过的命令', next: '有结果之前不要关这一页。' }} />}
-          <Recent state={state} shut={shut !== undefined} onWithdraw={onWithdraw} onDrop={commands.drop} />
+          <Recent state={state} shut={shut !== undefined && !shut.withdraw} onWithdraw={onWithdraw} onDrop={commands.drop} />
         </Section>
         {topic && supported && enrolsHere && (
           <Section title="登记通行密钥" description="先在 Mac 上运行登记命令。只有登记过的通行密钥签的命令才算数。" className="lg:col-start-1" id="enrol">
-            <Enrol keys={state.list?.keys ?? []} />
+            <Enrol keys={state.keys} />
           </Section>
         )}
       </div>
       <Confirm
-        asked={asked} keys={state.list?.keys ?? []} old={asked ? changed(asked.about, steps, questions, state.list?.commands) : undefined} shut={loading ? '还在读' : shut?.title}
+        asked={asked} keys={state.keys} old={asked ? changed(asked.about, steps, questions, state.list?.commands) : undefined} shut={loading ? '还在读' : asked && 'row' in asked.about && shut?.withdraw ? undefined : shut?.title}
         onClose={() => setAsked(null)}
         onSigned={signed => {
           if (asked && 'question' in asked.about) forget(asked.about.question);
@@ -165,7 +166,7 @@ function Closed({ shut }: { shut: Shut }) {
       <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-2" />
       <div className="min-w-0 text-[13px] leading-relaxed text-ink-2">
         <h2 className="text-[15px] font-semibold text-ink-1">{shut.title}</h2>
-        <p className="mt-0.5">{shut.text}现在什么都不能签。</p>
+        <p className="mt-0.5">{shut.text}{shut.withdraw === 'now' ? '现在只能签撤销，它再来时先收到撤销。' : shut.withdraw ? '现在只能签撤销，签了先留在这个浏览器里，能发时自己发出去。' : '现在什么都不能签。'}</p>
         {shut.help === 'login' && <LoginLink />}
         {shut.help === 'reload' && <Button className="mt-2 max-md:h-11" onClick={() => window.location.reload()}>刷新</Button>}
       </div>

@@ -9,11 +9,11 @@ import { commandText, readCommand } from '../../shared/command/command.ts';
 import { identify, type Question } from '../../shared/command/digest.ts';
 import { REASONS } from '../../shared/command/reasons.ts';
 import {
-  advanceDraft, advanceSteps, answerDraft, commandOf, commandTitle, crewSet, lineNote, pieces, rowSaid, sendingSaid, shutOf, stepAbout, underWay, withdrawable, withdrawDraft, type Draft, type Row,
+  advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewSet, lineNote, pieces, rowSaid, sendingSaid, shutOf, stepAbout, underWay, withdrawable, withdrawDraft, type Draft, type Row,
 } from '../../src/board/command.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
-import { createCommands, type Signed } from '../../src/data/commands.ts';
+import { createCommands, UNSENT, type Signed } from '../../src/data/commands.ts';
 import { event } from '../fixtures/board/sample.ts';
 import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 
@@ -97,7 +97,7 @@ describe('what can be signed', () => {
 
 describe('case 53: why nothing can be signed', () => {
   const at = { phase: 'live', stale: false, topics: { commands: { open: true, waiting: 0, recent: [] } } } as const;
-  const said = (l: object, supported = true) => shutOf({ ...at, ...l } as never, supported, t => `<${t}>`);
+  const said = (l: object, supported = true, known = false) => shutOf({ ...at, ...l } as never, supported, known, t => `<${t}>`);
 
   it('says each reason in other words, and none while the interface is open', () => {
     expect(said({})).toBeUndefined();
@@ -111,6 +111,16 @@ describe('case 53: why nothing can be signed', () => {
     expect(all[8]!.text).toContain('<2027-01-15T08:00:00Z>');
     expect([all[0]!.help, all[2]!.help]).toEqual(['login', 'reload']);
     expect(closed({ why: 'halted', halt: 'new-one' })!.text).toContain('new-one');
+  });
+
+  it('OD-D702: but a withdrawal, while the Mac is away or has stopped, and by a browser that knows the keys while the server does not', () => {
+    const withdraw = (more: object, supported = true, known = true, phase = 'live') => said({ phase, topics: { commands: { open: false, waiting: 1, recent: [], ...more } } }, supported, known)!.withdraw;
+    for (const why of [{ why: 'silent', last: '2027-01-15T08:00:00Z' }, { why: 'halted', halt: 'clock' }]) {
+      expect(withdraw({ ...why, withdraw: true })).toBe('now');
+      expect([withdraw(why), withdraw({ ...why, withdraw: true }, false), withdraw({ ...why, withdraw: true }, true, true, 'retrying')]).toEqual([undefined, undefined, undefined]);
+    }
+    expect([withdraw({ why: 'unknown' }), withdraw({ why: 'unknown' }, true, false), withdraw({ why: 'unknown' }, false)]).toEqual(['later', undefined, undefined]);
+    expect(['no-key', 'unusable'].map(why => withdraw({ why }))).toEqual([undefined, undefined]);
   });
 });
 
@@ -133,6 +143,13 @@ describe('what is said of a command', () => {
     expect(early('2027-01-15T07:30:12Z').word).toContain('约 60 分钟');
     expect(early(undefined).word).toBe('没有接受：签它的那台设备，钟快了');
     expect(rowSaid(row('advance', { status: 'refused', reason: 'expired' })).next).toContain('重新签');
+  });
+
+  it('a withdrawal that came to nothing says so, and one that waits here is not said to be done', () => {
+    expect(rowSaid(row('withdraw', { status: 'refused', reason: 'answer-stands' })).word).toBe('没有撤成：那条回答已经算数，撤不掉');
+    const [w, a] = ['withdraw', 'answer'].map(kind => commandOfRow(row(kind, {})));
+    expect(sendingSaid('shut', w)).toEqual({ tone: 'wait', word: '现在发不出去，会接着重发', next: '还没有撤成。这一页要开着，或再打开一次。' });
+    expect(sendingSaid('shut', a)).toEqual(sendingSaid('shut'));
   });
 
   it('a changed question, another brief and another command are three things', () => {
@@ -166,20 +183,24 @@ describe('case 35: what was signed is kept until something came of it', () => {
   /** The server and the browser around a page: `how` it answers the next requests, what it stores, and the storage. */
   function site() {
     const s = {
-      now: NOW, stored: null as string | null, full: false, rows: [] as Row[], open: true, posts: [] as string[], how: [] as How[],
+      now: NOW, stored: null as string | null, keys: null as string | null, full: false, rows: [] as Row[], posts: [] as string[], how: [] as How[], during: undefined as (() => void) | undefined,
+      /** What the list says of the interface. */
+      is: { open: true, keys: ['AAAA'] } as { open: boolean; why?: string; withdraw?: true; keys: string[] },
       page: () => createCommands({
         url: '/api/commands', now: () => s.now,
         storage: { get: () => s.stored, set: text => (s.full ? false : ((s.stored = text), true)) },
+        keys: { get: () => s.keys, set: text => ((s.keys = text), true) },
         fetch: async (_, init) => {
           const how = s.how.shift() ?? 'ok';
           if (how === 'offline') throw new TypeError('Load failed');
           if (how === 'login') return { type: 'opaqueredirect', status: 0, json: async () => ({}) };
           if (typeof how === 'number') return { type: 'basic', status: how, json: async () => ({ error: 'x' }) };
-          let value: unknown = { open: s.open, keys: ['AAAA'], questions: [], commands: s.rows.map(r => ({ ...r })) }, status = 200;
+          let value: unknown = { ...s.is, questions: [], commands: s.rows.map(r => ({ ...r })) }, status = 200;
           if (init.method === 'POST') {
             const body = JSON.parse(init.body as string) as { command: string; brief?: string; assertion: unknown };
             expect(body.assertion).toEqual(ASSERTION);
             s.posts.push(body.command);
+            s.during?.();
             const digest = sha(body.command);
             let row = s.rows.find(r => r.digest === digest);
             if (!row) s.rows.unshift((row = { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: body.command, received: '2027-01-15T08:30:13Z' }));
@@ -244,7 +265,8 @@ describe('case 35: what was signed is kept until something came of it', () => {
     const p = s.page(), a = await one('answer');
     s.how = ['offline', 'offline', 500, 'login'];
     await p.send(a);
-    for (const [read, sending] of [['failed', 'lost'], ['failed', 'lost'], ['login', 'login']]) {
+    // Nor does an expired login make it certain that it did not arrive.
+    for (const [read, sending] of [['failed', 'lost'], ['failed', 'lost'], ['login', 'lost']]) {
       await p.refresh();
       expect(p.get()).toMatchObject({ read, kept: [{ sending }] });
     }
@@ -294,14 +316,122 @@ describe('case 35: what was signed is kept until something came of it', () => {
     }
     expect(s.posts).toEqual([]);
     const a = await one('answer');
-    s.open = false;
+    s.is = { open: false, why: 'unknown', keys: [] };
     s.how = [503];
     await p.send(a);
     await p.refresh();
     expect([p.get().kept[0].sending, s.posts.length]).toEqual(['shut', 0]);
-    s.open = true;
+    s.is = { open: true, keys: ['AAAA'] };
     await p.refresh();
     expect(s.rows).toHaveLength(1);
+  });
+
+  it('one that certainly was not delivered is forgotten when the owner stops it, and not sent again', async () => {
+    for (const how of ['login', 503, 429] as const) {
+      const s = site();
+      const p = s.page(), a = await one('answer');
+      s.how = [how];
+      await p.send(a);
+      expect(UNSENT.has(p.get().kept[0].sending!)).toBe(true);
+      p.drop(a.digest);
+      await p.refresh();
+      expect([p.get().kept, s.stored, s.posts]).toEqual([[], '[]', []]);
+    }
+  });
+
+  it('one that is stopped while others are being sent does not go out after all, and one on its way is not forgotten', async () => {
+    const s = site();
+    const p = s.page(), [a, b, c] = [await one('answer'), await one('answer'), await one('answer')];
+    s.how = [503, 503, 503];
+    for (const x of [a, b, c]) await p.send(x);
+    s.during = () => {
+      s.during = undefined;
+      p.drop(b.digest);
+      expect(p.get().kept.find(k => k.digest === c.digest)!.sending).toBe('sending');
+      p.drop(c.digest);
+    };
+    await p.refresh();
+    expect(s.posts).toEqual([c.command, a.command]);
+    expect(p.get().kept.map(k => k.digest)).toEqual([c.digest, a.digest]);
+    // Stopped in another tab.
+    const d = await one('answer');
+    s.how = [503];
+    await p.send(d);
+    const q = s.page();
+    s.is = { open: false, why: 'silent', withdraw: true, keys: ['AAAA'] };
+    await q.refresh();
+    q.drop(d.digest);
+    s.is = { open: true, keys: ['AAAA'] };
+    await p.refresh();
+    expect(s.posts).toHaveLength(2);
+  });
+
+  it('one of which nobody knows whether it arrived is not sent again once its withdrawal is signed, and that goes first', async () => {
+    const s = site();
+    const a = await one('answer'), b = await one('answer');
+    const { text, number, digest } = await identify(signed(withdrawDraft(a)));
+    const w: Signed = { number, digest, command: text, assertion: ASSERTION };
+    let p = s.page();
+    s.how = ['offline', 'offline', 'offline'];
+    for (const x of [a, w, b]) await p.send(x);
+    const how = () => Object.fromEntries(p.get().kept.map(k => [k.digest, k.sending]));
+    expect(how()).toEqual({ [a.digest]: 'stopped', [w.digest]: 'lost', [b.digest]: 'lost' });
+    await p.refresh();
+    expect(s.posts).toEqual([w.command, b.command]);
+    // Nor after the withdrawal has its result, on a page that is opened again, or after the server's volume was lost.
+    s.rows.find(r => r.digest === w.digest)!.status = 'accepted';
+    await p.refresh();
+    p = s.page();
+    expect(how()).toEqual({ [a.digest]: 'stopped', [b.digest]: 'lost' });
+    s.rows = [];
+    await p.refresh();
+    expect(s.posts).toEqual([w.command, b.command, b.command]);
+    p.drop(a.digest);
+    expect(JSON.parse(s.stored!)).toEqual([b]);
+
+    // It had arrived after all: the list says what became of it, as of any other.
+    const t = site();
+    p = t.page();
+    t.how = ['no answer'];
+    await p.send(a);
+    await p.send(w);
+    await p.refresh();
+    expect(how()).toEqual({ [a.digest]: undefined, [w.digest]: undefined });
+    Object.assign(t.rows.find(r => r.digest === a.digest)!, { status: 'refused', reason: 'withdrawn' });
+    await p.refresh();
+    expect([how(), t.posts]).toEqual([{ [w.digest]: undefined }, [a.command, w.command]]);
+  });
+
+  it('while the Mac is away or has stopped only a withdrawal is sent again', async () => {
+    const s = site();
+    const p = s.page(), a = await one('answer'), w = await one('withdraw');
+    s.how = ['offline', 'offline'];
+    await p.send(w);
+    await p.send(a);
+    s.is = { open: false, why: 'silent', withdraw: true, keys: ['AAAA'] };
+    await p.refresh();
+    expect(s.posts).toEqual([w.command]);
+    expect(p.get().kept).toMatchObject([{ digest: a.digest, sending: 'shut' }, { digest: w.digest, sending: undefined }]);
+  });
+
+  it('a server that started anew takes no withdrawal: it waits here, signed with a key this browser has read, until one is taken', async () => {
+    const s = site();
+    await s.page().refresh();
+    s.is = { open: false, why: 'unknown', keys: [] };
+    const p = s.page(), w = await one('withdraw');
+    await p.refresh();
+    expect([p.get().list!.keys, p.get().keys]).toEqual([[], ['AAAA']]);
+    s.how = [503];
+    await p.send(w);
+    await p.refresh();
+    expect([p.get().kept[0].sending, s.posts]).toEqual(['shut', []]);
+    s.is = { open: false, why: 'halted', withdraw: true, keys: ['AAAA'] };
+    await p.refresh();
+    expect(s.posts).toEqual([w.command]);
+    // The last one was revoked: that is known too.
+    s.is = { open: false, why: 'no-key', keys: [] };
+    await p.refresh();
+    expect([p.get().keys, s.page().get().keys]).toEqual([[], []]);
   });
 
   it('two tabs do not lose each other\'s, and a browser that stores nothing says so and keeps them while the page is open', async () => {

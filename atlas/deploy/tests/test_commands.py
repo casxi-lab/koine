@@ -42,6 +42,11 @@ def command(n=0, kind="advance", **more):
     return L.jcs({"format": C.FORMAT, "kind": kind, "at": AT, "nonce": str(n), **more})
 
 
+def withdrawal(text, n=0, **more):
+    """One that takes back the command `text`."""
+    return command(n, **{"kind": "withdraw", "target": {"command": number(text)}, "object": digest(text), "body": {}, **more})
+
+
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
@@ -345,21 +350,33 @@ class File(CommandsCase):
 class Shut(CommandsCase):
     """Case 53, the server's part: nobody is there to judge a command."""
 
-    def shut(self, **why):
-        state = {"open": False, **why}
+    def shut(self, withdraw=False, **why):
+        """Nothing is taken, and the page is told why; `withdraw`: but for a withdrawal."""
+        state = {"open": False, **why, **({"withdraw": True} if withdraw else {})}
         self.assertEqual(self.topic(), {**state, "waiting": 0, "recent": []})
         self.assertEqual({key: value for key, value in self.list().items() if key not in ("keys", "questions", "commands")}, state)
         status, value = self.send(command())
         self.assertEqual((status, value), (503, {"error": C.SHUT, **why}))
+        if not withdraw:
+            self.assertEqual(self.send(withdrawal(command()))[0], 503)
         self.assertEqual(self.asked("SELECT * FROM commands"), [])
 
     def test_until_the_verifier_has_asked_with_a_passkey(self):
         self.shut(why="unknown")
         self.ask(keys=[])
         self.shut(why="no-key")
+        self.ask(keys=[], halt="files-damaged")
+        self.shut(why="halted", halt="files-damaged")
+        self.ask()
+        self.assertTrue(self.topic()["open"])
         for halt in ("files-damaged", "clock"):
-            self.ask(halt=halt)
-            self.shut(why="halted", halt=halt)
+            self.ask(keys=[], halt=halt)  # it names none while it has stopped
+            self.shut(withdraw=True, why="halted", halt=halt)
+            self.assertEqual(self.list()["keys"], ["AAAA"])
+        self.ask(keys=[])  # the last one was revoked
+        self.shut(why="no-key")
+        self.ask(keys=[], halt="clock")
+        self.shut(why="halted", halt="clock")
         self.ask()
         self.assertEqual(self.send(command())[0], 201)
 
@@ -372,10 +389,58 @@ class Shut(CommandsCase):
         self.clock.t += 1
         with self.queue.presence._cond:
             self.queue.presence._look()
-        self.shut(why="silent", last=C._utc(NOW))
+        self.shut(withdraw=True, why="silent", last=C._utc(NOW))
         self.assertEqual(self.list()["keys"], ["AAAA"])
         self.ask()
         self.assertTrue(self.topic()["open"])
+
+    def sleeps(self):
+        """The Mac is not heard of any more."""
+        self.clock.t += C.SILENCE + 1
+        with self.queue.presence._cond:
+            self.queue.presence._look()
+
+    def test_what_waits_for_a_mac_that_sleeps_or_has_stopped_can_be_taken_back(self):
+        # OD-D702: the answer waits, the owner thinks better of it, and the Mac, back again, gets the withdrawal first.
+        for n, (why, away) in enumerate((("silent", self.sleeps), ("halted", lambda: self.ask(keys=[], halt="clock")))):
+            self.ask()
+            answer = command(n, kind="answer")
+            back = withdrawal(answer, n)
+            self.assertEqual(self.send(answer)[0], 201)
+            away()
+            self.assertEqual(self.topic()["why"], why)
+            self.assertEqual(self.send(command("new", kind="answer"))[0], 503)
+            self.assertEqual(self.send(answer)[0], 503)  # not even one that is here: its page reads the list
+            self.assertEqual([self.send(back)[0] for _ in range(2)], [201, 200])
+            self.assertEqual(self.topic()["waiting"], 2)
+            self.assertEqual(self.given(), [back, answer])
+            self.given(results=[result(back), result(answer, "refused", reason="withdrawn")])
+
+    def test_what_is_taken_meanwhile_is_a_withdrawal_and_nothing_else(self):
+        one = command()
+        self.ask()
+        self.send(one)
+        self.sleeps()
+        for what, more in {"no command's number": {"target": {"command": "x"}}, "a target of something else": {"target": {"task": "koine/0.4/A02/T00"}},
+                           "more in the target": {"target": {"command": number(one), "task": "koine/0.4/A02/T00"}}, "no target": {"target": None},
+                           "no digest": {"object": number(one)}, "something in the body": {"body": {"action": "close"}}, "no body": {"body": None},
+                           "a key more": {"account": 1}, "another kind": {"kind": "release"}}.items():
+            with self.subTest(what):
+                self.assertEqual(self.send(withdrawal(one, **more))[0], 503)
+        self.assertEqual(self.send(withdrawal(one), brief="x")[0], 503)
+        self.assertEqual(self.states(), [(number(one), None)])
+        self.assertEqual(self.send(withdrawal(one))[0], 201)
+
+    def test_what_is_taken_meanwhile_is_within_the_bounds(self):
+        self.ask()
+        texts = [command(n) for n in range(C.MAX_WAITING)]
+        for text in texts:
+            self.send(text)
+        self.sleeps()
+        self.assertEqual(self.send(withdrawal(texts[0]))[0], 429)
+        self.assertEqual(self.send(withdrawal(texts[0], x="y" * C.MAX_COMMAND))[0], 413)
+        self.assertEqual(self.post({"command": withdrawal(texts[0]), "assertion": {"id": "A" * C.MAX_ASSERTION}})[0], 413)
+        self.assertEqual(self.states(), [(number(text), None) for text in reversed(texts)])
 
 
 class Requests(CommandsCase):
