@@ -37,7 +37,8 @@ export function detailOf(atlas: Atlas, live: BoardLive, t: Todo, part: boolean):
   const lines = new Map(rows.flatMap(r => r.pulls).map(p => [p.href, p]));
   const reviews = lines.size > 0 ? new Map(openPulls(atlas, live).rows.map(r => [r.href, r.review])) : undefined;
   const of = t.ask && t.need !== 'answer' ? task : undefined;
-  const conditions = part || !of ? undefined : taskBoard(atlas, live, of)?.next.conditions;
+  // That a stopped task stands still, and until when, its own line says.
+  const conditions = part || !of ? undefined : taskBoard(atlas, live, of)?.next.conditions.filter(c => t.ask!.kind !== 'stopped' || c.key !== 'free');
   return {
     ...(t.ask?.kind === 'answer' && t.ask.id !== task ? { options: optionsOf(live, t.ask.id) } : {}),
     basis: basisOf(live, t), pulls: [...lines.values()].map(pull => ({ pull, review: reviews?.get(pull.href) ?? [] })),
@@ -45,6 +46,8 @@ export function detailOf(atlas: Atlas, live: BoardLive, t: Todo, part: boolean):
     ...(conditions && conditions.length > 0 ? { conditions } : {}), ...(of ? { of } : {}),
   };
 }
+
+const UNTIL = '到什么为止';
 
 /** The choices are in the event that asked, not in the projection. */
 function optionsOf(live: BoardLive, decision: EntityId): string[] | null {
@@ -62,11 +65,11 @@ function basisOf(live: BoardLive, { ask: a, tasks }: Todo): Basis[] {
     const record = textOf(e?.payload.record);
     return [
       line('停下的规则', typeof e?.payload.rule === 'number' ? `停止条件第 ${e.payload.rule} 条` : undefined, source),
-      line('到什么为止', textOf(e?.payload.until), source),
+      line(UNTIL, textOf(e?.payload.until), source),
       { label: '停止记录', ...(record ? { to: [record] } : { text: UNREAD }), source },
     ];
   });
-  if (a.kind === 'stopped') return stops;
+  if (a.kind === 'stopped') return stops.filter(b => b.label !== UNTIL);
   if (a.kind === 'approve') {
     const x = g?.tasks[a.id];
     const opened = lastEvent(live.recent, a.id, e => e.type === 'batch.open')?.seq;
@@ -80,7 +83,7 @@ function basisOf(live: BoardLive, { ask: a, tasks }: Todo): Basis[] {
   }
   if (tasks.includes(a.id)) {
     const wait = g?.tasks[a.id]?.wait;
-    return [line('在等什么', wait?.on ?? undefined), line('到什么为止', wait?.until ?? undefined)];
+    return [line('在等什么', wait?.on ?? undefined), line(UNTIL, wait?.until ?? undefined)];
   }
   const d = g && Object.hasOwn(g.decisions, a.id) ? g.decisions[a.id] : undefined;
   return [

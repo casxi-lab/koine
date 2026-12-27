@@ -135,13 +135,13 @@ describe('what is behind one', () => {
   const detail = (l: BoardLive, ref: string, part = false) => detailOf(atlas, l, one(l, ref), part);
   const seq = (n: number) => ({ ledger: { seq: n } });
 
-  it('of a stopped task: the rule, until when and the record, each with its event', () => {
+  it('of a stopped task: the rule and the record, each with its event; until when its own line says', () => {
     expect(detail(live(), `${K}/T03`).basis).toEqual([
-      { label: '停下的规则', text: '停止条件第 1 条', source: seq(38) }, { label: '到什么为止', text: '负责人决定', source: seq(38) },
+      { label: '停下的规则', text: '停止条件第 1 条', source: seq(38) },
       { label: '停止记录', to: ['progress/history/krepi/2026-12-23-f00-t03-stop1.md'], source: seq(38) },
     ]);
     // What the last events do not have is said to be so.
-    expect(detail(only(live(), 38), `${K}/T03`).basis.map(b => b.text)).toEqual(['没有读数', '没有读数', '没有读数']);
+    expect(detail(only(live(), 38), `${K}/T03`).basis.map(b => b.text)).toEqual(['没有读数', '没有读数']);
   });
 
   it('of a merge to approve: the phase, and the record of the batch once it is claimed', () => {
@@ -181,8 +181,11 @@ describe('what is behind one', () => {
   it('has what must hold before the next step of a task to approve or to settle, as its page has it; not where the page holds a part', () => {
     const { conditions, of } = detail(live(), `${K}/T03`);
     expect(of).toBe(`${K}/T03`);
-    expect(conditions).toEqual(taskBoard(atlas, live(), `${K}/T03`)!.next.conditions);
-    expect(conditions!.some(c => !c.holds)).toBe(true);
+    // That it is stopped is said already.
+    const all = taskBoard(atlas, live(), `${K}/T03`)!.next.conditions;
+    expect(all.find(c => c.key === 'free')!.holds).toBe(false);
+    expect(conditions).toEqual(all.filter(c => c.key !== 'free'));
+    expect(detail(live(), `${K}/T04`).conditions).toEqual(taskBoard(atlas, live(), `${K}/T04`)!.next.conditions);
     const part = detail(live(), `${K}/T03`, true);
     expect(part).not.toHaveProperty('conditions');
     expect(part.of).toBe(`${K}/T03`);

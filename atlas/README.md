@@ -4683,9 +4683,9 @@ row for each thing and how many there are of each kind:
 
 - One is open at a time, the first to begin with; `/decisions#<number of the task or of the decision>` opens that one. What is
   behind it is worked out then (`detailOf`, `todo-detail.ts`): the choices of a decision, which only its event has; the pull
-  requests with their commit, lines, checks and review; the facts of the ledger with the event of each, of a stopped task until
-  when it stands still, as `task.stop` has it; and, of a merge to approve and of a stopped task, the conditions of its next step as
-  its page has them, those that hold behind a line. What the last 500 events do not have is said to be not read.
+  requests with their commit, lines, checks and review; the facts of the ledger with the event of each; and, of a merge to approve and
+  of a stopped task, the conditions of its next step as its page has them, those that hold behind a line. What a stopped task
+  waits for, as `task.stop` has it, stands under its title. What the last 500 events do not have is said to be not read.
 - What a session alone asks, which the ledger does not have, has the question for its title, and says so.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
   that leads the stage. Signing on the site is not connected yet, and its button is shut; what a session alone
