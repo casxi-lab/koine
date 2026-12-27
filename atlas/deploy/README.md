@@ -1653,7 +1653,8 @@ A short name is what the owner calls an account, beside its number: `账号 1 ·
   same rule (`short` of `atlas_server/sessions.py`).
 - The collector alone knows the directories and the addresses, and refuses a short name that has one of these in it, whatever
   the signs and the case: the name of an account's directory (`claude` is one, of `~/.claude`), what follows
-  `.claude-` in it where that is an address, an address of Antigravity, and the part of it before the `@`.
+  `.claude-` in it where that is an address, and an address of Antigravity. What stands before the `@` of an address may
+  be a short name: the server then has it, and who is signed in reads it.
 - A refusal names the account as `账号 1` or `Antigravity 1`, and the rule. The text itself is in no answer and no log.
 - They come last: a collector of `v` 1 refuses a config with a key it does not know, and does not start
   ([item 26](#deployment-items)).

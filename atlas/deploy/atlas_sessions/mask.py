@@ -60,13 +60,14 @@ def _words(text):
 
 def tells(short, directories, addresses):
     """Whether an account's short name says the name of one of the accounts' directories, what follows `.claude-` in it,
-    which is an address, or one of `addresses`, whole or up to its `@`: with any sign or none between the words."""
+    which is an address, or one of `addresses`: with any sign or none between the words. What stands before an address's `@`
+    is no address, and its owner's to use."""
     def letters(text):
         return re.sub(r"[\W_]+", "", text.casefold())
 
     names = {os.path.basename(d) for d in directories}
     hidden = {*names, *(name.removeprefix(".claude-") for name in names if name.count("-") > 1),
-              *addresses, *(address.partition("@")[0] for address in addresses)}
+              *addresses}
     return any(word in letters(short) for word in map(letters, hidden) if word)
 
 

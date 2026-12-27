@@ -974,15 +974,15 @@ class Mask(unittest.TestCase):
                 self.assertEqual(mask(text, 200), said)
 
     def test_a_short_name_that_says_a_directory_or_an_address(self):
-        """`someone` alone is the beginning of a directory's name, and its owner's to use; of an address of Antigravity it is
-        the whole of what stands before the `@`."""
+        """What stands before the `@` of an address is its owner's to use, of a directory's name as of Antigravity's."""
         directories = [f"{self.HOME}/.claude", f"{self.HOME}/{OTHER}", "/srv/profiles/work"]
         addresses = ["jo.other@example.net"]
         for name, said in (
                 ("alpha", False), ("someone", False), ("someone 2", False), ("someone-example", False), ("jo", False),
                 ("other", False), ("example", False), ("someone-example-org", True), ("Someone Example_Org 2", True),
                 ("x-someoneexampleorg", True), ("work", True), ("my-Work", True), ("claude", True),
-                ("jo-other", True), ("JOOTHER", True), ("jo other 2", True), ("jo-other-example-net", True)):
+                ("jo-other", False), ("JOOTHER", False), ("jo other 2", False), ("jo-other-example", False),
+                ("jo-other-example-net", True), ("JoOther ExampleNet 2", True)):
             with self.subTest(name):
                 self.assertIs(tells(name, directories, addresses), said)
 
@@ -1159,7 +1159,7 @@ class Command(unittest.TestCase):
         says = "says an account's directory or address"
         for text, why in (("quux@mail.example.net", "holds an e-mail address"), ("quux.x", form), ("quux" * 6, form),
                           ("quux-example-net", "ends as an address does"),
-                          ("someone example-org2", says), ("other-one", says), ("Someone", says), (["quux"], "is not text"),
+                          ("someone example-org2", says), ("other-one ExampleNet", says), (["quux"], "is not text"),
                           (None, "is not text")):
             for name, more in ((ONE, {"accounts": [{**self.good["accounts"][0], "short": text}], "antigravity": [
                     {"account": GOOGLE}, {"account": SECOND_GOOGLE}]}),
