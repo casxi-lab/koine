@@ -9,7 +9,9 @@ krepi_path	new	added	deleted	action	taken	conflicts	rewrites	note
 AGENTS.md	否	1	1	不带入	-	-	-	krepi 的仓库说明，kalyx 有自己的同名文件
 CONTRIBUTING.md	否	27	25	不带入	-	-	-	krepi 的贡献说明，kalyx 有自己的同名文件
 README.md	否	31	21	不带入	-	-	-	krepi 的仓库说明，kalyx 有自己的同名文件
+docs/conventions/documentation.md	否	9	4	不带入	-	-	-	krepi 的文档约定，kalyx 没有这一页；改的是 krepi 契约里义务键的写法
 docs/conventions/provable-subset.md	否	289	128	改写	-	-	R41	指针页：换 SHA，加 R8、R9 一节；怎样改见 v00-t04-places.tsv
+docs/conventions/testing.md	否	98	29	不带入	-	-	-	krepi 的测试约定，kalyx 没有这一页；其中讲形式化工具的几段（`native`、守卫的标签与工具钉、计划态模块的导入）写进 kalyx 自己的说明页，见 v00-t04-places.tsv
 docs/formal-upgrade.md	否	17	13	不带入	-	-	-	讲怎样升级工具与造镜像，kalyx 没有这一页
 docs/formal-verification.md	否	624	301	改写	-	-	R31	kalyx 自己的一页：前提、源码变异两小节与各处规则；上游 92 块改动中适用 61、不带入 20、不用改 11
 docs/porting/verification-qualification.md	否	148	18	不带入	-	-	-	krepi 的移植记录，kalyx 用自己的 PORTING.md 并链接它
@@ -46,36 +48,36 @@ verification/vectors/ipc-waits/waits.vectors	是	884	0	不带入	-	-	-	krepi 自
 verification/vectors/memory/address-space.vectors	否	5	5	不带入	-	-	-	krepi 自己的登记：向量
 verification/vectors/objects-capabilities/creation.vectors	是	183	0	不带入	-	-	-	krepi 自己的登记：向量
 verification/vectors/runtime-sdk/dispatch.vectors	是	8421	0	不带入	-	-	-	krepi 自己的登记：向量
-xtask/src/check/ci.rs	否	424	61	不带入	-	-	-	krepi 的 CI 检查模块，kalyx 没有这个文件
+xtask/src/check/ci.rs	否	424	61	不带入	-	-	-	krepi 的 CI 检查模块，kalyx 没有这个文件；其中守着读标签一步的测试改写后带入 xtask/src/check.rs，见 R16
 xtask/src/formal/base.rs	否	140	28	改写	+140/-28	0	R00;R36	前提的比较单元 `premises`、计划态目标的生成模块、`native` 条目的归属；不带入校准的测试照旧
 xtask/src/formal/canary.rs	否	15	2	不带入	-	-	-	金丝雀，kalyx 没有带入
 xtask/src/formal/classify.rs	否	51	0	照抄	+51/-0	0	R00	切断点怎样报、函数对不上时怎样写
 xtask/src/formal/comparator.rs	否	2	3	改写	+2/-3	0	R00;R03;R36	具名错误的读法
 xtask/src/formal/externals.rs	否	9	6	照抄	+9/-6	0	R00	审过的外部文件的核对
 xtask/src/formal/extract.rs	否	4	1	改写	+4/-1	0	R00;R10;A1;A2	提取错误的读法；`[package]`、vendor 与 leanc 照旧
-xtask/src/formal/fixture.rs	否	2	0	改写	+1/-0	0	R00;R07	门输入的夹具加 .github/scripts；不加 kalyx 没有的 tools
+xtask/src/formal/fixture.rs	否	2	0	改写	+1/-0	0	R00;R06;R07	门输入的夹具加 .github/scripts；不加 kalyx 没有的 tools
 xtask/src/formal/fixtures/premises/basic.lean	是	56	0	照抄	+56/-0	-	R00	前提检查的夹具
 xtask/src/formal/fixtures/premises/consumer.lean	是	70	0	照抄	+70/-0	-	R00	前提检查的夹具
-xtask/src/formal/fixtures/premises/consumer.txt	是	95	0	改写	+95/-0	-	A8	Lean 打印的结果，首行是改名后程序与输入的 SHA-256，重印
+xtask/src/formal/fixtures/premises/consumer.txt	是	95	0	改写	+95/-0	-	R00;A8	Lean 打印的结果，首行是改名后程序与输入的 SHA-256，重印
 xtask/src/formal/fixtures/premises/generated.lean	是	24	0	照抄	+24/-0	-	R00	前提检查的夹具
 xtask/src/formal/fixtures/premises/provider.lean	是	57	0	照抄	+57/-0	-	R00	前提检查的夹具
-xtask/src/formal/fixtures/premises/provider.txt	是	97	0	改写	+97/-0	-	A8	同上
+xtask/src/formal/fixtures/premises/provider.txt	是	97	0	改写	+97/-0	-	R00;A8	同上
 xtask/src/formal/fixtures/premises/targets.json	是	21	0	照抄	+21/-0	-	R00	前提检查的夹具
-xtask/src/formal/guard.rs	否	174	7	改写	+174/-8	4	R00;R08;R09	加 `tool-pins-need-spec`、`registry-premise-changed`；留 `module-list`，共 27 条
-xtask/src/formal/inventory.rs	否	259	12	改写	+249/-12	4	R00;R12;R13;R14;A3;A4;A5	计划态陈述的导入检查、`unclosed` 的报告；棘轮与阶段上限照旧，加拒绝前提
+xtask/src/formal/guard.rs	否	174	7	改写	+174/-8	4	R00;R03;R08;R09	加 `tool-pins-need-spec`、`registry-premise-changed`；留 `module-list`，共 27 条
+xtask/src/formal/inventory.rs	否	259	12	改写	+249/-12	4	R00;R11;R12;R13;R14;R36;A3;A4;A5	计划态陈述的导入检查、`unclosed` 的报告；棘轮与阶段上限照旧，加拒绝前提
 xtask/src/formal/lean.rs	否	177	28	改写	+177/-28	0	R00;R36	目标审计：定理的类型等于登记的陈述；`native` 的源规则
-xtask/src/formal/merge.rs	否	179	5	改写	+175/-2	1	R00;R01;R36	合并时比较前提两侧的项
-xtask/src/formal/mod.rs	否	5	4	改写	+3/-2	3	R00;R01;R02;R09;R13;R18	登记模块 `premises` 与命令说明
-xtask/src/formal/mutants.rs	否	650	106	改写	+649/-106	5	R00;R36;A1;A2	`match` 守卫、多行取唯一文字、只改 `proves` 里的函数、`functions` 一项、准备与构建的并发、判完即删
+xtask/src/formal/merge.rs	否	179	5	改写	+175/-2	1	R00;R03;R36	合并时比较前提两侧的项
+xtask/src/formal/mod.rs	否	5	4	改写	+3/-2	3	R00;R01;R02;R09;R11;R13;R18;R36;A1	登记模块 `premises` 与命令说明
+xtask/src/formal/mutants.rs	否	650	106	改写	+649/-106	5	R00;R03;R36;A1;A2	`match` 守卫、多行取唯一文字、只改 `proves` 里的函数、`functions` 一项、准备与构建的并发、判完即删
 xtask/src/formal/outcome.rs	否	47	16	改写	+45/-13	3	R00;R05	加 `PremiseTerms`，`CargoCheck` 的归类；不带 `CargoMetadata`
 xtask/src/formal/paths.rs	否	62	4	改写	+26/-6	5	R00;R06	门输入加 `.github/scripts`，共 9 项；不加 tools
-xtask/src/formal/premises.rs	是	2455	0	改写	+2449/-0	-	A8	前提检查；一个测试去掉只对 krepi 的模块布局成立的断言
+xtask/src/formal/premises.rs	是	2455	0	改写	+2449/-0	-	R00;A8	前提检查；一个测试去掉只对 krepi 的模块布局成立的断言
 xtask/src/formal/qualify.rs	否	108	13	改写	+108/-13	0	R00;A1	用例名单与计数（182 个用例、185 个单元），`parts` 可期望 `translated`
-xtask/src/formal/receipt.rs	否	71	17	改写	+71/-17	0	R00;R06	前提的项写进收据；由照抄改为改写：一个测试逐个试门输入，去掉 kalyx 没有的 tools（A7）
+xtask/src/formal/receipt.rs	否	71	17	改写	+71/-17	0	R00;R03;R06;A7	前提的项写进收据；由照抄改为改写：一个测试逐个试门输入，去掉 kalyx 没有的 tools（A7）
 xtask/src/formal/registry.rs	否	232	12	照抄	+232/-12	0	R00	前提的字段与规则、带 `models` 的目标拒绝；上游删去的“拒绝任何前提”由 inventory.rs 承担（A5）
 xtask/src/formal/run.rs	否	447	53	改写	+415/-49	6	R00;R03;R04;R05;R06;R36;A1;A2;A3	单元 `premises`、计划态目标的登记核对、收据写相对路径；清单范围要加上 `proves` 不空的计划态目标
-xtask/src/formal/storage.rs	否	19	1	改写	+0/-0	0	R36	由照抄改为改写：上游只加一个读校准登记的测试，不带入，文件不变（A6）
-xtask/src/formal/vectors.rs	否	271	71	改写	+271/-62	5	R00;R11;R17	几个重放共用一次构建
+xtask/src/formal/storage.rs	否	19	1	改写	+0/-0	0	R00;R36;A6	由照抄改为改写：上游只加一个读校准登记的测试，不带入，文件不变（A6）
+xtask/src/formal/vectors.rs	否	271	71	改写	+271/-62	5	R00;R03;R11;R17	几个重放共用一次构建
 xtask/src/formal/vectors/Driver.lean	否	13	9	照抄	+13/-9	0	R00	向量重放的驱动
 xtask/src/manifests.rs	否	45	11	不带入	-	-	-	krepi 工作区的清单核对，kalyx 是单包
 xtask/src/suite/tests.rs	否	6	3	不带入	-	-	-	krepi 的 QEMU 套件

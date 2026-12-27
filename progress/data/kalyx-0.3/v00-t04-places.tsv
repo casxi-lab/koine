@@ -41,7 +41,7 @@ group	location	hits	action	batch	change	item
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:391	1	改	1	换新 SHA；说明加：夹具不写上游的 `tools/README`，写 `.github/scripts/deadline.sh`	xtask/src/formal/fixture.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:392	1	改	1	换新 SHA；说明加：`premises/` 的两份打印结果用钉住的 Lean 重印（首行的哈希随改名而变）	xtask/src/formal/fixtures/
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:393	1	改	1	换新 SHA；“krepi's 18 registry rules”改为 19 条，并写 `tool-pins-need-spec` 一并带入；补写 `registry-premise-changed` 的一半来自旧实现（docs/porting/xtask-formal-premises.md）	xtask/src/formal/guard.rs
-旧基线 SHA	kalyx@d92d905c4:PORTING.md:394	2	改	1	换新 SHA；说明加：读计划态陈述的导入与前提的文本检查随上游带入（前提的拒绝若放在这个文件，也写在这里）；不带入的测试加 `the_committed_calibration_passes_the_check`	xtask/src/formal/inventory.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:394	2	改	1	换新 SHA；说明加：读计划态陈述的导入与前提的文本检查随上游带入，kalyx 自己的“拒绝任何前提”与它的负例也在这个文件（A5）；不带入的测试加 `the_committed_calibration_passes_the_check`	xtask/src/formal/inventory.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:395	1	改	1	换新 SHA	xtask/src/formal/lanes.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:396	2	改	1	换新 SHA	xtask/src/formal/lean.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:397	1	改	1	换新 SHA	xtask/src/formal/merge.rs
@@ -52,7 +52,7 @@ group	location	hits	action	batch	change	item
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:402	1	改	1	换新 SHA	xtask/src/formal/process.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:403	2	改	1	换新 SHA	xtask/src/formal/qualify.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:404	1	改	1	换新 SHA；由照抄变改写：判“输入变了就不再 CURRENT”的测试去掉 `tools`	xtask/src/formal/receipt.rs
-旧基线 SHA	kalyx@d92d905c4:PORTING.md:405	2	改	1	换新 SHA；kalyx 保留“拒绝任何前提”的规则与它的负例，由照抄变改写（规则若移到 inventory.rs，这一行仍是照抄）；补写取自 docs/porting/xtask-formal-premises.md 的部分	xtask/src/formal/registry.rs
+旧基线 SHA	kalyx@d92d905c4:PORTING.md:405	2	改	1	换新 SHA；仍是照抄；“拒绝任何前提”移到 inventory.rs（A5）；补写取自 docs/porting/xtask-formal-premises.md 的部分	xtask/src/formal/registry.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:406	1	改	1	换新 SHA；“the files referenced by `State::Formal` targets”改为正式目标与 `proves` 不空的计划态目标；不带入的测试加 `a_dependency_outside_the_calibration_workspace_rejects_its_run`	xtask/src/formal/run.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:407	1	改	1	换新 SHA；由照抄变改写：去掉一个读校准登记的测试；不带入的测试加 `the_plan_of_the_calibration_has_every_part_and_is_of_one_run`	xtask/src/formal/storage.rs
 旧基线 SHA	kalyx@d92d905c4:PORTING.md:408	1	改	1	换新 SHA	xtask/src/formal/toolchain.rs
