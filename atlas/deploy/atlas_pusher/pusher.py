@@ -1135,7 +1135,7 @@ class Pusher:
             self.log(f"more than half: the bundle has {share:.0f}% of the {MAX_UNPACKED >> 20} MiB it may have, and the server's "
                      f"volume is {used:.0f}% full (deploy/README.md, item 19)")
         record = {"time": stamp, "server": self.server, "bundle": current, "seq": reply.get("seq"), "generator": generator,
-                  "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []), **done.record, **(carries or {})}
+                  "buildHead": manifest["buildHead"], "repos": manifest.get("repos", []), "every": self.every, **done.record, **(carries or {})}
         part = self.state / "last-push.json.part"
         part.write_text(json.dumps(record, indent=1) + "\n")
         os.replace(part, self.state / "last-push.json")

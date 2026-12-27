@@ -238,14 +238,18 @@ export const MarkdownView = memo(function MarkdownView({
   const components = useMemo(() => ({ ...(inline ? INLINE_COMPONENTS : BLOCK_COMPONENTS), ...REF_COMPONENTS }), [inline]);
 
   const shouldScroll = scrollToHighlight ?? !!hl;
+  const seen = useRef(atlas);
   useEffect(() => {
-    if (!shouldScroll || !hlKey) return;
+    // Lines that moved because the page went over to new data are not lines the reader asked for.
+    const moved = seen.current !== atlas;
+    seen.current = atlas;
+    if (moved || !shouldScroll || !hlKey) return;
     const raf = requestAnimationFrame(() => {
       const el = ref.current?.querySelector<HTMLElement>('.md-hl');
       if (el) scrollIntoNearest(el);
     });
     return () => cancelAnimationFrame(raf);
-  }, [shouldScroll, hlKey, body]);
+  }, [shouldScroll, hlKey, docPath, atlas]);
 
   const md: ReactNode = (
     <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>

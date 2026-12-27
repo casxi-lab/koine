@@ -101,7 +101,8 @@ export function stagedProjectsOf(core: Core): string[] {
   return [...out];
 }
 
-export function buildAtlas(core: Core): Atlas {
+/** What all pages take from a bundle without asking the atlas: the grammar of the identifiers and the projects. */
+function configure(core: Core): void {
   // The identifier grammar takes its keys from the bundle (the table spec the extractor read); a bundle that does not
   // name its staged projects has them read from its version entities, its other keys left as they are without Core.ids.
   const staged = core.ids?.staged ?? stagedProjectsOf(core);
@@ -111,6 +112,10 @@ export function buildAtlas(core: Core): Atlas {
   // the site reads, and whose roles and repositories the projects without a style of their own take; their labels are
   // their keys (shared/config.ts).
   configureProjects(core.ids?.founded, core.entities.filter((e): e is Project => e.kind === 'project'));
+}
+
+/** The indexes over a bundle's Core. The settings above are changed only once these are made: a bundle that cannot be read leaves them. */
+export function buildAtlas(core: Core): Atlas {
   const repos = new Map(core.repos.map(r => [r.key, r]));
   const byId = new Map<EntityId, Entity>();
   const docs = new Map<EntityId, Doc>();
@@ -167,6 +172,7 @@ export function buildAtlas(core: Core): Atlas {
 
   const get = (id: EntityId | undefined) => (id ? byId.get(id) ?? docs.get(id) : undefined);
 
+  configure(core);
   return {
     core, repos, byId, docs, docByPath, entityByPath, parentOf, childrenOf, edgesFrom, edgesTo, byKind, byProject,
     get,

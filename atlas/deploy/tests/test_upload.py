@@ -96,7 +96,7 @@ class DeliverTest(Upload):
         self.assert_both(two)
         self.assertRegex(self.last_line(), r"^uploaded: stored \S+ \(casxi-build b{12}, 6 files, \d+ bytes, 1 files and 2 patches, \d+ bytes in 1 request; 0% of the size a bundle may have, the volume 10% full\)$")
         self.assertFalse((self.state / "bundles").exists())
-        self.assertEqual(self.p.every, 600)
+        self.assertEqual(self.p.every, 0)
         # The generator goes back to one without docs/board.json, and forth.
         three = bundle(C, "three")
         self.assertEqual(self.deliver(three), [["core.json.patch", DOC + ".patch"]])
@@ -354,7 +354,7 @@ class OldServer(Upload):
         self.assertEqual(len(self.bodies), 1)
         self.old = False
         self.assertEqual(self.deliver(three), [["core.json.patch", BOARD, DOC + ".patch"]])
-        self.assertEqual((self.p.every, self.store.seq), (600, 3))
+        self.assertEqual((self.p.every, self.store.seq), (0, 3))
         self.assert_both(three)
         self.old = True  # back again
         self.assertEqual(self.deliver(one), [sorted(one)])
@@ -392,7 +392,7 @@ class OldServer(Upload):
             self.assertEqual((self.deliver(files), self.p.every), ([sorted(files)], None))
             self.assert_both(files)
         (self.state / "whole").unlink()
-        self.assertEqual((self.deliver(three), self.p.every), ([["core.json.patch", DOC + ".patch"]], 600))
+        self.assertEqual((self.deliver(three), self.p.every), ([["core.json.patch", DOC + ".patch"]], 0))
         self.assert_both(three)
 
 

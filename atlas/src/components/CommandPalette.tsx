@@ -21,7 +21,7 @@ import { CornerDownLeft, History, LoaderCircle, Search } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import type { EntityKind, Lifecycle } from '@shared/model';
-import { DATA_BASE, entityHref, useAtlas, useUi, useWhole, type Atlas } from '@/data';
+import { DATA_BASE, entityHref, update, useAtlas, useUi, useWhole, type Atlas } from '@/data';
 import { openSearch, type SearchHit, type SearchIndex, type TextState } from '@/data/search';
 import { cn } from '@/lib/cn';
 import { displayId } from '@/lib/entity';
@@ -34,8 +34,9 @@ import { ProjectBadge } from './ProjectBadge';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Kbd } from './ui/kbd';
 
-// One index per loaded atlas (reopening the palette does not rebuild it, except on touch devices).
-let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController } | undefined;
+// One index per atlas (reopening the palette does not rebuild it, except on touch devices). `text`: the palette has been open,
+// so the text shards are wanted too.
+let cached: { atlas: Atlas; index: Promise<SearchIndex>; abort: AbortController; text: boolean } | undefined;
 
 const TOUCH = '(pointer: coarse)';
 
@@ -52,15 +53,21 @@ export function searchStaysWarm(): boolean {
 /**
  * Start building the search index of ids and titles for `atlas` (idempotent; it fetches no text).
  * The shell calls it on idle after the first paint where the index may stay warm, so the first ⌘K
- * finds it ready; the palette has it fetch the text shards when it opens.
+ * finds it ready; the palette has it fetch the text shards when it opens (`text`). The index of the data the page had before is
+ * released, and the new one fetches the text too when that one was to.
  */
-export function warmSearch(atlas: Atlas): Promise<SearchIndex> {
+export function warmSearch(atlas: Atlas, text = false): Promise<SearchIndex> {
   if (!cached || cached.atlas !== atlas) {
+    text ||= !!cached?.text;
     releaseSearch();
     const abort = new AbortController();
     // The manifest of the text shards. Absolute, so the worker resolves it the same way under any base path.
     const url = new URL(`${DATA_BASE}search.json`, window.location.href).href;
-    cached = { atlas, index: openSearch(atlas, url, abort.signal), abort };
+    cached = { atlas, index: openSearch(atlas, url, abort.signal, update.files()), abort, text: false };
+  }
+  if (text && !cached.text) {
+    cached.text = true;
+    void cached.index.then(i => i.loadText(), () => {});
   }
   return cached.index;
 }
@@ -88,11 +95,7 @@ function useSearchIndex(open: boolean): SearchIndex | undefined {
     let live = true;
     // A build released on close rejects (aborted); there is nothing to show then. An open palette
     // fetches the text shards (once per index).
-    void warmSearch(atlas).then(i => {
-      if (!live) return;
-      if (open) i.loadText();
-      setIndex(i);
-    }, () => {});
+    void warmSearch(atlas, open).then(i => live && setIndex(i), () => {});
     return () => {
       live = false;
       if (!warm) {

@@ -21,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+import measure_site
 import measure_wake
 from atlas_pusher import __main__ as command
 from atlas_pusher import pusher, resident
@@ -151,6 +152,7 @@ class ResidentTest(unittest.TestCase):
 
 
 class TurnTest(ResidentTest):
+    @mock.patch.object(store, "EVERY", 600)
     def test_a_wake_is_generated_at_once_and_uploads_wait(self):
         first = git("rev-parse", "main", cwd=self.build_work)
 
@@ -217,20 +219,27 @@ class TurnTest(ResidentTest):
         self.assertEqual(self.play(lambda r: iter([1, 700])), 0, self.out.getvalue())
         self.assertEqual((len(self.started), self.uploads()), (2, 0))
 
-    def test_the_time_of_the_last_upload_counts_after_a_start(self):
-        self.play(lambda r: iter([1]))
-        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(self.clock.t))
+    def test_the_last_upload_counts_after_a_start(self):
+        # As the server said then, and after a whole bundle ten minutes (case 15).
         push = self.state / "last-push.json"
-        push.write_text(json.dumps({**json.loads(push.read_text()), "time": stamp}))
-        head = self.push("build two")
+        for whole, apart in ((False, 100), (True, 600)):
+            if whole:
+                (self.state / "whole").touch()
+                self.push("build two")
+                self.clock.t += apart
+            with mock.patch.object(store, "EVERY", 100):
+                self.play(lambda r: iter([1]))
+            stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(self.clock.t))
+            push.write_text(json.dumps({**json.loads(push.read_text()), "time": stamp}))
+            head = self.push(f"another build after {apart}")
 
-        def script(r):
-            yield 590
-            self.assertEqual((self.head(), self.uploads()), (head, 0))
-            yield 20
-            self.assertEqual((self.served_head(), self.uploads()), (head, 1))
+            def script(r):
+                yield apart - 10
+                self.assertEqual((self.head(), self.uploads()), (head, 0), whole)
+                yield 20
+                self.assertEqual((self.served_head(), self.uploads()), (head, 1), whole)
 
-        self.assertEqual(self.play(script), 0, self.out.getvalue())
+            self.assertEqual(self.play(script), 0, self.out.getvalue())
 
     def test_the_lock_is_free_between_turns(self):
         free = []
@@ -411,6 +420,7 @@ class TurnTest(ResidentTest):
         self.push("build two")
         self.assertEqual(self.play(script), 0, self.out.getvalue())
 
+    @mock.patch.object(store, "EVERY", 600)
     def test_a_bundle_put_there_by_hand_is_not_uploaded(self):
         def script(r):
             yield 1
@@ -762,6 +772,7 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual(self.play(script), 0, self.out.getvalue())
         self.assertEqual((self.whys(), self.lines("FAILED")), (["the first of this pusher", *["a mirror was taken away or cloned anew"] * 4], []))
 
+    @mock.patch.object(store, "EVERY", 600)
     def test_a_bundle_that_waits_goes_up_before_everything_is_read(self):
         there = []  # the uploads when a new generator begins
 
@@ -960,6 +971,7 @@ class GeneratorsTest(ResidentTest):
         self.assertEqual((Resident.RENEW_EVERY, Resident.RENEW_BY), (DAY, 3 * DAY))
 
 
+    @mock.patch.object(store, "EVERY", 600)
     def test_one_that_takes_more_than_its_limit_is_stopped(self):
         def script(r):
             def change():
@@ -1267,7 +1279,7 @@ class ReviewTest(ResidentTest):
 
 
 class MeasureTest(ResidentTest):
-    """measure_wake.py, with the stand-in for the generator and commits made here."""
+    """measure_wake.py and measure_site.py, with the stand-in for the generator and commits made here."""
 
     def test_the_changes_are_woken_for_one_after_another(self):
         table = self.build_work / measure_wake.CASES
@@ -1314,6 +1326,43 @@ class MeasureTest(ResidentTest):
         # The first reading, and two of each change; the mirrors end where the last changes were taken back.
         self.assertEqual((len(self.asked), self.uploads()), (9, 1))
         self.assertEqual(driver.made.repos, {key: [back for _, k, _, back in made if k == key][-1] for key in ("casxi-build", "krepi")})
+
+    def test_the_last_merges_are_replayed_one_after_another(self):
+        # koine/0.4/A00/T03 D5; the delivery and the page are stood in for.
+        merges = []
+        for n in range(3):
+            before = git("rev-parse", "HEAD", cwd=self.build_work)
+            side = git("commit-tree", "HEAD^{tree}", "-p", before, "-m", f"change {n}", cwd=self.build_work)
+            git("merge", "--quiet", "--no-ff", "-m", f"merge {n}", side, cwd=self.build_work)
+            merges.append((before, git("rev-parse", "HEAD", cwd=self.build_work)))
+        self.push("one that is no merge")
+
+        class Local(measure_site.Replayed, Checkout):
+            count = 2
+
+        delivered, opened, seen, out = [], [], {}, Path(self.tmp.name) / "rows.tsv"
+        board = SimpleNamespace(open=opened.append, named=lambda commit: seen.setdefault(commit, time.time()) if self.served_head() == commit else None)
+        self.p, self.out = self.pusher_with(Local)
+        with open(out, "w") as rows, mock.patch.object(measure_site, "GAP", (0.1, 0.2)):
+            driver = measure_site.Replay(self.p, SimpleNamespace(seed=1, out=out), rows, SimpleNamespace(pages="http://pages"), board, "secret")
+            driver.FREE, driver.TICK, driver.pressure = 0, 0.01, lambda: 2
+
+            def deliver(before, commit, at):
+                delivered.append((before, commit))
+                driver.bell.ring("casxi-build", driver.clock())
+
+            driver.deliver = deliver
+            self.assertEqual(driver.run(), 0, self.out.getvalue())
+        self.assertEqual((delivered, opened, self.uploads()), (merges[1:], ["http://pages"], 3))
+        listed = (out.parent / "rows-merges.tsv").read_text().splitlines()
+        self.assertEqual([line.split("\t")[:2] for line in listed], [["n", "commit"], *([str(n), commit] for n, (_, commit) in enumerate(merges[1:], 1))])
+        head, *lines = [line.split("\t") for line in out.read_text().splitlines()]
+        self.assertEqual((head, [line[1] for line in lines]), (measure_site.COLUMNS, [commit[:8] for _, commit in merges[1:]]))
+        for whole, *parts in driver.rows:
+            self.assertGreaterEqual(min(parts), 0)
+            self.assertAlmostEqual(sum(parts), whole)
+        self.assertEqual(measure_site.summary([(3.0, *[0.5] * 6), (4.0, *[1.0] * 6)], [60, 600])[:3] + measure_site.summary([(3.0, *[0.5] * 6)], [60, 600])[-1:],
+                         ["n 2", "seconds: p50 3.00, p95 4.00, max 4.00", "wake_s: p50 0.50, p95 1.00, max 1.00", "the merges were 60 to 600 s apart, p50 60, p95 600"])
 
     def test_the_order_and_the_percentiles(self):
         table = "case\tcounted\na\t是\nb\t否\nc\t是\n"

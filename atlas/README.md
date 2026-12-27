@@ -1549,10 +1549,14 @@ npm run -s incremental -- --rev origin/main --steps 3 --from-atlas /path/to/main
   the repositories read, so `CASXI_REPOS` names clones of its own.
 - Only the time a bundle was made at is left out of the bytes: `generatedAt` in `core.json`, `docs/board.json` and
   `manifest.json`, and with it the SHA-256 the manifest gives of the first two.
+- With `--session`, each step's bundle is also made of the one the session wrote before it (a case's: of that of the last merge), by
+  the patches an open page takes ([The bundle of an open page](#the-bundle-of-an-open-page); `ci/patches.ts`). A file that is
+  not the new one byte for byte then fails its step.
 - One line per step, tab-separated: the step, the commit, the ledger export, how the session read it (`mode`: `full:`
   and the cause, or `incremental`; `-` without a session), the seconds of each reading, writing included (`from_s`,
-  `to_s`), how many entities, edges, diagnostics and files differ (moved items count: both sides read one input), and
-  how many names the session asked git for, without the objects it read (`names`; next bullet).
+  `to_s`), how many entities, edges, diagnostics and files differ (moved items count: both sides read one input),
+  how many names the session asked git for, without the objects it read (`names`; next bullet), and of how many of the
+  files that changed since the bundle before there was a patch (`patches`, as `15/16`; `-` without such a bundle).
   After a step that differs come the first of its differences, and its two bundles stay in
   `<work>/<step>-<commit>/{from,to}/data`; those of the other steps are removed. The extractors' output is in
   `from.log` and `to.log` there; a session's is its report, whose first lines go to standard error for every step
@@ -2270,7 +2274,9 @@ the run before. `npm run sync` has no session, and nothing of this section appli
   the export is for the projects in 台账: the texts and the hashes of its events are read once for both.
 - `npm run -s incremental -- --session --cases` (Use, above) compares a session with full extractions over main's last
   merges, the changes of one file and a repository cloned again; `ci/wake-cases.ts` makes the same changes one after
-  another, for `deploy/measure_wake.py`, and `ci/page-cases.ts` those of one page for `deploy/measure_page.py`. Tests: `tests/session/` (`resident.test.ts` through the pusher),
+  another, for `deploy/measure_wake.py`, `ci/page-cases.ts` those of one page for `deploy/measure_page.py`, and
+  `ci/watch-board.ts` holds the board open for `deploy/measure_site.py`.
+  Tests: `tests/session/` (`resident.test.ts` through the pusher),
   `tests/timeline/resume.test.ts`, `tests/ledger/branch-read.test.ts`, `tests/ci/cases.test.ts`,
   `tests/records/artifacts.test.ts`, and in `tests/lib/`, `memory.test.ts`, `git-keep.test.ts`, `git-child.test.ts`,
   `bundle-files.test.ts` and `search-terms.test.ts`.
@@ -4443,11 +4449,11 @@ An open page follows the ledger and a few facts beside it without loading again 
   [the timeline and 待你决定](#the-timeline-and-待你决定),
   [the pages of a project and a version](#the-pages-of-a-project-and-a-version),
   [the page of a task](#the-page-of-a-task) and [the open pull requests](#the-open-pull-requests) on `/prs`. The
-  other pages still read the bundle.
+  other pages read the bundle alone, which an open page [replaces by itself](#the-bundle-of-an-open-page).
 - A topic is a fact outside the ledger with a current value and no history. To add one, publish it on the
   server (`hub.publish`, deploy/README.md) and read it with `useLive().topics.<name>`, or outside React with
-  `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts`; neither side of
-  the channel changes.
+  `onTopic(live, '<name>', …)`, as `live-site.ts` hands `status` to `src/data/pusher.ts` and `src/data/update.ts`;
+  neither side of the channel changes.
 - `vite dev` and `vite preview` hold the same requests with no ledger and no topics (`vite.config.ts`), so
   the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
   since Playwright's `networkidle` never comes.
@@ -4468,6 +4474,34 @@ Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tes
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
 same state, that of the sample), `tests/site/pusher-status.test.ts`, `e2e/live.spec.ts` and
 `deploy/tests/test_live.py` (the server's side).
+
+### The bundle of an open page
+
+An open page goes over to each new bundle by itself (koine/0.4/A00/T03 D4), and its reader stays where he is:
+
+- `src/data/update.ts` follows the topic `status`, which names the server's bundle by the SHA-256 of its manifest. When that
+  is another than the page's, the page takes the manifest, and of the files it holds those that are others in it: by the
+  [patches](deploy/README.md#the-patch-of-a-file) from what it has on (`src/data/patch.ts`), else whole. When all
+  are there they take the place of the old ones in one step (`show` in `src/data/bundle.ts`), and the hooks of
+  `src/data/hooks.ts` give the new values; an entity that a patch leaves as it was is the same object as before.
+- What the page loads first it asks for without a name, as the server has it. Once it has gone over to a bundle, it asks for whatever
+  it loads later by the SHA-256 in that one's manifest (`src/data/read.ts`), so that all it holds is of one bundle. When the
+  server no longer keeps that one, the page goes over to the one there is first.
+- Where anything fails the page stays as it was, and the mark of the refresh button says that there is newer data. It is tried
+  again after 5 and after 30 seconds, then when the next status comes or the page is in front again. In the background a page waits.
+- A page whose own code is older than the server's (`stale`) does not go over, nor one at a server that does not name its bundle:
+  the refresh button loads those anew.
+- So a page's data may change under any view. An effect that scrolls, or fits a graph to its frame, goes by what the reader opened
+  and not by the data; and what a module keeps of the bundle it keeps by the object it was made of (a `WeakMap`), as `useAtlas()`
+  gives another one after each change.
+- The search's index is of one atlas (`src/data/search.ts`). When there is another, the index is given up with its worker,
+  and a query that still waits is answered at once with the entities it names; the palette then has an index made of the new
+  atlas, whose worker asks for the text by the names of the same bundle.
+
+Tests: `tests/site/patch.test.ts` (400 random changes, each against the server's own patch, and patches that are not right),
+`tests/site/update.test.ts` (each way it can go, with an older page and an older server), `tests/site/search-release.test.ts`,
+`e2e/update.spec.ts` (what a reader has in front of him while the data changes), and between main's last merges
+`npm run -s incremental -- --session` (Use, above).
 
 ### The first screen of a phone
 

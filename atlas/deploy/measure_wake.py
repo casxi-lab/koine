@@ -119,6 +119,9 @@ class Driver(Resident):
     def judge(self, errors):
         self.errors = len(errors)
 
+    def between(self, every):
+        return NEVER  # whatever the server says: it is the bundle that is waited for
+
     def make(self, what, since, took):
         self.fetch = took
         super().make(what, since, took)

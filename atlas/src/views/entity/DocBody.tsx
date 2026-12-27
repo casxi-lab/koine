@@ -279,7 +279,7 @@ function ChunkedMarkdown({ text, doc, sha, highlight }: { text: string; doc: Doc
   return (
     <div className="md-chunks" data-chunks={chunks.length} data-rendered={count}>
       {chunks.slice(0, count).map((c, i) => (
-        <Chunk key={c.start} lines={lines} chunk={c} doc={doc} sha={sha} className={classes[i]} highlight={highlight && highlight.start <= c.end && (highlight.end ?? highlight.start) >= c.start ? highlight : undefined} />
+        <Chunk key={i} lines={lines} chunk={c} doc={doc} sha={sha} className={classes[i]} highlight={highlight && highlight.start <= c.end && (highlight.end ?? highlight.start) >= c.start ? highlight : undefined} />
       ))}
       {/* Room for the chunks still to come, so the scrollbar does not jump as they mount. */}
       {rest > 0 && <div aria-hidden style={{ height: Math.min(200_000, Math.round(rest / 9)) }} />}

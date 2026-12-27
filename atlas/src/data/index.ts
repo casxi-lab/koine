@@ -7,8 +7,8 @@ export {
   useAsOf, useCountsAt, usePhaseAt, useStatusAt, type AsOf, type StatusAt,
 } from './asof';
 export {
-  atlasResource, backlinksResource, BundleMissingError, DATA_BASE, fetchJson, isSmallPage, loginHref, SessionExpiredError, shardResource,
-  timelineResource, useResource, type Resource, type ResourceState,
+  atlasResource, backlinksResource, BundleGoneError, BundleMissingError, DATA_BASE, isSmallPage, loginHref, SessionExpiredError, shardResource,
+  timelineResource, update, useResource, type Resource, type ResourceState,
 } from './bundle';
 export { getDocText, resolveDoc, sectionRange, sliceLines, stripFrontMatter, type LineRange } from './docs';
 export {

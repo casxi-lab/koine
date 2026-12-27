@@ -8,11 +8,13 @@
 // - the structure of .github/workflows/incremental.yml, which runs it.
 
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bundleHashes, COLUMNS, incremental, mostNames, parseIncrementalArgs, readerOf, UsageError, type Reader } from '../../ci/incremental.ts';
+import { applyPatches } from '../../ci/patches.ts';
 import { githubCloneUrl } from '../../ci/main.ts';
 import { PUBLIC_REPOS } from '../../extractor/lib/repos.ts';
 import { Session } from '../../extractor/session.ts';
@@ -85,8 +87,8 @@ async function run(args: string[], readers?: { from: Reader; to: Reader }): Prom
     for (const s of said) s.mockRestore();
   }
 }
-/** The rows of the steps, without the heading and the differences (which are indented), each without its seconds and names. */
-const rows = (out: string[]) => out.slice(1).filter(l => !l.startsWith(' ')).map(l => l.split('\t').filter((_, i) => !['from_s', 'to_s', 'names'].includes(COLUMNS[i])).join(' '));
+/** The rows of the steps, without the heading and the differences (which are indented), each without its seconds, names and patches. */
+const rows = (out: string[]) => out.slice(1).filter(l => !l.startsWith(' ')).map(l => l.split('\t').filter((_, i) => !['from_s', 'to_s', 'names', 'patches'].includes(COLUMNS[i])).join(' '));
 let works = 0;
 const newWork = () => join(tmp.dir, `work-${++works}`);
 const args = (work: string, ...more: string[]) => ['--rev', 'main', '--from-atlas', ATLAS, '--work', work, ...more];
@@ -156,7 +158,7 @@ describe('the steps', () => {
     const r = await run(args(work, '--steps', '3'), { from: reader(1), to });
     expect(r.code).toBe(1);
     expect(rows(r.out)).toEqual(merges.map((m, i) => `${i + 1} ${m} - - 0 0 0 0`));
-    expect(r.out.slice(1).map(l => l.split('\t').at(-1))).toEqual(['8407', '279/560', '8440/230', '  the session asked git for 8440 names, more than the 230 of a reading that asks for no name again']);
+    expect(r.out.slice(1).map(l => l.split('\t').at(l.startsWith(' ') ? -1 : -2))).toEqual(['8407', '279/560', '8440/230', '  the session asked git for 8440 names, more than the 230 of a reading that asks for no name again']);
     expect(existsSync(join(work, `3-${merges[2].slice(0, 7)}`, 'from', 'data'))).toBe(false);
     expect((await run(args(newWork(), '--steps', '3', '--shard', '2/3'), { from: reader(1), to })).code).toBe(0);
   });
@@ -195,6 +197,8 @@ describe('a session as one side', () => {
     const r = await run(['--rev', 'main', '--session', '--work', work, '--steps', '3', '--shard', '2/2']);
     expect(rows(r.out)).toEqual([`2 ${merges[1]} - incremental 0 0 0 0`]);
     expect(r.out[1].split('\t')[COLUMNS.indexOf('names')]).toMatch(/^\d+\/\d+$/);
+    // Made of the bundle of step 1 by the patches too.
+    expect(r.out[1].split('\t')[COLUMNS.indexOf('patches')]).toMatch(/^\d+\/[1-9]\d*$/);
     expect(r.code).toBe(0);
     // Step 1 is another shard's: read by the session only, no row. Step 3 comes after the shard's last: not read.
     expect(readdirSync(work).sort()).toEqual([`1-${merges[0].slice(0, 7)}`, `2-${merges[1].slice(0, 7)}`]);
@@ -220,6 +224,24 @@ describe('a session as one side', () => {
     expect(await readerOf(session)(merges[0], join(tmp.dir, 'none-data'), log, none)).toEqual({ code: 2 });
     expect(readFileSync(log, 'utf8')).toContain('casxi-build cannot be read; nothing extracted');
     session.close();
+  });
+});
+
+describe('the patches between two bundles (koine/0.4/A00/T03, case 26)', () => {
+  it('give the files of the second; one that a page would write otherwise is found', () => {
+    const [A, B] = ['a', 'b'].map(c => c.repeat(40));
+    const bundle = (name: string, commit: string, escaped = false) => {
+      const entities = Array.from({ length: 500 }, (_, n) => ({ id: `e${n}`, sha: commit, text: 'x'.repeat(80) })), dir = join(tmp.dir, name);
+      const core = JSON.stringify({ schema: 1, entities, ledger: { sha: commit } }), small = JSON.stringify({ of: commit });
+      const files = { 'core.json': escaped ? core.replace('"e7"', '"\\u00657"') : core, 'docs/a.json': small, 'docs/b.json': '{}' };
+      const listed = Object.entries(files).map(([file, text]) => ({ file, sha256: createHash('sha256').update(text).digest('hex') }));
+      writeFiles(dir, { ...files, 'manifest.json': JSON.stringify({ files: listed, repos: [{ key: 'casxi-build', head: commit }] }) });
+      return dir;
+    };
+    const first = bundle('patches-1', A);
+    // docs/a.json is so small that it is sent whole.
+    expect(applyPatches(first, bundle('patches-2', B))).toEqual({ changed: 2, patched: 1, wrong: [] });
+    expect(applyPatches(first, bundle('patches-3', B, true)).wrong).toEqual(['core.json: the patch gives another file']);
   });
 });
 

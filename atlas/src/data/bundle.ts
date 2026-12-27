@@ -1,11 +1,14 @@
-// Bundle access. All data reads of the site go through here (and src/data/*): today they are
-// same-origin fetches of `<BASE_URL>data/…`; an inlined bundle can replace `fetchJson` later.
+// Bundle access. All data reads of the site go through here (and src/data/*): same-origin fetches of `<BASE_URL>data/…`
+// (./read.ts). What a page holds of the bundle stays at what the server has, while it is open (./update.ts).
 
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Backlinks, Core, DocShard, Timeline } from '@shared/model';
 import { DESKTOP } from '../lib/media';
 import { injectTokens } from '../lib/tokens';
 import { buildAtlas, type Atlas } from './atlas';
+import { timer } from './live';
+import type { Content, Read } from './read';
+import { createUpdate } from './update';
 
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 export const DATA_BASE = `${BASE}data/`;
@@ -17,6 +20,14 @@ export class BundleMissingError extends Error {
     super(`${url}: ${detail}`);
     this.name = 'BundleMissingError';
     this.url = url;
+  }
+}
+
+/** The server no longer has the data that the page shows, of which it needs one more file. */
+export class BundleGoneError extends Error {
+  constructor(url: string, detail: string) {
+    super(`${url}: ${detail}`);
+    this.name = 'BundleGoneError';
   }
 }
 
@@ -68,29 +79,12 @@ function goToLogin(): boolean {
   return true;
 }
 
-export async function fetchJson<T>(file: string): Promise<T> {
+/** The error for a file that somebody waits for and that cannot be had; an expired login leads to the login page. */
+function lost(file: string, { kind, why }: Exclude<Read, { kind: 'content' }>, named: boolean): Error {
   const url = DATA_BASE + file;
-  let res: Response;
-  try {
-    // 'manual' keeps a login redirect visible (an opaque redirect) instead of following it to the
-    // login page, which would come back as HTML or a cross-origin network error.
-    res = await fetch(url, { headers: { accept: 'application/json' }, redirect: 'manual' });
-  } catch (e) {
-    throw new Error(`${url}: ${e instanceof Error ? e.message : String(e)}`);
-  }
-  if (res.type === 'opaqueredirect' || res.status === 401 || res.status === 403) {
-    const detail = res.type === 'opaqueredirect' ? 'redirected to the login' : `HTTP ${res.status}`;
-    throw new SessionExpiredError(url, detail, goToLogin());
-  }
-  if (res.status === 404) throw new BundleMissingError(url, 'HTTP 404');
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const text = await res.text();
-  if (/^\s*</.test(text)) throw new BundleMissingError(url, 'not JSON (HTML fallback)');
-  try {
-    return JSON.parse(text) as T;
-  } catch (e) {
-    throw new Error(`${url}: invalid JSON (${e instanceof Error ? e.message : String(e)})`);
-  }
+  if (kind === 'expired') return new SessionExpiredError(url, why, goToLogin());
+  if (kind === 'missing') return named ? new BundleGoneError(url, why) : new BundleMissingError(url, why);
+  return new Error(`${url}: ${why}`);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -105,42 +99,6 @@ export interface Resource<T> {
   get(): ResourceState<T>;
   load(): Promise<T>;
   subscribe(cb: () => void): () => void;
-}
-
-/** `again`: a load after one that failed tries once more. */
-export function createResource<T>(loader: () => Promise<T>, again = false): Resource<T> {
-  let state: ResourceState<T> = { status: 'idle' };
-  let promise: Promise<T> | undefined;
-  const listeners = new Set<() => void>();
-  const emit = () => listeners.forEach(l => l());
-  return {
-    get: () => state,
-    load() {
-      if (!promise) {
-        state = { status: 'loading' };
-        promise = loader().then(
-          value => {
-            state = { status: 'ready', value };
-            emit();
-            return value;
-          },
-          (error: unknown) => {
-            state = { status: 'error', error: error instanceof Error ? error : new Error(String(error)) };
-            if (again) promise = undefined;
-            emit();
-            throw error;
-          },
-        );
-        promise.catch(() => {});
-        emit();
-      }
-      return promise;
-    },
-    subscribe(cb) {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-  };
 }
 
 /** Subscribe to a resource and start loading it on first use ('idle' reads as loading). */
@@ -170,17 +128,97 @@ export function beginsSmall({ location, matchMedia }: Pick<Window, 'location' | 
 /** Asked once: a phone that is turned changes nothing. */
 export const SMALL = typeof window !== 'undefined' && beginsSmall({ location: window.location, matchMedia: q => window.matchMedia(q) }, BASE);
 
-export async function readAtlas(file: string): Promise<Atlas> {
-  const core = await fetchJson<Core>(file);
-  if (core.schema !== 1) throw new Error(`${DATA_BASE}${file}: schema ${String(core.schema)}`);
+/** A file that the page has asked for. */
+interface Part {
+  /** What the page holds of it. */
+  content?: Content;
+  /** What is drawn of a content; throws when nothing can be. */
+  valueOf(raw: unknown): unknown;
+  /** Hold a content, and the value made of it, in the place of the last; the call that is returned tells those who draw it. */
+  put(content: Content, value: unknown): () => void;
+}
+const parts = new Map<string, Part>();
+const WHOLE = 'core.json', LITTLE = 'docs/board.json';
+
+/** The files the page holds; not the little a phone began with once the whole is there, which nobody sees any more. */
+const held = () => new Map([...parts].flatMap(([file, { content }]) => (
+  content && !(file === LITTLE && parts.get(WHOLE)?.content) ? [[file, content] as const] : [])));
+
+/** The site's bundle as it changes on the server. */
+export const update = createUpdate({
+  fetch: (url, init) => fetch(url, init),
+  base: DATA_BASE,
+  held,
+  made: () => atlasResource.get().value?.core.generatedAt,
+  show(contents, files) {
+    const now = held();
+    if (!files.has(now.has(WHOLE) ? WHOLE : LITTLE)) throw new Error('the bundle has not what the page shows');
+    // First every value, which may fail; then all of them in one step, so that nobody finds some new and some old.
+    const next = [...contents].filter(([file]) => now.has(file)).map(([file, content]) => {
+      const part = parts.get(file)!;
+      return { part, content, value: part.valueOf(content.value) };
+    });
+    const tell = next.map(({ part, content, value }) => part.put(content, value));
+    return () => tell.forEach(t => t());
+  },
+  lost,
+  wait: timer,
+  now: () => performance.now(),
+});
+
+/** The resource of a file of the bundle. `again`: a load after one that failed tries once more. */
+export function bundleFile<T>(file: string, valueOf: (raw: unknown) => T, again = false): Resource<T> {
+  let state: ResourceState<T> = { status: 'idle' };
+  let promise: Promise<T> | undefined;
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach(l => l());
+  const part: Part = {
+    valueOf,
+    put(content, value) {
+      part.content = content;
+      state = { status: 'ready', value: value as T };
+      promise = Promise.resolve(value as T);
+      return emit;
+    },
+  };
+  parts.set(file, part);
+  return {
+    get: () => state,
+    load() {
+      if (!promise) {
+        state = { status: 'loading' };
+        promise = update.take(file, content => part.put(content, valueOf(content.value))()).then(
+          () => state.value as T,
+          (error: unknown) => {
+            state = { status: 'error', error: error instanceof Error ? error : new Error(String(error)) };
+            if (again) promise = undefined;
+            emit();
+            throw error;
+          },
+        );
+        promise.catch(() => {});
+        emit();
+      }
+      return promise;
+    },
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+  };
+}
+
+/** core.json, or the little of it in docs/board.json, with its indexes. */
+export function atlasOf(raw: unknown): Atlas {
+  const core = raw as Core;
+  if (core.schema !== 1) throw new Error(`the bundle has schema ${String(core.schema)}`);
   const atlas = buildAtlas(core);
   // buildAtlas configured the projects from the bundle (shared/config.ts): their colour tokens again.
   if (typeof document !== 'undefined') injectTokens();
   return atlas;
 }
 
-/** core.json + indexes. */
-export const wholeResource = createResource<Atlas>(() => readAtlas('core.json'), true);
+export const wholeResource = bundleFile(WHOLE, atlasOf, true);
 
 /** `small` until `whole` is in, or `whole` where `small` cannot be had; an expired login is said, as it holds for both. */
 export function smallFirst<T>(small: Resource<T>, whole: Resource<T>): Resource<T> {
@@ -202,9 +240,9 @@ export function smallFirst<T>(small: Resource<T>, whole: Resource<T>): Resource<
 }
 
 /** What the site knows of the bundle: the app shell waits for this one. */
-export const atlasResource: Resource<Atlas> = SMALL ? smallFirst(createResource(() => readAtlas('docs/board.json')), wholeResource) : wholeResource;
-export const timelineResource = createResource<Timeline>(() => fetchJson<Timeline>('timeline.json'));
-export const backlinksResource = createResource<Backlinks>(() => fetchJson<Backlinks>('backlinks.json'));
+export const atlasResource: Resource<Atlas> = SMALL ? smallFirst(bundleFile(LITTLE, atlasOf), wholeResource) : wholeResource;
+export const timelineResource = bundleFile('timeline.json', raw => raw as Timeline);
+export const backlinksResource = bundleFile('backlinks.json', raw => raw as Backlinks);
 
 const shards = new Map<string, Resource<DocShard>>();
 
@@ -213,7 +251,7 @@ export function shardResource(shard: string): Resource<DocShard> {
   const file = shard.endsWith('.json') ? shard : `${shard}.json`;
   let r = shards.get(file);
   if (!r) {
-    r = createResource(() => fetchJson<DocShard>(`docs/${file}`));
+    r = bundleFile(`docs/${file}`, raw => raw as DocShard);
     shards.set(file, r);
   }
   return r;

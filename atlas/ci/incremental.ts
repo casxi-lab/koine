@@ -16,16 +16,20 @@
 //    last step, `rebuild`, reads a repository removed and cloned again at the same path (rebuild.ts).
 // 3. The two bundles are compared (`compareBundles`): the entities, edges and diagnostics as `npm run diff` compares
 //    them, and every file byte for byte, only the time the bundle was made at (`generatedAt`) left out.
+//    With `--session` the step's bundle is also made of the one the session wrote before it, by the patches an open page takes
+//    (patches.ts): a merge's of that of the merge before, a case's of that of the last merge.
 // 4. One row (COLUMNS, tab-separated) per step on standard output: how the session read it (`full:<cause>` or
 //    `incremental`; `-` without one), the seconds each reading took, writing included, the numbers of items and files that differ,
 //    and how many names the session asked git for, of an incremental reading with the most it may (`mostNames`), past which the
-//    step fails as one that differs does; after a step that differs, the first of the differences. The two bundles of such a
-//    step stay in `<work>/<step>-<commit>/{from,to}/data`, those of the others are removed; the logs stay beside them. The
-//    session's is its report (`reportLines`), whose first lines are on standard error too, for each step it reads, with what it holds
-//    after it (`restLines`): between two steps it gives its memory back, which the seconds do not count.
+//    step fails as one that differs does, and of how many of the files that changed since the bundle before there was a patch
+//    (`-` without such a bundle), a wrong one of which fails the step too; after a step that differs, the first of the
+//    differences. The two bundles of such a step stay in `<work>/<step>-<commit>/{from,to}/data`, those of the others are
+//    removed; the logs stay beside them. The session's is its report (`reportLines`), whose first lines are on standard error
+//    too, for each step it reads, with what it holds after it (`restLines`): between two steps it gives its memory back, which
+//    the seconds do not count.
 //
-// Exit code 0 when no step differs or asks for too many names, 1 when one does, 2 on a usage error or when a reading gives
-// no bundle, 3 on any other failure (query/main.ts `otherFailure`).
+// Exit code 0 when no step differs, asks for too many names or has a wrong patch, 1 when one does, 2 on a usage error or when
+// a reading gives no bundle, 3 on any other failure (query/main.ts `otherFailure`).
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -46,6 +50,7 @@ import { reportLines, restLines, Session, type RunOptions, type RunReport } from
 import { laTime } from '../extractor/timeline.ts';
 import { isCore, NoBundleError, otherFailure, readBundleFile } from '../query/main.ts';
 import { makeCases } from './cases.ts';
+import { applyPatches } from './patches.ts';
 import { Rebuild } from './rebuild.ts';
 
 const ATLAS = fileURLToPath(new URL('..', import.meta.url));
@@ -53,7 +58,7 @@ const ATLAS = fileURLToPath(new URL('..', import.meta.url));
 const USAGE = 'usage: npm run -s incremental -- --rev <commit> [--from-atlas <atlas directory of another checkout>] [--session [--cases]] --work <new or empty directory> [--steps <n>] [--shard <i>/<n>]';
 
 /** The columns of a step's row. */
-export const COLUMNS = ['step', 'commit', 'ledger', 'mode', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files', 'names'] as const;
+export const COLUMNS = ['step', 'commit', 'ledger', 'mode', 'from_s', 'to_s', 'entities', 'edges', 'diagnostics', 'files', 'names', 'patches'] as const;
 /** How many lines of a step's differences, and how many of its differing files, are printed. */
 const SHOWN_LINES = 60, SHOWN_FILES = 5;
 
@@ -296,17 +301,23 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
     };
     /**
      * Compare the two bundles of a step and print its row; whether they are the same, and then only that of the session is still
-     * there. The names of a step count here only: what comes before a case may be read from other clones, all of it new.
+     * there. The names of a step count here only: what comes before a case may be read from other clones, all of it new. `old`:
+     * the directory of the bundle the session wrote before.
      */
-    const compared = async (step: Step, to: Reader, dir: string): Promise<boolean> => {
+    const compared = async (step: Step, to: Reader, dir: string, old: string | undefined): Promise<boolean> => {
       const a = await read('from', readers.from, step, dir), b = await read('to', to, step, dir);
       const { diff, files } = await compareBundles(a.data, b.data);
       const counts = [differing(diff.entities), differing(diff.edges), differing(diff.diagnostics), files.length];
+      const patches = opts.session && old !== undefined ? applyPatches(join(old, 'data'), b.data) : undefined;
       const asked = b.names?.asked, most = b.names?.most, names = asked === undefined ? '-' : most === undefined ? `${asked}` : `${asked}/${most}`;
-      console.log([step.name, Object.values(step.revs ?? {})[0] ?? step.commit, step.ledger?.slice(0, 8) ?? '-', b.mode ?? '-', a.seconds, b.seconds, ...counts, names].join('\t'));
+      console.log([step.name, Object.values(step.revs ?? {})[0] ?? step.commit, step.ledger?.slice(0, 8) ?? '-', b.mode ?? '-', a.seconds, b.seconds, ...counts, names, patches ? `${patches.patched}/${patches.changed}` : '-'].join('\t'));
       if (asked !== undefined && most !== undefined && asked > most) {
         same = false;
         console.log(`  the session asked git for ${asked} names, more than the ${most} of a reading that asks for no name again`);
+      }
+      if (patches?.wrong.length) {
+        same = false;
+        for (const line of patches.wrong) console.log(`  ${line}`);
       }
       if (counts.every(n => n === 0)) {
         drop(join(dir, 'from'));
@@ -326,7 +337,7 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
       if (!own[i] && !opts.session) continue;
       const dir = dirOf(step);
       let done = true;
-      if (own[i]) done = await compared(step, readers.to, dir);
+      if (own[i]) done = await compared(step, readers.to, dir, written);
       else await read('to', readers.to, step, dir);
       drop(written);
       written = done ? join(dir, 'to') : undefined;
@@ -340,7 +351,7 @@ async function walk(opts: IncrementalOptions, env: NodeJS.ProcessEnv, readers: R
           await read('to', fork.to, { ...step, ledger: before.ledger ?? step.ledger }, join(dir, 'before'));
           await before.next?.();
         }
-        if (await compared(step, fork.to, dir)) drop(join(dir, 'to'));
+        if (await compared(step, fork.to, dir, before ? join(dir, 'before', 'to') : written)) drop(join(dir, 'to'));
         drop(join(dir, 'before', 'to'));
       } finally {
         fork.close();

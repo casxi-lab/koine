@@ -9,7 +9,7 @@ import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BundleMissingError, DATA_BASE, isSmallPage, loginHref, SessionExpiredError, useAtlasState, useLive, useWhole, WithoutPart } from '@/data';
+import { BundleGoneError, BundleMissingError, DATA_BASE, isSmallPage, loginHref, SessionExpiredError, useAtlasState, useLive, useWhole, WithoutPart } from '@/data';
 
 /** Milliseconds a phone's first page waits for the live channel beside its bundle. */
 const PATIENCE = 4000;
@@ -53,14 +53,14 @@ export function PageSkeleton() {
 
 function BundleError({ error }: { error: Error }) {
   if (error instanceof SessionExpiredError) return <SessionExpired error={error} />;
-  const missing = error instanceof BundleMissingError;
+  const missing = error instanceof BundleMissingError, gone = error instanceof BundleGoneError;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 py-10" role="alert">
       <div className="flex size-11 items-center justify-center rounded-full bg-wash text-ink-2">
         {missing ? <DatabaseZap className="size-5" /> : <TriangleAlert className="size-5" />}
       </div>
       <div>
-        <h1 className="text-xl font-semibold text-ink-1">{missing ? '还没有数据包' : '数据包无法读取'}</h1>
+        <h1 className="text-xl font-semibold text-ink-1">{missing ? '还没有数据包' : gone ? '数据已经更新' : '数据包无法读取'}</h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-2">
           {missing ? (
             <>
@@ -68,12 +68,14 @@ function BundleError({ error }: { error: Error }) {
               读取生成的数据，但没有找到 <code className="rounded bg-wash-strong px-1 font-mono text-[0.9em]">core.json</code>。
               在 koine 仓库的 atlas/ 目录中运行下面的命令，从 koine 和各组件仓库生成数据包，然后刷新页面。
             </>
+          ) : gone ? (
+            <>服务器上已经没有这一页所用的那份数据，余下的部分取不到了。刷新页面，从现在的一份接着看。</>
           ) : (
             <>数据包存在，但读取或解析失败。重新生成数据包通常可以解决；如果问题仍在，请查看下面的错误信息。</>
           )}
         </p>
       </div>
-      <pre className="overflow-x-auto rounded-lg border border-line bg-wash px-3 py-2.5 font-mono text-[13px] text-ink-1">npm run sync</pre>
+      {!gone && <pre className="overflow-x-auto rounded-lg border border-line bg-wash px-3 py-2.5 font-mono text-[13px] text-ink-1">npm run sync</pre>}
       <details className="text-xs text-ink-3">
         <summary className="cursor-pointer select-none py-1">错误详情</summary>
         <pre className="mt-1 whitespace-pre-wrap break-all font-mono">{error.message}</pre>
