@@ -16,7 +16,7 @@ export interface Refusal {
   error: string;
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 function validDate(s: string): boolean {
   const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(s);
@@ -27,7 +27,8 @@ function validDate(s: string): boolean {
   return y >= 1 && mo >= 1 && mo <= 12 && d >= 1 && d <= days[mo - 1];
 }
 
-function validDateTime(s: string): boolean {
+/** Whether `s` is `YYYY-MM-DDTHH:MM:SSZ` on a real calendar day. */
+export function validDateTime(s: string): boolean {
   const m = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/.exec(s);
   return !!m && validDate(m[1]) && Number(m[2]) < 24 && Number(m[3]) < 60 && Number(m[4]) < 60;
 }
@@ -51,7 +52,7 @@ export function specKind(spec: LedgerSpec, type: unknown) {
 }
 
 /** Why `value` is not of `type` (undefined when it is). */
-export function typeError(spec: LedgerSpec, type: LedgerType, value: unknown, path: string): string | undefined {
+export function typeError(spec: Pick<LedgerSpec, 'shapes'>, type: LedgerType, value: unknown, path: string): string | undefined {
   switch (type.t) {
     case 'str':
       if (typeof value !== 'string' || value === '') return `${path} is not a non-empty string`;

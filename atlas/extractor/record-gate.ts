@@ -14,7 +14,9 @@
 //     task's budget unit is 批 (the first clause of its task row's budget cell; when that page's T02
 //     is in the transition constant the unit is not read and only `merges` counts);
 //   - the values of the keys ADR-0081 added or widened and of `review_limits` (`spec-record-value`),
-//     by the key tables' shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's;
+//     by the key tables' shapes, `reviews` taking 审查角色 and 审查结论; the two declaration keys are D3's; of
+//     `answers` and `commands` the shape (shared/command/numbers.ts; ADR-0122, koine/0.4/A02/T00), and that a
+//     record of maintenance/ has no `commands`: whether the ledger holds the numbers is not judged here;
 //   - DD-206 (`spec-record-unmentioned`): when a line of `absorbs`, `rejects` or `defers` is added or
 //     changed, each finding they list occurs in the body, in a file of this repository the body
 //     links, or in a data file `artifacts` lists, in any section.
@@ -56,6 +58,7 @@ import { posix } from 'node:path';
 import { parsePage } from './lib/memory.ts';
 import { splitFrontMatter } from '../parse/frontmatter.ts';
 import type { Day } from '../shared/model.ts';
+import { numberListProblem } from '../shared/command/numbers.ts';
 import { jcs } from '../shared/ledger/jcs.ts';
 import { draftStage, FREEZE_HEADING, sectionLines, sectionOf, singleEnding, START_SIDE_KEYS } from '../shared/single.ts';
 import { enumeration } from './lib/spec.ts';
@@ -213,6 +216,9 @@ export function newKeyProblem(key: string, value: unknown, r: GateRules, rr: Rec
       return typeof value === 'string' && rr.results.includes(value) ? undefined : `${shown(value)} is not one of ${rr.results.join(', ')}`;
     case 'reviews':
       return list(v => reviewProblem(v, r, s));
+    case 'answers':
+    case 'commands':
+      return numberListProblem(key, value, r.spec.projectKeys.map(p => p.key));
     default:
       return undefined;
   }
@@ -239,8 +245,8 @@ function reviewProblem(v: unknown, r: GateRules, s: ReturnType<typeof shapes>): 
   return undefined;
 }
 
-/** The keys whose values D2 judges: those ADR-0081 added or widened, the declaration keys aside, and `review_limits`. */
-export const NEW_KEYS = ['batches', 'review_limits', 'budget_used', 'budget_prs', 'gate_runs_used', 'reviews', 'absorbs', 'rejects', 'defers', 'criteria_others', 'result'];
+/** The keys whose values D2 judges: those ADR-0081 added or widened, the declaration keys aside, `review_limits`, and ADR-0122's two. */
+export const NEW_KEYS = ['batches', 'review_limits', 'budget_used', 'budget_prs', 'gate_runs_used', 'reviews', 'absorbs', 'rejects', 'defers', 'criteria_others', 'result', 'answers', 'commands'];
 
 /** The files of this repository a record's body links (relative links resolved from its directory; anchors dropped). */
 function linkedFiles(path: string, body: string): string[] {
@@ -336,6 +342,9 @@ export async function recordProblems(input: RecordInput, from: Day, r: GateRules
     if (data[key] === undefined) continue;
     const why = newKeyProblem(key, data[key], r, rr);
     if (why) out.push({ code: 'spec-record-value', line: at.get(key) ?? 1, message: `${key}: ${why}` });
+  }
+  if (data.commands !== undefined && input.path.startsWith('progress/history/maintenance/')) {
+    out.push({ code: 'spec-record-value', line: at.get('commands') ?? 1, message: 'commands: no advance leads to a maintenance record, which does not have this key' });
   }
   // DD-206: each finding of absorbs, rejects and defers occurs in the body, a linked file or a data file of artifacts.
   const listed = ['absorbs', 'rejects', 'defers'].filter(k => changed(k) && Array.isArray(data[k]));

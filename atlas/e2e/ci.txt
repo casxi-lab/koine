@@ -17,6 +17,7 @@
 
 board.spec.ts
 canvas-layers.spec.ts
+commands.spec.ts
 entity.spec.ts
 findings-source.spec.ts
 graph.spec.ts

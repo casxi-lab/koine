@@ -1,0 +1,43 @@
+// The verifier's config (koine/0.4/A02/T00): where it keeps its state, and whose assertions it takes. The file
+// belongs to root or the verifier's user and no one else writes it: whoever writes it chooses the origins, so
+// its integrity is the code's. The defaults are ADR-0072 decision 9's; a test writes its own origins, and
+// nothing of a test belongs in a default.
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+
+export interface Config {
+  /** The directory of the state files (state.ts): the verifier's own, 0700, on a disk that keeps owners (not one mounted `noowners`). */
+  state: string;
+  rpId: string;
+  /** The origins a command may be signed on, compared whole. */
+  origins: string[];
+  /** The one origin a passkey is enrolled on: the internal name. */
+  enrolOrigin: string;
+}
+
+const DEFAULTS = {
+  rpId: 'erthoaers.com',
+  origins: ['https://atlas.lab.erthoaers.com', 'https://atlas.erthoaers.com'],
+  enrolOrigin: 'https://atlas.lab.erthoaers.com',
+};
+
+/** An origin as a browser writes it: no path, no trailing slash. One written otherwise would match nothing. */
+const isOrigin = (v: unknown): v is string => typeof v === 'string' && URL.canParse(v) && new URL(v).origin === v;
+
+export function parseConfig(text: string): Config {
+  const c = { ...DEFAULTS, ...(JSON.parse(text) as Record<string, unknown>) } as Record<string, unknown>;
+  const other = Object.keys(c).filter(k => !['state', 'rpId', 'origins', 'enrolOrigin'].includes(k));
+  if (other.length > 0) throw new Error(`the config has the key ${other.join(', ')}, which it does not know`);
+  if (typeof c.state !== 'string' || !path.isAbsolute(c.state)) throw new Error('the config names no absolute path for state');
+  if (typeof c.rpId !== 'string' || c.rpId === '') throw new Error('rpId is not a name');
+  if (!Array.isArray(c.origins) || c.origins.length === 0 || !c.origins.every(isOrigin)) throw new Error('origins is not a list of origins (https://host, nothing after it)');
+  if (!isOrigin(c.enrolOrigin) || !c.origins.includes(c.enrolOrigin)) throw new Error('enrolOrigin is not one of origins');
+  return c as unknown as Config;
+}
+
+export function readConfig(file: string): Config {
+  checkInstalledFile(file, undefined, undefined, 'the verifier\'s');
+  return parseConfig(readFileSync(file, 'utf8'));
+}

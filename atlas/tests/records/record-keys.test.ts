@@ -87,13 +87,14 @@ describe('the keys of ADR-0081 in the record entity', () => {
     expect([close('PASS'), close('QUALIFIED')]).toEqual(['PASS', 'QUALIFIED']);
   });
 
-  it('no 17: answers, when written', () => {
+  it('no 17: answers, when written; commands (ADR-0122)', () => {
     expect(batch('answers: [K-A01]\n').answers).toEqual(['K-A01']);
+    expect(batch('commands: [cmd-20270115T083012Z-1a2b3c4d]\n').commands).toEqual(['cmd-20270115T083012Z-1a2b3c4d']);
   });
 
   it('a key not written is none: no field, whatever the text says', () => {
     const r = batch('', '# 批次记录：koine/0.3/A02/T00 批 2\n\n- 预算：用 2 个 PR；纳入 DD-200；审查：复核 1 改后可合并。\n');
-    for (const key of ['criteriaOthers', 'budgetUsed', 'budgetPrs', 'gateRunsUsed', 'artifactRows', 'artifactSha256', 'absorbs', 'rejects', 'defers', 'batchPlan', 'reviews', 'result', 'answers'] as const) {
+    for (const key of ['criteriaOthers', 'budgetUsed', 'budgetPrs', 'gateRunsUsed', 'artifactRows', 'artifactSha256', 'absorbs', 'rejects', 'defers', 'batchPlan', 'reviews', 'result', 'answers', 'commands'] as const) {
       expect(r[key], key).toBeUndefined();
     }
     // A value of the wrong shape is not read.

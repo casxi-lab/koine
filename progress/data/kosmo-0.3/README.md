@@ -88,6 +88,7 @@
 | [f06-t00-readings.tsv](f06-t00-readings.tsv) | `kosmo/0.3/F06/T00` [开工记录](../../history/kosmo/2026-12-27-f06-t00-start.md) 的附表：D1–D5 各条怎样读、怎样数，以及开工时要定的几处 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 47 行；`reading_id` 只在本表内有效；`criterion` 为 `全部` 的 3 行不属某一条判据 |
 | [f06-t00-cases.tsv](f06-t00-cases.tsv) | 同一记录的附表：D1–D5 的用例放在哪里、核对什么 | `case_id`、`criterion`、`where`、`content` | 随该记录冻结，不再改，共 34 行；`where` 相对 kosmo 的仓库根 |
 | [f06-t00-files.tsv](f06-t00-files.tsv) | 同一记录的附表：两个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 55 行；列的写法同 `f02-t01-files.tsv` |
+| [f06-t00-evidence.tsv](f06-t00-evidence.tsv) | `kosmo/0.3/F06/T00` [关闭记录](../../history/kosmo/2026-12-27-f06-t00-close.md) 的附表：D2–D5 的每个用例由哪个测试核对 | `case_id`、`batch`、`where`、`evidence` | 共 24 行，不再改；`case_id` 同 [f06-t00-cases.tsv](f06-t00-cases.tsv)，D1 的 10 个用例在[批 1 记录](../../history/kosmo/2026-12-27-f06-t00-batch1.md)里；其余列的写法同 `f05-t01-evidence.tsv` |
 | [f06-t02-readings.tsv](f06-t02-readings.tsv) | `kosmo/0.3/F06/T02` [开工记录](../../history/kosmo/2026-12-27-f06-t02-start.md) 的附表：D1–D5 各条怎样读、怎样数，以及开工时要定的几处 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 39 行；`reading_id` 只在本表内有效；`criterion` 为 `ALL` 的 2 行不属某一条判据 |
 | [f06-t02-cases.tsv](f06-t02-cases.tsv) | 同一记录的附表：D1–D5 的用例放在哪里、核对什么 | `case_id`、`criterion`、`where`、`content` | 随该记录冻结，不再改，共 76 行；`where` 相对 kosmo 的仓库根 |
 | [f06-t02-files.tsv](f06-t02-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 56 行；列的写法同 `f02-t01-files.tsv` |
