@@ -55,7 +55,6 @@ from . import live, signals
 from . import sessions as sessions_mod
 from .bundle import CHUNK, MANIFEST, SHA256, Refused, is_data_path
 from .store import Store
-from .turns import Turns
 
 AUTH_HEADER = "X-authentik-username"
 MIN_TOKEN = 32
@@ -680,14 +679,13 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     if not auth_header:
         raise SystemExit("--auth-header must name the login proxy's user header")
     commit = commit or os.environ.get("ATLAS_COMMIT") or "unknown"
-    turn = Turns()
-    site, store, token = Site(site_dir), Store(data_dir, turn=turn), read_token(token_file)
+    site, store, token = Site(site_dir), Store(data_dir), read_token(token_file)
     stop = threading.Event()
     # A ledger first reached after the start that fails the checks of the start stops the server, as at the start.
     ledger, ledger_token = open_ledger(ledger_pg, ledger_pg_password, ledger_token_file, ledger_spec, token, ledger_init,
                                        ledger_schema, on_fatal=lambda e: stop.set())
     secret = read_token(hooks_secret_file) if hooks_secret_file is not None else None
-    inbound = inbound_mod.open_inbound(data_dir, hooks_repos, secret, (token, ledger_token), log_line, turn)
+    inbound = inbound_mod.open_inbound(data_dir, hooks_repos, secret, (token, ledger_token), log_line)
     hub = live.Hub(commit, ledger, log=log_line)
     github = signals.Github(inbound.runs, hub.publish, inbound.log)
     # Without a ledger there is no agent that asks every minute; the pusher alone may be silent for ten, which says nothing.

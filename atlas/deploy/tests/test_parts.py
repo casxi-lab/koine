@@ -14,14 +14,12 @@ import socket
 import tempfile
 import threading
 import unittest
-import uuid
-from concurrent.futures import ThreadPoolExecutor
 from itertools import pairwise
 from pathlib import Path
 from unittest import mock
 
 from atlas_server import bundle as bundle_rules
-from atlas_server import inbound, patch, server, store, turns
+from atlas_server import patch, store
 from atlas_server.store import Store
 
 from .helpers import COMMIT, TOKEN, bad_tars, bundle_tar, entry, manifest_for, memory, tar_gz
@@ -534,29 +532,11 @@ class FailureTest(PartsCase):
                 self.assertGreater(n, least, name)
 
 
-class TurnsTest(PartsCase):
-    """A file goes to the disk a piece at a time, and the commits of deliveries before each (atlas_server/turns.py)."""
-
-    def setUp(self):
-        super().setUp()
-        self.one, self.two = bundle(A), bundle(B, "two")
-        self.stored(self.one)
-        self.runs, self.pool = inbound.Runs(self.volume / inbound.FILE, turn=self.store.turn), ThreadPoolExecutor(8)
-        self.addCleanup(self.runs.close)
-        self.addCleanup(self.pool.shutdown)
-        # A wait that is not over by itself is seen: no case takes a minute.
-        for what in (mock.patch.object(store, "PIECE", 5000), mock.patch.object(turns, "WAIT", 60)):
-            what.start()
-            self.addCleanup(what.stop)
-
-    def upload(self, **kw):
-        return self.pool.submit(lambda: self.part(self.two, patches(self.one, self.two), **kw)[0])
-
-    def deliver(self):
-        return self.pool.submit(self.runs.deliver, str(uuid.uuid4()), None)
-
+class PiecesTest(PartsCase):
+    @mock.patch.object(store, "PIECE", 5000)
     def test_all_of_a_file_is_flushed_and_little_at_once(self):
-        flushed, fsync = {}, os.fsync  # by inode, the size at each
+        one, two, flushed, fsync = bundle(A), bundle(B, "two"), {}, os.fsync  # by inode, the size at each
+        self.stored(one)
 
         def noted(fd):
             flushed.setdefault(os.fstat(fd).st_ino, [0]).append(os.fstat(fd).st_size)
@@ -567,10 +547,10 @@ class TurnsTest(PartsCase):
             self.assertEqual(self.s.put(body)[0], 201)
 
         def parts(files):
-            self.stored(files, patches(self.one, files))
+            self.stored(files, patches(one, files))
 
         # A file of a whole bundle is read and written by CHUNK, which is no less than a tar's end.
-        for upload, files, most, least in ((parts, self.two, 2 * store.PIECE, 10), (whole, bundle(C, "three"), store.PIECE + 20_000, 3)):
+        for upload, files, most, least in ((parts, two, 2 * store.PIECE, 10), (whole, bundle(C, "three"), store.PIECE + 20_000, 3)):
             flushed.clear()
             with self.subTest(upload.__name__), mock.patch.object(os, "fsync", noted), mock.patch.object(bundle_rules, "CHUNK", 20_000):
                 upload(files)
@@ -580,79 +560,6 @@ class TurnsTest(PartsCase):
                     self.assertLessEqual(max(after - before for before, after in pairwise(sizes)), most)
                 self.assertGreater(len(flushed[self.inode("core.json")]), least)
                 self.assert_serves(files)
-
-    def test_an_upload_waits_for_the_commits_that_are_there(self):
-        asked, after, flush = threading.Event(), self.store.turn.after, mock.Mock(wraps=os.fsync)
-        with mock.patch.object(self.store.turn, "after", lambda: asked.set() or after()), mock.patch.object(store.os, "fsync", flush):
-            with self.store.turn.first():
-                got = self.upload()
-                self.assertTrue(asked.wait(30))
-                self.assertEqual(self.deliver().result(30), 0)  # one that comes later waits for nobody, nor is it waited for
-                flush.assert_not_called()
-            self.assertEqual(got.result(30), 201)
-        self.assert_serves(self.two)
-
-    def test_an_upload_ends_however_many_commits_come(self):
-        over, done = threading.Event(), []
-
-        def come():
-            while not over.is_set():
-                done.append(self.runs.deliver(str(uuid.uuid4()), None))
-
-        coming = [self.pool.submit(come) for _ in range(4)]
-        try:
-            self.assertEqual(self.upload().result(30), 201)
-        finally:
-            over.set()
-        self.assertEqual({one.result(30) for one in coming}, {None})
-        self.assertEqual(set(done), {0})
-        self.assert_serves(self.two)
-
-    def test_a_commit_that_does_not_end(self):
-        with mock.patch.object(turns, "WAIT", 0.01), self.store.turn.first():
-            self.assertEqual(self.upload().result(30), 201)
-        self.assert_serves(self.two)
-
-    def test_an_upload_that_fails_or_stands_still_holds_up_no_commit(self):
-        with mock.patch.object(store._Flushed, "flush", side_effect=OSError(errno.ENOSPC, "No space left on device")):
-            self.assertEqual(self.upload().result(30), 507)
-        self.assertEqual(self.deliver().result(30), 0)
-        # The other half of the body comes when a delivery is through, or never.
-        ended, receive = threading.Semaphore(0), self.store.receive_part
-
-        def receiving(*args):
-            try:
-                return receive(*args)
-            finally:
-                ended.release()
-
-        def halves(rest):
-            def put(body, headers):
-                head = {**headers, "Host": "x", "Authorization": f"Bearer {TOKEN}", "Content-Length": len(body)}
-                with socket.create_connection(("127.0.0.1", self.s.upload.server_port), timeout=30) as c:
-                    c.sendall("\r\n".join(["PUT /api/bundle HTTP/1.1", *(f"{k}: {v}" for k, v in head.items()), "", ""]).encode() + body[:len(body) // 2])
-                    self.assertEqual(self.deliver().result(30), 0)
-                    self.assertFalse(ended.acquire(blocking=False))
-                    if rest:
-                        c.sendall(body[len(body) // 2:])
-                        return int(c.recv(1000).split()[1]), None
-                return None, None
-            return put
-
-        with mock.patch.object(self.store, "receive_part", receiving):
-            self.assertIsNone(self.upload(put=halves(False)).result(30))
-            self.assertTrue(ended.acquire(timeout=30))
-            self.assertEqual(self.deliver().result(30), 0)
-            self.assertEqual(self.upload(put=halves(True)).result(30), 201)
-        self.assert_serves(self.two)
-
-    def test_the_server_has_one_for_both(self):
-        site, token = Path(self.tmp.name) / "site", Path(self.tmp.name) / "token"
-        token.write_text(TOKEN)
-        with mock.patch.object(server, "Store") as made, mock.patch.object(server.inbound_mod, "open_inbound", side_effect=SystemExit) as opened:
-            self.assertRaises(SystemExit, server.serve, site, self.volume, token_file=token)
-        self.assertIsInstance(made.call_args.kwargs["turn"], turns.Turns)
-        self.assertIs(opened.call_args.args[-1], made.call_args.kwargs["turn"])
 
 
 class MendTest(PartsCase):

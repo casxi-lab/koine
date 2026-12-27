@@ -645,7 +645,7 @@ class Kept(InboundCase):
         for node in ast.walk(ast.parse(Path(I.__file__).read_text())):
             if isinstance(node, ast.ImportFrom) and node.level:
                 found.add(node.module)
-        self.assertEqual(found, {"bundle", "turns"})
+        self.assertEqual(found, {"bundle"})
 
     def test_pull_requests_from_forks(self):  # row 19
         s = self.start()
@@ -1123,51 +1123,6 @@ class Failing(InboundCase):
         self.assertEqual(s.asked("SELECT key, cursor FROM rows ORDER BY key"), [(1, 1), (2, 2), (3, 3)])
         self.assertEqual([r["id"] for r in s.wait(f"?table={s.table}&after=1").value["rows"]], [2, 3])
 
-    def test_the_log_is_copied_beside_the_commits(self):
-        s, copied, copy = self.start(), threading.Semaphore(0), I.Runs._copy_log
-
-        def in_the_file():  # as it is without the log
-            with contextlib.closing(sqlite3.connect(f"{s.file.as_uri()}?immutable=1", uri=True)) as db:
-                return db.execute("SELECT count(*) FROM rows").fetchone()[0]
-
-        log = Path(f"{s.file}-wal")
-        copy(s.runs)  # the empty tables
-        with (mock.patch.object(I, "LOGGED", 30),
-              mock.patch.object(I.Runs, "_copy_log", lambda runs: (copy(runs), copied.release()))):
-            for n in range(1, 10):
-                s.deliver("check_run", payload("check_run", check(n)))
-            self.assertFalse(copied.acquire(blocking=False))
-            self.assertEqual(in_the_file(), 0)
-            s.deliver("check_run", payload("check_run", check(10)))
-            self.assertTrue(copied.acquire(timeout=LIMIT))
-        self.assertEqual(in_the_file(), 10)
-        size = log.stat().st_size
-        s.deliver("check_run", payload("check_run", check(11)))  # begins the log anew
-        self.assertEqual((log.stat().st_size, len(s.rows())), (size, 11))
-
-    def test_a_table_that_is_replaced_while_its_log_is_copied(self):
-        # The last connection to a file deletes the log by its name: not when that is another file's by then.
-        s, real = self.start(), sqlite3.connect
-        s.deliver("check_run", payload("check_run", check(1)))
-
-        class Meanwhile(sqlite3.Connection):
-            def execute(self, sql, *args):
-                got = super().execute(sql, *args)
-                if "checkpoint" in sql:
-                    s.runs._release()
-                    for suffix in ("-wal", "-shm", ""):
-                        Path(f"{s.file}{suffix}").unlink()
-                    s.runs._open()
-                    s.runs.deliver(str(uuid.uuid4()), I.row_of("check_run", REPO, check(2)))
-                return got
-
-        def connect(*args, **kw):
-            return real(*args, factory=Meanwhile if "uri" in kw else sqlite3.Connection, **kw)
-
-        with mock.patch.object(I.sqlite3, "connect", connect):
-            s.runs._copy_log()
-        self.assertEqual(s.asked("SELECT key FROM rows"), [(2,)])
-
     def test_a_file_that_cannot_be_made(self):
         (self.root / "volume" / I.FILE / "x").mkdir(parents=True)
         s = self.start(ledger=Memory())
@@ -1273,65 +1228,79 @@ class Together(InboundCase):
         self.assertEqual(commits, 1)
         # In the order they came, and nobody is told of a part of them.
         self.assertEqual([(r["id"], r["cursor"]) for r in held.result(LIMIT).value["rows"]], [(n, n) for n in numbers])
-        self.assertEqual(self.gather(s, *self.checks(100))[1], 1)  # alone: at once, and by itself
 
-    def test_no_more_than_so_many(self):
-        s = self.start()
-        with mock.patch.object(I, "TOGETHER", 3):
-            answers, commits = self.gather(s, *self.checks(*range(1, 8)))
-        self.assertEqual(({a.status for a in answers}, commits, s.cursor), ({202}, 3, 7))
+    def test_one_alone_waits_for_no_other(self):
+        s, statements = self.start(), []
+        s.runs._db.set_trace_callback(statements.append)
+        for n in range(1, 4):  # each is answered before the next is sent
+            self.assertEqual(s.deliver(*self.checks(n)[0]).status, 202)
+            self.assertEqual(statements.count("COMMIT"), n)
 
-    def test_the_same_twice_and_one_that_fails(self):
-        s, ident, bad, put = self.start(), str(uuid.uuid4()), str(uuid.uuid4()), I._Change.put
+    def test_an_id_that_came_before(self):
+        s, (one, two) = self.start(), [str(uuid.uuid4()) for _ in range(2)]
+        new, again = {"ok": True, "changed": 1}, {"ok": True, "duplicate": True}
+        first, second = self.checks(1, 2)
+        self.assertEqual([(a.status, a.value) for a in self.gather(s, (*first, one), (*first, one))[0]],
+                         [(202, new), (202, again)])  # in the same transaction
+        self.assertEqual([(a.status, a.value) for a in self.gather(s, (*second, one), (*second, two))[0]],
+                         [(202, again), (202, new)])  # in one before
+        self.assertEqual((s.cursor, s.deliveries()), (2, sorted((one, two))))
+
+    def test_one_that_fails_takes_back_itself_alone(self):
+        s, idents, put = self.start(), [str(uuid.uuid4()) for _ in range(3)], I._Change.put
+        given = [(*one, ident) for one, ident in zip(self.checks(1, 2, 3), idents)]
 
         def fails(change, row):
             put(change, row)
-            if row.key == 3:
+            if row.key == 2:
                 raise ValueError("a bug")
 
-        one = payload("check_run", check(1))
         with mock.patch.object(I._Change, "put", fails):
-            three = payload("check_run", check(3))
-            answers, commits = self.gather(s, ("check_run", one, ident), ("check_run", three, bad),
-                                           ("check_run", one, ident), *self.checks(4))
-        self.assertEqual([a.status for a in answers], [202, 500, 202, 202])
-        self.assertEqual([answers[n].value for n in (0, 2, 3)],
-                         [{"ok": True, "changed": 1}, {"ok": True, "duplicate": True}, {"ok": True, "changed": 1}])
-        self.assertEqual((commits, [r["id"] for r in s.rows()], s.cursor, bad in s.deliveries()), (1, [1, 4], 2, False))
-        self.assertEqual(s.deliver("check_run", three, bad).value, {"ok": True, "changed": 1})
+            answers, commits = self.gather(s, *given)
+        self.assertEqual(([a.status for a in answers], commits), ([202, 500, 202], 1))
+        self.assertEqual(([r["id"] for r in s.rows()], s.cursor), ([1, 3], 2))
+        self.assertEqual(s.deliveries(), sorted((idents[0], idents[2])))
+        self.assertEqual(s.deliver(*given[1]).value, {"ok": True, "changed": 1})  # sent again, it counts
 
     def test_a_commit_that_fails_is_nobodys(self):
-        s, idents = self.start(), [str(uuid.uuid4()) for _ in range(3)]
-        given = [(*one, ident) for one, ident in zip(self.checks(1, 2, 3), idents)]
-        held, real = s.held(f"?table={s.table}&after=0&timeout=60"), s.runs._db
+        for at, code, name, status, later in ((10, sqlite3.SQLITE_IOERR_FSYNC, "SQLITE_IOERR_FSYNC", 503, I.RETRY),
+                                              (20, sqlite3.SQLITE_FULL, "SQLITE_FULL", 507, 0)):
+            with self.subTest(name):
+                s = self.start()
+                before = s.cursor, s.rows(), s.deliveries()
+                given = [(*one, str(uuid.uuid4())) for one in self.checks(at + 1, at + 2, at + 3)]
+                real = s.runs._db
 
-        class Failing:
-            """The connection, whose commits do not reach the disk."""
+                class Failing:
+                    """The connection, whose first commit does not reach the disk."""
+                    failed = False
 
-            def __getattr__(self, name):
-                return getattr(real, name)
+                    def __getattr__(self, name):
+                        return getattr(real, name)
 
-            def execute(self, sql, *args):
-                if sql == "COMMIT":
-                    e = sqlite3.OperationalError("disk I/O error")
-                    e.sqlite_errorcode, e.sqlite_errorname = sqlite3.SQLITE_IOERR_FSYNC, "SQLITE_IOERR_FSYNC"
-                    raise e
-                return real.execute(sql, *args)
+                    def execute(self, sql, *args):
+                        if sql == "COMMIT" and not self.failed:
+                            self.failed, e = True, sqlite3.OperationalError("not written")
+                            e.sqlite_errorcode, e.sqlite_errorname = code, name
+                            raise e
+                        return real.execute(sql, *args)
 
-        s.runs._db = Failing()
-        answers, _ = self.gather(s, *given)
-        self.assertEqual([a.status for a in answers], [503] * 3)
-        self.assertEqual(held.result(LIMIT).status, 503)
-        s.clock.t += I.RETRY
-        self.assertEqual((s.cursor, s.rows(), s.deliveries()), (0, [], []))
-        self.assertEqual([a.value for a in self.gather(s, *given)[0]], [{"ok": True, "changed": 1}] * 3)
+                s.runs._db = Failing()
+                self.assertEqual([a.status for a in self.gather(s, *given)[0]], [status] * 3)
+                s.clock.t += later
+                self.assertEqual((s.cursor, s.rows(), s.deliveries()), before)
+                # The next ones are stored as ever, and so are those three when they are sent again.
+                for some in (self.checks(at + 4, at + 5), given):
+                    self.assertEqual([(a.status, a.value) for a in self.gather(s, *some)[0]],
+                                     [(202, {"ok": True, "changed": 1})] * len(some))
+                self.assertEqual([r["id"] - at for r in s.rows()[-5:]], [4, 5, 1, 2, 3])
 
     def test_the_table_closes_while_some_wait(self):
         s = self.start()
         answers, commits = self.gather(s, *self.checks(1, 2, 3), meanwhile=s.runs.close)
-        self.assertEqual([(a.status, a.value["error"]) for a in answers], [(503, "the server is stopping")] * 3)
-        self.assertEqual(commits, 0)
-        self.assertEqual(s.deliveries(), [])
+        self.assertEqual([(a.status, a.value["error"], a.headers["retry-after"]) for a in answers],
+                         [(503, "the server is stopping", "5")] * 3)
+        self.assertEqual((commits, s.deliveries()), (0, []))
 
     def test_two_servers_while_one_takes_over(self):
         s = self.start()

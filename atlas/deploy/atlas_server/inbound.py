@@ -21,7 +21,6 @@ import contextlib
 import hmac
 import io
 import json
-import os
 import re
 import secrets
 import sqlite3
@@ -37,7 +36,6 @@ from typing import NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
 from .bundle import Refused
-from .turns import Turns
 
 FILE = "inbound.sqlite3"
 HOOK = "/github"
@@ -64,9 +62,6 @@ ANSWER_SECONDS = 5  # for a client that does not take its answer
 READERS = 8  # bodies held at once, so 16 MiB at most; each until its row is made, not while that waits for the disk
 SLOT_SECONDS = 3  # a body waits this long for its turn; what is left of READ_SECONDS is enough to read it
 CONNECTIONS = 64  # threads and descriptors, which are the pages' too; GitHub sends a run's checks some tens at once
-TOGETHER = CONNECTIONS  # deliveries stored in one transaction
-LOGGED = 400  # changes in SQLite's log before they are copied into the table's file, some hundred deliveries
-BEHIND = os.environ.get("ATLAS_TRY_BEHIND") != "0"  # TEMPORARY, to measure what `_copy_log` does (measure_pace.py --env)
 LOG_EVERY = 60  # seconds between two lines that say the same
 FORKS = 50  # open pull requests from forks given to the pages: strangers can open any number of them
 
@@ -385,13 +380,11 @@ class Runs:
     tried again every RETRY seconds.
 
     A commit is on the disk when it returns (`synchronous=FULL`, not NORMAL): a delivery answered 202 is not sent
-    again, and a cursor that went back after a power cut would hide the rows that then get the same numbers. `turn`: the
-    turns.Turns of those who write to the same volume; an upload lets the commits go first.
+    again, and a cursor that went back after a power cut would hide the rows that then get the same numbers.
     """
 
-    def __init__(self, path, now=time.time, clock=time.monotonic, log=None, wait_hook=None, waiter=None, turn=None):
+    def __init__(self, path, now=time.time, clock=time.monotonic, log=None, wait_hook=None, waiter=None):
         self.path = Path(path)
-        self.turn = turn or Turns()
         self.now = now
         self.clock = clock
         self.log = log or (lambda line: None)
@@ -403,7 +396,6 @@ class Runs:
         self._id = None
         self._cursor = 0
         self._latest = {}  # kind -> the cursor of its last change
-        self._copied = 0  # the connection's changes when its log was last copied
         self._again = 0
         self._closed = False
         with self._cond:
@@ -431,21 +423,20 @@ class Runs:
         changed, or None for an id seen in the last KEEP_DELIVERIES seconds, which changes nothing.
 
         A commit is a flush, and on a slow disk the last of twenty would wait for twenty. So those that come while
-        one is written are stored together in the next, by whichever of them has the lock first, and each returns
-        after that commit; one that comes alone waits for nobody."""
+        one is written (CONNECTIONS at most) are stored together in the next, by whichever of them has the lock first,
+        and each returns after that commit; one that comes alone waits for nobody."""
         one = _Delivery(delivery, row)
-        with self.turn.first():
-            self._coming.append(one)
-            with self._cond:
-                while not one.over:
-                    self._store_together()
+        self._coming.append(one)
+        with self._cond:
+            if not one.over:
+                self._store_together()
         if one.error is not None:
             raise one.error
         return one.changed
 
     def _store_together(self):
         """Store those that wait, in the order they came (under _cond)."""
-        some = [self._coming.popleft() for _ in range(min(len(self._coming), TOGETHER))]
+        some = [self._coming.popleft() for _ in range(len(self._coming))]
         try:
             with self._change() as change:
                 for one in some:
@@ -478,7 +469,7 @@ class Runs:
     def fill(self, rows):
         """Store the rows of a backfill in one transaction; the table's name, its cursor and how far it moved. The
         pull requests and heads go first: a check or a review stored before them would be written twice."""
-        with self.turn.first(), self._cond:  # the cursor in the answer is that of these rows, not of a later write
+        with self._cond:  # the cursor in the answer is that of these rows, not of a later write
             with self._change() as change:
                 first = change.cursor
                 for row in sorted(rows, key=lambda row: row.kind not in (PULL, HEAD)):
@@ -505,18 +496,6 @@ class Runs:
                 self._cursor = change.cursor
                 self._latest.update(change.latest)
                 self._cond.notify_all()
-            if BEHIND and self._db.total_changes - self._copied >= LOGGED:
-                self._copied = self._db.total_changes
-                with contextlib.suppress(RuntimeError):  # no thread to be had: the rows are stored all the same
-                    threading.Thread(target=self._copy_log, daemon=True).start()
-
-    def _copy_log(self):
-        """A checkpoint, by a connection of its own. SQLite makes one within a commit when the log is long, and that is
-        three flushes more: the longest that a delivery waits for on a slow disk. So no commit waits for it here. When
-        it fails, or never finds the log at rest, the log grows until SQLite does it within a commit after all."""
-        with contextlib.suppress(sqlite3.Error):
-            with contextlib.closing(sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True)) as db:
-                db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchall()
 
     # waiting
 
@@ -623,8 +602,6 @@ class Runs:
         try:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("PRAGMA synchronous = FULL")
-            if BEHIND:
-                db.execute("PRAGMA wal_autocheckpoint = 10000")  # pages; ten times the usual (`_copy_log`)
             tables = "SELECT 1 FROM sqlite_master LIMIT 1"
             if not db.execute(tables).fetchone():
                 db.execute("BEGIN IMMEDIATE")
@@ -643,7 +620,7 @@ class Runs:
         except BaseException:
             db.close()
             raise
-        self._db, (self._id, self._cursor), self._latest, self._copied = db, top[0], latest, 0
+        self._db, (self._id, self._cursor), self._latest = db, top[0], latest
 
     def _release(self):
         db, self._db = self._db, None
@@ -842,16 +819,16 @@ class Inbound:
         return self.runs.wait(table, None if after is None else int(after), kinds, int(timeout))
 
 
-def open_inbound(data, repos=None, secret=None, tokens=(), log=None, turn=None):
+def open_inbound(data, repos=None, secret=None, tokens=(), log=None):
     """The run table in the data directory with the options of `serve`; `tokens`: the server's others, which the
-    secret must differ from; `turn`: as of Runs."""
+    secret must differ from."""
     if secret is not None and repos is None:
         raise SystemExit("--hooks-secret-file needs --hooks-repos")
     if secret is not None and secret in tokens:
         raise SystemExit("the hooks secret must differ from the upload token and the ledger token")
     repos = parse_repos(repos) if repos is not None else None
     quiet = Quiet(log or (lambda line: None))
-    return Inbound(Runs(Path(data) / FILE, log=quiet, turn=turn), repos, secret, quiet)
+    return Inbound(Runs(Path(data) / FILE, log=quiet), repos, secret, quiet)
 
 
 class UploadPaths:

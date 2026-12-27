@@ -36,7 +36,7 @@ import time
 import zlib
 from pathlib import Path
 
-from . import patch, turns
+from . import patch
 from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, is_json_start, parse_manifest, reading,
                      unpack)
 
@@ -52,7 +52,6 @@ GZIP_MIN = 1024
 GZIP_LARGE = 1 << 20  # above it the fast level: the slow one takes four times as long for a fifth less
 STEPS = 8 << 20  # bytes of patches kept in memory for the pages
 PIECE = 4 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
-PIECE = int(os.environ.get("ATLAS_TRY_PIECE", 4)) << 20  # TEMPORARY
 
 
 def now_iso(at=None):
@@ -196,10 +195,11 @@ class _Copied:
 
 
 class _Flushed:
-    """An open file that goes to the disk a piece at a time, each when it is this one's turn (turns.py)."""
+    """An open file that goes to the disk a piece at a time. What is written to a disk stands in one queue there, and GitHub's
+    deliveries are answered once they are on it (inbound.py): behind the 34 MB of core.json, longer than GitHub waits."""
 
-    def __init__(self, file, turn):
-        self.file, self.turn, self.new = file, turn, 0
+    def __init__(self, file):
+        self.file, self.new = file, 0
 
     def write(self, data):
         """`data` has PIECE bytes at most, so there are never two pieces to flush."""
@@ -209,17 +209,16 @@ class _Flushed:
             self.flush()
 
     def flush(self):
-        self.turn.after()
         self.file.flush()
         os.fsync(self.file.fileno())
         self.new = 0
 
 
 @contextlib.contextmanager
-def _flushed(path, turn):
+def _flushed(path):
     """A new file at `path` to write in the block, all of it on the disk after that."""
     with open(path, "xb") as out:
-        file = _Flushed(out, turn)
+        file = _Flushed(out)
         yield file
         file.flush()
 
@@ -246,14 +245,14 @@ class _Written:
 
 
 @contextlib.contextmanager
-def _new_file(path, listed, turn):
+def _new_file(path, listed):
     """A new file at `path`, to be written in the block, and its compressed copy at once, so that it need not be read again;
     `gzipped` says afterwards whether that is kept. Nothing of the two stays when they are not what the manifest says
     (`listed`: size and SHA-256), a 422, or when anything raises."""
     path.parent.mkdir(exist_ok=True)
     beside = path.with_name(path.name + ".gz")
     try:
-        with _flushed(path, turn) as out, _flushed(beside, turn) as packed:
+        with _flushed(path) as out, _flushed(beside) as packed:
             file = _Written(out, packed, listed[0])
             yield file
             file.end()
@@ -279,10 +278,10 @@ class _Part:
 class Store:
     """The bundles and the pusher's report. `on_change`, when set, is called without arguments after another
     bundle became current or a report was stored, on the thread that did it; an error in it is only logged.
-    `now`: the time of day in seconds. `turn`: the turns.Turns of those who write to the same volume."""
+    `now`: the time of day in seconds."""
 
-    def __init__(self, root, schema=SCHEMA, keep=KEEP_PREVIOUS, limits=None, now=time.time, turn=None):
-        self.root, self.turn = Path(root), turn or turns.Turns()
+    def __init__(self, root, schema=SCHEMA, keep=KEEP_PREVIOUS, limits=None, now=time.time):
+        self.root = Path(root)
         self.on_change = None
         self.schema, self.keep, self.limits, self.now = schema, keep, limits or {}, now
         self.bundles = self.root / "bundles"
@@ -396,12 +395,12 @@ class Store:
             self._clear()
             try:
                 work = Path(tempfile.mkdtemp(dir=self.staging))
-                manifest, manifest_sha = unpack(stream, length, work, self.schema, new=lambda path: _flushed(path, self.turn), **self.limits)
+                manifest, manifest_sha = unpack(stream, length, work, self.schema, new=_flushed, **self.limits)
                 cur = self.current()
                 if cur and cur.sha(MANIFEST) == manifest_sha and cur.meta.get("generator") == generator:
                     return False, {"unchanged": cur.id}
                 gzipped = [name for name, (size, _) in sorted(manifest["files"].items())
-                           if size >= GZIP_MIN and _compress(work / name, self.turn)]
+                           if size >= GZIP_MIN and _compress(work / name)]
                 return True, {"stored": self._put(work, manifest, manifest_sha, gzipped, generator)}
             finally:
                 self._clear()
@@ -490,14 +489,16 @@ class Store:
         gzipped = sorted(name for name, gzipped in part.files.items() if gzipped)
         return 201, {"stored": self._put(part.path, manifest, sha, gzipped, generator)}, *counts
 
-    def _whole(self, part, name, listed, file):
-        with _new_file(part.path / name, listed, self.turn) as out:
+    @staticmethod
+    def _whole(part, name, listed, file):
+        with _new_file(part.path / name, listed) as out:
             shutil.copyfileobj(file, out, CHUNK)
             if not is_json_start(out.first):
                 raise Refused(400, f"{name} is not JSON")
         part.files[name] = out.gzipped
 
-    def _patched(self, part, name, listed, file, size, cur):
+    @staticmethod
+    def _patched(part, name, listed, file, size, cur):
         """Make the file `name` of the patch `file` of `size` bytes and of the current bundle's file, a piece at a time."""
         line = file.readline(patch.MAX_HEAD + 1)
         head = patch.head(line)
@@ -512,7 +513,7 @@ class Store:
         except FileNotFoundError:
             raise Refused(422, f"the stored {name} is gone") from None
         copied = _Copied(line, file)
-        with old, _new_file(part.path / name, listed, self.turn) as out:
+        with old, _new_file(part.path / name, listed) as out:
             patch.apply(head, old, copied, out)
         part.files[name] = out.gzipped
         part.steps.add(name, head.old[1], copied.step())
@@ -652,10 +653,10 @@ def _level(size):
     return 1 if size > GZIP_LARGE else 6
 
 
-def _compress(path, turn):
+def _compress(path):
     """Write `<path>.gz` if it is smaller than the file; return whether it was kept."""
     target = path.with_name(path.name + ".gz")
-    with open(path, "rb") as src, _flushed(target, turn) as raw:
+    with open(path, "rb") as src, _flushed(target) as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=_level(path.stat().st_size), mtime=0) as gz:
             shutil.copyfileobj(src, gz, CHUNK)
     if target.stat().st_size >= path.stat().st_size:

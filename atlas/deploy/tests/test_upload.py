@@ -441,8 +441,8 @@ class MeasureTest(unittest.TestCase):
             def read(self):
                 return measure_pace.Reading(1, 2, 3, 4, [5])
 
-        said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", "--pause", "0.1", *given, "image"])
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(measure_pace, "REST", 0), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+        said, args = io.StringIO(), measure_pace.options(["--work", "-", "--out", "-", *given, "image"])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(measure_pace, REST=0, PAUSE=0.1), contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             work = Path(tmp)
             (work / "index.html").write_text("<!doctype html>")
             for name in ("token", "secret"):
@@ -461,31 +461,17 @@ class MeasureTest(unittest.TestCase):
         return rows, last, sent, said.getvalue()
 
     def test_what_the_pace_is_judged_by(self):
-        def judged(container, deliveries=((202, 7.9),)):
-            with contextlib.redirect_stderr(io.StringIO()) as said:
-                wrong = measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container],
-                                           [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], 170)
-            return wrong, said.getvalue()
+        def judged(deliveries, limit=130, *container):
+            return measure_pace.judge([measure_pace.Reading(1, mib * measure_pace.MIB, 1, 1, []) for mib in container or (90, 130, 110)],
+                                      [measure_pace.Delivery(0, 1, "push", 1, status, seconds) for status, seconds in deliveries], limit)
 
-        # It rises in the first third only, and a few times it jumps.
-        level = [30, *range(40, 52), *[60, 66] * 12]
-        level[20] = level[30] = 170
-        self.assertEqual(judged(level)[0], [])
-        rises = [30, *range(40, 76)]  # by 1 with each: 40 + 200
-        self.assertEqual(judged(rises)[1], "the container, by the line from upload 12 on: 1.00 MiB more with each (1.00 to 1.00), and after 200 uploads 240 MiB "
-                                           "(240 to 240); it may have 170\n")
-        self.assertRegex(judged([30, *([50, 90, 60, 80] * 9)])[1], r"it may have 170, so it takes more uploads to tell\n$")
-        line = "memory: by the line the container has {} MiB after 200 uploads, and may have 170"
-        for given, wrong in (
-                ((level, ((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
-                 ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"]),
-                (([*level, 171],), ["memory: the container had 171 MiB, and may have 170"]),
-                ((rises,), [line.format(240)]),
-                ((rises[:-1],), []),  # too few to tell
-                (([30, *range(40, 184, 4)], ((503, 3),)),
-                 ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", "memory: the container had 180 MiB, and may have 170", line.format(840)])):
-            with self.subTest(wrong):
-                self.assertEqual(judged(*given)[0], wrong)
+        good, memory = ((202, 7.9),), "memory: the container had 131 MiB, and may have 130"
+        self.assertEqual(judged(good), [])
+        self.assertEqual(judged(((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
+                         ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"])
+        self.assertEqual(judged(good, 130, 90, 131, 110), [memory])
+        self.assertEqual(judged(((503, 3),), 130, 90, 131, 110), ["deliveries: 1 of 1 had no 202 within 8 s (503: 1)", memory])
+        self.assertEqual(judged(good, None, 90, 131, 110), [])  # without a ledger
 
 
 class CompareTest(Upload):

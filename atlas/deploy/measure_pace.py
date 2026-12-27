@@ -25,8 +25,7 @@ The server of that day had more to do than this. Each of these adds one thing of
   day, and the last LEFT are written one by one, one every few seconds; the ledger's agent waits for the next, as the pages do;
 - `--loads N`: N browsers that open the site again and again, and so get the ledger's projection whole (GET /api/live without a
   query), every second one what a phone asks for;
-- `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour;
-- `--pages N`: so many pages that wait and not four. Each is a thread of the server.
+- `--compare N`: after every Nth upload the server reads all its files again, as the pusher has it do every hour.
 
 With `--whole` each upload is the whole bundle in one request, as from an older pusher or while there is <state>/whole.
 
@@ -55,20 +54,14 @@ It goes on to the end whatever happens, unless the server is gone, and then fail
 
 - a delivery was answered with something else than a 202, or after LATE seconds or more. GitHub gives up after GIVES_UP, and so
   does this; the rest is for the way between the two, which is not here;
-- the container had more than MOST after an upload. It is the container that counts, as a server that takes 300 MiB is put back to
-  the version before; MOST is 50 less. Without the ledger it is 80 less again: so much more had the server of that day at its start,
-  with the ledger and the site (103), than this one has (21);
-- by the line through its readings it has more than MOST after LATER uploads. The line leaves out the first third of the uploads,
-  in which memory that is used again and again is taken for the first time. Its slope is the median of those between any two of
-  the readings (Theil-Sen), which a jump of a few of them does not move, as it moves means and the medians of short stretches.
-  What is printed with it is the slope's 95% interval. The memory goes up in steps, a mapping now and then, so it is less sure
-  than that: fewer than ENOUGH uploads say nothing, that many tell a rise from none (`--write 10 --count 40 --loads 3 --compare
-  12` with a ledger: 610 without the variable the Dockerfile sets, 160 with it), and what there is after 200 is best read after
-  200;
+- with a ledger, the container had more than MOST after an upload. MOST is by the most that it had in 40 uploads with `--write 10
+  --loads 3 --compare 12`: 112 and 114 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
+  alone, 159 with MALLOC_ARENA_MAX alone, 265 with neither. In 200 uploads with both it was 121. Without a ledger the memory is
+  printed and not judged;
 - an upload failed, a page got another file, or the server was killed.
 
 `--env NAME=VALUE`, as often as needed, sets a variable of the container, to measure what one change does alone, for example
-MALLOC_ARENA_MAX=2.
+MALLOC_ARENA_MAX=8.
 """
 
 import argparse
@@ -81,13 +74,11 @@ import http.client
 import io
 import itertools
 import json
-import math
 import os
 import random
 import re
 import secrets
 import shutil
-import statistics
 import subprocess
 import sys
 import threading
@@ -102,9 +93,9 @@ from measure_site import REPO
 from measure_upload import COUNTS, MIB, Container, Sample, compact, core_of, fetched, healthy, hook, manifest_of, timeline_of
 from measure_wake import rank
 
-MOST = {True: 250, False: 170}  # MiB, with and without the ledger
-LATER, ENOUGH = 200, 36  # uploads
+MOST = 130  # MiB
 LATE, GIVES_UP = 8, 10  # seconds
+PAUSE = 5  # seconds
 BLOCK = 4 * MIB
 LIBRARY = "/flush.so"
 ARENA = 64 * MIB  # malloc starts what it maps for its arenas at multiples of this
@@ -372,11 +363,11 @@ class Bundles:
 
 
 class GitHub:
-    """Delivers from `start` to `end`, each delivery on a connection of its own, with `pause` to three times `pause` seconds between
-    two bursts; `sent` has those that are over, with the time since `clock` at which each began."""
+    """Delivers from `start` to `end`, each delivery on a connection of its own, with PAUSE to three times PAUSE seconds between two
+    bursts; `sent` has those that are over, with the time since `clock` at which each began."""
 
-    def __init__(self, server, secret, sample, clock, pause, seed=2):
-        self.server, self.secret, self.sample, self.clock, self.pause, self.rng = server, secret, sample, clock, pause, random.Random(seed)
+    def __init__(self, server, secret, sample, clock, seed=2):
+        self.server, self.secret, self.sample, self.clock, self.rng = server, secret, sample, clock, random.Random(seed)
         self.sent, self.told, self.threads, self.over = [], 0, [], threading.Event()
 
     def start(self):
@@ -391,7 +382,7 @@ class GitHub:
             for event, body in list(self.burst(n)):
                 self.thread(self.deliver, n, event, body)
                 self.over.wait(self.rng.uniform(0, 0.2))
-            if self.over.wait(self.rng.uniform(self.pause, 3 * self.pause)):
+            if self.over.wait(self.rng.uniform(PAUSE, 3 * PAUSE)):
                 return
 
     def burst(self, n):
@@ -439,10 +430,10 @@ class GitHub:
 class Waiting:
     """The clients that always have a request open, and the browsers that load; `answers` counts what became of the requests."""
 
-    def __init__(self, server, token, pages, loads, ledger):
+    def __init__(self, server, token, loads, ledger):
         browser = server.pages, {"X-authentik-username": "measure", "Accept-Encoding": "gzip"}
         pusher = server.upload, {"Authorization": f"Bearer {token}"}, "/api/inbound/wait", "/api/inbound/wait?table={table}&after={cursor}&kinds=push&timeout=60"
-        self.clients = [pusher] * 2 + [(*browser, "/api/live", "/api/live?after={seq}&mark={mark}")] * pages
+        self.clients = [pusher] * 2 + [(*browser, "/api/live", "/api/live?after={seq}&mark={mark}")] * 4
         for n in range(loads):
             path = "/api/live?view=board" if n % 2 else "/api/live"
             self.clients.append((*browser, path, path, LOAD))
@@ -482,7 +473,7 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
     if args.whole:
         pusher.state.mkdir(exist_ok=True)
         (pusher.state / WHOLE).touch()
-    github, waiting = GitHub(server, secret, bundles.sample, began, args.pause), Waiting(server, token, args.pages, args.loads, ledger)
+    github, waiting = GitHub(server, secret, bundles.sample, began), Waiting(server, token, args.loads, ledger)
 
     def show(*values):
         for file in (out, sys.stdout):  # there too, at once: the log of a job that is stopped has what there was
@@ -542,33 +533,16 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
     return readings, github.sent, wrong
 
 
-def line(points):
-    """The line through (x, y) points by medians (Theil-Sen): (slope, y at LATER), and these for both ends of the slope's 95%
-    interval (Sen, with the normal approximation)."""
-    n, slopes = len(points), sorted((y2 - y1) / (x2 - x1) for (x1, y1), (x2, y2) in itertools.combinations(points, 2))
-    off = 1.96 * math.sqrt(n * (n - 1) * (2 * n + 5) / 18)
-    ends = slopes[max(0, round((len(slopes) - off) / 2))], slopes[min(len(slopes) - 1, round((len(slopes) + off) / 2))]
-    return [(slope, statistics.median(y - slope * x for x, y in points) + slope * LATER) for slope in (statistics.median(slopes), *ends)]
-
-
 def judge(readings, sent, limit):
-    """What the readings, the first while idle, and the deliveries say against the server; `limit`: the MiB it may have."""
-    wrong, uploads = [], readings[1:]
+    """What the readings and the deliveries say against the server; `limit`: the MiB the container may have, None for any."""
+    wrong = []
     late = collections.Counter("202 too late" if one.status == 202 else one.status for one in sent if one.status != 202 or one.seconds >= LATE)
     if late:
         what = ", ".join(f"{status}: {n}" for status, n in late.most_common())
         wrong.append(f"deliveries: {sum(late.values())} of {len(sent)} had no 202 within {LATE} s ({what})")
-    most = max((one.container for one in uploads), default=0) / MIB
-    if most > limit:
+    most = max(one.container for one in readings) / MIB
+    if limit and most > limit:
         wrong.append(f"memory: the container had {most:.0f} MiB, and may have {limit}")
-    if len(uploads) >= ENOUGH:
-        points = [(n, one.container / MIB) for n, one in enumerate(uploads) if 3 * n >= len(uploads)]
-        (slope, later), (least, low), (steepest, high) = line(points)
-        print(f"the container, by the line from upload {points[0][0]} on: {slope:.2f} MiB more with each ({least:.2f} to {steepest:.2f}), and after "
-              f"{LATER} uploads {later:.0f} MiB ({low:.0f} to {high:.0f}); it may have {limit}"
-              + (", so it takes more uploads to tell" if low <= limit < high else ""), file=sys.stderr)
-        if later > limit:
-            wrong.append(f"memory: by the line the container has {later:.0f} MiB after {LATER} uploads, and may have {limit}")
     return wrong
 
 
@@ -581,15 +555,12 @@ def options(argv=None):
     limit.add_argument("--write", type=float, default=3, help="MiB a second the container may write")
     limit.add_argument("--flush", type=int, metavar="MS", help="milliseconds each flush takes more, without a limit for what it may write")
     ap.add_argument("--whole", action="store_true", help="upload the whole bundle in one request each time")
-    ap.add_argument("--pause", type=float, default=5, help="seconds from one burst of deliveries to the next at least, and a third of the most")
     ap.add_argument("--still", type=float, metavar="SECONDS", help="upload nothing after the first, for so long, with as many rows")
     ap.add_argument("--ledger", type=Path, metavar="EVENTS", help="with a ledger: the directory `events` of koine's branch `ledger`")
     ap.add_argument("--postgres", metavar="CONTAINER", help="its database: a running container of the image postgres, which publishes the ports 8080 to 8082")
     ap.add_argument("--loads", type=int, default=0, help="browsers that load the ledger's projection whole, again and again")
     ap.add_argument("--compare", type=int, default=0, metavar="N", help="have the server read its files again after every Nth upload")
-    ap.add_argument("--pages", type=int, default=4, help="pages that wait")
     ap.add_argument("--env", action="append", default=[], metavar="NAME=VALUE", help="a variable of the container")
-    ap.add_argument("--scale", type=float, default=1, help="how many times the real bundle (measure_upload.py)")
     ap.add_argument("--engine", default="docker")
     ap.add_argument("image")
     args = ap.parse_args(argv)
@@ -606,7 +577,7 @@ def main(argv=None):
     for file in (token, secret):
         file.write_text(secrets.token_hex(24))
         file.chmod(0o644)  # readable by the image's uid
-    bundles = Bundles(Sample(args.scale), work)
+    bundles = Bundles(Sample(1), work)
     ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
     server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, int(args.write * MIB), args.flush, ledger)
     wrong = ["it did not come to its end"]
@@ -623,7 +594,7 @@ def main(argv=None):
             print(f"{len(took)} of {len(sent)} deliveries got a 202, after p50 {rank(took, 50):.2f}, p95 {rank(took, 95):.2f}, max {max(took):.2f} s",
                   file=sys.stderr)
         if readings:
-            wrong += judge(readings, sent, MOST[ledger is not None])
+            wrong += judge(readings, sent, MOST if ledger else None)
         with contextlib.suppress(OSError, RuntimeError, subprocess.CalledProcessError):  # it is gone
             print("\n".join(server.said()), file=sys.stderr)
     finally:
