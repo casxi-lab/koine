@@ -467,6 +467,7 @@ class MeasureTest(unittest.TestCase):
 
         good, memory = ((202, 7.9),), "memory: the container had 131 MiB, and may have 130"
         self.assertEqual(judged(good), [])
+        self.assertEqual(judged(()), ["deliveries: there was none"])
         self.assertEqual(judged(((202, 1), (202, 8), (503, 3), (503, 3), ("no answer", 10))),
                          ["deliveries: 4 of 5 had no 202 within 8 s (503: 2, 202 too late: 1, no answer: 1)"])
         self.assertEqual(judged(good, 130, 90, 131, 110), [memory])

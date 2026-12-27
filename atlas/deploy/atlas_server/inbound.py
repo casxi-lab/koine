@@ -62,6 +62,8 @@ ANSWER_SECONDS = 5  # for a client that does not take its answer
 READERS = 8  # bodies held at once, so 16 MiB at most; each until its row is made, not while that waits for the disk
 SLOT_SECONDS = 3  # a body waits this long for its turn; what is left of READ_SECONDS is enough to read it
 CONNECTIONS = 64  # threads and descriptors, which are the pages' too; GitHub sends a run's checks some tens at once
+LOGGED = 400  # changes in SQLite's log before they are copied into the table's file, some two hundred deliveries
+LOG_PAGES = 10_000  # of 4 KiB, when that does not come about: the log, inbound.sqlite3-wal, never has more than some 42 MB
 LOG_EVERY = 60  # seconds between two lines that say the same
 FORKS = 50  # open pull requests from forks given to the pages: strangers can open any number of them
 
@@ -365,10 +367,12 @@ class _Change:
 
 
 class _Delivery:
-    """One that waits to be stored, and what became of it: `over`, with `changed` or `error`."""
+    """One that waits to be stored, and what became of it: `over`, with an `error`, or with None there and in `changed`
+    what `Runs.deliver` returns. It is an error until it is said to be stored, so none is taken for stored by mistake."""
 
     def __init__(self, ident, row):
-        self.ident, self.row, self.over, self.changed, self.error = ident, row, False, None, None
+        self.ident, self.row, self.over, self.changed = ident, row, False, None
+        self.error = RuntimeError("a delivery was left out")
 
 
 class Runs:
@@ -396,6 +400,7 @@ class Runs:
         self._id = None
         self._cursor = 0
         self._latest = {}  # kind -> the cursor of its last change
+        self._copied = 0  # the connection's changes when its log was last copied
         self._again = 0
         self._closed = False
         with self._cond:
@@ -436,8 +441,10 @@ class Runs:
 
     def _store_together(self):
         """Store those that wait, in the order they came (under _cond)."""
-        some = [self._coming.popleft() for _ in range(len(self._coming))]
+        some = []
         try:
+            while self._coming:
+                some.append(self._coming.popleft())
             with self._change() as change:
                 for one in some:
                     self._take(change, one)
@@ -452,13 +459,14 @@ class Runs:
         """Store one of the transaction's. What fails for its row alone leaves the others as they are."""
         db, first, latest = change.db, change.cursor, dict(change.latest)
         if db.execute("SELECT 1 FROM deliveries WHERE id = ?", (one.ident,)).fetchone():
+            one.changed, one.error = None, None
             return
         db.execute("SAVEPOINT one")
         try:
             db.execute("INSERT INTO deliveries (id, expires) VALUES (?, ?)", (one.ident, change.now + KEEP_DELIVERIES))
             if one.row is not None:
                 change.put(one.row)
-            one.changed = change.cursor - first
+            one.changed, one.error = change.cursor - first, None
         except sqlite3.Error:
             raise  # the table's
         except Exception as e:
@@ -496,6 +504,21 @@ class Runs:
                 self._cursor = change.cursor
                 self._latest.update(change.latest)
                 self._cond.notify_all()
+            if self._db.total_changes - self._copied >= LOGGED:
+                self._copied = self._db.total_changes
+                with contextlib.suppress(RuntimeError):  # no thread to be had: the rows are stored all the same
+                    threading.Thread(target=self._copy_log, daemon=True).start()
+
+    def _copy_log(self):
+        """A checkpoint, by a connection of its own. SQLite makes one within a commit when the log is long, and that is
+        three flushes more: the longest that a delivery waits for on a slow disk. So no commit waits for it here. When
+        it fails, what is stored stays stored, in the log, and it is tried again after as many changes; when it goes on
+        failing, or commits come all the time, SQLite does it within a commit, once the log has LOG_PAGES."""
+        try:
+            with contextlib.closing(sqlite3.connect(f"{self.path.absolute().as_uri()}?mode=rw", uri=True)) as db:
+                db.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchall()
+        except sqlite3.Error as e:
+            self.log(f"inbound: the run table's log was not copied ({_name(e)})")
 
     # waiting
 
@@ -602,6 +625,7 @@ class Runs:
         try:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("PRAGMA synchronous = FULL")
+            db.execute(f"PRAGMA wal_autocheckpoint = {LOG_PAGES}")
             tables = "SELECT 1 FROM sqlite_master LIMIT 1"
             if not db.execute(tables).fetchone():
                 db.execute("BEGIN IMMEDIATE")
@@ -620,7 +644,7 @@ class Runs:
         except BaseException:
             db.close()
             raise
-        self._db, (self._id, self._cursor), self._latest = db, top[0], latest
+        self._db, (self._id, self._cursor), self._latest, self._copied = db, top[0], latest, 0
 
     def _release(self):
         db, self._db = self._db, None

@@ -37,8 +37,8 @@ import zlib
 from pathlib import Path
 
 from . import patch
-from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, is_json_start, parse_manifest, reading,
-                     unpack)
+from .bundle import (CHUNK, MANIFEST, MAX_FILES, MAX_PART, MAX_UNPACKED, PATCH, SCHEMA, Refused, flushed, is_json_start, parse_manifest,
+                     reading, unpack)
 
 KEEP_PREVIOUS = 2
 KEEP_PERIODS, PERIOD = 2, 6 * 3600  # seconds; the periods begin at 0, 6, 12 and 18 o'clock UTC
@@ -51,7 +51,6 @@ MAX_ERROR = 500
 GZIP_MIN = 1024
 GZIP_LARGE = 1 << 20  # above it the fast level: the slow one takes four times as long for a fifth less
 STEPS = 8 << 20  # bytes of patches kept in memory for the pages
-PIECE = 4 << 20  # bytes of a new file that are flushed at once; fewer cost more flushes, more keep a delivery waiting longer
 
 
 def now_iso(at=None):
@@ -103,10 +102,8 @@ def _name(old, new):
         raise
     except OSError:
         new.unlink(missing_ok=True)  # never written into: it may be `old` by now
-        with open(old, "rb") as src, open(new, "xb") as out:
+        with open(old, "rb") as src, flushed(new) as out:
             shutil.copyfileobj(src, out, CHUNK)
-            out.flush()
-            os.fsync(out.fileno())
 
 
 def _fsync_tree(path):
@@ -194,35 +191,6 @@ class _Copied:
         return bytes(self.kept + self.out.flush()) if self.out is not None else b""
 
 
-class _Flushed:
-    """An open file that goes to the disk a piece at a time. What is written to a disk stands in one queue there, and GitHub's
-    deliveries are answered once they are on it (inbound.py): behind the 34 MB of core.json, longer than GitHub waits."""
-
-    def __init__(self, file):
-        self.file, self.new = file, 0
-
-    def write(self, data):
-        """`data` has PIECE bytes at most, so there are never two pieces to flush."""
-        self.file.write(data)
-        self.new += len(data)
-        if self.new >= PIECE:
-            self.flush()
-
-    def flush(self):
-        self.file.flush()
-        os.fsync(self.file.fileno())
-        self.new = 0
-
-
-@contextlib.contextmanager
-def _flushed(path):
-    """A new file at `path` to write in the block, all of it on the disk after that."""
-    with open(path, "xb") as out:
-        file = _Flushed(out)
-        yield file
-        file.flush()
-
-
 class _Written:
     """What a new file is written through: the file, its compressed copy, and the digest of it."""
 
@@ -233,12 +201,9 @@ class _Written:
     def write(self, data):
         self.first = self.first or bytes(data[:1])
         self.size += len(data)
-        whole = memoryview(data)
-        for at in range(0, len(whole), PIECE):
-            piece = whole[at:at + PIECE]
-            self.digest.update(piece)
-            self.out.write(piece)
-            self.beside.write(self.packed.compress(piece))
+        self.digest.update(data)
+        self.out.write(data)
+        self.beside.write(self.packed.compress(data))
 
     def end(self):
         self.beside.write(self.packed.flush())
@@ -252,7 +217,7 @@ def _new_file(path, listed):
     path.parent.mkdir(exist_ok=True)
     beside = path.with_name(path.name + ".gz")
     try:
-        with _flushed(path) as out, _flushed(beside) as packed:
+        with flushed(path) as out, flushed(beside) as packed:
             file = _Written(out, packed, listed[0])
             yield file
             file.end()
@@ -395,7 +360,7 @@ class Store:
             self._clear()
             try:
                 work = Path(tempfile.mkdtemp(dir=self.staging))
-                manifest, manifest_sha = unpack(stream, length, work, self.schema, new=_flushed, **self.limits)
+                manifest, manifest_sha = unpack(stream, length, work, self.schema, **self.limits)
                 cur = self.current()
                 if cur and cur.sha(MANIFEST) == manifest_sha and cur.meta.get("generator") == generator:
                     return False, {"unchanged": cur.id}
@@ -656,7 +621,7 @@ def _level(size):
 def _compress(path):
     """Write `<path>.gz` if it is smaller than the file; return whether it was kept."""
     target = path.with_name(path.name + ".gz")
-    with open(path, "rb") as src, _flushed(target) as raw:
+    with open(path, "rb") as src, flushed(target) as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=_level(path.stat().st_size), mtime=0) as gz:
             shutil.copyfileobj(src, gz, CHUNK)
     if target.stat().st_size >= path.stat().st_size:

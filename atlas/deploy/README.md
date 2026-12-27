@@ -314,9 +314,15 @@ So the deliveries that come while one is stored go into one transaction together
 cannot be stored is refused by itself; a commit that fails is a `503` or `507` for all of them. A body has its place among the eight until
 its row is made, not until that is stored.
 
-GitHub waits 10 seconds for the answer. With 800 ms for each flush, and uploads one after another, the slowest of 751 deliveries took 5.89
-seconds: that is measured (`measure_pace.py --flush 800`). By a calculation the worst is some 8.0 seconds, when SQLite copies its log into
-the file, three flushes more, within the commit that a delivery waits for.
+A commit goes to SQLite's log, `inbound.sqlite3-wal`, and after some two hundred deliveries a connection of its own copies that into the
+file: three flushes, for which no commit waits. When it fails, the server's log says so, what was answered stays stored in SQLite's log,
+and it is tried again two hundred deliveries later. When it goes on failing, or commits come all the time, SQLite does it within a commit,
+once its log has 10,000 pages: so that file never has more than some 42 MB.
+
+GitHub waits 10 seconds for the answer. With 800 ms for each flush, and uploads one after another, the slowest of 751 deliveries took 4.75
+seconds, as measured (`measure_pace.py --flush 800`), and 4.8 is the worst by a calculation. In a run without that connection a delivery
+waited while SQLite copied its log, and took 7.97 seconds. The run in a pull request has some 280 deliveries: enough for that connection to
+copy the log once, not for SQLite to do it.
 
 At most 64 connections are open at once; one more is closed without an answer. No answer and no log line
 repeats a word of the request, and the same refusal is logged once a minute, with the number left out. An
@@ -1677,13 +1683,14 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
   `ledger-retired`: the measurement lets that one error pass and prints it, as the case takes the largest pages whatever they are. The
   pusher does not.
 - `measure_pace.py`: the server in its image with half a processor and 512 MiB, on a slow disk, gets uploads in parts, one right after
-  another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when a delivery has no 202
-  within 8 seconds, and, with a ledger, when the container has more than 130 MiB, and says each by itself. In a pull request it runs three
-  times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile` keep down; where the
-  server may write 3 MiB a second; and where every flush takes 0.8 seconds more. A manual run with something in the field `pace` runs it once,
-  with that as its options: `--write` and `--flush` are the disk, `--still SECONDS` does the same without the uploads, `--whole` uploads the
-  whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and `--compare` each add some of what the real
-  server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and `server` takes the server of another commit.
+  another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when there is no delivery,
+  when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 130 MiB, and says each by itself. In a pull
+  request it runs three times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
+  keep down; where the server may write 3 MiB a second; and where every flush takes 0.8 seconds more. A manual run with something in the field
+  `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
+  the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and
+  `--compare` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and
+  `server` takes the server of another commit.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

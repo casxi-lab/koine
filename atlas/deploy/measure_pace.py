@@ -36,10 +36,10 @@ file system that keeps account of who wrote a page (ext4, as GitHub's runners ha
 by fsync counts for the cgroup that wrote it. What waits for the disk stands in one queue: a delivery, which is answered once it
 is on the disk, waits for the megabytes of an upload before it, as on a disk that is slow by itself.
 
-With `--flush MS` there is no such limit, but every flush takes so many milliseconds more, however little there is to flush, and
-one waits for the other: FLUSH, a library that is loaded before the C library, has the fsync and fdatasync that the server and
-SQLite call. So it was on that day too, for minutes and without an upload: the storage merges its snapshots from time to time, and
-the disk is slow meanwhile.
+With `--flush MS` every flush takes so many milliseconds more, however little there is to flush, and one waits for the other:
+FLUSH, a library that is loaded before the C library, has the fsync and fdatasync that the server and SQLite call. So it was on
+that day too, for minutes and without an upload: the storage merges its snapshots from time to time, and the disk is slow
+meanwhile. There is no limit to what is written then, unless `--write` is given too.
 
 To be sure of either, something is written so and flushed before anything else, and unless that takes as long as it is to, nothing
 is measured.
@@ -52,13 +52,13 @@ by the same clock (at_s). At the end it prints the largest twenty of the mapping
 
 It goes on to the end whatever happens, unless the server is gone, and then fails for each of these by itself:
 
-- a delivery was answered with something else than a 202, or after LATE seconds or more. GitHub gives up after GIVES_UP, and so
-  does this; the rest is for the way between the two, which is not here;
+- there was no delivery, or one was answered with something else than a 202, or after LATE seconds or more. GitHub gives up after
+  GIVES_UP, and so does this; the rest is for the way between the two, which is not here;
 - with a ledger, the container had more than MOST after an upload. MOST is by the most that it had in 40 uploads with `--write 10
   --loads 3 --compare 12`: 112 and 114 MiB with the two variables the Dockerfile sets, 124 to 126 with MALLOC_MMAP_THRESHOLD_
   alone, 159 with MALLOC_ARENA_MAX alone, 265 with neither. In 200 uploads with both it was 121. Without a ledger the memory is
   printed and not judged;
-- an upload failed, a page got another file, or the server was killed.
+- an upload failed, a page got another file, a request that waits had no answer, or the server was killed.
 
 `--env NAME=VALUE`, as often as needed, sets a variable of the container, to measure what one change does alone, for example
 MALLOC_ARENA_MAX=8.
@@ -173,21 +173,21 @@ Delivery = collections.namedtuple("Delivery", "at burst event bytes status secon
 
 class Slow(Container):
     """The server in a container whose /data is on a slow disk, with a Ledger or without: it writes no more than `write` bytes a
-    second, or each flush takes `flush` milliseconds more. What is read of it is read on the host: `docker exec` would write to the
-    same disk, and be part of what is measured."""
+    second, or each flush takes `flush` milliseconds more, or both. What is read of it is read on the host: `docker exec` would write
+    to the same disk, and be part of what is measured."""
 
-    def __init__(self, engine, image, token_file, hooks, env, write, flush=None, ledger=None):
+    def __init__(self, engine, image, token_file, hooks, env, write=None, flush=None, ledger=None):
         self.engine, self.limit, self.flush = engine, write, flush
         at = self.run("run", "--rm", "--entrypoint", "python3", image, "-c", "import os; at = os.stat('/data').st_dev; print(f'{os.major(at)}:{os.minor(at)}')")
         disk = Path("/sys/dev/block", at).resolve(strict=True)
         if (disk / "partition").exists():  # the kernel limits whole disks alone
             disk = disk.parent
         self.disk, self.device = f"/dev/{disk.name}", (disk / "dev").read_text().strip()
-        slow = ["--device-write-bps", f"{self.disk}:{write}"]
+        slow = ["--device-write-bps", f"{self.disk}:{write}"] if write else []
         if flush:
             library = Path(token_file).with_name("flush.so")
             subprocess.run(["cc", "-shared", "-fPIC", "-O2", f"-DFLUSH_MS={flush}", "-x", "c", "-", "-o", library], input=FLUSH, text=True, check=True)
-            slow = ["-v", f"{library}:{LIBRARY}:ro", "--env", f"LD_PRELOAD={LIBRARY}"]
+            slow += ["-v", f"{library}:{LIBRARY}:ro", "--env", f"LD_PRELOAD={LIBRARY}"]
         variables = itertools.chain(*(("--env", one) for one in env))
         more = {"arguments": ledger.arguments, "network": ledger.postgres} if ledger else {}
         super().__init__(engine, image, token_file, hooks, [*slow, *variables, *(ledger.options if ledger else ())], **more)
@@ -195,18 +195,19 @@ class Slow(Container):
 
     def check(self):
         """Raise unless what is written through the page cache is as slow as it is to be."""
+        slow = []
         if self.flush:
             took = [float(seconds) for seconds in self.run("exec", self.name, "python3", "-c", FLUSHES).split()]
             loaded = LIBRARY in self.smaps()
             print(f"{self.flush} ms more for each flush: one byte written and flushed in {took[0]:.3f} s, a commit in {took[1]:.3f} s, "
                   f"the library {'is' if loaded else 'is not'} in the server", file=sys.stderr)
-            slow = loaded and all(1 <= 1000 * seconds / self.flush < 1.5 for seconds in took)
-        else:
+            slow += [loaded, *(1 <= 1000 * seconds / self.flush < 1.5 for seconds in took)]
+        if self.limit:
             limits, size = (self.cgroup / "io.max").read_text().strip(), max(1, 4 * self.limit // MIB)
             speed = size / float(self.run("exec", self.name, "python3", "-c", PROBE, str(size)))
             print(f"{self.disk}, {limits or 'without a limit'}: {size} MiB written and flushed at {speed:.2f} MiB a second", file=sys.stderr)
-            slow = f"wbps={self.limit}" in limits.split() and 0.5 < speed * MIB / self.limit < 1.5
-        if not slow:
+            slow += [f"wbps={self.limit}" in limits.split(), 0.5 < speed * MIB / self.limit < 1.5]
+        if not all(slow):
             raise RuntimeError("the container does not write as slowly as it is to")
 
     def read(self):
@@ -530,12 +531,14 @@ def measure(server, work, out, bundles, secret, args, ledger=None):
         if ledger.took:
             print(f"{len(ledger.took)} events written, after p50 {rank(ledger.took, 50):.2f}, max {max(ledger.took):.2f} s", file=sys.stderr)
     print(f"the requests that wait: {dict(waiting.answers)}", file=sys.stderr)
+    if set(waiting.answers) - {"answered", "reload"}:
+        wrong.append(f"requests that wait: {dict(waiting.answers)}")
     return readings, github.sent, wrong
 
 
 def judge(readings, sent, limit):
     """What the readings and the deliveries say against the server; `limit`: the MiB the container may have, None for any."""
-    wrong = []
+    wrong = [] if sent else ["deliveries: there was none"]
     late = collections.Counter("202 too late" if one.status == 202 else one.status for one in sent if one.status != 202 or one.seconds >= LATE)
     if late:
         what = ", ".join(f"{status}: {n}" for status, n in late.most_common())
@@ -551,9 +554,8 @@ def options(argv=None):
     ap.add_argument("--work", required=True, type=Path, help="a new directory, for all it writes: some 400 MB, better on another disk than the volume")
     ap.add_argument("--out", required=True, type=Path, help="the rows, as TSV")
     ap.add_argument("--count", type=int, default=36, help="how many uploads after the first")
-    limit = ap.add_mutually_exclusive_group()
-    limit.add_argument("--write", type=float, default=3, help="MiB a second the container may write")
-    limit.add_argument("--flush", type=int, metavar="MS", help="milliseconds each flush takes more, without a limit for what it may write")
+    ap.add_argument("--write", type=float, help="MiB a second the container may write; without this and --flush 3")
+    ap.add_argument("--flush", type=int, metavar="MS", help="milliseconds each flush takes more")
     ap.add_argument("--whole", action="store_true", help="upload the whole bundle in one request each time")
     ap.add_argument("--still", type=float, metavar="SECONDS", help="upload nothing after the first, for so long, with as many rows")
     ap.add_argument("--ledger", type=Path, metavar="EVENTS", help="with a ledger: the directory `events` of koine's branch `ledger`")
@@ -566,6 +568,8 @@ def options(argv=None):
     args = ap.parse_args(argv)
     if (args.ledger is None) != (args.postgres is None) or args.loads and args.ledger is None:
         ap.error("--ledger and --postgres go together, and --loads needs them")
+    if not args.write and not args.flush:
+        args.write = 3
     return args
 
 
@@ -579,7 +583,7 @@ def main(argv=None):
         file.chmod(0o644)  # readable by the image's uid
     bundles = Bundles(Sample(1), work)
     ledger = Ledger(args.engine, args.postgres, args.ledger, work) if args.ledger else None
-    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, int(args.write * MIB), args.flush, ledger)
+    server = Slow(args.engine, args.image, token, (secret, REPO, GENERATOR), args.env, args.write and int(args.write * MIB), args.flush, ledger)
     wrong = ["it did not come to its end"]
     try:
         server.check()
