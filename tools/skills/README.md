@@ -11,7 +11,7 @@
 | [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划、写 ADR 或实例化下一版 | 计划变更、ADR、实例化下一版 |
 | [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
 | [`koine-review`](koine-review/SKILL.md) | 一轮审查 | 审查轮次 |
-| [`koine-handoff`](koine-handoff/SKILL.md) | 交出或接手一个任务会话或项目会话的工作 | 交接（交出与接手） |
+| [`koine-handoff`](koine-handoff/SKILL.md) | 交出或接手一个项目会话的工作 | 交接（交出与接手） |
 
 ## 写法
 
