@@ -21,7 +21,7 @@ kosmo/0.3/F05/T00	COMPLETE	PASS	生效	4	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6
 kosmo/0.3/F05/T01	COMPLETE	PASS	生效	3	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	15610
 kosmo/0.3/F06/T00	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	15917
 kosmo/0.3/F06/T01	COMPLETE	PASS	生效	3	recording	2	-	-	-	否	D1;D2;D3;D4;D5;D6	-	15110
-kosmo/0.3/F06/T02	IN PROGRESS	NOT RUN	生效	3	ready	1	-	-	-	是	D1;D2;D3	-	15934
+kosmo/0.3/F06/T02	IN PROGRESS	NOT RUN	生效	3	recording	1	-	-	-	是	D1;D2;D3	-	15936
 kosmo/0.3/F07/T00	BLOCKED	NOT RUN	生效	1	recording	2	prerequisite	kalyx@v0.3.0	kalyx 的 v0.3.0 标签已打，并已发布到 crates.io	否	D1	-	15526
 kosmo/0.3/F07/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kosmo/0.3/F07/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
