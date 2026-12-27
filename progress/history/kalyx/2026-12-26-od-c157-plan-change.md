@@ -5,6 +5,7 @@ task: kalyx/0.3/V01/T03
 baseline: [koine@b80b9b79c, kalyx@d92d905c4]
 resolves: [OD-C157]
 answers: [kalyx-20261227T0317Z]
+reviews: [{round: 1, role: review, commit: koine@8df9b60c1, verdict: changes, sha256: "ac2238070f612028cbe70976fbfaa950632f1cab5e28f4ca5457e4e0b72087c2"}, {round: 1, role: verify, commit: koine@98873a292, verdict: pass, sha256: "33c55c76c4e38df1bb751577eb15d7c41bdbb1fe23dbaa7d6ee92b44b9a0acab"}]
 ---
 
 # 计划变更记录：V01/T03 删旧的 PR 可以一并改项契约中讲陈述位置的几句（OD-C157）
@@ -39,4 +40,5 @@ answers: [kalyx-20261227T0317Z]
 ## 核对
 
 - 脚本 `artifacts/kalyx/0.3-line/od-c157-plan/plan-edit.py`：计划页改一行，两处原文各恰好出现一次，其余各行逐字未变。[OD-C148 的变更](2026-12-26-od-c148-plan-change.md)与[开工记录](2026-12-26-v01-t03-start.md)留有旧文字，以本记录为准。
+- 审查：级 0，1 名没有参与编写的审查者看 1 轮，changes（必须改 1、建议 4），都已改：头部删去不该写的 `tasks`，写明项契约的两处，补上任务行 D4、D6 照旧，改正括注的出处。改正由同一名审查者复核，pass。报告在 `artifacts/kalyx/0.3-line/reviews/`。
 - 没有编译 Lean，没有运行门。
