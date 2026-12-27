@@ -1,0 +1,109 @@
+row	direction	file	line	scope	written	block	destination	how
+RF001	门→其余	formal/base.rs	32	生产	crate::repo::Entry	公用库	common/repo.rs	整个文件移动
+RF002	门→其余	formal/base.rs	32	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF003	门→其余	formal/base.rs	1663	测试	crate::repo::Tree::load	公用库	common/repo.rs	整个文件移动
+RF004	门→其余	formal/base.rs	1665	测试	crate::check::lean_problems	门	formal/lean.rs	移进门，check 改为引用门
+RF005	门→其余	formal/base.rs	3065	测试	crate::check::cargo	公用库	common/command.rs	移出 check.rs
+RF006	门→其余	formal/canary.rs	36	生产	crate::Command	公用库	common/command.rs	命令表的类型从 main.rs 移出
+RF007	门→其余	formal/canary.rs	1007	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF008	门→其余	formal/canary.rs	2630	测试	crate::workflows::check	其他命令	check/ci.rs	两处断言连同所在的测试移到 check/ci.rs，由命令一侧引用门
+RF009	门→其余	formal/canary.rs	2632	测试	crate::workflows::runs_on_pull_request	其他命令	check/ci.rs	两处断言连同所在的测试移到 check/ci.rs，由命令一侧引用门
+RF010	门→其余	formal/classify.rs	17	生产	crate::repo	公用库	common/repo.rs	整个文件移动
+RF011	门→其余	formal/classify.rs	412	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF012	门→其余	formal/drt.rs	31	生产	crate::check::GATE_FLAGS	公用库	common/command.rs	移出 check.rs
+RF013	门→其余	formal/drt.rs	31	生产	crate::check::REPLAYED	公用库	common/command.rs	移出 check.rs
+RF014	门→其余	formal/drt.rs	31	生产	crate::check::cargo	公用库	common/command.rs	移出 check.rs
+RF015	门→其余	formal/drt.rs	32	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF016	门→其余	formal/drt/tests.rs	16	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF017	门→其余	formal/drt/tests.rs	505	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF018	门→其余	formal/drt/tests.rs	682	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF019	门→其余	formal/drt/tests.rs	846	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF020	门→其余	formal/externals.rs	148	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF021	门→其余	formal/fixture.rs	37	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF022	门→其余	formal/guard.rs	26	生产	crate::manifests::USER	krepi	krepi/workspace.rs	名字移到 krepi 一侧，门从布局的字段取
+RF023	门→其余	formal/guard.rs	451	生产	crate::repo::is_within	公用库	common/repo.rs	整个文件移动
+RF024	门→其余	formal/guard.rs	610	生产	crate::repo::is_within	公用库	common/repo.rs	整个文件移动
+RF025	门→其余	formal/inventory.rs	21	生产	crate::manifests	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门
+RF026	门→其余	formal/inventory.rs	22	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF027	门→其余	formal/inventory.rs	22	生产	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF028	门→其余	formal/inventory.rs	2012	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF029	门→其余	formal/inventory.rs	2014	测试	crate::manifests::kernel_metadata	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门
+RF030	门→其余	formal/lanes.rs	150	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF031	门→其余	formal/lanes.rs	150	测试	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF032	门→其余	formal/lean.rs	1252	测试	crate::check::lean_problems	门	formal/lean.rs	移进门，check 改为引用门
+RF033	门→其余	formal/lean.rs	1254	测试	crate::repo::Entry	公用库	common/repo.rs	整个文件移动
+RF034	门→其余	formal/lean.rs	1254	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF035	门→其余	formal/lean.rs	1254	测试	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF036	门→其余	formal/lean.rs	1255	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF037	门→其余	formal/lean.rs	1748	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF038	门→其余	formal/mod.rs	44	生产	crate::Command	公用库	common/command.rs	命令表的类型从 main.rs 移出
+RF039	门→其余	formal/mod.rs	116	生产	crate::manifests::KERNEL	krepi	krepi/workspace.rs	名字移到 krepi 一侧，门从布局的字段取
+RF040	门→其余	formal/mod.rs	117	生产	crate::manifests::KERNEL_PACKAGE	krepi	krepi/workspace.rs	名字移到 krepi 一侧，门从布局的字段取
+RF041	门→其余	formal/mod.rs	348	测试	crate::manifests	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门
+RF042	门→其余	formal/mod.rs	349	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF043	门→其余	formal/mod.rs	349	测试	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF044	门→其余	formal/mutants.rs	31	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF045	门→其余	formal/outcome.rs	580	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF046	门→其余	formal/paths.rs	38	生产	crate::workflows::DIR	公用库	common/repo.rs	只移路径名常数
+RF047	门→其余	formal/paths.rs	40	生产	crate::toolchain::RUST_TOOLCHAIN	公用库	common/repo.rs	只移路径名常数
+RF048	门→其余	formal/paths.rs	41	生产	crate::toolchain::MANIFEST	公用库	common/repo.rs	只移路径名常数
+RF049	门→其余	formal/paths.rs	202	生产	crate::repo::is_within	公用库	common/repo.rs	整个文件移动
+RF050	门→其余	formal/paths.rs	397	测试	crate::repo	公用库	common/repo.rs	整个文件移动
+RF051	门→其余	formal/paths.rs	437	测试	crate::manifests::dependency_paths	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门
+RF052	门→其余	formal/premises.rs	1402	测试	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF053	门→其余	formal/premises.rs	1402	测试	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF054	门→其余	formal/process.rs	411	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF055	门→其余	formal/qualify.rs	1834	测试	crate::scratch::Scratch::new	公用库	common/scratch.rs	整个文件移动
+RF056	门→其余	formal/qualify.rs	2442	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF057	门→其余	formal/qualify.rs	2444	测试	crate::check::cargo	公用库	common/command.rs	移出 check.rs
+RF058	门→其余	formal/run.rs	32	生产	crate::manifests	公用库	common/workspace.rs	收参数的几个函数移出 manifests.rs，工作区名与包名由调用者给；crate 种类与依赖边的规则移到 krepi/workspace.rs，作为函数由入口传给门。经这一行的测试用法另有三处：2310 的 check_kernel_workspace 移到 krepi 一侧，断言改用公用库的函数；4521、4523 的 KERNEL 改用布局的字段
+RF059	门→其余	formal/run.rs	33	生产	crate::repo::Entry	公用库	common/repo.rs	整个文件移动
+RF060	门→其余	formal/run.rs	33	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF061	门→其余	formal/run.rs	33	生产	crate::repo::self	公用库	common/repo.rs	整个文件移动
+RF062	门→其余	formal/run.rs	2936	测试	crate::check::cargo	公用库	common/command.rs	移出 check.rs
+RF063	门→其余	formal/storage.rs	177	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF064	门→其余	formal/storage.rs	258	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF065	门→其余	formal/toolchain.rs	921	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF066	门→其余	formal/toolchain.rs	1304	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF067	门→其余	formal/toolchain.rs	1700	测试	crate::scratch::Scratch::temporary	公用库	common/scratch.rs	整个文件移动
+RF068	门→其余	formal/vectors.rs	13	生产	crate::repo::Tree	公用库	common/repo.rs	整个文件移动
+RF069	门→其余	formal/vectors.rs	259	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF070	门→其余	formal/vectors.rs	295	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF071	门→其余	formal/vectors.rs	974	测试	crate::check::FIXTURE	门	formal/vectors.rs	移进门，check 改为引用门
+RF072	门→其余	formal/vectors.rs	976	测试	crate::check::REPLAYED	公用库	common/command.rs	移出 check.rs
+RF073	门→其余	formal/vectors.rs	989	测试	crate::check::REPLAYED	公用库	common/command.rs	移出 check.rs
+RF074	门→其余	formal/vectors.rs	1015	测试	crate::repo::root	公用库	common/repo.rs	整个文件移动
+RF075	门→其余	formal/waiver.rs	183	测试	crate::scratch::Scratch	公用库	common/scratch.rs	整个文件移动
+RF076	其余→门	check.rs	55	生产	crate::formal::Layout	门；取值归 krepi	krepi/layout.rs	类型留在门；经这一行直接用取值的 505、590（生产）、939、986、1114（测试）改为引用 krepi 一侧
+RF077	其余→门	check.rs	55	生产	crate::formal::lean	门	formal/lean.rs	只为 lean_problems 引用；它移进门后不再需要
+RF078	其余→门	check.rs	55	生产	crate::formal::process	公用库	common/process.rs	停止信号与进程组的几个函数、夹具移出门
+RF079	其余→门	check.rs	55	生产	crate::formal::toolchain	门	不动	命令引用门，方向允许，留
+RF080	其余→门	check.rs	614	生产	crate::formal::guard::in_calibration	门	formal/guard.rs	lean_problems 移进门后，命令不再引用
+RF081	其余→门	check.rs	913	测试	crate::formal::process::tests::probe	公用库	common/process.rs	停止信号与进程组的几个函数、夹具移出门
+RF082	其余→门	check.rs	913	测试	crate::formal::process::tests::with_hangup	公用库	common/process.rs	停止信号与进程组的几个函数、夹具移出门
+RF083	其余→门	check/ci.rs	1257	测试	crate::formal::mutants::OPERATORS	门	不动	命令引用门，方向允许，留
+RF084	其余→门	check/ci.rs	1278	测试	crate::formal::mutants::QUALIFICATION	门	不动	命令引用门，方向允许，留
+RF085	其余→门	check/ci.rs	1470	测试	crate::formal::merge::STARTED	门	不动	命令引用门，方向允许，留
+RF086	其余→门	check/ci.rs	1630	测试	crate::formal::comparator	门	不动	命令引用门，方向允许，留
+RF087	其余→门	check/ci.rs	1630	测试	crate::formal::run::RECEIPT_MARGIN	门	不动	命令引用门，方向允许，留
+RF088	其余→门	check/ci.rs	1717	测试	crate::formal::run::RUNS	门	不动	命令引用门，方向允许，留
+RF089	其余→门	check/ci.rs	1815	测试	crate::formal::comparator::PHASE	门	不动	命令引用门，方向允许，留
+RF090	其余→门	check/ci.rs	2235	测试	crate::formal::receipt::MERGE_SCHEMA	门	不动	命令引用门，方向允许，留
+RF091	其余→门	check/ci.rs	2608	测试	crate::formal::outcome::word	门	不动	命令引用门，方向允许，留
+RF092	其余→门	check/ci.rs	2609	测试	crate::formal::receipt::Mode	门	不动	命令引用门，方向允许，留
+RF093	其余→门	check/ci.rs	2609	测试	crate::formal::receipt::TRIGGER	门	不动	命令引用门，方向允许，留
+RF094	其余→门	check/ci.rs	3894	测试	crate::formal::Layout::PRODUCTION	krepi	krepi/layout.rs	取值移到 krepi 一侧，命令引用它
+RF095	其余→门	check/ci.rs	3895	测试	crate::formal::toolchain::image_pin	门	不动	命令引用门，方向允许，留
+RF096	其余→门	check/ci.rs	3897	测试	crate::formal::Layout::PRODUCTION	krepi	krepi/layout.rs	取值移到 krepi 一侧，命令引用它
+RF097	其余→门	check/formal.rs	21	生产	crate::formal::Layout	门；取值归 krepi	krepi/layout.rs	类型留在门；经这一行直接用取值的 64、66（生产）、184、226（测试）改为引用 krepi 一侧
+RF098	其余→门	check/formal.rs	21	生产	crate::formal::toolchain	门	不动	命令引用门，方向允许，留
+RF099	其余→门	check/lanes.rs	33	生产	crate::formal::process	公用库	common/process.rs	停止信号与进程组的几个函数、夹具移出门
+RF100	其余→门	check/lanes.rs	401	测试	crate::formal::process::tests::probe	公用库	common/process.rs	停止信号与进程组的几个函数、夹具移出门
+RF101	其余→门	check/ledger.rs	19	生产	crate::formal::toolchain::is_hex	公用库	common/digest.rs	移出门
+RF102	其余→门	image.rs	54	生产	crate::formal::toolchain::sha256	公用库	common/digest.rs	移出门
+RF103	其余→门	main.rs	41	生产	formal::COMMANDS	门	不动	命令引用门，方向允许，留
+RF104	其余→门	main.rs	139	生产	formal::run	门	不动	命令引用门，方向允许，留
+RF105	其余→门	manifests.rs	16	生产	crate::formal::inventory	公用库	common/sources.rs	源码的扫描与清点移出门
+RF106	其余→门	release/tests.rs	5	测试	crate::formal::toolchain::sha256	公用库	common/digest.rs	移出门
+RF107	其余→门	subset.rs	15	生产	crate::formal::inventory	公用库	common/sources.rs	源码的扫描与清点移出门
+RF108	其余→门	suite.rs	103	生产	crate::formal::toolchain::sha256	公用库	common/digest.rs	移出门
