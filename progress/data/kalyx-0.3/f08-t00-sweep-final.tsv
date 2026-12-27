@@ -1,0 +1,56 @@
+bound	frozen	measured
+most total: points not decided here (skipped)	5	0.52
+least total: points counted (at most 4 a request)	200000	333887
+least total: of requests in a session	100000	153238
+least total: of requests without a session	100000	180649
+least hits: piecewise | any | effective	17000	23350
+least hits: piecewise | any | session effective	9000	12238
+least hits: substitute | any | effective	17000	25212
+least hits: substitute | any | session effective	8000	12422
+least hits: derivative of them | any | effective	7000	11023
+least hits: derivative of them | any | session effective	3300	5037
+least hits: tells an opened derivative | any | effective	2300	3603
+least hits: tells an opened derivative | any | session effective	450	688
+least hits: a branch beside holds the pole | any | effective	3000	4422
+least hits: a branch beside holds the pole | any | session effective	1200	1830
+least hits: piecewise | 0* | effective	1100	8541
+least hits: piecewise | ^0 | effective	1100	5596
+least hits: piecewise | E-E | effective	1100	5918
+least hits: piecewise | P+a-P | effective	1100	3451
+least hits: substitute | 0* | effective	1100	9008
+least hits: substitute | ^0 | effective	1100	6072
+least hits: substitute | E-E | effective	1100	6523
+least hits: substitute | P+a-P | effective	1100	3809
+least hits: derivative of them | 0* | effective	1100	3802
+least hits: derivative of them | ^0 | effective	1100	2677
+least hits: derivative of them | E-E | effective	1100	2831
+least hits: derivative of them | P+a-P | effective	1100	1721
+least hits: tells an opened derivative | 0* | effective	350	1193
+least hits: tells an opened derivative | ^0 | effective	350	855
+least hits: tells an opened derivative | E-E | effective	350	935
+least hits: tells an opened derivative | P+a-P | effective	350	623
+least points: apart	2200	11144
+least points: approx	2200	79548
+least points: at	2200	6289
+least points: eval	2200	3476
+least points: f-ask	2200	3540
+least points: f-diff	2200	17281
+least points: f-refine	2200	4961
+least points: f-series	2200	8824
+least points: f-subs	2200	24847
+least points: f-subsn	2200	38721
+least points: fexpr	2200	40245
+least points: ineq	2200	20260
+least points: rat-diff	2200	10684
+least points: rel-and	2200	3480
+least points: rel-not	2200	3584
+least points: rel-or	2200	3684
+least points: simplify	2200	29683
+least points: subs	2200	23636
+least total: requests of f-subs with a scope	1000	1806
+least total: requests of f-subs with a scope about a bound symbol	500	852
+least total: counted points of a text with defined	90000	139173
+least total: counted points of a text with defined, in a session	45000	72224
+least total: requests of one variable with another symbol	1100	1804
+least total: requests with a lost domain beside its pole	9000	13339
+least total: requests of eval with a hidden zero	110	142
