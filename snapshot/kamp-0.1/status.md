@@ -11,7 +11,7 @@
 | kamp/0.1/C01 | COMPLETE | PASS | 文档格式与绘图数据；2 个任务；T00、T01 COMPLETE |
 | kamp/0.1/C02 | COMPLETE | PASS | 首批请求；3 个任务；T00–T02 COMPLETE |
 | kamp/0.1/E00 | COMPLETE | PASS | 仓库、文档与规则；3 个任务；T00–T02 COMPLETE |
-| kamp/0.1/E01 | PLANNED | NOT RUN | 收尾；1 个任务 |
+| kamp/0.1/E01 | IN PROGRESS | NOT RUN | 收尾；1 个任务；T00 IN PROGRESS |
 | kamp/0.1/P00 | COMPLETE | PASS | 二维原型与首测；1 个任务；T00 COMPLETE |
 | kamp/0.1/P01 | COMPLETE | QUALIFIED | 三维原型与首测；1 个任务；T00 COMPLETE |
 
@@ -29,7 +29,7 @@
 | kamp/0.1/E00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-23-e00-t00-close](../../progress/history/kamp/2026-12-23-e00-t00-close.md) |
 | kamp/0.1/E00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-e00-t01-close](../../progress/history/kamp/2026-12-24-e00-t01-close.md) |
 | kamp/0.1/E00/T02 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-e00-t02-close](../../progress/history/kamp/2026-12-24-e00-t02-close.md) |
-| kamp/0.1/E01/T00 | PLANNED | NOT RUN | 批 1（recording） |
+| kamp/0.1/E01/T00 | IN PROGRESS | NOT RUN | D1–D6 勾选；批 1（recording） |
 | kamp/0.1/P00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-p00-t00-close](../../progress/history/kamp/2026-12-24-p00-t00-close.md) |
 | kamp/0.1/P01/T00 | COMPLETE | QUALIFIED | D1–D6 勾选；批 4；[2026-12-25-p01-t00-close](../../progress/history/kamp/2026-12-25-p01-t00-close.md) |
 
