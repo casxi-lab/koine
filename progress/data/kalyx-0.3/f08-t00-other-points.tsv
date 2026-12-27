@@ -1,0 +1,16 @@
+kind	session	before	cause	detail	unit	number
+bound_value_without_value	-	-	-	-	point	409
+name_not_stored_before	yes	-	-	-	request	7592
+not_decided	no	-	-	-	point	790
+not_decided	yes	-	-	-	point	1268
+outside_scope	-	-	-	-	point	7235
+value_but_answer_none	no	right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	6
+value_but_answer_none	yes	right	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	188
+value_but_answer_none	yes	right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	17
+value_but_answer_none	no	not_right	CD-236	代入以后没有值的一部分留在 `defined` 里	point	2
+value_but_answer_none	no	not_right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	557
+value_but_answer_none	no	not_right	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	5953
+value_but_answer_none	yes	not_right	CD-236	代入以后没有值的一部分留在 `defined` 里	point	6
+value_but_answer_none	yes	not_right	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	868
+value_but_answer_none	yes	not_right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	1031
+value_but_answer_none	yes	not_right	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	3899
