@@ -1,16 +1,27 @@
-kind	session	before	cause	detail	unit	number
-bound_value_without_value	-	-	-	-	point	409
-name_not_stored_before	yes	-	-	-	request	7592
-not_decided	no	-	-	-	point	790
-not_decided	yes	-	-	-	point	1268
-outside_scope	-	-	-	-	point	7235
-value_but_answer_none	no	right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	6
-value_but_answer_none	yes	right	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	188
-value_but_answer_none	yes	right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	17
-value_but_answer_none	no	not_right	CD-236	代入以后没有值的一部分留在 `defined` 里	point	2
-value_but_answer_none	no	not_right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	557
-value_but_answer_none	no	not_right	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	5953
-value_but_answer_none	yes	not_right	CD-236	代入以后没有值的一部分留在 `defined` 里	point	6
-value_but_answer_none	yes	not_right	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	868
-value_but_answer_none	yes	not_right	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	1031
-value_but_answer_none	yes	not_right	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	3899
+kind	session	before	after	cause	detail	unit	number
+name_not_stored_before	yes	-	-	-	-	request	7592
+not_decided	no	-	-	-	-	point	790
+not_decided	yes	-	-	-	-	point	1268
+outside_scope	-	-	-	-	-	point	7235
+bound_value_without_value	no	right	right	-	`subs` 绑定的值在这一点没有定义，不计	point	106
+bound_value_without_value	no	right	wrong	CD-242(4)	`subs` 绑定的值在这一点没有定义，不计	point	6
+bound_value_without_value	no	wrong	right	-	`subs` 绑定的值在这一点没有定义，不计	point	4
+bound_value_without_value	no	wrong	wrong	-	`subs` 绑定的值在这一点没有定义，不计	point	49
+bound_value_without_value	no	leak	right	-	`subs` 绑定的值在这一点没有定义，不计	point	18
+bound_value_without_value	no	leak	wrong	-	`subs` 绑定的值在这一点没有定义，不计	point	4
+bound_value_without_value	yes	right	right	-	`subs` 绑定的值在这一点没有定义，不计	point	149
+bound_value_without_value	yes	right	wrong	CD-242(4)	`subs` 绑定的值在这一点没有定义，不计	point	3
+bound_value_without_value	yes	wrong	right	-	`subs` 绑定的值在这一点没有定义，不计	point	4
+bound_value_without_value	yes	wrong	wrong	-	`subs` 绑定的值在这一点没有定义，不计	point	42
+bound_value_without_value	yes	leak	right	-	`subs` 绑定的值在这一点没有定义，不计	point	11
+bound_value_without_value	yes	leak	wrong	-	`subs` 绑定的值在这一点没有定义，不计	point	13
+value_but_answer_none	no	right	none	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	6
+value_but_answer_none	yes	right	none	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	188
+value_but_answer_none	yes	right	none	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	17
+value_but_answer_none	no	not_right	none	CD-236	代入以后没有值的一部分留在 `defined` 里	point	2
+value_but_answer_none	no	not_right	none	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	557
+value_but_answer_none	no	not_right	none	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	5953
+value_but_answer_none	yes	not_right	none	CD-236	代入以后没有值的一部分留在 `defined` 里	point	6
+value_but_answer_none	yes	not_right	none	CD-245	会话的名字写在 `substitute`、`derivative` 的第一个操作数里	point	868
+value_but_answer_none	yes	not_right	none	CD-248	代入以后，没有选中或没有定下的一支、或用不着的一部分没有值	point	1031
+value_but_answer_none	yes	not_right	none	CD-248	写着的一部分不管符号取什么都没有值，造式子时就报错	point	3899
