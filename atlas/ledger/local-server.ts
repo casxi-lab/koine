@@ -127,9 +127,10 @@ const freePort = () => new Promise<number>((resolve, reject) => {
  * events it takes, on a hooks port of its own and from a backfill. `again`: a server of the same `dir` that
  * was stopped, started once more as it was: its ledger, its ports and its ledger token. `site`: a built site
  * (`npm run build`) to serve; without it the pages port has one empty page. `commands`: it takes the owner's commands from
- * its pages as opened at http://localhost, the one name without https on which a browser has passkeys.
+ * its pages as opened at http://localhost, the one name without https on which a browser has passkeys. `python`: what
+ * python3 is given in place of `-m atlas_server`, for a server that is changed.
  */
-export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv; hooks?: readonly string[]; again?: LocalServer; site?: string; commands?: boolean }): Promise<LocalServer> {
+export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv; hooks?: readonly string[]; again?: LocalServer; site?: string; commands?: boolean; python?: readonly string[] }): Promise<LocalServer> {
   const env = o.env ?? process.env;
   const pg = await ledgerTestPg(env);
   for (const d of ['site', 'data']) mkdirSync(path.join(o.dir, d), { recursive: true, mode: 0o700 });
@@ -144,7 +145,7 @@ export async function startLedgerServer(o: { dir: string; spec: string; quiet?: 
   const pagesPort = o.commands && !o.again ? String(await freePort()) : port(o.again?.pages);
   const commands = o.commands ? { origin: `http://localhost:${pagesPort}`, token: o.again?.commands?.token ?? randomBytes(24).toString('hex') } : undefined;
   const { child, match } = await startProcess('server', 'python3', [
-    '-m', 'atlas_server', 'serve', '--site', o.site ?? path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1',
+    ...(o.python ?? ['-m', 'atlas_server']), 'serve', '--site', o.site ?? path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1',
     '--port', pagesPort, '--upload-port', port(o.again?.upload),
     '--token-file', uploadToken, '--ledger-pg', pg.conninfo, '--ledger-pg-password', pg.password, '--ledger-schema', schema,
     // Not for a ledger that is there already: a wrong schema is then an error, not a new ledger.

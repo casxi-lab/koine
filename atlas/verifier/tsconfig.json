@@ -2,7 +2,7 @@
   "extends": "../tsconfig.node.json",
   "compilerOptions": {
     "tsBuildInfoFile": "../.cache/tsbuildinfo/verifier.tsbuildinfo",
-    "paths": {}
+    "paths": { "@shared/*": ["../shared/*.ts"] }
   },
   "include": ["*.ts", "tests"]
 }

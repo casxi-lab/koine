@@ -125,8 +125,8 @@ export function createCommands(o: CommandsOptions) {
       set({ list });
       return settled(row.status) ? keep(undefined, new Set([digest])) : mark(digest);
     }
-    // `unusable` may come of a file that failed while it stored this one.
-    const shut = got.status === 503 && (got.value as { why?: string }).why !== 'unusable';
+    // `unusable` may come of a file that failed while it stored this one, and `busy` while an earlier sending of it is stored.
+    const shut = got.status === 503 && !['unusable', 'busy'].includes((got.value as { why?: string }).why ?? '');
     mark(digest, got.status === 409 ? 'clash' : got.status === 429 ? 'full' : shut ? 'shut' : got.status < 500 ? 'rejected' : 'lost');
   }
 

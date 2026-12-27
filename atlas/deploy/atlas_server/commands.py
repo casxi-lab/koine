@@ -20,12 +20,13 @@ unlike it in two ways:
 
 - no WAL: SQLite before 3.51.3 can damage a file in WAL mode that two connections write, and the image has 3.46.1. With a
   rollback journal and one connection there is no such case, and while a new server takes over from an old one, the
-  file's lock has them take turns. `synchronous=EXTRA`, because FULL does not outlast a power cut with such a journal.
+  file's lock has them take turns. `synchronous=EXTRA` is the strictest; with a journal that is emptied, not deleted, it
+  flushes what FULL does.
 - a file that is damaged stays as it is, and nothing takes its place: every request here is a 503 until a person has
   looked, and all else goes on.
 
-A commit is some four flushes, and the disk may take 0.8 seconds for each. So a command makes two in all: when it comes,
-and with what became of it. That it was handed to the Mac is written nowhere: it is handed out until its result is here,
+A commit is five flushes (the journal, its directory, the journal's head, the file, the emptied journal), and the disk may
+take 0.8 seconds for each. So a command makes two commits in all: when it comes, and with what became of it. That it was handed to the Mac is written nowhere: it is handed out until its result is here,
 and the verifier knows it again by its digest.
 """
 
@@ -62,6 +63,10 @@ RECENT = 5  # in the topic
 WAIT_MAX = 60  # seconds, as of /api/ledger/wait
 SILENCE = 90  # the verifier asks at least every 25 seconds, and after failures every 30
 BUSY = 10  # seconds for the commit of another server, on a slow disk
+# Seconds a command may wait for its turn. After 30 (TIMEOUT, atlas/src/data/commands.ts) the page has given up, and when the
+# list does not have the command it may say that it was not delivered and let the owner forget it. So it is not taken later;
+# one whose turn has come by then is in the list, which waits for it.
+PATIENCE = 20
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 NUMBER = re.compile(r"cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
@@ -270,7 +275,7 @@ class Commands:
     def submit(self, command, assertion, brief):
         """Keep a command. Returns whether it is new here, and its row. The same one again changes nothing."""
         number, digest, value = identify(command)
-        with self._cond:
+        with self._turn():
             self._usable()
             if (why := self._shut()) and not (self._takes_back() and takes_back(value) and brief is None):
                 raise Refused(503, SHUT, **why)
@@ -288,6 +293,15 @@ class Commands:
                 self.log(f"commands: {number} is here")
                 self._cond.notify_all()
             return row is None, self._rows("WHERE digest = ?", digest)[0]
+
+    @contextlib.contextmanager
+    def _turn(self):
+        if not self._cond.acquire(timeout=PATIENCE):
+            raise Refused(503, "the disk is slow: this request is not taken", why="busy")
+        try:
+            yield
+        finally:
+            self._cond.release()
 
     def read(self):
         """What the page shows: whether commands are taken, the passkeys, and the commands here, the last first. Those that

@@ -15,6 +15,8 @@ import { httpServer } from '../../ledger/agent/server.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
+import { rowSaid, sendingSaid } from '../../src/board/command.ts';
+import { createCommands, type Signed, UNSENT } from '../../src/data/commands.ts';
 import { parseConfig } from '../config.ts';
 import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
@@ -234,6 +236,102 @@ describe('with the atlas server', () => {
     loop(r, at());
     await shows({ [back]: { status: 'accepted' }, [answer]: { status: 'refused', reason: 'withdrawn' } });
     expect(r.lines('audit').map(l => l.number).filter(n => n === back || n === answer)).toEqual([back, answer]);
+  });
+});
+
+/** The atlas server on a disk that takes so many seconds for each commit of the queue, during which nothing else is done with it. */
+const SLOW = `
+import functools, sqlite3, sys, time
+from atlas_server import __main__, commands
+seconds, commands.PATIENCE = float(sys.argv[1]), float(sys.argv[2])
+class Slow(sqlite3.Connection):
+    def execute(self, sql, *given):
+        if sql == "BEGIN IMMEDIATE":
+            self.before = self.total_changes
+        if sql == "COMMIT" and self.total_changes > self.before:
+            time.sleep(seconds)
+        return super().execute(sql, *given)
+sqlite3.connect = functools.partial(sqlite3.connect, factory=Slow)
+sys.exit(__main__.main(sys.argv[3:]))
+`;
+
+describe('with the atlas server on a slow disk, and the page', () => {
+  it('five answers signed in a row: each is in the ledger, or the page says that it was not delivered; and whatever the page says is so by the verifier\'s audit log', { timeout: 60_000 }, async () => {
+    const server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '0.4', '0.6'] });
+    ends.push(() => stopProcess(server.child));
+    const at = { server: server.upload, token: server.commands!.token };
+    const r = new Rig();
+    const before = loop(r, at);
+
+    // The page: its own code, but it gives up after 1 second, and after 0.2 on the second command, whose storing takes longer.
+    const stored = () => {
+      let text: string | null = null;
+      return { get: () => text, set: (t: string) => ((text = t), true) };
+    };
+    let posts = 0;
+    const page = createCommands({
+      url: `${server.pages}/api/commands`, now: () => r.now, storage: stored(), keys: stored(),
+      fetch: (url, init) => fetch(url, {
+        ...init, headers: { ...(init.headers as Record<string, string>), 'X-authentik-username': 'test', origin: server.commands!.origin }, signal: AbortSignal.timeout(init.method === 'POST' && ++posts === 2 ? 200 : 1000),
+      }),
+    });
+    const refreshed = (what: () => void) => vi.waitFor(async () => {
+      await page.refresh();
+      what();
+    }, { timeout: 30_000, interval: 20 });
+
+    // Each time the page says something that is certain, the audit log is asked; what was not delivered the owner drops, once.
+    const accepted = () => new Set(r.lines('audit').filter(l => l.status === 'accepted').map(l => l.digest as string));
+    const known = () => new Set(r.lines('audit').map(l => l.digest as string));
+    const heard = new Set<string>(), untrue: string[] = [];
+    let dropped: string | undefined;
+    page.subscribe(() => {
+      const { list, kept } = page.get();
+      for (const c of list?.commands ?? []) {
+        const { word } = rowSaid(c);
+        if (word.startsWith('已进台账') !== (c.status === 'accepted') || (c.status === 'accepted' && !accepted().has(c.digest))) untrue.push(`${word}: ${c.number}`);
+      }
+      for (const k of kept) {
+        if (!k.sending) continue;
+        const { word } = sendingSaid(k.sending);
+        heard.add(word);
+        if (word.startsWith('没有送到') !== UNSENT.has(k.sending) || (UNSENT.has(k.sending) && known().has(k.digest))) untrue.push(`${word}: ${k.number}`);
+        if (UNSENT.has(k.sending) && !dropped) page.drop((dropped = k.digest));
+      }
+    });
+
+    const sign = async (i: number): Promise<Signed> => {
+      const c = await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` });
+      const { text, number, digest } = await identify(c);
+      return { command: text, number, digest, assertion: (await r.delivery(c)).assertion as Signed['assertion'] };
+    };
+    r.now += 10_000;
+    const five = [await sign(0), await sign(1), await sign(2), await sign(3), await sign(4)];
+    await refreshed(() => expect(page.get().list).toMatchObject({ open: true }));
+    await Promise.all(five.slice(0, 3).map(s => page.send(s)));
+    await refreshed(() => expect(accepted().size).toBeGreaterThan(0));
+
+    // The Mac's clock is set back, and the verifier stops: the last two are not taken, and one of them is given up.
+    r.now -= 3_600_000;
+    await before.stop();
+    const stopped = loop(r, at);
+    await refreshed(() => expect(page.get().list).toMatchObject({ open: false, why: 'halted' }));
+    await Promise.all(five.slice(3).map(s => page.send(s)));
+    expect(five.slice(3).map(s => s.digest)).toContain(dropped);
+    await stopped.stop();
+    r.now += 3_600_000;
+    loop(r, at);
+
+    const rest = five.filter(s => s.digest !== dropped);
+    await refreshed(() => {
+      const rows = new Map(page.get().list!.commands.map(c => [c.digest, c]));
+      expect(rest.map(s => rows.get(s.digest)?.status)).toEqual(rest.map(() => 'accepted'));
+      expect(page.get().kept).toEqual([]);
+    });
+    expect(untrue).toEqual([]);
+    expect([...heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '没有送到：站点现在不收']));
+    expect([...accepted()].sort()).toEqual(rest.map(s => s.digest).sort());
+    expect(r.ledger.written.map(e => e.digest).sort()).toEqual(rest.map(s => s.digest).sort());
   });
 });
 

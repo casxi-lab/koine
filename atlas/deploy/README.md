@@ -432,6 +432,7 @@ python3 -m atlas_server serve … \
 | not `application/json` | `415` |
 | 100 commands wait | `429` |
 | the site takes none now, or none but a withdrawal (below): `why`, `last` and `halt` as in the topic | `503` with `Retry-After: 5` |
+| it waited 20 seconds for its turn, on a disk that is slow: it is not taken later, for the page gives up after 30 and may then say that it was not delivered | `503`, `why` being `busy` |
 | the disk is full | `507` |
 
 **While the verifier is silent or has stopped** a withdrawal is taken all the same, within the same bounds: what was signed before waits
@@ -1746,13 +1747,14 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
 - `measure_pace.py`: the server in its image with half a processor and 512 MiB, on a slow disk, gets uploads in parts, one right after
   another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when there is no delivery,
   when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 135 MiB, and says each by itself. In a pull
-  request it runs four times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
-  keep down; where the server may write 3 MiB a second; where every flush takes 0.8 seconds more; and there once more with `--commands`,
-  the owner's commands, one after the other, each with a burst, which prints what the pushes that came with one waited. A manual run with
-  something in the field `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
-  the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and
-  `--compare` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and
-  `server` takes the server of another commit.
+  request it runs five times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
+  keep down; where the server may write 3 MiB a second; where every flush takes 0.8 seconds more; and there twice more with the
+  owner's commands, `--commands one` as an owner sends them and `--commands each` with every burst, however many are on their way. A
+  command that is lost fails either. How long the commands take is printed, and with `each` nothing is judged by how long it took. A
+  manual run with something in the field `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or
+  both, `--still SECONDS` does the same without the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a
+  variable of the container, and `--loads` and `--compare` each add some of what the real server has to do; the field `ledger` adds a
+  ledger with the events of the branch `ledger`, and `server` takes the server of another commit.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

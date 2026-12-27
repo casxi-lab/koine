@@ -181,6 +181,14 @@ class Queue(CommandsCase):
         self.assertEqual(self.given(wait=25, halt="clock"), [])
         self.assertEqual(waits, [(25, False)] * 3)
 
+    def test_one_that_waited_too_long_for_its_turn_is_not_taken_later(self):
+        self.ask()
+        with mock.patch.object(C, "PATIENCE", 0), self.queue._cond:  # as while others are written to a slow disk
+            status, value = self.pool.submit(self.send, command()).result(LIMIT)
+        self.assertEqual((status, value["why"]), (503, "busy"))
+        self.assertEqual(self.states(), [])
+        self.assertEqual(self.send(command())[0], 201)
+
     def test_case_33_a_restart_and_two_servers_at_once(self):
         first, second, third = (command(n) for n in range(3))
         self.ask()

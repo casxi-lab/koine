@@ -184,7 +184,7 @@ describe('what is said of a command', () => {
 });
 
 describe('case 35: what was signed is kept until something came of it', () => {
-  type How = 'ok' | 'offline' | 'no answer' | 'login' | number;
+  type How = 'ok' | 'offline' | 'no answer' | 'login' | number | { why: string };
 
   /** The server and the browser around a page: `how` it answers the next requests, what it stores, and the storage. */
   function site() {
@@ -201,6 +201,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
           if (how === 'offline') throw new TypeError('Load failed');
           if (how === 'login') return { type: 'opaqueredirect', status: 0, json: async () => ({}) };
           if (typeof how === 'number') return { type: 'basic', status: how, json: async () => ({ error: 'x' }) };
+          if (typeof how === 'object') return { type: 'basic', status: 503, json: async () => ({ error: 'x', ...how }) };
           let value: unknown = { ...s.is, questions: [], commands: s.rows.map(r => ({ ...r })) }, status = 200;
           if (init.method === 'POST') {
             const body = JSON.parse(init.body as string) as { command: string; brief?: string; assertion: unknown };
@@ -330,6 +331,21 @@ describe('case 35: what was signed is kept until something came of it', () => {
     s.is = { open: true, keys: ['AAAA'] };
     await p.refresh();
     expect(s.rows).toHaveLength(1);
+  });
+
+  it('a server that could not get to it in time, or whose file failed, does not say that it was not delivered', async () => {
+    for (const why of ['busy', 'unusable']) {
+      const s = site();
+      const p = s.page();
+      const a = await one('answer');
+      s.how = [{ why }];
+      await p.send(a);
+      expect(p.get().kept[0].sending).toBe('lost');
+      p.drop(a.digest);
+      expect(p.get().kept).toHaveLength(1);
+      await p.refresh();
+      expect(s.posts).toHaveLength(1);
+    }
   });
 
   it('one that certainly was not delivered is forgotten when the owner stops it, and not sent again', async () => {
