@@ -111,6 +111,8 @@ describe('a report of the new collector', () => {
     expect(at(24)).toEqual(['明天 04:00，推算', '用完', '几乎用完', '没有读数', '约 34%', '约 13%', ...none]);
     expect(at(60)).toEqual(['12-27 16:00，推算', '用完', '新的一周', '没有读数', '约 41%', '约 18%', ...none]);
     expect(readoutOf(groups, 0, NOW).rows.map(r => r.name).slice(3, 5)).toEqual([tied('账号 4 · delta'), tied('Antigravity 1 · north-2（Gemini）')]);
+    // The same name for the button of a line, which is alone when it is read out.
+    expect([lineName(groups[0].lines[1]), lineName(groups[2].lines[0])]).toEqual([tied('账号 2 · north-2'), tied('Antigravity 1 · north-2（Claude 与 GPT）')]);
   });
 });
 
