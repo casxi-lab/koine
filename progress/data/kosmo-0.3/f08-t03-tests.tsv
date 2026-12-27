@@ -1,0 +1,392 @@
+workspace	pass	crate	target	tests_before	tests_after	ignored_before	ignored_after	seconds_before	seconds_after	result	only_before	only_after
+xtask	default	xtask	unittests src/main.rs	628	678	0	0	23.68	19.32	不同	check::tests::capture_with_timeout_returns_promptly_when_grandchild_holds_pipes_open;check::tests::the_tests_of_the_framework_are_built_by_one_command_and_run_by_the_next	check::tests::a_command_that_keeps_starting_processes_ends_and_the_error_says_so;check::tests::a_failing_command_stops_the_later_commands_of_its_step;check::tests::a_job_has_its_own_steps_and_the_whole_check_has_all;check::tests::a_process_that_was_found_ends_also_when_its_parent_is_gone;check::tests::a_process_tree_has_everything_below_its_roots;check::tests::a_run_takes_the_steps_of_its_job_and_writes_its_receipt;check::tests::a_timeout_ends_every_process_that_the_command_started;check::tests::capture_with_timeout_returns_promptly_when_a_lost_process_holds_pipes_open;check::tests::commands_run_with_the_command_timeout;check::tests::the_tests_of_the_framework_and_the_probe_pass_of_the_desktop_run_in_parts;check::tests::the_workflows_step_holds_the_jobs_to_their_form;check::tests::without_a_list_of_processes_the_command_ends_and_the_error_says_so;jobs::tests::a_command_with_one_pattern_leaves_tests_out;jobs::tests::a_command_with_two_jobs_is_a_problem;jobs::tests::a_command_without_a_job_is_a_problem;jobs::tests::a_job_runs_its_part_in_the_order_of_the_check;jobs::tests::a_job_runs_only_its_part;jobs::tests::a_job_that_runs_cargo_offline_fetches_first;jobs::tests::a_job_that_the_check_does_not_have_is_a_problem;jobs::tests::a_job_that_the_workflow_does_not_start_is_a_problem;jobs::tests::a_test_that_no_part_runs_is_a_problem;jobs::tests::a_test_that_requires_a_feature_is_in_no_part;jobs::tests::a_test_that_two_parts_run_is_a_problem;jobs::tests::a_workflow_that_is_gone_is_a_problem;jobs::tests::an_internal_step_without_a_job_or_with_two_is_a_problem;jobs::tests::an_unknown_job_is_refused;jobs::tests::every_command_and_internal_step_has_one_job;jobs::tests::no_job_runs_while_something_is_left_out;jobs::tests::patterns_are_read_as_cargo_reads_them;jobs::tests::the_parts_of_a_split_command_run_every_test_once;jobs::tests::the_smoke_test_and_the_check_run_as_they_are_listed;jobs::tests::the_smoke_test_runs_in_one_job;jobs::tests::the_tests_are_not_compared_without_the_table_of_crates;jobs::tests::the_workflow_starts_every_job;jobs::tests::what_the_check_does_not_have_and_a_repeated_name_are_problems;layout::tests::no_example_or_benchmark_has_tests;receipt::tests::the_receipt_of_a_job_names_the_job;tests::check_takes_a_job_and_a_receipt_each_once;workflows::tests::a_listed_script_counts_only_as_a_whole;workflows::tests::a_listed_step_has_its_variables_or_inputs_and_no_other;workflows::tests::a_part_runs_its_script_and_the_listed_ones_once;workflows::tests::a_split_workflow_that_cannot_be_read_is_a_problem;workflows::tests::no_job_may_hide_its_failure_or_be_skipped;workflows::tests::no_script_may_hide_its_failure_or_be_skipped;workflows::tests::one_job_has_the_required_name;workflows::tests::only_a_script_that_prepares_for_a_listed_one_is_not_listed_itself;workflows::tests::the_matrix_starts_every_part_once_and_no_other;workflows::tests::the_required_job_always_runs;workflows::tests::the_required_job_needs_every_other_job;workflows::tests::the_required_job_passes_only_when_every_job_succeeded;workflows::tests::the_required_job_runs_the_script_that_the_tests_run;workflows::tests::the_sample_of_a_split_check_passes_both_checks
+display	default	kosmo_capture	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_capture	tests/bounds_and_determinism.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_capture	tests/construction_and_profile.rs	3	3	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_capture	tests/exhaustive/main.rs	5	5	1	1	0.04	0.03	相同	-	-
+display	default	kosmo_capture	tests/grants_and_expiry.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_capture	tests/indicator_and_lifecycle.rs	3	3	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_capture	tests/scope_and_masking.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_clipboard	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_clipboard	tests/bounds.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_clipboard	tests/construction.rs	5	5	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_clipboard	tests/exhaustive/main.rs	10	10	1	1	0.09	0.07	相同	-	-
+display	default	kosmo_clipboard	tests/mediation.rs	15	15	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_compositor	unittests src/lib.rs	10	10	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_compositor	tests/differential.rs	1	1	0	0	0.66	0.47	相同	-	-
+display	default	kosmo_compositor	tests/golden.rs	28	28	2	2	0.04	0.02	相同	-	-
+display	default	kosmo_compositor	tests/sealing_and_budget.rs	5	5	0	0	1.81	1.32	相同	-	-
+display	default	kosmo_focus	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/construction.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/exhaustive/main.rs	8	8	1	1	1.17	0.91	相同	-	-
+display	default	kosmo_focus	tests/focus_changes.rs	14	14	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/focus_requests.rs	8	8	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/foreground.rs	4	4	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/generation_exhaustion.rs	5	5	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/key_routing.rs	9	9	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/registration.rs	9	9	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/reserved_keys.rs	7	7	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/sequences.rs	2	2	0	0	0.18	0.14	相同	-	-
+display	default	kosmo_focus	tests/shell_transfer_and_popups.rs	7	7	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	tests/stop_key.rs	10	10	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	tests/capture_shell_and_verification.rs	3	3	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	tests/construction_and_determinism.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	tests/exhaustive/main.rs	5	5	1	1	0.18	0.14	相同	-	-
+display	default	kosmo_indicator	tests/outputs_and_bounds.rs	4	4	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	tests/policy_and_fail_closed.rs	4	4	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto	unittests src/lib.rs	71	71	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto	tests/fuzz_zero_alloc.rs	5	5	0	0	0.27	0.18	相同	-	-
+display	default	kosmo_proto	tests/v01_vector_replay.rs	1	1	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto	tests/v2_roundtrip_and_negatives.rs	5	5	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto	tests/v2_version_negotiation.rs	17	17	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto_conformance	unittests src/lib.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto_conformance	tests/conformance.rs	6	6	0	0	0.01	0.01	相同	-	-
+display	default	kosmo_proto_conformance	tests/overflow_liveness.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto_conformance	tests/server_conformance.rs	3	3	0	0	0.68	0.37	相同	-	-
+display	default	kosmo_proto_conformance	tests/wayland_table.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	unittests src/lib.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/construction.rs	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/destruction.rs	10	10	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/layers.rs	10	10	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/logical_outputs.rs	9	9	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/placement.rs	15	15	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/popups_and_shell.rs	25	25	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/registration.rs	13	13	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/reserved_area.rs	9	9	0	0	1.34	1.02	相同	-	-
+display	default	kosmo_scene	tests/scene_queries.rs	12	12	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	tests/sequences.rs	3	3	0	0	4.43	3.32	相同	-	-
+display	default	kosmo_scene	tests/stacking_order.rs	9	9	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server	unittests src/lib.rs	13	13	0	0	0.03	0.01	相同	-	-
+display	default	kosmo_server	tests/activation_vectors.rs	2	2	1	1	0.03	0.02	相同	-	-
+display	default	kosmo_server	tests/capture_harness.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server	tests/d1_sessions.rs	14	14	0	0	0.05	0.03	相同	-	-
+display	default	kosmo_server	tests/d2_input.rs	15	15	0	0	0.01	0.00	相同	-	-
+display	default	kosmo_server	tests/d3_inbound_fuzz.rs	2	2	0	0	0.12	0.08	相同	-	-
+display	default	kosmo_server	tests/d3_loop_and_handover.rs	14	14	0	0	0.06	0.04	相同	-	-
+display	default	kosmo_server	tests/d3_port_conformance.rs	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server	tests/d4_clipboard_mediation.rs	13	13	0	0	0.18	0.10	相同	-	-
+display	default	kosmo_server	tests/d4_shell_extension.rs	46	46	0	0	0.90	0.51	相同	-	-
+display	default	kosmo_server	tests/golden.rs	12	12	2	2	0.09	0.06	相同	-	-
+display	default	kosmo_server	tests/trusted_presentation.rs	18	18	0	0	4.96	3.35	相同	-	-
+display	default	kosmo_server_headless	unittests src/lib.rs	14	14	0	0	0.01	0.00	相同	-	-
+display	default	kosmo_server_headless	unittests src/main.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server_headless	tests/d2_wm_substitution.rs	3	3	0	0	1.34	0.95	相同	-	-
+display	default	kosmo_server_headless	tests/d3_headless_conformance.rs	6	6	0	0	0.07	0.05	相同	-	-
+display	default	kosmo_server_headless	tests/d4_headless_fairness.rs	3	3	0	0	0.03	0.02	相同	-	-
+display	default	kosmo_server_headless	tests/frame_scheduling_and_presentation.rs	18	18	0	0	0.08	0.06	相同	-	-
+display	default	kosmo_server_headless	tests/quota_and_flood.rs	12	12	0	0	2.20	1.55	相同	-	-
+display	default	kosmo_server_headless	tests/socket_guard.rs	4	4	0	0	0.01	0.01	相同	-	-
+display	default	kosmo_server_host	unittests src/lib.rs	19	19	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server_host	unittests src/main.rs	3	3	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server_host	tests/d2_nested_conformance.rs	10	10	0	0	0.03	0.02	相同	-	-
+display	default	kosmo_server_host	tests/d3_xvfb_smoke.rs	1	1	1	1	0.00	0.00	相同	-	-
+display	default	kosmo_surface	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_surface	tests/exhaustive/main.rs	3	3	1	1	0.56	0.42	相同	-	-
+display	default	kosmo_surface	tests/quotas.rs	7	7	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_surface	tests/sealing.rs	3	3	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_surface	tests/transitions.rs	24	24	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_types	unittests src/lib.rs	54	54	0	0	0.08	0.06	相同	-	-
+display	default	kosmo_types	tests/buffer_limits.rs	1	1	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_wm	unittests src/lib.rs	61	61	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_wm	tests/policy_matrix_and_standin.rs	2	2	0	0	0.80	0.58	相同	-	-
+display	default	kosmo_capture	documentation tests	2	2	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_clipboard	documentation tests	6	6	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_compositor	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_focus	documentation tests	5	5	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_indicator	documentation tests	4	4	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_proto_conformance	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_scene	documentation tests	12	12	0	0	0.01	0.00	相同	-	-
+display	default	kosmo_server	documentation tests	1	1	0	0	0.04	0.02	相同	-	-
+display	default	kosmo_server_headless	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_server_host	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_surface	documentation tests	8	8	0	0	0.00	0.00	相同	-	-
+display	default	kosmo_types	documentation tests	17	17	0	0	0.01	0.00	相同	-	-
+display	default	kosmo_wm	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_display	unittests src/lib.rs	21	21	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_display	tests/conformance.rs	55	55	0	0	0.61	0.60	相同	-	-
+framework	default	kosmo_backend_display	tests/d3_headless_server.rs	11	11	0	0	0.38	8.18	相同	-	-
+framework	default	kosmo_backend_headless	unittests src/lib.rs	3	3	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	tests/accessibility.rs	9	9	0	0	0.04	0.04	相同	-	-
+framework	default	kosmo_backend_headless	tests/call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	tests/clipboard.rs	8	8	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	tests/conformance.rs	54	54	0	0	0.55	0.62	相同	-	-
+framework	default	kosmo_backend_headless	tests/focus_nav_vm.rs	9	9	1	1	0.08	0.08	相同	-	-
+framework	default	kosmo_backend_headless	tests/frozen.rs	2	2	0	0	0.03	0.03	相同	-	-
+framework	default	kosmo_backend_headless	tests/headless.rs	13	13	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	tests/hooks.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	tests/runner.rs	17	17	0	0	0.03	0.03	相同	-	-
+framework	default	kosmo_backend_headless	tests/scripts_extended.rs	6	6	0	0	0.04	0.04	相同	-	-
+framework	default	kosmo_backend_headless	tests/shell.rs	6	6	0	0	0.03	0.04	相同	-	-
+framework	default	kosmo_client	unittests src/lib.rs	21	21	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_client	tests/d1_transport_conformance.rs	22	22	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_client	tests/d2_headless_server.rs	16	16	0	0	0.10	0.10	相同	-	-
+framework	default	kosmo_client	tests/d3_shell_extension.rs	3	3	0	0	0.66	0.65	相同	-	-
+framework	default	kosmo_controls	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_controls	tests/accessibility.rs	13	13	0	0	0.04	0.04	相同	-	-
+framework	default	kosmo_controls	tests/command_palette.rs	5	5	0	0	0.18	0.18	相同	-	-
+framework	default	kosmo_controls	tests/golden.rs	45	45	2	2	0.64	0.63	相同	-	-
+framework	default	kosmo_controls	tests/matrix.rs	2	2	0	0	0.62	0.55	相同	-	-
+framework	default	kosmo_controls	tests/menus_dialogs.rs	7	7	0	0	0.17	0.17	相同	-	-
+framework	default	kosmo_controls	tests/round.rs	4	4	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_controls	tests/text_input.rs	6	6	0	0	0.05	0.05	相同	-	-
+framework	default	kosmo_controls	tests/values.rs	14	14	0	0	0.07	0.06	相同	-	-
+framework	default	kosmo_jobs	unittests src/lib.rs	37	37	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/bounded_orders.rs	1	1	0	0	0.24	0.24	相同	-	-
+framework	default	kosmo_jobs	tests/bounds.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/host_stub.rs	10	10	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/late_and_early_results.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/session_cancel.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/shell.rs	5	5	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_jobs	tests/terminal_states.rs	9	9	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_controls	unittests src/lib.rs	14	14	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_math_controls	tests/accessibility.rs	8	8	0	0	0.17	0.16	相同	-	-
+framework	default	kosmo_math_controls	tests/commands.rs	7	7	0	0	0.03	0.03	相同	-	-
+framework	default	kosmo_math_controls	tests/drawing.rs	13	13	0	0	3.81	3.73	相同	-	-
+framework	default	kosmo_math_controls	tests/golden.rs	40	40	2	2	0.41	0.39	相同	-	-
+framework	default	kosmo_math_controls	tests/incomplete_inputs.rs	12	12	0	0	0.25	0.19	相同	-	-
+framework	default	kosmo_math_controls	tests/key_map.rs	5	5	0	0	0.02	0.01	相同	-	-
+framework	default	kosmo_math_controls	tests/long_results.rs	13	13	0	0	23.16	22.04	相同	-	-
+framework	default	kosmo_math_controls	tests/panels.rs	17	17	0	0	2.36	2.32	相同	-	-
+framework	default	kosmo_math_controls	tests/result_view.rs	20	20	0	0	1.94	1.90	相同	-	-
+framework	default	kosmo_math_controls	tests/text_edges.rs	4	4	0	0	2.62	2.55	相同	-	-
+framework	default	kosmo_math_controls	tests/two_dimensional_input.rs	22	22	0	0	4.13	4.06	相同	-	-
+framework	default	kosmo_math_kalyx	unittests src/lib.rs	61	61	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_math_kalyx	tests/bounded_display.rs	4	4	0	0	0.44	0.44	相同	-	-
+framework	default	kosmo_math_kalyx	tests/catalog.rs	7	7	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_math_kalyx	tests/complete_inputs.rs	6	6	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/derivative_by_structure.rs	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/displayed_errors.rs	5	5	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/displayed_states.rs	2	2	0	0	0.88	0.88	相同	-	-
+framework	default	kosmo_math_kalyx	tests/displayed_values.rs	2	2	0	0	0.21	0.21	相同	-	-
+framework	default	kosmo_math_kalyx	tests/error_spans.rs	12	12	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/incomplete_inputs.rs	13	13	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/job_backends.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/job_cancellation.rs	3	3	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/job_deadlines.rs	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/job_outcomes.rs	6	6	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/job_requests.rs	9	9	0	0	0.08	0.08	相同	-	-
+framework	default	kosmo_math_kalyx	tests/output_lines.rs	9	9	0	0	0.09	0.09	相同	-	-
+framework	default	kosmo_math_kalyx	tests/presented_results.rs	9	9	0	0	0.53	0.53	相同	-	-
+framework	default	kosmo_math_kalyx	tests/random_lines.rs	2	2	0	0	0.19	0.19	相同	-	-
+framework	default	kosmo_math_kalyx	tests/read_back.rs	8	8	0	0	0.67	0.66	相同	-	-
+framework	default	kosmo_math_kalyx	tests/replay.rs	10	10	1	1	6.48	6.44	相同	-	-
+framework	default	kosmo_math_kalyx	tests/stale_results.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_kalyx	tests/template_lines.rs	7	7	0	0	2.65	2.64	相同	-	-
+framework	default	kosmo_math_kalyx	tests/typed_lines.rs	9	9	0	0	0.99	0.99	相同	-	-
+framework	default	kosmo_math_layout	unittests src/lib.rs	82	82	0	0	1.28	1.26	相同	-	-
+framework	default	kosmo_math_layout	tests/golden.rs	65	65	2	2	0.09	0.09	相同	-	-
+framework	default	kosmo_math_layout	tests/math_queries.rs	28	28	0	0	7.37	6.60	相同	-	-
+framework	default	kosmo_math_layout	tests/math_relayout.rs	13	13	0	0	0.73	0.77	相同	-	-
+framework	default	kosmo_math_model	unittests src/lib.rs	272	272	0	0	5.72	5.73	相同	-	-
+framework	default	kosmo_math_model	tests/bounded_lines.rs	4	4	0	0	2.90	3.11	相同	-	-
+framework	default	kosmo_math_model	tests/character_grids.rs	5	5	0	0	0.52	0.52	相同	-	-
+framework	default	kosmo_math_model	tests/incomplete_inputs.rs	16	16	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	tests/limits.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	tests/operation_trees.rs	5	5	0	0	8.32	8.34	相同	-	-
+framework	default	kosmo_math_model	tests/operations.rs	52	52	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	tests/presentation_tree.rs	19	19	0	0	3.81	3.74	相同	-	-
+framework	default	kosmo_math_model	tests/random_sequences.rs	1	1	0	0	0.45	0.45	相同	-	-
+framework	default	kosmo_math_model	tests/results.rs	4	4	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	tests/templates.rs	4	4	0	0	6.18	6.17	相同	-	-
+framework	default	kosmo_math_model	tests/tokens.rs	5	5	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	tests/versions.rs	5	5	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_platform	unittests src/lib.rs	12	12	0	0	0.04	0.04	相同	-	-
+framework	default	kosmo_render	unittests src/lib.rs	40	40	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_render	tests/bounds.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_render	tests/golden.rs	20	20	2	2	0.07	0.07	相同	-	-
+framework	default	kosmo_render	tests/groups.rs	1	1	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_render	tests/partial_redraw.rs	7	7	0	0	15.26	15.13	相同	-	-
+framework	default	kosmo_render	tests/reference_scenes.rs	7	7	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_render	tests/render_errors.rs	5	5	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_render	tests/repeatable.rs	2	2	0	0	0.14	0.14	相同	-	-
+framework	default	kosmo_render	tests/strokes.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_scratchpad	unittests src/lib.rs	109	109	0	0	0.06	0.06	相同	-	-
+framework	default	kosmo_scratchpad	tests/group_orders.rs	1	1	0	0	8.03	9.11	相同	-	-
+framework	default	kosmo_scratchpad	tests/history.rs	21	21	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_scratchpad	tests/history_undo.rs	1	1	0	0	0.41	0.51	相同	-	-
+framework	default	kosmo_scratchpad	tests/memory_only.rs	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_scratchpad	tests/resubmitted_input.rs	5	5	0	0	0.08	0.07	相同	-	-
+framework	default	kosmo_scratchpad	tests/reuse.rs	15	15	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_scratchpad	tests/undo.rs	14	14	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_scratchpad	tests/with_kalyx.rs	3	3	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_sdk	unittests src/lib.rs	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_sdk	tests/client_frame_scheduling.rs	4	4	0	0	0.08	0.08	相同	-	-
+framework	default	kosmo_sdk	tests/frame_clock_dual_backend.rs	13	13	0	0	0.09	0.10	相同	-	-
+framework	default	kosmo_testkit	unittests src/lib.rs	22	22	0	0	0.13	0.13	相同	-	-
+framework	default	kosmo_testkit	tests/script_files.rs	2	2	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_text	unittests src/lib.rs	59	59	0	0	3.95	4.30	相同	-	-
+framework	default	kosmo_text	tests/coverage.rs	6	6	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_text	tests/determinism.rs	3	3	0	0	1.17	1.16	相同	-	-
+framework	default	kosmo_text	tests/golden.rs	21	21	2	2	0.38	0.38	相同	-	-
+framework	default	kosmo_text	tests/layout_counts.rs	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_text	tests/line_breaking.rs	13	13	0	0	0.03	0.03	相同	-	-
+framework	default	kosmo_text	tests/math_cache.rs	2	2	0	0	3.72	3.68	相同	-	-
+framework	default	kosmo_text	tests/math_font.rs	9	9	0	0	1.81	1.80	相同	-	-
+framework	default	kosmo_text	tests/shaping.rs	22	22	0	0	0.05	0.04	相同	-	-
+framework	default	kosmo_text	tests/text_seams.rs	4	4	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_ui	unittests src/lib.rs	319	319	0	0	23.24	22.92	相同	-	-
+framework	default	kosmo_ui	tests/cache_readings.rs	8	8	0	0	5.59	5.60	相同	-	-
+framework	default	kosmo_ui	tests/dispatch.rs	8	8	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	tests/event_script.rs	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	tests/focus_nav.rs	8	8	0	0	2.46	2.46	相同	-	-
+framework	default	kosmo_ui	tests/frame_clock.rs	9	9	0	0	0.02	0.01	相同	-	-
+framework	default	kosmo_ui	tests/golden.rs	39	39	2	2	0.26	0.22	相同	-	-
+framework	default	kosmo_ui	tests/key_map.rs	15	15	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	tests/layout_visits.rs	1	1	0	0	0.37	0.36	相同	-	-
+framework	default	kosmo_ui	tests/measured_leaf.rs	18	18	0	0	0.07	0.07	相同	-	-
+framework	default	kosmo_ui	tests/menu_model.rs	11	11	1	1	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	tests/palette_model.rs	9	9	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_ui	tests/result_slot.rs	11	11	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	tests/scroll.rs	9	9	0	0	0.03	0.03	相同	-	-
+framework	default	kosmo_ui	tests/template_undo.rs	4	4	0	0	41.58	41.81	相同	-	-
+framework	default	kosmo_ui	tests/text_model.rs	22	22	0	0	1.74	1.73	相同	-	-
+framework	default	kosmo_ui	tests/two_level_focus_exhaustive.rs	2	2	1	1	1.39	1.39	相同	-	-
+framework	default	kosmo_ui	tests/undo_sequences.rs	9	9	0	0	0.21	0.21	相同	-	-
+framework	default	kosmo_backend_display	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_backend_headless	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_client	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_controls	documentation tests	13	13	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_jobs	documentation tests	8	8	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_controls	documentation tests	12	12	0	0	0.02	0.02	相同	-	-
+framework	default	kosmo_math_kalyx	documentation tests	7	7	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_layout	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_math_model	documentation tests	26	26	0	0	0.01	0.01	相同	-	-
+framework	default	kosmo_platform	documentation tests	2	2	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_render	documentation tests	7	7	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_scratchpad	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_sdk	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_testkit	documentation tests	6	6	1	1	0.00	0.00	相同	-	-
+framework	default	kosmo_text	documentation tests	6	6	0	0	2.84	2.62	相同	-	-
+framework	default	kosmo_ui	documentation tests	7	7	0	0	0.00	0.00	相同	-	-
+framework	default	kosmo_ui	documentation tests, second block	4	4	0	0	0.06	0.05	相同	-	-
+desktop	default	kosmo	unittests src/lib.rs	29	29	0	0	0.10	0.10	相同	-	-
+desktop	default	kosmo	unittests src/main.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/arguments.rs	1	1	0	0	0.01	0.01	相同	-	-
+desktop	default	kosmo	tests/calculator.rs	1	1	0	0	0.02	0.02	相同	-	-
+desktop	default	kosmo	tests/clipboard_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/clipboard_vm.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/desktop_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/display_disconnect.rs	3	3	0	0	0.46	8.80	相同	-	-
+desktop	default	kosmo	tests/frontend_key_meaning.rs	4	4	0	0	0.36	0.35	相同	-	-
+desktop	default	kosmo	tests/history_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/insert_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/logical_outputs_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/menus_dialogs_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/menus_dialogs_vm.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/palette_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/palette_vm.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/reconnect_vm.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/result_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/session.rs	4	4	0	0	3.12	3.12	相同	-	-
+desktop	default	kosmo	tests/shell_lifecycle_trusted.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/shell_status_notifications.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/shell_switch_stop.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/structured_results.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/terminal.rs	39	39	0	0	0.20	0.20	相同	-	-
+desktop	default	kosmo	tests/trusted_presentation_vm.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/two_dimensional_input_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo	tests/typed_functions.rs	9	9	0	0	0.01	0.01	相同	-	-
+desktop	default	kosmo	tests/version.rs	1	1	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	unittests src/lib.rs	132	132	0	0	18.49	18.73	相同	-	-
+desktop	default	kosmo_calc	tests/call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/display_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/display_server_e2e.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/focus_nav.rs	14	14	0	0	4.07	4.23	相同	-	-
+desktop	default	kosmo_calc	tests/frame_clock_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/grid_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/history.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/long_results.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/palette.rs	8	8	0	0	1.70	1.62	相同	-	-
+desktop	default	kosmo_calc	tests/reconnect_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/reconnect_kill.rs	7	7	0	0	2.35	0.61	相同	-	-
+desktop	default	kosmo_calc	tests/resubmitted_line.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	tests/undo_call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_shell	unittests src/lib.rs	34	34	0	0	2.43	2.32	相同	-	-
+desktop	default	kosmo_shell	tests/d3_shell_scripts.rs	5	5	0	0	0.78	0.77	相同	-	-
+desktop	default	kosmo_shell	tests/palette.rs	2	2	0	0	0.03	0.03	相同	-	-
+desktop	default	kosmo	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+desktop	default	kosmo_calc	documentation tests	2	2	0	0	0.02	0.02	相同	-	-
+desktop	default	kosmo_shell	documentation tests	1	1	0	0	0.02	0.02	相同	-	-
+display	kosmo-server with its feature	-	tests/capture_harness.rs	5	5	0	0	0.19	0.14	相同	-	-
+display	kosmo-server with its feature	-	tests/golden.rs	12	12	2	2	0.10	0.07	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	unittests src/lib.rs	3	3	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/accessibility.rs	9	9	0	0	0.04	0.04	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/call_relations.rs	0	0	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/clipboard.rs	8	8	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/conformance.rs	54	54	0	0	0.56	0.54	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/focus_nav_vm.rs	9	9	1	1	0.08	0.08	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/frozen.rs	2	2	0	0	0.03	0.03	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/headless.rs	13	13	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/hooks.rs	2	2	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/runner.rs	17	17	0	0	0.03	0.03	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/scripts_extended.rs	6	6	0	0	0.04	0.04	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	tests/shell.rs	6	6	0	0	0.03	0.03	相同	-	-
+framework	kosmo-backend-headless with its feature	kosmo_backend_headless	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-display with its feature	kosmo_backend_display	unittests src/lib.rs	21	21	0	0	0.00	0.00	相同	-	-
+framework	kosmo-backend-display with its feature	kosmo_backend_display	tests/conformance.rs	55	55	0	0	0.60	0.61	相同	-	-
+framework	kosmo-backend-display with its feature	kosmo_backend_display	tests/d3_headless_server.rs	11	11	0	0	0.38	0.37	相同	-	-
+framework	kosmo-backend-display with its feature	kosmo_backend_display	documentation tests	0	0	0	0	0.00	0.00	相同	-	-
+display	call probes	-	tests/d4_clipboard_mediation.rs	13	13	0	0	0.18	0.10	相同	-	-
+display	call probes	-	tests/quota_and_flood.rs	12	12	0	0	2.25	1.63	相同	-	-
+display	call probes	-	tests/socket_guard.rs	4	4	0	0	0.01	0.01	相同	-	-
+framework	call probes	-	tests/d3_headless_server.rs	11	11	0	0	0.37	0.40	相同	-	-
+framework	call probes	-	tests/call_relations.rs	1	1	0	0	0.01	0.01	相同	-	-
+framework	call probes	-	tests/runner.rs	16	16	0	0	0.03	0.03	相同	-	-
+framework	call probes	-	tests/command_palette.rs	5	5	0	0	0.18	0.18	相同	-	-
+framework	call probes	-	tests/text_input.rs	6	6	0	0	0.05	0.05	相同	-	-
+framework	call probes	-	tests/math_relayout.rs	15	15	0	0	0.81	0.87	相同	-	-
+framework	call probes	-	tests/layout_counts.rs	3	3	0	0	0.02	0.02	相同	-	-
+framework	call probes	-	tests/frame_clock.rs	10	10	0	0	0.02	0.02	相同	-	-
+framework	call probes	-	tests/layout_visits.rs	8	8	0	0	0.37	0.37	相同	-	-
+framework	call probes	-	tests/palette_model.rs	9	9	0	0	0.01	0.01	相同	-	-
+desktop	call probes	kosmo	unittests src/lib.rs	29	29	0	0	0.10	0.10	相同	-	-
+desktop	call probes	kosmo	unittests src/main.rs	0	0	0	0	0.00	0.00	相同	-	-
+desktop	call probes	kosmo	tests/arguments.rs	1	1	0	0	0.02	0.01	相同	-	-
+desktop	call probes	kosmo	tests/calculator.rs	1	1	0	0	0.05	0.02	相同	-	-
+desktop	call probes	kosmo	tests/clipboard_call_relations.rs	1	1	0	0	2.02	5.90	相同	-	-
+desktop	call probes	kosmo	tests/clipboard_vm.rs	3	3	1	1	2.49	2.45	相同	-	-
+desktop	call probes	kosmo	tests/desktop_call_relations.rs	1	1	0	0	0.81	0.80	相同	-	-
+desktop	call probes	kosmo	tests/display_disconnect.rs	3	3	0	0	0.45	0.44	相同	-	-
+desktop	call probes	kosmo	tests/frontend_key_meaning.rs	4	4	0	0	0.42	0.35	相同	-	-
+desktop	call probes	kosmo	tests/history_call_relations.rs	1	1	0	0	2.81	2.76	相同	-	-
+desktop	call probes	kosmo	tests/insert_call_relations.rs	1	1	0	0	3.76	3.71	相同	-	-
+desktop	call probes	kosmo	tests/logical_outputs_call_relations.rs	1	1	0	0	1.31	1.28	相同	-	-
+desktop	call probes	kosmo	tests/menus_dialogs_call_relations.rs	1	1	0	0	3.27	3.17	相同	-	-
+desktop	call probes	kosmo	tests/menus_dialogs_vm.rs	8	8	1	1	3.95	3.90	相同	-	-
+desktop	call probes	kosmo	tests/palette_call_relations.rs	1	1	0	0	2.32	2.17	相同	-	-
+desktop	call probes	kosmo	tests/palette_vm.rs	10	10	1	1	15.29	14.72	相同	-	-
+desktop	call probes	kosmo	tests/reconnect_vm.rs	2	2	0	0	1.88	1.78	相同	-	-
+desktop	call probes	kosmo	tests/result_call_relations.rs	1	1	0	0	0.01	0.00	相同	-	-
+desktop	call probes	kosmo	tests/session.rs	4	4	0	0	3.12	3.11	相同	-	-
+desktop	call probes	kosmo	tests/shell_lifecycle_trusted.rs	6	6	0	0	1.15	1.31	相同	-	-
+desktop	call probes	kosmo	tests/shell_status_notifications.rs	2	2	0	0	0.67	0.66	相同	-	-
+desktop	call probes	kosmo	tests/shell_switch_stop.rs	8	8	0	0	2.12	2.03	相同	-	-
+desktop	call probes	kosmo	tests/structured_results.rs	17	17	1	1	11.71	11.49	相同	-	-
+desktop	call probes	kosmo	tests/terminal.rs	40	40	0	0	0.22	0.21	相同	-	-
+desktop	call probes	kosmo	tests/trusted_presentation_vm.rs	2	2	0	0	1.50	1.48	相同	-	-
+desktop	call probes	kosmo	tests/two_dimensional_input_call_relations.rs	1	1	0	0	0.49	0.48	相同	-	-
+desktop	call probes	kosmo	tests/typed_functions.rs	9	9	0	0	0.02	0.01	相同	-	-
+desktop	call probes	kosmo	tests/version.rs	1	1	0	0	0.00	0.00	相同	-	-
+desktop	call probes	kosmo_calc	unittests src/lib.rs	132	132	0	0	17.78	18.48	相同	-	-
+desktop	call probes	kosmo_calc	tests/call_relations.rs	1	1	0	0	0.06	0.06	相同	-	-
+desktop	call probes	kosmo_calc	tests/display_call_relations.rs	1	1	0	0	0.24	0.23	相同	-	-
+desktop	call probes	kosmo_calc	tests/display_server_e2e.rs	8	8	0	0	2.74	2.70	相同	-	-
+desktop	call probes	kosmo_calc	tests/focus_nav.rs	14	14	0	0	3.89	4.10	相同	-	-
+desktop	call probes	kosmo_calc	tests/frame_clock_call_relations.rs	1	1	0	0	0.16	0.13	相同	-	-
+desktop	call probes	kosmo_calc	tests/grid_call_relations.rs	1	1	0	0	0.06	0.06	相同	-	-
+desktop	call probes	kosmo_calc	tests/history.rs	37	37	0	0	21.28	19.22	相同	-	-
+desktop	call probes	kosmo_calc	tests/long_results.rs	10	10	0	0	20.92	20.19	相同	-	-
+desktop	call probes	kosmo_calc	tests/palette.rs	8	8	0	0	1.74	1.73	相同	-	-
+desktop	call probes	kosmo_calc	tests/reconnect_call_relations.rs	1	1	0	0	0.37	0.36	相同	-	-
+desktop	call probes	kosmo_calc	tests/reconnect_kill.rs	7	7	0	0	0.61	0.70	相同	-	-
+desktop	call probes	kosmo_calc	tests/resubmitted_line.rs	4	4	0	0	0.25	0.29	相同	-	-
+desktop	call probes	kosmo_calc	tests/undo_call_relations.rs	1	1	0	0	0.11	0.11	相同	-	-
+desktop	call probes	kosmo_shell	unittests src/lib.rs	34	34	0	0	2.41	2.35	相同	-	-
+desktop	call probes	kosmo_shell	tests/d3_shell_scripts.rs	5	5	0	0	0.81	0.77	相同	-	-
+desktop	call probes	kosmo_shell	tests/palette.rs	2	2	0	0	0.03	0.03	相同	-	-
+desktop	call probes	kosmo	documentation tests	1	1	0	0	0.00	0.00	相同	-	-
+desktop	call probes	kosmo_calc	documentation tests	2	2	0	0	0.02	0.02	相同	-	-
+desktop	call probes	kosmo_shell	documentation tests	1	1	0	0	0.02	0.02	相同	-	-
+display	Xvfb	-	tests/d3_xvfb_smoke.rs	1	1	0	0	0.08	0.07	相同	-	-
