@@ -1,0 +1,122 @@
+row	item	file	lines	block	destination	why
+CN001	Layout::PRODUCTION	formal/mod.rs	115–141	krepi	krepi/layout.rs	取值移走，由 main 传入；门的生产代码用它的地方：mod.rs:280、mod.rs:324、mod.rs:326、mod.rs:327、mod.rs:330、mod.rs:335、mod.rs:337、premises.rs:1206、premises.rs:1207
+CN002	Layout::CALIBRATION	formal/mod.rs	145–160	krepi	krepi/layout.rs	同上；用它的地方：guard.rs:450、mod.rs:280
+CN003	STAGE_LIMIT	formal/inventory.rs	29	krepi	krepi/layout.rs	变成布局的字段，值不变
+CN004	DESCRIPTION	formal/inventory.rs	30	krepi	krepi/layout.rs	变成布局的字段；生成的 open.json 逐字节不变
+CN005	契约目录 docs/domains	formal/inventory.rs	338	krepi	krepi/layout.rs	变成布局的字段
+CN006	契约目录 docs/domains	formal/vectors.rs	33	krepi	krepi/layout.rs	同上
+CN007	契约目录 docs/domains	formal/vectors.rs	212	krepi	krepi/layout.rs	同上
+CN008	用户态工作区名 USER	formal/guard.rs	599	krepi	krepi/layout.rs	变成布局的字段；批 1 先加字段，取值随布局在批 2 移走
+CN009	校准目录	formal/guard.rs	450	krepi	krepi/layout.rs	变成布局的字段
+CN010	KERNEL	manifests.rs	21	krepi	krepi/workspace.rs	原在 manifests.rs，不在门的目录里；命令从 krepi 一侧取，公用库的函数从参数取
+CN011	KERNEL_PACKAGE	manifests.rs	24	krepi	krepi/workspace.rs	原在 manifests.rs，不在门的目录里；命令从 krepi 一侧取，公用库的函数从参数取
+CN012	USER	manifests.rs	26	krepi	krepi/workspace.rs	原在 manifests.rs，不在门的目录里；命令从 krepi 一侧取，公用库的函数从参数取
+CN013	ABI	manifests.rs	28	krepi	krepi/workspace.rs	原在 manifests.rs，不在门的目录里；命令从 krepi 一侧取，公用库的函数从参数取
+CN014	crate 种类 Kind 与依赖边的规则 edge_problems	manifests.rs	463–603	krepi	krepi/workspace.rs	原在 manifests.rs；由入口作为函数传给门，只对正式布局查的条件、报错文字与先后不变
+CN015	drt BUDGET	formal/drt.rs	44	krepi	krepi/drt.rs	随整个差分测试移动
+CN016	drt TEST	formal/drt.rs	48	krepi	krepi/drt.rs	随整个差分测试移动
+CN017	drt INPUT	formal/drt.rs	52	krepi	krepi/drt.rs	随整个差分测试移动
+CN018	drt OUTPUT	formal/drt.rs	53	krepi	krepi/drt.rs	随整个差分测试移动
+CN019	drt MUTANT	formal/drt.rs	56	krepi	krepi/drt.rs	随整个差分测试移动
+CN020	drt SPEC	formal/drt.rs	62–66	krepi	krepi/drt.rs	随整个差分测试移动
+CN021	drt DRIVER	formal/drt.rs	69	krepi	krepi/drt.rs	随整个差分测试移动
+CN022	drt ILLEGAL	formal/drt/generate.rs	28	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN023	drt STEPS	formal/drt/generate.rs	31	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN024	drt FILL	formal/drt/generate.rs	36	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN025	drt W	formal/drt/generate.rs	39	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN026	drt SIZES	formal/drt/generate.rs	44–54	krepi	krepi/drt/generate.rs	抄自 kernel/src/objects.rs，测试核对两边相等，随文件移动
+CN027	drt OWNERS	formal/drt/generate.rs	57–66	krepi	krepi/drt/generate.rs	抄自 kernel/src/objects.rs，测试核对两边相等，随文件移动
+CN028	drt POOLS	formal/drt/generate.rs	69–76	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN029	drt OTHER_KINDS	formal/drt/generate.rs	79	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN030	drt ITEMS	formal/drt/generate.rs	82–90	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN031	drt SPLIT	formal/drt/generate.rs	93	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN032	drt CARVED	formal/drt/generate.rs	97–98	krepi	krepi/drt/generate.rs	随整个差分测试移动
+CN033	drt SIDES	formal/drt/corpus.rs	93	krepi	krepi/drt/corpus.rs	随整个差分测试移动
+CN034	drt ENTRIES	formal/drt/report.rs	18–44	krepi	krepi/drt/report.rs	随整个差分测试移动
+CN035	drt NEGATIVES	formal/drt/report.rs	165–168	krepi	krepi/drt/report.rs	随整个差分测试移动
+CN036	drt NUMBERS	formal/drt/wire.rs	14–15	krepi	krepi/drt/wire.rs	随整个差分测试移动
+CN037	drt 其余代码	formal/drt.rs、formal/drt/	全部	krepi	krepi/drt.rs、krepi/drt/	6 个文件整个移动，只改路径与 use；命令仍是 cargo xtask formal drt
+CN038	资格用例名单 KEPT、NEW	formal/qualify.rs	1063–1258	krepi	krepi/cases.rs	移到通用部分之外；与 cases.json 逐名按序相等的核对随它移动
+CN039	WALL_CLOCK	formal/merge.rs	28	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN040	MERGE	formal/merge.rs	32	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN041	SHARD_LIMIT	formal/merge.rs	35	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN042	WORKERS	formal/merge.rs	38	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN043	SHARD_MARGIN	formal/merge.rs	42	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN044	EXTRACTION_MARGIN	formal/merge.rs	46	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN045	FLAG	formal/merge.rs	49	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN046	MEMORY	formal/merge.rs	52	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN047	BUDGET	formal/lanes.rs	18	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN048	BUDGET	formal/registry.rs	17	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN049	MUTANTS	formal/registry.rs	20	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN050	PARTS	formal/registry.rs	23	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN051	GATE_BUDGET	formal/run.rs	36	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN052	RECEIPT_MARGIN	formal/run.rs	39	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN053	BUDGET	formal/comparator.rs	28	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN054	RUN_BUDGET	formal/mutants.rs	35	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN055	BUDGET	formal/vectors.rs	16	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN056	DEFAULT_PEAK	formal/storage.rs	26	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 同值
+CN057	gate_inputs	formal/paths.rs	30–43	门	不动	第 2 组 门输入的清单：任务行写明门输入的定义不改；三个路径名改从公用库取
+CN058	LIMIT	formal/mutants.rs	672	门	不动	第 1 组 门的界限：是门的判定，改动属触发检查第 5 行；kalyx 还没有这一项
+CN059	EXTRACTION	formal/paths.rs	24	门	不动	第 2 组 门输入的清单：与清单是一体的，门输入的定义不改；kalyx 为 4，krepi 为 3
+CN060	KREPI_FORMAL_RUNS	formal/comparator.rs	31	门	不动	第 3 组 工作流用的变量名：与工作流的接口，搬了也得同名；kalyx 只是机械改名
+CN061	KREPI_FORMAL_MERGE_STARTED	formal/merge.rs	58	门	不动	第 3 组 工作流用的变量名：与工作流的接口，搬了也得同名；kalyx 只是机械改名
+CN062	KREPI_FORMAL_QUALIFICATION	formal/mutants.rs	60	门	不动	第 3 组 工作流用的变量名：与工作流的接口，搬了也得同名；kalyx 只是机械改名
+CN063	KREPI_FORMAL_TRIGGER	formal/receipt.rs	104	门	不动	第 3 组 工作流用的变量名：与工作流的接口，搬了也得同名；kalyx 只是机械改名
+CN064	KREPI_FORMAL_IMAGE	formal/run.rs	541	门	不动	第 3 组 工作流用的变量名：与工作流的接口，搬了也得同名；kalyx 只是机械改名
+CN065	HOSTS	formal/toolchain.rs	51	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN066	IMAGE_PREFIX	formal/toolchain.rs	55	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN067	IMAGE_ITEMS	formal/toolchain.rs	644–650	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN068	rust-std 的宿主名	formal/toolchain.rs	679	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN069	linux-aarch64、darwin-arm64	formal/run.rs	104–105	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN070	两个宿主的键 /hosts/…	formal/canary.rs	405–406	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN071	两个宿主的键 /hosts/…	formal/canary.rs	433–434	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN072	两个宿主的键 /hosts/…	formal/canary.rs	484–485	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN073	报错中的宿主名	formal/vectors.rs	119	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN074	报错中的宿主名	formal/vectors.rs	208	门	不动	第 4 组 镜像与宿主：由镜像与宿主定；kalyx 用同一个镜像
+CN075	krepi-name	formal/base.rs	51	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN076	krepi-name	formal/base.rs	612	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN077	krepi-audit	formal/lean.rs	586	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN078	krepi-audit	formal/lean.rs	593	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN079	krepi-audit	formal/lean.rs	595	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN080	krepi-audit	formal/lean.rs	598	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN081	krepi-audit	formal/lean.rs	643	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN082	KrepiDeclarationRanges	formal/lean.rs	987	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN083	#krepi_declaration_ranges	formal/lean.rs	997	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN084	krepi-ranges-missing	formal/lean.rs	1002	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN085	krepi-range	formal/lean.rs	1008	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN086	krepi-ranges-module	formal/lean.rs	1010	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN087	KrepiDeclarationRanges	formal/lean.rs	1012	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN088	#krepi_declaration_ranges	formal/lean.rs	1022	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN089	krepi-range	formal/lean.rs	1083	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN090	krepi-ranges-module	formal/lean.rs	1091	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN091	krepi-ranges-missing	formal/lean.rs	1102	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN092	krepi-premise	formal/premises.rs	969	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN093	krepi-premise	formal/premises.rs	970	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN094	krepi-premise	formal/premises.rs	1047	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN095	krepi-premise	formal/premises.rs	1110	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN096	KrepiVectorsReplay	formal/vectors.rs	181	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN097	KrepiChallenge	formal/comparator.rs	34	门	不动	第 5 组 Lean 程序与输出的标记：门自己写、自己读，不指 krepi 的内容；kalyx 只是机械改名；改了会动收据的文字，违反 D5
+CN098	报错 a module of krepi	formal/base.rs	718	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变
+CN099	报错 krepi's own modules	formal/outcome.rs	129	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变
+CN100	报错 the kernel workspace	formal/run.rs	1053	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变
+CN101	报错 kernel targets	formal/run.rs	1078	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变
+CN102	COMMANDS 的说明	formal/mod.rs	164–216	门	不动	第 6 组 报错与说明的文字：改了会动输出，D5 要求不变；其中 drt 一条随差分测试移到 krepi 一侧，拼回原来的次序
+CN103	DIR	formal/canary.rs	41	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN104	IMAGE	formal/canary.rs	45	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN105	ARTIFACTS	formal/canary.rs	49	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN106	PART	formal/canary.rs	53	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN107	PARTS	formal/canary.rs	58	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN108	RESOLVED	formal/canary.rs	63–67	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN109	BUILT	formal/canary.rs	71	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN110	STEPS	formal/canary.rs	76–77	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN111	RUNS_PART	formal/canary.rs	82	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN112	RECORDED	formal/canary.rs	85	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN113	DEFECTS	formal/canary.rs	90–93	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN114	FAILURES	formal/canary.rs	98–101	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN115	TOOL_STAGES	formal/canary.rs	105	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN116	HOSTED_JOB	formal/canary.rs	108	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN117	JOB_MARGIN	formal/canary.rs	111	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN118	STEP_MARGIN	formal/canary.rs	116	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN119	EVERY_ROW	formal/canary.rs	121	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN120	REMOVAL	formal/canary.rs	124	门	不动	第 7 组 金丝雀的参数：金丝雀工作流的参数，没有内核或登记的内容；它的布局由入口传入
+CN121	测试夹具里的 Krepi 名字与变量名	formal/ 各文件的测试与 formal/fixtures/	全部	门	不动	第 8 组 测试夹具：夹具工程自己的名字，随门的测试
