@@ -20,7 +20,7 @@ basis: [progress/history/krepi/2026-12-22-repository-split-plan-change.md]
 - 日期：2026-12-22（America/Los_Angeles）；负责人的决定作于同日。
 - 编号：0110，由 krepi 项目会话从台账领取。写作时 main（koine@`557f4c58a`）上最大的编号是 0109（[ADR-0109](0109-kyto-clamshell-form-decision.md)）。
 - 状态：已采纳（经负责人批准后合并）。标“负责人已定”的各条直接来自下面“依据”中的回答；标“规则推出”的由它按现行规则推出；标“设计定”的是研究的建议或写作时的选择，没有逐条问过，由负责人随本 ADR 一起批准（OD-K134 第 1 题）；第 4 条的使用者（决策 3）、CPython 的构建配方（决策 4）与新任务的位置（决策 5）批准时另问，由负责人定（同号第 4、3、2 题）。
-- 后续变更：暂无。
+- 后续变更：2026-12-26，kalyx 0.3 又追加了一次形式化工具的同步（`kalyx/0.3/V00/T04`，OD-C142，[计划变更记录](../../progress/history/kalyx/2026-12-26-od-c143-plan-change.md)）。“后果与取舍”代价第 2 条写的是追加之前的安排；正文不改（[计划变更记录](../../progress/history/krepi/2026-12-26-v00-t20-start-plan-change.md)）。
 - 依据（在项目组工件目录 `artifacts/krepi/`，不入库）：
   - 回答 `answers/owner-answers-krepi-600.json`（SHA-256 `430f6703d8375c93586b70488bbf6b11df74db803b6bed075765b2c3e3b06f67`）第 1–3 题，都选推荐项，登为 OD-K11 的回答：
     1. “确认单仓并写 ADR”：“结 OD-K11、换触发条件、更正 ADR-0019 的一条理由。合并前仍由你批准。”
