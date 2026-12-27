@@ -11,7 +11,6 @@ import json
 import os
 import shutil
 import socket
-import tarfile
 import tempfile
 import threading
 import unittest
@@ -22,8 +21,7 @@ from atlas_server import bundle as bundle_rules
 from atlas_server import patch, store
 from atlas_server.store import Store
 
-from .helpers import COMMIT, TOKEN, bundle_tar, manifest_for, tar_gz
-from .test_bundle import unpacked, with_headers
+from .helpers import COMMIT, TOKEN, bad_tars, bundle_tar, entry, manifest_for, memory, tar_gz
 from .test_patch import by_numbers, text
 from .test_pusher import Clock
 from .test_server import USER, Servers
@@ -238,6 +236,12 @@ class ReceiveTest(PartsCase):
         self.assertEqual([len(self.part(files, part)[1]["missing"]) for part in order], [4, 3, 3, 2, 1])
         self.assertEqual(self.part(files, parts[2])[0], 201)
         self.assert_serves(files)
+        # An earlier request that comes late takes nothing from the upload that goes on.
+        cur, two = self.store.current().sha("manifest.json"), bundle(B, "two")
+        self.assertEqual(self.part(two, [("core.json", two["core.json"])])[1]["missing"], [DOC])
+        self.assertEqual(self.part(files, parts[2], base="none", seq=1)[0], 200)
+        self.assertEqual(self.part(two, [(DOC, two[DOC])], base=cur, seq=2)[0], 201)
+        self.assert_serves(two)
 
     def test_a_part_that_breaks_off(self):
         # case 12: what came whole before it stays, and the file it broke off in does not.
@@ -324,12 +328,6 @@ class RefusalsTest(PartsCase):
             self.assertIn(b" 413 ", s.recv(1000))  # by its length, before any of it
         self.refused(413, self.two, [("core.json", self.two["core.json"] + b" ")], "larger than the file")
         self.refused(413, self.two, [("search.json.patch", self.patch)], "larger than the file")
-        # What is between the files counts by itself: a manifest of 500 MiB makes no room for it.
-        large = json.loads(manifest_for(self.two))
-        large["files"][0]["bytes"] = 500 << 20
-        with unpacked() as came:
-            self.refused(413, self.two, [with_headers("search.json", {"comment": "x" * 400_000}, b"[]")], "more than the limit", manifest=text(large))
-            self.assertLess(sum(came), 50_000)
         self.refused(413, self.two, [("core.json.patch", self.headed(new=[len(self.two["core.json"]) + 1, "a" * 64]))], "makes")
         other = {**self.two, "core.json": self.two["core.json"] + b" "}
         self.refused(413, other, [("core.json.patch", self.patch)], "not those of the manifest")
@@ -342,16 +340,11 @@ class RefusalsTest(PartsCase):
 
     def test_a_bomb_stops_early(self):
         # case 30: 200 MiB of zeros in some 200 KB, after the manifest and before it.
-        def entry(name, size, data=b""):
-            info = tarfile.TarInfo(name)
-            info.size = size
-            return info.tobuf() + data + bytes(-len(data) % 512)
-
-        zeros, manifest = gzip.compress(bytes(1 << 20)) * 200, manifest_for(self.two)
-        core = entry("core.json", 200 << 20)
+        zeros, manifest = gzip.compress(bytes(1 << 20)) * 200, entry("manifest.json", manifest_for(self.two))
+        core = entry("core.json", b"", size=b"%011o\0" % (200 << 20))
         with mock.patch.object(store, "_new_file", side_effect=AssertionError("nothing may be written")):
             headers = {"X-Atlas-Base": self.store.current().sha("manifest.json"), "X-Atlas-Seq": "2"}
-            for before, status in ((entry("manifest.json", len(manifest), manifest) + core, 413), (b"", 400), (core, 400)):
+            for before, status in ((manifest + core, 413), (b"", 400), (core, 400)):
                 self.assertEqual(self.s.put(gzip.compress(before) + zeros, headers)[0], status)
 
     def test_names(self):
@@ -370,7 +363,24 @@ class RefusalsTest(PartsCase):
         self.assertEqual((status, "does not begin with" in answer["error"]), (400, True))
         self.assertEqual(self.part(self.two, [], manifest=manifest_for(self.two, schema=2))[0], 409)
         self.refused(400, self.two, [], "not JSON", manifest=b"[" * 200_000)
-        self.refused(400, self.two, [with_headers("core.json", {"GNU.sparse.map": "x"})], "not a gzip tar")
+
+    def test_only_plain_ustar_is_read(self):
+        # cases 5, 30, 31: in a whole bundle, in a part, and in what comes twice, where nobody looks at the files any more.
+        cur, again = self.store.current().sha("manifest.json"), {"X-Atlas-Base": "none", "X-Atlas-Seq": "1"}
+        one, two = ([("manifest.json", manifest_for(files)), *files.items()] for files in (self.one, self.two))
+        self.assertEqual(self.s.put(tar_gz(one), again)[0], 200)
+        for way, files, headers in (("whole", two, {}), ("a part", two, {"X-Atlas-Base": cur, "X-Atlas-Seq": "2"}), ("twice", one, again)):
+            for what, (status, why, body) in bad_tars(files).items():
+                with self.subTest(f"{way}: {what}"):
+                    with memory() as most:
+                        got, answer = self.s.put(body, headers)
+                    self.assertEqual((got, answer["seq"], self.data("core.json")[2]), (status, 1, self.one["core.json"]), answer)
+                    self.assertRegex(answer["error"], why)
+                    self.assertLess(most[0], 8)
+        self.assertEqual(self.s.put(tar_gz(one), again)[0], 200)
+        # What comes twice may be no larger than its manifest says either.
+        self.refused(413, self.one, [("core.json", self.one["core.json"] + b" ")], "larger than the file", base="none", seq=1)
+        self.stored(self.two)
 
     def test_headers(self):
         for headers in ({"X-Atlas-Base": "none"}, {"X-Atlas-Seq": "2"}, {"X-Atlas-Base": "x", "X-Atlas-Seq": "2"}, {"X-Atlas-Base": "none", "X-Atlas-Seq": "-1"},

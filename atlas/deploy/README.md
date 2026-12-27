@@ -170,15 +170,16 @@ takes an upload in parts, and the seconds the pusher is to leave between two) an
 | missing or wrong token | `401` |
 | no `Content-Length` or chunked | `411` |
 | over 128 MiB compressed (a part: 64 MiB), 512 MiB unpacked or 4096 files | `413` |
-| not a gzip tar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
+| not a gzip tar, not plain ustar, a member that is not a regular file at a bundle path, a duplicate, no manifest, a file that is not JSON | `400` |
 | a file not matching its size and SHA-256 in the manifest, unlisted or missing | `422` |
 | manifest schema other than the server's (`1`, `shared/model.ts`) | `409` |
 | another upload in progress | `503` |
 | the volume cannot store it | `507` |
 
 A refused upload changes nothing that is served. The tar is read as a stream through byte budgets
-(compressed, the files together, each file, and a few KiB for the headers between two files), so a gzip bomb or a
-large pax header stops at the limit. Those few KiB have room for the usual records of 10 KiB, not for much larger ones (`tar -b`).
+(compressed, the files together, each file), so a gzip bomb stops at the limit. **Only plain ustar is taken**
+(`tar --format=ustar`), which is what the pusher writes: a tar with extended headers (pax, GNU) is a `400`, because those may be of
+any size and say anything of the file behind them.
 
 **An upload in parts (8081).** `X-Atlas-Base` is the SHA-256 of the manifest of the server's current bundle (`none` when it has
 none), and `X-Atlas-Seq` the number the new one is to have, `seq` + 1; one without the other is a `400`. So an upload that

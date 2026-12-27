@@ -400,7 +400,10 @@ def pack_part(root, files, names, patches, out, level=6):
                         info.size = f.seek(0, os.SEEK_END)
                         f.seek(0)
                         read = _Digested(f)
-                        tf.addfile(info, read)
+                        try:
+                            tf.addfile(info, read)
+                        except ValueError as e:  # the server takes no header but plain ustar's (bundle.py `reading`)
+                            raise PushError(f"{info.name} has no place in a tar header: {e}") from None
                     if made is None and name != MANIFEST and read.digest.hexdigest() != files[name][1]:
                         raise InvalidBundle(f"{root / name} is not what its manifest says")
     return Path(out).stat().st_size

@@ -410,12 +410,11 @@ class Store:
             files, cur = manifest["files"], self.current()
             has = cur.sha(MANIFEST) if cur else None
             same = cur is not None and has == sha and cur.meta.get("generator") == generator
-            if same and (base, seq) != (has, self.seq):
-                return 200, {"unchanged": cur.id}, 0, 0  # it came before
+            before = same and (base, seq) != (has, self.seq)  # it came already: only looked through
             if not same and (base, seq) != (has, self.seq + 1):
                 raise Refused(409, f"the upload is not made from the current bundle, or is not number {self.seq + 1}",
                               files={name: cur.sha(name) for name in cur.meta["files"]} if cur else {})
-            if self._part is None or self._part.of != (sha, generator, base, seq):
+            if not before and (self._part is None or self._part.of != (sha, generator, base, seq)):
                 self._clear()
                 self._part = _Part((sha, generator, base, seq), Path(tempfile.mkdtemp(dir=self.staging)))
             part, came, wrong = self._part, {}, []
@@ -428,7 +427,7 @@ class Store:
                 if size > files[name][0]:
                     raise Refused(413, f"{member} is larger than the file in the manifest")
                 came[name] = member != name
-                if name in part.files:
+                if before or name in part.files:
                     continue  # an earlier request brought it
                 try:
                     if came[name]:
@@ -439,6 +438,8 @@ class Store:
                     if e.status != 422:
                         raise
                     wrong.append(name)
+        if before:
+            return 200, {"unchanged": cur.id}, 0, 0
         counts = len(came) - sum(came.values()), sum(came.values())
         if not same:
             self._link(part, files, cur)

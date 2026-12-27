@@ -298,6 +298,13 @@ class DeliverTest(Upload):
             self.deliver(bundle(A))
         self.assertEqual((len(self.bodies), self.store.seq), (1, 0))  # the one that asks what is missing
 
+    def test_a_name_too_long_for_a_header(self):
+        # It is no reason to write another tar than plain ustar.
+        name = f"docs/{'a' * 100}.json"
+        with self.assertRaisesRegex(PushError, rf"^{name} has no place in a tar header"):
+            self.deliver(bundle(A, **{name: b"{}"}))
+        self.assertEqual(self.store.seq, 0)
+
 
 class OldServer(Upload):
     """A server from before the patches, made of this one: it does not know the headers, and its answers do not say more than that

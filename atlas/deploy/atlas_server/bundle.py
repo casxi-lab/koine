@@ -16,15 +16,16 @@ in requests of at most MAX_PART bytes each, what is not the same as in the bundl
 has (store.py `receive_part`): the manifest first, then files at these paths and patches of
 files at `<path>.patch` (patch.py).
 
-The tar is read as a stream through a byte budget: a member is checked when its header arrives,
-before its data is read, and makes room for that data; what stands between the files, headers
-and all, has a few KiB of its own (HEADERS). So neither a gzip bomb nor an oversized pax header,
-which tarfile reads whole, gets further than that.
+The tar is read as a stream, and a member is checked when its header arrives, before its data is
+read, so a gzip bomb gets no further than the limits. It is a plain ustar tar, whose headers are
+512 bytes each: extended ones (pax, GNU), which may be of any size and say anything of the file
+behind them, are refused (`reading`).
 """
 
 import contextlib
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -50,9 +51,8 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 HEAD = re.compile(r"[0-9a-f]{0,64}")
 REPO_KEY = re.compile(r"[A-Za-z0-9._-]{1,64}")
 CHUNK = 1 << 20
-# Tar framing per member (header, pax header, padding) allowed on top of the file bytes.
-OVERHEAD_PER_FILE = 4096
-HEADERS = tarfile.RECORDSIZE + 2 * OVERHEAD_PER_FILE  # tarfile reads a record at a time, ahead of what it needs
+BLOCK = tarfile.BLOCKSIZE
+USTAR = b"ustar\x0000"  # the magic and version of a header, at byte 257; GNU tar has another
 
 
 class Refused(Exception):
@@ -159,68 +159,74 @@ class _Body:
                 pass
 
 
-class _Budget:
-    """A reader that refuses (a 413) to deliver more than was announced: the files, `files` bytes of them in all, and
-    between two of them HEADERS at most."""
+class _File(io.RawIOBase):
+    """The next `left` bytes of `raw`: one file of the tar."""
 
-    def __init__(self, raw, files):
-        self.raw, self.files, self.left = raw, files, HEADERS
+    def __init__(self, raw, left):
+        self.raw, self.left = raw, left
 
-    def member(self, size):
-        """The header of a file of `size` bytes was read: they come next."""
-        self.files -= size
-        if self.files < 0:
-            raise Refused(413, "the bundle unpacks to more than the limit")
-        self.left = size + min(self.left + OVERHEAD_PER_FILE, HEADERS)
+    def readable(self):
+        return True
 
-    def read(self, n=-1):
-        data = self.raw.read(n if n is not None and n >= 0 else CHUNK)
+    def readinto(self, buffer):
+        data = self.raw.read(min(len(buffer), self.left))
+        if self.left and not data:
+            raise EOFError("it ends within a file")
+        buffer[:len(data)] = data
         self.left -= len(data)
-        if self.left < 0:
-            raise Refused(413, "the bundle unpacks to more than the limit")
-        return data
+        return len(data)
 
 
 @contextlib.contextmanager
 def reading(stream, length, max_compressed, max_unpacked, max_files, patches=False):
-    """The members of a gzip tar of `length` bytes from `stream`, checked as they come: an iterator of (name, size, file).
-    `patches`: a file may also come as `<path>.patch`. At the end the rest is read, members nobody asked for too, which checks
-    the CRC and frames the request; after a refusal as well, so that the sender, who is still sending, gets the answer.
-    Raises Refused; OSError (a full volume) passes through."""
+    """The members of a gzip tar of `length` bytes from `stream`, checked as they come: an iterator of (name, size, file), which
+    the block goes through to its end. `patches`: a file may also come as `<path>.patch`.
+
+    The tar is gone through here and not by tarfile, which reads an extended header whole, however large, and lets it say another
+    size than the file has: here a header is 512 bytes, and only a regular file's in plain ustar is taken. After a refusal the
+    rest is read, so that the sender, who is still sending, gets the answer. Raises Refused; OSError (a full volume) passes
+    through."""
     if length > max_compressed:
         raise Refused(413, f"the upload is larger than {max_compressed >> 20} MiB compressed")
     if length <= 0:
         raise Refused(400, "the upload is empty")
     body = _Body(stream, length)
-    budget = _Budget(gzip.GzipFile(fileobj=body, mode="rb"), max_unpacked)
+    raw = gzip.GzipFile(fileobj=body, mode="rb")
 
-    def members(tf):
-        seen = set()
-        for member in tf:
-            name = member.name
+    def members():
+        seen, left = set(), max_unpacked
+        while (block := raw.read(BLOCK)) not in (b"", bytes(BLOCK)):
+            member = tarfile.TarInfo.frombuf(block, "utf-8", "strict")
+            name, size = member.name, member.size
             if len(seen) >= max_files + 1:
                 raise Refused(413, f"the upload has more than {max_files} files")
-            if not member.isreg() or member.issparse():
+            if member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE):
                 raise Refused(400, f"{name!r} is not a regular file")
+            if block[257:265] != USTAR or block[124] > 127 or size < 0:  # a size with the high bit is GNU's base 256
+                raise Refused(400, f"the header of {name!r} is not plain ustar")
             if name != MANIFEST and not is_data_path(name) and not (patches and is_data_path(name.removesuffix(PATCH))):
                 raise Refused(400, f"{name!r} is not a bundle path")
             if name in seen:
                 raise Refused(400, f"{name} appears twice")
-            if name == MANIFEST and member.size > MAX_MANIFEST:
+            if name == MANIFEST and size > MAX_MANIFEST:
                 raise Refused(413, f"manifest.json is larger than {MAX_MANIFEST >> 20} MiB")
+            if name != MANIFEST:
+                left -= size
+            if left < 0:
+                raise Refused(413, "the bundle unpacks to more than the limit")
             seen.add(name)
-            budget.member(member.size)
-            yield name, member.size, tf.extractfile(member)
+            file = io.BufferedReader(_File(raw, size))
+            yield name, size, file
+            while file.read(CHUNK):
+                pass  # what nobody read of it
+            if len(raw.read(-size % BLOCK)) != -size % BLOCK:
+                raise EOFError("it ends within a file")
 
     try:
-        with tarfile.open(fileobj=budget, mode="r|") as tf:
-            files = members(tf)
-            yield files
-            for _ in files:
-                pass  # each makes room for itself in the budget
-            while budget.read(CHUNK):
-                pass
-    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile, ValueError) as e:  # the last: some headers
+        yield members()
+        if len(raw.read(CHUNK)) == CHUNK:  # the zeros at the end of a tar; to the end of the gzip stream, whose CRC this checks
+            raise Refused(413, "the upload has more behind its files")
+    except (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile, ValueError) as e:
         body.drain()
         raise Refused(400, f"the upload is not a gzip tar ({e})") from None
     except Refused:
