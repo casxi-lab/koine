@@ -598,11 +598,11 @@ class Kept(InboundCase):
         s.deliver("pull_request", payload("pull_request", pull(head=B, updated=NOON, draft=True, lines=(3, 0, 1))))
         self.assertEqual(kept(), (B, 3, 0, 1))
         # A delivery that an answer of the lists has overtaken: what it says of the size counts, and nothing else of it.
-        self.assertEqual(s.fill(rest("pull_request", pull(head=C, updated="2026-12-22T13:00:00Z"))).value["changed"], 1)
+        self.assertEqual(s.fill(rest("pull_request", pull(head=C, updated="2026-12-24T13:00:00Z"))).value["changed"], 1)
         late = pull(head=C, updated=NOON, draft=True, lines=(7, 2, 1))
         self.assertEqual(s.deliver("pull_request", payload("pull_request", late)).value["changed"], 1)
         self.assertEqual(kept(), (C, 7, 2, 1))
-        self.assertEqual([s.one("pull_request")[name] for name in ("draft", "updatedAt")], [False, "2026-12-22T13:00:00Z"])
+        self.assertEqual([s.one("pull_request")[name] for name in ("state", "updatedAt")], ["open", "2026-12-24T13:00:00Z"])
         self.assertEqual(s.deliver("pull_request", payload("pull_request", late)).value["changed"], 0)
         # Late and of the head before: nothing.
         self.assertEqual(s.deliver("pull_request", payload("pull_request", pull(head=B, updated=NOON, lines=(9, 9, 9)))).value["changed"], 0)

@@ -369,7 +369,6 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   await page.goto('/decisions');
   await expect(page.getByTestId('needs')).toBeAttached();
   await expect(page.locator('[data-need-count]').filter({ hasText: / 0$/ })).toHaveCount(0);
-  await page.goto('/decisions');
   await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('现在等你的');
 });
 

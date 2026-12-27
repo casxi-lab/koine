@@ -86,7 +86,6 @@ function build(atlas: Atlas, live: BoardLive): Todos {
     };
   });
   let later = asks.filter(a => askGroup(a) === 4);
-  const compared = (p: ProjectId | undefined) => !!live.projection && !!p && !!atlas.core.ledger?.switched.some(s => s.project === p);
   const view = sessionsOf(atlas, live);
   for (const row of view.yours) {
     if (!row.need) continue; // the ledger's reason, which has its card
@@ -117,8 +116,7 @@ function build(atlas: Atlas, live: BoardLive): Todos {
       mine.push({
         key: `session ${row.key}`, ref: row.task ?? row.key, need: row.need, ...(row.project ? { project: row.project } : {}), ...(row.task ? { id: row.task } : {}), title: row.title,
         ...(own[0] ? { asked: { text: own[0].question, more: own.length - 1 } } : {}),
-        // That the ledger does not have it is said only where its questions were compared.
-        why: own[0] ? `${mdToPlain(row.title)}；会话在 App 里问的${compared(row.project) ? '，台账里没有对上的题' : ''}` : row.waits!,
+        why: own[0] ? `${mdToPlain(row.title)}；会话在 App 里问的` : row.waits!,
         tasks: row.task ? [row.task] : [], ...(row.waited ? { since: row.waited } : {}), sessions: [own[0] ? { ...row, asks: own } : row],
       });
     }

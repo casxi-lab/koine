@@ -145,7 +145,7 @@ describe('a question that a session puts in the app and the ledger has', () => {
     const l = during('Krepi 0.1', [NEW, K01, '再问一题？']);
     expect(owing(atlas, l)).toBe(7);
     expect(under(one(l, 'OD-K01'))).toEqual([[K01]]);
-    expect(alone(l)).toMatchObject([{ asked: { text: NEW, more: 1 }, why: 'krepi 0.1 项目会话；会话在 App 里问的，台账里没有对上的题' }]);
+    expect(alone(l)).toMatchObject([{ asked: { text: NEW, more: 1 }, why: 'krepi 0.1 项目会话；会话在 App 里问的' }]);
     expect(under(alone(l)[0])).toEqual([[NEW, '再问一题？']]);
     // Each of two that it has goes to its own.
     const both = during('Krepi 0.1', [K01, K02]);
@@ -160,13 +160,6 @@ describe('a question that a session puts in the app and the ledger has', () => {
     expect(columnsOf(atlas, l, NOW).flatMap(x => x.columns.yours.map(c => c.task))).toContain(task);
     // The ledger does not say that the task waits for it.
     expect(detailOf(atlas, l, one(l, 'OD-D09'), false).basis).toEqual([]);
-  });
-
-  it('says that the ledger does not have it only where the two were compared', () => {
-    const why = (l: BoardLive) => alone(l)[0].why;
-    expect(why(during('Krepi 0.1', [NEW]))).toContain('台账里没有对上的题');
-    expect([why(during('repository-90', [NEW])), why(during('Kosmo 0.1', [NEW])), why(during('Krepi 0.1', [NEW], { ...live(), projection: null }))])
-      .toEqual(['repository-90；会话在 App 里问的', 'kosmo 0.1 项目会话；会话在 App 里问的', 'krepi 0.1 项目会话；会话在 App 里问的']);
   });
 });
 
@@ -289,8 +282,8 @@ describe('what is behind one', () => {
     const read = { ...l, topics: { ...l.topics, sessions: { ...(l.topics.sessions as SessionsTopic), questions: [{ session: at.id, at: '2026-12-24T11:58:00Z', items: asks }] } } };
     const said = one(read, `${B}/T01`);
     expect(said.sessions[0].asks).toEqual(asks);
-    // The question stands for the title, and that the ledger does not have it is said. One it has keeps its own title.
-    expect(said).toMatchObject({ asked: { text: asks[0].question, more: 1 }, why: `${said.title}；会话在 App 里问的，台账里没有对上的题` });
+    // The question stands for the title, and where it is asked is said. One the ledger has keeps its own title.
+    expect(said).toMatchObject({ asked: { text: asks[0].question, more: 1 }, why: `${said.title}；会话在 App 里问的` });
     expect(one(l, `${B}/T01`)).toMatchObject({ why: '等你回答问题' });
     expect(one(l, `${B}/T01`)).not.toHaveProperty('asked');
     expect(mine(read).filter(t => t.ask && t.asked)).toEqual([]);
