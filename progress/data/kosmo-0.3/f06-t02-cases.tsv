@@ -70,7 +70,7 @@ U-01	D5	desktop/calc/tests/result_selection.rs	脚本：求值、走到分母、
 U-02	D5	desktop/calc/tests/result_selection.rs	脚本的调用关系：由原点查盒、由盒查原点都在
 U-03	D5	desktop/calc/tests/result_selection.rs	脚本每一步的无障碍树：没有角色或名字的节点为 0
 U-04	D5	desktop/calc/tests/result_selection.rs	放进 2*□ 与指数里时加括号；一次撤销回到原行；历史条目不变
-U-05	D5	desktop/calc/tests/result_selection.rs	过期的结果可以放回，仍标 stale
+U-05	D5	desktop/calc/tests/result_selection.rs	过期的结果可以复制，也可以放回，仍标 stale
 U-06	D5	desktop/calc/tests/result_selection.rs	读不回的值、运算符：命令置灰，按键时说同一个原因，行不变
 U-07	D5	desktop/calc/tests/result_selection.rs	带条件的结果：放回分母后说条件没有带进来
 U-08	D5	desktop/calc/tests/result_selection.rs	进出结果、打字与粘贴回输入行、菜单与面板打开时的选中处，两套键位
