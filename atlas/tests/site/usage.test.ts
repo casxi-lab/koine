@@ -8,7 +8,7 @@ import { HOUR } from '../../shared/usage/forecast.ts';
 import { daysOf, laneOf, leftOf, plotOf, roomLabel, widthOf, xOf } from '../../src/board/quota-lanes.ts';
 import { sessionsOf, type AccountReading, type AntigravityReading, type SessionsTopic, type SessionsView } from '../../src/board/sessions.ts';
 import {
-  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when, type Line,
+  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, lineName, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when, type Line,
 } from '../../src/board/usage.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { core, live } from '../fixtures/board/sample.ts';
@@ -124,6 +124,21 @@ describe('the sentence of each state', () => {
     expect(fewText(l.f)).toBe('近 24 小时里只有 5 个小时在用');
     expect(roomNotes(groupsOf(account('账号 3', 5.3, 159, [2, 2, 1, 0.2, 0.1, ...every(43, 0)], { short: 'gamma' })))[1]).toBe(tied('账号 3 · gamma 近 24 小时里只有 5 个小时在用，也算在能用的里面，但说不准。'));
   });
+  it('刚重置: what was read before it is not said to be used now (22)', () => {
+    // Read 6 minutes ago, given anew 3 minutes ago.
+    const groups = groupsOf(account('账号 1', 95, -0.05, [0.5], { usageAt: iso(-0.1) })), l = groups[0].lines[0];
+    expect([l.f.used, STATE[l.f.state].word, unreadText(l.f, NOW), resetText(l.f, NOW)]).toEqual([undefined, '刚重置，等新读数', '重置前读到已用 95%，今天 03:54', undefined]);
+    expect(readoutOf(groups, 0, NOW).rows[0].value).toBe('等新读数');
+  });
+  it('of hours that were not read it is not said that nothing was used in them', () => {
+    // 20 until 18 hours ago, then 6 hours that were not read, then 55; and 66.6 until 6 hours ago, two not read, then 85.
+    const day = hoursOf(55, [0]).map((h, i) => (i < 31 ? 20 : i < 37 ? null : h)), six = hoursOf(85, [0]).map((h, i) => (i < 43 ? 66.6 : i < 45 ? null : h));
+    const known = day.slice(-25).filter((h, i, all) => i > 0 && h !== null && all[i - 1] !== null).length;
+    expect(fewText(lineOf('账号 1', 55, 100, [], { hours: day }).f)).toBe(`近 24 小时里读得到的 ${known} 个小时没有用`);
+    const climbs = hoursOf(30, [1, 1, 1, 0]).map((h, i) => (i < 30 ? null : h));
+    expect(fewText(lineOf('账号 1', 30, 100, [], { hours: climbs }).f)).toBe('近 24 小时里读得到 18 个小时，其中 3 个小时在用');
+    expect(courseText(lineOf('账号 1', 85, 100, [], { hours: six }).f, NOW)).toContain('近 6 小时里读得到的 3 个小时没有用');
+  });
   it('接近上限', () => expect(said(lineOf('账号 1', 85, 24, [...[0, 1].flatMap(() => [0.1, 0]), ...every(10, 0.1), ...every(34, 0)]))).toEqual(['接近上限', '接近上限，到重置时约 86%']));
   it('没有在用, 刚重置, and a week of which nothing says when it ends', () => {
     expect(said(lineOf('账号 1', 0, null))).toEqual(['没有在用', '没有在用']);
@@ -145,6 +160,8 @@ describe('the sentence of each state', () => {
     expect((['expired', 'unreadable', 'old', 'none', null] as const).map(usageWhy => why({ usageWhy }))).toEqual(['登录过期了，用这个号运行一次就恢复', '用量读不出来', '读数太旧', '还没有读过', '还没有读过']);
     // One of more than 15 minutes ago is no reading of now, whatever has kept it.
     const old = lineOf('账号 1', 43, 100, [0.2], { usageAt: iso(-0.5) });
+    const never = account('账号 1', null, null, [], { usageWhy: 'none', lastWeek: 42, lastAt: iso(-30) });
+    expect([unreadText(groupsOf(never)[0].lines[0].f, NOW), unreadText(lineOf('账号 1', null, null, [], { usageWhy: 'none' }).f, NOW)]).toEqual(['没有新的读数；上一次读到已用 42%，12-23 22:00', '还没有读过']);
     expect([STATE[old.f.state].word, unreadText(old.f, NOW)]).toEqual(['没有读数', '读数太旧；上一次读到已用 43%，今天 03:30']);
   });
 });

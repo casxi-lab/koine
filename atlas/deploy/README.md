@@ -1289,19 +1289,41 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       at 0 again. That harms nothing: it only tells the next upload from any other, and is no order of all there were.
 
    To put the site back to an older bundle, see item 23: the pusher has to be stopped first.
-26. **Forecasts, Antigravity and short names** (koine/0.4/A01/T03). In this order, each step only when the one before works:
+26. **Forecasts, Antigravity and short names** (koine/0.4/A01/T03). *Before the merge*: see that the image can be changed right after it.
+   The collector runs from a checkout that may follow main by itself (`main-sync` does that on the owner's Mac), and launchd starts it again
+   whenever it ends. So once main has the merge, any restart of the Mac or of the program brings the new collector, wanted or not, and an
+   older image refuses its whole report. The log then says `the upload: the server answers 400`; after 90 seconds the pages say that the
+   Mac is not heard, and the sessions, the quotas, the slots and the questions stay as they were last told. The new image alone puts that
+   right: the collector sends its report again within a minute.
+
+   Then, in this order, each step only when the one before works:
 
    1. The image (item 1) of a commit whose `atlas_server/sessions.py` has `VERSIONS`. It takes the reports of both collectors. Until
       step 2 the page says 采集程序还是旧的一版，不推算.
-   2. The collector: main has it, and the checkout it runs from too. Then `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The
-      log says `started: … accounts` and nothing after it, and the page has the forecasts. An older server refuses this report
-      with `400`, and the topic says `silent` after 90 seconds.
+   2. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The
+      log says `started: … accounts` and nothing after it, and the page has the forecasts.
    3. The config: `antigravity`, and `short` where one is wanted ([Collector](#collector)). Not before step 2: the older
       collector refuses a config with a key it does not know, and does not start. Look at what `--once` prints, then the same
       `kickstart`: the config is read at the start only.
 
-   *To go back* the reverse: first the two keys out of the config, then the older collector, then the older image. The older image with
-   the new collector shows no session at all (`silent`), and the older collector with the new config does not run.
+   *To go back*, the reverse, as far as is wanted:
+
+   1. The config: take `antigravity` and every `short` out of it, then `kickstart`. The new collector runs without them.
+   2. The collector, from a worktree of the commit before the merge. The checkout itself is no place for it: one that follows main
+      is moved on again within minutes.
+
+      ```sh
+      OLD=<a new directory on the volume of the checkout>
+      AGENT="$HOME/Library/LaunchAgents/atlas-sessions.plist"
+      git -C <checkout> worktree add --detach "$OLD" <the merge commit>^1
+      /usr/libexec/PlistBuddy -c "Set :ProgramArguments:4 $OLD/atlas/deploy" "$AGENT" && plutil -lint "$AGENT"
+      launchctl bootout "gui/$(id -u)/atlas-sessions"
+      launchctl bootstrap "gui/$(id -u)" "$AGENT"  # once more after some seconds, if it says 5: Input/output error
+      ```
+
+      The log says `started: … accounts`, and the page says 采集程序还是旧的一版，不推算. To go forward, the same with the checkout's
+      own `atlas/deploy` as the path; then the worktree can go.
+   3. The image, only after step 2: an older one refuses the new collector's reports, as above. Nothing on the volume is converted.
 
 Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Their order: the image (item 1), 19, 16
 (the secret on the server), 15, 14, 16 (the webhook), 17, then the agent installed again with 18 (step 11 of
@@ -1654,7 +1676,8 @@ A short name is what the owner calls an account, beside its number: `账号 1 ·
 - The collector alone knows the directories and the addresses, and refuses a short name that has one of these in it, whatever
   the signs and the case: the name of an account's directory (`claude` is one, of `~/.claude`), what follows
   `.claude-` in it where that is an address, and an address of Antigravity. What stands before the `@` of an address may
-  be a short name: the server then has it, and who is signed in reads it.
+  be a short name: the server then has it, and who is signed in reads it. Only a whole one is found, of an account in the config:
+  not one of which a part is left out, nor one that is longer than a short name.
 - A refusal names the account as `账号 1` or `Antigravity 1`, and the rule. The text itself is in no answer and no log.
 - They come last: a collector of `v` 1 refuses a config with a key it does not know, and does not start
   ([item 26](#deployment-items)).

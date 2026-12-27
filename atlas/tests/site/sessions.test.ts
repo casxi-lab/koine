@@ -273,7 +273,7 @@ describe('what the page shows', () => {
     expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha'].map(tied));
     expect([v.unread, notesOf(v)]).toEqual([[tied('账号 3 · north-2')], [tied('账号 3 · north-2 的会话现在读不到，下面不全。')]]);
     // No line ends within it, also after the hyphen.
-    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'x-ray' }), accountName({ name: '账号 3' })]).toEqual(['账号\u00a03\u00a0·\u00a0north-2', '账号\u00a03\u00a0·\u00a0x-\u2060ray', '账号 3']);
+    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'x-ray' }), accountName({ name: '账号 3' })]).toEqual(['账号\u00a03\u00a0·\u00a0north-\u20602', '账号\u00a03\u00a0·\u00a0x-\u2060ray', '账号 3']);
     // What an address names a session by does not have it.
     expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
     expect(view.unread).toEqual(['账号 3']);

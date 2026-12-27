@@ -246,11 +246,16 @@ def _group(name, stored, at, payload, of_now):
     if not of_now:
         return {**value, "lastWeek": _percent(used)}
     # While nothing is used the App gives as the reset the time that is a whole window ahead, or none: it is no reset.
-    begun = used > 0 or (resets is not None and _seconds(resets) - at / 1000 < IDLE)
-    value.update(week=_percent(used), resets=_reset(resets) if begun else None, hours=_hours(stored, at, find))
+    week = _percent(used)
+    begun = week > 0 or (resets is not None and _seconds(resets) - at / 1000 < IDLE)
+    value.update(week=week, resets=_reset(resets) if begun else None, hours=_hours(stored, at, find))
+    rules.check("antigravity.group", value)
     with contextlib.suppress(*ODD):
         used, resets = _google(name, "five_hour")(payload)
-        value.update(five=_percent(used), fiveResets=_reset(resets) if used > 0 else None)
+        five = _percent(used)
+        both = {**value, "five": five, "fiveResets": _reset(resets) if five > 0 else None}
+        rules.check("antigravity.group", both)
+        return both
     return value
 
 

@@ -798,7 +798,9 @@ class Quota(Database):
     def test_five_hours_of_which_nothing_is_used(self):
         for given, said in (((0, "2026-12-25T17:00:00Z"), (0, None)), ((0, "2026-12-25T13:00:00Z"), (0, None)),
                             ((-0.1, None), (0, None)), ((0.3, "2026-12-25T16:59:59Z"), (0.3, "2026-12-25T17:00Z")),
-                            ((None, None), (None, None)), (("5", None), (None, None))):
+                            ((0.04, "2026-12-25T16:59:59Z"), (0, None)),  # as it is said, 0
+                            ((None, None), (None, None)), (("5", None), (None, None)),
+                            ((5, "9999-12-31T23:59:59Z"), (None, None))):  # which the server would refuse
             with self.subTest(given):
                 self.assertEqual(self.five(*given), said)
 
@@ -835,7 +837,8 @@ class Quota(Database):
     def test_a_group_the_reading_does_not_have(self):
         self.assertEqual([g["id"] for g in self.read(quota(None))["groups"]], ["3p"])
         self.assertEqual([g["id"] for g in self.read(quota(other=None), "signed_out")["groups"]], ["gemini"])
-        self.assertEqual([g["id"] for g in self.read(quota(gemini=(9, "soon")))["groups"]], ["3p"])
+        for odd in ("soon", "9999-12-31T23:59:59Z"):  # the latter is a time that the server refuses, with the whole report
+            self.assertEqual([g["id"] for g in self.read(quota(gemini=(9, odd)))["groups"]], ["3p"])
 
     def test_a_database_that_cannot_be_read_or_is_not_there(self):
         found = self.report(column="asked_at", antigravity=(GOOGLE,))["antigravity"]
@@ -965,6 +968,14 @@ class Mask(unittest.TestCase):
             real.mkdir()
             link.symlink_to(real)
             self.assertEqual(masker([str(link)], self.HOME, "tester")(f"in {real}/x", 200), "in <账号目录>/x")
+            self.assertEqual([tells(name, [str(link)], []) for name in ("elsewhere", "account", "other")], [True, True, False])
+
+    def test_an_address_of_antigravity_without_its_signs(self):
+        mask = masker([f"{self.HOME}/.claude"], self.HOME, "tester", ["jo.other@example.net"])
+        for text, said in (("jo-other-example-net 的会话", "<账号目录> 的会话"), ("Jo_Other Example.Net", "<已隐去>"),
+                           ("jo.other@example.net", "<邮箱>"), ("jo-other 的会话", "jo-other 的会话")):
+            with self.subTest(text):
+                self.assertEqual(mask(text, 200), said)
 
     def test_a_user_s_name_with_signs_in_it(self):
         for user in ("jo.smith", "jo_smith"):

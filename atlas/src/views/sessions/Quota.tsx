@@ -12,7 +12,7 @@ import type { State } from '@shared/usage/forecast';
 import { daysOf, plotOf, roomLabel, xOf, type Plot } from '@/board/quota-lanes';
 import type { SessionsView } from '@/board/sessions';
 import {
-  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, nextOf, percent, readoutOf, resetText, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when,
+  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, lineName, nextOf, percent, readoutOf, resetText, ROOM_NOTE, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when,
   type Group, type Line, type Readout,
 } from '@/board/usage';
 import { Section } from '@/components/Layout';
@@ -114,11 +114,11 @@ function Wide({ groups, now, old, opened }: Props) {
     setCursor({ step: stepAt(plot.from + (x / at.width) * (plot.to - plot.from), now), y: ev.clientY - at.top });
   };
   const press = (ev: KeyboardEvent) => {
-    const way = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0;
-    if (ev.key === 'Escape') setCursor(undefined);
-    if (!way) return;
+    if (ev.key === 'Escape') return setCursor(undefined);
+    const way = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowRight' ? 1 : 0, end = ev.key === 'Home' ? FIRST : ev.key === 'End' ? LAST : undefined;
+    if (!way && end === undefined) return;
     ev.preventDefault();
-    setCursor(c => ({ step: Math.min(LAST, Math.max(FIRST, (c?.step ?? 0) + way * (ev.shiftKey ? 24 : 1))), y: 0 }));
+    setCursor(c => ({ step: end ?? Math.min(LAST, Math.max(FIRST, (c?.step ?? 0) + way * (ev.shiftKey ? 24 : 1))), y: 0 }));
   };
   return (
     <div className="grid gap-x-7 gap-y-5 min-[1400px]:grid-cols-[minmax(0,1fr)_13.75rem]">
@@ -133,8 +133,8 @@ function Wide({ groups, now, old, opened }: Props) {
             <div
               ref={axis} className="relative h-9 min-w-0 rounded-md" data-testid="quota-axis"
               {...(readout ? {
-                role: 'slider', tabIndex: 0, 'aria-label': '额度读数线：左右键一小时一小时地移，按住 Shift 一天一天地移', 'aria-valuemin': FIRST, 'aria-valuemax': LAST, 'aria-valuenow': cursor?.step ?? 0,
-                'aria-valuetext': spoken(readout), onKeyDown: press, onBlur: () => setCursor(undefined),
+                role: 'slider', tabIndex: 0, 'aria-label': '额度读数线：左右键一小时一小时地移，按住 Shift 一天一天地移，Home 与 End 到两头', 'aria-valuemin': FIRST, 'aria-valuemax': LAST, 'aria-valuenow': cursor?.step ?? 0,
+                'aria-valuetext': spoken(readout), onKeyDown: press, onFocus: () => setCursor(c => c ?? { step: 0, y: 0 }), onBlur: () => setCursor(undefined),
               } : {})}
             >
               {width > 0 && <Axis plot={plot} />}
@@ -199,7 +199,7 @@ function Strip({ groups, plot, now }: { groups: Group[]; plot: Plot; now: number
   const claude = groups[0].lines, blind = claude.every(l => l.f.state === 'unread');
   return (
     <div className={ROW} data-testid="quota-rooms">
-      <div className="min-w-0 pb-2 pt-0.5"><h3 className="text-[13px] font-semibold text-ink-1">还能用的 Claude 账号</h3><p className="text-[12px] leading-snug text-ink-2">照各自近 24 小时的速度推算，没有算活转过来</p></div>
+      <div className="min-w-0 pb-2 pt-0.5"><h3 className="text-[13px] font-semibold text-ink-1">还能用的 Claude 账号</h3><p className="text-[12px] leading-snug text-ink-2">{ROOM_NOTE}</p></div>
       <div aria-hidden className="relative z-[1] h-9 min-w-0 self-center text-[11px] font-medium text-ink-1">
         {plot.width > 0 && (blind ? <span className="absolute top-2.5" style={{ left: xOf(plot, now) + 10 }}>没有读数</span> : roomsOf(groups, now).map((r, i) => {
           const from = xOf(plot, r.from) + (i === 0 ? 3 : 1), wide = Math.max(0, xOf(plot, r.to) - from - 1);
@@ -253,15 +253,23 @@ function Rooms({ groups, now }: { groups: Group[]; now: number }) {
   );
 }
 
+/** How many of the things to come a phone shows at once; what can be used until when stands behind the button for the others, and without one is there. */
+const FEW = 3;
 function Narrow({ groups, now, old, opened }: Props) {
   const any = groups.some(g => g.lines.some(l => goes(l) && opened.has(`lane ${l.key}`)));
-  const [usable, ...which] = roomText(groups, now).split('：');
+  const [usable, ...which] = roomText(groups, now).split('：'), few = nextOf(groups, now).length <= FEW;
+  const reckoned = !old && groups[0].lines.some(l => l.f.state !== 'unread');
   return (
     <>
       <div className="mb-3 grid gap-4 border-b border-line pb-3">
-        {!old && <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => `：${w}`)}</p>}
-        <Coming groups={groups} now={now} old={old} opened={opened} first={3} />
-        {!old && opened.has('next') && <Rooms groups={groups} now={now} />}
+        {!old && (
+          <div>
+            <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => `：${w}`)}</p>
+            {reckoned && <p className="text-[11px] leading-relaxed text-ink-3" data-testid="quota-reckoned">{ROOM_NOTE}</p>}
+          </div>
+        )}
+        <Coming groups={groups} now={now} old={old} opened={opened} first={FEW} />
+        {reckoned && (few || opened.has('next')) && <Rooms groups={groups} now={now} />}
       </div>
       {groups.map(g => (
         <Fragment key={g.id}>
@@ -282,7 +290,7 @@ function Course({ line: l, now, opened, className }: { line: Line; now: number; 
       {goes(l) && (
         <div className="-mt-1 flex items-start gap-2 pb-2.5">
           <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-ink-1" data-cell="course">{courseText(l.f, now)}</p>
-          <Button size="sm" className="max-md:h-11" aria-expanded={open} aria-label={`走势：${l.key}`} onClick={() => opened.toggle(name)}>走势<Chevron /></Button>
+          <Button size="sm" className="max-md:h-11" aria-expanded={open} aria-label={`走势：${lineName(l)}`} onClick={() => opened.toggle(name)}>走势<Chevron /></Button>
         </div>
       )}
       {goes(l) && open && <Measured line={l} now={now} />}

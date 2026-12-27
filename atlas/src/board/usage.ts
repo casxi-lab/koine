@@ -57,7 +57,7 @@ function googleLine(a: AntigravityReading, id: GroupReading['id'], now: number):
     used: g?.week ?? null, resets: ms(g?.resets), at: ms(a.at), hours: g?.hours ?? null, why: a.why ?? (g ? null : 'unreadable'), last: lastOf(g?.lastWeek, a.lastAt),
   };
   const f = forecast(reading, now);
-  return { key: `${a.name} ${id}`, group: id, name: a.name, short: a.short, reading, f, ...(g && f.used !== undefined ? { five: fiveText(g, now) } : {}) };
+  return { key: `${a.name} ${id}`, group: id, name: a.name, short: a.short, reading, f, ...(g && f.at !== undefined ? { five: fiveText(g, now) } : {}) };
 }
 
 /** `在做：krepi 2、kosmo 1`: the projects by the names of its sessions, with how many each has. One that leads a project only gives out work. */
@@ -108,11 +108,11 @@ export function resetText({ state, resets }: Forecast, now: number): string | un
 /** Where a pace leads to; undefined where nothing says when the week ends and nothing is used. */
 export const lead = ({ out, end }: Course, now: number): string | undefined =>
   (out !== undefined ? `${about(out, now)} 用完` : end !== undefined ? `到重置时约 ${percent(end)}` : undefined);
-/** What the pace of the last 6 hours leads to, where that is worth a word (6). */
-export function sixText({ six }: Forecast, now: number): string | undefined {
+/** What the pace of the last 6 hours leads to, where that is worth a word (6). Of an hour that was not read it is not said that nothing was used in it. */
+export function sixText({ six, known6 = 0 }: Forecast, now: number): string | undefined {
   if (!six) return undefined;
   const to = lead(six, now);
-  return six.pace === 0 ? '近 6 小时没有用' : to && `照近 6 小时，${to}`;
+  return six.pace === 0 ? (known6 < 6 ? `近 6 小时里读得到的 ${known6} 个小时没有用` : '近 6 小时没有用') : to && `照近 6 小时，${to}`;
 }
 
 /** What is to come of it, in a sentence that stands by itself. */
@@ -135,17 +135,21 @@ export function courseText(f: Forecast, now: number): string {
 export function fewText({ state, busy = 0, known = 0 }: Forecast): string | undefined {
   if (state !== 'new') return undefined;
   if (known < 12) return known === 0 ? '近 24 小时里没有别的读数' : `近 24 小时里只有 ${known} 个小时读得到`;
+  if (known < 24) return busy === 0 ? `近 24 小时里读得到的 ${known} 个小时没有用` : `近 24 小时里读得到 ${known} 个小时，其中 ${busy} 个小时在用`;
   return busy === 0 ? '近 24 小时没有用' : `近 24 小时里只有 ${busy} 个小时在用`;
 }
 
 const WHY: Readonly<Record<NonNullable<Reading['why']>, string>> = {
   expired: '登录过期了，用这个号运行一次就恢复', 'signed-out': '没有登录', closed: 'Antigravity 的 App 没有开', unreadable: '用量读不出来', old: '读数太旧', none: '还没有读过',
 };
-/** Why there is no reading, and what was read last (15, 16); undefined where there is one. */
+/** Why there is no reading, and what was read last (15, 16, 22); undefined where there is one. */
 export function unreadText({ state, why, last }: Forecast, now: number): string | undefined {
   const then = last && `已用 ${percent(last.used)}，${when(last.at, now)}`;
   if (state === 'signed-out') return then ? `上次登录时读到${then}，不算现在的` : '没有以前的读数';
-  return state === 'unread' ? `${WHY[why ?? 'none']}${then ? `；上一次读到${then}` : ''}` : undefined;
+  if (state === 'reset') return then && `重置前读到${then}`;
+  if (state !== 'unread') return undefined;
+  const none = !why || why === 'none';
+  return `${none && then ? '没有新的读数' : WHY[why ?? 'none']}${then ? `；上一次读到${then}` : ''}`;
 }
 
 function fiveText({ five, fiveResets }: GroupReading, now: number): string {
@@ -209,6 +213,8 @@ export function roomText(groups: readonly Group[], now: number): string {
     ...(unread > 0 ? [`${unread} 个没有读数，不算在内`] : []),
   ].join('；');
 }
+/** By what the count is reckoned, in a line. */
+export const ROOM_NOTE = '照各自近 24 小时的速度推算，没有算活转过来';
 /** What the count leaves out, sentence by sentence. */
 export function roomNotes(groups: readonly Group[]): string[] {
   return [
@@ -234,9 +240,11 @@ export function readoutOf(groups: readonly Group[], step: number, now: number): 
   const t = hourAt(step, now);
   return {
     time: step === 0 ? `现在，${when(t, now)}` : `${when(t, now)}${step > 0 ? '，推算' : ''}`,
-    rows: groups.flatMap(g => g.lines.map(l => ({ key: l.key, name: `${accountName(l)}${MODELS[l.group]}`, value: valueAt(l, t, now) }))),
+    rows: groups.flatMap(g => g.lines.map(l => ({ key: l.key, name: lineName(l), value: valueAt(l, t, now) }))),
   };
 }
+/** `账号 3 · north-2`, `Antigravity 1 · alpha（Gemini）`: where the groups are not apart. */
+export const lineName = (l: Line): string => `${accountName(l)}${MODELS[l.group]}`;
 function valueAt({ reading, f }: Line, t: number, now: number): string {
   const known = usedAt(reading, f, t, now);
   switch (known.what) {

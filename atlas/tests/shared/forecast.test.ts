@@ -142,7 +142,7 @@ describe('另有', () => {
   it('刚重置，等新读数', () => {
     const r = reading(98.5, H(0) + 60_000, [1]);
     expect(forecast(r, NOW).state).toBe('gone');
-    expect(forecast(r, NOW + 60_000)).toEqual({ state: 'reset', used: 98.5, at: NOW }); // no part of the week, no course
+    expect(forecast(r, NOW + 60_000)).toEqual({ state: 'reset', at: NOW, last: { used: 98.5, at: NOW } }); // nothing that is used now, no part of the week, no course
     const f = forecast(r, NOW + 60_000);
     expect([hasRoom(f, NOW + 60_000), usedAt(r, f, H(-1), NOW + 60_000), usedAt(r, f, H(1), NOW + 60_000)]).toEqual([true, { what: 'read', used: 97.5 }, { what: 'unread' }]);
   });
@@ -168,7 +168,7 @@ describe('另有', () => {
   it('读数不够', () => {
     const r = reading(30, H(100), [0.5]);
     const eight = forecast({ ...r, hours: only(r.hours!, 8) }, NOW);
-    expect([eight.state, eight.known, eight.busy, eight.day!.pace, eight.six!.pace]).toEqual(['new', 8, 8, 0.5, 0.5]);
+    expect([eight.state, eight.known, eight.known6, eight.busy, eight.day!.pace, eight.six!.pace]).toEqual(['new', 8, 6, 8, 0.5, 0.5]);
     // Of the last 6 hours 2 are known, or 3: 0.5 before, 3 an hour in the last ones.
     const six = (known: number) => {
       const hours = hoursOf(30, [...every(known, 3), 0.5]).map((h, i) => (i < 48 - known && i > 41 ? null : h));

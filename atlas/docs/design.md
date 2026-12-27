@@ -179,8 +179,8 @@ are in the header.
 - **It is read** hour by hour with the pointer or with ← and → (a day at a time with Shift). The axis is a slider for a screen
   reader, and its value is the whole readout; each lane has its sentence for a name.
 - **Nothing is worked out of what is not known.** Without a reading there is no line and no time, only 没有读数 with the
-  reason and what was read last; an account nobody is signed in to says 没有登录, and its last reading is not one of now. A
-  week that has just begun to be used says 还说不准, with both paces in the small print and no green tick. A report of an
+  reason and what was read last; an account nobody is signed in to says 没有登录, and its last reading is not one of now. What was
+  read before a quota was given anew stands in the small print until there is a new reading. A week that has just begun to be used says 还说不准, with both paces in the small print and no green tick. A report of an
   older collector shows what is used and when it is given anew, and says that nothing is worked out.
 - **How many accounts can be used** is worked out from each one's own pace. That the others are used faster once one is
   used up is not in it, and the page says so.

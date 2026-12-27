@@ -234,7 +234,8 @@ class Collector:
         self.now = now
         self.clock = clock
         self.log = log
-        self.mask = masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name)
+        self.mask = masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name,
+                           [key.partition("/")[2] for key in config.antigravity.values()])
         self.accounts = [Account(name, directory, self._read_account) for name, directory in config.accounts.items()]
         self._try_anew()
         self.slots = Source(self._read_heavy, HEAVY_EVERY)

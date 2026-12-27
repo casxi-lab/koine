@@ -51,8 +51,9 @@ export interface Course {
 
 export interface Forecast {
   state: State;
-  /** Absent of `signed-out` and `unread`. */
+  /** Absent of `signed-out`, `unread` and `reset`: what was used before the quota was given anew is not what is used now, and stands in `last`. */
   used?: number;
+  /** When that was read; of `reset` the reading before it. */
   at?: number;
   /** Absent also once that time is past. */
   resets?: number;
@@ -67,6 +68,8 @@ export interface Forecast {
   /** In how many of the last 24 hours it was used (4), and how many of them are known. */
   busy?: number;
   known?: number;
+  /** How many of the last 6 are known. */
+  known6?: number;
 }
 
 /** What a reading says at `now`. */
@@ -76,7 +79,7 @@ export function forecast(reading: Reading, now: number): Forecast {
   if (used === null || at === null) return { state: 'unread', why: why ?? 'none', ...lastOf(reading.last) };
   if (now - at > OLD) return { state: 'unread', why: 'old', last: { used, at } };
   const read = { used, at };
-  if (resets !== null && resets <= now) return { state: 'reset', ...read };
+  if (resets !== null && resets <= now) return { state: 'reset', at, last: read };
   const week = { ...read, ...(resets === null ? {} : { resets, even: Math.min(100, Math.max(0, (1 - (resets - now) / WEEK) * 100)) }) };
   if (!hours) return { state: 'plain', ...week };
   if (used === 0 && resets === null) return { state: 'unused', ...week };
@@ -90,7 +93,7 @@ export function forecast(reading: Reading, now: number): Forecast {
   const course = (pace: number): Course => courseOf(pace, used, at, resets);
   const isNew = busy < ENOUGH;
   const known = {
-    ...week, busy, known: day.length, ...(now24 === undefined ? {} : { day: course(now24) }),
+    ...week, busy, known: day.length, known6: six.length, ...(now24 === undefined ? {} : { day: course(now24) }),
     ...(now6 !== undefined && (isNew || (now24 !== undefined && farApart(endOf(now24, used, at), endOf(now6, used, at), resets, now))) ? { six: course(now6) } : {}),
   };
   return { state: isNew ? 'new' : known.day?.out !== undefined ? 'runs-out' : used >= NEAR ? 'near' : 'lasts', ...known };
@@ -163,13 +166,13 @@ export function comingOf(list: readonly Forecast[]): Coming[] {
 /** What is known of a week's quota at `t`: read by then, or worked out at the pace of the last 24 hours; `unsaid`: not worked out. */
 export type Known = { what: 'read' | 'course'; used: number } | { what: 'unread' | 'unsaid' | 'next' };
 export function usedAt({ hours }: Reading, f: Forecast, t: number, now: number): Known {
-  if (f.used === undefined || f.at === undefined) return { what: 'unread' };
+  if (f.at === undefined) return { what: 'unread' };
   if (t <= f.at) {
     if (!hours) return { what: 'unsaid' };
     const used = hours[hours.length - 1 - Math.ceil((f.at - t) / HOUR)] ?? null;
     return used === null ? { what: 'unread' } : { what: 'read', used };
   }
-  if (f.state === 'reset') return { what: 'unread' };
+  if (f.used === undefined) return { what: 'unread' };
   if (t <= now) return { what: 'read', used: f.used };
   if (f.resets !== undefined && t >= f.resets) return { what: 'next' };
   if (!f.day) return { what: 'unsaid' };
