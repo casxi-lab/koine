@@ -1,0 +1,21 @@
+no	kind	action	source	target	content	object	public	here	event	later_task
+1	advance	start	ADR-0076 决策 18	任务	三种角色的代理数与档位；`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+2	advance	open-batch	ADR-0076 决策 18	任务	批号；三种角色的代理数与档位；`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账；`batch.open` 引它	owner.command	koine/0.4/A02/T01
+3	advance	write-stop	ADR-0076 决策 18	任务	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+4	advance	close	ADR-0076 决策 18	任务	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+5	advance	gate	ADR-0076 决策 18	项目与阶段	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+6	advance	plan-change	ADR-0076 决策 18	任务，或项目与阶段	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+7	advance	notify	ADR-0076 决策 18	任务，或项目与阶段	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+8	advance	unblock	ADR-0076 决策 18	任务	`basis`：台账 seq 与计划的 40 位提交	说明全文	都已公开：任务编号、台账 seq、提交号；说明全文只写摘要	收下、可撤销、进台账	owner.command	koine/0.4/A02/T01
+9	answer	-	ADR-0072 决策 10	决定编号	所选项的原文（一项或几项，须在选项之内）；自填；备注	题面、选项与前几轮的回答号	题面与选项已公开；自填与备注由负责人写，输入框旁写明会公开	收下、不能撤销、进台账	decision.answer	koine/0.4/A02/T03
+10	withdraw	-	ADR-0072 决策 10	命令编号	没有另外的内容	被撤的整条命令	只有命令编号与摘要	收下、进台账	owner.command	-
+11	pause	-	ADR-0076 决策 22	任务	没有另外的内容	-	不进台账。以后要进的：只有任务编号	只有格式与样例	-	koine/0.4/A02/T01
+12	resume	-	ADR-0076 决策 22	任务	没有另外的内容	-	不进台账。以后要进的：只有任务编号	只有格式与样例	-	koine/0.4/A02/T01
+13	dispatch	-	ADR-0072 决策 10	账号编号与任务	工作区的代号；可带等级、模型、推理等级、越过准入	说明全文	不进台账。以后要进的：账号只写编号，工作区只写代号，不写路径	只有格式与样例	-	koine/0.4/A02/T01
+14	stop	-	ADR-0072 决策 10	会话	没有另外的内容	-	不进台账。以后要进的：会话只写编号的前 8 位，不写标题与链接	只有格式与样例	-	koine/0.4/A02/T01
+15	restart	-	ADR-0072 决策 10	会话	没有另外的内容	-	不进台账。以后要进的：同上	只有格式与样例	-	koine/0.4/A02/T01
+16	message	-	ADR-0072 决策 10	会话	文字	-	不进台账。以后要进的：文字全文会公开，输入框旁要写明	只有格式与样例	-	koine/0.4/A02/T02
+17	permission	-	ADR-0072 决策 10	会话与请求编号	允许或拒绝	工具名、说明与参数预览	不进台账。以后要进的：参数短的，摘要能被猜出原文，由那个任务另定	只有格式与样例	-	koine/0.4/A04/T00
+18	handoff	-	ADR-0072 决策 10	会话与目标账号的编号	没有另外的内容	-	不进台账。以后要进的：账号只写编号，会话只写编号的前 8 位	只有格式与样例	-	koine/0.4/A03/T01
+19	release	-	ADR-0072 决策 10	命令编号	没有另外的内容	被放行的整条命令	不进台账。以后要进的：只有命令编号与摘要	只有格式与样例	-	koine/0.4/A03/T02
+20	set	-	ADR-0072 决策 10	项目	默认等级与权重	-	不进台账。以后要进的：没有不该公开的	只有格式与样例	-	koine/0.4/A03/T02

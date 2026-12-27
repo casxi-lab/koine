@@ -1,0 +1,45 @@
+no	topic	item	value
+1	命令	写法	JSON 对象，照 RFC 8785 写成规范文本，UTF-8 编码；只有整数。传送的是这段文本本身，不是解析后的对象
+2	命令	摘要与编号	摘要是文本字节的 SHA-256，也是 WebAuthn 的挑战；编号是 `cmd-<签发时刻到秒>-<摘要前 8 位>`。编号只作称呼，判断一律比整个摘要
+3	命令	共有的键	`format`（固定 `atlas-command/1`）、`kind`、`at`（UTC 到秒）、`nonce`（16 字节，base64url）、`target`、`body`；清单中有对象的加 `object`（它的 SHA-256），只写这一处；指定账号的加 `account`（编号 1–9，不写短名）
+4	命令	两边不同时	验签器对收到的字节取摘要，严格解析，再规范化一次，与原文逐字节相同才往下走；两边写法不同只会拒收，不会认错
+5	命令	只有格式的种类	字段由做出它的任务照需要改，改了就换 `format` 的版本；旧版本一律拒收
+6	命令	上限	命令 ≤8 KiB，附送的说明全文 ≤32 KiB，断言 ≤4 KiB，请求正文 ≤128 KiB。现在最长的说明 12,759 字节
+7	命令	说明全文	命令里只有它的摘要，全文随命令附送，验签器核对之后与命令存在一起；台账里也只有摘要
+8	命令	挑战不混用	命令的挑战是命令文本的摘要；登记的两次各在随机串前加自己的前缀再取摘要，由页面自己算。页面从不签外来的字节
+9	验签器	程序	`atlas/verifier/`，Node 单文件包，与台账代理用同一套安装（root 所有的 Node 与包）；自己的 `package.json`、带哈希的 `package-lock.json`、`tsconfig.json` 与 CI 步骤，不进 `atlas/` 的类型检查
+10	验签器	验签的包	`@simplewebauthn/server` 14.2.1，精确锁定。`crossOrigin` 与凭据是否登记它不判，由我们的代码判；登记时先拒绝带证书的证明，它就不会联网
+11	验签器	进程	独立的进程，与台账代理同一个系统用户；以后改它不用重装台账代理
+12	验签器	判的次序	格式、种类、凭据、断言各项与签名、时刻、随机数、对象、台账。前面不过的不往后走；每一次都写审计
+13	验签器	时刻	命令签发后 5 分钟内到，至多早到 30 秒（OD-D701）；回答不限 5 分钟，看题目是否仍未答（ADR-0076 决策 22）。Mac 的钟比审计里最近一次早 30 秒以上就停止收命令
+14	验签器	随机数	签名与时刻都成立，这一条就用掉，不论后来判成什么；一直保留（OD-D701）
+15	验签器	撤销	任何一把有效的通行密钥都能撤；只能撤还没开始执行的推进命令，回答不能撤（OD-D701）。以整条命令的摘要指名；先到的撤销也记下
+16	验签器	文件	`keys.json`（登记）、`nonces.jsonl`（随机数、收下的命令、说明全文与状态）、`audit.jsonl`（每一次的命令、断言、题面与结果）；目录 0700，文件 0600，在系统盘上，不进备份；先落盘再动作
+17	验签器	收与报	服务端把一条命令给到收下它的结果为止；验签器认整个摘要，结果送达之前的是重送，之后的是重放
+18	验签器	台账的回答	按命令编号认，不按位置。连不上、忙、代理没有钥匙：留着再试，页面显示“验过，等台账”；守卫拒绝：这一条作废，页面写明原因。写之前再查一次钥匙还有效
+19	验签器	登记	以验签器用户运行的本地命令：给 10 分钟有效的随机串，页面创建并当场试签（OD-D701），贴回一段文本；页面与命令各显示公钥指纹的前 16 位，负责人对过、输入 `yes` 才登记。另有列出与撤掉；撤掉的，它没执行的命令一并作废
+20	服务端	队列放在哪里	卷上单独一个 `commands.sqlite3`，一个连接，不用 WAL（`journal_mode=TRUNCATE`、`synchronous=EXTRA`），提交之后才回答。DD-591 说的错误要 WAL 与两个连接，这里都没有
+21	服务端	重启与换 Pod	文件在卷上，重启与换 Pod 都在；两个进程短暂并存时由文件锁排队
+22	服务端	卷丢了	收下的以 Mac 的审计与台账为准。没送到 Mac 的推进命令 5 分钟就过期；没送到的回答仍有效，由页面留着，直到显示已进台账，不在了就重发（ADR-0076 决策 9）。所以卷上的不是权威数据，与 ADR-0098 决策 1 不冲突
+23	服务端	文件坏了	不删、不重建：命令接口答 503，写明原因；其余照常
+24	服务端	页面端口	`GET /api/commands`：开着没有、登记的凭据标识、待答的题面、最近的命令；`POST /api/commands`：只核格式与大小，没有断言的也收，由验签器判。要有登录头、JSON、同源
+25	服务端	上传端口	`POST /api/commands/next`：验签器报自己的状态、结果与手上的命令，有新命令即答，没有约 25 秒返回空。用自己的口令，与另三种不同
+26	服务端	开关	给了命令口令的文件才有这些路径；验签器报过至少一把有效的公钥、且 90 秒内来过，接口才开。刚起时关着
+27	服务端	实时通道	话题 `commands` 只放开关、件数与最近 5 条的编号和状态；页面见它变了再取列表，不另开长轮询
+28	页面	新的一页	`/commands`：选命令、看清全文、签名、发送、看结果、撤销、登记通行密钥。显示的就是要签的那个对象；确认时冻结，不随台账变；看不见的控制字符显示成记号
+29	页面	别的页	不改。任务页的推进按钮由 `koine/0.4/A02/T01` 接上
+30	台账	来源与种类	来源加 `signed`；种类加 `owner.command`（推进与撤销），主体是命令编号。签名的回答就是来源为 `signed` 的 `decision.answer`，只写一个事件。两种事件的 `id` 都是命令编号，所以重发只记一次
+31	台账	载荷	整条命令（存成对象）、它的 SHA-256 与登记的序号（如 `k1`）。不写签名、公钥与凭据标识（OD-D701）
+32	台账	签名的回答	`decision.answer` 的第二种载荷：`answer`、`answered_by`、签名的回答号与上一行各项，没有 `file` 与 `sha256`。`answer` 由所选项、自填与备注照固定写法拼成一行
+33	台账	分几轮问的	`decision.open` 加可选的 `earlier`（前几轮的回答号），由提问的会话写，一并计入题面的摘要；签名的一轮就是最后一轮
+34	台账	题面从哪里来	台账代理从镜像取 `decision.open`（含更正），先验它自己当初的签名，再交给验签器；写回答的同一轮里由守卫再比一次题面的摘要，排队重写时也比
+35	台账	谁能写	只有验签器，经台账代理另开的一个 socket（目录 0700，只认同一个用户）；会话的 socket、对账器与导入器一律拒绝。守卫两个方向都写：负责人事件只许 `signed`，`signed` 只许这两种
+36	台账	开批与撤销	`batch.open` 加可选的 `tiers` 与 `command`；写了 `command` 的，守卫核对命令没有撤销、没有用过，动作、任务、批号、代理数与档位都相同。用过的命令不能再撤
+37	台账	回答号作依据	krepi、kyto、krino 的 `basis` 除数字外也认到秒的时刻
+38	门	引用的核对	形状由记录的门判，台账中有没有由作业 `extractor` 的“台账引用”一步判；CI 不验通行密钥的签名，验的是台账代理的签名
+39	执行	本任务的边界	收下的推进停在“排队中”，“已交给执行者”只由测试造；`koine/0.4/A02/T01` 上线时不补执行以前收下的
+40	时延	量法	起点是点下“签名并发送”，终点是页面上那一条显示结果，都读本机的钟；40 条，间隔由固定的种子给，每 10 条有一次长于 25 秒。通行密钥用浏览器的虚拟认证器，所以不含人按 Face ID 的时间
+41	时延	在哪里量	CI 上没有服务进程、验签器与构建好的站点一起跑的作业，所以在本机，经 `heavy.sh` 一次一份。批 2 量一次；批 3 接上台账再量一次，另在会话同时写台账时记一次读数。前两次都要达标
+42	文件	批 1	新目录 `atlas/verifier/`、`atlas/shared/command/`、`atlas/tests/fixtures/command/`；`.github/workflows/check.yml`、`atlas/e2e/`；引用的形状与 DD-539：`atlas/extractor/record-gate.ts`、`atlas/extractor/sources/records.ts`、`atlas/shared/model.ts`、`atlas/shared/origins.ts`、`atlas/scripts/compare-record-heads.ts`、`atlas/ledger/write/record.ts`；`atlas/README.md`；共享页面只改讲这两样的几句：`docs/governance/metadata.md`、`tools/skills/koine-record/SKILL.md`、`templates/single-record.md`
+43	文件	批 2	`atlas/deploy/atlas_server/`（新 `commands.py`，改 `server.py`、`__main__.py`）、`atlas/deploy/smoke-container.py`、`atlas/deploy/tests/`；`atlas/src/pages/`、`atlas/src/views/commands/`、`atlas/src/App.tsx`、`atlas/src/shell/nav.ts`、`atlas/vite.config.ts`、`atlas/package.json`；`atlas/e2e/`；`atlas/ledger/test-service.ts`、`atlas/ledger/local-server.ts`；`atlas/deploy/README.md`
+44	文件	批 3	`atlas/shared/ledger/`、`atlas/ledger/`（`agent/`、`write/`、`fixtures.ts`、`spec-json.ts`、`cells.ts`）、`atlas/deploy/atlas_server/ledger.py` 与 `board_view.json`、`atlas/ci/ledger-refs.ts`、`atlas/src/board/happenings.ts`、`atlas/deploy/README.md`；共享页面 `docs/governance/metadata.md`、`docs/governance/tracking.md`、`tools/skills/koine-record/SKILL.md`
