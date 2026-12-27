@@ -1,0 +1,258 @@
+list	outer	around	place	value	condition	joined	request	nests	from_before	from_now	earlier	later	answers_lost	answers_won	factor_now
+coverage	defined	-	branch 1	q	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	1/q	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	log(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	1/log(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	branch 1	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 1	asin(1/q)	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	branch 1	0*q	-	-	-	24	over 18	over 18	0	0	0	0	2.3
+coverage	defined	-	branch 1	q^0	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	branch 1	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	branch 2	q	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 2	1/q	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 2	log(q)	-	-	-	24	18	over 18	0	3	0	3	2.1
+coverage	defined	-	branch 2	1/log(q)	-	-	-	24	17	over 18	0	3	0	6	2.2
+coverage	defined	-	branch 2	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 2	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 2	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.1
+coverage	defined	-	branch 2	asin(1/q)	-	-	-	24	11	over 18	0	3	0	24	2.2
+coverage	defined	-	branch 2	0*q	-	-	-	24	over 18	over 18	0	0	0	0	2.3
+coverage	defined	-	branch 2	q^0	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	branch 2	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	2.2
+coverage	defined	-	condition	q	-	-	-	216	8	8	0	24	0	129	7.8
+coverage	defined	-	condition	1/q	-	-	-	216	3	7	0	48	0	413	8.7
+coverage	defined	-	condition	log(q)	-	-	-	216	7	7	0	72	0	296	9.3; 42 nests over 16, before as well
+coverage	defined	-	condition	1/log(q)	-	-	-	216	3	7	0	85	0	533	9.7; 60 nests over 16, before as well
+coverage	defined	-	condition	exp(q)	-	-	-	216	4	7	2	38	2	301	8.9
+coverage	defined	-	condition	sqrt(q)	-	-	-	216	7	7	0	24	0	121	8.9
+coverage	defined	-	condition	abs(q)	-	-	-	216	4	7	2	40	2	286	9.0
+coverage	defined	-	condition	asin(1/q)	-	-	-	216	3	6	0	86	0	490	10.1; 60 nests over 16, before as well
+coverage	defined	-	condition	0*q	-	-	-	216	4	8	3	27	3	180	8.8
+coverage	defined	-	condition	q^0	-	-	-	216	4	8	2	27	2	164	9.0
+coverage	defined	-	condition	q + 1/(y - i)	-	-	-	216	7	7	0	28	0	147	7.7
+coverage	substitute	-	branch 1	q	-	-	-	24	over 18	over 18	0	0	0	0	3.5
+coverage	substitute	-	branch 1	1/q	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 1	log(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.3
+coverage	substitute	-	branch 1	1/log(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.3
+coverage	substitute	-	branch 1	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 1	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 1	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 1	asin(1/q)	-	-	-	24	over 18	over 18	0	0	0	0	3.1
+coverage	substitute	-	branch 1	0*q	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	branch 1	q^0	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	branch 1	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	branch 2	q	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 2	1/q	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 2	log(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.3
+coverage	substitute	-	branch 2	1/log(q)	-	-	-	24	18	over 18	0	3	0	3	3.2
+coverage	substitute	-	branch 2	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 2	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 2	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	3.4
+coverage	substitute	-	branch 2	asin(1/q)	-	-	-	24	12	over 18	0	3	0	21	3.0
+coverage	substitute	-	branch 2	0*q	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	branch 2	q^0	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	branch 2	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	3.6
+coverage	substitute	-	condition	q	-	-	-	216	8	8	7	23	18	36	8.6
+coverage	substitute	-	condition	1/q	-	-	-	216	3	7	11	47	23	318	9.0
+coverage	substitute	-	condition	log(q)	-	-	-	216	7	7	1	35	2	35	10.1; 43 nests over 16, before as well
+coverage	substitute	-	condition	1/log(q)	-	-	-	216	3	7	15	57	30	331	10.3; 60 nests over 16, before as well
+coverage	substitute	-	condition	exp(q)	-	-	-	216	4	7	7	24	19	67	10.4
+coverage	substitute	-	condition	sqrt(q)	-	-	-	216	7	7	6	24	16	35	9.6
+coverage	substitute	-	condition	abs(q)	-	-	-	216	4	7	6	29	18	78	9.7
+coverage	substitute	-	condition	asin(1/q)	-	-	-	216	3	6	3	84	2	262	10.4; 60 nests over 16, before as well
+coverage	substitute	-	condition	0*q	-	-	-	216	4	8	9	14	21	36	9.6
+coverage	substitute	-	condition	q^0	-	-	-	216	4	8	7	17	16	36	9.7
+coverage	substitute	-	condition	q + 1/(y - i)	-	-	-	216	7	7	2	25	7	36	9.0
+coverage	derivative	-	branch 1	q	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 1	1/q	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 1	log(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 1	1/log(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.7
+coverage	derivative	-	branch 1	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 1	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 1	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 1	asin(1/q)	-	-	-	24	over 18	over 18	0	0	0	0	2.6
+coverage	derivative	-	branch 1	0*q	-	-	-	24	over 18	over 18	0	0	0	0	3.0
+coverage	derivative	-	branch 1	q^0	-	-	-	24	over 18	over 18	0	0	0	0	3.0
+coverage	derivative	-	branch 1	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	3.0
+coverage	derivative	-	branch 2	q	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 2	1/q	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 2	log(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.8
+coverage	derivative	-	branch 2	1/log(q)	-	-	-	24	18	over 18	0	3	0	3	2.8
+coverage	derivative	-	branch 2	exp(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 2	sqrt(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 2	abs(q)	-	-	-	24	over 18	over 18	0	0	0	0	2.9
+coverage	derivative	-	branch 2	asin(1/q)	-	-	-	24	12	over 18	0	3	0	21	2.7
+coverage	derivative	-	branch 2	0*q	-	-	-	24	over 18	over 18	0	0	0	0	3.0
+coverage	derivative	-	branch 2	q^0	-	-	-	24	over 18	over 18	0	0	0	0	3.1
+coverage	derivative	-	branch 2	q + 1/(y - i)	-	-	-	24	over 18	over 18	0	0	0	0	3.0
+coverage	derivative	-	condition	q	-	-	-	216	8	8	7	23	18	36	8.6
+coverage	derivative	-	condition	1/q	-	-	-	216	3	7	11	47	23	318	9.0
+coverage	derivative	-	condition	log(q)	-	-	-	216	7	7	1	37	2	37	10.1; 43 nests over 16, before as well
+coverage	derivative	-	condition	1/log(q)	-	-	-	216	3	7	16	57	33	340	10.3; 60 nests over 16, before as well
+coverage	derivative	-	condition	exp(q)	-	-	-	216	4	7	7	23	19	65	10.4
+coverage	derivative	-	condition	sqrt(q)	-	-	-	216	7	7	6	24	16	35	9.6
+coverage	derivative	-	condition	abs(q)	-	-	-	216	4	7	6	28	18	76	9.7
+coverage	derivative	-	condition	asin(1/q)	-	-	-	216	3	6	3	84	2	269	10.4; 60 nests over 16, before as well
+coverage	derivative	-	condition	0*q	-	-	-	216	4	8	9	14	21	36	9.6
+coverage	derivative	-	condition	q^0	-	-	-	216	4	8	7	17	16	36	9.7
+coverage	derivative	-	condition	q + 1/(y - i)	-	-	-	216	7	7	2	24	7	35	9.0
+earlier	derivative	outside	condition	exp(q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	13	1	0	4	0	9.0
+earlier	substitute	outside	condition	exp(q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	13	1	0	4	0	9.0
+earlier	derivative	outside	condition	q + 1/(y - i)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	18	14	1	0	4	0	8.2
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	binding=z = 1	1	18	14	1	0	4	0	3.6
+earlier	substitute	outside	condition	q + 1/(y - i)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	18	14	1	0	4	0	8.2
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and x > i	binding=t = 0	1	over 18	15	1	0	4	0	3.6
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and x > i	binding=z = 1	1	over 18	15	1	0	4	0	3.6
+earlier	derivative	outside	condition	q	v != 0	not	scope=x: positive; binding=y = 1/2	1	over 18	15	1	0	4	0	8.6
+earlier	derivative	outside	condition	q	v == 0	not	scope=x: positive; binding=y = 1/2	1	over 18	15	1	0	4	0	8.5
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and x > i	binding=z = 1	1	over 18	15	1	0	4	0	3.6
+earlier	substitute	outside	condition	q	v != 0	not	scope=x: positive; binding=y = 1/2	1	over 18	15	1	0	4	0	8.5
+earlier	substitute	outside	condition	q	v == 0	not	scope=x: positive; binding=y = 1/2	1	over 18	15	1	0	4	0	8.5
+earlier	derivative	every layer	condition	1/log(q)	v == t	and 1/(x - i) > y	binding=t = 0	1	16	13	1	0	3	0	3.8
+earlier	derivative	outside	condition	abs(q)	v != 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	derivative	outside	condition	abs(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.6
+earlier	derivative	outside	condition	abs(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	derivative	outside	condition	abs(q)	v == 0	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.6
+earlier	derivative	outside	condition	exp(q)	v != 0	not	binding=t = 0	1	16	13	1	0	3	0	10.4
+earlier	derivative	outside	condition	exp(q)	v != 0	not	binding=z = 1	1	16	13	1	0	3	0	10.4
+earlier	derivative	outside	condition	sqrt(q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.0
+earlier	derivative	outside	condition	sqrt(q)	v != 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	derivative	outside	condition	sqrt(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	binding=t = 0	1	16	13	1	0	3	0	3.8
+earlier	substitute	outside	condition	abs(q)	v != 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	substitute	outside	condition	abs(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.6
+earlier	substitute	outside	condition	abs(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	substitute	outside	condition	abs(q)	v == 0	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.6
+earlier	substitute	outside	condition	exp(q)	v != 0	not	binding=t = 0	1	16	13	1	0	3	0	10.4
+earlier	substitute	outside	condition	exp(q)	v != 0	not	binding=z = 1	1	16	13	1	0	3	0	10.4
+earlier	substitute	outside	condition	sqrt(q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.0
+earlier	substitute	outside	condition	sqrt(q)	v != 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	substitute	outside	condition	sqrt(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	16	13	1	0	3	0	9.4
+earlier	derivative	every layer	condition	1/log(q)	v == t	and x > i	binding=t = 0	1	17	14	1	0	3	0	3.7
+earlier	derivative	outside	condition	0*q	v == 0	not	binding=t = 0	1	17	14	1	0	3	0	9.6
+earlier	derivative	outside	condition	0*q	v == 0	not	binding=z = 1	1	17	14	1	0	3	0	9.6
+earlier	derivative	outside	condition	0*q	v == t	not	binding=t = 0	1	17	14	1	0	3	0	9.5
+earlier	derivative	outside	condition	1/q	v != 0	not	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	9.0
+earlier	derivative	outside	condition	abs(q)	is_real(v)	not	binding=t = 0	1	17	14	1	0	3	0	9.7
+earlier	derivative	outside	condition	abs(q)	is_real(v)	not	binding=z = 1	1	17	14	1	0	3	0	9.7
+earlier	derivative	outside	condition	exp(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.8
+earlier	derivative	outside	condition	q + 1/(y - i)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.4
+earlier	derivative	outside	condition	q^0	v != 0	not	binding=t = 0	1	17	14	1	0	3	0	9.7
+earlier	derivative	outside	condition	q^0	v != 0	not	binding=z = 1	1	17	14	1	0	3	0	9.7
+earlier	derivative	outside	condition	sqrt(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.9
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and x > i	binding=t = 0	1	17	14	1	0	3	0	3.8
+earlier	substitute	outside	condition	0*q	v == 0	not	binding=t = 0	1	17	14	1	0	3	0	9.6
+earlier	substitute	outside	condition	0*q	v == 0	not	binding=z = 1	1	17	14	1	0	3	0	9.6
+earlier	substitute	outside	condition	0*q	v == t	not	binding=t = 0	1	17	14	1	0	3	0	9.5
+earlier	substitute	outside	condition	1/q	v != 0	not	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	9.0
+earlier	substitute	outside	condition	abs(q)	is_real(v)	not	binding=t = 0	1	17	14	1	0	3	0	9.7
+earlier	substitute	outside	condition	abs(q)	is_real(v)	not	binding=z = 1	1	17	14	1	0	3	0	9.7
+earlier	substitute	outside	condition	exp(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.8
+earlier	substitute	outside	condition	q + 1/(y - i)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.4
+earlier	substitute	outside	condition	q^0	v != 0	not	binding=t = 0	1	17	14	1	0	3	0	9.7
+earlier	substitute	outside	condition	q^0	v != 0	not	binding=z = 1	1	17	14	1	0	3	0	9.7
+earlier	substitute	outside	condition	sqrt(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	17	14	1	0	3	0	8.9
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	binding=t = 0	1	18	15	1	0	3	0	3.6
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	binding=z = 1	1	18	15	1	0	3	0	3.6
+earlier	derivative	outside	condition	q	v != 0	-	scope=x: positive; binding=y = 1/2	1	over 18	16	1	0	3	0	8.2
+earlier	derivative	outside	condition	q	v == 0	-	scope=x: positive; binding=y = 1/2	1	over 18	16	1	0	3	0	8.3
+earlier	substitute	outside	condition	q	v != 0	-	scope=x: positive; binding=y = 1/2	1	over 18	16	1	0	3	0	8.2
+earlier	substitute	outside	condition	q	v == 0	-	scope=x: positive; binding=y = 1/2	1	over 18	16	1	0	3	0	8.2
+earlier	derivative	outside	condition	asin(1/q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	10	8	1	0	0	0	10.4
+earlier	substitute	outside	condition	asin(1/q)	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	10	8	1	0	0	0	10.4
+earlier	derivative	outside	condition	1/log(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	12	10	1	0	2	0	10.1
+earlier	substitute	outside	condition	1/log(q)	v == 0	-	scope=x: positive; binding=y = 1/2	1	12	10	1	0	2	0	10.1
+earlier	derivative	outside	condition	log(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	13	11	1	0	2	0	9.7
+earlier	substitute	outside	condition	log(q)	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	13	11	1	0	2	0	9.7
+earlier	derivative	outside	condition	sqrt(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	15	13	1	0	2	0	9.6
+earlier	derivative	outside	condition	sqrt(q)	v == 0	not	scope=x: positive; binding=y = 1/2	1	15	13	1	0	2	0	9.6
+earlier	substitute	every layer	condition	1/log(q)	v == t	and 1/(x - i) > y	binding=t = 0	1	15	13	1	0	2	0	3.9
+earlier	substitute	outside	condition	sqrt(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	15	13	1	0	2	0	9.6
+earlier	substitute	outside	condition	sqrt(q)	v == 0	not	scope=x: positive; binding=y = 1/2	1	15	13	1	0	2	0	9.6
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	scope=x: positive; binding=y = 1/2	1	16	14	1	0	2	0	3.7
+earlier	derivative	outside	condition	1/q	v != 0	not	binding=t = 0	1	16	14	1	0	2	0	9.0
+earlier	derivative	outside	condition	1/q	v != 0	not	binding=z = 1	1	16	14	1	0	2	0	9.0
+earlier	derivative	outside	condition	1/q	v == 0	not	scope=x: positive; binding=y = 1/2	1	16	14	1	0	2	0	9.0
+earlier	derivative	outside	condition	exp(q)	v == 0	-	binding=t = 0	1	16	14	1	0	2	0	10.1
+earlier	derivative	outside	condition	exp(q)	v == 0	-	binding=z = 1	1	16	14	1	0	2	0	10.1
+earlier	derivative	outside	condition	exp(q)	v == t	-	binding=t = 0	1	16	14	1	0	2	0	10.0
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and 1/(x - i) > y	scope=x: positive; binding=y = 1/2	1	16	14	1	0	2	0	3.8
+earlier	substitute	every layer	condition	1/log(q)	v == t	and x > i	binding=t = 0	1	16	14	1	0	2	0	3.8
+earlier	substitute	outside	condition	1/q	v != 0	not	binding=t = 0	1	16	14	1	0	2	0	9.0
+earlier	substitute	outside	condition	1/q	v != 0	not	binding=z = 1	1	16	14	1	0	2	0	9.0
+earlier	substitute	outside	condition	1/q	v == 0	not	scope=x: positive; binding=y = 1/2	1	16	14	1	0	2	0	9.0
+earlier	substitute	outside	condition	exp(q)	v == 0	-	binding=t = 0	1	16	14	1	0	2	0	10.1
+earlier	substitute	outside	condition	exp(q)	v == 0	-	binding=z = 1	1	16	14	1	0	2	0	10.1
+earlier	substitute	outside	condition	exp(q)	v == t	-	binding=t = 0	1	16	14	1	0	2	0	10.0
+earlier	derivative	every layer	condition	1/log(q)	v == 0	and x > i	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	3.7
+earlier	derivative	outside	condition	0*q	is_real(v)	not	binding=t = 0	1	17	15	1	0	2	0	8.6
+earlier	derivative	outside	condition	0*q	is_real(v)	not	binding=z = 1	1	17	15	1	0	2	0	8.6
+earlier	derivative	outside	condition	0*q	v != 0	-	binding=t = 0	1	17	15	1	0	2	0	9.3
+earlier	derivative	outside	condition	0*q	v != 0	-	binding=z = 1	1	17	15	1	0	2	0	9.3
+earlier	derivative	outside	condition	0*q	v > i	-	binding=t = 0	1	17	15	1	0	2	0	9.3
+earlier	derivative	outside	condition	0*q	v > i	-	binding=z = 1	1	17	15	1	0	2	0	9.3
+earlier	derivative	outside	condition	1/q	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.2
+earlier	derivative	outside	condition	1/q	v != 0	-	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	1/q	v == 0	-	binding=t = 0	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	1/q	v == 0	-	binding=z = 1	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	1/q	v == 0	-	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	1/q	v == t	-	binding=t = 0	1	17	15	1	0	2	0	8.6
+earlier	derivative	outside	condition	q^0	is_real(v)	not	binding=t = 0	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	q^0	is_real(v)	not	binding=z = 1	1	17	15	1	0	2	0	8.7
+earlier	derivative	outside	condition	q^0	v == 0	-	binding=t = 0	1	17	15	1	0	2	0	9.4
+earlier	derivative	outside	condition	q^0	v == 0	-	binding=z = 1	1	17	15	1	0	2	0	9.4
+earlier	derivative	outside	condition	q^0	v == t	-	binding=t = 0	1	17	15	1	0	2	0	9.2
+earlier	substitute	every layer	condition	1/log(q)	v == 0	and x > i	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	3.7
+earlier	substitute	outside	condition	0*q	is_real(v)	not	binding=t = 0	1	17	15	1	0	2	0	8.6
+earlier	substitute	outside	condition	0*q	is_real(v)	not	binding=z = 1	1	17	15	1	0	2	0	8.6
+earlier	substitute	outside	condition	0*q	v != 0	-	binding=t = 0	1	17	15	1	0	2	0	9.3
+earlier	substitute	outside	condition	0*q	v != 0	-	binding=z = 1	1	17	15	1	0	2	0	9.3
+earlier	substitute	outside	condition	0*q	v > i	-	binding=t = 0	1	17	15	1	0	2	0	9.3
+earlier	substitute	outside	condition	0*q	v > i	-	binding=z = 1	1	17	15	1	0	2	0	9.3
+earlier	substitute	outside	condition	1/q	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.2
+earlier	substitute	outside	condition	1/q	v != 0	-	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	1/q	v == 0	-	binding=t = 0	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	1/q	v == 0	-	binding=z = 1	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	1/q	v == 0	-	scope=x: positive; binding=y = 1/2	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	1/q	v == t	-	binding=t = 0	1	17	15	1	0	2	0	8.6
+earlier	substitute	outside	condition	q^0	is_real(v)	not	binding=t = 0	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	q^0	is_real(v)	not	binding=z = 1	1	17	15	1	0	2	0	8.7
+earlier	substitute	outside	condition	q^0	v == 0	-	binding=t = 0	1	17	15	1	0	2	0	9.4
+earlier	substitute	outside	condition	q^0	v == 0	-	binding=z = 1	1	17	15	1	0	2	0	9.4
+earlier	substitute	outside	condition	q^0	v == t	-	binding=t = 0	1	17	15	1	0	2	0	9.2
+earlier	derivative	outside	condition	1/q	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	18	16	1	0	2	0	8.0
+earlier	substitute	outside	condition	1/q	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	18	16	1	0	2	0	8.0
+earlier	derivative	outside	condition	q	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	over 18	17	1	0	2	0	7.3
+earlier	substitute	outside	condition	q	is_real(v)	not	scope=x: positive; binding=y = 1/2	1	over 18	17	1	0	2	0	7.3
+earlier	derivative	outside	condition	asin(1/q)	is_real(v)	not	binding=t = 0	1	9	8	1	0	1	0	10.4
+earlier	derivative	outside	condition	asin(1/q)	is_real(v)	not	binding=z = 1	1	9	8	1	0	1	0	10.4
+earlier	substitute	outside	condition	asin(1/q)	is_real(v)	not	binding=t = 0	1	9	8	1	0	1	0	10.4
+earlier	substitute	outside	condition	asin(1/q)	is_real(v)	not	binding=z = 1	1	9	8	1	0	1	0	10.4
+earlier	derivative	outside	condition	1/log(q)	v != 0	not	binding=t = 0	1	11	10	1	0	1	0	10.2
+earlier	derivative	outside	condition	1/log(q)	v != 0	not	binding=z = 1	1	11	10	1	0	1	0	10.2
+earlier	derivative	outside	condition	1/log(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	11	10	1	0	1	0	10.2
+earlier	derivative	outside	condition	1/log(q)	v == 0	-	binding=t = 0	1	11	10	1	0	1	0	10.1
+earlier	derivative	outside	condition	1/log(q)	v == 0	-	binding=z = 1	1	11	10	1	0	1	0	10.1
+earlier	derivative	outside	condition	1/log(q)	v == t	-	binding=t = 0	1	11	10	1	0	1	0	10.0
+earlier	substitute	outside	condition	1/log(q)	v != 0	not	binding=t = 0	1	11	10	1	0	1	0	10.2
+earlier	substitute	outside	condition	1/log(q)	v != 0	not	binding=z = 1	1	11	10	1	0	1	0	10.2
+earlier	substitute	outside	condition	1/log(q)	v != 0	not	scope=x: positive; binding=y = 1/2	1	11	10	1	0	1	0	10.2
+earlier	substitute	outside	condition	1/log(q)	v == 0	-	binding=t = 0	1	11	10	1	0	1	0	10.1
+earlier	substitute	outside	condition	1/log(q)	v == 0	-	binding=z = 1	1	11	10	1	0	1	0	10.1
+earlier	substitute	outside	condition	1/log(q)	v == t	-	binding=t = 0	1	11	10	1	0	1	0	10.0
+earlier	defined	outside	condition	exp(q)	v != 0	not	binding=t = 0	1	16	15	1	0	1	0	8.1
+earlier	defined	outside	condition	exp(q)	v != 0	not	binding=z = 1	1	16	15	1	0	1	0	8.1
+earlier	derivative	outside	condition	q	v > i	not	scope=x: positive; binding=y = 1/2	1	16	15	1	0	1	0	8.6
+earlier	substitute	outside	condition	q	v > i	not	scope=x: positive; binding=y = 1/2	1	16	15	1	0	1	0	8.6
+earlier	defined	outside	condition	0*q	v == 0	not	binding=t = 0	1	17	16	1	0	1	0	7.8
+earlier	defined	outside	condition	0*q	v == 0	not	binding=z = 1	1	17	16	1	0	1	0	7.8
+earlier	defined	outside	condition	0*q	v == t	not	binding=t = 0	1	17	16	1	0	1	0	7.8
+earlier	defined	outside	condition	abs(q)	is_real(v)	not	binding=t = 0	1	17	16	1	0	1	0	7.5
+earlier	defined	outside	condition	abs(q)	is_real(v)	not	binding=z = 1	1	17	16	1	0	1	0	7.5
+earlier	defined	outside	condition	q^0	v != 0	not	binding=t = 0	1	17	16	1	0	1	0	7.9
+earlier	defined	outside	condition	q^0	v != 0	not	binding=z = 1	1	17	16	1	0	1	0	7.9
+earlier	derivative	every layer	condition	1/log(q)	v > i	or x > i	scope=x: positive; binding=y = 1/2	1	over 18	18	1	0	1	0	3.4
+earlier	derivative	outside	condition	q	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	over 18	18	1	0	1	0	7.1
+earlier	substitute	outside	condition	q	is_real(v)	-	scope=x: positive; binding=y = 1/2	1	over 18	18	1	0	1	0	7.1
