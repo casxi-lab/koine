@@ -324,6 +324,22 @@ describe('homelab lies', () => {
     expect([await becameOf(c), await becameOf(q), server.events.length]).toEqual(['withdrawn', 'stands', 4]);
   });
 
+  it('it says so with the right hash, is gone before it is read back, and has lost it: that is not said of the command either', async () => {
+    const { server, r, a, becameOf } = await lying();
+    const c = await r.command(), post = server.post.bind(server);
+    server.post = async e => {
+      const said = await post(e);
+      server.events.pop();
+      server.online = false;
+      return said;
+    };
+    expect([await r.send(c), a.mirror().length]).toEqual([expect.objectContaining({ status: 'waiting' }), 0]);
+    server.post = post;
+    server.online = true;
+    await r.verifier.tick();
+    expect([await said(r), await becameOf(c), server.events.length]).toEqual([[['accepted', undefined]], 'stands', 1]);
+  });
+
   it('it refuses a command and keeps it: that is no result, and what it gives later is what counts', async () => {
     for (const status of [400, 409] as const) {
       const { server, r, answer, becameOf } = await lying();

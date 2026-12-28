@@ -831,6 +831,21 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
 
+  it('stored, and read back by a gateway\'s page: it waits in the queue with its seq, so the next of its subject stands on it, with homelab there again or gone', async () => {
+    for (const gone of [false, true]) {
+      const server = new FakeServer(), s = setup({ server }), after = server.after.bind(server);
+      server.after = async () => JSON.parse('<html>a gateway</html>');
+      expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored', seq: 1 }] });
+      expect(s.deps.store.project('koine').queue).toMatchObject([{ signed: true, seq: 1 }]);
+      server.after = after;
+      server.online = !gone;
+      expect(await submit(s.agent, KOINE, [waitOn()])).toMatchObject({ ok: true, outcomes: [{ status: gone ? 'queued' : 'stored' }], rejected: [] });
+      server.online = true;
+      expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toEqual([]);
+      expect([server.events.map(e => [e.seq, e.expect]), s.deps.store.project('koine').queue]).toEqual([[[1, 0], [2, 1]], []]);
+    }
+  });
+
   it('read back: the answer is as before the fix, each stored at once (design row 10)', async () => {
     const s = setup();
     expect(await submit(s.agent, KOINE, three())).toEqual({

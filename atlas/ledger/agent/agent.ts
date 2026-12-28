@@ -564,7 +564,14 @@ export class Agent {
       if ((r?.status ?? ans.status) === 409) await this.sync();
       return { status: 'refused', code: `server-${r?.status ?? ans.status}`, reason: r?.error ?? ans.error ?? 'refused' };
     }
-    const read = await this.sync(), mine = this.d.store.mirror().findLast(e => e.id === ev.id), head = this.d.store.head();
+    let read = false;
+    try {
+      read = await this.sync();
+    } catch (e) {
+      // Such as a gateway's page for an answer. The event is stored all the same, by homelab's word, and waits to be read back.
+      this.d.log?.(`ledger agent: ${JSON.stringify(ev.id)} could not be read back: ${(e as Error).name}`);
+    }
+    const mine = this.d.store.mirror().findLast(e => e.id === ev.id), head = this.d.store.head();
     const seq = r.seq!, there = mine && sameSigned(mine, ev) ? mine : undefined;
     const forged = there ? there.hash !== r.hash : seq === head.seq + 1 && eventHash({ ...ev, seq, prev: head.hash }) !== r.hash;
     if (forged) this.alarm(ev.id, 'has another hash as homelab says that it stored it');

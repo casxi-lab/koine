@@ -5211,7 +5211,10 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   advance whose step was done, by whatever command: its start in force or claimed, its batch or a later one opened, its stop
   written and the task not gone on since, its close in force or claimed. It is `handed` here then. Of a gate, a plan
   change, a notice, an unblocking, or a stop of a task that is not stopped, the ledger shows nothing (`command-unsure`), and in a project that was rolled back nothing is written
-  (`not-in-ledger`): then the advance is void on this Mac alone (`key-revoked-here`), and the page and `status` say so.
+  (`not-in-ledger`): then the advance is void on this Mac alone (`key-revoked-here`), and the page and `status` say so. Two things are not
+  looked at again: an advance that is `handed` since its start or close was claimed stays so, and stands in the ledger, when the
+  claim is rejected later; and an answer that homelab refused, and kept, counts when homelab gives it after all, though the page said that it
+  was void with its passkey.
 - `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers four things and nothing else
   (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance is
   void, and which of the owner's commands the ledger holds, all of them. Each is looked at with the event that it was used, taken
