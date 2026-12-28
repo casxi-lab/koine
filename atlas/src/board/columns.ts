@@ -87,7 +87,7 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
     if (rest.length === 0 && COLUMNS.every(c => columns[c].length === 0)) return [];
     const asks = (id: EntityId) => own.some(s => ['answer', 'authorize'].includes(s.next.tasks.get(id)?.step.kind ?? ''));
     const later = { count: rest.length, asked: rest.filter(r => asks(r.card.task)).length, versions: own.map(s => `${project}@${s.stage}`) };
-    return [{ project, stage, switched, columns, ...(own.length > 0 ? { later } : {}), ...(idle.length > 0 ? { idle: idle.map(r => r.card.task) } : {}) }];
+    return [{ project, stage, switched, columns, ...(own.length > 0 ? { later, ...(idle.length > 0 ? { idle: idle.map(r => r.card.task) } : {}) } : {}) }];
   });
 }
 

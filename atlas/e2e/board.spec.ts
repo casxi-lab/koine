@@ -277,7 +277,7 @@ test('合计, the rows below it and the board have one count: each event changes
   await has(asked);
   // The card of a project has the numbers of the board too, on a phone once it is open.
   if (isMobile) await page.getByRole('button', { name: 'kalyx：展开', exact: true }).tap();
-  await expect(page.locator('[data-project-card="kalyx"] [data-cell="counts"]')).toHaveText('完成 1在做 0阻塞 0可开工 0还不能开工 0别的版本 1');
+  await expect(page.locator('[data-project-card="kalyx"] [data-cell="counts"]')).toHaveText('完成 1在做 1阻塞 0可开工 0还不能开工 0');
   expect(await page.evaluate('window.sameDocument')).toBe(true);
 });
 
