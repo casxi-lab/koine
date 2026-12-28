@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | koine/0.4/A00 | COMPLETE | PASS | 实时链路；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A01 | COMPLETE | PASS | 看板；4 个任务；T00–T03 COMPLETE |
-| koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；4 个任务；T00 IN PROGRESS |
+| koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；4 个任务；T00 COMPLETE |
 | koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；4 个任务；T00 COMPLETE；T03 IN PROGRESS |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE；T00 IN PROGRESS |
@@ -28,7 +28,7 @@
 | koine/0.4/A01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a01-t01-close](../../progress/history/koine/2026-12-24-a01-t01-close.md) |
 | koine/0.4/A01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-27-a01-t02-close](../../progress/history/koine/2026-12-27-a01-t02-close.md) |
 | koine/0.4/A01/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-27-a01-t03-close](../../progress/history/koine/2026-12-27-a01-t03-close.md) |
-| koine/0.4/A02/T00 | IN PROGRESS | NOT RUN | D1–D4、D6 勾选；批 4（review）；[2026-12-28-a02-t00-stop](../../progress/history/koine/2026-12-28-a02-t00-stop.md) |
+| koine/0.4/A02/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-28-a02-t00-close](../../progress/history/koine/2026-12-28-a02-t00-close.md) |
 | koine/0.4/A02/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T03 | PLANNED | NOT RUN | 未开工 |
@@ -183,7 +183,7 @@
 | OD-D706 | 2026-12-28 | 两项都不等 | [2026-12-28-a00-t03-plan-change](../../progress/history/koine/2026-12-28-a00-t03-plan-change.md) |
 | OD-D707 | 2026-12-28 | 开吧 | [2026-12-28-a03-t03-start](../../progress/history/koine/2026-12-28-a03-t03-start.md) |
 | OD-D708 | 2026-12-28 | 就按现在的算过 | [2026-12-28-a00-t03-plan-change](../../progress/history/koine/2026-12-28-a00-t03-plan-change.md) |
-| OD-D709 | 2026-12-28 | 现在不改，先登记，koine/0.4/A02/T01 上线之前再定一次 | — |
+| OD-D709 | 2026-12-28 | 现在不改，先登记，koine/0.4/A02/T01 上线之前再定一次 | [2026-12-28-a02-t00-close](../../progress/history/koine/2026-12-28-a02-t00-close.md) |
 | OD-D710 | 2026-12-28 | 只看机器不忙时的一遍（推荐；koine/0.4/A00/T03 的 D5 也是这样定的）；自填：测试自填区域；备注：测试备注区域 | [2026-12-28-gate-latency-plan-change](../../progress/history/koine/2026-12-28-gate-latency-plan-change.md) |
 | OD-D711 | 2026-12-28 | 版式现在就改（koine/0.4/A05/T00 第 2 批）；输入框与选账号并入 koine/0.4/A02/T01（推荐） | — |
 
