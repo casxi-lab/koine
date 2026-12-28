@@ -2,7 +2,7 @@ no	page	result	batch	shots	note
 1	总览	做成	3	overview-1440-light.png;overview-375-light.png;overview-1440-dark.png;overview-375-dark.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
 2	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
 3	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
-4	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+4	总览	做成	3	overview-1440-light.png;overview-375-light.png	随事件变图上看不出；用例 atlas/tests/site/totals.test.ts
 5	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
 6	总览	做成	3	overview-1440-light.png;overview-375-light.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
 7	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
@@ -15,7 +15,7 @@ no	page	result	batch	shots	note
 14	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
 15	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
 16	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
-17	总览	做成	3	overview-375-light.png	-
+17	总览	做成	3	overview-375-light.png;fix-overview-390-light.png	真的台账里那时没有等你的；用夹具拍的一张有“另有 1 个”
 18	总览	做成	3	overview-first-375-light.png	-
 19	总览	做成	3	overview-1440-light.png;overview-375-light.png	图里没有这种情形；用例 atlas/tests/site/board-alerts.test.ts
 20	四页	做成	3	overview-past-1440-light.png;overview-past-375-light.png;overview-noledger-1440-light.png;overview-noledger-375-light.png;board-noledger-1440-light.png;board-noledger-375-light.png;sessions-old-1440-light.png;sessions-old-375-light.png	-
@@ -49,18 +49,18 @@ no	page	result	batch	shots	note
 48	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png;sessions-1440-dark.png;sessions-375-dark.png	-
 49	会话与用量	做成	2	sessions-1440-light.png;sessions-1240-light.png	-
 50	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
-51	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+51	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	四个号那时都不是刚开始用；用例 atlas/e2e/sessions.spec.ts 的 what is asked, how long the quotas last
 52	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
 53	会话与用量	做成	2	sessions-old-1440-light.png;sessions-old-375-light.png	-
 54	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
-55	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+55	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	那时每个号都读得到；用例 atlas/e2e/sessions.spec.ts 的 no reading, nobody signed in
 56	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
 57	会话与用量	不照做	-	-	-
 58	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
-59	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+59	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	图上看不出；用例 atlas/e2e/sessions.spec.ts 的 the arrow keys and the pointer read the axis
 60	会话与用量	做成	2	sessions-375-light.png	-
 61	会话与用量	做成	2	sessions-1440-light.png;sessions-1240-light.png;sessions-375-light.png	-
-62	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+62	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	那时四格都空着，没有排队的；占着的见用例 atlas/e2e/sessions.spec.ts 的 what is asked, how long the quotas last
 63	会话与用量	不照做	-	-	-
 64	会话与用量	不照做	-	-	-
 65	四页	做成	3	overview-1440-light.png;overview-375-light.png;board-1440-light.png;board-375-light.png;todo-1440-light.png;todo-375-light.png;sessions-1440-light.png;sessions-375-light.png	-
