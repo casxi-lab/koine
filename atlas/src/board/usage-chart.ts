@@ -60,30 +60,29 @@ export const roomy = (f: Frame, values: readonly number[], unit: Unit): boolean 
 /** Above the columns: the figure of each where all have room, else that of the highest alone. `y`: where it stands. */
 export function capsOf(f: Frame, values: readonly number[], unit: Unit): (Label & { y: number })[] {
   const most = values.indexOf(Math.max(...values)), all = roomy(f, values, unit);
-  return values.flatMap((v, i) => (v > 0 && (all || i === most) ? [{ ...inside(f, middleOf(f, i), valueText(v, unit)), y: barOf(f, i, [v]).y - 6 }] : []));
+  return values.flatMap((v, i) => (v > 0 && (all || i === most) ? [{ ...inside(f, middleOf(f, i), valueText(v, unit), f.left), y: barOf(f, i, [v]).y - 6 }] : []));
 }
 /** The room that the figures of a scale take. */
 export const leftFor = (ticks: readonly { text: string }[]): number => (ticks.length > 0 ? Math.ceil(Math.max(...ticks.map(t => widthOf(t.text)))) + 8 : 0);
-/** Around `x`, but not over an edge. */
-function inside({ width }: Frame, x: number, text: string): Label {
+/** Around `x`, but not over an edge; `from`: the left one, which for a figure beside those of the scale is their right. */
+function inside({ width }: Frame, x: number, text: string, from = 0): Label {
   const half = widthOf(text) / 2;
-  return x - half < 0 ? { x: 0, text, at: 'start' } : x + half > width ? { x: width, text, at: 'end' } : { x, text, at: 'middle' };
+  return x - half < from ? { x: from, text, at: 'start' } : x + half > width ? { x: width, text, at: 'end' } : { x, text, at: 'middle' };
 }
 
-/** Along the hours: a line where a day begins, and its date; of less than 30 hours also every third or sixth hour. `hourOf`: which hour of its day one is. */
+/** Along the hours: a line where a day begins, and under it the date where the day has room for one; between the dates every third, sixth or
+ * twelfth hour, as many as there is room for. `hourOf`: which hour of its day one is. */
 export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: number) => string): { lines: number[]; labels: Label[] } {
-  const pitch = pitchOf(f), edge = (i: number) => f.left + i * pitch, begins = cells.flatMap((c, i) => (i === 0 || c.day !== cells[i - 1].day ? [i] : []));
-  const lines = begins.filter(i => i > 0).map(edge);
-  if (cells.length > 30) {
-    return { lines, labels: begins.flatMap((i, n): Label[] => (((begins[n + 1] ?? cells.length) - i) * pitch > 38 ? [{ x: edge(i) + 3, text: cells[i].day.slice(5), at: 'start' }] : [])) };
-  }
-  const labels: Label[] = [], every = pitch * 3 < 42 ? 6 : 3;
-  cells.forEach((c, i) => {
-    const clock = hourOf(c.from), hour = Number(clock.slice(0, 2)), date = i === 0 || begins.includes(i);
-    if (!date && hour % every !== 0) return;
-    const next = inside(f, middleOf(f, i), date ? c.day.slice(5) : clock), before = labels.at(-1);
-    const from = (l: Label) => (l.at === 'start' ? l.x : l.at === 'end' ? l.x - widthOf(l.text) : l.x - widthOf(l.text) / 2);
-    if (!before || from(next) > from(before) + widthOf(before.text) + 6) labels.push(next);
+  const pitch = pitchOf(f), begins = cells.flatMap((c, i) => (i === 0 || c.day !== cells[i - 1].day ? [i] : [])), every = [3, 6, 12].find(n => n * pitch >= 42);
+  const labels: Label[] = [], from = (l: Label) => l.x - (l.at === 'start' ? 0 : widthOf(l.text) / (l.at === 'end' ? 1 : 2)), to = (l: Label) => from(l) + widthOf(l.text);
+  const put = (cell: number, text: string) => {
+    const next = inside(f, middleOf(f, cell), text);
+    if (labels.every(l => from(next) > to(l) + 6 || to(next) + 6 < from(l))) labels.push(next);
+  };
+  begins.forEach((i, n) => ((begins[n + 1] ?? cells.length) - i) * pitch > 38 && put(i, cells[i].day.slice(5)));
+  if (every) cells.forEach((c, i) => {
+    const clock = hourOf(c.from);
+    if (!begins.includes(i) && Number(clock.slice(0, 2)) % every === 0) put(i, clock);
   });
-  return { lines, labels };
+  return { lines: begins.filter(i => i > 0).map(i => f.left + i * pitch), labels: labels.sort((a, b) => from(a) - from(b)) };
 }

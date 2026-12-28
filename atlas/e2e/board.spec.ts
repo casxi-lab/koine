@@ -103,7 +103,7 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   expect(await page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => c.getAttribute('data-kpi')))).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
 
   if (!isMobile) {
-    await expect(page.locator('aside nav a')).toHaveText(['总览', '进度看板', '路线图', '依赖图', '时间线', '任务', /^待你决定/, 'PR', 'ADR', '发现', '文档', '会话与用量', '命令', '数据质量']);
+    await expect(page.locator('aside nav a')).toHaveText(['总览', '进度看板', '路线图', '依赖图', '时间线', '任务', /^待你决定/, 'PR', 'ADR', '发现', '文档', '会话与用量', '用量统计', '命令', '数据质量']);
   }
 
   const alerts = page.getByTestId('alerts');

@@ -6,6 +6,10 @@ import type { ReactNode } from 'react';
 import type { EntityId } from '@shared/model';
 import { withView } from '@/board/usage-page';
 
+/** The address as it stands. What a component was rendered with may be one choice behind: React renders a step of the router when it has the
+ * time, and a filter that is changed right after another would undo that. */
+export const address = (): URLSearchParams => new URLSearchParams(window.location.search);
+
 /** The state of a step that opened a task here; a link from another page has none, and closing then goes nowhere else. */
 const HERE = { usageTask: true };
 
@@ -15,9 +19,9 @@ export function TaskLink({ task, className, children }: { task: EntityId; classN
 }
 
 export function useTask(): { /** Another one in its place, with no step in the history. */ go: (task: EntityId) => void; close: () => void } {
-  const [params, setParams] = useSearchParams(), { state } = useLocation(), navigate = useNavigate();
+  const [, setParams] = useSearchParams(), { state } = useLocation(), navigate = useNavigate();
   return {
-    go: task => setParams(withView(params, { task }), { replace: true, preventScrollReset: true, state }),
-    close: () => ((state as typeof HERE | null)?.usageTask ? navigate(-1) : setParams(withView(params, { task: undefined }), { replace: true, preventScrollReset: true })),
+    go: task => setParams(withView(address(), { task }), { replace: true, preventScrollReset: true, state }),
+    close: () => ((state as typeof HERE | null)?.usageTask ? navigate(-1) : setParams(withView(address(), { task: undefined }), { replace: true, preventScrollReset: true })),
   };
 }

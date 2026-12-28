@@ -24,7 +24,7 @@ export function Choice({ name, value, options, onChange, set, className }: {
   name: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void; /** Something is chosen here. */ set?: boolean; className?: string;
 }) {
   return (
-    <label className={cn('relative flex h-8 min-w-0 items-center gap-1.5 rounded-md border bg-surface pl-2.5 text-[13px] hover:bg-wash focus-within:outline-2 focus-within:outline-ring md:pointer-coarse:h-11 max-md:h-12 max-md:flex-col max-md:items-start max-md:justify-center max-md:gap-0', set ? 'border-ink-2' : 'border-line', className)}>
+    <label className={cn('relative flex h-8 min-w-0 items-center gap-1.5 rounded-md border bg-surface pl-2.5 text-[13px] hover:bg-wash focus-within:outline-2 focus-within:outline-ring md:pointer-coarse:h-11 max-md:h-12 max-md:flex-col max-md:items-start max-md:gap-0 max-md:pt-1', set ? 'border-ink-2' : 'border-line', className)}>
       <span className="shrink-0 text-ink-3 max-md:text-[11px] max-md:leading-4">{name}</span>
       <select aria-label={name} value={value} onChange={ev => onChange(ev.target.value)} className="h-full min-w-0 max-w-full cursor-pointer appearance-none truncate bg-transparent pr-7 font-medium text-ink-1 outline-none max-md:absolute max-md:inset-0 max-md:w-full max-md:pl-2.5 max-md:pt-4">
         {options.map(o => <option key={o.value} value={o.value} className="bg-surface">{o.label}</option>)}
@@ -56,6 +56,7 @@ export const StandingMark = ({ standing }: { standing: Standing }) => <span clas
 /** Each cell has a line above it and before it, of which the outermost are cut off: no line is left over in a last row that is not full. */
 export const Tiles = ({ tiles, name, className }: { tiles: readonly Tile[]; name: string; className?: string }) => (
   <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    {/* `className` has the columns alone: a margin here would show the lines that are cut off. */}
     <ul aria-label={name} className={cn('-ml-px -mt-px grid', className)}>
       {tiles.map(t => (
         <li key={t.key} data-tile={t.key} className="flex min-w-0 flex-col gap-0.5 border-l border-t border-line px-3.5 py-3">

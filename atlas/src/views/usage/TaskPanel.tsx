@@ -57,7 +57,7 @@ function Panel({ tally, view, rows, factOf, nameOf, task, cursor, onCursor }: Pr
         <DialogPrimitive.Title className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]"><RichTitle text={facts.title} /></DialogPrimitive.Title>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-ink-2">
           <ProjectBadge project={task.split('/')[0]} /><span className="font-mono">{facts.number}</span><StandingMark standing={facts.standing} />{facts.batches > 0 && <span>{facts.batches} 批</span>}
-          {detail && <Names text={detail.accounts.map(nameOf).join('、')} whole />}
+          {detail && <span className="min-w-0"><Names text={detail.accounts.map(nameOf).join('、')} whole /></span>}
         </p>
         {detail ? <Figures tally={tally} task={task} detail={detail} view={view} nameOf={nameOf} filtered={filtered} cursor={cursor} onCursor={onCursor} />
           : <p className="mt-4 text-[14px] leading-relaxed" data-testid="usage-nothing">{nothingText(tally, atlas, task)}</p>}
@@ -93,7 +93,7 @@ function Figures({ tally, task, detail, view, nameOf, filtered, cursor, onCursor
   return (
     <>
       <p className="mt-3 text-[14px] leading-relaxed" data-testid="usage-task-said"><Said text={detailText(tally, task, detail)} />{filtered && <span className="text-ink-2"> 下面是整个任务的，不随时间与账号变。</span>}</p>
-      <Tiles tiles={detailTiles(tally, detail, nameOf)} name="这个任务的合计" className="mt-3 grid-cols-2 sm:grid-cols-4" />
+      <div className="mt-3"><Tiles tiles={detailTiles(tally, detail, nameOf)} name="这个任务的合计" className="grid-cols-2 sm:grid-cols-4" /></div>
       <Course tally={tally} detail={detail} unit={unit} cursor={cursor} onCursor={onCursor} />
       <Tokens detail={detail} />
       <Block title="模型与上下文">

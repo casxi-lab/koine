@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
 import { Filters } from './Filters';
+import { address } from './open';
 import { Warning } from './parts';
 import { readUsage, useUsage } from './store';
 import { TaskPanel } from './TaskPanel';
@@ -63,7 +64,7 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
   const { range, project, account } = view, entries = useMemo(() => pick(tally, { range, project, account }), [tally, range, project, account]);
   const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
   // What a filter leaves out the browser's Back brings again; an order is no step of its own.
-  const change = (next: Partial<View>) => setParams(withView(params, next), { preventScrollReset: true, replace: 'sort' in next || 'state' in next || 'by' in next });
+  const change = (next: Partial<View>) => setParams(withView(address(), next), { preventScrollReset: true, replace: 'sort' in next || 'state' in next || 'by' in next });
   const notes = notesOf(usage, tally, now), jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按项目、状态、账号看' }];
   return (
     <div className="grid min-w-0 gap-5">

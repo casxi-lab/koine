@@ -208,6 +208,7 @@ describe('the columns', () => {
   it('have a figure each where all fit, else the highest alone', () => {
     expect(capsOf(f, [10, 0, 200, 30, 4], 'cost').map(l => l.text)).toEqual(['$10', '$200', '$30', '$4.0']);
     expect(capsOf({ ...f, cells: 20 }, [10, 0, 200, 30], 'cost').map(l => l.text)).toEqual(['$200']);
+    expect(capsOf({ ...f, cells: 20 }, [200, 30], 'cost')).toMatchObject([{ text: '$200', x: 40, at: 'start' }]); // beside the figures of the scale, not over them
   });
   it('have a scale of clean steps', () => {
     expect([ticksOf(6480), ticksOf(0.9), ticksOf(0)]).toEqual([[2000, 4000, 6000], [0.25, 0.5, 0.75], []]);
@@ -223,6 +224,10 @@ describe('the columns', () => {
     const cells = (from: number, to: number) => cellsOf(tally, [from, to].map(hour => ({ hour }) as never), 'hour'), clock = (hour: number) => `${String(hour % 24).padStart(2, '0')}:00`;
     const short = hourLabels({ ...f, width: 600, cells: 9 }, cells(h(23, 20), h(24, 4)), clock);
     expect([short.labels.map(l => l.text), short.lines.length]).toEqual([['12-23', '21:00', '12-24', '03:00'], 1]);
+    const more = hourLabels({ ...f, width: 540, cells: 36 }, cells(h(24, 8), h(25, 19)), clock); // not quite 14 px an hour
+    expect([more.labels.map(l => l.text), more.lines.length]).toEqual([['12-24', '12:00', '18:00', '12-25', '06:00', '12:00', '18:00'], 1]);
+    const half = hourLabels({ ...f, width: 300, cells: 60 }, cells(h(24, 0), h(26, 11)), clock);
+    expect(half.labels.map(l => l.text)).toEqual(['12-24', '12:00', '12-25', '12:00', '12-26']);
     const long = hourLabels({ ...f, cells: 60 }, cells(h(23, 20), h(26, 7)), clock);
     expect([long.labels.map(l => l.text), long.lines.length]).toEqual([['12-24', '12-25'], 3]); // no room for the 4 hours of the first day and the 8 of the last
   });
