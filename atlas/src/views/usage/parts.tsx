@@ -8,9 +8,9 @@ import { Names } from '@/components/Names';
 import { StatusIcon } from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { AGENTS, MAIN } from './Plot';
+import { AGENTS, MAIN, shadeOf } from './Plot';
 
-const FIGURE = /(\$[\d,.]+|[\d.]+%(?: 以上)?|[\d,.]+ (?:万|亿|个号))/;
+const FIGURE = /(\$[\d,.]+|[\d.]+%(?: 以上)?|[\d,.]+ (?:万|亿|个号)|[\d,]+(?= 输出 token))/;
 export const Said = ({ text }: { text: string }) => <>{text.split(FIGURE).map((p, i) => (i % 2 === 1 ? <b key={i} className="tabular font-semibold">{p}</b> : <Names key={i} text={p} />))}</>;
 
 export const Warning = ({ children }: { children: ReactNode }) => (
@@ -34,14 +34,17 @@ export function Choice({ name, value, options, onChange, set, className }: {
   );
 }
 
+/** Of what nobody can say which phase it was. */
+export const hatched = (color: string): string => `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 4.5px)`;
 /** As wide as `max` allows; the main session first. The figures stand beside it. */
-export function SplitBar({ main, agents, max }: { main: number; agents: number; max: number }) {
-  const part = (v: number, color: string) => v > 0 && <i className="h-full last:rounded-r-[3px]" style={{ width: `${(v / max) * 100}%`, background: color }} />;
+export function SplitBar({ main, agents, max, vague }: { main: number; agents: number; max: number; vague?: boolean }) {
+  const part = (v: number, color: string) => v > 0 && <i className="h-full last:rounded-r-[3px]" style={{ width: `${(v / max) * 100}%`, background: vague ? hatched(color) : color }} />;
   return <span aria-hidden className="flex h-2 min-w-0 gap-px">{max > 0 && <>{part(main, MAIN)}{part(agents, AGENTS)}</>}</span>;
 }
-export const SplitKey = ({ className }: { className?: string }) => (
-  <span className={cn('inline-flex items-center gap-2.5 text-[11px] font-normal text-ink-2', className)}>
-    {([['主会话', MAIN], ['子代理', AGENTS]] as const).map(([word, color]) => <span key={word} className="inline-flex items-center gap-1"><i aria-hidden className="size-2 rounded-[2px]" style={{ background: color }} />{word}</span>)}
+/** In the ink, or in the hue of the one project it is of. */
+export const SplitKey = ({ project }: { project?: string }) => (
+  <span className="inline-flex items-center gap-2.5 text-[11px] font-normal text-ink-2">
+    {([['主会话', 'main'], ['子代理', 'agents']] as const).map(([word, tone]) => <span key={word} className="inline-flex items-center gap-1"><i aria-hidden className="size-2 rounded-[2px]" style={{ background: shadeOf(project, tone) }} />{word}</span>)}
   </span>
 );
 

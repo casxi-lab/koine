@@ -9,6 +9,8 @@ export interface SegmentOption<T extends string> {
    * otherwise the visible text stays the name and the title only describes it.
    */
   title?: string;
+  /** It cannot be chosen now; what is beside the control says why. */
+  disabled?: boolean;
 }
 
 /** True when a label renders some text (not just an icon). */
@@ -42,6 +44,7 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={on}
             title={o.title}
+            disabled={o.disabled}
             aria-label={o.title && !hasText(o.label) ? o.title : undefined}
             onClick={() => onChange(o.value)}
             className={cn(
@@ -49,6 +52,7 @@ export function SegmentedControl<T extends string>({
               size === 'sm' ? 'h-7 min-w-7 px-2 text-xs' : 'h-8 min-w-8 px-2.5 text-[13px]',
               'max-md:h-11 max-md:min-w-11',
               on ? 'bg-surface text-ink-1 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(0_0_0/0.06)]' : 'text-ink-2 hover:text-ink-1',
+              o.disabled && 'opacity-50 hover:text-ink-2',
             )}
           >
             {o.label}

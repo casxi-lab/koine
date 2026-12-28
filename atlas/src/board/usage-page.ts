@@ -1,16 +1,18 @@
 // What 用量统计 (/usage, koine/0.4/A03/T03 D2) says of the usage: every sentence of the page, its filters as the address has them, and the
-// rows of its table, which are the figures of shared/usage/tally.ts beside what the site knows of each task. What a task is
+// rows of its table, which are the figures of shared/usage/tally.ts beside what the site knows of each task. What a task used by batch and
+// phase, and what one takes, is ./usage-steps.ts, the projects' own sessions along the time ./usage-leads.ts. What a task is
 // called, how it stands and at which batch it is come from the functions of the board (./columns.ts, ./live-atlas.ts), and an account's name from the
 // topic `sessions`; none of it is in the report. Pure; the time is given.
 //
-// What is not known is said, and is never 0: a report that no longer comes, an account whose week cannot be told, a model without a price.
+// What is not known is said, and is never 0: a report that no longer comes, an account whose week cannot be told, a model without a
+// price, a task whose batches the ledger does not have.
 
 import { ACTIVE_PROJECTS, PROJECT } from '../../shared/config.ts';
 import { currentBatch } from '../../shared/ledger/next.ts';
 import type { EntityId, Md, Work } from '../../shared/model.ts';
 import { HOUR } from '../../shared/usage/forecast.ts';
 import {
-  amountOf, detailOf, dollars, pick, sharesOf, strayOf, sumBy, sumOf, worthOf, type Amount, type Cell, type Day, type Detail, type Entry, type Filter, type Range, type Tally, type Totals, type Unit, type UsageReport, type UsageSession,
+  amountOf, detailOf, dollars, headOf, pick, sharesOf, strayOf, sumBy, sumOf, worthOf, type Amount, type Cell, type Day, type Detail, type Entry, type Filter, type Head, type Range, type Tally, type Totals, type Unit, type UsageReport, type UsageSession,
 } from '../../shared/usage/tally.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { UsageState } from '../data/usage.ts';
@@ -33,11 +35,13 @@ const dayBefore = (day: string): string => new Date(Date.parse(day) - 86_400_000
 /** 今天, 昨天, 12-24 */
 export const dayText = (day: string, now: number): string => (day === today(now) ? '今天' : day === dayBefore(today(now)) ? '昨天' : day.slice(5));
 /** A space after a word that ends in a figure or a Latin letter, before a Chinese one: `12-24 用得最多`. */
-const led = (text: string): string => (/[0-9A-Za-z]$/.test(text) ? `${text} ` : text);
+export const led = (text: string): string => (/[0-9A-Za-z]$/.test(text) ? `${text} ` : text);
 export const projectText = (project: string): string => PROJECT[project]?.label ?? project;
 
-const whole = (v: number): string => Math.round(v).toLocaleString('en-US');
+export const whole = (v: number): string => Math.round(v).toLocaleString('en-US');
 const short = (v: number): string => (v < 9.95 ? v.toFixed(1) : whole(v));
+/** 567 万输出 token, 812 输出 token. */
+const tokens = (v: number): string => `${led(valueText(v, 'output'))}输出 token`;
 /** How many accounts a percent of 100 or more comes to: 1, 2.3. */
 const weeks = (percent: number): string => String(Number((percent / 100).toFixed(1)));
 
@@ -67,7 +71,7 @@ export function shareText(part: number, all: number): string | undefined {
   return r > 0.995 && r < 1 ? '99% 以上' : r > 0 && r < 0.005 ? '不到 1%' : `${Math.round(r * 100)}%`;
 }
 /** 占 37%, 占不到 1%. */
-const takes = (part: number, all: number): string => `占${(shareText(part, all) ?? '—').replace(/^(?=\d)/, ' ')}`;
+export const takes = (part: number, all: number): string => `占${(shareText(part, all) ?? '—').replace(/^(?=\d)/, ' ')}`;
 /** 约合 2.3 个号各用满一周. */
 export const weeksText = (percent: number): string => (percent >= 99.5 ? `约合 ${weeks(percent)} 个号${weeks(percent) === '1' ? '' : '各'}用满一周` : `约占一个号一周额度的 ${percent < 0.05 ? '0.1% 不到' : `${short(percent)}%`}`);
 
@@ -80,6 +84,13 @@ export function namesOf(live: BoardLive): NameOf {
 }
 /** What a figure leaves out: 不含账号 3 · north-2. */
 export const withoutText = (a: Amount | undefined, nameOf: NameOf): string | undefined => (a && a.unread.length > 0 && a.total > 0 ? `不含${a.unread.map(nameOf).join('、')}` : undefined);
+
+/** ，不含账号 3 of several amounts. */
+export function withoutOf(amounts: readonly Amount[], nameOf: NameOf): string {
+  const unread = [...new Set(amounts.flatMap(a => a.unread))].sort();
+  return unread.length > 0 && amounts.some(a => a.total > 0) ? `，不含${unread.map(nameOf).join('、')}` : '';
+}
+
 
 /** claude-opus-5-6-fast → Opus 5.6 fast */
 export function modelText(model: string): string {
@@ -104,12 +115,14 @@ export interface View extends Filter {
   state: StateFilter;
   sort: { key: SortKey; desc: boolean };
   by: 'project' | 'account';
+  /** The columns of the projects' own sessions; undefined: not chosen (`stepOf`). */
+  step?: 'hour' | 'day';
   /** The task whose figures are open. */
   task?: EntityId;
 }
 const DEFAULT: View = { range: 'all', unit: 'cost', state: 'all', sort: { key: 'amount', desc: true }, by: 'project' };
 /** The names in the address. A day stands there as its date, an account as its number. */
-const PARAM = { range: 'time', project: 'project', account: 'account', unit: 'unit', state: 'state', sort: 'sort', by: 'by', task: 'task' } as const;
+const PARAM = { range: 'time', project: 'project', account: 'account', unit: 'unit', state: 'state', sort: 'sort', by: 'by', step: 'step', task: 'task' } as const;
 const numberIn = (account: string): string => account.replace(/^账号 /, '');
 
 const one = <T extends string>(list: readonly T[], value: string | null): T | undefined => list.find(x => x === value);
@@ -117,13 +130,13 @@ const one = <T extends string>(list: readonly T[], value: string | null): T | un
 export function viewOf(params: URLSearchParams, tally: Tally, known: (task: EntityId) => boolean): View {
   const get = (key: keyof typeof PARAM) => params.get(PARAM[key]);
   const range = get('range'), sort = get('sort') ?? '', key = one(SORTS, sort.replace(/^-/, '')), task = get('task');
-  const project = one(projectsOf(tally), get('project')), account = tally.report.accounts.find(a => numberIn(a.name) === get('account'))?.name;
+  const step = one(['hour', 'day'], get('step')), project = one(projectsOf(tally), get('project')), account = tally.report.accounts.find(a => numberIn(a.name) === get('account'))?.name;
   return {
     range: range !== null && (range === 'h24' || range === 'd7' || tally.days.includes(range)) ? range : 'all',
     ...(project ? { project } : {}), ...(account ? { account } : {}),
     unit: one(['week', 'output'], get('unit')) ?? DEFAULT.unit, state: one(STATES, get('state')) ?? DEFAULT.state,
     sort: key ? { key, desc: sort.startsWith('-') } : DEFAULT.sort, by: one(['account'], get('by')) ?? DEFAULT.by,
-    ...(task && known(task) ? { task } : {}),
+    ...(step ? { step } : {}), ...(task && known(task) ? { task } : {}),
   };
 }
 /** The address with some of it changed; what is as it is without an address is left out of it, and what is not the page's own stays. */
@@ -159,7 +172,7 @@ export function rangeText({ days, report }: Tally, range: Range, now: number): s
   if (range === 'd7') return '近 7 天';
   return range === days.at(-1) ? `${led(dayText(range, now))}到 ${clock(report.at)} 为止` : dayText(range, now);
 }
-const whose = ({ project, account }: Filter, nameOf: NameOf): string => [project && projectText(project), account && nameOf(account)].flatMap(x => (x ? [`${x}，`] : [])).join('');
+export const whose = ({ project, account }: Filter, nameOf: NameOf): string => [project && projectText(project), account && nameOf(account)].flatMap(x => (x ? [`${x}，`] : [])).join('');
 
 // --- the whole, and by day ----------------------------------------------------------------------
 
@@ -169,18 +182,19 @@ const several = (projects: readonly string[]): string => (projects.length > 3 ? 
 
 /** What there is to say of all that is chosen: how much, by which kind of session, the day and the project with the most. */
 export function leadText(tally: Tally, view: View, totals: Totals, days: readonly Day[], nameOf: NameOf, now: number): string {
-  const { unit } = view, { all, tasks, leads, before, mixed, mute, share } = totals, of = led(`${whose(view, nameOf)}${rangeText(tally, view.range, now)}`);
+  const { unit } = view, { all, tasks, leads, before, later, mixed, mute, share } = totals, of = led(`${whose(view, nameOf)}${rangeText(tally, view.range, now)}`);
   if (!all) return `${of}没有用量。`;
   if (all.total === 0 && unit !== 'output') {
     return all.unread.length > 0 ? `${of}有用量，说不出占周额度多少：${all.unread.map(nameOf).join('、')} 没有折合的数。` : `${of}有用量，但没有折算：用到的模型没有价。`;
   }
-  const said = [unit === 'week' ? `${of}一共${weeksText(all.total)}` : `${of}一共 ${valueText(all.total, unit)}${unit === 'output' ? '输出 token' : ''}`];
-  const kinds = mute.length > 0 ? mute.map(k => (k === 'tasks' ? `任务会话${amountText(tasks, unit)}` : `项目会话${leads!.total > 0 ? '后来的一段没有读数' : amountText(leads, unit)}`)).join('，')
-    : !share ? '都是项目会话' : share === 1 ? '都是任务会话' : `任务会话${takes(share, 1)}，项目会话${takes(1 - share, 1)}`;
-  if (!leads || !before || before.total === 0) said.push(kinds);
+  const said = [unit === 'week' ? `${of}一共${weeksText(all.total)}` : `${of}一共 ${unit === 'output' ? tokens(all.total) : valueText(all.total, unit)}`];
+  const kinds = mute.length > 0 ? mute.map(k => (k === 'tasks' ? `任务会话${amountText(tasks, unit)}` : `项目会话${leads!.total > 0 ? '后来的一段' : ''}${amountText(later, unit)}`)).join('，')
+    // Where both have put out nothing, there is nothing to have a share of.
+    : !tasks ? '都是项目会话' : share === undefined ? '' : !later ? '都是任务会话' : `任务会话${takes(share, 1)}，项目会话${takes(1 - share, 1)}`;
+  if (!leads || !before || before.total === 0) said.push(...(kinds ? [kinds] : []));
   else {
     const early = `${several(mixed)}${MIXED}，两种分不开`;
-    said.push(share === undefined ? `${kinds}；${early}` : `${early}；不算那一段（${valueText(before.total, unit)}，项目会话里${takes(before.total, leads.total)}），${kinds}`);
+    said.push(share === undefined ? `${kinds && `${kinds}；`}${early}` : `${early}；不算那一段（${valueText(before.total, unit)}，项目会话里${takes(before.total, leads.total)}），${kinds}`);
   }
   // The first of 24 hours are a part of a day.
   const day = view.range === 'all' || view.range === 'd7' ? mostOf(days, dayTotal) : undefined;
@@ -195,12 +209,12 @@ export function leadText(tally: Tally, view: View, totals: Totals, days: readonl
   return `${said.join('。')}。`;
 }
 /** The one with the most, where more than one has any. */
-function mostOf<T>(list: readonly T[], of: (x: T) => number): T | undefined {
+export function mostOf<T>(list: readonly T[], of: (x: T) => number): T | undefined {
   const used = list.filter(x => of(x) > 0);
   return used.length > 1 ? used.reduce((a, b) => (of(b) > of(a) ? b : a)) : undefined;
 }
 
-/** The four cells under it: the word, the figure, and what it is made of. */
+/** The first four cells under it: the word, the figure, and what it is made of; the fifth is `takenTile` of ./usage-steps.ts. */
 export interface Tile { key: string; word: string; value: string; note: string }
 export function tilesOf(tally: Tally, entries: readonly Entry[], { unit }: View, totals: Totals, nameOf: NameOf): Tile[] {
   const { all, tasks, leads, share, count, before } = totals, week = amountOf(tally, sumOf(entries), 'week'), without = withoutText(week, nameOf);
@@ -216,7 +230,6 @@ export function tilesOf(tally: Tally, entries: readonly Entry[], { unit }: View,
     { key: 'agents', word: '其中子代理占', value: agents(all) ?? '—', note: each.length > 0 ? each.join('，') : '没有用量' },
   ];
 }
-
 export const KINDS = [['tasks', '任务会话'], ['leads', '项目会话']] as const;
 export type Kind = (typeof KINDS)[number][0];
 export const kindTotal = (day: Day, kind: Kind): number => day[kind].reduce((n, p) => n + p.amount.total, 0);
@@ -274,9 +287,18 @@ const ORDER = Object.keys(STANDING);
 const BY_COLUMN: Readonly<Partial<Record<Column, Standing>>> = { yours: 'yours', active: 'active', blocked: 'blocked', done: 'done' };
 const BY_WORK: Readonly<Partial<Record<Work, Standing>>> = { 'IN PROGRESS': 'active', BLOCKED: 'blocked', COMPLETE: 'done', CANCELLED: 'cancelled' };
 
-export interface TaskFacts { title: Md; number: string; standing: Standing; /** The last one that was opened. */ batches: number }
+export interface TaskFacts {
+  title: Md;
+  number: string;
+  standing: Standing;
+  /** The last one that was opened. */
+  batches: number;
+  /** When the record that closed it was merged. */
+  closedAt?: string;
+}
+export type FactOf = (id: EntityId) => TaskFacts;
 /** What the site knows of the tasks. */
-export function factsOf(atlas: Atlas, live: BoardLive, now: number): (id: EntityId) => TaskFacts {
+export function factsOf(atlas: Atlas, live: BoardLive, now: number): FactOf {
   const at = liveAtlas(atlas, live), tasks = live.projection?.groups.main.tasks ?? {};
   const column = new Map(columnsOf(atlas, live, now).flatMap(lane => COLUMNS.flatMap(c => lane.columns[c].map(card => [card.task, c] as const))));
   return id => {
@@ -285,7 +307,8 @@ export function factsOf(atlas: Atlas, live: BoardLive, now: number): (id: Entity
     // A task may be newer than the bundle.
     const work: Work | undefined = t?.work ?? (x && (x.closed ? 'COMPLETE' : inProgress(x) ? 'IN PROGRESS' : 'PLANNED'));
     const standing = BY_COLUMN[column.get(id) ?? 'start'] ?? (work ? BY_WORK[work] ?? (batches > 0 ? 'late' : 'fresh') : 'unknown');
-    return { title: t?.title ?? id, number: numberOf(atlas, project, id), standing, batches };
+    const closedAt = closingRecord(atlas, id)?.addedAt;
+    return { title: t?.title ?? id, number: numberOf(atlas, project, id), standing, batches, ...(closedAt ? { closedAt } : {}) };
   };
 }
 
@@ -297,14 +320,15 @@ export interface Row extends TaskFacts {
   amount: Amount;
   /** Minutes. */
   active: number;
+  head: Head;
 }
 /** The tasks with something used in what is chosen, by the table's order; `state` is not looked at. */
-export function rowsOf(tally: Tally, entries: readonly Entry[], { unit, sort }: View, factOf: (id: EntityId) => TaskFacts): Row[] {
-  const minutes = new Map(tally.report.tasks.map(t => [t.task, t.active])), projects = projectsOf(tally), accounts = new Map<string, Set<string>>();
+export function rowsOf(tally: Tally, entries: readonly Entry[], { unit, sort }: View, factOf: FactOf): Row[] {
+  const known = new Map(tally.report.tasks.map(t => [t.task, t])), projects = projectsOf(tally), accounts = new Map<string, Set<string>>();
   for (const { task, account } of tally.report.sessions) if (task) accounts.set(task, (accounts.get(task) ?? new Set()).add(account));
   const rows = [...sumBy(entries, e => e.session.task ?? undefined)].map(([task, sum]): Row => ({
     ...factOf(task), task, project: task.split('/')[0], accounts: [...accounts.get(task)!].sort(),
-    amount: amountOf(tally, sum, unit)!, active: minutes.get(task) ?? 0,
+    amount: amountOf(tally, sum, unit)!, active: known.get(task)?.active ?? 0, head: headIn(tally, known.get(task)),
   }));
   const share = ({ amount: a }: Row) => (a.total > 0 ? a.agents / a.total : -1), text = (a: string, b: string) => a.localeCompare(b, 'zh');
   const by: Record<SortKey, (a: Row, b: Row) => number> = {
@@ -314,6 +338,10 @@ export function rowsOf(tally: Tally, entries: readonly Entry[], { unit, sort }: 
   };
   return rows.sort((a, b) => (sort.desc ? -1 : 1) * by[sort.key](a, b) || b.amount.total - a.amount.total || (a.task < b.task ? -1 : 1));
 }
+export const headIn = (tally: Tally, task: UsageReport['tasks'][number] | undefined): Head => (task ? headOf(tally, task) : { lead: false, cut: false, whole: false });
+export const HALF = '从半路算起';
+/** Whether something of it was used that is not among its figures. */
+export const isHalf = ({ lead, cut }: Head): boolean => lead || cut;
 export const inState = (rows: readonly Row[], state: StateFilter): Row[] => rows.filter(r => state === 'all' || (r.standing === 'done') === (state === 'done'));
 export const hoursText = (minutes: number): string => (minutes / 60).toFixed(1);
 
@@ -329,9 +357,11 @@ export function tableText(tally: Tally, rows: readonly Row[], view: View, nameOf
   return `最多的是“${plainTitle(by[0].title)}”，${amountText(by[0].amount, view.unit)}${ten}。`;
 }
 /** What is below it: how its columns are counted, and the states that need a word. */
-export function tableNotes(rows: readonly Row[], { range, account, unit }: View): string[] {
-  const has = (s: Standing) => rows.some(r => r.standing === s);
+export function tableNotes(tally: Tally, rows: readonly Row[], { range, account, unit }: View): string[] {
+  const has = (s: Standing) => rows.some(r => r.standing === s), [half, lead, cut] = [isHalf, (h: Head) => h.lead, (h: Head) => h.cut].map(of => rows.filter(r => of(r.head)).length);
+  const kinds = [lead > 0 && `${lead} 个先在项目会话里做了一段，那一段算在项目会话里`, cut > 0 && `${cut} 个的会话开在 ${time(tally.from)} 以前，那以前的没有算`];
   return [
+    ...(half > 0 ? [`“${HALF}”的 ${half} 个：${kinds.filter(Boolean).join('；')}。`] : []),
     '活动小时：一个任务各会话的请求按时刻排，隔 10 分钟以上的空当按 10 分钟算。',
     ...(range !== 'all' || account ? ['批数与活动小时是整个任务的，不随时间与账号变。'] : []),
     ...(unit === 'week' ? ['100% 是一个号一周的全部额度。'] : []),
@@ -357,6 +387,11 @@ export function detailText(tally: Tally, task: EntityId, { entries, first, last 
   const cost = amountOf(tally, sumOf(entries), 'cost'), agents = cost && shareText(cost.agents, cost.total);
   const minutes = tally.report.tasks.find(t => t.task === task)?.active ?? 0;
   return `${time(first)} 至 ${time(last)}，活动 ${hoursText(minutes)} 小时。${agents ? `子代理用掉 ${agents}。` : ''}`;
+}
+/** Why its figures are not all of it, where they are not. */
+export function headText(tally: Tally, task: EntityId): string {
+  const { lead, cut } = headIn(tally, tally.report.tasks.find(t => t.task === task));
+  return [lead && '开工早于它自己的第一个会话：先在项目会话里做了一段，那一段算在项目会话里。', cut && `它的会话开在 ${time(tally.from)} 以前，那以前的没有算。`].filter(Boolean).join('');
 }
 /** The four cells of a task: in every unit, and the requests. */
 export function detailTiles(tally: Tally, d: Detail, nameOf: NameOf): Tile[] {
@@ -390,26 +425,26 @@ export function modelsText({ models }: Detail): string {
 }
 
 const WORK: Readonly<Record<UsageSession['work'], string>> = { main: '', proof: '证明', research: '立项研究' };
+const workText = ({ task, work, stage }: UsageSession): string => WORK[work] || (task === null ? `项目会话${stage ? ` ${stage}` : ''}` : '');
 export interface SessionLine { key: string; name: string; /** What else it was. */ note: string; account: string; when: string; value: string }
 /** Its sessions by when they began; without a title, for the report has none. */
 export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf): SessionLine[] => {
   const sums = sumBy(d.entries, e => e.session);
   return d.sessions.map((s, i) => ({
-    key: `${i}`, name: `第 ${i + 1} 个`, note: [WORK[s.work], s.listed && '标题认不出，照对照表认的'].filter(Boolean).join('；'), account: nameOf(s.account),
+    key: `${i}`, name: `第 ${i + 1} 个`, note: [workText(s), s.listed && '标题认不出，照对照表认的'].filter(Boolean).join('；'), account: nameOf(s.account),
     when: time(s.first) === time(s.last) ? time(s.first) : `${time(s.first)} 至 ${time(s.last)}`, value: amountText(amountOf(tally, sums.get(s), unit), unit),
   }));
 };
 /** What a column of the course says: 12-24 08:00. */
-export function readCell(tally: Tally, cell: Cell, a: Amount | undefined, unit: Unit): Reading {
-  const hourly = cell.to - cell.from === 1, end = cell.to === tally.dayAt.length;
-  return {
-    title: `${hourly ? `${time(tally.from + cell.from * HOUR)} 起一小时` : cell.day.slice(5)}${end ? `，到 ${clock(tally.report.at)} 为止` : ''}`,
-    lines: [
-      { key: 'all', label: '合计', value: amountText(a, unit) },
-      ...(a ? [{ key: 'main', label: '主会话', value: valueText(a.main, unit), tone: 'main' as const }, { key: 'agents', label: '子代理', value: valueText(a.agents, unit), tone: 'agents' as const }] : []),
-    ],
-  };
+export const readCell = (tally: Tally, cell: Cell, a: Amount | undefined, unit: Unit): Reading =>
+  ({ title: cellTitle(tally, cell), lines: [{ key: 'all', label: '合计', value: amountText(a, unit) }, ...splitLines(a, unit)] });
+export function cellTitle(tally: Tally, { from, to, day }: Cell): string {
+  const at = (hour: number) => time(tally.from + hour * HOUR), late = tally.dayAt.indexOf(day) < from;
+  return `${to - from === 1 ? `${at(from)} 起一小时` : `${day.slice(5)}${late ? `，从 ${at(from).slice(-5)} 起` : ''}`}${to === tally.dayAt.length ? `，到 ${clock(tally.report.at)} 为止` : ''}`;
 }
+export const splitLines = (a: Amount | undefined, unit: Unit, project?: string): Line[] => (a && (a.total > 0 || unit === 'output') ? [
+  { key: 'main', label: '主会话', value: valueText(a.main, unit), tone: 'main', project }, { key: 'agents', label: '子代理', value: valueText(a.agents, unit), tone: 'agents', project },
+] : []);
 
 // --- what there is to know of the report --------------------------------------------------------
 
@@ -451,7 +486,7 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
   const worths = report.accounts.flatMap(a => worthOf(tally, a.name) ?? []), blind = report.accounts.filter(a => worthOf(tally, a.name) === undefined).map(a => nameOf(a.name));
   const [low, high] = [Math.min(...worths), Math.max(...worths)].map(v => valueText(v, 'cost'));
   const mixed = [...new Set(tally.entries.filter(e => e.before).map(e => e.session.project))];
-  const listed = report.sessions.filter(s => s.listed), listedCost = dollars(tally.entries.filter(e => e.session.listed).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
+  const bare = report.tasks.filter(t => t.batched === false).length, listed = report.sessions.filter(s => s.listed), listedCost = dollars(tally.entries.filter(e => e.session.listed).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
   return [
     { word: '时间', text: `从 ${time(report.from)} 起${report.upTo ? `，读到 ${time(report.upTo)}` : ''}，${time(report.at)} 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。` },
     {
@@ -476,6 +511,11 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
       word: '没有对上的',
       text: `${stray.sessions > 0 ? `${stray.sessions} 个会话没有对上任务或项目，一共 ${stray.cost > 0 ? valueText(stray.cost, 'cost') : '没有折算'}，不在上面任何一个数里。` : '会话都对上了任务或项目。'}${listed.length > 0 ? `另有 ${listed.length} 个会话的标题认不出，共 ${valueText(listedCost, 'cost')}，是照对照表认的，已经算在里面。` : ''}`,
     },
-    { word: 'Antigravity', text: `它的用量不在这里${report.antigravity === null ? '，这段时间也没有读到' : `：同一段时间有 ${valueText(report.antigravity, 'output')}输出 token，分不出是哪个项目的`}。` },
+    {
+      word: '按批、按阶段',
+      text: report.ledgerAt === null ? '台账这一次没有读到，所以各任务的批与阶段都没有。'
+        : `照台账写下的时刻切，写入常比实际晚几分钟，是约数。台账读到 ${time(report.ledgerAt)}。${bare > 0 ? `${bare} 个任务没有批次数据：台账里没有它们的批，例如接入台账以前做的，或还没有开批。` : ''}`,
+    },
+    { word: 'Antigravity', text: `它的用量不在这里${report.antigravity === null ? '，这段时间也没有读到' : `：同一段时间有 ${tokens(report.antigravity)}，分不出是哪个项目的`}。` },
   ];
 }

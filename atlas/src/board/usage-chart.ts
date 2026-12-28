@@ -36,6 +36,18 @@ export function barOf(f: Frame, cell: number, values: readonly number[]): Bar {
   return { parts, y };
 }
 
+/** All columns as one shape for each part of them, so that a line of many is a few paths. */
+export function rowOf(f: Frame, values: readonly (readonly number[])[]): string[] {
+  const parts: string[][] = [];
+  values.forEach((v, i) => barOf(f, i, v).parts.forEach((d, j) => (parts[j] ??= []).push(d)));
+  return parts.map(p => p.join(''));
+}
+/** Where an hour begins, or ends, among the columns. */
+export function placeOf(f: Frame, cells: readonly Cell[], hour: number): number {
+  const i = Math.max(0, cells.findIndex(c => hour <= c.to)), { from, to } = cells[i];
+  return f.left + (i + (hour - from) / (to - from)) * pitchOf(f);
+}
+
 /** Clean steps of a scale, about three of them; 0 is the base line and has none. */
 export function ticksOf(max: number): number[] {
   if (!(max > 0)) return [];
@@ -73,7 +85,7 @@ export function capsOf(f: Frame, values: readonly number[], unit: Unit): (Label 
 /** The room that the figures of a scale take. */
 export const leftFor = (ticks: readonly { text: string }[]): number => (ticks.length > 0 ? Math.ceil(Math.max(...ticks.map(t => widthOf(t.text)))) + 8 : 0);
 /** Around `x`, but not over an edge; `from`: the left one, which for a figure beside those of the scale is their right. */
-function inside({ width }: Frame, x: number, text: string, from = 0): Label {
+function inside({ width }: Pick<Frame, 'width'>, x: number, text: string, from = 0): Label {
   const half = widthOf(text) / 2;
   return x - half < from ? { x: from, text, at: 'start' } : x + half > width ? { x: width, text, at: 'end' } : { x, text, at: 'middle' };
 }
@@ -93,4 +105,16 @@ export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: numb
     if (!begins.includes(i) && Number(clock.slice(0, 2)) % every === 0) put(i, clock);
   });
   return { lines: begins.filter(i => i > 0).map(i => f.left + i * pitch), labels: labels.sort((a, b) => startOf(a) - startOf(b)) };
+}
+
+/** One axis from 0 on, on which each value has its place: the steps of the scale under it, and over it, one above the other, the words for two of them. */
+export interface Axis { at: (value: number) => number; ticks: Label[]; me: Label; median: Label }
+export function axisOf(width: number, values: readonly number[], me: number, median: number, unit: Unit): Axis {
+  // Room for half of a dot at both ends.
+  const edge = 8, max = Math.max(me, median, ...values) || 1, at = (v: number) => edge + (v / max) * (width - 2 * edge), ticks: Label[] = [];
+  for (const v of [0, ...ticksOf(max)]) {
+    const next = inside({ width }, at(v), v === 0 ? valueText(0, unit) : tickText(v, max, unit));
+    if (clear(next, ticks)) ticks.push(next);
+  }
+  return { at, ticks, me: inside({ width }, at(me), `这一个 ${valueText(me, unit)}`), median: inside({ width }, at(median), `中位数 ${valueText(median, unit)}`) };
 }

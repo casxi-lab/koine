@@ -11,6 +11,8 @@
 // - Before a project opened its first session for a task, its tasks were done in the project's own session. What that one used
 //   until then (`before`) is of both, so the shares of the two kinds of session leave it out. A project without such a
 //   session has no such part, and neither have the sessions that found a project.
+// - What a task used in each phase of its batches has no times (`steps`): it is of the whole task, or of an account's part of it.
+// - What a task takes is told by the tasks that the report has from their beginning (`headOf`), and by no others.
 
 import { HOUR } from './forecast.ts';
 
@@ -61,19 +63,22 @@ export interface UsageReport {
   antigravity: number | null;
 }
 
+/** What a session used in a part of its time. */
+export interface Used { session: UsageSession; cost: Pair; output: Pair }
 /** An hour of a session. */
-export interface Entry {
-  session: UsageSession;
+export interface Entry extends Used {
   hour: number;
   day: string;
   /** Of a project's session, when that project had none for a task yet. */
   before: boolean;
-  cost: Pair;
-  output: Pair;
 }
+/** A phase of a batch, the batch 0 before the first one was opened. */
+export interface Step extends Used { batch: number; phase: string }
 export interface Tally {
   report: UsageReport;
   from: number;
+  /** The hour from which on a project's own session is no longer `before`, of each project that has had one for a task. */
+  opened: ReadonlyMap<string, number>;
   /** The day of each hour from `from` to the report's own, which is not over. */
   dayAt: readonly string[];
   days: readonly string[];
@@ -87,15 +92,19 @@ export function tallyOf(report: UsageReport): Tally {
   const last = Math.max(0, Math.floor(hourOf(report.at)), ...report.sessions.map(s => s.hours.at(-1)?.[0] ?? 0));
   const dayAt = Array.from({ length: last + 1 }, (_, hour) => CALENDAR.format(from + hour * HOUR));
   // The hour in which the first one was opened counts as before it.
-  const opened = new Map(report.projects.map(p => [p.project, p.firstTask === null ? 0 : Math.ceil(hourOf(p.firstTask))]));
+  const opened = new Map(report.projects.flatMap(p => (p.firstTask === null ? [] : [[p.project, Math.ceil(hourOf(p.firstTask))] as const])));
   return {
-    report, from, dayAt, days: [...new Set(dayAt)],
+    report, from, opened, dayAt, days: [...new Set(dayAt)],
     entries: report.sessions.flatMap(session => session.hours.map(([hour, main, agents, mainOutput, agentsOutput]): Entry => ({
       session, hour, day: dayAt[hour], before: session.task === null && session.work !== 'research' && hour < (opened.get(session.project) ?? 0),
       cost: [main, agents], output: [mainOutput, agentsOutput],
     }))),
   };
 }
+
+/** What the sessions of a task used in each phase of its batches; nothing of those that the report has none of. */
+export const stepsOf = (sessions: readonly UsageSession[]): Step[] => sessions.flatMap(session =>
+  (session.steps ?? []).map(([batch, phase, main, agents, mainOutput, agentsOutput]): Step => ({ session, batch, phase, cost: [main, agents], output: [mainOutput, agentsOutput] })));
 
 // --- what is counted ----------------------------------------------------------------------------
 
@@ -129,13 +138,13 @@ export function daysIn(tally: Tally, range: Range): string[] {
 /** The cost of its main sessions and of their agents, then the output of both, of each account, in whole numbers. */
 export type Sum = Map<string, [number, number, number, number]>;
 
-export function sumOf(entries: Iterable<Entry>): Sum {
+export function sumOf(entries: Iterable<Used>): Sum {
   const sum: Sum = new Map();
   for (const e of entries) add(sum, e);
   return sum;
 }
 /** A sum for each key; what has none is left out. */
-export function sumBy<K>(entries: Iterable<Entry>, keyOf: (e: Entry) => K | undefined): Map<K, Sum> {
+export function sumBy<E extends Used, K>(entries: Iterable<E>, keyOf: (e: E) => K | undefined): Map<K, Sum> {
   const sums = new Map<K, Sum>();
   for (const e of entries) {
     const key = keyOf(e);
@@ -146,7 +155,7 @@ export function sumBy<K>(entries: Iterable<Entry>, keyOf: (e: Entry) => K | unde
   }
   return sums;
 }
-function add(sum: Sum, { session: { account }, cost, output }: Entry): void {
+function add(sum: Sum, { session: { account }, cost, output }: Used): void {
   let own = sum.get(account);
   if (!own) sum.set(account, (own = [0, 0, 0, 0]));
   own[0] += cost[0];
@@ -197,9 +206,10 @@ export const isTask = ({ session }: Entry): boolean => session.task !== null;
 export interface Totals {
   all?: Amount;
   tasks?: Amount;
-  /** Of the projects' own sessions, and what of it was used `before` (above), by which projects. */
+  /** Of the projects' own sessions, and what of it was used `before` (above), by which projects, and what after it. */
   leads?: Amount;
   before?: Amount;
+  later?: Amount;
   mixed: string[];
   /** The kinds of which something was used, but how much of the unit cannot be said: of the projects' own sessions, what was not `before`. */
   mute: ('tasks' | 'leads')[];
@@ -215,7 +225,7 @@ export function totalsOf(tally: Tally, entries: readonly Entry[], unit: Unit): T
   const later = of(e => !isTask(e) && !e.before), apart = (tasks?.total ?? 0) + (later?.total ?? 0);
   const mute = ([['tasks', tasks], ['leads', later]] as const).flatMap(([kind, a]) => (unit !== 'output' && a?.total === 0 ? [kind] : []));
   return {
-    all: of(() => true), tasks, leads, before, mixed: [...new Set(early.map(e => e.session.project))], mute,
+    all: of(() => true), tasks, leads, before, later, mixed: [...new Set(early.map(e => e.session.project))], mute,
     ...(apart > 0 && mute.length === 0 ? { share: (tasks?.total ?? 0) / apart } : {}),
     count: { tasks: new Set(entries.flatMap(e => e.session.task ?? [])).size, sessions: new Set(own.map(e => e.session)).size, projects: new Set(own.map(e => e.session.project)).size },
   };
@@ -280,17 +290,49 @@ export function detailOf({ entries }: Tally, sessions: readonly UsageSession[]):
   };
 }
 
-/** A column of a chart along the time: some hours, `to` excluded. */
-export interface Cell { from: number; to: number; day: string }
-/** The hours from the first to the last of `entries`, each its own cell or the days they are of. */
-export function cellsOf({ dayAt }: Tally, entries: readonly Entry[], by: 'hour' | 'day'): Cell[] {
-  const hours = entries.map(e => e.hour), from = Math.min(...hours), to = Math.max(...hours) + 1;
+/** Some hours, `to` excluded. */
+export interface Span { from: number; to: number }
+/** A column of a chart along the time. */
+export interface Cell extends Span { day: string }
+/** Each hour of a span its own cell, or the days they are of, of which the first and the last may not be whole. */
+export function cellsIn({ dayAt }: Tally, { from, to }: Span, by: 'hour' | 'day'): Cell[] {
   if (by === 'hour') return Array.from({ length: to - from }, (_, i) => ({ from: from + i, to: from + i + 1, day: dayAt[from + i] }));
-  return [...new Set(dayAt.slice(from, to))].map(day => ({ from: dayAt.indexOf(day), to: dayAt.lastIndexOf(day) + 1, day }));
+  return [...new Set(dayAt.slice(from, to))].map(day => ({ from: Math.max(from, dayAt.indexOf(day)), to: Math.min(to, dayAt.lastIndexOf(day) + 1), day }));
+}
+/** The hours from the first to the last of `entries`, or their whole days. */
+export function cellsOf(tally: Tally, entries: readonly Entry[], by: 'hour' | 'day'): Cell[] {
+  const { dayAt } = tally, hours = entries.map(e => e.hour), from = Math.min(...hours), last = Math.max(...hours);
+  return cellsIn(tally, by === 'hour' ? { from, to: last + 1 } : { from: dayAt.indexOf(dayAt[from]), to: dayAt.lastIndexOf(dayAt[last]) + 1 }, by);
 }
 /** What was used in each cell. */
 export function courseOf(tally: Tally, entries: readonly Entry[], cells: readonly Cell[], unit: Unit): (Amount | undefined)[] {
   const at = new Map(cells.flatMap((c, i) => Array.from({ length: c.to - c.from }, (_, h) => [c.from + h, i] as const)));
   const sums = sumBy(entries, e => at.get(e.hour));
   return cells.map((_, i) => amountOf(tally, sums.get(i), unit));
+}
+
+/** What a project's own sessions used in each cell, and what of it `before`. */
+export interface Lane { project: string; all: Amount; early?: Amount; cells: (Amount | undefined)[]; before: (Amount | undefined)[] }
+/** Of the projects whose own sessions are among `entries`, in the order of `projects`. */
+export function lanesOf(tally: Tally, entries: readonly Entry[], cells: readonly Cell[], unit: Unit, projects: readonly string[]): Lane[] {
+  return projects.flatMap((project): Lane[] => {
+    const own = entries.filter(e => !isTask(e) && e.session.project === project), before = own.filter(e => e.before), all = amountOf(tally, sumOf(own), unit);
+    return all ? [{ project, all, early: amountOf(tally, sumOf(before), unit), cells: courseOf(tally, own, cells, unit), before: courseOf(tally, before, cells, unit) }] : [];
+  });
+}
+
+/**
+ * Whether the report has a task from its beginning. `lead`: it was begun in the project's session, before it had one of its own; `cut`: its
+ * own began before the report does. `whole`: neither, and it is known when it was begun.
+ */
+export interface Head { lead: boolean; cut: boolean; whole: boolean }
+export function headOf({ from }: Tally, { first, started }: Pick<UsageReport['tasks'][number], 'first' | 'started'>): Head {
+  const at = Date.parse(first), lead = started !== null && Date.parse(started) < at, cut = at < from;
+  return { lead, cut, whole: started !== null && !lead && !cut };
+}
+
+/** The middle one, of an even number the mean of the two in the middle; undefined of none. */
+export function medianOf(values: readonly number[]): number | undefined {
+  const by = [...values].sort((a, b) => a - b), at = by.length / 2;
+  return by.length === 0 ? undefined : (by[Math.ceil(at) - 1] + by[Math.floor(at)]) / 2;
 }

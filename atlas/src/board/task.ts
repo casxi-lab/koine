@@ -326,7 +326,7 @@ function criteriaOfBatch(r: Reading): Progress['criteria'] {
 
 // --- the batch in flight ------------------------------------------------------------------------
 
-const PHASE_NAME: Readonly<Record<string, string>> = {
+export const PHASE_NAME: Readonly<Record<string, string>> = {
   opened: '开批', implementing: '实现', review: '审查', fixing: '改正', verifying: '核对', 'awaiting-owner': '等你批准', ready: '可以合并', recording: '写记录',
 };
 /** The phases a batch without a pull request of its own code does not have (metadata.md, 批内阶段). */

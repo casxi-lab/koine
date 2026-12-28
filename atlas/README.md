@@ -4925,7 +4925,7 @@ list), `tests/site/usage.test.ts` (their sentences and the chart, over a report 
 ### The page of what was used
 
 `/usage` (用量统计, koine/0.4/A03/T03) shows how much the session of each task and of each project used, by day, project, account and
-task. It reads `GET /api/usage`, the last report of [the tally on the Mac](deploy/README.md#what-each-task-has-used), only while it is open.
+task, of a task by batch and phase too, and of the projects' sessions by the hour. It reads `GET /api/usage`, the last report of [the tally on the Mac](deploy/README.md#what-each-task-has-used), only while it is open.
 How it is laid out, what is counted how, the parameters of its address and its tests are in
 [docs/design.md](docs/design.md#the-page-用量统计).
 

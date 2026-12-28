@@ -1,10 +1,11 @@
 // The sessions of 会话与用量 as a table, those that wait for the owner first: the project, the task, the account, the
-// session, what it does and for how long, whom it waits for, how far its task is by the ledger, and the way to the app. Where
+// session, what it does and for how long, whom it waits for, how far its task is by the ledger, and the ways to the app and to what it used. Where
 // the table has no room, below 1400 px, each is a block of its own. The sessions that lead a project stand below, once the reader asks for
 // them, and on a phone so do those that do not wait for the owner.
 
 import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { numberOf } from '@/board/board';
 import { statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
@@ -14,7 +15,7 @@ import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { useAtlas } from '@/data';
+import { usageHref, useAtlas } from '@/data';
 import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
@@ -74,7 +75,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
                 <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="step"><Place step={step} /></td>
-                <td className={cell} data-cell="app"><App row={r} short /></td>
+                <td className={cell}><div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span data-cell="app"><App row={r} short /></span><Used row={r} /></div></td>
               </tr>
             );
           })}
@@ -93,7 +94,7 @@ function Block({ row: r, step, now }: Shown) {
       {step && <div data-cell="step"><Place step={step} /></div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pointer-coarse:gap-y-3">
         <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span data-cell="account"><Names text={r.account} /></span></span>
-        <span data-cell="app"><App row={r} /></span>
+        <span className="flex items-center gap-3"><Used row={r} /><span data-cell="app"><App row={r} /></span></span>
       </div>
     </li>
   );
@@ -128,6 +129,14 @@ const Waits = ({ row: r }: { row: SessionRow }) => (r.who === 'you' ? (
 const Place = ({ step }: { step?: Step }) => (step ? (
   <span className="grid gap-0.5 pointer-coarse:gap-3.5"><span>{step.text}</span>{step.pulls.map(p => <PullChecks key={p.label} pull={p} />)}{step.unread && <span>PR：没有读数</span>}</span>
 ) : <span className="text-ink-3">—</span>);
+
+/** The way to what its task used, or its project's own sessions; none where it has neither. */
+function Used({ row: r }: { row: SessionRow }) {
+  const atlas = useAtlas(), to = r.task ? usageHref({ task: r.task }) : r.leads && r.project ? usageHref({ project: r.project }) : undefined;
+  if (!to) return null;
+  const whose = r.task ? (r.project ? `${projectLabel(r.project)} ${numberOf(atlas, r.project, r.task)}` : r.task) : `${projectLabel(r.project)} 的项目会话`;
+  return <Link to={to} aria-label={`用量：${whose}`} className={cn(HIT, 'whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')} data-cell="usage">用量</Link>;
+}
 
 const App = ({ row: r, short }: { row: SessionRow; short?: boolean }) => (r.href ? (
   <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>

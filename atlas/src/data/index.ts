@@ -15,7 +15,7 @@ export {
   useAtlas, useAtlasState, useBacklinks, useChildren, useDocText, useEdges, useEntity, useTimeline, useWhole,
   type Loadable,
 } from './hooks';
-export { encodeEntityPath, entityHref, entityIdFromSplat, parseLines, type HrefOptions } from './href';
+export { encodeEntityPath, entityHref, entityIdFromSplat, parseLines, usageHref, type HrefOptions } from './href';
 export type { LivePhase, LiveState } from './live';
 export { loadWhole, startLive, useLive, WithoutPart } from './live-site';
 export { useFilter, useUi, type UiState } from './store';

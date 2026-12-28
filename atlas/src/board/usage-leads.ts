@@ -1,0 +1,67 @@
+// What 用量统计 says of the projects' own sessions along the time (koine/0.4/A03/T03 D5): a line for each project, all on one scale, by the hour or by the
+// day, with the part pale that was used before the project had a session for a task, for in it is what those tasks used. The words
+// are those of ./usage-page.ts, the places ./usage-chart.ts. Pure.
+
+import { HOUR } from '../../shared/usage/forecast.ts';
+import { detailOf, isTask, type Amount, type Cell, type Detail, type Entry, type Lane, type Tally, type Unit } from '../../shared/usage/tally.ts';
+import {
+  amountText, cellTitle, EARLY, hoursText, led, mostOf, projectText, rangeText, shareText, splitLines, takes, time, valueText, whose, withoutOf, type Line, type NameOf, type Reading, type View,
+} from './usage-page.ts';
+
+/** By the hour where that can be seen, unless the address says otherwise; `why`: why it cannot. */
+export function stepOf({ days }: Tally, { range, step }: Pick<View, 'range' | 'step'>): { by: 'hour' | 'day'; why?: string } {
+  if (range === 'all' && days.length > 7) return { by: 'day', why: `“全部”有 ${days.length} 天，按小时画不下，只能按天；要按小时，上面的“时间”选近 7 天或某一天。` };
+  return { by: step ?? 'hour' };
+}
+export const leadsTitle = (lanes: readonly Lane[], { project }: View): string =>
+  (project ? `${projectText(project)} 的项目会话` : lanes.length > 0 ? `${lanes.length} 个项目的项目会话，按时间` : '项目会话，按时间');
+/** What there is to say of them: who has the most, how much of it was used while the tasks were done there too, and when it was the busiest after that. */
+export function leadsText(tally: Tally, lanes: readonly Lane[], cells: readonly Cell[], course: readonly (Amount | undefined)[], view: View, nameOf: NameOf, now: number): string {
+  const { unit, project } = view, sum = (of: (l: Lane) => number) => lanes.reduce((n, l) => n + of(l), 0), all = sum(l => l.all.total), early = sum(l => l.early?.total ?? 0);
+  if (lanes.length === 0) return `${whose(view, nameOf)}${led(rangeText(tally, view.range, now))}没有项目会话的用量。`;
+  const without = withoutOf(lanes.map(l => l.all), nameOf);
+  if (all === 0 && unit !== 'output') return `有用量，但${lanes.some(l => l.all.unread.length > 0) ? '没有读数' : '没有折算'}。`;
+  const most = mostOf(lanes, l => l.all.total), mixed = lanes.filter(l => (l.early?.total ?? 0) > 0), agents = shareText(sum(l => l.all.agents), all);
+  const later = course.map((a, i) => Math.max(0, (a?.total ?? 0) - sum(l => l.before[i]?.total ?? 0))), busy = mostOf(later.map((v, i) => ({ v, i })), x => x.v);
+  return [
+    most && `${projectText(most.project)} 最多，${takes(most.all.total, all)}`,
+    early > 0 && `画淡的一段（${valueText(early, unit)}，占其中${takes(early, all).slice(1)}）是${project ? '它' : mixed.length === 1 ? `${projectText(mixed[0].project)} ` : '各项目'}开出第一个任务会话之前用的，里面混有做任务的用量，有多少没有查到`,
+    busy && `${early > 0 ? '不算这一段，' : ''}最忙的${cells[busy.i].to - cells[busy.i].from === 1 ? `一个小时从 ${time(tally.from + cells[busy.i].from * HOUR)} 起` : `一天是 ${cells[busy.i].day.slice(5)}`}，${valueText(busy.v, unit)}`,
+    agents && `子代理用掉 ${agents}${without}`,
+  ].filter(Boolean).join('。') + '。';
+}
+/** What there is to know of a project's line: 子代理 64% · 还没有任务. */
+export function laneText(tally: Tally, entries: readonly Entry[], { project, all }: Lane): string {
+  const own = entries.filter(e => !isTask(e) && e.session.project === project), research = own.filter(e => e.session.work === 'research').length, agents = shareText(all.agents, all.total);
+  return [agents && `子代理 ${agents}`, !tally.opened.has(project) && '还没有任务', research > 0 && (research === own.length ? '立项研究' : '含立项研究')].filter(Boolean).join(' · ');
+}
+/** When a project opened its first session for a task: `hour` is where the pale part ends. undefined where that is not within what is shown. */
+export function openedAt(tally: Tally, project: string, cells: readonly Cell[]): { hour: number; at: string } | undefined {
+  const hour = tally.opened.get(project), at = tally.report.projects.find(p => p.project === project)?.firstTask;
+  return hour !== undefined && at && hour > cells[0].from && hour <= cells.at(-1)!.to ? { hour, at: time(at) } : undefined;
+}
+/** What all the lines say of one column. */
+export function readLanes(tally: Tally, cell: Cell, i: number, lanes: readonly Lane[], course: readonly (Amount | undefined)[], unit: Unit): Reading {
+  const early = lanes.reduce((n, l) => n + (l.before[i]?.total ?? 0), 0), one = lanes.length === 1 ? lanes[0].project : undefined;
+  return {
+    title: cellTitle(tally, cell),
+    lines: [
+      { key: 'all', label: '合计', value: amountText(course[i], unit) },
+      ...(early > 0 ? [{ key: 'before', label: EARLY, value: valueText(early, unit) }] : []),
+      ...(one ? [] : lanes.flatMap(({ project, cells }): Line[] => (cells[i] ? [{ key: project, label: projectText(project), value: amountText(cells[i], unit), project }] : []))),
+      ...splitLines(course[i], unit, one),
+    ],
+  };
+}
+/** What a project's own sessions used in all, whatever time and account are chosen. */
+export function wholeProject(tally: Tally, project: string): Detail | undefined {
+  const own = tally.report.sessions.filter(s => s.project === project && s.task === null);
+  return own.length > 0 ? detailOf(tally, own) : undefined;
+}
+export function wholeText(tally: Tally, project: string, { sessions }: Detail, { range, account }: View): { title: string; text: string } {
+  const minutes = tally.report.projects.find(p => p.project === project)?.active ?? 0;
+  return {
+    title: `${projectText(project)} 的${sessions.length > 1 ? ` ${sessions.length} 个项目会话合起来` : '项目会话，整段的细账'}`,
+    text: `从 ${time(tally.from).slice(0, 5)} 起的全部${range !== 'all' || account ? '，不随时间与账号变' : ''}。活动 ${hoursText(minutes)} 小时，隔 10 分钟以上的空当按 10 分钟算。`,
+  };
+}

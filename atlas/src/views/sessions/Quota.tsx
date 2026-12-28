@@ -5,9 +5,10 @@
 // The rules and the sentences are src/board/usage.ts, the places src/board/quota-lanes.ts.
 
 import {
-  Check, ChevronDown, ChevronUp, Circle, CircleQuestionMark, OctagonAlert, RotateCw, TriangleAlert, Unplug, type LucideIcon,
+  ChartColumn, Check, ChevronDown, ChevronUp, Circle, CircleQuestionMark, OctagonAlert, RotateCw, TriangleAlert, Unplug, type LucideIcon,
 } from 'lucide-react';
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { Link } from 'react-router';
 import type { State } from '@shared/usage/forecast';
 import { daysOf, plotOf, roomLabel, xOf, type Plot } from '@/board/quota-lanes';
 import type { SessionsView } from '@/board/sessions';
@@ -17,7 +18,7 @@ import {
 } from '@/board/usage';
 import { Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
 import { useMediaQuery } from '@/lib/media';
@@ -41,7 +42,10 @@ export function Quota({ view, now, opened }: { view: SessionsView; now: number; 
   const says = [old ? '本周已用、何时重置' : '本周已用、何时重置、照现在的速度何时用完', ...(fresh ? [fresh] : []), ...(old ? ['采集程序还是旧的一版，不推算'] : [])];
   const props = { groups, now, old, opened };
   return (
-    <Section title="额度" id="quota" description={<span data-testid="quota-note">{says.join(' · ')}</span>}>
+    <Section
+      title="额度" id="quota" description={<span data-testid="quota-note">{says.join(' · ')}</span>}
+      actions={<Link to="/usage" aria-label="用量统计：每个任务用了多少" className={cn(buttonVariants({ size: 'sm' }), 'no-underline max-md:h-11')} data-testid="quota-usage"><ChartColumn aria-hidden />用量统计</Link>}
+    >
       <Card className="px-3.5 py-3 md:px-5 md:py-3.5">{wide ? <Wide {...props} /> : <Narrow {...props} />}</Card>
     </Section>
   );

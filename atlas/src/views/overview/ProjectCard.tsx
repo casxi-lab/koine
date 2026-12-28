@@ -1,9 +1,9 @@
 // Overview card of an active project: current version with phase and progress (ring, bar and counts), the tasks that are held
-// up, the next checkpoint or gate, the last change, and links to the plan, the status page, the progress board, the graph and
-// the timeline. Its tasks in hand are the rows of 现在在做的 above, and its counts those of the progress board (`lane`). On a
+// up, the next checkpoint or gate, the last change, and links to the plan, the status page, the progress board, the graph,
+// the timeline and what it used. Its tasks in hand are the rows of 现在在做的 above, and its counts those of the progress board (`lane`). On a
 // phone a card is its name, how far it is and what is held up, with all else behind a button.
 
-import { CalendarClock, ChevronDown, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
+import { CalendarClock, ChartColumn, ChevronDown, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
 import type { StatusCounts, Version } from '@shared/model';
@@ -17,7 +17,7 @@ import { ProjectStripe } from '@/components/ProjectBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref, type Atlas } from '@/data';
+import { entityHref, usageHref, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { useIsDesktop } from '@/lib/media';
@@ -57,10 +57,11 @@ function SubHead({ icon: Icon, label, count, critical }: { icon: typeof ListChec
   );
 }
 
-function FooterLink({ to, icon: Icon, children }: { to: string; icon: typeof FileText; children: React.ReactNode }) {
+function FooterLink({ to, icon: Icon, label, children }: { to: string; icon: typeof FileText; label?: string; children: React.ReactNode }) {
   return (
     <Link
       to={to}
+      aria-label={label}
       className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-[12px] text-ink-2 no-underline transition-colors hover:bg-wash hover:text-ink-1 max-md:min-h-11"
     >
       <Icon className="size-3.5 text-ink-3" aria-hidden />
@@ -224,6 +225,7 @@ export function ProjectCard({ summary: s, period, now, brief }: {
         <FooterLink to="/board" icon={SquareKanban}>看板</FooterLink>
         {v && <FooterLink to={graphHref({ versions: [v.id] })} icon={Network}>依赖图</FooterLink>}
         <FooterLink to={timelineHref({ preset: '7d', projects: [p.id] })} icon={CalendarClock}>时间线</FooterLink>
+        <FooterLink to={usageHref({ project: p.id })} icon={ChartColumn} label={`用量：${label}`}>用量</FooterLink>
       </div>}
     </Card>
   );

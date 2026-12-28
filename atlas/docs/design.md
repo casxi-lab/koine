@@ -145,7 +145,7 @@ static hosting without SPA fallback):
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary. The feed of a period that goes up to now also lists what the live channel brings before the bundle has it (events of the ledger, pull requests, checks), marked 实时; every number is of the bundle alone |
 | `/sessions` | 会话与用量: what the sessions ask of the owner in the app, each a way to its place on 待你决定; how long the weekly quotas of the Claude and the Antigravity accounts last, on one time axis; the Claude sessions on the Mac as a table, those that wait for the owner first, each with its task, how far that is and a link to the app; the heavy-job slots and the memory. All of now, from the live channel ([below](#the-page-会话与用量)) |
-| `/usage` | 用量统计: how much the session of each task and of each project used, in dollars by the price list, as a part of an account's week or in tokens, by day, project, account and task, with the figures of one task beside it; the filters, the order and the open task are in the address. All of now, from a report of the Mac's tally that only this page asks for ([below](#the-page-用量统计)) |
+| `/usage` | 用量统计: how much the session of each task and of each project used, in dollars by the price list, as a part of an account's week or in tokens, by day, project, account and task, with the figures of one task beside it, its batches and phases among them, and the projects' own sessions along the time by the hour or by the day; the filters, the order and the open task are in the address. All of now, from a report of the Mac's tally that only this page asks for ([below](#the-page-用量统计)) |
 | `/commands` | 命令: the owner answers the open questions, has a task started, a batch opened or a task closed, and takes a command back, each signed with a passkey and carried out by the Mac alone, a card for each with the parts of a decision's card (number, state, project label, day, tasks), its agents one line until it is opened; what became of the last ones; the registering of a passkey. While nobody could judge a command the page says why and nothing can be signed |
 | `/tasks`, `/adrs`, `/findings`, `/decisions/list`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its batch and what of the budget is used, whom it waits for, its review, whether it can be merged and what its merge makes effective ([below](#the-open-pull-requests)); those of forks apart, by number and counts alone. The merged ones are the list below. `/decisions/list` (决定清单) has the decisions of the bundle; it is reached from 待你决定 and from the registers of a project |
 | `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says which session works on it, where on its road from start to close it is ([below](#the-page-of-a-task)), how far its batch is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
@@ -205,31 +205,47 @@ are in the header.
   while there is nothing new. They are neither in the bundle nor in the live channel. The name of a task, how it stands and its batches
   come from the bundle and the live ledger by the functions of the board, the short name of an account from the topic `sessions`.
 - **Where what is.** `shared/usage/tally.ts` filters the report and adds it up, of numbers and times alone, so that another reader can use
-  it. `src/board/usage-page.ts` has every sentence, the rows of the table and the filters as the address has them,
+  it. `src/board/usage-page.ts` has the sentences, the rows of the table and the filters as the address has them,
+  `src/board/usage-steps.ts` those of the batches, the phases and what a task takes, `src/board/usage-leads.ts` those of the projects' own sessions along the time,
   `src/board/usage-chart.ts` the places of the columns, `src/views/usage/` draws them.
 - **What is counted how.** Money is whole ten-thousandths of a dollar until all is added. The report counts hours from a midnight in
   Los Angeles, and which day one is of is asked of the calendar: a day may have 23 or 25. A part of a week is an account's money by what a percent
   of its week is worth, always with 约; an account for which that is not known is named and not in the sum, and where it leaves nothing of one kind of session there are no shares. Until a project
   opened its first session for a task, its tasks were done in its own session: that part is drawn pale and is in no share. A
   project without such a session, and the sessions that found one, have no such part.
+- **By batch and by phase.** The report has of each task what it used between two times that the ledger was written, which is some
+  minutes after a phase began: so all of it is 约数. What was used from the opening of a batch to its first phase is of no phase that anybody could
+  name, and stands by itself, hatched, with its part of all. Above the table are the stages of all its tasks together (改正, 核对, 等你批准 and 可以合并 are
+  one), but not of a part of the time, for of a phase the report has no hours; beside a task are its batches and its phases. A task without them has one of three
+  reasons and no figures: the ledger was not read, its batches are not in the ledger, or none was opened yet.
+- **What a task takes** is the middle one of the tasks that were done in the time and that the report has whole, and is said of 5 or more; beside
+  a task, one axis has a dot for each such task of its project, from 3 on. Not whole, 从半路算起, is a task that its record says was begun before its own first session,
+  in that of the project, or whose first session began before the report does. Both count in the sums, and the page says which it is.
+- **The projects' own sessions along the time** are a line for each project, all on one scale, under one of them all, by the hour or by the
+  day (`step` in the address); more than 7 days of all the time are by the day alone, and the page says so. The main session stands at the base in a darker
+  step of the project's hue, its agents on it. Where a project opened its first session for a task there is an upright line, and what is before it
+  is pale; a project without one has neither. One slider lies over all the lines and reads them at once. Each line is a few paths, one for each colour, however many
+  its columns are, and what the pointer moves is drawn over them. With one project chosen the line is that one's, and below it are its figures of all the time and its sessions.
+- **The ways here** are links, on 总览 from the row of a task and from the card of a project, on 会话与用量 from the row of a session and from 额度,
+  and from the page of a task (`usageHref`, `src/data/href.ts`): to one task's figures, or to one project's. Those pages do not ask for the report.
 - **The charts** are drawn as SVG, without a library: a column a day for the sessions of the tasks and one for the projects',
   on the same scale, in the projects' colours; for a task a column an hour, or a day where the hours are too many, the main
   session in a strong step of the ink and its agents in a weaker one. Each column has its figure where all fit, else there is a scale and the
   highest has it; of many days some are named, the last one always. A chart is read with the pointer, a tap or ← and →, and is a slider whose value is
   the whole reading; 看数字 has the same as a table. A click on a day, or Enter, shows only that day.
 - **The address** has the time (`h24`, `d7`, or a day as its date), the project, the account's number, the unit, the state, the
-  order, by project or by account, and the open task; what it does not know counts as not chosen. A filter and an opened task are steps of
-  the browser's history, so that Back takes them back; an order is none.
+  order, by project or by account, by the hour or by the day, and the open task; what it does not know counts as not chosen. A filter and an opened task are steps of
+  the browser's history, so that Back takes them back; an order, a state and a step are none.
 - **What is not known is said, and is never 0.** Without a report the page says which it is: none yet, a server of an older version,
   a report of a newer form, an expired login, or no answer. A report stays while a later reading fails, with a line that says so
   and since when. A line also says when the last answer was a report an hour old, when the database of the usage stopped an hour or more before it, and when more than
   1 % of the money belongs to no task and no project; less stands in the foot. On a past day the page says that it has only what is now.
-- **Where there is less room.** Below 1400 px a task is a block of a few lines and its order a choice. Below 900 px the figures of a
-  project or an account go under a name that leaves them no room. On a phone those of one task fill the screen, and the two charts stand
+- **Where there is less room.** Below 1400 px a task is a block of a few lines and its order a choice. Where the block of the projects and the accounts is narrower than 30 letters'
+  heights (a container query: with larger letters sooner) the figures go under a name that leaves them no room, and the bar under both. On a phone those of one task fill the screen, and the two charts stand
   one under the other from 8 days on, as they do from 22 days on a desktop.
 
 Tests: `tests/shared/tally.test.ts` (the sums), `tests/site/usage-report.test.ts` (how a reading can end),
-`tests/site/usage-page.test.ts` (the address, the sentences, the places of the columns), all on the invented report of
+`tests/site/usage-page.test.ts` (the address, the sentences, the places of the columns), `tests/site/usage-steps.test.ts` (the batches, what a task takes, the projects' own sessions), all on the invented report of
 `tests/fixtures/usage/sample.ts`, and `e2e/usage.spec.ts` (the page at both sizes).
 
 ### The overview

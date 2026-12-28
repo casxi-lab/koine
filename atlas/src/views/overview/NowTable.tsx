@@ -1,5 +1,5 @@
 // 现在在做的 on the overview: a row for each task in hand, by project (src/board/now.ts; koine/0.4/A01/T03 D1), with the session
-// that works on it, where its batch is, its pull requests, whom it waits for and what comes next. A row that waits for the
+// that works on it, where its batch is, its pull requests, whom it waits for, what comes next, and the way to what it used. A row that waits for the
 // owner is tinted and leads to its place on 待你决定. From 1200 px a table; below it a block for each task, on a phone those
 // that wait for the owner first and the others behind one line. The projects with nothing in hand are one line below.
 
@@ -15,7 +15,7 @@ import { RichTitle } from '@/components/RichTitle';
 import { PhaseDot, SessionNote, StepBar, TaskNumber, Waits } from '@/components/TaskLine';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref, useAtlas } from '@/data';
+import { entityHref, usageHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
@@ -97,6 +97,10 @@ const Go = ({ row: { href, card } }: { row: NowRow }) => href && (
   <Link to={href} aria-label={`去看：${card.number}`} className={cn(buttonVariants({ size: 'sm' }), 'w-fit')} data-cell="go">去看</Link>
 );
 
+const Used = ({ row: { card } }: { row: NowRow }) => (
+  <Link to={usageHref({ task: card.task })} aria-label={`用量：${card.number}`} className={cn(HIT, 'whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')} data-cell="usage">用量</Link>
+);
+
 function Table({ rows, clock }: { rows: NowRow[]; clock: number }) {
   const head = 'border-b border-line bg-wash px-2.5 py-2 text-left text-[12px] font-medium text-ink-2 first:rounded-tl-xl first:pl-4 last:rounded-tr-xl';
   const cell = 'border-b border-line px-2.5 py-2.5 align-top group-last:border-0';
@@ -124,7 +128,9 @@ function Table({ rows, clock }: { rows: NowRow[]; clock: number }) {
               <td className={cell}>
                 <div className="flex min-w-0 flex-col items-start gap-1.5 text-[12px]">{r.card.waits && <Waits waits={r.card.waits} on={r.card.on} bare />}<Go row={r} /></div>
               </td>
-              <td className={cn(cell, 'text-[12px] leading-snug text-ink-1 [overflow-wrap:anywhere] group-last:rounded-br-xl')} data-cell="next">{r.next}</td>
+              <td className={cn(cell, 'text-[12px] leading-snug group-last:rounded-br-xl')}>
+                <div className="flex min-w-0 flex-col items-start gap-1.5"><span className="text-ink-1 [overflow-wrap:anywhere] empty:hidden" data-cell="next">{r.next}</span><Used row={r} /></div>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -141,7 +147,9 @@ function Block({ row: r, clock }: { row: NowRow; clock: number }) {
       <Place row={r} clock={clock} />
       <Pulls row={r} />
       {(r.card.waits || r.href) && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px]">{r.card.waits && <Waits waits={r.card.waits} on={r.card.on} />}<Go row={r} /></div>}
-      {r.next && <p className="text-[12px] text-ink-2 [overflow-wrap:anywhere]">下一步：<span className="text-ink-1" data-cell="next">{r.next}</span></p>}
+      <div className="flex min-w-0 items-baseline justify-between gap-3 text-[12px] text-ink-2">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{r.next && <>下一步：<span className="text-ink-1" data-cell="next">{r.next}</span></>}</span><Used row={r} />
+      </div>
       {r.card.session && <SessionNote line={r.card.session} phone className="text-[12px] text-ink-3" />}
     </li>
   );
