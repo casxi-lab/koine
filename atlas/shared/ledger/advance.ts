@@ -12,6 +12,7 @@ import {
   BATCH_KINDS, blocks, budgetText, budgetUsed, currentBatch, inFlightOf, keyText, READING, readBudget, recordsOf, REVIEW_PHASES, reviewLimit,
   type LedgerFacts, type NextResult, type PlanStage, type PlanTask, type Reading, type Step, type StepKind,
 } from './next.ts';
+import { ROLES, TIERS } from './kinds.ts';
 
 /** What can be done: to start the task, open its next batch, close it, write its stop record, or check the stage gate. */
 export type Action = 'start' | 'open-batch' | 'close' | 'write-stop' | 'gate';
@@ -141,11 +142,10 @@ const paths = (r: { path: string } | undefined): string[] => (r ? [r.path] : [])
 
 // --- the agents ---------------------------------------------------------------------------------
 
-export type Role = 'writers' | 'reviewers' | 'verifiers';
-export const ROLES: readonly Role[] = ['writers', 'reviewers', 'verifiers'];
+export { ROLES, TIERS };
+export type Role = (typeof ROLES)[number];
 export const ROLE_NAME: Readonly<Record<Role, string>> = { writers: '写作', reviewers: '复核', verifiers: '核对' };
-export type Tier = '轻' | '中' | '强';
-const TIERS: readonly Tier[] = ['轻', '中', '强'];
+export type Tier = (typeof TIERS)[number];
 
 /** How many agents of each role a batch gets, their tiers, and what each of the two is taken from. */
 export interface Crew {

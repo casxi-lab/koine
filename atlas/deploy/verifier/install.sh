@@ -2,7 +2,7 @@
 # Installs the verifier of the owner's commands (koine/0.4/A02/T00; deploy/README.md, The verifier) in /Library/casxi-verifier
 # and has launchd run it, or takes it away again.
 #
-#   sudo bash install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> [--token-file <file>]
+#   sudo bash install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> [--token-file <file>] [--ledger <socket>|none]
 #   sudo bash install.sh --remove
 #
 # --user: the system user it runs as, the ledger agent's; it is not made here. --node and --bundle: files that nobody but
@@ -10,6 +10,10 @@
 # address of the site's upload port. --token-file: the token of the commands, which is copied; without it the one from the
 # last time stays. Paths are absolute. It asks nobody anything. Run again, it replaces the program, the config and the job
 # and keeps what the verifier has written; an older bundle goes back the same way.
+#
+# --ledger: the ledger agent's socket for the verifier (`verifierSocket` in the agent's config). From then on what the owner
+# signs is written to the ledger, and whatever he signed before is void, for good: until it is given all of it is a trial.
+# Without the option it stays as it was the last time; `none` takes it away, and what is signed then waits.
 #
 # --remove takes the job, the program, the config, the token and the log. The passkeys, the commands that were signed and the
 # audit log stay once there are any: they say what was commanded, and which commands are used up.
@@ -62,6 +66,7 @@ fi
 missing=$(needs ../launchd/verifier.plist)
 [ -z "$missing" ] || nothing "$missing is missing"
 user='' NODE='' bundle='' server='' token=$BASE/secrets/commands-token
+ledger=$(sed -n 's/.*"ledger": "\([^"]*\)".*/\1/p' "$BASE/etc/config.json" 2> /dev/null)
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || nothing "$1 has no value"
   case $1 in
@@ -70,6 +75,7 @@ while [ $# -gt 0 ]; do
     --bundle) bundle=$2 ;;
     --server) server=$2 ;;
     --token-file) token=$2 ;;
+    --ledger) ledger=${2#none} ;;
     *) nothing "unknown option $1" ;;
   esac
   shift 2
@@ -85,6 +91,10 @@ NODE=$(realpath "$NODE")
 [[ $server =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] || nothing "--server: \"$server\" is no address"
 [ -f "$token" ] || nothing "there is no token: $token"
 [[ $(cat "$token") =~ ^[A-Za-z0-9_.~+/=-]{32,}$ ]] || nothing "$token does not hold one token of 32 characters or more"
+if [ -n "$ledger" ]; then
+  [[ $ledger =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -S "$ledger" ] || nothing "--ledger: \"$ledger\" is no socket: is the ledger agent running, with verifierSocket in its config?"
+  [ "$(stat -f '%u %Lp' "$(dirname "$ledger")")" = "$uid 700" ] || nothing "$(dirname "$ledger") is not $user's alone (0700)"
+fi
 # What Node loads is as much the program as Node is: a build that takes libraries from elsewhere than the system will not do.
 loads='process.report.excludeNetwork = true;
 const other = process.report.getReport().sharedObjects.filter(p => p !== process.execPath && !/^\/(usr\/lib|System)\//.test(p));
@@ -114,8 +124,9 @@ trap broken_off EXIT
 trap 'fail "stopped by a signal"' INT TERM HUP
 
 stop_job "$JOB" || fail "the job $JOB cannot be stopped"
-put_verifier "$BASE" "$JOB" "$user" "$bundle" "$server" "$token" "$PLIST"
+put_verifier "$BASE" "$JOB" "$user" "$bundle" "$server" "$token" "$PLIST" "$ledger"
 step "its passkeys, read as $user" as "$user" "$NODE" "$BASE/lib/verifier.mjs" --config "$BASE/etc/config.json" keys
 start_verifier "$BASE" "$JOB" "$PLIST"
 ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
+[ -z "$ledger" ] || last 0 '已装好，正在运行；签的命令写进台账'
 last 0 '已装好，正在运行'

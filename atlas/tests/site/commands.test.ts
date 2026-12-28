@@ -203,7 +203,7 @@ describe('what is said of a command', () => {
     wrong['no command'] = null;
     const texts = [...Object.entries(wrong).map(([what, v]) => [what, JSON.stringify(v)] as const), ['no JSON', '{'], ['other bytes of a good one', ` ${commandText(commandWith('answer'))}`]] as const;
     for (const [what, text] of texts) {
-      for (const status of [undefined, 'waiting', 'accepted', 'handed', 'withdrawn', 'voided', 'refused']) {
+      for (const status of [undefined, 'waiting', 'tried', 'accepted', 'handed', 'withdrawn', 'voided', 'refused']) {
         for (const reason of status === 'refused' ? REASONS : [undefined]) {
           const r = rowOf(text, { status, reason });
           expect([commandOfRow(r), commandTitle(commandOfRow(r))], what).toEqual([undefined, '命令']);
@@ -214,6 +214,16 @@ describe('what is said of a command', () => {
     }
     // And of every kind of the format there is a title.
     for (const { kind, action } of FORMS) expect(commandTitle({ ...commandWith(kind), body: { action } } as Command)).toMatch(/^[^\s]/);
+  });
+
+  it('a trial is said to be one, of each kind what it does not do; and nothing of it waits for the ledger or is in it', () => {
+    const said = ['advance', 'answer', 'withdraw'].map(kind => rowSaid(row(kind, { status: 'tried' })));
+    expect(new Set(said.map(s => s.word))).toEqual(new Set(['试签：签名有效，不进台账']));
+    expect(said.map(s => s.next!.split('。')[0])).toEqual(['不会交给执行者', '题面没有核对，也不算回答', '只撤掉试签的那一条']);
+    for (const s of said) expect(s.next).toMatch(/试签的全部作废。$/);
+    expect(rowSaid(row('advance', { status: 'voided', reason: 'trial' }))).toEqual({ tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' });
+    expect(rowSaid(row('advance', { status: 'voided', reason: 'key-revoked' })).word).toBe('作废：签它的通行密钥吊销了');
+    expect(rowSaid(row('answer', { status: 'refused', reason: 'trial' })).word).toBe('没有接受：签它的时候还是试签');
   });
 
   it('a changed question, another brief and another command are three things', () => {
@@ -233,14 +243,14 @@ describe('what is said of a command', () => {
     for (const own of [none, mine]) {
       expect(underWay(all('waiting'), own)).toEqual({ signed: new Set([step, answer, back]), unproven: none });
       for (const status of ['accepted', 'handed']) expect(underWay(all(status), own)).toEqual({ signed: new Set([step, answer]), unproven: none });
-      for (const status of ['refused', 'withdrawn', 'voided']) expect(underWay(all(status), own)).toEqual({ signed: none, unproven: none });
+      for (const status of ['refused', 'withdrawn', 'voided', 'tried']) expect(underWay(all(status), own)).toEqual({ signed: none, unproven: none });
     }
     expect(new Set(steps.map(stepAbout)).size).toBe(steps.length);
   });
 
   it('OD-D702: an answer can be taken back until the Mac has it, an advance until it is handed on', () => {
-    const can = (kind: string) => [undefined, 'waiting', 'accepted', 'handed', 'withdrawn', 'voided', 'refused'].filter(status => withdrawable(row(kind, { status })));
-    expect([can('answer'), can('advance'), can('withdraw')]).toEqual([[undefined], [undefined, 'waiting', 'accepted'], []]);
+    const can = (kind: string) => [undefined, 'waiting', 'tried', 'accepted', 'handed', 'withdrawn', 'voided', 'refused'].filter(status => withdrawable(row(kind, { status })));
+    expect([can('answer'), can('advance'), can('withdraw')]).toEqual([[undefined], [undefined, 'waiting', 'tried', 'accepted'], []]);
     expect(withdrawable({ number: 'x', digest: 'y', status: 'accepted' })).toBe(true); // the Mac's own, of a volume that was lost
     expect(rowSaid(row('answer', { status: 'accepted', answer: 'koine-20270115T083012Z' }))).toEqual({ tone: 'good', word: '已进台账，回答号 koine-20270115T083012Z', next: '已经算数，不能撤。要改，请让会话重新问。' });
     // The server alone has it: it does not say that it is accepted.

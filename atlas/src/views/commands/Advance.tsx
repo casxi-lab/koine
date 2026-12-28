@@ -8,9 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { ROLE_NAME, ROLES, type Crew, type Tier } from '@shared/ledger/advance';
+import { ROLE_NAME, ROLES, TIERS, type Crew } from '@shared/ledger/advance';
 
-const TIERS: Tier[] = ['轻', '中', '强'];
 const MOST = 9;
 
 function StepCard({ step: s, under, doubt, onAsk }: { step: AdvanceStep; under: UnderWay; doubt: ReadonlySet<string>; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {

@@ -417,8 +417,8 @@ class Robustness(LedgerCase):
                  "quote_bs": "\"\\/", "bidi": "\u202e\u200d", "bom": "\ufeffz"}
         texts += [("edge " + k, L.jcs({"k": v, "n": [1, -9007199254740991]})) for k, v in edges.items()]
         counts = {n: sum(1 for m, _ in texts if m == n) for n in sets}
-        self.assertEqual(counts, {"events.json": 76, "random.json": 400, "projection-edge.json": 42})
-        self.assertEqual(len(texts), 529)
+        self.assertEqual(counts, {"events.json": 85, "random.json": 400, "projection-edge.json": 54})
+        self.assertEqual(len(texts), 550)
         self.sql('CREATE TABLE {s}.bodies (k bigint PRIMARY KEY, body text COLLATE "C" NOT NULL)')
         with pg.admin() as conn:
             with conn.cursor() as cur:

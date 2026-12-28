@@ -107,11 +107,11 @@ function clientScript(dir: string) {
  */
 const PEER: PeerProcess = { started: () => 's', cwd: async () => '/w/worktrees/koine/0.3-x' };
 
-async function serve(readPeer: ReadPeer, owner = process.getuid!(), mode?: number) {
+async function serve(readPeer: ReadPeer, owner = process.getuid!(), mode?: number, peer: PeerProcess | null = PEER) {
   const dir = tmp();
   const sock = path.join(dir, 's');
   const seen: unknown[] = [];
-  servers.push(await listen({ path: sock, owner, readPeer, peer: PEER, mode, handle: async r => (seen.push(r), { ok: true, echo: r }) }));
+  servers.push(await listen({ path: sock, owner, readPeer, ...(peer ? { peer } : {}), mode, handle: async r => (seen.push(r), { ok: true, echo: r }) }));
   return { dir, sock, seen };
 }
 
@@ -207,8 +207,15 @@ describe('the socket serves only the owner (row 50)', () => {
     const { sock } = await serve(() => ({ uid: process.getuid!(), gid: 0, pid: 0 }));
     expect((await import('node:fs')).statSync(sock).mode & 0o777).toBe(0o660);
   });
-  it.skipIf(!built || process.env.LEDGER_PEER_SUDO !== '1')('a client running as nobody is refused for its uid (CI, sudo)', LIMIT, async () => {
-    const { dir, sock, seen } = await serve(loadPeercred(PEERCRED_PATH), process.getuid!(), 0o666);
+  it('the verifier\'s socket serves the agent\'s own user alone, and asks nothing of the process (koine/0.4/A02/T00, case 43)', LIMIT, async () => {
+    const mine = await serve(() => ({ uid: process.getuid!(), gid: 20, pid: 0 }), process.getuid!(), 0o600, null);
+    expect(await ask(mine.sock, { op: 'held' })).toMatchObject({ ok: true, echo: { op: 'held' } });
+    const other = await serve(() => ({ uid: 4242, gid: 20, pid: process.pid }), process.getuid!(), 0o600, null);
+    expect(await ask(other.sock, { op: 'held' })).toMatchObject({ ok: false, code: 'peer-uid' });
+    expect([mine.seen.length, other.seen, (await import('node:fs')).statSync(mine.sock).mode & 0o777]).toEqual([1, [], 0o600]);
+  });
+  it.skipIf(!built || process.env.LEDGER_PEER_SUDO !== '1').each([['sessions', PEER], ['verifier', null]])('a client running as nobody is refused for its uid on the socket for the %s (CI, sudo)', LIMIT, async (_, peer) => {
+    const { dir, sock, seen } = await serve(loadPeercred(PEERCRED_PATH), process.getuid!(), 0o666, peer);
     // nobody must reach the socket: the directory is opened to others, its parents are tmpdir()'s
     // (/tmp on CI). A socket nobody cannot reach fails as exit 3 with the error, not as a hang.
     chmodSync(dir, 0o755);

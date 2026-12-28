@@ -843,7 +843,7 @@ of these files of `deploy/`, each at its place; one that is missing makes a scri
 
 | Exit status | `isolation.sh`, last line `隔离实测：…` | `install.sh`, last line `装验签器：…` |
 |---|---|---|
-| 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`; with `--remove`, `已删除` |
+| 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`, and with a ledger `…；签的命令写进台账`; with `--remove`, `已删除` |
 | 1 | `没有挡住，或者没有测出来，…`: something was not refused, or the test does not show that it was | |
 | 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same |
 | 3 | `没有做成，没有结论，…`: it could not be carried out | `没有做成，原因见上一行。这次建的都已删除` |
@@ -867,6 +867,16 @@ stops. It also refuses a Node or a bundle that another than root could change, a
 the system. Run again, it replaces the program, the config and the job, and keeps `state/`; without `--token-file` the token
 stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
 command signed.
+
+**Whether it writes to the ledger** is one option of the installer, `--ledger <socket>`: the ledger agent's socket for the verifier,
+`verifierSocket` in the agent's config, in a directory that is the agent's user's, 0700 (`sudo install -d -o <user> -g <group> -m 0700
+<dir>`). Until it is given everything is a trial: what the owner signs is checked as ever and shown as `试签`, there is no way from the
+verifier to the ledger, and nothing waits for one. The first start with it, once a passkey is registered, notes the moment for good
+in `state/nonces.jsonl`: whatever was signed before it, and until half a minute after it, is void, also what the site has kept back.
+Later runs of the installer keep the socket; `--ledger none` takes it away, and then what the owner signs waits: it is no trial again.
+At its start the verifier compares its files with the ledger. Where the ledger holds a command of the owner's that they do not, they
+are an old copy, or another Mac's: it takes nothing and says `files-old`. The `state/` that goes with the ledger has to be put back;
+it is taken along when the verifier moves to another Mac.
 
 **The isolation test** (koine/0.4/A02/T00 D5) makes a verifier like the real one beside it, in `/Library/casxi-verifier-isolation`, for a
 system user of its own, `_casxiverifiertest`, with the owner in that user's group as he is in the agent's. A passkey made of

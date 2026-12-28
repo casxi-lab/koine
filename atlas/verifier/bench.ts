@@ -1,17 +1,19 @@
 // How long a command takes from the owner's click to its result on the page (koine/0.4/A02/T00 D3), on this machine:
 //
 //   npm run build
-//   npm run -s commands:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>]
+//   npm run -s commands:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]
 //
 // 1. The atlas server with --site (default dist/), a new ledger and the fixture bundle; the ledger has a batch that can be
-//    opened and questions that wait for an answer. Beside it a verifier with a registered passkey, which fetches from it as
-//    on the Mac (loop.ts). Its ledger is an object that takes everything: the real one comes with batch 3.
+//    opened and questions that wait for an answer. Beside it, as on the Mac, a ledger agent with its files and its second
+//    socket, and a verifier with a registered passkey, which fetches from the server (loop.ts) and writes through the agent.
 // 2. Headless Chromium opens /commands behind the login header, with that passkey on a virtual authenticator: what it takes
 //    a person to confirm with a face or a finger is not in the reading.
 // 3. --count commands (default 40), after the pauses of ledger/live-bench.ts from --seed: up to 4 seconds, and every 10th
 //    longer than the 25 seconds the server holds the verifier's request for. In turn a batch is opened, taken back, and two
-//    questions are answered.
+//    questions are answered. With --sessions <n> a session writes n events a minute through the same agent meanwhile.
 // 4. For each: from the click on 签名并发送 until the page shows its result, both noted by the page itself.
+//
+// At the end the ledger holds one signed event for each command, or it exits 1.
 //
 // Writes <dir>/commands-bench.json (each command's number, kind, result, start and difference in milliseconds; p50, p95 and
 // max, by nearest rank) and prints it without the commands; exits 1 when one has no result, another than it should have, or
@@ -30,29 +32,30 @@ import { chromium, type Page } from '@playwright/test';
 import { httpServer } from '../ledger/agent/server.ts';
 import { ATLAS, LIMIT, pauses, sleep, summary, TSX, upload } from '../ledger/live-bench.ts';
 import { secretFile, startLedgerServer, stopProcess } from '../ledger/local-server.ts';
-import type { Question } from '../shared/command/digest.ts';
 import { type Key, saveKeys } from './keys.ts';
 import { fetchCommands, serverOf } from './loop.ts';
 import { createLogs } from './state.ts';
-import { type Ledger, Verifier } from './verifier.ts';
+import { AgentRig } from './tests/agent.ts';
+import { writesLong } from './tests/rig.ts';
+import { Verifier } from './verifier.ts';
 
 const SPEC = fileURLToPath(new URL('../tests/fixtures/ledger/spec.json', import.meta.url));
 const MOST = 10_000;
 /** A task of the fixture bundle whose first batch is done, and the one before it. */
 const TASK = 'kalyx/0.2/F03/T01', BEFORE = 'kalyx/0.2/F03/T00';
 
-/** The events of a new ledger: that task between two batches, and `n` questions. The server does not check who signed them. */
-function events(n: number): Record<string, unknown>[] {
-  const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z'), sig = Buffer.alloc(64).toString('base64'), last = new Map<string, number>();
+/** The events of a new ledger: that task between two batches, and `n` questions; the verifier takes only a question that its agent has signed. */
+function events(n: number, sign: AgentRig['sign']): Record<string, unknown>[] {
+  const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z'), last = new Map<string, number>();
   const ev = (type: string, subject: string, payload: Record<string, unknown>) => ({ type, subject, payload });
   const confirm = (task: string, claim: string, values: Record<string, unknown> = {}) => ev('claim.confirm', task, { claim, record: `progress/history/kalyx/2026-11-12-${task.slice(-7).replace('/', '-').toLowerCase()}-${claim}.md`, values, commit: 'c'.repeat(40) });
   return [
     confirm(BEFORE, 'start'), confirm(BEFORE, 'checked', { criteria_checked: ['D1', 'D2'] }), confirm(BEFORE, 'close', { result: 'PASS' }), confirm(TASK, 'start'),
-    ...Array.from({ length: n }, (_, i) => ev('decision.open', `OD-K${600 + i}`, { question: `第 ${i + 1} 个问题？`, options: ['甲', '乙'], tasks: [], criteria: [], asked_by: 'bench' })),
+    ...Array.from({ length: n }, (_, i) => ev('decision.open', `OD-D${600 + i}`, { question: `第 ${i + 1} 个问题？`, options: ['甲', '乙'], tasks: [], criteria: [], asked_by: 'bench' })),
   ].map((e, i) => {
     const expect = last.get(e.subject) ?? 0;
     last.set(e.subject, i + 1);
-    return { ...e, id: `bench-${String(i + 1).padStart(6, '0')}-${e.type}`, project: 'kalyx', expect, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'bench' }, at, sig };
+    return sign({ ...e, id: `bench-${String(i + 1).padStart(6, '0')}-${e.type}`, project: e.type === 'decision.open' ? 'koine' : 'kalyx', expect, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'bench' }, at });
   });
 }
 
@@ -85,7 +88,7 @@ const OBSERVE = `(() => {
 interface Seen { number: string; start: number; end?: number; status?: string; said?: string }
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s commands:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>]`);
+  console.error(`${message}\nusage: npm run -s commands:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]`);
   process.exit(2);
 }
 
@@ -99,7 +102,7 @@ async function send(page: Page, count: number, seed: number): Promise<{ kind: st
     if (kind === 'advance') await page.locator(`[data-advance="${TASK}"]`).getByRole('button', { name: /^开第/ }).click({ timeout: LIMIT });
     else if (kind === 'withdraw') await page.locator(`[data-command="${batch}"]`).getByRole('button', { name: '撤销' }).click({ timeout: LIMIT });
     else {
-      const card = page.locator(`[data-question="OD-K${600 + asked++}"]`);
+      const card = page.locator(`[data-question="OD-D${600 + asked++}"]`);
       await card.getByRole('button', { name: '回答' }).click({ timeout: LIMIT });
       await card.getByRole('checkbox').first().check();
       await card.getByRole('button', { name: '看一遍再签' }).click();
@@ -114,12 +117,13 @@ async function send(page: Page, count: number, seed: number): Promise<{ kind: st
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' } } });
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, sessions: { type: 'string', default: '0' } } });
   if (!values.dir) usage('--dir is required');
   if (existsSync(values.dir) && readdirSync(values.dir).length > 0) usage(`${values.dir} is not empty`);
   const site = path.resolve(values.site ?? path.join(ATLAS, 'dist'));
   if (!existsSync(path.join(site, 'index.html'))) usage(`${site} holds no index.html: build the site first (npm run build)`);
-  const count = Number(values.count ?? 40), seed = Number(values.seed ?? 20270115);
+  const count = Number(values.count ?? 40), seed = Number(values.seed ?? 20270115), sessions = Number(values.sessions);
+  if (!(sessions >= 0)) usage('--sessions is a number of at least 0');
   if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(seed) || seed < 0) usage('--count is a positive integer, --seed an integer of at least 0');
   mkdirSync(values.dir, { recursive: true, mode: 0o700 });
   const dir = realpathSync(values.dir), state = path.join(dir, 'verifier');
@@ -135,23 +139,20 @@ async function main(): Promise<void> {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void end().then(() => process.exit(1)));
   try {
     await upload(server.upload, readFileSync(path.join(dir, 'upload-token'), 'utf8'), source, dir);
-    const stored = await httpServer(server.upload, server.ledgerToken, { timeoutMs: LIMIT }).post(events(Math.ceil(count / 2)));
+    const homelab = httpServer(server.upload, server.ledgerToken, { timeoutMs: LIMIT });
+    mkdirSync(path.join(dir, 'agent'), { mode: 0o700 });
+    const agent = await new AgentRig(homelab, path.join(dir, 'agent')).start();
+    ends.push(() => agent.close());
+    const stored = await homelab.post(events(Math.ceil(count / 2), e => agent.sign(e)));
     if (stored.status !== 200 || stored.results.some(r => r.status !== 201)) throw new Error(`the ledger did not take the events: ${JSON.stringify(stored).slice(0, 500)}`);
 
     const { origin, token } = server.commands!;
     const { key, credential } = passkey();
     createLogs(state);
     saveKeys(state, [key]);
-    const ledger: Ledger = {
-      async question(decision) {
-        const listed = (await (await fetch(`${server.pages}/api/commands`, { headers: { 'X-authentik-username': 'bench' } })).json()) as { questions: Question[] };
-        const q = listed.questions.find(x => x.decision === decision);
-        return q && { ...q, project: 'kalyx' };
-      },
-      write: async () => undefined,
-    };
+    writesLong(state);
     const config = { state, rpId: 'localhost', origins: [origin], enrolOrigin: origin, server: server.upload, tokenFile: secretFile(path.join(dir, 'verifier-token'), token) };
-    const verifier = new Verifier({ config, ledger });
+    const verifier = new Verifier({ config, ledger: agent.ledger({ log: line => console.error(`verifier: ${line}`) }) });
     const stop = new AbortController();
     const fetching = fetchCommands({ verifier, ...serverOf(config), log: line => console.error(`verifier: ${line}`) }, stop.signal);
     ends.push(async () => {
@@ -174,16 +175,24 @@ async function main(): Promise<void> {
     await page.locator('[data-question]').first().waitFor({ timeout: LIMIT });
     await page.evaluate(OBSERVE);
 
+    let written = 0, session = Promise.resolve();
+    const writing = sessions > 0 ? setInterval(() => {
+      session = session.then(() => agent.session('task.resume', 'koine/0.4/A02/T00', { basis: 'bench' })).then(a => void (a.ok && written++));
+    }, 60_000 / sessions) : undefined;
     const all = await send(page, count, seed);
+    clearInterval(writing);
+    await session;
+    await agent.agent.refresh();
+    const held = new Set(agent.signed().map(e => e.id)), absent = all.filter(({ seen }) => !held.has(seen?.number)).length;
     const commands = all.map(({ kind, seen }) => ({ kind, number: seen?.number, status: seen?.status, said: seen?.said, start: seen?.start, ms: seen?.end ? seen.end - seen.start : null }));
     const wrong = commands.filter(c => c.ms !== null && c.status !== 'accepted').length;
     const read = summary(commands);
     const report = {
-      count, seed, sent: commands.length, wrong, ...read, node: process.version, cpu: os.cpus()[0]?.model, cpus: os.cpus().length, load: os.loadavg().map(x => Math.round(x)), platform: `${os.platform()} ${os.release()}`,
+      count, seed, sent: commands.length, wrong, absent, sessions: written, ...read, node: process.version, cpu: os.cpus()[0]?.model, cpus: os.cpus().length, load: os.loadavg().map(x => Math.round(x)), platform: `${os.platform()} ${os.release()}`,
     };
     writeFileSync(path.join(dir, 'commands-bench.json'), `${JSON.stringify({ ...report, commands }, null, 2)}\n`);
     console.log(JSON.stringify(report));
-    if (commands.length < count || read.missing > 0 || wrong > 0 || read.p95 > MOST) process.exitCode = 1;
+    if (commands.length < count || read.missing > 0 || wrong > 0 || absent > 0 || read.p95 > MOST) process.exitCode = 1;
   } finally {
     await end();
   }

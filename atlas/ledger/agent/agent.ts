@@ -35,21 +35,38 @@
 // The source follows the channel (inventory row 90): on the socket a session gets `session`, or
 // `transcribed` for a `decision.answer` and for a `notice.ack` the sender transcribes; never
 // `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
-// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
+// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach. `signed`, the owner's own events, is for
+// the verifier alone, which has a socket of its own that only the agent's user can reach (`owner`; koine/0.4/A02/T00):
+//   { op: 'question', decision }          a decision as it was asked last, the agent's own signature found on it; or by
+//                                         which event it was answered
+//   { op: 'write', command, key, until }  the event of a signed command (shared/ledger/owner.ts), from its text and its
+//                                         passkey's name; nothing where it is there already
+//   { op: 'void', number, digest, key, until }  the event that a stored advance is void, its passkey revoked, where nothing
+//                                         else became of it yet
+//   { op: 'held', number }                the owner's commands that the ledger holds; with `number`, that one
+// Each but the first is answered with `held`: those commands, or the one it was about, and what became of each.
+// `busy` is no answer: ask again. What of a request may have been done by then (an event that was posted and got no
+// answer waits in the queue) the same request says the next time. `until` is a moment of the machine's own clock
+// (clock.ts): when it has passed, whoever asked no longer listens, and nothing is begun that nobody would hear of.
 
 import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
+import { CommandError, readCommand, type Command } from '../../shared/command/command.ts';
+import type { Question } from '../../shared/command/digest.ts';
+import { commandNumber } from '../../shared/command/numbers.ts';
 import { FactsIndexer, type FactsIndex, type IndexSource } from '../../shared/ledger/facts.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, ownerOf, type LedgerEvent, type OwnerCommand, type Projection } from '../../shared/ledger/projection.ts';
+import { ownerEvent, questionOf, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
-import { eventHash } from '../hash.ts';
+import { eventHash, sha256 } from '../hash.ts';
 import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
+import { machineMs } from './clock.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
-import { signEvent } from './sign.ts';
+import { signEvent, verifyEvent } from './sign.ts';
 import type { AgentStore, InternalWriter, ProjectState, QueueEntry, Rejection } from './store.ts';
 import { recognise } from './worktree.ts';
 
@@ -97,6 +114,8 @@ export interface AgentDeps {
   reread?(): Promise<string | undefined>;
   /** How long that is waited for, in ms (default REREAD_MS). */
   rereadMs?: number;
+  /** The machine's clock (default `machineMs`). */
+  machine?(): number;
 }
 
 /** Well under the time the writing tool gives an answer (write/client.ts), with the turns before it still to come. */
@@ -112,12 +131,22 @@ export interface Draft { type: string; subject: string; payload: Record<string, 
  * table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts).
  */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown; altered?: string[] }
+
+/** The project of a decision and how it stands: as it was asked last, or the id of the event that answered it (of a signed answer, its command's number). */
+export type OwnerQuestion = { project: string } & (Question | { answeredBy: string });
+/** A command that the ledger holds: `stands`, or what became of it. */
+export interface HeldCommand { number: string; digest: string; project: string; state: OwnerCommand['state'] }
+/** The answer to the verifier. `busy`: neither yes nor no, ask again; `altered`: the server gave back an event that is not as it was signed. */
+export type OwnerAnswer =
+  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[] }
+  | { ok: false; code: string; reason: string };
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
 
 const SESSION_SOURCES = new Set(['session', 'transcribed']);
+const VERIFIER_ACTOR: Actor = { session: 'project', label: 'verifier' };
 /**
  * The guards' refusals that rest on the plan or the records of koine's main (guards.ts: every answer of `PlanView` that a
  * session's event is judged on). The others rest on the ledger, the effectivity table, the mirror or the event itself.
@@ -156,6 +185,8 @@ export class Agent {
    * the server stored (`behind`). Kept in memory: an agent restarted while homelab does not answer does not know it.
    */
   private answered = 0;
+  /** The stored events that the owner's commands would rest on and that do not bear the agent's signature, as the server gave them. */
+  private readonly altered = new Set<string>();
 
   constructor(deps: AgentDeps) {
     this.d = deps;
@@ -263,6 +294,7 @@ export class Agent {
           ...(this.d.reconcileStatus ? { reconcile: this.d.reconcileStatus() } : {}),
           ...(this.d.importStatus ? { import: this.d.importStatus() } : {}),
           ...(this.d.inboundStatus ? { inbound: this.d.inboundStatus() } : {}),
+          ...(this.altered.size > 0 ? { altered: [...this.altered] } : {}),
         };
         break;
       default:
@@ -349,8 +381,30 @@ export class Agent {
       spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, () => ix.index()) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
       genesis: (p, f, k) => ix.genesis().get(p)?.get(`${f}\u0000${k}`)?.value,
-      mirrored: (p, c) => this.d.mirrored?.(p, c),
+      mirrored: (p, c) => this.d.mirrored?.(p, c), vouched: seq => this.vouched(seq), sha256,
     };
+  }
+
+  /**
+   * The event at a seq, where the agent finds its own signature on it (guards.ts, `vouched`): one that waits in its queue, or one
+   * the server gave back as it was. The signature is not of the seq, so an event that is there twice counts at its first.
+   */
+  private vouched(seq: number): LedgerEvent | undefined {
+    const mirror = this.d.store.mirror(), ev = mirror[seq - 1];
+    if (!ev) return this.queuedEvents()[seq - mirror.length - 1];
+    const dir = this.d.keys?.();
+    const key = dir instanceof Error ? undefined : dir && dir.ranges.length > 0 ? dir.keyFor(seq)?.public : createPublicKey(this.d.key);
+    let mine = false;
+    try {
+      mine = key !== undefined && mirror.findIndex(e => e.id === ev.id) === seq - 1 && verifyEvent(key, ev);
+    } catch {
+      // a signature of no such form
+    }
+    if (mine) return ev;
+    const what = `seq ${seq}, ${ev.type} ${ev.subject}`;
+    if (!this.altered.has(what)) this.d.log?.(`ledger agent: ALARM: ${JSON.stringify(what)} does not bear the agent's signature as the server gave it: nothing of the owner's rests on it`);
+    this.altered.add(what);
+    return undefined;
   }
 
   /**
@@ -381,6 +435,7 @@ export class Agent {
   private reject(project: string, ev: Record<string, unknown>, code: string, reason: string, writer?: InternalWriter): void {
     // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
     this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
+    if (ev.source === 'signed') return; // no session's: the verifier asks again, and it is judged anew then
     const r: Rejection = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now(), source: writer ?? 'session' };
     this.edit(project, s => s.rejections.push(r));
     if (writer === undefined) return;
@@ -477,9 +532,10 @@ export class Agent {
     return { status: 'stored', seq: r.seq!, hash: r.hash };
   }
 
-  private enqueue(project: string, entry: QueueEntry): void {
+  private enqueue(project: string, entry: QueueEntry): number {
     const order = this.nextOrder();
     this.edit(project, s => s.queue.push({ ...entry, order } as Entry));
+    return order;
   }
 
   /**
@@ -552,6 +608,7 @@ export class Agent {
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
     if (typeof source !== 'string') return source;
+    if (source === 'signed' && actor !== VERIFIER_ACTOR) return { code: 'source-not-allowed', reason: 'the owner\'s signed events come from the verifier alone' };
     // The reconciler gives the mode of the commit it reconciles (shadow or ledger), and the import's
     // replay `derived`; the importer's own events are `derived` (koine/0.3/A05/T02, from the table on
     // the commit's first parent); everyone else's follows the table on main.
@@ -589,7 +646,7 @@ export class Agent {
     const draft = d as unknown as Record<string, unknown>;
     const mirror = this.d.store.mirror();
     const sent = d.id === undefined ? undefined : mirror.find(e => e.id === d.id);
-    if (sent && sameDraft(sent, draft) && this.differing(project, sent, draft).length === 0) {
+    if (sent && sent.source !== 'signed' && sameDraft(sent, draft) && this.differing(project, sent, draft).length === 0) {
       return { code: 'id-stored', reason: `the ledger holds this draft already, under its id ${String(d.id)}, seq ${sent.seq}: it is written, do not send it again` };
     }
     if (why.code !== 'decision-exists') return why;
@@ -926,6 +983,87 @@ export class Agent {
   }
 
   // --- the agent's own sources ---------------------------------------------------------------
+
+  /** The verifier's requests (the head of this file), in turn with the sessions'. Only its own socket leads here (main.ts). */
+  owner(request: unknown): Promise<OwnerAnswer> {
+    return this.turn(async (): Promise<OwnerAnswer> => {
+      const no = (code: string, reason: string): OwnerAnswer => ({ ok: false, code, reason });
+      if (!isObj(request)) return no('bad-request', 'a request is a JSON object');
+      // Nothing is said of a ledger that may hold more than is seen here, or be about to: what waits goes first.
+      if (!(await this.sync())) return no('busy', 'homelab does not answer');
+      await this.flushSigned();
+      if (this.signedEntries().length > 0 || this.behind()) return no('busy', 'events wait for homelab');
+      if (this.d.keys?.() instanceof Error) return no('busy', 'the keys on koine\'s main cannot be read');
+      const { decisions } = this.stored().p.groups.main;
+      const commands = () => this.stored().p.groups.main.commands ?? {};
+      const held = (number: string) => (Object.hasOwn(commands(), number) ? commands()[number] : undefined);
+      const altered = (number: string, seq: number) => no('altered', `${number} (seq ${seq}) is not as the agent signed it`);
+      /** What the ledger holds of these, each found signed. One that only a withdrawal names is not in it. */
+      const say = (numbers: string[]): OwnerAnswer => {
+        const out: HeldCommand[] = [];
+        for (const number of numbers) {
+          const { seq = null, digest, project, state } = held(number) ?? {};
+          if (seq === null) continue;
+          if (!this.vouched(seq)) return altered(number, seq);
+          out.push({ number, digest: digest!, project: project!, state: state! });
+        }
+        return { ok: true, held: out };
+      };
+
+      /**
+       * Sign and post it, unless whoever asked has gone by now. It is on the disk before it is sent: an agent that is stopped
+       * in between says nothing of the command before it knows whether homelab has it.
+       */
+      const write = async (e: OwnerEvent): Promise<OwnerAnswer | undefined> => {
+        if (typeof request.until !== 'number' || (this.d.machine ?? machineMs)() >= request.until) return no('busy', 'the time of the request is over');
+        const ev = this.prepare(e.project, VERIFIER_ACTOR, e, this.d.now(), undefined, { source: 'signed' });
+        if (refused(ev)) return no(ev.code === 'key-not-in-use' ? 'busy' : ev.code, ev.reason);
+        const order = this.enqueue(e.project, { signed: true, event: ev });
+        const r = await this.post(ev);
+        if (r.status === 'unreachable') return no('busy', r.reason);
+        if (r.status === 'stored') this.keep(ev, r.seq, r.hash);
+        this.drop(e.project, order);
+        // 409: it was prepared on an older state than the server's.
+        if (r.status === 'refused') return no(r.code === 'server-409' ? 'busy' : r.code, r.reason);
+        return this.behind() ? no('busy', this.lacking()) : undefined;
+      };
+
+      switch (request.op) {
+        case 'question': {
+          const id = String(request.decision), project = ownerOf(this.d.spec, id);
+          const d = Object.hasOwn(decisions, id) ? decisions[id] : undefined, last = d && this.d.store.mirror()[d.seq - 1];
+          if (!d || !project || (d.state === 'open' && last!.type !== 'decision.open')) return { ok: true, question: null };
+          if (d.state !== 'open') return { ok: true, question: { project, answeredBy: String(last!.id) } };
+          const q = questionOf(this.vouched(d.seq));
+          return q ? { ok: true, question: { ...q, project } } : no('question-altered', `${id} (seq ${d.seq}) is not as the agent signed it`);
+        }
+        case 'write': {
+          let command: Command;
+          try {
+            command = readCommand(String(request.command));
+          } catch (e) {
+            if (e instanceof CommandError) return no('not-a-command', e.message);
+            throw e;
+          }
+          const digest = sha256(String(request.command)), number = commandNumber(command.at, digest), was = held(number);
+          if (was?.seq && was.digest === digest) return say([number]);
+          const { decision, command: taken } = command.target, d = decision !== undefined && Object.hasOwn(decisions, decision) ? decisions[decision] : undefined;
+          const project = decision !== undefined ? ownerOf(this.d.spec, decision) : taken !== undefined ? held(taken)?.project : undefined;
+          const earlier = d?.state === 'open' ? questionOf(this.vouched(d.seq))?.earlier : undefined;
+          return (await write(ownerEvent(command, { digest, key: String(request.key), project, earlier }))) ?? say([number]);
+        }
+        case 'void': {
+          const number = String(request.number), was = held(number);
+          if (!was?.seq || was.digest !== request.digest || was.kind !== 'advance' || was.state !== 'stands' || !this.vouched(was.seq)) return say([number]);
+          return (await write(voidEvent({ number, digest: was.digest, key: String(request.key), project: was.project }))) ?? say([number]);
+        }
+        case 'held':
+          return say(request.number === undefined ? Object.keys(commands()) : [String(request.number)]);
+        default:
+          return no('bad-request', `no operation ${String(request.op)}`);
+      }
+    });
+  }
 
   /** Events of the importer, reconciler or exporter, which run in the agent's process (no socket, no project recognition). */
   submitInternal(source: 'importer' | 'reconciler' | 'exporter', actor: Actor, drafts: (Draft & { project: string })[]): Promise<Outcome[]> {

@@ -292,8 +292,20 @@ describe('the agent\'s TMPDIR (H1) and state directory (verification r2, L3)', (
 });
 
 describe('the bundled agent (H1)', () => {
+  /** One request on a socket, and its answer. */
+  const asked = (sock: string, request: unknown) => new Promise<unknown>((resolve, reject) => {
+    const c = net.createConnection(sock);
+    let data = '';
+    c.setEncoding('utf8');
+    c.setTimeout(5000, () => c.destroy(new Error('no answer from the agent within 5 s')));
+    c.on('connect', () => c.write(`${JSON.stringify(request)}\n`));
+    c.on('data', x => (data += x));
+    c.on('end', () => resolve(JSON.parse(data)));
+    c.on('error', reject);
+  });
+
   /** Bundle the agent, write its secrets and config, start it; resolve once it listens or exits, or after 15 s ('no answer', killed). */
-  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number; cwdHelper?: string | null; stoppedInGit?: boolean }) {
+  async function start(o: { tmpMode: number; owner: number; configMode?: number; peercred?: string | null; stateMode?: number; cwdHelper?: string | null; stoppedInGit?: boolean; verifierMode?: number }) {
     const d = tmp();
     const bundle = path.join(d, 'ledger-agent.mjs');
     const out = execFileSync(process.execPath, [path.join(ATLAS, 'ledger', 'agent', 'bundle.mjs'), bundle], { encoding: 'utf8', cwd: ATLAS });
@@ -316,8 +328,14 @@ describe('the bundled agent (H1)', () => {
       mkdirSync(path.join(d, 'state'));
       chmodSync(path.join(d, 'state'), o.stateMode);
     }
+    const verifierSocket = path.join(d, 'verifier', 's');
+    if (o.verifierMode !== undefined) {
+      mkdirSync(path.dirname(verifierSocket));
+      chmodSync(path.dirname(verifierSocket), o.verifierMode);
+    }
     const config = path.join(d, 'config.json');
     writeFileSync(config, JSON.stringify({
+      ...(o.verifierMode === undefined ? {} : { verifierSocket }),
       socket: path.join(sockDir, 's'), owner: o.owner, worktrees: '/w/worktrees', server: 'http://127.0.0.1:9',
       tokenFile: secret('token', 't'.repeat(40)), keyFile: secret('key.pem', privateKey.export({ type: 'pkcs8', format: 'pem' }) as string),
       state: path.join(d, 'state'), koine: clone, ...(o.peercred === null ? {} : { peercred: o.peercred ?? PEERCRED_PATH }),
@@ -355,27 +373,30 @@ describe('the bundled agent (H1)', () => {
     const state = await ready;
     clearTimeout(timer);
     clearInterval(stop);
-    return { child, state, err: () => err, sock: path.join(sockDir, 's'), git: pids.map(pidOf) };
+    return { child, state, err: () => err, sock: path.join(sockDir, 's'), verifierSocket, git: pids.map(pidOf) };
   }
 
   it.skipIf(!built)('starts with only Node, itself and the native module, and refuses a peer that is not the owner', async () => {
     const a = await start({ tmpMode: 0o700, owner: process.getuid!() + 1 });
     try {
       expect(a.state, a.err()).toBe('listening');
-      const answer = await new Promise<string>((resolve, reject) => {
-        const c = net.createConnection(a.sock);
-        let data = '';
-        c.setEncoding('utf8');
-        c.setTimeout(5000, () => c.destroy(new Error('no answer from the agent within 5 s')));
-        c.on('connect', () => c.write(`${JSON.stringify({ op: 'status' })}\n`));
-        c.on('data', x => (data += x));
-        c.on('end', () => resolve(data));
-        c.on('error', reject);
-      });
-      expect(JSON.parse(answer)).toMatchObject({ ok: false, code: 'peer-uid', uid: process.getuid!() });
+      expect(await asked(a.sock, { op: 'status' })).toMatchObject({ ok: false, code: 'peer-uid', uid: process.getuid!() });
+      expect(existsSync(a.verifierSocket)).toBe(false);
     } finally {
       a.child.kill();
     }
+  }, 60000);
+  it.skipIf(!built)('with verifierSocket in its config, it answers its own user there and nobody else\'s requests; the directory is to be its own alone (koine/0.4/A02/T00)', async () => {
+    const a = await start({ tmpMode: 0o700, owner: process.getuid!() + 1, verifierMode: 0o700 });
+    try {
+      expect(a.state, a.err()).toBe('listening');
+      expect(await asked(a.verifierSocket, { op: 'held' })).toMatchObject({ ok: false, code: 'busy' }); // there is no homelab
+      expect(await asked(a.sock, { op: 'held' })).toMatchObject({ ok: false, code: 'peer-uid' });
+    } finally {
+      a.child.kill();
+    }
+    const open = await start({ tmpMode: 0o700, owner: process.getuid!(), verifierMode: 0o750 });
+    expect([open.state, open.err()]).toEqual([1, expect.stringMatching(/verifierSocket .* has mode 750, not 700/)]);
   }, 60000);
   it.skipIf(!built)('stopped while its git runs, it ends by the signal and leaves neither the git nor what that started (koine/0.4/A05/T01 D4; DD-531)', async () => {
     const a = await start({ tmpMode: 0o700, owner: process.getuid!(), stoppedInGit: true });

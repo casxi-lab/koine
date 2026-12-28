@@ -101,11 +101,11 @@ as() {
   "$NODE" -e "$AS" -- "$user" "$(id -u "$user")" "$(id -g "$user")" "$@"
 }
 
-# put_verifier <base> <label> <user> <bundle> <server> <token file> <plist>: the verifier's files. What it runs and reads
-# is root's, what it writes is its user's alone, and the directories above are root's: nobody else can rename one of them
-# and put another in its place.
+# put_verifier <base> <label> <user> <bundle> <server> <token file> <plist> [<the agent's socket>]: the verifier's files. What
+# it runs and reads is root's, what it writes is its user's alone, and the directories above are root's: nobody else can
+# rename one of them and put another in its place.
 put_verifier() {
-  local base=$1 label=$2 user=$3 bundle=$4 server=$5 token=$6 plist=$7 group why
+  local base=$1 label=$2 user=$3 bundle=$4 server=$5 token=$6 plist=$7 ledger=${8:-} group why
   group=$(id -g "$user")
   why=$(not_roots "$(dirname "$base")")
   [ -z "$why" ] || fail "$why"
@@ -115,7 +115,8 @@ put_verifier() {
   step "$base/state, secrets and log: $user's, 0700" install -d -o "$user" -g "$group" -m 0700 "$base/state" "$base/secrets" "$base/log"
   step "$base/lib/verifier.mjs, SHA-256 $(shasum -a 256 "$bundle" | cut -c1-64)" install -o root -g wheel -m 0644 "$bundle" "$base/lib/verifier.mjs"
   [ "$token" = "$base/secrets/commands-token" ] || step "$base/secrets/commands-token: $user's, 0600" install -o "$user" -g "$group" -m 0600 "$token" "$base/secrets/commands-token"
-  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"}\n' "$base" "$server" "$base" > "$base/etc/config.json" || fail "$base/etc/config.json cannot be written"
+  [ -z "$ledger" ] || ledger=", \"ledger\": \"$ledger\""
+  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"%s}\n' "$base" "$server" "$base" "$ledger" > "$base/etc/config.json" || fail "$base/etc/config.json cannot be written"
   sed -e "s|@LABEL@|$label|g; s|@USER@|$user|g; s|@NODE@|$NODE|g; s|@BASE@|$base|g" "$HERE/../launchd/verifier.plist" > "$plist" || fail "$plist cannot be written"
   step "$plist" plutil -lint "$plist"
 }

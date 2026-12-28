@@ -2,7 +2,8 @@
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
 //   for each change of its status, one when it takes the number of its answer, and one when the site has taken a
-//   result. What this file says is what holds.
+//   result; and one of the moment from which commands are written to the ledger, which voids all before it (a trial).
+//   What this file says is what holds.
 // - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
 //   line with a `key` is of a command that is used up.
 // Each line is written and fsync'd before anything is done on it, a change's audit line before its status: a
@@ -13,13 +14,14 @@
 // written, a file damaged before its last line (a torn last line is cut off: nothing was done on it), a file gone
 // while passkeys are registered, and a clock behind the audit's last moment, by which a command held back could
 // become young again. It never makes a missing file anew. Only the clock heals: by itself when it is right again,
-// or by the owner's word (`resumeClock`), when it was the audit's moment that was wrong.
+// or by the owner's word (`resumeClock`), when it was the audit's moment that was wrong. Files that are whole and older than
+// what the ledger holds stop it too (verifier.ts).
 
-import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, constants, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
+import { sha256 } from '../ledger/hash.ts';
 import type { Reason } from '../shared/command/reasons.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { KEYS, readKeys } from './keys.ts';
@@ -29,7 +31,7 @@ const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
 /** How far the clock may be behind the audit's last moment (design row 13). */
 export const CLOCK_SLACK = 30_000;
 
-export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'clock';
+export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'files-old' | 'clock';
 
 /** Why no command is taken. */
 export class Halt extends Error {
@@ -45,10 +47,11 @@ export class Locked extends Error {}
 
 /**
  * Of a signed command: `waiting` (its passkey and time hold; its object or the ledger is still to be asked),
- * `accepted` (an advance: queued), `handed` (to the executor; koine/0.4/A02/T01), `withdrawn`, `voided` (its key was
- * revoked before it was carried out), `refused`.
+ * `tried` (signed as it should be while nothing is written to the ledger: it goes no further), `accepted` (an advance: queued),
+ * `handed` (to the executor; koine/0.4/A02/T01), `withdrawn`, `voided` (its key was revoked before it was carried out, or it
+ * was only tried), `refused`.
  */
-export type Status = 'waiting' | 'accepted' | 'handed' | 'withdrawn' | 'voided' | 'refused';
+export type Status = 'waiting' | 'tried' | 'accepted' | 'handed' | 'withdrawn' | 'voided' | 'refused';
 
 /** The first line of a command, less its status. */
 export interface Signed {
@@ -74,9 +77,12 @@ export interface Entry extends Signed, Decision {
 }
 
 /** Whether a command of the owner's is still to be carried out: an answer is, once accepted, in the ledger. */
-export const pending = (e: Entry): boolean => e.status === 'waiting' || (e.status === 'accepted' && e.kind === 'advance');
+export const pending = (e: Entry): boolean => e.status === 'waiting' || ((e.status === 'accepted' || e.status === 'tried') && e.kind === 'advance');
 
-export const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
+/** Whether a withdrawal, with this result, takes back the command it names. */
+export const takesBack = (e: Entry, d: Decision): boolean => e.kind === 'withdraw' && (d.status === 'accepted' || d.status === 'tried');
+
+export { sha256 };
 
 /** Hold `file` until the process ends or `close()`: SQLite's lock, which the system lets go with the process, so none is left behind by a crash. */
 export function holdLock(file: string): { close(): void } {
@@ -122,6 +128,8 @@ export class State {
   private readonly withdrawals = new Set<string>();
   /** The numbers of answers the ledger was or is being asked to write, each with the digest of its command. */
   private readonly answers = new Map<string, string>();
+  /** Since when commands are written to the ledger; before that they are only tried. */
+  writes?: number;
   /** The audit's latest moment, since the owner last set it right. */
   latest?: number;
   private readonly o: StateOptions;
@@ -198,6 +206,11 @@ export class State {
 
   /** What a line of `nonces.jsonl` says, read back or just written. */
   private apply(l: Line): void {
+    if (l.writes === true) {
+      this.writes = Date.parse(l.at);
+      for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
+      return;
+    }
     const digest = String(l.digest);
     if (l.command !== undefined) {
       if (sha256(String(l.command)) !== digest || this.entries.has(digest)) throw new Error('not the first line of the command it holds');
@@ -218,7 +231,7 @@ export class State {
       return;
     }
     Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, delivered: false });
-    if (e.kind !== 'withdraw' || e.status !== 'accepted') return;
+    if (!takesBack(e, e)) return;
     const target = this.takenBackBy(e);
     this.withdrawals.add(e.object!);
     if (target) Object.assign(target, { status: 'withdrawn', delivered: false });
@@ -250,6 +263,12 @@ export class State {
   /** The owner's word that the clock is right and the audit's last moment was not: from here on it is measured from now. */
   resumeClock(): void {
     this.audit({ what: 'clock-resumed', was: new Date(this.latest!).toISOString() });
+  }
+
+  /** From now on commands are written to the ledger: all before it is void, by this one line. */
+  allowWrites(): void {
+    this.audit({ what: 'writes', void: [...this.entries.values()].filter(e => e.status === 'waiting' || e.status === 'tried').map(e => e.number) });
+    this.apply(this.write(0, { writes: true }));
   }
 
   audit(body: Record<string, unknown>): void {

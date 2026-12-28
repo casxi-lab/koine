@@ -64,6 +64,10 @@
 // koine's main moves or a pull request of koine's own closes without a merge. Both use a client of their own and hold
 // neither the sessions nor the rounds; what
 // goes wrong is in the answer to `status` (`inbound`).
+//
+// With `verifierSocket` in the config (koine/0.4/A02/T00), an absolute path in a directory that is the agent's alone (0700),
+// the verifier, which runs as the same user, hands over the owner's signed commands there (agent.ts `owner`). Without it
+// nothing of the owner's can be written.
 
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -111,6 +115,10 @@ async function main(): Promise<void> {
   const c = JSON.parse(readFileSync(configFile, 'utf8')) as Record<string, string | number>;
   checkTmpDir(process.env.TMPDIR);
   checkSocketDir(path.dirname(String(c.socket)));
+  if (c.verifierSocket !== undefined) {
+    if (typeof c.verifierSocket !== 'string' || !path.isAbsolute(c.verifierSocket)) throw new Error('the config names no absolute path for verifierSocket');
+    checkPrivateDir(path.dirname(c.verifierSocket), 'the directory of verifierSocket');
+  }
   const key = privateKey(readSecret(String(c.keyFile)));
   const token = readSecret(String(c.tokenFile));
   const server = httpServer(String(c.server), token);
@@ -246,7 +254,8 @@ async function main(): Promise<void> {
     }
   }
   await listen({ path: String(c.socket), owner: Number(c.owner), readPeer, peer, handle: (r, cwd) => agent.handle(r, cwd), log });
-  log(`ledger agent: listening on ${String(c.socket)} (koine main ${main.commit.slice(0, 8)})`);
+  if (c.verifierSocket !== undefined) await listen({ path: String(c.verifierSocket), owner: process.getuid!(), readPeer, handle: r => agent.owner(r), log, mode: 0o600 });
+  log(`ledger agent: listening on ${String(c.socket)}${c.verifierSocket === undefined ? '' : ` and, for the verifier, on ${String(c.verifierSocket)}`} (koine main ${main.commit.slice(0, 8)})`);
 }
 
 main().catch(e => {

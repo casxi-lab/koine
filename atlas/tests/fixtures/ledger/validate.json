@@ -768,6 +768,223 @@
     "status": 0
   },
   {
+    "name": "valid owner.command",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid owner.command",
+    "event": {
+      "id": "fixture-owner.command-cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1",
+        "void": "key-revoked"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid owner.command",
+    "event": {
+      "id": "cmd-20261205T040000Z-4be64ba2",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-4be64ba2",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "withdraw",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "wm8i24PcUc6h63_k78roxA",
+          "target": {
+            "command": "cmd-20261205T040000Z-88c8035d"
+          },
+          "body": {},
+          "object": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62"
+        },
+        "digest": "4be64ba298bee8645f5a886ea6f4fbabcce5b1f702b21e8a078b61f3b5f1c0ed",
+        "key": "k1"
+      },
+      "sig": "7WlpfCSsUwAhPtjLBOxZXTn0yjtcqQb84CQs9mUGjXna2B6ZStK9Un9oD50Ea/tQlbdRRK7PXcrku/VSaUFKZQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid decision.answer",
+    "event": {
+      "id": "cmd-20261205T040000Z-3a7d0903",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "先不开；自填：下周再说；前几轮：koine-20261204T0915Z",
+        "answered_by": "负责人",
+        "number": "koine-20261205T040000Z",
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "answer",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "DbUvQHbAglGEEq_T3TV24g",
+          "target": {
+            "decision": "OD-D236"
+          },
+          "body": {
+            "chosen": [
+              "先不开"
+            ],
+            "own": "下周再说"
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "3a7d09035d87d7582c8f5b9e909158038141d687c2807cd94f2f8ec074cd9be9",
+        "key": "k1"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid batch.open",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {
+          "writers": "强",
+          "reviewers": "强"
+        },
+        "command": "cmd-20261205T040000Z-88c8035d"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "valid decision.open",
+    "event": {
+      "id": "fixture-decision.open-OD-D237",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D237",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "再问一轮",
+        "options": [
+          "好"
+        ],
+        "tasks": [],
+        "criteria": [],
+        "asked_by": "calculator-12",
+        "earlier": [
+          "koine-20261204T0915Z",
+          "krepi-544"
+        ]
+      },
+      "sig": "K6QqKi0snSxaB9vLxLmnvvOKTONjjnwfJwJ9rSWXiPJ3q64naeeIKOzMvLDHKDFj2fdAdTcX9QZDf5/8Qmx3/A=="
+    },
+    "status": 0
+  },
+  {
     "name": "writer sends seq",
     "event": {
       "id": "fixture-batch.open-koine_0.3_A05_T00",
@@ -1172,7 +1389,7 @@
     "status": 400
   },
   {
-    "name": "source outside the five",
+    "name": "source outside the six",
     "event": {
       "id": "fixture-batch.open-koine_0.3_A05_T00",
       "type": "batch.open",
@@ -4421,6 +4638,692 @@
       "sig": "J/QoSOJNACsRW9/tyDhq0zkAh1EKs9Ny4iYxaj4sn9N3S15Dpojy0xr0ZOcZF5mdMLz6txQfISzLnSm5LfE7/g=="
     },
     "status": 400
+  },
+  {
+    "name": "owner.command of a session (the guard refuses it, not the form)",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "owner.command about a task",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "owner.command with its signature",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1",
+        "assertion": {}
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "owner.command without the key's name",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "owner.command void and with the command",
+    "event": {
+      "id": "cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "advance",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "5A3_8acet7r2XqSUlZd93Q",
+          "target": {
+            "task": "koine/0.3/A05/T00"
+          },
+          "body": {
+            "action": "open-batch",
+            "batch": 2,
+            "agents": {
+              "writers": 1,
+              "reviewers": 1,
+              "verifiers": 0
+            },
+            "tiers": {
+              "writers": "强",
+              "reviewers": "强"
+            },
+            "basis": {
+              "seq": 40,
+              "commit": "c0ffee0000000000000000000000000000000000"
+            }
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1",
+        "void": "key-revoked"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "owner.command void for another reason",
+    "event": {
+      "id": "fixture-owner.command-cmd-20261205T040000Z-88c8035d",
+      "type": "owner.command",
+      "project": "koine",
+      "subject": "cmd-20261205T040000Z-88c8035d",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "digest": "88c8035d954d255f4126789ad4a12231c240715b66543ab731b97c82ea568e62",
+        "key": "k1",
+        "void": "late"
+      },
+      "sig": "SmgksTGG+fsZu1AHoscoHberUtq72W7JIb6hUqn8AZwhDQqaJqTogPkHa7FJyOFvdpELuDinJW7mGGDP+r2REQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.answer signed, with a file",
+    "event": {
+      "id": "cmd-20261205T040000Z-3a7d0903",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "先不开；自填：下周再说；前几轮：koine-20261204T0915Z",
+        "answered_by": "负责人",
+        "number": "koine-20261205T040000Z",
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "answer",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "DbUvQHbAglGEEq_T3TV24g",
+          "target": {
+            "decision": "OD-D236"
+          },
+          "body": {
+            "chosen": [
+              "先不开"
+            ],
+            "own": "下周再说"
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "3a7d09035d87d7582c8f5b9e909158038141d687c2807cd94f2f8ec074cd9be9",
+        "key": "k1",
+        "file": "x.json"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.answer signed, its number to the minute",
+    "event": {
+      "id": "cmd-20261205T040000Z-3a7d0903",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "signed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "先不开；自填：下周再说；前几轮：koine-20261204T0915Z",
+        "answered_by": "负责人",
+        "number": "koine-20261205T0400Z",
+        "command": {
+          "format": "atlas-command/1",
+          "kind": "answer",
+          "at": "2026-12-05T04:00:00Z",
+          "nonce": "DbUvQHbAglGEEq_T3TV24g",
+          "target": {
+            "decision": "OD-D236"
+          },
+          "body": {
+            "chosen": [
+              "先不开"
+            ],
+            "own": "下周再说"
+          },
+          "object": "abababababababababababababababababababababababababababababababab"
+        },
+        "digest": "3a7d09035d87d7582c8f5b9e909158038141d687c2807cd94f2f8ec074cd9be9",
+        "key": "k1"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.answer of neither form",
+    "event": {
+      "id": "fixture-decision.answer-OD-D236",
+      "type": "decision.answer",
+      "project": "koine",
+      "subject": "OD-D236",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "transcribed",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "answer": "写作 1 + 复核 1",
+        "answered_by": "owner",
+        "sha256": "abababababababababababababababababababababababababababababababab"
+      },
+      "sig": "xmtPQNDoMuRqTECSFmkbQVnbuozDDZlhv2HRD362EC2HPEmh4pii/Wyvg2Yvo4WdAbtN36RniqKTbGD1peX6xw=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.open with no earlier round",
+    "event": {
+      "id": "fixture-decision.open-OD-D237",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D237",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "再问一轮",
+        "options": [
+          "好"
+        ],
+        "tasks": [],
+        "criteria": [],
+        "asked_by": "calculator-12",
+        "earlier": []
+      },
+      "sig": "K6QqKi0snSxaB9vLxLmnvvOKTONjjnwfJwJ9rSWXiPJ3q64naeeIKOzMvLDHKDFj2fdAdTcX9QZDf5/8Qmx3/A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "decision.open with an earlier round in words",
+    "event": {
+      "id": "fixture-decision.open-OD-D237",
+      "type": "decision.open",
+      "project": "koine",
+      "subject": "OD-D237",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "question": "再问一轮",
+        "options": [
+          "好"
+        ],
+        "tasks": [],
+        "criteria": [],
+        "asked_by": "calculator-12",
+        "earlier": [
+          "上一轮"
+        ]
+      },
+      "sig": "K6QqKi0snSxaB9vLxLmnvvOKTONjjnwfJwJ9rSWXiPJ3q64naeeIKOzMvLDHKDFj2fdAdTcX9QZDf5/8Qmx3/A=="
+    },
+    "status": 400
+  },
+  {
+    "name": "batch.open with one tier of three",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {
+          "verifiers": "中"
+        },
+        "command": "cmd-20261205T040000Z-88c8035d"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "batch.open with no tier (the guard refuses it, not the form)",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {},
+        "command": "cmd-20261205T040000Z-88c8035d"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "batch.open with a tier outside 档位",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {
+          "writers": "high"
+        },
+        "command": "cmd-20261205T040000Z-88c8035d"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "batch.open with the tier of another role",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {
+          "readers": "中"
+        },
+        "command": "cmd-20261205T040000Z-88c8035d"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "batch.open naming no command number",
+    "event": {
+      "id": "fixture-batch.open-koine_0.3_A05_T00",
+      "type": "batch.open",
+      "project": "koine",
+      "subject": "koine/0.3/A05/T00",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "batch": 2,
+        "criteria": [
+          "D3"
+        ],
+        "agents": {
+          "writers": 1,
+          "reviewers": 1,
+          "verifiers": 0
+        },
+        "tiers": {
+          "writers": "强",
+          "reviewers": "强"
+        },
+        "command": "cmd-1"
+      },
+      "sig": "hERP+hZa9kW5OSyXwEhTbNr8X1iy41102U/jrCk6/O4hpZgJU9tIJtjaD7SH+HPBqs9WZNXWBzI5zEWgQeZqgQ=="
+    },
+    "status": 400
+  },
+  {
+    "name": "finding.assign basis a signed answer of krepi",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krepi-20270115T083012Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.note basis a signed answer of kyto",
+    "event": {
+      "id": "fixture-finding.note-DD-205",
+      "type": "finding.note",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "text": "补的依据",
+        "basis": "kyto-20270115T083012Z"
+      },
+      "sig": "92yo266vDXCWmoI7znE+RHcTmF5PrdhUOuClDcQP+P9vHcYzaPaJM4IVnNFp8rZZbgsaN5uWnH0e6csggW0QHw=="
+    },
+    "status": 0
+  },
+  {
+    "name": "finding.assign basis a signed answer of krino",
+    "event": {
+      "id": "fixture-finding.assign-DD-205",
+      "type": "finding.assign",
+      "project": "koine",
+      "subject": "DD-205",
+      "expect": 0,
+      "mode": "ledger",
+      "source": "session",
+      "actor": {
+        "session": "project",
+        "label": "calculator-12"
+      },
+      "at": "2026-12-05T04:00:00Z",
+      "payload": {
+        "assignees": [
+          "koine/0.3/A05/T00"
+        ],
+        "basis": "krino-20270115T083012Z"
+      },
+      "sig": "ujPwDQeCaRVhI0kS5J0pwxg0l3/ApGc0ebHUBYjxnx8gZ4FoiIMhqR84AD2GMMLz0NTIGYaV94IqvjqR7uooMQ=="
+    },
+    "status": 0
   },
   {
     "name": "chain keys in a rebuild",

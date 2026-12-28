@@ -59,7 +59,10 @@ describe('enrol', () => {
     expect(code).toBe(0);
     expect(said.at(-1)).toBe(`registered as k1, fingerprint ${await fingerprint(r.passkey.spki)}`);
     expect(JSON.parse(keysOf(r)!)).toEqual({ keys: [{ name: 'k1', id: r.passkey.id, publicKey: r.passkey.cose.toString('base64url'), backupEligible: true, label: 'phone', added: new Date(r.now).toISOString() }] });
-    expect(await r.send(await r.command())).toMatchObject({ status: 'accepted' });
+    // What is signed until half a minute after commands are first written to the ledger is a trial's.
+    expect(await r.send(await r.command())).toMatchObject({ status: 'refused', reason: 'trial' });
+    r.now = Date.parse('2027-01-15T08:31:00Z');
+    expect(await r.send(await r.command({ at: '2027-01-15T08:31:00Z' }))).toMatchObject({ status: 'accepted' });
     const other = new Passkey();
     // As the page writes it, in fours; and as a person may type it.
     const inFours = (number: string, print: string) => ` ${number}  ${print.toUpperCase().match(/.{4}/g)!.join(' ')} `;

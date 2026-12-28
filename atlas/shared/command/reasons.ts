@@ -10,9 +10,9 @@ export const REASONS = [
   // when, and whether it was here before
   'expired', 'early', 'nonce-used', 'number-taken', 'replayed',
   // what it is about
-  'object-mismatch', 'question-unknown', 'question-answered', 'not-an-option', 'answer-number-taken',
+  'object-mismatch', 'question-unknown', 'question-altered', 'question-answered', 'not-an-option', 'answer-number-taken',
   'withdrawn', 'answer-stands', 'not-withdrawable', 'already-withdrawn', 'already-started',
-  // the ledger's guards
-  'ledger',
+  // the ledger's guards; and a command signed before anything could be written there
+  'ledger', 'trial',
 ] as const;
 export type Reason = (typeof REASONS)[number];

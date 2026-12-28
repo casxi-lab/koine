@@ -16,7 +16,7 @@ import { saveKeys } from '../keys.ts';
 import { type Append, holdLock, Locked, State } from '../state.ts';
 import { type Delivery, type Report, Unavailable } from '../verifier.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
-import { AT, BRIEF, removeDirs, Rig } from './rig.ts';
+import { AT, BRIEF, removeDirs, Rig, writesLong } from './rig.ts';
 
 const rigs: Rig[] = [];
 const rig = (...a: ConstructorParameters<typeof Rig>) => {
@@ -39,6 +39,8 @@ async function browserRig() {
   const r = rig(() => []);
   const { key } = await checkEnrolment({ text: browser.enrolment, random: browser.random, issued: r.now, now: r.now, keys: [], config: r.config });
   saveKeys(r.dir, [{ name: 'k1', ...key, label: 'browser', added: AT }]);
+  writesLong(r.dir);
+  r.start();
   return { r, delivery: (assertion: object): Delivery => ({ command: browser.command, assertion, brief }) };
 }
 
@@ -62,7 +64,7 @@ describe('a command the owner signed', () => {
     expect(await r.receive(d)).toEqual({ digest, number, status: 'accepted' });
     expect(r.ledger.written).toEqual([{ number, digest, key: 'k1', command: c }]);
     expect(r.last).toMatchObject({ what: 'arrival', at: '2027-01-15T08:30:14.000Z', number, command: d.command, assertion: d.assertion, key: 'k1', status: 'accepted' });
-    expect(r.lines('nonces')[0]).toMatchObject({ command: d.command, brief: BRIEF, status: 'waiting' });
+    expect(r.lines('nonces').find(l => l.command)).toMatchObject({ command: d.command, brief: BRIEF, status: 'waiting' });
     expect(await r.verifier.reports()).toEqual([{ digest, number, status: 'accepted' }]);
   });
   it('is taken from both origins, and with keys of clientDataJSON the browser adds', async () => {
@@ -284,20 +286,16 @@ describe('the same command again', () => {
     const r = rig();
     const [a, b] = [await r.answer(), await r.answer({ decision: 'OD-D998' })];
     const write = r.ledger.write.bind(r.ledger);
-    let answered = false;
-    r.ledger.write = async e => { // written, and the reply lost
-      await write(e);
-      if (!answered) throw new Unavailable();
-      return undefined;
+    r.ledger.write = async () => {
+      throw new Unavailable();
     };
     expect(await r.send(a)).toMatchObject({ status: 'waiting' });
-    await refuses(r, await r.delivery(b), 'answer-number-taken');
+    r.ledger.write = write;
     r.start();
-    answered = true;
-    r.ledger.questions.get('OD-D999')!.answeredBy = undefined; // as if it had not been written: asked again
+    await refuses(r, await r.delivery(b), 'answer-number-taken');
     await r.verifier.tick();
     expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted', answer: 'koine-20270115T083012Z' }, { status: 'refused' }]);
-    expect(r.ledger.written.map(e => e.answer)).toEqual(['koine-20270115T083012Z', 'koine-20270115T083012Z']); // one event, by its id
+    expect(r.ledger.written.map(e => e.answer)).toEqual(['koine-20270115T083012Z']);
     expect(r.lines('nonces').filter(l => l.takes)).toHaveLength(1);
     await refuses(r, await r.delivery(await r.answer({ decision: 'OD-D997' })), 'answer-number-taken');
   });
@@ -361,10 +359,10 @@ describe('what it is about', () => {
     r.start();
     expect(await r.receive(d)).toEqual(first);
     // And what the ledger's guards refuse, in their words for the audit alone.
-    r.ledger.refuses = 'decision-not-open';
+    r.ledger.refuses = 'not-in-plan';
     const c = await r.delivery(await r.command());
     const refused = await refuses(r, c, 'ledger');
-    expect(r.last.detail).toBe('decision-not-open');
+    expect(r.last.detail).toBe('not-in-plan');
     r.ledger.refuses = undefined;
     expect(await r.receive(c)).toEqual(refused);
     expect(r.ledger.written).toEqual([]);
@@ -392,10 +390,10 @@ describe('what it is about', () => {
     const [old, c] = [await r.send(await r.command()), await r.send(await r.command())];
     r.verifier.close();
     const file = path.join(r.dir, 'nonces.jsonl');
-    const [first, ...rest] = r.lines('nonces');
+    const [writes, first, ...rest] = r.lines('nonces');
     first.command = first.command.replace('atlas-command/1', 'atlas-command/0');
     first.digest = createHash('sha256').update(first.command).digest('hex');
-    writeFileSync(file, [first, ...rest].map(l => `${JSON.stringify(l)}\n`).join(''));
+    writeFileSync(file, [writes, first, ...rest].map(l => `${JSON.stringify(l)}\n`).join(''));
     writeFileSync(path.join(r.dir, 'audit.jsonl'), '');
     r.start();
     r.ledger.down = false;
@@ -680,7 +678,7 @@ describe('what it keeps on disk', () => {
       const text = readFileSync(file, 'utf8');
       const [first, ...rest] = text.split('\n');
       // Of a command: another text than its digest's, and its first line twice.
-      const ofCommand = name === 'nonces' ? [text.replace('atlas-command', 'atlas-comment'), [first, first, ...rest].join('\n')] : [];
+      const ofCommand = name === 'nonces' ? [text.replace('atlas-command', 'atlas-comment'), [first, rest[0], ...rest].join('\n')] : [];
       for (const bad of [`x${text}`, first + rest.join('\n'), text.replace('"digest":"', '"digest":"0'), [first, '', ...rest].join('\n'), ...ofCommand]) {
         writeFileSync(file, bad);
         r.start();
@@ -851,12 +849,12 @@ describe('the clock', () => {
     const answered = await r.send(await r.answer());
     const first = await r.send(taken);
     await r.verifier.delivered(first);
-    r.ledger.down = true;
-    const waiting = await r.send(await r.command());
-    r.ledger.down = false;
     const d = await r.delivery(coming);
     const others = await r.command();
     expect(await r.receive({ ...(await r.delivery(others)), assertion: await second.signsCommand(others) })).toMatchObject({ status: 'accepted' });
+    r.ledger.down = true;
+    const waiting = await r.send(await r.command());
+    r.ledger.down = false;
 
     expect(await run(['revoke', 'k1'], r.config, terminal(), () => r.now)).toBe(0);
     await r.verifier.tick();

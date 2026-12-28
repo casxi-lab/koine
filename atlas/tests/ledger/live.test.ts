@@ -185,7 +185,7 @@ describe('a page cut off three times and a page loaded at the end (D2)', () => {
     a.front(false);
     await until('page A gives its request up', () => !line.waiting('/api/live'));
     const asked = a.asked.length;
-    await store(60, 76);
+    await store(60, events.length);
     const report = await fetch(`${second.upload}/api/bundle`, {
       method: 'PUT', headers: { authorization: `Bearer ${readFileSync(path.join(dir, 'upload-token'), 'utf8')}`, 'x-atlas-report': 'pusher-status' },
       body: JSON.stringify({ failures: 1, since: '2026-12-05T05:00:00Z', lastError: null }), signal: AbortSignal.timeout(LIMIT),
@@ -194,7 +194,7 @@ describe('a page cut off three times and a page loaded at the end (D2)', () => {
     expect(a.live.get().seq).toBe(60);
     expect(a.asked).toHaveLength(asked);
     a.front(true);
-    await held(76);
+    await held(events.length);
 
     const b = page(second.pages);
     await until('page B is loaded, with the last events', () => b.live.get().recent !== null);
@@ -202,7 +202,7 @@ describe('a page cut off three times and a page loaded at the end (D2)', () => {
     expect(jcs(x.projection)).toBe(sample.final);
     expect(jcs(y.projection)).toBe(sample.final);
     expect({ ...x, projection: null }).toEqual({ ...y, projection: null });
-    expect(y).toMatchObject({ seq: 76, hash: events[75].hash, at: events[75].at, stale: false, topics: { status: { pusher: { failures: 1 }, current: null } } });
+    expect(y).toMatchObject({ seq: events.length, hash: events.at(-1)!.hash, at: events.at(-1)!.at, stale: false, topics: { status: { pusher: { failures: 1 }, current: null } } });
     // Page A loaded from the top once, at the beginning.
     expect(a.asked[0]).toBe('/api/live');
     expect(a.asked.slice(1).filter(q => !q.startsWith('/api/live?after='))).toEqual([]);

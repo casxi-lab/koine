@@ -13,10 +13,19 @@
 // (`undefined`, e.g. before koine/0.3/A03/T01 wires the real one) refuses rather than guesses.
 //
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
-// task.pause, task.unpause, wait.clear and notice.send have no guard.
+// task.pause, task.unpause, wait.clear and notice.send have no guard. A kind this file does not name is refused.
+//
+// The owner's events (koine/0.4/A02/T00; ADR-0072 decision 10) are of the source `signed`, and nothing else is: a signed
+// `decision.answer` and `owner.command`. Only the verifier hands them over, by its own socket (ledger/agent/). What the
+// passkey signed is the verifier's to check; here the event must be what the command makes it (owner.ts), and the
+// question, the command taken back and the state must still be what they were when it was signed.
 
-import { answerNumber, SHARED_PREFIX_PROJECTS } from './kinds.ts';
-import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type Projection } from './projection.ts';
+import { commandProblem, type Command } from '../command/command.ts';
+import { questionText } from '../command/digest.ts';
+import { jcs } from './jcs.ts';
+import { citedAnswer, ROLES, SHARED_PREFIX_PROJECTS } from './kinds.ts';
+import { isOwnerId, ownerEvent, questionOf, voidEvent } from './owner.ts';
+import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type LedgerEvent, type Projection } from './projection.ts';
 import { isSharedPrefix, sharedInGit, type LedgerSpec } from './spec.ts';
 
 /** What the plan and the active slots say (koine/0.3/A03/T01); `undefined` when not known. */
@@ -55,6 +64,7 @@ export type LedgerState = '影子' | '台账' | '已回退';
 
 /** An event as the guards read it: what the agent has filled in, before signing. */
 export interface GuardEvent {
+  id?: string;
   type: string;
   project: string;
   subject: string;
@@ -89,6 +99,14 @@ export interface GuardContext {
    * undefined when the agent runs no mirror.
    */
   mirrored?(project: string, commit: string): boolean | undefined;
+  /**
+   * The event at a seq of `state` that the ledger agent answers for: it finds its own signature on the stored one, or has
+   * the event in its queue. The server gave the stored events and could have changed them. Undefined: there is none, or
+   * it cannot answer for it.
+   */
+  vouched?(seq: number): LedgerEvent | undefined;
+  /** The SHA-256, in hexadecimal, of a text's UTF-8 bytes. */
+  sha256?(text: string): string;
 }
 
 /** A refusal: a code a program can tell apart, and the reason for people. */
@@ -174,7 +192,8 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
       const next = Math.max(t!.batch ?? 0, ctx.plan.lastRecordedBatch?.(ev.subject) ?? 0) + 1;
       if (pl.batch !== next) return refuse('batch-not-next', `${ev.subject}'s next batch is ${next}, not ${String(pl.batch)}`);
       const slot = ctx.plan.inActiveSlot(ev.subject);
-      return tri(slot, ctx.plan, `whether ${ev.subject} holds an active slot`, ev.subject) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
+      const none = tri(slot, ctx.plan, `whether ${ev.subject} holds an active slot`, ev.subject) ?? (slot ? null : refuse('not-in-slot', `${ev.subject} holds no active slot`));
+      return none ?? tiersGuard(pl) ?? openedBy(ctx, g, ev);
     }
     case 'batch.phase':
       return t && t.batch === pl.batch ? null : refuse('batch-not-open', `batch ${String(pl.batch)} of ${ev.subject} is not open`);
@@ -192,6 +211,31 @@ function taskGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal |
     default:
       return null;
   }
+}
+
+/** The tiers of a batch.open: at least one, and none for a role that gets no agent. */
+function tiersGuard({ agents, tiers }: Record<string, unknown>): GuardRefusal | null {
+  if (tiers === undefined) return null;
+  const roles = ROLES.filter(r => Object.hasOwn(tiers as object, r));
+  if (roles.length === 0) return refuse('no-tier', 'tiers names the tier of at least one role; leave it out when none is known');
+  const idle = roles.find(r => (agents as Record<string, number> | undefined)?.[r] === 0);
+  return idle ? refuse('tier-without-agent', `tiers gives ${idle} a tier, and agents gives it no agent`) : null;
+}
+
+/** The signed command a batch.open names: it asks for this very batch, and nothing took it back or used it. */
+function openedBy(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const { command: number, batch, agents, tiers } = ev.payload;
+  if (number === undefined) return null;
+  const held = own(g.commands ?? {}, String(number));
+  if (!held || held.kind !== 'advance') return refuse('no-such-command', `${String(number)} is not an advance the ledger holds`);
+  if (held.state !== 'stands') return refuse(`command-${held.state}`, `${String(number)} is ${held.state} (seq ${held.by})`);
+  const c = ctx.vouched?.(held.seq!)?.payload.command as Command | undefined;
+  if (!c) return refuse('not-vouched', `${String(number)}: the ledger agent does not find its own signature on seq ${held.seq}`);
+  const asked = { action: c.body.action, task: c.target.task, batch: c.body.batch, agents: c.body.agents, tiers: c.body.tiers ?? {} };
+  const opened = { action: 'open-batch', task: ev.subject, batch, agents, tiers: tiers ?? {} };
+  const other = (Object.keys(opened) as (keyof typeof opened)[]).filter(k => jcs(asked[k] ?? null) !== jcs(opened[k] ?? null));
+  if (other.length === 0) return null;
+  return refuse('not-as-signed', `${String(number)} asks for ${other.map(k => `${k} ${jcs(asked[k] ?? null)}`).join(', ')}; the event has ${other.map(k => jcs(opened[k] ?? null)).join(', ')}`);
 }
 
 /** A decision as decision.open reads it: in the event's group, else in main (a shadow trial on a decision main holds; as findingOf). */
@@ -275,14 +319,72 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
         // A transcription corrected after the owner corrects an answer (负责人的回答文件, 更正): a new
         // decision.answer with the corrected SHA-256 that names the answer in force (koine/0.3/A03/T01 no 15).
         if (d?.state !== 'answered' || d.seq !== ev.corrects) return refuse('not-the-answer', `${ev.subject}'s answer in force is not seq ${ev.corrects}`);
+        if (d.signed !== undefined) return refuse('answer-signed', `${ev.subject} was answered with a signature (${d.signed}): no transcription corrects that`);
       } else if (d?.state !== 'open') return refuse('decision-not-open', `${ev.subject} was not asked, or is answered`);
-      return ev.source === 'transcribed' ? null : refuse('source-not-transcribed', 'an answer is transcribed');
+      return ev.source === 'transcribed' ? null : refuse('source-not-transcribed', 'an answer is transcribed, or signed');
     }
     case 'slots.set':
       return answered(g, pl.decision);
     default:
       return null;
   }
+}
+
+/**
+ * The owner's events and no other are `signed` (both ways round), and such an event is what its command makes it, down to
+ * the id. Null: it is no owner's event, or a good one.
+ */
+function ownerGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
+  const pl = ev.payload;
+  if (ev.source !== 'signed') {
+    if (ev.type === 'owner.command' || (ev.type === 'decision.answer' && pl.command !== undefined)) return refuse('source-not-signed', 'the owner\'s signed events come from the verifier alone');
+    return ev.id !== undefined && isOwnerId(ev.id) ? refuse('id-reserved', `${ev.id}: ids beginning cmd- are those of the owner's signed commands`) : null;
+  }
+  if (ev.type !== 'owner.command' && ev.type !== 'decision.answer') return refuse('not-signable', `${ev.type} is not an event of the owner's signature`);
+  if (ctx.writer !== undefined) return refuse('source-not-signed', 'the owner\'s signed events come from the verifier alone');
+  if (ev.mode !== 'ledger') return refuse('not-in-ledger', `${ev.project} does not read 台账: the owner's commands are not written for a trial`);
+  if (ev.corrects !== undefined) return refuse('signed-corrects', 'a signed event corrects none');
+  if (!ctx.sha256) return refuse('not-vouched', 'no SHA-256 is wired');
+  const commands = g.commands ?? {};
+  const same = (made: { id: string; type: string; project: string; subject: string; payload: Record<string, unknown> }) =>
+    (['id', 'type', 'project', 'subject', 'payload'] as const).every(k => jcs(made[k]) === jcs(ev[k] ?? null)) ? null : refuse('not-as-signed', `the event is not the one ${made.id} makes`);
+  if (pl.command === undefined) {
+    // An advance is void, its passkey revoked: only one that nothing was done on, and the key that signed it.
+    const held = own(commands, ev.subject), key = held?.seq && ctx.vouched?.(held.seq)?.payload.key;
+    if (ev.type !== 'owner.command' || held?.kind !== 'advance' || typeof key !== 'string') return refuse('no-such-command', `${ev.subject} is not an advance the ledger holds`);
+    return held.state === 'stands' ? same(voidEvent({ number: ev.subject, digest: held.digest, key, project: held.project })) : refuse(`command-${held.state}`, `${ev.subject} is ${held.state} (seq ${held.by})`);
+  }
+  const problem = commandProblem(pl.command);
+  if (problem) return refuse('not-a-command', problem);
+  const command = pl.command as unknown as Command, { kind, target, body, object } = command;
+  const digest = ctx.sha256(jcs(command)), key = String(pl.key);
+  if (kind !== 'advance' && kind !== 'answer' && kind !== 'withdraw') return refuse('not-signable', `${kind} is not a command the ledger takes`);
+  const mine = own(commands, String(ev.id));
+  if (mine) return refuse(mine.state === 'withdrawn' ? 'command-withdrawn' : 'command-exists', `${ev.id} is ${mine.state === 'withdrawn' ? `withdrawn (seq ${mine.by})` : `in the ledger (seq ${mine.seq})`}`);
+  if (kind === 'advance') {
+    const about = target.task ?? target.stage!;
+    const known = new RegExp(ctx.spec.shapes[target.task ? 'task' : 'projectStage']).test(about);
+    return known ? same(ownerEvent(command, { digest, key })) : refuse('not-in-plan', `${about} is of no project of the key table`);
+  }
+  if (kind === 'withdraw') {
+    const id = target.command!, taken = own(commands, id);
+    if (taken && taken.digest !== object) return refuse('not-as-signed', `the withdrawal names another command than ${id}`);
+    if (taken && (taken.kind === 'answer' || taken.kind === 'withdraw')) return refuse('not-withdrawable', `${id} is ${taken.kind === 'answer' ? 'an answer, which stands' : 'itself a withdrawal'}`);
+    if (taken && taken.state !== 'stands') return refuse(`command-${taken.state}`, `${id} is ${taken.state} (seq ${taken.by})`);
+    return same(ownerEvent(command, { digest, key, ...(taken ? { project: taken.project } : {}) }));
+  }
+  // An answer: the question is judged once more here, for it may have been corrected or answered since it was signed.
+  const decision = target.decision!, d = own(g.decisions, decision);
+  if (d?.state !== 'open') return refuse('decision-not-open', `${decision} was not asked, or is answered`);
+  const q = questionOf(ctx.vouched?.(d.seq));
+  if (!q) return refuse('not-vouched', `${decision}: the ledger agent does not find its own signature on a question at seq ${d.seq}`);
+  if (ctx.sha256(questionText(q)) !== object) return refuse('question-changed', `${decision} is not the question that was signed (seq ${d.seq})`);
+  const chosen = body.chosen as string[];
+  if (new Set(chosen).size !== chosen.length || !chosen.every(c => q.options.includes(c))) return refuse('not-an-option', `${decision} has no such option`);
+  const made = ownerEvent(command, { digest, key, earlier: q.earlier, project: ownerOf(ctx.spec, decision) });
+  const twin = Object.entries(g.decisions).find(([, x]) => x.signed === made.payload.number);
+  if (twin) return refuse('answer-number-taken', `${String(made.payload.number)} is the answer to ${twin[0]}`);
+  return same(made);
 }
 
 function noticeAck(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
@@ -506,13 +608,13 @@ export function dispositionGuard(spec: LedgerSpec, view: FindingView, d: Disposi
 
 /**
  * Whether a body names a decision of the project as a basis (决定编号的写法): an OD number with the
- * project's decision letter, or the project's answer number in its own shape (answerNumber;
+ * project's decision letter, or the number of an answer of the project (citedAnswer;
  * ADR-0082 decision 7). Only the writing is checked, never the answer file.
  */
 export function hasDecisionBasis(spec: LedgerSpec, project: string, body: string): boolean {
   const letters = Object.entries(spec.prefixes).filter(([p, k]) => k === project && p.startsWith('OD-')).map(([p]) => p.slice(3));
   const od = letters.length > 0 && new RegExp(`(?<![A-Za-z0-9-])OD-(?:${letters.join('|')})[0-9]+(?![0-9])`).test(body);
-  const answer = new RegExp(`(?<![A-Za-z0-9-])${answerNumber(project)}(?![A-Za-z0-9.-])`).test(body);
+  const answer = new RegExp(`(?<![A-Za-z0-9-])${citedAnswer(project)}(?![A-Za-z0-9.-])`).test(body);
   return od || answer;
 }
 
@@ -533,6 +635,8 @@ function importedClose(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
 /** Whether `ev` may happen now: null, or why not. */
 export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
   const g = ctx.state.groups[groupOfEvent(ctx.spec, ev, ctx.state.groups.main)];
+  const o = ownerGuards(ctx, g, ev);
+  if (o || ev.source === 'signed') return o;
   const w = writerRules(ctx, g, ev);
   if (w) return w;
   const pl = ev.payload;
@@ -596,7 +700,13 @@ export function guard(ctx: GuardContext, ev: GuardEvent): GuardRefusal | null {
     case 'claim.reject':
     case 'record.merged':
       return ev.source === 'reconciler' ? null : refuse('reconciler-only', `only the reconciler writes ${ev.type}`);
-    default:
+    case 'task.resume':
+    case 'task.pause':
+    case 'task.unpause':
+    case 'wait.clear':
+    case 'notice.send':
       return null;
+    default:
+      return refuse('unknown-kind', `${ev.type} has no guard`);
   }
 }

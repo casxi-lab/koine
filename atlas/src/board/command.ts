@@ -38,6 +38,7 @@ const HALT: Readonly<Record<string, string>> = {
   'write-failed': '它的记录写不进磁盘了，多半是磁盘满了。在 Mac 上腾出空间，再重新启动验签器。',
   'files-damaged': '它的记录文件坏了。先不要删改，让会话照安装说明查看；查清之前它不取命令。',
   'files-missing': '它的记录文件少了。先不要重建，让会话照安装说明查看；查清之前它不取命令。',
+  'files-old': '它的记录比台账旧：台账里有它没有的命令。让会话照安装说明查看；查清之前它不取命令。',
   clock: 'Mac 的钟比上一条记录还早。把钟校准，它会自己恢复；钟是对的，就在 Mac 上运行 resume-clock。',
 };
 
@@ -264,6 +265,7 @@ const REFUSED: Readonly<Record<Exclude<Reason, 'early' | 'object-mismatch'>, [wh
   'number-taken': ['编号与另一条相同', AGAIN],
   replayed: ['同一条命令又来了一次', '不用管，以第一次的结果为准。'],
   'question-unknown': ['台账里没有这个问题', '刷新后再看；问题还在，就告诉会话。'],
+  'question-altered': ['站点上的题面不是当初记进台账的那一份', '先不要再签，告诉会话。'],
   'question-answered': ['这个问题已经有回答', ASK],
   'not-an-option': ['所选的不是题里的选项', '刷新后重新回答。'],
   'answer-number-taken': ['同一秒里已经有一条回答', AGAIN],
@@ -273,7 +275,11 @@ const REFUSED: Readonly<Record<Exclude<Reason, 'early' | 'object-mismatch'>, [wh
   'already-withdrawn': ['那一条已经撤过', '不用再撤。'],
   'already-started': ['那一条已经交给执行者，撤不掉', '要停，就告诉会话。'],
   ledger: ['台账没有收', '让会话看 Mac 上的审计，里面有台账给的理由。'],
+  trial: ['签它的时候还是试签', '还要做，就重新签一次。'],
 };
+
+/** Of one that was signed while nothing was written to the ledger yet. */
+const TRIED: Readonly<Record<string, string>> = { advance: '不会交给执行者', answer: '题面没有核对，也不算回答', withdraw: '只撤掉试签的那一条' };
 
 const span = (s: number) => (s < 120 ? `${s} 秒` : `${Math.round(s / 60)} 分钟`);
 
@@ -295,12 +301,15 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
   switch (row.status) {
     case undefined: return { tone: 'wait', word: '站点收到了，等 Mac 来取' };
     case 'waiting': return { tone: 'wait', word: 'Mac 验过签名，等台账', next: '台账连上后自己接着做。' };
+    case 'tried': return { tone: 'good', word: '试签：签名有效，不进台账', next: `${TRIED[command?.kind ?? ''] ?? '不会照它做'}。开始写台账的时候，试签的全部作废。` };
     case 'accepted':
       if (command?.kind === 'answer') return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
       return { tone: 'good', word: command?.kind === 'withdraw' ? '撤销已记下' : '已接受，排队中' };
     case 'handed': return { tone: 'good', word: '已交给执行者' };
     case 'withdrawn': return { tone: 'good', word: '已撤' };
-    case 'voided': return { tone: 'bad', word: '作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
+    case 'voided':
+      if (row.reason === 'trial') return { tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' };
+      return { tone: 'bad', word: '作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
     case 'refused': {
       const [why, next] = refusal(row, command);
       return { tone: 'bad', word: `${command?.kind === 'withdraw' ? '没有撤成' : '没有接受'}：${why}`, next };
@@ -356,4 +365,4 @@ export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderW
 
 /** Whether taking a command back can still come to something: an answer only until the Mac has it, an advance until it is handed on. */
 export const withdrawable = (row: Row, command = commandOfRow(row)): boolean =>
-  command?.kind !== 'withdraw' && (row.status === undefined || (command?.kind !== 'answer' && (row.status === 'waiting' || row.status === 'accepted')));
+  command?.kind !== 'withdraw' && (row.status === undefined || (command?.kind !== 'answer' && (row.status === 'waiting' || row.status === 'accepted' || row.status === 'tried')));

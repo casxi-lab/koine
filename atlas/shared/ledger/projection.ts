@@ -20,6 +20,8 @@
 // - decisions, leases (per prefix: the floor and painted segments leased, returned or void), notices
 //   (keyed by the seq of their notice.send), slots (per project, then per stage), cutovers (per project), and the
 //   acknowledgements the group holds of notices in the other group (the shadow group's of main's);
+// - the owner's signed commands by number (koine/0.4/A02/T00), once there is one: what became of each. A withdrawal may come
+//   first, and is then all there is of the command it takes back; the first batch.open that names an advance uses it up;
 // - findings (发现, ADR-0082 decisions 1–5 and 9; koine/0.3/A03/T01 no 32): by number, T61's values but
 //   `id` (stage, date, severity, state, origin, text, suggestion, assignees, to_project, to_id,
 //   from_id, pending, seq), `registered` and `notes`. The six finding kinds act as the table of 发现
@@ -73,7 +75,24 @@ export interface TaskState {
   work: string;
   seq: number;
 }
-export interface Decision { state: 'open' | 'answered'; tasks: string[]; criteria: string[]; file: string | null; sha256: string | null; seq: number }
+export interface Decision {
+  state: 'open' | 'answered'; tasks: string[]; criteria: string[]; file: string | null; sha256: string | null; seq: number;
+  /** The number of the answer, where it was signed on the site; it has no file. */
+  signed?: string;
+}
+/** A command the owner signed. */
+export interface OwnerCommand {
+  /** `advance`, `answer` or `withdraw`; null while only its withdrawal is in the ledger. */
+  kind: string | null;
+  project: string;
+  /** The SHA-256 of its text. */
+  digest: string;
+  state: 'stands' | 'used' | 'withdrawn' | 'voided';
+  /** The seq of the event that gave it another state than `stands`. */
+  by: number | null;
+  /** The seq of its own event. */
+  seq: number | null;
+}
 export interface Notice { kind: string; about: string; to: string[]; acked: string[]; project: string; seq: number }
 /** N of one stage of a project (`Group.slots[project][stage]`, DD-233). */
 export interface Slots { slots: number; decision: string; date: string; seq: number }
@@ -115,6 +134,11 @@ export interface Group {
   acks: Record<string, string[]>;
   /** Findings by number (koine/0.3/A03/T01 no 32). */
   findings: Record<string, Finding>;
+  /**
+   * The owner's signed commands by number. Absent before the first: a projection of the events before it, and one that an
+   * older agent, server or snapshot gives, has the text it always had.
+   */
+  commands?: Record<string, OwnerCommand>;
 }
 export interface Projection { seq: number; groups: { main: Group; shadow: Group } }
 
@@ -247,6 +271,23 @@ function dropShadow(spec: LedgerSpec, p: Projection, project: string): void {
     if (left.length === 0) delete s.acks[k];
     else s.acks[k] = left;
   }
+  for (const [k, c] of Object.entries(s.commands ?? {})) if (c.project === project) delete s.commands![k];
+}
+
+/** A signed command, an answer too, or that one is void: what became of it and of the one it takes back. */
+function ownerCommand(g: Group, ev: LedgerEvent): void {
+  const commands = (g.commands ??= dict());
+  const c = ev.payload.command;
+  if (!isObj(c)) {
+    const was = own(commands, ev.subject);
+    if (was) commands[ev.subject] = { ...was, state: 'voided', by: ev.seq };
+    return;
+  }
+  const number = strOr(ev.id), was = own(commands, number);
+  commands[number] = { kind: strOr(c.kind), project: ev.project, digest: strOr(ev.payload.digest), state: was?.state ?? 'stands', by: was?.by ?? null, seq: ev.seq };
+  const target = c.kind === 'withdraw' && isObj(c.target) ? c.target.command : undefined;
+  if (typeof target !== 'string') return;
+  commands[target] = { ...(own(commands, target) ?? { kind: null, project: ev.project, digest: strOr(c.object), seq: null }), state: 'withdrawn', by: ev.seq };
 }
 
 /** A checked claim's verb on criteria of task `t`: proposed (pending), confirmed (checked) or rejected. */
@@ -477,6 +518,7 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       t!.batch = pl.batch as number;
       t!.phase = 'opened';
       t!.round = null;
+      if (g.commands && typeof pl.command === 'string' && Object.hasOwn(g.commands, pl.command)) g.commands[pl.command] = { ...g.commands[pl.command], state: 'used', by: ev.seq };
       break;
     case 'batch.phase':
       t!.batch = pl.batch as number;
@@ -501,9 +543,12 @@ export function applyEvent(spec: LedgerSpec, p: Projection, ev: LedgerEvent): vo
       break;
     case 'decision.answer': {
       const d = own(g.decisions, ev.subject) ?? { state: 'open', tasks: [], criteria: [], file: null, sha256: null, seq: ev.seq };
-      g.decisions[ev.subject] = { ...d, state: 'answered', file: strOrNull(pl.file), sha256: strOrNull(pl.sha256), seq: ev.seq };
+      const signed = isObj(pl.command) ? { signed: strOr(pl.number) } : {};
+      g.decisions[ev.subject] = { state: 'answered', tasks: d.tasks, criteria: d.criteria, file: strOrNull(pl.file), sha256: strOrNull(pl.sha256), seq: ev.seq, ...signed };
+      if (signed.signed !== undefined) ownerCommand(g, ev);
       break;
     }
+    case 'owner.command': ownerCommand(g, ev); break;
     case 'id.lease':
     case 'id.return':
     case 'id.void': {
@@ -618,7 +663,7 @@ export function cloneProjection(p: Projection): Projection {
     tasks: copyDict(g.tasks, t => ({ ...plain(t), progress: copyDict(t.progress, v => v) })),
     decisions: copyDict(g.decisions, plain), leases: copyDict(g.leases, plain), notices: copyDict(g.notices, plain),
     slots: copyDict(g.slots, m => copyDict(m, plain)), cutovers: copyDict(g.cutovers, plain), acks: copyDict(g.acks, plain),
-    findings: copyDict(g.findings, plain),
+    findings: copyDict(g.findings, plain), ...(g.commands ? { commands: copyDict(g.commands, plain) } : {}),
   });
   return { seq: p.seq, groups: { main: group(p.groups.main), shadow: group(p.groups.shadow) } };
 }

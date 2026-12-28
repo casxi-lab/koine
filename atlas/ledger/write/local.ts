@@ -60,6 +60,6 @@ export function localAgent(l: Local, worktrees: string, now: () => string): Agen
   return new Agent({
     spec, store: new MemoryStore(l.events), server: NEVER, key: generateKeyPairSync('ed25519').privateKey, worktrees,
     plan: (state, events) => viewOn(spec, l.pages.plan, state, events), effectivity: p => l.pages.effectivity.get(p), now,
-    files: () => l.pages.files, koineMain: () => l.pages.commit,
+    files: () => l.pages.files, koineMain: () => l.pages.commit, keys: () => l.pages.keys,
   });
 }

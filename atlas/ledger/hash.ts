@@ -9,9 +9,12 @@ import { ZERO_HASH } from '../shared/ledger/kinds.ts';
 
 export { ZERO_HASH };
 
+/** The SHA-256, in lowercase hexadecimal, of a text's UTF-8 bytes. */
+export const sha256 = (text: string): string => createHash('sha256').update(text, 'utf8').digest('hex');
+
 export function eventHash(ev: Record<string, unknown>): string {
   const { hash: _drop, ...rest } = ev;
-  return createHash('sha256').update(jcs(rest), 'utf8').digest('hex');
+  return sha256(jcs(rest));
 }
 
 /** Why a chain of stored events does not hold (undefined when it does). */

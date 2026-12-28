@@ -5119,12 +5119,14 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
 
 `@simplewebauthn/browser` (exact) is loaded with this page only.
 
-`npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`verifier/bench.ts`, after
+`npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
-签名并发送 to its result on the page: the server with the built site and a new ledger, the verifier with a stand-in
-for its side of the ledger, and headless Chromium with a virtual authenticator, so without the seconds a person takes to confirm.
+签名并发送 to its result on the page: the server with the built site and a new ledger, a ledger agent, the verifier that writes
+through it, and headless Chromium with a virtual authenticator, so without the seconds a person takes to confirm. With
+`--sessions` a session writes that many events a minute meanwhile.
 40 commands by default, every 10th after a pause longer than the verifier's request is held for. It prints p50, p95 and
-the maximum (also `<dir>/commands-bench.json`, with every command), and fails when p95 is over 10 seconds.
+the maximum (also `<dir>/commands-bench.json`, with every command), and fails when p95 is over 10 seconds or one of the
+commands is not in the ledger.
 
 `verifier/` is a program of its own, with its own `package.json` and lock file (`@simplewebauthn/server`,
 exact) and its own type check and tests; neither `npm run typecheck` nor `npm test` of `atlas/` reads it.
@@ -5139,18 +5141,23 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
   (`tick`), and gives the results the site has not taken (`reports`, `delivered`). The questions and the
-  writing are an interface (`Ledger`). Its head comment has the order of the checks and what a repeated
-  command is.
+  writing are an interface (`Ledger`). Its head comment has the order of the checks, what a repeated
+  command is, and why it asks what the ledger holds of a command before anything becomes of it.
+- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers four things and nothing else
+  (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance is
+  void, and which of the owner's commands the ledger holds. The agent makes the event itself, from the command
+  (`../shared/ledger/owner.ts`), and the guards make it once more and compare. `config.ts` names the socket in `ledger`; without
+  it, and until it was there once, all is a trial: what is signed is `tried`, and is void once the ledger can be written to.
 - `loop.ts` fetches commands from the site (`fetchCommands`): one long poll after another, which says what
   became of the last ones and is held for 25 seconds. After a failure it waits, up to 30 seconds, and goes
   on. Its head comment has what it does not trust the server with. `start` (`main.ts`) runs it, under launchd, until it is told
-  to stop; so far without the ledger's side, so what is signed waits.
+  to stop.
 - `assertion.ts` checks a passkey's answer: every item by our own code, with our own reasons, and the
   whole again by the package.
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
   holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
-  (`Halt`): `write-failed`, `files-damaged`, `files-missing` until a person has looked and started it
-  again; `clock` until the clock is right again.
+  (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
+  not) until a person has looked and started it again; `clock` until the clock is right again.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
@@ -5158,7 +5165,7 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
-  loop `server` (the address of the site's upload port) and `tokenFile` (the commands' token, 0600).
+  loop `server` (the address of the site's upload port), `tokenFile` (the commands' token, 0600) and `ledger` (above).
 
 `enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
 in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
@@ -5188,7 +5195,9 @@ and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) an
 (`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
 a passkey that existed only in the run that wrote it. The page's tests are `tests/site/commands.test.ts` (what can be
 signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the page at both sizes, signing for real);
-`verifier/tests/loop.test.ts` runs the loop against the server itself, `deploy/tests/test_commands.py` the server alone. The
+`verifier/tests/loop.test.ts` runs the loop against the server itself, in one case with the page's own code and the ledger agent
+too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/ledger/owner-socket.test.ts` that agent and
+`tests/ledger/owner-events.test.ts` the guards alone, `deploy/tests/test_commands.py` the server alone. The
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 
 ## Deployment

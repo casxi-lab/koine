@@ -53,8 +53,9 @@ export interface Question {
   earlier: string[];
 }
 
-/** The digest of a question: the `object` of its answer. */
-export const questionDigest = async ({ decision, question, options, earlier }: Question): Promise<string> => hex(await sha256(utf8(jcs({ decision, question, options, earlier }))));
+/** The text of a question whose SHA-256 is its digest, the `object` of its answer. */
+export const questionText = ({ decision, question, options, earlier }: Question): string => jcs({ decision, question, options, earlier });
+export const questionDigest = async (q: Question): Promise<string> => hex(await sha256(utf8(questionText(q))));
 
 /** The challenge of an enrolment's two steps, `create` (the passkey is made) and `try` (it signs once), for the command's random text. */
 export const enrolChallenge = (step: 'create' | 'try', random: string): Promise<Uint8Array<ArrayBuffer>> => sha256(utf8(`atlas-enrol/${step}/1\n${random}`));

@@ -1,0 +1,320 @@
+// How the owner's signed commands get into the ledger (koine/0.4/A02/T00 D4; the task's cases 36 to 39 and 41 to 43): the
+// ledger agent's answers to the verifier (`Agent.owner`, on the second socket), against the in-memory server of
+// agent-fixture.ts, which can be stopped, forge and lose answers. The verifier on the other side of it is
+// verifier/tests/ledger.test.ts; the guards alone are owner-events.test.ts.
+
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Agent, type AgentDeps, type Answer, type OwnerAnswer } from '../../ledger/agent/agent.ts';
+import { Unreachable } from '../../ledger/agent/server.ts';
+import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
+import { Store } from '../../ledger/agent/store.ts';
+import { commandDigest, commandFor, ownerWriterEvent } from '../../ledger/fixtures.ts';
+import { eventHash, sha256 } from '../../ledger/hash.ts';
+import { type Command, commandText } from '../../shared/command/command.ts';
+import { questionText } from '../../shared/command/digest.ts';
+import { ownerEvent } from '../../shared/ledger/owner.ts';
+import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { validateEvent } from '../../shared/ledger/validate.ts';
+import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
+
+const KOINE = '/w/worktrees/koine/0.4-x';
+const dirs: string[] = [];
+afterEach(() => dirs.splice(0).forEach(d => rmSync(d, { recursive: true, force: true })));
+
+const ADVANCE = commandFor('advance', { task: A }, { action: 'close', basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+const numberOf = (c: Command) => ownerEvent(c, { digest: commandDigest(c), key: 'k1' }).id;
+const withdrawalOf = (c: Command) => commandFor('withdraw', { command: numberOf(c) }, {}, commandDigest(c), '2026-12-05T04:09:00Z', numberOf(c));
+const ASKED = { question: '批 1 用几名？', options: ['1+1', '先不开'], tasks: [A], criteria: [], asked_by: 'x' };
+const answerTo = (payload: { question: string; options: string[]; earlier?: string[] }, body: Command['body'] = { chosen: ['1+1'] }, decision = 'OD-D236') =>
+  commandFor('answer', { decision }, body, sha256(questionText({ decision, question: payload.question, options: payload.options, earlier: payload.earlier ?? [] })), '2026-12-05T04:02:03Z');
+
+function setup(o: Partial<AgentDeps> = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'owner-'));
+  dirs.push(dir);
+  const server = new FakeServer(), { privateKey, publicKey } = generateKeyPairSync('ed25519'), log: string[] = [];
+  let clock = 0, ids = 0;
+  const deps: AgentDeps = {
+    spec, store: new Store(dir), server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
+    effectivity: sampleEffectivity({ koine: '台账', krepi: '台账', kosmo: '影子' }), now: () => '2026-12-05T11:00:00Z', newId: () => `t-${String(++ids).padStart(10, '0')}`,
+    machine: () => clock, log: l => void log.push(l), ...o,
+  };
+  /** An event of a session, signed by this agent, as the server holds it. */
+  const store = (type: string, subject: string, payload: Record<string, unknown>, more: Record<string, unknown> = {}) => {
+    const expect = server.events.filter(e => e.subject === subject && e.mode === 'ledger').at(-1)?.seq ?? 0;
+    const ev: Record<string, unknown> = { id: `s-${String(++ids).padStart(10, '0')}`, type, project: 'koine', subject, expect, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload, ...more };
+    return server.inject({ ...ev, sig: signEvent(privateKey, ev) });
+  };
+  const s = {
+    dir, server, deps, publicKey, log, store, agent: new Agent(deps),
+    restart: () => (s.agent = new Agent({ ...deps, store: new Store(dir) })),
+    pass: (ms: number) => (clock += ms),
+    ask: (request: Record<string, unknown>) => s.agent.owner({ until: clock + 10_000, ...request }),
+    write: (c: Command, key = 'k1') => s.ask({ op: 'write', command: commandText(c), key }),
+    voids: (c: Command, key = 'k1') => s.ask({ op: 'void', number: numberOf(c), digest: commandDigest(c), key }),
+    question: (decision = 'OD-D236') => s.ask({ op: 'question', decision }),
+    ofOwner: () => server.events.filter(e => e.source === 'signed'),
+  };
+  return s;
+}
+const held = (c: Command, state = 'stands') => ({ ok: true, held: [{ number: numberOf(c), digest: commandDigest(c), project: 'koine', state }] });
+const code = (a: OwnerAnswer) => (a.ok ? null : a.code);
+/** The server's events as one that has altered `seq` gives them: with the chain and every hash made anew. */
+const altered = (events: LedgerEvent[], seq: number, change: (e: LedgerEvent) => object): LedgerEvent[] => {
+  let prev = events[0].prev as string;
+  return events.map(e => {
+    const x: LedgerEvent = { ...e, ...(e.seq === seq ? change(e) : {}), prev };
+    prev = x.hash = eventHash(x);
+    return x;
+  });
+};
+
+describe('what the verifier hands over', () => {
+  it('an advance is one event, signed by the agent, with the command and its digest (case 36)', async () => {
+    const s = setup();
+    expect(await s.ask({ op: 'held' })).toEqual({ ok: true, held: [] });
+    expect(await s.write(ADVANCE)).toEqual(held(ADVANCE));
+    const [e] = s.server.events;
+    expect(e).toMatchObject({ id: numberOf(ADVANCE), type: 'owner.command', project: 'koine', subject: numberOf(ADVANCE), mode: 'ledger', source: 'signed', payload: { command: ADVANCE, digest: commandDigest(ADVANCE), key: 'k1' } });
+    expect([validateEvent(spec, e, true), verifyEvent(s.publicKey, e)]).toEqual([undefined, true]);
+    expect([await s.ask({ op: 'held' }), await s.ask({ op: 'held', number: numberOf(ADVANCE) }), await s.ask({ op: 'held', number: 'cmd-20261205T040000Z-00000000' })]).toEqual([held(ADVANCE), held(ADVANCE), { ok: true, held: [] }]);
+  });
+  it('an answer: its question is given as it was asked last, and then as answered by it (case 37)', async () => {
+    const s = setup();
+    expect(await s.question()).toEqual({ ok: true, question: null });
+    const first = s.store('decision.open', 'OD-D236', { ...ASKED, question: '用几名？' });
+    const now = { ...ASKED, earlier: ['koine-20261204T0915Z'] };
+    s.store('decision.open', 'OD-D236', now, { corrects: first.seq });
+    expect(await s.question()).toEqual({ ok: true, question: { decision: 'OD-D236', project: 'koine', question: now.question, options: now.options, earlier: now.earlier } });
+    const c = answerTo(now);
+    expect(await s.write(c)).toEqual(held(c));
+    expect(s.server.events.at(-1)).toMatchObject({ id: numberOf(c), type: 'decision.answer', subject: 'OD-D236', source: 'signed', payload: { answer: '1+1；前几轮：koine-20261204T0915Z', answered_by: '负责人', number: 'koine-20261205T040203Z', command: c } });
+    expect(await s.question()).toEqual({ ok: true, question: { project: 'koine', answeredBy: numberOf(c) } });
+    expect(code(await s.write(answerTo(now, { chosen: ['先不开'] })))).toBe('decision-not-open');
+  });
+  it('the same again is there once, also after the agent and the verifier have started anew (case 42)', async () => {
+    const s = setup();
+    for (let i = 0; i < 3; i++) {
+      expect(await s.write(ADVANCE)).toEqual(held(ADVANCE));
+      s.restart();
+    }
+    expect(s.server.events).toHaveLength(1);
+  });
+  it('what is no command, or none that is taken, is refused, and so is a project that does not read the ledger', async () => {
+    const s = setup();
+    expect(code(await s.ask({ op: 'write', command: '{"kind":"advance"}', key: 'k1' }))).toBe('not-a-command');
+    expect(code(await s.ask({ op: 'write', command: commandText(ADVANCE).replace('{', '{ '), key: 'k1' }))).toBe('not-a-command');
+    expect(code(await s.write(ADVANCE, 'phone'))).not.toBeNull();
+    expect(code(await s.write(commandFor('advance', { task: 'kosmo/0.1/F08/T01' }, { action: 'close', basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64))))).toBe('not-in-ledger');
+    expect([code(await s.ask({ op: 'submit', events: [] })), code(await s.agent.owner(7))]).toEqual(['bad-request', 'bad-request']);
+    expect(s.server.events).toEqual([]);
+  });
+  it('a withdrawal takes back what stands, is there before what it takes back, and nothing that was used (cases 40 and 41)', async () => {
+    const s = setup();
+    await s.write(ADVANCE);
+    expect(await s.write(withdrawalOf(ADVANCE))).toEqual(held(withdrawalOf(ADVANCE)));
+    expect(await s.write(ADVANCE)).toEqual(held(ADVANCE, 'withdrawn'));
+    const late = { ...ADVANCE, at: '2026-12-05T04:00:01Z' };
+    await s.write(withdrawalOf(late));
+    expect([await s.write(late), await s.voids(late)].map(a => (a.ok ? a.held : a.code))).toEqual(['command-withdrawn', []]);
+    const crew = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+    const open = commandFor('advance', { task: A }, { action: 'open-batch', batch: 1, ...crew, basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+    await s.write(open);
+    // As a session opens it, naming the command: once, and with its tiers (case 40).
+    s.store('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/x.md', values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    await s.agent.refresh();
+    const opens = (more = {}) => s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'], ...crew, command: numberOf(open), ...more } }] }, KOINE);
+    expect(await opens({ tiers: { writers: '中' } })).toMatchObject({ ok: false, outcomes: [{ code: 'not-as-signed' }] });
+    expect(await opens()).toMatchObject({ ok: true });
+    expect(s.server.events.at(-1)!.payload).toMatchObject({ tiers: crew.tiers, command: numberOf(open) });
+    expect(await opens({ batch: 2 })).toMatchObject({ ok: false });
+    expect(code(await s.write(withdrawalOf(open)))).toBe('command-used');
+    expect(await s.voids(open)).toEqual(held(open, 'used'));
+  });
+  it('an advance whose passkey is revoked is seen to be void in the ledger, once; an answer stands', async () => {
+    const s = setup();
+    s.store('decision.open', 'OD-D236', ASKED);
+    const c = answerTo(ASKED);
+    for (const x of [ADVANCE, c]) await s.write(x);
+    expect([await s.voids(ADVANCE), await s.voids(ADVANCE), await s.voids(c)]).toEqual([held(ADVANCE, 'voided'), held(ADVANCE, 'voided'), held(c)]);
+    expect(s.ofOwner().map(e => [e.id, e.payload.void])).toEqual([[numberOf(ADVANCE), undefined], [numberOf(c), undefined], [`${numberOf(ADVANCE)}-void`, 'key-revoked']]);
+    expect(code(await s.write(withdrawalOf(ADVANCE)))).toBe('command-voided');
+    expect(await s.voids({ ...ADVANCE, at: '2026-12-05T04:00:02Z' })).toEqual({ ok: true, held: [] });
+  });
+});
+
+describe('a server that is not trusted (case 38)', () => {
+  it('a question that it altered is not given, is told of, and its answer is not written', async () => {
+    const s = setup();
+    s.store('decision.open', 'OD-D236', ASKED);
+    const other = { ...ASKED, options: ['1+1', '合并全部 PR'] };
+    s.server.events = altered(s.server.events, 1, () => ({ payload: other }));
+    expect(code(await s.question())).toBe('question-altered');
+    expect(code(await s.write(answerTo(other, { chosen: ['合并全部 PR'] })))).toBe('not-vouched');
+    expect(code(await s.write(answerTo(ASKED)))).toBe('not-vouched');
+    expect([s.server.events.length, s.log.filter(l => /ALARM/.test(l)).length]).toEqual([1, 1]);
+    expect(await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ altered: ['seq 1, decision.open OD-D236'] });
+  });
+  it('nor is a question the owner has seen corrected, put back by a second copy of its first form', async () => {
+    const s = setup();
+    const first = s.store('decision.open', 'OD-D236', ASKED);
+    s.store('decision.open', 'OD-D236', { ...ASKED, question: '改过的题' }, { corrects: 1 });
+    const { seq: _s, prev: _p, hash: _h, ...copy } = first;
+    s.server.inject(copy);
+    expect(code(await s.question())).toBe('question-altered');
+    expect(code(await s.write(answerTo(ASKED)))).toBe('not-vouched');
+  });
+  it('an event of the owner\'s that the agent did not write is none, and what it says of a command is not passed on', async () => {
+    const s = setup();
+    const e = ownerWriterEvent(ADVANCE);
+    s.server.inject({ ...e, expect: 0, sig: signEvent(generateKeyPairSync('ed25519').privateKey, e) });
+    expect([await s.write(ADVANCE), await s.ask({ op: 'held' }), await s.ask({ op: 'held', number: numberOf(ADVANCE) }), await s.voids(ADVANCE)].map(code)).toEqual(['altered', 'altered', 'altered', 'altered']);
+  });
+  it('with the keys on koine\'s main, a question that an earlier key signed is good; without them, nothing is said', async () => {
+    const old = generateKeyPairSync('ed25519');
+    let dir: ReturnType<NonNullable<AgentDeps['keys']>> = new Error('no page');
+    const s = setup({ keys: () => dir });
+    const ev: Record<string, unknown> = { id: 'old-0000000001', type: 'decision.open', project: 'koine', subject: 'OD-D236', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-05T10:00:00Z', payload: ASKED };
+    s.server.inject({ ...ev, sig: signEvent(old.privateKey, ev) });
+    expect(code(await s.question())).toBe('busy');
+    const range = (from: number, key: typeof old.publicKey, fingerprint: string) => ({ from, public: key, fingerprint });
+    const ranges = [range(1, old.publicKey, 'a'), range(2, s.publicKey, 'b')];
+    dir = { ranges, keyFor: (seq: number) => ranges.filter(r => r.from <= seq).at(-1) } as unknown as typeof dir;
+    expect(await s.question()).toMatchObject({ ok: true, question: { decision: 'OD-D236' } });
+  });
+});
+
+describe('between the question and the event (case 39)', () => {
+  const corrected = { ...ASKED, options: ['1+1', '先不开', '2+1'] };
+  it('a question that is corrected after it was signed: the answer is refused, whether homelab was there or not', async () => {
+    for (const away of [false, true]) {
+      const s = setup();
+      s.store('decision.open', 'OD-D236', ASKED);
+      expect(await s.question()).toMatchObject({ ok: true });
+      if (away) {
+        // The correction waits in the agent's queue: what the verifier asks meanwhile is not answered.
+        s.server.online = false;
+        expect(await s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'decision.open', subject: 'OD-D236', payload: corrected, corrects: 1 }] }, KOINE)).toMatchObject({ outcomes: [{ status: 'queued' }] });
+        expect(code(await s.write(answerTo(ASKED)))).toBe('busy');
+        s.server.online = true;
+      } else s.store('decision.open', 'OD-D236', corrected, { corrects: 1 });
+      expect(code(await s.write(answerTo(ASKED)))).toBe('question-changed');
+      expect(s.ofOwner()).toEqual([]);
+      expect(await s.write(answerTo(corrected))).toMatchObject({ ok: true });
+    }
+  });
+  it('an answer that waits is judged again before it goes: it is dropped, no session is told of it, and the next request says why', async () => {
+    const s = setup();
+    s.store('decision.open', 'OD-D236', ASKED);
+    await s.question();
+    const post = s.server.post.bind(s.server);
+    s.server.post = async () => {
+      throw new Unreachable('cut off', true);
+    };
+    expect(code(await s.write(answerTo(ASKED)))).toBe('busy');
+    s.store('decision.open', 'OD-D236', corrected, { corrects: 1 }); // which the agent has not read
+    s.server.post = post;
+    expect(s.deps.store.project('koine').queue).toHaveLength(1);
+    expect(await s.agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).toMatchObject({ ok: true, waiting: 0, rejected: [] });
+    expect(code(await s.write(answerTo(ASKED)))).toBe('question-changed');
+    expect(s.ofOwner()).toEqual([]);
+  });
+});
+
+describe('no answer from homelab (case 42)', () => {
+  it('stored, and the answer lost: nothing is said until it is known, then that it is there', async () => {
+    for (const restarts of [false, true]) {
+      const s = setup();
+      const post = s.server.post.bind(s.server);
+      s.server.post = async events => {
+        await post(events);
+        s.server.online = false;
+        throw new Unreachable('no answer', true);
+      };
+      expect(code(await s.write(ADVANCE))).toBe('busy');
+      if (restarts) s.restart();
+      for (const a of [await s.write(ADVANCE), await s.write(withdrawalOf(ADVANCE)), await s.voids(ADVANCE), await s.ask({ op: 'held' })]) expect(code(a)).toBe('busy');
+      s.server.post = post;
+      s.server.online = true;
+      expect(await s.ask({ op: 'held' })).toEqual(held(ADVANCE));
+      expect(s.server.events).toHaveLength(1);
+    }
+  });
+  it('homelab can be read and takes nothing: of an event that waits, nothing is said, least of all that it is not there', async () => {
+    const s = setup();
+    s.store('decision.open', 'OD-D236', ASKED);
+    const post = s.server.post.bind(s.server);
+    s.server.post = async () => {
+      throw new Unreachable('no answer', true);
+    };
+    for (const a of [await s.write(ADVANCE), await s.ask({ op: 'held' }), await s.voids(ADVANCE), await s.write(withdrawalOf(ADVANCE)), await s.question()]) expect(code(a)).toBe('busy');
+    s.server.post = post;
+    expect(await s.voids(ADVANCE)).toEqual(held(ADVANCE, 'voided'));
+    expect(s.ofOwner()).toHaveLength(2);
+  });
+  it('an agent that is stopped while it waits for homelab knows of the event when it starts, and posts it once', async () => {
+    const s = setup();
+    const post = s.server.post.bind(s.server);
+    let sent = () => {};
+    const reached = new Promise<void>(r => (sent = r));
+    s.server.post = () => (sent(), new Promise(() => undefined)); // homelab has it, or not: nobody hears of it any more
+    void s.write(ADVANCE);
+    await reached;
+    s.server.post = post;
+    s.restart();
+    expect(await s.voids(ADVANCE)).toEqual(held(ADVANCE, 'voided'));
+    expect(s.server.events.map(e => e.id)).toEqual([numberOf(ADVANCE), `${numberOf(ADVANCE)}-void`]);
+  });
+  it('a request whose time is over when its turn comes writes nothing: whoever asked no longer listens', async () => {
+    const s = setup();
+    const post = s.server.post.bind(s.server);
+    let go = () => {}, sent = () => {};
+    const reached = new Promise<void>(r => (sent = r));
+    s.server.post = async events => (sent(), await new Promise<void>(r => (go = r)), post(events));
+    const session = s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'task.resume', subject: A, payload: { basis: 'b' } }] }, KOINE);
+    await reached;
+    const late = s.write(ADVANCE);
+    s.pass(10_000);
+    s.server.post = post;
+    go();
+    expect(((await session) as Answer).ok).toBe(true);
+    expect(code(await late)).toBe('busy');
+    expect(s.ofOwner()).toEqual([]);
+    expect(code(await s.agent.owner({ op: 'write', command: commandText(ADVANCE), key: 'k1' }))).toBe('busy'); // no time named
+  });
+});
+
+describe('nobody else writes them (case 43)', () => {
+  it('a session, whatever source or id it names, and the writers in the agent: refused, and the ledger is as it was', async () => {
+    const s = setup();
+    s.store('decision.open', 'OD-D236', ASKED);
+    const c = answerTo(ASKED);
+    const { type, subject, payload, id } = ownerEvent(ADVANCE, { digest: commandDigest(ADVANCE), key: 'k1' });
+    const reply = ownerEvent(c, { digest: commandDigest(c), key: 'k1', project: 'koine' });
+    const plain = { type: 'task.resume', subject: A, payload: { basis: 'b' } };
+    const drafts: [string, Record<string, unknown>][] = [
+      ['source-not-signed', { type, subject, payload }], ['source-not-signed', { type, subject, payload, id }], ['source-not-allowed', { type, subject, payload, id, source: 'signed' }],
+      ['source-not-signed', { type: reply.type, subject: reply.subject, payload: reply.payload }], ['source-not-allowed', { ...plain, source: 'signed' }], ['id-reserved', { ...plain, id }],
+      ['id-reserved', { ...plain, id: 'cmd-00000000' }],
+    ];
+    const before = s.server.events.length;
+    for (const op of ['submit', 'preview']) {
+      for (const [want, draft] of drafts) expect([want, await s.agent.handle({ op, actor: ACTOR, events: [draft] }, KOINE)]).toMatchObject([want, { ok: false, outcomes: [{ status: 'refused', code: want }] }]);
+    }
+    for (const writer of ['importer', 'reconciler', 'exporter'] as const) {
+      for (const e of [{ type, subject, payload }, { type: reply.type, subject: reply.subject, payload: reply.payload }]) {
+        expect(await s.agent.submitInternal(writer, { session: 'project', label: writer }, [{ project: 'koine', ...e }])).toMatchObject([{ status: 'refused' }]);
+      }
+    }
+    expect(await s.agent.submitInternal('signed' as 'importer', { session: 'project', label: 'verifier' }, [{ project: 'koine', type, subject, payload }])).toMatchObject([{ status: 'refused', code: 'source-not-allowed' }]);
+    // Nor does a session's request reach the verifier's operations, or an event of its answer to a command that is there.
+    for (const op of ['write', 'void', 'held', 'question']) expect(await s.agent.handle({ op, actor: ACTOR, command: commandText(ADVANCE), key: 'k1', until: 1e15 }, KOINE)).toMatchObject({ ok: false, code: 'bad-request' });
+    expect(s.server.events).toHaveLength(before);
+    await s.write(ADVANCE);
+    expect(await s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type, subject, payload, id }] }, KOINE)).toMatchObject({ ok: false, outcomes: [{ status: 'refused' }] });
+    expect(s.ofOwner()).toHaveLength(1);
+  });
+});

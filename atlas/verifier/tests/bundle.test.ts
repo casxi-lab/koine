@@ -119,14 +119,14 @@ describe('the verifier\'s bundle', () => {
     probe.close();
     const dir = installed(state, { server: `http://127.0.0.1:${port}`, tokenFile });
     const v = start(dir, 'start');
-    await v.until(/ started\n/);
+    await v.until(/ started, and writes nothing to the ledger: what is signed is only tried\n/);
     // The other side of the isolation test, as deploy/verifier/isolation-setup.sh runs it.
     writeFileSync(path.join(dir, 'verifier-isolation.mjs'), isolation);
     expect(await watch(spawn(process.execPath, ['verifier-isolation.mjs', 'verifier.mjs', 'config.json'], { cwd: dir })).ended)
-      .toMatchObject({ code: 0, text: expect.stringMatching(/^registered k1, and signed cmd-\S+: waiting\n$/) });
+      .toMatchObject({ code: 0, text: expect.stringMatching(/^registered k1, and signed cmd-\S+: tried\n$/) });
     const files = () => ['keys.json', 'nonces.jsonl', 'audit.jsonl'].map(f => readFileSync(path.join(state, f), 'utf8'));
     const held = files();
-    expect(held[1]).toMatch(/"command":.*"status":"waiting".*\n.*"delivered":true\}\n$/);
+    expect(held[1]).toMatch(/"command":.*"status":"waiting".*\n.*"status":"tried"\}\n.*"delivered":true\}\n$/);
     v.child.kill('SIGTERM');
     expect(await v.ended).toMatchObject({ code: 0 });
     expect(files()).toEqual(held);

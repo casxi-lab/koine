@@ -39,7 +39,7 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
     }),
   ];
   const note = readSaid(state, cut);
-  const back = new Set(lines.flatMap(l => (l.row.status === 'accepted' && l.command?.kind === 'withdraw' ? l.command.object! : [])));
+  const back = new Set(lines.flatMap(l => ((l.row.status === 'accepted' || l.row.status === 'tried') && l.command?.kind === 'withdraw' ? l.command.object! : [])));
   if (lines.length === 0) return note ? <SaidLine said={note} /> : <p className="text-[13px] text-ink-2">{reads && !state.list ? '正在读……' : '还没有命令。'}</p>;
   return (
     <>

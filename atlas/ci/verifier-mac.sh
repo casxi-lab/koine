@@ -178,6 +178,19 @@ refused "$me renames $real" mv "$real" "$real.moved"
 expect 0 '已装好，正在运行' 'install again, with the token that is there' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 expect 4 '再运行一次，或用 --remove 删掉' 'install one that does not start over it' "${install[@]}" --bundle "$test/lib/never-starts.mjs"
 expect 0 '已装好，正在运行' 'install the right one again' "${install[@]}" --bundle "$test/lib/verifier.mjs"
+# With the ledger agent's socket: here one of the test's user on which nobody answers.
+right=("${install[@]}" --bundle "$test/lib/verifier.mjs")
+expect 2 '没有开始，什么都没有改' 'install with a ledger that is not there' "${right[@]}" --ledger "$test/agent/s"
+sudo install -d -o "$user" -g wheel -m 0755 "$test/agent"
+sudo -u "$user" "$test/node" -e 'require("node:net").createServer().listen(process.argv[1])' "$test/agent/s" &
+until [ -S "$test/agent/s" ] || ! kill -0 $! 2> /dev/null; do sleep 0.2; done
+expect 2 '没有开始，什么都没有改' 'install with a ledger in a directory that others may read' "${right[@]}" --ledger "$test/agent/s"
+sudo chmod 0700 "$test/agent"
+expect 0 '签的命令写进台账' 'install with a ledger' "${right[@]}" --ledger "$test/agent/s"
+expect 0 '签的命令写进台账' 'install again, with the ledger that is there' "${right[@]}"
+expect 0 '已装好，正在运行' 'install without the ledger again' "${right[@]}" --ledger none
+if grep -q ledger "$real/etc/config.json"; then row WRONG 'the config names a ledger still'; else row ok 'the config names no ledger any more'; fi
+sudo pkill -KILL -U "$user" -f createServer
 sudo cp "$test/state/keys.json" "$real/state/keys.json"
 expect 0 "留在 $real/state" 'remove it, once a passkey is registered' "${install[@]:0:3}" --remove
 sudo rm -r "$real"

@@ -120,6 +120,6 @@ describe('the server\'s form (serverSpec)', () => {
     const { shapes: b, ...y } = spec;
     expect(x).toEqual(y);
     expect(Object.keys(a).sort()).toEqual(Object.keys(b).sort());
-    expect(Object.keys(a).filter(k => a[k] !== b[k]).sort()).toEqual(['basis', 'criterionRef', 'decision', 'finding', 'prefix', 'progressKey', 'project', 'projectStage', 'task']);
+    expect(Object.keys(a).filter(k => a[k] !== b[k]).sort()).toEqual(['answer', 'basis', 'criterionRef', 'decision', 'finding', 'prefix', 'progressKey', 'project', 'projectStage', 'task']);
   });
 });

@@ -4,24 +4,19 @@
 
 import { run, usage } from './commands.ts';
 import { type Config, readConfig } from './config.ts';
+import { AgentLedger } from './ledger.ts';
 import { fetchCommands, serverOf } from './loop.ts';
 import { openTerminal } from './terminal.ts';
-import { type Ledger, Unavailable, Verifier } from './verifier.ts';
-
-/** The ledger's side comes with the second half of koine/0.4/A02/T00 batch 3: until then what is signed waits. */
-const none = async (): Promise<never> => {
-  throw new Unavailable();
-};
-const NO_LEDGER: Ledger = { question: none, write: none };
+import { Verifier } from './verifier.ts';
 
 async function start(config: Config): Promise<number> {
   const log = (line: string) => void process.stdout.write(`${new Date().toISOString()} ${line}\n`);
   const site = serverOf(config);
-  const verifier = new Verifier({ config, ledger: NO_LEDGER });
+  const verifier = new Verifier({ config, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }) });
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => stop.abort());
   // deploy/verifier/common.sh waits for this line.
-  log(`started${verifier.halt ? `, and takes no command: ${verifier.halt.message}` : ''}`);
+  log(`started${config.ledger === undefined ? ', and writes nothing to the ledger: what is signed is only tried' : ''}${verifier.halt ? `, and takes no command: ${verifier.halt.message}` : ''}`);
   await fetchCommands({ verifier, ...site, log }, stop.signal);
   verifier.close();
   return 0;
