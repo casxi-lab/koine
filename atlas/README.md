@@ -5134,7 +5134,7 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock
+node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
@@ -5143,7 +5143,8 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   command is.
 - `loop.ts` fetches commands from the site (`fetchCommands`): one long poll after another, which says what
   became of the last ones and is held for 25 seconds. After a failure it waits, up to 30 seconds, and goes
-  on. Its head comment has what it does not trust the server with. No command of `main.ts` starts it yet.
+  on. Its head comment has what it does not trust the server with. `start` (`main.ts`) runs it, under launchd, until it is told
+  to stop; so far without the ledger's side, so what is signed waits.
 - `assertion.ts` checks a passkey's answer: every item by our own code, with our own reasons, and the
   whole again by the package.
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
@@ -5172,6 +5173,10 @@ terminal's marks around a paste. So he types it, as he is asked to. And it does 
 that runs as the owner and can type for him or change how his shell starts (tmux's `send-keys`, the system's
 permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
 `keys` lists what is registered, and `revoke` takes it back.
+
+How it is installed, and how it is shown that no other user's program can change its files, is in
+[deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a
+part of that test alone: it plays the owner and the site to a verifier that runs, so that there is something in its files.
 
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is

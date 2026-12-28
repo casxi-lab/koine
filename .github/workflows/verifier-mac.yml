@@ -1,0 +1,80 @@
+# 验签器（atlas/verifier）的隔离实测与安装，在 GitHub 的 macOS 机器上（koine/0.4/A02/T00 判据 D5，用例
+# progress/data/koine-0.4/a02-t00-cases.tsv 第 54 行）：真的建一个系统用户与归 root 的目录，由 launchd 以那个用户运行
+# 验签器，再以运行作业的用户去改它的三个文件，每次都要因权限被拒；然后装验签器、重装、装坏的、删除。跑的是
+# atlas/deploy/verifier/ 里以后在负责人的 Mac 上跑的同一份脚本，各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印
+# 用时、退出码、最后一行，与每一次被拒的原文；最后核对用户、用户组、launchd 项与文件同跑之前一样。
+# 这里的 sudo 不要密码，所以 `sudo -k` 的作用在这里试不出来，只在负责人的 Mac 上试。
+# 不是 required 检查，规则集不变。PR 改到这些脚本、验签器或本文件时运行，也可以手动运行。只读：检出不留凭据，不连两个站点。
+# action 按完整提交 SHA 钉住，注释写版本。
+name: verifier-mac
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/verifier-mac.yml
+      - atlas/ci/verifier-mac.sh
+      - atlas/deploy/launchd/verifier.plist
+      - atlas/deploy/verifier/**
+      - atlas/ledger/agent/bundle.mjs
+      - atlas/shared/command/**
+      - atlas/verifier/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-mac-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# bash 以 -eo pipefail 运行每一步。
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mac:
+    name: 验签器的隔离与安装（macOS）
+    # Apple 芯片、与负责人的 Mac 同一个大版本。
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: 这台机器
+        run: |
+          sw_vers
+          uname -mrs
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          csrutil status
+          id
+          ls -lde / /Library /Library/LaunchDaemons
+          sudo -n true && echo 'sudo 不要密码'
+
+      - name: 检出
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: 按锁文件安装，打两个包
+        working-directory: atlas
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd verifier && npm ci --ignore-scripts --no-audit --no-fund)
+          npm run -s verifier:bundle -- "$RUNNER_TEMP/verifier.mjs"
+          npm run -s verifier:isolation:bundle -- "$RUNNER_TEMP/verifier-isolation.mjs"
+
+      - name: 隔离实测与安装
+        run: /bin/bash atlas/ci/verifier-mac.sh "$(command -v node)" "$RUNNER_TEMP/verifier.mjs" "$RUNNER_TEMP/verifier-isolation.mjs"
+
+      # 上一步中途停下时，看留下了什么。
+      - name: 还留着什么
+        if: ${{ always() }}
+        run: |
+          dscl . -list /Users UniqueID | grep casxi || true
+          dscl . -list /Groups PrimaryGroupID | grep casxi || true
+          sudo launchctl list | grep casxi || true
+          ls -ld /Library/casxi* /Library/LaunchDaemons/casxi* 2> /dev/null || true

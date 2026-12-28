@@ -25,7 +25,7 @@ import { fingerprintOf, readKeys, saveKeys } from './keys.ts';
 import { CLOCK_SLACK, createLogs, holdLock, Locked, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
-const USAGE = 'usage: node <verifier.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock';
+const USAGE = 'usage: node <verifier.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock | start';
 
 /** Runs one command; its exit status. */
 export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now): Promise<number> {

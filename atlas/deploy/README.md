@@ -811,6 +811,62 @@ disposition of a finding the ledger does not hold is rejected, `no-such-finding`
 on; only a findings view that is not wired holds the reconciler with `plan-unknown`;
 koine/0.3/A05/T04). The agent is not deployed before koine/0.3/A05/T00 closes.
 
+## The verifier
+
+The verifier judges the owner's commands ([The owner's commands](#the-owners-commands), `../verifier/`,
+[../README.md](../README.md#the-owners-commands)). It is a process of its own that runs as the ledger agent's system user,
+and what it is worth rests on one thing: that no program of another user, the owner's among them, can change its files. Two
+scripts in `verifier/`, both for a Mac and both run by root, see to it:
+
+```sh
+npm ci --ignore-scripts && (cd verifier && npm ci --ignore-scripts)      # in atlas/ of a checkout that root owns
+npm run -s verifier:bundle -- <verifier.mjs>                             # prints the SHA-256
+npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>
+sudo /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
+sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
+```
+
+Neither asks anything or calls `sudo`: whoever starts them has made them root. Each looks before it does something, can be run
+again whatever happened before, takes everything back with `--remove`, and tells how it went by its exit status and, for the
+owner, by its last line, in Chinese. All paths are absolute. The scripts themselves are run as root too, so on a Mac that is in
+use they are run from a checkout that nobody but root can change, as is said of the agent's build
+([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node.
+
+| Exit status | `isolation.sh`, last line `隔离实测：…` | `install.sh`, last line `装验签器：…` |
+|---|---|---|
+| 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`; with `--remove`, `已删除` |
+| 1 | `没有挡住，或者没有测出来，…`: something was not refused, or the test does not show that it was | |
+| 2 | `没有开始，什么都没有建：…`: not root, or an argument is wrong | `没有开始，什么都没有改：…`: the same |
+| 3 | `没有做成，没有结论；…`: it could not be carried out | `没有做成：…。这次建的都已删除` |
+| 4 | `全部通过；还留着：…`: something of the test is still there | `没有做成：…`, and something is there; with `--remove`, `没有删干净，…` |
+
+With 1 and 3 the last line of `isolation.sh` ends in `测试用的东西都已删除`, or in `还留着：` and what.
+
+**What is where.** `/Library/casxi-verifier`, root's, 0755, on the system's disk, holds `lib/verifier.mjs` and `etc/config.json`,
+which are root's, and `state/`, `secrets/` (the commands' token) and `log/`, which are the verifier's user's, 0700. The job is
+`casxi.verifier`, from `launchd/verifier.plist`. Every directory above is root's and nobody else's to write, else the installer
+stops. It also refuses a Node or a bundle that another than root could change, and a Node that loads libraries from elsewhere than
+the system. Run again, it replaces the program, the config and the job, and keeps `state/`; without `--token-file` the token
+stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
+command signed.
+
+**The isolation test** (koine/0.4/A02/T00 D5) makes a verifier like the real one beside it, in `/Library/casxi-verifier-isolation`, for a
+system user of its own, `_casxiverifiertest`, with the owner in that user's group as he is in the agent's. A passkey made of
+software is registered and one command signed, so that `keys.json`, `nonces.jsonl` and `audit.jsonl` have something in them, and
+their SHA-256 are noted. Then, as the owner's user, 24 attempts: each file rewritten, appended to, opened up, renamed, deleted and
+replaced, a file added, the directory and the one above it opened up and replaced. Once as they are, once with the directory at 0755.
+Each has to be refused for want of permission, the SHA-256 have to be the same and the verifier must not have been restarted. At last
+the user whose files they are makes the same attempts on the same files, and each has to succeed: a refusal by anything else than
+permissions would show there. Then everything is deleted, and each thing named, gone or not.
+
+The attempts are made with the owner's own rights, no more and no less: the process gives up root's, takes his uid and all of his
+groups (`initgroups`), and looks at its uid before each attempt. What `id` says of a process's groups is not the process's but the
+directory's, so files that one group each may read show which groups count.
+
+`.github/workflows/verifier-mac.yml` runs both scripts on a Mac of GitHub's when a pull request changes them or the verifier:
+as they should go, with a file left open, stopped halfway, with a bundle that does not run, and compares the users, groups, jobs
+and files before and after (`../ci/verifier-mac.sh`). `sudo` needs no password there, so what `sudo -k` does is not tested.
+
 ## Rebuilding the ledger
 
 The events exported to the `ledger` branch and verified there are what counts (koine's
