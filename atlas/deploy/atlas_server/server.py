@@ -27,6 +27,9 @@ and `mac` are signals.py's, `sessions` is sessions.py's, `commands` commands.py'
 Sessions (sessions.py): on the upload port PUT /api/sessions, with the upload token, what the Mac's collector says of
 the sessions there. Kept in memory only.
 
+Usage (usage.py): on the upload port PUT /api/usage/report, with the upload token, what each task's and project's sessions
+there have used; on the pages port GET /api/usage, the last such report. It is kept on the volume.
+
 Commands (commands.py, when the server has their token): the owner's signed commands on their way to the Mac. On the pages
 port GET and POST /api/commands, on the upload port POST /api/commands/next with that token, which opens nothing else.
 
@@ -57,6 +60,7 @@ from . import inbound as inbound_mod
 from . import ledger as ledger_mod
 from . import live, signals
 from . import sessions as sessions_mod
+from . import usage as usage_mod
 from .bundle import CHUNK, MANIFEST, SHA256, Refused, is_data_path
 from .store import Store
 
@@ -243,7 +247,7 @@ def site_status(store):
     return {"pusher": store.pusher_status(), "current": cur.summary() if cur else None}
 
 
-def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line, hub=None, commands=None):
+def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=log_line, hub=None, commands=None, usage=None):
     common = {"Content-Security-Policy": site.csp, "Referrer-Policy": "no-referrer",
               "X-Content-Type-Options": "nosniff"}
 
@@ -289,6 +293,8 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
                 return self.live_answer() if self.command == "GET" else self.refuse()
             if path == commands_mod.PATH and commands is not None:
                 return commands.pages.answer(self)
+            if path == usage_mod.PAGE and usage is not None:
+                return self.usage_report()
             if path == LEDGER_STATE and ledger is not None:
                 try:
                     return self.json(200, ledger.state())
@@ -340,6 +346,17 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
             headers = {"Cache-Control": "private, no-store", "Vary": "Accept-Encoding",
                        **({"Content-Encoding": "gzip"} if gz else {})}
             self.send(200, body, headers=headers, close=hub.closed)
+
+        def usage_report(self):
+            held = usage.held
+            if held is None:
+                return self.json(404, {"error": "no usage report yet"})
+            headers = {"ETag": held.etag, "Vary": "Accept-Encoding", "Cache-Control": "private, no-cache"}
+            if self.revalidate(held.etag, headers):
+                return
+            if accepts_gzip(self.headers.get("Accept-Encoding")):
+                return self.send(200, held.packed, headers={**headers, "Content-Encoding": "gzip"})
+            self.send(200, gzip.decompress(held.packed), headers=headers)
 
         def revalidate(self, etag, headers):
             if etag_matches(self.headers.get("If-None-Match"), etag):
@@ -414,15 +431,17 @@ def make_pages_handler(site, store, auth_header=AUTH_HEADER, ledger=None, log=lo
 
 
 def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_token=None, inbound=None,
-                        contact=lambda: None, sessions=None, commands=None):
-    """`contact`: called for each request with a valid token but a report of the sessions and those of the verifier, as
-    soon as the token is found valid."""
+                        contact=lambda: None, sessions=None, commands=None, usage=None):
+    """`contact`: called for each request with a valid token but a report of the sessions or of the usage and those of the
+    verifier, as soon as the token is found valid."""
     expected = f"Bearer {token}".encode()
     ledger_expected = f"Bearer {ledger_token}".encode() if ledger is not None else None
     ledger_paths = (*LEDGER_POST, LEDGER_WAIT) if ledger is not None else ()
     inbound_paths = () if inbound is None else inbound_mod.UploadPaths(
         inbound, token, ledger_token if ledger is not None else None, contact)
-    sessions_path = sessions_mod.UploadPath(sessions, token, log) if sessions is not None else None
+    # The two of the Mac's collector.
+    reports = {**({sessions_mod.PATH: sessions_mod.UploadPath(sessions, token, log)} if sessions is not None else {}),
+               **({usage_mod.PATH: usage_mod.UploadPath(usage, token, log)} if usage is not None else {})}
 
     class Upload(_Base):
         timeout = 120
@@ -466,8 +485,8 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
                 return self.json(405, {"error": "method not allowed"}, {"Allow": allow}, close=True)
             if path in inbound_paths:
                 return inbound_paths.answer(self, path)
-            if path == sessions_mod.PATH and sessions_path is not None:
-                return sessions_path.answer(self)
+            if path in reports:
+                return reports[path].answer(self)
             if path == commands_mod.NEXT and commands is not None:
                 return commands.upload.answer(self)
             self.json(404, {"error": "not found"}, close=True)
@@ -539,8 +558,8 @@ def make_upload_handler(store, token, commit, log=log_line, ledger=None, ledger_
 
         def do_PUT(self):
             path = urlsplit(self.path).path
-            if path == sessions_mod.PATH and sessions_path is not None:
-                return sessions_path.answer(self)
+            if path in reports:
+                return reports[path].answer(self)
             if path != "/api/bundle":
                 return self.json(404, {"error": "not found"}, close=True)
             sent = self.headers.get("Authorization", "").encode("utf-8", "surrogateescape")
@@ -633,13 +652,14 @@ def read_token(path):
 
 def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload_port=8081,
                  auth_header=AUTH_HEADER, log=log_line, ledger=None, ledger_token=None, hub=None, inbound=None,
-                 hooks_port=8082, mac=None, sessions=None, commands=None):
+                 hooks_port=8082, mac=None, sessions=None, commands=None, usage=None):
     """The bound servers (not yet serving): the pages, the upload and, when `inbound` has a secret, the hooks; port
     0 picks a free port. `hub`: a live.Hub, without which there is no /api/live. `inbound`: an inbound.Inbound,
     without which there is no /api/inbound. `mac`: a signals.Mac, told of each contact on the upload port but the
-    reports of the sessions and the verifier's requests. `sessions`: a sessions.Sessions, without which there is no
-    /api/sessions. `commands`: a commands.Service, without which there is no /api/commands on either port. The caller
-    closes the five."""
+    reports of the sessions and of the usage and the verifier's requests. `sessions`: a sessions.Sessions, without which
+    there is no /api/sessions. `commands`: a commands.Service, without which there is no /api/commands on either port.
+    `usage`: a usage.Usage, without which there is no /api/usage and no /api/usage/report. The caller closes all but the
+    last."""
     if ledger is not None and (not ledger_token or ledger_token == token):
         raise SystemExit("the ledger needs its own token, different from the upload token")
     if hub is not None:
@@ -651,11 +671,11 @@ def make_servers(site, store, token, commit, bind="127.0.0.1", port=8080, upload
 
         store.on_change = publish_status
         publish_status()
-    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub, commands)),
+    servers = (ThreadingHTTPServer((bind, port), make_pages_handler(site, store, auth_header, ledger, log, hub, commands, usage)),
                ThreadingHTTPServer((bind, upload_port),
                                    make_upload_handler(store, token, commit, log, ledger, ledger_token, inbound,
                                                        *([mac.contact] if mac is not None else []), sessions=sessions,
-                                                       commands=commands)))
+                                                       commands=commands, usage=usage)))
     if inbound is not None and inbound.secret is not None:
         servers += (inbound_mod.hooks_server(_Base, inbound, bind, hooks_port),)
     for s in servers:
@@ -713,9 +733,10 @@ def serve(site_dir, data_dir, bind="127.0.0.1", port=8080, upload_port=8081, tok
     # Without a ledger there is no agent that asks every minute; the pusher alone may be silent for ten, which says nothing.
     mac = signals.Mac(hub.publish) if ledger is not None else None
     sessions = sessions_mod.Sessions(hub.publish)
+    usage = usage_mod.Usage(data_dir, log_line)
     servers = make_servers(site, store, token, commit, bind, port, upload_port, auth_header, ledger=ledger,
                            ledger_token=ledger_token, hub=hub, inbound=inbound, hooks_port=hooks_port, mac=mac,
-                           sessions=sessions, commands=commands)
+                           sessions=sessions, commands=commands, usage=usage)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
     for s in servers:

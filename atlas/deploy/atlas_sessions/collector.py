@@ -11,11 +11,15 @@ It must not slow down the sessions it tells of, on a machine that is often short
 - While the memory pressure is critical, or an account's command does not answer in time, everything is asked at most
   every SLOW seconds.
 
+What each task and project has used is worked out by another program (tally.py, koine/0.4/A03/T03), which it begins every
+quarter of an hour and does not wait for.
+
 What it says of a source that fails is that it failed: neither the last reading nor a zero stands in for it. The log
 has the accounts' neutral names (`账号 1`, `Antigravity 1`) and no name of a session, path, address or short name of an
 account, command line or answer.
 """
 
+import contextlib
 import fcntl
 import http.client
 import json
@@ -23,6 +27,7 @@ import os
 import pwd
 import re
 import resource
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -33,8 +38,9 @@ from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from atlas_pusher.pusher import PushError, read_token, run_in_group
+from atlas_pusher.pusher import _STOP, PushError, Stopped, kill_group, read_token, run_in_group, starting
 from atlas_server import sessions as rules
+from atlas_server import usage
 
 from . import asked, sources
 from .mask import masker, tells
@@ -58,6 +64,29 @@ RETRY = (5, 10, 30, 60)  # seconds after the first, the second, ... failure in a
 NO_PATH = 300  # seconds after a 404: a server without the path has it only once it is deployed anew
 UPLOAD = 10  # seconds an upload is given
 
+TALLY_EVERY = 900  # seconds from the beginning of a tally to that of the next
+TALLY_AGAIN = 300  # seconds after one that failed
+TALLY_LIMIT = 120  # seconds one is given
+TALLY_END = 5  # seconds it has to end when it is asked to, before it is made to
+# How a tally says what became of it: by its exit, and nothing else of it is taken. What it prints goes nowhere, for the
+# words of an error may have a session's title in them.
+SENT, BROKEN = 0, 1  # 1 is also Python's own, of a module that cannot be read
+NO_CONFIG, NO_USAGE, NO_FORM, NO_TOKEN, NO_WAY, REFUSED, NO_ROUTE, OTHER_STATUS, RESTART = range(10, 19)
+TALLIED = {
+    SENT: None,
+    BROKEN: "it broke off",
+    NO_CONFIG: "the config cannot be used",
+    NO_USAGE: "the database of the usage cannot be read",
+    NO_FORM: "what it made is no report, and is not sent",
+    NO_TOKEN: "there is no upload token",
+    NO_WAY: "it does not get through",
+    REFUSED: "the server answers 400",
+    NO_ROUTE: "the server answers 404",
+    OTHER_STATUS: "the server answers neither 200, 400 nor 404",
+    RESTART: "its report has another version than this program knows, which is to be started anew",
+}
+IDENT = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f-]{0,27})?")  # a session's id, or the beginning of one
+
 
 class ConfigError(Exception):
     pass
@@ -72,6 +101,7 @@ class Config(NamedTuple):
     usage: str | None
     antigravity: dict = {}  # neutral name -> the account's key in claude-usage's database, which has its address
     shorts: dict = {}  # neutral name -> short name, for those that have one
+    listed: dict = {}  # the beginning of a session's id -> (project, task or None), for those whose title says neither
 
 
 KEYS = ("server", "state", "claude", "accounts", "heavy", "usage")
@@ -94,8 +124,8 @@ def load_config(file):
             given = json.load(f)
     except (OSError, ValueError) as e:
         raise ConfigError(f"the config cannot be read ({type(e).__name__})") from None
-    if not isinstance(given, dict) or not {*KEYS} <= set(given) <= {*KEYS, "antigravity"}:
-        raise ConfigError(f"the keys of the config are {', '.join(KEYS)}, and antigravity if wanted")
+    if not isinstance(given, dict) or not {*KEYS} <= set(given) <= {*KEYS, "antigravity", "sessions"}:
+        raise ConfigError(f"the keys of the config are {', '.join(KEYS)}, and antigravity and sessions if wanted")
     server = given["server"]
     url = urlsplit(server) if isinstance(server, str) else None
     # The token travels in a header.
@@ -122,9 +152,25 @@ def load_config(file):
             why = "says an account's directory or address"
         if why is not None:
             raise ConfigError(f"the short name of {name} {why}")
+    listed = given.get("sessions", [])
+    if not isinstance(listed, list) or not all(map(_whose, listed)):
+        raise ConfigError('sessions are a list of {"id": the first 8 digits or more of a session\'s id, "project": a project}, '
+                          'or with "task": a task, in the place of "project"')
+    idents = sorted(one["id"] for one in listed)
+    if any(longer.startswith(ident) for ident, longer in zip(idents, idents[1:])):
+        raise ConfigError("the id of one of the sessions begins with that of another")
     return Config(server.rstrip("/"), Path(path(given["state"], "state")), path(given["claude"], "claude"), directories,
                   *(None if given[key] is None else path(given[key], key) for key in ("heavy", "usage")),
-                  antigravity, shorts)
+                  antigravity, shorts,
+                  {one["id"]: (one.get("project") or one["task"].partition("/")[0], one.get("task")) for one in listed})
+
+
+def _whose(one):
+    """Whether `one` is an entry of the config's `sessions`."""
+    if not isinstance(one, dict) or set(one) not in ({"id", "project"}, {"id", "task"}) or not all(
+            isinstance(value, str) for value in one.values()):
+        return False
+    return bool(IDENT.fullmatch(one["id"]) and (one.get("project") in rules.PROJECTS or usage.TASK.fullmatch(one.get("task", ""))))
 
 
 def lock(state):
@@ -142,8 +188,22 @@ def lock(state):
     return f
 
 
+def hider(config):
+    """The function that hides in a text what is not to leave this Mac (mask.py)."""
+    return masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name,
+                  [key.partition("/")[2] for key in config.antigravity.values()])
+
+
 def log_line(message):
     print(f"{sources.utc(time.time())} {message}", file=sys.stderr, flush=True)
+
+
+def failed(e):
+    """What the log says of a bug: where it is, and not what it says, which may be what was read."""
+    at = e.__traceback__
+    while at.tb_next is not None:
+        at = at.tb_next
+    return f"failed: {type(e).__name__} at {os.path.basename(at.tb_frame.f_code.co_filename)}:{at.tb_lineno}"
 
 
 def clock():
@@ -176,17 +236,51 @@ def _fault(code, timeout):
     return f"no answer in {timeout} seconds" if code is None else f"exit {code}" if code else None
 
 
-def put(url, token, body):
+def put(url, token, body, timeout=None, **headers):
     """The status the server answers with; an OSError or HTTPException when it does not. A redirect is an answer like
     another: urllib follows none of a PUT, which would take the token to wherever it points."""
     request = urllib.request.Request(url, data=body, method="PUT", headers={
-        "Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "atlas-sessions"})
+        "Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": "atlas-sessions", **headers})
     try:
-        with urllib.request.urlopen(request, timeout=UPLOAD) as answer:
+        with urllib.request.urlopen(request, timeout=timeout or UPLOAD) as answer:
             return answer.status
     except urllib.error.HTTPError as e:
         with e:
             return e.code
+
+
+class Tally:
+    """The tally of the usage (tally.py) with the config `file`, begun and not waited for, in a process group of its own. Its
+    git may be changing a branch of the clone that everybody here uses, and killed it would leave its lock there, at which
+    every later one fails. So the group is first asked to end, and a stop signal does not kill it as it does the commands
+    (pusher.py, _RUNNING): `Collector.close` ends it."""
+
+    def __init__(self, file, args=()):
+        args = args or [sys.executable, "-m", "atlas_sessions.tally", "--config", os.path.abspath(file),
+                        "--expect", str(usage.VERSION)]
+        self.process = subprocess.Popen(args, cwd=Path(__file__).resolve().parents[1], stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def ended(self):
+        """Its exit; None while it runs."""
+        return self.process.poll()
+
+    def ask(self):
+        """Ask it to end. It does so once its git has ended."""
+        if self.process.returncode is None:  # until it is reaped its id is no other's
+            with contextlib.suppress(OSError):
+                os.killpg(self.process.pid, signal.SIGTERM)
+
+    def kill(self):
+        kill_group(self.process)
+
+    def stop(self):
+        """Ask it to end, and make it if it does not. Waits for that."""
+        self.ask()
+        try:
+            self.process.wait(TALLY_END)
+        except subprocess.TimeoutExpired:
+            self.kill()
 
 
 class Source:
@@ -224,9 +318,10 @@ class Account(Source):
 
 
 class Collector:
-    """`run`, `put`, `token`, `now` (the time of day) and `clock` (which never goes back) are given by the tests."""
+    """`run`, `put`, `token`, `now` (the time of day) and `clock` (which never goes back) are given by the tests. `tally`:
+    begins a Tally; without it, or without a database of the usage, there is none."""
 
-    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=clock, log=log_line):
+    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=clock, log=log_line, tally=None):
         self.config = config
         self.run = run
         self.put = put
@@ -234,8 +329,7 @@ class Collector:
         self.now = now
         self.clock = clock
         self.log = log
-        self.mask = masker(config.accounts.values(), str(Path.home()), pwd.getpwuid(os.getuid()).pw_name,
-                           [key.partition("/")[2] for key in config.antigravity.values()])
+        self.mask = hider(config)
         self.accounts = [Account(name, directory, self._read_account) for name, directory in config.accounts.items()]
         self._try_anew()
         self.slots = Source(self._read_heavy, HEAVY_EVERY)
@@ -256,11 +350,15 @@ class Collector:
         self._sent = None
         self._failures = 0
         self._retry = float("-inf")
+        self.tally = tally if config.usage else None
+        self._tallying = None  # the Tally that runs
+        self._tally_at = float("-inf")  # when that one began, else when the next may
+        self._tally_asked = None  # when it was asked to end, at its limit
 
     def step(self):
-        """Look, read what is due, one command at most, and report. Gives the seconds until the next step: until the next
-        look, or until another command may run when that is sooner. After a sleep of the Mac what was read before is not
-        sent any more: everything is read anew first."""
+        """Look, read what is due, one command at most, begin a tally if one is due, and report. Gives the seconds until the
+        next step: until the next look, or until another command may run when that is sooner. After a sleep of the Mac what
+        was read before is not sent any more: everything is read anew first."""
         before, self._looked = self._looked, self.clock()
         if before is not None and self._looked - before > ASLEEP:
             self._usage_at, self._usage_read = None, False
@@ -279,7 +377,9 @@ class Collector:
             self.read(source)
         self.read_questions()
         slept = self.clock() - self._looked > ASLEEP  # meanwhile: the next step reads everything anew
-        if not slept and all(s.begun is not None for s in self._sources()):
+        ready = not slept and all(s.begun is not None for s in self._sources())
+        self._tally(ready)
+        if ready:
             self._upload()
         return min(LOOK, max(0, self._next()[1] - self.clock()))
 
@@ -390,6 +490,43 @@ class Collector:
         self.questions, why = asked.standing(
             self.config.state, self.accounts, self.mask, self.now(), self._asked, keep)
         self._tell("the questions", why)
+
+    # the tally
+
+    def _tally(self, begin):
+        """Look whether the tally that runs has ended, and begin one when it is due and `begin`. Neither waits."""
+        at = self.clock()
+        if self._tallying is not None:
+            code = self._tallying.ended()
+            if code is None:
+                if self._tally_asked is None and at >= self._tally_at + TALLY_LIMIT:
+                    self._tallying.ask()
+                    self._tally_asked = at
+                elif self._tally_asked is not None and at >= self._tally_asked + TALLY_END:  # however late this look comes
+                    self._tallying.kill()
+                return
+            why = f"no end in {TALLY_LIMIT} seconds" if self._tally_asked is not None else TALLIED.get(code, f"exit {code}")
+            self._tallying = self._tally_asked = None
+            self._tally_at = self._tally_at + TALLY_EVERY if why is None else at + TALLY_AGAIN
+            self._tell("the tally", why)
+        if self.tally is None or not begin or at < self._tally_at:
+            return
+        if self.pressure == CRITICAL:  # this one is left out
+            self._tally_at = at + TALLY_EVERY
+            return
+        try:
+            with starting():
+                self._tallying, self._tally_at = self.tally(), at
+        except OSError as e:
+            self._tally_at = at + TALLY_AGAIN
+            self._tell("the tally", f"it cannot be started ({type(e).__name__})")
+        if _STOP["signal"] is not None:  # it came while the tally was begun, which `close` now knows
+            raise Stopped(_STOP["signal"])
+
+    def close(self):
+        """Leave no tally behind that would go on."""
+        if self._tallying is not None:
+            self._tallying.stop()
 
     # the report
 

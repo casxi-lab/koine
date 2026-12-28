@@ -150,8 +150,9 @@ def _hours(value, path):
 
 
 def _object(part):
+    """`part`: the name of one of PARTS, or its fields themselves (usage.py)."""
     def check(value, path):
-        fields = PARTS[part]
+        fields = PARTS[part] if isinstance(part, str) else part
         if not isinstance(value, dict):
             _refuse(path, "is not an object")
         for name in fields:
@@ -165,11 +166,14 @@ def _object(part):
 
 
 def _list(part, most, least=0):
+    """`part`: as of `_object`, or a rule."""
+    rule = part if callable(part) else _object(part)
+
     def check(value, path):
         if not isinstance(value, list) or not least <= len(value) <= most:
             _refuse(path, f"is not a list of {least} to {most}")
         for n, one in enumerate(value):
-            _object(part)(one, f"{path}[{n}]")
+            rule(one, f"{path}[{n}]")
     return check
 
 
@@ -291,12 +295,17 @@ def _no_constant(name):
     raise ValueError(f"{name} is not JSON")
 
 
-def parse(body):
-    """The report that `body` is, or Refused."""
+def given(body):
+    """The JSON that `body` is, or Refused."""
     try:
-        report = json.loads(body.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_constant)
+        return json.loads(body.decode("utf-8"), object_pairs_hook=_once, parse_constant=_no_constant)
     except (ValueError, RecursionError):
         raise Refused(400, "the body is not JSON in UTF-8 with each key once") from None
+
+
+def parse(body):
+    """The report that `body` is, or Refused."""
+    report = given(body)
     old = isinstance(report, dict) and type(report.get("v")) is int and report["v"] == 1
     _object("report of v 1" if old else "report")(report, "report")
     accounts = [a["name"] for a in report["accounts"]]
@@ -331,13 +340,19 @@ class Sessions(Heard):
 
 
 class UploadPath:
-    """PUT /api/sessions. A report is no contact for the topic `mac`: that says whether the agent and the pusher reach
-    the server, and the collector may run without them."""
+    """PUT /api/sessions, and with another `take` PUT /api/usage/report (usage.py). A report is no contact for the topic
+    `mac`: that says whether the agent and the pusher reach the server, and the collector may run without them. `to`: what
+    takes the reports."""
 
-    def __init__(self, sessions, token, log):
-        self.sessions = sessions
+    name, most = "sessions", MAX_BODY
+
+    def __init__(self, to, token, log):
+        self.to = to
         self.expected = f"Bearer {token}".encode()
         self.log = log
+
+    def take(self, headers, body):
+        self.to.report(parse(body))
 
     def answer(self, request):
         """Answer `request`, a request handler of the server, on this path."""
@@ -347,10 +362,10 @@ class UploadPath:
         if not hmac.compare_digest(sent, self.expected):
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
         try:
-            self.sessions.report(parse(request.rfile.read(body_length(request.headers, MAX_BODY))))
+            self.take(request.headers, request.rfile.read(body_length(request.headers, self.most)))
         except (ConnectionError, TimeoutError):
             raise
         except Exception as e:
-            code, value, headers = failure(e, "sessions", self.log)
+            code, value, headers = failure(e, self.name, self.log)
             return request.json(code, value, headers, close=True)
         request.json(200, {"ok": True})

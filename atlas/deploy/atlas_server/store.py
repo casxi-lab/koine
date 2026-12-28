@@ -9,6 +9,7 @@ Layout under the data directory (the volume):
     pusher-status.json     the pusher's last report of consecutive failures, replaced atomically
     staging/<random>/      the upload that is not whole yet; cleared at start
     inbound.sqlite3        not this module's: the run table (inbound.py)
+    usage-report.json      nor this: the last report of the usage (usage.py), which uses `_write_json`
     commands.sqlite3       nor this: the owner's commands on their way to the Mac (commands.py)
 
 An upload is the whole bundle in one request (`receive`), or what of it is not the same as in the

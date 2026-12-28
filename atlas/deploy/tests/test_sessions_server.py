@@ -334,10 +334,14 @@ class Served(unittest.TestCase):
         self.hub = live.Hub(COMMIT)
         self.sessions = S.Sessions(self.hub.publish, self.now, self.clock)
         self.s = Servers(tmp.name, hub=self.hub, sessions=self.sessions,
-                         mac=SimpleNamespace(contact=lambda: self.contacts.append(1)))
+                         mac=SimpleNamespace(contact=lambda: self.contacts.append(1)), **self.more())
         self.addCleanup(self.s.stop)
         self.addCleanup(self.sessions.close)
         self.addCleanup(self.hub.close)
+
+    def more(self):
+        """What else a case gives the servers."""
+        return {}
 
     def put(self, report, **kw):
         return self.s.put(encoded(report), path=S.PATH, **kw)
