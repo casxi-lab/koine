@@ -1,0 +1,634 @@
+set	layers	answer_of_0_2	default_limit	least_max_work	least_max_nodes	least_max_storage_bytes	line_bytes	twice	four_times	request_sha256
+grid	12	not judged	max_work	140616	8192	262144	963	answer	answer	bb9a7cf0a8e68240
+grid	15	right	max_work	101551	8192	262144	1071	answer	answer	f2b80671f2d7de59
+grid	16	wrong	max_work	123013	8192	262144	1527	answer	answer	d5ee12a4afb2050a
+grid	16	right	max_work	146151	8192	262144	1139	answer	answer	549a6179d4c4b8cf
+grid	14	wrong	max_work	127600	8192	262144	1175	answer	answer	12462dd3e4049f2b
+grid	14	wrong	max_work (line)	100889	8192	262144	1233	answer	answer	8c3366eb5c77cd87
+grid	10	wrong	max_work	132044	8192	262144	933	answer	answer	78ed37ba60c7cff8
+grid	15	wrong	max_work	110978	8192	262144	1183	answer	answer	13b95a72bd4a5556
+random	13	right	max_work (line)	102979	8192	262144	17769	answer	answer	fc9c8879a7fe4480
+random	13	wrong	max_work	116292	8192	262144	905	answer	answer	3f8912e09ad22c1e
+random	12	right	max_work (line)	117577	8192	262144	18657	answer	answer	0a1b9163dbd9dcb1
+random	13	right	max_work	138281	8192	262144	1809	answer	answer	18a17099ceb6b857
+random	7	right	max_work	140944	8192	262144	10415	answer	answer	831ec5f948c535de
+random	14	wrong	max_work	144592	8192	262144	1015	answer	answer	11e5aa479ca2c2da
+random	13	not judged	max_work	115805	8192	262144	1017	answer	answer	b93915327effe07a
+grid	14	not judged	max_work	117718	8192	262144	1115	answer	answer	ef4625875e59d7b9
+grid	16	right	max_work	123530	8192	262144	1139	answer	answer	9896c85cd8cf1fa0
+grid	13	not judged	max_work	115149	8192	262144	961	answer	answer	7f44a33bb6f8a408
+grid	15	wrong	max_work	160051	8192	262144	1261	answer	answer	388c4c8bcc81089a
+grid	15	wrong	max_work	126256	8192	262144	1323	answer	answer	abc2db30f28bae74
+grid	13	wrong	max_work	127535	8192	262144	1093	answer	answer	ddf3c62e2a462a68
+grid	14	wrong	max_work	111506	8192	262144	1375	answer	answer	9132b5c8f4fb329b
+grid	16	wrong	max_work	136272	8192	262144	1263	answer	answer	1d2800d04541502b
+grid	13	wrong	max_work	109928	8192	262144	1211	answer	answer	f36adede345dd2c4
+random	8	right	max_work	115981	8192	262144	9990	answer	answer	e531a90f645a9e9e
+random	10	right	max_nodes	79888	11584	262144	7586	answer	answer	1ff0ee99b78f9f44
+random	14	wrong	max_work	148677	8192	262144	971	answer	answer	9642d073a8234f42
+random	11	right	max_nodes	57834	9216	262144	56	answer	answer	52e257c6adb3c244
+random	9	right	max_nodes	59744	9600	262144	25552	answer	answer	6db856ebbbb766ba
+random	13	right	max_work	120542	8192	262144	967	answer	answer	d36063cbde0cfb4a
+random	8	right	max_work	149440	8192	262144	10553	answer	answer	e1d3e301be5cfebb
+random	14	not judged	max_work	116720	8192	262144	1550	answer	answer	29d74f74c561687e
+random	14	not judged	max_work	145578	8192	262144	1091	answer	answer	0ce042a466e9932d
+random	5	right	max_nodes	119607	11456	262144	633	answer	answer	1b61a781648a7520
+grid	15	not judged	max_work	145435	8192	262144	1191	answer	answer	45821bbb6415e9e9
+grid	17	right	max_work	151511	8192	262144	1207	answer	answer	b7c73f48e6b20ff3
+grid	14	not judged	max_work	146500	8192	262144	1031	answer	answer	dbc63b01a10c574a
+grid	16	wrong	max_work	155506	8192	262144	1413	answer	answer	c5db5155a9ed7d05
+grid	14	wrong	max_work	162588	8192	262144	1173	answer	answer	4a9538ff00069e4a
+grid	15	wrong	max_work	138048	8192	262144	1471	answer	answer	1d62072f36d409b5
+grid	15	wrong	max_work	110282	8192	262144	1181	answer	answer	e39e67bce77dfdf8
+grid	15	right	max_work	101526	8192	262144	1051	answer	answer	0d87af5768f39078
+grid	14	wrong	max_work	141380	8192	262144	1307	answer	answer	1bfaef5f983a0f37
+grid	15	wrong	max_work	101559	8192	262144	1073	answer	answer	00e235a2820b15d3
+random	14	right	max_nodes	77116	12416	262144	56	answer	answer	30bf6dc69df4d41e
+random	7	right	max_work (line)	106294	8192	262144	9758	answer	answer	b56d7c9f2c42a0cc
+random	14	wrong	max_work	125226	8192	262144	1426	answer	answer	291865ecf7b22155
+random	14	right	max_work	153039	8192	262144	1031	answer	answer	727ce2013c4e9b7e
+random	14	right	max_work	109428	8192	262144	1333	answer	answer	209f7d91dc3cc52e
+random	7	not judged	max_work (line)	101089	8192	262144	7252	answer	answer	3f8d498bbee8bf52
+random	6	right	max_work (line)	120329	8192	262144	15936	answer	answer	e67a3bcfca77a388
+random	13	wrong	max_work	105320	8192	262144	1307	answer	answer	616f88279477af7e
+random	8	right	max_nodes	200585	20352	262144	1024	max_nodes	answer	67b5d577808c995c
+grid	16	not judged	max_work	176840	8192	262144	1267	answer	answer	71d7b02c3a133fbe
+grid	15	wrong	max_work (line)	100828	8192	262144	1431	answer	answer	854272f8fc49bdf8
+grid	18	right	max_work	185846	8192	262144	1275	answer	answer	f0b0465db6130d7f
+grid	14	wrong	max_work	117066	8192	262144	1411	answer	answer	44e1d8d4b37d97f7
+grid	15	not judged	max_work	181865	8192	262144	1101	answer	answer	f1f4b1b44a3a7dfd
+grid	10	wrong	max_work	132512	8192	262144	1091	answer	answer	13e339ed84921ab6
+grid	16	wrong	max_work	135539	8192	262144	1261	answer	answer	08723a68d05c3ff0
+grid	15	wrong	max_work	120756	8192	262144	1321	answer	answer	e31d1377940fd534
+grid	14	right	max_work	110802	8192	262144	1143	answer	answer	ae911c7f07593421
+grid	15	wrong	max_work (line)	100572	8192	262144	1435	answer	answer	781f587bb7d3e600
+grid	16	right	max_work	105944	8192	262144	979	answer	answer	3187bbfacde6cc1a
+grid	15	wrong	max_work	177821	8192	262144	1403	answer	answer	f2797ee38c93a0ae
+grid	16	wrong	max_work	123538	8192	262144	1141	answer	answer	47f617797c35e73f
+random	11	right	max_nodes	83132	8512	262144	20089	answer	answer	99edeaed5650f211
+random	10	right	max_nodes	106300	8704	262144	42768	answer	answer	d57b127d678641f8
+random	9	right	max_nodes	293151	19200	262144	38742	max_nodes	answer	73ab53f0fa0dd1f0
+random	14	right	max_work	147750	8192	262144	13637	answer	answer	b667ba5c9ec2ca96
+random	14	wrong	max_work	133316	8192	262144	1405	answer	answer	fafc81cbd7515c88
+random	14	wrong	max_work	124758	8192	262144	903	answer	answer	dabee1797a2a3378
+grid	16	wrong	max_work	105952	8192	262144	981	answer	answer	18a1f8076ffb79a2
+grid	13	right	max_work	109874	8192	262144	935	answer	answer	187d2e2e8ff28653
+grid	14	wrong	max_work	126954	8192	262144	1175	answer	answer	4ca67a15fc17ed09
+grid	16	wrong	max_work	123021	8192	262144	1529	answer	answer	05be505c3ecac6a3
+grid	17	right	max_work	107876	8192	262144	1343	answer	answer	323e26c941764101
+grid	15	wrong	max_work	146451	8192	262144	1515	answer	answer	5a7b86b6a150327d
+grid	16	wrong	max_work	146969	8192	262144	1407	answer	answer	4176e69683cf92bc
+grid	15	not judged (time)	max_work	112943	8192	262144	2689	answer	answer	e20e68ce05ba22d3
+grid	15	wrong	max_work (line)	100565	8192	262144	1433	answer	answer	6bb14831d02495c4
+grid	15	right	max_work	137287	8192	262144	1221	answer	answer	45e3d091e9cfb6c1
+grid	16	wrong	max_work	122747	8192	262144	1533	answer	answer	78c55602766c6752
+grid	15	wrong	max_work	110511	8192	262144	1177	answer	answer	3f3497adc5abf334
+grid	17	right	max_work	129647	8192	262144	1037	answer	answer	905aead71ab75631
+grid	17	wrong	max_work	151519	8192	262144	1209	answer	answer	9eb354d9869f5ba8
+random	4	right	max_work (line)	109555	8192	262144	7905	answer	answer	0a12ec0757621e47
+random	14	right	max_nodes	109638	11072	262144	26249	answer	answer	0a3fcee79060fab3
+random	5	right	max_nodes	175898	18816	262144	47875	max_nodes	answer	b189e7b8646ace86
+random	8	wrong	max_nodes	45424	9408	262144	320	answer	answer	ae79da316867727a
+random	12	right	max_nodes	131537	10560	262144	52384	answer	answer	b71913434c27fcdc
+random	9	not judged	max_work	159740	8192	262144	6241	answer	answer	d3b455d850c2a60c
+random	10	right	max_nodes	227183	19200	262144	38772	max_nodes	answer	2a004d92094a82fd
+random	13	right	max_work	106905	8192	262144	812	answer	answer	c5631cb8ec38042a
+random	10	wrong	max_work	119847	8192	262144	985	answer	answer	d7b673a5bc343bf6
+random	12	wrong	max_work	106672	8192	262144	919	answer	answer	b91dba35df87ae5c
+random	6	right	max_nodes	130303	15744	262144	34134	answer	answer	fe9f31cb1b151672
+random	13	right	max_work	192940	8192	262144	7639	answer	answer	4ae71d08ac264a02
+random	7	wrong	max_nodes	88998	10176	262144	344	answer	answer	bb9a13a0e3ba712b
+random	11	right	max_nodes	100043	10176	262144	12332	answer	answer	39266c90fa10dbb6
+grid	17	wrong	max_work	129655	8192	262144	1039	answer	answer	8a883d539b2225b6
+grid	14	right	max_work	139758	8192	262144	1003	answer	answer	936cbbfb6496d4b8
+grid	15	wrong	max_work	159360	8192	262144	1261	answer	answer	c7de09cd92084c96
+grid	18	right	max_work	130054	8192	262144	1419	answer	answer	d60553ab2244aedc
+grid	16	wrong	max_work	180407	8192	262144	1619	answer	answer	ff7f79b9e171bacc
+grid	14	wrong	max_work	101753	8192	262144	1229	answer	answer	5818c4c016aa7a18
+grid	14	right	max_work	112225	8192	262144	2361	answer	answer	9cbb98f097626511
+grid	10	wrong	max_work	120074	8192	262144	991	answer	answer	43c9a56e909706b9
+grid	16	not judged (time)	max_work	127694	8192	262144	2871	answer	answer	d12e4b7aed5f0833
+grid	16	wrong	max_work	122740	8192	262144	1531	answer	answer	91a3ccd0feecfad2
+grid	15	right	max_work	108262	8192	262144	1341	answer	answer	4650ed91a76246f9
+grid	16	wrong	max_work	135784	8192	262144	1257	answer	answer	a38cac3dc37d8bd6
+grid	18	right	max_work	158702	8192	262144	1095	answer	answer	c20ca9acb8fe9237
+grid	13	right	max_work	106519	8192	262144	2351	answer	answer	41069c5b0fb6dc34
+grid	18	wrong	max_work	185854	8192	262144	1277	answer	answer	28ef14d953733b18
+random	7	not judged	max_work (line)	110616	8192	262144	10554	answer	answer	6d451e806a9172dc
+random	2	wrong	max_nodes	132376	12800	262144	15003	answer	answer	d886865272df20f1
+random	8	right	max_nodes	317934	34816	299008	89396	max_nodes	max_nodes	4bb0d07eb43add79
+random	4	right	max_nodes	80842	8640	262144	656	answer	answer	c83ba63d933c4b16
+random	11	wrong	max_nodes	64802	14080	262144	465	answer	answer	91d71fb0d2f8193c
+random	14	right	max_nodes	157842	12416	262144	62044	answer	answer	63288ef1c36e95a2
+random	10	right	max_work	160640	8192	262144	6341	answer	answer	cc16ffe3644b2b68
+random	14	right	max_work	114987	8192	262144	8371	answer	answer	38706c96738aed05
+random	12	not judged	max_work (line)	100056	8192	262144	1185	answer	answer	2c59f43de67f8f77
+random	14	right	max_work	136556	8192	262144	870	answer	answer	397ea99b57fdc4d7
+random	11	wrong	max_work	164014	8192	262144	1079	answer	answer	02b86d97e03883df
+random	13	right	max_work	114165	8192	262144	1165	answer	answer	7ce6cbb4e19d85f5
+random	13	wrong	max_work	118596	8192	262144	971	answer	answer	c9e3b9ca55341d31
+random	9	right	max_nodes	205218	25088	262144	54636	max_nodes	answer	ecdc819653f12614
+random	7	not judged	max_nodes	56210	8512	262144	4990	answer	answer	607146f69b4e67ab
+random	10	wrong	max_nodes	135151	15872	262144	456	answer	answer	a62f1aecc5956e54
+random	13	right	max_nodes	120057	12352	262144	14996	answer	answer	c39d822eb752f428
+grid	18	wrong	max_work	158710	8192	262144	1097	answer	answer	cda487cdd7c13c4e
+grid	15	right	max_work	173470	8192	262144	1071	answer	answer	2eb4b5695f39428b
+grid	13	not judged	max_work	102141	8192	262144	1169	answer	answer	6bd4ff6d8cc0e108
+grid	14	wrong	max_work (line)	101101	8192	262144	1229	answer	answer	e5aa40453b8ad028
+grid	15	not judged (time)	max_work (line)	101143	8192	262144	2343	answer	answer	bd65cc19be013d14
+grid	14	wrong	max_work	111499	8192	262144	1373	answer	answer	d3e4b58da18149e4
+grid	15	wrong	max_work	127173	8192	262144	1319	answer	answer	f872d1588e3a902e
+grid	15	right	max_work	128304	8192	262144	2531	answer	answer	79a00a1bd2ad9cf8
+grid	15	wrong	max_work	110581	8192	262144	1161	answer	answer	f3b709912013272b
+grid	17	not judged (time)	max_work	142915	8192	262144	3053	answer	answer	73da02e5a5e7df1e
+grid	16	right	max_work	131034	8192	262144	1427	answer	answer	d66d627d6ad7c35d
+grid	13	right	max_work	109874	8192	262144	935	answer	answer	65c4ec56425fbd9a
+grid	14	right	max_work	123064	8192	262144	2535	answer	answer	b5f3a509503ad939
+grid	13	wrong	max_work	122260	8192	262144	1067	answer	answer	f93930fb7e8204dc
+grid	13	wrong	max_work	109927	8192	262144	1211	answer	answer	ac5f8bc4ffc7fabe
+random	3	wrong	max_nodes	355510	31488	262144	70147	max_nodes	max_output_bytes	50221b814195e2ce
+random	11	right	max_nodes	470370	51200	442368	131445	max_nodes	max_nodes	73d2fe8fcf490de8
+random	6	right	max_nodes	131520	15104	262144	1086	answer	answer	1a3209abeb3fc82b
+random	14	wrong	max_nodes	84184	18816	262144	612	max_nodes	answer	6a6ec279a91bc9aa
+random	13	not judged	max_work	129014	8192	262144	1275	answer	answer	66fa4e097ba68f6a
+random	12	right	max_work	281820	34560	274432	75365	max_nodes	max_nodes	45ed33f63c4021cc
+random	8	right	max_nodes	122980	10432	262144	30849	answer	answer	fa8685864c03bd62
+random	9	not judged	max_nodes	74638	11200	262144	6574	answer	answer	e3a6d2216eb9184c
+random	13	wrong	max_nodes	181484	21504	262144	570	max_nodes	answer	929f3bdc4c66786a
+random	14	right	max_work	111054	8192	262144	1185	answer	answer	4be555310a4d3f73
+grid	14	wrong	max_work	126962	8192	262144	1177	answer	answer	22e6c2602eab4cf1
+grid	18	right	max_work	114702	8192	262144	1241	answer	answer	1c0b5c76546d5958
+grid	14	not judged	max_work	129100	8192	262144	1255	answer	answer	d8748d753e50d955
+grid	15	wrong	max_work	126484	8192	262144	1319	answer	answer	a39405aa667b7cac
+grid	16	not judged (time)	max_work	114022	8192	262144	2501	answer	answer	0d461707a3332276
+grid	15	wrong	max_work	138041	8192	262144	1469	answer	answer	8681911d9234dae5
+grid	16	wrong	max_work	156476	8192	262144	1409	answer	answer	020b509436fa07b2
+grid	15	right	max_work	119995	8192	262144	1071	answer	answer	284f5119890ed5de
+grid	16	wrong	max_work	135861	8192	262144	1241	answer	answer	bae816545a7e7c4f
+grid	14	not judged (time)	max_work	105280	8192	262144	2185	answer	answer	e8720589e2fdd91d
+grid	13	not judged	max_work	127527	8192	262144	1091	answer	answer	00ac048e25353a7c
+grid	8	wrong	max_work	104213	8192	262144	961	answer	answer	c66bcc46262af635
+grid	14	right	max_work	139758	8192	262144	1003	answer	answer	a9a2803337d80eb2
+grid	15	wrong	max_work	121440	8192	262144	1319	answer	answer	7243635efad194fe
+grid	14	wrong	max_work	155846	8192	262144	1145	answer	answer	82ade72ae3cb48bf
+grid	14	wrong	max_work	141379	8192	262144	1307	answer	answer	c8e72a8ea5558252
+random	9	right	max_nodes	66074	10752	262144	6216	answer	answer	b901cc018fdd9837
+random	14	not judged	max_work	105011	8192	262144	1197	answer	answer	b89e05f89f03691b
+random	8	right	max_nodes	182199	21504	262144	1517	max_nodes	answer	e41d1dc728646826
+random	14	not judged	max_work	163322	8192	262144	1365	answer	answer	dd0a17de43e71ef2
+random	7	right	max_nodes	153125	14336	262144	51905	answer	answer	27021a5b1098ec5a
+random	14	wrong	max_work	106023	8192	262144	1284	answer	answer	ad1fb815fc905861
+random	11	right	max_nodes	171037	14592	262144	43261	answer	answer	db47321967b7f7fb
+random	11	not judged	max_nodes	93932	13952	262144	8159	answer	answer	83b2d9b00080a98c
+grid	15	wrong	max_work	159368	8192	262144	1263	answer	answer	404e77d56f145b7e
+grid	11	wrong	max_work	106658	8192	262144	889	answer	answer	1a57f2d0bdfd566a
+grid	15	wrong	max_work	101559	8192	262144	1073	answer	answer	74d03fdc3e071545
+grid	15	not judged	max_work	159721	8192	262144	1341	answer	answer	d6172e7a29172230
+grid	16	wrong	max_work	155750	8192	262144	1409	answer	answer	e3bf7f111e3ab479
+grid	17	not judged (time)	max_work	127593	8192	262144	2659	answer	answer	8694fcb7b4fd3994
+grid	10	wrong	max_work	132505	8192	262144	1089	answer	answer	5c7f36809f81a93d
+grid	15	wrong	max_work	120757	8192	262144	1321	answer	answer	017c3fb07796d3d9
+grid	15	not judged (time)	max_work	112943	8192	262144	2689	answer	answer	5b8cb3542e39b2d6
+grid	16	right	max_work	146151	8192	262144	1139	answer	answer	d9c03e9f53087865
+grid	15	not judged (time)	max_work	119918	8192	262144	2343	answer	answer	ce201e9166979446
+grid	14	not judged	max_work	162580	8192	262144	1171	answer	answer	944e3d97d3e16b08
+grid	15	right	max_work	173470	8192	262144	1071	answer	answer	2b2940237c48ac4d
+grid	16	wrong	max_work	147564	8192	262144	1405	answer	answer	f40a842c9b3b6333
+grid	15	wrong	max_work	193776	8192	262144	1223	answer	answer	72f199b01b35a457
+grid	15	wrong	max_work	177820	8192	262144	1403	answer	answer	4007df883d25f1bc
+random	8	right	max_nodes	29167	8384	262144	2379	answer	answer	9f159c40fb7735b7
+random	11	not judged	max_nodes	81012	13312	262144	7742	answer	answer	3547093108c05624
+random	10	right	max_nodes	232887	27904	262144	1957	max_nodes	answer	51a1319b9a103c37
+random	3	right	max_nodes	206879	27648	262144	422	max_nodes	answer	8707a666338070a1
+random	14	right	max_nodes	220296	18688	262144	55933	max_nodes	answer	9f3cd3ef0d91454e
+random	13	not judged	max_nodes	114296	16640	262144	9775	max_nodes	answer	88d5e25ab466084b
+random	7	right	max_work	101845	8192	262144	685	answer	answer	8a827cefe65f71e8
+grid	12	wrong	max_work	140624	8192	262144	965	answer	answer	fb817ecc3cc5cb0a
+grid	16	right	max_work	123538	8192	262144	1141	answer	answer	46c341a89267d5c0
+grid	16	not judged	max_work	194426	8192	262144	1427	answer	answer	26850ad8589f0831
+grid	18	not judged (time)	max_work	141940	8192	262144	2817	answer	answer	4bf74af602173a28
+grid	15	not judged (time)	max_work (line)	101143	8192	262144	2343	answer	answer	b724a51d42a6815a
+grid	16	wrong	max_work	146970	8192	262144	1407	answer	answer	563185a55b54f78e
+grid	16	not judged (time)	max_work	127694	8192	262144	2871	answer	answer	07f83dd86a323f75
+grid	16	right	max_work	117225	8192	262144	1267	answer	answer	562ff324c184d278
+grid	16	not judged (time)	max_work	135874	8192	262144	2501	answer	answer	2885f6cb40d8f71f
+grid	13	not judged	max_work	105836	8192	262144	1195	answer	answer	3c262da15efdca55
+grid	10	wrong	max_work	120395	8192	262144	989	answer	answer	dc1b6006792eae7f
+random	5	right	max_nodes	167923	10432	262144	55642	answer	answer	802fdbe5ac0dc00a
+random	13	right	max_work	120924	8192	262144	895	answer	answer	477508c155792a04
+random	13	not judged	max_nodes	95994	15872	262144	9278	answer	answer	752ae57c754474f9
+random	12	right	max_nodes	283590	34304	303104	2404	max_nodes	max_nodes	a9aa37ba81f6180b
+random	7	right	max_nodes	122824	9600	262144	47019	answer	answer	67981ddb1c4db6de
+random	6	right	max_nodes	104836	12608	262144	27739	answer	answer	b4ff37a123de7eb7
+random	13	wrong	max_work	107319	8192	262144	1457	answer	answer	4f95a3119c378e54
+grid	14	right	max_work	117726	8192	262144	1117	answer	answer	7da78884b29b4b7e
+grid	17	wrong	max_work	151519	8192	262144	1209	answer	answer	bef3afd776a42561
+grid	13	right	max_work	122252	8192	262144	1065	answer	answer	e8883bcd1b63a5f7
+grid	16	not judged (time)	max_work	114022	8192	262144	2501	answer	answer	f8657b07c2350471
+grid	10	wrong	max_work	120075	8192	262144	991	answer	answer	759f38fb1b36b171
+grid	17	not judged (time)	max_work	142915	8192	262144	3053	answer	answer	036ebdb4338b7cfd
+grid	17	right	max_work	144055	8192	262144	1343	answer	answer	de7c66ef511a3830
+grid	14	not judged	max_work	133792	8192	262144	1283	answer	answer	13361c9edf0fce28
+grid	15	wrong	max_work	110511	8192	262144	1177	answer	answer	6d73abea4a6c5c8d
+random	8	right	max_nodes	315317	19712	262144	104449	max_nodes	max_output_bytes	4fcf948e508a6da0
+random	14	right	max_work	153458	8192	262144	955	answer	answer	f800509576004882
+random	14	right	max_nodes	334296	40960	362496	2854	max_nodes	max_nodes	431be0d8cbe23b4b
+random	6	right	max_work (line)	101467	8192	262144	22939	answer	answer	9aec0e0453f6e016
+random	9	right	max_nodes	174506	21120	262144	45895	max_nodes	answer	63c6654363225e00
+random	10	wrong	max_work	117141	8192	262144	971	answer	answer	963e55808d1ee191
+random	14	wrong	max_work	133784	8192	262144	1563	answer	answer	f97f60b5d35c1f0e
+random	5	wrong	max_nodes	109547	12480	262144	19727	answer	answer	0c791f9df66566a7
+grid	15	right	max_work	145443	8192	262144	1193	answer	answer	35efbbdb4bc80b87
+grid	18	right	max_work	185854	8192	262144	1277	answer	answer	77abcf4cc34ba119
+grid	14	right	max_work	155838	8192	262144	1143	answer	answer	a257d35f49cd8f3c
+grid	15	not judged (time)	max_work	109439	8192	262144	2095	answer	answer	d95ad6236f97fc54
+grid	17	not judged (time)	max_work	127593	8192	262144	2659	answer	answer	e5a9ddcc179284f0
+grid	14	right	max_work	110802	8192	262144	1143	answer	answer	755e7a8e1de4015d
+grid	14	wrong	max_work (line)	100888	8192	262144	1233	answer	answer	fafea51997d15370
+grid	15	wrong	max_work	110582	8192	262144	1161	answer	answer	48d24c8eec9c142e
+grid	10	wrong	max_work	119598	8192	262144	831	answer	answer	55e8bd27d70373a6
+grid	15	wrong	max_work	110289	8192	262144	1183	answer	answer	6d9ac2d0693cd731
+grid	15	not judged	max_work	165544	8192	262144	1371	answer	answer	40c0d8b0adcf3314
+grid	16	wrong	max_work	135784	8192	262144	1257	answer	answer	e5e419b534ec80c1
+random	7	wrong	max_work (line)	110384	8192	262144	8342	answer	answer	a7c68baa372d2880
+random	12	right	max_work	254330	29696	262144	64274	max_nodes	answer	4efde4bf70589ac1
+random	12	wrong	max_work	126420	8192	262144	1131	answer	answer	dbd39bd6273fbfdc
+random	14	right	max_work	111062	8192	262144	887	answer	answer	28ed50f0f711e475
+random	8	wrong	max_nodes	185528	23168	262144	36447	max_nodes	answer	26a53b7f79dcd604
+grid	16	right	max_work	176848	8192	262144	1269	answer	answer	f125698f7ec384e5
+grid	17	right	max_work	107884	8192	262144	1345	answer	answer	e5f4b8e28317d367
+grid	15	right	max_work	193768	8192	262144	1221	answer	answer	ea599ca08dc445aa
+grid	15	wrong	max_work (line)	100827	8192	262144	1431	answer	answer	f7a2a68d94ef45cd
+grid	16	not judged (time)	max_work	123657	8192	262144	2235	answer	answer	13a0ed8cf83631b1
+grid	18	not judged (time)	max_work	141940	8192	262144	2817	answer	answer	cedb8c78743aa1c0
+grid	15	right	max_work	137287	8192	262144	1221	answer	answer	dd48b5379a732083
+grid	15	wrong	max_work	126255	8192	262144	1323	answer	answer	2db32715fa30b098
+grid	16	wrong	max_work	135862	8192	262144	1241	answer	answer	a179822841c41f98
+grid	11	wrong	max_work	163736	8192	262144	909	answer	answer	2f7f9d8ab5edb125
+grid	16	wrong	max_work	135546	8192	262144	1263	answer	answer	cd6a26077782c894
+random	7	wrong	max_work (line)	107003	8192	262144	9091	answer	answer	a6e768063d01b240
+random	14	right	max_nodes	103742	8384	262144	941	answer	answer	ecaa15880f969c50
+random	11	right	max_nodes	128417	9728	262144	9270	answer	answer	2a68d5dcb921eb60
+random	6	right	max_nodes	138709	12608	262144	210	answer	answer	aeede2a85adf69cc
+random	6	wrong	max_work (line)	104523	8192	262144	5423	answer	answer	8ee958c863e50361
+random	4	right	max_nodes	69531	9152	262144	539	answer	answer	72c409fc007cfe80
+random	11	wrong	max_nodes	261518	33792	262144	53230	max_nodes	max_nodes	306adc7b868d5cb0
+grid	13	wrong	max_work	109882	8192	262144	937	answer	answer	2e9914b39e307ee2
+grid	14	wrong	max_work	117059	8192	262144	1409	answer	answer	85e32378a40bded9
+grid	18	right	max_work	130062	8192	262144	1421	answer	answer	6fd6a53df7af36d4
+grid	16	wrong	max_work	123020	8192	262144	1529	answer	answer	80a9d1102f91d035
+grid	16	right	max_work	167514	8192	262144	1299	answer	answer	7a7a8d4db6d0b81f
+grid	16	wrong	max_work	155505	8192	262144	1413	answer	answer	2d71abd2c9c8173e
+grid	13	not judged	max_work	115149	8192	262144	961	answer	answer	a2b1704e1c3f6b22
+random	8	right	max_nodes	73051	21376	262144	56	max_nodes	answer	dbf65a96e09b14df
+random	8	right	max_work	132376	8192	262144	844	answer	answer	16d80f7bf281ef78
+random	8	wrong	max_work	147417	8192	262144	1323	answer	answer	572b70daa0714a11
+random	6	right	max_nodes	115723	15872	262144	907	answer	answer	d1784f931223ba08
+random	14	wrong	max_nodes	338333	44544	342016	70478	max_nodes	max_nodes	9763362e1bd76bf0
+grid	14	wrong	max_work	139766	8192	262144	1005	answer	answer	8f7b14851920fed6
+grid	14	right	max_work	101560	8192	262144	1177	answer	answer	941e9cc10dd83c8e
+grid	15	wrong	max_work	146444	8192	262144	1513	answer	answer	b84596465addc5ce
+grid	13	right	max_work	102149	8192	262144	1171	answer	answer	8600eeee0c39a636
+grid	10	wrong	max_work	132036	8192	262144	931	answer	answer	bf67145f88b4dd5d
+grid	14	not judged	max_work	146500	8192	262144	1031	answer	answer	f1a69c96fa8690d2
+grid	15	wrong	max_work (line)	100565	8192	262144	1433	answer	answer	bf967dc50fc66df8
+grid	13	wrong	max_work	109920	8192	262144	1209	answer	answer	f9afc2175027c323
+random	5	right	max_nodes	69191	8768	262144	210	answer	answer	bca1176300bbb2ec
+random	10	right	max_work	120144	8192	262144	3560	answer	answer	b6d3992827c2669e
+random	14	right	max_work (line)	115824	8192	262144	35206	answer	answer	3bd308fce75387fd
+random	8	right	max_nodes	131226	12288	262144	3231	answer	answer	a0d739fc9b6f9545
+random	4	right	max_nodes	201124	11584	262144	27426	max_work (line)	answer	422f7ace0c20b211
+random	8	right	max_nodes	167564	22656	262144	1276	max_nodes	answer	e588f619109c5243
+random	4	right	max_nodes	110576	12288	262144	15078	answer	answer	3e09f80f7db7d499
+random	14	wrong	max_work	105191	8192	262144	1371	answer	answer	e0c4a09cf0844076
+grid	15	wrong	max_work	173478	8192	262144	1073	answer	answer	8e078131c49ebf73
+grid	15	right	max_work	124938	8192	262144	1259	answer	answer	3fc87faf120fbf1a
+grid	16	wrong	max_work	105089	8192	262144	2397	answer	answer	c21f6663922caa5c
+grid	16	wrong	max_work	180400	8192	262144	1617	answer	answer	677ef90b795fb236
+grid	14	right	max_work	129108	8192	262144	1257	answer	answer	9511425f68e9d936
+grid	13	not judged	max_work	127527	8192	262144	1091	answer	answer	70d350705857becf
+grid	15	not judged	max_work	181865	8192	262144	1101	answer	answer	3fa0b45b10aaba8d
+grid	16	wrong	max_work	122740	8192	262144	1531	answer	answer	f43dad9dcc2bcd57
+grid	14	wrong	max_work	141372	8192	262144	1305	answer	answer	e65bdc0796e86ce4
+random	3	right	max_nodes	55233	8512	262144	272	answer	answer	dd3f17386b85abd6
+random	11	right	max_work	160363	8192	262144	15729	answer	answer	c23ca9104a07a594
+random	7	not judged	max_work	100892	8192	262144	631	answer	answer	4b7b18c6de6d5ecc
+random	10	right	max_work	108203	8192	262144	396	answer	answer	dcf088e4a7c8b169
+random	6	right	max_nodes	337877	20096	262144	48330	max_nodes	answer	4ca1f82a4c871299
+random	11	right	max_work	102873	8192	262144	1566	answer	answer	dc58dbccd0fdd305
+random	13	wrong	max_work	103438	8192	262144	1277	answer	answer	7e66315f2e566d70
+random	10	right	max_nodes	230704	29440	262144	1648	max_nodes	answer	c6b0bc3efdcc8a11
+random	6	right	max_nodes	163867	19456	262144	23590	max_nodes	answer	45aa1552054828f7
+random	14	wrong	max_work	124665	8192	262144	1385	answer	answer	9c69cab9c675b543
+grid	16	right	max_work	151302	8192	262144	1341	answer	answer	9316b59df9fdffa2
+grid	16	wrong	max_work	104298	8192	262144	2082	answer	answer	0a43696723134534
+grid	14	wrong	max_work (line)	101094	8192	262144	1227	answer	answer	395b5703b21ac429
+grid	15	right	max_work	159729	8192	262144	1343	answer	answer	e1c2f8bcadfa91ee
+grid	14	wrong	max_work (line)	100881	8192	262144	1231	answer	answer	b4b10540fa163172
+grid	14	not judged	max_work	162580	8192	262144	1171	answer	answer	49c8def2bd74bb7c
+grid	15	wrong	max_work	110290	8192	262144	1183	answer	answer	7c1df29482356d39
+grid	14	not judged	max_work	122410	8192	262144	1143	answer	answer	8e9edcf3ca18c60d
+grid	15	right	max_work	101534	8192	262144	1053	answer	answer	369a08007b379237
+grid	15	wrong	max_work	110971	8192	262144	1181	answer	answer	c5cf4f093db4d20d
+grid	15	wrong	max_work	177813	8192	262144	1401	answer	answer	521cd88df4d0bc38
+grid	15	right	max_work	101551	8192	262144	1071	answer	answer	f14600840c370404
+grid	13	wrong	max_work	109920	8192	262144	1209	answer	answer	4453f6118ce1e35b
+random	7	right	max_nodes	140118	11712	262144	18426	answer	answer	29d04bb765bf1079
+random	6	right	max_nodes	84549	9984	262144	24834	answer	answer	a028a3ab16cd03de
+random	5	right	max_nodes	142683	29184	262144	864	max_nodes	answer	1cfb324c430fdcc9
+random	12	wrong	max_work	176089	8192	262144	15792	answer	answer	4f657250d95a2460
+random	7	right	max_nodes	142801	15872	262144	493	answer	answer	7af2469a4b5ac02d
+random	11	wrong	max_work	112726	8192	262144	1215	answer	answer	f0930286b355f493
+random	14	wrong	max_work	132202	8192	262144	1379	answer	answer	88f7f8be56a6b4d5
+random	8	right	max_nodes	217158	26624	262144	32102	max_nodes	answer	14a08b868595f133
+random	7	wrong	max_work	133631	8192	262144	11783	answer	answer	00384ced18cd36c6
+grid	17	right	max_work	185004	8192	262144	1423	answer	answer	5418289e939ca407
+grid	15	wrong	max_work	126477	8192	262144	1317	answer	answer	0f2338e9f0fb7bab
+grid	16	right	max_work	194434	8192	262144	1429	answer	answer	b3f25ed72d9e7290
+grid	15	wrong	max_work	120003	8192	262144	1073	answer	answer	081fba7926ddf000
+grid	15	wrong	max_work	126248	8192	262144	1321	answer	answer	ccf7e96f04f497c3
+grid	14	wrong	max_work	111499	8192	262144	1373	answer	answer	1b21b48cb11d330c
+grid	16	wrong	max_work	135547	8192	262144	1263	answer	answer	8c99e0116732b52b
+grid	15	not judged	max_work	151258	8192	262144	1221	answer	answer	5ebcc2bc80c935fc
+grid	13	right	max_work (line)	101134	8192	262144	2351	answer	answer	494eed8e67619119
+grid	14	wrong	max_work	110810	8192	262144	1145	answer	answer	60345e20e1b7b8c6
+grid	16	wrong	max_work	136265	8192	262144	1261	answer	answer	2f0257f38bcbfcb5
+grid	16	right	max_work	123530	8192	262144	1139	answer	answer	b63bfafa192232ef
+grid	14	wrong	max_work	141372	8192	262144	1305	answer	answer	8ba2722db9fca256
+random	7	right	max_nodes	33084	9216	262144	195	answer	answer	2491731c7b090128
+random	14	right	max_work	123088	8192	262144	1317	answer	answer	9e4e69d2bb3765a7
+random	10	wrong	max_work	114505	8192	262144	835	answer	answer	2e6b877b130c0e47
+random	9	right	max_nodes	133712	16384	262144	41154	answer	answer	f00d94cf48694a3b
+random	5	right	max_nodes	117201	20096	262144	54622	max_nodes	answer	64188e2eaf8bcf90
+random	7	right	max_nodes	317583	70144	561152	2048	max_nodes	max_nodes	830ef6f51e717764
+random	13	right	max_work	353335	8192	262144	31707	max_work	answer	76e2edad37dbdb94
+random	10	right	max_nodes	270449	33792	274432	40614	max_nodes	max_nodes	1b7ad702feda40ae
+grid	14	wrong	max_work	126954	8192	262144	1175	answer	answer	36ce6a4c1ad91f09
+grid	16	wrong	max_work	155743	8192	262144	1407	answer	answer	1d7bab5f2bfffee7
+grid	13	wrong	max_work	122260	8192	262144	1067	answer	answer	0e79df612de208f8
+grid	16	wrong	max_work	146159	8192	262144	1141	answer	answer	8b889315b962595f
+grid	16	wrong	max_work	103933	8192	262144	2088	answer	answer	5ad9e4d9e06417d8
+grid	16	wrong	max_work	155498	8192	262144	1411	answer	answer	497e24e5b7557860
+grid	15	wrong	max_work	138041	8192	262144	1469	answer	answer	04aa927a4dd298ea
+grid	15	wrong	max_work	120003	8192	262144	1073	answer	answer	da27ce4ca95c0f23
+grid	16	not judged	max_work	183936	8192	262144	1299	answer	answer	697b8ed4ac92fd72
+grid	14	right	max_work	116736	8192	262144	2535	answer	answer	bffc3d71d42f9c07
+grid	8	wrong	max_work	104221	8192	262144	963	answer	answer	493cc660d3f384af
+grid	15	wrong	max_work	137295	8192	262144	1223	answer	answer	6f1ff35a2a9f7576
+grid	17	right	max_work	151511	8192	262144	1207	answer	answer	1fb0d46e107dc6f9
+grid	15	wrong	max_work	177813	8192	262144	1401	answer	answer	406674f2388d3035
+random	13	right	max_work	107688	8192	262144	1243	answer	answer	f935447496db0483
+random	10	right	max_nodes	37899	13952	262144	199	answer	answer	3f275089ca24045d
+random	9	right	max_nodes	27205	10112	262144	56	answer	answer	d3e5ceb05fa2f76e
+random	12	right	max_nodes	183015	22912	262144	57608	max_nodes	answer	18309bdf0b2dea88
+random	13	wrong	max_work	117656	8192	262144	1139	answer	answer	e8978c207838a81d
+random	8	right	max_nodes	181458	34048	262144	94798	max_nodes	max_nodes	a9f79fa1e2aa290f
+random	4	wrong	max_nodes	84341	14848	262144	2644	answer	answer	ff2da30a631df667
+random	9	right	max_nodes	667383	152576	1228800	4416	max_nodes	max_nodes	a972e5878be7acf4
+random	10	right	max_nodes	340955	37632	309248	1111	max_nodes	max_nodes	f9c520b205d846ca
+random	8	right	max_nodes	62401	9024	262144	5734	answer	answer	dfd85b32df51aa5c
+random	7	right	max_work (line)	113822	8192	262144	10815	answer	answer	7f7711e1d9b342e2
+random	12	right	max_nodes	323964	40704	335872	49344	max_nodes	max_nodes	a235a688f8671b01
+random	7	right	max_work	113307	8192	262144	8744	answer	answer	ed3f21cea0bfc43a
+random	13	right	max_work	148586	10176	262144	1990	answer	answer	2e748de08ca62744
+grid	15	wrong	max_work	159360	8192	262144	1261	answer	answer	780a466714e4f8a6
+grid	14	right	max_work	155846	8192	262144	1145	answer	answer	76a60157b80874e0
+grid	13	wrong	max_work	115157	8192	262144	963	answer	answer	f5b767124db3e790
+grid	10	wrong	max_work	132505	8192	262144	1089	answer	answer	d79889db14701ca5
+grid	16	wrong	max_work	146159	8192	262144	1141	answer	answer	2006dfaba0e0047f
+grid	15	right	max_work	133502	8192	262144	2719	answer	answer	972d6f374081408f
+grid	15	wrong	max_work	108270	8192	262144	1343	answer	answer	d762a4822314c203
+grid	18	right	max_work	185846	8192	262144	1275	answer	answer	d8a84ba4507857b4
+random	14	right	max_work	135334	8192	262144	1331	answer	answer	79c8cf01e47ef526
+random	13	right	max_nodes	42991	18688	262144	204	max_nodes	answer	1679e8038bac7254
+random	13	not judged	max_work	114997	8192	262144	1137	answer	answer	c981561a009dad53
+random	14	wrong	max_work	150141	8192	262144	1221	answer	answer	1fb1f89cc2167956
+random	11	right	max_nodes	246446	48128	350208	135107	max_nodes	max_nodes	21e3973e7eeecc28
+random	7	wrong	max_nodes	158287	30720	262144	5669	max_nodes	answer	fa629b14628f734e
+random	11	right	max_nodes	1366983	317440	2555904	9152	max_nodes	max_nodes	c618f68134ba737a
+random	5	right	max_nodes	171162	16768	262144	338	max_nodes	answer	f3ee24b8e46f2c03
+random	11	right	max_nodes	86963	12480	262144	7927	answer	answer	c1c4d87b8a7c6324
+random	14	right	max_nodes	377660	47872	397312	58255	max_nodes	max_nodes	591662303a1475de
+grid	15	wrong	max_work	193776	8192	262144	1223	answer	answer	167c5c0c125edeb4
+grid	14	right	max_work	146508	8192	262144	1033	answer	answer	151cc539de820891
+grid	14	wrong	max_work	127607	8192	262144	1177	answer	answer	bc08d8c0251be0c3
+grid	16	wrong	max_work	117233	8192	262144	1269	answer	answer	8604d9d78d841260
+grid	14	right	max_work	107048	8192	262144	2213	answer	answer	ddd2cb0779ed228b
+grid	16	wrong	max_work	131042	8192	262144	1429	answer	answer	64e536adf10497f4
+grid	13	right	max_work	122252	8192	262144	1065	answer	answer	ca85a5fb360e7ad7
+random	7	wrong	max_work	120261	8192	262144	5092	answer	answer	5d60e4e9afe80708
+random	14	not judged	max_work	146326	8192	262144	1219	answer	answer	ec67c60eb30cb493
+random	14	right	max_nodes	312933	61952	458752	176275	max_nodes	max_nodes	bd258932c36e7ddd
+random	10	wrong	max_nodes	232264	46592	382976	8725	max_nodes	max_nodes	dd367f58827a6289
+random	14	wrong	max_work	124112	8192	262144	1321	answer	answer	144572c31c237bac
+random	13	wrong	max_work	111500	8192	262144	1231	answer	answer	2568e6c31bf3b366
+random	12	wrong	max_work (line)	115960	8192	262144	23290	answer	answer	9288d1b21fdaf885
+random	13	right	max_work	750321	80896	667648	2349	max_work	max_storage_bytes	d041cac25d0eedac
+random	6	right	max_nodes	249539	18560	262144	83311	max_nodes	max_output_bytes	fe32c72666c1cb3b
+random	14	right	max_nodes	112687	16000	262144	10151	answer	answer	bf79dc198bdba6d3
+random	9	wrong	max_work (line)	100792	8192	262144	1899	answer	answer	94e775dfde5c64f2
+random	13	right	max_nodes	80528	9088	262144	7489	answer	answer	416a5f5d20c30734
+grid	14	right	max_work	112942	8192	262144	1317	answer	answer	73599bdf41407f81
+grid	15	wrong	max_work	181873	8192	262144	1103	answer	answer	8a754f7dd0b4d34f
+grid	15	wrong	max_work	160058	8192	262144	1263	answer	answer	0b954e021d08d17f
+grid	14	wrong	max_work	101746	8192	262144	1227	answer	answer	0d24541ce36048e7
+grid	17	wrong	max_work	144063	8192	262144	1345	answer	answer	6b5456d861d25ad6
+grid	15	right	max_work	122427	8192	262144	2373	answer	answer	b4a16e36ce05c43b
+grid	13	wrong	max_work	127535	8192	262144	1093	answer	answer	ebd23304bb48aa57
+grid	13	not judged (time)	max_work	103684	8192	262144	2325	answer	answer	f2144b48cdaac59e
+grid	14	right	max_work	155838	8192	262144	1143	answer	answer	a11651a62d68f7cf
+random	9	right	max_work (line)	109730	8192	262144	12529	answer	answer	81026021f093fbcb
+random	10	wrong	max_work	127789	8192	262144	773	answer	answer	5661298a9663449c
+random	11	not judged (time)	max_work	109092	8192	262144	1882	answer	answer	5c2fae43c7adc319
+random	13	right	max_work (line)	109959	8192	262144	8930	answer	answer	c703444f02c72fde
+random	13	wrong	max_nodes	306296	62464	520192	11828	max_nodes	max_nodes	b5f8dfdfaa9ed97e
+random	14	wrong	max_work	141514	8192	262144	1323	answer	answer	d24483a4c1c99c33
+random	9	right	max_nodes	615067	44800	346112	201247	max_nodes	max_nodes	6ed94c4b0ec69f7f
+random	4	right	max_nodes	142906	10624	262144	44362	answer	answer	8a8c6b654daf059a
+random	6	right	max_work	114362	8192	262144	2564	answer	answer	bab4b35d0f2f4256
+grid	15	wrong	max_work (line)	100820	8192	262144	1429	answer	answer	41e134d1305f3a03
+grid	15	right	max_work	139224	8192	262144	1409	answer	answer	d75d924c9d80dcaf
+grid	14	wrong	max_work	117059	8192	262144	1409	answer	answer	df1f95aa0e2a19ef
+grid	14	wrong	max_work	111507	8192	262144	1375	answer	answer	f34b21aba75ed16d
+grid	15	wrong	max_work	127166	8192	262144	1317	answer	answer	ef50f08e7384ca33
+grid	14	right	max_work (line)	100144	8192	262144	2535	answer	answer	b6bc6cf573129035
+grid	10	wrong	max_work	119606	8192	262144	833	answer	answer	aef5c990ec12688c
+grid	15	wrong	max_work	120749	8192	262144	1319	answer	answer	4018e292fff1b8c9
+grid	14	right	max_work	162588	8192	262144	1173	answer	answer	59edd2eac3be956e
+grid	16	right	max_work	105952	8192	262144	981	answer	answer	74b1290fdd549bb5
+grid	14	not judged (time)	max_work	119538	8192	262144	2507	answer	answer	5751f1eb0d5c18e3
+grid	15	right	max_work	193768	8192	262144	1221	answer	answer	4a155f8447b163f7
+random	12	not judged (time)	max_work	128635	8192	262144	2052	answer	answer	e60aa8355133346a
+random	11	wrong	max_nodes	80832	8256	262144	8173	answer	answer	e9249a0f00e517b3
+random	7	wrong	max_nodes	107461	17024	262144	10129	max_nodes	answer	f93936d73696ac10
+random	5	right	max_work (line)	111464	8192	262144	21597	answer	answer	e7cd4012a8b315df
+random	7	right	max_nodes	214522	14464	262144	17398	max_work (line)	answer	09b0e435f757893c
+random	3	right	max_nodes	208610	16896	262144	40098	max_nodes	answer	b3231006bf0e0548
+random	9	right	max_nodes	164832	13696	262144	34011	answer	answer	a48a68a5517d4628
+random	14	right	max_work (line)	100531	8192	262144	1266	answer	answer	37eed21843ffdd95
+grid	14	right	max_work	101568	8192	262144	1179	answer	answer	4e27be05ea9f57ff
+grid	16	wrong	max_work	123013	8192	262144	1527	answer	answer	aed9bc1e69d57fba
+grid	16	right	max_work	168888	8192	262144	1501	answer	answer	d545cbc50c40fdca
+grid	15	wrong	max_work	146444	8192	262144	1513	answer	answer	dd6c59ea0b5b597e
+grid	15	wrong	max_work	138049	8192	262144	1471	answer	answer	9b2bf3e2a731b8c9
+grid	16	wrong	max_work	156469	8192	262144	1407	answer	answer	02dd9d39d7bb5adb
+grid	15	right	max_work	113809	8192	262144	2719	answer	answer	0a7ed4f377a1e2ce
+grid	11	wrong	max_work	163744	8192	262144	911	answer	answer	cae2d64332d29932
+grid	16	wrong	max_work	146962	8192	262144	1405	answer	answer	39b6e7a9dbea149d
+grid	13	right	max_work	105844	8192	262144	1197	answer	answer	b6d7f44a021493b2
+grid	17	wrong	max_work	129655	8192	262144	1039	answer	answer	69e7ff3a6dcb3fc0
+grid	15	wrong	max_work	121447	8192	262144	1321	answer	answer	9672ec46898056fd
+grid	15	not judged (time)	max_work	136468	8192	262144	2689	answer	answer	6058659f08456ce0
+random	13	wrong	max_work	102778	8192	262144	1370	answer	answer	4fea9861e3ca7d03
+random	12	right	max_nodes	144159	9536	262144	59	answer	answer	d9e4c20ea057f0b1
+random	13	not judged (time)	max_work	149738	8192	262144	2222	answer	answer	e9b5b32c7f0de851
+random	13	wrong	max_nodes	95991	9792	262144	9825	answer	answer	7daaf7ddd57d80c9
+random	10	wrong	max_work	262385	39680	311296	23649	max_nodes	max_nodes	ef0d7a1088ecbe06
+random	12	wrong	max_nodes	113060	8896	262144	9964	answer	answer	5268b7bed4b65064
+random	5	right	max_nodes	564425	50432	401408	121410	max_nodes	max_nodes	77f5c3c008064308
+random	3	right	max_nodes	85016	18432	262144	18158	max_nodes	answer	699a5e3b2c069720
+grid	15	right	max_work	124946	8192	262144	1261	answer	answer	9b953c0c09671252
+grid	16	wrong	max_work	105090	8192	262144	2397	answer	answer	f70ec23a25556bd8
+grid	16	wrong	max_work	180400	8192	262144	1617	answer	answer	2814c17282921ca5
+grid	10	wrong	max_work	132513	8192	262144	1091	answer	answer	a9604cd8df9c0d30
+grid	16	right	max_work	128386	8192	262144	2903	answer	answer	b8f88b1d14c6aa12
+grid	13	wrong	max_work	115157	8192	262144	963	answer	answer	db75e3ef9bc53f68
+grid	10	wrong	max_work	120067	8192	262144	989	answer	answer	27c8b4ef672445eb
+grid	14	wrong	max_work	133800	8192	262144	1285	answer	answer	a08e9f4c5f1e7fe2
+grid	18	right	max_work	158710	8192	262144	1097	answer	answer	78061dabcffcc613
+grid	16	wrong	max_work	147571	8192	262144	1407	answer	answer	f554fad4c962e084
+grid	15	wrong	max_work	104467	8192	262144	2073	answer	answer	7239db7757b39e19
+random	4	right	max_nodes	144368	30720	262144	2677	max_nodes	answer	43bde785ceefc922
+random	14	wrong	max_work	130127	8192	262144	1472	answer	answer	3c2eab9d15621d74
+random	14	wrong	max_work	119745	8192	262144	655	answer	answer	328e3b2ad13cc5e5
+random	12	wrong	max_work (line)	100581	8192	262144	6362	answer	answer	6e3207c243df6eb2
+random	10	right	max_nodes	489962	34304	268288	41428	max_nodes	max_nodes	bb1f85942fc5fecf
+random	14	right	max_nodes	86902	9280	262144	10817	answer	answer	d1ec68d0c9b0c5a5
+random	14	wrong	max_nodes	137598	10432	262144	11700	answer	answer	a2d74f9285376f50
+random	7	right	max_nodes	1276055	117760	950272	284034	max_nodes	max_nodes	51901f95552cc18d
+random	5	right	max_nodes	206936	50688	372736	49208	max_nodes	max_nodes	6f4e49f7b38207a6
+random	12	right	max_work (line)	111901	8192	262144	9598	answer	answer	c39cfcec13d647fe
+random	14	wrong	max_work (line)	100004	8192	262144	2616	answer	answer	5ed3216332054ac2
+grid	16	right	max_work	151310	8192	262144	1343	answer	answer	7e1f8439437a6b58
+grid	14	wrong	max_work	126961	8192	262144	1177	answer	answer	d1bd4c99dc615949
+grid	16	wrong	max_work	104299	8192	262144	2082	answer	answer	45b141603825215e
+grid	14	wrong	max_work (line)	101094	8192	262144	1227	answer	answer	fc351947cbe64f73
+grid	15	right	max_work (line)	101519	8192	262144	2373	answer	answer	03f3c79af9039ee3
+grid	16	wrong	max_work	104299	8192	262144	2082	answer	answer	cdbaaa87e44d5130
+grid	17	right	max_work	143771	8192	262144	3087	answer	answer	eb10c5c0d00dad71
+grid	14	wrong	max_work	146508	8192	262144	1033	answer	answer	e71b37e74739c3c7
+grid	15	wrong	max_work	110574	8192	262144	1159	answer	answer	3a66e9f739a4fd82
+grid	15	wrong	max_work (line)	100573	8192	262144	1435	answer	answer	50a24aedf6f96879
+grid	15	right	max_work	165552	8192	262144	1373	answer	answer	ac93efb77290f096
+grid	15	wrong	max_work	110519	8192	262144	1179	answer	answer	fa6f70317bfdf0a6
+grid	13	wrong	max_work	109882	8192	262144	937	answer	answer	a14895a1f78110f8
+grid	10	wrong	max_work	120402	8192	262144	991	answer	answer	40a00ee6e8f6f076
+random	7	right	max_nodes	268982	62464	483328	5537	max_nodes	max_nodes	f1fed93160526803
+random	9	right	max_nodes	2699315	251904	2031616	609282	max_nodes	max_nodes	b891dfef6d05851c
+random	7	right	max_nodes	454676	114688	851968	111308	max_nodes	max_nodes	77232b61cc07632f
+random	7	right	max_nodes	64333	9664	262144	5622	answer	answer	3bc2d2d621984924
+grid	17	right	max_work	185012	8192	262144	1425	answer	answer	e5e5a7420ea63a0c
+grid	15	wrong	max_work	159367	8192	262144	1263	answer	answer	73f0259a314aacff
+grid	14	wrong	max_work	117067	8192	262144	1411	answer	answer	c3df3e8475a47b8e
+grid	15	wrong	max_work	126477	8192	262144	1317	answer	answer	29bbed56c615e384
+grid	16	right	max_work	114620	8192	262144	2533	answer	answer	3b84660b5c0138a5
+grid	15	wrong	max_work	120749	8192	262144	1319	answer	answer	3faa8e259457bee5
+grid	15	wrong	max_work	181873	8192	262144	1103	answer	answer	b27f591fb720e559
+grid	14	not judged (time)	max_work	110455	8192	262144	2333	answer	answer	1260a8d094bb6481
+grid	16	wrong	max_work	135854	8192	262144	1239	answer	answer	6e5ed791f91fa708
+grid	16	wrong	max_work	122748	8192	262144	1533	answer	answer	a53cf7c81a246bbd
+grid	16	wrong	max_work	135792	8192	262144	1259	answer	answer	b03d2df090553972
+grid	14	right	max_work	139766	8192	262144	1005	answer	answer	6ebbe75d9a88adb2
+grid	15	wrong	max_work	110518	8192	262144	1179	answer	answer	a42b1cd58eae03dd
+random	13	right	max_work	111683	8192	262144	1061	answer	answer	733872f7006196a3
+random	10	right	max_nodes	404198	94208	741376	8423	max_nodes	max_nodes	98e360973985bfe9
+random	5	right	max_work	114912	8192	262144	3861	answer	answer	9bb01cdb554e34ec
+random	7	right	max_work	113305	8192	262144	8735	answer	answer	19ef86369eca95f4
+random	10	right	max_work	191853	8192	262144	27196	answer	answer	d4f404301bb87d90
+random	10	right	max_nodes	102006	14336	262144	8295	answer	answer	4b103ce047f76453
+grid	16	right	max_work	105944	8192	262144	979	answer	answer	ccb6c7c21a819355
+grid	15	wrong	max_work	146452	8192	262144	1515	answer	answer	01e701fb43e36fd7
+grid	16	wrong	max_work	155743	8192	262144	1407	answer	answer	ddd34f13011de694
+grid	17	right	max_work	128287	8192	262144	2693	answer	answer	b8a2ef4e4ca3f2ac
+grid	14	wrong	max_work (line)	100881	8192	262144	1231	answer	answer	5c6d21e5d742f83d
+grid	16	wrong	max_work	146962	8192	262144	1405	answer	answer	808b471cb4b476bd
+grid	14	wrong	max_work	122418	8192	262144	1145	answer	answer	483690ab32064fbf
+grid	15	not judged (time)	max_work	125780	8192	262144	2501	answer	answer	95136f07c60c88e6
+grid	15	wrong	max_work	173478	8192	262144	1073	answer	answer	0afc1aeef5bf9f68
+grid	16	wrong	max_work	135791	8192	262144	1259	answer	answer	3ec954782014ebec
+random	14	right	max_work	142596	8192	262144	1135	answer	answer	fc94e928c231693a
+random	13	right	max_work	559903	125952	999424	11313	max_nodes	max_nodes	bb3aadb0dde75b78
+random	6	wrong	max_work	120023	8192	262144	5393	answer	answer	31a153bd48cffc8a
+random	9	right	max_work	132059	8192	262144	18122	answer	answer	d0e87960a17a3a53
+random	7	right	max_work (line)	101266	8192	262144	14586	answer	answer	036bab9be3dbce48
+random	10	wrong	max_work	119330	8192	262144	966	answer	answer	ffd86c0fd0a0183a
+random	7	right	max_nodes	100583	12928	262144	55	answer	answer	2e499e742774d5f0
+random	12	wrong	max_work	110957	8192	262144	1287	answer	answer	80ded58dd34c7d0c
+random	13	right	max_work	153520	18944	262144	11079	max_nodes	answer	36d116faa4a23183
+random	8	wrong	max_work	124131	8192	262144	911	answer	answer	b65e56af21b13cb6
+random	4	right	max_nodes	110357	12928	262144	41537	answer	answer	ec73740ab5c191ba
+grid	17	right	max_work	129647	8192	262144	1037	answer	answer	8a727e088749d3b3
+grid	16	wrong	max_work	180408	8192	262144	1619	answer	answer	8719e573b199b320
+grid	18	right	max_work	142742	8192	262144	2853	answer	answer	6e6bb9d867d183ed
+grid	15	wrong	max_work	126248	8192	262144	1321	answer	answer	04cd29d21cd973ce
+grid	10	wrong	max_work	120067	8192	262144	989	answer	answer	3d98432f9a29d010
+grid	15	wrong	max_work	151266	8192	262144	1223	answer	answer	4efb3425f21fdf89
+grid	8	wrong	max_work	104220	8192	262144	963	answer	answer	571631cece0cd3df
+random	10	right	max_work (line)	100892	8192	262144	7820	answer	answer	e81687387ce356e4
+random	6	right	max_nodes	88283	10176	262144	6663	answer	answer	eb76fe73259e9c31
+random	10	right	max_nodes	142164	19712	262144	55	max_nodes	answer	3be61103c5983f95
+random	10	wrong	max_work	118472	8192	262144	829	answer	answer	c227e1df27228305
+grid	18	right	max_work	158702	8192	262144	1095	answer	answer	467e615d6b58a443
+grid	14	wrong	max_work (line)	101102	8192	262144	1229	answer	answer	51fe067182811192
+grid	14	right	max_work	112950	8192	262144	1319	answer	answer	332f5f5bc71627f4
+grid	15	right	max_work	110043	8192	262144	2125	answer	answer	f13773f57a431fe6
+grid	14	right	max_work (line)	101098	8192	262144	2213	answer	answer	a4f998c6e153b03c
+grid	14	wrong	max_work	110810	8192	262144	1145	answer	answer	2b87769ae8e614d2
+grid	16	wrong	max_work	103934	8192	262144	2088	answer	answer	98e2d046c216371a
+grid	16	wrong	max_work	155498	8192	262144	1411	answer	answer	ccea64ad4af12b0e
+grid	15	wrong	max_work	110574	8192	262144	1159	answer	answer	19a2039a6919cf88
+grid	16	wrong	max_work	183944	8192	262144	1301	answer	answer	d0907d42e1325b2b
+grid	8	wrong	max_work	104213	8192	262144	961	answer	answer	01990ec752ffd5ce
+random	13	wrong	max_work	119947	8192	262144	1265	answer	answer	42d68b98f9b5092d
+random	8	right	max_nodes	130874	13952	262144	9047	answer	answer	e1b5d17a7bf37f64
+random	13	right	max_work	142002	8192	262144	12023	answer	answer	cf98de31ded38fa4
+random	13	right	max_nodes	183563	26368	262144	57	max_nodes	answer	aa99e81ff82124c3
+random	12	wrong	max_work	109298	8192	262144	4712	answer	answer	8c85ed13ae5f89c4
+random	11	wrong	max_work	162495	8192	262144	903	answer	answer	7c4be7e919d3558a
+random	13	right	max_work	124117	8192	262144	10006	answer	answer	24508e80dd6425fe
+random	14	right	max_nodes	92573	9472	262144	15019	answer	answer	7924b458d8da7b80
+random	6	right	max_nodes	76927	16128	262144	6322	answer	answer	49519dab1d38c7e8
+grid	18	right	max_work	114694	8192	262144	1239	answer	answer	a3c15763b42b982d
+grid	15	wrong	max_work	126485	8192	262144	1319	answer	answer	5b0d01625ed23079
+grid	15	right	max_work	139232	8192	262144	1411	answer	answer	76f8c9b0a85ff26e
+grid	16	right	max_work	124739	8192	262144	2267	answer	answer	8975bea22d196c49
+grid	15	right	max_work	115374	8192	262144	2373	answer	answer	382878b4efb93688
+grid	15	wrong	max_work	137295	8192	262144	1223	answer	answer	4bf15b0cba5840dc
+grid	16	wrong	max_work	135854	8192	262144	1239	answer	answer	45e7ed161f65b50e
+grid	15	wrong	max_work	110282	8192	262144	1181	answer	answer	35df1f98a5149827
+grid	15	wrong	max_work	104468	8192	262144	2073	answer	answer	a14d20afb7124d04
+random	14	wrong	max_work	150025	8192	262144	1357	answer	answer	013c62ca6caa2e36
+random	10	wrong	max_work	120446	8192	262144	1104	answer	answer	b1cfc7dcaca1f97b
+random	7	wrong	max_work (line)	110532	8192	262144	9131	answer	answer	ef1c4846ebeb720f
+random	10	right	max_work	179860	17664	262144	11447	max_nodes	answer	0d42aad598a3813a
+random	11	right	max_work (line)	100649	8192	262144	1537	answer	answer	aba5746b4500ff53
+random	14	right	max_work	142382	8192	262144	12141	answer	answer	cf3ac9c1f189e26d
+random	10	wrong	max_work	130982	8192	262144	7323	answer	answer	f9ddc816fdf1c3b7
+random	9	right	max_nodes	117959	32256	262144	11642	max_nodes	answer	24399ed1dba1eb48
+random	8	wrong	max_work	124145	8192	262144	1117	answer	answer	e36991526704920e
+grid	11	not judged	max_work	106650	8192	262144	887	answer	answer	1a0e32437f0dd716
+grid	16	wrong	max_work	155751	8192	262144	1409	answer	answer	b123551f12d21b87
+grid	16	right	max_work	168896	8192	262144	1503	answer	answer	afb841beac4485d8
+grid	15	wrong	max_work (line)	100820	8192	262144	1429	answer	answer	d6b2045f6459fe06
+grid	15	right	max_work	119995	8192	262144	1071	answer	answer	559cbc310f88fb77
+grid	16	right	max_work	130814	8192	262144	2533	answer	answer	e1337dc4fe59a978
+grid	16	wrong	max_work	167522	8192	262144	1301	answer	answer	24273ac25d3fe7c4
+grid	16	wrong	max_work	135539	8192	262144	1261	answer	answer	e2954b5a0a5df543
+random	12	right	max_work (line)	101709	8192	262144	17679	answer	answer	54b8010a3c9167a5
+random	11	wrong	max_work	164667	8192	262144	1208	answer	answer	bfedcf119797746f
+random	7	not judged	max_work	107788	8192	262144	4729	answer	answer	df8d1195766d66fd
+random	12	right	max_work	118733	8192	262144	1673	answer	answer	8dc214ee2b4812b4
+random	7	not judged	max_work	142613	8192	262144	8781	answer	answer	2879f6e4d5988e5a
+random	14	wrong	max_work (line)	101211	8192	262144	1366	answer	answer	a284463c6ee2b5d3
+random	12	right	max_nodes	202420	64512	487424	22367	max_nodes	max_nodes	a69c554ff8be2080
+random	13	wrong	max_work	115078	8192	262144	947	answer	answer	132c94b8ab1a9ee0
