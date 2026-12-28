@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| koine/0.4/A00 | IN PROGRESS | NOT RUN | 实时链路；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
+| koine/0.4/A00 | COMPLETE | PASS | 实时链路；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A01 | COMPLETE | PASS | 看板；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；4 个任务；T00 BLOCKED |
 | koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；4 个任务；T00 COMPLETE；T03 IN PROGRESS |
@@ -23,7 +23,7 @@
 | koine/0.4/A00/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-24-a00-t00-close](../../progress/history/koine/2026-12-24-a00-t00-close.md) |
 | koine/0.4/A00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-a00-t01-close](../../progress/history/koine/2026-12-24-a00-t01-close.md) |
 | koine/0.4/A00/T02 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-26-a00-t02-close](../../progress/history/koine/2026-12-26-a00-t02-close.md) |
-| koine/0.4/A00/T03 | IN PROGRESS | NOT RUN | D1–D4、D6 勾选；批 4（ready）；[2026-12-27-a00-t03-stop](../../progress/history/koine/2026-12-27-a00-t03-stop.md) |
+| koine/0.4/A00/T03 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-28-a00-t03-close](../../progress/history/koine/2026-12-28-a00-t03-close.md) |
 | koine/0.4/A01/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a01-t00-close](../../progress/history/koine/2026-12-24-a01-t00-close.md) |
 | koine/0.4/A01/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a01-t01-close](../../progress/history/koine/2026-12-24-a01-t01-close.md) |
 | koine/0.4/A01/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-27-a01-t02-close](../../progress/history/koine/2026-12-27-a01-t02-close.md) |
@@ -180,9 +180,9 @@
 | OD-D703 | 2026-12-27 | 两题都照推荐：照网页手打指纹；去掉期限 | [2026-12-27-a02-t00-batch1](../../progress/history/koine/2026-12-27-a02-t00-batch1.md) |
 | OD-D704 | 2026-12-27 | 开 A01/T03 | [2026-12-27-a01-t03-start](../../progress/history/koine/2026-12-27-a01-t03-start.md) |
 | OD-D705 | 2026-12-27 | 写“没有量”（推荐） | [2026-12-27-a01-t02-close](../../progress/history/koine/2026-12-27-a01-t02-close.md) |
-| OD-D706 | 2026-12-28 | 两项都不等 | — |
+| OD-D706 | 2026-12-28 | 两项都不等 | [2026-12-28-a00-t03-plan-change](../../progress/history/koine/2026-12-28-a00-t03-plan-change.md) |
 | OD-D707 | 2026-12-28 | 开吧 | [2026-12-28-a03-t03-start](../../progress/history/koine/2026-12-28-a03-t03-start.md) |
-| OD-D708 | 2026-12-28 | 就按现在的算过 | — |
+| OD-D708 | 2026-12-28 | 就按现在的算过 | [2026-12-28-a00-t03-plan-change](../../progress/history/koine/2026-12-28-a00-t03-plan-change.md) |
 
 ## 发现登记
 
