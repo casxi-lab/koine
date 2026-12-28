@@ -1,0 +1,44 @@
+no	part	field	type	limit	source	use
+1	report	v	整数	只认 1	采集程序	格式的版本；与会话报告的 v 无关；字段或写法一变就加一
+2	report	at	时刻	UTC，到秒	采集程序	这一轮算完的时刻；1 小时没有新的一份，页面写停在什么时候
+3	report	from	时刻	UTC，到秒；洛杉矶某一天的 0 点	采集程序	从哪一刻算起：2026-12-23 与 60 天前两者中较晚的一天
+4	report	upTo	时刻或空	UTC，到秒	本机的 claude-usage 库	库里最新一次请求的时刻；页面写“读到”
+5	report	readAt	时刻或空	UTC，到秒	本机的 claude-usage 库	claude-usage 最近一次读账号的时刻（约 5 分钟一次）；比 at 早 1 小时以上，页面写库停了。没人干活时 upTo 会旧，不能拿它判
+6	report	ledgerAt	时刻或空	UTC，到秒	台账导出（origin/ledger）	切批与阶段的台账读到哪一刻：这一轮取到了，就是取的时刻；没有取到，是手上那份的导出时刻；读不到为空，steps 也都为空
+7	report	accounts	列表	至多 9 项	-	各 Claude 账号
+8	report	sessions	列表	至多 5,000 项	-	对上了任务或项目的会话
+9	report	tasks	列表	至多 2,000 项，task 不重复	-	有自己会话的任务
+10	report	projects	列表	至多 32 项，project 不重复	-	有项目会话或任务会话的项目
+11	report	others	对象	-	-	没有对上的会话的合计；标题与编号不传
+12	report	models	列表	至多 32 项，model 不重复	-	用到的模型各照什么价算
+13	report	antigravity	整数或空	0–10^15	本机的 claude-usage 库	同一段时间 Antigravity 的输出 token 总数；分不出项目，只写在页脚；没有为空
+14	account	name	文字	只认“账号 1”到“账号 9”	本机的配置（不入库）	中性短名；目录名与邮箱不传
+15	account	perPercent	数或空	0–100,000，至多 2 位小数	本机的 claude-usage 库	每 1% 周额度折合几美元：读数上升的各段里，折算金额除以上升的百分点；上升不足 5 个百分点为空
+16	session	account	文字	同 account.name	本机的配置（不入库）	哪个账号
+17	session	project	文字	项目键表中的键	会话标题或对照表	哪个项目
+18	session	task	文字或空	<项目键>/<版本>/<里程碑>/<任务>，项目键同 project；版本为 [0-9]{1,2}.[0-9]{1,2}，后两段为大写字母加两位数字	会话标题或对照表	哪个任务；项目会话为空
+19	session	work	枚举	main、proof、research	会话标题	任务或项目会话本身；证明会话；立项研究会话。标题认不出的为 main
+20	session	stage	文字或空	[0-9]{1,2}.[0-9]{1,2}	会话标题	项目会话标题里的版本；没有为空
+21	session	listed	布尔	-	本机的配置（不入库）	标题认不出，只照对照表认的；标题认得出的一律为否
+22	session	first	时刻	UTC，到秒	本机的 claude-usage 库	窗口里第一次请求
+23	session	last	时刻	UTC，到秒	本机的 claude-usage 库	窗口里最后一次请求
+24	session	context	整数	0–10^9	本机的 claude-usage 库	主会话一次请求最大的上下文（输入、缓存写入、缓存读取之和）
+25	session	requests	列表	恰好 2 个整数，0–10^9：主会话、子代理	本机的 claude-usage 库	请求数
+26	session	tokens	列表	恰好 2 组，每组 4 个整数，0–10^15	本机的 claude-usage 库	主会话与子代理各自的输入、输出、缓存写入、缓存读取
+27	session	cost	列表	同 tokens，单位万分之一美元	本机的 claude-usage 库	同一次序的折算金额
+28	session	models	列表	至多 32 项，每项为模型名与 2 个整数	本机的 claude-usage 库	各模型的折算金额：主会话、子代理，单位万分之一美元
+29	session	hours	列表	至多 1,465 项，每项为 5 个整数：第几小时（0–1,464，不重复、从小到大）、主会话金额、子代理金额、主会话输出、子代理输出	本机的 claude-usage 库	从 from 起按小时；没有请求的小时不写
+30	session	steps	列表或空	至多 512 项，每项为批号（0–99）、阶段、主会话金额、子代理金额、主会话输出、子代理输出；批号与阶段合起来不重复	台账导出（origin/ledger）、本机的 claude-usage 库	按批、按阶段：每次请求归到它之前最近一条批事件；阶段为 before（还没有批事件，批号 0）或台账规格中的 8 个批内阶段（只有开批、还没写阶段的为 opened）；项目会话与台账读不到时为空
+31	task	task	文字	同 session.task，不为空	会话标题或对照表	哪个任务
+32	task	first	时刻	UTC，到秒	本机的 claude-usage 库	它自己的会话第一次请求；可以早于 from，用来判断从半路算起
+33	task	started	时刻或空	UTC，到秒	koine 的 git 历史	开工记录（或单份记录）写成的时刻：加进文件的那次提交的作者时间；早于 first 即从半路算起
+34	task	batched	布尔或空	-	台账导出（origin/ledger）	台账里有没有它的批事件；台账读不到为空
+35	task	active	整数	0–87,900	本机的 claude-usage 库	活动多少分钟：它各会话的请求按时刻排，相邻两次的间隔每段至多算 10 分钟
+36	project	project	文字	项目键表中的键	会话标题或对照表	哪个项目
+37	project	firstTask	时刻或空	UTC，到秒	本机的 claude-usage 库	它的第一个任务会话的第一次请求；还没有任务会话为空
+38	project	active	整数	同 task.active	本机的 claude-usage 库	它的项目会话活动多少分钟
+39	others	sessions	整数	0–100,000	本机的 claude-usage 库	没有对上的会话个数
+40	others	cost	整数	0–10^12，单位万分之一美元	本机的 claude-usage 库	它们的折算金额
+41	model	model	文字	claude-[a-z]{2,20}(-[0-9]{1,3}){1,2}(-[0-9]{8})?(-[a-z]{2,10})?，或 other；采集另查：像账号目录名或邮箱的也归 other	本机的 claude-usage 库	模型名；写法不合的都归 other，不折算、只计次数，不因此拒收整份
+42	model	price	枚举	official、library、none	采集程序	照什么算：程序里那张官方价目表；表里没有的照库里的价；都没有，不折算
+43	model	requests	整数	0–10^9	本机的 claude-usage 库	用到几次；price 为 none 的即没有折算的次数
