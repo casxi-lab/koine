@@ -1,7 +1,7 @@
 // 进度 and 下一步 of a task's page, from the ledger as it is now (src/board/task.ts; koine/0.4/A01/T01 D1, D2): how far the
 // batch is and whom it waits for, and what can be done next, with what holds and what does not, and the full text for the
 // session. They subscribe to the live channel by themselves, so that an event draws them again and not the page. The button
-// stays shut until signing is there: a card shows, it does not act yet.
+// stays shut until koine/0.4/A02/T01: a card shows, it does not act; where the site takes commands the words lead to 命令.
 
 import {
   ArrowDown, ArrowRight, Check, Circle, CircleDashed, CircleDot, CircleHelp, Clock3, Lock, Minus, X, type LucideIcon,
@@ -11,6 +11,7 @@ import { Link } from 'react-router';
 import type { EntityId } from '@shared/model';
 import { noteOf } from '@/board/alerts';
 import type { PullLine } from '@/board/github';
+import { takesCommands } from '@/board/steps';
 import { CRITERION_STATE, taskBoard, type BatchCriterion, type CriterionState, type NextCard, type NodeState, type PhaseNode, type Progress } from '@/board/task';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
@@ -59,7 +60,7 @@ export function LiveTask({ id, over, onJump }: { id: EntityId; over: boolean; on
         </a>
       )}
       {progress && <ProgressBlock progress={progress} note={note} />}
-      <NextBlock next={next} note={progress ? undefined : note} className={progress ? undefined : 'lg:col-span-2'} />
+      <NextBlock next={next} note={progress ? undefined : note} takes={takesCommands(live)} className={progress ? undefined : 'lg:col-span-2'} />
     </div>
   );
 }
@@ -197,7 +198,8 @@ function ProgressBlock({ progress: p, note }: { progress: Progress; note?: strin
 
 // --- 下一步 --------------------------------------------------------------------------------------
 
-function NextBlock({ next: n, note, className }: { next: NextCard; note?: string; className?: string }) {
+/** `takes`: the site takes commands, and what can be done is signed on the page 命令. */
+function NextBlock({ next: n, note, takes, className }: { next: NextCard; note?: string; takes: boolean; className?: string }) {
   const can = n.action !== null;
   const failing = n.conditions.findIndex(c => !c.holds);
   return (
@@ -243,7 +245,8 @@ function NextBlock({ next: n, note, className }: { next: NextCard; note?: string
               {can && <Lock aria-hidden />}
               {n.button}
             </Button>
-            <span id="advance-why" className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{can ? '签名还没有上线，现在点不了' : n.why}</span>
+            <span id="advance-why" className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{!can ? n.why : !takes ? '签名还没有上线，现在点不了'
+              : <>这里还点不了，到<Link to="/commands" className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>“命令”页</Link>签</>}</span>
           </div>
         </>
       )}

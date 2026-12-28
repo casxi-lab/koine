@@ -163,7 +163,9 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 test('a batch is opened: what is signed is what was shown, though the ledger went on; and it is taken back (case 30)', async ({ page }) => {
   const { server, say } = await start(page);
   const step = page.locator(`[data-advance="${TASK}"]`);
-  await expect(step.locator('[data-cell="crew"]')).toContainText('人数：照上一批');
+  const crew = step.locator('[data-cell="crew"]');
+  await crew.getByRole('button').click();
+  await expect(crew).toContainText('人数：照上一批');
   await step.getByLabel('写作几名').fill('2');
   await step.getByRole('radiogroup', { name: '复核的档位' }).getByRole('radio', { name: '中' }).click();
   await step.getByRole('button', { name: '开第 2 批' }).click();
@@ -207,6 +209,175 @@ test('a batch is opened: what is signed is what was shown, though the ledger wen
   await say({ commands: server.topic() });
   await expect(one).toContainText('已撤');
   await expect(row(page, server.rows[0].number)).toContainText('撤销已记下');
+});
+
+const asked = (decision: string, more: Record<string, unknown>): EventDraft => ({ ...ev('decision.open', decision, { question: 'x', options: ['甲'], tasks: [], criteria: [], asked_by: 'krepi-1', ...more }), project: 'krepi' });
+
+test('DD-604: a question is a card as on 决定清单, with its project, its state, its day and its tasks; what is not known is left out', async ({ page }) => {
+  const key = await passkey(page), server = new Commands(key);
+  await server.serve(page);
+  const words = '先做**哪一半**？见 [计划](https://example.org/)、`a|b`';
+  server.questions = [{ ...QUESTION, question: words }, { ...QUESTION, decision: 'OD-K05', earlier: [] }, { ...QUESTION, decision: 'OD-K992', earlier: [] }];
+  // The bundle has OD-K05 alone; the ledger has asked OD-K990 since, and nothing here knows OD-K992, which the server has.
+  const at = '2027-01-15T18:30:12Z';
+  const events = chain([...DRAFTS, asked('OD-K990', { tasks: ['krepi/0.1/F00/T02', BEFORE] })].map(d => ({ ...d, at })));
+  await openWith(page, '/commands', { events, topics: { commands: OPEN }, core: served });
+  await quiet(page);
+  const card = (id: string) => page.locator(`[data-question="${id}"]`);
+
+  const fresh = card('OD-K990'), head = fresh.locator('header');
+  await expect(head).toContainText('OD-K990');
+  await expect(head.getByRole('link')).toHaveCount(0); // it has no page yet
+  await expect(head.getByText('待决定', { exact: true })).toBeVisible();
+  await expect(head.getByText('krepi', { exact: true })).toBeVisible();
+  await expect(head.getByTitle('登记于 2027-01-15')).toHaveText('登记 01-15');
+  await expect(fresh.locator('[data-cell="tasks"] [data-entity]')).toHaveCount(2);
+  await expect(fresh.locator(`[data-cell="tasks"] [data-entity="${BEFORE}"]`)).toHaveAttribute('href', `/e/${BEFORE}`);
+  await expect(fresh).toContainText('前几轮：kalyx-20270114T0900Z');
+  // The words stand as they are signed, and not as Markdown.
+  await expect(fresh.getByRole('heading', { level: 3 })).toHaveText(words);
+  await expect(fresh.getByRole('heading', { level: 3 }).locator('strong, a, code')).toHaveCount(0);
+
+  const known = card('OD-K05');
+  await expect(known.locator('header').getByRole('link', { name: 'OD-K05' })).toHaveAttribute('href', '/e/OD-K05');
+  await expect(known.locator('header')).toContainText('登记 11-08');
+  await expect(known.locator('[data-cell="tasks"] [data-entity]')).toHaveAttribute('data-entity', 'krepi/0.1/F00/T03');
+
+  const bare = card('OD-K992');
+  await expect(bare.locator('header')).toHaveText('OD-K992待决定krepi');
+  await expect(bare.locator('[data-cell="tasks"]')).toHaveCount(0);
+  await expect(bare.getByRole('heading', { level: 3 })).toContainText('首版先做哪一半？');
+  await expect(bare.getByRole('button', { name: '回答' })).toBeVisible();
+  // No card has the colour of its project for an edge.
+  await expect(page.locator('[data-question] > [aria-hidden], [data-advance] > [aria-hidden]')).toHaveCount(0);
+
+  // The page is of now, whatever day is chosen: on this one the task was not done.
+  const task = fresh.locator(`[data-cell="tasks"] [data-entity="${BEFORE}"]`), work = (await task.getAttribute('data-work'))!;
+  await page.goto('/commands?asof=2026-11-04');
+  await expect(page.getByTestId('asof-note')).toBeVisible();
+  await expect(task).toHaveAttribute('data-work', work);
+});
+
+test('DD-604: what is written for a question and not signed is there after another page', async ({ page }) => {
+  await start(page);
+  const card = page.locator('[data-question="OD-K990"]');
+  const there = async () => {
+    await expect(card.getByRole('checkbox').first()).toBeChecked();
+    await expect(card.getByLabel('自填')).toHaveValue('先画图');
+  };
+  await card.getByRole('button', { name: '回答' }).click();
+  await card.getByRole('checkbox').first().check();
+  await card.getByLabel('自填').fill('先画图');
+  // A task opens over the page, which is as it was left.
+  await page.locator(`[data-advance="${TASK}"] header`).getByRole('link', { name: TASK }).click();
+  await expect(page).toHaveURL(url => url.pathname === `/e/${TASK}`);
+  await page.goBack();
+  await there();
+  // Another page takes its place: the questions are shut again, and what was written is there.
+  await page.getByRole('link', { name: '待你决定' }).filter({ visible: true }).first().click();
+  await expect(card).toHaveCount(0);
+  await page.goBack();
+  await card.getByRole('button', { name: '回答' }).click();
+  await there();
+});
+
+test('DD-604: a step is a card with its project; its agents are one line until it is opened, which says what will be signed and that it was changed', async ({ page }) => {
+  const { server } = await start(page);
+  const step = page.locator(`[data-advance="${TASK}"]`), head = step.locator('header'), crew = step.locator('[data-cell="crew"]'), line = crew.getByRole('button').first();
+  await expect(head.getByRole('link', { name: TASK })).toHaveAttribute('href', `/e/${TASK}`);
+  await expect(head.getByText('可以开第 2 批', { exact: true })).toBeVisible();
+  await expect(head.getByText('kalyx', { exact: true })).toBeVisible();
+  await expect(line).toHaveAttribute('aria-expanded', 'false');
+  await expect(line).toHaveText('代理写作 1 强、复核 2 强、核对 1 中');
+  await expect(step.getByLabel('写作几名')).toHaveCount(0);
+  await expect(crew).not.toContainText('人数');
+
+  await line.click();
+  await expect(line).toHaveAttribute('aria-expanded', 'true');
+  await step.getByLabel('写作几名').fill('3');
+  await step.getByRole('radiogroup', { name: '核对的档位' }).getByRole('radio', { name: '轻' }).click();
+  await line.click();
+  await expect(step.getByLabel('写作几名')).toHaveCount(0);
+  await expect(line).toHaveText('代理写作 3 强、复核 2 强、核对 1 轻改过');
+  // What is shut is what is signed.
+  await step.getByRole('button', { name: '开第 2 批' }).click();
+  await expect(confirmation(page)).toContainText('写作 3 名（强）、复核 2 名（强）、核对 1 名（轻）');
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  expect(server.got[0].command.body).toMatchObject({ agents: { writers: 3, reviewers: 2, verifiers: 1 }, tiers: { writers: '强', reviewers: '强', verifiers: '轻' } });
+  // Set back, it is what was suggested.
+  await line.click();
+  await step.getByLabel('写作几名').fill('1');
+  await step.getByRole('radiogroup', { name: '核对的档位' }).getByRole('radio', { name: '中' }).click();
+  await line.click();
+  await expect(line).toHaveText('代理写作 1 强、复核 2 强、核对 1 中');
+});
+
+test('DD-604: whatever the width, the agents that will be signed stand clear of the word that they were changed', async ({ page }) => {
+  await start(page);
+  const crew = page.locator(`[data-advance="${TASK}"] [data-cell="crew"]`), line = crew.getByRole('button').first();
+  await line.click();
+  await crew.getByLabel('写作几名').fill('2');
+  await line.click();
+  await expect(line).toContainText('改过');
+  for (const width of [320, 768, 1024, 1180, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [box, word, ...parts] = await Promise.all([crew, line.getByText('改过'), ...await line.locator('[data-cell="crew-line"] > *').all()].map(async l => (await l.boundingBox())!));
+    expect(parts).toHaveLength(3);
+    for (const b of [word, ...parts]) expect(b.x + b.width, `${width}`).toBeLessThanOrEqual(box.x + box.width);
+    for (const b of parts) expect(b.x + b.width <= word.x || b.y + b.height <= word.y || b.y >= word.y + word.height, `${width}`).toBe(true);
+  }
+});
+
+test('DD-604: a question is answered from the keyboard: what opens is what comes next', async ({ page }) => {
+  await start(page);
+  const card = page.locator('[data-question="OD-K990"]');
+  await card.getByRole('button', { name: '回答' }).press('Enter');
+  await expect(card.getByRole('checkbox').first()).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(card.getByRole('checkbox').first()).toBeChecked();
+  for (const next of [card.getByRole('checkbox').nth(1), card.getByLabel('自填'), card.getByLabel('备注'), card.getByRole('button', { name: '看一遍再签' }), card.getByRole('button', { name: '收起' })]) {
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(card.getByRole('button', { name: '回答' })).toBeFocused();
+});
+
+test('DD-604: a question that comes anew while it is open takes the keyboard from nothing', async ({ page }) => {
+  const { server, say } = await start(page);
+  const card = page.locator('[data-question="OD-K990"]'), crew = page.locator(`[data-advance="${TASK}"] [data-cell="crew"]`);
+  await card.getByRole('button', { name: '回答' }).click();
+  await expect(card.getByRole('checkbox').first()).toBeFocused();
+  // What he is at stays where it is when the question is put right.
+  await crew.getByRole('button').first().click();
+  await crew.getByLabel('写作几名').focus();
+  const corrected = async (question: string, waiting: number) => {
+    server.questions = [{ ...QUESTION, question }];
+    await say({ commands: { ...server.topic(), waiting } });
+    await expect(card.getByRole('heading', { level: 3 })).toHaveText(question);
+    await expect(card.getByRole('checkbox').first()).toBeVisible();
+  };
+  await corrected('改过一次的题面', 1);
+  await expect(crew.getByLabel('写作几名')).toBeFocused();
+  // Nor does what he goes on typing choose an option.
+  await card.getByLabel('自填').focus();
+  await page.keyboard.type('a b');
+  await corrected('改过两次的题面', 2);
+  await page.keyboard.type('c d');
+  await expect(card.getByRole('checkbox', { checked: true })).toHaveCount(0);
+});
+
+test('DD-604: a step without agents has no line of them', async ({ page }) => {
+  // The task is done but for its close.
+  const checked = confirm(TASK, 'checked', 'batch1', { criteria_checked: ['D1', 'D2'] });
+  const key = await passkey(page), server = new Commands(key);
+  await server.serve(page);
+  await openWith(page, '/commands', { events: chain([...DRAFTS, checked].map(d => ({ ...d, at: '2027-01-15T18:30:12Z' }))), topics: { commands: OPEN }, core: served });
+  const step = page.locator(`[data-advance="${TASK}"]`);
+  await expect(step.locator('header')).toContainText('可以关闭');
+  await expect(step.getByRole('button')).toHaveText(['关闭任务']);
+  await expect(step.locator('[data-cell="crew"]')).toHaveCount(0);
 });
 
 test('cases 35 and 48: an answer whose login has expired is there after a reload, arrives once, and then cannot be taken back', async ({ page }) => {

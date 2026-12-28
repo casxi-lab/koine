@@ -4743,8 +4743,10 @@ row for each thing and how many there are of each kind:
   waits for, as `task.stop` has it, stands under its title. What the last 500 events do not have is said to be not read.
 - What a session alone asks, which the ledger does not have, has the question for its title, and says so.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
-  that leads the stage. Signing on the site is not connected yet, and its button is shut; what a session alone
-  asks has none, for that is answered in the app.
+  that leads the stage. A question that the page 命令 has leads there where the site takes commands (`onCommands`): the
+  ledger asked it, and not only holds it from the register it took the place of. One that names no task and was asked before
+  the last 500 events is not known to be there, though 命令 has it. The button of that and of all else is shut, and the page says
+  that it is answered in the app; what a session alone asks has none.
 - Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
   `later`, of which twenty are drawn until the reader asks for the rest.
 - On a past day it says that it is of now, and leads to the list as it was that day.
@@ -4813,8 +4815,9 @@ session that works on it and its whole road from start to close (koine/0.4/A01/T
 - A phase before the present one is done where an event of it is found, 没有经过 where the events go back to the
   batch's opening without one, and 没有读到 where they do not go back that far. A task whose budget counts 批
   (koine's own documents) has neither `implementing` nor `recording`.
-- The button is there and shut: signing is not built. One that could be pressed has the action's name and a
-  lock, any other is grey with the reason beside it.
+- The button is there and shut until `koine/0.4/A02/T01`. One that could be pressed has the action's name and a lock, and
+  beside it that it is signed on the page 命令, with the link, or, on a site that takes no commands, that signing is not there
+  yet; any other is grey with the reason beside it.
 - Two things lag, and the page says which it did not read. What a record writes (the plan of the batches, the
   limits of review, the budget used) and the criteria's texts come with the next bundle. While the ledger has
   the start as effective, or a batch opened, and the bundle has not the start record or those of the batches
@@ -5141,6 +5144,12 @@ imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
 The page `/commands` (命令) answers the open questions, has a task started, a batch opened or a task closed
 (what `shared/ledger/advance.ts` has a brief for), takes a command back and registers a passkey:
 
+- **A card for each**, of the parts of a decision's card on 决定清单 (`CardHead`, `CardDay`, `CardTasks` of
+  `src/views/lists/bits.tsx`): the number, which leads to its page, the state, the project by its label. A question also has the day it
+  was registered and its tasks (`questionAbout`): the day is the bundle's, or while that does not have the question yet the event's that
+  asked it, and what is not known is left out. The question and the options are shown character by character (`Exact`), never as
+  Markdown. The agents of a step are one line, `写作 1 强、复核 1 中、核对 1 中`, until it is opened; it is of what will be signed, and
+  says 改过 where the owner has set any of it (`crewLine`).
 - **What is shown is what is signed.** `src/board/command.ts` makes a command once, whole, with its brief, and the
   confirmation shows that one. It does not follow the ledger while it is open; that the task or the question has
   changed since is said. Control characters and other invisible ones are shown as their code points.
