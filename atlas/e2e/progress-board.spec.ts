@@ -351,6 +351,18 @@ test('待你决定: an event brings a merge to approve, with its pull request an
   await noSidewaysScroll(page);
 });
 
+test('待你决定: a session that asks something nobody could read has nothing for the left half, and what there is stands there', async ({ page }) => {
+  const asking = session('Kalyx 0.3', { status: 'waiting', state: 'blocked', waitingFor: 'input', since: ago(1), link: 'session_01kalyx' });
+  await openWith(page, '/decisions', { events: events.slice(0, HEAD), topics: { github: github(), sessions: { ...sessions, sessions: [asking] } }, core: served });
+  await quiet(page);
+  const item = page.locator('[data-ask]', { hasText: 'kalyx 0.3 项目会话' }), detail = item.getByTestId('todo-detail'), part = detail.locator('[data-part="session"]');
+  // It has waited longest, and so it is open.
+  await expect(part).toContainText('问的是什么没有读到，去 App 里看');
+  await expect(detail.locator('[data-part]')).toHaveCount(1);
+  const [box, inner] = [(await detail.boundingBox())!, (await part.boundingBox())!];
+  expect([Math.round(inner.x - box.x), inner.y - box.y < 16]).toEqual([0, true]);
+});
+
 test('待你决定: an address with the number of one opens it, and an address of before leads to the list of decisions', async ({ page }) => {
   await openWith(page, '/', { events: events.slice(0, HEAD + 1), topics: { github: github(), sessions }, core: served });
   await quiet(page);

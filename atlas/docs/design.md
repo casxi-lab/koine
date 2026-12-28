@@ -191,7 +191,8 @@ are in the header.
   `src/board/sessions.ts`), in plain characters, so that it can be copied; without a short name its number alone. Where it
   may break is the matter of `src/components/Names.tsx`, through which every sentence with an account goes: first before the
   short name, then after the hyphens of one that does not fit in a line, and never between 账 and 号, before the dot or within
-  a word. The mark after a short name stays with it.
+  a word. The mark after a short name stays with it. In a list of the accounts that can be used a number goes to the next line
+  with its short name, and from 1400 px on, in the narrow column beside the axis, each account has a line of its own.
 
 ### The overview
 

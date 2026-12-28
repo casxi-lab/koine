@@ -235,7 +235,7 @@ function Coming({ groups, now, old, opened, first }: { groups: Group[]; now: num
     <div className="min-w-0" data-testid="quota-next">
       <h3 className="text-[13px] font-semibold text-ink-1">接下来几天</h3>
       <p className="mb-1.5 text-[11px] text-ink-3">{old ? '每周额度何时重置' : '每周额度；写“约”的是推算'}</p>
-      {all.length > 0 ? <ol>{(few ? all.slice(0, first) : all).map(e => <Item key={e.key} time={e.time}><b className="font-semibold"><Names text={e.what} /></b>{e.more && <span className="block text-ink-2"><Names text={e.more} /></span>}</Item>)}</ol>
+      {all.length > 0 ? <ol>{(few ? all.slice(0, first) : all).map(e => <Item key={e.key} time={e.time}><b className="font-semibold"><Names text={e.what} /></b>{e.more && <span className="block text-ink-2"><Names text={e.more} lines /></span>}</Item>)}</ol>
         : <p className="text-[12px] text-ink-2">{freshText(groups, now) ? '没有读到重置的时刻' : '没有读数，说不出来'}</p>}
       {more > 0 && <Button size="sm" className="mt-1 max-md:h-11" aria-expanded={!few} onClick={() => opened.toggle('next')}>{few ? `另有 ${more} 条` : '收起'}<Chevron /></Button>}
     </div>
@@ -249,7 +249,7 @@ function Rooms({ groups, now }: { groups: Group[]; now: number }) {
       <h3 className="mb-1.5 text-[13px] font-semibold text-ink-1">还能用几个 Claude 账号</h3>
       {blind ? <p className="text-[12px] text-ink-2">{roomText(groups, now)}</p> : (
         <>
-          <ol>{roomsOf(groups, now).map(r => <Item key={r.from} time={r.time}><b className="font-semibold">{r.count} 个</b>{r.names && <>，<Names text={r.names} /></>}</Item>)}</ol>
+          <ol>{roomsOf(groups, now).map(r => <Item key={r.from} time={r.time}><b className="font-semibold">{r.count} 个</b>{r.names && <>，<Names text={r.names} lines /></>}</Item>)}</ol>
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-3"><Names text={roomNotes(groups).join('')} /></p>
         </>
       )}
@@ -268,7 +268,7 @@ function Narrow({ groups, now, old, opened }: Props) {
       <div className="mb-3 grid gap-4 border-b border-line pb-3">
         {!old && (
           <div>
-            <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => <Fragment key={w}>：<Names text={w} /></Fragment>)}</p>
+            <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => <Fragment key={w}>：<Names text={w} whole /></Fragment>)}</p>
             {reckoned && <p className="text-[11px] leading-relaxed text-ink-3" data-testid="quota-reckoned">{ROOM_NOTE}</p>}
           </div>
         )}

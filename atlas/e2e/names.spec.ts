@@ -2,7 +2,9 @@
 // the overview, on a phone 375 px wide and on a desktop 1240, 1400 and 1440 px wide, six accounts with short names of 18
 // characters, the longest that are in use, all invented. A short name stands in one line where the block it is in is wide
 // enough for it, and else breaks after its hyphen and nowhere else; what stands before it, 账号 3 ·, never breaks; and no
-// page scrolls sideways. On 会话与用量 what stands in the columns beside them keeps to its own. How a sentence is cut into names is tested in tests/site/sessions.test.ts.
+// page scrolls sideways. On 会话与用量 what stands in the columns beside them keeps to its own, and in the lists of the accounts
+// that can be used a number and its short name stay together. How a sentence is cut into names is tested in
+// tests/site/sessions.test.ts.
 // Screenshots: <output folder>/screens/names-<page>-<width>.png.
 
 import type { Page } from '@playwright/test';
@@ -74,6 +76,13 @@ const spilt = (page: Page) => page.evaluate(`[...document.querySelectorAll('[dat
   ];
 })`) as Promise<string[]>;
 
+/** The accounts that can be used, list by list: how far down each stands, whether its short name stands lower than its number, and by how much the line is wider than both. */
+const usable = (page: Page) => page.locator('[data-testid="quota-next"] li, [data-testid="quota-many"] li, [data-testid="quota-usable"]').evaluateAll(lists => lists.map(list =>
+  [...list.querySelectorAll('[data-name]')].map(name => {
+    const [number, short] = [...name.children].map(c => c.getClientRects()[0]);
+    return { text: name.textContent, top: Math.round(number.top), lower: short.top - number.top > 6, room: name.closest('li > span, p')!.getBoundingClientRect().width - number.width - short.width - 5 };
+  })));
+
 const PAGES: [name: string, path: string, seen: string[]][] = [
   ['sessions', '/sessions', SHORT],
   ['board', '/board', CLAUDE.slice(0, 2)],
@@ -108,6 +117,11 @@ for (const [name, path, seen] of PAGES) {
         await expect(page.getByTestId('sessions-table'), `a table at ${width}`).toHaveCount(width < 1400 ? 0 : 1);
         await expect(page.locator('[data-session] [data-cell="app"] a').first()).toBeVisible();
         expect(await spilt(page), `the sessions at ${width}`).toEqual([]);
+        // In a list of accounts the number goes with its short name; in the narrow column beside the axis each has its own line.
+        const lists = (await usable(page)).filter(list => list.length > 0);
+        expect(lists.length, `lists of accounts at ${width}`).toBeGreaterThan(0);
+        expect(lists.flat().filter(n => n.lower && n.room > 0), `parted at ${width}`).toEqual([]);
+        if (width >= 1400) for (const list of lists) expect(new Set(list.map(n => n.top)).size, `${list.map(n => n.text).join(' ')} at ${width}`).toBe(list.length);
       }
       const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
       expect(overflow, `sideways at ${width}`).toBeLessThanOrEqual(1);
