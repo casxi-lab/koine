@@ -1,7 +1,8 @@
 // What waits for the owner (src/board/todo.ts), a row for each thing: its kind, what it is and why it waits, and since when.
 // One at a time opens in its place, with the choices, the pull requests, what it rests on and what has to hold
 // (src/board/todo-detail.ts). The overview has the first three, side by side on a wide screen, and the page 待你决定 all of
-// them. A row is read here and answered in the app: signing on the site is not connected yet, and its button is shut.
+// them. A row is read here and answered elsewhere: a question on the page 命令, where the site takes commands, and all else in
+// the app; its own button is shut until koine/0.4/A02/T01.
 
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, KeyRound, MessageCircleQuestionMark, OctagonPause, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -11,7 +12,7 @@ import { linesText } from '@/board/github';
 import type { Need } from '@/board/prompts';
 import { waitedText, type Times } from '@/board/sessions';
 import type { ConditionLine } from '@/board/task';
-import { NEED, todoHref, type Todo } from '@/board/todo';
+import { NEED, onCommands, todoHref, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
@@ -31,6 +32,9 @@ export const ICON: Record<Need, LucideIcon> = { approve: ShieldCheck, settle: Oc
 const TITLE: Partial<Record<Need, string>> = { approve: '批准合并：', settle: '处置：' };
 /** What will be signed on the site: of a thing that a session alone asks, in the app, nothing will. */
 const SIGN: Record<Need, string> = { approve: '批准合并', settle: '签名处置', answer: '签名作答' };
+
+/** Of what the page 命令 does not have, and on a site that takes no commands of everything. */
+const IN_APP = '这一项现在到 App 里答';
 
 /** On a touch screen the number's area grows upwards: the title under it is a link too. */
 const NUMBER = 'pointer-coarse:after:-top-[18px] pointer-coarse:after:-bottom-1.5';
@@ -60,6 +64,7 @@ export function TodoList({ todos, live, times, open, onOpen, side }: {
 
 function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live: LiveState; times: Times; open: boolean; onToggle: () => void; side?: boolean }) {
   const atlas = useAtlas();
+  const there = onCommands(live, t);
   const Icon = ICON[t.need], title = t.asked ? <>{t.asked.text}{t.asked.more > 0 && `（另有 ${t.asked.more} 题）`}</> : <>{t.ask && TITLE[t.need]}<RichTitle text={t.title} /></>;
   return (
     <article className="flex h-full min-w-0 flex-col gap-1.5">
@@ -80,8 +85,9 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
         {t.app && (
           <a href={t.app.href} target="_blank" rel="noreferrer" title={`会话 ${t.app.name}`} className={buttonVariants({ size: 'sm' })} data-cell="app">去 App 里答<ArrowUpRight /></a>
         )}
-        {t.ask && <Button size="sm" disabled variant="subtle" title="在网站上签还没有接上" className="border border-dashed border-line-strong text-ink-3 disabled:opacity-100" data-cell="sign"><KeyRound aria-hidden />{SIGN[t.need]}</Button>}
-        {open && t.ask && <span className="text-[12px] text-ink-3">在网站上签还没有接上</span>}
+        {there ? <Link to="/commands" className={buttonVariants({ size: 'sm' })} data-cell="sign"><KeyRound aria-hidden />到“命令”页签</Link>
+          : t.ask && <Button size="sm" disabled variant="subtle" title={IN_APP} className="border border-dashed border-line-strong text-ink-3 disabled:opacity-100" data-cell="sign"><KeyRound aria-hidden />{SIGN[t.need]}</Button>}
+        {open && t.ask && !there && <span className="text-[12px] text-ink-3">{IN_APP}</span>}
       </div>
     </article>
   );
@@ -137,7 +143,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
       </div>}
       <div className="flex min-w-0 flex-col gap-4">
         {d.options !== undefined && (
-          <Part name="options" title="可以怎样答（推荐的在前；现在只能看）">
+          <Part name="options" title="可以怎样答（推荐的在前；这里只能看）">
             {d.options ? <ul className="grid gap-1">{d.options.map((o, i) => <li key={i} className="rounded-md bg-wash px-2 py-1 [overflow-wrap:anywhere]">{o}</li>)}</ul>
               : <p className="text-ink-2">选项没有读到，看{atlas.get(t.ref) ? <Link to={entityHref(t.ref)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>决定页</Link> : '台账里的原文'}</p>}
           </Part>

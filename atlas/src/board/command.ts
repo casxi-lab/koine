@@ -7,10 +7,11 @@ import { COMMAND_FORMAT, readCommand, type Command } from '../../shared/command/
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
 import { HERE, type Reason } from '../../shared/command/reasons.ts';
 import { normRepo } from '../../shared/ids.ts';
-import { actionText, advanceBrief, defaultCrew, ROLES, type Action, type Crew } from '../../shared/ledger/advance.ts';
+import { actionText, advanceBrief, defaultCrew, ROLE_NAME, ROLES, type Action, type Crew, type Role } from '../../shared/ledger/advance.ts';
+import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
-import { stagesOf, type BoardLive } from './steps.ts';
+import { lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
 import { advanceInput } from './task.ts';
 
 // --- whether anything can be signed -------------------------------------------------------------
@@ -115,6 +116,31 @@ export function advanceSteps(atlas: Atlas, live: BoardLive): AdvanceStep[] {
 
 /** As `aboutOf` has it of a command that asks for this step. */
 export const stepAbout = (s: AdvanceStep): string => commandTitle({ kind: 'advance', target: s.target, body: { action: s.action, batch: s.batch } } as unknown as Command);
+
+/** What can be done, in the words of the board: `可以开第 3 批`. */
+export function stepWord({ action, button }: Pick<AdvanceStep, 'action' | 'button'>): string {
+  return action === 'write-stop' ? '要写停止记录' : action === 'close' ? '可以关闭' : action === 'gate' ? '可以过阶段门' : `可以${button}`;
+}
+
+/** The agents in one line as they will be signed, `写作 1 强、复核 2 中、核对 0`, nobody without a tier; and whether the owner has set any of it. */
+export function crewLine(suggested: Crew, { agents, tiers }: Pick<Crew, 'agents' | 'tiers'>): { text: string; changed: boolean } {
+  const other = (r: Role) => agents[r] !== suggested.agents[r] || (agents[r] > 0 && tiers[r] !== suggested.tiers[r]);
+  return {
+    text: ROLES.map(r => `${ROLE_NAME[r]} ${agents[r]}${agents[r] > 0 ? ` ${tiers[r]}` : ''}`).join('、'),
+    changed: ROLES.some(other),
+  };
+}
+
+/**
+ * What the card of a question has beside its words: its project, the tasks it is about, and when it was registered, which
+ * the ledger's projection does not have. That is the bundle's, and of a question that is newer the event's that asked it.
+ * What nothing says is left out; the question itself is the server's, and is there whatever is not known here.
+ */
+export function questionAbout(atlas: Atlas, live: Pick<BoardLive, 'projection' | 'spec' | 'recent'>, id: string): { project?: string; tasks: EntityId[]; at?: string } {
+  const known = atlas.getAs(id, 'owner-decision'), g = live.projection?.groups.main;
+  const project = known?.project ?? projectOf(live, id), at = known?.addedIn?.t ?? timeOf(live.recent, lastEvent(live.recent, id, e => e.type === 'decision.open' && !e.corrects)?.seq);
+  return { ...(project ? { project } : {}), tasks: g && Object.hasOwn(g.decisions, id) ? namedBy(atlas, g, id) : known?.tasks ?? [], ...(at ? { at } : {}) };
+}
 
 /** The agents as the owner has set them; the basis says so where they are not what was suggested. */
 export function crewSet(suggested: Crew, agents: Crew['agents'], tiers: Crew['tiers']): Crew {

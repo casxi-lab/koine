@@ -112,6 +112,12 @@ export function timeOf(recent: LiveState['recent'], seq: number | undefined): st
   return typeof at === 'string' ? at : undefined;
 }
 
+/** The project whose prefix a decision's number has. */
+export const projectOf = (live: Pick<BoardLive, 'spec'>, decision: string): string | undefined => live.spec?.prefixes[decision.replace(/\d+$/, '')];
+
+/** Whether this site takes the owner's commands: the server of one that does not has no such topic (deploy/atlas_server/commands.py), and the page 命令 can sign nothing. */
+export const takesCommands = (live: Pick<BoardLive, 'topics'>): boolean => live.topics.commands !== undefined;
+
 /** The decisions the `on` of a wait names. */
 export const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
 

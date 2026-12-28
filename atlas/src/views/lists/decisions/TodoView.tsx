@@ -11,8 +11,9 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { noteOf } from '@/board/alerts';
 import type { Ask } from '@/board/board';
 import { sessionsOf, timesOf } from '@/board/sessions';
-import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } from '@/board/todo';
+import { takesCommands } from '@/board/steps';
 import { taskBoard } from '@/board/task';
+import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } from '@/board/todo';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader, Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
@@ -46,13 +47,21 @@ export default function TodoView() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="待你决定" className="pb-1"
-        description={asOf ? undefined : '要你批准、处置或回答的都在这里，等得最久的在前。现在到 App 里答；在网站上签还没有接上。'}
+        description={asOf ? undefined : <>要你批准、处置或回答的都在这里，等得最久的在前。<WithoutPart value={false}><Where /></WithoutPart></>}
       />
       {/* The little that the overview has of the ledger is enough: the same as the number in the bottom bar. */}
       {asOf ? <p className="text-[13px] text-ink-2" data-testid="todo-past">这里只有现在的情况，看不到 {asOf} 那天在等你的。那天的决定在决定清单里。</p> : <WithoutPart value={false}><Now /></WithoutPart>}
       <ToList search={search} asOf={asOf} />
     </div>
   );
+}
+
+/** Where he answers: on the page 命令 the questions it has, where the site takes commands, and all else in the app. */
+function Where() {
+  const live = useDeferredValue(useLive());
+  if (live.phase === 'connecting') return null;
+  if (!takesCommands(live)) return '现在到 App 里答。';
+  return <>能在网站上签的题在<Link to="/commands" className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>“命令”页</Link>，其余的现在到 App 里答。</>;
 }
 
 const Loading = () => <div aria-busy="true" className="grid gap-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>;

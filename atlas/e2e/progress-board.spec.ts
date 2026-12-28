@@ -395,6 +395,25 @@ test('待你决定: an address with the number of one opens it, and an address o
   await expect(page.getByTestId('od-count')).toBeVisible();
 });
 
+test('DD-598: 待你决定 leads to the page 命令 for what can be signed there, and says of the rest that it is answered in the app', async ({ page }) => {
+  const question = { ...ev('decision.open', 'OD-K90', { question: '先做哪一个？', options: ['抢占'], tasks: [`${K}/F01/T00`], criteria: [], asked_by: 'krepi-1' }), project: 'krepi' };
+  const held = chain([...DRAFTS, question].map((d, i) => ({ ...d, at: time(START + i * 1000) })));
+  const says = page.locator('main header').first(), sign = (id: string) => ask(page, id).locator('[data-cell="sign"]');
+  // On a site that takes no commands nothing leads there.
+  await openWith(page, '/decisions', { events: held, topics: { github: github(), sessions }, core: served });
+  await expect(says).toContainText('等得最久的在前。现在到 App 里答。');
+  for (const id of ['OD-K90', `${K}/F00/T02`]) await expect(sign(id)).toBeDisabled();
+  await expect(page.locator('main a[href="/commands"]')).toHaveCount(0);
+
+  await openWith(page, '/decisions', { events: held, topics: { github: github(), sessions, commands: { open: true, waiting: 0, recent: [] } }, core: served });
+  await expect(says).toContainText('能在网站上签的题在“命令”页，其余的现在到 App 里答。');
+  await expect(sign('OD-K90')).toHaveText('到“命令”页签');
+  await expect(sign('OD-K90')).toHaveAttribute('href', '/commands');
+  await expect(sign(`${K}/F00/T02`)).toBeDisabled();
+  await expect(ask(page, `${K}/F00/T02`)).toContainText('这一项现在到 App 里答'); // it is open
+  await noSidewaysScroll(page);
+});
+
 test('待你决定: what the project\'s sessions do is a line, with the tasks and the text for the session behind it', async ({ page }) => {
   await follow(page, '/decisions');
   const lead = page.locator('[data-fold="lead"]');

@@ -23,10 +23,9 @@ import { mdToPlain } from '@/lib/format';
 import { cellSrc } from '@/lib/ledger';
 import { useMediaQuery } from '@/lib/media';
 import { Clamp, HIT } from '@/views/task/ui';
-import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { useAtlasAt } from '@/views/atlasAt';
-import { byProject, OdStateBadge, projectOptions, ShortDay, SourceLinks } from '../bits';
+import { byProject, CardDay, CardHead, CardTasks, OdStateBadge, projectOptions, SourceLinks } from '../bits';
 import { FilterBar, SearchField, type Choice, type Facet } from '../filters';
 import { useListParam, useResetParams, useStringParam, useUrlUpdate, writeParam } from '../url';
 import { VirtualList, type ListItem } from '../virtual';
@@ -299,25 +298,10 @@ function OdCard({ o }: { o: OwnerDecision }) {
       data-testid="od-card"
     >
       <ProjectStripe project={o.project} className="absolute inset-y-3 left-0 w-[3px] rounded-l-none" />
-      <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-        <Link to={entityHref(o.id)} className="font-mono text-[12.5px] font-semibold text-ink-1 no-underline hover:underline">
-          {o.id}
-        </Link>
-        <OdStateBadge state={o.state} />
-        <ProjectBadge project={o.project} size="sm" />
-        <span className="ml-auto flex items-center gap-1.5 text-xs text-ink-3">
-          {ad && (
-            <span className="inline-flex items-center gap-1" title={`登记于 ${ad}`}>
-              登记 <ShortDay day={ad} className="text-xs" />
-            </span>
-          )}
-          {decided && dd && (
-            <span className="inline-flex items-center gap-1" title={`决定于 ${dd}`}>
-              · 决定 <ShortDay day={dd} className="text-xs" />
-            </span>
-          )}
-        </span>
-      </header>
+      <CardHead id={o.id} state={<OdStateBadge state={o.state} />} project={o.project}>
+        {ad && <CardDay word="登记" day={ad} />}
+        {decided && dd && <CardDay word="决定" day={dd} more />}
+      </CardHead>
 
       <div className="min-w-0">
         <Clamp atOnce lines={3} contentClassName="text-[14px] font-medium leading-relaxed text-ink-1">
@@ -360,14 +344,7 @@ function OdCard({ o }: { o: OwnerDecision }) {
       )}
 
       <footer className="flex min-w-0 flex-col gap-2 border-t border-line pt-2.5 text-xs">
-        {o.tasks.length > 0 && (
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className="w-14 shrink-0 text-ink-3">任务</span>
-            {o.tasks.map(t => (
-              <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
-            ))}
-          </div>
-        )}
+        {o.tasks.length > 0 && <CardTasks ids={o.tasks} />}
         {(o.decidedBy ?? []).length > 0 && (
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="w-14 shrink-0 text-ink-3">决定于</span>

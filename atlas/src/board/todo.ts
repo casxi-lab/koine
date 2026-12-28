@@ -12,7 +12,7 @@ import { mdToPlain } from '../lib/format.ts';
 import { askGroup, board, type Ask, type AskKind, type Source } from './board.ts';
 import type { Need } from './prompts.ts';
 import { notesOf, sessionOn, sessionsOf, type Asked, type SessionRow, type SessionsView, type Since } from './sessions.ts';
-import { eventsOf, lastEvent, timeOf, type BoardLive } from './steps.ts';
+import { eventsOf, lastEvent, takesCommands, timeOf, type BoardLive } from './steps.ts';
 
 export const NEEDS = ['approve', 'settle', 'answer'] as const satisfies readonly Need[];
 export const NEED: Readonly<Record<Need, string>> = { approve: '授权', settle: '处置', answer: '回答' };
@@ -67,6 +67,16 @@ export function todosOf(atlas: Atlas, live: BoardLive): Todos {
 
 /** Where the page 待你决定 opens a thing: the hash is its `ref`. */
 export const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
+
+/**
+ * Whether the page 命令 has the question of a card: one that the ledger asks. A decision that came into the ledger with the
+ * register it took the place of has neither its question nor its tasks there, and is not on that page; nor is what is no
+ * question. Of one asked without a task longer ago than the events the page holds nothing here says that it is: then not.
+ */
+export function onCommands(live: BoardLive, { ask }: Pick<Todo, 'ask'>): boolean {
+  const d = ask?.kind === 'answer' && takesCommands(live) ? live.projection?.groups.main.decisions[ask.id] : undefined;
+  return d?.state === 'open' && (d.tasks.length > 0 || !!lastEvent(live.recent, ask!.id, e => e.type === 'decision.open'));
+}
 
 /** How many wait for the owner, the one number of every page; undefined without a ledger, which alone says that there are no more. */
 export const owing = (atlas: Atlas, live: BoardLive): number | undefined => (live.projection ? todosOf(atlas, live).mine.length : undefined);

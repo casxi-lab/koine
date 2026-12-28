@@ -227,6 +227,18 @@ test('a task that can go on: the next batch, its agents, each condition with its
   await noSidewaysScroll(page);
 });
 
+test('DD-598: where the site takes commands, what can be done is signed on the page 命令, and the words lead there', async ({ page }) => {
+  await follow(page, NEXT, '', { topics: { github, commands: { open: false, why: 'silent', waiting: 0, recent: [] } } });
+  const { next } = parts(page);
+  await expect(next.getByRole('button', { name: '开第 2 批' })).toBeDisabled();
+  await expect(next).not.toContainText('还没有上线');
+  await expect(next).toContainText('这里还点不了，到“命令”页签');
+  await expect(next.getByRole('link', { name: '“命令”页' })).toHaveAttribute('href', '/commands');
+  // What cannot be done says why, there as elsewhere.
+  await follow(page, FLYING, '', { topics: { github, commands: { open: true, waiting: 0, recent: [] } } });
+  await expect(next).not.toContainText('“命令”页');
+});
+
 test('a closed task has one line and no progress', async ({ page }) => {
   await follow(page, 'krepi/0.1/F00/T01');
   const { progress, next } = parts(page);
