@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
-import { cellsOf, daysOf, pick, tallyOf, totalsOf, type UsageReport } from '../../shared/usage/tally.ts';
+import { cellsOf, daysOf, pick, tallyOf, totalsOf, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { widthOf } from '../../src/board/quota-lanes.ts';
 import { barOf, capsOf, cellAt, dayLabels, hourLabels, middleOf, ticksOf, tickText, type Frame, type Label } from '../../src/board/usage-chart.ts';
 import {
@@ -198,7 +198,10 @@ it('says in the foot where each price is from, and of Haiku 5.5 only where it wa
 });
 
 it('has the kinds of token of a task with what each cost, and says which session was told by the list', () => {
-  const kinds = session({ project: 'kosmo', task: 'kosmo/0.1/F00/T00', listed: true, work: 'proof', hours: [[3, 1, 1]], tokens: [[10, 2_000, 30_000, 400_000], [5, 0, 0, 0]], cost: [[100, 40_000, 150_000, 8_000], [100, 0, 0, 0]] });
+  const kinds: UsageSession = {
+    ...session({ project: 'kosmo', task: 'kosmo/0.1/F00/T00', listed: true, work: 'proof', hours: [[3, 1, 1]] }),
+    tokens: [[10, 2_000, 30_000, 400_000], [5, 0, 0, 0]], cost: [[100, 40_000, 150_000, 8_000], [100, 0, 0, 0]],
+  };
   const of = tallyOf(reportOf([kinds])), detail = taskDetail(of, 'kosmo/0.1/F00/T00')!;
   expect(tokenRows(detail).map(r => [r.word, r.tokens, r.cost, r.share])).toEqual([['输出', '2,000', '$4.0', '20%'], ['缓存写入', '3.0 万', '$15', '76%'], ['缓存读取', '40 万', '$0.8', '4%'], ['输入', '15', '不到 $0.1', '不到 1%']]);
   expect(tokensText(detail)).toBe('数量最多的是缓存读取，最花钱的是缓存写入。');

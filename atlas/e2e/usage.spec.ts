@@ -26,7 +26,7 @@ const sessions = { ...topic, sessions: [], questions: [], accounts: topic.accoun
 
 type Answer = { status: number; body: string } | UsageReport;
 /** The page at `path`, with a server that gives `answer`, or whatever `serve` is given later. */
-async function open(page: Page, path = '/usage', answer: Answer = sample, topics: object = { sessions }) {
+async function open(page: Page, path = '/usage', answer: Answer = sample, topics: Record<string, unknown> = { sessions }) {
   let now = answer;
   const asked: Request[] = [];
   await page.clock.setFixedTime(NOW);
