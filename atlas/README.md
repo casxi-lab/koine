@@ -4922,6 +4922,13 @@ ledger of `tests/fixtures/board/sample.ts`), `tests/shared/forecast.test.ts` (th
 list), `tests/site/usage.test.ts` (their sentences and the chart, over a report of the older collector and one of the new) and
 `e2e/sessions.spec.ts` (the page at both sizes, the readout, a change without a reload).
 
+### The page of what was used
+
+`/usage` (用量统计, koine/0.4/A03/T03) shows how much the session of each task and of each project used, by day, project, account and
+task. It reads `GET /api/usage`, the last report of [the tally on the Mac](deploy/README.md#what-each-task-has-used), only while it is open.
+How it is laid out, what is counted how, the parameters of its address and its tests are in
+[docs/design.md](docs/design.md#the-page-用量统计).
+
 ### Shadow comparison
 
 The shadow comparison (koine's `metadata.md`, 三种模式; ADR-0076 decision 11; koine/0.3/A05/T02 D4,

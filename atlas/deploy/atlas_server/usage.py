@@ -38,6 +38,7 @@ MAX_REPORT = 8 << 20  # unpacked
 WORK = ("main", "proof", "research")
 BEFORE = "before"  # a task's first batch
 PHASES = ("opened", "implementing", "review", "fixing", "verifying", "awaiting-owner", "ready", "recording")
+BATCHES = 99  # the last number a batch can have; the first is 1, and 0 goes with BEFORE
 PRICES = ("official", "library", "none")
 OTHER = "other"  # any model whose name is not of the form below
 HOURS = 1465  # of 61 days, one of which has 25
@@ -69,7 +70,7 @@ _TASK = _like(TASK, "a task")
 _MODEL = _rule(f"a model's name or {OTHER}", lambda v: isinstance(v, str) and (v == OTHER or bool(MODEL.fullmatch(v))))
 _KINDS = _row(*[_row(*[_AMOUNT] * 4)] * 2)  # of the main session and its agents: input, output, cache write, cache read
 _HOUR_ROWS = _list(_row(_whole(0, HOURS - 1), *[_AMOUNT] * 4), HOURS)
-_STEP_ROWS = _list(_row(_whole(0, 99), _one_of((BEFORE, *PHASES)), *[_AMOUNT] * 4), 512)
+_STEP_ROWS = _list(_row(_whole(0, BATCHES), _one_of((BEFORE, *PHASES)), *[_AMOUNT] * 4), 512)
 
 
 def _dawn(value, path):

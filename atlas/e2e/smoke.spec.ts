@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Core, Entity } from '../shared/model.ts';
+import { sample } from '../tests/fixtures/usage/sample.ts';
 import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -26,6 +27,7 @@ const ROUTES: [name: string, path: string][] = [
   ['docs', '/docs'],
   ['prs', '/prs'],
   ['sessions', '/sessions'],
+  ['usage', '/usage'],
   ['commands', '/commands'],
   ['quality', '/quality'],
   ['not-found', '/no-such-page'],
@@ -113,6 +115,8 @@ for (const theme of THEMES) {
   for (const [name, path] of ROUTES) {
     test(`${name} renders (${theme})`, async ({ page }) => {
       const errors = watchErrors(page);
+      // Asked of the deploy server alone, which has it from the Mac; without an answer the console has a 404.
+      if (name === 'usage') await page.route(url => url.pathname.endsWith('/api/usage'), route => route.fulfill({ json: sample }));
       await page.goto(`${path}?theme=${theme}`);
       await settle(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

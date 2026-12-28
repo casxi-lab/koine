@@ -1,0 +1,296 @@
+// How much the sessions of the tasks and of the projects have used (koine/0.4/A03/T03): the report of the Mac's tally
+// (deploy/README.md, Collector; its fields are listed in progress/data/koine-0.4/a03-t03-upload-fields.tsv), filtered by time, project
+// and account and added up, in one of three units. Pure, of the report alone, and the words are the page's
+// (src/board/usage-page.ts), so that another reader can use the same figures.
+//
+// - Costs are whole ten-thousandths of a dollar, and are added as such; only what comes out is divided.
+// - The report counts its hours from `from`, the beginning of a day in Los Angeles. A day there may have 23 or 25 of them, so
+//   which day an hour is of is asked of the calendar and never worked out by 24.
+// - A share of an account's week is its cost by what a percent of its week is worth (`perPercent`). Of an account for which
+//   that is not known there is no such figure: it is named, and is not in the sum.
+// - Before a project opened its first session for a task, its tasks were done in the project's own session. What that one used
+//   until then (`before`) is of both, so the shares of the two kinds of session leave it out. A project without such a
+//   session has no such part, and neither have the sessions that found a project.
+
+import { HOUR } from './forecast.ts';
+
+/** The one form of a report that is known here; the server's is VERSION of deploy/atlas_server/usage.py. */
+export const VERSION = 1;
+
+/** Of the main session, and of the agents it sent out. */
+export type Pair = [main: number, agents: number];
+/** By kind of token. */
+export type Kinds = [input: number, output: number, cacheWrite: number, cacheRead: number];
+
+export interface UsageSession {
+  account: string;
+  project: string;
+  /** null: a session of the project. */
+  task: string | null;
+  work: 'main' | 'proof' | 'research';
+  stage: string | null;
+  /** Its title does not say whose it is; the Mac's own list does. */
+  listed: boolean;
+  first: string;
+  last: string;
+  /** The most the main session has had before it in one request. */
+  context: number;
+  requests: Pair;
+  tokens: [Kinds, Kinds];
+  cost: [Kinds, Kinds];
+  models: [model: string, main: number, agents: number][];
+  hours: [hour: number, main: number, agents: number, mainOutput: number, agentsOutput: number][];
+  steps: [batch: number, phase: string, main: number, agents: number, mainOutput: number, agentsOutput: number][] | null;
+}
+export interface UsageReport {
+  v: number;
+  /** When it was worked out. */
+  at: string;
+  from: string;
+  /** The last request in the Mac's database, and when that last read the accounts. */
+  upTo: string | null;
+  readAt: string | null;
+  ledgerAt: string | null;
+  accounts: { name: string; perPercent: number | null }[];
+  sessions: UsageSession[];
+  /** `active` in minutes. */
+  tasks: { task: string; first: string; started: string | null; batched: boolean | null; active: number }[];
+  projects: { project: string; firstTask: string | null; active: number }[];
+  others: { sessions: number; cost: number };
+  models: { model: string; price: 'official' | 'library' | 'none'; requests: number }[];
+  antigravity: number | null;
+}
+
+/** An hour of a session. */
+export interface Entry {
+  session: UsageSession;
+  hour: number;
+  day: string;
+  /** Of a project's session, when that project had none for a task yet. */
+  before: boolean;
+  cost: Pair;
+  output: Pair;
+}
+export interface Tally {
+  report: UsageReport;
+  from: number;
+  /** The day of each hour from `from` to the report's own, which is not over. */
+  dayAt: readonly string[];
+  days: readonly string[];
+  entries: readonly Entry[];
+}
+
+const CALENDAR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function tallyOf(report: UsageReport): Tally {
+  const from = Date.parse(report.from), hourOf = (t: string) => (Date.parse(t) - from) / HOUR;
+  const last = Math.max(0, Math.floor(hourOf(report.at)), ...report.sessions.map(s => s.hours.at(-1)?.[0] ?? 0));
+  const dayAt = Array.from({ length: last + 1 }, (_, hour) => CALENDAR.format(from + hour * HOUR));
+  // The hour in which the first one was opened counts as before it.
+  const opened = new Map(report.projects.map(p => [p.project, p.firstTask === null ? 0 : Math.ceil(hourOf(p.firstTask))]));
+  return {
+    report, from, dayAt, days: [...new Set(dayAt)],
+    entries: report.sessions.flatMap(session => session.hours.map(([hour, main, agents, mainOutput, agentsOutput]): Entry => ({
+      session, hour, day: dayAt[hour], before: session.task === null && session.work !== 'research' && hour < (opened.get(session.project) ?? 0),
+      cost: [main, agents], output: [mainOutput, agentsOutput],
+    }))),
+  };
+}
+
+// --- what is counted ----------------------------------------------------------------------------
+
+/** Everything; the last 24 hours, the one that is not over among them; the last 7 days, today among them; or one day. */
+export type Range = 'all' | 'h24' | 'd7' | (string & {});
+export interface Filter { range: Range; project?: string; account?: string }
+
+/** The hours of a range, `to` excluded; none of a day that the report does not have. */
+export function hoursOf({ dayAt, days }: Tally, range: Range): { from: number; to: number } {
+  const to = dayAt.length;
+  if (range === 'all') return { from: 0, to };
+  if (range === 'h24') return { from: Math.max(0, to - 24), to };
+  if (range === 'd7') return { from: dayAt.indexOf(days.at(-7) ?? days[0]), to };
+  return days.includes(range) ? { from: dayAt.indexOf(range), to: dayAt.lastIndexOf(range) + 1 } : { from: 0, to: 0 };
+}
+
+export function pick(tally: Tally, { range, project, account }: Filter): Entry[] {
+  const { from, to } = hoursOf(tally, range);
+  return tally.entries.filter(({ hour, session: s }) =>
+    hour >= from && hour < to && (project === undefined || s.project === project) && (account === undefined || s.account === account));
+}
+
+/** The days a range touches. */
+export function daysIn(tally: Tally, range: Range): string[] {
+  const { from, to } = hoursOf(tally, range);
+  return [...new Set(tally.dayAt.slice(from, to))];
+}
+
+// --- and added up -------------------------------------------------------------------------------
+
+/** The cost of its main sessions and of their agents, then the output of both, of each account, in whole numbers. */
+export type Sum = Map<string, [number, number, number, number]>;
+
+export function sumOf(entries: Iterable<Entry>): Sum {
+  const sum: Sum = new Map();
+  for (const e of entries) add(sum, e);
+  return sum;
+}
+/** A sum for each key; what has none is left out. */
+export function sumBy<K>(entries: Iterable<Entry>, keyOf: (e: Entry) => K | undefined): Map<K, Sum> {
+  const sums = new Map<K, Sum>();
+  for (const e of entries) {
+    const key = keyOf(e);
+    if (key === undefined) continue;
+    let sum = sums.get(key);
+    if (!sum) sums.set(key, (sum = new Map()));
+    add(sum, e);
+  }
+  return sums;
+}
+function add(sum: Sum, { session: { account }, cost, output }: Entry): void {
+  let own = sum.get(account);
+  if (!own) sum.set(account, (own = [0, 0, 0, 0]));
+  own[0] += cost[0];
+  own[1] += cost[1];
+  own[2] += output[0];
+  own[3] += output[1];
+}
+
+/** `cost`: dollars by the price list; `week`: percent of the week of one account, more than 100 of several; `output`: tokens. */
+export type Unit = 'cost' | 'week' | 'output';
+export interface Amount {
+  main: number;
+  agents: number;
+  total: number;
+  /** The accounts whose part is not in it, for nothing says how much of their week it is. */
+  unread: string[];
+}
+
+export const dollars = (cost: number): number => cost / 10_000;
+/** What a percent of the week of an account is worth, in dollars. */
+export function worthOf({ report }: Tally, account: string): number | undefined {
+  const worth = report.accounts.find(a => a.name === account)?.perPercent;
+  return worth ? worth : undefined;
+}
+
+/** A sum in a unit; undefined where nothing was used, which is not the same as 0. */
+export function amountOf(tally: Tally, sum: Sum | undefined, unit: Unit): Amount | undefined {
+  if (!sum || sum.size === 0) return undefined;
+  const both: Pair = [0, 0], unread: string[] = [];
+  if (unit === 'week') {
+    for (const [account, [main, agents]] of sum) {
+      const worth = worthOf(tally, account);
+      if (worth === undefined) unread.push(account);
+      else [main, agents].forEach((cost, i) => (both[i] += dollars(cost) / worth));
+    }
+  } else {
+    const at = unit === 'cost' ? 0 : 2;
+    for (const own of sum.values()) for (const i of [0, 1]) both[i] += own[at + i];
+    if (unit === 'cost') for (const i of [0, 1]) both[i] = dollars(both[i]);
+  }
+  return { main: both[0], agents: both[1], total: both[0] + both[1], unread: unread.sort() };
+}
+
+// --- what the page asks -------------------------------------------------------------------------
+
+export const isTask = ({ session }: Entry): boolean => session.task !== null;
+
+export interface Totals {
+  all?: Amount;
+  tasks?: Amount;
+  /** Of the projects' own sessions, and what of it was used `before` (above), by which projects. */
+  leads?: Amount;
+  before?: Amount;
+  mixed: string[];
+  /** The kinds of which something was used, but how much of the unit cannot be said: of the projects' own sessions, what was not `before`. */
+  mute: ('tasks' | 'leads')[];
+  /** The tasks' part of what can be told apart, 0 to 1; undefined where nothing can, or where one of the two is mute. */
+  share?: number;
+  /** How many tasks, and how many sessions of how many projects. */
+  count: { tasks: number; sessions: number; projects: number };
+}
+export function totalsOf(tally: Tally, entries: readonly Entry[], unit: Unit): Totals {
+  const of = (test: (e: Entry) => boolean) => amountOf(tally, sumOf(entries.filter(test)), unit);
+  const own = entries.filter(e => !isTask(e)), early = own.filter(e => e.before);
+  const tasks = of(isTask), leads = of(e => !isTask(e)), before = of(e => e.before);
+  const later = of(e => !isTask(e) && !e.before), apart = (tasks?.total ?? 0) + (later?.total ?? 0);
+  const mute = ([['tasks', tasks], ['leads', later]] as const).flatMap(([kind, a]) => (unit !== 'output' && a?.total === 0 ? [kind] : []));
+  return {
+    all: of(() => true), tasks, leads, before, mixed: [...new Set(early.map(e => e.session.project))], mute,
+    ...(apart > 0 && mute.length === 0 ? { share: (tasks?.total ?? 0) / apart } : {}),
+    count: { tasks: new Set(entries.flatMap(e => e.session.task ?? [])).size, sessions: new Set(own.map(e => e.session)).size, projects: new Set(own.map(e => e.session.project)).size },
+  };
+}
+
+/** A part of a day of one kind of session: what a project used, and how much of it `before`. */
+export interface Part { project: string; amount: Amount; before: number }
+export interface Day { day: string; tasks: Part[]; leads: Part[] }
+/** The days of a range, each with what every project used, in the order of `projects`. */
+export function daysOf(tally: Tally, entries: readonly Entry[], range: Range, unit: Unit, projects: readonly string[]): Day[] {
+  const keyOf = (e: Entry) => `${e.day} ${isTask(e)} ${e.session.project}`;
+  const sums = sumBy(entries, keyOf), early = sumBy(entries, e => (e.before ? keyOf(e) : undefined));
+  const parts = (day: string, task: boolean) => projects.flatMap((project): Part[] => {
+    const key = `${day} ${task} ${project}`, amount = amountOf(tally, sums.get(key), unit);
+    return amount ? [{ project, amount, before: amountOf(tally, early.get(key), unit)?.total ?? 0 }] : [];
+  });
+  return daysIn(tally, range).map(day => ({ day, tasks: parts(day, true), leads: parts(day, false) }));
+}
+
+/** What each project or each account used, of both kinds of session. */
+export interface Share { key: string; all?: Amount; tasks?: Amount; leads?: Amount }
+export function sharesOf(tally: Tally, entries: readonly Entry[], unit: Unit, by: 'project' | 'account', keys: readonly string[]): Share[] {
+  const of = (test: (e: Entry) => boolean) => sumBy(entries, e => (test(e) ? e.session[by] : undefined));
+  const all = of(() => true), tasks = of(isTask), leads = of(e => !isTask(e));
+  return keys.map(key => ({ key, all: amountOf(tally, all.get(key), unit), tasks: amountOf(tally, tasks.get(key), unit), leads: amountOf(tally, leads.get(key), unit) }));
+}
+
+/** What belongs to no task and to no project: of all that was used, 0 to 1. */
+export function strayOf({ report, entries }: Tally): { sessions: number; cost: number; share: number; /** More than a hundredth. */ much: boolean } {
+  const { sessions, cost } = report.others, all = cost + entries.reduce((n, e) => n + e.cost[0] + e.cost[1], 0);
+  return { sessions, cost: dollars(cost), share: all > 0 ? cost / all : 0, much: cost * 100 > all };
+}
+
+/** The projects' own sessions or a task's, put together. */
+export interface Detail {
+  /** By their first request. */
+  sessions: UsageSession[];
+  entries: Entry[];
+  accounts: string[];
+  first: string;
+  last: string;
+  requests: Pair;
+  tokens: Kinds;
+  /** In dollars. */
+  cost: Kinds;
+  /** In dollars, the dearest first. */
+  models: { model: string; cost: number }[];
+  context: number;
+}
+export function detailOf({ entries }: Tally, sessions: readonly UsageSession[]): Detail {
+  const own = new Set(sessions), kinds = (of: 'tokens' | 'cost') => [0, 1, 2, 3].map(k => sessions.reduce((n, s) => n + s[of][0][k] + s[of][1][k], 0));
+  const models = new Map<string, number>();
+  for (const s of sessions) for (const [model, main, agents] of s.models) models.set(model, (models.get(model) ?? 0) + main + agents);
+  const by = [...sessions].sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0));
+  return {
+    sessions: by, entries: entries.filter(e => own.has(e.session)), accounts: [...new Set(sessions.map(s => s.account))].sort(),
+    first: by[0].first, last: sessions.reduce((t, s) => (s.last > t ? s.last : t), by[0].last),
+    requests: [0, 1].map(i => sessions.reduce((n, s) => n + s.requests[i], 0)) as Pair,
+    tokens: kinds('tokens') as Kinds, cost: kinds('cost').map(dollars) as Kinds,
+    models: [...models].map(([model, cost]) => ({ model, cost: dollars(cost) })).sort((a, b) => b.cost - a.cost),
+    context: Math.max(...sessions.map(s => s.context)),
+  };
+}
+
+/** A column of a chart along the time: some hours, `to` excluded. */
+export interface Cell { from: number; to: number; day: string }
+/** The hours from the first to the last of `entries`, each its own cell or the days they are of. */
+export function cellsOf({ dayAt }: Tally, entries: readonly Entry[], by: 'hour' | 'day'): Cell[] {
+  const hours = entries.map(e => e.hour), from = Math.min(...hours), to = Math.max(...hours) + 1;
+  if (by === 'hour') return Array.from({ length: to - from }, (_, i) => ({ from: from + i, to: from + i + 1, day: dayAt[from + i] }));
+  return [...new Set(dayAt.slice(from, to))].map(day => ({ from: dayAt.indexOf(day), to: dayAt.lastIndexOf(day) + 1, day }));
+}
+/** What was used in each cell. */
+export function courseOf(tally: Tally, entries: readonly Entry[], cells: readonly Cell[], unit: Unit): (Amount | undefined)[] {
+  const at = new Map(cells.flatMap((c, i) => Array.from({ length: c.to - c.from }, (_, h) => [c.from + h, i] as const)));
+  const sums = sumBy(entries, e => at.get(e.hour));
+  return cells.map((_, i) => amountOf(tally, sums.get(i), unit));
+}
