@@ -7,7 +7,7 @@ import type { EntityId } from '@shared/model';
 import { withView } from '@/board/usage-page';
 
 /** The address as it stands. What a component was rendered with may be one choice behind: React renders a step of the router when it has the
- * time, and a filter that is changed right after another would undo that. */
+ * time, and a filter that is changed right after another would undo that, or a second step be the first once more. */
 export const address = (): URLSearchParams => new URLSearchParams(window.location.search);
 
 /** The state of a step that opened a task here; a link from another page has none, and closing then goes nowhere else. */

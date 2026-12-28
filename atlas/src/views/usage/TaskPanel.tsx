@@ -20,7 +20,7 @@ import { Dialog, DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
-import { useTask } from './open';
+import { address, useTask } from './open';
 import { CELL, HEAD, NumbersButton, Said, SplitKey, StandingMark, Tiles } from './parts';
 import { AGENTS, MAIN, Plot, Readout, type Cursor } from './Plot';
 
@@ -73,13 +73,17 @@ function Panel({ tally, view, rows, factOf, nameOf, task, cursor, onCursor }: Pr
 }
 
 function Bar({ rows, at }: { rows: readonly Row[]; at: number }) {
-  const { go } = useTask(), step = (word: string, to: Row | undefined, icon: ReactNode) => (
-    // Not `disabled`: the one that was just pressed would lose the focus at the end of the list.
-    <Button variant="ghost" size="touch" aria-label={word} aria-disabled={!to} className="aria-disabled:opacity-35" onClick={() => to && go(to.task)}>{icon}</Button>
+  const { go } = useTask(), step = (word: string, by: 1 | -1, icon: ReactNode) => (
+    // Not `disabled`: the one that was just pressed would lose the focus at the end of the list. From the task that the address has: one that is
+    // pressed again before the next task is drawn is a step of its own.
+    <Button
+      variant="ghost" size="touch" aria-label={word} aria-disabled={!rows[at + by]} className="aria-disabled:opacity-35"
+      onClick={() => { const now = rows.findIndex(r => r.task === address().get('task')), to = now < 0 ? undefined : rows[now + by]; if (to) go(to.task); }}
+    >{icon}</Button>
   );
   return (
     <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line px-2 pt-[env(safe-area-inset-top)] max-md:h-[calc(3.5rem+env(safe-area-inset-top))]">
-      {at >= 0 && <>{step('上一个', rows[at - 1], <ChevronUp />)}{step('下一个', rows[at + 1], <ChevronDown />)}<span className="tabular ml-1 text-[13px] text-ink-2">第 {at + 1} 个，共 {rows.length} 个</span></>}
+      {at >= 0 && <>{step('上一个', -1, <ChevronUp />)}{step('下一个', 1, <ChevronDown />)}<span className="tabular ml-1 text-[13px] text-ink-2">第 {at + 1} 个，共 {rows.length} 个</span></>}
       <DialogPrimitive.Close className={cn(buttonVariants({ variant: 'ghost', size: 'touch' }), 'ml-auto')} aria-label="关闭"><X /></DialogPrimitive.Close>
     </div>
   );
