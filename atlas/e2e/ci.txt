@@ -26,6 +26,7 @@ ledger.spec.ts
 list-hover.spec.ts
 lists.spec.ts
 live.spec.ts
+names.spec.ts
 palette-touch.spec.ts
 palette.spec.ts
 phone.spec.ts

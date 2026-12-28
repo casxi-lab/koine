@@ -520,7 +520,7 @@ test('two tabs side by side: each signs when the owner turns to it, whatever the
   server.swallows = 'answer';
   await sign(two, 'OD-K992');
   await expect(said(third(two).first())).toHaveText(['不知道送到没有']);
-  await two.getByRole('link', { name: '看板', exact: true }).first().click();
+  await two.getByRole('link', { name: /^(进度)?看板$/ }).first().click();
   server.swallows = undefined;
   await expect.poll(taken, { timeout: 15_000 }).toHaveLength(5);
 });

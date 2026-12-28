@@ -46,6 +46,7 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
   const g = projection.groups.main;
   const begun = new Set(Object.keys(g.tasks).filter(id => inProgress(g.tasks[id])).map(stageOf));
   const closing = pendingCloses(eventsOf(recent));
+  const naming = decisionsNaming(atlas, g);
   const steps = (atlas.core.ledger?.switched ?? []).flatMap(({ project, stage }) => {
     const stages = new Set([stage, ...[...begun].filter(s => s.startsWith(`${project}/`)).map(s => s.slice(project.length + 1))]);
     return [...stages].map((s): StageSteps => {
@@ -57,7 +58,9 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
       };
       // Read once at most: the facts work it out each time, over every finding, and the rules ask for each reserved row.
       let findings: LedgerFacts['findings'] | undefined;
-      const { slots, decisions, notices, merged } = facts;
+      const { slots, notices, merged } = facts;
+      // The tasks of an open decision are those every page has it hold up: where it was opened without them, its row of the bundle names them.
+      const decisions = facts.decisions?.map(d => (d.open ? { ...d, tasks: [...naming.keys()].filter(t => naming.get(t)!.includes(d.id)) } : d));
       const read: LedgerFacts = { task, slots, decisions, notices, merged, get findings() { return (findings ??= facts.findings); } };
       const next = nextSteps(plan, read, spec);
       // Whether the close is claimed already only the last events tell: without them no task is said to be one to close.
@@ -70,7 +73,7 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
 }
 
 /** The tasks whose close is claimed and not yet judged. The projection does not keep it, so without this a task whose closing record waits for its merge would read as one to close. */
-function pendingCloses(events: readonly LedgerEvent[]): Set<string> {
+export function pendingCloses(events: readonly LedgerEvent[]): Set<string> {
   const out = new Set<string>();
   for (const e of events) {
     if (e.payload.claim !== 'close') continue;

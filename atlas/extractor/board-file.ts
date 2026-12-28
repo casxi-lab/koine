@@ -13,12 +13,15 @@
 // - the records of the tasks not finished, those that passed a gate, and those that closed these tasks;
 // - the decisions still open, of every stage: the cards of 待你决定.
 //
+// Of the versions that are left out it has five numbers, their task counts summed (`others`): with them the overview counts
+// 总计完成 as it does from core.json.
+//
 // A pure function of the joined core, and of the time only in the one field `generatedAt`, that of the core, which the site
 // compares with the server's: at the same commits the file is the same on another day too. What was closed today is therefore
 // not picked out here but by the page (src/board/columns.ts). The entities are sorted by kind and id, and so the same core gives
 // the same bytes, read whole or by a session.
 
-import type { Core, Entity, EntityKind, HistoryRecord, LedgerInfo, OwnerDecision, Project, Task, Version } from '../shared/model.ts';
+import type { Core, Entity, EntityKind, HistoryRecord, LedgerInfo, OwnerDecision, Project, StatusCounts, Task, Version } from '../shared/model.ts';
 import { closesStage } from '../shared/ledger/next.ts';
 
 /** Where writeBundle puts it. Not a text shard, though it lies beside them: the server takes no name outside docs/ that it does not know. */
@@ -95,10 +98,17 @@ export function boardFile(core: Core): BoardFile {
     return r.dir === project && closesStage({ kind: r.recordKind, task: r.task, tag: r.tag, path: r.path ?? '' }, stage);
   });
 
+  const versions = of<Version>('version');
+  const left = new Set(projects.filter(p => active.has(p.id)).flatMap(p => p.versions).filter(v => !near.has(v)));
+  const others: StatusCounts = { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 };
+  for (const { id, counts } of versions) {
+    if (counts && left.has(id)) for (const k of Object.keys(others) as (keyof StatusCounts)[]) others[k] += counts[k];
+  }
+
   const entities: Entity[] = [
     ...projects.map(p => pick(p, 'project')),
     // Its milestones and checkpoints are not here, and a version without the lists is none.
-    ...of<Version>('version').filter(v => near.has(v.id)).map(v => ({ ...pick(v, 'version'), milestones: [], checkpoints: [] })),
+    ...versions.filter(v => near.has(v.id)).map(v => ({ ...pick(v, 'version'), milestones: [], checkpoints: [] })),
     ...nearTasks.map(taskOf),
     ...records.filter(r => closing.includes(r) || (r.fromFrontMatter && ((!!r.task && open.has(r.task)) || passed(r)))).map(r => pick(r, 'record')),
     ...of<OwnerDecision>('owner-decision').filter(d => d.state === 'open' && d.present).map(d => pick(d, 'owner-decision')),
@@ -108,7 +118,7 @@ export function boardFile(core: Core): BoardFile {
   return {
     schema: core.schema, generatedAt: core.generatedAt, repos: core.repos, entities, edges: [],
     // The one check of the bundle that the overview warns of (src/board/alerts.ts).
-    diagnostics: core.diagnostics.filter(d => d.code === 'ledger-export-lag'),
+    diagnostics: core.diagnostics.filter(d => d.code === 'ledger-export-lag'), others,
     ...(core.ids ? { ids: core.ids } : {}), ...(core.ledger ? { ledger: ledgerOf(core.ledger) } : {}),
   };
 }

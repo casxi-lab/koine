@@ -1824,8 +1824,8 @@ nothing. Each is `null` where nothing is known.
 
 ### Short names
 
-A short name is what the owner calls an account, beside its number: `账号 1 · alpha`. It stands on 会话与用量, 进度看板 and
-待你决定, behind the login; the server keeps it in memory, and neither side writes one to a log.
+A short name is what the owner calls an account, beside its number: `账号 1 · alpha`. It stands on 总览, 进度看板,
+待你决定, 会话与用量 and the page of a task, behind the login; the server keeps it in memory, and neither side writes one to a log.
 
 - It has 1 to 20 ASCII letters, digits, spaces, hyphens and underscores, with a letter or a digit at either end, and does
   not end as an address does (`someone-example-org`). The server refuses a report with another, the collector its config, by the

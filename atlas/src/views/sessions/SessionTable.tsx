@@ -1,6 +1,6 @@
 // The sessions of 会话与用量 as a table, those that wait for the owner first: the project, the task, the account, the
 // session, what it does and for how long, whom it waits for, how far its task is by the ledger, and the way to the app. Where
-// the table has no room each is a block of its own. The sessions that lead a project stand below, once the reader asks for
+// the table has no room, below 1400 px, each is a block of its own. The sessions that lead a project stand below, once the reader asks for
 // them, and on a phone so do those that do not wait for the owner.
 
 import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
@@ -9,6 +9,7 @@ import { numberOf } from '@/board/board';
 import { statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
+import { Names } from '@/components/Names';
 import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -29,7 +30,7 @@ const YOURS = 'bg-[color-mix(in_oklab,var(--st-warning)_9%,var(--surface))]';
 /** `now`: when what the Mac said is of. */
 export function SessionTable({ yours, others, live, now, opened }: { yours: SessionRow[]; others: SessionRow[]; live: LiveState; now: number; opened: Opened }) {
   const atlas = useAtlas();
-  const table = useMediaQuery('(min-width: 1240px)'), phone = !useIsDesktop();
+  const table = useMediaQuery('(min-width: 1400px)'), phone = !useIsDesktop();
   const leads = others.filter(r => r.leads), rest = others.filter(r => !r.leads);
   const shut = phone && yours.length > 0 && rest.length > 0 && !opened.has('rest'), led = opened.has('leads');
   const rows = [...yours, ...(shut ? [] : rest), ...(led ? leads : [])].map(row => ({ row, step: stepOf(atlas, live, row) }));
@@ -58,7 +59,8 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
     <Card className="overflow-hidden">
       <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
         <caption className="sr-only">会话，等你的在前</caption>
-        <colgroup>{['6.9%', '17.3%', '12.1%', '10.2%', '10.7%', '9.9%', '24.5%', '8.4%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        {/* A project, a status, a pull request with its squares and the button to the app each fit in their column on one line, at 1400 px too. */}
+        <colgroup>{['7.3%', '17.5%', '13%', '9.1%', '10.8%', '8.8%', '24.6%', '8.9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ row: r, step }) => {
@@ -67,7 +69,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
               <tr key={r.key} data-session={r.key} data-who={r.who} className="group">
                 <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
                 <td className={cell} data-cell="task"><Task row={r} /></td>
-                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account">{r.account}</td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account"><Names text={r.account} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
@@ -90,7 +92,7 @@ function Block({ row: r, step, now }: Shown) {
       {r.waits && <div data-cell="waits"><Waits row={r} /></div>}
       {step && <div data-cell="step"><Place step={step} /></div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pointer-coarse:gap-y-3">
-        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span className="inline-block max-w-full" data-cell="account">{r.account}</span></span>
+        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span data-cell="account"><Names text={r.account} /></span></span>
         <span data-cell="app"><App row={r} /></span>
       </div>
     </li>

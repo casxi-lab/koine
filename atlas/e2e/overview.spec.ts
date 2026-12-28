@@ -201,22 +201,21 @@ test('as-of day re-evaluates the overview and the version page', async ({ page }
 
 test('KPI tiles link to exactly the tasks they count', async ({ page }) => {
   // data-registers-2: 阻塞 opened a list of 116 tasks (the list's 待依赖 flag); 完成 included cancelled rows.
+  // Of now 在做 and 阻塞 are the board's; on a past day, which the board has not, they too are lists of tasks.
+  const past = '/?asof=2026-11-08';
+  for (const [at, key] of [['/', 'done'], ['/', 'total'], [past, 'done'], [past, 'total'], [past, 'progress'], [past, 'blocked']]) {
+    await page.goto(at);
+    await settle(page);
+    const tile = page.locator(`[data-kpi="${key}"]`), shown = tile.locator('[data-cell="value"]');
+    const value = Number(await shown.locator('.sr-only').innerText()), of = (await shown.innerText()).match(/\/(\d+)/)?.[1];
+    expect(value).toBeGreaterThan(0);
+    await tile.click();
+    await expect(page).toHaveURL(url => url.pathname === '/tasks' && !!url.searchParams.get('v'));
+    await expect(page.getByTestId('task-count')).toContainText(`显示 ${of ?? value} /`);
+  }
   await page.goto('/');
   await settle(page);
-  for (const key of ['blocked', 'progress', 'done', 'total']) {
-    const tile = page.locator(`[data-kpi="${key}"]`);
-    // The tile reads "<label>\n<value>[/<total>]\n<note>".
-    const lines = (await tile.innerText()).split('\n').map(l => l.trim()).filter(Boolean);
-    const value = Number(lines.find(l => /^\d+(\/\d+)?$/.test(l))?.split('/')[0] ?? lines.find(l => /^\d+$/.test(l)));
-    const suffix = (await tile.innerText()).match(/\/(\d+)/)?.[1];
-    const expected = key === 'done' || key === 'total' ? Number(suffix) : value;
-    const href = (await tile.getAttribute('href'))!;
-    expect(href).toMatch(/[?&]v=/);
-    await page.goto(href);
-    await expect(page.getByTestId('task-count')).toContainText(`显示 ${expected} /`);
-    await page.goto('/');
-    await settle(page);
-  }
+  for (const key of ['progress', 'blocked']) await expect(page.locator(`[data-kpi="${key}"]`)).toHaveAttribute('href', '/board');
 });
 
 // 总计完成: every version of the active projects (closed, current and later ones with task rows),

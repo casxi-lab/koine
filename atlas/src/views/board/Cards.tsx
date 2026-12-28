@@ -11,15 +11,12 @@ import { memo, useState } from 'react';
 import { Link } from 'react-router';
 import { placeText, waitsFor } from '@/board/board';
 import { firstOf, type Card as TaskCard, type Column } from '@/board/columns';
-import type { SessionLine } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
 import { RichTitle } from '@/components/RichTitle';
+import { clock, PhaseDot, SessionNote, Waits } from '@/components/TaskLine';
 import { Button } from '@/components/ui/button';
 import { entityHref, useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
-import { formatTime } from '@/lib/format';
-
-const clock = (t: string) => formatTime(t).slice(-5);
 
 /** The columns' names, on both sizes. */
 export const NAME: Record<Column, string> = { start: '可开工', active: '进行中', yours: '等你', blocked: '阻塞', done: '今日完成' };
@@ -30,10 +27,6 @@ const ICON: Record<Column, { icon: LucideIcon; look: string }> = {
 
 /** Beside the number in the table: the column says the rest. */
 const mark = (column: Column) => ICON[column === 'yours' ? 'active' : column];
-
-/** What the dot before a phase says, and its colour; the words beside it say the same. */
-export const TONES = [['going', '在走', 'var(--st-good)'], ['you', '等你', 'var(--st-warning)'], ['else', '等别处', 'var(--axis)'], ['held', '阻塞', 'var(--st-critical)']] as const;
-const toneOf = (c: TaskCard, column: Column) => (column === 'yours' ? 'you' : column === 'blocked' ? 'held' : c.on !== undefined ? 'else' : 'going');
 
 export function Cards({ cards, column, phone }: { cards: TaskCard[]; column: Column; phone?: boolean }) {
   const [all, setAll] = useState(false);
@@ -68,7 +61,6 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
   const atlas = useAtlas();
   const title = <RichTitle text={c.title} />;
   const at = placeText(c);
-  const tone = TONES.find(([key]) => key === toneOf(c, column))!;
   // On a phone the label says 等你 already, and whom else it waits for stands behind the phase.
   const waits = c.waits && !(phone && c.waits === '你') ? c.waits : undefined;
   const { icon: Mark, look } = mark(column);
@@ -97,7 +89,7 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
       )}
       {!phone && at && (
         <p className="flex min-w-0 items-baseline gap-1.5 text-ink-2">
-          <span aria-hidden title={tone[1]} data-tone={tone[0]} className="size-1.5 shrink-0 -translate-y-px rounded-full" style={{ background: tone[2] }} />
+          <PhaseDot card={c} column={column} />
           <span className="min-w-0" data-cell="phase">{at}</span>
         </p>
       )}
@@ -105,33 +97,8 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
       {c.pulls && c.pulls.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-3.5" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
-      {!phone && waits && (
-        <p className="flex min-w-0 items-center text-ink-2" data-cell="waits" title={waitsFor(c.on ?? waits)}>
-          {waits.startsWith('你') ? (
-            <>在等<User aria-hidden className="mx-1 size-3 shrink-0 text-warning" strokeWidth={2.5} /><span className="truncate font-medium text-ink-1">{waits}</span></>
-          ) : <span className="truncate">{waitsFor(waits)}</span>}
-        </p>
-      )}
-      {c.session && <Session line={c.session} phone={phone} />}
+      {!phone && waits && <p className="flex min-w-0"><Waits waits={waits} on={c.on} /></p>}
+      {c.session && <SessionNote line={c.session} phone={phone} />}
     </div>
   );
 }, (a, b) => a.column === b.column && a.phone === b.phone && JSON.stringify(a.card) === JSON.stringify(b.card));
-
-/** `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · north-2 · 忙 12 分钟`; where none has the task who leads the stage, `项目会话 Koine 0.4 · …`, or that there is none. */
-function Session({ line: { kind, session: s, more, last }, phone }: { line: SessionLine; phone?: boolean }) {
-  if (kind === 'unread') return <p data-cell="session" data-kind={kind}>会话：没有读数</p>;
-  const name = s && (s.href ? (
-    <a href={s.href} target="_blank" rel="noreferrer" title="在 App 打开"
-      className={cn('relative z-10 text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:content-[\'\']', phone ? 'pointer-coarse:after:-bottom-[15px] pointer-coarse:after:-top-3' : 'pointer-coarse:after:-inset-y-3.5')}>
-      {s.name}
-    </a>
-  ) : <span className="text-ink-2">{s.name}</span>);
-  return (
-    <p className={cn('[overflow-wrap:anywhere]', phone && 'mt-1.5')} data-cell="session" data-kind={kind}>
-      {kind === 'own' ? '会话 ' : s ? '项目会话 ' : '没有自己的会话'}
-      {name}{more > 0 && ` 等 ${more + 1} 个`}
-      {/* In a narrow column the account goes to the next line as a whole, and what follows with its own words. */}
-      {s && <> · <span className="inline-block max-w-full">{s.account}</span> · <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}
-    </p>
-  );
-}

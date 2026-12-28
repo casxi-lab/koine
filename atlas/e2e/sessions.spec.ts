@@ -10,7 +10,7 @@
 import type { Page } from '@playwright/test';
 import type { GithubTopic } from '../src/board/github.ts';
 import type { AccountReading, SessionsTopic } from '../src/board/sessions.ts';
-import { published, tied } from '../tests/fixtures/sessions/sample.ts';
+import { published } from '../tests/fixtures/sessions/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, Channel, mark, openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -103,7 +103,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     if (isMobile) {
       // First how many can be used, then what comes next; the course of an account when it is asked for.
-      await expect(page.getByTestId('quota-usable')).toContainText(tied('现在能用 4 个 Claude 账号：账号 1 · alpha、2 · north-2、3 · gamma、4 · delta；约今天 20:15 起 3 个'));
+      await expect(page.getByTestId('quota-usable')).toContainText('现在能用 4 个 Claude 账号：账号 1 · alpha、2 · north-2、3 · gamma、4 · delta；约今天 20:15 起 3 个');
       await expect(page.getByTestId('quota-reckoned')).toHaveText('照各自近 24 小时的速度推算，没有算活转过来');
       await expect(page.getByTestId('quota-next').locator('li')).toHaveCount(3);
       await expect(page.locator('#quota svg[data-lane]')).toHaveCount(0);
@@ -111,18 +111,18 @@ for (const theme of ['light', 'dark'] as const) {
       await account(page, '账号 1').getByRole('button', { name: '走势：账号 1' }).tap();
       await expect(account(page, '账号 1').locator('svg[data-lane]')).toBeVisible();
       await expect(page.getByTestId('quota-legend')).toBeVisible();
-      await expect(account(page, 'Antigravity 1 gemini').getByRole('button')).toHaveAccessibleName(/^走势：Antigravity\s1\s·\snorth-\u20602（Gemini）$/);
+      await expect(account(page, 'Antigravity 1 gemini').getByRole('button')).toHaveAccessibleName('走势：Antigravity 1 · north-2（Gemini）');
     } else {
       await expect(page.locator('#quota svg[data-lane]')).toHaveCount(8);
       await expect(page.locator('#quota svg[data-lane="账号 1"]')).toHaveAccessibleName('账号 1 · alpha：照近 24 小时的速度，约今天 20:15 用完');
       for (const look of ['band', 'read', 'day', 'reset', 'out', 'next']) await expect(page.locator(`svg[data-lane="账号 1"] [data-look="${look}"]`)).not.toHaveCount(0);
       await expect(page.locator('svg[data-lane="账号 3"] [data-look="six"]')).toHaveCount(1);
       await expect(page.getByTestId('quota-rooms')).toContainText('4 个');
-      await expect(page.getByTestId('quota-many').locator('li').first()).toHaveText(tied('现在4 个，账号 1 · alpha、2 · north-2、3 · gamma、4 · delta'));
+      await expect(page.getByTestId('quota-many').locator('li').first()).toHaveText('现在4 个，账号 1 · alpha、2 · north-2、3 · gamma、4 · delta');
       await expect(page.getByTestId('quota-many')).toContainText('别的号会用得更快，这里没有算');
       await expect(page.getByTestId('quota-many')).toContainText('账号 3 · gamma 近 24 小时里只有 6 个小时在用，也算在能用的里面，但说不准');
     }
-    await expect(page.getByTestId('quota-next').locator('li').first()).toHaveText(tied('约今天 20:15账号 1 · alpha 用完还能用账号 2 · north-2、3 · gamma、4 · delta'));
+    await expect(page.getByTestId('quota-next').locator('li').first()).toHaveText('约今天 20:15账号 1 · alpha 用完还能用账号 2 · north-2、3 · gamma、4 · delta');
 
     // Those that wait for the owner first; on a phone the others behind a button.
     if (isMobile) {
@@ -132,7 +132,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', '整理笔记']);
     await expect(rows(page).first()).toHaveAttribute('data-who', 'you');
     await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '忙 3 分钟', '忙 8 分钟', '空闲 3 小时']);
-    await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', '账号 2 · north-2', '账号 2 · north-2', '账号 4 · delta'].map(tied));
+    await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', '账号 2 · north-2', '账号 2 · north-2', '账号 4 · delta']);
     const asked = rows(page).nth(1), kalyx = rows(page).nth(3);
     await expect(asked.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
     await expect(asked.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://claude.ai/code/session_01sample4202');
@@ -142,8 +142,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(kalyx.locator('[data-cell="step"]')).toContainText('第 2 批 · 第 1 轮审查');
     await expect(kalyx.locator('[data-cell="step"]').getByRole('img')).toHaveAccessibleName('CI，25 项检查：19 项通过，6 项在跑');
     await expect(asked.locator('[data-cell="step"]')).toHaveText('还没有接入台账');
-    // A pull request with its squares is one line of the table.
-    if (!isMobile) expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height).toBeLessThan(24);
+    // A pull request with its squares is one line of the table, from the width at which there is one.
+    if (!isMobile) for (const width of [1400, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height, `at ${width}`).toBeLessThan(24);
+    }
     await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
     // The sessions that lead a project are there once they are asked for.
     const leads = page.locator('[data-more="leads"]');
@@ -200,7 +203,7 @@ test('the arrow keys and the pointer read the axis hour by hour', async ({ page,
   await open(page, published(2));
   const axis = page.getByRole('slider', { name: /^额度读数线/ }), readout = page.getByTestId('quota-readout');
   const said = (key: string) => readout.locator(`[data-read="${key}"] b`);
-  await expect(axis).toHaveAttribute('aria-valuetext', /^现在，今天 04:00：账号\s1\s·\salpha 85%；账号\s2\s·\snorth-\u20602 99\.6%；账号 3 没有读数；/);
+  await expect(axis).toHaveAttribute('aria-valuetext', /^现在，今天 04:00：账号 1 · alpha 85%；账号 2 · north-2 99\.6%；账号 3 没有读数；/);
   await expect(readout).toHaveCount(0);
   await axis.focus();
   await expect(readout.locator('p').first()).toHaveText('现在，今天 04:00');
@@ -213,7 +216,7 @@ test('the arrow keys and the pointer read the axis hour by hour', async ({ page,
   await page.keyboard.press('ArrowLeft');
   await expect(readout.locator('p').first()).toHaveText('今天 03:00');
   await expect(said('账号 1')).toHaveText('84%');
-  await expect(axis).toHaveAttribute('aria-valuetext', /^今天 03:00：账号\s1\s·\salpha 84%；/);
+  await expect(axis).toHaveAttribute('aria-valuetext', /^今天 03:00：账号 1 · alpha 84%；/);
   await page.keyboard.press('Shift+ArrowRight');
   await expect(readout.locator('p').first()).toHaveText('明天 03:00，推算');
   await expect(said('账号 1')).toHaveText('用完');
@@ -299,7 +302,7 @@ test('what was not read is said', async ({ page }) => {
   await expect(page.getByTestId('sessions-waiting')).toHaveCount(0);
   await say(3, { ...none, accounts: report.accounts.map((a, i) => (i === 1 ? { ...a, read: 'failed' as const } : a)) });
   await expect(page.locator('#sessions')).toHaveText('会话读到的账号里没有会话。');
-  await expect(page.getByTestId('sessions-notes')).toHaveText(tied('账号 2 · north-2 的会话现在读不到，下面不全。'));
+  await expect(page.getByTestId('sessions-notes')).toHaveText('账号 2 · north-2 的会话现在读不到，下面不全。');
   await expect(account(page, '账号 2').locator('[data-cell="work"]')).toHaveText('会话读不到');
   await say(4, { ...none, accounts: all('failed') });
   await expect(page.locator('#sessions')).toHaveText('会话没有读数');

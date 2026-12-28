@@ -62,18 +62,6 @@ export function relativeAt(t: Time | undefined, asOf?: Day, now: number = Date.n
   return day > asOf ? day : relativeDay(day, asOf);
 }
 
-/**
- * The rest of an owner-decision question after its title (the title is shown as the heading): a
- * parenthetical right after the title and the separating punctuation are dropped, so the body
- * never starts with "；" or "。" ("…固定方式；最迟在…" → "最迟在…").
- */
-export function questionTail(rest: string): string {
-  return rest
-    .replace(/^\s*[（(][^）)]*[）)]/, '')
-    .replace(/^[\s：:，,；;。.、!！?？—–-]+/, '')
-    .trim();
-}
-
 export function shortSha(sha?: string): string {
   return sha ? sha.slice(0, 7) : '';
 }

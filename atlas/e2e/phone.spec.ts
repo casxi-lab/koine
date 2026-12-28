@@ -89,7 +89,7 @@ test('four cells; the number on 待你决定 follows the ledger; every other pag
 });
 
 test('no number where nothing waits for the owner, and none above 99', async ({ page }) => {
-  const reviewed = [...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1)];
+  const reviewed = [confirm(`${C}/T00`, 'start'), confirm(`${C}/T00`, 'close', { result: 'PASS' }), ...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1)];
   const questions = Array.from({ length: 100 }, (_, i) =>
     ev('decision.open', `OD-C${700 + i}`, { question: `第 ${i + 1} 个问题？`, options: ['甲', '乙'], tasks: [`${C}/T01`], criteria: [], asked_by: 'kalyx' }));
   const all = dated([...reviewed, ...questions]), begun = reviewed.length;
@@ -141,31 +141,50 @@ const watchFor = (page: Page, what: string) =>
 test('the overview opens with little: what it cannot say yet is a button and not a 0, and an event still shows', async ({ page }) => {
   const seen = traffic(page);
   const channel = await follow(page, '/');
-  await expect(page.getByTestId('alerts')).toBeVisible();
+  // With nothing wrong there is no strip: one small line says so, and what cannot be seen.
+  await expect(page.getByTestId('alerts')).toHaveCount(0);
+  await expect(page.getByTestId('freshness').locator('[data-cell="said"]')).toHaveText('没有发现异常 · 还不知道 Mac 在不在线');
   await expect(page.getByTestId('asks').locator('[data-ask]').first()).toBeVisible();
   await expect(page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 1 \/ 共 2/ }).first()).toBeVisible();
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 1 轮审查');
+  // What does not wait for the owner is one line.
+  await expect(page.locator('[data-row]')).toHaveCount(1);
+  await page.getByTestId('now').locator('[data-cell="others"]').tap();
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 第 1 轮审查');
   expect(new Set(seen.asked)).toEqual(ALL);
   expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
 
   await next(channel);
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
+  // Every figure is there from the start, and that of all versions is the one the whole gives below.
+  const figures = async () => page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => `${c.getAttribute('data-kpi')} ${[...c.querySelectorAll('[data-cell="value"] .sr-only')].map(n => n.textContent).join('+')}`));
+  const began = await figures();
+  expect(began.map(f => f.split(' ')[0])).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
   expect(seen.files()).toEqual(FIRST);
 
+  // The rest of a card is behind its button.
+  const krepi = page.locator('[data-project-card="krepi"]'), fold = krepi.getByRole('button', { name: 'krepi：展开', exact: true });
+  await expect(krepi.locator('[data-cell="percent"] .sr-only').first()).toHaveText('33');
+  await expect(krepi.locator('[data-cell="counts"]')).toHaveCount(0);
+  await expect(krepi.getByRole('link', { name: '看板' })).toHaveCount(0);
+  await fold.tap();
+  await expect(krepi.getByRole('link', { name: '看板' })).toHaveAttribute('href', '/board');
+  await expect(krepi.locator('[data-cell="counts"]')).toContainText('还不能开工');
+  await krepi.getByRole('button', { name: 'krepi：收起', exact: true }).tap();
+  await expect(fold).toBeVisible();
+
   await expect(page.getByTestId('overview-rest')).toContainText('MB');
-  await expect(page.locator('[data-kpi]')).toHaveCount(0);
   await expect(page.getByTestId('week')).toHaveCount(0);
   const top = () => page.evaluate(`document.querySelector('[data-project-card="kalyx"]').getBoundingClientRect().top + window.scrollY`) as Promise<number>;
   const before = await top();
   await watchFor(page, '[data-project-card="kalyx"]');
   await rest(page);
-  await expect(page.locator('[data-kpi]')).toHaveCount(7);
   await expect(page.getByTestId('week')).toBeVisible();
+  expect(await figures()).toEqual(began);
   expect(seen.files()).toEqual(expect.arrayContaining([WHOLE, '/data/timeline.json']));
   // What was there stayed, where it was.
   expect(await page.evaluate('window.gone')).toBe(0);
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
 });
 
 /** Open kalyx on the board, where it is one line while nothing in it waits for the owner. */
@@ -303,7 +322,7 @@ for (const [what, url, answer] of LOST) {
     await next(channel);
     await expect(card(page, 'yours', `${C}/T01`)).toBeVisible();
     await page.getByRole('link', { name: '总览', exact: true }).filter({ visible: true }).tap();
-    await expect(page.locator('[data-kpi]')).toHaveCount(7);
+    await expect(page.locator('[data-kpi]')).toHaveCount(8);
     await expect(page.getByTestId('overview-rest')).toHaveCount(0);
   });
 }
@@ -375,7 +394,7 @@ test('the list of a thousand decisions draws those near the screen, reaches the 
   // To a decision and back. The card is put under the bar first: a tap on what is out of sight scrolls the page, and the place is that of leaving.
   await row.getByRole('button', { name: '收起' }).first().tap();
   await still(page);
-  await row.evaluate('e => window.scrollBy(0, e.getBoundingClientRect().top - 120)');
+  await page.evaluate(`window.scrollBy(0, document.querySelector('[data-e2e-target]').getBoundingClientRect().top - 120)`);
   await still(page);
   const id = (await row.getByRole('link').first().innerText()).trim(), link = row.getByRole('link', { name: id, exact: true });
   await expect(link).toBeInViewport({ ratio: 1 });
@@ -427,6 +446,14 @@ for (const theme of ['light', 'dark']) {
       await follow(page, `${path}?theme=${theme}`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByTestId('waiting')).toHaveText('1');
+      if (name === 'overview') {
+        // Above the bar at the bottom stand all of 合计 and the title of the first thing that waits for the owner.
+        const bar = (await page.getByRole('navigation', { name: '主导航' }).filter({ visible: true }).boundingBox())!;
+        for (const what of [page.getByTestId('kpis'), page.locator('[data-ask] h3').first()]) {
+          const box = (await what.boundingBox())!;
+          expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+        }
+      }
       const { outputDir } = test.info().project;
       await page.screenshot({ path: `${outputDir}/screens/phone-${name}-${theme}.png`, animations: 'disabled' });
     }

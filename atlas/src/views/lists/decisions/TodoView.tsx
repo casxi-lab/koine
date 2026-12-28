@@ -15,6 +15,7 @@ import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } f
 import { taskBoard } from '@/board/task';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader, Section } from '@/components/Layout';
+import { Names } from '@/components/Names';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { SourceMark } from '@/components/SourceMark';
@@ -105,7 +106,7 @@ function Now() {
           {mine.length > 0 ? (
             <TodoList todos={mine} live={live} times={timesOf(view, now)} open={open} onOpen={key => setChoice({ target, key })} />
           ) : <p className="text-[13px] text-ink-2" data-cell="none">{live.projection ? noneText(view) : '数据包里没有挡着在做的任务的决定。'}</p>}
-          {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread">{unread}</p>}
+          {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread"><Names text={unread} /></p>}
         </Section>
       </div>
       {lead.length > 0 && (

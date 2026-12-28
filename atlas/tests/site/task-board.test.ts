@@ -346,6 +346,14 @@ describe('下一步', () => {
     expect(boardOf('koine/0.4/A00/T01', { ...live, recent: null }).next).toMatchObject({ kind: 'none', action: null, why: '还没有读到最近的事件，不知道关闭提出了没有' });
   });
 
+  it('waits for the answer of a question that names the task in the bundle alone', () => {
+    const question = { ...taskCore.entities.find(e => e.kind === 'owner-decision')!, id: 'OD-D09', number: 'OD-D09', project: 'koine', tasks: [T(17)] };
+    const named = buildAtlas({ ...taskCore, entities: [...taskCore.entities, question] } as unknown as Core);
+    const { next } = boardOf(T(17), taskLive({}, [event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' })]), named);
+    expect(next.text).toBe('等你回答 OD-D09');
+    expect(next.conditions.find(c => c.key === 'decisions')).toMatchObject({ holds: false, text: '等你回答 OD-D09' });
+  });
+
   it('suggests the agents of the last batch, and says what it suggests from', () => {
     const { next } = boardOf(T(17));
     expect(next.crew).toEqual({ text: '写作 2 名（强）、复核 1 名（强）、核对 1 名（强）', basis: { agents: '照上一批', tiers: '一般的取法（这一批是哪一级机器读不出，先照最高一级）' } });

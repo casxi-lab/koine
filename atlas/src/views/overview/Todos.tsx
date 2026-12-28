@@ -15,6 +15,7 @@ import { NEED, todoHref, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
+import { Names } from '@/components/Names';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { SourceMark } from '@/components/SourceMark';
@@ -109,9 +110,11 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
   ) : part && d.of && (
     <Part name="conditions" title={`前提：${of}的下一步`}><p className="text-ink-2">这里只载了一部分数据，<Link to={entityHref(d.of)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>在任务页上看</Link></p></Part>
   );
+  // Where there is nothing for the left what the session asks stands there: an empty half would look like something missing.
+  const left = d.pulls.length > 0 || !!d.noPulls || (asked && !!conditions) || d.basis.length > 0;
   return (
     <div className="my-1 grid min-w-0 items-start gap-x-8 gap-y-4 border-y border-line py-3 text-[13px] leading-snug text-ink-1 lg:grid-cols-2" data-testid="todo-detail">
-      <div className="flex min-w-0 flex-col gap-4">
+      {left && <div className="flex min-w-0 flex-col gap-4">
         {(d.pulls.length > 0 || d.noPulls) && (
           <Part name="pulls" title="PR">
             {d.pulls.length > 0 ? <ul className="grid gap-2.5">{d.pulls.map(p => <PullItem key={p.pull.href} of={p} />)}</ul> : <p className="text-ink-2">{d.noPulls}</p>}
@@ -131,7 +134,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
             </dl>
           </Part>
         )}
-      </div>
+      </div>}
       <div className="flex min-w-0 flex-col gap-4">
         {d.options !== undefined && (
           <Part name="options" title="可以怎样答（推荐的在前；现在只能看）">
@@ -140,7 +143,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
           </Part>
         )}
         {t.sessions.map(s => (
-          <Part key={s.key} name="session" title={`会话 ${s.name ?? s.title} · ${s.account}`}>
+          <Part key={s.key} name="session" title={<Names text={`会话 ${s.name ?? s.title} · ${s.account}`} />}>
             {s.waits !== t.why && <p>{s.waits}</p>}
             {s.asks ? <Questions asks={s.asks} /> : s.need === 'answer' && <p className="mt-1 text-ink-2">问的是什么没有读到，去 App 里看</p>}
           </Part>

@@ -3,13 +3,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
+import { piecesOf } from '../../src/board/names.ts';
 import { accountName, notesOf, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { formatTime } from '../../src/lib/format.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, live, NOW, open, phase, started, timeAt } from '../fixtures/board/sample.ts';
-import { asks, session, tied, topic } from '../fixtures/sessions/sample.ts';
+import { asks, session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const withTopic = (t: SessionsTopic | undefined, o: Partial<BoardLive> = {}, more: EventDraft[] = []) => {
@@ -270,13 +271,25 @@ describe('what the page shows', () => {
   it('an account with its short name, wherever it is named; one without has its number alone', () => {
     const short: Record<string, string> = { '账号 1': 'alpha', '账号 3': 'north-2' };
     const v = sessionsOf(atlas, withTopic({ ...topic, accounts: topic.accounts.map(a => ({ ...a, short: short[a.name] ?? null })) }));
-    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha'].map(tied));
-    expect([v.unread, notesOf(v)]).toEqual([[tied('账号 3 · north-2')], [tied('账号 3 · north-2 的会话现在读不到，下面不全。')]]);
-    // No line ends within it, also after the hyphen.
-    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'x-ray' }), accountName({ name: '账号 3' })]).toEqual(['账号\u00a03\u00a0·\u00a0north-\u20602', '账号\u00a03\u00a0·\u00a0x-\u2060ray', '账号 3']);
+    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha']);
+    expect([v.unread, notesOf(v)]).toEqual([['账号 3 · north-2'], ['账号 3 · north-2 的会话现在读不到，下面不全。']]);
+    // Plain text, but for a space within the short name, by which piecesOf sees that it goes on.
+    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'a pair' }), accountName({ name: '账号 3' })]).toEqual(['账号 3 · north-2', '账号 3 · a\u00a0pair', '账号 3']);
     // What an address names a session by does not have it.
     expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
     expect(view.unread).toEqual(['账号 3']);
+  });
+
+  it('the names a sentence has, each in the two parts between which a line may end, with the mark behind it', () => {
+    const name = (head: string, short: string, end = '') => ({ head, short, end });
+    expect(piecesOf('现在能用 3 个：账号 1 · alphabet-exampleco、3 · gamma、4 · delta；约今天 20:15 起 1 个')).toEqual([
+      '现在能用 3 个：', name('账号 1 ·', 'alphabet-exampleco', '、'), name('3 ·', 'gamma', '、'), name('4 ·', 'delta', '；'), '约今天 20:15 起 1 个',
+    ]);
+    // A dot stands between other things as well.
+    expect(piecesOf('会话 Kalyx 0.3 · 账号 2 · northwind-examples · 忙 3 分钟')).toEqual(['会话 Kalyx 0.3 · ', name('账号 2 ·', 'northwind-examples'), ' · 忙 3 分钟']);
+    expect(piecesOf('Antigravity 1 · someoneelse-sample（Gemini）重置')).toEqual([name('Antigravity 1 ·', 'someoneelse-sample'), '（Gemini）重置']);
+    expect(piecesOf(`${accountName({ name: '账号 3', short: 'a pair' })} 的会话`)).toEqual([name('账号 3 ·', 'a\u00a0pair'), ' 的会话']);
+    for (const text of ['账号 3', '账号 3 · 忙', '第 2 批 · 第 1 轮审查', '审查过了、3 个等你']) expect(piecesOf(text)).toEqual([text]);
   });
 
   it('how far its task is, by the row of the board', () => {

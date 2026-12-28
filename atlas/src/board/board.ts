@@ -101,8 +101,7 @@ export interface Row {
 }
 /**
  * Whom a row waits for now: where the ledger does not say that it is the owner, a session that stands at a prompt does. Apart
- * from `you` and `waits`, which are the ledger's own: the page of a task (./task.ts) reads those and is made anew only with
- * the ledger or GitHub.
+ * from `you` and `waits`, which are the ledger's own.
  */
 export const whomNow = ({ you, waits, on, asked }: Row): Pick<Row, 'you' | 'waits' | 'on'> => (asked && !you ? { you: true, waits: asked } : { you, waits, on });
 
@@ -155,7 +154,8 @@ const BY_PHASE: Readonly<Record<string, string>> = { ...AGENTS, ready: '合并' 
 export const edgeOf = (recent: BoardLive['recent'], id: EntityId, x: TaskState | undefined): unknown =>
   (AGENTS[x?.phase ?? ''] ? lastEvent(recent, id, e => e.type === 'batch.phase')?.payload.edge : undefined);
 
-function stepText(s: Step | undefined): string {
+/** Where a task stands that has no batch in flight. */
+export function stepText(s: Step | undefined): string {
   switch (s?.kind) {
     case 'open-batch': return `可以开第 ${s.batch} 批`;
     case 'close': return '可以关闭';
@@ -209,8 +209,8 @@ function build(atlas: Atlas, live: BoardLive): Board {
     }
   }
   const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
-  /** The tasks with a row: what a question holds up is one of them. */
-  const going = new Set(rowed.flatMap(x => x.ids));
+  /** The tasks in hand, which a question can hold up: those with a row, and those whose start waits for the merge of its record. */
+  const going = new Set([...rowed.flatMap(x => x.ids), ...Object.keys(tasks).filter(id => tasks[id].start === 'pending' && !tasks[id].closed)]);
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -322,6 +322,16 @@ function whom(x: TaskState, flies: boolean, back: boolean, next: TaskNext | unde
   }
   if (wait) return { you: false, waits: WAIT[wait.reason] ?? wait.reason };
   return { you: false, waits: (back ? undefined : BY_PHASE[phase]) ?? '会话' };
+}
+
+/**
+ * The same of one whose start waits for the merge of its record and that has no row: the owner's where a question names it,
+ * he has something else to settle or a session asks him (`prompt`), and else the session's.
+ */
+export function whomPending(x: TaskState, decisions: readonly string[] | undefined, prompt: string | undefined): Pick<Row, 'you' | 'waits'> {
+  const mine = x.paused || x.stopped || YOURS.includes(x.wait?.reason ?? '') ? '你' : prompt;
+  const waits = decisions ? `你回答 ${decisions.join('、')}` : mine;
+  return { you: waits !== undefined, waits: waits ?? '会话' };
 }
 
 /** The tasks of a stage in the queue's order, then those in progress the bundle's plan does not have yet. */
