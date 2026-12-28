@@ -206,7 +206,7 @@
 | --- | --- | --- | --- |
 | krepi/0.1/V06/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-21-v06-t00-close](../../progress/history/krepi/2026-12-21-v06-t00-close.md) |
 | krepi/0.1/V06/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-25-v06-t01-close](../../progress/history/krepi/2026-12-25-v06-t01-close.md) |
-| krepi/0.1/V06/T02 | IN PROGRESS | NOT RUN | 批 2（opened）；[2026-12-27-v06-t02-batch1](../../progress/history/krepi/2026-12-27-v06-t02-batch1.md) |
+| krepi/0.1/V06/T02 | IN PROGRESS | NOT RUN | 批 2（review）；[2026-12-27-v06-t02-batch1](../../progress/history/krepi/2026-12-27-v06-t02-batch1.md) |
 
 ### krepi/0.1/V07
 
