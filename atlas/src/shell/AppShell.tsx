@@ -285,7 +285,7 @@ function BottomNav({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean
               <NavGlyph active={active}>
                 <Icon className="size-5" strokeWidth={active ? 2.25 : 1.9} />
               </NavGlyph>
-              <span>{item.label}{phone && item.to === '/decisions' && <Suspense fallback={null}><Waiting /></Suspense>}</span>
+              <span>{item.short ?? item.label}{phone && item.to === '/decisions' && <Suspense fallback={null}><Waiting /></Suspense>}</span>
             </NavLink>
           );
         })}

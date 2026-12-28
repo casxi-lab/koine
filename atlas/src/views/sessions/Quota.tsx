@@ -16,6 +16,7 @@ import {
   type Group, type Line, type Readout,
 } from '@/board/usage';
 import { Section } from '@/components/Layout';
+import { Names } from '@/components/Names';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
@@ -55,7 +56,10 @@ function Account({ line: l, now }: { line: Line; now: number }) {
   return (
     <div className="min-w-0 py-2.5 text-[12px] leading-relaxed text-ink-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <h4 className="text-[13px] font-semibold text-ink-1" data-cell="name">{l.name}{l.short && <span className="font-normal text-ink-2"> · {l.short}</span>}</h4>
+        <h4 className="text-[13px] font-semibold text-ink-1" data-cell="name">
+          {/* The two parts look different here; they break as Names has them. */}
+          <span className="whitespace-nowrap">{l.name}{l.short && <span className="font-normal text-ink-2"> ·</span>}</span>{l.short && <> <span className="inline-block max-w-full font-normal text-ink-2">{l.short}</span></>}
+        </h4>
         {word && <span className={cn('inline-flex items-center gap-1 text-[11px]', level === 'warn' || level === 'bad' ? 'text-ink-1' : 'text-ink-2')} data-cell="state" data-state={state}><Icon aria-hidden className={cn('size-3 shrink-0', LEVEL[level])} strokeWidth={2.5} />{word}</span>}
         {used !== undefined && <span className="ml-auto text-[11px] text-ink-3" data-cell="week">已用 <b className="tabular text-[18px] font-semibold leading-6 text-ink-1">{percent(used)}</b></span>}
       </div>
@@ -106,7 +110,6 @@ function Wide({ groups, now, old, opened }: Props) {
   /** The hour that is read, and where the pointer is. */
   const [cursor, setCursor] = useState<{ step: number; y: number } | undefined>(undefined);
   const plot = plotOf(now, width, false), here = xOf(plot, now);
-  const lines = groups.reduce((n, g) => n + g.lines.length, 0);
   const readout = old ? undefined : readoutOf(groups, cursor?.step ?? 0, now);
   const point = (ev: PointerEvent<HTMLDivElement>) => {
     const at = axis.current!.getBoundingClientRect(), x = ev.clientX - at.left;
@@ -152,7 +155,7 @@ function Wide({ groups, now, old, opened }: Props) {
               ))}
             </Fragment>
           ))}
-          {readout && cursor && <Reader readout={readout} x={xOf(plot, hourAt(cursor.step, now))} y={cursor.y} width={width} lines={lines} />}
+          {readout && cursor && <Reader readout={readout} x={xOf(plot, hourAt(cursor.step, now))} y={cursor.y} width={width} />}
         </div>
         <Legend old={old} />
       </div>
@@ -178,17 +181,18 @@ function Axis({ plot }: { plot: Plot }) {
 }
 
 /** The line at the hour that is read, and what each account had used then or will have. The slider says the same. */
-function Reader({ readout: { time, rows }, x, y, width, lines }: { readout: Readout; x: number; y: number; width: number; lines: number }) {
-  const high = 40 + 20 * lines, right = x + 14 + 240 <= width;
+function Reader({ readout: { time, rows }, x, y, width }: { readout: Readout; x: number; y: number; width: number }) {
+  // A long name takes a second line.
+  const high = rows.reduce((n, r) => n + (r.name.length > 30 ? 40 : 20), 40), right = x + 14 + 288 <= width;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10" style={{ width }}>
       <i className="absolute bottom-0 top-5 w-px bg-ink-3" style={{ left: x }} />
       <div
-        className="absolute w-60 rounded-[10px] border border-line bg-surface px-3 py-2 text-[12px] leading-5 text-ink-2 shadow-pop" data-testid="quota-readout"
+        className="absolute w-72 rounded-[10px] border border-line bg-surface px-3 py-2 text-[12px] leading-5 text-ink-2 shadow-pop" data-testid="quota-readout"
         style={{ top: `clamp(0px, ${Math.round(y - high / 2)}px, calc(100% - ${high}px))`, ...(right ? { left: x + 14 } : { right: width - x + 14 }) }}
       >
         <p className="font-semibold text-ink-1">{time}</p>
-        {rows.map(r => <p key={r.key} className="flex justify-between gap-3" data-read={r.key}><span className="truncate">{r.name}</span><b className="tabular shrink-0 font-semibold text-ink-1">{r.value}</b></p>)}
+        {rows.map(r => <p key={r.key} className="flex justify-between gap-3" data-read={r.key}><span className="min-w-0"><Names text={r.name} /></span><b className="tabular shrink-0 font-semibold text-ink-1">{r.value}</b></p>)}
       </div>
     </div>
   );
@@ -231,7 +235,7 @@ function Coming({ groups, now, old, opened, first }: { groups: Group[]; now: num
     <div className="min-w-0" data-testid="quota-next">
       <h3 className="text-[13px] font-semibold text-ink-1">接下来几天</h3>
       <p className="mb-1.5 text-[11px] text-ink-3">{old ? '每周额度何时重置' : '每周额度；写“约”的是推算'}</p>
-      {all.length > 0 ? <ol>{(few ? all.slice(0, first) : all).map(e => <Item key={e.key} time={e.time}><b className="font-semibold">{e.what}</b>{e.more && <span className="block text-ink-2">{e.more}</span>}</Item>)}</ol>
+      {all.length > 0 ? <ol>{(few ? all.slice(0, first) : all).map(e => <Item key={e.key} time={e.time}><b className="font-semibold"><Names text={e.what} /></b>{e.more && <span className="block text-ink-2"><Names text={e.more} lines /></span>}</Item>)}</ol>
         : <p className="text-[12px] text-ink-2">{freshText(groups, now) ? '没有读到重置的时刻' : '没有读数，说不出来'}</p>}
       {more > 0 && <Button size="sm" className="mt-1 max-md:h-11" aria-expanded={!few} onClick={() => opened.toggle('next')}>{few ? `另有 ${more} 条` : '收起'}<Chevron /></Button>}
     </div>
@@ -245,8 +249,8 @@ function Rooms({ groups, now }: { groups: Group[]; now: number }) {
       <h3 className="mb-1.5 text-[13px] font-semibold text-ink-1">还能用几个 Claude 账号</h3>
       {blind ? <p className="text-[12px] text-ink-2">{roomText(groups, now)}</p> : (
         <>
-          <ol>{roomsOf(groups, now).map(r => <Item key={r.from} time={r.time}><b className="font-semibold">{r.count} 个</b>{r.names && `，${r.names}`}</Item>)}</ol>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-3">{roomNotes(groups).join('')}</p>
+          <ol>{roomsOf(groups, now).map(r => <Item key={r.from} time={r.time}><b className="font-semibold">{r.count} 个</b>{r.names && <>，<Names text={r.names} lines /></>}</Item>)}</ol>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-3"><Names text={roomNotes(groups).join('')} /></p>
         </>
       )}
     </div>
@@ -264,7 +268,7 @@ function Narrow({ groups, now, old, opened }: Props) {
       <div className="mb-3 grid gap-4 border-b border-line pb-3">
         {!old && (
           <div>
-            <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => `：${w}`)}</p>
+            <p className="text-[13px] leading-relaxed text-ink-1" data-testid="quota-usable"><b className="font-semibold">{usable}</b>{which.map(w => <Fragment key={w}>：<Names text={w} whole /></Fragment>)}</p>
             {reckoned && <p className="text-[11px] leading-relaxed text-ink-3" data-testid="quota-reckoned">{ROOM_NOTE}</p>}
           </div>
         )}

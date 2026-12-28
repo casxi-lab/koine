@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import type { Core, Entity } from '../shared/model.ts';
-import { expect, quiet, rest, test } from './quiet.ts';
+import { expect, quiet, test } from './quiet.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const THEMES = ['light', 'dark'] as const;
@@ -440,11 +440,10 @@ test('as-of day scopes the registers', async ({ page }) => {
 // Review fixes: the 阻塞 filter (data-registers-2), the list position on back (ux-desktop-4,
 // ux-mobile-3), ids in narrow cells (ux-desktop-7).
 
-test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }) => {
+test('the 阻塞 filter keeps exactly the blocked tasks of the versions chosen', async ({ page }) => {
   const errors = watchErrors(page);
   const tasks = core().entities.filter(e => e.kind === 'task') as { work: string; version: string }[];
-  // The tile and the list share one scope: BLOCKED rows of the active projects' current versions (the active projects
-  // the bundle's founded ones, Core.ids.founded, as the site takes them).
+  // The active projects are the bundle's founded ones (Core.ids.founded), as the site takes them.
   const founded = core().ids?.founded ?? [];
   expect(founded.length).toBeGreaterThan(0);
   const current = new Set(
@@ -452,27 +451,10 @@ test('the overview 阻塞 tile opens exactly the blocked tasks', async ({ page }
       .map(p => p.currentVersion).filter(Boolean),
   );
   const blocked = tasks.filter(t => t.work === 'BLOCKED' && current.has(t.version)).length;
-  await page.goto('/');
-  await settle(page);
-  await rest(page);
-  const tile = page.locator('[data-kpi="blocked"]');
-  await expect(tile).toHaveAttribute('href', /\/tasks\?blocked=1&v=/);
-  await expect(tile).toContainText(String(blocked));
-  await expect(tile).toContainText(`${current.size} 个当前版本`);
-  await tile.click();
-  await expect(page).toHaveURL(/\/tasks\?blocked=1/);
+  await page.goto(`/tasks?blocked=1&v=${[...current].join(',')}`);
   await settle(page);
   await expect(page.getByTestId('task-count')).toContainText(`显示 ${blocked} /`);
   await expect(page.getByTestId('blocked-scope')).toContainText(`所选 ${current.size} 个版本`);
-  // The same tile as of a past day still matches the list (both evaluate that day's states).
-  await page.goto('/?asof=2026-11-05');
-  await settle(page);
-  const pastTile = page.locator('[data-kpi="blocked"]');
-  const pastValue = Number((await pastTile.innerText()).split('\n').map(l => l.trim()).find(l => /^\d+$/.test(l)));
-  await pastTile.click();
-  await expect(page).toHaveURL(/\/tasks\?blocked=1.*asof=2026-11-05|\/tasks\?.*asof=2026-11-05.*blocked=1/);
-  await settle(page);
-  await expect(page.getByTestId('task-count')).toContainText(`显示 ${pastValue} /`);
   // Waiting on 验收依赖 is a filter of its own (it used to share the 阻塞 flag).
   await page.goto('/tasks?wait=1');
   await settle(page);

@@ -136,7 +136,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
     // What there is of a budget of which nothing is used yet.
     await expect(cell('start', `${K}/F01/T01`, 'budget')).toHaveText('≤3 PR');
-    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号\s1\s·\salpha · 忙 1\d 分钟$/);
+    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号 1 · alpha · 忙 1\d 分钟$/);
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     // In the table the dot before the phase has the colour of the state; on a phone a label says the state, 等你 among them.
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
@@ -311,7 +311,7 @@ test('the overview says that nothing waits for the owner, and what goes on witho
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定0');
   await expect(asks.locator('[data-ask]')).toHaveCount(0);
   await expect(asks.locator('[data-cell="none"]')).toHaveText('现在没有要你动手的。');
-  await expect(asks.locator('[data-cell="rest"]')).toContainText('可以开工 1，由项目会话做');
+  await expect(asks.locator('[data-cell="rest"]')).toHaveText('另有 1 件可以开工，由项目会话做');
   await expect(page.getByTestId('waiting')).toHaveCount(0);
 });
 
@@ -349,6 +349,18 @@ test('待你决定: an event brings a merge to approve, with its pull request an
   await expect(ci).toHaveAccessibleName('CI，9 项检查：9 项通过');
   expect(await sameDocument(page)).toBe(true);
   await noSidewaysScroll(page);
+});
+
+test('待你决定: a session that asks something nobody could read has nothing for the left half, and what there is stands there', async ({ page }) => {
+  // Before every event, however long after START the case runs: it has waited longest, and so it is open.
+  const asking = session('Kalyx 0.3', { status: 'waiting', state: 'blocked', waitingFor: 'input', since: ago(5), link: 'session_01kalyx' });
+  await openWith(page, '/decisions', { events: events.slice(0, HEAD), topics: { github: github(), sessions: { ...sessions, sessions: [asking] } }, core: served });
+  await quiet(page);
+  const item = page.locator('[data-ask]', { hasText: 'kalyx 0.3 项目会话' }), detail = item.getByTestId('todo-detail'), part = detail.locator('[data-part="session"]');
+  await expect(part).toContainText('问的是什么没有读到，去 App 里看');
+  await expect(detail.locator('[data-part]')).toHaveCount(1);
+  const [box, inner] = [(await detail.boundingBox())!, (await part.boundingBox())!];
+  expect([Math.round(inner.x - box.x), inner.y - box.y < 16]).toEqual([0, true]);
 });
 
 test('待你决定: an address with the number of one opens it, and an address of before leads to the list of decisions', async ({ page }) => {
@@ -430,4 +442,6 @@ test('a server without the live channel: the board has the tasks in progress as 
   await expect(page.locator(`[data-card="${K}/F00/T03"]`)).toHaveCount(0);
   await expect(page.locator('[data-col="start"] [data-card]')).toHaveCount(0);
   await expect(page.locator('[data-lane="krepi"] [data-cell="later"]')).toContainText('看不到阶段和可开工的任务');
+  // What only the ledger tells is not known, and not 0.
+  for (const [column, n] of [['start', '—'], ['yours', '—'], ['active', '2'], ['blocked', '0']] as const) await expect(page.locator(`[data-count="${column}"]`)).toContainText(n);
 });

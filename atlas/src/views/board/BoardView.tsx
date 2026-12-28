@@ -11,6 +11,7 @@ import { cutOff } from '@/board/alerts';
 import { COLUMNS, columnsOf, type Column, type Lane } from '@/board/columns';
 import { PageHeader } from '@/components/Layout';
 import { ProjectBadge, projectLabel } from '@/components/ProjectBadge';
+import { TONES } from '@/components/TaskLine';
 import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useLive } from '@/data';
 import { cn } from '@/lib/cn';
@@ -18,12 +19,18 @@ import { useKept } from '@/lib/kept';
 import { useMediaQuery } from '@/lib/media';
 import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
-import { Cards, NAME, TONES } from './Cards';
+import { Cards, NAME } from './Cards';
 
 const MEANS: Record<Column, string> = {
   start: '前置都已关闭，有活动位', active: '开了工，还没有关闭', yours: '要你回答、批准或处置', blocked: '等前置、实机或授权', done: '今天关闭的，过零点清空',
 };
-const totalOf = (lanes: readonly Lane[], c: Column) => lanes.reduce((n, x) => n + x.columns[c].length, 0);
+/** Of which nothing is to be shown: no card, and the tasks left wait for a finding. */
+const bare = ({ columns, later, idle }: Lane) => !!idle && later?.count === 0 && COLUMNS.every(c => columns[c].length === 0);
+/** undefined: there is none, and no ledger is read, which alone tells what can begin and most of what waits for the owner. */
+function totalOf(lanes: readonly Lane[], c: Column): number | undefined {
+  const n = lanes.reduce((sum, x) => sum + x.columns[c].length, 0);
+  return n === 0 && (c === 'start' || c === 'yours') && lanes.every(x => !x.later) ? undefined : n;
+}
 
 export default function BoardView() {
   const atlas = useAtlas();
@@ -39,7 +46,7 @@ export default function BoardView() {
     };
   }, []);
 
-  const lanes = live.phase === 'connecting' ? undefined : columnsOf(atlas, live, now);
+  const lanes = live.phase === 'connecting' ? undefined : columnsOf(atlas, live, now).filter(l => !bare(l));
   const note = !lanes ? undefined : live.projection ? cutOff(live, now) : '读不到台账，下面照数据包里的状态';
   return (
     <div className="min-w-0">
@@ -95,7 +102,7 @@ function Table({ lanes }: { lanes: Lane[] }) {
     <>
       <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-2">
         {COLUMNS.map(c => (
-          <span key={c} className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5" data-total={c}><Dot column={c} />{NAME[c]} <b className="tabular font-semibold text-ink-1">{totalOf(lanes, c)}</b></span>
+          <span key={c} className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-0.5" data-total={c}><Dot column={c} />{NAME[c]} <b className="tabular font-semibold text-ink-1">{totalOf(lanes, c) ?? '—'}</b></span>
         ))}
         <p className="ml-auto flex gap-x-3 text-[11px] text-ink-3" data-testid="board-legend">
           {TONES.map(([key, word, colour]) => <span key={key} className="flex items-center gap-1"><span aria-hidden className="size-1.5 rounded-full" style={{ background: colour }} />{word}</span>)}
@@ -110,7 +117,7 @@ function Table({ lanes }: { lanes: Lane[] }) {
               {COLUMNS.map(c => (
                 <th key={c} scope="col" className={head} data-count={c}>
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-1">
-                    <Dot column={c} />{NAME[c]} <span className="tabular font-normal text-ink-3">{totalOf(lanes, c)}</span>
+                    <Dot column={c} />{NAME[c]} <span className="tabular font-normal text-ink-3">{totalOf(lanes, c) ?? '—'}</span>
                   </span>
                   <span className="mt-0.5 block text-[11px] font-normal leading-snug text-ink-3">{MEANS[c]}</span>
                 </th>
@@ -158,10 +165,10 @@ function Stack({ lanes }: { lanes: Lane[] }) {
         {COLUMNS.map(c => {
           const n = totalOf(lanes, c);
           return (
-            <button key={c} type="button" disabled={n === 0} onClick={() => go(c)} data-count={c}
+            <button key={c} type="button" disabled={!n} onClick={() => go(c)} data-count={c}
               className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 border-l border-line first:border-l-0 enabled:hover:bg-wash">
-              <span className={cn('tabular text-[17px] font-semibold leading-none', n > 0 ? 'text-ink-1' : 'text-ink-3')}>{n}</span>
-              <span className="flex items-center gap-1 text-[11px] text-ink-2">{n > 0 && <Dot column={c} />}{NAME[c]}</span>
+              <span className={cn('tabular text-[17px] font-semibold leading-none', n ? 'text-ink-1' : 'text-ink-3')}>{n ?? '—'}</span>
+              <span className="flex items-center gap-1 text-[11px] text-ink-2">{!!n && <Dot column={c} />}{NAME[c]}</span>
             </button>
           );
         })}

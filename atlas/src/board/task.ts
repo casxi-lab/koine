@@ -13,10 +13,11 @@ import { PHASES } from '../../shared/ledger/kinds.ts';
 import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board, edgeOf, until, waitsFor, waitText, type Row, type Source } from './board.ts';
+import { board, edgeOf, until, waitsFor, waitText, whomNow, whomPending, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
 import { liveAtlas } from './live-atlas.ts';
-import { eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
+import { promptsOn } from './prompts.ts';
+import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
 
 // --- what the page gets -------------------------------------------------------------------------
 
@@ -128,7 +129,7 @@ const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; tasks: M
 export function taskBoard(atlas: Atlas, live: BoardLive, id: EntityId): TaskBoard | undefined {
   if (!live.projection) return undefined;
   let held = boards.get(live.projection);
-  if (!held || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github) {
+  if (!held || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github || held.live.topics.sessions !== live.topics.sessions) {
     boards.set(live.projection, (held = { atlas, live, tasks: new Map() }));
   }
   if (!held.tasks.has(id)) held.tasks.set(id, build(atlas, live, live.projection, id));
@@ -367,10 +368,12 @@ function reviewText(r: Reading, batch: number): string {
   return `第 ${x.round} 轮 / ${most}${edge === 'out' ? `，${what}在跑` : edge === 'back' ? `，${what}已交回` : ''}`;
 }
 
-/** Whom it waits for, as on the overview; nobody once the batch is over. */
-function whomOf({ row, lag }: Reading): Progress['whom'] {
-  if (!row || lag.own !== undefined) return undefined;
-  return { you: row.you, waits: row.waits, on: row.on };
+/** Whom it waits for, as on the overview, a session that asks in the app included; nobody once the batch is over. */
+function whomOf({ atlas, live, task, x, row, lag }: Reading): Progress['whom'] {
+  if (lag.own !== undefined) return undefined;
+  if (row) return whomNow(row);
+  // One whose start waits for the merge of its record has no row: it says what the board says of it.
+  return x?.start === 'pending' ? whomPending(x, decisionsNaming(atlas, live.projection!.groups.main).get(task.id), promptsOn(live).get(task.id)?.whom) : undefined;
 }
 
 function progressOf(r: Reading): Progress {

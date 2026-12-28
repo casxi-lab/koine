@@ -1,8 +1,8 @@
-// Data freshness of the bundle: the casxi-build commit everything was read at (link to it on
-// GitHub, its time and how long ago), when the bundle was generated, and a popover with the head
-// of every repository that was read. With an as-of day selected, it says which day is shown.
+// When the bundle was made that the figures above it are from, with the head of every repository that was read in a popover,
+// and with nothing wrong that one small line, `said`. How the ledger and main stand the bar at the top says already. With an
+// as-of day selected, it says which day is shown.
 
-import { ChevronDown, Database, GitCommitHorizontal, History } from 'lucide-react';
+import { ChevronDown, Database, History } from 'lucide-react';
 import { useMemo } from 'react';
 import type { RepoInfo } from '@shared/model';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -28,33 +28,19 @@ function CommitAnchor({ repo, className }: { repo: RepoInfo; className?: string 
   );
 }
 
-export function Freshness({ asOf, className }: { asOf?: string; className?: string }) {
+export function Freshness({ asOf, said, className }: { asOf?: string; said?: string; className?: string }) {
   const atlas = useAtlas();
-  const build = atlas.repos.get('casxi-build');
+  const { generatedAt } = atlas.core;
   const repos = useMemo(
     () => [...atlas.core.repos].sort((a, b) => Date.parse(b.headTime ?? '') - Date.parse(a.headTime ?? '')),
     [atlas],
   );
   return (
-    <div className={cn('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-ink-2', className)} data-testid="freshness">
-      {build && (
-        <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-          <GitCommitHorizontal className="size-3.5 shrink-0 text-ink-3" aria-hidden />
-          <span className="text-ink-3">数据读自</span>
-          <span className="font-medium text-ink-1">casxi-build</span>
-          <CommitAnchor repo={build} />
-          {build.headTime && (
-            <time dateTime={build.headTime} className="tabular text-ink-2" title={formatTime(build.headTime)}>
-              {formatTime(build.headTime)}
-              <span className="text-ink-3">（{relativeTime(build.headTime)}）</span>
-            </time>
-          )}
-        </span>
-      )}
-      <span className="inline-flex items-center gap-1.5">
+    <div className={cn('flex min-w-0 flex-wrap items-center gap-x-3 text-[12px] text-ink-2', className)} data-testid="freshness">
+      <span className="inline-flex min-w-0 items-center gap-1.5">
         <Database className="size-3.5 shrink-0 text-ink-3" aria-hidden />
-        <span className="text-ink-3">生成于</span>
-        <time dateTime={atlas.core.generatedAt} className="tabular">{formatTime(atlas.core.generatedAt)}</time>
+        <span className="text-ink-3">数据包</span>
+        <time dateTime={generatedAt} className="tabular">{formatTime(generatedAt)}<span className="text-ink-3">（{relativeTime(generatedAt)}）</span></time>
       </span>
       <Popover>
         <PopoverTrigger className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-ink-2 transition-colors hover:bg-wash hover:text-ink-1 max-md:min-h-11">
@@ -82,6 +68,7 @@ export function Freshness({ asOf, className }: { asOf?: string; className?: stri
           显示 {asOf} 结束时的状态
         </span>
       )}
+      {said && <span className="min-w-0 text-ink-3" data-cell="said">{said}</span>}
     </div>
   );
 }

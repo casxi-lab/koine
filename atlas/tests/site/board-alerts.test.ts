@@ -1,14 +1,16 @@
 // The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D2) on the sample of tests/fixtures/board/sample.ts: each
-// of the five kinds, several of one kind, which rejected claim leaves nothing to put right, and what is said of a source
+// of the six kinds, several of one kind, which rejected claim leaves nothing to put right, and what is said of a source
 // that cannot be seen, which is never that nothing is wrong. The time is given.
 
 import { describe, expect, it } from 'vitest';
 import { boardProjection, boardRecent } from '../../ledger/board-view.ts';
 import { ALERT_KINDS, alertsOf, noteOf } from '../../src/board/alerts.ts';
+import type { AntigravityReading } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { confirm, core, event, github, live, mac, NOW, phase, updates } from '../fixtures/board/sample.ts';
+import { published } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const calm = buildAtlas({ ...core, diagnostics: [] });
@@ -25,7 +27,10 @@ describe('the alerts', () => {
   const of = (kind: string) => alerts.find(a => a.kind === kind)!;
 
   it('are a line for each kind, in the frozen order', () => {
-    expect(alerts.map(a => a.kind)).toEqual([...ALERT_KINDS]);
+    // While the Mac is silent the quotas are not told of as well.
+    expect(alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'quota'));
+    const here = live();
+    expect(alertsOf(atlas, { ...here, topics: { ...here.topics, mac: mac.online, sessions: published(2, NOW) } }, updates, NOW).alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'mac'));
   });
   it('the Mac: how long it has been silent, and what stands still', () => {
     expect(of('mac').items.map(i => i.text)).toEqual(['这台 Mac 已 12 分钟没有联系服务器，对账与上站都停着']);
@@ -101,6 +106,45 @@ describe('a rejected disposition of a finding (DD-587)', () => {
     const reason = 'cross-project: the finding is another project\'s';
     expect(told(...settled('absorbs'), claim('reject', 'resolves', { reason }))).toEqual(['ABSORBED', [`${DD} · ${reason}`], [`${DD} · ${reason}`]]);
     expect(told(...settled('absorbs'), claim('reject', 'resolves', {}))).toEqual(['ABSORBED', [`${DD} · 驳回的原因没有读到`], [`${DD} · 驳回的原因没有读到`]]);
+  });
+});
+
+describe('a quota that cannot be read', () => {
+  const quota = (sessions: unknown, topics: Record<string, unknown> = {}, more: Partial<BoardLive> = {}, now = NOW) => texts(well({ sessions, ...topics }, more), 'quota', now);
+  const report = published(2, NOW);
+  /** The report with one account of Antigravity's alone, read or not for this reason, and these of its two groups. */
+  const antigravity = (why: AntigravityReading['why'], ...groups: ('gemini' | '3p')[]) => ({
+    ...report, accounts: [],
+    antigravity: [{
+      name: 'Antigravity 1', short: 'alpha', at: why ? null : '2026-12-24T11:59:00Z', why, lastAt: '2026-12-24T01:00:00Z',
+      groups: groups.map(id => ({ id, week: why ? null : 12, resets: null, five: null, fiveResets: null, lastWeek: why ? 40 : null, hours: null })),
+    }],
+  });
+
+  it('is told with the account and the reason, and leads to 会话与用量', () => {
+    expect(quota(report)).toEqual(['账号 3 的额度读不到：登录过期了，用这个号运行一次就恢复；上一次读到已用 69%，昨天 21:59']);
+    expect(alertsOf(calm, well({ sessions: report }), null, NOW).alerts).toMatchObject([{ kind: 'quota', title: '1 个号的额度读不到', items: [{ to: '/sessions' }] }]);
+  });
+
+  it('is one for each account, though Antigravity\'s has two groups; of one group alone its name is there', () => {
+    expect(quota(antigravity('unreadable', 'gemini', '3p'))).toEqual(['Antigravity 1 · alpha 的额度读不到：用量读不出来']);
+    expect(quota(antigravity(null, 'gemini'))).toEqual(['Antigravity 1 · alpha（Claude 与 GPT）的额度读不到：用量读不出来']);
+  });
+
+  it('is a fault where the sign-in ran out, the reading cannot be used or is too old, and not where nobody is signed in', () => {
+    for (const why of ['closed', 'signed-out', 'none'] as const) expect(quota(antigravity(why, 'gemini', '3p')), why).toEqual([]);
+    expect(quota(antigravity('old', 'gemini', '3p'))).toHaveLength(1);
+    const old = quota(report, {}, {}, NOW + 20 * 60_000);
+    expect(old).toHaveLength(5);
+    expect(old[0]).toBe('账号 1 · alpha 的额度读不到：读数太旧；上一次读到已用 85%，今天 03:59');
+    // Cut off, the readings are as old as they were then.
+    expect(quota(report, {}, { phase: 'retrying', heard: NOW }, NOW + 20 * 60_000)).toHaveLength(1);
+  });
+
+  it('is not told account by account while the Mac is silent, nor of a server without the sessions', () => {
+    expect(quota(report, { mac: mac.offline })).toEqual([]);
+    expect(quota({ ...report, state: 'silent', last: '2026-12-24T11:45:00Z' })).toEqual([]);
+    expect(quota(undefined)).toEqual([]);
   });
 });
 

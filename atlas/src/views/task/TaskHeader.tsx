@@ -1,5 +1,6 @@
-// Task page header: containment chips, title, work/result, 活动位 and queue, dates, the 下一步 item,
-// links to the plan/status/queue rows and GitHub, and a strip of figures that jump to the sections.
+// Task page header: containment chips, title, work/result, 活动位 and queue, dates, the session that works on it, its road
+// from start to close, the 下一步 item, links to the plan/status/queue rows and GitHub, and a strip of figures that jump to
+// the sections.
 
 import { ArrowUpRight, CalendarRange, ChevronRight, FileText, GitFork, History, ListOrdered } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -25,6 +26,7 @@ import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { budgetLabel, dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
 import type { TaskSources } from './sources';
+import { TaskRoute, TaskSession } from './LiveRoute';
 import { Clamp, PipMeter } from './ui';
 
 export interface HeaderFigures {
@@ -169,6 +171,9 @@ export function TaskHeader({ task, sources, figures, onJump, next }: { task: Tas
           </span>
         )}
       </div>
+
+      <TaskSession task={task} />
+      <TaskRoute task={task} />
 
       {next ?? (task.activeLabel && (
         <NextItem task={task} href={sources.next ? entityHref(sources.next.doc.id, { lines: { start: sources.next.line } }) : undefined} />
