@@ -1190,6 +1190,27 @@ class Command(unittest.TestCase):
                         self.assertEqual(command.main(["--config", str(self.file)]), 1)
                     self.assertEqual(lines, [f"the short name of {name} {why}"])
 
+    def test_whose_the_sessions_are_that_the_config_names(self):
+        one = {"id": "0a1b2c3d", "project": "kalyx"}
+        found = C.load_config(self.write({**self.good, "sessions": [
+            one, {"id": IDENT.format(1), "task": "kyto/0.2/V01/T02"}, {"id": "0a1b2c3e-0000", "project": "ktema"}]}))
+        self.assertEqual(found.listed, {"0a1b2c3d": ("kalyx", None), IDENT.format(1): ("kyto", "kyto/0.2/V01/T02"),
+                                        "0a1b2c3e-0000": ("ktema", None)})
+        self.assertEqual(C.load_config(self.write({**self.good, "sessions": []})).listed, {})
+        secret = "quux"
+        for given in (None, {}, one, ["0a1b2c3d"], [{}], [{"id": "0a1b2c3d"}], [{**one, "id": "0a1b2c3"}], [{**one, "id": "0a1b2c3d4"}],
+                      [{**one, "id": "0A1B2C3D"}], [{**one, "id": f"{IDENT.format(1)}0"}], [{**one, "id": 7}], [{**one, "id": secret}],
+                      [{**one, "project": secret}], [{**one, "project": "Kalyx"}], [{**one, "project": None}], [{**one, "name": secret}],
+                      [{**one, "task": "kalyx/0.3/V01/T02"}], [{"id": "0a1b2c3d", "task": "kalyx/0.3"}],
+                      [{"id": "0a1b2c3d", "task": f"{secret}/0.3/V01/T02"}], [{"id": "0a1b2c3d", "task": None}]):
+            with self.subTest(given):
+                with self.assertRaisesRegex(C.ConfigError, "^sessions are a list of ") as caught:
+                    C.load_config(self.write({**self.good, "sessions": given}))
+                self.assertNotIn(secret, str(caught.exception))
+        for idents in (("0a1b2c3d", "0a1b2c3d"), ("0a1b2c3d-0000", "0a1b2c3d"), ("0a1b2c3d", "0a1b2c30", "0a1b2c3d-00")):
+            with self.subTest(idents), self.assertRaisesRegex(C.ConfigError, "^the id of one of the sessions begins with that of another$"):
+                C.load_config(self.write({**self.good, "sessions": [{**one, "id": ident} for ident in idents]}))
+
     def test_one_at_a_time(self):
         state = self.dir / "state"
         with C.lock(state):

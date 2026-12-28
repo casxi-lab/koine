@@ -119,6 +119,11 @@ def no_quota(why):
     return {"at": None, "why": why, "lastAt": None, "groups": []}
 
 
+def database(file):
+    """claude-usage's database, open for reading only."""
+    return contextlib.closing(sqlite3.connect(f"{Path(file).absolute().as_uri()}?mode=ro", uri=True, timeout=LOCKED))
+
+
 def usage(file, accounts, antigravity, now):
     """What each of `accounts` (the names of their directories) and of `antigravity` (their keys in the database) has
     used of its week. Raises sqlite3.Error when the database cannot be read or has no such table or column."""
@@ -127,9 +132,8 @@ def usage(file, accounts, antigravity, now):
     stored = """SELECT fetched_at, payload FROM snapshots WHERE account = :account AND fetched_at <= :now
                 AND fetched_at >= coalesce((SELECT max(fetched_at) FROM snapshots
                                             WHERE account = :account AND fetched_at <= :since), 0) ORDER BY fetched_at"""
-    uri = f"{Path(file).absolute().as_uri()}?mode=ro"
     found, end = {}, int(now * 1000)
-    with contextlib.closing(sqlite3.connect(uri, uri=True, timeout=LOCKED)) as db:
+    with database(file) as db:
         for product, names, said in (("claude", accounts, _week), ("antigravity", antigravity, _quota)):
             for account in names:
                 row = db.execute(asked, (account, product)).fetchone()

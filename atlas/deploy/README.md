@@ -9,6 +9,7 @@ records are the homelab-build workstream `casxi-atlas`.
 ```text
 Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
 Mac collector (launchd) ── Gateway ── PUT /api/sessions (same) ────────────▶ server :8081
+                         └─ Gateway ── PUT /api/usage/report (same) ────────▶ server :8081
 Mac verifier ── Gateway ── POST /api/commands/next (same, its own token) ──▶ server :8081
 browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
 GitHub ── POST /github (signature; only with a hooks secret) ──────────────▶ server :8082
@@ -22,7 +23,7 @@ bundles and the run table) and the [owner's commands](#the-owners-commands) on t
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `commands.py` (the [owner's commands](#the-owners-commands)), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `usage.py` (what each task has used, `/api/usage`, below), `commands.py` (the [owner's commands](#the-owners-commands)), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `measure_site.py` | how long a merge takes from GitHub's delivery to a page that is open ([Tests](#tests)) |
@@ -32,7 +33,7 @@ bundles and the run table) and the [owner's commands](#the-owners-commands) on t
 | `requirements.txt` | the lockfile of the ledger's driver: two wheels' versions and hashes, installed with `--require-hashes` |
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
-| `atlas_sessions/` | the [collector](#collector) of the sessions' states; not in the image |
+| `atlas_sessions/` | the [collector](#collector) of the sessions' states, and the [tally](#what-each-task-has-used) of what each task has used (`tally.py`); not in the image |
 | `hooks/` | the hook that passes a [session's question](#questions-of-a-session) on, and the settings to add (not installed by anything here) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `launchd/atlas-sessions.plist` | the same for the collector |
@@ -64,6 +65,8 @@ means a login. `GET` and `HEAD` only, but for `POST /api/commands` ([below](#the
   no-store`; the site shows a banner from 3 failures in a row.
 - `/api/live`: the ledger's new events and the changed topics, for a page that stays open
   (its own paragraph below); `GET` only.
+- `/api/usage`: the last [report of the usage](#what-each-task-has-used), as it came; `404` before the first; gzip when
+  accepted, weak ETag of its SHA-256, `private, no-cache`.
 - `/data/<file>`: the current bundle's files only (`manifest.json`, `core.json`, `timeline.json`,
   `backlinks.json`, `search.json`, `docs/<shard>.json`: the document text shards, the search
   shards `docs/search-<name>.json`, whose manifest `search.json` is, and `docs/board.json`, the little of
@@ -137,7 +140,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
   the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
-  of the sessions, one of the commands' verifier and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
+  of the sessions or of the usage, one of the commands' verifier and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
   is then refused. The ledger agent there makes one at least every minute. Neither topic is stored: both are
   worked out again at the start. So `online` says that the Mac reaches this server, not that the agent runs: with the agent
   stopped, each request of the pusher at `/api/bundle` keeps it `online` for 300 seconds. A server without a ledger has no
@@ -160,7 +163,7 @@ On SIGTERM the waiting pages get their empty answer at once, before the ledger c
 
 **Upload (8081).** `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`. The other paths of
-this port are the [ledger's](#ledger), those of the [run table](#githubs-events), `/api/sessions` (below) and
+this port are the [ledger's](#ledger), those of the [run table](#githubs-events), `/api/sessions` and `/api/usage/report` (below) and
 `/api/commands/next` ([the owner's commands](#the-owners-commands)); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
 (id, the SHA-256 of the manifest, upload time, generator, koine head, repository heads, sizes; `compressedBytes` is what the
@@ -223,6 +226,24 @@ repeats a value of it: a session's name or a question may tell of a private repo
 | no `Content-Length` or chunked | `411` |
 | over 256 KiB | `413` |
 
+**Usage (8081).** `PUT /api/usage/report` with the same token: what each task and project has used, from the collector's
+[tally](#what-each-task-has-used) (`atlas_server/usage.py`). The body is JSON in one gzip member. Each report is whole and takes the
+place of the one before; no history is kept. The last one is written to the volume and read again at the start, by the same rules: one
+that this version does not know, as after a change of the image, is left out with a line in the log, and the next report takes its place.
+The log has of a report its size and its times. It is no contact for `mac` either.
+
+| Request | Answer |
+|---|---|
+| a report: exactly the 43 fields of `PARTS` (the list is koine's `progress/data/koine-0.4/a03-t03-upload-fields.tsv`), its `v` 1 | `200` `{"ok": true}` |
+| a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an account, project, task or model there twice, or named by a session and not there; no gzip, more than one member, or something behind it | `400`, naming the field and the rule, as `report.sessions[3].task is not a task` |
+| missing or wrong token | `401` |
+| another method | `405`, `Allow: PUT` |
+| older than the one that is there | `409` |
+| no `Content-Length` or chunked | `411` |
+| over 2 MiB, or over 8 MiB unpacked: no more than that is unpacked | `413` |
+| no `Content-Encoding: gzip` | `415` |
+| the volume cannot store it | `507`; the last one stays |
+
 **Volume (`--data`).** `bundles/<id>/` (complete; `<file>.gz` beside larger files, made with gzip's fastest level above 1 MiB
 and its default below, and `.atlas-meta.json`), `state.json` (`{"current": id, "previous": [the last current one first],
 "seq": n}`, replaced by one atomic rename) and `staging/` (the upload that is not whole yet; cleared at start). An upload is
@@ -239,8 +260,8 @@ hours (from 0, 6, 12 and 18 o'clock UTC) that have one: with an upload every few
 one from some hours ago to go back to. The others are deleted after the switch. One replica, one upload at a time. So there are at most
 six bundles on the volume, the one in `staging/` with them ([item 19](#deployment-items): how much that is); an upload that does not
 fit is a `507`, and the server goes on serving the bundle it has. `inbound.sqlite3` (with `-wal` and `-shm` while the server
-runs) is the [run table](#githubs-events). All of this is generated, so a lost volume is a re-push, and a
-backfill of the run table. `commands.sqlite3` (with `-journal`) is not: it is the queue of the [owner's commands](#the-owners-commands),
+runs) is the [run table](#githubs-events), and `usage-report.json` the last report of the usage. All of this is generated, so a lost volume is a re-push, and a
+backfill of the run table; the next report of the usage comes by itself. `commands.sqlite3` (with `-journal`) is not: it is the queue of the [owner's commands](#the-owners-commands),
 which says what a lost one costs.
 
 ### The patch of a file
@@ -1650,6 +1671,47 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    with System Integrity Protection on; `enrol` in Terminal and in iTerm2, by `sudo`: a fingerprint that is pasted is not taken, also after
    `printf '\e[?2004l' > /dev/tty…` from another window has turned the marks of a paste off; Touch ID, the iPhone, and two tabs of Safari.
 
+28. **What each task has used** (koine/0.4/A03/T03). Nothing has to be ready before the merge: the collector that runs goes on as before,
+   also when launchd starts it again as the new one. Then it begins the tally, an older image answers that with `404`, the log says
+   `the tally: the server answers 404`, and it is tried again every 5 minutes. In this order:
+
+   1. The image (item 1) of a commit that has `atlas_server/usage.py`. No new setting and no new secret. It writes one more file to the
+      volume, `usage-report.json`: 0.2 MB now, some 2 MB once it has 60 days, 10 MB at the most.
+   2. One more route on the internal name only, type Exact, `PUT /api/usage/report` to port 8081, beside that of `PUT /api/sessions`; it must
+      pass a body of 2 MiB and wait 30 seconds for an answer. `GET /api/usage` goes the way of every page. Check that this prints `401` on the
+      internal name, and on the public name not:
+
+      ```sh
+      curl -sS -o /dev/null -w '%{http_code}\n' -X PUT -d '{}' https://<internal name>/api/usage/report
+      ```
+
+   3. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The log says
+      `started: … accounts` and nothing after it. The tally needs `git` on launchd's own path (`/usr/bin/git` of Apple's tools) and
+      reads the ledger of that same checkout, which must be a clone with the branches `main` and `ledger` of `origin`.
+   4. The table `sessions` in the config, for those sessions whose title does not say whose they are
+      ([What each task has used](#what-each-task-has-used)). Not before step 3: the older collector refuses a config with a key it
+      does not know, and does not start. Look first at what this says, which has no title and no id in it, then the same `kickstart`:
+
+      ```sh
+      python3 -m atlas_sessions.tally --config "$CONFIG" --print | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["from"], r["ledgerAt"], len(r["sessions"]), len(r["tasks"]), r["others"]["sessions"])'
+      ```
+
+   It works when the server's log says `usage report of …: … bytes, … unpacked` every 15 minutes, and, with the `cookie` file of item 13, this
+   prints a time within the last quarter of an hour:
+
+   ```sh
+   curl -sS -H @cookie --compressed https://<name>/api/usage | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["at"], r["upTo"], r["ledgerAt"], len(r["sessions"]))'
+   ```
+
+   *Memory.* The server holds the report compressed: 60 KB now, 0.6 MB with 60 days. While it takes one it needs some 12 times
+   the report's size unpacked for a moment: 2 MiB now, 22 MiB with 60 days (1.8 MB), 103 MiB for the largest it takes (8 MiB), of
+   which the process keeps some: after six of the largest it had 157 MiB more than before (Python 3.14 on a Mac, 2026-12-28; not
+   measured in the container). One is taken at a time. Count this in when item 20 is looked at.
+
+   *To go back*, the reverse, as far as is wanted: take `sessions` out of the config, first; then the collector of the commit before the
+   merge, as in item 26; then the older image. That one leaves `usage-report.json` where it is and does not read it; the file may be
+   deleted. The collector may also stay with an older image: it says `404` once, and all else is reported.
+
 Items 14 to 21 open [GitHub's events](#githubs-events) (koine/0.4/A00/T00). Their order: the image (item 1), 19, 16
 (the secret on the server), 15, 14, 16 (the webhook), 17, then the agent installed again with 18 (step 11 of
 [Ledger agent](#ledger-agent)). Until then nothing changes: without a secret port 8082 stays closed, and without
@@ -1893,8 +1955,8 @@ little from the disk: what git was asked once is kept or looked up in memory ([.
 ## Collector
 
 `atlas_sessions/` runs on the Mac and tells the site which Claude Code sessions there are and what each waits for, how
-much of each account's weekly usage is used, and who holds the heavy-jobs slots (koine/0.4/A03/T00). It is a program of
-its own, so that neither it nor the pusher stops the other.
+much of each account's weekly usage is used, who holds the heavy-jobs slots (koine/0.4/A03/T00), and
+[what each task has used](#what-each-task-has-used). It is a program of its own, so that neither it nor the pusher stops the other.
 
 ```sh
 cd deploy
@@ -1904,8 +1966,8 @@ python3 -m atlas_sessions --config <file> --once     # read everything once, pri
 
 The config is a JSON file outside the repository, refused unless only its owner can read it (0600), since an account's
 directory has an e-mail address in its name. The six keys `server` to `usage` are needed, of which `heavy` and `usage` may be
-`null`; `antigravity`, and `short` in an account, are there where they are wanted. Another key is refused, and the collector
-does not start:
+`null`; `antigravity`, `sessions`, and `short` in an account, are there where they are wanted. Another key is refused, and the
+collector does not start:
 
 ```json
 {"server": "https://atlas.example.org",
@@ -1915,14 +1977,15 @@ does not start:
               {"name": "账号 2", "dir": "/Users/tester/.claude-someone-example-org"}],
  "heavy": "/Users/tester/locks/heavy.sh",
  "usage": "/Users/tester/claude-usage/data/usage.db",
- "antigravity": [{"account": "antigravity/other@mail.example.net", "short": "north-2"}]}
+ "antigravity": [{"account": "antigravity/other@mail.example.net", "short": "north-2"}],
+ "sessions": [{"id": "0a1b2c3d", "project": "kalyx"}]}
 ```
 
 `accounts` are one to nine, named `账号 1` to `账号 9`: the site and the log say these names and no others. `state` is the
 collector's own directory (0700, made when it is not there); its lock lets one collector run at a time. The token is the
 pusher's. `antigravity` are at most four accounts of Google Antigravity, each by its key in the database of `usage`, which
 has its address; in their order they are `Antigravity 1` to `Antigravity 4`, on the site and in the log. Without the key the
-site has no Antigravity.
+site has no Antigravity. `sessions` says [whose a session is](#what-each-task-has-used) whose title does not.
 
 | Read | How | When |
 |---|---|---|
@@ -1935,7 +1998,7 @@ site has no Antigravity.
   10 *c* seconds after it did, so the commands stay under a tenth of a core. The look at the modification times comes on
   top, about a hundredth of a core with a thousand job directories. *Slow mode*: while the memory pressure is 4,
   or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
-  pressure is lower and the command has answered.
+  pressure is lower and the command has answered. The [tally](#what-each-task-has-used) is apart from this.
 - **What it sends** are the 60 fields, taken one by one (those of the usage [below](#the-usage-of-the-last-two-days)): a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`, `why`), never by
@@ -1989,6 +2052,53 @@ nothing. Each is `null` where nothing is known.
   `closed`, any other but `ok` is `unreadable`.
 - Of a quota that nobody uses Antigravity says a time that moves on with the clock. So `resets` is `null` where nothing is
   used and it lies 6 days and 23 hours or more after the reading, and `fiveResets` where nothing is used.
+
+### What each task has used
+
+Every 15 minutes the collector begins a second program, the tally (`tally.py`, koine/0.4/A03/T03), which works out what each session of
+a task or of a project's lead has used, sends it to `PUT /api/usage/report` and ends. The page 用量统计 is made from it.
+
+```sh
+cd deploy
+python3 -m atlas_sessions.tally --config <file>                  # once, by hand: work it out, send it, end
+python3 -m atlas_sessions.tally --config <file> --print          # print it and send nothing
+python3 -m atlas_sessions.tally --config <file> --print --until 1798200000000   # as it was at that time, in milliseconds
+```
+
+- **What it reads.** The database of claude-usage, for reading only: of the requests since `from` (2026-12-23, or the day 60 days back,
+  from midnight in Los Angeles) their account, session, model, time and tokens; of the table of sessions the two columns with a title,
+  and never the one with the first words of the conversation or the one with a summary of it; the readings of the weekly usage and the
+  prices. From the clone of koine that this directory is in: the batches and phases in the branch `ledger`, and when each start record
+  was written, in `main`. It first fetches `origin/ledger`, that one branch, 20 seconds at most; when that fails, as while another git
+  has its lock, what is there has to do, and `ledgerAt` says how old it is. It fetches no other branch and removes no lock. With
+  `--until` it fetches nothing and reads the first export after that time.
+- **What it sends** are the 43 fields: numbers, times, the names of models, the keys of projects and tasks, the phases, and the accounts as
+  `账号 1`. No title, id, directory or address: a title is looked at to see whose the session is, and forgotten. A model whose name has another
+  form than `claude-opus-5-6`, or says the directory or the address of an account, is `other`. The report is always whole, so
+  after a failure nothing has to be made up for.
+- **Whose a session is** is said by its title: `Koine 4.7 B02/T03` is of that task, `Koine 4.7` of the project's lead; ` 证明…` after either
+  and ` 目标全集研究` after the second say what kind of work it is. For a session without such a title the config has a table, by the
+  first eight characters of its id or more, with a project or a task:
+
+  ```json
+  "sessions": [{"id": "0a1b2c3d", "project": "kalyx"}, {"id": "0a1b2c3e", "task": "kalyx/0.3/V01/T02"}]
+  ```
+
+  Put only those there whose title does not say it: what the table says comes before the title. No id may begin with another. A session of
+  which neither knows is counted with `others`, by number and cost alone. The table stays on this Mac.
+- **What it counts in dollars** is what the requests would cost by the price list of the API, not what was paid. A model of the
+  list in `tally.py` (`OFFICIAL`, with its date) is counted by that, whatever claude-usage says; another by claude-usage's price; one without
+  either has no cost, only a number of requests. A new model is added to that list by hand.
+- **What it costs.** Of six days with 184,000 requests, on the owner's Mac: 3 to 6 seconds, 2 to 3 of them of the processor, 55 MiB, and a
+  report of 168 KB, 58 KB on the way. It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is
+  stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others
+  use too, and killed 5 seconds later. One is left out while the memory pressure is 4.
+- **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
+  next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
+  them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.
+- **The code of the tally is that of the disk**, not the one the collector was started with. When the two do not have the same `VERSION` of
+  the report (`atlas_server/usage.py`), nothing is sent, and the log says that the collector is to be started anew. So whoever changes a
+  field or how it is written raises `VERSION`, and has the image changed first. The config, too, is read anew by each.
 
 ### Short names
 
@@ -2091,7 +2201,9 @@ The sessions have four files: `test_sessions_server.py` (the 60 fields and the 4
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
-of the first two.
+of the first two. What each task has used has two: `test_usage_server.py` (the 43 fields, every refusal, the restart, what is unpacked) and
+`test_usage_tally.py` (each field by numbers worked out by hand, over a database and a clone of koine that the case makes; what must not
+leave the Mac; when the collector begins one, one that hangs, and the whole way from launchd's command to `/api/usage`).
 
 **Three measurements** of the uploads run by hand, and on a pull request that changes the format, the store, the run table, the image, how the
 pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a required check, and what each does is in the head of its file:

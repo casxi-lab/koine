@@ -5,8 +5,8 @@ Runs the image read-only as its non-root user with a token file, a hooks secret,
 empty /tmp and /data, with its own command and the options of the last two after it, then checks health on the three ports,
 the outpost header, the site and its headers, the history fallback, that the image holds no bundle,
 token checks, the probe's commit and schema, an upload and the data it serves, that refused uploads
-(hash mismatch, schema mismatch) leave it served, a signed and an unsigned delivery, and a command on
-its way from the page to the verifier and what became of it back.
+(hash mismatch, schema mismatch) leave it served, a report of the usage there and back, a signed and an
+unsigned delivery, and a command on its way from the page to the verifier and what became of it back.
 
     python3 deploy/smoke-container.py --engine docker --commit "$GITHUB_SHA" localhost/atlas:ci
     python3 deploy/smoke-container.py --local --site dist     # the same checks on a local process
@@ -83,6 +83,25 @@ def ping(hooks, secret):
         "X-Hub-Signature-256": "sha256=" + hmac.new(secret.encode(), body, "sha256").hexdigest()}
     return request(hooks + "/github", body, {"X-GitHub-Event": "ping", "X-GitHub-Delivery": str(uuid.uuid4()),
                                              "Content-Type": "application/json", **signature}, "POST")[0]
+
+
+def usage(pages, upload, token):
+    """A report of the usage there and back."""
+    out, path, page = {}, upload + "/api/usage/report", pages + "/api/usage"
+    report = {"v": 1, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "from": "2026-12-23T08:00:00Z", "upTo": None,
+              "readAt": None, "ledgerAt": None, "accounts": [{"name": "账号 1", "perPercent": None}], "sessions": [], "tasks": [],
+              "projects": [], "others": {"sessions": 0, "cost": 0}, "models": [], "antigravity": None}
+    body, headers = gzip.compress(json.dumps(report).encode()), {"Content-Encoding": "gzip", "Authorization": f"Bearer {token}"}
+    out["no usage before the first report"] = request(page, headers=USER)[0] == 404
+    out["usage report without token refused"] = request(path, body, {"Content-Encoding": "gzip"}, "PUT")[0] == 401
+    out["usage report with a key more refused"] = request(
+        path, gzip.compress(json.dumps({**report, "title": "smoke"}).encode()), headers, "PUT")[0] == 400
+    out["usage report taken"] = request(path, body, headers, "PUT")[0] == 200
+    status, h, body = request(page, headers={**USER, "Accept-Encoding": "gzip"})
+    out["usage served"] = (status == 200 and h.get("content-encoding") == "gzip" and json.loads(gzip.decompress(body)) == report)
+    out["usage revalidated"] = request(page, headers={**USER, "If-None-Match": h.get("etag", "")})[0] == 304
+    out["usage refused without the outpost header"] = request(page)[0] == 401
+    return out
 
 
 def commands(pages, upload, token, other):
@@ -188,6 +207,7 @@ def checks(pages, upload, hooks, token, secret, commands_token, commit, containe
     out["ping with another secret refused"] = ping(hooks, "0" * 64) == 401
     status, _, body = request(upload + "/api/inbound/wait", headers=auth)
     out["run table on the volume"] = status == 200 and set(json.loads(body)) == {"table", "cursor"}
+    out.update(usage(pages, upload, token))
     out.update(commands(pages, upload, commands_token, token))
     if container:
         engine, name = container
