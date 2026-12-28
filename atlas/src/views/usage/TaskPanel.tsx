@@ -38,7 +38,12 @@ export function TaskPanel(props: Props) {
           className="fixed inset-y-0 right-0 z-50 flex w-full animate-slide-in flex-col bg-surface text-ink-1 shadow-pop outline-none md:w-[min(37rem,calc(100vw-4rem))] md:border-l md:border-line"
           // The first Escape puts a reading away, the next one the panel.
           onEscapeKeyDown={ev => { if (cursor?.task === task) { ev.preventDefault(); setCursor(undefined); } }}
-          onCloseAutoFocus={() => document.querySelector<HTMLElement>(`[data-open="${CSS.escape(last.current ?? '')}"]`)?.focus({ preventScroll: true })}
+          // Back to the line of the task; of one that is not among the first, to what opens the rest.
+          onCloseAutoFocus={() => {
+            const find = (what: string) => document.querySelector<HTMLElement>(what), line = find(`[data-open="${CSS.escape(last.current ?? '')}"]`);
+            if (line) line.focus({ preventScroll: true });
+            else (find('[data-more]') ?? find('[data-open]'))?.focus();
+          }}
         >
           {task && <Panel {...props} key={task} task={task} cursor={cursor?.task === task ? cursor : undefined} onCursor={next => setCursor(next && { ...next, task })} />}
         </DialogPrimitive.Content>

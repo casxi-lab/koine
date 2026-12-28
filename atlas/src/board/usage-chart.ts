@@ -50,10 +50,18 @@ export function tickText(v: number, max: number, unit: Unit): string {
 }
 
 export interface Label { x: number; text: string; at: 'start' | 'middle' | 'end' }
-/** The days under their columns; where not all fit each second one, each third one and so on, the last one always. */
+const startOf = (l: Label): number => l.x - (l.at === 'start' ? 0 : widthOf(l.text) / (l.at === 'end' ? 1 : 2)), endOf = (l: Label): number => startOf(l) + widthOf(l.text);
+/** Whether a label stands clear of all that are there. */
+const clear = (next: Label, there: readonly Label[]): boolean => there.every(l => startOf(next) > endOf(l) + 6 || endOf(next) + 6 < startOf(l));
+
+/** The days under their columns: the last one always, and from it back each one that there is room for. */
 export function dayLabels(f: Frame, days: readonly string[]): Label[] {
-  const every = Math.ceil(38 / pitchOf(f));
-  return days.flatMap((day, i): Label[] => ((days.length - 1 - i) % every === 0 ? [inside(f, middleOf(f, i), day.slice(5))] : []));
+  const labels: Label[] = [];
+  for (let i = days.length - 1; i >= 0; i--) {
+    const next = inside(f, middleOf(f, i), days[i].slice(5));
+    if (clear(next, labels)) labels.unshift(next);
+  }
+  return labels;
 }
 /** Whether every column has room above it for its figure; then there is no need of a scale. */
 export const roomy = (f: Frame, values: readonly number[], unit: Unit): boolean => values.every(v => v <= 0 || widthOf(valueText(v, unit)) < pitchOf(f) - 2);
@@ -74,15 +82,15 @@ function inside({ width }: Frame, x: number, text: string, from = 0): Label {
  * twelfth hour, as many as there is room for. `hourOf`: which hour of its day one is. */
 export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: number) => string): { lines: number[]; labels: Label[] } {
   const pitch = pitchOf(f), begins = cells.flatMap((c, i) => (i === 0 || c.day !== cells[i - 1].day ? [i] : [])), every = [3, 6, 12].find(n => n * pitch >= 42);
-  const labels: Label[] = [], from = (l: Label) => l.x - (l.at === 'start' ? 0 : widthOf(l.text) / (l.at === 'end' ? 1 : 2)), to = (l: Label) => from(l) + widthOf(l.text);
+  const labels: Label[] = [];
   const put = (cell: number, text: string) => {
     const next = inside(f, middleOf(f, cell), text);
-    if (labels.every(l => from(next) > to(l) + 6 || to(next) + 6 < from(l))) labels.push(next);
+    if (clear(next, labels)) labels.push(next);
   };
   begins.forEach((i, n) => ((begins[n + 1] ?? cells.length) - i) * pitch > 38 && put(i, cells[i].day.slice(5)));
   if (every) cells.forEach((c, i) => {
     const clock = hourOf(c.from);
     if (!begins.includes(i) && Number(clock.slice(0, 2)) % every === 0) put(i, clock);
   });
-  return { lines: begins.filter(i => i > 0).map(i => f.left + i * pitch), labels: labels.sort((a, b) => from(a) - from(b)) };
+  return { lines: begins.filter(i => i > 0).map(i => f.left + i * pitch), labels: labels.sort((a, b) => startOf(a) - startOf(b)) };
 }

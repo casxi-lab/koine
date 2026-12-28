@@ -29,29 +29,32 @@ interface Props {
 }
 
 export function Tasks({ tally, all, rows, view, nameOf, now, change }: Props) {
-  const wide = useMediaQuery('(min-width: 1400px)'), first = useIsDesktop() ? 12 : 6, [open, setOpen] = useKept(false, 'usage-tasks');
+  const wide = useMediaQuery('(min-width: 1400px)'), beside = useMediaQuery('(min-width: 900px)'), first = useIsDesktop() ? 12 : 6, [open, setOpen] = useKept(false, 'usage-tasks');
   const shown = open ? rows : rows.slice(0, first), max = Math.max(0, ...rows.map(r => r.amount.total)), { sort } = view, said = tableText(tally, rows, view, nameOf, now);
   const Chevron = open ? ChevronUp : ChevronDown, Arrow = sort.desc ? ArrowDown : ArrowUp;
+  const controls = all.length > 0 && (
+    <>
+      <SegmentedControl<StateFilter> size="sm" aria-label="状态" value={view.state} onChange={v => change({ state: v })} options={STATES.map(s => ({ value: s, label: `${STATE_FILTER[s]} ${inState(all, s).length}` }))} />
+      {!wide && (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Choice name="排序" value={sort.key} options={SORTS.map(k => ({ value: k, label: columnText(k, view.unit) }))} onChange={v => change({ sort: sortedBy(sort, v as SortKey) })} className="max-md:w-40" />
+          <Button size="icon" className="size-8 max-md:size-12" aria-label={sort.desc ? '现在从大到小，点一下反过来' : '现在从小到大，点一下反过来'} onClick={() => change({ sort: { ...sort, desc: !sort.desc } })}><Arrow /></Button>
+        </span>
+      )}
+    </>
+  );
   return (
     <Section
       id="usage-tasks" title="每个任务用了多少" count={rows.length > 0 ? rows.length : undefined} description={rows.length > 0 && said ? <Said text={said} /> : undefined}
-      actions={all.length > 0 && (
-        <>
-          <SegmentedControl<StateFilter> size="sm" aria-label="状态" value={view.state} onChange={v => change({ state: v })} options={STATES.map(s => ({ value: s, label: `${STATE_FILTER[s]} ${inState(all, s).length}` }))} />
-          {!wide && (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <Choice name="排序" value={sort.key} options={SORTS.map(k => ({ value: k, label: columnText(k, view.unit) }))} onChange={v => change({ sort: sortedBy(sort, v as SortKey) })} className="max-md:w-40" />
-              <Button size="icon" className="size-8 max-md:size-12" aria-label={sort.desc ? '现在从大到小，点一下反过来' : '现在从小到大，点一下反过来'} onClick={() => change({ sort: { ...sort, desc: !sort.desc } })}><Arrow /></Button>
-            </span>
-          )}
-        </>
-      )}
+      actions={beside && controls}
     >
+      {/* Beside the title they would leave it no room. */}
+      {!beside && controls && <div className="-mt-1 mb-3 flex flex-wrap items-center gap-2">{controls}</div>}
       {rows.length === 0 ? <Card className="px-4 py-3.5 text-[13px] text-ink-2" data-testid="usage-no-tasks"><Names text={said} /></Card> : (
         <Card className="overflow-hidden">
           {wide ? <Table rows={shown} max={max} view={view} nameOf={nameOf} change={change} /> : <ul className="divide-y divide-line" data-testid="usage-tasks">{shown.map(r => <Line key={r.task} row={r} max={max} view={view} nameOf={nameOf} />)}</ul>}
           {rows.length > first && (
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-full items-center justify-between border-t border-line px-4 text-[13px] text-ink-1 hover:bg-wash">
+            <button type="button" data-more aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-full items-center justify-between border-t border-line px-4 text-[13px] text-ink-1 hover:bg-wash">
               {open ? `只看前 ${first} 个` : `另有 ${rows.length - first} 个`}<Chevron aria-hidden className="size-4 text-ink-3" />
             </button>
           )}
@@ -65,6 +68,12 @@ export function Tasks({ tally, all, rows, view, nameOf, now, change }: Props) {
 const NUMBERS: readonly SortKey[] = ['agents', 'batches', 'hours'];
 const agentsText = ({ amount }: Row): string => shareText(amount.agents, amount.total) ?? '—';
 const batchText = ({ batches }: Row): string => (batches > 0 ? String(batches) : '—');
+
+/** That the figure is not all of it. */
+function Without({ row, nameOf }: { row: Row; nameOf: NameOf }) {
+  const text = withoutText(row.amount, nameOf);
+  return text ? <span className="block text-[12px] text-ink-2" data-of="without"><Names text={text} /></span> : null;
+}
 
 /** The whole line opens the task for a mouse; the link in it does for the keyboard. */
 function Table({ rows, max, view, nameOf, change }: { rows: Row[]; max: number } & Pick<Props, 'view' | 'nameOf' | 'change'>) {
@@ -99,7 +108,8 @@ function Table({ rows, max, view, nameOf, change }: { rows: Row[]; max: number }
             <td className={cell}><StandingMark standing={r.standing} /></td>
             <td className={cn(cell, 'text-[12px] text-ink-2')}>{r.accounts.map(a => <span key={a} className="block"><Names text={nameOf(a)} /></span>)}</td>
             <td className={cell}>
-              <span className="grid grid-cols-[minmax(0,1fr)_5.25rem] items-center gap-2" title={withoutText(r.amount, nameOf)}><SplitBar {...r.amount} max={max} /><b className="tabular whitespace-nowrap text-right font-semibold" data-of="amount">{amountText(r.amount, unit)}</b></span>
+              <span className="grid grid-cols-[minmax(0,1fr)_5.25rem] items-center gap-2"><SplitBar {...r.amount} max={max} /><b className="tabular whitespace-nowrap text-right font-semibold" data-of="amount">{amountText(r.amount, unit)}</b></span>
+              <Without row={r} nameOf={nameOf} />
             </td>
             <td className={cn(cell, 'tabular text-right')} data-of="agents">{agentsText(r)}</td><td className={cn(cell, 'tabular text-right')} data-of="batches">{batchText(r)}</td><td className={cn(cell, 'tabular text-right')} data-of="hours">{hoursText(r.active)}</td>
           </tr>
@@ -120,7 +130,7 @@ function Line({ row: r, max, view, nameOf }: { row: Row; max: number } & Pick<Pr
       <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-ink-2">
         <span className="inline-flex items-center gap-1.5 font-medium text-ink-1"><ProjectStripe project={r.project} className="h-3 self-center" />{projectLabel(r.project)}</span><span className="font-mono text-[11px]">{r.number}</span>
         <StandingMark standing={r.standing} /><span>子代理 <span data-of="agents">{agentsText(r)}</span></span>{r.batches > 0 && <span><span data-of="batches">{r.batches}</span> 批</span>}<span><span data-of="hours">{hoursText(r.active)}</span> 小时</span>
-        <span className="min-w-0"><Names text={r.accounts.map(nameOf).join('、')} whole /></span>
+        <span className="min-w-0"><Names text={r.accounts.map(nameOf).join('、')} whole /></span><Without row={r} nameOf={nameOf} />
       </p>
     </li>
   );

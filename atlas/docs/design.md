@@ -209,7 +209,7 @@ are in the header.
   `src/board/usage-chart.ts` the places of the columns, `src/views/usage/` draws them.
 - **What is counted how.** Money is whole ten-thousandths of a dollar until all is added. The report counts hours from a midnight in
   Los Angeles, and which day one is of is asked of the calendar: a day may have 23 or 25. A part of a week is an account's money by what a percent
-  of its week is worth, always with 约; an account for which that is not known is named and not in the sum. Until a project
+  of its week is worth, always with 约; an account for which that is not known is named and not in the sum, and where it leaves nothing of one kind of session there are no shares. Until a project
   opened its first session for a task, its tasks were done in its own session: that part is drawn pale and is in no share. A
   project without such a session, and the sessions that found one, have no such part.
 - **The charts** are drawn as SVG, without a library: a column a day for the sessions of the tasks and one for the projects',
@@ -222,10 +222,11 @@ are in the header.
   the browser's history, so that Back takes them back; an order is none.
 - **What is not known is said, and is never 0.** Without a report the page says which it is: none yet, a server of an older version,
   a report of a newer form, an expired login, or no answer. A report stays while a later reading fails, with a line that says so
-  and since when. A line also says when the report is an hour old, when the database of the usage stopped an hour or more before it, and when more than
+  and since when. A line also says when the last answer was a report an hour old, when the database of the usage stopped an hour or more before it, and when more than
   1 % of the money belongs to no task and no project; less stands in the foot. On a past day the page says that it has only what is now.
-- **On a phone** a task is a block of three lines, its order a choice, and the figures of one fill the screen; the two charts stand
-  one under the other from 8 days on.
+- **Where there is less room.** Below 1400 px a task is a block of a few lines and its order a choice. Below 900 px the figures of a
+  project or an account go under a name that leaves them no room. On a phone those of one task fill the screen, and the two charts stand
+  one under the other from 8 days on, as they do from 22 days on a desktop.
 
 Tests: `tests/shared/tally.test.ts` (the sums), `tests/site/usage-report.test.ts` (how a reading can end),
 `tests/site/usage-page.test.ts` (the address, the sentences, the places of the columns), all on the invented report of

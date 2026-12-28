@@ -26,7 +26,7 @@ const sessions = { ...topic, sessions: [], questions: [], accounts: topic.accoun
 
 type Answer = { status: number; body: string } | UsageReport;
 /** The page at `path`, with a server that gives `answer`, or whatever `serve` is given later. */
-async function open(page: Page, path = '/usage', answer: Answer = sample) {
+async function open(page: Page, path = '/usage', answer: Answer = sample, topics: object = { sessions }) {
   let now = answer;
   const asked: Request[] = [];
   await page.clock.setFixedTime(NOW);
@@ -36,7 +36,7 @@ async function open(page: Page, path = '/usage', answer: Answer = sample) {
     const tag = `W/"${now.at} ${now.others.cost}"`;
     return route.request().headers()['if-none-match'] === tag ? route.fulfill({ status: 304 }) : route.fulfill({ json: now, headers: { etag: tag } });
   });
-  await openWith(page, path, { events, topics: { sessions } });
+  await openWith(page, path, { events, topics });
   await quiet(page);
   return { asked, serve: (next: Answer) => { now = next; } };
 }
@@ -123,13 +123,18 @@ test('the filters stand in the address, and an address brings the same page back
   const read = async () => [await lead(page).textContent(), await page.locator('[data-tile]').allTextContents(), await page.locator('[data-share]').allTextContents(), await rows(page).allTextContents(), await page.getByLabel('账号', { exact: true }).inputValue()];
   const before = await read(), address = page.url();
   expect(before[3]).toHaveLength(2);
+  // The state and the order are no steps of the history: one back is before the unit.
+  await page.goBack();
+  await expect.poll(() => query(page)).toEqual({ time: 'd7', project: 'krepi', account: '2' });
+  await page.goForward();
+  await expect.poll(() => page.url()).toBe(address);
 
   await page.goto('about:blank');
   await page.goto(address);
   await quiet(page);
   expect(await read()).toEqual(before);
 
-  // One step back is one filter less: the state and the order are none.
+  // One step back is one filter less.
   await page.getByRole('button', { name: '清除' }).click();
   expect(query(page)).toEqual({ unit: 'week', state: 'open', sort: '-batches' });
   await page.goBack();
@@ -162,6 +167,7 @@ test('the charts of the days read out what their table has', async ({ page, isMo
   await expect(readout).toHaveCount(0);
 
   // The fourth of the eight columns of the other chart: a click takes the day, a tap reads it first.
+  await expect(table.locator('[data-of="before"]').filter({ hasText: '$' })).toHaveText(['$203', '$21', '$15', '$4.0']);
   const other = days.getByRole('slider', { name: /^项目会话每天的用量/ }), at = (await other.boundingBox())!;
   const place = { x: (at.width * 3.5) / 8, y: 80 };
   if (isMobile) {
@@ -242,12 +248,37 @@ test("a task's figures: the course by the hour, the next one, and the way back",
   await expect(panel(page)).toHaveCount(0);
   expect([new URL(page.url()).pathname, query(page)]).toEqual(['/usage', {}]);
   if (isMobile) await noSidewaysScroll(page);
+
+  // The seventh is not in a phone's list yet: closing it leads to what opens the rest.
+  if (!isMobile) return;
+  await page.locator('[data-open]').first().tap();
+  for (let i = 0; i < 6; i++) await panel(page).getByRole('button', { name: '下一个' }).tap();
+  await expect(panel(page)).toContainText('第 7 个，共 8 个');
+  await panel(page).getByRole('button', { name: '关闭' }).tap();
+  await expect(page.getByRole('button', { name: '另有 2 个' })).toBeFocused();
+});
+
+test('a long name of an account, and larger letters, leave every name its room, and a figure without an account says so', async ({ page, isMobile }) => {
+  const named = { ...sessions, accounts: sessions.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'over-the-hill' } : a)) };
+  await open(page, '/usage?unit=week', { ...sample, accounts: sample.accounts.map(a => (a.name === '账号 2' ? { ...a, perPercent: null } : a)) }, { sessions: named });
+  await expect(rows(page).first().locator('[data-of="without"]')).toHaveText('不含账号 2 · over-the-hill');
+  for (const by of ['按项目', '按账号']) for (const size of isMobile ? ['100%', '130%', '200%'] : ['100%']) {
+    await page.getByRole('radio', { name: by }).click();
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    // Neither cut off nor under its bar.
+    const cut = await page.evaluate(`[...document.querySelectorAll('[data-share]')].flatMap(row => {
+      const name = row.querySelector('[role="rowheader"]'), at = name.getBoundingClientRect(), bar = row.querySelector('[data-bar]').getBoundingClientRect();
+      return [...name.querySelectorAll('.truncate')].some(e => e.scrollWidth > e.clientWidth + 1) || (${isMobile} && bar.top < at.bottom) ? [name.textContent] : [];
+    })`);
+    expect(cut, `${by} ${size}`).toEqual([]);
+    await noSidewaysScroll(page);
+  }
 });
 
 test('more than a hundredth that belongs to nobody stands above all, and what stood still says since when', async ({ page }) => {
   await open(page, '/usage', { ...stray, at: '2026-12-28T14:40:00Z', readAt: '2026-12-28T13:10:00Z' });
   await expect(page.getByTestId('usage-notes').locator('p')).toHaveText([
-    '数停在 12-28 06:40：Mac 上的采集程序从那以后没有再传来。', '用量的库停在 12-28 05:10：那以后的用量不在里面。', '没有对上任务或项目的有 $18，占全部的 1.2%，超过了 1%，不在下面的数里。',
+    '数停在 12-28 06:40：Mac 上的采集程序从那以后没有再传来。', '用量的库停在 12-28 05:10：那以后的用量不在里面。', '没有对上任务或项目的有 $18，占全部的 1.2%，不在下面的数里。',
   ]);
 });
 

@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
 import { cellsOf, daysOf, pick, tallyOf, totalsOf, type UsageReport } from '../../shared/usage/tally.ts';
-import { barOf, capsOf, cellAt, dayLabels, hourLabels, middleOf, ticksOf, tickText, type Frame } from '../../src/board/usage-chart.ts';
+import { widthOf } from '../../src/board/quota-lanes.ts';
+import { barOf, capsOf, cellAt, dayLabels, hourLabels, middleOf, ticksOf, tickText, type Frame, type Label } from '../../src/board/usage-chart.ts';
 import {
-  amountText, daysNote, dayText, factsOf, footOf, inState, kindText, leadText, missingOf, modelText, namesOf, notesOf, nothingText, projectsOf, rangesOf, readDay, rowsOf, shareText, sortedBy, tableNotes, tableText, tilesOf, valueText, viewOf, weeksText, withView,
+  amountText, daysNote, dayText, factsOf, footOf, inState, kindText, leadText, missingOf, modelText, namesOf, notesOf, nothingText, projectsOf, rangesOf, readDay, rowsOf, sessionLines, shareText, sortedBy, tableNotes, tableText, taskDetail, tilesOf, tokenRows, tokensText, valueText, viewOf, weeksText, withView,
   type Row, type Standing, type View,
 } from '../../src/board/usage-page.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
@@ -91,6 +92,16 @@ describe('what is said of all of it', () => {
     expect(page('', none).tiles[0]).toMatchObject({ value: '$1,428', note: '占周额度多少没有读数' });
     expect(footOf(none, nameOf).find(l => l.word === '占周额度')!.text).toBe('要照每个账号每用掉 1% 折合多少金额换算，现在没有折合的数，说不出来。');
   });
+  it('has no shares where it cannot say how much one of the two kinds used', () => {
+    const task = (account: string) => session({ project: 'kyklo', task: 'kyklo/0.1/F00/T00', account, hours: [[30, 1, 1]] }), lead = (account: string, hour = 40) => session({ project: 'kyklo', account, hours: [[hour, 1, 1]] });
+    const said = (...of: Parameters<typeof reportOf>[0]) => { const { lead: text, tiles } = page('unit=week', tallyOf(reportOf(of))); return [text, tiles[1].note, tiles[2].note]; };
+    expect(said(task('账号 3'), lead('账号 1'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。任务会话没有读数。不含账号 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
+    expect(said(task('账号 1'), lead('账号 3'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。项目会话没有读数。不含账号 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
+    // The project's session before its first task is known, the one after it is not.
+    expect(said(task('账号 1'), lead('账号 2', 3), lead('账号 3'))[0]).toContain('。项目会话后来的一段没有读数；kyklo 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开。');
+    const free = session({ project: 'kyklo', task: 'kyklo/0.1/F00/T00', hours: [[30, 0, 0]] });
+    expect(page('', tallyOf(reportOf([free, lead('账号 1')]))).lead).toBe('从 12-21 起一共 $2.0。任务会话没有折算。');
+  });
   it('says of what has no price that it was not converted', () => {
     const free = tallyOf(reportOf([session({ project: 'krepi', hours: [[2, 0, 0]], requests: [4, 0] })]));
     expect([page('', free).lead, page('', free).tiles[0].value]).toEqual(['从 12-21 起有用量，但没有折算：用到的模型没有价。', '没有折算']);
@@ -144,8 +155,9 @@ describe('what stands still, and what does not come', () => {
   const at = (more: Partial<UsageReport>) => tallyOf({ ...sample, ...more }), ok = { read: 'ok', at: NOW } as const;
   it('is said once an hour has gone by', () => {
     expect(notesOf(ok, tally, NOW)).toEqual([]);
-    expect(notesOf(ok, tally, Date.parse(sample.at) + HOUR - 1)).toEqual([]);
-    expect(notesOf(ok, tally, Date.parse(sample.at) + HOUR)).toEqual(['数停在 12-28 08:05：Mac 上的采集程序从那以后没有再传来。']);
+    const read = (later: number) => notesOf({ read: 'ok', at: Date.parse(sample.at) + later }, tally, Date.parse(sample.at) + later);
+    expect(read(HOUR - 1)).toEqual([]);
+    expect(read(HOUR)).toEqual(['数停在 12-28 08:05：Mac 上的采集程序从那以后没有再传来。']);
     expect(notesOf(ok, at({ readAt: '2026-12-28T15:05:00Z' }), NOW)).toEqual(['用量的库停在 12-28 07:05：那以后的用量不在里面。']);
     expect(notesOf(ok, at({ readAt: '2026-12-28T15:05:01Z' }), NOW)).toEqual([]);
     expect(notesOf(ok, at({ readAt: null }), NOW)).toEqual(['说不出用量的库读到什么时候，最近的用量可能不在里面。']);
@@ -156,6 +168,12 @@ describe('what stands still, and what does not come', () => {
     expect(new Set(said.flat()).size).toBe(5);
     expect(said.at(-1)).toEqual(['现在读不到新的一份，下面是 12-28 08:12 读到的一份。']);
   });
+  it('does not blame the Mac for what this page could not read', () => {
+    for (const read of ['login', 'failed'] as const) expect(notesOf({ read, at: NOW }, tally, NOW + 3 * HOUR)).toHaveLength(1);
+    // Nor in the moment in which a page that was away for hours asks again.
+    expect(notesOf(ok, tally, NOW + 3 * HOUR)).toEqual([]);
+    expect(notesOf({ read: 'failed', at: Date.parse(sample.at) + HOUR }, tally, NOW + 3 * HOUR)).toHaveLength(2);
+  });
   it('is said of a page without a report, each in its own words', () => {
     const said = (['login', 'empty', 'absent', 'newer', 'failed'] as const).map(read => missingOf({ read })!);
     expect(said.map(m => [m.title, m.way])).toEqual([['登录过期了', 'login'], ['还没有收到用量', undefined], ['网站的服务还是旧的一版', undefined], ['网站要更新', 'reload'], ['现在读不到用量', 'again']]);
@@ -164,18 +182,27 @@ describe('what stands still, and what does not come', () => {
   it('is said above the figures of more than a hundredth that belongs to nobody, and in the foot of less', () => {
     const foot = (of: UsageReport) => footOf(tallyOf(of), nameOf).find(l => l.word === '没有对上的')!.text;
     expect([notesOf(ok, tally, NOW), foot(sample)]).toEqual([[], '3 个会话没有对上任务或项目，一共 $11，不在上面任何一个数里。另有 1 个会话的标题认不出，共 $31，是照对照表认的，已经算在里面。']);
-    expect(notesOf(ok, tallyOf(stray), NOW)).toEqual(['没有对上任务或项目的有 $18，占全部的 1.2%，超过了 1%，不在下面的数里。']);
+    expect(notesOf(ok, tallyOf(stray), NOW)).toEqual(['没有对上任务或项目的有 $18，占全部的 1.2%，不在下面的数里。']);
+    expect(notesOf(ok, tallyOf({ ...sample, others: { sessions: 5, cost: 150_000 } }), NOW)).toEqual(['没有对上任务或项目的有 $15，刚过全部的 1%，不在下面的数里。']);
     expect(foot({ ...sample, others: { sessions: 0, cost: 0 }, sessions: sample.sessions.filter(s => !s.listed) })).toBe('会话都对上了任务或项目。');
   });
 });
 
 it('says in the foot where each price is from, and of Haiku 5.5 only where it was used', () => {
   const foot = (more: Partial<UsageReport> = {}) => Object.fromEntries(footOf(tallyOf({ ...sample, ...more }), nameOf).map(l => [l.word, l.text]));
-  expect(foot()['金额']).toBe('照官方 API 价折算，不是实付的钱。Haiku 5.5、Opus 5.6 照官方价目。Sonnet 5 照用量看板的价。别的模型没有价，7 次请求没有折算。Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算。');
-  expect(foot({ models: [{ model: 'claude-opus-5-6', price: 'official', requests: 1 }] })['金额']).toBe('照官方 API 价折算，不是实付的钱。Opus 5.6 照官方价目。');
+  expect(foot()['金额']).toBe('照官方 API 价折算，不是实付的钱。Haiku 5.5、Opus 5.6 照官方价目。Sonnet 5 照用量看板的价。别的模型没有价，7 次请求没有折算。各数各自取整，加起来可能差一点。Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算。');
+  expect(foot({ models: [{ model: 'claude-opus-5-6', price: 'official', requests: 1 }] })['金额']).toBe('照官方 API 价折算，不是实付的钱。Opus 5.6 照官方价目。各数各自取整，加起来可能差一点。');
   expect(foot()['占周额度']).toBe('照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。账号 3 · gamma 没有折合的数，不算在内。');
   expect(foot()['时间']).toBe('从 12-21 00:00 起，读到 12-28 08:03，12-28 08:05 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。');
   expect([foot().Antigravity, foot({ antigravity: null }).Antigravity]).toEqual(['它的用量不在这里：同一段时间有 125 万输出 token，分不出是哪个项目的。', '它的用量不在这里，这段时间也没有读到。']);
+});
+
+it('has the kinds of token of a task with what each cost, and says which session was told by the list', () => {
+  const kinds = session({ project: 'kosmo', task: 'kosmo/0.1/F00/T00', listed: true, work: 'proof', hours: [[3, 1, 1]], tokens: [[10, 2_000, 30_000, 400_000], [5, 0, 0, 0]], cost: [[100, 40_000, 150_000, 8_000], [100, 0, 0, 0]] });
+  const of = tallyOf(reportOf([kinds])), detail = taskDetail(of, 'kosmo/0.1/F00/T00')!;
+  expect(tokenRows(detail).map(r => [r.word, r.tokens, r.cost, r.share])).toEqual([['输出', '2,000', '$4.0', '20%'], ['缓存写入', '3.0 万', '$15', '76%'], ['缓存读取', '40 万', '$0.8', '4%'], ['输入', '15', '不到 $0.1', '不到 1%']]);
+  expect(tokensText(detail)).toBe('数量最多的是缓存读取，最花钱的是缓存写入。');
+  expect(sessionLines(of, detail, 'cost', nameOf)).toMatchObject([{ name: '第 1 个', note: '证明；标题认不出，照对照表认的', account: '账号 1' }]);
 });
 
 it('says of a task without a session that none was found, or that it was closed before all this', () => {
@@ -191,6 +218,12 @@ it('takes the short names of the accounts from the topic of the sessions, where 
   expect(namesOf(columnsLive({ topics: { sessions: named } }))('账号 2')).toBe('账号 2 · north-2');
   expect([namesOf(columnsLive({ topics: {} }))('账号 2'), namesOf(columnsLive({ topics: { sessions: { state: 'unknown' } } }))('账号 2')]).toEqual(['账号 2', '账号 2']);
 });
+
+/** How near two of the labels come to each other. */
+function closest(labels: readonly Label[]): number {
+  const boxes = labels.map(l => { const w = widthOf(l.text), from = l.x - (l.at === 'end' ? w : l.at === 'middle' ? w / 2 : 0); return [from, from + w]; });
+  return Math.min(Infinity, ...boxes.slice(1).map(([from], i) => from - boxes[i][1]));
+}
 
 describe('the columns', () => {
   const f: Frame = { width: 240, left: 40, top: 20, high: 100, cells: 5, max: 200 };
@@ -219,6 +252,10 @@ describe('the columns', () => {
     expect(dayLabels({ ...f, cells: 3 }, ['2026-12-26', '2026-12-27', '2026-12-28']).map(l => l.text)).toEqual(['12-26', '12-27', '12-28']);
     const few = dayLabels({ ...f, cells: 40 }, days);
     expect([few.length, few.at(-1)]).toEqual([5, { x: 240, text: '12-39', at: 'end' }]);
+    for (const width of [150, 240, 330, 540]) for (let n = 1; n <= 61; n++) {
+      const g = { ...f, width, cells: n }, labels = dayLabels(g, Array.from({ length: n }, (_, i) => `2026-12-${10 + i}`));
+      expect(closest(labels), `${n} days on ${width} px`).toBeGreaterThan(6);
+    }
   });
   it('have the hours or the days they are of', () => {
     const cells = (from: number, to: number) => cellsOf(tally, [from, to].map(hour => ({ hour }) as never), 'hour'), clock = (hour: number) => `${String(hour % 24).padStart(2, '0')}:00`;
@@ -226,6 +263,9 @@ describe('the columns', () => {
     expect([short.labels.map(l => l.text), short.lines.length]).toEqual([['12-23', '21:00', '12-24', '03:00'], 1]);
     const more = hourLabels({ ...f, width: 540, cells: 36 }, cells(h(24, 8), h(25, 19)), clock); // not quite 14 px an hour
     expect([more.labels.map(l => l.text), more.lines.length]).toEqual([['12-24', '12:00', '18:00', '12-25', '06:00', '12:00', '18:00'], 1]);
+    for (const width of [240, 330, 540]) for (let n = 1; n <= 120; n += 7) for (const begins of [0, 5, 23]) {
+      expect(closest(hourLabels({ ...f, width, cells: n }, cells(begins, begins + n - 1), clock).labels), `${n} hours from ${begins} on ${width} px`).toBeGreaterThan(6);
+    }
     const half = hourLabels({ ...f, width: 300, cells: 60 }, cells(h(24, 0), h(26, 11)), clock);
     expect(half.labels.map(l => l.text)).toEqual(['12-24', '12:00', '12-25', '12:00', '12-26']);
     const long = hourLabels({ ...f, cells: 60 }, cells(h(23, 20), h(26, 7)), clock);

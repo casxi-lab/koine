@@ -169,13 +169,14 @@ const several = (projects: readonly string[]): string => (projects.length > 3 ? 
 
 /** What there is to say of all that is chosen: how much, by which kind of session, the day and the project with the most. */
 export function leadText(tally: Tally, view: View, totals: Totals, days: readonly Day[], nameOf: NameOf, now: number): string {
-  const { unit } = view, { all, leads, before, mixed, share } = totals, of = led(`${whose(view, nameOf)}${rangeText(tally, view.range, now)}`);
+  const { unit } = view, { all, tasks, leads, before, mixed, mute, share } = totals, of = led(`${whose(view, nameOf)}${rangeText(tally, view.range, now)}`);
   if (!all) return `${of}没有用量。`;
   if (all.total === 0 && unit !== 'output') {
     return all.unread.length > 0 ? `${of}有用量，说不出占周额度多少：${all.unread.map(nameOf).join('、')} 没有折合的数。` : `${of}有用量，但没有折算：用到的模型没有价。`;
   }
   const said = [unit === 'week' ? `${of}一共${weeksText(all.total)}` : `${of}一共 ${valueText(all.total, unit)}${unit === 'output' ? '输出 token' : ''}`];
-  const kinds = !share ? '都是项目会话' : share === 1 ? '都是任务会话' : `任务会话${takes(share, 1)}，项目会话${takes(1 - share, 1)}`;
+  const kinds = mute.length > 0 ? mute.map(k => (k === 'tasks' ? `任务会话${amountText(tasks, unit)}` : `项目会话${leads!.total > 0 ? '后来的一段没有读数' : amountText(leads, unit)}`)).join('，')
+    : !share ? '都是项目会话' : share === 1 ? '都是任务会话' : `任务会话${takes(share, 1)}，项目会话${takes(1 - share, 1)}`;
   if (!leads || !before || before.total === 0) said.push(kinds);
   else {
     const early = `${several(mixed)}${MIXED}，两种分不开`;
@@ -239,14 +240,20 @@ export function daysNote(tally: Tally, { range }: View, days: readonly Day[]): s
 /** What a column of a chart, or a row of its table, says. */
 export interface Line { key: string; label: string; value: string; project?: string; tone?: 'main' | 'agents' }
 export interface Reading { title: string; lines: Line[] }
+export const EARLY = '其中还没有任务会话时';
+/** What of one kind of session on a day was used while its project had none for a task yet; undefined where nothing was. */
+export function earlyText(day: Day, kind: Kind, unit: Unit): string | undefined {
+  const early = day[kind].reduce((n, p) => n + p.before, 0);
+  return early > 0 ? valueText(early, unit) : undefined;
+}
 export function readDay(tally: Tally, day: Day, kind: Kind, unit: Unit): Reading {
-  const parts = day[kind], early = parts.reduce((n, p) => n + p.before, 0), word = KINDS.find(([k]) => k === kind)![1];
+  const parts = day[kind], early = earlyText(day, kind, unit), word = KINDS.find(([k]) => k === kind)![1];
   return {
     title: `${day.day.slice(5)}，${word}${day.day === tally.days.at(-1) ? `，到 ${clock(tally.report.at)} 为止` : ''}`,
     lines: [
       { key: 'all', label: '合计', value: kindText([day], kind, unit) },
       ...parts.map((p): Line => ({ key: p.project, label: projectText(p.project), value: amountText(p.amount, unit), project: p.project })),
-      ...(early > 0 ? [{ key: 'before', label: '其中还没有任务会话时', value: valueText(early, unit) }] : []),
+      ...(early ? [{ key: 'before', label: EARLY, value: early }] : []),
     ],
   };
 }
@@ -423,13 +430,14 @@ const FAILED: Readonly<Partial<Record<UsageState['read'], string>>> = {
 
 /** What stands above the figures: that they are of an earlier time, and that much of the usage is in none of them. */
 export function notesOf({ read, at }: Pick<UsageState, 'read' | 'at'>, tally: Tally, now: number): string[] {
-  const { report } = tally, made = Date.parse(report.at), stray = strayOf(tally);
+  // What has not come since then can only be told from the last answer there was, not from the time it is now.
+  const { report } = tally, made = Date.parse(report.at), asked = at ?? now, stray = strayOf(tally), part = stray.share * 100;
   return [
     ...(FAILED[read] ? [`${FAILED[read]}，下面是${at === undefined ? '以前' : ` ${time(at)} `}读到的一份。`] : []),
-    ...(now - made >= HOUR ? [`数停在 ${time(report.at)}：Mac 上的采集程序从那以后没有再传来。`] : []),
+    ...(asked - made >= HOUR ? [`数停在 ${time(report.at)}：Mac 上的采集程序从那以后没有再传来。`] : []),
     ...(report.readAt === null ? ['说不出用量的库读到什么时候，最近的用量可能不在里面。']
       : made - Date.parse(report.readAt) >= HOUR ? [`用量的库停在 ${time(report.readAt)}：那以后的用量不在里面。`] : []),
-    ...(stray.much ? [`没有对上任务或项目的有 ${valueText(stray.cost, 'cost')}，占全部的 ${(stray.share * 100).toFixed(1)}%，超过了 1%，不在下面的数里。`] : []),
+    ...(stray.much ? [`没有对上任务或项目的有 ${valueText(stray.cost, 'cost')}，${part < 1.05 ? '刚过全部的 1%' : `占全部的 ${part.toFixed(1)}%`}，不在下面的数里。`] : []),
   ];
 }
 /** What was read, under the title. */
@@ -455,6 +463,7 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
       text: [
         '照官方 API 价折算，不是实付的钱',
         official.length > 0 && `${names(official)} 照官方价目`, library.length > 0 && `${names(library)} 照用量看板的价`, free > 0 && `${led(names(none))}没有价，${whole(free)} 次请求没有折算`,
+        '各数各自取整，加起来可能差一点',
         report.models.some(m => /^claude-haiku-5-5\b/.test(m.model)) && 'Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算',
       ].filter(Boolean).join('。') + '。',
     },

@@ -478,6 +478,12 @@ class Steps(Case):
         self.assertEqual((held, lock.exists()), ([True], False))
         self.assertLess(time.monotonic() - begun, 18)
 
+    def test_the_last_batch_there_can_be(self):
+        mac = self.with_history()
+        mac.export(NOON, opened(NOON - 8000, 99), phase(NOON - 7000, "review", 99))
+        mac.ask(TASK, NOON - 60)
+        self.assertEqual([step[:2] for step in mac.report()["sessions"][0]["steps"]], [[99, "review"]])
+
     def test_a_ledger_that_cannot_be_read(self):
         """No branch, no clone at all, a file of another shape or a batch or a phase of another ledger: the rest is reported all the same."""
         without = self.mac()

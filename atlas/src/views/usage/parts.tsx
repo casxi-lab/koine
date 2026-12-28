@@ -35,9 +35,9 @@ export function Choice({ name, value, options, onChange, set, className }: {
 }
 
 /** As wide as `max` allows; the main session first. The figures stand beside it. */
-export function SplitBar({ main, agents, max, className }: { main: number; agents: number; max: number; className?: string }) {
+export function SplitBar({ main, agents, max }: { main: number; agents: number; max: number }) {
   const part = (v: number, color: string) => v > 0 && <i className="h-full last:rounded-r-[3px]" style={{ width: `${(v / max) * 100}%`, background: color }} />;
-  return <span aria-hidden className={cn('flex h-2 min-w-0 gap-px', className)}>{max > 0 && <>{part(main, MAIN)}{part(agents, AGENTS)}</>}</span>;
+  return <span aria-hidden className="flex h-2 min-w-0 gap-px">{max > 0 && <>{part(main, MAIN)}{part(agents, AGENTS)}</>}</span>;
 }
 export const SplitKey = ({ className }: { className?: string }) => (
   <span className={cn('inline-flex items-center gap-2.5 text-[11px] font-normal text-ink-2', className)}>

@@ -4,14 +4,14 @@
 import { useState } from 'react';
 import { daysOf, pick, sharesOf, totalsOf, type Day, type Entry, type Tally } from '@shared/usage/tally';
 import { dayLabels } from '@/board/usage-chart';
-import { accountsOf, amountText, daysNote, KINDS, kindText, kindTotal, leadText, projectsOf, projectText, readDay, tilesOf, UNIT, type Kind, type NameOf, type View } from '@/board/usage-page';
+import { accountsOf, amountText, daysNote, EARLY, earlyText, KINDS, kindText, kindTotal, leadText, projectsOf, projectText, readDay, tilesOf, UNIT, type Kind, type NameOf, type View } from '@/board/usage-page';
 import { Names } from '@/components/Names';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/cn';
-import { useIsDesktop } from '@/lib/media';
+import { useIsDesktop, useMediaQuery } from '@/lib/media';
 import { projectColor } from '@/lib/tokens';
 import { CELL, HEAD, NumbersButton, Said, Tiles } from './parts';
 import { paleOf, Plot, Readout, type Cursor } from './Plot';
@@ -78,14 +78,15 @@ function Days({ tally, view, days, change }: Props & { days: Day[] }) {
 /** What the charts read out, all of it: a table, and on a phone a line for each day and kind of session. */
 function DayNumbers({ tally, days, unit, phone }: { tally: Tally; days: Day[]; unit: View['unit']; phone: boolean }) {
   const used = projectsOf(tally).filter(p => days.some(d => KINDS.some(([k]) => d[k].some(x => x.project === p))));
-  const rows = days.flatMap(d => KINDS.map(([kind, word]) => ({ d, kind, word, key: `${d.day} ${kind}`, sum: kindText([d], kind, unit) })));
+  const rows = days.flatMap(d => KINDS.map(([kind, word]) => ({ d, kind, word, key: `${d.day} ${kind}`, sum: kindText([d], kind, unit), early: earlyText(d, kind, unit) })));
+  const mixed = rows.some(r => r.early);
   if (phone) {
     return (
       <ul className="mt-1 divide-y divide-line text-[12px]" data-testid="usage-day-numbers">
-        {rows.map(({ d, kind, word, key, sum }) => (
+        {rows.map(({ d, kind, word, key, sum, early }) => (
           <li key={key} className="grid gap-0.5 py-2" data-row={key}>
             <p className="flex justify-between gap-3 text-[13px] text-ink-1"><span>{d.day.slice(5)} {word}</span><b className="tabular font-semibold" data-of="all">{sum}</b></p>
-            {d[kind].length > 0 && <p className="flex flex-wrap gap-x-3 text-ink-2">{d[kind].map(p => <span key={p.project}>{projectText(p.project)} <span className="tabular" data-of={p.project}>{amountText(p.amount, unit)}</span></span>)}</p>}
+            {d[kind].length > 0 && <p className="flex flex-wrap gap-x-3 text-ink-2">{d[kind].map(p => <span key={p.project}>{projectText(p.project)} <span className="tabular" data-of={p.project}>{amountText(p.amount, unit)}</span></span>)}{early && <span>{EARLY} <span className="tabular" data-of="before">{early}</span></span>}</p>}
           </li>
         ))}
       </ul>
@@ -95,9 +96,9 @@ function DayNumbers({ tally, days, unit, phone }: { tally: Tally; days: Day[]; u
     <div tabIndex={0} role="region" aria-label="每天的数字" className="scrollbar-thin mt-1 max-h-96 overflow-auto rounded-lg border border-line">
       <table className="w-full border-separate border-spacing-0 text-[12px]" data-testid="usage-day-numbers">
         <caption className="sr-only">每天每个项目的{UNIT[unit].column}</caption>
-        <thead><tr>{['日期', '哪种会话', '合计', ...used.map(projectText)].map((h, i) => <th key={h} scope="col" className={cn(HEAD, 'sticky top-0 bg-wash whitespace-nowrap', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
+        <thead><tr>{['日期', '哪种会话', '合计', ...used.map(projectText), ...(mixed ? [EARLY] : [])].map((h, i) => <th key={h} scope="col" className={cn(HEAD, 'sticky top-0 bg-wash whitespace-nowrap', i > 1 && 'text-right')}>{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map(({ d, kind, word, key, sum }) => (
+          {rows.map(({ d, kind, word, key, sum, early }) => (
             <tr key={key} data-row={key}>
               <th scope="row" className={cn(CELL, 'text-left font-normal text-ink-2')}>{d.day.slice(5)}</th><td className={cn(CELL, 'text-ink-2')}>{word}</td>
               <td className={cn(CELL, 'tabular text-right font-semibold')} data-of="all">{sum}</td>
@@ -105,6 +106,7 @@ function DayNumbers({ tally, days, unit, phone }: { tally: Tally; days: Day[]; u
                 const part = d[kind].find(x => x.project === p);
                 return <td key={p} className={cn(CELL, 'tabular text-right', !part && 'text-ink-3')} data-of={p}>{part ? amountText(part.amount, unit) : '—'}</td>;
               })}
+              {mixed && <td className={cn(CELL, 'tabular text-right', !early && 'text-ink-3')} data-of="before">{early ?? '—'}</td>}
             </tr>
           ))}
         </tbody>
@@ -116,13 +118,15 @@ function DayNumbers({ tally, days, unit, phone }: { tally: Tally; days: Day[]; u
 // --- by project or by account -------------------------------------------------------------------
 
 function Shares({ tally, view, nameOf, change }: Props) {
-  const { by, unit } = view, project = by === 'project', word = project ? '项目' : '账号', phone = !useIsDesktop(), chosen = view[by];
+  const { by, unit } = view, project = by === 'project', word = project ? '项目' : '账号', narrow = !useMediaQuery('(min-width: 900px)'), chosen = view[by];
   // The others stay in sight, beside the one that is chosen.
   const entries = pick(tally, { range: view.range, ...(project ? { account: view.account } : { project: view.project }) }), known = new Set(tally.report.sessions.map(s => s[by]));
   const rows = sharesOf(tally, entries, unit, by, (project ? projectsOf : accountsOf)(tally).filter(k => known.has(k))).sort((a, b) => (b.all?.total ?? 0) - (a.all?.total ?? 0));
   const only = (key: string | undefined) => change(project ? { project: key } : { account: key });
   const max = Math.max(...rows.map(r => r.all?.total ?? 0)), figure = 'tabular text-right';
-  const grid = cn('grid items-center gap-x-2', phone ? 'grid-cols-[minmax(0,1fr)_4.75rem_4.75rem_4.75rem]' : project ? 'grid-cols-[5.5rem_minmax(0,1fr)_5.25rem_5.25rem_5.25rem]' : 'grid-cols-[8.5rem_minmax(0,1fr)_5.25rem_5.25rem_5.25rem]');
+  // Where it is narrow the figures go under a name that leaves them no room, and the bar under both.
+  const row = cn('gap-x-2', narrow ? 'flex flex-wrap items-center' : cn('grid items-center', project ? 'grid-cols-[5.5rem_minmax(0,1fr)_5.25rem_5.25rem_5.25rem]' : 'grid-cols-[8.5rem_minmax(0,1fr)_5.25rem_5.25rem_5.25rem]'));
+  const figures = narrow ? 'ml-auto grid min-w-0 grid-cols-[repeat(3,minmax(0,4.75rem))] gap-x-2' : 'contents';
   return (
     <div className="min-w-0" data-testid="usage-shares">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -130,23 +134,25 @@ function Shares({ tally, view, nameOf, change }: Props) {
         <SegmentedControl size="sm" aria-label="按项目还是按账号" value={by} onChange={v => change({ by: v })} options={[{ value: 'project', label: '按项目' }, { value: 'account', label: '按账号' }]} />
       </div>
       <div role="table" aria-label={`各${word}的${UNIT[unit].column}`} className="mt-2 text-[13px]">
-        <div role="row" className={cn(grid, 'py-1 text-[12px] font-medium text-ink-3')}>
-          <span role="columnheader">{word}</span>{!phone && <span />}{['合计', '任务会话', '项目会话'].map(h => <span key={h} role="columnheader" className="text-right">{h}</span>)}
+        <div role="row" className={cn(row, 'py-1 text-[12px] font-medium text-ink-3')}>
+          <span role="columnheader">{word}</span>{!narrow && <span />}<span className={figures}>{['合计', '任务会话', '项目会话'].map(h => <span key={h} role="columnheader" className="text-right">{h}</span>)}</span>
         </div>
         {rows.map(({ key, all, tasks, leads }) => {
           const on = chosen === key, width = `${((all?.total ?? 0) / (max || 1)) * 100}%`;
-          const bar = <i aria-hidden className={cn('block h-2 rounded-r-[3px]', phone && 'absolute bottom-1 left-0 h-1', chosen && !on && 'opacity-40')} style={{ width, background: project ? projectColor(key) : 'var(--ink-2)' }} />;
+          const bar = <i aria-hidden data-bar className={cn('block rounded-r-[3px]', narrow ? 'h-1' : 'h-2', chosen && !on && 'opacity-40')} style={{ width, background: project ? projectColor(key) : 'var(--ink-2)' }} />;
           return (
-            <div key={key} role="row" data-share={key} className={cn(grid, 'relative h-9 rounded-md hover:bg-wash md:pointer-coarse:h-11 max-md:h-12 max-md:pb-2', on && 'bg-wash-strong')}>
+            <div key={key} role="row" data-share={key} className={cn(row, 'relative rounded-md hover:bg-wash', narrow ? 'min-h-12 gap-y-1 py-1.5' : 'min-h-9 pointer-coarse:min-h-11', on && 'bg-wash-strong')}>
               <span role="rowheader" className="min-w-0 font-medium text-ink-1">
                 <button type="button" aria-pressed={on} onClick={() => only(on ? undefined : key)} className="flex w-full min-w-0 items-center gap-1.5 text-left leading-4 after:absolute after:inset-0 after:content-['']">
                   {project ? <><ProjectStripe project={key} className="h-3.5 self-center" /><span className="truncate">{projectText(key)}</span></> : <span className="min-w-0"><Names text={nameOf(key)} /></span>}
                 </button>
-                {phone && bar}
               </span>
-              {!phone && <span>{bar}</span>}
-              <b role="cell" className={cn(figure, 'font-semibold')} data-of="all">{amountText(all, unit)}</b>
-              <span role="cell" className={cn(figure, 'text-ink-2')} data-of="tasks">{amountText(tasks, unit)}</span><span role="cell" className={cn(figure, 'text-ink-2')} data-of="leads">{amountText(leads, unit)}</span>
+              {!narrow && <span>{bar}</span>}
+              <span className={figures}>
+                <b role="cell" className={cn(figure, 'font-semibold')} data-of="all">{amountText(all, unit)}</b>
+                <span role="cell" className={cn(figure, 'text-ink-2')} data-of="tasks">{amountText(tasks, unit)}</span><span role="cell" className={cn(figure, 'text-ink-2')} data-of="leads">{amountText(leads, unit)}</span>
+              </span>
+              {narrow && <span className="basis-full">{bar}</span>}
             </div>
           );
         })}

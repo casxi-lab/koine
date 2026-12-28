@@ -201,7 +201,9 @@ export interface Totals {
   leads?: Amount;
   before?: Amount;
   mixed: string[];
-  /** The tasks' part of what can be told apart, 0 to 1; undefined where nothing can. */
+  /** The kinds of which something was used, but how much of the unit cannot be said: of the projects' own sessions, what was not `before`. */
+  mute: ('tasks' | 'leads')[];
+  /** The tasks' part of what can be told apart, 0 to 1; undefined where nothing can, or where one of the two is mute. */
   share?: number;
   /** How many tasks, and how many sessions of how many projects. */
   count: { tasks: number; sessions: number; projects: number };
@@ -210,10 +212,11 @@ export function totalsOf(tally: Tally, entries: readonly Entry[], unit: Unit): T
   const of = (test: (e: Entry) => boolean) => amountOf(tally, sumOf(entries.filter(test)), unit);
   const own = entries.filter(e => !isTask(e)), early = own.filter(e => e.before);
   const tasks = of(isTask), leads = of(e => !isTask(e)), before = of(e => e.before);
-  const later = amountOf(tally, sumOf(own.filter(e => !e.before)), unit)?.total ?? 0, apart = (tasks?.total ?? 0) + later;
+  const later = of(e => !isTask(e) && !e.before), apart = (tasks?.total ?? 0) + (later?.total ?? 0);
+  const mute = ([['tasks', tasks], ['leads', later]] as const).flatMap(([kind, a]) => (unit !== 'output' && a?.total === 0 ? [kind] : []));
   return {
-    all: of(() => true), tasks, leads, before, mixed: [...new Set(early.map(e => e.session.project))],
-    ...(apart > 0 ? { share: (tasks?.total ?? 0) / apart } : {}),
+    all: of(() => true), tasks, leads, before, mixed: [...new Set(early.map(e => e.session.project))], mute,
+    ...(apart > 0 && mute.length === 0 ? { share: (tasks?.total ?? 0) / apart } : {}),
     count: { tasks: new Set(entries.flatMap(e => e.session.task ?? [])).size, sessions: new Set(own.map(e => e.session)).size, projects: new Set(own.map(e => e.session.project)).size },
   };
 }
