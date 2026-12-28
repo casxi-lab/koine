@@ -2,7 +2,7 @@
 
 import {
   Activity, FileText, Gauge, GitPullRequest, LayoutDashboard, Lightbulb, ListChecks, MessageCircleQuestionMark, Network,
-  Route, Scale, ShieldAlert, SquareKanban, type LucideIcon,
+  Route, Scale, ShieldAlert, Signature, SquareKanban, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -28,6 +28,7 @@ export const NAV: NavItem[] = [
   { to: '/docs', label: '文档', icon: FileText, group: 'lists' },
   { to: '/prs', label: 'PR', icon: GitPullRequest, group: 'lists' },
   { to: '/sessions', label: '会话与用量', icon: Gauge, group: 'meta' },
+  { to: '/commands', label: '命令', icon: Signature, group: 'meta' },
   { to: '/quality', label: '数据质量', icon: ShieldAlert, group: 'meta' },
 ];
 

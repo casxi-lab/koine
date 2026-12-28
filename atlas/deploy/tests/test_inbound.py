@@ -1548,6 +1548,16 @@ class Strangers(InboundCase):
         s.call(s.hooks, "POST", "/github", b"x")
         self.assertEqual(s.logs[2:], [f"{line} (and 5 more since the last such line)"])
 
+    def test_the_log_remembers_no_line_for_longer_than_it_is_to_be_left_out(self):
+        logs, clock = [], Clock()
+        quiet = I.Quiet(logs.append, clock)
+        for n in range(500):  # as those of the owner's commands, each with its number
+            quiet(f"cmd-{n} is here")
+            quiet("the same")
+            clock.t += 1
+        self.assertLessEqual(len(quiet._last), I.LOG_EVERY + 2)
+        self.assertEqual(sum(1 for line in logs if line.startswith("the same (and 59 more")), 500 // I.LOG_EVERY)
+
     def test_no_answer_and_no_line_repeats_the_request(self):
         s = self.start()
         mark = "marker-4711"

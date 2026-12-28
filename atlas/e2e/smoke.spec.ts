@@ -26,6 +26,7 @@ const ROUTES: [name: string, path: string][] = [
   ['docs', '/docs'],
   ['prs', '/prs'],
   ['sessions', '/sessions'],
+  ['commands', '/commands'],
   ['quality', '/quality'],
   ['not-found', '/no-such-page'],
 ];

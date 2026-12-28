@@ -1,5 +1,6 @@
 // The verifier's program: the entry of its bundle (ledger/agent/bundle.mjs --verifier). For now its local commands
-// (commands.ts); the loop that fetches commands from the site comes with the server's side (koine/0.4/A02/T00 batch 2).
+// (commands.ts); the loop that fetches commands from the site (loop.ts) starts here once there is the ledger's side of it
+// (koine/0.4/A02/T00 batch 3).
 
 import { run, usage } from './commands.ts';
 import { readConfig } from './config.ts';

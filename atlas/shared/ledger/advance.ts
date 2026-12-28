@@ -4,7 +4,7 @@
 // say what holds and what does not. tests/ledger/advance.test.ts holds the two together: the first condition that fails
 // is the step's reason, and none fails exactly where a task can be started, its next batch opened or it closed.
 //
-// The task page shows it now; the signed buttons and the dispatcher are to use the same functions. The ledger agent does
+// The task page shows it, the page 命令 has the owner sign it, and the dispatcher is to use the same functions. The ledger agent does
 // not import this file (ledger/agent/main.ts, and what ledger/agent/bundle.mjs bundles from it), so a change here needs
 // no new installation of the agent.
 
@@ -208,6 +208,8 @@ export interface BriefInput {
   commit: string;
   /** As defaultCrew takes it. */
   last?: Readonly<Record<string, unknown>> | null;
+  /** The agents the owner has set on the page 命令, in place of the default. */
+  crew?: Crew;
   /** The records that are merged and not in the plan that was read, as `第 2 批的记录`. */
   unread?: string;
 }
@@ -273,7 +275,7 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
     criteria.push(limit === undefined ? '- 审查：没有哪份记录写了这一批至多几轮。' : `- 审查：这一批至多 ${limit} 轮。`);
   }
 
-  const crew = defaultCrew(plan.project, x.last);
+  const crew = x.crew ?? defaultCrew(plan.project, x.last);
   const agents = action === 'start' || action === 'open-batch'
     ? [`- ${crewText(crew)}。`, `- 人数：${crew.basis.agents}。档位：${crew.basis.tiers}。`]
     : ['- 只有开工与开批有默认的人数与档位；这一步要派代理的，先问项目会话。'];

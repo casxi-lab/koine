@@ -8,6 +8,14 @@ export function readStorage(key: string): string | null {
   }
 }
 
+export function storageNames(): string[] {
+  try {
+    return Object.keys(window.localStorage);
+  } catch {
+    return [];
+  }
+}
+
 export function writeStorage(key: string, value: string | null) {
   try {
     if (value === null) window.localStorage.removeItem(key);
