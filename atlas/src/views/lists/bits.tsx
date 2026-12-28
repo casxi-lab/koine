@@ -166,19 +166,69 @@ export function FindingStateBadge({ state, deleted, size = 'sm', className }: { 
   );
 }
 
-export function OdStateBadge({ state, size = 'sm' }: { state: 'open' | 'decided'; size?: 'sm' | 'md' }) {
-  const open = state === 'open';
+/** A state in a word with its icon; `on`: something is still to be done. */
+export function WordBadge({ icon, on, size = 'sm', children }: { icon: ReactNode; on: boolean; size?: 'sm' | 'md'; children: ReactNode }) {
   return (
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border font-medium leading-none',
         size === 'sm' ? 'h-5 px-1.5 text-[11px]' : 'h-6 px-2 text-xs',
-        open ? 'border-line-strong bg-surface text-ink-1' : 'border-line bg-wash text-ink-2',
+        on ? 'border-line-strong bg-surface text-ink-1' : 'border-line bg-wash text-ink-2',
       )}
     >
-      {open ? <Hourglass className="size-3 shrink-0" /> : <Check className="size-3 shrink-0 text-ink-3" strokeWidth={3} />}
-      {open ? '待决定' : '已决定'}
+      {icon}
+      {children}
     </span>
+  );
+}
+
+export function OdStateBadge({ state, size }: { state: 'open' | 'decided'; size?: 'sm' | 'md' }) {
+  const open = state === 'open';
+  return (
+    <WordBadge on={open} size={size} icon={open ? <Hourglass className="size-3 shrink-0" /> : <Check className="size-3 shrink-0 text-ink-3" strokeWidth={3} />}>
+      {open ? '待决定' : '已决定'}
+    </WordBadge>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------
+// What the cards of 决定清单 (./decisions/DecisionsView.tsx) and of 命令 (../commands/) are made of
+
+/**
+ * The first line of a card: the number, which leads to its page, the state, the project, and on the right the days
+ * (`children`). `label`: the number as it is written, where the page has another id. What the bundle does not have yet has no page.
+ */
+export function CardHead({ id, label = id, state, project, children }: { id: EntityId; label?: string; state: ReactNode; project?: string; children?: ReactNode }) {
+  const known = !!useAtlas().get(id);
+  const number = 'font-mono text-[12.5px] font-semibold text-ink-1';
+  return (
+    <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+      {known ? <Link to={entityHref(id)} className={cn(number, 'no-underline hover:underline')}>{label}</Link> : <span className={number}>{label}</span>}
+      {state}
+      <ProjectBadge project={project} size="sm" />
+      {children && <span className="ml-auto flex items-center gap-1.5 text-xs text-ink-3">{children}</span>}
+    </header>
+  );
+}
+
+/** `登记 12-28`, on the right of a card's first line; `more`: after another one. */
+export function CardDay({ word, day, more }: { word: string; day: Day; more?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1" title={`${word}于 ${day}`}>
+      {more && '· '}{word} <ShortDay day={day} className="text-xs" />
+    </span>
+  );
+}
+
+/** The tasks a card is about, each with its state. */
+export function CardTasks({ ids }: { ids: EntityId[] }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="w-14 shrink-0 text-ink-3">任务</span>
+      {ids.map(t => (
+        <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
+      ))}
+    </div>
   );
 }
 

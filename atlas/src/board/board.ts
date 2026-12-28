@@ -14,7 +14,7 @@ import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, type PullLine } from './github.ts';
 import { promptsOn } from './prompts.ts';
-import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -348,5 +348,3 @@ const batchOf = (x: TaskState): { batch?: number } => (x.batch === null ? {} : {
 const confirmed = (e: LedgerEvent): boolean => e.type === 'claim.confirm';
 const many = (n: number): string | undefined => (n > 1 ? `涉及 ${n} 个任务` : undefined);
 const waitNote = ({ wait }: TaskState): string | undefined => [wait?.on && `等${wait.on}`, wait?.until && `直到${wait.until}`].filter(Boolean).join('，') || undefined;
-/** The project whose prefix a decision's number has. */
-const projectOf = (live: BoardLive, decision: string): string | undefined => live.spec?.prefixes[decision.replace(/\d+$/, '')];

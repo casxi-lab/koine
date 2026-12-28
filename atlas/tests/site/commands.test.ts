@@ -110,11 +110,10 @@ describe('DD-604: what the cards have beside what is signed', () => {
     const s = steps.find(x => x.action === 'open-batch' && x.crew!.agents.verifiers > 0)!, { agents, tiers } = s.crew!;
     const line = (a: Partial<typeof agents>, t: Partial<typeof tiers> = {}) => crewLine(s.crew!, { agents: { ...agents, ...a }, tiers: { ...tiers, ...t } });
     const as = (w: string, r: string, v: string) => `写作 ${w}、复核 ${r}、核对 ${v}`;
-    const [w, r, v] = [agents.writers, agents.reviewers, agents.verifiers].map(String);
+    const [w, r, v] = (['writers', 'reviewers', 'verifiers'] as const).map(k => `${agents[k]} ${tiers[k]}`);
     expect(crewLine(s.crew!, s.crew!)).toEqual({ text: as(w, r, v), changed: false });
-    expect(line({ reviewers: 5 })).toEqual({ text: as(w, '5', v), changed: true });
-    // A tier is told where it is another one, or the line would look as it did.
-    expect(line({}, { verifiers: '轻' })).toEqual({ text: as(w, r, `${v}（轻）`), changed: true });
+    expect(line({ reviewers: 5 })).toEqual({ text: as(w, `5 ${tiers.reviewers}`, v), changed: true });
+    expect(line({}, { verifiers: '轻' })).toEqual({ text: as(w, r, `${agents.verifiers} 轻`), changed: true });
     // That of nobody is not signed, and is no change by itself; and what is set back is none.
     expect(line({ verifiers: 0 }, { verifiers: '轻' })).toEqual({ text: as(w, r, '0'), changed: true });
     expect(crewLine({ ...s.crew!, agents: { ...agents, verifiers: 0 } }, { agents: { ...agents, verifiers: 0 }, tiers: { ...tiers, verifiers: '轻' } }).changed).toBe(false);

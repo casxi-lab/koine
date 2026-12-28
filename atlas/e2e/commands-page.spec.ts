@@ -261,15 +261,24 @@ test('DD-604: a question is a card as on 决定清单, with its project, its sta
 test('DD-604: what is written for a question and not signed is there after another page', async ({ page }) => {
   await start(page);
   const card = page.locator('[data-question="OD-K990"]');
+  const there = async () => {
+    await expect(card.getByRole('checkbox').first()).toBeChecked();
+    await expect(card.getByLabel('自填')).toHaveValue('先画图');
+  };
   await card.getByRole('button', { name: '回答' }).click();
   await card.getByRole('checkbox').first().check();
   await card.getByLabel('自填').fill('先画图');
+  // A task opens over the page, which is as it was left.
   await page.locator(`[data-advance="${TASK}"] header`).getByRole('link', { name: TASK }).click();
   await expect(page).toHaveURL(url => url.pathname === `/e/${TASK}`);
   await page.goBack();
+  await there();
+  // Another page takes its place: the questions are shut again, and what was written is there.
+  await page.getByRole('link', { name: '待你决定' }).filter({ visible: true }).first().click();
+  await expect(card).toHaveCount(0);
+  await page.goBack();
   await card.getByRole('button', { name: '回答' }).click();
-  await expect(card.getByRole('checkbox').first()).toBeChecked();
-  await expect(card.getByLabel('自填')).toHaveValue('先画图');
+  await there();
 });
 
 test('DD-604: a step is a card with its project; its agents are one line until it is opened, which says what will be signed and that it was changed', async ({ page }) => {
@@ -279,7 +288,7 @@ test('DD-604: a step is a card with its project; its agents are one line until i
   await expect(head.getByText('可以开第 2 批', { exact: true })).toBeVisible();
   await expect(head.getByText('kalyx', { exact: true })).toBeVisible();
   await expect(line).toHaveAttribute('aria-expanded', 'false');
-  await expect(line).toHaveText('代理写作 1、复核 2、核对 1');
+  await expect(line).toHaveText('代理写作 1 强、复核 2 强、核对 1 中');
   await expect(step.getByLabel('写作几名')).toHaveCount(0);
   await expect(crew).not.toContainText('人数');
 
@@ -289,7 +298,7 @@ test('DD-604: a step is a card with its project; its agents are one line until i
   await step.getByRole('radiogroup', { name: '核对的档位' }).getByRole('radio', { name: '轻' }).click();
   await line.click();
   await expect(step.getByLabel('写作几名')).toHaveCount(0);
-  await expect(line).toHaveText('代理写作 3、复核 2、核对 1（轻）改过');
+  await expect(line).toHaveText('代理写作 3 强、复核 2 强、核对 1 轻改过');
   // What is shut is what is signed.
   await step.getByRole('button', { name: '开第 2 批' }).click();
   await expect(confirmation(page)).toContainText('写作 3 名（强）、复核 2 名（强）、核对 1 名（轻）');
@@ -301,7 +310,7 @@ test('DD-604: a step is a card with its project; its agents are one line until i
   await step.getByLabel('写作几名').fill('1');
   await step.getByRole('radiogroup', { name: '核对的档位' }).getByRole('radio', { name: '中' }).click();
   await line.click();
-  await expect(line).toHaveText('代理写作 1、复核 2、核对 1');
+  await expect(line).toHaveText('代理写作 1 强、复核 2 强、核对 1 中');
 });
 
 test('DD-604: a step without agents has no line of them', async ({ page }) => {

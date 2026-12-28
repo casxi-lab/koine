@@ -5,7 +5,7 @@
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore } from 'react';
 import {
-  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOfRow, commandTitle, FINAL, RESENT, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
+  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOfRow, commandTitle, FINAL, questionAbout, RESENT, shutOf, underWay, withdrawable, withdrawDraft, type AdvanceStep, type CommandsTopic, type Row, type Shut,
 } from '@/board/command';
 import { PageHeader, Section } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAtlas, useLive } from '@/data';
 import { formatTime } from '@/lib/format';
 import { AsOfNote } from '@/views/asof-ui';
+import { LatestAtlas } from '@/views/atlasAt';
 import type { Command } from '@shared/command/command';
 import type { Question } from '@shared/command/digest';
 import { crewText, type Crew } from '@shared/ledger/advance';
@@ -108,12 +109,13 @@ export default function CommandsView() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-8">
         <div className="flex min-w-0 flex-col gap-6">
           {loading ? <Skeleton className="h-24 rounded-xl" /> : shut ? <Closed shut={shut} /> : (
-            <>
+            // Of now, as the whole page: the states of the tasks too.
+            <LatestAtlas>
               <Section title="回答问题" count={questions?.length}>
-                {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions} under={under} onAsk={onAnswer} />}
+                {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions} about={id => questionAbout(atlas, live, id)} under={under} onAsk={onAnswer} />}
               </Section>
               <Section title="推进" count={steps.length}><Advance steps={steps} under={under} doubt={doubt} onAsk={onAdvance} /></Section>
-            </>
+            </LatestAtlas>
           )}
         </div>
         <Section title="最近的命令" className="lg:col-start-2" id="recent">
