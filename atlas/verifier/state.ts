@@ -119,17 +119,92 @@ export interface StateOptions {
   append?: Append;
 }
 
-export class State {
+/** The whole lines of a log, each handed on; what follows the last of them was never finished. Its length without that. */
+function eachLine(name: string, bytes: Buffer, take: (l: Line) => void): number {
+  const end = bytes.lastIndexOf(0x0a) + 1;
+  bytes.subarray(0, end).toString('utf8').split('\n').slice(0, -1).forEach((text, i) => {
+    try {
+      const l = JSON.parse(text) as unknown;
+      if (!isObj(l) || typeof l.at !== 'string' || Number.isNaN(Date.parse(l.at))) throw new Error('no line of ours');
+      take(l as Line);
+    } catch (e) {
+      throw new Halt('files-damaged', `${name}, line ${i + 1}: ${(e as Error).message}`);
+    }
+  });
+  return end;
+}
+
+/** What `nonces.jsonl` holds. */
+class Commands {
   /** The signed commands by their digest, in the order they came. */
   readonly entries = new Map<string, Entry>();
-  private readonly nonces = new Set<string>();
-  private readonly numbers = new Set<string>();
+  protected readonly nonces = new Set<string>();
+  protected readonly numbers = new Set<string>();
   /** The digests a withdrawal names, also of commands that have not come. */
-  private readonly withdrawals = new Set<string>();
+  protected readonly withdrawals = new Set<string>();
   /** The numbers of answers the ledger was or is being asked to write, each with the digest of its command. */
-  private readonly answers = new Map<string, string>();
+  protected readonly answers = new Map<string, string>();
   /** Since when commands are written to the ledger; before that they are only tried. */
   writes?: number;
+
+  /** What a line of `nonces.jsonl` says, read back or just written. */
+  apply(l: Line): void {
+    if (l.writes === true) {
+      this.writes = Date.parse(l.at);
+      for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
+      return;
+    }
+    const digest = String(l.digest);
+    if (l.command !== undefined) {
+      if (sha256(String(l.command)) !== digest || this.entries.has(digest)) throw new Error('not the first line of the command it holds');
+      const { at: _, ...entry } = l;
+      this.entries.set(digest, { ...entry, delivered: false } as Entry);
+      this.nonces.add(String(l.nonce));
+      this.numbers.add(String(l.number));
+      return;
+    }
+    const e = this.entries.get(digest);
+    if (!e) throw new Error('a line of a command that is not there');
+    if (l.delivered === true) {
+      e.delivered = true;
+      return;
+    }
+    if (l.takes !== undefined) {
+      this.answers.set(String(l.takes), digest);
+      return;
+    }
+    Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, delivered: false });
+    if (!takesBack(e, e)) return;
+    const target = this.takenBackBy(e);
+    this.withdrawals.add(e.object!);
+    if (target) Object.assign(target, { status: 'withdrawn', delivered: false });
+  }
+
+  /** The command that this withdrawal, once accepted, takes back, if it is here: an answer it came before is refused when it is judged. */
+  takenBackBy(withdrawal: Entry): Entry | undefined {
+    const target = this.entries.get(withdrawal.object!);
+    return target && target.kind === 'advance' && pending(target) ? target : undefined;
+  }
+}
+
+/**
+ * What the log holds now, for a person to look at (commands.ts `status`): without the lock, for the verifier may be running,
+ * and nothing is changed. Nothing where no passkey was ever registered.
+ */
+export function lookAt(dir: string): Pick<Commands, 'entries' | 'writes'> {
+  const c = new Commands(), file = path.join(dir, NONCES);
+  if (!existsSync(file) && readKeys(dir) === undefined) return c;
+  const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+  try {
+    checkOwnFile(file, fstatSync(fd));
+    eachLine(NONCES, readFileSync(fd), l => c.apply(l));
+    return c;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+export class State extends Commands {
   /** The audit's latest moment, since the owner last set it right. */
   latest?: number;
   private readonly o: StateOptions;
@@ -138,6 +213,7 @@ export class State {
 
   /** Throws Locked, Halt, or a SecretError when a file or the directory is not the verifier's alone. */
   constructor(o: StateOptions) {
+    super();
     this.o = o;
     checkPrivateDir(o.dir, 'the state directory');
     this.lock = holdLock(path.join(o.dir, 'lock'));
@@ -179,19 +255,8 @@ export class State {
     const fd = openSync(file, constants.O_RDWR | constants.O_APPEND | constants.O_NOFOLLOW);
     this.fds.push(fd);
     checkOwnFile(file, fstatSync(fd));
-    const bytes = readFileSync(fd);
-    const end = bytes.lastIndexOf(0x0a) + 1;
+    const bytes = readFileSync(fd), end = eachLine(name, bytes, take);
     if (end < bytes.length) ftruncateSync(fd, end);
-    const lines = bytes.subarray(0, end).toString('utf8').split('\n').slice(0, -1);
-    lines.forEach((text, i) => {
-      try {
-        const l = JSON.parse(text) as unknown;
-        if (!isObj(l) || typeof l.at !== 'string' || Number.isNaN(Date.parse(l.at))) throw new Error('no line of ours');
-        take(l as Line);
-      } catch (e) {
-        throw new Halt('files-damaged', `${name}, line ${i + 1}: ${(e as Error).message}`);
-      }
-    });
   }
 
   private write(log: 0 | 1, body: Record<string, unknown>): Line {
@@ -202,45 +267,6 @@ export class State {
       throw new Halt('write-failed', `${[NONCES, AUDIT][log]}: ${(e as Error).message}`);
     }
     return line;
-  }
-
-  /** What a line of `nonces.jsonl` says, read back or just written. */
-  private apply(l: Line): void {
-    if (l.writes === true) {
-      this.writes = Date.parse(l.at);
-      for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
-      return;
-    }
-    const digest = String(l.digest);
-    if (l.command !== undefined) {
-      if (sha256(String(l.command)) !== digest || this.entries.has(digest)) throw new Error('not the first line of the command it holds');
-      const { at: _, ...entry } = l;
-      this.entries.set(digest, { ...entry, delivered: false } as Entry);
-      this.nonces.add(String(l.nonce));
-      this.numbers.add(String(l.number));
-      return;
-    }
-    const e = this.entries.get(digest);
-    if (!e) throw new Error('a line of a command that is not there');
-    if (l.delivered === true) {
-      e.delivered = true;
-      return;
-    }
-    if (l.takes !== undefined) {
-      this.answers.set(String(l.takes), digest);
-      return;
-    }
-    Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, delivered: false });
-    if (!takesBack(e, e)) return;
-    const target = this.takenBackBy(e);
-    this.withdrawals.add(e.object!);
-    if (target) Object.assign(target, { status: 'withdrawn', delivered: false });
-  }
-
-  /** The command that this withdrawal, once accepted, takes back, if it is here: an answer it came before is refused when it is judged. */
-  takenBackBy(withdrawal: Entry): Entry | undefined {
-    const target = this.entries.get(withdrawal.object!);
-    return target && target.kind === 'advance' && pending(target) ? target : undefined;
   }
 
   private seen(l: Line): void {

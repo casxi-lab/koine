@@ -598,8 +598,10 @@ describe('with a server that is not trusted', () => {
       gives(d)({}, res);
     };
     const s = await server(gives(d), damaged);
-    loop(r, s.at);
+    const { log } = loop(r, s.at);
     await asked(s, 3);
+    // And so does the log, once each.
+    expect(log.filter(l => l.startsWith('takes'))).toEqual([expect.stringMatching(/^takes no command \(clock\): ./), expect.stringMatching(/^takes no command \(files-damaged\): ./)]);
     // Its passkeys as long as they can be read: a server that started anew takes a withdrawal only once it knows them.
     expect(s.bodies[1]).toMatchObject({ keys: [r.passkey.id], halt: 'clock', results: [], held: [] });
     expect(s.bodies[2]).toMatchObject({ keys: [], halt: 'files-damaged' });

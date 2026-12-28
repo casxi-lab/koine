@@ -4,7 +4,7 @@
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -127,9 +127,22 @@ describe('the verifier\'s bundle', () => {
     const files = () => ['keys.json', 'nonces.jsonl', 'audit.jsonl'].map(f => readFileSync(path.join(state, f), 'utf8'));
     const held = files();
     expect(held[1]).toMatch(/"command":.*"status":"waiting".*\n.*"status":"tried"\}\n.*"delivered":true\}\n$/);
+    // While it runs, what a session reads before writing is allowed.
+    const { code, text } = await start(dir, 'status', '--json').ended;
+    expect([code, JSON.parse(text)]).toMatchObject([0, { stands: 'ready', signed: 1, withdrawn: 0, commands: [{ status: 'tried' }] }]);
     v.child.kill('SIGTERM');
     expect(await v.ended).toMatchObject({ code: 0 });
     expect(files()).toEqual(held);
+    // What install.sh reads of how it runs: writing was allowed once and is not now; and no command is taken.
+    for (const [line, says] of [
+      ['{"at":"2027-01-01T00:00:00.000Z","writes":true}', / started, and writes nothing to the ledger: what is signed waits\n/], ['x', / started, and takes no command \(files-damaged\): nonces\.jsonl, line \d+: /],
+    ] as const) {
+      appendFileSync(path.join(state, 'nonces.jsonl'), `${line}\n`);
+      const again = start(dir, 'start');
+      await again.until(says);
+      again.child.kill('SIGTERM');
+      await again.ended;
+    }
   });
 
   it('does not run on a config others may write, nor in a state directory others may read', async () => {

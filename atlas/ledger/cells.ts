@@ -80,6 +80,13 @@ export function escapeCell(text: string): string {
   return text.replace(BREAK, '$1\\|');
 }
 
+/**
+ * Markdown that reads as the characters of `text`: no link, code, emphasis, HTML or column break in it, nor a line citation
+ * (`path\:12`). For what the owner signed (koine/0.4/A02/T00): no session checked it, and it cannot be handed back to be
+ * written otherwise.
+ */
+export const plainText = (text: string): string => text.replace(/[\\`*_[\]<>|~&]|(?<=\])\(|:(?=[0-9])/g, '\\$&');
+
 /** The rows of a one-column table whose cells are `lines`, as the extractor reads a table (parse/md.ts). */
 function readRows(lines: readonly string[]) {
   const t = parseMd(['| h |', '| --- |', ...lines.map(l => `| ${l} |`), ''].join('\n')).tables()[0];

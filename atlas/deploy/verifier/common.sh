@@ -125,14 +125,15 @@ running() { launchctl print "system/$1" > /dev/null 2>&1; }
 # The process of a job, while it has one.
 pid_of() { launchctl print "system/$1" 2> /dev/null | awk '$1 == "pid" { print $3; exit }'; }
 
-# start_verifier <base> <label> <plist>: load the job, and wait until the verifier says it has started.
+# start_verifier <base> <label> <plist>: load the job, and wait until the verifier says it has started: that line, in $STARTED.
 start_verifier() {
   local log=$1/log/verifier.log label=$2 had=0 i
   [ ! -e "$log" ] || had=$(stat -f %z "$log")
   step "load the job $label" launchctl bootstrap system "$3"
   for i in $(seq 30); do
     if tail -c "+$((had + 1))" "$log" 2> /dev/null | grep -q '^[^ ]*Z started'; then
-      say "  it runs: $(tail -c "+$((had + 1))" "$log" | grep -m 1 '^[^ ]*Z started')"
+      STARTED=$(tail -c "+$((had + 1))" "$log" | grep -m 1 '^[^ ]*Z started')
+      say "  it runs: $STARTED"
       return
     fi
     sleep 1

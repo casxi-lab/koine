@@ -1021,6 +1021,37 @@ describe('modes and offline (no 80–87)', () => {
     expect(f.text).not.toContain('wait in the agent\'s queue');
   });
 
+  it('an option the ledger agent or the site does not know yet: the preview says so and what to do meanwhile, and nothing is written without it (koine/0.4/A02/T00)', async () => {
+    const s = setup();
+    await seed(s);
+    const n = s.server.events.length, old = JSON.parse(readFileSync(new URL('../fixtures/ledger/older-agent.json', import.meta.url), 'utf8')) as { spec: typeof spec };
+    const open = ['batch.open', A, '--batch', '1', '--criteria', 'D1', '--agents', '1+1+0'], ask = ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--tasks', A, '--criteria=', '--asked-by', 'x'];
+    const says = (key: string, instead: string) => `  the ledger agent or the site is still of a version that does not know \`${key}\` (atlas/deploy/README.md, deployment item 27). Until it is replaced: ${instead}`;
+    const tiers = says('tiers', 'leave --tiers out and write the tiers in --note, as before');
+    const agent = s.agent;
+    s.agent = new Agent({ ...s.deps, spec: old.spec });
+    for (const [argv, words] of [
+      [[...open, '--tiers', '强+中+-'], tiers],
+      [[...open, '--command', 'cmd-20270115T081500Z-1a2b3c4d'], says('command', 'leave --command out')],
+      [[...ask, '--earlier', 'koine-20261224T0435Z'], says('earlier', 'leave --earlier out')],
+    ] as const) {
+      for (const more of [[], ['--write'], ['--json']]) {
+        const r = await tool(s, withKoine(s, [...argv, ...more]));
+        expect([r.code, r.err.filter(l => l.includes('is still of a version'))], more.join()).toEqual([1, [words]]);
+      }
+    }
+    // The agent is new and the site is not: at once, and of an event that waited for homelab.
+    s.agent = agent;
+    const post = s.server.post.bind(s.server);
+    s.server.post = async events => (s.server.online ? { status: 400, results: [{ index: 0, status: 400, error: 'payload has an unknown key tiers' }], seq: n, hash: String(s.server.events.at(-1)!.hash) } : post(events));
+    expect((await tool(s, withKoine(s, [...open, '--tiers', '强+中+-', '--write']))).err).toContain(tiers);
+    s.server.online = false;
+    expect((await tool(s, withKoine(s, [...open, '--tiers', '强+中+-', '--write']))).code).toBe(0);
+    s.server.online = true;
+    expect((await tool(s, withKoine(s, ['flush']))).err).toEqual([expect.stringMatching(/^refused when posted later: batch\.open .*unknown key tiers/), tiers]);
+    expect(s.server.events).toHaveLength(n);
+  });
+
   it('the agent unreachable: why, exit 3, nothing written; the preview is local, on the exported events (no 81)', async () => {
     const s = setup();
     await seed(s);

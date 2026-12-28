@@ -222,8 +222,17 @@ describe('what is said of a command', () => {
     expect(said.map(s => s.next!.split('。')[0])).toEqual(['不会交给执行者', '题面没有核对，也不算回答', '只撤掉试签的那一条']);
     for (const s of said) expect(s.next).toMatch(/试签的全部作废。$/);
     expect(rowSaid(row('advance', { status: 'voided', reason: 'trial' }))).toEqual({ tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' });
-    expect(rowSaid(row('advance', { status: 'voided', reason: 'key-revoked' })).word).toBe('作废：签它的通行密钥吊销了');
+    expect(rowSaid(row('advance', { status: 'voided', reason: 'key-revoked' })).word).toBe('自动作废：签它的通行密钥吊销了');
     expect(rowSaid(row('answer', { status: 'refused', reason: 'trial' })).word).toBe('没有接受：签它的时候还是试签');
+  });
+
+  it('what waits is said to be checked and not written yet, whether the ledger is away or the verifier may not write now', () => {
+    for (const kind of ['advance', 'answer', 'withdraw']) {
+      const { tone, word, next } = rowSaid(row(kind, { status: 'waiting' }));
+      expect([tone, word]).toEqual(['wait', 'Mac 验过签名，还没有写进台账']);
+      // Neither that it is taken or in the ledger, nor why it waits: the page does not know which of the two it is.
+      expect(`${word}${next}`).not.toMatch(/已进台账|已接受|连/);
+    }
   });
 
   it('a changed question, another brief and another command are three things', () => {

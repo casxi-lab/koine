@@ -6,7 +6,7 @@
 import {
   ArrowRightLeft, CircleMinus, CirclePause, CirclePlus, CircleX, FileDiff, FilePen, Flag, GitBranchPlus, GitMerge, GitPullRequest,
   GitPullRequestClosed, Hourglass, Layers, Lightbulb, LightbulbOff, ListChecks, MessageCircleQuestionMark, MessageSquareOff, Milestone, Scale,
-  ScrollText, StepForward, Tag, type LucideIcon,
+  ScrollText, Signature, StepForward, Tag, type LucideIcon,
 } from 'lucide-react';
 import { ACTIVE_PROJECTS, isFrozen, onProjectsConfigured, PROJECT, PROJECTS } from '@shared/config';
 import type { ChangeEvent, Day, ProjectId, PullRequest, Result, Timeline, Work } from '@shared/model';
@@ -114,6 +114,7 @@ export const KIND_META: Record<FeedKind, KindMeta> = {
   'task-halt': { label: '停下或恢复', icon: CirclePause, category: 'live' },
   'task-wait': { label: '等待', icon: Hourglass, category: 'live' },
   'claim-reject': { label: '宣称被驳回', icon: CircleX, category: 'live' },
+  'owner-command': { label: '推进命令', icon: Signature, category: 'live' },
   ci: { label: 'CI', icon: ListChecks, category: 'live' },
   'pr-ended': { label: 'PR 结束', icon: GitPullRequestClosed, category: 'live' },
 };
@@ -125,7 +126,7 @@ export const KIND_ORDER: FeedKind[] = [
   'adr-added', 'adr-amended', 'plan-changed', 'version-instantiated',
   'record-added',
   'build-pr', 'component-pr', 'tag', 'checkpoint-tagged',
-  'batch-open', 'batch-phase', 'task-halt', 'task-wait', 'claim-reject', 'ci', 'pr-ended',
+  'batch-open', 'batch-phase', 'task-halt', 'task-wait', 'claim-reject', 'owner-command', 'ci', 'pr-ended',
 ];
 
 export const STATUS_KINDS = new Set<FeedKind>(['task-status', 'milestone-status', 'task-added', 'task-removed']);

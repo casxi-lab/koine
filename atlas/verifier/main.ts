@@ -15,8 +15,9 @@ async function start(config: Config): Promise<number> {
   const verifier = new Verifier({ config, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }) });
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => stop.abort());
-  // deploy/verifier/common.sh waits for this line.
-  log(`started${config.ledger === undefined ? ', and writes nothing to the ledger: what is signed is only tried' : ''}${verifier.halt ? `, and takes no command: ${verifier.halt.message}` : ''}`);
+  // deploy/verifier/common.sh waits for this line, and install.sh says by it how the verifier runs now.
+  const nothing = config.ledger === undefined && verifier.trial !== undefined ? `, and writes nothing to the ledger: what is signed ${verifier.trial ? 'is only tried' : 'waits'}` : '';
+  log(`started${nothing}${verifier.halt ? `, and takes no command (${verifier.halt.code}): ${verifier.halt.message}` : ''}`);
   await fetchCommands({ verifier, ...site, log }, stop.signal);
   verifier.close();
   return 0;

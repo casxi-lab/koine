@@ -1350,6 +1350,13 @@ as the item on `ci-extract --rev <rev>` of the gate on bare references (above) s
     (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
     lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers; a
     project that joined later does not count (OD-D661).
+  - Answers and signed commands (`answers`, `commands` of a record's head; koine's `metadata.md`,
+    回答与命令的引用): those the change adds to a record of any project, whatever its row reads, or all the
+    commands of a record whose `task` it changes. A command has to be an advance the ledger holds, neither
+    withdrawn nor void, of the record's task or, without one, of its project (`ledger-ref-command`). An
+    answer of krepi, kyto or krino with a moment has to be a signed one that the ledger holds
+    (`ledger-ref-answer`); of the other projects one that the ledger does not hold is taken for transcribed.
+    Each event's signature is verified (`ledger-ref-signature`). The shape is the record gate's to judge.
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`pointerExceptions`: `## 版本检查点` for every project `POINTER_EXCEPTIONS` does
@@ -2724,7 +2731,8 @@ per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `t
 argument (a project's own key by default where the subject may be a project), the payload's fields
 are flags named after them (`--asked-by`), as main's ledger spec gives the form: a list of shapes
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
-`<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
+`<writers>+<reviewers>+<verifiers>` or a total, `--tiers` the same with 轻, 中 or 强 and `-` for a role without an
+agent, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
 and `slots.set`'s `stage` defaults to the project's row (DD-233), which the output then says: to keep N for
 another stage, one the table does not name yet, give `--stage`. The preview's line of an event whose payload
@@ -3959,7 +3967,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   result from the projection; the slots from the
   projection; each section's intro as imported, between its heading and its table, DD-241), its
   first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
-  relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  relative to `snapshot/<project>-<stage>/status.md`; an answer the owner signed is written as plain text,
+  for no session has checked it (`plainText` of `ledger/cells.ts`); the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
   projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
@@ -5095,10 +5104,10 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 ## The owner's commands
 
 The owner signs a command on the site with a passkey, and a process on the Mac checks it (ADR-0072
-decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00). In between the site's server keeps
-it ([deploy/README.md](deploy/README.md#the-owners-commands)). Here now: the format, the page, the way to
-the Mac, the judgement and the registering of passkeys. The ledger's events come with the task's next
-batch, and until then no verifier runs, so the page says that nothing can be signed.
+decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00) and has it written to the ledger. In between
+the site's server keeps it ([deploy/README.md](deploy/README.md#the-owners-commands)). What the events are is in
+koine's `metadata.md` (事件). None of it runs before item 27 of the [deployment items](deploy/README.md#deployment-items)
+is done: until then the page says that nothing can be signed.
 
 `shared/command/` is what the browser, the verifier, the gate on records and the writing tool share; it
 imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
@@ -5170,7 +5179,7 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock | start
+node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
@@ -5192,7 +5201,7 @@ node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-cloc
   holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
   (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
   not) until a person has looked and started it again; `clock` until the clock is right again.
-- `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
+- `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
   counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
@@ -5218,6 +5227,12 @@ permission to control other programs): that one can go through the whole enrolme
 How it is installed, and how it is shown that no other user's program can change its files, is in
 [deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a
 part of that test alone: it plays the owner and the site to a verifier that runs, so that there is something in its files.
+
+`status` shows how things stand before writing to the ledger is allowed: the passkeys with their fingerprints, and each command
+signed so far with what became of it. It writes nothing, so the verifier may be running. Its exit status: 0, a passkey is in use, each command
+is a trial or taken back, and nothing was ever written to the ledger; 3, no passkey is in use; 4, nothing was signed yet; 5, anything
+else, such as a command that has another result, or writing allowed before; 1, it could not be read; 2, usage. `--json` gives one object
+with the same (`stands`: `ready`, `no-passkey`, `no-trial`, `other`), without the labels the owner gave his passkeys.
 
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is

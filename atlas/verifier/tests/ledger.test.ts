@@ -6,6 +6,7 @@ import { appendFileSync, chmodSync, cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Unreachable } from '../../ledger/agent/server.ts';
+import { prng } from '../../ledger/fixtures.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, questionDigest } from '../../shared/command/digest.ts';
 import { FakeServer } from '../../tests/ledger/agent-fixture.ts';
@@ -339,19 +340,11 @@ describe('a trial', () => {
   });
 });
 
-/** mulberry32. */
-const random = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-};
-
 describe('in any order', () => {
   const OPS = ['advance', 'advance', 'answer', 'withdraw', 'again', 'tick', 'tick', 'away', 'back', 'lose', 'cut', 'agent', 'verifier', 'correct', 'revoke', 'use'] as const;
   /** One program of `n` steps from `seed`: what the verifier says that is not so by the ledger, and the program's steps. `change`: what is broken in it. */
   async function program(seed: number, n: number, change: (l: Ledger) => Ledger = l => l): Promise<{ wrong: string[]; steps: string; ended: string[] }> {
-    const dice = random(seed), pick = <T>(xs: readonly T[]) => xs[Math.floor(dice() * xs.length)];
+    const dice = prng(seed), pick = <T>(xs: readonly T[]) => xs[Math.floor(dice() * xs.length)];
     const server = new FakeServer(), a = await new AgentRig(server).start();
     const second = new Passkey(), r = new Rig(p => [p.key(), second.key('k2')]);
     r.append = (fd, text) => void appendFileSync(fd, text);

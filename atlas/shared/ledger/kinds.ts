@@ -58,8 +58,9 @@ const en = (...of: string[]): LedgerType => ({ t: 'enum', of });
 export const LIMITS = { eventBytes: 16384, batchEvents: 100, noteChars: 300, depth: 32 } as const;
 
 /**
- * `mode` (三种模式) and `source` (事件的键). `signed`: the owner's own events, of a command his passkey signed, which only the
- * verifier hands to the ledger agent (koine/0.4/A02/T00; guards.ts).
+ * `mode` (三种模式) and `source` (事件的键). `signed`: written by the verifier, the only one that hands such an
+ * event to the ledger agent (koine/0.4/A02/T00; guards.ts). It is of a command the owner's passkey signed, but for one: the
+ * event with `void`, of an advance whose passkey was revoked, is signed by no passkey and has no command.
  */
 export const MODES = ['derived', 'shadow', 'ledger'] as const;
 export const SOURCES = ['session', 'importer', 'reconciler', 'exporter', 'transcribed', 'signed'] as const;

@@ -169,16 +169,18 @@ expect 2 '没有开始，什么都没有改' 'install a bundle that is not root'
 expect 2 '没有开始，什么都没有改' 'install without a token' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 expect 3 '这次建的都已删除' 'install one that does not run' "${install[@]}" "${token[@]}" --bundle "$test/lib/broken.mjs"
 if [ -e "$real" ] || [ -e "$plist" ]; then row WRONG 'something of that is left'; else row ok 'nothing of that is left'; fi
-expect 0 '已装好，正在运行' 'install' "${install[@]}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
+expect 0 '已装好，正在运行；还是试签：签的命令不进台账' 'install' "${install[@]}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
 pid=$(sudo launchctl print system/casxi.verifier | awk '$1 == "pid" { print $3; exit }')
 if [ "$(ps -o user= -p "$pid" | tr -d ' ')" = "$user" ]; then row ok "it runs as $user"; else row WRONG "process $pid does not run as $user"; fi
 for f in "$real/lib/verifier.mjs" "$real/etc/config.json" "$plist" "$real/secrets/commands-token" "$real/state/audit.jsonl" "$real/log/verifier.log"; do refused "$me appends to $f" append "$f"; done
 refused "$me reads the token" cat "$real/secrets/commands-token"
 refused "$me renames $real" mv "$real" "$real.moved"
-expect 0 '已装好，正在运行' 'install again, with the token that is there' "${install[@]}" --bundle "$test/lib/verifier.mjs"
+expect 0 '已装好，正在运行；还是试签' 'install again, with the token that is there' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 expect 4 '再运行一次，或用 --remove 删掉' 'install one that does not start over it' "${install[@]}" --bundle "$test/lib/never-starts.mjs"
 expect 0 '已装好，正在运行' 'install the right one again' "${install[@]}" --bundle "$test/lib/verifier.mjs"
-# With the ledger agent's socket: here one of the test's user on which nobody answers.
+# With a passkey and a command that was tried, those of the test. And with the ledger agent's socket: here one of the test's
+# user on which nobody answers.
+for f in keys.json nonces.jsonl audit.jsonl; do sudo cp -p "$test/state/$f" "$real/state/$f"; done
 right=("${install[@]}" --bundle "$test/lib/verifier.mjs")
 expect 2 '没有开始，什么都没有改' 'install with a ledger that is not there' "${right[@]}" --ledger "$test/agent/s"
 sudo install -d -o "$user" -g wheel -m 0755 "$test/agent"
@@ -188,10 +190,11 @@ expect 2 '没有开始，什么都没有改' 'install with a ledger in a directo
 sudo chmod 0700 "$test/agent"
 expect 0 '签的命令写进台账' 'install with a ledger' "${right[@]}" --ledger "$test/agent/s"
 expect 0 '签的命令写进台账' 'install again, with the ledger that is there' "${right[@]}"
-expect 0 '已装好，正在运行' 'install without the ledger again' "${right[@]}" --ledger none
+expect 0 '已装好，正在运行；新签的命令等着：不写进台账，也不作废' 'install without the ledger again' "${right[@]}" --ledger none
 if grep -q ledger "$real/etc/config.json"; then row WRONG 'the config names a ledger still'; else row ok 'the config names no ledger any more'; fi
 sudo pkill -KILL -U "$user" -f createServer
-sudo cp "$test/state/keys.json" "$real/state/keys.json"
+echo x | sudo tee -a "$real/state/nonces.jsonl" > /dev/null
+expect 0 '已装好，正在运行，但它现在不取命令' 'install over files that are damaged' "${right[@]}"
 expect 0 "留在 $real/state" 'remove it, once a passkey is registered' "${install[@]:0:3}" --remove
 sudo rm -r "$real"
 expect 0 '已删除' 'remove it, where nothing is' "${install[@]:0:3}" --remove

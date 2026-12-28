@@ -35,8 +35,8 @@
 // The source follows the channel (inventory row 90): on the socket a session gets `session`, or
 // `transcribed` for a `decision.answer` and for a `notice.ack` the sender transcribes; never
 // `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
-// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach. `signed`, the owner's own events, is for
-// the verifier alone, which has a socket of its own that only the agent's user can reach (`owner`; koine/0.4/A02/T00):
+// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach. `signed`, what the verifier
+// writes, is for it alone, and it has a socket of its own that only the agent's user can reach (`owner`; koine/0.4/A02/T00):
 //   { op: 'question', decision }          a decision as it was asked last, the agent's own signature found on it; or by
 //                                         which event it was answered
 //   { op: 'write', command, key, until }  the event of a signed command (shared/ledger/owner.ts), from its text and its

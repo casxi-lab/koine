@@ -2,15 +2,15 @@
 // runs them, with a terminal the test reads and writes. Every refusal leaves `keys.json` as it was.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { enrolChallenge, fingerprint } from '../../shared/command/digest.ts';
+import { enrolChallenge, fingerprint, identify } from '../../shared/command/digest.ts';
 import { bytesOf } from '../assertion.ts';
 import { run } from '../commands.ts';
 import { parseConfig } from '../config.ts';
 import { checkEnrolment } from '../enrol.ts';
-import { fingerprintOf } from '../keys.ts';
+import { fingerprintOf, readKeys, saveKeys } from '../keys.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
 import { removeDirs, Rig } from './rig.ts';
 
@@ -236,7 +236,82 @@ describe('the other commands', () => {
     said.length = 0;
     await run(['keys'], r.config, t);
     expect(said[0]).toContain(`revoked ${new Date(r.now).toISOString()}`);
-    for (const argv of [[], ['enrol'], ['keys', 'x'], ['forget', 'k1'], ['run']]) expect(await run(argv, r.config, t)).toBe(2);
+    for (const argv of [[], ['enrol'], ['keys', 'x'], ['forget', 'k1'], ['run'], ['status', 'json'], ['keys', '--json']]) expect(await run(argv, r.config, t)).toBe(2);
+  });
+
+  describe('status, what is looked at before writing is allowed', () => {
+    /** Both ways of asking, while the verifier runs: their one exit status, what the JSON holds and the lines. Nothing in the directory changes by it. */
+    async function status(r: Rig) {
+      const held = () => readdirSync(r.dir).map(f => [f, readFileSync(path.join(r.dir, f), 'latin1'), statSync(path.join(r.dir, f)).mtimeMs]);
+      const before = held(), said: string[] = [], lines: string[] = [];
+      const code = await run(['status', '--json'], r.config, { say: l => void said.push(l), ask: async () => '' });
+      expect(await run(['status'], r.config, { say: l => void lines.push(l), ask: async () => '' })).toBe(code);
+      expect([held(), said.length]).toEqual([before, 1]);
+      return { code, lines, json: JSON.parse(said[0]) as Record<string, any> };
+    }
+    const revoked = (r: Rig, at = '2027-01-15T09:00:00.000Z') => saveKeys(r.dir, readKeys(r.dir)!.map(k => ({ ...k, revoked: at })));
+
+    it('two signed and one taken back: 0, with each command, and the fingerprint as the page writes it', async () => {
+      const r = rig(p => [p.key(), { ...new Passkey().key('k2'), revoked: '2027-01-02T00:00:00.000Z' }], true);
+      const [one, two] = [await r.command(), await r.command()], back = await r.withdrawal(two);
+      for (const c of [one, two, back]) expect(await r.send(c)).toMatchObject({ status: 'tried' });
+      const [a, b, c] = await Promise.all([one, two, back].map(async x => (await identify(x)).number)), print = await fingerprint(r.passkey.spki);
+      const { code, json, lines } = await status(r);
+      expect([code, json]).toEqual([0, {
+        stands: 'ready', keys: [{ name: 'k1', fingerprint: print, added: '2027-01-01T00:00:00.000Z' }, { name: 'k2', fingerprint: expect.any(String), added: '2027-01-01T00:00:00.000Z', revoked: '2027-01-02T00:00:00.000Z' }],
+        signed: 2, withdrawn: 1, commands: [{ number: a, kind: 'advance', status: 'tried' }, { number: b, kind: 'advance', status: 'withdrawn' }, { number: c, kind: 'withdraw', status: 'tried' }],
+      }]);
+      const local = (at: string) => new Date(at).toLocaleString('sv-SE');
+      expect(lines).toEqual([
+        '通行密钥 2 把：', `  k1  ${print.match(/.{4}/g)!.join(' ')}  ${local('2027-01-01T00:00:00Z')} 登记  test`, expect.stringMatching(new RegExp(`^  k2  .* 登记，${local('2027-01-02T00:00:00Z')} 撤掉了  test$`)),
+        '签过 2 条，撤掉 1 条：', `  ${a}  推进  试签：签名有效`, `  ${b}  推进  撤掉了`, `  ${c}  撤销  试签：签名有效`,
+        '签的命令不写进台账。', '都好：有通行密钥，签的都是试签的，还没有写过台账。',
+      ]);
+    });
+    it('no passkey in use, before the first and after the last was revoked: 3', async () => {
+      const none = await status(rig(() => [], true));
+      expect([none.code, none.json, none.lines.at(-1)]).toEqual([3, { stands: 'no-passkey', keys: [], signed: 0, withdrawn: 0, commands: [] }, '没有在用的通行密钥。']);
+      const r = rig(undefined, true);
+      revoked(r);
+      expect((await status(r)).code).toBe(3);
+    });
+    it('nothing signed yet: 4', async () => {
+      const { code, lines } = await status(rig(undefined, true));
+      expect([code, lines.at(-1)]).toEqual([4, '还没有签过。']);
+    });
+    it('one refused, or writing was allowed: 5', async () => {
+      const r = rig(undefined, true);
+      const c = await r.command();
+      await r.send(c);
+      expect(await r.receive({ ...(await r.delivery(await r.command())), brief: '另一份说明' })).toMatchObject({ status: 'refused' });
+      const one = await status(r);
+      expect([one.code, one.json.commands[1], one.lines.at(-1)]).toEqual([5, expect.objectContaining({ status: 'refused', reason: 'object-mismatch' }), '不都是试签的：上面有别的结果的，或者已经写过台账了。']);
+      const w = rig(undefined, true);
+      await w.send(await w.command());
+      w.writes = true;
+      w.start();
+      const after = await status(w);
+      expect([after.code, after.json.writes, after.json.commands[0]]).toEqual([5, new Date(w.now).toISOString(), expect.objectContaining({ status: 'voided', reason: 'trial' })]);
+      // Also with no command at all.
+      const fresh = rig(undefined, true);
+      fresh.writes = true;
+      fresh.start();
+      expect((await status(fresh)).code).toBe(5);
+    });
+    it('a line that is being written is not read; a log that is damaged, gone or open to others is an error, not a status', async () => {
+      const r = rig(undefined, true), log = path.join(r.dir, 'nonces.jsonl');
+      await r.send(await r.command());
+      const whole = readFileSync(log, 'utf8');
+      appendFileSync(log, '{"at":"2027-01-15T08:30:');
+      expect((await status(r)).code).toBe(0);
+      expect(readFileSync(log, 'utf8')).toBe(`${whole}{"at":"2027-01-15T08:30:`);
+      appendFileSync(log, '\n');
+      await expect(status(r)).rejects.toThrow('nonces.jsonl, line');
+      chmodSync(log, 0o644);
+      await expect(status(r)).rejects.toThrow('wider than 600');
+      rmSync(log);
+      await expect(status(r)).rejects.toThrow('ENOENT');
+    });
   });
 
   it('the config: ADR-0072\'s names when it writes none, and no other shape', () => {

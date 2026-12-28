@@ -13,7 +13,8 @@
 #
 # --ledger: the ledger agent's socket for the verifier (`verifierSocket` in the agent's config). From then on what the owner
 # signs is written to the ledger, and whatever he signed before is void, for good: until it is given all of it is a trial.
-# Without the option it stays as it was the last time; `none` takes it away, and what is signed then waits.
+# Without the option it stays as it was the last time; `none` takes it away, and what is signed then waits. The last line says
+# which of the three it is.
 #
 # --remove takes the job, the program, the config, the token and the log. The passkeys, the commands that were signed and the
 # audit log stay once there are any: they say what was commanded, and which commands are used up.
@@ -128,5 +129,9 @@ put_verifier "$BASE" "$JOB" "$user" "$bundle" "$server" "$token" "$PLIST" "$ledg
 step "its passkeys, read as $user" as "$user" "$NODE" "$BASE/lib/verifier.mjs" --config "$BASE/etc/config.json" keys
 start_verifier "$BASE" "$JOB" "$PLIST"
 ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
-[ -z "$ledger" ] || last 0 '已装好，正在运行；签的命令写进台账'
-last 0 '已装好，正在运行'
+case $STARTED in
+  *'takes no command'*) last 0 '已装好，正在运行，但它现在不取命令：原因见上面以 it runs 开头的一行' ;;
+  *'is only tried'*) last 0 '已装好，正在运行；还是试签：签的命令不进台账' ;;
+  *'signed waits'*) last 0 '已装好，正在运行；新签的命令等着：不写进台账，也不作废' ;;
+  *) last 0 '已装好，正在运行；签的命令写进台账' ;;
+esac

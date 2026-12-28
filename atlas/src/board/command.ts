@@ -300,7 +300,7 @@ function refusal(row: Row, command: Command | undefined): [why: string, next: st
 export function rowSaid(row: Row, command = commandOfRow(row)): Said {
   switch (row.status) {
     case undefined: return { tone: 'wait', word: '站点收到了，等 Mac 来取' };
-    case 'waiting': return { tone: 'wait', word: 'Mac 验过签名，等台账', next: '台账连上后自己接着做。' };
+    case 'waiting': return { tone: 'wait', word: 'Mac 验过签名，还没有写进台账', next: '台账能写的时候，它自己接着写。' };
     case 'tried': return { tone: 'good', word: '试签：签名有效，不进台账', next: `${TRIED[command?.kind ?? ''] ?? '不会照它做'}。开始写台账的时候，试签的全部作废。` };
     case 'accepted':
       if (command?.kind === 'answer') return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
@@ -309,7 +309,7 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
     case 'withdrawn': return { tone: 'good', word: '已撤' };
     case 'voided':
       if (row.reason === 'trial') return { tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' };
-      return { tone: 'bad', word: '作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
+      return { tone: 'bad', word: '自动作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
     case 'refused': {
       const [why, next] = refusal(row, command);
       return { tone: 'bad', word: `${command?.kind === 'withdraw' ? '没有撤成' : '没有接受'}：${why}`, next };

@@ -2,8 +2,11 @@
 // a command makes, and the guards of it, both ways round. How such an event gets here is owner-socket.test.ts.
 
 import { describe, expect, it } from 'vitest';
-import { commandDigest, commandFor, ownerWriterEvent } from '../../ledger/fixtures.ts';
+import { commandDigest, commandFor, ownerWriterEvent, prng } from '../../ledger/fixtures.ts';
 import { sha256 } from '../../ledger/hash.ts';
+import { escapeCell, plainText } from '../../ledger/cells.ts';
+import { citationsOf } from '../../extractor/sources/citations.ts';
+import { parseMd } from '../../parse/md.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { questionText } from '../../shared/command/digest.ts';
 import { guard, hasDecisionBasis, type GuardContext, type GuardEvent } from '../../shared/ledger/guards.ts';
@@ -59,6 +62,20 @@ describe('the event of a command', () => {
       command: c, digest: 'd'.repeat(64), key: 'k1',
     });
     expect([answerLine({ chosen: ['a', 'b'] }, []), answerLine({ chosen: [], own: 'c' }, [])]).toEqual(['a；b', '自填：c']);
+  });
+});
+
+describe('a signed answer in a page\'s table (case 45)', () => {
+  const read = (text: string) => parseMd(['| a | b |', '| --- | --- |', `| ${escapeCell(plainText(text))} | x |`, ''].join('\n')).tables()[0].rows;
+  it('reads as it was written, whatever it holds: 2,000 texts of the marks that mean something in Markdown', () => {
+    const marks = ['|', '\\', '[', ']', '(', ')', '(a.md)', '`', '*', '_', '~~', '<', '>', '<b>', '&', '&lt;', '#1', '!', ':', '1', 'plans/koine.md:3', 'http:', ' ', '甲', 'b'];
+    const rnd = prng(45);
+    for (let i = 0; i < 2000; i++) {
+      const text = `甲${Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => marks[Math.floor(rnd() * marks.length)]).join('')}乙`;
+      const rows = read(text), one = (s: string) => s.replace(/ +/g, ' ');
+      expect([rows.length, rows[0].cells.length, rows[0].links, one(rows[0].plain[0])], text).toEqual([1, 2, [], one(text)]);
+      expect(citationsOf('progress/projects/koine-0.4.md', [plainText(text)], new Set(['plans/koine.md'])), text).toEqual([]);
+    }
   });
 });
 

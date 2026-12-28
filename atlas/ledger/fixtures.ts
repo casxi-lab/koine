@@ -496,7 +496,7 @@ export const RANDOM_SEED = 20261206;
 export const RANDOM_COUNT = 400;
 
 /** mulberry32: a small deterministic generator; the same seed gives the same events on every machine. */
-function prng(seed: number): () => number {
+export function prng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

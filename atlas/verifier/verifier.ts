@@ -156,6 +156,11 @@ export class Verifier {
     }
   }
 
+  /** Whether what is signed now is a trial: nothing can be written to the ledger, and never could be. Undefined while no command is taken. */
+  get trial(): boolean | undefined {
+    return this.state && !this.o.ledger && this.state.writes === undefined;
+  }
+
   private stop(halt: Halt): void {
     this.state?.close();
     this.state = undefined;

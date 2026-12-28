@@ -15,10 +15,12 @@
 // No rule the pages do not write is added here (the start record's stop condition): task.resume,
 // task.pause, task.unpause, wait.clear and notice.send have no guard. A kind this file does not name is refused.
 //
-// The owner's events (koine/0.4/A02/T00; ADR-0072 decision 10) are of the source `signed`, and nothing else is: a signed
-// `decision.answer` and `owner.command`. Only the verifier hands them over, by its own socket (ledger/agent/). What the
-// passkey signed is the verifier's to check; here the event must be what the command makes it (owner.ts), and the
-// question, the command taken back and the state must still be what they were when it was signed.
+// The events of the owner's commands (koine/0.4/A02/T00; ADR-0072 decision 10) are of the source `signed`, and nothing else
+// is: a signed `decision.answer` and `owner.command`. `signed` says that the verifier wrote it: only the verifier hands them
+// over, by its own socket (ledger/agent/). What the passkey signed is the verifier's to check; here the event must be what
+// the command makes it (owner.ts), and the question, the command taken back and the state must still be what they were when
+// it was signed. The event that an advance is void (`void`) is of no signature and has no command: it may only make void one
+// that stands, by the key that signed that.
 
 import { commandProblem, type Command } from '../command/command.ts';
 import { questionText } from '../command/digest.ts';

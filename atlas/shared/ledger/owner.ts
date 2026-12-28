@@ -1,7 +1,8 @@
 // What the owner's signed commands are in the ledger (koine/0.4/A02/T00; koine's docs/governance/metadata.md, 事件): the event
 // of each, made from the command alone, so that who hands it over has no say in it. The ledger agent makes it (ledger/agent/)
 // and the guard makes it again and compares (guards.ts). The ledger is public: an event holds the command, its SHA-256 and
-// the name of the passkey that signed it, and neither the signature nor the brief.
+// the name of the passkey that signed it, and neither the signature nor the brief. That an advance is void (`voidEvent`) the
+// verifier says by itself: the owner signed no such thing, and where his commands are counted it is none.
 
 import type { Command } from '../command/command.ts';
 import type { Question } from '../command/digest.ts';
@@ -46,6 +47,6 @@ export function ownerEvent(command: Command, of: { digest: string; key: string; 
   };
 }
 
-/** The event that says that a stored advance is void: its passkey was revoked before anything was done on it. */
+/** The event that says that a stored advance is void: its passkey was revoked before anything was done on it. Nobody signs it. */
 export const voidEvent = (of: { number: string; digest: string; key: string; project: string }): OwnerEvent =>
   ({ id: `${of.number}-void`, type: 'owner.command', project: of.project, subject: of.number, payload: { digest: of.digest, key: of.key, void: 'key-revoked' } });

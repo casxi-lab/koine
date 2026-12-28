@@ -106,7 +106,7 @@ describe('what the verifier hands over', () => {
   it('what is no command, or none that is taken, is refused, and so is a project that does not read the ledger', async () => {
     const s = setup();
     expect(code(await s.ask({ op: 'write', command: '{"kind":"advance"}', key: 'k1' }))).toBe('not-a-command');
-    expect(code(await s.ask({ op: 'write', command: commandText(ADVANCE).replace('{', '{ '), key: 'k1' }))).toBe('not-a-command');
+    expect(code(await s.ask({ op: 'write', command: `{ ${commandText(ADVANCE).slice(1)}`, key: 'k1' }))).toBe('not-a-command');
     expect(code(await s.write(ADVANCE, 'phone'))).not.toBeNull();
     expect(code(await s.write(commandFor('advance', { task: 'kosmo/0.1/F08/T01' }, { action: 'close', basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64))))).toBe('not-in-ledger');
     expect([code(await s.ask({ op: 'submit', events: [] })), code(await s.agent.owner(7))]).toEqual(['bad-request', 'bad-request']);
@@ -143,6 +143,30 @@ describe('what the verifier hands over', () => {
     expect(s.ofOwner().map(e => [e.id, e.payload.void])).toEqual([[numberOf(ADVANCE), undefined], [numberOf(c), undefined], [`${numberOf(ADVANCE)}-void`, 'key-revoked']]);
     expect(code(await s.write(withdrawalOf(ADVANCE)))).toBe('command-voided');
     expect(await s.voids({ ...ADVANCE, at: '2026-12-05T04:00:02Z' })).toEqual({ ok: true, held: [] });
+    // It is no command of its own: two were signed, whatever became of them.
+    expect((await s.ask({ op: 'held' }) as { held: object[] }).held).toHaveLength(2);
+  });
+  it('an advance void while a batch is opened on it: whichever is first in the ledger keeps the other out', async () => {
+    const crew = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+    const open = commandFor('advance', { task: A }, { action: 'open-batch', batch: 1, ...crew, basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+    for (const first of ['batch', 'void'] as const) {
+      const s = setup();
+      s.store('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/x.md', values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+      await s.write(open);
+      const batch = () => s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'], ...crew, command: numberOf(open) } }] }, KOINE);
+      // The one that is first waits for the server while the other is asked for.
+      const post = s.server.post.bind(s.server);
+      let go!: () => void, sent!: () => void;
+      const reached = new Promise<void>(r => (sent = r));
+      s.server.post = async events => (sent(), await new Promise<void>(r => (go = r)), (s.server.post = post), post(events));
+      const one = first === 'batch' ? batch() : s.voids(open);
+      await reached;
+      const two = first === 'batch' ? s.voids(open) : batch();
+      go();
+      if (first === 'batch') expect([await one, await two]).toMatchObject([{ ok: true }, held(open, 'used')]);
+      else expect([await one, await two]).toMatchObject([held(open, 'voided'), { ok: false, outcomes: [{ code: 'command-voided' }] }]);
+      expect(s.server.events.slice(2).map(e => [e.type, e.source])).toEqual([first === 'batch' ? ['batch.open', 'session'] : ['owner.command', 'signed']]);
+    }
   });
 });
 

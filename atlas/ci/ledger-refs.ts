@@ -53,6 +53,14 @@
 //   leased and not used until a void), read from the branch's main group whenever the branch reads,
 //   whatever the effectivity table says (after the last project in 台账 rolled back too); when they are
 //   not read, `adrsNotRead` says why.
+// - Answers and signed commands (`answers`, `commands` of a record's head; ADR-0122, metadata.md 回答与命令的引用; koine/0.4/A02/T00
+//   D4): the ones the change adds to a record of any project, or all the commands of a record whose `task` it changes: only what
+//   the ledger holds can be cited, whatever the project's row reads. The shape is the record gate's to judge
+//   (extractor/record-gate.ts), as is a maintenance record's `commands`; here what has the shape is looked up. A command
+//   is an advance the ledger holds, neither withdrawn nor void, of the record's task or, without one, of the project whose
+//   directory the record is in. An answer to the second under krepi, kyto or krino is a signed one the ledger holds; under
+//   another project it is read as a transcribed one where the ledger has no such answer. The event of either verifies with the
+//   key for its seq. The passkey's signature is not in the ledger: the verifier checked it before the agent signed.
 // - Pointer pages (rows 44, 45): the current stage status page of such a project (the stage of its
 //   row at `base`; krepi's milestone pages `<p>-<x.y>-<m>.md` too) reads the same at `rev` as at
 //   `base` outside the exception sections POINTER_EXCEPTIONS gives (指向页, 例外节), unless the change
@@ -76,6 +84,9 @@ import { BranchError, loadBranch } from '../ledger/export/branch.ts';
 import { readHead, readRecord } from '../ledger/reconcile/records.ts';
 import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export/keys.ts';
 import { ledgerSpec, replayExport } from '../ledger/spec-json.ts';
+import type { Command } from '../shared/command/command.ts';
+import { answerNumberProblem, commandNumberProblem } from '../shared/command/numbers.ts';
+import { answerNumber } from '../shared/ledger/kinds.ts';
 import { type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
 import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
 
@@ -204,10 +215,63 @@ export function leaseProblem(t: NumberToken, v: LedgerView, owners: readonly str
     return { code: 'ledger-ref-unleased', message: `${t.token} lies in a segment of ${t.prefix} that no exported id.lease gave (seq ${seg.seq})` };
   }
   if (!owners.includes(ev.project)) return { code: 'ledger-ref-other-project', message: `${t.token} is new and leased to ${ev.project} (seq ${seg.seq}), not to ${owners.join(' or ') || 'a project the file names'}` };
-  const key = v.keys?.keyFor(seg.seq);
-  if (!key) return { code: 'ledger-ref-signature', message: `${t.token}: no key of ${KEYS_DIR} at the first parent covers seq ${seg.seq}, the lease that gave it` };
-  if (!verifies(key.public, ev)) return { code: 'ledger-ref-signature', message: `${t.token}: the signature of its lease (seq ${seg.seq}) does not verify with key ${key.key}` };
+  return signatureProblem(t.token, ev, v, 'lease');
+}
+
+/** Why the event that gives `token` is not known to be the ledger agent's (undefined when its signature verifies). */
+function signatureProblem(token: string, ev: LedgerEvent, v: LedgerView, what: 'lease' | 'event'): { code: string; message: string } | undefined {
+  const key = v.keys?.keyFor(ev.seq);
+  if (!key) return { code: 'ledger-ref-signature', message: `${token}: no key of ${KEYS_DIR} at the first parent covers seq ${ev.seq}, the ${what} that gave it` };
+  if (!verifies(key.public, ev)) return { code: 'ledger-ref-signature', message: `${token}: the signature of its ${what} (seq ${ev.seq}) does not verify with key ${key.key}` };
   return undefined;
+}
+
+/** The problem of a command number a record cites (undefined when it passes). `task`: the record's; `project`: whose directory it is in. */
+function citedCommandProblem(number: string, task: string | undefined, project: string, v: LedgerView): { code: string; message: string } | undefined {
+  const commands = v.projection.groups.main.commands ?? {};
+  const held = Object.hasOwn(commands, number) ? commands[number] : undefined;
+  const ev = held?.seq ? v.events.get(held.seq) : undefined;
+  const problem = (message: string) => ({ code: 'ledger-ref-command', message: `${number} ${message}` });
+  if (!held || !ev) return problem(`is no command of the ledger${lagHint(v)}`);
+  if (held.kind === 'answer') return problem(`is a signed answer (seq ${ev.seq}): its answer number goes into \`answers\``);
+  if (held.kind !== 'advance') return problem(`is no advance (${held.kind}, seq ${ev.seq}): \`commands\` lists advances alone`);
+  if (held.state === 'withdrawn') return problem(`was withdrawn (seq ${held.by})`);
+  if (held.state === 'voided') return problem(`is void: its passkey was revoked before it was carried out (seq ${held.by})`);
+  const { target } = ev.payload.command as Command;
+  if (task !== undefined && target.task !== task) return problem(`is of ${target.task ?? target.stage} (seq ${ev.seq}), the record of ${task}`);
+  if (ev.project !== project) return problem(`is of ${ev.project} (seq ${ev.seq}), the record in ${project}'s directory`);
+  return signatureProblem(number, ev, v, 'event');
+}
+
+/** The problem of an answer number a record cites (undefined when it passes). */
+function citedAnswerProblem(number: string, v: LedgerView): { code: string; message: string } | undefined {
+  const [, project, moment] = /^(.+)-([0-9]{8}T[0-9]{6}Z)$/.exec(number) ?? [];
+  if (moment === undefined) return undefined;
+  for (const ev of v.events.values()) {
+    if (ev.type === 'decision.answer' && ev.source === 'signed' && ev.payload.number === number) return signatureProblem(number, ev, v, 'event');
+  }
+  // krepi, kyto and krino count their transcribed answers, so a moment names a signed one alone.
+  const transcribed = new RegExp(`^${answerNumber(project)}$`).test(number);
+  return transcribed ? undefined : { code: 'ledger-ref-answer', message: `${number}: an answer of ${project} with a moment is a signed one, and the ledger holds none of this number${lagHint(v)}` };
+}
+
+/**
+ * The problems of the answers and commands the head of the record at `path` cites. `was`: its head before the change, whose
+ * citations were judged then; but every command is judged where the change gives the record another task. What has not the
+ * shape of a number, and the commands of a maintenance record, are the record gate's to refuse.
+ */
+export function citedProblems(path: string, head: Record<string, unknown> | undefined, was: Record<string, unknown> | undefined, spec: LedgerSpec, v: LedgerView): { number: string; code: string; message: string }[] {
+  const project = /^progress\/history\/([a-z][a-z0-9-]*)\/.+\.md$/.exec(path)?.[1];
+  if (project === undefined) return [];
+  const list = (h: typeof head, key: 'answers' | 'commands') => (Array.isArray(h?.[key]) ? h[key].map(String) : []);
+  const added = (key: 'answers' | 'commands', judged: boolean) => {
+    const old = judged ? list(was, key) : [];
+    return [...new Set(list(head, key))].filter(x => !old.includes(x));
+  };
+  const task = typeof head?.task === 'string' ? head.task : undefined;
+  const answers = added('answers', true).filter(x => !answerNumberProblem(x, spec.projects)).map(x => ({ number: x, ...citedAnswerProblem(x, v) }));
+  const commands = project === MAINTENANCE ? [] : added('commands', was?.task === head?.task).filter(x => !commandNumberProblem(x)).map(x => ({ number: x, ...citedCommandProblem(x, task, project, v) }));
+  return [...answers, ...commands].flatMap(({ number, code, message }) => (code === undefined || message === undefined ? [] : [{ number, code, message }]));
 }
 
 function verifies(key: KeyObject, ev: LedgerEvent): boolean {
@@ -558,6 +622,13 @@ async function problemsWith(git: GitRepo, refs: LedgerRefs): Promise<RefProblem[
       found.push({ path: f.path, project, line: x.line, t: x.t, referenceOnly: !own });
     }
   }
+  // The answers and commands the records' heads cite.
+  for (const f of diff.files) {
+    if (!/^progress\/history\/.+\.md$/.test(f.path)) continue;
+    const [head, was] = [readHead(await read(refs.rev, f.path)), readHead(await read(base, f.from ?? f.path))];
+    for (const { number, ...p } of citedProblems(f.path, head, was, refs.spec, refs.view)) out.push({ ...p, path: f.path, line: f.added.find(a => a.text.includes(number))?.line ?? 1 });
+  }
+
   const inGit = await numbersInGit(git, base, [...new Set(found.map(x => x.t.token))], prefixes, refs.allLedger);
   for (const x of found) {
     const p = numberProblem(x.t, x.project, refs.view, inGit, x.referenceOnly);

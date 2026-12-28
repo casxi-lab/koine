@@ -459,12 +459,22 @@ function outcomeLine(o: Outcome): string {
   }
 }
 
+/** What to do without an option that the ledger agent, or the server behind it, does not know yet (koine/0.4/A02/T00): they are replaced later than the tool. */
+const WITHOUT: Readonly<Record<string, string>> = {
+  tiers: 'leave --tiers out and write the tiers in --note, as before', command: 'leave --command out', earlier: 'leave --earlier out',
+};
+function sayOlder(d: Told, reason: string | undefined): void {
+  const key = /payload has an unknown key (tiers|command|earlier)$/.exec(reason ?? '')?.[1];
+  if (key) d.err(`  the ledger agent or the site is still of a version that does not know \`${key}\` (atlas/deploy/README.md, deployment item 27). Until it is replaced: ${WITHOUT[key]}`);
+}
+
 /** What waits and what was refused when posted later (inventory no 80), every answer. */
 function report(d: Told, a: Answer, json = false): void {
   if (!a.ok && a.code) d.err(`refused: ${a.code}: ${a.code === 'lease-exhausted' ? `租约用尽 (${a.reason})` : a.reason}`);
   if (a.waiting) (json ? d.err : d.out)(`${a.waiting} event(s) of this project wait in the agent's queue; it posts them when homelab answers`);
   for (const r of a.rejected ?? []) {
     d.err(`refused when posted later: ${r.type} ${r.subject} (${r.id}): ${r.code}: ${r.reason} [refused at ${r.at}; ${WHOSE[r.source ?? 'not-recorded']}]`);
+    sayOlder(d, r.reason);
     // A session's draft sent twice under its id, once more while the first waited; an internal writer looks after its own.
     const h = r.source === 'importer' || r.source === 'reconciler' ? undefined : held(d.events, r.reason, { id: r.id, type: r.type, subject: r.subject });
     if (h) d.err(`  ${h.says}`);
@@ -486,6 +496,7 @@ function print(d: Told, args: Args, a: Answer): void {
   const json = args.switches.has('json');
   if (json) d.out(JSON.stringify(a, null, 2));
   else for (const o of a.outcomes ?? []) d.out(outcomeLine(o));
+  for (const o of a.outcomes ?? []) if (o.status === 'refused') sayOlder(d, o.reason);
   report(d, a, json);
 }
 

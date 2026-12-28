@@ -4,7 +4,8 @@
 // page of its stage or, once the project has left the stage, from the event's line; and so does each link of a
 // decision's page to its status page at the commit that added the row or changed its state. So does each step of a task and
 // a milestone (koine/0.4/A01/T02 D2; DD-543: the plan's place was taken for the page's). And the search shard of a
-// decision that names no task: its stage's (0.3's DD-505).
+// decision that names no task: its stage's (0.3's DD-505). And an answer the owner signed, whatever he wrote in it, is one
+// cell of plain text (koine/0.4/A02/T00, the task's case 45).
 //
 // The site modules are loaded by computed paths, as in the other site tests.
 
@@ -16,6 +17,9 @@ import type { Core, Finding, Milestone, OwnerDecision, SearchManifest, Task } fr
 import { searchGroupOf } from '../../extractor/search-shards.ts';
 import { extractSample } from '../lib/sample-tree.ts';
 import { tempDirs } from '../lib/temp-dirs.ts';
+import { commandFor, commandDigest } from '../../ledger/fixtures.ts';
+import { citationsOf } from '../../extractor/sources/citations.ts';
+import { ownerEvent } from '../../shared/ledger/owner.ts';
 import { exportKoine, instantiateKoine, koineEvent, openFinding, ReadRepo, sinceCutover, stagePlan } from './fixture-read.ts';
 
 const LIMIT = { timeout: 300_000 };
@@ -35,12 +39,18 @@ const site = async () => ({
 });
 
 const START = '/progress/history/koine/2026-12-06-a05-t01-start.md', CLOSE = '/progress/history/koine/2026-12-05-a05-t00-close.md';
-/** What koine's ledger takes after the cutover: sinceCutover's, a finding and a decision without tasks whose cells hold each form of link. */
+/** A signed answer that no session's draft could hold: a column break, links to no file, HTML, code and a citation without a commit. */
+const HOSTILE = 'a | b \\| c，见 [页](../不在.md)、![图](x.png)、<b>粗</b>、`码`、*斜* 与 docs/governance/metadata.md:12&nbsp;|';
+const SIGNED = commandFor('answer', { decision: 'OD-D293' }, { chosen: ['好'], own: HOSTILE }, 'e'.repeat(64), '2026-12-08T21:30:00Z');
+const { type: _type, subject: _subject, payload: signedPayload, ...signedMore } = ownerEvent(SIGNED, { digest: commandDigest(SIGNED), key: 'k1', project: 'koine' });
+/** What koine's ledger takes after the cutover: sinceCutover's, a finding and a decision without tasks whose cells hold each form of link, and a signed answer. */
 const drafts = (cutover: string) => [
   ...sinceCutover(cutover),
   openFinding('DD-234', '低', `读数见 [表](/progress/data/koine-0.3/sample.tsv)，起因见 [关闭记录](${CLOSE}#负责人的决定)，另见 [本页](#已决定) 与 [DD-224](/progress/projects/koine-0.3.md#发现登记)`),
   koineEvent('decision.open', 'OD-D292', { question: `照 [开工记录](${START}) 还是另定`, options: ['照开工记录', '另定'], tasks: [], criteria: [], asked_by: 'koine' }),
   koineEvent('decision.answer', 'OD-D292', { answer: `照 [开工记录](${START})`, answered_by: 'owner', file: 'owner-answers.json', sha256: 'b'.repeat(64) }, { at: '2026-12-08T21:00:00Z' }),
+  koineEvent('decision.open', 'OD-D293', { question: '还有别的吗', options: ['好'], tasks: [], criteria: [], asked_by: 'koine' }),
+  koineEvent('decision.answer', 'OD-D293', signedPayload, { ...signedMore, source: 'signed', at: '2026-12-08T21:31:00Z' }),
 ];
 
 interface Read { core: Core; out: string; rev: string }
@@ -98,6 +108,18 @@ describe('the links of a switched project\'s findings and decisions (DD-502), an
         `/e${CLOSE}#${encodeURIComponent('负责人的决定')}`, `/e/progress/projects/koine-0.3.md#${encodeURIComponent('已决定')}`, '/e/DD-224',
       ]);
       expect(all.filter(l => l.id === 'OD-D292').map(l => l.to)).toEqual([`/e${START}`, `/e${START}`]);
+    }
+  });
+
+  it('case 45: a signed answer is one cell of plain text: what the owner wrote, no link, no other cell, no diagnostic', LIMIT, async () => {
+    const page = r.git('show', 'ledger:snapshot/koine-0.4/status.md');
+    expect(page).toContain('| OD-D293 | 2026-12-08 | 好；自填：a \\| b \\\\\\| c，见 \\[页\\]\\(../不在.md)');
+    for (const b of [current, left]) {
+      const od = registers(b.core).find((e): e is OwnerDecision => e.id === 'OD-D293')!;
+      expect(od.title).toMatch(/^好；自填：a \| b \\\| c，见 \[页\]/);
+      expect((await links(b)).filter(l => l.id === 'OD-D293')).toEqual([]);
+      expect(citationsOf('progress/projects/koine-0.3.md', [od.decidedText!], new Set(['docs/governance/metadata.md']))).toEqual([]);
+      expect(b.core.diagnostics.filter(d => JSON.stringify(d).includes('OD-D293') || JSON.stringify(d).includes('不在'))).toEqual([]);
     }
   });
 
