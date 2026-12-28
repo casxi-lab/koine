@@ -138,7 +138,7 @@ static hosting without SPA fallback):
 
 | Route | View |
 | --- | --- |
-| `/` | 总览: what is wrong now, the figures of 合计, the first three things that wait for the owner, of which one opens in its place, a row for each task in hand, project cards (current version progress ring, the counts of the board, blocked, next checkpoint, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open findings per project, merged PRs ([below](#the-overview)) |
+| `/` | 总览: what is wrong now, the figures of 合计, the first three things that wait for the owner, of which one opens in its place, a row for each task in hand, project cards (current version progress ring, the counts of the board, blocked, next checkpoint, last change; on a phone the share done, its bar and what is blocked, the others behind a button), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open findings per project, merged PRs ([below](#the-overview)) |
 | `/board` | 进度看板: a row per project in progress and five columns, 可开工, 进行中, 等你, 阻塞, 今日完成, the tasks under each other in a cell, each with what of its budget is used, its batch, phase, checks as small squares, whom it waits for and which session works on it; on a phone a block per project, 等你 first, with a label before each task, a project in which nothing waits for the owner or is blocked as one line. All of now, following the ledger without a reload |
 | `/decisions` | 待你决定: what the owner has to approve, to settle or to answer, by the ledger and by the sessions that ask in the app, the longest first, one open at a time with its choices, pull requests, basis and conditions, and a link to the session; what the projects' sessions do and what can wait as a line each. All of now; `#<number>` opens one. The number beside the title is the one in the sidebar and in a phone's bottom bar. The column 等你 of the board has the tasks of this list, so its own number is of tasks: a question that holds up two is one here and two there, a session without a task is here alone, and a task the owner has paused is there alone |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
@@ -210,7 +210,7 @@ are in the header.
   person, and 去看 leads to its place on 待你决定. From 1,200 px a table, below it a block each; on a phone the owner's first
   and the others behind one line. The projects with nothing in hand are one line.
 - **A card for each project**: its ring, its bar and the counts in the words of the board, what is held up and until when, the
-  next checkpoint, the last change. On a phone all from the checkpoint on is behind a button.
+  next checkpoint, the last change. On a phone it is the share done, its bar and what is held up; the others are behind a button.
 
 A figure, the rows below it and the board are one count: `LiveOverview` subscribes to the channel once, works out the columns of
 the board once, and hands them to every part. What cannot be known is not there, and is never 0: without a ledger 在做与可开工,

@@ -83,7 +83,7 @@ async function asBefore(page: Page) {
 }
 
 /** Each stop of the road of a task, with where it stands. */
-const road = (page: Page) => page.getByTestId('task-route').locator('li').evaluateAll('stops => stops.map(s => `${s.dataset.stop} ${s.dataset.state}`)');
+const road = (page: Page) => page.getByTestId('task-route').locator('li').evaluateAll(stops => stops.map(s => `${s.getAttribute('data-stop')} ${s.getAttribute('data-state')}`));
 
 async function noSidewaysScroll(page: Page) {
   const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;

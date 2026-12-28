@@ -89,7 +89,7 @@ test('four cells; the number on 待你决定 follows the ledger; every other pag
 });
 
 test('no number where nothing waits for the owner, and none above 99', async ({ page }) => {
-  const reviewed = [...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1)];
+  const reviewed = [confirm(`${C}/T00`, 'start'), confirm(`${C}/T00`, 'close', { result: 'PASS' }), ...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1)];
   const questions = Array.from({ length: 100 }, (_, i) =>
     ev('decision.open', `OD-C${700 + i}`, { question: `第 ${i + 1} 个问题？`, options: ['甲', '乙'], tasks: [`${C}/T01`], criteria: [], asked_by: 'kalyx' }));
   const all = dated([...reviewed, ...questions]), begun = reviewed.length;
@@ -156,17 +156,20 @@ test('the overview opens with little: what it cannot say yet is a button and not
   await next(channel);
   await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
   // Every figure is there from the start, and that of all versions is the one the whole gives below.
-  const figures = async () => (await page.locator('[data-kpi]').evaluateAll(`cells => cells.map(c => [c.dataset.kpi, c.querySelector('[data-cell="value"]').textContent].join(' '))`)) as string[];
+  const figures = async () => page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => `${c.getAttribute('data-kpi')} ${Array.from(c.querySelectorAll('[data-cell="value"] .sr-only'), n => n.textContent).join('+')}`));
   const began = await figures();
   expect(began.map(f => f.split(' ')[0])).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
   expect(seen.files()).toEqual(FIRST);
 
   // The rest of a card is behind its button.
-  const krepi = page.locator('[data-project-card="krepi"]'), fold = krepi.getByRole('button', { name: '去看板、依赖图与时间线' });
+  const krepi = page.locator('[data-project-card="krepi"]'), fold = krepi.getByRole('button', { name: 'krepi：展开', exact: true });
+  await expect(krepi.locator('[data-cell="percent"] .sr-only').first()).toHaveText('33');
+  await expect(krepi.locator('[data-cell="counts"]')).toHaveCount(0);
   await expect(krepi.getByRole('link', { name: '看板' })).toHaveCount(0);
   await fold.tap();
   await expect(krepi.getByRole('link', { name: '看板' })).toHaveAttribute('href', '/board');
-  await krepi.getByRole('button', { name: '收起' }).tap();
+  await expect(krepi.locator('[data-cell="counts"]')).toContainText('还不能开工');
+  await krepi.getByRole('button', { name: 'krepi：收起', exact: true }).tap();
   await expect(fold).toBeVisible();
 
   await expect(page.getByTestId('overview-rest')).toContainText('MB');
@@ -391,7 +394,7 @@ test('the list of a thousand decisions draws those near the screen, reaches the 
   // To a decision and back. The card is put under the bar first: a tap on what is out of sight scrolls the page, and the place is that of leaving.
   await row.getByRole('button', { name: '收起' }).first().tap();
   await still(page);
-  await row.evaluate('e => window.scrollBy(0, e.getBoundingClientRect().top - 120)');
+  await page.evaluate(`window.scrollBy(0, document.querySelector('[data-e2e-target]').getBoundingClientRect().top - 120)`);
   await still(page);
   const id = (await row.getByRole('link').first().innerText()).trim(), link = row.getByRole('link', { name: id, exact: true });
   await expect(link).toBeInViewport({ ratio: 1 });

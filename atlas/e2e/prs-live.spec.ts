@@ -17,11 +17,14 @@ const RECORD = 'progress/history/krepi/2026-11-12-f00-t02-batch2.md';
 const served = (core: Core): Core => ({ ...core, ledger: { ...core.ledger!, switched: [...core.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }] } });
 
 const ev = (type: string, subject: string, payload: Record<string, unknown>): EventDraft => ({ type, project: subject.startsWith('KD-') ? 'krepi' : subject.split('/')[0], subject, payload });
+const confirm = (task: string, claim: string, values: Record<string, unknown> = {}) => ev('claim.confirm', task, { claim, record: `progress/history/${task.split('/')[0]}/2026-11-12-${claim}.md`, values, commit: 'c'.repeat(40) });
 const started = (task: string, batch: number) => [
-  ev('claim.confirm', task, { claim: 'start', record: `progress/history/${task.split('/')[0]}/2026-11-12-start.md`, values: {}, commit: 'c'.repeat(40) }), ev('batch.open', task, { batch, criteria: [] }),
+  confirm(task, 'start'), ev('batch.open', task, { batch, criteria: [] }),
 ];
 const phase = (task: string, batch: number, name: string, round?: number) => ev('batch.phase', task, { batch, phase: name, ...(round ? { round } : {}) });
 const DRAFTS: EventDraft[] = [
+  // What the two rest on is closed: else they would wait for it.
+  ...['kalyx/0.2/F03/T00', 'krepi/0.1/F00/T00', 'krepi/0.1/F00/T01'].flatMap(t => [confirm(t, 'start'), confirm(t, 'close', { result: 'PASS' })]),
   ...started(C, 2), phase(C, 2, 'review', 1), phase(C, 2, 'ready'),
   ...started(K, 2), phase(K, 2, 'review', 1),
   ev('finding.open', 'KD-72', { stage: 'krepi/0.1', date: '2026-11-08', severity: '中', origin: '样例', text: '样例', suggestion: '样例', assignees: [K] }),

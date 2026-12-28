@@ -1,9 +1,9 @@
 // Overview card of an active project: current version with phase and progress (ring, bar and counts), the tasks that are held
 // up, the next checkpoint or gate, the last change, and links to the plan, the status page, the progress board, the graph and
 // the timeline. Its tasks in hand are the rows of 现在在做的 above, and its counts those of the progress board (`lane`). On a
-// phone all from the checkpoint on is behind a button.
+// phone a card is its name, how far it is and what is held up, with all else behind a button.
 
-import { CalendarClock, ChevronDown, ChevronUp, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
+import { CalendarClock, ChevronDown, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
 import type { StatusCounts } from '@shared/model';
@@ -129,6 +129,7 @@ export function ProjectCard({ summary: s, asOf, period, now, brief }: {
   const label = PROJECT[p.id]?.label ?? p.title;
   const phone = !useIsDesktop();
   const [open, setOpen] = useKept(false, p.id);
+  const folded = phone && !open;
   const nextStepAnchor = s.status?.headings.find(h => h.text === '下一步')?.anchor;
   const gateAnchor = s.plan?.headings.find(h => h.text === '阶段门')?.anchor;
   return (
@@ -143,7 +144,7 @@ export function ProjectCard({ summary: s, asOf, period, now, brief }: {
             {s.version && <PhaseBadge phase={s.version.phase} size="sm" />}
           </div>
           <div className="mt-0.5 truncate text-[12px] text-ink-3">{p.role}</div>
-          {v && (
+          {v && !folded && (
             <div className="mt-2.5 flex min-w-0 items-center gap-2">
               <EntityChip id={v.id} showTitle={false} className="shrink-0" />
               <span className="min-w-0 truncate text-[13px] text-ink-2">{v.summary ?? v.theme}</span>
@@ -151,23 +152,27 @@ export function ProjectCard({ summary: s, asOf, period, now, brief }: {
           )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <div className="text-right max-sm:hidden">
+          <div className="text-right" data-cell="percent">
             <div className="text-[22px] font-semibold leading-none text-ink-1">
               <CountUp value={pctOf(counts)} />
               <span className="ml-0.5 text-[13px] font-normal text-ink-3">%</span>
             </div>
-            <div className="mt-1 text-[11px] text-ink-3">任务已完成</div>
+            <div className={phone ? 'sr-only' : 'mt-1 text-[11px] text-ink-3'}>任务已完成</div>
           </div>
-          <ProgressRing counts={counts} size={60} stroke={6} />
+          {phone ? (
+            <Button variant="ghost" size="icon" className="-mr-1.5" aria-expanded={open} aria-label={`${label}：${open ? '收起' : '展开'}`} onClick={() => setOpen(!open)}>
+              <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />
+            </Button>
+          ) : <ProgressRing counts={counts} size={60} stroke={6} />}
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5 pl-5 pr-4 pt-3">
         {counts ? <ProgressBar counts={counts} showLabel={false} /> : <p className="text-[12px] text-ink-3">当前版本还没有任务。</p>}
-        {counts && (now ? <Counts counts={counts} now={now} /> : <CountsLine counts={counts} />)}
+        {counts && !folded && (now ? <Counts counts={counts} now={now} /> : <CountsLine counts={counts} />)}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-3 pl-5 pr-4">
+      <div className={cn('mt-3 flex flex-1 flex-col gap-3 pl-5 pr-4', folded && '[&:not(:empty)]:pb-3')}>
         {now ? !now.reading && <Blocked now={now} /> : s.tasks.blocked.length > 0 && (
           <div>
             <SubHead icon={OctagonPause} label="阻塞" count={s.tasks.blocked.length} critical />
@@ -176,13 +181,7 @@ export function ProjectCard({ summary: s, asOf, period, now, brief }: {
         )}
       </div>
 
-      {phone && (
-        <Button variant="ghost" className="mx-2.5 mb-1 h-11 self-start" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span className="sr-only">{label}：</span>{open ? '收起' : brief ? '去看板、依赖图与时间线' : '检查点、最近变化与链接'}{open ? <ChevronUp /> : <ChevronDown />}
-        </Button>
-      )}
-
-      {!brief && (!phone || open) && <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
+      {!brief && !folded && <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
         <div className="min-w-0">
           <SubHead icon={ListChecks} label="下一检查点" />
           {s.next ? (
@@ -225,7 +224,7 @@ export function ProjectCard({ summary: s, asOf, period, now, brief }: {
         </div>
       </div>}
 
-      {(!phone || open) && <div className={cn('flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5', brief && 'mt-3')}>
+      {!folded && <div className={cn('flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5', brief && 'mt-3')}>
         {!brief && s.plan && <FooterLink to={entityHref(s.plan.id)} icon={FileText}>阶段计划</FooterLink>}
         {!brief && s.status && <FooterLink to={entityHref(s.status.id, { anchor: nextStepAnchor })} icon={ListChecks}>状态页</FooterLink>}
         <FooterLink to="/board" icon={SquareKanban}>看板</FooterLink>

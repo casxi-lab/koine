@@ -4,8 +4,8 @@
 // view state is in the URL. Work state follows the global as-of day (statusHistory), like the rest
 // of the site.
 //
-// `blocked=1` is exactly the tasks whose state is BLOCKED (the overview's 阻塞 tile links here);
-// `wait=1` adds the unfinished tasks whose 验收依赖 are not all complete. Cancelled rows stay in
+// `blocked=1` is exactly the tasks whose state is BLOCKED (the overview's 阻塞 tile leads to the board, and on a
+// past day to the same tasks by `w`); `wait=1` adds the unfinished tasks whose 验收依赖 are not all complete. Cancelled rows stay in
 // the list (struck through) and the count says how many of the shown rows they are, since the
 // progress figures elsewhere leave them out.
 

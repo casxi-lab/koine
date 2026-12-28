@@ -100,7 +100,7 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   const parts = [...['alerts', 'kpis', 'asks', 'now'].map(id => page.getByTestId(id)), page.locator('[data-project-card]').first()];
   const places = await Promise.all(parts.map(async part => (await part.boundingBox())!.y));
   expect(places).toEqual([...places].sort((a, b) => a - b));
-  expect(await page.locator('[data-kpi]').evaluateAll('cells => cells.map(c => c.dataset.kpi)')).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
+  expect(await page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => c.getAttribute('data-kpi')))).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
 
   const alerts = page.getByTestId('alerts');
   await expect(alerts.locator('[data-alert="mac"]')).toContainText(/这台 Mac 已 1[23] 分钟没有联系服务器/);
@@ -273,7 +273,8 @@ test('合计, the rows below it and the board have one count: each event changes
   await expect(cell(page, `${C}/T01`, 'waits')).toHaveText(isMobile ? '在等你回答问题' : '你回答问题');
   await onBoard(asked);
   await has(asked);
-  // The card of a project has the numbers of the board too.
+  // The card of a project has the numbers of the board too, on a phone once it is open.
+  if (isMobile) await page.getByRole('button', { name: 'kalyx：展开', exact: true }).tap();
   await expect(page.locator('[data-project-card="kalyx"] [data-cell="counts"]')).toHaveText('完成 1在做 1阻塞 0可开工 0还不能开工 0');
   expect(await page.evaluate('window.sameDocument')).toBe(true);
 });
@@ -431,6 +432,7 @@ test('a project that is not switched: its tasks as the bundle has them', async (
   await expect(page.locator(`[data-row="${K}/F00/T02"] [data-step]`)).toHaveCount(0);
   await expect(cell(page, `${K}/F00/T02`, 'next')).toHaveText(isMobile ? [] : ['']); // nor what comes next
   // What of it can begin the ledger alone tells.
+  if (isMobile) await page.getByRole('button', { name: 'krepi：展开', exact: true }).tap();
   await expect(page.locator('[data-project-card="krepi"] [data-cell="counts"]')).toHaveText('完成 2在做 1阻塞 0');
   await expect(made(page, 'progress')).toHaveText('在走 2 等你 0');
   // Nor has its page a phase.
