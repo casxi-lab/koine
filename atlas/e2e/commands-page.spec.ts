@@ -313,6 +313,37 @@ test('DD-604: a step is a card with its project; its agents are one line until i
   await expect(line).toHaveText('代理写作 1 强、复核 2 强、核对 1 中');
 });
 
+test('DD-604: whatever the width, the agents that will be signed stand clear of the word that they were changed', async ({ page }) => {
+  await start(page);
+  const crew = page.locator(`[data-advance="${TASK}"] [data-cell="crew"]`), line = crew.getByRole('button').first();
+  await line.click();
+  await crew.getByLabel('写作几名').fill('2');
+  await line.click();
+  await expect(line).toContainText('改过');
+  for (const width of [320, 768, 1024, 1180, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [box, word, ...parts] = await Promise.all([crew, line.getByText('改过'), ...await line.locator('[data-cell="crew-line"] > *').all()].map(async l => (await l.boundingBox())!));
+    expect(parts).toHaveLength(3);
+    for (const b of [word, ...parts]) expect(b.x + b.width, `${width}`).toBeLessThanOrEqual(box.x + box.width);
+    for (const b of parts) expect(b.x + b.width <= word.x || b.y + b.height <= word.y || b.y >= word.y + word.height, `${width}`).toBe(true);
+  }
+});
+
+test('DD-604: a question is answered from the keyboard: what opens is what comes next', async ({ page }) => {
+  await start(page);
+  const card = page.locator('[data-question="OD-K990"]');
+  await card.getByRole('button', { name: '回答' }).press('Enter');
+  await expect(card.getByRole('checkbox').first()).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(card.getByRole('checkbox').first()).toBeChecked();
+  for (const next of [card.getByRole('checkbox').nth(1), card.getByLabel('自填'), card.getByLabel('备注'), card.getByRole('button', { name: '看一遍再签' }), card.getByRole('button', { name: '收起' })]) {
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(card.getByRole('button', { name: '回答' })).toBeFocused();
+});
+
 test('DD-604: a step without agents has no line of them', async ({ page }) => {
   // The task is done but for its close.
   const checked = confirm(TASK, 'checked', 'batch1', { criteria_checked: ['D1', 'D2'] });
