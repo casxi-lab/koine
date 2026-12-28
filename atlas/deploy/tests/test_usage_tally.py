@@ -479,17 +479,21 @@ class Steps(Case):
         self.assertLess(time.monotonic() - begun, 18)
 
     def test_a_ledger_that_cannot_be_read(self):
-        """No branch, no clone at all, a file of another shape or a phase of another ledger: the rest is reported all the same."""
+        """No branch, no clone at all, a file of another shape or a batch or a phase of another ledger: the rest is reported all the same."""
         without = self.mac()
         without.clone()
         broken = self.with_history()
         broken.commit("ledger", {"events/2026-12-22.jsonl": '{"type":"batch.open","at":7}\n'}, NOON)
-        newer = self.with_history()
-        newer.export(NOON, opened(NOON - 8000), phase(NOON - 7000, "resting"))
+        others = []
+        for what, name, batch in (("another phase", "resting", 1), ("batch 0", "review", 0), ("batch 100", "review", 100),
+                                  ("a batch in words", "review", "1"), ("a batch that is true", "review", True), ("no batch", "review", None)):
+            newer = self.with_history()
+            newer.export(NOON, opened(NOON - 8000), phase(NOON - 7000, name, batch))
+            others.append((what, newer, "2026-12-23T09:00:00Z"))
         gone = self.with_history()
         shutil.rmtree(gone.repo)
         for what, mac, started in (("no branch", without, None), ("another shape", broken, "2026-12-23T09:00:00Z"),
-                                   ("another phase", newer, "2026-12-23T09:00:00Z"), ("no clone", gone, None)):
+                                   *others, ("no clone", gone, None)):
             with self.subTest(what):
                 mac.ask(TASK, NOON - 60)
                 report = mac.report()
