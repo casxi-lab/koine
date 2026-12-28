@@ -12,8 +12,8 @@
 // the last answer is heard. So it says how the last sending went and no more, and what it would send again it does not forget. To
 // stop one the owner signs a withdrawal: from then on no page that has heard of it sends the command again, whatever becomes of the
 // withdrawal, and withdrawals go first. Another page may send it once more before it has heard, which takes milliseconds, or until it
-// wakes; so what counts is which of the two is at the Mac first. Only what is not sent again anyway (FINAL) he can take out of
-// sight, once told that it may have arrived.
+// wakes; so the Mac decides: an answer counts if it is there first, an advance is taken back until it is handed on. Only what is not
+// sent again anyway (FINAL) he can take out of sight, once told that it may have arrived.
 //
 // Each page of this browser stores, sends and forgets by itself. No cell is ever changed, so none loses what another has stored; what is
 // stored is read anew each time; and what two of them send is one command.

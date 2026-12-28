@@ -584,6 +584,7 @@ test('an answer and an advance that are refused for good, or too old: they can b
   server.swallows = 'advance';
   await advance();
   await expect(step).toContainText('已经签过一条，还在等；再签就是两条');
+  await expect(recent.first()).toContainText('要停它，签一次撤销：还没有交给执行者就撤得掉。');
   server.refuses = 409;
   await expect(step).toContainText(doubt, { timeout: 15_000 });
 

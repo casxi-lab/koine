@@ -224,13 +224,17 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   rejected: { tone: 'bad', word: '站点不收：不认这条命令' },
   stopped: { tone: 'wait', word: '你签了撤销，这一页不再发它', next: `${MAYBE}：它与撤销以先到 Mac 的为准。` },
 };
+/** An advance, unlike an answer, is taken back also where it was at the Mac first (OD-D701). */
+const ADVANCE: Partial<Record<Sending, Said>> = {
+  stopped: { ...SENDING.stopped, next: `${MAYBE}：到了也撤得掉，只要还没有交给执行者。` },
+};
 const BACK: Partial<Record<Sending, Said>> = {
   lost: { tone: 'wait', word: '撤销还没有结果', next: '不知道它送到没有。连上后自己重发，不会变成两条。' },
   shut: { ...SENDING.shut, next: '还没有撤成，会接着重发。' },
 };
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
-  const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
+  const said = (c?.kind === 'withdraw' ? BACK[s] : c?.kind === 'advance' ? ADVANCE[s] : undefined) ?? SENDING[s];
   if (FINAL.has(s)) return { ...said, next: `${MAYBE}${ANEW[c?.kind ?? ''] ?? '。'}${s === 'late' ? '' : '重开这一页时再试一次。'}` };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };

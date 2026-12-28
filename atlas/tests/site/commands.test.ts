@@ -184,6 +184,10 @@ describe('what is said of a command', () => {
     expect(all.filter(s => RESENT.has(s) && (FINAL.has(s) || DROPS.has(s)))).toEqual([]);
   });
 
+  it('of one whose withdrawal was signed it says by which rule the Mac decides', () => {
+    expect(['answer', 'advance'].map(kind => sendingSaid('stopped', commandOfRow(row(kind, {}))).next)).toEqual(['可能已经送到，先看台账：它与撤销以先到 Mac 的为准。', '可能已经送到，先看台账：到了也撤得掉，只要还没有交给执行者。']);
+  });
+
   it('what is not a command of the format has no content: anyone who is logged in can have the server list it', () => {
     const wrong: Record<string, unknown> = {};
     for (const kind of Object.keys(WHAT)) {

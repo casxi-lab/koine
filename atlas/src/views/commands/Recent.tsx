@@ -60,7 +60,7 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
                   <span className="ml-auto flex items-center gap-2">
                     {sending === 'login' && <LoginLink />}
                     {sending && DROPS.has(sending) && <Button size="sm" onClick={() => onDrop(row.digest)}>不再显示</Button>}
-                    {asks && sending && RESENT.has(sending) && <span className="min-w-0 text-[12px] text-ink-2">要停它，签一次撤销：两条里先到 Mac 的算数。</span>}
+                    {asks && sending && RESENT.has(sending) && <span className="min-w-0 text-[12px] text-ink-2">要停它，签一次撤销：{command?.kind === 'answer' ? '两条里先到 Mac 的算数。' : '还没有交给执行者就撤得掉。'}</span>}
                     {asks && <Button size="sm" onClick={() => onWithdraw(row, command)}>撤销</Button>}
                   </span>
                 </div>
