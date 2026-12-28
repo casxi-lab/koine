@@ -2553,7 +2553,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   DD-460). An event that was posted then may be stored: it waits as the others do, its outcome says so
   (`queued` with the code `may-be-stored` and why), and it leaves the queue when it is read back, or
   is posted. A body that came whole and is not JSON (a gateway's page) is an error, which the socket
-  answers with `internal`, and nothing is queued. An event is in the mirror only once it was read from
+  answers with `internal`, and nothing is queued; when it answers the reading back of an event that homelab has
+  just stored, that event waits in the queue and is answered as `stored`. An event is in the mirror only once it was read from
   the ledger, and until then it stays in the queue, whatever homelab says of it (koine/0.4/A02/T00). A
   queued event the mirror holds leaves the queue as
   soon as the mirror has it, also when the reading stops at a later page, so it is not counted a
