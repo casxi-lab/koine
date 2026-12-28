@@ -344,6 +344,30 @@ test('DD-604: a question is answered from the keyboard: what opens is what comes
   await expect(card.getByRole('button', { name: '回答' })).toBeFocused();
 });
 
+test('DD-604: a question that comes anew while it is open takes the keyboard from nothing', async ({ page }) => {
+  const { server, say } = await start(page);
+  const card = page.locator('[data-question="OD-K990"]'), crew = page.locator(`[data-advance="${TASK}"] [data-cell="crew"]`);
+  await card.getByRole('button', { name: '回答' }).click();
+  await expect(card.getByRole('checkbox').first()).toBeFocused();
+  // What he is at stays where it is when the question is put right.
+  await crew.getByRole('button').first().click();
+  await crew.getByLabel('写作几名').focus();
+  const corrected = async (question: string, waiting: number) => {
+    server.questions = [{ ...QUESTION, question }];
+    await say({ commands: { ...server.topic(), waiting } });
+    await expect(card.getByRole('heading', { level: 3 })).toHaveText(question);
+    await expect(card.getByRole('checkbox').first()).toBeVisible();
+  };
+  await corrected('改过一次的题面', 1);
+  await expect(crew.getByLabel('写作几名')).toBeFocused();
+  // Nor does what he goes on typing choose an option.
+  await card.getByLabel('自填').focus();
+  await page.keyboard.type('a b');
+  await corrected('改过两次的题面', 2);
+  await page.keyboard.type('c d');
+  await expect(card.getByRole('checkbox', { checked: true })).toHaveCount(0);
+});
+
 test('DD-604: a step without agents has no line of them', async ({ page }) => {
   // The task is done but for its close.
   const checked = confirm(TASK, 'checked', 'batch1', { criteria_checked: ['D1', 'D2'] });
