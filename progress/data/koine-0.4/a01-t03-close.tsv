@@ -1,0 +1,72 @@
+no	page	result	batch	shots	note
+1	总览	做成	3	overview-1440-light.png;overview-375-light.png;overview-1440-dark.png;overview-375-dark.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
+2	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+3	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+4	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+5	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+6	总览	做成	3	overview-1440-light.png;overview-375-light.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
+7	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+8	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+9	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+10	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+11	总览	做成	3	overview-1440-light.png;overview-375-light.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
+12	总览	做成	3	overview-1440-light.png;overview-375-light.png;fix-overview-1440-light.png;fix-overview-390-light.png	-
+13	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+14	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+15	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+16	总览	做成	3	overview-1440-light.png;overview-375-light.png	-
+17	总览	做成	3	overview-375-light.png	-
+18	总览	做成	3	overview-first-375-light.png	-
+19	总览	做成	3	overview-1440-light.png;overview-375-light.png	图里没有这种情形；用例 atlas/tests/site/board-alerts.test.ts
+20	四页	做成	3	overview-past-1440-light.png;overview-past-375-light.png;overview-noledger-1440-light.png;overview-noledger-375-light.png;board-noledger-1440-light.png;board-noledger-375-light.png;sessions-old-1440-light.png;sessions-old-375-light.png	-
+21	总览	不照做	-	-	-
+22	总览	不照做	-	-	-
+23	看板	做成	1	board-1440-light.png;board-375-light.png;board-1440-dark.png;board-375-dark.png;board-1240-light.png	-
+24	看板	做成	1	board-1440-light.png;board-375-light.png	-
+25	看板	做成	1	board-1440-light.png;board-375-light.png	-
+26	看板	做成	1	board-375-light.png	-
+27	看板	做成	1	board-1440-light.png;board-375-light.png	手机由状态标签代替，见 a01-t03-differences.tsv
+28	看板	做成	1	board-1440-light.png;board-375-light.png	-
+29	看板	做成	1	board-1440-light.png;board-375-light.png	-
+30	看板	做成	1	board-1440-light.png;board-375-light.png	-
+31	看板	做成	1	board-1440-light.png;board-375-light.png	-
+32	看板	做成	1	board-375-light.png	-
+33	看板	做成	1	board-1440-light.png;board-375-light.png	-
+34	看板	做成	1	board-375-light.png	-
+35	待你决定	做成	1	todo-1440-light.png;todo-375-light.png;todo-1440-dark.png;todo-375-dark.png;todo-closed-1440-light.png;todo-closed-375-light.png	-
+36	待你决定	做成	1	todo-1440-light.png;todo-375-light.png;fix-todo-1440-light.png;fix-todo-390-light.png	-
+37	待你决定	不照做	-	-	-
+38	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	图里的 PR 没有收到带行数的通知，写“没有读数”；有行数的见用例 atlas/tests/site/todo.test.ts
+39	待你决定	做成	1	todo-1440-light.png;todo-375-light.png;fix-todo-question-1440-light.png;fix-todo-question-390-light.png	-
+40	待你决定	做成	1	todo-1440-light.png;todo-375-light.png;fix-todo-1440-light.png;fix-todo-390-light.png	-
+41	待你决定	不照做	-	-	-
+42	待你决定	做成	1	todo-1440-light.png;todo-375-light.png;fix-todo-1440-light.png;fix-todo-390-light.png	-
+43	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	-
+44	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	图里是页底的入口；旧网址转过去见 atlas/e2e/progress-board.spec.ts
+45	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	-
+46	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	图上看不出；用例 atlas/e2e/phone.spec.ts 的 DD-583 一条
+47	待你决定	做成	1	todo-1440-light.png;todo-375-light.png	图上看不出；用例 atlas/tests/site/board-alerts.test.ts
+48	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png;sessions-1440-dark.png;sessions-375-dark.png	-
+49	会话与用量	做成	2	sessions-1440-light.png;sessions-1240-light.png	-
+50	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+51	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+52	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+53	会话与用量	做成	2	sessions-old-1440-light.png;sessions-old-375-light.png	-
+54	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+55	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+56	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+57	会话与用量	不照做	-	-	-
+58	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+59	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+60	会话与用量	做成	2	sessions-375-light.png	-
+61	会话与用量	做成	2	sessions-1440-light.png;sessions-1240-light.png;sessions-375-light.png	-
+62	会话与用量	做成	2	sessions-1440-light.png;sessions-375-light.png	-
+63	会话与用量	不照做	-	-	-
+64	会话与用量	不照做	-	-	-
+65	四页	做成	3	overview-1440-light.png;overview-375-light.png;board-1440-light.png;board-375-light.png;todo-1440-light.png;todo-375-light.png;sessions-1440-light.png;sessions-375-light.png	-
+66	任务页	做成	3	task-1440-light.png;task-375-light.png;task-1440-dark.png;task-375-dark.png	-
+67	任务页	做成	3	task-1440-light.png;task-375-light.png	-
+68	PR 页	做成	3	prs-1440-light.png;prs-375-light.png;prs-1440-dark.png;prs-375-dark.png;prs-1240-light.png	-
+69	PR 页	做成	3	prs-1440-light.png;prs-375-light.png;fix-prs-1440-light.png;fix-prs-390-light.png	四种各一例在 atlas/tests/site/open-pulls.test.ts
+70	PR 页	做成	3	prs-1440-light.png;prs-375-light.png	-
+71	PR 页	做成	3	prs-1440-light.png;prs-375-light.png	-
