@@ -101,8 +101,7 @@ export interface Row {
 }
 /**
  * Whom a row waits for now: where the ledger does not say that it is the owner, a session that stands at a prompt does. Apart
- * from `you` and `waits`, which are the ledger's own: the page of a task (./task.ts) reads those and is made anew only with
- * the ledger or GitHub.
+ * from `you` and `waits`, which are the ledger's own.
  */
 export const whomNow = ({ you, waits, on, asked }: Row): Pick<Row, 'you' | 'waits' | 'on'> => (asked && !you ? { you: true, waits: asked } : { you, waits, on });
 

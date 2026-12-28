@@ -3,7 +3,7 @@
 // under it only what the number is made of; from 768 px each has its icon and a line on how it is counted.
 
 import {
-  CircleCheckBig, CirclePlay, CircleDot, Layers, Lightbulb, ListChecks, MessageCircleQuestionMark, OctagonPause, type LucideIcon,
+  CircleCheckBig, CirclePlay, CircleDot, Inbox, Layers, Lightbulb, ListChecks, OctagonPause, type LucideIcon,
 } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -70,7 +70,7 @@ export function cellsNow(t: Figures, o: { reading: boolean; findings?: Found; ti
       note: t.held.map(([p, n]) => `${projectLabel(p)} ${n}`).join(' · ') || '没有等前提、实机或授权的',
     },
     ...(drawn(todos) ? [{
-      key: 'todos', label: '待你决定', value: said(todos?.count), icon: MessageCircleQuestionMark, look: todos?.count ? 'text-warning' : undefined, to: '/decisions',
+      key: 'todos', label: '待你决定', value: said(todos?.count), icon: Inbox, look: todos?.count ? 'text-warning' : undefined, to: '/decisions',
       made: todos?.since && <><span className="max-md:hidden">最早的一件</span>{waitedText(todos.since, o.times)}</>, note: o.partly && '会话没有读全，可能还有',
     }] : []),
     ...(drawn(unchecked) ? [{

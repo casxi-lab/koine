@@ -247,8 +247,8 @@ Global:
   heading anchors identical to GitHub's, relative links rewritten to in-site routes, entity
   auto-linking, line highlighting for `#L<a>-L<b>`, and "在 GitHub 打开" links pinned to the commit.
 - Dark mode (selected palette, not inverted); theme persisted (storage access guarded).
-- Mobile first: bottom navigation on narrow screens (总览, 待你决定 with how much waits for the owner to act, 看板, and
-  更多 with every other page, the theme and 截至), sheets instead of side panels, touch
+- Mobile first: bottom navigation on narrow screens (总览, 待你决定 with how much waits for the owner to act, 看板, as
+  the bar calls 进度看板, and 更多 with every other page, the theme and 截至), sheets instead of side panels, touch
   targets ≥44 px, pinch-zoom on graphs, no horizontal page scroll. The overview and the board open on a phone with some
   60 KB of data; the rest is loaded when it is wanted.
 - Motion: shared-element transitions card → detail, animated focus in graphs, reduced-motion respected.

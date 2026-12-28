@@ -4597,7 +4597,7 @@ by hand or read from a text, a title or a narrative cell.
   stand at a prompt in the app (`prompts.ts`) or, with no task, are blocked; what the ledger and a session both say of one
   task is one thing. The longest is first, and before it what began before the events the page holds, 等了 … 以上.
 - A session that begins to ask writes no event of the ledger. The row of its task then waits for the owner (`whomNow`), and
-  with it the column of the board, the dot of the milestone and the number. The page of the task has only what the ledger says.
+  with it the column of the board, the dot of the milestone, the number and the page of the task.
 - The overview shows the first three, one more beside one that is open, and what else there is as a line of numbers;
   [the page 待你决定](#the-timeline-and-待你决定) has all of them.
 - Whom a task waits for is worked out once (`whom`) and said in the same words on the overview, the board and the task's
