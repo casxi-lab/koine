@@ -9,13 +9,13 @@ import { commandText, FORMS, readCommand, type Command } from '../../shared/comm
 import { identify, type Question } from '../../shared/command/digest.ts';
 import { HERE, REASONS } from '../../shared/command/reasons.ts';
 import {
-  advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewSet, DROPS, FINAL, lineNote, pieces, RESENT, rowSaid, sendingSaid, shutOf, stepAbout, underWay, withdrawable, withdrawDraft, type Draft, type Row, type Sending,
+  advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewLine, crewSet, DROPS, FINAL, lineNote, pieces, questionAbout, RESENT, rowSaid, sendingSaid, shutOf, stepAbout, stepWord, underWay, withdrawable, withdrawDraft, type Draft, type Row, type Sending,
 } from '../../src/board/command.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { createCommands, type Cells, type Signed } from '../../src/data/commands.ts';
 import { event } from '../fixtures/board/sample.ts';
-import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import { T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 
 const HEAD = 'c0ffee'.padEnd(40, '0');
 const atlas = buildAtlas({ ...taskCore, repos: taskCore.repos.map(r => ({ ...r, head: HEAD })) });
@@ -95,6 +95,53 @@ describe('what can be signed', () => {
       expect(pieces(`a${String.fromCodePoint(c)}b`)).toEqual(['a', { code: `U+${c.toString(16).toUpperCase().padStart(4, '0')}` }, 'b']);
     }
     expect(pieces('')).toEqual([]);
+  });
+});
+
+describe('DD-604: what the cards have beside what is signed', () => {
+  const steps = advanceSteps(atlas, live);
+
+  it('what can be done with a task, in the words of the board', () => {
+    const said = new Map(steps.map(s => [s.action, stepWord(s)]));
+    expect(said).toEqual(new Map([['start', '可以开工'], ['open-batch', expect.stringMatching(/^可以开第 \d+ 批$/)], ['close', '可以关闭'], ['write-stop', '要写停止记录'], ['gate', '可以过阶段门']]));
+  });
+
+  it('the agents in one line, as they will be signed, and whether the owner has set them', () => {
+    const s = steps.find(x => x.action === 'open-batch' && x.crew!.agents.verifiers > 0)!, { agents, tiers } = s.crew!;
+    const line = (a: Partial<typeof agents>, t: Partial<typeof tiers> = {}) => crewLine(s.crew!, { agents: { ...agents, ...a }, tiers: { ...tiers, ...t } });
+    const as = (w: string, r: string, v: string) => `写作 ${w}、复核 ${r}、核对 ${v}`;
+    const [w, r, v] = [agents.writers, agents.reviewers, agents.verifiers].map(String);
+    expect(crewLine(s.crew!, s.crew!)).toEqual({ text: as(w, r, v), changed: false });
+    expect(line({ reviewers: 5 })).toEqual({ text: as(w, '5', v), changed: true });
+    // A tier is told where it is another one, or the line would look as it did.
+    expect(line({}, { verifiers: '轻' })).toEqual({ text: as(w, r, `${v}（轻）`), changed: true });
+    // That of nobody is not signed, and is no change by itself; and what is set back is none.
+    expect(line({ verifiers: 0 }, { verifiers: '轻' })).toEqual({ text: as(w, r, '0'), changed: true });
+    expect(crewLine({ ...s.crew!, agents: { ...agents, verifiers: 0 } }, { agents: { ...agents, verifiers: 0 }, tiers: { ...tiers, verifiers: '轻' } }).changed).toBe(false);
+    // It says that something was changed exactly where the text for the session says so.
+    for (const [a, t] of [[{}, {}], [{ writers: 3 }, {}], [{}, { writers: '轻' }], [{ writers: 0 }, { writers: '轻' }]] as const) {
+      const { basis } = crewSet(s.crew!, { ...agents, ...a }, { ...tiers, ...t });
+      expect(line(a, t).changed).toBe(Object.values(basis).includes('负责人签名时定'));
+    }
+  });
+
+  it('a question has its project, its tasks and since when it is registered: the bundle\'s, or the event\'s while the bundle has it not', () => {
+    // The day is the bundle's, the task the ledger's: the bundle names none.
+    expect(questionAbout(atlas, live, 'OD-K01')).toEqual({ project: 'krepi', tasks: ['krepi/0.1/F00/T02'], at: '2026-12-22T08:00:00-08:00' });
+    const { at, ...rest } = questionAbout(atlas, live, 'OD-K02');
+    expect(rest).toEqual({ project: 'krepi', tasks: [] });
+    expect(at).toBe(live.recent!.events.find(e => e.type === 'decision.open' && e.subject === 'OD-K02')!.at);
+  });
+
+  it('what nothing says of a question is left out, one that was corrected is no newer, and its card is there all the same', () => {
+    const cut = { ...live, recent: { after: live.projection!.seq, events: [] } };
+    expect(questionAbout(atlas, cut, 'OD-K02')).toEqual({ project: 'krepi', tasks: [] });
+    expect(questionAbout(atlas, { projection: null, spec: null, recent: null }, 'OD-K01')).toEqual({ project: 'krepi', tasks: [], at: '2026-12-22T08:00:00-08:00' });
+    expect(questionAbout(atlas, { projection: null, spec: null, recent: null }, 'OD-K99')).toEqual({ tasks: [] });
+    const asked = { ...event('decision.open', 'OD-K03', { question: '几个核？', options: ['一'], tasks: [T(1)], criteria: [], asked_by: 'krepi-1' }) };
+    const again = taskLive({}, [asked, { ...asked, corrects: 1 }]);
+    const [first] = again.recent!.events.filter(e => e.subject === 'OD-K03');
+    expect(questionAbout(atlas, again, 'OD-K03')).toEqual({ project: 'krepi', tasks: [T(1)], at: first.at });
   });
 });
 

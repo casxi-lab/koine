@@ -14,7 +14,7 @@ import { sessionsOf, waitedText, type Asked, type SessionReading, type SessionsT
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { detailOf } from '../../src/board/todo-detail.ts';
-import { leadText, NEED, noneText, owing, partOf, todosOf, type Todo } from '../../src/board/todo.ts';
+import { leadText, NEED, noneText, onCommands, owing, partOf, todosOf, type Todo } from '../../src/board/todo.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { core, event, github, live, NOW, timeAt } from '../fixtures/board/sample.ts';
@@ -200,6 +200,32 @@ describe('a session that begins to ask', () => {
   it('moves a task that has not begun too, and none that is done', () => {
     const of = (name: string, task: string) => columnsOf(atlas, withSessions(l, session(name, asking('dialog'))), NOW).flatMap(x => COLUMNS.filter(c => x.columns[c].some(k => k.task === task)));
     expect([of('Koine 0.4 A01/T00', `${B}/T00`), of('Koine 0.4 A00/T00', 'koine/0.4/A00/T00')]).toEqual([['yours'], ['done']]);
+  });
+});
+
+describe('DD-598, DD-604: whether the page 命令 has the question', () => {
+  const commands = { open: false, why: 'silent', waiting: 0, recent: [] };
+  const on = (l: BoardLive, ref: string) => onCommands(l, one(l, ref));
+  /** On a site that takes commands, whether or not one can be signed just now: the page says why not. */
+  const taking = (l: BoardLive): BoardLive => ({ ...l, topics: { ...l.topics, commands } });
+
+  it('it has what the ledger asks: not a merge, a stopped task or a wait, nor what the ledger does not hold', () => {
+    const l = taking(live());
+    expect(mine(l).filter(t => onCommands(l, t)).map(t => t.ref)).toEqual(['OD-K01']);
+    expect(on(only(l, 41), 'OD-K01')).toBe(true); // asked longer ago than the events the page holds
+    expect(mine(live()).some(t => onCommands(live(), t))).toBe(false); // a site that takes no commands
+  });
+
+  it('it has not one that came into the ledger with its register, whose tasks the bundle alone names', () => {
+    const l = taking(live()), { decisions } = l.projection!.groups.main;
+    const imported = { ...l, projection: { ...l.projection!, groups: { ...l.projection!.groups, main: { ...l.projection!.groups.main, decisions: { ...decisions, 'OD-K01': { ...decisions['OD-K01'], tasks: [] } } } } } };
+    expect(onCommands(imported, one(l, 'OD-K01'))).toBe(true); // the event that asked it is there
+    expect(onCommands({ ...imported, recent: { after: 41, events: [] } }, one(l, 'OD-K01'))).toBe(false);
+  });
+
+  it('it has not what a session alone asks', () => {
+    const l = taking(withSessions(live(), session('Koine 0.4 A01/T01', asking('input'))));
+    expect(onCommands(l, mine(l).find(t => !t.ask)!)).toBe(false);
   });
 });
 
