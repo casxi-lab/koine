@@ -61,7 +61,7 @@ describe('the three figures, the rows below them and the board', () => {
       const pulls = [{ repo: 'casxi-lab/koine', number: 1, state: 'open' as const, branch: `docs/koine-0.4-${task.split('/').slice(-2).join('-').toLowerCase()}-start`, checks: { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 } }];
       const question = { ...event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [task], criteria: [], asked_by: 'koine' }), project: 'koine' };
       const live = columnsLive({ topics: { github: { ...github, pulls } } }, [question]), { mine, later } = todosOf(atlas, live);
-      const has = (list: { id: string }[]) => list.some(t => t.id === 'OD-D90');
+      const has = (list: { id?: string }[]) => list.some(t => t.id === 'OD-D90');
       return { three: three(live), place: placeOf(live, task), row: rowOf(live, task), mine: has(mine), later: has(later), pull: openPulls(atlas, live).rows[0] };
     };
     const claimed = asks(`${B}/T03`), planned = asks(`${B}/T00`);
