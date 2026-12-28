@@ -5098,12 +5098,14 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   know that one did not arrive: the server may have lost its volume, another may be storing it still, 100 newer results may
   have taken its place, and a browser sends a request again itself when its connection breaks. So the page says how the last
   sending went (站点这一次没有收 and why, or 不知道送到没有), never that it is not there. What is sent again is stopped by its
-  withdrawal alone, and from the moment that is signed the command itself is not sent again. Only one that is not sent again (an
-  advance after its 5 minutes, or what the site refuses for good) has 不再显示, beside the words that it may have arrived;
-  if the site has it, it is shown still.
+  withdrawal alone: from then on no tab that has heard of it sends the command again. Another tab may send it once more before
+  it has heard, which takes milliseconds, or until it wakes; so what counts is which of the two is at the Mac first, and the
+  page says so. Only one that is not sent again (an advance after its 5 minutes, or what the site refuses for good) has
+  不再显示, beside the words that it may have arrived; if the site has it, it is shown still.
 - **Several tabs do not get in each other's way.** Each stores, sends and forgets by itself. A cell is written once and never changed, so none
-  loses what another has stored, and what two of them send is one command. A tab whose list is 30 seconds old before it has sent all, as
-  after a sleep, reads it once more first, and by then has heard what was taken back in another.
+  loses what another has stored, and what two of them send is one command. A tab that is sending reads the list once more
+  before it sends the next, where that list is 30 seconds old, as after a sleep, or the last sending had no answer: by then it has
+  heard what was taken back in another before.
 - **What the site refuses for good** (a `409`, a `400`) is not sent again. The page says why, each page that is opened
   tries it once more, and it does not stand in the way of signing anew.
 - **Taken back is what the Mac says is.** Until then the row says 撤销还没有结果. An answer can be taken back until it

@@ -222,7 +222,7 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   late: { tone: 'bad', word: '签名已经过期，不再发' },
   clash: { tone: 'bad', word: '站点不收：编号与另一条相同' },
   rejected: { tone: 'bad', word: '站点不收：不认这条命令' },
-  stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: `${MAYBE}：它与撤销以先到 Mac 的为准。` },
+  stopped: { tone: 'wait', word: '你签了撤销，这一页不再发它', next: `${MAYBE}：它与撤销以先到 Mac 的为准。` },
 };
 const BACK: Partial<Record<Sending, Said>> = {
   lost: { tone: 'wait', word: '撤销还没有结果', next: '不知道它送到没有。连上后自己重发，不会变成两条。' },

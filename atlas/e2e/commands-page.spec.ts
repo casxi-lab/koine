@@ -354,7 +354,7 @@ for (const [when, shut, word] of [
     else server.swallows = 'any';
     await answer(page);
     await expect(said(recent)).toHaveText([word]);
-    await expect(recent).toContainText('要停它，签一次撤销，签下就不再发。');
+    await expect(recent).toContainText('要停它，签一次撤销：两条里先到 Mac 的算数。');
     if (when === 'there is no connection') await page.route('**/api/live**', route => route.abort());
     await say({ commands: { ...server.topic({ halt: 'clock' }), waiting: 1 } });
     await expect(page.getByTestId('commands-shut')).toContainText(new RegExp(`${shut}.*现在只能签撤销，签了先留在这个浏览器里`));
@@ -362,7 +362,7 @@ for (const [when, shut, word] of [
     const number = await recent.getAttribute('data-command');
     await recent.getByRole('button', { name: '撤销' }).click();
     await press(page);
-    await expect(row(page, number!)).toContainText('不再重发：你签了撤销');
+    await expect(row(page, number!)).toContainText('你签了撤销，这一页不再发它');
     await expect(recent).toHaveCount(2);
 
     Object.assign(server, { refuses: undefined, swallows: undefined, is: { open: true } });
@@ -382,7 +382,7 @@ test('an answer is changed: signed, not answered by the site, taken back and sig
   const first = await recent.getAttribute('data-command');
   await recent.getByRole('button', { name: '撤销' }).click();
   await press(page);
-  await expect(row(page, first!)).toContainText('不再重发：你签了撤销');
+  await expect(row(page, first!)).toContainText('你签了撤销，这一页不再发它');
   await page.getByRole('checkbox').last().check(); // the form was left open
   await page.getByRole('button', { name: '看一遍再签' }).click();
   await press(page);
@@ -394,7 +394,7 @@ test('an answer is changed: signed, not answered by the site, taken back and sig
   Object.assign(server.rows[1], { status: 'accepted' });
   Object.assign(server.rows[0], { status: 'accepted', answer: 'kalyx-20270115T083012Z' });
   await page.reload();
-  await expect(said(recent)).toHaveText(['不再重发：你签了撤销', '已进台账，回答号 kalyx-20270115T083012Z', '撤销已记下']);
+  await expect(said(recent)).toHaveText(['你签了撤销，这一页不再发它', '已进台账，回答号 kalyx-20270115T083012Z', '撤销已记下']);
   await expect(row(page, first!)).toContainText('可能已经送到，先看台账');
   await row(page, first!).getByRole('button', { name: '不再显示' }).click();
   await expect(recent).toHaveCount(2);
@@ -412,7 +412,7 @@ test('one that is taken back stays so whatever the site says of the withdrawal, 
   await recent.getByRole('button', { name: '撤销' }).click();
   await press(page);
   const stopped = row(page, number!), back = stopped.getByRole('button', { name: '撤销' });
-  await expect(stopped).toContainText('不再重发：你签了撤销');
+  await expect(stopped).toContainText('你签了撤销，这一页不再发它');
   await expect(back).toHaveCount(0);
   // The site takes that withdrawal no more: then another one can be signed. The next page tries it again, and it is taken.
   server.refuses = 400;
@@ -427,7 +427,7 @@ test('one that is taken back stays so whatever the site says of the withdrawal, 
   await expect(page.locator('[data-question]').getByRole('button', { name: '回答' })).toBeVisible();
   Object.assign(server.rows[0], { status: 'accepted' });
   await page.reload();
-  await expect(said(recent)).toHaveText(['不再重发：你签了撤销', '撤销已记下']);
+  await expect(said(recent)).toHaveText(['你签了撤销，这一页不再发它', '撤销已记下']);
   await expect(recent.getByRole('button')).toHaveText(['不再显示']);
   expect(server.got).toHaveLength(1);
 });
@@ -500,7 +500,7 @@ test('two tabs side by side: each signs when the owner turns to it, whatever the
   await press(two);
   await expect.poll(taken).toHaveLength(3);
   over();
-  for (const on of [two, page]) await expect(said(third(on))).toHaveText([/^不再重发：你签了撤销/, '撤销还没有结果']);
+  for (const on of [two, page]) await expect(said(third(on))).toHaveText([/^你签了撤销，这一页不再发它/, '撤销还没有结果']);
 
   server.swallows = undefined;
   await page.bringToFront();

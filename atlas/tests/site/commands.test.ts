@@ -693,7 +693,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
       expect(stands(q)).toEqual(['lost']); // it has not heard of the withdrawal yet
       s.tell();
       expect(s.stored()).toEqual([w, { ...a, stopped: true }]);
-      expect([word(p)[1], word(q)[1]]).toEqual(['不再重发：你签了撤销', '不再重发：你签了撤销']);
+      expect([word(p)[1], word(q)[1]]).toEqual(['你签了撤销，这一页不再发它', '你签了撤销，这一页不再发它']);
       s.is = { open: true, keys: ['AAAA'] };
       s.posts = [];
       for (const x of [q, p]) await x.refresh();
@@ -724,9 +724,9 @@ describe('case 35: what was signed is kept until something came of it', () => {
       await vi.waitFor(() => expect(s.tried).toEqual([a.command]));
       s.late = true;
       await q.send(w);
-      // It wakes, and the first that it hears is that its request has run out of time.
+      // It wakes, and the first that it hears is the answer to its request.
       s.now += 30_000;
-      answer.as('no answer');
+      answer.as('ok');
       await vi.waitFor(() => expect(s.how).toEqual([]));
       if (how === 'ok') s.tell();
       list.as(how);
@@ -735,6 +735,29 @@ describe('case 35: what was signed is kept until something came of it', () => {
       expect([s.tried, p.get().read]).toEqual([[a.command, w.command], how === 'ok' ? 'ok' : 'failed']);
       await p.refresh();
       expect(s.posts).toEqual([a.command, w.command]);
+    });
+
+    it.each(['no answer', 'offline', 'login'] as const)('nor has one that was busy for a moment, and what it sent came to nothing (%s)', async how => {
+      const s = site(), [p, q] = [s.page(), s.page()], [a, b] = [await one('answer'), await one('answer')], w = await backOf(b), [answer, list] = [later(), later()];
+      s.how = ['offline', 'offline'];
+      for (const x of [a, b]) await p.send(x);
+      s.tried = [];
+      s.how = ['ok', answer.how, 'offline', list.how];
+      const sending = p.refresh();
+      await vi.waitFor(() => expect(s.tried).toEqual([a.command]));
+      s.late = true;
+      await q.send(w);
+      s.now += 260;
+      answer.as(how);
+      await vi.waitFor(() => expect(s.how).toEqual([]));
+      expect(s.tried).toEqual([a.command, w.command]);
+      s.tell();
+      list.as('ok');
+      await sending;
+      // The withdrawal is not in this round: it goes in the next, and the command in none.
+      expect([s.tried, stands(p)]).toEqual([[a.command, w.command], ['lost', 'stopped', how === 'login' ? 'login' : 'lost']]);
+      await p.refresh();
+      expect(s.tried).toEqual([a.command, w.command, w.command, ...(how === 'no answer' ? [] : [a.command])]);
     });
 
     it.each([['refused', 'key-revoked'], ['accepted', undefined]])('a withdrawal has its result, and is forgotten: what it was for is still not sent again (%s)', async (status, reason) => {
@@ -785,7 +808,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
       expect([word(p), word(q)]).toEqual([['站点这一次没有收：现在不收'], ['不知道送到没有']]);
       s.how = [503];
       await p.send(w);
-      expect([word(p), stands(q)]).toEqual([['站点这一次没有收：现在不收', '不再重发：你签了撤销'], ['lost', 'stopped']]);
+      expect([word(p), stands(q)]).toEqual([['站点这一次没有收：现在不收', '你签了撤销，这一页不再发它'], ['lost', 'stopped']]);
       q.drop(a.digest);
       expect([stands(p), s.stored()]).toEqual([['shut'], [w]]);
       s.is = { open: true, keys: ['AAAA'] };

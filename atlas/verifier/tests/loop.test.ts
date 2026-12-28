@@ -409,7 +409,7 @@ describe('with the atlas server on a slow disk, and the page', () => {
       expect(page.get().kept).toMatchObject([{ digest: taken, sending: 'stopped' }]);
     });
     expect(said.untrue()).toEqual([]);
-    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '站点这一次没有收：现在不收', '不再重发：你签了撤销']));
+    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '站点这一次没有收：现在不收', '你签了撤销，这一页不再发它']));
     const count = [...rest, back!].map(s => s.digest).sort();
     expect([[...accepted()].sort(), r.ledger.written.map(e => e.digest).sort()]).toEqual([count, count]);
   });

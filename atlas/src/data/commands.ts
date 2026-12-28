@@ -10,8 +10,10 @@
 // The page cannot know that one did not arrive: the server may have lost its volume, another may be storing it still, 100 newer
 // results may have taken its place in the list, and a browser whose connection broke sends a request again itself, of which only
 // the last answer is heard. So it says how the last sending went and no more, and what it would send again it does not forget. To
-// stop one the owner signs a withdrawal: from then on the command itself is not sent again, whatever becomes of the withdrawal,
-// and withdrawals go first. Only what is not sent again anyway (FINAL) he can take out of sight, once told that it may have arrived.
+// stop one the owner signs a withdrawal: from then on no page that has heard of it sends the command again, whatever becomes of the
+// withdrawal, and withdrawals go first. Another page may send it once more before it has heard, which takes milliseconds, or until it
+// wakes; so what counts is which of the two is at the Mac first. Only what is not sent again anyway (FINAL) he can take out of
+// sight, once told that it may have arrived.
 //
 // Each page of this browser stores, sends and forgets by itself. No cell is ever changed, so none loses what another has stored; what is
 // stored is read anew each time; and what two of them send is one command.
@@ -192,12 +194,13 @@ export function createCommands(o: CommandsOptions) {
   }
 
   async function round(): Promise<void> {
-    let asked = o.now(), rows = await listed();
+    let asked = o.now(), answered = true, rows = await listed();
     const all = state.kept.map(k => ({ digest: k.digest, ...(JSON.parse(k.command) as Command) })).reverse(); // as they were signed
     for (const { digest, kind, at } of [...all.filter(c => c.kind === 'withdraw'), ...all.filter(c => c.kind !== 'withdraw')]) {
-      // A page that slept on the way may not have heard yet what another one took back: it has once the list comes that it asks for now.
-      while (rows && o.now() - asked >= TIMEOUT * 1000) {
-        asked = o.now();
+      // A page that slept or was busy on the way may not have heard yet what another one took back: it has once the list comes that it
+      // asks for now. That is after 30 seconds, and where the last sending had no answer: it learns that before the news that waits.
+      while (rows && (!answered || o.now() - asked >= TIMEOUT * 1000)) {
+        [asked, answered] = [o.now(), true];
         rows = await listed();
       }
       if (!rows) return;
@@ -208,7 +211,10 @@ export function createCommands(o: CommandsOptions) {
       else if (how && FINAL.has(how)) continue; // what the site refuses for good is tried again only by the next page
       else if (kind === 'advance' && o.now() - Date.parse(at) >= GOOD_MS) mark(digest, 'late');
       else if (!open && !(withdraw && kind === 'withdraw')) mark(digest, how && how !== 'lost' ? 'shut' : 'lost');
-      else await post(k);
+      else {
+        await post(k);
+        answered = !['lost', 'login'].includes(went.get(digest) ?? '');
+      }
     }
   }
 
