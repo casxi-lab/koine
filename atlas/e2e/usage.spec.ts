@@ -281,6 +281,27 @@ test("a task's figures: the course by the hour, the next one, and the way back",
   await expect(page.getByRole('button', { name: '另有 2 个' })).toBeFocused();
 });
 
+test('the ways down the page keep their words in one line and within the button, whatever the size of the letters', async ({ page, isMobile }) => {
+  await openMany(page);
+  const ways = page.getByRole('navigation', { name: '跳到' }).getByRole('link');
+  await expect(ways).toHaveCount(2);
+  for (const size of ['100%', '130%', '200%']) {
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    // Each run of text by itself: how many lines it has, and whether it stands out of what one sees as the button.
+    const out = await ways.evaluateAll(all => all.flatMap(way => {
+      const box = way.getBoundingClientRect(), range = document.createRange();
+      return [...way.childNodes].flatMap(node => {
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()];
+        return new Set(lines.map(r => Math.round(r.top))).size > 1 || lines.some(r => r.top < box.top || r.bottom > box.bottom || r.left < box.left || r.right > box.right) ? [node.textContent] : [];
+      });
+    }));
+    expect(out, size).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+  if (isMobile) await expect(ways.first()).toHaveText(/^每个任务\s*\d+$/, { useInnerText: true });
+});
+
 test('a long name of an account, and larger letters, leave every name its room, and a figure without an account says so', async ({ page, isMobile }) => {
   const named = { ...sessions, accounts: sessions.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'over-the-hill' } : a)) };
   await open(page, '/usage?unit=week', { ...sample, accounts: sample.accounts.map(a => (a.name === '账号 2' ? { ...a, perPercent: null } : a)) }, { sessions: named });
@@ -365,7 +386,8 @@ test('the stages of the tasks, and the batches and the phases of one', async ({ 
   await expect(stages.locator('[data-stage]')).toHaveCount(3);
   // The report has no times of them.
   await page.getByLabel('时间', { exact: true }).selectOption({ label: '近 7 天' });
-  await expect(stages).toHaveCount(0);
+  await expect(stages).toContainText('选了时间就分不出阶段');
+  await expect(stages.locator('[data-stage]')).toHaveCount(0);
 });
 
 test('a task without batches has its reason, and never a 0', async ({ page }) => {

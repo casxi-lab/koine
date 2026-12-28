@@ -216,7 +216,7 @@ are in the header.
 - **By batch and by phase.** The report has of each task what it used between two times that the ledger was written, which is some
   minutes after a phase began: so all of it is 约数. What was used from the opening of a batch to its first phase is of no phase that anybody could
   name, and stands by itself, hatched, with its part of all. Above the table are the stages of all its tasks together (改正, 核对, 等你批准 and 可以合并 are
-  one), but not of a part of the time, for of a phase the report has no hours; beside a task are its batches and its phases. A task without them has one of three
+  one), or, of a part of the time, why not: of a phase the report has no hours; beside a task are its batches and its phases. A task without them has one of three
   reasons and no figures: the ledger was not read, its batches are not in the ledger, or none was opened yet.
 - **What a task takes** is the middle one of the tasks that were done in the time and that the report has whole, and is said of 5 or more; beside
   a task, one axis has a dot for each such task of its project, from 3 on. Not whole, 从半路算起, is a task that its record says was begun before its own first session,

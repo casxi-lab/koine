@@ -54,11 +54,12 @@ const STAGES: readonly (readonly [key: string, word: string, phases: readonly st
   ['merging', '改正、核对、等合并', ['fixing', 'verifying', 'awaiting-owner', 'ready']], ['recording', PHASE_WORD.recording, ['recording']],
 ];
 /**
- * What the tasks of the table used in each of six stages, all together. undefined where there is nothing to show it of: no task, or a time
- * is chosen, for of a phase the report has no times.
+ * What the tasks of the table used in each of six stages, all together, or why that cannot be said: of a phase the report has no times, so
+ * of a time that is chosen there is nothing. undefined without a task.
  */
 export function stagesOf(tally: Tally, rows: readonly Row[], { range, account, unit }: View, nameOf: NameOf): { lines: PartLine[]; text: string } | undefined {
-  if (range !== 'all' || rows.length === 0) return undefined;
+  if (rows.length === 0) return undefined;
+  if (range !== 'all') return { lines: [], text: '选了时间就分不出阶段：阶段只有整个任务的数，没有按小时的。' };
   const { report } = tally;
   if (report.ledgerAt === null) return { lines: [], text: '台账这一次没有读到，说不出花在哪个阶段。' };
   const shown = new Set(rows.map(r => r.task)), batched = new Set(report.tasks.filter(t => t.batched && shown.has(t.task)).map(t => t.task)), left = rows.length - batched.size;

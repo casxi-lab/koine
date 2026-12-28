@@ -74,10 +74,10 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
       <nav aria-label="跳到" className="flex flex-wrap gap-3">
         {jumps.map(j => (
           <a
-            key={j.to} href={`#${j.to}`} className="flex h-12 min-w-0 items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:flex-1 md:min-w-80"
+            key={j.to} href={`#${j.to}`} className="flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:min-w-fit max-md:flex-1 md:min-w-80"
             onClick={ev => { ev.preventDefault(); document.getElementById(j.to)?.scrollIntoView(); }}
           >
-            {j.word}<span className="tabular text-lg">{j.count}</span><span className="truncate text-[12px] font-normal text-ink-2">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
+            {j.word}<span className="tabular text-lg">{j.count}</span><span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
           </a>
         ))}
       </nav>

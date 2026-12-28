@@ -59,10 +59,11 @@ describe('the stages of all the tasks together', () => {
     expect(stages('project=kalyx&account=2')!.lines.map(l => l.key)).toEqual(['before', 'implementing', 'merging', 'recording']);
     expect(stages('unit=week&project=kalyx')!.text).toBe('约数；斜线的一段分不清是哪个阶段，不含账号 3 · gamma。');
   });
-  it('says why there are none, and is not there of a part of the time', () => {
+  it('says why there are none, and why not of a part of the time', () => {
     expect(stages('project=kosmo')).toEqual({ lines: [], text: '这 1 个任务都没有批次数据，说不出花在哪个阶段。' });
     expect(stages('', tallyOf({ ...sample, ledgerAt: null }))).toEqual({ lines: [], text: '台账这一次没有读到，说不出花在哪个阶段。' });
-    expect([stages('time=d7'), stages('project=koine')]).toEqual([undefined, undefined]);
+    expect(stages('time=d7')).toEqual({ lines: [], text: '选了时间就分不出阶段：阶段只有整个任务的数，没有按小时的。' });
+    expect(stages('project=koine')).toBeUndefined();
   });
 });
 
