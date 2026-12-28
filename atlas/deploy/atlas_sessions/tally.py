@@ -197,9 +197,11 @@ class Checkout:
                 if b'"batch.open"' in line or b'"batch.phase"' in line:
                     event = json.loads(line)
                     if event["type"] in ("batch.open", "batch.phase"):
-                        found.setdefault(event["subject"], []).append((
-                            _ms(event["at"]), event["seq"], event["payload"]["batch"],
-                            event["payload"]["phase"] if event["type"] == "batch.phase" else "opened"))
+                        phase = event["payload"]["phase"] if event["type"] == "batch.phase" else "opened"
+                        if phase not in usage.PHASES:  # the ledger has another shape than this program knows
+                            raise ValueError("a phase that is not known")
+                        found.setdefault(event["subject"], []).append(
+                            (_ms(event["at"]), event["seq"], event["payload"]["batch"], phase))
         return sources.utc(_ms(exported) / 1000), {
             task: ([one[0] for one in sorted(events)], [one[2:] for one in sorted(events)]) for task, events in found.items()}
 

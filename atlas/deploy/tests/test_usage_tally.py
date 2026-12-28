@@ -450,15 +450,46 @@ class Steps(Case):
         self.assertLess(time.monotonic() - begun, 20)
         self.assertEqual(list((mac.repo / ".git").rglob("*.lock")), [])
 
+    def test_a_fetch_that_hangs_with_the_lock_takes_it_back(self):
+        """The real git, which a hook holds up while it has the branch locked."""
+        mac = self.with_history()
+        mac.fetch()
+        mac.export(NOON - 60, phase(NOON - 6000, "review"))
+        hooks, there, lock = mac.base / "hooks", mac.base / "there", mac.repo / ".git" / f"{T.LEDGER}.lock"
+        hooks.mkdir()
+        (hooks / "reference-transaction").write_text(f"#!/bin/sh\n[ \"$1\" = prepared ] || exit 0\ntouch '{there}'\nexec sleep 20\n")
+        (hooks / "reference-transaction").chmod(0o755)
+        mac.git("config", "core.hooksPath", str(hooks))
+        held = []
+
+        class Git(subprocess.Popen):
+            def wait(self, timeout=None):
+                if timeout != T.FETCH:
+                    return super().wait(timeout)
+                deadline = time.monotonic() + 15
+                while not there.exists() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                held.append(lock.exists())
+                raise subprocess.TimeoutExpired("git", timeout)
+
+        begun = time.monotonic()
+        with mock.patch.object(T.subprocess, "Popen", Git):
+            self.assertFalse(T.Checkout(mac.repo).fetch())
+        self.assertEqual((held, lock.exists()), ([True], False))
+        self.assertLess(time.monotonic() - begun, 18)
+
     def test_a_ledger_that_cannot_be_read(self):
-        """No branch, no clone at all, or a file of another shape: the rest is reported all the same."""
+        """No branch, no clone at all, a file of another shape or a phase of another ledger: the rest is reported all the same."""
         without = self.mac()
         without.clone()
         broken = self.with_history()
         broken.commit("ledger", {"events/2026-12-22.jsonl": '{"type":"batch.open","at":7}\n'}, NOON)
+        newer = self.with_history()
+        newer.export(NOON, opened(NOON - 8000), phase(NOON - 7000, "resting"))
         gone = self.with_history()
         shutil.rmtree(gone.repo)
-        for what, mac, started in (("no branch", without, None), ("another shape", broken, "2026-12-23T09:00:00Z"), ("no clone", gone, None)):
+        for what, mac, started in (("no branch", without, None), ("another shape", broken, "2026-12-23T09:00:00Z"),
+                                   ("another phase", newer, "2026-12-23T09:00:00Z"), ("no clone", gone, None)):
             with self.subTest(what):
                 mac.ask(TASK, NOON - 60)
                 report = mac.report()
@@ -959,6 +990,23 @@ class Begun(unittest.TestCase):
         m.go(310)
         self.assertEqual(self.begun(), [1002, 1430])
 
+    def test_one_that_hangs_has_its_time_to_end_however_late_the_collector_looks(self):
+        """While its own steps last long, and after the Mac was asleep."""
+        for what in ("long steps", "asleep"):
+            with self.subTest(what):
+                self.children.clear()
+                m = self.machine(ends=None)
+                m.go(10)
+                child, told = self.children[0], []
+                child.ask, child.kill = (lambda: told.append(("ask", m.clock.t))), (lambda: told.append(("kill", m.clock.t)))
+                if what == "asleep":
+                    m.pass_time(3600)
+                else:
+                    m.takes[ONE] = 10
+                m.go(180)
+                self.assertEqual([one for one, _ in told[:2]], ["ask", "kill"])
+                self.assertGreaterEqual(told[1][1] - told[0][1], C.TALLY_END)
+
     def test_none_while_the_memory_is_critical(self):
         m = self.machine(heavy=False)
         m.answers["sysctl"] = (0, "4\n", 0)
@@ -1124,10 +1172,10 @@ class NewImage(Installed):
         self.assertEqual((self.stop(p), self.usage.held, self.s.logs), (["stopped by SIGTERM"], None, []))
 
     def test_git_that_hangs_ends_with_the_collector_and_keeps_no_report_back(self):
-        """And it has the time to take back its lock."""
+        """It ends after its git, which has the time to take back its lock."""
         shims, pidfile, held = self.mac.base / "shims", self.mac.base / "git.pid", self.mac.base / "ledger.lock"
         shims.mkdir()
-        (shims / "git").write_text(f"#!/bin/sh\ntrap \"rm '{held}'; exit 143\" TERM\ntouch '{held}'\n"
+        (shims / "git").write_text(f"#!/bin/sh\ntrap \"sleep 0.5; rm '{held}'; exit 143\" TERM\ntouch '{held}'\n"
                                    f"echo \"$$ $(ps -o pgid= -p $$)\" > '{pidfile}.part'\nmv '{pidfile}.part' '{pidfile}'\n"
                                    "sleep 120 &\nwait\n")
         (shims / "git").chmod(0o755)
@@ -1136,10 +1184,11 @@ class NewImage(Installed):
         self.addCleanup(lambda: alive(git) and os.kill(git, signal.SIGKILL))
         self.assertNotIn(group, (p.pid, git))  # it is the tally's
         self.assertTrue(alive(group))
+        self.assertEqual(os.getpriority(os.PRIO_PROCESS, group), min(os.getpriority(os.PRIO_PROCESS, p.pid) + T.NICE, 20))
         self.until(lambda: self.topic()["state"] == "ok")
         self.assertEqual(self.stop(p), ["started: 2 accounts", "stopped by SIGTERM"])
-        self.assertTrue(gone_within(git, 5) and gone_within(group, 5))
         self.assertFalse(held.exists())
+        self.assertTrue(gone_within(git, 5) and gone_within(group, 5))
         self.assertIsNone(self.usage.held)
 
 

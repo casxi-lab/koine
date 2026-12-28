@@ -230,7 +230,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 [tally](#what-each-task-has-used) (`atlas_server/usage.py`). The body is JSON in one gzip member. Each report is whole and takes the
 place of the one before; no history is kept. The last one is written to the volume and read again at the start, by the same rules: one
 that this version does not know, as after a change of the image, is left out with a line in the log, and the next report takes its place.
-The log has of a report its size and its times. It is no contact for `mac` either.
+The log has of a report its size and its time. It is no contact for `mac` either.
 
 | Request | Answer |
 |---|---|
@@ -1676,7 +1676,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    `the tally: the server answers 404`, and it is tried again every 5 minutes. In this order:
 
    1. The image (item 1) of a commit that has `atlas_server/usage.py`. No new setting and no new secret. It writes one more file to the
-      volume, `usage-report.json`: 0.2 MB now, some 2 MB once it has 60 days, 10 MB at the most.
+      volume, `usage-report.json`: 0.2 MB now, 2 to 4 MB once it has 60 days, 10 MB at the most.
    2. One more route on the internal name only, type Exact, `PUT /api/usage/report` to port 8081, beside that of `PUT /api/sessions`; it must
       pass a body of 2 MiB and wait 30 seconds for an answer. `GET /api/usage` goes the way of every page. Check that this prints `401` on the
       internal name, and on the public name not:
@@ -1693,6 +1693,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       does not know, and does not start. Look first at what this says, which has no title and no id in it, then the same `kickstart`:
 
       ```sh
+      cd <checkout>/atlas/deploy
+      CONFIG="$HOME/.config/atlas-sessions.json"
       python3 -m atlas_sessions.tally --config "$CONFIG" --print | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["from"], r["ledgerAt"], len(r["sessions"]), len(r["tasks"]), r["others"]["sessions"])'
       ```
 
@@ -1703,8 +1705,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    curl -sS -H @cookie --compressed https://<name>/api/usage | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["at"], r["upTo"], r["ledgerAt"], len(r["sessions"]))'
    ```
 
-   *Memory.* The server holds the report compressed: 60 KB now, 0.6 MB with 60 days. While it takes one it needs some 12 times
-   the report's size unpacked for a moment: 2 MiB now, 22 MiB with 60 days (1.8 MB), 103 MiB for the largest it takes (8 MiB), of
+   *Memory.* The server holds the report compressed: 60 KB now, 0.6 to 1.4 MB with 60 days. While it takes one it needs some 12 times
+   the report's size unpacked for a moment: 2 MiB now, 22 to 45 MiB with 60 days (1.8 to 3.5 MB), 103 MiB for the largest it takes (8 MiB), of
    which the process keeps some: after six of the largest it had 157 MiB more than before (Python 3.14 on a Mac, 2026-12-28; not
    measured in the container). One is taken at a time. Count this in when item 20 is looked at.
 
@@ -2090,9 +2092,11 @@ python3 -m atlas_sessions.tally --config <file> --print --until 1798200000000   
   list in `tally.py` (`OFFICIAL`, with its date) is counted by that, whatever claude-usage says; another by claude-usage's price; one without
   either has no cost, only a number of requests. A new model is added to that list by hand.
 - **What it costs.** Of six days with 184,000 requests, on the owner's Mac: 3 to 6 seconds, 2 to 3 of them of the processor, 55 MiB, and a
-  report of 168 KB, 58 KB on the way. It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is
-  stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others
-  use too, and killed 5 seconds later. One is left out while the memory pressure is 4.
+  report of 168 KB, 58 KB on the way. Of 60 days, the most it reads, with ten times as many requests (made up, the Mac not busy): 16 to 20
+  seconds, 15 of them of the processor, 96 MiB, and a report of 3.5 MB, 1.4 MB on the way; so a sixtieth of a core, and a twentieth while it
+  fails and is tried again every 5 minutes. It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not
+  ended after 2 minutes is stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock
+  in the clone that others use too, and killed when it has not 5 seconds after that. One is left out while the memory pressure is 4.
 - **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
   next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
   them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.

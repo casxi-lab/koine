@@ -1,11 +1,12 @@
 """PUT /api/usage/report and GET /api/usage (koine/0.4/A03/T03 D1, the server's side): exactly the 43 fields and nothing else,
 each value within its bounds, no value of a refused report in the answer or in the log, how much is unpacked of a body, and
-the one report that is kept. All data is invented. Nothing sleeps."""
+the one report that is kept. All data is invented. Nothing sleeps, but one case that waits for a thread."""
 
 import copy
 import errno
 import gzip
 import json
+import threading
 import unittest
 from unittest import mock
 
@@ -397,6 +398,23 @@ class Volume(Taken):
         file.rmdir()
         self.assertEqual(self.send()[0], 200)
         self.assertEqual(self.again(), self.usage.held)
+
+    def test_one_is_taken_at_a_time(self):
+        """Else the older of two would be written last, and stay."""
+        later = {**REPORT, "at": "2026-12-25T12:01:00Z"}
+        second, waits, write = threading.Thread(target=self.usage.take, args=(packed(later),)), [], U._write_json
+
+        def slow(*args):
+            if second.ident is None:
+                second.start()
+                second.join(0.3)
+                waits.append(second.is_alive())
+            write(*args)
+
+        with mock.patch.object(U, "_write_json", slow):
+            self.usage.take(packed(REPORT))
+            second.join(10)
+        self.assertEqual((waits, self.page()[2], self.again()), ([True], later, self.usage.held))
 
     def test_a_full_volume_keeps_the_last_one(self):
         self.send()

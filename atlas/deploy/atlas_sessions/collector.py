@@ -353,7 +353,7 @@ class Collector:
         self.tally = tally if config.usage else None
         self._tallying = None  # the Tally that runs
         self._tally_at = float("-inf")  # when that one began, else when the next may
-        self._tally_late = False  # whether it was stopped at its limit
+        self._tally_asked = None  # when it was asked to end, at its limit
 
     def step(self):
         """Look, read what is due, one command at most, begin a tally if one is due, and report. Gives the seconds until the
@@ -499,15 +499,14 @@ class Collector:
         if self._tallying is not None:
             code = self._tallying.ended()
             if code is None:
-                over = at - self._tally_at - TALLY_LIMIT
-                if over >= TALLY_END:
-                    self._tallying.kill()
-                elif over >= 0 and not self._tally_late:
-                    self._tally_late = True
+                if self._tally_asked is None and at >= self._tally_at + TALLY_LIMIT:
                     self._tallying.ask()
+                    self._tally_asked = at
+                elif self._tally_asked is not None and at >= self._tally_asked + TALLY_END:  # however late this look comes
+                    self._tallying.kill()
                 return
-            why = f"no end in {TALLY_LIMIT} seconds" if self._tally_late else TALLIED.get(code, f"exit {code}")
-            self._tallying, self._tally_late = None, False
+            why = f"no end in {TALLY_LIMIT} seconds" if self._tally_asked is not None else TALLIED.get(code, f"exit {code}")
+            self._tallying = self._tally_asked = None
             self._tally_at = self._tally_at + TALLY_EVERY if why is None else at + TALLY_AGAIN
             self._tell("the tally", why)
         if self.tally is None or not begin or at < self._tally_at:
