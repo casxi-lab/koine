@@ -1,0 +1,93 @@
+// /usage (用量统计, koine/0.4/A03/T03): how much the session of each task and of each project used, from the report of the Mac's
+// tally (src/data/usage.ts), which is asked for only here. The figures are shared/usage/tally.ts, every word and the filters in the
+// address src/board/usage-page.ts, the charts src/board/usage-chart.ts; what a task is called and how it stands come from the
+// bundle and the live ledger, as on the board.
+
+import { ArrowRight, ChartColumn, ChevronDown } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { pick, tallyOf, type Tally } from '@shared/usage/tally';
+import { factsOf, footOf, inState, missingOf, namesOf, notesOf, readText, rowsOf, viewOf, withView, type View } from '@/board/usage-page';
+import { PageHeader } from '@/components/Layout';
+import { Names } from '@/components/Names';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { loginHref, useAtlas, useLive } from '@/data';
+import type { UsageState } from '@/data/usage';
+import { cn } from '@/lib/cn';
+import { AsOfNote } from '@/views/asof-ui';
+import { useNow } from '@/views/overview/states';
+import { Filters } from './Filters';
+import { Warning } from './parts';
+import { readUsage, useUsage } from './store';
+import { TaskPanel } from './TaskPanel';
+import { Tasks } from './Tasks';
+import { Totals } from './Totals';
+
+export default function UsageView() {
+  const usage = useUsage(), { report } = usage, tally = useMemo(() => (report ? tallyOf(report) : undefined), [report]);
+  useEffect(() => {
+    const prev = document.title;
+    document.title = '用量统计 · atlas';
+    return () => {
+      document.title = prev;
+    };
+  }, []);
+  return (
+    <div className="min-w-0">
+      <PageHeader
+        title="用量统计" description={`每个任务会话用了多少，项目会话每天用了多少。${tally ? readText(tally) : ''}`}
+        actions={<Link to="/sessions" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'no-underline max-md:-ml-2.5 max-md:h-11')}>还剩多少额度<ArrowRight aria-hidden /></Link>}
+      >
+        <AsOfNote>这一页只有现在的情况，不随所选的日子变；要看某一天用了多少，用下面的“时间”。</AsOfNote>
+      </PageHeader>
+      {tally ? <Body tally={tally} usage={usage} /> : <Missing usage={usage} />}
+    </div>
+  );
+}
+
+function Missing({ usage }: { usage: UsageState }) {
+  const missing = missingOf(usage);
+  if (!missing) return <div aria-busy="true" className="grid gap-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>;
+  const way: ReactNode = missing.way === 'login' ? <a href={loginHref()} className={cn(buttonVariants(), 'no-underline max-md:h-11')}>重新登录</a>
+    : missing.way && <Button className="max-md:h-11" onClick={() => (missing.way === 'reload' ? window.location.reload() : void readUsage())}>{missing.way === 'reload' ? '刷新' : '再试一次'}</Button>;
+  return <div data-testid="usage-missing"><EmptyState icon={ChartColumn} title={missing.title} action={way || undefined}>{missing.text}</EmptyState></div>;
+}
+
+function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
+  const atlas = useAtlas(), live = useDeferredValue(useLive()), now = useNow(), [params, setParams] = useSearchParams();
+  const view = useMemo(() => viewOf(params, tally, id => tally.report.sessions.some(s => s.task === id) || atlas.getAs(id, 'task') !== undefined), [params, tally, atlas]);
+  const nameOf = useMemo(() => namesOf(live), [live]), factOf = useMemo(() => factsOf(atlas, live, now), [atlas, live, now]);
+  const { range, project, account } = view, entries = useMemo(() => pick(tally, { range, project, account }), [tally, range, project, account]);
+  const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
+  // What a filter leaves out the browser's Back brings again; an order is no step of its own.
+  const change = (next: Partial<View>) => setParams(withView(params, next), { preventScrollReset: true, replace: 'sort' in next || 'state' in next || 'by' in next });
+  const notes = notesOf(usage, tally, now), jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按项目、状态、账号看' }];
+  return (
+    <div className="grid min-w-0 gap-5">
+      {notes.length > 0 && <div className="grid gap-1.5" data-testid="usage-notes">{notes.map(n => <Warning key={n}><Names text={n} /></Warning>)}</div>}
+      <nav aria-label="跳到" className="flex flex-wrap gap-3">
+        {jumps.map(j => (
+          <a
+            key={j.to} href={`#${j.to}`} className="flex h-12 min-w-0 items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:flex-1 md:min-w-80"
+            onClick={ev => { ev.preventDefault(); document.getElementById(j.to)?.scrollIntoView(); }}
+          >
+            {j.word}<span className="tabular text-lg">{j.count}</span><span className="truncate text-[12px] font-normal text-ink-2">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
+          </a>
+        ))}
+      </nav>
+      <Filters tally={tally} view={view} nameOf={nameOf} now={now} change={change} />
+      <Totals tally={tally} entries={entries} view={view} nameOf={nameOf} now={now} change={change} />
+      <Tasks tally={tally} all={all} rows={rows} view={view} nameOf={nameOf} now={now} change={change} />
+      <Card className="p-4" data-testid="usage-foot">
+        <h2 className="text-sm font-semibold text-ink-1">这些数怎么来的</h2>
+        <dl className="mt-2 grid gap-1.5 text-[12px] leading-relaxed text-ink-2">
+          {footOf(tally, nameOf).map(l => <div key={l.word}><dt className="mr-2.5 inline font-semibold text-ink-1">{l.word}</dt><dd className="inline"><Names text={l.text} /></dd></div>)}
+        </dl>
+      </Card>
+      <TaskPanel tally={tally} view={view} rows={rows} factOf={factOf} nameOf={nameOf} />
+    </div>
+  );
+}

@@ -1,0 +1,231 @@
+// What 用量统计 says (src/board/usage-page.ts, usage-chart.ts; koine/0.4/A03/T03 D2): the address there and back, the figures as words, how each task stands,
+// the sentences of a report that stands still or does not come, and the places of the columns. The page itself is e2e/usage.spec.ts.
+
+import { describe, expect, it } from 'vitest';
+import { HOUR } from '../../shared/usage/forecast.ts';
+import { cellsOf, daysOf, pick, tallyOf, totalsOf, type UsageReport } from '../../shared/usage/tally.ts';
+import { barOf, capsOf, cellAt, dayLabels, hourLabels, middleOf, ticksOf, tickText, type Frame } from '../../src/board/usage-chart.ts';
+import {
+  amountText, daysNote, dayText, factsOf, footOf, inState, kindText, leadText, missingOf, modelText, namesOf, notesOf, nothingText, projectsOf, rangesOf, readDay, rowsOf, shareText, sortedBy, tableNotes, tableText, tilesOf, valueText, viewOf, weeksText, withView,
+  type Row, type Standing, type View,
+} from '../../src/board/usage-page.ts';
+import { buildAtlas } from '../../src/data/atlas.ts';
+import { closing, columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
+import { NOW as BOARD_NOW } from '../fixtures/board/sample.ts';
+import { topic } from '../fixtures/sessions/sample.ts';
+import { h, NOW, reportOf, sample, session, stray, t } from '../fixtures/usage/sample.ts';
+
+const tally = tallyOf(sample), nameOf = (a: string) => (a === '账号 3' ? '账号 3 · gamma' : a);
+const known = (id: string) => id === 'krepi/0.1/F00/T02';
+const view = (search = '', of = tally): View => viewOf(new URLSearchParams(search), of, known);
+/** What the page works out of an address. */
+function page(search = '', of = tally) {
+  const v = view(search, of), entries = pick(of, v), totals = totalsOf(of, entries, v.unit), days = daysOf(of, entries, v.range, v.unit, projectsOf(of));
+  return { v, entries, totals, days, lead: leadText(of, v, totals, days, nameOf, NOW), tiles: tilesOf(of, entries, v, totals, nameOf) };
+}
+
+describe('the address', () => {
+  it('has nothing of what is not chosen, and everything that is', () => {
+    expect(view()).toEqual({ range: 'all', unit: 'cost', state: 'all', sort: { key: 'amount', desc: true }, by: 'project' });
+    const full = 'time=2026-12-23&project=krepi&account=2&unit=week&state=open&sort=name&by=account&task=krepi%2F0.1%2FF00%2FT02';
+    expect(view(full)).toEqual({ range: '2026-12-23', project: 'krepi', account: '账号 2', unit: 'week', state: 'open', sort: { key: 'name', desc: false }, by: 'account', task: 'krepi/0.1/F00/T02' });
+    expect(withView(new URLSearchParams(), view(full)).toString()).toBe(full);
+    expect(withView(new URLSearchParams(full), { ...view(), project: undefined, account: undefined, task: undefined }).toString()).toBe('');
+  });
+  it('keeps what is not its own', () => {
+    expect(withView(new URLSearchParams('theme=dark&time=h24&asof=2026-12-01'), { range: 'all', unit: 'output' }).toString()).toBe('theme=dark&asof=2026-12-01&unit=output');
+  });
+  it('takes what it does not know for not chosen', () => {
+    expect(view('time=2026-12-20&project=nobody&account=7&unit=euro&state=x&sort=-x&by=day&task=krepi/0.1/F99/T99')).toEqual(view());
+    expect([view('time=h24').range, view('time=3').range, view('sort=-batches').sort]).toEqual(['h24', 'all', { key: 'batches', desc: true }]);
+  });
+  it('turns an order round, and begins with the words up and the numbers down', () => {
+    const { sort } = view();
+    expect([sortedBy(sort, 'amount'), sortedBy(sort, 'hours'), sortedBy(sort, 'state')]).toEqual([{ key: 'amount', desc: false }, { key: 'hours', desc: true }, { key: 'state', desc: false }]);
+  });
+});
+
+describe('the times that can be chosen', () => {
+  it('are the last 7 days one by one, and an earlier one while it is chosen', () => {
+    const values = (chosen: string) => rangesOf(tally, chosen, NOW).map(r => r.label);
+    expect(values('all')).toEqual(['全部', '近 24 小时', '近 7 天', '今天', '昨天', '12-26', '12-25', '12-24', '12-23', '12-22']);
+    expect(values('2026-12-21').at(-1)).toBe('12-21');
+  });
+  it('call a day today only on that day', () => {
+    expect(['2026-12-28', '2026-12-27', '2026-12-26'].map(d => dayText(d, NOW))).toEqual(['今天', '昨天', '12-26']);
+    expect(dayText('2026-12-28', Date.parse('2026-12-29T08:01:00Z'))).toBe('昨天'); // a minute into the next day in Los Angeles
+  });
+});
+
+it('writes a figure in its unit', () => {
+  expect([0, 0.04, 0.05, 9.94, 9.96, 2345.4].map(v => valueText(v, 'cost'))).toEqual(['$0', '不到 $0.1', '$0.1', '$9.9', '$10', '$2,345']);
+  expect([0, 0.04, 6.04, 12.4, 99.4, 99.6, 232].map(v => valueText(v, 'week'))).toEqual(['0%', '不到 0.1%', '约 6.0%', '约 12%', '约 99%', '约 1 个号', '约 2.3 个号']);
+  expect([0, 812, 13_400, 5_670_000, 234_000_000].map(v => valueText(v, 'output'))).toEqual(['0', '812', '1.3 万', '567 万', '2.34 亿']);
+  expect([weeksText(0.01), weeksText(31.2), weeksText(100), weeksText(232)]).toEqual(['约占一个号一周额度的 0.1% 不到', '约占一个号一周额度的 31%', '约合 1 个号用满一周', '约合 2.3 个号各用满一周']);
+  const amount = (total: number, unread: string[] = []) => ({ main: total, agents: 0, total, unread });
+  expect([amountText(undefined, 'cost'), amountText(amount(0), 'cost'), amountText(amount(0, ['账号 3']), 'week'), amountText(amount(3, ['账号 3']), 'week')]).toEqual(['没有', '没有折算', '没有读数', '约 3.0%']);
+  expect([[1, 1], [999, 1000], [37, 100], [3, 1000], [0, 5], [0, 0]].map(([a, b]) => shareText(a, b))).toEqual(['100%', '99% 以上', '37%', '不到 1%', '0%', undefined]);
+  expect(['claude-opus-5-6', 'claude-opus-5-6-fast', 'claude-haiku-5-5-20261001', 'claude-sonnet-5', 'other', 'gpt-x'].map(modelText)).toEqual(['Opus 5.6', 'Opus 5.6 fast', 'Haiku 5.5', 'Sonnet 5', '别的模型', 'gpt-x']);
+});
+
+describe('what is said of all of it', () => {
+  it('has the shares without the time before the first sessions for tasks', () => {
+    expect(page().lead).toBe('从 12-21 起一共 $1,428。krepi、kalyx、kosmo 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开；不算那一段（$243，项目会话里占 41%），任务会话占 71%，项目会话占 29%。12-21 用得最多，占 39%；项目里 krepi 最多，占 49%。');
+    expect(page('time=h24').lead).toBe('近 24 小时一共 $45。任务会话占 36%，项目会话占 64%。项目里 koine 最多，占 58%。');
+    expect(page('time=2026-12-21&project=krepi').lead).toBe('krepi，12-21 一共 $133。都是项目会话；krepi 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开。');
+  });
+  it('holds for one project, one day, one account, one kind and nothing', () => {
+    expect(page('project=koine').lead).toBe('koine，从 12-21 起一共 $76。都是项目会话。12-22 用得最多，占 61%。');
+    expect(page('time=2026-12-28').lead).toBe('今天到 08:05 为止一共 $8.5。都是任务会话。');
+    expect(page('time=2026-12-28&project=koine').lead).toBe('koine，今天到 08:05 为止没有用量。');
+    expect(page('unit=output&account=3').lead).toBe('账号 3 · gamma，从 12-21 起一共 108 万输出 token。都是任务会话。');
+  });
+  it('says of an account without a reading that there is none, and never 0', () => {
+    expect(page('unit=week').lead).toMatch(/^从 12-21 起一共约占一个号一周额度的 35%。.*。不含账号 3 · gamma，它没有折合的数。$/);
+    expect(page('unit=week&account=3').lead).toBe('账号 3 · gamma，从 12-21 起有用量，说不出占周额度多少：账号 3 · gamma 没有折合的数。');
+    expect(page('unit=week').tiles[0]).toMatchObject({ value: '约 35%', note: '一个号用满一周是 100%，不含账号 3 · gamma' });
+    expect(page('unit=week&account=3').tiles.map(x => x.value)).toEqual(['没有读数', '没有读数', '没有', '—']);
+    const { days } = page('unit=week&account=3'), used = days.find(d => d.tasks.length > 0)!;
+    expect([kindText(days, 'tasks', 'week'), kindText(days, 'leads', 'week'), readDay(tally, used, 'tasks', 'week').lines.map(l => l.value)]).toEqual(['没有读数', '没有', ['没有读数', '没有读数']]);
+    const none = tallyOf({ ...sample, accounts: sample.accounts.map(a => ({ ...a, perPercent: null })) });
+    expect(page('', none).tiles[0]).toMatchObject({ value: '$1,428', note: '占周额度多少没有读数' });
+    expect(footOf(none, nameOf).find(l => l.word === '占周额度')!.text).toBe('要照每个账号每用掉 1% 折合多少金额换算，现在没有折合的数，说不出来。');
+  });
+  it('says of what has no price that it was not converted', () => {
+    const free = tallyOf(reportOf([session({ project: 'krepi', hours: [[2, 0, 0]], requests: [4, 0] })]));
+    expect([page('', free).lead, page('', free).tiles[0].value]).toEqual(['从 12-21 起有用量，但没有折算：用到的模型没有价。', '没有折算']);
+  });
+  it('explains the charts by what is in them', () => {
+    const note = (search: string) => { const { v, days } = page(search); return daysNote(tally, v, days); };
+    expect(note('')).toBe('两张图用同一把尺，颜色是项目；12-28 只到 08:05；画淡的一段：这个项目开出第一个任务会话之前，任务也在项目会话里做。');
+    expect(note('time=h24')).toBe('两张图用同一把尺，颜色是项目；12-27 从 09:00 算起；12-28 只到 08:05。');
+    expect(note('time=2026-12-22&project=koine')).toBe('两张图用同一把尺，颜色是项目。');
+  });
+});
+
+describe('how a task stands', () => {
+  // T01 of kosmo is as not begun in the bundle, and the record of its first batch is merged.
+  const batch = { ...closing('kosmo/0.1/F00/T01', '2026-12-24T03:00:00Z', 'progress/history/kosmo/2026-12-23-f00-t01-batch2.md'), recordKind: 'batch', closes: false, batch: 2 };
+  const atlas = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, batch] } as unknown as typeof columnsCore), of = factsOf(atlas, columnsLive(), BOARD_NOW);
+  it.each<[string, Standing, number]>([
+    ['krepi/0.1/F00/T02', 'yours', 1], ['koine/0.4/A01/T01', 'active', 2], ['krepi/0.1/F00/T03', 'yours', 1], ['kosmo/0.1/F00/T03', 'blocked', 0], ['koine/0.4/A00/T00', 'done', 0], ['kosmo/0.1/F00/T05', 'done', 0],
+    ['kosmo/0.1/F00/T01', 'late', 2], ['kosmo/0.1/F00/T04', 'blocked', 0], ['koine/0.4/A01/T00', 'fresh', 0], ['krino/0.1/F00/T00', 'unknown', 0],
+  ])('%s: %s', (id, standing, batches) => expect(of(id)).toMatchObject({ standing, batches }));
+  it('has its name and its number, and of one that nobody knows the number alone', () => {
+    expect(of('koine/0.4/A01/T01')).toMatchObject({ title: '推进卡', number: 'A01/T01' });
+    expect(of('krino/0.1/F00/T00')).toMatchObject({ title: 'krino/0.1/F00/T00', number: '0.1/F00/T00' });
+  });
+});
+
+describe('the table', () => {
+  const of = (id: string) => ({ title: id.slice(-7), number: id.slice(-7), standing: (id.startsWith('kalyx') ? 'done' : id.endsWith('F01/T00') ? 'fresh' : 'active') as Standing, batches: id.endsWith('T02') ? 3 : 0 });
+  const rows = (search = ''): Row[] => { const { v, entries } = page(search); return rowsOf(tally, entries, v, of); };
+  const ids = (search: string) => rows(search).map(r => r.task);
+  it('has the tasks with something used in what is chosen, in the order that is chosen', () => {
+    expect(ids('')[0]).toBe('krepi/0.1/F00/T02');
+    expect(ids('sort=amount')).toEqual(ids('').reverse());
+    expect(ids('time=h24')).toEqual(['krepi/0.1/F01/T00', 'krepi/0.1/F01/T01']);
+    expect(ids('account=2')).toEqual(['kalyx/0.2/F03/T00', 'krepi/0.1/F00/T02', 'krepi/0.1/F00/T03']);
+    expect(ids('sort=-batches')[0]).toBe('krepi/0.1/F00/T02');
+    expect(ids('sort=project').map(id => id.split('/')[0])).toEqual(['krepi', 'krepi', 'krepi', 'krepi', 'krepi', 'kosmo', 'kalyx', 'kalyx']);
+    expect(rows('account=2')[1]).toMatchObject({ accounts: ['账号 1', '账号 2'], active: 1_000 }); // of the whole task
+  });
+  it('is filtered by state, and says what its columns and its states mean', () => {
+    expect((['all', 'done', 'open'] as const).map(s => inState(rows(), s).length)).toEqual([8, 2, 6]);
+    expect(tableText(tally, rows(), view(), nameOf, NOW)).toBe('最多的是“F00/T02”，$432。');
+    expect(tableText(tally, [], view('project=koine'), nameOf, NOW)).toBe('koine 还没有任务会话。');
+    expect(tableText(tally, [], view('time=2026-12-28&state=done'), nameOf, NOW)).toBe('今天到 08:05 为止没有做完的任务的用量。');
+    expect(tableNotes(rows(), view())).toEqual(['活动小时：一个任务各会话的请求按时刻排，隔 10 分钟以上的空当按 10 分钟算。', '“刚开始”：会话已经开了，台账里还没写开工。']);
+    expect(tableNotes(rows(), view('time=h24&unit=week'))).toContain('批数与活动小时是整个任务的，不随时间与账号变。');
+  });
+});
+
+describe('what stands still, and what does not come', () => {
+  const at = (more: Partial<UsageReport>) => tallyOf({ ...sample, ...more }), ok = { read: 'ok', at: NOW } as const;
+  it('is said once an hour has gone by', () => {
+    expect(notesOf(ok, tally, NOW)).toEqual([]);
+    expect(notesOf(ok, tally, Date.parse(sample.at) + HOUR - 1)).toEqual([]);
+    expect(notesOf(ok, tally, Date.parse(sample.at) + HOUR)).toEqual(['数停在 12-28 08:05：Mac 上的采集程序从那以后没有再传来。']);
+    expect(notesOf(ok, at({ readAt: '2026-12-28T15:05:00Z' }), NOW)).toEqual(['用量的库停在 12-28 07:05：那以后的用量不在里面。']);
+    expect(notesOf(ok, at({ readAt: '2026-12-28T15:05:01Z' }), NOW)).toEqual([]);
+    expect(notesOf(ok, at({ readAt: null }), NOW)).toEqual(['说不出用量的库读到什么时候，最近的用量可能不在里面。']);
+  });
+  it('is said of a reading that failed, with the time of the one that is shown', () => {
+    const said = (['login', 'empty', 'absent', 'newer', 'failed'] as const).map(read => notesOf({ read, at: NOW }, tally, NOW));
+    expect(said.map(n => n.length)).toEqual([1, 1, 1, 1, 1]);
+    expect(new Set(said.flat()).size).toBe(5);
+    expect(said.at(-1)).toEqual(['现在读不到新的一份，下面是 12-28 08:12 读到的一份。']);
+  });
+  it('is said of a page without a report, each in its own words', () => {
+    const said = (['login', 'empty', 'absent', 'newer', 'failed'] as const).map(read => missingOf({ read })!);
+    expect(said.map(m => [m.title, m.way])).toEqual([['登录过期了', 'login'], ['还没有收到用量', undefined], ['网站的服务还是旧的一版', undefined], ['网站要更新', 'reload'], ['现在读不到用量', 'again']]);
+    expect(missingOf({ read: 'none' })).toBeUndefined();
+  });
+  it('is said above the figures of more than a hundredth that belongs to nobody, and in the foot of less', () => {
+    const foot = (of: UsageReport) => footOf(tallyOf(of), nameOf).find(l => l.word === '没有对上的')!.text;
+    expect([notesOf(ok, tally, NOW), foot(sample)]).toEqual([[], '3 个会话没有对上任务或项目，一共 $11，不在上面任何一个数里。另有 1 个会话的标题认不出，共 $31，是照对照表认的，已经算在里面。']);
+    expect(notesOf(ok, tallyOf(stray), NOW)).toEqual(['没有对上任务或项目的有 $18，占全部的 1.2%，超过了 1%，不在下面的数里。']);
+    expect(foot({ ...sample, others: { sessions: 0, cost: 0 }, sessions: sample.sessions.filter(s => !s.listed) })).toBe('会话都对上了任务或项目。');
+  });
+});
+
+it('says in the foot where each price is from, and of Haiku 5.5 only where it was used', () => {
+  const foot = (more: Partial<UsageReport> = {}) => Object.fromEntries(footOf(tallyOf({ ...sample, ...more }), nameOf).map(l => [l.word, l.text]));
+  expect(foot()['金额']).toBe('照官方 API 价折算，不是实付的钱。Haiku 5.5、Opus 5.6 照官方价目。Sonnet 5 照用量看板的价。别的模型没有价，7 次请求没有折算。Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算。');
+  expect(foot({ models: [{ model: 'claude-opus-5-6', price: 'official', requests: 1 }] })['金额']).toBe('照官方 API 价折算，不是实付的钱。Opus 5.6 照官方价目。');
+  expect(foot()['占周额度']).toBe('照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。账号 3 · gamma 没有折合的数，不算在内。');
+  expect(foot()['时间']).toBe('从 12-21 00:00 起，读到 12-28 08:03，12-28 08:05 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。');
+  expect([foot().Antigravity, foot({ antigravity: null }).Antigravity]).toEqual(['它的用量不在这里：同一段时间有 125 万输出 token，分不出是哪个项目的。', '它的用量不在这里，这段时间也没有读到。']);
+});
+
+it('says of a task without a session that none was found, or that it was closed before all this', () => {
+  const [old, late] = ['2026-12-20T10:00:00Z', '2026-12-22T10:00:00Z'].map(addedAt => buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, closing('koine/0.4/A00/T00', addedAt, 'progress/history/koine/2026-12-20-a00-t00-close.md')] } as unknown as typeof columnsCore));
+  expect(nothingText(tally, old, 'koine/0.4/A00/T00')).toBe('它在 2026-12-20 关闭，这份数从 12-21 起，不含它。');
+  expect(nothingText(tally, late, 'koine/0.4/A00/T00')).toBe('从 12-21 起，没有查到做这个任务的会话。');
+  expect(nothingText(tally, late, 'koine/0.4/A01/T00')).toBe('从 12-21 起，没有查到做这个任务的会话。');
+});
+
+it('takes the short names of the accounts from the topic of the sessions, where there is one', () => {
+  expect(namesOf(columnsLive({ topics: { sessions: topic } }))('账号 1')).toMatch(/^账号 1/);
+  const named = { ...topic, accounts: topic.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'north-2' } : a)) };
+  expect(namesOf(columnsLive({ topics: { sessions: named } }))('账号 2')).toBe('账号 2 · north-2');
+  expect([namesOf(columnsLive({ topics: {} }))('账号 2'), namesOf(columnsLive({ topics: { sessions: { state: 'unknown' } } }))('账号 2')]).toEqual(['账号 2', '账号 2']);
+});
+
+describe('the columns', () => {
+  const f: Frame = { width: 240, left: 40, top: 20, high: 100, cells: 5, max: 200 };
+  it('stand in the middle of their places, and a place finds its column', () => {
+    expect([0, 4].map(i => middleOf(f, i))).toEqual([60, 220]);
+    expect([0, 40, 79, 81, 500].map(x => cellAt(f, x))).toEqual([0, 0, 0, 1, 4]);
+  });
+  it('are as high as what they are worth, their parts one on the other', () => {
+    const { parts, y } = barOf(f, 0, [100, 0, 50]);
+    expect([y, parts[1], parts.length]).toEqual([45, '', 3]);
+    expect(parts[0]).toMatch(/^M48,120V/); // from the base line
+    expect(barOf(f, 0, [0, 0])).toEqual({ parts: ['', ''], y: 118.5 });
+    expect(barOf(f, 0, [0.5, 0.2]).parts.map(p => p !== '')).toEqual([false, true]); // too low to be seen: a line
+  });
+  it('have a figure each where all fit, else the highest alone', () => {
+    expect(capsOf(f, [10, 0, 200, 30, 4], 'cost').map(l => l.text)).toEqual(['$10', '$200', '$30', '$4.0']);
+    expect(capsOf({ ...f, cells: 20 }, [10, 0, 200, 30], 'cost').map(l => l.text)).toEqual(['$200']);
+  });
+  it('have a scale of clean steps', () => {
+    expect([ticksOf(6480), ticksOf(0.9), ticksOf(0)]).toEqual([[2000, 4000, 6000], [0.25, 0.5, 0.75], []]);
+    expect([tickText(2000, 6480, 'cost'), tickText(0.25, 0.9, 'cost'), tickText(50, 90, 'week'), tickText(50, 180, 'week'), tickText(2e6, 9e6, 'output')]).toEqual(['$2,000', '$0.25', '50%', '0.5 个号', '200 万']);
+  });
+  it('have their days under them, some of them where not all fit, and the last one always', () => {
+    const days = Array.from({ length: 40 }, (_, i) => `2026-12-${i}`);
+    expect(dayLabels({ ...f, cells: 3 }, ['2026-12-26', '2026-12-27', '2026-12-28']).map(l => l.text)).toEqual(['12-26', '12-27', '12-28']);
+    const few = dayLabels({ ...f, cells: 40 }, days);
+    expect([few.length, few.at(-1)]).toEqual([5, { x: 240, text: '12-39', at: 'end' }]);
+  });
+  it('have the hours or the days they are of', () => {
+    const cells = (from: number, to: number) => cellsOf(tally, [from, to].map(hour => ({ hour }) as never), 'hour'), clock = (hour: number) => `${String(hour % 24).padStart(2, '0')}:00`;
+    const short = hourLabels({ ...f, width: 600, cells: 9 }, cells(h(23, 20), h(24, 4)), clock);
+    expect([short.labels.map(l => l.text), short.lines.length]).toEqual([['12-23', '21:00', '12-24', '03:00'], 1]);
+    const long = hourLabels({ ...f, cells: 60 }, cells(h(23, 20), h(26, 7)), clock);
+    expect([long.labels.map(l => l.text), long.lines.length]).toEqual([['12-24', '12-25'], 3]); // no room for the 4 hours of the first day and the 8 of the last
+  });
+});
+
+it('begins its report at midnight in Los Angeles', () => expect(t(h(28, 8))).toBe('2026-12-28T16:00:00.000Z'));
