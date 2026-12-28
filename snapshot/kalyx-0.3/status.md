@@ -22,7 +22,7 @@
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
-| kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；4 个任务；T00、T02 COMPLETE；T01 IN PROGRESS |
+| kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；4 个任务；T00–T02 COMPLETE |
 
 ## 任务
 
@@ -97,7 +97,7 @@
 | kalyx/0.3/V05/T06 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-23-v05-t06-close](../../progress/history/kalyx/2026-12-23-v05-t06-close.md) |
 | kalyx/0.3/V06/T00 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F08/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
-| kalyx/0.3/F08/T01 | IN PROGRESS | NOT RUN | D1、D2、D4–D7 勾选；批 2（recording）；[2026-12-28-f08-t01-batch1](../../progress/history/kalyx/2026-12-28-f08-t01-batch1.md) |
+| kalyx/0.3/F08/T01 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-28-f08-t01-close](../../progress/history/kalyx/2026-12-28-f08-t01-close.md) |
 | kalyx/0.3/F08/T02 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-26-f08-t02-close](../../progress/history/kalyx/2026-12-26-f08-t02-close.md) |
 | kalyx/0.3/F08/T03 | PLANNED | NOT RUN | 未开工 |
 
@@ -256,7 +256,7 @@
 | OD-C171 | 2026-12-27 | 认可这批正式结果，不改代码：会话里的三处（`approx` 2 行早超限、`fexpr` 1 行在一点上由错变对、`f-subs` 2 个点两边同样答错而来由是 CD-245）逐条写进批次记录，例外写进同一份计划变更；`approx` 早超限另登一条低级发现，归 `kalyx/0.3/F08/T03` | [2026-12-27-od-c170-plan-change](../../progress/history/kalyx/2026-12-27-od-c170-plan-change.md) |
 | OD-C172 | 2026-12-27 | 四件都照推荐：(1) 由对变错与由报错变成错答案的，0.3 写明、不改代码；(2) 丢掉的答案（默认限额、分两步代入、`FunctionValue::new` 造的值），0.3 写明、不改代码；(3) 补签十一处照 `ad9c75c8` 这份送 krepi 会签，连同输出行字节承诺的放宽；(4) 第六组会话里意思不变的 1 行 `fexpr`（种子 2612270504）归 OD-C170 所许的第二种，计划变更照现在的文字合入 | [2026-12-28-f08-t01-batch1](../../progress/history/kalyx/2026-12-28-f08-t01-batch1.md) |
 | OD-C173 | 2026-12-28 | 照改 krepi 的四处契约文字，不改代码；对的答案丢掉值（可以处处丢）的一种一并接受，写进契约与发布说明 | [2026-12-28-f08-t01-batch1](../../progress/history/kalyx/2026-12-28-f08-t01-batch1.md) |
-| OD-C174 | 2026-12-28 | 仍接受：`subs` 由报错变成答错的两个数（随机 80／3,264，网格 227／3,264）写进记录与结果表，不改代码 | — |
+| OD-C174 | 2026-12-28 | 仍接受：`subs` 由报错变成答错的两个数（随机 80／3,264，网格 227／3,264）写进记录与结果表，不改代码 | [2026-12-28-f08-t01-close](../../progress/history/kalyx/2026-12-28-f08-t01-close.md) |
 
 ## 发现登记
 
