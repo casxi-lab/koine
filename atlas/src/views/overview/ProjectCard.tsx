@@ -120,8 +120,8 @@ function Blocked({ now: { at, lane, until } }: { now: CardNow }) {
 }
 
 /** `now`: absent on a past day, of which the summary is. `brief`: without what the whole bundle alone has (the checkpoints, the changes, the documents). */
-export function ProjectCard({ summary: s, asOf, period, now, brief }: {
-  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; now?: CardNow; brief?: boolean;
+export function ProjectCard({ summary: s, period, now, brief }: {
+  summary: ProjectSummary; period?: Pick<PagePeriod, 'short' | 'href'>; now?: CardNow; brief?: boolean;
 }) {
   const p = s.project;
   const v = s.version?.version;

@@ -156,7 +156,7 @@ test('the overview opens with little: what it cannot say yet is a button and not
   await next(channel);
   await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
   // Every figure is there from the start, and that of all versions is the one the whole gives below.
-  const figures = async () => page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => `${c.getAttribute('data-kpi')} ${Array.from(c.querySelectorAll('[data-cell="value"] .sr-only'), n => n.textContent).join('+')}`));
+  const figures = async () => page.locator('[data-kpi]').evaluateAll(cells => cells.map(c => `${c.getAttribute('data-kpi')} ${[...c.querySelectorAll('[data-cell="value"] .sr-only')].map(n => n.textContent).join('+')}`));
   const began = await figures();
   expect(began.map(f => f.split(' ')[0])).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
   expect(seen.files()).toEqual(FIRST);

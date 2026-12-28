@@ -93,7 +93,7 @@ export function DayOverview({ summaries, period, asOf, total, findings }: Parts<
       </p>
       <Cards>
         {summaries.map((s, i) => (
-          <Reveal key={s.project.id} index={i} className="h-full"><ProjectCard summary={s} asOf={asOf} period={period} /></Reveal>
+          <Reveal key={s.project.id} index={i} className="h-full"><ProjectCard summary={s} period={period} /></Reveal>
         ))}
       </Cards>
     </>

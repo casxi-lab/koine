@@ -133,7 +133,7 @@ test('each open pull request with its checks, its review and what its merge does
   // In a block a click anywhere in its head opens it too.
   if (isMobile) {
     const label = cell(page, 'koine#1845', 'merge').locator('dt');
-    await label.scrollIntoViewIfNeeded();
+    await label.evaluate(el => el.scrollIntoView({ block: 'center' })); // clear of the bar at the bottom
     const box = (await label.boundingBox())!;
     await page.mouse.click(box.x + 2, box.y + 2);
     await expect(runsOf(page, 'koine#1845').locator('[data-run]')).toHaveCount(9);
