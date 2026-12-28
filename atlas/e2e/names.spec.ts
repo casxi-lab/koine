@@ -1,8 +1,8 @@
 // Where the long short names of the accounts break (src/components/Names.tsx; koine/0.4/A01/T03): on 会话与用量, the board and
-// the overview, on a phone 375 px wide and on a desktop 1240 and 1440 px wide, six accounts with short names of 18
+// the overview, on a phone 375 px wide and on a desktop 1240, 1400 and 1440 px wide, six accounts with short names of 18
 // characters, the longest that are in use, all invented. A short name stands in one line where the block it is in is wide
 // enough for it, and else breaks after its hyphen and nowhere else; what stands before it, 账号 3 ·, never breaks; and no
-// page scrolls sideways. How a sentence is cut into names is tested in tests/site/sessions.test.ts.
+// page scrolls sideways. On 会话与用量 what stands in the columns beside them keeps to its own. How a sentence is cut into names is tested in tests/site/sessions.test.ts.
 // Screenshots: <output folder>/screens/names-<page>-<width>.png.
 
 import type { Page } from '@playwright/test';
@@ -60,6 +60,20 @@ const drawn = (page: Page) => page.evaluate(`(() => {
   return found;
 })()`) as Promise<Drawn[]>;
 
+/** The cells of the sessions that something in them leaves, and those of a project, a status or a button that take more than a line. */
+const spilt = (page: Page) => page.evaluate(`[...document.querySelectorAll('[data-session] [data-cell]')].flatMap(cell => {
+  const box = cell.getBoundingClientRect(), right = box.right - parseFloat(getComputedStyle(cell).paddingRight);
+  const inner = [...cell.querySelectorAll('*')].filter(e => !e.closest('.sr-only')).map(e => e.getBoundingClientRect());
+  const range = document.createRange(), tops = new Set();
+  const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { range.selectNodeContents(walk.currentNode); for (const r of range.getClientRects()) tops.add(Math.round(r.top)); }
+  const says = cell.dataset.cell + ' ' + cell.textContent;
+  return [
+    ...(inner.some(r => r.right > right + 1) ? [says + ' leaves its cell'] : []),
+    ...(['project', 'status', 'app'].includes(cell.dataset.cell) && tops.size > 1 ? [says + ' is broken'] : []),
+  ];
+})`) as Promise<string[]>;
+
 const PAGES: [name: string, path: string, seen: string[]][] = [
   ['sessions', '/sessions', SHORT],
   ['board', '/board', CLAUDE.slice(0, 2)],
@@ -71,7 +85,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 for (const [name, path, seen] of PAGES) {
   test(`${name}: a long short name breaks only where it does not fit, and there after its hyphen`, async ({ page, isMobile }) => {
     await page.clock.setFixedTime(NOW);
-    for (const width of isMobile ? [375] : [1240, 1440]) {
+    for (const width of isMobile ? [375] : [1240, 1400, 1440]) {
       await page.setViewportSize({ width, height: isMobile ? 812 : 900 });
       await openWith(page, path, { events, topics: { sessions } });
       await quiet(page);
@@ -89,6 +103,11 @@ for (const [name, path, seen] of PAGES) {
         if (short) expect(text, at).toBe(short);
         if (!short || room >= 1) expect(lines, at).toEqual([text]);
         else if (room <= -1) expect(lines, at).toEqual(short.split(/(?<=-)/));
+      }
+      if (name === 'sessions') {
+        await expect(page.getByTestId('sessions-table'), `a table at ${width}`).toHaveCount(width < 1400 ? 0 : 1);
+        await expect(page.locator('[data-session] [data-cell="app"] a').first()).toBeVisible();
+        expect(await spilt(page), `the sessions at ${width}`).toEqual([]);
       }
       const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
       expect(overflow, `sideways at ${width}`).toBeLessThanOrEqual(1);

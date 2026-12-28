@@ -183,6 +183,20 @@ test('what is older than the last events is said not to be read: the reason of a
   await expect(progress.locator('[data-phase="opened"]')).toHaveAttribute('data-state', 'unknown');
 });
 
+test('one event that says both which criteria a batch has and how they stand is named once', async ({ page }) => {
+  // The record of batch 1 is merged and not in the bundle yet: the criteria of batch 2 are those it was opened with, its last event.
+  const until = DRAFTS.findIndex(d => d.type === 'batch.open' && d.payload.batch === 2) + 1;
+  const core = (c: Core): Core => {
+    const all = served(c), batch1 = pathOf(FLYING, 'batch1');
+    return { ...all, entities: all.entities.filter(e => e.id !== batch1).map(e => (e.id === FLYING ? { ...e, records: [pathOf(FLYING, 'start')] } as Entity : e)) };
+  };
+  await follow(page, FLYING, '', { events: timed(DRAFTS.slice(0, until)), core });
+  const criteria = parts(page).progress.locator('div', { has: page.getByRole('heading', { name: '本批判据', exact: true }) }).last();
+  await expect(criteria).toBeVisible();
+  await expect(parts(page).progress).toContainText('照开批时写的：');
+  await expect(criteria.getByTestId('source-mark')).toHaveText([`台账#${until}`]);
+});
+
 test('a task that can go on: the next batch, its agents, each condition with its source, and the full text', async ({ page }) => {
   await follow(page, NEXT);
   const { next } = parts(page);

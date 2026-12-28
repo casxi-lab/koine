@@ -1,18 +1,21 @@
 // The open pull requests at the top of /prs, from GitHub and the ledger as they are now (src/board/pulls.ts;
 // koine/0.4/A01/T01 D5, koine/0.4/A01/T03 D6): each with its checks, its review, whether it can be merged, what its merge
-// makes effective and whom it waits for; from 1200 px a table, below it a block each. A row opens on its checks one by one. It subscribes to the live channel by itself, so that
-// an event draws it again and not the long table below. Those that strangers opened stand apart, without a word of theirs.
+// makes effective and whom it waits for, under its project and the number of its task; from 1200 px a table, below it a block
+// each. A row opens on its checks one by one. It subscribes to the live channel by itself, so that an event draws it again
+// and not the long table below. Those that strangers opened stand apart, without a word of theirs.
 
 import { Check, ChevronDown, CircleDashed, Clock3, Minus, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useDeferredValue, useId, useMemo, useState, type ReactNode } from 'react';
 import { cutOff } from '@/board/alerts';
+import { numberOf } from '@/board/board';
 import type { Ci, RunState } from '@/board/github';
 import { openPulls, type Cell, type ForkRow, type PullRow } from '@/board/pulls';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
+import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { SourceMark } from '@/components/SourceMark';
-import { Waits } from '@/components/TaskLine';
+import { TaskNumber, Waits } from '@/components/TaskLine';
 import { Button } from '@/components/ui/button';
 import { useAtlas, useLive } from '@/data';
 import { cn } from '@/lib/cn';
@@ -105,6 +108,12 @@ const Fact = ({ name, label, children }: { name: string; label: string; children
 );
 const Said = ({ of: c }: { of: Cell }) => <span className="[overflow-wrap:anywhere]">{c.text} <Mark of={c.from} /></span>;
 
+/** Whose it is: koine's carry the records of every project, so that its own number does not say it. */
+function Whose({ row: w, className }: { row: PullRow; className?: string }) {
+  const atlas = useAtlas();
+  return <span className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)} data-cell="whose"><ProjectBadge project={w.project} size="sm" />{w.task && <TaskNumber>{numberOf(atlas, w.project, w.task)}</TaskNumber>}</span>;
+}
+
 /** Its task, or without one its branch. */
 const Title = ({ row: w }: { row: PullRow }) => (w.task
   ? <EntityLink id={w.task} preview={false} className={cn(HIT, 'z-10 inline-block no-underline hover:underline')}><RichTitle text={w.title} /></EntityLink>
@@ -184,7 +193,7 @@ function Table({ rows }: { rows: PullRow[] }) {
                     <div className="flex min-w-0 flex-col items-start gap-1.5 text-ink-3"><PullChecks pull={w} /><Each row={w} id={id} open={open} onToggle={() => toggle(w.label)} /></div>
                   </td>
                   <td className={cell}>
-                    <div className="flex min-w-0 flex-col items-start gap-1"><span className="text-[13px] font-medium text-ink-1" data-cell="title"><Title row={w} /></span><Spent row={w} /></div>
+                    <div className="flex min-w-0 flex-col items-start gap-1"><Whose row={w} /><span className="text-[13px] font-medium text-ink-1" data-cell="title"><Title row={w} /></span><Spent row={w} /></div>
                   </td>
                   <td className={cell} data-cell="whom"><Whom row={w} bare /></td>
                   <td className={cn(cell, 'text-ink-1')} data-cell="review"><div className="flex flex-col gap-1">{w.review.map(c => <Said key={c.text} of={c} />)}</div></td>
@@ -212,7 +221,8 @@ function Pull({ row: w }: { row: PullRow }) {
           {/* The whole head of the block opens the list; its links lie above. */}
           <Each row={w} id={id} open={open} onToggle={() => setOpen(v => !v)} whole />
         </div>
-        <p className="mt-1.5 min-w-0 text-[13px] font-medium leading-snug" data-cell="title"><Title row={w} /></p>
+        <Whose row={w} className="mt-1.5" />
+        <p className="mt-1 min-w-0 text-[13px] font-medium leading-snug" data-cell="title"><Title row={w} /></p>
         <p className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1" data-cell="whom"><Whom row={w} /><Spent row={w} /></p>
         <dl className="mt-2 grid min-w-0 gap-x-6 gap-y-1 text-[12px] leading-snug pointer-coarse:gap-y-3 md:grid-cols-2">
           <Fact name="review" label="审查">{w.review.map(c => <Said key={c.text} of={c} />)}</Fact>

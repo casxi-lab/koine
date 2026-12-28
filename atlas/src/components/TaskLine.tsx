@@ -12,6 +12,9 @@ import { formatTime } from '@/lib/format';
 
 export const clock = (t: string) => formatTime(t).slice(-5);
 
+/** The number of a task, beside its project. */
+export const TaskNumber = ({ children }: { children: string }) => <span className="shrink-0 rounded-md border border-line bg-wash px-1.5 font-mono text-[11px] leading-[18px] text-ink-1" data-cell="number">{children}</span>;
+
 /** What the dot before a phase says, and its colour; the words beside it say the same. */
 export const TONES = [['going', '在走', 'var(--st-good)'], ['you', '等你', 'var(--st-warning)'], ['else', '等别处', 'var(--axis)'], ['held', '阻塞', 'var(--st-critical)']] as const;
 const toneOf = (c: Pick<Card, 'on'>, column: Column) => (column === 'yours' ? 'you' : column === 'blocked' ? 'held' : c.on !== undefined ? 'else' : 'going');

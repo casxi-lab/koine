@@ -1,6 +1,6 @@
 // The sessions of 会话与用量 as a table, those that wait for the owner first: the project, the task, the account, the
 // session, what it does and for how long, whom it waits for, how far its task is by the ledger, and the way to the app. Where
-// the table has no room each is a block of its own. The sessions that lead a project stand below, once the reader asks for
+// the table has no room, below 1400 px, each is a block of its own. The sessions that lead a project stand below, once the reader asks for
 // them, and on a phone so do those that do not wait for the owner.
 
 import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
@@ -30,7 +30,7 @@ const YOURS = 'bg-[color-mix(in_oklab,var(--st-warning)_9%,var(--surface))]';
 /** `now`: when what the Mac said is of. */
 export function SessionTable({ yours, others, live, now, opened }: { yours: SessionRow[]; others: SessionRow[]; live: LiveState; now: number; opened: Opened }) {
   const atlas = useAtlas();
-  const table = useMediaQuery('(min-width: 1240px)'), phone = !useIsDesktop();
+  const table = useMediaQuery('(min-width: 1400px)'), phone = !useIsDesktop();
   const leads = others.filter(r => r.leads), rest = others.filter(r => !r.leads);
   const shut = phone && yours.length > 0 && rest.length > 0 && !opened.has('rest'), led = opened.has('leads');
   const rows = [...yours, ...(shut ? [] : rest), ...(led ? leads : [])].map(row => ({ row, step: stepOf(atlas, live, row) }));
@@ -59,7 +59,8 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
     <Card className="overflow-hidden">
       <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
         <caption className="sr-only">会话，等你的在前</caption>
-        <colgroup>{['6.9%', '17.3%', '12.1%', '10.2%', '10.7%', '9.9%', '24.5%', '8.4%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        {/* A project, a status and the button to the app each fit in their column on one line, at 1400 px too. */}
+        <colgroup>{['7.8%', '16.6%', '12.4%', '10.1%', '10.9%', '9.7%', '23.5%', '9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ row: r, step }) => {

@@ -12,7 +12,7 @@ import { PullChecks } from '@/components/CiSquares';
 import { Section } from '@/components/Layout';
 import { ProjectBadge, projectLabel } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
-import { PhaseDot, SessionNote, StepBar, Waits } from '@/components/TaskLine';
+import { PhaseDot, SessionNote, StepBar, TaskNumber, Waits } from '@/components/TaskLine';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas } from '@/data';
@@ -67,7 +67,7 @@ function Title({ row: { card: c } }: { row: NowRow }) {
 
 const Numbered = ({ row: { card: c, queue } }: { row: NowRow }) => (
   <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-[11px] text-ink-3">
-    <span className="rounded-md border border-line bg-wash px-1.5 font-mono leading-[18px] text-ink-1" data-cell="number">{c.number}</span>
+    <TaskNumber>{c.number}</TaskNumber>
     {queue !== undefined && <span className="tabular" data-cell="queue">队列第 {queue}</span>}
   </span>
 );
@@ -110,12 +110,11 @@ function Table({ rows, clock }: { rows: NowRow[]; clock: number }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {rows.map(r => (
             <tr key={r.card.task} data-row={r.card.task} data-you={r.you ? '1' : undefined} className={cn('group', r.you && 'bg-warning/10')}>
               <td className={cn(cell, 'pl-4 group-last:rounded-bl-xl')}>
                 <div className="flex min-w-0 flex-col items-start gap-1.5">
-                  {/* Under one of the same project its name is read out only. */}
-                  {rows[i - 1]?.project === r.project ? <span className="sr-only">{projectLabel(r.project)}</span> : <ProjectBadge project={r.project} size="sm" />}
+                  <ProjectBadge project={r.project} size="sm" />
                   {r.card.session && <SessionNote line={r.card.session} className="text-[11px] leading-snug text-ink-3" />}
                 </div>
               </td>

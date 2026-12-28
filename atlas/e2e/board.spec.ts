@@ -171,6 +171,8 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   }
   await expect(now.locator('[data-row]')).toHaveCount(3);
   await expect(now.locator('[data-row][data-you="1"]')).toHaveCount(2);
+  // Each row has its project in sight, the second of one project too.
+  for (const id of [`${K}/F00/T02`, `${K}/F01/T00`]) expect((await now.locator(`[data-row="${id}"]`).getByText('krepi', { exact: true }).boundingBox())!.height).toBeGreaterThan(8);
   await expect(page.getByTestId('now-table')).toHaveCount(isMobile ? 0 : 1);
   const approve = now.locator(`[data-row="${K}/F00/T02"]`);
   await expect(cell(page, `${K}/F00/T02`, 'number')).toHaveText('F00/T02');

@@ -180,7 +180,7 @@ function ProgressBlock({ progress: p, note }: { progress: Progress; note?: strin
           {p.noticesCut && <p className="text-ink-3" data-cell="notices-cut">更早的共享页面告知没有读到</p>}
         </div>
       )}
-      <Part title={p.criteria.title} source={<span className="flex shrink-0 items-center gap-2"><Mark of={p.criteria.source} />{p.criteria.states && <Mark of={p.criteria.states} />}</span>}>
+      <Part title={p.criteria.title} source={<span className="flex shrink-0 items-center gap-2"><Mark of={p.criteria.source} />{p.criteria.states && p.criteria.states.ledger?.seq !== p.criteria.source.ledger?.seq && <Mark of={p.criteria.states} />}</span>}>
         {p.criteria.note && <p className="mt-1 text-[13px] text-ink-2">{p.criteria.note}</p>}
         {p.criteria.list.length > 0 && <ul className="divide-y divide-line">{p.criteria.list.map(c => <CriterionLine key={c.key} c={c} />)}</ul>}
       </Part>

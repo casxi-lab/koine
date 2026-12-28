@@ -229,7 +229,7 @@ the owner, as everywhere. On a past day the road is that of the day, and the ses
 ### The open pull requests
 
 (`/prs`, koine/0.4/A01/T03 D6; the rules are in the [README](../README.md#the-open-pull-requests).) From 1,200 px a table: the
-checks, the pull request with its task, the batch and what of the budget is used, whom it waits for, the review, whether it can
+checks, whose it is by its project and the number of its task, the task, the batch and what of the budget is used, whom it waits for, the review, whether it can
 be merged, and what its merge makes effective; below that a block each. Under a row its checks unfold one by one. Whom it waits
 for is the owner, the checks, the review or the session, in words and with where that is known from. The owner's stand first and
 are tinted.

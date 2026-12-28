@@ -87,6 +87,8 @@ test('each open pull request with its checks, its review and what its merge does
   await order(page, ['koine#1844', 'koine#1845', 'krepi#14', 'koine#1846']);
 
   await expect(cell(page, 'koine#1844', 'title').getByRole('link', { name: '公开仓库的 CI 分片' })).toHaveAttribute('href', `/e/${K}`);
+  // Whose each is, which the number of one of koine's does not say.
+  for (const [label, whose] of [['koine#1844', 'krepiF00/T02'], ['koine#1845', 'kalyxF03/T01'], ['krepi#14', 'krepi'], ['koine#1846', 'kalyx']]) await expect(cell(page, label, 'whose')).toHaveText(whose);
   await expect(section(page).getByTestId('open-pulls-table')).toHaveCount(isMobile ? 0 : 1);
   // The squares of the board: one a check, and the names of those that failed.
   await expect(cell(page, 'koine#1844', 'ci').locator('[data-square]')).toHaveCount(9);
@@ -114,7 +116,7 @@ test('each open pull request with its checks, its review and what its merge does
   await expect(cell(page, 'koine#1846', 'effects')).toContainText('没有对上任务，不知道');
   await expect(cell(page, 'krepi#14', 'title')).toHaveText('work/ci-shards');
   await expect(cell(page, 'krepi#14', 'merge')).toContainText('CI 读不到');
-  await expect(cell(page, 'krepi#14', 'effects')).toHaveCount(0);
+  await expect(cell(page, 'krepi#14', 'effects')).toHaveText(isMobile ? [] : ['']); // it carries no record
   await expect(row(page, 'krepi#14').getByRole('button')).toHaveCount(0);
 
   // The checks one by one, by the keyboard, those that failed first.
