@@ -63,6 +63,23 @@ export function countsNow(version: Version, lane: Lane | undefined): StatusCount
   return { total: counts.total, complete: counts.complete, inProgress, blocked, planned: Math.max(0, counts.total - counts.complete - inProgress - blocked) };
 }
 
+/**
+ * What the card of a project says of its current version, in the words of the board, `[key, word, how many]`: with the ledger
+ * together all its tasks. What can begin and what cannot yet the ledger alone tells. What the project has in hand or blocked of
+ * another version stands apart. `counts`: `countsNow` of the same.
+ */
+export function cardCounts(version: Version, counts: StatusCounts, lane: Lane | undefined): [key: string, word: string, n: number][] {
+  const own = (cards: Card[]) => ofVersion(version, cards.map(c => c.task)), others = (cards: Card[]) => cards.length - own(cards);
+  const some = (key: string, word: string, n: number): [string, string, number][] => (n > 0 ? [[key, word, n]] : []);
+  const start = lane ? own(lane.columns.start) : 0, idle = ofVersion(version, lane?.idle ?? []);
+  return [
+    ['done', '完成', counts.complete], ['progress', '在做', counts.inProgress], ['blocked', '阻塞', counts.blocked],
+    ...(lane?.later ? [['start', '可开工', start], ['later', '还不能开工', Math.max(0, counts.planned - start - idle)]] as [string, string, number][] : []),
+    ...some('idle', '等发现', idle),
+    ...(lane ? [...some('other-progress', '别的版本在做', others(inHand(lane))), ...some('other-blocked', '别的版本阻塞', others(lane.columns.blocked))] : []),
+  ];
+}
+
 /** `lanes`: columnsOf the same. `whole`: the atlas is the whole bundle, not what a phone begins with. */
 export function totalsOf(atlas: Atlas, live: BoardLive, lanes: readonly Lane[], whole: boolean): Totals {
   const at = liveAtlas(atlas, live);

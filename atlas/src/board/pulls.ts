@@ -10,7 +10,7 @@ import { keyText, recordMerged } from '../../shared/ledger/next.ts';
 import type { Group, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { RECENT } from '../data/live.ts';
-import { AGENTS, board, WAIT, whomNow, YOURS, type Row, type Source } from './board.ts';
+import { AGENTS, board, WAIT, whomNow, whomPending, YOURS, type Row, type Source } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
 import { ciOf, githubOf, matchPulls, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
 import { promptsOn } from './prompts.ts';
@@ -231,7 +231,7 @@ function mergeOf(p: TopicPull, ci: Ci, left: Cell | undefined): PullRow['merge']
  */
 function whomOf(r: Reading, line: PullLine, id: EntityId | undefined, x: TaskState | undefined, standing: Standing): Whom | undefined {
   if (!r.g) return undefined;
-  const now = id === undefined || !x || x.closed ? undefined : nowOf(r, id);
+  const now = id === undefined || !x || x.closed ? undefined : nowOf(r, id, x);
   if (now?.you) {
     const from = you(r, id!, x!, standing);
     if (from) return { who: 'you', text: now.waits, ...from };
@@ -245,11 +245,11 @@ function whomOf(r: Reading, line: PullLine, id: EntityId | undefined, x: TaskSta
   return { who: 'session', text: mine ? '会话' : waits };
 }
 
-/** Whom the board has its task wait for; one whose start is not merged yet has no row there, and is the owner's or nobody's. */
-function nowOf(r: Reading, id: EntityId): ReturnType<typeof whomNow> | undefined {
-  const row = r.rows.get(id), asked = r.naming.get(id);
+/** Whom the board has its task wait for; a question holds up none whose start is not claimed, but a session of it can ask. */
+function nowOf(r: Reading, id: EntityId, x: TaskState): ReturnType<typeof whomNow> | undefined {
+  const row = r.rows.get(id), waits = r.prompts.get(id)?.whom;
   if (row) return whomNow(row);
-  const waits = asked ? `你回答 ${asked.join('、')}` : r.prompts.get(id)?.whom;
+  if (x.start === 'pending') return whomPending(x, r.naming.get(id), waits);
   return waits === undefined ? undefined : { you: true, waits };
 }
 
@@ -257,7 +257,7 @@ function nowOf(r: Reading, id: EntityId): ReturnType<typeof whomNow> | undefined
 function you(r: Reading, id: EntityId, x: TaskState, { other }: Standing): Pick<Cell, 'from'> | undefined {
   const last = (...types: string[]) => ({ from: at(lastEvent(r.live.recent, id, e => types.includes(e.type))?.seq ?? x.seq) });
   const asked = r.naming.get(id);
-  if (asked) return { from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
+  if (asked && x.start !== 'none') return { from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
   if (halted(x) || YOURS.includes(x.wait?.reason ?? '')) return last('task.pause', 'task.stop', 'wait.set');
   if (r.rows.get(id)?.you) return other ? undefined : last('batch.phase');
   return {};

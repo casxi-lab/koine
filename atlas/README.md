@@ -4572,12 +4572,12 @@ by hand or read from a text, a title or a narrative cell.
 - The figures of 合计 (`totalsOf`, `totals.ts`), the rows of 现在在做的 (`nowOf`, `now.ts`) and the counts on the project cards are
   all counted off the columns of [the progress board](#the-progress-board), which the page works out once: 在做 is 进行中 and 等你
   together, 在走 and 等你 its two parts, 阻塞 and 可开工 their columns. So a task that is blocked and has not begun is in no figure but
-  还不能开工 of its card, as on the board. The counts of a card are of the project's current version, as its bar is, and together
-  all its tasks (`countsNow`): 等发现, where there is one, is a reserved row that has begun and has no finding to do, which stands
-  in no column, and what the project has in hand or blocked of another version is beside them as 别的版本. 等核对的完成 are
-  the tasks with a tick or a close that is claimed and not judged: by task, since a record of one often claims both. 未处置的发现 is
-  the ledger's count where there is one; the list it leads to is the bundle's and may differ by the few of the last minutes,
-  which the cell says.
+  还不能开工 of its card, as on the board. The counts of a card (`cardCounts`) are of the project's current version, as its bar is,
+  and with the ledger together all its tasks: 等发现, where there is one, is a reserved row that has begun and has no finding to
+  do, which stands in no column. What the project has in hand or blocked of another version is beside them, as 别的版本在做 and
+  别的版本阻塞. 等核对的完成 are the tasks with a tick or a close that is claimed and not judged: by task, since a record of one often
+  claims both. 未处置的发现 is the ledger's count where there is one; the list it leads to is the bundle's and may differ by the few
+  of the last minutes, which the cell says.
 - What comes next (`nextText`) is, for a batch that goes on, one sentence for each of the eight phases (`AFTER`), unless it is
   to stop or its close is claimed already, for a task that stands still until when, and else the next step as the page of the
   task has it. For how long a task is in its step is the time of the event that began it, where that is among the last 500,
@@ -4605,7 +4605,7 @@ by hand or read from a text, a title or a narrative cell.
   session; where the last events do not have that answer it still waits for the agents. `/sessions` says whom a *session*
   waits for, and has a rule of its own.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
-  task, a question that a task with a row is named in or waits for); a gate to pass, a task to close; a batch to open, a
+  task, a question that names a task in hand or that one waits for); a gate to pass, a task to close; a batch to open, a
   task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
   project's session does these (DD-575), the last is `later`.
 - A rejected claim is said with the reconciler's reason. One disposition is left out (DD-587): of a finding that is settled

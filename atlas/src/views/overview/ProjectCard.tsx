@@ -7,8 +7,8 @@ import { CalendarClock, ChevronDown, FileText, ListChecks, Network, OctagonPause
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
 import type { StatusCounts, Version } from '@shared/model';
-import type { Card as BoardCard, Lane } from '@/board/columns';
-import { countsNow, inHand, ofVersion } from '@/board/totals';
+import type { Lane } from '@/board/columns';
+import { cardCounts, countsNow } from '@/board/totals';
 import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { PROGRESS_SEGMENTS, ProgressBar } from '@/components/ProgressBar';
@@ -80,23 +80,12 @@ export interface CardNow {
   reading: boolean;
 }
 
-/**
- * The counts of its version in the words of the progress board, which the bar has too: together they are all its tasks. What
- * can begin and what cannot yet the ledger alone tells. What the project has in hand of another version is said apart.
- */
+/** The counts in the words of the progress board, of the version the bar is of. */
 function Counts({ counts, version, now: { lane, reading } }: { counts: StatusCounts; version: Version; now: CardNow }) {
   if (reading) return <Skeleton className="h-4 w-56" aria-busy="true" />;
-  const own = (cards: BoardCard[]) => ofVersion(version, cards.map(c => c.task));
-  const start = lane ? own(lane.columns.start) : 0, idle = ofVersion(version, lane?.idle ?? []);
-  const open = lane ? [...inHand(lane), ...lane.columns.blocked] : [], elsewhere = open.length - own(open);
-  const of = [
-    ['done', '完成', counts.complete], ['progress', '在做', counts.inProgress], ['blocked', '阻塞', counts.blocked],
-    ...(lane?.later ? [['start', '可开工', start], ['later', '还不能开工', Math.max(0, counts.planned - start - idle)]] as const : []),
-    ...(idle > 0 ? [['idle', '等发现', idle]] as const : []), ...(elsewhere > 0 ? [['elsewhere', '别的版本', elsewhere]] as const : []),
-  ] as const;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3" data-cell="counts">
-      {of.map(([key, word, n]) => <span key={key} data-count={key}>{word} <span className={cn('tabular font-medium', key === 'blocked' && n > 0 ? 'text-critical-ink' : 'text-ink-1')}>{n}</span></span>)}
+      {cardCounts(version, counts, lane).map(([key, word, n]) => <span key={key} data-count={key}>{word} <span className={cn('tabular font-medium', /blocked$/.test(key) && n > 0 ? 'text-critical-ink' : 'text-ink-1')}>{n}</span></span>)}
     </p>
   );
 }

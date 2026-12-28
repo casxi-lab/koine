@@ -10,7 +10,7 @@ import { READING } from '../../shared/ledger/next.ts';
 import type { TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { dayOf } from '../lib/format.ts';
-import { board, inOrder, numberOf, stageAt, whomNow, type Row } from './board.ts';
+import { board, inOrder, numberOf, stageAt, whomNow, whomPending, type Row } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
 import { closingRecord } from './gate.ts';
 import { promptsOn } from './prompts.ts';
@@ -63,7 +63,7 @@ type Turns = ReadonlyMap<EntityId, number>;
 const FIRST: readonly Column[] = ['done', 'yours', 'blocked', 'active', 'start'];
 const columnOf = ({ is }: Reading): Column | undefined => FIRST.find(c => is[c]);
 
-/** The lanes of the projects in progress, in their order; one with no card and nothing left to do has none. `now`: milliseconds. */
+/** The lanes of the projects in progress, in their order; one with no card and nothing left to do has none, but where a reserved row waits for a finding (`idle`). `now`: milliseconds. */
 export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
   const today = dayOf(new Date(now));
   const sessions = sessionsOf(atlas, live);
@@ -84,7 +84,7 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
       columns[column].push(said ? { ...r.card, session } : r.card);
     }
     const [idle, rest] = [true, false].map(begun => readings.filter(r => columnOf(r) === undefined && (live.projection?.groups.main.tasks[r.card.task]?.start === 'effective') === begun));
-    if (rest.length === 0 && COLUMNS.every(c => columns[c].length === 0)) return [];
+    if (rest.length === 0 && !(own.length > 0 && idle.length > 0) && COLUMNS.every(c => columns[c].length === 0)) return [];
     const asks = (id: EntityId) => own.some(s => ['answer', 'authorize'].includes(s.next.tasks.get(id)?.step.kind ?? ''));
     const later = { count: rest.length, asked: rest.filter(r => asks(r.card.task)).length, versions: own.map(s => `${project}@${s.stage}`) };
     return [{ project, stage, switched, columns, ...(own.length > 0 ? { later, ...(idle.length > 0 ? { idle: idle.map(r => r.card.task) } : {}) } : {}) }];
@@ -109,22 +109,20 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
   const { tasks } = live.projection!.groups.main;
   const rows = new Map(board(atlas, live).projects.get(at.project)?.rows?.map(r => [r.task, r]));
   const prompts = promptsOn(live), naming = decisionsNaming(atlas, live.projection!.groups.main);
-  /** Whom one without a row waits for: a start that waits for its merge is the owner's where a question names the task or its session asks, and else the session's. */
-  const whomPending = (id: EntityId) => (naming.has(id) ? `你回答 ${naming.get(id)!.join('、')}` : prompts.get(id)?.whom ?? '会话');
   const reading = (id: EntityId, x: TaskState | undefined, s?: StageSteps, closedAt?: Time): Reading => {
     const row = rows.get(id), next = s?.next.tasks.get(id), asked = prompts.get(id)?.whom;
-    const pending = !row && x?.start === 'pending';
+    const pending = !row && x?.start === 'pending' ? whomPending(x, naming.get(id), asked) : undefined;
     const budget = s && budgetOf(s, id);
     // Of one that has not begun there is nothing used to speak of, only what there is.
     const has = budget && (row || pending || closedAt || budget.limit === undefined ? budget : { ...budget, used: undefined });
     return {
       card: {
         task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && asked ? { waits: asked } : {}),
-        ...(pending ? { phase: '等开工记录合并', waits: whomPending(id) } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
+        ...(pending ? { phase: '等开工记录合并', waits: pending.waits } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
       },
       is: {
-        done: closedAt !== undefined, yours: (!!row && whomNow(row).you) || turns.has(id), blocked: !!row && (next?.slot.work ?? x?.work) === READING.work.blocked,
-        active: !!row || pending, start: next?.step.kind === 'start' || next?.step.kind === 'start-reserved',
+        done: closedAt !== undefined, yours: (!!row && whomNow(row).you) || !!pending?.you || turns.has(id), blocked: !!row && (next?.slot.work ?? x?.work) === READING.work.blocked,
+        active: !!row || !!pending, start: next?.step.kind === 'start' || next?.step.kind === 'start-reserved',
       },
     };
   };

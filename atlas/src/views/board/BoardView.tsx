@@ -24,6 +24,8 @@ import { Cards, NAME } from './Cards';
 const MEANS: Record<Column, string> = {
   start: '前置都已关闭，有活动位', active: '开了工，还没有关闭', yours: '要你回答、批准或处置', blocked: '等前置、实机或授权', done: '今天关闭的，过零点清空',
 };
+/** Of which nothing is to be shown: no card, and the tasks left wait for a finding. */
+const bare = ({ columns, later, idle }: Lane) => !!idle && later?.count === 0 && COLUMNS.every(c => columns[c].length === 0);
 const totalOf = (lanes: readonly Lane[], c: Column) => lanes.reduce((n, x) => n + x.columns[c].length, 0);
 
 export default function BoardView() {
@@ -40,7 +42,7 @@ export default function BoardView() {
     };
   }, []);
 
-  const lanes = live.phase === 'connecting' ? undefined : columnsOf(atlas, live, now);
+  const lanes = live.phase === 'connecting' ? undefined : columnsOf(atlas, live, now).filter(l => !bare(l));
   const note = !lanes ? undefined : live.projection ? cutOff(live, now) : '读不到台账，下面照数据包里的状态';
   return (
     <div className="min-w-0">

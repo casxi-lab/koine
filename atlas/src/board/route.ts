@@ -86,7 +86,7 @@ export function routeOf(atlas: Atlas, live: BoardLive | null, id: EntityId): Rou
   const note = single ? '这个任务只有一批、一份记录'
     : closed && last === 0 ? '没有读到各批的记录'
     : waitsForStart ? '分几批写在开工记录里，合并了才读得到'
-    : batches || at === undefined ? undefined : '记录没有写分几批，后面还有几批不知道';
+    : batches || at === undefined || step?.kind === 'close-pending' ? undefined : '记录没有写分几批，后面还有几批不知道';
   return { stops, ...(note ? { note } : {}) };
 }
 

@@ -14,7 +14,7 @@ import { AFTER, nowOf, type NowRow } from '../../src/board/now.ts';
 import { openPulls } from '../../src/board/pulls.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { todosOf } from '../../src/board/todo.ts';
-import { countsNow, totalsOf } from '../../src/board/totals.ts';
+import { cardCounts, countsNow, totalsOf } from '../../src/board/totals.ts';
 import { buildAtlas, type Atlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
@@ -57,16 +57,26 @@ describe('the three figures, the rows below them and the board', () => {
   });
 
   it('a question that names a task: every page has it wait for the owner once its start is claimed, and none before', () => {
-    const asks = (task: string) => {
+    const asks = (task: string, ...before: EventDraft[]) => {
       const pulls = [{ repo: 'casxi-lab/koine', number: 1, state: 'open' as const, branch: `docs/koine-0.4-${task.split('/').slice(-2).join('-').toLowerCase()}-start`, checks: { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 } }];
       const question = { ...event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [task], criteria: [], asked_by: 'koine' }), project: 'koine' };
-      const live = columnsLive({ topics: { github: { ...github, pulls } } }, [question]), { mine, later } = todosOf(atlas, live);
+      const live = columnsLive({ topics: { github: { ...github, pulls } } }, [...before, question]), { mine, later } = todosOf(atlas, live);
       const has = (list: { id?: string }[]) => list.some(t => t.id === 'OD-D90');
       return { three: three(live), place: placeOf(live, task), row: rowOf(live, task), mine: has(mine), later: has(later), pull: openPulls(atlas, live).rows[0] };
     };
     const claimed = asks(`${B}/T03`), planned = asks(`${B}/T00`);
     expect(claimed).toMatchObject({ three: [12, 2, 7], place: 'yours', mine: true, later: false, row: { you: true, next: '等你回答 OD-D90', card: { waits: '你回答 OD-D90' } }, pull: { task: `${B}/T03`, whom: { who: 'you', text: '你回答 OD-D90' } } });
     expect(planned).toMatchObject({ three: [12, 2, 6], place: undefined, row: undefined, mine: false, later: true });
+    // A start that was claimed and rejected is none.
+    const record = 'progress/history/koine/2026-12-24-a01-t00-start.md', of = { claim: 'start', record, values: {} };
+    const rejected = asks(`${B}/T00`, event('claim.propose', `${B}/T00`, of), event('claim.reject', `${B}/T00`, { ...of, reason: 'record-missing' }));
+    expect(rejected).toMatchObject({ three: [12, 2, 6], place: undefined, mine: false, later: true, pull: { task: `${B}/T00`, whom: { who: 'session' } } });
+  });
+
+  it('a start that is claimed and waits for the owner without a question, or that he paused, is his too', () => {
+    const wait = after(event('wait.set', `${B}/T03`, { reason: 'owner-decision', criteria: [], on: null, until: '负责人定' }));
+    const pause = after(event('task.pause', `${B}/T03`, { decision: 'OD-D01', record: 'progress/history/koine/2026-12-24-a01-t03-decision.md' }));
+    for (const live of [wait, pause]) expect([placeOf(live, `${B}/T03`), rowOf(live, `${B}/T03`)]).toMatchObject(['yours', { you: true, card: { phase: '等开工记录合并', waits: '你' } }]);
   });
 
   it('a batch is opened: the task was in hand already, and its row goes on to the first step', () => {
@@ -171,6 +181,27 @@ describe('总计完成', () => {
     expect(counts.complete + counts.inProgress + counts.blocked + counts.planned).toBe(counts.total);
     // What the project has in hand of an earlier version is no part of the bar of this one.
     expect([laneOf('kalyx').columns.active.map(c => c.task), of('kalyx@0.3').inProgress]).toEqual([['kalyx/0.2/F03/T01'], 0]);
+  });
+});
+
+describe('the counts on the card of a project', () => {
+  const said = (version: string, live: BoardLive, now = NOW) => {
+    const lane = columnsOf(atlas, live, now).find(l => l.project === version.split('@')[0]), v = liveAtlas(atlas, live).getAs(version, 'version')!;
+    return cardCounts(v, countsNow(v, lane)!, lane).map(([, word, n]) => `${word} ${n}`).join('，');
+  };
+  const idle = [confirm('koine/0.4/G00/T00', 'start'), event('finding.assign', 'DD-01', { assignees: [`${B}/T01`] })];
+
+  it('are of its version, with what is in hand or blocked of another beside them', () => {
+    expect(said('koine@0.4', columnsLive())).toBe('完成 1，在做 5，阻塞 1，可开工 2，还不能开工 0');
+    expect(said('kalyx@0.3', columnsLive())).toBe('完成 1，在做 0，阻塞 0，可开工 0，还不能开工 0，别的版本在做 1');
+    const held = event('wait.set', 'kalyx/0.2/F03/T01', { reason: 'prerequisite', criteria: [], on: `${B}/T01`, until: '关闭' });
+    expect(said('kalyx@0.3', columnsLive({}, [held]))).toBe('完成 1，在做 0，阻塞 0，可开工 0，还不能开工 0，别的版本阻塞 1');
+  });
+
+  it('have a reserved row that waits for a finding, also where nothing else of the project is left', () => {
+    expect(said('koine@0.4', columnsLive({}, idle))).toBe('完成 1，在做 5，阻塞 1，可开工 1，还不能开工 0，等发现 1');
+    const left = [`${A}/T01`, `${A}/T02`, `${B}/T00`, `${B}/T01`, `${B}/T02`, `${B}/T03`, `${B}/T04`].map(id => confirm(id, 'close', { result: 'PASS' }));
+    expect(said('koine@0.4', columnsLive({}, [...idle, ...left]), NOW + 2 * 86_400_000)).toBe('完成 8，在做 0，阻塞 0，可开工 0，还不能开工 0，等发现 1');
   });
 });
 

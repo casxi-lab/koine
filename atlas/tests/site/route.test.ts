@@ -51,6 +51,8 @@ describe('a task in progress', () => {
   const closes = (n: number) => event('claim.propose', T(n), { claim: 'close', record: `progress/history/koine/2026-12-24-x00-t0${n}-close.md`, values: { result: 'PASS' } });
   it('is at its last batch until the closing record is merged, though its close is claimed: what that batch does goes on', () => {
     expect(live(7, closes(7))).toEqual(['开工 done', '批 1 now 写记录', '关闭 ahead 等关闭记录合并']);
+    // No record wrote how many batches there are, but this one is the last.
+    expect([routeOf(sample, taskLive(), T(7))!.note, routeOf(sample, taskLive({}, [closes(7)]), T(7))!.note]).toEqual(['记录没有写分几批，后面还有几批不知道', undefined]);
     // Of the batches after it the record may tell that they were joined: they are not said to be still to come.
     expect(live(0, closes(0))).toEqual(['开工 done', '批 1 done', '批 2 now 第 2 轮审查', '批 3 unread', '批 4 unread', '关闭 ahead 等关闭记录合并']);
   });

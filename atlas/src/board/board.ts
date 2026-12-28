@@ -325,6 +325,16 @@ function whom(x: TaskState, flies: boolean, back: boolean, next: TaskNext | unde
   return { you: false, waits: (back ? undefined : BY_PHASE[phase]) ?? '会话' };
 }
 
+/**
+ * The same of one whose start waits for the merge of its record and that has no row: the owner's where a question names it,
+ * he has something else to settle or a session asks him (`prompt`), and else the session's.
+ */
+export function whomPending(x: TaskState, decisions: readonly string[] | undefined, prompt: string | undefined): Pick<Row, 'you' | 'waits'> {
+  const mine = x.paused || x.stopped || YOURS.includes(x.wait?.reason ?? '') ? '你' : prompt;
+  const waits = decisions ? `你回答 ${decisions.join('、')}` : mine;
+  return { you: waits !== undefined, waits: waits ?? '会话' };
+}
+
 /** The tasks of a stage in the queue's order, then those in progress the bundle's plan does not have yet. */
 export function inOrder(s: StageSteps, tasks: Tasks): EntityId[] {
   const planned = [...s.plan.tasks].sort((a, b) => (a.queue ?? Infinity) - (b.queue ?? Infinity) || 0).map(t => t.id);
