@@ -1,9 +1,11 @@
 # 验签器（atlas/verifier）的隔离实测与安装，在 GitHub 的 macOS 机器上（koine/0.4/A02/T00 判据 D5，用例
 # progress/data/koine-0.4/a02-t00-cases.tsv 第 54 行）：真的建一个系统用户与归 root 的目录，由 launchd 以那个用户运行
 # 验签器，再以运行作业的用户去改它的三个文件，每次都要因权限被拒；然后装验签器、重装、装坏的、删除。跑的是
-# atlas/deploy/verifier/ 里以后在负责人的 Mac 上跑的同一份脚本，各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印
-# 用时、退出码、最后一行，与每一次被拒的原文；最后核对用户、用户组、launchd 项与文件同跑之前一样。
-# 这里的 sudo 不要密码，所以 `sudo -k` 的作用在这里试不出来，只在负责人的 Mac 上试。
+# atlas/deploy/verifier/ 里以后在负责人的 Mac 上跑的同一份脚本，也同他那里一样，只把各自要的几个文件拷进归 root 的目录，
+# 从那里跑。各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印用时、退出码、最后一行，与每一次被拒的原文；
+# 最后核对用户、用户组、launchd 项与文件同跑之前一样。
+# 这里与负责人的 Mac 有三处不同，都只能在他的 Mac 上看：sudo 不要密码，试不出 `sudo -k` 的作用；系统完整性保护（SIP）关着；
+# 没有人看着屏幕，也就看不到 macOS 问“终端”能不能管理这台电脑的窗口，只能以假的 dscl 试“没有人点”与“点了不允许”。
 # 不是 required 检查，规则集不变。PR 改到这些脚本、验签器或本文件时运行，也可以手动运行。只读：检出不留凭据，不连两个站点。
 # action 按完整提交 SHA 钉住，注释写版本。
 name: verifier-mac

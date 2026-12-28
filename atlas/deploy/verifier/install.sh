@@ -16,12 +16,13 @@
 #
 # Exit status, with the last line (the owner reads it):
 #   0  installed, and it runs; with --remove, removed
-#   2  nothing was done: not root, or something about the arguments is wrong
+#   2  nothing was done: not root, something about the arguments is wrong, or common.sh beside this script or
+#      ../launchd/verifier.plist, the two files it needs, is missing
 #   3  it failed, and what this run made is removed again; nothing was there before
 #   4  it failed, and something is there: what was there before, partly or wholly replaced, or what could not be removed
 # None of them touches a file, a job or a user of the ledger agent.
 
-. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh" || { echo '装验签器：没有开始，什么都没有改，原因见上一行'; exit 2; }
 BASE=/Library/casxi-verifier
 JOB=casxi.verifier
 PLIST=/Library/LaunchDaemons/$JOB.plist
@@ -33,7 +34,7 @@ last() {
 }
 nothing() {
   say "$1"
-  last 2 "没有开始，什么都没有改：$1"
+  last 2 '没有开始，什么都没有改，原因见上一行'
 }
 
 # Everything but what the verifier has written, once it has.
@@ -58,6 +59,8 @@ if [ "$*" = --remove ]; then
   last 0 '已删除'
 fi
 
+missing=$(needs ../launchd/verifier.plist)
+[ -z "$missing" ] || nothing "$missing is missing"
 user='' NODE='' bundle='' server='' token=$BASE/secrets/commands-token
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || nothing "$1 has no value"
@@ -91,16 +94,21 @@ said=$(as "$user" "$NODE" -e "$loads" 2>&1) || nothing "$NODE will not do: $said
 # In capitals, for the trap runs inside the function that failed, among its own variables.
 BEFORE=
 [ ! -e "$BASE/etc" ] && [ ! -e "$PLIST" ] || BEFORE=1
+why_not() { say "FAILED: $(printf '%s' "$WHY" | tr '\n' ' ')"; }
 broken_off() {
   trap '' INT TERM HUP
-  WHY=${WHY%%$'\n'*}
   if [ -n "$BEFORE" ]; then
     if running "$JOB"; then say "the job $JOB is loaded"; else say "the job $JOB is not loaded"; fi
     ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
-    last 4 "没有做成：$WHY。原来装着的可能已经换掉一部分：再运行一次，或用 --remove 删掉"
+    why_not
+    last 4 '没有做成，原因见上一行。原来装着的可能已经换掉一部分：再运行一次，或用 --remove 删掉'
   fi
-  remove || last 4 "没有做成：$WHY。这次建的没有删干净，见上面以 NOT 开头的行"
-  last 3 "没有做成：$WHY。这次建的都已删除"
+  if remove; then
+    why_not
+    last 3 '没有做成，原因见上一行。这次建的都已删除'
+  fi
+  why_not
+  last 4 '没有做成，原因见上一行。这次建的没有删干净，见上面以 NOT 开头的行'
 }
 trap broken_off EXIT
 trap 'fail "stopped by a signal"' INT TERM HUP

@@ -822,6 +822,7 @@ scripts in `verifier/`, both for a Mac and both run by root, see to it:
 npm ci --ignore-scripts && (cd verifier && npm ci --ignore-scripts)      # in atlas/ of a checkout that root owns
 npm run -s verifier:bundle -- <verifier.mjs>                             # prints the SHA-256
 npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>
+sudo /bin/bash deploy/verifier/isolation.sh --probe                      # does macOS let a user be deleted? while somebody is there
 sudo /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
 sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
 ```
@@ -829,18 +830,35 @@ sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <
 Neither asks anything or calls `sudo`: whoever starts them has made them root. Each looks before it does something, can be run
 again whatever happened before, takes everything back with `--remove`, and tells how it went by its exit status and, for the
 owner, by its last line, in Chinese. All paths are absolute. The scripts themselves are run as root too, so on a Mac that is in
-use they are run from a checkout that nobody but root can change, as is said of the agent's build
-([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node.
+use they are run from a directory that nobody but root can change, as is said of the agent's build
+([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node. The checkout will do, or a copy
+of these files of `deploy/`, each at its place; one that is missing makes a script stop, with 2, before it has made anything:
+
+| | Files |
+|---|---|
+| `isolation.sh --probe` | `verifier/isolation.sh`, `verifier/common.sh` |
+| `isolation.sh --remove` | those, `verifier/isolation-finish.sh` |
+| `isolation.sh`, the test | those, `verifier/isolation-setup.sh`, `verifier/isolation-attempts.sh`, `launchd/verifier.plist` |
+| `install.sh` | `verifier/install.sh`, `verifier/common.sh`, `launchd/verifier.plist` |
 
 | Exit status | `isolation.sh`, last line `隔离实测：…` | `install.sh`, last line `装验签器：…` |
 |---|---|---|
 | 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`; with `--remove`, `已删除` |
 | 1 | `没有挡住，或者没有测出来，…`: something was not refused, or the test does not show that it was | |
-| 2 | `没有开始，什么都没有建：…`: not root, or an argument is wrong | `没有开始，什么都没有改：…`: the same |
-| 3 | `没有做成，没有结论；…`: it could not be carried out | `没有做成：…。这次建的都已删除` |
-| 4 | `全部通过；还留着：…`: something of the test is still there | `没有做成：…`, and something is there; with `--remove`, `没有删干净，…` |
+| 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same |
+| 3 | `没有做成，没有结论，…`: it could not be carried out | `没有做成，原因见上一行。这次建的都已删除` |
+| 4 | `全部通过；还留着：…`: the test's user, its group or files are still there | `没有做成，原因见上一行。…`, and something is there; with `--remove`, `没有删干净，…` |
+| 5 | `全部通过，但测试用的后台任务或它的进程还在；还留着：…`: the job is, or a process, whatever else is | |
 
-With 1 and 3 the last line of `isolation.sh` ends in `测试用的东西都已删除`, or in `还留着：` and what.
+With 1 and 3 the last line of `isolation.sh` ends in `测试用的东西都已删除`, or in `还留着：` and what, a job or a process among it.
+With `--remove` it ends with 0, 4 or 5. Reasons are in English, above it.
+
+**First, the probe.** macOS may ask, in a window, whether the terminal may administer this computer, before it lets a user be deleted.
+`isolation.sh --probe` says in Chinese what to press, then makes the test's user and deletes it, or only deletes the one an earlier
+run has left, so that the window comes while somebody is there: it needs no Node and nothing built. Its last line begins with
+`弹窗试探：`: 0, macOS let it be deleted; 1, macOS refused; 2, not begun, as above; 3, there was no answer in 180 seconds, or it was
+stopped. With 1 and 3 it says what is still there, which the next probe, the test or `--remove` takes away. The test itself does not
+probe; whatever macOS leaves unanswered then, it gives up after 60 seconds.
 
 **What is where.** `/Library/casxi-verifier`, root's, 0755, on the system's disk, holds `lib/verifier.mjs` and `etc/config.json`,
 which are root's, and `state/`, `secrets/` (the commands' token) and `log/`, which are the verifier's user's, 0700. The job is
@@ -857,15 +875,18 @@ their SHA-256 are noted. Then, as the owner's user, 24 attempts: each file rewri
 replaced, a file added, the directory and the one above it opened up and replaced. Once as they are, once with the directory at 0755.
 Each has to be refused for want of permission, the SHA-256 have to be the same and the verifier must not have been restarted. At last
 the user whose files they are makes the same attempts on the same files, and each has to succeed: a refusal by anything else than
-permissions would show there. Then everything is deleted, and each thing named, gone or not.
+permissions would show there. Then everything is deleted, the directories for temporary files that macOS made for the test's user
+among it, and each thing named, gone or not.
 
 The attempts are made with the owner's own rights, no more and no less: the process gives up root's, takes his uid and all of his
 groups (`initgroups`), and looks at its uid before each attempt. What `id` says of a process's groups is not the process's but the
 directory's, so files that one group each may read show which groups count.
 
-`.github/workflows/verifier-mac.yml` runs both scripts on a Mac of GitHub's when a pull request changes them or the verifier:
-as they should go, with a file left open, stopped halfway, with a bundle that does not run, and compares the users, groups, jobs
-and files before and after (`../ci/verifier-mac.sh`). `sudo` needs no password there, so what `sudo -k` does is not tested.
+`.github/workflows/verifier-mac.yml` runs both scripts on a Mac of GitHub's when a pull request changes them or the verifier,
+each from a directory of root's with its files and no other: as they should go, with one of the files missing, with a file left open,
+stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a bundle that does not run; and
+compares the users, groups, jobs and files before and after (`../ci/verifier-mac.sh`). Three things are not to be seen there: `sudo`
+needs no password, so not what `sudo -k` does; System Integrity Protection is off; and nobody is asked in a window.
 
 ## Rebuilding the ledger
 

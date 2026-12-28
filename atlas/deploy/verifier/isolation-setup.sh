@@ -5,12 +5,12 @@
 #   sudo bash isolation-setup.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
 #
 # --owner is the user who is to be kept out: he is put into the test user's group, as the owner's user is in the ledger
-# agent's. Node is copied, so it need not be root's. What an earlier run left is taken away first or used again.
+# agent's. Node is copied, so it need not be root's. What an earlier run left is taken away first.
 #
-# Exit status: 0 made; 2 nothing was done, for an argument is wrong; 3 it could not be made, and what was made is removed
-# again, or named by a line that begins with NOT removed.
+# Exit status: 0 made; 2 nothing was done, for an argument is wrong or a file that belongs to this one is missing; 3 it could
+# not be made, and what was made is removed again. What is left all the same is on the lines that begin with NOT.
 
-. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh" || exit 2
 
 usage() {
   say "$1"
@@ -30,6 +30,8 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 [ "$(id -u)" = 0 ] || usage 'this has to run as root'
+missing=$(needs isolation-attempts.sh isolation-finish.sh ../launchd/verifier.plist)
+[ -z "$missing" ] || usage "$missing is missing"
 owner_uid=$(id -u "$owner" 2> /dev/null) && [ -n "$owner" ] && [ "$owner_uid" -ge 500 ] || usage "--owner: no person's user is called \"$owner\""
 for f in "$node" "$bundle" "$site"; do
   case $f in /*) [ -f "$f" ] || usage "$f is not a file" ;; *) usage "\"$f\" is not an absolute path" ;; esac
@@ -39,30 +41,10 @@ MADE=
 trap '[ -n "$MADE" ] || bash "$HERE/isolation-finish.sh" --remove' EXIT
 trap 'fail "stopped by a signal"' INT TERM HUP
 
-# The highest number from 499 down to 450, where macOS wants such users, that no user and no group has.
-free_id() {
-  local taken id
-  taken=$(dscl . -list /Users UniqueID && dscl . -list /Groups PrimaryGroupID) || return 1
-  for id in $(seq 499 -1 450); do
-    printf '%s\n' "$taken" | awk -v id="$id" '$NF == id { exit 1 }' && { echo "$id"; return; }
-  done
-  return 1
-}
-# The number a record has, if it is there: user or group.
-number() { dscl . -read "$1" "$2" 2> /dev/null | awk -v key="$2:" '$1 == key { print $2 }'; }
-
 stop_job "$TEST_JOB" || fail "the job of an earlier run is still there"
+remove_user || fail "the user of an earlier run is still there"
 gone "$TEST_BASE of an earlier run" "$TEST_BASE" || fail "$TEST_BASE of an earlier run is still there"
-
-# A user that macOS would not delete, or half of one, is used again.
-id=$(number "/Users/$TEST" UniqueID)
-[ -n "$id" ] && [ "$id" = "$(number "/Groups/$TEST" PrimaryGroupID)" ] || id=$(free_id) || fail 'no number from 450 to 499 is free for a user and its group'
-step "the group $TEST" dscl . -create "/Groups/$TEST"
-step "its number, $id" dscl . -create "/Groups/$TEST" PrimaryGroupID "$id"
-step "the user $TEST" dscl . -create "/Users/$TEST"
-for line in "UniqueID $id" "PrimaryGroupID $id" 'NFSHomeDirectory /var/empty' 'UserShell /usr/bin/false' 'RealName casxi verifier isolation test' 'IsHidden 1' 'Password *'; do
-  step "its $line" dscl . -create "/Users/$TEST" "${line%% *}" "${line#* }"
-done
+make_user
 step "$owner into the group" dseditgroup -o edit -a "$owner" -t user "$TEST"
 step 'forget the groups that were read before' dsmemberutil flushcache
 test_gid=$(id -g "$TEST") || fail "macOS does not know the user $TEST"

@@ -8,10 +8,11 @@
 # --remove only deletes; it is also for a test that was broken off, and fine where there is nothing.
 #
 # Exit status: 0 as it should be, and nothing is left; 1 a file has changed, or the user whose files they are could not
-# change them either; 2 an argument is wrong; 3 there is no test to finish; 4 nothing wrong but that something is left, on the
-# lines that begin with NOT removed.
+# change them either; 2 an argument is wrong; 3 there is no test to finish; 4 nothing wrong, but the user, the group or files
+# are left; 5 nothing wrong, but the job is still there or a process of it, whatever else is. What is left is on the lines
+# after "deleting" that begin with NOT.
 
-. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh" || exit 2
 
 usage() {
   say "$1"
@@ -21,21 +22,14 @@ usage() {
 case $#:${1:-} in 0: | 1:--remove) ;; *) usage 'unknown option' ;; esac
 [ "$(id -u)" = 0 ] || usage 'this has to run as root'
 
-# delete_record <what> <path>
-delete_record() {
-  local said
-  dscl . -read "$2" > /dev/null 2>&1 || return 0
-  said=$(dscl . -delete "$2" 2>&1)
-  if dscl . -read "$2" > /dev/null 2>&1; then say "NOT removed: $1: $said"; return 1; else say "  removed: $1"; fi
-}
 remove() {
-  local left=0 uid
-  stop_job "$TEST_JOB" || left=1
-  uid=$(id -u "$TEST" 2> /dev/null) && pkill -KILL -U "$uid" && say "  stopped: what else ran as $TEST"
-  gone "$TEST_BASE" "$TEST_BASE" || left=1
-  delete_record "the user $TEST" "/Users/$TEST" || left=1
-  delete_record "the group $TEST" "/Groups/$TEST" || left=1
-  dsmemberutil flushcache
+  local left=0 code
+  say 'deleting what the test made:'
+  stop_job "$TEST_JOB" || left=5
+  remove_user
+  code=$?
+  [ "$code" -le "$left" ] || left=$code
+  gone "$TEST_BASE" "$TEST_BASE" || [ "$left" = 5 ] || left=4
   return $left
 }
 
@@ -58,4 +52,4 @@ fi
 remove
 left=$?
 [ "$wrong" = 0 ] || exit 1
-[ "$left" = 0 ] || exit 4
+exit $left
