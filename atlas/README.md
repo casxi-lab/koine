@@ -5088,11 +5088,11 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   verifier is not there, is stopped or has no passkey, while the page is cut off or an older one, it says why. A
   withdrawal alone can be signed while the login has expired, the page is cut off or the site takes nothing else, with the
   passkeys this browser read last: the server takes it while the verifier is silent or stopped, else it is kept here until it does.
-- **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser until the server's list has a
+- **What was signed is not lost** (`src/data/commands.ts`): it is kept in the browser, in a cell of its own, until the server's list has a
   result for it. One that is not in the list is sent again, the same bytes, so it stays one command, the oldest first and
   withdrawals before all else. An advance is not sent after its 5 minutes; an answer and a withdrawal are. An expired login is
-  said, with the link; the page does not leave by itself. A browser that has no room for one says so, and does not touch what
-  another tab stored; it stores none that was taken back, so no page opened later sends that. Kept only in the browser
+  said, with the link; the page does not leave by itself. A browser that has no room for one says so; for a
+  withdrawal, what it takes back goes and makes room, so no page opened later sends that. Kept only in the browser
   means gone with it: whoever clears the site's data loses, without a word, what had not been delivered.
 - **A command that was signed, and whose withdrawal was not, does not go from the page and count all the same.** The page cannot
   know that one did not arrive: the server may have lost its volume, another may be storing it still, 100 newer results may
@@ -5101,11 +5101,9 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
   withdrawal alone, and from the moment that is signed the command itself is not sent again. Only one that is not sent again (an
   advance after its 5 minutes, or what the site refuses for good) has 不再显示, beside the words that it may have arrived;
   if the site has it, it is shown still.
-- **One tab at a time manages the commands**, the one that is looked at or in which something is pressed: it holds a lock of
-  the browser, and it alone stores, sends and forgets. The others show what is stored. A tab that sleeps with the lock is
-  robbed of it after a second, in which the other says that what was signed there is not stored yet; one that leaves the page
-  gives it back. What either had on its way then is not stored. A browser without such locks, or that refuses them, goes by
-  what is stored alone: there, use one tab.
+- **Several tabs do not get in each other's way.** Each stores, sends and forgets by itself. A cell is written once and never changed, so none
+  loses what another has stored, and what two of them send is one command. A tab whose list is 30 seconds old before it has sent all, as
+  after a sleep, reads it once more first, and by then has heard what was taken back in another.
 - **What the site refuses for good** (a `409`, a `400`) is not sent again. The page says why, each page that is opened
   tries it once more, and it does not stand in the way of signing anew.
 - **Taken back is what the Mac says is.** Until then the row says 撤销还没有结果. An answer can be taken back until it

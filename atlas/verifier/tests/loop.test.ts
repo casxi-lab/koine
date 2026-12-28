@@ -16,7 +16,7 @@ import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/l
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
 import { commandOfRow, RESENT, rowSaid, sendingSaid } from '../../src/board/command.ts';
-import { createCommands, type Signed, type Stored } from '../../src/data/commands.ts';
+import { createCommands, type Cells, type Signed } from '../../src/data/commands.ts';
 import { parseConfig } from '../config.ts';
 import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
@@ -56,14 +56,16 @@ function loop(r: Rig, at: Pick<LoopOptions, 'server' | 'token'>, o: Partial<Loop
 
 // --- the page, by its own code --------------------------------------------------------------------
 
-function stored(): Stored {
-  let text: string | null = null;
-  return { get: () => text, set: t => ((text = t), true) };
+function stored(): Cells {
+  const cells = new Map<string, string>();
+  return { names: () => [...cells.keys()], get: name => cells.get(name) ?? null, set: (name, text) => (text === null ? cells.delete(name) : cells.set(name, text), true) };
 }
 
+/** The clock of the pages goes on whenever one reads it: what is signed later is later. */
+let ms = 0;
 /** A page over `at()`, which may be another server from one request to the next; it gives one up after `patience` ms. */
 const pageOn = (r: Rig, at: () => LocalServer, storage = stored(), patience: (method?: string) => number = () => 15_000) => createCommands({
-  url: '/api/commands', now: () => r.now, storage, keys: stored(),
+  url: '/api/commands', now: () => r.now + ms++, storage,
   fetch: (url, init) => fetch(at().pages + url, {
     ...init, headers: { ...(init.headers as Record<string, string>), 'X-authentik-username': 'test', origin: at().commands!.origin }, signal: AbortSignal.timeout(patience(init.method)),
   }),
@@ -308,7 +310,7 @@ describe('with the atlas server', () => {
     expect(said.untrue()).toEqual([]);
     expect(r.ledger.written.filter(e => e.digest === a.digest)).toHaveLength(1);
     page.drop(v.digest);
-    expect(storage.get()).toBe('[]');
+    expect(storage.names()).toEqual(['atlas:command-keys']);
   });
 
   it('while the verifier is stopped the page is told why, and nothing is taken', async () => {

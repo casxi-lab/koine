@@ -153,6 +153,8 @@ async function start(page: Page, topics: Record<string, unknown> = { commands: O
   return { key, server, say };
 }
 const confirmation = (page: Page) => page.getByTestId('confirm');
+/** The digests of the commands that the browser keeps, or, with `stopped`, of those that it does not send again. */
+const kept = async (page: Page, stopped = '') => (await page.evaluate(() => Object.keys(localStorage))).flatMap(name => name.split(`atlas:command${stopped}/`)[1] ?? []).sort();
 const row = (page: Page, number: string) => page.locator(`[data-command="${number}"]`);
 const press = (page: Page) => confirmation(page).getByRole('button', { name: '签名并发送' }).click();
 
@@ -254,7 +256,7 @@ test('cases 35 and 48: an answer whose login has expired is there after a reload
   await expect(recent).toContainText('已进台账，回答号 kalyx-20270115T083012Z');
   await expect(recent.getByRole('button', { name: '撤销' })).toHaveCount(0);
   await expect(page.getByText('没有等你回答的问题。')).toBeVisible();
-  expect(await page.evaluate("localStorage.getItem('atlas:commands')")).toBe('[]');
+  expect(await kept(page)).toEqual([]);
 });
 
 test('case 53: while nothing can be signed the page says why, and without the topic it asks the server nothing', async ({ page }) => {
@@ -458,16 +460,7 @@ test('two tabs: the login has expired in one, and the other delivers what it sig
 });
 
 test('two tabs side by side: each signs when the owner turns to it, whatever the other has on its way, and nothing is lost', async ({ page, context }) => {
-  // A headless browser has all its tabs in focus.
-  await context.addInitScript("{ let looked = true; document.hasFocus = () => looked; window.look = to => { looked = to; window.dispatchEvent(new Event(to ? 'focus' : 'blur')); }; }");
-  const { server, key } = await start(page), two = await context.newPage();
-  const turn = async (to: Page) => {
-    await (to === page ? two : page).evaluate('look(false)');
-    await to.bringToFront();
-    await to.evaluate('look(true)');
-    // It has the lock now, and so it alone sends.
-    await expect.poll(() => to.evaluate("navigator.locks.request('who', async () => { const { held } = await navigator.locks.query(), of = name => held.find(l => l.name === name)?.clientId; return of('atlas-commands') === of('who'); })")).toBe(true);
-  };
+  const { server, key, say } = await start(page), two = await context.newPage();
   server.questions = ['OD-K990', 'OD-K991', 'OD-K992'].map(decision => ({ ...QUESTION, decision }));
   await page.reload();
   await passkey(two, true, key.pair);
@@ -481,27 +474,28 @@ test('two tabs side by side: each signs when the owner turns to it, whatever the
     await press(on);
     await expect(confirmation(on)).toHaveCount(0);
   };
-  const taken = () => server.got;
+  // Both may send one, which the site then has once.
+  const taken = () => server.rows;
 
-  await turn(page);
+  await page.bringToFront();
   await sign(page, 'OD-K990');
   await expect.poll(taken).toHaveLength(1);
-  await turn(two);
+  await two.bringToFront();
   await sign(two, 'OD-K991');
   await expect.poll(taken).toHaveLength(2);
 
   // The third is on its way in the one when the other takes it back.
-  await turn(page);
+  await page.bringToFront();
   let over = () => {};
   server.holds = new Promise(resolve => (over = resolve));
+  server.swallows = 'answer'; // as the other one may send it too
   const { tried } = server;
   await sign(page, 'OD-K992');
-  await expect.poll(() => server.tried).toBe(tried + 1);
+  await expect.poll(() => server.tried).toBeGreaterThan(tried);
   const third = (on: Page) => on.locator('#recent [data-command]').filter({ has: on.getByRole('heading', { name: '回答 OD-K992', exact: true }) });
   await expect(said(third(two))).toHaveText(['不知道送到没有']);
   await expect(third(two).getByRole('button')).toHaveText(['撤销']);
-  server.swallows = 'answer';
-  await turn(two);
+  await two.bringToFront();
   await third(two).getByRole('button', { name: '撤销' }).click();
   await press(two);
   await expect.poll(taken).toHaveLength(3);
@@ -509,17 +503,20 @@ test('two tabs side by side: each signs when the owner turns to it, whatever the
   for (const on of [two, page]) await expect(said(third(on))).toHaveText([/^不再重发：你签了撤销/, '撤销还没有结果']);
 
   server.swallows = undefined;
-  await turn(page);
+  await page.bringToFront();
+  const { gets } = server;
+  await say({ commands: server.topic() });
+  await expect.poll(() => server.gets).toBeGreaterThan(gets);
   await page.locator(`[data-advance="${TASK}"]`).getByRole('button', { name: '开第 2 批' }).click();
   await press(page);
   await expect.poll(taken).toHaveLength(4);
-  expect(server.got.map(g => g.command.kind)).toEqual(['answer', 'answer', 'withdraw', 'advance']);
-  const kept = await page.evaluate("JSON.parse(localStorage.getItem('atlas:commands'))") as { digest: string; stopped?: true }[];
-  expect(kept).toHaveLength(5);
-  expect(kept.filter(k => !k.stopped).map(k => k.digest)).toEqual(server.rows.map(r => r.digest));
+  expect(server.rows.map(r => readCommand(r.command!).kind).reverse()).toEqual(['answer', 'answer', 'withdraw', 'advance']);
+  const [here, stopped] = [await kept(page), await kept(page, '-stopped')];
+  expect([here.length, stopped.length]).toEqual([5, 1]);
+  expect(here.filter(d => !stopped.includes(d))).toEqual(server.rows.map(r => r.digest).sort());
 
   // One goes to another page of the site while nobody knows whether what it signed arrived: the other one sends it, unasked.
-  await turn(two);
+  await two.bringToFront();
   server.swallows = 'answer';
   await sign(two, 'OD-K992');
   await expect(said(third(two).first())).toHaveText(['不知道送到没有']);
@@ -659,7 +656,7 @@ test('what somebody without a passkey sends takes nothing from the owner: no pag
   // What the Mac has checked counts, from whatever browser it came.
   server.is = { open: true };
   server.rows = theirs.map(r => ({ ...r, status: 'waiting' }));
-  await page.evaluate(() => localStorage.removeItem('atlas:commands'));
+  await page.evaluate(() => Object.keys(localStorage).filter(name => name.startsWith('atlas:command/')).forEach(name => localStorage.removeItem(name)));
   await say({ commands: server.topic() });
   await page.reload();
   await expect(card).toContainText('已经签了回答');
@@ -737,21 +734,20 @@ test('no room in the browser for a withdrawal: the page says so, and a page that
   await answer(page);
   const recent = page.locator('#recent [data-command]');
   await expect(said(recent)).toHaveText(['不知道送到没有']);
-  // From here on the browser keeps nothing that is longer than what it has.
+  // From here on the browser has no room for another one, whatever goes.
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === 'atlas:commands' && value.length > (this.getItem(key) ?? '').length) throw new DOMException('full', 'QuotaExceededError');
+      if (key.startsWith('atlas:command/')) throw new DOMException('full', 'QuotaExceededError');
       set.call(this, key, value);
     };
   });
   server.swallows = 'withdraw';
   await recent.getByRole('button', { name: '撤销' }).click();
   await press(page);
-  await expect(recent).toHaveCount(2);
-  await expect(recent.first()).toContainText('撤销没有存下，先不要关这一页。');
-  await expect(recent.last()).toContainText('不再重发：你签了撤销');
-  await expect(page.locator('#recent')).toContainText('这一行还在，就先不要关这一页');
+  await expect(recent).toContainText('撤销没有存下，先不要关这一页。');
+  await expect(recent).toHaveCount(1);
+  await expect(page.locator('#recent')).toContainText('这个浏览器存不下签过的命令');
   server.swallows = undefined;
   await page.reload();
   await expect(page.getByText('还没有命令。')).toBeVisible();

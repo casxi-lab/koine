@@ -4,8 +4,7 @@
 // progress/data/koine-0.4/a02-t00-cases.tsv. The page itself, with a passkey, is e2e/commands-page.spec.ts.
 
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { commandText, FORMS, readCommand, type Command } from '../../shared/command/command.ts';
 import { identify, type Question } from '../../shared/command/digest.ts';
 import { REASONS } from '../../shared/command/reasons.ts';
@@ -14,7 +13,7 @@ import {
 } from '../../src/board/command.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
-import { createCommands, type Between, type Signed } from '../../src/data/commands.ts';
+import { createCommands, type Cells, type Signed } from '../../src/data/commands.ts';
 import { event } from '../fixtures/board/sample.ts';
 import { taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 
@@ -174,7 +173,7 @@ describe('what is said of a command', () => {
   });
 
   it('of none it says that it did not arrive, and what can be taken out of sight may have', () => {
-    const all: Sending[] = ['sending', 'lost', 'login', 'shut', 'full', 'disk-full', 'late', 'clash', 'rejected', 'stopped', 'loose'];
+    const all: Sending[] = ['sending', 'lost', 'login', 'shut', 'full', 'disk-full', 'late', 'clash', 'rejected', 'stopped'];
     for (const s of all) {
       for (const kind of [...Object.keys(WHAT), undefined]) {
         const { word, next = '' } = sendingSaid(s, kind === undefined ? undefined : commandOfRow(row(kind, {})));
@@ -250,16 +249,46 @@ describe('case 35: what was signed is kept until something came of it', () => {
   type Now = 'ok' | 'offline' | 'no answer' | 'login' | number | { why: string };
   type How = Now | Promise<Now>;
 
-  /** The server and the browser around a page: `how` it answers the next requests, what it stores, and the storage. */
+  const SIGNED = 'atlas:command/', STOPPED = 'atlas:command-stopped/';
+
+  type Page = ReturnType<typeof createCommands>;
+
+  /**
+   * The server and the browser around its pages: `how` it answers the next requests, and what is in the storage (`cells`), which has `room`
+   * for so many characters. Each page has a copy of its own: the others have what one writes at once, or, once it is `late`, when they are told.
+   * The clock goes on whenever a page reads it: what is signed later is later.
+   */
   function site() {
+    const pages: { mine: Map<string, string>; page: Page }[] = [], news: (() => void)[] = [];
+    const size = (of: Map<string, string>) => [...of].reduce((n, [name, text]) => n + name.length + text.length, 0);
+    function joins(make: (storage: Cells) => Page): Page {
+      const mine = new Map(s.cells), page = make({
+        names: () => [...mine.keys()],
+        get: name => mine.get(name) ?? null,
+        set(name, text) {
+          const to = (m: Map<string, string>) => void (text === null ? m.delete(name) : m.set(name, text)), then = new Map(mine);
+          to(then);
+          if (text !== null && size(then) > s.room) return false;
+          for (const m of [mine, s.cells]) to(m);
+          for (const p of pages) if (p.mine !== mine) news.push(() => (to(p.mine), p.page.changed()));
+          if (!s.late) s.tell();
+          return true;
+        },
+      });
+      pages.push({ mine, page });
+      return page;
+    }
     const s = {
-      now: NOW, stored: null as string | null, keys: null as string | null, full: false, room: Infinity, rows: [] as Row[], posts: [] as string[], how: [] as How[], tried: [] as string[], refuses: undefined as number | undefined, during: undefined as (() => void | Promise<void>) | undefined,
+      now: NOW, cells: new Map<string, string>(), room: Infinity, late: false, rows: [] as Row[], posts: [] as string[], how: [] as How[], tried: [] as string[], refuses: undefined as number | undefined, during: undefined as (() => void | Promise<void>) | undefined,
+      /** The pages hear of the next `some` writes. */
+      tell(some = Infinity) { news.splice(0, some).forEach(f => f()); },
+      size: () => size(s.cells),
+      /** The commands that are stored, the last first. */
+      stored: () => [...s.cells].filter(([name]) => name.startsWith(SIGNED)).map(([, text]) => JSON.parse(text) as Signed & { at: number }).sort((a, b) => b.at - a.at).map(({ at: _, ...k }) => (s.cells.has(STOPPED + k.digest) ? { ...k, stopped: true } : k)),
       /** `refuses`: the answer to each command that `how` does not name one for. What the list says of the interface: */
       is: { open: true, keys: ['AAAA'] } as { open: boolean; why?: string; withdraw?: true; keys: string[] },
-      page: (more: Partial<Parameters<typeof createCommands>[0]> = {}) => createCommands({
-        url: '/api/commands', now: () => s.now,
-        storage: { get: () => s.stored, set: text => (s.full || text.length > s.room ? false : ((s.stored = text), true)) },
-        keys: { get: () => s.keys, set: text => ((s.keys = text), true) },
+      page: (more: Partial<Parameters<typeof createCommands>[0]> = {}): Page => joins(storage => createCommands({
+        url: '/api/commands', now: () => s.now++, storage,
         fetch: async (_, init) => {
           const given = s.how.shift() ?? (init.method === 'POST' ? s.refuses : undefined) ?? 'ok';
           if (init.method === 'POST') s.tried.push((JSON.parse(init.body as string) as Signed).command);
@@ -283,79 +312,9 @@ describe('case 35: what was signed is kept until something came of it', () => {
           return { type: 'basic', status, json: async () => value };
         },
         ...more,
-      }),
+      })),
     };
     return s;
-  }
-  /**
-   * The pages of one browser around such a site: its lock, its channel, and its storage, which tells the others of each change
-   * and takes one only from the page that has the lock. A page that is asleep hears nothing until it goes on. Then it is given
-   * the lock that it waited for, or the answer that was on its way, before anything else, and learns that it was robbed only once
-   * the browser has answered it, as a real one does (its timers run first).
-   */
-  function browser() {
-    interface Page { asleep: boolean; naps: boolean; given: (() => void)[]; heard: (() => void)[]; missed: (() => void)[]; hear: (() => void) | null; page: ReturnType<ReturnType<typeof site>['page']> }
-    const s = site(), pages: Page[] = [], queue: { grant(): void }[] = [], soon = () => new Promise<void>(resolve => setTimeout(resolve));
-    let held: { by: Page; robbed(e: Error): void } | undefined, robberies = 0;
-    const tell = (what: (p: Page) => void, from: Page) => pages.filter(p => p !== from).forEach(p => (p.asleep ? p.heard.push(() => what(p)) : setTimeout(() => what(p))));
-    function open() {
-      const me: Page = { asleep: false, naps: false, given: [], heard: [], missed: [], hear: null, page: undefined! };
-      const between: Between = {
-        channel: { postMessage: () => tell(p => p.hear?.(), me), get onmessage() { return me.hear; }, set onmessage(f) { me.hear = f; } },
-        locks: {
-          query: async () => {
-            await soon();
-            me.missed.splice(0).forEach(f => f());
-            if (me.naps) [me.naps, me.asleep] = [false, true];
-            await soon(); // its answer is another task than that news
-            if (me.asleep) await new Promise<void>(go => me.given.push(go));
-          },
-          request: async (_, { ifAvailable, steal, signal }, got) => {
-            await soon();
-            return new Promise((resolve, reject) => {
-              const grant = () => {
-                const mine = (held = { by: me, robbed: reject });
-                const give = () => void got({})!.then(() => {
-                  if (held === mine) held = undefined;
-                  if (!held) queue.shift()?.grant();
-                  resolve(undefined);
-                });
-                if (me.asleep) me.given.push(give);
-                else give();
-              };
-              if (steal && held) {
-                const { by, robbed } = held;
-                robberies++;
-                by.missed.push(() => robbed(new DOMException('stolen', 'AbortError')));
-                if (!by.asleep) setTimeout(() => by.missed.splice(0).forEach(f => f()));
-              }
-              if (steal || !held) return grant();
-              if (ifAvailable) return resolve(got(null));
-              const waits = { grant };
-              queue.push(waits);
-              signal?.addEventListener('abort', () => queue.includes(waits) && (queue.splice(queue.indexOf(waits), 1), reject(signal.reason as Error)));
-            });
-          },
-        },
-      };
-      const mayStore = () => expect(held?.by === me, 'only the page that has the lock stores').toBe(true);
-      const keys = { get: () => s.keys, set: (text: string) => (mayStore(), (s.keys = text), true) };
-      const storage = { get: () => s.stored, set(text: string) {
-        mayStore();
-        if (s.full || text.length > s.room) return false;
-        s.stored = text;
-        tell(p => p.page.changed(), me);
-        return true;
-      } };
-      me.page = s.page({ between, storage, keys });
-      pages.push(me);
-      return Object.assign(me.page, { sleep: () => (me.asleep = true), nap: () => (me.naps = true), asleep: () => me.asleep, wake() {
-        me.asleep = false;
-        me.given.splice(0).forEach(f => f());
-        me.heard.splice(0).forEach(f => setTimeout(f));
-      }, manages: () => held?.by === me, stands: () => me.page.get().kept.map(k => k.sending) });
-    }
-    return { s, open, robberies: () => robberies };
   }
   const ASSERTION = { id: 'AAAA', clientDataJSON: 'BBBB', authenticatorData: 'CCCC', signature: 'DDDD' };
   const backOf = async (of: Signed, random = 7): Promise<Signed> => {
@@ -376,8 +335,8 @@ describe('case 35: what was signed is kept until something came of it', () => {
     const s = site();
     const p = s.page(), a = await one('answer');
     const sending = p.send(a);
-    expect(JSON.parse(s.stored!)).toEqual([a]);
-    expect(p.get()).toMatchObject({ kept: [{ number: a.number, sending: 'sending' }], volatile: false });
+    expect(s.stored()).toEqual([a]);
+    expect(p.get().kept).toMatchObject([{ number: a.number, sending: 'sending', unstored: undefined }]);
     await sending;
     expect(p.get().kept).toMatchObject([{ number: a.number, sending: undefined }]);
     const again = s.page();
@@ -389,7 +348,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     expect(again.get().kept).toHaveLength(1);
     s.rows[0].status = 'accepted';
     await again.refresh();
-    expect([again.get().kept, s.stored, s.posts.length]).toEqual([[], '[]', 1]);
+    expect([again.get().kept, s.stored(), s.posts.length]).toEqual([[], [], 1]);
   });
 
   it('an expired login, no connection and no answer: it says so, and is sent again, never as a second one', async () => {
@@ -438,7 +397,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     const late = p.get().kept.find(k => k.digest === v.digest)!;
     expect([late.sending, sendingSaid('late', commandOfRow(v))]).toEqual(['late', { tone: 'bad', word: '签名已经过期，不再发', next: '可能已经送到，先看台账，再决定要不要重签。' }]);
     p.drop(v.digest);
-    expect(JSON.parse(s.stored!)).toEqual([w, a]);
+    expect(s.stored()).toEqual([w, a]);
   });
 
   it('one that is sent again cannot be taken out of sight, whatever the site answers and on whatever page', async () => {
@@ -457,8 +416,8 @@ describe('case 35: what was signed is kept until something came of it', () => {
           await p.refresh();
           // A page that has not sent it yet knows nothing of it.
           expect(p.get().kept, `${JSON.stringify(first)}, then ${later}`).toMatchObject([{ digest: a.digest, sending: again && later === 'closed' ? 'lost' : sending }]);
-          await p.drop(a.digest);
-          expect([p.get().kept.length, JSON.parse(s.stored!)]).toEqual([1, [a]]);
+          p.drop(a.digest);
+          expect([p.get().kept.length, s.stored()]).toEqual([1, [a]]);
         }
         s.is = { open: true, keys: ['AAAA'] };
         s.how = [];
@@ -512,11 +471,16 @@ describe('case 35: what was signed is kept until something came of it', () => {
     // It is there now, so it does not go again.
     await p.send(more);
     expect(s.posts.slice(3)).toEqual([more.command]);
-    // Nor does one that the site refuses for good hold up what is signed after it.
+    // Nor does one that the site refuses for good hold up what is signed after it, or one that has no answer yet.
     const t = site(), q = t.page();
     t.how = ['no answer', 400];
     for (const x of [first, back, anew]) await q.send(x);
     expect(t.tried).toEqual([first.command, back.command, anew.command]);
+    const u = site(), r = u.page();
+    u.how = ['no answer', 'offline', new Promise(() => {})];
+    for (const x of [first, back]) await r.send(x);
+    void r.send(anew);
+    await vi.waitFor(() => expect([u.tried, u.posts]).toEqual([[first.command, back.command, back.command, anew.command], [first.command, anew.command]]));
   });
 
   it('knows a command by its whole digest: a result of another with the same number is not its own', async () => {
@@ -569,7 +533,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
       s.how = [how, how];
       await p.send(a);
       await p.send(w);
-      expect(JSON.parse(s.stored!)).toEqual([w, { ...a, stopped: true }]);
+      expect(s.stored()).toEqual([w, { ...a, stopped: true }]);
       expect(p.get().kept[1]!.sending).toBe('stopped');
       for (const x of [p, s.page()]) await x.refresh();
       expect(s.posts).toEqual([w.command]);
@@ -585,7 +549,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
       s.during = undefined;
       await p.send(w);
       expect(p.get().kept.find(k => k.digest === a.digest)!.sending).toBe('sending');
-      await p.drop(a.digest);
+      p.drop(a.digest);
     };
     await p.refresh();
     expect(s.posts).toEqual([a.command, w.command, c.command]);
@@ -619,7 +583,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
     await p.refresh();
     expect(s.posts).toEqual([w.command, b.command, b.command]);
     p.drop(a.digest);
-    expect(JSON.parse(s.stored!)).toEqual([b]);
+    expect(s.stored()).toEqual([b]);
 
     // It had arrived after all: the list says what became of it, as of any other.
     const t = site();
@@ -666,286 +630,167 @@ describe('case 35: what was signed is kept until something came of it', () => {
     expect([p.get().keys, s.page().get().keys]).toEqual([[], []]);
   });
 
-  it('two tabs do not lose each other\'s, and a browser that stores nothing says so and keeps them while the page is open', async () => {
-    const s = site();
-    const [p, q] = [s.page(), s.page()];
-    const [a, b] = [await one('answer'), await one('answer')];
-    s.how = ['offline', 'offline'];
-    await p.send(a);
-    await q.send(b);
-    expect(JSON.parse(s.stored!)).toEqual([b, a]);
-    const f = site();
-    f.full = true;
+  it('a browser that stores nothing says so, and the page keeps them while it is open', async () => {
+    const f = site(), [a, b] = [await one('answer'), await one('answer')];
+    f.room = 0;
     const r = f.page();
     f.how = ['offline', 'offline'];
     await r.send(a);
     await r.send(b);
-    expect(r.get()).toMatchObject({ volatile: true, kept: [{ number: b.number }, { number: a.number }] });
+    expect(r.get().kept).toMatchObject([{ number: b.number, unstored: true }, { number: a.number, unstored: true }]);
     await r.refresh();
     expect(f.rows).toHaveLength(2);
   });
 
-  describe('several pages of one browser: one at a time manages the commands', () => {
-    beforeEach(() => {
-      const { timeout } = AbortSignal;
-      vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => timeout.call(AbortSignal, ms / 5)); // 200 ms of patience are enough here
-    });
-    afterEach(() => void vi.restoreAllMocks());
+  it('they are shown and sent again in the order in which they were signed, in whatever order the browser has them', async () => {
+    const s = site(), [a, b, c] = [await one('answer'), await one('answer'), await one('answer')];
+    s.how = ['offline', 'offline', 'offline'];
+    for (const [i, x] of [a, b, c].entries()) await s.page({ now: () => NOW + [0, 2, 1][i]! }).send(x);
+    const p = s.page();
+    expect(p.get().kept.map(k => k.digest)).toEqual([b, c, a].map(k => k.digest));
+    await p.refresh();
+    expect(s.posts).toEqual([a, c, b].map(k => k.command));
+  });
 
-    /** `p` has one that the site did not take, and manages the commands; `q` was opened after that. */
-    async function refused(how: How = 503) {
-      const { s, open } = browser(), p = open(), a = await one('answer');
-      s.how = [how];
-      await p.send(a);
-      expect([p.manages(), p.stands()]).toEqual([true, [expect.stringMatching(/^(login|shut)$/)]]);
-      return { s, open, p, a, q: open() };
-    }
+  describe('several pages of one browser: each writes cells of its own, and changes none', () => {
+    const stands = (p: Page) => p.get().kept.map(k => k.sending), word = (p: Page) => stands(p).map(s => s && sendingSaid(s).word);
     /** What answers when it is told how. */
     function later() {
       let as = (_: Now) => {};
       return { how: new Promise<Now>(resolve => (as = resolve)), as: (how: Now) => as(how) };
     }
-    const word = (p: { stands(): (Sending | undefined)[] }) => p.stands().map(s => s && sendingSaid(s).word);
 
-    it('the site wakes them at once: only the one sends', async () => {
-      const { s, p, a, q } = await refused();
+    it('two sign at the same moment: both have both, and each stays one command when both pages send it', async () => {
+      const s = site(), [p, q] = [s.page(), s.page()], [a, b] = [await one('answer'), await one('answer')];
+      s.late = true;
+      s.how = ['offline', 'offline'];
+      await Promise.all([p.send(a), q.send(b)]);
+      expect([p, q].map(x => x.get().kept.map(k => k.digest))).toEqual([[a.digest], [b.digest]]);
+      s.tell();
+      for (const x of [p, q]) expect(x.get().kept.map(k => k.digest).sort()).toEqual([a.digest, b.digest].sort());
       await Promise.all([p.refresh(), q.refresh()]);
-      expect([s.tried, p.stands(), q.stands()]).toEqual([[a.command, a.command], [undefined], [undefined]]); // refused, and then taken
-      Object.assign(s.rows[0]!, { status: 'accepted' });
+      expect([s.posts.length, s.rows.map(r => r.digest).sort()]).toEqual([4, [a.digest, b.digest].sort()]);
+      for (const r of s.rows) r.status = 'accepted';
       await q.refresh();
-      expect(JSON.parse(s.stored!)).toEqual([a]); // it is not for this one to forget
-      await p.refresh();
-      await vi.waitFor(() => expect([p.stands(), q.stands(), s.stored]).toEqual([[], [], '[]']));
+      s.tell();
+      expect([stands(p), stands(q), [...s.cells.keys()]]).toEqual([[], [], ['atlas:command-keys']]);
     });
 
-    it('one takes over while the other reads the list: what that one hears is not stored', async () => {
-      const { s, p, a, q } = await refused(), list = later();
-      s.how = [list.how];
-      const reading = p.refresh();
-      await vi.waitFor(() => expect(s.how).toEqual([]));
-      await q.take();
-      expect([q.manages(), s.tried.length, q.stands()]).toEqual([true, 2, [undefined]]);
-      Object.assign(s.rows[0]!, { status: 'accepted' });
-      list.as('ok');
-      await reading;
-      expect([p.get().list!.commands, JSON.parse(s.stored!)]).toEqual([[expect.objectContaining({ status: 'accepted' })], [a]]);
-    });
-
-    it('one that leaves the page lets go, for all that it still reads, and the other goes on without being looked at', async () => {
-      const { s, p, a, q } = await refused(), b = await one('answer'), list = later();
-      s.how = ['offline'];
-      await p.send(b);
-      s.how = [list.how];
-      const reading = p.refresh();
-      void p.refresh(); // and once more after that
-      await vi.waitFor(() => expect(s.how).toEqual([]));
-      p.open(false);
-      s.rows = [{ number: a.number, digest: a.digest, command: a.command, status: 'accepted' }];
-      list.as('ok');
-      await reading;
-      expect([p.manages(), p.get().list!.commands.length, JSON.parse(s.stored!)]).toEqual([false, 1, [b, a]]);
-      await q.refresh();
-      expect([q.manages(), JSON.parse(s.stored!), s.posts]).toEqual([true, [b], [b.command]]);
-      p.open(true);
-      await p.take();
-      expect(p.manages()).toBe(true);
-    });
-
-    it('what is signed is shown at once; that it waits for the lock is said only after a while', async () => {
-      vi.restoreAllMocks(); // all of the second
-      const { p, q } = await refused(), c = await one('answer'), seen: unknown[] = [];
-      p.sleep();
-      q.subscribe(() => seen.push([q.get().volatile, q.stands()[0]]));
-      const sending = q.send(c), at = Date.now();
-      expect(seen).toEqual([[false, 'sending']]);
-      await vi.waitFor(() => expect(q.get().volatile).toBe(true), { interval: 5 });
-      expect(Date.now() - at).toBeGreaterThan(250);
-      await sending;
-      expect(q.get()).toMatchObject({ volatile: false, kept: [{ digest: c.digest, unstored: undefined }, {}] });
-      // Where nobody sleeps, nothing is said of it, nor that what is taken back is not stored yet.
-      const w = await backOf(c);
-      seen.length = 0;
-      q.subscribe(() => seen.push(q.stands()));
-      p.wake();
-      await p.take();
-      await q.send(w);
-      expect(seen.flat(2)).not.toContain(true);
-      expect(seen.flat(2)).not.toContain('loose');
-    });
-
-    it('what is signed is stored by an answer before the page has the lock for it, and taken back in another while this one sleeps: it is not sent', async () => {
-      const { s, p, q } = await refused(), c = await one('answer'), w = await backOf(c), list = later();
-      s.how = [list.how];
-      const reading = p.refresh();
-      let { stored } = s;
-      Object.defineProperty(s, 'stored', { get: () => stored, set: text => {
-        if (!stored!.includes(c.digest)) p.sleep();
-        stored = text;
-      } });
-      list.as('ok');
-      await new Promise(resolve => setTimeout(resolve)); // so the page has asked for its news once already
-      const sending = p.send(c);
-      await vi.waitFor(() => expect(p.asleep()).toBe(true));
-      await q.send(w);
-      s.now += 1_600;
-      p.wake();
-      await Promise.all([reading, sending]);
-      expect([s.posts.includes(w.command), s.posts.includes(c.command)]).toEqual([true, false]);
-      expect(p.get().kept.find(k => k.digest === c.digest)!.sending).toBe('stopped');
-    });
-
-    it.each(['query', 'request'])('the browser refuses its locks (%s): the page goes on as one without, and does not ask for ever', async what => {
-      const s = site(), a = await one('answer'), no = async (is: boolean) => { if (is) throw new DOMException('no', 'SecurityError'); };
-      let requests = 0;
-      const p = s.page({ between: {
-        channel: { postMessage() {}, onmessage: null },
-        locks: { query: () => no(what === 'query'), request: () => (requests++, no(true)) },
-      } });
-      s.how = [503];
-      await p.send(a);
-      expect(JSON.parse(s.stored!)).toEqual([a]);
-      await p.take();
-      await p.refresh();
-      expect([requests, p.get().read, s.posts, p.get().kept.map(k => k.sending)]).toEqual([what === 'query' ? 0 : 1, 'ok', [a.command], [undefined]]);
-      Object.assign(s.rows[0]!, { status: 'accepted' });
-      await p.refresh();
-      expect(s.stored).toBe('[]');
-    });
-
-    it.each([['busy', 1_600], ['asleep', 3_600_000]] as const)('that it still has the lock was long on its way, as it was %s meanwhile: it asks once more', async (_, ms) => {
-      const { s, p, a, q } = await refused(), w = await backOf(a);
-      p.nap();
-      const reading = p.refresh();
-      await vi.waitFor(() => expect(p.asleep()).toBe(true));
-      s.how = ['offline'];
-      await q.send(w);
-      const { stored } = s;
-      s.now += ms;
-      p.wake();
-      await reading;
-      expect([p.manages(), s.stored, s.tried.length]).toEqual([false, stored, 2]);
-    });
-
-    it('one takes over while the other sends the withdrawal that goes first: what was signed after it is sent by the one that has the lock', async () => {
-      const { s, open } = browser(), p = open(), q = open(), [a, b] = [await one('answer'), await one('answer')], w = await backOf(a), answer = later();
-      s.how = ['offline', 'offline', answer.how];
-      await p.send(a);
-      await p.send(w);
-      const sending = p.send(b);
-      await vi.waitFor(() => expect(s.tried).toHaveLength(3));
-      await q.take();
-      expect(s.posts).toEqual([w.command, b.command]);
-      answer.as(503);
-      await sending;
-      expect([s.posts, s.tried.length]).toEqual([[w.command, b.command], 5]);
-      expect(JSON.parse(s.stored!)).toEqual([b, w, { ...a, stopped: true }]);
-    });
-
-    it.each([503, 'offline'] as const)('one is taken back in the one while the other reads the list: it stays so, and what was taken back is not sent (%s)', async how => {
-      const { s, open } = browser(), p = open(), q = open(), a = await one('answer'), w = await backOf(a), list = later();
-      s.how = ['offline'];
-      await q.send(a);
+    it.each([503, 'offline'] as const)('one signs a withdrawal while the other forgets what has a result and what the owner has seen enough of: neither loses anything (%s)', async how => {
+      const s = site(), [p, q] = [s.page(), s.page()], [a, done, old] = [await one('answer'), await one('answer'), await one('advance')], w = await backOf(a), list = later();
+      s.how = ['offline', 'ok', 'offline'];
+      for (const x of [a, done, old]) await p.send(x);
+      s.rows[0]!.status = 'accepted';
+      s.now += 6 * 60_000;
+      s.is = { open: false, why: 'halted', keys: ['AAAA'] };
       s.how = [list.how, how];
       const reading = q.refresh();
-      await vi.waitFor(() => expect(s.how).toEqual([how]));
+      s.late = true;
       await p.send(w);
       list.as('ok');
       await reading;
-      expect(JSON.parse(s.stored!)).toEqual([w, { ...a, stopped: true }]);
+      q.drop(old.digest);
+      expect(stands(q)).toEqual(['lost']); // it has not heard of the withdrawal yet
+      s.tell();
+      expect(s.stored()).toEqual([w, { ...a, stopped: true }]);
       expect([word(p)[1], word(q)[1]]).toEqual(['不再重发：你签了撤销', '不再重发：你签了撤销']);
-      for (const x of [q, p, q]) await x.take();
+      s.is = { open: true, keys: ['AAAA'] };
+      s.posts = [];
+      for (const x of [q, p]) await x.refresh();
       expect(s.posts).toEqual([w.command]);
     });
 
-    it('one that sleeps with the lock is robbed of it: it goes on, stores nothing, and sends nothing', async () => {
-      const { s, p, a, q } = await refused(), b = await one('answer'), w = await backOf(a), answer = later();
-      s.how = ['offline'];
-      await p.send(b);
-      s.how = ['ok', answer.how];
-      const sending = p.refresh();
-      await vi.waitFor(() => expect(s.tried).toHaveLength(3));
-      p.sleep();
-      s.how = ['offline'];
-      await q.send(w);
-      const stored = s.stored;
-      expect(JSON.parse(stored!)).toEqual([w, b, { ...a, stopped: true }]);
-      p.wake();
-      // Its request has run out of time, which it hears of before it hears that it was robbed; and it has another one to send.
-      answer.as('no answer');
-      await sending;
-      await p.refresh();
-      expect([p.manages(), s.stored, s.tried.length]).toEqual([false, stored, 4]);
-      expect(p.stands()).toEqual(['lost', 'lost', undefined]); // the last had arrived, as the list says
-    });
-
-    it('nor when the first thing it hears is that a button is pressed: it asks for the lock before anything else', async () => {
-      const { s, p, a, q } = await refused(), w = await backOf(a);
-      p.sleep();
-      s.how = ['offline'];
-      await q.send(w);
-      p.wake();
-      const c = await one('answer');
-      s.how = ['offline'];
-      await p.send(c);
-      expect(JSON.parse(s.stored!)).toEqual([c, w, { ...a, stopped: true }]);
-    });
-
-    it('nor when it slept while it waited for the lock, had it, and was robbed of it: it asks once more', async () => {
-      const { s, open, p, a, q } = await refused(), w = await backOf(a), c = await one('answer'), r = open();
-      p.sleep();
+    it('what another one takes back meanwhile is not sent when its turn comes', async () => {
+      const s = site(), [p, q] = [s.page(), s.page()], [a, b] = [await one('answer'), await one('answer')], w = await backOf(b), answer = later();
       s.how = ['offline', 'offline'];
-      const sending = q.send(c);
-      await new Promise(resolve => setTimeout(resolve, 20)); // it is in the queue
-      q.sleep();
-      p.wake(); // and lets go, for the one that sleeps
-      await r.send(w);
-      expect(JSON.parse(s.stored!)).toEqual([w, { ...a, stopped: true }]);
-      q.wake();
+      for (const x of [a, b]) await p.send(x);
+      s.tried = [];
+      s.how = ['ok', answer.how, 'offline'];
+      const sending = p.refresh();
+      await vi.waitFor(() => expect(s.tried).toEqual([a.command]));
+      await q.send(w);
+      answer.as(503);
       await sending;
-      expect(JSON.parse(s.stored!)).toEqual([c, w, { ...a, stopped: true }]);
+      expect([s.tried, stands(p)]).toEqual([[a.command, w.command], ['lost', 'stopped', 'shut']]);
     });
 
-    it('two ask at once for a lock that is given back later: each has it in turn, and none is robbed', async () => {
-      const { s, open, robberies } = browser(), [r, p, q] = [open(), open(), open()], [a, b] = [await one('answer'), await one('answer')];
-      await r.take();
-      r.sleep();
-      const both = Promise.all([p.send(a), q.send(b)]);
-      await new Promise(resolve => setTimeout(resolve, 20)); // they have asked, and heard each other
-      r.wake();
-      await both;
-      expect([robberies(), JSON.parse(s.stored!), s.posts]).toEqual([0, [b, a], [a.command, b.command]]);
+    it.each(['ok', 'offline'] as const)('a page that slept while it sent has not heard yet what was taken back: it reads the list before it sends the next (%s)', async how => {
+      const s = site(), [p, q] = [s.page(), s.page()], [a, b] = [await one('answer'), await one('answer')], w = await backOf(b), [answer, list] = [later(), later()];
+      s.how = ['offline', 'offline'];
+      for (const x of [a, b]) await p.send(x);
+      s.tried = [];
+      s.how = ['ok', answer.how, 'offline', list.how];
+      const sending = p.refresh();
+      await vi.waitFor(() => expect(s.tried).toEqual([a.command]));
+      s.late = true;
+      await q.send(w);
+      // It wakes, and the first that it hears is that its request has run out of time.
+      s.now += 30_000;
+      answer.as('no answer');
+      await vi.waitFor(() => expect(s.how).toEqual([]));
+      if (how === 'ok') s.tell();
+      list.as(how);
+      await sending;
+      s.tell();
+      expect([s.tried, p.get().read]).toEqual([[a.command, w.command], how === 'ok' ? 'ok' : 'failed']);
+      await p.refresh();
+      expect(s.posts).toEqual([a.command, w.command]);
     });
 
-    it('the others say what they know, and take over when something is pressed there', async () => {
-      const { s, p, a, q } = await refused('login'), w = await backOf(a);
+    it.each([['refused', 'key-revoked'], ['accepted', undefined]])('a withdrawal has its result, and is forgotten: what it was for is still not sent again (%s)', async (status, reason) => {
+      const s = site(), p = s.page(), a = await one('answer'), w = await backOf(a);
+      s.how = ['offline'];
+      for (const x of [a, w]) await p.send(x);
+      Object.assign(s.rows[0]!, { status, reason });
+      await p.refresh();
+      expect(s.stored()).toEqual([{ ...a, stopped: true }]);
+      s.rows = [];
+      const q = s.page();
+      for (const x of [p, q]) {
+        await x.refresh();
+        expect(stands(x)).toEqual(['stopped']);
+      }
+      // Nor while the other page has heard of one write only.
+      s.late = true;
+      p.drop(a.digest);
+      s.tell(1);
+      await q.refresh();
+      expect([stands(q), s.posts]).toEqual([[], [w.command]]);
+      expect([...s.cells.keys()]).toEqual(['atlas:command-keys']);
+    });
+
+    it('the answer counts already, and so both have their result: whatever part of that another page has heard, it does not send the answer', async () => {
+      const s = site(), [p, q] = [s.page(), s.page()], a = await one('answer'), w = await backOf(a);
+      for (const x of [a, w]) await p.send(x);
+      Object.assign(s.rows[1]!, { status: 'accepted' });
+      Object.assign(s.rows[0]!, { status: 'refused', reason: 'answer-stands' });
+      s.late = true;
+      await p.refresh();
+      s.posts = [];
+      for (let writes = 0; writes < 4; writes++) {
+        s.rows = [];
+        await q.refresh();
+        s.tell(1);
+      }
+      expect([s.posts.includes(a.command), stands(q), s.stored()]).toEqual([false, [], []]);
+    });
+
+    it('each says how its own last sending went, and what is taken out of sight in one goes from the other', async () => {
+      const s = site(), [p, q] = [s.page(), s.page()], a = await one('answer'), w = await backOf(a);
+      s.how = ['login'];
+      await p.send(a);
       expect([word(p), word(q)]).toEqual([['站点这一次没有收：登录过期了'], ['不知道送到没有']]);
       s.is = { open: false, why: 'halted', keys: ['AAAA'] };
-      await q.take();
-      expect([p.manages(), q.manages(), s.tried.length]).toEqual([false, true, 1]);
-      await p.refresh();
-      expect(word(p)).toEqual(['站点这一次没有收：现在不收']);
+      await Promise.all([p.refresh(), q.refresh()]);
+      expect([word(p), word(q)]).toEqual([['站点这一次没有收：现在不收'], ['不知道送到没有']]);
       s.how = [503];
       await p.send(w);
-      expect([p.manages(), word(p)]).toEqual([true, ['站点这一次没有收：现在不收', '不再重发：你签了撤销']]);
+      expect([word(p), stands(q)]).toEqual([['站点这一次没有收：现在不收', '不再重发：你签了撤销'], ['lost', 'stopped']]);
+      q.drop(a.digest);
+      expect([stands(p), s.stored()]).toEqual([['shut'], [w]]);
       s.is = { open: true, keys: ['AAAA'] };
-      await vi.waitFor(() => expect(q.stands()).toEqual(['lost', 'stopped']));
-      await q.take();
+      await q.refresh();
       expect(s.posts).toEqual([w.command]);
-      await p.drop(a.digest);
-      expect([p.manages(), JSON.parse(s.stored!)]).toEqual([true, [w]]);
-    });
-
-    it('nothing is stored from a timer: a page that wakes runs those before it hears that it was robbed', () => {
-      const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'), data = read('src/data/commands.ts');
-      // Its own only tells. That a request or the wait for the lock is over is a timer's word too: neither is listened to but as an answer.
-      expect(data.match(/(?:\bset(?:Timeout|Interval|Immediate)|request(?:AnimationFrame|IdleCallback)|AbortSignal\.timeout)\([\w *]*|abort['"]|onabort/g)).toEqual(['AbortSignal.timeout(PATIENCE', 'AbortSignal.timeout(TIMEOUT * 1000', 'setTimeout(']);
-      expect(data).toMatch(/setTimeout\(\(\) => \{\s+quiet = false;\s+show\(\);\s+\}, MOMENT\);/);
-      expect([data.match(/o\.storage\.set\(/g), data.match(/\bstore\(/g)]).toEqual([['o.storage.set('], ['store(', 'store(']]); // both in `keep`
-      const views = readdirSync(new URL('../../src/views/commands', import.meta.url)).map(name => read(`src/views/commands/${name}`)).join('\n');
-      const timers = [...views.matchAll(/set(?:Timeout|Interval)\((.*)/g)].map(([, what]) => what);
-      expect([timers.length > 0, views.match(/AbortSignal|abort['"]|onabort/)]).toEqual([true, null]);
-      // Reading the list again waits for its answer.
-      expect(timers.flatMap(what => what!.match(/commands\.\w+/g) ?? [])).toEqual(['commands.refresh']);
     });
   });
 
@@ -977,7 +822,7 @@ describe('case 35: what was signed is kept until something came of it', () => {
       p.drop(w!.digest);
       p.drop(x.digest);
       expect(p.get().kept.map(k => k.digest)).toEqual([all[2]!.digest, all[1]!.digest]);
-      expect(JSON.parse(s.stored!)).toHaveLength(2);
+      expect(s.stored()).toHaveLength(2);
     }
   });
 
@@ -997,66 +842,38 @@ describe('case 35: what was signed is kept until something came of it', () => {
     expect(p.get().kept.map(k => k.digest)).toEqual([a.digest]);
   });
 
-  /** An answer of which nobody knows whether it arrived, and then no room for its withdrawal. */
-  async function noRoom() {
-    const s = site(), p = s.page(), a = await one('answer');
+  it.each([['the mark', 0, true], ['the withdrawal', 100, true], ['either, whatever goes', -Infinity, false]] as const)('no room for %s: what is taken back goes, so that no page that is opened later sends it, and makes room', async (_, more, fits) => {
+    const s = site(), p = s.page(), a = await one('answer'), w = await backOf(a);
+    const how = () => p.get().kept.map(k => [k.digest, k.sending, k.unstored]);
     s.how = ['offline', 'offline'];
     await p.send(a);
-    const w = await backOf(a);
-    s.room = s.stored!.length;
-    return { s, p, a, w, how: () => p.get().kept.map(k => [k.digest, k.sending, k.unstored]) };
-  }
-
-  it('no room for a withdrawal: what it takes back is no longer stored, so a page that is opened later does not send it', async () => {
-    const { s, p, a, w, how } = await noRoom();
+    s.room = s.size() + more;
     await p.send(w);
-    expect(JSON.parse(s.stored!)).toEqual([]);
-    expect(p.get().volatile).toBe(true);
-    expect(how()).toEqual([[w.digest, 'lost', true], [a.digest, 'stopped', true]]);
-    const later = s.page();
-    await later.refresh();
-    expect(s.posts).toEqual([]);
-    // The page that is open still has the withdrawal, and sends it; once there is room for it, it is stored.
+    expect([s.stored(), how()]).toEqual([fits ? [w] : [], [[w.digest, 'lost', fits ? undefined : true]]]);
+    expect([...s.cells.keys()]).toEqual(fits ? [SIGNED + w.digest] : []);
+    await s.page().refresh();
+    expect(s.posts).toEqual(fits ? [w.command] : []);
+    // The page that is open has it in any case, and stores it once there is room.
     s.room = Infinity;
+    s.rows = [];
     s.how = ['ok', 'offline'];
     await p.refresh();
-    expect(how()).toEqual([[w.digest, 'lost', undefined], [a.digest, 'stopped', undefined]]);
-    expect(JSON.parse(s.stored!)).toEqual([w, { ...a, stopped: true }]);
-    await s.page().refresh();
-    expect(s.posts).toEqual([w.command]);
-  });
-
-  it('nothing at all can be stored any more: the page says that the answer is sent when it is closed, and not that it is stopped', async () => {
-    const { s, p, a, w, how } = await noRoom();
-    s.full = true;
-    await p.send(w);
-    expect(how()).toEqual([[w.digest, 'lost', true], [a.digest, 'loose', true]]);
-    expect(sendingSaid('loose', commandOfRow(a))).toEqual({ tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' });
-    p.drop(a.digest);
-    s.how = ['ok', 'offline'];
-    await p.refresh();
-    expect(how()).toHaveLength(2);
-    // It is so.
-    await s.page().refresh();
-    expect(s.posts).toEqual([a.command]);
-    Object.assign(s, { full: false, room: Infinity, rows: [], how: ['ok', 'offline'] });
-    await p.refresh();
-    expect(how()).toEqual([[w.digest, 'lost', undefined], [a.digest, 'stopped', undefined]]);
+    expect([s.stored(), how(), s.tried.at(-1)]).toEqual([[w], [[w.digest, 'lost', undefined]], w.command]);
   });
 
   it('a tab that could not store its own leaves alone what another has stored', async () => {
     const s = site(), [p, q] = [s.page(), s.page()], [a, b, c] = [await one('answer'), await one('answer'), await one('answer')];
     s.how = [409, 503, 503];
     await q.send(b);
-    s.room = s.stored!.length;
+    s.room = s.size();
     await p.send(a);
-    expect([p.get().volatile, JSON.parse(s.stored!)]).toEqual([true, [b]]);
+    expect([p.get().kept.map(k => k.unstored), s.stored()]).toEqual([[true, undefined], [b]]);
     s.room = Infinity;
     await q.send(c);
-    await q.drop(b.digest);
+    q.drop(b.digest);
     s.is = { open: false, why: 'silent', keys: ['AAAA'] };
     await p.refresh();
-    expect(p.get()).toMatchObject({ volatile: false, kept: [{ digest: a.digest }, { digest: c.digest }] });
-    expect(JSON.parse(s.stored!)).toEqual([a, c]);
+    expect(p.get().kept).toMatchObject([{ digest: c.digest }, { digest: a.digest, unstored: undefined }]);
+    expect(s.stored()).toEqual([c, a]);
   });
 });

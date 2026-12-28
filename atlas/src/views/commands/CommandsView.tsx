@@ -39,10 +39,8 @@ export default function CommandsView() {
   useEffect(() => {
     const prev = document.title;
     document.title = '命令 · atlas';
-    commands.open(true);
     return () => {
       document.title = prev;
-      commands.open(false);
     };
   }, []);
 
@@ -53,21 +51,6 @@ export default function CommandsView() {
   useEffect(() => {
     if (sign !== undefined) void commands.refresh();
   }, [sign]);
-  // The page that is looked at manages the commands: another one may be asleep, and send nothing.
-  const reads = sign !== undefined;
-  useEffect(() => {
-    if (!reads) return;
-    const look = () => {
-      if (document.visibilityState === 'visible' && document.hasFocus()) void commands.take();
-    };
-    look();
-    window.addEventListener('focus', look);
-    document.addEventListener('visibilitychange', look);
-    return () => {
-      window.removeEventListener('focus', look);
-      document.removeEventListener('visibilitychange', look);
-    };
-  }, [reads]);
   const failed = sign !== undefined && (state.read === 'failed' || state.kept.some(k => k.sending === 'lost' || k.sending === 'disk-full'));
   useEffect(() => {
     if (!failed) return;
@@ -134,7 +117,7 @@ export default function CommandsView() {
           )}
         </div>
         <Section title="最近的命令" className="lg:col-start-2" id="recent">
-          {state.volatile && <SaidLine said={{ tone: 'bad', word: '签过的命令还没有存进这个浏览器', next: '这一行还在，就先不要关这一页；一直在，就是浏览器存满了。' }} />}
+          {state.kept.some(k => k.unstored) && <SaidLine said={{ tone: 'bad', word: '这个浏览器存不下签过的命令', next: '有结果之前不要关这一页。' }} />}
           <Recent state={state} under={under} cut={live.phase === 'expired' || live.phase === 'retrying'} reads={topic !== undefined || live.phase !== 'live'} shut={shut !== undefined && !shut.withdraw} onWithdraw={onWithdraw} onDrop={commands.drop} />
         </Section>
         {topic && supported && enrolsHere && (

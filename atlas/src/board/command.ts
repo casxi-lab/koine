@@ -196,7 +196,7 @@ export interface Row {
 export const settled = (status: string | undefined): boolean => status !== undefined && status !== 'waiting';
 
 /** How a command that this browser signed stands with the server, while it is not in the list. */
-export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'clash' | 'rejected' | 'stopped' | 'loose';
+export type Sending = 'sending' | 'lost' | 'login' | 'shut' | 'full' | 'disk-full' | 'late' | 'clash' | 'rejected' | 'stopped';
 /** Sent again as soon as it can be: only a withdrawal stops it. */
 export const RESENT: ReadonlySet<Sending> = new Set(['lost', 'login', 'shut', 'full', 'disk-full']);
 /** Not sent again by this page. */
@@ -223,7 +223,6 @@ const SENDING: Readonly<Record<Sending, Said>> = {
   clash: { tone: 'bad', word: '站点不收：编号与另一条相同' },
   rejected: { tone: 'bad', word: '站点不收：不认这条命令' },
   stopped: { tone: 'wait', word: '不再重发：你签了撤销', next: `${MAYBE}：它与撤销以先到 Mac 的为准。` },
-  loose: { tone: 'bad', word: '没有存下，关掉这一页会把回答发出去', next: '你签的撤销只在这一页里。先不要关，等它有结果。' },
 };
 const BACK: Partial<Record<Sending, Said>> = {
   lost: { tone: 'wait', word: '撤销还没有结果', next: '不知道它送到没有。连上后自己重发，不会变成两条。' },
@@ -233,7 +232,6 @@ const BACK: Partial<Record<Sending, Said>> = {
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
   const said = (c?.kind === 'withdraw' && BACK[s]) || SENDING[s];
   if (FINAL.has(s)) return { ...said, next: `${MAYBE}${ANEW[c?.kind ?? ''] ?? '。'}${s === 'late' ? '' : '重开这一页时再试一次。'}` };
-  if (s === 'loose' && c?.kind !== 'answer') return { ...said, word: said.word.replace('回答', '它') };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };
 }
