@@ -3,6 +3,7 @@
 // they are signed (`Exact`), never as Markdown.
 
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { lineNote, type questionAbout, type UnderWay } from '@/board/command';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,11 +31,9 @@ function Form({ question: q, onAsk }: { question: Question; onAsk: (g: Given) =>
     <>
       <fieldset className="min-w-0 basis-full">
         <legend className="sr-only">选项</legend>
-        {q.options.map((o, i) => (
+        {q.options.map(o => (
           <label key={o} className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 rounded-md px-2 py-2.5 text-[13px] leading-snug text-ink-1 hover:bg-wash md:min-h-8 md:py-1.5">
             <input
-              // The button that opened this stands behind it: the keyboard goes on from here.
-              autoFocus={i === 0}
               type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--ink-1)]" checked={given.chosen.includes(o)}
               onChange={e => change({ chosen: e.target.checked ? [...given.chosen, o] : given.chosen.filter(c => c !== o) })}
             />
@@ -57,6 +56,12 @@ export function Answer({ questions, about, under, onAsk }: {
   questions: Question[] | null; about: (decision: string) => ReturnType<typeof questionAbout>; under: UnderWay; onAsk: (q: Question, g: Given) => void;
 }) {
   const [open, setOpen] = useState<string>();
+  // The button stands behind what it opens: the keyboard goes on from the first option. Only when it is pressed, for the
+  // form also comes anew by itself, as when the question is put right, and he may be typing then.
+  const press = (button: HTMLElement, decision: string, on: boolean) => {
+    flushSync(() => setOpen(on ? undefined : decision));
+    if (!on) button.closest('[data-question]')?.querySelector('input')?.focus();
+  };
   if (!questions) return <p className="text-[13px] text-ink-2">站点现在读不到台账，问题列不出来。</p>;
   if (questions.length === 0) return <p className="text-[13px] text-ink-2">没有等你回答的问题。</p>;
   return (
@@ -75,7 +80,7 @@ export function Answer({ questions, about, under, onAsk }: {
               {on && <Form question={q} onAsk={g => onAsk(q, g)} />}
               {signed
                 ? <p className="text-[12px] text-ink-2">已经签了回答，结果在“最近的命令”里</p>
-                : <Button size="lg" variant={on ? 'ghost' : 'secondary'} aria-expanded={on} onClick={() => setOpen(on ? undefined : q.decision)}>{on ? '收起' : '回答'}</Button>}
+                : <Button size="lg" variant={on ? 'ghost' : 'secondary'} aria-expanded={on} onClick={e => press(e.currentTarget, q.decision, on)}>{on ? '收起' : '回答'}</Button>}
             </div>
           </Card>
         );
