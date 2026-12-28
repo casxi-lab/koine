@@ -1,9 +1,11 @@
 // What the export checks before an event leaves (ADR-0076 decision 6; inventory row 75): each event
 // continues the chain from the exported head (its seq is the next, its `prev` the head's hash, its
-// `hash` recomputed) and carries a signature that the key directory's key for its seq verifies.
+// `hash` recomputed), carries a signature that the key directory's key for its seq verifies, and is where it was signed
+// for: its `expect` is the last event before it of its subject, in its group (koine/0.4/A02/T00).
 // The events up to the first one that fails are exported; that one and the ones after it are not.
 
-import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { applyEvent, emptyProjection, lastSeq, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { eventHash } from '../hash.ts';
 import { verifyEvent } from '../agent/sign.ts';
 import type { KeyDirectory } from './keys.ts';
@@ -15,7 +17,8 @@ export interface Failure { seq: number; code: 'chain' | 'signature' | 'no-key'; 
 
 export interface Checked { valid: LedgerEvent[]; failure?: Failure }
 
-export function verifyRun(events: readonly LedgerEvent[], from: Head, keys: KeyDirectory): Checked {
+/** `before`: the projection of the events up to `from`, which moves on with those that pass. */
+export function verifyRun(events: readonly LedgerEvent[], from: Head, keys: KeyDirectory, spec: LedgerSpec, before = emptyProjection()): Checked {
   const valid: LedgerEvent[] = [];
   let head = from;
   for (const ev of events) {
@@ -32,6 +35,9 @@ export function verifyRun(events: readonly LedgerEvent[], from: Head, keys: KeyD
       ok = false;
     }
     if (!ok) return { valid, failure: { seq, code: 'signature', reason: `event ${seq}: the signature does not verify with key ${key.key}` } };
+    const last = lastSeq(spec, before, ev);
+    if (ev.expect !== last) return { valid, failure: { seq, code: 'chain', reason: `event ${seq} is not where it was signed for: its expect is ${JSON.stringify(ev.expect)}, and the last event of its subject is seq ${last}` } };
+    applyEvent(spec, before, ev);
     valid.push(ev);
     head = { seq, hash: ev.hash as string };
   }

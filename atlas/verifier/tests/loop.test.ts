@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { httpServer } from '../../ledger/agent/server.ts';
+import { httpServer, Unreachable } from '../../ledger/agent/server.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
@@ -21,6 +21,7 @@ import { parseConfig } from '../config.ts';
 import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
 import type { Delivery, Report } from '../verifier.ts';
+import { AgentRig } from './agent.ts';
 import { Passkey } from './passkey.ts';
 import { AT, removeDirs, Rig, tempDir } from './rig.ts';
 
@@ -84,17 +85,17 @@ const refreshed = (page: Page, what: () => void) => vi.waitFor(async () => {
 }, { timeout: 30_000, interval: 20 });
 
 /**
- * Hold what the page says against the verifier's audit log, each time that it says something: `untrue` is that one counts when it does
- * not, or in the end one that counts and has gone from the page.
+ * Hold what the page says against the verifier's audit log and, with `stored`, against the ledger, each time that it says something:
+ * `untrue` is that one counts when it does not, or in the end one that counts and has gone from the page.
  */
-function watch(r: Rig, page: Page) {
+function watch(r: Rig, page: Page, stored?: () => ReadonlySet<string>) {
   const accepted = () => new Set(r.lines('audit').filter(l => l.status === 'accepted').map(l => l.digest as string));
   const heard = new Set<string>(), untrue: string[] = [], had = new Set<string>();
   page.subscribe(() => {
     const { list, kept } = page.get();
     for (const c of list?.commands ?? []) {
       const { word } = rowSaid(c), done = /^(已进台账|已接受|撤销已记下)/.test(word);
-      if (done !== (c.status === 'accepted') || (done && !accepted().has(c.digest))) untrue.push(`${word}: ${c.number}`);
+      if (done !== (c.status === 'accepted') || (done && !(accepted().has(c.digest) && (stored?.().has(c.digest) ?? true)))) untrue.push(`${word}: ${c.number}`);
     }
     for (const k of kept) {
       had.add(k.digest);
@@ -365,26 +366,44 @@ sys.exit(__main__.main(sys.argv[3:]))
 `;
 
 describe('with the atlas server on a slow disk, and the page', () => {
-  it('five answers signed in a row: each is in the ledger, or taken back; and whatever the page says is so by the verifier\'s audit log', { timeout: 60_000 }, async () => {
+  it('five answers signed in a row: each is in the ledger, or taken back; and whatever the page says is so by the verifier\'s audit log and by the ledger', { timeout: 60_000 }, async () => {
     const server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '0.4', '0.6'] });
     ends.push(() => stopProcess(server.child));
     const at = { server: server.upload, token: server.commands!.token };
+    // The ledger agent: its first event is stored and the answer lost, and it does not reach the ledger until the page has shown a
+    // command that waits for it.
+    const ledger = httpServer(server.upload, server.ledgerToken);
+    let cut: 'not yet' | 'away' | 'back' = 'not yet';
+    const agent = await new AgentRig({
+      ...ledger,
+      after: seq => (cut === 'away' ? Promise.reject(new Unreachable('away')) : ledger.after(seq)),
+      post: async events => {
+        const answer = await ledger.post(events);
+        if (cut !== 'not yet' || events[0].source !== 'signed') return answer;
+        cut = 'away';
+        throw new Unreachable('no answer', true);
+      },
+    }).start();
+    ends.push(() => agent.close());
     const r = new Rig();
+    r.real = agent.ledger();
+    r.start();
     const before = loop(r, at);
 
     // The page gives up after 1 second, and after 0.2 on the second command, whose storing takes longer. Of what the site did not
     // take the owner takes one back.
     let posts = 0, taken: string | undefined, back: Signed;
     const page = pageOn(r, () => server, stored(), method => (method === 'POST' && ++posts === 2 ? 200 : 1000));
-    const said = watch(r, page), accepted = said.accepted;
+    const said = watch(r, page, () => new Set(agent.signed().map(e => e.payload.digest as string))), accepted = said.accepted;
     page.subscribe(() => {
+      if (page.get().list?.commands.some(c => c.status === 'waiting')) cut = 'back';
       const k = page.get().kept.find(x => x.sending && x.sending !== 'lost' && RESENT.has(x.sending));
       if (!k || taken) return;
       taken = k.digest;
       void r.withdrawal(JSON.parse(k.command) as Command).then(w => signedOf(r, w)).then(w => page.send((back = w)));
     });
 
-    const sign = async (i: number) => signedOf(r, await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` }));
+    const sign = async (i: number) => signedOf(r, await r.answer(await agent.asks({ decision: `OD-D${980 + i}` }), { at: `2027-01-15T08:30:1${i}Z` }));
     r.now += 10_000;
     const five = [await sign(0), await sign(1), await sign(2), await sign(3), await sign(4)];
     await refreshed(page, () => expect(page.get().list).toMatchObject({ open: true }));
@@ -411,7 +430,12 @@ describe('with the atlas server on a slow disk, and the page', () => {
     expect(said.untrue()).toEqual([]);
     expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '站点这一次没有收：现在不收', '你签了撤销，这一页不再发它']));
     const count = [...rest, back!].map(s => s.digest).sort();
-    expect([[...accepted()].sort(), r.ledger.written.map(e => e.digest).sort()]).toEqual([count, count]);
+    const { events } = await ledger.after(0);
+    expect([[...accepted()].sort(), events.filter(e => e.source === 'signed').map(e => e.payload.digest).sort()]).toEqual([count, count]);
+    // And the other way round: the page says of each of the owner's events that it is in the ledger.
+    const words = new Map(page.get().list!.commands.map(c => [c.number, rowSaid(c).word]));
+    for (const e of events.filter(x => x.source === 'signed')) expect(words.get(e.id as string)).toMatch(e.type === 'decision.answer' ? /^已进台账/ : /^撤销已记下/);
+    expect(cut).toBe('back');
   });
 
   it('case 33: a server takes over while the one before it is still storing an answer: the page that asks the new one does not say that it was not delivered', { timeout: 60_000 }, async () => {
@@ -574,8 +598,10 @@ describe('with a server that is not trusted', () => {
       gives(d)({}, res);
     };
     const s = await server(gives(d), damaged);
-    loop(r, s.at);
+    const { log } = loop(r, s.at);
     await asked(s, 3);
+    // And so does the log, once each.
+    expect(log.filter(l => l.startsWith('takes'))).toEqual([expect.stringMatching(/^takes no command \(clock\): ./), expect.stringMatching(/^takes no command \(files-damaged\): ./)]);
     // Its passkeys as long as they can be read: a server that started anew takes a withdrawal only once it knows them.
     expect(s.bodies[1]).toMatchObject({ keys: [r.passkey.id], halt: 'clock', results: [], held: [] });
     expect(s.bodies[2]).toMatchObject({ keys: [], halt: 'files-damaged' });

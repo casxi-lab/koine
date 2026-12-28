@@ -16,6 +16,9 @@
 // `npm run -s verifier:bundle -- [<out.mjs>]` (`--verifier`) bundles the verifier of the owner's commands
 // (verifier/main.ts; koine/0.4/A02/T00) the same way, with the package it checks signatures with, which its own
 // lock file holds (`npm ci --ignore-scripts` in verifier/ first); default output .cache/verifier/verifier.mjs.
+// `npm run -s verifier:isolation:bundle -- [<out.mjs>]` (`--verifier-isolation`) bundles the other side of the isolation
+// test (verifier/isolation.ts), which is no part of an installation; default output
+// .cache/verifier-isolation/verifier-isolation.mjs.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -28,6 +31,7 @@ const OTHERS = {
   '--rebuild': ['ledger-rebuild', 'ledger/rebuild.ts'],
   '--cwd-helper': ['ledger-cwd-helper', 'ledger/cwd-helper/main.ts'],
   '--verifier': ['verifier', 'verifier/main.ts'],
+  '--verifier-isolation': ['verifier-isolation', 'verifier/isolation.ts'],
 };
 const [name, source] = Object.hasOwn(OTHERS, args[0]) ? OTHERS[args.shift()] : ['ledger-agent', 'ledger/agent/main.ts'];
 const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));

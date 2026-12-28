@@ -3,6 +3,8 @@
 // the time is given. The words are those of the overview (./board.ts, ./github.ts), and what no source gives is left out.
 
 import type { ChangeEvent, EntityId, ProjectId, Time } from '../../shared/model.ts';
+import type { Command } from '../../shared/command/command.ts';
+import { actionText, type Action } from '../../shared/ledger/advance.ts';
 import { keyText } from '../../shared/ledger/next.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
@@ -13,7 +15,7 @@ import { ciOf, githubOf, projectOfPull, repoKey, repoName, type GithubTopic, typ
 import { eventsOf, type BoardLive } from './steps.ts';
 
 /** What the bundle has no event for: these come from the live channel alone. */
-export type HappeningKind = 'batch-open' | 'batch-phase' | 'task-halt' | 'task-wait' | 'claim-reject' | 'ci' | 'pr-ended';
+export type HappeningKind = 'batch-open' | 'batch-phase' | 'task-halt' | 'task-wait' | 'claim-reject' | 'owner-command' | 'ci' | 'pr-ended';
 
 export interface HappeningMark {
   /** Its event of the ledger. */
@@ -65,7 +67,8 @@ const timeless = ({ ended, pulls, mains }: GithubTopic): boolean => {
 
 // --- the ledger ---------------------------------------------------------------------------------
 
-type Said = Pick<Happening, 'kind' | 'from' | 'to' | 'marks'> & { text: string };
+/** `about`: the entity it is of, where that is not the event's subject. */
+type Said = Pick<Happening, 'kind' | 'from' | 'to' | 'marks'> & { text: string; about?: EntityId };
 
 /** The subjects the bundle's timeline has already, by what happened to each. */
 const known = new WeakMap<object, Set<string>>();
@@ -88,18 +91,19 @@ function ofLedger(bundle: readonly ChangeEvent[], { recent }: BoardLive): Happen
   // What an event corrects no longer holds: the later one says it anew.
   const corrected = new Set(eventsOf(recent).map(e => e.corrects));
   const batches = new Map<string, Happening>();
+  const commands = new Map(eventsOf(recent).flatMap(e => (e.type === 'owner.command' && e.payload.command ? [[e.subject, e.payload.command as Command]] : [])));
   const out: Happening[] = [];
   for (const e of eventsOf(recent)) {
-    const said = saidOf(e);
+    const said = e.type === 'owner.command' ? ofOwner(e, commands) : saidOf(e);
     if (!said || corrected.has(e.seq) || typeof e.at !== 'string' || has.has(`${e.subject} ${what(said)}`)) continue;
-    const { text: says, ...rest } = said;
+    const { text: says, about = e.subject, ...rest } = said;
     const text = e.corrects ? `（更正）${says}` : says;
     const step = { seq: e.seq, t: e.at, text };
     const batch = e.type === 'batch.phase' ? `${e.subject} ${e.payload.batch}` : '';
     const row = batches.get(batch);
     // The phases of a batch are one row, at the last of them. Its id stays, so that it stays open while it goes on.
-    if (row) Object.assign(row, { ...timed(e.at), title: titled(e.subject, text), live: { seq: e.seq, steps: [step, ...row.live.steps!] } });
-    else out.push({ ...rest, ...timed(e.at), id: `ledger:${batch || e.seq}`, commit: '', project: e.project, entity: e.subject, title: titled(e.subject, text), live: { seq: e.seq, ...(batch ? { steps: [step] } : {}) } });
+    if (row) Object.assign(row, { ...timed(e.at), title: titled(about, text), live: { seq: e.seq, steps: [step, ...row.live.steps!] } });
+    else out.push({ ...rest, ...timed(e.at), id: `ledger:${batch || e.seq}`, commit: '', project: e.project, entity: about, title: titled(about, text), live: { seq: e.seq, ...(batch ? { steps: [step] } : {}) } });
     if (batch && !row) batches.set(batch, out.at(-1)!);
   }
   return out;
@@ -112,6 +116,20 @@ const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v 
 /** `：…`, where there is something to say. */
 const more = (v: unknown): string => (str(v) ? `：${v as string}` : '');
 const EDGE: Readonly<Record<string, string>> = { out: '（已派出）', back: '（已交回）' };
+
+/**
+ * What an `owner.command` says, of the task or the stage the command is about: an advance he signed, that he took one back, or
+ * that one is void, which nobody signed. A command from before the last events is known by its number alone. Of the board's part,
+ * which has neither the command nor that it is void, nothing is said.
+ */
+function ofOwner({ subject, payload: p }: LedgerEvent, commands: ReadonlyMap<string, Command>): Said | undefined {
+  if (!p.command && !p.void) return undefined;
+  const own = p.command as Command | undefined, of = own?.kind === 'withdraw' ? own.target.command! : subject, c = commands.get(of);
+  const about = c?.target.task ?? c?.target.stage?.replace('/', '@') ?? of;
+  const which = c ? actionText({ action: c.body.action as Action, step: { kind: 'none', batch: c.body.batch as number | undefined } }) : '一条推进';
+  const text = own === undefined ? `签它的通行密钥吊销了，这条推进自动作废：${which}` : own.kind === 'withdraw' ? `负责人撤销了命令：${which}` : `负责人签了命令：${which}`;
+  return { kind: 'owner-command', text, about };
+}
 
 /** What an event says; undefined for those the timeline does not show. */
 function saidOf({ type, payload: p }: LedgerEvent): Said | undefined {

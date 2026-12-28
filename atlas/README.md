@@ -1350,6 +1350,13 @@ as the item on `ci-extract --rev <rev>` of the gate on bare references (above) s
     (`shared/ledger/kinds.ts`), which `sharedInGit` (`shared/ledger/spec.ts`) reads for this step, the
     lease's guard, the importer's floor of ADR and the writing tool's check of a record's numbers; a
     project that joined later does not count (OD-D661).
+  - Answers and signed commands (`answers`, `commands` of a record's head; koine's `metadata.md`,
+    回答与命令的引用): those the change adds to a record of any project, whatever its row reads, or all the
+    commands of a record whose `task` it changes. A command has to be an advance the ledger holds, neither
+    withdrawn nor void, of the record's task or, without one, of its project (`ledger-ref-command`). An
+    answer of krepi, kyto or krino with a moment has to be a signed one that the ledger holds
+    (`ledger-ref-answer`); of the other projects one that the ledger does not hold is taken for transcribed.
+    Each event's signature is verified (`ledger-ref-signature`). The shape is the record gate's to judge.
   - Pointer pages: the current stage status page of such a project (the stage of its row at the
     first parent; krepi's milestone pages too) must read the same at `<rev>` outside the exception
     sections of 指向页 (`pointerExceptions`: `## 版本检查点` for every project `POINTER_EXCEPTIONS` does
@@ -2546,28 +2553,44 @@ are in [deploy/README.md](deploy/README.md#tests).
   DD-460). An event that was posted then may be stored: it waits as the others do, its outcome says so
   (`queued` with the code `may-be-stored` and why), and it leaves the queue when it is read back, or
   is posted. A body that came whole and is not JSON (a gateway's page) is an error, which the socket
-  answers with `internal`, and nothing is queued. A queued event the mirror holds leaves the queue as
+  answers with `internal`, and nothing is queued; when it answers the reading back of an event that homelab has
+  just stored, that event waits in the queue and is answered as `stored`. An event is in the mirror only once it was read from
+  the ledger, and until then it stays in the queue, whatever homelab says of it (koine/0.4/A02/T00). A
+  queued event the mirror holds leaves the queue as
   soon as the mirror has it, also when the reading stops at a later page, so it is not counted a
   second time in the `expect` of the drafts after it; another event under its id waits on, for the
   server's 409 (DD-462). In a session's `submit`, a draft stored
-  whose reading back fails (homelab not answering after the store) is kept in the mirror from the
-  server's answer, when it is the event after the mirror's head and its hash, with that head as its
-  prev, is the one the server answered: the drafts after it are prepared on it, and posted or queued
-  as ever (DD-413). When the mirror lacks an event before it, it is not kept, and the drafts after it
+  whose reading back fails (homelab not answering after the store) waits in the queue with the seq
+  homelab gave it, and `waiting` does not count it: when that is the seq after the mirror's head and the events that wait
+  before it, the drafts after it are prepared on it, and posted or queued
+  as ever (DD-413). When it is another, the mirror lacks an event before it, and the drafts after it
   are not prepared: they are answered `skipped` with `not-read-back`, for the session to send again.
   So no draft is prepared on a mirror that lacks one stored before it in the same submit, to be
   queued with a stale `expect` and refused and dropped when posted. The other ways a session's events
-  are written keep one the same way (DD-431): the queue posted later (an internal writer's queued event
+  are written do the same (DD-431): the queue posted later (an internal writer's queued event
   too), the drafts declared outside a worktree, signed in turn, and the lease `take` needs, whose
-  numbers are then handed out at once. Where one cannot be kept, the posting and the signing stop there,
-  the rest waiting in the queue as they are, and `take` answers `not-read-back`, not `lease-exhausted`:
-  the number is taken again when homelab answers. A mirror whose head is below the highest one the
-  server answered a post with is known to lack an event (as after an internal write that ended with
-  `busy`, below): a request then reads the ledger first, and while homelab does not answer nothing is
+  numbers are then handed out at once. The posting stops at the first event that is not read back, the
+  rest waiting in the queue as they are; and while the mirror is known to lack an event, `take` answers
+  `not-read-back`, not `lease-exhausted`: the number is taken again when homelab answers. A mirror is known to lack
+  one while the queue has an event that homelab stored further on: a request then reads the ledger
+  first, and while homelab does not answer nothing is
   prepared on it, neither a session's drafts (each answered `skipped` with `not-read-back`), nor a
   declared draft, nor a lease; numbers already leased are still handed out, and a preview is judged on
-  the mirror as it is. That head is kept in memory: an agent restarted while homelab does not answer
-  does not know that its mirror lacks an event. Outside a worktree, events of no
+  the mirror as it is. The queue is on the disk, so an agent restarted meanwhile knows it too.
+  When homelab says that it stored an event and, read at once, does not give it, or answers with a hash that
+  is not the event's, that is no answer: the event waits, is posted again, and an `ALARM` is written to
+  the agent's log, once, and is in every `status` (`altered`).
+  What is read back has to be where it was signed for: `expect` is the last seq of the event's subject in its
+  group as the agent knew it (`groupOfEvent`, so a trial's events are counted apart), and homelab is to take no other. One
+  that stands elsewhere was put there out of its order, or behind an event that was kept back, such as a question's correction
+  before the answer to its first form. The agent's mirror ends before it, as it does where `seq`, `prev` or `hash` do not go on, and
+  the export (`verifyRun`) and the periodic review check the same. That is an `ALARM` too, and until the agent is started again
+  on a ledger that is right it writes nothing: a session's drafts are `skipped` with `not-read-back` and the
+  name of that event, a lease is refused with the same, and the writers below and the verifier are answered `busy`
+  ([what to do then](deploy/README.md#an-event-that-is-not-where-it-was-signed-for)).
+  So the spec's `mainEvents`, which has some events act on main whatever their mode, is changed only after all stored
+  events were read with the new one: an event that is then counted in another group reads as one out of its place.
+  Outside a worktree, events of no
   task wait unsigned under the project they declare, until a request from that project's worktree.
   Such a draft whose id the ledger holds with the same type, subject and payload was sent before and
   leaves the queue; when its `note`, `corrects`, project or mode (the one it would be signed in now)
@@ -2724,7 +2747,8 @@ per kind a session writes, named after the kind (`batch.open`, `batch.phase`, `t
 argument (a project's own key by default where the subject may be a project), the payload's fields
 are flags named after them (`--asked-by`), as main's ledger spec gives the form: a list of shapes
 takes commas or the flag again, a list of text the flag once per item, `--agents` is
-`<writers>+<reviewers>+<verifiers>` or a total, a field that is one value or a list (`finding.transfer`'s
+`<writers>+<reviewers>+<verifiers>` or a total, `--tiers` the same with 轻, 中 or 强 and `-` for a role without an
+agent, or whose tier is not known, a field that is one value or a list (`finding.transfer`'s
 `to` and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`), an answer file's SHA-256 is computed from its bytes,
 and `slots.set`'s `stage` defaults to the project's row (DD-233), which the output then says: to keep N for
 another stage, one the table does not name yet, give `--stage`. The preview's line of an event whose payload
@@ -3036,7 +3060,7 @@ session, and says nothing of the write that answer is about.
       not merged (ADR-0083 decision 4), and only batch 1 while no batch was opened; the batch number and
       the active slot are judged as for any task (Guards and the ledger agent, above).
   - Known limits. The claims of a record go in one `submit`: when the agent's reading back after storing
-    one fails, it keeps that one in its mirror from the server's answer and prepares the next on it
+    one fails, that one waits in the agent's queue with its seq, and the next is prepared on it
     (Guards and the ledger agent; DD-413), or, when its mirror lacks an event before it, sends none of
     the claims after it (`skipped`, `not-read-back`), which the record then has not handed; nor any of
     them when its mirror lacked a stored event before the submit and homelab does not answer (DD-431). A
@@ -3250,7 +3274,8 @@ The agent exports the ledger to koine's `ledger` branch (koine's `metadata.md`, 
   branch holds when it moved (`branch.ts`: each line of `events/*.jsonl`
   must be the JCS text of the next event of the chain, and `HEAD.json` must name the last), compares
   the branch's head with the agent's mirror, reads the events after it from the server up to the
-  mirror's head (each must be the event the agent stored), checks the chain and the signatures, and
+  mirror's head (each must be the event the agent stored), checks the chain, the signatures and that each is where it was
+  signed for (its `expect`; Guards and the ledger agent), and
   writes the events that pass in one commit: their JCS lines appended to `events/<date>.jsonl`, the
   later of the export's UTC date and the last file's (so a clock set back never makes a name that
   sorts first; the files in name order and their lines are the events in seq order, and a branch
@@ -3959,7 +3984,8 @@ koine/0.3/A05/T02 D1 and D2), in `ledger/import/`:
   result from the projection; the slots from the
   projection; each section's intro as imported, between its heading and its table, DD-241), its
   first line saying 由台账生成，非权威 and that the page in git is authoritative before the cutover and after a rollback, its links
-  relative to `snapshot/<project>-<stage>/status.md`; the export's `render`
+  relative to `snapshot/<project>-<stage>/status.md`; an answer the owner signed is written as plain text,
+  for no session has checked it (`plainText` of `ledger/cells.ts`); the export's `render`
   (`exportRenderer`, built in the agent's export view with its `recordedIn`). Once the project is
   switched (its cutover in main reads `cutover`), the findings and the decisions come from the
   projection (DD-240): an imported finding keeps its cells but those the ledger holds otherwise
@@ -4155,7 +4181,7 @@ clone): their names and the commits they name. `review.ts`:
 
 1. Chain and signatures: the branch loads as the export loads it (`ledger/export/branch.ts`), then
    every event from seq 1 is verified as the export verifies it (`ledger/export/verify.ts`): the
-   chain, and the signature with the key of main's `atlas/ledger/keys/` whose range holds its seq, so
+   chain, its `expect`, and the signature with the key of main's `atlas/ledger/keys/` whose range holds its seq, so
    after a change of key the old events are verified with the old key. A branch that does not load, or
    with a file git does not read (the error names the path and the blob; koine/0.3/A05/T09 D2), is
    `ledger-review-branch`; the first event that fails, `ledger-review-chain` or
@@ -5095,10 +5121,10 @@ the agent reads the merged rollback within a second, the voids reach main's T58)
 ## The owner's commands
 
 The owner signs a command on the site with a passkey, and a process on the Mac checks it (ADR-0072
-decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00). In between the site's server keeps
-it ([deploy/README.md](deploy/README.md#the-owners-commands)). Here now: the format, the page, the way to
-the Mac, the judgement and the registering of passkeys. The ledger's events come with the task's next
-batch, and until then no verifier runs, so the page says that nothing can be signed.
+decisions 8 to 14, ADR-0076 decisions 18 and 22; koine/0.4/A02/T00) and has it written to the ledger. In between
+the site's server keeps it ([deploy/README.md](deploy/README.md#the-owners-commands)). What the events are is in
+koine's `metadata.md` (事件). None of it runs before item 27 of the [deployment items](deploy/README.md#deployment-items)
+is done: until then the page says that nothing can be signed.
 
 `shared/command/` is what the browser, the verifier, the gate on records and the writing tool share; it
 imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
@@ -5153,12 +5179,14 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
 
 `@simplewebauthn/browser` (exact) is loaded with this page only.
 
-`npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`verifier/bench.ts`, after
+`npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
-签名并发送 to its result on the page: the server with the built site and a new ledger, the verifier with a stand-in
-for its side of the ledger, and headless Chromium with a virtual authenticator, so without the seconds a person takes to confirm.
+签名并发送 to its result on the page: the server with the built site and a new ledger, a ledger agent, the verifier that writes
+through it, and headless Chromium with a virtual authenticator, so without the seconds a person takes to confirm. With
+`--sessions` a session writes that many events a minute meanwhile.
 40 commands by default, every 10th after a pause longer than the verifier's request is held for. It prints p50, p95 and
-the maximum (also `<dir>/commands-bench.json`, with every command), and fails when p95 is over 10 seconds.
+the maximum (also `<dir>/commands-bench.json`, with every command), and fails when p95 is over 10 seconds or one of the
+commands is not in the ledger.
 
 `verifier/` is a program of its own, with its own `package.json` and lock file (`@simplewebauthn/server`,
 exact) and its own type check and tests; neither `npm run typecheck` nor `npm test` of `atlas/` reads it.
@@ -5168,30 +5196,52 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | enrol <label> | revoke <key> | resume-clock
+node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
   (`tick`), and gives the results the site has not taken (`reports`, `delivered`). The questions and the
-  writing are an interface (`Ledger`). Its head comment has the order of the checks and what a repeated
-  command is.
+  writing are an interface (`Ledger`). Its head comment has the order of the checks, what a repeated
+  command is, and why it asks what the ledger holds before anything becomes of a command. It asks for all of the owner's
+  commands at once and goes by the answer (`follow`): one of which the ledger says something else than is noted here becomes
+  what it is there, with a line in the audit and one in the log. Two things stop it instead (`files-old`, below). Of the three ways
+  for a write to fail only one is final: the guards refuse it. When homelab does not answer, or events still wait in the agent,
+  nothing more is asked in that round. When homelab refuses the event (`server-…`), that command waits, with a line in the log,
+  the others go on, and what the ledger holds is asked again before it is written again.
+- A passkey is revoked: what it signed and was not carried out is void, in the ledger too. The guards refuse that (`command-done`) of an
+  advance whose step was done, by whatever command: its start in force or claimed, its batch or a later one opened, its stop
+  written and the task not gone on since, its close in force or claimed. It is `handed` here then. Of a gate, a plan
+  change, a notice, an unblocking, or a stop of a task that is not stopped, the ledger shows nothing (`command-unsure`), and in a project that was rolled back nothing is written
+  (`not-in-ledger`): then the advance is void on this Mac alone (`key-revoked-here`), and the page and `status` say so. Two things are not
+  looked at again: an advance that is `handed` since its start or close was claimed stays so, and stands in the ledger, when the
+  claim is rejected later; and an answer that homelab refused, and kept, counts when homelab gives it after all, though the page said that it
+  was void with its passkey.
+- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers four things and nothing else
+  (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance is
+  void, and which of the owner's commands the ledger holds, all of them. Each is looked at with the event that it was used, taken
+  back or void by, and both have to bear the agent's signature: else the answer is `altered`, which says nothing of any command, so
+  the commands wait and the verifier does not stop. The agent makes the event itself, from the command
+  (`../shared/ledger/owner.ts`), and the guards make it once more and compare. `config.ts` names the socket in `ledger`; without
+  it, and until it was there once, all is a trial: what is signed is `tried`, and is void once the ledger can be written to.
 - `loop.ts` fetches commands from the site (`fetchCommands`): one long poll after another, which says what
   became of the last ones and is held for 25 seconds. After a failure it waits, up to 30 seconds, and goes
-  on. Its head comment has what it does not trust the server with. No command of `main.ts` starts it yet.
+  on. Its head comment has what it does not trust the server with. `start` (`main.ts`) runs it, under launchd, until it is told
+  to stop.
 - `assertion.ts` checks a passkey's answer: every item by our own code, with our own reasons, and the
   whole again by the package.
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
   holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
-  (`Halt`): `write-failed`, `files-damaged`, `files-missing` until a person has looked and started it
-  again; `clock` until the clock is right again.
-- `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the four local
+  (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
+  not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `clock` until the
+  clock is right again.
+- `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart.
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
   counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
   more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
-  loop `server` (the address of the site's upload port) and `tokenFile` (the commands' token, 0600).
+  loop `server` (the address of the site's upload port), `tokenFile` (the commands' token, 0600) and `ledger` (above).
 
 `enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
 in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
@@ -5207,6 +5257,16 @@ that runs as the owner and can type for him or change how his shell starts (tmux
 permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
 `keys` lists what is registered, and `revoke` takes it back.
 
+How it is installed, and how it is shown that no other user's program can change its files, is in
+[deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a
+part of that test alone: it plays the owner and the site to a verifier that runs, so that there is something in its files.
+
+`status` shows how things stand before writing to the ledger is allowed: the passkeys with their fingerprints, and each command
+signed so far with what became of it. It writes nothing, so the verifier may be running. Its exit status: 0, a passkey is in use, at least one
+command is a trial or taken back, none is anything else but refused or void with its passkey, and nothing was ever written to the ledger; 3, no
+passkey is in use; 4, nothing was signed yet, or all of it was refused or void; 5, anything else, such as a command that has another result, or writing allowed before;
+1, it could not be read; 2, usage. `--json` gives one object with the same (`stands`: `ready`, `no-passkey`, `no-trial`, `other`), without the labels the owner gave his passkeys.
+
 `resume-clock` is for one case: the Mac's clock once stood in the future, the audit log has that moment,
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is
 a line of the audit log, and the clock is measured from there. Compare the clock with another one first:
@@ -5217,7 +5277,9 @@ and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) an
 (`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
 a passkey that existed only in the run that wrote it. The page's tests are `tests/site/commands.test.ts` (what can be
 signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the page at both sizes, signing for real);
-`verifier/tests/loop.test.ts` runs the loop against the server itself, `deploy/tests/test_commands.py` the server alone. The
+`verifier/tests/loop.test.ts` runs the loop against the server itself, in one case with the page's own code and the ledger agent
+too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/ledger/owner-socket.test.ts` that agent and
+`tests/ledger/owner-events.test.ts` the guards alone, `deploy/tests/test_commands.py` the server alone. The
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 
 ## Deployment

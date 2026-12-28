@@ -1,9 +1,10 @@
 // A verifier with everything around it given by the test: its state in a directory of its own, a clock the case
 // sets, a ledger that is an object, and commands signed by a software passkey.
 
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { HeldCommand } from '../../ledger/agent/agent.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify, questionDigest } from '../../shared/command/digest.ts';
 import type { Config } from '../config.ts';
@@ -28,21 +29,39 @@ export const TASK = 'koine/0.4/A02/T00';
 export class FakeLedger implements Ledger {
   readonly questions = new Map<string, AskedQuestion>();
   readonly written: Parameters<Ledger['write']>[0][] = [];
+  /** What became of a command after it was written, by its number. */
+  readonly became = new Map<string, HeldCommand['state']>();
   down = false;
+  /** Why the guards refuse every event, and why they refuse that one is void. */
   refuses?: string;
+  keepsAll?: string;
 
+  async held(): Promise<HeldCommand[]> {
+    if (this.down) throw new Unavailable();
+    return this.written.map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands' }));
+  }
   async question(decision: string): Promise<AskedQuestion | undefined> {
     if (this.down) throw new Unavailable();
     return this.questions.get(decision);
+  }
+  async void({ number }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | string | undefined> {
+    const one = async () => (await this.held()).find(h => h.number === number), h = await one();
+    if (h?.state === 'stands' && this.keepsAll) return this.keepsAll;
+    if (h?.state === 'stands' && this.written.find(e => e.number === number)!.command.kind === 'advance') this.became.set(number, 'voided');
+    return one();
   }
   async write(e: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
     if (this.down) throw new Unavailable();
     if (this.refuses) return this.refuses;
     this.written.push(e);
+    if (e.command.kind === 'withdraw') this.became.set(e.command.target.command!, 'withdrawn');
     if (e.command.kind === 'answer') this.questions.get(e.command.target.decision!)!.answeredBy = e.number;
     return undefined;
   }
 }
+
+/** As if commands had long been written to the ledger, so that none is refused as a trial's. */
+export const writesLong = (dir: string): void => appendFileSync(path.join(dir, 'nonces.jsonl'), '{"at":"2026-01-01T00:00:00.000Z","writes":true}\n');
 
 /** Of all commands, so that those of two rigs that go to one server differ. */
 let nonces = 0;
@@ -51,14 +70,21 @@ export class Rig {
   readonly dir = tempDir();
   readonly config: Config = { state: this.dir, rpId: RP, origins: [LAB, PUBLIC], enrolOrigin: LAB };
   readonly ledger = new FakeLedger();
+  /** The ledger the verifier writes to, where it is not that one. */
+  real?: Ledger;
+  /** Whether the verifier's config names a ledger. */
+  writes = true;
   readonly passkey = new Passkey();
   now = Date.parse(AT) + 2000;
   append?: Append;
   verifier!: Verifier;
+  readonly log: string[] = [];
 
-  constructor(keys: (p: Passkey) => Key[] = p => [p.key()]) {
+  constructor(keys: (p: Passkey) => Key[] = p => [p.key()], trial = false) {
     const k = keys(this.passkey);
     createLogs(this.dir);
+    if (trial) this.writes = false;
+    else if (k.length > 0) writesLong(this.dir);
     if (k.length > 0) saveKeys(this.dir, k);
     this.start();
   }
@@ -66,7 +92,7 @@ export class Rig {
   /** Start the verifier (again, as a new process would: from its files alone). */
   start(): Verifier {
     this.verifier?.close();
-    return (this.verifier = new Verifier({ config: this.config, ledger: this.ledger, now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)) }));
+    return (this.verifier = new Verifier({ config: this.config, ...(this.writes ? { ledger: this.real ?? this.ledger } : {}), now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)), log: l => void this.log.push(l) }));
   }
 
   async command(over: Partial<Command> = {}): Promise<Command> {

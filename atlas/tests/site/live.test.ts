@@ -650,7 +650,7 @@ describe('the background', () => {
     expect(p.live.get().phase).toBe('live');
     await p.front(true);
     expect(requests(p, 3)).toBe('?after=40&mark=m.1');
-    await p.last().answer(more(40, 76));
+    await p.last().answer(more(40, events.length));
     expect(jcs(p.live.get().projection)).toBe(sample.final);
   });
 
@@ -772,11 +772,11 @@ describe('a load from the top again', () => {
 
   it('when the server says so', async () => {
     const p = await again({ build: 'one', reload: true });
-    await p.last().answer(top(76, { mark: 'n.1' }));
+    await p.last().answer(top(events.length, { mark: 'n.1' }));
     expect(p.fresh()).toHaveLength(1);
-    expect(p.live.get()).toMatchObject({ phase: 'live', seq: 76, stale: false });
+    expect(p.live.get()).toMatchObject({ phase: 'live', seq: events.length, stale: false });
     expect(jcs(p.live.get().projection)).toBe(sample.final);
-    expect(requests(p, 5)).toBe('?after=76&mark=n.1');
+    expect(requests(p, 5)).toBe(`?after=${events.length}&mark=n.1`);
   });
 
   it('when the events do not continue what is held: another seq, another prev, one missing in the middle', async () => {

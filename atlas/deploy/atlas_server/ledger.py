@@ -447,6 +447,28 @@ def _drop_shadow(spec, p, project):
             s["acks"][k] = left
         else:
             del s["acks"][k]
+    for k, c in list(s.get("commands", {}).items()):
+        if c["project"] == project:
+            del s["commands"][k]
+
+
+def _owner_command(g, ev):
+    """A signed command, an answer too, or that one is void: what became of it and of the one it takes back
+    (projection.ts's ownerCommand). The group has no `commands` before the first."""
+    commands = g.setdefault("commands", {})
+    c = ev["payload"].get("command")
+    if not isinstance(c, dict):
+        if ev["subject"] in commands:
+            commands[ev["subject"]].update(state="voided", by=ev["seq"])
+        return
+    number = _str_or(ev.get("id"))
+    was = commands.get(number, {"state": "stands", "by": None})
+    commands[number] = {"kind": _str_or(c.get("kind")), "project": ev["project"], "digest": _str_or(ev["payload"].get("digest")),
+                        "state": was["state"], "by": was["by"], "seq": ev["seq"]}
+    target = c["target"].get("command") if c.get("kind") == "withdraw" and isinstance(c.get("target"), dict) else None
+    if isinstance(target, str):
+        commands.setdefault(target, {"kind": None, "project": ev["project"], "digest": _str_or(c.get("object")), "seq": None}).update(
+            state="withdrawn", by=ev["seq"])
 
 
 def _mark(t, verb, crit):
@@ -679,6 +701,8 @@ def apply_event(spec, p, ev):
     typ = ev["type"]
     if typ == "batch.open":
         t.update(batch=pl["batch"], phase="opened", round=None)
+        if isinstance(pl.get("command"), str) and pl["command"] in g.get("commands", {}):
+            g["commands"][pl["command"]].update(state="used", by=ev["seq"])
     elif typ == "batch.phase":
         t.update(batch=pl["batch"], phase=pl["phase"])
         if _is_int(pl.get("round")):
@@ -706,6 +730,12 @@ def apply_event(spec, p, ev):
         d = g["decisions"].setdefault(ev["subject"], {"state": "open", "tasks": [], "criteria": [], "file": None,
                                                       "sha256": None, "seq": ev["seq"]})
         d.update(state="answered", file=_str_or_none(pl.get("file")), sha256=_str_or_none(pl.get("sha256")), seq=ev["seq"])
+        d.pop("signed", None)
+        if isinstance(pl.get("command"), dict):  # signed on the site: the answer's number in place of a file (projection.ts)
+            d["signed"] = _str_or(pl.get("number"))
+            _owner_command(g, ev)
+    elif typ == "owner.command":
+        _owner_command(g, ev)
     elif typ in ("id.lease", "id.return", "id.void"):
         spec.learn_prefix(ev["subject"], ev["project"])
         lease = _lease(g, ev["subject"])

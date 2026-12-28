@@ -3,20 +3,27 @@
 // state another process holds. And in a terminal (terminal.ts): what a paste can do there, and what is left behind.
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fingerprint } from '../../shared/command/digest.ts';
+import type { Config } from '../config.ts';
 import { Passkey } from './passkey.ts';
 import { removeDirs, Rig, tempDir } from './rig.ts';
 
 const BUNDLER = fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url));
-let source: string;
+let source: string, isolation: string;
 beforeAll(() => {
-  const out = path.join(tempDir(), 'verifier.mjs');
-  execFileSync(process.execPath, [BUNDLER, '--verifier', out]);
-  source = readFileSync(out, 'utf8');
+  const bundled = (which: string) => {
+    const out = path.join(tempDir(), 'out.mjs');
+    execFileSync(process.execPath, [BUNDLER, which, out]);
+    return readFileSync(out, 'utf8');
+  };
+  source = bundled('--verifier');
+  isolation = bundled('--verifier-isolation');
 });
 
 const children: ChildProcessWithoutNullStreams[] = [];
@@ -26,10 +33,10 @@ afterEach(() => {
 });
 
 /** The bundle alone in a directory, and a config beside it for `state`. */
-function installed(state: string) {
+function installed(state: string, more: Partial<Config> = {}) {
   const dir = tempDir();
   writeFileSync(path.join(dir, 'verifier.mjs'), source);
-  writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ state }));
+  writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ state, ...more }));
   return dir;
 }
 
@@ -101,6 +108,41 @@ describe('the verifier\'s bundle', () => {
     r.start();
     expect(r.verifier.halt).toMatchObject({ code: 'clock' });
     r.verifier.close();
+  });
+
+  it('started, fetches with the token of its config, judges what it is given, and ends when it is told to', async () => {
+    const state = tempDir(), tokenFile = path.join(tempDir(), 'token');
+    writeFileSync(tokenFile, 'a'.repeat(64), { mode: 0o600 });
+    const probe = createServer().listen(0, '127.0.0.1');
+    await once(probe, 'listening');
+    const { port } = probe.address() as AddressInfo;
+    probe.close();
+    const dir = installed(state, { server: `http://127.0.0.1:${port}`, tokenFile });
+    const v = start(dir, 'start');
+    await v.until(/ started, and writes nothing to the ledger: what is signed is only tried\n/);
+    // The other side of the isolation test, as deploy/verifier/isolation-setup.sh runs it.
+    writeFileSync(path.join(dir, 'verifier-isolation.mjs'), isolation);
+    expect(await watch(spawn(process.execPath, ['verifier-isolation.mjs', 'verifier.mjs', 'config.json'], { cwd: dir })).ended)
+      .toMatchObject({ code: 0, text: expect.stringMatching(/^registered k1, and signed cmd-\S+: tried\n$/) });
+    const files = () => ['keys.json', 'nonces.jsonl', 'audit.jsonl'].map(f => readFileSync(path.join(state, f), 'utf8'));
+    const held = files();
+    expect(held[1]).toMatch(/"command":.*"status":"waiting".*\n.*"status":"tried"\}\n.*"delivered":true\}\n$/);
+    // While it runs, what a session reads before writing is allowed.
+    const { code, text } = await start(dir, 'status', '--json').ended;
+    expect([code, JSON.parse(text)]).toMatchObject([0, { stands: 'ready', signed: 1, withdrawn: 0, commands: [{ status: 'tried' }] }]);
+    v.child.kill('SIGTERM');
+    expect(await v.ended).toMatchObject({ code: 0 });
+    expect(files()).toEqual(held);
+    // What install.sh reads of how it runs: writing was allowed once and is not now; and no command is taken.
+    for (const [line, says] of [
+      ['{"at":"2027-01-01T00:00:00.000Z","writes":true}', / started, and writes nothing to the ledger: what is signed waits\n/], ['x', / started, and takes no command \(files-damaged\): nonces\.jsonl, line \d+: /],
+    ] as const) {
+      appendFileSync(path.join(state, 'nonces.jsonl'), `${line}\n`);
+      const again = start(dir, 'start');
+      await again.until(says);
+      again.child.kill('SIGTERM');
+      await again.ended;
+    }
   });
 
   it('does not run on a config others may write, nor in a state directory others may read', async () => {

@@ -4,8 +4,13 @@
 // none of it. The page itself is in e2e/progress-board.spec.ts.
 
 import { describe, expect, it } from 'vitest';
+import { boardEvent } from '../../ledger/board-view.ts';
+import { commandDigest, commandFor } from '../../ledger/fixtures.ts';
+import type { Command } from '../../shared/command/command.ts';
+import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { ChangeEvent, Core } from '../../shared/model.ts';
+import { board } from '../../src/board/board.ts';
 import type { GithubTopic } from '../../src/board/github.ts';
 import { happenings, type Happening } from '../../src/board/happenings.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
@@ -61,6 +66,33 @@ describe('of the ledger', () => {
     const seqs = new Set(ofLedger().map(e => e.live.seq));
     const left = live().recent!.events.filter(e => !seqs.has(e.seq)).map(e => `${e.type} ${e.payload.claim ?? ''}`.trim());
     expect([...new Set(left)].sort()).toEqual(['claim.confirm checked', 'claim.propose start', 'slots.set']);
+  });
+
+  it('the owner\'s commands, at the task or the stage they are about: signed, taken back, and void by itself, which is not said to be his doing (koine/0.4/A02/T00)', () => {
+    const basis = { seq: 1, commit: 'c'.repeat(40) }, crew = { agents: { writers: 1, reviewers: 1, verifiers: 0 }, tiers: { writers: '强', reviewers: '强' } };
+    const signed = (e: OwnerEvent): EventDraft => ({ ...event(e.type, e.subject, e.payload), ...e, source: 'signed' });
+    const command = (c: Command) => signed(ownerEvent(c, { digest: commandDigest(c), key: 'k1' }));
+    const open = commandFor('advance', { task: `${A}/T02` }, { action: 'open-batch', batch: 2, ...crew, basis }, SHA256), gate = commandFor('advance', { stage: 'krepi/0.1' }, { action: 'gate', basis }, SHA256);
+    const back = commandFor('withdraw', { command: command(open).subject }, {}, commandDigest(open), '2026-12-05T05:00:00Z'), old = 'cmd-20261201T000000Z-0a1b2c3d';
+    const none = (number: string) => signed(voidEvent({ number, digest: SHA256, key: 'k1', project: 'krepi' }));
+    const answer = commandFor('answer', { decision: 'OD-K01' }, { chosen: ['一个'] }, SHA256);
+    const more = [command(open), command(back), command(gate), none(command(gate).subject), none(old), signed(ownerEvent(answer, { digest: commandDigest(answer), key: 'k1', project: 'krepi' }))];
+    expect(live({}, more).recent!.events.flatMap(e => validateEvent(spec, e, true) ?? [])).toEqual([]);
+    const said = rows(ofLedger(more)).slice(-6);
+    expect(said).toEqual([
+      ['owner-command', `${A}/T02`, '负责人签了命令：开第 2 批'], ['owner-command', `${A}/T02`, '负责人撤销了命令：开第 2 批'], ['owner-command', 'krepi@0.1', '负责人签了命令：核对阶段门'],
+      ['owner-command', 'krepi@0.1', '签它的通行密钥吊销了，这条推进自动作废：核对阶段门'], ['owner-command', old, '签它的通行密钥吊销了，这条推进自动作废：一条推进'],
+      ['od-removed', 'OD-K01', '已回答：一个'],
+    ]);
+    // Cut to the board's part, which says neither what was signed nor that it is void, it is not taken for either.
+    const l = live({ topics: {} }, more), cut = at({ ...l, recent: { ...l.recent!, events: l.recent!.events.map(boardEvent) } }).events;
+    expect(cut.filter(e => e.kind === 'owner-command')).toEqual([]);
+  });
+
+  it('an event of a kind and a source that the page does not know, as an older page meets those of a newer ledger, changes nothing on it (case 51)', () => {
+    const l = live(), known = at(l).events, shown = board(atlas, l);
+    const future = live({}, [event('owner.future', 'fut-1', { command: { kind: 'x' } }), { ...event('batch.open', `${A}/T02`, { batch: 9, criteria: [], later: 1 }), mode: 'shadow', source: 'future' }]);
+    expect([board(atlas, future), at(future).events.slice(0, known.length)]).toEqual([shown, known]);
   });
 
   it('each names its event, at the time and the day of it, and a start and a close are marked as the bundle marks them', () => {

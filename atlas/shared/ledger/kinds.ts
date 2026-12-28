@@ -57,9 +57,13 @@ const en = (...of: string[]): LedgerType => ({ t: 'enum', of });
  */
 export const LIMITS = { eventBytes: 16384, batchEvents: 100, noteChars: 300, depth: 32 } as const;
 
-/** `mode` (三种模式) and `source` (事件的键). */
+/**
+ * `mode` (三种模式) and `source` (事件的键). `signed`: written by the verifier, the only one that hands such an
+ * event to the ledger agent (koine/0.4/A02/T00; guards.ts). It is of a command the owner's passkey signed, but for one: the
+ * event with `void`, of an advance whose passkey was revoked, is signed by no passkey and has no command.
+ */
 export const MODES = ['derived', 'shadow', 'ledger'] as const;
-export const SOURCES = ['session', 'importer', 'reconciler', 'exporter', 'transcribed'] as const;
+export const SOURCES = ['session', 'importer', 'reconciler', 'exporter', 'transcribed', 'signed'] as const;
 
 /** Batch phases (批内阶段), in order. */
 export const PHASES = ['opened', 'implementing', 'review', 'fixing', 'verifying', 'awaiting-owner', 'ready', 'recording'] as const;
@@ -82,6 +86,10 @@ export const WAIT_REASONS: Record<string, { written: boolean; blocked: boolean }
 };
 const WRITTEN_WAITS = Object.keys(WAIT_REASONS).filter(k => WAIT_REASONS[k].written);
 
+/** The roles of a batch's agents (`batch.open`'s `agents` and `tiers`) and the tiers (值类型“档位”), the lowest first. */
+export const ROLES = ['writers', 'reviewers', 'verifiers'] as const;
+export const TIERS = ['轻', '中', '强'] as const;
+
 /** Notice kinds (告知与回执) and claims (宣称与证据键). */
 export const NOTICE_KINDS = ['shared-page', 'pre-merge', 'consult', 'cutover', 'prerequisite', 'criterion'] as const;
 export const CLAIMS = ['start', 'checked', 'unchecked', 'progress', 'close', 'finding', 'merged'] as const;
@@ -103,6 +111,10 @@ export const FIXED_SHAPES: Record<string, string> = {
   location: '^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+:[0-9]+(?:[-–][0-9]+)?$',
   /** A genesis fact other than `id.floor`. */
   fact: '^(?!id\\.floor$)[a-z][a-z0-9._-]*$',
+  /** The number of a signed command, which is the `id` of its event; and the name of a passkey, as the verifier enrolled it (回答与命令的引用). */
+  command: '^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$',
+  passkey: '^k[1-9][0-9]*$',
+  signedAnswer: '^[a-z][a-z0-9-]*-[0-9]{8}T[0-9]{6}Z$',
 };
 
 /**
@@ -172,6 +184,8 @@ export const ANSWER_NUMBERS: Record<string, string> = {
 };
 /** The shape of a project's answer number: ANSWER_NUMBERS', else its key and a UTC time. */
 export const answerNumber = (project: string): string => (Object.hasOwn(ANSWER_NUMBERS, project) ? ANSWER_NUMBERS[project] : `${project}-${UTC_TIME}`);
+/** The shape of the number an answer of the project is cited by: its own, or a signed answer's, which is a UTC time to the second in every project. */
+export const citedAnswer = (project: string): string => `(?:${answerNumber(project)}|${project}-[0-9]{8}T[0-9]{6}Z)`;
 /** Any project's answer number, whatever its key: what the server's form reads (ledger/spec-json.ts serverSpec). */
 export const ANY_ANSWER_NUMBER = `[a-z][a-z0-9-]*-(?:${COUNT}|${UTC_TIME})`;
 /**
@@ -187,6 +201,8 @@ export const MAIN_EVENTS: { type: string; fact?: string }[] = [{ type: 'cutover'
 const answerFile = obj({ decision: [shape('decision'), true], record: [str, true] });
 const answerFileByPath = obj({ file: [str, true], sha256: [shape('sha256'), true], record: [str, true] });
 const range = obj({ from: [pos, true], to: [pos, true] });
+/** What the ledger keeps of a signed command: the whole of it, its SHA-256 and which passkey signed it; never the signature, the key or its id (OD-D701). */
+const signedCommand = { command: [{ t: 'anyobj' }, true], digest: [shape('sha256'), true], key: [shape('passkey'), true] } as Record<string, [LedgerType, boolean]>;
 // The claimed values: the record's keys (ADR-0081); the projection reads only these four, so only
 // they have a form. `criteria_others` lists other tasks' criteria as criterion references, and
 // `criteria_progress` is keyed by the task's own criterion keys or, for another task's count, by
@@ -215,6 +231,9 @@ export const KINDS: Record<string, KindDef> = {
         obj({ writers: [{ t: 'int', min: 0 }, true], reviewers: [{ t: 'int', min: 0 }, true], verifiers: [{ t: 'int', min: 0 }, true] }),
         obj({ total: [pos, true] }),
       ] }, false],
+      // Which tiers were set, by role (ADR-0084 decision 16), and the signed command that opens the batch.
+      tiers: [obj(Object.fromEntries(ROLES.map(r => [r, [en(...TIERS), false]]))), false],
+      command: [shape('command'), false],
     }),
   },
   'batch.phase': {
@@ -245,11 +264,23 @@ export const KINDS: Record<string, KindDef> = {
       tasks: [list(shape('task')), true],
       criteria: [list(shape('criterionRef')), true],
       asked_by: [str, true],
+      // The numbers of the answers of its earlier rounds, where it was asked in several; part of what a signed answer signs.
+      earlier: [list(shape('answer'), 1), false],
     }),
   },
+  // Transcribed from an answer file, or signed on the site: `number` is then the answer's own.
   'decision.answer': {
     subject: ['decision'],
-    payload: obj({ answer: [str, true], answered_by: [str, true], file: [str, true], sha256: [shape('sha256'), true] }),
+    payload: { t: 'oneof', of: [
+      obj({ answer: [str, true], answered_by: [str, true], file: [str, true], sha256: [shape('sha256'), true] }),
+      obj({ answer: [str, true], answered_by: [str, true], number: [shape('signedAnswer'), true], ...signedCommand }),
+    ] },
+  },
+  // The owner's advance or withdrawal, about its own number and not about the task, whose state it does not change; or that
+  // an advance is void because the passkey that signed it was revoked before anything was done on it.
+  'owner.command': {
+    subject: ['command'],
+    payload: { t: 'oneof', of: [obj(signedCommand), obj({ digest: signedCommand.digest, key: signedCommand.key, void: [en('key-revoked'), true] })] },
   },
   'id.lease': { subject: ['prefix'], payload: range },
   'id.return': { subject: ['prefix'], payload: range },

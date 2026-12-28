@@ -262,7 +262,8 @@ describe('the answer numbers (负责人的回答文件; koine/0.3/A05/T10 D3)', 
       const of = (tail: string) => [new RegExp(`^(?:${shape})$`).test(`${k}-${tail}`), basis.test(`${k}-${tail}`)];
       const counted = counts.includes(k);
       expect([k, of('150')]).toEqual([k, [counted, counted]]);
-      for (const time of ['20261204T0915Z', '20261204T091501Z']) expect([k, time, of(time)]).toEqual([k, time, [!counted, !counted]]);
+      // to the second it is also a signed answer's, in every project (koine/0.4/A02/T00)
+      expect([k, of('20261204T0915Z'), of('20261204T091501Z')]).toEqual([k, [!counted, !counted], [!counted, true]]);
       expect([k, of('20261204'), of('20261204T0915Z-2'), of('')]).toEqual([k, [counted, counted], [false, false], [false, false]]);
     }
     expect(basis.test('kamp-1')).toBe(false);

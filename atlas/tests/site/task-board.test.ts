@@ -358,6 +358,10 @@ describe('下一步', () => {
     const { next } = boardOf(T(17));
     expect(next.crew).toEqual({ text: '写作 2 名（强）、复核 1 名（强）、核对 1 名（强）', basis: { agents: '照上一批', tiers: '一般的取法（这一批是哪一级机器读不出，先照最高一级）' } });
     expect(boardOf(T(17), { ...live, recent: null }).next.crew!.basis.agents).toBe('一般的取法（上一批的人数没有读到）');
+    // With the tiers its batch.open names (koine/0.4/A02/T00).
+    const tiered = (tiers: object): BoardLive => ({ ...live, recent: { ...live.recent!, events: live.recent!.events.map(e => (e.type === 'batch.open' && e.subject === T(17) ? { ...e, payload: { ...e.payload, tiers } } : e)) } });
+    expect(boardOf(T(17), tiered({ writers: '中', reviewers: '强', verifiers: '轻' })).next.crew).toEqual({ text: '写作 2 名（中）、复核 1 名（强）、核对 1 名（轻）', basis: { agents: '照上一批', tiers: '照上一批' } });
+    expect(boardOf(T(17), tiered({ writers: '中' })).next.crew!.basis.tiers).toMatch(/^照上一批；复核、核对没有写，照一般的取法/);
     // The text has the criterion whole, and what was read.
     expect(next.brief).toContain('- D2：第二条\n');
     expect(next.brief).toContain(`\`台账#${live.projection!.seq}\`、\`koine@111111111\``);

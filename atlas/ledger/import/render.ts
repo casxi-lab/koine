@@ -48,7 +48,7 @@
 // not on this page. Every cell is written with the pipes GFM would read as a column break escaped
 // (`\|`, ledger/cells.ts escapeCell; koine/0.3/A05/T06 D4, 0.3's DD-407, as KD-239's page writes them):
 // a text the ledger took from a session may hold one; an imported cell's are escaped already and stay
-// as written.
+// as written. An answer the owner signed is written as plain text (plainText; koine/0.4/A02/T00).
 
 import { genesisFacts, type Fact } from '../../shared/ledger/genesis.ts';
 import { splitNumber } from '../../shared/ledger/guards.ts';
@@ -56,7 +56,7 @@ import { byCodePoint, groupOfEvent, laDay, ownerOf, replay, slotsOf, type Findin
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { readTsv, tsvList, tsvValue } from '../../extractor/lib/tsv.ts';
 import { derivedMilestone, isNoteName, milestoneCounts, milestoneName, STATUS_NOTE_LIMIT } from '../../extractor/sources/stage-pages.ts';
-import { escapeCell } from '../cells.ts';
+import { escapeCell, plainText } from '../cells.ts';
 import { DERIVED_MARK, RENDER_MARK } from '../export/snapshot.ts';
 import { fromRoot } from './links.ts';
 import { TABLE_HEADING, TABLE_TYPE, type TableKind } from './read.ts';
@@ -272,7 +272,8 @@ export function registerLines(o: Pick<RenderOptions, 'spec' | 'recordedIn'>, pro
   };
   const decidedCells = (id: string): string[] => {
     const t = texts.get(id);
-    return [id, laDay(t?.at) || DASH, typeof t?.answer?.answer === 'string' ? t.answer.answer : DASH, recorded(id)];
+    const text = typeof t?.answer?.answer === 'string' ? t.answer.answer : DASH;
+    return [id, laDay(t?.at) || DASH, isObj(t?.answer?.command) ? plainText(text) : text, recorded(id)];
   };
   const openCells = (id: string): string[] => {
     const q = texts.get(id)?.open ?? {};

@@ -1031,7 +1031,275 @@
       },
       "id": "edge-44",
       "seq": 44
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "void": "key-revoked"
+      },
+      "id": "edge-45",
+      "seq": 45
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "batch.open",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "batch": 1,
+        "command": "__proto__"
+      },
+      "id": "edge-46",
+      "seq": 46
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "kind": "withdraw",
+          "target": "c"
+        },
+        "digest": 5
+      },
+      "id": "edge-47",
+      "seq": 47
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "kind": "withdraw",
+          "target": {
+            "command": "edge-52"
+          }
+        },
+        "digest": "d"
+      },
+      "id": "edge-48",
+      "seq": 48
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "kind": "withdraw",
+          "target": {
+            "command": "__proto__"
+          },
+          "object": "𝄞"
+        },
+        "digest": "d"
+      },
+      "id": "edge-49",
+      "seq": 49
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "batch.open",
+      "subject": "koine/0.3/A05/T00",
+      "mode": "ledger",
+      "payload": {
+        "batch": 1,
+        "command": "__proto__"
+      },
+      "id": "edge-50",
+      "seq": 50
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "kind": "withdraw",
+          "target": {
+            "command": "edge-51"
+          },
+          "object": "e"
+        },
+        "digest": "d"
+      },
+      "id": "edge-51",
+      "seq": 51
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "target": {}
+        },
+        "digest": "d"
+      },
+      "id": "edge-52",
+      "seq": 52
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "owner.command",
+      "subject": "c",
+      "mode": "ledger",
+      "payload": {
+        "command": {
+          "kind": "withdraw",
+          "target": {
+            "command": "edge-47"
+          },
+          "object": "e"
+        },
+        "digest": "d"
+      },
+      "id": "edge-53",
+      "seq": 53
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "decision.answer",
+      "subject": "OD-D9",
+      "mode": "shadow",
+      "payload": {
+        "command": {},
+        "number": 7
+      },
+      "id": "edge-54",
+      "seq": 54
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "decision.answer",
+      "subject": "OD-D9",
+      "mode": "shadow",
+      "payload": {
+        "command": "x",
+        "number": "7",
+        "file": "f"
+      },
+      "id": "edge-55",
+      "seq": 55
+    },
+    {
+      "project": "koine",
+      "expect": 0,
+      "source": "reconciler",
+      "actor": {
+        "session": "project",
+        "label": "x"
+      },
+      "at": "2026-12-05T00:00:00Z",
+      "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "type": "cutover",
+      "subject": "koine",
+      "mode": "ledger",
+      "payload": {
+        "stage": "0.3",
+        "commit": "c"
+      },
+      "id": "edge-56",
+      "seq": 56
     }
   ],
-  "final": "{\"groups\":{\"main\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"findings\":{\"DD-1\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[\"resolves \"],\"registered\":44,\"seq\":44,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"还不是\",\"to_id\":[],\"to_project\":[]},\"DD-2\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":42,\"seq\":42,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"不是更正\",\"to_id\":[],\"to_project\":[]},\"DD-3\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":38,\"seq\":38,\"severity\":\"\",\"stage\":\"\",\"state\":\"\",\"suggestion\":\"\",\"text\":\"（中）𝄞 文字\",\"to_id\":[],\"to_project\":[\"krepi\"]},\"DD-404\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":43,\"seq\":43,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"也不是\",\"to_id\":[],\"to_project\":[]},\"__proto__\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"__proto__\",\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":9,\"seq\":37,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]}},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"CD-7\":12,\"DD-1\":44,\"DD-2\":42,\"DD-404\":43,\"__proto__\":37,\"koine\":40,\"koine/0.3/A05/T00\":7},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":null,\"checked\":[\"D1\"],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D10\",\"￿\"],\"phase\":null,\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":7,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"cutovers\":{},\"decisions\":{},\"findings\":{\"DD-2\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"DD-2\",\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":10,\"seq\":36,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]},\"DD-3\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":41,\"seq\":41,\"severity\":\"\",\"stage\":\"koine/0.3\",\"state\":\"\",\"suggestion\":\"\",\"text\":\"更正\",\"to_id\":[],\"to_project\":[\"krepi\"]}},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{\"DD-2\":36,\"DD-3\":41},\"tasks\":{}}},\"seq\":44}"
+  "final": "{\"groups\":{\"main\":{\"acks\":{},\"commands\":{\"__proto__\":{\"by\":50,\"digest\":\"𝄞\",\"kind\":null,\"project\":\"koine\",\"seq\":null,\"state\":\"used\"},\"edge-47\":{\"by\":53,\"digest\":\"\",\"kind\":\"withdraw\",\"project\":\"koine\",\"seq\":47,\"state\":\"withdrawn\"},\"edge-48\":{\"by\":null,\"digest\":\"d\",\"kind\":\"withdraw\",\"project\":\"koine\",\"seq\":48,\"state\":\"stands\"},\"edge-49\":{\"by\":null,\"digest\":\"d\",\"kind\":\"withdraw\",\"project\":\"koine\",\"seq\":49,\"state\":\"stands\"},\"edge-51\":{\"by\":51,\"digest\":\"d\",\"kind\":\"withdraw\",\"project\":\"koine\",\"seq\":51,\"state\":\"withdrawn\"},\"edge-52\":{\"by\":48,\"digest\":\"d\",\"kind\":\"\",\"project\":\"koine\",\"seq\":52,\"state\":\"withdrawn\"},\"edge-53\":{\"by\":null,\"digest\":\"d\",\"kind\":\"withdraw\",\"project\":\"koine\",\"seq\":53,\"state\":\"stands\"}},\"cutovers\":{\"koine\":{\"commit\":\"c\",\"deadline\":null,\"seq\":56,\"stage\":\"0.3\",\"state\":\"cutover\"}},\"decisions\":{},\"findings\":{\"DD-1\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[\"resolves \"],\"registered\":44,\"seq\":44,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"还不是\",\"to_id\":[],\"to_project\":[]},\"DD-2\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":42,\"seq\":42,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"不是更正\",\"to_id\":[],\"to_project\":[]},\"DD-3\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":38,\"seq\":38,\"severity\":\"\",\"stage\":\"\",\"state\":\"\",\"suggestion\":\"\",\"text\":\"（中）𝄞 文字\",\"to_id\":[],\"to_project\":[\"krepi\"]},\"DD-404\":{\"assignees\":[],\"date\":\"\",\"from_id\":null,\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":43,\"seq\":43,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"也不是\",\"to_id\":[],\"to_project\":[]},\"__proto__\":{\"assignees\":[],\"date\":\"\",\"from_id\":\"__proto__\",\"notes\":\"\",\"origin\":\"\",\"pending\":[],\"registered\":9,\"seq\":37,\"severity\":\"\",\"stage\":\"\",\"state\":\"OPEN\",\"suggestion\":\"\",\"text\":\"\",\"to_id\":[],\"to_project\":[]}},\"leases\":{\"__proto__\":{\"floor\":5,\"segments\":[]}},\"notices\":{\"5\":{\"about\":\"a\",\"acked\":[],\"kind\":\"consult\",\"project\":\"koine\",\"seq\":5,\"to\":[\"krepi\",\"\",\"𝄞\"]}},\"slots\":{},\"subjects\":{\"CD-7\":12,\"DD-1\":44,\"DD-2\":42,\"DD-404\":43,\"__proto__\":37,\"c\":53,\"koine\":56,\"koine/0.3/A05/T00\":50},\"tasks\":{\"koine/0.3/A05/T00\":{\"batch\":1,\"checked\":[\"D1\"],\"closed\":false,\"paused\":false,\"pending\":[\"\",\"D10\",\"￿\"],\"phase\":\"opened\",\"progress\":{\"D1\":\"1/2\",\"__proto__\":\"x\"},\"rejected\":[\"\"],\"result\":\"NOT RUN\",\"round\":null,\"seq\":50,\"slot\":null,\"start\":\"none\",\"stopped\":false,\"wait\":null,\"work\":\"PLANNED\"}}},\"shadow\":{\"acks\":{},\"commands\":{},\"cutovers\":{},\"decisions\":{},\"findings\":{},\"leases\":{},\"notices\":{},\"slots\":{},\"subjects\":{},\"tasks\":{}}},\"seq\":56}"
 }

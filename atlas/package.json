@@ -34,6 +34,7 @@
     "ledger:rebuild:bundle": "node ledger/agent/bundle.mjs --rebuild",
     "ledger:cwd-helper:bundle": "node ledger/agent/bundle.mjs --cwd-helper",
     "verifier:bundle": "node ledger/agent/bundle.mjs --verifier",
+    "verifier:isolation:bundle": "node ledger/agent/bundle.mjs --verifier-isolation",
     "ledger:bench": "tsx ledger/bench.ts",
     "live:bench": "tsx ledger/live-bench.ts",
     "pulls:bench": "tsx ledger/pulls-bench.ts",

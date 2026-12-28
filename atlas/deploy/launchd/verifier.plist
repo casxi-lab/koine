@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE: deploy/verifier/common.sh fills it in and loads it, for the verifier of the owner's commands
+     (install.sh) and for the one of the isolation test. @LABEL@ is the job's name, @USER@ the system user
+     whose files the passkeys, the used commands and the audit log are, @NODE@ a Node runtime root owns,
+     @BASE@ the directory of the verifier. The umask is 077, in decimal. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL@</string>
+  <key>UserName</key><string>@USER@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@NODE@</string>
+    <string>@BASE@/lib/verifier.mjs</string>
+    <string>--config</string><string>@BASE@/etc/config.json</string>
+    <string>start</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardOutPath</key><string>@BASE@/log/verifier.log</string>
+  <key>StandardErrorPath</key><string>@BASE@/log/verifier.log</string>
+</dict>
+</plist>

@@ -5,7 +5,8 @@
 // commas or the flag again (`--criteria D1,D3`, `--criteria=` for none); a list of text takes the flag
 // once per item (`--options a --options b`); a field that is one value or a list (finding.transfer's `to`
 // and `to_id`) is given as a list (`--to krepi,kalyx --to-id -,CD-40`); `--agents` is
-// `<writers>+<reviewers>+<verifiers>` or a total; a criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
+// `<writers>+<reviewers>+<verifiers>` or a total, and `--tiers` the same with 轻, 中 or 强, `-` for a role without an agent
+// or whose tier is not known; a criteria_progress-like map is `key=value`. Beside the kinds: `start` (the start's claim.propose with
 // `claim: start`), `submit --draft <file>` (drafts a preview printed, written as they are), `take`,
 // `fill`, `flush`, `id verify` and `pending` (numbers.ts), and `record new` (record.ts, koine/0.3/A03/T00),
 // whose flags are the record's keys. There is no `replay` and no `status` (inventory no 87).
@@ -13,7 +14,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import type { LedgerType } from '../../shared/ledger/kinds.ts';
+import { ROLES, type LedgerType } from '../../shared/ledger/kinds.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { NONE, nonconformance } from '../import/answers.ts';
 
@@ -92,6 +93,13 @@ function agentsValue(v: string): Record<string, number> {
   throw new UsageError(`--agents ${v}: <writers>+<reviewers>+<verifiers> or a total`);
 }
 
+/** `--tiers w+r+v`, `-` for a role that is left out (ADR-0084 decision 16). */
+function tiersValue(v: string): Record<string, string> {
+  const parts = v.split('+').map(x => x.trim());
+  if (parts.length !== ROLES.length) throw new UsageError(`--tiers ${v}: <writers>+<reviewers>+<verifiers>, each 轻, 中 or 强, or - to leave the role out`);
+  return Object.fromEntries(ROLES.map((r, i) => [r, parts[i]]).filter(([, t]) => t !== '-'));
+}
+
 /** A flag's values as the field's type: the form's own check is the agent's (validate.ts); this only shapes them. */
 function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
   const flag = `--${flagOf(field)}`;
@@ -123,6 +131,7 @@ function valueOf(field: string, t: LedgerType, raw: string[]): unknown {
       throw new UsageError(`${flag} cannot be given on the command line`);
     }
     case 'obj':
+      if (field === 'tiers') return tiersValue(single());
       throw new UsageError(`${flag} cannot be given on the command line`);
     default:
       return single();
@@ -219,7 +228,9 @@ export interface DraftContext {
 export function draftOf(kind: string, args: Args, c: DraftContext): Record<string, unknown> {
   const def = c.spec.kinds[kind];
   if (!def || !(SESSION_KINDS as readonly string[]).includes(kind)) throw new UsageError(`${kind} is not a kind a session writes`);
-  const fields = fieldsOf(def.payload);
+  // The other form of an answer is the signed one, which the verifier alone hands over (koine/0.4/A02/T00).
+  const payloadType = kind === 'decision.answer' && def.payload.t === 'oneof' ? def.payload.of[0] : def.payload;
+  const fields = fieldsOf(payloadType);
   const known = new Set([...Object.keys(fields).map(flagOf), ...TOOL_FLAGS]);
   for (const f of args.flags.keys()) if (!known.has(f)) throw new UsageError(`${kind} has no --${f}`);
   if (args.positionals.length > 1) throw new UsageError(`${kind} takes one subject`);
@@ -240,7 +251,7 @@ export function draftOf(kind: string, args: Args, c: DraftContext): Record<strin
     if (payload.sha256 !== undefined && payload.sha256 !== f.sum) throw new UsageError(`--sha256 is not the SHA-256 of ${f.file} (${f.sum})`);
     payload.sha256 = f.sum;
   }
-  const required = def.payload.t === 'obj' ? Object.entries(def.payload.fields).filter(([, [, r]]) => r).map(([f]) => f) : [];
+  const required = payloadType.t === 'obj' ? Object.entries(payloadType.fields).filter(([, [, r]]) => r).map(([f]) => f) : [];
   const missing = required.filter(f => payload[f] === undefined);
   if (missing.length > 0) throw new UsageError(`${kind} needs ${missing.map(f => `--${flagOf(f)}`).join(', ')}`);
   return { type: kind, subject, payload, ...envelope(args) };

@@ -25,14 +25,15 @@
 import { createHash } from 'node:crypto';
 import { JcsError, jcs } from '../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../shared/ledger/kinds.ts';
+import type { Command } from '../shared/command/command.ts';
 import { DISPOSITIONS, FINDING_KINDS, NOTICE_KINDS, PHASES, WAIT_REASONS } from '../shared/ledger/kinds.ts';
+import { ownerEvent, voidEvent } from '../shared/ledger/owner.ts';
 import { applyEvent, byCodePoint, emptyProjection, groupOf, groupOfEvent, ownerOf, replay, type LedgerEvent, type Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { validateEvent } from '../shared/ledger/validate.ts';
 import { boardProjection, boardRecent } from './board-view.ts';
-import { eventHash } from './hash.ts';
+import { eventHash, sha256 } from './hash.ts';
 
-const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex');
 const sig = (seed: string) => createHash('sha512').update(seed).digest('base64');
 const COMMIT = 'c0ffee'.padEnd(40, '0');
 const SHA = 'ab'.repeat(32);
@@ -81,9 +82,23 @@ export function writerEvent(type: string, subject: string, payload: Record<strin
   };
 }
 
+/** A command as the page makes one, with 16 bytes from `seed` for its nonce. */
+export const commandFor = (kind: string, target: Command['target'], body: Command['body'], object: string, at = '2026-12-05T04:00:00Z', seed = kind): Command =>
+  ({ format: 'atlas-command/1', kind, at, nonce: createHash('sha256').update(seed).digest().subarray(0, 16).toString('base64url'), target, body, object });
+/** The SHA-256 of a command's text. */
+export const commandDigest = (c: Command): string => sha256(jcs(c));
+/** The event of a command signed with the passkey `k1`, as the ledger agent makes it, valid in form. */
+export function ownerWriterEvent(c: Command, of: { project?: string; earlier?: string[] } = {}, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const { type, subject, payload, ...e } = ownerEvent(c, { digest: commandDigest(c), key: 'k1', ...of });
+  return writerEvent(type, subject, payload, { ...e, source: 'signed', ...extra });
+}
+const BASIS = { seq: 40, commit: COMMIT };
+const CREW = { agents: { writers: 1, reviewers: 1, verifiers: 0 }, tiers: { writers: '强', reviewers: '强' } };
+
 const T = 'koine/0.3/A05/T00';
-/** One valid event of each kind. */
+/** One valid event of each kind, and each further form of a payload. */
 export function baseEvents(): Record<string, unknown>[] {
+  const advance = ownerWriterEvent(ADVANCE);
   return [
     writerEvent('batch.open', T, { batch: 1, criteria: ['D1', 'D2'], agents: { writers: 1, reviewers: 1, verifiers: 0 } }),
     writerEvent('batch.phase', T, { batch: 1, phase: 'review', round: 1, edge: 'out' }),
@@ -117,8 +132,16 @@ export function baseEvents(): Record<string, unknown>[] {
     writerEvent('finding.transfer', 'DD-205', { to: 'krepi', basis: 'OD-D236' }),
     writerEvent('finding.reopen', 'DD-205', { assignees: [T], decision: 'OD-D236' }),
     writerEvent('finding.note', 'DD-205', { text: '补的依据', basis: 'koine#1036' }),
+    // the owner's signed commands (koine/0.4/A02/T00): an advance and that it is void, a withdrawal, an answer; what names them
+    advance,
+    writerEvent('owner.command', advance.id as string, voidEvent({ number: advance.id as string, digest: commandDigest(ADVANCE), key: 'k1', project: 'koine' }).payload, { source: 'signed' }),
+    ownerWriterEvent(commandFor('withdraw', { command: advance.id as string }, {}, commandDigest(ADVANCE))),
+    ownerWriterEvent(commandFor('answer', { decision: 'OD-D236' }, { chosen: ['先不开'], own: '下周再说' }, SHA), { project: 'koine', earlier: ['koine-20261204T0915Z'] }),
+    writerEvent('batch.open', T, { batch: 2, criteria: ['D3'], ...CREW, command: advance.id }),
+    writerEvent('decision.open', 'OD-D237', { question: '再问一轮', options: ['好'], tasks: [], criteria: [], asked_by: 'calculator-12', earlier: ['koine-20261204T0915Z', 'krepi-544'] }),
   ];
 }
+const ADVANCE = commandFor('advance', { task: T }, { action: 'open-batch', batch: 2, ...CREW, basis: BASIS }, SHA);
 
 export interface ValidateCase { name: string; event: unknown; chain?: boolean; status: 0 | 400 | 413 }
 
@@ -139,7 +162,7 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
   const base = baseEvents();
   const lease = base.find(e => e.type === 'id.lease')!;
   const open = base[0];
-  const kind = (type: string) => base.find(e => e.type === type)!;
+  const kind = (type: string, key?: string) => base.find(e => e.type === type && (key === undefined || Object.hasOwn(e.payload as object, key)))!;
   const pl = (e: Record<string, unknown>) => e.payload as Record<string, unknown>;
   const cases: ValidateCase[] = base.map(e => ({ name: `valid ${e.type as string}`, event: e, status: 0 }));
   const bad: [string, Record<string, unknown>, 0 | 400 | 413, boolean?][] = [
@@ -156,7 +179,7 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['task of a line the project lacks', mutate(open, e => (e.subject = 'koine/0.3/F05/T00')), 400],
     ['negative expect', mutate(open, e => (e.expect = -1)), 400],
     ['mode outside the three', mutate(open, e => (e.mode = 'live')), 400],
-    ['source outside the five', mutate(open, e => (e.source = 'agent')), 400],
+    ['source outside the six', mutate(open, e => (e.source = 'agent')), 400],
     ['actor with an extra key', mutate(open, e => ((e.actor as Record<string, unknown>).line = 'A2')), 400],
     ['actor role other than proof', mutate(open, e => ((e.actor as Record<string, unknown>).role = 'review')), 400],
     ['at not UTC', mutate(open, e => (e.at = '2026-12-05T04:00:00+08:00')), 400],
@@ -273,6 +296,26 @@ export function validateCases(spec: LedgerSpec): ValidateCase[] {
     ['claim.confirm without commit', mutate(base[23], e => delete (e.payload as Record<string, unknown>).commit), 400],
     ['claim.reject without reason', mutate(base[24], e => delete (e.payload as Record<string, unknown>).reason), 400],
     ['record.merged subject not a record path', mutate(base[25], e => (e.subject = 'docs/a.md')), 400],
+    // the owner's signed commands (koine/0.4/A02/T00): what the guards judge, such as the source, the form lets pass
+    ['owner.command of a session (the guard refuses it, not the form)', mutate(kind('owner.command'), e => (e.source = 'session')), 0],
+    ['owner.command about a task', mutate(kind('owner.command'), e => (e.subject = T)), 400],
+    ['owner.command with its signature', mutate(kind('owner.command'), e => (pl(e).assertion = {})), 400],
+    ['owner.command without the key\'s name', mutate(kind('owner.command'), e => delete pl(e).key), 400],
+    ['owner.command void and with the command', mutate(kind('owner.command'), e => (pl(e).void = 'key-revoked')), 400],
+    ['owner.command void for another reason', mutate(kind('owner.command', 'void'), e => (pl(e).void = 'late')), 400],
+    ['decision.answer signed, with a file', mutate(kind('decision.answer', 'command'), e => (pl(e).file = 'x.json')), 400],
+    ['decision.answer signed, its number to the minute', mutate(kind('decision.answer', 'command'), e => (pl(e).number = 'koine-20261205T0400Z')), 400],
+    ['decision.answer of neither form', mutate(kind('decision.answer'), e => delete pl(e).file), 400],
+    ['decision.open with no earlier round', mutate(kind('decision.open', 'earlier'), e => (pl(e).earlier = [])), 400],
+    ['decision.open with an earlier round in words', mutate(kind('decision.open', 'earlier'), e => (pl(e).earlier = ['上一轮'])), 400],
+    ['batch.open with one tier of three', mutate(kind('batch.open', 'tiers'), e => (pl(e).tiers = { verifiers: '中' })), 0],
+    ['batch.open with no tier (the guard refuses it, not the form)', mutate(kind('batch.open', 'tiers'), e => (pl(e).tiers = {})), 0],
+    ['batch.open with a tier outside 档位', mutate(kind('batch.open', 'tiers'), e => (pl(e).tiers = { writers: 'high' })), 400],
+    ['batch.open with the tier of another role', mutate(kind('batch.open', 'tiers'), e => (pl(e).tiers = { readers: '中' })), 400],
+    ['batch.open naming no command number', mutate(kind('batch.open', 'command'), e => (pl(e).command = 'cmd-1')), 400],
+    ['finding.assign basis a signed answer of krepi', mutate(kind('finding.assign'), e => (pl(e).basis = 'krepi-20270115T083012Z')), 0],
+    ['finding.note basis a signed answer of kyto', mutate(kind('finding.note'), e => (pl(e).basis = 'kyto-20270115T083012Z')), 0],
+    ['finding.assign basis a signed answer of krino', mutate(kind('finding.assign'), e => (pl(e).basis = 'krino-20270115T083012Z')), 0],
     ['chain keys in a rebuild', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH, hash: ZERO_HASH })), 0, true],
     ['rebuild without hash', mutate(open, e => Object.assign(e, { seq: 1, prev: ZERO_HASH })), 400, true],
   ];
@@ -292,7 +335,12 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
   const B = 'krepi/0.1/F03/T05';
   const start = 'progress/history/koine/2026-12-04-a05-t00-start.md';
   const b1 = 'progress/history/koine/2026-12-06-a05-t00-batch1.md';
-  const steps: [string, string, Record<string, unknown>, Record<string, unknown>?][] = [
+  type Step = [string, string, Record<string, unknown>, Record<string, unknown>?];
+  const owner = (e: Record<string, unknown>): Step => [e.type as string, e.subject as string, e.payload as Record<string, unknown>, { id: e.id, project: e.project, source: 'signed' }];
+  const advance = (batch: number, seed: string) => commandFor('advance', { task: A }, { action: 'open-batch', batch, ...CREW, basis: BASIS }, SHA, '2026-12-05T05:20:00Z', seed);
+  const back = (c: Command, seed: string) => commandFor('withdraw', { command: ownerEvent(c, { digest: commandDigest(c), key: 'k1' }).id }, {}, commandDigest(c), '2026-12-05T05:21:00Z', seed);
+  const [taken, used, revoked, late] = ['taken', 'used', 'revoked', 'late'].map((seed, i) => advance(i + 2, seed));
+  const steps: Step[] = [
     ['genesis', 'koine', { fact: 'id.floor', value: { prefix: 'DD', max: 204 }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:171' }, { mode: 'derived', source: 'importer' }],
     ['genesis', 'koine', { fact: 'id.floor', value: { prefix: 'OD-D', max: 235 }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:152' }, { mode: 'derived', source: 'importer' }],
     ['genesis', 'koine', { fact: 'task.row', value: { task: A }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:47' }, { mode: 'derived', source: 'importer' }],
@@ -382,6 +430,16 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
     ['genesis', 'koine', { fact: 'finding.row', value: { id: 'DD-190', page: 'progress/projects/koine-0.3.md', table: 'open', after: null, cells: ['DD-190', '2026-12-01', 'OPEN', 'koine/0.3/A05/T00 批 1', '（中）导入的行', '建议改归 koine/0.3/A05/T01', '`koine/0.3/A05/T00`'], stage: 'koine/0.3', date: '2026-12-01', severity: '中', state: 'OPEN', origin: 'koine/0.3/A05/T00 批 1', assignees: [A], closed_stage: null }, source: 'koine@9bfc435a:progress/projects/koine-0.3.md:250' }, { mode: 'derived', source: 'importer' }],
     // a shadow correction of a finding only main holds corrects a copy: the state and the assignees stay (review 1, M-1); 18 is DD-205's finding.open
     ['finding.open', 'DD-205', { stage: 'koine/0.3', date: '2026-12-05', severity: '中', origin: 'koine/0.3/A05/T00 批 1', text: '节导言没有渲染（更正）', suggestion: '建议改归 koine/0.3/A05/T01', assignees: [] }, { mode: 'shadow', corrects: 18 }],
+    // the owner's signed commands (koine/0.4/A02/T00): one taken back, one that opens a batch, one void, and one whose withdrawal is
+    // there first; a question of two rounds, the last of them signed
+    owner(ownerWriterEvent(taken)), owner(ownerWriterEvent(back(taken, 'back'))),
+    owner(ownerWriterEvent(used)),
+    ['batch.open', A, { batch: 3, criteria: ['D5'], ...CREW, command: ownerWriterEvent(used).id }],
+    owner(ownerWriterEvent(revoked)),
+    owner({ ...voidEvent({ number: ownerWriterEvent(revoked).id as string, digest: commandDigest(revoked), key: 'k1', project: 'koine' }) }),
+    owner(ownerWriterEvent(back(late, 'before'))),
+    ['decision.open', 'OD-D237', { question: '再问一轮？', options: ['写作 1', '先不开'], tasks: [A], criteria: [], asked_by: 'calculator-12', earlier: ['koine-20261205T0412Z'] }],
+    owner(ownerWriterEvent(commandFor('answer', { decision: 'OD-D237' }, { chosen: ['写作 1'], own: '两名也行 | 看情况', note: '下周开' }, SHA, '2026-12-05T05:30:12Z'), { project: 'koine', earlier: ['koine-20261205T0412Z'] })),
     // a plan change reopens D1 of A (criteria_reopened, koine/0.3/A05/T01 D1): D1 is unchecked again
     ['claim.confirm', A, { claim: 'merged', record: 'progress/history/koine/2026-12-07-a05-t00-plan-change.md', values: { criteria_reopened: [{ task: A, after_batch: 2, criteria: ['D1'] }] }, commit: COMMIT }, { source: 'reconciler' }],
   ];
@@ -390,7 +448,7 @@ export function eventChain(spec: LedgerSpec): LedgerEvent[] {
   let prev = ZERO_HASH;
   steps.forEach(([type, subject, payload, extra], i) => {
     const w = writerEvent(type, subject, payload, extra);
-    w.id = `fixture-chain-${String(i + 1).padStart(3, '0')}`;
+    w.id = extra?.id ?? `fixture-chain-${String(i + 1).padStart(3, '0')}`;
     w.sig = sig(w.id as string);
     // a minute apart from 04:00 (past 04:59 into the next hour, so every `at` is a real time)
     w.at = `${new Date(Date.UTC(2026, 11, 5, 4) + i * 60_000).toISOString().slice(0, 19)}Z`;
@@ -438,7 +496,7 @@ export const RANDOM_SEED = 20261206;
 export const RANDOM_COUNT = 400;
 
 /** mulberry32: a small deterministic generator; the same seed gives the same events on every machine. */
-function prng(seed: number): () => number {
+export function prng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -463,6 +521,8 @@ const KIND_WEIGHTS: [string, number][] = [
   ['notice.ack', 5], ['cutover', 2], ['rollback', 2], ['genesis', 4], ['claim.propose', 6], ['claim.confirm', 6],
   ['claim.reject', 3], ['record.merged', 3],
 ];
+
+const ownerEventOf = (c: Command) => ownerEvent(c, { digest: commandDigest(c), key: 'k1' });
 
 /** The first number a lease may take in `group`, and the end of that free run (the server's quote). */
 export function freeRun(p: Projection, group: 'main' | 'shadow', prefix: string): [number, number | null] {
@@ -506,18 +566,21 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
   const events: LedgerEvent[] = [];
   const seen = new Set<string>();
   let prev = ZERO_HASH;
-  let findings = 0;
+  let findings = 0, owners = 0;
   /** The findings main and the group of `mode` hold, by number. */
   const findingIds = (mode: string) => [...new Set([...Object.keys(p.groups.main.findings), ...Object.keys(p.groups[groupOf(mode)].findings)])].sort(byCodePoint);
   const stageOf = (project: string) => `${project}/${project === 'koine' ? '0.3' : '0.1'}`;
   const tasksOf = (project: string) => TASKS.filter(t => t.startsWith(`${project}/`));
   while (events.length < count) {
     let type = kindPick();
+    // One of the owner's events at each eleventh place, whatever was drawn for it.
+    if (events.length % 11 === 7) type = 'owner';
     let mode = chance(0.25) ? 'shadow' : chance(0.1) ? 'derived' : 'ledger';
     let source = 'session';
     let project = pick(PROJECTS);
     let subject = '';
     let payload: Record<string, unknown> = {};
+    let id: unknown;
     const onTask = () => {
       subject = pick(TASKS);
       project = subject.split('/')[0];
@@ -700,10 +763,37 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
         break;
       }
       case 'record.merged': subject = record(project); source = 'reconciler'; payload = { commit: hex40() }; break;
+      // The forms in turn: an advance, its withdrawal, one of a command that is not there, a batch it opens, that it is void, a
+      // signed answer. The guards would refuse many of them; what matters is that both projections read them alike.
+      case 'owner': {
+        const g = p.groups[groupOf(mode)], turn = owners++ % 6;
+        const there = Object.keys(g.commands ?? {}).sort(byCodePoint);
+        const at = `2026-12-05T0${int(0, 9)}:00:0${int(0, 9)}Z`, seed = `random ${events.length}`;
+        const batch = int(1, 4);
+        onTask();
+        source = 'signed';
+        if (turn === 0 || there.length === 0) {
+          ({ type, subject, id, payload } = ownerEventOf(commandFor('advance', { task: subject }, { action: 'open-batch', batch, ...CREW, basis: BASIS }, SHA, at, seed)));
+        } else if (turn === 1 || turn === 2) {
+          const c = commandFor('advance', { task: subject }, { action: 'close', basis: BASIS }, SHA, at, seed);
+          const target = turn === 1 ? pick(there) : ownerEventOf(c).id;
+          ({ type, subject, id, payload } = ownerEventOf(commandFor('withdraw', { command: target }, {}, turn === 1 ? g.commands![target].digest : commandDigest(c), at, seed)));
+        } else if (turn === 3) {
+          [type, source] = ['batch.open', 'session'];
+          payload = { batch, criteria: [], ...CREW, command: pick(there) };
+        } else if (turn === 4) {
+          const number = pick(there);
+          ({ type, subject, id, payload } = voidEvent({ number, digest: g.commands![number].digest, key: 'k2', project }));
+        } else {
+          const text = pick(TEXTS);
+          ({ type, subject, id, payload } = ownerEvent(commandFor('answer', { decision: decision(project) }, { chosen: [text], own: text }, SHA, at, seed), { digest: SHA, key: 'k1', project }));
+        }
+        break;
+      }
     }
     const i = events.length;
     const w: Record<string, unknown> = {
-      id: `random-${seed}-${String(i + 1).padStart(4, '0')}`, type, project, subject, expect: 0, mode, source,
+      id: id ?? `random-${seed}-${String(i + 1).padStart(4, '0')}`, type, project, subject, expect: 0, mode, source,
       actor: { session: chance(0.8) ? 'project' : 'task', label: `calculator-${int(1, 20)}`, ...(chance(0.1) ? { role: 'proof' } : {}) },
       // One minute apart from 2026-12-05T00:00:00Z, through month ends for a large count (the bench).
       at: `${new Date(Date.UTC(2026, 11, 5) + i * 60_000).toISOString().slice(0, 19)}Z`,
@@ -728,7 +818,7 @@ export function randomChain(spec: LedgerSpec, seed = RANDOM_SEED, count = RANDOM
   }
   // every main event of the spec in each of the three modes
   const modes = spec.mainEvents.flatMap(m => MODES.map(md => `${mainKey(m)}:${md}`));
-  const missing = [...Object.keys(spec.kinds), ...modes, 'id.lease:shadow', 'id.return:shadow', 'id.void:ledger', 'above the BMP'].filter(k => !seen.has(k));
+  const missing = [...Object.keys(spec.kinds), ...modes, 'owner.command:shadow', 'id.lease:shadow', 'id.return:shadow', 'id.void:ledger', 'above the BMP'].filter(k => !seen.has(k));
   if (missing.length > 0) throw new Error(`the random chain lacks ${missing.join(', ')}`);
   return events;
 }
@@ -780,6 +870,20 @@ export function edgeEvents(): LedgerEvent[] {
     { ...base, type: 'finding.open', subject: 'DD-2', mode: 'ledger', source: 'session', corrects: 2 ** 60, payload: { text: '不是更正' } },
     { ...base, type: 'finding.open', subject: 'DD-404', mode: 'ledger', source: 'session', corrects: 1.5, payload: { text: '也不是' } },
     { ...base, type: 'finding.open', subject: 'DD-1', mode: 'ledger', source: 'session', corrects: '1', payload: { text: '还不是' } },
+    // the owner's commands (koine/0.4/A02/T00) of every shape: void or used before there is one, a target that is no object, a withdrawal
+    // of itself, of `__proto__` and of what is there already, a command after its withdrawal, a signed answer without its number
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { void: 'key-revoked' } },
+    { ...base, type: 'batch.open', subject: T, mode: 'ledger', payload: { batch: 1, command: '__proto__' } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { kind: 'withdraw', target: 'c' }, digest: 5 } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { kind: 'withdraw', target: { command: 'edge-52' } }, digest: 'd' } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { kind: 'withdraw', target: { command: '__proto__' }, object: '\u{1d11e}' }, digest: 'd' } },
+    { ...base, type: 'batch.open', subject: T, mode: 'ledger', payload: { batch: 1, command: '__proto__' } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { kind: 'withdraw', target: { command: 'edge-51' }, object: 'e' }, digest: 'd' } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { target: {} }, digest: 'd' } },
+    { ...base, type: 'owner.command', subject: 'c', mode: 'ledger', payload: { command: { kind: 'withdraw', target: { command: 'edge-47' }, object: 'e' }, digest: 'd' } },
+    { ...base, type: 'decision.answer', subject: 'OD-D9', mode: 'shadow', payload: { command: {}, number: 7 } },
+    { ...base, type: 'decision.answer', subject: 'OD-D9', mode: 'shadow', payload: { command: 'x', number: '7', file: 'f' } },
+    { ...base, type: 'cutover', subject: 'koine', mode: 'ledger', payload: { stage: '0.3', commit: 'c' } },
   ];
   return raw.map((e, i) => ({ ...e, id: `edge-${i + 1}`, seq: i + 1 }) as unknown as LedgerEvent);
 }

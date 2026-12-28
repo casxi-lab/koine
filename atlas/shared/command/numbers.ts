@@ -4,7 +4,7 @@
 // and the verifier (verifier/). Only the shape is judged here: whether the ledger holds the number is the
 // reader's of the ledger.
 
-import { answerNumber } from '../ledger/kinds.ts';
+import { citedAnswer } from '../ledger/kinds.ts';
 import { validDateTime } from '../ledger/validate.ts';
 
 const MOMENT = /^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})?Z$/;
@@ -19,7 +19,7 @@ const shown = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
 /**
  * Why `v` is not an answer number (undefined when it is one). `projects`: the keys of the project key table.
- * A transcribed answer has the project's own sequence (answerNumber: a count for krepi, kyto and krino, a UTC
+ * A transcribed answer has the project's own sequence (kinds.ts answerNumber: a count for krepi, kyto and krino, a UTC
  * moment to the minute or the second for the others); a signed one is a moment to the second in every project.
  */
 export function answerNumberProblem(v: unknown, projects: readonly string[]): string | undefined {
@@ -27,7 +27,7 @@ export function answerNumberProblem(v: unknown, projects: readonly string[]): st
   const cut = s.lastIndexOf('-');
   const [project, rest] = [s.slice(0, Math.max(cut, 0)), s.slice(cut + 1)];
   if (typeof v !== 'string' || !projects.includes(project)) return `${s} is not an answer number (a project key, - and that project's sequence)`;
-  if (!new RegExp(`^(?:${answerNumber(project)}|${project}-[0-9]{8}T[0-9]{6}Z)$`).test(s)) return `${s} is not an answer number of ${project}`;
+  if (!new RegExp(`^${citedAnswer(project)}$`).test(s)) return `${s} is not an answer number of ${project}`;
   return /^[0-9]+$/.test(rest) || realMoment(rest) ? undefined : `${s} names a moment that does not exist`;
 }
 

@@ -623,6 +623,21 @@ class Requests(CommandsCase):
                 self.assertEqual(self.ask(**bad)[0], 400)
         self.assertEqual(self.topic()["why"], "unknown")
 
+    def test_the_token_is_tried_with_an_empty_report(self):
+        # As deploy/README.md has it (Deployment items, 27): 400 for the right one, 401 for another, and a line in the log is all.
+        def tried(token):
+            before = self.topic(), {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+            status = self.s.call(self.s.upload, "POST", C.NEXT, b"{}", {"Authorization": f"Bearer {token}"})[0]
+            self.assertEqual((self.topic(), {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}), before)
+            return status
+        self.assertEqual([tried(KEY), tried(KEY + "x"), self.topic()["why"]], [400, 401, "unknown"])
+        waits = self.held()
+        self.assertEqual([tried(KEY), waits.done()], [400, False])
+        self.send(command())
+        self.assertEqual(waits.result(LIMIT), [command()])  # the verifier's own request was not taken for given up
+        self.assertEqual(sum("commands refused 400" in line for line in self.logs), 2)
+        self.assertFalse([line for line in self.logs if KEY in line])
+
     def test_case_59_the_topic_is_small(self):
         self.ask()
         texts = [command(n) for n in range(2 * C.RECENT)]

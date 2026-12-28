@@ -2,17 +2,18 @@
 // runs them, with a terminal the test reads and writes. Every refusal leaves `keys.json` as it was.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { enrolChallenge, fingerprint } from '../../shared/command/digest.ts';
+import { enrolChallenge, fingerprint, identify } from '../../shared/command/digest.ts';
+import { HERE } from '../../shared/command/reasons.ts';
 import { bytesOf } from '../assertion.ts';
 import { run } from '../commands.ts';
 import { parseConfig } from '../config.ts';
 import { checkEnrolment } from '../enrol.ts';
-import { fingerprintOf } from '../keys.ts';
+import { fingerprintOf, readKeys, saveKeys } from '../keys.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
-import { removeDirs, Rig } from './rig.ts';
+import { AT, removeDirs, Rig } from './rig.ts';
 
 const rigs: Rig[] = [];
 const rig = (...a: ConstructorParameters<typeof Rig>) => {
@@ -59,7 +60,10 @@ describe('enrol', () => {
     expect(code).toBe(0);
     expect(said.at(-1)).toBe(`registered as k1, fingerprint ${await fingerprint(r.passkey.spki)}`);
     expect(JSON.parse(keysOf(r)!)).toEqual({ keys: [{ name: 'k1', id: r.passkey.id, publicKey: r.passkey.cose.toString('base64url'), backupEligible: true, label: 'phone', added: new Date(r.now).toISOString() }] });
-    expect(await r.send(await r.command())).toMatchObject({ status: 'accepted' });
+    // What is signed until half a minute after commands are first written to the ledger is a trial's.
+    expect(await r.send(await r.command())).toMatchObject({ status: 'refused', reason: 'trial' });
+    r.now = Date.parse('2027-01-15T08:31:00Z');
+    expect(await r.send(await r.command({ at: '2027-01-15T08:31:00Z' }))).toMatchObject({ status: 'accepted' });
     const other = new Passkey();
     // As the page writes it, in fours; and as a person may type it.
     const inFours = (number: string, print: string) => ` ${number}  ${print.toUpperCase().match(/.{4}/g)!.join(' ')} `;
@@ -233,7 +237,111 @@ describe('the other commands', () => {
     said.length = 0;
     await run(['keys'], r.config, t);
     expect(said[0]).toContain(`revoked ${new Date(r.now).toISOString()}`);
-    for (const argv of [[], ['enrol'], ['keys', 'x'], ['forget', 'k1'], ['run']]) expect(await run(argv, r.config, t)).toBe(2);
+    for (const argv of [[], ['enrol'], ['keys', 'x'], ['forget', 'k1'], ['run'], ['status', 'json'], ['keys', '--json']]) expect(await run(argv, r.config, t)).toBe(2);
+  });
+
+  describe('status, what is looked at before writing is allowed', () => {
+    /** Both ways of asking, while the verifier runs: their one exit status, what the JSON holds and the lines. Nothing in the directory changes by it. */
+    async function status(r: Rig) {
+      const held = () => readdirSync(r.dir).map(f => [f, readFileSync(path.join(r.dir, f), 'latin1'), statSync(path.join(r.dir, f)).mtimeMs]);
+      const before = held(), said: string[] = [], lines: string[] = [];
+      const code = await run(['status', '--json'], r.config, { say: l => void said.push(l), ask: async () => '' });
+      expect(await run(['status'], r.config, { say: l => void lines.push(l), ask: async () => '' })).toBe(code);
+      expect([held(), said.length]).toEqual([before, 1]);
+      return { code, lines, json: JSON.parse(said[0]) as Record<string, any> };
+    }
+    const revoked = (r: Rig, at = '2027-01-15T09:00:00.000Z') => saveKeys(r.dir, readKeys(r.dir)!.map(k => ({ ...k, revoked: at })));
+
+    it('two signed and one taken back: 0, with each command, and the fingerprint as the page writes it', async () => {
+      const r = rig(p => [p.key(), { ...new Passkey().key('k2'), revoked: '2027-01-02T00:00:00.000Z' }], true);
+      const [one, two] = [await r.command(), await r.command()], back = await r.withdrawal(two);
+      for (const c of [one, two, back]) expect(await r.send(c)).toMatchObject({ status: 'tried' });
+      const [a, b, c] = await Promise.all([one, two, back].map(async x => (await identify(x)).number)), print = await fingerprint(r.passkey.spki);
+      const { code, json, lines } = await status(r);
+      expect([code, json]).toEqual([0, {
+        stands: 'ready', keys: [{ name: 'k1', fingerprint: print, added: '2027-01-01T00:00:00.000Z' }, { name: 'k2', fingerprint: expect.any(String), added: '2027-01-01T00:00:00.000Z', revoked: '2027-01-02T00:00:00.000Z' }],
+        signed: 2, withdrawn: 1, commands: [{ number: a, kind: 'advance', status: 'tried' }, { number: b, kind: 'advance', status: 'withdrawn' }, { number: c, kind: 'withdraw', status: 'tried' }],
+      }]);
+      const local = (at: string) => new Date(at).toLocaleString('sv-SE');
+      expect(lines).toEqual([
+        '通行密钥 2 把：', `  k1  ${print.match(/.{4}/g)!.join(' ')}  ${local('2027-01-01T00:00:00Z')} 登记  test`, expect.stringMatching(new RegExp(`^  k2  .* 登记，${local('2027-01-02T00:00:00Z')} 撤掉了  test$`)),
+        '签过 2 条，撤掉 1 条：', `  ${a}  推进  试签：签名有效`, `  ${b}  推进  撤掉了`, `  ${c}  撤销  试签：签名有效`,
+        '签的命令不写进台账。', '都好：有通行密钥，签的都是试签的，还没有写过台账。',
+      ]);
+    });
+    it('no passkey in use, before the first and after the last was revoked: 3', async () => {
+      const none = await status(rig(() => [], true));
+      expect([none.code, none.json, none.lines.at(-1)]).toEqual([3, { stands: 'no-passkey', keys: [], signed: 0, withdrawn: 0, commands: [] }, '没有在用的通行密钥。']);
+      const r = rig(undefined, true);
+      revoked(r);
+      expect((await status(r)).code).toBe(3);
+    });
+    it('nothing signed yet, or all of it refused: 4', async () => {
+      const r = rig(undefined, true), none = '还没有签过，或者签的都被拒绝、作废了。';
+      const one = await status(r);
+      expect([one.code, one.lines.at(-1)]).toEqual([4, none]);
+      expect(await r.receive({ ...(await r.delivery(await r.command())), brief: '另一份说明' })).toMatchObject({ status: 'refused' });
+      const two = await status(r);
+      expect([two.code, two.json.commands, two.lines.at(-1)]).toEqual([4, [expect.objectContaining({ status: 'refused', reason: 'object-mismatch' })], none]);
+    });
+    it('a trial with a slip in it, taken back twice or come too late: 0, and the slip is listed', async () => {
+      const r = rig(undefined, true), c = await r.command(), late = await r.command();
+      for (const x of [c, await r.withdrawal(c), await r.withdrawal(c)]) await r.send(x);
+      r.now += 301_000;
+      await r.send(late);
+      const { code, json, lines } = await status(r);
+      expect([code, json.commands.map((x: Record<string, unknown>) => [x.status, x.reason])]).toEqual([0, [['withdrawn', undefined], ['tried', undefined], ['refused', 'already-withdrawn'], ['refused', 'expired']]]);
+      expect(lines.filter((l: string) => l.includes('拒绝'))).toHaveLength(2);
+    });
+    it('a passkey revoked during the trial: what it signed is listed and is in no way of the rest; 4 until another has signed, then 0', async () => {
+      const second = new Passkey(), r = rig(p => [p.key(), second.key('k2')], true);
+      await r.send(await r.command());
+      saveKeys(r.dir, [{ ...r.passkey.key(), revoked: AT }, second.key('k2')]);
+      await r.verifier.tick();
+      const one = await status(r);
+      expect([one.code, one.json.commands]).toEqual([4, [expect.objectContaining({ status: 'voided', reason: 'key-revoked' })]]);
+      const c = await r.command();
+      await r.receive({ ...(await r.delivery(c)), assertion: await second.signsCommand(c) });
+      const two = await status(r);
+      expect([two.code, two.json.commands.map((x: Record<string, unknown>) => x.status)]).toEqual([0, ['voided', 'tried']]);
+    });
+    it('one that is void on this Mac alone is told from one that is void in the ledger', async () => {
+      const second = new Passkey(), r = rig(p => [p.key(), second.key('k2')]);
+      for (const c of [await r.command(), await r.command()]) await r.send(c);
+      saveKeys(r.dir, [{ ...r.passkey.key(), revoked: AT }, second.key('k2')]);
+      r.ledger.keepsAll = 'command-unsure';
+      await r.verifier.tick();
+      const { lines } = await status(r);
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ')[3])).toEqual(Array(2).fill('只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。'));
+      expect((await r.verifier.reports() as { reason?: string }[]).map(x => x.reason)).toEqual([HERE, HERE]);
+    });
+    it('one of another result, or writing was allowed: 5', async () => {
+      const w = rig(undefined, true);
+      await w.send(await w.command());
+      w.writes = true;
+      w.start();
+      const after = await status(w);
+      expect([after.code, after.json.writes, after.json.commands[0]]).toEqual([5, new Date(w.now).toISOString(), expect.objectContaining({ status: 'voided', reason: 'trial' })]);
+      // Also with no command at all.
+      const fresh = rig(undefined, true);
+      fresh.writes = true;
+      fresh.start();
+      expect((await status(fresh)).code).toBe(5);
+    });
+    it('a line that is being written is not read; a log that is damaged, gone or open to others is an error, not a status', async () => {
+      const r = rig(undefined, true), log = path.join(r.dir, 'nonces.jsonl');
+      await r.send(await r.command());
+      const whole = readFileSync(log, 'utf8');
+      appendFileSync(log, '{"at":"2027-01-15T08:30:');
+      expect((await status(r)).code).toBe(0);
+      expect(readFileSync(log, 'utf8')).toBe(`${whole}{"at":"2027-01-15T08:30:`);
+      appendFileSync(log, '\n');
+      await expect(status(r)).rejects.toThrow('nonces.jsonl, line');
+      chmodSync(log, 0o644);
+      await expect(status(r)).rejects.toThrow('wider than 600');
+      rmSync(log);
+      await expect(status(r)).rejects.toThrow('ENOENT');
+    });
   });
 
   it('the config: ADR-0072\'s names when it writes none, and no other shape', () => {

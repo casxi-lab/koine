@@ -35,21 +35,40 @@
 // The source follows the channel (inventory row 90): on the socket a session gets `session`, or
 // `transcribed` for a `decision.answer` and for a `notice.ack` the sender transcribes; never
 // `importer`, `reconciler` or `exporter`, whose writers run inside the agent's process
-// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach.
+// (`submitInternal`; koine/0.3/A05/T01, T02 and batch 3), out of the owner's reach. `signed`, what the verifier
+// writes, is for it alone, and it has a socket of its own that only the agent's user can reach (`owner`; koine/0.4/A02/T00):
+//   { op: 'question', decision }          a decision as it was asked last, the agent's own signature found on it; or by
+//                                         which event it was answered
+//   { op: 'write', command, key, until }  the event of a signed command (shared/ledger/owner.ts), from its text and its
+//                                         passkey's name; nothing where it is there already
+//   { op: 'void', number, digest, key, until }  the event that a stored advance is void, its passkey revoked, where nothing
+//                                         else became of it yet
+//   { op: 'held' }                        the owner's commands that the ledger holds
+// Each but the first is answered with `held`: those commands, or the one it was about, and what became of each, all by
+// events that the agent has read back and found its own signature on. `busy` is no answer: ask again. What of a request may
+// have been done by then (an event that was posted waits in the queue until it is read back) `held` says the next time.
+// `server-…`: homelab refuses the event, which is no answer to the command either, for it may have kept it; the event is not
+// kept here, so it holds up nothing else. Any other code is a guard's, and final. `until` is a moment of the machine's own clock
+// (clock.ts): when it has passed, whoever asked no longer listens, and nothing is begun that nobody would hear of.
 
 import { createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
+import { CommandError, readCommand, type Command } from '../../shared/command/command.ts';
+import type { Question } from '../../shared/command/digest.ts';
+import { commandNumber } from '../../shared/command/numbers.ts';
 import { FactsIndexer, type FactsIndex, type IndexSource } from '../../shared/ledger/facts.ts';
 import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { applyEvent, cloneProjection, emptyProjection, groupOf, lastSeq, ownerOf, type LedgerEvent, type OwnerCommand, type Projection } from '../../shared/ledger/projection.ts';
+import { ownerEvent, questionOf, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
-import { eventHash } from '../hash.ts';
+import { eventHash, sha256 } from '../hash.ts';
 import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
+import { machineMs } from './clock.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
-import { signEvent } from './sign.ts';
+import { signEvent, verifyEvent } from './sign.ts';
 import type { AgentStore, InternalWriter, ProjectState, QueueEntry, Rejection } from './store.ts';
 import { recognise } from './worktree.ts';
 
@@ -97,6 +116,8 @@ export interface AgentDeps {
   reread?(): Promise<string | undefined>;
   /** How long that is waited for, in ms (default REREAD_MS). */
   rereadMs?: number;
+  /** For tests: the machine's clock (default `machineMs`). */
+  machine?(): number;
 }
 
 /** Well under the time the writing tool gives an answer (write/client.ts), with the turns before it still to come. */
@@ -112,12 +133,22 @@ export interface Draft { type: string; subject: string; payload: Record<string, 
  * table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts).
  */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown; altered?: string[] }
+
+/** The project of a decision and how it stands: as it was asked last, or the id of the event that answered it (of a signed answer, its command's number). */
+export type OwnerQuestion = { project: string } & (Question | { answeredBy: string });
+/** A command that the ledger holds: `stands`, or what became of it. */
+export interface HeldCommand { number: string; digest: string; project: string; state: OwnerCommand['state'] }
+/** The answer to the verifier. `busy`: neither yes nor no, ask again; `altered`: the server gave back an event that is not as it was signed. */
+export type OwnerAnswer =
+  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[] }
+  | { ok: false; code: string; reason: string };
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
 type Entry = QueueEntry & { order: number };
 
 const SESSION_SOURCES = new Set(['session', 'transcribed']);
+const VERIFIER_ACTOR: Actor = { session: 'project', label: 'verifier' };
 /**
  * The guards' refusals that rest on the plan or the records of koine's main (guards.ts: every answer of `PlanView` that a
  * session's event is judged on). The others rest on the ledger, the effectivity table, the mirror or the event itself.
@@ -127,6 +158,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof
 const fail = (code: string, reason: string): Answer => ({ ok: false, code, reason, rejected: [] });
 const refused = (x: Signed | GuardRefusal): x is GuardRefusal => !('payload' in x);
 const SIG_PLACEHOLDER = `${'A'.repeat(86)}==`;
+
+/** Whether homelab said that it stored this event of the queue, which is then no longer waiting to be sent. */
+const atHomelab = (e: QueueEntry): boolean => e.signed && e.seq !== undefined;
 
 /** Whether a stored event is this signed one: the same JCS text once the server's keys are taken away. */
 function sameSigned(stored: LedgerEvent, ev: Record<string, unknown>): boolean {
@@ -151,11 +185,12 @@ export class Agent {
   private turns = 0;
   /** The stored events' projection and index, as far as `seq` (DD-217); rebuilt when the mirror is not the one it followed or the spec changed. */
   private live?: { seq: number; last: LedgerEvent | undefined; p: Projection; ix: FactsIndexer };
-  /**
-   * The highest head the server answered a post with (DD-431): above the mirror's head, the mirror is known to lack an event
-   * the server stored (`behind`). Kept in memory: an agent restarted while homelab does not answer does not know it.
-   */
-  private answered = 0;
+  /** The stored events on which the agent has found its own signature (`vouched`). */
+  private readonly sound = new WeakSet<LedgerEvent>();
+  /** What homelab gave or said that cannot be so, each told once in the log (`alarm`). */
+  private readonly altered = new Set<string>();
+  /** The event homelab gave that is not where it was signed for (`append`): no more is read, and so nothing written, until a person has looked and started the agent again. */
+  private broken?: string;
 
   constructor(deps: AgentDeps) {
     this.d = deps;
@@ -238,8 +273,6 @@ export class Agent {
     }
     const project = where.project;
     if (!beside) {
-      // A mirror known to lack an event (an earlier write stored it and could not read it back) is read back first (DD-431).
-      if (this.behind()) await this.sync();
       await this.flushSigned();
       await this.signDeclared(project);
     }
@@ -263,12 +296,13 @@ export class Agent {
           ...(this.d.reconcileStatus ? { reconcile: this.d.reconcileStatus() } : {}),
           ...(this.d.importStatus ? { import: this.d.importStatus() } : {}),
           ...(this.d.inboundStatus ? { inbound: this.d.inboundStatus() } : {}),
+          ...(this.altered.size > 0 ? { altered: [...this.altered] } : {}),
         };
         break;
       default:
         return fail('bad-request', `no operation ${String(req.op)}`);
     }
-    answer.waiting = this.d.store.project(project).queue.length;
+    answer.waiting = this.d.store.project(project).queue.filter(e => !atHomelab(e)).length;
     if (!beside) answer.rejected = this.tell(project);
     return answer;
   }
@@ -286,24 +320,24 @@ export class Agent {
     return all.length ? Math.max(...all) + 1 : 1;
   }
 
-  /** The signed queued events, each at the seq it will take after the stored ones (the agent is the only writer). */
+  /** The signed queued events, each at the seq it will take after the stored ones (the agent is the only writer), but one that homelab says it stored at another (`behind`). */
   private queuedEvents(): LedgerEvent[] {
-    const head = this.d.store.head().seq;
-    return this.signedEntries().map((e, i) => ({ ...e.event, seq: head + 1 + i }) as LedgerEvent);
+    const next = this.d.store.head().seq + 1;
+    return this.signedEntries().flatMap((e, i) => (e.seq !== undefined && e.seq !== next + i ? [] : [{ ...e.event, seq: next + i } as LedgerEvent]));
   }
 
   /** The stored events' projection and index, brought up to the mirror's head event by event (DD-217). */
-  private stored(): { p: Projection; ix: FactsIndexer } {
+  private stored(): { p: Projection; ix: FactsIndexer; seq: number; last: LedgerEvent | undefined } {
     const mirror = this.d.store.mirror();
     let l = this.live;
     if (!l || l.seq > mirror.length || (l.seq > 0 && mirror[l.seq - 1] !== l.last)) {
       l = this.live = { seq: 0, last: undefined, p: emptyProjection(), ix: new FactsIndexer(this.d.spec) };
     }
     for (; l.seq < mirror.length; l.seq++) {
-      applyEvent(this.d.spec, l.p, mirror[l.seq]);
-      l.ix.add(mirror[l.seq]);
+      l.last = mirror[l.seq];
+      applyEvent(this.d.spec, l.p, l.last);
+      l.ix.add(l.last);
     }
-    l.last = mirror[mirror.length - 1];
     return l;
   }
 
@@ -329,12 +363,12 @@ export class Agent {
   }
 
   /**
-   * Subjects of what waits in the queue, without the entry being judged (`self`) and, when that one is
+   * Subjects of what waits to be sent, without the entry being judged (`self`) and, when that one is
    * signed, without the signed entries written after it: those are judged in their turn (review M1).
    */
   private queuedSubjects(self?: Entry): string[] {
     return this.d.store.projects().flatMap(p => (this.d.store.project(p).queue as Entry[])
-      .filter(e => !self || (e.order !== self.order && !(self.signed && e.signed && e.order > self.order)))
+      .filter(e => !atHomelab(e) && (!self || (e.order !== self.order && !(self.signed && e.signed && e.order > self.order))))
       .map(e => String(e.signed ? e.event.subject : e.draft.subject)));
   }
 
@@ -349,8 +383,36 @@ export class Agent {
       spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, () => ix.index()) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
       genesis: (p, f, k) => ix.genesis().get(p)?.get(`${f}\u0000${k}`)?.value,
-      mirrored: (p, c) => this.d.mirrored?.(p, c),
+      mirrored: (p, c) => this.d.mirrored?.(p, c), vouched: seq => this.vouched(seq), claimed: (task, claim) => ix.index().claims.get(task)?.has(claim) ?? false, sha256,
     };
+  }
+
+  /**
+   * The event at a seq, where the agent finds its own signature on it (guards.ts, `vouched`): one that waits in its queue, or one
+   * the server gave back as it was. The signature is not of the seq; what is there a second time is out of its place (`append`).
+   */
+  private vouched(seq: number): LedgerEvent | undefined {
+    const mirror = this.d.store.mirror(), ev = mirror[seq - 1];
+    if (!ev) return this.queuedEvents().find(e => e.seq === seq);
+    if (this.sound.has(ev)) return ev;
+    const dir = this.d.keys?.();
+    if (dir instanceof Error) return undefined;
+    const key = dir && dir.ranges.length > 0 ? dir.keyFor(seq)?.public : createPublicKey(this.d.key);
+    let mine = false;
+    try {
+      mine = key !== undefined && verifyEvent(key, ev);
+    } catch {
+      // a signature of no such form
+    }
+    if (mine) this.sound.add(ev);
+    else this.alarm(`seq ${seq}, ${ev.type} ${ev.subject}`, 'does not bear the agent\'s signature as the server gave it: nothing of the owner\'s rests on it');
+    return mine ? ev : undefined;
+  }
+
+  /** Something homelab gave or said that cannot be so: in the log once, as a JSON string, and in every `status`. */
+  private alarm(what: string, why: string): void {
+    if (!this.altered.has(what)) this.d.log?.(`ledger agent: ALARM: ${JSON.stringify(what)} ${why}`);
+    this.altered.add(what);
   }
 
   /**
@@ -381,6 +443,7 @@ export class Agent {
   private reject(project: string, ev: Record<string, unknown>, code: string, reason: string, writer?: InternalWriter): void {
     // What a session wrote goes to the log as JSON strings, so it cannot forge a line (verification L-d).
     this.d.log?.(`ledger agent: refused ${JSON.stringify(String(ev.id))} (${JSON.stringify(String(ev.type))} ${JSON.stringify(String(ev.subject))}): ${JSON.stringify(code)}`);
+    if (ev.source === 'signed') return; // no session's: the verifier asks again, and it is judged anew then
     const r: Rejection = { id: String(ev.id), type: String(ev.type), subject: String(ev.subject), code, reason, at: this.d.now(), source: writer ?? 'session' };
     this.edit(project, s => s.rejections.push(r));
     if (writer === undefined) return;
@@ -406,36 +469,61 @@ export class Agent {
     return out;
   }
 
-  /** Whether the mirror is known to lack an event the server stored (DD-431): nothing is prepared or judged again on it. */
+  /**
+   * Whether the mirror is known to lack an event before one that homelab says it stored (DD-431), or to be followed by one out
+   * of its place: nothing is prepared or judged again on it. An event read back would have left the queue.
+   */
   private behind(): boolean {
-    return this.d.store.head().seq < this.answered;
+    return this.broken !== undefined || this.queuedEvents().length < this.signedEntries().length;
   }
 
-  /** `behind`, as an answer says it. */
-  private lacking(): string {
-    return `the agent's mirror ends at seq ${this.d.store.head().seq} and homelab holds seq ${this.answered}, not read back (homelab did not answer)`;
+  /** `behind`, as an answer says it, with what to do again then. */
+  private lacking(what: string): string {
+    const head = this.d.store.head().seq;
+    if (this.broken !== undefined) return `the agent's mirror ends at seq ${head} and homelab gave after it ${this.broken}, which is not where it was signed for: ${what} once the ledger is repaired (atlas/deploy/README.md)`;
+    return `the agent's mirror ends at seq ${head} and homelab holds seq ${Math.max(...this.signedEntries().map(e => e.seq ?? 0))}, not read back (homelab did not answer): ${what} when homelab answers`;
   }
 
   /**
-   * Read the events the mirror lacks; false when homelab is unreachable. What the mirror holds by then leaves the queue,
-   * also when a later page failed (`settle`).
+   * Read the events the mirror lacks; false when homelab is unreachable, or gave one that is not in its place. What the
+   * mirror holds by then leaves the queue, also when a later page failed (`settle`).
    */
   private async sync(): Promise<boolean> {
     try {
-      for (;;) {
+      while (this.broken === undefined) {
         const r = await this.d.server.after(this.d.store.head().seq);
-        if (r.events.length === 0) {
-          this.answered = this.d.store.head().seq; // the server holds nothing after the mirror
-          return true;
-        }
-        this.d.store.append(r.events);
+        if (r.events.length === 0) return true;
+        this.append(r.events);
       }
+      return false;
     } catch (e) {
       if (e instanceof Unreachable) return false;
       throw e;
     } finally {
       this.settle();
     }
+  }
+
+  /**
+   * Add what homelab gave to the mirror, up to the first event that is not where it was signed for: its `expect` is the last
+   * event of its subject in its group as the agent knew it, and homelab takes no other. One that is not hid events, or gave
+   * them in another order: a question corrected, say, before the answer to its first form (koine/0.4/A02/T00). The mirror
+   * then ends there, as it does where the chain breaks (`Store.append`, which throws), and so does what is exported.
+   */
+  private append(events: readonly LedgerEvent[]): void {
+    const { spec, store } = this.d, l = this.stored();
+    this.live = undefined; // it is ahead of the mirror until that has the events
+    let n = 0;
+    for (; n < events.length && events[n].expect === lastSeq(spec, l.p, events[n]); n++) {
+      applyEvent(spec, l.p, events[n]);
+      l.ix.add(events[n]);
+    }
+    store.append(events.slice(0, n));
+    this.live = { ...l, seq: l.seq + n, last: events[n - 1] ?? l.last };
+    const ev = events[n];
+    if (!ev) return;
+    this.broken = `seq ${ev.seq}, ${ev.type} ${ev.subject}`;
+    this.alarm(this.broken, `is not where it was signed for: its expect is ${JSON.stringify(ev.expect)}, and the event before it is seq ${lastSeq(spec, l.p, ev)}. The mirror ends before it, and with it the export; nothing more is written`);
   }
 
   /**
@@ -456,8 +544,12 @@ export class Agent {
 
   // --- posting -------------------------------------------------------------------------------
 
-  /** Post one signed event (stored: the server's seq and hash); 'unreachable' leaves it to the caller to queue. */
-  private async post(ev: Signed): Promise<{ status: 'stored'; seq: number; hash?: string } | { status: 'refused'; code: string; reason: string } | { status: 'unreachable'; sent: boolean; reason: string }> {
+  /**
+   * Post one signed event. `stored`: the mirror has it (`read`), or homelab said so and could not be read since; then, and
+   * when it is `unreachable`, it waits in the queue (the caller's) until the mirror has it. That it is stored, and yet not
+   * given back or by another hash, is no answer: homelab may have lost it, or lies.
+   */
+  private async post(ev: Signed): Promise<{ status: 'stored'; seq: number; read: boolean } | { status: 'refused'; code: string; reason: string } | { status: 'unreachable'; sent: boolean; reason: string }> {
     let ans;
     try {
       ans = await this.d.server.post([ev]);
@@ -465,7 +557,6 @@ export class Agent {
       if (e instanceof Unreachable) return { status: 'unreachable', sent: e.sent, reason: e.message };
       throw e;
     }
-    if (ans.seq > this.answered) this.answered = ans.seq;
     const r = ans.results[0];
     if (!r || (r.status !== 201 && r.status !== 200)) {
       // A stale `expect` (409): the mirror reads what the server holds now, so the writer's next
@@ -473,13 +564,35 @@ export class Agent {
       if ((r?.status ?? ans.status) === 409) await this.sync();
       return { status: 'refused', code: `server-${r?.status ?? ans.status}`, reason: r?.error ?? ans.error ?? 'refused' };
     }
-    await this.sync();
-    return { status: 'stored', seq: r.seq!, hash: r.hash };
+    let read = false;
+    try {
+      read = await this.sync();
+    } catch (e) {
+      // Such as a gateway's page for an answer. The event is stored all the same, by homelab's word, and waits to be read back.
+      this.d.log?.(`ledger agent: ${JSON.stringify(ev.id)} could not be read back: ${(e as Error).name}`);
+    }
+    const mine = this.d.store.mirror().findLast(e => e.id === ev.id), head = this.d.store.head();
+    const seq = r.seq!, there = mine && sameSigned(mine, ev) ? mine : undefined;
+    const forged = there ? there.hash !== r.hash : seq === head.seq + 1 && eventHash({ ...ev, seq, prev: head.hash }) !== r.hash;
+    if (forged) this.alarm(ev.id, 'has another hash as homelab says that it stored it');
+    if (there) return { status: 'stored', seq: there.seq, read: true };
+    if (!read && !forged && seq > head.seq) return { status: 'stored', seq, read: false };
+    this.alarm(ev.id, 'is not given back by homelab, which says that it stored it');
+    return { status: 'unreachable', sent: true, reason: 'homelab says that it stored the event and does not give it back' };
   }
 
-  private enqueue(project: string, entry: QueueEntry): void {
+  /** Post an event of the queue. Read back (`settle`) or refused, it has left it then; else it waits on there. */
+  private async postQueued(project: string, order: number, ev: Signed) {
+    const r = await this.post(ev);
+    if (r.status === 'refused') this.drop(project, order);
+    if (r.status === 'stored' && !r.read) this.edit(project, s => void (s.queue = (s.queue as Entry[]).map(x => (x.order === order ? { ...x, seq: r.seq } : x))));
+    return r;
+  }
+
+  private enqueue(project: string, entry: QueueEntry): number {
     const order = this.nextOrder();
     this.edit(project, s => s.queue.push({ ...entry, order } as Entry));
+    return order;
   }
 
   /**
@@ -487,14 +600,12 @@ export class Agent {
    * the server holds, then judge each event again on that state; one the guards now refuse, or the
    * server refuses (a stale `expect`), is dropped and its project's session told — never rewritten.
    * An internal writer's (`writer`, DD-404) is told to that writer too, which computes its commit again.
-   * One stored and not read back is kept in the mirror from the server's answer, as in a submit (`keep`; DD-431), so the
-   * next is judged on what the server holds; when it cannot be kept, the posting stops there and the rest wait in the queue.
+   * At the first that is not read back the posting stops, and it and the rest wait: the next is judged on what the server holds.
    */
   private async flushSigned(): Promise<void> {
     if (this.signedEntries().length === 0 || !(await this.sync())) return;
     // Those the reading back found stored have left the queue (`settle`).
     for (const e of this.signedEntries()) {
-      if (this.behind()) return;
       const ev = e.event as Signed;
       const writer = e.writer;
       // Read back stored since (after a post of this loop): it leaves the queue as stored, not judged
@@ -512,11 +623,9 @@ export class Agent {
         this.reject(e.project, ev, why.code, why.reason, writer);
         continue;
       }
-      const r = await this.post(ev);
-      if (r.status === 'unreachable') return;
-      if (r.status === 'stored') this.keep(ev, r.seq, r.hash);
-      this.drop(e.project, e.order);
+      const r = await this.postQueued(e.project, e.order, ev);
       if (r.status === 'refused') this.reject(e.project, ev, r.code, r.reason, writer);
+      else if (r.status === 'unreachable' || !r.read) return;
     }
   }
 
@@ -552,6 +661,7 @@ export class Agent {
     if (d.project !== undefined && d.project !== project) return { code: 'other-project', reason: `the draft is declared for ${String(d.project)}, the worktree is ${project}'s` };
     const source = forcedSource ?? this.source(project, d);
     if (typeof source !== 'string') return source;
+    if (source === 'signed' && actor !== VERIFIER_ACTOR) return { code: 'source-not-allowed', reason: 'the owner\'s signed events come from the verifier alone' };
     // The reconciler gives the mode of the commit it reconciles (shadow or ledger), and the import's
     // replay `derived`; the importer's own events are `derived` (koine/0.3/A05/T02, from the table on
     // the commit's first parent); everyone else's follows the table on main.
@@ -565,7 +675,7 @@ export class Agent {
       actor: { session: actor.session, label: actor.label, ...(actor.role === undefined ? {} : { role: actor.role }) }, at, payload: d.payload,
       ...(d.note === undefined ? {} : { note: d.note }), ...(d.corrects === undefined ? {} : { corrects: d.corrects }),
     };
-    draft.expect = d.expect ?? state.groups[groupOfEvent(this.d.spec, draft as unknown as GuardEvent, state.groups.main)].subjects[d.subject] ?? 0;
+    draft.expect = d.expect ?? lastSeq(this.d.spec, state, draft as unknown as GuardEvent);
     // The form first (with a placeholder signature), so the guards read a payload of the right form (review L3).
     const form = validateEvent(this.d.spec, { ...draft, sig: SIG_PLACEHOLDER });
     if (form) return { code: `form-${form.status}`, reason: form.error };
@@ -589,7 +699,7 @@ export class Agent {
     const draft = d as unknown as Record<string, unknown>;
     const mirror = this.d.store.mirror();
     const sent = d.id === undefined ? undefined : mirror.find(e => e.id === d.id);
-    if (sent && sameDraft(sent, draft) && this.differing(project, sent, draft).length === 0) {
+    if (sent && sent.source !== 'signed' && sameDraft(sent, draft) && this.differing(project, sent, draft).length === 0) {
       return { code: 'id-stored', reason: `the ledger holds this draft already, under its id ${String(d.id)}, seq ${sent.seq}: it is written, do not send it again` };
     }
     if (why.code !== 'decision-exists') return why;
@@ -624,11 +734,12 @@ export class Agent {
 
   /**
    * Post a signed event, or queue it when homelab is unreachable or events already wait (an internal writer's marked with it, DD-404).
-   * `keep` (a session's submit, DD-413; its declared drafts and its leases, DD-431): stored and not read back, the event is kept in
-   * the mirror from the server's answer (`keep`). Posted without a whole answer, the server may hold it: it waits as the
-   * others do, and leaves the queue when it is read back or is posted again then; the outcome says so (`may-be-stored`).
+   * Stored and not read back, for homelab answered no more, it waits in the queue too, with the seq homelab gave it: the drafts
+   * after it are prepared on it there (`queuedEvents`), as when it is read back (DD-413, DD-431). Posted without a whole answer,
+   * or one that cannot be so, the server may hold it: it waits as the others do, and leaves the queue when it is read back or
+   * is posted again then; the outcome says so (`may-be-stored`).
    */
-  private async send(project: string, ev: Signed, writer?: InternalWriter, keep = false): Promise<Outcome> {
+  private async send(project: string, ev: Signed, writer?: InternalWriter): Promise<Outcome> {
     const entry: QueueEntry = { signed: true, event: ev, ...(writer ? { writer } : {}) };
     if (this.signedEntries().length > 0) {
       this.enqueue(project, entry);
@@ -640,24 +751,8 @@ export class Agent {
       return { index: 0, id: ev.id, status: 'queued', ...(r.sent ? { code: 'may-be-stored', reason: r.reason } : {}) };
     }
     if (r.status === 'refused') return { index: 0, id: ev.id, status: 'refused', code: r.code, reason: r.reason };
-    if (keep) this.keep(ev, r.seq, r.hash);
+    if (!r.read) this.enqueue(project, { ...entry, seq: r.seq });
     return { index: 0, id: ev.id, status: 'stored', seq: r.seq };
-  }
-
-  /**
-   * A session's event the server stored and the agent did not read back (DD-413): appended to the mirror from the server's
-   * answer when it is the event after the mirror's head and, with that head's hash as its prev, hashes as the server
-   * answered (the server stores the posted event with seq, prev and hash, deploy/atlas_server/ledger.py), so that the drafts of the
-   * same submit after it are prepared on what the server holds, as when it is read back. Read back already (the mirror at
-   * its seq), or the mirror lacking an event before it, or another hash: the mirror is left as it is (submit then prepares
-   * nothing after it). The queue posted later, the drafts declared outside a worktree and the leases keep theirs the same way (DD-431).
-   */
-  private keep(ev: Signed, seq: number, hash: string | undefined): void {
-    const head = this.d.store.head();
-    if (hash === undefined || seq !== head.seq + 1) return;
-    const stored = { ...ev, seq, prev: head.hash };
-    if (eventHash(stored) !== hash) return;
-    this.d.store.append([{ ...stored, hash } as unknown as LedgerEvent]);
   }
 
   /**
@@ -726,19 +821,20 @@ export class Agent {
 
   /**
    * Each draft completed, judged and signed on the working state, then sent, in order; the drafts after a refusal are
-   * skipped. A draft stored and not read back is kept in the mirror from the server's answer (`keep`; DD-413), so the next
-   * is prepared on what the server holds, as after a reading back; when it cannot be kept (the mirror lacks an event
-   * before it, or the server's answer does not continue the mirror), the drafts after it are skipped too, with the reason
+   * skipped. A draft stored and not read back waits in the queue, where the next is prepared on it (DD-413). Where homelab
+   * stored it further on (the mirror lacks an event before it), the drafts after it are skipped too, with the reason
    * (`not-read-back`), and the session sends them again: none is prepared on a mirror that lacks it (a stale `expect`,
    * queued and later refused and dropped). With no draft after it, none is skipped and the answer is as before.
    * A mirror known to lack an event before the first draft (`behind`: an earlier write's, an internal writer's too, and
-   * homelab did not answer when the request read it back) skips every draft the same way (DD-431).
+   * homelab did not answer when the request read it back) skips every draft the same way (DD-431), and so does one that an
+   * event out of its place follows, whoever wrote that: what is written after it would not be exported, and is lost when
+   * the ledger is made anew from the export.
    */
   private async submit(project: string, actor: Actor, events: unknown): Promise<Answer> {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
     const outcomes: Outcome[] = [];
     let skip: Omit<Outcome, 'index'> | undefined = this.behind()
-      ? { status: 'skipped', code: 'not-read-back', reason: `${this.lacking()}: no draft is prepared on it; send the drafts again when homelab answers` }
+      ? { status: 'skipped', code: 'not-read-back', reason: this.lacking('no draft is prepared on it; send the drafts again') }
       : undefined;
     for (let i = 0; i < events.length; i++) {
       if (skip) {
@@ -751,7 +847,7 @@ export class Agent {
         skip = { status: 'skipped' };
         continue;
       }
-      const o = await this.send(project, ev, undefined, true);
+      const o = await this.send(project, ev);
       outcomes.push({ ...o, index: i });
       if (o.status === 'refused') skip = { status: 'skipped' };
       else if (o.status === 'stored' && i + 1 < events.length && this.behind()) {
@@ -789,8 +885,8 @@ export class Agent {
   }
 
   /**
-   * In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent, each kept
-   * in the mirror when it is stored and not read back, as a submit's (DD-431). On a mirror known to lack an event none is
+   * In a worktree of `project`: the unsigned drafts declared for it are now recognised, judged, signed and sent, as a
+   * submit's are (DD-431). On a mirror known to lack an event none is
    * prepared: they wait on, unsigned. A draft whose id the ledger holds with the same type, subject and payload was sent
    * before: it leaves the queue with nothing said, unless its note, `corrects`, project or mode is another's
    * (`differing`; DD-468): it was not stored, which is told (`id-conflict`). One of another type, subject or payload is
@@ -818,7 +914,7 @@ export class Agent {
         this.reject(project, { id: e.draft.id ?? '-', type: e.draft.type, subject: e.draft.subject }, ev.code, ev.reason);
         continue;
       }
-      const o = await this.send(project, ev, undefined, true);
+      const o = await this.send(project, ev);
       this.drop(project, e.order);
       if (o.status === 'refused') this.reject(project, ev, o.code!, o.reason!);
     }
@@ -883,7 +979,7 @@ export class Agent {
     // stored or queued (read by seq, not by going through the events; DD-217).
     const mirror = this.d.store.mirror();
     const queuedEvs = this.queuedEvents();
-    const eventAt = (seq: number) => (seq <= mirror.length ? mirror[seq - 1] : queuedEvs[seq - mirror.length - 1]);
+    const eventAt = (seq: number) => (seq <= mirror.length ? mirror[seq - 1] : queuedEvs.find(e => e.seq === seq));
     const shared = isSharedPrefix(this.d.spec, prefix);
     const mine = (seq: number) => {
       const ev = eventAt(seq);
@@ -901,11 +997,11 @@ export class Agent {
 
   /**
    * Lease the next segment of `prefix` (a quote, then a signed `id.lease`); true, or why not. A lease stored and not read
-   * back is kept in the mirror, so its numbers are handed out at once; when it cannot be kept, or the mirror is known to lack
-   * an event before it is prepared, the answer is `not-read-back`, not `lease-exhausted` (DD-431).
+   * back waits in the queue, and its numbers are handed out at once; when homelab stored it further on, or the mirror is known
+   * to lack an event before it is prepared, the answer is `not-read-back`, not `lease-exhausted` (DD-431).
    */
   private async lease(project: string, actor: Actor, prefix: string, mode: string): Promise<true | { ok: false; code: string; reason: string }> {
-    if (this.behind()) return { ok: false, code: 'not-read-back', reason: `${this.lacking()}: no lease of ${prefix} is prepared on it; take the number again when homelab answers` };
+    if (this.behind()) return { ok: false, code: 'not-read-back', reason: this.lacking(`no lease of ${prefix} is prepared on it; take the number again`) };
     let q;
     try {
       if (this.signedEntries().length > 0) throw new Unreachable('events wait');
@@ -918,14 +1014,90 @@ export class Agent {
     const to = q.until === null ? q.from + size - 1 : Math.min(q.from + size - 1, q.until);
     const ev = this.prepare(project, actor, { type: 'id.lease', subject: prefix, payload: { from: q.from, to }, expect: q.expect }, this.d.now(), project);
     if (refused(ev)) return { ok: false, code: ev.code, reason: ev.reason };
-    const o = await this.send(project, ev, undefined, true);
+    const o = await this.send(project, ev);
     if (o.status === 'refused') return { ok: false, code: o.code!, reason: o.reason! };
     if (o.status === 'queued') return { ok: false, code: 'lease-exhausted', reason: `the lease of ${prefix} waits to be posted` };
-    if (this.behind()) return { ok: false, code: 'not-read-back', reason: `the lease of ${prefix} ${q.from}–${to} is stored as seq ${o.seq} and could not be kept (${this.lacking()}): take the number again when homelab answers` };
+    if (this.behind()) return { ok: false, code: 'not-read-back', reason: `the lease of ${prefix} ${q.from}–${to} is stored as seq ${o.seq}, and ${this.lacking('take the number again')}` };
     return true;
   }
 
   // --- the agent's own sources ---------------------------------------------------------------
+
+  /** The verifier's requests (the head of this file), in turn with the sessions'. Only its own socket leads here (main.ts). */
+  owner(request: unknown): Promise<OwnerAnswer> {
+    return this.turn(async (): Promise<OwnerAnswer> => {
+      const no = (code: string, reason: string): OwnerAnswer => ({ ok: false, code, reason });
+      if (!isObj(request)) return no('bad-request', 'a request is a JSON object');
+      if (this.d.keys?.() instanceof Error) return no('busy', 'the keys on koine\'s main cannot be read');
+      // Nothing is said of a ledger that may hold more than is seen here, or be about to: what waits goes first.
+      if (!(await this.sync())) return no('busy', this.broken === undefined ? 'homelab does not answer' : `${this.broken} is not where it was signed for`);
+      await this.flushSigned();
+      if (this.signedEntries().length > 0) return no('busy', 'events wait for homelab');
+      const { decisions } = this.stored().p.groups.main;
+      const commands = () => this.stored().p.groups.main.commands ?? {};
+      const held = (number: string) => (Object.hasOwn(commands(), number) ? commands()[number] : undefined);
+      const altered = (number: string, seq: number) => no('altered', `${number} (seq ${seq}) is not as the agent signed it`);
+      /** What the ledger holds of these, each found signed, and the event that something else became of it by. One that only a withdrawal names is not in it. */
+      const say = (numbers: string[]): OwnerAnswer => {
+        const out: HeldCommand[] = [];
+        for (const number of numbers) {
+          const { seq = null, by = null, digest, project, state } = held(number) ?? {};
+          if (seq === null) continue;
+          for (const at of [seq, by]) if (at !== null && !this.vouched(at)) return altered(number, at);
+          out.push({ number, digest: digest!, project: project!, state: state! });
+        }
+        return { ok: true, held: out };
+      };
+
+      /**
+       * Sign and post it, unless whoever asked has gone by now. It is on the disk before it is sent: an agent that is stopped
+       * in between says nothing of the command before it knows whether homelab has it.
+       */
+      const write = async (e: OwnerEvent): Promise<OwnerAnswer | undefined> => {
+        if (typeof request.until !== 'number' || (this.d.machine ?? machineMs)() >= request.until) return no('busy', 'the time of the request is over');
+        const ev = this.prepare(e.project, VERIFIER_ACTOR, e, this.d.now(), undefined, { source: 'signed' });
+        if (refused(ev)) return no(ev.code === 'key-not-in-use' ? 'busy' : ev.code, ev.reason);
+        const r = await this.postQueued(e.project, this.enqueue(e.project, { signed: true, event: ev }), ev);
+        if (r.status === 'stored') return r.read ? undefined : no('busy', 'homelab has not given back what it stored');
+        return no(r.status === 'refused' ? r.code : 'busy', r.reason);
+      };
+
+      switch (request.op) {
+        case 'question': {
+          const id = String(request.decision), project = ownerOf(this.d.spec, id);
+          const d = Object.hasOwn(decisions, id) ? decisions[id] : undefined, last = d && this.d.store.mirror()[d.seq - 1];
+          if (!d || !project || (d.state === 'open' && last!.type !== 'decision.open')) return { ok: true, question: null };
+          if (d.state !== 'open') return this.vouched(d.seq) ? { ok: true, question: { project, answeredBy: String(last!.id) } } : altered(id, d.seq);
+          const q = questionOf(this.vouched(d.seq));
+          return q ? { ok: true, question: { ...q, project } } : no('question-altered', `${id} (seq ${d.seq}) is not as the agent signed it`);
+        }
+        case 'write': {
+          let command: Command;
+          try {
+            command = readCommand(String(request.command));
+          } catch (e) {
+            if (e instanceof CommandError) return no('not-a-command', e.message);
+            throw e;
+          }
+          const digest = sha256(String(request.command)), number = commandNumber(command.at, digest), was = held(number);
+          if (was?.seq && was.digest === digest) return say([number]);
+          const { decision, command: taken } = command.target, d = decision !== undefined && Object.hasOwn(decisions, decision) ? decisions[decision] : undefined;
+          const project = decision !== undefined ? ownerOf(this.d.spec, decision) : taken !== undefined ? held(taken)?.project : undefined;
+          const earlier = d?.state === 'open' ? questionOf(this.vouched(d.seq))?.earlier : undefined;
+          return (await write(ownerEvent(command, { digest, key: String(request.key), project, earlier }))) ?? say([number]);
+        }
+        case 'void': {
+          const number = String(request.number), was = held(number);
+          if (!was?.seq || was.digest !== request.digest || was.kind !== 'advance' || was.state !== 'stands' || !this.vouched(was.seq)) return say([number]);
+          return (await write(voidEvent({ number, digest: was.digest, key: String(request.key), project: was.project }))) ?? say([number]);
+        }
+        case 'held':
+          return say(Object.keys(commands()));
+        default:
+          return no('bad-request', `no operation ${String(request.op)}`);
+      }
+    });
+  }
 
   /** Events of the importer, reconciler or exporter, which run in the agent's process (no socket, no project recognition). */
   submitInternal(source: 'importer' | 'reconciler' | 'exporter', actor: Actor, drafts: (Draft & { project: string })[]): Promise<Outcome[]> {
@@ -956,8 +1128,7 @@ export class Agent {
    * with `source: reconciler`, each draft naming its own source and mode (`derived`).
    *
    * The outcomes come back only when every draft is stored and read back, or skipped, or one is refused
-   * (DD-404): a draft stored whose reading back failed (the mirror would lack it, and the next draft of
-   * the same subject would take a stale `expect`), or one that waits in the queue (homelab unreachable),
+   * (DD-404): a draft stored whose reading back failed, or one that waits in the queue (homelab unreachable),
    * ends the run with `busy` and nothing after it is prepared, so the writer stays at its commit and
    * computes it again at a later round, skipping what is stored by then. A queued event the server or
    * the guards refuse when it is posted later is told to its writer (`source`, the caller, not the
@@ -971,7 +1142,7 @@ export class Agent {
     compute: (events: readonly LedgerEvent[], kept: Kept) => (Draft & { project: string; id: string; mode?: string; source?: 'reconciler' | 'importer' })[] | undefined,
   ): Promise<'busy' | 'held' | Outcome[]> {
     return this.turn(async (): Promise<'busy' | 'held' | Outcome[]> => {
-      if (this.signedEntries().length > 0 || !(await this.sync())) return 'busy';
+      if (!(await this.sync()) || this.signedEntries().length > 0) return 'busy';
       const kept = this.stored();
       const drafts = compute(this.d.store.mirror(), { spec: this.d.spec, state: kept.p, index: () => kept.ix.index() });
       if (drafts === undefined) return 'held';
@@ -1003,9 +1174,8 @@ export class Agent {
           break;
         }
         const o = { ...(await this.send(drafts[i].project, ev, source)), index: i };
-        // Queued, or stored and not read back: the drafts after it would be prepared on a mirror the server
-        // does not hold (DD-404), so the writer computes the commit again (`busy`).
-        if (o.status === 'queued' || (o.status === 'stored' && this.d.store.head().seq < o.seq!)) return 'busy';
+        // Not read back: the writer computes the commit again (`busy`) once the mirror holds what the server does (DD-404).
+        if (this.signedEntries().length > 0) return 'busy';
         out.push(o);
         if (o.status === 'refused') break;
       }

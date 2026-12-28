@@ -8,7 +8,7 @@
 // type language (shared/ledger/kinds.ts) and read by its `typeError`; a key they do not name is refused.
 
 import { JcsError, jcs, utf8Length } from '../ledger/jcs.ts';
-import { ANY_DECISION, FIXED_SHAPES, type LedgerType } from '../ledger/kinds.ts';
+import { ANY_DECISION, FIXED_SHAPES, ROLES, TIERS, type LedgerType } from '../ledger/kinds.ts';
 import { isObj, typeError } from '../ledger/validate.ts';
 import { commandNumberProblem } from './numbers.ts';
 
@@ -68,9 +68,8 @@ const TASK = one('task');
 const STAGE = one('stage', 'projectStage');
 const TASK_OR_STAGE: LedgerType = { t: 'oneof', of: [TASK, STAGE] };
 const NOTHING = obj({});
-const ROLES = ['writers', 'reviewers', 'verifiers'] as const;
 const roles = (type: LedgerType, required: boolean) => obj(Object.fromEntries(ROLES.map(r => [r, [type, required]])));
-const CREW: Record<string, [LedgerType, boolean]> = { agents: [roles(int(0), true), true], tiers: [roles(en('轻', '中', '强'), false), true] };
+const CREW: Record<string, [LedgerType, boolean]> = { agents: [roles(int(0), true), true], tiers: [roles(en(...TIERS), false), true] };
 /** A line the owner writes: its length in code points; the characters are `controls`'. */
 const LINE: LedgerType = { t: 'str', max: 1000 };
 const LEVEL = en('P0', 'P1', 'P2');

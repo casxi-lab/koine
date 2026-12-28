@@ -58,6 +58,8 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   /** What `receive` said and the site has not taken. The verifier's own list lacks a command refused before its signature held, and one that came again. */
   const results = new Map<string, Report>();
   let spare = SPARE, since = clock();
+  /** Why no command is taken, as the log has it last: the line that says it has started has it first (main.ts). */
+  let halted = verifier.halt?.code;
   const spares = () => {
     const now = clock();
     spare = Math.min(SPARE, spare + (now - since) / SPARE_MS);
@@ -68,6 +70,8 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   async function round(): Promise<void> {
     await verifier.tick();
     await verifier.noteTime();
+    if (verifier.halt?.code !== halted) log(verifier.halt ? `takes no command (${verifier.halt.code}): ${verifier.halt.message}` : 'takes commands again');
+    halted = verifier.halt?.code;
     const [reports, holds] = [await verifier.reports(), await verifier.holds()];
     if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
     const sent = [...results.values()].slice(0, LISTED);

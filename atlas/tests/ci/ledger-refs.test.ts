@@ -50,7 +50,7 @@ const KEYS_ONE = { 'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote
 const KEYS_NONE = { 'atlas/ledger/keys/keys.tsv': 'key\tfirst_seq\tlast_seq\tnote\n' };
 
 /** One event as a writer gives it (no seq, prev, hash or sig). */
-type Draft = { type: string; project: string; subject: string; payload: Record<string, unknown>; mode?: string; source?: string; key?: KeyObject };
+type Draft = { type: string; project: string; subject: string; payload: Record<string, unknown>; mode?: string; source?: string; key?: KeyObject; id?: string };
 let ids = 0;
 const ev = (type: string, project: string, subject: string, payload: Record<string, unknown>, o: Partial<Draft> = {}): Draft => ({ type, project, subject, payload, ...o });
 const lease = (project: string, prefix: string, from: number, to: number, o: Partial<Draft> = {}) => ev('id.lease', project, prefix, { from, to }, o);
@@ -62,7 +62,7 @@ function chain(drafts: readonly Draft[]): Record<string, unknown>[] {
   let prev = ZERO_HASH;
   return drafts.map((d, i) => {
     const body: Record<string, unknown> = {
-      id: `t-${String(++ids).padStart(6, '0')}`, type: d.type, project: d.project, subject: d.subject, expect: 0, mode: d.mode ?? 'ledger',
+      id: d.id ?? `t-${String(++ids).padStart(6, '0')}`, type: d.type, project: d.project, subject: d.subject, expect: 0, mode: d.mode ?? 'ledger',
       source: d.source ?? 'session', actor: { session: 'project', label: 'calculator-t' }, at: '2026-12-06T10:00:00Z', payload: d.payload,
     };
     body.sig = signEvent(d.key ?? KEY, body);
@@ -366,6 +366,40 @@ describe('references (rows 38–40)', () => {
     const r = await step(w, w.change({ [OLD]: '---\nkind: batch\ndate: 2026-11-20\nfindings: [DD-12]\nresolves: [DD-15]\n---\n\n# 批次记录\n\n本批登记 DD-12，处置 DD-15。\n' }));
     expect(problems(r.lines)).toEqual([]);
     expect(r.failed).toBe(false);
+  });
+});
+
+describe('the answers and commands a record cites (ADR-0122; koine/0.4/A02/T00 D4; row by row in tests/gate/record-references.test.ts)', () => {
+  const T = 'koine/0.4/A02/T00', N = 'cmd-20270115T083012Z-1a2b3c4d', M = 'cmd-20270116T083012Z-2a2b3c4d', path = 'progress/history/koine/2027-01-16-a02-t00-batch3.md';
+  const owner = (number: string, command: Record<string, unknown>) => ev('owner.command', 'koine', number, { command, digest: 'e'.repeat(64), key: 'k1' }, { source: 'signed', id: number });
+  const head = (...commands: string[]) => record({ kind: 'batch', task: T, commands });
+
+  it('the whole step: one the ledger holds passes, one it does not and one withdrawn fail; what a merged record cites is not judged again, nor when the record moves', LIMIT, async () => {
+    const w = world({ koine: '台账' }, { ledger: [...LEDGER, owner(N, { kind: 'advance', target: { task: T }, body: {} }), owner(M, { kind: 'advance', target: { task: T }, body: {} }), owner('cmd-20270116T083100Z-3a2b3c4d', { kind: 'withdraw', target: { command: M }, body: {} })] });
+    expect(problems((await step(w, w.change({ [path]: head(N) }))).lines)).toEqual([]);
+    const bad = await step(w, w.change({ [path]: head(N, M), 'progress/history/kalyx/2027-01-16-x-plan-change.md': record({ kind: 'plan-change', answers: ['krepi-20270115T083012Z', 'krepi-544'] }) }));
+    expect(bad.failed).toBe(true);
+    expect(problems(bad.lines)).toEqual([
+      expect.stringMatching(/^error: ledger-ref-answer: krepi-20270115T083012Z: .* the ledger holds none of this number; the export read is at seq 15.*\(progress\/history\/kalyx\/2027-01-16-x-plan-change\.md:3\)$/),
+      `error: ledger-ref-command: ${M} was withdrawn (seq 15) (${path}:4)`,
+    ]);
+    const old = commitFiles(w.dir, { [path]: `${head(M)}\n第一段。\n第二段。\n` }, 'merged before', '2026-12-06T09:00:00Z');
+    const later = commitFiles(w.dir, { [path]: `${head(M)}\n第一段。\n第二段。\n追加的一段。\n` }, 'appended', '2026-12-06T09:10:00Z');
+    git(w.dir, 'mv', path, 'progress/history/koine/2027-01-16-moved.md');
+    git(w.dir, 'commit', '-qm', 'moved');
+    const moved = git(w.dir, 'rev-parse', 'HEAD').trim();
+    expect([await step(w, old), await step(w, later), await step(w, moved)].map(r => problems(r.lines).length)).toEqual([1, 0, 0]);
+  });
+  it('a ledger without any event of the owner\'s: a record that cites none passes as before, and so does a transcribed answer (case 51)', LIMIT, async () => {
+    const w = world({ koine: '台账' });
+    expect(problems((await step(w, w.change({ [path]: record({ kind: 'batch', task: T, answers: ['koine-20261224T043638Z', 'krepi-544'] }) }))).lines)).toEqual([]);
+    expect(problems((await step(w, w.change({ [path]: head(N) }))).lines)).toEqual([expect.stringMatching(/^error: ledger-ref-command: cmd-\S+ is no command of the ledger/)]);
+  });
+  it('without the branch nothing is looked up; without a key what is found is told only', LIMIT, async () => {
+    const none = world({ koine: '台账' }, { ledger: null }), noKey = world({ koine: '台账' }, { keys: KEYS_NONE });
+    expect(problems((await step(none, none.change({ [path]: head(N) }))).lines)).toEqual([]);
+    const told = await step(noKey, noKey.change({ [path]: head(N) }));
+    expect([told.failed, problems(told.lines)]).toEqual([false, [expect.stringMatching(/^info: ledger-ref-command: /)]]);
   });
 });
 

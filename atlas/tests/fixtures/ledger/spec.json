@@ -35,6 +35,9 @@
     "stage": "^[0-9]+\\.[0-9]+$",
     "location": "^[a-z][a-z0-9-]*@[0-9a-f]{7,40}:[^:\\x00-\\x20\\x7f\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+:[0-9]+(?:[-–][0-9]+)?$",
     "fact": "^(?!id\\.floor$)[a-z][a-z0-9._-]*$",
+    "command": "^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$",
+    "passkey": "^k[1-9][0-9]*$",
+    "signedAnswer": "^[a-z][a-z0-9-]*-[0-9]{8}T[0-9]{6}Z$",
     "project": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)$",
     "task": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}$",
     "criterionRef": "^(?:krepi/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kalyx/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kosmo/[0-9]+\\.[0-9]+/[FPV][0-9]{2}|kyto/[0-9]+\\.[0-9]+/[EMH][0-9]{2}|koine/[0-9]+\\.[0-9]+/[GCAX][0-9]{2})/T[0-9]{2}#D[1-9][0-9]*$",
@@ -43,7 +46,8 @@
     "decision": "^OD-(?:K|C|U|M|F|D)[0-9]+$",
     "prefix": "^(?:ADR|CD|DD|DS|ED|FD|KD|MD|OD-C|OD-D|OD-F|OD-K|OD-M|OD-U|UD)$",
     "projectStage": "^(?:build|krepi|kalyx|kosmo|kyto|kamp|krino|kyklo|kyma|ktema|koine|system|cas)/[0-9]+\\.[0-9]+$",
-    "basis": "^(?:OD-(?:K|C|U|M|F|D)[0-9]+|krepi-[0-9]+|kyto-[0-9]+|krino-[0-9]+|kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|koine-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$"
+    "basis": "^(?:OD-(?:K|C|U|M|F|D)[0-9]+|(?:krepi-[0-9]+|krepi-[0-9]{8}T[0-9]{6}Z)|(?:kyto-[0-9]+|kyto-[0-9]{8}T[0-9]{6}Z)|(?:krino-[0-9]+|krino-[0-9]{8}T[0-9]{6}Z)|(?:kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kalyx-[0-9]{8}T[0-9]{6}Z)|(?:kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kosmo-[0-9]{8}T[0-9]{6}Z)|(?:koine-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|koine-[0-9]{8}T[0-9]{6}Z)|progress/history/[a-z][a-z0-9-]*/[^/]+\\.md|[a-z][a-z0-9-]*#[0-9]+)$",
+    "answer": "^(?:(?:krepi-[0-9]+|krepi-[0-9]{8}T[0-9]{6}Z)|(?:kyto-[0-9]+|kyto-[0-9]{8}T[0-9]{6}Z)|(?:krino-[0-9]+|krino-[0-9]{8}T[0-9]{6}Z)|(?:kalyx-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kalyx-[0-9]{8}T[0-9]{6}Z)|(?:kosmo-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|kosmo-[0-9]{8}T[0-9]{6}Z)|(?:koine-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z|koine-[0-9]{8}T[0-9]{6}Z))$"
   },
   "envelope": {
     "id": [
@@ -98,7 +102,8 @@
           "importer",
           "reconciler",
           "exporter",
-          "transcribed"
+          "transcribed",
+          "signed"
         ]
       },
       true
@@ -239,6 +244,54 @@
                   }
                 }
               ]
+            },
+            false
+          ],
+          "tiers": [
+            {
+              "t": "obj",
+              "fields": {
+                "writers": [
+                  {
+                    "t": "enum",
+                    "of": [
+                      "轻",
+                      "中",
+                      "强"
+                    ]
+                  },
+                  false
+                ],
+                "reviewers": [
+                  {
+                    "t": "enum",
+                    "of": [
+                      "轻",
+                      "中",
+                      "强"
+                    ]
+                  },
+                  false
+                ],
+                "verifiers": [
+                  {
+                    "t": "enum",
+                    "of": [
+                      "轻",
+                      "中",
+                      "强"
+                    ]
+                  },
+                  false
+                ]
+              }
+            },
+            false
+          ],
+          "command": [
+            {
+              "t": "shape",
+              "shape": "command"
             },
             false
           ]
@@ -661,6 +714,17 @@
               "t": "str"
             },
             true
+          ],
+          "earlier": [
+            {
+              "t": "list",
+              "of": {
+                "t": "shape",
+                "shape": "answer"
+              },
+              "min": 1
+            },
+            false
           ]
         }
       }
@@ -670,34 +734,146 @@
         "decision"
       ],
       "payload": {
-        "t": "obj",
-        "fields": {
-          "answer": [
-            {
-              "t": "str"
-            },
-            true
-          ],
-          "answered_by": [
-            {
-              "t": "str"
-            },
-            true
-          ],
-          "file": [
-            {
-              "t": "str"
-            },
-            true
-          ],
-          "sha256": [
-            {
-              "t": "shape",
-              "shape": "sha256"
-            },
-            true
-          ]
-        }
+        "t": "oneof",
+        "of": [
+          {
+            "t": "obj",
+            "fields": {
+              "answer": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "answered_by": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "file": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "sha256": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ]
+            }
+          },
+          {
+            "t": "obj",
+            "fields": {
+              "answer": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "answered_by": [
+                {
+                  "t": "str"
+                },
+                true
+              ],
+              "number": [
+                {
+                  "t": "shape",
+                  "shape": "signedAnswer"
+                },
+                true
+              ],
+              "command": [
+                {
+                  "t": "anyobj"
+                },
+                true
+              ],
+              "digest": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ],
+              "key": [
+                {
+                  "t": "shape",
+                  "shape": "passkey"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "owner.command": {
+      "subject": [
+        "command"
+      ],
+      "payload": {
+        "t": "oneof",
+        "of": [
+          {
+            "t": "obj",
+            "fields": {
+              "command": [
+                {
+                  "t": "anyobj"
+                },
+                true
+              ],
+              "digest": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ],
+              "key": [
+                {
+                  "t": "shape",
+                  "shape": "passkey"
+                },
+                true
+              ]
+            }
+          },
+          {
+            "t": "obj",
+            "fields": {
+              "digest": [
+                {
+                  "t": "shape",
+                  "shape": "sha256"
+                },
+                true
+              ],
+              "key": [
+                {
+                  "t": "shape",
+                  "shape": "passkey"
+                },
+                true
+              ],
+              "void": [
+                {
+                  "t": "enum",
+                  "of": [
+                    "key-revoked"
+                  ]
+                },
+                true
+              ]
+            }
+          }
+        ]
       }
     },
     "id.lease": {

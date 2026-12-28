@@ -33,6 +33,9 @@
 // that is not flushed within ANSWER_FLUSH_MS of being handed over, as when the peer never reads an
 // answer larger than the socket's buffers, has its connection closed then, the unwritten rest with it
 // (DD-341). A peer that ends first closes the connection earlier.
+//
+// The verifier has a socket of its own (koine/0.4/A02/T00), in a 0700 directory of the agent's: the peer is the agent's own
+// user, and no working directory is read, for none is asked about (`peer` is left out).
 
 import { chmodSync, lstatSync, unlinkSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -81,9 +84,9 @@ export interface SocketOptions {
   /** The owner's uid: the only peer served. */
   owner: number;
   readPeer: ReadPeer;
-  /** The peer process's start time and working directory. */
-  peer: PeerProcess;
-  /** One request, with the working directory of the process that sent it. */
+  /** The peer process's start time and working directory; without it neither is read. */
+  peer?: PeerProcess;
+  /** One request, with the working directory of the process that sent it (empty where it is not read). */
   handle(request: unknown, cwd: string): Promise<unknown>;
   log?(message: string): void;
   /** Mode of the socket file (0660: the agent's user and the group that holds the owner's user). */
@@ -163,11 +166,13 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
       return refuse('peer-unknown', (e as Error).message);
     }
     if (peer.uid !== o.owner) return refuse('peer-uid', `uid ${peer.uid} is not the owner's`, { uid: peer.uid });
+    const of = o.peer;
+    if (!of) return serve(socket, '');
     const pid = peer.pid;
     if (!Number.isInteger(pid) || pid <= 0) return refuse('peer-unknown', 'the peer\'s pid cannot be read');
     let start: string;
     try {
-      start = o.peer.started(pid);
+      start = of.started(pid);
     } catch (e) {
       return refuse(e instanceof ProcGone ? 'peer-gone' : 'peer-unknown', `pid ${pid}: ${(e as Error).message}`);
     }
@@ -175,7 +180,7 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
     const again = (): 'same' | 'gone' | 'another' => {
       let now: string;
       try {
-        now = o.peer.started(pid);
+        now = of.started(pid);
       } catch (e) {
         if (e instanceof ProcGone) return 'gone';
         throw e;
@@ -186,7 +191,7 @@ export async function listen(o: SocketOptions): Promise<net.Server> {
     void (async () => {
       let cwd: string;
       try {
-        cwd = await o.peer.cwd(pid);
+        cwd = await of.cwd(pid);
       } catch (e) {
         // A peer that left while its directory was read (the helper's `no-process`) is gone, not unread.
         let now: 'same' | 'gone' | 'another' = 'same';
