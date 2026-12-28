@@ -59,8 +59,8 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
     <Card className="overflow-hidden">
       <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]" data-testid="sessions-table">
         <caption className="sr-only">会话，等你的在前</caption>
-        {/* A project, a status and the button to the app each fit in their column on one line, at 1400 px too. */}
-        <colgroup>{['7.8%', '16.6%', '13.2%', '9.6%', '10.9%', '9.7%', '23.2%', '9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
+        {/* A project, a status, a pull request with its squares and the button to the app each fit in their column on one line, at 1400 px too. */}
+        <colgroup>{['7.3%', '17.5%', '13%', '9.1%', '10.8%', '8.8%', '24.6%', '8.9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '在 App 打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(({ row: r, step }) => {

@@ -142,8 +142,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(kalyx.locator('[data-cell="step"]')).toContainText('第 2 批 · 第 1 轮审查');
     await expect(kalyx.locator('[data-cell="step"]').getByRole('img')).toHaveAccessibleName('CI，25 项检查：19 项通过，6 项在跑');
     await expect(asked.locator('[data-cell="step"]')).toHaveText('还没有接入台账');
-    // A pull request with its squares is one line of the table.
-    if (!isMobile) expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height).toBeLessThan(24);
+    // A pull request with its squares is one line of the table, from the width at which there is one.
+    if (!isMobile) for (const width of [1400, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height, `at ${width}`).toBeLessThan(24);
+    }
     await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
     // The sessions that lead a project are there once they are asked for.
     const leads = page.locator('[data-more="leads"]');
