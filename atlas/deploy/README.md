@@ -9,6 +9,7 @@ records are the homelab-build workstream `casxi-atlas`.
 ```text
 Mac pusher (launchd) ── Gateway ── PUT /api/bundle (Exact route, token) ──▶ server :8081
 Mac collector (launchd) ── Gateway ── PUT /api/sessions (same) ────────────▶ server :8081
+Mac verifier ── Gateway ── POST /api/commands/next (same, its own token) ──▶ server :8081
 browser ── Gateway ── authentik embedded outpost (login) ──────────────────▶ server :8080
 GitHub ── POST /github (signature; only with a hooks secret) ──────────────▶ server :8082
 ```
@@ -16,12 +17,12 @@ GitHub ── POST /github (signature; only with a hooks secret) ─────
 The pusher, the collector and a server without a ledger use the Python 3.11+ standard library only; the server's
 ledger also loads the PostgreSQL driver of `requirements.txt` (psycopg 3.3.10 with its binary
 implementation, which brings its own libpq; nothing else on Python 3.13, the image's), and only then.
-The ledger itself is in the homelab's PostgreSQL (pg-shared, ADR-0098); the volume holds only derived
-data (the bundles and the run table).
+The ledger itself is in the homelab's PostgreSQL (pg-shared, ADR-0098); the volume holds derived data (the
+bundles and the run table) and the [owner's commands](#the-owners-commands) on their way to the Mac.
 
 | Path | What |
 |---|---|
-| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `server.py` (the listeners) |
+| `atlas_server/` | the server: `bundle.py` and `patch.py` (the bundle rules and the [patch of a file](#the-patch-of-a-file), shared with the pusher), `store.py` (bundles on the volume), `ledger.py` (the ledger, below), `live.py` (what an open page follows, `/api/live`) with `board_view.json` (what of the ledger a phone gets first), `inbound.py` (GitHub's deliveries and the run table, below), `signals.py` (the topics `github` and `mac`, below), `sessions.py` (the collector's reports, the topic `sessions`, below), `commands.py` (the [owner's commands](#the-owners-commands)), `server.py` (the listeners) |
 | `atlas_pusher/` | the pusher; not in the image: `pusher.py` (one run), `resident.py` (the one that stays, [Pusher](#pusher)) |
 | `measure_wake.py` | how long a change takes from the wake of the pusher to the new bundle on the Mac ([Pusher](#pusher)) |
 | `measure_site.py` | how long a merge takes from GitHub's delivery to a page that is open ([Tests](#tests)) |
@@ -49,11 +50,12 @@ python3 -m atlas_server serve --site ../dist --data /data --bind 0.0.0.0 \
 `--commit` (default `$ATLAS_COMMIT`, set by the image from the build) is the commit the server
 reports. The token must have at least 32 characters. Uploads, activations and refusals are logged to
 standard error; page requests are not. SIGTERM stops the listeners. The third one, port 8082, is open
-only with `--hooks-secret-file` ([below](#githubs-events)).
+only with `--hooks-secret-file` ([below](#githubs-events)), and the site takes the owner's commands only with
+`--commands-token-file` ([below](#the-owners-commands)).
 
 **Pages (8080).** Every request except `GET /api/health` needs the outpost's `X-authentik-username`
 header, else `401`; only the authentik server may reach this port (network policy), so the header
-means a login. `GET` and `HEAD` only.
+means a login. `GET` and `HEAD` only, but for `POST /api/commands` ([below](#the-owners-commands)).
 
 - The built site from `--site`, with history-routing fallback to `index.html`; a missing `/assets/…`
   file is `404`. A `data/` directory in the site is never served.
@@ -102,8 +104,9 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are four:
-  `status`, the same value as `/api/status`, `github`, `sessions`, and with a ledger also `mac` (next table). To add
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are five:
+  `status`, the same value as `/api/status`, `github`, `sessions`, with a ledger also `mac`, and with the commands' token
+  `commands` (next table). To add
   one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
   changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
   endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
@@ -114,6 +117,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   | `github`: our open pull requests and the head of each `main`, with their checks, and those that ended in the last day, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "head", "lines"?, "checks", "runs", "more"?, "at"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "ended"?: [{"repo", "number", "state", "at"}], "moreEnded"?, "moreClosed"?, "mains": [{"repo", "head", "checks", "at"?}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `head` is the first 9 characters of the commit, `lines` how many lines it adds and removes in how many files, `[added, removed, files]`, absent until a delivery has said it of that commit. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands. `at` is when the last of the checks that count ended or, of one that has not, began. `ended` are ours that were merged or closed in the last 24 hours, the last first, `state` being `merged` or `closed` and `at` the time of it: 30 at most (`CLOSED`), `moreEnded` saying how many are left out and `moreClosed` how many of those were closed without a merge |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
+  | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent"}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null]` of the 5 that changed last. No text of a command: a page that sees another value asks `/api/commands`. Under 1 KB |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
   many of its checks there are, run, failed and were cancelled, as four numbers. Its branch and the names of its
@@ -133,7 +137,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
 
   GitHub sends the checks of a commit some tens at once, so the table is read 2 seconds (`GAP`) apart at
   the least, and the last change is always read. A contact is any request on port 8081 with a valid token but a report
-  of the sessions and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
+  of the sessions, one of the commands' verifier and one with the upload token at `/api/inbound/wait`, where the pusher waits all the time; also one that
   is then refused. The ledger agent there makes one at least every minute. Neither topic is stored: both are
   worked out again at the start. So `online` says that the Mac reaches this server, not that the agent runs: with the agent
   stopped, each request of the pusher at `/api/bundle` keeps it `online` for 300 seconds. A server without a ledger has no
@@ -156,7 +160,8 @@ On SIGTERM the waiting pages get their empty answer at once, before the ledger c
 
 **Upload (8081).** `PUT /api/bundle` with `Authorization: Bearer <token>` (constant-time
 comparison); `GET /api/health` for probes; other methods on `/api/bundle` are `405`. The other paths of
-this port are the [ledger's](#ledger), those of the [run table](#githubs-events) and `/api/sessions` (below); any other is `404`.
+this port are the [ledger's](#ledger), those of the [run table](#githubs-events), `/api/sessions` (below) and
+`/api/commands/next` ([the owner's commands](#the-owners-commands)); any other is `404`.
 Every answer to a valid token is JSON naming `commit`, `schema`, `current` and `previous`
 (id, the SHA-256 of the manifest, upload time, generator, koine head, repository heads, sizes; `compressedBytes` is what the
 files take as the volume keeps them for the pages), `seq` (the number of the last switch), `patch` (`{"every": 0}`: the server
@@ -234,8 +239,9 @@ hours (from 0, 6, 12 and 18 o'clock UTC) that have one: with an upload every few
 one from some hours ago to go back to. The others are deleted after the switch. One replica, one upload at a time. So there are at most
 six bundles on the volume, the one in `staging/` with them ([item 19](#deployment-items): how much that is); an upload that does not
 fit is a `507`, and the server goes on serving the bundle it has. `inbound.sqlite3` (with `-wal` and `-shm` while the server
-runs) is the [run table](#githubs-events). All of it is generated, so a lost volume is a re-push, and a
-backfill of the run table.
+runs) is the [run table](#githubs-events). All of this is generated, so a lost volume is a re-push, and a
+backfill of the run table. `commands.sqlite3` (with `-journal`) is not: it is the queue of the [owner's commands](#the-owners-commands),
+which says what a lost one costs.
 
 ### The patch of a file
 
@@ -401,6 +407,69 @@ upload token: the rows changed after `after`, at once when there are some, else 
 | another `table`, or an `after` past its cursor | `{"table": …, "cursor": …, "reset": true}` at once: anything may have changed |
 | the server stops while it waits | `rows` empty and `cursor` the `after` of the request, at once |
 | anything else in the query | `400` |
+
+### The owner's commands
+
+The owner signs a command on the page `/commands`, and the verifier on the Mac (`../verifier/`,
+[../README.md](../README.md#the-owners-commands)) fetches it, judges it and says what became of it. In between
+`atlas_server/commands.py` keeps it. The server never says that a command was accepted, only that it is here and what
+the Mac said of it; it does not check the signature, and what it holds, or whoever holds the server, can carry out nothing.
+
+```sh
+python3 -m atlas_server serve … \
+  --commands-token-file /run/secrets/atlas/commands-token --site-origins https://one.example,https://two.example
+```
+
+- `--commands-token-file`: the verifier's token, which opens `/api/commands/next` and nothing else. Without it there is neither
+  path nor topic. At least 32 characters, and none of the other tokens nor the hooks secret, else the server does not start.
+- `--site-origins`: the origins under which the site is opened, exactly as a browser names them. Needed with the token.
+
+**Pages (8080), `/api/commands`**, behind the login as the rest.
+
+| Request | Answer |
+|---|---|
+| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?}`, then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
+| `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already, whatever the site takes now: a browser whose connection broke sends a request again itself, and its page hears only the second answer |
+| a body that is not this; a command that is not JSON in its canonical form (RFC 8785), not of the format `atlas-command/1` or without the time it was signed | `400` |
+| an `Origin` that is not in `--site-origins`, or none | `403` |
+| another command has its number, or it came before with another signature | `409` |
+| no `Content-Length`, or chunked | `411` |
+| the command over 8 KiB, the assertion over 4 KiB, the brief over 32 KiB, or the body over 128 KiB | `413` |
+| not `application/json` | `415` |
+| 100 commands wait | `429` |
+| the site takes none now, or none but a withdrawal (below): `why`, `last` and `halt` as in the topic | `503` with `Retry-After: 5` |
+| it waited 20 seconds for its turn, on a disk that is slow: it is not taken later, for the page gives up after 30 and sends it again | `503`, `why` being `busy` |
+| the disk is full | `507` |
+
+**While the verifier is silent or has stopped** a withdrawal is taken all the same, within the same bounds: what was signed before waits
+here, the owner may think better of it, and the verifier gets withdrawals first. It has to have named a passkey since this server
+started, so not at `unknown` or `no-key`; and the command has to be a withdrawal in every field, not by its `kind` alone, with an
+assertion that names one of those passkeys. That is no check of the signature, which is the verifier's, and the ids are in the
+list: it only spares the queue what somebody sends without any passkey. A verifier that has stopped still names its passkeys
+while it can read them; when it names none, those it named last count.
+
+**Whoever is logged in can fill the queue**, for a command is taken without its signature being checked: 100 of them, and the owner's
+own are a `429` until the Mac has refused those. Before anyone else is let into the login's group, a limit for each
+login and room of their own for withdrawals have to be made.
+
+The number, `cmd-<time signed>-<the first 8 digits of the digest>`, is worked out here from the text, never taken from the page.
+It is short enough to read out, so what became of a command is matched by the whole digest (SHA-256) and not by it.
+
+**Upload (8081), `POST /api/commands/next`**, with `Authorization: Bearer <the commands' token>`; any other token is a `401`.
+The body is `{"keys", "halt", "results", "held", "wait"}`: the passkeys' ids, why the verifier takes nothing (or `null`), what became
+of commands (`{"digest", "status", "number"?, "reason"?, "answer"?}`), those it holds that are still to be carried out, and
+how many seconds it would wait (0 to 60). The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
+those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
+or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
+up, so one that still waits for its turn when a newer one has come changes nothing: it is a `503`, `why` being `overtaken`, as a
+result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`.
+
+**The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
+answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. Kept are all that wait and the
+last 100 that have a result. A file that is damaged is neither deleted nor made anew: every request above is a `503`
+(`unusable`) until a person has looked, and all else goes on. To go on without it, move it away and restart the server.
+A lost file loses no answer: the page keeps what was signed until it sees the result, and sends it again. The record of
+what was commanded is the verifier's audit log and the ledger, not this file.
 
 ## Image
 
@@ -1753,7 +1822,8 @@ kept, a restart, a ledger that cannot be read, a page that leaves, a server that
 row is, the wait, a file that is damaged or a disk that is full, a sender that is slow or one of too many),
 the topics `github` and `mac` (which checks and which review count, what is said of a pull request from a
 fork, when the checks changed last and what ended in the last day, a table that is empty or cannot be read,
-many changes at once, a silence and the contact that ends it, the stop), the pusher (deterministic tarball, refusal of
+many changes at once, a silence and the contact that ends it, the stop), the owner's commands (`test_commands.py`: there and back, each refusal, a restart and two
+servers at once, a full queue, a damaged file and a full disk, whether anyone is there to judge, the open questions), the pusher (deterministic tarball, refusal of
 invalid bundles, the volume check, the token sources, change detection and mirror isolation against local
 git remotes and a local server, dry runs, the lock, the killing of a command's process group at its time
 limit and on a stop signal, what it uploads and to which server, and the pusher that stays, on a clock its waits move; with the real
@@ -1782,12 +1852,14 @@ pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a requ
 - `measure_pace.py`: the server in its image with half a processor and 512 MiB, on a slow disk, gets uploads in parts, one right after
   another, of a bundle as large as the real one, and meanwhile GitHub's deliveries in bursts of 10 to 20. It fails when there is no delivery,
   when one has no 202 within 8 seconds, and, with a ledger, when the container has more than 135 MiB, and says each by itself. In a pull
-  request it runs three times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
-  keep down; where the server may write 3 MiB a second; and where every flush takes 0.8 seconds more. A manual run with something in the field
-  `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or both, `--still SECONDS` does the same without
-  the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a variable of the container, and `--loads` and
-  `--compare` each add some of what the real server has to do; the field `ledger` adds a ledger with the events of the branch `ledger`, and
-  `server` takes the server of another commit.
+  request it runs five times: with a ledger and all that the real server has to do, for the memory, which two variables in the `Dockerfile`
+  keep down; where the server may write 3 MiB a second; where every flush takes 0.8 seconds more; and there twice more with the
+  owner's commands, `--commands one` as an owner sends them and `--commands each` with every burst, however many are on their way. A
+  command that is lost fails either. How long the commands take is printed, and with `each` nothing is judged by how long it took. A
+  manual run with something in the field `pace` runs it once, with that as its options: `--write` and `--flush` are the disk, one or
+  both, `--still SECONDS` does the same without the uploads, `--whole` uploads the whole bundle each time, `--env NAME=VALUE` sets a
+  variable of the container, and `--loads` and `--compare` each add some of what the real server has to do; the field `ledger` adds a
+  ledger with the events of the branch `ledger`, and `server` takes the server of another commit.
 
 `measure_site.py` measures the way from a merge to the page: it replays the last merges on koine's main (`--count`, default 30), one
 after another, as GitHub's deliveries to a server of its own, with the pusher that stays, its generator, and the board open in

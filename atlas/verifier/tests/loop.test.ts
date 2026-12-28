@@ -1,0 +1,596 @@
+// The verifier's loop (../loop.ts; koine/0.4/A02/T00 D3, D6). "Case n" is a row of
+// progress/data/koine-0.4/a02-t00-cases.tsv. The first part runs it against the atlas server itself, with a temporary
+// ledger (deploy/pgtemp.py): what a page sends gets to the verifier, and what became of it is there for the page to
+// read. The second gives it a server of the test's own, for what a server should not do. Nothing waits for time to go
+// by: the loop's pauses are noted and not slept.
+
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { httpServer } from '../../ledger/agent/server.ts';
+import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
+import type { Command } from '../../shared/command/command.ts';
+import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
+import { commandOfRow, RESENT, rowSaid, sendingSaid } from '../../src/board/command.ts';
+import { createCommands, type Cells, type Signed } from '../../src/data/commands.ts';
+import { parseConfig } from '../config.ts';
+import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
+import { State } from '../state.ts';
+import type { Delivery, Report } from '../verifier.ts';
+import { Passkey } from './passkey.ts';
+import { AT, removeDirs, Rig, tempDir } from './rig.ts';
+
+/** For anything awaited here; reached only by a failure. */
+const LIMIT = { timeout: 15_000, interval: 10 };
+const SPEC = fileURLToPath(new URL('../../tests/fixtures/ledger/spec.json', import.meta.url));
+
+interface Row extends Partial<Report> { command?: string }
+interface Listed { open: boolean; why?: string; halt?: string; withdraw?: true; keys: string[]; questions: Question[]; commands: Row[] }
+
+const ends: (() => unknown)[] = [];
+afterEach(async () => {
+  for (const end of ends.splice(0).reverse()) await end();
+  removeDirs();
+});
+
+/** Run the loop of `r` until `stop`; its pauses and what it logs are noted. */
+function loop(r: Rig, at: Pick<LoopOptions, 'server' | 'token'>, o: Partial<LoopOptions> = {}) {
+  const end = new AbortController();
+  const pauses: number[] = [], log: string[] = [];
+  const pause = async (ms: number) => {
+    pauses.push(ms);
+    await new Promise(resolve => setTimeout(resolve, 5));
+  };
+  const done = fetchCommands({ verifier: r.verifier, ...at, log: l => void log.push(l), pause, ...o }, end.signal);
+  const stop = async () => {
+    end.abort();
+    await done;
+  };
+  ends.push(stop);
+  return { pauses, log, stop };
+}
+
+// --- the page, by its own code --------------------------------------------------------------------
+
+function stored(): Cells {
+  const cells = new Map<string, string>();
+  return { names: () => [...cells.keys()], get: name => cells.get(name) ?? null, set: (name, text) => (text === null ? cells.delete(name) : cells.set(name, text), true) };
+}
+
+/** The clock of the pages goes on whenever one reads it: what is signed later is later. */
+let ms = 0;
+/** A page over `at()`, which may be another server from one request to the next; it gives one up after `patience` ms. */
+const pageOn = (r: Rig, at: () => LocalServer, storage = stored(), patience: (method?: string) => number = () => 15_000) => createCommands({
+  url: '/api/commands', now: () => r.now + ms++, storage,
+  fetch: (url, init) => fetch(at().pages + url, {
+    ...init, headers: { ...(init.headers as Record<string, string>), 'X-authentik-username': 'test', origin: at().commands!.origin }, signal: AbortSignal.timeout(patience(init.method)),
+  }),
+});
+type Page = ReturnType<typeof pageOn>;
+
+const signedOf = async (r: Rig, c: Command): Promise<Signed> => {
+  const { text, number, digest } = await identify(c), { assertion, brief } = await r.delivery(c);
+  return { command: text, number, digest, assertion: assertion as Signed['assertion'], ...(brief === undefined ? {} : { brief: brief as string }) };
+};
+
+/** Read the list until `what` holds of it. */
+const refreshed = (page: Page, what: () => void) => vi.waitFor(async () => {
+  await page.refresh();
+  what();
+}, { timeout: 30_000, interval: 20 });
+
+/**
+ * Hold what the page says against the verifier's audit log, each time that it says something: `untrue` is that one counts when it does
+ * not, or in the end one that counts and has gone from the page.
+ */
+function watch(r: Rig, page: Page) {
+  const accepted = () => new Set(r.lines('audit').filter(l => l.status === 'accepted').map(l => l.digest as string));
+  const heard = new Set<string>(), untrue: string[] = [], had = new Set<string>();
+  page.subscribe(() => {
+    const { list, kept } = page.get();
+    for (const c of list?.commands ?? []) {
+      const { word } = rowSaid(c), done = /^(已进台账|已接受|撤销已记下)/.test(word);
+      if (done !== (c.status === 'accepted') || (done && !accepted().has(c.digest))) untrue.push(`${word}: ${c.number}`);
+    }
+    for (const k of kept) {
+      had.add(k.digest);
+      if (k.sending) heard.add(sendingSaid(k.sending, commandOfRow(k)).word);
+    }
+  });
+  const there = () => new Set([...(page.get().list?.commands ?? []), ...page.get().kept].map(c => c.digest));
+  return { heard, accepted, untrue: () => [...untrue, ...[...had].filter(digest => accepted().has(digest) && !there().has(digest)).map(digest => `gone: ${digest}`)] };
+}
+
+describe('with the atlas server', () => {
+  let dir: string, server: LocalServer;
+  const start = async (again?: LocalServer) => {
+    server = await startLedgerServer({ dir, spec: SPEC, quiet: true, commands: true, again });
+  };
+  beforeAll(async () => {
+    dir = mkdtempSync(path.join(tmpdir(), 'commands-'));
+    await start();
+  }, 60_000);
+  afterAll(async () => {
+    await stopProcess(server.child);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const page = async (method: string, body?: unknown) => {
+    const res = await fetch(`${server.pages}/api/commands`, {
+      method, headers: { 'X-authentik-username': 'test', origin: server.commands!.origin, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    return { status: res.status, value: (await res.json()) as Record<string, unknown> };
+  };
+  const list = async () => (await page('GET')).value as unknown as Listed;
+  /** Send a command as the page does; its number. */
+  const send = async (d: Delivery) => {
+    const { status, value } = await page('POST', d);
+    expect(value, JSON.stringify(value)).toHaveProperty('number');
+    expect([200, 201]).toContain(status);
+    return value.number as string;
+  };
+  const at = () => ({ server: server.upload, token: server.commands!.token });
+  const opened = () => vi.waitFor(async () => expect(await list()).toMatchObject({ open: true }), LIMIT);
+  /** Wait until the list shows these results. */
+  const shows = (want: Record<string, Row>) => vi.waitFor(async () => {
+    const rows = new Map((await list()).commands.map(c => [c.number!, c]));
+    for (const [number, row] of Object.entries(want)) expect(rows.get(number), number).toMatchObject(row);
+  }, LIMIT);
+
+  it('case 27: forty commands go to the verifier and back, in any mix, none of them missing', { timeout: 60_000 }, async () => {
+    const r = new Rig();
+    loop(r, at());
+    await opened();
+    expect((await list()).keys).toEqual([r.passkey.id]);
+    const want: Record<string, Row> = {};
+    let last: Command | undefined;
+    for (let i = 0; i < 40; i++) {
+      const moment = new Date(Date.parse(AT) + i * 1000).toISOString().replace('.000Z', 'Z');
+      r.now = Date.parse(moment) + 1000;
+      const kind = ['advance', 'answer', 'withdraw', 'none'][i % 4];
+      const c = kind === 'answer' ? await r.answer({ decision: `OD-D${800 + i}` }, { at: moment })
+        : kind === 'withdraw' ? await r.withdrawal(last!, { at: moment }) : await r.command({ at: moment });
+      const d = await r.delivery(c);
+      const number = await send(kind === 'none' ? { ...d, assertion: undefined } : d);
+      want[number] = kind === 'none' ? { status: 'refused', reason: 'no-assertion' } : { status: 'accepted' };
+      if (kind === 'withdraw') want[(await identify(last!)).number] = { status: 'withdrawn' };
+      if (kind === 'advance') last = c;
+      else if (kind === 'withdraw') last = undefined;
+      if (i % 4 === 3) await shows(want);
+      if (kind === 'answer') r.ledger.questions.delete(`OD-D${800 + i - 4}`);
+    }
+    expect(Object.keys(want)).toHaveLength(40);
+    expect(r.ledger.written).toHaveLength(30);
+    expect(r.lines('audit').filter(l => l.repeated)).toEqual([]);
+  });
+
+  it('a question is signed as the server\'s ledger has it, with the answers before it', async () => {
+    const r = new Rig();
+    loop(r, at());
+    await opened();
+    const ledger = httpServer(server.upload, server.ledgerToken);
+    const event = (type: string, expect: number, payload: unknown) => ({
+      id: `test-${type}-${expect}`, type, project: 'koine', subject: 'OD-D990', expect, mode: 'ledger', source: 'session',
+      actor: { session: 'project', label: 'test' }, at: '2027-01-15T08:00:00Z', payload, sig: Buffer.alloc(64).toString('base64'),
+    });
+    const got = await ledger.post([event('decision.open', 0, { question: '先做\u2068哪一半？', options: ['服务端', '页面'], tasks: [], criteria: [], asked_by: 'test' })]);
+    expect(got.results).toMatchObject([{ status: 201 }]);
+    const [q] = (await list()).questions;
+    expect(q).toEqual({ decision: 'OD-D990', question: '先做\u2068哪一半？', options: ['服务端', '页面'], earlier: [] });
+    const number = await send(await r.delivery(await r.answer(q, { object: await questionDigest(q) })));
+    await shows({ [number]: { status: 'accepted', answer: 'koine-20270115T083012Z' } });
+  });
+
+  it('cases 30, 31 and 32: a command is taken back once, an answer that has come is not, and one taken back before it came is refused', async () => {
+    const r = new Rig();
+    const running = loop(r, at());
+    await opened();
+    const c = await r.command(), w = await r.withdrawal(c);
+    const [one, two] = [await send(await r.delivery(c)), await identify(w).then(x => x.number)];
+    await shows({ [one]: { status: 'accepted' } });
+    await send(await r.delivery(w));
+    await shows({ [one]: { status: 'withdrawn' }, [two]: { status: 'accepted' } });
+    const a = await r.answer();
+    await send(await r.delivery(a));
+    const [again, late] = [await send(await r.delivery(await r.withdrawal(c))), await send(await r.delivery(await r.withdrawal(a)))];
+    await shows({ [again]: { status: 'refused', reason: 'already-withdrawn' }, [late]: { status: 'refused', reason: 'answer-stands' } });
+
+    const begun = await r.command();
+    const number = await send(await r.delivery(begun));
+    await shows({ [number]: { status: 'accepted' } });
+    await running.stop();
+    r.verifier.close();
+    const s = new State({ dir: r.dir, now: () => r.now });
+    s.decide((await identify(begun)).digest, { status: 'handed' }); // the executor is koine/0.4/A02/T01's
+    s.close();
+    r.start();
+    // While nobody fetches: an answer, then two withdrawals, which are given first (OD-D702).
+    const b = await r.answer({ decision: 'OD-D997' }, { at: '2027-01-15T08:30:13Z' });
+    const answer = await send(await r.delivery(b));
+    await send(await r.delivery(await r.withdrawal(b)));
+    const tooLate = await send(await r.delivery(await r.withdrawal(begun)));
+    loop(r, at());
+    await shows({ [number]: { status: 'handed' }, [tooLate]: { status: 'refused', reason: 'already-started' }, [answer]: { status: 'refused', reason: 'withdrawn' } });
+    expect(r.lines('audit').filter(l => l.status === 'refused').map(l => l.reason)).toEqual(['already-withdrawn', 'answer-stands', 'already-started', 'withdrawn']);
+  });
+
+  it('cases 29 and 33: the server gone and back, and the verifier stopped before it said its results: each command is there, with one result', { timeout: 60_000 }, async () => {
+    const r = new Rig();
+    const running = loop(r, at());
+    await opened();
+    const [first, second] = [await r.delivery(await r.command()), await r.delivery(await r.command())];
+    const a = await send(first);
+    await shows({ [a]: { status: 'accepted' } });
+    await stopProcess(server.child);
+    await vi.waitFor(() => expect(running.pauses.length).toBeGreaterThan(1), LIMIT);
+    await start(server);
+    await opened(); // which only the verifier's next request makes it
+    // The verifier judges and is stopped before the site is told.
+    await running.stop();
+    expect(await r.receive(second)).toMatchObject({ status: 'accepted' });
+    const b = await send(second);
+    r.start();
+    loop(r, at());
+    await shows({ [a]: { status: 'accepted' }, [b]: { status: 'accepted' } });
+    expect(r.ledger.written).toHaveLength(2);
+  });
+
+  it('case 35: a volume that is lost: what the Mac holds is still listed, and a page that sends again is told', async () => {
+    const r = new Rig();
+    const running = loop(r, at());
+    await opened();
+    const d = await r.delivery(await r.answer()), c = await r.delivery(await r.command());
+    const [answer, advance] = [await send(d), await send(c)];
+    await shows({ [answer]: { status: 'accepted' }, [advance]: { status: 'accepted' } });
+    await running.stop();
+    await stopProcess(server.child);
+    writeFileSync(path.join(dir, 'data', 'commands.sqlite3'), '');
+    await start(server);
+    loop(r, at());
+    await opened();
+    const { digest } = await identify(JSON.parse(c.command) as Command);
+    expect((await list()).commands).toEqual([{ number: advance, digest, status: 'accepted' }]);
+    expect(await send(d)).toBe(answer);
+    await shows({ [answer]: { status: 'accepted', answer: 'koine-20270115T083012Z' } });
+    expect(r.ledger.written).toHaveLength(2);
+  });
+
+  it('case 35: a volume that is lost once the site had taken them: the page says that it does not know whether they arrived, until the Mac has said what became of them', async () => {
+    const r = new Rig(), storage = stored();
+    const running = loop(r, at());
+    await opened();
+    const page = pageOn(r, () => server, storage), said = watch(r, page);
+    const [a, v] = [await signedOf(r, await r.answer({ decision: 'OD-D995' })), await signedOf(r, await r.command())];
+    for (const x of [a, v]) await page.send(x);
+    await vi.waitFor(() => expect(said.accepted()).toEqual(new Set([a.digest, v.digest])), LIMIT);
+    await running.stop();
+    await stopProcess(server.child);
+    writeFileSync(path.join(dir, 'data', 'commands.sqlite3'), '');
+    await start(server);
+    const again = pageOn(r, () => server, storage), saidAgain = watch(r, again);
+    for (const p of [page, again]) {
+      await p.refresh();
+      expect(p.get()).toMatchObject({ list: { open: false, why: 'unknown' }, kept: [{ digest: v.digest, sending: 'lost' }, { digest: a.digest, sending: 'lost' }] });
+    }
+    r.now += 6 * 60_000;
+    await again.refresh();
+    expect(again.get().kept).toMatchObject([{ sending: 'late' }, { sending: 'lost' }]);
+    loop(r, at());
+    for (const p of [page, again]) await refreshed(p, () => expect(p.get().kept).toEqual([]));
+    expect([said.untrue(), saidAgain.untrue()]).toEqual([[], []]);
+    expect(saidAgain.heard).toEqual(new Set(['不知道送到没有', '签名已经过期，不再发']));
+    expect(r.ledger.written).toHaveLength(2);
+  });
+
+  it('100 newer results have taken the place of what the page has not read yet: it asks again for the answer, and of the advance says that it may have arrived', { timeout: 60_000 }, async () => {
+    const r = new Rig(), storage = stored();
+    const running = loop(r, at());
+    await opened();
+    const [a, v] = [await signedOf(r, await r.answer({ decision: 'OD-D994' })), await signedOf(r, await r.command())];
+    const closed = pageOn(r, () => server, storage);
+    for (const x of [a, v]) await closed.send(x);
+    await shows({ [a.number]: { status: 'accepted' }, [v.number]: { status: 'accepted' } });
+    await running.stop();
+    r.verifier.close();
+    const s = new State({ dir: r.dir, now: () => r.now });
+    s.decide(v.digest, { status: 'handed' }); // so the Mac no longer holds it
+    s.close();
+    r.start();
+    r.now += 3_600_000;
+    loop(r, at());
+    for (let i = 0; i < 100; i++) await send(await r.delivery(await r.answer({ decision: `OD-D${100 + i}` }, { at: new Date(r.now - (200 - i) * 1000).toISOString().replace(/\.\d+Z/, 'Z') })));
+    await vi.waitFor(async () => expect((await list()).commands.filter(c => !c.status || c.digest === a.digest || c.digest === v.digest)).toEqual([]), { timeout: 40_000, interval: 50 });
+    const page = pageOn(r, () => server, storage), said = watch(r, page);
+    await refreshed(page, () => expect(page.get().kept).toMatchObject([{ digest: v.digest, sending: 'late' }]));
+    expect(rowSaid(page.get().list!.commands.find(c => c.digest === a.digest)!).word).toMatch(/^已进台账/);
+    expect(said.untrue()).toEqual([]);
+    expect(r.ledger.written.filter(e => e.digest === a.digest)).toHaveLength(1);
+    page.drop(v.digest);
+    expect(storage.names()).toEqual(['atlas:command-keys']);
+  });
+
+  it('while the verifier is stopped the page is told why, and nothing is taken', async () => {
+    const r = new Rig();
+    loop(r, at());
+    await opened();
+    r.now -= 3_600_000;
+    await send(await r.delivery(await r.command()));
+    await vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock' }), LIMIT);
+    expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
+  });
+
+  it('OD-D702: while the verifier is stopped an answer that waits is taken back, and the verifier, right again, gets the withdrawal first', async () => {
+    const r = new Rig();
+    const before = loop(r, at());
+    await opened();
+    await before.stop();
+    const a = await r.answer({ decision: 'OD-D996' });
+    const answer = await send(await r.delivery(a));
+    r.now -= 3_600_000;
+    const stopped = loop(r, at());
+    const halted = () => vi.waitFor(async () => expect(await list()).toMatchObject({ open: false, why: 'halted', halt: 'clock', withdraw: true, keys: [r.passkey.id] }), LIMIT);
+    await halted();
+    // Nor is a server that starts anew meanwhile in the way: it is told which passkeys count.
+    await stopProcess(server.child);
+    await start(server);
+    await halted();
+    expect((await page('POST', await r.delivery(await r.command()))).status).toBe(503);
+    const back = await send(await r.delivery(await r.withdrawal(a)));
+    await stopped.stop();
+    r.now += 4_200_000; // right again, and ten minutes on: a withdrawal has no oldest age (OD-D703)
+    loop(r, at());
+    await shows({ [back]: { status: 'accepted' }, [answer]: { status: 'refused', reason: 'withdrawn' } });
+    expect(r.lines('audit').map(l => l.number).filter(n => n === back || n === answer)).toEqual([back, answer]);
+  });
+});
+
+/** The atlas server on a disk that takes so many seconds for each commit of the queue, during which nothing else is done with it. */
+const SLOW = `
+import functools, sqlite3, sys, time
+from atlas_server import __main__, commands
+seconds, commands.PATIENCE = float(sys.argv[1]), float(sys.argv[2])
+class Slow(sqlite3.Connection):
+    def execute(self, sql, *given):
+        if sql == "BEGIN IMMEDIATE":
+            self.before = self.total_changes
+        if sql == "COMMIT" and self.total_changes > self.before:
+            time.sleep(seconds)
+        return super().execute(sql, *given)
+sqlite3.connect = functools.partial(sqlite3.connect, factory=Slow)
+sys.exit(__main__.main(sys.argv[3:]))
+`;
+
+describe('with the atlas server on a slow disk, and the page', () => {
+  it('five answers signed in a row: each is in the ledger, or taken back; and whatever the page says is so by the verifier\'s audit log', { timeout: 60_000 }, async () => {
+    const server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '0.4', '0.6'] });
+    ends.push(() => stopProcess(server.child));
+    const at = { server: server.upload, token: server.commands!.token };
+    const r = new Rig();
+    const before = loop(r, at);
+
+    // The page gives up after 1 second, and after 0.2 on the second command, whose storing takes longer. Of what the site did not
+    // take the owner takes one back.
+    let posts = 0, taken: string | undefined, back: Signed;
+    const page = pageOn(r, () => server, stored(), method => (method === 'POST' && ++posts === 2 ? 200 : 1000));
+    const said = watch(r, page), accepted = said.accepted;
+    page.subscribe(() => {
+      const k = page.get().kept.find(x => x.sending && x.sending !== 'lost' && RESENT.has(x.sending));
+      if (!k || taken) return;
+      taken = k.digest;
+      void r.withdrawal(JSON.parse(k.command) as Command).then(w => signedOf(r, w)).then(w => page.send((back = w)));
+    });
+
+    const sign = async (i: number) => signedOf(r, await r.answer({ decision: `OD-D${980 + i}` }, { at: `2027-01-15T08:30:1${i}Z` }));
+    r.now += 10_000;
+    const five = [await sign(0), await sign(1), await sign(2), await sign(3), await sign(4)];
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: true }));
+    await Promise.all(five.slice(0, 3).map(s => page.send(s)));
+    await refreshed(page, () => expect(accepted().size).toBeGreaterThan(0));
+
+    // The Mac's clock is set back, and the verifier stops: the last two are not taken, and one of them is taken back.
+    await before.stop();
+    r.now -= 3_600_000;
+    const stopped = loop(r, at);
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: false, why: 'halted' }));
+    await Promise.all(five.slice(3).map(s => page.send(s)));
+    expect(five.slice(3).map(s => s.digest)).toContain(taken);
+    await stopped.stop();
+    r.now += 3_600_000;
+    loop(r, at);
+
+    const rest = five.filter(s => s.digest !== taken);
+    await refreshed(page, () => {
+      const rows = new Map(page.get().list!.commands.map(c => [c.digest, c]));
+      expect(rest.map(s => rows.get(s.digest)?.status)).toEqual(rest.map(() => 'accepted'));
+      expect(page.get().kept).toMatchObject([{ digest: taken, sending: 'stopped' }]);
+    });
+    expect(said.untrue()).toEqual([]);
+    expect([...said.heard]).toEqual(expect.arrayContaining(['正在发送', '不知道送到没有', '站点这一次没有收：现在不收', '你签了撤销，这一页不再发它']));
+    const count = [...rest, back!].map(s => s.digest).sort();
+    expect([[...accepted()].sort(), r.ledger.written.map(e => e.digest).sort()]).toEqual([count, count]);
+  });
+
+  it('case 33: a server takes over while the one before it is still storing an answer: the page that asks the new one does not say that it was not delivered', { timeout: 60_000 }, async () => {
+    const both = { dir: tempDir(), spec: SPEC, quiet: true, commands: true, python: ['-c', SLOW, '2', '20'] };
+    const old = await startLedgerServer(both);
+    ends.push(() => stopProcess(old.child));
+    const r = new Rig();
+    const running = loop(r, { server: old.upload, token: old.commands!.token });
+    let site = old;
+    const page = pageOn(r, () => site, stored(), method => (method === 'POST' ? 500 : 15_000)), said = watch(r, page);
+    await refreshed(page, () => expect(page.get().list).toMatchObject({ open: true }));
+    const next = await startLedgerServer(both);
+    ends.push(() => stopProcess(next.child));
+
+    const a = await signedOf(r, await r.answer({ decision: 'OD-D991' }));
+    const sending = page.send(a);
+    site = next;
+    await page.refresh();
+    expect(page.get()).toMatchObject({ list: { open: false, why: 'unknown', commands: [] }, kept: [{ sending: 'sending' }] });
+    await sending;
+    await page.refresh();
+    expect(page.get()).toMatchObject({ list: { commands: [] }, kept: [{ sending: 'lost' }] });
+    page.drop(a.digest);
+    expect(page.get().kept).toHaveLength(1);
+
+    await vi.waitFor(() => expect(said.accepted()).toEqual(new Set([a.digest])), { timeout: 30_000 });
+    await running.stop();
+    loop(r, { server: next.upload, token: next.commands!.token });
+    await refreshed(page, () => expect(page.get().kept).toEqual([]));
+    expect(page.get().list!.commands).toMatchObject([{ digest: a.digest, status: 'accepted' }]);
+    expect([said.untrue(), r.ledger.written.length]).toEqual([[], 1]);
+  });
+});
+
+describe('with a server that is not trusted', () => {
+  type Answer = (body: Record<string, any>, res: ServerResponse) => void;
+
+  /** A server that gives `answers` in turn, and then holds what comes. */
+  async function server(...answers: Answer[]) {
+    const bodies: Record<string, any>[] = [], tokens: (string | undefined)[] = [], held: ServerResponse[] = [];
+    const s = createServer((req: IncomingMessage, res) => {
+      let text = '';
+      req.setEncoding('utf8').on('data', (x: string) => (text += x)).on('end', () => {
+        const body = JSON.parse(text) as Record<string, unknown>;
+        bodies.push(body);
+        tokens.push(req.headers.authorization);
+        expect([req.method, req.url]).toEqual(['POST', '/api/commands/next']);
+        const answer = answers.shift();
+        if (answer) answer(body, res);
+        else held.push(res);
+      });
+    });
+    await new Promise<void>(resolve => s.listen(0, '127.0.0.1', () => resolve()));
+    ends.push(() => {
+      s.closeAllConnections();
+      s.close();
+    });
+    return { bodies, tokens, held, at: { server: `http://127.0.0.1:${(s.address() as AddressInfo).port}`, token: 't'.repeat(40) } };
+  }
+  const gives = (...commands: unknown[]): Answer => (_, res) => void res.end(JSON.stringify({ commands }));
+  const says = (status: number): Answer => (_, res) => void res.writeHead(status).end('{}');
+  const asked = (s: { bodies: unknown[] }, n: number) => vi.waitFor(() => expect(s.bodies.length).toBeGreaterThanOrEqual(n), LIMIT);
+
+  it('case 28: it says what it holds, is held for 25 seconds, and asks again as soon as it is answered', async () => {
+    let t = 0;
+    const r = new Rig();
+    const nothing: Answer = (_, res) => {
+      t += 25_000;
+      gives()({}, res);
+    };
+    const s = await server(nothing, nothing);
+    const { pauses } = loop(r, s.at, { clock: () => t });
+    await asked(s, 3);
+    expect(s.bodies).toEqual(Array(3).fill({ keys: [r.passkey.id], halt: null, results: [], held: [], wait: 25 }));
+    expect(s.tokens[0]).toBe(`Bearer ${'t'.repeat(40)}`);
+    expect(pauses).toEqual([]);
+  });
+
+  it('case 29: whatever goes wrong, it says its results again, ever later up to 30 seconds, until they are taken', async () => {
+    const r = new Rig();
+    const d = await r.delivery(await r.command());
+    const bad: Answer[] = [
+      says(401), says(503), (_, res) => void res.destroy(), (_, res) => void res.writeHead(302, { location: '/elsewhere' }).end(), (_, res) => void res.end('<!doctype html>'),
+      (_, res) => void res.end('{"commands":{}}'), gives({ command: 5 }), gives({ command: 'x', number: 'cmd' }), (_, res) => void res.end(`"${'x'.repeat((4 << 20) + 1)}"`), gives(),
+    ];
+    const s = await server(gives(d), ...bad, gives(), gives());
+    const { pauses, log } = loop(r, s.at);
+    await asked(s, bad.length + 2);
+    const report = { digest: (await identify(JSON.parse(d.command) as Command)).digest, number: expect.stringMatching(/^cmd-/), status: 'accepted' };
+    for (const body of s.bodies.slice(1, bad.length + 1)) expect(body.results).toEqual([report]);
+    expect(pauses.slice(0, bad.length)).toEqual([1000, 2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000, 30_000, 30_000]);
+    expect(log.slice(0, 3)).toEqual(['no commands from the site: it answers 401', 'no commands from the site: it answers 503', expect.stringContaining('no commands from the site')]);
+    // The last of them, empty and at once, was an answer: the result is taken, and only the pace is held.
+    expect(s.bodies[bad.length + 1]).toMatchObject({ results: [], held: [report] });
+    expect(r.lines('nonces').filter(l => l.delivered)).toHaveLength(1);
+    expect(r.lines('audit').filter(l => l.what === 'arrival')).toHaveLength(1);
+  });
+
+  it('says a refusal made before the signature once, and one of a command that came again', async () => {
+    const r = new Rig();
+    const d = await r.delivery(await r.command());
+    const s = await server(gives(d, { ...d, assertion: undefined, command: 'x' }), gives(d), gives({ ...d, assertion: { ...(d.assertion as object), signature: 'AAAA' } }));
+    loop(r, s.at);
+    await asked(s, 4);
+    expect(s.bodies[1].results).toMatchObject([{ status: 'accepted' }, { status: 'refused', reason: 'malformed' }]);
+    expect(s.bodies[1].results[1]).not.toHaveProperty('number');
+    // What was done stands, whatever is made of the command later.
+    for (const i of [2, 3]) expect(s.bodies[i].results).toEqual([s.bodies[1].results[0]]);
+  });
+
+  it('judges what is no new command of the owner\'s at a limited rate, and the owner\'s as they come', async () => {
+    let t = 0;
+    const r = new Rig();
+    const stranger = new Passkey();
+    const junk = async () => {
+      const c = await r.command();
+      return { ...(await r.delivery(c)), assertion: await stranger.signsCommand(c) };
+    };
+    const own = await Promise.all(Array.from({ length: 30 }, async () => r.delivery(await r.command())));
+    const all = await Promise.all(Array.from({ length: 10 }, junk));
+    const flood = gives(...all);
+    const s = await server(gives(...own), flood, flood, flood, flood, flood);
+    const { pauses } = loop(r, s.at, { clock: () => t, pause: async ms => {
+      pauses.push(ms);
+      t += ms;
+    } });
+    await asked(s, 7);
+    expect(s.bodies[1].results).toHaveLength(30);
+    expect(pauses).toEqual([60_000, 60_000, 60_000, 60_000]);
+    expect(r.lines('audit').filter(l => l.reason === 'key-unknown')).toHaveLength(20 + 3);
+  });
+
+  it('puts the time in the audit once an hour while no command comes, so that a clock set back is seen', async () => {
+    let t = 0;
+    const r = new Rig();
+    const nothing: Answer = (_, res) => {
+      t += 25_000;
+      r.now += 20 * 60_000;
+      gives()({}, res);
+    };
+    const back: Answer = (_, res) => {
+      t += 25_000;
+      r.now -= 45 * 60_000;
+      gives()({}, res);
+    };
+    const s = await server(...Array<Answer>(7).fill(nothing), back);
+    loop(r, s.at, { clock: () => t });
+    await asked(s, 9);
+    expect(r.lines('audit').map(l => [l.what, l.at])).toEqual(['08:30:14', '09:30:14', '10:30:14'].map(at => ['time', `2027-01-15T${at}.000Z`]));
+    expect(s.bodies.map(b => b.halt)).toEqual([...Array(8).fill(null), 'clock']);
+  });
+
+  it('while it is stopped it says why and takes nothing', async () => {
+    const r = new Rig();
+    const d = await r.delivery(await r.command());
+    await r.send(await r.command());
+    r.now -= 60_000;
+    const damaged: Answer = (_, res) => {
+      writeFileSync(path.join(r.dir, 'keys.json'), '{');
+      gives(d)({}, res);
+    };
+    const s = await server(gives(d), damaged);
+    loop(r, s.at);
+    await asked(s, 3);
+    // Its passkeys as long as they can be read: a server that started anew takes a withdrawal only once it knows them.
+    expect(s.bodies[1]).toMatchObject({ keys: [r.passkey.id], halt: 'clock', results: [], held: [] });
+    expect(s.bodies[2]).toMatchObject({ keys: [], halt: 'files-damaged' });
+    expect(r.lines('nonces').filter(l => l.command)).toHaveLength(1);
+  });
+
+  it('takes its address and token from the config, over https or on this machine, from a file of its own', () => {
+    const dir = tempDir();
+    const tokenFile = path.join(dir, 'token');
+    writeFileSync(tokenFile, 'secret\n', { mode: 0o600 });
+    const config = { state: dir, server: 'https://atlas.example', tokenFile };
+    expect(serverOf(parseConfig(JSON.stringify(config)))).toEqual({ server: 'https://atlas.example', token: 'secret' });
+    chmodSync(tokenFile, 0o644);
+    expect(() => serverOf(parseConfig(JSON.stringify(config)))).toThrow(/wider than 600/);
+    expect(() => serverOf(parseConfig(JSON.stringify({ state: dir, server: 'https://atlas.example' })))).toThrow(/tokenFile/);
+    for (const bad of [{ server: 'http://atlas.example' }, { server: 'atlas.example' }, { tokenFile: 'token' }]) expect(() => parseConfig(JSON.stringify({ ...config, ...bad }))).toThrow();
+  });
+});

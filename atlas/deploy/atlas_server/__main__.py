@@ -30,11 +30,15 @@ def main(argv=None):
     s.add_argument("--hooks-port", type=int, default=8082, help="POST /github, GitHub's deliveries")
     s.add_argument("--hooks-repos", help="the repositories taken, owner/name with commas between them; needed with "
                    "--hooks-secret-file, and without it by POST /api/inbound/rows")
+    s.add_argument("--commands-token-file", help="the verifier's token (at least 32 characters, neither of the tokens nor the "
+                   "hooks secret); without it the site takes no commands")
+    s.add_argument("--site-origins", help="the origins of the site's pages, https://host with commas between them, from which "
+                   "alone a command is taken; needed with --commands-token-file")
     args = ap.parse_args(argv)
     server.serve(args.site, args.data, args.bind, args.port, args.upload_port, args.token_file,
                  args.commit, args.auth_header, args.ledger_pg, args.ledger_pg_password, args.ledger_token_file,
                  args.ledger_spec, args.ledger_init, args.ledger_schema, args.hooks_secret_file, args.hooks_port,
-                 args.hooks_repos)
+                 args.hooks_repos, args.commands_token_file, args.site_origins)
     return 0
 
 

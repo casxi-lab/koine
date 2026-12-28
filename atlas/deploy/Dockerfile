@@ -1,7 +1,8 @@
 # atlas server image: the built site and the Python server (the standard library and, for the ledger,
 # the PostgreSQL driver of deploy/requirements.txt), nothing else. No data bundle and no pusher: the
 # Mac uploads the bundle to the volume at /data, so the upload token can change data but never code;
-# the ledger is in pg-shared (--ledger-pg), the volume holds only derived data. Expects the authentik
+# the ledger is in pg-shared (--ledger-pg), the volume holds derived data and the owner's commands on
+# their way to the Mac (--commands-token-file). Expects the authentik
 # outpost in front of port 8080 and the Gateway's exact PUT /api/bundle route in front of port 8081;
 # port 8082 (GitHub's deliveries) is opened only with --hooks-secret-file.
 #

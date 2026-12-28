@@ -74,10 +74,10 @@ test('four cells; the number on 待你决定 follows the ledger; every other pag
 
   for (const [label, path] of [
     ['路线图', '/roadmap'], ['依赖图', '/graph'], ['时间线', '/timeline'], ['任务', '/tasks'], ['ADR', '/adrs'], ['发现', '/findings'],
-    ['文档', '/docs'], ['PR', '/prs'], ['会话与用量', '/sessions'], ['数据质量', '/quality'],
+    ['文档', '/docs'], ['PR', '/prs'], ['会话与用量', '/sessions'], ['命令', '/commands'], ['数据质量', '/quality'],
   ]) {
     await bar.getByRole('button', { name: '更多' }).tap();
-    await expect(page.getByRole('dialog').getByRole('navigation').getByRole('link')).toHaveCount(10);
+    await expect(page.getByRole('dialog').getByRole('navigation').getByRole('link')).toHaveCount(11);
     await page.getByRole('dialog').getByRole('link', { name: label, exact: true }).tap();
     await expect(page).toHaveURL(url => url.pathname === path);
     await expect(page.getByRole('dialog')).toHaveCount(0);

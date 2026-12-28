@@ -44,6 +44,9 @@ export class FakeLedger implements Ledger {
   }
 }
 
+/** Of all commands, so that those of two rigs that go to one server differ. */
+let nonces = 0;
+
 export class Rig {
   readonly dir = tempDir();
   readonly config: Config = { state: this.dir, rpId: RP, origins: [LAB, PUBLIC], enrolOrigin: LAB };
@@ -52,7 +55,6 @@ export class Rig {
   now = Date.parse(AT) + 2000;
   append?: Append;
   verifier!: Verifier;
-  private nonces = 0;
 
   constructor(keys: (p: Passkey) => Key[] = p => [p.key()]) {
     const k = keys(this.passkey);
@@ -69,7 +71,7 @@ export class Rig {
 
   async command(over: Partial<Command> = {}): Promise<Command> {
     const nonce = Buffer.alloc(16);
-    nonce.writeUInt32BE(++this.nonces);
+    nonce.writeUInt32BE(++nonces);
     return {
       format: COMMAND_FORMAT, kind: 'advance', at: AT, nonce: nonce.toString('base64url'), target: { task: TASK },
       body: { action: 'close', basis: { seq: 7, commit: 'a'.repeat(40) } }, ...(over.kind === undefined || over.kind === 'advance' ? { object: await briefDigest(BRIEF) } : {}), ...over,

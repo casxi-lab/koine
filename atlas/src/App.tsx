@@ -20,6 +20,7 @@ const DecisionListPage = lazy(() => import('./pages/DecisionListPage'));
 const DocsPage = lazy(() => import('./pages/DocsPage'));
 const PrsPage = lazy(() => import('./pages/PrsPage'));
 const SessionsPage = lazy(() => import('./pages/SessionsPage'));
+const CommandsPage = lazy(() => import('./pages/CommandsPage'));
 const QualityPage = lazy(() => import('./pages/QualityPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const EntityPage = lazy(() => import('./entities/EntityPage'));
@@ -48,6 +49,7 @@ export const routes: RouteObject[] = [
           { path: 'docs', element: <DocsPage /> },
           { path: 'prs', element: <PrsPage /> },
           { path: 'sessions', element: <SessionsPage /> },
+          { path: 'commands', element: <CommandsPage /> },
           { path: 'quality', element: <QualityPage /> },
           { path: 'e/*', element: <EntityPage /> },
           { path: '*', element: <NotFoundPage /> },

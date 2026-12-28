@@ -1,0 +1,138 @@
+// The verifier's way to the site (koine/0.4/A02/T00 D3; ADR-0072 decision 8): one long poll after another on the upload
+// port's POST /api/commands/next (deploy/atlas_server/commands.py). Each says what became of commands and what the
+// verifier holds, and is answered with commands to judge: at once when there are any, after 25 seconds when not. The
+// Mac calls the site, never the reverse.
+//
+// The server is not trusted with more than being there:
+// - a result counts as taken only once the whole answer to the request that carried it is here; else it is said again,
+//   and the server knows the command by its digest;
+// - whatever goes wrong (no connection, a 401, a 503, an answer of something else), the loop waits a little longer each
+//   time, up to 30 seconds, and goes on by itself. No redirect is followed: the token goes to the one address given;
+// - every arrival is a line in the audit log, so what is no new command of the owner's is judged at a limited rate: the
+//   server could otherwise fill the disk, and a full disk stops the verifier.
+// While the verifier is stopped (`Halt`), the loop goes on, says why, and takes nothing. In days without a command it has the
+// time put in the audit once an hour, by which a clock that is set back is seen.
+
+import { setTimeout as sleep } from 'node:timers/promises';
+import { readSecret } from '../ledger/agent/secrets.ts';
+import { checkServerUrl } from '../ledger/agent/server.ts';
+import { isObj } from '../shared/ledger/validate.ts';
+import type { Config } from './config.ts';
+import type { Delivery, Report, Verifier } from './verifier.ts';
+
+/** Seconds the server holds a request it has nothing for. */
+const WAIT = 25;
+/** What an answer may take beyond that: the server writes the results to its disk first, which may be slow. */
+const SLOW_MS = 30_000;
+const LONGEST_MS = 30_000;
+/** Ten commands at their largest, as JSON may write them. */
+const MAX_ANSWER = 4 << 20;
+/** Results, and commands held, in one request: the server's bound (LISTED). */
+const LISTED = 100;
+/** Arrivals that are no new command of the owner's: so many at once, and then one a minute. */
+const SPARE = 20, SPARE_MS = 60_000;
+
+export interface LoopOptions {
+  verifier: Verifier;
+  /** The address of the site's upload port, and the commands' token. */
+  server: string;
+  token: string;
+  log: (line: string) => void;
+  /** For tests: the wait between two requests, and a clock that never goes back, both in milliseconds. */
+  pause?: (ms: number) => Promise<unknown>;
+  clock?: () => number;
+}
+
+/** The address and the token the config names. */
+export function serverOf(config: Config): Pick<LoopOptions, 'server' | 'token'> {
+  if (config.server === undefined || config.tokenFile === undefined) throw new Error('the config names no server and tokenFile, which fetching commands needs');
+  return { server: config.server, token: readSecret(config.tokenFile) };
+}
+
+/** Fetch and judge until `signal`. The verifier is to be closed only once this has ended: it is not used after that. */
+export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promise<void> {
+  const { verifier, log } = o;
+  const url = new URL('/api/commands/next', checkServerUrl(o.server));
+  const pause = o.pause ?? (ms => sleep(ms, undefined, { signal }));
+  const clock = o.clock ?? (() => performance.now());
+  /** What `receive` said and the site has not taken. The verifier's own list lacks a command refused before its signature held, and one that came again. */
+  const results = new Map<string, Report>();
+  let spare = SPARE, since = clock();
+  const spares = () => {
+    const now = clock();
+    spare = Math.min(SPARE, spare + (now - since) / SPARE_MS);
+    since = now;
+    return spare;
+  };
+
+  async function round(): Promise<void> {
+    await verifier.tick();
+    await verifier.noteTime();
+    const [reports, holds] = [await verifier.reports(), await verifier.holds()];
+    if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
+    const sent = [...results.values()].slice(0, LISTED);
+    const began = clock();
+    const given = await ask({
+      ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
+      results: sent, wait: WAIT,
+    });
+    for (const r of sent) {
+      results.delete(r.digest);
+      await verifier.delivered(r);
+    }
+    // A server that is stopping answers those who wait; one that always does would have the loop turn without a rest.
+    if (given.length === 0 && clock() - began < 1000) throw new Error('it answers before its time');
+    for (const one of given) {
+      if (signal.aborted || spares() < 1) return;
+      const before = verifier.taken;
+      const said = await verifier.receive(one);
+      if ('halt' in said) return;
+      if (verifier.taken === before) spare -= 1;
+      results.set(said.digest, said);
+    }
+  }
+
+  async function ask(report: Record<string, unknown>): Promise<Delivery[]> {
+    const res = await fetch(url, {
+      method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json' }, body: JSON.stringify(report),
+      redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)]),
+    });
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res.body ?? []) {
+      if ((size += chunk.length) > MAX_ANSWER) throw new Error('its answer is too long');
+      chunks.push(chunk);
+    }
+    if (res.status !== 200) throw new Error(`it answers ${res.status}`);
+    const value = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+    if (!isObj(value) || !Array.isArray(value.commands) || !value.commands.every(isDelivery)) throw new Error('its answer is not one of commands');
+    return value.commands;
+  }
+
+  let failures = 0, said = '';
+  while (!signal.aborted) {
+    let ms = 0;
+    try {
+      await round();
+      if (failures > 0) log('the site answers again');
+      failures = 0;
+      said = '';
+      if (spares() < 1) ms = Math.ceil((1 - spare) * SPARE_MS);
+    } catch (e) {
+      if (signal.aborted) return;
+      ms = Math.min(1000 * 2 ** failures++, LONGEST_MS);
+      const why = reasonOf(e);
+      if (why !== said) log(`no commands from the site: ${why}`);
+      said = why;
+    }
+    if (ms > 0) await pause(ms).catch(() => undefined); // it ends early when `signal` does
+  }
+}
+
+const isDelivery = (v: unknown): v is Delivery => isObj(v) && typeof v.command === 'string' && Object.keys(v).every(k => ['command', 'assertion', 'brief'].includes(k));
+
+/** An error in words; of a failed fetch, whose own say nothing, those of its cause. */
+function reasonOf(e: unknown): string {
+  const { message, cause } = e as { message: string; cause?: { code?: string; message?: string } };
+  return cause ? cause.code ?? cause.message ?? message : message;
+}

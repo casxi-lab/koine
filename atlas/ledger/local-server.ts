@@ -9,6 +9,7 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -107,16 +108,29 @@ export interface LocalServer {
   schema: string;
   /** With `hooks`: the hooks port's URL and the file with the webhook's secret (deploy/README.md, GitHub's events). */
   hooks?: { url: string; secretFile: string };
+  /** With `commands`: the origin a command may be sent from, and the verifier's token. */
+  commands?: { origin: string; token: string };
 }
+
+/** A port nobody listens on now. */
+const freePort = () => new Promise<number>((resolve, reject) => {
+  const s = createServer().once('error', reject);
+  s.listen(0, '127.0.0.1', () => {
+    const { port } = s.address() as AddressInfo;
+    s.close(() => resolve(port));
+  });
+});
 
 /**
  * The atlas server with a new ledger (a new schema of the temporary PostgreSQL, made with --ledger-init) under the
  * ledger spec `spec`; `env` (default this process's) names the PostgreSQL. `hooks`: the repositories, `owner/name`, whose
  * events it takes, on a hooks port of its own and from a backfill. `again`: a server of the same `dir` that
  * was stopped, started once more as it was: its ledger, its ports and its ledger token. `site`: a built site
- * (`npm run build`) to serve; without it the pages port has one empty page.
+ * (`npm run build`) to serve; without it the pages port has one empty page. `commands`: it takes the owner's commands from
+ * its pages as opened at http://localhost, the one name without https on which a browser has passkeys. `python`: what
+ * python3 is given in place of `-m atlas_server`, for a server that is changed.
  */
-export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv; hooks?: readonly string[]; again?: LocalServer; site?: string }): Promise<LocalServer> {
+export async function startLedgerServer(o: { dir: string; spec: string; quiet?: boolean; env?: NodeJS.ProcessEnv; hooks?: readonly string[]; again?: LocalServer; site?: string; commands?: boolean; python?: readonly string[] }): Promise<LocalServer> {
   const env = o.env ?? process.env;
   const pg = await ledgerTestPg(env);
   for (const d of ['site', 'data']) mkdirSync(path.join(o.dir, d), { recursive: true, mode: 0o700 });
@@ -127,20 +141,24 @@ export async function startLedgerServer(o: { dir: string; spec: string; quiet?: 
   const schema = o.again?.schema ?? `t_${randomBytes(6).toString('hex')}`;
   const hooksSecret = o.hooks && secretFile(path.join(o.dir, 'hooks-secret'), randomBytes(24).toString('hex'));
   const port = (url: string | undefined) => (url === undefined ? '0' : new URL(url).port);
+  // The origin has the port in it, so that is chosen before the start.
+  const pagesPort = o.commands && !o.again ? String(await freePort()) : port(o.again?.pages);
+  const commands = o.commands ? { origin: `http://localhost:${pagesPort}`, token: o.again?.commands?.token ?? randomBytes(24).toString('hex') } : undefined;
   const { child, match } = await startProcess('server', 'python3', [
-    '-m', 'atlas_server', 'serve', '--site', o.site ?? path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1',
-    '--port', port(o.again?.pages), '--upload-port', port(o.again?.upload),
+    ...(o.python ?? ['-m', 'atlas_server']), 'serve', '--site', o.site ?? path.join(o.dir, 'site'), '--data', path.join(o.dir, 'data'), '--bind', '127.0.0.1',
+    '--port', pagesPort, '--upload-port', port(o.again?.upload),
     '--token-file', uploadToken, '--ledger-pg', pg.conninfo, '--ledger-pg-password', pg.password, '--ledger-schema', schema,
     // Not for a ledger that is there already: a wrong schema is then an error, not a new ledger.
     ...(o.again ? [] : ['--ledger-init']),
     '--ledger-token-file', ledgerTokenFile, '--ledger-spec', o.spec,
     ...(hooksSecret ? ['--hooks-secret-file', hooksSecret, '--hooks-port', port(o.again?.hooks?.url), '--hooks-repos', o.hooks!.join(',')] : []),
+    ...(commands ? ['--commands-token-file', secretFile(path.join(o.dir, 'commands-token'), commands.token), '--site-origins', commands.origin] : []),
   ], { cwd: DEPLOY, env: serverEnv(env), quiet: o.quiet }, /pages on 127\.0\.0\.1:([0-9]+), upload on 127\.0\.0\.1:([0-9]+), .*, hooks (?:off|on 127\.0\.0\.1:([0-9]+)), .*, ledger (.*)\n/);
   if (!match[4].startsWith(`${schema} seq `)) {
     await stopProcess(child);
     throw new UsageError(`the server started without its ledger (${match[4]}): is the PostgreSQL of ${TEST_PG} still running?`);
   }
-  return { child, pages: `http://127.0.0.1:${match[1]}`, upload: `http://127.0.0.1:${match[2]}`, ledgerTokenFile, ledgerToken, schema, ...(hooksSecret ? { hooks: { url: `http://127.0.0.1:${match[3]}`, secretFile: hooksSecret } } : {}) };
+  return { child, pages: `http://127.0.0.1:${match[1]}`, upload: `http://127.0.0.1:${match[2]}`, ledgerTokenFile, ledgerToken, schema, ...(hooksSecret ? { hooks: { url: `http://127.0.0.1:${match[3]}`, secretFile: hooksSecret } } : {}), ...(commands ? { commands } : {}) };
 }
 
 /** Stop a child: SIGTERM, then SIGKILL after `ms`; resolves when it has exited. */
