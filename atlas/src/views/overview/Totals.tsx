@@ -61,10 +61,12 @@ export function cellsNow(t: Figures, o: { reading: boolean; findings?: Found; ti
   const said = (n: number | undefined) => (o.reading ? undefined : n);
   const drawn = (n: unknown) => o.reading || n !== undefined;
   const { todos, unchecked } = t, open = t.findings ?? o.findings?.open;
+  // Without a ledger to read most of what waits for the owner is not known: that is not 0.
+  const yours = (todos || t.yours > 0) && <span className="whitespace-nowrap">等你 {t.yours}</span>;
   return [
     ...doneCells(t.current, t.all, o.findings !== undefined),
     ...(drawn(t.start) ? [{ key: 'hands', label: '在做与可开工', value: said(t.going + t.yours), plus: t.start, icon: CirclePlay, to: '/board', note: '可以开工的由项目会话去做' }] : []),
-    { key: 'progress', label: '在做', value: said(t.going + t.yours), icon: CircleDot, to: '/board', made: <>在走 {t.going} <span className="whitespace-nowrap">等你 {t.yours}</span></> },
+    { key: 'progress', label: '在做', value: said(t.going + t.yours), icon: CircleDot, to: '/board', made: <>在走 {t.going} {yours}</> },
     {
       key: 'blocked', label: '阻塞', value: said(t.blocked), icon: OctagonPause, look: t.blocked > 0 ? 'text-critical' : undefined, to: '/board',
       note: t.held.map(([p, n]) => `${projectLabel(p)} ${n}`).join(' · ') || '没有等前提、实机或授权的',

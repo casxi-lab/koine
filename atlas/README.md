@@ -4589,7 +4589,8 @@ by hand or read from a text, a title or a narrative cell.
   himself has to do, `lead`, what the project's session does without him, `later`, the questions that can wait. `owing` is how
   many are in `mine`, the one number of every page: beside the title, on 待你决定 in the sidebar and in a phone's bottom bar
   (`src/shell/Waiting.tsx`, dark on yellow; not for 0), and by the same list the column 等你 of the board. Without a ledger
-  to read there is no number, which would say that nothing waits.
+  to read there is no number, which would say that nothing waits; the board has — for 可开工 and 等你 then, and the
+  overview's 在做 says 在走 alone.
 - A question holds up a task it names once that is in hand, from the claim of its start on, though the record of that is not merged
   (`going` of `board()`); one that names only tasks not begun can wait.
 - In `mine` a thing is of one of three kinds: 授权, a merge to approve or an operation a session wants to do; 处置, a stopped

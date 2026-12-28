@@ -442,4 +442,6 @@ test('a server without the live channel: the board has the tasks in progress as 
   await expect(page.locator(`[data-card="${K}/F00/T03"]`)).toHaveCount(0);
   await expect(page.locator('[data-col="start"] [data-card]')).toHaveCount(0);
   await expect(page.locator('[data-lane="krepi"] [data-cell="later"]')).toContainText('看不到阶段和可开工的任务');
+  // What only the ledger tells is not known, and not 0.
+  for (const [column, n] of [['start', '—'], ['yours', '—'], ['active', '2'], ['blocked', '0']] as const) await expect(page.locator(`[data-count="${column}"]`)).toContainText(n);
 });

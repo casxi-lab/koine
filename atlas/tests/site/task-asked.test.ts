@@ -29,3 +29,13 @@ it('says on all three pages that its session asks, also where the ledger is the 
   expect(taskBoard(atlas, withSession(true), TASK)!.progress!.whom!.you).toBe(true);
   expect(three(withSession(false))).toEqual(['会话', '会话', '会话']);
 });
+
+it('says so too of a task whose start waits for the merge of its record', () => {
+  const START = T(14);
+  const both = (asks: boolean) => {
+    const l: BoardLive = { ...live, topics: { github, sessions: { ...topic, sessions: [session('Koine 0.4 X00/T14', asks ? { status: 'waiting', state: 'blocked', waitingFor: 'permission', since: '2026-12-24T11:30:00Z' } : {})] } } };
+    return [taskBoard(atlas, l, START)!.progress!.whom!.waits, columnsOf(atlas, l, NOW).flatMap(x => Object.values(x.columns).flat()).find(c => c.task === START)!.waits];
+  };
+  expect(both(false)).toEqual(['会话', '会话']);
+  expect(both(true)).toEqual(['你批准一个操作', '你批准一个操作']);
+});

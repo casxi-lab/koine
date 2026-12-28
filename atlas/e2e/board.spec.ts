@@ -481,7 +481,7 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   // The tasks in hand as the bundle has them; the figures it cannot give are left out, and not 0.
   await expect(page.getByTestId('now')).toContainText('读不到台账，下面照数据包里的状态，看不到阶段');
   await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('看不到阶段');
-  await expect(made(page, 'progress')).toHaveText('在走 2 等你 0');
+  await expect(made(page, 'progress')).toHaveText('在走 2');
   for (const key of ['hands', 'todos', 'unchecked']) await expect(kpi(page, key)).toHaveCount(0);
 
   await page.goto('/decisions');
