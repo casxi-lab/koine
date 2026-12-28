@@ -289,7 +289,7 @@ test('the ways down the page keep their words in one line and within the button,
     await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
     // Each run of text by itself: how many lines it has, and whether it stands out of what one sees as the button.
     const out = await ways.evaluateAll(all => all.flatMap(way => {
-      const box = way.getBoundingClientRect(), range = document.createRange();
+      const box = way.getBoundingClientRect(), range = way.ownerDocument.createRange();
       return [...way.childNodes].flatMap(node => {
         range.selectNodeContents(node);
         const lines = [...range.getClientRects()];
