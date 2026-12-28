@@ -40,6 +40,5 @@ no	part	field	type	limit	source	use
 39	others	sessions	整数	0–100,000	本机的 claude-usage 库	没有对上的会话个数
 40	others	cost	整数	0–10^12，单位万分之一美元	本机的 claude-usage 库	它们的折算金额
 41	model	model	文字	claude-[a-z]{2,20}(-[0-9]{1,3}){1,2}(-[0-9]{8})?(-[a-z]{2,10})?，或 other；采集另查：像账号目录名或邮箱的也归 other	本机的 claude-usage 库	模型名；写法不合的都归 other，不折算、只计次数，不因此拒收整份
-42	model	price	枚举	library、like、official、none	采集程序	照什么算：库里的价；库里另一个模型的价；官方价目表上它自己的价；没有价，不折算
-43	model	as	文字或空	同 model	采集程序	price 为 like 时照哪一个模型；其余为空
-44	model	requests	整数	0–10^9	本机的 claude-usage 库	用到几次；price 为 none 的即没有折算的次数
+42	model	price	枚举	official、library、none	采集程序	照什么算：程序里那张官方价目表；表里没有的照库里的价；都没有，不折算
+43	model	requests	整数	0–10^9	本机的 claude-usage 库	用到几次；price 为 none 的即没有折算的次数
