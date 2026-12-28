@@ -1728,7 +1728,7 @@ describe('the continuous mirror (D2: no 23–27) and the held closes (DD-224)', 
       told.push('sent');
       // Another writer's event of the subject the mirror writes (the facts' project), and a session's request.
       w.l.server.inject({
-        id: 'other-000001', type: 'slots.set', project: 'koine', subject: 'koine', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T12:00:00Z',
+        id: 'other-000001', type: 'slots.set', project: 'koine', subject: 'koine', mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T12:00:00Z',
         payload: { slots: 5, decision: 'OD-D274', date: '2026-12-06', stage: '0.3' }, sig: `${'A'.repeat(86)}==`,
       });
       void w.l.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'notice.send', subject: 'koine', payload: { to: ['krepi'], about: 'koine#901', kind: 'consult' } }] }, '/w/worktrees/koine/0.3-x')

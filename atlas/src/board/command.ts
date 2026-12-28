@@ -5,7 +5,7 @@
 
 import { COMMAND_FORMAT, readCommand, type Command } from '../../shared/command/command.ts';
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
-import type { Reason } from '../../shared/command/reasons.ts';
+import { HERE, type Reason } from '../../shared/command/reasons.ts';
 import { normRepo } from '../../shared/ids.ts';
 import { actionText, advanceBrief, defaultCrew, ROLES, type Action, type Crew } from '../../shared/ledger/advance.ts';
 import type { Atlas } from '../data/atlas.ts';
@@ -38,7 +38,7 @@ const HALT: Readonly<Record<string, string>> = {
   'write-failed': '它的记录写不进磁盘了，多半是磁盘满了。在 Mac 上腾出空间，再重新启动验签器。',
   'files-damaged': '它的记录文件坏了。先不要删改，让会话照安装说明查看；查清之前它不取命令。',
   'files-missing': '它的记录文件少了。先不要重建，让会话照安装说明查看；查清之前它不取命令。',
-  'files-old': '它的记录比台账旧：台账里有它没有的命令。让会话照安装说明查看；查清之前它不取命令。',
+  'files-old': '它的记录与台账对不上，多半是换成了旧的一份：台账里有它没有的命令，或有它不知道的作废。让会话照安装说明查看；查清之前它不取命令。',
   clock: 'Mac 的钟比上一条记录还早。把钟校准，它会自己恢复；钟是对的，就在 Mac 上运行 resume-clock。',
 };
 
@@ -309,6 +309,7 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
     case 'withdrawn': return { tone: 'good', word: '已撤' };
     case 'voided':
       if (row.reason === 'trial') return { tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' };
+      if (row.reason === HERE) return { tone: 'bad', word: '只在 Mac 上作废：签它的通行密钥吊销了', next: '看不出它做没做。没做的别照它做；要做，换一把再签。' };
       return { tone: 'bad', word: '自动作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
     case 'refused': {
       const [why, next] = refusal(row, command);

@@ -81,11 +81,12 @@ export function escapeCell(text: string): string {
 }
 
 /**
- * Markdown that reads as the characters of `text`: no link, code, emphasis, HTML or column break in it, nor a line citation
- * (`path\:12`). For what the owner signed (koine/0.4/A02/T00): no session checked it, and it cannot be handed back to be
- * written otherwise.
+ * Markdown that reads as the characters of `text`: no link, code, emphasis, mathematics, HTML or column break in it, nor a
+ * line citation (`path\:12`). For what the owner signed (koine/0.4/A02/T00): no session checked it, and it cannot be handed
+ * back to be written otherwise. Two things look for their marks after the escapes are gone, and only look otherwise: GitHub
+ * still sets `$x$` as mathematics, and the site makes a bare address a link to itself.
  */
-export const plainText = (text: string): string => text.replace(/[\\`*_[\]<>|~&]|(?<=\])\(|:(?=[0-9])/g, '\\$&');
+export const plainText = (text: string): string => text.replace(/[\\`*_[\]<>|~&$]|(?<=\])\(|:(?=[0-9]|\/\/)|(?<=\bwww)\./g, '\\$&');
 
 /** The rows of a one-column table whose cells are `lines`, as the extractor reads a table (parse/md.ts). */
 function readRows(lines: readonly string[]) {

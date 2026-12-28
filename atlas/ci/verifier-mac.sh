@@ -12,12 +12,11 @@
 
 set -u
 [ $# = 3 ] && [ "${GITHUB_ACTIONS:-}" = true ] || { echo 'for the workflow verifier-mac: <node> <verifier.mjs> <verifier-isolation.mjs>'; exit 2; }
-node=$1 bundle=$2 site=$3
+bundle=$2 site=$3
 me=$(id -un)
 deploy=$(cd "$(dirname "$0")/../deploy" && pwd -P)
 test=/Library/casxi-verifier-isolation user=_casxiverifiertest
 real=/Library/casxi-verifier plist=/Library/LaunchDaemons/casxi.verifier.plist
-args=(--owner "$me" --node "$node" --bundle "$bundle" --site "$site")
 out=$(mktemp)
 rows=() bad=0
 
@@ -45,9 +44,23 @@ refused() {
   row "$how" "$what: $said"
 }
 append() { echo x >> "$1"; }
-# copy <name> <file of deploy/...>: these files alone, root's, in $copies/<name>.
-copies=$(sudo mktemp -d /private/var/tmp/casxi-verifier-mac.XXXXXX)
+# Users, groups, jobs, the directories written to, and files whose user is gone.
+snapshot() {
+  dscl . -list /Users UniqueID
+  dscl . -list /Groups PrimaryGroupID
+  ls -1A /Library /Library/LaunchDaemons
+  sudo launchctl list | awk '/casxi/ { print $3 }'
+  sudo find /private/var /Library -xdev -nouser 2> /dev/null | sort
+}
+
+snapshot > "$out.before"
+# copy <name> <file of deploy/...>: these files alone, root's, in $copies/<name>. Not in /private/var/tmp, which anyone may
+# write: Node is there too, which the scripts run as root, and the one of this Mac is its user's.
+copies=$(sudo mktemp -d /Library/casxi-verifier-mac.XXXXXX)
 sudo chmod 0755 "$copies"
+sudo install -o root -g wheel -m 0755 "$1" "$copies/node"
+node=$copies/node
+args=(--owner "$me" --node "$node" --bundle "$bundle" --site "$site")
 copy() {
   local to=$copies/$1 f
   shift
@@ -62,22 +75,14 @@ copy isolation "${isolation_files[@]}"
 copy install "${install_files[@]}"
 scripts=$copies/isolation/verifier
 isolation=(sudo /bin/bash "$scripts/isolation.sh")
-# Users, groups, jobs, the directories written to, and files whose user is gone.
-snapshot() {
-  dscl . -list /Users UniqueID
-  dscl . -list /Groups PrimaryGroupID
-  ls -1A /Library /Library/LaunchDaemons
-  sudo launchctl list | awk '/casxi/ { print $3 }'
-  sudo find /private/var /Library -xdev -nouser 2> /dev/null | sort
-}
 
-snapshot > "$out.before"
 expect 0 '弹窗试探：macOS 让删除用户；测试用的东西都已删除' 'the probe' sudo /bin/bash "$copies/probe/verifier/isolation.sh" --probe
 expect 2 '弹窗试探：没有开始，什么都没有建：要以管理员权限运行' 'the probe without being root' /bin/bash "$copies/probe/verifier/isolation.sh" --probe
 expect 2 '弹窗试探：没有开始，什么都没有建：参数不对' 'the probe with an argument' sudo /bin/bash "$copies/probe/verifier/isolation.sh" --probe --remove
 expect 0 '测试用的东西都已删除' 'nothing there to remove' "${isolation[@]}" --remove
 expect 2 '要以管理员权限运行' 'without being root' /bin/bash "$scripts/isolation.sh" "${args[@]}"
 expect 2 '参数不对' 'an owner who does not exist' "${isolation[@]}" --owner nobody-of-this-name "${args[@]:2}"
+expect 2 '参数不对' 'a Node that is not root'"'"'s' "${isolation[@]}" --owner "$me" --node "$1" "${args[@]:4}"
 expect 0 '全部通过，测试用的东西都已删除' 'the whole test' "${isolation[@]}" "${args[@]}"
 
 # One file missing, each in turn: it stops before it makes anything.
@@ -167,6 +172,8 @@ install=(sudo /bin/bash "$copies/install/verifier/install.sh" --user "$user" --n
 token=(--token-file "$test/token")
 expect 2 '没有开始，什么都没有改' 'install a bundle that is not root'"'"'s' "${install[@]}" "${token[@]}" --bundle "$bundle"
 expect 2 '没有开始，什么都没有改' 'install without a token' "${install[@]}" --bundle "$test/lib/verifier.mjs"
+expect 2 '没有开始，什么都没有改' 'install while another one does' sudo lockf -kn /Library/LaunchDaemons "${install[@]:1}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
+if grep -q 'another install.sh is running' "$out"; then row ok 'it was for the other one'; else row WRONG 'it was not for the other one'; fi
 expect 3 '这次建的都已删除' 'install one that does not run' "${install[@]}" "${token[@]}" --bundle "$test/lib/broken.mjs"
 if [ -e "$real" ] || [ -e "$plist" ]; then row WRONG 'something of that is left'; else row ok 'nothing of that is left'; fi
 expect 0 '已装好，正在运行；还是试签：签的命令不进台账' 'install' "${install[@]}" "${token[@]}" --bundle "$test/lib/verifier.mjs"

@@ -3,7 +3,8 @@
 //
 // Every question has its time, and no answer is no answer: `Unavailable`, and the command waits. What it asked for may have
 // been done all the same, or be done by an agent that was slow: so the agent is told until when it may begin, which is well
-// before the verifier stops listening, and the next time it is asked first what the ledger holds of the command (verifier.ts).
+// before the verifier stops listening, and the next time it is asked first what the ledger holds (verifier.ts). Homelab's
+// refusal of an event is no answer either, for it may have kept it; it says so of one command, though: `Unsettled`.
 
 import net from 'node:net';
 import path from 'node:path';
@@ -12,14 +13,15 @@ import { machineMs } from '../ledger/agent/clock.ts';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { commandText } from '../shared/command/command.ts';
 import { Refused } from './assertion.ts';
-import { type AskedQuestion, type Ledger, Unavailable } from './verifier.ts';
+import { type AskedQuestion, type Ledger, Unavailable, Unsettled } from './verifier.ts';
 
 /** How long after a question the agent may still begin on it, and how long its answer is waited for. */
 const BEGIN_MS = 10_000, ANSWER_MS = 20_000;
-/** What says nothing of the command: the agent or homelab cannot tell now, or gave back an event that is not as it was signed. */
+/** What says nothing of any command: the agent or homelab cannot tell now, or gave back an event that is not as it was signed. */
 const NO_ANSWER = new Set(['busy', 'altered', 'internal', 'bad-request', 'peer-uid', 'peer-unknown']);
 
 export interface AgentLedgerOptions {
+  /** For tests: the two times. */
   beginMs?: number;
   answerMs?: number;
   log?: (line: string) => void;
@@ -35,46 +37,50 @@ export class AgentLedger implements Ledger {
     this.o = o;
   }
 
-  async held(number?: string): Promise<HeldCommand[]> {
-    return this.taken(await this.ask({ op: 'held', number })).held!;
+  async held(): Promise<HeldCommand[]> {
+    const a = await this.ask({ op: 'held' });
+    return a.ok ? a.held! : this.none(a);
   }
 
   async question(decision: string): Promise<AskedQuestion | { project: string; answeredBy: string } | undefined> {
-    const a = await this.ask({ op: 'question', decision });
-    if (!a.ok && a.code === 'question-altered') throw new Refused('question-altered', a.reason);
-    return this.taken(a).question ?? undefined;
+    const a = await this.ask({ op: 'question', decision }, ['question-altered', 'altered']);
+    if (a.ok) return a.question ?? undefined;
+    if (a.code === 'altered') throw new Unsettled(`the answer that the ledger gives to its question is none: ${a.reason}`);
+    if (a.code === 'question-altered') throw new Refused('question-altered', a.reason);
+    return this.none(a);
   }
 
-  async write({ command, key }: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
+  async write({ command, key, digest }: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
     const a = await this.ask({ op: 'write', command: commandText(command), key });
+    if (a.ok && a.held?.[0]?.digest !== digest) this.none({ code: 'not-held', reason: 'it wrote the command and does not hold it' });
     return a.ok ? undefined : a.code;
   }
 
-  async void({ number, digest, key }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | undefined> {
-    return this.taken(await this.ask({ op: 'void', number, digest, key })).held![0];
+  async void({ number, digest, key }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | string | undefined> {
+    const a = await this.ask({ op: 'void', number, digest, key });
+    return a.ok ? a.held![0] : a.code;
   }
 
-  /** An answer to what cannot be refused: a refusal is then none. */
-  private taken(a: OwnerAnswer): OwnerAnswer & { ok: true } {
-    return a.ok ? a : this.none(`${a.code}: ${a.reason}`);
-  }
-
-  private none(why: string): never {
+  private none({ code, reason }: { code?: string; reason: string }): never {
+    const why = code === undefined ? reason : `${code}: ${reason}`;
     if (why !== this.said) this.o.log?.(`no answer from the ledger agent: ${why}`);
     this.said = why;
     throw new Unavailable(why);
   }
 
-  private async ask(request: Record<string, unknown>): Promise<OwnerAnswer> {
+  /** `answers`: the codes that are an answer to this request, though to another they are none. */
+  private async ask(request: Record<string, unknown>, answers: readonly string[] = []): Promise<OwnerAnswer> {
     let a: OwnerAnswer;
     try {
       checkPrivateDir(path.dirname(this.socket), 'the directory of the ledger agent\'s socket');
       a = await this.line({ ...request, until: machineMs() + (this.o.beginMs ?? BEGIN_MS) });
     } catch (e) {
-      this.none((e as Error).message);
+      this.none({ reason: (e as Error).message });
     }
-    if (!a.ok && NO_ANSWER.has(a.code)) this.none(`${a.code}: ${a.reason}`);
+    if (!a.ok && NO_ANSWER.has(a.code) && !answers.includes(a.code)) this.none(a);
     this.said = '';
+    // Homelab's own words are not passed on: they could be others each time, and fill the log.
+    if (!a.ok && a.code.startsWith('server-')) throw new Unsettled(`homelab refuses its event (${a.code}); it is asked again`);
     return a;
   }
 

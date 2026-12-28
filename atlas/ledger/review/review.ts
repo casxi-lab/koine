@@ -377,7 +377,7 @@ export async function review(o: ReviewOptions): Promise<ReviewResult> {
       };
       // 1. Chain and signatures (row 58).
       if (keys && !noKey) {
-        const v = verifyRun(events, { seq: 0, hash: ZERO_HASH }, keys);
+        const v = verifyRun(events, { seq: 0, hash: ZERO_HASH }, keys, spec);
         if (v.failure) {
           const code = v.failure.code === 'chain' ? REVIEW_CODES.chain : REVIEW_CODES.signature;
           d.push(diag('error', code, `${v.failure.reason}; the ${events.length - v.valid.length} event(s) from seq ${v.failure.seq} on are not verified`, where(v.failure.seq)));

@@ -193,7 +193,7 @@ function world(o: WorldOptions = {}) {
   /** A session's pending claim, stored as another writer's (its `at` before any later close). */
   const propose = (subject: string, claim: string, record: string, values: Record<string, unknown>, mode = 'shadow', project = 'koine') =>
     server.inject({
-      id: `session-${String(++at).padStart(6, '0')}`, type: 'claim.propose', project, subject, expect: 0, mode, source: 'session', actor: ACTOR,
+      id: `session-${String(++at).padStart(6, '0')}`, type: 'claim.propose', project, subject, mode, source: 'session', actor: ACTOR,
       at: `2026-12-06T09:${String(at).padStart(2, '0')}:00Z`, payload: { claim, record, values }, sig: `${'A'.repeat(86)}==`,
     });
   const written = () => server.events.filter(e => e.source === 'reconciler');
@@ -699,7 +699,7 @@ describe('the guards when the record merges (no 13, 14, 34; review 1 H2)', () =>
     expect(w.brief()[0]).toEqual(['claim.reject', A, 'start']);
     // DEP closes later in the ledger
     w.server.inject({
-      id: 'session-dep-close', type: 'claim.confirm', project: 'koine', subject: DEP, expect: 0, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR,
+      id: 'session-dep-close', type: 'claim.confirm', project: 'koine', subject: DEP, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR,
       at: '2026-12-06T11:00:00Z', payload: { claim: 'close', record: 'progress/history/koine/2026-12-06-a04-t00-close.md', values: { result: 'PASS' }, commit: 'f'.repeat(40) }, sig: `${'A'.repeat(86)}==`,
     });
     await w.agent.refresh();
@@ -714,7 +714,7 @@ describe('the guards when the record merges (no 13, 14, 34; review 1 H2)', () =>
     await w.rc.tick();
     expect(w.written()[0]).toMatchObject({ type: 'claim.confirm', subject: 'DD-204' });
     transfer = w.server.inject({
-      id: 'session-transfer', type: 'finding.transfer', project: 'koine', subject: 'DD-204', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR,
+      id: 'session-transfer', type: 'finding.transfer', project: 'koine', subject: 'DD-204', mode: 'ledger', source: 'session', actor: ACTOR,
       at: '2026-12-06T11:00:00Z', payload: { to: [B] }, sig: `${'A'.repeat(86)}==`,
     }).seq;
     await w.agent.refresh();
@@ -749,7 +749,7 @@ describe('a start proposed again on a record main holds (rejected when its recor
   let n = 0;
   /** Another writer's event of the main group, in the server (the agent reads it at its next request). */
   const inject = (w: World, type: string, subject: string, body: Record<string, unknown>, source = 'session') => w.server.inject({
-    id: `other-${String(++n).padStart(6, '0')}`, type, project: 'koine', subject, expect: 0, mode: 'ledger', source, actor: source === 'session' ? ACTOR : RECONCILER_ACTOR,
+    id: `other-${String(++n).padStart(6, '0')}`, type, project: 'koine', subject, mode: 'ledger', source, actor: source === 'session' ? ACTOR : RECONCILER_ACTOR,
     at: '2026-12-06T11:00:00Z', payload: body, sig: `${'A'.repeat(86)}==`,
   });
   const put = async (w: World, ...e: [string, string, Record<string, unknown>, string?]) => {
@@ -861,7 +861,7 @@ describe('a start proposed again on a record main holds (rejected when its recor
       };
       await w.rc.tick();
       await w.rc.tick();
-      expect([first, w.store.project('koine').queue.length, w.rc.status()?.alarms]).toEqual([false, stored ? 0 : 1, {}]);
+      expect([first, w.store.project('koine').queue.length, w.rc.status()?.alarms]).toEqual([false, 1, {}]);
       w.server.online = true;
       await w.agent.refresh();
       await w.rc.tick();
@@ -1535,7 +1535,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
     const { findingsAt } = reconcileViews(path.join(tmpdir(), 'no-koine-clone'), () => spec, () => undefined);
     const w = world({ effectivity: { koine: '台账' }, findingsAt });
     const open = (id: string, assignees: string[]) => w.server.inject({
-      id: `session-${id}`, type: 'finding.open', project: 'koine', subject: id, expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
+      id: `session-${id}`, type: 'finding.open', project: 'koine', subject: id, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
       payload: { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees }, sig: `${'A'.repeat(86)}==`,
     });
     open('DD-204', [A]);
@@ -1567,7 +1567,7 @@ describe('the evidence keys (宣称与证据键; no 17–34)', () => {
   it('a finding\'s disposition proposed through the agent: refused when the ledger does not hold the finding, stored when it does (koine/0.3/A05/T04 D3, design row 15)', LIMIT, async () => {
     const w = world({ effectivity: { koine: '台账' } });
     w.server.inject({
-      id: 'session-DD-204', type: 'finding.open', project: 'koine', subject: 'DD-204', expect: 0, mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
+      id: 'session-DD-204', type: 'finding.open', project: 'koine', subject: 'DD-204', mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-06T10:00:00Z',
       payload: { stage: 'koine/0.3', date: '2026-12-06', severity: '中', origin: 'o', text: 't', suggestion: 's', assignees: [A] }, sig: `${'A'.repeat(86)}==`,
     });
     await w.agent.refresh();
@@ -1665,7 +1665,7 @@ describe('where a decision is recorded (DD-222; OD-D284: derived, not stored, wr
     const w = world();
     for (const id of ['OD-D276', 'OD-D277', 'OD-D282', 'OD-D283']) {
       w.server.inject({
-        id: `decision-${id}`, type: 'decision.open', project: 'koine', subject: id, expect: 0, mode: 'ledger', source: 'session', actor: ACTOR,
+        id: `decision-${id}`, type: 'decision.open', project: 'koine', subject: id, mode: 'ledger', source: 'session', actor: ACTOR,
         at: '2026-12-06T08:00:00Z', payload: { question: 'q', options: ['a', 'b'], tasks: [A], criteria: [], asked_by: 'Koine 0.3' }, sig: `${'A'.repeat(86)}==`,
       });
     }
@@ -1932,7 +1932,7 @@ describe('the plan is read for the stages of the table a commit is reconciled on
       },
     });
     w.server.inject({
-      id: 'import-000001', type: 'claim.confirm', project: 'koine', subject: A, expect: 0, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR, at: ROOT_TIME,
+      id: 'import-000001', type: 'claim.confirm', project: 'koine', subject: A, mode: 'ledger', source: 'reconciler', actor: RECONCILER_ACTOR, at: ROOT_TIME,
       payload: { claim: 'start', record: START, values: {}, commit: w.since }, sig: `${'A'.repeat(86)}==`,
     });
     const views = () => reconcileViews(w.m.clone, () => spec, () => undefined);

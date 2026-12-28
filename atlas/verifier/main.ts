@@ -12,7 +12,7 @@ import { Verifier } from './verifier.ts';
 async function start(config: Config): Promise<number> {
   const log = (line: string) => void process.stdout.write(`${new Date().toISOString()} ${line}\n`);
   const site = serverOf(config);
-  const verifier = new Verifier({ config, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }) });
+  const verifier = new Verifier({ config, log, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }) });
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => stop.abort());
   // deploy/verifier/common.sh waits for this line, and install.sh says by it how the verifier runs now.

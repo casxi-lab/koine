@@ -20,11 +20,12 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import path from 'node:path';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
+import { HERE } from '../shared/command/reasons.ts';
 import { bytesOf, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
 import { checkEnrolment, ENROL_MS } from './enrol.ts';
 import { fingerprintOf, readKeys, saveKeys } from './keys.ts';
-import { CLOCK_SLACK, createLogs, holdLock, Locked, lookAt, State } from './state.ts';
+import { CLOCK_SLACK, createLogs, type Entry, holdLock, Locked, lookAt, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
 const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start';
@@ -70,16 +71,22 @@ const Stands = { ready: 0, 'no-passkey': 3, 'no-trial': 4, other: 5 } as const;
 const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销' };
 const STATUS: Record<string, string> = { tried: '试签：签名有效', withdrawn: '撤掉了', waiting: '还没有写进台账', accepted: '已接受', handed: '已交给执行者', voided: '作废', refused: '拒绝' };
 const SAYS: Record<keyof typeof Stands, string> = {
-  ready: '都好：有通行密钥，签的都是试签的，还没有写过台账。', 'no-passkey': '没有在用的通行密钥。', 'no-trial': '还没有签过。',
+  ready: '都好：有通行密钥，签的都是试签的，还没有写过台账。', 'no-passkey': '没有在用的通行密钥。', 'no-trial': '还没有签过，或者签的都被拒绝、作废了。',
   other: '不都是试签的：上面有别的结果的，或者已经写过台账了。',
 };
+/** What is said of a result: of a command void on this Mac alone, that the ledger does not say so. */
+const resultOf = ({ status, reason }: Pick<Entry, 'status' | 'reason'>): string =>
+  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${reason === undefined ? '' : `（${reason}）`}`);
 
 async function status(config: Config, t: Terminal, json: boolean): Promise<number> {
   const { entries, writes } = lookAt(config.state);
   const keys = await Promise.all((readKeys(config.state) ?? []).map(async ({ name, publicKey, added, revoked, label }) => ({ name, fingerprint: await fingerprintOf(bytesOf(publicKey)!), added, revoked, label })));
   const commands = [...entries.values()].map(({ number, kind, status, reason }) => ({ number, kind, status, reason }));
   const signed = commands.filter(c => c.kind !== 'withdraw').length, withdrawn = commands.filter(c => c.status === 'withdrawn').length;
-  const stands = keys.every(k => k.revoked !== undefined) ? 'no-passkey' : writes !== undefined || commands.some(c => c.status !== 'tried' && c.status !== 'withdrawn') ? 'other' : commands.length === 0 ? 'no-trial' : 'ready';
+  // A slip that was refused (taken back twice, or 5 minutes late), and what a passkey signed that was revoked since, stay in
+  // the files, and are no result of a trial.
+  const tried = commands.filter(c => c.status !== 'refused' && c.status !== 'voided');
+  const stands = keys.every(k => k.revoked !== undefined) ? 'no-passkey' : writes !== undefined || tried.some(c => c.status !== 'tried' && c.status !== 'withdrawn') ? 'other' : tried.length === 0 ? 'no-trial' : 'ready';
   const since = writes === undefined ? undefined : iso(writes);
   if (json) {
     // Without the names the owner gave them: those are for him alone (keys.ts).
@@ -90,7 +97,7 @@ async function status(config: Config, t: Terminal, json: boolean): Promise<numbe
   t.say(`通行密钥 ${keys.length} 把：`);
   for (const k of keys) t.say(`  ${k.name}  ${k.fingerprint.match(/.{4}/g)!.join(' ')}  ${local(k.added)} 登记${k.revoked === undefined ? '' : `，${local(k.revoked)} 撤掉了`}  ${k.label}`);
   t.say(`签过 ${signed} 条，撤掉 ${withdrawn} 条：`);
-  for (const c of commands) t.say(`  ${c.number}  ${KIND[c.kind] ?? c.kind}  ${STATUS[c.status]}${c.reason === undefined ? '' : `（${c.reason}）`}`);
+  for (const c of commands) t.say(`  ${c.number}  ${KIND[c.kind] ?? c.kind}  ${resultOf(c)}`);
   t.say(since === undefined ? '签的命令不写进台账。' : `从 ${local(since)} 起写进台账。`);
   t.say(SAYS[stands]);
   return Stands[stands];

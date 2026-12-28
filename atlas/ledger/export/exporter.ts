@@ -16,7 +16,7 @@
 // 3. reads the events after the exported head from the server, up to the mirror's head, and each must
 //    be the mirror's event at its seq: a server whose chain differs from the agent's is not exported
 //    (mirror-mismatch);
-// 4. checks the chain and each signature against the key directory of koine's main (verify.ts);
+// 4. checks the chain, each signature against the key directory of koine's main, and each `expect` (verify.ts);
 // 5. writes the events that passed: their JCS lines appended to events/<date>.jsonl, the date being
 //    the later of the export's UTC date and the last events file's (review M1: a clock set back never
 //    makes a name that sorts before the last one; so the files in name order and their lines in order
@@ -57,7 +57,7 @@
 
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import { applyEvent, emptyProjection, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent, type Projection } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 import { Unreachable, type LedgerServer } from '../agent/server.ts';
 import type { KeyDirectory } from './keys.ts';
@@ -286,7 +286,7 @@ export class Exporter {
     }
     const keys = this.d.keys();
     if (keys instanceof Error) return this.alarm('keys', `the key directory of main does not load: ${keys.message}`);
-    const checked = verifyRun(fresh, head, keys);
+    const spec = this.d.spec(), checked = verifyRun(fresh, head, keys, spec, replay(spec, this.events));
     if (checked.valid.length > 0) {
       const done = await this.write(checked.valid);
       if (done !== true) return done;
@@ -308,11 +308,7 @@ export class Exporter {
     // the projection's maps have no prototype and a plain copy would give them one). The agent moves
     // its projection on in place at its next request, so the snapshot is made from it before the first
     // `await` below (review 1, M-1): made after one, it could hold events past `last`.
-    let p = this.d.projection?.(last.seq, spec);
-    if (!p) {
-      p = emptyProjection();
-      for (const ev of all) applyEvent(spec, p, ev);
-    }
+    const p = this.d.projection?.(last.seq, spec) ?? replay(spec, all);
     const snap = snapshotFiles(spec, p, Extras.from(spec, all), this.d.view(), all);
     const changes = new Map<string, string>();
     const date = now.slice(0, 10) > this.lastDate ? now.slice(0, 10) : this.lastDate;

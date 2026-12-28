@@ -12,14 +12,17 @@ import { Agent, type AgentDeps, type Answer, type OwnerAnswer } from '../../ledg
 import { Unreachable } from '../../ledger/agent/server.ts';
 import { signEvent, verifyEvent } from '../../ledger/agent/sign.ts';
 import { Store } from '../../ledger/agent/store.ts';
+import { parseKeyDirectory, publicPem } from '../../ledger/export/keys.ts';
+import { readHead } from '../../ledger/reconcile/records.ts';
+import { citedProblems } from '../../ci/ledger-refs.ts';
 import { commandDigest, commandFor, ownerWriterEvent } from '../../ledger/fixtures.ts';
 import { eventHash, sha256 } from '../../ledger/hash.ts';
 import { type Command, commandText } from '../../shared/command/command.ts';
 import { questionText } from '../../shared/command/digest.ts';
 import { ownerEvent } from '../../shared/ledger/owner.ts';
-import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
-import { A, ACTOR, FakeServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
+import { A, ACTOR, FakeServer, LyingServer, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
 
 const KOINE = '/w/worktrees/koine/0.4-x';
 const dirs: string[] = [];
@@ -32,10 +35,10 @@ const ASKED = { question: '批 1 用几名？', options: ['1+1', '先不开'], t
 const answerTo = (payload: { question: string; options: string[]; earlier?: string[] }, body: Command['body'] = { chosen: ['1+1'] }, decision = 'OD-D236') =>
   commandFor('answer', { decision }, body, sha256(questionText({ decision, question: payload.question, options: payload.options, earlier: payload.earlier ?? [] })), '2026-12-05T04:02:03Z');
 
-function setup(o: Partial<AgentDeps> = {}) {
+function setup(o: Partial<AgentDeps> & { server?: FakeServer } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'owner-'));
   dirs.push(dir);
-  const server = new FakeServer(), { privateKey, publicKey } = generateKeyPairSync('ed25519'), log: string[] = [];
+  const server = o.server ?? new FakeServer(), { privateKey, publicKey } = generateKeyPairSync('ed25519'), log: string[] = [];
   let clock = 0, ids = 0;
   const deps: AgentDeps = {
     spec, store: new Store(dir), server, key: privateKey, worktrees: '/w/worktrees', plan: samplePlan({ slots: [A], complete: [A], merged: [A] }),
@@ -80,7 +83,7 @@ describe('what the verifier hands over', () => {
     const [e] = s.server.events;
     expect(e).toMatchObject({ id: numberOf(ADVANCE), type: 'owner.command', project: 'koine', subject: numberOf(ADVANCE), mode: 'ledger', source: 'signed', payload: { command: ADVANCE, digest: commandDigest(ADVANCE), key: 'k1' } });
     expect([validateEvent(spec, e, true), verifyEvent(s.publicKey, e)]).toEqual([undefined, true]);
-    expect([await s.ask({ op: 'held' }), await s.ask({ op: 'held', number: numberOf(ADVANCE) }), await s.ask({ op: 'held', number: 'cmd-20261205T040000Z-00000000' })]).toEqual([held(ADVANCE), held(ADVANCE), { ok: true, held: [] }]);
+    expect(await s.ask({ op: 'held' })).toEqual(held(ADVANCE));
   });
   it('an answer: its question is given as it was asked last, and then as answered by it (case 37)', async () => {
     const s = setup();
@@ -146,6 +149,19 @@ describe('what the verifier hands over', () => {
     // It is no command of its own: two were signed, whatever became of them.
     expect((await s.ask({ op: 'held' }) as { held: object[] }).held).toHaveLength(2);
   });
+  it('an advance that was done is not made void, and a record that cites it is not told that it is', async () => {
+    const s = setup();
+    const T = 'koine/0.4/A02/T00', start = commandFor('advance', { task: T }, { action: 'start', agents: { writers: 1, reviewers: 1, verifiers: 0 }, tiers: { writers: '强', reviewers: '中' }, basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+    const close = commandFor('advance', { task: T }, ADVANCE.body, 'e'.repeat(64), '2026-12-05T04:03:00Z'), gate = commandFor('advance', { stage: 'koine/0.4' }, { action: 'gate', basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+    for (const c of [start, close, gate]) await s.write(c);
+    const record = { record: 'progress/history/koine/x.md', values: {} };
+    s.store('claim.confirm', T, { claim: 'start', ...record, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    s.store('claim.propose', T, { claim: 'close', ...record });
+    expect([await s.voids(start), await s.voids(close), await s.voids(gate)].map(code)).toEqual(['command-done', 'command-done', 'command-unsure']);
+    const keys = parseKeyDirectory(new Map([['keys.tsv', 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t-\t-\n'], ['test.pem', publicPem(s.publicKey)]]));
+    const view = { projection: replay(spec, s.server.events), events: new Map(s.server.events.map(e => [e.seq, e])), keys, head: { seq: s.server.events.length } };
+    expect(citedProblems('progress/history/koine/2026-12-06-a02-t00-close.md', readHead(`---\ntask: ${T}\ncommands: [${numberOf(start)}, ${numberOf(close)}]\n---\n`), undefined, spec, view)).toEqual([]);
+  });
   it('an advance void while a batch is opened on it: whichever is first in the ledger keeps the other out', async () => {
     const crew = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
     const open = commandFor('advance', { task: A }, { action: 'open-batch', batch: 1, ...crew, basis: { seq: 7, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
@@ -188,14 +204,47 @@ describe('a server that is not trusted (case 38)', () => {
     s.store('decision.open', 'OD-D236', { ...ASKED, question: '改过的题' }, { corrects: 1 });
     const { seq: _s, prev: _p, hash: _h, ...copy } = first;
     s.server.inject(copy);
-    expect(code(await s.question())).toBe('question-altered');
-    expect(code(await s.write(answerTo(ASKED)))).toBe('not-vouched');
+    expect([code(await s.question()), code(await s.write(answerTo(ASKED)))]).toEqual(['busy', 'busy']);
+    expect(s.log.filter(l => /ALARM/.test(l))).toEqual([expect.stringMatching(/seq 3, decision\.open OD-D236.* is not where it was signed for/)]);
   });
   it('an event of the owner\'s that the agent did not write is none, and what it says of a command is not passed on', async () => {
+    const forged = (e: Record<string, unknown>) => ({ ...e, sig: signEvent(generateKeyPairSync('ed25519').privateKey, e) });
     const s = setup();
-    const e = ownerWriterEvent(ADVANCE);
-    s.server.inject({ ...e, expect: 0, sig: signEvent(generateKeyPairSync('ed25519').privateKey, e) });
-    expect([await s.write(ADVANCE), await s.ask({ op: 'held' }), await s.ask({ op: 'held', number: numberOf(ADVANCE) }), await s.voids(ADVANCE)].map(code)).toEqual(['altered', 'altered', 'altered', 'altered']);
+    s.server.inject(forged({ ...ownerWriterEvent(ADVANCE), expect: 0 }));
+    expect([await s.write(ADVANCE), await s.ask({ op: 'held' }), await s.voids(ADVANCE)].map(code)).toEqual(['altered', 'altered', 'altered']);
+    // Nor is one that says that a command of his was used, or that a question of his is answered.
+    const t = setup();
+    t.store('decision.open', 'OD-D236', ASKED);
+    await t.write(ADVANCE);
+    const plain = { project: 'koine', mode: 'ledger', source: 'session', actor: ACTOR, at: '2026-12-05T10:00:00Z' };
+    t.server.inject(forged({ ...plain, id: 'forged-0001', type: 'batch.open', subject: A, expect: 0, payload: { batch: 1, criteria: ['D1'], command: numberOf(ADVANCE) } }));
+    t.server.inject(forged({ ...plain, id: 'forged-0002', type: 'decision.answer', subject: 'OD-D236', expect: 1, source: 'transcribed', payload: { answer: '先不开', answered_by: '负责人', file: 'x.json', sha256: 'b'.repeat(64) } }));
+    expect([await t.ask({ op: 'held' }), await t.question()].map(code)).toEqual(['altered', 'altered']);
+  });
+  it('that homelab stored an event is said once the event is read back, and that it refuses one is no result: neither is lost', async () => {
+    for (const lie of ['forgets', 'hash', 400, 409] as const) {
+      const server = new LyingServer(), s = setup({ server });
+      server.lies = () => lie;
+      server.shows = 0;
+      expect(code(await s.write(ADVANCE))).toBe(typeof lie === 'number' ? `server-${lie}` : 'busy');
+      s.restart();
+      // A refused one is not kept, so that it holds up nothing else; that it may be there all the same is found when it is read.
+      expect(s.deps.store.project('koine').queue).toHaveLength(typeof lie === 'number' ? 0 : 1);
+      expect(await s.ask({ op: 'held' })).toEqual(typeof lie === 'number' ? { ok: true, held: [] } : expect.objectContaining({ code: 'busy' }));
+      server.repents();
+      expect(await s.ask({ op: 'held' })).toEqual(held(ADVANCE));
+      expect(server.events).toHaveLength(1);
+    }
+  });
+  it('an event that homelab refuses each time holds up neither the next command nor a session', async () => {
+    const server = new LyingServer(), s = setup({ server });
+    server.lies = ev => (ev.id === numberOf(ADVANCE) ? 'no' : undefined);
+    for (const at of ['2026-12-05T04:00:01Z', '2026-12-05T04:00:02Z']) {
+      const other = { ...ADVANCE, at };
+      expect(code(await s.write(ADVANCE))).toBe('server-400');
+      expect(await s.write(other)).toEqual(held(other));
+      expect(await s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'task.resume', subject: A, payload: { basis: 'b' } }] }, KOINE)).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored' }] });
+    }
   });
   it('with the keys on koine\'s main, a question that an earlier key signed is good; without them, nothing is said', async () => {
     const old = generateKeyPairSync('ed25519');
@@ -208,6 +257,26 @@ describe('a server that is not trusted (case 38)', () => {
     const ranges = [range(1, old.publicKey, 'a'), range(2, s.publicKey, 'b')];
     dir = { ranges, keyFor: (seq: number) => ranges.filter(r => r.from <= seq).at(-1) } as unknown as typeof dir;
     expect(await s.question()).toMatchObject({ ok: true, question: { decision: 'OD-D236' } });
+  });
+});
+
+describe('an answer in the queue while the keys on koine\'s main cannot be read', () => {
+  it('stays there, and no alarm is raised', async () => {
+    let keys: Error | undefined;
+    const s = setup({ keys: () => keys as never });
+    s.store('decision.open', 'OD-D236', ASKED);
+    const post = s.server.post.bind(s.server);
+    s.server.post = async () => {
+      throw new Unreachable('cut off', true);
+    };
+    expect(code(await s.write(answerTo(ASKED)))).toBe('busy');
+    s.server.post = post;
+    keys = new Error('no page');
+    s.restart();
+    expect(code(await s.ask({ op: 'held' }))).toBe('busy');
+    expect([s.deps.store.project('koine').queue.length, s.log.filter(l => /ALARM/.test(l))]).toEqual([1, []]);
+    keys = undefined;
+    expect(await s.ask({ op: 'held' })).toEqual(held(answerTo(ASKED)));
   });
 });
 

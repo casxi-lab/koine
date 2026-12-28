@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { commandText, FORMS, readCommand, type Command } from '../../shared/command/command.ts';
 import { identify, type Question } from '../../shared/command/digest.ts';
-import { REASONS } from '../../shared/command/reasons.ts';
+import { HERE, REASONS } from '../../shared/command/reasons.ts';
 import {
   advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewSet, DROPS, FINAL, lineNote, pieces, RESENT, rowSaid, sendingSaid, shutOf, stepAbout, underWay, withdrawable, withdrawDraft, type Draft, type Row, type Sending,
 } from '../../src/board/command.ts';
@@ -222,7 +222,9 @@ describe('what is said of a command', () => {
     expect(said.map(s => s.next!.split('。')[0])).toEqual(['不会交给执行者', '题面没有核对，也不算回答', '只撤掉试签的那一条']);
     for (const s of said) expect(s.next).toMatch(/试签的全部作废。$/);
     expect(rowSaid(row('advance', { status: 'voided', reason: 'trial' }))).toEqual({ tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' });
-    expect(rowSaid(row('advance', { status: 'voided', reason: 'key-revoked' })).word).toBe('自动作废：签它的通行密钥吊销了');
+    expect(rowSaid(row('advance', { status: 'voided', reason: 'key-revoked' }))).toEqual({ tone: 'bad', word: '自动作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' });
+    // One of which the ledger does not say that it is void is told apart.
+    expect(rowSaid(row('advance', { status: 'voided', reason: HERE }))).toEqual({ tone: 'bad', word: '只在 Mac 上作废：签它的通行密钥吊销了', next: '看不出它做没做。没做的别照它做；要做，换一把再签。' });
     expect(rowSaid(row('answer', { status: 'refused', reason: 'trial' })).word).toBe('没有接受：签它的时候还是试签');
   });
 

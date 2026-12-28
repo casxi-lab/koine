@@ -10,11 +10,13 @@ import type { LedgerServer } from '../../ledger/agent/server.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { listen } from '../../ledger/agent/socket.ts';
 import { Store } from '../../ledger/agent/store.ts';
+import { type KeyDirectory, parseKeyDirectory, publicPem } from '../../ledger/export/keys.ts';
 import type { Command } from '../../shared/command/command.ts';
+import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Question } from '../../shared/command/digest.ts';
 import { questionOf } from '../../shared/ledger/owner.ts';
 import { replay, type LedgerEvent, type OwnerCommand } from '../../shared/ledger/projection.ts';
-import { sampleEffectivity, samplePlan, spec } from '../../tests/ledger/agent-fixture.ts';
+import { type FakeServer, sampleEffectivity, samplePlan, spec } from '../../tests/ledger/agent-fixture.ts';
 import { AgentLedger, type AgentLedgerOptions } from '../ledger.ts';
 import { tempDir } from './rig.ts';
 
@@ -25,6 +27,12 @@ export class AgentRig {
   readonly dir: string;
   readonly socket: string;
   readonly log: string[] = [];
+  /** The events of sessions that they were told were refused later. */
+  readonly rejected = new Set<string>();
+  /** Whether it looks where each event is signed for. */
+  follows = true;
+  /** The effectivity table. */
+  readonly projects: Record<string, LedgerState> = { koine: '台账', kalyx: '台账' };
   private readonly key = generateKeyPairSync('ed25519').privateKey;
   private readonly server: LedgerServer;
   private listening?: net.Server;
@@ -43,16 +51,28 @@ export class AgentRig {
   sign<T extends Record<string, unknown>>(ev: T): T & { sig: string } {
     return { ...ev, sig: signEvent(this.key, ev) };
   }
+  /** An event that the agent has signed for another writer, in the ledger already: past its guards, for it has no plan here. */
+  stored(server: FakeServer, type: string, subject: string, payload: Record<string, unknown>, source = 'session'): LedgerEvent {
+    const ev = { id: `stored-${server.events.length + 1}`.padEnd(12, '0'), type, project: 'koine', subject, mode: 'ledger', source, actor: ACTOR, at: '2027-01-15T08:00:00Z', payload };
+    return server.inject(this.sign({ ...ev, expect: server.expects(ev) }));
+  }
+
+  /** The key directory that names its key. */
+  get keys(): KeyDirectory {
+    return parseKeyDirectory(new Map([['keys.tsv', 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t-\t-\n'], ['test.pem', publicPem(this.key)]]));
+  }
 
   /** Start it (again, from its files alone, while what the one before was at may still go on). */
   async start(): Promise<this> {
     this.close();
     this.store = new Store(this.dir);
     this.agent = new Agent({
-      spec, store: this.store, server: this.server, key: this.key, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: sampleEffectivity({ koine: '台账', kalyx: '台账' }),
+      spec, store: this.store, server: this.server, key: this.key, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: p => sampleEffectivity(this.projects)(p),
       now: () => new Date().toISOString().replace(/\.\d+Z$/, 'Z'), log: l => void this.log.push(l),
     });
-    const { agent } = this;
+    const { agent, store } = this;
+    // Broken for a case: it takes what homelab gives in any order.
+    if (!this.follows) Object.assign(agent, { append: (events: LedgerEvent[]) => store.append(events) });
     this.listening = await listen({ path: this.socket, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 0 }), handle: r => agent.owner(r), mode: 0o600 });
     return this;
   }
@@ -64,14 +84,19 @@ export class AgentRig {
     return new AgentLedger(this.socket, { log: l => void this.log.push(l), ...o });
   }
 
-  /** The owner's events that the ledger is known to hold here: read back from it. */
+  /** The events that the ledger is known to hold here, read back from it; and the owner's among them. */
+  mirror(): readonly LedgerEvent[] {
+    return this.store.mirror();
+  }
   signed(): LedgerEvent[] {
-    return this.store.mirror().filter(e => e.source === 'signed');
+    return this.mirror().filter(e => e.source === 'signed');
   }
 
   /** What a session of koine writes. */
-  session(type: string, subject: string, payload: Record<string, unknown>, more: Record<string, unknown> = {}): Promise<Answer> {
-    return this.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type, subject, payload, ...more }] }, KOINE);
+  async session(type: string, subject: string, payload: Record<string, unknown>, more: Record<string, unknown> = {}): Promise<Answer> {
+    const answer = await this.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type, subject, payload, ...more }] }, KOINE);
+    answer.rejected.forEach(x => this.rejected.add(x.id));
+    return answer;
   }
   /** Ask a question, as a session does; `corrects`: the seq of the one it corrects. The first time it goes past the agent, which would want its number leased. */
   async asks(q: Partial<Question> & { decision: string }, corrects?: number): Promise<Question> {

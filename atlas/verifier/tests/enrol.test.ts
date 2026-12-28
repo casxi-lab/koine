@@ -6,13 +6,14 @@ import { appendFileSync, chmodSync, existsSync, readdirSync, readFileSync, rmSyn
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { enrolChallenge, fingerprint, identify } from '../../shared/command/digest.ts';
+import { HERE } from '../../shared/command/reasons.ts';
 import { bytesOf } from '../assertion.ts';
 import { run } from '../commands.ts';
 import { parseConfig } from '../config.ts';
 import { checkEnrolment } from '../enrol.ts';
 import { fingerprintOf, readKeys, saveKeys } from '../keys.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
-import { removeDirs, Rig } from './rig.ts';
+import { AT, removeDirs, Rig } from './rig.ts';
 
 const rigs: Rig[] = [];
 const rig = (...a: ConstructorParameters<typeof Rig>) => {
@@ -275,17 +276,46 @@ describe('the other commands', () => {
       revoked(r);
       expect((await status(r)).code).toBe(3);
     });
-    it('nothing signed yet: 4', async () => {
-      const { code, lines } = await status(rig(undefined, true));
-      expect([code, lines.at(-1)]).toEqual([4, '还没有签过。']);
-    });
-    it('one refused, or writing was allowed: 5', async () => {
-      const r = rig(undefined, true);
-      const c = await r.command();
-      await r.send(c);
-      expect(await r.receive({ ...(await r.delivery(await r.command())), brief: '另一份说明' })).toMatchObject({ status: 'refused' });
+    it('nothing signed yet, or all of it refused: 4', async () => {
+      const r = rig(undefined, true), none = '还没有签过，或者签的都被拒绝、作废了。';
       const one = await status(r);
-      expect([one.code, one.json.commands[1], one.lines.at(-1)]).toEqual([5, expect.objectContaining({ status: 'refused', reason: 'object-mismatch' }), '不都是试签的：上面有别的结果的，或者已经写过台账了。']);
+      expect([one.code, one.lines.at(-1)]).toEqual([4, none]);
+      expect(await r.receive({ ...(await r.delivery(await r.command())), brief: '另一份说明' })).toMatchObject({ status: 'refused' });
+      const two = await status(r);
+      expect([two.code, two.json.commands, two.lines.at(-1)]).toEqual([4, [expect.objectContaining({ status: 'refused', reason: 'object-mismatch' })], none]);
+    });
+    it('a trial with a slip in it, taken back twice or come too late: 0, and the slip is listed', async () => {
+      const r = rig(undefined, true), c = await r.command(), late = await r.command();
+      for (const x of [c, await r.withdrawal(c), await r.withdrawal(c)]) await r.send(x);
+      r.now += 301_000;
+      await r.send(late);
+      const { code, json, lines } = await status(r);
+      expect([code, json.commands.map((x: Record<string, unknown>) => [x.status, x.reason])]).toEqual([0, [['withdrawn', undefined], ['tried', undefined], ['refused', 'already-withdrawn'], ['refused', 'expired']]]);
+      expect(lines.filter((l: string) => l.includes('拒绝'))).toHaveLength(2);
+    });
+    it('a passkey revoked during the trial: what it signed is listed and is in no way of the rest; 4 until another has signed, then 0', async () => {
+      const second = new Passkey(), r = rig(p => [p.key(), second.key('k2')], true);
+      await r.send(await r.command());
+      saveKeys(r.dir, [{ ...r.passkey.key(), revoked: AT }, second.key('k2')]);
+      await r.verifier.tick();
+      const one = await status(r);
+      expect([one.code, one.json.commands]).toEqual([4, [expect.objectContaining({ status: 'voided', reason: 'key-revoked' })]]);
+      const c = await r.command();
+      await r.receive({ ...(await r.delivery(c)), assertion: await second.signsCommand(c) });
+      const two = await status(r);
+      expect([two.code, two.json.commands.map((x: Record<string, unknown>) => x.status)]).toEqual([0, ['voided', 'tried']]);
+    });
+    it('one that is void on this Mac alone is told from one that is void in the ledger', async () => {
+      const second = new Passkey(), r = rig(p => [p.key(), second.key('k2')]);
+      for (const c of [await r.command(), await r.command()]) await r.send(c);
+      saveKeys(r.dir, [{ ...r.passkey.key(), revoked: AT }, second.key('k2')]);
+      r.ledger.keepsAll = 'command-unsure';
+      await r.verifier.tick();
+      const { lines } = await status(r);
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ')[3])).toEqual(Array(2).fill('只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。'));
+      expect((await r.verifier.reports() as { reason?: string }[]).map(x => x.reason)).toEqual([HERE, HERE]);
+    });
+    it('one of another result, or writing was allowed: 5', async () => {
       const w = rig(undefined, true);
       await w.send(await w.command());
       w.writes = true;

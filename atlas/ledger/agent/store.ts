@@ -2,7 +2,7 @@
 // - the local mirror: every stored event, in seq order, and so the head (seq and hash) — the guards
 //   and (batch 3) the export compare against it; an event joins only if it continues the chain;
 // - per project, not per session (a session that takes over goes on with what is left): the queue of
-//   events waiting to be sent (signed, with their `expect`, while homelab is unreachable; or unsigned,
+//   events waiting to be sent, or sent and not read back yet (signed, with their `expect`; or unsigned,
 //   declared for the project, while the session wrote from outside any worktree), the numbers taken
 //   from the leases and not yet used, and the refusals the session has not yet been told about (and
 //   those of an internal writer's queued events, until that writer is told: DD-404);
@@ -23,10 +23,10 @@ export type InternalWriter = 'importer' | 'reconciler';
 
 /**
  * One waiting event: `signed` with the event as it will be posted (and, an internal writer's, that writer: DD-404), or
- * unsigned, the writer's draft and context.
+ * unsigned, the writer's draft and context. `seq`: where homelab says that it stored it, while it is not read back.
  */
 export type QueueEntry =
-  | { signed: true; event: Record<string, unknown>; writer?: InternalWriter }
+  | { signed: true; event: Record<string, unknown>; writer?: InternalWriter; seq?: number }
   | { signed: false; draft: Record<string, unknown>; actor: Record<string, unknown>; at: string };
 
 /** Whose a refused event was (DD-435): a session's or an internal writer's; `not-recorded` is what the writing tool writes for one with no `source`. */

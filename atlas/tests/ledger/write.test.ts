@@ -76,7 +76,7 @@ function setup(o: { effectivity?: Record<string, LedgerState>; plan?: PlanView; 
 /** Events another writer stored (the start of A made effective, OD-D's lease, OD-D01 asked and answered, a notice from krepi to koine). */
 async function seed(s: Setup, mode = 'shadow'): Promise<void> {
   const ev = (type: string, subject: string, payload: Record<string, unknown>, o: Record<string, unknown> = {}) =>
-    s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode, source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, expect: 0, sig: SIG, ...o });
+    s.server.inject({ id: `seed-${type}-${subject}`.replace(/[^A-Za-z0-9._:-]/g, '-'), type, project: 'koine', subject, mode, source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload, sig: SIG, ...o });
   ev('claim.propose', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {} });
   ev('claim.confirm', A, { claim: 'start', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: {}, commit: HEX }, { source: 'reconciler', id: 'seed-confirm' });
   ev('id.lease', 'OD-D', { from: 1, to: 10 });
@@ -173,7 +173,7 @@ describe('each command a session writes: preview, write, refusal (inventory no 1
       covered.add(argv[0]);
     }
     // finding.reopen: a DEFERRED finding (the reconciler's defers), the decision answered
-    s.server.inject({ id: 'seed-defers', type: 'claim.confirm', project: 'koine', subject: 'DD-01', mode: 'shadow', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'finding', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: { defers: ['DD-01'] }, commit: HEX }, expect: 0, sig: SIG });
+    s.server.inject({ id: 'seed-defers', type: 'claim.confirm', project: 'koine', subject: 'DD-01', mode: 'shadow', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'finding', record: 'progress/history/koine/2026-12-06-a03-t01-start.md', values: { defers: ['DD-01'] }, commit: HEX }, sig: SIG });
     expect(await s.agent.refresh()).toBe(true);
     const reopen = ['finding.reopen', 'DD-01', '--assignees', A, '--decision', 'OD-D01'];
     expect((await tool(s, withKoine(s, ['finding.reopen', 'DD-01', '--assignees', A, '--decision', 'OD-D09', '--write']))).text).toContain('refused: decision-unanswered');
@@ -463,7 +463,7 @@ describe('a batch opens on its previous record merged, whatever the merge order 
       s.deps.plan = (state, events) => viewOn(spec, plan, state, events);
       s.agent = new Agent(s.deps);
       await seed(s, 'ledger');
-      for (const b of [1, 2]) s.server.inject({ id: `seed-open-${b}`, type: 'batch.open', project: 'koine', subject: A, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { batch: b, criteria: ['D1'] }, expect: 0, sig: SIG });
+      for (const b of [1, 2]) s.server.inject({ id: `seed-open-${b}`, type: 'batch.open', project: 'koine', subject: A, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { batch: b, criteria: ['D1'] }, sig: SIG });
       await s.agent.refresh();
       const r = await tool(s, withKoine(s, ['batch.open', A, '--batch', '3', '--criteria', 'D1']));
       expect(r.code, r.text).toBe(code);
@@ -532,7 +532,7 @@ describe('drafts and the stale expect (no 2, 4)', () => {
     const [a, b] = [await preview('a'), await preview('b')];
     writeFileSync(path.join(s.koine, 'draft.json'), JSON.stringify({ ...a, outcomes: [...a.outcomes!, ...b.outcomes!] }));
     // Another writer's event the agent has not read, then homelab stops answering right after the next store.
-    s.server.inject({ id: 'other-writer-3', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, expect: 0, sig: SIG });
+    s.server.inject({ id: 'other-writer-3', type: 'task.resume', project: 'koine', subject: 'koine/0.3/A05/T01', mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'x' }, sig: SIG });
     const post = s.server.post.bind(s.server);
     s.server.post = async events => {
       const answer = await post(events);
@@ -1328,7 +1328,7 @@ describe('a request sent and not answered (DD-427; koine/0.3/A05/T08 D1 (b), D3)
     // the ids of events with the fact's type and payload, each another in one field only
     s.local = { ...s.local, events: s.server.events };
     for (const [field, value] of [['project', 'krepi'], ['subject', 'koine/0.3/A03/T02'], ['mode', 'ledger'], ['corrects', 7]] as const) {
-      s.server.inject({ id: `other-${field}`, type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'first fact' }, expect: 0, sig: SIG, [field]: value });
+      s.server.inject({ id: `other-${field}`, type: 'task.resume', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { basis: 'first fact' }, sig: SIG, [field]: value });
       const n = s.server.events.length;
       const r = await cli([...cmd, '--id', `other-${field}`, '--write']);
       expect.soft(r.code, `${field}: ${r.text}`).toBe(1);
@@ -1563,7 +1563,7 @@ describe('an event that may be stored is not said to be refused (koine/0.3/A05/T
     const real = s.agent.handle.bind(s.agent);
     const wait = ['wait.set', A, '--reason', 'ci', '--criteria', 'D1', '--on', 'x', '--until', 'y', '--write'];
     s.agent.handle = async (q: unknown, cwd: string) => {
-      if ((q as Record<string, unknown>).op === 'submit') s.server.inject({ id: 'other-writer-7', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' }, expect: 0, sig: SIG });
+      if ((q as Record<string, unknown>).op === 'submit') s.server.inject({ id: 'other-writer-7', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'other' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'ci', criteria: [], on: 'x', until: 'y' }, sig: SIG });
       await s.agent.refresh();
       return real(q, cwd);
     };
@@ -1695,7 +1695,7 @@ describe('a request the agent refused unread is sent again (koine/0.4/A05/T01 D4
 describe('a decision\'s registration corrected (koine/0.3/A05/T10 D1 (iv), D3; DD-464)', () => {
   it('previewed by the agent and by the local preview while it does not answer, and written: an open decision only the import holds', async () => {
     const s = setup({ effectivity: { koine: '台账' } });
-    s.server.inject({ id: 'import-000001', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: { session: 'project', label: 'importer' }, at: '2026-12-07T09:00:00Z', expect: 0, sig: SIG,
+    s.server.inject({ id: 'import-000001', type: 'genesis', project: 'koine', subject: 'koine', mode: 'derived', source: 'importer', actor: { session: 'project', label: 'importer' }, at: '2026-12-07T09:00:00Z', sig: SIG,
       payload: { fact: 'decision.row', value: { id: 'OD-D02', table: 'open', cells: ['OD-D02', '2026-11-08', 'q', '-', A] }, source: 'koine@a7715188:progress/projects/koine-0.3.md:1' } });
     await s.agent.refresh();
     const cmd = ['decision.open', 'OD-D02', '--question', 'q', '--options', 'a', '--options', 'b', '--tasks', A, '--criteria', `${A}#D3`, '--asked-by', 'x'];
@@ -1778,7 +1778,7 @@ describe('what was refused when posted later says when, and whose event it was (
     s.server.online = false;
     expect((await tool(s, withKoine(s, ['wait.set', A, '--reason', 'ci', '--criteria=', '--on', 'x', '--until', 'y', '--write']))).text).toContain('queued');
     s.server.online = true;
-    s.server.inject({ ...draft, id: 'ig-other-9', source: 'importer', actor: IMPORTER, at: '2026-12-07T11:58:00Z', expect: 0, sig: SIG });
+    s.server.inject({ ...draft, id: 'ig-other-9', source: 'importer', actor: IMPORTER, at: '2026-12-07T11:58:00Z', sig: SIG });
     s.server.inject({ id: 'other-wait', type: 'wait.set', project: 'koine', subject: A, mode: 'shadow', source: 'session', actor: { session: 'project', label: 'o' }, at: '2026-12-07T11:59:00Z', payload: { reason: 'merge', criteria: [], on: 'x', until: 'y' }, expect: 2, sig: SIG });
   }
   const told = (r: Ran) => r.err.filter(l => l.startsWith('refused when posted later'));

@@ -361,7 +361,7 @@ commands: [cmd-20270115T081500Z-1a2b3c4d]
   - “告知各线”“解除阻塞与恢复”不促成记录，不列；撤销的、被拒的不列；消息、“先停一下”与“继续”不是推进命令，不列；签名的回答只写进 `answers`，不再写它的命令编号。
 - **正文怎样写。** 转录的照旧写回答文件在项目组工件目录中的路径与完整的 SHA-256；签名的写所选项的原文与回答号，原文以台账中那一条为准，不另写路径与 SHA-256。
 - **怎样写进头里。** `record new` 以 `--answers` 与 `--commands` 写（0.3 的 DD-539，`koine/0.4/A02/T00`），值以逗号分隔；单份记录在 `--complete` 时给。形状不对的，命令报用法错，不写文件。
-- **怎样核对。** PR 上的作业 `extractor` 核对：“形状”一条与“`maintenance` 目录的记录不写 `commands`”由记录的门看；“命令”“回答”两条的其余各项由“台账引用”一步对照台账看，只看本次改动新加的编号（代码见 [atlas/README.md](../../atlas/README.md#use)）。应接受与应拒绝的例子逐条列在 [用例表](../../progress/data/koine-0.4/g00-t00-reference-cases.tsv)。
+- **怎样核对。** PR 上的作业 `extractor` 核对：“形状”一条与“`maintenance` 目录的记录不写 `commands`”由记录的门看；“命令”“回答”两条的其余各项由“台账引用”一步对照台账看，只看本次改动新加的编号；改了 `task` 的，`commands` 全部重看（代码见 [atlas/README.md](../../atlas/README.md#use)）。应接受与应拒绝的例子逐条列在 [用例表](../../progress/data/koine-0.4/g00-t00-reference-cases.tsv)。
   - 形状：每一项合上面的写法，项目键是 [项目键表](#项目键表) 首列的值（别的项目的回答也可以是依据），数字序列只用于 krepi、kyto、krino，时刻是真有的时刻；列表不为空，同一列表中不重复。列的先后、“开第 k 批”的 k 与记录的 `batch` 是否相同、动作与记录的种类是否相配，门不核，由审查看。
   - 命令：台账中有这个编号、验过签、没有撤销的一条，种类是推进命令；它的对象与本记录相符，有 `task` 的记录是同一个任务，没有 `task` 的是同一个项目。项目取记录所在的历史目录 `progress/history/<项目键>/`；`maintenance` 目录的记录不由推进命令促成，不写 `commands`。
   - 回答：krepi、kyto、krino 的 UTC 时刻回答号只会是签名的，台账中须有验过签的一条。其余项目只看形状分不出两种：台账中有签名的一条时照它读；没有时读作转录的，由审查核对回答文件在不在，正文所写的 SHA-256 是不是那个文件的。
@@ -532,7 +532,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 | `slot.assign`、`slot.release` | 任务 | `decision`（负责人另行指定的决定编号） | 只记负责人另行指定与让出；照 TS-17 算出的活动位不写事件；让出只撤销此前的指定，之后照 TS-17 算（OD-D293 第 1 题） |
 | `decision.open` | 决定编号 | `question`、`options`（推荐在前）、`tasks`、`criteria`（两者可以为空，如只涉及目标全集或工具的决定）、`asked_by`，可选的 `earlier`（分几轮问的，前几轮的回答号）；`question` 与 `options` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写 | 不带 `corrects` 时号不能已登记过（未决、已答与导入的都算），不合的以 `decision-exists` 拒绝，写明已登记的 seq 与内容是否相同（同一个 `id` 重发不算第二次登记，答已经写过）；号在本项目的租约中；手写的号照 [引用的写法](#引用的写法)，一位数补成两位、其余不补零，不合的以 `number-form` 拒绝；更正（带 `corrects`，如补 `tasks`、`criteria`）不取号、不查租约，`corrects` 是该决定现行登记的 seq（原问、上一次更正或导入的行），且它仍未回答，仍只由项目会话写 |
 | `decision.answer` | 决定编号 | 转录的：`answer`、`answered_by`、`file`（回答文件在项目组工件目录中的路径）、`sha256`（该文件的 SHA-256）；`answer` 是格中文字，照 [发现](#发现) 一节的“格中文字”一条写。签名的：`answer`、`answered_by`、`number`（回答号）与 `command`、`digest`、`key`（同下一行），没有 `file` 与 `sha256` | 只对已提问的号；`source` 为 `transcribed`，签名的为 `signed`，且题面与签的时候相同 |
-| `owner.command` | 命令编号 | 签名的推进或撤销：`command`（命令全文）、`digest`（它的 SHA-256）、`key`（签它的通行密钥的名字）。自动作废：被作废的推进的 `digest` 与 `key`，加 `void`（值为 `key-revoked`） | 只由验签器写，`source` 为 `signed`；撤销只对还没有开过批的推进，作废也是 |
+| `owner.command` | 命令编号 | 签名的推进或撤销：`command`（命令全文）、`digest`（它的 SHA-256）、`key`（签它的通行密钥的名字）。自动作废：被作废的推进的 `digest` 与 `key`，加 `void`（值为 `key-revoked`） | 只由验签器写，`source` 为 `signed`；撤销只对还没有开过批的推进；作废只对台账看得出还没有做的推进 |
 | `id.lease`、`id.return`、`id.void` | 编号前缀 | `from`、`to` | 见 [编号与租约](#编号与租约) |
 | `finding.open`、`finding.grade`、`finding.assign`、`finding.transfer`、`finding.reopen`、`finding.note` | 发现编号 | 见 [发现](#发现) | 同左 |
 | `notice.send`、`notice.ack` | 任务或项目键 | 告知：`to`（项目键的列表）、`about`（PR、页或任务）、`kind`；回执：`notice`（所回告知的 `seq`）、`from`（项目键）、`summary` | 回执只对已有的告知 |
@@ -544,7 +544,8 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 **签名的事件**（`koine/0.4/A02/T00`）。`source` 为 `signed` 的意思是“由验签器写入”，会话写不出。
 
 - 签名的 `decision.answer` 与带 `command` 的 `owner.command`，各是负责人以通行密钥签的一条命令，`id` 是它的命令编号。
-- 带 `void` 的 `owner.command` 不是负责人签的，也不带命令：签那条推进的钥匙撤掉了，推进自动作废，`id` 是命令编号加 `-void`。数负责人签了几条时不算它；已经开过批的推进不会作废。
+- 带 `void` 的 `owner.command` 不是负责人签的，也不带命令：签那条推进的钥匙撤掉了，推进自动作废，`id` 是命令编号加 `-void`。数负责人签了几条时不算它。
+- 做过的推进不作废：开工已生效或待证，那一批或更后的批已经开过（照不照这条命令开的都算），停止记录已写、还没有解除，关闭已生效或待证。台账看不出做没做的（阶段门、计划变更、通知、解除阻塞，与任务没有停着的“写停止记录”），与已回退的项目的，台账里也不写作废，只在验签器那台 Mac 上作废，页面会写明是这一种。
 - 台账是公开的：事件里有命令全文，没有签名，也没有任务说明。
 
 **从什么时候起写。** `batch.open` 的 `tiers` 与 `command`、`decision.open` 的 `earlier`，都要等 [部署事项](../../atlas/deploy/README.md#deployment-items) 第 27 项做完才写，由 koine 的项目会话告知。在那之前照旧不写它们，档位写在 `note` 里：台账代理重装之前，写了会被拒；重装之后写得进，但服务端从此退不回旧镜像。

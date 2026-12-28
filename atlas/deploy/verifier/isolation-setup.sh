@@ -5,7 +5,8 @@
 #   sudo bash isolation-setup.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
 #
 # --owner is the user who is to be kept out: he is put into the test user's group, as the owner's user is in the ledger
-# agent's. Node is copied, so it need not be root's. What an earlier run left is taken away first.
+# agent's. Node is run as root too, so it has to be a file that nobody but root can change, as for install.sh; it is copied.
+# What an earlier run left is taken away first.
 #
 # Exit status: 0 made; 2 nothing was done, for an argument is wrong or a file that belongs to this one is missing; 3 it could
 # not be made, and what was made is removed again. What is left all the same is on the lines that begin with NOT.
@@ -36,6 +37,9 @@ owner_uid=$(id -u "$owner" 2> /dev/null) && [ -n "$owner" ] && [ "$owner_uid" -g
 for f in "$node" "$bundle" "$site"; do
   case $f in /*) [ -f "$f" ] || usage "$f is not a file" ;; *) usage "\"$f\" is not an absolute path" ;; esac
 done
+node=$(realpath "$node")
+why=$(not_roots "$node")
+[ -z "$why" ] || usage "$why"
 
 MADE=
 trap '[ -n "$MADE" ] || bash "$HERE/isolation-finish.sh" --remove' EXIT

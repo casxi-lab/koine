@@ -15,7 +15,7 @@ import { httpServer, Unreachable, type LedgerServer, type PostAnswer } from '../
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import { groupOf, groupOfEvent, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { groupOf, lastSeq, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../../shared/ledger/spec.ts';
 
 export const spec = JSON.parse(readFileSync(new URL('../fixtures/ledger/spec.json', import.meta.url), 'utf8')) as LedgerSpec;
@@ -66,19 +66,22 @@ export class FakeServer implements LedgerServer {
   online = true;
   posted: string[] = [];
 
-  private head(): { seq: number; hash: string } {
+  protected head(): { seq: number; hash: string } {
     const last = this.events[this.events.length - 1];
     return last ? { seq: last.seq, hash: last.hash as string } : { seq: 0, hash: ZERO_HASH };
   }
 
-  private gate(): void {
+  protected gate(): void {
     if (!this.online) throw new Unreachable('offline');
   }
 
-  /** Store an event as the server would, bypassing the agent (another writer's event). */
+  /** What the `expect` of an event is to be now. */
+  expects = (ev: Record<string, unknown>): number => lastSeq(spec, replay(spec, this.events), ev as unknown as LedgerEvent);
+
+  /** Store an event as the server would, bypassing the agent (another writer's event); without its `expect`, with the right one. */
   inject(ev: Record<string, unknown>): LedgerEvent {
     const h = this.head();
-    const s = { ...ev, seq: h.seq + 1, prev: h.hash } as unknown as LedgerEvent;
+    const s = { ...ev, expect: ev.expect ?? this.expects(ev), seq: h.seq + 1, prev: h.hash } as unknown as LedgerEvent;
     s.hash = eventHash(s);
     this.events.push(s);
     return s;
@@ -95,9 +98,7 @@ export class FakeServer implements LedgerServer {
         results.push({ index: i, status: 200, seq: same.seq, hash: same.hash as string });
         continue;
       }
-      const p = replay(spec, this.events);
-      const g = p.groups[groupOfEvent(spec, ev as unknown as LedgerEvent, p.groups.main)];
-      const last = Object.hasOwn(g.subjects, ev.subject as string) ? g.subjects[ev.subject as string] : 0;
+      const last = this.expects(ev);
       if (ev.expect !== last) return { status: 409, results: [...results, { index: i, status: 409, error: `expect ${String(ev.expect)} is stale: ${last}` }], ...this.head() };
       const s = this.inject(ev);
       this.posted.push(String(ev.id));
@@ -118,6 +119,48 @@ export class FakeServer implements LedgerServer {
   async after(seq: number) {
     this.gate();
     return { seq: this.head().seq, events: this.events.filter(e => e.seq > seq) };
+  }
+}
+
+/**
+ * How homelab may lie of an event it is given: it says that it stored it, and did not (`forgets`); it refuses it with this
+ * status, and keeps it; it stores it and answers with another hash (`hash`), or though its `expect` is stale (`stale`).
+ * Or it only refuses it (`no`).
+ */
+export type Lie = 'forgets' | 400 | 409 | 'hash' | 'stale' | 'no';
+
+/** A server that lies (koine/0.4/A02/T00): what it holds is `events`, whatever it says of them. */
+export class LyingServer extends FakeServer {
+  /** What it does with an event; undefined: as it should. */
+  lies: (ev: Record<string, unknown>) => Lie | undefined = () => undefined;
+  /** It gives no event back after this seq. */
+  shows = Infinity;
+
+  override async post(events: readonly Record<string, unknown>[]): Promise<PostAnswer> {
+    const [ev] = events, lie = this.lies(ev), before = this.events;
+    if (lie === undefined || lie === 'forgets' || lie === 'hash') {
+      this.events = [...before];
+      const a = await super.post(events);
+      if (lie === 'forgets') this.events = before;
+      return lie === 'hash' ? { ...a, results: a.results.map(r => ({ ...r, hash: 'f'.repeat(64) })) } : a;
+    }
+    this.gate();
+    if (lie === 'no') return { status: 400, results: [{ index: 0, status: 400, error: 'no' }], ...this.head() };
+    const x = before.find(e => e.id === ev.id) ?? this.inject(ev);
+    const said = lie === 'stale' ? { status: 201, seq: x.seq, hash: x.hash as string } : { status: lie, error: 'no' };
+    return { status: lie === 'stale' ? 200 : lie, results: [{ index: 0, ...said }], ...this.head() };
+  }
+
+  override async after(seq: number) {
+    const r = await super.after(seq);
+    return { ...r, events: r.events.filter(e => e.seq <= this.shows) };
+  }
+
+  /** From here on it is honest. */
+  repents(): void {
+    this.lies = () => undefined;
+    this.shows = Infinity;
+    this.online = true;
   }
 }
 

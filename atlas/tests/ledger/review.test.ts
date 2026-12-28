@@ -28,7 +28,7 @@ import { expectedTags, MERGE_QUEUE_BRANCH, notCarried, parseRemoteRefs, review, 
 import { ledgerSpec } from '../../ledger/spec-json.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
-import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { applyEvent, emptyProjection, lastSeq, type LedgerEvent } from '../../shared/ledger/projection.ts';
 import { sync } from '../../extractor/main.ts';
 import { BUILD } from '../../extractor/lib/context.ts';
 import type { Core } from '../../shared/model.ts';
@@ -136,15 +136,18 @@ class Koine {
   }
 }
 
-/** Events chained from seq 1 (prev, hash), each signed with the key its seq falls to. */
+/** Events chained from seq 1 (prev, hash, and `expect`), each signed with the key its seq falls to. */
 function chain(events: readonly Record<string, unknown>[], keyFor: (seq: number) => KeyObject): LedgerEvent[] {
   let prev = ZERO_HASH;
+  const p = emptyProjection();
   return events.map((e, i) => {
     const { seq: _s, prev: _p, hash: _h, sig: _g, ...body } = e;
+    body.expect = lastSeq(spec, p, body as unknown as LedgerEvent);
     const signed = { ...body, sig: signEvent(keyFor(i + 1), body) };
     const ev = { ...signed, seq: i + 1, prev } as unknown as LedgerEvent;
     ev.hash = eventHash(ev);
     prev = ev.hash as string;
+    applyEvent(spec, p, ev);
     return ev;
   });
 }
@@ -178,7 +181,10 @@ function world(o: { pages?: boolean } = {}) {
     state: { load: () => saved, save: s => (saved = JSON.parse(JSON.stringify(s)) as ReconcileState) }, since, now,
   });
   /** Another writer's event (a session's claim, the import's), signed with the agent's key as the agent would. */
-  const inject = (ev: Record<string, unknown>) => server.inject({ ...ev, sig: signEvent(privateKey, ev) });
+  const inject = (ev: Record<string, unknown>) => {
+    const x = { ...ev, expect: server.expects(ev) };
+    return server.inject({ ...x, sig: signEvent(privateKey, x) });
+  };
   let at = 0;
   const propose = (subject: string, claim: string, record: string, values: Record<string, unknown>) => inject({
     id: `session-${String(++at).padStart(6, '0')}`, type: 'claim.propose', project: 'koine', subject, expect: 0, mode: 'shadow', source: 'session', actor: ACTOR,

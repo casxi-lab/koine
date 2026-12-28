@@ -22,7 +22,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
 import { sha256 } from '../ledger/hash.ts';
-import type { Reason } from '../shared/command/reasons.ts';
+import type { HERE, Reason } from '../shared/command/reasons.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { KEYS, readKeys } from './keys.ts';
 
@@ -67,7 +67,7 @@ export interface Signed {
 }
 export interface Decision {
   status: Status;
-  reason?: Reason;
+  reason?: Reason | typeof HERE;
   /** The number of the answer it gives, of an accepted answer. */
   answer?: string;
 }

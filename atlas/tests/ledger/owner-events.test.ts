@@ -13,6 +13,7 @@ import { guard, hasDecisionBasis, type GuardContext, type GuardEvent } from '../
 import { KINDS, SOURCES, TIERS } from '../../shared/ledger/kinds.ts';
 import { answerLine, ownerEvent, voidEvent } from '../../shared/ledger/owner.ts';
 import { applyEvent, cloneProjection, emptyProjection, replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { factsIndex } from '../../shared/ledger/facts.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import { A, sampleEffectivity, samplePlan, spec, stored } from './agent-fixture.ts';
 
@@ -68,7 +69,7 @@ describe('the event of a command', () => {
 describe('a signed answer in a page\'s table (case 45)', () => {
   const read = (text: string) => parseMd(['| a | b |', '| --- | --- |', `| ${escapeCell(plainText(text))} | x |`, ''].join('\n')).tables()[0].rows;
   it('reads as it was written, whatever it holds: 2,000 texts of the marks that mean something in Markdown', () => {
-    const marks = ['|', '\\', '[', ']', '(', ')', '(a.md)', '`', '*', '_', '~~', '<', '>', '<b>', '&', '&lt;', '#1', '!', ':', '1', 'plans/koine.md:3', 'http:', ' ', '甲', 'b'];
+    const marks = ['|', '\\', '[', ']', '(', ')', '(a.md)', '`', '*', '_', '~~', '<', '>', '<b>', '&', '&lt;', '#1', '!', '$', '$$', ':', '1', 'plans/koine.md:3', 'http:', ' ', '甲', 'b'];
     const rnd = prng(45);
     for (let i = 0; i < 2000; i++) {
       const text = `甲${Array.from({ length: 1 + Math.floor(rnd() * 12) }, () => marks[Math.floor(rnd() * marks.length)]).join('')}乙`;
@@ -76,6 +77,9 @@ describe('a signed answer in a page\'s table (case 45)', () => {
       expect([rows.length, rows[0].cells.length, rows[0].links, one(rows[0].plain[0])], text).toEqual([1, 2, [], one(text)]);
       expect(citationsOf('progress/projects/koine-0.4.md', [plainText(text)], new Set(['plans/koine.md'])), text).toEqual([]);
     }
+  });
+  it('an amount is no mathematics and an address no link', () => {
+    expect(plainText('见 https://a.example/x 与 www.a.example，$5 或 $x$')).toBe('见 https\\://a.example/x 与 www\\.a.example，\\$5 或 \\$x\\$');
   });
 });
 
@@ -204,6 +208,24 @@ describe('what becomes of an advance (cases 40, 41 and 44)', () => {
     expect([judge(there, voided), judge(chain(...started), voided), judge(chain(...started, signed, batch()), voided)]).toEqual([null, 'no-such-command', 'command-used']);
     expect([judge(there, { ...voided, payload: { ...voided.payload, key: 'k2' } }), judge(there, { ...voided, id: number }), judge(there, voided, {}, [2])]).toEqual(['not-as-signed', 'not-as-signed', 'no-such-command']);
     expect(judge(there, signed)).toBe('command-exists');
+  });
+  it('is void only where the ledger shows that it was not done; the other steps do not show there', () => {
+    const claim = (verb: string, of: string) => main(`claim.${verb}`, A, { claim: of, record: 'progress/history/koine/x.md', values: {}, commit: HEX }, { source: 'reconciler' });
+    const opened = (n: number) => main('batch.open', A, { batch: n, criteria: ['D1'] });
+    /** The guards' answer to its voiding, after it was signed and `then` came. */
+    const voids = (action: string, body: Record<string, unknown>, before: Record<string, unknown>[], then: Record<string, unknown>[], target: Command['target'] = { task: A }) => {
+      const c = commandFor('advance', target, { action, ...body, basis: BASIS }, 'e'.repeat(64)), e = ownerWriterEvent(c, {}, target.stage ? { project: 'koine' } : {});
+      const events = chain(...before, e, ...then), claims = factsIndex(spec, events).claims;
+      return judge(events, { ...e, ...voidEvent({ number: numberOf(c), digest: commandDigest(c), key: 'k1', project: 'koine' }) }, { claimed: (t, k) => claims.get(t)?.has(k) ?? false });
+    };
+    const done = {
+      start: [voids('start', CREW, [], []), voids('start', CREW, [], [claim('propose', 'start')]), voids('start', CREW, [], [claim('confirm', 'start')]), voids('start', CREW, [], [claim('propose', 'start'), claim('reject', 'start')])],
+      'open-batch': [voids('open-batch', { batch: 2, ...CREW }, started, [opened(1)]), voids('open-batch', { batch: 2, ...CREW }, started, [opened(1), opened(2)]), voids('open-batch', { batch: 1, ...CREW }, started, [opened(1), opened(2)])],
+      'write-stop': [voids('write-stop', {}, started, []), voids('write-stop', {}, started, [main('task.stop', A, { basis: 'x' })]), voids('write-stop', {}, started, [main('task.stop', A, { basis: 'x' }), main('task.resume', A, { basis: 'x' })])],
+      close: [voids('close', {}, started, []), voids('close', {}, started, [claim('propose', 'close')]), voids('close', {}, started, [claim('confirm', 'close')]), voids('close', {}, started, [claim('propose', 'close'), claim('reject', 'close')])],
+    };
+    expect(done).toEqual({ start: [null, 'command-done', 'command-done', null], 'open-batch': [null, 'command-done', 'command-done'], 'write-stop': ['command-unsure', 'command-done', 'command-unsure'], close: [null, 'command-done', 'command-done', null] });
+    expect([voids('gate', {}, [], [], { stage: 'koine/0.4' }), ...['plan-change', 'notify', 'unblock'].map(a => voids(a, {}, started, []))]).toEqual(Array(4).fill('command-unsure'));
   });
   it('is of a task or a stage of the key table', () => {
     const of = (target: Command['target'], project: string) => judge([], ownerWriterEvent(commandFor('advance', target, { action: 'notify', basis: BASIS }, 'e'.repeat(64)), {}, { project }));

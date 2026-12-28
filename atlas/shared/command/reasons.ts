@@ -16,3 +16,5 @@ export const REASONS = [
   'ledger', 'trial',
 ] as const;
 export type Reason = (typeof REASONS)[number];
+/** Of a command that is void since its passkey is revoked (`key-revoked` too), and only on the Mac: nothing shows whether it was done, or the ledger does not take that it is void. */
+export const HERE = 'key-revoked-here';

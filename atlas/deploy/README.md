@@ -676,7 +676,8 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    alarm, `reason` when it is held without an alarm that says why, and `unsaved` while its record of
    the snapshot files it wrote (`export-written.json` in the state directory) cannot be saved, which
    holds nothing (a full or read-only disk: mend it, and the next tick saves it); a paused export (a broken
-   chain, a bad signature, a server that differs from the agent's mirror, a branch that does not load,
+   chain, an [event that is not where it was signed for](#an-event-that-is-not-where-it-was-signed-for), a bad signature,
+   a server that differs from the agent's mirror, a branch that does not load,
    a refused push) resumes only when the agent restarts, after the cause is understood (a server that
    differs from the branch is rebuilt from it: [Rebuilding the ledger](#rebuilding-the-ledger)). A
    file of the branch git does not read, or another git command of the export's clone that fails, is no
@@ -836,7 +837,7 @@ scripts in `verifier/`, both for a Mac and both run by root, see to it:
 ```sh
 npm ci --ignore-scripts && (cd verifier && npm ci --ignore-scripts)      # in atlas/ of a checkout that root owns
 npm run -s verifier:bundle -- <verifier.mjs>                             # prints the SHA-256
-npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>
+npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>                 # <node>, below: root's as well
 sudo /bin/bash deploy/verifier/isolation.sh --probe                      # does macOS let a user be deleted? while somebody is there
 sudo /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
 sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
@@ -846,7 +847,8 @@ Neither asks anything or calls `sudo`: whoever starts them has made them root. E
 again whatever happened before, takes everything back with `--remove`, and tells how it went by its exit status and, for the
 owner, by its last line, in Chinese. All paths are absolute. The scripts themselves are run as root too, so on a Mac that is in
 use they are run from a directory that nobody but root can change, as is said of the agent's build
-([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node. The checkout will do, or a copy
+([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node. Both scripts run that Node as root
+and refuse one that another than root could change, such as Homebrew's. The checkout will do, or a copy
 of these files of `deploy/`, each at its place; one that is missing makes a script stop, with 2, before it has made anything:
 
 | | Files |
@@ -860,7 +862,7 @@ of these files of `deploy/`, each at its place; one that is missing makes a scri
 |---|---|---|
 | 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`, and how it runs ([below](#whether-it-writes-to-the-ledger)); with `--remove`, `已删除` |
 | 1 | `没有挡住，或者没有测出来，…`: something was not refused, or the test does not show that it was | |
-| 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same |
+| 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same, or another `install.sh` is running |
 | 3 | `没有做成，没有结论，…`: it could not be carried out | `没有做成，原因见上一行。这次建的都已删除` |
 | 4 | `全部通过；还留着：…`: the test's user, its group or files are still there | `没有做成，原因见上一行。…`, and something is there; with `--remove`, `没有删干净，…` |
 | 5 | `全部通过，但测试用的后台任务或它的进程还在；还留着：…`: the job is, or a process, whatever else is | |
@@ -879,7 +881,8 @@ probe; whatever macOS leaves unanswered then, it gives up after 60 seconds.
 which are root's, and `state/`, `secrets/` (the commands' token) and `log/`, which are the verifier's user's, 0700. The job is
 `casxi.verifier`, from `launchd/verifier.plist`. Every directory above is root's and nobody else's to write, else the installer
 stops. It also refuses a Node or a bundle that another than root could change, and a Node that loads libraries from elsewhere than
-the system. Run again, it replaces the program, the config and the job, and keeps `state/`; without `--token-file` the token
+the system; what it runs and copies is the file it looked at, by its real path. Run again, it replaces the program, the config
+and the job, and keeps `state/`; without `--token-file` the token
 stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
 command signed.
 
@@ -898,8 +901,9 @@ groups (`initgroups`), and looks at its uid before each attempt. What `id` says 
 directory's, so files that one group each may read show which groups count.
 
 `.github/workflows/verifier-mac.yml` runs both scripts on a Mac of GitHub's when a pull request changes them or the verifier,
-each from a directory of root's with its files and no other: as they should go, with one of the files missing, with a file left open,
-stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a bundle that does not run; and
+each from a directory of root's with its files and no other, and with a copy of Node that is root's: as they should go,
+with one of the files missing, with a file left open, stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a Node that is not root's, with a
+bundle that does not run, with an `install.sh` running already; and
 compares the users, groups, jobs and files before and after (`../ci/verifier-mac.sh`). Three things are not to be seen there: `sudo`
 needs no password, so not what `sudo -k` does; System Integrity Protection is off; and nobody is asked in a window.
 
@@ -920,15 +924,28 @@ a command that was taken and is not written yet stays in `state/` and is written
 
 A fourth line, `已装好，正在运行，但它现在不取命令：…`, says that the verifier has stopped; why is in the line above that begins with `it runs`.
 
-**When it has stopped.** The page says `Mac 停收了命令` and why, and `log/verifier.log` has `takes no command (<code>): …`. For `files-old` they say:
+**When it has stopped.** The page says `Mac 停收了命令` and why, and `log/verifier.log` has `takes no command (<code>): …`. For `files-old` the page
+says `它的记录与台账对不上，多半是换成了旧的一份：台账里有它没有的命令，或有它不知道的作废。让会话照安装说明查看；查清之前它不取命令。`, and the
+log one of two things:
 
-- the page: `它的记录比台账旧：台账里有它没有的命令。让会话照安装说明查看；查清之前它不取命令。`
-- the log: `takes no command (files-old): the ledger holds cmd-…, and the state directory does not: it is an old one, or another`
+- `the ledger holds cmd-…, and the state directory does not: it is an old one, or another`
+- `in the ledger cmd-… is void, its passkey revoked, and here k1 is not: the state directory is an old one, or another`
 
-It means that `state/` is an old copy, another Mac's, or was lost. Find the `state/` that goes with the ledger, stop the job, put it back with the
-same owner and modes, and run the installer again. When it is not to be found there is no way on yet (DD-600): leave the verifier stopped,
-have the owner answer in the session as before, and change the code. Never delete or empty `state/` to get going. When the verifier moves to
-another Mac, `state/` goes along.
+Both mean that `state/` is an old copy, another Mac's, or was lost. Find the `state/` that goes with the ledger, stop the job, put it back with the
+same owner and modes, and run the installer again. When it is not to be found:
+
+- After the second line there is a way on, as long as every command in the ledger is here: the passkey it names was revoked, and that is
+  what these files do not know. Revoke it again (`revoke <key>`, as in item 27, step 5) and run the installer again; the verifier compares anew.
+- After the first there is none yet (DD-600): leave the verifier stopped, have the owner answer in the session as before, and change the code.
+
+Never delete or empty `state/` to get going. When the verifier moves to another Mac, `state/` goes along. After a backup of it was put back, look at
+`keys` before anything is signed, and revoke again what was revoked since: a passkey that had no advance standing when it was revoked has left no trace
+in the ledger, and nothing stops here for it. Whatever else differs does not stop the verifier: it goes by what the ledger holds, and
+notes that in its log and its audit.
+
+**A command that is void on the Mac alone.** `status` says of it `只在这台 Mac 上作废：…`, and the page `只在 Mac 上作废：签它的通行密钥吊销了`: its passkey is
+revoked, and the ledger does not say that it is void, because nothing there shows whether it was done, or its project was rolled back.
+Look whether it was; if not, nobody is to do it now. A command that is void in the ledger too reads `自动作废`.
 
 ## Rebuilding the ledger
 
@@ -965,7 +982,8 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
    (the ref the rebuild reads by default), so it is GitHub's `ledger`.
 2. Compare, with `--check`. `same` (exit 0): nothing to rebuild. `ahead` (exit 3): the server holds
    the branch's and the mirror's events and more after them (the agent stopped before its mirror
-   caught up): do not rebuild; start the agent, let it read up, stop it and compare again.
+   caught up): do not rebuild; start the agent, let it read up, stop it and compare again (but see
+   [below](#an-event-that-is-not-where-it-was-signed-for) when the agent's log says why it does not).
    `different` (exit 1), with the first seq where the server differs: rebuild. A branch that does not
    load as the export loads it, or a mirror that does not continue the branch, stops here: find out
    why before anything else.
@@ -979,6 +997,29 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
    the rebuild); then step 2's `--check` says `same`.
 5. Start the server without `--ledger-init` again (its next restart) and the agent: it reads the
    server into its mirror and posts what waits in its queue, judged again on the rebuilt state.
+
+### An event that is not where it was signed for
+
+The agent's log has `ledger agent: ALARM: "seq <n>, <kind> <subject>" is not where it was signed for: …`, and `status` names the event under
+`altered` ([../README.md](../README.md#guards-and-the-ledger-agent)). The server refuses such an event, so it is not the server of this
+repository that stored it, or its database was changed: events were kept back, or put in another order.
+
+**What stands still**, until it is repaired, for every project that writes to the ledger, not only the one of that event:
+
+- The export they share. The agent's mirror ends before that event, and the export goes no further: under `export`, `status` says `idle` at the seq
+  before it, with no alarm there. (An export that meets such an event by itself pauses with the alarm `chain`.)
+- Every write. A session's drafts are not taken: `skipped`, `not-read-back`, with the event and this page in the reason. That is on
+  purpose, for what the server took after that event would not be in the rebuilt ledger. New leases are refused; numbers leased before are still handed
+  out. The reconciler and the import wait, and the owner's commands stay `还没有写进台账`.
+
+**Who looks.** The first session whose drafts are skipped with that reason tells koine's project session, which reads the log and repairs the ledger with
+the owner: root on the Mac and homelab are needed.
+
+**How.** Rebuild the ledger as above: the branch and the mirror both end before that event. Two things are otherwise. Step 2's `--check` says `ahead`
+(exit 3), for the server holds what the mirror has and more after it: with this alarm in the log, rebuild all the same. And to start the agent
+again without that is no use: it reads the same event and stops there again. What the server had from that event on is in the renamed schema
+and not in the new ledger. Afterwards the agent posts what waits in its queue, the verifier judges anew what the owner signed and is not written (an answer
+to an earlier form of a question is refused then), and each session sends again what was skipped.
 
 ## Deployment items
 
@@ -1532,6 +1573,9 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    one (item 1). That is why the options wait for the whole item (koine's `metadata.md`, 事件), and why step 8 is last. What goes wrong
    after that is mended forward.
 
+   Steps 2 to 4 are one command, which the owner types. It is not in this repository, for it names this Mac's files and users: koine's project
+   session prepares it, and it is reviewed by itself before he gets it; its checksum and the review's report are in the close record of A02/T00.
+
    1. *The image.* A new token, for nothing else: `python3 -c 'import secrets; print(secrets.token_hex(32))'`, as a secret on the server
       and in a file on the Mac that root alone can read. Pin the image (item 1) with `--commands-token-file` and `--site-origins`
       ([The owner's commands](#the-owners-commands)). Then one more route on the internal name only, type Exact, `POST /api/commands/next` to
@@ -1542,7 +1586,16 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       curl -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<internal name>/api/commands/next
       ```
 
-      Do not try it with the token: whoever has it is the verifier to the server.
+      With the token this one try is allowed and no other: the same request, with the same empty `{}`. The right token answers `400`, a wrong one
+      `401`. Nothing changes by it on the disk, in the queue or on the page, which does not say that the verifier has come; the server's log
+      has one line more, `commands refused 400 …`, without the token. Never send a whole report with it: to the server whoever does is
+      the verifier. And the token is no argument of a command, for every user of the Mac can read those in the list of
+      processes; `curl` takes it from its standard input:
+
+      ```sh
+      printf 'header = "Authorization: Bearer %s"\n' "$(cat <file with the token>)" |
+        curl -K - -sS -o /dev/null -w '%{http_code}\n' -X POST -d '{}' https://<internal name>/api/commands/next
+      ```
    2. *What may ask.* `isolation.sh --probe` ([The verifier](#the-verifier)), and that `sudo -k` does what step 5 needs of it. The password is asked
       for once, at the first line:
 
@@ -1580,7 +1633,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       the owner signs one test command each and takes one of them back. Go on only when the page says `已撤` of that one and `试签：签名有效，不进台账`
       of the other: the Mac has them then, and step 7 makes void what it has.
    7. *Writing allowed.* Look first, as in step 5 with `status` in the place of `enrol …`: exit status 0, no passkey but the owner's, each with
-      the fingerprint he saw, two commands signed and one taken back. Then, once he has agreed by typing it:
+      the fingerprint he saw, two commands signed and one taken back. A slip that was refused, such as taking it back in both tabs, is listed too and
+      does no harm, nor does what a passkey signed that was revoked since; with 4 there is nothing else, and step 6 is done again. Then, once he has agreed by typing it:
 
       ```sh
       sudo /bin/bash deploy/verifier/install.sh --user <agent user> --node <node> --bundle <verifier.mjs> --server <url> \
@@ -1588,6 +1642,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       ```
 
       Its last line is `已装好，正在运行；签的命令写进台账`, and the page says of the test command that was not taken back `作废：它是试签的`.
+      From here to step 8 he signs nothing else: the first thing he signs is written, and with it there is no way back, step 8 done or not.
    8. *The first answer.* The page says `已进台账` and the number of the answer; the next export has a `decision.answer` with
       `source` `signed` and that number.
 

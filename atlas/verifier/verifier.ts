@@ -12,10 +12,11 @@
 // - what needs the ledger waits (`waiting`) while the ledger cannot be asked; `tick` asks again. The object is then
 //   judged as it is at that moment, and the key once more just before the event is written.
 //
-// No answer from the ledger does not say that nothing was written. So nothing becomes of a command here, be it by a second
-// try, a withdrawal or its passkey revoked, before the ledger has said what it holds of it: what is there is what counts.
-// At the start it is asked for all it holds, too: a command of the owner's that is not among those here says that these
-// files are old, and a command that was refused since, or taken back, could be good again; then none is taken.
+// No answer from the ledger does not say that nothing was written, nor does homelab's refusal. So nothing becomes of a command
+// here, be it by a second try, a withdrawal or its passkey revoked, before the ledger has said what it holds: it is asked for
+// all of the owner's commands each time, and what became of them there is what counts (`follow`). A command that is not among
+// those here, or one that is void there while its passkey counts here, says that these files are old: then one that was refused
+// since, or a passkey revoked since, could be good again, and none is taken.
 //
 // Without a ledger in the config, and until there was one, nothing can be written: a trial. What holds up is `tried`, and
 // goes no further. From the moment there is one, all that was tried is void, for good, and so is what was signed before.
@@ -23,7 +24,7 @@
 import type { HeldCommand } from '../ledger/agent/agent.ts';
 import { type Command, CommandError, formOf, LIMITS, readCommand } from '../shared/command/command.ts';
 import { briefDigest, identify, questionDigest, type Question } from '../shared/command/digest.ts';
-import type { Reason } from '../shared/command/reasons.ts';
+import { HERE, type Reason } from '../shared/command/reasons.ts';
 import { signedAnswerNumber } from '../shared/command/numbers.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
@@ -39,8 +40,10 @@ const LATE = new Set(['answer', 'withdraw']);
 /** How long the ledger is asked in one round of the loop: the site is to hear of the verifier every 90 seconds, whatever each question takes. */
 const ASKING = 40_000;
 
-/** The ledger could not be asked, or not now: the command waits. */
+/** The ledger could not be asked, or not now: the command waits, and all that need the ledger with it. */
 export class Unavailable extends Error {}
+/** The ledger can be asked, and what becomes of this one command cannot be told now: it waits, and the others go on. */
+export class Unsettled extends Error {}
 
 /** A question as the ledger holds it, its signature checked by who gives it: its project, and the id of the event that answered it. */
 export interface AskedQuestion extends Question {
@@ -50,14 +53,14 @@ export interface AskedQuestion extends Question {
 
 /** The ledger as the verifier uses it. All throw Unavailable, also when no answer comes in time: nothing else is judged meanwhile. */
 export interface Ledger {
-  /** What it holds of the owner's commands, or of the one with this number. */
-  held(number?: string): Promise<HeldCommand[]>;
-  /** Throws Refused where the question is not as it was asked. */
+  /** What it holds of the owner's commands. */
+  held(): Promise<HeldCommand[]>;
+  /** Throws Refused where the question is not as it was asked, Unsettled where that is so of the event that answered it. */
   question(decision: string): Promise<AskedQuestion | { project: string; answeredBy: string } | undefined>;
-  /** Write the owner's event; its id is the command's number, so writing it again changes nothing. Gives why the guards refuse it, or undefined. */
+  /** Write the owner's event; its id is the command's number, so writing it again changes nothing. Gives why the guards refuse it, or undefined; throws Unsettled where homelab does. */
   write(e: { number: string; digest: string; key: string; command: Command; answer?: string }): Promise<string | undefined>;
-  /** Write that an advance is void, its passkey revoked, where nothing else became of it. Gives what the ledger holds of the command then, if anything. */
-  void(e: { number: string; digest: string; key: string }): Promise<HeldCommand | undefined>;
+  /** Write that an advance is void, its passkey revoked, where nothing else became of it. Gives what the ledger holds of the command then, if anything, or why the guards refuse it; throws as `write`. */
+  void(e: { number: string; digest: string; key: string }): Promise<HeldCommand | string | undefined>;
 }
 
 /** What the page says of a refusal by the ledger's guards; `ledger` of any other. */
@@ -91,6 +94,7 @@ export interface VerifierOptions {
   ledger?: Ledger;
   now?: () => number;
   append?: Append;
+  log?: (line: string) => void;
 }
 
 const reportOf = (e: Entry): Report => ({ digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}) });
@@ -105,8 +109,8 @@ export class Verifier {
   private readonly now: () => number;
   private queue: Promise<unknown> = Promise.resolve();
   private closed = false;
-  /** Whether the ledger has said that it holds nothing which is not here. */
-  private compared = false;
+  /** The lines of the log, each written once: what they are of is asked again in every round. */
+  private readonly told = new Set<string>();
   /** Until when the ledger is asked, by a clock that is never set; once it gave no answer, not before the next round. */
   private askUntil = Infinity;
 
@@ -164,7 +168,6 @@ export class Verifier {
   private stop(halt: Halt): void {
     this.state?.close();
     this.state = undefined;
-    this.compared = false;
     this.halt = halt;
   }
 
@@ -187,12 +190,12 @@ export class Verifier {
   tick(): Promise<void | { halt: Halt }> {
     return this.inTurn(async s => {
       this.askUntil = performance.now() + ASKING;
-      if (this.o.ledger && !this.compared) await this.asked(s, async () => undefined).catch(ifUnavailable);
+      if (this.o.ledger) await this.follow(s).catch(ifNoAnswer);
       await this.voidRevoked(s);
       for (const e of [...s.entries.values()]) {
         if (e.status !== 'waiting') continue;
         const { decision, seen } = await this.settle(s, e);
-        if (decision.status !== 'waiting') this.decide(s, e, decision, seen);
+        if (decision.status !== e.status) this.decide(s, e, decision, seen);
       }
     });
   }
@@ -244,31 +247,36 @@ export class Verifier {
     }
   }
 
+  /** The names of the passkeys that count no more. */
+  private revoked(): Set<string> {
+    return new Set(this.keys().filter(k => k.revoked !== undefined).map(k => k.name));
+  }
+
   private async voidRevoked(s: State): Promise<void> {
-    const revoked = new Set(this.keys().filter(k => k.revoked !== undefined).map(k => k.name));
-    for (const e of s.entries.values()) {
-      if (!pending(e) || !revoked.has(e.key)) continue;
-      const d = await this.voided(s, e).catch(ifUnavailable);
+    const revoked = this.revoked(), left = [...s.entries.values()].filter(e => pending(e) && revoked.has(e.key));
+    if (left.length > 0 && s.writes) await this.follow(s).catch(ifNoAnswer);
+    for (const e of left) {
+      const d = pending(e) ? await this.voided(s, e).catch(ifNoAnswer) : undefined;
       if (d) this.decide(s, e, d);
     }
   }
 
-  /** What becomes of a command whose passkey is revoked: it is void, in the ledger too, unless something else came of it there. */
+  /**
+   * What becomes of a command whose passkey is revoked: it is void, in the ledger too, unless something else came of it there.
+   * What was done already is no more to be done; where the guards do not take that it is void, it is so here alone.
+   */
   private async voided(s: State, e: Entry): Promise<Decision> {
-    const h = s.writes ? await this.asked(s, l => l.void({ number: e.number, digest: e.digest, key: e.key })) : undefined;
-    return h ? became(e, h) : { status: 'voided', reason: 'key-revoked' };
+    const h = s.writes ? await this.asked(l => l.void({ number: e.number, digest: e.digest, key: e.key })) : undefined;
+    if (h === 'command-done') return { status: 'handed' };
+    if (typeof h !== 'string') return h ? became(e, h) : { status: 'voided', reason: 'key-revoked' };
+    this.tell(`${e.number} is void here alone, its passkey revoked: the ledger does not take that (${h})`);
+    return { status: 'voided', reason: HERE };
   }
 
-  /** Ask the ledger, once it is known that these files are not older than it. */
-  private async asked<T>(s: State, f: (l: Ledger) => Promise<T>): Promise<T> {
+  private async asked<T>(f: (l: Ledger) => Promise<T>): Promise<T> {
     const { ledger } = this.o;
     if (!ledger || performance.now() >= this.askUntil) throw new Unavailable();
     try {
-      if (!this.compared) {
-        const lost = (await ledger.held()).find(h => !s.entries.has(h.digest));
-        if (lost) throw new Halt('files-old', `the ledger holds ${lost.number}, and the state directory does not: it is an old one, or another`);
-        this.compared = true;
-      }
       return await f(ledger);
     } catch (e) {
       if (e instanceof Unavailable) this.askUntil = 0;
@@ -276,12 +284,44 @@ export class Verifier {
     }
   }
 
+  /**
+   * Go by what the ledger holds: each command becomes here what it is there. Halts where these files are older than it. A
+   * withdrawal is a command itself, so that one is taken back there by none that is here is one of those that are missing.
+   */
+  private async follow(s: State): Promise<void> {
+    const held = await this.asked(l => l.held()), there = new Set(held.map(h => h.digest)), revoked = this.revoked();
+    for (const { number, digest, state } of held) {
+      const e = s.entries.get(digest);
+      if (!e) throw new Halt('files-old', `the ledger holds ${number}, and the state directory does not: it is an old one, or another`);
+      if (state === 'voided' && !revoked.has(e.key)) throw new Halt('files-old', `in the ledger ${number} is void, its passkey revoked, and here ${e.key} is not: the state directory is an old one, or another`);
+    }
+    for (const h of held) {
+      const e = s.entries.get(h.digest)!;
+      // Void here, for the ledger did not give it then: now it is to be void there, too.
+      const d = h.state === 'stands' && e.reason === 'key-revoked' ? await this.voided(s, e).catch(ifNoAnswer) : became(e, h);
+      if (!d || (d.status === e.status && d.reason === e.reason) || (h.state === 'stands' && this.over(s, e, there))) continue;
+      if (e.status !== 'waiting' && d.status !== e.status) this.tell(`${e.number} was ${e.status}${e.reason ? ` (${e.reason})` : ''} here, and is ${d.status}, as the ledger has it`);
+      this.decide(s, e, d);
+    }
+  }
+
+  /** Whether a command that stands in the ledger is over here all the same: done, void with its passkey, or taken back by a withdrawal that the ledger had and does not give. */
+  private over(s: State, e: Entry, there: Set<string>): boolean {
+    return e.status === 'handed' || (e.status === 'voided' && e.reason === HERE)
+      || (e.status === 'withdrawn' && [...s.entries.values()].some(w => takesBack(w, w) && w.object === e.digest && !there.has(w.digest)));
+  }
+
+  private tell(line: string): void {
+    if (!this.told.has(line)) this.o.log?.(line);
+    this.told.add(line);
+  }
+
   /** What became of a command, at its arrival or later: in the audit first, with a line for the command it takes back, and then its status. */
   private decide(s: State, e: Entry, d: Decision, line: Record<string, unknown> = {}): void {
     s.audit({ what: 'later', digest: e.digest, number: e.number, ...line, key: e.key, ...d });
     const back = takesBack(e, d) ? s.takenBackBy(e) : undefined;
     if (back) s.audit({ what: 'later', digest: back.digest, number: back.number, key: back.key, status: 'withdrawn', by: e.number });
-    if (d.status !== e.status) s.decide(e.digest, d);
+    if (d.status !== e.status || d.reason !== e.reason) s.decide(e.digest, d);
   }
 
   private async judge(s: State, d: Delivery): Promise<Report> {
@@ -349,7 +389,8 @@ export class Verifier {
     try {
       return { decision: await this.carryOut(s, e, seen), seen };
     } catch (x) {
-      if (x instanceof Unavailable) return { decision: { status: 'waiting' }, seen };
+      if (x instanceof Unsettled && x.message) this.tell(`${e.number} waits: ${x.message}`);
+      if (x instanceof Unavailable || x instanceof Unsettled) return { decision: { status: 'waiting' }, seen };
       if (!(x instanceof Refused)) throw x;
       if (x.message) seen.detail = x.message;
       return { decision: { status: 'refused', reason: x.reason as Decision['reason'] }, seen };
@@ -359,8 +400,8 @@ export class Verifier {
   private async carryOut(s: State, e: Entry, seen: Seen): Promise<Decision> {
     if (s.writes) {
       // It may have been written with the answer lost: then that is what became of it.
-      const [h] = await this.asked(s, l => l.held(e.number));
-      if (h?.digest === e.digest) return became(e, h);
+      await this.follow(s);
+      if (e.status !== 'waiting') return reportOf(e);
     }
     let command: Command;
     try {
@@ -370,14 +411,14 @@ export class Verifier {
     }
     // Whichever of a command and its withdrawal came first counts (OD-D702): the command waits while that is not judged.
     if (s.isWithdrawn(e.digest)) throw new Refused('withdrawn');
-    if (s.withdrawalWaits(e.digest)) throw new Unavailable();
+    if (s.withdrawalWaits(e.digest)) throw new Unsettled();
     let answer: string | undefined;
     if (command.kind === 'withdraw') this.checkWithdrawal(s, e, command);
     else if (command.kind === 'advance' && (e.brief === undefined || (await digestOf(e.brief)) !== command.object)) throw new Refused('object-mismatch');
     // A trial ends here: a question is in the ledger, which is not asked.
     if (!s.writes) return { status: 'tried' };
     if (command.kind === 'answer') {
-      const q = await this.asked(s, l => l.question(command.target.decision!));
+      const q = await this.asked(l => l.question(command.target.decision!));
       if (!q) throw new Refused('question-unknown');
       seen.question = q;
       if (!('question' in q) || q.answeredBy !== undefined) throw new Refused('question-answered');
@@ -385,7 +426,7 @@ export class Verifier {
       await this.checkAnswer(s, e, command, q, answer);
     }
     if (this.keys().find(k => k.name === e.key)?.revoked !== undefined) return this.voided(s, e);
-    const refusal = await this.asked(s, l => l.write({ number: e.number, digest: e.digest, key: e.key, command, ...(answer ? { answer } : {}) }));
+    const refusal = await this.asked(l => l.write({ number: e.number, digest: e.digest, key: e.key, command, ...(answer ? { answer } : {}) }));
     if (refusal === 'command-withdrawn') throw new Refused(command.kind === 'withdraw' ? 'already-withdrawn' : 'withdrawn', refusal);
     if (refusal !== undefined) throw new Refused(REFUSALS[refusal] ?? 'ledger', refusal);
     return { status: 'accepted', ...(answer ? { answer } : {}) };
@@ -422,8 +463,8 @@ function became(e: Entry, h: HeldCommand): Decision {
   return { status: 'accepted', ...(e.kind === 'answer' ? { answer: signedAnswerNumber(h.project, readCommand(e.command).at) } : {}) };
 }
 
-function ifUnavailable(e: unknown): undefined {
-  if (!(e instanceof Unavailable)) throw e;
+function ifNoAnswer(e: unknown): undefined {
+  if (!(e instanceof Unavailable || e instanceof Unsettled)) throw e;
 }
 
 /** A brief's digest; one with an unpaired surrogate has none, and so matches no command. */

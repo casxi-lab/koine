@@ -32,20 +32,23 @@ export class FakeLedger implements Ledger {
   /** What became of a command after it was written, by its number. */
   readonly became = new Map<string, HeldCommand['state']>();
   down = false;
+  /** Why the guards refuse every event, and why they refuse that one is void. */
   refuses?: string;
+  keepsAll?: string;
 
-  async held(number?: string): Promise<HeldCommand[]> {
+  async held(): Promise<HeldCommand[]> {
     if (this.down) throw new Unavailable();
-    return this.written.filter(e => number === undefined || e.number === number).map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands' }));
+    return this.written.map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands' }));
   }
   async question(decision: string): Promise<AskedQuestion | undefined> {
     if (this.down) throw new Unavailable();
     return this.questions.get(decision);
   }
-  async void({ number }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | undefined> {
-    const [h] = await this.held(number);
+  async void({ number }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | string | undefined> {
+    const one = async () => (await this.held()).find(h => h.number === number), h = await one();
+    if (h?.state === 'stands' && this.keepsAll) return this.keepsAll;
     if (h?.state === 'stands' && this.written.find(e => e.number === number)!.command.kind === 'advance') this.became.set(number, 'voided');
-    return (await this.held(number))[0];
+    return one();
   }
   async write(e: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
     if (this.down) throw new Unavailable();
@@ -75,6 +78,7 @@ export class Rig {
   now = Date.parse(AT) + 2000;
   append?: Append;
   verifier!: Verifier;
+  readonly log: string[] = [];
 
   constructor(keys: (p: Passkey) => Key[] = p => [p.key()], trial = false) {
     const k = keys(this.passkey);
@@ -88,7 +92,7 @@ export class Rig {
   /** Start the verifier (again, as a new process would: from its files alone). */
   start(): Verifier {
     this.verifier?.close();
-    return (this.verifier = new Verifier({ config: this.config, ...(this.writes ? { ledger: this.real ?? this.ledger } : {}), now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)) }));
+    return (this.verifier = new Verifier({ config: this.config, ...(this.writes ? { ledger: this.real ?? this.ledger } : {}), now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)), log: l => void this.log.push(l) }));
   }
 
   async command(over: Partial<Command> = {}): Promise<Command> {

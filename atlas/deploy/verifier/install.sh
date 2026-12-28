@@ -21,8 +21,8 @@
 #
 # Exit status, with the last line (the owner reads it):
 #   0  installed, and it runs; with --remove, removed
-#   2  nothing was done: not root, something about the arguments is wrong, or common.sh beside this script or
-#      ../launchd/verifier.plist, the two files it needs, is missing
+#   2  nothing was done: not root, something about the arguments is wrong, another install.sh is running, or common.sh beside
+#      this script or ../launchd/verifier.plist, the two files it needs, is missing
 #   3  it failed, and what this run made is removed again; nothing was there before
 #   4  it failed, and something is there: what was there before, partly or wholly replaced, or what could not be removed
 # None of them touches a file, a job or a user of the ledger agent.
@@ -58,6 +58,8 @@ remove() {
 }
 
 [ "$(id -u)" = 0 ] || nothing 'this has to run as root'
+# One at a time, until this process ends: of two that found nothing here, the one that fails would take away what the other made.
+exec 9< "$(dirname "$PLIST")" && lockf -s -t 0 9 || nothing 'another install.sh is running'
 if [ "$*" = --remove ]; then
   remove || last 4 '没有删干净，见上面以 NOT 开头的行'
   [ -z "$KEPT" ] || last 0 "已删除；登记的钥匙、签过的命令与审计留在 $KEPT"
@@ -82,13 +84,15 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 uid=$(id -u "$user" 2> /dev/null) && [ -n "$user" ] && [ "$uid" -gt 0 ] && [ "$uid" -lt 500 ] || nothing "--user: \"$user\" is no system user"
-for f in "$NODE" "$bundle"; do
+for f in NODE bundle; do
+  # By its real path from here on: what is looked at is what is run and copied, wherever a link above it leads by then.
+  real=$([[ ${!f} == /* ]] && realpath "${!f}" 2> /dev/null)
   # The characters that need no care in a plist, in JSON or in sed.
-  [[ $f =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -f "$f" ] && [ ! -L "$f" ] || nothing "\"$f\" is no file by an absolute path"
-  why=$(not_roots "$(realpath "$f")")
+  [[ $real =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -f "$real" ] || nothing "\"${!f}\" is no file by an absolute path"
+  why=$(not_roots "$real")
   [ -z "$why" ] || nothing "$why"
+  printf -v "$f" %s "$real"
 done
-NODE=$(realpath "$NODE")
 [[ $server =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] || nothing "--server: \"$server\" is no address"
 [ -f "$token" ] || nothing "there is no token: $token"
 [[ $(cat "$token") =~ ^[A-Za-z0-9_.~+/=-]{32,}$ ]] || nothing "$token does not hold one token of 32 characters or more"

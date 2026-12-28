@@ -33,7 +33,7 @@ import { withEffectivity } from '../../ledger/test-service.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { ZERO_HASH } from '../../shared/ledger/kinds.ts';
 import { findingRows } from '../../shared/ledger/findings.ts';
-import { groupOfEvent, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
+import { applyEvent, groupOfEvent, lastSeq, replay, type LedgerEvent, type TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait, shownWork, stopUntilOf, stopUntils } from '../../shared/ledger/wait.ts';
 import { A, ACTOR, FakeServer, hideObject, sampleEffectivity, samplePlan, spec } from './agent-fixture.ts';
 
@@ -67,18 +67,18 @@ const body = (b: Body): Record<string, unknown> => ({
   actor: ACTOR, at: b.at ?? '2026-12-05T10:00:00Z', payload: b.payload, ...(b.corrects === undefined ? {} : { corrects: b.corrects }),
 });
 
-/** Signed, chained events after `head`, as the server stores them. */
-function sealed(key: KeyObject, bodies: Body[], head: { seq: number; hash: string } = { seq: 0, hash: ZERO_HASH }): LedgerEvent[] {
-  const out: LedgerEvent[] = [];
-  let h = head;
-  for (const b of bodies) {
+/** Signed, chained events after `before`, as the server stores them. */
+function sealed(key: KeyObject, bodies: Body[], before: readonly LedgerEvent[] = []): LedgerEvent[] {
+  const p = replay(spec, before);
+  let prev = before.at(-1)?.hash ?? ZERO_HASH;
+  return bodies.map(b => {
     const e = body(b);
-    const ev = { ...e, sig: signEvent(key, e), seq: h.seq + 1, prev: h.hash } as unknown as LedgerEvent;
-    ev.hash = eventHash(ev);
-    out.push(ev);
-    h = { seq: ev.seq, hash: ev.hash as string };
-  }
-  return out;
+    e.expect = lastSeq(spec, p, e as unknown as LedgerEvent);
+    const ev = { ...e, sig: signEvent(key, e), seq: p.seq + 1, prev } as unknown as LedgerEvent;
+    prev = ev.hash = eventHash(ev);
+    applyEvent(spec, p, ev);
+    return ev;
+  });
 }
 
 const notice = (about: string, o: Partial<Body> = {}): Body => ({ type: 'notice.send', subject: 'koine', payload: { to: ['kalyx'], about, kind: 'consult' }, ...o });
@@ -160,10 +160,7 @@ function setup(o: Partial<ExporterDeps> & { key?: KeyObject } = {}) {
     repo: new LedgerRepo(clone, { identity: { name: 'export', email: 'export@example.invalid' }, timeoutMs: 15_000 }),
     now: () => clock, reconciledThrough: () => 0, log: m => logs.push(m), ...o,
   };
-  const add = (bodies: Body[]) => {
-    const last = server.events[server.events.length - 1];
-    server.events.push(...sealed(key, bodies, last ? { seq: last.seq, hash: last.hash as string } : undefined));
-  };
+  const add = (bodies: Body[]) => void server.events.push(...sealed(key, bodies, server.events));
   return { key, server, origin, deps, logs, exporter: new Exporter(deps), add, at: (t: string) => (clock = t) };
 }
 
@@ -862,8 +859,7 @@ describe('verified before it leaves (rows 75, 76, 78)', () => {
     const s = setup();
     s.add([notice('koine#1'), notice('koine#2')]);
     const { privateKey: other } = generateKeyPairSync('ed25519');
-    const last = s.server.events[1];
-    s.server.events.push(...sealed(other, [notice('koine#3')], { seq: 2, hash: last.hash as string }));
+    s.server.events.push(...sealed(other, [notice('koine#3')], s.server.events));
     const st = await s.exporter.tick();
     expect(st).toMatchObject({ state: 'paused', head: { seq: 2 }, alarm: { code: 'signature', seq: 3 } });
     expect(JSON.parse(show(s.origin, 'HEAD.json')).seq).toBe(2);
@@ -881,13 +877,23 @@ describe('verified before it leaves (rows 75, 76, 78)', () => {
     const { privateKey } = generateKeyPairSync('ed25519');
     const keys = keyDir([['k1', 1, null, privateKey]]);
     const evs = sealed(privateKey, [notice('a'), notice('b'), notice('c')]);
-    expect(verifyRun(evs, { seq: 0, hash: ZERO_HASH }, keys)).toEqual({ valid: evs });
-    expect(verifyRun([evs[0], evs[2]], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ seq: 2, code: 'chain' });
-    expect(verifyRun(evs.slice(1), { seq: 1, hash: 'f'.repeat(64) }, keys).failure).toMatchObject({ seq: 2, code: 'chain', reason: expect.stringMatching(/prev/) });
-    expect(verifyRun([{ ...evs[0], sig: evs[1].sig }], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ code: 'chain', reason: expect.stringMatching(/hash/) });
+    expect(verifyRun(evs, { seq: 0, hash: ZERO_HASH }, keys, spec)).toEqual({ valid: evs });
+    expect(verifyRun([evs[0], evs[2]], { seq: 0, hash: ZERO_HASH }, keys, spec).failure).toMatchObject({ seq: 2, code: 'chain' });
+    expect(verifyRun(evs.slice(1), { seq: 1, hash: 'f'.repeat(64) }, keys, spec, replay(spec, evs.slice(0, 1))).failure).toMatchObject({ seq: 2, code: 'chain', reason: expect.stringMatching(/prev/) });
+    expect(verifyRun([{ ...evs[0], sig: evs[1].sig }], { seq: 0, hash: ZERO_HASH }, keys, spec).failure).toMatchObject({ code: 'chain', reason: expect.stringMatching(/hash/) });
     const { sig: _s, ...unsigned } = evs[0];
     const noSig = { ...unsigned, hash: eventHash(unsigned) } as LedgerEvent;
-    expect(verifyRun([noSig], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ code: 'signature' });
+    expect(verifyRun([noSig], { seq: 0, hash: ZERO_HASH }, keys, spec).failure).toMatchObject({ code: 'signature' });
+  });
+  it('an event that is not where it was signed for is not exported, however good its chain and signature; a trial\'s events are counted by themselves (koine/0.4/A02/T00)', LIMIT, async () => {
+    const s = setup();
+    const ask = (question: string, more = {}) => ({ type: 'decision.open', subject: 'OD-D01', payload: { question, options: ['a'], tasks: [], criteria: [], asked_by: 'x' }, ...more });
+    s.add([ask('删不删旧的日志？'), notice('koine#1', { mode: 'shadow' }), notice('koine#1'), notice('koine#2', { mode: 'shadow' }), ask('删不删旧的证据？', { corrects: 1 })]);
+    // An answer to the first form, which homelab puts after the correction that the agent never saw.
+    const late = { ...body(notice('koine#3')), type: 'decision.answer', subject: 'OD-D01', payload: { answer: 'a', answered_by: 'owner', file: 'f.json', sha256: 'b'.repeat(64) }, expect: 1 };
+    s.server.inject({ ...late, sig: signEvent(s.key, late) });
+    expect(await s.exporter.tick()).toMatchObject({ state: 'paused', head: { seq: 5 }, alarm: { code: 'chain', seq: 6, reason: expect.stringMatching(/not where it was signed for: its expect is 1, and the last event of its subject is seq 5/) } });
+    expect(JSON.parse(show(s.origin, 'HEAD.json')).seq).toBe(5);
   });
   it('a server whose chain is not the agent\'s is not exported (mirror-mismatch), nor is a branch whose head is not the agent\'s', LIMIT, async () => {
     const s = setup();
@@ -915,7 +921,7 @@ describe('verified before it leaves (rows 75, 76, 78)', () => {
     let keys = keyDir([['k1', 1, 2, k1]]);
     const s = setup({ key: k1, keys: () => keys });
     s.add([notice('koine#1'), notice('koine#2')]);
-    s.server.events.push(...sealed(k2, [notice('koine#3')], { seq: 2, hash: s.server.events[1].hash as string }));
+    s.server.events.push(...sealed(k2, [notice('koine#3')], s.server.events));
     expect(await s.exporter.tick()).toMatchObject({ state: 'held', head: { seq: 2 }, alarm: { code: 'no-key', seq: 3 } });
     expect(await s.exporter.tick()).toMatchObject({ state: 'held', alarm: { code: 'no-key' } });
     expect(s.logs.filter(l => l.includes('ALARM no-key'))).toHaveLength(1); // once while it stands
@@ -929,9 +935,8 @@ describe('verified before it leaves (rows 75, 76, 78)', () => {
     const { privateKey: k2 } = generateKeyPairSync('ed25519');
     const keys = keyDir([['k1', 1, 2, k1], ['k2', 3, null, k2]]);
     const old = sealed(k1, [notice('a'), notice('b')]);
-    const head = { seq: 2, hash: old[1].hash as string };
-    expect(verifyRun([...old, ...sealed(k2, [notice('c'), notice('d')], head)], { seq: 0, hash: ZERO_HASH }, keys).failure).toBeUndefined();
-    expect(verifyRun([...old, ...sealed(k1, [notice('c')], head)], { seq: 0, hash: ZERO_HASH }, keys).failure).toMatchObject({ seq: 3, code: 'signature', reason: expect.stringMatching(/key k2/) });
+    expect(verifyRun([...old, ...sealed(k2, [notice('c'), notice('d')], old)], { seq: 0, hash: ZERO_HASH }, keys, spec).failure).toBeUndefined();
+    expect(verifyRun([...old, ...sealed(k1, [notice('c')], old)], { seq: 0, hash: ZERO_HASH }, keys, spec).failure).toMatchObject({ seq: 3, code: 'signature', reason: expect.stringMatching(/key k2/) });
   });
   it('a key directory that does not load raises an alarm and holds the export', LIMIT, async () => {
     const s = setup({ keys: () => new Error('keys.tsv line 2: there is no k1.pem') });
@@ -1065,7 +1070,7 @@ describe('snapshots (rows 70–72 and 91)', () => {
     expect(of(t2)).toEqual(['IN PROGRESS', 'NOT RUN', '生效', '-', '-', '-', 'counterpart', 'kalyx', 'kalyx answers']);
     expect(of(t3)).toEqual(['BLOCKED', 'NOT RUN', '生效', '-', '-', '-', 'not-in-slot', '-', '-']);
     // Resumed and unpaused: the set wait shows again.
-    const more = sealed(privateKey, [{ type: 'task.resume', subject: A, payload: { basis: 'b' } }], { seq: evs.length, hash: evs[evs.length - 1].hash as string });
+    const more = sealed(privateKey, [{ type: 'task.resume', subject: A, payload: { basis: 'b' } }], evs);
     const back = rows(files([...evs, ...more], view({ planTasks: () => [], inActiveSlot: () => true })).files.get('snapshot/koine-0.3/tasks.tsv')!);
     expect(back.find(r => r[0] === A)!.slice(7, 10)).toEqual(['counterpart', 'kalyx', 'kalyx answers']);
   });
@@ -1328,7 +1333,7 @@ describe('the wait a task shows: one function in atlas/shared/ledger for the exp
     expect(stopUntilOf(spec, evs, A)).toBe('second');
     expect(stopUntilOf(spec, evs, A, 'shadow')).toBe('trial');
     expect(stopUntilOf(spec, evs.slice(0, 2), A)).toBeNull();
-    const cut = sealed(privateKey, [{ type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-05' } }], { seq: 4, hash: evs[3].hash as string });
+    const cut = sealed(privateKey, [{ type: 'cutover', subject: 'koine', payload: { stage: '0.3', commit: 'c'.repeat(40), deadline: '2027-01-05' } }], evs);
     expect(stopUntils(spec, [...evs, ...cut], 'shadow').has(A)).toBe(false);
     expect(stopUntilOf(spec, [...evs, ...cut], A)).toBe('second');
   });

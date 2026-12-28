@@ -177,6 +177,11 @@ export function groupOfEvent(spec: LedgerSpec, ev: { type: string; mode: string;
   return groupOf(ev.mode);
 }
 
+/** The seq of the last event of the subject of `ev` in the group it acts on, 0 without one: what its `expect` is signed as. */
+export function lastSeq(spec: LedgerSpec, p: Projection, ev: Parameters<typeof groupOfEvent>[1] & { subject: string }): number {
+  return own(p.groups[groupOfEvent(spec, ev, p.groups.main)].subjects, ev.subject) ?? 0;
+}
+
 /** Whether every number of [from, to] lies in a segment of the prefix's lease in `g` that is still leased (the segments are sorted and disjoint). */
 function stillLeased(g: Pick<Group, 'leases'>, prefix: string, from: unknown, to: unknown): boolean {
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || (from as number) > (to as number)) return false;

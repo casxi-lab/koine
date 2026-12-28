@@ -23,7 +23,7 @@ import type { LedgerState } from '../../shared/ledger/guards.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
-import { A, ACTOR, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
+import { A, ACTOR, behindHttp, FakeServer, type Lie, LyingServer, samplePlan, sampleEffectivity, spec } from './agent-fixture.ts';
 
 const W = '/w/worktrees';
 const KOINE = `${W}/koine/0.3-a05-t00-b2`;
@@ -822,12 +822,12 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
     const server = new DroppingServer();
     const s = setup({ server });
     expect(await submit(s.agent, KOINE, three())).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 1 }, { status: 'queued' }, { status: 'queued' }] });
-    const queued = s.deps.store.project('koine').queue.map(e => (e.signed ? e.event.expect : -1));
+    const queued = s.deps.store.project('koine').queue.map(e => (e.signed ? [e.event.expect, e.seq] : -1));
     // the link is back: the agent posts what waits before the session's next request
     server.online = true;
     expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).rejected).toEqual([]);
     expect(server.events.map(e => [e.seq, e.id, e.expect])).toEqual([[1, ids[0], 0], [2, ids[1], 1], [3, ids[2], 2]]);
-    expect(queued).toEqual([1, 2]);
+    expect(queued).toEqual([[0, 1], [1, undefined], [2, undefined]]);
     expect(s.deps.store.project('koine').queue).toEqual([]);
   });
 
@@ -857,7 +857,7 @@ describe('a session\'s events read back (DD-413; koine/0.3/A05/T07 D1 (c), D4)',
         { index: 2, status: 'skipped', code: 'not-read-back' },
       ],
     });
-    expect([s.deps.store.head().seq, s.deps.store.project('koine').queue]).toEqual([0, []]);
+    expect([s.deps.store.head().seq, s.deps.store.project('koine').queue]).toMatchObject([0, [{ event: { id: ids[0] }, seq: 2 }]]);
     server.online = true;
     expect(await s.agent.refresh()).toBe(true);
     expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }, { status: 'stored', seq: 4 }] });
@@ -937,7 +937,7 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     // homelab is back, another writer's event comes first, and homelab stops answering once the lease is stored
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 1 });
-    expect(queue(s)).toMatchObject([{ signed: true, event: { type: 'decision.open', subject: 'OD-D01' } }]);
+    expect(queue(s)).toMatchObject([{ event: { type: 'id.lease' }, seq: 2 }, { signed: true, event: { type: 'decision.open', subject: 'OD-D01' } }]);
     server.online = true;
     expect(await op(s, { op: 'status' })).toMatchObject({ rejected: [], waiting: 0 });
     expect(held(server)).toEqual([[1, 'task.resume', 0], [2, 'id.lease', 0], [3, 'decision.open', 0]]);
@@ -958,10 +958,10 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     const s = setup({ server });
     await submit(s.agent, '/w/repos/koine', notices);
     expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 1 });
-    expect(queue(s)).toMatchObject([{ signed: false }]);
+    expect(queue(s)).toMatchObject([{ signed: false }, { signed: true, seq: 2 }]);
     // homelab still does not answer: the draft stays as it is
     expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 1 });
-    expect(queue(s)).toMatchObject([{ signed: false }]);
+    expect(queue(s)).toMatchObject([{ signed: false }, { signed: true, seq: 2 }]);
     server.online = true;
     expect(await op(s, { op: 'flush' })).toMatchObject({ rejected: [], waiting: 0 });
     expect(held(server)).toEqual([[1, 'task.resume', 0], [2, 'notice.send', 0], [3, 'notice.send', 2]]);
@@ -988,29 +988,30 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     expect(server.events.filter(e => e.type === 'id.lease')).toHaveLength(1);
   });
 
-  it('submit on a mirror that already lacks a stored event (an internal writer\'s, not read back): it is read back first, and while homelab does not answer no draft is prepared with a stale expect', async () => {
+  it('submit after an internal writer\'s event was stored and not read back: it is read back first, and while homelab does not answer no draft is prepared with a stale expect: it waits behind that one, or is not prepared where the mirror lacks an event before it', async () => {
     const reconciler = { session: 'project', label: 'ledger-reconciler' };
     const confirm = {
       id: 'rc-probe-1', type: 'claim.confirm', project: 'koine', subject: A, mode: 'shadow',
       payload: { claim: 'start', record: 'progress/history/koine/2026-12-05-a05-t00-start.md', values: {}, commit: 'c'.repeat(40) },
     };
-    for (const back of [false, true]) {
-      const server = new DroppingServer();
+    for (const how of ['back', 'waits', 'lacks'] as const) {
+      const server = how === 'lacks' ? crossed('claim.confirm') : new DroppingServer(), at = how === 'lacks' ? 2 : 1;
       const s = setup({ server });
       expect(await s.agent.runInternal('reconciler', reconciler, () => [confirm])).toBe('busy');
-      expect([server.events.length, s.deps.store.head().seq]).toEqual([1, 0]);
-      server.online = back;
+      expect([server.events.length, s.deps.store.head().seq]).toEqual([at, 0]);
+      server.online = how === 'back';
       const answer = await submit(s.agent, KOINE, [resume(), resume()]);
       server.online = true;
       // what the session is told in its next answer: nothing refused when posted later
       expect([...answer.rejected, ...(await op(s, { op: 'status' })).rejected]).toEqual([]);
-      if (back) expect(answer).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored', seq: 2 }, { status: 'stored', seq: 3 }] });
+      if (how === 'back') expect(answer).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored', seq: 2 }, { status: 'stored', seq: 3 }] });
+      else if (how === 'waits') expect(answer).toMatchObject({ ok: true, waiting: 2, outcomes: [{ status: 'queued' }, { status: 'queued' }] });
       else {
-        const said = { status: 'skipped', code: 'not-read-back', reason: expect.stringMatching(/^the agent's mirror ends at seq 0 and homelab holds seq 1, not read back .*: no draft is prepared on it; send the drafts again when homelab answers$/) };
+        const said = { status: 'skipped', code: 'not-read-back', reason: expect.stringMatching(/^the agent's mirror ends at seq 0 and homelab holds seq 2, not read back .*: no draft is prepared on it; send the drafts again when homelab answers$/) };
         expect(answer).toMatchObject({ ok: false, waiting: 0, outcomes: [{ index: 0, ...said }, { index: 1, ...said }] });
-        expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 2 }, { status: 'stored', seq: 3 }] });
+        expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: true, outcomes: [{ status: 'stored', seq: 3 }, { status: 'stored', seq: 4 }] });
       }
-      expect(held(server)).toEqual([[1, 'claim.confirm', 0], [2, 'task.resume', 1], [3, 'task.resume', 2]]);
+      expect(held(server).slice(at - 1)).toEqual([[at, 'claim.confirm', 0], [at + 1, 'task.resume', at], [at + 2, 'task.resume', at + 1]]);
     }
   });
 
@@ -1031,6 +1032,74 @@ describe('the other ways a session\'s events are written, read back (DD-431; koi
     s.server.online = false;
     for (let n = 9; n <= 10; n++) expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ...said, number: `OD-D${String(n).padStart(2, '0')}`, mode: 'shadow' });
     expect(await op(s, { op: 'take', prefix: 'OD-D' })).toEqual({ ok: false, code: 'lease-exhausted', reason: 'no number of OD-D is left and the ledger server is unreachable', waiting: 0, rejected: [] });
+  });
+});
+
+describe('homelab\'s word on an event is none before the event is read back (koine/0.4/A02/T00)', () => {
+  const setupLying = () => {
+    const server = new LyingServer(), log: string[] = [];
+    return { ...setup({ server, log: l => void log.push(l) }), server, log };
+  };
+  const held = (server: FakeServer) => server.events.map(e => [e.seq, e.id, e.expect]);
+  const alarms = (log: string[]) => log.filter(l => l.includes('ALARM'));
+
+  it.each<[string, Lie | undefined, boolean]>([
+    ['says that it stored it, and did not', 'forgets', false], ['stored it, and does not give it back', undefined, true], ['gives another hash, and does not give it back', 'hash', true],
+  ])('it %s: the event waits on the agent\'s disk, those after it behind it, and is posted again until the mirror has it', async (_, lie, hides) => {
+    const s = setupLying();
+    s.server.lies = () => lie;
+    if (hides) s.server.shows = 0;
+    const answer = await submit(s.agent, KOINE, [resume(), resume()]);
+    expect(answer).toMatchObject({ ok: true, waiting: 2, outcomes: [{ status: 'queued', code: 'may-be-stored' }, { status: 'queued' }] });
+    expect([s.deps.store.head().seq, alarms(s.log).length]).toEqual([0, 1]);
+    // Started anew, it still knows, and goes on asking; it says nothing new of it.
+    const agent = new Agent({ ...s.deps, store: new Store(s.dir) });
+    for (let i = 0; i < 2; i++) await agent.refresh();
+    expect(await agent.handle({ op: 'status', actor: ACTOR }, KOINE)).toMatchObject({ waiting: 2, rejected: [], altered: ['agent-test-000001'] });
+    s.server.repents();
+    expect(await agent.handle({ op: 'flush', actor: ACTOR }, KOINE)).toMatchObject({ waiting: 0, rejected: [] });
+    expect(held(s.server)).toEqual([[1, 'agent-test-000001', 0], [2, 'agent-test-000002', 1]]);
+  });
+  it('another hash of an event that is read back right after is told of, and the event is there', async () => {
+    const s = setupLying();
+    s.server.lies = () => 'hash';
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: true, waiting: 0, outcomes: [{ status: 'stored', seq: 1 }] });
+    expect(alarms(s.log)).toHaveLength(1);
+  });
+  it('an honest server that lost the event it had just stored gets it again', async () => {
+    const server = new DroppingServer();
+    const s = setup({ server });
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'stored', seq: 1 }], waiting: 0 });
+    server.events.pop();
+    server.online = true;
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ outcomes: [{ status: 'stored', seq: 2 }], waiting: 0, rejected: [] });
+    expect(held(server)).toEqual([[1, 'agent-test-000001', 0], [2, 'agent-test-000002', 1]]);
+  });
+  it('an event that is not where it was signed for: the mirror ends before it, one alarm is raised, and no more is written, by a session either', async () => {
+    const s = setupLying();
+    await submit(s.agent, KALYX, [resume('kalyx/0.2/F04/T00')]);
+    // Homelab refuses one event and keeps it; it takes the next as if there were none; then it gives both.
+    s.server.lies = () => 400;
+    expect(await submit(s.agent, KOINE, [resume()])).toMatchObject({ ok: false, waiting: 0, outcomes: [{ code: 'server-400' }] });
+    s.server.lies = () => 'stale';
+    s.server.shows = 1;
+    await submit(s.agent, KOINE, [resume()]);
+    s.server.repents();
+    for (let i = 0; i < 2; i++) await s.agent.refresh();
+    expect(held(s.server).map(x => x[2])).toEqual([0, 0, 0]);
+    expect(s.deps.store.head().seq).toBe(2);
+    expect(alarms(s.log).filter(l => l.includes('seq 3'))).toHaveLength(1);
+    expect(await submit(s.agent, KOINE, [resume(), resume()])).toMatchObject({ ok: false, outcomes: [{ status: 'skipped', code: 'not-read-back', reason: expect.stringContaining('seq 3') }, { status: 'skipped', code: 'not-read-back' }] });
+    expect(await s.agent.runInternal('reconciler', { session: 'project', label: 'r' }, () => [])).toBe('busy');
+    expect((await s.agent.handle({ op: 'status', actor: ACTOR }, KOINE)).altered).toContainEqual(expect.stringContaining('seq 3'));
+    expect(s.server.events).toHaveLength(3);
+  });
+  it('a trial\'s event and the ledger\'s of one subject are each after the last of its own group: no alarm', async () => {
+    const s = setupLying();
+    const ev = (n: number, mode: string, expect: number) => ({ id: `other-00000${n}`, type: 'task.resume', project: 'koine', subject: A, mode, source: 'session', actor: ACTOR, at: '2026-12-05T10:30:00Z', payload: { basis: 'b' }, expect, sig: `${'A'.repeat(86)}==` });
+    for (const e of [ev(1, 'ledger', 0), ev(2, 'shadow', 0), ev(3, 'ledger', 1), ev(4, 'shadow', 2)]) s.server.inject(e);
+    expect(await s.agent.refresh()).toBe(true);
+    expect([s.deps.store.head().seq, s.log]).toEqual([4, []]);
   });
 });
 

@@ -20,7 +20,7 @@
 // over, by its own socket (ledger/agent/). What the passkey signed is the verifier's to check; here the event must be what
 // the command makes it (owner.ts), and the question, the command taken back and the state must still be what they were when
 // it was signed. The event that an advance is void (`void`) is of no signature and has no command: it may only make void one
-// that stands, by the key that signed that.
+// that stands, by the key that signed that, and only where the ledger shows that it was not done.
 
 import { commandProblem, type Command } from '../command/command.ts';
 import { questionText } from '../command/digest.ts';
@@ -107,6 +107,8 @@ export interface GuardContext {
    * it cannot answer for it.
    */
   vouched?(seq: number): LedgerEvent | undefined;
+  /** Whether a claim of this kind of the task is pending in the ledger (facts.ts, `claims`); absent: not known. */
+  claimed?(task: string, claim: string): boolean;
   /** The SHA-256, in hexadecimal, of a text's UTF-8 bytes. */
   sha256?(text: string): string;
 }
@@ -333,6 +335,22 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
 }
 
 /**
+ * Whether what an advance asks for was done, by the state of its task now: its start claimed or in force, this batch or a later
+ * one opened (by whatever command), the stop record written, the close claimed or in force. Undefined of the other steps, and
+ * of a task that is not stopped: it may have been, and have gone on since.
+ */
+function done(ctx: GuardContext, g: Group, { target: { task }, body }: Command): boolean | undefined {
+  const t = task === undefined ? undefined : own(g.tasks, task);
+  switch (body.action) {
+    case 'start': return t !== undefined && t.start !== 'none';
+    case 'open-batch': return (t?.batch ?? 0) >= (body.batch as number);
+    case 'write-stop': return t?.stopped || undefined;
+    case 'close': return t?.closed || ctx.claimed?.(task!, 'close');
+    default: return undefined;
+  }
+}
+
+/**
  * The owner's events and no other are `signed` (both ways round), and such an event is what its command makes it, down to
  * the id. Null: it is no owner's event, or a good one.
  */
@@ -352,9 +370,12 @@ function ownerGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
     (['id', 'type', 'project', 'subject', 'payload'] as const).every(k => jcs(made[k]) === jcs(ev[k] ?? null)) ? null : refuse('not-as-signed', `the event is not the one ${made.id} makes`);
   if (pl.command === undefined) {
     // An advance is void, its passkey revoked: only one that nothing was done on, and the key that signed it.
-    const held = own(commands, ev.subject), key = held?.seq && ctx.vouched?.(held.seq)?.payload.key;
-    if (ev.type !== 'owner.command' || held?.kind !== 'advance' || typeof key !== 'string') return refuse('no-such-command', `${ev.subject} is not an advance the ledger holds`);
-    return held.state === 'stands' ? same(voidEvent({ number: ev.subject, digest: held.digest, key, project: held.project })) : refuse(`command-${held.state}`, `${ev.subject} is ${held.state} (seq ${held.by})`);
+    const held = own(commands, ev.subject), was = held?.seq ? ctx.vouched?.(held.seq)?.payload : undefined;
+    if (ev.type !== 'owner.command' || held?.kind !== 'advance' || !was) return refuse('no-such-command', `${ev.subject} is not an advance the ledger holds`);
+    if (held.state !== 'stands') return refuse(`command-${held.state}`, `${ev.subject} is ${held.state} (seq ${held.by})`);
+    const did = done(ctx, g, was.command as Command);
+    if (did !== false) return did ? refuse('command-done', `what ${ev.subject} asks for was done`) : refuse('command-unsure', `nothing in the ledger shows whether what ${ev.subject} asks for was done`);
+    return same(voidEvent({ number: ev.subject, digest: held.digest, key: String(was.key), project: held.project }));
   }
   const problem = commandProblem(pl.command);
   if (problem) return refuse('not-a-command', problem);
