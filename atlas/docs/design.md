@@ -209,8 +209,9 @@ are in the header.
   long, its pull requests, whom it waits for, and what comes next. One that waits for the owner is tinted, has the figure of a
   person, and 去看 leads to its place on 待你决定. From 1,200 px a table, below it a block each; on a phone the owner's first
   and the others behind one line. The projects with nothing in hand are one line.
-- **A card for each project**: its ring, its bar and the counts in the words of the board, what is held up and until when, the
-  next checkpoint, the last change. On a phone it is the share done, its bar and what is held up; the others are behind a button.
+- **A card for each project**: its ring, its bar and the counts of its current version in the words of the board, what is held
+  up and until when, the next checkpoint, the last change. On a phone it is the share done, its bar and what is held up; the
+  others are behind a button.
 
 A figure, the rows below it and the board are one count: `LiveOverview` subscribes to the channel once, works out the columns of
 the board once, and hands them to every part. What cannot be known is not there, and is never 0: without a ledger 在做与可开工,

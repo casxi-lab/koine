@@ -9,7 +9,7 @@ import { routeOf, type Route } from '../../src/board/route.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { event } from '../fixtures/board/sample.ts';
+import { confirm, event } from '../fixtures/board/sample.ts';
 import { T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 
 const Y = 'koine/0.4/Y00/T00';
@@ -48,9 +48,22 @@ describe('a task in progress', () => {
     expect(routeOf(sample, taskLive(), T(14))!.note).toBe('分几批写在开工记录里，合并了才读得到');
   });
 
+  const closes = (n: number) => event('claim.propose', T(n), { claim: 'close', record: `progress/history/koine/2026-12-24-x00-t0${n}-close.md`, values: { result: 'PASS' } });
+  it('is at its last batch until the closing record is merged, though its close is claimed: what that batch does goes on', () => {
+    expect(live(7, closes(7))).toEqual(['开工 done', '批 1 now 写记录', '关闭 ahead 等关闭记录合并']);
+    // Of the batches after it the record may tell that they were joined: they are not said to be still to come.
+    expect(live(0, closes(0))).toEqual(['开工 done', '批 1 done', '批 2 now 第 2 轮审查', '批 3 unread', '批 4 unread', '关闭 ahead 等关闭记录合并']);
+  });
+
+  it('is over once the close is confirmed; of a last batch whose record the bundle does not have yet it says that this is not read', () => {
+    expect(live(7, closes(7), confirm(T(7), 'checked', { criteria_checked: ['D1'] }), confirm(T(7), 'close', { result: 'PASS' }))).toEqual(['开工 done', '批 1 unread', '关闭 done 关闭记录没有读到']);
+  });
+
   it('stands still where it does, with the reason', () => {
     expect(live(12)).toEqual(['开工 done', '批 1 held 已暂停', '关闭 ahead']);
     expect(live(13)).toEqual(['开工 done', '批 1 held 等前提', '关闭 ahead']);
+    // A batch in flight too: the reason, not the phase it was in.
+    expect(live(2, event('wait.set', T(2), { reason: 'prerequisite', criteria: ['D1'], on: 'kosmo/0.1/F00/T01', until: '对方合并' }))).toEqual(['开工 done', '批 1 held 等前提', '关闭 ahead']);
     const stop = event('task.stop', T(2), { rule: 5, record: 'progress/history/koine/2026-12-24-x00-t02-stop.md', until: '负责人决定' });
     expect(live(2, stop)).toEqual(['开工 done', '批 1 held 停下了', '关闭 ahead']);
   });

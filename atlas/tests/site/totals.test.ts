@@ -11,13 +11,14 @@ import type { Core } from '../../shared/model.ts';
 import { columnsOf, type Column } from '../../src/board/columns.ts';
 import { liveAtlas } from '../../src/board/live-atlas.ts';
 import { AFTER, nowOf, type NowRow } from '../../src/board/now.ts';
+import { openPulls } from '../../src/board/pulls.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { todosOf } from '../../src/board/todo.ts';
 import { countsNow, totalsOf } from '../../src/board/totals.ts';
 import { buildAtlas, type Atlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
-import { confirm, event, live as plain, NOW, open, phase, timeAt } from '../fixtures/board/sample.ts';
+import { confirm, event, github, live as plain, NOW, open, phase, timeAt } from '../fixtures/board/sample.ts';
 import { T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
 import { session, topic } from '../fixtures/sessions/sample.ts';
 
@@ -53,6 +54,19 @@ describe('the three figures, the rows below them and the board', () => {
   it('a start that is claimed: one more in hand, one less that can begin', () => {
     const live = after(event('claim.propose', `${B}/T00`, { claim: 'start', record: 'progress/history/koine/2026-12-24-a01-t00-start.md', values: {} }));
     expect([three(live), read(live).totals.start, placeOf(live, `${B}/T00`)]).toEqual([[13, 2, 6], 1, 'active']);
+  });
+
+  it('a question that names a task: every page has it wait for the owner once its start is claimed, and none before', () => {
+    const asks = (task: string) => {
+      const pulls = [{ repo: 'casxi-lab/koine', number: 1, state: 'open' as const, branch: `docs/koine-0.4-${task.split('/').slice(-2).join('-').toLowerCase()}-start`, checks: { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 } }];
+      const question = { ...event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [task], criteria: [], asked_by: 'koine' }), project: 'koine' };
+      const live = columnsLive({ topics: { github: { ...github, pulls } } }, [question]), { mine, later } = todosOf(atlas, live);
+      const has = (list: { id: string }[]) => list.some(t => t.id === 'OD-D90');
+      return { three: three(live), place: placeOf(live, task), row: rowOf(live, task), mine: has(mine), later: has(later), pull: openPulls(atlas, live).rows[0] };
+    };
+    const claimed = asks(`${B}/T03`), planned = asks(`${B}/T00`);
+    expect(claimed).toMatchObject({ three: [12, 2, 7], place: 'yours', mine: true, later: false, row: { you: true, next: '等你回答 OD-D90', card: { waits: '你回答 OD-D90' } }, pull: { task: `${B}/T03`, whom: { who: 'you', text: '你回答 OD-D90' } } });
+    expect(planned).toMatchObject({ three: [12, 2, 6], place: undefined, row: undefined, mine: false, later: true });
   });
 
   it('a batch is opened: the task was in hand already, and its row goes on to the first step', () => {
@@ -150,10 +164,13 @@ describe('总计完成', () => {
   });
 
   it('a bar has the numbers of the words beside it: what stopped waits for the owner and is not blocked', () => {
-    const live = columnsLive(), at = liveAtlas(atlas, live), lane = read(live).lanes.find(l => l.project === 'krepi')!;
-    const counts = countsNow(at, at.getAs('krepi@0.1', 'version')!, lane)!;
-    expect([counts.inProgress, counts.blocked]).toEqual([lane.columns.yours.length + lane.columns.active.length, 0]);
+    const live = columnsLive(), at = liveAtlas(atlas, live), laneOf = (project: string) => read(live).lanes.find(l => l.project === project)!;
+    const of = (version: string) => countsNow(at.getAs(version, 'version')!, laneOf(version.split('@')[0]))!;
+    const krepi = laneOf('krepi').columns, counts = of('krepi@0.1');
+    expect([counts.inProgress, counts.blocked]).toEqual([krepi.yours.length + krepi.active.length, 0]);
     expect(counts.complete + counts.inProgress + counts.blocked + counts.planned).toBe(counts.total);
+    // What the project has in hand of an earlier version is no part of the bar of this one.
+    expect([laneOf('kalyx').columns.active.map(c => c.task), of('kalyx@0.3').inProgress]).toEqual([['kalyx/0.2/F03/T01'], 0]);
   });
 });
 
@@ -181,6 +198,8 @@ describe('现在在做的', () => {
     expect(row(12)).toMatchObject({ you: true, next: '等你让它继续' });
     expect(row(17).next).toBe('开第 2 批：D2');
     expect(row(15).next).toBe('等关闭记录生效');
+    const closing = taskLive({}, [event('claim.propose', T(7), { claim: 'close', record: 'progress/history/koine/2026-12-24-x00-t07-close.md', values: { result: 'PASS' } })]);
+    expect(rowOf(closing, T(7), taskAtlas)!.next).toBe('等关闭记录生效'); // though its batch goes on
     expect(row(11).next).toBe('写停止记录：第 1 批到了第 3 轮审查，超过上限 2 轮'); // though its batch goes on
     expect(rowOf(columnsLive(), `${B}/T02`)!.next).toBe('等到 CI 结果');
   });

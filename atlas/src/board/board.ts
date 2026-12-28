@@ -155,7 +155,8 @@ const BY_PHASE: Readonly<Record<string, string>> = { ...AGENTS, ready: '合并' 
 export const edgeOf = (recent: BoardLive['recent'], id: EntityId, x: TaskState | undefined): unknown =>
   (AGENTS[x?.phase ?? ''] ? lastEvent(recent, id, e => e.type === 'batch.phase')?.payload.edge : undefined);
 
-function stepText(s: Step | undefined): string {
+/** Where a task stands that has no batch in flight. */
+export function stepText(s: Step | undefined): string {
   switch (s?.kind) {
     case 'open-batch': return `可以开第 ${s.batch} 批`;
     case 'close': return '可以关闭';
@@ -209,8 +210,8 @@ function build(atlas: Atlas, live: BoardLive): Board {
     }
   }
   const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
-  /** The tasks with a row: what a question holds up is one of them. */
-  const going = new Set(rowed.flatMap(x => x.ids));
+  /** The tasks in hand, which a question can hold up: those with a row, and those whose start waits for the merge of its record. */
+  const going = new Set([...rowed.flatMap(x => x.ids), ...Object.keys(tasks).filter(id => tasks[id].start === 'pending' && !tasks[id].closed)]);
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;

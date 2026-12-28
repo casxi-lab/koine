@@ -4572,13 +4572,16 @@ by hand or read from a text, a title or a narrative cell.
 - The figures of 合计 (`totalsOf`, `totals.ts`), the rows of 现在在做的 (`nowOf`, `now.ts`) and the counts on the project cards are
   all counted off the columns of [the progress board](#the-progress-board), which the page works out once: 在做 is 进行中 and 等你
   together, 在走 and 等你 its two parts, 阻塞 and 可开工 their columns. So a task that is blocked and has not begun is in no figure but
-  还不能开工 of its card, as on the board. 等核对的完成 are the tasks with a tick or a close that is claimed and not judged: by task,
-  since a record of one often claims both. 未处置的发现 is the ledger's count where there is one; the list it leads to is the
-  bundle's and may differ by the few of the last minutes, which the cell says.
-- What comes next (`nextText`) is, for a batch that goes on, one sentence for each of the eight phases (`AFTER`), for a task that
-  stands still until when, and else the next step as the page of the task has it. For how long a task is in its step is the time of
-  the event that began it, where that is among the last 500, and is left out where not. The figure of the budget is
-  as old as the last record merged, and the page says so.
+  还不能开工 of its card, as on the board. The counts of a card are of the project's current version, as its bar is, and together
+  all its tasks (`countsNow`): 等发现, where there is one, is a reserved row that has begun and has no finding to do, which stands
+  in no column, and what the project has in hand or blocked of another version is beside them as 别的版本. 等核对的完成 are
+  the tasks with a tick or a close that is claimed and not judged: by task, since a record of one often claims both. 未处置的发现 is
+  the ledger's count where there is one; the list it leads to is the bundle's and may differ by the few of the last minutes,
+  which the cell says.
+- What comes next (`nextText`) is, for a batch that goes on, one sentence for each of the eight phases (`AFTER`), unless it is
+  to stop or its close is claimed already, for a task that stands still until when, and else the next step as the page of the
+  task has it. For how long a task is in its step is the time of the event that began it, where that is among the last 500,
+  and is left out where not. The figure of the budget is as old as the last record merged, and the page says so.
 - An account whose quota cannot be read is told of among what is wrong when its sign-in ran out, its reading cannot be used or is
   too old, one line for each account; not when nobody is signed in to it, nor while the Mac is silent, which is one alert already.
 - `todosOf(atlas, live)` (`todo.ts`, koine/0.4/A01/T03 D3) makes the one list of 待你决定 of the cards: `mine`, what the owner
@@ -4586,6 +4589,8 @@ by hand or read from a text, a title or a narrative cell.
   many are in `mine`, the one number of every page: beside the title, on 待你决定 in the sidebar and in a phone's bottom bar
   (`src/shell/Waiting.tsx`, dark on yellow; not for 0), and by the same list the column 等你 of the board. Without a ledger
   to read there is no number, which would say that nothing waits.
+- A question holds up a task it names once that is in hand, from the claim of its start on, though the record of that is not merged
+  (`going` of `board()`); one that names only tasks not begun can wait.
 - In `mine` a thing is of one of three kinds: 授权, a merge to approve or an operation a session wants to do; 处置, a stopped
   task or a session that stands still without one; 回答, a question of the ledger or of a session. The sessions are those that
   stand at a prompt in the app (`prompts.ts`) or, with no task, are blocked; what the ledger and a session both say of one
@@ -4645,7 +4650,7 @@ of these that holds, and in no other; the page has the columns in another order,
 | 今日完成 | it was closed today, in Los Angeles | the merge of its closing record in the bundle; until the bundle has it, the event that confirmed the close |
 | 等你 | it is on the owner's list (`todosOf`): an open decision holds it up, it waits for his decision, it is stopped, its batch is in `awaiting-owner`, or a session of it stands at a prompt in the app; also while he has paused it himself, which is not on the list | [待你决定](#the-board-of-the-overview) and its row on the overview |
 | 阻塞 | it has begun and is BLOCKED | the projection |
-| 进行中 | it has begun, or its start waits for the merge of the record | the same |
+| 进行中 | it has begun, or its start waits for the merge of the record; one that waits so stands in 等你 where an open question names it | the same |
 | 可开工 | its next step is `start` or `start-reserved` | `nextSteps` |
 
 - `columnsOf(atlas, live, now)` (`src/board/columns.ts`) works the columns out, `src/views/board/BoardView.tsx` shows them:
@@ -4771,7 +4776,9 @@ session that works on it and its whole road from start to close (koine/0.4/A01/T
   the plan of the batches. A decision record in the middle of a batch does not end it, and a stop does. A stop no record tells of,
   as with old tasks, says 没有读到 and is not told as done; a batch of the plan a closed task has no record of was joined to
   another and says so; where no record wrote how many batches there are, the road ends with the one it is at and says that.
-  With a single record there is one batch. On a past day, and for a project that is not switched, it is as the bundle has it.
+  The last batch goes on until its record is merged, though the close is claimed with that; once the close is confirmed and until
+  the bundle has the closing record, the batches after the last one read say 没有读到. With a single record there is one batch.
+  On a past day, and for a project that is not switched, it is as the bundle has it.
 - The state, the count of criteria, the matrix and the filters of the whole page are the projection's too
   (`live.ts`, `ledgerRows` of `model.ts`), so that the page says one thing. The status page's 下一步 item and
   the last node of 批次 are not shown then. An event of another task does not draw the page again.

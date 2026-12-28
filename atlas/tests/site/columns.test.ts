@@ -58,7 +58,7 @@ describe('the columns', () => {
   });
 
   it('a task whose start record is not merged is in progress and says so', () => {
-    expect(placesOf(`${B}/T03`, columnsLive())).toMatchObject([['active', { phase: '等开工记录合并', session: { kind: 'unread' } }]]);
+    expect(placesOf(`${B}/T03`, columnsLive())).toMatchObject([['active', { phase: '等开工记录合并', waits: '会话', session: { kind: 'unread' } }]]);
     expect(placesOf(`${B}/T03`, columnsLive())[0][1]).not.toHaveProperty('unread');
   });
 
@@ -142,7 +142,8 @@ describe('the tasks that are on no column', () => {
   it('leave out a reserved row that has begun and has nothing to do', () => {
     const id = 'koine/0.4/G00/T00';
     const idle = live({}, [started(id), event('finding.assign', 'DD-01', { assignees: [`${B}/T01`] })]);
-    expect([placesOf(id, idle), lane('koine', idle).later!.count]).toEqual([[], 1]);
+    expect([placesOf(id, idle), lane('koine', idle).later!.count, lane('koine', idle).idle]).toEqual([[], 1, [id]]);
+    expect(lane('koine', live())).not.toHaveProperty('idle');
   });
 
   it('leave out one that is cancelled', () => {

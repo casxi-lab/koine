@@ -48,14 +48,17 @@ export const sumCounts = (all: readonly (StatusCounts | undefined)[]): StatusCou
     { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 },
   );
 
+/** The tasks of a version, by their numbers: one the bundle's plan does not have yet is one of them too. */
+export const ofVersion = (version: Version, tasks: readonly EntityId[]): number => tasks.filter(t => t.startsWith(`${version.project}/${version.version}/`)).length;
+
 /**
  * The counts of a version with its open tasks as the board has them: one that stopped waits for the owner there and is not
  * blocked, whatever its work state says, so that the bar of a card says no other number than the words beside it.
  */
-export function countsNow(at: Atlas, version: Version, lane: Lane | undefined): StatusCounts | undefined {
+export function countsNow(version: Version, lane: Lane | undefined): StatusCounts | undefined {
   const { counts } = version;
   if (!counts || !lane) return counts;
-  const own = (cards: Card[]) => cards.filter(c => at.getAs(c.task, 'task')?.version === version.id).length;
+  const own = (cards: Card[]) => ofVersion(version, cards.map(c => c.task));
   const inProgress = own(inHand(lane)), blocked = own(lane.columns.blocked);
   return { total: counts.total, complete: counts.complete, inProgress, blocked, planned: Math.max(0, counts.total - counts.complete - inProgress - blocked) };
 }
@@ -66,7 +69,7 @@ export function totalsOf(atlas: Atlas, live: BoardLive, lanes: readonly Lane[], 
   const projects = ACTIVE_PROJECTS.flatMap(id => at.getAs(id, 'project') ?? []);
   const countsOf = (version: EntityId) => {
     const v = at.getAs(version, 'version');
-    return v && countsNow(at, v, lanes.find(l => l.project === v.project));
+    return v && countsNow(v, lanes.find(l => l.project === v.project));
   };
   const current = projects.flatMap(p => p.currentVersion ?? []);
   const sum = (versions: EntityId[]) => sumCounts(versions.map(countsOf));

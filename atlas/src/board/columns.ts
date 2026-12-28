@@ -15,7 +15,7 @@ import { budgetOf, budgetText } from './budget.ts';
 import { closingRecord } from './gate.ts';
 import { promptsOn } from './prompts.ts';
 import { sessionOn, sessionsOf, type SessionLine } from './sessions.ts';
-import { lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { decisionsNaming, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 import { todosOf } from './todo.ts';
 
 /** The columns as the page has them, from left to right. */
@@ -45,6 +45,8 @@ export interface Lane {
    * Absent where the ledger is not read, which alone tells them from those that can.
    */
   later?: { count: number; asked: number; versions: EntityId[] };
+  /** The reserved rows that have begun and wait for a finding to do: they stand in no column. Absent where there is none. */
+  idle?: EntityId[];
 }
 
 /** A task and what is known of it. */
@@ -81,12 +83,11 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
       const said = session && (column !== 'start' || session.kind === 'own');
       columns[column].push(said ? { ...r.card, session } : r.card);
     }
-    // A reserved row that has nothing to do stands in no column either, and has begun.
-    const rest = readings.filter(r => columnOf(r) === undefined && live.projection?.groups.main.tasks[r.card.task]?.start !== 'effective');
+    const [idle, rest] = [true, false].map(begun => readings.filter(r => columnOf(r) === undefined && (live.projection?.groups.main.tasks[r.card.task]?.start === 'effective') === begun));
     if (rest.length === 0 && COLUMNS.every(c => columns[c].length === 0)) return [];
     const asks = (id: EntityId) => own.some(s => ['answer', 'authorize'].includes(s.next.tasks.get(id)?.step.kind ?? ''));
     const later = { count: rest.length, asked: rest.filter(r => asks(r.card.task)).length, versions: own.map(s => `${project}@${s.stage}`) };
-    return [{ project, stage, switched, columns, ...(own.length > 0 ? { later } : {}) }];
+    return [{ project, stage, switched, columns, ...(own.length > 0 ? { later } : {}), ...(idle.length > 0 ? { idle: idle.map(r => r.card.task) } : {}) }];
   });
 }
 
@@ -107,7 +108,9 @@ function inTurn(readings: readonly Reading[], turns: Turns): Reading[] {
 function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly StageSteps[], turns: Turns): Reading[] {
   const { tasks } = live.projection!.groups.main;
   const rows = new Map(board(atlas, live).projects.get(at.project)?.rows?.map(r => [r.task, r]));
-  const prompts = promptsOn(live);
+  const prompts = promptsOn(live), naming = decisionsNaming(atlas, live.projection!.groups.main);
+  /** Whom one without a row waits for: a start that waits for its merge is the owner's where a question names the task or its session asks, and else the session's. */
+  const whomPending = (id: EntityId) => (naming.has(id) ? `你回答 ${naming.get(id)!.join('、')}` : prompts.get(id)?.whom ?? '会话');
   const reading = (id: EntityId, x: TaskState | undefined, s?: StageSteps, closedAt?: Time): Reading => {
     const row = rows.get(id), next = s?.next.tasks.get(id), asked = prompts.get(id)?.whom;
     const pending = !row && x?.start === 'pending';
@@ -117,7 +120,7 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     return {
       card: {
         task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && asked ? { waits: asked } : {}),
-        ...(pending ? { phase: '等开工记录合并' } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
+        ...(pending ? { phase: '等开工记录合并', waits: whomPending(id) } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
       },
       is: {
         done: closedAt !== undefined, yours: (!!row && whomNow(row).you) || turns.has(id), blocked: !!row && (next?.slot.work ?? x?.work) === READING.work.blocked,

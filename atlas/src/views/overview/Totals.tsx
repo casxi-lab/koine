@@ -75,7 +75,7 @@ export function cellsNow(t: Figures, o: { reading: boolean; findings?: Found; ti
     }] : []),
     ...(drawn(unchecked) ? [{
       key: 'unchecked', label: '等核对的完成', value: said(unchecked?.count), icon: CircleCheckBig,
-      note: unchecked?.cut ? '只数了待勾选的，最近的事件还没有读到' : '报了勾选或关闭、还没有生效的任务',
+      made: unchecked?.cut && '只数了待勾选的', note: unchecked?.cut ? '最近的事件还没有读到' : '报了勾选或关闭、还没有生效的任务',
     }] : []),
     ...(drawn(open) ? [{
       key: 'findings', label: '未处置的发现', value: said(open), icon: Lightbulb, to: OPEN,

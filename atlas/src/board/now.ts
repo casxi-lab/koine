@@ -88,7 +88,7 @@ function sinceOf(live: BoardLive, id: EntityId, at: string | undefined): Time | 
 
 /**
  * What comes next for a task in hand, or until what it stands still: a stop and a wait by what they say themselves, a batch
- * in flight by its step, else what the next step is. undefined: neither the ledger nor the plan says it.
+ * in flight by its step, but for one that is to stop or whose close is claimed, else what the next step is. undefined: neither the ledger nor the plan says it.
  */
 export function nextText(atlas: Atlas, live: BoardLive, id: EntityId): string | undefined {
   const x = live.projection?.groups.main.tasks[id];
@@ -98,6 +98,6 @@ export function nextText(atlas: Atlas, live: BoardLive, id: EntityId): string | 
   if (until && until !== '—') return `等到${spaced(until)}`;
   if (x.stopped) return '等你处置';
   const at = phaseOf(atlas, live, id), step = stagesOf(atlas, live).flatMap(s => s.next.tasks.get(id) ?? [])[0]?.step;
-  if (at !== undefined && step?.kind !== 'write-stop') return AFTER[at as keyof typeof AFTER];
+  if (at !== undefined && step?.kind !== 'write-stop' && step?.kind !== 'close-pending') return AFTER[at as keyof typeof AFTER];
   return taskBoard(atlas, live, id)?.next.text;
 }

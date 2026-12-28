@@ -6,7 +6,7 @@
 import type { Day, EntityId, HistoryRecord } from '../../shared/model.ts';
 import { BATCH_KINDS, batchPlan, recordMerged, type PlanStage } from '../../shared/ledger/next.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board } from './board.ts';
+import { board, stepText } from './board.ts';
 import { closingRecord } from './gate.ts';
 import { planOf } from './plan.ts';
 import { inProgress, stagesOf, type BoardLive } from './steps.ts';
@@ -48,14 +48,14 @@ export function routeOf(atlas: Atlas, live: BoardLive | null, id: EntityId): Rou
   const row = live ? board(atlas, live).projects.get(project)?.rows?.find(r => r.task === id) : undefined;
   const ticked = (key: EntityId) => (x ? x.checked.includes(key.slice(key.lastIndexOf('#') + 1)) : !!atlas.getAs(key, 'criterion')?.checked);
   const waitsForStart = x?.start === 'pending' && !single;
-  /** The batch the task is at or comes to next; undefined: it is over, at its start or at its close. */
-  const at = closed || cancelled || waitsForStart || step?.kind === 'close' || step?.kind === 'close-pending' ? undefined
+  /** The batch the task is at or comes to next; undefined: it is over, at its start or at its close. The last one goes on until its record is merged, though the close may be claimed with that. */
+  const at = closed || cancelled || waitsForStart || step?.kind === 'close' || (step?.kind === 'close-pending' && flying === undefined) ? undefined
     : flying ?? (step?.kind === 'open-batch' && step.batch ? step.batch : last < planned || !t.criteria.every(ticked) ? last + 1 : undefined);
 
   /** Why it stands still, where it does. */
   const still = x?.paused ? '已暂停' : x?.stopped ? '停下了'
     : flying === undefined && next?.slot.idle ? '等交给它的发现'
-    : step?.kind === 'unblock' || step?.kind === 'not-runnable' ? row?.phase
+    : step?.kind === 'unblock' || step?.kind === 'not-runnable' ? stepText(step)
     : !x && t.work === 'BLOCKED' ? '阻塞' : undefined;
   const here = (stop: Pick<Stop, 'key' | 'name'>, note = row?.phase): Stop => {
     const says = still ?? note;
@@ -67,18 +67,21 @@ export function routeOf(atlas: Atlas, live: BoardLive | null, id: EntityId): Rou
     waitsForStart ? here(first, '等开工记录合并') : started ? { ...first, state: 'done', ...of(started) }
       : t.started ? { ...first, state: 'done', day: t.started } : single ? { ...first, state: 'done', note: '随这一份记录合并' } : { ...first, state: 'unread' },
   ];
-  for (let k = 1; k <= Math.max(last, planned, flying ?? 0, at ?? 0); k++) {
+  const closing = closed ? closingRecord(atlas, id) : undefined;
+  /** Its close is claimed or confirmed, and the record of that is not here: what batches it is of nobody can tell. */
+  const unseen = step?.kind === 'close-pending' || (closed && !closing);
+  for (let k = 1; k <= Math.max(last, planned, flying ?? 0, at ?? 0, unseen ? x?.batch ?? 0 : 0); k++) {
     const stop = { key: String(k), name: `批 ${k}` }, end = ended.get(k);
     if (k === at) stops.push(here(stop));
     else if (end) {
       stops.push({ ...stop, state: 'done', ...of(end), ...(end.recordKind === 'stop' ? { note: '停下过' } : {}) });
-    } else stops.push({ ...stop, state: closed || cancelled ? 'none' : k < Math.max(last, flying ?? 0) ? 'unread' : 'ahead' });
+    } else stops.push({ ...stop, state: (unseen && k > last) || (!closed && !cancelled && k < Math.max(last, flying ?? 0)) ? 'unread' : closed || cancelled ? 'none' : 'ahead' });
   }
-  const over = { key: 'close', name: '关闭' }, closing = closed ? closingRecord(atlas, id) : undefined;
+  const over = { key: 'close', name: '关闭' };
   stops.push(cancelled ? { key: 'cancel', name: '取消', state: 'done', ...(t.cancelled?.day ? { day: t.cancelled.day } : {}) }
     : closed ? { ...over, state: 'done', ...(closing ? of(closing) : t.closed ? { day: t.closed } : { note: '关闭记录没有读到' }) }
     : at === undefined && !waitsForStart ? here(over, step?.kind === 'close-pending' ? '等关闭记录合并' : row?.phase)
-    : { ...over, state: 'ahead' });
+    : { ...over, state: 'ahead', ...(step?.kind === 'close-pending' ? { note: '等关闭记录合并' } : {}) });
 
   const note = single ? '这个任务只有一批、一份记录'
     : closed && last === 0 ? '没有读到各批的记录'

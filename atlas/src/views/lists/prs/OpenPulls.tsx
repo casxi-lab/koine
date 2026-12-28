@@ -129,7 +129,7 @@ const Spent = ({ row: { batch, budget }, className }: { row: PullRow; className?
 /** Whom it waits for; `bare`: under that heading. */
 const Whom = ({ row: { whom }, bare }: { row: PullRow; bare?: boolean }) => (whom ? (
   <span className="inline-flex min-w-0 max-w-full flex-wrap items-baseline gap-x-1.5 text-[12px]" data-who={whom.who}><Waits waits={whom.text} bare={bare} /><Mark of={whom.from} /></span>
-) : bare && <span className="text-[12px] text-ink-3">不知道</span>);
+) : <span className="text-[12px] text-ink-3">{!bare && '在等谁：'}不知道</span>);
 
 const Merge = ({ row: { merge } }: { row: PullRow }) => <Said of={{ ...merge, text: merge.can ? `${merge.text}，有没有冲突以 GitHub 为准` : merge.text }} />;
 const Effects = ({ of }: { of: NonNullable<PullRow['effects']> }) => (

@@ -6,9 +6,9 @@
 import { CalendarClock, ChevronDown, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
-import type { StatusCounts } from '@shared/model';
-import type { Lane } from '@/board/columns';
-import { countsNow, inHand } from '@/board/totals';
+import type { StatusCounts, Version } from '@shared/model';
+import type { Card as BoardCard, Lane } from '@/board/columns';
+import { countsNow, inHand, ofVersion } from '@/board/totals';
 import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { PROGRESS_SEGMENTS, ProgressBar } from '@/components/ProgressBar';
@@ -79,15 +79,20 @@ export interface CardNow {
   /** The ledger is on its way. */
   reading: boolean;
 }
-const NOTHING: Pick<Lane, 'columns' | 'later'> = { columns: { start: [], active: [], yours: [], blocked: [], done: [] } };
 
-/** The counts in the words of the progress board. What can begin and what cannot yet the ledger alone tells. */
-function Counts({ counts, now }: { counts: StatusCounts; now: CardNow }) {
-  if (now.reading) return <Skeleton className="h-4 w-56" aria-busy="true" />;
-  const { columns, later } = now.lane ?? NOTHING;
+/**
+ * The counts of its version in the words of the progress board, which the bar has too: together they are all its tasks. What
+ * can begin and what cannot yet the ledger alone tells. What the project has in hand of another version is said apart.
+ */
+function Counts({ counts, version, now: { lane, reading } }: { counts: StatusCounts; version: Version; now: CardNow }) {
+  if (reading) return <Skeleton className="h-4 w-56" aria-busy="true" />;
+  const own = (cards: BoardCard[]) => ofVersion(version, cards.map(c => c.task));
+  const start = lane ? own(lane.columns.start) : 0, idle = ofVersion(version, lane?.idle ?? []);
+  const open = lane ? [...inHand(lane), ...lane.columns.blocked] : [], elsewhere = open.length - own(open);
   const of = [
-    ['done', '完成', counts.complete], ['progress', '在做', inHand({ columns }).length], ['blocked', '阻塞', columns.blocked.length],
-    ...(later ? [['start', '可开工', columns.start.length], ['later', '还不能开工', later.count]] as const : []),
+    ['done', '完成', counts.complete], ['progress', '在做', counts.inProgress], ['blocked', '阻塞', counts.blocked],
+    ...(lane?.later ? [['start', '可开工', start], ['later', '还不能开工', Math.max(0, counts.planned - start - idle)]] as const : []),
+    ...(idle > 0 ? [['idle', '等发现', idle]] as const : []), ...(elsewhere > 0 ? [['elsewhere', '别的版本', elsewhere]] as const : []),
   ] as const;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3" data-cell="counts">
@@ -125,7 +130,7 @@ export function ProjectCard({ summary: s, period, now, brief }: {
 }) {
   const p = s.project;
   const v = s.version?.version;
-  const counts = now && !now.reading && v ? countsNow(now.at, v, now.lane) : s.version?.counts;
+  const counts = now && !now.reading && v ? countsNow(v, now.lane) : s.version?.counts;
   const label = PROJECT[p.id]?.label ?? p.title;
   const phone = !useIsDesktop();
   const [open, setOpen] = useKept(false, p.id);
@@ -169,7 +174,7 @@ export function ProjectCard({ summary: s, period, now, brief }: {
 
       <div className="flex flex-col gap-1.5 pl-5 pr-4 pt-3">
         {counts ? <ProgressBar counts={counts} showLabel={false} /> : <p className="text-[12px] text-ink-3">当前版本还没有任务。</p>}
-        {counts && !folded && (now ? <Counts counts={counts} now={now} /> : <CountsLine counts={counts} />)}
+        {counts && !folded && (now ? <Counts counts={counts} version={v!} now={now} /> : <CountsLine counts={counts} />)}
       </div>
 
       <div className={cn('mt-3 flex flex-1 flex-col gap-3 pl-5 pr-4', folded && '[&:not(:empty)]:pb-3')}>
