@@ -4744,7 +4744,8 @@ row for each thing and how many there are of each kind:
 - What a session alone asks, which the ledger does not have, has the question for its title, and says so.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
   that leads the stage. A question that the page 命令 has leads there where the site takes commands (`onCommands`): the
-  ledger asked it, and not only holds it from the register it took the place of. The button of all else is shut, and the page says
+  ledger asked it, and not only holds it from the register it took the place of. One that names no task and was asked before
+  the last 500 events is not known to be there, though 命令 has it. The button of that and of all else is shut, and the page says
   that it is answered in the app; what a session alone asks has none.
 - Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
   `later`, of which twenty are drawn until the reader asks for the rest.
@@ -4814,8 +4815,9 @@ session that works on it and its whole road from start to close (koine/0.4/A01/T
 - A phase before the present one is done where an event of it is found, 没有经过 where the events go back to the
   batch's opening without one, and 没有读到 where they do not go back that far. A task whose budget counts 批
   (koine's own documents) has neither `implementing` nor `recording`.
-- The button is there and shut: signing is not built. One that could be pressed has the action's name and a
-  lock, any other is grey with the reason beside it.
+- The button is there and shut until `koine/0.4/A02/T01`. One that could be pressed has the action's name and a lock, and
+  beside it that it is signed on the page 命令, with the link, or, on a site that takes no commands, that signing is not there
+  yet; any other is grey with the reason beside it.
 - Two things lag, and the page says which it did not read. What a record writes (the plan of the batches, the
   limits of review, the budget used) and the criteria's texts come with the next bundle. While the ledger has
   the start as effective, or a batch opened, and the bundle has not the start record or those of the batches

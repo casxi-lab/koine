@@ -19,6 +19,7 @@ import { sourceUrl } from '@/lib/github';
 import { FINDING_STATE_LABEL } from '@/lib/labels';
 import { projectColor } from '@/lib/tokens';
 import { StateChip } from '@/views/asof-ui';
+import { HIT } from '@/views/task/ui';
 import type { FacetOption } from './filters';
 
 // ------------------------------------------------------------------------------------------------
@@ -203,7 +204,7 @@ export function CardHead({ id, label = id, state, project, children }: { id: Ent
   const number = 'font-mono text-[12.5px] font-semibold text-ink-1';
   return (
     <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-      {known ? <Link to={entityHref(id)} className={cn(number, 'no-underline hover:underline')}>{label}</Link> : <span className={number}>{label}</span>}
+      {known ? <Link to={entityHref(id)} className={cn(HIT, number, 'no-underline hover:underline')}>{label}</Link> : <span className={number}>{label}</span>}
       {state}
       <ProjectBadge project={project} size="sm" />
       {children && <span className="ml-auto flex items-center gap-1.5 text-xs text-ink-3">{children}</span>}

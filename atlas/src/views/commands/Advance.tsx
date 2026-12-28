@@ -81,5 +81,6 @@ function StepCard({ step: s, under, doubt, onAsk }: { step: AdvanceStep; under: 
 export function Advance({ steps, under, doubt, onAsk }: { steps: AdvanceStep[]; under: UnderWay; doubt: ReadonlySet<string>; onAsk: (s: AdvanceStep, crew?: Crew) => void }) {
   if (steps.length === 0) return <p className="text-[13px] text-ink-2">现在没有能推进的任务。为什么不能，看任务自己的页面。</p>;
   // Another step of the same task begins with its own agents. One that is opened leaves the one beside it as it was.
-  return <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} under={under} doubt={doubt} onAsk={onAsk} />)}</div>;
+  // Two beside each other where the column has the room, which the sidebar and the last commands take from the window's width.
+  return <div className="@container min-w-0"><div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-2">{steps.map(s => <StepCard key={`${s.subject} ${s.button}`} step={s} under={under} doubt={doubt} onAsk={onAsk} />)}</div></div>;
 }

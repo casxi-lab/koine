@@ -30,9 +30,11 @@ function Form({ question: q, onAsk }: { question: Question; onAsk: (g: Given) =>
     <>
       <fieldset className="min-w-0 basis-full">
         <legend className="sr-only">选项</legend>
-        {q.options.map(o => (
+        {q.options.map((o, i) => (
           <label key={o} className="flex min-h-11 min-w-0 cursor-pointer items-start gap-2.5 rounded-md px-2 py-2.5 text-[13px] leading-snug text-ink-1 hover:bg-wash md:min-h-8 md:py-1.5">
             <input
+              // The button that opened this stands behind it: the keyboard goes on from here.
+              autoFocus={i === 0}
               type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--ink-1)]" checked={given.chosen.includes(o)}
               onChange={e => change({ chosen: e.target.checked ? [...given.chosen, o] : given.chosen.filter(c => c !== o) })}
             />
