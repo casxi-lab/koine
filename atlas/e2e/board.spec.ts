@@ -1,14 +1,16 @@
-// The board of the overview (/), at both sizes: what is wrong now, what waits for the owner, and where each task in
-// progress stands, from a ledger over the tasks of the bundle; the same tasks on the project and version pages, with the
-// dots of the milestones and the links of the stage gate; a new event shows without a reload; what the page says when
+// The overview (/) as it follows the ledger, at both sizes: what is wrong now, the figures of 合计, what waits for the owner,
+// and where each task in hand stands, from a ledger over the tasks of the bundle; the figures, the rows and the progress board
+// change together with an event, or a session that begins to ask; the tasks in progress on the project and version pages, with
+// the dots of the milestones and the links of the stage gate; a new event shows without a reload; what the page says when
 // a source is missing. The case answers GET /api/live (./channel.ts). The bundle is served with krepi 0.1 switched to the
-// ledger too and with the diagnostic of an export that lags. The rules are tested in tests/site/{board*,dots,gate}.test.ts.
+// ledger too and with the diagnostic of an export that lags. The rules are tested in tests/site/{board*,totals,dots,gate}.test.ts.
 // Screenshots: <output folder>/screens/{board,board-version,board-project}-<size>-<theme>.png.
 
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { ACTIVE_PROJECTS, configureProjects } from '../shared/config.ts';
 import type { Core, Doc, OwnerDecision } from '../shared/model.ts';
+import { accounts, session, topic } from '../tests/fixtures/sessions/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark, openWith } from './channel.ts';
 import { expect, quiet, rest, test } from './quiet.ts';
@@ -78,6 +80,10 @@ async function follow(page: Page, path = '/', facts: Record<string, unknown> = t
   return channel;
 }
 const cell = (page: Page, task: string, name: string) => page.locator(`[data-row="${task}"] [data-cell="${name}"]`);
+/** A figure of 合计: its cell, the number in it as it is read out, and what it is made of. */
+const kpi = (page: Page, key: string) => page.locator(`[data-kpi="${key}"]`);
+const value = (page: Page, key: string) => kpi(page, key).locator('[data-cell="value"] .sr-only');
+const made = (page: Page, key: string) => kpi(page, key).locator('[data-cell="made"]');
 /** The dot of a task on the card of its milestone. */
 const dot = (page: Page, task: string) => page.locator(`[data-dot="${task}"]`);
 
@@ -90,6 +96,11 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 test('what is wrong, what waits for the owner and where each task stands; a new event shows without a reload', async ({ page, isMobile }) => {
   const channel = await follow(page);
+  // In this order, and the figures in theirs.
+  const parts = [...['alerts', 'kpis', 'asks', 'now'].map(id => page.getByTestId(id)), page.locator('[data-project-card]').first()];
+  const places = await Promise.all(parts.map(async part => (await part.boundingBox())!.y));
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+  expect(await page.locator('[data-kpi]').evaluateAll('cells => cells.map(c => c.dataset.kpi)')).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
 
   const alerts = page.getByTestId('alerts');
   await expect(alerts.locator('[data-alert="mac"]')).toContainText(/这台 Mac 已 1[23] 分钟没有联系服务器/);
@@ -117,7 +128,7 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(stopped.locator('[data-cell="need"]')).toHaveText('处置');
   await expect(stopped.locator('[data-cell="why"]')).toHaveText('停下了，在等：负责人决定');
   // Of the questions that nobody waits for, only how many there are.
-  await expect(asks.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${2 + bundleAsks(['krepi', 'kalyx']).length}`);
+  await expect(asks.locator('[data-cell="rest"]')).toHaveText(`不急的题 ${2 + bundleAsks(['krepi', 'kalyx']).length}`);
 
   // One opens in its place, and shuts the one before it.
   const detail = page.getByTestId('todo-detail');
@@ -146,23 +157,49 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   await expect(detail).toHaveCount(1);
   await expect(stopped.getByTestId('todo-detail')).toContainText('停止条件第 1 条');
 
+  for (const [key, ...numbers] of [['done', '3'], ['total', '3'], ['hands', '3', '0'], ['progress', '3'], ['blocked', '0'], ['todos', '2'], ['unchecked', '0']]) await expect(value(page, key)).toHaveText(numbers);
+  await expect(made(page, 'progress')).toHaveText('在走 1 等你 2');
+  await expect(made(page, 'todos')).toHaveText(/^最早的一件(?:刚刚|等了 \d+ 分钟)$/);
+  const now = page.getByTestId('now'), others = now.locator('[data-cell="others"]');
+  await expect(now.getByRole('heading', { level: 2 })).toHaveText('现在在做的3');
+  // On a phone those that do not wait for the owner are behind a button.
+  await expect(others).toHaveCount(isMobile ? 1 : 0);
+  if (isMobile) {
+    await expect(cell(page, `${C}/T01`, 'phase')).toHaveCount(0);
+    await expect(others).toHaveText('另有 1 个');
+    await others.tap();
+  }
+  await expect(now.locator('[data-row]')).toHaveCount(3);
+  await expect(now.locator('[data-row][data-you="1"]')).toHaveCount(2);
+  await expect(page.getByTestId('now-table')).toHaveCount(isMobile ? 0 : 1);
+  const approve = now.locator(`[data-row="${K}/F00/T02"]`);
   await expect(cell(page, `${K}/F00/T02`, 'number')).toHaveText('F00/T02');
-  await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('等你批准');
-  await expect(cell(page, `${K}/F00/T02`, 'batch')).toHaveText('批 2');
-  await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('koine#1844 CI 没过：build 等 2 项');
-  await expect(cell(page, `${K}/F00/T02`, 'waits')).toHaveText('在等你');
-  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('第 1 轮审查');
-  await expect(cell(page, `${C}/T01`, 'ci')).toHaveText('koine#1845 CI 在跑 7/9');
-  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等审查代理');
-  await expect(page.locator('[data-project-card="kalyx"]').getByTestId('rest-pulls')).toContainText('koine#1846 CI 通过');
+  await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('第 2 批 · 等你批准');
+  await expect(approve.locator('[data-step]')).toHaveAttribute('data-step', '6');
+  await expect(cell(page, `${K}/F00/T02`, 'since')).toHaveText(/^这一步 \d+ 分钟$/);
+  await expect(cell(page, `${K}/F00/T02`, 'budget')).toHaveText('PR 0/≤4');
+  await expect(cell(page, `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
+  await expect(cell(page, `${K}/F00/T02`, 'ci').getByRole('link')).toHaveText('koine#1844');
+  await expect(cell(page, `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? '在等你' : '你'); // the table says 在等谁 above it
+  await expect(cell(page, `${K}/F00/T02`, 'next')).toHaveText('你批准后合并');
+  await expect(approve.getByRole('link', { name: '去看：F00/T02' })).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/F00/T02`)}`);
+  await expect(cell(page, `${K}/F01/T00`, 'next')).toHaveText('等到负责人决定');
+  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('第 2 批 · 第 1 轮审查');
+  await expect(cell(page, `${C}/T01`, 'ci').getByRole('img')).toHaveAccessibleName('CI，9 项检查：7 项通过，2 项在跑');
+  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText(isMobile ? '在等审查代理' : '审查代理');
+  await expect(cell(page, `${C}/T01`, 'next')).toHaveText('审完照意见改');
+  await expect(cell(page, `${C}/T01`, 'session')).toHaveText('会话：没有读数'); // the server gave none
+  await expect(now.locator('[data-cell="idle"]')).toHaveText(/^没有在做的：/);
   // The milestones are on the pages of the project and the version.
   await expect(page.locator('[data-milestone]')).toHaveCount(0);
   await noSidewaysScroll(page);
 
   await page.evaluate('window.sameDocument = true');
   await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: events.slice(HEAD) } });
-  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
-  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText('在等你');
+  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('第 2 批 · 等你批准');
+  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText(isMobile ? '在等你' : '你');
+  await expect(made(page, 'progress')).toHaveText('在走 0 等你 3');
+  await expect(value(page, 'todos')).toHaveText('3');
   await expect(asks.locator(`[data-ask="approve"][data-id="${C}/T01"]`)).toContainText('第 2 批审查过了，合并要你批准');
   await expect(stopped.getByTestId('todo-detail')).toBeVisible(); // what is open stays so
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定3');
@@ -171,7 +208,74 @@ test('what is wrong, what waits for the owner and where each task stands; a new 
   // Cut off, the page keeps what it read and says from when it is.
   await (await channel.asked(after(HEAD + 1))).abort('connectionreset');
   await expect(asks).toContainText(/已中断，照 .*\d\d:\d\d 的数据/);
-  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('等你批准');
+  await expect(page.getByRole('heading', { level: 2, name: '合计' }).locator('xpath=..')).toContainText(/已中断，照 .*\d\d:\d\d 的数据/);
+  await expect(cell(page, `${C}/T01`, 'phase')).toHaveText('第 2 批 · 等你批准');
+});
+
+/** Two tasks in hand and one that is blocked, none of which waits for the owner; then an event each, and at last a session that begins to ask. */
+const QUIET: EventDraft[] = [
+  ...closed(`${K}/F00/T00`), ...closed(`${K}/F00/T01`), ...closed(`${C}/T00`), confirm(`${K}/F00/T02`, 'start'),
+  ...opened(`${K}/F01/T00`, 1), phase(`${K}/F01/T00`, 1, 'implementing'), ...opened(`${C}/T01`, 2), phase(`${C}/T01`, 2, 'review', 1),
+];
+interface Figures { going: number; yours: number; blocked: number; done: number }
+const STEPS: [event: EventDraft, then: Figures][] = [
+  [ev('batch.open', `${K}/F00/T02`, { batch: 2, criteria: [] }), { going: 2, yours: 0, blocked: 1, done: 3 }],
+  [phase(`${K}/F00/T02`, 2, 'awaiting-owner'), { going: 1, yours: 1, blocked: 1, done: 3 }],
+  [ev('task.stop', `${K}/F01/T00`, { rule: 1, record: 'progress/history/krepi/2026-11-12-stop.md', until: '负责人决定' }), { going: 1, yours: 2, blocked: 0, done: 3 }],
+  [confirm(`${K}/F00/T02`, 'close', { result: 'PASS' }), { going: 1, yours: 1, blocked: 0, done: 4 }],
+];
+
+test('合计, the rows below it and the board have one count: each event changes them together, and so does a session that begins to ask', async ({ page, isMobile }) => {
+  const flow = chain([...QUIET, ...STEPS.map(([e]) => e)].map((d, i) => ({ ...d, at: new Date(START + i * 60_000).toISOString() }))), begun = QUIET.length;
+  const at = (asks: boolean) => ({
+    ...topic, accounts: accounts.map(a => ({ ...a, read: 'ok' })), questions: [], sessions: [session('Kalyx 0.2 F03/T01', asks ? { status: 'waiting', state: 'blocked', waitingFor: 'input', since: new Date(START).toISOString() } : {})],
+  });
+  const channel = await openWith(page, '/', {
+    events: flow.slice(0, begun), topics: { sessions: at(false) },
+    core: served => ({ ...served, ledger: { ...served.ledger!, switched: [...served.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }] } }),
+  });
+  await quiet(page);
+  await page.evaluate('window.sameDocument = true');
+  const now = page.getByTestId('now'), others = now.getByRole('button', { name: /^另有 \d+ 个$/ });
+  /** What waits for the owner is 待你决定 as well: the title, the figure and the number in the bars. */
+  const has = async ({ going, yours, blocked, done }: Figures) => {
+    for (const [key, n] of [['progress', going + yours], ['blocked', blocked], ['todos', yours], ['done', done], ['total', done]] as const) await expect(value(page, key)).toHaveText(String(n));
+    await expect(made(page, 'progress')).toHaveText(`在走 ${going} 等你 ${yours}`);
+    await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText(`待你决定${yours}`);
+    await expect(page.getByTestId('waiting')).toHaveText(yours > 0 ? [String(yours)] : []);
+    await expect(now.getByRole('heading', { level: 2 })).toHaveText(`现在在做的${going + yours}`);
+    if ((await others.count()) > 0) await others.tap(); // on a phone; they stay open
+    await expect(now.locator('[data-row]')).toHaveCount(going + yours);
+    await expect(now.locator('[data-row][data-you="1"]')).toHaveCount(yours);
+  };
+  /** The same on the board, where the figure leads, and the way back. */
+  const onBoard = async ({ going, yours, blocked }: Figures) => {
+    await kpi(page, 'progress').click();
+    await expect(page).toHaveURL(url => url.pathname === '/board');
+    for (const [column, n] of [['active', going], ['yours', yours], ['blocked', blocked]] as const) await expect(page.locator(`[data-count="${column}"]`)).toContainText(String(n));
+    await page.goBack();
+    await expect(now).toBeVisible();
+  };
+
+  await has({ going: 2, yours: 0, blocked: 1, done: 3 });
+  await expect(page.getByTestId('asks').locator('[data-cell="none"]')).toHaveText('现在没有要你动手的。');
+  for (const [i, [event, then]] of STEPS.entries()) {
+    await (await channel.asked(after(begun + i))).fulfill({ json: { build: BUILD, mark: mark(1), topics: {}, events: flow.slice(begun + i, begun + i + 1) } });
+    if (event.type === 'batch.open') await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('第 2 批 · 开了批'); // the task was in hand already: its row alone changes
+    await has(then);
+    if (event.type === 'task.stop') await onBoard(then);
+  }
+  await expect(now.locator(`[data-row="${K}/F00/T02"]`)).toHaveCount(0); // it is closed
+
+  const HELD = begun + STEPS.length, asked: Figures = { going: 0, yours: 2, blocked: 0, done: 4 };
+  await (await channel.asked(after(HELD))).fulfill({ json: { build: BUILD, mark: mark(2), topics: { sessions: at(true) }, events: [] } });
+  await has(asked);
+  await expect(cell(page, `${C}/T01`, 'waits')).toHaveText(isMobile ? '在等你回答问题' : '你回答问题');
+  await onBoard(asked);
+  await has(asked);
+  // The card of a project has the numbers of the board too.
+  await expect(page.locator('[data-project-card="kalyx"] [data-cell="counts"]')).toHaveText('完成 1在做 1阻塞 0可开工 0还不能开工 0');
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
 });
 
 test('version page: its tasks in progress, a dot for each task and the links of its gate; a new event shows without a reload', async ({ page }) => {
@@ -307,26 +411,29 @@ test('the rest of the overview: freshness, a card per active project, stages and
   await follow(page);
   await rest(page);
   const fresh = page.getByTestId('freshness');
-  await expect(fresh).toContainText('casxi-build');
-  await expect(fresh.locator('a[href*="/commit/"]').first()).toHaveText(/^[0-9a-f]{7}$/);
+  await expect(fresh).toContainText('数据包');
+  await fresh.getByRole('button', { name: /个仓库的提交$/ }).click();
+  await expect(page.locator('a[href*="/commit/"]').first()).toHaveText(/^[0-9a-f]{7}$/);
+  await page.keyboard.press('Escape');
   configureProjects(core().ids?.founded); // which projects are active, as the site takes them from the bundle
   const active = core().entities.filter(e => e.kind === 'project' && ACTIVE_PROJECTS.includes(e.id));
   expect(active.length).toBeGreaterThan(0);
   await expect(page.locator('[data-project-card]')).toHaveCount(active.length);
   await expect(page.locator('[data-stage]')).toHaveCount(core().entities.filter(e => e.kind === 'stage').length);
-  await expect(page.locator('[data-kpi]')).toHaveCount(7);
-  await expect(page.getByTestId('owner-decisions')).toBeVisible();
+  await expect(page.locator('[data-kpi]')).toHaveCount(8);
+  await expect(page.getByTestId('to-decisions')).toHaveAttribute('href', '/decisions/list');
   await expect(page.getByTestId('prs')).toBeVisible();
 });
 
-test('a project that is not switched: its tasks as the bundle has them, and its pull requests', async ({ page }) => {
+test('a project that is not switched: its tasks as the bundle has them', async ({ page, isMobile }) => {
   await follow(page, '/', topics(), []);
-  const krepi = page.locator('[data-project-card="krepi"]').getByTestId('unswitched');
-  await expect(krepi).toContainText('还没有接入台账，看不到阶段。');
-  await expect(krepi.locator(`[data-slot="${K}/F00/T02"]`)).toBeVisible();
-  await expect(krepi.getByTestId('rest-pulls')).toContainText('koine#1844 CI 没过：build 等 2 项');
-  await expect(page.locator('[data-row^="krepi/"]')).toHaveCount(0);
-  // Nor has its page.
+  await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('看不到阶段');
+  await expect(page.locator(`[data-row="${K}/F00/T02"] [data-step]`)).toHaveCount(0);
+  await expect(cell(page, `${K}/F00/T02`, 'next')).toHaveText(isMobile ? [] : ['']); // nor what comes next
+  // What of it can begin the ledger alone tells.
+  await expect(page.locator('[data-project-card="krepi"] [data-cell="counts"]')).toHaveText('完成 2在做 1阻塞 0');
+  await expect(made(page, 'progress')).toHaveText('在走 2 等你 0');
+  // Nor has its page a phase.
   await page.locator('[data-project-card="krepi"] a[href="/e/krepi"]').first().click();
   const going = page.locator('#slots');
   await expect(going.getByRole('heading')).toContainText('进行中');
@@ -343,7 +450,7 @@ test('without the pull requests and before the Mac\'s first contact it says so, 
   const alerts = page.getByTestId('alerts');
   await expect(alerts).toContainText('还不知道 Mac 在不在线 · PR 与 CI 还没有接上');
   await expect(alerts.locator('[data-alert="ci"]')).toHaveCount(0);
-  await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('PR 与 CI 还没有接上');
+  await expect(cell(page, `${K}/F00/T02`, 'ci')).toHaveText('PR：没有读数');
   // Nor are the sessions read, which may wait for the owner too.
   await expect(page.getByTestId('asks').locator('[data-cell="unread"]')).toContainText('会话在 App 里等你的可能不全');
   await expect(page.getByTestId('overview')).not.toContainText('CI 通过');
@@ -354,7 +461,7 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   await page.goto('/');
   await quiet(page);
   // Whether the bundle itself has an export that lags is not this case's matter.
-  await expect(page.getByTestId('alerts')).toContainText('还不知道 Mac 在不在线 · 还没有读到台账 · PR 与 CI 还没有接上');
+  await expect(page.getByTestId('overview')).toContainText('还不知道 Mac 在不在线 · 还没有读到台账 · PR 与 CI 还没有接上');
   await expect(page.getByTestId('asks')).toContainText('读不到台账，只列数据包里还开着的决定');
   // How many wait for the owner to act is not known, which is not to say that there are none.
   await expect(page.getByTestId('asks').getByRole('heading', { level: 2 })).toHaveText('待你决定');
@@ -362,9 +469,12 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
   await expect(page.getByTestId('waiting')).toHaveCount(0);
   await expect(page.locator('[data-ask]')).toHaveCount(Math.min(bundleAsks([]).filter(holds).length, 3));
   const later = bundleAsks([]).filter(d => !holds(d)).length;
-  if (later > 0) await expect(page.locator('[data-cell="rest"]')).toHaveText(`不用你动手的：不急的题 ${later}`);
-  await expect(page.getByTestId('live-rows')).toHaveCount(0);
-  await expect(page.locator('[data-project-card] [data-slot]').first()).toBeVisible();
+  if (later > 0) await expect(page.locator('[data-cell="rest"]')).toHaveText(`不急的题 ${later}`);
+  // The tasks in hand as the bundle has them; the figures it cannot give are left out, and not 0.
+  await expect(page.getByTestId('now')).toContainText('读不到台账，下面照数据包里的状态，看不到阶段');
+  await expect(cell(page, `${K}/F00/T02`, 'phase')).toHaveText('看不到阶段');
+  await expect(made(page, 'progress')).toHaveText('在走 2 等你 0');
+  for (const key of ['hands', 'todos', 'unchecked']) await expect(kpi(page, key)).toHaveCount(0);
 
   await page.goto('/decisions');
   await expect(page.getByTestId('needs')).toBeAttached();
@@ -375,7 +485,10 @@ test('a server without the live channel: the bundle\'s open decisions and its sl
 test('on a past day nothing is live', async ({ page }) => {
   await follow(page, '/?asof=2026-11-11');
   await expect(page.locator('[data-project-card]').first()).toBeVisible();
-  for (const block of ['alerts', 'asks', 'live-rows', 'waiting']) await expect(page.getByTestId(block)).toHaveCount(0);
+  for (const block of ['alerts', 'asks', 'now', 'waiting']) await expect(page.getByTestId(block)).toHaveCount(0);
+  await expect(page.getByTestId('only-now')).toContainText('只有现在的情况');
+  await expect(page.getByTestId('only-now').getByRole('link')).toHaveAttribute('href', '/decisions/list?st=open');
+  await expect(page.locator('[data-kpi]')).toHaveCount(5);
   // Nor has 待你决定, which says so and leads to the decisions as they were that day.
   await page.goto('/decisions?asof=2026-11-11');
   await expect(page.getByTestId('todo-past')).toContainText('这里只有现在的情况');

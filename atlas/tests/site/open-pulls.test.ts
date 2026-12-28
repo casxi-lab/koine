@@ -1,16 +1,18 @@
 // The open pull requests of /prs (src/board/pulls.ts; koine/0.4/A01/T01 D5), on the samples of tests/fixtures/board/: whose a
 // pull request is and its name, its checks one by one, where its review is, whether it can be merged (never where something
-// cannot be read), whether it waits for the owner, which one carries the claims that wait for a merge, the order, those of
+// cannot be read), whom it waits for, which one carries the claims that wait for a merge, the order, those of
 // forks, and what is said when a source is missing.
 
 import { describe, expect, it } from 'vitest';
 import type { Checks, GithubTopic, TopicPull } from '../../src/board/github.ts';
 import { openPulls, type OpenPulls, type PullRow } from '../../src/board/pulls.ts';
+import { columnsOf } from '../../src/board/columns.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
-import { event, github } from '../fixtures/board/sample.ts';
+import { event, github, NOW } from '../fixtures/board/sample.ts';
 import { T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import { session, topic as sessions } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(taskCore);
 const checks = (o: Partial<Checks> = {}): Checks => ({ total: 9, running: 0, failed: [], failures: 0, cancelled: 0, ...o });
@@ -155,20 +157,66 @@ describe('the cells', () => {
     for (const repo of ['casxi-lab/krepi', 'casxi-lab/new']) expect(merge({ repo })).toEqual([false, 'CI 读不到']);
   });
 
-  it('waits for the owner to approve, to answer a question that names its task, or to decide', () => {
-    const you = (p: TopicPull, ...events: EventDraft[]) => row(p, events).you;
+  it('waits for the first that holds of the owner, its checks, the agents that review it, and its session, in the words of the board', () => {
+    const whom = (p: TopicPull, ...events: EventDraft[]) => row(p, events).whom;
     const live = taskLive();
     const seq = (type: string, subject: string) => live.recent!.events.findLast(e => e.type === type && e.subject === subject)!.seq;
-    expect(you(forTask(5))).toEqual({ text: '在等你批准', from: { ledger: { seq: seq('batch.phase', T(5)) } } });
-    // The next batch's does not, though its task does; of two that may be the one each does.
-    expect(you(koine(1, `koine/${branchOf(5, '-b2')}`))).toBeUndefined();
-    expect(rows([4, 6].map(n => koine(n, `koine/${branchOf(5, `-part${n}`)}`))).map(w => w.you?.text)).toEqual(['在等你批准', '在等你批准']);
-    expect(you(koine(1, 'docs/krepi-0.1-f00-t01-start'))).toEqual({ text: '在等你决定', from: { ledger: { seq: seq('wait.set', 'krepi/0.1/F00/T01') } } });
+    const failed = { checks: checks({ failed: ['build'], failures: 1 }) }, running = { checks: checks({ running: 2 }) };
+    // The four, each alone.
+    expect(whom(forTask(5))).toEqual({ who: 'you', text: '你', from: { ledger: { seq: seq('batch.phase', T(5)) } } });
+    for (const o of [failed, running]) expect(whom(forTask(6, o))).toEqual({ who: 'ci', text: 'CI', from: 'GitHub' });
+    expect(whom(forTask(0))).toEqual({ who: 'review', text: '审查代理', from: { ledger: { seq: seq('batch.phase', T(0)) } } });
+    expect(whom(forTask(4))).toMatchObject({ who: 'review', text: '核对代理' });
+    for (const n of [1, 2, 3, 6, 7]) expect(whom(forTask(n)), T(n)).toEqual({ who: 'session', text: '会话' });
+    // Several of them.
+    expect(whom(forTask(5, failed))?.who).toBe('you');
+    expect(whom(forTask(0, failed))?.who).toBe('ci');
+    // The agents have answered: the session goes on.
+    expect(whom(forTask(0), event('batch.phase', T(0), { batch: 2, phase: 'review', round: 2, edge: 'back' }))).toEqual({ who: 'session', text: '会话' });
+    // What it waits for elsewhere; its own merge is the session's.
+    expect(whom(forTask(6), waits(T(6), 'koine#1'))).toEqual({ who: 'session', text: 'koine#1' });
+    expect(whom(forTask(6), waits(T(6), 'koine#2006'))).toEqual({ who: 'session', text: '会话' });
+  });
+
+  it('waits for the owner as its task does: his approval, his answer, what he paused or has to settle, and what a session asks in the app', () => {
+    const whom = (p: TopicPull, ...events: EventDraft[]) => row(p, events).whom;
+    const live = taskLive(), next = { from: { ledger: { seq: live.projection!.seq + 1 } } };
+    // The approval of one batch is not the next one's; of two that may be the one each waits.
+    expect(whom(koine(1, `koine/${branchOf(5, '-b2')}`))).toEqual({ who: 'session', text: '会话' });
+    expect(rows([4, 6].map(n => koine(n, `koine/${branchOf(5, `-part${n}`)}`))).map(w => w.whom?.who)).toEqual(['you', 'you']);
+    expect(whom(koine(1, 'docs/krepi-0.1-f00-t01-start'))).toMatchObject({ who: 'you', text: '你' });
     const question = { ...event('decision.open', 'OD-D90', { question: '用哪一种？', options: ['甲', '乙'], tasks: [T(2)], criteria: [], asked_by: 'koine' }), project: 'koine' };
-    expect(you(forTask(2), question)).toEqual({ text: '在等你回答 OD-D90', from: { ledger: { seq: live.projection!.seq + 1 } } });
-    expect(you(forTask(2), question, { ...event('decision.answer', 'OD-D90', {}), project: 'koine' })).toBeUndefined();
-    for (const n of [0, 6, 13]) expect(you(forTask(n)), T(n)).toBeUndefined();
-    expect(you(forTask(5), event('task.pause', T(5), { decision: 'OD-D01', record: recordOf(5, 'decision') }))).toBeUndefined();
+    expect(whom(forTask(2), question)).toEqual({ who: 'you', text: '你回答 OD-D90', ...next });
+    expect(whom(forTask(2), question, { ...event('decision.answer', 'OD-D90', {}), project: 'koine' })?.who).toBe('session');
+    expect(whom(forTask(6), event('task.pause', T(6), { decision: 'OD-D01', record: recordOf(6, 'decision') }))).toEqual({ who: 'you', text: '你', ...next });
+    expect(whom(forTask(6), event('task.stop', T(6), { rule: 5, record: recordOf(6, 'stop'), until: '负责人决定' }))).toEqual({ who: 'you', text: '你', ...next });
+    // A session asks: of a task in progress, and of one whose start is not merged yet and has no row.
+    const asking = { ...sessions, sessions: ['T01', 'T14'].map(t => session(`Koine 0.4 X00/${t}`, { status: 'waiting', waitingFor: 'permission' })) };
+    const asked = (p: TopicPull) => openPulls(atlas, taskLive({ topics: { github: { ...github, pulls: [p] }, sessions: asking } })).rows[0].whom;
+    for (const p of [forTask(1), docsOf(14, 'start')]) expect(asked(p)).toEqual({ who: 'you', text: '你批准一个操作' });
+  });
+
+  it('says nothing of whom it waits for where that is not known, but that its checks run or failed', () => {
+    const running = { checks: checks({ running: 2 }) };
+    expect(row(koine(1, 'fix/x')).whom).toBeUndefined();
+    expect(row(koine(1, 'fix/x', running)).whom?.who).toBe('ci');
+    // Without the ledger it may be the owner.
+    for (const p of [forTask(0), forTask(0, running)]) expect(row(p, [], { projection: null, spec: null, recent: null }).whom).toBeUndefined();
+  });
+
+  it('has the batch it is of, and what its task has used of its budget as the board has it', () => {
+    const live = taskLive(), cards = columnsOf(atlas, live, NOW).flatMap(l => Object.values(l.columns).flat());
+    for (const n of [0, 1, 4, 5, 6]) {
+      const card = cards.find(c => c.task === T(n))!, { batch, budget, whom } = row(forTask(n));
+      expect([batch, budget], T(n)).toEqual([card.batch, card.budget]);
+      if (whom!.who !== 'session') expect(whom!.text).toBe(card.waits);
+    }
+    expect([row(forTask(0)).batch, row(forTask(0)).budget]).toEqual([2, 'PR 1/≤4']);
+    // By its branch, though the task is at another; without a number there, of the batch in flight, where it is that one's.
+    expect(row(koine(1, `koine/${branchOf(5, '-b2')}`)).batch).toBe(2);
+    expect(row(koine(1, `koine/${branchOf(6, '-page')}`)).batch).toBe(1);
+    expect(row(koine(2, `koine/${branchOf(7, '-page')}`)).batch).toBeUndefined();
+    expect(row(koine(1, 'fix/x'))).not.toHaveProperty('budget');
   });
 });
 

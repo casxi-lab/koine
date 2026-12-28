@@ -141,31 +141,47 @@ const watchFor = (page: Page, what: string) =>
 test('the overview opens with little: what it cannot say yet is a button and not a 0, and an event still shows', async ({ page }) => {
   const seen = traffic(page);
   const channel = await follow(page, '/');
-  await expect(page.getByTestId('alerts')).toBeVisible();
+  // With nothing wrong there is no strip: one small line says so, and what cannot be seen.
+  await expect(page.getByTestId('alerts')).toHaveCount(0);
+  await expect(page.getByTestId('freshness').locator('[data-cell="said"]')).toHaveText('没有发现异常 · 还不知道 Mac 在不在线');
   await expect(page.getByTestId('asks').locator('[data-ask]').first()).toBeVisible();
   await expect(page.locator('[data-project-card="kalyx"]').getByRole('img', { name: /已完成 1 \/ 共 2/ }).first()).toBeVisible();
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 1 轮审查');
+  // What does not wait for the owner is one line.
+  await expect(page.locator('[data-row]')).toHaveCount(1);
+  await page.getByTestId('now').locator('[data-cell="others"]').tap();
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 第 1 轮审查');
   expect(new Set(seen.asked)).toEqual(ALL);
   expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
 
   await next(channel);
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
+  // Every figure is there from the start, and that of all versions is the one the whole gives below.
+  const figures = async () => (await page.locator('[data-kpi]').evaluateAll(`cells => cells.map(c => [c.dataset.kpi, c.querySelector('[data-cell="value"]').textContent].join(' '))`)) as string[];
+  const began = await figures();
+  expect(began.map(f => f.split(' ')[0])).toEqual(['done', 'total', 'hands', 'progress', 'blocked', 'todos', 'unchecked', 'findings']);
   expect(seen.files()).toEqual(FIRST);
 
+  // The rest of a card is behind its button.
+  const krepi = page.locator('[data-project-card="krepi"]'), fold = krepi.getByRole('button', { name: '去看板、依赖图与时间线' });
+  await expect(krepi.getByRole('link', { name: '看板' })).toHaveCount(0);
+  await fold.tap();
+  await expect(krepi.getByRole('link', { name: '看板' })).toHaveAttribute('href', '/board');
+  await krepi.getByRole('button', { name: '收起' }).tap();
+  await expect(fold).toBeVisible();
+
   await expect(page.getByTestId('overview-rest')).toContainText('MB');
-  await expect(page.locator('[data-kpi]')).toHaveCount(0);
   await expect(page.getByTestId('week')).toHaveCount(0);
   const top = () => page.evaluate(`document.querySelector('[data-project-card="kalyx"]').getBoundingClientRect().top + window.scrollY`) as Promise<number>;
   const before = await top();
   await watchFor(page, '[data-project-card="kalyx"]');
   await rest(page);
-  await expect(page.locator('[data-kpi]')).toHaveCount(7);
   await expect(page.getByTestId('week')).toBeVisible();
+  expect(await figures()).toEqual(began);
   expect(seen.files()).toEqual(expect.arrayContaining([WHOLE, '/data/timeline.json']));
   // What was there stayed, where it was.
   expect(await page.evaluate('window.gone')).toBe(0);
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
-  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('等你批准');
+  await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
 });
 
 /** Open kalyx on the board, where it is one line while nothing in it waits for the owner. */
@@ -303,7 +319,7 @@ for (const [what, url, answer] of LOST) {
     await next(channel);
     await expect(card(page, 'yours', `${C}/T01`)).toBeVisible();
     await page.getByRole('link', { name: '总览', exact: true }).filter({ visible: true }).tap();
-    await expect(page.locator('[data-kpi]')).toHaveCount(7);
+    await expect(page.locator('[data-kpi]')).toHaveCount(8);
     await expect(page.getByTestId('overview-rest')).toHaveCount(0);
   });
 }
@@ -427,6 +443,14 @@ for (const theme of ['light', 'dark']) {
       await follow(page, `${path}?theme=${theme}`);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByTestId('waiting')).toHaveText('1');
+      if (name === 'overview') {
+        // Above the bar at the bottom stand all of 合计 and the title of the first thing that waits for the owner.
+        const bar = (await page.getByRole('navigation', { name: '主导航' }).filter({ visible: true }).boundingBox())!;
+        for (const what of [page.getByTestId('kpis'), page.locator('[data-ask] h3').first()]) {
+          const box = (await what.boundingBox())!;
+          expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+        }
+      }
       const { outputDir } = test.info().project;
       await page.screenshot({ path: `${outputDir}/screens/phone-${name}-${theme}.png`, animations: 'disabled' });
     }

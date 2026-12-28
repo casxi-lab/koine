@@ -1,13 +1,15 @@
 // 进度 and 下一步 on a task's page, at both sizes: how far a batch is, whom it waits for, and what can be done next, from a
-// ledger over the tasks of the bundle; a new event shows without a reload; what the page says when a source is missing, and
+// ledger over the tasks of the bundle, and above them its road from start to close and the session that works on it; a new
+// event shows without a reload; what the page says when a source is missing, and
 // when it stays as the bundle has it. The case answers GET /api/live (./channel.ts). The bundle is served with krepi 0.1
 // switched to the ledger too, and with what the records of its two tasks write of batches, which the fixture's do not. The
-// rules are tested in tests/ledger/advance.test.ts and tests/site/task-board.test.ts.
+// rules are tested in tests/ledger/advance.test.ts and tests/site/{task-board,route}.test.ts.
 // Screenshots: <output folder>/screens/task-live-<size>-<theme>.png, and task-live-next-… of a task that can go on.
 
 import type { Page } from '@playwright/test';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
 import { RECENT } from '../src/data/live.ts';
+import { accounts, session, topic } from '../tests/fixtures/sessions/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark, openWith, type Served } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -25,9 +27,9 @@ function served(core: Core): Core {
     ...core,
     ledger: { ...core.ledger!, switched: [...core.ledger!.switched, { project: 'krepi', stage: '0.1', dir: 'snapshot/krepi-0.1' }] },
     entities: [
-      ...core.entities.map(e => (isRecord(e) && e.task === NEXT ? { ...e, ...planned } : e)),
-      record('start', { recordKind: 'start', addedAt: '2026-11-06T09:00:00-08:00', batchPlan: { 1: ['D1'], 2: ['D2', 'D3'], 3: [] }, reviewLimits: { 1: 3, 2: 3 } }),
-      record('batch1', { recordKind: 'batch', addedAt: '2026-11-08T09:00:00-08:00', batch: 1, checked: ['D1'], budgetUsed: 1 }),
+      ...core.entities.map(e => (isRecord(e) && e.task === NEXT ? { ...e, ...planned } : e.id === FLYING ? { ...e, records: ['start', 'batch1'].map(n => pathOf(FLYING, n)) } as Entity : e)),
+      record('start', { recordKind: 'start', day: '2026-11-06', addedAt: '2026-11-06T09:00:00-08:00', batchPlan: { 1: ['D1'], 2: ['D2', 'D3'], 3: [] }, reviewLimits: { 1: 3, 2: 3 } }),
+      record('batch1', { recordKind: 'batch', day: '2026-11-08', addedAt: '2026-11-08T09:00:00-08:00', batch: 1, checked: ['D1'], budgetUsed: 1 }),
     ],
   };
 }
@@ -79,6 +81,9 @@ async function asBefore(page: Page) {
   await expect(page.locator('main #batches')).toContainText('下一步');
   for (const block of Object.values(parts(page))) await expect(block).toHaveCount(0);
 }
+
+/** Each stop of the road of a task, with where it stands. */
+const road = (page: Page) => page.getByTestId('task-route').locator('li').evaluateAll('stops => stops.map(s => `${s.dataset.stop} ${s.dataset.state}`)');
 
 async function noSidewaysScroll(page: Page) {
   const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
@@ -144,6 +149,27 @@ test('a batch in flight: how far it is, whom it waits for and why nothing can be
   await expect(node('awaiting-owner')).toHaveAttribute('data-state', 'now');
 });
 
+test('the whole road from start to close with where it is, and the session that works on it as it changes', async ({ page }) => {
+  const at = (more: Parameters<typeof session>[1]) => ({ ...topic, accounts: accounts.map(a => ({ ...a, read: 'ok', short: a.name === '账号 1' ? 'alpha' : null })), questions: [], sessions: [session('Krepi 0.1 F00/T02', { link: 'session_01krepi', ...more })] });
+  const minutes = (n: number) => new Date(Date.now() - n * 60_000).toISOString().replace(/\.\d+/, '');
+  const channel = await follow(page, FLYING, '', { topics: { github, sessions: at({ since: minutes(12) }) } });
+  const stops = page.getByTestId('task-route'), line = page.locator('main header').first().locator('[data-cell="session"]');
+  await expect.poll(() => road(page)).toEqual(['start done', '1 done', '2 now', '3 ahead', 'close ahead']);
+  await expect(stops.locator('[data-stop="start"]')).toHaveText(/^开工做过了，11-06$/);
+  await expect(stops.locator('[data-stop="1"]').getByRole('link')).toHaveAttribute('href', `/e/${pathOf(FLYING, 'batch1')}`);
+  await expect(stops.locator('[data-stop="2"]')).toHaveText('批 2现在在这里，第 2 轮审查');
+  await expect(stops.locator('[data-stop="2"]')).toHaveAttribute('aria-current', 'step');
+  await expect(line).toHaveText(/^会话 Krepi 0\.1 F00\/T02 · 账号 1 · alpha · 忙 1\d 分钟$/);
+  await expect(line.getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01krepi');
+  await noSidewaysScroll(page);
+
+  await page.evaluate('window.sameDocument = true');
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(2), topics: { sessions: at({ status: 'waiting', state: 'blocked', waitingFor: 'input', since: minutes(3) }) }, events: all.slice(HEAD) } });
+  await expect(stops.locator('[data-stop="2"]')).toHaveText('批 2现在在这里，等你批准');
+  await expect(line).toHaveText(/alpha · 等输入 \d+ 分钟$/);
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
 test('what is older than the last events is said not to be read: the reason of a rejection, and the notices of the batch', async ({ page }) => {
   const others = Array.from({ length: RECENT }, () => ev('slots.set', 'krepi', { slots: 3, decision: 'OD-K01', date: '2026-11-12', stage: '0.1' }));
   await follow(page, FLYING, '', { events: timed([...DRAFTS, ...others]) });
@@ -193,6 +219,8 @@ test('a closed task has one line and no progress', async ({ page }) => {
   await expect(next.locator('[data-cell="text"]')).toHaveText('已关闭，没有下一步');
   await expect(next.getByRole('button')).toHaveCount(0);
   await expect(progress).toHaveCount(0);
+  await expect.poll(() => road(page)).toEqual(['start done', '1 done', 'close done']);
+  await expect(page.locator('main header [data-cell="session"]')).toHaveCount(0);
 });
 
 test('without the pull requests it says so, and nothing reads as passed', async ({ page }) => {
@@ -218,6 +246,9 @@ test('on a past day nothing is live', async ({ page }) => {
   await follow(page, FLYING, '?asof=2026-11-11');
   await expect(page.getByTestId('task-asof-note')).toBeVisible();
   for (const block of Object.values(parts(page))) await expect(block).toHaveCount(0);
+  // Its road is there, as it was that day, and not who works on it now.
+  await expect(page.getByTestId('task-route').locator('[data-stop="1"]')).toHaveAttribute('data-state', 'done');
+  await expect(page.locator('main header [data-cell="session"]')).toHaveCount(0);
 });
 
 const THEMES = ['light', 'dark'] as const;

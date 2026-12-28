@@ -1,31 +1,34 @@
-// Overview card of an active project: current version with phase and progress (ring, bar and
-// counts), the tasks in progress as the ledger has them now (LiveRows), or, without the ledger and on a
-// past day, the 下一步 slots with their text and PR budgets; blocked tasks, the next checkpoint or
-// gate, the last change, and links to the plan, the status page, the graph and the timeline.
+// Overview card of an active project: current version with phase and progress (ring, bar and counts), the tasks that are held
+// up, the next checkpoint or gate, the last change, and links to the plan, the status page, the progress board, the graph and
+// the timeline. Its tasks in hand are the rows of 现在在做的 above, and its counts those of the progress board (`lane`). On a
+// phone all from the checkpoint on is behind a button.
 
-import { CalendarClock, FileText, ListChecks, Network, OctagonPause, Workflow } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronUp, FileText, ListChecks, Network, OctagonPause, SquareKanban } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
 import type { StatusCounts } from '@shared/model';
+import type { Lane } from '@/board/columns';
+import { countsNow, inHand } from '@/board/totals';
 import { EntityChip } from '@/components/EntityChip';
 import { PhaseBadge } from '@/components/PhaseBadge';
 import { PROGRESS_SEGMENTS, ProgressBar } from '@/components/ProgressBar';
 import { ProgressRing } from '@/components/ProgressRing';
 import { ProjectStripe } from '@/components/ProjectBadge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { entityHref } from '@/data';
+import { entityHref, type Atlas } from '@/data';
 import { cn } from '@/lib/cn';
+import { useKept } from '@/lib/kept';
+import { useIsDesktop } from '@/lib/media';
 import { RichTitle } from '@/components/RichTitle';
 import { graphHref } from '@/views/graph/scope';
 import { timelineHref } from '@/views/timeline/params';
 import { LastChange } from './events';
-import { LiveRows, Unswitched } from './LiveRows';
 import type { ProjectSummary } from './model';
 import type { PagePeriod } from './period';
 import { CountUp } from './motion';
 import { SlotList } from './SlotList';
-import type { CardLive } from './states';
 
 export function CountsLine({ counts, className }: { counts?: StatusCounts; className?: string }) {
   if (!counts || counts.total === 0) return null;
@@ -66,51 +69,66 @@ function FooterLink({ to, icon: Icon, children }: { to: string; icon: typeof Fil
   );
 }
 
-/** The tasks in progress. */
-function Tasks({ summary: { tasks }, live, asOf }: { summary: ProjectSummary; live?: CardLive; asOf?: string }) {
-  if (!live) {
-    return (
-      <div>
-        <SubHead icon={Workflow} label={asOf ? '截至当日进行中' : '活动位（下一步）'} count={tasks.slots.length} />
-        <SlotList slots={tasks.slots} limit={4} empty={asOf ? '当日没有进行中的任务。' : '下一步没有占活动位的任务。'} />
-      </div>
-    );
-  }
-  if (live === 'loading') {
-    return (
-      <div aria-busy="true">
-        <SubHead icon={Workflow} label="进行中" />
-        <div className="flex flex-col gap-2 py-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-11" />)}</div>
-      </div>
-    );
-  }
-  if (!live.rows) {
-    return (
-      <div data-testid="unswitched">
-        <SubHead icon={Workflow} label="进行中" count={tasks.inProgress.length} />
-        <LiveRows board={live}><Unswitched slots={tasks.inProgress} limit={6} /></LiveRows>
-      </div>
-    );
-  }
+/** What the live channel says of a project: its lane on the progress board, none where nothing of it stands there. */
+export interface CardNow {
+  /** The bundle with the ledger's states laid over it. */
+  at: Atlas;
+  lane?: Lane;
+  /** Until when what holds a task up does, for each that is blocked. */
+  until: (task: string) => string | undefined;
+  /** The ledger is on its way. */
+  reading: boolean;
+}
+const NOTHING: Pick<Lane, 'columns' | 'later'> = { columns: { start: [], active: [], yours: [], blocked: [], done: [] } };
+
+/** The counts in the words of the progress board. What can begin and what cannot yet the ledger alone tells. */
+function Counts({ counts, now }: { counts: StatusCounts; now: CardNow }) {
+  if (now.reading) return <Skeleton className="h-4 w-56" aria-busy="true" />;
+  const { columns, later } = now.lane ?? NOTHING;
+  const of = [
+    ['done', '完成', counts.complete], ['progress', '在做', inHand({ columns }).length], ['blocked', '阻塞', columns.blocked.length],
+    ...(later ? [['start', '可开工', columns.start.length], ['later', '还不能开工', later.count]] as const : []),
+  ] as const;
   return (
-    <div data-testid="live-rows">
-      <SubHead icon={Workflow} label="进行中" count={live.rows.length} />
-      <LiveRows board={live} />
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3" data-cell="counts">
+      {of.map(([key, word, n]) => <span key={key} data-count={key}>{word} <span className={cn('tabular font-medium', key === 'blocked' && n > 0 ? 'text-critical-ink' : 'text-ink-1')}>{n}</span></span>)}
+    </p>
+  );
+}
+
+/** The tasks that are held up, and until when. */
+function Blocked({ now: { at, lane, until } }: { now: CardNow }) {
+  const cards = lane?.columns.blocked ?? [];
+  return cards.length > 0 && (
+    <div data-cell="blocked">
+      <SubHead icon={OctagonPause} label="阻塞" count={cards.length} critical />
+      <ul className="mt-1 flex min-w-0 flex-col gap-2">
+        {cards.map(c => {
+          const title = <RichTitle text={c.title} />, says = until(c.task);
+          const said = <><span className="mr-1.5 font-mono text-[11px] text-ink-3">{c.number}</span>{title}</>;
+          return (
+            <li key={c.task} className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-blocked={c.task}>
+              {/* A task newer than the bundle has no page yet. */}
+              {at.get(c.task) ? <Link to={entityHref(c.task)} className="block text-inherit no-underline hover:underline pointer-coarse:pb-1 pointer-coarse:pt-2.5">{said}</Link> : said}
+              {says && <span className="block text-[12px] text-ink-2 [overflow-wrap:anywhere]">{says}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-/** `brief`: without what the whole bundle alone has (the checkpoints, the changes, the documents). */
-export function ProjectCard({ summary: s, asOf, period, live, brief }: {
-  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; live?: CardLive; brief?: boolean;
+/** `now`: absent on a past day, of which the summary is. `brief`: without what the whole bundle alone has (the checkpoints, the changes, the documents). */
+export function ProjectCard({ summary: s, asOf, period, now, brief }: {
+  summary: ProjectSummary; asOf?: string; period?: Pick<PagePeriod, 'short' | 'href'>; now?: CardNow; brief?: boolean;
 }) {
   const p = s.project;
   const v = s.version?.version;
-  const counts = s.version?.counts;
+  const counts = now && !now.reading && v ? countsNow(now.at, v, now.lane) : s.version?.counts;
   const label = PROJECT[p.id]?.label ?? p.title;
-  // One in progress has its row above.
-  const rows = (typeof live === 'object' && live.rows) || [];
-  const blocked = s.tasks.blocked.filter(b => !rows.some(r => r.task === b.task.id));
+  const phone = !useIsDesktop();
+  const [open, setOpen] = useKept(false, p.id);
   const nextStepAnchor = s.status?.headings.find(h => h.text === '下一步')?.anchor;
   const gateAnchor = s.plan?.headings.find(h => h.text === '阶段门')?.anchor;
   return (
@@ -146,20 +164,25 @@ export function ProjectCard({ summary: s, asOf, period, live, brief }: {
 
       <div className="flex flex-col gap-1.5 pl-5 pr-4 pt-3">
         {counts ? <ProgressBar counts={counts} showLabel={false} /> : <p className="text-[12px] text-ink-3">当前版本还没有任务。</p>}
-        <CountsLine counts={counts} />
+        {counts && (now ? <Counts counts={counts} now={now} /> : <CountsLine counts={counts} />)}
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col gap-3 border-t border-line pl-5 pr-4 pt-3">
-        <Tasks summary={s} live={live} asOf={asOf} />
-        {blocked.length > 0 && (
+      <div className="mt-3 flex flex-1 flex-col gap-3 pl-5 pr-4">
+        {now ? !now.reading && <Blocked now={now} /> : s.tasks.blocked.length > 0 && (
           <div>
-            <SubHead icon={OctagonPause} label="阻塞" count={blocked.length} critical />
-            <SlotList slots={blocked} limit={3} showStatus />
+            <SubHead icon={OctagonPause} label="阻塞" count={s.tasks.blocked.length} critical />
+            <SlotList slots={s.tasks.blocked} limit={3} showStatus />
           </div>
         )}
       </div>
 
-      {!brief && <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
+      {phone && (
+        <Button variant="ghost" className="mx-2.5 mb-1 h-11 self-start" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="sr-only">{label}：</span>{open ? '收起' : brief ? '去看板、依赖图与时间线' : '检查点、最近变化与链接'}{open ? <ChevronUp /> : <ChevronDown />}
+        </Button>
+      )}
+
+      {!brief && (!phone || open) && <div className="mt-3 grid grid-cols-1 gap-3 border-t border-line pl-5 pr-4 py-3 sm:grid-cols-2">
         <div className="min-w-0">
           <SubHead icon={ListChecks} label="下一检查点" />
           {s.next ? (
@@ -202,12 +225,13 @@ export function ProjectCard({ summary: s, asOf, period, live, brief }: {
         </div>
       </div>}
 
-      <div className={cn('flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5', brief && 'mt-3')}>
+      {(!phone || open) && <div className={cn('flex flex-wrap items-center gap-0.5 border-t border-line px-3 py-1.5', brief && 'mt-3')}>
         {!brief && s.plan && <FooterLink to={entityHref(s.plan.id)} icon={FileText}>阶段计划</FooterLink>}
         {!brief && s.status && <FooterLink to={entityHref(s.status.id, { anchor: nextStepAnchor })} icon={ListChecks}>状态页</FooterLink>}
+        <FooterLink to="/board" icon={SquareKanban}>看板</FooterLink>
         {v && <FooterLink to={graphHref({ versions: [v.id] })} icon={Network}>依赖图</FooterLink>}
         <FooterLink to={timelineHref({ preset: '7d', projects: [p.id] })} icon={CalendarClock}>时间线</FooterLink>
-      </div>
+      </div>}
     </Card>
   );
 }

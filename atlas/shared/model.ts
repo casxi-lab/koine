@@ -1376,6 +1376,8 @@ export interface Core {
   ledgerReview?: LedgerReview;
   /** Where the values come from; absent from a bundle extracted before koine/0.3/A02/T01 batch 3, of which nothing follows. */
   origins?: Origins;
+  /** Only in docs/board.json (extractor/board-file.ts): the task counts, summed, of the versions of the projects in progress that are not among its entities. */
+  others?: StatusCounts;
 }
 
 /**

@@ -9,6 +9,7 @@ import { numberOf } from '@/board/board';
 import { statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
+import { Names } from '@/components/Names';
 import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -67,7 +68,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
               <tr key={r.key} data-session={r.key} data-who={r.who} className="group">
                 <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
                 <td className={cell} data-cell="task"><Task row={r} /></td>
-                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account">{r.account}</td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account"><Names text={r.account} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
@@ -90,7 +91,7 @@ function Block({ row: r, step, now }: Shown) {
       {r.waits && <div data-cell="waits"><Waits row={r} /></div>}
       {step && <div data-cell="step"><Place step={step} /></div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pointer-coarse:gap-y-3">
-        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span className="inline-block max-w-full" data-cell="account">{r.account}</span></span>
+        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span data-cell="account"><Names text={r.account} /></span></span>
         <span data-cell="app"><App row={r} /></span>
       </div>
     </li>

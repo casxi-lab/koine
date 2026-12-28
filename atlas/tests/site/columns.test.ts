@@ -16,7 +16,7 @@ import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { closing, closingPath, columnsCore, columnsLive, proposed, waiting } from '../fixtures/board/columns-sample.ts';
 import { confirm, event, live, NOW, open, phase, spec, started, timeAt } from '../fixtures/board/sample.ts';
-import { session, tied, topic } from '../fixtures/sessions/sample.ts';
+import { session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(columnsCore);
 const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01', U = 'kosmo/0.1/F00';
@@ -60,6 +60,14 @@ describe('the columns', () => {
   it('a task whose start record is not merged is in progress and says so', () => {
     expect(placesOf(`${B}/T03`, columnsLive())).toMatchObject([['active', { phase: '等开工记录合并', session: { kind: 'unread' } }]]);
     expect(placesOf(`${B}/T03`, columnsLive())[0][1]).not.toHaveProperty('unread');
+  });
+
+  it('a task that an open question names in the bundle alone cannot begin: the event that opened it need not name it', () => {
+    const question = { ...columnsCore.entities.find(e => e.kind === 'owner-decision')!, id: 'OD-D09', number: 'OD-D09', project: 'koine', tasks: [`${B}/T00`] };
+    const named = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, question] } as unknown as Core);
+    const asked = columnsLive({}, [event('decision.open', 'OD-D09', { question: '先等吗？', options: ['等'], tasks: [], criteria: [], asked_by: 'koine-1' })]);
+    expect(tasks(lane('koine', asked)).start).toEqual(['G00/T00', 'A01/T00']);
+    expect(tasks(lane('koine', asked, NOW, named)).start).toEqual(['G00/T00']);
   });
 
   it('a task that two would take stands in the first', () => {
@@ -252,7 +260,7 @@ describe('the session that works on a task', () => {
 
   it('says for how long, on the card, until the Mac falls silent', () => {
     const l = withTopic({ ...read, accounts: read.accounts.map(a => ({ ...a, short: a.name === '账号 1' ? 'alpha' : null })) });
-    expect(placesOf(`${B}/T01`, l)).toMatchObject([['active', { session: { session: { account: tied('账号 1 · alpha'), status: '忙 1 小时' } } }]]);
+    expect(placesOf(`${B}/T01`, l)).toMatchObject([['active', { session: { session: { account: '账号 1 · alpha', status: '忙 1 小时' } } }]]);
     const silent: SessionsTopic = { ...read, state: 'silent', last: '2026-12-24T11:45:00Z' };
     expect(placesOf(`${B}/T01`, withTopic(silent))).toMatchObject([['active', { session: { session: { account: '账号 1', status: '忙 45 分钟' } } }]]);
   });

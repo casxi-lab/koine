@@ -150,9 +150,12 @@ export interface SessionsView {
 
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
-/** An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. No line ends between the number and the short name, nor within it. */
+/**
+ * An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. A space within a short name is a no-break
+ * one, so that ./names.ts sees where it ends; how a line breaks at a name is the component Names' (src/components/Names.tsx).
+ */
 export const accountName = ({ name, short }: { name: string; short?: string | null }): string =>
-  (short ? `${name} · ${short}`.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060') : name);
+  (short ? `${name} · ${short.replaceAll(' ', '\u00a0')}` : name);
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';

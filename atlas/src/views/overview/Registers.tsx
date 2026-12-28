@@ -1,22 +1,19 @@
-// Registers on the overview: open owner decisions (待负责人决定), open findings per project (a
-// one-series bar per project; the number is always printed beside it), and the latest merged PRs.
+// Registers on the overview: open findings per project (a one-series bar per project; the number is
+// always printed beside it), and the latest merged PRs.
 
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { PROJECT } from '@shared/config';
-import type { Day, Finding, OwnerDecision, PullRequest } from '@shared/model';
+import type { Day, Finding, PullRequest } from '@shared/model';
 import { EntityChip } from '@/components/EntityChip';
 import { EntityLink } from '@/components/EntityLink';
 import { ProjectBadge } from '@/components/ProjectBadge';
-import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { Card } from '@/components/ui/card';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/cn';
-import { askedSrc } from '@/lib/entity';
-import { formatTime, questionTail } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { useAsOf } from '@/data/asof';
 import { RepoTag } from '@/views/task/RepoTag';
-import { Clamp } from '@/views/task/ui';
 import { StateChip } from '@/views/asof-ui';
 import { RichTitle } from '@/components/RichTitle';
 import { TimelineLink } from './events';
@@ -35,75 +32,6 @@ function PanelHead({ title, count, action, description }: { title: string; count
       </div>
       {action}
     </div>
-  );
-}
-
-// ------------------------------------------------------------------------------------------------
-
-/** The question without the title it starts with (the title is shown as the heading). */
-function questionRest(o: OwnerDecision): string | undefined {
-  let q = o.question?.trim();
-  if (!q) return undefined;
-  if (q.startsWith(o.title)) {
-    q = questionTail(q.slice(o.title.length));
-  }
-  return q && q !== o.title ? q : undefined;
-}
-
-export function OwnerDecisionsPanel({ items, className }: { items: OwnerDecision[]; className?: string }) {
-  const { asOf } = useAsOf();
-  return (
-    <Card className={cn('flex min-w-0 flex-col', className)} data-testid="owner-decisions">
-      <PanelHead title="待负责人决定" count={items.length} action={<TimelineLink to="/decisions/list">全部事项</TimelineLink>} />
-      {items.length === 0 ? (
-        <p className="px-4 py-4 text-[13px] text-ink-3">没有待决定的事项。</p>
-      ) : (
-        <ul className="flex min-w-0 flex-col divide-y divide-line">
-          {items.map(o => (
-            <li key={o.id} className="flex min-w-0 flex-col gap-1.5 px-4 py-2.5" data-od={o.id}>
-              <div className="flex min-w-0 items-start gap-2">
-                <EntityChip id={o.id} showTitle={false} size="sm" className="shrink-0" />
-                <EntityLink id={o.id} preview={false} className="line-clamp-2 min-w-0 flex-1 text-[13px] font-medium no-underline hover:underline">
-                  <RichTitle text={o.title} />
-                </EntityLink>
-                <ProjectBadge project={o.project} size="sm" className="shrink-0" />
-              </div>
-              {questionRest(o) && (
-                <Clamp lines={2} contentClassName="text-[12px] leading-relaxed text-ink-2">
-                  <MarkdownView text={questionRest(o)!} inline docPath={askedSrc(o)?.path} />
-                </Clamp>
-              )}
-              {o.recommendation && (
-                <div className="flex min-w-0 items-baseline gap-1.5 text-[12px]">
-                  <span className="shrink-0 rounded border border-line bg-wash px-1 text-[11px] text-ink-2">推荐</span>
-                  <Clamp lines={1} contentClassName="text-ink-2">
-                    <MarkdownView text={o.recommendation} inline docPath={askedSrc(o)?.path} />
-                  </Clamp>
-                </div>
-              )}
-              {(o.tasks.length > 0 || o.addedIn) && (
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
-                  {o.tasks.length > 0 && (
-                    <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
-                      涉及
-                      {o.tasks.slice(0, 3).map(t => (
-                        <StateChip key={t} id={t} size="sm" statusIcon showTitle={false} />
-                      ))}
-                      {o.tasks.length > 3 && <span>等 {o.tasks.length} 项</span>}
-                    </span>
-                  )}
-                  {o.addedIn && (
-                    <time dateTime={o.addedIn.t} title={formatTime(o.addedIn.t)} className="tabular ml-auto">
-                      登记于 {relativeTime(o.addedIn.t, asOf)}
-                    </time>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
   );
 }
 

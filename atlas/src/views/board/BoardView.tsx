@@ -11,6 +11,7 @@ import { cutOff } from '@/board/alerts';
 import { COLUMNS, columnsOf, type Column, type Lane } from '@/board/columns';
 import { PageHeader } from '@/components/Layout';
 import { ProjectBadge, projectLabel } from '@/components/ProjectBadge';
+import { TONES } from '@/components/TaskLine';
 import { Skeleton } from '@/components/ui/skeleton';
 import { entityHref, useAtlas, useLive } from '@/data';
 import { cn } from '@/lib/cn';
@@ -18,7 +19,7 @@ import { useKept } from '@/lib/kept';
 import { useMediaQuery } from '@/lib/media';
 import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
-import { Cards, NAME, TONES } from './Cards';
+import { Cards, NAME } from './Cards';
 
 const MEANS: Record<Column, string> = {
   start: '前置都已关闭，有活动位', active: '开了工，还没有关闭', yours: '要你回答、批准或处置', blocked: '等前置、实机或授权', done: '今天关闭的，过零点清空',

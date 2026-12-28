@@ -1,0 +1,98 @@
+// Where the long short names of the accounts break (src/components/Names.tsx; koine/0.4/A01/T03): on 会话与用量, the board and
+// the overview, on a phone 375 px wide and on a desktop 1240 and 1440 px wide, six accounts with short names of 18
+// characters, the longest that are in use, all invented. A short name stands in one line where the block it is in is wide
+// enough for it, and else breaks after its hyphen and nowhere else; what stands before it, 账号 3 ·, never breaks; and no
+// page scrolls sideways. How a sentence is cut into names is tested in tests/site/sessions.test.ts.
+// Screenshots: <output folder>/screens/names-<page>-<width>.png.
+
+import type { Page } from '@playwright/test';
+import type { SessionsTopic } from '../src/board/sessions.ts';
+import { published } from '../tests/fixtures/sessions/sample.ts';
+import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
+import { openWith } from './channel.ts';
+import { expect, quiet, test } from './quiet.ts';
+
+const CLAUDE = ['alphabet-exampleco', 'northwind-examples', 'gammaray-testhouse', 'deltawing-fakemail'], ANTIGRAVITY = ['someoneelse-sample', 'antimatter-example'], SHORT = [...CLAUDE, ...ANTIGRAVITY];
+const NOW = Date.parse('2026-12-25T12:00:00Z'); // when the report was sent
+
+/** The report, in which one account of Claude's cannot be read, each account with a long short name. */
+const report = published(2);
+const sessions: SessionsTopic = {
+  ...report, accounts: report.accounts.map((a, i) => ({ ...a, short: CLAUDE[i] })), antigravity: report.antigravity!.map((a, i) => ({ ...a, short: ANTIGRAVITY[i] })),
+};
+const ev = (task: string, type: string, payload: Record<string, unknown>): EventDraft => ({ type, project: 'kalyx', subject: `kalyx/0.2/F03/${task}`, payload, at: new Date(NOW - 60_000).toISOString() });
+const confirm = (task: string, claim: string, values: Record<string, unknown> = {}) =>
+  ev(task, 'claim.confirm', { claim, record: `progress/history/kalyx/2026-12-24-${claim}.md`, values, commit: 'c'.repeat(40) });
+const events = chain([
+  confirm('T00', 'start'), confirm('T00', 'close', { result: 'PASS' }),
+  confirm('T01', 'start'), ev('T01', 'batch.open', { batch: 2, criteria: [] }), ev('T01', 'batch.phase', { batch: 2, phase: 'review', round: 1 }),
+]);
+
+/** Each short name and each 账号 3 · that is drawn on the page, by its lines, and by how much the block it is in is wider than it, with the mark after it. */
+interface Drawn { text: string; lines: string[]; room: number }
+const drawn = (page: Page) => page.evaluate(`(() => {
+  const names = ${JSON.stringify(SHORT)}, range = document.createRange(), found = [];
+  /** The characters of a text that are drawn, each with its box. */
+  const boxes = node => [...node.data].flatMap((c, i) => {
+    range.setStart(node, i);
+    range.setEnd(node, i + 1);
+    const box = range.getClientRects()[0];
+    return box && box.width > 0 ? [[c, box]] : [];
+  });
+  const walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode, text = node.data, lines = [];
+    if (!names.some(n => text.includes(n)) && !/^(?:(?:账号|Antigravity) \\d+(?: ·)?|\\d+ ·)$/.test(text)) continue;
+    let top;
+    for (const [c, box] of boxes(node)) {
+      if (top === undefined || Math.abs(box.top - top) > 3) lines.push('');
+      top = box.top;
+      lines[lines.length - 1] += c;
+    }
+    if (lines.length === 0) continue;
+    const width = [...node.parentElement.childNodes].filter(n => n.nodeType === 3).flatMap(boxes).reduce((sum, [, box]) => sum + box.width, 0);
+    // The block the name stands in, not the box of the short name itself.
+    let block = node.parentElement.closest('.inline-block') ?? node.parentElement;
+    do block = block.parentElement; while (getComputedStyle(block).display.startsWith('inline'));
+    const css = getComputedStyle(block);
+    found.push({ text, lines, room: block.getBoundingClientRect().width - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - width });
+  }
+  return found;
+})()`) as Promise<Drawn[]>;
+
+const PAGES: [name: string, path: string, seen: string[]][] = [
+  ['sessions', '/sessions', SHORT],
+  ['board', '/board', CLAUDE.slice(0, 2)],
+  ['overview', '/', CLAUDE.slice(0, 3)],
+];
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+for (const [name, path, seen] of PAGES) {
+  test(`${name}: a long short name breaks only where it does not fit, and there after its hyphen`, async ({ page, isMobile }) => {
+    await page.clock.setFixedTime(NOW);
+    for (const width of isMobile ? [375] : [1240, 1440]) {
+      await page.setViewportSize({ width, height: isMobile ? 812 : 900 });
+      await openWith(page, path, { events, topics: { sessions } });
+      await quiet(page);
+      // On a phone what does not wait for the owner is behind a button.
+      if (isMobile && name === 'overview') await page.getByTestId('now').locator('[data-cell="others"]').tap();
+      if (isMobile && name === 'board') await page.locator('[data-lane="kalyx"] [data-cell="fold"]').tap();
+      // What each account had used, in a box beside the axis.
+      if (!isMobile && name === 'sessions') await page.getByRole('slider', { name: /^额度读数线/ }).focus();
+
+      await expect.poll(async () => (await drawn(page)).map(d => d.text), `the names at ${width}`).toEqual(expect.arrayContaining(seen));
+      for (const { text, lines, room } of await drawn(page)) {
+        const at = `${text} at ${width}, room ${room}: ${lines.join(' | ')}`;
+        const short = SHORT.find(n => text.includes(n));
+        // Every page writes the short name by itself, in the box that Names gives it.
+        if (short) expect(text, at).toBe(short);
+        if (!short || room >= 1) expect(lines, at).toEqual([text]);
+        else if (room <= -1) expect(lines, at).toEqual(short.split(/(?<=-)/));
+      }
+      const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
+      expect(overflow, `sideways at ${width}`).toBeLessThanOrEqual(1);
+      await page.screenshot({ path: `${test.info().project.outputDir}/screens/names-${name}-${width}.png`, fullPage: true, animations: 'disabled' });
+    }
+  });
+}

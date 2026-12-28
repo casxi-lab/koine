@@ -6,9 +6,10 @@
 
 import { ACTIVE_PROJECTS } from '@shared/config';
 import type {
-  Budget, ChangeEvent, Checkpoint, Day, Doc, EntityId, Finding, Md, OwnerDecision, Phase, Project, ProjectId,
+  Budget, ChangeEvent, Checkpoint, Day, Doc, EntityId, Finding, Md, Phase, Project, ProjectId,
   PullRequest, Stage, StatusCounts, Task, Timeline, Version, Work,
 } from '@shared/model';
+import { sumCounts } from '@/board/totals';
 import type { Atlas } from '@/data';
 import { countsAt, countsOfTasksAt, dayOfTime, historyPhaseAt, phaseAt, stateAt, statusAt } from '@/data/asof';
 import { versionFromTasks } from './versionAt';
@@ -284,16 +285,6 @@ export function activeProjects(atlas: Atlas): Project[] {
   return ACTIVE_PROJECTS.map(id => atlas.getAs(id, 'project')).filter((p): p is Project => !!p);
 }
 
-/** Sum of task counts; missing counts (versions without tasks at the point) add nothing. */
-export const sumCounts = (cs: (StatusCounts | undefined)[]): StatusCounts =>
-  cs.reduce<StatusCounts>(
-    (a, c) => (c ? {
-      total: a.total + c.total, complete: a.complete + c.complete, inProgress: a.inProgress + c.inProgress,
-      blocked: a.blocked + c.blocked, planned: a.planned + c.planned,
-    } : a),
-    { total: 0, complete: 0, inProgress: 0, blocked: 0, planned: 0 },
-  );
-
 export interface TotalProgress {
   /** Task counts of the counted versions, summed (cancelled rows left out). */
   counts: StatusCounts;
@@ -511,12 +502,6 @@ export function periodWindow(atlas: Atlas, timeline: Timeline, from: Day, to: Da
 // Registers at a point
 
 const OPEN_FINDING = new Set(['open', 'awaiting-owner']);
-
-export function openOwnerDecisions(atlas: Atlas, asOf: Day | undefined): OwnerDecision[] {
-  const all = atlas.ofKind('owner-decision');
-  const open = asOf ? all.filter(o => stateAt(o, asOf) === 'open') : all.filter(o => o.state === 'open' && o.present);
-  return open.sort((a, b) => projectOrder(a.project) - projectOrder(b.project) || a.number.localeCompare(b.number, 'en', { numeric: true }));
-}
 
 export function openFindings(atlas: Atlas, asOf: Day | undefined): Finding[] {
   const all = atlas.ofKind('finding');

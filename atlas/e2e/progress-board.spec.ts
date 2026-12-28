@@ -136,7 +136,7 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
     // What there is of a budget of which nothing is used yet.
     await expect(cell('start', `${K}/F01/T01`, 'budget')).toHaveText('≤3 PR');
-    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号\s1\s·\salpha · 忙 1\d 分钟$/);
+    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号 1 · alpha · 忙 1\d 分钟$/);
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     // In the table the dot before the phase has the colour of the state; on a phone a label says the state, 等你 among them.
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
@@ -311,7 +311,7 @@ test('the overview says that nothing waits for the owner, and what goes on witho
   await expect(asks.getByRole('heading', { level: 2 })).toHaveText('待你决定0');
   await expect(asks.locator('[data-ask]')).toHaveCount(0);
   await expect(asks.locator('[data-cell="none"]')).toHaveText('现在没有要你动手的。');
-  await expect(asks.locator('[data-cell="rest"]')).toContainText('可以开工 1，由项目会话做');
+  await expect(asks.locator('[data-cell="rest"]')).toHaveText('另有 1 件可以开工，由项目会话做');
   await expect(page.getByTestId('waiting')).toHaveCount(0);
 });
 

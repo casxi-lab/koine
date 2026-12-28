@@ -1,29 +1,27 @@
 // 待你决定 on the overview, as it follows the ledger and the sessions while the page is open: the first three things that
 // wait for the owner, and one more beside one that is open. What the project's session does and the questions that can wait
-// are a line of numbers, for they are on the page itself. It subscribes to the live channel by itself, so that an event
-// draws it again and not the page around it.
+// are a line of numbers, for they are on the page itself.
 
 import { ChevronRight } from 'lucide-react';
-import { useDeferredValue } from 'react';
 import { Link } from 'react-router';
 import { noteOf } from '@/board/alerts';
 import { sessionsOf, timesOf } from '@/board/sessions';
-import { leadText, noneText, owing, partOf, todosOf } from '@/board/todo';
+import { noneText, owing, partOf, todosOf } from '@/board/todo';
 import { Section } from '@/components/Layout';
+import { Names } from '@/components/Names';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAtlas, useLive } from '@/data';
+import { useAtlas } from '@/data';
+import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
-import { useNow } from './states';
 import { TodoList } from './Todos';
 
 const FIRST = 3;
 
-export function LiveAsks() {
+/** `start`: how many tasks can begin, the figure of 合计; undefined: that is not known. */
+export function LiveAsks({ live, now, start = 0 }: { live: LiveState; now: number; start?: number }) {
   const atlas = useAtlas();
-  const live = useDeferredValue(useLive());
-  const now = useNow();
   const [open, setOpen] = useKept<string | null>(null);
   if (live.phase === 'connecting') {
     return (
@@ -37,7 +35,9 @@ export function LiveAsks() {
   const at = mine.findIndex(t => t.key === open);
   // The open one takes a line of its own, and the fourth fills the one under it.
   const shown = mine.slice(0, at >= 0 && at < FIRST ? FIRST + 1 : FIRST);
-  const rest = [lead.length > 0 && `${leadText(lead)}，由项目会话做`, later.length > 0 && `不急的题 ${later.length}`].filter(Boolean).join('；');
+  // What a batch or a close waits for stands in the row of its task below.
+  const gates = lead.filter(a => a.kind === 'gate').length;
+  const rest = [start > 0 && `另有 ${start} 件可以开工，由项目会话做`, gates > 0 && `可以过阶段门 ${gates}`, later.length > 0 && `不急的题 ${later.length}`].filter(Boolean).join('；');
   return (
     <div data-testid="asks">
       <Section
@@ -50,8 +50,8 @@ export function LiveAsks() {
       >
         {mine.length > 0 ? <TodoList todos={shown} live={live} times={timesOf(view, now)} open={open ?? undefined} onOpen={setOpen} side />
           : live.projection && <p className="text-[13px] text-ink-2" data-cell="none">{noneText(view)}</p>}
-        {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread">{unread}</p>}
-        {rest && <p className="mt-2 text-[12px] text-ink-3" data-cell="rest">不用你动手的：{rest}</p>}
+        {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread"><Names text={unread} /></p>}
+        {rest && <p className="mt-2 text-[12px] text-ink-3" data-cell="rest">{rest}</p>}
       </Section>
     </div>
   );

@@ -1,5 +1,5 @@
-// The overview's 异常条 (koine/0.4/A01/T00 D2): the five things that are wrong now, and what cannot be seen from here,
-// which is never told as nothing wrong. Pure: the time is given.
+// The overview's 异常条 (koine/0.4/A01/T00 D2, koine/0.4/A01/T03 D1): the six things that are wrong now, and what cannot be
+// seen from here, which is never told as nothing wrong. Pure: the time is given.
 
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { EntityId } from '../../shared/model.ts';
@@ -8,10 +8,12 @@ import { RECENT } from '../data/live.ts';
 import { formatTime } from '../lib/format.ts';
 import type { Source } from './board.ts';
 import { ciOf, failedText, githubOf, repoName } from './github.ts';
+import { accountName, sessionsOf } from './sessions.ts';
 import { eventsOf, lastEvent, type BoardLive } from './steps.ts';
+import { lineName, unreadText, usageOf } from './usage.ts';
 
 /** The classes of alerts, in the order they are shown: first what makes all the rest old. */
-export const ALERT_KINDS = ['mac', 'updates', 'reject', 'ci', 'export'] as const;
+export const ALERT_KINDS = ['mac', 'updates', 'reject', 'ci', 'quota', 'export'] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
 export interface AlertItem {
@@ -60,6 +62,12 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
     unseen.push(mac && waited > SILENCE ? `服务启动 ${span(at, mac.since)}，还没有收到 Mac 的联系` : '还不知道 Mac 在不在线');
   }
 
+  // While the Mac is silent every account is, for the one reason that is told already.
+  if (mac?.state !== 'offline') {
+    const unread = quotas(atlas, live, at);
+    add('quota', `${unread.length} 个号的额度读不到`, unread);
+  }
+
   add('export', '台账导出落后于 main', atlas.core.diagnostics.filter(d => d.code === 'ledger-export-lag').map(d => ({
     text: '台账导出落后于 main，刚合并的记录可能还没有对账', to: '/quality', source: { src: d.src },
   })));
@@ -90,6 +98,21 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
   if (updates) add('updates', '', [{ text: `数据更新连续失败 ${updates.failures} 次${updates.since ? `，自 ${formatTime(updates.since)}` : ''}`, detail: updates.error ?? undefined }]);
   alerts.sort((a, b) => ALERT_KINDS.indexOf(a.kind) - ALERT_KINDS.indexOf(b.kind));
   return { alerts, unseen };
+}
+
+/** Why a quota that was to be read has no reading. That an account is signed out, its app shut or it was never read is no fault. */
+const FAULTS: readonly string[] = ['expired', 'unreadable', 'old'];
+
+/** The accounts whose quota cannot be read, each once, though one of Antigravity's has two; none that the Mac has not told of. */
+function quotas(atlas: Atlas, live: BoardLive, at: number): AlertItem[] {
+  const view = sessionsOf(atlas, live);
+  if (view.silent) return [];
+  const lines = usageOf(view, at).flatMap(g => g.lines).filter(l => l.f.state === 'unread' && FAULTS.includes(l.f.why ?? ''));
+  return lines.filter((l, i) => lines.findIndex(o => o.name === l.name) === i).map(l => {
+    // What was read of one of the two last is not what was read of the account.
+    const both = lines.filter(o => o.name === l.name).length > 1, name = both ? accountName(l) : lineName(l);
+    return { text: `${name}${name.endsWith('）') ? '' : ' '}的额度读不到：${unreadText(both ? { ...l.f, last: undefined } : l.f, at)}`, to: '/sessions' };
+  });
 }
 
 /** How current the board is, when it is not: from when it is, or that there is no ledger to read. */

@@ -4523,13 +4523,15 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
   one is said among the alerts without a link until the whole is in. Nor has it all that the conditions of a next step rest
   on: what 待你决定 opens says so, with a link to the task's page. At the same commits it is the same on another day but
   for `generatedAt`: which tasks were closed today the page says, and the file has those of the 48 hours before the last one
-  that was closed. No text shard, though it lies beside them.
+  that was closed. No text shard, though it lies beside them. Of the versions that are not in it, those that are over, it has five
+  numbers, their task counts summed (`others`, koine/0.4/A01/T03): with them 总计完成 is the number the whole gives. A file made before
+  that has none, and the figure is then left out.
 - The answer of `view=board` has of the projection what the board and the overview read, and the last events with it
   ([deploy/README.md](deploy/README.md#server)). The events that follow come whole and are applied to that part as to the
   whole, but for one that opens a finding again which the part leaves out for being settled (`finding.reopen`, a corrected
   `finding.open`): the page then loads the part again.
-- The board says all it says from the whole. The overview has the strip, 待你决定 and the project cards, these without
-  the next checkpoint and the last changes; what the whole alone can say is not drawn as 0: in its place stands what is
+- The board says all it says from the whole. The overview has the strip, 合计, 待你决定, 现在在做的 and the project cards, these
+  without the next checkpoint and the last changes; what the whole alone can say is not drawn as 0: in its place stands what is
   missing, with the button 显示其余内容. The first screen is drawn once: it waits for the first answer of the channel, four
   seconds at most.
 - The whole of both is loaded when another page, the search or 截至 is opened, the button is pressed or the window gets
@@ -4540,16 +4542,17 @@ width that has the bottom bar, the path `/` or `/board`, no `?asof=`.
 - Where one half cannot be had (a bundle without the file, one of another `schema`, a file that cannot be read, a server that
   answers `400`), the page loads the whole of both. An expired login goes to the login page as ever.
 
-Tests: `tests/site/board-part.test.ts` (the board, the columns and the alerts are the same from the little as from the
+Tests: `tests/site/board-part.test.ts` (the board, the columns, the figures and the alerts are the same from the little as from the
 whole, wherever in the ledger a page began), `tests/site/small-start.test.ts` (when it begins so, and each half that cannot be had),
 `tests/site/live.test.ts` (the part, and the change to the whole), `tests/join/fixture-bundle.test.ts`,
 `deploy/tests/test_live.py` and `e2e/phone.spec.ts` (what is asked for and how much it is).
 
 ### The board of the overview
 
-The overview (`/`) says at its top what is wrong now, what waits for the owner and where each task in progress
-stands (koine/0.4/A01/T00). `src/board/` works it out in the browser, in pure functions of the bundle and the
-channel's snapshot; nothing of it is written by hand or read from a text, a title or a narrative cell.
+The overview (`/`) says at its top what is wrong now, how much there is of what, what waits for the owner and where each task in
+hand stands (koine/0.4/A01/T00, koine/0.4/A01/T03; how it is laid out is in [docs/design.md](docs/design.md#the-overview)).
+`src/board/` works it out in the browser, in pure functions of the bundle and the channel's snapshot; nothing of it is written
+by hand or read from a text, a title or a narrative cell.
 
 | What | From |
 | --- | --- |
@@ -4559,12 +4562,25 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
 | pull requests and checks; whether the Mac is there | the topics `github` and `mac` ([deploy/README.md](deploy/README.md#server)) |
 | `台账#seq` of a card, rejected claims, the question of a decision the bundle does not have yet | `recent` |
 | updates that fail, an export that lags | the topic `status`, the bundle's diagnostic `ledger-export-lag` |
+| which session works on a task; an account whose quota cannot be read | the topic `sessions` |
 
 - `board(atlas, live)` (`board.ts`) gives the cards of 待你决定 and, by project, a row for each task in progress
   and the pull requests of no task; `alertsOf` (`alerts.ts`) the strip at the top (two lines shown, the
   others behind a button), with what it cannot tell; `liveAtlas` (`live-atlas.ts`) the bundle with the
   projection's task states and what follows from them: the counts of versions, milestones and checkpoints,
   and a milestone's own state.
+- The figures of 合计 (`totalsOf`, `totals.ts`), the rows of 现在在做的 (`nowOf`, `now.ts`) and the counts on the project cards are
+  all counted off the columns of [the progress board](#the-progress-board), which the page works out once: 在做 is 进行中 and 等你
+  together, 在走 and 等你 its two parts, 阻塞 and 可开工 their columns. So a task that is blocked and has not begun is in no figure but
+  还不能开工 of its card, as on the board. 等核对的完成 are the tasks with a tick or a close that is claimed and not judged: by task,
+  since a record of one often claims both. 未处置的发现 is the ledger's count where there is one; the list it leads to is the
+  bundle's and may differ by the few of the last minutes, which the cell says.
+- What comes next (`nextText`) is, for a batch that goes on, one sentence for each of the eight phases (`AFTER`), for a task that
+  stands still until when, and else the next step as the page of the task has it. For how long a task is in its step is the time of
+  the event that began it, where that is among the last 500, and is left out where not. The figure of the budget is
+  as old as the last record merged, and the page says so.
+- An account whose quota cannot be read is told of among what is wrong when its sign-in ran out, its reading cannot be used or is
+  too old, one line for each account; not when nobody is signed in to it, nor while the Mac is silent, which is one alert already.
 - `todosOf(atlas, live)` (`todo.ts`, koine/0.4/A01/T03 D3) makes the one list of 待你决定 of the cards: `mine`, what the owner
   himself has to do, `lead`, what the project's session does without him, `later`, the questions that can wait. `owing` is how
   many are in `mine`, the one number of every page: beside the title, on 待你决定 in the sidebar and in a phone's bottom bar
@@ -4604,15 +4620,17 @@ channel's snapshot; nothing of it is written by hand or read from a text, a titl
   those of the main group are read; what a project in shadow mode tries is not shown.
 - A pull request belongs to a task in two cases only: the task waits for it (the `on` of its wait), or its
   branch in koine's repository carries the task's number in the fixed form and the ledger has that task. Any
-  other is listed on the project's card, not guessed; so it is for a project that is not switched.
+  other is listed on the project's page and on `/prs`, not guessed; so it is for a project that is not switched.
 - Two things are as old as the bundle: a record merged just now counts in 批 k/N, and in whether the next
   batch can open, only once the next bundle is in. Until then the row says 等数据更新.
 - A project that is not switched has no phases: its open decisions and its tasks in progress come from the
-  bundle, and its card says so. Without the channel, or with no ledger behind it, every project reads as the
+  bundle, and their rows say so. Without the channel, or with no ledger behind it, every project reads as the
   bundle has it, and 待你决定 says so.
-- After an interruption the last state read stays, with the time of the last answer. On a past day (`?asof=`) none of this is shown.
+- After an interruption the last state read stays, with the time of the last answer. On a past day (`?asof=`) only the figures and
+  the cards of that day are shown, from the bundle.
 
 Tests: `tests/site/board.test.ts` (each kind of card, each cell of a row, on `tests/fixtures/board/sample.ts`),
+`tests/site/totals.test.ts` (the figures, the rows and the board are one count, whatever event comes; the eight sentences),
 `tests/site/todo.test.ts` (the list, what is behind each thing, a session that begins to ask), `tests/site/board-alerts.test.ts` (each kind of alert, its end, and what is not known), `tests/ledger/board-plan.test.ts`
 (the plan read from the bundle equals the one the ledger's writer reads from the files), `e2e/board.spec.ts`
 (the page, with the answers of `/api/live` given by the case) and `deploy/tests/test_signals.py` (the two topics).
@@ -4737,7 +4755,8 @@ they are open).
 
 The page of a task whose project is switched (`/e/<task id>`) has two blocks in its header (koine/0.4/A01/T01):
 进度, how far its batch is and whom it waits for, and 下一步, what can be done next. `src/board/task.ts` works
-them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
+them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them. Above them stand, of every task that has begun, the
+session that works on it and its whole road from start to close (koine/0.4/A01/T03 D5, `src/views/task/LiveRoute.tsx`).
 
 | What | From |
 | --- | --- |
@@ -4748,6 +4767,11 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
 | each criterion's state: 生效, 待证, 驳回, 未勾 | the projection |
 | the step, its conditions, the agents and the full text | `shared/ledger/advance.ts` |
 
+- The road (`routeOf`, `route.ts`) has what is behind the task from its own records, where it is from the ledger and what is ahead from
+  the plan of the batches. A decision record in the middle of a batch does not end it, and a stop does. A stop no record tells of,
+  as with old tasks, says 没有读到 and is not told as done; a batch of the plan a closed task has no record of was joined to
+  another and says so; where no record wrote how many batches there are, the road ends with the one it is at and says that.
+  With a single record there is one batch. On a past day, and for a project that is not switched, it is as the bundle has it.
 - The state, the count of criteria, the matrix and the filters of the whole page are the projection's too
   (`live.ts`, `ledgerRows` of `model.ts`), so that the page says one thing. The status page's 下一步 item and
   the last node of 批次 are not shown then. An event of another task does not draw the page again.
@@ -4771,7 +4795,8 @@ them out as `taskBoard`, and `src/views/task/LiveTask.tsx` shows them.
   the page is as the bundle has it.
 
 Tests: `tests/site/task-board.test.ts` (on `tests/fixtures/board/task-sample.ts`, which has every phase, every
-state of a criterion and every step the ledger can give) and `e2e/task-live.spec.ts` (the page itself).
+state of a criterion and every step the ledger can give), `tests/site/route.test.ts` (the road) and `e2e/task-live.spec.ts`
+(the page itself).
 
 ### The open pull requests
 
@@ -4784,7 +4809,8 @@ state of a criterion and every step the ledger can give) and `e2e/task-live.spec
 | the task, whose name stands for the title | its branch or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview) |
 | 审查 | the phase and the round of the batch the task is at, in the projection, where the pull request is that batch's (below); beside it what a review on GitHub says |
 | 能否合并 | GitHub: no draft, every check passed, no changes asked for; and the projection: the review of its batch is over. Conflicts are not known, and the row says so |
-| 在等你 | the projection: a batch in `awaiting-owner`, an open decision that names the task or that it waits for |
+| 批与预算 | the batch 审查 speaks of; what of the task's budget is used, as on the board |
+| 在等谁 | the first that holds: the owner (a batch in `awaiting-owner`, an open decision that names the task or that it waits for, a stop or a pause, a session of it that asks in the app); its checks, while one runs or where one failed (CI); the agents of its review until they have answered; else what the task waits for, or its session |
 | 合并后生效 | the task's claims not judged yet, by record: the projection says which, `recent` with which record |
 
 - Nothing is read from a title, a text or a check's name. Without a task a row shows its branch, and says that

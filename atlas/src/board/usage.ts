@@ -189,7 +189,7 @@ export function nextOf(groups: readonly Group[], now: number): Next[] {
 
 /** `账号 1 · alpha、4 · delta`. */
 const namesOf = ([first, ...others]: readonly Line[]): string => [accountName(first), ...others.map(numberOf)].join('、');
-const numberOf = (l: Line): string => accountName(l).replace(/^账号\s/, '');
+const numberOf = (l: Line): string => accountName(l).replace(/^账号 /, '');
 
 /** Which Claude accounts have room left, from now for 7 days, part by part. */
 export interface Room { from: number; to: number; time: string; count: number; names: string; /** The numbers and the short names alone, for a narrow place. */ short: string }

@@ -1,7 +1,6 @@
 // Site formatting (src/lib/format.ts):
 // - relative times under as-of are measured from the as-of day, by calendar days, the way the task
-//   page measures (data-timeline-5: one event read "7 天前" on the overview and "今天" on the task page);
-// - the owner-decision body after its title never starts with stray punctuation (ux-desktop-11).
+//   page measures (data-timeline-5: one event read "7 天前" on the overview and "今天" on the task page).
 // And the version tallies of src/views/overview/versionAt.ts (data-timeline-3, data-registers-10).
 
 import { describe, expect, it } from 'vitest';
@@ -11,7 +10,6 @@ const site = (p: string) => new URL(`../../src/${p}`, import.meta.url).pathname;
 const format = () =>
   import(/* @vite-ignore */ site('lib/format.ts')) as Promise<{
     relativeAt(t: string | undefined, asOf?: string, now?: number): string;
-    questionTail(rest: string): string;
   }>;
 interface Counts { total: number; complete: number; inProgress: number; blocked: number; planned: number }
 interface TaskLike { work: Work; statusHistory: StatusChange[] }
@@ -32,13 +30,6 @@ describe('relative times', () => {
     const now = Date.parse('2026-11-12T12:00:00-08:00');
     expect(f.relativeAt('2026-11-05T10:00:00-08:00', undefined, now)).toBe('7 天前');
     expect(f.relativeAt('2026-11-12T09:00:00-08:00', undefined, now)).toBe('3 小时前');
-  });
-
-  it('owner-decision body without leading punctuation', async () => {
-    const f = await format();
-    expect(f.questionTail('；最迟在 `krepi/0.1/F04/T04`（队列第 74 位）开工之前决定')).toBe('最迟在 `krepi/0.1/F04/T04`（队列第 74 位）开工之前决定');
-    expect(f.questionTail('。触发条件见 [仓库内部布局](../../plans/krepi.md)')).toBe('触发条件见 [仓库内部布局](../../plans/krepi.md)');
-    expect(f.questionTail('（原 OD-06）：是否引入 Nix')).toBe('是否引入 Nix');
   });
 });
 

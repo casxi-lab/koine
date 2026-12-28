@@ -10,12 +10,12 @@ import { useDeferredValue, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { EntityId } from '@shared/model';
 import { noteOf } from '@/board/alerts';
-import { waitsFor } from '@/board/board';
 import type { PullLine } from '@/board/github';
 import { CRITERION_STATE, taskBoard, type BatchCriterion, type CriterionState, type NextCard, type NodeState, type PhaseNode, type Progress } from '@/board/task';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SourceMark } from '@/components/SourceMark';
+import { Waits } from '@/components/TaskLine';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -163,12 +163,7 @@ function ProgressBlock({ progress: p, note }: { progress: Progress; note?: strin
           <span className="tabular" data-cell="batch">{p.title}</span>
           {p.state && <span className="font-normal text-ink-2" data-cell="state"> · {p.state}</span>}
         </p>
-        {p.whom && (
-          <span data-cell="waits" data-you={p.whom.you ? '1' : undefined} title={waitsFor(p.whom.on ?? p.whom.waits)}
-            className={cn('max-w-full truncate text-[12px]', p.whom.you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}>
-            {waitsFor(p.whom.waits)}
-          </span>
-        )}
+        {p.whom && <Waits waits={p.whom.waits} on={p.whom.on} className="text-[12px]" />}
       </div>
       {p.nodes.length > 0 && (
         <div className="@container min-w-0">

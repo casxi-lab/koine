@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { notesOf, sessionsOf, timesOf, waitedText, type SessionsView as View, type Times } from '@/board/sessions';
 import { NEED, todoHref, todosOf, type Todo } from '@/board/todo';
 import { PageHeader, Section } from '@/components/Layout';
+import { Names } from '@/components/Names';
 import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -66,7 +67,7 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
     <div className="grid min-w-0 gap-6">
       {(notes.length > 0 || todos.some(t => t.sessions.length > 0)) && (
         <div className="grid gap-3">
-          {notes.length > 0 && <div className="grid gap-1.5" data-testid="sessions-notes">{notes.map(n => <Warning key={n}>{n}</Warning>)}</div>}
+          {notes.length > 0 && <div className="grid gap-1.5" data-testid="sessions-notes">{notes.map(n => <Warning key={n}><Names text={n} /></Warning>)}</div>}
           <Waiting todos={todos} times={times} part={blind} />
         </div>
       )}

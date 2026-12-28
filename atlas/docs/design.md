@@ -138,15 +138,15 @@ static hosting without SPA fallback):
 
 | Route | View |
 | --- | --- |
-| `/` | 总览: what is wrong now, the first three things that wait for the owner, of which one opens in its place, project cards (current version progress ring, a row per task in progress with its batch, phase, checks and whom it waits for, blocked, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open owner decisions, open findings count |
+| `/` | 总览: what is wrong now, the figures of 合计, the first three things that wait for the owner, of which one opens in its place, a row for each task in hand, project cards (current version progress ring, the counts of the board, blocked, next checkpoint, last change), all following the ledger without a reload; then R-stage strip, changes in the last 7 days, open findings per project, merged PRs ([below](#the-overview)) |
 | `/board` | 进度看板: a row per project in progress and five columns, 可开工, 进行中, 等你, 阻塞, 今日完成, the tasks under each other in a cell, each with what of its budget is used, its batch, phase, checks as small squares, whom it waits for and which session works on it; on a phone a block per project, 等你 first, with a label before each task, a project in which nothing waits for the owner or is blocked as one line. All of now, following the ledger without a reload |
 | `/decisions` | 待你决定: what the owner has to approve, to settle or to answer, by the ledger and by the sessions that ask in the app, the longest first, one open at a time with its choices, pull requests, basis and conditions, and a link to the session; what the projects' sessions do and what can wait as a line each. All of now; `#<number>` opens one. The number beside the title is the one in the sidebar and in a phone's bottom bar. The column 等你 of the board has the tasks of this list, so its own number is of tasks: a question that holds up two is one here and two there, a session without a task is here alone, and a task the owner has paused is there alone |
 | `/roadmap` | 版本路线图: project lanes, versions as nodes ranked by dependency (not schedule), pairing rows, cross-project edges by kind, frozen predecessors; click → version |
 | `/graph` | 依赖图: interactive milestone/task DAG for one or more versions (ELK layered), compound milestones, collapse/expand, focus (upstream/downstream), critical chain, queue + active-slot overlay, cross-project edges |
 | `/timeline` | 时间线: arbitrary period (presets, date range, commit range, brush over a daily activity histogram), event feed grouped by day/project/kind, burn-up per version, "what changed between A and B" summary. The feed of a period that goes up to now also lists what the live channel brings before the bundle has it (events of the ledger, pull requests, checks), marked 实时; every number is of the bundle alone |
 | `/sessions` | 会话与用量: what the sessions ask of the owner in the app, each a way to its place on 待你决定; how long the weekly quotas of the Claude and the Antigravity accounts last, on one time axis; the Claude sessions on the Mac as a table, those that wait for the owner first, each with its task, how far that is and a link to the app; the heavy-job slots and the memory. All of now, from the live channel ([below](#the-page-会话与用量)) |
-| `/tasks`, `/adrs`, `/findings`, `/decisions/list`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its review, whether it can be merged, what its merge makes effective, and 在等你 where the owner is to act; those of forks apart, by number and counts alone. The merged ones are the list below. `/decisions/list` (决定清单) has the decisions of the bundle; it is reached from 待你决定 and from the registers of a project |
-| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says how far it is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
+| `/tasks`, `/adrs`, `/findings`, `/decisions/list`, `/docs`, `/prs` | lists: filter, sort, group, virtualized. `/prs` begins with the open pull requests, following GitHub and the ledger without a reload: each with its checks (unfolding one by one), its batch and what of the budget is used, whom it waits for, its review, whether it can be merged and what its merge makes effective ([below](#the-open-pull-requests)); those of forks apart, by number and counts alone. The merged ones are the list below. `/decisions/list` (决定清单) has the decisions of the bundle; it is reached from 待你决定 and from the registers of a project |
+| `/e/<entity id>` | entity page for any entity (task, milestone, version, project, ADR, decision, finding, OD, record, doc, PR, stage, capability, scope item, sample); the project and version pages: below. The page of a task first says which session works on it, where on its road from start to close it is ([below](#the-page-of-a-task)), how far its batch is, whom it waits for and what comes next: 进度 beside 下一步 (one under the other on a phone), following the ledger without a reload; then 判据, 批次, 产出, 发现, 依赖, 状态史, 原文 |
 | `/quality` | 数据质量: diagnostics, unresolved references, records without metadata |
 
 Project page (`/e/<project>`), after the header: its tasks in progress, one row each as on the
@@ -186,8 +186,53 @@ are in the header.
   used up is not in it, and the page says so.
 - **On a phone** the first line is how many Claude accounts can be used now, then the next three things to come, then a block
   for each account, its lane behind 走势. The sessions are a block each, those that do not wait for the owner behind a line.
-- **An account** is its number with its short name, `账号 3 · north-2`, on this page, the board and 待你决定
-  (`accountName` in `src/board/sessions.ts`); without a short name its number alone.
+- **An account** is its number with its short name, `账号 3 · north-2`, on every page (`accountName` in
+  `src/board/sessions.ts`), in plain characters, so that it can be copied; without a short name its number alone. Where it
+  may break is the matter of `src/components/Names.tsx`, through which every sentence with an account goes: first before the
+  short name, then after the hyphens of one that does not fit in a line, and never between 账 and 号, before the dot or within
+  a word. The mark after a short name stays with it.
+
+### The overview
+
+(`/`, koine/0.4/A01/T03 D1, D2; where each figure is from is in the
+[README](../README.md#the-board-of-the-overview).) From top to bottom, on a desktop and on a phone:
+
+- **What is wrong**, only when something is, a line for each kind. With nothing wrong a few words beside the time of the
+  bundle, under 合计, say so and what cannot be seen.
+- **合计**, eight cells, each a link to what it counts but 等核对的完成, which has no page of its own: 当前版本完成, 总计完成,
+  在做与可开工, 在做 with how many go on and how many wait for the owner, 阻塞, 待你决定 with since when, 等核对的完成, 未处置的发现. One row from
+  1,360 px, else four in a row. On a phone a cell has its word, its number and what the number is made of; how it is counted
+  stands there from 768 px. All of it and the title of the first thing that waits for the owner are on a first screen of
+  390 × 844, above the bar.
+- **待你决定**, the first three, and one more beside one that is open.
+- **现在在做的**, a row for each task in hand, by project: the session, the task, the step of its batch of eight with for how
+  long, its pull requests, whom it waits for, and what comes next. One that waits for the owner is tinted, has the figure of a
+  person, and 去看 leads to its place on 待你决定. From 1,200 px a table, below it a block each; on a phone the owner's first
+  and the others behind one line. The projects with nothing in hand are one line.
+- **A card for each project**: its ring, its bar and the counts in the words of the board, what is held up and until when, the
+  next checkpoint, the last change. On a phone all from the checkpoint on is behind a button.
+
+A figure, the rows below it and the board are one count: `LiveOverview` subscribes to the channel once, works out the columns of
+the board once, and hands them to every part. What cannot be known is not there, and is never 0: without a ledger 在做与可开工,
+待你决定 and 等核对的完成 are left out, while it is read the numbers are grey bars, and where a source is read in part a word says
+so. On a past day the page has the figures and the cards of that day, and one line in the place of the rest, which is of now alone.
+
+### The page of a task
+
+(`/e/<task id>`, koine/0.4/A01/T03 D5; its rules are in the [README](../README.md#the-page-of-a-task).) In the header stand,
+under the dates, the session that works on the task in the words of the board, and its road: 开工, 批 1, 批 2, … and 关闭, each
+with its day and a link to its record once it is done, the phase where the task is, 还没到 for what is ahead. The states differ in
+the icon and in words, not by colour alone. Where no record tells of a stop it says 没有读到, and a line under the road says so
+where nobody wrote how many batches there are. Below are 进度 and 下一步; whom it waits for has the figure of a person where that is
+the owner, as everywhere. On a past day the road is that of the day, and the session is not there.
+
+### The open pull requests
+
+(`/prs`, koine/0.4/A01/T03 D6; the rules are in the [README](../README.md#the-open-pull-requests).) From 1,200 px a table: the
+checks, the pull request with its task, the batch and what of the budget is used, whom it waits for, the review, whether it can
+be merged, and what its merge makes effective; below that a block each. Under a row its checks unfold one by one. Whom it waits
+for is the owner, the checks, the review or the session, in words and with where that is known from. The owner's stand first and
+are tinted.
 
 Global:
 - ⌘K / Ctrl-K command palette: search all entities and documents (MiniSearch, CJK bigram tokenizer);

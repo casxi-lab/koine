@@ -1,5 +1,5 @@
-// The open pull requests as /prs shows them (koine/0.4/A01/T01 D5): the checks of each one by one, its review, whether it can
-// be merged, whether it waits for the owner, and what its merge makes effective. Pure functions of the bundle and the live
+// The open pull requests as /prs shows them (koine/0.4/A01/T01 D5, koine/0.4/A01/T03 D6): the checks of each one by one, its
+// review, whether it can be merged, whom it waits for, and what its merge makes effective. Pure functions of the bundle and the live
 // channel: the topic `github` gives the pull requests (./github.ts, which also says whose each is), the ledger the rest.
 // A pull request's title is not had, and a row has its task's name instead. What is not known is said to be so and never
 // reads as something that can be merged. Of a fork's there are its number and counts alone, and no task.
@@ -10,8 +10,10 @@ import { keyText, recordMerged } from '../../shared/ledger/next.ts';
 import type { Group, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { RECENT } from '../data/live.ts';
-import type { Source } from './board.ts';
+import { AGENTS, board, WAIT, whomNow, YOURS, type Row, type Source } from './board.ts';
+import { budgetOf, budgetText } from './budget.ts';
 import { ciOf, githubOf, matchPulls, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
+import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive } from './steps.ts';
 
 /** Some words, and where they are from: an event of the ledger, or GitHub; undefined for what neither says. */
@@ -31,11 +33,18 @@ export interface PullRow extends PullLine {
   /** Where the review of the task's batch is, and what a review on GitHub says. */
   review: Cell[];
   merge: Cell & { can: boolean };
-  /** What the owner is to do. */
-  you?: Cell;
+  /** The batch it is of, where its branch or the ledger says it. */
+  batch?: number;
+  /** What its task has used of its budget, as the progress board has it: `PR 2/≤3`. */
+  budget?: string;
+  /** Whom it waits for, in the words of the progress board; undefined: that is not known. */
+  whom?: Whom;
   /** What its merge makes effective, a line for each record; `note`: why there is none, or that it may be another's. undefined: a component's, which carries no record. */
   effects?: { note?: string; list: Cell[] };
 }
+
+/** The four a pull request can wait for: of those that hold the first, as they stand here. */
+export interface Whom extends Cell { who: 'you' | 'ci' | 'review' | 'session' }
 
 export interface ForkRow { label: string; href: string; repo: string; project: ProjectId; draft: boolean; ci: Ci }
 
@@ -57,6 +66,9 @@ interface Reading {
   /** The ledger's group; undefined: it is not read. */
   g: Group | undefined;
   naming: ReadonlyMap<string, string[]>;
+  /** The rows of the tasks in progress. */
+  rows: ReadonlyMap<EntityId, Row>;
+  prompts: ReturnType<typeof promptsOn>;
   /** The task each record is of, as the last events' claims say. */
   records: ReadonlyMap<string, EntityId>;
 }
@@ -73,7 +85,7 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
   if (!topic) return { rows: [], forks: [], moreForks: 0, missing };
   const g = live.projection?.groups.main;
   const tasks = g?.tasks ?? {};
-  const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(atlas, g) : new Map(), records: recordTasks(live) };
+  const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(atlas, g) : new Map(), rows: rowsOf(atlas, live), prompts: promptsOn(live), records: recordTasks(live) };
   // Every task of the ledger, not only those with a row on the overview: a start record's belongs to a task that has none yet.
   const matched = matchPulls(atlas, topic, tasks, new Set(Object.keys(tasks)));
   const lines = new Map<string, { line: PullLine; project: ProjectId; tasks: EntityId[] }>();
@@ -95,12 +107,13 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
       row: {
         ...line, repo: repoKey(atlas, p.repo), project: task?.split('/')[0] ?? project, ...(task === undefined ? {} : { task }),
         title: task === undefined ? p.branch ?? line.label : atlas.getAs(task, 'task')?.title ?? task,
-        runs: p.runs ?? [], more: p.more ?? 0, review: reviewOf(p, review), merge: mergeOf(p, line.ci, review.left), you: x && youOf(r, task!, x, review),
+        runs: p.runs ?? [], more: p.more ?? 0, review: reviewOf(p, review), merge: mergeOf(p, line.ci, review.left), whom: whomOf(r, line, task, x, review),
+        ...(review.batch === undefined ? {} : { batch: review.batch }), ...(x && !x.closed ? budgetIn(r, task!) : {}),
       },
     };
   });
   // The owner's first, then what is wrong, what can be merged, what has to wait, and the drafts.
-  const rank = ({ p, row: w }: Made) => (w.you ? 0 : w.draft ? 4 : w.ci.state === 'failed' || p.review === 'changes_requested' ? 1 : w.merge.can ? 2 : 3);
+  const rank = ({ p, row: w }: Made) => (w.whom?.who === 'you' ? 0 : w.draft ? 4 : w.ci.state === 'failed' || p.review === 'changes_requested' ? 1 : w.merge.can ? 2 : 3);
   made.sort((a, b) => rank(a) - rank(b) || inTurn(a.row.label, b.row.label));
   return {
     rows: made.map(m => ({ ...m.row, effects: effectsOf(r, made, m) })), moreForks: topic.moreForks ?? 0, ...unseenOf(live),
@@ -115,6 +128,7 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
 }
 
 const hrefOf = (p: { repo: string; number: number }): string => `https://github.com/${p.repo}/pull/${p.number}`;
+const rowsOf = (atlas: Atlas, live: BoardLive) => new Map([...board(atlas, live).projects.values()].flatMap(p => p.rows ?? []).map(row => [row.task, row]));
 /** By repository, then by number. */
 const inTurn = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
 
@@ -138,6 +152,11 @@ function begun({ atlas, live }: Reading, id: EntityId, x: TaskState): boolean {
 }
 const halted = (x: TaskState): boolean => x.stopped || x.paused;
 
+function budgetIn({ atlas, live }: Reading, id: EntityId): Pick<PullRow, 'budget'> {
+  const stage = stagesOf(atlas, live).find(s => s.next.tasks.has(id)), budget = stage && budgetOf(stage, id);
+  return budget ? { budget: budgetText(budget) } : {};
+}
+
 /** Whether it carries a record of the task: another project's in koine do; of a task of koine's own, whose code is there too, those on a branch `docs/…`. */
 const isRecord = ({ atlas }: Reading, p: TopicPull, id: EntityId): boolean => repoKey(atlas, p.repo) === KOINE && (!id.startsWith('koine/') || !!p.branch?.startsWith('docs/'));
 
@@ -156,8 +175,8 @@ const REVIEW: Readonly<Record<string, string>> = {
 const REVIEWED: readonly string[] = ['awaiting-owner', 'ready', 'recording'];
 const VERDICT = { approved: 'GitHub 上已批准', changes_requested: 'GitHub 上有人要求改动', mixed: 'GitHub 上有人要求过改动，后来有人批准' } as const;
 
-/** Where the review of a pull request is. `left`: why it holds the merge still, or that it is not known; undefined: it is over. `other`: the batch the task is at is not its. */
-interface Standing extends Cell { left?: Cell; other?: true }
+/** Where the review of a pull request is. `left`: why it holds the merge still, or that it is not known; undefined: it is over. `other`: the batch the task is at is not its. `batch`: which one is. */
+interface Standing extends Cell { left?: Cell; other?: true; batch?: number }
 
 /**
  * The ledger has the review of the batch the task is at, and nothing of whose pull request it is. That of the next batch may
@@ -172,8 +191,8 @@ function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskS
   if (id === undefined || !x) return { text: '没有对上任务，不知道', left: unknown };
   const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
   const batch = batchOn(p), record = isRecord(r, p, id);
-  if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开，台账里没有它的审查' : '已经过了，这里只看在途的一批'}`, from, left: unknown, other: true };
-  if (!begun(r, id, x)) return { text: '台账里没有它的审查', left: unknown };
+  if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开，台账里没有它的审查' : '已经过了，这里只看在途的一批'}`, from, left: unknown, other: true, batch };
+  if (!begun(r, id, x)) return { text: '台账里没有它的审查', left: unknown, ...(batch === undefined ? {} : { batch }) };
   if (batch === undefined && !record) {
     const recording = x.phase === 'recording';
     if (recording || others.some(o => isRecord(r, o, id) && batchOn(o) === x.batch)) return { text: `第 ${x.batch} 批${recording ? '已经在写记录' : '的 PR 是另一个'}，台账里没有它的审查`, from, left: unknown, other: true };
@@ -182,8 +201,8 @@ function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskS
   }
   const phase = x.phase === 'review' ? (x.round ? `第 ${x.round} 轮审查` : '审查中') : own(REVIEW, x.phase ?? '') ?? '审查不知道';
   const text = `第 ${x.batch} 批 · ${phase}${x.round && x.phase !== 'review' ? `（第 ${x.round} 轮）` : ''}`;
-  if (halted(x)) return { text: `${x.paused ? '已暂停' : '停下了'}：${text}`, from: at(x.seq), left: { text: '检查过了，任务停着', from: at(x.seq) } };
-  return { text, from, ...(REVIEWED.includes(x.phase ?? '') ? {} : { left: { text: '检查过了，这一批的审查还没过', from } }) };
+  if (halted(x)) return { text: `${x.paused ? '已暂停' : '停下了'}：${text}`, from: at(x.seq), left: { text: '检查过了，任务停着', from: at(x.seq) }, batch: x.batch! };
+  return { text, from, batch: x.batch!, ...(REVIEWED.includes(x.phase ?? '') ? {} : { left: { text: '检查过了，这一批的审查还没过', from } }) };
 }
 
 const reviewOf = (p: TopicPull, { text, from }: Standing): Cell[] =>
@@ -205,13 +224,43 @@ function mergeOf(p: TopicPull, ci: Ci, left: Cell | undefined): PullRow['merge']
   return { can: no === undefined, text: no ?? '可以合并', from: 'GitHub' };
 }
 
-function youOf(r: Reading, id: EntityId, x: TaskState, { other }: Standing): Cell | undefined {
-  if (x.closed) return undefined;
-  const last = (test: (e: LedgerEvent) => boolean) => at(lastEvent(r.live.recent, id, test)?.seq ?? x.seq);
-  if (x.phase === 'awaiting-owner' && !other && !halted(x) && begun(r, id, x)) return { text: '在等你批准', from: last(e => e.type === 'batch.phase') };
+/**
+ * Whom a pull request waits for: its task's owner, where the board says so, but for the approval of another batch than its
+ * own; then its checks, that failed or run; then the agents that review its batch, until they have answered; else whom the
+ * board names, or the session, which mends it and merges it.
+ */
+function whomOf(r: Reading, line: PullLine, id: EntityId | undefined, x: TaskState | undefined, standing: Standing): Whom | undefined {
+  if (!r.g) return undefined;
+  const now = id === undefined || !x || x.closed ? undefined : nowOf(r, id);
+  if (now?.you) {
+    const from = you(r, id!, x!, standing);
+    if (from) return { who: 'you', text: now.waits, ...from };
+  }
+  if (line.ci.state === 'failed' || line.ci.state === 'running') return { who: 'ci', text: 'CI', from: 'GitHub' };
+  if (!x) return undefined;
+  const waits = now?.waits ?? '会话', agents = Object.values(AGENTS).includes(waits);
+  if (agents && !standing.other) return { who: 'review', text: waits, ...(standing.from ? { from: standing.from } : {}) };
+  // What the task waits for is this very pull request, or its checks, which are over: that is the session's to go on with.
+  const mine = now?.you || agents || waits === WAIT.merge || x.wait?.reason === 'ci' || now?.on?.split('、').includes(line.label);
+  return { who: 'session', text: mine ? '会话' : waits };
+}
+
+/** Whom the board has its task wait for; one whose start is not merged yet has no row there, and is the owner's or nobody's. */
+function nowOf(r: Reading, id: EntityId): ReturnType<typeof whomNow> | undefined {
+  const row = r.rows.get(id), asked = r.naming.get(id);
+  if (row) return whomNow(row);
+  const waits = asked ? `你回答 ${asked.join('、')}` : r.prompts.get(id)?.whom;
+  return waits === undefined ? undefined : { you: true, waits };
+}
+
+/** The event by which the owner is waited for, none where a session asks in the app; undefined: for the approval of another batch alone. */
+function you(r: Reading, id: EntityId, x: TaskState, { other }: Standing): Pick<Cell, 'from'> | undefined {
+  const last = (...types: string[]) => ({ from: at(lastEvent(r.live.recent, id, e => types.includes(e.type))?.seq ?? x.seq) });
   const asked = r.naming.get(id);
-  if (asked) return { text: `在等你回答 ${asked.join('、')}`, from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
-  return x.wait?.reason === 'owner-decision' ? { text: '在等你决定', from: last(e => e.type === 'wait.set') } : undefined;
+  if (asked) return { from: at(Math.max(...asked.map(d => r.g!.decisions[d].seq))) };
+  if (halted(x) || YOURS.includes(x.wait?.reason ?? '')) return last('task.pause', 'task.stop', 'wait.set');
+  if (r.rows.get(id)?.you) return other ? undefined : last('batch.phase');
+  return {};
 }
 
 function forkCi(c: TopicFork['checks'], readable: boolean): Ci {

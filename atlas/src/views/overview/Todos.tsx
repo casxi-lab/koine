@@ -15,6 +15,7 @@ import { NEED, todoHref, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
+import { Names } from '@/components/Names';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { SourceMark } from '@/components/SourceMark';
@@ -140,7 +141,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
           </Part>
         )}
         {t.sessions.map(s => (
-          <Part key={s.key} name="session" title={`会话 ${s.name ?? s.title} · ${s.account}`}>
+          <Part key={s.key} name="session" title={<Names text={`会话 ${s.name ?? s.title} · ${s.account}`} />}>
             {s.waits !== t.why && <p>{s.waits}</p>}
             {s.asks ? <Questions asks={s.asks} /> : s.need === 'answer' && <p className="mt-1 text-ink-2">问的是什么没有读到，去 App 里看</p>}
           </Part>

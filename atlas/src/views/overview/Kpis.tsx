@@ -1,4 +1,4 @@
-// Headline figures of the overview (dataviz stat tiles: label, value in proportional figures,
+// Headline figures of the project and version pages (dataviz stat tiles: label, value in proportional figures,
 // optional note and meter). Each tile is a link into the list or view that holds the items.
 
 import { ArrowUpRight, type LucideIcon } from 'lucide-react';

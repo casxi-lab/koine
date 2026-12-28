@@ -1,14 +1,15 @@
-// The tasks in progress of a project's card, from the ledger as it is now (src/board/board.ts): what each is and the phase
-// it is in, then in small print its number, batch, pull requests with their checks, and whom it waits for. Below them the
-// open pull requests that belong to none of them. A project that is not switched has no rows: `children` stand there.
+// The tasks in progress on the pages of a project and a version, from the ledger as it is now (src/board/board.ts): what each
+// is and the phase it is in, then in small print its number, batch, pull requests with their checks, and whom it waits for.
+// Below them the open pull requests that belong to none of them. A project that is not switched has no rows: `children`
+// stand there.
 
 import { Fragment, useState, type ReactNode } from 'react';
 import { EntityLink } from '@/components/EntityLink';
 import { RichTitle } from '@/components/RichTitle';
+import { Waits } from '@/components/TaskLine';
 import { Button } from '@/components/ui/button';
-import { waitsFor, whomNow, type ProjectBoard, type Row } from '@/board/board';
+import { whomNow, type ProjectBoard, type Row } from '@/board/board';
 import type { PullLine } from '@/board/github';
-import { cn } from '@/lib/cn';
 import type { SlotTask } from './model';
 import { SlotList } from './SlotList';
 
@@ -41,13 +42,7 @@ function TaskRow({ row: r }: { row: Row }) {
         <span className="font-mono" data-cell="number">{r.number}</span>
         {r.batch !== undefined && <span className="tabular" data-cell="batch">批 {r.batch}{r.batches !== undefined && `/${r.batches}`}</span>}
         <span data-cell="ci">{r.pulls.length > 0 ? r.pulls.map((p, i) => <Fragment key={p.label}>{i > 0 && '，'}<Pull pull={p} /></Fragment>) : r.noPulls}</span>
-        <span
-          data-cell="waits"
-          title={waitsFor(on ?? waits)}
-          className={cn('max-w-full truncate', you ? 'rounded bg-ink-1 px-1.5 py-0.5 font-medium text-surface' : 'text-ink-2')}
-        >
-          {waitsFor(waits)}
-        </span>
+        <Waits waits={waits} on={on} />
       </div>
     </li>
   );
