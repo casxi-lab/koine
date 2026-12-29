@@ -5,9 +5,9 @@
 // What was read stays while a later reading fails, and `read` says how the last one ended: nothing here turns into 0. The browser is
 // given (src/views/usage/store.ts), so that the tests run without it.
 
-import { VERSION, type UsageReport } from '../../shared/usage/tally.ts';
+import { VERSIONS, type UsageReport } from '../../shared/usage/tally.ts';
 
-/** Seconds a request may take: a report of 60 days is over 1 MB, and the network of a phone may be slow. */
+/** Seconds a request may take: a report of 61 days is over 1 MB, and the network of a phone may be slow. */
 const TIMEOUT = 60;
 export const EVERY = 10 * 60_000;
 
@@ -70,7 +70,7 @@ export function createUsage(o: UsageOptions) {
       const value = (await res.json()) as { v?: unknown; error?: unknown };
       if (res.status === 404) return set({ read: value.error === NONE_YET ? 'empty' : 'absent' });
       if (res.status !== 200 || typeof value.v !== 'number') return set({ read: 'failed' });
-      const tag = res.headers.get('etag'), read = value.v === VERSION ? 'ok' : 'newer';
+      const tag = res.headers.get('etag'), read = VERSIONS.includes(value.v) ? 'ok' : 'newer';
       last = tag === null ? undefined : { tag, read };
       set({ read, ...(read === 'ok' ? { report: value as unknown as UsageReport, at: o.now() } : {}) });
     } catch {

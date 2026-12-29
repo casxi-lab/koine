@@ -1,6 +1,7 @@
-"""PUT /api/usage/report and GET /api/usage (koine/0.4/A03/T03 D1, the server's side): exactly the 43 fields and nothing else,
-each value within its bounds, no value of a refused report in the answer or in the log, how much is unpacked of a body, and
-the one report that is kept. All data is invented. Nothing sleeps, but one case that waits for a thread."""
+"""PUT /api/usage/report and GET /api/usage (koine/0.4/A03/T03 D1 and T04 D3, the server's side): exactly the 43 fields of version 1
+or the 69 of version 2 and nothing else, each value within its bounds, no value of a refused report in the answer or in the log, how
+much is unpacked of a body, and the one report that is kept, of either version. All data is invented. Nothing sleeps, but one
+case that waits for a thread."""
 
 import copy
 import errno
@@ -19,16 +20,27 @@ from .helpers import ROOT, TOKEN, memory
 from .test_server import USER
 from .test_sessions_server import LEFT_OUT, SAMPLES, SECRET, TIMES, Clock, Served, encoded
 
-# The frozen list (koine's progress/data/koine-0.4/a03-t03-upload-fields.tsv), written out once more: a field added on one
-# side only fails here or in test_usage_tally.py.
-FIELDS = {(part, field) for part, fields in {
-    "report": "v at from upTo readAt ledgerAt accounts sessions tasks projects others models antigravity",
-    "account": "name perPercent",
-    "session": "account project task work stage listed first last context requests tokens cost models hours steps",
-    "task": "task first started batched active",
-    "project": "project firstTask active",
-    "others": "sessions cost",
-    "model": "model price requests"}.items() for field in fields.split()}
+# The frozen lists (koine's progress/data/koine-0.4/a03-t03-upload-fields.tsv, and a03-t04-upload-fields.tsv with what version 2 has
+# besides), written out once more: a field added on one side only fails here or in test_usage_tally.py.
+def _fields(**parts):
+    return {(part.replace("_", "."), field) for part, fields in parts.items() for field in fields.split()}
+
+
+OF_SESSION = "account project task work stage listed first last context requests tokens cost models hours steps"
+FIELDS = {1: _fields(
+    report="v at from upTo readAt ledgerAt accounts sessions tasks projects others models antigravity",
+    account="name perPercent",
+    session=OF_SESSION,
+    task="task first started batched active",
+    project="project firstTask active",
+    others="sessions cost",
+    model="model price requests")}
+FIELDS[2] = FIELDS[1] | _fields(
+    antigravity="accounts sessions others models",
+    antigravity_account="name perPercent",
+    antigravity_session=OF_SESSION,
+    antigravity_others="sessions cost",
+    antigravity_model="model price requests")
 AT = "2026-12-25T12:00:00Z"
 FIRST, LAST = "2026-12-23T09:10:11Z", "2026-12-25T11:00:00Z"
 TASK = "koine/0.4/A03/T03"
@@ -51,9 +63,29 @@ REPORT = {
                {"model": "claude-haiku-4-5-20251001", "price": "official", "requests": 1},
                {"model": "other", "price": "none", "requests": 2}],
     "antigravity": 5000}
-# Where REPORT has an object of each part.
+REVIEW = {
+    "account": "Antigravity 1", "project": "koine", "task": TASK, "work": "review", "stage": None, "listed": True, "first": FIRST,
+    "last": LAST, "context": 90_000, "requests": [12, 1], "tokens": [[1000, 200, 30_000], [1, 2, 3]],
+    "cost": [[30, 30, 45], [0, 0, 0]], "models": [["gemini-4-neon", 100, 0], ["claude-opus-5-5-high", 5, 0]],
+    "hours": [[1, 0, 90, 0, 150, 2], [1, 1, 5, 0, 10, 0], [51, 0, 10, 0, 40, 0]],
+    "steps": [[0, "before", 0, 10, 0, 40, 0], [1, "review", 0, 90, 0, 150, 2], [1, "review", 1, 5, 0, 10, 0]]}
+THERE = {
+    "accounts": [{"name": "Antigravity 1", "perPercent": [12.5, None]}, {"name": "Antigravity 2", "perPercent": [None, None]}],
+    "sessions": [REVIEW, {**REVIEW, "account": "Antigravity 2", "project": "krino", "task": None, "work": "main", "stage": "0.1",
+                          "listed": False, "steps": None}],
+    "others": {"sessions": 1, "cost": 99},
+    "models": [{"model": "gemini-4-neon", "price": "official", "requests": 20},
+               {"model": "claude-opus-5-5-high", "price": "official", "requests": 1}, {"model": "other", "price": "none", "requests": 3}]}
+ALONE = "krino/0.1/H01/T01"  # a task that has no session of its own
+REPORTS = {1: REPORT, 2: {
+    **REPORT, "v": 2, "antigravity": THERE,
+    "tasks": [*REPORT["tasks"], {"task": ALONE, "first": None, "started": None, "batched": False, "active": 0}],
+    "projects": [*REPORT["projects"], {"project": "krino", "firstTask": None, "active": 0}]}}
+# Where the reports have an object of each part.
 PLACES = {"report": (), "account": ("accounts", 0), "session": ("sessions", 0), "task": ("tasks", 0),
-          "project": ("projects", 0), "others": ("others",), "model": ("models", 0)}
+          "project": ("projects", 0), "others": ("others",), "model": ("models", 0), "antigravity": ("antigravity",),
+          **{f"antigravity.{part}": ("antigravity", *at) for part, at in {
+              "account": ("accounts", 0), "session": ("sessions", 0), "others": ("others",), "model": ("models", 0)}.items()}}
 
 
 def changed(part, field, value, report=REPORT):
@@ -83,64 +115,116 @@ def whole(least, most):
 
 
 LARGE = 10**15
-KINDS = (None, [], {}, [[1, 2, 3, 4]], [[1, 2, 3, 4]] * 3, [[1, 2, 3, 4], [1, 2, 3]], [[1, 2, 3, 4], [1, 2, 3, 4, 5]],
-         [[1, 2, 3, 4], 7], *([[1, 2, 3, 4], [1, 2, odd, 4]] for odd in (*whole(0, LARGE), None)))
+VERSIONS = (1, 2)
+
+
+def kinds(count):
+    """What is no list of the tokens or costs of the main session and its agents, by `count` kinds."""
+    row = [*range(1, count + 1)]
+    return (None, [], {}, [row], [row] * 3, [row, row[1:]], [row, [*row, 5]], [row, 7],
+            *([row, [1, odd, *row[2:]]] for odd in (*whole(0, LARGE), None)))
+
+
+def rows(one, order, *odd):
+    """What is no list of rows as `one`, of which none is there twice by its first `order` values."""
+    return (None, {}, [one[:-1]], [[*one, 0]], [one, one], *([[*one[:n], value, *one[n + 1:]]] for n, value in odd))
+
+
 HOUR, STEP = SESSION["hours"][0], SESSION["steps"][1]
+ITS_HOUR, ITS_STEP = REVIEW["hours"][0], REVIEW["steps"][1]
 TASKS = ("", "koine/0.4", "koine/0.4/A03", "koine/0.4/a03/T03", "koine/0.4/A3/T03", "koine/0.4/A003/T03", "koine/0.4/A03/T03 ",
          "koine/123.4/A03/T03", "koine/0.123/A03/T03", "koine/0.４/A03/T03", f"{SECRET}/0.4/A03/T03", f"{TASK}\n", 7)
-# For every field, values it may not have.
-WRONG = {
-    ("report", "v"): (0, 2, "1", True, 1.0, None),
-    ("report", "at"): TIMES,
-    ("report", "from"): (*TIMES, "2026-12-23T00:00:00Z", "2026-12-23T08:00:01Z", "2026-12-23T09:00:00Z"),
-    ("report", "upTo"): TIMES[1:],
-    ("report", "readAt"): TIMES[1:],
-    ("report", "ledgerAt"): TIMES[1:],
-    ("report", "accounts"): ({}, None, many(REPORT["accounts"][0], 10), ["账号 1"]),
-    ("report", "sessions"): ({}, None, many(SESSION, 5001), [[]]),
-    ("report", "tasks"): ({}, None, many(REPORT["tasks"][0], 2001), [TASK], many(REPORT["tasks"][0], 2)),
-    ("report", "projects"): ({}, None, many(REPORT["projects"][0], 33), ["koine"], many(REPORT["projects"][0], 2)),
-    ("report", "others"): (None, [], 0),
-    ("report", "models"): ({}, None, many(REPORT["models"][0], 33), ["other"], many(REPORT["models"][0], 2)),
-    ("report", "antigravity"): whole(0, LARGE),
-    ("account", "name"): ("账号 0", "账号 10", "账号1", SECRET, f".claude-{SECRET}", None),
-    ("account", "perPercent"): (-1, 100_000.01, 1.234, "65", True, [65]),
-    ("session", "account"): (SECRET, f"{SECRET}@example.org", None, "账号 3"),
-    ("session", "project"): (SECRET, "Koine", "", None, 1, "krepi"),
-    ("session", "task"): (*TASKS, "krepi/0.1/A03/T03", "koine/0.4/A03/T04"),
-    ("session", "work"): ("lead", "", None, SECRET),
-    ("session", "stage"): ("0", "0.", "0.4.1", "123.4", "0.123", "0.4 ", "０.4", 0.4, SECRET),
-    ("session", "listed"): (0, None, "no"),
-    ("session", "first"): TIMES,
-    ("session", "last"): TIMES,
-    ("session", "context"): (*whole(0, 10**9), None),
-    ("session", "requests"): (None, 3, [], [1], [1, 2, 3], *([1, odd] for odd in (*whole(0, 10**9), None))),
-    ("session", "tokens"): KINDS,
-    ("session", "cost"): KINDS,
-    ("session", "models"): (None, {}, ["other"], [["other", 1]], [["other", 1, 2, 3]], many(["other", 1, 2], 33),
-                            [["claude-opus-5-5", 1, 2]], [["other", 1, -1]], [["other", 1.5, 1]], [[SECRET, 1, 2]]),
-    ("session", "hours"): (None, {}, [HOUR[:4]], [[*HOUR, 0]], [HOUR, HOUR], [[3, 1, 1, 1, 1], [2, 1, 1, 1, 1]],
-                           [[-1, 1, 1, 1, 1]], [[1465, 1, 1, 1, 1]], [[0, 1, 1, 1, LARGE + 1]], [["0", 1, 1, 1, 1]],
-                           [[n, 0, 0, 0, 0] for n in range(1466)]),
-    ("session", "steps"): ({}, [STEP[:5]], [[*STEP, 0]], [STEP, STEP], [[100, "review", 0, 0, 0, 0]], [[0, "review", 0, 0, 0, 0]],
-                           [[1, "before", 0, 0, 0, 0]], [[1, "open", 0, 0, 0, 0]], [[1, SECRET, 0, 0, 0, 0]],
-                           [[1, "review", 0, 0, 0, None]], [[n % 64 + 1, U.PHASES[n % 8], 0, 0, 0, 0] for n in range(513)]),
-    ("task", "task"): (*TASKS, None),
-    ("task", "first"): TIMES,
-    ("task", "started"): TIMES[1:],
-    ("task", "batched"): (0, 1, "yes"),
-    ("task", "active"): (*whole(0, 87_900), None),
-    ("project", "project"): (SECRET, "Koine", None),
-    ("project", "firstTask"): TIMES[1:],
-    ("project", "active"): (*whole(0, 87_900), None),
-    ("others", "sessions"): (*whole(0, 100_000), None),
-    ("others", "cost"): (*whole(0, 10**12), None),
-    ("model", "model"): ("", None, 7, "gpt-5", "Other", "claude-opus", "claude-opus-5-6 ", "Claude-opus-5-6", "claude-opus-5-6-7",
-                         "claude-someone-example-org", "claude-me-example-5", f"claude-{SECRET}-5", "claude-opus-5-6[1m]",
-                         "claude-opus-5-6-2025100", "claude-opus-５", "claude-opus-5-6\n", "<synthetic>"),
-    ("model", "price"): ("like", "", None),
-    ("model", "requests"): (*whole(0, 10**9), None),
-}
+NOT_CLAUDE = ("", None, 7, "gpt-5", "Other", "claude-opus", "claude-opus-5-6 ", "Claude-opus-5-6", "claude-opus-5-6-7",
+              "claude-someone-example-org", "claude-me-example-5", f"claude-{SECRET}-5", "claude-opus-5-6[1m]",
+              "claude-opus-5-6-2025100", "claude-opus-５", "claude-opus-5-6\n", "<synthetic>")
+PER_PERCENT = (-1, 100_000.01, 1.234, "65", True, [65])
+
+
+def of_session(more, least, hour, step):
+    """For the fields of a session of either kind, values they may not have; `least`: the first hour that is too late."""
+    return {
+        "account": (SECRET, f"{SECRET}@example.org", None, "账号 3", "Antigravity 3", *more),
+        "project": (SECRET, "Koine", "", None, 1, "krepi"),
+        "task": (*TASKS, "krepi/0.1/A03/T03", "koine/0.4/A03/T04"),
+        "stage": ("0", "0.", "0.4.1", "123.4", "0.123", "0.4 ", "０.4", 0.4, SECRET),
+        "listed": (0, None, "no"),
+        "first": TIMES,
+        "last": TIMES,
+        "context": (*whole(0, 10**9), None),
+        "requests": (None, 3, [], [1], [1, 2, 3], *([1, odd] for odd in (*whole(0, 10**9), None))),
+        "models": (None, {}, ["other"], [["other", 1]], [["other", 1, 2, 3]], many(["other", 1, 2], 33),
+                   [["claude-opus-5-1", 1, 2]], [["other", 1, -1]], [["other", 1.5, 1]], [[SECRET, 1, 2]]),
+        "hours": (*rows(hour, 1, (0, -1), (0, least), (0, "0"), (-1, LARGE + 1), (-2, -1)), [[2, *hour[1:]], [1, *hour[1:]]],
+                  [[n, *hour[1:]] for n in range(least + 1)]),
+        "steps": (*rows(step, 2, (0, 100), (0, 0), (1, "before"), (1, "open"), (1, SECRET), (-1, None))[1:],
+                  [[n % 64 + 1, U.PHASES[n % 8], *step[2:]] for n in range(513)])}
+
+
+def wrong(version):
+    """For every field, values it may not have in that version."""
+    late, minutes = {1: (1465, 87_900), 2: (1489, 89_340)}[version]
+    found = {
+        ("report", "v"): (0, 3, "1", True, 1.0, None),
+        ("report", "at"): TIMES,
+        ("report", "from"): (*TIMES, "2026-12-23T00:00:00Z", "2026-12-23T08:00:01Z", "2026-12-23T09:00:00Z"),
+        ("report", "upTo"): TIMES[1:],
+        ("report", "readAt"): TIMES[1:],
+        ("report", "ledgerAt"): TIMES[1:],
+        ("report", "accounts"): ({}, None, many(REPORT["accounts"][0], 10), ["账号 1"]),
+        ("report", "sessions"): ({}, None, many(SESSION, 5001), [[]]),
+        ("report", "tasks"): ({}, None, many(REPORT["tasks"][0], 2001), [TASK], many(REPORT["tasks"][0], 2)),
+        ("report", "projects"): ({}, None, many(REPORT["projects"][0], 33), ["koine"], many(REPORT["projects"][0], 2)),
+        ("report", "others"): (None, [], 0),
+        ("report", "models"): ({}, None, many(REPORT["models"][0], 33), ["other"], many(REPORT["models"][0], 2)),
+        ("report", "antigravity"): (*whole(0, LARGE), THERE) if version == 1 else (0, 5000, "", [], [THERE], True, SECRET),
+        ("account", "name"): ("账号 0", "账号 10", "账号1", "Antigravity 1", SECRET, f".claude-{SECRET}", None),
+        ("account", "perPercent"): PER_PERCENT,
+        ("session", "work"): ("lead", "review", "other", "", None, SECRET),
+        ("session", "tokens"): kinds(4),
+        ("session", "cost"): kinds(4),
+        **{("session", field): values for field, values in of_session(("Antigravity 1",), late, HOUR, STEP).items()},
+        ("task", "task"): (*TASKS, None),
+        ("task", "first"): TIMES if version == 1 else TIMES[1:],
+        ("task", "started"): TIMES[1:],
+        ("task", "batched"): (0, 1, "yes"),
+        ("task", "active"): (*whole(0, minutes), None),
+        ("project", "project"): (SECRET, "Koine", None),
+        ("project", "firstTask"): TIMES[1:],
+        ("project", "active"): (*whole(0, minutes), None),
+        ("others", "sessions"): (*whole(0, 100_000), None),
+        ("others", "cost"): (*whole(0, 10**12), None),
+        ("model", "model"): (*NOT_CLAUDE, "gemini-4-neon"),
+        ("model", "price"): ("like", "", None),
+        ("model", "requests"): (*whole(0, 10**9), None)}
+    if version == 1:
+        return found
+    its = {
+        ("", "accounts"): ({}, None, many(THERE["accounts"][0], 5), ["Antigravity 1"]),
+        ("", "sessions"): ({}, None, many(REVIEW, 5001), [[]], [SESSION]),
+        ("", "others"): (None, [], 0),
+        ("", "models"): ({}, None, many(THERE["models"][0], 33), ["other"], many(THERE["models"][0], 2)),
+        ("account", "name"): ("Antigravity 0", "Antigravity 5", "Antigravity1", "antigravity 1", "账号 1", SECRET,
+                              f"antigravity/{SECRET}@example.org", None),
+        ("account", "perPercent"): (None, 1, {}, [], [1], [1, 2, 3], *([None, odd] for odd in PER_PERCENT), [-1, None]),
+        ("session", "work"): ("proof", "research", "", None, SECRET),
+        ("session", "tokens"): kinds(3),
+        ("session", "cost"): kinds(3),
+        **{("session", field): values for field, values in of_session(("账号 1",), late, ITS_HOUR, ITS_STEP).items()},
+        ("others", "sessions"): (*whole(0, 100_000), None),
+        ("others", "cost"): (*whole(0, 10**12), None),
+        ("model", "model"): (*NOT_CLAUDE, "gemini", "gemini-", "gemini-4-", "Gemini-4-neon", "gemini-4-Neon", "gemini-400", "gemini-4.125",
+                             "gemini-4-neon ", "gemini-4-neon\n", "gemini-４", "gemini-1-2-3-4-5-6-7", f"gemini-4-{SECRET}",
+                             "gemini-4-someone@example.org", "gemini4-neon"),
+        ("model", "price"): ("library", "", None),
+        ("model", "requests"): (*whole(0, 10**9), None)}
+    group = {
+        "hours": ([[1, 2, 1, 1, 1, 1]], [[1, -1, 1, 1, 1, 1]], [[1, True, 1, 1, 1, 1]], [[1, None, 1, 1, 1, 1]], [[1, "gemini", 1, 1, 1, 1]],
+                  [[1, 1, 1, 1, 1, 1], [1, 0, 1, 1, 1, 1]], [[1, 0, 1, 1, 1, 1], [1, 0, 1, 1, 1, 1]], [HOUR]),
+        "steps": ([[1, "review", 2, 0, 0, 0, 0]], [[1, "review", False, 0, 0, 0, 0]], [[1, "review", "3p", 0, 0, 0, 0]],
+                  [[1, "review", 1, 0, 0, 0, 0], [1, "review", 1, 0, 0, 0, 0]], [STEP])}
+    for field, values in group.items():
+        its["session", field] += values
+    return {**found, **{(f"antigravity.{part}" if part else "antigravity", field): values for (part, field), values in its.items()}}
 
 
 class Form(unittest.TestCase):
@@ -151,48 +235,85 @@ class Form(unittest.TestCase):
         self.assertNotIn(SECRET, str(caught.exception))
         return str(caught.exception)
 
-    def test_the_43_fields_and_no_other(self):
-        self.assertEqual(len(FIELDS), 43)
-        self.assertEqual({part: set(fields) for part, fields in U.PARTS.items()},
-                         {part: {f for p, f in FIELDS if p == part} for part in PLACES})
+    def test_the_43_fields_or_the_69_and_no_other(self):
+        self.assertEqual((U.VERSIONS, U.VERSION, {v: len(fields) for v, fields in FIELDS.items()}), (VERSIONS, 2, {1: 43, 2: 69}))
+        for version in VERSIONS:
+            self.assertEqual({part: set(fields) for part, fields in U.PARTS[version].items()},
+                             {part: {f for p, f in FIELDS[version] if p == part} for part, _ in FIELDS[version]})
 
     def test_what_is_taken(self):
-        self.assertEqual(U.parse(encoded(REPORT)), REPORT)
-        empty = {**REPORT, "accounts": [], "sessions": [], "tasks": [], "projects": [], "models": [], "upTo": None,
-                 "readAt": None, "ledgerAt": None, "antigravity": None, "others": {"sessions": 0, "cost": 0}}
-        self.assertEqual(U.parse(encoded(empty)), empty)
+        for version, report in REPORTS.items():
+            self.assertEqual(U.parse(encoded(report)), report)
+            empty = {**report, "accounts": [], "sessions": [], "tasks": [], "projects": [], "models": [], "upTo": None,
+                     "readAt": None, "ledgerAt": None, "antigravity": None, "others": {"sessions": 0, "cost": 0}}
+            self.assertEqual(U.parse(encoded(empty)), empty)
+            hours, minutes = {1: (1465, 87_900), 2: (1489, 89_340)}[version]
+            for part, field, value in (
+                    ("report", "from", "2027-05-01T07:00:00Z"), ("account", "perPercent", 100_000),
+                    ("account", "perPercent", 0), ("session", "steps", None), ("session", "steps", []), ("session", "hours", []),
+                    ("session", "hours", [[n, 0, 0, 0, 0] for n in range(hours)]), ("session", "context", 10**9),
+                    ("session", "steps", [[n // 8 + 1, U.PHASES[n % 8], 0, 0, 0, LARGE] for n in range(512)]),
+                    ("session", "stage", "12.34"), ("task", "active", minutes), ("task", "batched", None), ("task", "started", None),
+                    ("others", "cost", 10**12), *(("model", "price", price) for price in ("official", "library", "none"))):
+                with self.subTest(version=version, part=part, field=field):
+                    U.parse(encoded(changed(part, field, value, report)))
+            for name in ("claude-opus-5", "claude-fable-5-2", "claude-haiku-4-5-20251001", "claude-opus-5-6-fast", "other"):
+                with self.subTest(version=version, name=name):
+                    U.parse(encoded({**empty, "models": [{"model": name, "price": "library", "requests": 1}]}))
+        U.parse(encoded({**REPORT, "antigravity": LARGE}))
+
+    def test_what_is_taken_of_antigravity(self):
+        report = REPORTS[2]
         for part, field, value in (
-                ("report", "from", "2027-05-01T07:00:00Z"), ("report", "antigravity", LARGE), ("account", "perPercent", 100_000),
-                ("account", "perPercent", 0), ("session", "steps", None), ("session", "steps", []), ("session", "hours", []),
-                ("session", "hours", [[n, 0, 0, 0, 0] for n in range(1465)]), ("session", "context", 10**9),
-                ("session", "steps", [[n // 8 + 1, U.PHASES[n % 8], 0, 0, 0, LARGE] for n in range(512)]),
-                ("session", "stage", "12.34"), ("task", "active", 87_900), ("task", "batched", None), ("task", "started", None),
-                ("others", "cost", 10**12), *(("model", "price", price) for price in ("official", "library", "none"))):
+                ("", "accounts", [{"name": f"Antigravity {n}", "perPercent": [0, 100_000]} for n in range(1, 5)]),
+                ("account", "perPercent", [None, 0.01]), ("session", "steps", None), ("session", "steps", []), ("session", "hours", []),
+                ("session", "hours", [[n // 2, n % 2, 0, 0, 0, LARGE] for n in range(2978)]), ("session", "context", 10**9),
+                ("session", "steps", [[n // 16 + 1, U.PHASES[n // 2 % 8], n % 2, 0, 0, 0, LARGE] for n in range(512)]),
+                ("session", "stage", "12.34"), *(("session", "work", work) for work in ("main", "review", "other")),
+                ("others", "sessions", 100_000), ("others", "cost", 10**12), ("model", "price", "none")):
             with self.subTest(part=part, field=field):
-                U.parse(encoded(changed(part, field, value)))
-        for name in ("claude-opus-5", "claude-fable-5-2", "claude-haiku-4-5-20251001", "claude-opus-5-6-fast", "other"):
+                U.parse(encoded(changed(f"antigravity.{part}" if part else "antigravity", field, value, report)))
+        for name in ("gemini-4-neon", "gemini-4-neon-control", "gemini-4-carbon-high", "gemini-3.5-pro-tiered-low",
+                     "gemini-12-flash-orchestrator", "gemini-4-hydrogen-xhigh", "claude-opus-5-5-medium", "claude-sonnet-5-5-20260901", "other"):
             with self.subTest(name):
-                U.parse(encoded({**empty, "models": [{"model": name, "price": "library", "requests": 1}]}))
+                models = [{"model": name, "price": "none", "requests": 1}]
+                U.parse(encoded({**report, "antigravity": {**THERE, "sessions": [], "models": models}}))
 
     def test_one_key_more_or_one_fewer_in_any_object(self):
-        for part, field in sorted(FIELDS):
-            with self.subTest(part=part, without=field):
-                self.assertEqual(self.refusal(changed(part, field, LEFT_OUT)), f"{path_of(part)} lacks {field}")
-        for part in PLACES:
-            for more in (f"cwd{SECRET}", "title", "id", "short"):
-                with self.subTest(part=part, more=more):
-                    self.assertEqual(self.refusal(changed(part, more, SECRET)),
-                                     f"{path_of(part)} has a key that is not in the list of fields")
+        for version, report in REPORTS.items():
+            for part, field in sorted(FIELDS[version]):
+                with self.subTest(version=version, part=part, without=field):
+                    self.assertEqual(self.refusal(changed(part, field, LEFT_OUT, report)), f"{path_of(part)} lacks {field}")
+            for part in {part for part, _ in FIELDS[version]}:
+                for more in (f"cwd{SECRET}", "title", "id", "short", "email"):
+                    with self.subTest(version=version, part=part, more=more):
+                        self.assertEqual(self.refusal(changed(part, more, SECRET, report)),
+                                         f"{path_of(part)} has a key that is not in the list of fields")
 
     def test_a_value_out_of_its_bounds(self):
-        self.assertEqual(set(WRONG), FIELDS)
-        for (part, field), values in WRONG.items():
-            for value in values:
-                with self.subTest(part=part, field=field, value=repr(value)[:60]):
-                    self.assertTrue(self.refusal(changed(part, field, value)).startswith((
-                        f"{path_of(part)}.{field}", *(  # said of the session that names it, when it is a name
-                            {"account": ["report.sessions[0].account"], "task": ["report.sessions[0].task"],
-                             "project": ["report.sessions[0].project"]}.get(part, []) if field in ("name", part) else []))))
+        for version, report in REPORTS.items():
+            self.assertEqual(set(wrong(version)), FIELDS[version])
+            for (part, field), values in wrong(version).items():
+                for value in values:
+                    with self.subTest(version=version, part=part, field=field, value=repr(value)[:60]):
+                        self.assertTrue(self.refusal(changed(part, field, value, report)).startswith(f"{path_of(part)}.{field}"))
+
+    def test_what_is_of_the_other_version(self):
+        """Neither takes what the other alone has, whichever number is written on it."""
+        for v, body, said in (
+                (2, REPORT, "report.antigravity is not an object"),
+                (1, REPORTS[2], "report.tasks[1].first is not a time like 2026-01-31T23:59:59Z"),
+                (1, {**REPORT, "antigravity": THERE}, f"report.antigravity is not an integer from 0 to {LARGE}"),
+                (1, changed("session", "hours", REVIEW["hours"]), "report.sessions[0].hours[0] is not a list of 5"),
+                (1, changed("session", "steps", REVIEW["steps"]), "report.sessions[0].steps[0] is not a list of 6"),
+                (1, changed("session", "tokens", REVIEW["tokens"]), "report.sessions[0].tokens[0] is not a list of 4"),
+                (1, changed("session", "work", "review"), "report.sessions[0].work is not one of main, proof, research"),
+                (1, changed("session", "account", "Antigravity 1"), "report.sessions[0].account is not an account's short name"),
+                (1, changed("task", "active", 87_901), "report.tasks[0].active is not an integer from 0 to 87900"),
+                (1, changed("session", "hours", [[1465, 0, 0, 0, 0]]), "report.sessions[0].hours[0][0] is not an integer from 0 to 1464"),
+                (3, REPORTS[2], "report.v is not one of 1, 2")):
+            with self.subTest(v=v, said=said):
+                self.assertEqual(self.refusal({**body, "v": v}), said)
 
     def test_what_one_part_says_of_another(self):
         for part, field, value, said in (
@@ -207,8 +328,26 @@ class Form(unittest.TestCase):
                 ("session", "project", "kalyx", "report.sessions[0].task is of another project"),
                 ("session", "task", None, "report.sessions[0].steps is there without a task, or without the ledger"),
                 ("report", "ledgerAt", None, "report.sessions[0].steps is there without a task, or without the ledger")):
+            for version, report in REPORTS.items():
+                with self.subTest(version=version, said=said):
+                    self.assertEqual(self.refusal(changed(part, field, value, report)), said)
+        bare = {**REPORTS[2], "sessions": []}
+        for part, field, value, said in (
+                ("", "accounts", many(THERE["accounts"][0], 2), "accounts has an account twice"),
+                ("", "models", many(THERE["models"][0], 2), "models has a model twice"),
+                ("", "accounts", THERE["accounts"][1:], "sessions[0].account is not among the accounts"),
+                ("", "models", THERE["models"][:1], "sessions[0].models[1] is not among the models"),
+                ("session", "project", "kalyx", "sessions[0].task is of another project"),
+                ("session", "task", "koine/0.4/A03/T04", "sessions[0].task is not among the tasks"),
+                ("session", "task", None, "sessions[0].steps is there without a task, or without the ledger")):
             with self.subTest(said):
-                self.assertEqual(self.refusal(changed(part, field, value)), said)
+                self.assertEqual(self.refusal(changed(f"antigravity.{part}" if part else "antigravity", field, value, bare)),
+                                 f"report.antigravity.{said}")
+        for field, value, said in (("tasks", [], "sessions[0].task is not among the tasks"),
+                                   ("projects", REPORT["projects"], "sessions[1].project is not among the projects"),
+                                   ("ledgerAt", None, "sessions[0].steps is there without a task, or without the ledger")):
+            with self.subTest(said):
+                self.assertEqual(self.refusal({**bare, field: value}), f"report.antigravity.{said}")
 
     def test_a_body_that_is_not_json_or_has_a_key_twice(self):
         text = encoded(REPORT)
@@ -256,9 +395,10 @@ class Pages(Taken):
                 self.assertEqual((status, value, headers["cache-control"], headers["vary"], headers["content-type"]),
                                  (200, REPORT, "private, no-cache", "Accept-Encoding", "application/json; charset=utf-8"))
                 self.assertEqual(headers.get("content-encoding"), "gzip" if how == {"Accept-Encoding": "gzip"} else None)
-        later = {**REPORT, "at": "2026-12-25T12:15:00Z", "antigravity": None}
-        self.assertEqual(self.send(later)[0], 200)
-        self.assertEqual(self.page()[2], later)
+        for later in ({**REPORT, "at": "2026-12-25T12:15:00Z", "antigravity": None}, {**REPORTS[2], "at": "2026-12-25T12:30:00Z"},
+                      {**REPORT, "at": "2026-12-25T12:45:00Z"}):  # each as it came, also the older version after the newer
+            self.assertEqual(self.send(later)[0], 200)
+            self.assertEqual(self.page()[2], later)
 
     def test_a_page_that_has_it_is_told_so(self):
         self.send()
@@ -294,14 +434,23 @@ class Requests(Taken):
 
     def test_a_refusal_says_no_value_and_changes_nothing(self):
         self.send()
+        its = "report.antigravity"
         for part, field, value, said in (
                 ("account", "name", f".claude-{SECRET}", "report.accounts[0].name is not an account's short name"),
                 ("session", "title", SECRET, "report.sessions[0] has a key that is not in the list of fields"),
                 ("session", SECRET, 1, "report.sessions[0] has a key that is not in the list of fields"),
                 ("session", "task", f"koine/0.4/{SECRET}", "report.sessions[0].task is not a task"),
-                ("model", "model", f"claude-{SECRET}", "report.models[0].model is not a model's name or other")):
-            with self.subTest(field):
-                self.refused(400, said, changed(part, field, value))
+                ("model", "model", f"claude-{SECRET}", "report.models[0].model is not a model's name or other"),
+                ("antigravity.account", "name", f"antigravity/{SECRET}@example.org",
+                 f"{its}.accounts[0].name is not an Antigravity account's name"),
+                ("antigravity", SECRET, SECRET, f"{its} has a key that is not in the list of fields"),
+                ("antigravity.session", "title", SECRET, f"{its}.sessions[0] has a key that is not in the list of fields"),
+                ("antigravity.session", "id", SECRET, f"{its}.sessions[0] has a key that is not in the list of fields"),
+                ("antigravity.session", "project", SECRET, f"{its}.sessions[0].project is not one of {', '.join(S.PROJECTS)}"),
+                ("antigravity.others", "title", SECRET, f"{its}.others has a key that is not in the list of fields"),
+                ("antigravity.model", "model", f"gemini-4-{SECRET}", f"{its}.models[0].model is not a model's name or other")):
+            with self.subTest(part=part, field=field):
+                self.refused(400, said, changed(part, field, value, REPORTS[2]))
         self.assertEqual(self.page()[2], REPORT)
         self.assertNotIn(SECRET, (self.volume / U.FILE).read_text())
 
@@ -376,15 +525,18 @@ class Volume(Taken):
     def test_it_is_there_after_a_restart(self):
         self.assertIsNone(self.again())
         self.assertEqual(self.lines, [])
-        self.send()
-        Store(self.volume)  # which clears what is its own at its start
-        self.assertEqual((self.again(), self.lines), (self.usage.held, []))
-        self.assertEqual([f.name for f in self.volume.iterdir() if f.is_file() and f.name != "state.json"], [U.FILE])
+        for version, report in REPORTS.items():  # of 1 also one that the server before this one left there
+            with self.subTest(version):
+                self.send(report)
+                Store(self.volume)  # which clears what is its own at its start
+                again = self.again()
+                self.assertEqual((again, self.lines, json.loads(gzip.decompress(again.packed))), (self.usage.held, [], report))
+                self.assertEqual([f.name for f in self.volume.iterdir() if f.is_file() and f.name != "state.json"], [U.FILE])
 
     def test_one_that_this_version_does_not_know_is_left_out(self):
         file = self.volume / U.FILE
         for text, said in (("{", "the body is not JSON in UTF-8 with each key once"), ("", "the body is not JSON in UTF-8 with each key once"),
-                           (json.dumps({**REPORT, "v": 2}), "report.v is not one of 1"),
+                           (json.dumps({**REPORT, "v": 3}), "report.v is not one of 1, 2"),
                            (json.dumps({**REPORT, SECRET: SECRET}), "report has a key that is not in the list of fields")):
             with self.subTest(said):
                 file.write_text(text)

@@ -198,8 +198,8 @@ export const plainAddress = (params: URLSearchParams, view: View): URLSearchPara
 /** The order after a click on a column's head. */
 export const sortedBy = ({ key, desc }: View['sort'], next: SortKey): View['sort'] => (key === next ? { key, desc: !desc } : { key: next, desc: !UP.includes(next) });
 
-/** The projects that can be chosen, in the site's order: those in progress and those of the report. */
-export const projectsOf = ({ report }: Tally): string[] => [...ACTIVE_PROJECTS, ...report.projects.map(p => p.project).filter(p => !ACTIVE_PROJECTS.includes(p)).sort()];
+/** The projects that can be chosen, in the site's order: those in progress and those that have a session. */
+export const projectsOf = ({ report }: Tally): string[] => [...ACTIVE_PROJECTS, ...[...new Set(report.sessions.map(s => s.project))].filter(p => !ACTIVE_PROJECTS.includes(p)).sort()];
 export const accountsOf = ({ report }: Tally): string[] => report.accounts.map(a => a.name).sort();
 
 /** What 清除全部筛选 takes away; the time is not among it. */
@@ -228,6 +228,13 @@ export function stretchOf(tally: Tally, range: Range, now: number): Stretch {
   const span = { from: Math.max(0, from), to: Math.min(tally.dayAt.length, to) }, by = until - from < 48 ? 'hour' : 'day';
   return { chosen, clock, span, by, cells: cellsIn(tally, span, by) };
 }
+/** Up to when there are figures: to when the database was read, and where nobody knows that to the last request that is in it; undefined without one. */
+const countedTo = ({ report: { upTo, readAt }, counted }: Tally): number | undefined => (readAt !== null ? counted : upTo === null ? undefined : Date.parse(upTo));
+/** Of the last column, which is not over: ，到 08:03 为止. Nothing where the figures end before it. */
+function toText(tally: Tally, { from, to }: Span): string {
+  const end = countedTo(tally);
+  return to === tally.dayAt.length && end !== undefined && end >= tally.from + from * HOUR ? `，到 ${clock(end)} 为止` : '';
+}
 /** Where the report begins: 12-21. */
 const beginning = ({ days }: Tally): string => days[0].slice(5);
 /** The times that can be chosen, each with where it begins; `h24` alone while it is chosen, for only an older address asks for it. */
@@ -247,9 +254,9 @@ export const noBefore = ({ time, before }: Chosen): string | undefined => (befor
 
 /** A stretch in a sentence: 从 12-21 起; 近 7 天; 今天到 08:03 为止. */
 export function rangeText(tally: Tally, range: Range, now: number): string {
-  const { time: name, from } = chosenOf(range, clockOf(tally.report, now)), said = rangeWord(tally, range, now);
+  const { time: name, from } = chosenOf(range, clockOf(tally.report, now)), said = rangeWord(tally, range, now), to = countedTo(tally);
   if (name === 'all') return said;
-  return `${name === 'today' ? `${said}到 ${clock(tally.counted)} 为止` : said}${from < 0 ? `（数从 ${beginning(tally)} 起）` : ''}`;
+  return `${name === 'today' && to !== undefined && dayOf(new Date(to)) === today(now) ? `${said}到 ${clock(to)} 为止` : said}${from < 0 ? `（数从 ${beginning(tally)} 起）` : ''}`;
 }
 function rangeWord(tally: Tally, range: Range, now: number): string {
   const clock = clockOf(tally.report, now), { time: name } = chosenOf(range, clock);
@@ -261,9 +268,9 @@ function rangeWord(tally: Tally, range: Range, now: number): string {
 export const isGap = ({ from, until }: Chosen): boolean => until <= Math.max(0, from);
 /** Why there are none; undefined where there are. */
 export function gapText(tally: Tally, range: Range, now: number): string | undefined {
-  const chosen = chosenOf(range, clockOf(tally.report, now)), said = led(rangeWord(tally, range, now));
+  const chosen = chosenOf(range, clockOf(tally.report, now)), said = led(rangeWord(tally, range, now)), to = countedTo(tally);
   if (!isGap(chosen)) return undefined;
-  return chosen.until <= chosen.from ? `${said}的数还没有到，数到 ${time(tally.counted)}` : `${said}没有数，数从 ${beginning(tally)} 起`;
+  return chosen.until <= chosen.from ? `${said}的数还没有到${to === undefined ? '' : `，数到 ${time(to)}`}` : `${said}没有数，数从 ${beginning(tally)} 起`;
 }
 /** Whose usage it is, before the rest of a sentence. */
 export function whose({ projects, accounts, source }: Pick<View, 'projects' | 'accounts' | 'source'>, nameOf: NameOf): string {
@@ -363,10 +370,10 @@ const dayTotal = (day: Day): number => kindTotal(day, 'tasks') + kindTotal(day, 
 
 /** What there is to know before reading the two charts. */
 export function daysNote(tally: Tally, { by, cells, chosen }: Stretch, days: readonly Day[]): string {
-  const { dayAt, counted } = tally, [first, last] = [cells[0], cells.at(-1)], said = ['两张图用同一把尺，颜色是项目'];
+  const { dayAt, counted, report: { readAt } } = tally, to = countedTo(tally), [first, last] = [cells[0], cells.at(-1)], said = ['两张图用同一把尺，颜色是项目'];
   if (chosen.from < 0) said.push(`数从 ${beginning(tally)} 起，以前的没有画`);
   else if (by === 'day' && first && dayAt.indexOf(first.day) < first.from) said.push(`${first.day.slice(5)} 从 ${clock(tally.from + first.from * HOUR)} 算起`);
-  if (last?.to === dayAt.length && tally.from + last.to * HOUR > counted) said.push(`${by === 'day' ? `${last.day.slice(5)} ` : '最后一根'}只到 ${clock(counted)}`);
+  if (last?.to === dayAt.length && tally.from + last.to * HOUR > counted && to !== undefined) said.push(readAt === null ? `读到 ${time(to)}` : `${by === 'day' ? `${last.day.slice(5)} ` : '最后一根'}只到 ${clock(to)}`);
   if (days.some(d => d.leads.some(p => p.before > 0))) said.push(`画淡的一段：这个项目${MIXED}`);
   return `${said.join('；')}。`;
 }
@@ -438,7 +445,7 @@ export function earlyText(day: Day, kind: Kind, unit: Unit): string | undefined 
 export function readDay(tally: Tally, day: Day, kind: Kind, unit: Unit, by: 'hour' | 'day' = 'day', previous?: Line): Reading {
   const parts = day[kind], early = earlyText(day, kind, unit), word = KINDS.find(([k]) => k === kind)![1];
   return {
-    title: by === 'hour' ? `${cellTitle(tally, day)}，${word}` : `${day.day.slice(5)}，${word}${day.to === tally.dayAt.length ? `，到 ${clock(tally.counted)} 为止` : ''}`,
+    title: by === 'hour' ? `${cellTitle(tally, day)}，${word}` : `${day.day.slice(5)}，${word}${toText(tally, day)}`,
     lines: [
       { key: 'all', label: '合计', value: kindText([day], kind, unit) },
       ...(previous ? [previous] : []),
@@ -560,9 +567,11 @@ export function taskDetail(tally: Tally, task: EntityId): Detail | undefined {
   const own = tally.report.sessions.filter(s => s.task === task);
   return own.length > 0 ? detailOf(tally, own) : undefined;
 }
-/** Why there is nothing of it: it was closed before the report begins, or no session was found. */
+/** Why there is nothing of it: only sessions of Antigravity were found, which are not counted yet; it was closed before the report begins; or none was found. */
 export function nothingText({ report }: Tally, atlas: Atlas, task: EntityId): string {
-  const closed = closingRecord(atlas, task)?.addedAt, from = time(report.from).slice(0, 5);
+  const closed = closingRecord(atlas, task)?.addedAt, from = time(report.from).slice(0, 5), there = (report.v === 1 ? [] : report.antigravity?.sessions ?? []).filter(s => s.task === task);
+  if (there.some(s => s.work === 'main')) return `从 ${from} 起，做这个任务的只有 Antigravity 的会话，还没有算进这些数。`;
+  if (report.tasks.some(t => t.task === task && t.first === null)) return `没有查到自己的会话，只有${there.every(s => s.work === 'review') ? '审查' : '审查或别的会话'}。`;
   return closed && Date.parse(closed) < Date.parse(report.from) ? `它在 ${dayOf(closed)} 关闭，这份数从 ${from} 起，不含它。` : `从 ${from} 起，没有查到做这个任务的会话。`;
 }
 export function detailText(tally: Tally, task: EntityId, { entries, first, last }: Detail): string {
@@ -620,9 +629,9 @@ export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf
 /** What a column of the course says: 12-24 08:00. */
 export const readCell = (tally: Tally, cell: Cell, a: Amount | undefined, unit: Unit): Reading =>
   ({ title: cellTitle(tally, cell), lines: [{ key: 'all', label: '合计', value: amountText(a, unit) }, ...splitLines(a, unit)] });
-export function cellTitle(tally: Tally, { from, to, day }: Cell): string {
-  const at = (hour: number) => time(tally.from + hour * HOUR), late = tally.dayAt.indexOf(day) < from;
-  return `${to - from === 1 ? `${at(from)} 起一小时` : `${day.slice(5)}${late ? `，从 ${at(from).slice(-5)} 起` : ''}`}${to === tally.dayAt.length ? `，到 ${clock(tally.counted)} 为止` : ''}`;
+export function cellTitle(tally: Tally, cell: Cell): string {
+  const { from, to, day } = cell, at = (hour: number) => time(tally.from + hour * HOUR), late = tally.dayAt.indexOf(day) < from;
+  return `${to - from === 1 ? `${at(from)} 起一小时` : `${day.slice(5)}${late ? `，从 ${at(from).slice(-5)} 起` : ''}`}${toText(tally, cell)}`;
 }
 export const splitLines = (a: Amount | undefined, unit: Unit, project?: string): Line[] => (a && (a.total > 0 || unit === 'output') ? [
   { key: 'main', label: '主会话', value: valueText(a.main, unit), tone: 'main', project }, { key: 'agents', label: '子代理', value: valueText(a.agents, unit), tone: 'agents', project },
@@ -657,12 +666,28 @@ export function notesOf({ read, at }: Pick<UsageState, 'read' | 'at'>, tally: Ta
     ...(stray.much ? [`没有对上任务或项目的有 ${valueText(stray.cost, 'cost')}，${part < 1.05 ? '刚过全部的 1%' : `占全部的 ${part.toFixed(1)}%`}，不在下面的数里。`] : []),
   ];
 }
-/** Up to when it was read; where that is not known, the last request that is in it, and undefined without one. */
-const readTo = ({ report: { upTo, readAt }, counted }: Tally): string | undefined => (upTo === null ? undefined : time(readAt === null ? upTo : counted));
+/** Up to when it was read; undefined where there is no request in it. */
+const readTo = (tally: Tally): string | undefined => (tally.report.upTo === null ? undefined : time(countedTo(tally)!));
 /** What was read, under the title. */
 export function readText(tally: Tally): string {
   const to = readTo(tally);
   return to ? `读到 ${to}。` : '库里还没有请求。';
+}
+
+/** What Antigravity has used, which is in none of the figures above. */
+function antigravityText(report: UsageReport): string {
+  if (report.v === 1) return `它的用量不在这里${report.antigravity === null ? '，这段时间也没有读到' : `：同一段时间有 ${tokens(report.antigravity)}，分不出是哪个项目的`}。`;
+  const from = `从 ${time(report.from).slice(0, 5)} 起`, none = '还没有算进上面的数';
+  if (report.antigravity === null) return '采集程序的配置里没有它的账号，它的用量不在这里。';
+  const { sessions, others, models } = report.antigravity, free = models.reduce((n, m) => n + (m.price === 'none' ? m.requests : 0), 0);
+  const sum = (of: 'tokens' | 'cost', kinds: readonly number[]) => sessions.reduce((n, s) => n + s[of].reduce((k, side) => k + kinds.reduce((a, at) => a + side[at], 0), 0), 0);
+  const [input, output, read] = [0, 1, 2].map(at => valueText(sum('tokens', [at]), 'output'));
+  if (sessions.length === 0 && others.sessions === 0) return `${from}没有用量。`;
+  return [
+    ...(sessions.length > 0 ? [`${from}输入 ${input}、输出 ${output}、缓存读取 ${read} token，没有缓存写入这一项，照官方 API 价折算 ${valueText(dollars(sum('cost', [0, 1, 2])), 'cost')}，${none}`] : []),
+    ...(others.sessions > 0 ? [`${sessions.length > 0 ? '另有' : `${from}有`} ${others.sessions} 个会话没有对上任务或项目，共 ${others.cost > 0 ? valueText(dollars(others.cost), 'cost') : '没有折算'}，${none}`] : []),
+    ...(free > 0 ? [`${whole(free)} 次请求的模型没有价，没有折算`] : []),
+  ].join('。') + '。';
 }
 
 /** 这些数怎么来的, line by line. */
@@ -673,7 +698,7 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
   const worths = report.accounts.flatMap(a => worthOf(tally, a.name) ?? []), blind = report.accounts.filter(a => worthOf(tally, a.name) === undefined).map(a => nameOf(a.name));
   const [low, high] = [Math.min(...worths), Math.max(...worths)].map(v => valueText(v, 'cost'));
   const mixed = [...new Set(tally.entries.filter(e => e.before).map(e => e.session.project))];
-  const to = readTo(tally), bare = report.tasks.filter(t => t.batched === false).length, listed = report.sessions.filter(s => s.listed), listedCost = dollars(tally.entries.filter(e => e.session.listed).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
+  const to = readTo(tally), shown = new Set(report.sessions.map(s => s.task)), bare = report.tasks.filter(t => t.batched === false && shown.has(t.task)).length, listed = report.sessions.filter(s => s.listed), listedCost = dollars(tally.entries.filter(e => e.session.listed).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
   return [
     { word: '时间', text: `从 ${time(report.from)} 起${to ? `，读到 ${to}` : ''}，${time(report.at)} 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。` },
     {
@@ -703,6 +728,6 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
       text: report.ledgerAt === null ? '台账这一次没有读到，所以各任务的批与阶段都没有。'
         : `照台账写下的时刻切，写入常比实际晚几分钟，是约数。台账读到 ${time(report.ledgerAt)}。${bare > 0 ? `${bare} 个任务没有批次数据：台账里没有它们的批，例如接入台账以前做的，或还没有开批。` : ''}`,
     },
-    { word: 'Antigravity', text: `它的用量不在这里${report.antigravity === null ? '，这段时间也没有读到' : `：同一段时间有 ${tokens(report.antigravity)}，分不出是哪个项目的`}。` },
+    { word: 'Antigravity', text: antigravityText(report) },
   ];
 }

@@ -165,12 +165,14 @@ describe('the batches and the beginning of a task', () => {
     expect(['before', 'review'].map(p => amountOf(both, by.get(p), 'cost')?.total)).toEqual([6, 25]);
   });
   it('takes a task for whole that was begun in its own session, after the report began', () => {
-    const head = (first: string, started: string | null) => headOf(tally, { first, started });
+    const head = (first: string | null, started: string | null) => headOf(tally, { first, started });
     expect(head(t(5), t(5.5))).toEqual({ lead: false, cut: false, whole: true });
     expect(head(t(5), t(5))).toMatchObject({ whole: true });
     expect(head(t(5), t(4.9))).toEqual({ lead: true, cut: false, whole: false });
     expect(head(t(-1), t(2))).toEqual({ lead: false, cut: true, whole: false });
     expect(head(t(5), null)).toEqual({ lead: false, cut: false, whole: false });
+    // It has none of its own.
+    expect(head(null, t(5))).toEqual({ lead: false, cut: false, whole: false });
   });
   it('knows the middle one', () => expect([[], [3], [9, 1, 5], [4, 1, 100, 2]].map(medianOf)).toEqual([undefined, 3, 5, 3]));
 });

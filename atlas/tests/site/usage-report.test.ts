@@ -3,7 +3,7 @@
 
 import { expect, it, vi } from 'vitest';
 import { createUsage, EVERY } from '../../src/data/usage.ts';
-import { sample } from '../fixtures/usage/sample.ts';
+import { sample, second } from '../fixtures/usage/sample.ts';
 
 type Answer = Response | Error | { type: 'opaqueredirect' };
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}): Response => new Response(status === 304 ? null : JSON.stringify(body), { status, headers });
@@ -70,7 +70,7 @@ it.each<[string, Answer, string]>([
   ['a login that has expired, by the server', json({ error: 'login required' }, 401), 'login'],
   ['no report yet', json({ error: 'no usage report yet' }, 404), 'empty'],
   ['a server that does not know the path', json({ error: 'not found' }, 404), 'absent'],
-  ['a report of another form', whole('W/"c"', { ...sample, v: 2 }), 'newer'],
+  ['a report of another form', whole('W/"c"', { ...sample, v: 3 }), 'newer'],
   ['a server that fails', json({ error: 'x' }, 500), 'failed'],
   ['a page in its place', new Response('<!doctype html>', { status: 200 }), 'failed'],
   ['something else in its place', whole('W/"d"', []), 'failed'],
@@ -87,8 +87,16 @@ it.each<[string, Answer, string]>([
   expect(usage.get()).toEqual({ ...held, read }); // the report and its time stay
 });
 
+it('takes either form of a report, the one after the other, for the server may be changed while the page is open', async () => {
+  const { usage } = setup(whole(), whole('W/"b"', second), whole('W/"c"'));
+  for (const report of [sample, second, sample]) {
+    await usage.refresh();
+    expect(usage.get()).toMatchObject({ read: 'ok', report });
+  }
+});
+
 it('does not take a form it does not know for a known one when nothing is new', async () => {
-  const { usage, tagOf } = setup(whole('W/"c"', { ...sample, v: 2 }), json(null, 304), whole('W/"e"'));
+  const { usage, tagOf } = setup(whole('W/"c"', { ...sample, v: 3 }), json(null, 304), whole('W/"e"'));
   await usage.refresh();
   await usage.refresh();
   expect([usage.get(), tagOf(1)]).toEqual([{ report: null, read: 'newer' }, 'W/"c"']);

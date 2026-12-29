@@ -12,7 +12,7 @@ import type { Core, Entity } from '../shared/model.ts';
 import type { UsageReport } from '../shared/usage/tally.ts';
 import { closing } from '../tests/fixtures/board/columns-sample.ts';
 import { session, topic } from '../tests/fixtures/sessions/sample.ts';
-import { many, MORE, NOW, sample, stray } from '../tests/fixtures/usage/sample.ts';
+import { many, MORE, NOW, sample, second, stray } from '../tests/fixtures/usage/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -329,6 +329,21 @@ test('the two ends stay in sight, with the focus, when they come to be those of 
   await expect(ends).toHaveCount(0);
 });
 
+/**
+ * In the page: in how many lines the text of an element is. A box of its own has one rectangle however often its text folds, and two pieces of
+ * text in a line need not have one top, by the font: one is in a new line when its middle is under the line before.
+ */
+const LINES = `(e => {
+  const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), rects = [];
+  while (walk.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walk.currentNode);
+    rects.push(...range.getClientRects());
+  }
+  let lines = 0, end = -Infinity;
+  for (const { top, bottom } of rects.sort((a, b) => a.top - b.top)) if ((top + bottom) / 2 > end) [lines, end] = [lines + 1, bottom];
+  return lines;
+})`;
 test('the row of a phone has its two ends in whole lines, however narrow it is', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a wide window has them laid out');
   await open(page, '/usage?time=custom&from=2026-12-26T09&to=2026-12-28T18&source=main&project=krepi');
@@ -338,12 +353,45 @@ test('the row of a phone has its two ends in whole lines, however narrow it is',
     await page.setViewportSize({ width, height: 800 });
     // Each of the two in one line; both between the arrows where there is room, else in a line of their own; and nothing over anything else.
     const seen = await page.evaluate(`(() => {
-      const box = document.querySelector('[data-testid="usage-stretch"]'), lines = [...box.children].map(e => e.getClientRects().length), card = box.parentElement.getBoundingClientRect();
+      const box = document.querySelector('[data-testid="usage-stretch"]'), lines = [...box.children, box].map(${LINES}), card = box.parentElement.getBoundingClientRect();
       const all = [...box.children, ...box.parentElement.querySelectorAll('button')].map(e => e.getBoundingClientRect());
       const over = all.some((a, i) => a.left < card.left || a.right > card.right || all.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1));
       return [lines, over, all[0].top > all[2].bottom];
     })()`);
-    expect(seen, `${width}`).toEqual([[1, 1], false, width < 400]);
+    expect(seen, `${width}`).toEqual([[1, 1, width < 400 ? 1 : 2], false, width < 400]);
+    await noSidewaysScroll(page);
+  }
+});
+
+test('the row of a phone has all its buttons in one line in January too, when its ends have their years', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide window has them laid out');
+  await open(page, '/usage?time=d7&project=krepi');
+  await page.clock.setFixedTime(Date.parse('2027-01-04T16:12:00Z'));
+  await page.reload();
+  const stretch = page.getByTestId('usage-stretch');
+  await expect(stretch).toHaveText('2026-12-28 08:00 至现在');
+  /** In how many lines each of the two is and both are, how many rows of buttons there are, and whether anything is over something else or out of the card. */
+  const seen = () => page.evaluate(`(() => {
+    const box = document.querySelector('[data-testid="usage-stretch"]'), card = box.parentElement.getBoundingClientRect(), of = list => [...list].map(e => e.getBoundingClientRect());
+    const buttons = of(box.parentElement.querySelectorAll('button')), all = [...of(box.children), ...buttons];
+    const over = all.some((a, i) => a.left < card.left || a.right > card.right || all.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+    return [[...box.children, box].map(${LINES}), new Set(buttons.map(b => b.top)).size, over];
+  })()`) as Promise<[lines: number[], rows: number, over: boolean]>;
+  for (const [address, text] of [['time=d7', '2026-12-28 08:00 至现在'], ['time=d30', '2026-12-05 08:00 至现在'], ['time=2026-12-30', '2026-12-30 周三 全天'], ['time=custom&from=2026-12-26T09&to=2026-12-28T18', '2026-12-26 09:00 至 2026-12-28 18:00']]) {
+    await page.goto(`/usage?${address}&project=krepi`);
+    await expect(stretch).toHaveText(text);
+    for (const width of [360, 390, 402, 430, 440, 480]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await seen(), `${text} ${width}`).toEqual([[1, 1, width < 480 ? 1 : 2], 1, false]);
+      await noSidewaysScroll(page);
+    }
+  }
+  // Nor do they fold between the arrows where all is written larger; there the buttons may need a second line.
+  await page.setViewportSize({ width: 500, height: 800 });
+  for (const size of ['130%', '150%']) {
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    const [lines, , over] = await seen();
+    expect([lines, over], size).toEqual([[1, 1, 2], false]);
     await noSidewaysScroll(page);
   }
 });
@@ -766,7 +814,7 @@ test('no report yet, an older server, and one that cannot be read, each in its o
   const missing = page.getByTestId('usage-missing');
   await expect(missing).toContainText('还没有收到用量');
   await expect(page.locator('main')).not.toContainText('$0');
-  for (const [answer, said] of [[error(404, 'not found'), '网站的服务还是旧的一版'], [{ ...sample, v: 2 }, '网站要更新'], [error(401, 'login required'), '登录过期了'], [error(500, 'x'), '现在读不到用量']] as const) {
+  for (const [answer, said] of [[error(404, 'not found'), '网站的服务还是旧的一版'], [{ status: 200, body: JSON.stringify({ ...sample, v: 3 }) }, '网站要更新'], [error(401, 'login required'), '登录过期了'], [error(500, 'x'), '现在读不到用量']] as const) {
     serve(answer);
     await page.reload();
     await expect(missing).toContainText(said);
@@ -785,6 +833,17 @@ test('no report yet, an older server, and one that cannot be read, each in its o
   await front();
   await expect(page.getByTestId('usage-notes')).toHaveText('现在读不到新的一份，下面是 12-28 08:12 读到的一份。');
   await expect(lead(page)).toContainText('$1,428');
+});
+
+test('a report of the second form has the same figures, and what Antigravity used is in the foot alone', async ({ page }) => {
+  await open(page, '/usage', second);
+  await expect(lead(page)).toContainText('从 12-21 起一共 $1,428。');
+  await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(['$1,428', '$844', '$585', '78%', '—']);
+  await expect(page.getByTestId('usage-foot')).toContainText('没有缓存写入这一项，照官方 API 价折算 $20，还没有算进上面的数。');
+  await expect(page.locator('main').getByText('Antigravity')).toHaveCount(1);
+  // Of a task that was only reviewed there is nothing here yet.
+  await page.goto(`/usage?task=${K}/T01`);
+  await expect(panel(page).getByTestId('usage-nothing')).toHaveText('没有查到自己的会话，只有审查。');
 });
 
 test('it is only of now, whatever day is chosen above, and nothing asks for it before it is opened', async ({ page, isMobile }) => {

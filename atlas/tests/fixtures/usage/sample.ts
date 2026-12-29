@@ -3,7 +3,7 @@
 // Angeles and was worked out on 12-28 at 08:05; NOW is a few minutes later.
 
 import { HOUR } from '../../../shared/usage/forecast.ts';
-import type { Kinds, UsageReport, UsageSession } from '../../../shared/usage/tally.ts';
+import type { AntigravityKinds, AntigravitySession, Kinds, ReportV1, ReportV2, UsageSession } from '../../../shared/usage/tally.ts';
 
 export const FROM = '2026-12-21T08:00:00Z';
 export const AT = '2026-12-28T16:05:00Z';
@@ -51,7 +51,7 @@ export function phased(s: UsageSession, parts: [batch: number, phase: string, pa
 }
 
 /** A report of these sessions; what is not given follows from them. */
-export function reportOf(sessions: UsageSession[], given: Partial<UsageReport> = {}): UsageReport {
+export function reportOf(sessions: UsageSession[], given: Partial<ReportV1> = {}): ReportV1 {
   const tasks = [...new Set(sessions.flatMap(s => s.task ?? []))], projects = [...new Set(sessions.map(s => s.project))];
   const first = (own: UsageSession[]) => own.map(s => s.first).sort()[0], minutes = (own: UsageSession[]) => sum(own.map(s => s.hours.length)) * 50;
   return {
@@ -102,10 +102,10 @@ const BEGUN: Record<string, [started: string | null, batched: boolean]> = {
   'krepi/0.1/F01/T00': [null, false], 'krepi/0.1/F01/T01': [null, false],
   'kalyx/0.2/F03/T00': ['2026-12-21T14:30:00Z', true], 'kalyx/0.2/F03/T01': ['2026-12-26T18:40:00Z', true], 'kosmo/0.1/F08/T01': ['2026-12-24T22:30:00Z', false],
 };
-const begun = (report: UsageReport): UsageReport => ({ ...report, tasks: report.tasks.map(x => ({ ...x, started: BEGUN[x.task]?.[0] ?? null, batched: BEGUN[x.task]?.[1] ?? null })) });
+const begun = (report: ReportV1): ReportV1 => ({ ...report, tasks: report.tasks.map(x => ({ ...x, started: BEGUN[x.task]?.[0] ?? null, batched: BEGUN[x.task]?.[1] ?? null })) });
 
 /** With 0.9 % of all in sessions that belong to no task and to no project. */
-export const sample: UsageReport = begun(reportOf(sessions, {
+export const sample: ReportV1 = begun(reportOf(sessions, {
   projects: [
     { project: 'krepi', firstTask: '2026-12-22T18:30:00Z', active: 1_350 }, { project: 'kalyx', firstTask: '2026-12-21T14:10:00Z', active: 1_000 },
     { project: 'kosmo', firstTask: '2026-12-24T22:12:00Z', active: 450 }, { project: 'koine', firstTask: null, active: 650 }, { project: 'kyklo', firstTask: null, active: 400 },
@@ -117,12 +117,32 @@ export const sample: UsageReport = begun(reportOf(sessions, {
   ],
 }));
 /** The same with more than 1 % in them. */
-export const stray: UsageReport = { ...sample, others: { sessions: 5, cost: 180_000 } };
+export const stray: ReportV1 = { ...sample, others: { sessions: 5, cost: 180_000 } };
+
+/** A session of Antigravity by its hours, of which each is [hour, group of models, dollars]; it has no agents. */
+export function there({ hours, ...given }: Partial<Omit<AntigravitySession, 'hours' | 'cost' | 'tokens'>> & Pick<AntigravitySession, 'project'> & { hours: [number, number, number][] }): AntigravitySession {
+  const all = sum(hours.map(x => x[2])), none = (): AntigravityKinds => [0, 0, 0];
+  return {
+    account: 'Antigravity 1', task: null, work: 'review', stage: '0.1', listed: false, first: t(hours[0][0] + 0.2), last: t(hours.at(-1)![0] + 0.9), context: 160_000,
+    requests: [Math.round(all * 5), 0], models: [['gemini-4-neon', all * 10_000, 0]], steps: null,
+    tokens: [[all * 100_000, all * 20_000, all * 3_000_000], none()], cost: [[all * 3_000, all * 3_000, all * 4_000], none()],
+    hours: hours.map(([hour, group, cost]): AntigravitySession['hours'][number] => [hour, group, cost * 10_000, 0, cost * 20_000, 0]), ...given,
+  };
+}
+/** `sample` in the second form of a report: reviews of a task that has sessions of its own, of one that has none, and of a project that has none. */
+export const second: ReportV2 = {
+  ...sample, v: 2, tasks: [...sample.tasks, { task: 'krepi/0.1/F00/T01', first: null, started: null, batched: false, active: 0 }], projects: [...sample.projects, { project: 'krino', firstTask: null, active: 0 }],
+  antigravity: {
+    accounts: [{ name: 'Antigravity 1', perPercent: [12, null] }],
+    sessions: [there({ project: 'krepi', task: 'krepi/0.1/F00/T02', stage: null, hours: [[h(24, 9), 0, 8], [h(24, 10), 0, 6]] }), there({ project: 'krepi', task: 'krepi/0.1/F00/T01', stage: null, hours: [[h(25, 9), 0, 4]] }), there({ project: 'krino', hours: [[h(26, 9), 1, 2]] })],
+    others: { sessions: 2, cost: 30_000 }, models: [{ model: 'gemini-4-neon', price: 'official', requests: 100 }],
+  },
+};
 
 /** The same with more tasks of kalyx, which the bundle does not have: of 40, 120 and 300 dollars, of 80 on an account without a reading, and one whose session
  * was opened before the report begins, so that nothing of the project's own is from before its first task. */
 export const MORE = ['T00', 'T01', 'T02', 'T03', 'T04'].map(n => `kalyx/0.2/F04/${n}`);
-export const many: UsageReport = (() => {
+export const many: ReportV1 = (() => {
   const one = (i: number, account: string, day: number, main: number, agents: number, first?: string) =>
     phased(session({ project: 'kalyx', account, stage: '0.2', task: MORE[i], hours: [[h(day, 10), main, agents], [h(day, 11), main, agents]], ...(first ? { first } : {}) }), [[0, 'before', 300], [1, 'implementing', 700]]);
   const more = [one(0, '账号 1', 22, 5, 15), one(1, '账号 1', 23, 10, 50), one(2, '账号 2', 24, 30, 120), one(3, '账号 3', 25, 10, 30), one(4, '账号 1', 21, 20, 80, '2026-12-21T07:10:00Z')];
