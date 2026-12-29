@@ -1,0 +1,58 @@
+row	criterion	subject	where	trigger	expected	contract	batch
+RC01	D1	清单的行	kernel/abi/inventory.toml	PR 的 CI（`cargo xtask check`）	7 个操作各一行：copy、derive、close、revoke、spawn_segment、yield、sleep；每行有名、号、起始版本、参数、结果、所需权利、错误；不多于 40 行	DPC:44–49、:243–258	2
+RC02	D1	号段	kernel/abi/inventory.toml 与步骤 abi	PR 的 CI（`cargo xtask check`）	每个号在 0x0001–0x7FFF；0x8000 以上在清单与核心的表中都没有行	DPC:251–258	2
+RC03	D1	状态码	清单的 [[status]]	PR 的 CI（`cargo xtask check`）	15 个值：0–11、13–15；12 留空并注明不复用；名与值照正文写定第 6 条	DPC:1048–1057；表 RE	2
+RC04	D1	错误到状态	清单的 [[error]] 与 kernel/src/dispatch/status.rs	PR 的 CI（`cargo xtask check`）	表 RE 中 state 为 code 与 batch1 的行逐行相同，RE126 除外：`Entry` 在本任务只有一臂，给 `INVALID_STATE`（RE127），由 krepi/0.1/F04/T02 分成两个变体；`Capacity` 按操作分行；从程序走不到的标明；`OVERFLOW` 与 `loader::Overflow` 各有一句说明	DPC:1063、:1067、:1163–1169；表 RE	2
+RC05	D2	三者一致	xtask 步骤 abi（debug lane）	PR 的 CI（`cargo xtask check`）	清单、`syscall` 的 match 与状态常量、`krepi-abi` 的常量逐项相同；认不得的代码形状即失败	ADR-0032 决策 4；ARCH:309–310	2
+RC06	D2	负例：分派表漂移	xtask 的单元测试	PR 的 CI（`cargo xtask check`）	改分派表一个号，步骤失败并指出该行	任务行 D2	2
+RC07	D2	负例：krepi-abi 漂移	xtask 的单元测试	PR 的 CI（`cargo xtask check`）	改 `krepi-abi` 一个号，步骤失败并指出该行	任务行 D2	2
+RC08	D2	其余负例	xtask 的单元测试	PR 的 CI（`cargo xtask check`）	状态值不同、重号、号在段外、所用寄存器数不同，各 1 例失败	DPC:243–258	2
+RC09	D2	号码不复用	xtask 的常量表（号、版本、名）	PR 的 CI（`cargo xtask check`）	清单删行、改号、改名各失败；负例 1 个	DPC:251–258；OD-K197	2
+RC10	D2	诊断号两处一致	步骤 abi 对 examples/el0/mod.rs 与 user/harness/src/lib.rs	PR 的 CI（`cargo xtask check`）	三个诊断号相同，不同即失败	设计稿 W5	2
+RC11	D2	步骤的登记	xtask/src/check.rs、check/lanes.rs、docs/conventions/testing.md	PR 的 CI（`cargo xtask check`）	12 步；次序、lane 与失败测试的名单都含 abi；CI 工作流不改	testing.md 的步骤清单	2
+RC12	D3	copy 的非法参数	QEMU virt，镜像 dispatch，1 次运行	句柄 0	`INVALID_HANDLE`，`x1`–`x5` 为 0	DPC:1329–1331	3
+RC13	D3	derive 的非法参数	QEMU virt，镜像 dispatch，1 次运行	权利位 0	`INVALID_ARGUMENT`	DPC:1329–1331	3
+RC14	D3	close 的非法参数	QEMU virt，镜像 dispatch，1 次运行	句柄 0	`INVALID_HANDLE`	DPC:1329–1331	3
+RC15	D3	revoke 的非法参数	QEMU virt，镜像 dispatch，1 次运行	已关闭的句柄	`INVALID_HANDLE`	DPC:1329–1331	3
+RC16	D3	spawn_segment 的非法参数	QEMU virt，镜像 dispatch，1 次运行	`flags` 为 7（W+X）	`INVALID_ARGUMENT`；同时计入 D4 的一类	DPC:1329–1334	3
+RC17	D3	yield 的非法参数	QEMU virt，镜像 dispatch，1 次运行	`x0` 为 1	`INVALID_ARGUMENT`	DPC:1329–1331	3
+RC18	D3	sleep 的非法参数	QEMU virt，镜像 dispatch，1 次运行	`x1` 为 1；另以 `x6` 为 1	各给 `INVALID_ARGUMENT`	DPC:1329–1331	3
+RC19	D3	未知操作号	QEMU virt，镜像 dispatch，1 次运行	0x7FFF；另以 0；另以立即数为 1 的 SVC	各给 `UNSUPPORTED_OPERATION`	DPC:1331	3
+RC20	D3	未知版本	QEMU virt，镜像 dispatch，1 次运行	`x7` 为 0 与 2	`UNSUPPORTED_VERSION`	DPC:1331–1332	3
+RC21	D3	入口的正路	QEMU virt，镜像 dispatch，1 次运行	copy、derive、close、多步 revoke、yield、sleep 到点、忙循环用完额度	各给契约写的结果；revoke 至少重执行一次；额度用完之后程序继续	DPC:679–757	3
+RC22	D3	拒绝的主机用例	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	契约 Rejection 一条列的立即数、版本、`x8`、`x6` 与每个操作的每个未用寄存器；诊断号给 `UNSUPPORTED_OPERATION`；状态逐字段不变	DPC:1280–1288	2
+RC23	D3	syscall 的次序与性质测试	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	相邻两项检查同时违反时给前一项；固定种子，与由清单独立写成的模型比较	DPC:1289–1296	2
+RC24	D3	结果寄存器	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	成功、失败、阻塞、重执行四种各 1 例：`x0`–`x5` 照契约，其余字段不变；重执行时 `elr` 指向 `SVC`	DPC:1297–1300	3
+RC25	D3	组合的主机用例	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	到期先结算（sleep 一支与 Call、Receive 一支）；返回前挂起的中断先处理；无线程可跑则等待、醒来再选；写集故障点：操作的事务丢弃、已结算的留下、写该调用的错误	DPC:1301–1310、:1163–1169	3
+RC26	D3	停机的情形	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	用户故障、被拒的上下文、认不得的向量、没有派发时的异常、选中的线程没有进程或地址空间或段，各给停机，契约写明到 `lifecycle::fault` 有代码为止；到期的结算与换线程的事务失败给停机，`start` 的给错误、由接线停机，契约逐个点名并写明正常构建走不到；这三步以不一致的状态触发（到期等待的线程引用已失效、当前线程的引用已失效、`start` 时没有就绪的线程），不加故障点；批 3 的审查者专门看	DPC:745–757；KD-569	3
+RC27	D4	装载复验的搬运	kernel/src/loader.rs、loader/	PR 的 CI（`cargo xtask check`）	段步 11 项、提交步 4 项、`Limits` 步 6 项，每个错误 1 例，拒绝时计划原样；次序：相邻两项同时违反给前一项；契约 :1311–1319 点名的边界各 1 例：段区间两端、`IMAGE_BASE` 与它以下、守卫页与它下面一页、栈内、段数与私有页各取上限与多一（私有页在段步与提交步各测）	DPC:758–1047、:1311–1319	1
+RC28	D4	段重叠	kernel/src/loader 与 kernel/src/creation 的主机测试	PR 的 CI（`cargo xtask check`）	共用一页的两段给 `Overlap`，暂存记录不变	DPC:1332–1334；OD-K199	1
+RC29	D4	W+X、越界、未对齐	QEMU virt，镜像 dispatch，1 次运行	各 1 个 spawn_segment 调用	形式检查在 `NotStaged` 之前拒绝；合法的一个给 `NotStaged`；状态不变，由其后仍照常成功的调用与镜像自检核	DPC:1332–1334	3
+RC30	D4	没有页可写又可执行	kernel/src/loader 的主机测试	PR 的 CI（`cargo xtask check`）	固定种子的随机计划，被接受的计划没有这样的页	DPC:1317–1319	1
+RC31	D4	映像窗口的关系	kernel/src/loader 的主机测试	PR 的 CI（`cargo xtask check`）	`IMAGE_BASE`、`IMAGE_END` 与启动包窗口、VM 窗口的关系	DPC:1326–1328	1
+RC32	D4	spawn_segment	kernel/src/creation 的主机测试	PR 的 CI（`cargo xtask check`）	成功 1 例；校验的错误原样给出；写集 1 项，写回失败时计划不变；空暂存记录每字节为 0	CREC:503–527、:1264	1
+RC33	D4	Limits 步的主机用例	kernel/src/loader 与两块板的主机测试	PR 的 CI（`cargo xtask check`）	91 字节的记录；N − K 为 14 与 22 时的最大窗口与再多一页；root 私有页少一页；启动包多一页、多一项；两块板的默认记录通过	DPC:1320–1325	1
+RC34	D4	启动时读上限	kernel/boards/qemu-virt/src/object_table.rs	PR 的 CI（`cargo xtask check`）	`Limits` 步在 `check_record` 之后、划出任何存储之前；被拒即停机、不退回默认；默认镜像后三项事实给 0	DPC:930–962	1
+RC35	D4	boot_root 读上限	kernel/src/creation 的主机测试与镜像 root-boot	PR 的 CI（`cargo xtask check`）	`RootBoot` 不再有 `loaded`；上限来自 `root.limits`；少一页时拒绝	任务行 D4；CREC:889–892	1
+RC36	D4	默认值的来由	两块板的 `DEFAULT_CAPACITIES`	PR 的 CI（`cargo xtask check`）	窗口 512 页、8 段、私有 64 页、栈 4 页、root 510 页、启动包 256 页、64 项；代码旁与正文写来由，64 项写明没有来源、暂用	DPC:1030–1037	1
+RC37	D4	开始 root 的调度	kernel/src/dispatch 的主机测试与镜像 root-boot、dispatch	PR 的 CI（`cargo xtask check`）	`dispatch::start` 在首次返回之前选中 root 并给出截止；空闲或错误时返回错误，接线停机；`root-boot` 三次转录仍一致	DPC:627–636	3
+RC38	D4	loader 的冻结向量	kernel/src/loader 的主机测试	PR 的 CI（`cargo xtask check`）	8,222 例逐例相同，按次序写进结果文件；契约不加 `replay`	DPC:1274–1279、:1493–1505	1
+RC39	D4	移植记录	docs/porting/loader.md	PR 的 CI（`cargo xtask check`）	`src/loader/segments.rs` 的 `validate` 逐项有去处；`src/loader/tests.rs` 的 9 条测试写明去处	任务行 D4	1
+RC40	D4	栈	两块板改到的镜像，链接之后	草稿 PR 的镜像	启动路径与 EL0 入口路径分别取最深读数，都不过 49,152 字节；批 1 先量两块板，批 3 再量	停止条件 2	1
+RC41	D4	资源线	QEMU 作业、formal step、主机检查作业	各批最后一次运行	672 s、576 s、816 s 都不过；新镜像约加 13 s，草稿 PR 上取实测	停止条件 3	3
+RC42	D5	入口清单	DPC 入口表	PR 的 CI（`cargo xtask check`）	3 个根：`dispatch::syscall`、`loader::validate`、`loader::Plan::new`，与 `targets.json` 相同；该文件不改	DPC:142、:145	2
+RC43	D5	目标 loader 的一次运行	PR 的 formal scoped loader	批 1 审查改入之后的 head	SCOPED，日志摘要写进批次记录	共用判据 XG	1
+RC44	D5	目标 dispatch 的一次运行	PR 的 formal scoped dispatch	批 2 审查改入之后的 head	SCOPED，日志摘要写进批次记录	共用判据 XG	2
+RC45	D5	formal scoped creation 为红的原因	PR 的日志	每批	只因缺根；`creation::spawn_segment`（新建）与 `creation::boot_root`（改读启动配置）属 V09 组件，它们的那次运行归 krepi/0.1/F04/T02 D5，9 个根一起	2026-12-26-f04-t11-plan-change.md	1
+RC46	D5	编译期守卫	kernel/compile-fail/loader-plan-private-fields.toml	PR 的 CI（`cargo xtask check`）	别的模块构造 `Plan` 给 E0451；`Pending` 的一个归 krepi/0.1/F04/T02	DPP:128–140	1
+RC47	D5	新的代码形状	verification/qualification/	PR 的 CI（`cargo xtask check`）	对两个整数的 match 每行一臂 1 例；运行期函数里的结构数组重复、带数组的结果，对照后同形就不加，写明对照的是哪一例	DPP Code shapes	2
+RC48	D5	已登记的目标不受影响	PR 的日志	每批	陈述哈希不变；已登记目标到达的函数体与类型没有改动，照基线的 `targets.json`	停止条件 1	1
+RC49	D5	ABI 的冻结向量	kernel/src/dispatch 的主机测试	PR 的 CI（`cargo xtask check`）	被测的调用属 7 个操作或在版本、操作号处被拒，且前置步骤只用 7 个操作的 20 例逐例相同，写进结果文件：abi-validation-1.1、3.1–3.4；abi-authority-2.1、3.1–3.4、4.1、4.2；abi-lifecycle-2.1–2.3、3.1；abi-ipc-validation-1.1；waits-transfers-5.1；abi-notification-3.1；abi-waits-3.1。其余 138 例归 krepi/0.1/F04/T05	DPC:1507–1549；KD-455	3
+RC50	D5	源文件的归属	DPC 的 paths 块	PR 的 CI（`cargo xtask check`）	批 1 写 loader 两处，批 2 加 dispatch 两处；步骤 manifests 通过	DPC:236–241	1
+RC51	D6	核心入口的登记	DPC、CREC 与 scheduler 契约的 Open obligations	PR 的 CI（`cargo xtask check`）	`entry`、`compose_return`、`start`、`spawn_segment`、`running`、`timer` 各一行，写承接者与阶段；`resume` 保留 (planned)	DPC:1339–1373	3
+RC52	D6	板的 unsafe 站点	kernel/boards/qemu-virt/src/transition.rs	PR 的 CI（`cargo xtask check`）	每个站点一行，写是否读写已验证状态，照 `root.rs` 五行的写法	ASC:1257–1261	3
+RC53	D6	进入、返回与等待的规则	表 RT 与主机、QEMU 测试	PR 的 CI（`cargo xtask check`）	截止在 `irq::handle` 之后设；返回前再看一次挂起的中断；闭包不带出借用；停机先写 `CASXI_DISPATCH_HALT`。其余三条各配 1 个测试，名字写在 transition.rs 对应函数或站点的 OPEN 行的 Test 一格；闭包一条由 `krepi_arch::percpu::enter_masked` 的签名保证（返回值带不出借用），由批 3 的审查者核，不算测试	DPC:500–550、:702–757	3
+RC54	D6	open.json	verification/open.json	PR 的 CI（`cargo xtask check`）	由契约重新生成，`cargo xtask formal check` 通过	共用判据 OP	3
+RC55	D6	没有调用者的标注	kernel/src	PR 的 CI（`cargo xtask check`）	批 3 之后，本任务加的 `#[allow(dead_code)]` 与由此变成有调用者的旧标注都去掉；其余保留，写明由谁用	capabilities.rs:686–687	3
+RC56	D6	功能文档	docs/features/kernel/dispatch.md	PR 的 CI（`cargo xtask check`）	ID `krepi.kernel.dispatch`；批 1 为 `partial`，批 3 为 `implemented`；至少 1 例被拒的示例测试；装载复验并入	共用判据 FD	3
+RC57	D6	表 RT 逐行落实	表 RT 列的文件	每批	该批各行都改；没有新增清单以外的文字改动，有就在记录中单列	-	3
