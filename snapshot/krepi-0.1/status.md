@@ -20,7 +20,7 @@
 | krepi/0.1/V03 | COMPLETE | PASS | 上下文校验的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V04 | COMPLETE | PASS | 调度预算账本的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V05 | COMPLETE | PASS | capability 的规格与精化；2 个任务；T00、T01 COMPLETE |
-| krepi/0.1/V06 | IN PROGRESS | NOT RUN | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| krepi/0.1/V06 | COMPLETE | PASS | IPC 的规格与精化，以及预算转借与单一赢家的组合；3 个任务；T00–T02 COMPLETE |
 | krepi/0.1/V07 | COMPLETE | PASS | 等待与通知的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V08 | IN PROGRESS | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V09 | IN PROGRESS | NOT RUN | 创建语义的规格与精化；2 个任务；T00 COMPLETE |
@@ -206,7 +206,7 @@
 | --- | --- | --- | --- |
 | krepi/0.1/V06/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-21-v06-t00-close](../../progress/history/krepi/2026-12-21-v06-t00-close.md) |
 | krepi/0.1/V06/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-25-v06-t01-close](../../progress/history/krepi/2026-12-25-v06-t01-close.md) |
-| krepi/0.1/V06/T02 | IN PROGRESS | NOT RUN | 批 6（recording）；[2026-12-28-v06-t02-batch5](../../progress/history/krepi/2026-12-28-v06-t02-batch5.md) |
+| krepi/0.1/V06/T02 | COMPLETE | PASS | D1–D6 勾选；批 6；[2026-12-28-v06-t02-close](../../progress/history/krepi/2026-12-28-v06-t02-close.md) |
 
 ### krepi/0.1/V07
 
