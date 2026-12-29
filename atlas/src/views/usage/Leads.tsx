@@ -7,9 +7,9 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { HOUR } from '@shared/usage/forecast';
 import { cellsIn, courseOf, isTask, lanesOf, type Amount, type Cell, type Entry, type Lane, type Tally } from '@shared/usage/tally';
 import { capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, pitchOf, placeOf, rowOf, type Frame, type Label } from '@/board/usage-chart';
-import { laneText, leadsText, leadsTitle, openedAt, partText, readLanes, stepOf, wholeProject, wholeText } from '@/board/usage-leads';
+import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '@/board/usage-leads';
 import {
-  amountText, detailTiles, EARLY, facingLine, lineNotes, lineOf, onlyProject, opposedOf, overDays, overText, projectsOf, projectText, time, UNIT, valueText, type NameOf, type Opposed, type Reading, type Stretch, type View,
+  amountText, detailTiles, EARLY, facingLine, lineNotes, lineOf, onlyProject, opposedOf, overDays, overText, partText, projectsOf, projectText, time, UNIT, valueText, type NameOf, type Opposed, type Reading, type Stretch, type View,
 } from '@/board/usage-page';
 import { widthOf } from '@/board/quota-lanes';
 import { Section } from '@/components/Layout';
@@ -61,7 +61,7 @@ export function Leads({ tally, entries, earlier, view, stretch, nameOf, now, cha
       {why && <p className="-mt-1 mb-3 text-[12px] text-ink-2" data-testid="usage-step-why">{why}</p>}
       <Card className="p-4">
         {lanes.length > 0 ? <Chart key={`${range} ${by}`} tally={tally} own={own} cells={cells} lanes={lanes} course={course} against={against} view={view} stretch={stretch} by={by} choose={choose} />
-          : <p className="text-[13px] text-ink-2" data-testid="usage-no-leads"><Names text={leadsText(tally, lanes, cells, course, view, nameOf, now)} /></p>}
+          : <p className="text-[13px] text-ink-2" data-testid="usage-no-leads"><Names text={`${leadsText(tally, lanes, cells, course, view, nameOf, now)}${(earlier && beforeText(tally, stretch, earlier, view, nameOf)) ?? ''}`} /></p>}
         {project && <Whole tally={tally} project={project} view={view} nameOf={nameOf} />}
       </Card>
     </Section>
@@ -154,7 +154,7 @@ function Chart({ tally, own, cells, lanes, course, against, view, stretch, by, c
         {marks && <span className="inline-flex items-center gap-1.5 text-[11px]"><i aria-hidden className="h-3 w-[1.25px] bg-ink-1" />开出第一个任务会话</span>}
         {!one && <span>主会话靠底。合计按项目堆，有自己的刻度；下面各行用同一把尺{top > 0 && `，最高的一格 ${valueText(top, unit)}`}。</span>}
       </div>
-      {key && <LineKey {...key}>{!one && '画在合计上。'}{over && <span data-testid="usage-over">上月多出的 {over} 没有画：{overText(stretch, against, unit)}，合计里有。</span>}</LineKey>}
+      {key && <LineKey {...key}>{key.drawn && !one && '画在合计上。'}{over && <span data-testid="usage-over">上月多出的 {over} 没有画：{overText(stretch, against, unit)}，合计里有。</span>}</LineKey>}
       {/* The lines may be higher than a phone: what a finger asks for stands above the bottom of the window until its own place is in sight. */}
       <div className={cn(cursor?.by === 'touch' && 'sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.5rem)] z-20 rounded-lg bg-surface shadow-pop')}><Readout cursor={cursor} read={read} hint="点图上任一处，看那时各用了多少" /></div>
       <NumbersButton open={open} onToggle={() => setOpen(!open)} />

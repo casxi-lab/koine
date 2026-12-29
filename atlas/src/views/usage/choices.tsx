@@ -46,21 +46,21 @@ export function Compare({ view: { compare }, stretch: { chosen }, change, word, 
 /** Beside the hue of a project it is the line around it and the weight of the letters that say it. */
 const CHOSEN = 'border-ink-1 bg-wash-strong text-ink-1 shadow-[inset_0_0_0_1px_var(--ink-1)]';
 
-export const Units = ({ view, change, className }: Pick<Choosing, 'view' | 'change'> & { className?: string }) => (
+export const Units = ({ view, change }: Pick<Choosing, 'view' | 'change'>) => (
   <SegmentedControl<Unit>
-    size="sm" aria-label="单位" value={view.unit} onChange={unit => change({ unit })} className={className}
+    size="sm" aria-label="单位" value={view.unit} onChange={unit => change({ unit })}
     options={(Object.keys(UNIT) as Unit[]).map(u => ({ value: u, label: UNIT[u].word, title: UNIT[u].title }))}
   />
 );
-export const Sources = ({ view, change, className }: Pick<Choosing, 'view' | 'change'> & { className?: string }) => (
-  <SegmentedControl size="sm" aria-label="来源" value={view.source} onChange={source => change({ source })} className={className} options={SOURCES.map(s => ({ value: s, label: SOURCE[s] }))} />
+export const Sources = ({ view, change }: Pick<Choosing, 'view' | 'change'>) => (
+  <SegmentedControl size="sm" aria-label="来源" value={view.source} onChange={source => change({ source })} options={SOURCES.map(s => ({ value: s, label: SOURCE[s] }))} />
 );
 
 /** Several of one kind; none chosen is all of them. An account has no hue of its own: those are the projects'. */
-export function Several({ of, tally, view, nameOf, change, className }: Pick<Choosing, 'tally' | 'view' | 'nameOf' | 'change'> & { of: 'projects' | 'accounts'; className?: string }) {
+export function Several({ of, tally, view, nameOf, change }: Pick<Choosing, 'tally' | 'view' | 'nameOf' | 'change'> & { of: 'projects' | 'accounts' }) {
   const projects = of === 'projects', all = projects ? projectsOf(tally) : accountsOf(tally);
   return (
-    <div role="group" aria-label={projects ? '项目，可以选几个' : '账号，可以选几个'} className={cn('flex min-w-0 flex-wrap gap-1.5 max-md:gap-2', className)}>
+    <div role="group" aria-label={projects ? '项目，可以选几个' : '账号，可以选几个'} className="flex min-w-0 flex-wrap gap-1.5 max-md:gap-2">
       {all.map(x => {
         const on = view[of].includes(x);
         return (
@@ -99,7 +99,7 @@ export function Ends({ view: { range }, stretch: { clock }, change, className }:
     window.addEventListener('popstate', gone);
     return () => window.removeEventListener('popstate', gone);
   }, []);
-  const chosen = (of: Range): Written => endsOf(of) ?? endsOf(customOf(of, clock))!, { from, to }: Written = draft && [draft.on, draft.seen].includes(range) ? draft : chosen(range), why = noEnds(from, to, clock);
+  const chosen = (of: Range): Written => endsOf(customOf(of, clock))!, { from, to }: Written = draft && [draft.on, draft.seen].includes(range) ? draft : chosen(range), why = noEnds(from, to, clock);
   /** Whether it was taken. The address may be ahead of what is on the page (./open.tsx), so that it is what `edit` goes by. */
   const put = (edit: (ends: Written) => Written, replace = false): boolean => {
     let taken = false;

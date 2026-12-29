@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
-import { chosenOf, clockOf, customOf, dayRange, endOf, endsOf, rangeOf, stepOf, stretchText, wordsOf, type Clock, type Range } from '../../shared/usage/range.ts';
+import { chosenOf, clockOf, customOf, dayRange, endOf, endsOf, pickedOf, rangeOf, stepOf, stretchText, wordsOf, type Clock, type Range } from '../../shared/usage/range.ts';
 
 /** A moment by the clocks there; of an hour that they show twice the first, `again` the second. */
 const LA = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Los_Angeles', dateStyle: 'short', timeStyle: 'short' });
@@ -171,6 +171,9 @@ describe('on the days on which the clocks change', () => {
     const twice = clock(at('2027-11-07 01:40', true), at('2027-11-07 01:30', true), autumn), { before, from: midnight } = chosenOf('today', twice);
     expect([1, 2, 3].map(h => before!.back(midnight + h) - before!.from)).toEqual([1, 1, 2]);
     expect(before!.until - before!.from).toBe(1.5);
+    // In the first of the two the end of it stands against the end of what is counted, or half an hour would stand against nothing.
+    const first = clock('2027-11-07 01:40', '2027-11-07 01:30', autumn), once = chosenOf('today', first), written = chosenOf('2027-11-06T00/2027-11-08T24', first);
+    for (const { from: begin, before: then } of [once, written]) expect([then!.back(once.from + 2) - then!.from, then!.until - then!.from, then!.back(begin)]).toEqual([begin === once.from ? 2 : 26, begin === once.from ? 1.5 : 25.5, then!.from]);
   });
 });
 
@@ -223,7 +226,9 @@ describe('two ends that someone writes', () => {
     expect([endsOf('d7'), endsOf('all'), endsOf('2026-12-24')]).toEqual([undefined, undefined, { from: '2026-12-24T00', to: '2026-12-24T24' }]);
   });
   it('begin as what was chosen before', () => {
-    expect(['today', 'd7', 'all', '2026-12-28', '2026-12-24', '2026-12-26T09/'].map(r => customOf(r, MONDAY))).toEqual(['2026-12-28T00/', '2026-12-21T08/', '2026-10-01T00/', '2026-12-28T00/', '2026-12-24', '2026-12-26T09/']);
+    expect(['today', 'd7', 'all', '2026-12-28', '2026-12-24', '2026-12-26T09/'].map(r => customOf(r, MONDAY))).toEqual(['2026-12-28T00/', '2026-12-21T08/', '2026-10-01T00/', '2026-12-28', '2026-12-24', '2026-12-26T09/']);
+    // The date of today is counted as 今天, and is still a time that someone wrote.
+    expect(['today', 'h24', 'all', '2026-12-28', '2026-12-24', '2026-12-26T09/'].map(pickedOf)).toEqual(['today', 'h24', 'all', 'custom', 'custom', 'custom']);
   });
   it('get an end at that of the hour that is not over', () => {
     expect([endOf(MONDAY), endOf(clock('2026-12-28 23:40', '2026-12-28 23:31')), rangeOf('2026-12-28T00', endOf(MONDAY))]).toEqual(['2026-12-28T09', '2026-12-28T24', '2026-12-28T00/2026-12-28T09']);
@@ -240,7 +245,7 @@ it('says from when to when', () => {
   expect(['2026-12-24', '2026-12-20T00/2026-12-23T24', '2026-11-01T00/2026-11-30T24', '2026-12-26T09/', '2026-12-26T09/2026-12-27T24', '2026-12-26T09/2026-12-26T15'].map(r => said(r))).toEqual([
     '12-24 周四', '12-20 至 12-23', '11 月', '12-26 09:00 至现在', '12-26 09:00 至 12-27 24:00', '12-26 09:00 至 15:00',
   ]);
-  expect(['2026-12-24', '2026-11-01T00/2026-11-30T24', 'd7'].map(r => wordsOf(r, MONDAY).lines)).toEqual([['12-24 周四', '全天'], ['11 月', '整月'], ['12-21 08:00', '至现在']]);
+  expect(['2026-12-24', '2026-12-28', '2026-11-01T00/2026-11-30T24', 'd7'].map(r => wordsOf(r, MONDAY).lines)).toEqual([['12-24 周四', '全天'], ['12-28 周一', '全天'], ['11 月', '整月'], ['12-21 08:00', '至现在']]);
   // In the next year it has its own.
   const january = clock('2027-01-04 08:12', '2027-01-04 08:03');
   expect([said('2026-12-24', january), said('2026-12-01T00/2026-12-31T24', january), said('2026-12-30T09/', january)]).toEqual(['2026-12-24 周四', '2026 年 12 月', '2026-12-30 09:00 至现在']);

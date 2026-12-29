@@ -13,7 +13,7 @@ import { amountOf, headOf, medianOf, pick, sideOf, stepsOf, sumBy, sumOf, type A
 import { plainTitle } from '../lib/format.ts';
 import { PHASE_NAME } from './task.ts';
 import {
-  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, SOURCE, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
+  amountText, HALF, headIn, isGap, isHalf, mostOf, NO_FIGURE, projectText, shareText, SOURCE, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
 } from './usage-page.ts';
 
 // --- by batch and by phase ----------------------------------------------------------------------
@@ -113,17 +113,19 @@ const leftText = ({ blind, free, vague, without }: Omit<Whole, 'tasks'>, source:
   ...(blind > 0 ? [`另有 ${blind} 个用过没有读数的账号，不算`] : []), ...(free > 0 ? [`另有 ${free} 个没有折算，不算`] : []), ...(vague > 0 ? [`另有 ${vague} 个不知道什么时候开工，不算`] : []),
 ];
 
-/** What a task takes: the middle one of those that were done in the time, of which the report has the beginning too. Of fewer than 5 it says nothing. */
+/** What a task takes: the middle one of those that were done in the time, of which the report has the beginning too. Of fewer than 5 it says nothing,
+ * and only where there is a figure how the tasks are counted that it is of. */
 export function takenTile(tally: Tally, factOf: FactOf, view: View, now: number): Tile {
-  const { range, projects, accounts, source, unit } = view, { from, to } = chosenOf(range, clockOf(tally.report, now));
+  const { range, projects, accounts, source, unit } = view, chosen = chosenOf(range, clockOf(tally.report, now)), { from, to } = chosen, tile = { key: 'taken', word: '做完一个任务' };
+  if (isGap(chosen)) return { ...tile, ...NO_FIGURE };
   const { tasks, ...left } = wholeOf(tally, factOf, { projects, accounts, source, ...(range === 'all' ? {} : { from, to }) }, unit), n = tasks.length, enough = n >= 5, when = range === 'all' ? '' : '这段时间';
   const said = enough ? `${when && `${when}做完、`}从头算起的 ${n} 个，中位数` : n > 0 ? `${when}从头算起又做完的只有 ${n} 个，太少，不算` : `${when}没有从头算起又做完的`;
+  // Neither the time nor an account cuts a task; of one kind of session it is that kind's part of the whole task.
+  const among = accounts.length > 0 ? `用过${accounts.length > 1 ? '所选账号之一' : '这个账号'}的，` : '', cuts = [accounts.length > 0 && '账号', when && '时间'].filter(Boolean).join('与');
+  const uncut = source === 'all' ? `${among}算整个任务${among ? '' : '，不按时间切'}` : `${among}不按${cuts}切`;
   return {
-    key: 'taken', word: '做完一个任务', value: enough ? valueText(medianOf(tasks.map(t => t.total))!, unit) : '—',
-    note: [
-      said, ...(source !== 'all' && n > 0 ? [`只算它们的${SOURCE[source]}`] : []),
-      ...(accounts.length > 0 && n > 0 ? [`用过${accounts.length > 1 ? '所选账号之一' : '这个账号'}的，算整个任务`] : when && n > 0 ? ['算整个任务，不按时间切'] : []), ...leftText(left, source),
-    ].join('；'),
+    ...tile, value: enough ? valueText(medianOf(tasks.map(t => t.total))!, unit) : '—',
+    note: [said, ...(enough && source !== 'all' ? [`只算它们的${SOURCE[source]}`] : []), ...(enough && cuts ? [uncut] : []), ...leftText(left, source)].join('；'),
   };
 }
 

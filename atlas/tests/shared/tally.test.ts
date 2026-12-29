@@ -206,11 +206,12 @@ describe('the stretch before', () => {
     ['the last of March', '2026-12-01T08:00:00Z', '2027-03-31T17:14:00Z'],
     ['the long day', '2027-09-01T07:00:00Z', '2027-11-07T17:14:00Z'],
     ['the hour that comes twice', '2027-09-01T07:00:00Z', '2027-11-07T09:30:00Z'],
+    ['the first time that it comes', '2027-09-01T07:00:00Z', '2027-11-07T08:30:00Z'],
     ['the day after it', '2027-09-01T07:00:00Z', '2027-11-08T17:14:00Z'],
     ['early on a Monday', '2027-09-01T07:00:00Z', '2027-11-08T08:21:00Z'],
   ])('loses nothing and counts nothing twice: %s', (_, from, at) => {
-    const on = steady(from, at), now = Date.parse(at) + 9 * 60_000, clock = clockOf(on.report, now);
-    for (const range of ['today', 'week', 'd7', 'd30', 'month', 'h24', on.days.at(-2)!, `${on.days.at(-5)}T00/${on.days.at(-3)}T24`, `${on.days.at(-5)}T07/${on.days.at(-4)}T16`, `${on.days.at(-4)}T07/`]) {
+    const on = steady(from, at), now = Date.parse(at) + 9 * 60_000, clock = clockOf(on.report, now), tomorrow = new Date(Date.parse(on.days.at(-1)!) + 24 * HOUR).toISOString().slice(0, 10);
+    for (const range of ['today', 'week', 'd7', 'd30', 'month', 'h24', on.days.at(-2)!, `${on.days.at(-5)}T00/${on.days.at(-3)}T24`, `${on.days.at(-5)}T07/${on.days.at(-4)}T16`, `${on.days.at(-4)}T07/`, `${on.days.at(-1)}T00/${tomorrow}T24`]) {
       const { before } = chosenOf(range, clock);
       expect(before!.from).toBeGreaterThanOrEqual(0);
       // By hand, of what the two sessions were given: the last hour by as much of it as is counted.

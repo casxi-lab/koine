@@ -218,16 +218,17 @@ are in the header.
   written as none. The time is 今天, 本周 from Monday, 7 天 and 30 天 as so many hours back from the last full one, 本月, 全部, or from one hour to another
   or up to now; the unit is no filter. ‹ and › go one stretch back and on, by the calendar for days, weeks and months, and on again to the one that goes
   with the clock where they left it, which the step of the history remembers. A stretch is counted up to the last moment that the report knows (the earlier of when it was made and up to when the
-  database was read), the days begin by the reader's clock, and both are those of Los Angeles; one that begins before the report, or of which nothing has come yet, says so.
+  database was read), the days begin by the reader's clock, and both are those of Los Angeles; one that begins before the report, or of which nothing has come yet, says so,
+  and where there is no figure of it at all its cells have — and 没有数, not 没有用量, and the ways down the page no 0. The date of today is counted as 今天, but it stays 自定义 with its two ends, for someone may be on the way to another time.
   The accounts have no hue, for the hues are the projects', and what is chosen has an ink line around it. In a wide window all of it is one card. On a phone a line has 筛选 with how many kinds are set, ‹, the two ends,
-  › and 对比, and under it what is chosen, each to be taken away; the rest is a panel from the bottom (`FilterPanel.tsx` on `src/components/ui/sheet.tsx`, whose drawer can have a foot that stays in sight).
+  › and 对比 (narrower than 400 px the two ends go under them), and under it what is chosen, each to be taken away; the rest is a panel from the bottom (`FilterPanel.tsx` on `src/components/ui/sheet.tsx`, whose drawer can have a foot that stays in sight).
 - **What follows the filters.** The sums, the charts, the shares, the amounts of the table and the projects' own sessions follow all of them. The stages follow all but
   the time, of which they have no hours; what a task takes is of the tasks that were done in the time and used one of the accounts, each with all that it used, or all of the one kind of session, and those
-  that used none of it are counted and named. The batches, the active hours, the figures of one task, those of one project's whole time and the foot follow none, and each place says so.
+  that used none of it are counted and named. Of one kind of session alone no place says which part the agents used, for it would be all or nothing. The batches, the active hours, the figures of one task, those of one project's whole time and the foot follow none, and each place says so.
 - **The stretch before** (对比上一时段) stands against the chosen one cell by cell: each end of a cell goes back by the same step, so that what was used in it is in one cell, and the sum of the
   cells is the sum of the stretch. How far back is told by the stretch as it is meant: a day, seven days, as many hours, or a month of the calendar. It ends where the chosen one is counted up to, and of that last hour it has the
   part that is over of the one now, which the page calls 约数, for the report has no less than hours. Against a day that the month before does not have there is none (没有这一天); the days that it has more
-  stand beside the chart and in the table, and are in its sum. What the report does not reach back to is 没有数, not 0, and then no change is worked out. A change is an arrow and a word
+  stand beside the chart and in the table, and are in its sum. What the report does not reach back to is 没有数, not 0, and then no change is worked out; where that is so of every cell there is no line. A change is an arrow and a word
   in the ink, for more is neither good nor bad: under half a percent it is 持平, from ten times on it is said in times. 全部 has none, and the switch says why.
 - **By batch and by phase.** The report has of each task what it used between two times that the ledger was written, which is some
   minutes after a phase began: so all of it is 约数. What was used from the opening of a batch to its first phase is of no phase that anybody could

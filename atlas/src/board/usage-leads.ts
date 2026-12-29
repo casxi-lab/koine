@@ -3,10 +3,10 @@
 // are those of ./usage-page.ts, the places ./usage-chart.ts. Pure.
 
 import { HOUR } from '../../shared/usage/forecast.ts';
-import type { Range } from '../../shared/usage/range.ts';
-import { cellsIn, detailOf, isTask, type Amount, type Cell, type Detail, type Entry, type Lane, type Source, type Tally } from '../../shared/usage/tally.ts';
+import { stretchText, type Range } from '../../shared/usage/range.ts';
+import { amountOf, cellsIn, detailOf, isTask, sumOf, type Amount, type Cell, type Detail, type Entry, type Lane, type Source, type Tally } from '../../shared/usage/tally.ts';
 import {
-  amountText, cellTitle, EARLY, gapText, hoursText, isPart, led, mostOf, onlyProject, projectText, rangeText, shareText, splitLines, takes, time, valueText, whose, withoutOf, type Line, type NameOf, type Reading, type Stretch, type View,
+  amountText, cellTitle, EARLY, gapText, hoursText, isPart, led, mostOf, onlyProject, partText, projectText, rangeText, splitLines, takes, time, tokens, valueText, whose, withoutOf, type Line, type NameOf, type Reading, type Stretch, type View,
 } from './usage-page.ts';
 
 /** As many hours as can be seen: 7 days, and the hour that is not over. */
@@ -35,8 +35,13 @@ export function leadsText(tally: Tally, lanes: readonly Lane[], cells: readonly 
     agents ? `子代理用掉 ${agents}${without}` : without && `这些数${without.slice(1)}`,
   ].filter(Boolean).join('。') + '。';
 }
-/** The agents' part of it, 64%; nothing where one kind of session alone is counted, for then it is all or nothing. */
-export const partText = ({ agents, total }: Pick<Amount, 'agents' | 'total'>, source: Source): string | undefined => (source === 'all' ? shareText(agents, total) : undefined);
+/** What they used in the stretch before, where they used nothing in the chosen one and so have no chart to show it in; undefined where that is nothing too. */
+export function beforeText(tally: Tally, { chosen: { before }, clock }: Stretch, earlier: readonly Entry[], { unit }: View, nameOf: NameOf): string | undefined {
+  const a = amountOf(tally, sumOf(earlier.filter(e => !isTask(e))), unit);
+  if (!before || !a) return undefined;
+  const value = unit === 'output' ? tokens(a.total) : amountText(a, unit), used = a.total > 0 || unit === 'output' ? `用了${/^[$\d]/.test(value) ? ' ' : ''}${value}` : value;
+  return `上一时段（${stretchText(before, clock)}${before.from < 0 ? `，数从 ${tally.days[0].slice(5)} 起` : ''}）${used}${withoutOf([a], nameOf)}。`;
+}
 /** What there is to know of a project's line: 子代理 64% · 还没有任务. When it opened its first session for a task stands here by the day alone: by the hour it is at the upright line. */
 export function laneText(tally: Tally, entries: readonly Entry[], { project, all }: Lane, cells: readonly Cell[], by: 'hour' | 'day', source: Source): string {
   const first = tally.opened.get(project), at = by === 'day' ? openedAt(tally, project, cells)?.at : undefined;

@@ -121,9 +121,9 @@ export function Stairs({ f, line }: { f: Frame; line: readonly (number | undefin
   return d && <g fill="none" strokeLinejoin="round"><path d={d} stroke="var(--surface)" strokeWidth={5} /><path d={d} stroke="var(--ink-1)" strokeWidth={2} data-line /></g>;
 }
 /** What that line is, under a chart. */
-export const LineKey = ({ when, notes, children }: { when: string; notes: readonly string[]; children?: ReactNode }) => (
+export const LineKey = ({ when, notes, drawn, children }: { when: string; notes: readonly string[]; drawn: boolean; children?: ReactNode }) => (
   <p className="mt-2 text-[12px] leading-relaxed text-ink-2" data-testid="usage-line-key">
-    <i aria-hidden className="mr-1.5 inline-block h-0.5 w-4 bg-ink-1 align-middle" /><span className="text-ink-1">上一时段</span> <span className="tabular">{when}</span>{notes.map(n => <span key={n}>；{n}</span>)}。{children}
+    {drawn && <i aria-hidden className="mr-1.5 inline-block h-0.5 w-4 bg-ink-1 align-middle" />}<span className="text-ink-1">上一时段</span> <span className="tabular">{when}</span>{notes.map(n => <span key={n}>；{n}</span>)}。{children}
   </p>
 );
 

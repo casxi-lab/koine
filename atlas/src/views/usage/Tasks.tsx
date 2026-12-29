@@ -4,7 +4,7 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Tally } from '@shared/usage/tally';
-import { amountText, columnText, HALF, hoursText, inState, isHalf, shareText, SORTS, sortedBy, STATE_FILTER, STATES, tableNotes, tableText, withoutText, type NameOf, type Row, type SortKey, type StateFilter, type View } from '@/board/usage-page';
+import { amountText, columnText, HALF, hoursText, inState, isHalf, partText, SORTS, sortedBy, STATE_FILTER, STATES, tableNotes, tableText, withoutText, type NameOf, type Row, type SortKey, type StateFilter, type View } from '@/board/usage-page';
 import { Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
@@ -69,7 +69,7 @@ export function Tasks({ tally, all, rows, view, nameOf, now, change }: Props) {
 }
 
 const NUMBERS: readonly SortKey[] = ['agents', 'batches', 'hours'];
-const agentsText = ({ amount }: Row): string => shareText(amount.agents, amount.total) ?? '—';
+const agentsText = ({ amount }: Row, { source }: View): string => partText(amount, source) ?? '—';
 const batchText = ({ batches }: Row): string => (batches > 0 ? String(batches) : '—');
 
 /** That the figure is not all of it. */
@@ -114,7 +114,7 @@ function Table({ rows, max, view, nameOf, change }: { rows: Row[]; max: number }
               <span className="grid grid-cols-[minmax(0,1fr)_5.25rem] items-center gap-2"><SplitBar {...r.amount} max={max} /><b className="tabular whitespace-nowrap text-right font-semibold" data-of="amount">{amountText(r.amount, unit)}</b></span>
               <Without row={r} nameOf={nameOf} />
             </td>
-            <td className={cn(cell, 'tabular text-right')} data-of="agents">{agentsText(r)}</td><td className={cn(cell, 'tabular text-right')} data-of="batches">{batchText(r)}</td><td className={cn(cell, 'tabular text-right')} data-of="hours">{hoursText(r.active)}</td>
+            <td className={cn(cell, 'tabular text-right')} data-of="agents">{agentsText(r, view)}</td><td className={cn(cell, 'tabular text-right')} data-of="batches">{batchText(r)}</td><td className={cn(cell, 'tabular text-right')} data-of="hours">{hoursText(r.active)}</td>
           </tr>
         ))}
       </tbody>
@@ -132,7 +132,7 @@ function Line({ row: r, max, view, nameOf }: { row: Row; max: number } & Pick<Pr
       <SplitBar {...r.amount} max={max} />
       <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-ink-2">
         <span className="inline-flex items-center gap-1.5 font-medium text-ink-1"><ProjectStripe project={r.project} className="h-3 self-center" />{projectLabel(r.project)}</span><span className="font-mono text-[11px]">{r.number}</span>
-        <StandingMark standing={r.standing} />{isHalf(r.head) && <span data-half>{HALF}</span>}<span>子代理 <span data-of="agents">{agentsText(r)}</span></span>{r.batches > 0 && <span><span data-of="batches">{r.batches}</span> 批</span>}<span><span data-of="hours">{hoursText(r.active)}</span> 小时</span>
+        <StandingMark standing={r.standing} />{isHalf(r.head) && <span data-half>{HALF}</span>}{view.source === 'all' && <span>子代理 <span data-of="agents">{agentsText(r, view)}</span></span>}{r.batches > 0 && <span><span data-of="batches">{r.batches}</span> 批</span>}<span><span data-of="hours">{hoursText(r.active)}</span> 小时</span>
         <span className="min-w-0"><Names text={r.accounts.map(nameOf).join('、')} whole /></span><Without row={r} nameOf={nameOf} />
       </p>
     </li>

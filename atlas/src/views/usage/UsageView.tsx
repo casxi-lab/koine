@@ -9,7 +9,7 @@ import { Link } from 'react-router';
 import type { EntityId } from '@shared/model';
 import { HOUR } from '@shared/usage/forecast';
 import { isTask, pick, pickBefore, tallyOf, type Tally } from '@shared/usage/tally';
-import { factsOf, footOf, inState, missingOf, namesOf, notesOf, readText, rowsOf, stretchOf } from '@/board/usage-page';
+import { factsOf, footOf, inState, isGap, missingOf, namesOf, notesOf, readText, rowsOf, stretchOf } from '@/board/usage-page';
 import { PageHeader } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -75,7 +75,9 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
   }, [tally, filter, compare, stretch]);
   const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
   const notes = notesOf(usage, tally, now), leads = new Set(entries.flatMap(e => (isTask(e) ? [] : [e.session.project]))).size;
-  const jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按批、阶段、token 看' }, { to: 'usage-leads', word: '项目会话', count: leads, note: '按小时、按天看' }];
+  // Of a stretch of which there are no figures there is no count, for that would be 0.
+  const countOf = (n: number) => (n === 0 && isGap(stretch.chosen) ? undefined : n);
+  const jumps = [{ to: 'usage-tasks', word: '每个任务', count: countOf(all.length), note: '按批、阶段、token 看' }, { to: 'usage-leads', word: '项目会话', count: countOf(leads), note: '按小时、按天看' }];
   return (
     <div className="grid min-w-0 gap-5">
       {notes.length > 0 && <div className="grid gap-1.5" data-testid="usage-notes">{notes.map(n => <Warning key={n}><Names text={n} /></Warning>)}</div>}
@@ -85,7 +87,7 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
             key={j.to} href={`#${j.to}`} className="flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:min-w-fit max-md:flex-1 md:min-w-80"
             onClick={ev => { ev.preventDefault(); document.getElementById(j.to)?.scrollIntoView(); }}
           >
-            {j.word}<span className="tabular text-lg">{j.count}</span><span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
+            {j.word}{j.count !== undefined && <span className="tabular text-lg">{j.count}</span>}<span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
           </a>
         ))}
       </nav>

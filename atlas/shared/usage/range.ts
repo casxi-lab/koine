@@ -3,7 +3,9 @@
 // the reader's clock is given, and ./tally.ts adds up what is in them.
 //
 // - Days, weeks, months and the hours one chooses are those of Los Angeles. A day there may have 23 or 25 hours, so nothing here goes from one
-//   day to another by 24. An hour that the clocks leave out stands for the next full one, one that they show twice for the first.
+//   day to another by 24. An hour that the clocks leave out stands for the next full one, one that they show twice for the first. So where
+//   7 天, 30 天 or 近 24 小时 begins with the second of the two, which it does in one hour of a year, a step back comes to a stretch that ends with
+//   the first, an hour too early; nothing is done about it.
 // - `now` is the reader's clock, `counted` the last moment that the report knows. A stretch that ends later is counted up to that moment, and the one
 //   before it up to the same place of its own, so that the two are as long as each other. How far back that is, is told by the
 //   stretch as it is meant and not by what of it is over.
@@ -105,7 +107,8 @@ export interface Chosen {
 export interface Before {
   from: number;
   until: number;
-  /** Where in it that is which stands against an hour of the chosen one: later or the same for a later one, so that what is between two is counted once. */
+  /** Where in it that is which stands against an hour of the chosen one: later or the same for a later one, so that what is between two is counted
+   * once. Against the end of what is counted so far stands no less than its own, so that nothing of it is left over. */
   back: (hour: number) => number;
 }
 
@@ -152,17 +155,22 @@ export function chosenOf(range: Range, clock: Clock): Chosen {
     const shown = firstOf(first, -1) + (shownAt(t) - first);
     return shown < first ? timeOf(shown) : from;
   };
+  const over = until === to, end = hourOf(over ? from : Math.max(back(from), back(until)));
   return {
     ...chosen,
-    before: { from: hourOf(back(from)), until: hourOf(until === to ? from : Math.max(back(from), back(until))), back: hour => hourOf(back(Math.round(clock.zero + hour * HOUR))) },
+    before: {
+      from: hourOf(back(from)), until: end,
+      // The end of the first of two such hours goes back to where that one began: what is over of it would stand against nothing.
+      back(hour) { const at = hourOf(back(Math.round(clock.zero + hour * HOUR))); return !over && hour >= chosen.until ? Math.max(at, Math.ceil(end)) : at; },
+    },
   };
 }
 
+/** Which of the times someone chose. The date of today is counted as 今天 (`chosenOf`), but it has two ends that were written, or are being written
+ * now, and means the same day tomorrow. */
+export const pickedOf = (range: Range): Time | 'custom' => (endsOf(range) ? 'custom' : (range as Time));
 /** The same stretch with its ends written, up to now where it goes on: what one begins with who wants to write them. */
-export function customOf(range: Range, clock: Clock): Range {
-  const { time, from } = shapeOf(range, clock);
-  return time === 'custom' ? range : `${writeStamp(shownAt(from))}/`;
-}
+export const customOf = (range: Range, clock: Clock): Range => (endsOf(range) ? range : `${writeStamp(shownAt(shapeOf(range, clock).from))}/`);
 /** An end for one that goes on up to now: that of the hour that is not over. */
 export const endOf = ({ now }: Clock): string => writeStamp(shownAt(floor(now, HOUR) + HOUR), true);
 
@@ -209,7 +217,9 @@ function partsOf(a: number, b: number | undefined, now: number): [string, string
 }
 /** 12-22 10:00 至现在; 12-24 周四; 12-20 至 12-24; 11 月. `lines`: the same in two, for where there is little room. */
 export function wordsOf(range: Range, clock: Clock): { text: string; lines: [string, string] } {
-  const { from, to } = shapeOf(range, clock), lines = partsOf(shownAt(from), to === undefined ? undefined : shownAt(to), shownAt(clock.now));
+  const { from, to } = shapeOf(range, clock), begin = shownAt(from);
+  // The date of today is counted up to now, and is written as every other day.
+  const lines = partsOf(begin, DATE.test(range) ? begin + DAY : to === undefined ? undefined : shownAt(to), shownAt(clock.now));
   return { text: joined(lines), lines };
 }
 const joined = ([a, b]: [string, string]): string => (b === '全天' || b === '整月' ? a : `${a} ${b}`);

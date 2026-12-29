@@ -180,7 +180,9 @@ test('the filters stand in the address, and an address brings the same page back
   // A day that was before all this is known, and has no figure, which is not 0.
   await page.goto('/usage?time=2026-11-01');
   await expect(lead(page)).toHaveText('11-01 没有数，数从 12-21 起。');
-  await expect(tile(page, 'all')).toHaveText('没有');
+  await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(Array(5).fill('—'));
+  await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile]')).toContainText(Array(5).fill('没有数'));
+  await expect(page.getByRole('navigation', { name: '跳到' }).getByRole('link')).toHaveText(['每个任务按批、阶段、token 看', '项目会话按小时、按天看']);
   await noSidewaysScroll(page);
 });
 
@@ -203,7 +205,9 @@ test('several projects and accounts at once, and one kind of session, laid out i
   await card.getByRole('radiogroup', { name: '来源' }).getByRole('radio', { name: '子代理' }).click();
   expect(query(page)).toEqual({ source: 'agents', project: 'krepi,koine', account: '1' });
   await expect(lead(page)).toContainText('krepi、koine，账号 1 · alpha，只算子代理，从 12-21 起一共');
-  await expect(tile(page, 'agents')).toHaveText('100%');
+  // How much of it the agents used cannot be told then, for the rest is not counted.
+  await expect(tile(page, 'agents')).toHaveText('—');
+  await expect(rows(page).first().locator('[data-of="agents"]')).toHaveText('—');
   await expect(page.getByTestId('usage-table-notes')).toContainText('批数与活动小时是整个任务的，不随时间、来源与账号变。');
   // Each was a step; pressed once more one is taken away; and all of them together.
   await page.goBack();
@@ -225,7 +229,7 @@ test('several projects and accounts at once, and one kind of session, laid out i
 test('the time goes back and on by a stretch, and one of one’s own has two ends', async ({ page, isMobile }) => {
   await open(page, '/usage?time=2026-12-22');
   const back = page.getByRole('button', { name: '往前一段' }), on = page.getByRole('button', { name: '往后一段' }), stretch = page.getByTestId('usage-stretch');
-  await expect(stretch).toHaveText(isMobile ? '12-22 周二全天' : '12-22 周二');
+  await expect(stretch).toHaveText(isMobile ? '12-22 周二 全天' : '12-22 周二');
   await back.click();
   expect(query(page)).toEqual({ time: '2026-12-21' });
   // There is nothing before it.
@@ -241,7 +245,7 @@ test('the time goes back and on by a stretch, and one of one’s own has two end
   await page.goto('/usage?time=h24&project=krepi');
   await back.click();
   expect(query(page)).toEqual({ time: 'custom', from: '2026-12-26T08', to: '2026-12-27T08', project: 'krepi' });
-  await expect(stretch).toHaveText(isMobile ? '12-26 08:00至 12-27 08:00' : '12-26 08:00 至 12-27 08:00');
+  await expect(stretch).toHaveText('12-26 08:00 至 12-27 08:00');
   await on.click();
   expect(query(page)).toEqual({ time: 'h24', project: 'krepi' });
 
@@ -296,6 +300,86 @@ test('the time goes back and on by a stretch, and one of one’s own has two end
   await noSidewaysScroll(page);
 });
 
+test('the two ends stay in sight, with the focus, when they come to be those of today', async ({ page, isMobile }) => {
+  await open(page, '/usage?time=2026-12-27');
+  if (isMobile) await opener(page).tap();
+  const times = (isMobile ? sheet(page) : page.getByTestId('usage-filters')).getByRole('radiogroup', { name: '时间' }), ends = page.getByTestId('usage-ends'), day = (word: string) => ends.getByLabel(`${word}的日期`), hour = (word: string) => ends.getByLabel(`${word}的钟点`);
+  const today = async () => {
+    await expect.poll(() => query(page)).toEqual({ time: '2026-12-28' });
+    await expect(lead(page)).toHaveText('今天到 08:03 为止一共 $8.5。都是任务会话。');
+    await expect(times.getByRole('radio', { name: /^自定义/ })).toHaveAttribute('aria-checked', 'true');
+  };
+  // From yesterday on to a part of today: on the way it is all of today.
+  await day('起').fill('2026-12-28');
+  await expect(ends.getByRole('alert')).toHaveText('起要早于止，数还是原来那一段的。');
+  await day('止').fill('2026-12-28');
+  await today();
+  await expect(day('止')).toBeFocused();
+  await hour('起').selectOption('06:00');
+  await expect.poll(() => query(page)).toEqual({ time: 'custom', from: '2026-12-28T06', to: '2026-12-28T24' });
+  // And from a part of today to all of it.
+  await hour('起').focus();
+  await hour('起').selectOption('00:00');
+  await today();
+  await expect(hour('起')).toBeFocused();
+  expect([await day('起').inputValue(), await hour('起').inputValue(), await day('止').inputValue(), await hour('止').inputValue()]).toEqual(['2026-12-28', '00', '2026-12-28', '24']);
+  // 今天 itself goes with the clock, and has no ends to write.
+  await times.getByRole('radio', { name: /^今天/ }).click();
+  await expect.poll(() => query(page)).toEqual({ time: 'today' });
+  await expect(ends).toHaveCount(0);
+});
+
+test('the row of a phone has its two ends in whole lines, however narrow it is', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide window has them laid out');
+  await open(page, '/usage?time=custom&from=2026-12-26T09&to=2026-12-28T18&source=main&project=krepi');
+  const stretch = page.getByTestId('usage-stretch');
+  await expect(stretch).toHaveText('12-26 09:00 至 12-28 18:00');
+  for (const width of [360, 375, 390, 393, 402]) {
+    await page.setViewportSize({ width, height: 800 });
+    // Each of the two in one line; both between the arrows where there is room, else in a line of their own; and nothing over anything else.
+    const seen = await page.evaluate(`(() => {
+      const box = document.querySelector('[data-testid="usage-stretch"]'), lines = [...box.children].map(e => e.getClientRects().length), card = box.parentElement.getBoundingClientRect();
+      const all = [...box.children, ...box.parentElement.querySelectorAll('button')].map(e => e.getBoundingClientRect());
+      const over = all.some((a, i) => a.left < card.left || a.right > card.right || all.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+      return [lines, over, all[0].top > all[2].bottom];
+    })()`);
+    expect(seen, `${width}`).toEqual([[1, 1], false, width < 400]);
+    await noSidewaysScroll(page);
+  }
+});
+
+test('the panel shuts where a phone becomes wide, and is there again after a reload, one step in both', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'a wide window has them laid out');
+  const size = page.viewportSize()!;
+  await open(page, '/usage?project=krepi');
+  await opener(page).tap();
+  await expect(sheet(page)).toHaveAccessibleDescription('管这一页上所有的数。选了就生效，“完成”只是收起。');
+  await sheet(page).getByRole('radio', { name: /^7 天/ }).tap();
+  await expect.poll(() => query(page)).toEqual({ project: 'krepi', time: 'd7' });
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByTestId('usage-filters').getByRole('radio', { name: '7 天' })).toHaveAttribute('aria-checked', 'true');
+  expect(query(page)).toEqual({ project: 'krepi', time: 'd7' });
+  // It stays shut when it is narrow again.
+  await page.setViewportSize(size);
+  await expect(opener(page)).toBeVisible();
+  await expect(sheet(page)).toHaveCount(0);
+  await page.goBack();
+  await expect.poll(() => query(page)).toEqual({ project: 'krepi' });
+
+  await opener(page).tap();
+  await sheet(page).getByRole('radio', { name: /^今天/ }).tap();
+  await expect.poll(() => query(page)).toEqual({ project: 'krepi', time: 'today' });
+  await page.reload();
+  await expect(sheet(page).getByRole('radio', { name: /^今天/ })).toHaveAttribute('aria-checked', 'true');
+  await sheet(page).getByRole('button', { name: '完成' }).tap();
+  await expect(sheet(page)).toHaveCount(0);
+  expect(query(page)).toEqual({ project: 'krepi', time: 'today' });
+  await page.goBack();
+  await expect.poll(() => query(page)).toEqual({ project: 'krepi' });
+  await expect(sheet(page)).toHaveCount(0);
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`the panel of the filters of a phone is one step of the history (${theme})`, async ({ page, isMobile }, info) => {
     test.skip(!isMobile, 'a wide window has them laid out');
@@ -334,6 +418,9 @@ for (const theme of ['light', 'dark'] as const) {
     const chosen = { theme, time: 'd7', source: 'agents', project: 'krepi,kosmo', account: '1', cmp: '1' };
     expect(query(page)).toEqual(chosen);
     await expect(page.getByRole('list', { name: '选了的筛选' }).getByRole('button')).toHaveText(['只算子代理', 'krepi', 'kosmo', '账号 1 · alpha']);
+    // Of the agents alone a task does not say which part of it is theirs.
+    await expect(rows(page).first().locator('[data-of="hours"]')).toBeVisible();
+    await expect(rows(page).locator('[data-of="agents"]')).toHaveCount(0);
     // All of it was one step, there and back, with the panel shut.
     await page.goBack();
     await expect.poll(() => query(page)).toEqual({ theme });
@@ -379,10 +466,30 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goForward();
     await expect.poll(() => query(page)).toEqual(chosen);
 
-    // One of them can be taken away on the page itself.
-    await page.getByRole('button', { name: '去掉：krepi' }).tap();
+    // One of them can be taken away on the page itself, and the focus goes on to the next one, after the last to what opens them all.
+    const drop = (word: string) => page.getByRole('button', { name: `去掉：${word}` });
+    await drop('krepi').tap();
     await expect.poll(() => query(page)).toEqual({ ...chosen, project: 'kosmo' });
+    await expect(drop('krepi')).toHaveCount(0);
+    await expect(drop('kosmo')).toBeFocused();
+    await drop('账号 1 · alpha').tap();
+    await expect(drop('账号 1 · alpha')).toHaveCount(0);
+    await expect(opener(page)).toBeFocused();
     await noSidewaysScroll(page);
+
+    // The words of the two buttons stay in them, however large the letters are.
+    await opener(page).tap();
+    await expect(done).toBeVisible();
+    for (const [width, size] of [[402, '130%'], [402, '200%'], [360, '200%']] as const) {
+      await page.setViewportSize({ width, height: 874 });
+      await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+      const out = await page.evaluate(`[...document.querySelectorAll('[role="dialog"] button')].filter(b => ['清除全部筛选', '完成'].includes(b.textContent)).map(b => {
+        const range = document.createRange(), box = b.getBoundingClientRect();
+        range.selectNodeContents(b);
+        return [...range.getClientRects()].every(r => r.left >= box.left && r.right <= box.right && r.top >= box.top && r.bottom <= box.bottom);
+      })`);
+      expect(out, `${width} ${size}`).toEqual([true, true]);
+    }
   });
 }
 
@@ -448,6 +555,19 @@ test('a stretch before that is not all there, or none, says so and has no figure
   await choose(page, isMobile, '时间', /^本月/);
   await expect(compare).toHaveAttribute('aria-pressed', 'true');
   await expect(change).toHaveText(Array(3).fill('数从 12-21 起，不算涨跌'));
+
+  // Where nothing is known of any of it there is no line, nor a word of one, and the columns keep their figures.
+  await page.goto('/usage?time=2026-12-21&cmp=1');
+  const figures = (chart: Locator) => chart.locator('text[font-weight="500"]'), sum = leads(page).locator('[data-lane="all"] + svg');
+  await expect(days.getByTestId('usage-line-key')).toHaveText('上一时段 12-20 周日；数从 12-21 起，上一时段没有数，没有线。');
+  await expect(leads(page).getByTestId('usage-line-key')).toHaveText('上一时段 12-20 周日；数从 12-21 起，上一时段没有数，没有线。');
+  await expect(page.locator('[data-line]')).toHaveCount(0);
+  await expect(figures(days.locator('[data-plot]').first())).not.toHaveCount(0);
+  await expect(figures(sum)).not.toHaveCount(0);
+  // The projects' own sessions used nothing in this one: that they did in the one before is said, for they have no chart.
+  await page.goto('/usage?time=2026-12-25&project=krepi&cmp=1');
+  await expect(page.getByTestId('usage-no-leads')).toHaveText('krepi，12-25 没有项目会话的用量。上一时段（12-24 周四）用了 $12。');
+  await expect(days.locator('[data-line]')).toHaveCount(2);
 });
 
 test('less than two days are drawn by the hour', async ({ page }) => {

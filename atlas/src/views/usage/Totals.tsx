@@ -32,7 +32,7 @@ interface Props {
 export function Totals(props: Props) {
   const { tally, entries, earlier, view, stretch, factOf, nameOf, now } = props, { chosen, cells } = stretch, totals = totalsOf(tally, entries, view.unit);
   const taken = useMemo(() => takenTile(tally, factOf, view, now), [tally, factOf, view, now]), days = daysOf(tally, entries, cells, view.unit, projectsOf(tally));
-  const tiles = tilesOf(tally, entries, view, totals, nameOf, earlier && { chosen, totals: totalsOf(tally, earlier, view.unit) });
+  const tiles = tilesOf(tally, entries, view, chosen, totals, nameOf, earlier && totalsOf(tally, earlier, view.unit));
   return (
     <section aria-labelledby="usage-sum" className="grid min-w-0 gap-3">
       <h2 id="usage-sum" className="sr-only">一共用了多少</h2>
@@ -63,7 +63,7 @@ function Days({ tally, view, stretch, days, earlier, change }: Props & { days: D
   const stacked = days.length > (phone ? 7 : 21), single = days.length === 1;
   // Of each project what it used while its tasks were still done in its own session, then the rest.
   const fills = projects.flatMap(p => [paled(projectColor(p)), projectColor(p)]), lines = against && { tasks: lineOf(against.tasks), leads: lineOf(against.leads) };
-  const highest = KINDS.flatMap(([kind]) => [...days.map(d => kindTotal(d, kind)), ...(lines?.[kind].map(v => v ?? 0) ?? [])]);
+  const highest = KINDS.flatMap(([kind]) => [...days.map(d => kindTotal(d, kind)), ...(lines?.[kind]?.map(v => v ?? 0) ?? [])]);
   const only = hourly || single ? undefined : (cell: number) => change({ range: days[cell].day });
   const read = (cell: number, kind: Kind) => readDay(tally, days[cell], kind, unit, by, against && facingLine(tally, against[kind], cell, by, unit, clock));
   const key = against && lineNotes(tally, stretch, against.tasks, by), over = against && overDays(stretch);

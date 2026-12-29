@@ -3,8 +3,8 @@
 // (T04 D1), and that a column reads the same as its line.
 
 import { describe, expect, it } from 'vitest';
-import { cellsIn, courseOf, isTask, lanesOf, pick, tallyOf, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
-import { laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '../../src/board/usage-leads.ts';
+import { cellsIn, courseOf, isTask, lanesOf, pick, pickBefore, tallyOf, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
+import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '../../src/board/usage-leads.ts';
 import { headText, projectsOf, rowsOf, stretchOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, takenTile, wholeOf } from '../../src/board/usage-steps.ts';
 import { h, many, MORE, NOW, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
@@ -109,19 +109,28 @@ describe('what a task takes', () => {
   it('says nothing of fewer than 5, and which ones it leaves out', () => {
     expect(taken('unit=week')).toMatchObject({ value: '—', note: '从头算起又做完的只有 4 个，太少，不算；另有 1 个用过没有读数的账号，不算' });
     expect(taken('', tally)).toMatchObject({ value: '—', note: '从头算起又做完的只有 1 个，太少，不算' });
-    expect(taken('account=1')).toMatchObject({ value: '—', note: '从头算起又做完的只有 2 个，太少，不算；用过这个账号的，算整个任务' });
-    expect(taken('account=1,2').note).toBe('从头算起又做完的只有 4 个，太少，不算；用过所选账号之一的，算整个任务');
+    expect(taken('account=1')).toMatchObject({ value: '—', note: '从头算起又做完的只有 2 个，太少，不算' });
+    expect(taken('account=1,2').note).toBe('从头算起又做完的只有 4 个，太少，不算');
     expect(taken('project=koine')).toMatchObject({ value: '—', note: '没有从头算起又做完的' });
     const vague = but(many, x => (x.task === MORE[0] ? { started: null } : {}));
     expect(taken('', vague).note).toBe('从头算起又做完的只有 4 个，太少，不算；另有 1 个不知道什么时候开工，不算');
   });
   it('has those that were done in the time that is chosen, by the record that closed them', () => {
-    expect(taken('time=2026-12-27')).toMatchObject({ value: '—', note: '这段时间从头算起又做完的只有 1 个，太少，不算；算整个任务，不按时间切' });
+    expect(taken('time=2026-12-27')).toMatchObject({ value: '—', note: '这段时间从头算起又做完的只有 1 个，太少，不算' });
     expect(wholeOf(lots, factOf, { from: h(25), to: h(26) }, 'cost').tasks.map(x => [x.task, x.total])).toEqual([[MORE[2], 300]]);
     // All of them, two days ago: what they used before then counts too.
     const done: FactOf = id => ({ ...factOf(id), closedAt: '2026-12-26T20:00:00Z' });
     expect([taken('time=d7', lots, done), taken('time=today', lots, done).note]).toEqual([
       { key: 'taken', word: '做完一个任务', value: '$120', note: '这段时间做完、从头算起的 5 个，中位数；算整个任务，不按时间切' }, '这段时间没有从头算起又做完的',
+    ]);
+    // Of a time without any figures nobody can say what was done in it.
+    for (const time of ['2026-12-29', '2026-12-10']) expect(taken(`time=${time}`, lots, done)).toEqual({ key: 'taken', word: '做完一个任务', value: '—', note: '没有数' });
+  });
+  it('says how each task is counted by what is chosen, the whole of it or all of the one kind of session in it', () => {
+    const done: FactOf = id => ({ ...factOf(id), closedAt: '2026-12-26T20:00:00Z' }), one = tallyOf({ ...many, sessions: many.sessions.map(s => ({ ...s, account: '账号 1' })) });
+    const note = (search: string) => { const { value, note: said } = taken(search, one, done); return [value === '—', said.replace(/^.*?，中位数/, '')]; };
+    expect(['account=1', 'account=1&time=d7', 'source=main&time=d7', 'source=main&account=1', 'source=main&account=1&time=d7'].map(note)).toEqual([
+      [false, '；用过这个账号的，算整个任务'], [false, '；用过这个账号的，算整个任务'], [false, '；只算它们的主会话；不按时间切'], [false, '；只算它们的主会话；用过这个账号的，不按账号切'], [false, '；只算它们的主会话；用过这个账号的，不按账号与时间切'],
     ]);
   });
   it('is of the one kind of session that is chosen, without the tasks that used none of it', () => {
@@ -130,7 +139,7 @@ describe('what a task takes', () => {
     expect(agents.map((a, i) => a + main[i])).toEqual([174, 40, 120, 300, 80]);
     expect(taken('source=main')).toMatchObject({ value: '$20', note: '从头算起的 5 个，中位数；只算它们的主会话' });
     const alone = tallyOf({ ...many, sessions: many.sessions.map(s => (s.task === MORE[1] ? { ...s, hours: s.hours.map(([hour, a, , b]): UsageSession['hours'][number] => [hour, a, 0, b, 0]) } : s)) });
-    expect(taken('source=agents', alone)).toMatchObject({ value: '—', note: '从头算起又做完的只有 4 个，太少，不算；只算它们的子代理；另有 1 个没有用子代理，不算' });
+    expect(taken('source=agents', alone)).toMatchObject({ value: '—', note: '从头算起又做完的只有 4 个，太少，不算；另有 1 个没有用子代理，不算' });
   });
 });
 
@@ -222,6 +231,16 @@ describe("the projects' own sessions along the time", () => {
   });
   it('says of a stretch that has nothing yet, or never had, that there is no figure', () => {
     expect([page('time=2026-12-10').text, page('time=2026-12-29&project=krepi').text]).toEqual(['12-10 没有数，数从 12-21 起。', '12-29 的数还没有到，数到 12-28 08:03。']);
+  });
+  it('says what they used before a stretch in which they used nothing', () => {
+    const before = (search: string, of = tally) => { const v = view(search, of), stretch = stretchOf(of, v.range, NOW); return beforeText(of, stretch, pickBefore(of, v, stretch.chosen.before!), v, nameOf); };
+    expect(['time=2026-12-25&project=krepi', 'time=2026-12-25&project=krepi&unit=output', 'time=2026-12-25&project=krepi&unit=week'].map(s => before(s))).toEqual(['上一时段（12-24 周四）用了 $12。', '上一时段（12-24 周四）用了 12 万输出 token。', '上一时段（12-24 周四）用了约 0.4%。']);
+    expect([before('time=2026-12-22&project=kosmo'), before('time=2026-12-29&project=krepi')]).toEqual([undefined, undefined]);
+    // Of an account without a reading, and of a stretch before of which the report has a part.
+    const blind = tallyOf(reportOf([session({ project: 'koine', account: '账号 3', hours: [[h(21, 9), 1, 1]] }), session({ project: 'koine', hours: [[h(21, 9), 30, 0]] })]));
+    expect([before('time=2026-12-22&unit=week', blind), before('time=2026-12-22&unit=week&account=3', blind), before('time=custom&from=2026-12-22T00&to=2026-12-23T24', blind)]).toEqual([
+      '上一时段（12-21 周一）用了约 1.0%，不含账号 3 · gamma。', '上一时段（12-21 周一）没有读数。', '上一时段（12-20 至 12-21，数从 12-21 起）用了 $32。',
+    ]);
   });
   it('has the whole of one project, whatever is chosen', () => {
     const d = wholeProject(tally, 'koine')!;
