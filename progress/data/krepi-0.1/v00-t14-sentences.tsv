@@ -1,10 +1,10 @@
 row	section	source	text	counted	disposition	krepi	target	note
-G01	GUI 与真实运行时	microkernel.md:168	后端只返回语义值、曲线块、文本/诊断和受限画布命令。	是	不承接（已认可）	-	-	跨项目的句子，留在 koine
-G02	GUI 与真实运行时	microkernel.md:168	UI 编辑模型与 CAS 语义结构分开；	是	不承接（已认可）	-	-	跨项目的句子，留在 koine
-G03	GUI 与真实运行时	microkernel.md:168	渲染不调用长计算。	是	不承接（已认可）	-	-	跨项目的句子，留在 koine
-G04	GUI 与真实运行时	microkernel.md:168	kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命，并保证旧焦点代次的输入不送达新视图；	是	不承接（已认可）	-	-	跨项目的句子，留在 koine；krepi 一侧：docs/architecture.md:298-299
-G05	GUI 与真实运行时	microkernel.md:168	扫描输出结束与 DMA 完成由 krepi 驱动经显示设备服务给出。	是	不承接（已认可）	-	-	跨项目的句子，留在 koine；krepi 一侧：docs/architecture.md:1172-1191、1203-1204
-G06	GUI 与真实运行时	microkernel.md:168	关闭视图与终止 Job 分开，源/环境/设置版本不匹配的结果不得提交文档。	是	不承接（已认可）	-	-	跨项目的句子，留在 koine；krepi 一侧的作业对象：docs/architecture.md:298-299
+G01	GUI 与真实运行时	microkernel.md:168	后端只返回语义值、曲线块、文本/诊断和受限画布命令。	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine
+G02	GUI 与真实运行时	microkernel.md:168	UI 编辑模型与 CAS 语义结构分开；	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine
+G03	GUI 与真实运行时	microkernel.md:168	渲染不调用长计算。	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine
+G04	GUI 与真实运行时	microkernel.md:168	kosmo 显示服务器的可信核心验证 surface 所属、裁剪、格式、容量与 fence/完成寿命，并保证旧焦点代次的输入不送达新视图；	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine；krepi 一侧：docs/architecture.md:298-299
+G05	GUI 与真实运行时	microkernel.md:168	扫描输出结束与 DMA 完成由 krepi 驱动经显示设备服务给出。	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine；krepi 一侧：docs/architecture.md:1172-1191、1203-1204
+G06	GUI 与真实运行时	microkernel.md:168	关闭视图与终止 Job 分开，源/环境/设置版本不匹配的结果不得提交文档。	是	不承接（2026-11-19 认可）	-	-	跨项目的句子，留在 koine；krepi 一侧的作业对象：docs/architecture.md:298-299
 G07	GUI 与真实运行时	microkernel.md:170	语言引擎与形式化编译/运行/checker 的授权、认证结果、可信基和本地工具链契约集中在 运行时集成。	是	不承接（任务行不含）	-	-	任务行“不含”：runtime-integration 归 KD-214
 G08	GUI 与真实运行时	microkernel.md:170	内核提供隔离机制，不能据认证进程身份推定逻辑正确。	是	已有	docs/security.md:29-30;docs/security.md:52-53;docs/security.md:42	-	-
 P01	性能与故障验收	microkernel.md:184	MK-01 域与资源：用户越权/故障	是	已有	docs/domains/memory/README.md:313-314;docs/domains/memory/README.md:437-439;docs/domains/objects-capabilities/lifecycle/requirements.md:138-139	-	-
@@ -67,13 +67,13 @@ P57	性能与故障验收	microkernel.md:193	QEMU `icount` 只用于功能复现
 P58	性能与故障验收	microkernel.md:195	数值目标在首份真实基线后、优化前写入版本化预算；	是	写入	-	docs/conventions/testing.md#performance-measurements	数值目标在第一份真实基线之后、优化之前写进版本化的预算
 P59	性能与故障验收	microkernel.md:195	不能以“几十周期”作为无来源承诺，也不能事后改变阈值掩盖回归。	是	写入	-	docs/conventions/testing.md#performance-measurements	不写没有来源的数字，不在事后改阈值掩盖回归
 P60	性能与故障验收	microkernel.md:195	未获 Pi 5 性能证据时标为 NOT RUN，模拟的功能验收可独立完成。	是	写入	docs/conventions/testing.md:20;docs/domains/README.md:59-60	docs/conventions/testing.md#evidence-and-receipts	没有 Pi 5 性能证据的写作没有运行；QEMU 上的功能验收可以单独完成（后半 krepi 已有）
-P61	性能与故障验收	microkernel.md:195	语言 SAS、持续轮询、惰性 FP 与复杂多核调度均为后续实验，不阻塞首条受保护的服务链。	是	不承接（待认可甲）	-	-	实验的先后次序，是计划；惰性 FP 一项 krepi 已定为每次进出都保存（docs/domains/runtime-sdk/README.md:683-685）
-P62	性能与故障验收	microkernel.md:197	CAS 与系统协同设计 将以上机制接到真实数学负载、标准库、文档和 UI：优先完成总资源作用域、可靠等待、隔离停止、批量数据和版本提交，再用 PERF-01–03 选择分配器/线程数/数据布局。	是	不承接（待认可甲）	-	-	指向 koine 的 CAS 与系统协同设计，加计划次序
+P61	性能与故障验收	microkernel.md:195	语言 SAS、持续轮询、惰性 FP 与复杂多核调度均为后续实验，不阻塞首条受保护的服务链。	是	不承接（krepi-656 认可，甲）	-	-	实验的先后次序，是计划；惰性 FP 一项 krepi 已定为每次进出都保存（docs/domains/runtime-sdk/README.md:683-685）
+P62	性能与故障验收	microkernel.md:197	CAS 与系统协同设计 将以上机制接到真实数学负载、标准库、文档和 UI：优先完成总资源作用域、可靠等待、隔离停止、批量数据和版本提交，再用 PERF-01–03 选择分配器/线程数/数据布局。	是	不承接（krepi-656 认可，甲）	-	-	指向 koine 的 CAS 与系统协同设计，加计划次序
 P63	性能与故障验收	microkernel.md:197	system/M05/T11 提供有界每核追踪与丢事件统计，关联 EL0 的 Job/版本；	是	写入	-	docs/architecture.md#diagnostics-and-stacks	每 CPU 的事件追踪（planned）有界，计丢掉的事件；EL0 的诊断服务能把事件对应到作业与版本，内核的事件只带内核自己的标识（作业是服务级对象：docs/architecture.md:184-186）
 P64	性能与故障验收	microkernel.md:197	IRQ 与持锁路径不格式化或阻塞输出。	是	写入	docs/architecture.md:1088-1090;docs/architecture.md:1281;docs/domains/boot-platform/boot/requirements.md:113-114	docs/architecture.md#diagnostics-and-stacks	中断路径与持锁路径不格式化、不因输出阻塞
 P65	性能与故障验收	microkernel.md:197	输入到实际呈现、取消确认/停算/回收、持续负载能耗各有独立测量点；	是	写入	-	docs/conventions/testing.md#interactive-load	输入到呈现，取消的确认、停算与回收，持续负载的能耗，各有自己的测量点
 P66	性能与故障验收	microkernel.md:197	数学算法及其缓存保留在 EL0。	是	已有	docs/architecture.md:43-44;docs/architecture.md:20;README.md:317	-	-
-R01	研究依据	microkernel.md:199-211	研究依据（整节）	是	不承接（已认可）	-	-	整节认可：不进 krepi
+R01	研究依据	microkernel.md:199-211	研究依据（整节）	是	不承接（2026-11-19 认可）	-	-	整节认可：不进 krepi
 K01	通用验收门	kernel-formal-verification.md:31	KFV-01 目标契约：源码入口、抽象状态、不变量与性质清单、输入/配置、公开定理、归属模块、前提、TCB、排除项和相关集成测试	否	不计	docs/conventions/documentation.md:223;docs/conventions/documentation.md:235-236;docs/conventions/documentation.md:235-238;docs/formal-verification.md:3631;docs/formal-verification.md:4469-4471	-	任务行只计拒绝条件
 K02	通用验收门	kernel-formal-verification.md:31	KFV-01 目标契约：只有工具名、定理数量或覆盖率百分比，没有精确声明	是	已有	docs/formal-verification.md:3644-3645;docs/formal-verification.md:3631;docs/formal-verification.md:10-12	-	-
 K03	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：固定工具/依赖、生产调用连接、实际类型/函数体及哈希；Charon 的 LLBC、Aeneas 生成定义与原始生产输入对应	否	不计	docs/formal-verification.md:3839;docs/formal-verification.md:982-983;docs/formal-verification.md:3059;docs/formal-verification.md:263;docs/formal-verification.md:3624	-	任务行只计拒绝条件
@@ -81,7 +81,7 @@ K04	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入�
 K05	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：未匹配提取根	是	已有	docs/formal-verification.md:3839-3841	-	-
 K06	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：未审查执行语义改写	是	已有	docs/formal-verification.md:3839-3841	-	-
 K07	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：生成代码手工修改	是	已有	docs/formal-verification.md:3839-3841;CONTRIBUTING.md:204-205	-	-
-K08	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：未解释的 opaque/builtin/external_body	是	已有	docs/formal-verification.md:3658-3659;docs/formal-verification.md:3800-3802;docs/formal-verification.md:5318	-	-
+K08	通用验收门	kernel-formal-verification.md:32	KFV-02 同源验证输入：未解释的 opaque/builtin/external_body	是	已有	docs/formal-verification.md:3658-3659;docs/formal-verification.md:3800-3802;docs/formal-verification.md:5320-5321	-	-
 K09	通用验收门	kernel-formal-verification.md:33	KFV-03 证明检查：实际重新生成输入、干净的自有证明重建（每次门运行都是 fresh，0.1 不设结果库）、全量义务审计、源稳定性和有意义变异负例；通过 校验阶梯，审计所有公开定理及传递公理依赖，检查前置条件与语义假设	否	不计	docs/formal-verification.md:2263-2265;docs/formal-verification.md:984-987;docs/formal-verification.md:3927-3928;docs/formal-verification.md:2167-2170;CONTRIBUTING.md:197-198	-	任务行只计拒绝条件
 K10	通用验收门	kernel-formal-verification.md:33	KFV-03 证明检查：`sorry`	是	已有	docs/formal-verification.md:2219;docs/formal-verification.md:2134-2136	-	-
 K11	通用验收门	kernel-formal-verification.md:33	KFV-03 证明检查：隐藏假设或前置条件缩域	是	已有	CONTRIBUTING.md:197-198;CONTRIBUTING.md:204-205	-	-
@@ -110,9 +110,9 @@ K33	通用验收门	kernel-formal-verification.md:38	形式化任务在每个阶
 K34	通用验收门	kernel-formal-verification.md:38	后续阶段的证明范围写在目标全集，阶段开始时实例化。	否	不计	-	-	任务行只计拒绝条件
 K35	通用验收门	kernel-formal-verification.md:38	metadata 检查、各后端 proof、Rust tests、QEMU、Pi 5 与性能验收分别记录。	否	不计	AGENTS.md:17;docs/domains/README.md:59-60;CONTRIBUTING.md:194-195	-	任务行只计拒绝条件；krepi 没有完整的对应：证明与性能结果不在分开报告之列
 K36	通用验收门	kernel-formal-verification.md:38	有限 trace 的安全性质与无限执行的公平性、最终完成、WCET/响应上界分别立项，不从无 panic 或首赢家结论推导活性。	否	不计	docs/formal-verification.md:5650-5651;docs/domains/scheduling/scheduler/requirements.md:372-376	-	任务行只计拒绝条件；krepi 没有完整的对应：只对调度器写了公平性另立，没有一般的规则
-L01	证明的校验阶梯	kernel-formal-verification.md:42	Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：	是	不承接（待认可甲）	-	-	导语，没有规则
+L01	证明的校验阶梯	kernel-formal-verification.md:42	Lean 的检查分级执行，每一级覆盖上一级发现不了的问题：	是	不承接（krepi-656 认可，甲）	-	-	导语，没有规则
 L02	证明的校验阶梯	kernel-formal-verification.md:44	`lake build`：生成定义与证明以“警告即错误”通过类型检查。	否	已有	docs/formal-verification.md:2134-2136;docs/formal-verification.md:3732-3733	-	-
-L03	证明的校验阶梯	kernel-formal-verification.md:44	它发现不了依赖中的 `sorry` 与自定义公理。	否	已有	docs/formal-verification.md:2455-2456;docs/formal-verification.md:5318	-	krepi 与原文不同：--wfail 让依赖中的 sorry 也使构建失败；公理由审计查
+L03	证明的校验阶梯	kernel-formal-verification.md:44	它发现不了依赖中的 `sorry` 与自定义公理。	否	已有	docs/formal-verification.md:2134-2137;docs/formal-verification.md:2455-2456;docs/formal-verification.md:5318	-	krepi 与原文不同：--wfail 让依赖中的 sorry 也使构建失败；公理由审计查
 L04	证明的校验阶梯	kernel-formal-verification.md:45	公理白名单：按 Lean module system 组织，证明体 private；	否	已有	docs/formal-verification.md:5212;docs/formal-verification.md:5210-5212	-	-
 L05	证明的校验阶梯	kernel-formal-verification.md:45	陈述与证明的文件划分由 `krepi/0.1/V00/T00` D4 按 ADR-0023 决策 3 选定，见 krepi 交付计划的 Lean 布局 一条。	否	已有	docs/formal-verification.md:5169-5178;docs/formal-verification.md:5210-5212	-	划分已写在 krepi；所指的 ADR 与计划是出处
 L06	证明的校验阶梯	kernel-formal-verification.md:45	`#print axioms` 在 module 文件内不可用，所以在导入根模块（由 xtask 生成，导入每个工程内模块）的非 module 审计文件中运行，对象是 krepi 自写模块的全部公开定理。	否	已有	docs/formal-verification.md:2163;docs/formal-verification.md:2167-2170;docs/formal-verification.md:2101-2102	-	-
@@ -128,21 +128,21 @@ L15	证明的校验阶梯	kernel-formal-verification.md:47	Aeneas 库自带的 6
 L16	证明的校验阶梯	kernel-formal-verification.md:47	`krepi/0.1/V00/T10` D1 冻结它们的分类。	是	不承接（任务行不含）	-	-	任务行“不含”：可信基清单归 krepi/0.1/V00/T10
 L17	证明的校验阶梯	kernel-formal-verification.md:47	其余预期为 0。	否	已有	docs/formal-verification.md:2234-2236;docs/formal-verification.md:165	-	-
 L18	证明的校验阶梯	kernel-formal-verification.md:47	证明模块中的原生判定（含 `bv_tac` 进入 SAT 阶段时 `bv_decide` 按每处使用生成的私有公理）挑战写不出，0.1 中登记了也过不了第 5 项的 comparator；	否	已有	docs/formal-verification.md:2582-2587	-	-
-L19	证明的校验阶梯	kernel-formal-verification.md:47	第一个需要它的目标先经计划变更另立 S 级行（负责人 2026-11-14 决定）。	是	不承接（已认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“每次门运行”一条
+L19	证明的校验阶梯	kernel-formal-verification.md:47	第一个需要它的目标先经计划变更另立 S 级行（负责人 2026-11-14 决定）。	是	不承接（2026-11-19 认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“每次门运行”一条
 L20	证明的校验阶梯	kernel-formal-verification.md:48	comparator：挑战取已证的陈述，`permitted_axioms` 取该目标已证定理在同一运行的公理审计（第 2 项）中报告并放行的公理，另加 `propext`、`Classical.choice`、`Quot.sound`，`sorryAx` 与证明模块的私有名字除外，是该目标放行集合（ADR-0023 G-22）的子集。	否	已有	docs/formal-verification.md:2568-2572;docs/formal-verification.md:2570-2573;docs/formal-verification.md:2572-2573	-	-
 L21	证明的校验阶梯	kernel-formal-verification.md:48	挑战写不出的名字不另放行：证明模块中的原生判定（第 4 项）判 REJECTED 或工具失败，被用到而只在挑战导入之外声明的受信公理或 `axioms.json` 公理判工具失败（负责人 2026-11-14 决定，ADR-0023 页首对 G-25 的读法注记）。	否	已有	docs/formal-verification.md:2573-2574;docs/formal-verification.md:2582-2587;docs/formal-verification.md:2590-2593	-	-
 L22	证明的校验阶梯	kernel-formal-verification.md:48	它与公理报告、`leanchecker`、`cargo xtask formal guard` 一起是 required 硬门。	否	已有	docs/formal-verification.md:3159-3161	-	-
 L23	证明的校验阶梯	kernel-formal-verification.md:49	阶段声明之前，在声明任务的待合并 head 上用 comparator 加一个最新版本的外部 checker 复查声明的目标集一次，同日核对 Lean、Aeneas、Charon 的安全公告。	是	写入	docs/formal-verification.md:3159-3161;docs/formal-verification.md:5331-5332	docs/formal-verification.md#release-declaration	声明之前在待合并的 head 上以 comparator 与一个外部 checker 复查声明的目标集一次，checker 取支持所固定 Lean 版本的最新版本（plans/krepi.md 与 krepi/0.1/V00/T04 D6 的读法），同日核对 Lean、Aeneas、Charon 的安全公告
-L24	证明的校验阶梯	kernel-formal-verification.md:51	**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。	是	不承接（已认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“工具版本”一条；所固定的版本在 krepi@881a9e49 的 docs/formal-verification.md:253-264 与 docs/formal-upgrade.md:51-54
-L25	证明的校验阶梯	kernel-formal-verification.md:51	v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；	是	不承接（已认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“工具版本”一条
-L26	证明的校验阶梯	kernel-formal-verification.md:51	此前的 4.32.1 修复了另一个 kernel 问题（#14484）。	是	不承接（待认可甲）	-	-	工具的沿革，没有约束
+L24	证明的校验阶梯	kernel-formal-verification.md:51	**工具版本**：krepi 固定 Lean v4.35.0（下限 ≥4.32.2 不变；Aeneas 的 `lean-toolchain` 没有指向过 4.32.x–4.34.x），加开工当日 Aeneas 主线的提交。	是	不承接（2026-11-19 认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“工具版本”一条；所固定的版本在 krepi@881a9e49 的 docs/formal-verification.md:253-264 与 docs/formal-upgrade.md:51-54
+L25	证明的校验阶梯	kernel-formal-verification.md:51	v4.32.2（2026-07-28）修复了 #14576（PR #14577）：恶意元程序可以让 kernel 接受 False，发布说明写明即使使用 comparator 也能利用；	是	不承接（2026-11-19 认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“工具版本”一条
+L26	证明的校验阶梯	kernel-formal-verification.md:51	此前的 4.32.1 修复了另一个 kernel 问题（#14484）。	是	不承接（krepi-656 认可，甲）	-	-	工具的沿革，没有约束
 L27	证明的校验阶梯	kernel-formal-verification.md:51	Aeneas 的 Lean 工程必须使用其 `backends/lean/lean-toolchain`，所以 krepi 同时换用与之一致的 Aeneas 提交，以及该提交钉住的 Charon 与 Rust nightly。	否	已有	docs/formal-verification.md:313-316;docs/formal-upgrade.md:53-54	-	-
-L28	证明的校验阶梯	kernel-formal-verification.md:51	CAS 项目冻结后不再两边对照：kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024），触发检查 第 8 行不再触发；	是	不承接（待认可甲）	-	-	讲 kalyx 与流程表的一行，没有 krepi 的规则
-L29	证明的校验阶梯	kernel-formal-verification.md:51	安全公告按第 11 行处理。	是	不承接（已认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“安全公告”一条；声明之前的核对随 L23 写进 krepi
+L28	证明的校验阶梯	kernel-formal-verification.md:51	CAS 项目冻结后不再两边对照：kalyx 用 krepi 的工具与资格用例（DR40，ADR-0024），触发检查 第 8 行不再触发；	是	不承接（krepi-656 认可，甲）	-	-	讲 kalyx 与流程表的一行，没有 krepi 的规则
+L29	证明的校验阶梯	kernel-formal-verification.md:51	安全公告按第 11 行处理。	是	不承接（2026-11-19 认可）	-	-	流程规则：plans/krepi.md“证明的校验阶梯”“安全公告”一条；声明之前的核对随 L23 写进 krepi
 L30	证明的校验阶梯	kernel-formal-verification.md:53	**证明脆性**：从第一天起，收据记录每个目标的墙钟与每个声明的心跳数；	否	已有	docs/formal-verification.md:2283;docs/formal-verification.md:3016;docs/formal-verification.md:3057	-	只有带声明范围的定理有计数，“每个声明”照此读（krepi/0.1/V00/T00 开工记录定的读法）
 L31	证明的校验阶梯	kernel-formal-verification.md:53	新增调高 `maxHeartbeats` 而没有审查编号时 `cargo xtask formal guard` 失败。	否	已有	docs/formal-verification.md:2731	-	-
-L32	证明的校验阶梯	kernel-formal-verification.md:53	PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。	是	不承接（待认可甲）	-	-	只说后来的工作排在哪一版；已在 plans/krepi.md:274
-O01	实际代码的推进顺序	kernel-formal-verification.md:55-74	实际代码的推进顺序（整节）	是	不承接（已认可）	-	-	整节认可：留在 plans/krepi-0.1.md“功能与证明的对应”
+L32	证明的校验阶梯	kernel-formal-verification.md:53	PR 摘要的心跳增量、心跳阈值与超阈拒绝在目标全集 0.2「证明门的预算、复用与进展登记」。	是	不承接（krepi-656 认可，甲）	-	-	只说后来的工作排在哪一版；已在 plans/krepi.md:274
+O01	实际代码的推进顺序	kernel-formal-verification.md:55-74	实际代码的推进顺序（整节）	是	不承接（2026-11-19 认可）	-	-	整节认可：留在 plans/krepi-0.1.md“功能与证明的对应”
 C01	组合规范中的关键约束	kernel-formal-verification.md:107	**身份**：同一池内代次不复用与池实例 ID 的全局非复用是不同条件。	否	已有	docs/architecture.md:221-222;docs/domains/objects-capabilities/objects/contract.md:201-202;docs/domains/objects-capabilities/objects/contract.md:304-305	-	-
 C02	组合规范中的关键约束	kernel-formal-verification.md:107	旧句柄拒绝须同时覆盖 pool、slot、generation 与权限。	否	已有	docs/formal-verification.md:4479-4480;docs/architecture.md:216-218;docs/architecture.md:230	-	-
 C03	组合规范中的关键约束	kernel-formal-verification.md:107	prepare 回调的外部副作用不能由内核内存回滚推定恢复。	是	写入	docs/domains/objects-capabilities/creation/contract.md:714-716;docs/security.md:158-160	docs/formal-verification.md#specifications	丢弃写集只恢复内核内存；它之外的副作用不能推定已恢复，规格要另写
@@ -156,7 +156,7 @@ C10	组合规范中的关键约束	kernel-formal-verification.md:109	其他线�
 C11	组合规范中的关键约束	kernel-formal-verification.md:110	**预算**：采用最简单的预算与转借模型，规格先写补充与债务结算的终止条件和全局不变量。	否	已有	docs/domains/scheduling/budget-ledger/specification.md:389-390;docs/domains/scheduling/budget-ledger/contract.md:490-492;docs/domains/scheduling/README.md:180-182;docs/formal-verification.md:4455-4456	-	-
 C12	组合规范中的关键约束	kernel-formal-verification.md:110	定时抢占可能晚于预算截止，实际 overshoot 必须全额进入 debt；	否	已有	docs/domains/scheduling/README.md:299-300;docs/domains/scheduling/budget-ledger/contract.md:322-323;docs/domains/scheduling/budget-ledger/requirements.md:126-127	-	-
 C13	组合规范中的关键约束	kernel-formal-verification.md:110	不能把每一瞬间实际消费不超额度设成不符合实现的不变量。	否	已有	docs/formal-verification.md:4482;docs/domains/scheduling/README.md:172-173	-	-
-C14	组合规范中的关键约束	kernel-formal-verification.md:110	删除、迁移或重建不得清掉已消费账目。	是	不承接（待认可丙）	-	-	krepi 只在类一级满足：类账目保留每一笔已计的花费；线程的记录释放时，它自己的 spent 与债务随记录清掉，重建的线程是新记录，只受类账目限制（docs/domains/scheduling/budget-ledger/contract.md:472-475）
+C14	组合规范中的关键约束	kernel-formal-verification.md:110	删除、迁移或重建不得清掉已消费账目。	是	不承接（krepi-656 认可，丙）	-	-	krepi 只在类一级满足：类账目保留每一笔已计的花费；线程的记录释放时，它自己的 spent 与债务随记录清掉，重建的线程是新记录，只受类账目限制（docs/domains/scheduling/budget-ledger/contract.md:472-475）；迁移一项在线程一级也保留（docs/architecture.md:889-890）
 C15	组合规范中的关键约束	kernel-formal-verification.md:111	**资源回收**：退出元数据、停止执行、TLB/缓存失效和设备引用排空是不同事实。	否	已有	docs/domains/memory/README.md:579-581;docs/architecture.md:465;docs/architecture.md:294-296	-	-
 C16	组合规范中的关键约束	kernel-formal-verification.md:111	允许回收必须对应真实确认，不用一个自由设置的 `quiescent` 布尔值替代。	否	已有	docs/formal-verification.md:4483;docs/conventions/smp.md:159-160	-	-
 C17	组合规范中的关键约束	kernel-formal-verification.md:112	**权限与信息流**：权限安全/完整性先建立，保密性非干扰另定义可观察输出、调度可观察性、错误/资源行为和 declassification；	是	写入	docs/security.md:142-144;docs/security.md:148-149	docs/security.md#information-flow-boundary	保密性的证明在权限与完整性之后，另定义有意放出的信息流
@@ -172,7 +172,7 @@ S07	SMP 的证明与实施交接	kernel-formal-verification.md:119	Owner、Ledge
 S08	SMP 的证明与实施交接	kernel-formal-verification.md:119	CPU 集合/epoch 在一次回收中不能随意缩小。	否	已有	docs/conventions/smp.md:157-158	-	-
 S09	SMP 的证明与实施交接	kernel-formal-verification.md:120	并发适配证明实际 guard 提供独占前提，真实原子与屏障提供发布关系，IRQ 路径不重入禁止的事务锁；	是	写入	docs/formal-verification.md:132;docs/conventions/smp.md:71-72;docs/conventions/smp.md:33	docs/formal-verification.md#from-sequential-to-concurrent-proofs	并发适配的三项义务：真实的 guard 提供独占，真实的原子与屏障提供发布，IRQ 路径不去取被中断者可能持有的事务锁
 S10	SMP 的证明与实施交接	kernel-formal-verification.md:120	逐操作指定线性化点。	否	已有	docs/conventions/smp.md:219;docs/architecture.md:860	-	-
-S11	SMP 的证明与实施交接	kernel-formal-verification.md:120	证明目标模块不用内部可变性，per-CPU 状态经显式的 `&mut` 传入，per-CPU 取址与 IRQ 屏蔽放在适配层并登记为 OPEN（承接目标全集 0.3「证明：SMP 原语与并发后端」）。	否	已有	docs/conventions/provable-subset.md:919-921;docs/conventions/provable-subset.md:921-922;docs/domains/scheduling/scheduler/contract.md:946	-	krepi 把这些站点的证明放在 0.2 的条目名下，原文写 0.3
+S11	SMP 的证明与实施交接	kernel-formal-verification.md:120	证明目标模块不用内部可变性，per-CPU 状态经显式的 `&mut` 传入，per-CPU 取址与 IRQ 屏蔽放在适配层并登记为 OPEN（承接目标全集 0.3「证明：SMP 原语与并发后端」）。	否	已有	docs/conventions/provable-subset.md:919-921;docs/conventions/provable-subset.md:921-922;docs/domains/scheduling/scheduler/contract.md:946	-	原文写 0.3；krepi 页上还写 0.2，承接已改到 0.3（ADR-0052 决策 27），0.2 开工时成批改写
 S12	SMP 的证明与实施交接	kernel-formal-verification.md:121	将实际调度、取消、借贷、TLB shootdown、页/对象复用连接到协议。	是	写入	docs/formal-verification.md:123-124;docs/formal-verification.md:132	docs/formal-verification.md#from-sequential-to-concurrent-proofs	调度、取消、借贷、TLB 失效与页或对象复用的真实路径都要连接到所证的协议
 S13	SMP 的证明与实施交接	kernel-formal-verification.md:121	超时或离线 CPU 不得被当作已确认；	否	已有	docs/conventions/smp.md:159-160	-	-
 S14	SMP 的证明与实施交接	kernel-formal-verification.md:121	失败保持不可回收或显式隔离。	否	已有	docs/conventions/smp.md:160-161	-	-
@@ -184,10 +184,10 @@ S19	SMP 的证明与实施交接	kernel-formal-verification.md:122	任意交错/
 S20	SMP 的证明与实施交接	kernel-formal-verification.md:122	固定 TCG 顺序执行和四条上线日志只覆盖其观察范围。	否	已有	docs/architecture.md:897-898;docs/architecture.md:899;docs/conventions/testing.md:21	-	-
 S21	SMP 的证明与实施交接	kernel-formal-verification.md:122	并发义务仍为 OPEN 期间，对按多核设计的共享结构在主机上做有界交错检查，作为补充证据，不计为证明（目标全集 0.3「共享结构的主机有界交错检查」）。	是	写入	-	docs/conventions/testing.md#environments	并发义务未证期间，为多核设计的共享结构在主机上做有界交错检查（planned）；是补充证据，不算证明
 S22	SMP 的证明与实施交接	kernel-formal-verification.md:124	字段写法与 wDRF 式规则的违反示例写在 krepi 的 `docs/conventions/smp.md`。	否	已有	docs/conventions/smp.md:209-235;docs/conventions/smp.md:47-61	-	该页已有字段表与各条的违反示例
-S23	SMP 的证明与实施交接	kernel-formal-verification.md:124	SMP 的推进按保证阶梯：大锁或静态分区的多内核先给出可证明的中间点，细粒度锁在后；	是	不承接（待认可乙）	-	-	还没有定：plans/krepi-target-v0.3.md:42 把它列为比较的选项，由 0.2 队首的 ADR 选；krepi 现行写法不定锁的个数（docs/conventions/smp.md:108-110）
+S23	SMP 的证明与实施交接	kernel-formal-verification.md:124	SMP 的推进按保证阶梯：大锁或静态分区的多内核先给出可证明的中间点，细粒度锁在后；	是	不承接（krepi-656 认可，乙）	-	-	还没有定：plans/krepi-target-v0.3.md:42 把它列为比较的选项，由 0.2 队首的 ADR 选；krepi 现行写法不定锁的个数（docs/conventions/smp.md:108-110）
 S24	SMP 的证明与实施交接	kernel-formal-verification.md:124	锁原语单独做弱内存检查；	是	写入	-	docs/formal-verification.md#from-sequential-to-concurrent-proofs	锁原语另做弱内存检查
-S25	SMP 的证明与实施交接	kernel-formal-verification.md:124	并发证明方案先写设计文档，经多名审查者审查后再动手。	是	不承接（待认可乙）	-	-	工作怎样准备与审查，是流程；已在 plans/krepi-target-v0.3.md:42
-S26	SMP 的证明与实施交接	kernel-formal-verification.md:124	这些选项在目标全集 0.3「证明：SMP 原语与并发后端」的先行部分（0.2）比较。	是	不承接（待认可甲）	-	-	只说选项在哪一版比较
+S25	SMP 的证明与实施交接	kernel-formal-verification.md:124	并发证明方案先写设计文档，经多名审查者审查后再动手。	是	不承接（krepi-656 认可，乙）	-	-	工作怎样准备与审查，是流程；已在 plans/krepi-target-v0.3.md:42
+S26	SMP 的证明与实施交接	kernel-formal-verification.md:124	这些选项在目标全集 0.3「证明：SMP 原语与并发后端」的先行部分（0.2）比较。	是	不承接（krepi-656 认可，甲）	-	-	只说选项在哪一版比较
 S27	SMP 的证明与实施交接	kernel-formal-verification.md:126	Aeneas 的顺序值语义不能自动承担 atomics、unsafe 和汇编证明。	否	已有	docs/formal-verification.md:135-136	-	-
 S28	SMP 的证明与实施交接	kernel-formal-verification.md:126	进入这些边界前，针对真实原语做提取/语义探测，选择可核验的架构/内存模型及证明方案；	是	写入	docs/formal-verification.md:136-137	docs/formal-verification.md#from-sequential-to-concurrent-proofs	证明原子、unsafe 与汇编之前，先在真实原语上试提取与语义，所选的模型要能核验
 S29	SMP 的证明与实施交接	kernel-formal-verification.md:126	更换工具时仍须交付到上层契约的明确对应；	是	写入	docs/formal-verification.md:123-124;docs/formal-verification.md:640-641	docs/formal-verification.md#from-sequential-to-concurrent-proofs	换用别的工具证明一层时，仍要交付它的结论到上一层契约的明确对应
@@ -195,13 +195,13 @@ S30	SMP 的证明与实施交接	kernel-formal-verification.md:126	未证明的�
 B01	构建与变更纪律	kernel-formal-verification.md:130	每个实际证明目标在 krepi 的 `verification/targets.json` 登记生产输入、proof 输入、提取根、公开义务和可信边界；	否	已有	docs/formal-verification.md:3610-3611;docs/formal-verification.md:3622;docs/formal-verification.md:3624;docs/formal-verification.md:3629;docs/formal-verification.md:3631;docs/formal-verification.md:3644	-	-
 B02	构建与变更纪律	kernel-formal-verification.md:130	未证明的生产函数登记在 `verification/open.json`，每项写明承接者（`legacy.json` 按设计为空）；	否	已有	docs/formal-verification.md:5426-5427;docs/formal-verification.md:5429-5430;docs/formal-verification.md:5483-5484;docs/conventions/documentation.md:282-283	-	-
 B03	构建与变更纪律	kernel-formal-verification.md:130	影响路径用于提醒配套验证，不能当作已证明源码。	否	已有	docs/formal-verification.md:848;docs/formal-verification.md:10-11	-	-
-B04	构建与变更纪律	kernel-formal-verification.md:130	完整门由 `cargo xtask formal run` 执行：CI 上按目标分片，以 premises 相连的目标放在同一分片，资格作业与分片并行，由 `cargo xtask formal merge` 核对同一提交并合并；	是	不承接（待认可丙）	-	-	“premises 相连的目标放在同一分片”与现行规则相反：docs/formal-verification.md:3850 两个目标不必在同一道，合并时比对两边的陈述；其余各分句 krepi 已有（:1278-1279、:1373-1374、:3130-3131）
+B04	构建与变更纪律	kernel-formal-verification.md:130	完整门由 `cargo xtask formal run` 执行：CI 上按目标分片，以 premises 相连的目标放在同一分片，资格作业与分片并行，由 `cargo xtask formal merge` 核对同一提交并合并；	是	不承接（krepi-656 认可，丙）	-	-	“premises 相连的目标放在同一分片”与现行规则相反：docs/formal-verification.md:3850 两个目标不必在同一道，合并时比对两边的陈述；其余各分句 krepi 已有（:1278-1279、:1373-1374、:3130-3131）
 B05	构建与变更纪律	kernel-formal-verification.md:130	只有提交与树、镜像摘要和资格作业都一致，且目标并集等于注册表时，才给出完整门结论。	否	已有	docs/formal-verification.md:1370-1371;docs/formal-verification.md:1373-1374;docs/formal-verification.md:1383;docs/formal-verification.md:1386-1387	-	-
-B06	构建与变更纪律	kernel-formal-verification.md:130	分片与合并是对 casxi-cas 的偏离，经一次独立审查；	是	不承接（待认可甲）	-	-	沿革：与 casxi-cas 不同、审过一次
+B06	构建与变更纪律	kernel-formal-verification.md:130	分片与合并是对 casxi-cas 的偏离，经一次独立审查；	是	不承接（krepi-656 认可，甲）	-	-	沿革：与 casxi-cas 不同、审过一次
 B07	构建与变更纪律	kernel-formal-verification.md:130	每个分片都是 fresh 运行，所以分片门满足 KFV-03。	否	已有	docs/formal-verification.md:187-188;docs/formal-verification.md:2264-2265;docs/formal-verification.md:1817-1818;docs/formal-verification.md:1384-1385;docs/formal-verification.md:499	-	-
 B08	构建与变更纪律	kernel-formal-verification.md:130	`cargo xtask formal check` 只返回 metadata 结果；	否	已有	docs/formal-verification.md:5430-5431	-	-
 B09	构建与变更纪律	kernel-formal-verification.md:130	`--target` 运行记为 SCOPED，不是合并证据。	否	已有	docs/formal-verification.md:1339;docs/formal-verification.md:2898-2899	-	-
-B10	构建与变更纪律	kernel-formal-verification.md:130	工具不受支持和实际证明失败必须分开呈现。	否	已有	docs/formal-verification.md:2804-2805;docs/formal-verification.md:2985;docs/conventions/provable-subset.md:1068-1069	-	两种失败的类别相同，凭收据中命令的 site 与诊断分开
+B10	构建与变更纪律	kernel-formal-verification.md:130	工具不受支持和实际证明失败必须分开呈现。	否	已有	docs/formal-verification.md:2804-2805;docs/formal-verification.md:2829-2831;docs/formal-verification.md:2985;docs/conventions/provable-subset.md:1068-1069	-	两种失败的类别相同，凭收据中命令的 site 与诊断分开
 B11	构建与变更纪律	kernel-formal-verification.md:132	**路径限定跳过**：PR 不改动门输入（内核工作区的提取输入、`verification/`、工具链清单、xtask 的目录树与 `.github/workflows/`，定义见 仓库内部布局与拆仓触发）时，xtask 只比较路径（不做改名检测），机械判定为不受影响并跳过完整门；	否	已有	docs/formal-verification.md:900-901;docs/formal-verification.md:998;docs/formal-verification.md:1001-1002;docs/formal-verification.md:3444-3445	-	-
 B12	构建与变更纪律	kernel-formal-verification.md:132	改动任一类门输入的 PR 不被跳过（负例），阶段关闭的运行经强制完整运行的入口，阶段关闭与 main 每周的运行仍是 fresh 完整运行（`krepi/0.1/V00/T05` D2）。	是	写入	docs/formal-verification.md:3445-3447;docs/formal-verification.md:3119-3120;docs/formal-verification.md:3483-3484;README.md:75	docs/formal-verification.md#release-declaration	发布所据的提交经强制完整运行，不走路径跳过；其余部分 krepi 已有
 B13	构建与变更纪律	kernel-formal-verification.md:133	0.1 不设结果库，读取复用在目标全集 0.2「证明门的预算、复用与进展登记」在 0.4 的余部决定。	否	已有	docs/formal-verification.md:2264-2265;docs/formal-verification.md:1384-1385;docs/formal-verification.md:3461-3462	-	后半是计划安排，在 plans/krepi.md 护栏第 12 条
@@ -212,7 +212,7 @@ B17	构建与变更纪律	kernel-formal-verification.md:134	阶段关闭提交�
 B18	构建与变更纪律	kernel-formal-verification.md:135	规范或定理陈述改变走陈述 PR，做语义审查（规格审查）。	否	已有	docs/formal-verification.md:2728;docs/formal-verification.md:2729;docs/formal-verification.md:2730;CONTRIBUTING.md:197-198	-	-
 B19	构建与变更纪律	kernel-formal-verification.md:135	仅检查定理名称存在不能发现 `True` 等弱化；	否	已有	docs/formal-verification.md:2479-2480;docs/formal-verification.md:5218-5219;docs/formal-verification.md:4472-4473;CONTRIBUTING.md:197-198	-	-
 B20	构建与变更纪律	kernel-formal-verification.md:135	删除义务、缩小输入范围、新增 TCB 或降级 required 目标必须作为范围变更显式评审。	否	已有	docs/formal-verification.md:2736;docs/formal-verification.md:2739;docs/formal-verification.md:2742;docs/formal-verification.md:2776-2777;CONTRIBUTING.md:197-198	-	-
-B21	构建与变更纪律	kernel-formal-verification.md:136	新机制先定义所有权、不变量、错误/frame 和证明入口，再实现生产路径。	是	不承接（已认可）	-	-	流程规则：plans/krepi.md“护栏”第 11 条；契约先于代码 krepi 已有（CONTRIBUTING.md:178-179、README.md:57-58）
+B21	构建与变更纪律	kernel-formal-verification.md:136	新机制先定义所有权、不变量、错误/frame 和证明入口，再实现生产路径。	是	不承接（2026-11-19 认可）	-	-	流程规则：plans/krepi.md“护栏”第 11 条；契约先于代码 krepi 已有（CONTRIBUTING.md:178-179、README.md:57-58）
 B22	构建与变更纪律	kernel-formal-verification.md:136	未提取/未证明的新增特权路径登记为 OPEN，写明承接者，阶段不晚于下一阶段，并计入声明的未证部分；	否	已有	docs/formal-verification.md:5494-5495;docs/conventions/documentation.md:284-285;docs/formal-verification.md:5483-5484;docs/formal-verification.md:5501;docs/formal-verification.md:5331-5332	-	-
 B23	构建与变更纪律	kernel-formal-verification.md:136	探索仍可继续，遗留未覆盖代码不伪标为失败证明。	否	已有	docs/formal-verification.md:5429-5430;docs/formal-verification.md:5560-5561;docs/formal-verification.md:5571-5572	-	-
 B24	构建与变更纪律	kernel-formal-verification.md:136	准入还需检查契约、变化影响和依赖闭包，required 重证不能独自代替。	是	写入	docs/formal-verification.md:3159-3161;docs/formal-verification.md:848;docs/formal-verification.md:3799-3800;docs/formal-verification.md:5503;docs/conventions/documentation.md:221	docs/formal-verification.md#legacy-inventory-and-admission	准入另要对照契约、变化的影响与依赖闭包审查，重新证过不能代替
@@ -220,7 +220,7 @@ B25	构建与变更纪律	kernel-formal-verification.md:137	工具准备与验�
 B26	构建与变更纪律	kernel-formal-verification.md:137	CI 宿主为 GitHub 托管的 linux-aarch64 runner，运行时取自只从 main 发布、按摘要固定的封存镜像；	否	已有	docs/formal-verification.md:254-255;docs/formal-verification.md:607-608;docs/formal-verification.md:439	-	-
 B27	构建与变更纪律	kernel-formal-verification.md:137	本地迭代宿主为 darwin-arm64；	否	已有	docs/formal-verification.md:255-256	-	-
 B28	构建与变更纪律	kernel-formal-verification.md:137	两份清单用同一组精确版本。	否	已有	docs/formal-verification.md:253;docs/formal-verification.md:275-276	-	-
-B29	构建与变更纪律	kernel-formal-verification.md:137	第二个合格的证据宿主在 0.2。	是	不承接（待认可甲）	-	-	只说第二个证据宿主排在哪一版；已在 plans/krepi.md:275
+B29	构建与变更纪律	kernel-formal-verification.md:137	第二个合格的证据宿主在 0.2。	是	不承接（krepi-656 认可，甲）	-	-	只说第二个证据宿主排在哪一版；已在 plans/krepi.md:275
 B30	构建与变更纪律	kernel-formal-verification.md:137	分片粒度在托管 runner 上实测单个目标的时间、内存与磁盘之后才写定。	否	已有	docs/formal-verification.md:3796-3797;docs/formal-verification.md:1084-1085;docs/formal-verification.md:1117;docs/formal-verification.md:1119	-	-
 B31	构建与变更纪律	kernel-formal-verification.md:137	没有实际 runner 的 CI 保持 NOT RUN，不虚构作业已可用。	是	写入	AGENTS.md:5;docs/conventions/testing.md:1895-1896	docs/conventions/testing.md#evidence-and-receipts	没有运行过的检查写作没有运行，不写成通过或可用（与 P60 同一句）
 B32	构建与变更纪律	kernel-formal-verification.md:137	工具链金丝雀作业不是 required，只记录破坏。	否	已有	docs/formal-verification.md:654-656	-	-
