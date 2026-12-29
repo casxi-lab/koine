@@ -329,8 +329,21 @@ test('the two ends stay in sight, with the focus, when they come to be those of 
   await expect(ends).toHaveCount(0);
 });
 
-/** In the page: in how many lines the text of an element is. A box of its own has one rectangle however often its text folds. */
-const LINES = '(e => { const range = document.createRange(); range.selectNodeContents(e); return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size; })';
+/**
+ * In the page: in how many lines the text of an element is. A box of its own has one rectangle however often its text folds, and two pieces of
+ * text in a line need not have one top, by the font: one is in a new line when its middle is under the line before.
+ */
+const LINES = `(e => {
+  const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), rects = [];
+  while (walk.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(walk.currentNode);
+    rects.push(...range.getClientRects());
+  }
+  let lines = 0, end = -Infinity;
+  for (const { top, bottom } of rects.sort((a, b) => a.top - b.top)) if ((top + bottom) / 2 > end) [lines, end] = [lines + 1, bottom];
+  return lines;
+})`;
 test('the row of a phone has its two ends in whole lines, however narrow it is', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'a wide window has them laid out');
   await open(page, '/usage?time=custom&from=2026-12-26T09&to=2026-12-28T18&source=main&project=krepi');
