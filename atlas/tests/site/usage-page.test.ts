@@ -576,6 +576,9 @@ describe('the two products', () => {
     expect([detailText(both, T01, d), bareText(d)]).toEqual(['没有查到自己的会话，只有 Antigravity 审查：12-25 09:12 至 12-25 09:54。', '没有查到自己的会话']);
     expect(detailText(more, T01, taskDetail(more, T01)!)).toBe('没有查到自己的会话，只有 Antigravity 审查或别的会话：12-25 09:12 至 12-25 09:54。');
     expect(detailTiles(forWhole(both, d), d, nameOf).map(x => [x.value, x.note])).toEqual([['$4.0', ''], ['约 0.3%', '只算 Gemini 一组'], ['8.0 万', ''], ['20', '主会话 20']]);
+    // Of the weeks that are its figure an account without a reading is named too.
+    const two = tallyOf({ ...wide, antigravity: { ...wide.antigravity!, sessions: [...wide.antigravity!.sessions, there({ project: 'krepi', task: T01, account: 'Antigravity 2', hours: [[h(25, 10), 0, 2]] })] } }), by = taskDetail(two, T01)!;
+    expect(detailTiles(forWhole(two, by), by, nameOf)[1]).toMatchObject({ value: '约 0.3%', note: '只算 Gemini 一组；不含 Antigravity 2' });
     // In percent of a week there is nothing to draw of one for which the other models alone were used.
     const other = tallyOf({ ...wide, antigravity: { ...wide.antigravity!, sessions: [there({ project: 'krepi', task: T01, hours: [[h(25, 9), 1, 4]] })] } }), its = taskDetail(other, T01)!, on = forWhole(other, its);
     expect(detailTiles(on, its, nameOf)[1]).toMatchObject({ value: '—', note: '没有用 Gemini 一组；Claude 与 GPT 一组说不准' });

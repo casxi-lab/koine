@@ -911,6 +911,9 @@ test('a percent of a week of the one product stands in no sum with the other, an
   await expect(rows(page)).toHaveCount(isMobile ? 6 : 8);
   await expect(page.getByTestId('usage-table-notes')).toContainText('另有 2 个任务只有 Antigravity 的会话，没有 Claude Code 的用量，这里不列。');
   await noSidewaysScroll(page);
+  await page.goto('/usage?unit=week&by=account&account=a1');
+  await expect(page.getByTestId('usage-shares-aside')).toContainText('Claude Code 的账号另算，这里不列。');
+  await page.goto('/usage?unit=week&by=account');
   await choose(page, isMobile, '产品', 'Antigravity');
   await expect(lead(page)).toContainText('只算 Antigravity 的 Gemini 一组，从 12-21 起一共约占一个号一周额度的 3.3%。');
   await expect(page.getByTestId('usage-aside')).toHaveText('另算，不与上面的相加：Claude 与 GPT 一组约 1.0%（不含 Antigravity 1 · west-1）。');
@@ -998,6 +1001,11 @@ test('what is of a whole task, or a whole project, goes by its own weeks, whatev
   expect(week).toMatch(/^占一个号一周约 [\d.]+%$/);
   await page.goto('/usage?project=krepi&product=antigravity');
   await expect(whole.locator('[data-tile="week"]')).toHaveText(week!);
+});
+test('what Antigravity did for a project that has its own session is told by the weeks of that one', async ({ page }) => {
+  const its = there({ project: 'krepi', hours: [[h(25, 9), 0, 4]] });
+  await open(page, '/usage?unit=week&project=krepi&product=antigravity', { ...wide, antigravity: { ...wide.antigravity!, sessions: [...wide.antigravity!.sessions, its] } }, named);
+  await expect(page.getByTestId('usage-whole').locator('[data-beside="review"]')).toHaveText('只认得出项目的 Antigravity 审查1 个会话Gemini 一组约 0.3%');
 });
 
 test('the stretch before is of the product that is chosen too', async ({ page }) => {
