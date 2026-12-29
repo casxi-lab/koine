@@ -279,6 +279,18 @@ test('the time goes back and on by a stretch, and one of one’s own has two end
     await page.goBack();
     await expect.poll(() => query(page)).toEqual({ time: 'custom', from: '2026-12-24T12' });
     await expect(day('起')).toHaveValue('2026-12-24');
+    // Back may come before the page has drawn what was written: a slow machine takes its time for that.
+    const slow = await page.context().newCDPSession(page);
+    await slow.send('Emulation.setCPUThrottlingRate', { rate: 20 });
+    await day('起').evaluate((input: HTMLInputElement) => new Promise<void>(done => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '2026-12-25');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const back = () => (location.search.includes('2026-12-25') ? (history.back(), done()) : queueMicrotask(back));
+      back();
+    }));
+    await expect.poll(() => query(page)).toEqual({ time: 'custom', from: '2026-12-24T12' });
+    await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await expect(day('起')).toHaveValue('2026-12-24');
   }
   await noSidewaysScroll(page);
 });

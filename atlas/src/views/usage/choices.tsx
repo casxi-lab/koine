@@ -90,6 +90,15 @@ export function Ends({ view: { range }, stretch: { clock }, change, className }:
   const [draft, setDraft] = useState<Draft>(), typing = useRef(false), id = useId();
   // What was being written while something else was chosen is gone.
   useEffect(() => setDraft(d => (d?.on === range ? { ...d, seen: range } : undefined)), [range]);
+  // Back may come before the page has drawn what was written; then the stretch on it stays the same, and only this tells.
+  useEffect(() => {
+    const gone = () => {
+      typing.current = false;
+      setDraft(undefined);
+    };
+    window.addEventListener('popstate', gone);
+    return () => window.removeEventListener('popstate', gone);
+  }, []);
   const chosen = (of: Range): Written => endsOf(of) ?? endsOf(customOf(of, clock))!, { from, to }: Written = draft && [draft.on, draft.seen].includes(range) ? draft : chosen(range), why = noEnds(from, to, clock);
   /** Whether it was taken. The address may be ahead of what is on the page (./open.tsx), so that it is what `edit` goes by. */
   const put = (edit: (ends: Written) => Written, replace = false): boolean => {
