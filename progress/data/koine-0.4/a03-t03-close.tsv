@@ -1,0 +1,40 @@
+no	part	result	batch	shots	note
+1	页首	做成	2	page-1440-light.png;page-390-light.png;page-1440-dark.png;page-390-dark.png	-
+2	页首	做成	2	page-1440-light.png;page-390-light.png	-
+3	页首	做成	2	fix-over1-1440-light.png	没有对上的一项是编的；用例 atlas/e2e/usage.spec.ts
+4	筛选	做成	2	filters-1440-light.png;filters-390-light.png	-
+5	筛选	做成	2	filters-1440-light.png;filters-390-light.png;output-1440-light.png	-
+6	筛选	做成	2	filters-1440-light.png	网址重开相同图上看不出；用例 atlas/e2e/usage.spec.ts
+7	合计	做成	2	page-1440-light.png;page-390-light.png	“做完一个任务”一格是第 3 批做的；规则的用例 atlas/tests/site/usage-steps.test.ts
+8	合计	做成	2	page-1440-light.png	-
+9	合计	做成	2	page-1440-light.png;page-390-light.png	-
+10	每天	做成	2	page-1440-light.png;page-390-light.png;page-1240-light.png	-
+11	每天	做成	2	page-1440-light.png;page-1440-dark.png	-
+12	每天	做成	2	days-read-1440-light.png;days-numbers-1440-light.png	-
+13	多少	做成	2	page-1440-light.png;page-390-light.png;output-1440-light.png	-
+14	任务表	做成	2	page-1440-light.png;page-1240-light.png	-
+15	任务表	做成	2	tasks-open-1440-light.png;tasks-done-390-light.png	-
+16	任务表	做成	2	task-none-1440-light.png	图上是“刚开始”；“仍写没开工”的用例 atlas/tests/site/usage-page.test.ts
+17	任务表	做成	3	page-1440-light.png;task-half-1440-light.png	-
+18	任务表	做成	2	page-1440-light.png;page-390-light.png	-
+19	任务表	做成	2	tasks-done-390-light.png;page-390-light.png	-
+20	各阶段	做成	3	page-1440-light.png;page-390-light.png;filters-1440-light.png	最后一张选了时间，写为什么没有
+21	项目会话	做成	3	page-1440-light.png;leads-day-1440-light.png;leads-day-390-light.png	-
+22	项目会话	做成	3	page-1440-light.png;page-390-light.png;leads-day-1440-light.png	竖线只在按小时时画，按天时时刻写在项目名下面
+23	项目会话	做成	3	leads-read-1440-light.png;leads-read-390-light.png	-
+24	项目会话	做成	3	project-1440-light.png;project-390-light.png	-
+25	抽屉	做成	2	task-1440-light.png;task-390-light.png	-
+26	抽屉	做成	2	task-read-1440-light.png	-
+27	抽屉	做成	3	task-batches-1440-light.png;task-batches-390-light.png;task-no-batches-1440-light.png	-
+28	抽屉	做成	2	task-tokens-1440-light.png;task-tokens-390-light.png	-
+29	抽屉	做成	3	task-peers-1440-light.png;task-peers-390-light.png	-
+30	抽屉	做成	2	task-1440-light.png;task-390-light.png	退回键关抽屉图上看不出；用例 atlas/e2e/usage.spec.ts
+31	抽屉	做成	2	task-none-1440-light.png;task-before-390-light.png	-
+32	页脚	做成	2	foot-1440-light.png	-
+33	页脚	不照做	-	-	开工时已定：那一页不对外，网址不写进公开的仓库；页脚写它的名字
+34	入口	做成	2	page-1440-light.png;more-390-light.png	-
+35	入口	做成	3	overview-1440-light.png;overview-390-light.png;sessions-1440-light.png;sessions-390-light.png;taskpage-1440-light.png;taskpage-390-light.png	会话是编的；到哪里去的用例在 atlas/e2e/usage.spec.ts
+36	入口	做成	3	sessions-1440-light.png;sessions-390-light.png	-
+37	别处	做成	2	past-1440-light.png	-
+38	别处	做成	2	missing-1440-light.png;unread-390-light.png;stopped-1440-light.png	-
+39	别处	做成	2	-	图上看不出；用例 atlas/e2e/usage.spec.ts、atlas/tests/site/usage-report.test.ts
