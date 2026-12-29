@@ -596,6 +596,7 @@
 | KD-579 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （中）`dispatch::entry` 的写法与可证明子集的规则不合。规则说组合入口只把内核根的各部分在一次调用里借给一个装着函数体的函数，它下面的函数不收内核根（`docs/conventions/provable-subset.md:694–700`）；`entry` 把整个 `&mut KernelRoot` 先后交给 `creation::spawn_segment` 与 `compose_return`，另外还分次借出各部分（`krepi@14c6f38c:kernel/src/dispatch/entry.rs`）。`entry` 现在不是提取的根，不影响已登记的目标 | 0.2 规划证明组合入口时带上：登记目标之前先试提取，照结果改 `entry` 的写法或改这条规则 | — |
 | KD-580 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （中）一次转移在屏蔽中断下结算全部已到期的等待，循环上界是线程数 256，每个等待一个写集；最坏时间没有量过，契约也没有写上界的时间。现在经核心派发的镜像只有一个线程，走不到（`krepi@14c6f38c:kernel/src/dispatch/entry.rs`，`settle_expired`） | 有多线程的测试镜像之后，量许多等待同时到期时的最坏时间；太长就给一次转移的结算数定上限，剩下的留给下一次 | `krepi/0.1/F04/T05` |
 | KD-581 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （中）板的转换先设虚拟定时器的截止，紧接着读 `ISR_EL1` 看有没有挂起的中断。真机上定时器的中断要经 GIC 到 CPU 接口，截止已过时这一次读可能还看不到，于是先返回 EL0，随即以 IRQ 进来。不丢中断，只多一次往返。这是照架构推断的，没有在 Pi 5 上实测，QEMU 上没有见到（`krepi@14c6f38c:kernel/boards/qemu-virt/src/transition.rs`，`execute`） | Pi 5 接这条路径时实测，并在契约里写明允许多这一次往返；与 KD-570 一起处理 | `krepi/0.1/F05/T02` |
+| KD-582 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （低）page-tables 契约的入口表说 `krepi_arch::mmu::apply` 由启动接线与系统调用的入口调用，后者为分派给的计划（`docs/domains/memory/page-tables/contract.md:118`），没有标 (planned)。现在的七个操作都不给硬件计划，也没有这样的调用（`krepi@14c6f38c`） | 在这一格标 (planned)，并照板的 `transition` 模块改写调用者是谁，行号不动 | `krepi/0.1/F04/T05` |
 
 ### 已处置
 
