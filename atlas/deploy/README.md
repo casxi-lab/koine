@@ -1676,7 +1676,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    `the tally: the server answers 404`, and it is tried again every 5 minutes. In this order:
 
    1. The image (item 1) of a commit that has `atlas_server/usage.py`. No new setting and no new secret. It writes one more file to the
-      volume, `usage-report.json`: 0.2 MB now, 2 to 4 MB once it has 60 days, 10 MB at the most.
+      volume, `usage-report.json`: 0.2 MB now, 2 to 4 MB once it has 61 days, 10 MB at the most.
    2. One more route on the internal name only, type Exact, `PUT /api/usage/report` to port 8081, beside that of `PUT /api/sessions`; it must
       pass a body of 2 MiB and wait 30 seconds for an answer. `GET /api/usage` goes the way of every page. Check that this prints `401` on the
       internal name, and on the public name not:
@@ -1705,10 +1705,10 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    curl -sS -H @cookie --compressed https://<name>/api/usage | python3 -c 'import json, sys; r = json.load(sys.stdin); print(r["at"], r["upTo"], r["ledgerAt"], len(r["sessions"]))'
    ```
 
-   *Memory.* The server holds the report compressed: 60 KB now, 0.6 to 1.4 MB with 60 days. While it takes one it needs some 12 times
-   the report's size unpacked for a moment: 2 MiB now, 22 to 45 MiB with 60 days (1.8 to 3.5 MB), 103 MiB for the largest it takes (8 MiB), of
-   which the process keeps some: after six of the largest it had 157 MiB more than before (Python 3.14 on a Mac, 2026-12-28; not
-   measured in the container). One is taken at a time. Count this in when item 20 is looked at.
+   *Memory.* The server holds the report compressed: 60 KB now, 1.1 MB with 61 days ([made up](#what-each-task-has-used)). While it takes
+   one it needs some 12 times the report's size unpacked for a moment: 2 MiB now, 45 MiB with 61 days (3.5 MB), 103 MiB for the largest it
+   takes (8 MiB), of which the process keeps some: after six of the largest it had 157 MiB more than before (Python 3.14 on a Mac,
+   2026-12-28; not measured in the container). One is taken at a time. Count this in when item 20 is looked at.
 
    *To go back*, the reverse, as far as is wanted: take `sessions` out of the config, first; then the collector of the commit before the
    merge, as in item 26; then the older image. That one leaves `usage-report.json` where it is and does not read it; the file may be
@@ -1747,7 +1747,9 @@ agent through the same client, with the same check and the same `--agent-user`
 
 30. **What Antigravity has used** (koine/0.4/A03/T04). Nothing has to be ready before the merge, and no order of the steps stops the figures: the
    collector that runs says to the tally which version of the report it knows, and gets that one (`v` 1) written; and one that sends the new
-   version (`v` 2) to an older image gets a `400` and sends the older one in the same round. So after the merge the page is as it was. In this order:
+   version (`v` 2) to an older image gets a `400` that names `report.v`, sends the older one in the same round, and its log says nothing. So after the
+   merge the page is as it was. A line `the tally: the server answers 400` is another matter: the server knows the version and refuses what is in it
+   ([What each task has used](#what-each-task-has-used)). In this order:
 
    1. The image (item 1) of a commit whose `atlas_server/usage.py` has 2 in `VERSIONS`. It takes both versions, each by its own bounds, and reads the
       report on the volume whichever it is. The page 用量统计 is as before, with one number of all of Antigravity in its foot.
@@ -1775,7 +1777,7 @@ agent through the same client, with the same check and the same `--agent-user`
 
    *To go back*, the image alone, and that only as long as the ledger has no event it does not know (item 1): it leaves the report of version 2 on
    the volume out, with a line in its log, and the page says 还没有收到用量 until the next one, 15 minutes at most, which it gets in version 1. Its
-   log then has a `usage refused 400` before each. The collector and the table may stay; the collector of the commit before the merge
+   log then has a `usage refused 400 report.v …` before each. The collector and the table may stay; the collector of the commit before the merge
    ends those lines (item 26, *To go back*, 2).
 
 ## Pusher
@@ -2161,14 +2163,14 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
 
   Put only those there whose title does not say it: what the table says comes before the title. No id may begin with another. A session of
   which neither knows is counted with `others`, by number and cost alone. The table stays on this Mac.
-- **Whose a session of Antigravity is** is said by its title too, in more ways of writing: the project in any case, and `/` or `-` for each of
-  the three spaces, so `Koine 4.7 B02/T03` and `koine/4.7/B02/T03` are one. That alone is a session of the task's own; with `审查` after it, with a
-  space or without, it is a review of it, and with anything else it is another kind of work. `Koine 4.7` alone is the project's own,
-  `Koine 4.7 审查…` a review for the project. Any other title is a review for a project when it names just one of the nine; `koine#2150` names none, for the
-  records of all of them are there. The table above holds these sessions too, by the same ids; what it has of Antigravity is a review, whatever
-  the title says, and where the title names one project and the table another, the title is right: how many those are is said on standard error,
-  for `--print`. When a task had its first session, and how long was worked on it, is told by its own sessions, of either program, and never by a
-  review.
+- **Whose a session of Antigravity is** is said by its title too, in more ways of writing: the project in any case, and `/` or `-` for each space
+  up to the word `审查`, so `Koine 4.7 B02/T03` and `koine/4.7/B02/T03` are one. That alone is a session of the task's own; with `审查` right after
+  it, as in `Koine 4.7 B02/T03 审查…` or `koine-4.7-B02-T03-审查…`, it is a review of it, and with anything else it is another kind of work.
+  `Koine 4.7` alone is the project's own, `Koine 4.7 审查…` a review for the project. Any other title is a review for a project when it names just
+  one of the nine; `koine#2150` names none, for the records of all of them are there. The table above holds these sessions too, by the same ids;
+  what it has of Antigravity is a review, whatever the title says, and where the title names one project and the table another, the title is
+  right: how many those are is said on standard error, for `--print`. When a task had its first session, and how long was worked on it, is told
+  by its own sessions, of either program, and never by a review.
 - **What it counts in dollars** is what the requests would cost by the price list of the API, not what was paid. A model of the
   list in `tally.py` (`OFFICIAL`, with its date) is counted by that, whatever claude-usage says; another by claude-usage's price; one without
   either has no cost, only a number of requests. A new model is added to that list by hand. The models of Antigravity have in their
@@ -2180,20 +2182,25 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   minutes without a reading and the end of the week each end one; what was read from 99.5 on is left out, and so is a climb in which a model
   without a price was used.
 - **What it costs.** Of six days with 184,000 requests, on the owner's Mac: 3 to 6 seconds, 2 to 3 of them of the processor, 55 MiB, and a
-  report of 168 KB, 58 KB on the way. Of 60 days, the most it reads, with ten times as many requests (made up, the Mac not busy): 16 to 20
-  seconds, 15 of them of the processor, 96 MiB, and a report of 3.5 MB, 1.4 MB on the way; so a sixtieth of a core, and a twentieth while it
-  fails and is tried again every 5 minutes. It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not
-  ended after 2 minutes is stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock
-  in the clone that others use too, and killed when it has not 5 seconds after that. One is left out while the memory pressure is 4.
+  report of 168 KB, 58 KB on the way (all without Antigravity). Of 61 days, the most it reads, of a made-up database with 2,086,000 requests
+  of 1,400 sessions of Claude Code and 2,100 of Antigravity (2026-12-29, on the same Mac): 22 seconds, 11 of them of the processor, 95 MiB,
+  and a report of 3.5 MB, 1.1 MB on the way; so an eightieth of a core, and three times that while it fails and is tried again every 5
+  minutes. Where the server refuses version 2 it works out and sends version 1 as well, which takes as long again (21 seconds, 1.9 MB, 0.7
+  MB on the way). It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is
+  stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others
+  use too, and killed when it has not 5 seconds after that. One is left out while the memory pressure is 4.
 - **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
   next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
   them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.
 - **The code of the tally is that of the disk**, not the one the collector was started with. The collector says which `VERSION` of the
   report (`atlas_server/usage.py`) it knows, and gets that written: 1 has nothing of Antigravity but how much came out of it in all, goes 60
   days back, and is otherwise as before there was a 2. Of a version that is not in `VERSIONS` nothing is sent, and the log says that the
-  collector is to be started anew. A server that answers the newer version with `400` is taken for an older one and gets version 1 at once;
-  the next round begins with the newer one again. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of
-  the one before as they are. The config, too, is read anew by each.
+  collector is to be started anew. A server that answers the newer version with `400` gets version 1 at once, so that the figures go on, and
+  the next round begins with the newer one again. When its answer names `report.v`, it is an older one, and nothing is amiss. When it names
+  anything else, or cannot be read, the log says `the tally: the server answers 400`, though version 1 was taken: the code on the disk
+  writes what the image does not know, as after a new word in the names of models without a new image, and the server's log says which field
+  it is. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of the one before as they are. The config,
+  too, is read anew by each.
 
 ### Short names
 

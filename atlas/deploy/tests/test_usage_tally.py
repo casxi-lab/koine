@@ -6,24 +6,28 @@ quarter of an hour: the collector's clocks are the cases' own."""
 
 import contextlib
 import gzip
+import http.client
 import io
 import json
 import os
 import shutil
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
 from atlas_pusher import pusher
 from atlas_pusher.pusher import PushError
 from atlas_server import usage as U
-from atlas_server.bundle import Refused
 from atlas_sessions import collector as C
 from atlas_sessions import tally as T
 
@@ -467,11 +471,12 @@ class ItsTitles(unittest.TestCase):
         for title, said in (
                 *((title, task) for title in ("Koine 4.7 A03/T03", "koine/4.7/A03/T03", "KOINE-4.7-A03-T03", "kOiNe 4.7-A03 T03")),
                 *((title, review) for title in (
-                    f"{TASK} 审查 koine#2150 第 2 轮 B", f"{TASK}审查", "koine/4.7/A03/T03 审查", "koine-4.7-A03-T03审查 kalyx krepi")),
-                *((title, other) for title in (f"{TASK} 试跑", f"{TASK} ", f"{TASK}  审查", f"{TASK}-审查", f"{TASK}：审查", f"{TASK}\n",
-                                                f"{TASK} kalyx")),
-                ("Koine 4.7", lead), ("koine/4.7", lead), ("Koine 4.7 审查", lead[:2] + ("review", *lead[3:])),
-                ("koine-4.7审查 kalyx#3 krepi#4", lead[:2] + ("review", *lead[3:]))):
+                    f"{TASK} 审查 koine#2150 第 2 轮 B", f"{TASK}审查", "koine/4.7/A03/T03 审查", "koine-4.7-A03-T03审查 kalyx krepi",
+                    f"{TASK}-审查", "Koine-4.7-A03-T03-审查-x", "koine/4.7/A03/T03/审查 x")),
+                *((title, other) for title in (f"{TASK} 试跑", f"{TASK} ", f"{TASK}  审查", f"{TASK}--审查", f"{TASK}：审查", f"{TASK}\n",
+                                                f"{TASK} 复核", f"{TASK} kalyx")),
+                ("Koine 4.7", lead), ("koine/4.7", lead), *((title, lead[:2] + ("review", *lead[3:])) for title in (
+                    "Koine 4.7 审查", "koine-4.7审查 kalyx#3 krepi#4", "koine/4.7/审查 kalyx#3 krepi#4", "Koine-4.7-审查-kalyx"))):
             with self.subTest(title):
                 self.assertEqual(self.whose(title), (said, False))
 
@@ -853,14 +858,15 @@ class Money(Case):
         return report["models"][0]["price"], [cost / 10**4 for cost in report["sessions"][0]["cost"][0]], report["models"][0]["model"]
 
     def test_the_official_prices(self):
-        """Dollars per million tokens, as on Anthropic's list of 2026-12-28 and 2026-12-29."""
+        """Dollars per million tokens, as on Anthropic's list of 2026-12-28 and 2026-12-29. The fast mode costs twice as much, where
+        there is one."""
         for model, *costs in (("claude-fable-5-2", 8, 40, 26, 0.2), ("claude-mythos-5-2", 8, 40, 26, 0.2), (OPUS, 4, 20, 13, 0.2),
                               ("claude-opus-5-5", 4, 20, 13, 0.2),
                               (SONNET, 2, 10, 6.5, 0.1), ("claude-sonnet-5-5", 2, 10, 6.5, 0.1), (HAIKU, 1, 5, 3.25, 0.1),
                               ("claude-haiku-4-5", 1, 5, 3.25, 0.1)):
             with self.subTest(model):
                 self.assertEqual(self.cost(model), ("official", costs, model))
-                fast = [2 * cost for cost in costs] if model in ("claude-fable-5-2", "claude-mythos-5-2", OPUS) else costs
+                fast = [2 * cost for cost in costs] if "sonnet" not in model and "haiku" not in model else costs
                 self.assertEqual(self.cost(model, "fast"), ("official", fast, model))
 
     def test_they_come_before_the_library_s(self):
@@ -1058,8 +1064,10 @@ class ItsPercent(Case):
 
     def test_near_the_end_of_the_quota(self):
         """From 99.5 on it does not say how much is used any more."""
-        readings = [(-5000, 80), (-4000, 90), (-3000, 99.5), (-2000, 100), (-1000, 99.4)]
-        self.assertEqual(self.rate(readings, *[-4500] * 10, *[-3500] * 9, *[-2500] * 9), 0.15)
+        for near in ((99.5, 100, 99.4), (99.7, 99.4)):  # the second never says that it is all used
+            with self.subTest(near):
+                readings = [(-5000, 80), (-4000, 90), *((-3000 + 1000 * n, used) for n, used in enumerate(near))]
+                self.assertEqual(self.rate(readings, *[-4500] * 10, *[-3500] * 9, *[-2500] * 9), 0.15)
 
     def test_a_model_without_a_price(self):
         """What was used while it rose is then not known; another climb counts, and the other group of models."""
@@ -1201,17 +1209,17 @@ class Database(Case):
 class Program(Case):
     """The command, by itself."""
 
-    def run_it(self, mac, *args, status=200, token=lambda: TOKEN, write={}):
+    def run_it(self, mac, *args, status=200, said=b"", token=lambda: TOKEN, write={}):
         """(its exit, what it prints, its log, what it sent). `status`: what the server answers, an exception is raised; or, by the
-        version of the report, a dict of them."""
+        version of the report, a dict of them. `said`: what it says to it."""
         sent = []
 
-        def put(url, secret, body, timeout=None, **headers):
-            sent.append((url, secret, body, headers))
+        def put(url, secret, body):
+            sent.append((url, secret, body))
             answer = status[json.loads(gzip.decompress(body))["v"]] if isinstance(status, dict) else status
             if isinstance(answer, Exception):
                 raise answer
-            return answer
+            return answer, said
 
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -1228,28 +1236,82 @@ class Program(Case):
         for args, version in (((), 2), (("--expect", "2"), 2), (("--expect", "1"), 1)):  # 1: a collector from before it had two
             code, out, log, sent = self.run_it(mac, *args)
             self.assertEqual((code, out, log, len(sent)), (0, "", [], 1))
-            url, secret, body, headers = sent[0]
-            self.assertEqual((url, secret, headers), ("http://127.0.0.1:9/api/usage/report", TOKEN, {"Content-Encoding": "gzip"}))
+            url, secret, body = sent[0]
+            self.assertEqual((url, secret), ("http://127.0.0.1:9/api/usage/report", TOKEN))
             self.assertEqual(U.parse(gzip.decompress(body)), mac.report(version=version))
 
-    OLDER = "the server refuses version 2 of the report, as an older one does: version 1 is sent"
+    OLDER = "the server does not know version 2 of the report: version 1 is sent"
+    OTHER = "the server refuses what is in version 2 of the report: version 1 is sent"
+    NOT_IT = b'{"error": "report.v is not one of 1"}'  # as a server says it that has the first version alone
 
     def test_an_older_server_gets_the_older_version_in_the_same_round(self):
         """And the next round tries the newer one again: nothing is remembered."""
         mac = self.one()
         mac.ask(f"{TASK} 审查", NOON - 60, account=GOOGLE)
         for args in ((), ("--expect", "2"), ()):
-            code, out, log, sent = self.run_it(mac, *args, status={2: 400, 1: 200})
+            code, out, log, sent = self.run_it(mac, *args, status={2: 400, 1: 200}, said=self.NOT_IT)
             self.assertEqual((code, out, log), (0, "", [self.OLDER]))
-            self.assertEqual([U.parse(gzip.decompress(body)) for _, _, body, _ in sent], [mac.report(), mac.report(version=1)])
+            self.assertEqual([U.parse(gzip.decompress(body)) for _, _, body in sent], [mac.report(), mac.report(version=1)])
+
+    def test_a_refusal_for_another_reason_is_told_of_though_the_older_version_is_taken(self):
+        """The figures go on, and the collector says that something is wrong. What the server said is not repeated."""
+        mac = self.one()
+        for said in (f'{{"error": "report.antigravity.models[0].model is not {MARKS["title"]}, nor report.v is not one of 1"}}'.encode(),
+                     b'{"error": "report.vx is wrong"}', b'{"error": "report"}', b"", self.NOT_IT[:-2], b"<html>report.v is not one of 1",
+                     b"[]", b"null", b'"report.v is"', b'{"error": null}', b'{"error": {"report.v ": 1}}', b"\xff", b"[" * T.ANSWER):
+            with self.subTest(said[:60]):
+                code, out, log, sent = self.run_it(mac, status={2: 400, 1: 200}, said=said)
+                self.assertEqual((code, out, log), (C.REFUSED, "", [self.OTHER, f"{C.TALLIED[C.REFUSED]}: 400"]))
+                self.assertEqual([U.parse(gzip.decompress(body))["v"] for _, _, body in sent], [2, 1])
+
+    def test_no_more_is_read_of_a_refusal_than_the_beginning_and_none_is_no_failure(self):
+        asked, url = [], "http://127.0.0.1:9/x"
+
+        class Answer(io.BytesIO):
+            def read(self, size=-1):
+                asked.append(size)
+                if isinstance(self.says, Exception):
+                    raise self.says
+                return self.says[:size]
+
+        for says, found in ((self.NOT_IT, self.NOT_IT), (b"x" * 10**6, b"x" * T.ANSWER), (ConnectionResetError(), b""), (TimeoutError(), b""),
+                            (http.client.IncompleteRead(b"x"), b"")):
+            answer = Answer()
+            answer.says = says
+            with self.subTest(repr(says)[:40]), mock.patch.object(
+                    urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 400, "Bad Request", {}, answer)):
+                self.assertEqual(T.put(url, TOKEN, b"x"), (400, found))
+                self.assertTrue(answer.closed)
+        self.assertEqual(set(asked), {T.ANSWER})
+
+    def test_what_is_said_to_a_refusal_has_no_time_of_its_own(self):
+        """It is given up at the end of the time that the sending has, also when a little of it comes again and again."""
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            def answer():
+                with server.accept()[0] as peer, contextlib.suppress(OSError):
+                    peer.recv(65536)
+                    peer.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 4000\r\n\r\n")
+                    for _ in range(100):  # for ten seconds
+                        peer.sendall(b"x")
+                        time.sleep(0.1)
+
+            thread = threading.Thread(target=answer)
+            thread.start()
+            self.addCleanup(thread.join)
+            before, began = signal.getsignal(signal.SIGALRM), time.monotonic()
+            with mock.patch.object(T, "UPLOAD", 1):
+                self.assertEqual(T.put(f"http://127.0.0.1:{server.getsockname()[1]}/x", TOKEN, b"x"), (400, b""))
+            self.assertLess(time.monotonic() - began, 3)
+        self.assertEqual((signal.getsignal(signal.SIGALRM), signal.getitimer(signal.ITIMER_REAL)), (before, (0, 0)))
 
     def test_the_older_version_does_not_get_through_either(self):
         mac = self.one()
         for answer, code in ((400, C.REFUSED), (404, C.NO_ROUTE), (500, C.OTHER_STATUS), (ConnectionResetError(MARKS["title"]), C.NO_WAY)):
-            with self.subTest(code):
-                found, _, log, sent = self.run_it(mac, status={2: 400, 1: answer})
-                self.assertEqual((found, len(log), log[0], len(sent)), (code, 2, self.OLDER, 2))
-                self.assertTrue(log[1].startswith(C.TALLIED[code]))
+            for said, line in ((self.NOT_IT, self.OLDER), (b"", self.OTHER)):
+                with self.subTest(code=code, said=said):
+                    found, _, log, sent = self.run_it(mac, status={2: 400, 1: answer}, said=said)
+                    self.assertEqual((found, len(log), log[0], len(sent)), (code, 2, line, 2))
+                    self.assertTrue(log[1].startswith(C.TALLIED[code]))
         # Only where the server refuses what it got is another one written; and never the newer one after the older.
         for args, answer in (((), 404), ((), 500), ((), 409), ((), 413), (("--expect", "1"), 400)):
             with self.subTest(args=args, answer=answer):
@@ -1354,9 +1416,9 @@ class Kept(Case, Taken):
         listed = [{"id": IDENT.format(3)[:8], "project": "kamp"}, {"id": IDENT.format(wrong), "project": "kosmo"}]
         out, err, sent = io.StringIO(), io.StringIO(), []
 
-        def put(url, token, body, *args, **headers):
+        def put(url, token, body):
             sent.append(body)
-            return C.put(url, token, body, *args, **headers)
+            return T.put(url, token, body)
 
         config = mac.write(server=f"http://127.0.0.1:{self.s.upload.server_port}", sessions=listed)
         answers = []
@@ -1620,13 +1682,16 @@ class Installed(Taken):
             (self.mac.home / name).chmod(0o755)
         (self.mac.home / "token").write_text(TOKEN)
 
-    def start(self, path="", **more):
+    def start(self, path="", module="atlas_sessions", **more):
         config = self.mac.write(server=f"http://127.0.0.1:{self.s.upload.server_port}", heavy=str(self.mac.home / "heavy.sh"), **more)
         env = {"PATH": f"{path}{os.environ['PATH']}", "HOME": str(self.mac.home), "PYTHONDONTWRITEBYTECODE": "1",
                "ATLAS_TOKEN_FILE": str(self.mac.home / "token")}
-        p = subprocess.Popen([sys.executable, "-m", "atlas_sessions", "--config", config], cwd=self.deploy, env=env,
+        p = subprocess.Popen([sys.executable, "-m", module, "--config", config], cwd=self.deploy, env=env,
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(lambda: (p.kill(), p.communicate()))
+        late = threading.Timer(60, p.kill)  # so that a line which does not come is a failure, and no wait without an end
+        late.start()
+        self.addCleanup(late.cancel)
         return p
 
     def until(self, there):
@@ -1707,21 +1772,26 @@ class NewImage(Installed):
 
 
 class ImageBefore(Installed):
+    """The checkout is ahead of the image, as it always is for a while."""
+
     def test_it_gets_the_version_that_it_knows(self):
         """A server that has only the first version: the tally of the new collector is refused, sends that one, and nothing is amiss."""
-        parse, refused = U.parse, []
+        with mock.patch.multiple(U, VERSIONS=(1,), VERSION=1), mock.patch.dict(U.PARTS[1]["report"], v=U._one_of((1,))):
+            p = self.start(module="atlas_sessions.tally")
+            out, err = p.communicate()
+        self.assertEqual((p.returncode, out, err.partition(" ")[2]), (0, "", f"{Program.OLDER}\n"))
+        self.assertEqual((self.page()[2]["v"], self.s.logs), (1, ["usage refused 400 report.v is not one of 1"]))
 
-        def older(body):
-            if json.loads(body)["v"] != 1:
-                refused.append(1)
-                raise Refused(400, "report.v is not one of 1")
-            return parse(body)
-
-        with mock.patch.object(U, "parse", older):
+    def test_it_refuses_something_else_and_the_log_says_so(self):
+        """One that has the second version too, and not yet a word of a model's name. The figures of Claude Code go on."""
+        self.mac.ask("a walk", self.mac.now() - 300, account=GOOGLE)
+        with mock.patch.dict(U.PARTS[2]["antigravity.model"], model=U._model(U.MODEL)):
             p = self.start()
-            self.until(lambda: self.usage.held)
-            self.assertEqual(self.stop(p), ["started: 2 accounts", "stopped by SIGTERM"])
-        self.assertEqual((refused, self.page()[2]["v"], self.s.logs), ([1], 1, ["usage refused 400 report.v is not one of 1"]))
+            self.assertTrue(p.stderr.readline().endswith(" started: 2 accounts\n"))
+            self.assertTrue(p.stderr.readline().endswith(" the tally: the server answers 400\n"))
+            self.assertEqual(self.stop(p), ["stopped by SIGTERM"])
+        self.assertEqual((self.page()[2]["v"], [one["task"] for one in self.page()[2]["sessions"]]), (1, [KEY]))
+        self.assertEqual(self.s.logs, ["usage refused 400 report.antigravity.models[0].model is not a model's name or other"])
 
 
 class OlderImage(Installed):

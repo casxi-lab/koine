@@ -17,8 +17,9 @@ it, which finds no such row. The first words of each conversation, directories a
 task or project a session is of, and stays in memory: neither it nor a session's id is in the report, in what is printed or in
 an error.
 
-It writes both versions of the report. An older server refuses version 2: then it gets version 1 at once, and an older
-collector asks for that one itself. So it does not matter in which order the three are changed.
+It writes both versions of the report. A server that refuses version 2 gets version 1 at once, and an older collector asks for
+that one itself. So it does not matter in which order the three are changed. Only when the server did not refuse the number of the
+version, but something in the report, is the exit REFUSED all the same.
 """
 
 import argparse
@@ -34,6 +35,8 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
@@ -66,6 +69,7 @@ LEDGER, MAIN = "refs/remotes/origin/ledger", "refs/remotes/origin/main"
 UNREAD = (*sources.ODD, subprocess.SubprocessError)
 
 UPLOAD = 60  # seconds, for up to 2 MiB
+ANSWER = 4096  # bytes of what the server says to a refusal; more is not read
 
 # Anthropic's prices of 2026-12-28 (of claude-opus-5-5, 2026-12-29) and Google's of 2026-12-29, by the page that each has of the
 # prices of its API, in dollars per million tokens: input, output, cache read, and cache write for 5 minutes and for an hour. A
@@ -79,10 +83,11 @@ OFFICIAL = {
     ("claude-sonnet-5-6", "standard"): (2, 10, 0.10, 2.5, 4),
     ("claude-sonnet-5-5", "standard"): (2, 10, 0.10, 2.5, 4),
     ("claude-haiku-4-5", "standard"): (1, 5, 0.10, 1.25, 2),
-    # The fast mode, which the others do not have, costs twice as much.
+    # The fast mode costs twice as much; the others do not have it.
     ("claude-fable-5-2", "fast"): (16, 80, 0.40, 20, 32),
     ("claude-mythos-5-2", "fast"): (16, 80, 0.40, 20, 32),
     ("claude-opus-5-6", "fast"): (8, 40, 0.40, 10, 16),
+    ("claude-opus-5-5", "fast"): (8, 40, 0.40, 10, 16),
     # Of Google's a cache write costs nothing until 2027-01-12. The database does not tell of any.
     ("gemini-4-neon", "standard"): (3, 15, 0.15, 0, 0),
     ("gemini-4-neon-control", "standard"): (3, 15, 0.15, 0, 0),  # which is not on that page: as gemini-4-neon
@@ -104,7 +109,7 @@ LEAD_TITLE = re.compile(rf"({_NAMES})(?: ({_STAGE}))?( 证明| 目标全集研�
 _ANY = "|".join(PROJECTS)
 _ITS_STAGE = rf"[ /-]({_STAGE})(?![0-9]|\.[0-9])"
 OPENING = re.compile(rf"(?ai:({_ANY})){_ITS_STAGE}(?:[ /-]([A-Z][0-9]{{2}})[ /-](T[0-9]{{2}})(?![0-9A-Za-z]))?")
-REVIEW = re.compile(" ?审查")
+REVIEW = re.compile("[ /-]?审查")
 # A project's name anywhere, but in `koine#2150`: the records of all projects are pull requests there.
 NAMED = re.compile(rf"(?<![A-Za-z])((?ai:{_ANY.replace('koine', 'koine(?!#[0-9])')}))(?![A-Za-z])(?:{_ITS_STAGE})?")
 RECORD = re.compile(rf"^task: *[\"'`]?({usage.TASK.pattern})", re.M)
@@ -464,7 +469,7 @@ class Climb:
                 last = None
             if used >= 99.5:
                 continue
-            if last is None or used < low[1]:  # what it had risen by until then was none
+            if last is None or used < low[1]:  # the little that it had risen by until then is left out, with what was used for it
                 low = high = at, used
             elif used > high[1]:
                 high = at, used
@@ -666,6 +671,49 @@ class Failed(Exception):
         self.code = code
 
 
+def put(url, token, body):
+    """(the status that the server answers the gzip `body` with, the beginning of what it says to a refusal). For the rest as
+    `collector.put`, which gives the status alone."""
+    end = time.monotonic() + UPLOAD
+    request = urllib.request.Request(url, data=body, method="PUT", headers={
+        "Authorization": f"Bearer {token}", "Content-Type": "application/json", "Content-Encoding": "gzip",
+        "User-Agent": "atlas-sessions"})
+    try:
+        with urllib.request.urlopen(request, timeout=UPLOAD) as answer:
+            return answer.status, b""
+    except urllib.error.HTTPError as e:
+        with e:
+            return e.code, beginning(e, end - time.monotonic())
+
+
+def beginning(answer, seconds):
+    """The first bytes of `answer`, ANSWER at most; none when they are not there in so many seconds. The timeout of the request is
+    one for each piece of them, so that they alone could take longer than all the rest."""
+    def late(*_):
+        raise TimeoutError
+
+    before = signal.signal(signal.SIGALRM, late)
+    try:
+        try:
+            signal.setitimer(signal.ITIMER_REAL, max(seconds, 0.001))
+            return answer.read(ANSWER)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+    except (OSError, http.client.HTTPException):
+        return b""
+    finally:
+        signal.signal(signal.SIGALRM, before)
+
+
+def older(answer):
+    """Whether a refusal is that of a server that does not know the version of the report: it then names that field. What it says
+    is not repeated anywhere."""
+    try:
+        return json.loads(answer)["error"].startswith("report.v ")
+    except sources.ODD:
+        return False
+
+
 def run(args, repo, put, token, now):
     if args.expect not in (None, *usage.VERSIONS):
         raise Failed(RESTART)
@@ -689,8 +737,7 @@ def run(args, repo, put, token, now):
 
     def send(text):
         try:
-            return put(config.server + usage.PATH, secret, gzip.compress(text.encode(), 6), UPLOAD,
-                       **{"Content-Encoding": "gzip"})
+            return put(config.server + usage.PATH, secret, gzip.compress(text.encode(), 6))
         except (OSError, ValueError, http.client.HTTPException) as e:
             raise Failed(NO_WAY, type(getattr(e, "reason", e)).__name__) from None
 
@@ -703,15 +750,19 @@ def run(args, repo, put, token, now):
         secret = token()
     except (PushError, OSError, subprocess.SubprocessError):
         raise Failed(NO_TOKEN) from None
-    status = send(text)
+    status, answer = send(text)
     if status == 400 and version > 1:
-        log_line(f"the server refuses version {version} of the report, as an older one does: version 1 is sent")
-        status = send(write(1))
+        known = not older(answer)
+        why = "refuses what is in" if known else "does not know"
+        log_line(f"the server {why} version {version} of the report: version 1 is sent")
+        status, _ = send(write(1))
+        if status == 200 and known:  # the figures go on, but something is wrong
+            status = 400
     if status != 200:
         raise Failed({400: REFUSED, 404: NO_ROUTE}.get(status, OTHER_STATUS), str(status))
 
 
-def main(argv=None, repo=REPO, put=collector.put, token=read_token, now=time.time):
+def main(argv=None, repo=REPO, put=put, token=read_token, now=time.time):
     """`repo`, `put`, `token` and `now` (the time of day) are given by the tests."""
     ap = argparse.ArgumentParser(
         prog="atlas_sessions.tally",
