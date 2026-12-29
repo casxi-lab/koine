@@ -284,7 +284,7 @@ class Whole(Case, Served):
              "status": "waiting", "state": "blocked", "waitingFor": "input", "since": "2026-12-25T11:59:00Z",
              "link": "session_01Ab", "pulls": ["koine#2148", "krepi#189"]},
             {"id": "0a1b2c32", "account": TWO, "name": "Koine 0.4 A02/T00", "kind": "background", "status": "busy",
-             "state": "working", "waitingFor": None, "since": None, "link": None, "pulls": []}])
+             "state": "working", "waitingFor": None, "since": None, "link": None, "pulls": None}])
         self.assertEqual(topic["heavy"], {
             "slots": 3, "short": 1, "held": [{"slot": "2", "project": "kalyx", "since": AT}],
             "queue": [{"project": None, "need": 2, "short": True, "since": AT}], "pressure": 2, "swapMiB": 4949})
@@ -648,7 +648,12 @@ class Pulls(Case):
         m.job(*others)
         m.touch(ONE, "jobs/0a1b2c31/state.json")
         m.go(5)
-        self.assertEqual(m.sent[-1][1]["sessions"][0]["pulls"], [])  # it is known that there is none of the projects'
+        said = m.sent[-1][1]["sessions"]
+        m.job(children=None)
+        m.touch(ONE, "jobs/0a1b2c31/state.json")
+        m.go(60)
+        # As before the first: an empty list would say that there are others.
+        self.assertEqual((said[0]["pulls"], m.sent[-1][1]["sessions"]), (None, said))
         for _, _, body in m.sent:
             for word in (PRIVATE, "#77", "#78", "#79", "#80", "notes"):
                 self.assertNotIn(word, body.decode())

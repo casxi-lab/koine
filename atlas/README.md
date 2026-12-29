@@ -4849,7 +4849,7 @@ state of a criterion and every step the ledger can give), `tests/site/route.test
 | What | From |
 | --- | --- |
 | number, draft or not, 检查 and each check by name | the topic `github` ([deploy/README.md](deploy/README.md#server)) |
-| the task, whose name stands for the title | its branch, the session that opened it or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview); of several the one its branch names, else the one whose session opened it |
+| the task, whose name stands for the title | its branch, the session that opened it or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview); of several the one its branch names, else the one whose session opened it, of several such the one that waits for it; else it says that several were found |
 | 审查 | the phase and the round of the batch the task is at, in the projection, where the pull request is that batch's (below); beside it what a review on GitHub says |
 | 能否合并 | GitHub: no draft, every check passed, no changes asked for; and the projection: the review of its batch is over. Conflicts are not known, and the row says so |
 | 批与预算 | the batch 审查 speaks of; what of the task's budget is used, as on the board |

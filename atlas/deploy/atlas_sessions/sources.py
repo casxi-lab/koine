@@ -72,12 +72,13 @@ def session_file(directory, pid, ident, now):
 
 
 def session_pulls(directory, ident):
-    """(the pull requests a session has opened, as `krepi#189`, the newest PULLS of them, or None when that is not known;
-    whether its file is there and as it should be). Claude Code keeps the file of each session in the background, and has
-    none of one in a terminal. It lists them all, also those in repositories that are nobody's business here: these stay on
-    this Mac, and nothing says that there were any. The file is not documented either, and has the session's prompt, its
-    last words and its account's ids beside them: nothing but JOB_KEYS is kept of it, not even here. An entry that is not
-    understood makes the whole not known, for a list without it would say too little."""
+    """(the pull requests a session has opened, as `krepi#189`, the newest PULLS of them, or None when there is none to
+    tell of or that is not known; whether its file is there and as it should be). Claude Code keeps the file of each
+    session in the background, and has none of one in a terminal. It lists them all, also those in repositories that are
+    nobody's business here: these stay on this Mac, and nothing says that there were any. An empty list would, for it is
+    null before the first. The file is not documented either, and has the session's prompt, its last words and its
+    account's ids beside them: nothing but JOB_KEYS is kept of it, not even here. An entry that is not understood makes
+    the whole not known, for a list without it would say too little."""
     try:
         text = Path(directory, "jobs", ident[:8], "state.json").read_bytes()
         given = json.loads(text, object_pairs_hook=lambda pairs: {k: v for k, v in pairs if k in JOB_KEYS})
@@ -97,7 +98,7 @@ def session_pulls(directory, ident):
                 found[f"{repo.lower()}#{number}"] = True
     except ODD:
         return None, False
-    return [*found][-rules.PULLS:], True
+    return [*found][-rules.PULLS:] or None, True
 
 
 def sessions(text, account, directory, seen, mask, now):

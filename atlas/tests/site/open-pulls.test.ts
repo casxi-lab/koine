@@ -72,8 +72,16 @@ describe('whose it is by the session that opened it (DD-608)', () => {
     expect(read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04'), both).task).toBe(`${K}/T04`);
     expect(read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T04 证明'), both.slice(1)).task).toBe(`${K}/T04`);
     expect(read(forTask(0), opened(['koine#2000'], 'Krepi 0.1 F00/T04')).task).toBe(T(0));
-    // Of two that opened it nothing says which.
-    expect(read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T02')).task).toBeUndefined();
+  });
+
+  it('is, of two whose sessions opened it, with the one that waits for it, as before; with none of them that is said', () => {
+    const two = opened(['krepi#189'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T02');
+    expect(read(component, two, [waits(`${K}/T04`, 'krepi#189')])).toMatchObject({ task: `${K}/T04`, title: '页表' });
+    const w = read(component, two), several = '对上了几个任务，分不清是哪一个';
+    expect([w.task, w.title, w.review, w.merge.can]).toEqual([undefined, 'feat/system-call-table', [{ text: several }], false]);
+    // One in koine's repository has a cell for what its merge brings, which says the same.
+    expect(read(koine(1, 'fix/x'), opened(['koine#1'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T02')).effects).toEqual({ note: several, list: [] });
+    expect(read(koine(1, 'fix/x'), undefined).effects).toEqual({ note: '没有对上任务，不知道', list: [] });
   });
 });
 

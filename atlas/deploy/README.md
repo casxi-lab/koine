@@ -2051,10 +2051,11 @@ opened, as `["koine#2148", "krepi#189"]`. By the session's title the site finds 
 - **What stays on the Mac.** The file has the session's prompt, its last words and its account's ids too. Nothing but those four keys is kept
   of it, and no log line repeats a word of it. Of the pull requests only those in the repositories of the nine projects
   (`PROJECTS` in `atlas_server/sessions.py`) under `casxi-lab` are sent; that there were others is not said, neither to the server nor in the log.
-- **`null` is not known**, and never stands for none: there is no such file, it cannot be read, it is another session's, an entry is of another
-  kind or its address of another form, or the list is `null`, as it is before the first. The report goes on without it. Of a session in the
-  background all but the last is told in the log, once: `the pull requests of some sessions of 账号 1: no file of the session, or one of
-  another shape`. `[]` is said where the list is read and none is in a project's repository.
+- **`null` is that nothing is known to tell of**: there is no such file, it cannot be read, it is another session's, an entry is of another
+  kind or its address of another form, the list is `null`, as it is before the first, or none in it is in a project's repository. The report does
+  not say which, and the pages never read it as none; the collector sends no empty list, which could only mean the last. Of a session in the
+  background the first four are told in the log, once: `the pull requests of some sessions of 账号 1: no file of the session, or one of
+  another shape`.
 - **The newest 40** of a session are sent. Where all the lists of a report are so full that it would be over 256 KiB, it is sent with
   `null` for each session, and the log says that it has no room for them.
 - A session that `claude agents --json` no longer lists, since it was stopped or the Mac started anew, is not in the report, nor are its pull requests.

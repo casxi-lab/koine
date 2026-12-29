@@ -38,7 +38,7 @@ no	part	field	type	limit	source	use	new
 37	session	waitingFor	枚举或空	permission、input、sandbox、worker、dialog、other	同上的 waitingFor	停在哪一种提示上	-
 38	session	since	时刻或空	UTC，到秒	会话文件的 statusUpdatedAt，此后为采集程序看到变化的时刻	现在这个状态从何时起	-
 39	session	link	文字或空	session_ 加字母与数字，至多 64 字	会话文件的 bridgeSessionId	到 App 中该会话的链接；网址由页面拼	-
-40	session	pulls	列表或空	至多 40 项，多的只留最后开的 40 个；每项是项目键、# 与 1–7 位的编号，如 krepi#189，编号不以 0 开头	Claude Code 给每个后台会话写的状态文件的 children	会话开过的 PR，凭会话标题对到任务；只有本组织九个项目仓库的，别的仓库的在本机去掉、不说有过；文件不在、读不出、形式变了或还没有开过时为空，读作不知道	新
+40	session	pulls	列表或空	至多 40 项，多的只留最后开的 40 个；每项是项目键、# 与 1–7 位的编号，如 krepi#189，编号不以 0 开头	Claude Code 给每个后台会话写的状态文件的 children	会话开过的 PR，凭会话标题对到任务；只有本组织九个项目仓库的，别的仓库的在本机去掉、不说有过；文件不在、读不出、形式变了、还没有开过或没有一个在项目仓库里时都为空，不分是哪一种，读作不知道	新
 41	heavy	slots	整数	0–99	heavy.sh --status --json	普通槽数	-
 42	heavy	short	整数	0–99	同上	短任务槽数	-
 43	heavy	held	列表	至多 99 项	同上	占着的槽	-

@@ -12,7 +12,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { RECENT } from '../data/live.ts';
 import { AGENTS, board, WAIT, whomNow, whomPending, YOURS, type Row, type Source } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
-import { ciOf, githubOf, matchPulls, openedBy, pullKey, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
+import { ciOf, githubOf, matchPulls, openedBy, pullKey, pullsOn, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive } from './steps.ts';
 
@@ -73,8 +73,8 @@ interface Reading {
   records: ReadonlyMap<string, EntityId>;
 }
 
-/** A pull request as GitHub gives it, and its row. */
-interface Made { p: TopicPull; row: PullRow }
+/** A pull request as GitHub gives it, its row, and what is said where it has no task. */
+interface Made { p: TopicPull; row: PullRow; unmatched: string }
 
 const KOINE = normRepo('koine');
 const own = <T>(m: Readonly<Record<string, T>> | undefined, k: string): T | undefined => (m && Object.hasOwn(m, k) ? m[k] : undefined);
@@ -98,13 +98,14 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
 
   const made = topic.pulls.map(p => {
     const { line, project, tasks: of } = lines.get(hrefOf(p))!;
-    const task = ownerOf(p, of, opened.get(pullKey(atlas, p)) ?? []);
+    const key = pullKey(atlas, p);
+    const task = ownerOf(p, of, opened.get(key) ?? [], id => pullsOn(own(tasks, id)).includes(key));
     const x = task === undefined ? undefined : own(tasks, task);
-    return { p, line, project, task, x };
-  }).map(({ p, line, project, task, x }, _, all): Made => {
-    const review = standingOf(r, p, task, x, all.filter(o => o.p !== p && o.task === task).map(o => o.p));
+    return { p, line, project, task, x, unmatched: of.length > 1 ? SEVERAL : NONE };
+  }).map(({ p, line, project, task, x, unmatched }, _, all): Made => {
+    const review = standingOf(r, p, task ?? { unmatched }, x, all.filter(o => o.p !== p && o.task === task).map(o => o.p));
     return {
-      p,
+      p, unmatched,
       row: {
         ...line, repo: repoKey(atlas, p.repo), project: task?.split('/')[0] ?? project, ...(task === undefined ? {} : { task }),
         title: task === undefined ? p.branch ?? line.label : atlas.getAs(task, 'task')?.title ?? task,
@@ -139,15 +140,20 @@ function unseenOf({ projection, recent }: BoardLive): { unseen?: string } {
   return recent.after > 0 ? { unseen: `“合并后生效”里的关闭只看最近 ${RECENT} 条事件` } : {};
 }
 
+/** Why a pull request has no task: none was found, or several. */
+const NONE = '没有对上任务，不知道', SEVERAL = '对上了几个任务，分不清是哪一个';
+
 /**
  * The one task a pull request is shown with. Several may be matched, for a task may wait for another's: then the one its
- * branch names, else the one whose session opened it (`opened`: the tasks of those that did), else none.
+ * branch names, else the one whose session opened it (`opened`: the tasks of those that did), of several such the one that
+ * also `waits` for it, else none.
  */
-function ownerOf(p: TopicPull, tasks: readonly EntityId[], opened: readonly EntityId[]): EntityId | undefined {
+function ownerOf(p: TopicPull, tasks: readonly EntityId[], opened: readonly EntityId[], waits: (id: EntityId) => boolean): EntityId | undefined {
   if (tasks.length === 1) return tasks[0];
   const dashed = (s: string) => s.toLowerCase().replaceAll('/', '-');
-  const own = tasks.filter(id => opened.includes(id));
-  return tasks.find(id => dashed(p.branch ?? '').includes(dashed(id))) ?? (own.length === 1 ? own[0] : undefined);
+  const only = (ids: readonly EntityId[]) => (ids.length === 1 ? ids[0] : undefined);
+  const theirs = tasks.filter(id => opened.includes(id));
+  return tasks.find(id => dashed(p.branch ?? '').includes(dashed(id))) ?? only(theirs) ?? only(theirs.filter(waits));
 }
 
 /** Whether the task has a batch that is not over; a stopped or a paused one is in it still, and keeps the phase it was in. */
@@ -191,10 +197,10 @@ interface Standing extends Cell { left?: Cell; other?: true; batch?: number }
  * between that merge and the record nothing tells, so that the words name the batch. A record with no batch going on, as a
  * start is, has a review that the ledger does not know of. `others`: the other open ones of the task.
  */
-function standingOf(r: Reading, p: TopicPull, id: EntityId | undefined, x: TaskState | undefined, others: readonly TopicPull[]): Standing {
+function standingOf(r: Reading, p: TopicPull, id: EntityId | { unmatched: string }, x: TaskState | undefined, others: readonly TopicPull[]): Standing {
   if (!r.g) return { text: '读不到台账', left: { text: '检查过了，审查读不到' } };
   const unknown = { text: '检查过了，审查不知道' };
-  if (id === undefined || !x) return { text: '没有对上任务，不知道', left: unknown };
+  if (typeof id !== 'string' || !x) return { text: typeof id === 'string' ? NONE : id.unmatched, left: unknown };
   const from = at(lastEvent(r.live.recent, id, e => e.type === 'batch.phase' || e.type === 'batch.open')?.seq ?? x.seq);
   const batch = batchOn(p), record = isRecord(r, p, id);
   if (batch !== undefined && batch !== x.batch) return { text: `第 ${batch} 批${batch > (x.batch ?? 0) ? '还没有开，台账里没有它的审查' : '已经过了，这里只看在途的一批'}`, from, left: unknown, other: true, batch };
@@ -281,10 +287,10 @@ function forkCi(c: TopicFork['checks'], readable: boolean): Ci {
  * nothing says: a task's only one; of several of a task of koine's own the one on a branch `docs/…`, as its records' are; else
  * each of them has the claims, and says that it may be another.
  */
-function effectsOf(r: Reading, made: readonly Made[], { row: w }: Made): PullRow['effects'] {
+function effectsOf(r: Reading, made: readonly Made[], { row: w, unmatched }: Made): PullRow['effects'] {
   if (w.repo !== KOINE) return undefined;
   if (!r.g) return { note: '读不到台账', list: [] };
-  if (w.task === undefined) return { note: '没有对上任务，不知道', list: [] };
+  if (w.task === undefined) return { note: unmatched, list: [] };
   const all = made.filter(o => o.row.task === w.task && o.row.repo === KOINE);
   const docs = w.task.startsWith('koine/') ? all.filter(o => o.p.branch?.startsWith('docs/')) : [];
   const carriers = all.length > 1 && docs.length === 1 ? docs : all;

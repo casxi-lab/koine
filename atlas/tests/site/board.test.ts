@@ -13,7 +13,7 @@ import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { confirm, core, event, github, live, MAIN, open, phase, spec, started, stored, drafts, timeAt } from '../fixtures/board/sample.ts';
-import { session, topic } from '../fixtures/sessions/sample.ts';
+import { published, session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01';
@@ -312,6 +312,10 @@ describe('the pull requests that the sessions opened (DD-608)', () => {
     expect(labels(read(opened(session('krepi 0.1 f00/t02 证明', { pulls: ['krepi#189'] }))), `${K}/T02`)).toEqual(['krepi#189']);
     // What the Mac said last holds while it is silent: who opened a pull request does not change.
     expect(labels(read({ ...topic, state: 'silent', last: '2026-12-24T11:00:00Z', sessions: [session('Krepi 0.1 F00/T02', { pulls: ['krepi#189'] })] }), `${K}/T02`)).toEqual(['krepi#189']);
+  });
+
+  it('are found in a report as the server takes it', () => {
+    expect(labels(read(published(3)), `${K}/T02`)).toEqual(['koine#1844', 'krepi#189']);
   });
 
   it('are there once, whichever of the three say so', () => {
