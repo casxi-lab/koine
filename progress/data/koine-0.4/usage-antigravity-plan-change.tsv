@@ -1,0 +1,30 @@
+location	category	before	after	basis
+plans/koine-0.4.md:3	计数与摘要	25 个加 2 个，共 27 个任务	再加 3 个，共 30 个	规则推出
+plans/koine-0.4.md:25	变更	-	决定清单加 OD-D712 一条	OD-D712
+plans/koine-0.4.md:31	变更	第 1 期所列的内容	加用量统计的第二版与 Antigravity 任务会话的显示	OD-D712
+plans/koine-0.4.md:32	变更	第 2 期所列的内容	加从网站开与推进 Antigravity 的任务会话	OD-D712
+plans/koine-0.4.md:39	变更	Antigravity 会话的显示与受控	改为要做，各归一个任务；它的消息、提问箱与权限批复不做	OD-D712
+plans/koine-0.4.md:45	计数与摘要	阶段门第 1 项：27 个任务	30 个任务	规则推出
+plans/koine-0.4.md:71	计数与摘要	4 个任务	5 个任务；成果加“从网站开 Antigravity 的任务会话”	规则推出
+plans/koine-0.4.md:72	计数与摘要	4 个任务	6 个任务；成果加“Antigravity 的任务会话”	规则推出
+plans/koine-0.4.md:115	计数与摘要	共用判据 SR：其余 26 个任务	其余 29 个任务	规则推出
+plans/koine-0.4.md:150	依赖	-	依赖图加 3 个节点、4 条边	规则推出
+plans/koine-0.4.md:170	依赖	链深最大 6	写明是 2026-12-26 的数；只计没有做完的任务，现在最大 3；上限 6 不变	规则推出
+plans/koine-0.4.md:181	依赖	-	四处依赖的理由	设计定
+plans/koine-0.4.md:197	变更	`koine/0.4/A01/T03`、`koine/0.4/A03/T03` 之后	加 `koine/0.4/A03/T04`、`koine/0.4/A03/T05`	规则推出
+plans/koine-0.4.md:251	变更	-	新任务行	OD-D712
+plans/koine-0.4.md:261	变更	-	新任务行	OD-D712
+plans/koine-0.4.md:262	变更	-	新任务行	OD-D712
+plans/koine-0.4.md:313	排序	第 20–27 位	三个新任务占第 20、23、26 位，原有的顺延，共 30 位	设计定
+plans/koine-0.4.md:344	排序	-	三个新任务排在那里的理由（三条）	设计定
+plans/koine-0.4.md:369	预算	65 个，1 / 20 / 1，止损线 97	73 个，1 / 23 / 1，止损线 109	规则推出
+plans/koine-0.4.md:372	预算	27 个（S 1、M 24、L 2）	30 个（S 1、M 27、L 2），与 65 改 73 的来由	规则推出
+plans/koine-0.4.md:375	预算	-	`koine/0.4/A03/T04`、`koine/0.4/A02/T04` 用尽预算时先移出哪些	设计定
+plans/koine.md:17	变更	控制台只讲 Claude 账号的会话	加 Antigravity 的任务会话	OD-D712
+plans/koine.md:85	计数与摘要	版本表：27 个任务	30 个任务；A03 的摘要加 Antigravity 的任务会话	规则推出
+plans/koine-target-scope.md:99	落点	别家的会话不列；第 1 期（`koine/0.4/A03/T00`、`koine/0.4/A03/T03`）	Antigravity 的任务会话要列；加 `koine/0.4/A03/T04`、`koine/0.4/A03/T05`	OD-D712
+plans/koine-target-scope.md:101	落点	只有 Claude 的会话	加 Antigravity 的会话：第 2 期，`koine/0.4/A02/T04`	OD-D712
+plans/koine-target-scope.md:213	计数与摘要	27 个任务	30 个任务，写明又加 3 个	规则推出
+plans/koine-target-scope.md:220	落点	L06 的主体	L06 的主体与 Antigravity 的会话	规则推出
+plans/koine-target-scope.md:230	预算	27 个任务（M 24 个）；A 主线 24 个；`atlas/` 的 PR 65 个	30 个任务（M 27 个）；A 主线 27 个；`atlas/` 的 PR 73 个，写明各次的增加	规则推出
+progress/data/koine-0.4/README.md:42	索引	-	登记本表	规则推出
