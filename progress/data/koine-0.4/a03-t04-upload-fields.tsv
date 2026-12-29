@@ -1,0 +1,34 @@
+no	part	field	type	limit	source	use
+1	report	v	整数	1 或 2	采集程序	1 是原来的一版，一字不改；2 是本清单。服务端两版都收，卷上存的是哪一版就给哪一版；页面两版都认
+2	report	from	时刻	同第 1 版	采集程序	改往前 61 天（原来 60 天），“本月”的上一时段在 31 日也够得着；小时因此至多 1,489 个，分钟至多 89,340
+3	report	antigravity	对象或空	-	-	原来是一个整数。配置里没有 Antigravity 账号为空
+4	report	tasks	列表	同第 1 版	-	字段不变；只有 Antigravity 会话的任务也列，降成第 1 版时去掉
+5	task	first	时刻或空	UTC，到秒	本机的 claude-usage 库	自己的会话第一次请求；自己的会话是 Claude 的与 work 为 main 的。没有的为空，原来的一版不许为空
+6	task	active	整数	0–89,340	本机的 claude-usage 库	算法同第 1 版，只算自己的会话
+7	report	projects	列表	同第 1 版	-	字段不变；firstTask 与 active 的算法同上两行
+8	antigravity	accounts	列表	至多 4 项，name 不重复	-	各 Antigravity 账号
+9	antigravity	sessions	列表	至多 5,000 项	-	对上了任务或项目的 Antigravity 会话
+10	antigravity	others	对象	-	-	没有对上的合计，另含配置里没有的 Antigravity 账号；标题与编号不传
+11	antigravity	models	列表	至多 32 项，model 不重复	-	用到的模型各照什么价算
+12	antigravity.account	name	文字	只认“Antigravity 1”到“Antigravity 4”	本机的配置（不入库）	中性短名；邮箱不传
+13	antigravity.account	perPercent	列表	恰好 2 项，每项为空或 0–100,000、至多 2 位小数	本机的 claude-usage 库	每 1% 周额度折合几美元：Gemini 一组、Claude 与 GPT 一组；近 14 天升了不足 5 个百分点为空
+14	antigravity.session	account	文字	同 antigravity.account.name	本机的配置（不入库）	哪个账号
+15	antigravity.session	project	文字	项目键表中的键	会话标题或对照表	哪个项目
+16	antigravity.session	task	文字或空	同第 1 版 session.task	会话标题或对照表	哪个任务；只认得出项目的为空
+17	antigravity.session	work	枚举	main、review、other	会话标题或对照表	对照表里有的一律 review；标题恰好是项目、版本、任务为 main；其后紧接“审查”为 review；只认得出一个项目的为 review；其余为 other
+18	antigravity.session	stage	文字或空	同第 1 版	会话标题或对照表	没有任务时，紧跟在项目名后面的版本；没有为空
+19	antigravity.session	listed	布尔	-	本机的配置（不入库）	任务或项目是照对照表认的
+20	antigravity.session	first	时刻	UTC，到秒	本机的 claude-usage 库	窗口里第一次请求
+21	antigravity.session	last	时刻	UTC，到秒	本机的 claude-usage 库	窗口里最后一次请求
+22	antigravity.session	context	整数	0–10^9	本机的 claude-usage 库	主会话一次请求最大的上下文（输入与缓存读取之和）
+23	antigravity.session	requests	列表	恰好 2 个整数，0–10^9：主会话、子代理	本机的 claude-usage 库	请求数
+24	antigravity.session	tokens	列表	恰好 2 组，每组 3 个整数，0–10^15	本机的 claude-usage 库	主会话与子代理各自的输入、输出、缓存读取。库里没有缓存写入，所以没有这一格，不写 0
+25	antigravity.session	cost	列表	同 tokens，单位万分之一美元	本机的 claude-usage 库	同一次序的折算金额
+26	antigravity.session	models	列表	至多 32 项，每项为模型名与 2 个整数	本机的 claude-usage 库	各模型的折算金额：主会话、子代理
+27	antigravity.session	hours	列表	至多 2,978 项，每项为 6 个整数：第几小时、哪一组（0 为 Gemini，1 为 Claude 与 GPT）、主会话金额、子代理金额、主会话输出、子代理输出；小时与组合起来从小到大、不重复	本机的 claude-usage 库	从 from 起按小时；两组的周额度分开算，所以分组写
+28	antigravity.session	steps	列表或空	同第 1 版，每项在批、阶段之后多一格：哪一组（0、1）	台账导出（origin/ledger）、本机的 claude-usage 库	按批、按阶段，切法同第 1 版；分组才换得成周额度
+29	antigravity.others	sessions	整数	0–100,000	本机的 claude-usage 库	没有对上的会话个数
+30	antigravity.others	cost	整数	0–10^12，单位万分之一美元	本机的 claude-usage 库	它们的折算金额
+31	antigravity.model	model	文字	第 1 版的写法，或 gemini 之后 1–6 段，每段为 1–2 位数字（可带 1–2 位小数）或程序里列出的词（neon、carbon、hydrogen、pro、flash、control、tiered、orchestrator 与档位），或 other	本机的 claude-usage 库	模型名；写法不合的归 other，不折算、只计次数；哪一组照原来的名字判
+32	antigravity.model	price	枚举	official、none	采集程序	程序里的官方价目表有的照它；没有的不折算。Antigravity 的不用库里的价
+33	antigravity.model	requests	整数	0–10^9	本机的 claude-usage 库	用到几次
