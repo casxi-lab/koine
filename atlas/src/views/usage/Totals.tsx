@@ -7,7 +7,7 @@ import { HOUR } from '@shared/usage/forecast';
 import { daysOf, isTask, pick, sharesOf, totalsOf, type Day, type Entry, type Tally } from '@shared/usage/tally';
 import { dayLabels, hourLabels } from '@/board/usage-chart';
 import {
-  accountsOf, amountText, asideAccounts, asideOf, asideText, daysNote, EARLY, earlyText, facingLine, having, KINDS, kindText, kindTotal, leadText, lineNotes, lineOf, opposedOf, overDays, overText, projectsOf, projectText, readDay, tilesOf, time, UNIT,
+  accountsOf, amountText, asideAccounts, asideText, daysNote, EARLY, earlyText, facingLine, having, KINDS, kindText, kindTotal, leadText, lineNotes, lineOf, opposedOf, overDays, overText, projectsOf, projectText, readDay, tilesOf, time, UNIT,
   type FactOf, type Kind, type NameOf, type Opposed, type Stretch, type View,
 } from '@/board/usage-page';
 import { takenTile } from '@/board/usage-steps';
@@ -163,7 +163,7 @@ function DayNumbers({ tally, days, unit, phone, stretch, against, over }: Number
 function Shares({ tally, view, stretch: { span }, nameOf, change }: Props) {
   const { by, unit } = view, project = by === 'project', word = project ? '项目' : '账号', of = project ? 'projects' : 'accounts', chosen = view[of];
   // The others stay in sight, beside those that are chosen.
-  const entries = pick(tally, { ...view, ...span, ...having(of, []) }), known = new Set(pick(tally, { product: view.product, unit }).map(e => e.session[by])), beside = project ? undefined : asideAccounts(tally, asideOf(tally, { ...view, accounts: [] }, span), nameOf);
+  const entries = pick(tally, { ...view, ...span, ...having(of, []) }), known = new Set(pick(tally, { product: view.product, unit }).map(e => e.session[by])), beside = project ? undefined : asideAccounts(tally, view, span, nameOf);
   const rows = sharesOf(tally, entries, unit, by, (project ? projectsOf : accountsOf)(tally).filter(k => known.has(k))).sort((a, b) => (b.all?.total ?? 0) - (a.all?.total ?? 0));
   const only = (key: string) => change(v => having(of, v[of].length === 1 && v[of][0] === key ? [] : [key]));
   const max = Math.max(...rows.map(r => r.all?.total ?? 0)), figure = 'tabular text-right';

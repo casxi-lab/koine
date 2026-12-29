@@ -83,6 +83,6 @@ export function wholeText(tally: Tally, project: string, { sessions }: Detail, v
   if (own === 0) return { title: `${projectText(project)} 没有查到项目会话`, text: `${all}只有 Antigravity 的 ${its} 个会话，认得出是这个项目的，认不出是哪个任务的。` };
   return {
     title: `${projectText(project)} 的${own > 1 ? ` ${own} 个项目会话合起来` : '项目会话，整段的细账'}`,
-    text: `${all}${its > 0 ? `连同 Antigravity 的 ${its} 个会话，认得出是这个项目的，认不出是哪个任务的。` : ''}活动 ${hoursText(minutes)} 小时，隔 10 分钟以上的空当按 10 分钟算。`,
+    text: `${all}${its > 0 ? `连同 Antigravity 的 ${its} 个会话，认得出是这个项目的，认不出是哪个任务的。` : ''}活动 ${hoursText(minutes)} 小时，${its > 0 ? '只看它自己的会话，' : ''}隔 10 分钟以上的空当按 10 分钟算。`,
   };
 }

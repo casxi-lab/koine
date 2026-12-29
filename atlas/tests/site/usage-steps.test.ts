@@ -158,6 +158,8 @@ describe('what a task takes', () => {
     expect([note(''), note('product=claude'), note('product=claude&source=main')]).toEqual([['$150', '从头算起的 5 个，中位数'], ['$120', '从头算起的 5 个，中位数；只算它们用 Claude Code 的部分'], ['$20', '从头算起的 5 个，中位数；只算它们的 Claude Code 的主会话']]);
     expect(note('product=antigravity')).toEqual(['—', '从头算起又做完的只有 3 个，太少，不算；另有 2 个没有用 Antigravity，不算']);
     expect(note('product=antigravity&unit=week')).toEqual(['—', '从头算起又做完的只有 2 个，太少，不算；另有 2 个没有用 Antigravity 的 Gemini 一组，不算；另有 1 个占多少说不准，不算']);
+    // Whoever used the account at all is among those of it, by whatever that was: here its reviews, which have no agents.
+    expect(wholeOf(its, factOf, { accounts: ['Antigravity 1'], source: 'agents' }, 'cost').tasks.map(x => x.task)).toEqual([MORE[0], MORE[1]]);
     // In percent of a week there is only a part of them, whether that is chosen or not, and whichever account is.
     const read = tallyOf({ ...its.report, accounts: its.report.accounts.map(a => ({ ...a, perPercent: 30 })), sessions: its.report.sessions.map(s => ({ ...s, account: '账号 1' })) } as UsageReport);
     expect(['unit=week', 'unit=week&account=1'].map(s => note(s, read)[1])).toEqual(['从头算起的 5 个，中位数；只算它们用 Claude Code 的部分', '从头算起的 5 个，中位数；只算它们用 Claude Code 的部分；用过这个账号的，不按账号切']);
@@ -305,7 +307,7 @@ describe("the projects' own sessions along the time", () => {
   });
   it('has the whole of one project with that, and says that no session of its own was found where there is none', () => {
     const whole = (report: UsageReport, search = '') => { const of = tallyOf(report); return wholeText(of, 'krino', wholeProject(of, 'krino')!, view(search, of)); };
-    expect(whole(wide, 'product=claude')).toEqual({ title: 'krino 的项目会话，整段的细账', text: '从 12-21 起的全部，不随时间、产品、来源与账号变。连同 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。活动 1.5 小时，隔 10 分钟以上的空当按 10 分钟算。' });
+    expect(whole(wide, 'product=claude')).toEqual({ title: 'krino 的项目会话，整段的细账', text: '从 12-21 起的全部，不随时间、产品、来源与账号变。连同 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。活动 1.5 小时，只看它自己的会话，隔 10 分钟以上的空当按 10 分钟算。' });
     expect(whole(second)).toEqual({ title: 'krino 没有查到项目会话', text: '从 12-21 起的全部。只有 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。' });
   });
   it('has the whole of one project, whatever is chosen', () => {

@@ -9,7 +9,7 @@ import { HOUR } from '@shared/usage/forecast';
 import { cellsOf, courseOf, type Detail, type Tally } from '@shared/usage/tally';
 import { hourLabels } from '@/board/usage-chart';
 import {
-  bareText, detailText, detailTiles, HALF, headText, isPart, noWeekText, nothingText, readCell, taskDetail, time, uncut, UNIT, weekText, type FactOf, type NameOf, type Row, type View,
+  bareText, detailText, detailTiles, forWhole, HALF, headText, isPart, noWeekText, nothingText, readCell, taskDetail, time, uncut, UNIT, weekText, type FactOf, type NameOf, type Row, type View,
 } from '@/board/usage-page';
 import { EntityLink } from '@/components/EntityLink';
 import { Names } from '@/components/Names';
@@ -57,8 +57,8 @@ export function TaskPanel(props: Props) {
   );
 }
 
-function Panel({ tally, view, rows, factOf, nameOf, task, cursor, onCursor }: Props & { task: string; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }) {
-  const atlas = useAtlas(), facts = factOf(task), detail = useMemo(() => taskDetail(tally, task), [tally, task]);
+function Panel({ tally: all, view, rows, factOf, nameOf, task, cursor, onCursor }: Props & { task: string; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }) {
+  const atlas = useAtlas(), facts = factOf(task), detail = useMemo(() => taskDetail(all, task), [all, task]), tally = useMemo(() => (detail ? forWhole(all, detail) : all), [all, detail]);
   const at = rows.findIndex(r => r.task === task), half = headText(tally, task), marks = [half && HALF, detail && bareText(detail)].filter(Boolean);
   return (
     <>

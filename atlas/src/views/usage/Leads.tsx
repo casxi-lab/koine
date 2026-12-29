@@ -9,7 +9,7 @@ import { cellsIn, courseOf, isTask, lanesOf, totalsOf, type Amount, type Cell, t
 import { capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, pitchOf, placeOf, rowOf, type Frame, type Label } from '@/board/usage-chart';
 import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '@/board/usage-leads';
 import {
-  amountText, detailTiles, EARLY, facingLine, lineNotes, lineOf, onlyProject, opposedOf, overDays, overText, partText, projectsOf, projectText, time, UNIT, valueText, type NameOf, type Opposed, type Reading, type Stretch, type View,
+  amountText, detailTiles, EARLY, facingLine, forWhole, lineNotes, lineOf, onlyProject, opposedOf, overDays, overText, partText, projectsOf, projectText, time, UNIT, valueText, type NameOf, type Opposed, type Reading, type Stretch, type View,
 } from '@/board/usage-page';
 import { widthOf } from '@/board/quota-lanes';
 import { Section } from '@/components/Layout';
@@ -233,10 +233,10 @@ function Numbers({ tally, cells, lanes, course, read, by, column, phone, against
 
 // --- one project --------------------------------------------------------------------------------
 
-function Whole({ tally, project, view, nameOf }: { tally: Tally; project: string; view: View; nameOf: NameOf }) {
-  const detail = useMemo(() => wholeProject(tally, project), [tally, project]);
+function Whole({ tally: all, project, view, nameOf }: { tally: Tally; project: string; view: View; nameOf: NameOf }) {
+  const detail = useMemo(() => wholeProject(all, project), [all, project]);
   if (!detail) return null;
-  const { title, text } = wholeText(tally, project, detail, view);
+  const tally = forWhole(all, detail), { title, text } = wholeText(tally, project, detail, view);
   return (
     <div className="mt-5 border-t border-line pt-4" data-testid="usage-whole">
       <h3 className="text-sm font-semibold text-ink-1">{title}</h3>

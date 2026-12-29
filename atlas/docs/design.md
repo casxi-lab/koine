@@ -224,7 +224,8 @@ are in the header.
   Without a session of Antigravity in the report, which one of the first form never has, no place speaks of a product.
 - **A percent of a week is of one quota alone.** Claude Code has one a week, Antigravity one for the models of Gemini and one for the others, and a percent of one is never added to one of another. The sums, the charts,
   the table, the shares, the stages and the middle one are those of Claude Code, or, with Antigravity or none but its accounts chosen, those of its Gemini models (`forView`); a sentence of its own under the first one says what the others come to, and so does a line
-  under the table of the accounts. The tasks that used none of the one that is counted are not in the table, and their number is under it. An account whose reading rose by too little is 说不准, and never 0.
+  under the table of the accounts. The tasks that used none of the one that is counted are not in the table, and their number is under it, of what is chosen where something is. The figures of a whole task or a whole project
+  follow nothing that is chosen but the unit: they are of Claude Code's weeks wherever that was used, else of the Gemini models (`forWhole`). An account whose reading rose by too little is 说不准, and never 0, and a sum without it names it.
 - **The filters** are the time, the product, the kind of session (来源), the projects and the accounts, of which several can be chosen; none is all of them, and all of them are
   written as none. The time is 今天, 本周 from Monday, 7 天 and 30 天 as so many hours back from the last full one, 本月, 全部, or from one hour to another
   or up to now; the unit is no filter. ‹ and › go one stretch back and on, by the calendar for days, weeks and months, and on again to the one that goes

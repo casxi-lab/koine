@@ -118,6 +118,8 @@ export const QUOTA: Readonly<Record<Quota, string>> = { claude: 'Claude Code', g
 /** The same figures, in which a percent of a week is one of Claude Code's, or, where Antigravity alone is chosen, of its models of Gemini. */
 export const forView = (tally: Tally, { product, accounts }: Pick<View, 'product' | 'accounts'>): Tally =>
   ofQuota(tally, product === 'antigravity' || (accounts.length > 0 && accounts.every(isIts)) ? 'gemini' : 'claude');
+/** The same for what is of a whole task, or of a whole project, which follows nothing that is chosen (`uncut`): Claude Code's wherever that was used. */
+export const forWhole = (tally: Tally, { entries }: Detail): Tally => ofQuota(tally, entries.some(e => e.quota === 'claude') ? 'claude' : 'gemini');
 /** Which part of the usage is counted: 子代理, Antigravity, Antigravity 的子代理, and in percent of a week the one quota. undefined where it is all of it. */
 export function partOf(tally: Tally, { product, accounts, source, unit }: Pick<View, 'product' | 'accounts' | 'source' | 'unit'>): string | undefined {
   // Accounts of Claude Code that are named say so themselves.
@@ -128,34 +130,47 @@ export function partOf(tally: Tally, { product, accounts, source, unit }: Pick<V
 /** Behind what is of a whole task, or of a whole project, whatever is chosen. */
 export const uncut = (tally: Tally): string => `不随时间、${hasAntigravity(tally) ? '产品、' : ''}来源与账号变`;
 /** What some of it comes to, of either product: in percent of a week that of each quota by itself, with its name where it is not the one that the page counts. */
-export function eachText(tally: Tally, sum: Sum, unit: Unit): string {
-  if (unit !== 'week') return amountText(amountOf(tally, sum, unit), unit);
-  const own = amountOf(tally, sum, unit), all = [...(own ? [amountText(own, unit)] : []), ...othersOf(tally, sum)];
+export function eachText(tally: Tally, sum: Sum, unit: Unit, nameOf: NameOf): string {
+  const own = amountOf(tally, sum, unit);
+  if (unit !== 'week') return amountText(own, unit);
+  const all = [...(own ? [partlyText(own, nameOf)] : []), ...othersOf(tally, sum, nameOf)];
   return all.length > 0 ? all.join('，') : '没有';
 }
-/** Gemini 一组约 1.2%: of each quota but the one that is counted, where any of it was used. */
-const othersOf = (tally: Tally, sum: Sum): string[] =>
-  QUOTAS.flatMap(quota => { const a = quota === tally.quota ? undefined : amountOf(tally, sum, 'week', quota); return a ? [`${led(QUOTA[quota])}${amountText(a, 'week')}`] : []; });
+/** Gemini 一组约 1.2%（不含 Antigravity 2）: of each quota but the one that is counted, where any of it was used. */
+const othersOf = (tally: Tally, sum: Sum, nameOf: NameOf): string[] =>
+  QUOTAS.flatMap(quota => { const a = quota === tally.quota ? undefined : amountOf(tally, sum, 'week', quota); return a ? [`${led(QUOTA[quota])}${partlyText(a, nameOf)}`] : []; });
+/** A percent of a week, with the accounts that are not in it. */
+function partlyText(a: Amount, nameOf: NameOf): string {
+  const without = withoutText(a, nameOf);
+  return `${amountText(a, 'week')}${without ? `（${without}）` : ''}`;
+}
 
 /** In percent of a week: what was used of the quotas of Antigravity that are not counted; it is said where Claude Code alone is chosen too. */
 export const asideOf = (tally: Tally, view: View, span: Span): Entry[] =>
   (view.unit === 'week' ? pick(tally, { ...view, ...span, unit: undefined, product: view.product === 'claude' ? 'all' : view.product }).filter(e => isAside(tally, e.quota)) : []);
 const isAside = (tally: Tally, quota: Quota): boolean => quota !== 'claude' && quota !== tally.quota;
-const groupText = (tally: Tally, sum: Sum, nameOf?: NameOf): string => QUOTAS.filter(q => isAside(tally, q)).map(quota => {
-  const a = amountOf(tally, sum, 'week', quota), without = nameOf && withoutText(a, nameOf);
-  return `${QUOTA[quota]}${a ? amountText(a, 'week') : '没有用量'}${without ? `（${without}）` : ''}`;
+const groupText = (tally: Tally, sum: Sum, nameOf: NameOf): string => QUOTAS.filter(q => isAside(tally, q)).map(quota => {
+  const a = amountOf(tally, sum, 'week', quota);
+  return `${QUOTA[quota]}${a ? partlyText(a, nameOf) : '没有用量'}`;
 }).join('，');
 /** That in a sentence; undefined where there is nothing of it. */
 export const asideText = (tally: Tally, aside: readonly Entry[], nameOf: NameOf): string | undefined =>
   (aside.length === 0 ? undefined : `${tally.quota === 'claude' ? 'Antigravity 另算，不与上面的相加' : '另算，不与上面的相加'}：${groupText(tally, sumOf(aside), nameOf)}。`);
-/** The same of each account, under the table of the accounts, which has none of them. */
-export const asideAccounts = (tally: Tally, aside: readonly Entry[], nameOf: NameOf): string | undefined =>
-  (aside.length === 0 ? undefined : `另算：${accountsIn(aside.map(e => e.session)).map(name => `${led(nameOf(name))}的 ${groupText(tally, sumOf(aside.filter(e => e.session.account === name)))}`).join('；')}。`);
-/** The tasks that the table does not have for that, by how they stand; `all`: those that it has, of every state. */
-export function apartText(tally: Tally, all: readonly Row[], aside: readonly Entry[], { state }: View, factOf: FactOf): string | undefined {
+/** The same of each account, whichever is chosen, under the table of the accounts, which has none of them; nor has it those of Claude Code where it goes by the
+ * weeks of the others. */
+export function asideAccounts(tally: Tally, view: View, span: Span, nameOf: NameOf): string | undefined {
+  const aside = asideOf(tally, { ...view, accounts: [] }, span), each = accountsIn(aside.map(e => e.session)).map(name => `${led(nameOf(name))}的 ${groupText(tally, sumOf(aside.filter(e => e.session.account === name)), nameOf)}`);
+  const said = [each.length > 0 && `另算：${each.join('；')}。`, view.unit === 'week' && tally.quota !== 'claude' && view.product === 'all' && 'Claude Code 的账号另算，这里不列。'];
+  return said.filter(Boolean).join('') || undefined;
+}
+/** The tasks that the table does not have for that, by how they stand; `all`: those that it has, of every state. Of a time, an account or a kind of session that is
+ * chosen, and of Antigravity alone, it is not said of all that they used. */
+export function apartText(tally: Tally, all: readonly Row[], aside: readonly Entry[], { state, range, accounts, source }: View, factOf: FactOf): string | undefined {
   const there = new Set(all.map(r => r.task)), left = aside.filter(e => isTask(e) && !there.has(e.session.task!) && isIn(state, factOf(e.session.task!).standing)), n = new Set(left.map(e => e.session.task)).size;
   if (n === 0) return undefined;
-  return tally.quota === 'claude' ? `另有 ${n} 个任务只有 Antigravity ${left.every(e => e.session.work === 'review') ? '审查' : '的会话'}，没有 Claude Code 的用量，这里不列。` : `另有 ${n} 个任务只用了 ${QUOTA['3p']}，这里不列。`;
+  const only = `只有 Antigravity ${left.every(e => e.session.work === 'review') ? '审查' : '的会话'}`;
+  if (tally.quota !== 'claude') return `另有 ${n} 个任务在所选的范围里只用了 ${QUOTA['3p']}，这里不列。`;
+  return range !== 'all' || accounts.length > 0 || source !== 'all' ? `另有 ${n} 个任务在所选的范围里${only}，这里不列。` : `另有 ${n} 个任务${only}，没有 Claude Code 的用量，这里不列。`;
 }
 
 /** What Antigravity did beside the sessions that did the work: 审查 where that is all it did. */
@@ -691,7 +706,7 @@ export function headText(tally: Tally, task: EntityId): string {
 /** The four cells of a task: in every unit, and the requests. Neither the requests nor the weeks of the two products are added. */
 export function detailTiles(tally: Tally, d: Detail, nameOf: NameOf): Tile[] {
   const sum = sumOf(d.entries), of = (unit: Unit) => amountText(amountOf(tally, sum, unit), unit), week = amountOf(tally, sum, 'week'), [first, second] = d.by, all = ([main, agents]: Pair) => whole(main + agents);
-  const both = d.accounts.some(isIts) && [`${week ? '只算' : '没有用'}${spaced(QUOTA[tally.quota])}`, withoutText(week, nameOf), othersOf(tally, sum).join('，')].filter(Boolean).join('；');
+  const both = d.accounts.some(isIts) && [`${week ? '只算' : '没有用'}${spaced(QUOTA[tally.quota])}`, withoutText(week, nameOf), othersOf(tally, sum, nameOf).join('，')].filter(Boolean).join('；');
   return [
     { key: 'cost', word: '折算金额', value: of('cost'), note: '' },
     { key: 'week', word: '占一个号一周', value: week ? of('week') : '—', note: both || (withoutText(week, nameOf) ?? '') },
@@ -741,7 +756,7 @@ export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf
   const sums = sumBy(d.entries, e => e.session);
   return d.sessions.filter(of).map((s, i) => ({
     key: `${i}`, name: `第 ${i + 1} 个`, note: [workText(s), s.listed && !told && (isOwn(s) ? `标题认不出，${LISTED}` : LISTED)].filter(Boolean).join('；'), account: nameOf(s.account),
-    when: time(s.first) === time(s.last) ? time(s.first) : `${time(s.first)} 至 ${time(s.last)}`, value: eachText(tally, sums.get(s) ?? new Map(), unit),
+    when: time(s.first) === time(s.last) ? time(s.first) : `${time(s.first)} 至 ${time(s.last)}`, value: eachText(tally, sums.get(s) ?? new Map(), unit, nameOf),
   }));
 };
 /** What Antigravity did beside those sessions, its reviews in one line and all else in another: how many, how much, and which part of all that is (`of`: 这个任务). */
@@ -751,7 +766,7 @@ export function besideLines(tally: Tally, d: Detail, unit: Unit, nameOf: NameOf,
   return (['review', 'other'] as const).flatMap((key): BesideLine[] => {
     const listed = d.sessions.every(s => s.work !== key || s.listed), sessions = sessionLines(tally, d, unit, nameOf, s => s.work === key, listed), sum = sumOf(d.entries.filter(e => e.session.work === key)), own = amountOf(tally, sum, unit);
     const share = unit === 'week' || !own || !all ? undefined : shareText(own.total, all.total);
-    return sessions.length === 0 ? [] : [{ key, word: `${loose}Antigravity ${key === 'review' ? '审查' : '别的会话'}`, count: sessions.length, ...(listed ? { note: LISTED } : {}), value: eachText(tally, sum, unit), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
+    return sessions.length === 0 ? [] : [{ key, word: `${loose}Antigravity ${key === 'review' ? '审查' : '别的会话'}`, count: sessions.length, ...(listed ? { note: LISTED } : {}), value: eachText(tally, sum, unit, nameOf), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
   });
 }
 /** What a column of the course says: 12-24 08:00. */
@@ -807,11 +822,12 @@ export const PRICED = { anthropic: '2026-12-28', opus55: '2026-12-29', google: '
 /** Whose prices those of these models are, and of which day. */
 function pricesText(models: readonly { model: string; price: string }[]): string[] {
   const of = (...begin: string[]) => models.filter(m => m.price === 'official' && begin.some(b => m.model.startsWith(b))).map(m => m.model), names = (list: readonly string[]) => list.map(modelText).join('、');
-  const claude = of('claude-'), opus = of('claude-opus-5-5'), control = 'gemini-4-neon-control', gemini = of('gemini-').filter(m => m !== control);
+  // That one may have an effort behind its name, by which its price does not go.
+  const claude = of('claude-'), opus = of('claude-opus-5-5'), control = of('gemini-4-neon-control'), gemini = of('gemini-').filter(m => !control.includes(m));
   return [
     ...(claude.length > 0 ? [`${names(claude)} 照 Anthropic 公布的价，${PRICED.anthropic} 取的${opus.length > 0 ? `（${names(opus)} 是 ${PRICED.opus55}）` : ''}`] : []),
     ...(gemini.length > 0 ? [`${names(gemini)} 照 Google 公布的价，${PRICED.google} 取的`] : []),
-    ...(of(control).length > 0 ? [`${modelText(control)} 价格页上没有，照 Gemini 4 Neon 的价`] : []),
+    ...(control.length > 0 ? [`${names(control)} 价格页上没有，照 Gemini 4 Neon 的价`] : []),
   ];
 }
 /** What there is to know of the figures of Antigravity: what it does not tell, by which prices they are, and how its sessions were told apart. */

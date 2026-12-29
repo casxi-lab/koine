@@ -61,7 +61,7 @@ export const Products = ({ tally, view, change }: Pick<Choosing, 'tally' | 'view
 );
 
 /** Several of one kind; none chosen is all of them. An account has no hue of its own: those are the projects'. The accounts of the two products stand apart: in
- * the card of a wide window by a line, for each says in its own name whose it is, and in the panel of a phone each under its word. */
+ * the card of a wide window by a line between them, for each says in its own name whose it is, and in the panel of a phone each under its word. */
 export function Several({ of, tally, view, nameOf, change }: Pick<Choosing, 'tally' | 'view' | 'nameOf' | 'change'> & { of: 'projects' | 'accounts' }) {
   const projects = of === 'projects', listOf = (v: View) => (projects ? projectsOf(tally) : accountsOf(tally, v.product)), row = 'flex min-w-0 flex-wrap gap-1.5 max-md:gap-2';
   const pills = (all: readonly string[]) => all.map(x => {
@@ -78,9 +78,10 @@ export function Several({ of, tally, view, nameOf, change }: Pick<Choosing, 'tal
   const name = projects ? '项目，可以选几个' : '账号，可以选几个';
   if (projects || !hasAntigravity(tally)) return <div role="group" aria-label={name} className={row}>{pills(listOf(view))}</div>;
   return (
-    <div role="group" aria-label={name} className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5 max-md:grid max-md:gap-y-3">
+    // Where the second ones go on a line of their own, the line before them is outside of what is cut off here, which leaves room for the ring of the focus.
+    <div role="group" aria-label={name} className="flex min-w-0 flex-wrap gap-x-6 gap-y-1.5 max-md:grid max-md:gap-y-3 md:[clip-path:inset(-0.5rem)]">
       {(['claude', 'antigravity'] as const).filter(p => view.product === 'all' || view.product === p).map(p => (
-        <div key={p} role="group" aria-label={PRODUCT[p]} className={cn(row, 'md:[&+&]:border-l md:[&+&]:border-line-strong md:[&+&]:pl-3')}><span aria-hidden className="basis-full text-[12px] text-ink-2 md:hidden">{PRODUCT[p]}</span>{pills(accountsOf(tally, p))}</div>
+        <div key={p} role="group" aria-label={PRODUCT[p]} className={cn(row, 'relative md:[&+&]:before:absolute md:[&+&]:before:inset-y-0 md:[&+&]:before:-left-3 md:[&+&]:before:border-l md:[&+&]:before:border-line-strong')}><span aria-hidden className="basis-full text-[12px] text-ink-2 md:hidden">{PRODUCT[p]}</span>{pills(accountsOf(tally, p))}</div>
       ))}
     </div>
   );

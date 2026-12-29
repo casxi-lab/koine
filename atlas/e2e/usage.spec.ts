@@ -13,7 +13,7 @@ import type { Core, Entity } from '../shared/model.ts';
 import type { UsageReport } from '../shared/usage/tally.ts';
 import { closing } from '../tests/fixtures/board/columns-sample.ts';
 import { session, topic } from '../tests/fixtures/sessions/sample.ts';
-import { H00, many, MORE, NOW, sample, stray, wide } from '../tests/fixtures/usage/sample.ts';
+import { H00, h, many, MORE, NOW, sample, stray, there, wide } from '../tests/fixtures/usage/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -888,6 +888,14 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 900 });
       await expect(async () => noSidewaysScroll(page)).toPass({ timeout: 2_000 }); // the charts are measured again after the window
       expect(await page.getByTestId('usage-filters').evaluate(box => [...box.querySelectorAll('button')].filter(e => { const [a, b] = [e, box].map(x => x.getBoundingClientRect()); return a.right > b.right || a.left < b.left; }).length), `${width}`).toBe(0);
+      // Those of the second product begin a line of their own where the first ones do, and the line between the two is cut off there.
+      const [first, second] = await accounts(page.getByTestId('usage-filters')).getByRole('group').evaluateAll(all => all.map(e => { const { left, top } = e.querySelector('button')!.getBoundingClientRect(); return { left, top }; }));
+      if (width !== 1024) expect(second.top > first.top, `${width}`).toBe(width === 768);
+      if (second.top > first.top) expect(second.left, `${width}`).toBeCloseTo(first.left, 0);
+      expect(await page.evaluate(`(() => {
+        const box = document.querySelector('[data-testid="usage-filters"] [role="group"][aria-label^="账号"]');
+        return [getComputedStyle(box).clipPath, getComputedStyle(box.lastElementChild, '::before').left];
+      })()`)).toEqual(['inset(-8px)', '-12px']);
     }
   });
 }
@@ -917,7 +925,7 @@ test('a percent of a week of the one product stands in no sum with the other, an
 });
 
 test('the reviews of a task are a line of its figures, and one of its sessions that opens', async ({ page, isMobile }) => {
-  await open(page, `/usage?task=${K}/T02`, wide, named);
+  const { serve } = await open(page, `/usage?task=${K}/T02`, wide, named);
   const drawer = panel(page), beside = drawer.getByTestId('usage-beside').first(), together = drawer.locator('[data-together="review"]');
   await expect(drawer.getByTestId('usage-task-said')).toHaveText('自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 78%（Antigravity 审查算主会话）。');
   await expect(drawer.locator('[data-tile="cost"] b')).toHaveText('$450');
@@ -944,7 +952,7 @@ test('the reviews of a task are a line of its figures, and one of its sessions t
   await expect(together.locator('[data-session-line]')).toHaveCount(0);
   await noSidewaysScroll(page);
 
-  // One that was only reviewed stands in the table with what it is, and in percent of a week has a sentence and no empty chart.
+  // One that was only reviewed stands in the table with what it is, and in percent of a week goes by the weeks of what reviewed it.
   await page.goto('/usage?project=krepi');
   await expect(page.locator(`[data-task="${K}/T01"] [data-bare]`)).toHaveText('没有查到自己的会话');
   if (!isMobile) await expect(page.locator(`[data-task="${K}/T01"] [data-of="hours"]`)).toHaveText('—');
@@ -953,12 +961,49 @@ test('the reviews of a task are a line of its figures, and one of its sessions t
   await expect(drawer.getByText('没有查到自己的会话', { exact: true })).toBeVisible();
   await expect(drawer.getByTestId('usage-peers')).toHaveText('没有查到自己的会话，不拿来比。');
   await page.goto(`/usage?unit=week&task=${K}/T01`);
-  await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时这里只画 Claude Code 的，它没有用。看走势与各批，把“单位”换成金额或输出 token。');
+  await expect(drawer.locator('[data-tile="week"]')).toHaveText('占一个号一周约 0.3%只算 Gemini 一组');
+  await expect(drawer.getByRole('slider', { name: /^按小时的走势/ })).toBeVisible();
+  await expect(drawer.getByTestId('usage-task-week')).toHaveCount(0);
+  // Where that was by other models there is a sentence, and no empty chart.
+  serve({ ...wide, at: '2026-12-28T16:06:00Z', antigravity: { ...wide.antigravity!, sessions: [there({ project: 'krepi', task: `${K}/T01`, hours: [[h(25, 9), 1, 4]] })] } });
+  await page.reload();
+  await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时这里只画 Gemini 一组的，它没有用。看走势与各批，把“单位”换成金额或输出 token。');
   await expect(drawer.getByRole('slider')).toHaveCount(0);
-  await expect(drawer.locator('[data-tile="week"]')).toContainText('Gemini 一组约 0.3%');
+  serve(wide);
   await page.goto(`/usage?unit=week&product=antigravity&task=${H00}`);
   await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时下面只画 Gemini 一组的。');
   await expect(drawer.getByRole('slider', { name: /^按小时的走势/ })).toBeVisible();
+});
+
+test('what is of a whole task, or a whole project, goes by its own weeks, whatever product is chosen', async ({ page }) => {
+  await open(page, `/usage?unit=week&task=${K}/T02`, wide, named);
+  const drawer = panel(page), course = drawer.getByRole('slider', { name: /^按小时的走势/ }), whole = page.getByTestId('usage-whole');
+  /** The figures, without what says that nothing that is chosen changes them. */
+  const figures = async () => [await texts(drawer.locator('[data-tile], [data-part], [data-beside], [data-session-line], [data-testid="usage-peers"], [data-testid="usage-task-week"]')), await course.getAttribute('aria-valuemax')];
+  await expect(drawer.locator('[data-tile="week"]')).toHaveText('占一个号一周约 13%只算 Claude Code；Gemini 一组约 1.3%（不含 Antigravity 2）');
+  await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时下面只画 Claude Code 的。');
+  await expect(drawer.locator('[data-beside="review"]')).toHaveText('Antigravity 审查2 个会话Gemini 一组约 1.2%（不含 Antigravity 2）');
+  // From 12-23 08:00 to 12-24 09:00, when Claude Code had something to do; the reviews went on until 12:00.
+  await expect(course).toHaveAttribute('aria-valuemax', '25');
+  const was = await figures();
+  for (const chosen of ['product=antigravity', 'account=a1']) {
+    await page.goto(`/usage?unit=week&${chosen}&task=${K}/T02`);
+    await expect(lead(page)).toContainText('只算 Antigravity 的 Gemini 一组');
+    await expect(drawer.getByTestId('usage-task-said')).toContainText('下面是整个任务的，不随时间、产品、来源与账号变。');
+    expect(await figures(), chosen).toEqual(was);
+  }
+  await page.goto('/usage?project=krepi');
+  const week = await whole.locator('[data-tile="week"]').textContent();
+  expect(week).toMatch(/^占一个号一周约 [\d.]+%$/);
+  await page.goto('/usage?project=krepi&product=antigravity');
+  await expect(whole.locator('[data-tile="week"]')).toHaveText(week!);
+});
+
+test('the stretch before is of the product that is chosen too', async ({ page }) => {
+  // $4 and $5 on 12-25; $14, $3 and $1 on the day before.
+  await open(page, '/usage?time=2026-12-25&cmp=1&product=antigravity', wide, named);
+  await expect(tile(page, 'all')).toHaveText('$9.0');
+  await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile="all"] [data-of="change"]')).toHaveText('↓ 少了 50%，上一时段 $18');
 });
 
 test('a project of which there are reviews that are of no known task says how much, and the foot says how all of it was worked out', async ({ page }) => {
@@ -966,6 +1011,7 @@ test('a project of which there are reviews that are of no known task says how mu
   await expect(page.locator('[data-tile="leads"]')).toContainText('其中 $2.0 是只认得出项目的 Antigravity 审查');
   await expect(page.getByTestId('usage-leads-said')).toContainText('其中 $2.0 是只认得出项目的 Antigravity 审查。');
   await expect(page.getByTestId('usage-beside')).toHaveText('只认得出项目的 Antigravity 审查1 个会话$2.0占这一段 29%');
+  await expect(page.getByTestId('usage-whole')).toContainText('活动 1.5 小时，只看它自己的会话，隔');
   const foot = page.getByTestId('usage-foot');
   await expect(foot).toContainText('Claude Code 有 3 个会话没有对上任务或项目，一共 $11；Antigravity 有 2 个会话没有对上任务或项目，一共 $3.0。');
   await expect(foot).toContainText('Gemini 4 Neon 照 Google 公布的价，2026-12-29 取的。Google 从 2027-01-12 起另收缓存写入');
