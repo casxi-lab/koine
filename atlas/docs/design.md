@@ -214,6 +214,9 @@ are in the header.
   of its week is worth, always with 约; an account for which that is not known is named and not in the sum, and where it leaves nothing of one kind of session there are no shares. Until a project
   opened its first session for a task, its tasks were done in its own session: that part is drawn pale and is in no share. A
   project without such a session, and the sessions that found one, have no such part.
+- **Antigravity** is in the report too, from its second form on (its fields are koine's `progress/data/koine-0.4/a03-t04-upload-fields.tsv`), but in no figure yet: the
+  foot says how much it took in, put out and read from the cache and what that comes to, and that it is not in the sums. A task of which only a review in
+  Antigravity was found has no figures, says so (没有查到自己的会话，只有审查), and is not among those whose middle one is told. Of a report of the first form the foot has one number.
 - **The filters** are the time, the kind of session (来源), the projects and the accounts, of which several can be chosen; none is all of them, and all of them are
   written as none. The time is 今天, 本周 from Monday, 7 天 and 30 天 as so many hours back from the last full one, 本月, 全部, or from one hour to another
   or up to now; the unit is no filter. ‹ and › go one stretch back and on, by the calendar for days, weeks and months, and on again to the one that goes
@@ -221,7 +224,7 @@ are in the header.
   database was read), the days begin by the reader's clock, and both are those of Los Angeles; one that begins before the report, or of which nothing has come yet, says so,
   and where there is no figure of it at all its cells have — and 没有数, not 没有用量, and the ways down the page no 0. The date of today is counted as 今天, but it stays 自定义 with its two ends, for someone may be on the way to another time.
   The accounts have no hue, for the hues are the projects', and what is chosen has an ink line around it. In a wide window all of it is one card. On a phone a line has 筛选 with how many kinds are set, ‹, the two ends,
-  › and 对比 (narrower than 400 px the two ends go under them), and under it what is chosen, each to be taken away; the rest is a panel from the bottom (`FilterPanel.tsx` on `src/components/ui/sheet.tsx`, whose drawer can have a foot that stays in sight).
+  › and 对比 (narrower than 400 px the two ends go under them, and up to 480 px where they have a year), and under it what is chosen, each to be taken away; the rest is a panel from the bottom (`FilterPanel.tsx` on `src/components/ui/sheet.tsx`, whose drawer can have a foot that stays in sight).
 - **What follows the filters.** The sums, the charts, the shares, the amounts of the table and the projects' own sessions follow all of them. The stages follow all but
   the time, of which they have no hours; what a task takes is of the tasks that were done in the time and used one of the accounts, each with all that it used, or all of the one kind of session, and those
   that used none of it are counted and named. Of one kind of session alone no place says which part the agents used, for it would be all or nothing. The batches, the active hours, the figures of one task, those of one project's whole time and the foot follow none, and each place says so.

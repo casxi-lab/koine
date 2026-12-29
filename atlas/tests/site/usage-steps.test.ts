@@ -115,6 +115,10 @@ describe('what a task takes', () => {
     const vague = but(many, x => (x.task === MORE[0] ? { started: null } : {}));
     expect(taken('', vague).note).toBe('从头算起又做完的只有 4 个，太少，不算；另有 1 个不知道什么时候开工，不算');
   });
+  it('leaves out one of which only a review was found, and does not name it either', () => {
+    const more = tallyOf({ ...many, tasks: [...many.tasks, { task: `${C}/T02`, first: null, started: '2026-12-25T10:00:00Z', batched: true, active: 0 }] });
+    expect([wholeOf(more, factOf, {}, 'cost'), taken('', more)]).toEqual([wholeOf(lots, factOf, {}, 'cost'), taken('')]);
+  });
   it('has those that were done in the time that is chosen, by the record that closed them', () => {
     expect(taken('time=2026-12-27')).toMatchObject({ value: '—', note: '这段时间从头算起又做完的只有 1 个，太少，不算' });
     expect(wholeOf(lots, factOf, { from: h(25), to: h(26) }, 'cost').tasks.map(x => [x.task, x.total])).toEqual([[MORE[2], 300]]);

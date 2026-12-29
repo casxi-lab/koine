@@ -60,20 +60,21 @@ const Named = ({ word, children }: { word: string; children: ReactNode }) => <di
 
 function Narrow(props: Props) {
   const { view, stretch: { chosen, clock }, nameOf, change, panel } = props, button = useRef<HTMLButtonElement>(null), n = filtersOf(view), [first, second] = wordsOf(view.range, clock).lines;
-  const under = [early(props), noBefore(chosen)].filter(Boolean).join('；'), steps = chosen.time !== 'all';
+  const under = [early(props), noBefore(chosen)].filter(Boolean).join('；'), steps = chosen.time !== 'all', years = steps && /\d{4}-/.test(first + second);
   return (
     <>
-      {/* On a narrow phone the stretch goes under the buttons, in one line: between the two arrows its ends with their hours have no room. */}
+      {/* On a narrow phone the stretch goes under the buttons, in one line: between the two arrows its ends with their hours have no room, and with
+        * their years on no phone. */}
       <Card className="flex flex-wrap items-center gap-1.5 p-1.5">
         <Button ref={button} className="h-11 px-3" aria-label={n > 0 ? `筛选，选了 ${n} 样` : '筛选'} aria-haspopup="dialog" aria-expanded={panel.open} onClick={panel.show}>
           <SlidersHorizontal aria-hidden />筛选{n > 0 && <span className="tabular inline-flex size-5 items-center justify-center rounded-full bg-ink-1 text-[11px] font-semibold leading-none text-surface">{n}</span>}
         </Button>
         {steps && <Arrow on={-1} {...props} />}
-        <span className={cn('tabular flex-1 whitespace-nowrap text-center text-[12px] leading-[1.35] text-ink-1 [&>*]:block', steps && 'max-[400px]:order-last max-[400px]:basis-full max-[400px]:[&>*]:inline')} data-testid="usage-stretch">
+        <span className={cn('tabular flex-1 whitespace-nowrap text-center text-[12px] leading-[1.35] text-ink-1 [&>*]:block', steps && (years ? 'max-[480px]:order-last max-[480px]:basis-full max-[480px]:[&>*]:inline' : 'max-[400px]:order-last max-[400px]:basis-full max-[400px]:[&>*]:inline'))} data-testid="usage-stretch">
           <span className="font-medium">{first}</span> <span className="text-ink-2">{second}</span>
         </span>
         {steps && <Arrow on={1} {...props} />}
-        <Compare {...props} word="对比" told="usage-under" className="max-[400px]:ml-auto" />
+        <Compare {...props} word="对比" told="usage-under" className={years ? 'max-[480px]:ml-auto' : 'max-[400px]:ml-auto'} />
       </Card>
       {under && <p id="usage-under" className="mt-1.5 px-1 text-[12px] text-ink-2" data-testid="usage-under">{under}</p>}
       {n > 0 && (

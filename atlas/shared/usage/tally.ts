@@ -1,7 +1,8 @@
 // How much the sessions of the tasks and of the projects have used (koine/0.4/A03/T03): the report of the Mac's tally
-// (deploy/README.md, Collector; its fields are listed in progress/data/koine-0.4/a03-t03-upload-fields.tsv), filtered by time, project,
-// account and kind of session and added up, in one of three units. Pure, of the report alone: which hours a stretch of time has is
-// ./range.ts, and the words are the page's (src/board/usage-page.ts), so that another reader can use the same figures.
+// (deploy/README.md, Collector; its fields are listed in progress/data/koine-0.4/a03-t03-upload-fields.tsv, and what its second form has
+// besides in a03-t04-upload-fields.tsv), filtered by time, project, account and kind of session and added up, in one of three units. Pure, of
+// the report alone: which hours a stretch of time has is ./range.ts, and the words are the page's (src/board/usage-page.ts), so that another
+// reader can use the same figures.
 //
 // - Costs are whole ten-thousandths of a dollar, and are added as such; only what comes out is divided.
 // - The report counts its hours from `from`, the beginning of a day in Los Angeles. A day there may have 23 or 25 of them, so
@@ -20,8 +21,8 @@
 import { HOUR } from './forecast.ts';
 import { countedOf, type Before } from './range.ts';
 
-/** The one form of a report that is known here; the server's is VERSION of deploy/atlas_server/usage.py. */
-export const VERSION = 1;
+/** The forms of a report that are known here; the server's are VERSIONS of deploy/atlas_server/usage.py. */
+export const VERSIONS: readonly number[] = [1, 2];
 
 /** Of the main session, and of the agents it sent out. */
 export type Pair = [main: number, agents: number];
@@ -48,8 +49,24 @@ export interface UsageSession {
   hours: [hour: number, main: number, agents: number, mainOutput: number, agentsOutput: number][];
   steps: [batch: number, phase: string, main: number, agents: number, mainOutput: number, agentsOutput: number][] | null;
 }
-export interface UsageReport {
-  v: number;
+/** A session of Antigravity: its `tokens` and `cost` have no cache write. `group`: of its models, 0 of Gemini, 1 the others. */
+export interface AntigravitySession extends Omit<UsageSession, 'work' | 'tokens' | 'cost' | 'hours' | 'steps'> {
+  work: 'main' | 'review' | 'other';
+  tokens: [AntigravityKinds, AntigravityKinds];
+  cost: [AntigravityKinds, AntigravityKinds];
+  hours: [hour: number, group: number, main: number, agents: number, mainOutput: number, agentsOutput: number][];
+  steps: [batch: number, phase: string, group: number, main: number, agents: number, mainOutput: number, agentsOutput: number][] | null;
+}
+export type AntigravityKinds = [input: number, output: number, cacheRead: number];
+export interface AntigravityUsage {
+  /** `perPercent` by group. */
+  accounts: { name: string; perPercent: [gemini: number | null, others: number | null] }[];
+  sessions: AntigravitySession[];
+  others: { sessions: number; cost: number };
+  models: { model: string; price: 'official' | 'none'; requests: number }[];
+}
+/** What a report of either form has. */
+interface Common {
   /** When it was worked out. */
   at: string;
   from: string;
@@ -59,13 +76,17 @@ export interface UsageReport {
   ledgerAt: string | null;
   accounts: { name: string; perPercent: number | null }[];
   sessions: UsageSession[];
-  /** `active` in minutes. */
-  tasks: { task: string; first: string; started: string | null; batched: boolean | null; active: number }[];
+  /** `first`: when the first of its own sessions was opened; null where it has none, and only a review of it was found. `active` in minutes. */
+  tasks: { task: string; first: string | null; started: string | null; batched: boolean | null; active: number }[];
   projects: { project: string; firstTask: string | null; active: number }[];
   others: { sessions: number; cost: number };
   models: { model: string; price: 'official' | 'library' | 'none'; requests: number }[];
-  antigravity: number | null;
 }
+/** `antigravity`: the tokens that came out of all of it, whosever they are; null where the database has none. */
+export interface ReportV1 extends Common { v: 1; antigravity: number | null }
+/** `antigravity`: null where the config of the Mac's program names no account of it. Nothing of it is in the sums here yet. */
+export interface ReportV2 extends Common { v: 2; antigravity: AntigravityUsage | null }
+export type UsageReport = ReportV1 | ReportV2;
 
 /** What a session used in a part of its time. */
 export interface Used { session: UsageSession; cost: Pair; output: Pair }
@@ -356,10 +377,11 @@ export function lanesOf(tally: Tally, entries: readonly Entry[], cells: readonly
 
 /**
  * Whether the report has a task from its beginning. `lead`: it was begun in the project's session, before it had one of its own; `cut`: its
- * own began before the report does. `whole`: neither, and it is known when it was begun.
+ * own began before the report does. `whole`: neither, and it is known when it was begun. Of one without a session of its own nothing is said.
  */
 export interface Head { lead: boolean; cut: boolean; whole: boolean }
 export function headOf({ from }: Tally, { first, started }: Pick<UsageReport['tasks'][number], 'first' | 'started'>): Head {
+  if (first === null) return { lead: false, cut: false, whole: false };
   const at = Date.parse(first), lead = started !== null && Date.parse(started) < at, cut = at < from;
   return { lead, cut, whole: started !== null && !lead && !cut };
 }

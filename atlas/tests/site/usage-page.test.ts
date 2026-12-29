@@ -4,19 +4,19 @@
 
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
-import { cellsOf, daysOf, isTask, pick, pickBefore, tallyOf, totalsOf, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
+import { cellsOf, daysOf, isTask, pick, pickBefore, tallyOf, totalsOf, type ReportV1, type ReportV2, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { widthOf } from '../../src/board/quota-lanes.ts';
 import { axisOf, barOf, capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, placeOf, rowOf, stairsOf, ticksOf, tickText, type Frame, type Label } from '../../src/board/usage-chart.ts';
 import {
-  accountsOf, amountText, CLEARED, daysNote, dayText, facingLine, factsOf, filtersOf, footOf, inState, kindText, leadText, lineNotes, lineOf, missingOf, modelText, namesOf, noBefore, noEnds, notesOf, nothingText,
-  opposedOf, overDays, overText, plainAddress, projectsOf, readDay, readText, rowsOf, sessionLines, shareText, sortedBy, stretchOf, tableNotes, tableText, taskDetail, tilesOf, timesOf, toggled, tokenRows, tokensText, valueText, viewOf, weeksText, withView,
+  accountsOf, amountText, CLEARED, daysNote, dayText, facingLine, factsOf, filtersOf, footOf, gapText, inState, kindText, leadText, lineNotes, lineOf, missingOf, modelText, namesOf, noBefore, noEnds, notesOf, nothingText,
+  opposedOf, overDays, overText, plainAddress, projectsOf, rangeText, readDay, readText, rowsOf, sessionLines, shareText, sortedBy, stretchOf, tableNotes, tableText, taskDetail, tilesOf, timesOf, toggled, tokenRows, tokensText, valueText, viewOf, weeksText, withView,
   type Row, type Standing, type View,
 } from '../../src/board/usage-page.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { closing, columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
 import { NOW as BOARD_NOW } from '../fixtures/board/sample.ts';
 import { topic } from '../fixtures/sessions/sample.ts';
-import { h, NOW, reportOf, sample, session, stray, t } from '../fixtures/usage/sample.ts';
+import { h, NOW, reportOf, sample, second, session, stray, t, there } from '../fixtures/usage/sample.ts';
 
 const tally = tallyOf(sample), nameOf = (a: string) => (a === '账号 3' ? '账号 3 · gamma' : a);
 const known = (id: string) => id === 'krepi/0.1/F00/T02';
@@ -330,7 +330,7 @@ describe('the table', () => {
 });
 
 describe('what stands still, and what does not come', () => {
-  const at = (more: Partial<UsageReport>) => tallyOf({ ...sample, ...more }), ok = { read: 'ok', at: NOW } as const;
+  const at = (more: Partial<ReportV1>) => tallyOf({ ...sample, ...more }), ok = { read: 'ok', at: NOW } as const;
   it('is said once an hour has gone by', () => {
     expect(notesOf(ok, tally, NOW)).toEqual([]);
     const read = (later: number) => notesOf({ read: 'ok', at: Date.parse(sample.at) + later }, tally, Date.parse(sample.at) + later);
@@ -341,8 +341,18 @@ describe('what stands still, and what does not come', () => {
     expect(notesOf(ok, at({ readAt: null }), NOW)).toEqual(['说不出用量的库读到什么时候，最近的用量可能不在里面。']);
   });
   it('is said up to when it was read, and of what cannot say that when its last request was', () => {
-    const upTo = '2026-12-28T15:41:00Z', said = (more: Partial<UsageReport>) => [readText(at(more)), footOf(at(more), nameOf)[0].text.split('，')[1]];
+    const upTo = '2026-12-28T15:41:00Z', said = (more: Partial<ReportV1>) => [readText(at(more)), footOf(at(more), nameOf)[0].text.split('，')[1]];
     expect([said({ upTo }), said({ upTo, readAt: null }), said({ upTo: null, readAt: null })]).toEqual([['读到 12-28 08:03。', '读到 12-28 08:03'], ['读到 12-28 07:41。', '读到 12-28 07:41'], ['库里还没有请求。', '12-28 08:05 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。']]);
+  });
+  it('is said nowhere of a time up to which nobody knows whether it was read', () => {
+    // The first sentence, the one under the two charts, the last column and why there are no figures have it as the head of the page does.
+    const last = (of: Tally, search: string) => { const { stretch, days } = page(search, of); return [daysNote(of, stretch, days).split('；').find(x => /只到|读到/.test(x)), readDay(of, days.at(-1)!, 'tasks', 'cost', stretch.by).title]; };
+    const said = (of: Tally) => [rangeText(of, 'today', NOW), ...last(of, 'time=today'), ...last(of, 'time=d7&project=krepi'), gapText(of, '2026-12-29', NOW)];
+    expect(said(tally)).toEqual(['今天到 08:03 为止', '最后一根只到 08:03。', '12-28 08:00 起一小时，到 08:03 为止，任务会话', '12-28 只到 08:03', '12-28，任务会话，到 08:03 为止', '12-29 的数还没有到，数到 12-28 08:03']);
+    expect(said(at({ readAt: null, upTo: '2026-12-28T15:41:00Z' }))).toEqual(['今天到 07:41 为止', '读到 12-28 07:41。', '12-28 08:00 起一小时，任务会话', '读到 12-28 07:41', '12-28，任务会话，到 07:41 为止', '12-29 的数还没有到，数到 12-28 07:41']);
+    // Of the day before, and of none.
+    expect(said(at({ readAt: null, upTo: '2026-12-28T06:10:00Z' }))).toEqual(['今天', '读到 12-27 22:10。', '12-28 08:00 起一小时，任务会话', '读到 12-27 22:10', '12-28，任务会话', '12-29 的数还没有到，数到 12-27 22:10']);
+    expect(said(at({ readAt: null, upTo: null }))).toEqual(['今天', undefined, '12-28 08:00 起一小时，任务会话', undefined, '12-28，任务会话', '12-29 的数还没有到']);
   });
   it('is said of a reading that failed, with the time of the one that is shown', () => {
     const said = (['login', 'empty', 'absent', 'newer', 'failed'] as const).map(read => notesOf({ read, at: NOW }, tally, NOW));
@@ -371,12 +381,33 @@ describe('what stands still, and what does not come', () => {
 });
 
 it('says in the foot where each price is from, and of Haiku 5.5 only where it was used', () => {
-  const foot = (more: Partial<UsageReport> = {}) => Object.fromEntries(footOf(tallyOf({ ...sample, ...more }), nameOf).map(l => [l.word, l.text]));
+  const foot = (more: Partial<ReportV1> = {}) => Object.fromEntries(footOf(tallyOf({ ...sample, ...more }), nameOf).map(l => [l.word, l.text]));
   expect(foot()['金额']).toBe('照官方 API 价折算，不是实付的钱。Haiku 5.5、Opus 5.6 照官方价目。Sonnet 5 照用量看板的价。别的模型没有价，7 次请求没有折算。各数各自取整，加起来可能差一点。Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算。');
   expect(foot({ models: [{ model: 'claude-opus-5-6', price: 'official', requests: 1 }] })['金额']).toBe('照官方 API 价折算，不是实付的钱。Opus 5.6 照官方价目。各数各自取整，加起来可能差一点。');
   expect(foot()['占周额度']).toBe('照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。账号 3 · gamma 没有折合的数，不算在内。');
   expect(foot()['时间']).toBe('从 12-21 00:00 起，读到 12-28 08:03，12-28 08:05 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。');
   expect([foot().Antigravity, foot({ antigravity: null }).Antigravity]).toEqual(['它的用量不在这里：同一段时间有 125 万输出 token，分不出是哪个项目的。', '它的用量不在这里，这段时间也没有读到。']);
+});
+
+it('says in the foot what Antigravity has used, which is in no figure yet, and as before where the report has only one number of it', () => {
+  const foot = (antigravity: ReportV2['antigravity']) => footOf(tallyOf({ ...second, antigravity }), nameOf).find(l => l.word === 'Antigravity')!.text, its = second.antigravity!;
+  const used = '从 12-21 起输入 200 万、输出 40 万、缓存读取 6,000 万 token，没有缓存写入这一项，照官方 API 价折算 $20，还没有算进上面的数。', left = '2 个会话没有对上任务或项目，共 $3.0，还没有算进上面的数。';
+  expect(foot(its)).toBe(`${used}另有 ${left}`);
+  expect(foot({ ...its, others: { sessions: 0, cost: 0 } })).toBe(used);
+  expect(foot({ ...its, sessions: [], models: [{ model: 'other', price: 'none', requests: 1_200 }] })).toBe(`从 12-21 起有 ${left}1,200 次请求的模型没有价，没有折算。`);
+  expect(foot({ ...its, sessions: [], others: { sessions: 0, cost: 0 } })).toBe('从 12-21 起没有用量。');
+  expect(foot(null)).toBe('采集程序的配置里没有它的账号，它的用量不在这里。');
+});
+
+it('has the same figures of either form of a report, and nothing of Antigravity among them', () => {
+  const both = tallyOf(second);
+  expect(projectsOf(both)).toEqual(projectsOf(tally));
+  for (const search of ['', 'time=d7&unit=week', 'project=krepi&source=main']) {
+    const [a, b] = [tally, both].map(of => { const { lead, tiles, entries, v } = page(search, of); return [lead, tiles, rowsOf(of, entries, v, id => ({ title: id, number: id, standing: 'done', batches: 0 })), notesOf({ read: 'ok', at: NOW }, of, NOW)]; });
+    expect(b).toEqual(a);
+  }
+  const without = (of: Tally) => footOf(of, nameOf).filter(l => l.word !== 'Antigravity');
+  expect(without(both)).toEqual(without(tally));
 });
 
 it('has the kinds of token of a task with what each cost, and says which session was told by the list', () => {
@@ -395,6 +426,17 @@ it('says of a task without a session that none was found, or that it was closed 
   expect(nothingText(tally, old, 'koine/0.4/A00/T00')).toBe('它在 2026-12-20 关闭，这份数从 12-21 起，不含它。');
   expect(nothingText(tally, late, 'koine/0.4/A00/T00')).toBe('从 12-21 起，没有查到做这个任务的会话。');
   expect(nothingText(tally, late, 'koine/0.4/A01/T00')).toBe('从 12-21 起，没有查到做这个任务的会话。');
+});
+
+it('says of a task that has only been reviewed that it has no session of its own', () => {
+  const atlas = buildAtlas(columnsCore), T01 = 'krepi/0.1/F00/T01', its = second.antigravity!, of = (work: 'main' | 'review' | 'other', first: string | null) => tallyOf({
+    ...second, tasks: second.tasks.map(x => (x.task === T01 ? { ...x, first } : x)), antigravity: { ...its, sessions: [...its.sessions, there({ project: 'krepi', task: T01, work, hours: [[h(25, 9), 0, 1]] })] },
+  });
+  expect(taskDetail(tallyOf(second), T01)).toBeUndefined();
+  expect([nothingText(tallyOf(second), atlas, T01), nothingText(of('review', null), atlas, T01)]).toEqual(Array(2).fill('没有查到自己的会话，只有审查。'));
+  expect(nothingText(of('other', null), atlas, T01)).toBe('没有查到自己的会话，只有审查或别的会话。');
+  // One of Antigravity's did it, which is not counted here yet.
+  expect(nothingText(of('main', '2026-12-25T17:12:00Z'), atlas, T01)).toBe('从 12-21 起，做这个任务的只有 Antigravity 的会话，还没有算进这些数。');
 });
 
 it('takes the short names of the accounts from the topic of the sessions, where there is one', () => {

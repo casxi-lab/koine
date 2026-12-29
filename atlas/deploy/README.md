@@ -234,7 +234,7 @@ The log has of a report its size and its time. It is no contact for `mac` either
 
 | Request | Answer |
 |---|---|
-| a report: exactly the 43 fields of `PARTS` (the list is koine's `progress/data/koine-0.4/a03-t03-upload-fields.tsv`), its `v` 1 | `200` `{"ok": true}` |
+| a report: with `v` 2 exactly the 69 fields of `PARTS`, the 43 of koine's `progress/data/koine-0.4/a03-t03-upload-fields.tsv` and the 26 of Antigravity in `a03-t04-upload-fields.tsv` beside it; from an older collector, or one that got a `400` for that, with `v` 1 the 43 alone, by the bounds of then | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an account, project, task or model there twice, or named by a session and not there; no gzip, more than one member, or something behind it | `400`, naming the field and the rule, as `report.sessions[3].task is not a task` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -1745,6 +1745,39 @@ agent through the same client, with the same check and the same `--agent-user`
    Nothing changes in the config, on the volume or in the ledger. *To go back*, the reverse: first the collector of the commit before the merge,
    from a worktree of its own (item 26, *To go back*, 2), then the image, and that only as long as the ledger has no event it does not know (item 1).
 
+30. **What Antigravity has used** (koine/0.4/A03/T04). Nothing has to be ready before the merge, and no order of the steps stops the figures: the
+   collector that runs says to the tally which version of the report it knows, and gets that one (`v` 1) written; and one that sends the new
+   version (`v` 2) to an older image gets a `400` and sends the older one in the same round. So after the merge the page is as it was. In this order:
+
+   1. The image (item 1) of a commit whose `atlas_server/usage.py` has 2 in `VERSIONS`. It takes both versions, each by its own bounds, and reads the
+      report on the volume whichever it is. The page 用量统计 is as before, with one number of all of Antigravity in its foot.
+   2. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The log says
+      `started: … accounts` and nothing after it, and within a minute this prints a 2, the time, how many sessions of Antigravity there are, and
+      how many of them belong to no task and no project (the `cookie` file is that of item 13):
+
+      ```sh
+      curl -sS -H @cookie --compressed https://<name>/api/usage | python3 -c 'import json, sys; r = json.load(sys.stdin); a = r["antigravity"]; print(r["v"], r["at"], len(a["sessions"]), a["others"]["sessions"])'
+      ```
+
+      The foot of the page then has the input, the output and the cache reads of Antigravity and what they come to, and that they are not in
+      the figures above. A page that was open since before step 1 says 网站要更新 and keeps what it had; a reload is enough.
+   3. The table `sessions` in the config, for the sessions of Antigravity from before their titles said whose they are ([What each task has
+      used](#what-each-task-has-used)). Written earlier it does no harm: the older version of the report has none of them. Look first at what this
+      says, how many sessions there are, how many of them by the table, and how many with neither; if there is a line above it, it says how many the
+      table has with another project than their title, or how many requests had a cache write. Nothing is to be started anew, for each tally reads
+      the config:
+
+      ```sh
+      cd <checkout>/atlas/deploy
+      CONFIG="$HOME/.config/atlas-sessions.json"
+      python3 -m atlas_sessions.tally --config "$CONFIG" --print | python3 -c 'import json, sys; a = json.load(sys.stdin)["antigravity"]; print(len(a["sessions"]), sum(s["listed"] for s in a["sessions"]), a["others"]["sessions"])'
+      ```
+
+   *To go back*, the image alone, and that only as long as the ledger has no event it does not know (item 1): it leaves the report of version 2 on
+   the volume out, with a line in its log, and the page says 还没有收到用量 until the next one, 15 minutes at most, which it gets in version 1. Its
+   log then has a `usage refused 400` before each. The collector and the table may stay; the collector of the commit before the merge
+   ends those lines (item 26, *To go back*, 2).
+
 ## Pusher
 
 ```sh
@@ -2094,27 +2127,30 @@ nothing. Each is `null` where nothing is known.
 
 ### What each task has used
 
-Every 15 minutes the collector begins a second program, the tally (`tally.py`, koine/0.4/A03/T03), which works out what each session of
-a task or of a project's lead has used, sends it to `PUT /api/usage/report` and ends. The page 用量统计 is made from it.
+Every 15 minutes the collector begins a second program, the tally (`tally.py`, koine/0.4/A03/T03, T04), which works out what each session of
+a task or of a project's lead has used, of Claude Code and of Antigravity, sends it to `PUT /api/usage/report` and ends. The page 用量统计 is
+made from it.
 
 ```sh
 cd deploy
 python3 -m atlas_sessions.tally --config <file>                  # once, by hand: work it out, send it, end
 python3 -m atlas_sessions.tally --config <file> --print          # print it and send nothing
 python3 -m atlas_sessions.tally --config <file> --print --until 1798200000000   # as it was at that time, in milliseconds
+python3 -m atlas_sessions.tally --config <file> --print --expect 1              # the older version of the report
 ```
 
-- **What it reads.** The database of claude-usage, for reading only: of the requests since `from` (2026-12-23, or the day 60 days back,
-  from midnight in Los Angeles) their account, session, model, time and tokens; of the table of sessions the two columns with a title,
-  and never the one with the first words of the conversation or the one with a summary of it; the readings of the weekly usage and the
-  prices. From the clone of koine that this directory is in: the batches and phases in the branch `ledger`, and when each start record
-  was written, in `main`. It first fetches `origin/ledger`, that one branch, 20 seconds at most; when that fails, as while another git
-  has its lock, what is there has to do, and `ledgerAt` says how old it is. It fetches no other branch and removes no lock. With
+- **What it reads.** The database of claude-usage, for reading only: of the requests since `from` (2026-12-23, or the day 61 days back, from
+  midnight in Los Angeles) their account, session, model, time and tokens; of the table of sessions the two columns with a title, and never
+  the one with the first words of the conversation or, of a session of Claude Code, the one with a summary of it; the readings of the weekly
+  usage and the prices. A session of Antigravity has its title in that last column: a query of its own asks for it, for the rows of
+  Antigravity's accounts alone. From the clone of koine that this directory is in: the batches and phases in the branch `ledger`, and when
+  each start record was written, in `main`. It first fetches `origin/ledger`, that one branch, 20 seconds at most; when that fails, as while
+  another git has its lock, what is there has to do, and `ledgerAt` says how old it is. It fetches no other branch and removes no lock. With
   `--until` it fetches nothing and reads the first export after that time.
-- **What it sends** are the 43 fields: numbers, times, the names of models, the keys of projects and tasks, the phases, and the accounts as
-  `账号 1`. No title, id, directory or address: a title is looked at to see whose the session is, and forgotten. A model whose name has another
-  form than `claude-opus-5-6`, or says the directory or the address of an account, is `other`. The report is always whole, so
-  after a failure nothing has to be made up for.
+- **What it sends** are the 69 fields: numbers, times, the names of models, the keys of projects and tasks, the phases, and the accounts as
+  `账号 1` or `Antigravity 1`. No title, id, directory or address: a title is looked at to see whose the session is, and forgotten. A model
+  whose name has another form than `claude-opus-5-6`, or in Antigravity `gemini-4-neon-high`, or says the directory or the address of an
+  account, is `other`. The report is always whole, so after a failure nothing has to be made up for.
 - **Whose a session is** is said by its title: `Koine 4.7 B02/T03` is of that task, `Koine 4.7` of the project's lead; ` 证明…` after either
   and ` 目标全集研究` after the second say what kind of work it is. For a session without such a title the config has a table, by the
   first eight characters of its id or more, with a project or a task:
@@ -2125,9 +2161,24 @@ python3 -m atlas_sessions.tally --config <file> --print --until 1798200000000   
 
   Put only those there whose title does not say it: what the table says comes before the title. No id may begin with another. A session of
   which neither knows is counted with `others`, by number and cost alone. The table stays on this Mac.
+- **Whose a session of Antigravity is** is said by its title too, in more ways of writing: the project in any case, and `/` or `-` for each of
+  the three spaces, so `Koine 4.7 B02/T03` and `koine/4.7/B02/T03` are one. That alone is a session of the task's own; with `审查` after it, with a
+  space or without, it is a review of it, and with anything else it is another kind of work. `Koine 4.7` alone is the project's own,
+  `Koine 4.7 审查…` a review for the project. Any other title is a review for a project when it names just one of the nine; `koine#2150` names none, for the
+  records of all of them are there. The table above holds these sessions too, by the same ids; what it has of Antigravity is a review, whatever
+  the title says, and where the title names one project and the table another, the title is right: how many those are is said on standard error,
+  for `--print`. When a task had its first session, and how long was worked on it, is told by its own sessions, of either program, and never by a
+  review.
 - **What it counts in dollars** is what the requests would cost by the price list of the API, not what was paid. A model of the
   list in `tally.py` (`OFFICIAL`, with its date) is counted by that, whatever claude-usage says; another by claude-usage's price; one without
-  either has no cost, only a number of requests. A new model is added to that list by hand.
+  either has no cost, only a number of requests. A new model is added to that list by hand. The models of Antigravity have in their
+  names how hard they think (`-high`), which makes no difference to the price, and are counted by that list alone. claude-usage has no cache
+  writes of them, and the report no field for any: should there be one, standard error says so.
+- **What a percent of a week is worth** is what was used while the readings of the last 14 days rose, by how much they did; under 5 points in all
+  nothing is said. Antigravity has a quota for each of two groups of models, Gemini and the others, and its readings go up and down by some
+  tenths all the time. So of those each climb is taken from its lowest reading to its highest (`Climb` in `tally.py`). A fall of 2 points, 90
+  minutes without a reading and the end of the week each end one; what was read from 99.5 on is left out, and so is a climb in which a model
+  without a price was used.
 - **What it costs.** Of six days with 184,000 requests, on the owner's Mac: 3 to 6 seconds, 2 to 3 of them of the processor, 55 MiB, and a
   report of 168 KB, 58 KB on the way. Of 60 days, the most it reads, with ten times as many requests (made up, the Mac not busy): 16 to 20
   seconds, 15 of them of the processor, 96 MiB, and a report of 3.5 MB, 1.4 MB on the way; so a sixtieth of a core, and a twentieth while it
@@ -2137,9 +2188,12 @@ python3 -m atlas_sessions.tally --config <file> --print --until 1798200000000   
 - **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
   next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
   them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.
-- **The code of the tally is that of the disk**, not the one the collector was started with. When the two do not have the same `VERSION` of
-  the report (`atlas_server/usage.py`), nothing is sent, and the log says that the collector is to be started anew. So whoever changes a
-  field or how it is written raises `VERSION`, and has the image changed first. The config, too, is read anew by each.
+- **The code of the tally is that of the disk**, not the one the collector was started with. The collector says which `VERSION` of the
+  report (`atlas_server/usage.py`) it knows, and gets that written: 1 has nothing of Antigravity but how much came out of it in all, goes 60
+  days back, and is otherwise as before there was a 2. Of a version that is not in `VERSIONS` nothing is sent, and the log says that the
+  collector is to be started anew. A server that answers the newer version with `400` is taken for an older one and gets version 1 at once;
+  the next round begins with the newer one again. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of
+  the one before as they are. The config, too, is read anew by each.
 
 ### Short names
 
@@ -2242,7 +2296,7 @@ The sessions have four files: `test_sessions_server.py` (the 61 fields, the 60 o
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one
-of the first two. What each task has used has two: `test_usage_server.py` (the 43 fields, every refusal, the restart, what is unpacked) and
+of the first two. What each task has used has two: `test_usage_server.py` (the 43 fields of `v` 1 and the 69 of `v` 2, every refusal, the restart, what is unpacked) and
 `test_usage_tally.py` (each field by numbers worked out by hand, over a database and a clone of koine that the case makes; what must not
 leave the Mac; when the collector begins one, one that hangs, and the whole way from launchd's command to `/api/usage`).
 
