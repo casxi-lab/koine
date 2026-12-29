@@ -49,10 +49,10 @@ export function Batches({ tally, task, detail, factOf, view: { unit, range, acco
     const lines = partsOf(tally, detail, unit, by), max = Math.max(...lines.map(l => l.amount.total));
     return (
       <Block key={by} title={title} note={<Names text={partsText(lines, range !== 'all' || account !== undefined, nameOf)} />}>
-        <ul className="mt-2 grid gap-1.5 text-[13px]" data-parts={by}>
+        <ul className="@container mt-2 grid gap-1.5 text-[13px]" data-parts={by}>
           {lines.map(l => (
-            <li key={l.key} data-part={l.key} className="grid grid-cols-[8rem_minmax(0,1fr)_auto_3.5rem] items-center gap-2">
-              <span className="text-ink-2">{l.word}</span><SplitBar {...l.amount} max={max} vague={by === 'phase' && l.key === VAGUE} />
+            <li key={l.key} data-part={l.key} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-2 @xs:grid-cols-[8rem_minmax(0,1fr)_auto_3.5rem]">
+              <span className="col-span-full text-ink-2 @xs:col-span-1">{l.word}</span><SplitBar {...l.amount} max={max} vague={by === 'phase' && l.key === VAGUE} />
               <b className="tabular min-w-[3.75rem] whitespace-nowrap text-right font-semibold" data-of="value">{l.value}</b><span className="tabular whitespace-nowrap text-right text-[12px] text-ink-2" data-of="share">{l.share}</span>
             </li>
           ))}

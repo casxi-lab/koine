@@ -227,7 +227,7 @@ export function tilesOf(tally: Tally, entries: readonly Entry[], { unit }: View,
     { key: 'all', word: '一共', value: amountText(all, unit), note: [weeks, without].filter(Boolean).join('，') },
     { key: 'tasks', word: '任务会话', value: amountText(tasks, unit), note: tasks ? `${count.tasks} 个任务${part(share ?? 0)}` : '没有用量' },
     { key: 'leads', word: '项目会话', value: amountText(leads, unit), note: leads ? `${count.projects} 个项目，开过 ${count.sessions} 个会话${part(1 - (share ?? 0))}` : '没有用量' },
-    { key: 'agents', word: '其中子代理占', value: agents(all) ?? '—', note: each.length > 0 ? each.join('，') : '没有用量' },
+    { key: 'agents', word: '其中子代理占', value: agents(all) ?? '—', note: each.length > 0 ? each.join('，') : !all ? '没有用量' : unit === 'output' ? '没有输出' : amountText(all, unit) },
   ];
 }
 export const KINDS = [['tasks', '任务会话'], ['leads', '项目会话']] as const;
@@ -293,6 +293,8 @@ export interface TaskFacts {
   standing: Standing;
   /** The last one that was opened. */
   batches: number;
+  /** Whether the ledger has a batch of it, as the site reads it now; the report may have read it before that one was opened. */
+  opened?: boolean;
   /** When the record that closed it was merged. */
   closedAt?: string;
 }
@@ -308,7 +310,7 @@ export function factsOf(atlas: Atlas, live: BoardLive, now: number): FactOf {
     const work: Work | undefined = t?.work ?? (x && (x.closed ? 'COMPLETE' : inProgress(x) ? 'IN PROGRESS' : 'PLANNED'));
     const standing = BY_COLUMN[column.get(id) ?? 'start'] ?? (work ? BY_WORK[work] ?? (batches > 0 ? 'late' : 'fresh') : 'unknown');
     const closedAt = closingRecord(atlas, id)?.addedAt;
-    return { title: t?.title ?? id, number: numberOf(atlas, project, id), standing, batches, ...(closedAt ? { closedAt } : {}) };
+    return { title: t?.title ?? id, number: numberOf(atlas, project, id), standing, batches, ...(x?.batch ? { opened: true } : {}), ...(closedAt ? { closedAt } : {}) };
   };
 }
 

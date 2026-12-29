@@ -390,6 +390,18 @@ test('the stages of the tasks, and the batches and the phases of one', async ({ 
   await expect(stages.locator('[data-stage]')).toHaveCount(0);
 });
 
+test('the figures of the batches and the phases stay in the drawer, whatever the size of the letters', async ({ page }) => {
+  await open(page, `/usage?task=${K}/T02`);
+  for (const size of ['100%', '130%', '200%']) {
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    const out = await panel(page).locator('[data-part]').evaluateAll(all => all.flatMap(line => {
+      const box = line.closest('[data-parts]')!.getBoundingClientRect(), edge = Math.min(box.right, line.ownerDocument.documentElement.clientWidth);
+      return [...line.children].filter(e => e.getBoundingClientRect().right > edge + 1 || e.scrollWidth > e.clientWidth + 1).map(e => `${line.textContent}: ${e.textContent}`);
+    }));
+    expect(out, size).toEqual([]);
+  }
+});
+
 test('a task without batches has its reason, and never a 0', async ({ page }) => {
   const why = panel(page).getByTestId('usage-no-batches');
   await open(page, '/usage?task=krepi/0.1/F01/T00');
@@ -470,6 +482,12 @@ async function same(page: Page, keys: [key: string, title: string][]) {
   }
 }
 
+/** The pictures of a line, each of one colour, as they stand on the page. */
+const bars = (page: Page, project: string) => leads(page).locator(`[data-lane="${project}"] + svg path[style*="fill"]`).evaluateAll(all => all.map(e => {
+  const { top, bottom } = e.getBoundingClientRect();
+  return { top, bottom, fill: (globalThis as any).getComputedStyle(e).fill as string };
+}));
+
 test("the projects' own sessions by the day, where all of the time is too long for the hours", async ({ page }) => {
   await open(page, '/usage?step=hour');
   await expect(leads(page).getByRole('radio', { name: '按天' })).toHaveAttribute('aria-checked', 'true');
@@ -478,11 +496,22 @@ test("the projects' own sessions by the day, where all of the time is too long f
   await expect(leads(page).locator('[data-lane]')).toHaveCount(6); // all, and five projects
   await expect(leads(page).locator('[data-lane="koine"]')).toContainText('还没有任务');
   await expect(leads(page).locator('[data-lane="kyklo"]')).toContainText('立项研究');
-  // krepi, kosmo and kalyx have a first task; the others have neither the line nor the pale part.
-  await expect(leads(page).locator('svg [data-mark]')).toHaveCount(3);
+  // krepi, kosmo and kalyx have a first task, and so a pale part, two more colours than the others. No line could part it from what stands on it.
+  await expect(leads(page).locator('svg [data-mark]')).toHaveCount(0);
+  for (const [project, at] of [['krepi', '12-22 10:30'], ['kosmo', '12-24 14:12'], ['kalyx', '12-21 06:10']]) await expect(leads(page).locator(`[data-lane="${project}"]`)).toContainText(`${at} 起有任务会话`);
+  await expect(leads(page)).toContainText('画淡：开出第一个任务会话之前的，立项研究不画淡');
+  const colours = (project: string) => bars(page, project).then(all => new Set(all.map(b => b.fill)).size);
+  expect([await colours('krepi'), await colours('kalyx'), await colours('koine'), await colours('kyklo')]).toEqual([4, 4, 2, 2]);
   await expect(page.getByTestId('usage-leads-said')).toContainText('里面混有做任务的用量，有多少没有查到');
   await leads(page).getByRole('button', { name: '看数字' }).click();
   await same(page, [['Home', '12-21'], ['ArrowRight', '12-22'], ['ArrowRight', '12-23'], ['End', '12-28，到 08:05 为止'], ['ArrowLeft', '12-27']]);
+  // One scale: the highest column of each line is as high as what it says of that day.
+  const scales: number[] = [];
+  for (const [project, row] of [['krepi', 0], ['kalyx', 0], ['kyklo', 0], ['koine', 1]] as const) {
+    const all = await bars(page, project), said = (await page.getByTestId('usage-lane-numbers').locator(`[data-row="${row}"] [data-of="${project}"]`).textContent())!;
+    scales.push((Math.max(...all.map(b => b.bottom)) - Math.min(...all.map(b => b.top))) / Number(said.replace(/[$,]/g, '')));
+  }
+  expect(Math.max(...scales) / Math.min(...scales)).toBeLessThan(1.15); // a column is some whole pixels, and its figure whole dollars
   await noSidewaysScroll(page);
 });
 
@@ -490,6 +519,8 @@ test("the projects' own sessions by the hour, and one of them alone", async ({ p
   await open(page, '/usage?time=d7');
   await expect(leads(page).getByRole('radio', { name: '按小时' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('usage-step-why')).toHaveCount(0);
+  await expect(leads(page).locator('svg [data-mark]')).toHaveCount(2); // krepi's and kosmo's; kalyx had its own before
+  await expect(leads(page).locator('[data-lane="krepi"]')).not.toContainText('起有任务会话');
   await leads(page).getByRole('button', { name: '看数字' }).click();
   await same(page, [['Home', '12-22 00:00 起一小时'], ...Array.from({ length: 11 }, (_, i): [string, string] => ['ArrowRight', `12-22 ${String(i + 1).padStart(2, '0')}:00 起一小时`]), ['End', '12-28 08:00 起一小时，到 08:05 为止']]);
   // Few shapes, however many the hours.
@@ -501,6 +532,15 @@ test("the projects' own sessions by the hour, and one of them alone", async ({ p
     const at = (await along(page).boundingBox())!;
     await along(page).tap({ position: { x: at.width * 0.9, y: 90 } });
     await expect(leads(page).getByTestId('usage-readout')).toBeInViewport();
+    // In a window that is lower than the lines what they read is still in sight, above the bar at the bottom.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ ...size, height: 480 });
+    await along(page).evaluate(e => e.scrollIntoView({ block: 'start' }));
+    await along(page).tap({ position: { x: at.width * 0.8, y: 150 } });
+    const lines = (await along(page).boundingBox())!, readout = (await leads(page).getByTestId('usage-readout').boundingBox())!;
+    expect(lines.y + lines.height).toBeGreaterThan(520);
+    expect(readout.y + readout.height).toBeLessThanOrEqual(480);
+    await page.setViewportSize(size);
   }
 
   await leads(page).getByRole('radio', { name: '按天' }).click();
@@ -512,6 +552,14 @@ test("the projects' own sessions by the hour, and one of them alone", async ({ p
   await expect(leads(page).locator('h2')).toHaveText('krepi 的项目会话');
   await expect(leads(page)).toBeInViewport();
   await expect(leads(page).getByRole('button', { name: '看全部项目' })).toBeFocused();
+  // The main session stands on the base line and its agents on it, each in the colour that the key gives it.
+  const all = await bars(page, 'krepi'), base = Math.max(...all.map(b => b.bottom));
+  const [main, agents] = await Promise.all(['主会话', '子代理'].map(async word => {
+    const colour = await leads(page).getByText(word, { exact: true }).first().locator('i').evaluate(e => (globalThis as any).getComputedStyle(e).backgroundColor as string);
+    return all.find(b => b.fill === colour)!;
+  }));
+  expect(main.bottom).toBeCloseTo(base, 0);
+  expect(agents.bottom).toBeLessThan(base - 1);
   const whole = page.getByTestId('usage-whole');
   await expect(whole).toContainText('从 12-21 起的全部，不随时间与账号变');
   await expect(whole.locator('[data-tile] b')).toHaveCount(4);
@@ -519,7 +567,9 @@ test("the projects' own sessions by the hour, and one of them alone", async ({ p
   await expect(whole.locator('[data-session-line]')).toHaveCount(1);
   // The state is of the tasks alone.
   const before = await leads(page).textContent();
-  await page.getByRole('radiogroup', { name: '状态' }).getByRole('radio', { name: /^做完/ }).click();
+  const done = page.getByRole('radiogroup', { name: '状态' }).getByRole('radio', { name: /^做完/ });
+  await done.click();
+  await expect(done).toHaveAttribute('aria-checked', 'true');
   expect(await leads(page).textContent()).toBe(before);
   await leads(page).getByRole('button', { name: '看全部项目' }).click();
   await expect(leads(page).locator('[data-lane="kalyx"]')).toBeVisible();
@@ -609,7 +659,7 @@ test.describe('leads here', () => {
   const roomy = async (link: Locator, isMobile: boolean) => {
     // The room of a small link is its ::after.
     const high = await link.evaluate(e => Math.max((e as any).getBoundingClientRect().height, parseFloat((globalThis as any).getComputedStyle(e, '::after').height) || 0));
-    if (isMobile) expect(high).toBeGreaterThanOrEqual(24);
+    if (isMobile) expect(high).toBeGreaterThanOrEqual(44);
   };
   test('the overview, by a task', async ({ page, isMobile }) => {
     const { asked } = await open(page, '/');

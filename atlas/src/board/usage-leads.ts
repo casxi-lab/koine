@@ -20,20 +20,21 @@ export function leadsText(tally: Tally, lanes: readonly Lane[], cells: readonly 
   const { unit, project } = view, sum = (of: (l: Lane) => number) => lanes.reduce((n, l) => n + of(l), 0), all = sum(l => l.all.total), early = sum(l => l.early?.total ?? 0);
   if (lanes.length === 0) return `${whose(view, nameOf)}${led(rangeText(tally, view.range, now))}没有项目会话的用量。`;
   const without = withoutOf(lanes.map(l => l.all), nameOf);
-  if (all === 0 && unit !== 'output') return `有用量，但${lanes.some(l => l.all.unread.length > 0) ? '没有读数' : '没有折算'}。`;
+  if (all === 0) return `有用量，但${unit === 'output' ? '没有输出' : lanes.some(l => l.all.unread.length > 0) ? '没有读数' : '没有折算'}。`;
   const most = mostOf(lanes, l => l.all.total), mixed = lanes.filter(l => (l.early?.total ?? 0) > 0), agents = shareText(sum(l => l.all.agents), all);
   const later = course.map((a, i) => Math.max(0, (a?.total ?? 0) - sum(l => l.before[i]?.total ?? 0))), busy = mostOf(later.map((v, i) => ({ v, i })), x => x.v);
   return [
     most && `${projectText(most.project)} 最多，${takes(most.all.total, all)}`,
-    early > 0 && `画淡的一段（${valueText(early, unit)}，占其中${takes(early, all).slice(1)}）是${project ? '它' : mixed.length === 1 ? `${projectText(mixed[0].project)} ` : '各项目'}开出第一个任务会话之前用的，里面混有做任务的用量，有多少没有查到`,
+    early > 0 && `画淡的一段（${valueText(early, unit)}，占其中${takes(early, all).slice(1)}）是${project ? '它' : mixed.length === 1 ? ` ${projectText(mixed[0].project)} ` : '各项目'}开出第一个任务会话之前用的，里面混有做任务的用量，有多少没有查到`,
     busy && `${early > 0 ? '不算这一段，' : ''}最忙的${cells[busy.i].to - cells[busy.i].from === 1 ? `一个小时从 ${time(tally.from + cells[busy.i].from * HOUR)} 起` : `一天是 ${cells[busy.i].day.slice(5)}`}，${valueText(busy.v, unit)}`,
     agents && `子代理用掉 ${agents}${without}`,
   ].filter(Boolean).join('。') + '。';
 }
-/** What there is to know of a project's line: 子代理 64% · 还没有任务. */
-export function laneText(tally: Tally, entries: readonly Entry[], { project, all }: Lane): string {
+/** What there is to know of a project's line: 子代理 64% · 还没有任务. When it opened its first session for a task stands here by the day alone: by the hour it is at the upright line. */
+export function laneText(tally: Tally, entries: readonly Entry[], { project, all }: Lane, cells: readonly Cell[], by: 'hour' | 'day'): string {
+  const first = tally.opened.get(project), at = by === 'day' ? openedAt(tally, project, cells)?.at : undefined;
   const own = entries.filter(e => !isTask(e) && e.session.project === project), research = own.filter(e => e.session.work === 'research').length, agents = shareText(all.agents, all.total);
-  return [agents && `子代理 ${agents}`, !tally.opened.has(project) && '还没有任务', research > 0 && (research === own.length ? '立项研究' : '含立项研究')].filter(Boolean).join(' · ');
+  return [agents && `子代理 ${agents}`, first === undefined && '还没有任务', at && `${at} 起有任务会话`, first !== undefined && first <= 0 && cells[0].from === 0 && '一开始就有任务会话', research > 0 && (research === own.length ? '立项研究' : '含立项研究')].filter(Boolean).join(' · ');
 }
 /** When a project opened its first session for a task: `hour` is where the pale part ends. undefined where that is not within what is shown. */
 export function openedAt(tally: Tally, project: string, cells: readonly Cell[]): { hour: number; at: string } | undefined {

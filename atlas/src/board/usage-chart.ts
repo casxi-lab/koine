@@ -66,6 +66,9 @@ const startOf = (l: Label): number => l.x - (l.at === 'start' ? 0 : widthOf(l.te
 /** Whether a label stands clear of all that are there. */
 const clear = (next: Label, there: readonly Label[]): boolean => there.every(l => startOf(next) > endOf(l) + 6 || endOf(next) + 6 < startOf(l));
 
+/** Whether an upright line at `x` goes through a label, or all but touches it. */
+export const crossed = (l: Label, x: number): boolean => x > startOf(l) - 2 && x < endOf(l) + 2;
+
 /** The days under their columns: the last one always, and from it back each one that there is room for. */
 export function dayLabels(f: Frame, days: readonly string[]): Label[] {
   const labels: Label[] = [];
@@ -90,7 +93,7 @@ function inside({ width }: Pick<Frame, 'width'>, x: number, text: string, from =
   return x - half < from ? { x: from, text, at: 'start' } : x + half > width ? { x: width, text, at: 'end' } : { x, text, at: 'middle' };
 }
 
-/** Along the hours: a line where a day begins, and under it the date where the day has room for one; between the dates every third, sixth or
+/** Along the hours: a line where a day begins, and under it the date where the day has room for one, and of the last one wherever it touches no other; between the dates every third, sixth or
  * twelfth hour, as many as there is room for. `hourOf`: which hour of its day one is. */
 export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: number) => string): { lines: number[]; labels: Label[] } {
   const pitch = pitchOf(f), begins = cells.flatMap((c, i) => (i === 0 || c.day !== cells[i - 1].day ? [i] : [])), every = [3, 6, 12].find(n => n * pitch >= 42);
@@ -99,7 +102,7 @@ export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: numb
     const next = inside(f, middleOf(f, cell), text);
     if (clear(next, labels)) labels.push(next);
   };
-  begins.forEach((i, n) => ((begins[n + 1] ?? cells.length) - i) * pitch > 38 && put(i, cells[i].day.slice(5)));
+  begins.forEach((i, n) => (n === begins.length - 1 || (begins[n + 1] - i) * pitch > 38) && put(i, cells[i].day.slice(5)));
   if (every) cells.forEach((c, i) => {
     const clock = hourOf(c.from);
     if (!begins.includes(i) && Number(clock.slice(0, 2)) % every === 0) put(i, clock);

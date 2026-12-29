@@ -12,7 +12,7 @@ import { amountOf, headOf, hoursOf, medianOf, stepsOf, sumBy, sumOf, type Amount
 import { plainTitle } from '../lib/format.ts';
 import { PHASE_NAME } from './task.ts';
 import {
-  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, takes, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
+  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
 } from './usage-page.ts';
 
 // --- by batch and by phase ----------------------------------------------------------------------
@@ -24,20 +24,21 @@ const STEPS = ['before', ...PHASES];
 export const VAGUE = 'opened';
 
 /** Why nothing can be said of the batches of a task; undefined where it can. */
-export function noBatchText({ report }: Tally, task: EntityId, { standing, batches }: Pick<TaskFacts, 'standing' | 'batches'>): string | undefined {
+export function noBatchText({ report }: Tally, task: EntityId, { standing, batches, opened }: Pick<TaskFacts, 'standing' | 'batches' | 'opened'>): string | undefined {
   const batched = report.tasks.find(t => t.task === task)?.batched ?? null;
   if (batched) return undefined;
   if (batched === null || report.ledgerAt === null) return '没有批次数据：台账这一次没有读到，所以各任务的批与阶段都没有。';
+  if (opened) return `没有批次数据：这份数读台账时（${time(Date.parse(report.ledgerAt))}）它还没有开批，下一份里会有。`;
   if (batches > 0) return `没有批次数据：做过 ${batches} 批，台账里没有这几批，例如接入台账以前做的，不知道各用了多少。`;
   if (['done', 'cancelled', 'unknown'].includes(standing)) return '没有批次数据：台账里没有它的批，例如接入台账以前做的。';
   return '还没有开批，用量都在开批之前。';
 }
 /** What was used in a part of a task's batches: 第 2 批, 审查. `part`: of all, 0 to 1. */
-export interface PartLine { key: string; word: string; amount: Amount; value: string; share: string; part: number }
+export interface PartLine { key: string; word: string; amount: Amount; value: string; /** — where nobody can say how much it is. */ share: string; part: number }
 function partLines(tally: Tally, sums: ReadonlyMap<string, Sum>, unit: Unit, words: readonly (readonly [key: string, word: string])[]): PartLine[] {
   const amounts = words.flatMap(([key, word]) => { const amount = amountOf(tally, sums.get(key), unit); return amount ? [{ key, word, amount }] : []; });
   const all = amounts.reduce((n, a) => n + a.amount.total, 0);
-  return amounts.map(a => ({ ...a, value: amountText(a.amount, unit), share: shareText(a.amount.total, all) ?? '—', part: all > 0 ? a.amount.total / all : 0 }));
+  return amounts.map(a => ({ ...a, value: amountText(a.amount, unit), share: (a.amount.total > 0 || unit === 'output' ? shareText(a.amount.total, all) : undefined) ?? '—', part: all > 0 ? a.amount.total / all : 0 }));
 }
 /** What a task used in each batch, or in each phase of all of them, whatever is chosen on the page. */
 export function partsOf(tally: Tally, { sessions }: Detail, unit: Unit, by: 'batch' | 'phase'): PartLine[] {

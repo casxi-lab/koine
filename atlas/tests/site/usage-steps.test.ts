@@ -2,7 +2,7 @@
 // koine/0.4/A03/T03 D3-D5): the reasons where there is nothing to say, which tasks the middle one is of, and that a column reads the same as its line.
 
 import { describe, expect, it } from 'vitest';
-import { cellsIn, courseOf, hoursOf, isTask, lanesOf, pick, tallyOf, type Tally, type UsageReport } from '../../shared/usage/tally.ts';
+import { cellsIn, courseOf, hoursOf, isTask, lanesOf, pick, tallyOf, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '../../src/board/usage-leads.ts';
 import { headText, projectsOf, rowsOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, takenTile, wholeOf } from '../../src/board/usage-steps.ts';
@@ -33,6 +33,16 @@ describe('by batch and by phase', () => {
     const lines = partsOf(tally, detail(`${C}/T01`), 'week', 'batch');
     expect(lines.map(l => [l.word, l.value, l.share])).toEqual([['开批之前', '没有读数', '—'], ['第 1 批', '没有读数', '—'], ['第 2 批', '没有读数', '—']]);
     expect(partsText(lines, false, nameOf)).toBe('约数。');
+    // Of one that used two accounts, and one that used a model without a price in one phase: a figure, or that there is none, and never 0%.
+    const steps = (...of: [phase: string, cost: number][]) => of.map(([phase, cost]): NonNullable<UsageSession['steps']>[number] => [1, phase, cost, 0, 10, 0]);
+    const two = tallyOf(reportOf([
+      session({ project: 'koine', task: 'koine/0.4/A01/T01', hours: [[1, 500, 0]], steps: steps(['implementing', 5_000_000]) }),
+      session({ project: 'koine', task: 'koine/0.4/A01/T01', account: '账号 3', hours: [[2, 100, 0]], steps: steps(['review', 1_000_000], ['recording', 0]) }),
+    ]));
+    const parts = (unit: 'cost' | 'week' | 'output') => partsOf(two, detail('koine/0.4/A01/T01', two), unit, 'phase').map(l => [l.word, l.value, l.share]);
+    expect(parts('week').map(l => l.slice(1))).toEqual([[expect.stringMatching(/%$/), '100%'], ['没有读数', '—'], ['没有读数', '—']]);
+    expect(parts('cost').at(-1)).toEqual(['写记录', '没有折算', '—']);
+    expect(parts('output').map(l => l[2])).toEqual(['33%', '33%', '33%']);
   });
   it('has its reason for each task without batches, and none of them is 0', () => {
     const of = (id: string, where = tally) => noBatchText(where, id, factOf(id));
@@ -40,6 +50,8 @@ describe('by batch and by phase', () => {
     expect(of('krepi/0.1/F01/T00')).toBe('还没有开批，用量都在开批之前。');
     expect(of(`${K}/T03`)).toBe('没有批次数据：做过 1 批，台账里没有这几批，例如接入台账以前做的，不知道各用了多少。');
     expect(of(`${K}/T00`)).toBe('没有批次数据：台账里没有它的批，例如接入台账以前做的。');
+    // The site has read of a batch that was opened after the report read the ledger.
+    expect(noBatchText(tally, `${K}/T03`, { standing: 'active', batches: 1, opened: true })).toBe('没有批次数据：这份数读台账时（12-28 08:00）它还没有开批，下一份里会有。');
     for (const where of [tallyOf({ ...sample, ledgerAt: null }), but(sample, () => ({ batched: null }))]) expect(of('krepi/0.1/F01/T00', where)).toBe('没有批次数据：台账这一次没有读到，所以各任务的批与阶段都没有。');
   });
 });
@@ -115,6 +127,10 @@ describe('beside the tasks of the project', () => {
   it('is not drawn of fewer than three, nor of one without a figure', () => {
     expect(peers(`${K}/T02`)).toMatchObject({ dots: [], text: 'krepi 还没有从头算起又做完的任务，不拿来比。' });
     expect(peers(`${C}/T01`, 'cost', tally)).toMatchObject({ dots: [], text: 'kalyx 从头算起又做完的只有 1 个，不拿来比。' });
+    // Two of them are too few, three are not.
+    const only = (...ids: string[]) => but(many, x => (ids.includes(x.task) ? {} : { started: null }));
+    expect(peers(`${C}/T00`, 'cost', only(`${C}/T00`, MORE[1]))).toMatchObject({ dots: [], text: expect.stringMatching(/^kalyx 从头算起又做完的只有 2 个，不拿来比；另有 \d 个不知道什么时候开工，不算。$/) });
+    expect(peers(`${C}/T00`, 'cost', only(`${C}/T00`, MORE[1], MORE[2])).dots).toHaveLength(3);
     expect(peers(`${C}/T01`, 'week')).toMatchObject({ dots: [], text: '它没有读数，比不了。' });
   });
 });
@@ -146,11 +162,22 @@ describe("the projects' own sessions along the time", () => {
     const { text, title, lanes, entries, cells } = page();
     expect(title).toBe('5 个项目的项目会话，按时间');
     expect(text).toBe('kalyx 最多，占 33%。画淡的一段（$243，占其中 41%）是各项目开出第一个任务会话之前用的，里面混有做任务的用量，有多少没有查到。不算这一段，最忙的一天是 12-21，$175。子代理用掉 74%。');
-    expect(lanes.map(l => laneText(tally, entries, l))).toEqual(['子代理 71%', '子代理 64%', '子代理 72%', '子代理 80% · 还没有任务', '子代理 81% · 还没有任务 · 立项研究']);
+    expect(lanes.map(l => laneText(tally, entries, l, cells, 'hour'))).toEqual(['子代理 71%', '子代理 64%', '子代理 72%', '子代理 80% · 还没有任务', '子代理 81% · 还没有任务 · 立项研究']);
+    // By the day, which has no upright line, the time is here.
+    expect(lanes.slice(0, 4).map(l => laneText(tally, entries, l, cells, 'day'))).toEqual(['子代理 71% · 12-22 10:30 起有任务会话', '子代理 64% · 12-24 14:12 起有任务会话', '子代理 72% · 12-21 06:10 起有任务会话', '子代理 80% · 还没有任务']);
     expect(lanes.map(l => openedAt(tally, l.project, cells)?.at)).toEqual(['12-22 10:30', '12-24 14:12', '12-21 06:10', undefined, undefined]);
+    // The hour in which it was opened is before it, and the last one that is shown has its line too.
+    expect([6, 7].map(to => openedAt(tally, 'kalyx', cellsIn(tally, { from: 0, to }, 'hour')))).toEqual([undefined, { hour: 7, at: '12-21 06:10' }]);
     // Not of a time that the opening is not in, and its pale part is not either.
     const later = page('time=2026-12-26&project=kalyx');
     expect([openedAt(tally, 'kalyx', later.cells), later.text]).toEqual([undefined, '最忙的一个小时从 12-26 11:00 起，$6.5。子代理用掉 68%。']);
+  });
+  it('names the one project whose sessions are mixed, and the one that had a session for a task before the report begins', () => {
+    const of = tallyOf({ ...sample, projects: sample.projects.map(p => (p.project === 'krepi' ? p : { ...p, firstTask: p.project === 'kosmo' ? '2026-12-20T20:00:00Z' : null })) });
+    const { text, lanes, entries, cells } = page('', of), kosmo = lanes.find(l => l.project === 'kosmo')!;
+    expect(text).toContain('）是 krepi 开出第一个任务会话之前用的');
+    expect([laneText(of, entries, kosmo, cells, 'hour'), openedAt(of, 'kosmo', cells)]).toEqual(['子代理 64% · 一开始就有任务会话', undefined]);
+    expect(laneText(of, entries, kosmo, cellsIn(of, { from: 48, to: 72 }, 'hour'), 'hour')).toBe('子代理 64%');
   });
   it('holds of one project, of none, and of an account without a reading', () => {
     expect(page('project=krepi').title).toBe('krepi 的项目会话');
@@ -159,6 +186,8 @@ describe("the projects' own sessions along the time", () => {
     const blind = tallyOf(reportOf([session({ project: 'koine', account: '账号 3', hours: [[h(27, 9), 1, 1]] }), session({ project: 'koine', hours: [[h(27, 9), 1, 1]] })]));
     expect(page('unit=week&account=3', blind).text).toBe('有用量，但没有读数。');
     expect(page('unit=week', blind).text).toBe('子代理用掉 50%，不含账号 3 · gamma。');
+    const mute = tallyOf(reportOf([{ ...session({ project: 'koine', hours: [[h(27, 9), 1, 1]] }), hours: [[h(27, 9), 10_000, 10_000, 0, 0]] }]));
+    expect(page('unit=output', mute).text).toBe('有用量，但没有输出。');
   });
   it('has the whole of one project, whatever is chosen', () => {
     const d = wholeProject(tally, 'koine')!;

@@ -216,15 +216,15 @@ are in the header.
 - **By batch and by phase.** The report has of each task what it used between two times that the ledger was written, which is some
   minutes after a phase began: so all of it is 约数. What was used from the opening of a batch to its first phase is of no phase that anybody could
   name, and stands by itself, hatched, with its part of all. Above the table are the stages of all its tasks together (改正, 核对, 等你批准 and 可以合并 are
-  one), or, of a part of the time, why not: of a phase the report has no hours; beside a task are its batches and its phases. A task without them has one of three
-  reasons and no figures: the ledger was not read, its batches are not in the ledger, or none was opened yet.
+  one), or, of a part of the time, why not: of a phase the report has no hours; beside a task are its batches and its phases. A task without them has one of four
+  reasons and no figures: the ledger was not read, the first one was opened after the report read it, its batches are not in the ledger, or none was opened yet.
 - **What a task takes** is the middle one of the tasks that were done in the time and that the report has whole, and is said of 5 or more; beside
   a task, one axis has a dot for each such task of its project, from 3 on. Not whole, 从半路算起, is a task that its record says was begun before its own first session,
   in that of the project, or whose first session began before the report does. Both count in the sums, and the page says which it is.
 - **The projects' own sessions along the time** are a line for each project, all on one scale, under one of them all, by the hour or by the
-  day (`step` in the address); more than 7 days of all the time are by the day alone, and the page says so. The main session stands at the base in a darker
-  step of the project's hue, its agents on it. Where a project opened its first session for a task there is an upright line, and what is before it
-  is pale; a project without one has neither. One slider lies over all the lines and reads them at once. Each line is a few paths, one for each colour, however many
+  day (`step` in the address); more than 7 days of all the time are by the day alone, and the page says so. The main session stands at the base in a stronger
+  step of the project's hue, its agents on it. What a project used before it opened its first session for a task is pale, and by the hour an upright line stands
+  there; by the day both parts are in one column, so the time is beside the name instead. A project without such a session has neither. One slider lies over all the lines and reads them at once. Each line is a few paths, one for each colour, however many
   its columns are, and what the pointer moves is drawn over them. With one project chosen the line is that one's, and below it are its figures of all the time and its sessions.
 - **The ways here** are links, on 总览 from the row of a task and from the card of a project, on 会话与用量 from the row of a session and from 额度,
   and from the page of a task (`usageHref`, `src/data/href.ts`): to one task's figures, or to one project's. Those pages do not ask for the report.

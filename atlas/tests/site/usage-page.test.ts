@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
 import { cellsOf, daysOf, pick, tallyOf, totalsOf, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { widthOf } from '../../src/board/quota-lanes.ts';
-import { axisOf, barOf, capsOf, cellAt, dayLabels, hourLabels, middleOf, placeOf, rowOf, ticksOf, tickText, type Frame, type Label } from '../../src/board/usage-chart.ts';
+import { axisOf, barOf, capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, placeOf, rowOf, ticksOf, tickText, type Frame, type Label } from '../../src/board/usage-chart.ts';
 import {
   amountText, daysNote, dayText, factsOf, footOf, inState, kindText, leadText, missingOf, modelText, namesOf, notesOf, nothingText, projectsOf, rangesOf, readDay, rowsOf, sessionLines, shareText, sortedBy, tableNotes, tableText, taskDetail, tilesOf, tokenRows, tokensText, valueText, viewOf, weeksText, withView,
   type Row, type Standing, type View,
@@ -86,6 +86,7 @@ describe('what is said of all of it', () => {
     expect(page('unit=week&account=3').lead).toBe('账号 3 · gamma，从 12-21 起有用量，说不出占周额度多少：账号 3 · gamma 没有折合的数。');
     expect(page('unit=week').tiles[0]).toMatchObject({ value: '约 35%', note: '一个号用满一周是 100%，不含账号 3 · gamma' });
     expect(page('unit=week&account=3').tiles.map(x => x.value)).toEqual(['没有读数', '没有读数', '没有', '—']);
+    expect([page('unit=week&account=3'), page('time=2026-12-28&project=koine')].map(p => p.tiles[3].note)).toEqual(['没有读数', '没有用量']);
     const { days } = page('unit=week&account=3'), used = days.find(d => d.tasks.length > 0)!;
     expect([kindText(days, 'tasks', 'week'), kindText(days, 'leads', 'week'), readDay(tally, used, 'tasks', 'week').lines.map(l => l.value)]).toEqual(['没有读数', '没有', ['没有读数', '没有读数']]);
     const none = tallyOf({ ...sample, accounts: sample.accounts.map(a => ({ ...a, perPercent: null })) });
@@ -104,13 +105,13 @@ describe('what is said of all of it', () => {
   });
   it('says of what has no price that it was not converted', () => {
     const free = tallyOf(reportOf([session({ project: 'krepi', hours: [[2, 0, 0]], requests: [4, 0] })]));
-    expect([page('', free).lead, page('', free).tiles[0].value]).toEqual(['从 12-21 起有用量，但没有折算：用到的模型没有价。', '没有折算']);
+    expect([page('', free).lead, page('', free).tiles[0].value, page('', free).tiles[3].note]).toEqual(['从 12-21 起有用量，但没有折算：用到的模型没有价。', '没有折算', '没有折算']);
   });
   it('writes a small output with its unit, and has no kinds of an output of nothing', () => {
     const of = (main: number, project = 'krepi') => session({ project, hours: [[2, main, 0]] });
     expect(page('unit=output', tallyOf(reportOf([of(0.7)]))).lead).toBe('从 12-21 起一共 6,300 输出 token。都是项目会话。');
     const none = page('unit=output', tallyOf(reportOf([of(0), { ...of(0), task: 'krepi/0.1/F00/T00' }])));
-    expect([none.lead, none.tiles[0].value]).toEqual(['从 12-21 起一共 0 输出 token。', '0']);
+    expect([none.lead, none.tiles[0].value, none.tiles[3].note]).toEqual(['从 12-21 起一共 0 输出 token。', '0', '没有输出']);
   });
   it('explains the charts by what is in them', () => {
     const note = (search: string) => { const { v, days } = page(search); return daysNote(tally, v, days); };
@@ -295,7 +296,9 @@ describe('the columns', () => {
     const half = hourLabels({ ...f, width: 300, cells: 60 }, cells(h(24, 0), h(26, 11)), clock);
     expect(half.labels.map(l => l.text)).toEqual(['12-24', '12:00', '12-25', '12:00', '12-26']);
     const long = hourLabels({ ...f, cells: 60 }, cells(h(23, 20), h(26, 7)), clock);
-    expect([long.labels.map(l => l.text), long.lines.length]).toEqual([['12-24', '12-25'], 3]); // no room for the 4 hours of the first day and the 8 of the last
+    expect([long.labels.map(l => l.text), long.lines.length]).toEqual([['12-24', '12-25', '12-26'], 3]); // no room for the 4 hours of the first day; the 8 of the last have none either, but nothing beside them
+    // An upright line goes through a label at both its ends too, wherever it is written from.
+    for (const at of ['start', 'middle', 'end'] as const) { const wide = [20, 50, 80].map(x => crossed({ x: 50, text: '12-24', at }, x)); expect(wide, at).toEqual({ start: [false, true, true], middle: [false, true, false], end: [true, true, false] }[at]); }
   });
 });
 

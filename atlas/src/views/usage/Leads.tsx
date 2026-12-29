@@ -5,7 +5,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HOUR } from '@shared/usage/forecast';
 import { cellsIn, courseOf, hoursOf, isTask, lanesOf, type Amount, type Cell, type Entry, type Lane, type Tally } from '@shared/usage/tally';
-import { capsOf, cellAt, dayLabels, hourLabels, middleOf, pitchOf, placeOf, rowOf, type Frame, type Label } from '@/board/usage-chart';
+import { capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, pitchOf, placeOf, rowOf, type Frame, type Label } from '@/board/usage-chart';
 import { laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '@/board/usage-leads';
 import { amountText, detailTiles, EARLY, projectsOf, projectText, shareText, time, UNIT, valueText, type NameOf, type Reading, type View } from '@/board/usage-page';
 import { widthOf } from '@/board/quota-lanes';
@@ -85,15 +85,16 @@ interface ChartProps { tally: Tally; own: readonly Entry[]; cells: readonly Cell
 function Chart({ tally, own, cells, lanes, course, view: { unit, project }, by, choose }: ChartProps) {
   const [box, width] = useWidth<HTMLDivElement>(), phone = !useIsDesktop(), [cursor, setCursor] = useState<Cursor>(), [open, setOpen] = useState(false);
   // One project is its own whole.
-  const one = lanes.length === 1, early = lanes.some(l => (l.early?.total ?? 0) > 0), marks = lanes.some(l => openedAt(tally, l.project, cells));
+  const one = lanes.length === 1, early = lanes.some(l => (l.early?.total ?? 0) > 0), marks = by === 'hour' && lanes.some(l => openedAt(tally, l.project, cells)), research = own.some(e => e.session.work === 'research');
   const { all, axis, pictures, top } = useMemo(() => {
     const totals = course.map(a => a?.total ?? 0), top = Math.max(0, ...lanes.flatMap(l => l.cells.map(a => a?.total ?? 0)));
     const all = frameOf({ width, top: one ? 34 : 20, high: phone ? 120 : 150, cells: cells.length }, totals, unit), thin: Frame = { ...all, top: marks ? 14 : 4, high: phone ? 30 : 34, max: top * 1.02 || 1 };
     const { labels, lines = [] }: { labels: Label[]; lines?: number[] } = by === 'hour' ? hourLabels(all, cells, hour => time(tally.from + hour * HOUR).slice(-5)) : { labels: dayLabels(all, cells.map(c => c.day)) };
+    // By the day the pale part stands under the rest of the same column, and no line could part them: then the time is beside the name.
     const markOf = (project: string): Mark | undefined => {
-      const opened = openedAt(tally, project, cells);
+      const opened = by === 'hour' ? openedAt(tally, project, cells) : undefined;
       if (!opened) return undefined;
-      const x = placeOf(all, cells, opened.hour), text = `${by === 'hour' ? opened.at.slice(-5) : opened.at}${one ? ' 开出第一个任务会话' : ''}`;
+      const x = placeOf(all, cells, opened.hour), text = `${opened.at.slice(-5)}${one ? ' 开出第一个任务会话' : ''}`;
       return { x, label: x + 5 + widthOf(text) > width ? { x: x - 5, text, at: 'end' } : { x: x + 5, text, at: 'start' } };
     };
     const big = { ticks: scaleOf(all, unit), caps: capsOf(all, totals, unit), lines };
@@ -101,8 +102,8 @@ function Chart({ tally, own, cells, lanes, course, view: { unit, project }, by, 
       // The main session from the base line on, its agents on it; of both what was used before the first session for a task is pale.
       const values = cells.map((_, i) => { const a = l.cells[i], b = l.before[i]; return [b?.main ?? 0, less(a?.main, b?.main), b?.agents ?? 0, less(a?.agents, b?.agents)]; });
       const f = one ? all : thin, fills = (['main', 'agents'] as const).flatMap(tone => [paled(shadeOf(l.project, tone)), shadeOf(l.project, tone)]);
-      const mark = markOf(l.project), clear = (c: Label) => !mark || Math.abs(c.x - mark.x) > widthOf(c.text) / 2 + 2;
-      return { ...(one ? { ...big, caps: big.caps.filter(clear) } : { lines }), f, paths: rowOf(f, values), fills, mark };
+      const mark = markOf(l.project);
+      return { ...(one ? { ...big, caps: big.caps.filter(c => !mark || !crossed(c, mark.x)) } : { lines }), f, paths: rowOf(f, values), fills, mark };
     });
     if (!one) pictures.unshift({
       ...big, f: all, paths: rowOf(all, cells.map((_, i) => lanes.flatMap(l => [l.before[i]?.total ?? 0, less(l.cells[i]?.total, l.before[i]?.total)]))),
@@ -130,7 +131,7 @@ function Chart({ tally, own, cells, lanes, course, view: { unit, project }, by, 
           {!one && <Lined picture={pictures[0]} width={width}><Head name="合计" value={amountText(whole, unit)} note={agents ? `子代理 ${agents}` : ''} /></Lined>}
           {lanes.map((l, i) => (
             <Lined key={l.project} lane={l.project} picture={pictures[one ? 0 : i + 1]} width={width}>
-              <Head project={l.project} name={projectText(l.project)} value={amountText(l.all, unit)} note={laneText(tally, own, l)} onClick={project ? undefined : () => choose(l.project)} />
+              <Head project={l.project} name={projectText(l.project)} value={amountText(l.all, unit)} note={laneText(tally, own, l, cells, by)} onClick={project ? undefined : () => choose(l.project)} />
             </Lined>
           ))}
           {phone && !one && when}
@@ -138,9 +139,9 @@ function Chart({ tally, own, cells, lanes, course, view: { unit, project }, by, 
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[12px] text-ink-2">
         <SplitKey project={one ? lanes[0].project : undefined} />
-        {early && <span className="inline-flex items-center gap-1 text-[11px]"><i aria-hidden className="size-2 rounded-[2px]" style={{ background: paled(one ? projectColor(lanes[0].project) : MAIN) }} />画淡：还没有任务会话时</span>}
+        {early && <span className="inline-flex items-center gap-1 text-[11px]"><i aria-hidden className="size-2 rounded-[2px]" style={{ background: paled(one ? projectColor(lanes[0].project) : MAIN) }} />画淡：{by === 'hour' ? '还没有任务会话时' : '开出第一个任务会话之前的'}{research && '，立项研究不画淡'}</span>}
         {marks && <span className="inline-flex items-center gap-1.5 text-[11px]"><i aria-hidden className="h-3 w-[1.25px] bg-ink-1" />开出第一个任务会话</span>}
-        {!one && <span>主会话靠底，颜色深一级。合计按项目堆，有自己的刻度；下面各行用同一把尺{top > 0 && `，最高的一格 ${valueText(top, unit)}`}。</span>}
+        {!one && <span>主会话靠底。合计按项目堆，有自己的刻度；下面各行用同一把尺{top > 0 && `，最高的一格 ${valueText(top, unit)}`}。</span>}
       </div>
       {/* The lines may be higher than a phone: what a finger asks for stands above the bottom of the window until its own place is in sight. */}
       <div className={cn(cursor?.by === 'touch' && 'sticky bottom-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+0.5rem)] z-20 rounded-lg bg-surface shadow-pop')}><Readout cursor={cursor} read={read} hint="点图上任一处，看那时各用了多少" /></div>
