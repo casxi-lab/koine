@@ -166,9 +166,10 @@ class Machine:
                            "statusUpdatedAt": (NOON - 60) * 1000 + 7, **content})
         (self.dirs[account] / "sessions" / f"{pid}.json").write_text(text)
 
-    def job(self, *pulls, account=ONE, n=1, **content):
+    def job(self, *pulls, account=ONE, n=1, ident=None, **content):
         """The file Claude Code keeps of a session in the background, with all it has beside the pull requests."""
-        folder = self.dirs[account] / "jobs" / IDENT.format(n)[:8]
+        ident = ident or IDENT.format(n)
+        folder = self.dirs[account] / "jobs" / ident[:8]
         folder.mkdir(exist_ok=True)
         file = folder / "state.json"
         file.write_text(json.dumps({
@@ -176,7 +177,7 @@ class Machine:
             "output": {"result": f"{PRIVATE} said", "children": [PRIVATE]}, "cwd": f"/Users/tester/{PRIVATE}",
             "providerEnv": {"KEY": "t0ken"}, "bridgeOwnerAccountUuid": "ffffffff-1111-4000-8000-000000000000",
             "children": [{"id": href.rpartition("/")[2], "href": href, "kind": "pr"} for href in pulls],
-            "sessionId": IDENT.format(n), "linkScanPath": f"/Users/tester/{PRIVATE}.jsonl", **content}))
+            "sessionId": ident, "linkScanPath": f"/Users/tester/{PRIVATE}.jsonl", **content}))
         return file
 
 
@@ -532,13 +533,14 @@ class Sessions(Case):
         self.assertEqual([s["name"] for s in m.report()["sessions"] if s["account"] == ONE], ["Koine 0.4 A01/T00"])
         some = f"some sessions of {ONE}: "
         self.assertEqual(m.logs, [some + "no id, or a status that is not known"])
-        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(200)))
+        # In a terminal: those in the background would each have a file with their pull requests.
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}", kind="interactive") for n in range(200)))
         report = m.report()
         self.assertEqual({s["account"] for s in report["sessions"]}, {ONE})
         self.assertEqual([a["read"] for a in report["accounts"]], ["ok", "failed"])  # and not one without sessions
         self.assertEqual(m.logs[1:], [some + "works again", "the report: more than 200 sessions, the rest left out"])
         m.answers[TWO] = m.list()
-        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(201)))
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}", kind="interactive") for n in range(201)))
         self.assertEqual([a["read"] for a in m.report()["accounts"]], ["failed", "ok"])  # it has none
 
     def test_an_account_of_which_nothing_is_understood_has_not_been_read(self):

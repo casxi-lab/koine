@@ -12,7 +12,7 @@ import { batchPlan, currentBatch, recordMerged, type PlanStage, type Step, type 
 import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { githubOf, matchPulls, type PullLine } from './github.ts';
+import { githubOf, matchPulls, openedBy, type PullLine } from './github.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
@@ -110,6 +110,8 @@ export interface ProjectBoard {
   rows: Row[] | null;
   /** The open pull requests that belong to none of the rows. */
   rest: PullLine[];
+  /** Of these the ones that belong to no task at all, as far as is known (./github.ts, matchPulls). */
+  loose: PullLine[];
 }
 
 export interface Board {
@@ -269,11 +271,12 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
   if (!live.projection) return out;
   const tasks: Tasks = live.projection.groups.main.tasks;
   const { topic, missing } = githubOf(live);
-  const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)));
+  const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)), openedBy(live));
+  const looseOf = (project: ProjectId) => pulls.loose.get(project) ?? [];
   const prompts = promptsOn(live);
   for (const { s, ids } of rowed) {
     const rows = out.get(s.project)?.rows ?? [];
-    out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [] });
+    out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [], loose: looseOf(s.project) });
     const near = `${s.project}/${s.current ? `${s.stage}/` : ''}`;
     for (const id of ids) {
       const x = tasks[id];
@@ -291,7 +294,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
       });
     }
   }
-  for (const [project, rest] of pulls.rest) if (!out.has(project)) out.set(project, { rows: null, rest });
+  for (const [project, rest] of pulls.rest) if (!out.has(project)) out.set(project, { rows: null, rest, loose: looseOf(project) });
   // The owner's first, then those whose checks failed; the queue's order within each.
   const rank = (r: Row) => (whomNow(r).you ? 0 : r.pulls.some(l => l.ci.state === 'failed') ? 1 : 2);
   for (const { rows } of out.values()) rows?.sort((a, b) => rank(a) - rank(b));

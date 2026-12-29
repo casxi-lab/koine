@@ -71,8 +71,11 @@ export interface Progress {
   source: Source;
   /** `本批判据` of the batch in flight, else of the next one: which ones is from `source`, their states from `states`. */
   criteria: { title: string; list: BatchCriterion[]; note?: string; source: Source; states?: Source };
-  /** The task's pull requests, and why there is none; undefined for a task without a row. */
-  pulls?: { list: PullLine[]; none: string };
+  /**
+   * The task's pull requests, and why there is none; undefined for a task without a row. `loose`: where none was found, the
+   * open ones of its project that belong to no task, of which one may be its.
+   */
+  pulls?: { list: PullLine[]; none: string; loose?: PullLine[] };
   /** The shared-page notices of this batch that not everyone has answered. */
   notices: { about: string; acked: number; of: number; source: Source }[];
   /** The last events do not reach back to the batch's opening, so that a notice on none of these pull requests may be missing. */
@@ -147,6 +150,8 @@ interface Reading {
   x: TaskState | undefined;
   advance: Advance;
   row: Row | undefined;
+  /** The open pull requests of its project that belong to no task. */
+  loose: PullLine[];
   states: Record<string, CriterionLive>;
   /** The batch whose record the bundle does not have; null: none is in flight. */
   flying: number | null;
@@ -202,9 +207,10 @@ function readingOf(atlas: Atlas, live: BoardLive, projection: Projection, id: En
   if (!s || !task || !advance) return undefined;
   const x = Object.hasOwn(projection.groups.main.tasks, id) ? projection.groups.main.tasks[id] : undefined;
   const flying = x && inProgress(x) && x.batch !== null && !recordMerged(s.plan, id, x.batch) ? x.batch : null;
+  const of = board(atlas, live).projects.get(s.project);
   return {
     atlas, live, head: projection.seq, s, task, x, advance, near: `${s.project}/${s.stage}/`,
-    row: board(atlas, live).projects.get(s.project)?.rows?.find(w => w.task === id),
+    row: of?.rows?.find(w => w.task === id), loose: of?.loose ?? [],
     states: criterionStates(live, id, keysOf(task), x), flying, lag: lagOf(live, s, id, x, flying), single: isSingle(live, id, x),
   };
 }
@@ -377,7 +383,7 @@ function whomOf({ atlas, live, task, x, row, lag }: Reading): Progress['whom'] {
 }
 
 function progressOf(r: Reading): Progress {
-  const { live, s, task, x, row, lag, single } = r;
+  const { live, s, task, x, row, loose, lag, single } = r;
   // One whose record is merged is over, also while the bundle does not have the record.
   const flying = lag.own === undefined ? r.flying : null;
   const batch = currentBatch(s.plan, task.id, x?.batch);
@@ -396,7 +402,7 @@ function progressOf(r: Reading): Progress {
     state, nodes, source: x ? at(moved?.seq ?? x.seq) : lineOf(r),
     ...(none.length > 0 ? { absent: `这个任务只改文档，没有${none.map(n => `“${n.name}”`).join('、')}这${none.length > 1 ? '两' : '一'}步` } : {}),
     ...(nodes.length > 0 ? { review: reviewText(r, flying!) } : {}),
-    whom: whomOf(r), ...(row ? { pulls: { list: row.pulls, none: row.noPulls } } : {}),
+    whom: whomOf(r), ...(row ? { pulls: { list: row.pulls, none: row.noPulls, ...(row.pulls.length === 0 && loose.length > 0 ? { loose } : {}) } } : {}),
     criteria: criteriaOfBatch(r), ...noticesOf(r),
   };
 }

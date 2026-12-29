@@ -12,7 +12,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { RECENT } from '../data/live.ts';
 import { AGENTS, board, WAIT, whomNow, whomPending, YOURS, type Row, type Source } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
-import { ciOf, githubOf, matchPulls, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
+import { ciOf, githubOf, matchPulls, openedBy, pullKey, repoKey, repoName, type Ci, type PullLine, type TopicFork, type TopicPull } from './github.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive } from './steps.ts';
 
@@ -87,7 +87,8 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
   const tasks = g?.tasks ?? {};
   const r: Reading = { atlas, live, g, naming: g ? decisionsNaming(atlas, g) : new Map(), rows: rowsOf(atlas, live), prompts: promptsOn(live), records: recordTasks(live) };
   // Every task of the ledger, not only those with a row on the overview: a start record's belongs to a task that has none yet.
-  const matched = matchPulls(atlas, topic, tasks, new Set(Object.keys(tasks)));
+  const opened = openedBy(live);
+  const matched = matchPulls(atlas, topic, tasks, new Set(Object.keys(tasks)), opened);
   const lines = new Map<string, { line: PullLine; project: ProjectId; tasks: EntityId[] }>();
   for (const [project, rest] of matched.rest) for (const line of rest) lines.set(line.href, { line, project, tasks: [] });
   for (const [id, all] of matched.tasks) {
@@ -97,7 +98,7 @@ export function openPulls(atlas: Atlas, live: BoardLive): OpenPulls {
 
   const made = topic.pulls.map(p => {
     const { line, project, tasks: of } = lines.get(hrefOf(p))!;
-    const task = ownerOf(p, of);
+    const task = ownerOf(p, of, opened.get(pullKey(atlas, p)) ?? []);
     const x = task === undefined ? undefined : own(tasks, task);
     return { p, line, project, task, x };
   }).map(({ p, line, project, task, x }, _, all): Made => {
@@ -138,10 +139,15 @@ function unseenOf({ projection, recent }: BoardLive): { unseen?: string } {
   return recent.after > 0 ? { unseen: `“合并后生效”里的关闭只看最近 ${RECENT} 条事件` } : {};
 }
 
-/** The one task a pull request is shown with. Several may be matched, for a task may wait for another's: then the one its branch names, else none. */
-function ownerOf(p: TopicPull, tasks: readonly EntityId[]): EntityId | undefined {
+/**
+ * The one task a pull request is shown with. Several may be matched, for a task may wait for another's: then the one its
+ * branch names, else the one whose session opened it (`opened`: the tasks of those that did), else none.
+ */
+function ownerOf(p: TopicPull, tasks: readonly EntityId[], opened: readonly EntityId[]): EntityId | undefined {
+  if (tasks.length === 1) return tasks[0];
   const dashed = (s: string) => s.toLowerCase().replaceAll('/', '-');
-  return tasks.length === 1 ? tasks[0] : tasks.find(id => dashed(p.branch ?? '').includes(dashed(id)));
+  const own = tasks.filter(id => opened.includes(id));
+  return tasks.find(id => dashed(p.branch ?? '').includes(dashed(id))) ?? (own.length === 1 ? own[0] : undefined);
 }
 
 /** Whether the task has a batch that is not over; a stopped or a paused one is in it still, and keeps the phase it was in. */

@@ -59,7 +59,7 @@ export function LiveTask({ id, over, onJump }: { id: EntityId; over: boolean; on
           <ArrowDown className="size-4 shrink-0 text-ink-3" aria-hidden />
         </a>
       )}
-      {progress && <ProgressBlock progress={progress} note={note} />}
+      {progress && <ProgressBlock project={id.split('/')[0]} progress={progress} note={note} />}
       <NextBlock next={next} note={progress ? undefined : note} takes={takesCommands(live)} className={progress ? undefined : 'lg:col-span-2'} />
     </div>
   );
@@ -148,6 +148,18 @@ function PullItem({ pull: p }: { pull: PullLine }) {
   );
 }
 
+const LOOSE = 4;
+
+/** Where no pull request of the task was found: those of its project that belong to no task, one of which may be its; the first few, and all of them on /prs. */
+function LoosePulls({ project, pulls }: { project: string; pulls: PullLine[] }) {
+  return (
+    <div className="mt-1.5 text-[12px] leading-snug text-ink-2" data-cell="loose-pulls">
+      <p>{project} 还有 <Link to={`/prs?p=${project}`} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>{pulls.length} 个开着的 PR</Link> 没有对上任务{pulls.length > LOOSE ? `，先列 ${LOOSE} 个：` : '：'}</p>
+      <ul className="mt-1 flex flex-col gap-1.5 pointer-coarse:gap-3">{pulls.slice(0, LOOSE).map(l => <PullItem key={l.label} pull={l} />)}</ul>
+    </div>
+  );
+}
+
 const Part = ({ title, source, children }: { title: string; source?: ReactNode; children: ReactNode }) => (
   <div className="min-w-0 border-t border-line pt-2.5">
     <div className="flex items-center justify-between gap-2 text-[12px] text-ink-3"><h3>{title}</h3>{source}</div>
@@ -155,7 +167,7 @@ const Part = ({ title, source, children }: { title: string; source?: ReactNode; 
   </div>
 );
 
-function ProgressBlock({ progress: p, note }: { progress: Progress; note?: string }) {
+function ProgressBlock({ project, progress: p, note }: { project: string; progress: Progress; note?: string }) {
   return (
     <Card className="flex flex-col gap-3 px-4 py-3" data-testid="task-progress">
       <Head title="进度" note={note}><Mark of={p.source} /></Head>
@@ -190,6 +202,7 @@ function ProgressBlock({ progress: p, note }: { progress: Progress; note?: strin
           {p.pulls.list.length > 0
             ? <ul className="mt-1 flex flex-col gap-1.5 text-[13px] pointer-coarse:gap-3" data-cell="pulls">{p.pulls.list.map(l => <PullItem key={l.label} pull={l} />)}</ul>
             : <p className="mt-1 text-[13px] text-ink-2" data-cell="pulls">{p.pulls.none}</p>}
+          {p.pulls.loose && <LoosePulls project={project} pulls={p.pulls.loose} />}
         </Part>
       )}
     </Card>

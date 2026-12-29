@@ -2,10 +2,11 @@
 asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the topic
 `sessions` of the live channel (live.py).
 
-`PARTS` is all that may come: the 60 fields listed in koine's progress/data/koine-0.4/a01-t03-upload-fields.tsv. A
-report has exactly these, each of its type and within its bounds; of any other nothing is taken. One with `v` 1, from a
-collector older than that list, has exactly the 42 fields there were before it. The collector hides what a free text
-must not say, and here each one is looked at once more, apart from it.
+`PARTS` is all that may come: the 61 fields listed in koine's progress/data/koine-0.4/a05-t00-upload-fields.tsv. A
+report has exactly these, each of its type and within its bounds; of any other nothing is taken. One of an older
+collector has exactly the fields its version had: with `v` 2 the 60 there were before the pull requests of a session,
+with `v` 1 the 42 there were before a01-t03-upload-fields.tsv beside that list. The collector hides what a free text must
+not say, and here each one is looked at once more, apart from it.
 
 A session's name and a question may tell of a private repository, and an account's short name is its owner's own. So
 nothing of a report is written to the volume, and a refusal, in the answer and in the log, names the field and the rule
@@ -30,7 +31,7 @@ MAX_BODY = 256 << 10
 SILENCE = 90  # the collector reports at least every 30 seconds
 
 PROJECTS = ("krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "koine", "kyklo", "ktema")
-VERSIONS = (1, 2)  # of a report
+VERSIONS = (1, 2, 3)  # of a report
 GROUPS = ("gemini", "3p")  # of Antigravity's models: Gemini; Claude and GPT
 KINDS = ("interactive", "background")
 STATUSES = ("busy", "waiting", "idle", "none")
@@ -47,6 +48,8 @@ ENDINGS = frozenset("""com net org edu gov mil int info biz io ai app dev cc me 
 SESSION = re.compile(r"[0-9a-f]{8}")
 LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
+PULL = re.compile(rf"(?:{'|'.join(PROJECTS)})#[1-9][0-9]{{0,6}}")  # by the repository, which has its project's name
+PULLS = 40  # of one session in a report
 # In what `private` makes of a text: `koine@0a1b2c3:README.md`, `koine@main...HEAD` and `@AGENTS.md` are no addresses, the
 # last one not after a quote or a Chinese character either.
 EMAIL = re.compile(r"[\w\"'+-]@(?!(?:(?<=[\"']@)|(?<=[^\x00-\x7f]@))[\w-]+\.md(?![\w.-]))"
@@ -232,6 +235,7 @@ PARTS = {
         "waitingFor": _or_null(_one_of(WAITS)),
         "since": _or_null(_time(SECOND)),
         "link": _or_null(_like(LINK, "the App's id of a session")),
+        "pulls": _or_null(_list(_like(PULL, "a pull request of a project, as krepi#189"), PULLS)),
     },
     "heavy": {
         "slots": _whole(0, 99),
@@ -267,10 +271,13 @@ PARTS = {
         "description": _text(1000),
     },
 }
-# The two parts of a report with `v` 1 that are not as above: without the fields that koine/0.4/A01/T03 added.
+# The parts of an older report that are not as above: with `v` 2 without the field that koine/0.4/A05/T00 added, with `v` 1
+# also without those of koine/0.4/A01/T03.
+PARTS["session of v 2"] = {name: rule for name, rule in PARTS["session"].items() if name != "pulls"}
+PARTS["report of v 2"] = {**PARTS["report"], "sessions": _list("session of v 2", 200)}
 PARTS["account of v 1"] = {name: rule for name, rule in PARTS["account"].items()
                            if name not in ("short", "lastWeek", "lastAt", "hours")}
-PARTS["report of v 1"] = {name: rule for name, rule in PARTS["report"].items() if name != "antigravity"}
+PARTS["report of v 1"] = {name: rule for name, rule in PARTS["report of v 2"].items() if name != "antigravity"}
 PARTS["report of v 1"]["accounts"] = _list("account of v 1", 9)
 
 
@@ -306,8 +313,9 @@ def given(body):
 def parse(body):
     """The report that `body` is, or Refused."""
     report = given(body)
-    old = isinstance(report, dict) and type(report.get("v")) is int and report["v"] == 1
-    _object("report of v 1" if old else "report")(report, "report")
+    version = report.get("v") if isinstance(report, dict) else None
+    older = type(version) is int and version in VERSIONS[:-1]
+    _object(f"report of v {version}" if older else "report")(report, "report")
     accounts = [a["name"] for a in report["accounts"]]
     _no_two(accounts, "report.accounts", "an account")
     _no_two([a["name"] for a in report.get("antigravity", ())], "report.antigravity", "an account")

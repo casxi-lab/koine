@@ -4651,9 +4651,14 @@ by hand or read from a text, a title or a narrative cell.
 - The strip says in small print what is neither wrong nor known to be right: a source not read, a main of
   which checks were cancelled or none has run, how far back rejections are looked for. Of the events only
   those of the main group are read; what a project in shadow mode tries is not shown.
-- A pull request belongs to a task in two cases only: the task waits for it (the `on` of its wait), or its
-  branch in koine's repository carries the task's number in the fixed form and the ledger has that task. Any
-  other is listed on the project's page and on `/prs`, not guessed; so it is for a project that is not switched.
+- A pull request belongs to a task the ledger has in three cases only: the task waits for it (the `on` of its wait), its
+  branch in koine's repository carries the task's number in the fixed form, or a session whose title says the task opened it
+  (`openedBy` in `src/board/github.ts`; the Mac's collector tells it, [deploy/README.md](deploy/README.md#the-pull-requests-of-a-session)).
+  The last is what the components have, whose branches do not say a task; a session that writes a task's proofs counts, one that leads a
+  project does not. Where the three say different tasks it is with each. Any other is listed on the project's page and on `/prs`, not guessed;
+  so it is for a project that is not switched. Where the sessions are not heard of, or an older collector does not tell what they opened, the
+  first two are all there is, and 没找到对应的 PR says no more than that none was found. A task's page then names the open ones of its
+  project that belong to no task, with a link to each and to `/prs`.
 - Two things are as old as the bundle: a record merged just now counts in 批 k/N, and in whether the next
   batch can open, only once the next bundle is in. Until then the row says 等数据更新.
 - A project that is not switched has no phases: its open decisions and its tasks in progress come from the
@@ -4844,7 +4849,7 @@ state of a criterion and every step the ledger can give), `tests/site/route.test
 | What | From |
 | --- | --- |
 | number, draft or not, 检查 and each check by name | the topic `github` ([deploy/README.md](deploy/README.md#server)) |
-| the task, whose name stands for the title | its branch or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview) |
+| the task, whose name stands for the title | its branch, the session that opened it or the `on` of a wait, by the rule of [the overview](#the-board-of-the-overview); of several the one its branch names, else the one whose session opened it |
 | 审查 | the phase and the round of the batch the task is at, in the projection, where the pull request is that batch's (below); beside it what a review on GitHub says |
 | 能否合并 | GitHub: no draft, every check passed, no changes asked for; and the projection: the review of its batch is over. Conflicts are not known, and the row says so |
 | 批与预算 | the batch 审查 speaks of; what of the task's budget is used, as on the board |
