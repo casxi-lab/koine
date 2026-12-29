@@ -14,7 +14,7 @@ G03	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-
 G04	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
 G05	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
 G06	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
-G07	GUI 与真实运行时	microkernel.md:170	不承接（任务行不含）	-	KD-214
+G07	GUI 与真实运行时	microkernel.md:170	不承接（任务行不含）	-	docs/architecture/runtime-integration.md#运行时的授权与可信边界
 G08	GUI 与真实运行时	microkernel.md:170	已有	krepi@2b050c62:docs/security.md#threat-model	-
 P01	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/memory/README.md#entry-from-el0-and-return;krepi@2b050c62:docs/domains/memory/README.md#el0-controls-and-kernel-stacks;krepi@2b050c62:docs/domains/objects-capabilities/lifecycle/requirements.md#life-r03	-
 P02	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/objects-capabilities/README.md#capability-tables;krepi@2b050c62:docs/domains/objects-capabilities/README.md#generations	-
@@ -118,7 +118,7 @@ L25	证明的校验阶梯	kernel-formal-verification.md:51	不承接（2026-11-1
 L26	证明的校验阶梯	kernel-formal-verification.md:51	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:51
 L28	证明的校验阶梯	kernel-formal-verification.md:51	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:51
 L29	证明的校验阶梯	kernel-formal-verification.md:51	不承接（2026-11-19 认可）	-	plans/krepi.md#证明的校验阶梯
-L32	证明的校验阶梯	kernel-formal-verification.md:53	不承接（krepi-656 认可，甲）	-	plans/krepi.md#证明的校验阶梯
+L32	证明的校验阶梯	kernel-formal-verification.md:53	不承接（krepi-656 认可，甲）	-	plans/krepi.md#门的运行与成本
 O01	实际代码的推进顺序	kernel-formal-verification.md:55-74	不承接（2026-11-19 认可）	-	plans/krepi-0.1.md#功能与证明的对应
 C03	组合规范中的关键约束	kernel-formal-verification.md:107	写入	krepi@2b050c62:docs/formal-verification.md#specifications	-
 C05	组合规范中的关键约束	kernel-formal-verification.md:108	写入	krepi@2b050c62:docs/formal-verification.md#specifications	-
@@ -143,7 +143,7 @@ B12	构建与变更纪律	kernel-formal-verification.md:132	写入	krepi@2b050c6
 B17	构建与变更纪律	kernel-formal-verification.md:134	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
 B21	构建与变更纪律	kernel-formal-verification.md:136	不承接（2026-11-19 认可）	-	plans/krepi.md#护栏
 B24	构建与变更纪律	kernel-formal-verification.md:136	写入	krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission	-
-B29	构建与变更纪律	kernel-formal-verification.md:137	不承接（krepi-656 认可，甲）	-	plans/krepi.md#证明的校验阶梯
+B29	构建与变更纪律	kernel-formal-verification.md:137	不承接（krepi-656 认可，甲）	-	plans/krepi.md#门的运行与成本
 B31	构建与变更纪律	kernel-formal-verification.md:137	写入	krepi@2b050c62:docs/conventions/testing.md#evidence-and-receipts	-
 B33	构建与变更纪律	kernel-formal-verification.md:138	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
 B35	构建与变更纪律	kernel-formal-verification.md:138	写入	krepi@2b050c62:docs/conventions/testing.md#board-runs	-
@@ -152,7 +152,7 @@ KFV-02	编号对照	同源验证输入	承接	krepi@2b050c62:docs/formal-verific
 KFV-03	编号对照	证明检查	承接	krepi@2b050c62:docs/formal-verification.md#base-round;krepi@2b050c62:docs/formal-verification.md#comparator;krepi@2b050c62:docs/formal-verification.md#mutants;krepi@2b050c62:docs/formal-verification.md#results;krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
 KFV-04	编号对照	组合闭包	承接	krepi@2b050c62:docs/formal-verification.md#composition-conditions;krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission	-
 KFV-05	编号对照	并发与架构	承接	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs;krepi@2b050c62:docs/conventions/smp.md#s2-synchronization-and-memory-order;krepi@2b050c62:docs/conventions/smp.md#s3-reclamation-after-acknowledgement	-
-KFV-06	编号对照	制品与声明	承接	krepi@2b050c62:docs/formal-verification.md#release-declaration;krepi@2b050c62:docs/formal-verification.md#current-and-fresh-records;krepi@2b050c62:docs/formal-verification.md#extraction;krepi@2b050c62:docs/formal-verification.md#trusted-boundary	-
+KFV-06	编号对照	制品与声明	承接	krepi@2b050c62:docs/formal-verification.md#release-declaration;krepi@2b050c62:docs/formal-verification.md#current-and-fresh-records;krepi@2b050c62:docs/formal-verification.md#extraction;krepi@2b050c62:docs/formal-verification.md#trusted-boundary;krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
 MK-01	编号对照	域与资源	承接	krepi@2b050c62:docs/conventions/testing.md#domains-and-resources;krepi@2b050c62:docs/domains/objects-capabilities/README.md;krepi@2b050c62:docs/domains/memory/README.md	-
 MK-02	编号对照	IPC 与等待	承接	krepi@2b050c62:docs/conventions/testing.md#ipc-and-waits;krepi@2b050c62:docs/domains/ipc-waits/README.md	-
 MK-03	编号对照	调度与恢复	承接	krepi@2b050c62:docs/conventions/testing.md#scheduling-and-recovery;krepi@2b050c62:docs/domains/scheduling/README.md;krepi@2b050c62:docs/domains/runtime-sdk/README.md#tls;krepi@2b050c62:docs/domains/runtime-sdk/README.md#the-floating-point-environment;krepi@2b050c62:docs/domains/boot-platform/README.md#saved-user-context	-
