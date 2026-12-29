@@ -1,0 +1,19 @@
+row	batch	commit	class	paths	reading	estimate	cap	criterion	content
+RN01	1	1	生产代码（loader）	kernel/src/loader.rs、kernel/src/loader/ 的非测试文件	插入行	430	540	D4、D5	三步、值类型、错误与常量；提交 1
+RN02	1	2	生产代码（配置与接线）	两块板的容量记录与接线、kernel/src/lib.rs、kernel/src/creation.rs 中 `RootBoot` 与 `boot_root` 的读法	插入行	330	410	D4	记录 92 字节、`Limits` 步、`KernelRoot.limits`；提交 2
+RN03	1	3	生产代码（spawn_segment）	kernel/src/creation/segments.rs、kernel/src/creation.rs	插入行	190	240	D4	暂存记录加计划，`CreationError::Loader`；提交 3
+RN04	1	1–3	测试	loader、creation、两块板、kernel/src/tests.rs 的测试与向量	插入行	1500	1880	D4、D5	随各提交；向量的期望值从文件读
+RN05	1	1–4	文档	DPC、CREC、OBC、docs/porting/loader.md、docs/features/、表 RT 批 1 的行	插入行	600	750	D4–D6	功能文档 `partial` 与移植记录在提交 4
+RN06	1	1–3	守卫与登记	kernel/compile-fail/、verification/open.json	插入行	100	130	D5、D6	编译失败用例 1 个；`open.json` 由契约生成
+RN07	2	1	资格用例	verification/qualification/（src/lib.rs、cases.json）、xtask/src/krepi/cases.rs 的冻结名单、docs/porting/verification-qualification.md	插入行	450	560	D5	名单与移植文档只为列出可改的文件，文档的行数计入本批文档一行；提交 1，骨架先试
+RN08	2	2	生产代码（核心）	kernel/src/dispatch.rs、kernel/src/dispatch/{call,status}.rs	插入行	420	530	D1、D3	`syscall`、`Call`、错误到状态；提交 2
+RN09	2	3	生产代码（清单与 abi）	kernel/abi/inventory.toml、kernel/abi/src/、user/Cargo.lock	插入行	250	310	D1、D2	提交 3
+RN10	2	4	生产代码（xtask）	xtask/src/abi.rs、xtask/src/check.rs、xtask/src/check/lanes.rs	插入行	330	410	D2	步骤 abi 与冻结名单；提交 4
+RN11	2	2–4	测试	dispatch 与 xtask 的测试	插入行	1250	1570	D1–D3	随各提交
+RN12	2	2–5	文档	DPC、ARCH、testing.md、表 RT 批 2 的行	插入行	450	570	D1、D2	提交 5
+RN13	3	1	生产代码（核心）	kernel/src/dispatch/{entry,return,operations}.rs、kernel/src/scheduler.rs 的两个只读函数、kernel/src/creation.rs 的可见性	插入行	950	1190	D3、D4、D6	`entry`、`compose_return`、`start`、到期循环；提交 1
+RN14	3	2	板	kernel/boards/qemu-virt/src/transition.rs、src/root.rs	插入行	400	500	D4、D6	执行转换、开始调度；提交 2
+RN15	3	3	镜像、harness 与工具	examples/dispatch.rs、examples/root-boot.rs、examples/el0/、user/harness/、suites.toml、tools/src/qemu_boot.rs	插入行	450	560	D3、D4	新镜像与新程序；提交 3
+RN16	3	1–3	测试	dispatch、板与 tools 的测试	插入行	1600	2000	D3–D6	随各提交
+RN17	3	1–4	文档	DPC、ASC、boot 与 scheduler 契约、docs/features/、表 RT 批 3 的行	插入行	780	870	D4、D6	功能文档 `implemented`；提交 4
+RN18	3	1–3	登记	verification/open.json 与资格用例的余量	插入行	150	180	D6	由契约生成
