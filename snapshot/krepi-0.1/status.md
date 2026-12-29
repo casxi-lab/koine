@@ -594,6 +594,7 @@
 | KD-577 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （中）以后的操作有几组错误同一个状态、处理却不同：`create_*` 的 `OVERFLOW`（配额，或槽的代次用尽）；`spawn_commit` 的 `NO_CAPACITY`（池满，或派生太深）与 `OVERFLOW`（配额，或类别高于创建者）；`receive`、`wait_set_add` 的 `INVALID_STATE`。另有一组：同一次收回，已在等的调用得 `REVOKED`，稍后才发出的得 `INVALID_STATE` | 各任务开工时照分派契约 “Errors with one status” 一条逐组写清程序怎样分。`RevocationPending` 要不要改给 `REVOKED`，在 `krepi/0.1/F04/T05` 开工时由项目会话问负责人；题面要写明来源不会恢复，空出来的只是那一格 | `krepi/0.1/F04/T02`、`krepi/0.1/F04/T05` |
 | KD-578 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （低）七个操作在 `docs/features/kernel/dispatch.md` 的 `operations` 里全列，其中六个又列在各组件的功能文档：`capabilities.md` 列 `copy`、`derive`、`close`、`revoke`，`scheduling.md` 列 `yield`，`waits.md` 列 `sleep`。文档约定说这一栏写本功能定义的操作（`docs/conventions/documentation.md:67`），一个操作有两个出处（`krepi@14c6f38c`） | 定下一个操作归哪一份功能文档，改掉另一份，并让文档检查拒绝重复 | `krepi/0.1/F04/T05` |
 | KD-579 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （中）`dispatch::entry` 的写法与可证明子集的规则不合。规则说组合入口只把内核根的各部分在一次调用里借给一个装着函数体的函数，它下面的函数不收内核根（`docs/conventions/provable-subset.md:694–700`）；`entry` 把整个 `&mut KernelRoot` 先后交给 `creation::spawn_segment` 与 `compose_return`，另外还分次借出各部分（`krepi@14c6f38c:kernel/src/dispatch/entry.rs`）。`entry` 现在不是提取的根，不影响已登记的目标 | 0.2 规划证明组合入口时带上：登记目标之前先试提取，照结果改 `entry` 的写法或改这条规则 | — |
+| KD-580 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 3 审查 | （中）一次转移在屏蔽中断下结算全部已到期的等待，循环上界是线程数 256，每个等待一个写集；最坏时间没有量过，契约也没有写上界的时间。现在经核心派发的镜像只有一个线程，走不到（`krepi@14c6f38c:kernel/src/dispatch/entry.rs`，`settle_expired`） | 有多线程的测试镜像之后，量许多等待同时到期时的最坏时间；太长就给一次转移的结算数定上限，剩下的留给下一次 | `krepi/0.1/F04/T05` |
 
 ### 已处置
 
