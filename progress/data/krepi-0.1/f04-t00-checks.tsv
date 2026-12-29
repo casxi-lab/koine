@@ -51,7 +51,7 @@ RC49	D5	ABI 的冻结向量	kernel/src/dispatch 的主机测试	PR 的 CI（`car
 RC50	D5	源文件的归属	DPC 的 paths 块	PR 的 CI（`cargo xtask check`）	批 1 写 loader 两处，批 2 加 dispatch 两处；步骤 manifests 通过	DPC:236–241	1
 RC51	D6	核心入口的登记	DPC、CREC 与 scheduler 契约的 Open obligations	PR 的 CI（`cargo xtask check`）	`entry`、`compose_return`、`start`、`spawn_segment`、`running`、`timer` 各一行，写承接者与阶段；`resume` 保留 (planned)	DPC:1339–1373	3
 RC52	D6	板的 unsafe 站点	kernel/boards/qemu-virt/src/transition.rs	PR 的 CI（`cargo xtask check`）	每个站点一行，写是否读写已验证状态，照 `root.rs` 五行的写法	ASC:1257–1261	3
-RC53	D6	进入、返回与等待的规则	表 RT 与主机、QEMU 测试	PR 的 CI（`cargo xtask check`）	截止在 `irq::handle` 之后设；返回前再看一次挂起的中断；闭包不带出借用；停机先写 `CASXI_DISPATCH_HALT`。每条配 1 个测试，名字写在 transition.rs 对应函数或站点的 OPEN 行的 Test 一格；闭包一条由类型签名保证，以 1 个 `compile_fail` 文档测试代替	DPC:500–550、:702–757	3
+RC53	D6	进入、返回与等待的规则	表 RT 与主机、QEMU 测试	PR 的 CI（`cargo xtask check`）	截止在 `irq::handle` 之后设；返回前再看一次挂起的中断；闭包不带出借用；停机先写 `CASXI_DISPATCH_HALT`。其余三条各配 1 个测试，名字写在 transition.rs 对应函数或站点的 OPEN 行的 Test 一格；闭包一条由 `krepi_arch::percpu::enter_masked` 的签名保证（返回值带不出借用），由批 3 的审查者核，不算测试	DPC:500–550、:702–757	3
 RC54	D6	open.json	verification/open.json	PR 的 CI（`cargo xtask check`）	由契约重新生成，`cargo xtask formal check` 通过	共用判据 OP	3
 RC55	D6	没有调用者的标注	kernel/src	PR 的 CI（`cargo xtask check`）	批 3 之后，本任务加的 `#[allow(dead_code)]` 与由此变成有调用者的旧标注都去掉；其余保留，写明由谁用	capabilities.rs:686–687	3
 RC56	D6	功能文档	docs/features/kernel/dispatch.md	PR 的 CI（`cargo xtask check`）	ID `krepi.kernel.dispatch`；批 1 为 `partial`，批 3 为 `implemented`；至少 1 例被拒的示例测试；装载复验并入	共用判据 FD	3
