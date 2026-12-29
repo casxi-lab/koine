@@ -432,7 +432,7 @@ class OlderImage(Served):
 
 class OlderCollector(Taken):
     def test_its_reports_of_the_sessions_are_taken_as_before(self):
-        for version in (1, 2):
+        for version in (1, 2, 3):
             with self.subTest(version):
                 body = (SAMPLES / f"report-v{version}.json").read_bytes()
                 self.assertEqual(self.s.put(body, path=S.PATH), (200, {"ok": True}))

@@ -7,6 +7,7 @@
 
 import type { Page } from '@playwright/test';
 import type { Core } from '../shared/model.ts';
+import { session, topic as sessions } from '../tests/fixtures/sessions/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark, openWith, type Served } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -162,6 +163,20 @@ test('each open pull request with its checks, its review and what its merge does
   await (await channel.asked(after(HEAD + 1, 2))).abort('connectionreset');
   await expect(section(page).locator('[data-cell="note"]')).toHaveText(/^已中断，照 .*\d\d:\d\d 的数据$/);
   await expect(row(page, 'koine#1844')).toHaveAttribute('data-you', '1');
+});
+
+test('DD-608: one of another repository has the task whose session opened it, and with an older collector its branch as before', async ({ page, isMobile }) => {
+  const by = (pulls?: string[]) => ({ ...sessions, questions: [], sessions: [session('Krepi 0.1 F00/T02 证明', pulls ? { pulls } : {})] });
+  const channel = await follow(page, '', { topics: { github: topic, sessions: by() } });
+  await expect(cell(page, 'krepi#14', 'title')).toHaveText('work/ci-shards');
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(2), topics: { sessions: by(['krepi#14']) }, events: [] } });
+  await expect(cell(page, 'krepi#14', 'title').getByRole('link', { name: '公开仓库的 CI 分片' })).toHaveAttribute('href', `/e/${K}`);
+  await expect(cell(page, 'krepi#14', 'whose')).toHaveText('krepiF00/T02');
+  // The record of the batch is open beside it: this is not the code whose review the ledger has.
+  await expect(cell(page, 'krepi#14', 'review')).toContainText('第 2 批的 PR 是另一个，台账里没有它的审查');
+  await expect(cell(page, 'krepi#14', 'merge')).toContainText('CI 读不到');
+  await expect(cell(page, 'krepi#14', 'effects')).toHaveText(isMobile ? [] : ['']);
+  await noSidewaysScroll(page);
 });
 
 test('the filters by repository and project hold for the open ones too, the others do not', async ({ page }) => {

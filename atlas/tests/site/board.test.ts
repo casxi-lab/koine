@@ -8,10 +8,12 @@ import { validateEvent } from '../../shared/ledger/validate.ts';
 import { ASK_KINDS, askGroup, board, type Ask, type Row } from '../../src/board/board.ts';
 import { checksText, ciOf, linesText, passedOf, SQUARES, squaresOf, type Checks } from '../../src/board/github.ts';
 import { liveAtlas } from '../../src/board/live-atlas.ts';
+import type { SessionReading, SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 import { confirm, core, event, github, live, MAIN, open, phase, spec, started, stored, drafts, timeAt } from '../fixtures/board/sample.ts';
+import { session, topic } from '../fixtures/sessions/sample.ts';
 
 const atlas = buildAtlas(core);
 const K = 'krepi/0.1/F00', A = 'koine/0.4/A00', B = 'koine/0.4/A01';
@@ -289,6 +291,58 @@ describe('a row', () => {
     expect(ciOf({ ...none, total: 9 }, false).state).toBe('unknown');
     expect(ciOf(none, true)).toEqual({ state: 'unknown', text: '检查还没开始' });
     expect(ciOf({ ...none, total: 3, cancelled: 1 }, true)).toEqual({ state: 'unknown', text: 'CI 没跑完：取消了 1 项' });
+  });
+});
+
+describe('the pull requests that the sessions opened (DD-608)', () => {
+  /** krepi#189: of another repository than koine, its branch does not say the task, and no wait names it. */
+  const component = { repo: 'casxi-lab/krepi', number: 189, state: 'open' as const, branch: 'feat/system-call-table', checks: { total: 0, running: 0, failed: [], failures: 0, cancelled: 0 } };
+  const with189 = { ...github, pulls: [...github.pulls, component] };
+  const read = (sessions?: SessionsTopic, more: EventDraft[] = []) => live({ topics: { github: with189, ...(sessions ? { sessions } : {}) } }, more);
+  const opened = (...sessions: SessionReading[]): SessionsTopic => ({ ...topic, sessions });
+  const labels = (l: BoardLive, id: string) => row(l, id).pulls.map(p => p.label);
+  const rest = (l: BoardLive, project: string) => board(atlas, l).projects.get(project)!.rest.map(p => p.label);
+
+  it('are those of the task the session\'s title says, and of no other row', () => {
+    const before = read(), l = read(opened(session('Krepi 0.1 F00/T02', { pulls: ['krepi#189'] })));
+    expect([labels(before, `${K}/T02`), rest(before, 'krepi')]).toEqual([[], ['koine#1847', 'krepi#12', 'krepi#189']]);
+    expect([labels(l, `${K}/T02`), rest(l, 'krepi')]).toEqual([['krepi#189'], ['koine#1847', 'krepi#12']]);
+    expect(row(l, `${K}/T02`).pulls[0]).toMatchObject({ href: 'https://github.com/casxi-lab/krepi/pull/189', ci: { text: 'CI 读不到' } });
+    // Whatever words follow the number: the session that writes the proofs of a task works on it.
+    expect(labels(read(opened(session('krepi 0.1 f00/t02 证明', { pulls: ['krepi#189'] }))), `${K}/T02`)).toEqual(['krepi#189']);
+    // What the Mac said last holds while it is silent: who opened a pull request does not change.
+    expect(labels(read({ ...topic, state: 'silent', last: '2026-12-24T11:00:00Z', sessions: [session('Krepi 0.1 F00/T02', { pulls: ['krepi#189'] })] }), `${K}/T02`)).toEqual(['krepi#189']);
+  });
+
+  it('are there once, whichever of the three say so', () => {
+    const l = read(opened(
+      session('Koine 0.4 A01/T02', { pulls: ['koine#1842'] }), // its wait names it
+      session('Koine 0.4 A01/T01', { pulls: ['koine#1843', 'koine#1843'] }), // its branch does
+      session('Krepi 0.1 F00/T02', { pulls: ['krepi#189'] }), session('Krepi 0.1 F00/T02 证明', { pulls: ['krepi#189'] }),
+    ));
+    expect([`${B}/T02`, `${B}/T01`, `${K}/T02`].map(id => labels(l, id))).toEqual([['koine#1842'], ['koine#1843'], ['krepi#189']]);
+  });
+
+  it('are with each task where the three say different ones', () => {
+    const l = read(opened(session('Krepi 0.1 F00/T02', { pulls: ['koine#1842', 'koine#1843', 'krepi#189'] }), session('Krepi 0.1 F00/T04', { pulls: ['krepi#189'] })));
+    expect(labels(l, `${K}/T02`)).toEqual(['koine#1842', 'koine#1843', 'krepi#189']);
+    expect([`${B}/T02`, `${B}/T01`, `${K}/T04`].map(id => labels(l, id))).toEqual([['koine#1842'], ['koine#1843'], ['koine#1844', 'krepi#189']]);
+  });
+
+  it('are left where they were when the title says no task in hand, or nothing is known', () => {
+    const said = (l: BoardLive) => [...board(atlas, l).projects.values()];
+    const before = said(read()), pulls = ['krepi#189'];
+    for (const name of ['Krepi 0.1', 'Krepi 0.1 证明', 'repository-90', 'Krepi 0.1 F09/T09', 'Ktema 0.1 F00/T02']) {
+      expect(said(read(opened(session(name, { pulls })))), name).toEqual(before);
+    }
+    // One of a task that is closed by now has no row to stand in.
+    expect(rest(read(opened(session('Krepi 0.1 F00/T00', { pulls }))), 'krepi')).toEqual(['koine#1847', 'krepi#12', 'krepi#189']);
+    // One that is not open any more, or is of no repository the site hears of.
+    expect(said(read(opened(session('Krepi 0.1 F00/T02', { pulls: ['krepi#188', 'kyto#189', 'koine#189'] }))))).toEqual(before);
+    // Not known (null), from a collector that does not tell of them, with nothing heard from one, and from no such server.
+    expect(said(read(opened(session('Krepi 0.1 F00/T02', { pulls: null }))))).toEqual(before);
+    expect(said(read(opened(session('Krepi 0.1 F00/T02'))))).toEqual(before);
+    expect(said(read({ state: 'unknown' }))).toEqual(before);
   });
 });
 

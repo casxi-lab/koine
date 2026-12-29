@@ -1,7 +1,7 @@
-"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5 and koine/0.4/A01/T03 D5, the server's side):
-exactly the 60 fields and nothing else, or of an older collector exactly the 42 there were, each value within its bounds,
-no value of a refused report in the answer or in the log, and what the pages are told and when. All data is invented.
-Nothing sleeps: the clocks stand still until a case moves them."""
+"""PUT /api/sessions and the topic `sessions` (koine/0.4/A03/T00 D5, koine/0.4/A01/T03 D5 and koine/0.4/A05/T00, DD-608; the
+server's side): exactly the 61 fields and nothing else, or of an older collector exactly the 60 or the 42 there were, each
+value within its bounds, no value of a refused report in the answer or in the log, and what the pages are told and when. All
+data is invented. Nothing sleeps: the clocks stand still until a case moves them."""
 
 import copy
 import json
@@ -18,8 +18,8 @@ from atlas_server.bundle import Refused
 from .helpers import COMMIT, ROOT, TOKEN
 from .test_server import USER, Servers
 
-# The frozen list (koine's progress/data/koine-0.4/a01-t03-upload-fields.tsv), written out once more: a field added on
-# one side only fails here or in test_sessions_collector.py. First those there were before it, which a report with `v` 1 has.
+# The frozen list (koine's progress/data/koine-0.4/a05-t00-upload-fields.tsv), written out once more: a field added on
+# one side only fails here or in test_sessions_collector.py. First those of a report with `v` 1, then those of one with 2.
 FIELDS_1 = {
     ("report", "v"), ("report", "at"), ("report", "accounts"), ("report", "sessions"), ("report", "heavy"),
     ("report", "questions"),
@@ -34,7 +34,7 @@ FIELDS_1 = {
     ("question.item", "question"), ("question.item", "multi"), ("question.item", "options"),
     ("question.option", "label"), ("question.option", "description"),
 }
-FIELDS = FIELDS_1 | {
+FIELDS_2 = FIELDS_1 | {
     ("account", "short"), ("account", "lastWeek"), ("account", "lastAt"), ("account", "hours"),
     ("report", "antigravity"),
     ("antigravity", "name"), ("antigravity", "short"), ("antigravity", "at"), ("antigravity", "why"),
@@ -43,7 +43,8 @@ FIELDS = FIELDS_1 | {
     ("antigravity.group", "five"), ("antigravity.group", "fiveResets"), ("antigravity.group", "lastWeek"),
     ("antigravity.group", "hours"),
 }
-SAMPLES = ROOT / "tests" / "fixtures" / "sessions"  # two reports of the program itself, on an invented Mac
+FIELDS = FIELDS_2 | {("session", "pulls")}
+SAMPLES = ROOT / "tests" / "fixtures" / "sessions"  # reports of the program itself, on an invented Mac
 AT = "2026-12-24T21:00:00Z"
 QUESTION = {"session": "0a1b2c3d", "at": AT, "items": [
     {"question": "先做哪一个？\n两个都可以。", "multi": False,
@@ -52,7 +53,7 @@ HOURS = [None, 98.6, 0, *(n / 2 for n in range(40, 86))]
 GROUP = {"id": "gemini", "week": 9.4, "resets": "2026-12-27T09:00Z", "five": 5.1, "fiveResets": "2026-12-25T01:00Z",
          "lastWeek": None, "hours": HOURS}
 REPORT = {
-    "v": 2, "at": AT,
+    "v": 3, "at": AT,
     "accounts": [
         {"name": "账号 1", "short": "alpha", "read": "ok", "week": 42.5, "resets": "2026-12-27T09:00Z", "usageAt": AT,
          "usageWhy": None, "lastWeek": None, "lastAt": None, "hours": HOURS},
@@ -60,7 +61,8 @@ REPORT = {
          "usageWhy": "expired", "lastWeek": 68.1, "lastAt": AT, "hours": None}],
     "sessions": [
         {"id": "0a1b2c3d", "account": "账号 1", "name": "Koine 0.4 A03/T00", "kind": "background", "status": "waiting",
-         "state": "blocked", "waitingFor": "input", "since": AT, "link": "session_01AbCdEf"}],
+         "state": "blocked", "waitingFor": "input", "since": AT, "link": "session_01AbCdEf",
+         "pulls": ["koine#2148", "krepi#189"]}],
     "heavy": {"slots": 3, "short": 1, "held": [{"slot": "2", "project": "kalyx", "since": AT}],
               "queue": [{"project": None, "need": 2, "short": True, "since": AT}], "pressure": 2, "swapMiB": 4949},
     "questions": [QUESTION],
@@ -69,8 +71,10 @@ REPORT = {
          "groups": [GROUP, {**GROUP, "id": "3p", "week": 0, "resets": None, "five": 0, "fiveResets": None}]},
         {"name": "Antigravity 2", "short": None, "at": None, "why": "signed-out", "lastAt": AT, "groups": [
             {"id": "3p", "week": None, "resets": None, "five": None, "fiveResets": None, "lastWeek": 51, "hours": None}]}]}
-# The same of a collector that knows nothing of the 18.
-REPORT_1 = {**{key: value for key, value in REPORT.items() if key != "antigravity"}, "v": 1, "accounts": [
+# The same of a collector that knows nothing of the pull requests, and of one that knows nothing of the 18 either.
+REPORT_2 = {**REPORT, "v": 2, "sessions": [
+    {key: value for key, value in session.items() if key != "pulls"} for session in REPORT["sessions"]]}
+REPORT_1 = {**{key: value for key, value in REPORT_2.items() if key != "antigravity"}, "v": 1, "accounts": [
     {key: value for key, value in account.items() if ("account", key) in FIELDS_1} for account in REPORT["accounts"]]}
 # Where REPORT has an object of each part.
 PLACES = {
@@ -119,7 +123,7 @@ SHORTS = (f"{SECRET}@example.org", f"{SECRET}-example-org", f"{SECRET}_example_n
           "me", f"{SECRET}.x", f"{SECRET}@x", f"{SECRET}{'x' * 13}", "", f"-{SECRET}", f"{SECRET} ", f"{SECRET}/x",
           f"{SECRET}\n", f"{SECRET}é", f"{SECRET}２", f"账号 {SECRET}", 7, [SECRET])
 WRONG = {
-    ("report", "v"): (0, 3, "2", True, 2.0, None),
+    ("report", "v"): (0, 4, "3", True, 3.0, None),
     ("report", "at"): TIMES,
     ("report", "accounts"): ({}, None, [REPORT["accounts"][0]] * 10, ["账号 1"]),
     ("report", "sessions"): ({}, None, sessions(201), [[]]),
@@ -158,6 +162,10 @@ WRONG = {
     ("session", "waitingFor"): ("permission prompt", 1),
     ("session", "since"): TIMES[1:],
     ("session", "link"): ("https://example.org/session_1", "session_", "session_" + "a" * 57, "session_a/b", 7),
+    ("session", "pulls"): ("krepi#189", {}, 7, False, ["krepi#189"] * 41, *([odd] for odd in (
+        7, None, ["krepi#189"], {"id": "189"}, "", "krepi", "krepi#", "#189", "189", "krepi#0", "krepi#0189", "krepi#-1",
+        "krepi#1.5", "krepi#12345678", "krepi#１８９", "krepi#189\n", " krepi#189", "Krepi#189", "krepi/189",
+        "casxi-lab/krepi#189", "https://github.com/casxi-lab/krepi/pull/189", f"{SECRET}#189", f"krepi#189 {SECRET}"))),
     ("heavy", "slots"): (-1, 100, 3.0, "3", None, True),
     ("heavy", "short"): (-1, 100, None, False),
     ("heavy", "held"): ({}, None, REPORT["heavy"]["held"] * 100),
@@ -216,9 +224,10 @@ class Form(unittest.TestCase):
         self.assertNotIn(SECRET, str(caught.exception))
         return str(caught.exception)
 
-    def test_the_60_fields_and_no_other(self):
-        self.assertEqual((len(FIELDS), len(FIELDS_1)), (60, 42))
-        older = {f"{part} of v 1": {f for p, f in FIELDS_1 if p == part} for part in ("report", "account")}
+    def test_the_61_fields_and_no_other(self):
+        self.assertEqual((len(FIELDS), len(FIELDS_2), len(FIELDS_1)), (61, 60, 42))
+        older = {f"{part} of v {v}": {f for p, f in fields if p == part} for v, fields, parts in (
+            (1, FIELDS_1, ("report", "account")), (2, FIELDS_2, ("report", "session"))) for part in parts}
         self.assertEqual({part: set(fields) for part, fields in S.PARTS.items()}, older | {
             part: {f for p, f in FIELDS if p == part} for part in PLACES})
 
@@ -235,12 +244,27 @@ class Form(unittest.TestCase):
                     self.assertEqual(self.refusal(changed(part, field, value, REPORT_1)),
                                      f"{path_of(part)} has a key that is not in the list of fields")
         self.assertEqual(self.refusal({**REPORT_1, "v": 2}), "report lacks antigravity")
-        self.assertEqual(self.refusal({**REPORT, "v": 1}), "report has a key that is not in the list of fields")
+        self.assertEqual(self.refusal({**REPORT_2, "v": 1}), "report has a key that is not in the list of fields")
+
+    def test_a_report_of_the_collector_before_this_one_has_the_60_and_no_other(self):
+        self.assertEqual(S.parse(encoded(REPORT_2)), REPORT_2)
+        for part, field in sorted(FIELDS_2):
+            with self.subTest(part=part, without=field):
+                self.assertEqual(self.refusal(changed(part, field, LEFT_OUT, REPORT_2)),
+                                 f"{path_of(part)} lacks {field}")
+        # Neither of the older two may have the new one, and the new one is not complete without it.
+        more = "report.sessions[0] has a key that is not in the list of fields"
+        for version, report in ((1, REPORT_1), (2, REPORT_2)):
+            for value in (None, [], ["krepi#189"]):
+                self.assertEqual(self.refusal(changed("session", "pulls", value, report)), more, version)
+        self.assertEqual(self.refusal({**REPORT, "v": 2}), more)
+        self.assertEqual(self.refusal({**REPORT_2, "v": 3}), "report.sessions[0] lacks pulls")
 
     def test_the_reports_of_the_program_itself(self):
-        """`report-v1.json` is what the collector printed (`--once`) before koine/0.4/A01/T03, at koine@87c902ee8, and
-        `report-v2.json` what it prints since, both on the same invented Mac. The pages are tried on the same two."""
-        for version in (1, 2):
+        """`report-v1.json` is what the collector printed (`--once`) before koine/0.4/A01/T03, at koine@87c902ee8,
+        `report-v2.json` what it printed from then on, at koine@bf1b8f099, and `report-v3.json` that one with what a
+        session has more since DD-608, all of the same invented Mac. The pages are tried on the same three."""
+        for version in (1, 2, 3):
             with self.subTest(version):
                 body = (SAMPLES / f"report-v{version}.json").read_bytes()
                 self.assertEqual(S.parse(body)["v"], version)
@@ -256,6 +280,8 @@ class Form(unittest.TestCase):
                     None, "a", "7", "north-2", "x" * 20, "a b_c-d", "org-1", "example")),
                 ("session", "state", None), ("session", "waitingFor", None), ("session", "since", None),
                 ("session", "link", None),
+                *(("session", "pulls", pulls) for pulls in (
+                    None, [], ["krepi#1"], ["krepi#9999999"] * 40, [f"{project}#1" for project in S.PROJECTS])),
                 ("heavy", "pressure", None), ("heavy", "swapMiB", None), ("heavy", "held", []), ("heavy", "queue", []),
                 ("heavy.held", "slot", "s1"), ("question.item", "options", []),
                 *(("question.item", "question", text) for text in PLAIN)):
@@ -306,7 +332,7 @@ class Form(unittest.TestCase):
     def test_a_body_that_is_not_json_or_has_a_key_twice(self):
         whole = encoded(REPORT)
         for body in (b"", b"null"[:3], whole[:-1], whole.replace(b"42.5", b"NaN"), whole.replace(b"42.5", b"Infinity"),
-                     whole.replace(b'"v": 2', b'"v": 2, "v": 2'), json.dumps(REPORT).encode("utf-16"),
+                     whole.replace(b'"v": 3', b'"v": 3, "v": 3'), json.dumps(REPORT).encode("utf-16"),
                      b"[" * 100_000, b'{"' + SECRET.encode()):
             with self.subTest(body[:20]):
                 self.assertEqual(self.refusal(body), "the body is not JSON in UTF-8 with each key once")
@@ -381,10 +407,11 @@ class Topic(Served):
         self.assertEqual(self.topic(), {"state": "ok", **self.PARTS})
 
     def test_what_an_older_collector_does_not_say_is_not_there(self):
-        self.assertEqual(self.put(REPORT_1)[0], 200)
-        topic = self.topic()
-        self.assertEqual(topic, {"state": "ok", **{key: REPORT_1[key] for key in (
-            "accounts", "sessions", "heavy", "questions")}})
+        for older in (REPORT_1, REPORT_2):
+            self.assertEqual(self.put(older)[0], 200)
+            topic = self.topic()
+            self.assertEqual(topic, {"state": "ok", **{key: older[key] for key in self.PARTS if key in older}})
+            self.assertNotIn("pulls", topic["sessions"][0])
         self.assertEqual(self.put(REPORT)[0], 200)
         self.assertEqual(self.topic(), {"state": "ok", **self.PARTS})
 
@@ -398,7 +425,7 @@ class Topic(Served):
     def test_nothing_is_written_down(self):
         self.put(REPORT)
         self.put(changed("session", "name", 7))
-        for text in (REPORT["sessions"][0]["name"], "alpha", "north-2"):
+        for text in (REPORT["sessions"][0]["name"], "alpha", "north-2", "krepi#189"):
             self.assertEqual([f for f in self.volume.rglob("*") if f.is_file() and text.encode() in f.read_bytes()], [])
             self.assertNotIn(text, "\n".join(self.s.logs))
 
@@ -416,6 +443,8 @@ class Requests(Served):
                 ("question.item", "question", f"see /Users/{SECRET}/x",
                  "report.questions[0].items[0].question holds a home directory"),
                 ("session", SECRET, SECRET, "report.sessions[0] has a key that is not in the list of fields"),
+                ("session", "pulls", ["krepi#189", f"{SECRET}#7"],
+                 "report.sessions[0].pulls[1] is not a pull request of a project, as krepi#189"),
                 *((part, "short", text, f"{path_of(part)}.short {why}") for part in ("account", "antigravity")
                   for text, why in ((f"{SECRET}@mail.example.org", "holds an e-mail address"),
                                     (f"{SECRET}-example-org", "ends as an address does"),

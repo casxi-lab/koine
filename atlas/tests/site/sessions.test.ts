@@ -293,11 +293,12 @@ describe('what the page shows', () => {
   });
 
   it('how far its task is, by the row of the board', () => {
-    const step = (name: string, o: Partial<BoardLive> = {}) => {
-      const l = withTopic({ ...topic, sessions: [session(name)] }, o), v = sessionsOf(atlas, l), s = stepOf(atlas, l, [...v.yours, ...v.others][0]);
+    const step = (name: string, o: Partial<BoardLive> = {}, pulls?: string[]) => {
+      const l = withTopic({ ...topic, sessions: [session(name, pulls ? { pulls } : {})] }, o), v = sessionsOf(atlas, l), s = stepOf(atlas, l, [...v.yours, ...v.others][0]);
       return s && [s.text, ...s.pulls.map(p => p.label)];
     };
     expect(step('Koine 0.4 A01/T01')).toEqual(['第 2/2 批 · 第 2 轮审查', 'koine#1843']);
+    expect(step('Krepi 0.1 F00/T02', {}, ['krepi#12'])).toEqual(['第 1 批 · 等你批准', 'krepi#12']); // by what the session itself opened
     expect(step('Koine 0.4 A01/T03')).toEqual(['台账里没有在做']); // not begun
     expect(step('Kosmo 0.1 F00/T00')).toEqual(['还没有接入台账']);
     expect(step('Koine 0.4 A01/T01', { projection: null, spec: null, recent: null })).toEqual(['台账没有读数']);
