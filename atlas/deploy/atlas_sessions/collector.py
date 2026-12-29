@@ -1,5 +1,6 @@
 """Reads which sessions run under the accounts of this Mac, what each waits for, how much of the weekly usage is left,
-Antigravity's too, and who holds the heavy-jobs slots, and reports it to the server (koine/0.4/A03/T00).
+Antigravity's too, who holds the heavy-jobs slots and which pull requests a session has opened, and reports it to the
+server (koine/0.4/A03/T00).
 
 It must not slow down the sessions it tells of, on a machine that is often short of memory:
 
@@ -440,11 +441,13 @@ class Collector:
         why = _fault(code, ANSWER)
         if why is None:
             try:
-                account.sessions, account.seen, partly = sources.sessions(
+                account.sessions, account.seen, partly, unread = sources.sessions(
                     out, account.name, account.directory, account.seen, self.mask, self.now())
                 account.heard = account.read_at
                 self._tell(f"some sessions of {account.name}",
                            "no id, or a status that is not known" if partly else None)
+                self._tell(f"the pull requests of some sessions of {account.name}",
+                           "no file of the session, or one of another shape" if unread else None)
             except sources.ODD:
                 why = "the answer is no list of sessions"
         self._tell(account.name, why)
@@ -531,7 +534,8 @@ class Collector:
     # the report
 
     def report(self):
-        """All that is reported, but for the time. An account whose sessions are not all in it is `failed`."""
+        """All that is reported, but for the time. An account whose sessions are not all in it is `failed`. Where every other
+        list is so full that the server would refuse the whole, it has no pull requests."""
         accounts, sessions = [], []
         for a in self.accounts:
             sessions += a.sessions or ()
@@ -541,13 +545,16 @@ class Collector:
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
         sessions = sessions[:MOST]
         listed = {s["id"] for s in sessions}
-        return {"v": 2,
-                "accounts": accounts,
-                "sessions": sessions,
-                "heavy": self.heavy,
-                "questions": [q for q in self.questions if q["session"] in listed],
-                "antigravity": [{"name": name, "short": self.config.shorts.get(name), **said}
-                                for name, said in self.antigravity.items()]}
+        report = {"v": 3,
+                  "accounts": accounts,
+                  "sessions": sessions,
+                  "heavy": self.heavy,
+                  "questions": [q for q in self.questions if q["session"] in listed],
+                  "antigravity": [{"name": name, "short": self.config.shorts.get(name), **said}
+                                  for name, said in self.antigravity.items()]}
+        full = len(self.text(report).encode()) > rules.MAX_BODY
+        self._tell("the pull requests", "the report has no room for them, all left out" if full else None)
+        return {**report, "sessions": [{**s, "pulls": None} for s in sessions]} if full else report
 
     def text(self, report):
         return json.dumps({**report, "at": sources.utc(self.now())}, ensure_ascii=False)

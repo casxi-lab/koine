@@ -6,8 +6,8 @@ import type { AccountReading, Asked, SessionReading, SessionsTopic } from '../..
 
 const LINK = 'session_01';
 let n = 0;
-/** A session of 账号 1 in the background, at work since 11:00; `more` says what is otherwise. */
-export function session(name: string, more: Partial<SessionReading> = {}): SessionReading {
+/** A session of 账号 1 in the background, at work since 11:00, as a collector tells of it that knows no pull requests; `more` says what is otherwise. */
+export function session(name: string, more: Partial<SessionReading> & { pulls?: string[] | null } = {}): SessionReading {
   n++;
   return {
     id: n.toString(16).padStart(8, '0'), account: '账号 1', name, kind: 'background', status: 'busy', state: 'working', waitingFor: null,
@@ -67,9 +67,10 @@ const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/;
 /**
  * The topic that a whole report of the collector makes, as the server publishes it: report-v1.json was printed by the
  * collector of koine@87c902ee8, before it knew short names, hours and Antigravity, report-v2.json by the one that does, both
- * of the same invented Mac. `now` (milliseconds): when it is to have been sent, all its times moved as far.
+ * of the same invented Mac; report-v3.json is that of `v` 2 with the pull requests of each session (DD-608). `now`
+ * (milliseconds): when it is to have been sent, all its times moved as far.
  */
-export function published(version: 1 | 2, now?: number): Extract<SessionsTopic, { state: 'ok' }> {
+export function published(version: 1 | 2 | 3, now?: number): Extract<SessionsTopic, { state: 'ok' }> {
   const text = readFileSync(new URL(`./report-v${version}.json`, import.meta.url), 'utf8');
   const by = now === undefined ? 0 : now - Date.parse((JSON.parse(text) as { at: string }).at);
   const { v, at, ...parts } = JSON.parse(text, (_, x: unknown) =>

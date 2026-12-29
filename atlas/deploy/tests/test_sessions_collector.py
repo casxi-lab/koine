@@ -1,5 +1,5 @@
-"""The collector of the sessions (atlas_sessions; koine/0.4/A03/T00 D5 and koine/0.4/A01/T03 D5): what it reads and how
-often, what it says of a source that fails, what it hides, and what it sends when. The accounts, their directories, their
+"""The collector of the sessions (atlas_sessions; koine/0.4/A03/T00 D5, koine/0.4/A01/T03 D5 and koine/0.4/A05/T00, DD-608):
+what it reads and how often, what it says of a source that fails, what it hides, and what it sends when. The accounts, their directories, their
 short names and all that is read there are invented. The commands, the network and the clocks are the cases' own
 (`Machine`): nothing sleeps, but for the case of a real command that is killed at its time limit."""
 
@@ -47,6 +47,13 @@ HEAVY = {
     "memory": {"pressure": "2", "swap_used_mib": 4949, "swapouts": "1", "t": 1.5}}
 
 
+PRIVATE = "umbrella"  # a private repository, and a word that stands in the other keys of a session's file
+
+
+def pull(repo, number, owner="casxi-lab"):
+    return f"https://github.com/{owner}/{repo}/pull/{number}"
+
+
 def listed(n=1, **more):
     """A session as `claude agents --json` lists it."""
     return {"pid": 4200 + n, "id": "0a1b2c3d", "cwd": "/Users/tester/workshop", "kind": "background",
@@ -67,6 +74,8 @@ class Machine:
         for d in self.dirs.values():
             (d / "sessions").mkdir(parents=True)
             (d / "jobs" / "0a1b2c3d").mkdir(parents=True)
+        self.job()
+        self.job(account=TWO, n=2)
         self.now, self.clock = Clock(NOON), Clock(1000)
         self.answers = {ONE: self.list(listed(1)), TWO: self.list(listed(2)), "heavy": (0, json.dumps(HEAVY), 0),
                         "sysctl": (0, "2\n", 0)}
@@ -157,6 +166,20 @@ class Machine:
                            "statusUpdatedAt": (NOON - 60) * 1000 + 7, **content})
         (self.dirs[account] / "sessions" / f"{pid}.json").write_text(text)
 
+    def job(self, *pulls, account=ONE, n=1, ident=None, **content):
+        """The file Claude Code keeps of a session in the background, with all it has beside the pull requests."""
+        ident = ident or IDENT.format(n)
+        folder = self.dirs[account] / "jobs" / ident[:8]
+        folder.mkdir(exist_ok=True)
+        file = folder / "state.json"
+        file.write_text(json.dumps({
+            "state": "working", "detail": f"{PRIVATE} near", "intent": f"{PRIVATE} far", "name": f"{PRIVATE} name",
+            "output": {"result": f"{PRIVATE} said", "children": [PRIVATE]}, "cwd": f"/Users/tester/{PRIVATE}",
+            "providerEnv": {"KEY": "t0ken"}, "bridgeOwnerAccountUuid": "ffffffff-1111-4000-8000-000000000000",
+            "children": [{"id": href.rpartition("/")[2], "href": href, "kind": "pr"} for href in pulls],
+            "sessionId": ident, "linkScanPath": f"/Users/tester/{PRIVATE}.jsonl", **content}))
+        return file
+
 
 def usage_file(path, rows=(), snapshots=(), column="live_at"):
     """A database as claude-usage's; `rows`: (account, asked, outcome), `snapshots`: (account, stored, payload)."""
@@ -205,6 +228,7 @@ class Whole(Case, Served):
         db.close()
         m = self.machine(usage=file, antigravity=(GOOGLE, SECOND_GOOGLE), shorts={ONE: "alpha", FIRST: "north-2"})
         m.file()
+        m.job(pull("koine", 2148), pull(PRIVATE, 77), pull("krepi", 189), pull(PRIVATE, 78, "someone"))
         m.answers[ONE] = m.list(listed(1, status="waiting", state="blocked", waitingFor="input needed",
                                        name=f"tester@example.org {m.dirs[TWO]} tester in {m.home}/x"))
         return m
@@ -229,7 +253,7 @@ class Whole(Case, Served):
 
         walk("report", report)
         self.assertEqual(found, FIELDS)
-        self.assertEqual(len(found), 60)
+        self.assertEqual(len(found), 61)
 
     def test_from_the_collector_through_the_server_to_the_page(self):
         m = self.full()
@@ -240,7 +264,7 @@ class Whole(Case, Served):
         topic = self.topic()
         self.assertEqual(topic.pop("state"), "ok")
         report = m.collector.report()
-        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 2, **report})
+        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 3, **report})
         self.assertEqual(topic["accounts"], [
             {"name": ONE, "short": "alpha", "read": "ok", "week": 42, "resets": "2026-12-27T09:00Z",
              "usageAt": "2026-12-25T11:59:00Z", "usageWhy": None, "lastWeek": None, "lastAt": None,
@@ -258,9 +282,9 @@ class Whole(Case, Served):
         self.assertEqual(topic["sessions"], [
             {"id": "0a1b2c31", "account": ONE, "name": "<邮箱> <账号目录> <用户> in ~/x", "kind": "background",
              "status": "waiting", "state": "blocked", "waitingFor": "input", "since": "2026-12-25T11:59:00Z",
-             "link": "session_01Ab"},
+             "link": "session_01Ab", "pulls": ["koine#2148", "krepi#189"]},
             {"id": "0a1b2c32", "account": TWO, "name": "Koine 0.4 A02/T00", "kind": "background", "status": "busy",
-             "state": "working", "waitingFor": None, "since": None, "link": None}])
+             "state": "working", "waitingFor": None, "since": None, "link": None, "pulls": None}])
         self.assertEqual(topic["heavy"], {
             "slots": 3, "short": 1, "held": [{"slot": "2", "project": "kalyx", "since": AT}],
             "queue": [{"project": None, "need": 2, "short": True, "since": AT}], "pressure": 2, "swapMiB": 4949})
@@ -271,8 +295,10 @@ class Whole(Case, Served):
         self.assertTrue(m.sent)
         for _, _, body in m.sent:
             for word in (str(m.home), ".claude", OTHER, "someone", "other", "tester", TOKEN, "t0ken", "@", "/Users",
-                         "/Volumes", "workshop", "cargo", "4201", "4202", "4242", "cwd", "pid", "token", IDENT.format(1)):
+                         "/Volumes", "workshop", "cargo", "4201", "4202", "4242", "cwd", "pid", "token", IDENT.format(1),
+                         PRIVATE, "#77", "#78", "ffffffff", "github", "casxi-lab", "children", "intent", "detail"):
                 self.assertNotIn(word, body.decode(), word)
+        self.assertNotIn(PRIVATE, "\n".join(m.logs))
 
 
 class Pace(Case):
@@ -507,13 +533,14 @@ class Sessions(Case):
         self.assertEqual([s["name"] for s in m.report()["sessions"] if s["account"] == ONE], ["Koine 0.4 A01/T00"])
         some = f"some sessions of {ONE}: "
         self.assertEqual(m.logs, [some + "no id, or a status that is not known"])
-        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(200)))
+        # In a terminal: those in the background would each have a file with their pull requests.
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}", kind="interactive") for n in range(200)))
         report = m.report()
         self.assertEqual({s["account"] for s in report["sessions"]}, {ONE})
         self.assertEqual([a["read"] for a in report["accounts"]], ["ok", "failed"])  # and not one without sessions
         self.assertEqual(m.logs[1:], [some + "works again", "the report: more than 200 sessions, the rest left out"])
         m.answers[TWO] = m.list()
-        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}") for n in range(201)))
+        m.answers[ONE] = m.list(*(listed(1, sessionId=f"{n:08x}", kind="interactive") for n in range(201)))
         self.assertEqual([a["read"] for a in m.report()["accounts"]], ["failed", "ok"])  # it has none
 
     def test_an_account_of_which_nothing_is_understood_has_not_been_read(self):
@@ -591,6 +618,131 @@ class Sessions(Case):
         m.file(statusUpdatedAt=None)
         self.assertEqual(m.session(**waiting, state="blocked")["since"], "2026-12-25T12:03:10Z")
         self.assertEqual(m.session(**waiting)["since"], "2026-12-25T12:05:00Z")
+
+
+UNREAD = "the pull requests of some sessions of"
+NO_FILE = "no file of the session, or one of another shape"
+
+
+class Pulls(Case):
+    """The pull requests a session has opened, from the file Claude Code keeps of it (DD-608)."""
+
+    def test_those_in_the_repositories_of_the_projects(self):
+        """As krepi#189: another repository than koine, and nothing but the session's file says whose it is."""
+        m = self.machine()
+        m.job(pull("krepi", 189), pull("koine", 2160))
+        self.assertEqual(m.session(name="Krepi 0.1 F04/T00")["pulls"], ["krepi#189", "koine#2160"])
+        m.job(*(pull(project, 7) for project in S.PROJECTS))
+        self.assertEqual(m.session()["pulls"], [f"{project}#7" for project in S.PROJECTS])
+        m.job(pull("Krepi", 189, "Casxi-Lab"), pull("krepi", 189))  # GitHub makes no difference between the two
+        self.assertEqual(m.session()["pulls"], ["krepi#189"])
+        self.assertEqual(m.logs, [])
+
+    def test_no_other_repository_leaves_the_mac_and_nothing_is_said_of_it(self):
+        m = self.machine()
+        others = (pull(PRIVATE, 77), pull("krepi", 78, PRIVATE), pull("krepi-notes", 79), pull("krepi", 80, "casxi-lab-2"))
+        m.job(*others, pull("krepi", 189))
+        m.answers[TWO] = m.list()
+        m.settled()
+        self.assertEqual(m.sent[-1][1]["sessions"][0]["pulls"], ["krepi#189"])
+        m.job(*others)
+        m.touch(ONE, "jobs/0a1b2c31/state.json")
+        m.go(5)
+        said = m.sent[-1][1]["sessions"]
+        m.job(children=None)
+        m.touch(ONE, "jobs/0a1b2c31/state.json")
+        m.go(60)
+        # As before the first: an empty list would say that there are others.
+        self.assertEqual((said[0]["pulls"], m.sent[-1][1]["sessions"]), (None, said))
+        for _, _, body in m.sent:
+            for word in (PRIVATE, "#77", "#78", "#79", "#80", "notes"):
+                self.assertNotIn(word, body.decode())
+        self.assertEqual(m.logs, [])
+
+    def test_what_cannot_be_read_is_not_known_and_never_none(self):
+        m = self.machine()
+        good = {"id": "189", "href": pull("krepi", 189), "kind": "pr"}
+        m.job(pull("krepi", 189))
+        m.answers[TWO] = m.list()
+        for content in ({"sessionId": IDENT.format(2)}, {"sessionId": None}, {"children": {}}, {"children": "krepi#189"},
+                        {"children": 7}, {"children": [good, "krepi#190"]}, {"children": [good, None]}, {"children": [good, []]},
+                        *({"children": [good, {**good, **odd}]} for odd in (
+                            {"kind": "issue"}, {"kind": None}, {"href": None}, {"href": 7}, {"href": [pull("krepi", 190)]},
+                            {"href": ""}, {"href": "krepi#190"}, {"href": pull("krepi", "")}, {"href": pull("krepi", "0190")},
+                            {"href": pull("krepi", "190/files")}, {"href": pull("krepi", 190) + "\n"},
+                            {"href": pull("krepi", "１９０")}, {"href": f"see {pull('krepi', 190)}"},
+                            {"href": "https://github.com/casxi-lab/krepi/issues/190"},
+                            {"href": f"https://{PRIVATE}.example.org/casxi-lab/krepi/pull/190"})),
+                        *({"children": [{k: v for k, v in good.items() if k != gone}]} for gone in ("href", "kind"))):
+            with self.subTest(content):
+                m.logs.clear()
+                m.job(**content)
+                self.assertIsNone(m.session()["pulls"])
+                self.assertEqual(m.logs, [f"{UNREAD} {ONE}: {NO_FILE}"])
+                m.job(pull("krepi", 189))
+                self.assertEqual(m.session()["pulls"], ["krepi#189"])
+                self.assertEqual(m.logs[1:], [f"{UNREAD} {ONE}: works again"])
+
+    def test_a_file_that_is_not_there_or_is_no_json(self):
+        m = self.machine()
+        file = m.job(pull("krepi", 189))
+        for text in (b"", b'{"sessionId": ', b"[]", b"null", b"7", b"\xff", b"[" * 100_000):
+            with self.subTest(text[:20]):
+                file.write_bytes(text)
+                self.assertIsNone(m.session()["pulls"])
+        file.unlink()
+        self.assertIsNone(m.session()["pulls"])
+        file.mkdir()
+        self.assertIsNone(m.session()["pulls"])
+        self.assertEqual(m.logs, [f"{UNREAD} {ONE}: {NO_FILE}"])  # once, and not at each reading
+        # The rest of the report goes on.
+        m.logs.clear()
+        m.settled()
+        self.assertEqual((m.sent[-1][1]["accounts"][0]["read"], m.sent[-1][1]["sessions"][0]["name"]),
+                         ("ok", "Koine 0.4 A01/T00"))
+
+    def test_before_the_first_it_is_not_known_and_nothing_is_wrong(self):
+        """`children` is null until Claude Code has found one. A session in a terminal has no such file."""
+        m = self.machine()
+        file = m.job(children=None)
+        self.assertIsNone(m.session()["pulls"])
+        file.unlink()
+        self.assertIsNone(m.session(kind="interactive")["pulls"])
+        self.assertEqual(m.logs, [])
+
+    def test_no_other_key_of_that_file_is_kept(self):
+        m, loads, kept = self.machine(), json.loads, []
+        m.job(pull("krepi", 189))
+        with mock.patch.object(sources.json, "loads", lambda *a, **kw: kept.append(loads(*a, **kw)) or kept[-1]):
+            sources.session_pulls(m.dirs[ONE], IDENT.format(1))
+        self.assertEqual(kept, [{"sessionId": IDENT.format(1), "children": [{"href": pull("krepi", 189), "kind": "pr"}]}])
+
+    def test_the_newest_40_of_a_session(self):
+        m = self.machine()
+        m.job(*(pull("krepi", n) for n in range(1, 60)), pull(PRIVATE, 1))
+        self.assertEqual(m.session()["pulls"], [f"krepi#{n}" for n in range(20, 60)])
+
+    def test_one_that_is_opened_is_told_of_at_once(self):
+        m = self.machine()
+        m.job(pull("krepi", 188))
+        m.settled()
+        m.go(20)
+        m.sent.clear()
+        m.job(pull("krepi", 188), pull("krepi", 189))
+        m.touch(ONE, "jobs/0a1b2c31/state.json")
+        m.go(1)
+        self.assertEqual([b["sessions"][0]["pulls"] for _, b, _ in m.sent], [["krepi#188", "krepi#189"]])
+
+    def test_an_older_server_refuses_it_and_is_tried_again(self):
+        """The image is changed first (deploy/README.md, Deployment items); else this is what the log says until it is."""
+        m = self.machine()
+        m.job(pull("krepi", 189))
+        m.replies = [400]
+        m.go(200)
+        self.assertEqual(m.logs, ["the upload: the server answers 400"])
+        m.replies = [200]
+        m.go(61)
+        self.assertEqual(m.logs[1:], ["the upload: works again"])
 
 
 HOUR = 3600_000
@@ -1230,12 +1382,17 @@ class Command(unittest.TestCase):
         return p
 
     def test_once(self):
+        folder = self.account / "jobs" / IDENT.format(1)[:8]
+        folder.mkdir(parents=True)
+        (folder / "state.json").write_text(json.dumps({"sessionId": IDENT.format(1), "intent": PRIVATE, "children": [
+            {"id": "189", "href": pull("krepi", 189), "kind": "pr"}, {"id": "7", "href": pull(PRIVATE, 7), "kind": "pr"}]}))
         p = self.start("--once")
         out, err = p.communicate("for the command\n", timeout=60)  # which is not to have it
         self.assertEqual((p.returncode, err), (0, ""))
         report = json.loads(out)
         self.assertEqual(S.parse(out.encode()), report)
-        self.assertEqual([s["name"] for s in report["sessions"]], ["Koine 0.4 A01/T00"])
+        self.assertEqual([(s["name"], s["pulls"]) for s in report["sessions"]], [("Koine 0.4 A01/T00", ["krepi#189"])])
+        self.assertNotIn(PRIVATE, out)
         self.assertFalse((self.dir / "state").exists())  # it takes no lock, so it runs beside the other one
 
     def test_until_a_signal(self):

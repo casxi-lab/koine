@@ -62,7 +62,7 @@ export type CardLive = ProjectBoard | 'loading';
 export function projectNow(atlas: Atlas, live: BoardLive | null, project: ProjectId): CardLive | undefined {
   if (!live) return undefined;
   if (live.phase === 'connecting') return atlas.core.ledger?.switched.some(s => s.project === project) ? 'loading' : undefined;
-  return live.projection ? board(atlas, live).projects.get(project) ?? { rows: null, rest: [] } : undefined;
+  return live.projection ? board(atlas, live).projects.get(project) ?? { rows: null, rest: [], loose: [] } : undefined;
 }
 
 /** A version's state with the counts of `at`. */

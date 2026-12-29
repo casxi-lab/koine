@@ -73,6 +73,8 @@ export interface SessionReading {
   waitingFor: 'permission' | 'input' | 'sandbox' | 'worker' | 'dialog' | 'other' | null;
   since: string | null;
   link: string | null;
+  /** The pull requests it opened in the projects' repositories, `krepi#189`, the newest 40; null: none to tell of, or not known. A report of an older collector has not the field. */
+  pulls?: string[] | null;
 }
 export interface HeavyReading {
   slots: number;

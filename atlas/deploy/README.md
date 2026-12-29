@@ -119,7 +119,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   |---|---|
   | `github`: our open pull requests and the head of each `main`, with their checks, and those that ended in the last day, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "head", "lines"?, "checks", "runs", "more"?, "at"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "ended"?: [{"repo", "number", "state", "at"}], "moreEnded"?, "moreClosed"?, "mains": [{"repo", "head", "checks", "at"?}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `head` is the first 9 characters of the commit, `lines` how many lines it adds and removes in how many files, `[added, removed, files]`, absent until a delivery has said it of that commit. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands. `at` is when the last of the checks that count ended or, of one that has not, began. `ended` are ours that were merged or closed in the last 24 hours, the last first, `state` being `merged` or `closed` and `at` the time of it: 30 at most (`CLOSED`), `moreEnded` saying how many are left out and `moreClosed` how many of those were closed without a merge |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
-  | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
+  | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity` or the `pulls` of a session, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
   | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent"}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null]` of the 5 that changed last. No text of a command: a page that sees another value asks `/api/commands`. Under 1 KB |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
@@ -219,7 +219,7 @@ repeats a value of it: a session's name or a question may tell of a private repo
 
 | Request | Answer |
 |---|---|
-| a report: JSON with exactly the 60 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a01-t03-upload-fields.tsv`), its `v` 2; or, with `v` 1, from a collector older than that list, exactly the 42 there were before | `200` `{"ok": true}` |
+| a report: JSON with exactly the 61 fields of `PARTS` (`atlas_server/sessions.py`; the list is koine's `progress/data/koine-0.4/a05-t00-upload-fields.tsv`), its `v` 3; or from an older collector exactly those there were then: with `v` 2 the 60 without the pull requests of a session (`a01-t03-upload-fields.tsv` beside that list), with `v` 1 the 42 before those | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an e-mail address or a home directory in a free text, in the ways of writing listed under [Collector](#collector); a short name that is none ([Short names](#short-names)); an account or a group there twice; a session of an account, or a question of a session, that is not in the report | `400`, naming the field and the rule, as `report.sessions[3].name holds an e-mail address` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -1731,6 +1731,20 @@ process (through the helper of step 10), and there is no `--cwd`. The rollback's
 agent through the same client, with the same check and the same `--agent-user`
 (`ATLAS_LEDGER_AGENT_USER`; DD-335).
 
+29. **The pull requests of a session** (koine/0.4/A05/T00, DD-608). *Before the merge*: see that the image can be changed right after it, for the
+   reason of item 26: once the checkout the collector runs from has the merge, any restart of the Mac or of the program brings the new
+   collector, whose reports (`v` 3) an older image refuses. The log then says `the upload: the server answers 400`, and after 90 seconds the
+   pages say that the Mac is not heard; the new image alone puts that right within a minute.
+
+   1. The image (item 1) of a commit whose `atlas_server/sessions.py` has 3 in `VERSIONS`. It takes the reports of every collector there was. Until
+      step 2 the pages match pull requests as before, and a task's page names those of its project that belong to no task.
+   2. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The log says
+      `started: … accounts` and nothing after it. A line `the pull requests of some sessions of …` means that the file it reads them from has
+      another form in this version of Claude Code: nothing else suffers, and those pull requests stay without their tasks.
+
+   Nothing changes in the config, on the volume or in the ledger. *To go back*, the reverse: first the collector of the commit before the merge,
+   from a worktree of its own (item 26, *To go back*, 2), then the image, and that only as long as the ledger has no event it does not know (item 1).
+
 ## Pusher
 
 ```sh
@@ -1993,6 +2007,7 @@ site has no Antigravity. `sessions` says [whose a session is](#what-each-task-ha
 |---|---|---|
 | an account's sessions | `claude agents --json` with `CLAUDE_CONFIG_DIR` (without it for `~/.claude`), 10 seconds at most | when a file of `<dir>/sessions/` or a `<dir>/jobs/*/state.json` has another modification time, looked at every second, but not while a command runs; 4 seconds after the last reading at the earliest; every 60 seconds without a change |
 | the link to a session, and since when it is in its state | `bridgeSessionId` and `statusUpdatedAt` of `<dir>/sessions/<pid>.json`, no other key; then the time at which the collector saw the state change | with the sessions |
+| the pull requests a session in the background has opened | `children` of `<dir>/jobs/<the first 8 digits of its id>/state.json`, of each its `kind` and `href`, and the `sessionId` that says whose file it is, no other key; the [rules](#the-pull-requests-of-a-session) are below | with the sessions |
 | the weekly usage | the database of claude-usage, opened for reading only; when no other process has it open, SQLite leaves its `-shm` and an empty `-wal` file beside it | every 60 seconds; after one failure again 5 seconds later, and only the second counts; a reading older than 15 minutes is none, and so is one of which nothing was stored in the last 90 |
 | the slots, the queue and the memory | `heavy.sh --status --json`, 5 seconds at most; without it the kernel's memory pressure | every 15 seconds |
 
@@ -2001,7 +2016,7 @@ site has no Antigravity. `sessions` says [whose a session is](#what-each-task-ha
   top, about a hundredth of a core with a thousand job directories. *Slow mode*: while the memory pressure is 4,
   or once an account's command has not answered twice in a row, every command runs at most every 60 seconds, until the
   pressure is lower and the command has answered. The [tally](#what-each-task-has-used) is apart from this.
-- **What it sends** are the 60 fields, taken one by one (those of the usage [below](#the-usage-of-the-last-two-days)): a new report at once, the same one again every 30 seconds; after
+- **What it sends** are the 61 fields, taken one by one (those of the usage [below](#the-usage-of-the-last-two-days)): a new report at once, the same one again every 30 seconds; after
   a failure the newest one 5, 10, 30, then every 60 seconds later, after a `404` (a server without the path) 5 minutes
   later. It follows no redirect. What cannot be read is said to be so, `failed`, `null` or a reason (`usageWhy`, `why`), never by
   an old value or a zero: what was read last has fields and a time of its own; an account of which some sessions had no room, or none could be made out, is `failed`. After
@@ -2023,15 +2038,37 @@ site has no Antigravity. `sessions` says [whose a session is](#what-each-task-ha
 - **When it does not run**, the topic says `silent` after 90 seconds, with the last report and its time, and `unknown` after
   a restart of the server.
 
+### The pull requests of a session
+
+`v` 3 of the report (koine/0.4/A05/T00, DD-608) has one field more than `v` 2: `pulls` of a session, the pull requests it has
+opened, as `["koine#2148", "krepi#189"]`. By the session's title the site finds the task each belongs to
+([README](../README.md#the-board-of-the-overview)): the branches of the components do not say it.
+
+- **Where it is from.** Claude Code keeps a file `jobs/<the first 8 digits of the session's id>/state.json` for each session in the
+  background, and none for one in a terminal. It is not documented and may change. When this was written (2026-12-29, Claude
+  Code 2.1.358) its list was, in each of the 83 files there were, that of the lines `pr-link` of the session's conversation, which is not
+  read.
+- **What stays on the Mac.** The file has the session's prompt, its last words and its account's ids too. Nothing but those four keys is kept
+  of it, and no log line repeats a word of it. Of the pull requests only those in the repositories of the nine projects
+  (`PROJECTS` in `atlas_server/sessions.py`) under `casxi-lab` are sent; that there were others is not said, neither to the server nor in the log.
+- **`null` is that nothing is known to tell of**: there is no such file, it cannot be read, it is another session's, an entry is of another
+  kind or its address of another form, the list is `null`, as it is before the first, or none in it is in a project's repository. The report does
+  not say which, and the pages never read it as none; the collector sends no empty list, which could only mean the last. Of a session in the
+  background the first four are told in the log, once: `the pull requests of some sessions of 账号 1: no file of the session, or one of
+  another shape`.
+- **The newest 40** of a session are sent. Where all the lists of a report are so full that it would be over 256 KiB, it is sent with
+  `null` for each session, and the log says that it has no room for them.
+- A session that `claude agents --json` no longer lists, since it was stopped or the Mac started anew, is not in the report, nor are its pull requests.
+
 ### The usage of the last two days
 
 `v` 2 of the report (koine/0.4/A01/T03) says what the forecasts of 会话与用量 are worked out from. These are its new fields, in
-the order of the list; `v` 1 has none of them, and the page then shows what is used and when it is given anew, and works out
+the order of the list of then; `v` 1 has none of them, and the page then shows what is used and when it is given anew, and works out
 nothing. Each is `null` where nothing is known.
 
 | Part | Field | What |
 |---|---|---|
-| `report` | `v` | 2; 1 is a report of an older collector |
+| `report` | `v` | 3 now; one with 2 has these fields too, one with 1 has not |
 | `report` | `antigravity` | the accounts of Antigravity in the config, `[]` without any |
 | `account` | `short` | its short name |
 | `account` | `lastWeek`, `lastAt` | while the usage cannot be read, the percentage that was read last, and when |
@@ -2201,7 +2238,7 @@ the single writer, a rebuild request as one transaction, a commit whose outcome 
 ahead, a lost or read-only store, the connection settings and rules). On the shared Mac, run them through the
 heavy-jobs lock.
 
-The sessions have four files: `test_sessions_server.py` (the 60 fields and the 42 of `v` 1, every refusal, the topic, and the two reports of `../tests/fixtures/sessions/`, which the site's tests read too),
+The sessions have four files: `test_sessions_server.py` (the 61 fields, the 60 of `v` 2 and the 42 of `v` 1, every refusal, the topic, and the three reports of `../tests/fixtures/sessions/`, which the site's tests read too),
 `test_sessions_collector.py` (when what is read, a source that fails, what is hidden, the upload, and a report from the
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails) and
 `test_sessions_questions.py` (from the hook's file to the report). A field added on one side only fails at least one

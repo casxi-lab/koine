@@ -1,9 +1,10 @@
 """What each source says, as the report has it (atlas_server/sessions.py, `PARTS`): every value is taken by its name and
 nothing is passed on whole, so that what a source adds one day stays here.
 
-Read are the answer of `claude agents --json`, documented for scripts; two keys of a session's own file; the weekly
-usage, of Claude Code and of Antigravity, in claude-usage's database, which belongs to another project and may change;
-the answer of `heavy.sh --status --json`. No conversation is read.
+Read are the answer of `claude agents --json`, documented for scripts; two keys of a session's own file, and the pull
+requests in the one Claude Code keeps of a session in the background; the weekly usage, of Claude Code and of Antigravity,
+in claude-usage's database, which belongs to another project and may change; the answer of `heavy.sh --status --json`. No
+conversation is read.
 """
 
 import bisect
@@ -24,6 +25,9 @@ UNNAMED = "未命名"
 WAITS = {"permission prompt": "permission", "input needed": "input", "sandbox request": "sandbox",
          "worker request": "worker", "dialog open": "dialog"}
 FILE_KEYS = ("sessionId", "bridgeSessionId", "statusUpdatedAt")
+JOB_KEYS = ("sessionId", "children", "kind", "href")
+OWNER = "casxi-lab"  # whose repositories the projects' are
+PULL = re.compile(r"https://github\.com/([\w.-]+)/([\w.-]+)/pull/([1-9][0-9]{0,6})", re.A)
 LOCKED = 1  # seconds to wait while another process writes to claude-usage's database
 OLD = 900  # seconds after which a reading of the usage says nothing of now; claude-usage reads every 5 minutes
 HOUR = 3600_000  # this and the next in milliseconds, as claude-usage has its times
@@ -67,15 +71,46 @@ def session_file(directory, pid, ident, now):
             utc(changed / 1000) if type(changed) is int and 0 < changed / 1000 <= now else None)
 
 
+def session_pulls(directory, ident):
+    """(the pull requests a session has opened, as `krepi#189`, the newest PULLS of them, or None when there is none to
+    tell of or that is not known; whether its file is there and as it should be). Claude Code keeps the file of each
+    session in the background, and has none of one in a terminal. It lists them all, also those in repositories that are
+    nobody's business here: these stay on this Mac, and nothing says that there were any. An empty list would, for it is
+    null before the first. The file is not documented either, and has the session's prompt, its last words and its
+    account's ids beside them: nothing but JOB_KEYS is kept of it, not even here. An entry that is not understood makes
+    the whole not known, for a list without it would say too little."""
+    try:
+        text = Path(directory, "jobs", ident[:8], "state.json").read_bytes()
+        given = json.loads(text, object_pairs_hook=lambda pairs: {k: v for k, v in pairs if k in JOB_KEYS})
+        if given["sessionId"] != ident:
+            return None, False
+        if given["children"] is None:  # as it is before the first
+            return None, True
+        if not isinstance(given["children"], list):
+            return None, False
+        found = {}
+        for child in given["children"]:
+            where = PULL.fullmatch(child["href"])
+            if child["kind"] != "pr" or where is None:
+                return None, False
+            owner, repo, number = where.groups()
+            if owner.lower() == OWNER and repo.lower() in rules.PROJECTS:
+                found[f"{repo.lower()}#{number}"] = True
+    except ODD:
+        return None, False
+    return [*found][-rules.PULLS:] or None, True
+
+
 def sessions(text, account, directory, seen, mask, now):
     """(the sessions in the answer of `claude agents --json`; what to give as `seen` the next time: by session its
     state, since when it is in it and whether its file says when; whether some could not be made out: without an id they
-    are left out, and a process whose status is not known is `none`). Raises one of ODD when the answer is no list, or none
+    are left out, and a process whose status is not known is `none`; whether the file with the pull requests of one in the
+    background was not there or not understood). Raises one of ODD when the answer is no list, or none
     of its entries is a session: an account of which nothing was understood has not been read."""
     listed = json.loads(text)
     if not isinstance(listed, list):
         raise ValueError("not a list")
-    found, states, partly = {}, {}, False
+    found, states, partly, unread = {}, {}, False, False
     for given in listed:
         ident = given.get("sessionId") if isinstance(given, dict) else None
         if not isinstance(ident, str) or not rules.SESSION.fullmatch(ident[:8]):
@@ -96,13 +131,16 @@ def sessions(text, account, directory, seen, mask, now):
             if before != (status, state, waits):
                 since = utc(now)
         states[ident] = (status, state, waits), since, said is not None
+        pulls, whole = session_pulls(directory, ident)
+        unread = unread or (kind == "background" and not whole)
         name = given.get("name")
         name = mask(name, 80).strip() if isinstance(name, str) else ""
         found[ident[:8]] = {"id": ident[:8], "account": account, "name": name or UNNAMED, "kind": kind,
-                            "status": status, "state": state, "waitingFor": waits, "since": since, "link": link}
+                            "status": status, "state": state, "waitingFor": waits, "since": since, "link": link,
+                            "pulls": pulls}
     if listed and not found:
         raise ValueError("no entry is a session")
-    return [found[key] for key in sorted(found)], states, partly
+    return [found[key] for key in sorted(found)], states, partly, unread
 
 
 def no_usage(why, reading=None):

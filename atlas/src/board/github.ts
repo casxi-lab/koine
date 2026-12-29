@@ -6,7 +6,9 @@ import type { EntityId, ProjectId } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { normRepo, scanRefs } from '../../shared/ids.ts';
 import type { TaskState } from '../../shared/ledger/projection.ts';
+import { readSessionName } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
+import type { SessionsTopic } from './sessions.ts';
 import type { BoardLive } from './steps.ts';
 
 /** The checks of one commit; `failed`: the names of the first ones of `failures`. */
@@ -137,39 +139,66 @@ export function projectOfPull(atlas: Atlas, repo: string, branch: string | null)
   return stated && ACTIVE_PROJECTS.includes(stated) ? stated : 'koine';
 }
 
+/** The key of a pull request here: its repository as the bundle has it, and its number: `casxi-build#1842`, `krepi#189`. */
+export const pullKey = (atlas: Atlas, p: { repo: string; number: number }): string => `${repoKey(atlas, p.repo)}#${p.number}`;
+
+/**
+ * The tasks whose sessions opened a pull request, by its key: a session's title says its task, the one that writes a task's
+ * proofs included, and the Mac tells which pull requests it opened (deploy/README.md, Collector). The session that leads a
+ * project has no task. Nothing is there where the Mac is not heard of, or its collector does not know or tell it: that a
+ * pull request is missing here does not say that no session opened it.
+ */
+export function openedBy({ topics }: Pick<BoardLive, 'topics'>): Map<string, EntityId[]> {
+  const topic = topics.sessions as SessionsTopic | undefined;
+  const out = new Map<string, EntityId[]>();
+  if (!topic || topic.state === 'unknown') return out;
+  for (const s of topic.sessions) {
+    const task = s.pulls?.length ? readSessionName(s.name, ACTIVE_PROJECTS)?.task : undefined;
+    if (task === undefined) continue;
+    for (const [repo, number] of s.pulls!.map(p => p.split('#'))) {
+      const key = `${normRepo(repo)}#${number}`;
+      if (!out.get(key)?.includes(task)) push(out, key, task);
+    }
+  }
+  return out;
+}
+
 export interface MatchedPulls {
   /** By task, for the tasks of `shown`. */
   tasks: Map<EntityId, PullLine[]>;
   /** The others, by project. */
   rest: Map<ProjectId, PullLine[]>;
+  /** Of these the ones that belong to no task the ledger holds, whether it is shown or not. */
+  loose: Map<ProjectId, PullLine[]>;
 }
 
 /**
- * The open pull requests by the task they belong to, which only two places say: the `on` of a task's wait (`koine#1842`),
- * and a branch of koine named by the form above for a task the ledger holds. Nothing is read from titles. `shown`: the tasks
- * that have a row.
+ * The open pull requests by the task they belong to, which three places say: the `on` of a task's wait (`koine#1842`), a
+ * branch of koine named by the form above, and a session of the task that opened it (`opened`, as of openedBy), each for a
+ * task the ledger holds. Where they say different ones it is with each. Nothing is read from titles of pull requests.
+ * `shown`: the tasks that have a row.
  */
-export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: Readonly<Record<EntityId, TaskState>>, shown: ReadonlySet<EntityId>): MatchedPulls {
-  const out: MatchedPulls = { tasks: new Map(), rest: new Map() };
+export function matchPulls(atlas: Atlas, topic: GithubTopic | undefined, tasks: Readonly<Record<EntityId, TaskState>>, shown: ReadonlySet<EntityId>, opened: ReadonlyMap<string, EntityId[]>): MatchedPulls {
+  const out: MatchedPulls = { tasks: new Map(), rest: new Map(), loose: new Map() };
   if (!topic) return out;
   const awaited = new Map<string, EntityId[]>();
-  for (const id of shown) for (const pr of pullsOn(tasks[id])) push(awaited, pr, id);
+  for (const id of Object.keys(tasks)) for (const pr of pullsOn(tasks[id])) push(awaited, pr, id);
   const readable = new Map(topic.repos.map(r => [r.repo, r.checks]));
   for (const p of topic.pulls) {
-    const key = repoKey(atlas, p.repo);
+    const key = pullKey(atlas, p);
     const line: PullLine = {
       label: `${repoName(p.repo)}#${p.number}`, href: `https://github.com/${p.repo}/pull/${p.number}`,
       draft: p.state === 'draft', ci: ciOf(p.checks, readable.get(p.repo) ?? false, p.runs), ...(readable.get(p.repo) ? { checks: p.checks } : {}),
       ...(p.head ? { head: p.head } : {}), ...(p.lines ? { lines: p.lines } : {}),
     };
-    const koine = key === normRepo('koine');
-    const named = koine ? TASK_BRANCH.exec(p.branch ?? '') : null;
-    const byBranch = named ? `${named[1].toLowerCase()}/${named[2]}/${named[3].toUpperCase()}/${named[4].toUpperCase()}` : '';
-    const of = new Set([...(awaited.get(`${key}#${p.number}`) ?? []), ...(shown.has(byBranch) && Object.hasOwn(tasks, byBranch) ? [byBranch] : [])]);
+    const named = repoKey(atlas, p.repo) === normRepo('koine') ? TASK_BRANCH.exec(p.branch ?? '') : null;
+    const byBranch = named ? [`${named[1].toLowerCase()}/${named[2]}/${named[3].toUpperCase()}/${named[4].toUpperCase()}`] : [];
+    const all = new Set([...(awaited.get(key) ?? []), ...byBranch, ...(opened.get(key) ?? [])].filter(id => Object.hasOwn(tasks, id)));
+    const of = [...all].filter(id => shown.has(id));
     for (const task of of) push(out.tasks, task, line);
-    if (of.size === 0) {
-      push(out.rest, projectOfPull(atlas, p.repo, p.branch), line);
-    }
+    const project = projectOfPull(atlas, p.repo, p.branch);
+    if (of.length === 0) push(out.rest, project, line);
+    if (all.size === 0) push(out.loose, project, line);
   }
   return out;
 }

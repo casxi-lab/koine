@@ -256,6 +256,27 @@ test('without the pull requests it says so, and nothing reads as passed', async 
   await expect(progress).not.toContainText('CI 通过');
 });
 
+test('DD-608: a pull request of another repository is the task\'s by the session that opened it; before that is known the page names those of the project that belong to no task', async ({ page }) => {
+  const checks = { total: 9, running: 0, failed: [], failures: 0, cancelled: 0 };
+  const component = (number: number, branch: string) => ({ repo: 'casxi-lab/krepi', number, state: 'open', branch, checks });
+  const of = (...pulls: unknown[]) => ({ ...github, repos: [...github.repos, { repo: 'casxi-lab/krepi', checks: true }], pulls });
+  const by = (pulls?: string[]) => ({ ...topic, questions: [], sessions: [session('Krepi 0.1 F00/T02', pulls ? { pulls } : {})] });
+  const channel = await follow(page, FLYING, '', { topics: { github: of(component(189, 'feat/system-call-table'), component(190, 'work/ci-shards')), sessions: by() } });
+  const { progress } = parts(page), pulls = progress.locator('[data-cell="pulls"]'), loose = progress.locator('[data-cell="loose-pulls"]');
+  await expect(pulls).toHaveText('没找到对应的 PR');
+  await expect(loose).toContainText('krepi 还有 2 个开着的 PR 没有对上任务');
+  await expect(loose.getByRole('link', { name: 'krepi#189' })).toHaveAttribute('href', 'https://github.com/casxi-lab/krepi/pull/189');
+  await expect(loose.getByRole('link', { name: '2 个开着的 PR' })).toHaveAttribute('href', '/prs?p=krepi');
+  await expect(loose.locator('li')).toHaveText(['krepi#189 CI 通过', 'krepi#190 CI 通过']);
+  await noSidewaysScroll(page);
+
+  await page.evaluate('window.sameDocument = true');
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(2), topics: { sessions: by(['krepi#189']) }, events: [] } });
+  await expect(pulls).toHaveText('krepi#189 CI 通过');
+  await expect(loose).toHaveCount(0);
+  expect(await page.evaluate('window.sameDocument')).toBe(true);
+});
+
 test('a server without the live channel: the page as the bundle has it', async ({ page }) => {
   await page.route(url => url.pathname.endsWith('/api/live'), route => route.fulfill({ status: 404, json: { error: 'not found' } }));
   await page.goto(`/e/${NEXT}`);

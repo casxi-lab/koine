@@ -12,7 +12,7 @@ from atlas_sessions import asked as A
 from atlas_sessions import collector as C
 
 from .test_ask_hook import ASKED
-from .test_sessions_collector import IDENT, NOON, ONE, OTHER, TWO, Case, listed
+from .test_sessions_collector import IDENT, NOON, ONE, OTHER, TWO, Case, listed, pull
 
 WAITING = {"status": "waiting", "state": "blocked", "waitingFor": "input needed"}
 FORM = {"session": "0a1b2c31", "items": [
@@ -214,19 +214,26 @@ class Questions(Case):
                 "options": [{"label": "选" * 200, "description": "述" * 1000}] * 8}
         self.m.answers[ONE] = self.m.list(*(
             listed(n, sessionId=f"0a1b2c{n:02x}-0", name="名" * 80, **WAITING) for n in range(199)))  # and one of TWO
+        many = [pull("krepi", 9_999_900 + k) for k in range(40)]
         for n in range(199):
             self.ask(questions=[long], session_id=f"0a1b2c{n:02x}-0")
+            self.m.job(*many, ident=f"0a1b2c{n:02x}-0")
         self.m.touch(ONE)
         self.m.go(5)
         self.assertEqual(len(self.last()), 3)
+        # There is no room for the pull requests beside them: then none is known, and the rest is taken as ever.
+        self.assertEqual([s["pulls"] for s in S.parse(self.m.sent[-1][2])["sessions"]], [None] * 200)
         self.assertLessEqual(len(self.m.sent[-1][2]), S.MAX_BODY)
-        self.assertEqual(self.m.logs, ["the questions: too many questions, the rest left out"])
+        self.assertEqual(self.m.logs, ["the questions: too many questions, the rest left out",
+                                       "the pull requests: the report has no room for them, all left out"])
         for file in self.folder.iterdir():
             file.unlink()
         for n in range(21):
             self.ask(session_id=f"0a1b2c{n:02x}-0")
         self.m.go(2)
         self.assertEqual(len(self.last()), 20)
+        self.assertEqual({len(s["pulls"]) for s in self.m.sent[-1][1]["sessions"] if s["account"] == ONE}, {40})
+        self.assertLessEqual(len(self.m.sent[-1][2]), S.MAX_BODY)
 
     def test_a_session_that_the_report_has_no_room_for(self):
         self.m.answers[ONE] = self.m.list(*(listed(1, sessionId=f"0a1b2c{n:02x}-0", **WAITING) for n in range(201)))

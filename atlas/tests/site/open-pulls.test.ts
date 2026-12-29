@@ -53,6 +53,38 @@ describe('whose it is', () => {
   });
 });
 
+describe('whose it is by the session that opened it (DD-608)', () => {
+  const component: TopicPull = { ...koine(189, 'feat/system-call-table'), repo: 'casxi-lab/krepi' };
+  const K = 'krepi/0.1/F00', opened = (pulls: string[] | null, ...names: string[]) => ({ ...sessions, sessions: names.map(name => session(name, { pulls })) });
+  const read = (p: TopicPull, topic: unknown, events: readonly EventDraft[] = []) => row(p, events, { topics: { github: { ...github, pulls: [p] }, sessions: topic } });
+
+  it('has its task with all that the ledger says of it, where neither a branch nor a wait does', () => {
+    const w = read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04'));
+    expect(w).toMatchObject({ label: 'krepi#189', task: `${K}/T04`, title: '页表', project: 'krepi', batch: 1, review: [{ text: '第 1 批 · 审查过了' }], whom: { who: 'you', text: '你' } });
+    expect(w.effects).toBeUndefined(); // it carries no record
+    const before = read(component, undefined);
+    expect([before.task, before.title, before.review, before.whom]).toEqual([undefined, 'feat/system-call-table', [{ text: '没有对上任务，不知道' }], undefined]);
+    for (const topic of [opened(null, 'Krepi 0.1 F00/T04'), opened(['krepi#189'], 'Krepi 0.1'), { ...sessions, sessions: [session('Krepi 0.1 F00/T04')] }, { state: 'unknown' }]) expect(read(component, topic)).toEqual(before);
+  });
+
+  it('is with that task though others wait for it, and with the one its branch names before that', () => {
+    const both = [waits(T(2), 'krepi#189'), waits(T(3), 'krepi#189')];
+    expect(read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04'), both).task).toBe(`${K}/T04`);
+    expect(read(component, opened(['krepi#189'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T04 证明'), both.slice(1)).task).toBe(`${K}/T04`);
+    expect(read(forTask(0), opened(['koine#2000'], 'Krepi 0.1 F00/T04')).task).toBe(T(0));
+  });
+
+  it('is, of two whose sessions opened it, with the one that waits for it, as before; with none of them that is said', () => {
+    const two = opened(['krepi#189'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T02');
+    expect(read(component, two, [waits(`${K}/T04`, 'krepi#189')])).toMatchObject({ task: `${K}/T04`, title: '页表' });
+    const w = read(component, two), several = '对上了几个任务，分不清是哪一个';
+    expect([w.task, w.title, w.review, w.merge.can]).toEqual([undefined, 'feat/system-call-table', [{ text: several }], false]);
+    // One in koine's repository has a cell for what its merge brings, which says the same.
+    expect(read(koine(1, 'fix/x'), opened(['koine#1'], 'Krepi 0.1 F00/T04', 'Krepi 0.1 F00/T02')).effects).toEqual({ note: several, list: [] });
+    expect(read(koine(1, 'fix/x'), undefined).effects).toEqual({ note: '没有对上任务，不知道', list: [] });
+  });
+});
+
 describe('the cells', () => {
   it('has the checks one by one as the server orders them, and how many more there are', () => {
     const runs: TopicPull['runs'] = [['vitest', 'failed'], ['build', 'passed']];

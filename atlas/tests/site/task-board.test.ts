@@ -13,8 +13,9 @@ import { board, type Source } from '../../src/board/board.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { firstSentence, taskBoard, type CriterionLive, type Progress, type TaskBoard } from '../../src/board/task.ts';
 import { buildAtlas, type Atlas } from '../../src/data/atlas.ts';
-import { event, spec, timeAt } from '../fixtures/board/sample.ts';
-import { confirmed, OUTSIDE, T, taskCore, taskLive } from '../fixtures/board/task-sample.ts';
+import { event, github, spec, timeAt } from '../fixtures/board/sample.ts';
+import { confirmed, OUTSIDE, T, taskCore, taskGithub, taskLive } from '../fixtures/board/task-sample.ts';
+import { session, topic } from '../fixtures/sessions/sample.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
 
 const atlas = buildAtlas(taskCore);
@@ -118,9 +119,27 @@ describe('进度', () => {
 
   it('has the pull requests of the row with their checks, or why there is none', () => {
     expect(progressOf(T(0)).pulls!.list.map(l => [l.label, l.ci.text])).toEqual([['koine#1850', 'CI 没过：vitest']]);
-    expect(progressOf(T(1)).pulls).toEqual({ list: [], none: '没找到对应的 PR' });
+    expect(progressOf(T(1)).pulls).toMatchObject({ list: [], none: '没找到对应的 PR' });
     expect(progressOf(T(0), { ...live, topics: {} }).pulls).toEqual({ list: [], none: 'PR 与 CI 还没有接上' });
     expect(progressOf(T(0), { ...live, topics: { github: { state: 'unusable' } } }).pulls).toEqual({ list: [], none: 'PR 与 CI 现在读不到' });
+  });
+
+  it('names, where there is none, the open pull requests of its project that belong to no task (DD-608)', () => {
+    const K = 'krepi/0.1/F00', loose = (l: BoardLive, id: string) => (progressOf(id, l).pulls as { loose?: { label: string }[] }).loose?.map(p => p.label);
+    // koine#1846 names no task, koine#1847 one the ledger does not hold; krepi#12 is a component's, and says nothing.
+    expect(loose(live, T(1))).toEqual(['koine#1846']);
+    expect(loose(live, `${K}/T02`)).toEqual(['koine#1847', 'krepi#12']);
+    // Beside one that is its own there is nothing to look for.
+    expect(progressOf(T(0)).pulls).not.toHaveProperty('loose');
+    // One of a task without a row on the overview belongs to that task.
+    const start = { repo: 'casxi-lab/koine', number: 1851, state: 'draft' as const, branch: 'docs/koine-0.4-x00-t14-start', checks: github.pulls[0].checks };
+    const more = taskLive({ topics: { github: { ...taskGithub, pulls: [...taskGithub.pulls, start] } } });
+    expect(board(atlas, more).projects.get('koine')!.rest.map(p => p.label)).toEqual(['koine#1846', 'koine#1851']);
+    expect(loose(more, T(1))).toEqual(['koine#1846']);
+    // Nor is one that a session of another task opened. Then none is left, and nothing is said.
+    const opened = (...pulls: string[]) => taskLive({ topics: { github: taskGithub, sessions: { ...topic, sessions: [session('Krepi 0.1 F00/T04', { pulls })] } } });
+    expect(loose(opened('krepi#12'), `${K}/T02`)).toEqual(['koine#1847']);
+    expect(progressOf(`${K}/T02`, opened('krepi#12', 'koine#1847')).pulls).toEqual({ list: [], none: '没找到对应的 PR' });
   });
 
   it('has the notices of the batch somebody has not answered', () => {
