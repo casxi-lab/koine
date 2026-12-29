@@ -10,7 +10,7 @@
 | koine/0.4/A00 | COMPLETE | PASS | 实时链路；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A01 | COMPLETE | PASS | 看板；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；5 个任务；T00 COMPLETE |
-| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03 COMPLETE |
+| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03 COMPLETE；T04 IN PROGRESS |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE；T00 IN PROGRESS |
 | koine/0.4/C00 | COMPLETE | PASS | kamp 接入台账；1 个任务；T00 COMPLETE |
@@ -37,7 +37,7 @@
 | koine/0.4/A03/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-28-a03-t03-close](../../progress/history/koine/2026-12-28-a03-t03-close.md) |
-| koine/0.4/A03/T04 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T04 | IN PROGRESS | NOT RUN | [2026-12-29-a03-t04-start](../../progress/history/koine/2026-12-29-a03-t04-start.md) |
 | koine/0.4/A03/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T00 | IN PROGRESS | NOT RUN | 批 2（recording）；[2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
