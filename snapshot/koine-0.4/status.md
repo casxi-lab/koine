@@ -12,7 +12,7 @@
 | koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；5 个任务；T00 COMPLETE |
 | koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03 COMPLETE |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
-| koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE |
+| koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE；T00 IN PROGRESS |
 | koine/0.4/C00 | COMPLETE | PASS | kamp 接入台账；1 个任务；T00 COMPLETE |
 | koine/0.4/G00 | COMPLETE | PASS | 规则；2 个任务；T00、T01 COMPLETE |
 
@@ -40,7 +40,7 @@
 | koine/0.4/A03/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/A05/T00 | PLANNED | NOT RUN | 批 2（recording）；[2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
+| koine/0.4/A05/T00 | IN PROGRESS | NOT RUN | 批 2（recording）；[2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
 | koine/0.4/A05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t01-close](../../progress/history/koine/2026-12-24-a05-t01-close.md) |
 | koine/0.4/A05/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-24-a05-t02-single](../../progress/history/koine/2026-12-24-a05-t02-single.md) |
 | koine/0.4/A05/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a05-t03-close](../../progress/history/koine/2026-12-24-a05-t03-close.md) |
@@ -61,7 +61,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-D713 | 各项目仓库的 PR 在任务页看不到（DD-608）：现在就用预留任务 koine/0.4/A05/T00 开第 3 批修吗？ | `koine/0.4/A05/T00` | 现在就开第 3 批修；先不开，留着登记 |
 
 ### 已决定
 
@@ -191,6 +190,7 @@
 | OD-D710 | 2026-12-28 | 只看机器不忙时的一遍（推荐；koine/0.4/A00/T03 的 D5 也是这样定的）；自填：测试自填区域；备注：测试备注区域 | [2026-12-28-gate-latency-plan-change](../../progress/history/koine/2026-12-28-gate-latency-plan-change.md) |
 | OD-D711 | 2026-12-28 | 版式现在就改（koine/0.4/A05/T00 第 2 批）；输入框与选账号并入 koine/0.4/A02/T01（推荐） | [2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
 | OD-D712 | 2026-12-29 | ①现在就开；②先显示，再能从网站开；③算进那个任务，单列一行 | [2026-12-29-usage-antigravity-plan-change](../../progress/history/koine/2026-12-29-usage-antigravity-plan-change.md) |
+| OD-D713 | 2026-12-29 | 可以：现在就开第 3 批修 | — |
 
 ## 发现登记
 
@@ -246,7 +246,7 @@
 | DD-605 | 2026-12-28 | OPEN | 负责人看线上的“命令”页之后提出，2026-12-28 | （低）在“命令”页签开工或开批时，没有地方写额外的指示：会话只收到自动生成的说明全文（`koine@95fabcf74:atlas/shared/ledger/advance.ts` 的 `advanceBrief`）。也选不了账号：`advance` 没有账号一项，带账号的 `dispatch` 还不收 | 推进卡各加一个默认收起、可以不填的输入框；写的字接在说明全文的末尾、单独一节，与全文一起算摘要、一起签名，命令格式与验签器都不改。台账里只有全文的摘要，没有原文；框旁写明会话写记录时可能引用。开工时选账号照任务行的 D3 做（OD-D711） | `koine/0.4/A02/T01` |
 | DD-606 | 2026-12-28 | OPEN | koine 项目会话，koine#2147 被合并队列退出时（运行 52380973298，作业 162021134156） | （中）CI 作业 `extractor` 取代码偶尔特别慢，等满 13 分钟时限被取消，PR 因此被合并队列退出，与它的改动无关。见过两次，都在 2026-12-28：一次是第 2 步“检出所读的提交及其历史”，从 20:39:03Z 到 20:52:01Z 没有取完，同一次运行里 `vitest-checkout` 的同一步只用 11 秒，前后几次运行也都是 8 到 11 秒；另一次是抽取器克隆 kosmo 用了 295.7 秒，平时 1 秒多（koine#2140，运行 52324509856）。第一次的作业日志是空的，看不出停在哪里；原因不明，像是 GitHub 一侧传得慢 | 碰到时先重跑或重新进队，不当作 PR 的问题。长远：让传得太慢的一次早点失败、再试一次，例如给作业设 git 的低速上限（`http.lowSpeedLimit` 与 `http.lowSpeedTime`），或给这一步单独设时限；抽取器克隆实现仓库的一处同样。先在分支上证明它真的会重试。由下一个动 `.github/workflows/check.yml` 的任务顺带；补记（2026-12-28，koine#2153）：又见一次，不只在 `extractor`：koine#2153 的端到端作业 `e2e 3/3`（运行 52410531485 第 1 次，作业 162121181234，2026-12-28），“检出所读的提交”从 23:42:26Z 到 23:47:36Z，用了 5 分 10 秒，同一次运行里 `e2e 2/3` 的同一步是 5 秒；剩下的时间不够，用例没跑完就到了 10 分钟的时限，`e2e-smoke` 因此失败，重跑通过。所以要改的不只 `.github/workflows/check.yml`，端到端的工作流里检出的一步也一样。 | — |
 | DD-607 | 2026-12-28 | OPEN | krepi 的项目会话告知（krepi/0.1/V00/T14 关闭，koine#2155），koine 项目会话核过 | （低）两页架构索引还没有照 krepi 的对照表改指：`docs/architecture/microkernel.md` 有 3 节、`docs/architecture/kernel-formal-verification.md` 有 6 节仍写“本节交 `krepi/0.1/V00/T14`（KD-212）处置”，指向 koine 的旧版。那个任务已经关闭，对照表在 `progress/data/krepi-0.1/v00-t14-anchors.tsv`（162 行：九节、139 句与 14 个编号）。旧的指向仍读得到，不会看错，只是还指着旧版 | 照 ADR-0058 决策 2 改九节与 KFV-01–06、MK-01–04、PERF-01–03 的指向：承接的写 `krepi@2b050c62:路径#节`，不承接的写去处；28 句的理由在同目录的 `v00-t14-sentences.tsv`，四句的写法与旧页不同（P63、P64、C03、B31），以 `progress/history/krepi/2026-12-28-v00-t14-single.md` 第二节为准。只改这两页的索引，一个小 PR 就够；下一个动 `docs/architecture/` 的 koine 任务顺带做，或放进预留行 `koine/0.4/A05/T00` | — |
-| DD-608 | 2026-12-29 | OPEN | 负责人 2026-12-29 看 `krepi/0.1/F04/T00` 的任务页指出：krepi#189 看不到；koine 项目会话核过 | （中）构件仓库的 PR 在任务页、总览与进度看板上几乎都对不上任务，任务页写“没找到对应的 PR”，等谁、CI 与预算也跟着缺。`atlas/src/board/github.ts` 的 `matchPulls` 只认两处：任务 `wait.set` 的 `on` 写了这个 PR，或 koine 仓库里带任务编号的分支名。构件仓库的分支名不带任务编号，会话在 PR 开着时也很少写 `wait.set`（2026-12-24 起七个项目只有 1 次），所以只有 koine 仓库里的记录 PR 对得上 | 以“哪个会话开的 PR”认：Claude Code 给每个后台会话写的状态文件 `jobs/*/state.json` 里列着它开过的 PR，会话的标题写着任务；采集程序已经在看这些文件的改动时间。报告给每个任务会话加一格它开的 PR（只收本组织的仓库名与编号），服务端认新旧两版，`matchPulls` 加这第三处；读不出时照旧。项目会话开的与没有会话记录的对不上，页面写明这个项目还有哪几个 PR 没对上任务。用例含 krepi#189 这一种 | — |
+| DD-608 | 2026-12-29 | OPEN | 负责人 2026-12-29 看 `krepi/0.1/F04/T00` 的任务页指出：krepi#189 看不到；koine 项目会话核过 | （中）构件仓库的 PR 在任务页、总览与进度看板上几乎都对不上任务，任务页写“没找到对应的 PR”，等谁、CI 与预算也跟着缺。`atlas/src/board/github.ts` 的 `matchPulls` 只认两处：任务 `wait.set` 的 `on` 写了这个 PR，或 koine 仓库里带任务编号的分支名。构件仓库的分支名不带任务编号，会话在 PR 开着时也很少写 `wait.set`（2026-12-24 起七个项目只有 1 次），所以只有 koine 仓库里的记录 PR 对得上 | 以“哪个会话开的 PR”认：Claude Code 给每个后台会话写的状态文件 `jobs/*/state.json` 里列着它开过的 PR，会话的标题写着任务；采集程序已经在看这些文件的改动时间。报告给每个任务会话加一格它开的 PR（只收本组织的仓库名与编号），服务端认新旧两版，`matchPulls` 加这第三处；读不出时照旧。项目会话开的与没有会话记录的对不上，页面写明这个项目还有哪几个 PR 没对上任务。用例含 krepi#189 这一种 | `koine/0.4/A05/T00` |
 
 ### 已处置
 
