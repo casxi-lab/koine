@@ -590,6 +590,7 @@
 | KD-573 | 2026-12-28 | OPEN | `krepi/0.1/F04/T00` 批 1 审查 | （中）编译失败用例看不出单个字段放开。`kernel/compile-fail/` 的 20 个 `*-private-fields` 用例写 `Struct { ..value }`，只要还有一个字段私有就报 E0451，而 `xtask/src/subset.rs:186–190` 只查错误码（`krepi@d6b16794`）。某个字段误改成 `pub(crate)`，用例照样通过；已在 `loader::Plan` 的 `count` 上复现。证明页把“字段私有”当作前提，放开一个字段，别的模块就能造出不合前提的值，检查不报 | 用例里写出诊断应当点名的字段，`subset` 照着核，20 个用例一起补；`loader::Plan` 的 `count` 已在批 1 单加一例（E0616） | `krepi/0.1/V08/T01` |
 | KD-574 | 2026-12-29 | OPEN | 检查点 `v0.1.0-dev.3` 的核对 | （低）krepi 的两张架构图（`.github/assets/architecture.svg` 与 `architecture-dark.svg`，`krepi@2b050c62`）的核心部分没有 `address_space` 一格，README 的替代文字也没有写它；`docs/architecture.md` 的 Module order in the core 一表除三个测试组合外有 16 项，图上只有 15 项。这个模块早已有代码，主机与 QEMU 上测过，没有规格 | 照模块次序加上这一格（有代码、没有规格，同 scheduler 的底色），替代文字补一句；改图时先把生成程序与现图对齐 | `krepi/0.1/V08/T01` |
 | KD-575 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （中）操作清单没有等待结果的状态。`kernel/abi/inventory.toml` 只有状态、错误、操作三种行，`Timeout`、`PeerClosed`、`Revoked` 与 `waits::DeliveryError` 给哪个状态没有一处写定；`ipc::Codes` 的六个值要用它，步骤 `abi` 也不核。现在只有 `sleep` 以结果告终，给 `OK`（`krepi@0022905d`） | 加 `call`、`receive`、`wait` 时给清单加“结果到状态”的行，由步骤 `abi` 核 `Codes`；`krepi/0.1/F04/T00` 批 3 建 `Codes` 时先加一个主机测试，点名六个状态 | `krepi/0.1/F04/T05` |
+| KD-576 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （低）需求 DISP-R01 与契约不合。`docs/domains/runtime-sdk/dispatch/requirements.md:102–103` 与规格页 402–403 行仍说测试构建有诊断号的行，契约与同一条的 Evidence 说任何镜像都没有，测试镜像在进核心之前自己处理诊断号（`krepi@0022905d`） | 下一次打开陈述一侧时删去需求里那半句，规格的例子改为只有默认表 | `krepi/0.1/V08/T01` |
 
 ### 已处置
 
