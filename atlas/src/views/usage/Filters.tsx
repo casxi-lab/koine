@@ -1,11 +1,12 @@
-// The filters of 用量统计, over everything under them: the time and the stretch before it, the unit of every figure, the kind of session, the projects
+// The filters of 用量统计, over everything under them: the time and the stretch before it, the unit of every figure, the product, the kind of session, the projects
 // and the accounts. They stand in the address (./open.tsx, src/board/usage-page.ts). In a wide window all of them are laid out in one card; on
 // a phone a line has the way to them, the steps back and on and what is chosen, and the rest is a panel from the bottom (./FilterPanel.tsx).
 
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { customOf, pickedOf, wordsOf } from '@shared/usage/range';
-import { CLEARED, filtersOf, noBefore, projectText, SOURCE, timesOf, type View } from '@/board/usage-page';
+import { hasAntigravity } from '@shared/usage/tally';
+import { CLEARED, filtersOf, noBefore, PRODUCT, projectText, SOURCE, timesOf, type View } from '@/board/usage-page';
 import { Names } from '@/components/Names';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
-import { Arrow, Compare, DIM, Ends, Several, Sources, Units, type Choosing } from './choices';
+import { Arrow, Compare, DIM, Ends, Products, Several, Sources, Units, type Choosing } from './choices';
 import { FilterPanel } from './FilterPanel';
 import type { useView } from './open';
 
@@ -48,6 +49,7 @@ function Bar(props: Props) {
       </div>
       {picked === 'custom' && <Ends {...props} />}
       <div className="flex flex-wrap items-start gap-x-5 gap-y-2.5 border-t border-line pt-2.5">
+        {hasAntigravity(tally) && <Named word="产品"><Products {...props} /></Named>}
         <Named word="来源"><Sources {...props} /></Named>
         <Named word="项目"><Several of="projects" {...props} /></Named>
         <Named word="账号"><Several of="accounts" {...props} /></Named>
@@ -79,6 +81,7 @@ function Narrow(props: Props) {
       {under && <p id="usage-under" className="mt-1.5 px-1 text-[12px] text-ink-2" data-testid="usage-under">{under}</p>}
       {n > 0 && (
         <ul aria-label="选了的筛选" className="mt-2 flex flex-wrap gap-2">
+          {view.product !== 'all' && <Chosen change={change} opener={button} word={`只算 ${PRODUCT[view.product]}`} without={() => ({ product: 'all' })} />}
           {view.source !== 'all' && <Chosen change={change} opener={button} word={`只算${SOURCE[view.source]}`} without={() => ({ source: 'all' })} />}
           {view.projects.map(p => <Chosen key={p} change={change} opener={button} word={projectText(p)} project={p} without={v => ({ projects: v.projects.filter(x => x !== p) })} />)}
           {view.accounts.map(a => <Chosen key={a} change={change} opener={button} word={nameOf(a)} without={v => ({ accounts: v.accounts.filter(x => x !== a) })} />)}

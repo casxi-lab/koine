@@ -9,7 +9,7 @@ import { HOUR } from '@shared/usage/forecast';
 import { cellsOf, courseOf, type Detail, type Tally } from '@shared/usage/tally';
 import { hourLabels } from '@/board/usage-chart';
 import {
-  detailText, detailTiles, HALF, headText, isPart, nothingText, readCell, taskDetail, time, UNIT, type FactOf, type NameOf, type Row, type View,
+  bareText, detailText, detailTiles, forWhole, HALF, headText, isPart, noWeekText, nothingText, readCell, taskDetail, time, uncut, UNIT, weekText, type FactOf, type NameOf, type Row, type View,
 } from '@/board/usage-page';
 import { EntityLink } from '@/components/EntityLink';
 import { Names } from '@/components/Names';
@@ -20,7 +20,7 @@ import { Dialog, DialogOverlay, DialogPortal } from '@/components/ui/dialog';
 import { useAtlas } from '@/data';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
-import { Block, Models, Sessions, Tokens } from './Detail';
+import { Beside, Block, Models, Sessions, Tokens } from './Detail';
 import { address, useTask } from './open';
 import { CELL, HEAD, NumbersButton, Said, SplitKey, StandingMark, Tiles } from './parts';
 import { AGENTS, MAIN, Plot, Readout, type Cursor } from './Plot';
@@ -57,16 +57,16 @@ export function TaskPanel(props: Props) {
   );
 }
 
-function Panel({ tally, view, rows, factOf, nameOf, task, cursor, onCursor }: Props & { task: string; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }) {
-  const atlas = useAtlas(), facts = factOf(task), detail = useMemo(() => taskDetail(tally, task), [tally, task]);
-  const at = rows.findIndex(r => r.task === task), half = headText(tally, task);
+function Panel({ tally: all, view, rows, factOf, nameOf, task, cursor, onCursor }: Props & { task: string; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }) {
+  const atlas = useAtlas(), facts = factOf(task), detail = useMemo(() => taskDetail(all, task), [all, task]), tally = useMemo(() => (detail ? forWhole(all, detail) : all), [all, detail]);
+  const at = rows.findIndex(r => r.task === task), half = headText(tally, task), marks = [half && HALF, detail && bareText(detail)].filter(Boolean);
   return (
     <>
       <Bar rows={rows} at={at} />
       <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 md:px-6">
         <DialogPrimitive.Title className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]"><RichTitle text={facts.title} /></DialogPrimitive.Title>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-ink-2">
-          <ProjectBadge project={task.split('/')[0]} /><span className="font-mono">{facts.number}</span><StandingMark standing={facts.standing} />{facts.batches > 0 && <span>{facts.batches} 批</span>}{half && <span className="rounded-md border border-line px-1.5 leading-5">{HALF}</span>}
+          <ProjectBadge project={task.split('/')[0]} /><span className="font-mono">{facts.number}</span><StandingMark standing={facts.standing} />{facts.batches > 0 && <span>{facts.batches} 批</span>}{marks.map(m => <span key={m} className="rounded-md border border-line px-1.5 leading-5">{m}</span>)}
           {detail && <span className="min-w-0"><Names text={detail.accounts.map(nameOf).join('、')} whole /></span>}
         </p>
         {detail ? <Figures tally={tally} task={task} detail={detail} half={half} view={view} factOf={factOf} nameOf={nameOf} cursor={cursor} onCursor={onCursor} />
@@ -97,28 +97,34 @@ function Bar({ rows, at }: { rows: readonly Row[]; at: number }) {
 interface Shown { tally: Tally; task: string; detail: Detail; /** Why it is not all of the task. */ half: string; view: View; factOf: FactOf; nameOf: NameOf; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }
 
 function Figures({ half, cursor, onCursor, ...shown }: Shown) {
-  const { tally, task, detail, view, nameOf } = shown, { unit } = view;
+  const { tally, task, detail, view, nameOf } = shown, { unit } = view, none = noWeekText(tally, detail, unit), part = weekText(tally, detail, unit), of = '这个任务';
   const reads = (of: Read['of']) => ({ cursor: cursor?.of === of ? cursor : undefined, onCursor: (next: Cursor | undefined) => onCursor(next && { ...next, of }) });
   return (
     <>
-      <p className="mt-3 text-[14px] leading-relaxed" data-testid="usage-task-said"><Said text={detailText(tally, task, detail)} />{isPart(view) && <span className="text-ink-2"> 下面是整个任务的，不随时间、来源与账号变。</span>}</p>
+      <p className="mt-3 text-[14px] leading-relaxed" data-testid="usage-task-said"><Said text={detailText(tally, task, detail)} />{isPart(view) && <span className="text-ink-2"> 下面是整个任务的，{uncut(tally)}。</span>}</p>
       {half && <p className="mt-1 text-[13px] leading-relaxed text-ink-2" data-testid="usage-half">{half}</p>}
       <div className="mt-3"><Tiles tiles={detailTiles(tally, detail, nameOf)} name="这个任务的合计" className="grid-cols-2 sm:grid-cols-4" /></div>
-      <Course tally={tally} detail={detail} unit={unit} {...reads('course')} />
-      <Batches {...shown} />
-      <Peers {...shown} {...reads('peers')} />
+      <Beside tally={tally} detail={detail} unit={unit} nameOf={nameOf} of={of} />
+      {(none ?? part) && <p className="mt-2 text-[12px] leading-relaxed text-ink-2" data-testid="usage-task-week">{none ?? part}</p>}
+      {none === undefined && (
+        <>
+          <Course tally={tally} detail={detail} unit={unit} {...reads('course')} />
+          <Batches {...shown} />
+          <Peers {...shown} {...reads('peers')} />
+        </>
+      )}
       <Tokens detail={detail} />
       <Models detail={detail} />
-      <Sessions tally={tally} detail={detail} unit={unit} nameOf={nameOf} />
+      <Sessions tally={tally} detail={detail} unit={unit} nameOf={nameOf} of={of} />
     </>
   );
 }
 
-function Course({ tally, detail, unit, cursor, onCursor }: Pick<Shown, 'tally' | 'detail'> & { unit: View['unit']; cursor: Cursor | undefined; onCursor: (next: Cursor | undefined) => void }) {
+function Course({ tally, detail: { entries: all }, unit, cursor, onCursor }: Pick<Shown, 'tally' | 'detail'> & { unit: View['unit']; cursor: Cursor | undefined; onCursor: (next: Cursor | undefined) => void }) {
   const phone = !useIsDesktop(), [open, setOpen] = useState(false);
   // By the hour as long as a column is wide enough to be read.
-  const hours = cellsOf(tally, detail.entries, 'hour'), hourly = hours.length <= (phone ? 72 : 120), cells = hourly ? hours : cellsOf(tally, detail.entries, 'day');
-  const course = courseOf(tally, detail.entries, cells, unit), read = (cell: number) => readCell(tally, cells[cell], course[cell], unit), word = hourly ? '按小时的走势' : '按天的走势';
+  const entries = all.filter(e => unit !== 'week' || e.quota === tally.quota), hours = cellsOf(tally, entries, 'hour'), hourly = hours.length <= (phone ? 72 : 120), cells = hourly ? hours : cellsOf(tally, entries, 'day');
+  const course = courseOf(tally, entries, cells, unit), read = (cell: number) => readCell(tally, cells[cell], course[cell], unit), word = hourly ? '按小时的走势' : '按天的走势';
   return (
     <Block title={<>{word}<SplitKey /></>} note={hourly ? undefined : '做得久，一根是一天'}>
       <div className="mt-2" />

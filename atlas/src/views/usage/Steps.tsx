@@ -48,7 +48,7 @@ export function Batches({ tally, task, detail, factOf, view, nameOf }: Shown) {
   return ([['batch', '每一批用了多少'], ['phase', '每个阶段用了多少']] as const).map(([by, title]) => {
     const lines = partsOf(tally, detail, unit, by), max = Math.max(...lines.map(l => l.amount.total));
     return (
-      <Block key={by} title={title} note={<Names text={partsText(lines, isPart(view), nameOf)} />}>
+      <Block key={by} title={title} note={<Names text={partsText(tally, lines, isPart(view), nameOf)} />}>
         <ul className="@container mt-2 grid gap-1.5 text-[13px]" data-parts={by}>
           {lines.map(l => (
             <li key={l.key} data-part={l.key} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-2 @xs:grid-cols-[8rem_minmax(0,1fr)_auto_3.5rem]">

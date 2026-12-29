@@ -9,7 +9,7 @@ import { Link } from 'react-router';
 import type { EntityId } from '@shared/model';
 import { HOUR } from '@shared/usage/forecast';
 import { isTask, pick, pickBefore, tallyOf, type Tally } from '@shared/usage/tally';
-import { factsOf, footOf, inState, isGap, missingOf, namesOf, notesOf, readText, rowsOf, stretchOf } from '@/board/usage-page';
+import { asideOf, factsOf, footOf, forView, inState, isGap, missingOf, namesOf, notesOf, readText, rowsOf, stretchOf } from '@/board/usage-page';
 import { PageHeader } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -60,19 +60,22 @@ function Missing({ usage }: { usage: UsageState }) {
   return <div data-testid="usage-missing"><EmptyState icon={ChartColumn} title={missing.title} action={way || undefined}>{missing.text}</EmptyState></div>;
 }
 
-function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
+function Body({ tally: report, usage }: { tally: Tally; usage: UsageState }) {
   const atlas = useAtlas(), live = useDeferredValue(useLive()), now = useNow();
-  const known = useCallback((id: EntityId) => tally.report.sessions.some(s => s.task === id) || atlas.getAs(id, 'task') !== undefined, [tally, atlas]);
-  const { view, was, change, panel } = useView(tally, known), { range, projects, accounts, source, compare } = view;
+  const known = useCallback((id: EntityId) => report.sessions.some(s => s.task === id) || atlas.getAs(id, 'task') !== undefined, [report, atlas]);
+  const { view, was, change, panel } = useView(report, known), { range, product, projects, accounts, source, compare, unit } = view;
+  // Whose weeks are counted goes by the product and the accounts.
+  const tally = useMemo(() => forView(report, { product, accounts }), [report, product, accounts.join()]);
   const nameOf = useMemo(() => namesOf(live), [live]), factOf = useMemo(() => factsOf(atlas, live, now), [atlas, live, now]);
   // A stretch is moved by the hour, not by every reading of the time.
   const hour = Math.floor(now / HOUR), stretch = useMemo(() => stretchOf(tally, range, hour * HOUR), [tally, range, hour]);
   // The lists are new ones after every step of the history, a task that is opened among them: what they have in them counts.
-  const filter = useMemo(() => ({ projects, accounts, source }), [projects.join(), accounts.join(), source]);
+  const filter = useMemo(() => ({ product, projects, accounts, source, unit }), [product, projects.join(), accounts.join(), source, unit]);
   const { entries, earlier } = useMemo(() => {
     const { chosen: { before }, span } = stretch;
     return { entries: pick(tally, { ...filter, ...span }), earlier: compare && before ? pickBefore(tally, filter, before) : undefined };
   }, [tally, filter, compare, stretch]);
+  const aside = useMemo(() => asideOf(tally, view, stretch.span), [tally, view, stretch]);
   const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
   const notes = notesOf(usage, tally, now), leads = new Set(entries.flatMap(e => (isTask(e) ? [] : [e.session.project]))).size;
   // Of a stretch of which there are no figures there is no count, for that would be 0.
@@ -92,8 +95,8 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
         ))}
       </nav>
       <Filters tally={tally} view={view} stretch={stretch} was={was} nameOf={nameOf} now={now} change={change} panel={panel} />
-      <Totals tally={tally} entries={entries} earlier={earlier} view={view} stretch={stretch} factOf={factOf} nameOf={nameOf} now={now} change={change} />
-      <Tasks tally={tally} all={all} rows={rows} view={view} nameOf={nameOf} now={now} change={change} />
+      <Totals tally={tally} entries={entries} earlier={earlier} aside={aside} view={view} stretch={stretch} factOf={factOf} nameOf={nameOf} now={now} change={change} />
+      <Tasks tally={tally} all={all} rows={rows} aside={aside} view={view} factOf={factOf} nameOf={nameOf} now={now} change={change} />
       <Leads tally={tally} entries={entries} earlier={earlier} view={view} stretch={stretch} nameOf={nameOf} now={now} change={change} />
       <Card className="p-4" data-testid="usage-foot">
         <h2 className="text-sm font-semibold text-ink-1">这些数怎么来的</h2>
