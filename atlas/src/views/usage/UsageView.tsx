@@ -1,13 +1,15 @@
 // /usage (用量统计, koine/0.4/A03/T03): how much the session of each task and of each project used, from the report of the Mac's
-// tally (src/data/usage.ts), which is asked for only here. The figures are shared/usage/tally.ts, every word and the filters in the
-// address src/board/usage-page.ts, usage-steps.ts and usage-leads.ts, the charts src/board/usage-chart.ts; what a task is called and how it stands come from the
-// bundle and the live ledger, as on the board.
+// tally (src/data/usage.ts), which is asked for only here. The figures are shared/usage/tally.ts, of a stretch of time that is
+// shared/usage/range.ts, every word and the filters in the address src/board/usage-page.ts, usage-steps.ts and usage-leads.ts, the charts
+// src/board/usage-chart.ts; what a task is called and how it stands come from the bundle and the live ledger, as on the board.
 
 import { ArrowRight, ChartColumn, ChevronDown } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { isTask, pick, tallyOf, type Tally } from '@shared/usage/tally';
-import { factsOf, footOf, inState, missingOf, namesOf, notesOf, readText, rowsOf, viewOf, withView, type View } from '@/board/usage-page';
+import { useCallback, useDeferredValue, useEffect, useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import type { EntityId } from '@shared/model';
+import { HOUR } from '@shared/usage/forecast';
+import { isTask, pick, pickBefore, tallyOf, type Tally } from '@shared/usage/tally';
+import { factsOf, footOf, inState, isGap, missingOf, namesOf, notesOf, readText, rowsOf, stretchOf } from '@/board/usage-page';
 import { PageHeader } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -21,7 +23,7 @@ import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
 import { Filters } from './Filters';
 import { Leads } from './Leads';
-import { address, STAY } from './open';
+import { useView } from './open';
 import { Warning } from './parts';
 import { readUsage, useUsage } from './store';
 import { TaskPanel } from './TaskPanel';
@@ -59,15 +61,23 @@ function Missing({ usage }: { usage: UsageState }) {
 }
 
 function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
-  const atlas = useAtlas(), live = useDeferredValue(useLive()), now = useNow(), [params, setParams] = useSearchParams();
-  const view = useMemo(() => viewOf(params, tally, id => tally.report.sessions.some(s => s.task === id) || atlas.getAs(id, 'task') !== undefined), [params, tally, atlas]);
+  const atlas = useAtlas(), live = useDeferredValue(useLive()), now = useNow();
+  const known = useCallback((id: EntityId) => tally.report.sessions.some(s => s.task === id) || atlas.getAs(id, 'task') !== undefined, [tally, atlas]);
+  const { view, was, change, panel } = useView(tally, known), { range, projects, accounts, source, compare } = view;
   const nameOf = useMemo(() => namesOf(live), [live]), factOf = useMemo(() => factsOf(atlas, live, now), [atlas, live, now]);
-  const { range, project, account } = view, entries = useMemo(() => pick(tally, { range, project, account }), [tally, range, project, account]);
+  // A stretch is moved by the hour, not by every reading of the time.
+  const hour = Math.floor(now / HOUR), stretch = useMemo(() => stretchOf(tally, range, hour * HOUR), [tally, range, hour]);
+  // The lists are new ones after every step of the history, a task that is opened among them: what they have in them counts.
+  const filter = useMemo(() => ({ projects, accounts, source }), [projects.join(), accounts.join(), source]);
+  const { entries, earlier } = useMemo(() => {
+    const { chosen: { before }, span } = stretch;
+    return { entries: pick(tally, { ...filter, ...span }), earlier: compare && before ? pickBefore(tally, filter, before) : undefined };
+  }, [tally, filter, compare, stretch]);
   const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
-  // What a filter leaves out the browser's Back brings again; an order is no step of its own.
-  const change = (next: Partial<View>) => setParams(withView(address(), next), { preventScrollReset: true, state: STAY, replace: 'sort' in next || 'state' in next || 'by' in next || 'step' in next });
   const notes = notesOf(usage, tally, now), leads = new Set(entries.flatMap(e => (isTask(e) ? [] : [e.session.project]))).size;
-  const jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按批、阶段、token 看' }, { to: 'usage-leads', word: '项目会话', count: leads, note: '按小时、按天看' }];
+  // Of a stretch of which there are no figures there is no count, for that would be 0.
+  const countOf = (n: number) => (n === 0 && isGap(stretch.chosen) ? undefined : n);
+  const jumps = [{ to: 'usage-tasks', word: '每个任务', count: countOf(all.length), note: '按批、阶段、token 看' }, { to: 'usage-leads', word: '项目会话', count: countOf(leads), note: '按小时、按天看' }];
   return (
     <div className="grid min-w-0 gap-5">
       {notes.length > 0 && <div className="grid gap-1.5" data-testid="usage-notes">{notes.map(n => <Warning key={n}><Names text={n} /></Warning>)}</div>}
@@ -77,16 +87,17 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
             key={j.to} href={`#${j.to}`} className="flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:min-w-fit max-md:flex-1 md:min-w-80"
             onClick={ev => { ev.preventDefault(); document.getElementById(j.to)?.scrollIntoView(); }}
           >
-            {j.word}<span className="tabular text-lg">{j.count}</span><span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
+            {j.word}{j.count !== undefined && <span className="tabular text-lg">{j.count}</span>}<span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
           </a>
         ))}
       </nav>
-      <Filters tally={tally} view={view} nameOf={nameOf} now={now} change={change} />
-      <Totals tally={tally} entries={entries} view={view} factOf={factOf} nameOf={nameOf} now={now} change={change} />
+      <Filters tally={tally} view={view} stretch={stretch} was={was} nameOf={nameOf} now={now} change={change} panel={panel} />
+      <Totals tally={tally} entries={entries} earlier={earlier} view={view} stretch={stretch} factOf={factOf} nameOf={nameOf} now={now} change={change} />
       <Tasks tally={tally} all={all} rows={rows} view={view} nameOf={nameOf} now={now} change={change} />
-      <Leads tally={tally} entries={entries} view={view} nameOf={nameOf} now={now} change={change} />
+      <Leads tally={tally} entries={entries} earlier={earlier} view={view} stretch={stretch} nameOf={nameOf} now={now} change={change} />
       <Card className="p-4" data-testid="usage-foot">
         <h2 className="text-sm font-semibold text-ink-1">这些数怎么来的</h2>
+        <p className="mt-0.5 text-[12px] text-ink-2">说的是整份数，不随上面的筛选变。</p>
         <dl className="mt-2 grid gap-1.5 text-[12px] leading-relaxed text-ink-2">
           {footOf(tally, nameOf).map(l => <div key={l.word}><dt className="mr-2.5 inline font-semibold text-ink-1">{l.word}</dt><dd className="inline"><Names text={l.text} /></dd></div>)}
         </dl>

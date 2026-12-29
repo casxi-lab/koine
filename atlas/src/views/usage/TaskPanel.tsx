@@ -9,7 +9,7 @@ import { HOUR } from '@shared/usage/forecast';
 import { cellsOf, courseOf, type Detail, type Tally } from '@shared/usage/tally';
 import { hourLabels } from '@/board/usage-chart';
 import {
-  detailText, detailTiles, HALF, headText, nothingText, readCell, taskDetail, time, UNIT, type FactOf, type NameOf, type Row, type View,
+  detailText, detailTiles, HALF, headText, isPart, nothingText, readCell, taskDetail, time, UNIT, type FactOf, type NameOf, type Row, type View,
 } from '@/board/usage-page';
 import { EntityLink } from '@/components/EntityLink';
 import { Names } from '@/components/Names';
@@ -97,11 +97,11 @@ function Bar({ rows, at }: { rows: readonly Row[]; at: number }) {
 interface Shown { tally: Tally; task: string; detail: Detail; /** Why it is not all of the task. */ half: string; view: View; factOf: FactOf; nameOf: NameOf; cursor: Read | undefined; onCursor: (next: Read | undefined) => void }
 
 function Figures({ half, cursor, onCursor, ...shown }: Shown) {
-  const { tally, task, detail, view, nameOf } = shown, { unit } = view, filtered = view.range !== 'all' || view.account !== undefined;
+  const { tally, task, detail, view, nameOf } = shown, { unit } = view;
   const reads = (of: Read['of']) => ({ cursor: cursor?.of === of ? cursor : undefined, onCursor: (next: Cursor | undefined) => onCursor(next && { ...next, of }) });
   return (
     <>
-      <p className="mt-3 text-[14px] leading-relaxed" data-testid="usage-task-said"><Said text={detailText(tally, task, detail)} />{filtered && <span className="text-ink-2"> 下面是整个任务的，不随时间与账号变。</span>}</p>
+      <p className="mt-3 text-[14px] leading-relaxed" data-testid="usage-task-said"><Said text={detailText(tally, task, detail)} />{isPart(view) && <span className="text-ink-2"> 下面是整个任务的，不随时间、来源与账号变。</span>}</p>
       {half && <p className="mt-1 text-[13px] leading-relaxed text-ink-2" data-testid="usage-half">{half}</p>}
       <div className="mt-3"><Tiles tiles={detailTiles(tally, detail, nameOf)} name="这个任务的合计" className="grid-cols-2 sm:grid-cols-4" /></div>
       <Course tally={tally} detail={detail} unit={unit} {...reads('course')} />
