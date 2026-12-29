@@ -591,6 +591,7 @@
 | KD-574 | 2026-12-29 | OPEN | 检查点 `v0.1.0-dev.3` 的核对 | （低）krepi 的两张架构图（`.github/assets/architecture.svg` 与 `architecture-dark.svg`，`krepi@2b050c62`）的核心部分没有 `address_space` 一格，README 的替代文字也没有写它；`docs/architecture.md` 的 Module order in the core 一表除三个测试组合外有 16 项，图上只有 15 项。这个模块早已有代码，主机与 QEMU 上测过，没有规格 | 照模块次序加上这一格（有代码、没有规格，同 scheduler 的底色），替代文字补一句；改图时先把生成程序与现图对齐 | `krepi/0.1/V08/T01` |
 | KD-575 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （中）操作清单没有等待结果的状态。`kernel/abi/inventory.toml` 只有状态、错误、操作三种行，`Timeout`、`PeerClosed`、`Revoked` 与 `waits::DeliveryError` 给哪个状态没有一处写定；`ipc::Codes` 的六个值要用它，步骤 `abi` 也不核。现在只有 `sleep` 以结果告终，给 `OK`（`krepi@0022905d`） | 加 `call`、`receive`、`wait` 时给清单加“结果到状态”的行，由步骤 `abi` 核 `Codes`；`krepi/0.1/F04/T00` 批 3 建 `Codes` 时先加一个主机测试，点名六个状态 | `krepi/0.1/F04/T05` |
 | KD-576 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （低）需求 DISP-R01 与契约不合。`docs/domains/runtime-sdk/dispatch/requirements.md:102–103` 与规格页 402–403 行仍说测试构建有诊断号的行，契约与同一条的 Evidence 说任何镜像都没有，测试镜像在进核心之前自己处理诊断号（`krepi@0022905d`） | 下一次打开陈述一侧时删去需求里那半句，规格的例子改为只有默认表 | `krepi/0.1/V08/T01` |
+| KD-577 | 2026-12-29 | OPEN | `krepi/0.1/F04/T00` 批 2 审查 | （中）以后的操作有几组错误同一个状态、处理却不同：`create_*` 的 `OVERFLOW`（配额，或槽的代次用尽）；`spawn_commit` 的 `NO_CAPACITY`（池满，或派生太深）与 `OVERFLOW`（配额，或类别高于创建者）；`receive`、`wait_set_add` 的 `INVALID_STATE`。另有一组：同一次收回，已在等的调用得 `REVOKED`，稍后才发出的得 `INVALID_STATE` | 各任务开工时照分派契约 “Errors with one status” 一条逐组写清程序怎样分。`RevocationPending` 要不要改给 `REVOKED`，在 `krepi/0.1/F04/T05` 开工时由项目会话问负责人；题面要写明来源不会恢复，空出来的只是那一格 | `krepi/0.1/F04/T02`、`krepi/0.1/F04/T05` |
 
 ### 已处置
 
