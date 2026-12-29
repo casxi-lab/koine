@@ -9,8 +9,8 @@
 | --- | --- | --- | --- |
 | koine/0.4/A00 | COMPLETE | PASS | 实时链路；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A01 | COMPLETE | PASS | 看板；4 个任务；T00–T03 COMPLETE |
-| koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；4 个任务；T00 COMPLETE |
-| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；5 个任务；T00、T03 COMPLETE |
+| koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；5 个任务；T00 COMPLETE |
+| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03 COMPLETE |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE |
 | koine/0.4/C00 | COMPLETE | PASS | kamp 接入台账；1 个任务；T00 COMPLETE |
@@ -32,11 +32,13 @@
 | koine/0.4/A02/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T03 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A02/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a03-t00-close](../../progress/history/koine/2026-12-24-a03-t00-close.md) |
 | koine/0.4/A03/T01 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-28-a03-t03-close](../../progress/history/koine/2026-12-28-a03-t03-close.md) |
 | koine/0.4/A03/T04 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T05 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A05/T00 | PLANNED | NOT RUN | 批 2（recording）；[2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
 | koine/0.4/A05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t01-close](../../progress/history/koine/2026-12-24-a05-t01-close.md) |
@@ -187,7 +189,7 @@
 | OD-D709 | 2026-12-28 | 现在不改，先登记，koine/0.4/A02/T01 上线之前再定一次 | [2026-12-28-a02-t00-close](../../progress/history/koine/2026-12-28-a02-t00-close.md) |
 | OD-D710 | 2026-12-28 | 只看机器不忙时的一遍（推荐；koine/0.4/A00/T03 的 D5 也是这样定的）；自填：测试自填区域；备注：测试备注区域 | [2026-12-28-gate-latency-plan-change](../../progress/history/koine/2026-12-28-gate-latency-plan-change.md) |
 | OD-D711 | 2026-12-28 | 版式现在就改（koine/0.4/A05/T00 第 2 批）；输入框与选账号并入 koine/0.4/A02/T01（推荐） | [2026-12-28-a05-t00-batch2](../../progress/history/koine/2026-12-28-a05-t00-batch2.md) |
-| OD-D712 | 2026-12-29 | ①现在就开；②先显示，再能从网站开；③算进那个任务，单列一行 | — |
+| OD-D712 | 2026-12-29 | ①现在就开；②先显示，再能从网站开；③算进那个任务，单列一行 | [2026-12-29-usage-antigravity-plan-change](../../progress/history/koine/2026-12-29-usage-antigravity-plan-change.md) |
 
 ## 发现登记
 
