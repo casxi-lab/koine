@@ -1,12 +1,12 @@
 // What the filters of 用量统计 are made of, for the card of a wide window (./Filters.tsx) and for the panel of a phone (./FilterPanel.tsx): one step
-// back and on, 对比上一时段 with the reason why not, the kinds of session, the projects and the accounts, of each of which several can be chosen,
-// the two ends of 自定义, and the unit. What cannot be pressed now keeps the focus and says why: it is `aria-disabled`, not `disabled`.
+// back and on, 对比上一时段 with the reason why not, the products, the kinds of session, the projects and the accounts, of each of which several can be
+// chosen, the two ends of 自定义, and the unit. What cannot be pressed now keeps the focus and says why: it is `aria-disabled`, not `disabled`.
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { customOf, endOf, endsOf, rangeOf, stepOf, wordsOf, type Range } from '@shared/usage/range';
-import type { Tally, Unit } from '@shared/usage/tally';
-import { accountsOf, having, noBefore, noEnds, projectsOf, projectText, SOURCE, SOURCES, toggled, UNIT, type NameOf, type Stretch, type View } from '@/board/usage-page';
+import { hasAntigravity, type Tally, type Unit } from '@shared/usage/tally';
+import { accountsOf, having, havingProduct, noBefore, noEnds, PRODUCT, PRODUCTS, projectsOf, projectText, SOURCE, SOURCES, toggled, UNIT, type NameOf, type Stretch, type View } from '@/board/usage-page';
 import { Names } from '@/components/Names';
 import { ProjectStripe } from '@/components/ProjectBadge';
 import { Button } from '@/components/ui/button';
@@ -55,23 +55,33 @@ export const Units = ({ view, change }: Pick<Choosing, 'view' | 'change'>) => (
 export const Sources = ({ view, change }: Pick<Choosing, 'view' | 'change'>) => (
   <SegmentedControl size="sm" aria-label="来源" value={view.source} onChange={source => change({ source })} options={SOURCES.map(s => ({ value: s, label: SOURCE[s] }))} />
 );
+/** The accounts of the one that is not chosen are chosen no more. */
+export const Products = ({ tally, view, change }: Pick<Choosing, 'tally' | 'view' | 'change'>) => (
+  <SegmentedControl size="sm" aria-label="产品" value={view.product} onChange={product => change(v => havingProduct(tally, product, v))} options={PRODUCTS.map(p => ({ value: p, label: PRODUCT[p] }))} />
+);
 
-/** Several of one kind; none chosen is all of them. An account has no hue of its own: those are the projects'. */
+/** Several of one kind; none chosen is all of them. An account has no hue of its own: those are the projects'. The accounts of the two products stand apart: in
+ * the card of a wide window by a line, for each says in its own name whose it is, and in the panel of a phone each under its word. */
 export function Several({ of, tally, view, nameOf, change }: Pick<Choosing, 'tally' | 'view' | 'nameOf' | 'change'> & { of: 'projects' | 'accounts' }) {
-  const projects = of === 'projects', all = projects ? projectsOf(tally) : accountsOf(tally);
+  const projects = of === 'projects', listOf = (v: View) => (projects ? projectsOf(tally) : accountsOf(tally, v.product)), row = 'flex min-w-0 flex-wrap gap-1.5 max-md:gap-2';
+  const pills = (all: readonly string[]) => all.map(x => {
+    const on = view[of].includes(x);
+    return (
+      <button
+        key={x} type="button" aria-pressed={on} data-choose={x} onClick={() => change(v => having(of, toggled(listOf(v), v[of], x)))}
+        className={cn('inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-left text-[13px] max-md:min-h-11 max-md:px-3.5 max-md:text-[14px] pointer-coarse:min-h-11', on ? cn('font-medium', CHOSEN) : 'border-line-strong text-ink-1 hover:bg-wash')}
+      >
+        {projects ? <><ProjectStripe project={x} className="h-3.5 self-center" /><span>{projectText(x)}</span></> : <span className="min-w-0"><Names text={nameOf(x)} /></span>}
+      </button>
+    );
+  });
+  const name = projects ? '项目，可以选几个' : '账号，可以选几个';
+  if (projects || !hasAntigravity(tally)) return <div role="group" aria-label={name} className={row}>{pills(listOf(view))}</div>;
   return (
-    <div role="group" aria-label={projects ? '项目，可以选几个' : '账号，可以选几个'} className="flex min-w-0 flex-wrap gap-1.5 max-md:gap-2">
-      {all.map(x => {
-        const on = view[of].includes(x);
-        return (
-          <button
-            key={x} type="button" aria-pressed={on} data-choose={x} onClick={() => change(v => having(of, toggled(all, v[of], x)))}
-            className={cn('inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-left text-[13px] max-md:min-h-11 max-md:px-3.5 max-md:text-[14px] pointer-coarse:min-h-11', on ? cn('font-medium', CHOSEN) : 'border-line-strong text-ink-1 hover:bg-wash')}
-          >
-            {projects ? <><ProjectStripe project={x} className="h-3.5 self-center" /><span>{projectText(x)}</span></> : <span className="min-w-0"><Names text={nameOf(x)} /></span>}
-          </button>
-        );
-      })}
+    <div role="group" aria-label={name} className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5 max-md:grid max-md:gap-y-3">
+      {(['claude', 'antigravity'] as const).filter(p => view.product === 'all' || view.product === p).map(p => (
+        <div key={p} role="group" aria-label={PRODUCT[p]} className={cn(row, 'md:[&+&]:border-l md:[&+&]:border-line-strong md:[&+&]:pl-3')}><span aria-hidden className="basis-full text-[12px] text-ink-2 md:hidden">{PRODUCT[p]}</span>{pills(accountsOf(tally, p))}</div>
+      ))}
     </div>
   );
 }

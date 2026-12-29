@@ -7,7 +7,7 @@ import { HOUR } from '@shared/usage/forecast';
 import { daysOf, isTask, pick, sharesOf, totalsOf, type Day, type Entry, type Tally } from '@shared/usage/tally';
 import { dayLabels, hourLabels } from '@/board/usage-chart';
 import {
-  accountsOf, amountText, daysNote, EARLY, earlyText, facingLine, having, KINDS, kindText, kindTotal, leadText, lineNotes, lineOf, opposedOf, overDays, overText, projectsOf, projectText, readDay, tilesOf, time, UNIT,
+  accountsOf, amountText, asideAccounts, asideOf, asideText, daysNote, EARLY, earlyText, facingLine, having, KINDS, kindText, kindTotal, leadText, lineNotes, lineOf, opposedOf, overDays, overText, projectsOf, projectText, readDay, tilesOf, time, UNIT,
   type FactOf, type Kind, type NameOf, type Opposed, type Stretch, type View,
 } from '@/board/usage-page';
 import { takenTile } from '@/board/usage-steps';
@@ -27,16 +27,21 @@ interface Props {
   tally: Tally; entries: readonly Entry[]; view: View; stretch: Stretch; factOf: FactOf; nameOf: NameOf; now: number; change: Change;
   /** What was used in the stretch before, where it stands against this one. */
   earlier?: readonly Entry[];
+  /** In percent of a week: what was used of the weeks that are not counted here. */
+  aside: readonly Entry[];
 }
 
 export function Totals(props: Props) {
-  const { tally, entries, earlier, view, stretch, factOf, nameOf, now } = props, { chosen, cells } = stretch, totals = totalsOf(tally, entries, view.unit);
+  const { tally, entries, earlier, aside, view, stretch, factOf, nameOf, now } = props, { chosen, cells } = stretch, totals = totalsOf(tally, entries, view.unit), beside = asideText(tally, aside, nameOf);
   const taken = useMemo(() => takenTile(tally, factOf, view, now), [tally, factOf, view, now]), days = daysOf(tally, entries, cells, view.unit, projectsOf(tally));
   const tiles = tilesOf(tally, entries, view, chosen, totals, nameOf, earlier && totalsOf(tally, earlier, view.unit));
   return (
     <section aria-labelledby="usage-sum" className="grid min-w-0 gap-3">
       <h2 id="usage-sum" className="sr-only">一共用了多少</h2>
-      <p className="text-[15px] leading-relaxed text-ink-1" data-testid="usage-lead"><Said text={leadText(tally, view, totals, days, nameOf, now)} /></p>
+      <div className="grid gap-1">
+        <p className="text-[15px] leading-relaxed text-ink-1" data-testid="usage-lead"><Said text={leadText(tally, view, totals, days, nameOf, now)} /></p>
+        {beside && <p className="text-[13px] leading-relaxed text-ink-2" data-testid="usage-aside"><Said text={beside} /></p>}
+      </div>
       <Tiles tiles={[...tiles, taken]} name="合计" className="grid-cols-2 max-lg:[&>li:first-child]:col-span-2 lg:grid-cols-5" />
       {cells.length > 0 && (totals.all || (earlier && earlier.length > 0)) && (
         <Card className="grid gap-x-8 gap-y-6 p-4 xl:grid-cols-2">
@@ -158,7 +163,7 @@ function DayNumbers({ tally, days, unit, phone, stretch, against, over }: Number
 function Shares({ tally, view, stretch: { span }, nameOf, change }: Props) {
   const { by, unit } = view, project = by === 'project', word = project ? '项目' : '账号', of = project ? 'projects' : 'accounts', chosen = view[of];
   // The others stay in sight, beside those that are chosen.
-  const entries = pick(tally, { ...view, ...span, ...having(of, []) }), known = new Set(tally.report.sessions.map(s => s[by]));
+  const entries = pick(tally, { ...view, ...span, ...having(of, []) }), known = new Set(pick(tally, { product: view.product, unit }).map(e => e.session[by])), beside = project ? undefined : asideAccounts(tally, asideOf(tally, { ...view, accounts: [] }, span), nameOf);
   const rows = sharesOf(tally, entries, unit, by, (project ? projectsOf : accountsOf)(tally).filter(k => known.has(k))).sort((a, b) => (b.all?.total ?? 0) - (a.all?.total ?? 0));
   const only = (key: string) => change(v => having(of, v[of].length === 1 && v[of][0] === key ? [] : [key]));
   const max = Math.max(...rows.map(r => r.all?.total ?? 0)), figure = 'tabular text-right';
@@ -194,6 +199,7 @@ function Shares({ tally, view, stretch: { span }, nameOf, change }: Props) {
           );
         })}
       </div>
+      {beside && <p className="mt-2 text-[12px] leading-relaxed text-ink-2" data-testid="usage-shares-aside"><Said text={beside} /></p>}
     </div>
   );
 }

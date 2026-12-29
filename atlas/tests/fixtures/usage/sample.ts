@@ -119,16 +119,18 @@ export const sample: ReportV1 = begun(reportOf(sessions, {
 /** The same with more than 1 % in them. */
 export const stray: ReportV1 = { ...sample, others: { sessions: 5, cost: 180_000 } };
 
-/** A session of Antigravity by its hours, of which each is [hour, group of models, dollars]; it has no agents. */
-export function there({ hours, ...given }: Partial<Omit<AntigravitySession, 'hours' | 'cost' | 'tokens'>> & Pick<AntigravitySession, 'project'> & { hours: [number, number, number][] }): AntigravitySession {
-  const all = sum(hours.map(x => x[2])), none = (): AntigravityKinds => [0, 0, 0];
+/** A session of Antigravity by its hours, of which each is [hour, group of models, dollars, and those of its agents, where it has any]. */
+export function there({ hours, ...given }: Partial<Omit<AntigravitySession, 'hours' | 'cost' | 'tokens'>> & Pick<AntigravitySession, 'project'> & { hours: [number, number, number, number?][] }): AntigravitySession {
+  const [all, agents] = [2, 3].map(at => sum(hours.map(x => x[at] ?? 0))), of = (kinds: AntigravityKinds): [AntigravityKinds, AntigravityKinds] => [kinds.map(v => all * v) as AntigravityKinds, kinds.map(v => agents * v) as AntigravityKinds];
   return {
     account: 'Antigravity 1', task: null, work: 'review', stage: '0.1', listed: false, first: t(hours[0][0] + 0.2), last: t(hours.at(-1)![0] + 0.9), context: 160_000,
-    requests: [Math.round(all * 5), 0], models: [['gemini-4-neon', all * 10_000, 0]], steps: null,
-    tokens: [[all * 100_000, all * 20_000, all * 3_000_000], none()], cost: [[all * 3_000, all * 3_000, all * 4_000], none()],
-    hours: hours.map(([hour, group, cost]): AntigravitySession['hours'][number] => [hour, group, cost * 10_000, 0, cost * 20_000, 0]), ...given,
+    requests: [Math.round(all * 5), Math.round(agents * 5)], models: [['gemini-4-neon', all * 10_000, agents * 10_000]], steps: null,
+    tokens: of([100_000, 20_000, 3_000_000]), cost: of([3_000, 3_000, 4_000]),
+    hours: hours.map(([hour, group, main, sent = 0]): AntigravitySession['hours'][number] => [hour, group, main * 10_000, sent * 10_000, main * 20_000, sent * 20_000]), ...given,
   };
 }
+/** A task of krino that Antigravity did, and of which the bundle does not know. */
+export const H00 = 'krino/0.1/H00/T00';
 /** `sample` in the second form of a report: reviews of a task that has sessions of its own, of one that has none, and of a project that has none. */
 export const second: ReportV2 = {
   ...sample, v: 2, tasks: [...sample.tasks, { task: 'krepi/0.1/F00/T01', first: null, started: null, batched: false, active: 0 }], projects: [...sample.projects, { project: 'krino', firstTask: null, active: 0 }],
@@ -136,6 +138,28 @@ export const second: ReportV2 = {
     accounts: [{ name: 'Antigravity 1', perPercent: [12, null] }],
     sessions: [there({ project: 'krepi', task: 'krepi/0.1/F00/T02', stage: null, hours: [[h(24, 9), 0, 8], [h(24, 10), 0, 6]] }), there({ project: 'krepi', task: 'krepi/0.1/F00/T01', stage: null, hours: [[h(25, 9), 0, 4]] }), there({ project: 'krino', hours: [[h(26, 9), 1, 2]] })],
     others: { sessions: 2, cost: 30_000 }, models: [{ model: 'gemini-4-neon', price: 'official', requests: 100 }],
+  },
+};
+/**
+ * `sample` with all that a session of Antigravity can be, $52 of two accounts, each with a reading for one group of models: reviews of a task and something else
+ * for it ($18), a review of a task that has no session of its own ($4), a task that Claude Code did too ($5) and one that it did not ($18), and of
+ * krino a project's session from before that one and after it ($4, $1), and a review of nobody knows which task ($2).
+ */
+export const wide: ReportV2 = {
+  ...second,
+  tasks: [...second.tasks, { task: H00, first: t(h(27, 9) + 0.2), started: t(h(27, 9) + 0.3), batched: true, active: 100 }],
+  projects: second.projects.map(p => (p.project === 'krino' ? { ...p, firstTask: t(h(27, 9) + 0.2), active: 90 } : p)),
+  antigravity: {
+    ...second.antigravity!, accounts: [{ name: 'Antigravity 1', perPercent: [12, null] }, { name: 'Antigravity 2', perPercent: [null, 5] }],
+    sessions: [
+      { ...second.antigravity!.sessions[0], steps: [[1, 'review', 0, 140_000, 0, 280_000, 0]] },
+      there({ project: 'krepi', task: 'krepi/0.1/F00/T02', account: 'Antigravity 2', stage: null, listed: true, hours: [[h(24, 11), 0, 3]] }),
+      there({ project: 'krepi', task: 'krepi/0.1/F00/T02', work: 'other', stage: null, hours: [[h(24, 12), 0, 1]] }),
+      ...second.antigravity!.sessions.slice(1),
+      there({ project: 'krepi', task: 'krepi/0.1/F00/T03', work: 'main', hours: [[h(25, 14), 0, 5]] }),
+      there({ project: 'krino', account: 'Antigravity 2', work: 'main', hours: [[h(26, 8), 1, 4], [h(28, 7), 1, 1]] }),
+      there({ project: 'krino', task: H00, work: 'main', hours: [[h(27, 9), 0, 10, 6], [h(27, 10), 1, 2]], steps: [[1, 'implementing', 0, 100_000, 60_000, 200_000, 120_000], [1, 'review', 1, 20_000, 0, 40_000, 0]] }),
+    ],
   },
 };
 

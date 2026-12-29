@@ -1,13 +1,13 @@
 // What 用量统计 says by batch and by phase, of what a task takes, and of the projects' own sessions along the time (src/board/usage-steps.ts, usage-leads.ts;
 // koine/0.4/A03/T03 D3-D5): the reasons where there is nothing to say, which tasks the middle one is of, what follows the filters and what does not
-// (T04 D1), and that a column reads the same as its line.
+// (T04 D1), what of it is Antigravity's (T04 D4, D5), and that a column reads the same as its line.
 
 import { describe, expect, it } from 'vitest';
-import { cellsIn, courseOf, isTask, lanesOf, pick, pickBefore, tallyOf, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
+import { cellsIn, courseOf, isTask, lanesOf, pick, pickBefore, tallyOf, totalsOf, type ReportV2, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '../../src/board/usage-leads.ts';
-import { headText, projectsOf, rowsOf, stretchOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
+import { forView, headText, projectsOf, rowsOf, stretchOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, takenTile, wholeOf } from '../../src/board/usage-steps.ts';
-import { h, many, MORE, NOW, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
+import { h, many, MORE, NOW, reportOf, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
 
 const K = 'krepi/0.1/F00', C = 'kalyx/0.2/F03', nameOf = (a: string) => (a === '账号 3' ? '账号 3 · gamma' : a);
 const tally = tallyOf(sample), lots = tallyOf(many);
@@ -28,14 +28,14 @@ describe('by batch and by phase', () => {
     const batches = partsOf(tally, detail(`${K}/T02`), 'cost', 'batch'), phases = partsOf(tally, detail(`${K}/T02`), 'cost', 'phase');
     expect(batches.map(l => [l.word, l.value, l.share])).toEqual([['开批之前', '$33', '8%'], ['第 1 批', '$251', '58%'], ['第 2 批', '$147', '34%']]);
     expect(phases.map(l => l.word)).toEqual(['开批之前', '开了批，还没写阶段', '实现', '审查', '改正', '等你批准', '写记录']);
-    for (const lines of [batches, phases]) expect(lines.reduce((n, l) => n + l.amount.total, 0)).toBeCloseTo(detail(`${K}/T02`).cost.reduce((a, b) => a + b), 2);
-    expect(partsText(batches, false, nameOf)).toBe('第 1 批用得最多，占 58%。约数。');
-    expect(partsText(phases, true, nameOf)).toBe('“实现”用得最多，占 34%。约数，是整个任务的，不随时间、来源与账号变。');
+    for (const lines of [batches, phases]) expect(lines.reduce((n, l) => n + l.amount.total, 0)).toBeCloseTo(detail(`${K}/T02`).by[0].cost.reduce((a, b) => a + b), 2);
+    expect(partsText(tally, batches, false, nameOf)).toBe('第 1 批用得最多，占 58%。约数。');
+    expect(partsText(tally, phases, true, nameOf)).toBe('“实现”用得最多，占 34%。约数，是整个任务的，不随时间、来源与账号变。');
   });
   it('says of an account without a reading that there is none', () => {
     const lines = partsOf(tally, detail(`${C}/T01`), 'week', 'batch');
     expect(lines.map(l => [l.word, l.value, l.share])).toEqual([['开批之前', '没有读数', '—'], ['第 1 批', '没有读数', '—'], ['第 2 批', '没有读数', '—']]);
-    expect(partsText(lines, false, nameOf)).toBe('约数。');
+    expect(partsText(tally, lines, false, nameOf)).toBe('约数。');
     // Of one that used two accounts, and one that used a model without a price in one phase: a figure, or that there is none, and never 0%.
     const steps = (...of: [phase: string, cost: number][]) => of.map(([phase, cost]): NonNullable<UsageSession['steps']>[number] => [1, phase, cost, 0, 10, 0]);
     const two = tallyOf(reportOf([
@@ -46,6 +46,14 @@ describe('by batch and by phase', () => {
     expect(parts('week').map(l => l.slice(1))).toEqual([[expect.stringMatching(/%$/), '100%'], ['没有读数', '—'], ['没有读数', '—']]);
     expect(parts('cost').at(-1)).toEqual(['写记录', '没有折算', '—']);
     expect(parts('output').map(l => l[2])).toEqual(['33%', '33%', '33%']);
+  });
+  it('has the reviews of Antigravity in the phases in which they were, and says that no product cuts a task', () => {
+    const both = tallyOf(wide), of = (unit: 'cost' | 'week') => partsOf(both, detail(`${K}/T02`, both), unit, 'phase'), was = (unit: 'cost' | 'week') => partsOf(tally, detail(`${K}/T02`), unit, 'phase');
+    const more = of('cost').map((l, i) => [l.word, Math.round(l.amount.total - was('cost')[i].amount.total)]);
+    expect(more.filter(([, v]) => v !== 0)).toEqual([['审查', 14]]);
+    // In percent of a week they are those of the one quota alone.
+    expect(of('week')).toEqual(was('week'));
+    expect(partsText(both, of('cost'), true, nameOf)).toBe('“实现”用得最多，占 33%。约数，是整个任务的，不随时间、产品、来源与账号变。');
   });
   it('has its reason for each task without batches, and none of them is 0', () => {
     const of = (id: string, where = tally) => noBatchText(where, id, factOf(id));
@@ -130,6 +138,44 @@ describe('what a task takes', () => {
     // Of a time without any figures nobody can say what was done in it.
     for (const time of ['2026-12-29', '2026-12-10']) expect(taken(`time=${time}`, lots, done)).toEqual({ key: 'taken', word: '做完一个任务', value: '—', note: '没有数' });
   });
+  /** Of `many`: two that are done were reviewed for $10 and $30, on one Antigravity worked for $60, by an account of which nobody can say how much that is, and of T02 there is a review alone. */
+  const its = tallyOf({
+    ...many, v: 2, tasks: [...many.tasks, { task: `${C}/T02`, first: null, started: '2026-12-25T10:00:00Z', batched: false, active: 0 }],
+    antigravity: {
+      ...second.antigravity!, accounts: wide.antigravity!.accounts, sessions: [
+        there({ project: 'kalyx', task: MORE[0], hours: [[h(23, 9), 0, 10]] }), there({ project: 'kalyx', task: MORE[1], hours: [[h(24, 9), 0, 30]] }),
+        there({ project: 'kalyx', task: MORE[2], work: 'main', account: 'Antigravity 2', hours: [[h(24, 12), 0, 60]] }), there({ project: 'kalyx', task: `${C}/T02`, hours: [[h(25, 9), 0, 4]] }),
+      ],
+    },
+  } satisfies ReportV2);
+  it('counts what Antigravity did for one that has sessions of its own, and none of which it is all there is', () => {
+    const totals = (product: View['product'], unit: 'cost' | 'week' = 'cost') => { const { tasks, ...left } = wholeOf(forView(its, { product, accounts: [] }), factOf, { product }, unit); return [tasks.map(x => Number(x.total.toFixed(2))), left]; }, none = { blind: 0, free: 0, vague: 0, without: 0 };
+    expect([totals('all'), totals('claude'), totals('antigravity')]).toEqual([[[174, 50, 150, 360, 80], none], [[174, 40, 120, 300, 80], none], [[10, 30, 60], { ...none, without: 2 }]]);
+    expect([totals('all', 'week'), totals('antigravity', 'week')]).toEqual([totals('claude', 'week'), [[0.83, 2.5], { ...none, without: 2, blind: 1 }]]);
+  });
+  it('says which part of each task the middle one is of', () => {
+    const note = (search: string, of = its) => { const v = view(search, of), { value, note: said } = takenTile(forView(of, v), factOf, v, NOW); return [value, said]; };
+    expect([note(''), note('product=claude'), note('product=claude&source=main')]).toEqual([['$150', '从头算起的 5 个，中位数'], ['$120', '从头算起的 5 个，中位数；只算它们用 Claude Code 的部分'], ['$20', '从头算起的 5 个，中位数；只算它们的 Claude Code 的主会话']]);
+    expect(note('product=antigravity')).toEqual(['—', '从头算起又做完的只有 3 个，太少，不算；另有 2 个没有用 Antigravity，不算']);
+    expect(note('product=antigravity&unit=week')).toEqual(['—', '从头算起又做完的只有 2 个，太少，不算；另有 2 个没有用 Antigravity 的 Gemini 一组，不算；另有 1 个占多少说不准，不算']);
+    // In percent of a week there is only a part of them, whether that is chosen or not, and whichever account is.
+    const read = tallyOf({ ...its.report, accounts: its.report.accounts.map(a => ({ ...a, perPercent: 30 })), sessions: its.report.sessions.map(s => ({ ...s, account: '账号 1' })) } as UsageReport);
+    expect(['unit=week', 'unit=week&account=1'].map(s => note(s, read)[1])).toEqual(['从头算起的 5 个，中位数；只算它们用 Claude Code 的部分', '从头算起的 5 个，中位数；只算它们用 Claude Code 的部分；用过这个账号的，不按账号切']);
+  });
+  it('sets one beside the others with what Antigravity did for each, and none that has only been reviewed', () => {
+    const peers = (id: string, unit: 'cost' | 'week' = 'cost') => peersOf(its, id, detail(id, its), factOf, unit, nameOf);
+    expect([peers(MORE[0]).dots.map(d => d.total), peers(MORE[0]).text]).toEqual([[50, 80, 150, 174, 360], '是 kalyx 做完的 5 个任务中位数（$150）的 0.3 倍。']);
+    expect(peers(`${C}/T02`)).toEqual({ text: '没有查到自己的会话，不拿来比。', note: '', dots: [], me: 0, median: 0 });
+  });
+  it('has the stages of the one product, and in percent of a week those of the one quota', () => {
+    const both = tallyOf(wide), stages = (search: string) => { const v = view(search, both), of = forView(both, v); return stagesOf(of, rowsOf(of, pick(of, v), v, factOf), v, nameOf)!; };
+    expect(stages('product=antigravity').lines.map(l => [l.word, l.value])).toEqual([['实现', '$16'], ['审查', '$16']]);
+    // The $2 of the review of krino's task are of the other group of models.
+    expect(stages('product=antigravity&unit=week').lines.map(l => [l.word, l.value])).toEqual([['实现', '约 1.3%'], ['审查', '约 1.2%']]);
+    const sum = (search: string) => stages(search).lines.reduce((n, l) => n + l.amount.total, 0);
+    expect(sum('')).toBeCloseTo(sum('product=claude') + sum('product=antigravity'), 6);
+    expect(stages('unit=week').lines).toEqual(stages('product=claude&unit=week').lines);
+  });
   it('says how each task is counted by what is chosen, the whole of it or all of the one kind of session in it', () => {
     const done: FactOf = id => ({ ...factOf(id), closedAt: '2026-12-26T20:00:00Z' }), one = tallyOf({ ...many, sessions: many.sessions.map(s => ({ ...s, account: '账号 1' })) });
     const note = (search: string) => { const { value, note: said } = taken(search, one, done); return [value === '—', said.replace(/^.*?，中位数/, '')]; };
@@ -172,10 +218,10 @@ describe('beside the tasks of the project', () => {
 });
 
 describe("the projects' own sessions along the time", () => {
-  const page = (search = '', of = tally) => {
-    const v = view(search, of), stretch = stretchOf(of, v.range, NOW), entries = chosen(v, of).filter(e => !isTask(e)), step = stepOf(of, stretch, v), cells = cellsIn(of, stretch.span, step.by);
+  const page = (search = '', all = tally) => {
+    const v = view(search, all), of = forView(all, v), stretch = stretchOf(of, v.range, NOW), entries = chosen(v, of).filter(e => !isTask(e)), { beside } = totalsOf(of, entries, v.unit), step = stepOf(of, stretch, v), cells = cellsIn(of, stretch.span, step.by);
     const lanes = lanesOf(of, entries, cells, v.unit, projectsOf(of)), course = courseOf(of, entries, cells, v.unit);
-    return { v, entries, step, cells, lanes, course, text: leadsText(of, lanes, cells, course, v, nameOf, NOW), title: leadsTitle(lanes, v) };
+    return { v, entries, step, cells, lanes, course, text: leadsText(of, lanes, cells, course, v, nameOf, NOW, beside), title: leadsTitle(lanes, v, beside) };
   };
   it('is by the hour, but for all of more than 7 days, whatever the address says', () => {
     const step = (search: string, of = tally) => page(search, of).step;
@@ -245,6 +291,22 @@ describe("the projects' own sessions along the time", () => {
     expect([before('time=2026-12-22&unit=week', blind), before('time=2026-12-22&unit=week&account=3', blind), before('time=custom&from=2026-12-22T00&to=2026-12-23T24', blind)]).toEqual([
       '上一时段（12-21 周一）用了约 1.0%，不含账号 3 · gamma。', '上一时段（12-21 周一）没有读数。', '上一时段（12-20 至 12-21，数从 12-21 起）用了 $32。',
     ]);
+  });
+  it('says of a project what of it is only known to be of that project, and holds where that is all there is', () => {
+    const both = tallyOf(wide), only = tallyOf(second), krino = (of: Tally) => { const { lanes, entries, cells, text, title } = page('project=krino', of); return [title, text, laneText(of, entries, lanes[0], cells, 'day', 'all')]; };
+    expect(krino(both)).toEqual(['krino 的项目会话', '画淡的一段（$4.0，占其中 57%）是它开出第一个任务会话之前用的，里面混有做任务的用量，有多少没有查到。不算这一段，最忙的一天是 12-26，$2.0。其中 $2.0 是只认得出项目的 Antigravity 审查。子代理用掉 0%。', '子代理 0% · 12-27 09:12 起有任务会话 · 含 Antigravity 审查']);
+    expect(krino(only)).toEqual(['krino 的项目会话', '都是只认得出项目的 Antigravity 审查。子代理用掉 0%。', '子代理 0% · 还没有任务 · 只有 Antigravity 审查']);
+    // There are as many lines, but not as many projects with such a session.
+    expect([page('', only).lanes.length, page('', only).title, page('product=claude', only).title]).toEqual([6, '项目会话，按时间', '5 个项目的项目会话，按时间']);
+    const blind = tallyOf({ ...wide, antigravity: { ...wide.antigravity!, sessions: [there({ project: 'krino', account: 'Antigravity 2', hours: [[h(27, 9), 0, 1]] })] } });
+    expect(page('product=antigravity&unit=week', blind).text).toBe('有用量，占周额度多少说不准。');
+    const v = view('product=antigravity&unit=week&time=2026-12-28', blind), stretch = stretchOf(blind, v.range, NOW), of = forView(blind, v);
+    expect(beforeText(of, stretch, pickBefore(of, v, { ...stretch.chosen.before!, until: h(28) }), v, nameOf)).toMatch(/^上一时段（.*）占周额度多少说不准。$/);
+  });
+  it('has the whole of one project with that, and says that no session of its own was found where there is none', () => {
+    const whole = (report: UsageReport, search = '') => { const of = tallyOf(report); return wholeText(of, 'krino', wholeProject(of, 'krino')!, view(search, of)); };
+    expect(whole(wide, 'product=claude')).toEqual({ title: 'krino 的项目会话，整段的细账', text: '从 12-21 起的全部，不随时间、产品、来源与账号变。连同 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。活动 1.5 小时，隔 10 分钟以上的空当按 10 分钟算。' });
+    expect(whole(second)).toEqual({ title: 'krino 没有查到项目会话', text: '从 12-21 起的全部。只有 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。' });
   });
   it('has the whole of one project, whatever is chosen', () => {
     const d = wholeProject(tally, 'koine')!;

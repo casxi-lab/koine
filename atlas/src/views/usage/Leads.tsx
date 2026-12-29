@@ -5,7 +5,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HOUR } from '@shared/usage/forecast';
-import { cellsIn, courseOf, isTask, lanesOf, type Amount, type Cell, type Entry, type Lane, type Tally } from '@shared/usage/tally';
+import { cellsIn, courseOf, isTask, lanesOf, totalsOf, type Amount, type Cell, type Entry, type Lane, type Tally } from '@shared/usage/tally';
 import { capsOf, cellAt, crossed, dayLabels, hourLabels, middleOf, pitchOf, placeOf, rowOf, type Frame, type Label } from '@/board/usage-chart';
 import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '@/board/usage-leads';
 import {
@@ -22,7 +22,7 @@ import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
 import { projectColor } from '@/lib/tokens';
 import { useWidth } from '@/views/overview/chart';
-import { Models, Sessions, Tokens } from './Detail';
+import { Beside, Models, Sessions, Tokens } from './Detail';
 import type { Change } from './open';
 import { CELL, HEAD, NumbersButton, Said, SplitKey, Tiles } from './parts';
 import { frameOf, LineKey, MAIN, paled, Reader, Readout, Scale, scaleOf, shadeOf, Stairs, Text, type Cursor } from './Plot';
@@ -33,10 +33,10 @@ interface Props { tally: Tally; entries: readonly Entry[]; earlier?: readonly En
 
 export function Leads({ tally, entries, earlier, view, stretch, nameOf, now, change }: Props) {
   const { range, unit } = view, project = onlyProject(view), { by, why } = stepOf(tally, stretch, view), clicked = useRef<string | undefined>(undefined);
-  const { own, cells, lanes, course, against } = useMemo(() => {
+  const { own, cells, lanes, course, against, beside } = useMemo(() => {
     const own = entries.filter(e => !isTask(e)), cells = cellsIn(tally, stretch.span, by), { before } = stretch.chosen;
     return {
-      own, cells, lanes: lanesOf(tally, own, cells, unit, projectsOf(tally)), course: courseOf(tally, own, cells, unit),
+      own, cells, beside: totalsOf(tally, own, unit).beside, lanes: lanesOf(tally, own, cells, unit, projectsOf(tally)), course: courseOf(tally, own, cells, unit),
       against: earlier && before && cells.length > 0 ? opposedOf(tally, earlier, before, cells, unit, e => !isTask(e)) : undefined,
     };
   }, [tally, entries, earlier, stretch, by, unit]);
@@ -52,7 +52,7 @@ export function Leads({ tally, entries, earlier, view, stretch, nameOf, now, cha
   const choose = (next: string | undefined) => { clicked.current = next ?? project; change({ projects: next === undefined ? [] : [next] }); };
   return (
     <Section
-      id={ID} title={leadsTitle(lanes, view)} description={lanes.length > 0 ? <span data-testid="usage-leads-said"><Said text={leadsText(tally, lanes, cells, course, view, nameOf, now)} /></span> : undefined}
+      id={ID} title={leadsTitle(lanes, view, beside)} description={lanes.length > 0 ? <span data-testid="usage-leads-said"><Said text={leadsText(tally, lanes, cells, course, view, nameOf, now, beside)} /></span> : undefined}
       actions={<>
         {view.projects.length > 0 && <Button size="sm" className="max-md:h-11" onClick={() => choose(undefined)} data-back>看全部项目</Button>}
         <SegmentedControl<'hour' | 'day'> size="sm" aria-label="按小时还是按天" value={by} onChange={step => change({ step })} options={[{ value: 'hour', label: '按小时', title: why, disabled: why !== undefined }, { value: 'day', label: '按天' }]} />
@@ -242,7 +242,8 @@ function Whole({ tally, project, view, nameOf }: { tally: Tally; project: string
       <h3 className="text-sm font-semibold text-ink-1">{title}</h3>
       <p className="mb-3 mt-0.5 text-[12px] text-ink-2">{text}</p>
       <Tiles tiles={detailTiles(tally, detail, nameOf)} name={`${title}的合计`} className="grid-cols-2 lg:grid-cols-4" />
-      <div className="grid gap-x-8 xl:grid-cols-2"><div className="min-w-0"><Tokens detail={detail} /></div><div className="min-w-0"><Models detail={detail} /><Sessions tally={tally} detail={detail} unit={view.unit} nameOf={nameOf} /></div></div>
+      <Beside tally={tally} detail={detail} unit={view.unit} nameOf={nameOf} of="这一段" />
+      <div className="grid gap-x-8 xl:grid-cols-2"><div className="min-w-0"><Tokens detail={detail} /></div><div className="min-w-0"><Models detail={detail} /><Sessions tally={tally} detail={detail} unit={view.unit} nameOf={nameOf} of="这一段" /></div></div>
     </div>
   );
 }

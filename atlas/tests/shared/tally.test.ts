@@ -1,15 +1,15 @@
 // The sums of the usage (shared/usage/tally.ts, koine/0.4/A03/T03 D2), a case at least for each rule: the filters, the three units, the shares, what a
-// project's session used before the first one for a task, the days of Los Angeles, the stretch before the chosen one (koine/0.4/A03/T04 D2), and what
-// belongs to nobody. Every number is invented.
+// project's session used before the first one for a task, the days of Los Angeles, the stretch before the chosen one (koine/0.4/A03/T04 D2), Antigravity
+// beside Claude Code (D4, D5), and what belongs to nobody. Every number is invented.
 
 import { describe, expect, it } from 'vitest';
 import { HOUR } from '../../shared/usage/forecast.ts';
 import { chosenOf, clockOf, type Range } from '../../shared/usage/range.ts';
 import {
-  amountOf, cellsIn, cellsOf, courseOf, daysOf, detailOf, headOf, isTask, lanesOf, medianOf, pick, pickBefore, setAgainst, sharesOf, stepsOf, strayOf, sumBy, sumOf, tallyOf, totalsOf,
-  type Cell, type Entry, type Filter, type Tally, type UsageReport,
+  amountOf, cellsIn, cellsOf, courseOf, daysOf, detailOf, hasAntigravity, headOf, isTask, lanesOf, medianOf, ofQuota, pick, pickBefore, pickSteps, QUOTAS, setAgainst, sharesOf, strayOf, sumBy, sumOf, tallyOf, totalsOf,
+  type Cell, type Entry, type Filter, type Tally, type Unit, type UsageReport,
 } from '../../shared/usage/tally.ts';
-import { AT, h, NOW, phased, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
+import { AT, H00, h, NOW, phased, reportOf, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
 
 const T1 = 'krepi/0.1/F00/T00', T2 = 'kalyx/0.2/F03/T00';
 /** krepi's session ran before and after its first one for a task, kalyx has none for a task, kyklo's founds the project. */
@@ -125,10 +125,10 @@ describe('by day, project, account and task', () => {
       session({ project: 'kalyx', task: T2, hours: [[h(21, 20), 2, 6], [h(22, 2), 1, 0]], context: 700, helper: 'claude-haiku-5-5' }),
     ];
     const both = tallyOf(reportOf([...own, ...report.sessions])), d = detailOf(both, own);
-    expect([d.sessions.map(s => s.work), d.accounts, d.first, d.last, d.context]).toEqual([['main', 'proof'], ['账号 1', '账号 2'], own[1].first, own[0].last, 700]);
+    expect([d.sessions.map(s => s.work), d.accounts, d.first, d.last, d.by.map(p => [p.product, p.context])]).toEqual([['main', 'proof'], ['账号 1', '账号 2'], own[1].first, own[0].last, [['claude', 700]]]);
     expect(d.models).toEqual([{ model: 'claude-opus-5-6', cost: 10.4 }, { model: 'claude-haiku-5-5', cost: 0.6 }]);
-    expect(d.cost.reduce((a, b) => a + b, 0)).toBeCloseTo(11, 9);
-    expect(d.tokens.reduce((a, b) => a + b, 0)).toBe((4 * 9_000 + 7 * 12_000) * 100);
+    expect(d.by[0].cost.reduce((a, b) => a + b, 0)).toBeCloseTo(11, 9);
+    expect(d.by[0].tokens.reduce((a, b) => a + b, 0)).toBe((4 * 9_000 + 7 * 12_000) * 100);
     const hours = cellsOf(both, d.entries, 'hour');
     expect([hours.length, hours[0], hours.at(-1)]).toEqual([11, { from: 20, to: 21, day: '2026-12-21' }, { from: 30, to: 31, day: '2026-12-22' }]);
     expect(courseOf(both, d.entries, hours, 'cost').map(a => a?.total)).toEqual([8, ...Array(5).fill(undefined), 1, ...Array(3).fill(undefined), 2]);
@@ -160,8 +160,9 @@ describe('along the time', () => {
 describe('the batches and the beginning of a task', () => {
   it('adds up the parts of its sessions, and has none of a session without them', () => {
     const own = [phased(session({ project: 'krepi', task: T1, hours: [[1, 10, 20]] }), [[0, 'before', 200], [1, 'review', 800]]), phased(session({ project: 'krepi', task: T1, hours: [[2, 1, 0]] }), [[1, 'review', 1000]]), session({ project: 'krepi', hours: [[1, 5, 5]] })];
-    expect(stepsOf(own).map(s => [s.batch, s.phase, s.cost])).toEqual([[0, 'before', [20_000, 40_000]], [1, 'review', [80_000, 160_000]], [1, 'review', [10_000, 0]]]);
-    const both = tallyOf(reportOf(own)), by = sumBy(stepsOf(own), s => s.phase);
+    const both = tallyOf(reportOf(own)), { steps } = detailOf(both, own), by = sumBy(steps, s => s.phase);
+    expect(steps.map(s => [s.batch, s.phase, s.cost])).toEqual([[0, 'before', [20_000, 40_000]], [1, 'review', [80_000, 160_000]], [1, 'review', [10_000, 0]]]);
+    expect([steps, pickSteps(both, { source: 'agents' }).map(s => s.cost)]).toEqual([both.steps, [[0, 40_000], [0, 160_000]]]);
     expect(['before', 'review'].map(p => amountOf(both, by.get(p), 'cost')?.total)).toEqual([6, 25]);
   });
   it('takes a task for whole that was begun in its own session, after the report began', () => {
@@ -266,12 +267,84 @@ describe('the stretch before', () => {
   });
 });
 
+describe('Antigravity beside Claude Code', () => {
+  const T02 = 'krepi/0.1/F00/T02', T01 = 'krepi/0.1/F00/T01', T03 = 'krepi/0.1/F00/T03', both = tallyOf(wide), alone = tallyOf(sample);
+  const sum = (f: Filter = {}, unit: Unit = 'cost', on = both) => amountOf(on, sumOf(pick(on, f)), unit), its: Filter = { product: 'antigravity' };
+  const near = (v: number) => expect.closeTo(v, 6), taskOf = (task: string, on = both) => detailOf(on, on.sessions.filter(s => s.task === task));
+
+  it('is one sum with it in money and in tokens that came out, and each product has its own part of that', () => {
+    expect([sum(its)!.total, sum(its)!.agents, sum(its, 'output')!.total]).toEqual([52, 6, 52 * 20_000]);
+    for (const unit of ['cost', 'output'] as const) {
+      expect(sum({ product: 'claude' }, unit)).toEqual(sum({}, unit, alone));
+      expect(sum({}, unit)!.total).toBeCloseTo(sum({}, unit, alone)!.total + sum(its, unit)!.total, 6);
+    }
+    expect([sum({ ...its, accounts: ['Antigravity 2'] })!.total, sum({ product: 'claude', accounts: ['Antigravity 2'] }), sum({ ...its, projects: ['krino'] })!.total, sum({ ...its, source: 'agents' })!.total]).toEqual([8, undefined, 25, 6]);
+  });
+  it('is never added to it in percent of a week, nor one group of models to the other', () => {
+    const [claude, gemini, others] = QUOTAS.map(quota => { const on = ofQuota(both, quota); return [sum({ unit: 'week' }, 'week', on), sum({}, 'week', on)]; });
+    // Whatever is among the entries, the sum is of the one quota.
+    expect(claude).toEqual(Array(2).fill(sum({}, 'week', alone)));
+    // $40 at $12 a percent, and $3 of an account of which nobody can say; $5 at $5, and $4 of one.
+    expect(gemini).toEqual(Array(2).fill({ main: near(34 / 12), agents: near(6 / 12), total: near(40 / 12), unread: ['Antigravity 2'] }));
+    expect(others).toEqual(Array(2).fill({ main: near(1), agents: 0, total: near(1), unread: ['Antigravity 1'] }));
+  });
+  it('has no 0 percent where the readings are too few, and nothing at all where it was not used', () => {
+    const on = ofQuota(both, 'gemini'), of = (f: Filter) => sum({ ...f, unit: 'week' }, 'week', on);
+    expect(of({ accounts: ['Antigravity 2'] })).toEqual({ main: 0, agents: 0, total: 0, unread: ['Antigravity 2'] });
+    expect([of({ accounts: ['账号 1'] }), of({ projects: ['koine'] })]).toEqual([undefined, undefined]);
+  });
+  it('gives a task all that was done for it, with what is not added up by product', () => {
+    const [own, all, bare] = [taskOf(T02, alone), taskOf(T02), taskOf(T01)], cost = (d: typeof all) => amountOf(both, sumOf(d.entries), 'cost')!.total;
+    expect([cost(all) - cost(own), all.sessions.map(s => s.work), all.accounts]).toEqual([near(18), ['main', 'proof', 'review', 'review', 'other'], ['账号 1', '账号 2', 'Antigravity 1', 'Antigravity 2']]);
+    // It took as long as its own sessions, not as its reviews.
+    expect([all.first, all.last]).toEqual([own.first, own.last]);
+    expect([all.by[0], all.by.length]).toEqual([own.by[0], 2]);
+    expect(all.by[1]).toEqual({ product: 'antigravity', requests: [90, 0], tokens: [1_800_000, 360_000, 54_000_000], cost: [near(5.4), near(5.4), near(7.2)], context: 160_000 });
+    expect([cost(bare), bare.first, bare.by.map(p => p.product), taskOf(T03).sessions.map(s => s.account)]).toEqual([4, t(h(25, 9) + 0.2), ['antigravity'], ['账号 2', 'Antigravity 1']]);
+  });
+  it('counts the sessions that did the work, and says what was done beside them', () => {
+    const now = totalsOf(both, both.entries, 'cost'), was = totalsOf(alone, alone.entries, 'cost');
+    expect([now.tasks!.total - was.tasks!.total, now.leads!.total - was.leads!.total]).toEqual([near(45), near(7)]);
+    expect(now.count).toEqual({ tasks: was.count.tasks + 2, sessions: was.count.sessions + 1, projects: was.count.projects + 1 });
+    expect(now.beside).toMatchObject({ tasks: { amount: { total: 22 }, alone: false, reviews: false }, leads: { amount: { total: 2 }, alone: false, reviews: true } });
+    expect([was.beside, totalsOf(tallyOf(second), pick(tallyOf(second), { projects: ['krino'] }), 'cost')]).toMatchObject([{}, { count: { sessions: 0, projects: 0 }, beside: { leads: { alone: true } } }]);
+  });
+  it('has of a project what its own session used before its first task, and a review is none of that', () => {
+    const [krino] = lanesOf(both, both.entries, whole(both), 'cost', ['krino']);
+    expect([krino.all.total, krino.early?.total, krino.cells.map(a => a?.total ?? 0), both.opened.get('krino')]).toEqual([7, 4, [0, 0, 0, 0, 0, 6, 0, 1], h(27, 10)]);
+  });
+  it('has its phases beside the others, each of its quota', () => {
+    const of = (f: Filter, on = both) => pickSteps(on, f).map(s => [s.session.task, s.phase, s.quota]);
+    expect(of(its)).toEqual([[T02, 'review', 'gemini'], [H00, 'implementing', 'gemini'], [H00, 'review', '3p']]);
+    expect([of({ ...its, unit: 'week' }), of({ unit: 'week' }, ofQuota(both, '3p')), of({ product: 'claude' })]).toEqual([[], [[H00, 'review', '3p']], pickSteps(alone, {}).map(s => [s.session.task, s.phase, s.quota])]);
+  });
+  it.each(['all', 'claude', 'antigravity'] as const)('stands in the stretch before cell by cell as in all of it: %s', product => {
+    const on = ofQuota(both, product === 'antigravity' ? 'gemini' : 'claude'), clock = clockOf(on.report, NOW);
+    for (const range of ['today', '2026-12-27', '2026-12-26T00/2026-12-27T24', '2026-12-25T07/2026-12-26T16']) for (const unit of ['cost', 'week', 'output'] as const) for (const by of ['hour', 'day'] as const) {
+      const { from, to, before } = chosenOf(range, clock), cells = cellsIn(on, { from, to: to ?? Infinity }, by), earlier = pickBefore(on, { product, unit }, before!), { entries, over } = setAgainst(earlier, before!, cells);
+      expect([range, unit, by, over, courseOf(on, entries, cells, unit).reduce((n, a) => n + (a?.total ?? 0), 0)]).toEqual([range, unit, by, [], near(amountOf(on, sumOf(earlier), unit)?.total ?? 0)]);
+      if (product === 'all' && unit !== 'week') expect(earlier.length).toBe((['claude', 'antigravity'] as const).reduce((n, p) => n + pickBefore(on, { product: p, unit }, before!).length, 0));
+    }
+  });
+  it('is not there where the report has none of it by session, and then all is as it was', () => {
+    for (const report of [sample, { ...second, antigravity: null }, { ...second, antigravity: { ...second.antigravity!, sessions: [] } }]) {
+      const on = tallyOf(report);
+      expect([hasAntigravity(on), on.entries.length, on.quota]).toEqual([false, alone.entries.length, 'claude']);
+    }
+    expect(hasAntigravity(both)).toBe(true);
+  });
+});
+
 describe('what belongs to no task and to no project', () => {
   // 991 and 9, 989 and 11, 990 and 10 of 1,000.
   it.each([[991, 9, false], [989, 11, true], [990, 10, false]])('%d beside %d', (known, cost, much) => {
     const { share, ...rest } = strayOf(tallyOf(reportOf([session({ project: 'krepi', hours: [[1, known, 0]] })], { others: { sessions: 2, cost: cost * 10_000 } })));
     expect(rest).toEqual({ sessions: 2, cost, much });
     expect(share).toBeCloseTo(cost / 1000, 9);
+  });
+  it('is much where that of the two products is, and that of neither alone', () => {
+    const of = (claude: number, antigravity: number) => strayOf(tallyOf({ ...second, sessions: [session({ project: 'krepi', hours: [[1, 500, 0]] })], others: { sessions: 2, cost: claude * 10_000 }, antigravity: { ...second.antigravity!, sessions: [there({ project: 'krepi', hours: [[2, 0, 490]] })], others: { sessions: 3, cost: antigravity * 10_000 } } }));
+    expect([of(6, 0).much, of(0, 6).much, of(6, 6)]).toEqual([false, false, { sessions: 5, cost: 12, share: expect.closeTo(12 / 1_002, 9), much: true }]);
   });
   it('is nothing of nothing', () => expect(strayOf(tallyOf(reportOf([])))).toEqual({ sessions: 0, cost: 0, share: 0, much: false }));
 });

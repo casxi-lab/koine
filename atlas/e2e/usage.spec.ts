@@ -1,18 +1,19 @@
-// 用量统计 (/usage, koine/0.4/A03/T03 D2, T04 D1, D2), at both sizes: the filters stand in the address and bring the same page back, on a phone they are in
+// 用量统计 (/usage, koine/0.4/A03/T03 D2, T04 D1, D2, D4–D6), at both sizes: the filters stand in the address and bring the same page back, on a phone they are in
 // a panel that is one step of the history, the stretch before is the same in the cells, the charts and their tables, the charts of the days say by the
 // arrow keys and by a click what their table says, a task's figures open beside the page and Back closes them, its batches, its phases and the tasks
-// like it have their figures or the reason why not, the projects' own sessions read along the time as their table does, other pages lead here, and a
-// report that stands still, is not there or cannot be read says so in its own words. The case answers GET /api/usage with
+// like it have their figures or the reason why not, the projects' own sessions read along the time as their table does, a product is chosen with its own
+// accounts, what Antigravity did stands among the figures, in a line of its own and in no percent of a week of Claude Code's, other pages lead here, and
+// a report that stands still, is not there or cannot be read says so in its own words. The case answers GET /api/usage with
 // the invented report of tests/fixtures/usage, GET /api/live with the names of the accounts (./channel.ts), and the clock of the page stands a few minutes
 // after the report. The sums are tested in tests/shared/tally.test.ts, the sentences in tests/site/usage-page.test.ts.
-// Screenshots: <output folder>/screens/{usage,usage-task,usage-project,usage-compare}-<size>-<theme>.png, and usage-filter-phone-<theme>.png.
+// Screenshots: <output folder>/screens/{usage,usage-task,usage-project,usage-compare,usage-both,usage-product}-<size>-<theme>.png, and usage-filter-phone-<theme>.png.
 
 import type { Locator, Page, Request } from '@playwright/test';
 import type { Core, Entity } from '../shared/model.ts';
 import type { UsageReport } from '../shared/usage/tally.ts';
 import { closing } from '../tests/fixtures/board/columns-sample.ts';
 import { session, topic } from '../tests/fixtures/sessions/sample.ts';
-import { many, MORE, NOW, sample, second, stray } from '../tests/fixtures/usage/sample.ts';
+import { H00, many, MORE, NOW, sample, stray, wide } from '../tests/fixtures/usage/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -27,6 +28,8 @@ const events = chain([
 ]);
 const SHORT: Record<string, string> = { '账号 1': 'alpha', '账号 2': 'north-2', '账号 3': 'gamma' };
 const sessions = { ...topic, sessions: [], questions: [], accounts: topic.accounts.slice(0, 3).map(a => ({ ...a, short: SHORT[a.name] })) };
+/** With the name of one of the two accounts of Antigravity that `wide` has. */
+const named = { sessions: { ...sessions, antigravity: [{ name: 'Antigravity 1', short: 'west-1', at: null, why: null, lastAt: null, groups: [] }] } };
 
 type Answer = { status: number; body: string } | UsageReport;
 /** The page at `path`, with a server that gives `answer`, or whatever `serve` is given later. */
@@ -835,15 +838,142 @@ test('no report yet, an older server, and one that cannot be read, each in its o
   await expect(lead(page)).toContainText('$1,428');
 });
 
-test('a report of the second form has the same figures, and what Antigravity used is in the foot alone', async ({ page }) => {
-  await open(page, '/usage', second);
+// --- Antigravity beside Claude Code -----------------------------------------------------------------
+
+/** Those that are asked for of each product, as the card or the open panel has them. */
+const accounts = (where: Locator) => where.getByRole('group', { name: '账号，可以选几个' });
+for (const theme of ['light', 'dark'] as const) {
+  test(`a product is chosen with its own accounts, and stands in the address and in the first sentence (${theme})`, async ({ page, isMobile }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await open(page, '/usage', wide, named);
+    await expect(lead(page)).toContainText('从 12-21 起一共 $1,480。');
+    await expect(tile(page, 'tasks')).toHaveText('$889');
+    const shot = (name: string, fullPage: boolean) => page.screenshot({ path: `${info.project.outputDir}/screens/${name}-${info.project.name}-${theme}.png`, fullPage, animations: 'disabled' });
+    await shot('usage-both', true);
+    if (isMobile) await opener(page).tap();
+    const where = isMobile ? sheet(page) : page.getByTestId('usage-filters'), product = (name: string) => where.getByRole('radiogroup', { name: '产品' }).getByRole('radio', { name, exact: true });
+    await expect(where.getByRole('radiogroup').filter({ hasText: /Antigravity|子代理/ })).toHaveText(['全部Claude CodeAntigravity', '全部主会话子代理']); // before the kinds of session
+    await expect(accounts(where).getByRole('group')).toHaveText([/^Claude Code账号 1 · alpha账号 2 · north-2账号 3 · gamma$/, /^AntigravityAntigravity 1 · west-1Antigravity 2$/]);
+    await accounts(where).getByRole('button', { name: /^账号 2/ }).click();
+    await accounts(where).getByRole('button', { name: /^Antigravity 1/ }).click();
+    expect(query(page)).toEqual({ account: '2,a1' });
+    // Another product, and the account that is of none of it is chosen no more; the focus stays where it was pressed.
+    await product('Antigravity').click();
+    expect(query(page)).toEqual({ product: 'antigravity', account: 'a1' });
+    await expect(product('Antigravity')).toBeFocused();
+    await expect(accounts(where).getByRole('group')).toHaveCount(1);
+    await shot('usage-product', false);
+    await product('Claude Code').click();
+    expect(query(page)).toEqual({ product: 'claude' });
+    if (isMobile) {
+      await sheet(page).getByRole('button', { name: '完成' }).tap();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(opener(page)).toHaveAccessibleName('筛选，选了 1 样');
+    }
+    await expect(lead(page)).toContainText('只算 Claude Code，从 12-21 起一共 $1,428。');
+    await expect(tile(page, 'tasks')).toHaveText('$844');
+    await noSidewaysScroll(page);
+    // An address brings it back, and what takes all away takes this away.
+    await page.goto('/usage?account=a1&product=antigravity');
+    await expect(lead(page)).toContainText('Antigravity 1 · west-1，只算 Antigravity，从 12-21 起一共 $44。');
+    if (isMobile) {
+      await page.getByRole('button', { name: '去掉：只算 Antigravity' }).tap();
+      expect(query(page)).toEqual({ account: 'a1' });
+      await page.getByRole('button', { name: '去掉：Antigravity 1 · west-1' }).tap();
+    } else await page.getByTestId('usage-filters').getByRole('button', { name: '清除全部筛选' }).click();
+    await expect.poll(() => query(page)).toEqual({});
+    await expect(lead(page)).toContainText('一共 $1,480。');
+    // The accounts of two products wrap in the card, and stand out of nothing.
+    if (!isMobile) for (const width of [768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(async () => noSidewaysScroll(page)).toPass({ timeout: 2_000 }); // the charts are measured again after the window
+      expect(await page.getByTestId('usage-filters').evaluate(box => [...box.querySelectorAll('button')].filter(e => { const [a, b] = [e, box].map(x => x.getBoundingClientRect()); return a.right > b.right || a.left < b.left; }).length), `${width}`).toBe(0);
+    }
+  });
+}
+
+test('a percent of a week of the one product stands in no sum with the other, and what is not known is no 0', async ({ page, isMobile }) => {
+  await open(page, '/usage?unit=week&by=account', wide, named);
+  await expect(lead(page)).toContainText('只算 Claude Code，从 12-21 起一共约占一个号一周额度的 35%。');
+  await expect(page.getByTestId('usage-aside')).toHaveText('Antigravity 另算，不与上面的相加：Gemini 一组约 3.3%（不含 Antigravity 2），Claude 与 GPT 一组约 1.0%（不含 Antigravity 1 · west-1）。');
+  await expect(tile(page, 'all')).toHaveText('约 35%');
+  await expect(page.locator('[data-share]')).toHaveCount(3);
+  await expect(page.getByTestId('usage-shares-aside')).toHaveText('另算：Antigravity 1 · west-1 的 Gemini 一组约 3.3%，Claude 与 GPT 一组说不准；Antigravity 2 的 Gemini 一组说不准，Claude 与 GPT 一组约 1.0%。');
+  await expect(rows(page)).toHaveCount(isMobile ? 6 : 8);
+  await expect(page.getByTestId('usage-table-notes')).toContainText('另有 2 个任务只有 Antigravity 的会话，没有 Claude Code 的用量，这里不列。');
+  await noSidewaysScroll(page);
+  await choose(page, isMobile, '产品', 'Antigravity');
+  await expect(lead(page)).toContainText('只算 Antigravity 的 Gemini 一组，从 12-21 起一共约占一个号一周额度的 3.3%。');
+  await expect(page.getByTestId('usage-aside')).toHaveText('另算，不与上面的相加：Claude 与 GPT 一组约 1.0%（不含 Antigravity 1 · west-1）。');
+  await expect(page.locator('[data-share]')).toHaveCount(2);
+  await expect(page.locator('[data-share="Antigravity 2"] [data-of="all"]')).toHaveText('说不准');
+  // The one of which nobody can say how much it is, chosen by its line.
+  await page.locator('[data-share="Antigravity 2"] button').click();
+  await expect(lead(page)).toContainText('占周额度多少说不准：Antigravity 2 的读数不够。');
+  await expect(tile(page, 'all')).toHaveText('说不准');
+  await choose(page, isMobile, '单位', '金额');
+  await expect(page.getByTestId('usage-aside')).toHaveCount(0);
+  await expect(tile(page, 'all')).toHaveText('$8.0');
+});
+
+test('the reviews of a task are a line of its figures, and one of its sessions that opens', async ({ page, isMobile }) => {
+  await open(page, `/usage?task=${K}/T02`, wide, named);
+  const drawer = panel(page), beside = drawer.getByTestId('usage-beside').first(), together = drawer.locator('[data-together="review"]');
+  await expect(drawer.locator('[data-tile="cost"] b')).toHaveText('$450');
+  await expect(beside.getByRole('listitem')).toHaveText(['Antigravity 审查2 个会话$17占这个任务 4%', 'Antigravity 别的会话1 个会话$1.0占这个任务不到 1%']);
+  await expect(drawer.getByTestId('usage-tokens')).toHaveCount(2);
+  await expect(drawer.locator('[data-product="antigravity"]').getByRole('row', { name: /^缓存写入/ })).toContainText('没有这一项');
+  await expect(drawer.getByRole('heading', { name: '开过 5 个会话' })).toBeVisible();
+  // Two of its own and two lines; each of the reviews after a press.
+  await expect(drawer.locator('[data-session-line]')).toHaveCount(2);
+  const button = together.getByRole('button', { name: /^Antigravity 审查 2 个/ });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(together.locator('[data-session-line]')).toHaveText([/^第 1 个Antigravity 1 · west-112-24 09:12 至 12-24 10:54\$14$/, /^第 2 个（照对照表认的）Antigravity 212-24 11:12 至 12-24 11:54\$3\.0$/]);
+  await expect(button).toBeFocused();
+  if (isMobile) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await button.click();
+  await expect(together.locator('[data-session-line]')).toHaveCount(0);
+  await noSidewaysScroll(page);
+
+  // One that was only reviewed stands in the table with what it is, and in percent of a week has a sentence and no empty chart.
+  await page.goto('/usage?project=krepi');
+  await expect(page.locator(`[data-task="${K}/T01"] [data-bare]`)).toHaveText('没有查到自己的会话');
+  if (!isMobile) await expect(page.locator(`[data-task="${K}/T01"] [data-of="hours"]`)).toHaveText('—');
+  await page.locator(`[data-open="${K}/T01"]`).click();
+  await expect(drawer.getByTestId('usage-task-said')).toHaveText('没有查到自己的会话，只有 Antigravity 审查：12-25 09:12 至 12-25 09:54。');
+  await expect(drawer.getByText('没有查到自己的会话', { exact: true })).toBeVisible();
+  await expect(drawer.getByTestId('usage-peers')).toHaveText('没有查到自己的会话，不拿来比。');
+  await page.goto(`/usage?unit=week&task=${K}/T01`);
+  await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时这里只画 Claude Code 的，它没有用。看走势与各批，把“单位”换成金额或输出 token。');
+  await expect(drawer.getByRole('slider')).toHaveCount(0);
+  await expect(drawer.locator('[data-tile="week"]')).toContainText('Gemini 一组约 0.3%');
+  await page.goto(`/usage?unit=week&product=antigravity&task=${H00}`);
+  await expect(drawer.getByTestId('usage-task-week')).toHaveText('占周额度时下面只画 Gemini 一组的。');
+  await expect(drawer.getByRole('slider', { name: /^按小时的走势/ })).toBeVisible();
+});
+
+test('a project of which there are reviews that are of no known task says how much, and the foot says how all of it was worked out', async ({ page }) => {
+  await open(page, '/usage?project=krino', wide, named);
+  await expect(page.locator('[data-tile="leads"]')).toContainText('其中 $2.0 是只认得出项目的 Antigravity 审查');
+  await expect(page.getByTestId('usage-leads-said')).toContainText('其中 $2.0 是只认得出项目的 Antigravity 审查。');
+  await expect(page.getByTestId('usage-beside')).toHaveText('只认得出项目的 Antigravity 审查1 个会话$2.0占这一段 29%');
+  const foot = page.getByTestId('usage-foot');
+  await expect(foot).toContainText('Claude Code 有 3 个会话没有对上任务或项目，一共 $11；Antigravity 有 2 个会话没有对上任务或项目，一共 $3.0。');
+  await expect(foot).toContainText('Gemini 4 Neon 照 Google 公布的价，2026-12-29 取的。Google 从 2027-01-12 起另收缓存写入');
+  await expect(foot).toContainText('已经算在上面的数里');
+});
+
+test('a report without Antigravity by session has no product to choose, whatever the address says', async ({ page, isMobile }) => {
+  await open(page, '/usage?product=antigravity&account=a1');
   await expect(lead(page)).toContainText('从 12-21 起一共 $1,428。');
-  await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(['$1,428', '$844', '$585', '78%', '—']);
-  await expect(page.getByTestId('usage-foot')).toContainText('没有缓存写入这一项，照官方 API 价折算 $20，还没有算进上面的数。');
-  await expect(page.locator('main').getByText('Antigravity')).toHaveCount(1);
-  // Of a task that was only reviewed there is nothing here yet.
-  await page.goto(`/usage?task=${K}/T01`);
-  await expect(panel(page).getByTestId('usage-nothing')).toHaveText('没有查到自己的会话，只有审查。');
+  if (isMobile) await opener(page).tap();
+  const where = isMobile ? sheet(page) : page.getByTestId('usage-filters');
+  await expect(where.getByRole('radiogroup', { name: '来源' })).toBeVisible();
+  await expect(where.getByRole('radiogroup', { name: '产品' })).toHaveCount(0);
+  await expect(accounts(where).getByRole('button')).toHaveCount(3);
+  await expect(page.locator('main').getByText('Antigravity')).toHaveCount(1); // the foot
 });
 
 test('it is only of now, whatever day is chosen above, and nothing asks for it before it is opened', async ({ page, isMobile }) => {

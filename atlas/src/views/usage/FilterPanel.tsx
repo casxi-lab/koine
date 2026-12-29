@@ -1,15 +1,16 @@
 // The filters of 用量统计 on a phone: a panel from the bottom, with the times one under the other, each with where it begins, then the stretch before,
-// the unit, the kinds of session, the projects and the accounts, and two buttons that stay in sight. Each press has its effect at once. The
+// the unit, the products, the kinds of session, the projects and the accounts, and two buttons that stay in sight. Each press has its effect at once. The
 // ways out are the handle or the panel pulled down, a press beside it, 完成, Escape and Back; what becomes of the history is ./open.tsx.
 
 import { Check } from 'lucide-react';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { customOf, pickedOf } from '@shared/usage/range';
+import { hasAntigravity } from '@shared/usage/tally';
 import { CLEARED, filtersOf, timesOf } from '@/board/usage-page';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { cn } from '@/lib/cn';
-import { Compare, DIM, Ends, Several, Sources, Units, type Choosing } from './choices';
+import { Compare, DIM, Ends, Products, Several, Sources, Units, type Choosing } from './choices';
 import type { useView } from './open';
 
 export function FilterPanel({ opener, now, panel, ...props }: Choosing & { now: number; panel: ReturnType<typeof useView>['panel']; opener: RefObject<HTMLElement | null> }) {
@@ -42,6 +43,7 @@ export function FilterPanel({ opener, now, panel, ...props }: Choosing & { now: 
       {picked === 'custom' && <Ends {...props} className="mb-3 mt-1" />}
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1"><Compare {...props} className="px-4" /></div>
       <Part><Line word="单位"><Units {...props} /></Line></Part>
+      {hasAntigravity(tally) && <Part><Line word="产品"><Products {...props} /></Line></Part>}
       <Part><Line word="来源"><Sources {...props} /></Line></Part>
       <Part><Many word="项目" /><Several of="projects" {...props} /></Part>
       <Part><Many word="账号" /><Several of="accounts" {...props} /></Part>
