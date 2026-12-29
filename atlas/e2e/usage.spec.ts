@@ -879,6 +879,7 @@ for (const theme of ['light', 'dark'] as const) {
     if (isMobile) {
       await page.getByRole('button', { name: '去掉：只算 Antigravity' }).tap();
       expect(query(page)).toEqual({ account: 'a1' });
+      await expect(page.getByRole('button', { name: '去掉：只算 Antigravity' })).toHaveCount(0); // the next one moves to its place
       await page.getByRole('button', { name: '去掉：Antigravity 1 · west-1' }).tap();
     } else await page.getByTestId('usage-filters').getByRole('button', { name: '清除全部筛选' }).click();
     await expect.poll(() => query(page)).toEqual({});
