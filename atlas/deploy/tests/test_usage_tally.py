@@ -1282,6 +1282,8 @@ class Program(Case):
                     urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 400, "Bad Request", {}, answer)):
                 self.assertEqual(T.put(url, TOKEN, b"x"), (400, found))
                 self.assertTrue(answer.closed)
+                left = signal.setitimer(signal.ITIMER_REAL, 0)  # else it would end this program while the older version is on its way
+                self.assertEqual(left, (0, 0))
         self.assertEqual(set(asked), {T.ANSWER})
 
     def test_what_is_said_to_a_refusal_has_no_time_of_its_own(self):
