@@ -1,0 +1,163 @@
+row	group	source	result	krepi	elsewhere
+节1	九节	GUI 与真实运行时	写入 0、已有 1、不承接 7	krepi@2b050c62:docs/security.md#threat-model	见各句
+节2	九节	性能与故障验收	写入 43、已有 21、不承接 2	krepi@2b050c62:docs/domains/memory/README.md#entry-from-el0-and-return;krepi@2b050c62:docs/domains/memory/README.md#el0-controls-and-kernel-stacks;krepi@2b050c62:docs/domains/objects-capabilities/lifecycle/requirements.md#life-r03;krepi@2b050c62:docs/domains/objects-capabilities/README.md#capability-tables;krepi@2b050c62:docs/domains/objects-capabilities/README.md#generations;krepi@2b050c62:docs/domains/objects-capabilities/README.md#delegation-and-revocation;krepi@2b050c62:docs/domains/objects-capabilities/README.md#process-and-thread-lifetimes;krepi@2b050c62:docs/domains/objects-capabilities/lifecycle/requirements.md#life-r02;krepi@2b050c62:docs/domains/memory/README.md#physical-page-ownership;krepi@2b050c62:docs/domains/objects-capabilities/README.md#boot-time-capacities;krepi@2b050c62:docs/domains/objects-capabilities/objects/requirements.md#obj-r04;krepi@2b050c62:docs/conventions/testing.md#environments;krepi@2b050c62:docs/conventions/testing.md#domains-and-resources;krepi@2b050c62:docs/domains/ipc-waits/README.md#calls;krepi@2b050c62:docs/domains/ipc-waits/README.md#one-shot-replies;krepi@2b050c62:docs/domains/ipc-waits/ipc/requirements.md#ipc-r08;krepi@2b050c62:docs/domains/ipc-waits/ipc/requirements.md#ipc-r09;krepi@2b050c62:docs/domains/ipc-waits/README.md#shared-buffers;krepi@2b050c62:docs/conventions/testing.md#ipc-and-waits;krepi@2b050c62:docs/domains/scheduling/README.md#preemption;krepi@2b050c62:docs/domains/runtime-sdk/README.md#tls;krepi@2b050c62:docs/domains/runtime-sdk/README.md#the-floating-point-environment;krepi@2b050c62:docs/domains/boot-platform/README.md#saved-user-context;krepi@2b050c62:docs/domains/scheduling/README.md#synchronous-budget-lending;krepi@2b050c62:docs/domains/scheduling/README.md#admission;krepi@2b050c62:docs/conventions/testing.md#scheduling-and-recovery;krepi@2b050c62:docs/conventions/testing.md#devices-and-storage;krepi@2b050c62:docs/domains/memory/README.md#reclamation-barriers;krepi@2b050c62:docs/architecture.md#devices-and-dma;krepi@2b050c62:docs/domains/README.md#shared-conventions;krepi@2b050c62:docs/domains/boot-platform/README.md#qemu-virt-and-pi-5-board-support;krepi@2b050c62:docs/conventions/testing.md#communication;krepi@2b050c62:docs/conventions/testing.md#interactive-load;krepi@2b050c62:docs/architecture.md#multicore-by-design;krepi@2b050c62:docs/domains/memory/README.md#asids;krepi@2b050c62:docs/conventions/testing.md#parallel-speedup;krepi@2b050c62:docs/conventions/testing.md#performance-measurements;krepi@2b050c62:docs/conventions/testing.md#evidence-and-receipts;krepi@2b050c62:docs/architecture.md#diagnostics-and-stacks;krepi@2b050c62:docs/architecture.md#protection-domains;krepi@2b050c62:README.md#related-repositories	见各句
+节3	九节	研究依据	写入 0、已有 0、不承接 1	-	见各句
+节4	九节	通用验收门	写入 3、已有 22、不承接 0	krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:docs/formal-verification.md#formal-verification;krepi@2b050c62:CONTRIBUTING.md#formal-verification;krepi@2b050c62:docs/formal-verification.md#trusted-boundary;krepi@2b050c62:docs/formal-verification.md#base-round;krepi@2b050c62:docs/formal-verification.md#source-rules;krepi@2b050c62:docs/formal-verification.md#ci-job;krepi@2b050c62:docs/formal-verification.md#receipt;krepi@2b050c62:docs/formal-verification.md#gate-inputs-and-snapshot;krepi@2b050c62:docs/formal-verification.md#results;krepi@2b050c62:docs/formal-verification.md#judging-the-build-of-a-mutant;krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission;krepi@2b050c62:docs/formal-verification.md#proof-layers;krepi@2b050c62:docs/formal-verification.md#composition-conditions;krepi@2b050c62:docs/conventions/smp.md#s2-synchronization-and-memory-order;krepi@2b050c62:docs/architecture.md#multicore-by-design;krepi@2b050c62:docs/formal-verification.md#specifications;krepi@2b050c62:docs/conventions/smp.md#s3-reclamation-after-acknowledgement;krepi@2b050c62:docs/conventions/documentation.md#component-documents;krepi@2b050c62:docs/formal-verification.md#extraction;krepi@2b050c62:docs/formal-verification.md#release-declaration;krepi@2b050c62:docs/formal-verification.md#current-and-fresh-records	-
+节5	九节	证明的校验阶梯	写入 2、已有 0、不承接 9	krepi@2b050c62:docs/formal-verification.md#release-declaration	见各句
+节6	九节	实际代码的推进顺序	写入 0、已有 0、不承接 1	-	见各句
+节7	九节	组合规范中的关键约束	写入 3、已有 0、不承接 1	krepi@2b050c62:docs/formal-verification.md#specifications;krepi@2b050c62:docs/security.md#information-flow-boundary	见各句
+节8	九节	SMP 的证明与实施交接	写入 10、已有 0、不承接 3	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs;krepi@2b050c62:docs/architecture.md#multicore-by-design;krepi@2b050c62:docs/conventions/testing.md#environments	见各句
+节9	九节	构建与变更纪律	写入 6、已有 0、不承接 4	krepi@2b050c62:docs/formal-verification.md#release-declaration;krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission;krepi@2b050c62:docs/conventions/testing.md#evidence-and-receipts;krepi@2b050c62:docs/conventions/testing.md#board-runs	见各句
+G01	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G02	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G03	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G04	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G05	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G06	GUI 与真实运行时	microkernel.md:168	不承接（2026-11-19 认可）	-	docs/architecture/microkernel.md#gui-与真实运行时
+G07	GUI 与真实运行时	microkernel.md:170	不承接（任务行不含）	-	docs/architecture/runtime-integration.md#运行时的授权与可信边界
+G08	GUI 与真实运行时	microkernel.md:170	已有	krepi@2b050c62:docs/security.md#threat-model	-
+P01	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/memory/README.md#entry-from-el0-and-return;krepi@2b050c62:docs/domains/memory/README.md#el0-controls-and-kernel-stacks;krepi@2b050c62:docs/domains/objects-capabilities/lifecycle/requirements.md#life-r03	-
+P02	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/objects-capabilities/README.md#capability-tables;krepi@2b050c62:docs/domains/objects-capabilities/README.md#generations	-
+P03	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/objects-capabilities/README.md#delegation-and-revocation;krepi@2b050c62:docs/domains/objects-capabilities/README.md#process-and-thread-lifetimes;krepi@2b050c62:docs/domains/objects-capabilities/lifecycle/requirements.md#life-r02	-
+P04	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/memory/README.md#physical-page-ownership	-
+P05	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/objects-capabilities/README.md#boot-time-capacities;krepi@2b050c62:docs/domains/objects-capabilities/objects/requirements.md#obj-r04	-
+P06	性能与故障验收	microkernel.md:184	已有	krepi@2b050c62:docs/domains/objects-capabilities/README.md#capability-tables;krepi@2b050c62:docs/domains/objects-capabilities/README.md#process-and-thread-lifetimes;krepi@2b050c62:docs/conventions/testing.md#environments	-
+P07	性能与故障验收	microkernel.md:184	写入	krepi@2b050c62:docs/conventions/testing.md#domains-and-resources	-
+P08	性能与故障验收	microkernel.md:185	已有	krepi@2b050c62:docs/domains/ipc-waits/README.md#calls;krepi@2b050c62:docs/domains/ipc-waits/README.md#one-shot-replies	-
+P09	性能与故障验收	microkernel.md:185	已有	krepi@2b050c62:docs/domains/ipc-waits/ipc/requirements.md#ipc-r08;krepi@2b050c62:docs/domains/ipc-waits/ipc/requirements.md#ipc-r09	-
+P10	性能与故障验收	microkernel.md:185	已有	krepi@2b050c62:docs/domains/ipc-waits/README.md#calls	-
+P11	性能与故障验收	microkernel.md:185	已有	krepi@2b050c62:docs/domains/ipc-waits/README.md#shared-buffers	-
+P12	性能与故障验收	microkernel.md:185	写入	krepi@2b050c62:docs/domains/ipc-waits/README.md#shared-buffers	-
+P13	性能与故障验收	microkernel.md:185	写入	krepi@2b050c62:docs/conventions/testing.md#ipc-and-waits	-
+P14	性能与故障验收	microkernel.md:185	已有	krepi@2b050c62:docs/conventions/testing.md#environments	-
+P15	性能与故障验收	microkernel.md:186	写入	krepi@2b050c62:docs/domains/scheduling/README.md#preemption	-
+P16	性能与故障验收	microkernel.md:186	已有	krepi@2b050c62:docs/domains/runtime-sdk/README.md#tls;krepi@2b050c62:docs/domains/runtime-sdk/README.md#the-floating-point-environment;krepi@2b050c62:docs/domains/boot-platform/README.md#saved-user-context	-
+P17	性能与故障验收	microkernel.md:186	已有	krepi@2b050c62:docs/domains/scheduling/README.md#synchronous-budget-lending;krepi@2b050c62:docs/domains/scheduling/README.md#admission	-
+P18	性能与故障验收	microkernel.md:186	写入	krepi@2b050c62:docs/conventions/testing.md#scheduling-and-recovery	-
+P19	性能与故障验收	microkernel.md:186	写入	krepi@2b050c62:docs/conventions/testing.md#scheduling-and-recovery	-
+P20	性能与故障验收	microkernel.md:187	写入	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage	-
+P21	性能与故障验收	microkernel.md:187	写入	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage	-
+P22	性能与故障验收	microkernel.md:187	已有	krepi@2b050c62:docs/domains/memory/README.md#reclamation-barriers;krepi@2b050c62:docs/architecture.md#devices-and-dma	-
+P23	性能与故障验收	microkernel.md:187	写入	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage	-
+P24	性能与故障验收	microkernel.md:187	写入	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage	-
+P25	性能与故障验收	microkernel.md:187	已有	krepi@2b050c62:docs/domains/README.md#shared-conventions;krepi@2b050c62:docs/conventions/testing.md#environments;krepi@2b050c62:docs/domains/boot-platform/README.md#qemu-virt-and-pi-5-board-support	-
+P26	性能与故障验收	microkernel.md:187	写入	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage	-
+P27	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P28	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P29	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P30	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P31	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P32	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P33	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P34	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P35	性能与故障验收	microkernel.md:188	写入	krepi@2b050c62:docs/conventions/testing.md#communication	-
+P36	性能与故障验收	microkernel.md:189	写入	krepi@2b050c62:docs/conventions/testing.md#interactive-load	-
+P37	性能与故障验收	microkernel.md:189	写入	krepi@2b050c62:docs/conventions/testing.md#interactive-load	-
+P38	性能与故障验收	microkernel.md:189	写入	krepi@2b050c62:docs/conventions/testing.md#interactive-load	-
+P39	性能与故障验收	microkernel.md:189	写入	krepi@2b050c62:docs/conventions/testing.md#interactive-load	-
+P40	性能与故障验收	microkernel.md:190	写入	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P41	性能与故障验收	microkernel.md:190	写入	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P42	性能与故障验收	microkernel.md:190	写入	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P43	性能与故障验收	microkernel.md:190	已有	krepi@2b050c62:docs/domains/runtime-sdk/README.md#the-floating-point-environment;krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P44	性能与故障验收	microkernel.md:190	写入	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P45	性能与故障验收	microkernel.md:190	已有	krepi@2b050c62:docs/domains/memory/README.md#asids;krepi@2b050c62:docs/domains/memory/README.md#reclamation-barriers	-
+P46	性能与故障验收	microkernel.md:190	已有	krepi@2b050c62:docs/architecture.md#multicore-by-design;krepi@2b050c62:docs/conventions/testing.md#environments	-
+P47	性能与故障验收	microkernel.md:190	已有	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+P48	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P49	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P50	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P51	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P52	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P53	性能与故障验收	microkernel.md:191	写入	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup	-
+P54	性能与故障验收	microkernel.md:193	写入	krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+P55	性能与故障验收	microkernel.md:193	写入	krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+P56	性能与故障验收	microkernel.md:193	写入	krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+P57	性能与故障验收	microkernel.md:193	已有	krepi@2b050c62:docs/conventions/testing.md#environments	-
+P58	性能与故障验收	microkernel.md:195	写入	krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+P59	性能与故障验收	microkernel.md:195	写入	krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+P60	性能与故障验收	microkernel.md:195	写入	krepi@2b050c62:docs/conventions/testing.md#evidence-and-receipts	-
+P61	性能与故障验收	microkernel.md:195	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/microkernel.md:195
+P62	性能与故障验收	microkernel.md:197	不承接（krepi-656 认可，甲）	-	docs/architecture/cas-system-codesign.md
+P63	性能与故障验收	microkernel.md:197	写入	krepi@2b050c62:docs/architecture.md#diagnostics-and-stacks	-
+P64	性能与故障验收	microkernel.md:197	写入	krepi@2b050c62:docs/architecture.md#diagnostics-and-stacks	-
+P65	性能与故障验收	microkernel.md:197	写入	krepi@2b050c62:docs/conventions/testing.md#interactive-load	-
+P66	性能与故障验收	microkernel.md:197	已有	krepi@2b050c62:docs/architecture.md#protection-domains;krepi@2b050c62:README.md#related-repositories	-
+R01	研究依据	microkernel.md:199-211	不承接（2026-11-19 认可）	-	koine@ea7f9aa9:docs/architecture/microkernel.md:199-211
+K02	通用验收门	kernel-formal-verification.md:31	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:docs/formal-verification.md#formal-verification	-
+K04	通用验收门	kernel-formal-verification.md:32	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets	-
+K05	通用验收门	kernel-formal-verification.md:32	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets	-
+K06	通用验收门	kernel-formal-verification.md:32	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets	-
+K07	通用验收门	kernel-formal-verification.md:32	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
+K08	通用验收门	kernel-formal-verification.md:32	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:docs/formal-verification.md#trusted-boundary	-
+K10	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#base-round	-
+K11	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
+K12	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#source-rules	-
+K13	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#base-round;krepi@2b050c62:docs/formal-verification.md#source-rules	-
+K14	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#ci-job;krepi@2b050c62:docs/formal-verification.md#base-round	-
+K15	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#base-round;krepi@2b050c62:docs/formal-verification.md#receipt	-
+K16	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#proof-targets	-
+K17	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#gate-inputs-and-snapshot;krepi@2b050c62:docs/formal-verification.md#base-round	-
+K18	通用验收门	kernel-formal-verification.md:33	已有	krepi@2b050c62:docs/formal-verification.md#results;krepi@2b050c62:docs/formal-verification.md#judging-the-build-of-a-mutant	-
+K20	通用验收门	kernel-formal-verification.md:34	已有	krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission;krepi@2b050c62:CONTRIBUTING.md#formal-verification;krepi@2b050c62:docs/formal-verification.md#proof-layers	-
+K21	通用验收门	kernel-formal-verification.md:34	写入	krepi@2b050c62:docs/formal-verification.md#composition-conditions	-
+K22	通用验收门	kernel-formal-verification.md:34	写入	krepi@2b050c62:docs/formal-verification.md#composition-conditions	-
+K24	通用验收门	kernel-formal-verification.md:35	已有	krepi@2b050c62:docs/conventions/smp.md#s2-synchronization-and-memory-order;krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+K25	通用验收门	kernel-formal-verification.md:35	已有	krepi@2b050c62:docs/formal-verification.md#specifications;krepi@2b050c62:docs/conventions/smp.md#s3-reclamation-after-acknowledgement	-
+K26	通用验收门	kernel-formal-verification.md:35	已有	krepi@2b050c62:docs/formal-verification.md#proof-layers;krepi@2b050c62:docs/formal-verification.md#formal-verification;krepi@2b050c62:docs/conventions/documentation.md#component-documents	-
+K28	通用验收门	kernel-formal-verification.md:36	已有	krepi@2b050c62:docs/formal-verification.md#extraction	-
+K29	通用验收门	kernel-formal-verification.md:36	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+K30	通用验收门	kernel-formal-verification.md:36	已有	krepi@2b050c62:CONTRIBUTING.md#formal-verification;krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission	-
+K31	通用验收门	kernel-formal-verification.md:36	已有	krepi@2b050c62:docs/formal-verification.md#current-and-fresh-records;krepi@2b050c62:docs/formal-verification.md#trusted-boundary	-
+L01	证明的校验阶梯	kernel-formal-verification.md:42	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:42
+L10	证明的校验阶梯	kernel-formal-verification.md:45	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+L16	证明的校验阶梯	kernel-formal-verification.md:47	不承接（任务行不含）	-	krepi/0.1/V00/T10
+L19	证明的校验阶梯	kernel-formal-verification.md:47	不承接（2026-11-19 认可）	-	plans/krepi.md#证明的校验阶梯
+L23	证明的校验阶梯	kernel-formal-verification.md:49	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+L24	证明的校验阶梯	kernel-formal-verification.md:51	不承接（2026-11-19 认可）	-	plans/krepi.md#证明的校验阶梯
+L25	证明的校验阶梯	kernel-formal-verification.md:51	不承接（2026-11-19 认可）	-	plans/krepi.md#证明的校验阶梯
+L26	证明的校验阶梯	kernel-formal-verification.md:51	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:51
+L28	证明的校验阶梯	kernel-formal-verification.md:51	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:51
+L29	证明的校验阶梯	kernel-formal-verification.md:51	不承接（2026-11-19 认可）	-	plans/krepi.md#证明的校验阶梯
+L32	证明的校验阶梯	kernel-formal-verification.md:53	不承接（krepi-656 认可，甲）	-	plans/krepi.md#门的运行与成本
+O01	实际代码的推进顺序	kernel-formal-verification.md:55-74	不承接（2026-11-19 认可）	-	plans/krepi-0.1.md#功能与证明的对应
+C03	组合规范中的关键约束	kernel-formal-verification.md:107	写入	krepi@2b050c62:docs/formal-verification.md#specifications	-
+C05	组合规范中的关键约束	kernel-formal-verification.md:108	写入	krepi@2b050c62:docs/formal-verification.md#specifications	-
+C14	组合规范中的关键约束	kernel-formal-verification.md:110	不承接（krepi-656 认可，丙）	-	krepi@2b050c62:docs/domains/scheduling/budget-ledger/contract.md#admission-and-release
+C17	组合规范中的关键约束	kernel-formal-verification.md:112	写入	krepi@2b050c62:docs/security.md#information-flow-boundary	-
+S02	SMP 的证明与实施交接	kernel-formal-verification.md:116	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S06	SMP 的证明与实施交接	kernel-formal-verification.md:118	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S07	SMP 的证明与实施交接	kernel-formal-verification.md:119	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S09	SMP 的证明与实施交接	kernel-formal-verification.md:120	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S12	SMP 的证明与实施交接	kernel-formal-verification.md:121	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S19	SMP 的证明与实施交接	kernel-formal-verification.md:122	写入	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
+S21	SMP 的证明与实施交接	kernel-formal-verification.md:122	写入	krepi@2b050c62:docs/conventions/testing.md#environments	-
+S23	SMP 的证明与实施交接	kernel-formal-verification.md:124	不承接（krepi-656 认可，乙）	-	plans/krepi-target-v0.3.md
+S24	SMP 的证明与实施交接	kernel-formal-verification.md:124	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S25	SMP 的证明与实施交接	kernel-formal-verification.md:124	不承接（krepi-656 认可，乙）	-	plans/krepi-target-v0.3.md
+S26	SMP 的证明与实施交接	kernel-formal-verification.md:124	不承接（krepi-656 认可，甲）	-	plans/krepi-target-v0.3.md
+S28	SMP 的证明与实施交接	kernel-formal-verification.md:126	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+S29	SMP 的证明与实施交接	kernel-formal-verification.md:126	写入	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs	-
+B04	构建与变更纪律	kernel-formal-verification.md:130	不承接（krepi-656 认可，丙）	-	krepi@2b050c62:docs/formal-verification.md#premises
+B06	构建与变更纪律	kernel-formal-verification.md:130	不承接（krepi-656 认可，甲）	-	koine@ea7f9aa9:docs/architecture/kernel-formal-verification.md:130
+B12	构建与变更纪律	kernel-formal-verification.md:132	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+B17	构建与变更纪律	kernel-formal-verification.md:134	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+B21	构建与变更纪律	kernel-formal-verification.md:136	不承接（2026-11-19 认可）	-	plans/krepi.md#护栏
+B24	构建与变更纪律	kernel-formal-verification.md:136	写入	krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission	-
+B29	构建与变更纪律	kernel-formal-verification.md:137	不承接（krepi-656 认可，甲）	-	plans/krepi.md#门的运行与成本
+B31	构建与变更纪律	kernel-formal-verification.md:137	写入	krepi@2b050c62:docs/conventions/testing.md#evidence-and-receipts	-
+B33	构建与变更纪律	kernel-formal-verification.md:138	写入	krepi@2b050c62:docs/formal-verification.md#release-declaration	-
+B35	构建与变更纪律	kernel-formal-verification.md:138	写入	krepi@2b050c62:docs/conventions/testing.md#board-runs	-
+KFV-01	编号对照	目标契约	承接	krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:docs/conventions/documentation.md#component-documents	-
+KFV-02	编号对照	同源验证输入	承接	krepi@2b050c62:docs/formal-verification.md#proof-targets	-
+KFV-03	编号对照	证明检查	承接	krepi@2b050c62:docs/formal-verification.md#base-round;krepi@2b050c62:docs/formal-verification.md#comparator;krepi@2b050c62:docs/formal-verification.md#mutants;krepi@2b050c62:docs/formal-verification.md#results;krepi@2b050c62:docs/formal-verification.md#proof-targets;krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
+KFV-04	编号对照	组合闭包	承接	krepi@2b050c62:docs/formal-verification.md#composition-conditions;krepi@2b050c62:docs/formal-verification.md#legacy-inventory-and-admission	-
+KFV-05	编号对照	并发与架构	承接	krepi@2b050c62:docs/formal-verification.md#from-sequential-to-concurrent-proofs;krepi@2b050c62:docs/conventions/smp.md#s2-synchronization-and-memory-order;krepi@2b050c62:docs/conventions/smp.md#s3-reclamation-after-acknowledgement	-
+KFV-06	编号对照	制品与声明	承接	krepi@2b050c62:docs/formal-verification.md#release-declaration;krepi@2b050c62:docs/formal-verification.md#current-and-fresh-records;krepi@2b050c62:docs/formal-verification.md#extraction;krepi@2b050c62:docs/formal-verification.md#trusted-boundary;krepi@2b050c62:CONTRIBUTING.md#formal-verification	-
+MK-01	编号对照	域与资源	承接	krepi@2b050c62:docs/conventions/testing.md#domains-and-resources;krepi@2b050c62:docs/domains/objects-capabilities/README.md;krepi@2b050c62:docs/domains/memory/README.md	-
+MK-02	编号对照	IPC 与等待	承接	krepi@2b050c62:docs/conventions/testing.md#ipc-and-waits;krepi@2b050c62:docs/domains/ipc-waits/README.md	-
+MK-03	编号对照	调度与恢复	承接	krepi@2b050c62:docs/conventions/testing.md#scheduling-and-recovery;krepi@2b050c62:docs/domains/scheduling/README.md;krepi@2b050c62:docs/domains/runtime-sdk/README.md#tls;krepi@2b050c62:docs/domains/runtime-sdk/README.md#the-floating-point-environment;krepi@2b050c62:docs/domains/boot-platform/README.md#saved-user-context	-
+MK-04	编号对照	设备与保存	承接	krepi@2b050c62:docs/conventions/testing.md#devices-and-storage;krepi@2b050c62:docs/architecture.md#devices-and-dma;krepi@2b050c62:docs/architecture.md#storage	-
+PERF-01	编号对照	通信基线	承接	krepi@2b050c62:docs/conventions/testing.md#communication;krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+PERF-02	编号对照	交互负载	承接	krepi@2b050c62:docs/conventions/testing.md#interactive-load;krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+PERF-03	编号对照	并行收益	承接	krepi@2b050c62:docs/conventions/testing.md#parallel-speedup;krepi@2b050c62:docs/conventions/testing.md#performance-measurements	-
+SMP 必需门	编号对照	（不编号）	承接	krepi@2b050c62:docs/architecture.md#multicore-by-design	-
