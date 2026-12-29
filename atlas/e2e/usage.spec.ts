@@ -294,7 +294,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: '对比上一时段' })).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('usage-under')).toHaveText('“全部”没有上一时段可比');
     await opener(page).tap();
-    await expect(list.getByRole('radio')).toHaveText([/^今天12-28 至现在$/, /^本周12-28 至现在$/, /^7 天12-21 08:00 至现在$/, /^30 天11-28 08:00 至现在$/, /^本月12-01 至现在$/, /^全部12-21 至现在$/, /^自定义自己选起和止$/]);
+    await expect(list.getByRole('radio')).toHaveText([/^今天12-28 至现在$/, /^本周12-28 至现在$/, /^7 天12-21 08:00 至现在$/, /^30 天11-28 08:00 至现在$/, /^本月12-01 至现在$/, /^全部12-21 至现在$/, /^自定义自己选开始和结束$/]);
     await expect(list.getByRole('radio', { name: /^全部/ })).toBeFocused();
     await expect(clear).toHaveAttribute('aria-disabled', 'true');
     // The times, the comparison and the unit stand over the two buttons, each as high as a finger.
@@ -434,7 +434,7 @@ test('a stretch before that is not all there, or none, says so and has no figure
   await expect(page.getByRole('button', { name: '往前一段' })).toHaveCount(0);
   await choose(page, isMobile, '时间', /^本月/);
   await expect(compare).toHaveAttribute('aria-pressed', 'true');
-  await expect(change).toHaveText(Array(3).fill('数从 12-21 起'));
+  await expect(change).toHaveText(Array(3).fill('数从 12-21 起，不算涨跌'));
 });
 
 test('less than two days are drawn by the hour', async ({ page }) => {

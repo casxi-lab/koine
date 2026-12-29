@@ -86,7 +86,7 @@ describe('the filters', () => {
   });
   it('has the times in one order, each with where it begins, and the old one only while it is chosen', () => {
     const list = (range: string) => timesOf(tally, stretchOf(tally, range, NOW).chosen, range, NOW).map(o => `${o.label} ${o.note}`);
-    expect(list('all')).toEqual(['今天 12-28 至现在', '本周 12-28 至现在', '7 天 12-21 08:00 至现在', '30 天 11-28 08:00 至现在', '本月 12-01 至现在', '全部 12-21 至现在', '自定义 自己选起和止']);
+    expect(list('all')).toEqual(['今天 12-28 至现在', '本周 12-28 至现在', '7 天 12-21 08:00 至现在', '30 天 11-28 08:00 至现在', '本月 12-01 至现在', '全部 12-21 至现在', '自定义 自己选开始和结束']);
     expect([list('h24')[0], list('h24').length, list('2026-12-24').at(-1)]).toEqual(['近 24 小时 12-27 08:00 至现在', 8, '自定义 12-24 周四']);
   });
   it('says what is no time of one’s own', () => {
@@ -216,7 +216,7 @@ describe('the stretch before', () => {
     // Of the tasks nothing was used then, and of the projects' own sessions nothing now.
     expect(compared('time=today').said.slice(1)).toEqual(['上一时段没有记录', '↓ 100%，上一时段 $0.2']);
     expect(new Set(compared('time=d7').said)).toEqual(new Set(['上一时段的数不全（从 12-21 起才有），不算涨跌']));
-    expect(new Set(compared('time=month').said)).toEqual(new Set(['数从 12-21 起']));
+    expect(new Set(compared('time=month').said)).toEqual(new Set(['数从 12-21 起，不算涨跌']));
     expect(new Set(compared('time=2026-12-29').said)).toEqual(new Set(['还没有数，不算涨跌']));
     // Nothing was used in either of them.
     expect(compared('time=2026-12-28&project=kyklo').said).toEqual(Array(3).fill('上一时段没有记录'));
@@ -434,7 +434,8 @@ describe('the columns', () => {
   it('have the hours or the days they are of', () => {
     const cells = (from: number, to: number) => cellsOf(tally, [from, to].map(hour => ({ hour }) as never), 'hour'), clock = (hour: number) => `${String(hour % 24).padStart(2, '0')}:00`;
     const short = hourLabels({ ...f, width: 600, cells: 9 }, cells(h(23, 20), h(24, 4)), clock);
-    expect([short.labels.map(l => l.text), short.lines.length]).toEqual([['12-23', '21:00', '12-24', '03:00'], 1]);
+    expect([short.labels.map(l => l.text), short.lines.length]).toEqual([['12-23', '21:00', '22:00', '23:00', '12-24', '01:00', '02:00', '03:00', '04:00'], 1]);
+    expect(hourLabels({ ...f, width: 300, cells: 9 }, cells(h(23, 20), h(24, 4)), clock).labels.map(l => l.text)).toEqual(['12-23', '22:00', '12-24', '02:00', '04:00']);
     const more = hourLabels({ ...f, width: 540, cells: 36 }, cells(h(24, 8), h(25, 19)), clock); // not quite 14 px an hour
     expect([more.labels.map(l => l.text), more.lines.length]).toEqual([['12-24', '12:00', '18:00', '12-25', '06:00', '12:00', '18:00'], 1]);
     for (const width of [240, 330, 540]) for (let n = 1; n <= 120; n += 7) for (const begins of [0, 5, 23]) {

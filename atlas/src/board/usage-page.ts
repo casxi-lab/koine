@@ -230,7 +230,7 @@ export function stretchOf(tally: Tally, range: Range, now: number): Stretch {
 const beginning = ({ days }: Tally): string => days[0].slice(5);
 /** The times that can be chosen, each with where it begins; `h24` alone while it is chosen, for only an older address asks for it. */
 export function timesOf({ report }: Tally, { time }: Chosen, range: Range, now: number): { value: Chosen['time']; label: string; note: string }[] {
-  const clock = clockOf(report, now), of = (value: Chosen['time']) => ({ value, label: TIME_NAME[value], note: value === 'custom' ? (time === 'custom' ? wordsOf(range, clock).text : '自己选起和止') : wordsOf(value, clock).text });
+  const clock = clockOf(report, now), of = (value: Chosen['time']) => ({ value, label: TIME_NAME[value], note: value === 'custom' ? (time === 'custom' ? wordsOf(range, clock).text : '自己选开始和结束') : wordsOf(value, clock).text });
   return [...(time === 'h24' ? [of('h24')] : []), ...TIMES.map(of), of('custom')];
 }
 /** Why two ends that someone writes are none, the second one left out for now; undefined where they are. */
@@ -310,7 +310,7 @@ export interface Change { up?: boolean; text: string }
 /** The same as the figure of the stretch before, or why the two are not compared. */
 function changeOf(tally: Tally, { from, until, before }: Chosen, now: Amount | undefined, then: Amount | undefined, unit: Unit, nameOf: NameOf): Change | undefined {
   if (!before) return undefined;
-  if (from < 0) return { text: `数从 ${beginning(tally)} 起` };
+  if (from < 0) return { text: `数从 ${beginning(tally)} 起，不算涨跌` };
   if (until <= from) return { text: '还没有数，不算涨跌' };
   if (before.from < 0) return { text: `上一时段的数不全（从 ${beginning(tally)} 起才有），不算涨跌` };
   if (!then) return { text: '上一时段没有记录' };
@@ -648,7 +648,7 @@ export function notesOf({ read, at }: Pick<UsageState, 'read' | 'at'>, tally: Ta
   ];
 }
 /** What was read, under the title. */
-export const readText = ({ report }: Tally): string => (report.upTo === null ? '库里还没有请求。' : `读到 ${time(report.upTo)}。`);
+export const readText = ({ report, counted }: Tally): string => (report.upTo === null ? '库里还没有请求。' : `读到 ${time(counted)}。`);
 
 /** 这些数怎么来的, line by line. */
 export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: string }[] {
@@ -660,7 +660,7 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
   const mixed = [...new Set(tally.entries.filter(e => e.before).map(e => e.session.project))];
   const bare = report.tasks.filter(t => t.batched === false).length, listed = report.sessions.filter(s => s.listed), listedCost = dollars(tally.entries.filter(e => e.session.listed).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
   return [
-    { word: '时间', text: `从 ${time(report.from)} 起${report.upTo ? `，读到 ${time(report.upTo)}` : ''}，${time(report.at)} 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。` },
+    { word: '时间', text: `从 ${time(report.from)} 起${report.upTo ? `，读到 ${time(tally.counted)}` : ''}，${time(report.at)} 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。` },
     {
       word: '任务会话与项目会话',
       text: `会话的标题写了任务编号的，算那个任务的；只写了项目的，算项目会话。${mixed.length > 0 ? `${several(mixed)}${MIXED}，两种分不开，所以占比不算那一段。` : ''}`,
