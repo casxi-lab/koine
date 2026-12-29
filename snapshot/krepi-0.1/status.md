@@ -153,7 +153,7 @@
 | krepi/0.1/V00/T11 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-v00-t11-close](../../progress/history/krepi/2026-12-24-v00-t11-close.md) |
 | krepi/0.1/V00/T12 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-11-15-v00-t12-close](../../progress/history/krepi/2026-11-15-v00-t12-close.md) |
 | krepi/0.1/V00/T13 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-11-22-v00-t13-close](../../progress/history/krepi/2026-11-22-v00-t13-close.md) |
-| krepi/0.1/V00/T14 | PLANNED | NOT RUN | 未开工 |
+| krepi/0.1/V00/T14 | PLANNED | NOT RUN | 批 1（opened） |
 | krepi/0.1/V00/T15 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-27-v00-t15-close](../../progress/history/krepi/2026-11-27-v00-t15-close.md) |
 | krepi/0.1/V00/T16 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-11-28-v00-t16-close](../../progress/history/krepi/2026-11-28-v00-t16-close.md) |
 | krepi/0.1/V00/T17 | COMPLETE | PASS | D1–D3 勾选；批 1；[2026-12-24-v00-t17-single](../../progress/history/krepi/2026-12-24-v00-t17-single.md) |
