@@ -15,7 +15,7 @@ krepi/0.1/F01/T01	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4394
 krepi/0.1/F01/T02	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3803
 krepi/0.1/F01/T03	COMPLETE	PASS	-	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3804
 krepi/0.1/F01/T04	COMPLETE	PASS	生效	4	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3805
-krepi/0.1/F01/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+krepi/0.1/F01/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F01/T06	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	4395
 krepi/0.1/F01/T07	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 krepi/0.1/F02/T00	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3807
@@ -36,10 +36,10 @@ krepi/0.1/F03/T08	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3814
 krepi/0.1/F03/T09	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4	-	3815
 krepi/0.1/F03/T10	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F03/T11	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F04/T00	IN PROGRESS	NOT RUN	生效	3	recording	1	-	-	-	是	D1;D2	D3;D4;D5;D6	16544
+krepi/0.1/F04/T00	COMPLETE	PASS	生效	3	recording	1	-	-	-	否	D1;D2;D3;D4;D5;D6	-	16547
 krepi/0.1/F04/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F04/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-krepi/0.1/F04/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
+krepi/0.1/F04/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+krepi/0.1/F04/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 krepi/0.1/F04/T04	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T05	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/F04/T06	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0

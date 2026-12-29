@@ -11,7 +11,7 @@
 | krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运；6 个任务；T00–T02、T04、T05 COMPLETE |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心；12 个任务；T00–T09 COMPLETE |
-| krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T08、T11 COMPLETE；T00 IN PROGRESS |
+| krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T00、T08、T11 COMPLETE |
 | krepi/0.1/F05 | PLANNED | NOT RUN | 原生 SDK 与静态运行时；3 个任务 |
 | krepi/0.1/F06 | PLANNED | NOT RUN | 作业服务与 R03；2 个任务 |
 | krepi/0.1/V00 | IN PROGRESS | NOT RUN | 证明工程、CI 门与声明；19 个任务；T00、T05–T07、T09、T11–T21 COMPLETE |
@@ -110,7 +110,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/F04/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 3（recording）；[2026-12-29-f04-t00-batch2](../../progress/history/krepi/2026-12-29-f04-t00-batch2.md) |
+| krepi/0.1/F04/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-29-f04-t00-close](../../progress/history/krepi/2026-12-29-f04-t00-close.md) |
 | krepi/0.1/F04/T01 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F04/T02 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F04/T03 | PLANNED | NOT RUN | 未开工 |
