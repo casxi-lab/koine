@@ -5,7 +5,7 @@
 
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import type { Unit } from '@shared/usage/tally';
-import { barOf, capsOf, cellAt, leftFor, middleOf, pitchOf, roomy, ticksOf, tickText, type Frame, type Label } from '@/board/usage-chart';
+import { barOf, capsOf, cellAt, leftFor, middleOf, pitchOf, roomy, stairsOf, ticksOf, tickText, type Frame, type Label } from '@/board/usage-chart';
 import { spoken, type Reading } from '@/board/usage-page';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/media';
@@ -86,14 +86,16 @@ interface Props extends Reads {
   high: number;
   /** What stands under the columns, and where a line goes up. */
   along: (f: Frame) => { labels: Label[]; lines?: number[] };
+  /** The stretch before, over each column: undefined where nothing is known of it. */
+  line?: readonly (number | undefined)[];
 }
 
 const TOP = 20, FOOT = 22;
 
-export function Plot({ values, fills, all, unit, high, along, ...reads }: Props) {
+export function Plot({ values, fills, all, unit, high, along, line, ...reads }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>(), { cursor } = reads;
   const totals = values.map(v => v.reduce((a, b) => a + b, 0)), cells = values.length, at = Math.min(cursor?.cell ?? 0, cells - 1);
-  const f = frameOf({ width, top: TOP, high, cells }, all ?? totals, unit), ticks = scaleOf(f, unit);
+  const f = frameOf({ width, top: TOP, high, cells }, all ?? totals, unit, line !== undefined), ticks = scaleOf(f, unit);
   const base = f.top + high, { labels, lines = [] }: ReturnType<Props['along']> = width > 0 ? along(f) : { labels: [] };
   return (
     <Reader {...reads} box={ref} cells={cells} cellAt={x => cellAt(f, x)} middle={cell => middleOf(f, cell)} style={{ height: base + FOOT }}>
@@ -104,7 +106,8 @@ export function Plot({ values, fills, all, unit, high, along, ...reads }: Props)
           {cursor && <rect x={middleOf(f, at) - pitchOf(f) / 2} y={0} width={pitchOf(f)} height={base} fill="var(--ink-1)" fillOpacity={0.07} data-read-cell={at} />}
           {values.map((v, i) => barOf(f, i, v).parts.map((d, j) => d && <path key={`${i} ${j}`} d={d} style={{ fill: fills[j] }} />))}
           <path d={`M${f.left},${base + 0.5}H${width}`} stroke="var(--axis)" />
-          {capsOf(f, totals, unit).map(l => <Text key={l.x} label={l} y={l.y} strong />)}
+          {line && <Stairs f={f} line={line} />}
+          {!line && capsOf(f, totals, unit).map(l => <Text key={l.x} label={l} y={l.y} strong />)}
           {labels.map(l => <Text key={`${l.x} ${l.text}`} label={l} y={base + 16} />)}
         </svg>
       )}
@@ -112,10 +115,23 @@ export function Plot({ values, fills, all, unit, high, along, ...reads }: Props)
   );
 }
 
-/** Where the columns of a scale have no room for a figure each, there is one beside them; what its figures take is the frame's `left`. */
-export function frameOf(bare: Omit<Frame, 'left' | 'max'>, scale: readonly number[], unit: Unit): Frame {
+/** The line of the stretch before: in the ink, which is no project's, and in steps, so that it is no column. Its edge keeps it apart from what it goes over. */
+export function Stairs({ f, line }: { f: Frame; line: readonly (number | undefined)[] }) {
+  const d = stairsOf(f, line);
+  return d && <g fill="none" strokeLinejoin="round"><path d={d} stroke="var(--surface)" strokeWidth={5} /><path d={d} stroke="var(--ink-1)" strokeWidth={2} data-line /></g>;
+}
+/** What that line is, under a chart. */
+export const LineKey = ({ when, notes, children }: { when: string; notes: readonly string[]; children?: ReactNode }) => (
+  <p className="mt-2 text-[12px] leading-relaxed text-ink-2" data-testid="usage-line-key">
+    <i aria-hidden className="mr-1.5 inline-block h-0.5 w-4 bg-ink-1 align-middle" /><span className="text-ink-1">上一时段</span> <span className="tabular">{when}</span>{notes.map(n => <span key={n}>；{n}</span>)}。{children}
+  </p>
+);
+
+/** Where the columns of a scale have no room for a figure each, there is one beside them; what its figures take is the frame's `left`. `ruled`:
+ * always, for a line goes where the figures would stand. */
+export function frameOf(bare: Omit<Frame, 'left' | 'max'>, scale: readonly number[], unit: Unit, ruled = false): Frame {
   const f: Frame = { ...bare, left: 0, max: Math.max(...scale) * 1.02 || 1 };
-  return roomy(f, scale, unit) ? f : { ...f, left: leftFor(ticksOf(f.max).map(v => ({ text: tickText(v, f.max, unit) }))) };
+  return !(ruled && scale.some(v => v > 0)) && roomy(f, scale, unit) ? f : { ...f, left: leftFor(ticksOf(f.max).map(v => ({ text: tickText(v, f.max, unit) }))) };
 }
 /** Its steps, none where there is no room for them. */
 export const scaleOf = (f: Frame, unit: Unit) => (f.left > 0 ? ticksOf(f.max).map(v => ({ v, text: tickText(v, f.max, unit) })) : []);

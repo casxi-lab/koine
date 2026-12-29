@@ -33,6 +33,11 @@ export interface SheetProps {
    * close button is shown. Swipe down from the low point or the close button dismisses it.
    */
   snap?: boolean;
+  /** Phone drawer without `snap` only: what stands under the content, always in sight. */
+  footer?: ReactNode;
+  /** Phone drawer without `snap` only: move the focus once it is open (into it), and once it is closed (to what opened it). */
+  onOpenFocus?: () => void;
+  onCloseFocus?: () => void;
   /** Accessible label and test id of the snap drawer's close button. */
   closeLabel?: string;
   closeTestId?: string;
@@ -43,7 +48,7 @@ export interface SheetProps {
 export const SHEET_SNAP = [0.4, 0.88] as const;
 
 export function Sheet({
-  open, onOpenChange, title, description, children, mode = 'auto', modal = true, snap = false, closeLabel = '关闭', closeTestId, className,
+  open, onOpenChange, title, description, children, mode = 'auto', modal = true, snap = false, footer, onOpenFocus, onCloseFocus, closeLabel = '关闭', closeTestId, className,
 }: SheetProps) {
   const desktop = useIsDesktop();
   const panel = mode === 'panel' || (mode === 'auto' && desktop);
@@ -98,6 +103,8 @@ export function Sheet({
             'fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-line bg-surface outline-none',
             className,
           )}
+          onOpenAutoFocus={onOpenFocus && (() => onOpenFocus())}
+          onCloseAutoFocus={onCloseFocus && (ev => { ev.preventDefault(); onCloseFocus(); })}
         >
           <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden />
           <div className="px-5 pb-2 pt-3">
@@ -108,7 +115,8 @@ export function Sheet({
               <Drawer.Description className="sr-only">详情</Drawer.Description>
             )}
           </div>
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+          <div className={cn('scrollbar-thin min-h-0 flex-1 overflow-y-auto px-5', footer ? 'pb-4' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>{children}</div>
+          {footer && <div className="shrink-0 border-t border-line px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

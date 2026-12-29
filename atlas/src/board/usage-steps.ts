@@ -8,11 +8,12 @@
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import type { EntityId, Md } from '../../shared/model.ts';
 import { HOUR } from '../../shared/usage/forecast.ts';
-import { amountOf, headOf, hoursOf, medianOf, stepsOf, sumBy, sumOf, type Amount, type Detail, type Filter, type Sum, type Tally, type Unit } from '../../shared/usage/tally.ts';
+import { chosenOf, clockOf } from '../../shared/usage/range.ts';
+import { amountOf, headOf, medianOf, pick, sideOf, stepsOf, sumBy, sumOf, type Amount, type Detail, type Filter, type Source, type Sum, type Tally, type Unit } from '../../shared/usage/tally.ts';
 import { plainTitle } from '../lib/format.ts';
 import { PHASE_NAME } from './task.ts';
 import {
-  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
+  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, SOURCE, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
 } from './usage-page.ts';
 
 // --- by batch and by phase ----------------------------------------------------------------------
@@ -47,7 +48,7 @@ export function partsOf(tally: Tally, { sessions }: Detail, unit: Unit, by: 'bat
 }
 export function partsText(lines: readonly PartLine[], filtered: boolean, nameOf: NameOf): string {
   const most = mostOf(lines, l => l.part), without = withoutOf(lines.map(l => l.amount), nameOf);
-  return `${most ? `${/^第/.test(most.word) ? most.word : `“${most.word}”`}用得最多，${takes(most.part, 1)}。` : ''}约数${filtered ? '，是整个任务的，不随时间与账号变' : ''}${without}。`;
+  return `${most ? `${/^第/.test(most.word) ? most.word : `“${most.word}”`}用得最多，${takes(most.part, 1)}。` : ''}约数${filtered ? '，是整个任务的，不随时间、来源与账号变' : ''}${without}。`;
 }
 
 const STAGES: readonly (readonly [key: string, word: string, phases: readonly string[]])[] = [
@@ -58,14 +59,14 @@ const STAGES: readonly (readonly [key: string, word: string, phases: readonly st
  * What the tasks of the table used in each of six stages, all together, or why that cannot be said: of a phase the report has no times, so
  * of a time that is chosen there is nothing. undefined without a task.
  */
-export function stagesOf(tally: Tally, rows: readonly Row[], { range, account, unit }: View, nameOf: NameOf): { lines: PartLine[]; text: string } | undefined {
+export function stagesOf(tally: Tally, rows: readonly Row[], { range, accounts, source, unit }: View, nameOf: NameOf): { lines: PartLine[]; text: string } | undefined {
   if (rows.length === 0) return undefined;
   if (range !== 'all') return { lines: [], text: '选了时间就分不出阶段：阶段只有整个任务的数，没有按小时的。' };
   const { report } = tally;
   if (report.ledgerAt === null) return { lines: [], text: '台账这一次没有读到，说不出花在哪个阶段。' };
   const shown = new Set(rows.map(r => r.task)), batched = new Set(report.tasks.filter(t => t.batched && shown.has(t.task)).map(t => t.task)), left = rows.length - batched.size;
   if (batched.size === 0) return { lines: [], text: `这 ${rows.length} 个任务都没有批次数据，说不出花在哪个阶段。` };
-  const steps = stepsOf(report.sessions.filter(s => s.task !== null && batched.has(s.task) && (account === undefined || s.account === account)));
+  const steps = sideOf(stepsOf(report.sessions.filter(s => s.task !== null && batched.has(s.task) && (accounts.length === 0 || accounts.includes(s.account)))), source);
   const lines = partLines(tally, sumBy(steps, s => STAGES.find(([, , phases]) => phases.includes(s.phase))?.[0]), unit, STAGES.map(([key, word]) => [key, word] as const));
   const said = ['约数', ...(lines.some(l => l.key === VAGUE) ? ['斜线的一段分不清是哪个阶段'] : []), ...(steps.some(s => s.phase === 'awaiting-owner') ? ['等你批准也算在“等合并”里'] : []), ...(left > 0 ? [`另有 ${left} 个任务没有批次数据，不算在内`] : [])];
   return { lines, text: `${said.join('；')}${withoutOf(lines.map(l => l.amount), nameOf)}。` };
@@ -82,20 +83,24 @@ export interface Whole {
   free: number;
   /** Nobody can say when it was begun. */
   vague: number;
+  /** Used nothing of the one kind of session that is asked for. */
+  without: number;
 }
 /**
- * Those that were done in the time that is chosen, and used the account; what they used is all of it. When one was done is told by the record
- * that closed it, which the site may not have yet: of all the time that is no matter, for it was begun in it.
+ * Those that were done between these hours and used one of the accounts: each with all that it used, or, of one kind of session, with all of that; one that
+ * has used nothing of it is `without`. When one was done is told by the record that closed it, which the site may not have yet: of all
+ * the time, which has no hours here, that is no matter, for it was begun in it.
  */
-export function wholeOf(tally: Tally, factOf: FactOf, { range, project, account }: Filter, unit: Unit): Whole {
-  const hours = hoursOf(tally, range), [from, to] = [hours.from, hours.to].map(h => tally.from + h * HOUR), found: Whole = { tasks: [], blind: 0, free: 0, vague: 0 };
-  const sums = sumBy(tally.entries, e => e.session.task ?? undefined);
+export function wholeOf(tally: Tally, factOf: FactOf, { projects = [], accounts = [], source, ...span }: Filter, unit: Unit): Whole {
+  const found: Whole = { tasks: [], blind: 0, free: 0, vague: 0, without: 0 }, [from, to] = [span.from, span.to].map(h => (h === undefined ? undefined : tally.from + h * HOUR));
+  const all = sumBy(tally.entries, e => e.session.task ?? undefined), sums = source === undefined || source === 'all' ? all : sumBy(pick(tally, { source }), e => e.session.task ?? undefined);
   for (const t of tally.report.tasks) {
-    const sum = sums.get(t.task), head = headOf(tally, t);
-    if (!sum || isHalf(head) || (project !== undefined && t.task.split('/')[0] !== project) || (account !== undefined && !sum.has(account))) continue;
-    const { standing, closedAt, title } = factOf(t.task), at = closedAt === undefined ? NaN : Date.parse(closedAt), amount = amountOf(tally, sum, unit)!;
-    if (standing !== 'done' || !(closedAt === undefined ? range === 'all' : at >= from && at < to)) continue;
+    const whole = all.get(t.task), head = headOf(tally, t);
+    if (!whole || isHalf(head) || (projects.length > 0 && !projects.includes(t.task.split('/')[0])) || (accounts.length > 0 && !accounts.some(a => whole.has(a)))) continue;
+    const { standing, closedAt, title } = factOf(t.task), at = closedAt === undefined ? NaN : Date.parse(closedAt), amount = amountOf(tally, sums.get(t.task), unit);
+    if (standing !== 'done' || !(from === undefined || (at >= from && at < (to ?? Infinity)))) continue;
     if (!head.whole) found.vague++;
+    else if (!amount) found.without++;
     else if (amount.unread.length > 0) found.blind++;
     else if (amount.total === 0 && unit !== 'output') found.free++;
     else found.tasks.push({ task: t.task, title, total: amount.total });
@@ -103,22 +108,29 @@ export function wholeOf(tally: Tally, factOf: FactOf, { range, project, account 
   return found;
 }
 /** Which ones it does not count, and why. */
-const leftText = ({ blind, free, vague }: Omit<Whole, 'tasks'>): string[] => [
+const leftText = ({ blind, free, vague, without }: Omit<Whole, 'tasks'>, source: Source = 'all'): string[] => [
+  ...(without > 0 ? [`另有 ${without} 个没有用${SOURCE[source]}，不算`] : []),
   ...(blind > 0 ? [`另有 ${blind} 个用过没有读数的账号，不算`] : []), ...(free > 0 ? [`另有 ${free} 个没有折算，不算`] : []), ...(vague > 0 ? [`另有 ${vague} 个不知道什么时候开工，不算`] : []),
 ];
 
 /** What a task takes: the middle one of those that were done in the time, of which the report has the beginning too. Of fewer than 5 it says nothing. */
-export function takenTile(tally: Tally, factOf: FactOf, view: View): Tile {
-  const { range, account, unit } = view, { tasks, ...left } = wholeOf(tally, factOf, view, unit);
-  const n = tasks.length, enough = n >= 5, when = range === 'all' ? '' : '这段时间';
+export function takenTile(tally: Tally, factOf: FactOf, view: View, now: number): Tile {
+  const { range, projects, accounts, source, unit } = view, { from, to } = chosenOf(range, clockOf(tally.report, now));
+  const { tasks, ...left } = wholeOf(tally, factOf, { projects, accounts, source, ...(range === 'all' ? {} : { from, to }) }, unit), n = tasks.length, enough = n >= 5, when = range === 'all' ? '' : '这段时间';
   const said = enough ? `${when && `${when}做完、`}从头算起的 ${n} 个，中位数` : n > 0 ? `${when}从头算起又做完的只有 ${n} 个，太少，不算` : `${when}没有从头算起又做完的`;
-  return { key: 'taken', word: '做完一个任务', value: enough ? valueText(medianOf(tasks.map(t => t.total))!, unit) : '—', note: [said, ...(account && n > 0 ? ['用过这个账号的，算整个任务'] : []), ...leftText(left)].join('；') };
+  return {
+    key: 'taken', word: '做完一个任务', value: enough ? valueText(medianOf(tasks.map(t => t.total))!, unit) : '—',
+    note: [
+      said, ...(source !== 'all' && n > 0 ? [`只算它们的${SOURCE[source]}`] : []),
+      ...(accounts.length > 0 && n > 0 ? [`用过${accounts.length > 1 ? '所选账号之一' : '这个账号'}的，算整个任务`] : when && n > 0 ? ['算整个任务，不按时间切'] : []), ...leftText(left, source),
+    ].join('；'),
+  };
 }
 
 /** A task beside those of its project that are done and whole, the least first; `text` alone where they are too few, or it has no figure. */
 export interface Peers { text: string; note: string; dots: { task: EntityId; title: string; total: number; own: boolean }[]; me: number; median: number }
 export function peersOf(tally: Tally, task: EntityId, detail: Detail, factOf: FactOf, unit: Unit, nameOf: NameOf): Peers {
-  const project = task.split('/')[0], { tasks, ...left } = wholeOf(tally, factOf, { range: 'all', project }, unit), n = tasks.length, facts = factOf(task);
+  const project = task.split('/')[0], { tasks, ...left } = wholeOf(tally, factOf, { projects: [project] }, unit), n = tasks.length, facts = factOf(task);
   const own = amountOf(tally, sumOf(detail.entries), unit)!, median = medianOf(tasks.map(t => t.total)), none = { note: '', dots: [], me: 0, median: 0 };
   const others = leftText(left).map(l => `；${l}`).join('');
   if (n < 3 || !median) return { ...none, text: `${n > 0 ? `${projectText(project)} 从头算起又做完的只有 ${n} 个，不拿来比` : `${projectText(project)} 还没有从头算起又做完的任务，不拿来比`}${others}。` };

@@ -20,11 +20,11 @@ export const Warning = ({ children }: { children: ReactNode }) => (
 );
 
 /** A word and what is chosen, as one control; the system's own list opens on it. */
-export function Choice({ name, value, options, onChange, set, className }: {
-  name: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void; /** Something is chosen here. */ set?: boolean; className?: string;
+export function Choice({ name, value, options, onChange, className }: {
+  name: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void; className?: string;
 }) {
   return (
-    <label className={cn('relative flex h-8 min-w-0 items-center gap-1.5 rounded-md border bg-surface pl-2.5 text-[13px] hover:bg-wash focus-within:outline-2 focus-within:outline-ring md:pointer-coarse:h-11 max-md:h-12 max-md:flex-col max-md:items-start max-md:gap-0 max-md:pt-1', set ? 'border-ink-2' : 'border-line', className)}>
+    <label className={cn('relative flex h-8 min-w-0 items-center gap-1.5 rounded-md border border-line bg-surface pl-2.5 text-[13px] hover:bg-wash focus-within:outline-2 focus-within:outline-ring md:pointer-coarse:h-11 max-md:h-12 max-md:flex-col max-md:items-start max-md:gap-0 max-md:pt-1', className)}>
       <span className="shrink-0 text-ink-3 max-md:text-[11px] max-md:leading-4">{name}</span>
       <select aria-label={name} value={value} onChange={ev => onChange(ev.target.value)} className="h-full min-w-0 max-w-full cursor-pointer appearance-none truncate bg-transparent pr-7 font-medium text-ink-1 outline-none max-md:absolute max-md:inset-0 max-md:w-full max-md:pl-2.5 max-md:pt-4">
         {options.map(o => <option key={o.value} value={o.value} className="bg-surface">{o.label}</option>)}
@@ -66,6 +66,12 @@ export const Tiles = ({ tiles, name, className }: { tiles: readonly Tile[]; name
           <span className="text-[12px] text-ink-2">{t.word}</span>
           <b className="tabular text-xl font-semibold leading-tight text-ink-1">{t.value}</b>
           {t.note && <span className="text-[12px] leading-snug text-ink-2"><Names text={t.note} /></span>}
+          {t.change && (
+            // More is neither good nor bad: an arrow, and the word for who does not see it.
+            <span className="mt-0.5 text-[12px] leading-snug text-ink-1" data-of="change">
+              {t.change.up !== undefined && <><span aria-hidden>{t.change.up ? '↑' : '↓'} </span><span className="sr-only">{t.change.up ? '多了 ' : '少了 '}</span></>}{t.change.text}
+            </span>
+          )}
         </li>
       ))}
     </ul>

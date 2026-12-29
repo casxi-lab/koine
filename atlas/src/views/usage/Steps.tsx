@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import type { Detail, Tally } from '@shared/usage/tally';
 import { axisOf } from '@/board/usage-chart';
-import type { FactOf, NameOf, Row, View } from '@/board/usage-page';
+import { isPart, type FactOf, type NameOf, type Row, type View } from '@/board/usage-page';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, VAGUE } from '@/board/usage-steps';
 import { Names } from '@/components/Names';
 import { Card } from '@/components/ui/card';
@@ -42,13 +42,13 @@ export function Stages({ tally, rows, view, nameOf }: { tally: Tally; rows: read
 
 interface Shown { tally: Tally; task: string; detail: Detail; factOf: FactOf; view: View; nameOf: NameOf }
 
-export function Batches({ tally, task, detail, factOf, view: { unit, range, account }, nameOf }: Shown) {
-  const why = noBatchText(tally, task, factOf(task));
+export function Batches({ tally, task, detail, factOf, view, nameOf }: Shown) {
+  const why = noBatchText(tally, task, factOf(task)), { unit } = view;
   if (why) return <Block title="每一批、每个阶段用了多少"><p className="mt-1 text-[13px] text-ink-2" data-testid="usage-no-batches">{why}</p></Block>;
   return ([['batch', '每一批用了多少'], ['phase', '每个阶段用了多少']] as const).map(([by, title]) => {
     const lines = partsOf(tally, detail, unit, by), max = Math.max(...lines.map(l => l.amount.total));
     return (
-      <Block key={by} title={title} note={<Names text={partsText(lines, range !== 'all' || account !== undefined, nameOf)} />}>
+      <Block key={by} title={title} note={<Names text={partsText(lines, isPart(view), nameOf)} />}>
         <ul className="@container mt-2 grid gap-1.5 text-[13px]" data-parts={by}>
           {lines.map(l => (
             <li key={l.key} data-part={l.key} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-2 @xs:grid-cols-[8rem_minmax(0,1fr)_auto_3.5rem]">

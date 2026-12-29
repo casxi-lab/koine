@@ -1,9 +1,15 @@
 // The sums of the usage (shared/usage/tally.ts, koine/0.4/A03/T03 D2), a case at least for each rule: the filters, the three units, the shares, what a
-// project's session used before the first one for a task, the days of Los Angeles, and what belongs to nobody. Every number is invented.
+// project's session used before the first one for a task, the days of Los Angeles, the stretch before the chosen one (koine/0.4/A03/T04 D2), and what
+// belongs to nobody. Every number is invented.
 
 import { describe, expect, it } from 'vitest';
-import { amountOf, cellsIn, cellsOf, courseOf, daysIn, daysOf, detailOf, headOf, hoursOf, lanesOf, medianOf, pick, sharesOf, stepsOf, strayOf, sumBy, sumOf, tallyOf, totalsOf, type Filter, type UsageReport } from '../../shared/usage/tally.ts';
-import { AT, h, phased, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
+import { HOUR } from '../../shared/usage/forecast.ts';
+import { chosenOf, clockOf, type Range } from '../../shared/usage/range.ts';
+import {
+  amountOf, cellsIn, cellsOf, courseOf, daysOf, detailOf, headOf, isTask, lanesOf, medianOf, pick, pickBefore, setAgainst, sharesOf, stepsOf, strayOf, sumBy, sumOf, tallyOf, totalsOf,
+  type Cell, type Entry, type Filter, type Tally, type UsageReport,
+} from '../../shared/usage/tally.ts';
+import { AT, h, NOW, phased, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
 
 const T1 = 'krepi/0.1/F00/T00', T2 = 'kalyx/0.2/F03/T00';
 /** krepi's session ran before and after its first one for a task, kalyx has none for a task, kyklo's founds the project. */
@@ -13,31 +19,39 @@ const report = reportOf([
   session({ project: 'kalyx', account: '账号 2', hours: [[h(21, 9), 6, 4]] }),
   session({ project: 'kyklo', account: '账号 3', work: 'research', hours: [[h(21, 10), 7, 0]] }),
 ]);
-const tally = tallyOf(report), of = (f: Partial<Filter> = {}) => pick(tally, { range: 'all', ...f });
-const total = (f: Partial<Filter> = {}, unit: Parameters<typeof amountOf>[2] = 'cost') => amountOf(tally, sumOf(of(f)), unit)?.total;
+const tally = tallyOf(report), of = (f: Filter = {}) => pick(tally, f), day = (d: number): Filter => ({ from: h(d), to: h(d + 1) });
+const total = (f: Filter = {}, unit: Parameters<typeof amountOf>[2] = 'cost') => amountOf(tally, sumOf(of(f)), unit)?.total;
+const whole = (x: Tally) => cellsIn(x, { from: 0, to: x.dayAt.length }, 'day');
 
 describe('the filters', () => {
-  it('take the hours of a range, one project and one account', () => {
+  it('take some hours, projects and accounts, and all of them where none is named', () => {
+    expect([total(), total({ projects: [], accounts: [], source: 'all' })]).toEqual([107, 107]);
+    expect([total({ projects: ['krepi'] }), total({ projects: ['kalyx'] }), total({ projects: ['koine'] })]).toEqual([90, 10, undefined]);
+    expect([total({ accounts: ['账号 1'] }), total({ accounts: ['账号 2'] }), total({ projects: ['krepi'], accounts: ['账号 2'] })]).toEqual([90, 10, undefined]);
+    expect([total(day(21)), total(day(22)), total(day(23)), total(day(28))]).toEqual([78, 25, undefined, 4]);
+  });
+  it('take several of a kind, which is the sum of each, and one of each kind together', () => {
+    expect([total({ projects: ['krepi', 'kyklo'] }), total({ projects: ['kyklo', 'krepi', 'kalyx'] }), total({ accounts: ['账号 2', '账号 3'] })]).toEqual([97, 107, 17]);
+    expect([total({ projects: ['krepi', 'kalyx'], accounts: ['账号 2', '账号 3'] }), total({ ...day(21), projects: ['krepi', 'kyklo'] })]).toEqual([10, 68]);
+  });
+  it('take one kind of session, and leave out an hour in which it used nothing', () => {
+    expect([total({ source: 'main' }), total({ source: 'agents' })]).toEqual([35, 72]);
+    const main = of({ source: 'main', projects: ['krepi'] });
+    expect([main.map(e => [e.hour, e.cost[1], e.output[1]]), of({ projects: ['krepi'] }).length]).toEqual([[h(21, 9), h(21, 23), h(22), h(28, 8), h(21, 22)].map(x => [x, 0, 0]), 6]);
+    expect(totalsOf(tally, of({ source: 'main', from: h(22, 3), to: h(22, 4) }), 'cost')).toMatchObject({ all: undefined, count: { tasks: 0 } });
+    expect(amountOf(tally, sumOf(of({ source: 'agents' })), 'output')).toEqual({ main: 0, agents: 72 * 12_000, total: 72 * 12_000, unread: [] });
+    // What is chosen changes no entry of the report.
     expect(total()).toBe(107);
-    expect([total({ project: 'krepi' }), total({ project: 'kalyx' }), total({ project: 'koine' })]).toEqual([90, 10, undefined]);
-    expect([total({ account: '账号 1' }), total({ account: '账号 2' }), total({ project: 'krepi', account: '账号 2' })]).toEqual([90, 10, undefined]);
   });
-  it('know a day by its date, and today by what is over of it', () => {
+  it('take what there is of a span that begins before the report and ends after it', () => {
+    expect([total({ from: -200, to: h(22) }), total({ from: h(22), to: 10_000 }), total({ from: -200, to: 0 })]).toEqual([78, 29, undefined]);
     expect(tally.days).toEqual(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28']);
-    expect([total({ range: '2026-12-21' }), total({ range: '2026-12-22' }), total({ range: '2026-12-23' }), total({ range: '2026-12-28' })]).toEqual([78, 25, undefined, 4]);
-    expect(hoursOf(tally, '2026-12-28')).toEqual({ from: h(28), to: h(28, 9) }); // 08:05
-    expect(total({ range: '2026-12-20' })).toBeUndefined();
   });
-  it('take the last 24 hours, and the last 7 days with today', () => {
-    expect(hoursOf(tally, 'h24')).toEqual({ from: h(27, 9), to: h(28, 9) });
-    expect(daysIn(tally, 'h24')).toEqual(['2026-12-27', '2026-12-28']);
-    expect(hoursOf(tally, 'd7')).toEqual({ from: h(22), to: h(28, 9) });
-    expect([total({ range: 'h24' }), total({ range: 'd7' })]).toEqual([4, 29]);
-  });
-  it('take all there is of a report that is younger than that', () => {
-    const young = tallyOf({ ...report, at: t(3.2), sessions: [session({ project: 'krepi', hours: [[1, 1, 0]] })] });
-    for (const range of ['all', 'h24', 'd7']) expect(hoursOf(young, range)).toEqual({ from: 0, to: 4 });
-    expect(young.days).toEqual(['2026-12-21']);
+  it('go as far as it was read, and an hour further only for a request that is there', () => {
+    // It was worked out at 08:05 of what was read up to 05:10, or at a full hour.
+    const read = (readAt: string | null, extra: UsageReport['sessions'] = []) => tallyOf({ ...reportOf(extra), at: AT, readAt } satisfies UsageReport).dayAt.length;
+    expect([read(null), read(t(h(28, 5) + 1 / 6)), read(t(h(28, 5))), read(t(h(28, 5) + 1 / 6), [session({ project: 'krepi', hours: [[h(28, 6), 1, 0]] })])]).toEqual([h(28, 9), h(28, 6), h(28, 5), h(28, 7)]);
+    expect(tallyOf({ ...report, at: t(3.2), sessions: [] }).days).toEqual(['2026-12-21']);
   });
 });
 
@@ -49,12 +63,12 @@ describe('the units', () => {
   it('takes each account by what a percent of its own week is worth, and names those of which it is not known', () => {
     // 90 of account 1 by 30, 10 of account 2 by 60; 7 of account 3 are not in it.
     expect(amountOf(tally, sumOf(of()), 'week')).toEqual({ main: 22 / 30 + 6 / 60, agents: 68 / 30 + 4 / 60, total: expect.closeTo(90 / 30 + 10 / 60, 9), unread: ['账号 3'] });
-    expect(amountOf(tally, sumOf(of({ account: '账号 3' })), 'week')).toEqual({ main: 0, agents: 0, total: 0, unread: ['账号 3'] });
+    expect(amountOf(tally, sumOf(of({ accounts: ['账号 3'] })), 'week')).toEqual({ main: 0, agents: 0, total: 0, unread: ['账号 3'] });
     const none = tallyOf({ ...report, accounts: [{ name: '账号 1', perPercent: 0 }] });
     expect(amountOf(none, sumOf(none.entries), 'week')).toMatchObject({ total: 0, unread: ['账号 1', '账号 2', '账号 3'] }); // by 0, or not in the list
   });
   it('counts the tokens that came out', () => {
-    expect(amountOf(tally, sumOf(of({ project: 'krepi' })), 'output')).toEqual({ main: 22 * 9_000, agents: 68 * 12_000, total: 1_014_000, unread: [] });
+    expect(amountOf(tally, sumOf(of({ projects: ['krepi'] })), 'output')).toEqual({ main: 22 * 9_000, agents: 68 * 12_000, total: 1_014_000, unread: [] });
   });
   it('tells nothing used from what has no price', () => {
     const free = tallyOf(reportOf([session({ project: 'krepi', hours: [[2, 0, 0]] })]));
@@ -77,10 +91,10 @@ describe('before the first session for a task', () => {
     expect(count).toEqual({ tasks: 1, sessions: 3, projects: 3 });
   });
   it('leaves no share where it is all there is, and a whole one where it is not', () => {
-    expect(totalsOf(tally, of({ range: '2026-12-21', project: 'krepi' }).filter(e => e.before), 'cost').share).toBeUndefined();
-    expect(totalsOf(tally, of({ project: 'kalyx' }), 'cost')).toMatchObject({ share: 0, mixed: [] });
-    expect(totalsOf(tally, of({ project: 'kalyx' }), 'cost').before).toBeUndefined();
-    expect(totalsOf(tally, of({ range: '2026-12-23' }), 'cost')).toMatchObject({ all: undefined, count: { tasks: 0, sessions: 0, projects: 0 } });
+    expect(totalsOf(tally, of({ ...day(21), projects: ['krepi'] }).filter(e => e.before), 'cost').share).toBeUndefined();
+    expect(totalsOf(tally, of({ projects: ['kalyx'] }), 'cost')).toMatchObject({ share: 0, mixed: [] });
+    expect(totalsOf(tally, of({ projects: ['kalyx'] }), 'cost').before).toBeUndefined();
+    expect(totalsOf(tally, of(day(23)), 'cost')).toMatchObject({ all: undefined, count: { tasks: 0, sessions: 0, projects: 0 } });
   });
   it('is not that of a project that founds another', () => {
     const both = tallyOf(reportOf([session({ project: 'kyklo', work: 'research', hours: [[1, 5, 0]] }), session({ project: 'kyklo', hours: [[2, 3, 0]] }), session({ project: 'kyklo', task: 'kyklo/0.1/F00/T00', hours: [[30, 1, 0]] })]));
@@ -90,12 +104,16 @@ describe('before the first session for a task', () => {
 
 describe('by day, project, account and task', () => {
   it('gives each day what every project used, and how much of it before', () => {
-    const [first, second, , ...rest] = daysOf(tally, of(), 'all', 'cost', ['krepi', 'kalyx', 'kyklo']);
+    const [first, second, , ...rest] = daysOf(tally, of(), whole(tally), 'cost', ['krepi', 'kalyx', 'kyklo']);
     expect(first).toMatchObject({
       day: '2026-12-21', tasks: [{ project: 'krepi', amount: { total: 20 }, before: 0 }],
       leads: [{ project: 'krepi', amount: { total: 41 }, before: 40 }, { project: 'kalyx', amount: { total: 10 }, before: 0 }, { project: 'kyklo', amount: { total: 7 }, before: 0 }],
     });
     expect([second.tasks[0].amount.total, second.leads[0].amount.total, rest.length, rest[0].tasks]).toEqual([20, 5, 5, []]);
+  });
+  it('gives an hour the same way', () => {
+    const hours = daysOf(tally, of(), cellsIn(tally, { from: h(21, 22), to: h(22) }, 'hour'), 'cost', ['krepi']);
+    expect(hours.map(d => [d.day, d.from, d.tasks.map(p => p.amount.total), d.leads.map(p => [p.amount.total, p.before])])).toEqual([['2026-12-21', 22, [20], []], ['2026-12-21', 23, [], [[1, 0]]]]);
   });
   it('gives each project and each account both kinds', () => {
     expect(sharesOf(tally, of(), 'cost', 'project', ['kalyx', 'krepi', 'koine']).map(s => [s.key, s.all?.total, s.tasks?.total, s.leads?.total])).toEqual([['kalyx', 10, undefined, 10], ['krepi', 90, 40, 50], ['koine', undefined, undefined, undefined]]);
@@ -120,12 +138,19 @@ describe('by day, project, account and task', () => {
 
 describe('along the time', () => {
   it('has a cell for each hour of a range, or for the part of each day that is in it', () => {
-    const { from, to } = hoursOf(tally, 'h24');
+    const from = h(27, 9), to = h(28, 9);
     expect(cellsIn(tally, { from, to }, 'hour')).toHaveLength(24);
     expect(cellsIn(tally, { from, to }, 'day')).toEqual([{ from: h(27, 9), to: h(28), day: '2026-12-27' }, { from: h(28), to: h(28, 9), day: '2026-12-28' }]);
   });
+  it('has none beyond the report, and none at all of a span that is not in it', () => {
+    // 30 days, of a report of eight: an hour below 0 is no hour, not one from the end.
+    expect(cellsIn(tally, { from: -536, to: h(28, 9) }, 'day')).toEqual(whole(tally));
+    expect(cellsIn(tally, { from: -3, to: 2 }, 'hour').map(c => c.from)).toEqual([0, 1]);
+    expect(cellsIn(tally, { from: h(28), to: h(31) }, 'day')).toEqual([{ from: h(28), to: h(28, 9), day: '2026-12-28' }]);
+    for (const span of [{ from: -264, to: -240 }, { from: -5, to: 0 }, { from: h(29), to: h(30) }, { from: 5, to: 5 }]) for (const by of ['hour', 'day'] as const) expect(cellsIn(tally, span, by)).toEqual([]);
+  });
   it('gives each project its own line, of its own sessions alone, and what of it was before its first task', () => {
-    const cells = cellsIn(tally, hoursOf(tally, 'all'), 'day'), [krepi, kalyx, kyklo, ...rest] = lanesOf(tally, of(), cells, 'cost', ['krepi', 'kalyx', 'koine', 'kyklo']);
+    const cells = whole(tally), [krepi, kalyx, kyklo, ...rest] = lanesOf(tally, of(), cells, 'cost', ['krepi', 'kalyx', 'koine', 'kyklo']);
     expect([krepi, kalyx, kyklo].map(l => [l.project, l.all.total, l.early?.total])).toEqual([['krepi', 50, 40], ['kalyx', 10, undefined], ['kyklo', 7, undefined]]);
     expect([krepi.cells.map(a => a?.total), krepi.before.map(a => a?.total), rest]).toEqual([[41, 5, ...Array(5).fill(undefined), 4], [40, ...Array(7).fill(undefined)], []]);
     expect([...tally.opened]).toEqual([['krepi', h(21, 23)]]);
@@ -155,9 +180,87 @@ it('knows the days on which the clocks change', () => {
   for (const [from, change, hours] of [['2027-03-13T08:00:00Z', '2027-03-14', 23], ['2027-11-06T07:00:00Z', '2027-11-07', 25]] as const) {
     const at = t(24 + hours + 1.5, from), last: [number, number, number][] = [[23, 1, 0], [24, 2, 0], [24 + hours - 1, 4, 0], [24 + hours, 8, 0]];
     const both = tallyOf({ ...reportOf([session({ project: 'krepi', hours: last })]), from, at } satisfies UsageReport);
-    expect(hoursOf(both, change)).toEqual({ from: 24, to: 24 + hours });
-    expect(daysOf(both, both.entries, 'all', 'cost', ['krepi']).map(d => d.leads[0].amount.total)).toEqual([1, 6, 8]);
+    expect(whole(both).find(c => c.day === change)).toMatchObject({ from: 24, to: 24 + hours });
+    expect(daysOf(both, both.entries, whole(both), 'cost', ['krepi']).map(d => d.leads[0].amount.total)).toEqual([1, 6, 8]);
   }
+});
+
+describe('the stretch before', () => {
+  /** A dollar in each hour, and in each second one two of the agents; and one of a task in each third one. */
+  const steady = (from: string, at: string, readAt?: string) => {
+    const hours = Math.ceil((Date.parse(readAt ?? at) - Date.parse(from)) / HOUR), each = Array.from({ length: hours }, (_, i): [number, number, number] => [i, 1, i % 2 === 0 ? 2 : 0]);
+    return tallyOf({ ...reportOf([session({ project: 'krepi', hours: each }), session({ project: 'krepi', task: T1, account: '账号 2', hours: each.filter(([i]) => i % 3 === 0) })]), from, at, readAt: readAt ?? at } satisfies UsageReport);
+  };
+  const against = (on: Tally, range: Range, now: number, by: 'hour' | 'day', filter: Filter = {}) => {
+    const { from, to, before } = chosenOf(range, clockOf(on.report, now)), columns = cellsIn(on, { from, to: to ?? Infinity }, by), earlier = pickBefore(on, filter, before!);
+    return { columns, earlier, ...setAgainst(earlier, before!, columns) };
+  };
+  const cost = (entries: readonly Entry[]) => entries.reduce((n, e) => n + e.cost[0] + e.cost[1], 0) / 10_000;
+  const each = (on: Tally, entries: readonly Entry[], cells: readonly Cell[]) => courseOf(on, entries, cells, 'cost').map(a => a?.total ?? 0);
+
+  // Of an ordinary week, over both days on which the clocks change, at the end of a month that is longer, and in its middle.
+  it.each<[text: string, from: string, now: string]>([
+    ['December', '2026-10-01T07:00:00Z', '2026-12-28T16:03:20Z'],
+    ['the short day', '2026-12-01T08:00:00Z', '2027-03-14T17:14:00Z'],
+    ['a week after it', '2026-12-01T08:00:00Z', '2027-03-21T17:14:00Z'],
+    ['the last of March', '2026-12-01T08:00:00Z', '2027-03-31T17:14:00Z'],
+    ['the long day', '2027-09-01T07:00:00Z', '2027-11-07T17:14:00Z'],
+    ['the hour that comes twice', '2027-09-01T07:00:00Z', '2027-11-07T09:30:00Z'],
+    ['the day after it', '2027-09-01T07:00:00Z', '2027-11-08T17:14:00Z'],
+    ['early on a Monday', '2027-09-01T07:00:00Z', '2027-11-08T08:21:00Z'],
+  ])('loses nothing and counts nothing twice: %s', (_, from, at) => {
+    const on = steady(from, at), now = Date.parse(at) + 9 * 60_000, clock = clockOf(on.report, now);
+    for (const range of ['today', 'week', 'd7', 'd30', 'month', 'h24', on.days.at(-2)!, `${on.days.at(-5)}T00/${on.days.at(-3)}T24`, `${on.days.at(-5)}T07/${on.days.at(-4)}T16`, `${on.days.at(-4)}T07/`]) {
+      const { before } = chosenOf(range, clock);
+      expect(before!.from).toBeGreaterThanOrEqual(0);
+      // By hand, of what the two sessions were given: the last hour by as much of it as is counted.
+      const byHand = Array.from({ length: Math.ceil(before!.until) - before!.from }, (__, i) => before!.from + i).reduce((n, i) => n + (1 + (i % 2 === 0 ? 2 : 0)) * (i % 3 === 0 ? 2 : 1) * Math.min(1, before!.until - i), 0);
+      for (const by of ['hour', 'day'] as const) {
+        const { columns, entries, over, earlier } = against(on, range, now, by);
+        expect([range, by, cost(earlier)]).toEqual([range, by, expect.closeTo(byHand, 6)]);
+        expect([over, each(on, entries, columns).reduce((a, b) => a + b, 0)]).toEqual([[], expect.closeTo(byHand, 6)]);
+      }
+    }
+  });
+  it('has of its last hour the part that is over of the one that is counted now', () => {
+    const on = steady('2026-12-21T08:00:00Z', '2026-12-28T16:15:00Z'), now = Date.parse('2026-12-28T16:20:00Z');
+    const { columns, entries, cells, earlier } = against(on, 'today', now, 'hour');
+    // It was read up to 08:15. 07:00 is an odd hour of the report, 08:00 an even one, and of its $3 it has a quarter.
+    expect([each(on, entries, columns).slice(-2), cells.at(-1), earlier.find(e => e.hour === h(27, 8))!.cost]).toEqual([[1, 0.75], { from: h(27, 8), until: h(27, 8.25) }, [2500, 5000]]);
+    // The money of an hour is a whole number, a part of it need not be: it is rounded where it is written, not here.
+    const odd = tallyOf({ ...reportOf([session({ project: 'krepi', hours: [[h(27, 8), 0.0001, 0.0002]] })]), at: t(h(28, 8.25)), readAt: null });
+    expect(pickBefore(odd, {}, chosenOf('today', clockOf(odd.report, now)).before!)[0].cost).toEqual([0.25, 0.5]);
+  });
+  it('is of the same projects, accounts and kind of session', () => {
+    const on = steady('2026-12-21T08:00:00Z', '2026-12-28T16:00:00Z'), now = Date.parse('2026-12-28T16:20:00Z'), sum = (f: Filter) => cost(against(on, '2026-12-24', now, 'day', f).earlier);
+    expect([sum({}), sum({ source: 'main' }), sum({ source: 'agents' }), sum({ accounts: ['账号 2'] }), sum({ projects: ['kalyx'] })]).toEqual([64, 32, 32, 16, 0]);
+    expect(against(on, '2026-12-24', now, 'day').entries.filter(isTask).every(e => e.day === '2026-12-24')).toBe(true);
+  });
+  it('says nothing of a cell for which the report does not reach back, or not to its beginning', () => {
+    // From 12-21 on, and 7 days from 08:00: against the first ones there is nothing, and against today what began on 12-21 at 00:00.
+    const { cells } = setAgainst([], chosenOf('d7', clockOf(tally.report, NOW)).before!, cellsIn(tally, { from: h(21, 8), to: h(28, 9) }, 'day'));
+    expect([cells.slice(0, 7), cells[7]]).toEqual([Array(7).fill('unread'), { from: 0, until: expect.closeTo(8 + 200 / 3600, 6) }]);
+    const late = setAgainst([], chosenOf('2026-12-22T09/', clockOf(tally.report, NOW)).before!, cellsIn(tally, { from: h(22, 9), to: h(28, 9) }, 'day'));
+    expect(late.cells[0]).toBe('unread');
+    expect(setAgainst([], chosenOf('2026-12-22', clockOf(tally.report, NOW)).before!, cellsIn(tally, { from: h(22), to: h(23) }, 'hour')).cells[0]).toEqual({ from: 0, until: 1 });
+  });
+  it('puts the days that a month has more beside the others, and has none against those that it has less', () => {
+    const on = steady('2027-01-29T08:00:00Z', '2027-05-10T16:14:00Z'), now = Date.parse('2027-05-10T16:20:00Z');
+    const april = against(on, '2027-04-01T00/2027-04-30T24', now, 'day'), sum = each(on, april.entries, april.columns);
+    const march = pick(on, { from: on.dayAt.indexOf('2027-03-01'), to: on.dayAt.indexOf('2027-04-01') });
+    expect([sum.length, new Set(april.over.map(e => e.day)), cost(april.earlier)]).toEqual([30, new Set(['2027-03-31']), cost(march)]);
+    expect(sum.reduce((a, b) => a + b, 0) + cost(april.over)).toBeCloseTo(cost(march), 6);
+    expect(cost(april.over)).toBeGreaterThan(0);
+    const short = against(on, '2027-03-01T00/2027-03-31T24', now, 'day');
+    expect([short.over, short.cells.map(c => (typeof c === 'string' ? c : 'read'))]).toEqual([[], [...Array(28).fill('read'), 'none', 'none', 'none']]);
+  });
+  it('has none against the hour that the day before did not have, and one against both of an hour that comes twice', () => {
+    const spring = steady('2027-01-29T08:00:00Z', '2027-03-16T16:14:00Z'), autumn = steady('2027-09-01T07:00:00Z', '2027-11-09T17:14:00Z');
+    const after = against(spring, '2027-03-15', Date.parse('2027-03-16T16:20:00Z'), 'hour'), twice = against(autumn, '2027-11-07', Date.parse('2027-11-09T17:20:00Z'), 'hour');
+    expect([after.cells.length, after.cells.map(String).indexOf('none')]).toEqual([24, 2]);
+    // The first 01:00 has nothing against it, the second one all of it: so it is in the sum once.
+    expect([twice.cells.length, twice.cells.map(String).flatMap((c, i) => (c === 'none' ? [i] : []))]).toEqual([25, [1]]);
+  });
 });
 
 describe('what belongs to no task and to no project', () => {

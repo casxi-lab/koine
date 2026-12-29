@@ -1,27 +1,95 @@
-// The filters of 用量统计, over everything under them: the time, the project, the account, and the unit of every figure. They
-// stand in the address (src/board/usage-page.ts).
+// The filters of 用量统计, over everything under them: the time and the stretch before it, the unit of every figure, the kind of session, the projects
+// and the accounts. They stand in the address (./open.tsx, src/board/usage-page.ts). In a wide window all of them are laid out in one card; on
+// a phone a line has the way to them, the steps back and on and what is chosen, and the rest is a panel from the bottom (./FilterPanel.tsx).
 
-import type { Tally, Unit } from '@shared/usage/tally';
-import { accountsOf, projectsOf, projectText, rangesOf, UNIT, type NameOf, type View } from '@/board/usage-page';
+import { SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { customOf, wordsOf } from '@shared/usage/range';
+import { CLEARED, filtersOf, noBefore, projectText, SOURCE, timesOf, type View } from '@/board/usage-page';
+import { Names } from '@/components/Names';
+import { ProjectStripe } from '@/components/ProjectBadge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { Choice } from './parts';
+import { cn } from '@/lib/cn';
+import { useIsDesktop } from '@/lib/media';
+import { Arrow, Compare, DIM, Ends, Several, Sources, Units, type Choosing } from './choices';
+import { FilterPanel } from './FilterPanel';
+import type { useView } from './open';
 
-const ALL = { value: '', label: '全部' };
+interface Props extends Choosing { now: number; panel: ReturnType<typeof useView>['panel'] }
+/** Where the chosen stretch begins before the report does. */
+const early = ({ tally, stretch: { chosen } }: Choosing): string | undefined => (chosen.from < 0 ? `数从 ${tally.days[0].slice(5)} 起` : undefined);
 
-export function Filters({ tally, view, nameOf, now, change }: { tally: Tally; view: View; nameOf: NameOf; now: number; change: (next: Partial<View>) => void }) {
-  const { range, project, account, unit } = view, set = range !== 'all' || project !== undefined || account !== undefined;
+export function Filters(props: Props) {
+  const desktop = useIsDesktop(), { panel } = props;
+  // A phone that is turned has all of it in sight.
+  useEffect(() => { if (desktop && panel.open) panel.close(); }, [desktop, panel]);
+  return <div role="group" aria-label="筛选，管下面所有的数" data-testid="usage-filters">{desktop ? <Bar {...props} /> : <Narrow {...props} />}</div>;
+}
+
+function Bar(props: Props) {
+  const { tally, view, stretch: { chosen, clock }, now, change } = props, custom = chosen.time === 'custom', times = timesOf(tally, chosen, view.range, now), before = early(props), none = filtersOf(view) === 0;
   return (
-    <Card role="group" aria-label="筛选，管下面所有的数" className="flex flex-wrap items-center gap-2 p-2 max-md:grid max-md:grid-cols-[5fr_4fr_6fr] max-md:gap-1.5" data-testid="usage-filters">
-      <Choice name="时间" value={range} options={rangesOf(tally, range, now)} set={range !== 'all'} onChange={v => change({ range: v })} />
-      <Choice name="项目" value={project ?? ''} options={[ALL, ...projectsOf(tally).map(p => ({ value: p, label: projectText(p) }))]} set={project !== undefined} onChange={v => change({ project: v || undefined })} />
-      <Choice name="账号" value={account ?? ''} options={[ALL, ...accountsOf(tally).map(a => ({ value: a, label: nameOf(a) }))]} set={account !== undefined} onChange={v => change({ account: v || undefined })} />
-      {set && <Button variant="ghost" size="sm" className="max-md:order-last max-md:col-span-3 max-md:h-11" onClick={() => change({ range: 'all', project: undefined, account: undefined })}>清除</Button>}
-      <SegmentedControl<Unit>
-        size="sm" aria-label="单位" value={unit} onChange={v => change({ unit: v })} className="ml-auto max-md:col-span-3 max-md:ml-0 max-md:[&>button]:flex-1"
-        options={(Object.keys(UNIT) as Unit[]).map(u => ({ value: u, label: UNIT[u].word, title: UNIT[u].title }))}
-      />
+    <Card className="grid gap-2.5 p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SegmentedControl
+          size="sm" aria-label="时间" value={chosen.time} options={times.map(({ value, label, note }) => ({ value, label, title: note }))}
+          onChange={time => change(v => ({ range: time === 'custom' ? customOf(v.range, clock) : time }))}
+        />
+        <span className="inline-flex items-center gap-1.5">
+          {chosen.time !== 'all' && <><Arrow on={-1} {...props} /><Arrow on={1} {...props} /></>}
+          <span className={cn('tabular whitespace-nowrap text-[13px] font-medium text-ink-1', chosen.time !== 'all' && 'ml-1')} data-testid="usage-stretch">{wordsOf(view.range, clock).text}</span>
+          {before && <span className="whitespace-nowrap text-[12px] text-ink-2" data-testid="usage-early">{before}</span>}
+        </span>
+        <span className="inline-flex items-center gap-2"><Compare {...props} /></span>
+        {/* Where it has no room beside the time it is a line of its own, as those below. */}
+        <span className="flex items-center gap-2 max-xl:basis-full xl:ml-auto"><span className="shrink-0 text-[12px] text-ink-2 xl:hidden">单位</span><Units {...props} /></span>
+      </div>
+      {custom && <Ends {...props} />}
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-2.5 border-t border-line pt-2.5">
+        <Named word="来源"><Sources {...props} /></Named>
+        <Named word="项目"><Several of="projects" {...props} /></Named>
+        <Named word="账号"><Several of="accounts" {...props} /></Named>
+        <Button variant="ghost" size="sm" className={cn('ml-auto', DIM)} aria-disabled={none} onClick={() => !none && change(CLEARED)}>清除全部筛选</Button>
+      </div>
     </Card>
   );
 }
+const Named = ({ word, children }: { word: string; children: ReactNode }) => <div className="flex min-w-0 items-start gap-2"><span className="shrink-0 text-[12px] leading-8 text-ink-2">{word}</span>{children}</div>;
+
+function Narrow(props: Props) {
+  const { view, stretch: { chosen, clock }, nameOf, change, panel } = props, button = useRef<HTMLButtonElement>(null), n = filtersOf(view), [first, second] = wordsOf(view.range, clock).lines;
+  const under = [early(props), noBefore(chosen)].filter(Boolean).join('；');
+  return (
+    <>
+      {/* Where a phone is narrower than others the stretch goes under the buttons. */}
+      <Card className="flex flex-wrap items-center gap-1.5 p-1.5">
+        <Button ref={button} className="h-11 px-3" aria-label={n > 0 ? `筛选，选了 ${n} 样` : '筛选'} aria-haspopup="dialog" aria-expanded={panel.open} onClick={panel.show}>
+          <SlidersHorizontal aria-hidden />筛选{n > 0 && <span className="tabular inline-flex size-5 items-center justify-center rounded-full bg-ink-1 text-[11px] font-semibold leading-none text-surface">{n}</span>}
+        </Button>
+        {chosen.time !== 'all' && <Arrow on={-1} {...props} />}
+        <span className="tabular min-w-0 flex-1 text-center text-[12px] leading-[1.35] text-ink-1 max-[359px]:order-last max-[359px]:basis-full" data-testid="usage-stretch"><span className="block font-medium">{first}</span><span className="block text-ink-2">{second}</span></span>
+        {chosen.time !== 'all' && <Arrow on={1} {...props} />}
+        <Compare {...props} word="对比" told="usage-under" />
+      </Card>
+      {under && <p id="usage-under" className="mt-1.5 px-1 text-[12px] text-ink-2" data-testid="usage-under">{under}</p>}
+      {n > 0 && (
+        <ul aria-label="选了的筛选" className="mt-2 flex flex-wrap gap-2">
+          {view.source !== 'all' && <Chosen change={change} word={`只算${SOURCE[view.source]}`} without={() => ({ source: 'all' })} />}
+          {view.projects.map(p => <Chosen key={p} change={change} word={projectText(p)} project={p} without={v => ({ projects: v.projects.filter(x => x !== p) })} />)}
+          {view.accounts.map(a => <Chosen key={a} change={change} word={nameOf(a)} without={v => ({ accounts: v.accounts.filter(x => x !== a) })} />)}
+        </ul>
+      )}
+      <FilterPanel {...props} opener={button} />
+    </>
+  );
+}
+/** A filter that is set, and a press away from being so no more. */
+const Chosen = ({ word, project, without, change }: { word: string; project?: string; without: (view: View) => Partial<View> } & Pick<Choosing, 'change'>) => (
+  <li className="min-w-0">
+    <button type="button" aria-label={`去掉：${word}`} onClick={() => change(without)} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-line-strong bg-surface py-1 pl-3.5 pr-2.5 text-left text-[13px] text-ink-1 hover:bg-wash">
+      {project && <ProjectStripe project={project} className="h-3.5 self-center" />}<span className="min-w-0"><Names text={word} /></span><X aria-hidden className="size-3.5 shrink-0 text-ink-3" />
+    </button>
+  </li>
+);

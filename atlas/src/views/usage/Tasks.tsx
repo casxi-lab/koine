@@ -16,7 +16,7 @@ import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
 import { Choice, Said, SplitBar, SplitKey, StandingMark } from './parts';
-import { TaskLink } from './open';
+import { TaskLink, type Change } from './open';
 import { Stages } from './Steps';
 
 interface Props {
@@ -27,7 +27,7 @@ interface Props {
   view: View;
   nameOf: NameOf;
   now: number;
-  change: (next: Partial<View>) => void;
+  change: Change;
 }
 
 export function Tasks({ tally, all, rows, view, nameOf, now, change }: Props) {
