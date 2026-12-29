@@ -36,7 +36,7 @@ export function versionNow({ atlas, live }: Pick<States, 'atlas' | 'live'>, v: V
   const now = projectNow(atlas, live, v.project);
   if (!now || now === 'loading') return now;
   const current = atlas.getAs(v.project, 'project')?.currentVersion === v.id;
-  return { rows: now.rows?.filter(r => r.task.startsWith(`${v.project}/${v.version}/`)) ?? null, rest: current ? now.rest : [] };
+  return { rows: now.rows?.filter(r => r.task.startsWith(`${v.project}/${v.version}/`)) ?? null, rest: current ? now.rest : [], loose: current ? now.loose : [] };
 }
 
 /** The tasks in progress `said` tells of; of a project that is not switched the bundle's. undefined: nothing is said, or the project is frozen. */

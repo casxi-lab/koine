@@ -1377,12 +1377,17 @@ class Command(unittest.TestCase):
         return p
 
     def test_once(self):
+        folder = self.account / "jobs" / IDENT.format(1)[:8]
+        folder.mkdir(parents=True)
+        (folder / "state.json").write_text(json.dumps({"sessionId": IDENT.format(1), "intent": PRIVATE, "children": [
+            {"id": "189", "href": pull("krepi", 189), "kind": "pr"}, {"id": "7", "href": pull(PRIVATE, 7), "kind": "pr"}]}))
         p = self.start("--once")
         out, err = p.communicate("for the command\n", timeout=60)  # which is not to have it
         self.assertEqual((p.returncode, err), (0, ""))
         report = json.loads(out)
         self.assertEqual(S.parse(out.encode()), report)
-        self.assertEqual([s["name"] for s in report["sessions"]], ["Koine 0.4 A01/T00"])
+        self.assertEqual([(s["name"], s["pulls"]) for s in report["sessions"]], [("Koine 0.4 A01/T00", ["krepi#189"])])
+        self.assertNotIn(PRIVATE, out)
         self.assertFalse((self.dir / "state").exists())  # it takes no lock, so it runs beside the other one
 
     def test_until_a_signal(self):
