@@ -154,7 +154,7 @@ export const wide: ReportV2 = {
     sessions: [
       { ...second.antigravity!.sessions[0], steps: [[1, 'review', 0, 140_000, 0, 280_000, 0]] },
       there({ project: 'krepi', task: 'krepi/0.1/F00/T02', account: 'Antigravity 2', stage: null, listed: true, hours: [[h(24, 11), 0, 3]] }),
-      there({ project: 'krepi', task: 'krepi/0.1/F00/T02', work: 'other', stage: null, hours: [[h(24, 12), 0, 1]] }),
+      there({ project: 'krepi', task: 'krepi/0.1/F00/T02', work: 'other', stage: null, listed: true, hours: [[h(24, 12), 0, 1]] }),
       ...second.antigravity!.sessions.slice(1),
       there({ project: 'krepi', task: 'krepi/0.1/F00/T03', work: 'main', hours: [[h(25, 14), 0, 5]] }),
       there({ project: 'krino', account: 'Antigravity 2', work: 'main', hours: [[h(26, 8), 1, 4], [h(28, 7), 1, 1]] }),

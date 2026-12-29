@@ -522,17 +522,21 @@ describe('the two products', () => {
     expect(rows('product=antigravity&unit=week&time=custom&from=2026-12-27T10&to=2026-12-27T12').apart).toBe('另有 1 个任务只用了 Claude 与 GPT 一组，这里不列。');
   });
   it('has the reviews of a task by themselves in its drawer, and among all that it used', () => {
-    const d = taskDetail(both, T02)!, lines = (unit: 'cost' | 'week', on = both) => besideLines(on, d, unit, nameOf, '这个任务').map(({ sessions, ...l }) => [l.word, l.count, l.value, l.share, sessions.map(s => `${s.name} ${s.account} ${s.when} ${s.value} ${s.note}`.trim())]);
+    const d = taskDetail(both, T02)!, lines = (unit: 'cost' | 'week', on = both) => besideLines(on, d, unit, nameOf, '这个任务').map(({ sessions, ...l }) => [l.word, l.count, l.value, l.share, sessions.map(s => `${s.name} ${s.account} ${s.when} ${s.value} ${s.note}`.trim()), l.note]);
     expect(lines('cost')).toEqual([
-      ['Antigravity 审查', 2, '$17', '占这个任务 4%', ['第 1 个 Antigravity 1 12-24 09:12 至 12-24 10:54 $14', '第 2 个 Antigravity 2 12-24 11:12 至 12-24 11:54 $3.0 照对照表认的']],
-      ['Antigravity 别的会话', 1, '$1.0', '占这个任务不到 1%', ['第 1 个 Antigravity 1 12-24 12:12 至 12-24 12:54 $1.0']],
+      ['Antigravity 审查', 2, '$17', '占这个任务 4%', ['第 1 个 Antigravity 1 12-24 09:12 至 12-24 10:54 $14', '第 2 个 Antigravity 2 12-24 11:12 至 12-24 11:54 $3.0 照对照表认的'], undefined],
+      // Where the list told all of a line apart, the line says so, and none of them again.
+      ['Antigravity 别的会话', 1, '$1.0', '占这个任务不到 1%', ['第 1 个 Antigravity 1 12-24 12:12 至 12-24 12:54 $1.0'], '照对照表认的'],
     ]);
     // A percent of one week is no part of another.
     expect(lines('week').map(l => l.slice(0, 4))).toEqual([['Antigravity 审查', 2, 'Gemini 一组约 1.2%', undefined], ['Antigravity 别的会话', 1, 'Gemini 一组约 0.1%', undefined]]);
     expect(lines('week', forView(both, { product: 'antigravity', accounts: [] })).map(l => l.slice(2, 4))).toEqual([['约 1.2%', undefined], ['约 0.1%', undefined]]);
     expect(sessionLines(both, d, 'cost', nameOf).map(s => [s.account, s.value, s.note])).toEqual([['账号 1', '$330', ''], ['账号 2', '$102', '证明']]);
     expect(detailTiles(both, d, nameOf).map(x => [x.value, x.note])).toEqual([['$450', ''], ['约 13%', '只算 Claude Code；Gemini 一组约 1.3%'], ['530 万', ''], ['1,858', 'Claude Code 的，主会话 100；Antigravity 另有 90 次']]);
-    expect([detailText(both, T02, d), bareText(d)]).toEqual(['12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 78%。', undefined]);
+    expect([detailText(both, T02, d), bareText(d)]).toEqual(['自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 78%（Antigravity 审查算主会话）。', undefined]);
+    // Without them, and with something else than a review alone, which may have agents.
+    const only = (work: string) => { const on = tallyOf({ ...wide, antigravity: { ...wide.antigravity!, sessions: wide.antigravity!.sessions.filter(s => s.work === work) } }); return detailText(on, T02, taskDetail(on, T02)!); };
+    expect([only('main'), only('other')]).toEqual(['12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 81%。', '自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 81%。']);
     expect([requestsText(d), contextText(d)]).toEqual(['Claude Code 主会话 100 次，子代理 1,758 次；Antigravity 主会话 90 次，子代理 0 次', 'Claude Code 主会话最大到 38 万 token；Antigravity 主会话最大到 16 万 token']);
     expect(tokenRows(d.by[1]).map(r => [r.word, r.tokens, r.cost, r.share])).toEqual([['输出', '36 万', '$5.4', '30%'], ['缓存写入', '没有这一项', '—', '—'], ['缓存读取', '5,400 万', '$7.2', '40%'], ['输入', '180 万', '$5.4', '30%']]);
     expect(tokensText(d.by[1])).toBe('缓存读取数量最多，也最花钱。');

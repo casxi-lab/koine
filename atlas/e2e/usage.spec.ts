@@ -919,6 +919,7 @@ test('a percent of a week of the one product stands in no sum with the other, an
 test('the reviews of a task are a line of its figures, and one of its sessions that opens', async ({ page, isMobile }) => {
   await open(page, `/usage?task=${K}/T02`, wide, named);
   const drawer = panel(page), beside = drawer.getByTestId('usage-beside').first(), together = drawer.locator('[data-together="review"]');
+  await expect(drawer.getByTestId('usage-task-said')).toHaveText('自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 78%（Antigravity 审查算主会话）。');
   await expect(drawer.locator('[data-tile="cost"] b')).toHaveText('$450');
   await expect(beside.getByRole('listitem')).toHaveText(['Antigravity 审查2 个会话$17占这个任务 4%', 'Antigravity 别的会话1 个会话$1.0占这个任务不到 1%']);
   await expect(drawer.getByTestId('usage-tokens')).toHaveCount(2);
@@ -932,6 +933,12 @@ test('the reviews of a task are a line of its figures, and one of its sessions t
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect(together.locator('[data-session-line]')).toHaveText([/^第 1 个Antigravity 1 · west-112-24 09:12 至 12-24 10:54\$14$/, /^第 2 个（照对照表认的）Antigravity 212-24 11:12 至 12-24 11:54\$3\.0$/]);
   await expect(button).toBeFocused();
+  // The list told only one of the two apart; of what is all from the list the line itself says so, and none of them again.
+  await expect(button).toHaveText('Antigravity 审查 2 个$17');
+  const others = drawer.locator('[data-together="other"]');
+  await expect(others.getByRole('button')).toHaveText('Antigravity 别的会话 1 个（照对照表认的）$1.0');
+  await others.getByRole('button').click();
+  await expect(others.locator('[data-session-line]')).toHaveText(/^第 1 个Antigravity 1 · west-112-24 12:12 至 12-24 12:54\$1\.0$/);
   if (isMobile) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await button.click();
   await expect(together.locator('[data-session-line]')).toHaveCount(0);

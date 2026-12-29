@@ -76,12 +76,12 @@ const Session = ({ line: s, id }: { line: SessionLine; id: string }) => (
   </li>
 );
 /** One line of all of them, and a press opens the sessions one by one. */
-function Together({ line: { key, word, count, value, sessions } }: { line: BesideLine }) {
+function Together({ line: { key, word, count, note, value, sessions } }: { line: BesideLine }) {
   const [open, setOpen] = useState(false), Chevron = open ? ChevronUp : ChevronDown;
   return (
     <li data-together={key}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cn(LINE, 'w-full rounded-md text-left hover:bg-wash max-md:min-h-11 max-md:items-center')}>
-        <span className="inline-flex min-w-0 items-center gap-1.5"><span><span className="font-medium">{word}</span> <span className="tabular">{count} 个</span></span><Chevron aria-hidden className="size-3.5 shrink-0 text-ink-3" /></span><b className="tabular shrink-0 text-right font-semibold">{value}</b>
+        <span className="inline-flex min-w-0 items-center gap-1.5"><span><span className="font-medium">{word}</span> <span className="tabular">{count} 个</span>{note && <span className="text-ink-2">（{note}）</span>}</span><Chevron aria-hidden className="size-3.5 shrink-0 text-ink-3" /></span><b className="tabular shrink-0 text-right font-semibold">{value}</b>
       </button>
       {open && <ul className="mb-2 ml-3 divide-y divide-line border-l border-line pl-3">{sessions.map(s => <Session key={s.key} line={s} id={`${key} ${s.key}`} />)}</ul>}
     </li>

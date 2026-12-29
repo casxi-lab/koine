@@ -673,10 +673,13 @@ export function nothingText({ report }: Tally, atlas: Atlas, task: EntityId): st
   const closed = closingRecord(atlas, task)?.addedAt, from = time(report.from).slice(0, 5);
   return closed && Date.parse(closed) < Date.parse(report.from) ? `它在 ${dayOf(closed)} 关闭，这份数从 ${from} 起，不含它。` : `从 ${from} 起，没有查到做这个任务的会话。`;
 }
+/** From when to when and how long go by the sessions that did it, which is said where there is something beside them: the course has that too, and may begin earlier.
+ * The agents' part is one of all the money, in every unit. */
 export function detailText(tally: Tally, task: EntityId, { sessions, entries, first, last }: Detail): string {
-  const bare = bareOf(sessions), when = `${time(first)} 至 ${time(last)}`, cost = amountOf(tally, sumOf(entries), 'cost'), agents = cost && shareText(cost.agents, cost.total);
+  const bare = bareOf(sessions), reviewed = sessions.some(s => s.work === 'review'), when = `${time(first)} 至 ${time(last)}`, cost = amountOf(tally, sumOf(entries), 'cost'), agents = cost && shareText(cost.agents, cost.total);
   const minutes = tally.report.tasks.find(t => t.task === task)?.active ?? 0;
-  return bare ? `${BARE}，${ONLY[bare]}：${when}。` : `${when}，活动 ${hoursText(minutes)} 小时。${agents ? `子代理用掉 ${agents}。` : ''}`;
+  return bare ? `${BARE}，${ONLY[bare]}：${when}。`
+    : `${sessions.every(isOwn) ? '' : '自己的会话从 '}${when}，活动 ${hoursText(minutes)} 小时。${agents ? `子代理用掉 ${agents}${reviewed ? '（Antigravity 审查算主会话）' : ''}。` : ''}`;
 }
 /** Whether it has a session of its own: 没有查到自己的会话 where it has none. */
 export const bareText = ({ sessions }: Detail): string | undefined => (bareOf(sessions) ? BARE : undefined);
@@ -731,22 +734,24 @@ export function modelsText({ models }: Detail): string {
 const WORK: Readonly<Partial<Record<Session['work'], string>>> = { proof: '证明', research: '立项研究' };
 const workText = (s: Session): string => WORK[s.work] ?? (s.task !== null ? '' : isOwn(s) ? `项目会话${s.stage ? ` ${s.stage}` : ''}` : s.stage ? `${s.stage} 版` : '');
 export interface SessionLine { key: string; name: string; /** What else it was. */ note: string; account: string; when: string; value: string }
-/** Its sessions by when they began; without a title, for the report has none. Those of its own, and by themselves what Antigravity did beside them. */
-export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf, of: (s: Session) => boolean = isOwn): SessionLine[] => {
+const LISTED = '照对照表认的';
+/** Its sessions by when they began; without a title, for the report has none. Those of its own, and by themselves what Antigravity did beside them; `told`: that the
+ * list told them all apart is said once, of all of them. */
+export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf, of: (s: Session) => boolean = isOwn, told = false): SessionLine[] => {
   const sums = sumBy(d.entries, e => e.session);
   return d.sessions.filter(of).map((s, i) => ({
-    key: `${i}`, name: `第 ${i + 1} 个`, note: [workText(s), s.listed && (isOwn(s) ? '标题认不出，照对照表认的' : '照对照表认的')].filter(Boolean).join('；'), account: nameOf(s.account),
+    key: `${i}`, name: `第 ${i + 1} 个`, note: [workText(s), s.listed && !told && (isOwn(s) ? `标题认不出，${LISTED}` : LISTED)].filter(Boolean).join('；'), account: nameOf(s.account),
     when: time(s.first) === time(s.last) ? time(s.first) : `${time(s.first)} 至 ${time(s.last)}`, value: eachText(tally, sums.get(s) ?? new Map(), unit),
   }));
 };
 /** What Antigravity did beside those sessions, its reviews in one line and all else in another: how many, how much, and which part of all that is (`of`: 这个任务). */
-export interface BesideLine { key: 'review' | 'other'; word: string; count: number; value: string; /** Not of the weeks, which are not added. */ share?: string; sessions: SessionLine[] }
+export interface BesideLine { key: 'review' | 'other'; word: string; count: number; /** What is so of each of them. */ note?: string; value: string; /** Not of the weeks, which are not added. */ share?: string; sessions: SessionLine[] }
 export function besideLines(tally: Tally, d: Detail, unit: Unit, nameOf: NameOf, of: string): BesideLine[] {
   const all = amountOf(tally, sumOf(d.entries), unit), loose = d.sessions[0].task === null ? '只认得出项目的 ' : '';
   return (['review', 'other'] as const).flatMap((key): BesideLine[] => {
-    const sessions = sessionLines(tally, d, unit, nameOf, s => s.work === key), sum = sumOf(d.entries.filter(e => e.session.work === key)), own = amountOf(tally, sum, unit);
+    const listed = d.sessions.every(s => s.work !== key || s.listed), sessions = sessionLines(tally, d, unit, nameOf, s => s.work === key, listed), sum = sumOf(d.entries.filter(e => e.session.work === key)), own = amountOf(tally, sum, unit);
     const share = unit === 'week' || !own || !all ? undefined : shareText(own.total, all.total);
-    return sessions.length === 0 ? [] : [{ key, word: `${loose}Antigravity ${key === 'review' ? '审查' : '别的会话'}`, count: sessions.length, value: eachText(tally, sum, unit), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
+    return sessions.length === 0 ? [] : [{ key, word: `${loose}Antigravity ${key === 'review' ? '审查' : '别的会话'}`, count: sessions.length, ...(listed ? { note: LISTED } : {}), value: eachText(tally, sum, unit), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
   });
 }
 /** What a column of the course says: 12-24 08:00. */
