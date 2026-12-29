@@ -52,6 +52,7 @@ describe('by batch and by phase', () => {
     expect(of(`${K}/T00`)).toBe('没有批次数据：台账里没有它的批，例如接入台账以前做的。');
     // The site has read of a batch that was opened after the report read the ledger.
     expect(noBatchText(tally, `${K}/T03`, { standing: 'active', batches: 1, opened: true })).toBe('没有批次数据：这份数读台账时（12-28 08:00）它还没有开批，下一份里会有。');
+    expect(noBatchText(tallyOf({ ...sample, ledgerAt: null }), `${K}/T03`, { standing: 'active', batches: 1, opened: true })).toContain('台账这一次没有读到');
     for (const where of [tallyOf({ ...sample, ledgerAt: null }), but(sample, () => ({ batched: null }))]) expect(of('krepi/0.1/F01/T00', where)).toBe('没有批次数据：台账这一次没有读到，所以各任务的批与阶段都没有。');
   });
 });

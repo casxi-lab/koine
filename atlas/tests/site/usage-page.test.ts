@@ -129,6 +129,9 @@ describe('how a task stands', () => {
     ['krepi/0.1/F00/T02', 'yours', 1], ['koine/0.4/A01/T01', 'active', 2], ['krepi/0.1/F00/T03', 'yours', 1], ['kosmo/0.1/F00/T03', 'blocked', 0], ['koine/0.4/A00/T00', 'done', 0], ['kosmo/0.1/F00/T05', 'done', 0],
     ['kosmo/0.1/F00/T01', 'late', 2], ['kosmo/0.1/F00/T04', 'blocked', 0], ['koine/0.4/A01/T00', 'fresh', 0], ['krino/0.1/F00/T00', 'unknown', 0],
   ])('%s: %s', (id, standing, batches) => expect(of(id)).toMatchObject({ standing, batches }));
+  it('has a batch in the ledger as the site reads it now, not by its records alone', () => {
+    expect(['koine/0.4/A01/T01', 'kosmo/0.1/F00/T01', 'krino/0.1/F00/T00'].map(id => of(id).opened)).toEqual([true, undefined, undefined]);
+  });
   it('has its name and its number, and of one that nobody knows the number alone', () => {
     expect(of('koine/0.4/A01/T01')).toMatchObject({ title: '推进卡', number: 'A01/T01' });
     expect(of('krino/0.1/F00/T00')).toMatchObject({ title: 'krino/0.1/F00/T00', number: '0.1/F00/T00' });
@@ -297,6 +300,8 @@ describe('the columns', () => {
     expect(half.labels.map(l => l.text)).toEqual(['12-24', '12:00', '12-25', '12:00', '12-26']);
     const long = hourLabels({ ...f, cells: 60 }, cells(h(23, 20), h(26, 7)), clock);
     expect([long.labels.map(l => l.text), long.lines.length]).toEqual([['12-24', '12-25', '12-26'], 3]); // no room for the 4 hours of the first day; the 8 of the last have none either, but nothing beside them
+    // On a tablet a day is narrower than its date: every other one has it, from the last one back.
+    expect(hourLabels({ ...f, cells: 132 }, cells(0, 131), clock).labels.map(l => l.text)).toEqual(['12-22', '12-24', '12-26']);
     // An upright line goes through a label at both its ends too, wherever it is written from.
     for (const at of ['start', 'middle', 'end'] as const) { const wide = [20, 50, 80].map(x => crossed({ x: 50, text: '12-24', at }, x)); expect(wide, at).toEqual({ start: [false, true, true], middle: [false, true, false], end: [true, true, false] }[at]); }
   });

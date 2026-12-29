@@ -93,8 +93,8 @@ function inside({ width }: Pick<Frame, 'width'>, x: number, text: string, from =
   return x - half < from ? { x: from, text, at: 'start' } : x + half > width ? { x: width, text, at: 'end' } : { x, text, at: 'middle' };
 }
 
-/** Along the hours: a line where a day begins, and under it the date where the day has room for one, and of the last one wherever it touches no other; between the dates every third, sixth or
- * twelfth hour, as many as there is room for. `hourOf`: which hour of its day one is. */
+/** Along the hours: a line where a day begins, and under it the date, of the last day always and from it back of each that there is room for;
+ * between the dates every third, sixth or twelfth hour, as many as there is room for. `hourOf`: which hour of its day one is. */
 export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: number) => string): { lines: number[]; labels: Label[] } {
   const pitch = pitchOf(f), begins = cells.flatMap((c, i) => (i === 0 || c.day !== cells[i - 1].day ? [i] : [])), every = [3, 6, 12].find(n => n * pitch >= 42);
   const labels: Label[] = [];
@@ -102,7 +102,7 @@ export function hourLabels(f: Frame, cells: readonly Cell[], hourOf: (hour: numb
     const next = inside(f, middleOf(f, cell), text);
     if (clear(next, labels)) labels.push(next);
   };
-  begins.forEach((i, n) => (n === begins.length - 1 || (begins[n + 1] - i) * pitch > 38) && put(i, cells[i].day.slice(5)));
+  [...begins].reverse().forEach(i => put(i, cells[i].day.slice(5)));
   if (every) cells.forEach((c, i) => {
     const clock = hourOf(c.from);
     if (!begins.includes(i) && Number(clock.slice(0, 2)) % every === 0) put(i, clock);

@@ -159,11 +159,12 @@ const Lined = ({ picture, width, lane, children }: { picture: PictureProps; widt
   </>
 );
 function Head({ project, name, value, note, onClick }: { project?: string; name: string; value: string; note: string; onClick?: () => void }) {
-  const look = 'flex w-full min-w-0 flex-wrap items-center gap-x-1.5 rounded-md px-1.5 text-left text-[13px] leading-5 md:py-1';
+  // Beside the picture what there is to know of it stands under the name; above it, on a phone, between the name and the figure, in as many lines as it needs.
+  const look = 'flex w-full min-w-0 items-baseline gap-x-1.5 rounded-md px-1.5 text-left text-[13px] leading-5 max-md:py-1 md:flex-wrap md:py-1';
   const said = (
     <>
-      {project && <ProjectStripe project={project} className="h-3.5 self-center" />}<b className="font-semibold text-ink-1">{name}</b>
-      <b className="tabular ml-auto font-semibold text-ink-1 max-md:order-last" data-of="all">{value}</b><span className="flex min-w-0 flex-wrap gap-x-1.5 text-[11px] text-ink-2 md:basis-full" data-of="note">{note.split(' · ').map((word, i, all) => <span key={word} className="whitespace-nowrap">{word}{i < all.length - 1 && ' ·'}</span>)}</span>
+      {project && <ProjectStripe project={project} className="mt-[3px] h-3.5 self-start" />}<b className="shrink-0 font-semibold text-ink-1">{name}</b>
+      <b className="tabular ml-auto shrink-0 font-semibold text-ink-1 max-md:order-last" data-of="all">{value}</b><span className="flex min-w-0 flex-wrap gap-x-1.5 text-[11px] text-ink-2 max-md:flex-1 md:basis-full" data-of="note">{note.split(' · ').map((word, i, all) => <span key={word} className="md:whitespace-nowrap">{word}{i < all.length - 1 && ' ·'}</span>)}</span>
     </>
   );
   return onClick ? <button type="button" onClick={onClick} title={`只看 ${name}`} className={cn(look, 'hover:bg-wash max-md:min-h-11')}>{said}</button> : <div className={cn(look, 'max-md:min-h-8')}>{said}</div>;

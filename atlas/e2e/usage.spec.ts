@@ -488,7 +488,7 @@ const bars = (page: Page, project: string) => leads(page).locator(`[data-lane="$
   return { top, bottom, fill: (globalThis as any).getComputedStyle(e).fill as string };
 }));
 
-test("the projects' own sessions by the day, where all of the time is too long for the hours", async ({ page }) => {
+test("the projects' own sessions by the day, where all of the time is too long for the hours", async ({ page, isMobile }) => {
   await open(page, '/usage?step=hour');
   await expect(leads(page).getByRole('radio', { name: '按天' })).toHaveAttribute('aria-checked', 'true');
   await expect(leads(page).getByRole('radio', { name: '按小时' })).toBeDisabled();
@@ -503,6 +503,12 @@ test("the projects' own sessions by the day, where all of the time is too long f
   const colours = (project: string) => bars(page, project).then(all => new Set(all.map(b => b.fill)).size);
   expect([await colours('krepi'), await colours('kalyx'), await colours('koine'), await colours('kyklo')]).toEqual([4, 4, 2, 2]);
   await expect(page.getByTestId('usage-leads-said')).toContainText('里面混有做任务的用量，有多少没有查到');
+  // On a phone the figure stays beside the name, however long what stands between them is.
+  if (isMobile) for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const heads = await leads(page).locator('[data-lane]').evaluateAll(all => all.map(e => [...e.querySelectorAll('b')].map(b => Math.round(b.getBoundingClientRect().top))));
+    for (const [name, value] of heads) expect(value, `${width}`).toBe(name);
+  }
   await leads(page).getByRole('button', { name: '看数字' }).click();
   await same(page, [['Home', '12-21'], ['ArrowRight', '12-22'], ['ArrowRight', '12-23'], ['End', '12-28，到 08:05 为止'], ['ArrowLeft', '12-27']]);
   // One scale: the highest column of each line is as high as what it says of that day.
