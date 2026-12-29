@@ -17,7 +17,7 @@ import { StatusBadge, StatusIcon } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Tooltip } from '@/components/ui/tooltip';
-import { entityHref } from '@/data';
+import { entityHref, usageHref } from '@/data';
 import { useAtlasAt } from '@/views/atlasAt';
 import { cn } from '@/lib/cn';
 import { relativeDay } from '@/lib/format';
@@ -27,7 +27,7 @@ import { graphHref } from '@/views/graph/scope';
 import { budgetLabel, dataDay, durationDays, type BudgetUse, type CriterionRow } from './model';
 import type { TaskSources } from './sources';
 import { TaskRoute, TaskSession } from './LiveRoute';
-import { Clamp, PipMeter } from './ui';
+import { Clamp, HIT, PipMeter } from './ui';
 
 export interface HeaderFigures {
   rows: CriterionRow[];
@@ -158,6 +158,7 @@ export function TaskHeader({ task, sources, figures, onJump, next }: { task: Tas
             </Badge>
           </Tooltip>
         )}
+        <Link to={usageHref({ task: task.id })} aria-label="这个任务的用量" className={cn(HIT, 'text-xs text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')} data-testid="task-usage">用量</Link>
         {asOf && (
           <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-xs text-ink-2" data-testid="task-asof">
             截至 <span className="tabular">{asOf}</span>

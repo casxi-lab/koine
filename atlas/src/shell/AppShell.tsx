@@ -104,7 +104,8 @@ export function AppShell() {
             <MoreSheetBody />
           </Sheet>
           <PaletteHost />
-          <ScrollRestoration getKey={l => l.pathname + l.search} />
+          {/* An address stands where it stood before, but for a step within a page that is to leave it where it is. */}
+          <ScrollRestoration getKey={l => ((l.state as { stay?: boolean } | null)?.stay ? l.key : l.pathname + l.search)} />
         </div>
       </TooltipProvider>
     </MotionConfig>

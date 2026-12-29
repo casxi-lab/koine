@@ -39,6 +39,17 @@ export function session({ hours, model = 'claude-opus-5-6', helper, ...given }: 
   };
 }
 
+/** The same session with what it used in each phase of its batches, each [batch, phase, of 1,000 parts how many]; what is left is of the last. */
+export function phased(s: UsageSession, parts: [batch: number, phase: string, part: number][]): UsageSession {
+  const all = [sum(s.cost[0]), sum(s.cost[1]), sum(s.hours.map(r => r[3])), sum(s.hours.map(r => r[4]))], left = [...all];
+  const steps = parts.map(([batch, phase, part], i): NonNullable<UsageSession['steps']>[number] => {
+    const [a, b, c, d] = all.map((v, k) => (i === parts.length - 1 ? left[k] : Math.round((v * part) / 1000)));
+    [a, b, c, d].forEach((v, k) => { left[k] -= v; });
+    return [batch, phase, a, b, c, d];
+  });
+  return { ...s, steps };
+}
+
 /** A report of these sessions; what is not given follows from them. */
 export function reportOf(sessions: UsageSession[], given: Partial<UsageReport> = {}): UsageReport {
   const tasks = [...new Set(sessions.flatMap(s => s.task ?? []))], projects = [...new Set(sessions.map(s => s.project))];
@@ -60,21 +71,24 @@ export function reportOf(sessions: UsageSession[], given: Partial<UsageReport> =
 const run = (from: number, n: number, main: number, agents: number): [number, number, number][] =>
   Array.from({ length: n }, (_, i) => [from + i, main * [1, 1.5, 0.5, 2][i % 4], agents * [1, 2, 3, 0.5, 0][i % 5]]);
 
+/** Of a task without a batch in the ledger: all of it was before one. */
+const bare = (s: UsageSession): UsageSession => phased(s, [[0, 'before', 1000]]);
+
 const sessions = [
   // krepi did its tasks in its own session until 12-22 10:30, kalyx until 12-21 06:10.
   session({ project: 'krepi', account: '账号 1', hours: [...run(h(21, 1), 14, 2, 5), ...run(h(22, 8), 6, 1, 3), ...run(h(24, 9), 4, 1, 1), ...run(h(27, 20), 3, 1, 0)] }),
-  session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F00/T00', first: '2026-12-22T18:30:00Z', hours: run(h(22, 10), 9, 1, 4) }),
-  session({
+  bare(session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F00/T00', first: '2026-12-22T18:30:00Z', hours: run(h(22, 10), 9, 1, 4) })),
+  phased(session({
     project: 'krepi', account: '账号 1', task: 'krepi/0.1/F00/T02', hours: run(h(23, 8), 13, 4, 14), context: 384_000, helper: 'claude-haiku-5-5',
-  }),
-  session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T02', work: 'proof', hours: run(h(24, 3), 7, 2, 9) }),
-  session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T03', hours: run(h(25, 9), 5, 1, 2) }),
-  session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F01/T00', hours: run(h(28, 6), 2, 1, 2) }),
-  session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F01/T01', hours: run(h(27, 9), 3, 0.5, 1) }),
+  }), [[0, 'before', 100], [1, 'opened', 150], [1, 'implementing', 350], [1, 'review', 150], [1, 'fixing', 50], [2, 'opened', 100], [2, 'implementing', 100]]),
+  phased(session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T02', work: 'proof', hours: run(h(24, 3), 7, 2, 9) }), [[1, 'awaiting-owner', 200], [2, 'review', 500], [2, 'recording', 300]]),
+  bare(session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T03', hours: run(h(25, 9), 5, 1, 2) })),
+  bare(session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F01/T00', hours: run(h(28, 6), 2, 1, 2) })),
+  bare(session({ project: 'krepi', account: '账号 1', task: 'krepi/0.1/F01/T01', hours: run(h(27, 9), 3, 0.5, 1) })),
   session({ project: 'kalyx', account: '账号 2', stage: '0.2', hours: [...run(h(21, 2), 9, 3, 8), ...run(h(23, 10), 6, 2, 3), ...run(h(26, 9), 5, 1, 2)] }),
-  session({ project: 'kalyx', account: '账号 2', stage: '0.2', task: 'kalyx/0.2/F03/T00', first: '2026-12-21T14:10:00Z', hours: run(h(21, 6), 12, 2, 9) }),
-  session({ project: 'kalyx', account: '账号 3', stage: '0.2', task: 'kalyx/0.2/F03/T01', hours: run(h(26, 10), 8, 2, 6), model: 'claude-sonnet-5' }),
-  session({ project: 'kosmo', account: '账号 1', task: 'kosmo/0.1/F08/T01', hours: run(h(24, 14), 6, 1, 5) }),
+  phased(session({ project: 'kalyx', account: '账号 2', stage: '0.2', task: 'kalyx/0.2/F03/T00', first: '2026-12-21T14:10:00Z', hours: run(h(21, 6), 12, 2, 9) }), [[0, 'before', 100], [1, 'implementing', 500], [1, 'ready', 200], [1, 'recording', 200]]),
+  phased(session({ project: 'kalyx', account: '账号 3', stage: '0.2', task: 'kalyx/0.2/F03/T01', hours: run(h(26, 10), 8, 2, 6), model: 'claude-sonnet-5' }), [[0, 'before', 200], [1, 'opened', 100], [1, 'implementing', 300], [2, 'review', 400]]),
+  bare(session({ project: 'kosmo', account: '账号 1', task: 'kosmo/0.1/F08/T01', hours: run(h(24, 14), 6, 1, 5) })),
   // Its title does not say whose it is.
   session({ project: 'kosmo', account: '账号 1', listed: true, hours: [...run(h(23, 21), 5, 1, 2), ...run(h(25, 13), 4, 1, 1)] }),
   // Neither has had a session for a task: what they used is not `before` anything.
@@ -82,8 +96,16 @@ const sessions = [
   session({ project: 'kyklo', account: '账号 1', work: 'research', hours: run(h(21, 5), 8, 2, 7) }),
 ];
 
+/** When each task was begun by its record, and whether the ledger has batches of it: krepi's T00 was begun in the project's session. */
+const BEGUN: Record<string, [started: string | null, batched: boolean]> = {
+  'krepi/0.1/F00/T00': ['2026-12-21T20:00:00Z', false], 'krepi/0.1/F00/T02': ['2026-12-23T16:40:00Z', true], 'krepi/0.1/F00/T03': ['2026-12-25T17:30:00Z', false],
+  'krepi/0.1/F01/T00': [null, false], 'krepi/0.1/F01/T01': [null, false],
+  'kalyx/0.2/F03/T00': ['2026-12-21T14:30:00Z', true], 'kalyx/0.2/F03/T01': ['2026-12-26T18:40:00Z', true], 'kosmo/0.1/F08/T01': ['2026-12-24T22:30:00Z', false],
+};
+const begun = (report: UsageReport): UsageReport => ({ ...report, tasks: report.tasks.map(x => ({ ...x, started: BEGUN[x.task]?.[0] ?? null, batched: BEGUN[x.task]?.[1] ?? null })) });
+
 /** With 0.9 % of all in sessions that belong to no task and to no project. */
-export const sample: UsageReport = reportOf(sessions, {
+export const sample: UsageReport = begun(reportOf(sessions, {
   projects: [
     { project: 'krepi', firstTask: '2026-12-22T18:30:00Z', active: 1_350 }, { project: 'kalyx', firstTask: '2026-12-21T14:10:00Z', active: 1_000 },
     { project: 'kosmo', firstTask: '2026-12-24T22:12:00Z', active: 450 }, { project: 'koine', firstTask: null, active: 650 }, { project: 'kyklo', firstTask: null, active: 400 },
@@ -93,6 +115,18 @@ export const sample: UsageReport = reportOf(sessions, {
     { model: 'claude-haiku-5-5', price: 'official', requests: 61 }, { model: 'claude-opus-5-6', price: 'official', requests: 5_210 },
     { model: 'claude-sonnet-5', price: 'library', requests: 340 }, { model: 'other', price: 'none', requests: 7 },
   ],
-});
+}));
 /** The same with more than 1 % in them. */
 export const stray: UsageReport = { ...sample, others: { sessions: 5, cost: 180_000 } };
+
+/** The same with more tasks of kalyx, which the bundle does not have: of 40, 120 and 300 dollars, of 80 on an account without a reading, and one whose session
+ * was opened before the report begins, so that nothing of the project's own is from before its first task. */
+export const MORE = ['T00', 'T01', 'T02', 'T03', 'T04'].map(n => `kalyx/0.2/F04/${n}`);
+export const many: UsageReport = (() => {
+  const one = (i: number, account: string, day: number, main: number, agents: number, first?: string) =>
+    phased(session({ project: 'kalyx', account, stage: '0.2', task: MORE[i], hours: [[h(day, 10), main, agents], [h(day, 11), main, agents]], ...(first ? { first } : {}) }), [[0, 'before', 300], [1, 'implementing', 700]]);
+  const more = [one(0, '账号 1', 22, 5, 15), one(1, '账号 1', 23, 10, 50), one(2, '账号 2', 24, 30, 120), one(3, '账号 3', 25, 10, 30), one(4, '账号 1', 21, 20, 80, '2026-12-21T07:10:00Z')];
+  const projects = sample.projects.map(p => (p.project === 'kalyx' ? { ...p, firstTask: '2026-12-21T07:10:00Z' } : p)), days = [22, 23, 24, 25, 21];
+  const report = reportOf([...sessions, ...more], { projects, others: sample.others, models: sample.models });
+  return { ...report, tasks: report.tasks.map(x => sample.tasks.find(y => y.task === x.task) ?? { ...x, started: t(h(days[MORE.indexOf(x.task)], 10) + 0.5), batched: true }) };
+})();

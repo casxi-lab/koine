@@ -28,6 +28,9 @@ export function entityHref(id: EntityId, opts: HrefOptions = {}): string {
   return href;
 }
 
+/** 用量统计 with the figures of one task open, or of one project alone (src/board/usage-page.ts has the rest of its address). */
+export const usageHref = (of: { task: EntityId } | { project: string }): string => `/usage?${new URLSearchParams(of)}`;
+
 /**
  * Entity id from the `/e/*` splat. React Router already decodes path segments; decoding again is
  * guarded so ids that came through undecoded (hand-typed URLs, other routers) also work.

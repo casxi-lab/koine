@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(account(page, '账号 3').locator('[data-cell="few"]')).toHaveText('近 24 小时里只有 6 个小时在用');
     await expect(account(page, 'Antigravity 2 gemini').locator('[data-cell="five"]')).toHaveText('5 小时额度：接近上限，已用 82%，今天 05:40 重置');
     await expect(account(page, 'Antigravity 1 3p').locator('[data-cell="five"]')).toHaveText('5 小时额度：没有在用');
-    await expect(page.locator('#quota a')).toHaveCount(0);
+    await expect(page.locator('#quota a')).toHaveText(['用量统计']); // to what each task used
 
     if (isMobile) {
       // First how many can be used, then what comes next; the course of an account when it is asked for.
@@ -162,7 +162,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     await noSidewaysScroll(page);
     if (isMobile) {
-      const small = (await page.evaluate(`[...document.querySelectorAll('#quota button, #sessions button, #sessions [data-cell="app"] a')].filter(e => e.getBoundingClientRect().height < 44).map(e => e.textContent)`)) as string[];
+      const small = (await page.evaluate(`[...document.querySelectorAll('#quota button, #quota a, #sessions button, #sessions [data-cell="app"] a')].filter(e => e.getBoundingClientRect().height < 44).map(e => e.textContent)`)) as string[];
       expect(small, 'targets of less than 44 px').toEqual([]);
     }
     await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-${info.project.name}-${theme}.png`, fullPage: true, animations: 'disabled' });

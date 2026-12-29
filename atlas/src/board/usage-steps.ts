@@ -1,0 +1,135 @@
+// What 用量统计 says of the batches and the phases of the tasks, and of what a task takes (koine/0.4/A03/T03 D3, D4): each beside the figures
+// of ./usage-page.ts, whose words it uses. A phase begins when the ledger says so, which is some minutes after it did, so all of it
+// is 约数. What was used between the opening of a batch and its first phase is of no phase that anybody could name: it stands by itself.
+//
+// Without batches in the ledger there are no figures and no 0, but the reason. What a task takes is told by the tasks that were done and that
+// the report has from their beginning. Pure.
+
+import { PHASES } from '../../shared/ledger/kinds.ts';
+import type { EntityId, Md } from '../../shared/model.ts';
+import { HOUR } from '../../shared/usage/forecast.ts';
+import { amountOf, headOf, hoursOf, medianOf, stepsOf, sumBy, sumOf, type Amount, type Detail, type Filter, type Sum, type Tally, type Unit } from '../../shared/usage/tally.ts';
+import { plainTitle } from '../lib/format.ts';
+import { PHASE_NAME } from './task.ts';
+import {
+  amountText, HALF, headIn, isHalf, mostOf, projectText, shareText, takes, time, UNIT, valueText, whole, withoutOf, withoutText, type FactOf, type NameOf, type Reading, type Row, type TaskFacts, type Tile, type View,
+} from './usage-page.ts';
+
+// --- by batch and by phase ----------------------------------------------------------------------
+
+/** The phases in their order, by the names of the page of a task; the first two are no phase of a batch. */
+const PHASE_WORD: Readonly<Record<string, string>> = { ...PHASE_NAME, before: '开批之前', opened: '开了批，还没写阶段' };
+const STEPS = ['before', ...PHASES];
+/** The one of which nobody can say which phase it was. */
+export const VAGUE = 'opened';
+
+/** Why nothing can be said of the batches of a task; undefined where it can. */
+export function noBatchText({ report }: Tally, task: EntityId, { standing, batches, opened }: Pick<TaskFacts, 'standing' | 'batches' | 'opened'>): string | undefined {
+  const batched = report.tasks.find(t => t.task === task)?.batched ?? null;
+  if (batched) return undefined;
+  if (batched === null || report.ledgerAt === null) return '没有批次数据：台账这一次没有读到，所以各任务的批与阶段都没有。';
+  if (opened) return `没有批次数据：这份数读台账时（${time(Date.parse(report.ledgerAt))}）它还没有开批，下一份里会有。`;
+  if (batches > 0) return `没有批次数据：做过 ${batches} 批，台账里没有这几批，例如接入台账以前做的，不知道各用了多少。`;
+  if (['done', 'cancelled', 'unknown'].includes(standing)) return '没有批次数据：台账里没有它的批，例如接入台账以前做的。';
+  return '还没有开批，用量都在开批之前。';
+}
+/** What was used in a part of a task's batches: 第 2 批, 审查. `part`: of all, 0 to 1. */
+export interface PartLine { key: string; word: string; amount: Amount; value: string; /** — where nobody can say how much it is. */ share: string; part: number }
+function partLines(tally: Tally, sums: ReadonlyMap<string, Sum>, unit: Unit, words: readonly (readonly [key: string, word: string])[]): PartLine[] {
+  const amounts = words.flatMap(([key, word]) => { const amount = amountOf(tally, sums.get(key), unit); return amount ? [{ key, word, amount }] : []; });
+  const all = amounts.reduce((n, a) => n + a.amount.total, 0);
+  return amounts.map(a => ({ ...a, value: amountText(a.amount, unit), share: (a.amount.total > 0 || unit === 'output' ? shareText(a.amount.total, all) : undefined) ?? '—', part: all > 0 ? a.amount.total / all : 0 }));
+}
+/** What a task used in each batch, or in each phase of all of them, whatever is chosen on the page. */
+export function partsOf(tally: Tally, { sessions }: Detail, unit: Unit, by: 'batch' | 'phase'): PartLine[] {
+  const steps = stepsOf(sessions), numbers = [...new Set(steps.map(s => s.batch))].sort((a, b) => a - b);
+  return partLines(tally, sumBy(steps, s => (by === 'batch' ? String(s.batch) : s.phase)), unit, by === 'batch' ? numbers.map(n => [String(n), n === 0 ? PHASE_WORD.before : `第 ${n} 批`] as const) : STEPS.map(p => [p, PHASE_WORD[p]] as const));
+}
+export function partsText(lines: readonly PartLine[], filtered: boolean, nameOf: NameOf): string {
+  const most = mostOf(lines, l => l.part), without = withoutOf(lines.map(l => l.amount), nameOf);
+  return `${most ? `${/^第/.test(most.word) ? most.word : `“${most.word}”`}用得最多，${takes(most.part, 1)}。` : ''}约数${filtered ? '，是整个任务的，不随时间与账号变' : ''}${without}。`;
+}
+
+const STAGES: readonly (readonly [key: string, word: string, phases: readonly string[]])[] = [
+  ['before', PHASE_WORD.before, ['before']], [VAGUE, PHASE_WORD[VAGUE], [VAGUE]], ['implementing', PHASE_WORD.implementing, ['implementing']], ['review', PHASE_WORD.review, ['review']],
+  ['merging', '改正、核对、等合并', ['fixing', 'verifying', 'awaiting-owner', 'ready']], ['recording', PHASE_WORD.recording, ['recording']],
+];
+/**
+ * What the tasks of the table used in each of six stages, all together, or why that cannot be said: of a phase the report has no times, so
+ * of a time that is chosen there is nothing. undefined without a task.
+ */
+export function stagesOf(tally: Tally, rows: readonly Row[], { range, account, unit }: View, nameOf: NameOf): { lines: PartLine[]; text: string } | undefined {
+  if (rows.length === 0) return undefined;
+  if (range !== 'all') return { lines: [], text: '选了时间就分不出阶段：阶段只有整个任务的数，没有按小时的。' };
+  const { report } = tally;
+  if (report.ledgerAt === null) return { lines: [], text: '台账这一次没有读到，说不出花在哪个阶段。' };
+  const shown = new Set(rows.map(r => r.task)), batched = new Set(report.tasks.filter(t => t.batched && shown.has(t.task)).map(t => t.task)), left = rows.length - batched.size;
+  if (batched.size === 0) return { lines: [], text: `这 ${rows.length} 个任务都没有批次数据，说不出花在哪个阶段。` };
+  const steps = stepsOf(report.sessions.filter(s => s.task !== null && batched.has(s.task) && (account === undefined || s.account === account)));
+  const lines = partLines(tally, sumBy(steps, s => STAGES.find(([, , phases]) => phases.includes(s.phase))?.[0]), unit, STAGES.map(([key, word]) => [key, word] as const));
+  const said = ['约数', ...(lines.some(l => l.key === VAGUE) ? ['斜线的一段分不清是哪个阶段'] : []), ...(steps.some(s => s.phase === 'awaiting-owner') ? ['等你批准也算在“等合并”里'] : []), ...(left > 0 ? [`另有 ${left} 个任务没有批次数据，不算在内`] : [])];
+  return { lines, text: `${said.join('；')}${withoutOf(lines.map(l => l.amount), nameOf)}。` };
+}
+
+// --- what a task takes --------------------------------------------------------------------------
+
+/** The tasks that are done and that the report has from their beginning, each with all that it used, and how many could not be counted. */
+export interface Whole {
+  tasks: { task: EntityId; title: Md; total: number }[];
+  /** Used an account of which nothing says how much of its week that is. */
+  blind: number;
+  /** Used models without a price alone. */
+  free: number;
+  /** Nobody can say when it was begun. */
+  vague: number;
+}
+/**
+ * Those that were done in the time that is chosen, and used the account; what they used is all of it. When one was done is told by the record
+ * that closed it, which the site may not have yet: of all the time that is no matter, for it was begun in it.
+ */
+export function wholeOf(tally: Tally, factOf: FactOf, { range, project, account }: Filter, unit: Unit): Whole {
+  const hours = hoursOf(tally, range), [from, to] = [hours.from, hours.to].map(h => tally.from + h * HOUR), found: Whole = { tasks: [], blind: 0, free: 0, vague: 0 };
+  const sums = sumBy(tally.entries, e => e.session.task ?? undefined);
+  for (const t of tally.report.tasks) {
+    const sum = sums.get(t.task), head = headOf(tally, t);
+    if (!sum || isHalf(head) || (project !== undefined && t.task.split('/')[0] !== project) || (account !== undefined && !sum.has(account))) continue;
+    const { standing, closedAt, title } = factOf(t.task), at = closedAt === undefined ? NaN : Date.parse(closedAt), amount = amountOf(tally, sum, unit)!;
+    if (standing !== 'done' || !(closedAt === undefined ? range === 'all' : at >= from && at < to)) continue;
+    if (!head.whole) found.vague++;
+    else if (amount.unread.length > 0) found.blind++;
+    else if (amount.total === 0 && unit !== 'output') found.free++;
+    else found.tasks.push({ task: t.task, title, total: amount.total });
+  }
+  return found;
+}
+/** Which ones it does not count, and why. */
+const leftText = ({ blind, free, vague }: Omit<Whole, 'tasks'>): string[] => [
+  ...(blind > 0 ? [`另有 ${blind} 个用过没有读数的账号，不算`] : []), ...(free > 0 ? [`另有 ${free} 个没有折算，不算`] : []), ...(vague > 0 ? [`另有 ${vague} 个不知道什么时候开工，不算`] : []),
+];
+
+/** What a task takes: the middle one of those that were done in the time, of which the report has the beginning too. Of fewer than 5 it says nothing. */
+export function takenTile(tally: Tally, factOf: FactOf, view: View): Tile {
+  const { range, account, unit } = view, { tasks, ...left } = wholeOf(tally, factOf, view, unit);
+  const n = tasks.length, enough = n >= 5, when = range === 'all' ? '' : '这段时间';
+  const said = enough ? `${when && `${when}做完、`}从头算起的 ${n} 个，中位数` : n > 0 ? `${when}从头算起又做完的只有 ${n} 个，太少，不算` : `${when}没有从头算起又做完的`;
+  return { key: 'taken', word: '做完一个任务', value: enough ? valueText(medianOf(tasks.map(t => t.total))!, unit) : '—', note: [said, ...(account && n > 0 ? ['用过这个账号的，算整个任务'] : []), ...leftText(left)].join('；') };
+}
+
+/** A task beside those of its project that are done and whole, the least first; `text` alone where they are too few, or it has no figure. */
+export interface Peers { text: string; note: string; dots: { task: EntityId; title: string; total: number; own: boolean }[]; me: number; median: number }
+export function peersOf(tally: Tally, task: EntityId, detail: Detail, factOf: FactOf, unit: Unit, nameOf: NameOf): Peers {
+  const project = task.split('/')[0], { tasks, ...left } = wholeOf(tally, factOf, { range: 'all', project }, unit), n = tasks.length, facts = factOf(task);
+  const own = amountOf(tally, sumOf(detail.entries), unit)!, median = medianOf(tasks.map(t => t.total)), none = { note: '', dots: [], me: 0, median: 0 };
+  const others = leftText(left).map(l => `；${l}`).join('');
+  if (n < 3 || !median) return { ...none, text: `${n > 0 ? `${projectText(project)} 从头算起又做完的只有 ${n} 个，不拿来比` : `${projectText(project)} 还没有从头算起又做完的任务，不拿来比`}${others}。` };
+  if (own.total === 0 && unit !== 'output') return { ...none, text: `它${amountText(own, unit)}，比不了。` };
+  const times = own.total / median, half = isHalf(headIn(tally, tally.report.tasks.find(t => t.task === task))), without = withoutText(own, nameOf);
+  const more = [half && `它${HALF}，实际更多`, without && `它的数${without}`, !['done', 'cancelled'].includes(facts.standing) && '它还没做完，会再涨'].filter(Boolean);
+  const among = tasks.some(t => t.task === task), dots = [...tasks.map(t => ({ ...t, title: plainTitle(t.title), own: t.task === task })), ...(among ? [] : [{ task, title: plainTitle(facts.title), total: own.total, own: true }])];
+  return {
+    text: `是 ${projectText(project)} 做完的 ${n} 个任务中位数（${valueText(median, unit)}）的 ${times < 0.05 ? '不到 0.1' : times < 9.95 ? times.toFixed(1) : whole(times)} 倍。${more.length > 0 ? `${more.join('；')}。` : ''}`,
+    note: `一个点是 ${projectText(project)} 一个从头算起又做完的任务，共 ${n} 个；${among ? '' : '另加'}实心的是这一个${others}。`,
+    dots: dots.sort((a, b) => a.total - b.total), me: own.total, median,
+  };
+}
+export const readDot = ({ title, total, own }: Peers['dots'][number], unit: Unit): Reading => ({ title: own ? `这一个：${title}` : title, lines: [{ key: 'all', label: UNIT[unit].column, value: valueText(total, unit) }] });

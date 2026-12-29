@@ -1,14 +1,17 @@
 // 用量统计 (/usage, koine/0.4/A03/T03 D2), at both sizes: the filters stand in the address and bring the same page back, the charts of the days say by the
-// arrow keys and by a click what their table says, a task's figures open beside the page and Back closes them, and a report
-// that stands still, is not there or cannot be read says so in its own words. The case answers GET /api/usage with
+// arrow keys and by a click what their table says, a task's figures open beside the page and Back closes them, its batches, its phases and the tasks
+// like it have their figures or the reason why not, the projects' own sessions read along the time as their table does, other pages lead here, and a
+// report that stands still, is not there or cannot be read says so in its own words. The case answers GET /api/usage with
 // the invented report of tests/fixtures/usage, GET /api/live with the names of the accounts (./channel.ts), and the clock of the page stands a few minutes
 // after the report. The sums are tested in tests/shared/tally.test.ts, the sentences in tests/site/usage-page.test.ts.
-// Screenshots: <output folder>/screens/usage-<size>-<theme>.png and usage-task-<size>-<theme>.png.
+// Screenshots: <output folder>/screens/{usage,usage-task,usage-project}-<size>-<theme>.png.
 
-import type { Page, Request } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
+import type { Core, Entity } from '../shared/model.ts';
 import type { UsageReport } from '../shared/usage/tally.ts';
-import { topic } from '../tests/fixtures/sessions/sample.ts';
-import { NOW, sample, stray } from '../tests/fixtures/usage/sample.ts';
+import { closing } from '../tests/fixtures/board/columns-sample.ts';
+import { session, topic } from '../tests/fixtures/sessions/sample.ts';
+import { many, MORE, NOW, sample, stray } from '../tests/fixtures/usage/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -26,7 +29,7 @@ const sessions = { ...topic, sessions: [], questions: [], accounts: topic.accoun
 
 type Answer = { status: number; body: string } | UsageReport;
 /** The page at `path`, with a server that gives `answer`, or whatever `serve` is given later. */
-async function open(page: Page, path = '/usage', answer: Answer = sample, topics: Record<string, unknown> = { sessions }) {
+async function open(page: Page, path = '/usage', answer: Answer = sample, topics: Record<string, unknown> = { sessions }, core?: (core: Core) => Core) {
   let now = answer;
   const asked: Request[] = [];
   await page.clock.setFixedTime(NOW);
@@ -36,10 +39,17 @@ async function open(page: Page, path = '/usage', answer: Answer = sample, topics
     const tag = `W/"${now.at} ${now.others.cost}"`;
     return route.request().headers()['if-none-match'] === tag ? route.fulfill({ status: 304 }) : route.fulfill({ json: now, headers: { etag: tag } });
   });
-  await openWith(page, path, { events, topics });
+  await openWith(page, path, { events, topics, ...(core ? { core } : {}) });
   await quiet(page);
   return { asked, serve: (next: Answer) => { now = next; } };
 }
+/** The bundle with the tasks of `many` that it does not have, each closed by a record of 12-27. */
+function closed(core: Core): Core {
+  const like = core.entities.find(e => e.id === `${C}/T00`)!;
+  const more = MORE.flatMap((id, i) => [{ ...like, id, title: `更多的第 ${i + 1} 个`, work: 'COMPLETE' }, closing(id, `2026-12-27T1${i}:00:00Z`, `progress/history/kalyx/2026-12-27-f04-t0${i}-close.md`)]);
+  return { ...core, entities: [...core.entities, ...(more as unknown as Entity[])] };
+}
+const openMany = (page: Page, path = '/usage') => open(page, path, many, { sessions }, closed);
 const error = (status: number, text: string) => ({ status, body: JSON.stringify({ error: text }) });
 
 const lead = (page: Page) => page.getByTestId('usage-lead');
@@ -71,7 +81,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('usage-notes')).toHaveCount(0);
 
     await expect(lead(page)).toHaveText('从 12-21 起一共 $1,428。krepi、kalyx、kosmo 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开；不算那一段（$243，项目会话里占 41%），任务会话占 71%，项目会话占 29%。12-21 用得最多，占 39%；项目里 krepi 最多，占 49%。');
-    await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(['$1,428', '$844', '$585', '78%']);
+    await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(['$1,428', '$844', '$585', '78%', '—']);
+    await expect(page.locator('[data-tile="taken"]')).toContainText('太少，不算'); // one is done, and whole
     await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile="all"]')).toContainText('约占一个号一周额度的 35%，不含账号 3 · gamma');
     // Of the projects only those that used something.
     await expect(page.locator('[data-share]')).toHaveText([/^krepi\$707\$530\$177$/, /^kalyx\$463\$269\$194$/, /^kyklo\$108没有\$108$/, /^koine\$76没有\$76$/, /^kosmo\$76\$45\$31$/]);
@@ -93,6 +104,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(foot).toContainText('Sonnet 5 照用量看板的价');
     await noSidewaysScroll(page);
     await shot('usage', true);
+    await page.locator('#usage-leads').screenshot({ path: `${info.project.outputDir}/screens/usage-leads-${info.project.name}-${theme}.png`, animations: 'disabled' });
 
     await page.locator(`[data-open="${K}/T02"]`).click();
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('公开仓库的 CI 分片');
@@ -105,6 +117,12 @@ for (const theme of ['light', 'dark'] as const) {
     expect([box.x, box.x + box.width]).toEqual([isMobile ? 0 : wide - 592, wide]); // all of a phone's screen
     await noSidewaysScroll(page);
     await shot('usage-task', false);
+
+    await page.goto(`/usage?theme=${theme}&project=krepi&time=d7`);
+    await quiet(page);
+    await expect(page.locator('#usage-leads h2')).toHaveText('krepi 的项目会话');
+    await noSidewaysScroll(page);
+    await shot('usage-project', true);
     expect(errors).toEqual([]);
   });
 }
@@ -194,8 +212,13 @@ test('a project, and an account, by a click on its line', async ({ page }) => {
   await expect(tile(page, 'tasks')).toHaveText('没有');
   await expect(page.getByTestId('usage-no-tasks')).toHaveText('koine 还没有任务会话。');
   await expect(page.locator('[data-share]')).toHaveCount(5); // the others stay in sight
-  await page.locator('[data-share="koine"] button').click();
+  // Once more, and the page stays where it is now, not where it was when it last had all of them.
+  await page.locator('[data-share="koine"]').evaluate((e: any) => e.scrollIntoView({ block: 'start' }));
+  const at = (await page.locator('[data-share="koine"]').boundingBox())!.y;
+  await page.locator('[data-share="koine"] button').evaluate((e: any) => e.click());
   expect(query(page)).toEqual({});
+  await expect(page.getByTestId('usage-no-tasks')).toHaveCount(0);
+  expect(Math.abs((await page.locator('[data-share="koine"]').boundingBox())!.y - at)).toBeLessThan(60); // a line more above it, but not the hundreds up to there
   await page.getByRole('radio', { name: '按账号' }).click();
   await page.getByRole('radio', { name: '占周额度' }).click();
   await expect(page.locator('[data-share="账号 3"]')).toHaveText('账号 3 · gamma没有读数没有读数没有');
@@ -258,6 +281,27 @@ test("a task's figures: the course by the hour, the next one, and the way back",
   await expect(page.getByRole('button', { name: '另有 2 个' })).toBeFocused();
 });
 
+test('the ways down the page keep their words in one line and within the button, whatever the size of the letters', async ({ page, isMobile }) => {
+  await openMany(page);
+  const ways = page.getByRole('navigation', { name: '跳到' }).getByRole('link');
+  await expect(ways).toHaveCount(2);
+  for (const size of ['100%', '130%', '200%']) {
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    // Each run of text by itself: how many lines it has, and whether it stands out of what one sees as the button.
+    const out = await ways.evaluateAll(all => all.flatMap(way => {
+      const box = way.getBoundingClientRect(), range = way.ownerDocument.createRange();
+      return [...way.childNodes].flatMap(node => {
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()];
+        return new Set(lines.map(r => Math.round(r.top))).size > 1 || lines.some(r => r.top < box.top || r.bottom > box.bottom || r.left < box.left || r.right > box.right) ? [node.textContent] : [];
+      });
+    }));
+    expect(out, size).toEqual([]);
+    await noSidewaysScroll(page);
+  }
+  if (isMobile) await expect(ways.first()).toHaveText(/^每个任务\s*\d+$/, { useInnerText: true });
+});
+
 test('a long name of an account, and larger letters, leave every name its room, and a figure without an account says so', async ({ page, isMobile }) => {
   const named = { ...sessions, accounts: sessions.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'over-the-hill' } : a)) };
   await open(page, '/usage?unit=week', { ...sample, accounts: sample.accounts.map(a => (a.name === '账号 2' ? { ...a, perPercent: null } : a)) }, { sessions: named });
@@ -316,4 +360,366 @@ test('it is only of now, whatever day is chosen above, and nothing asks for it b
   await expect(page.getByTestId('asof-note')).toContainText('这一页只有现在的情况，不随所选的日子变');
   await expect(lead(page)).toContainText('$1,428');
   expect(asked).toHaveLength(1);
+});
+
+// --- by batch and by phase, half a task, and the tasks like it ------------------------------------
+
+const texts = (of: Locator) => of.evaluateAll(all => all.map(e => e.textContent));
+
+test('the stages of the tasks, and the batches and the phases of one', async ({ page }) => {
+  await open(page);
+  const stages = page.getByTestId('usage-stages');
+  await expect(stages.locator('[data-stage]')).toHaveText([/^开批之前10% \$\d+$/, /^开了批，还没写阶段13% \$\d+$/, /^实现38% \$\d+$/, /^审查20% \$\d+$/, /^改正、核对、等合并10% \$\d+$/, /^写记录9% \$\d+$/]);
+  await expect(stages).toContainText('另有 5 个任务没有批次数据，不算在内');
+  // What is of no phase is drawn as such.
+  await expect(stages.locator('[data-stage="opened"] i')).toHaveAttribute('style', /repeating-linear-gradient/);
+  await expect(stages.locator('[data-stage="review"] i')).not.toHaveAttribute('style', /repeating-linear-gradient/);
+
+  // By the account: only what it used, and the drawer says that its own figures are of the whole task.
+  await page.locator(`[data-open="${K}/T02"]`).click();
+  await expect(panel(page).locator('[data-parts="batch"] [data-part]')).toHaveText(['开批之前$338%', '第 1 批$25158%', '第 2 批$14734%']);
+  await expect(panel(page).locator('[data-parts="phase"] [data-part] > span:first-child')).toHaveText(['开批之前', '开了批，还没写阶段', '实现', '审查', '改正', '等你批准', '写记录']);
+  await expect(panel(page)).toContainText('第 1 批用得最多，占 58%。约数。');
+  await page.goto(`/usage?project=krepi&account=2&task=${K}/T02`);
+  await expect(panel(page)).toContainText('第 1 批用得最多，占 58%。约数，是整个任务的，不随时间与账号变。');
+  await panel(page).getByRole('button', { name: '关闭' }).click();
+  await expect(stages.locator('[data-stage]')).toHaveCount(3);
+  // The report has no times of them.
+  await page.getByLabel('时间', { exact: true }).selectOption({ label: '近 7 天' });
+  await expect(stages).toContainText('选了时间就分不出阶段');
+  await expect(stages.locator('[data-stage]')).toHaveCount(0);
+});
+
+test('the figures of the batches and the phases stay in the drawer, whatever the size of the letters', async ({ page }) => {
+  await open(page, `/usage?task=${K}/T02`);
+  for (const size of ['100%', '130%', '200%']) {
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    const out = await panel(page).locator('[data-part]').evaluateAll(all => all.flatMap(line => {
+      const box = line.closest('[data-parts]')!.getBoundingClientRect(), edge = Math.min(box.right, line.ownerDocument.documentElement.clientWidth);
+      return [...line.children].filter(e => e.getBoundingClientRect().right > edge + 1 || e.scrollWidth > e.clientWidth + 1).map(e => `${line.textContent}: ${e.textContent}`);
+    }));
+    expect(out, size).toEqual([]);
+  }
+});
+
+test('a task without batches has its reason, and never a 0', async ({ page }) => {
+  const why = panel(page).getByTestId('usage-no-batches');
+  await open(page, '/usage?task=krepi/0.1/F01/T00');
+  await expect(why).toHaveText('还没有开批，用量都在开批之前。');
+  await page.goto(`/usage?task=${K}/T00`);
+  await expect(why).toHaveText(/^没有批次数据：.*接入台账以前做的/);
+  await expect(panel(page).locator('[data-parts]')).toHaveCount(0);
+  await page.goto('/usage?project=kosmo');
+  await expect(page.getByTestId('usage-stages')).toContainText('这 1 个任务都没有批次数据，说不出花在哪个阶段。');
+  await expect(page.locator('[data-stage]')).toHaveCount(0);
+});
+
+test('a ledger that was not read leaves no batches at all, and says so in each place', async ({ page }) => {
+  await open(page, `/usage?task=${K}/T02`, { ...sample, ledgerAt: null, sessions: sample.sessions.map(s => ({ ...s, steps: null })), tasks: sample.tasks.map(x => ({ ...x, started: null, batched: null })) });
+  await expect(panel(page).getByTestId('usage-no-batches')).toHaveText('没有批次数据：台账这一次没有读到，所以各任务的批与阶段都没有。');
+  await panel(page).getByRole('button', { name: '关闭' }).click();
+  await expect(page.getByTestId('usage-stages')).toContainText('台账这一次没有读到，说不出花在哪个阶段。');
+  await expect(page.getByTestId('usage-foot')).toContainText('台账这一次没有读到，所以各任务的批与阶段都没有。');
+  await expect(tile(page, 'taken')).toHaveText('—');
+});
+
+test('half a task says why, and is not among the ones that tell what a task takes', async ({ page, isMobile }) => {
+  await openMany(page);
+  await expect(tile(page, 'taken')).toHaveText('$120');
+  await expect(page.locator('[data-tile="taken"]')).toContainText('从头算起的 5 个，中位数');
+  await expect(page.getByTestId('usage-table-notes')).toContainText('“从半路算起”的 2 个：1 个先在项目会话里做了一段，那一段算在项目会话里；1 个的会话开在 12-21 00:00 以前，那以前的没有算。');
+  if (isMobile) await page.locator('[data-more]').tap();
+  const half = rows(page).filter({ has: page.locator('[data-half]') });
+  expect(await half.evaluateAll(all => all.map(e => e.getAttribute('data-task')))).toEqual([MORE[4], `${K}/T00`]);
+  await page.locator(`[data-open="${MORE[4]}"]`).click();
+  await expect(panel(page).getByTestId('usage-half')).toHaveText('它的会话开在 12-21 00:00 以前，那以前的没有算。');
+  await expect(panel(page).getByTestId('usage-peers')).toHaveText('是 kalyx 做完的 5 个任务中位数（$120）的 1.7 倍。它从半路算起，实际更多。');
+  await page.goto(`/usage?task=${K}/T00`);
+  await expect(panel(page).getByTestId('usage-half')).toHaveText('开工早于它自己的第一个会话：先在项目会话里做了一段，那一段算在项目会话里。');
+});
+
+test('a task beside those of its project that are done, one by one with the arrow keys', async ({ page, isMobile }) => {
+  await openMany(page, `/usage?task=${MORE[2]}`);
+  await expect(panel(page).getByTestId('usage-peers')).toHaveText('是 kalyx 做完的 5 个任务中位数（$120）的 2.5 倍。');
+  const axis = panel(page).getByRole('slider', { name: /^和同项目做完的任务比/ }), readout = panel(page).getByTestId('usage-readout');
+  await expect(axis.locator('[data-dot]')).toHaveCount(5);
+  await expect(axis.locator('[data-own]')).toHaveAttribute('data-dot', MORE[2]);
+  await axis.focus();
+  const said: (string | null)[] = [];
+  for (const key of ['Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
+    await page.keyboard.press(key);
+    const value = (await readout.locator('[data-read="all"] b').textContent())!, name = (await readout.locator('p').first().textContent())!;
+    await expect(axis).toHaveAttribute('aria-valuetext', `${name}：折算金额 ${value}`);
+    said.push(`${name} ${value}`);
+  }
+  expect(said).toEqual(['更多的第 1 个 $40', '更多的第 4 个 $80', '更多的第 2 个 $120', 'Rational 加减乘除 $174', '这一个：更多的第 3 个 $300']);
+  if (isMobile) {
+    const at = (await axis.boundingBox())!;
+    await axis.tap({ position: { x: at.width / 8, y: 48 } });
+    await expect(readout).toContainText('更多的第 1 个');
+    await expect(readout).toContainText('$40');
+  }
+  // Too few of krepi.
+  await page.goto(`/usage?task=${K}/T02`);
+  await expect(panel(page).getByTestId('usage-peers')).toHaveText('krepi 还没有从头算起又做完的任务，不拿来比。');
+  await expect(axis).toHaveCount(0);
+});
+
+// --- the projects' own sessions along the time ----------------------------------------------------
+
+const leads = (page: Page) => page.locator('#usage-leads');
+const along = (page: Page) => leads(page).getByRole('slider', { name: /^项目会话按时间的用量/ });
+/** The keys, and the table that is open, say the same of each of these columns. */
+async function same(page: Page, keys: [key: string, title: string][]) {
+  const readout = leads(page).getByTestId('usage-readout'), table = page.getByTestId('usage-lane-numbers');
+  await along(page).focus();
+  for (const [key, title] of keys) {
+    await page.keyboard.press(key);
+    await expect(readout.locator('p').first()).toHaveText(title);
+    const at = await along(page).getAttribute('aria-valuenow'), lines = await readout.locator('[data-read]').all();
+    if (lines.length === 1) await expect(table.locator(`[data-row="${at}"]`), title).toHaveCount(0); // nothing used: not in the table
+    else for (const line of lines) await expect(table.locator(`[data-row="${at}"] [data-of="${await line.getAttribute('data-read')}"]`), title).toHaveText((await line.locator('b').textContent())!);
+  }
+}
+
+/** The pictures of a line, each of one colour, as they stand on the page. */
+const bars = (page: Page, project: string) => leads(page).locator(`[data-lane="${project}"] + svg path[style*="fill"]`).evaluateAll(all => all.map(e => {
+  const { top, bottom } = e.getBoundingClientRect();
+  return { top, bottom, fill: (globalThis as any).getComputedStyle(e).fill as string };
+}));
+
+test("the projects' own sessions by the day, where all of the time is too long for the hours", async ({ page, isMobile }) => {
+  await open(page, '/usage?step=hour');
+  await expect(leads(page).getByRole('radio', { name: '按天' })).toHaveAttribute('aria-checked', 'true');
+  await expect(leads(page).getByRole('radio', { name: '按小时' })).toBeDisabled();
+  await expect(page.getByTestId('usage-step-why')).toHaveText('“全部”有 8 天，按小时画不下，只能按天；要按小时，上面的“时间”选近 7 天或某一天。');
+  await expect(leads(page).locator('[data-lane]')).toHaveCount(6); // all, and five projects
+  await expect(leads(page).locator('[data-lane="koine"]')).toContainText('还没有任务');
+  await expect(leads(page).locator('[data-lane="kyklo"]')).toContainText('立项研究');
+  // krepi, kosmo and kalyx have a first task, and so a pale part, two more colours than the others. No line could part it from what stands on it.
+  await expect(leads(page).locator('svg [data-mark]')).toHaveCount(0);
+  for (const [project, at] of [['krepi', '12-22 10:30'], ['kosmo', '12-24 14:12'], ['kalyx', '12-21 06:10']]) await expect(leads(page).locator(`[data-lane="${project}"]`)).toContainText(`${at} 起有任务会话`);
+  await expect(leads(page)).toContainText('画淡：开出第一个任务会话之前的，立项研究不画淡');
+  const colours = (project: string) => bars(page, project).then(all => new Set(all.map(b => b.fill)).size);
+  expect([await colours('krepi'), await colours('kalyx'), await colours('koine'), await colours('kyklo')]).toEqual([4, 4, 2, 2]);
+  await expect(page.getByTestId('usage-leads-said')).toContainText('里面混有做任务的用量，有多少没有查到');
+  // On a phone the figure stays beside the name, however long what stands between them is.
+  if (isMobile) for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const heads = await leads(page).locator('[data-lane]').evaluateAll(all => all.map(e => [...e.querySelectorAll('b')].map(b => Math.round(b.getBoundingClientRect().top))));
+    for (const [name, value] of heads) expect(value, `${width}`).toBe(name);
+  }
+  await leads(page).getByRole('button', { name: '看数字' }).click();
+  await same(page, [['Home', '12-21'], ['ArrowRight', '12-22'], ['ArrowRight', '12-23'], ['End', '12-28，到 08:05 为止'], ['ArrowLeft', '12-27']]);
+  // One scale: the highest column of each line is as high as what it says of that day.
+  const scales: number[] = [];
+  for (const [project, row] of [['krepi', 0], ['kalyx', 0], ['kyklo', 0], ['koine', 1]] as const) {
+    const all = await bars(page, project), said = (await page.getByTestId('usage-lane-numbers').locator(`[data-row="${row}"] [data-of="${project}"]`).textContent())!;
+    scales.push((Math.max(...all.map(b => b.bottom)) - Math.min(...all.map(b => b.top))) / Number(said.replace(/[$,]/g, '')));
+  }
+  expect(Math.max(...scales) / Math.min(...scales)).toBeLessThan(1.15); // a column is some whole pixels, and its figure whole dollars
+  await noSidewaysScroll(page);
+});
+
+test("the projects' own sessions by the hour, and one of them alone", async ({ page, isMobile }) => {
+  await open(page, '/usage?time=d7');
+  await expect(leads(page).getByRole('radio', { name: '按小时' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('usage-step-why')).toHaveCount(0);
+  await expect(leads(page).locator('svg [data-mark]')).toHaveCount(2); // krepi's and kosmo's; kalyx had its own before
+  await expect(leads(page).locator('[data-lane="krepi"]')).not.toContainText('起有任务会话');
+  await leads(page).getByRole('button', { name: '看数字' }).click();
+  await same(page, [['Home', '12-22 00:00 起一小时'], ...Array.from({ length: 11 }, (_, i): [string, string] => ['ArrowRight', `12-22 ${String(i + 1).padStart(2, '0')}:00 起一小时`]), ['End', '12-28 08:00 起一小时，到 08:05 为止']]);
+  // Few shapes, however many the hours.
+  const shapes = await leads(page).locator('svg path').count();
+  expect(shapes).toBeLessThan(120);
+  await page.keyboard.press('ArrowLeft');
+  expect(await leads(page).locator('svg path').count()).toBe(shapes);
+  if (isMobile) {
+    const at = (await along(page).boundingBox())!;
+    await along(page).tap({ position: { x: at.width * 0.9, y: 90 } });
+    await expect(leads(page).getByTestId('usage-readout')).toBeInViewport();
+    // In a window that is lower than the lines what they read is still in sight, above the bar at the bottom.
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ ...size, height: 480 });
+    await along(page).evaluate(e => e.scrollIntoView({ block: 'start' }));
+    await along(page).tap({ position: { x: at.width * 0.8, y: 150 } });
+    const lines = (await along(page).boundingBox())!, readout = (await leads(page).getByTestId('usage-readout').boundingBox())!;
+    expect(lines.y + lines.height).toBeGreaterThan(520);
+    expect(readout.y + readout.height).toBeLessThanOrEqual(480);
+    await page.setViewportSize(size);
+  }
+
+  await leads(page).getByRole('radio', { name: '按天' }).click();
+  expect(query(page)).toEqual({ time: 'd7', step: 'day' });
+  await expect(along(page)).toHaveAttribute('aria-valuemax', '6');
+  await leads(page).locator('[data-lane="krepi"] button').click();
+  expect(query(page)).toEqual({ time: 'd7', step: 'day', project: 'krepi' });
+  await expect(leads(page).locator('[data-lane]')).toHaveCount(1); // not once more as the sum
+  await expect(leads(page).locator('h2')).toHaveText('krepi 的项目会话');
+  await expect(leads(page)).toBeInViewport();
+  await expect(leads(page).getByRole('button', { name: '看全部项目' })).toBeFocused();
+  // The main session stands on the base line and its agents on it, each in the colour that the key gives it.
+  const all = await bars(page, 'krepi'), base = Math.max(...all.map(b => b.bottom));
+  const [main, agents] = await Promise.all(['主会话', '子代理'].map(async word => {
+    const colour = await leads(page).getByText(word, { exact: true }).first().locator('i').evaluate(e => (globalThis as any).getComputedStyle(e).backgroundColor as string);
+    return all.find(b => b.fill === colour)!;
+  }));
+  expect(main.bottom).toBeCloseTo(base, 0);
+  expect(agents.bottom).toBeLessThan(base - 1);
+  const whole = page.getByTestId('usage-whole');
+  await expect(whole).toContainText('从 12-21 起的全部，不随时间与账号变');
+  await expect(whole.locator('[data-tile] b')).toHaveCount(4);
+  await expect(whole.getByTestId('usage-tokens')).toBeVisible();
+  await expect(whole.locator('[data-session-line]')).toHaveCount(1);
+  // The state is of the tasks alone.
+  const before = await leads(page).textContent();
+  const done = page.getByRole('radiogroup', { name: '状态' }).getByRole('radio', { name: /^做完/ });
+  await done.click();
+  await expect(done).toHaveAttribute('aria-checked', 'true');
+  expect(await leads(page).textContent()).toBe(before);
+  await leads(page).getByRole('button', { name: '看全部项目' }).click();
+  await expect(leads(page).locator('[data-lane="kalyx"]')).toBeVisible();
+  await expect(leads(page).locator('[data-lane="krepi"] button')).toBeFocused();
+  // A day without any, of a project that has used none on it.
+  await page.goto('/usage?time=2026-12-25&project=krepi');
+  await expect(page.getByTestId('usage-no-leads')).toHaveText('krepi，12-25 没有项目会话的用量。');
+  await noSidewaysScroll(page);
+});
+
+test('an address with all that can be chosen brings the same page back', async ({ page }) => {
+  const address = `/usage?time=d7&project=kalyx&account=2&unit=output&state=done&sort=-hours&by=account&step=day&task=${C}/T00`;
+  await open(page, address);
+  const read = async () => [await lead(page).textContent(), await texts(page.locator('[data-tile]')), await texts(page.locator('[data-share]')), await texts(rows(page)), await leads(page).textContent(), await panel(page).textContent()];
+  await expect(panel(page)).toBeVisible();
+  const before = await read();
+  expect(before.flat().length).toBeGreaterThan(15);
+  await page.goto('about:blank');
+  await page.goto(address);
+  await quiet(page);
+  await expect(panel(page)).toBeVisible();
+  expect(await read()).toEqual(before);
+  expect(query(page)).toEqual({ time: 'd7', project: 'kalyx', account: '2', unit: 'output', state: 'done', sort: '-hours', by: 'account', step: 'day', task: `${C}/T00` });
+});
+
+// --- what is small ------------------------------------------------------------------------------
+
+test('two clicks at once go two tasks on, and closing what a link opened leaves the page where it is', async ({ page }) => {
+  await open(page);
+  await page.locator('[data-open]').first().click();
+  const next = panel(page).getByRole('button', { name: '下一个' });
+  await next.evaluate((b: any) => { b.click(); b.click(); });
+  await expect(panel(page)).toContainText('第 3 个，共 8 个');
+  // By a link from elsewhere, to a task that is not in the list, after the page was scrolled down.
+  await page.goto(`/usage?task=${K}/T01`);
+  await expect(panel(page)).toBeVisible();
+  const at = await page.evaluate('window.scrollY');
+  await panel(page).getByRole('button', { name: '关闭' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  expect(await page.evaluate('window.scrollY')).toBe(at);
+});
+
+test('which one used the most is a table, whose bars cover nothing at any width', async ({ page, isMobile }) => {
+  await open(page);
+  const shares = page.getByTestId('usage-shares').getByRole('table');
+  for (const by of ['按项目', '按账号']) {
+    await page.getByRole('radio', { name: by }).click();
+    await expect(shares.getByRole('columnheader')).toHaveText([by.slice(1), '合计', '任务会话', '项目会话']);
+    await expect(shares.getByRole('row').nth(1).getByRole('cell')).toHaveCount(3);
+    await expect(shares.getByRole('row').nth(1).getByRole('rowheader')).toHaveCount(1);
+    for (const width of isMobile ? [320, 390] : [768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')).toBeLessThanOrEqual(1);
+      const over = await page.evaluate(`(() => {
+        const box = e => e.getBoundingClientRect(), rows = [...document.querySelectorAll('[data-share]')], meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        const words = row => [...row.querySelectorAll('[data-of], [role="rowheader"]')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+        return rows.flatMap((row, i) => {
+          const bar = box(row.querySelector('[data-bar]')), said = words(row), next = rows[i + 1];
+          return [...said.filter(w => meet(w, bar)).map(() => 'bar'), ...said.flatMap((a, k) => said.slice(k + 1).filter(b => meet(a, b)).map(() => 'word')), ...(next && box(next).top < box(row).bottom - 1 ? ['row'] : [])].map(what => row.dataset.share + ' ' + what);
+        });
+      })()`);
+      expect(over, `${by} at ${width}`).toEqual([]);
+    }
+  }
+  if (isMobile) return;
+  // Where the table has no room its filters go under the title.
+  await page.setViewportSize({ width: 768, height: 900 });
+  const title = (await page.locator('#usage-tasks h2').boundingBox())!, state = (await page.getByRole('radiogroup', { name: '状态' }).boundingBox())!;
+  expect(state.y).toBeGreaterThanOrEqual(title.y + title.height);
+});
+
+test('an output of nothing is 0, and of a few it has its unit', async ({ page }) => {
+  const mute = { ...sample, sessions: sample.sessions.filter(s => s.project === 'kosmo').map(s => ({ ...s, tokens: s.tokens.map(() => [0, 0, 0, 0]) as typeof s.tokens, hours: s.hours.map(([hour, main, agents]): typeof s.hours[number] => [hour, main, agents, 0, 0]) })) };
+  const { serve } = await open(page, '/usage?unit=output', { ...mute, tasks: sample.tasks.filter(x => x.task.startsWith('kosmo')), projects: sample.projects.filter(p => p.project === 'kosmo') });
+  await expect(tile(page, 'all')).toHaveText('0');
+  await expect(lead(page)).toHaveText('从 12-21 起一共 0 输出 token。');
+  serve({ ...sample, sessions: sample.sessions.filter(s => s.project === 'kosmo').map((s, i) => ({ ...s, hours: s.hours.map(([hour, main, agents]): typeof s.hours[number] => [hour, main, agents, i === 0 ? 1_000 : 0, 0]) })) });
+  await page.reload();
+  await expect(lead(page)).toContainText('一共 6,000 输出 token。');
+  await expect(lead(page).locator('b').first()).toHaveText('6,000');
+});
+
+// --- the ways here --------------------------------------------------------------------------------
+
+test.describe('leads here', () => {
+  const at = (page: Page) => [new URL(page.url()).pathname, query(page)];
+  const roomy = async (link: Locator, isMobile: boolean) => {
+    // The room of a small link is its ::after.
+    const high = await link.evaluate(e => Math.max((e as any).getBoundingClientRect().height, parseFloat((globalThis as any).getComputedStyle(e, '::after').height) || 0));
+    if (isMobile) expect(high).toBeGreaterThanOrEqual(44);
+  };
+  test('the overview, by a task', async ({ page, isMobile }) => {
+    const { asked } = await open(page, '/');
+    const link = page.getByTestId('now').getByRole('link', { name: '用量：F03/T01' });
+    await roomy(link, isMobile);
+    expect(asked).toHaveLength(0);
+    await link.click();
+    expect(at(page)).toEqual(['/usage', { task: `${C}/T01` }]);
+    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('Rational 与整数的混合运算');
+    // Back leads to where the link was, and closing the panel stays here.
+    await panel(page).getByRole('button', { name: '关闭' }).click();
+    expect(at(page)).toEqual(['/usage', {}]);
+    await page.goBack();
+    expect(at(page)[0]).toBe('/');
+  });
+  test('the overview, by a project', async ({ page, isMobile }) => {
+    const { asked } = await open(page, '/');
+    const card = page.locator('[data-project-card="kalyx"]'), link = card.getByRole('link', { name: /^用量：/ });
+    if (isMobile) await card.getByRole('button', { name: /展开$/ }).tap(); // with the card's other links
+    await roomy(link, isMobile);
+    expect(asked).toHaveLength(0);
+    await link.click();
+    expect(at(page)).toEqual(['/usage', { project: 'kalyx' }]);
+    await expect(leads(page).locator('h2')).toHaveText('kalyx 的项目会话');
+  });
+  test('the sessions, by a task and by a project', async ({ page, isMobile }) => {
+    const live = { ...sessions, sessions: [session('Kalyx 0.2 F03/T01'), session('Kalyx 0.2')] };
+    const { asked } = await open(page, '/sessions', sample, { sessions: live });
+    const ways = page.locator('#sessions [data-cell="usage"]');
+    await page.getByRole('button', { name: /^项目会话 1 个/ }).click();
+    await expect(ways).toHaveCount(2);
+    for (const link of await ways.all()) await roomy(link, isMobile);
+    expect(asked).toHaveLength(0);
+    await page.getByRole('link', { name: '用量：kalyx F03/T01' }).click();
+    expect(at(page)).toEqual(['/usage', { task: `${C}/T01` }]);
+    await page.goBack();
+    await page.getByRole('link', { name: '用量：kalyx 的项目会话' }).click(); // the list is as it was left
+    expect(at(page)).toEqual(['/usage', { project: 'kalyx' }]);
+  });
+  test('the page of a task', async ({ page, isMobile }) => {
+    const { asked } = await open(page, `/e/${C}/T01`);
+    const link = page.getByRole('link', { name: '这个任务的用量' });
+    await roomy(link, isMobile);
+    expect(asked).toHaveLength(0);
+    await link.click();
+    expect(at(page)).toEqual(['/usage', { task: `${C}/T01` }]);
+    await expect(panel(page)).toBeVisible();
+  });
+  test('the quotas', async ({ page, isMobile }) => {
+    const { asked } = await open(page, '/sessions');
+    const link = page.locator('#quota').getByRole('link', { name: '用量统计：每个任务用了多少' });
+    if (isMobile) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(asked).toHaveLength(0);
+    await link.click();
+    expect(at(page)).toEqual(['/usage', {}]);
+  });
 });

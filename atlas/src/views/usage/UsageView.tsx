@@ -1,12 +1,12 @@
 // /usage (用量统计, koine/0.4/A03/T03): how much the session of each task and of each project used, from the report of the Mac's
 // tally (src/data/usage.ts), which is asked for only here. The figures are shared/usage/tally.ts, every word and the filters in the
-// address src/board/usage-page.ts, the charts src/board/usage-chart.ts; what a task is called and how it stands come from the
+// address src/board/usage-page.ts, usage-steps.ts and usage-leads.ts, the charts src/board/usage-chart.ts; what a task is called and how it stands come from the
 // bundle and the live ledger, as on the board.
 
 import { ArrowRight, ChartColumn, ChevronDown } from 'lucide-react';
 import { useDeferredValue, useEffect, useMemo, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { pick, tallyOf, type Tally } from '@shared/usage/tally';
+import { isTask, pick, tallyOf, type Tally } from '@shared/usage/tally';
 import { factsOf, footOf, inState, missingOf, namesOf, notesOf, readText, rowsOf, viewOf, withView, type View } from '@/board/usage-page';
 import { PageHeader } from '@/components/Layout';
 import { Names } from '@/components/Names';
@@ -20,7 +20,8 @@ import { cn } from '@/lib/cn';
 import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
 import { Filters } from './Filters';
-import { address } from './open';
+import { Leads } from './Leads';
+import { address, STAY } from './open';
 import { Warning } from './parts';
 import { readUsage, useUsage } from './store';
 import { TaskPanel } from './TaskPanel';
@@ -64,24 +65,26 @@ function Body({ tally, usage }: { tally: Tally; usage: UsageState }) {
   const { range, project, account } = view, entries = useMemo(() => pick(tally, { range, project, account }), [tally, range, project, account]);
   const all = useMemo(() => rowsOf(tally, entries, view, factOf), [tally, entries, view, factOf]), rows = inState(all, view.state);
   // What a filter leaves out the browser's Back brings again; an order is no step of its own.
-  const change = (next: Partial<View>) => setParams(withView(address(), next), { preventScrollReset: true, replace: 'sort' in next || 'state' in next || 'by' in next });
-  const notes = notesOf(usage, tally, now), jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按项目、状态、账号看' }];
+  const change = (next: Partial<View>) => setParams(withView(address(), next), { preventScrollReset: true, state: STAY, replace: 'sort' in next || 'state' in next || 'by' in next || 'step' in next });
+  const notes = notesOf(usage, tally, now), leads = new Set(entries.flatMap(e => (isTask(e) ? [] : [e.session.project]))).size;
+  const jumps = [{ to: 'usage-tasks', word: '每个任务', count: all.length, note: '按批、阶段、token 看' }, { to: 'usage-leads', word: '项目会话', count: leads, note: '按小时、按天看' }];
   return (
     <div className="grid min-w-0 gap-5">
       {notes.length > 0 && <div className="grid gap-1.5" data-testid="usage-notes">{notes.map(n => <Warning key={n}><Names text={n} /></Warning>)}</div>}
       <nav aria-label="跳到" className="flex flex-wrap gap-3">
         {jumps.map(j => (
           <a
-            key={j.to} href={`#${j.to}`} className="flex h-12 min-w-0 items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:flex-1 md:min-w-80"
+            key={j.to} href={`#${j.to}`} className="flex min-h-12 items-center gap-2.5 whitespace-nowrap rounded-xl border border-line-strong bg-surface px-4 text-[14px] font-semibold text-ink-1 no-underline hover:bg-wash max-md:min-w-fit max-md:flex-1 md:min-w-80"
             onClick={ev => { ev.preventDefault(); document.getElementById(j.to)?.scrollIntoView(); }}
           >
-            {j.word}<span className="tabular text-lg">{j.count}</span><span className="truncate text-[12px] font-normal text-ink-2">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
+            {j.word}<span className="tabular text-lg">{j.count}</span><span className="text-[12px] font-normal text-ink-2 max-md:hidden">{j.note}</span><ChevronDown aria-hidden className="ml-auto size-4 shrink-0 text-ink-3" />
           </a>
         ))}
       </nav>
       <Filters tally={tally} view={view} nameOf={nameOf} now={now} change={change} />
-      <Totals tally={tally} entries={entries} view={view} nameOf={nameOf} now={now} change={change} />
+      <Totals tally={tally} entries={entries} view={view} factOf={factOf} nameOf={nameOf} now={now} change={change} />
       <Tasks tally={tally} all={all} rows={rows} view={view} nameOf={nameOf} now={now} change={change} />
+      <Leads tally={tally} entries={entries} view={view} nameOf={nameOf} now={now} change={change} />
       <Card className="p-4" data-testid="usage-foot">
         <h2 className="text-sm font-semibold text-ink-1">这些数怎么来的</h2>
         <dl className="mt-2 grid gap-1.5 text-[12px] leading-relaxed text-ink-2">

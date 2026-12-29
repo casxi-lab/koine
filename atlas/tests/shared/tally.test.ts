@@ -2,8 +2,8 @@
 // project's session used before the first one for a task, the days of Los Angeles, and what belongs to nobody. Every number is invented.
 
 import { describe, expect, it } from 'vitest';
-import { amountOf, cellsOf, courseOf, daysIn, daysOf, detailOf, hoursOf, pick, sharesOf, strayOf, sumOf, tallyOf, totalsOf, type Filter, type UsageReport } from '../../shared/usage/tally.ts';
-import { AT, h, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
+import { amountOf, cellsIn, cellsOf, courseOf, daysIn, daysOf, detailOf, headOf, hoursOf, lanesOf, medianOf, pick, sharesOf, stepsOf, strayOf, sumBy, sumOf, tallyOf, totalsOf, type Filter, type UsageReport } from '../../shared/usage/tally.ts';
+import { AT, h, phased, reportOf, sample, session, t } from '../fixtures/usage/sample.ts';
 
 const T1 = 'krepi/0.1/F00/T00', T2 = 'kalyx/0.2/F03/T00';
 /** krepi's session ran before and after its first one for a task, kalyx has none for a task, kyklo's founds the project. */
@@ -116,6 +116,38 @@ describe('by day, project, account and task', () => {
     expect(courseOf(both, d.entries, hours, 'cost').map(a => a?.total)).toEqual([8, ...Array(5).fill(undefined), 1, ...Array(3).fill(undefined), 2]);
     expect(courseOf(both, d.entries, cellsOf(both, d.entries, 'day'), 'cost').map(a => a?.total)).toEqual([8, 3]);
   });
+});
+
+describe('along the time', () => {
+  it('has a cell for each hour of a range, or for the part of each day that is in it', () => {
+    const { from, to } = hoursOf(tally, 'h24');
+    expect(cellsIn(tally, { from, to }, 'hour')).toHaveLength(24);
+    expect(cellsIn(tally, { from, to }, 'day')).toEqual([{ from: h(27, 9), to: h(28), day: '2026-12-27' }, { from: h(28), to: h(28, 9), day: '2026-12-28' }]);
+  });
+  it('gives each project its own line, of its own sessions alone, and what of it was before its first task', () => {
+    const cells = cellsIn(tally, hoursOf(tally, 'all'), 'day'), [krepi, kalyx, kyklo, ...rest] = lanesOf(tally, of(), cells, 'cost', ['krepi', 'kalyx', 'koine', 'kyklo']);
+    expect([krepi, kalyx, kyklo].map(l => [l.project, l.all.total, l.early?.total])).toEqual([['krepi', 50, 40], ['kalyx', 10, undefined], ['kyklo', 7, undefined]]);
+    expect([krepi.cells.map(a => a?.total), krepi.before.map(a => a?.total), rest]).toEqual([[41, 5, ...Array(5).fill(undefined), 4], [40, ...Array(7).fill(undefined)], []]);
+    expect([...tally.opened]).toEqual([['krepi', h(21, 23)]]);
+  });
+});
+
+describe('the batches and the beginning of a task', () => {
+  it('adds up the parts of its sessions, and has none of a session without them', () => {
+    const own = [phased(session({ project: 'krepi', task: T1, hours: [[1, 10, 20]] }), [[0, 'before', 200], [1, 'review', 800]]), phased(session({ project: 'krepi', task: T1, hours: [[2, 1, 0]] }), [[1, 'review', 1000]]), session({ project: 'krepi', hours: [[1, 5, 5]] })];
+    expect(stepsOf(own).map(s => [s.batch, s.phase, s.cost])).toEqual([[0, 'before', [20_000, 40_000]], [1, 'review', [80_000, 160_000]], [1, 'review', [10_000, 0]]]);
+    const both = tallyOf(reportOf(own)), by = sumBy(stepsOf(own), s => s.phase);
+    expect(['before', 'review'].map(p => amountOf(both, by.get(p), 'cost')?.total)).toEqual([6, 25]);
+  });
+  it('takes a task for whole that was begun in its own session, after the report began', () => {
+    const head = (first: string, started: string | null) => headOf(tally, { first, started });
+    expect(head(t(5), t(5.5))).toEqual({ lead: false, cut: false, whole: true });
+    expect(head(t(5), t(5))).toMatchObject({ whole: true });
+    expect(head(t(5), t(4.9))).toEqual({ lead: true, cut: false, whole: false });
+    expect(head(t(-1), t(2))).toEqual({ lead: false, cut: true, whole: false });
+    expect(head(t(5), null)).toEqual({ lead: false, cut: false, whole: false });
+  });
+  it('knows the middle one', () => expect([[], [3], [9, 1, 5], [4, 1, 100, 2]].map(medianOf)).toEqual([undefined, 3, 5, 3]));
 });
 
 it('knows the days on which the clocks change', () => {
