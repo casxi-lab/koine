@@ -35,7 +35,7 @@ export default function SessionsView() {
 
   return (
     <div className="min-w-0">
-      <PageHeader title="会话与用量" description="各账号还剩多少、什么时候重置；哪些会话在等你；重任务槽有没有空。只能看，点一下到 App 里的那个会话。">
+      <PageHeader title="会话与用量" description="各账号还剩多少、什么时候重置；哪些会话在等你；重任务槽有没有空。只能看，点一下到 App 里的那个会话，Antigravity 的只到它的首页。">
         <AsOfNote>这一页只有现在的情况，不随所选的日子变。</AsOfNote>
       </PageHeader>
       {live.phase === 'connecting' ? <Loading /> : <Body view={sessionsOf(atlas, live)} todos={todosOf(atlas, live).mine} live={live} clock={now} />}

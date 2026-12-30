@@ -137,7 +137,7 @@ for (const theme of ['light', 'dark'] as const) {
     // Those of Antigravity stand among them; the way there ends at its front page.
     await expect(own).toHaveAttribute('data-who', 'you');
     await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
-    await expect(own.locator('[data-cell="app"]')).toHaveText('Antigravity 首页');
+    await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? 'Antigravity 首页' : '去首页');
     await expect(own.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://antigravity.google.com/'); // no id in it
     if (!isMobile) await expect(cells(page, 'product')).toHaveText(['Antigravity', 'Antigravity']);
     await expect(reviews.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${T}`);

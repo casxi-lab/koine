@@ -75,7 +75,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
                 <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="step"><Place step={step} /></td>
-                <td className={cell}><div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span data-cell="app"><App row={r} /></span><Used row={r} /></div></td>
+                <td className={cell}><div className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><span data-cell="app"><App row={r} short /></span><Used row={r} /></div></td>
               </tr>
             );
           })}
@@ -138,9 +138,9 @@ function Used({ row: r }: { row: SessionRow }) {
   return <Link to={to} aria-label={`用量：${whose}`} className={cn(HIT, 'whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')} data-cell="usage">用量</Link>;
 }
 
-/** Into the app; of a session of Antigravity to its front page, and of one without a link the word where it is. */
-const App = ({ row: r }: { row: SessionRow }) => (r.href ? (
+/** Into the app; of a session of Antigravity to its front page, and of one without a link the word where it is. `short`: in one line of a narrow column. */
+const App = ({ row: r, short }: { row: SessionRow; short?: boolean }) => (r.href ? (
   <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>
 ) : r.app ? (
-  <a href={ANTIGRAVITY} target="_blank" rel="noreferrer" title="没有到这个会话的链接，在首页里找它" className="text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:inline-flex max-md:h-11 max-md:items-center">{r.app} 首页</a>
-) : <span className="text-[12px] text-ink-3">没有链接，在 App 里找这个名字</span>);
+  <a href={ANTIGRAVITY} target="_blank" rel="noreferrer" aria-label={`${r.app} 首页：${r.name ?? r.title}`} title={`没有到这个会话的链接，在 ${r.app} 的首页里找它`} className="whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:inline-flex max-md:h-11 max-md:items-center">{short ? '去首页' : `${r.app} 首页`}</a>
+) : <span className="text-[12px] text-ink-3" title={short ? '在 App 里找这个名字' : undefined}>没有链接{!short && '，在 App 里找这个名字'}</span>);
