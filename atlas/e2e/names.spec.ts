@@ -131,6 +131,11 @@ for (const [name, path, seen] of PAGES) {
         await expect(page.getByTestId('sessions-table'), `a table at ${width}`).toHaveCount(width < 1400 ? 0 : 1);
         await expect(page.locator('[data-session] [data-cell="app"] a').first()).toBeVisible();
         expect(await spilt(page), `the sessions at ${width}`).toEqual([]);
+        // How much is used stands in the first line of its account, however long the name and the state are.
+        expect(await page.locator('#quota [data-account]').evaluateAll(all => all.flatMap(one => {
+          const name = one.querySelector('[data-cell="name"] span')!.getBoundingClientRect(), week = one.querySelector('[data-cell="week"]')?.getBoundingClientRect();
+          return week && week.top > name.bottom ? [one.getAttribute('data-account')] : [];
+        })), `the figures at ${width}`).toEqual([]);
         // In a list of accounts the number goes with its short name; in the narrow column beside the axis each has its own line.
         const lists = (await usable(page)).filter(list => list.length > 0);
         expect(lists.length, `lists of accounts at ${width}`).toBeGreaterThan(0);
