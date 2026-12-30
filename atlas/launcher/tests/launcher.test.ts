@@ -158,6 +158,19 @@ describe('opening', () => {
     expect(r.world.last).toMatchObject({ id: claude.id, resumed: true, got: [{ number: again.number }] });
   });
 
+  it('case 47: and what model it names, that session has when it is opened next, and shows until then', async () => {
+    const r = new Rig(), claude = await r.opened();
+    await r.do('dispatch', { body: { workspace: 'shared', model: 'sample-6' } });
+    expect(claude.after('--model')).toBe('sample-5-5');
+    expect(await r.session()).toMatchObject({ asked: { model: 'sample-6', effort: 'medium' }, actual: { model: 'sample-5-5', effort: 'medium' } });
+    claude.finish('做了');
+    await r.stop();
+    r.wait(2);
+    await r.do('dispatch');
+    r.wait(1);
+    expect([r.world.last.after('--model'), r.world.last.after('--effort')]).toEqual(['sample-6', 'medium']);
+  });
+
   it('design row 40: starts nothing for an advance, which names no account', async () => {
     const r = new Rig();
     expect((await r.do('advance', { body: { action: 'start', basis: { seq: 7, commit: 'a'.repeat(40) }, agents: { writers: 0, reviewers: 0, verifiers: 0 }, tiers: {} } })).answer).toMatchObject({ state: 'not-done', reason: 'no-account' });

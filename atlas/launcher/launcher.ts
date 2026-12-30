@@ -182,8 +182,11 @@ export class Launcher {
     const command = this.journal.commands.get(digest)!;
     if ('session' in j) {
       if (r.brief !== undefined) this.briefs.set(digest, r.brief);
-      if (!this.roster.sessions.includes(j.session)) {
-        this.roster.sessions.push(j.session);
+      if (c.kind === 'dispatch') {
+        // One that is there already gets what was signed when it is opened next; until then the site shows both.
+        const { model = j.session.model, effort = j.session.effort } = c.body as { model?: string; effort?: string };
+        Object.assign(j.session, { model, effort });
+        if (!this.roster.sessions.includes(j.session)) this.roster.sessions.push(j.session);
         this.roster.save();
       }
       this.tick();
