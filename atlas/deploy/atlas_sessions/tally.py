@@ -7,9 +7,10 @@
 The collector begins one every quarter of an hour at a low priority and does not wait for it (collector.py, Tally). It ends
 with one of the exits there, which say all that the collector is told.
 
-Each report is whole: all requests since `from` in claude-usage's database, by one walk over its index of their times. The
-requests themselves are not kept in memory, only the sums of each session. Which batch and phase a request was in is worked out
-here, from the branch `ledger` of the checkout that this file is in, for the page has only the last events of the ledger.
+Each report is whole: all requests since `from` in claude-usage's database, one after the other by their times. Only those that
+have changed since the last tally are read there, the others in a copy of them (kept.py); the sums are made anew each time, and only
+these are in memory for all of them. Which batch and phase a request was in is worked out here, from the branch `ledger` of the
+checkout that this file is in, for the page has only the last events of the ledger.
 
 What it reads of the database's table of sessions are the two columns a title of Claude Code is in, and of the rows of Antigravity
 alone the one that has theirs. In a row of Claude Code that column is a summary of the conversation, so another query asks for
@@ -47,7 +48,7 @@ from atlas_server import usage
 from atlas_server.bundle import Refused
 from atlas_server.sessions import GROUPS, PROJECTS
 
-from . import collector, sources
+from . import collector, kept, sources
 from .collector import (NO_CONFIG, NO_FORM, NO_ROUTE, NO_TOKEN, NO_USAGE, NO_WAY, OTHER_STATUS, REFUSED, RESTART, SENT,
                         TALLIED, ConfigError, failed, hider, load_config, log_line)
 
@@ -115,9 +116,6 @@ NAMED = re.compile(rf"(?<![A-Za-z])((?ai:{_ANY.replace('koine', 'koine(?!#[0-9])
 RECORD = re.compile(rf"^task: *[\"'`]?({usage.TASK.pattern})", re.M)
 KIND = re.compile(r"^kind: *(?:start|single)\b", re.M)
 
-REQUESTS = """SELECT account, session, model, speed, sidechain, ts, input, output, cw5, cw1, cr FROM messages
-              WHERE ts >= ? AND ts <= ? AND dup = 0 ORDER BY ts"""
-FIRST = "SELECT min(ts) FROM messages WHERE account = ? AND session = ? AND ts <= ? AND dup = 0"
 TITLES = "SELECT account, session, custom_title, agent_name FROM sessions"
 ITS_TITLES = "SELECT account, session, ai_title FROM sessions WHERE account LIKE 'antigravity/%'"
 ANTIGRAVITY = "antigravity/"  # as an account of it begins
@@ -534,9 +532,10 @@ def climbs(db, account, begin, end):
     return [Climb(found(sources._google(group, "seven_day"))) for group in GROUPS]
 
 
-def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, tell=lambda line: None):
+def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, tell=lambda line: None, patience=None):
     """The report (atlas_server/usage.py, `PARTS`) of that version. With `until`, a time in milliseconds, as it was then. `tell`
-    is given a line for whoever runs it by hand, with numbers alone. Raises sqlite3.Error when the database cannot be read."""
+    is given a line for whoever runs it by hand, with numbers alone. `patience`: as kept.Requests has it. Raises sqlite3.Error when
+    the database cannot be read."""
     checkout, asked = Checkout(repo), sources.utc(now())
     fetched = until is None and checkout.fetch()
     ledger_at, events, started = None, None, {}
@@ -555,16 +554,19 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
         n = bisect.bisect_right(times, ts)
         return steps[n - 1] if n else (0, usage.BEFORE)
 
-    end = int(now() * 1000) if until is None else until
+    today = int(now() * 1000)
+    end = today if until is None else until
     begin = begins(end, version)
     names = {os.path.basename(directory): name for name, directory in config.accounts.items()}  # as claude-usage has them
     its_names = {key: name for name, key in config.antigravity.items()} if version > 1 else {}  # `its`: Antigravity's
     work, output_there, written = {}, None, 0
-    with sources.database(config.usage) as db:
-        db.execute("BEGIN")  # one state of it for all that is read
+    # Its requests are kept from two days before those that are needed today, for the versions begin on different days.
+    mask, since = hider(config), begins(today) - 2 * kept.DAY
+    with (sources.database(config.usage) as db,
+          contextlib.closing(kept.Requests(db, config, mask, today, since, begin, end, patience)) as requests):
         rising = max(begin, end - RISING)
-        prices = Prices(db.execute("SELECT model, speed, pi, po, pcr, pcw5, pcw1 FROM prices"), hider(config))
-        its_prices = ItsPrices(prices.mask)
+        prices = Prices(db.execute("SELECT model, speed, pi, po, pcr, pcw5, pcw1 FROM prices"), mask)
+        its_prices = ItsPrices(mask)
         rates = {account: Rate(readings(db, account, rising, end)) for account in names}
         its_rates = {account: climbs(db, account, rising, end) for account in its_names}
         known = {(account, ident): whose(ident, title or name or "", config.listed)
@@ -585,7 +587,9 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
             return its_known[key][0]
 
         claude, its = Sums(names, of_claude, 4), Sums(its_names, of_its, 3)
-        for account, ident, model, speed, side, ts, sent, output, five, hour, read in db.execute(REQUESTS, (begin, end)):
+        first = {}  # request of each session since `begin`
+        for account, ident, model, speed, side, ts, sent, output, five, hour, read in requests:
+            first.setdefault((account, ident), ts)
             side, at = 1 if side else 0, (ts - begin) // sources.HOUR
             if account in names:
                 model, (p_in, p_out, p_read, p_five, p_hour) = prices.of(model, speed)
@@ -621,9 +625,10 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
         # Of every session of a task's own, also those of which nothing was asked since `begin`.
         born = {}
         own = [*known.items(), *((key, of) for key, (of, _) in its_known.items() if of is not None and of.work == "main")]
-        for (account, ident), of in own:
+        for key, of in own:
             if of is not None and of.task is not None:
-                ts, = db.execute(FIRST, (account, ident, end)).fetchone()
+                ts = requests.before(*key)
+                ts = first.get(key) if ts is None else ts
                 if ts is not None:
                     born[of.task] = min(ts, born.get(of.task, ts))
         up_to, = db.execute("SELECT max(ts) FROM messages WHERE ts <= ?", (end,)).fetchone()
@@ -726,7 +731,8 @@ def run(args, repo, put, token, now):
 
     def write(version):
         try:
-            text = json.dumps(report(config, repo, args.until, now, version, log_line), ensure_ascii=False, separators=(",", ":"))
+            text = json.dumps(report(config, repo, args.until, now, version, log_line, None if args.show else kept.LOOK),
+                              ensure_ascii=False, separators=(",", ":"))
         except sqlite3.Error as e:
             raise Failed(NO_USAGE, getattr(e, "sqlite_errorname", type(e).__name__)) from None
         try:
