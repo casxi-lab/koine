@@ -371,7 +371,7 @@ class Patience(KeptCase):
 
     def test_what_is_before_keeps_no_report_back(self):
         """Of the hours before `from` none has to be read or compared, neither the first time, nor after a week, nor when nothing can be
-        kept: then it is asked for each session, as if there were no copy. Those that are read are the last in their turn."""
+        kept: then it is asked for each session, as if there were no copy."""
         mac, read, compared = self.filled(), [], []
         real, compare = T.kept.Requests.read, T.kept.Requests._compare
         with (mock.patch.object(T.kept.Requests, "read", lambda requests, hour: (read.append(hour), real(requests, hour))[1]),
@@ -380,9 +380,7 @@ class Patience(KeptCase):
                 read.clear(), compared.clear()
                 with self.subTest(name):
                     self.assertEqual(self.round(mac, patience), good)
-                    early = [hour for hour in compared if hour < FROM * 1000]
-                    self.assertEqual(len({hour for hour in {*read, *early} if hour < FROM * 1000}), before)
-                    self.assertEqual(compared[len(compared) - len(early):], early)
+                    self.assertEqual(len({hour for hour in (*read, *compared) if hour < FROM * 1000}), before)
 
             good = self.without(mac)
             self.assertTrue(read and min(read) >= FROM * 1000)
@@ -396,10 +394,27 @@ class Patience(KeptCase):
             turn("when there is time for them after a week", T.kept.LOOK, every)
             turn("and then not again", T.kept.LOOK)
 
+    def test_those_before_have_their_turn_too(self):
+        """Also on a disk that is always so slow that there is never time for all hours, not even for all since `from`."""
+        mac, ticks, known = self.filled(days=5), iter(range(10**9)), []
+        self.round(mac)  # after which none of those before is known
+        compare, before = T.kept.Requests._compare, T.kept.Requests.before
+        with (mock.patch.object(T.kept.Requests, "_compare", lambda requests, hour: (next(ticks), compare(requests, hour))[1]),
+              mock.patch.object(T.kept.Requests, "before", lambda requests, *key: (
+                  known.append((mac.now.t, requests._before is not None)), before(requests, *key))[1]),
+              mock.patch.object(T.kept.time, "monotonic", lambda: next(ticks))):
+            for _ in range(30 * 4):  # each quarter of an hour for 30 hours
+                mac.now.t += 900
+                self.round(mac, 200)  # with time for some 40 of 580 hours, beside the last day's
+        told = [said for _, said in sorted(set(known))]
+        self.assertEqual((len(told), told[0]), (30 * 4, False))
+        self.assertTrue(all(told[told.index(True):]))
+        self.assertLess(told.index(True), 6 * 4)
+
     def test_those_first_that_were_not_for_the_longest_time(self):
         """So with time for only some of them each time all have their turn."""
         mac = self.filled(days=2)
-        self.round(mac)
+        self.round(mac, T.kept.LOOK)
         old = [hour for hour, in self.looked(mac, "SELECT hour FROM hours WHERE hour BETWEEN ? AND ? ORDER BY hour",
                                              FROM * 1000, (NOON - DAY) * 1000)]
         self.assertGreater(len(old), 20)

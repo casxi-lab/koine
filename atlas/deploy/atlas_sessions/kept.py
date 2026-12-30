@@ -244,8 +244,8 @@ class Requests:
         def must(hour):
             return hour >= self.begin and (hour > now - DAY or not self._fresh(hour, DAY))
 
-        def turn(hour):
-            return hour < self.begin, known[hour].looked if self._fresh(hour, DAY) else 0
+        def turn(hour):  # so all have theirs, however little time there is each time
+            return known[hour].looked if self._fresh(hour, DAY) else 0
 
         later = []
         for hour in self.hours:

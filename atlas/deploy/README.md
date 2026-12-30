@@ -2209,7 +2209,8 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
 - **What it costs.** Measured on 2026-12-29 on the owner's Mac, while nothing of the database was in the memory yet: with seven days since
   `from`, and with 61, the most there is, in a made-up database of 4.2 million requests, 2.2 million of them in these days. In brackets is
   what has to be read in any case. That is what counts on a slow disk; before there was a copy it was as without one, and with seven days it
-  took more than 2 minutes now and then.
+  took more than 2 minutes now and then. It is as low as in the lines `then` as long as every hour before `from` has its turn once a day, for
+  which a disk is fast enough that reads 1 MiB in a second.
 
   | | seconds | of the processor | read from the disk | memory | the copy |
   | --- | --- | --- | --- | --- | --- |
