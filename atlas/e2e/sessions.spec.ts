@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark'] as const) {
     // What is asked in the app, the longest first, each a way to its place on 待你决定.
     const waiting = page.getByTestId('sessions-waiting');
     await expect(waiting).toContainText('3 个会话在 App 里等你，最久的等了 1 小时');
-    await expect(waiting.getByRole('link')).toHaveText(['repository-90 · 问 1 题', 'krepi · 授权']);
+    await expect(waiting.getByRole('link')).toHaveText(['repository-90 · 问 1 题', 'krepi · 授权', 'krepi · 授权 · Antigravity']);
     await expect(waiting.getByRole('link').last()).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/T02`)}`);
 
     // Three groups; a name with its short one, how much is used, the state in a word.
@@ -134,10 +134,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '等输入 11 分钟', '忙 3 分钟', '忙 8 分钟', '忙 8 分钟', '空闲 3 小时']);
     await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', 'Antigravity 1 · north-2', '账号 2 · north-2', '账号 2 · north-2', 'Antigravity 1 · north-2', '账号 4 · delta']);
     const asked = rows(page).nth(1), own = rows(page).nth(2), kalyx = rows(page).nth(4), reviews = rows(page).nth(5);
-    // Those of Antigravity stand among them, without a way to the app: nothing leads to one of its sessions.
+    // Those of Antigravity stand among them; the way there ends at its front page.
     await expect(own).toHaveAttribute('data-who', 'you');
     await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
-    await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? '没有链接，在 Antigravity 里找' : '没有链接');
+    await expect(own.locator('[data-cell="app"]')).toHaveText('在 Antigravity 里找');
+    await expect(own.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://antigravity.google.com/'); // no id in it
+    if (!isMobile) await expect(cells(page, 'product')).toHaveText(['Antigravity', 'Antigravity']);
     await expect(reviews.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${T}`);
     await expect(page.getByTestId('sessions-notes')).toHaveCount(0);
     await expect(asked.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
@@ -331,7 +333,7 @@ test('what was not read is said', async ({ page }) => {
   await expect(account(page, '账号 1').locator('[data-cell="week"], [data-cell="meter"]')).toHaveCount(0);
 });
 
-test('the sessions of Antigravity: why they are not here, which is not that there are none, and back again', async ({ page }) => {
+test('the sessions of Antigravity: why they are not here, which is not that there are none, and back again', async ({ page }, info) => {
   const report = published(4), tasks = report.tasks!, channel = await open(page, report), notes = page.getByTestId('sessions-notes');
   const theirs = cells(page, 'account').filter({ hasText: 'Antigravity' });
   if (await page.locator('[data-more="rest"]').count()) await page.locator('[data-more="rest"]').click();
@@ -344,6 +346,7 @@ test('the sessions of Antigravity: why they are not here, which is not that ther
     await say({ ...report, tasks: { ...unread, read } });
     await expect(notes).toHaveText(`Antigravity 的会话现在读不到：${why}；上一次读到是 2026-12-25 03:58。`);
     await expect(theirs).toHaveCount(0);
+    await page.screenshot({ path: `${info.project.outputDir}/screens/sessions-antigravity-${read}-${info.project.name}.png`, fullPage: true, animations: 'disabled' });
     await say(report);
     await expect(theirs).toHaveCount(2);
     await expect(notes).toHaveCount(0);

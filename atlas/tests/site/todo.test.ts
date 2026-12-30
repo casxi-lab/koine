@@ -315,3 +315,23 @@ describe('what is behind one', () => {
     expect(mine(read).filter(t => t.ask && t.asked)).toEqual([]);
   });
 });
+
+describe('a session of Antigravity that waits', () => {
+  const T = `${B}/T01`;
+  const waits = (l: BoardLive, ...sessions: SessionReading[]): BoardLive => ({ ...l, topics: { ...l.topics, sessions: {
+    ...topic, sessions, questions: [], antigravity: [],
+    tasks: { read: 'ok', readAt: null, account: 'Antigravity 1', left: 0, sessions: [{ project: 'koine', task: T, role: 'task', status: 'waiting', waitingFor: 'permission', since: '2026-12-24T11:49:00Z' }] },
+  } satisfies SessionsTopic } });
+
+  it('is a thing of its own, and the way there is to the front page of Antigravity, not to another session of the task', () => {
+    const t = one(waits(live(), session('Koine 0.4 A01/T01'), session('Koine 0.4')), T);
+    expect(t).toMatchObject({ need: 'approve', why: '等你批准一个操作', tasks: [T], app: { name: 'Koine 0.4 A01/T01', href: 'https://antigravity.google.com/', product: 'Antigravity' } });
+  });
+
+  it('beside one of Claude Code that waits over the same task is in the same thing, whose way is to that one', () => {
+    const t = one(waits(live(), session('Koine 0.4 A01/T01', asking('permission', '2026-12-24T11:40:00Z'))), T);
+    expect(t.sessions.map(s => s.app)).toEqual([undefined, 'Antigravity']);
+    expect(t.app!.href).toMatch(/^https:\/\/claude\.ai\//);
+    expect(t.app).not.toHaveProperty('product');
+  });
+});

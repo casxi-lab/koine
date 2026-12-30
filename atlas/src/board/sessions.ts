@@ -180,6 +180,9 @@ export interface SessionsView {
   heavy: HeavyReading | null;
 }
 
+/** The front page of Antigravity's Remote Control (antigravity.google/docs/remote-control): the way to a session itself has its id, which stays on the Mac. */
+export const ANTIGRAVITY = 'https://antigravity.google.com/';
+
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
 /**
