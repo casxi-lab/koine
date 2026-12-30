@@ -199,6 +199,7 @@
 | OD-D719 | 2026-12-30 | 1 照 6 个与 3 个、满了不开，只数 Claude 账号里的；2 照旧由会话自己做，负责人也能签；3 账号 3，计划变更合并后就开 | [2026-12-30-a02-t01-plan-change](../../progress/history/koine/2026-12-30-a02-t01-plan-change.md) |
 | OD-D720 | 2026-12-30 | 要用 swarm，类似于 ultracode；会话照旧用单个模型 | [2026-12-30-od-d720-antigravity-swarm](../../progress/history/maintenance/2026-12-30-od-d720-antigravity-swarm.md) |
 | OD-D721 | 2026-12-30 | 两处都改：channel 以 --mcp-config 声明；加固定的系统提示，不含命令里的任何文字，不改变哪些话算负责人说的 | — |
+| OD-D722 | 2026-12-30 | 不特别标：网站只写已经等了几天，不设天数 | — |
 
 ## 发现登记
 
