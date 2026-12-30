@@ -1,0 +1,37 @@
+no	part	result	batch	shots	note
+1	筛选	做成	1	filter-402-light.png;today-1440-light.png	-
+2	筛选	做成	1	custom-1440-light.png;custom-402-light.png	-
+3	筛选	做成	1	today-1440-light.png;d7-402-light.png	“往后移一段回到原来的那种”图上看不出；用例 atlas/e2e/usage.spec.ts
+4	筛选	做成	1	custom-1440-light.png;d7-1440-light.png;today-402-light.png	-
+5	筛选	做成	1	d7-1440-light.png;month-1440-light.png	-
+6	筛选	做成	3	page-1440-light.png;filter-402-light.png;filter-402-dark.png;antigravity-1440-light.png;antigravity-402-light.png	-
+7	筛选	做成	1	page-1440-light.png;filter-402-light.png;agents-1440-light.png	-
+8	筛选	做成	1	custom-1440-light.png;filter-end-402-light.png	-
+9	筛选	做成	1	page-1440-light.png;filter-end-402-light.png;filter-end-402-dark.png	-
+10	筛选	做成	1	phone-chips-402-light.png;filter-402-light.png;filter-end-402-light.png;filter-402-dark.png;phone-chips-402-dark.png	往下拖、点外面、Esc、退回键图上看不出；用例 atlas/e2e/usage.spec.ts
+11	筛选	做成	1	page-1440-light.png;width-768-light.png;width-1024-light.png;width-1280-light.png	-
+12	筛选	不照做	-	-	开工时已定
+13	筛选	做成	1	week-1440-light.png;filter-402-light.png	-
+14	网址	做成	1	-	图上看不出；用例 atlas/e2e/usage.spec.ts、atlas/tests/site/usage-page.test.ts
+15	对比	做成	1	today-1440-light.png;page-1440-light.png	-
+16	对比	做成	1	today-1440-light.png;today-402-light.png	-
+17	对比	做成	1	before-1440-light.png;d7-1440-light.png;month-1440-light.png;nothing-1440-light.png	-
+18	对比	做成	1	today-1440-light.png;today-402-light.png;before-1440-light.png	表里的一栏要点开“看数字”；用例 atlas/e2e/usage.spec.ts
+19	对比	不照做	-	today-1440-light.png	开工时已定；图上可见没有涨跌
+20	随不随筛选	做成	1	today-1440-light.png;custom-1440-light.png;agents-1440-light.png;page-1440-dark.png;page-402-dark.png	-
+21	随不随筛选	做成	1	today-1440-light.png;page-1440-light.png	-
+22	随不随筛选	做成	1	page-1440-light.png;today-1440-light.png;antigravity-1440-light.png	-
+23	随不随筛选	做成	1	page-1440-light.png;today-1440-light.png	-
+24	随不随筛选	做成	1	today-1440-light.png;task-1440-light.png	-
+25	Antigravity	做成	2	only-1440-light.png;only-402-light.png	-
+26	Antigravity	做成	3	page-1440-light.png;task-tokens-1440-light.png;task-tokens-402-light.png	-
+27	Antigravity	做成	3	task-1440-light.png;task-402-light.png;task-sessions-1440-light.png;task-sessions-402-light.png	“别的会话”一行真的数里没有；用例 atlas/e2e/usage.spec.ts
+28	Antigravity	做成	3	page-1440-light.png;agents-1440-light.png;agents-402-light.png	-
+29	Antigravity	做成	3	made-1440-light.png;made-402-light.png	图上的数是编的，真的数里还没有这一种
+30	Antigravity	做成	3	made-1440-light.png;stray-1440-light.png	图上的数是编的
+31	Antigravity	做成	3	week-1440-light.png;week-402-light.png;made-week-1440-light.png	-
+32	Antigravity	做成	3	antigravity-week-1440-light.png;antigravity-week-402-light.png	-
+33	Antigravity	做成	3	made-1440-light.png;page-1440-light.png	只看自己的会话的用例 atlas/tests/shared/tally.test.ts、atlas/tests/site/usage-steps.test.ts
+34	Antigravity	做成	3	page-1440-light.png;page-402-light.png	-
+35	别处	做成	1	missing-1440-light.png;stopped-1440-light.png;older-1440-light.png;nothing-1440-light.png	旧的一份与没有数的图上的数是编的
+36	别处	做成	3	-	表见 a03-t04-differences.tsv
