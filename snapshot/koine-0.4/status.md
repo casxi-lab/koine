@@ -195,7 +195,7 @@
 | OD-D715 | 2026-12-29 | 合计 6 个，每个账号 3 个；少于 3 个在做时主会话提醒负责人；账号 1 不放任务，留给项目会话 | — |
 | OD-D716 | 2026-12-29 | krepi 先，同时最多 2 个；其余位子给 kalyx、kosmo、koine、kyto、krino 轮着开。放开的时机另由负责人逐个准 | — |
 | OD-D717 | 2026-12-29 | 可以：现在就开第 4 批，两条一起修 | — |
-| OD-D718 | 2026-12-29 | 好的，开：加进 D1，现在就开 | — |
+| OD-D718 | 2026-12-29 | 好的，开：加进 D1，现在就开 | [2026-12-29-antigravity-messages-plan-change](../../progress/history/koine/2026-12-29-antigravity-messages-plan-change.md) |
 
 ## 发现登记
 
