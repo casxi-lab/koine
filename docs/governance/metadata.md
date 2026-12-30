@@ -659,7 +659,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 ### 告知与回执
 
-规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；发给 Antigravity 中的会话用 `agy-session send`，印出 `read` 才算送达（[用法](../../atlas/deploy/README.md#sessions-in-antigravity)）：`agentapi send-message` 不管收方在不在都报成功，并原样返回所写的编号，写错了也看不出来（0.3 的 DD-362，由 `koine/0.4/A03/T05` 查清）；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
+规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；发给 Antigravity 中的会话用 `agy-session send`，最后一行印出 `read` 才算送达（[用法](../../atlas/deploy/README.md#sessions-in-antigravity)）；此前写的“`agentapi send-message` 返回的 `recipientId` 与所写的编号逐字相同才算送达”不成立，它不管收方在不在都报成功，并原样返回所写的编号（0.3 的 DD-362，由 `koine/0.4/A03/T05` 查清）；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
 
 ### 共享页面
 
