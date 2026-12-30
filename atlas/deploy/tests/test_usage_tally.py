@@ -35,6 +35,7 @@ from .helpers import TOKEN
 from .test_pusher_processes import DEPLOY, GroupTest, alive, gone_within, wait_for
 from .test_sessions_collector import FIRST, GOOGLE, HEAVY, ONE, OTHER, SECOND, SECOND_GOOGLE, TWO, Machine, quota, usage_file
 from .test_sessions_server import Clock
+from .test_sessions_tasks import SaidApp
 from .test_usage_server import FIELDS, Taken
 
 NOON = 1798200000  # 2026-12-25T12:00:00Z
@@ -1683,6 +1684,7 @@ class Installed(Taken):
             (self.mac.home / name).write_text(f"#!/bin/sh\necho '{says}'\n")
             (self.mac.home / name).chmod(0o755)
         (self.mac.home / "token").write_text(TOKEN)
+        self.addCleanup(SaidApp(self.mac.home / ".gemini" / "antigravity").close)
 
     def start(self, path="", module="atlas_sessions", **more):
         config = self.mac.write(server=f"http://127.0.0.1:{self.s.upload.server_port}", heavy=str(self.mac.home / "heavy.sh"), **more)
@@ -1724,7 +1726,9 @@ class NewImage(Installed):
         program.write_text(f"raise KeyError({MARKS['title']!r})\n")
         p = self.start()
         self.assertTrue(p.stderr.readline().endswith(" started: 2 accounts\n"))
-        self.assertTrue(p.stderr.readline().endswith(" the tally: it broke off\n"))
+        said = [p.stderr.readline().partition(" ")[2] for _ in range(2)]
+        self.assertEqual(sorted(said), ["the sessions of Antigravity: the rule that reads a title cannot be loaded\n",
+                                        "the tally: it broke off\n"])
         self.assertEqual(self.stop(p), ["stopped by SIGTERM"])
 
     def begun_with(self, version):

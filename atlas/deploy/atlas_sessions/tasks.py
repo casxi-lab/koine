@@ -43,7 +43,7 @@ def second(text):
 
 class Tasks:
     """`accounts`: the neutral name of each account of Antigravity -> its key in the config, which has its address. `whose`: the
-    tally's rule, called with an id and a title."""
+    tally's rule, called with an id and a title; without it nothing can be told."""
 
     def __init__(self, accounts, whose, now, clock, app=None):
         self.accounts = {key.partition("/")[2].casefold(): name for name, key in accounts.items()}
@@ -64,6 +64,9 @@ class Tasks:
 
     def look(self, slow=False):
         """Ask what is due."""
+        if self.whose is None:
+            self.why = "the rule that reads a title cannot be loaded"
+            return
         at, stamps = self.clock(), self._stamp()
         if stamps != self._stamps:
             self._stamps, self._changed = stamps, True

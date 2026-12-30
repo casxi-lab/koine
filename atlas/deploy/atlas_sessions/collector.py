@@ -192,8 +192,12 @@ def lock(state):
 
 
 def whose_antigravity(config):
-    """The tally's rule that says by a title whose a session of Antigravity is; what the config's table has is said first."""
-    from .tally import whose_antigravity as rule  # it takes much from here
+    """The tally's rule that says by a title whose a session of Antigravity is; what the config's table has is said first.
+    None when the tally cannot be read: this program goes on without it."""
+    try:
+        from .tally import whose_antigravity as rule  # it takes much from here
+    except Exception:
+        return None
     return lambda ident, title: rule(ident, title, config.listed)[0]
 
 

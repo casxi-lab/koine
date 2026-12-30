@@ -3,9 +3,11 @@ does and since when, which are told of, what is said when the App does not say, 
 Mac. The App is the made-up one of test_agy_session.py. All data is invented."""
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from atlas_antigravity.app import App, AppError
 from atlas_server import sessions as S
@@ -186,10 +188,17 @@ class WhyNot(Case):
 
     def test_never_read(self):
         self.app.status = 500
-        tasks = T.Tasks(ACCOUNTS, None, self.now, self.clock, App(self.app.home))
+        tasks = T.Tasks(ACCOUNTS, lambda ident, title: None, self.now, self.clock, App(self.app.home))
         self.assertEqual(tasks.said["read"], "unreadable")
         tasks.look()
         self.assertEqual((tasks.said["read"], tasks.said["readAt"]), ("unreadable", None))
+
+    def test_a_tally_that_cannot_be_read(self):
+        with mock.patch.dict(sys.modules, {"atlas_sessions.tally": None}):
+            tasks = T.Tasks(ACCOUNTS, C.whose_antigravity(None), self.now, self.clock, App(self.app.home))
+        tasks.look()
+        self.assertEqual((tasks.said["read"], tasks.why),
+                         ("unreadable", "the rule that reads a title cannot be loaded"))
 
     def test_another_account(self):
         self.app.address = "Other@mail.example.net"
