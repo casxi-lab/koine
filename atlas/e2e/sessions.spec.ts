@@ -137,7 +137,7 @@ for (const theme of ['light', 'dark'] as const) {
     // Those of Antigravity stand among them, without a way to the app: nothing leads to one of its sessions.
     await expect(own).toHaveAttribute('data-who', 'you');
     await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
-    await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? '没有链接，在 Antigravity 里找这个编号' : '没有链接');
+    await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? '没有链接，在 Antigravity 里找' : '没有链接');
     await expect(reviews.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${T}`);
     await expect(page.getByTestId('sessions-notes')).toHaveCount(0);
     await expect(asked.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
