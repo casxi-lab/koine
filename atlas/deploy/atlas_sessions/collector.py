@@ -1,6 +1,6 @@
 """Reads which sessions run under the accounts of this Mac, what each waits for, how much of the weekly usage is left,
-Antigravity's too, who holds the heavy-jobs slots and which pull requests a session has opened, and reports it to the
-server (koine/0.4/A03/T00).
+Antigravity's too, who holds the heavy-jobs slots, which pull requests a session has opened and what the sessions of
+Antigravity do (tasks.py), and reports it to the server (koine/0.4/A03/T00).
 
 It must not slow down the sessions it tells of, on a machine that is often short of memory:
 
@@ -45,6 +45,7 @@ from atlas_server import usage
 
 from . import asked, sources
 from .mask import masker, tells
+from .tasks import Tasks
 
 LOOK = 1  # seconds between two looks at the times of the files
 GAP = 4
@@ -63,6 +64,7 @@ MOST = 200  # sessions in a report
 AGAIN = 30  # seconds after which a report that says nothing new is sent all the same
 RETRY = (5, 10, 30, 60)  # seconds after the first, the second, ... failure in a row
 NO_PATH = 300  # seconds after a 404: a server without the path has it only once it is deployed anew
+OLDER = 3600  # seconds for which a server that refused a report is sent the version before it
 UPLOAD = 10  # seconds an upload is given
 
 TALLY_EVERY = 900  # seconds from the beginning of a tally to that of the next
@@ -187,6 +189,12 @@ def lock(state):
         f.close()
         raise ConfigError("another collector runs with this state directory") from None
     return f
+
+
+def whose_antigravity(config):
+    """The tally's rule that says by a title whose a session of Antigravity is; what the config's table has is said first."""
+    from .tally import whose_antigravity as rule  # it takes much from here
+    return lambda ident, title: rule(ident, title, config.listed)[0]
 
 
 def hider(config):
@@ -320,9 +328,11 @@ class Account(Source):
 
 class Collector:
     """`run`, `put`, `token`, `now` (the time of day) and `clock` (which never goes back) are given by the tests. `tally`:
-    begins a Tally; without it, or without a database of the usage, there is none."""
+    begins a Tally; without it, or without a database of the usage, there is none. `app`: the Antigravity App
+    (atlas_antigravity/app.py); without one it is this Mac's."""
 
-    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=clock, log=log_line, tally=None):
+    def __init__(self, config, run=run, put=put, token=read_token, now=time.time, clock=clock, log=log_line, tally=None,
+                 app=None):
         self.config = config
         self.run = run
         self.put = put
@@ -337,6 +347,7 @@ class Collector:
         self.memory = Source(self._read_pressure, HEAVY_EVERY)
         self.heavy = None
         self.antigravity = {}  # by the neutral name, what is said of its two groups of models
+        self.tasks = Tasks(config.antigravity, whose_antigravity(config), now, clock, app) if config.antigravity else None
         self.questions = []
         self._asked = {}  # those of the hook's files, by the file
         self.pressure = None  # the last one read
@@ -351,6 +362,7 @@ class Collector:
         self._sent = None
         self._failures = 0
         self._retry = float("-inf")
+        self._older = float("-inf")  # until when the version before is sent
         self.tally = tally if config.usage else None
         self._tallying = None  # the Tally that runs
         self._tally_at = float("-inf")  # when that one began, else when the next may
@@ -365,6 +377,8 @@ class Collector:
             self._usage_at, self._usage_read = None, False
             for source in (*self.accounts, self.slots, self.memory):
                 source.begun = None
+            if self.tasks:
+                self.tasks.anew()
             self._try_anew()
         for account in self.accounts:
             stamps = sources.stamps(account.directory)
@@ -377,6 +391,7 @@ class Collector:
         if self.clock() >= at:
             self.read(source)
         self.read_questions()
+        self.read_tasks()
         slept = self.clock() - self._looked > ASLEEP  # meanwhile: the next step reads everything anew
         ready = not slept and all(s.begun is not None for s in self._sources())
         self._tally(ready)
@@ -399,6 +414,7 @@ class Collector:
         for source in self._sources():
             self.read(source)
         self.read_questions(keep=True)  # another collector may run, and they are its
+        self.read_tasks()
 
     def _sources(self):
         # heavy.sh says the memory pressure too; without that the kernel is asked.
@@ -494,6 +510,11 @@ class Collector:
             self.config.state, self.accounts, self.mask, self.now(), self._asked, keep)
         self._tell("the questions", why)
 
+    def read_tasks(self):
+        if self.tasks:
+            self.tasks.look(self.slow)
+            self._tell("the sessions of Antigravity", self.tasks.why)
+
     # the tally
 
     def _tally(self, begin):
@@ -545,13 +566,16 @@ class Collector:
         self._tell("the report", f"more than {MOST} sessions, the rest left out" if len(sessions) > MOST else None)
         sessions = sessions[:MOST]
         listed = {s["id"] for s in sessions}
-        report = {"v": 3,
+        report = {"v": 4,
                   "accounts": accounts,
                   "sessions": sessions,
                   "heavy": self.heavy,
                   "questions": [q for q in self.questions if q["session"] in listed],
                   "antigravity": [{"name": name, "short": self.config.shorts.get(name), **said}
-                                  for name, said in self.antigravity.items()]}
+                                  for name, said in self.antigravity.items()],
+                  "tasks": self.tasks and self.tasks.said}
+        if self.clock() < self._older:
+            report = {**{key: value for key, value in report.items() if key != "tasks"}, "v": 3}
         full = len(self.text(report).encode()) > rules.MAX_BODY
         self._tell("the pull requests", "the report has no room for them, all left out" if full else None)
         return {**report, "sessions": [{**s, "pulls": None} for s in sessions]} if full else report
@@ -568,6 +592,15 @@ class Collector:
         try:
             self._held_token = self._held_token or self.token()
             status = self.put(self.config.server + rules.PATH, self._held_token, self.text(report).encode())
+            if status == 400 and report["v"] == 4:
+                # Most likely it is a server that does not know this version yet; it takes the one before at once.
+                self._older = at + OLDER
+                report = self.report()
+                status = self.put(self.config.server + rules.PATH, self._held_token, self.text(report).encode())
+                self._tell("version 4 of the report", "the server answers 400: version 3, without the sessions of "
+                                                      "Antigravity, for an hour")
+            elif status == 200 and report["v"] == 4:
+                self._tell("version 4 of the report", None)
             if status != 200:
                 why = f"the server answers {status}"
             if status == 404:

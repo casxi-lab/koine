@@ -17,6 +17,8 @@ from typing import NamedTuple
 from atlas_antigravity.app import ODD, SERVER, App, AppError, does
 from atlas_server import sessions as rules
 
+from .sources import utc
+
 ALIVE = 5
 GAP = 3
 EVERY = 60
@@ -53,6 +55,7 @@ class Tasks:
         self._changed = True
         self._asked = self._read = float("-inf")  # when the App was asked last, and when for everything
         self._rest = float("-inf")
+        self._heard = None  # the time of day of the last reading
         self.said = {"read": "unreadable", "readAt": None, "account": None, "sessions": [], "left": 0}
 
     def anew(self):
@@ -73,12 +76,12 @@ class Tasks:
             if (self._changed or self.said["read"] != "ok" or account != self.said["account"] or at >= self._read + EVERY):
                 self._changed, self._read = False, at
                 listed = self.app.call("GetAllCascadeTrajectories", {}, SERVER)
-                self.said = self._made(listed, account)
+                self.said, self._heard = self._made(listed, account), utc(self.now())
             self.why = None
         except (AppError, *ODD) as e:
             kind = e.kind if isinstance(e, AppError) and e.kind != "none" else "unreadable"
             self.why = str(e) if isinstance(e, AppError) else "the App's answer has another shape"
-            self.said = {**self.said, "read": kind, "account": None, "sessions": [], "left": 0}
+            self.said = {"read": kind, "readAt": self._heard, "account": None, "sessions": [], "left": 0}
             self._busy, self._changed = {}, True
             if self.clock() - at >= LIMIT:
                 self._rest = at + REST
@@ -103,7 +106,7 @@ class Tasks:
         return self.accounts.get(address.casefold())
 
     def _made(self, listed, account):
-        now, found, busy = rules_time(self.now()), [], {}
+        now, found, busy = utc(self.now()), [], {}
         for ident, one in (listed.get("trajectorySummaries") or {}).items():
             its = one.get("annotations") or {}
             of = self.whose(ident, its["title"]) if its.get("title") and not its.get("archived") else None
@@ -121,7 +124,7 @@ class Tasks:
         found.sort(key=lambda one: one[1], reverse=True)
         found.sort(key=lambda one: one[0])
         sessions = [said for _, _, said in found[:rules.TASKS]]
-        return {"read": "ok", "readAt": now, "account": account, "sessions": sessions,
+        return {"read": "ok", "readAt": None, "account": account, "sessions": sessions,
                 "left": min(len(found) - len(sessions), 9999)}
 
     def _doing(self, ident, one, now):
@@ -131,14 +134,10 @@ class Tasks:
             return Doing("unknown", None, None)
         if said == "busy":
             # When this program sees it begin it knows since when; the App has no time for it.
-            begun = self._busy.get(ident) if ident in self._busy else now if self.said["read"] == "ok" else None
+            seen = self.said["read"] == "ok"
+            begun = self._busy[ident] if ident in self._busy else now if seen else None
             return Doing("busy", None, begun)
         if said == "idle":
             return Doing("idle", None, second(one.get("lastModifiedTime")))
         begun = [second((step["step"].get("metadata") or {}).get("createdAt")) for step in one["waitingSteps"]]
         return Doing("waiting", said, min(begun) if all(begun) else None)
-
-
-def rules_time(at):
-    from .sources import utc
-    return utc(at)

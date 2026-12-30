@@ -359,6 +359,8 @@ def _tasks(tasks, accounts):
     """What the fields of `tasks` say of each other: nothing of a session that was not read passes for one that is."""
     if tasks["read"] != "ok" and (tasks["sessions"] or tasks["left"]):
         _refuse("report.tasks.sessions", "is not empty, and they were not read")
+    if tasks["read"] == "ok" and tasks["readAt"] is not None:
+        _refuse("report.tasks.readAt", "is there, and they are read")
     if tasks["account"] is not None and tasks["account"] not in accounts:
         _refuse("report.tasks.account", "is not among the accounts of Antigravity")
     for n, one in enumerate(tasks["sessions"]):

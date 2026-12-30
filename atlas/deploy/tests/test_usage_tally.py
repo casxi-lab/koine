@@ -1673,7 +1673,7 @@ class Installed(Taken):
         self.mac = Mac(tmp.name, now)
         self.addCleanup(self.mac.close)
         self.deploy = self.mac.repo / "atlas" / "deploy"
-        for package in ("atlas_pusher", "atlas_server", "atlas_sessions"):
+        for package in ("atlas_antigravity", "atlas_pusher", "atlas_server", "atlas_sessions"):
             shutil.copytree(DEPLOY / package, self.deploy / package, ignore=shutil.ignore_patterns("__pycache__"))
         self.mac.export(now - 60, opened(now - 900))
         self.mac.ask(TASK, now - 600)
