@@ -826,4 +826,3 @@ describe('what is taken', () => {
     expect(await c.of(a)).toBe('handed not-done premise');
   });
 });
-
