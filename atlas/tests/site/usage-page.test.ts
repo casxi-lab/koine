@@ -13,13 +13,14 @@ import {
   noWeekText, opposedOf, overDays, overText, plainAddress, PRICED, PRODUCTS, projectsOf, rangeText, readDay, readText, requestsText, rowsOf, sessionLines, shareText, sortedBy, stretchOf, tableNotes, tableText, taskDetail, tilesOf, timesOf, toggled, tokenRows, tokensText, valueText, viewOf, weeksText, weekText, withView,
   type Row, type Standing, type View,
 } from '../../src/board/usage-page.ts';
+import { accountName } from '../../src/board/sessions.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { closing, columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
 import { NOW as BOARD_NOW } from '../fixtures/board/sample.ts';
 import { topic } from '../fixtures/sessions/sample.ts';
 import { H00, h, NOW, reportOf, sample, second, session, stray, t, there, wide } from '../fixtures/usage/sample.ts';
 
-const tally = tallyOf(sample), nameOf = (a: string) => (a === '账号 3' ? '账号 3 · gamma' : a);
+const tally = tallyOf(sample), nameOf = (a: string) => accountName({ name: a, short: a === '账号 3' ? 'gamma' : null });
 const known = (id: string) => id === 'krepi/0.1/F00/T02';
 const view = (search = '', of = tally): View => viewOf(new URLSearchParams(search), of, known);
 /** What the page works out of an address. */
@@ -149,13 +150,13 @@ describe('what is said of all of it', () => {
     expect(page('project=koine').lead).toBe('koine，从 12-21 起一共 $76。都是项目会话。12-22 用得最多，占 61%。');
     expect(page('time=2026-12-28').lead).toBe('今天到 08:03 为止一共 $8.5。都是任务会话。');
     expect(page('time=2026-12-28&project=koine').lead).toBe('koine，今天到 08:03 为止没有用量。');
-    expect(page('unit=output&account=3').lead).toBe('账号 3 · gamma，从 12-21 起一共 108 万输出 token。都是任务会话。');
+    expect(page('unit=output&account=3').lead).toBe('Claude Code 3 · gamma，从 12-21 起一共 108 万输出 token。都是任务会话。');
   });
   it('names each kind of time, what is chosen of several, and which kind of session it is of', () => {
     const begin = (search: string) => page(search).lead.split(/一共|没有用量/)[0];
     expect(['time=today', 'time=week', 'time=d7', 'time=custom&from=2026-12-24T09', 'time=custom&from=2026-12-24T00&to=2026-12-25T24'].map(begin)).toEqual(['今天到 08:03 为止', '本周', '近 7 天', '12-24 09:00 至现在', '12-24 至 12-25 ']);
     expect(['project=krepi,kalyx&account=1,2&time=d7', 'project=krepi,kalyx,kosmo,koine', 'source=main&time=d7', 'source=agents&project=krepi'].map(begin)).toEqual([
-      'krepi、kalyx，账号 1、账号 2，近 7 天', '4 个项目，从 12-21 起', '只算主会话，近 7 天', 'krepi，只算子代理，从 12-21 起',
+      'krepi、kalyx，Claude Code 1、Claude Code 2，近 7 天', '4 个项目，从 12-21 起', '只算主会话，近 7 天', 'krepi，只算子代理，从 12-21 起',
     ]);
   });
   it('says where the time begins before the report, ends before it, or has not come yet', () => {
@@ -180,9 +181,9 @@ describe('what is said of all of it', () => {
     expect(page('source=main').tiles[3]).toMatchObject({ value: '—', note: '只算主会话' });
   });
   it('says of an account without a reading that there is none, and never 0', () => {
-    expect(page('unit=week').lead).toMatch(/^从 12-21 起一共约占一个号一周额度的 35%。.*。不含账号 3 · gamma，它没有折合的数。$/);
-    expect(page('unit=week&account=3').lead).toBe('账号 3 · gamma，从 12-21 起有用量，说不出占周额度多少：账号 3 · gamma 没有折合的数。');
-    expect(page('unit=week').tiles[0]).toMatchObject({ value: '约 35%', note: '一个号用满一周是 100%，不含账号 3 · gamma' });
+    expect(page('unit=week').lead).toMatch(/^从 12-21 起一共约占一个号一周额度的 35%。.*。不含 Claude Code 3 · gamma，它没有折合的数。$/);
+    expect(page('unit=week&account=3').lead).toBe('Claude Code 3 · gamma，从 12-21 起有用量，说不出占周额度多少：Claude Code 3 · gamma 没有折合的数。');
+    expect(page('unit=week').tiles[0]).toMatchObject({ value: '约 35%', note: '一个号用满一周是 100%，不含 Claude Code 3 · gamma' });
     expect(page('unit=week&account=3').tiles.map(x => x.value)).toEqual(['没有读数', '没有读数', '没有', '—']);
     expect([page('unit=week&account=3'), page('time=2026-12-28&project=koine')].map(p => p.tiles[3].note)).toEqual(['没有读数', '没有用量']);
     const { days } = page('unit=week&account=3'), used = days.find(d => d.tasks.length > 0)!;
@@ -194,8 +195,8 @@ describe('what is said of all of it', () => {
   it('has no shares where it cannot say how much one of the two kinds used', () => {
     const task = (account: string) => session({ project: 'kyklo', task: 'kyklo/0.1/F00/T00', account, hours: [[30, 1, 1]] }), lead = (account: string, hour = 40) => session({ project: 'kyklo', account, hours: [[hour, 1, 1]] });
     const said = (...of: Parameters<typeof reportOf>[0]) => { const { lead: text, tiles } = page('unit=week', tallyOf(reportOf(of))); return [text, tiles[1].note, tiles[2].note]; };
-    expect(said(task('账号 3'), lead('账号 1'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。任务会话没有读数。不含账号 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
-    expect(said(task('账号 1'), lead('账号 3'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。项目会话没有读数。不含账号 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
+    expect(said(task('账号 3'), lead('账号 1'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。任务会话没有读数。不含 Claude Code 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
+    expect(said(task('账号 1'), lead('账号 3'))).toEqual(['从 12-21 起一共约占一个号一周额度的 0.1%。项目会话没有读数。不含 Claude Code 3 · gamma，它没有折合的数。', '1 个任务', '1 个项目，开过 1 个会话']);
     // The project's session before its first task is known, the one after it is not.
     expect(said(task('账号 1'), lead('账号 2', 3), lead('账号 3'))[0]).toContain('。项目会话后来的一段没有读数；kyklo 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开。');
     const free = session({ project: 'kyklo', task: 'kyklo/0.1/F00/T00', hours: [[30, 0, 0]] });
@@ -250,11 +251,11 @@ describe('the stretch before', () => {
   it('is not compared in a unit in which nobody can say how much one of the two is', () => {
     expect(two(0, 5)).toBe('上一时段没有折算，不算涨跌');
     expect(two(5, 0)).toBe('这一段没有折算，不算涨跌');
-    expect(compared('time=2026-12-27&unit=week').said).toEqual(['↑ 168%，上一时段约 0.3%，都不含账号 3 · gamma', '上一时段没有读数，不算涨跌', expect.stringMatching(/^↑ 89%，上一时段约 0\.3%$/)]);
+    expect(compared('time=2026-12-27&unit=week').said).toEqual(['↑ 168%，上一时段约 0.3%，都不含 Claude Code 3 · gamma', '上一时段没有读数，不算涨跌', expect.stringMatching(/^↑ 89%，上一时段约 0\.3%$/)]);
     expect(compared('time=2026-12-26&unit=week&account=3').said.slice(0, 2)).toEqual(['上一时段没有记录', '上一时段没有记录']);
     // An account without a reading is named, whichever of the two it was used in.
     const used = (account: string, ...days: number[]) => session({ project: 'koine', account, hours: days.map(d => [h(d, 9), 30, 0]) }), of = (...days: number[]) => compared('time=2026-12-24&unit=week', tallyOf(reportOf([used('账号 1', 23, 24), used('账号 3', ...days)]))).said[0];
-    expect([of(24), of(23), of(22)]).toEqual(['持平，上一时段约 1.0%，都不含账号 3 · gamma', '持平，上一时段约 1.0%，都不含账号 3 · gamma', '持平，上一时段约 1.0%']);
+    expect([of(24), of(23), of(22)]).toEqual(['持平，上一时段约 1.0%，都不含 Claude Code 3 · gamma', '持平，上一时段约 1.0%，都不含 Claude Code 3 · gamma', '持平，上一时段约 1.0%']);
   });
   it('says why it cannot be chosen', () => {
     const why = (range: string) => noBefore(stretchOf(tally, range, NOW).chosen);
@@ -404,7 +405,7 @@ it('says in the foot where each price is from, and of Haiku 5.5 only where it wa
   const foot = (more: Partial<ReportV1> = {}) => Object.fromEntries(footOf(tallyOf({ ...sample, ...more }), nameOf).map(l => [l.word, l.text]));
   expect(foot()['金额']).toBe('照官方 API 价折算，不是实付的钱。Haiku 5.5、Opus 5.6 照官方价目。Sonnet 5 照用量看板的价。别的模型没有价，7 次请求没有折算。各数各自取整，加起来可能差一点。Haiku 5.5 一次输入超过 10 万 token 的另有一档价，没有分开算。');
   expect(foot({ models: [{ model: 'claude-opus-5-6', price: 'official', requests: 1 }] })['金额']).toBe('照官方 API 价折算，不是实付的钱。Opus 5.6 照官方价目。各数各自取整，加起来可能差一点。');
-  expect(foot()['占周额度']).toBe('照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。账号 3 · gamma 没有折合的数，不算在内。');
+  expect(foot()['占周额度']).toBe('照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。Claude Code 3 · gamma 没有折合的数，不算在内。');
   expect(foot()['时间']).toBe('从 12-21 00:00 起，读到 12-28 08:03，12-28 08:05 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。');
   expect([foot().Antigravity, foot({ antigravity: null }).Antigravity]).toEqual(['它的用量不在这里：同一段时间有 125 万输出 token，分不出是哪个项目的。', '它的用量不在这里，这段时间也没有读到。']);
 });
@@ -437,7 +438,7 @@ it('says in the foot what each product has that belongs to nobody, and what a pe
   expect(left(3, 2)).toBe(`Claude Code 有 3 个会话没有对上任务或项目，一共 $12；Antigravity 有 2 个会话没有对上任务或项目，一共 $3.0。${none}${listed}`);
   expect(left(3, 0)).toBe(`Claude Code 有 3 个会话没有对上任务或项目，一共 $12；Antigravity 的会话都对上了。${none}${listed}`);
   expect([left(0, 2), left(0, 0)]).toEqual([`Claude Code 的会话都对上了；Antigravity 有 2 个会话没有对上任务或项目，一共 $3.0。${none}${listed}`, `会话都对上了任务或项目。${listed}`]);
-  const claude = '照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。账号 3 · gamma 没有折合的数，不算在内。', its = 'Antigravity 给每个账号的 Gemini 模型、Claude 与 GPT 模型各一份一周的额度，照同样的办法换算，每 1% 折合：', end = '近 14 天升了不到 5 个百分点的，说不准。两家的、两组的都不相加。';
+  const claude = '照每个账号近 14 天每用掉 1% 折合多少金额换算（$30 至 $60），是约数；100% 是一个号一周的全部额度。Claude Code 3 · gamma 没有折合的数，不算在内。', its = 'Antigravity 给每个账号的 Gemini 模型、Claude 与 GPT 模型各一份一周的额度，照同样的办法换算，每 1% 折合：', end = '近 14 天升了不到 5 个百分点的，说不准。两家的、两组的都不相加。';
   expect(foot(wide, '占周额度')).toBe(`${claude}${its}Gemini 一组 $12（Antigravity 2 说不准），Claude 与 GPT 一组 $5.0（Antigravity 1 说不准）。${end}`);
   expect(foot(second, '占周额度')).toBe(`${claude}${its}Gemini 一组 $12，Claude 与 GPT 一组说不准。${end}`);
   // Of both together it is said above the figures too, where that is more than a hundredth.
@@ -449,7 +450,7 @@ it('is, of a report without a session of Antigravity, the page that it was, and 
   for (const search of ['', 'time=d7&unit=week', 'project=krepi&source=main', 'product=claude&account=a1,1', 'source=agents&unit=output']) {
     const [was, ...same] = [sample, none, { ...second, antigravity: null }].map(report => { const of = tallyOf(report), { lead, tiles, entries, v, aside } = page(search, of), rows = rowsOf(of, entries, v, facts); return { lead, tiles, aside, v, rows, notes: [...tableNotes(of, rows, v), ...notesOf({ read: 'ok', at: NOW }, of, NOW)], foot: footOf(of, nameOf).filter(l => l.word !== 'Antigravity') }; });
     expect(same).toEqual([was, was]);
-    expect([was.aside, JSON.stringify(was)]).toEqual([[], expect.not.stringMatching(/Antigravity|Claude Code|产品|审查/)]);
+    expect([was.aside, JSON.stringify(was)]).toEqual([[], expect.not.stringMatching(/Antigravity|Claude Code(?! \d)|产品|审查/)]);
   }
 });
 
@@ -481,7 +482,7 @@ describe('the two products', () => {
   });
   it('says whose week it is, how much of each cell is reviews, and that those are no agents', () => {
     expect(read('').notes).toEqual([
-      'Claude Code 约占一个号一周额度的 35%，不含账号 3 · gamma', '10 个任务，占 72%（分不开的一段不算）；其中 $22 是 Antigravity 审查与别的会话',
+      'Claude Code 约占一个号一周额度的 35%，不含 Claude Code 3 · gamma', '10 个任务，占 72%（分不开的一段不算）；其中 $22 是 Antigravity 审查与别的会话',
       '6 个项目，开过 6 个会话，占 28%（分不开的一段不算）；其中 $2.0 是只认得出项目的 Antigravity 审查', `任务会话里 78%，项目会话里 73%；${REVIEWS}`,
     ]);
     expect(read('unit=output').notes[1]).toContain('；其中 44 万是 Antigravity 审查与别的会话');
@@ -499,8 +500,8 @@ describe('the two products', () => {
     expect(read('unit=week&time=2026-12-25').beside).toBe('Antigravity 另算，不与上面的相加：Gemini 一组约 0.8%，Claude 与 GPT 一组没有用量。');
     expect([read('unit=week&project=koine').beside, read('unit=week&account=1').beside, read('unit=week&time=2026-12-10').beside]).toEqual([undefined, undefined, undefined]);
     // Of accounts of both the weeks are Claude Code's, which is said; those of Claude Code alone say it themselves.
-    expect(read('unit=week&account=1,a1')).toMatchObject({ lead: expect.stringMatching(/^账号 1、Antigravity 1，只算 Claude Code，/), beside: 'Antigravity 另算，不与上面的相加：Gemini 一组约 3.3%，Claude 与 GPT 一组说不准。', values: read('unit=week&account=1').values });
-    expect(read('unit=week&account=1').lead).toMatch(/^账号 1，从 12-21 起/);
+    expect(read('unit=week&account=1,a1')).toMatchObject({ lead: expect.stringMatching(/^Claude Code 1、Antigravity 1，只算 Claude Code，/), beside: 'Antigravity 另算，不与上面的相加：Gemini 一组约 3.3%，Claude 与 GPT 一组说不准。', values: read('unit=week&account=1').values });
+    expect(read('unit=week&account=1').lead).toMatch(/^Claude Code 1，从 12-21 起/);
     expect(read('unit=week&project=krino')).toMatchObject({ lead: 'krino，只算 Claude Code，从 12-21 起没有用量。', beside: 'Antigravity 另算，不与上面的相加：Gemini 一组约 1.3%，Claude 与 GPT 一组约 1.0%（不含 Antigravity 1）。' });
     expect(read('unit=week&product=antigravity&source=main', tallyOf({ ...wide, antigravity: { ...wide.antigravity!, accounts: wide.antigravity!.accounts.map(a => ({ ...a, perPercent: [null, null] })) } })).values).toEqual(['说不准', '说不准', '没有', '—']);
   });
@@ -544,7 +545,7 @@ describe('the two products', () => {
     expect(lines('week', forView(both, { product: 'antigravity', accounts: [] })).map(l => l.slice(2, 4))).toEqual([['约 1.2%（不含 Antigravity 2）', undefined], ['约 0.1%', undefined]]);
     // Without a reading of any account there is no figure to leave one out of.
     expect(lines('week', tallyOf({ ...wide, antigravity: { ...wide.antigravity!, accounts: wide.antigravity!.accounts.map(a => ({ ...a, perPercent: [null, null] })) } })).map(l => l[2])).toEqual(['Gemini 一组说不准', 'Gemini 一组说不准']);
-    expect(sessionLines(both, d, 'cost', nameOf).map(s => [s.account, s.value, s.note])).toEqual([['账号 1', '$330', ''], ['账号 2', '$102', '证明']]);
+    expect(sessionLines(both, d, 'cost', nameOf).map(s => [s.account, s.value, s.note])).toEqual([['Claude Code 1', '$330', ''], ['Claude Code 2', '$102', '证明']]);
     expect(detailTiles(both, d, nameOf).map(x => [x.value, x.note])).toEqual([['$450', ''], ['约 13%', '只算 Claude Code；Gemini 一组约 1.3%（不含 Antigravity 2）'], ['530 万', ''], ['1,858', 'Claude Code 的，主会话 100；Antigravity 另有 90 次']]);
     expect([detailText(both, T02, d), bareText(d)]).toEqual(['自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 78%（Antigravity 审查算主会话）。', undefined]);
     // Without them, and with something else than a review alone, which may have agents.
@@ -556,7 +557,7 @@ describe('the two products', () => {
   });
   it('counts a session of Antigravity that did the task as one of its own', () => {
     const d = taskDetail(both, 'krepi/0.1/F00/T03')!, alone = taskDetail(both, H00)!;
-    expect([sessionLines(both, d, 'cost', nameOf).map(s => [s.name, s.account, s.value]), besideLines(both, d, 'cost', nameOf, '')]).toEqual([[['第 1 个', '账号 2', '$19'], ['第 2 个', 'Antigravity 1', '$5.0']], []]);
+    expect([sessionLines(both, d, 'cost', nameOf).map(s => [s.name, s.account, s.value]), besideLines(both, d, 'cost', nameOf, '')]).toEqual([[['第 1 个', 'Claude Code 2', '$19'], ['第 2 个', 'Antigravity 1', '$5.0']], []]);
     expect([detailText(both, H00, alone), bareText(alone)]).toEqual(['12-27 09:12 至 12-27 10:54，活动 1.7 小时。子代理用掉 33%。', undefined]);
     expect(sessionLines(forView(both, { product: 'antigravity', accounts: [] }), alone, 'week', nameOf)[0].value).toBe('约 1.3%，Claude 与 GPT 一组说不准');
   });
@@ -605,7 +606,7 @@ it('has the kinds of token of a task with what each cost, and says which session
   const of = tallyOf(reportOf([kinds])), detail = taskDetail(of, 'kosmo/0.1/F00/T00')!;
   expect(tokenRows(detail.by[0]).map(r => [r.word, r.tokens, r.cost, r.share])).toEqual([['输出', '2,000', '$4.0', '20%'], ['缓存写入', '3.0 万', '$15', '76%'], ['缓存读取', '40 万', '$0.8', '4%'], ['输入', '15', '不到 $0.1', '不到 1%']]);
   expect(tokensText(detail.by[0])).toBe('数量最多的是缓存读取，最花钱的是缓存写入。');
-  expect(sessionLines(of, detail, 'cost', nameOf)).toMatchObject([{ name: '第 1 个', note: '证明；标题认不出，照对照表认的', account: '账号 1' }]);
+  expect(sessionLines(of, detail, 'cost', nameOf)).toMatchObject([{ name: '第 1 个', note: '证明；标题认不出，照对照表认的', account: 'Claude Code 1' }]);
 });
 
 it('says of a task without a session that none was found, or that it was closed before all this', () => {
@@ -616,12 +617,12 @@ it('says of a task without a session that none was found, or that it was closed 
 });
 
 it('takes the short names of the accounts from the topic of the sessions, where there is one', () => {
-  expect(namesOf(columnsLive({ topics: { sessions: topic } }))('账号 1')).toMatch(/^账号 1/);
+  expect(namesOf(columnsLive({ topics: { sessions: topic } }))('账号 1')).toBe('Claude Code 1');
   const named = { ...topic, accounts: topic.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'north-2' } : a)) };
-  expect(namesOf(columnsLive({ topics: { sessions: named } }))('账号 2')).toBe('账号 2 · north-2');
+  expect(namesOf(columnsLive({ topics: { sessions: named } }))('账号 2')).toBe('Claude Code 2 · north-2');
   const its = { ...named, antigravity: [{ name: 'Antigravity 1', short: 'west-1' }] };
-  expect(['Antigravity 1', 'Antigravity 2', '账号 2'].map(namesOf(columnsLive({ topics: { sessions: its } })))).toEqual(['Antigravity 1 · west-1', 'Antigravity 2', '账号 2 · north-2']);
-  expect([namesOf(columnsLive({ topics: {} }))('账号 2'), namesOf(columnsLive({ topics: { sessions: { state: 'unknown' } } }))('账号 2')]).toEqual(['账号 2', '账号 2']);
+  expect(['Antigravity 1', 'Antigravity 2', '账号 2'].map(namesOf(columnsLive({ topics: { sessions: its } })))).toEqual(['Antigravity 1 · west-1', 'Antigravity 2', 'Claude Code 2 · north-2']);
+  expect([namesOf(columnsLive({ topics: {} }))('账号 2'), namesOf(columnsLive({ topics: { sessions: { state: 'unknown' } } }))('账号 2')]).toEqual(['Claude Code 2', 'Claude Code 2']);
 });
 
 /** How near two of the labels come to each other. */

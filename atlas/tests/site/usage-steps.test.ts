@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { cellsIn, courseOf, isTask, lanesOf, pick, pickBefore, tallyOf, totalsOf, type ReportV2, type Tally, type UsageReport, type UsageSession } from '../../shared/usage/tally.ts';
 import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepOf, wholeProject, wholeText } from '../../src/board/usage-leads.ts';
 import { forView, headText, projectsOf, rowsOf, stretchOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
+import { accountName } from '../../src/board/sessions.ts';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, takenTile, wholeOf } from '../../src/board/usage-steps.ts';
 import { h, many, MORE, NOW, reportOf, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
 
-const K = 'krepi/0.1/F00', C = 'kalyx/0.2/F03', nameOf = (a: string) => (a === '账号 3' ? '账号 3 · gamma' : a);
+const K = 'krepi/0.1/F00', C = 'kalyx/0.2/F03', nameOf = (a: string) => accountName({ name: a, short: a === '账号 3' ? 'gamma' : null });
 const tally = tallyOf(sample), lots = tallyOf(many);
 const view = (search = '', of = tally): View => viewOf(new URLSearchParams(search), of, () => true);
 /** kalyx's F03/T01 is in progress, all else of kalyx is done, F04/T01 since 12-27. */
@@ -85,7 +86,7 @@ describe('the stages of all the tasks together', () => {
     // The two sides together are the whole, stage by stage.
     const sums = ['', 'source=main', 'source=agents'].map(search => new Map(stages(search)!.lines.map(l => [l.key, l.amount.total])));
     for (const [key, all] of sums[0]) expect((sums[1].get(key) ?? 0) + (sums[2].get(key) ?? 0), key).toBeCloseTo(all, 6);
-    expect(stages('unit=week&project=kalyx')!.text).toBe('约数；斜线的一段分不清是哪个阶段，不含账号 3 · gamma。');
+    expect(stages('unit=week&project=kalyx')!.text).toBe('约数；斜线的一段分不清是哪个阶段，不含 Claude Code 3 · gamma。');
   });
   it('says why there are none, and why not of a part of the time', () => {
     expect(stages('project=kosmo')).toEqual({ lines: [], text: '这 1 个任务都没有批次数据，说不出花在哪个阶段。' });
@@ -271,7 +272,7 @@ describe("the projects' own sessions along the time", () => {
     expect(page('project=krepi&time=2026-12-25')).toMatchObject({ lanes: [], text: 'krepi，12-25 没有项目会话的用量。' });
     const blind = tallyOf(reportOf([session({ project: 'koine', account: '账号 3', hours: [[h(27, 9), 1, 1]] }), session({ project: 'koine', hours: [[h(27, 9), 1, 1]] })]));
     expect(page('unit=week&account=3', blind).text).toBe('有用量，但没有读数。');
-    expect(page('unit=week', blind).text).toBe('子代理用掉 50%，不含账号 3 · gamma。');
+    expect(page('unit=week', blind).text).toBe('子代理用掉 50%，不含 Claude Code 3 · gamma。');
     const mute = tallyOf(reportOf([{ ...session({ project: 'koine', hours: [[h(27, 9), 1, 1]] }), hours: [[h(27, 9), 10_000, 10_000, 0, 0]] }]));
     expect(page('unit=output', mute).text).toBe('有用量，但没有输出。');
   });
@@ -279,7 +280,7 @@ describe("the projects' own sessions along the time", () => {
     const { v, text, lanes, entries, cells, course } = page('source=main&project=krepi,koine');
     expect([text.includes('子代理'), lanes.map(l => laneText(tally, entries, l, cells, 'hour', v.source)), readLanes(tally, cells[1], 1, lanes, course, v).lines.map(l => l.key)]).toEqual([false, ['', '还没有任务'], ['all', 'before', 'krepi', 'koine']]);
     const blind = tallyOf(reportOf([session({ project: 'koine', account: '账号 3', hours: [[h(27, 9), 1, 1]] }), session({ project: 'koine', hours: [[h(27, 9), 1, 1]] })]));
-    expect(page('unit=week&source=agents', blind).text).toBe('这些数不含账号 3 · gamma。');
+    expect(page('unit=week&source=agents', blind).text).toBe('这些数不含 Claude Code 3 · gamma。');
   });
   it('says of a stretch that has nothing yet, or never had, that there is no figure', () => {
     expect([page('time=2026-12-10').text, page('time=2026-12-29&project=krepi').text]).toEqual(['12-10 没有数，数从 12-21 起。', '12-29 的数还没有到，数到 12-28 08:03。']);
@@ -291,7 +292,7 @@ describe("the projects' own sessions along the time", () => {
     // Of an account without a reading, and of a stretch before of which the report has a part.
     const blind = tallyOf(reportOf([session({ project: 'koine', account: '账号 3', hours: [[h(21, 9), 1, 1]] }), session({ project: 'koine', hours: [[h(21, 9), 30, 0]] })]));
     expect([before('time=2026-12-22&unit=week', blind), before('time=2026-12-22&unit=week&account=3', blind), before('time=custom&from=2026-12-22T00&to=2026-12-23T24', blind)]).toEqual([
-      '上一时段（12-21 周一）用了约 1.0%，不含账号 3 · gamma。', '上一时段（12-21 周一）没有读数。', '上一时段（12-20 至 12-21，数从 12-21 起）用了 $32。',
+      '上一时段（12-21 周一）用了约 1.0%，不含 Claude Code 3 · gamma。', '上一时段（12-21 周一）没有读数。', '上一时段（12-20 至 12-21，数从 12-21 起）用了 $32。',
     ]);
   });
   it('says of a project what of it is only known to be of that project, and holds where that is all there is', () => {

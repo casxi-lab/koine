@@ -1,8 +1,9 @@
-// Where the long short names of the accounts break (src/components/Names.tsx; koine/0.4/A01/T03): on 会话与用量, the board and
-// the overview, on a phone 375 px wide and on a desktop 1240, 1400 and 1440 px wide, six accounts with short names of 18
-// characters, the longest that are in use, all invented. A short name stands in one line where the block it is in is wide
-// enough for it, and else breaks after its hyphen and nowhere else; what stands before it, 账号 3 ·, never breaks; and no
-// page scrolls sideways. On 会话与用量 what stands in the columns beside them keeps to its own, and in the lists of the accounts
+// Where the long short names of the accounts break (src/components/Names.tsx; koine/0.4/A01/T03): on 会话与用量, the board,
+// the overview, 待你决定, the page of a task and 用量统计, on a phone 360, 375 and 390 px wide and on a desktop 1240, 1400 and
+// 1440 px wide, six accounts with short names of 18 characters, the longest that are in use, all invented. A short name
+// stands in one line where the block it is in is wide enough for it, and else breaks after its hyphen and nowhere else; what
+// stands before it, Claude Code 3 ·, never breaks; and no page scrolls sideways, nor says 账号 3, which is an account's name in
+// the report, to who reads it or hears it (DD-611). On 会话与用量 what stands in the columns beside them keeps to its own, and in the lists of the accounts
 // that can be used a number and its short name stay together. How a sentence is cut into names is tested in
 // tests/site/sessions.test.ts.
 // Screenshots: <output folder>/screens/names-<page>-<width>.png.
@@ -10,6 +11,7 @@
 import type { Page } from '@playwright/test';
 import type { SessionsTopic } from '../src/board/sessions.ts';
 import { published } from '../tests/fixtures/sessions/sample.ts';
+import { NOW as USED, wide } from '../tests/fixtures/usage/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
@@ -17,11 +19,11 @@ import { expect, quiet, test } from './quiet.ts';
 const CLAUDE = ['alphabet-exampleco', 'northwind-examples', 'gammaray-testhouse', 'deltawing-fakemail'], ANTIGRAVITY = ['someoneelse-sample', 'antimatter-example'], SHORT = [...CLAUDE, ...ANTIGRAVITY];
 const NOW = Date.parse('2026-12-25T12:00:00Z'); // when the report was sent
 
-/** The report, in which one account of Claude's cannot be read, each account with a long short name. */
-const report = published(2);
-const sessions: SessionsTopic = {
-  ...report, accounts: report.accounts.map((a, i) => ({ ...a, short: CLAUDE[i] })), antigravity: report.antigravity!.map((a, i) => ({ ...a, short: ANTIGRAVITY[i] })),
-};
+/** The report as it was sent at `now`, in which one account of Claude's cannot be read, each account with a long short name. */
+function sessionsAt(now: number): SessionsTopic {
+  const report = published(2, now);
+  return { ...report, accounts: report.accounts.map((a, i) => ({ ...a, short: CLAUDE[i] })), antigravity: report.antigravity!.map((a, i) => ({ ...a, short: ANTIGRAVITY[i] })) };
+}
 const ev = (task: string, type: string, payload: Record<string, unknown>): EventDraft => ({ type, project: 'kalyx', subject: `kalyx/0.2/F03/${task}`, payload, at: new Date(NOW - 60_000).toISOString() });
 const confirm = (task: string, claim: string, values: Record<string, unknown> = {}) =>
   ev(task, 'claim.confirm', { claim, record: `progress/history/kalyx/2026-12-24-${claim}.md`, values, commit: 'c'.repeat(40) });
@@ -30,7 +32,7 @@ const events = chain([
   confirm('T01', 'start'), ev('T01', 'batch.open', { batch: 2, criteria: [] }), ev('T01', 'batch.phase', { batch: 2, phase: 'review', round: 1 }),
 ]);
 
-/** Each short name and each 账号 3 · that is drawn on the page, by its lines, and by how much the block it is in is wider than it, with the mark after it. */
+/** Each short name and each Claude Code 3 · that is drawn on the page, by its lines, and by how much the block it is in is wider than it, with the mark after it. */
 interface Drawn { text: string; lines: string[]; room: number }
 const drawn = (page: Page) => page.evaluate(`(() => {
   const names = ${JSON.stringify(SHORT)}, range = document.createRange(), found = [];
@@ -44,7 +46,7 @@ const drawn = (page: Page) => page.evaluate(`(() => {
   const walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode, text = node.data, lines = [];
-    if (!names.some(n => text.includes(n)) && !/^(?:(?:账号|Antigravity) \\d+(?: ·)?|\\d+ ·)$/.test(text)) continue;
+    if (!names.some(n => text.includes(n)) && !/^(?:(?:Claude Code|Antigravity) \\d+(?: ·)?|\\d+ ·)$/.test(text)) continue;
     let top;
     for (const [c, box] of boxes(node)) {
       if (top === undefined || Math.abs(box.top - top) > 3) lines.push('');
@@ -61,6 +63,11 @@ const drawn = (page: Page) => page.evaluate(`(() => {
   }
   return found;
 })()`) as Promise<Drawn[]>;
+
+/** What the page writes, or says to who hears it, of an account by its name in the report. */
+const raw = (page: Page) => page.evaluate(`[...document.querySelectorAll('body *')].flatMap(e => [
+  ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data), ...['aria-label', 'aria-valuetext', 'aria-description', 'title'].map(a => e.getAttribute(a) ?? ''),
+]).filter(text => /账号 ?\\d/.test(text))`) as Promise<string[]>;
 
 /** The cells of the sessions that something in them leaves, and those of a project, a status or a button that take more than a line. */
 const spilt = (page: Page) => page.evaluate(`[...document.querySelectorAll('[data-session] [data-cell]')].flatMap(cell => {
@@ -87,16 +94,23 @@ const PAGES: [name: string, path: string, seen: string[]][] = [
   ['sessions', '/sessions', SHORT],
   ['board', '/board', CLAUDE.slice(0, 2)],
   ['overview', '/', CLAUDE.slice(0, 3)],
+  ['todo', `/decisions#${encodeURIComponent('krepi/0.1/F00/T02')}`, CLAUDE.slice(0, 1)],
+  ['task', '/e/kalyx/0.2/F03/T01', CLAUDE.slice(1, 2)],
+  ['usage', '/usage?by=account', [...CLAUDE.slice(0, 3), ...ANTIGRAVITY]],
 ];
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 for (const [name, path, seen] of PAGES) {
   test(`${name}: a long short name breaks only where it does not fit, and there after its hyphen`, async ({ page, isMobile }) => {
-    await page.clock.setFixedTime(NOW);
-    for (const width of isMobile ? [375] : [1240, 1400, 1440]) {
+    // 用量统计 has a report of its own, of another day.
+    const now = name === 'usage' ? USED : NOW, sessions = sessionsAt(now);
+    await page.clock.setFixedTime(now);
+    await page.route(url => url.pathname.endsWith('/api/usage'), route => route.fulfill({ json: wide }));
+    for (const width of isMobile ? [360, 375, 390] : [1240, 1400, 1440]) {
       await page.setViewportSize({ width, height: isMobile ? 812 : 900 });
-      await openWith(page, path, { events, topics: { sessions } });
+      // The same address with a hash again would be the same page.
+      await openWith(page, path.replace('#', `?width=${width}#`), { events, topics: { sessions } });
       await quiet(page);
       // On a phone what does not wait for the owner is behind a button.
       if (isMobile && name === 'overview') await page.getByTestId('now').locator('[data-cell="others"]').tap();
@@ -123,6 +137,7 @@ for (const [name, path, seen] of PAGES) {
         expect(lists.flat().filter(n => n.lower && n.room > 0), `parted at ${width}`).toEqual([]);
         if (width >= 1400) for (const list of lists) expect(new Set(list.map(n => n.top)).size, `${list.map(n => n.text).join(' ')} at ${width}`).toBe(list.length);
       }
+      expect(await raw(page), `the names of the report at ${width}`).toEqual([]);
       const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
       expect(overflow, `sideways at ${width}`).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `${test.info().project.outputDir}/screens/names-${name}-${width}.png`, fullPage: true, animations: 'disabled' });
