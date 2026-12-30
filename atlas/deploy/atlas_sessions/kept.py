@@ -12,7 +12,9 @@ a row that is there is ever changed by claude-usage, which adds rows and leaves 
 
 Of the last day every hour is compared each time. The others are too, those first that were not for the longest time, but for no
 longer than LOOK when nobody waits for the answer: a disk that is so slow has the rest wait for the next tally. None is used that was
-not compared within a DAY, however long it takes; what was done until then is kept when the tally is stopped.
+not compared within a DAY. Those that the report is made of are compared or read then, however long it takes, and what was done is
+kept when the tally is stopped. Of those before them only is wanted when a session began, and as long as the copy cannot say it the
+database is asked for each session, as if there were no copy.
 
 The copy is a database of its own in the collector's state directory, `tally.db`, for its owner alone. An account stands there as a
 digest, for its name is that of a directory or an address. What the mask (mask.py) would change is not kept, nor is any title: these
@@ -21,6 +23,7 @@ written, all is read in claude-usage's database as if there had never been one.
 """
 
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -44,6 +47,7 @@ ROWS = """SELECT account, session, model, speed, sidechain, ts, input, output, c
           WHERE ts >= ? AND ts < ? ORDER BY ts, account, msg_id"""  # as the index has them, so that each time gives the same order
 TS, ID, DUP = 5, 11, 12  # in a row of that; those before ID are what a request is to the tally
 INDEX = "SELECT ts, account, msg_id FROM messages WHERE ts >= ? AND ts < ? ORDER BY ts, account, msg_id"
+FIRST = "SELECT min(ts) FROM messages WHERE account = ? AND session = ? AND ts <= ? AND dup = 0"
 IS_DUP = "SELECT dup FROM messages WHERE account = ? AND msg_id = ?"
 # Each account that has a row, by one look into the table for each, for to go through all rows takes long.
 ACCOUNTS = """WITH RECURSIVE one (account) AS (SELECT min(account) FROM messages UNION ALL
@@ -120,15 +124,18 @@ class Copy:
         return self.db.execute("PRAGMA schema_version").fetchone() == (0,)
 
     @contextlib.contextmanager
-    def _guard(self):
-        """What goes wrong with it is no failure of the tally: it does without."""
+    def _guard(self, reading=False):
+        """What goes wrong with it is no failure of the tally: it does without. What cannot be read once is not asked for again, for
+        each time may take as long as WAIT."""
         try:
             yield
-        except sqlite3.Error as e:
+        except (sqlite3.Error, UnicodeDecodeError) as e:  # the latter when SQLite's message has a piece of a damaged table's name
             self.open = False
             if getattr(e, "sqlite_errorcode", sqlite3.SQLITE_CORRUPT) & 0xff not in PASSING:  # none: a text that is not one
                 self._throw_away()
-            elif self.db is not None:
+                return
+            self.ok = self.ok and not reading
+            if self.db is not None:
                 with contextlib.suppress(sqlite3.Error):
                     self.db.rollback()
 
@@ -149,7 +156,7 @@ class Copy:
         """All that it has, by the hour."""
         found = {}
         if self.ok:
-            with self._guard():
+            with self._guard(reading=True):
                 for hour, read, looked, whole, stamp in self.db.execute("SELECT hour, read, looked, whole, stamp FROM hours"):
                     if type(read) is type(looked) is int:  # else it is damaged
                         found[hour] = Hour(read, looked, bool(whole), stamp)
@@ -158,7 +165,7 @@ class Copy:
     def piece(self, table, hour):
         """What `put` was given for that hour; None when there is nothing that can be used."""
         if self.ok:
-            with self._guard():
+            with self._guard(reading=True):
                 row = self.db.execute(f"SELECT piece FROM {table} WHERE hour = ?", (hour,)).fetchone()
                 with contextlib.suppress(*DAMAGED):
                     return row and json.loads(zlib.decompress(row[0]))
@@ -201,8 +208,8 @@ class Copy:
 
 
 class Requests:
-    """The requests up to `end` in `db`, a connection to claude-usage's database, of which one state is read from now on: all of them
-    from `begin` on, and of those before it when each session's first one was. `config`: the collector's, which says where
+    """The requests from `begin` to `end` in `db`, a connection to claude-usage's database, of which one state is read from now on, and
+    when a session had its first one before that. `config`: the collector's, which says where
     that database and the copy are. `mask`: hides in a text what the copy must not have. `at`: the time now, and `since`: from when
     on a tally of now needs the requests; all in milliseconds. `patience`: for how many seconds hours are compared that need
     not be; None: all of them are."""
@@ -235,20 +242,19 @@ class Requests:
         known, now = self.known, self.at
 
         def must(hour):
-            of = known.get(hour)
-            return (of is None or not of.whole and hour >= self.since or hour > now - DAY
-                    or not now - DAY < of.looked <= now)
+            return hour >= self.begin and (hour > now - DAY or not self._fresh(hour, DAY))
+
+        def turn(hour):
+            return hour < self.begin, known[hour].looked if self._fresh(hour, DAY) else 0
 
         later = []
         for hour in self.hours:
             if must(hour):
                 self._compare(hour)
-            else:
+            # Those before `begin` only say when a session began: twice a day is enough.
+            elif hour >= self.begin or patience is None or not self._fresh(hour, DAY // 2):
                 later.append(hour)
-        # Those before `begin` only say when a session began: twice a day is enough while there is time for it.
-        later = [hour for hour in later if hour >= self.begin or known[hour].looked <= now - DAY // 2 or patience is None]
-        later.sort(key=lambda hour: known[hour].looked)
-        for hour in later:
+        for hour in sorted(later, key=turn):
             if until is not None and time.monotonic() >= until:
                 return
             self._compare(hour)
@@ -257,6 +263,11 @@ class Requests:
                 if until is not None and time.monotonic() >= until:
                     return
                 self.read(hour)
+
+    def _fresh(self, hour, long):
+        """Whether what is kept of the hour was compared no longer ago than that. Not when that was in the time to come: the clock was
+        wrong then, or is now."""
+        return hour in self.known and self.at - long < self.known[hour].looked <= self.at
 
     def _compare(self, hour):
         """Bring what is kept of the hour up to date."""
@@ -340,17 +351,29 @@ class Requests:
 
     # what the tally asks for
 
-    def before(self):
-        """When the first request was of each (account, session) that has one before `begin`."""
-        found = {}
+    def before(self, account, session):
+        """When the first request of that session was, if it had one before `begin`."""
+        if self._before is None:
+            return self.db.execute(FIRST, (account, session, min(self.begin - 1, self.end))).fetchone()[0]
+        return self._before.get((account, session))
+
+    @functools.cached_property
+    def _before(self):
+        """That of each (account, session) that had one. None when the copy cannot say it of all these hours."""
+        found, whole = {}, True
         for hour in self.hours:
             if hour >= self.begin:
                 break
-            kept = self._kept(hour)
-            for key, ts in (kept if isinstance(kept, dict) else _firsts(self.read(hour) if kept is None else kept)).items():
+            kept = self._kept(hour) if self._fresh(hour, DAY) else None
+            if kept is None:
+                whole = False
+                if self._fresh(hour, DAY):  # it is damaged: the next tally is to read it again
+                    self.copy.drop(hour)
+                continue
+            for key, ts in (kept if isinstance(kept, dict) else _firsts(kept)).items():
                 if ts <= self.end:
                     found.setdefault(key, ts)
-        return found
+        return found if whole else None
 
     def __iter__(self):
         """Each from `begin` to `end`, by time."""

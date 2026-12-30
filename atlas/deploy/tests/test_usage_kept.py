@@ -146,21 +146,25 @@ class OnlyWhatIsNew(KeptCase):
                               "WHERE ts >= ? AND ts <= ? AND dup = 0 ORDER BY ts", (begin, end)).fetchall()
         firsts = dict(((account, session), ts) for account, session, ts in mac.db.execute(
             "SELECT account, session, min(ts) FROM messages WHERE ts < ? AND dup = 0 GROUP BY account, session", (begin,)))
+        every = mac.db.execute("SELECT DISTINCT account, session FROM messages").fetchall()
+        self.assertLess(len(firsts), len(every))
         config = T.load_config(mac.write())
         for since in (begin, begin, end):  # at first nothing is kept, then all, then the hours are older than what is needed
             with (T.sources.database(mac.database) as db, contextlib.closing(T.kept.Requests(
                     db, config, T.hider(config), end, since, begin, end)) as requests):
-                self.assertEqual((requests.before(), list(requests)), (firsts, rows))
+                self.assertEqual(list(requests), rows)
+                self.assertEqual({key: ts for key in every if (ts := requests.before(*key)) is not None}, firsts)
+                self.assertIsNotNone(requests._before)  # it was not asked of claude-usage's database
 
 
 class WhatChanges(KeptCase):
     """After each change of something that a report is made from, the next one is that of a tally without a copy, and another
     than before."""
 
-    def late(self, when, dup=0):
+    def late(self, when, dup=0, name="late"):
         """One of the task's own session."""
-        return ("INSERT INTO messages SELECT account, 'late', session, NULL, ?, 'standard', 0, ?, 1, 2, 3, 4, 5, ? FROM sessions "
-                "WHERE account = ? AND custom_title = ?", (OPUS, when * 1000, dup, HOME, TASK))
+        return ("INSERT INTO messages SELECT account, ?, session, NULL, ?, 'standard', 0, ?, 1, 2, 3, 4, 5, ? FROM sessions "
+                "WHERE account = ? AND custom_title = ?", (name, OPUS, when * 1000, dup, HOME, TASK))
 
     def test_a_row_of_the_database(self):
         twin = ("INSERT INTO messages SELECT ?, msg_id, session, cwd, model, speed, sidechain, ts, input, output, cw5, cw1, cr, 0 "
@@ -247,11 +251,38 @@ class WhatChanges(KeptCase):
         mac.now.t += HOUR
         then("an hour later")
 
+    def test_what_is_written_meanwhile_is_for_the_next_one(self):
+        """The index, the rows and what is a copy are all from one moment, however long a tally takes."""
+        mac, compare = self.filled(days=2), T.kept.Requests._compare
+        mac.db.execute("PRAGMA journal_mode = WAL")  # as claude-usage has it: it can write while another reads
+        self.change(mac, ("INSERT INTO messages SELECT ?, msg_id, session, cwd, model, speed, sidechain, ts, 1, 1, 1, 1, 1, dup "
+                          "FROM messages WHERE account = ?", (OTHER, HOME)))
+        for first in (True, False):  # without a copy, and with one
+            with self.subTest(first=first):
+                before, to_write = self.without(mac), [
+                    *(self.late(NOON - n * HOUR, name=f"late_{first}_{n}") for n in (1, 30)),
+                    ("UPDATE messages SET dup = 1 WHERE account = ? AND msg_id = (SELECT max(msg_id) FROM messages "
+                     "WHERE account = ? AND dup = 0 AND msg_id IN (SELECT msg_id FROM messages WHERE account = ?))",
+                     (OTHER, OTHER, HOME))]
+
+                def then(requests, hour):
+                    if to_write:
+                        self.change(mac, to_write.pop())
+                    compare(requests, hour)
+
+                with mock.patch.object(T.kept.Requests, "_compare", then):
+                    self.assertEqual(json.dumps(mac.report()), json.dumps(before))
+                self.assertEqual(to_write, [])
+                self.assertNotEqual(self.same(mac), before)
+
     def test_the_window_moves_on(self):
-        """An hour that has left it says only when each session began; and when it is needed after all, it is read again."""
-        mac = self.filled()
+        """An hour that has left it says only when each session began, although it is not read again for that; and when it is needed
+        after all, it is."""
+        mac, aged = self.filled(), mock.patch.object(T.kept, "AGED", 999 * T.kept.DAY)
         mac.ask(TASK, NOON - 60)
         self.same(mac)
+        aged.start()
+        self.addCleanup(aged.stop)
         for day in (56, 57, 58, 59, 60, 61, 62, 63, 64, 80):
             mac.now.t = NOON + day * DAY
             mac.ask(LEAD, mac.now.t - 60)
@@ -263,6 +294,20 @@ class WhatChanges(KeptCase):
         self.same(mac, until=NOON)
         self.same(mac, until=NOON + 57 * DAY)
         self.same(mac)
+
+    def test_a_time_before_the_window(self):
+        """In the middle of an hour in which one session has its first request before that and another after it."""
+        mac, hour = self.filled(days=1), FROM - DAY
+        mac.ask(9001, hour + 10 * 60)
+        mac.ask(9002, hour + 50 * 60)
+        self.same(mac)
+        config, end = T.load_config(mac.write()), (hour + 30 * 60) * 1000
+        for state in (config.state, mac.base / "nowhere"):
+            with (self.subTest(state.name), T.sources.database(mac.database) as db, contextlib.closing(T.kept.Requests(
+                    db, config._replace(state=state), T.hider(config), NOON * 1000, 0, T.begins(end), end)) as requests):
+                self.assertEqual(list(requests), [])
+                self.assertEqual([requests.before(HOME, IDENT.format(n)) for n in (9001, 9002)], [(hour + 10 * 60) * 1000, None])
+                self.assertEqual(requests._before is None, state != config.state)
 
     def test_another_database(self):
         """One put in the place of the other, as after a backup."""
@@ -305,7 +350,7 @@ class Patience(KeptCase):
 
     def test_the_rest_is_never_used_when_it_was_not_for_a_day(self):
         mac = self.filled()
-        before = self.round(mac)
+        before = self.round(mac, T.kept.LOOK)
         self.late(mac, NOON - 40 * HOUR)
         self.late(mac, FROM - 10 * DAY)
         self.assertEqual(self.round(mac), before)  # as it was
@@ -313,6 +358,43 @@ class Patience(KeptCase):
         self.assertNotEqual(self.round(mac), self.without(mac))
         mac.now.t += 1
         self.assertEqual(self.round(mac), self.without(mac))
+
+    def test_the_clock_was_wrong(self):
+        """An hour that was compared in a time to come was not."""
+        mac = self.filled()
+        mac.now.t += 30 * DAY
+        self.round(mac, T.kept.LOOK)
+        mac.now.t = NOON
+        for when in (NOON - 40 * HOUR, FROM - 10 * DAY):
+            self.late(mac, when)
+            self.assertEqual(self.round(mac), self.without(mac))
+
+    def test_what_is_before_keeps_no_report_back(self):
+        """Of the hours before `from` none has to be read or compared, neither the first time, nor after a week, nor when nothing can be
+        kept: then it is asked for each session, as if there were no copy. Those that are read are the last in their turn."""
+        mac, read, compared = self.filled(), [], []
+        real, compare = T.kept.Requests.read, T.kept.Requests._compare
+        with (mock.patch.object(T.kept.Requests, "read", lambda requests, hour: (read.append(hour), real(requests, hour))[1]),
+              mock.patch.object(T.kept.Requests, "_compare", lambda requests, hour: (compared.append(hour), compare(requests, hour))[1])):
+            def turn(name, patience=0, before=0):
+                read.clear(), compared.clear()
+                with self.subTest(name):
+                    self.assertEqual(self.round(mac, patience), good)
+                    early = [hour for hour in compared if hour < FROM * 1000]
+                    self.assertEqual(len({hour for hour in {*read, *early} if hour < FROM * 1000}), before)
+                    self.assertEqual(compared[len(compared) - len(early):], early)
+
+            good = self.without(mac)
+            self.assertTrue(read and min(read) >= FROM * 1000)
+            every = len(range(min(ts for ts, in mac.db.execute("SELECT ts FROM messages")) // 3600_000, FROM // 3600))
+            turn("the first time")
+            turn("when there is time for them", T.kept.LOOK, every)
+            turn("the next")
+            mac.now.t += 7 * DAY
+            good = self.without(mac)
+            turn("after a week")
+            turn("when there is time for them after a week", T.kept.LOOK, every)
+            turn("and then not again", T.kept.LOOK)
 
     def test_those_first_that_were_not_for_the_longest_time(self):
         """So with time for only some of them each time all have their turn."""
@@ -390,6 +472,8 @@ class Damaged(KeptCase):
                 [n + 1 for n in column] for column in piece[-1][1]]]] if piece[1] else piece),
             "a column that is too short": lambda file: self.pieces(file, lambda piece: [*piece[:-1], [piece[-1][0], [
                 *piece[-1][1][:-1], piece[-1][1][-1][1:]]]] if piece[1] else piece),
+            "a sign of a table's own words": lambda file: file.write_bytes(
+                file.read_bytes().replace(b"CREATE TABLE pieces", b"CREATE \xd4ABLE pieces")),
             "a journal that is none": lambda file: Path(f"{file}-journal").write_bytes(b"\xd9\xd5\x05\xf9 \xa1c\xd7" + b"x" * 4096)}
         mac = self.filled(days=2)
         self.change(mac, f"INSERT INTO messages SELECT '{OTHER}', msg_id, session, cwd, model, speed, sidechain, ts, 1, 1, 1, 1, 1, dup "
@@ -451,6 +535,16 @@ class Damaged(KeptCase):
                 self.assertEqual(mac.report(), self.without(mac))
         self.same(mac)
         self.reads_nothing(mac)
+        its, (pages,), chance = self.file(mac).stat().st_ino, self.looked(mac, "PRAGMA page_count")[0], random.Random(5)
+        for _ in range(900):  # more than there is room for
+            mac.ask(TASK, NOON - 2 * HOUR - chance.randrange(1, HOUR), chance.randrange(10**6), read=chance.randrange(10**9))
+        with full(pages):
+            self.same(mac)
+        self.assertEqual(self.file(mac).stat().st_ino, its)
+        with mock.patch.object(T.kept.Requests, "read", autospec=True, side_effect=T.kept.Requests.read) as read:
+            report = mac.report()
+        self.assertEqual({hour for (_, hour), _ in read.call_args_list}, {(NOON - 3 * HOUR) * 1000})
+        self.assertEqual(report, self.without(mac))
 
     def test_no_place_for_it(self):
         """Nor is one made where others could read it."""
@@ -472,6 +566,7 @@ class Damaged(KeptCase):
         """It is read all the same, or done without; nobody waits for long, and nothing of the other's is lost."""
         mac = self.filled(days=1)
         mac.report()
+        its = self.file(mac).stat().st_ino
         for lock in ("IMMEDIATE", "EXCLUSIVE"):
             with self.subTest(lock), contextlib.closing(sqlite3.connect(self.file(mac), isolation_level=None)) as db, \
                     mock.patch.object(T.kept, "WAIT", 0.05):
@@ -479,8 +574,30 @@ class Damaged(KeptCase):
                 mac.ask(TASK, NOON - 60)
                 self.same(mac)
                 db.execute("COMMIT")
-                self.assertTrue(db.execute("SELECT count(*) FROM hours").fetchone()[0])
+            self.assertEqual(self.file(mac).stat().st_ino, its)
             self.same(mac)
+            self.reads_nothing(mac)
+
+    def test_one_that_comes_while_it_is_read(self):
+        """It is waited for once, and not at each hour."""
+        mac, waited = self.filled(days=1), []
+        good = mac.report()
+        hours, piece = T.kept.Copy.hours, T.kept.Copy.piece
+        with contextlib.closing(sqlite3.connect(self.file(mac), isolation_level=None)) as db, mock.patch.object(T.kept, "WAIT", 0.05):
+            def then(copy):
+                found = hours(copy)
+                db.execute("BEGIN EXCLUSIVE")
+                return found
+
+            def noted_piece(copy, *args):
+                waited.append(copy.ok)
+                return piece(copy, *args)
+
+            with mock.patch.object(T.kept.Copy, "hours", then), mock.patch.object(T.kept.Copy, "piece", noted_piece):
+                self.assertEqual(mac.report(), good)
+            db.execute("COMMIT")
+        self.assertEqual(waited.count(True), 1)
+        self.reads_nothing(mac)
 
     def test_many_at_once(self):
         """The command, from no copy at all, and while claude-usage writes."""
@@ -558,9 +675,12 @@ class WhatItSays(KeptCase):
         mac.ask(LEAD, NOON - 60, model=name)
         self.same(mac)
         self.assertIn(name, self.said(mac)[1])
+        (piece,), = self.looked(mac, "SELECT piece FROM pieces WHERE hour = ?", (NOON - 60) // HOUR * HOUR * 1000)
+        self.assertIn(piece[8:40], self.file(mac).read_bytes())
         accounts = [{"name": ONE, "dir": str(mac.home / HOME)}, {"name": TWO, "dir": str(mac.home / f".{name}")}]
         self.assertNotIn(name, [one["model"] for one in self.same(mac, accounts=accounts)["models"]])
         self.assertFalse([True for text in self.said(mac) if name in text])
+        self.assertNotIn(piece[8:40], self.file(mac).read_bytes())  # nor is it left where it was
 
     def test_only_its_owner_can_read_it(self):
         """The journal beside it too, while there is one, whatever the umask."""

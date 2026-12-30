@@ -2150,22 +2150,25 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   another git has its lock, what is there has to do, and `ledgerAt` says how old it is. It fetches no other branch and removes no lock. With
   `--until` it fetches nothing and reads the first export after that time.
 - **What it keeps** is a copy of these requests, `tally.db` in the collector's `state` directory (`kept.py`, koine/0.4/A05/T00), so that each
-  tally reads in claude-usage's database only the hours in which something has changed. They are kept as they are, by the hour, without a
-  sum: titles, the table of the config, prices, the ledger and the version of the report are read and worked out anew each time, so none of
-  them can be out of date. Of the hours before `from` only is kept when each session began.
+  tally reads in claude-usage's database only the hours in which something has changed. They are kept as they are, by the hour, without a sum:
+  titles, the table of the config, prices, the ledger and the version of the report are read and worked out anew each time, so none of them
+  can be out of date. Of the hours more than two days before `from` only is kept when each session began.
   - *How a change is found.* The index of the times has the time, the account and the id of each request: what it says of an hour is compared
-    with what it said when the hour was read. So a request that comes late, goes or is given to another account is found, and so is one that is
-    marked as a copy of another account's: only one with the same id as another can be that, and those are looked up. The tokens of a
-    request that is there are never changed by claude-usage; should it begin to, an hour is read anew after 14 days all the same.
+    with what it said when the hour was read. So a request that comes late, goes or is given to another account is found, and so is one that
+    is marked as a copy of another account's: only one with the same id as another in its hour can be that, and those are looked up. The
+    tokens of a request that is there are never changed by claude-usage; should it begin to, an hour is read anew after 14 days if there is
+    time.
   - *How late it can be found.* One since `from` at once, as long as the disk is not slow: all these hours are compared each time, in a few
     seconds. One before `from`, which can only be about when a session began, within 12 hours. The last 24 hours are compared in any case; for
     the others the collector's tally has 20 seconds (`LOOK`), and what it does not get to waits for the next one, which begins with the hours
     that were not compared for the longest time. None is used that was not for a day. So on a slow disk the report can be without a request
-    that came late, of an hour more than a day ago, for a day at most, and is then right by itself. With `--print` all hours are compared,
-    however long it takes.
-  - *The first time*, and whenever the copy is of no use, all is read as before: 14 seconds on the owner's Mac on 2026-12-29, and 35 for the
-    made-up database below. What was read is written down every 2 seconds, so one that is stopped after 2 minutes loses nothing, and the next,
-    5 minutes later, goes on from there. Until the first is through no report is sent, and the page shows the last one.
+    that came late, of an hour more than a day ago, for a day at most, and is then right by itself. This is on purpose: the table has nothing
+    else that says cheaply what is new. With `--print` all hours are compared, however long it takes.
+  - *The first time*, and whenever the copy is of no use, all since `from` is read as it was without one, and the 20 seconds go to the hours
+    before. As long as those are not all in the copy, or were not compared for a day, as after the Mac has slept that long, the database is
+    asked for each session when it began. So nothing of them keeps a report back, and where no copy can be written, a tally reads as much as
+    without one. What was read is written down every 2 seconds: one that is stopped after 2 minutes loses nothing, and the next, 5 minutes
+    later, goes on from there. Until all since `from` has been read no report is sent, and the page shows the last one.
   - *When it is damaged*, of another form, of another database than the one there is, locked, or the disk is full, the tally does without it, and
     begins a new one if it can. The log does not say so. It can be deleted at any time.
   - *What stands in it*: sessions' ids, names of models, times and numbers, and the accounts as digests. No title is in it, no directory and
@@ -2203,15 +2206,25 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   tenths all the time. So of those each climb is taken from its lowest reading to its highest (`Climb` in `tally.py`). A fall of 2 points, 90
   minutes without a reading and the end of the week each end one; what was read from 99.5 on is left out, and so is a climb in which a model
   without a price was used.
-- **What it costs.** Of seven days, on the owner's Mac: 2 to 4 seconds, 1.2 of them of the processor, 55 MiB, and a copy of 7 MB. Of 61 days,
-  the most there is, of a made-up database with 4.2 million requests, 2.2 million of them in these days, when nothing of it is in the memory
-  yet (2026-12-29, on the same Mac): 12 seconds, 9 of them of the processor, 95 MiB, 632 MiB read from the disk, a copy of 48 MiB and a report
-  of 3.1 MB. Without the copy it was 20 seconds and 1,725 MiB. What counts on a slow disk is how much must be read in any case: 66 MiB, less
-  than half of what a tally of seven days read before (148 MiB), which took more than 2 minutes now and then. Where the server refuses version
-  2 it works out and sends version 1 as well, which takes as long again. It runs at `Nice` 10 above the collector's, so it gives way to the
-  sessions. One that has not ended after 2 minutes is stopped with every git it began, as when the collector stops: it is asked to end, so
-  that git takes back its lock in the clone that others use too, and killed when it has not 5 seconds after that. One is left out while the
-  memory pressure is 4.
+- **What it costs.** Measured on 2026-12-29 on the owner's Mac, while nothing of the database was in the memory yet: with seven days since
+  `from`, and with 61, the most there is, in a made-up database of 4.2 million requests, 2.2 million of them in these days. In brackets is
+  what has to be read in any case. That is what counts on a slow disk; before there was a copy it was as without one, and with seven days it
+  took more than 2 minutes now and then.
+
+  | | seconds | of the processor | read from the disk | memory | the copy |
+  | --- | --- | --- | --- | --- | --- |
+  | 7 days, without a copy | 2.9 | 1.4 | 149 MiB (149) | 58 MiB | |
+  | the first time | 15 | 10 | 836 MiB (149) | 67 MiB | 7 MiB |
+  | then | 2.3 | 1.2 | 68 MiB (21) | 65 MiB | |
+  | after two days without a tally | 7.2 | 3.9 | 520 MiB (120) | 65 MiB | |
+  | 61 days, without a copy | 19 | 12 | 1,706 MiB (1,706) | 94 MiB | |
+  | the first time | 30 | 21 | 2,375 MiB (1,793) | 99 MiB | 48 MiB |
+  | then | 12 | 9 | 600 MiB (34) | 107 MiB | |
+
+  The report has up to 3.1 MB. Where the server refuses version 2 it works out and sends version 1 as well, which takes as long again. It runs
+  at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is stopped with every git it
+  began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others use too, and killed when it
+  has not 5 seconds after that. One is left out while the memory pressure is 4.
 - **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
   next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
   them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.

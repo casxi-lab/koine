@@ -587,7 +587,7 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
             return its_known[key][0]
 
         claude, its = Sums(names, of_claude, 4), Sums(its_names, of_its, 3)
-        first = requests.before()  # of every session, also when that was before `begin`
+        first = {}  # request of each session since `begin`
         for account, ident, model, speed, side, ts, sent, output, five, hour, read in requests:
             first.setdefault((account, ident), ts)
             side, at = 1 if side else 0, (ts - begin) // sources.HOUR
@@ -626,8 +626,11 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
         born = {}
         own = [*known.items(), *((key, of) for key, (of, _) in its_known.items() if of is not None and of.work == "main")]
         for key, of in own:
-            if of is not None and of.task is not None and key in first:
-                born[of.task] = min(first[key], born.get(of.task, first[key]))
+            if of is not None and of.task is not None:
+                ts = requests.before(*key)
+                ts = first.get(key) if ts is None else ts
+                if ts is not None:
+                    born[of.task] = min(ts, born.get(of.task, ts))
         up_to, = db.execute("SELECT max(ts) FROM messages WHERE ts <= ?", (end,)).fetchone()
         read_at, = db.execute("SELECT max(live_at) FROM accounts").fetchone()
 
