@@ -32,10 +32,10 @@ afterEach(() => {
 
 const FILES = ['nonces.jsonl', 'audit.jsonl', 'keys.json'];
 
-async function setup(o: { answerMs?: number; beginMs?: number; trial?: boolean; server?: FakeServer; keys?: ConstructorParameters<typeof Rig>[0] } = {}) {
+async function setup(o: { trial?: boolean; server?: FakeServer; keys?: ConstructorParameters<typeof Rig>[0] } = {}) {
   const server = o.server ?? new FakeServer(), a = await new AgentRig(server).start();
   const r = new Rig(o.keys, o.trial);
-  r.real = a.ledger(o);
+  r.real = a.ledger();
   r.start();
   ends.push(() => (r.verifier.close(), a.close()));
   /** An answer to a question that a session has asked. */
@@ -203,8 +203,8 @@ describe('written, and no answer', () => {
   });
 
   it('the agent was only slow: it does not begin on what the verifier no longer waits for, and what it had begun is found', async () => {
-    const { r, server, a, signed } = await setup({ beginMs: 40, answerMs: 80 });
-    const post = server.post.bind(server);
+    const { r, server, a, signed } = await setup();
+    const post = server.post.bind(server), real = r.real!.write.bind(r.real!);
     let go = () => {}, sent = () => {};
     const gate = () => {
       const reached = new Promise<void>(x => (sent = x));
@@ -213,20 +213,27 @@ describe('written, and no answer', () => {
       return reached;
     };
     // It had begun: homelab takes its time, and the event is stored after the verifier has given up.
-    let reached = gate();
-    const c = await r.command(), saying = r.send(c);
-    await reached;
-    expect(await saying).toMatchObject({ status: 'waiting' });
+    r.real!.write = async e => {
+      const reached = gate();
+      real(e).catch(() => undefined);
+      await reached;
+      throw new Unavailable('slow');
+    };
+    const c = await r.command();
+    expect(await r.send(c)).toMatchObject({ status: 'waiting' });
     go();
+    await a.agent.owner({ op: 'held' }); // its turn is after the event is stored and read back
     await r.verifier.tick();
     expect(await r.verifier.reports()).toMatchObject([{ status: 'accepted' }]);
-    // It had not: a session's event is in the way.
-    reached = gate();
-    const session = a.session('task.resume', 'koine/0.4/A02/T00', { basis: 'b' });
-    await reached;
-    const late = await r.command();
-    expect(await r.send(late)).toMatchObject({ status: 'waiting' });
-    await new Promise(x => setTimeout(x, 50));
+    // It had not: a session's event came in between, and is in the way until the time to begin is over.
+    let session: Promise<unknown> | undefined;
+    r.real!.write = async e => {
+      const reached = gate();
+      session = a.session('task.resume', 'koine/0.4/A02/T00', { basis: 'b' });
+      await reached;
+      return a.ledger({ beginMs: 40, answerMs: 80 }).write(e);
+    };
+    expect(await r.send(await r.command())).toMatchObject({ status: 'waiting' });
     go();
     await session;
     await a.agent.owner({ op: 'held' }); // its turn is after whatever waited
