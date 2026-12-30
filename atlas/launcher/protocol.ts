@@ -129,7 +129,10 @@ export type SyncAnswer = {
   process: string;
   journal: { id: string; lines: number; last: string; line?: string | null };
   sessions: SessionReport[];
-  /** The tasks that are told to pause. */
+  /**
+   * The tasks that are told to pause. This alone says whether one is: the mark is set or lifted when 先停一下 or 继续 is received,
+   * and a result such as `not-opened` or `still-running` says only that it was not said in the session.
+   */
   paused: string[];
   commands: Record<string, Became | { state: 'none' }>;
 };

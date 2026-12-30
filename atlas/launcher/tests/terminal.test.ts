@@ -136,7 +136,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     await t.until(await t.now('stop', { target: { session } }), 'done');
     await sleep(500);
     expect([t.isThere(pid), t.isThere(server), t.host.pane(session)]).toEqual([false, false, undefined]);
-    await sleep(1000 - (Date.now() % 1000)); // the next second: what is signed in the stop's is not done
+    // The next second: what is signed in the stop's is not done. A timer may fire a moment early.
+    for (const second = Math.floor(Date.now() / 1000); Math.floor(Date.now() / 1000) === second; ) await sleep(20);
     const a = await t.now('advance');
     await t.until(a, 'done');
     const c = await t.now('restart', { target: { session } }), before = t.pid;
