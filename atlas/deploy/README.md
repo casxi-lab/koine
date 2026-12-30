@@ -2397,13 +2397,14 @@ the number is there to `check`.
 - **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
   says its number, who sent it, that it is a colleague's word and not the owner's, and how to
   answer: by a command that brings the answer to the session that wrote, when that one leads a
-  project; any other cannot be answered, and the head says that. A message is known by its head
-  alone, so that a later one may name its number. Text with one of the tags that Claude Code or the
-  App was seen to write around what is not the owner's word (`FRAME` in `cli.py`) is refused, and a
-  title loses what could end its place in the head. Who sent it is what the environment of the
-  command says, which any program of this user can set: it is no proof. Two that are sent at once
-  may come in either order. On its way to Antigravity the text is for a moment an argument of the
-  App's command, which other programs of this user can see.
+  project; any other cannot be answered, and the head says that, and that what belongs in a file its
+  opening names, such as a review's report, goes there. A message is known by its head alone, so
+  that a later one may name its number. Text with one of the tags that Claude Code or the App was
+  seen to write around what is not the owner's word (`FRAME` in `cli.py`) is refused, and a title
+  loses what could end its place in the head. Who sent it is what the environment of the command
+  says, which any program of this user can set: it is no proof. Two that are sent at once may come
+  in either order. On its way to Antigravity the text is for a moment an argument of the App's
+  command, which other programs of this user can see.
 - **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message,
   when and to whom it went and the session that got it and where its receipt is, not its text. It is
   written before the message goes; when it cannot be, nothing is sent. The App's token is read for

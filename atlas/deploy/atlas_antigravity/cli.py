@@ -375,7 +375,7 @@ def answer(parts, sender):
         return ""
     if leads(sender):
         return f"要回话，把正文写进文件，运行：{COMMAND} tell --to {shlex.quote(sender)} --file <文件>。"
-    return ("发信的会话收不到回话；要说的写给协调你的项目会话：把正文写进文件，"
+    return ("发信的会话收不到回话；开场写明写进哪个文件的（如审查的报告），写进那里；别的写给协调你的项目会话：把正文写进文件，"
             f"运行：{COMMAND} tell --file <文件>。")
 
 
