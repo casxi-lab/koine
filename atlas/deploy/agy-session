@@ -1,0 +1,12 @@
+#!/usr/bin/env -S python3 -I
+"""Opens a task's session in Google Antigravity and carries messages between it and the session of Claude Code that leads
+its project, on this Mac (README.md, Sessions in Antigravity)."""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # it runs from a checkout that is to stay clean
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from atlas_antigravity.cli import main  # noqa: E402
+
+sys.exit(main())
