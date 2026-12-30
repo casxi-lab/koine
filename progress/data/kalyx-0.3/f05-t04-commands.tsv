@@ -1,0 +1,23 @@
+command	family	disposition	reads_input	roles	arity	program_table	result	library_fn	batch	notes
+col-len	col	登记	yes	-	1	col-len(1)	Answer::Term	Value::length	批 2	步骤 7 读操作数立即查裸符号报 UnknownSymbol（照 session/contract.md:603 对整个名字的规则推出；批 2、批 3 写入会话契约）；非符号种类检查留步骤 8；col-len x+1 为复合项报 Unsupported
+col-elem	col	登记	yes	position required literal_input	2	col-elem(2)	Answer::*	Value::element	批 2	position 为新角色名；步骤 7 立即查集合与位置裸符号报 UnknownSymbol（col-elem 1; missing 与冻结树一致）
+col-slice	col	登记	yes	start required literal_input, end required literal_input	3	col-slice(3)	Answer::Text|List|Tuple	Value::slice	批 2	start/end 为新角色名；新增 Answer::Text/Tuple（8 栏）；步骤 7 立即查裸符号报 UnknownSymbol
+col-concat	col	登记	yes	right required literal_input	2	col-concat(2)	Answer::Text|List|Tuple	Value::concatenate	批 2	right 沿用已有角色名；步骤 7 每读完一操作数立即查裸符号（col-concat missing; 1+ 报 UnknownSymbol，与冻结树相同）
+col-equal	col	登记	yes	right required literal_input	2	col-equal(2)	Answer::Truth	Value::equal	批 2	right 沿用已有角色名；新增 Answer::Truth（8 栏）；两边收任意值保留未绑定裸符号；原子相等 4 项及未绑定裸名行为差异记 CD-271（无向量行）
+col-field	col	登记	yes	field required identifier	2	col-field(2, AnyWord)	Answer::*	Value::field	批 2	field 沿用已有角色名且不查绑定；非标识符报 Syntax（无向量行，行为差异记 CD-271）；放宽 key::is_identifier 可见性或在值模块内校验
+col-lookup	col	登记	yes	key required literal_input	2	col-lookup(2)	Answer::*	Value::lookup	批 2	key 为新角色名；支持字符串/整数/布尔 MapKey；新增 Answer::Map/Record（8 栏）；步骤 7 查裸符号报 UnknownSymbol
+col-contains	col	登记	yes	key required literal_input	2	col-contains(2)	Answer::Truth	Value::contains_key	批 2	key 为新角色名；支持字符串/整数/布尔 MapKey，返回统一 Truth；步骤 7 查裸符号报 UnknownSymbol
+col-specialized	col	不登记（推迟 0.6 M1）	-	-	2	不在开放表	-	-	-	冻结树从专门化结果（Factorization/Roots/RealSet 等）抽取带下标字段转 list（COL-R15）；差异登在 CD-271 的补记第 (8) 项、docs/components/value/contract.md 的 COL-R15 与 PORTING.md；O1 没有用到它的向量行，differences.tsv 无行可挂
+literal	literal	登记（OD-C178，CD-129）	yes	-	1	不在开放表	Answer::*	syntax::parse_literal + 会话绑定解析	批 2	收任意值保留未绑定裸符号；冻结树 [1,2] 为矩阵且 is_literal 只认 "/list(/tuple(/record(/map(，[1,2] 为 0.3 新写法；会话中整输入为绑定名（true/false 除外，它们总是真值——即使会话绑定 true=5 仍返 Truth::True）原样返回所存值，写在里面的绑定名按绑定解析；支持 session-set；(r) 按表达式求值；嵌入绑定值不计 max_depth
+iter-range	iter	登记	yes	end required literal_input, step optional literal_input	2..=3	iter-range(2,3)	Answer::Iterator	IteratorValue::range	批 3	end/step 为新角色名；新增 Answer::Iterator（8 栏）；步骤 7 查裸符号报 UnknownSymbol
+iter-counter	iter	登记	yes	step optional literal_input	1..=2	iter-counter(1,2)	Answer::Iterator	IteratorValue::counter	批 3	step 为新角色名；步骤 7 查裸符号报 UnknownSymbol
+iter-repeat	iter	登记（OD-C76 A1）	yes	-	1	iter-repeat(1)	Answer::Iterator	IteratorValue::repeat	批 3	收任意值，未绑定裸符号保留为符号项（无向量行，行为差异记 CD-271）
+iter-list	iter	登记	yes	-	1	iter-list(1)	Answer::Iterator	IteratorValue::list	批 3	步骤 7 查裸符号报 UnknownSymbol，非列表留步骤 8 报 Unsupported
+iter-zip	iter	登记	yes	right required literal_input	2	iter-zip(2)	Answer::Iterator	IteratorValue::zip	批 3	right 沿用已有角色名；步骤 7 查裸符号报 UnknownSymbol
+iter-product	iter	登记	no	source repeatable literal_input	0+	iter-product(0+)	Answer::Iterator	IteratorValue::product	批 3	source 为新角色名；Reads::RolesOnly，单发 CLI 参数模式（src/main.rs::single）拒非空位置参数返退出码 2（提示 --operand source=TEXT），行模式与库入口 execute 照旧忽略 input；批 3 同步改 docs/components/cli/contract.md:117–118（行为差异记 CD-271，无向量行）；须先读完全部源再查种类（iteration/tests.rs:730）；预置取消标志空操作数直返 Cancelled
+iter-permutations	iter	登记	yes	count required literal_input	2	iter-permutations(2)	Answer::Iterator	IteratorValue::permutations	批 3	count 为新角色名；超大自然数 k>len 得空迭代器；步骤 7 查裸符号报 UnknownSymbol
+iter-combinations	iter	登记	yes	count required literal_input	2	iter-combinations(2)	Answer::Iterator	IteratorValue::combinations	批 3	count 为新角色名；边界同 iter-permutations；步骤 7 查裸符号报 UnknownSymbol
+iter-collect	iter	登记	yes	-	1	iter-collect(1)	Answer::List	IteratorValue::materialize	批 3	步骤 7 查裸符号报 UnknownSymbol（iter-collect absent 与冻结树一致）；无穷迭代器无计费预检报 ResourceLimit(Nodes)
+iter-step	iter	登记	yes	-	1	iter-step(1)	Answer::Record	IteratorValue::step + Record::from_entries（命令层构造 step 记录）	批 3	复用批 2 新增的 Answer::Record；步骤 7 查裸符号报 UnknownSymbol
+iter-map	iter	移交 kalyx/0.3/F06/T01 D3	-	-	2	iter-map(2)	-	-	-	以用户函数为步，归 F06/T01 D3
+iter-filter	iter	移交 kalyx/0.3/F06/T01 D3	-	-	2	iter-filter(2)	-	-	-	以用户函数为步，归 F06/T01 D3
