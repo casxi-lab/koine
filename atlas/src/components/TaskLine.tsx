@@ -66,7 +66,7 @@ export function SessionNote({ line: { kind, apart, session: s, more, last }, pho
     <p className={cn('[overflow-wrap:anywhere]', phone && 'mt-1.5', className)} data-cell="session" data-kind={kind}>
       {kind === 'own' ? '会话 ' : s ? '项目会话 ' : '没有自己的会话'}
       {name}{more > 0 && ` 等 ${more + 1} 个`}
-      {s && <> · <Names text={s.account} whole /> · <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}{apart && '；Antigravity 的会话没有读全'}
+      {s && <> · <Names text={s.account} whole after=" ·" /> <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}{apart && '；Antigravity 的会话没有读全'}
     </p>
   );
 }

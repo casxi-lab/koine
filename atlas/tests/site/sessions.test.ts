@@ -280,7 +280,7 @@ describe('what the page shows', () => {
     const none = sessionsOf(atlas, withTopic({ ...topic, accounts: [] }));
     expect(none.yours.map(r => r.account)).toEqual(['Claude Code 4', 'Claude Code 1', 'Claude Code 2', 'Claude Code 1']);
     // What an address names a session by does not have the short name, and has the account as the report calls it.
-    expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
+    expect(v.yours.map(r => r.key)).toEqual(['账号 4 0000000c', '账号 1 00000008', '账号 2 00000007', '账号 1 00000009']);
     expect(view.unread).toEqual(['Claude Code 3']);
   });
 

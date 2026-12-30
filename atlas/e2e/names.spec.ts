@@ -83,6 +83,24 @@ const spilt = (page: Page) => page.evaluate(`[...document.querySelectorAll('[dat
   ];
 })`) as Promise<string[]>;
 
+/** The sessions with an account after which the dot before its status begins a line. */
+const dotted = (page: Page) => page.evaluate(`[...document.querySelectorAll('[data-cell="session"]')].flatMap(cell => {
+  const name = cell.querySelector('[data-name]'), range = document.createRange(), walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  let last, begins = false;
+  while (name && walk.nextNode()) {
+    const node = walk.currentNode;
+    if (name.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) continue;
+    for (let i = 0; i < node.data.length; i++) {
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const box = range.getClientRects()[0];
+      if (!box || box.width === 0 || node.data[i] === ' ') continue;
+      if (node.data[i] === '·' && last !== undefined && box.top - last > 6) begins = true;
+      last = box.top;
+    }
+  }
+  return begins ? [cell.textContent] : [];
+})`) as Promise<string[]>;
+
 /** The accounts that can be used, list by list: how far down each stands, whether its short name stands lower than its number, and by how much the line is wider than both. */
 const usable = (page: Page) => page.locator('[data-testid="quota-next"] li, [data-testid="quota-many"] li, [data-testid="quota-usable"]').evaluateAll(lists => lists.map(list =>
   [...list.querySelectorAll('[data-name]')].map(name => {
@@ -142,6 +160,7 @@ for (const [name, path, seen] of PAGES) {
         expect(lists.flat().filter(n => n.lower && n.room > 0), `parted at ${width}`).toEqual([]);
         if (width >= 1400) for (const list of lists) expect(new Set(list.map(n => n.top)).size, `${list.map(n => n.text).join(' ')} at ${width}`).toBe(list.length);
       }
+      expect(await dotted(page), `a line that begins with a dot at ${width}`).toEqual([]);
       expect(await raw(page), `the names of the report at ${width}`).toEqual([]);
       const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
       expect(overflow, `sideways at ${width}`).toBeLessThanOrEqual(1);
