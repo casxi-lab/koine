@@ -505,7 +505,7 @@
     "posix_spawnattr_setcgroup_np": ["linux_namespaces", "linux-compat-runtime", "Linux 兼容", "gap_native_linux_only", "KD-318(c)(3)：Linux cgroup 专用 spawn 属性，原生缺口"],
     "sched_getattr": ["linux_sched", "linux-compat-runtime", "Linux 兼容", "gap_native_linux_only", "KD-318(c)(3)：Linux 专有调度属性接口，归 Linux 兼容"],
     "sched_setattr": ["linux_sched", "linux-compat-runtime", "Linux 兼容", "gap_native_linux_only", "KD-318(c)(3)：Linux 专有调度属性接口，归 Linux 兼容"],
-    "remap_file_pages": ["linux_mm", "none-gap", "Linux 兼容", "gap_out_of_scope", "KD-318(c)(3)：Linux 3.16 起内核模拟且已废弃的非线性映射接口"],
+    "remap_file_pages": ["linux_mm", "none-gap", "Linux 兼容", "gap_out_of_scope", "KD-318(c)(3)：Linux 3.16 起内核模拟且已废弃的非线性映射接口；初始提议，D2 请负责人确认"],
     "ptrace": ["profiling_debug", "linux-compat-runtime", "Linux 兼容", "gap_native_linux_only", "KD-318(c)(3)：调试支持范围随 0.8 实例化 Q-097 确定，原生缺口"],
     "init_module": ["linux_admin_oob", "none-gap", "Linux 兼容", "gap_out_of_scope", "KD-318(c)(3)：Linux 内核模块管理，微内核不适用"],
     "delete_module": ["linux_admin_oob", "none-gap", "Linux 兼容", "gap_out_of_scope", "KD-318(c)(3)：Linux 内核模块管理，微内核不适用"],
