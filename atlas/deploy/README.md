@@ -2094,8 +2094,9 @@ collector does not start:
  "sessions": [{"id": "0a1b2c3d", "project": "kalyx"}]}
 ```
 
-`accounts` are one to nine, named `账号 1` to `账号 9`: the site and the log say these names and no others. `state` is the
-collector's own directory (0700, made when it is not there); its lock lets one collector run at a time. The token is the
+`accounts` are one to nine, named `账号 1` to `账号 9`: these are their names in the config, the reports and the log, and
+no others are; on its pages the site writes `Claude Code 1` for `账号 1`, beside `Antigravity 1`. `state` is the collector's
+own directory (0700, made when it is not there); its lock lets one collector run at a time. The token is the
 pusher's. `antigravity` are at most four accounts of Google Antigravity, each by its key in the database of `usage`, which
 has its address; in their order they are `Antigravity 1` to `Antigravity 4`, on the site and in the log. Without the key the
 site has no Antigravity. `sessions` says [whose a session is](#what-each-task-has-used) whose title does not.
@@ -2333,7 +2334,7 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
 
 ### Short names
 
-A short name is what the owner calls an account, beside its number: `账号 1 · alpha`. It stands on 总览, 进度看板,
+A short name is what the owner calls an account, beside its number: `Claude Code 1 · alpha`. It stands on 总览, 进度看板,
 待你决定, 会话与用量 and the page of a task, behind the login; the server keeps it in memory, and neither side writes one to a log.
 
 - It has 1 to 20 ASCII letters, digits, spaces, hyphens and underscores, with a letter or a digit at either end, and does

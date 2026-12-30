@@ -253,21 +253,21 @@ describe('the session that works on a task', () => {
   const idle: Partial<SessionReading> = { status: 'idle', state: 'done' };
 
   it('is the one whose name has the task, with its account, what it does and where it opens', () => {
-    expect(on(`${B}/T01`, read)).toEqual({ kind: 'own', session: { name: 'Koine 0.4 A01/T01', account: '账号 1', status: '忙', href: expect.stringMatching(/^https:\/\/claude\.ai\/code\/session_/) }, more: 0 });
+    expect(on(`${B}/T01`, read)).toEqual({ kind: 'own', session: { name: 'Koine 0.4 A01/T01', account: 'Claude Code 1', status: '忙', href: expect.stringMatching(/^https:\/\/claude\.ai\/code\/session_/) }, more: 0 });
     // Of several the one at work, and how many more there are.
     const several = { ...read, sessions: [session('Koine 0.4 A01/T01', idle), session('Koine 0.4 A01/T01 审查', { account: '账号 2' }), session('Koine 0.4 A01/T01 数据', idle)] };
-    expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 审查', account: '账号 2', status: '忙' }, more: 2 });
+    expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 审查', account: 'Claude Code 2', status: '忙' }, more: 2 });
   });
 
   it('says for how long, on the card, until the Mac falls silent', () => {
     const l = withTopic({ ...read, accounts: read.accounts.map(a => ({ ...a, short: a.name === '账号 1' ? 'alpha' : null })) });
-    expect(placesOf(`${B}/T01`, l)).toMatchObject([['active', { session: { session: { account: '账号 1 · alpha', status: '忙 1 小时' } } }]]);
+    expect(placesOf(`${B}/T01`, l)).toMatchObject([['active', { session: { session: { account: 'Claude Code 1 · alpha', status: '忙 1 小时' } } }]]);
     const silent: SessionsTopic = { ...read, state: 'silent', last: '2026-12-24T11:45:00Z' };
-    expect(placesOf(`${B}/T01`, withTopic(silent))).toMatchObject([['active', { session: { session: { account: '账号 1', status: '忙 45 分钟' } } }]]);
+    expect(placesOf(`${B}/T01`, withTopic(silent))).toMatchObject([['active', { session: { session: { account: 'Claude Code 1', status: '忙 45 分钟' } } }]]);
   });
 
   it('is none where all were read, and then the one that leads the stage is named', () => {
-    expect(on(`${A}/T01`, read)).toMatchObject({ kind: 'none', session: { name: 'Koine 0.4', account: '账号 1', status: '空闲' }, more: 0 });
+    expect(on(`${A}/T01`, read)).toMatchObject({ kind: 'none', session: { name: 'Koine 0.4', account: 'Claude Code 1', status: '空闲' }, more: 0 });
     expect(on('koine/0.3/A05/T00', read)).toEqual({ kind: 'none', more: 0 }); // that one leads another stage
     expect(on(`${K}/T01`, read)).toEqual({ kind: 'none', more: 0 });
   });

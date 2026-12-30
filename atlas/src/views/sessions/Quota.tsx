@@ -11,7 +11,7 @@ import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type K
 import { Link } from 'react-router';
 import type { State } from '@shared/usage/forecast';
 import { daysOf, plotOf, roomLabel, xOf, type Plot } from '@/board/quota-lanes';
-import type { SessionsView } from '@/board/sessions';
+import { accountName, type SessionsView } from '@/board/sessions';
 import {
   courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, lineName, nextOf, percent, readoutOf, resetText, ROOM_NOTE, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when,
   type Group, type Line, type Readout,
@@ -59,13 +59,16 @@ function Account({ line: l, now }: { line: Line; now: number }) {
   const said = [['why', unreadText(l.f, now)], ['reset', resetText(l.f, now)], ['few', fewText(l.f)], ['five', l.five], ['work', l.work]] as const;
   return (
     <div className="min-w-0 py-2.5 text-[12px] leading-relaxed text-ink-2">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <h4 className="text-[13px] font-semibold text-ink-1" data-cell="name">
-          {/* The two parts look different here; they break as Names has them. */}
-          <span className="whitespace-nowrap">{l.name}{l.short && <span className="font-normal text-ink-2"> ·</span>}</span>{l.short && <> <span className="inline-block max-w-full font-normal text-ink-2">{l.short}</span></>}
-        </h4>
-        {word && <span className={cn('inline-flex items-center gap-1 text-[11px]', level === 'warn' || level === 'bad' ? 'text-ink-1' : 'text-ink-2')} data-cell="state" data-state={state}><Icon aria-hidden className={cn('size-3 shrink-0', LEVEL[level])} strokeWidth={2.5} />{word}</span>}
-        {used !== undefined && <span className="ml-auto text-[11px] text-ink-3" data-cell="week">已用 <b className="tabular text-[18px] font-semibold leading-6 text-ink-1">{percent(used)}</b></span>}
+      {/* What has no room beside the name is the state, which then stands under it: how much is used stays where it is. */}
+      <div className="flex min-w-0 items-baseline justify-between gap-x-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <h4 className="text-[13px] font-semibold text-ink-1" data-cell="name">
+            {/* The two parts look different here; they break as Names has them. */}
+            <span className="whitespace-nowrap">{accountName({ name: l.name })}{l.short && <span className="font-normal text-ink-2"> ·</span>}</span>{l.short && <> <span className="inline-block max-w-full font-normal text-ink-2">{l.short}</span></>}
+          </h4>
+          {word && <span className={cn('inline-flex items-center gap-1 text-[11px]', level === 'warn' || level === 'bad' ? 'text-ink-1' : 'text-ink-2')} data-cell="state" data-state={state}><Icon aria-hidden className={cn('size-3 shrink-0', LEVEL[level])} strokeWidth={2.5} />{word}</span>}
+        </div>
+        {used !== undefined && <span className="shrink-0 text-[11px] text-ink-3" data-cell="week">已用 <b className="tabular text-[18px] font-semibold leading-6 text-ink-1">{percent(used)}</b></span>}
       </div>
       {used !== undefined && (
         <div
