@@ -44,7 +44,7 @@ python3 -I generate.py \
 1. 逐项校验 `inputs.json` 中全部上游输入与 koine 目标全集文件的字节大小和 SHA-256，不匹配立即中止；其中 `linux-v6.18.55/syscall_64.tbl`（28 B，指向 `scripts/syscall.tbl`）经 `Makefile.syscalls` 与 `scripts_syscall.tbl` 机械解析，`asm-generic/unistd.h` 与 20 份 `bash53-*` 补丁按哈希锁定。
 2. 强制核对 ADR-0034 全部 15 项计数（键集全等）及 122 条 GNU 工具数，并断言 POSIX 缺口表与 glibc `abilist` 互斥，任何偏差触发停止条件并退出。
 3. 机械解析 GNU 7 包（含 `grep`、`sed`、`gawk`、`findutils`、`diffutils` 各自 `Makefile.am` / `local.mk` 与 coreutils `gen-lists-of-programs.sh`）共 122 条工具清单。
-4. 强制断言每一条产出 `test_ids` 均真实存在于固定上游归档构建的测试全集中，无匹配行逐字标为 `无上游测试，需自写` 且 `test_ids` 为 `-`。glibc 测试仅解析 AArch64 `make check` 常规 4 变量（`tests`、`tests-internal`、`tests-container`、`tests-static`，不收 `tests-time64`/`xtests`/`tests-mcheck`，不展开 `tests-special` 宏）；匹配规则按显式钉死、精确/去尾数字（保护数字后缀隔离）、仅按连字符 `-` 切分的已知接口最长前缀、倒置词序与无分隔符精确匹配执行，且凡以 `_chk` 结尾或连字符拆分后剩余后缀段含 `chk`/`fortify` 的 FORTIFY 检查测试一律排除、不映射到非 `_chk` 基础符号。
+4. 强制断言每一条产出 `test_ids` 均真实存在于固定上游归档构建的测试全集中，无匹配行逐字标为 `无上游测试，需自写` 且 `test_ids` 为 `-`；`无上游测试，需自写` 仅表示按目录与命名规则未匹配到上游测试，不代表上游套件未测试该接口（编写自写测试前应先按源码调用核实上游已有覆盖）。glibc 测试仅解析 AArch64 `make check` 常规 4 变量（`tests`、`tests-internal`、`tests-container`、`tests-static`，不收 `tests-time64`/`xtests`/`tests-mcheck`，不展开 `tests-special` 宏）；匹配规则按显式钉死、精确/去尾数字（保护数字后缀隔离）、仅按连字符 `-` 切分的已知接口最长前缀、倒置词序与无分隔符精确匹配执行，且凡以 `_chk` 结尾或连字符拆分后剩余后缀段含 `chk`/`fortify` 的 FORTIFY 检查测试一律排除、不映射到非 `_chk` 基础符号。
 5. 同输入与规则连跑两次输出逐字节一致。
 
 ## 输出 TSV 格式与 15 列定义
