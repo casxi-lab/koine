@@ -35,9 +35,9 @@ const github: GithubTopic = {
 type Report = Extract<SessionsTopic, { state: 'ok' }>;
 /** 49 readings that go evenly from one number to the other. */
 const climb = (from: number, to: number) => Array.from({ length: 49 }, (_, i) => Math.round((from + ((to - from) * i) / 48) * 10) / 10);
-/** The Mac of report-v2.json on a day on which every account can be read and none is used up. */
+/** The Mac of report-v4.json on a day on which every account can be read and none is used up. */
 function calm(): Report {
-  const report = published(2), read = { usageAt: at(-2), usageWhy: null, lastWeek: null, lastAt: null };
+  const report = published(4), read = { usageAt: at(-2), usageWhy: null, lastWeek: null, lastAt: null };
   const now: Record<string, Partial<AccountReading>> = {
     '账号 2': { week: 62, hours: climb(52.4, 62) },
     '账号 3': { ...read, short: 'gamma', week: 5.3, resets: at(159 * 60), hours: [...Array<number>(43).fill(0), 0.3, 1.3, 2.3, 3.3, 4.3, 5.3] },
@@ -82,7 +82,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // What is asked in the app, the longest first, each a way to its place on 待你决定.
     const waiting = page.getByTestId('sessions-waiting');
-    await expect(waiting).toContainText('2 个会话在 App 里等你，最久的等了 1 小时');
+    await expect(waiting).toContainText('3 个会话在 App 里等你，最久的等了 1 小时');
     await expect(waiting.getByRole('link')).toHaveText(['repository-90 · 问 1 题', 'krepi · 授权']);
     await expect(waiting.getByRole('link').last()).toHaveAttribute('href', `/decisions#${encodeURIComponent(`${K}/T02`)}`);
 
@@ -126,14 +126,20 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Those that wait for the owner first; on a phone the others behind a button.
     if (isMobile) {
-      await expect(rows(page)).toHaveCount(2);
+      await expect(rows(page)).toHaveCount(3);
       await page.locator('[data-more="rest"]').tap();
     }
-    await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', '整理笔记']);
+    await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', 'Kalyx 0.2 F03/T01 审查', '整理笔记']);
     await expect(rows(page).first()).toHaveAttribute('data-who', 'you');
-    await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '忙 3 分钟', '忙 8 分钟', '空闲 3 小时']);
-    await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', '账号 2 · north-2', '账号 2 · north-2', '账号 4 · delta']);
-    const asked = rows(page).nth(1), kalyx = rows(page).nth(3);
+    await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '等输入 11 分钟', '忙 3 分钟', '忙 8 分钟', '忙 8 分钟', '空闲 3 小时']);
+    await expect(cells(page, 'account')).toHaveText(['账号 3 · gamma', '账号 1 · alpha', 'Antigravity 1 · north-2', '账号 2 · north-2', '账号 2 · north-2', 'Antigravity 1 · north-2', '账号 4 · delta']);
+    const asked = rows(page).nth(1), own = rows(page).nth(2), kalyx = rows(page).nth(4), reviews = rows(page).nth(5);
+    // Those of Antigravity stand among them, without a way to the app: nothing leads to one of its sessions.
+    await expect(own).toHaveAttribute('data-who', 'you');
+    await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
+    await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? '没有链接，在 Antigravity 里找这个编号' : '没有链接');
+    await expect(reviews.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${T}`);
+    await expect(page.getByTestId('sessions-notes')).toHaveCount(0);
     await expect(asked.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
     await expect(asked.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://claude.ai/code/session_01sample4202');
     await expect(asked.locator('[data-cell="app"] a')).toHaveAttribute('target', '_blank');
@@ -150,10 +156,12 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
     // The sessions that lead a project are there once they are asked for.
     const leads = page.locator('[data-more="leads"]');
-    await expect(leads).toHaveText('项目会话 1 个：1 个空闲');
+    await expect(leads).toHaveText('项目会话 2 个：2 个空闲');
     await leads.click();
-    await expect(rows(page).last().locator('[data-cell="session"]')).toHaveText('Krepi 0.1');
-    await expect(rows(page).last().locator('[data-cell="status"]')).toHaveText('空闲 50 分钟');
+    await expect(cells(page, 'session').nth(-2)).toHaveText('Krepi 0.1');
+    await expect(cells(page, 'status').nth(-2)).toHaveText('空闲 50 分钟');
+    await expect(cells(page, 'session').last()).toHaveText('Kosmo 项目会话');
+    await expect(cells(page, 'status').last()).toHaveText('空闲 40 分钟');
 
     // The slots, a card each, and the queue; not what runs in them.
     await expect(page.locator('#heavy [data-slot]')).toHaveText(['槽 114 分钟kalyx', '槽 2空', '槽 3空', '短任务槽4 分钟krepi']);
@@ -284,7 +292,7 @@ test('a change shows without a reload', async ({ page }) => {
 
 test('what was not read is said', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
-  const main = page.locator('main'), report = published(2), channel = new Channel();
+  const main = page.locator('main'), whole = published(4), report = { ...whole, tasks: { ...whole.tasks!, sessions: [] } }, channel = new Channel();
   await channel.open(page);
   await page.goto('/sessions');
   await (await channel.asked('')).fulfill({ json: { build: BUILD, mark: mark(1), topics: {} } });
@@ -310,7 +318,7 @@ test('what was not read is said', async ({ page }) => {
   await expect(page.locator('#sessions')).toHaveText('会话没有读数');
   await expect(page.locator('#quota')).toContainText('Claude 账号都没有读数，说不出现在能用几个');
   // The last report is half an hour old: the sessions stay as they were then, and what was used is no reading any more.
-  await say(6, { ...published(2, NOW - 30 * 60_000), state: 'silent', last: at(-30) });
+  await say(6, { ...published(4, NOW - 30 * 60_000), state: 'silent', last: at(-30) });
   await expect(page.getByTestId('sessions-notes')).toContainText('Mac 上的采集程序没有再上传');
   await expect(page.getByTestId('sessions-waiting')).toContainText('最久的到 03:30 等了 1 小时');
   await expect(cells(page, 'status').nth(1)).toHaveText('等输入 12 分钟');
@@ -321,4 +329,33 @@ test('what was not read is said', async ({ page }) => {
   await expect(account(page, '账号 1').locator('[data-cell="state"]')).toHaveText('刚重置，等新读数');
   await expect(account(page, '账号 1').locator('[data-cell="why"]')).toHaveText('重置前读到已用 85%，今天 03:54');
   await expect(account(page, '账号 1').locator('[data-cell="week"], [data-cell="meter"]')).toHaveCount(0);
+});
+
+test('the sessions of Antigravity: why they are not here, which is not that there are none, and back again', async ({ page }) => {
+  const report = published(4), tasks = report.tasks!, channel = await open(page, report), notes = page.getByTestId('sessions-notes');
+  const theirs = cells(page, 'account').filter({ hasText: 'Antigravity' });
+  if (await page.locator('[data-more="rest"]').count()) await page.locator('[data-more="rest"]').click();
+  await expect(theirs).toHaveCount(2); // at a prompt, and at work
+  let n = 1;
+  const say = async (next: SessionsTopic) =>
+    (await channel.asked(after(events.length, n))).fulfill({ json: { build: BUILD, mark: mark(++n), events: [], topics: { sessions: next } } });
+  const unread = { readAt: at(-2), account: null, sessions: [], left: 0 };
+  for (const [read, why] of [['closed', 'App 没有开'], ['signed-out', 'App 没有登录'], ['unreadable', 'App 答不出来']] as const) {
+    await say({ ...report, tasks: { ...unread, read } });
+    await expect(notes).toHaveText(`Antigravity 的会话现在读不到：${why}；上一次读到是 2026-12-25 03:58。`);
+    await expect(theirs).toHaveCount(0);
+    await say(report);
+    await expect(theirs).toHaveCount(2);
+    await expect(notes).toHaveCount(0);
+  }
+  await say({ ...report, tasks: { ...tasks, left: 3 } });
+  await expect(notes).toHaveText('Antigravity 还有 3 个会话没有列出来。');
+  // Of one that waits at something the program does not know.
+  await say({ ...report, tasks: { ...tasks, sessions: tasks.sessions.map((s, i) => (i === 0 ? { ...s, waitingFor: 'other' as const } : s)) } });
+  await expect(rows(page).filter({ hasText: 'Antigravity' }).first().locator('[data-cell="waits"]')).toHaveText('在等，读不出等什么');
+  // The collector there was before does not know of them.
+  const { tasks: _, ...older } = report;
+  await say(older);
+  await expect(notes).toHaveText('Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。');
+  await noSidewaysScroll(page);
 });

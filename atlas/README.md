@@ -4917,10 +4917,11 @@ quotas is worked out is in [docs/design.md](docs/design.md#the-page-会话与用
   when what it still shows is. A reading of the usage that is more than 15 minutes old by the page's own clock is none any more.
 - **For how long** a session is busy or idle stands beside the word (`忙 12 分钟`, on the board too), where its file on the Mac says since when.
 
-`npm run -s sessions:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>]` (`scripts/sessions-bench.ts`,
+`npm run -s sessions:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--antigravity]` (`scripts/sessions-bench.ts`,
 after `npm run build`, through the heavy-jobs lock) reads how long a change of a session's state takes to reach the page: a
 server without a ledger, the collector, four invented accounts whose `claude` is a stand-in as slow as the real one, and
-headless Chromium. It prints p50, p95 and the maximum (also `<dir>/sessions-bench.json`, with every change).
+headless Chromium. It prints p50, p95 and the maximum (also `<dir>/sessions-bench.json`, with every change). With `--antigravity`
+the sessions of a stand-in for the Antigravity App change instead.
 
 Tests: `tests/site/sessions.test.ts` (each rule, the order, what is missing; on `tests/fixtures/sessions/sample.ts` over the
 ledger of `tests/fixtures/board/sample.ts`), `tests/shared/forecast.test.ts` (the rules of the quotas, a case for each row of their
