@@ -81,6 +81,6 @@
 
 任务在 Antigravity 里做时，项目会话照第 25、26 步开与续，任务会话照第 27 步。谁能发给谁、什么算送到、收到的当什么，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“Antigravity 的任务会话怎样开、续、互相发消息”一条；命令 `agy-session` 的用法与退出码见 [`atlas/deploy/README.md#sessions-in-antigravity`](../../../atlas/deploy/README.md#sessions-in-antigravity)。
 
-25. 开：开场照常写成文件，再运行 `agy-session open --title "<项目> <版本> <任务>" --model <模型> --opening <开场文件>`。模型照“派出代理写明模型与推理等级”一条所引的对照表取。它说 skill 没有跟上的，先照 [`tools/skills/README.md#antigravity-的转发层`](../README.md#antigravity-的转发层) 重写转发文件。
+25. 开：先照上面所引一条的“能不能开，开在哪个账号”核对；开场照常写成文件，再运行 `agy-session open --title "<项目> <版本> <任务>" --model <模型> --opening <开场文件>`。模型照“派出代理写明模型与推理等级”一条所引的对照表取。它说 skill 没有跟上的，先照 [`tools/skills/README.md#antigravity-的转发层`](../README.md#antigravity-的转发层) 重写转发文件。
 26. 续（停下、App 重启或额度重置之后）：运行 `agy-session send --to "<标题>" --file <文件>`，正文叫它先读自己的续作文件，再接着做。那个会话已经归档的，照第 25 步开一个新的，开场里写明续作文件在哪里。
 27. 任务会话在 Antigravity 里照上面第 1–24 步做，两处不同：给项目会话发消息运行 `agy-session tell --file <文件>`；派代理用 swarm，见“按手上的事转到别的 skill”一节开头。
