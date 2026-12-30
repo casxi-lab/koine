@@ -432,9 +432,14 @@ class TestBaselineGenerator(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
-            for mode, exp in (("pending", ("pending_owner_af_unix", "native_core")), ("native", ("target_native", "native_core")), ("linux", ("gap_native_linux_only", "native_gap"))):
-                out = root / f"af_{mode}.tsv"
-                res = _run_cli(ws, out, ["--af-unix", mode])
+            for tag, extra, exp in (
+                ("default", None, ("target_native", "native_core")),
+                ("pending", ["--af-unix", "pending"], ("pending_owner_af_unix", "native_core")),
+                ("native", ["--af-unix", "native"], ("target_native", "native_core")),
+                ("linux", ["--af-unix", "linux"], ("gap_native_linux_only", "native_gap")),
+            ):
+                out = root / f"af_{tag}.tsv"
+                res = _run_cli(ws, out, extra)
                 self.assertEqual(res.returncode, 0, res.stderr)
                 _, rows = _load_tsv(out)
                 sp = rows["posix_interface:socketpair"]
