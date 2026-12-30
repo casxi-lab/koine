@@ -358,7 +358,8 @@ class HowOften(Case):
         self.tasks.app.call = call
         self.go(T.ALIVE)
         self.assertEqual((len(calls), self.tasks.said["read"]), (1, "unreadable"))
-        self.go(T.REST - 5)
+        rest = round(T.LIMIT / T.SHARE)
+        self.go(rest - 5)
         self.assertEqual(len(calls), 1)
         self.go(10)
         self.assertEqual(len(calls), 2)

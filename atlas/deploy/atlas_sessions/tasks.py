@@ -6,7 +6,7 @@ The App keeps an index of its conversations, whose files change within a second 
 look sees their times and opens none; when they have changed, everything is read, at most every GAP seconds, and without a
 change every EVERY. That the App ended, or that somebody signed out or in, changes no index: so whether it answers, and who
 is signed in, is asked every ALIVE seconds, and what no longer holds is not reported any more. An App that is slow is asked
-less often: after each time it is left alone for twenty times as long as it took, REST seconds at most.
+less often: after each time it is left alone for ten times as long as it took, REST seconds at most.
 
 A title says whose a session is, by the tally's rule for it, and stays here, as do ids and addresses.
 """
@@ -24,7 +24,7 @@ ALIVE = 5
 GAP = 3
 EVERY = 60
 LIMIT = 3  # seconds the App is given for an answer
-SHARE = 0.05  # of the time, at most, is spent on waiting for its answers
+SHARE = 0.1  # of the time, at most, is spent on waiting for its answers
 REST = 60  # seconds it is left alone at most
 INDEX = "conversation_summaries.db"
 TIME = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z")

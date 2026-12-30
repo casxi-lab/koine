@@ -2128,14 +2128,14 @@ config has no `antigravity`. The fields are koine's `progress/data/koine-0.4/a03
 - **Since when**: of one that waits the time of that step, of one that is idle the App's time of its last change, of one at work the time at
   which the collector saw it begin; `null` for what began before it looked.
 - **When they cannot be read**, `read` says why: `closed` (the App does not run), `signed-out`, or `unreadable`, and the list is empty. That is
-  noticed within 5 seconds, and the last reading does not stay. The time of it is `readAt`. The log has one line when it begins or changes, as
+  noticed within 5 seconds of an App that answers as fast as below, and the last reading does not stay. The time of it is `readAt`. The log has one line when it begins or changes, as
   `the sessions of Antigravity: the Antigravity App does not run`, and one when they are read again.
 - **What stays on the Mac.** The App's answer has the titles, the ids, the directories, the first words of each conversation and the owner's address. Of
   a title only the project, the task and the role go into the report, of the address only which of the config's accounts it is, or `null`; no
   log line has any of it, nor the App's token.
 - **What it costs.** With a thousand conversations the three questions take 0.05 to 0.25 seconds, those two of every 5 seconds 25 ms of it. In slow mode each is
-  asked every 60 seconds. A slow App does not hold up the rest for long: after each time it is left alone for twenty times as long as it took, 60
-  seconds at most. Its index is not opened, only its times are read.
+  asked every 60 seconds. A slow App does not hold up the rest for long: after each time it is left alone for ten times as long as it took, 60
+  seconds at most; where all three take a second or more in all, a change may be told of only after more than 10 seconds. Its index is not opened, only its times are read.
 - **A server that does not know `v` 4** answers `400`. The same report then goes to it at once as `v` 3, without `tasks`. When it takes that,
   the log says so once, and an hour later `v` 4 is tried again; when it refuses that too, the version was not the reason, and the next is `v` 4.
 - **It rests on what is not documented**, as [the command](#sessions-in-antigravity) does. When the App changes, it says `unreadable`: also when
