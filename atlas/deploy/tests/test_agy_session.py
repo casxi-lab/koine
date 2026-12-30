@@ -981,6 +981,12 @@ with open({transcript!r}, "a") as f:
             self.assertEqual((run.wait(timeout=20), run.stderr.read()), (cli.READ, ""))
         self.assertIn("7788", transcript.read_text())
 
+    def test_the_disk_is_full(self):
+        _, way, env = self.begin(0)
+        done = subprocess.run(["/bin/sh", "-c", 'ulimit -f 0; exec "$@" > "$0"', str(self.home / "said"),
+                               *way, "check", "m-000000000000"], stderr=subprocess.PIPE, text=True, env=env, timeout=20)
+        self.assertEqual((done.returncode, done.stderr), (cli.USAGE, "NOT done: no message with this number was sent from this Mac\n"))
+
     def test_the_standard_input_stays_with_who_runs_it(self):
         transcript, way, env = self.begin(0)
         done = subprocess.run([*way, "tell", "--file", str(self.home / "text")], input="the next in the list\n",

@@ -47,12 +47,16 @@ class Refused(Exception):
 
 
 def say(text):
-    """Print a line. When nobody reads on (`| head -1`), what was done and the exit that says it are still the same."""
+    """Print a line. When that fails, what was done and the exit that says it are still the same: nobody reads on
+    (`| head -1`), or the disk is full, and then this line and the next go where errors go."""
     try:
         print(text, flush=True)
-    except OSError:
+    except OSError as e:
         with open(os.devnull, "w") as nowhere:
-            os.dup2(nowhere.fileno(), sys.stdout.fileno())
+            for there in (nowhere,) if isinstance(e, BrokenPipeError) else (sys.stderr, nowhere):
+                os.dup2(there.fileno(), sys.stdout.fileno())
+                with contextlib.suppress(OSError):
+                    return sys.stdout.flush()  # of what is left of it
 
 
 class Tool:

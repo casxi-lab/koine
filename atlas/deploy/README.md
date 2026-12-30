@@ -2277,7 +2277,7 @@ $S skills [--check]                                                   # the file
 | 0 | the recipient has read the message; or the session is open, on the model asked for |
 | 1 | nobody has it, or nobody will read it as things are; or the session runs on another model. The last line printed says why |
 | 2 | not asked rightly: nothing was sent or opened |
-| 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it, or of the session that was to be opened, is not known. Do not send it again; `check` it |
+| 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it, or of the session that was to be opened, is not known. Do not send a message again but `check` it; for a session look in the App |
 
 The number of a message is the first line printed, before it goes; the last line is what became of it. `tell`
 may take two and a half minutes. One that is stopped before it ends stops whoever carries the message too, and
