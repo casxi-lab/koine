@@ -14,8 +14,11 @@ def main():
             raise ValueError
         used = sys.argv[1] + ".used"
         os.rename(sys.argv[1], used)  # a second call finds none
-        with open(used, encoding="utf-8") as f:
-            given = json.load(f)
+        try:
+            with open(used, encoding="utf-8") as f:
+                given = json.load(f)
+        finally:
+            os.remove(used)  # the text stays nowhere, however the session that carries it ends
         said = {"hookEventName": "PreToolUse", "permissionDecision": "allow",
                 "updatedInput": {"to": given["to"], "message": given["message"]}}
         print(json.dumps({"hookSpecificOutput": said}))
