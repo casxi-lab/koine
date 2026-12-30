@@ -5301,20 +5301,30 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
   commands that it has (`sync`), then goes through the queue from the start: not taken back, its passkey counts, it stands in the ledger, what it was
   signed for still holds, the session can take it. Then it is written down that it is handed over, and it is handed over (`do`). What nobody can
   tell is `unknown`, and is not done again: the owner looks, and signs anew.
+- **What was handed over is back in the queue only when the launcher cannot take it any more.** That it has not received it (`none`), or has sent nothing
+  of it (`not-sent`), counts when the 10 seconds in which it may take it were over before it was asked, or when it is another process. A `not-sent` counts
+  also when the command was `received` first this time, or when it is the answer to the `do` itself: else it may be of the time before. Until then a withdrawal
+  waits, and so does all else that would end the command.
 - **How far a command is, and what the ledger says of it, are two things** (`stage` and `status`), and neither moves the other. The table of the stages
   is `shared/command/stages.ts` alone: which are over, and which can still be taken back. The stage has a line of its own in `nonces.jsonl`, for each change.
 - For one task one advance or dispatch is under way at a time; another is refused (`in-hand`) with the number of the first until that is over.
 - What a command was signed for is asked of the ledger agent (`tasks`): it works out the task's next step from its projection and the plan on koine's
   main, with the functions the page uses (`tasksNow` in `ledger/plan.ts`). While what it read is older than the commit that was signed, the command waits.
-  An agent from before this does not know the question; then too it waits. What a command waits for, and since when, is in the log and on the site.
+  An agent from before this does not know the question; then too it waits. What a command waits for, and since when, is in the log and on the site. While
+  it waits the agent is asked every half a minute, and what that said last stands until then, also when the session is at work besides.
 - 先停一下, 继续, a stop and a restart are not in the ledger. They are done at once, also while the ledger agent is away, and only within five minutes of
   being signed.
 - What concerns a whole stage (核对阶段门, and a plan change or a notice of a stage) is not sent anywhere: the owner hands it to the project session.
-- An advance that came while there was no launcher is not carried out: the owner was told then to hand it on himself.
+- An advance that came while there was no launcher is not carried out: the owner was told then to hand it on himself. Nor is what was still in the queue when
+  the config named none any more (one line in `nonces.jsonl`, at the first start without the key): on the site it is then as if there had never been one.
 - `launcher.ts` is the client of the launcher's socket. It sends nothing before it has seen that the directory is one user's, closed to others, and that
-  the same user is at the other end. The native module for that, `peercred.node`, lies beside the bundle.
+  the same user is at the other end. The native module for that, `peercred.node`, lies beside the bundle. What it does not understand of one command or one
+  session is that one's alone: a command is then `unknown`, or without its reason. It lets through what the site takes and no more (`TAKEN`, which a
+  test compares with `deploy/atlas_server/commands.py`), for the site refuses a whole report for one thing. Of more than 50 sessions those that are open are
+  told, and then the ones that had a command last.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers the new form of the report with `400` gets the old one for ten minutes.
+  poll that hangs is given up and made anew. A server that answers the new form of the report with `400` gets the old one for ten minutes, and the log
+  says whether it had taken the new one before. A result that cannot be noted as taken does not keep back the commands of the same answer.
 
 Two things to know when reading what is there:
 
@@ -5325,8 +5335,9 @@ Two things to know when reading what is there:
   no wait names it, does not keep back a command that is waiting already.
 
 One gap is left in "at most once", and it takes a person: the answer to a `do` is cut off, and before the verifier asks again, both files of the
-launcher are put back from a copy that has every line but those of that command. Then nothing shows that it was there, and it is done once more. The verifier asks
-again some 2 seconds later; when it was stopped as well, only once it is up again. So the launcher's files are not put back from a copy.
+launcher are put back from a copy that has every line but those of that command. A launcher that is started on them says `none`, which counts, as it is another
+process; nothing shows that the command was there, and it is done once more. The verifier asks again some 2 seconds later; when it was stopped as well, only
+once it is up again. When it had heard `received` before that, the command is `unknown` and not done again. So the launcher's files are not put back from a copy.
 
 How it is installed, and how it is shown that no other user's program can change its files, is in
 [deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a

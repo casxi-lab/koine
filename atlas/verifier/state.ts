@@ -2,8 +2,8 @@
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
 //   for each change of its status or its stage, one when it takes the number of its answer, and one when the site has taken a
-//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial); and one of
-//   that from which they are carried out. What this file says is what holds.
+//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial); one of
+//   that from which they are carried out; and one when nobody is there any more to carry out what waits. What this file says is what holds.
 // - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
 //   line with a `key` is of a command that is used up.
 // Each line is written and fsync'd before anything is done on it, a change's audit line before its status: a
@@ -66,7 +66,7 @@ export interface Signed {
   key: string;
   command: string;
   brief?: string;
-  /** There was a launcher when it came. */
+  /** There was a launcher when it came, and has been one ever since, or it was handed over: else the owner was shown that it is his to hand on. */
   carried?: true;
 }
 export interface Decision {
@@ -114,7 +114,13 @@ export const isTakeable = (e: Entry): boolean => ['yes', 'ledger'].includes(take
 
 /** What the site is told of a stage. */
 export const stageSaid = ({ at, reason, detail, over }: Stage): Stage => ({ at, ...(reason && { reason }), ...(detail && { detail }), ...(over && { over }) });
-const sameSaid = (a: Stage | undefined, b: Stage | undefined) => JSON.stringify(a && stageSaid(a)) === JSON.stringify(b && stageSaid(b));
+/** In the queue is no stage of its own, whatever a command waits for: one that was never on its way has none. */
+const sameSaid = (a: Stage | undefined, b: Stage | undefined) => {
+  const [x, y] = [a, b].map(s => (!s || s.at === 'queued' ? undefined : JSON.stringify(stageSaid(s))));
+  return x === y;
+};
+/** Whether it is still to be handed to the launcher. */
+const isLeft = (e: Entry): boolean => e.carried === true && CARRIED.has(e.kind) && pending(e) && (e.stage?.at ?? 'queued') === 'queued';
 
 /** Whether a withdrawal, with this result, takes back the command it names. */
 export const takesBack = (e: Entry, d: Decision): boolean => e.kind === 'withdraw' && (d.status === 'accepted' || d.status === 'tried');
@@ -195,6 +201,10 @@ class Commands {
     }
     if (l.launcher === true) {
       this.launcher = Date.parse(l.at);
+      return;
+    }
+    if (l.launcher === false) {
+      for (const e of this.entries.values()) if (isLeft(e)) Object.assign(e, { carried: undefined, delivered: false });
       return;
     }
     const digest = String(l.digest);
@@ -352,6 +362,14 @@ export class State extends Commands {
     this.apply(this.write(0, { launcher: true }));
   }
 
+  /** There is no launcher any more, and there was one: what still waits for it never gets there, also when there is one again. */
+  dropLauncher(): void {
+    const left = [...this.entries.values()].filter(isLeft).map(e => e.number);
+    if (left.length === 0) return;
+    this.audit({ what: 'no-launcher', left });
+    this.apply(this.write(0, { launcher: false }));
+  }
+
   audit(body: Record<string, unknown>): void {
     this.seen(this.write(1, body));
   }
@@ -394,7 +412,7 @@ export class State extends Commands {
   /** The site has taken `status` and `stage` of the command: of older ones nothing is noted. */
   delivered(digest: string, status: Status, stage: Stage | undefined): void {
     const e = this.entries.get(digest);
-    if (e && e.status === status && sameSaid(e.stage ?? stage, stage) && !e.delivered) this.apply(this.write(0, { digest, delivered: true }));
+    if (e && e.status === status && sameSaid(e.stage, stage) && !e.delivered) this.apply(this.write(0, { digest, delivered: true }));
   }
 
   close(): void {

@@ -3,9 +3,11 @@
 // is judged in between. Without a launcher in the config nothing of this file is run.
 //
 // A command is done at most once. For that it is on the disk that it is handed over before it is, and from then on it goes back
-// to the queue only when the launcher cannot have it any more: it says that it has not (`none`) and the time in which it may
-// take it is over, or it is another process; or it says that nothing of it was sent (`not-sent`). Whatever cannot be told is
-// `unknown` and ends there: the launcher forgot what it had said, or its journal is not the one it was. In the queue everything is looked
+// to the queue only when the launcher cannot take it any more. It says that it has not received it (`none`), or that nothing of it was
+// sent (`not-sent`); that counts when the time in which it may take it was over before it was asked, or it is another process, or when it had
+// said this time that it has it, and gives it back. Any other `not-sent` may be of the time before, with the command still on its way there:
+// it could be sent after it was taken back. Whatever cannot be told is `unknown` and ends there: the launcher forgot what it had
+// said, or its journal is not the one it was. In the queue everything is looked
 // at from the start each time, the last of it right before it is handed over: that it was not taken back and no withdrawal of it waits,
 // that its passkey counts, that the ledger still has it, that what it was signed for still holds, and that its session can take it.
 
@@ -15,11 +17,11 @@ import { type Became, FRESH_MS, type SessionReport, type SyncAnswer, type TaskFa
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
-import { type Launcher, TAKE_MS } from './launcher.ts';
-import { CARRIED, type Entry, IN_LEDGER, type Kept, stageSaid, type State } from './state.ts';
+import { type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
+import { CARRIED, type Entry, IN_LEDGER, type Kept, type State } from './state.ts';
 import { type Ledger, Unavailable } from './verifier.ts';
 
-/** How old what the ledger says of the sessions' tasks may be, and of what a command that waits was signed for. */
+/** How old what the ledger says of the sessions' tasks may be; and of what a command that waits was signed for, or that it cannot say it. */
 const FACTS_MS = 15_000, LOOK_MS = 30_000;
 /** What two clocks may be apart (OD-D701). */
 const SLACK_MS = 30_000;
@@ -80,6 +82,8 @@ export class Carrier {
   /** What the launcher said last, and what it said in this round. */
   private last?: SyncAnswer;
   private sync?: SyncAnswer;
+  /** When it was asked for that, by the machine's clock. */
+  private syncedAt = 0;
   /** Since when it does not answer. */
   private away?: string;
   /** What the ledger said last of the sessions' tasks, and which commands it shows to be done. */
@@ -88,8 +92,8 @@ export class Carrier {
   private asked = -Infinity;
   /** What each command in the queue waits for, and whether the site has taken that. */
   private readonly waits = new Map<string, { reason: Waits; since: string; taken: boolean }>();
-  /** When it was looked at last whether what a command was signed for still holds. */
-  private readonly looked = new Map<string, number>();
+  /** When it was looked at last whether what a command was signed for still holds, and why that could not be told, if so. */
+  private readonly looked = new Map<string, { at: number; why?: Waits }>();
   /** The commands that the launcher does not understand, by the process that said so. */
   private readonly misfits = new Map<string, string>();
 
@@ -103,7 +107,7 @@ export class Carrier {
   async round(t: Turn): Promise<void> {
     const { s } = t, open = [...s.entries.values()].filter(isOpen).slice(0, LISTED);
     this.sync = await this.ask(open);
-    if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest] ?? { state: 'none' });
+    if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
     await t.voidRevoked();
     const queue = [...s.entries.values()].filter(isQueued), first = (e: Entry) => WHEN[e.kind] !== 'idle';
     for (const e of [...queue.filter(first), ...queue.filter(e => !first(e))]) await this.step(t, e);
@@ -115,9 +119,8 @@ export class Carrier {
 
   // What the site is told.
 
-  /** How far a command is, for the site; undefined of one whose status says all. */
-  said(e: Entry): Stage | undefined {
-    if (e.stage && e.stage.at !== 'queued') return stageSaid(e.stage);
+  /** Of a command in the queue: what it waits for. */
+  waiting(e: Entry): Stage | undefined {
     if (!isQueued(e)) return undefined;
     const w = this.waits.get(e.digest);
     return { at: 'queued', ...(w && { reason: w.reason, since: w.since }) };
@@ -126,10 +129,15 @@ export class Carrier {
   isNews = (e: Entry): boolean => isQueued(e) && this.waits.get(e.digest)?.taken === false;
   taken(digest: string, { reason }: Stage): void {
     const w = this.waits.get(digest);
-    if (w?.reason === reason) w!.taken = true;
+    if (w && w.reason === reason) w.taken = true;
   }
+  /** Of more than the site takes, those that are open, and then the ones that had a command last: in that order the launcher names them. */
   get report(): LauncherReport {
-    return { answers: this.away === undefined, ...(this.away && { since: this.away }), sessions: this.last?.sessions ?? [], paused: this.last?.paused ?? [] };
+    const { sessions = [], paused = [] } = this.last ?? {}, open = (s: SessionReport) => s.status !== 'stopped';
+    return {
+      answers: this.away === undefined, ...(this.away && { since: this.away }),
+      sessions: [...sessions.filter(open), ...sessions.filter(s => !open(s))].slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
+    };
   }
 
   // What the launcher says.
@@ -138,6 +146,7 @@ export class Carrier {
     // How far the journal was that has these commands: as this process knows it, or as they were written down with.
     const known = this.last?.journal ?? open.flatMap(e => e.stage!.journal ?? []).sort((a, b) => b.lines - a.lines)[0];
     let a: SyncAnswer;
+    this.syncedAt = this.o.clock();
     try {
       a = await this.o.launcher.sync({ tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
@@ -152,10 +161,10 @@ export class Carrier {
     return (this.last = a);
   }
 
-  /** What the launcher says of a command that it has, or may have. */
-  private async hear(t: Turn, e: Entry, b: Became | { state: 'none' }): Promise<void> {
+  /** What the launcher says of a command that it has, or may have; `now`: in its answer to this very handing over. */
+  private async hear(t: Turn, e: Entry, b: Became | { state: 'none' }, now = false): Promise<void> {
     const was = e.stage!, sent = was.at === 'delivered' || was.had === 'sending', journal = placeOf(this.sync!.journal);
-    const back = b.state === 'not-sent' || (b.state === 'none' && (this.sync!.process !== was.process || this.o.clock() > was.until!));
+    const back = b.state !== 'received' && (now || was.had !== undefined || this.sync!.process !== was.process || this.syncedAt > was.until!);
     switch (b.state) {
       case 'none':
       case 'not-sent':
@@ -190,8 +199,8 @@ export class Carrier {
     if (!c) return this.end(t, e, 'malformed');
     const when = WHEN[c.kind], signed = Date.parse(c.at);
     if (c.target.stage !== undefined) return this.set(t, e, { at: 'relayed' });
-    // Before the first launcher, or while the config named none: the owner was told then to hand such a one on himself.
-    if (c.kind === 'advance' && (!e.carried || signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher');
+    // Before the first launcher, or the config named none meanwhile: the owner was shown then that it is his to hand on.
+    if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher');
     if (c.kind === 'advance' && c.body.action === 'start') return this.end(t, e, 'no-account');
     if (when !== 'idle' && this.o.now() - signed > FRESH_MS) return this.end(t, e, !this.sync || this.waits.get(e.digest)?.reason === 'launcher' ? 'no-launcher' : 'too-late');
     if (s.withdrawalWaits(e.digest)) return;
@@ -200,12 +209,15 @@ export class Carrier {
 
     const why = this.heldUp(s, e, c);
     if (when === 'idle' || c.kind === 'pause') {
-      if (why && this.o.clock() - (this.looked.get(e.digest) ?? -Infinity) < LOOK_MS) return this.wait(e, why);
+      const last = this.looked.get(e.digest), held = last?.why ?? why;
+      if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held);
       const still = await this.premise(t, e, c);
       if (!isQueued(e)) return; // something else became of it in the ledger
       if (still === false) return this.end(t, e, 'premise');
       // A pause does not wait for the ledger: it is only not said to a task that is over.
-      if (still !== true && when === 'idle') return this.wait(e, still);
+      const cannot = still !== true && when === 'idle' ? still : undefined;
+      this.looked.set(e.digest, { at: this.o.clock(), why: cannot });
+      if (cannot) return this.wait(e, cannot);
     }
     if (why) return this.wait(e, why);
     return t.isRevoked(e) ? t.voidRevoked() : this.handOver(t, e);
@@ -225,7 +237,6 @@ export class Carrier {
   }
 
   private async premise(t: Turn, e: Entry, c: Command): Promise<boolean | Waits> {
-    this.looked.set(e.digest, this.o.clock());
     if (IN_LEDGER.has(c.kind) && !(await this.follow(t))) return 'ledger';
     if (!isQueued(e)) return false;
     const task = c.target.task!, { commit } = (c.body.basis ?? {}) as { commit?: string };
@@ -251,7 +262,7 @@ export class Carrier {
       this.sync = undefined;
       return;
     }
-    if (a.ok) return this.hear(t, e, a);
+    if (a.ok) return this.hear(t, e, a, true);
     if (a.code === 'bad-request') this.misfits.set(e.digest, process);
     this.set(t, e, { at: 'queued' });
     this.wait(e, a.code === 'late' ? 'launcher' : a.code === 'bad-request' ? 'launcher-old' : a.why === 'paused' ? 'paused' : 'busy');

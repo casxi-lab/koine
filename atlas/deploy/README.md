@@ -122,7 +122,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity", "tasks"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, `tasks` or the `pulls` of a session, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
   | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent"}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null]` of the 5 that changed last. No text of a command: a page that sees another value asks `/api/commands`. Under 1 KB |
-  | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused"}`: whether it answers, since when not, its sessions, each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause; `null` when the verifier has none any more. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
+  | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused"}`: whether it answers, since when not, its sessions (at most 50: those that are open, then the ones that had a command last), each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause; `null` when the verifier has none any more. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
   many of its checks there are, run, failed and were cancelled, as four numbers. Its branch and the names of its
@@ -1827,13 +1827,19 @@ agent through the same client, with the same check and the same `--agent-user`
    | 4 | The verifier, with `peercred.node` and the key `launcher` | | take the key `launcher` away and start it again |
 
    In another order nothing is done wrongly either. The verifier before the image: the server refuses its new report, and it sends the old one
-   (`the site does not know the launcher yet` in the log). Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
+   (`the site does not know the launcher yet` in the log; `the site refuses the part of a report that is about the launcher (400), which it has taken
+   before` is no matter of the order, but a fault of one of the two programs). Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
    `agent-old` as the reason. Before the launcher: they wait for that.
 
    **The way back from step 4 is to take the key away, not to install an older bundle**: `state/nonces.jsonl` has lines by then that an older verifier does not
-   know, and it stops at the first of them (`files-damaged`). Without the key the new bundle does what the old one did. What
-   was handed over and has no result yet is then not followed any more; look at the sessions before signing that again. Put back, the key has those
-   commands go on, and none that came meanwhile.
+   know, and it stops at the first of them (`files-damaged`). Without the key the new bundle does what the old one did:
+
+   - What was signed and not handed over yet is the launcher's no more, also once the key is back. The site shows it as it did before there was a launcher; the
+     owner hands it on himself, or takes it back.
+   - What was handed over and has no result yet is not followed any more, and cannot be taken back: its withdrawal waits for as long as the key is away. Look at
+     the sessions before signing that again.
+
+   Put back, the key has only what was handed over go on. What waited then, and the advances that came meanwhile, end as `before-launcher`: they are to be signed again.
 
 ## Pusher
 

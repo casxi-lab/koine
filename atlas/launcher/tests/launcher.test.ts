@@ -354,6 +354,24 @@ describe('sending', () => {
     }
   });
 
+  it('design row 54: a session that was told to pause and says 停住了 has done as it was told; to another command that is no 做了', async () => {
+    for (const [kind, said, state] of [['pause', '停住了', { state: 'done' }], ['pause', '没有做', { state: 'not-followed', reason: 'declined' }], ['resume', '停住了', { state: 'not-followed', reason: 'stuck' }], ['advance', '停住了', { state: 'not-followed', reason: 'stuck' }]] as const) {
+      const r = new Rig(), claude = await r.opened();
+      if (kind === 'resume') {
+        await r.do('pause');
+        r.wait(1);
+        claude.finish('停住了');
+        r.wait(1);
+        claude.set('busy');
+      }
+      const c = await r.do(kind, { signed: Math.floor((r.world.now - START) / 1000) + 1 });
+      if (kind === 'resume') claude.absorb();
+      claude.finish(said, c.number);
+      r.wait(1);
+      expect(await r.of(c), `${kind} ${said}`).toEqual(state);
+    }
+  });
+
   it('its turn is over and it has said nothing: no-report', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.do('advance');
     r.wait(600);

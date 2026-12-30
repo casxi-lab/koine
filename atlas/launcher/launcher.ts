@@ -154,12 +154,12 @@ export class Launcher {
       m.paused = false;
       this.roster.save();
     }
-    const { digests, commands } = this.journal;
+    const { digests, commands } = this.journal, latest = new Map([...commands.values()].map((c, i) => [c.session, i])), rank = (s: Session) => latest.get(s.id) ?? -1;
     for (const c of r.done.map(d => commands.get(d))) if (c && isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
     return {
       ok: true, process: this.process,
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
-      sessions: this.roster.sessions.map(s => this.report(s)),
+      sessions: [...this.roster.sessions].sort((a, b) => rank(b) - rank(a)).map(s => this.report(s)),
       paused: Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused),
       commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
     };
@@ -483,7 +483,8 @@ export class Launcher {
     if (record !== undefined) Object.assign(track, arrivalOf(record, track.read, c.number, c.seq));
     const { arrival } = track, channel = this.stateOf(s), said = channel?.results[c.number];
     if (arrival) c.state = 'delivered';
-    if (said !== undefined) return this.result(c, AFTER[said]);
+    // 停住了 is what 先停一下 asks for.
+    if (said !== undefined) return this.result(c, c.kind === 'pause' && said === '停住了' ? AFTER.做了 : AFTER[said]);
     if (when === 'now' && !this.isLastWord(c, s)) return this.result(c, { state: 'no-report', reason: 'superseded' });
     if (arrival && (c.kind === 'restart' || (c.kind === 'resume' && arrival.how === 'own'))) return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });

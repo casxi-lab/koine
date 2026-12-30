@@ -73,8 +73,9 @@ NUMBER = re.compile(r"cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
 WORD = re.compile(r"[a-z][a-z-]{0,31}")  # a status or a reason: which there are is the verifier's and the page's to know
 ANSWER = re.compile(r"[a-z][a-z0-9-]{0,40}-[0-9]{8}T[0-9]{6}Z")
 CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
-# Of the launcher's part of a report (atlas/verifier/carry.ts, LauncherReport; atlas/launcher/protocol.ts, SessionReport).
-DETAIL = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+# Of the launcher's part of a report (atlas/verifier/carry.ts, LauncherReport; atlas/launcher/protocol.ts, SessionReport). The
+# verifier keeps to the same (atlas/verifier/launcher.ts, TAKEN), and its tests compare the two.
+DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
 TASK = re.compile(r"[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}")
 SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}

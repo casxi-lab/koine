@@ -5,7 +5,7 @@
 // writes), the passkey, and the time: it goes by only while the verifier has nothing to do, a hundred times as fast.
 // "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { chmodSync, readFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -178,6 +178,33 @@ describe('from the page to a session and back', () => {
     // Nothing of a brief, of a path or of an account's name is where it does not belong.
     const said = [...w.log, ...w.c.v.log, JSON.stringify(await w.live())].join('\n');
     for (const secret of ['开工', 'projects', w.c.mac.config.accounts['1'], w.c.mac.config.state]) expect(said).not.toContain(secret);
+  });
+
+  it('case 10: a fixed file that is not as packaged: the site has its name, and the launcher is heard all the same', async () => {
+    const w = await whole(), { mac } = w.c;
+    for (const file of ['channel.mjs', 'mcp.json', 'prompt.md', 'prompt-ultracode.md']) {
+      const at = path.join(mac.lib, file), as = readFileSync(at, 'utf8');
+      appendFileSync(at, ' ');
+      const d = await w.sign('dispatch');
+      await w.until(d.number, `not-done not-opened ${file}`);
+      writeFileSync(at, as);
+      expect([await w.live(), mac.world.running()]).toMatchObject([{ answers: true }, []]);
+    }
+    await w.started();
+    const s = await w.sign('stop');
+    await w.until(s.number, 'done');
+    expect(w.log.filter(l => /launcher/.test(l))).toEqual([]);
+  });
+
+  it('more sessions than the site takes, and one that runs with what it does not take: it still has the launcher, and how far each command is', async () => {
+    const w = await (await whole()).started(), { launcher, world } = w.c.mac, [open] = launcher.roster.sessions, { run: _, ...stopped } = open;
+    launcher.roster.sessions.unshift(...Array.from({ length: 51 }, (_, i) => ({ ...stopped, id: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, task: 'koine/0.4/A01/T00' })));
+    writeFileSync(world.last.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: 'Sample 5.5' }, effort: { level: 'low' }, version: world.version }));
+    const a = await w.sign('advance', { body: OPEN });
+    await w.until(a.number, 'delivered');
+    await vi.waitFor(async () => expect((await w.live()).sessions[0]).toMatchObject({ session: open.id.slice(0, 8), actual: { model: null, effort: 'low' } }), LIMIT);
+    expect((await w.live()).sessions).toHaveLength(50);
+    expect(w.log.filter(l => /launcher/.test(l))).toEqual([]);
   });
 
   it('case 15: what was signed for has changed while it waited: a batch is open, the task is stopped, or a decision holds it up that names no task and is only named by the task\'s wait', async () => {

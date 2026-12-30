@@ -38,7 +38,7 @@ import { Carrier, type LauncherReport } from './carry.ts';
 import type { Config } from './config.ts';
 import { type Key, readKeys } from './keys.ts';
 import type { Launcher } from './launcher.ts';
-import { type Append, CARRIED, type Decision, type Entry, Halt, holdsTask, IN_LEDGER, isTakeable, Locked, pending, sha256, State, takeable, takesBack } from './state.ts';
+import { type Append, CARRIED, type Decision, type Entry, Halt, holdsTask, IN_LEDGER, isTakeable, Locked, pending, sha256, stageSaid, State, takeable, takesBack } from './state.ts';
 
 /** The oldest and the earliest a command may be when it arrives (OD-D701). */
 const OLDEST = 5 * 60_000, EARLIEST = 30_000;
@@ -103,7 +103,7 @@ interface Seen extends Record<string, unknown> {
 export interface Report extends Decision {
   digest: string;
   number?: string;
-  /** How far it is, where there is a launcher. */
+  /** How far it is, where there is a launcher, or was one that had it. */
   stage?: Stage;
 }
 
@@ -175,6 +175,7 @@ export class Verifier {
       // Not while no passkey is registered: there is nothing to void, and `nonces.jsonl` tells by being empty that no command was signed.
       if (this.o.ledger && !this.state.writes && this.keys().length > 0) this.state.allowWrites();
       if (this.carrier && !this.state.launcher && this.state.writes) this.state.allowLauncher();
+      if (!this.carrier && this.state.launcher) this.state.dropLauncher();
       this.halt = undefined;
       return this.state;
     } catch (e) {
@@ -246,7 +247,7 @@ export class Verifier {
   }
 
   private reportOf = (e: Entry): Report => {
-    const stage = this.carrier?.said(e);
+    const stage = e.stage && e.stage.at !== 'queued' ? stageSaid(e.stage) : this.carrier?.waiting(e);
     return { digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}), ...(e.of ? { of: e.of } : {}), ...(stage ? { stage } : {}) };
   };
   private untold = (s: State): Report[] => [...s.entries.values()].filter(e => !e.delivered || this.carrier?.isNews(e)).map(this.reportOf);
@@ -290,7 +291,7 @@ export class Verifier {
   delivered(r: Report): Promise<void | { halt: Halt }> {
     return this.inTurn(async s => {
       if (r.stage?.at === 'queued') this.carrier?.taken(r.digest, r.stage);
-      s.delivered(r.digest, r.status, r.stage?.at === 'queued' ? { at: 'queued' } : r.stage);
+      s.delivered(r.digest, r.status, r.stage);
     });
   }
 

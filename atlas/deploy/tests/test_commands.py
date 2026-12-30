@@ -723,7 +723,8 @@ class Launcher(CommandsCase):
         self.send(two)
         # Every stage there is, those too that no verifier gives yet.
         for stage in ({"at": "queued", "reason": "busy", "since": AT}, {"at": "given"}, {"at": "delivered", "over": True},
-                      {"at": "not-done", "reason": "elsewhere", "detail": "2"}, {"at": "counted"}):
+                      {"at": "not-done", "reason": "elsewhere", "detail": "2"},
+                      *({"at": "not-done", "reason": "not-opened", "detail": file} for file in ("channel.mjs", "mcp.json", "prompt.md", "prompt-ultracode.md")), {"at": "counted"}):
             with self.subTest(stage):
                 self.given(launcher=self.SAID, results=[result(one, stage=stage), result(two, "refused", reason="in-hand", of=number(one))])
                 rows = {row["number"]: row for row in self.list()["commands"]}
@@ -760,7 +761,7 @@ class Launcher(CommandsCase):
             with self.subTest(launcher=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
         for wrong in ([], {}, {"reason": "busy"}, {"at": "Queued"}, {"at": "queued", "over": False}, {"at": "queued", "since": "x"},
-                      {"at": "not-done", "detail": "/a/path"}, {"at": "given", "until": 5}):
+                      {"at": "not-done", "detail": "/a/path"}, {"at": "not-done", "detail": "../x"}, {"at": "given", "until": 5}):
             with self.subTest(stage=wrong):
                 self.assertEqual(self.ask(results=[result(one, stage=wrong)])[0], 400)
         self.assertEqual(self.ask(results=[result(one, of="koine")])[0], 400)

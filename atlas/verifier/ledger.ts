@@ -15,6 +15,8 @@ import { commandText } from '../shared/command/command.ts';
 import { Refused } from './assertion.ts';
 import { type AskedQuestion, type Ledger, type Reads, Unavailable, Unsettled } from './verifier.ts';
 
+/** The most that is read of any answer, of the site's too: ten commands at their largest, as JSON may write them. */
+export const MAX_ANSWER = 4 << 20;
 /** How long after a question the agent may still begin on it, and how long its answer is waited for. */
 const BEGIN_MS = 10_000, ANSWER_MS = 20_000;
 /** What says nothing of any command: the agent or homelab cannot tell now, or gave back an event that is not as it was signed. */
@@ -26,7 +28,9 @@ export function askSocket<T extends { ok: boolean }>(socket: string, request: Re
     const c = net.createConnection(socket);
     let data = '';
     const timer = setTimeout(() => c.destroy(new Error(`nothing within ${ms / 1000} s`)), ms);
-    c.setEncoding('utf8').on('data', x => (data += x));
+    c.setEncoding('utf8').on('data', x => {
+      if ((data += x).length > MAX_ANSWER) c.destroy(new Error('its answer is too long'));
+    });
     c.on('error', reject);
     c.on('close', () => {
       clearTimeout(timer);

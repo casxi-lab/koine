@@ -2,7 +2,7 @@
 // object (chain.ts). "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv. The same with a real server, a real ledger agent and
 // sockets between all of them is whole.test.ts.
 
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRESH_MS, WHEN } from '../../launcher/protocol.ts';
@@ -13,7 +13,7 @@ import { readKeys, saveKeys } from '../keys.ts';
 import type { Kept, State } from '../state.ts';
 import { type Report, Verifier } from '../verifier.ts';
 import { BASIS, Chain, TASK } from './chain.ts';
-import { removeDirs, Rig } from './rig.ts';
+import { removeDirs, Rig, tempDir } from './rig.ts';
 
 afterEach(() => {
   removeDirs();
@@ -155,6 +155,57 @@ describe('what is looked at before a command is handed over', () => {
     expect(c.v.log.filter(l => l.includes('queued'))).toEqual(['agent-old', 'main-old', 'plan-unread', 'ledger'].map(w => `${a.number} advance: queued ${w}`));
   });
 
+  it('asks again every half a minute while the ledger cannot say, and at once of a command that is new; a stop does not wait for that', async () => {
+    for (const cannot of ['main-old', 'agent-old', 'plan-unread'] as const) {
+      const c = await new Chain().opened(), { ledger } = c.v, { tasks } = ledger, asked: string[] = [];
+      ledger.tasks = async names => (asked.push(...(names.length === 1 ? names : [])), tasks.call(ledger, names));
+      if (cannot === 'plan-unread') for (const task of [TASK, 'koine/0.4/A02/T00']) c.says({}, task);
+      else ledger.cannot = cannot;
+      await c.sign('advance', { target: { task: 'koine/0.4/A02/T00' }, brief: 'koine/0.4/A02/T00：关闭任务\n' });
+      await c.wait(60);
+      const of = (task: string) => asked.filter(n => n === task).length;
+      expect(of('koine/0.4/A02/T00'), cannot).toBe(2);
+      asked.length = 0;
+      const b = await c.sign('advance', { body: OPEN });
+      await c.wait(1);
+      expect([await c.of(b), of(TASK) > 0], cannot).toEqual([`queued ${cannot}`, true]);
+      const s = await c.sign('stop');
+      await c.wait(2);
+      expect([await c.of(s), c.mac.world.running()], cannot).toEqual(['done', []]);
+    }
+  });
+
+  it('says one reason while two hold a command up: that of the ledger, until that is over', async () => {
+    for (const cannot of ['ledger', 'agent-old', 'plan-unread'] as const) {
+      const c = await new Chain().opened(), { ledger } = c.v;
+      c.mac.world.last.set('busy');
+      const a = await c.sign('advance');
+      if (cannot === 'ledger') ledger.down = true;
+      else if (cannot === 'agent-old') ledger.cannot = cannot;
+      else c.says({});
+      await c.wait(1);
+      const lines = c.v.log.length, since = new Set<string | undefined>();
+      let news = 0;
+      for (let i = 0; i < 300; i++) {
+        c.mac.wait(2);
+        const r = (await c.v.verifier.carry()) as { news: boolean };
+        if (r.news) news++;
+        for (const x of (await c.v.verifier.reports()) as Report[]) {
+          if (x.digest === a.digest) since.add(`${x.stage?.reason} ${x.stage?.since}`);
+          await c.v.verifier.delivered(x);
+        }
+      }
+      expect([await c.of(a), c.v.log.length - lines, news, since.size], cannot).toEqual([`queued ${cannot}`, 0, 0, 1]);
+      Object.assign(ledger, { down: false, cannot: undefined });
+      c.says({ step: { kind: 'close' } });
+      await c.wait(31);
+      expect(await c.of(a), cannot).toBe('queued busy');
+      c.mac.world.last.finish();
+      await c.wait(2);
+      expect(await c.of(a), cannot).toBe('delivered');
+    }
+  });
+
   it('case 28: what waited while the session was at work has a turn of its own, and what is taken back meanwhile is not sent', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last;
     claude.set('busy');
@@ -243,17 +294,17 @@ describe('what is looked at before a command is handed over', () => {
   });
 
   it('what is handed back is looked at again from the start, and one that the launcher does not understand waits for another launcher', async () => {
-    const c = await new Chain().opened(), a = await c.sign('advance'), answers = [{ ok: false, code: 'wait', why: 'busy' }, { ok: false, code: 'late' }, { ok: false, code: 'bad-request', reason: 'x' }];
+    const c = await new Chain().opened(), a = await c.sign('advance'), answers = [{ ok: false, code: 'wait', why: 'busy' }, { ok: false, code: 'late' }, { ok: true, state: 'not-sent' }, { ok: false, code: 'bad-request', reason: 'x' }];
     const real = c.wire.do.bind(c.wire);
     let asked = 0;
     c.wire.do = async r => (answers.length > 0 ? (asked++, answers.shift() as never) : real(r));
     const said: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       await c.wait(1);
       said.push(await c.of(a));
     }
     await c.wait(5);
-    expect([said, asked]).toEqual([['queued busy', 'queued launcher', 'queued launcher-old'], 3]);
+    expect([said, asked]).toEqual([['queued busy', 'queued launcher', 'queued', 'queued launcher-old'], 4]);
     c.restart('launcher');
     await c.wait(2);
     expect([await c.of(a), c.got(a)]).toEqual(['delivered', 1]);
@@ -335,6 +386,101 @@ describe('at most once', () => {
     expect(await c.wire.late!()).toEqual({ ok: false, code: 'late' });
     await c.wait(2);
     expect([c.got(a), c.got(b), await c.of(b)]).toEqual([0, 1, 'delivered']);
+  });
+
+  it('case 20: that the launcher has not received it counts from when it was asked, not from when its answer came', async () => {
+    const c = await new Chain().opened(), { world } = c.mac, a = await c.sign('advance');
+    c.wire.holds = true;
+    await c.carry();
+    c.wire.holds = false;
+    expect(await c.withdraw(a.command)).toMatchObject({ status: 'waiting' });
+    world.now = stateOf(c).entries.get(a.digest)!.stage!.until! - 1;
+    // It answers `sync`, takes what had come before that, and its answer is there only a moment later.
+    const { sync } = c.wire;
+    c.wire.sync = async r => {
+      const said = await sync.call(c.wire, r);
+      await c.wire.late!();
+      world.now += 5;
+      return said;
+    };
+    await c.carry();
+    c.wire.sync = sync;
+    await c.v.verifier.tick();
+    expect(await c.of(a)).toBe('given');
+    await c.wait(2);
+    await c.v.verifier.tick();
+    expect([await c.of(a), c.got(a), (await c.withdraw(a.command)).reason]).toEqual(['delivered', 1, 'already-started']);
+  });
+
+  it('cases 19 and 20: what came back once and is handed over again is not back by what the launcher says of the first time: it is not sent once it was taken back, its passkey revoked, or what it was signed for has changed', async () => {
+    for (const [change, ends] of [
+      [(c, a) => c.withdraw(a.command), 'withdrawn'], [c => revokeKey(c), 'voided key-revoked'], [c => c.says({ halted: true, step: { kind: 'unblock' } }), 'not-done premise'],
+    ] as [(c: Chain, a: { command: Command }) => unknown, string][]) {
+      const c = await new Chain().opened(), { world } = c.mac, a = await c.sign('advance');
+      // The launcher is stopped when it has written down that it has it, and the next one gives it back.
+      world.fuse = { left: 2, when: 'before' };
+      await c.carry();
+      world.fuse = undefined;
+      c.restart('launcher');
+      c.mac.wait(1);
+      c.wire.holds = true;
+      await c.carry();
+      c.wire.holds = false;
+      expect(await c.of(a), ends).toBe('given');
+      c.restart('verifier');
+      world.now += 1000;
+      await change(c, a);
+      const said = async () => {
+        await c.carry();
+        await c.v.verifier.tick();
+        return c.of(a);
+      };
+      // It may still get there. When it does, that is what became of it; when it does not in time, the change holds.
+      expect(await said(), ends).toBe('given');
+      world.now += 9001;
+      expect([await said(), await c.wire.late!()], ends).toEqual([ends, { ok: false, code: 'late' }]);
+      await c.wait(2);
+      expect([await c.of(a), c.got(a)], ends).toEqual([ends, 0]);
+    }
+  });
+
+  it('what the launcher had, and says it never received, is unknown: both its files are from before that, and the verifier has started anew', async () => {
+    // It had been sent; or the session was still being opened for it, and it had only been received.
+    for (const had of ['sending', 'received'] as const) {
+      const c = await new Chain().opened(), { state } = c.mac.config, keep = tempDir(), files = ['journal.jsonl', 'roster.json'];
+      if (had === 'received') {
+        c.mac.world.last.die();
+        c.mac.world.boots = () => undefined;
+      }
+      await c.wait(1);
+      for (const f of files) copyFileSync(path.join(state, f), path.join(keep, f));
+      const a = await c.sign('advance'), times = had === 'sending' ? 1 : 0;
+      await c.carry();
+      c.mac.launcher.tick();
+      expect([await c.of(a), stateOf(c).entries.get(a.digest)!.stage!.had, c.got(a)]).toEqual(['given', had, times]);
+      for (const f of files) copyFileSync(path.join(keep, f), path.join(state, f));
+      if (had === 'received') c.mac.world.last.die();
+      c.mac.world.boots = x => x.ready();
+      c.restart('launcher');
+      c.restart('verifier');
+      if (had === 'sending') c.mac.world.last.finish('做了');
+      await c.wait(5);
+      expect([await c.of(a), c.got(a)], had).toEqual(['unknown', times]);
+    }
+  });
+
+  it('what the launcher gives back after it had received it this time is back at once', async () => {
+    const c = await new Chain().opened();
+    c.mac.world.last.die();
+    c.mac.world.boots = () => undefined;
+    await c.wait(1);
+    const a = await c.sign('advance');
+    await c.wait(1);
+    expect(await c.of(a)).toBe('given');
+    // A restart of the session, which was being opened for it.
+    await c.sign('restart');
+    await c.wait(2);
+    expect(await c.of(a)).toBe('queued busy');
   });
 
   it('case 21: a launcher that was stopped after it had written that it has it gives it back; one that was to send it goes by the session\'s record; neither locks the task', async () => {
@@ -640,6 +786,16 @@ describe('stop, restart, 先停一下 and 继续', () => {
     }
   });
 
+  it('a stop, a restart and 先停一下 are handed over before what came before them', async () => {
+    for (const kind of ['stop', 'restart', 'pause']) {
+      const c = await new Chain().opened(), given = c.wire.given.length;
+      const a = await c.sign('advance'), b = await c.sign(kind, { later: 1 });
+      await c.wait(3);
+      expect(c.wire.given.slice(given).map(g => (JSON.parse(g.command) as Command).kind)[0], kind).toBe(kind);
+      expect([await c.of(b), c.got(a)], kind).toEqual([kind === 'pause' ? 'delivered' : 'done', 0]);
+    }
+  });
+
   it('case 32: with no launcher for five minutes none of the four is done when it comes, and an advance waits on', async () => {
     const c = await new Chain().opened();
     const a = await c.sign('advance');
@@ -779,6 +935,81 @@ describe('what is taken', () => {
     const b = await c.sign('advance');
     await c.wait(2);
     expect(await c.of(b)).toBe('delivered');
+  });
+
+  it('case 39: when the config names no launcher any more, what waited is not its any more, also when it names one again; what it had goes on', async () => {
+    const c = await new Chain().opened(), T00 = 'koine/0.4/A02/T00', told = async () => {
+      const reports = (await c.v.verifier.reports()) as Report[];
+      for (const r of reports) await c.v.verifier.delivered(r);
+      return reports.map(({ number: _, ...r }) => r);
+    };
+    c.mac.world.last.set('busy');
+    c.v.ledger.cannot = 'main-old';
+    const b = await c.sign('dispatch', { target: { task: 'koine/0.4/A03/T00' }, brief: 'koine/0.4/A03/T00：开工\n' });
+    await c.wait(1);
+    c.v.ledger.cannot = undefined;
+    const a = await c.sign('advance', act('plan-change'));
+    c.says({ step: { kind: 'start' } }, T00);
+    const d = await c.sign('dispatch', { target: { task: T00 }, brief: `${T00}：开工\n` });
+    c.wire.cut = op => (op === 'do' ? 'after' : undefined);
+    await c.carry();
+    c.wire.cut = () => undefined;
+    expect([await c.of(b), await c.of(a), await c.of(d)]).toEqual(['queued main-old', 'queued busy', 'given']);
+    await told();
+
+    const marks = () => c.v.lines('nonces').filter(l => 'launcher' in l).map(l => l.launcher);
+    c.v.launcher = undefined;
+    c.restart('verifier');
+    // The site is told of the two as if there had never been one, once; of the other it knows how far it was.
+    expect(await told()).toEqual([b, a].map(({ digest }) => ({ digest, status: 'accepted' })));
+    expect([await told(), await c.of(d), marks()]).toEqual([[], 'given', [true, false]]);
+    // That one can not be taken back now: nobody asks the launcher whether it has it.
+    expect((await c.withdraw(d.command)).status).toBe('waiting');
+    c.restart('verifier');
+    c.mac.world.last.finish();
+    c.mac.wait(3600);
+    c.says({ step: { kind: 'start' } }, 'koine/0.4/A03/T00');
+    c.v.launcher = c.wire;
+    c.restart('verifier');
+    await c.wait(3);
+    expect([await c.of(a), await c.of(b), await c.of(d), c.got(a), c.got(b), c.got(d), marks()]).toEqual(['not-done before-launcher', 'not-done before-launcher', 'delivered', 0, 0, 1, [true, false]]);
+  });
+
+  it('tells the site once how a command stands, also of one that came back and was then taken back, and of one that is over when there is no launcher any more', async () => {
+    const c = await new Chain().opened(), told = async () => {
+      const reports = (await c.v.verifier.reports()) as Report[];
+      for (const r of reports) await c.v.verifier.delivered(r);
+      return reports.map(r => [r.status, r.stage?.at]);
+    };
+    c.mac.world.fuse = { left: 2, when: 'before' };
+    const a = await c.sign('advance');
+    await c.carry();
+    c.mac.world.fuse = undefined;
+    c.restart('launcher');
+    c.mac.world.last.set('busy');
+    await c.wait(1);
+    expect(await c.of(a)).toBe('queued busy');
+    await c.withdraw(a.command);
+    expect((await told()).slice(-2)).toEqual([['withdrawn', undefined], ['accepted', undefined]]);
+    expect(await told()).toEqual([]);
+    const b = await c.sign('advance');
+    c.mac.world.last.finish();
+    await c.wait(2);
+    c.mac.world.last.finish('做了');
+    await c.wait(1);
+    c.v.launcher = undefined;
+    c.restart('verifier');
+    expect([await c.of(b), await told(), await told()]).toEqual(['done', [['accepted', 'done']], []]);
+  });
+
+  it('gives the site no more sessions than that takes: those that are open, and of the others the ones that were spoken to last', async () => {
+    const c = await new Chain().opened(), { sessions } = c.mac.launcher.roster, [open] = sessions;
+    const { run: _, ...stopped } = open, id = (i: number) => `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`;
+    sessions.unshift(...Array.from({ length: 60 }, (_, i) => ({ ...stopped, id: id(i), task: 'koine/0.4/A01/T00' })));
+    for (const i of [7, 3]) c.mac.launcher.journal.write({ what: 'received', digest: `${i}`.repeat(64), number: `cmd-${i}`, kind: 'advance', signed: '2027-01-15T08:30:00Z', session: id(i) });
+    await c.wait(1);
+    const said = c.v.verifier.launcher!.sessions;
+    expect([said.length, said.slice(0, 3).map(s => s.session)]).toEqual([50, [open.id.slice(0, 8), id(3).slice(0, 8), id(7).slice(0, 8)]]);
   });
 
   it('design row 40: the start of a task by an advance, as an older page signs it, is not carried out: no account was named', async () => {
