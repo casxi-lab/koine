@@ -47,11 +47,24 @@ def _alive(pid):
     return True
 
 
-class App:
-    """`home`: its directory. The tests give another one, with a server of their own."""
+def does(summary):
+    """What a conversation does by the server's summary of it: `busy`, also while only a command of its own still runs;
+    `idle`; or, when a step of it waits for the owner, `input`, `permission` or, when that is not known, `other`, by what it
+    asks for. A summary of another shape than known is one of ODD."""
+    steps = summary.get("waitingSteps") or []
+    if steps:
+        asked = {kind for step in steps for kind in step["step"].get("requestedInteraction") or {"": None}}
+        return "input" if asked & INPUT else "permission" if asked & PERMISSION else "other"
+    return "busy" if STATUS[summary["status"]] == "busy" or summary.get("notFullyIdle") else "idle"
 
-    def __init__(self, home=HOME):
+
+class App:
+    """`home`: its directory. The tests give another one, with a server of their own. `timeout`: the seconds it is given for an
+    answer."""
+
+    def __init__(self, home=HOME, timeout=10):
         self.home = Path(home)
+        self.timeout = timeout
         # No proxy of the environment: the token goes to this Mac only. Nor is a redirect followed with it.
         self._open = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect).open
 
@@ -69,14 +82,14 @@ class App:
             raise AppError("closed", "the Antigravity App does not run")
         return max(found)[1:]
 
-    def call(self, method, body, service=CONVERSATIONS, timeout=10):
+    def call(self, method, body, service=CONVERSATIONS):
         port, token = self._hub()
         request = urllib.request.Request(
             f"http://127.0.0.1:{port}/{service}/{method}", data=json.dumps(body).encode(), method="POST",
             headers={"Content-Type": "application/json", "Connect-Protocol-Version": "1",
                      "x-antigravity-csrf-token": token})
         try:
-            with self._open(request, timeout=timeout) as answer:
+            with self._open(request, timeout=self.timeout) as answer:
                 given = json.loads(answer.read())
         except urllib.error.HTTPError as e:
             with e:
@@ -143,16 +156,8 @@ class App:
         return self._said("GetConversationMetadata", {"conversationId": ident}, take, SERVER)
 
     def does(self, ident):
-        """What a conversation does: `busy`, also while only a command of its own still runs; `idle`; or, when a step of it
-        waits for the owner, `input`, `permission` or, when that is not known, `other`, by what it asks for."""
-        def take(given):
-            one = given["trajectorySummaries"][ident]
-            steps = one.get("waitingSteps") or []
-            asked = {kind for step in steps for kind in step["step"].get("requestedInteraction") or {"": None}}
-            if steps:
-                return "input" if asked & INPUT else "permission" if asked & PERMISSION else "other"
-            return "busy" if STATUS[one["status"]] == "busy" or one.get("notFullyIdle") else "idle"
-        return self._said("GetAllCascadeTrajectories", {}, take, SERVER)
+        """What a conversation does, as of `does`."""
+        return self._said("GetAllCascadeTrajectories", {}, lambda given: does(given["trajectorySummaries"][ident]), SERVER)
 
     def end(self, ident):
         """Stop what a conversation does, and archive it."""
