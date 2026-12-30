@@ -55,7 +55,7 @@
 | kalyx/0.3/F05/T01 | COMPLETE | PASS | D1–D4 勾选；批 3；[2026-12-26-f05-t01-close](../../progress/history/kalyx/2026-12-26-f05-t01-close.md) |
 | kalyx/0.3/F05/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-12-23-f05-t02-close](../../progress/history/kalyx/2026-12-23-f05-t02-close.md) |
 | kalyx/0.3/F05/T03 | COMPLETE | PASS | D1–D4 勾选；批 4；[2026-12-24-f05-t03-close](../../progress/history/kalyx/2026-12-24-f05-t03-close.md) |
-| kalyx/0.3/F05/T04 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-30-f05-t04-start](../../progress/history/kalyx/2026-12-30-f05-t04-start.md) |
+| kalyx/0.3/F05/T04 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-30-f05-t04-batch1](../../progress/history/kalyx/2026-12-30-f05-t04-batch1.md) |
 | kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
@@ -264,7 +264,7 @@
 | OD-C178 | 2026-12-30 | 加 `literal`（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
 | OD-C179 | 2026-12-30 | 改为 5（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
 | OD-C180 | 2026-12-30 | 可以，审过就送（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
-| OD-C181 | 2026-12-30 | 可以送，krepi 核对后可以签（推荐） | — |
+| OD-C181 | 2026-12-30 | 可以送，krepi 核对后可以签（推荐） | [2026-12-30-f05-t04-batch1](../../progress/history/kalyx/2026-12-30-f05-t04-batch1.md) |
 | OD-C182 | 2026-12-30 | 可以送、可以签，不改意思的小改也可照改（推荐） | — |
 
 ## 发现登记
