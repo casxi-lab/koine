@@ -192,11 +192,11 @@
 | OD-D712 | 2026-12-29 | ①现在就开；②先显示，再能从网站开；③算进那个任务，单列一行 | [2026-12-29-usage-antigravity-plan-change](../../progress/history/koine/2026-12-29-usage-antigravity-plan-change.md) |
 | OD-D713 | 2026-12-29 | 可以：现在就开第 3 批修 | [2026-12-29-a05-t00-batch3](../../progress/history/koine/2026-12-29-a05-t00-batch3.md) |
 | OD-D714 | 2026-12-29 | 可定账号、可叫暂停：可以直接告诉项目会话新任务开在哪个账号、先不开新任务；恢复开任务、开哪个任务、任何批准，仍由负责人定 | — |
-| OD-D715 | 2026-12-29 | 合计 6 个，每个账号 3 个；少于 3 个在做时主会话提醒负责人；账号 1 不放任务，留给项目会话 | — |
+| OD-D715 | 2026-12-29 | 合计 6 个，每个账号 3 个；少于 3 个在做时主会话提醒负责人；账号 1 不放任务，留给项目会话 | [2026-12-30-a02-t01-plan-change](../../progress/history/koine/2026-12-30-a02-t01-plan-change.md) |
 | OD-D716 | 2026-12-29 | krepi 先，同时最多 2 个；其余位子给 kalyx、kosmo、koine、kyto、krino 轮着开。放开的时机另由负责人逐个准 | — |
 | OD-D717 | 2026-12-29 | 可以：现在就开第 4 批，两条一起修 | [2026-12-29-a05-t00-batch4](../../progress/history/koine/2026-12-29-a05-t00-batch4.md) |
 | OD-D718 | 2026-12-29 | 好的，开：加进 D1，现在就开 | [2026-12-29-antigravity-messages-plan-change](../../progress/history/koine/2026-12-29-antigravity-messages-plan-change.md) |
-| OD-D719 | 2026-12-30 | 1 照 6 个与 3 个、满了不开，只数 Claude 账号里的；2 照旧由会话自己做，负责人也能签；3 账号 3，计划变更合并后就开 | — |
+| OD-D719 | 2026-12-30 | 1 照 6 个与 3 个、满了不开，只数 Claude 账号里的；2 照旧由会话自己做，负责人也能签；3 账号 3，计划变更合并后就开 | [2026-12-30-a02-t01-plan-change](../../progress/history/koine/2026-12-30-a02-t01-plan-change.md) |
 | OD-D720 | 2026-12-30 | 要用 swarm，类似于 ultracode；会话照旧用单个模型 | — |
 
 ## 发现登记
