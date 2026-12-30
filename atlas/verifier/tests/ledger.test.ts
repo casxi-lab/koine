@@ -208,7 +208,8 @@ describe('written, and no answer', () => {
     let go = () => {}, sent = () => {};
     const gate = () => {
       const reached = new Promise<void>(x => (sent = x));
-      server.post = async events => (sent(), await new Promise<void>(x => (go = x)), server.post = post, post(events));
+      // Storing takes longer than the verifier waits, as on a machine that is busy.
+      server.post = async events => (sent(), await new Promise<void>(x => (go = x)), await new Promise(x => setTimeout(x, 120)), server.post = post, post(events));
       return reached;
     };
     // It had begun: homelab takes its time, and the event is stored after the verifier has given up.
