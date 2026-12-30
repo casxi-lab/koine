@@ -50,7 +50,7 @@ async function start(config: Config, installed: Installed): Promise<void> {
   const native = loadNative(module), lock = hold(path.join(config.state, 'lock')), host = new Mac(config, procOf(native));
   const launcher = new Launcher({ config, installed, host, log, connect: (socket, claude) => new Link({ socket, claude, readPeer: native.peercred, parent: host.parent }) });
   const server = await listen({
-    path: config.socket, owner: config.verifier, readPeer: native.peercred, handle: request => launcher.handle(request).catch(fail),
+    path: config.socket, owner: process.getuid!(), readPeer: native.peercred, handle: request => launcher.handle(request).catch(fail),
     log: line => log(line.replace(/^ledger agent: /, '')),
   });
   server.on('connection', c => {
