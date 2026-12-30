@@ -12,7 +12,7 @@
 | koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；5 个任务；T00 COMPLETE |
 | koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03–T05 COMPLETE |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
-| koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE |
+| koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE；T00 IN PROGRESS |
 | koine/0.4/C00 | COMPLETE | PASS | kamp 接入台账；1 个任务；T00 COMPLETE |
 | koine/0.4/G00 | COMPLETE | PASS | 规则；2 个任务；T00、T01 COMPLETE |
 
@@ -40,7 +40,7 @@
 | koine/0.4/A03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-29-a03-t04-close](../../progress/history/koine/2026-12-29-a03-t04-close.md) |
 | koine/0.4/A03/T05 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-30-a03-t05-close](../../progress/history/koine/2026-12-30-a03-t05-close.md) |
 | koine/0.4/A04/T00 | PLANNED | NOT RUN | 未开工 |
-| koine/0.4/A05/T00 | PLANNED | NOT RUN | 批 4（recording）；[2026-12-29-a05-t00-batch4](../../progress/history/koine/2026-12-29-a05-t00-batch4.md) |
+| koine/0.4/A05/T00 | IN PROGRESS | NOT RUN | 批 4（recording）；[2026-12-29-a05-t00-batch4](../../progress/history/koine/2026-12-29-a05-t00-batch4.md) |
 | koine/0.4/A05/T01 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a05-t01-close](../../progress/history/koine/2026-12-24-a05-t01-close.md) |
 | koine/0.4/A05/T02 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-24-a05-t02-single](../../progress/history/koine/2026-12-24-a05-t02-single.md) |
 | koine/0.4/A05/T03 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-24-a05-t03-close](../../progress/history/koine/2026-12-24-a05-t03-close.md) |
@@ -200,6 +200,7 @@
 | OD-D720 | 2026-12-30 | 要用 swarm，类似于 ultracode；会话照旧用单个模型 | [2026-12-30-od-d720-antigravity-swarm](../../progress/history/maintenance/2026-12-30-od-d720-antigravity-swarm.md) |
 | OD-D721 | 2026-12-30 | 两处都改：channel 以 --mcp-config 声明；加固定的系统提示，不含命令里的任何文字，不改变哪些话算负责人说的 | — |
 | OD-D722 | 2026-12-30 | 不特别标：网站只写已经等了几天，不设天数 | — |
+| OD-D723 | 2026-12-30 | 改写“Claude Code N”，与“Antigravity N”对应；只改网站的显示，数据、配置、命令与已有记录不改 | — |
 
 ## 发现登记
 
@@ -255,6 +256,7 @@
 | DD-605 | 2026-12-28 | OPEN | 负责人看线上的“命令”页之后提出，2026-12-28 | （低）在“命令”页签开工或开批时，没有地方写额外的指示：会话只收到自动生成的说明全文（`koine@95fabcf74:atlas/shared/ledger/advance.ts` 的 `advanceBrief`）。也选不了账号：`advance` 没有账号一项，带账号的 `dispatch` 还不收 | 推进卡各加一个默认收起、可以不填的输入框；写的字接在说明全文的末尾、单独一节，与全文一起算摘要、一起签名，命令格式与验签器都不改。台账里只有全文的摘要，没有原文；框旁写明会话写记录时可能引用。开工时选账号照任务行的 D3 做（OD-D711） | `koine/0.4/A02/T01` |
 | DD-606 | 2026-12-28 | OPEN | koine 项目会话，koine#2147 被合并队列退出时（运行 52380973298，作业 162021134156） | （中）CI 作业 `extractor` 取代码偶尔特别慢，等满 13 分钟时限被取消，PR 因此被合并队列退出，与它的改动无关。见过两次，都在 2026-12-28：一次是第 2 步“检出所读的提交及其历史”，从 20:39:03Z 到 20:52:01Z 没有取完，同一次运行里 `vitest-checkout` 的同一步只用 11 秒，前后几次运行也都是 8 到 11 秒；另一次是抽取器克隆 kosmo 用了 295.7 秒，平时 1 秒多（koine#2140，运行 52324509856）。第一次的作业日志是空的，看不出停在哪里；原因不明，像是 GitHub 一侧传得慢 | 碰到时先重跑或重新进队，不当作 PR 的问题。长远：让传得太慢的一次早点失败、再试一次，例如给作业设 git 的低速上限（`http.lowSpeedLimit` 与 `http.lowSpeedTime`），或给这一步单独设时限；抽取器克隆实现仓库的一处同样。先在分支上证明它真的会重试。由下一个动 `.github/workflows/check.yml` 的任务顺带；补记（2026-12-28，koine#2153）：又见一次，不只在 `extractor`：koine#2153 的端到端作业 `e2e 3/3`（运行 52410531485 第 1 次，作业 162121181234，2026-12-28），“检出所读的提交”从 23:42:26Z 到 23:47:36Z，用了 5 分 10 秒，同一次运行里 `e2e 2/3` 的同一步是 5 秒；剩下的时间不够，用例没跑完就到了 10 分钟的时限，`e2e-smoke` 因此失败，重跑通过。所以要改的不只 `.github/workflows/check.yml`，端到端的工作流里检出的一步也一样。 | — |
 | DD-607 | 2026-12-28 | OPEN | krepi 的项目会话告知（krepi/0.1/V00/T14 关闭，koine#2155），koine 项目会话核过 | （低）两页架构索引还没有照 krepi 的对照表改指：`docs/architecture/microkernel.md` 有 3 节、`docs/architecture/kernel-formal-verification.md` 有 6 节仍写“本节交 `krepi/0.1/V00/T14`（KD-212）处置”，指向 koine 的旧版。那个任务已经关闭，对照表在 `progress/data/krepi-0.1/v00-t14-anchors.tsv`（162 行：九节、139 句与 14 个编号）。旧的指向仍读得到，不会看错，只是还指着旧版 | 照 ADR-0058 决策 2 改九节与 KFV-01–06、MK-01–04、PERF-01–03 的指向：承接的写 `krepi@2b050c62:路径#节`，不承接的写去处；28 句的理由在同目录的 `v00-t14-sentences.tsv`，四句的写法与旧页不同（P63、P64、C03、B31），以 `progress/history/krepi/2026-12-28-v00-t14-single.md` 第二节为准。只改这两页的索引，一个小 PR 就够；下一个动 `docs/architecture/` 的 koine 任务顺带做，或放进预留行 `koine/0.4/A05/T00` | — |
+| DD-611 | 2026-12-30 | OPEN | 负责人看“用量统计”（2026-12-30T16:11Z，OD-D723） | （低）网站把 Claude 的账号写成“账号 N”，Antigravity 的写成“Antigravity N”，两种并排时前一种看不出是哪家的。显示都经 `accountName`（`koine@e96c3dc30:atlas/src/board/sessions.ts:192`），另有认名字的一处正则（`koine@e96c3dc30:atlas/src/board/names.ts:8`）与去掉前缀的一处（`koine@e96c3dc30:atlas/src/board/usage.ts:192`）写死“账号”。 | 只改显示：`accountName` 把“账号 N”写成“Claude Code N”，上面两处与端到端用例跟着改；采集配置、服务端的核对、命令与台账里的名字照旧是“账号 N”。手机宽度上看一遍名字变长以后换不换行。 | `koine/0.4/A05/T00` |
 
 ### 已处置
 
