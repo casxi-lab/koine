@@ -4904,7 +4904,9 @@ quotas is worked out is in [docs/design.md](docs/design.md#the-page-会话与用
 
 - **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
   without words after it, when the ledger or a plan has that task; `Koine 0.4` is the session that leads the stage. Every
-  other session is 不属于任务. The words after the number are shown: they tell two sessions of one task apart.
+  other session is 不属于任务. The words after the number are shown: they tell two sessions of one task apart. Of a session of
+  Antigravity the report says the task, and whether it does the task, leads the project, reviews or does something else; the last
+  two wait for the owner only at a prompt of their own, and are never the session of a task on another page.
 - **Whom it waits for** (`src/board/sessions.ts`) is the first that holds: a prompt it stands at (the owner); its task's
   wait in the ledger, the owner's reasons as on the overview; an open decision that names its task, while it stands
   still (the owner); its task being in progress while it stands still (the reviewers or the verifiers while they are at

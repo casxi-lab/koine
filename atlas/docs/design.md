@@ -188,6 +188,9 @@ are in the header.
   used up is not in it, and the page says so.
 - **On a phone** the first line is how many Claude accounts can be used now, then the next three things to come, then a block
   for each account, its lane behind 走势. The sessions are a block each, those that do not wait for the owner behind a line.
+- **The sessions of Antigravity** (koine/0.4/A03/T05) stand among those of Claude Code in the one table, told apart by the account,
+  `Antigravity 1 · north-2`, and by having no way to the app. Their titles are not sent: the column has how such a title begins,
+  with 审查 or 其他 after it for one that is not the session of the task. When they cannot be read, or not all are there, a line above says so and why.
 - **An account** is its number with its short name, `账号 3 · north-2`, on every page (`accountName` in
   `src/board/sessions.ts`), in plain characters, so that it can be copied; without a short name its number alone. Where it
   may break is the matter of `src/components/Names.tsx`, through which every sentence with an account goes: first before the
