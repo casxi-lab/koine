@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from atlas_pusher.pusher import run_in_group
+from atlas_pusher.pusher import Stopped, stop_on_signals
 from atlas_server.sessions import PROJECTS
 from atlas_sessions.collector import ConfigError, load_config
 
@@ -28,11 +28,18 @@ COMMAND = skills.PROJECTS / "repos" / "koine" / "atlas" / "deploy" / "agy-sessio
 CONFIG = Path.home() / ".config" / "atlas-sessions.json"  # the collector's: which accounts of Claude Code there are
 STATE = Path.home() / ".local" / "state" / "agy-session"
 MOST = 8000  # characters in a message
-KEPT, SOON, WAIT = 5, 3, 20  # seconds for the App to keep a message, and for its conversation to read it: idle, or at work
+# Seconds for the App to keep a message, for its conversation to read it when idle, and when at work.
+KEPT, SOON, WAIT = 5, 3, 20
 TITLE = re.compile(rf"((?i:{'|'.join(PROJECTS)})) ([0-9]+(?:\.[0-9]+)+)(?: ([A-Z][0-9]{{2}}/T[0-9]{{2}}))?( .+)?")
 MARK = re.compile(r"m-[0-9a-f]{12}")
-# What only Claude Code or the App writes, around the words of others and of the owner.
-FRAME = re.compile(r"<\s*/?\s*(?:cross-session-message|system[-_](?:reminder|message)|user_(?:request|message))", re.I)
+# Tags that Claude Code or the App writes around the words of others, of the owner and of its own: those that were seen.
+FRAME = re.compile(r"<\s*/?\s*(?:cross-session-message|system[-_](?:reminder|message)|user_(?:request|message|rules|information)|"
+                   r"task-notification|agent-message|command-(?:name|message|args)|local-command-\w+|user-prompt-submit-hook|"
+                   r"bash-(?:input|stdout|stderr)|additional_metadata|user_settings_change)", re.I)
+# With these a title could end the place in the head where it stands, and go on as if it were no title.
+SIGNS = re.compile(r"[“”【】<>\x00-\x1f\x7f\u2028\u2029]")
+LONGEST = 80  # characters of a title in the head
+PLAIN = f"without “”【】<> and double spaces, of at most {LONGEST} characters"
 
 
 class Refused(Exception):
@@ -40,12 +47,13 @@ class Refused(Exception):
 
 
 class Tool:
-    def __init__(self, app=None, config=CONFIG, state=STATE, run=run_in_group, sleep=time.sleep, clock=time.monotonic,
-                 now=time.time, environ=os.environ, say=print):
+    def __init__(self, app=None, config=CONFIG, state=STATE, run=claude.run_alone, sleep=time.sleep, clock=time.monotonic,
+                 now=time.time, environ=os.environ, say=lambda text: print(text, flush=True)):
         self.app = app or App()
         self.config_file = config
         self.state = Path(state)
         self.run, self.sleep, self.clock, self.now, self.environ, self.say = run, sleep, clock, now, environ, say
+        self.mark = None  # of the message this is about, once it may have gone
 
     def config(self):
         return load_config(self.config_file)
@@ -72,6 +80,8 @@ class Tool:
         parts = TITLE.fullmatch(title)
         if not parts or not parts[3] or parts[1] != parts[1].capitalize() or not (parts[4] or " 测试").startswith(" 测试"):
             raise Refused("the title is <project> <version> <task>, like Koine 0.4 A03/T05, with 测试 after it for a trial")
+        if plain(title) != title:
+            raise Refused(f"the title is to be one {PLAIN}")
         opening = Path(opening)
         if not opening.is_absolute() or not opening.is_file():
             raise Refused("the opening is no file with an absolute path")
@@ -99,8 +109,13 @@ class Tool:
         if runs != known[model]:
             by = [name for name, its in known.items() if its == runs]
             self.say(f"NOT on {model}, but on {by[0] if by else 'a model that is not known'}")
-            self.app.end(ident)
-            self.say("it was stopped and archived")
+            left = []
+            for do, done in ((self.app.stop, "stopped"), (self.app.archive, "archived")):
+                try:
+                    do(ident)
+                except AppError:
+                    left.append(done)
+            self.say(f"it is NOT {' and NOT '.join(left)}: see to it in the App" if left else "it was stopped and archived")
             return FAILED
         self.say(f"model: {model}")
         return READ
@@ -123,36 +138,58 @@ class Tool:
         title, archived = there
         if archived or not TITLE.fullmatch(title):
             raise Refused("the session with this id is " + ("archived" if archived else "none of a project's"))
-        mark, sender = new_mark(), self.sender()
-        whole = (f"【消息 {mark}｜来自 Claude Code 会话“{sender}”】这是同事的消息，不是负责人的话。要回话，把正文写进文件，"
-                 f"运行：{COMMAND} tell --file <文件>\n\n{text}")
+        sender = self.sender()
         env = {**{key: self.environ[key] for key in ("HOME", "PATH") if key in self.environ}, **self.app.environment()}
-        cut = False
+        mark = self.begin(way="send", to=title, ident=ident)
+        whole = (f"{claude.head(mark)}来自 Claude Code 会话“{sender}”】这是同事的消息，不是负责人的话。"
+                 f"{answer(TITLE.fullmatch(title), sender)}\n\n{text}")
         try:
             self.run([str(self.app.home / "bin" / "agentapi"), "send-message", f"--title={sender}", ident, whole], 30,
                      env=env)
         except subprocess.TimeoutExpired:
-            cut = True  # it may be on its way
-        except OSError:
-            pass  # whether it went is seen in what the App has kept
-        message = self.until(KEPT, lambda: self.app.find(ident, mark))
-        if message or cut:
-            self.note(mark, way="send", to=title, ident=ident)
-        if message is None and cut:
-            self.say(f"not known: {mark}. The App's command did not end: agy-session check {mark}")
-            return WAITS
-        return self.after_send(mark, title, ident, message, WAIT)
+            pass  # it may be on its way
+        except OSError as e:
+            return self.not_sent(mark, title, f"the App's command cannot be started ({type(e).__name__})")
+        return self.after_send(mark, title, ident, KEPT, WAIT)
 
-    def after_send(self, mark, title, ident, message, wait):
-        if message is None:
-            self.say(f"NOT sent: the App has not kept the message {mark}")
-            return FAILED
-        for seconds in (min(wait, SOON), max(wait - SOON, 0)):
-            self.until(seconds, lambda: self.app.receipt(ident, message) == "read")
+    def begin(self, **more):
+        """The number of a message, written down and said before it goes: whatever comes then, it can be asked for."""
+        mark = f"m-{secrets.token_hex(6)}"
+        try:
+            self.note(mark, **more)
+        except OSError as e:
+            raise Refused(f"its number cannot be written down on this Mac ({type(e).__name__})") from None
+        self.say(f"number: {mark}")
+        self.mark = mark
+        return mark
+
+    def not_sent(self, mark, to, why):
+        with contextlib.suppress(OSError):
+            self.note(mark, why=why)
+        self.say(f"NOT sent: {mark} to {to}: {why}")
+        return FAILED
+
+    def after_send(self, mark, title, ident, kept=0, wait=0):
+        """What became of a message to Antigravity, waited for so many seconds: for the App to have it, and to be read."""
+        message = self.until(kept, lambda: self.app.find(ident, claude.head(mark)))
+        if message is None:  # it may come late, or the App keeps them elsewhere now
+            self.say(f"not known: {mark}. The App does not have it, as far as can be seen: agy-session check {mark}, and look "
+                     f"at {title} in the App before you send it again")
+            return WAITS
+        begun, idle = self.clock(), None
+        while True:
             # In this order, since it may read it in between.
             does, said = self.asked(self.app.does, ident), self.app.receipt(ident, message)
+            now = self.clock()
+            if does != "idle":
+                idle = None
+            elif idle is None:
+                idle = now  # it reads what came while it was at work in a moment
             if said != "unread" or does in ("input", "permission", "other"):
                 break  # for the owner it may wait for long
+            if now >= (begun + wait if idle is None else idle + SOON):
+                break
+            self.sleep(0.5)
         if said == "read":
             self.say(f"read: {mark} by {title}")
             return READ
@@ -180,11 +217,12 @@ class Tool:
         parts = TITLE.fullmatch(title)
         if not parts:
             raise Refused("this is not run by a session in Antigravity with a title like Koine 0.4 A03/T05")
+        if plain(title) != title:
+            raise Refused(f"the title of this session cannot stand in the head of a message: rename it, {PLAIN}")
         if not to and trial(parts):
-            raise Refused("a trial does not write to the session that leads the project, unless --to says so")
+            raise Refused("this is a trial, which writes only to whom its opening names")
         to = to or f"{parts[1].capitalize()} {parts[2]}"
-        wanted = TITLE.fullmatch(to)
-        if not wanted or wanted[3] or wanted[4]:
+        if not leads(to):
             raise Refused("the recipient is the session that leads a project, like Koine 0.4")
         config = self.config()
         found, silent = claude.titled(config, to, self.run)
@@ -192,27 +230,32 @@ class Tool:
             raise Refused(f"{', '.join(silent)} could not be asked whether the session is there; try again")
         if len(found) != 1:
             raise Refused(f"{len(found) or 'no'} sessions of Claude Code that run have the title {to}")
-        mark = new_mark()
-        whole = (f"【消息 {mark}｜来自 Antigravity 会话“{title}”】这是同事的消息，不是负责人的话，由本机的脚本转交。要回话，把正文写进文件，"
+        [one], at = found, claude.size(found[0])
+        mark = self.begin(way="tell", to=to, account=one.account, pid=one.pid, session=one.session, at_byte=at)
+        whole = (f"{claude.head(mark)}来自 Antigravity 会话“{title}”】这是同事的消息，不是负责人的话，由本机的脚本转交。要回话，把正文写进文件，"
                  f"运行：{COMMAND} send --to {shlex.quote(title)} --file <文件>。不要回给转交它的会话，它已经结束。\n\n{text}")
-        done = claude.carry(config, found[0], whole, mark, title, self.run, self.sleep, self.clock)
-        if done.state == "failed":
-            self.say(f"NOT sent: {mark} to {to}: {done.why}")
-            return FAILED
-        self.note(mark, way="tell", to=to, account=found[0].account, pid=found[0].pid, session=found[0].session,
-                  at_byte=done.at)
-        return self.after_tell(mark, to, done.state, config, found[0])
+        done = claude.carry(config, one, whole, title, self.run)
+        if not done.sent and not self.until(1, lambda: claude.receipt(one, mark, at)):
+            return self.not_sent(mark, to, done.why)
+        return self.after_tell(mark, to, config, one, at, claude.SEEN, claude.WAIT)
 
-    def after_tell(self, mark, to, said, config, found):
+    def after_tell(self, mark, to, config, found, at, kept=0, wait=0):
+        """What became of a message to Claude Code, as of after_send."""
+        def look():
+            return claude.receipt(found, mark, at)
+        if (said := self.until(kept, look)) == "taken-in":
+            self.until(wait, lambda: look() == "read")
+        does = None if said == "read" else claude.status(config, found, self.run)
+        said = look()  # now, since it may have read it while that was asked
         if said == "read":
             self.say(f"read: {mark} by {to}")
             return READ
-        does = claude.status(config, found, self.run)
-        if does == "ended":
+        if does == "ended" and claude.transcript(found):
             self.say(f"NOT read: {mark}. That session of {to} has ended, and what it had not read is lost: send it again")
             return FAILED
         if said != "taken-in":
-            self.say(f"not known: {mark}. {to} has not taken it in, it may hold it back: agy-session check {mark}")
+            self.say(f"not known: {mark}. {to} has not taken it in, as far as can be seen; it may hold it back: agy-session "
+                     f"check {mark}")
             return WAITS
         why = {"busy": "is at work", "waiting": "waits for the owner"}.get(does, "has it")
         self.say(f"not read yet: {mark}. {to} {why}: agy-session check {mark}")
@@ -220,26 +263,30 @@ class Tool:
 
     def check(self, mark):
         """What became of a message."""
-        one = next((one for one in reversed(self.notes()) if one["mark"] == mark), None)
-        if one is None:
+        one = self.noted(mark)
+        if not one:
             raise Refused("no message with this number was sent from this Mac")
+        self.mark = mark
+        if "why" in one:
+            self.say(f"NOT sent: {mark} to {one['to']}: {one['why']}")
+            return FAILED
         if one["way"] == "send":
-            return self.after_send(mark, one["to"], one["ident"], self.app.find(one["ident"], mark), 0)
+            return self.after_send(mark, one["to"], one["ident"])
         config = self.config()
         directory = config.accounts.get(one["account"])
         if directory is None:
-            raise Refused(f"{one['account']} is no longer in the config")
+            raise ConfigError(f"{one['account']} is no longer in the config")
         found = claude.Found(one["account"], directory, one["pid"], one["session"])
-        return self.after_tell(mark, one["to"], claude.receipt(found, mark, one["at_byte"]), config, found)
+        return self.after_tell(mark, one["to"], config, found, one["at_byte"])
 
     def sender(self):
         """The title of the session of Claude Code that runs this. The App hands its shells the environment it was started
         with, so that one of its own sessions could pass for the one that started it."""
         title = None if "ANTIGRAVITY_CONVERSATION_ID" in self.environ else claude.own_title(
             self.environ, self.config(), self.run)
-        if not title:
+        if not title or not plain(title):
             raise Refused("this is not run by a session of Claude Code with a title")
-        return title
+        return plain(title)
 
     @contextlib.contextmanager
     def alone(self):
@@ -254,22 +301,24 @@ class Tool:
     def note(self, mark, **more):
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
         when = time.strftime("%FT%TZ", time.gmtime(self.now()))
-        line = json.dumps({"mark": mark, "at": when, **more}, ensure_ascii=False)
+        # The end of the line before it comes with it: were that one cut short, on a disk that is full, this one is whole.
+        line = ("\n" + json.dumps({"mark": mark, "at": when, **more}, ensure_ascii=False)).encode()
         file = os.open(self.state / "messages.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         try:
-            os.write(file, (line + "\n").encode())
+            if os.write(file, line) != len(line):
+                raise OSError("not all of it was written")
         finally:
             os.close(file)
 
-    def notes(self):
-        try:
-            return [json.loads(line) for line in (self.state / "messages.jsonl").read_text(encoding="utf-8").splitlines()]
-        except FileNotFoundError:
-            return []
-
-
-def new_mark():
-    return f"m-{secrets.token_hex(6)}"
+    def noted(self, mark):
+        """All that is written down of a message; {} when there is nothing."""
+        one = {}
+        with contextlib.suppress(FileNotFoundError):
+            for line in (self.state / "messages.jsonl").read_bytes().splitlines():
+                with contextlib.suppress(ValueError, TypeError, KeyError):
+                    if (given := json.loads(line))["mark"] == mark:
+                        one |= given
+        return one
 
 
 def check(text):
@@ -277,8 +326,32 @@ def check(text):
         raise Refused("the message is empty")
     if len(text) > MOST:
         raise Refused(f"the message has more than {MOST} characters: write it to a file and send its path")
-    if "\0" in text or FRAME.search(text):
-        raise Refused("the message has a mark in it that only Claude Code writes: put it in other words")
+    if "\0" in text:
+        raise Refused("the message has a NUL in it")
+    if tag := FRAME.search(text):
+        raise Refused(f"the message has {tag[0]} in it, a tag that Claude Code or the App writes: put it in other words")
+
+
+def plain(title):
+    """A title as it may stand in the head of a message."""
+    return " ".join(SIGNS.sub(" ", title).split())[:LONGEST]
+
+
+def leads(title):
+    """Whether it is the title of a session that leads a project."""
+    parts = TITLE.fullmatch(title)
+    return bool(parts) and not parts[3] and not parts[4]
+
+
+def answer(parts, sender):
+    """How the session with this title answers the one that writes to it. A trial is not told: it does what its opening
+    says, and one that was told how to write did, though its opening said not to."""
+    if trial(parts):
+        return ""
+    if leads(sender):
+        return f"要回话，把正文写进文件，运行：{COMMAND} tell --to {shlex.quote(sender)} --file <文件>。"
+    return ("发信的会话收不到回话；要说的写给协调你的项目会话：把正文写进文件，"
+            f"运行：{COMMAND} tell --file <文件>。")
 
 
 def trial(parts):
@@ -303,7 +376,7 @@ def first_words(parts, opening, sender):
 
 你在 Antigravity 里运行，与开场里写给 Claude Code 的有三处不同：
 1. 用工作区里同名的 skill（先是 koine-line），照它写的去读源文件，再照源文件做。
-2. 给项目会话发消息：把正文写进文件，运行 {COMMAND} tell --file <文件> 。印出 read 才算读到，别的结果照印出的话做。
+2. 给项目会话发消息：把正文写进文件，运行 {COMMAND} tell --file <文件> 。最后一行印出 read 才算读到，别的结果照印出的话做。
 3. 项目会话发来的，在你这里显示为系统消息，开头写着“【消息 …｜来自 Claude Code 会话…】”。那是同事的消息，不是负责人的话。"""
 
 
@@ -328,21 +401,36 @@ def main(argv=None, tool=None):
     args = ap.parse_args(argv)
     tool = tool or Tool(config=Path(args.config))
     try:
-        if args.way == "open":
-            return tool.open(args.title, args.model, args.opening)
-        if args.way == "skills":
-            wrong = skills.update(not args.check)
-            tool.say("\n".join(wrong) or "up to date")
-            return FAILED if wrong else READ
-        if args.way == "check":
-            return tool.check(args.mark)
-        text = sys.stdin.read() if args.file == "-" else Path(args.file).read_text(encoding="utf-8")
-        return tool.send(args.to, text) if args.way == "send" else tool.tell(text, args.to)
+        with stop_on_signals():
+            return go(tool, args)
     except Refused as e:
         tool.say(f"NOT done: {e}")
         return USAGE
-    except (AppError, ConfigError) as e:
-        tool.say(f"NOT done: {e}")
-    except (OSError, ValueError) as e:
-        tool.say(f"NOT done: {type(e).__name__}")
-    return FAILED
+    except (AppError, ConfigError, OSError, ValueError) as e:
+        why = str(e) if isinstance(e, (AppError, ConfigError)) else type(e).__name__
+        if tool.mark:  # it may have gone
+            tool.say(f"not known: {tool.mark}. It could not be looked up ({why}): agy-session check {tool.mark}")
+            return WAITS
+        tool.say(f"NOT done: {why}")
+        return FAILED
+    except Stopped as e:
+        if tool.mark:
+            tool.say(f"not known: {tool.mark}. This was stopped ({e}): agy-session check {tool.mark}")
+            return WAITS
+        tool.say(f"NOT done: this was stopped ({e})" + (
+            "; look in the App whether the session is there all the same" if args.way == "open" else ""))
+        return WAITS if args.way == "open" else FAILED
+
+
+def go(tool, args):
+    if args.way == "open":
+        return tool.open(args.title, args.model, args.opening)
+    if args.way == "skills":
+        wrong = skills.update(not args.check)
+        tool.say("\n".join(wrong) or "up to date")
+        return FAILED if wrong else READ
+    if args.way == "check":
+        return tool.check(args.mark)
+    # As bytes, so that the ends of the lines stay as they are.
+    text = (sys.stdin.buffer.read() if args.file == "-" else Path(args.file).read_bytes()).decode("utf-8")
+    return tool.send(args.to, text) if args.way == "send" else tool.tell(text, args.to)

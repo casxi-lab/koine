@@ -191,7 +191,7 @@ def starting():
             _STOP["spawning"] = False
 
 
-def run_in_group(args, timeout, cwd=None, env=None):
+def run_in_group(args, timeout, cwd=None, env=None, stdin=None):
     """subprocess.run(args, capture_output=True, text=True, timeout=timeout), with the command in a
     session and process group of its own. At the time limit the whole group gets SIGKILL and the
     TimeoutExpired raised carries the output written until then (`stdout`, `stderr`, as text); any
@@ -202,7 +202,7 @@ def run_in_group(args, timeout, cwd=None, env=None):
     p = None
     try:
         with starting():
-            p = subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            p = subprocess.Popen(args, cwd=cwd, env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  text=True, start_new_session=True)
             _RUNNING.add(p)
         if _STOP["signal"] is not None:  # it came while the command was started: `p` is known now

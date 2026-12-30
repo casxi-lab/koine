@@ -159,9 +159,11 @@ class App:
         """What a conversation does, as of `does`."""
         return self._said("GetAllCascadeTrajectories", {}, lambda given: does(given["trajectorySummaries"][ident]), SERVER)
 
-    def end(self, ident):
-        """Stop what a conversation does, and archive it."""
+    def stop(self, ident):
+        """Stop what a conversation does."""
         self.call("CancelCascadeInvocation", {"cascadeId": ident}, SERVER)
+
+    def archive(self, ident):
         self.call("UpdateConversation", {"conversationId": ident, "annotations": {"archived": True}})
 
     def create(self, title, model, prompt, project):
@@ -192,12 +194,12 @@ class App:
     def _messages(self, ident):
         return self.home / "brain" / _ident(ident) / ".system_generated" / "messages"
 
-    def find(self, ident, mark):
-        """The id of the message to `ident` that has `mark` in it; None when there is none."""
+    def find(self, ident, head):
+        """The id of the message to `ident` that begins with `head`; None when there is none."""
         for file in self._messages(ident).glob("*.json"):
             try:
-                text = file.read_text(encoding="utf-8")
-                if mark in text and json.loads(text)["recipient"] == ident:
+                given = json.loads(file.read_bytes())
+                if given["recipient"] == ident and given["content"].startswith(head):
                     return file.stem
             except (OSError, *ODD):
                 continue

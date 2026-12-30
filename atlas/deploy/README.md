@@ -2267,25 +2267,29 @@ the main checkout, which follows `main`:
 S=/Volumes/Repository/projects/calculator/repos/koine/atlas/deploy/agy-session
 $S open --title "Koine 0.4 A03/T05" --model <name> --opening <file>   # a new session, told to read that file and do it
 $S send --to "Koine 0.4 A03/T05" --file <file>                        # from Claude Code to Antigravity
-$S tell --file <file>                                                 # from Antigravity to the session `Koine 0.4`
+$S tell [--to "Kyto 0.2"] --file <file>                               # from Antigravity to the session that leads the project
 $S check m-0123456789ab                                               # what became of a message
 $S skills [--check]                                                   # the files by which Antigravity finds the skills
 ```
 
 | Exit | Means |
 |---|---|
-| 0 | the recipient has read the message; or the session is open |
-| 1 | nobody has it, or nobody will read it as things are; the line printed says why |
+| 0 | the recipient has read the message; or the session is open, on the model asked for |
+| 1 | nobody has it, or nobody will read it as things are; or the session runs on another model. The last line printed says why |
 | 2 | not asked rightly: nothing was sent or opened |
-| 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it is not known. Do not send it again; `check` it |
+| 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it, or of the session that was to be opened, is not known. Do not send it again; `check` it |
+
+The number of a message is the first line printed, before it goes; the last line is what became of it. `tell`
+may take two and a half minutes. One that is stopped before it ends stops whoever carries the message too, and
+the number is there to `check`.
 
 - **Opening.** The title says whose the session is
   ([tracking.md](../../docs/governance/tracking.md#一次工作的记录流程)); one that is not archived may have it
   once. A name that is no model of the App is refused, since the App would silently take another
   one, and the model is read back. So are skills that are not up to date. One is opened at a time,
-  and one that runs on another model all the same is stopped and archived. A trial has `测试` after
-  the title; it is not told how to write to the session that leads the project, and `tell` refuses it
-  unless `--to` says to whom.
+  and one that runs on another model all the same is stopped and archived; where that fails it says
+  so. A trial has `测试` after the title; neither its first words nor the messages to it say how to
+  write to another session, and `tell` without `--to` is refused.
 - **The skills.** Antigravity finds a skill as a file of its own form in `.agents/skills/` of the folder that
   sessions are opened in. `skills` writes one for each of [tools/skills](../../tools/skills/README.md),
   which sends the reader to the text there; it took the place of the script `gen_agy_skills.py`, which was
@@ -2297,7 +2301,8 @@ $S skills [--check]                                                   # the file
   `~/.gemini/antigravity/brain/<id>/.system_generated/messages/`, and its id is in `read.json` there
   once the conversation has read it; until then it has a mark in `undelivered/`. While it asks the
   owner a question, or for a permission, it reads nothing. Only a session whose whole title it is
-  gets a message, not a review of the same task, nor one that is archived.
+  gets a message, not a review of the same task, nor one that is archived. One that has just
+  finished its work reads what came meanwhile a moment later, so an idle one is given three seconds.
 - **To Claude Code.** The recipient is a session that leads a project, `<project> <version>`;
   without `--to` that of the sender's own title. It is looked for by its title in all accounts of
   the collector's [config](#collector), so it is found after it was opened anew, in another account
@@ -2308,20 +2313,25 @@ $S skills [--check]                                                   # the file
   believed; without the hook the call goes to `nobody`, who is not there. The receipt is in the
   recipient's own transcript, which has a line when a message is taken in and another when it is
   read. What a session had taken in and not read when it ended is lost, also when it is resumed:
-  `check` then says to send it again.
+  `check` then says to send it again. The line that it was read comes before the model answers: where
+  its account is at a limit just then, the message is in the transcript and is dealt with later.
 - **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
   says its number, who sent it, that it is a colleague's word and not the owner's, and how to
-  answer. Text with a tag that only Claude Code or the App writes around the words of others and of
-  the owner is refused. Two that are sent at once may come in either order. On its way to
-  Antigravity the text is for a moment an argument of the App's command, which other programs of
-  this user can see.
+  answer: by a command that brings the answer to the session that wrote, when that one leads a
+  project; any other cannot be answered, and the head says that. A message is known by its head
+  alone, so that a later one may name its number. Text with one of the tags that Claude Code or the
+  App was seen to write around what is not the owner's word (`FRAME` in `cli.py`) is refused, and a
+  title loses what could end its place in the head. Who sent it is what the environment of the
+  command says, which any program of this user can set: it is no proof. Two that are sent at once
+  may come in either order. On its way to Antigravity the text is for a moment an argument of the
+  App's command, which other programs of this user can see.
 - **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message,
-  when and to whom it went and the session that got it and where its receipt is, not its text. The
-  App's token is read for each call and is in no argument, output or file. Ids, titles and
-  directories stay on this Mac.
+  when and to whom it went and the session that got it and where its receipt is, not its text. It is
+  written before the message goes; when it cannot be, nothing is sent. The App's token is read for
+  each call and is in no argument, output or file. Ids, titles and directories stay on this Mac.
 - **It rests on what is not documented**: the App's folder of messages, some methods of its server,
   Claude Code's transcript. Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them
-  changes, messages are said not to be sent or read; try both ways after an update of either.
+  changes, what became of a message is said not to be known; try both ways after an update of either.
 
 ## Tests
 
