@@ -159,7 +159,7 @@ test('the whole road from start to close with where it is, and the session that 
   await expect(stops.locator('[data-stop="1"]').getByRole('link')).toHaveAttribute('href', `/e/${pathOf(FLYING, 'batch1')}`);
   await expect(stops.locator('[data-stop="2"]')).toHaveText('批 2现在在这里，第 2 轮审查');
   await expect(stops.locator('[data-stop="2"]')).toHaveAttribute('aria-current', 'step');
-  await expect(line).toHaveText(/^会话 Krepi 0\.1 F00\/T02 · 账号 1 · alpha · 忙 1\d 分钟$/);
+  await expect(line).toHaveText(/^会话 Krepi 0\.1 F00\/T02 · Claude Code 1 · alpha · 忙 1\d 分钟$/);
   await expect(line.getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01krepi');
   await noSidewaysScroll(page);
 

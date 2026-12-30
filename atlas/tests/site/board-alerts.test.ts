@@ -122,7 +122,7 @@ describe('a quota that cannot be read', () => {
   });
 
   it('is told with the account and the reason, and leads to 会话与用量', () => {
-    expect(quota(report)).toEqual(['账号 3 的额度读不到：登录过期了，用这个号运行一次就恢复；上一次读到已用 69%，昨天 21:59']);
+    expect(quota(report)).toEqual(['Claude Code 3 的额度读不到：登录过期了，用这个号运行一次就恢复；上一次读到已用 69%，昨天 21:59']);
     expect(alertsOf(calm, well({ sessions: report }), null, NOW).alerts).toMatchObject([{ kind: 'quota', title: '1 个号的额度读不到', items: [{ to: '/sessions' }] }]);
   });
 
@@ -136,7 +136,7 @@ describe('a quota that cannot be read', () => {
     expect(quota(antigravity('old', 'gemini', '3p'))).toHaveLength(1);
     const old = quota(report, {}, {}, NOW + 20 * 60_000);
     expect(old).toHaveLength(5);
-    expect(old[0]).toBe('账号 1 · alpha 的额度读不到：读数太旧；上一次读到已用 85%，今天 03:59');
+    expect(old[0]).toBe('Claude Code 1 · alpha 的额度读不到：读数太旧；上一次读到已用 85%，今天 03:59');
     // Cut off, the readings are as old as they were then.
     expect(quota(report, {}, { phase: 'retrying', heard: NOW }, NOW + 20 * 60_000)).toHaveLength(1);
   });

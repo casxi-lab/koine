@@ -93,7 +93,7 @@ function Block({ row: r, step, now }: Shown) {
       {r.waits && <div data-cell="waits"><Waits row={r} /></div>}
       {step && <div data-cell="step"><Place step={step} /></div>}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pointer-coarse:gap-y-3">
-        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span data-cell="account"><Names text={r.account} /></span></span>
+        <span className="min-w-0 [overflow-wrap:anywhere]"><span data-cell="session">{r.name ?? r.title}</span> · <span data-cell="account"><Names text={r.account} whole /></span></span>
         <span className="flex items-center gap-3"><Used row={r} /><span data-cell="app"><App row={r} /></span></span>
       </div>
     </li>
