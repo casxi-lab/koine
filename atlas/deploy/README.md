@@ -2284,7 +2284,12 @@ $S skills [--check]                                                   # the file
   once. A name that is no model of the App is refused, since the App would silently take another
   one, and the model is read back. So are skills that are not up to date. One is opened at a time,
   and one that runs on another model all the same is stopped and archived. A trial has `测试` after
-  the title.
+  the title; it is not told how to write to the session that leads the project, and `tell` refuses it
+  unless `--to` says to whom.
+- **The skills.** Antigravity finds a skill as a file of its own form in `.agents/skills/` of the folder that
+  sessions are opened in. `skills` writes one for each of [tools/skills](../../tools/skills/README.md),
+  which sends the reader to the text there; it took the place of the script `gen_agy_skills.py`, which was
+  in no repository. A file that no program wrote is left as it is and named.
 - **To Antigravity.** The App's own command, `agentapi send-message`, says that it sent whatever it
   is given: to an id that does not exist, to the first digits of one, to `not-an-id`. So the
   conversation is looked up first, by its title or its whole id, and the receipt is read where the
@@ -2297,7 +2302,8 @@ $S skills [--check]                                                   # the file
   without `--to` that of the sender's own title. It is looked for by its title in all accounts of
   the collector's [config](#collector), so it is found after it was opened anew, in another account
   too. None, two, or an account that does not answer: nothing is sent. The message is carried by a
-  session of one turn, in the recipient's account, whose only tool is the one that sends. A hook
+  session of one turn, in the recipient's account, whose only tool is the one that sends. It is
+  called `转发：` and the title of the sender, which the recipient sees as the message's sender. A hook
   puts in the recipient and the text, once: its model sees neither, and what it says is not
   believed; without the hook the call goes to `nobody`, who is not there. The receipt is in the
   recipient's own transcript, which has a line when a message is taken in and another when it is

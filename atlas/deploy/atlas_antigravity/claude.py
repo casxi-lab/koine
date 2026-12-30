@@ -129,7 +129,7 @@ def status(config, found, run=run_in_group):
                  if one.get("sessionId") == found.session and one.get("pid") == found.pid), "ended")
 
 
-def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=time.monotonic):
+def carry(config, found, text, mark, sender, run=run_in_group, sleep=time.sleep, clock=time.monotonic):
     at = size(found)
     with tempfile.TemporaryDirectory(prefix="agy-session-") as folder:
         folder = Path(folder)
@@ -139,7 +139,8 @@ def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=t
         hook = shlex.join([sys.executable, "-I", str(Path(__file__).with_name("relay_hook.py")), str(message)])
         settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
             {"type": "command", "command": hook, "timeout": 10}]}]}}
-        args = [config.claude, "-p", "--model", MODEL, "--tools", "SendMessage", "--strict-mcp-config",
+        # By its name the recipient sees from whom the message is.
+        args = [config.claude, "-p", "--name", f"转发：{sender}", "--model", MODEL, "--tools", "SendMessage", "--strict-mcp-config",
                 "--setting-sources", "", "--settings", json.dumps(settings), "--no-session-persistence",
                 "--disable-slash-commands", "--permission-prompts", "none", "--output-format", "stream-json", "--verbose",
                 "--system-prompt", "You carry one message with your one tool, SendMessage.", ASKED]

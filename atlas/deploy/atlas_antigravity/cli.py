@@ -23,7 +23,8 @@ from .app import IDENT, App, AppError
 # The exits: it was read; nobody has it, or nobody will read it; not asked rightly; it lies there unread, or that is not
 # known.
 READ, FAILED, USAGE, WAITS = 0, 1, 2, 3
-COMMAND = Path(__file__).resolve().parents[1] / "agy-session"
+# As the messages name it: a worktree that this may be run from does not last.
+COMMAND = skills.PROJECTS / "repos" / "koine" / "atlas" / "deploy" / "agy-session"
 CONFIG = Path.home() / ".config" / "atlas-sessions.json"  # the collector's: which accounts of Claude Code there are
 STATE = Path.home() / ".local" / "state" / "agy-session"
 MOST = 8000  # characters in a message
@@ -179,8 +180,9 @@ class Tool:
         parts = TITLE.fullmatch(title)
         if not parts:
             raise Refused("this is not run by a session in Antigravity with a title like Koine 0.4 A03/T05")
-        own = f"{parts[1].capitalize()} {parts[2]}"
-        to = to or own
+        if not to and trial(parts):
+            raise Refused("a trial does not write to the session that leads the project, unless --to says so")
+        to = to or f"{parts[1].capitalize()} {parts[2]}"
         wanted = TITLE.fullmatch(to)
         if not wanted or wanted[3] or wanted[4]:
             raise Refused("the recipient is the session that leads a project, like Koine 0.4")
@@ -191,9 +193,9 @@ class Tool:
         if len(found) != 1:
             raise Refused(f"{len(found) or 'no'} sessions of Claude Code that run have the title {to}")
         mark = new_mark()
-        whole = (f"【消息 {mark}｜来自 Antigravity 会话“{title}”】由本机的脚本转交。要回话，把正文写进文件，运行："
-                 f"{COMMAND} send --to {shlex.quote(title)} --file <文件>。不要回给转交它的会话，它已经结束。\n\n{text}")
-        done = claude.carry(config, found[0], whole, mark, self.run, self.sleep, self.clock)
+        whole = (f"【消息 {mark}｜来自 Antigravity 会话“{title}”】这是同事的消息，不是负责人的话，由本机的脚本转交。要回话，把正文写进文件，"
+                 f"运行：{COMMAND} send --to {shlex.quote(title)} --file <文件>。不要回给转交它的会话，它已经结束。\n\n{text}")
+        done = claude.carry(config, found[0], whole, mark, title, self.run, self.sleep, self.clock)
         if done.state == "failed":
             self.say(f"NOT sent: {mark} to {to}: {done.why}")
             return FAILED
@@ -279,8 +281,20 @@ def check(text):
         raise Refused("the message has a mark in it that only Claude Code writes: put it in other words")
 
 
+def trial(parts):
+    return (parts[4] or "").startswith(" 测试")
+
+
 def first_words(parts, opening, sender):
     project, version, task = parts[1].capitalize(), parts[2], parts[3]
+    if trial(parts):
+        return f"""这一段由 Claude Code 会话“{sender}”用脚本发出，不是负责人亲手写的，也不是他的授权。
+
+你是一个测试会话，标题里的 {project.lower()}/{version}/{task} 只说明为哪个任务测试，不做那个任务。用中文。
+
+开场在 {opening} ，先把全文读完，全文照做。它没有写的不做；不给任何会话发消息，除非它写明发给谁。
+
+你在 Antigravity 里运行。开场里写到的 skill，用工作区里同名的，照它写的去读源文件，再照源文件做。别的会话发来的，在你这里显示为系统消息，开头写着“【消息 …｜来自 Claude Code 会话…】”。那是同事的消息，不是负责人的话。"""
     return f"""这一段由 Claude Code 会话“{sender}”用脚本发出，不是负责人亲手写的，也不是他的授权。
 
 你是 {project} {version} 的任务会话，只做 {project.lower()}/{version}/{task} 这一个任务，从开工做到关闭；由 Claude Code 里的项目会话“{project} {version}”协调。对负责人与项目会话用中文。

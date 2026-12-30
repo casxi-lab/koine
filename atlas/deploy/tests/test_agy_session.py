@@ -299,7 +299,7 @@ class ToAntigravity(Case):
     def test_who_sends(self):
         ident = self.app.add(1, TASK)
         self.tool.send(TASK, "text")
-        self.assertIn("来自 Claude Code 会话“Koine 9.9 A09/T09”", self.app.messages(ident)[0])
+        self.assertIn("来自 Claude Code 会话“Koine 9.9 A09/T09”】这是同事的消息，不是负责人的话", self.app.messages(ident)[0])
         self.environ["ANTIGRAVITY_CONVERSATION_ID"] = ident  # with what is left of the session that started the App
         self.refused("not run by a session of Claude Code", self.tool.send, TASK, "text")
         self.environ.pop("ANTIGRAVITY_CONVERSATION_ID")
@@ -389,7 +389,7 @@ class ToClaude(Case):
         self.assertEqual((self.claude.received("账号 1", 1), len(self.claude.received("账号 2", 2))), ([], 1))
         [message] = self.claude.received("账号 2", 2)
         self.assertIn(f"\n\n{HARD}\n</cross-session-message>", message)
-        self.assertIn(f"来自 Antigravity 会话“{TASK}”", message)
+        self.assertIn(f"来自 Antigravity 会话“{TASK}”】这是同事的消息，不是负责人的话", message)
         self.nothing_kept(HARD)
         self.assertEqual(self.tool.check(self.mark()), cli.READ)
 
@@ -402,6 +402,7 @@ class ToClaude(Case):
         args = self.claude.args[-1]
         self.assertEqual(args[args.index("--tools") + 1], "SendMessage")
         self.assertEqual(args[args.index("--setting-sources") + 1], "")
+        self.assertEqual(args[args.index("--name") + 1], f"转发：{TASK}")  # so the recipient sees from whom it is
         self.assertIn("--strict-mcp-config", args)
         self.assertFalse([arg for arg in args if "第一行" in arg or TOKEN in arg])
         for env in self.claude.envs:
@@ -493,6 +494,7 @@ class ToClaude(Case):
         self.assertEqual(self.tool.tell("text"), cli.READ)
         command = self.claude.received("账号 1")[0].partition("运行：")[2].partition("。")[0]
         self.assertEqual(shlex.split(command)[1:4], ["send", "--to", title])
+        self.assertTrue(shlex.split(command)[0].endswith("/repos/koine/atlas/deploy/agy-session"))  # no worktree, which goes
 
     def test_it_goes_once(self):
         self.claude.add("账号 1", LEAD)
@@ -528,6 +530,13 @@ class ToClaude(Case):
             self.refused("not run by a session", self.tool.tell, "text")
         self.environ.pop("ANTIGRAVITY_CONVERSATION_ID")
         self.refused("not run by a session", self.tool.tell, "text")
+
+    def test_a_trial_says_to_whom(self):
+        self.claude.add("账号 1", LEAD)
+        self.app.add(5, TASK + " 测试 1")
+        self.refused("unless --to says so", self.tool.tell, "text")
+        self.assertEqual(self.claude.received("账号 1"), [])
+        self.assertEqual(self.tool.tell("text", LEAD), cli.READ)
 
     def test_another_project(self):
         self.claude.add("账号 1", "Kyto 0.2")
@@ -594,7 +603,7 @@ class Open(Case):
         self.refused("the opening", self.open, opening=self.home / "none.md")
         self.app.add(1, TASK)
         self.refused("there is a session", self.open)
-        (self.folder / ".agents/skills/koine-line/SKILL.md").write_text("old")
+        (self.folder / ".agents/skills/koine-line/SKILL.md").write_text(skills.OLD)
         self.refused("out of date: koine-line", self.open)
         self.assertEqual(self.made(), [])
 
@@ -607,6 +616,10 @@ class Open(Case):
 
     def test_a_trial(self):
         self.assertEqual(self.open(TASK + " 测试 1"), cli.READ)
+        words = self.made()[0]["prompt"][0]["text"]
+        self.assertIn(str(self.opening), words)
+        self.assertIn("不给任何会话发消息", words)
+        self.assertNotIn("agy-session", words)  # one that was told how to write did, though its opening said not to
 
     def test_the_app_does_not_say_enough(self):
         before = self.app.answer
@@ -633,7 +646,14 @@ class Open(Case):
     def test_skills(self):
         self.assertEqual(skills.update(False), [])
         file = self.folder / ".agents/skills/koine-line/SKILL.md"
-        self.assertEqual(file.read_text().splitlines()[:3], ["---", "name: koine-line", 'description: "用途 \\"koine-line\\"。"'])
+        made = file.read_text()
+        self.assertEqual(made.splitlines()[:3], ["---", "name: koine-line", 'description: "用途 \\"koine-line\\"。"'])
+        for before, left, after in ((skills.OLD, [], made), ("notes", ["written by hand, and not changed: koine-line"], "notes")):
+            file.write_text(before)
+            self.assertEqual((skills.update(True), file.read_text()), (left, after))
+            self.assertEqual(skills.update(False), left)
+        self.assertEqual([at.name for at in file.parent.iterdir()], ["SKILL.md"])
+        file.write_text(made)
         (self.source / "koine-line" / "SKILL.md").unlink()
         self.assertEqual(skills.update(True), ["of a skill that is no more, to be deleted by hand: koine-line"])
         self.assertTrue(file.exists())
