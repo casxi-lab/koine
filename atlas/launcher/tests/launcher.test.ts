@@ -569,14 +569,15 @@ describe('stopping and restarting', () => {
   });
 
   it('case 31: the same while it is still being opened', async () => {
-    for (const [signed, ends, running] of [[30, ['not-done', 'done'], 0], [31, ['delivered', 'not-done'], 1]] as const) {
+    const superseded = { state: 'not-done', reason: 'superseded' };
+    for (const [signed, ends, running] of [[30, [{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }], 0], [31, [{ state: 'delivered' }, superseded], 1]] as const) {
       const r = new Rig();
       r.world.boots = () => undefined;
       const d = await r.do('dispatch', { signed }), c = await r.stop({ signed: 0 });
       r.wait(1);
       r.world.last.ready();
       r.wait(1);
-      expect([(await r.of(d)).state, (await r.of(c)).state, r.world.running().length]).toEqual([...ends, running]);
+      expect([await r.of(d), await r.of(c), r.world.running().length]).toEqual([...ends, running]);
     }
   });
 
@@ -906,6 +907,21 @@ describe('a launcher that is stopped and starts again', () => {
     expect([await r.of(d), await r.of(c), r.world.running()]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }, []]);
   });
 
+  it('case 14: and one that had only been received when both the launcher and that session went', async () => {
+    const r = new Rig();
+    r.world.boots = c => (c.screens = [SCREENS.resume]);
+    const d = await r.do('dispatch', { signed: 0 });
+    r.wait(5);
+    const c = await r.sign('stop', 5, { target: { session: r.world.last.name } });
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(c)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    r.world.last.die();
+    r.start();
+    r.wait(5);
+    expect([await r.of(d), await r.of(c), (await r.sync()).sessions]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }, []]);
+  });
+
   it('case 20: a launcher that was started after it was last asked takes nothing', async () => {
     const r = new Rig(), claude = await r.opened(), { process } = await r.sync();
     r.start();
@@ -934,6 +950,7 @@ describe('a launcher that is stopped and starts again', () => {
       r.wait(20);
       if (how === 'older and longer') for (let i = 0; i < 4; i++) await r.do('stop', { target: { session: '0badc0de' } });
       const now = await r.sync([a.digest, b.digest], {}, journal.lines);
+      expect(r.launcher.journal.place, how).toEqual(JSON.parse(readFileSync(path.join(r.config.state, 'roster.json'), 'utf8')).journal);
       expect(now.journal.id === journal.id, how).toBe(how !== 'gone');
       expect(now.journal.line, how).not.toBe(journal.last);
       expect(Object.values(now.commands), how).toEqual([{ state: 'none' }, { state: 'none' }]);
