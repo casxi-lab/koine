@@ -28,15 +28,16 @@ const PROMPT: Record<NonNullable<SessionReading['waitingFor']>, Prompt> = {
 };
 
 /** The prompt a session stands at; undefined: at none. */
-export const promptOf = (s: Pick<SessionReading, 'status' | 'waitingFor'>): Prompt | undefined => (s.status === 'waiting' ? PROMPT[s.waitingFor ?? 'other'] : undefined);
+export const promptOf = (s: { status: string; waitingFor: SessionReading['waitingFor'] }): Prompt | undefined => (s.status === 'waiting' ? PROMPT[s.waitingFor ?? 'other'] : undefined);
 
 /** The prompt that a session of each task stands at, the one that has stood longest; of a silent Mac, as it said last. */
 export function promptsOn({ topics }: Pick<BoardLive, 'topics'>): Map<EntityId, Prompt> {
   const topic = topics.sessions as SessionsTopic | undefined;
   const out = new Map<EntityId, Prompt>();
   if (!topic || topic.state === 'unknown') return out;
-  for (const s of [...topic.sessions].sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))) {
-    const prompt = promptOf(s), task = prompt && readSessionName(s.name, ACTIVE_PROJECTS)?.task;
+  const claude = topic.sessions.map(s => ({ ...s, task: readSessionName(s.name, ACTIVE_PROJECTS)?.task }));
+  for (const s of [...claude, ...(topic.tasks?.sessions ?? [])].sort((a, b) => (a.since ?? '').localeCompare(b.since ?? ''))) {
+    const prompt = promptOf(s), task = prompt && s.task;
     if (prompt && task && !out.has(task)) out.set(task, prompt);
   }
   return out;

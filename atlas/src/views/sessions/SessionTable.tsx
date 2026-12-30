@@ -140,4 +140,5 @@ function Used({ row: r }: { row: SessionRow }) {
 
 const App = ({ row: r, short }: { row: SessionRow; short?: boolean }) => (r.href ? (
   <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>
-) : <span className="text-[12px] text-ink-3" title={short ? '在 App 里找这个名字' : undefined}>没有链接{!short && '，在 App 里找这个名字'}</span>);
+) : <span className="text-[12px] text-ink-3" title={short ? FIND[r.app ?? 'Claude'] : undefined}>没有链接{!short && `，${FIND[r.app ?? 'Claude']}`}</span>);
+const FIND = { Claude: '在 App 里找这个名字', Antigravity: '在 Antigravity 里找这个编号' };

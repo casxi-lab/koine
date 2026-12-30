@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { readSessionName } from '../../shared/session-names.ts';
 import { piecesOf } from '../../src/board/names.ts';
-import { accountName, notesOf, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic } from '../../src/board/sessions.ts';
+import { promptsOn } from '../../src/board/prompts.ts';
+import { accountName, notesOf, sessionOn, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic, type TaskReading, type TasksReading } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import { formatTime } from '../../src/lib/format.ts';
@@ -334,5 +335,77 @@ describe('what was not read', () => {
 
   it('the heavy jobs: none is null, not an empty machine', () => {
     expect(sessionsOf(atlas, withTopic({ ...topic, heavy: null })).heavy).toBeNull();
+  });
+});
+
+describe('the sessions of Antigravity', () => {
+  const given = (o: Partial<TaskReading> = {}): TaskReading => ({ project: 'koine', task: 'koine/0.4/A01/T01', role: 'task', status: 'busy', waitingFor: null, since: '2026-12-24T11:49:00Z', ...o });
+  const antigravity = [{ name: 'Antigravity 1', short: 'north-2', at: null, why: null, lastAt: null, groups: [] }];
+  const withTasks = (tasks?: Partial<TasksReading> | null, sessions: SessionReading[] = []): SessionsTopic => ({
+    ...topic, accounts: topic.accounts.map(a => ({ ...a, read: 'ok' as const })), sessions, antigravity,
+    ...(tasks === undefined ? {} : { tasks: tasks && { read: 'ok', readAt: null, account: 'Antigravity 1', sessions: [], left: 0, ...tasks } }),
+  });
+  const seen = (...sessions: TaskReading[]) => sessionsOf(atlas, withTopic(withTasks({ sessions })));
+  const only = (o: Partial<TaskReading> = {}) => {
+    const v = seen(given(o));
+    return [...v.yours, ...v.others][0];
+  };
+
+  it('stand among the others, each with the account, the task and what it does', () => {
+    const { key: _, ...one } = only();
+    expect(one).toEqual({
+      account: 'Antigravity 1 · north-2', app: 'Antigravity', title: '推进卡', name: 'Koine 0.4 A01/T01', project: 'koine', task: 'koine/0.4/A01/T01', leads: false, status: '忙',
+      since: '2026-12-24T11:49:00Z', who: undefined, waits: undefined,
+    });
+    expect(only({ task: null, role: 'lead', status: 'idle' })).toMatchObject({ title: 'koine 项目会话', name: 'Koine 项目会话', leads: true, status: '空闲', task: undefined });
+    expect(only({ role: 'review' })).toMatchObject({ name: 'Koine 0.4 A01/T01 审查', note: '审查', beside: true, task: 'koine/0.4/A01/T01' });
+    expect(only({ task: null, role: 'other' })).toMatchObject({ title: 'Koine 其他', beside: true, task: undefined });
+    expect(only({ task: 'koine/0.4/A09/T09' })).toMatchObject({ task: undefined, title: 'Koine 0.4 A09/T09' }); // no such task
+    expect(sessionsOf(atlas, withTopic(withTasks({ account: null, sessions: [given()] }))).others[0].account).toBe('Antigravity，认不出是哪个账号');
+  });
+
+  it('each has a key of its own, which stays when the order changes', () => {
+    const a = given(), b = given({ role: 'review' }), keys = (v: ReturnType<typeof seen>) => [...v.yours, ...v.others].map(r => r.key).sort();
+    expect(new Set(keys(seen(a, b, b))).size).toBe(3);
+    expect(keys(seen(b, a, b))).toEqual(keys(seen(a, b, b)));
+  });
+
+  it('at a prompt it waits for the owner, and so does its task; what cannot be told is said to be so', () => {
+    const waits = (waitingFor: TaskReading['waitingFor'], more: Partial<TaskReading> = {}) => {
+      const r = only({ status: 'waiting', waitingFor, ...more });
+      return [r.status, r.who, r.need, r.waits];
+    };
+    expect(waits('permission')).toEqual(['等输入', 'you', 'approve', '等你批准一个操作']);
+    expect(waits('input', { role: 'review' })).toEqual(['等输入', 'you', 'answer', '等你回答问题']);
+    expect(waits('other')).toEqual(['等输入', 'you', 'settle', '在等，读不出等什么']);
+    expect(only({ status: 'unknown', since: null }).status).toBe('没有读数');
+    const on = (o: Partial<TaskReading>) => promptsOn({ topics: { sessions: withTasks({ sessions: [given(o)] }) } }).get('koine/0.4/A01/T01')?.waits;
+    expect([on({ status: 'waiting', waitingFor: 'permission' }), on({})]).toEqual(['等你批准一个操作', undefined]);
+  });
+
+  it('what its task waits for is said of the session that does it, not of one that reviews', () => {
+    expect(only({ task: 'krepi/0.1/F00/T04', project: 'krepi', status: 'idle' })).toMatchObject({ who: 'you', waits: '等你批准合并' });
+    expect(only({ task: 'krepi/0.1/F00/T04', project: 'krepi', role: 'review' })).toMatchObject({ who: undefined, waits: undefined });
+  });
+
+  it('it is the session of its task, wherever a task has one; one that reviews is not', () => {
+    const of = (v: ReturnType<typeof seen>) => sessionOn(v, 'koine/0.4/A01/T01', NOW);
+    expect(of(seen(given()))).toEqual({ kind: 'own', more: 0, session: { name: 'Koine 0.4 A01/T01', account: 'Antigravity 1 · north-2', status: '忙 12 分钟' } });
+    expect(of(seen(given({ role: 'review' })))).toEqual({ kind: 'none', more: 0 });
+  });
+
+  it('why they are not here, or not all, and that none is none', () => {
+    const notes = (...of: Parameters<typeof withTasks>) => {
+      const v = sessionsOf(atlas, withTopic(withTasks(...of)));
+      return [...notesOf(v), sessionOn(v, 'koine/0.4/A01/T01').kind];
+    };
+    const at = '2026-12-24T11:30:00Z', last = `上一次读到是 ${formatTime(at)}。`;
+    expect(notes({})).toEqual(['none']);
+    expect(notes(null)).toEqual(['none']); // the Mac has no such account
+    expect(notes({ read: 'closed', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有开；${last}`, 'unread']);
+    expect(notes({ read: 'signed-out', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有登录；${last}`, 'unread']);
+    expect(notes({ read: 'unreadable', account: null })).toEqual(['Antigravity 的会话现在读不到：App 答不出来；采集程序起来以后还没有读到过。', 'unread']);
+    expect(notes({ left: 5, sessions: [given({ role: 'review' })] })).toEqual(['Antigravity 还有 5 个会话没有列出来。', 'unread']);
+    expect(notes(undefined)).toEqual(['Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。', 'unread']);
   });
 });

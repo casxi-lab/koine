@@ -67,10 +67,11 @@ const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/;
 /**
  * The topic that a whole report of the collector makes, as the server publishes it: report-v1.json was printed by the
  * collector of koine@87c902ee8, before it knew short names, hours and Antigravity, report-v2.json by the one that does, both
- * of the same invented Mac; report-v3.json is that of `v` 2 with the pull requests of each session (DD-608). `now`
+ * of the same invented Mac; report-v3.json is that of `v` 2 with the pull requests of each session (DD-608), and
+ * report-v4.json that of 3 with the sessions of Antigravity (koine/0.4/A03/T05). `now`
  * (milliseconds): when it is to have been sent, all its times moved as far.
  */
-export function published(version: 1 | 2 | 3, now?: number): Extract<SessionsTopic, { state: 'ok' }> {
+export function published(version: 1 | 2 | 3 | 4, now?: number): Extract<SessionsTopic, { state: 'ok' }> {
   const text = readFileSync(new URL(`./report-v${version}.json`, import.meta.url), 'utf8');
   const by = now === undefined ? 0 : now - Date.parse((JSON.parse(text) as { at: string }).at);
   const { v, at, ...parts } = JSON.parse(text, (_, x: unknown) =>

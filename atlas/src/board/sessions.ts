@@ -14,6 +14,10 @@
 // 7. nobody.
 // What a session itself says it waits for comes from its conversation and is not read; the question it asks with the
 // question tool is, for a hook passes that on (deploy/README.md, Questions of a session).
+//
+// The sessions of Antigravity stand among them (koine/0.4/A03/T05). Of those the report has no title: it says which task,
+// and whether the session does the task, leads the project, reviews or does something else. One that reviews or does
+// something else beside the task waits for nobody but at a prompt of its own, and is not the session of the task.
 
 import type { EntityId, Md, ProjectId, Time } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
@@ -45,7 +49,7 @@ export interface AccountReading {
   /** What was used 48, 47, … 0 hours before `usageAt`. A report of an older collector has not the field, nor the other new ones. */
   hours?: (number | null)[] | null;
 }
-/** An account of Antigravity: the quotas of its two groups of models, each of a week and of 5 hours. It has no sessions here. */
+/** An account of Antigravity: the quotas of its two groups of models, each of a week and of 5 hours. Its sessions are in `TasksReading`. */
 export interface AntigravityReading {
   name: string;
   short: string | null;
@@ -76,6 +80,24 @@ export interface SessionReading {
   /** The pull requests it opened in the projects' repositories, `krepi#189`, the newest 40; null: none to tell of, or not known. A report of an older collector has not the field. */
   pulls?: string[] | null;
 }
+/** A session of Antigravity. */
+export interface TaskReading {
+  project: ProjectId;
+  task: EntityId | null;
+  role: 'task' | 'lead' | 'review' | 'other';
+  status: 'busy' | 'waiting' | 'idle' | 'unknown';
+  waitingFor: 'permission' | 'input' | 'other' | null;
+  since: string | null;
+}
+/** Those of the account that is signed in to the App: no other's can be read. `left`: how many more there are. */
+export interface TasksReading {
+  read: 'ok' | 'closed' | 'signed-out' | 'unreadable';
+  /** While they cannot be read, when they were last. */
+  readAt: string | null;
+  account: string | null;
+  sessions: TaskReading[];
+  left: number;
+}
 export interface HeavyReading {
   slots: number;
   short: number;
@@ -91,6 +113,8 @@ interface Parts {
   accounts: AccountReading[]; sessions: SessionReading[]; heavy: HeavyReading | null; questions: QuestionReading[];
   /** Absent from a report of an older collector. */
   antigravity?: AntigravityReading[];
+  /** Absent as well; null: the Mac has no account of Antigravity. */
+  tasks?: TasksReading | null;
 }
 export type SessionsTopic = { state: 'unknown' } | ({ state: 'ok' } & Parts) | ({ state: 'silent'; last: string } & Parts);
 
@@ -114,6 +138,10 @@ export interface SessionRow {
   /** What its name says after the task's number. */
   note?: string;
   leads: boolean;
+  /** It reviews, or does something else beside the session of the task. */
+  beside?: boolean;
+  /** Where it runs when that is not Claude Code: there is no link to it. */
+  app?: 'Antigravity';
   /** The ledger, or the bundle, has its task closed. */
   closed?: boolean;
   status: '忙' | '等输入' | '停着' | '出错停下' | '空闲' | '没有读数';
@@ -141,6 +169,8 @@ export interface SessionsView {
   silent?: string;
   /** The accounts whose sessions could not be read: those shown are not all. */
   unread: string[];
+  /** Why the sessions of Antigravity are not all here. */
+  apart?: string;
   /** Those that wait for the owner, the longest first. */
   yours: SessionRow[];
   /** The others: by project, the leading session first, then by name. */
@@ -167,6 +197,33 @@ const statusOf = (s: SessionReading): SessionRow['status'] => {
   return s.status === 'none' ? '没有读数' : s.status === 'busy' ? '忙' : '空闲';
 };
 
+const WHY: Record<Exclude<TasksReading['read'], 'ok'>, string> = { closed: 'App 没有开', 'signed-out': 'App 没有登录', unreadable: 'App 答不出来' };
+function apartOf({ tasks, antigravity }: Parts): string | undefined {
+  if (tasks === undefined) return antigravity?.length ? 'Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。' : undefined;
+  if (!tasks) return undefined;
+  if (tasks.read === 'ok') return tasks.left > 0 ? `Antigravity 还有 ${tasks.left} 个会话没有列出来。` : undefined;
+  return `Antigravity 的会话现在读不到：${WHY[tasks.read]}；${tasks.readAt ? `上一次读到是 ${formatTime(tasks.readAt)}` : '采集程序起来以后还没有读到过'}。`;
+}
+
+const BESIDE = { review: '审查', other: '其他' } as const;
+/** The sessions of Antigravity as those of Claude Code are read. The name is how the title of such a session begins; the title itself stays on the Mac. */
+function rowsOf({ tasks, antigravity }: Parts, atlas: Atlas, factOf: (id: EntityId) => TaskFact | undefined): SessionRow[] {
+  if (!tasks) return [];
+  const known = antigravity?.find(a => a.name === tasks.account);
+  const account = known ? accountName(known) : tasks.account ?? 'Antigravity，认不出是哪个账号', seen = new Map<string, number>();
+  return tasks.sessions.map(s => {
+    const [, stage, milestone, number] = s.task?.split('/') ?? [];
+    const whose = `${s.project[0].toUpperCase()}${s.project.slice(1)}`, does = s.role === 'review' || s.role === 'other' ? BESIDE[s.role] : undefined;
+    const name = [s.task ? `${whose} ${stage} ${milestone}/${number}` : whose, s.role === 'lead' ? '项目会话' : does].filter(Boolean).join(' ');
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    const row = rowOf({
+      id: `${name} ${n}`, account: 'Antigravity', name, link: null, since: s.since, waitingFor: s.waitingFor, state: null, kind: 'interactive', status: s.status === 'unknown' ? 'none' : s.status,
+    }, atlas, factOf, { project: s.project, ...(s.task ? { task: s.task } : {}), ...(does ? { note: does } : {}), leads: s.role === 'lead' }, !!does);
+    return { ...row, account, app: 'Antigravity', ...(s.waitingFor === 'other' ? { waits: '在等，读不出等什么' } : {}) };
+  });
+}
+
 /** What the page shows of the channel's snapshot. */
 export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const topic = live.topics.sessions as SessionsTopic | undefined;
@@ -182,15 +239,18 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const facts = taskFacts(atlas, live);
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
   const names = new Map(topic.accounts.map(a => [a.name, accountName(a)]));
-  const rows = topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), account: names.get(s.account) ?? s.account, ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) }));
-  const since = (r: SessionRow) => r.waited?.at ?? '9';
+  const rows = [
+    ...topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), account: names.get(s.account) ?? s.account, ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) })),
+    ...rowsOf(topic, atlas, facts),
+  ];
+  const since = (r: SessionRow) => r.waited?.at ?? '9', apart = apartOf(topic);
   const yours = rows.filter(r => r.who === 'you').sort((a, b) => cmp(since(a), since(b)) || cmp(a.key, b.key));
   const others = rows.filter(r => r.who !== 'you').sort((a, b) =>
     order(a.project) - order(b.project) || Number(b.leads) - Number(a.leads) || cmp(a.name ?? a.title, b.name ?? b.title) || cmp(a.key, b.key));
   return {
     ...(cut ? { cut: { at: new Date(live.heard!).toISOString(), why: live.phase === 'expired' ? '登录过期了' : '和网站的连接断了' } } : {}),
     ...(topic.state === 'silent' ? { silent: topic.last } : {}),
-    unread: topic.accounts.filter(a => a.read === 'failed').map(accountName), yours, others,
+    unread: topic.accounts.filter(a => a.read === 'failed').map(accountName), ...(apart ? { apart } : {}), yours, others,
     accounts: topic.accounts, ...(topic.antigravity ? { antigravity: topic.antigravity } : {}), heavy: topic.heavy,
   };
 }
@@ -247,8 +307,8 @@ function waitOf(x: TaskState, flies: boolean, wait: { reason: string; on: string
   return { who: 'other', text: `等${/^[!-~]/.test(what) ? ' ' : ''}${what}${on ? `：${on}` : ''}` };
 }
 
-function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFact | undefined): SessionRow {
-  const said = readSessionName(s.name, ACTIVE_PROJECTS);
+/** `said`: what its name says; of one of Antigravity the report says it. */
+function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFact | undefined, said = readSessionName(s.name, ACTIVE_PROJECTS), beside = false): SessionRow {
   const fact = said?.task ? factOf(said.task) : undefined;
   const task = fact ? said!.task : undefined;
   const status = statusOf(s);
@@ -259,15 +319,16 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   let waited: Since | undefined = s.since ? { at: s.since } : undefined;
   const prompt = promptOf(s);
   if (prompt) [who, waits, need] = ['you', prompt.waits, prompt.need];
+  else if (beside) waits = undefined;
   else if (fact?.wait) ({ who, text: waits, since: waited } = fact.wait);
   else if (fact && !fact.closed && still && fact.decisions.length > 0) [who, waits, waited] = ['you', `等你回答 ${fact.decisions.join('、')}`, fact.asked];
   else if (fact?.begun && still) [who, waits] = fact.agents ? ['other', `等${fact.agents}`] : ['lead', '等项目会话'];
   else if (!fact && s.state === 'blocked') [who, waits, need] = ['you', '停下了，等你处理', 'settle'];
   else if (fact?.closed) waits = '任务已关闭';
-  const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage} 项目会话` : s.name;
+  const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage ? `${said.stage} ` : ''}项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
-    ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
+    ...(beside ? { beside } : {}), ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
@@ -287,6 +348,7 @@ export function notesOf(view: SessionsView): string[] {
     ...(view.cut ? [`${view.cut.why}，下面是 ${formatTime(view.cut.at)} 的样子。`] : []),
     ...(view.silent ? [`Mac 上的采集程序${view.cut ? '在那之前就' : ''}没有再上传，从那里读来的都是 ${formatTime(view.silent)} 的样子。`] : []),
     ...(view.unread.length > 0 ? [`${view.unread.join('、')} 的会话现在读不到，下面不全。`] : []),
+    ...(view.apart ? [view.apart] : []),
   ];
 }
 /** 等了 82 分钟, 刚刚; while the Mac is silent, of what a session waits for by itself, 到 13:45 等了 15 分钟. */
@@ -313,7 +375,7 @@ export interface SessionLine {
   last?: Time;
 }
 
-/** Which session works on a task, and at `clock` for how long it has done what it does. While one account could not be read, a session of the task may be there. */
+/** Which session works on a task, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there. */
 export function sessionOn(view: SessionsView, task: EntityId, clock?: number): SessionLine {
   const all = [...view.yours, ...view.others];
   const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
@@ -321,9 +383,9 @@ export function sessionOn(view: SessionsView, task: EntityId, clock?: number): S
     name: r.name ?? r.title, account: r.account, status: clock === undefined ? r.status : statusText(r, timesOf(view, clock).mac), ...(r.href ? { href: r.href } : {}),
   });
   const last = view.silent ? { last: view.silent } : {};
-  const own = busiest(all.filter(r => r.task === task));
+  const own = busiest(all.filter(r => r.task === task && !r.beside));
   if (own.length > 0) return { kind: 'own', session: lineOf(own[0]), more: own.length - 1, ...last };
-  if (view.missing !== undefined || view.unread.length > 0) return { kind: 'unread', more: 0 };
+  if (view.missing !== undefined || view.unread.length > 0 || view.apart !== undefined) return { kind: 'unread', more: 0 };
   const [project, stage] = task.split('/');
   const lead = busiest(all.filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage))[0];
   return { kind: 'none', ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };

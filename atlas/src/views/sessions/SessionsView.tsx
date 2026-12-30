@@ -61,8 +61,8 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
   const times = timesOf(view, clock);
   const notes = notesOf(view);
   // Of the accounts that were read, nothing is known of the others.
-  const blind = view.unread.length > 0, blank = view.unread.length === view.accounts.length;
   const count = view.yours.length + view.others.length;
+  const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0;
   return (
     <div className="grid min-w-0 gap-6">
       {(notes.length > 0 || todos.some(t => t.sessions.length > 0)) && (
