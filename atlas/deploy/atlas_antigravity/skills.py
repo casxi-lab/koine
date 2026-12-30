@@ -3,6 +3,7 @@ head that the skills of tools/skills/ do not have. So for each of them a file is
 the session to read the source, which stays the only text of the skill."""
 
 import json
+import os
 from pathlib import Path
 
 PROJECTS = Path.home() / "Documents" / "Repository" / "projects" / "calculator"
@@ -34,7 +35,8 @@ description: {json.dumps(first, ensure_ascii=False)}
 
 def update(write, source=SOURCE, folder=FOLDER):
     """What is not as it should be, one line each; with `write` it is written first, and what is left is for a person: a
-    file of a skill that is no more is not deleted."""
+    file of a skill that is no more is not deleted, and one that no program wrote stays as it is. A session that reads a
+    file while it is written has the old one or the new one."""
     wanted = {at.name: text(at.name, at) for at in sorted(source.iterdir()) if (at / "SKILL.md").is_file()}
     if not wanted:
         raise ValueError("there are no skills in the source")
@@ -44,9 +46,13 @@ def update(write, source=SOURCE, folder=FOLDER):
         now = file.read_text(encoding="utf-8") if file.is_file() else None
         if now == its:
             continue
-        if write:
+        if now is not None and MARK not in now and OLD not in now:
+            wrong.append(f"written by hand, and not changed: {name}")
+        elif write:
             file.parent.mkdir(parents=True, exist_ok=True)
-            file.write_text(its, encoding="utf-8")
+            new = file.with_name("SKILL.md.new")
+            new.write_text(its, encoding="utf-8")
+            os.replace(new, file)
         else:
             wrong.append(f"{'missing' if now is None else 'out of date'}: {name}")
     for file in sorted(place.glob("*/SKILL.md")):

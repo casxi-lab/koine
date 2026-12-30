@@ -594,7 +594,7 @@ class Open(Case):
         self.refused("the opening", self.open, opening=self.home / "none.md")
         self.app.add(1, TASK)
         self.refused("there is a session", self.open)
-        (self.folder / ".agents/skills/koine-line/SKILL.md").write_text("old")
+        (self.folder / ".agents/skills/koine-line/SKILL.md").write_text(skills.OLD)
         self.refused("out of date: koine-line", self.open)
         self.assertEqual(self.made(), [])
 
@@ -633,7 +633,14 @@ class Open(Case):
     def test_skills(self):
         self.assertEqual(skills.update(False), [])
         file = self.folder / ".agents/skills/koine-line/SKILL.md"
-        self.assertEqual(file.read_text().splitlines()[:3], ["---", "name: koine-line", 'description: "用途 \\"koine-line\\"。"'])
+        made = file.read_text()
+        self.assertEqual(made.splitlines()[:3], ["---", "name: koine-line", 'description: "用途 \\"koine-line\\"。"'])
+        for before, left, after in ((skills.OLD, [], made), ("notes", ["written by hand, and not changed: koine-line"], "notes")):
+            file.write_text(before)
+            self.assertEqual((skills.update(True), file.read_text()), (left, after))
+            self.assertEqual(skills.update(False), left)
+        self.assertEqual([at.name for at in file.parent.iterdir()], ["SKILL.md"])
+        file.write_text(made)
         (self.source / "koine-line" / "SKILL.md").unlink()
         self.assertEqual(skills.update(True), ["of a skill that is no more, to be deleted by hand: koine-line"])
         self.assertTrue(file.exists())

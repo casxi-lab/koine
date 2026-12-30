@@ -2285,6 +2285,10 @@ $S skills [--check]                                                   # the file
   one, and the model is read back. So are skills that are not up to date. One is opened at a time,
   and one that runs on another model all the same is stopped and archived. A trial has `测试` after
   the title.
+- **The skills.** Antigravity finds a skill as a file of its own form in `.agents/skills/` of the folder that
+  sessions are opened in. `skills` writes one for each of [tools/skills](../../tools/skills/README.md),
+  which sends the reader to the text there; it took the place of the script `gen_agy_skills.py`, which was
+  in no repository. A file that no program wrote is left as it is and named.
 - **To Antigravity.** The App's own command, `agentapi send-message`, says that it sent whatever it
   is given: to an id that does not exist, to the first digits of one, to `not-an-id`. So the
   conversation is looked up first, by its title or its whole id, and the receipt is read where the
