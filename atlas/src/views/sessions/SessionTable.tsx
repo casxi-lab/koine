@@ -142,5 +142,5 @@ function Used({ row: r }: { row: SessionRow }) {
 const App = ({ row: r }: { row: SessionRow }) => (r.href ? (
   <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>
 ) : r.app ? (
-  <a href={ANTIGRAVITY} target="_blank" rel="noreferrer" title="只到首页，在那里找这个会话" className="text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:inline-flex max-md:h-11 max-md:items-center">在 {r.app} 里找</a>
+  <a href={ANTIGRAVITY} target="_blank" rel="noreferrer" title="没有到这个会话的链接，在首页里找它" className="text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:inline-flex max-md:h-11 max-md:items-center">{r.app} 首页</a>
 ) : <span className="text-[12px] text-ink-3">没有链接，在 App 里找这个名字</span>);
