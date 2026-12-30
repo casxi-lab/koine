@@ -12,6 +12,7 @@ import { run } from '../commands.ts';
 import { parseConfig } from '../config.ts';
 import { checkEnrolment } from '../enrol.ts';
 import { fingerprintOf, readKeys, saveKeys } from '../keys.ts';
+import { State } from '../state.ts';
 import { type Odd, Passkey, PUBLIC } from './passkey.ts';
 import { AT, removeDirs, Rig } from './rig.ts';
 
@@ -268,6 +269,18 @@ describe('the other commands', () => {
         '签过 2 条，撤掉 1 条：', `  ${a}  推进  试签：签名有效`, `  ${b}  推进  撤掉了`, `  ${c}  撤销  试签：签名有效`,
         '签的命令不写进台账。', '都好：有通行密钥，签的都是试签的，还没有写过台账。',
       ]);
+    });
+    it('koine/0.4/A02/T01: how far each command is, where there was a launcher', async () => {
+      const r = rig(), [a, b, c] = [await r.command(), await r.command(), await r.command()];
+      for (const x of [a, b, c]) await r.send(x);
+      r.verifier.close();
+      const s = new State({ dir: r.dir, now: () => r.now }), [one, two] = [...s.entries.values()];
+      s.setStage(one, { at: 'given', until: 5, process: 'p', journal: { id: 'j', lines: 1, last: 'x' } });
+      s.setStage(two, { at: 'not-done', reason: 'elsewhere', detail: '2' });
+      s.close();
+      const { json, lines } = await status(r);
+      expect(json.commands.map((x: Record<string, unknown>) => x.stage)).toEqual([{ at: 'given' }, { at: 'not-done', reason: 'elsewhere', detail: '2' }, undefined]);
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ').at(-1))).toEqual(['已接受，已交给启动器', '已接受，没有做（elsewhere 2）', '已接受']);
     });
     it('no passkey in use, before the first and after the last was revoked: 3', async () => {
       const none = await status(rig(() => [], true));

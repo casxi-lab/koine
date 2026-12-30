@@ -21,11 +21,12 @@ import { randomBytes, randomInt } from 'node:crypto';
 import path from 'node:path';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { HERE } from '../shared/command/reasons.ts';
+import type { StageName } from '../shared/command/stages.ts';
 import { bytesOf, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
 import { checkEnrolment, ENROL_MS } from './enrol.ts';
 import { fingerprintOf, readKeys, saveKeys } from './keys.ts';
-import { CLOCK_SLACK, createLogs, type Entry, holdLock, Locked, lookAt, State } from './state.ts';
+import { CLOCK_SLACK, createLogs, type Entry, holdLock, Locked, lookAt, stageSaid, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
 const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start';
@@ -68,20 +69,25 @@ export function usage(t: Terminal): number {
 
 /** How it stands before writing to the ledger is allowed, and the exit status `status` has then; 1 is an error, 2 the usage. */
 const Stands = { ready: 0, 'no-passkey': 3, 'no-trial': 4, other: 5 } as const;
-const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销' };
+const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销', dispatch: '开工', pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
 const STATUS: Record<string, string> = { tried: '试签：签名有效', withdrawn: '撤掉了', waiting: '还没有写进台账', accepted: '已接受', handed: '已交给执行者', voided: '作废', refused: '拒绝' };
+const STAGE: Record<StageName, string> = {
+  queued: '排队', given: '已交给启动器', delivered: '送到了', done: '照做了', 'not-followed': '没有照做，或没有做完', 'no-report': '没有回报', merged: '并进了别的回合',
+  'not-done': '没有做', unknown: '不知道做没做', relayed: '由你转交', counted: '算用过',
+};
 const SAYS: Record<keyof typeof Stands, string> = {
   ready: '都好：有通行密钥，签的都是试签的，还没有写过台账。', 'no-passkey': '没有在用的通行密钥。', 'no-trial': '还没有签过，或者签的都被拒绝、作废了。',
   other: '不都是试签的：上面有别的结果的，或者已经写过台账了。',
 };
+const why = (...of: (string | undefined)[]): string => (of[0] === undefined ? '' : `（${of.filter(Boolean).join(' ')}）`);
 /** What is said of a result: of a command void on this Mac alone, that the ledger does not say so. */
-const resultOf = ({ status, reason }: Pick<Entry, 'status' | 'reason'>): string =>
-  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${reason === undefined ? '' : `（${reason}）`}`);
+const resultOf = ({ status, reason, stage }: Pick<Entry, 'status' | 'reason' | 'stage'>): string =>
+  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${why(reason)}${stage === undefined ? '' : `，${STAGE[stage.at]}${why(stage.reason, stage.detail)}`}`);
 
 async function status(config: Config, t: Terminal, json: boolean): Promise<number> {
   const { entries, writes } = lookAt(config.state);
   const keys = await Promise.all((readKeys(config.state) ?? []).map(async ({ name, publicKey, added, revoked, label }) => ({ name, fingerprint: await fingerprintOf(bytesOf(publicKey)!), added, revoked, label })));
-  const commands = [...entries.values()].map(({ number, kind, status, reason }) => ({ number, kind, status, reason }));
+  const commands = [...entries.values()].map(({ number, kind, status, reason, stage }) => ({ number, kind, status, reason, stage: stage && stageSaid(stage) }));
   const signed = commands.filter(c => c.kind !== 'withdraw').length, withdrawn = commands.filter(c => c.status === 'withdrawn').length;
   // A slip that was refused (taken back twice, or 5 minutes late), and what a passkey signed that was revoked since, stay in
   // the files, and are no result of a trial.

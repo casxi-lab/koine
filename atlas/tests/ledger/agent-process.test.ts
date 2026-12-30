@@ -79,6 +79,9 @@ describe('the agent\'s own koine clone (M4, verification N3)', () => {
     const second = await k.read();
     expect([...second.effectivity]).toEqual([['koine', '影子']]);
     expect(second.commit).not.toBe(first.commit);
+    // Which commits a reading has: its own and those behind it, and none that the clone does not know.
+    expect(await Promise.all([[first, first], [first, second], [second, first]].map(([c, at]) => k.has(c.commit, at.commit)))).toEqual([true, true, false]);
+    expect(await k.has('0'.repeat(40), second.commit)).toBe(false);
   });
   it('follows main on a timer, reading again only when origin/main moved', LIMIT, async () => {
     const { origin, clone } = koineClone();

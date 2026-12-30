@@ -705,6 +705,25 @@ describe('stopping and restarting', () => {
     expect(await r.give(e)).toEqual({ ok: true, state: 'received' });
   });
 
+  it('case 31: a dispatch that waited beside another when the stop was signed is over too, also when the stopped session never was ready and is gone', async () => {
+    for (const again of [false, true]) {
+      const r = new Rig();
+      r.world.boots = c => (c.screens = [SCREENS.resume]);
+      const [a, b, after] = [await r.sign('dispatch', 0), await r.sign('dispatch', 5), await r.sign('dispatch', 11)];
+      await r.give(a);
+      r.wait(6);
+      expect(await r.give(b)).toEqual({ ok: false, code: 'wait', why: 'in-hand' });
+      await r.stop({ signed: 10 });
+      r.wait(20);
+      if (again) r.start();
+      expect([await r.of(a), (await r.sync()).sessions]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, []]);
+      expect(await r.give(b)).toEqual({ ok: true, state: 'not-done', reason: 'session-stopped' });
+      expect(r.world.running()).toEqual([]);
+      // And one that was signed after it opens another.
+      expect(await r.give(after)).toEqual({ ok: true, state: 'received' });
+    }
+  });
+
   it('case 32: does nothing that has waited for more than five minutes', async () => {
     const r = new Rig();
     await r.opened();

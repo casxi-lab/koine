@@ -108,7 +108,15 @@ describe('what a record cites, against the ledger (ci/ledger-refs.ts)', () => {
     expect(cited(path, head(N), ledger([advance(N, T), voided]))).toEqual([`${N} is void: its passkey was revoked before it was carried out (seq 2)`]);
     const used = writerEvent('batch.open', T, { batch: 1, criteria: ['D1'], command: N }, { mode: 'ledger' });
     expect(cited(path, head(N), ledger([advance(N, T), used]))).toEqual([]);
-    expect(cited(path, head(M), ledger([advance(N, T), owner(M, 'koine', commandFor('withdraw', { command: N }, {}, SHA))]))).toEqual([`${M} is no advance (withdraw, seq 2): \`commands\` lists advances alone`]);
+    expect(cited(path, head(M), ledger([advance(N, T), owner(M, 'koine', commandFor('withdraw', { command: N }, {}, SHA))]))).toEqual([`${M} is no advance or dispatch (withdraw, seq 2): \`commands\` lists no other kind`]);
+  });
+  it('koine/0.4/A02/T01 case 41: a dispatch is cited as an advance is, by the start record of its task, and not once it was taken back or is void', () => {
+    const dispatch = owner(N, 'koine', { ...commandFor('dispatch', { task: T }, { workspace: 'shared' }, SHA), account: 1 });
+    const after = (...more: Record<string, unknown>[]) => cited(path, head(N), ledger([dispatch, ...more]));
+    expect(after()).toEqual([]);
+    expect(after(owner(M, 'koine', commandFor('withdraw', { command: N }, {}, SHA)))).toEqual([`${N} was withdrawn (seq 2)`]);
+    expect(after(writerEvent('owner.command', N, { digest: SHA, key: 'k1', void: 'key-revoked' }, { id: `${N}-void`, source: 'signed', mode: 'ledger' }))).toEqual([`${N} is void: its passkey was revoked before it was carried out (seq 2)`]);
+    expect(cited(path, ['task: koine/0.4/A02/T01', `commands: [${N}]`], ledger([dispatch]))).toEqual([`${N} is of ${T} (seq 1), the record of koine/0.4/A02/T01`]);
   });
   it('a command of a stage is of no task: only a record without one cites it', () => {
     const gate = ledger([owner(N, 'koine', commandFor('advance', { stage: 'koine/0.4' }, { action: 'gate', basis: BASIS }, SHA))]);

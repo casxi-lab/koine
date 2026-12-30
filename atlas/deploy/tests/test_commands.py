@@ -705,6 +705,89 @@ class Asked(CommandsCase):
         self.assertEqual(C.Questions(ledger)(), [{"decision": "OD-D902", "question": "OD-D902？", "options": ["甲"], "earlier": []}])
 
 
+class Launcher(CommandsCase):
+    """What a verifier with a launcher says besides (koine/0.4/A02/T01, design rows 58, 61 and 62)."""
+
+    SESSION = {"session": "0a1b2c3d", "task": "koine/0.4/A02/T01", "account": 1, "status": "busy", "dialog": False,
+               "asked": {"model": "sample-5-5", "effort": "medium", "ultracode": False},
+               "actual": {"model": "sample-5-5[1m]", "effort": None, "ultracode": None}, "otherVersion": False, "oldChannel": True}
+    SAID = {"answers": True, "sessions": [SESSION], "paused": ["koine/0.4/A02/T01"]}
+
+    def topics(self):
+        return json.loads(self.s.get("/api/live", USER)[2])["topics"]
+
+    def test_how_far_a_command_is(self):
+        one, two = command(1), command(2)
+        self.ask()
+        self.send(one)
+        self.send(two)
+        # Every stage there is, those too that no verifier gives yet.
+        for stage in ({"at": "queued", "reason": "busy", "since": AT}, {"at": "given"}, {"at": "delivered", "over": True},
+                      {"at": "not-done", "reason": "elsewhere", "detail": "2"}, {"at": "counted"}):
+            with self.subTest(stage):
+                self.given(launcher=self.SAID, results=[result(one, stage=stage), result(two, "refused", reason="in-hand", of=number(one))])
+                rows = {row["number"]: row for row in self.list()["commands"]}
+                self.assertEqual((rows[number(one)]["status"], rows[number(one)]["stage"]), ("accepted", stage))
+                self.assertEqual((rows[number(two)]["of"], "stage" in rows[number(two)]), (number(one), False))
+        changed = self.asked("SELECT max(changed) FROM commands")
+        self.given(launcher=self.SAID, results=[result(one, stage={"at": "counted"})])
+        self.assertEqual(self.asked("SELECT max(changed) FROM commands"), changed)  # the same again is no change
+        self.stop()
+        self.start()
+        self.assertEqual({row["number"]: row.get("stage") for row in self.list()["commands"]}, {number(one): {"at": "counted"}, number(two): None})
+
+    def test_the_topic_is_its_own(self):
+        self.ask()
+        before = self.topic()
+        self.assertNotIn("launcher", self.topics())
+        self.ask(launcher=self.SAID)
+        self.assertEqual((self.topics()["launcher"], self.topic()), (self.SAID, before))
+        away = {**self.SAID, "answers": False, "since": AT}
+        self.ask(launcher=away)
+        self.assertEqual((self.topics()["launcher"], self.topic()), (away, before))
+        self.ask()  # and a verifier that has none any more
+        self.assertIsNone(self.topics()["launcher"])
+
+    def test_case_39_what_is_no_report(self):
+        one, session = command(), self.SESSION
+        self.ask()
+        self.send(one)
+        with_session = lambda **more: {**self.SAID, "sessions": [{**session, **more}]}
+        for wrong in ([], {}, {**self.SAID, "more": 1}, {**self.SAID, "answers": 1}, {**self.SAID, "since": "now"}, {**self.SAID, "paused": ["x"]},
+                      {**self.SAID, "sessions": [session] * 51}, with_session(title="t"), with_session(session="0a1b2c3"), with_session(task="/a/path"),
+                      with_session(account=0), with_session(account=True), with_session(status="asleep"), with_session(status=[]), with_session(dialog=0),
+                      with_session(asked={}), with_session(actual={**session["actual"], "model": "a b"}), with_session(actual={**session["actual"], "ultracode": 0})):
+            with self.subTest(launcher=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
+        for wrong in ([], {}, {"reason": "busy"}, {"at": "Queued"}, {"at": "queued", "over": False}, {"at": "queued", "since": "x"},
+                      {"at": "not-done", "detail": "/a/path"}, {"at": "given", "until": 5}):
+            with self.subTest(stage=wrong):
+                self.assertEqual(self.ask(results=[result(one, stage=wrong)])[0], 400)
+        self.assertEqual(self.ask(results=[result(one, of="koine")])[0], 400)
+        self.assertEqual(self.ask(held=[result(one, stage={"at": "given"})])[0], 400)
+        self.assertEqual(self.states(), [(number(one), None)])
+
+    def test_a_file_from_before_and_the_server_from_before(self):
+        one, two = command(1), command(2)
+        self.stop()
+        self.file.unlink()
+        names = "number, digest, received, withdraws, command, changed, status"
+        old = lambda text: (number(text), digest(text), AT, 0, text, 1, "accepted")
+        with contextlib.closing(sqlite3.connect(self.file)) as db:
+            db.executescript(C.SCHEMA.replace(", more TEXT", ""))
+            db.execute(f"INSERT INTO commands ({names}) VALUES (?, ?, ?, ?, ?, ?, ?)", old(one))
+            db.commit()
+        self.start()
+        self.given(launcher=self.SAID, results=[result(one, stage={"at": "done"})])
+        self.assertEqual(self.list()["commands"][0]["stage"], {"at": "done"})
+        # The server from before looks at the version and names the columns it writes and reads.
+        with contextlib.closing(sqlite3.connect(self.file)) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone(), (1,))
+            db.execute(f"INSERT INTO commands ({names}) VALUES (?, ?, ?, ?, ?, ?, ?)", old(two))
+            db.commit()
+        self.assertEqual(self.states(), [(number(two), "accepted"), (number(one), "accepted")])
+
+
 class Options(unittest.TestCase):
     def test_case_56_without_a_token_there_is_nothing_of_it(self):
         with tempfile.TemporaryDirectory() as tmp:

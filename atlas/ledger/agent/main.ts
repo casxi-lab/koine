@@ -86,7 +86,7 @@ import { listen, loadNative } from './socket.ts';
 import { Store } from './store.ts';
 import { SPEC_GATE_FROM } from '../../extractor/spec-gate.ts';
 import { leadGroups } from '../exec.ts';
-import { viewOn } from '../plan.ts';
+import { tasksNow, viewOn } from '../plan.ts';
 import { CliGit } from '../reconcile/git.ts';
 import { githubPulls } from '../reconcile/github.ts';
 import { reconcileViews } from '../reconcile/views.ts';
@@ -181,6 +181,7 @@ async function main(): Promise<void> {
     // main's files, for the check of the cell texts (ledger/cells.ts; koine/0.3/A05/T06 D4)
     files: () => main.files,
     reread: () => following.reread(),
+    tasksNow: (state, events, tasks) => tasksNow(main.spec, main.table, main.plan, state, events, tasks), mainHas: commit => koine.has(commit, main.commit),
   });
   const rc = c.reconcile as unknown as Record<string, unknown> | undefined;
   if (rc !== undefined) {

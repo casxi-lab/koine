@@ -9,7 +9,7 @@ import { commandText, FORMS, readCommand, type Command } from '../../shared/comm
 import { identify, type Question } from '../../shared/command/digest.ts';
 import { HERE, REASONS } from '../../shared/command/reasons.ts';
 import {
-  advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewLine, crewSet, DROPS, FINAL, lineNote, pieces, questionAbout, RESENT, rowSaid, sendingSaid, shutOf, stepAbout, stepWord, underWay, withdrawable, withdrawDraft, type Draft, type Row, type Sending,
+  aboutOf, advanceDraft, advanceSteps, answerDraft, commandOf, commandOfRow, commandTitle, crewLine, crewSet, DROPS, FINAL, lineNote, pieces, questionAbout, RESENT, rowSaid, sendingSaid, shutOf, stepAbout, stepWord, underWay, withdrawable, withdrawDraft, type Draft, type Row, type Sending,
 } from '../../src/board/command.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
@@ -181,6 +181,7 @@ describe('what is said of a command', () => {
   const WHAT: Record<string, Partial<Command>> = {
     answer: { target: { decision: 'OD-D999' }, body: { chosen: ['页面'] } },
     advance: { target: { task: 'koine/0.4/A02/T00' }, body: { action: 'close', basis: { seq: 7, commit: HEAD } } },
+    dispatch: { target: { task: 'koine/0.4/A02/T00' }, account: 1, body: { workspace: 'shared' } },
     withdraw: { target: { command: 'cmd-20270115T083000Z-00000000' }, body: {} },
   };
   const commandWith = (kind: string, more: object = {}) => ({ format: 'atlas-command/1', kind, at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), ...WHAT[kind], ...more }) as Command;
@@ -195,6 +196,13 @@ describe('what is said of a command', () => {
     }
     expect(new Set(words.map(s => s.word)).size).toBe(REASONS.length);
     expect(rowSaid(row('advance', { status: 'refused', reason: 'new-one' })).word).toContain('new-one');
+  });
+
+  it('koine/0.4/A02/T01: a dispatch is 开工 as the advance is that it takes the place of, so that one of them under way holds back the other; and one refused for another says which', () => {
+    const [d, a] = [row('dispatch', { status: 'accepted' }), row('advance', {}, { body: { action: 'start', basis: { seq: 7, commit: HEAD }, agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } } })].map(r => commandOfRow(r));
+    expect([commandTitle(d), aboutOf(d!)]).toEqual(['开工 koine/0.4/A02/T00', aboutOf(a!)]);
+    const of = 'cmd-20270115T083000Z-00000000';
+    expect(rowSaid(row('advance', { status: 'refused', reason: 'in-hand', of })).word).toBe(`没有接受：这个任务的前一条（${of}）还没有了结`);
   });
 
   it('one signed by a clock that is fast is told how fast, and to set the clock before signing again', () => {

@@ -89,6 +89,15 @@ describe('of the ledger', () => {
     expect(cut.filter(e => e.kind === 'owner-command')).toEqual([]);
   });
 
+  it('koine/0.4/A02/T01: a dispatch is told of as the start of its task, signed, taken back and void', () => {
+    const signed = (e: OwnerEvent): EventDraft => ({ ...event(e.type, e.subject, e.payload), ...e, source: 'signed' }), command = (c: Command) => signed(ownerEvent(c, { digest: commandDigest(c), key: 'k1' }));
+    const [one, two] = ['2026-12-05T04:00:00Z', '2026-12-05T04:00:01Z'].map(at => ({ ...commandFor('dispatch', { task: `${A}/T02` }, { workspace: 'shared' }, SHA256, at), account: 1 }) as Command);
+    const back = commandFor('withdraw', { command: command(one).subject }, {}, commandDigest(one), '2026-12-05T05:00:00Z');
+    const more = [command(one), command(back), command(two), signed(voidEvent({ number: command(two).subject, digest: commandDigest(two), key: 'k1', project: A.split('/')[0] }))];
+    expect(live({}, more).recent!.events.flatMap(e => validateEvent(spec, e, true) ?? [])).toEqual([]);
+    expect(rows(ofLedger(more)).slice(-4)).toEqual(['负责人签了命令：开工', '负责人撤销了命令：开工', '负责人签了命令：开工', '签它的通行密钥吊销了，这条推进自动作废：开工'].map(text => ['owner-command', `${A}/T02`, text]));
+  });
+
   it('an event of a kind and a source that the page does not know, as an older page meets those of a newer ledger, changes nothing on it (case 51)', () => {
     const l = live(), known = at(l).events, shown = board(atlas, l);
     const future = live({}, [event('owner.future', 'fut-1', { command: { kind: 'x' } }), { ...event('batch.open', `${A}/T02`, { batch: 9, criteria: [], later: 1 }), mode: 'shadow', source: 'future' }]);

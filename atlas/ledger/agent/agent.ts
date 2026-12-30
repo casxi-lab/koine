@@ -41,10 +41,15 @@
 //                                         which event it was answered
 //   { op: 'write', command, key, until }  the event of a signed command (shared/ledger/owner.ts), from its text and its
 //                                         passkey's name; nothing where it is there already
-//   { op: 'void', number, digest, key, until }  the event that a stored advance is void, its passkey revoked, where nothing
-//                                         else became of it yet
-//   { op: 'held' }                        the owner's commands that the ledger holds
-// Each but the first is answered with `held`: those commands, or the one it was about, and what became of each, all by
+//   { op: 'void', number, digest, key, until }  the event that a stored advance or dispatch is void, its passkey revoked, where
+//                                         nothing else became of it yet
+//   { op: 'held' }                        the owner's commands that the ledger holds; `done` of one that stands says that the
+//                                         ledger shows that what it asks for was done (guards.ts `carriedOut`)
+//   { op: 'tasks', tasks, commit?, fresh? }  what the ledger and the plan of koine's main say of these tasks now (../plan.ts
+//                                         `tasksNow`; koine/0.4/A02/T01), answered with `tasks`. Nothing is written. Main is
+//                                         fetched and read again first where `fresh` is set, and where what was read is older
+//                                         than `commit`; one that is older still is `main-old`
+// The second to the fourth are answered with `held`: those commands, or the one it was about, and what became of each, all by
 // events that the agent has read back and found its own signature on. `busy` is no answer: ask again. What of a request may
 // have been done by then (an event that was posted waits in the queue until it is read back) `held` says the next time.
 // `server-…`: homelab refuses the event, which is no answer to the command either, for it may have kept it; the event is not
@@ -56,7 +61,7 @@ import { CommandError, readCommand, type Command } from '../../shared/command/co
 import type { Question } from '../../shared/command/digest.ts';
 import { commandNumber } from '../../shared/command/numbers.ts';
 import { FactsIndexer, type FactsIndex, type IndexSource } from '../../shared/ledger/facts.ts';
-import { guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
+import { ASKS, carriedOut, guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
 import { applyEvent, cloneProjection, emptyProjection, groupOf, lastSeq, ownerOf, type LedgerEvent, type OwnerCommand, type Projection } from '../../shared/ledger/projection.ts';
 import { ownerEvent, questionOf, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
@@ -65,6 +70,7 @@ import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
 import { eventHash, sha256 } from '../hash.ts';
 import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
+import type { TaskNow } from '../plan.ts';
 import { machineMs } from './clock.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
@@ -116,12 +122,19 @@ export interface AgentDeps {
   reread?(): Promise<string | undefined>;
   /** How long that is waited for, in ms (default REREAD_MS). */
   rereadMs?: number;
+  /** What the plan of the main that was read and the projection say of tasks now (../plan.ts); and whether that main has a commit. Undefined (a test's agent without a plan): the verifier is told so. */
+  tasksNow?(state: Projection, events: IndexSource, tasks: readonly string[]): Record<string, TaskNow>;
+  mainHas?(commit: string): Promise<boolean>;
   /** For tests: the machine's clock (default `machineMs`). */
   machine?(): number;
 }
 
 /** Well under the time the writing tool gives an answer (write/client.ts), with the turns before it still to come. */
 const REREAD_MS = 20_000;
+/** The same for the verifier, which waits 20 seconds for an answer and asks again. */
+const REREAD_OWNER_MS = 10_000;
+/** Tasks named by the verifier at once. */
+const TASKS = 200;
 
 export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
@@ -137,11 +150,12 @@ export interface Answer { ok: boolean; code?: string; reason?: string; project?:
 
 /** The project of a decision and how it stands: as it was asked last, or the id of the event that answered it (of a signed answer, its command's number). */
 export type OwnerQuestion = { project: string } & (Question | { answeredBy: string });
-/** A command that the ledger holds: `stands`, or what became of it. */
-export interface HeldCommand { number: string; digest: string; project: string; state: OwnerCommand['state'] }
+/** A command that the ledger holds: `stands`, or what became of it; `done`: what it asks for is, by the ledger. */
+export interface HeldCommand { number: string; digest: string; project: string; state: OwnerCommand['state']; done?: true }
+export type { TaskNow };
 /** The answer to the verifier. `busy`: neither yes nor no, ask again; `altered`: the server gave back an event that is not as it was signed. */
 export type OwnerAnswer =
-  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[] }
+  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[]; tasks?: Record<string, TaskNow> }
   | { ok: false; code: string; reason: string };
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
@@ -247,8 +261,7 @@ export class Agent {
   }
 
   /** Main fetched and read again (`reread`); why not, when it failed or took longer than it is waited for. */
-  private async readAgain(reread: () => Promise<string | undefined>): Promise<string | undefined> {
-    const ms = this.d.rereadMs ?? REREAD_MS;
+  private async readAgain(reread: () => Promise<string | undefined>, ms = this.d.rereadMs ?? REREAD_MS): Promise<string | undefined> {
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<string>(resolve => { timer = setTimeout(() => resolve(`it took more than ${ms / 1000} s`), ms); });
     try {
@@ -1024,9 +1037,12 @@ export class Agent {
   // --- the agent's own sources ---------------------------------------------------------------
 
   /** The verifier's requests (the head of this file), in turn with the sessions'. Only its own socket leads here (main.ts). */
-  owner(request: unknown): Promise<OwnerAnswer> {
+  async owner(request: unknown): Promise<OwnerAnswer> {
+    const no = (code: string, reason: string): OwnerAnswer => ({ ok: false, code, reason });
+    // Main is fetched outside the turn, so that no session waits for that.
+    const behind = isObj(request) && request.op === 'tasks' ? await this.mainBehind(request) : undefined;
+    if (behind) return no(...behind);
     return this.turn(async (): Promise<OwnerAnswer> => {
-      const no = (code: string, reason: string): OwnerAnswer => ({ ok: false, code, reason });
       if (!isObj(request)) return no('bad-request', 'a request is a JSON object');
       if (this.d.keys?.() instanceof Error) return no('busy', 'the keys on koine\'s main cannot be read');
       // Nothing is said of a ledger that may hold more than is seen here, or be about to: what waits goes first.
@@ -1044,7 +1060,9 @@ export class Agent {
           const { seq = null, by = null, digest, project, state } = held(number) ?? {};
           if (seq === null) continue;
           for (const at of [seq, by]) if (at !== null && !this.vouched(at)) return altered(number, at);
-          out.push({ number, digest: digest!, project: project!, state: state! });
+          const { command } = this.vouched(seq)!.payload as { command: Command }, { p, ix } = this.stored();
+          const done = state === 'stands' && ASKS.has(command.kind) && carriedOut({ spec: this.d.spec, claimed: (task, claim) => ix.index().claims.get(task)?.has(claim) ?? false }, p.groups.main, command);
+          out.push({ number, digest: digest!, project: project!, state: state!, ...(done && { done }) });
         }
         return { ok: true, held: out };
       };
@@ -1088,15 +1106,31 @@ export class Agent {
         }
         case 'void': {
           const number = String(request.number), was = held(number);
-          if (!was?.seq || was.digest !== request.digest || was.kind !== 'advance' || was.state !== 'stands' || !this.vouched(was.seq)) return say([number]);
+          if (!was?.seq || was.digest !== request.digest || !ASKS.has(was.kind) || was.state !== 'stands' || !this.vouched(was.seq)) return say([number]);
           return (await write(voidEvent({ number, digest: was.digest, key: String(request.key), project: was.project }))) ?? say([number]);
         }
         case 'held':
           return say(Object.keys(commands()));
+        case 'tasks': {
+          const { p, ix } = this.stored();
+          return { ok: true, tasks: this.d.tasksNow!(p, () => ix.index(), request.tasks as string[]) };
+        }
         default:
           return no('bad-request', `no operation ${String(request.op)}`);
       }
     });
+  }
+
+  /** Why a request for `tasks` cannot be answered from the main that was read, after it was read again where that is asked for. */
+  private async mainBehind({ tasks, commit, fresh }: Record<string, unknown>): Promise<[code: string, reason: string] | undefined> {
+    const { reread, mainHas } = this.d;
+    if (!this.d.tasksNow || !mainHas || !reread) return ['bad-request', 'this agent reads no plan'];
+    if (!Array.isArray(tasks) || tasks.length > TASKS || !tasks.every(t => typeof t === 'string')) return ['bad-request', `tasks is not a list of at most ${TASKS} ids`];
+    const has = async () => commit === undefined || (/^[0-9a-f]{40}$/.test(String(commit)) && (await mainHas(String(commit))));
+    if (fresh !== true && (await has())) return undefined;
+    const why = await this.readAgain(reread, this.d.rereadMs ?? REREAD_OWNER_MS);
+    if (why !== undefined) return ['busy', `koine's main cannot be read again: ${why}`];
+    return (await has()) ? undefined : ['main-old', `koine's main as it was read has no ${String(commit).slice(0, 8)}`];
   }
 
   /** Events of the importer, reconciler or exporter, which run in the agent's process (no socket, no project recognition). */

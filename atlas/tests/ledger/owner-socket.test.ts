@@ -186,6 +186,89 @@ describe('what the verifier hands over', () => {
   });
 });
 
+describe('a dispatch, and what is told of the commands that are handed on (koine/0.4/A02/T01)', () => {
+  const NEW = 'koine/0.4/A02/T00', DISPATCH = { ...commandFor('dispatch', { task: NEW }, { workspace: 'shared' }, 'e'.repeat(64)), account: 1 } as Command;
+  const record = { record: 'progress/history/koine/x.md', values: {} };
+  const started = (s: ReturnType<typeof setup>, claim = 'start') => s.store('claim.confirm', NEW, { claim, ...record, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+
+  it('case 41: a dispatch is one event as an advance is, also when it comes again, and is taken back or void as one', async () => {
+    const s = setup();
+    for (let i = 0; i < 2; i++) {
+      expect(await s.write(DISPATCH)).toEqual(held(DISPATCH));
+      s.restart();
+    }
+    expect(s.server.events).toHaveLength(1);
+    expect(s.server.events[0]).toMatchObject({ id: numberOf(DISPATCH), type: 'owner.command', project: 'koine', source: 'signed', payload: { command: DISPATCH } });
+    expect(validateEvent(spec, s.server.events[0], true)).toBeUndefined();
+    expect(await s.write(withdrawalOf(DISPATCH))).toEqual(held(withdrawalOf(DISPATCH)));
+    expect(await s.write(DISPATCH)).toEqual(held(DISPATCH, 'withdrawn'));
+    const other = { ...DISPATCH, at: '2026-12-05T04:00:01Z' };
+    await s.write(other);
+    expect([await s.voids(other), await s.voids(other)]).toEqual([held(other, 'voided'), held(other, 'voided')]);
+    expect(s.server.events.at(-1)).toMatchObject({ id: `${numberOf(other)}-void`, payload: { void: 'key-revoked' } });
+  });
+  it('case 41: one whose task was started is not made void, and no batch is opened on one', async () => {
+    const s = setup();
+    await s.write(DISPATCH);
+    started(s);
+    expect(code(await s.voids(DISPATCH))).toBe('command-done');
+    const of = { ...DISPATCH, target: { task: A } };
+    await s.write(of);
+    s.store('claim.confirm', A, { claim: 'start', ...record, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    await s.agent.refresh();
+    expect(await s.agent.handle({ op: 'submit', actor: ACTOR, events: [{ type: 'batch.open', subject: A, payload: { batch: 1, criteria: ['D1'], command: numberOf(of) } }] }, KOINE)).toMatchObject({ ok: false, outcomes: [{ code: 'no-such-command' }] });
+  });
+  it('of a command that stands it is said that what it asks for is done: a start or a close claimed, the batch or a later one open, a task that goes on again', async () => {
+    const s = setup(), basis = { seq: 7, commit: 'c'.repeat(40) }, crew = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+    const [open, stop, close, back, plan] = [{ action: 'open-batch', batch: 1, ...crew }, { action: 'write-stop' }, { action: 'close' }, { action: 'unblock' }, { action: 'plan-change' }]
+      .map(body => commandFor('advance', { task: NEW }, { ...body, basis } as Command['body'], 'e'.repeat(64)));
+    const all = { start: DISPATCH, open, stop, close, plan };
+    for (const c of Object.values(all)) expect(code(await s.write(c))).toBeNull();
+    const done = async () => {
+      const a = (await s.ask({ op: 'held' })) as { held: { number: string; done?: true }[] }, of = new Map(a.held.map(h => [h.number, h.done]));
+      return Object.entries({ ...all, back }).filter(([, c]) => of.get(numberOf(c))).map(([k]) => k);
+    };
+    expect(await done()).toEqual([]);
+    s.store('claim.propose', NEW, { claim: 'start', ...record });
+    expect(await done()).toEqual(['start']);
+    started(s);
+    s.store('batch.open', NEW, { batch: 2, criteria: ['D1'] });
+    expect(await done()).toEqual(['start', 'open']);
+    s.store('task.stop', NEW, { rule: 1, record: 'progress/history/koine/x.md', until: '另定' });
+    await s.write(back);
+    expect(await done()).toEqual(['start', 'open', 'stop']);
+    s.store('task.resume', NEW, { basis: '解除了' });
+    expect(await done()).toEqual(['start', 'open', 'back']);
+    s.store('claim.propose', NEW, { claim: 'close', ...record });
+    expect(await done()).toEqual(['start', 'open', 'close', 'back']);
+  });
+  it('what is said of tasks is from the main of the commit that was signed for, or a newer one: main is read again for it, and where it is not there yet that is said', async () => {
+    const at = { main: 'a', reads: 0, next: async (): Promise<string | undefined> => undefined };
+    const commits: Record<string, string[]> = { a: ['a'], b: ['a', 'b'] }, of = (c: string) => c.repeat(40);
+    const s = setup({
+      reread: () => (at.reads++, at.next()), rereadMs: 50, mainHas: async c => commits[at.main].some(x => of(x) === c),
+      tasksNow: (_state, _events, tasks) => Object.fromEntries(tasks.map(t => [t, { state: 'open', halted: false, step: { kind: 'open-batch', batch: at.main === 'a' ? 1 : 2 } }])),
+    });
+    const ask = async (more: object = {}) => {
+      const a = await s.ask({ op: 'tasks', tasks: [NEW], ...more });
+      return a.ok ? a.tasks![NEW].step!.batch : a.code;
+    };
+    expect([await ask(), await ask({ commit: of('a') }), at.reads]).toEqual([1, 1, 0]);
+    expect([await ask({ commit: of('b') }), at.reads]).toEqual(['main-old', 1]);
+    at.next = async () => 'no network';
+    expect([await ask({ commit: of('b') }), await ask({ fresh: true })]).toEqual(['busy', 'busy']);
+    at.next = () => new Promise(() => undefined);
+    expect([await ask({ commit: of('b') }), await ask()]).toEqual(['busy', 1]);
+    at.next = async () => void (at.main = 'b');
+    expect([await ask({ commit: of('b') }), await ask({ commit: of('b') }), at.reads]).toEqual([2, 2, 5]);
+    expect([await ask({ fresh: true }), at.reads]).toEqual([2, 6]);
+    for (const wrong of [{ tasks: NEW }, { tasks: [1] }, { tasks: Array(201).fill(NEW) }]) expect(await ask(wrong)).toBe('bad-request');
+    expect(await ask({ commit: 'main' })).toBe('main-old');
+    // An agent that was given no plan, as one from before does.
+    expect(code(await setup().ask({ op: 'tasks', tasks: [NEW] }))).toBe('bad-request');
+  });
+});
+
 describe('a server that is not trusted (case 38)', () => {
   it('a question that it altered is not given, is told of, and its answer is not written', async () => {
     const s = setup();

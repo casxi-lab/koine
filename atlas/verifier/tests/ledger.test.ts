@@ -6,6 +6,7 @@ import { appendFileSync, chmodSync, cpSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Unreachable } from '../../ledger/agent/server.ts';
+import { listen } from '../../ledger/agent/socket.ts';
 import { verifyRun } from '../../ledger/export/verify.ts';
 import { prng } from '../../ledger/fixtures.ts';
 import type { Command } from '../../shared/command/command.ts';
@@ -17,9 +18,10 @@ import { emptyProjection, type LedgerEvent } from '../../shared/ledger/projectio
 import { FakeServer, type Lie, LyingServer, spec } from '../../tests/ledger/agent-fixture.ts';
 import { run } from '../commands.ts';
 import { saveKeys } from '../keys.ts';
+import { AgentLedger } from '../ledger.ts';
 import type { Entry } from '../state.ts';
 import type { Terminal } from '../terminal.ts';
-import { type Ledger, type Report, Unavailable } from '../verifier.ts';
+import { type Ledger, type Report, Unavailable, Unsettled } from '../verifier.ts';
 import { AgentRig, commandsIn, signedIn } from './agent.ts';
 import { Passkey } from './passkey.ts';
 import { AT, removeDirs, Rig, TASK, tempDir } from './rig.ts';
@@ -257,10 +259,28 @@ describe('written, and no answer', () => {
     expect(server.events).toHaveLength(1);
   });
 
+  it('koine/0.4/A02/T01: an agent from before the launcher takes no dispatch and says nothing of a task: the dispatch waits, and nothing else does', async () => {
+    const { r } = await setup(), dir = tempDir(), log: string[] = [], socket = [dir, path.relative('', dir)].map(d => path.join(d, 's')).sort((a, b) => a.length - b.length)[0];
+    chmodSync(dir, 0o700);
+    // Its answers to what it does not know (guards.ts and agent.ts of koine/0.4/A02/T00).
+    const old = await listen({ path: socket, owner: process.getuid!(), readPeer: () => ({ uid: process.getuid!(), gid: 0, pid: 0 }), handle: async q => {
+      const { op, command } = q as { op: string; command?: string };
+      if (op === 'held') return { ok: true, held: [] };
+      return op === 'write' && command?.includes('"dispatch"') ? { ok: false, code: 'not-signable', reason: 'x' } : { ok: false, code: 'bad-request', reason: 'x' };
+    } });
+    try {
+      const ledger = new AgentLedger(socket, { log: l => void log.push(l) });
+      expect([await ledger.tasks([TASK]), await ledger.held(), log]).toEqual(['agent-old', [], []]);
+      await expect(ledger.write({ number: 'x', digest: 'x', key: 'k1', command: await r.command({ kind: 'dispatch', account: 1, body: { workspace: 'shared' }, object: '1'.repeat(64) }) })).rejects.toBeInstanceOf(Unsettled);
+    } finally {
+      old.close();
+    }
+  });
+
   it('a ledger that does not answer is asked once in a round, not once for each command', async () => {
     const { r } = await setup();
     let asked = 0;
-    r.real = { held: async () => (asked++, Promise.reject(new Unavailable())), question: async () => undefined, write: async () => undefined, void: async () => undefined };
+    r.real = { held: async () => (asked++, Promise.reject(new Unavailable())), question: async () => undefined, tasks: async () => ({}), write: async () => undefined, void: async () => undefined };
     r.start();
     for (let i = 0; i < 5; i++) await r.send(await r.command());
     expect(asked).toBe(1);

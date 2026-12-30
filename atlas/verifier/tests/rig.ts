@@ -4,10 +4,11 @@
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { HeldCommand } from '../../ledger/agent/agent.ts';
+import type { HeldCommand, TaskNow } from '../../ledger/agent/agent.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify, questionDigest } from '../../shared/command/digest.ts';
 import type { Config } from '../config.ts';
+import type { Launcher } from '../launcher.ts';
 import { type Key, saveKeys } from '../keys.ts';
 import { type Append, createLogs, type Halt } from '../state.ts';
 import { type AskedQuestion, type Delivery, type Ledger, type Report, Unavailable, Verifier } from '../verifier.ts';
@@ -32,13 +33,21 @@ export class FakeLedger implements Ledger {
   /** What became of a command after it was written, by its number. */
   readonly became = new Map<string, HeldCommand['state']>();
   down = false;
+  /** What it says of a task, or that the agent cannot tell; and the numbers of the commands that it shows to be done. */
+  readonly now = new Map<string, TaskNow>();
+  cannot?: 'agent-old' | 'main-old';
+  readonly done = new Set<string>();
   /** Why the guards refuse every event, and why they refuse that one is void. */
   refuses?: string;
   keepsAll?: string;
 
   async held(): Promise<HeldCommand[]> {
     if (this.down) throw new Unavailable();
-    return this.written.map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands' }));
+    return this.written.map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands', ...(this.done.has(e.number) && { done: true }) }));
+  }
+  async tasks(names: string[]): Promise<Record<string, TaskNow> | 'agent-old' | 'main-old'> {
+    if (this.down) throw new Unavailable();
+    return this.cannot ?? Object.fromEntries(names.map(n => [n, this.now.get(n) ?? { state: 'open', halted: false, step: { kind: 'none' } }]));
   }
   async question(decision: string): Promise<AskedQuestion | undefined> {
     if (this.down) throw new Unavailable();
@@ -47,7 +56,7 @@ export class FakeLedger implements Ledger {
   async void({ number }: Parameters<Ledger['void']>[0]): Promise<HeldCommand | string | undefined> {
     const one = async () => (await this.held()).find(h => h.number === number), h = await one();
     if (h?.state === 'stands' && this.keepsAll) return this.keepsAll;
-    if (h?.state === 'stands' && this.written.find(e => e.number === number)!.command.kind === 'advance') this.became.set(number, 'voided');
+    if (h?.state === 'stands' && ['advance', 'dispatch'].includes(this.written.find(e => e.number === number)!.command.kind)) this.became.set(number, 'voided');
     return one();
   }
   async write(e: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
@@ -63,6 +72,9 @@ export class FakeLedger implements Ledger {
 /** As if commands had long been written to the ledger, so that none is refused as a trial's. */
 export const writesLong = (dir: string): void => appendFileSync(path.join(dir, 'nonces.jsonl'), '{"at":"2026-01-01T00:00:00.000Z","writes":true}\n');
 
+/** As if there had long been a launcher, so that what is signed now is carried out. */
+export const carriesLong = (dir: string): void => appendFileSync(path.join(dir, 'nonces.jsonl'), '{"at":"2026-01-01T00:00:01.000Z","launcher":true}\n');
+
 /** Of all commands, so that those of two rigs that go to one server differ. */
 let nonces = 0;
 
@@ -72,6 +84,9 @@ export class Rig {
   readonly ledger = new FakeLedger();
   /** The ledger the verifier writes to, where it is not that one. */
   real?: Ledger;
+  /** The launcher, where its config names one, and the machine's clock. */
+  launcher?: Launcher;
+  machine?: () => number;
   /** Whether the verifier's config names a ledger. */
   writes = true;
   readonly passkey = new Passkey();
@@ -92,7 +107,7 @@ export class Rig {
   /** Start the verifier (again, as a new process would: from its files alone). */
   start(): Verifier {
     this.verifier?.close();
-    return (this.verifier = new Verifier({ config: this.config, ...(this.writes ? { ledger: this.real ?? this.ledger } : {}), now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)), log: l => void this.log.push(l) }));
+    return (this.verifier = new Verifier({ config: this.config, ...(this.writes ? { ledger: this.real ?? this.ledger } : {}), ...(this.launcher && { launcher: this.launcher, machine: this.machine }), now: () => this.now, append: this.append && ((fd, text) => this.append!(fd, text)), log: l => void this.log.push(l) }));
   }
 
   async command(over: Partial<Command> = {}): Promise<Command> {

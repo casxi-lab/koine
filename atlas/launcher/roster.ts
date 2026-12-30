@@ -30,8 +30,6 @@ export interface Session extends Tuned {
   run?: Run;
   /** The version of Claude Code when it was ready last; none, it never was. */
   version?: string;
-  /** When the last 停止 of it was signed: nothing signed by then is sent to it or opens it. */
-  stopped?: string;
 }
 
 /** The last word of the owner's on a task: `number`, the command that was it, and when he signed it. */

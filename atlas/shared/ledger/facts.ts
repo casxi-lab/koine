@@ -16,10 +16,11 @@
 //   OPEN, after a note, a grade or a claim on it too (review 1, H-2), so it runs no reserved row; once
 //   a confirmation or the row imported again changes its state, the projection's state is read.
 
+import { scanRefs } from '../ids.ts';
 import { singlePath } from '../single.ts';
 import { genesisStep, type Fact } from './genesis.ts';
 import type { FindingFacts, LedgerFacts, TaskFacts } from './next.ts';
-import { groupOfEvent, ownerOf, slotsOf, type Group, type LedgerEvent } from './projection.ts';
+import { groupOfEvent, ownerOf, slotsOf, type Group, type LedgerEvent, type TaskState } from './projection.ts';
 import type { LedgerSpec } from './spec.ts';
 import { stopStep } from './wait.ts';
 
@@ -182,3 +183,25 @@ export function ledgerFacts(spec: LedgerSpec, g: Group, project: string, indexOf
     merged: (path: string) => ix()?.merged.get(path),
   };
 }
+
+/** The decisions the `on` of a wait names. */
+export const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
+
+/**
+ * The open decisions that hold up each task: those that name it (`namedBy`; the site knows more of them than the ledger, from the
+ * bundle), and those its own wait for the owner names. The id grammar has to be configured (shared/ids.ts).
+ */
+export function decisionsNaming(g: Group, namedBy: (id: string) => readonly string[] = id => g.decisions[id].tasks): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const waiting = Object.entries(g.tasks).filter(([, x]) => x.wait?.reason === 'owner-decision').map(([t, x]) => [t, decisionsOn(x)] as const);
+  for (const [id, d] of Object.entries(g.decisions)) {
+    if (d.state !== 'open') continue;
+    const held = new Set([...namedBy(id), ...waiting.filter(([, on]) => on.includes(id)).map(([t]) => t)]);
+    for (const t of held) out.set(t, [...(out.get(t) ?? []), id]);
+  }
+  return out;
+}
+
+/** The facts' decisions with the tasks that each open one holds up, whatever it names itself (`decisionsNaming`): what the next steps are worked out from. */
+export const decisionsHolding = ({ decisions }: LedgerFacts, naming: ReadonlyMap<string, string[]>): LedgerFacts['decisions'] =>
+  decisions?.map(d => (d.open ? { ...d, tasks: [...naming.keys()].filter(t => naming.get(t)!.includes(d.id)) } : d));

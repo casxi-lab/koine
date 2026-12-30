@@ -2,22 +2,35 @@
 // (deploy/launchd/verifier.plist): it fetches the owner's commands from the site and judges them (loop.ts) until it is
 // told to stop. The others are the local commands (commands.ts).
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+import { loadPeercred } from '../ledger/agent/socket.ts';
 import { run, usage } from './commands.ts';
 import { type Config, readConfig } from './config.ts';
+import { LauncherSocket } from './launcher.ts';
 import { AgentLedger } from './ledger.ts';
 import { fetchCommands, serverOf } from './loop.ts';
 import { openTerminal } from './terminal.ts';
 import { Verifier } from './verifier.ts';
 
+function launcherOf(socket: string, log: (line: string) => void): LauncherSocket {
+  const module = path.join(path.dirname(fileURLToPath(import.meta.url)), 'peercred.node');
+  checkInstalledFile(module, undefined, undefined, 'the verifier\'s');
+  return new LauncherSocket(socket, { readPeer: loadPeercred(module), log });
+}
+
 async function start(config: Config): Promise<number> {
   const log = (line: string) => void process.stdout.write(`${new Date().toISOString()} ${line}\n`);
   const site = serverOf(config);
-  const verifier = new Verifier({ config, log, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }) });
+  const verifier = new Verifier({
+    config, log, ...(config.ledger === undefined ? {} : { ledger: new AgentLedger(config.ledger, { log }) }), ...(config.launcher === undefined ? {} : { launcher: launcherOf(config.launcher, log) }),
+  });
   const stop = new AbortController();
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => stop.abort());
   // deploy/verifier/common.sh waits for this line, and install.sh says by it how the verifier runs now.
   const nothing = config.ledger === undefined && verifier.trial !== undefined ? `, and writes nothing to the ledger: what is signed ${verifier.trial ? 'is only tried' : 'waits'}` : '';
-  log(`started${nothing}${verifier.halt ? `, and takes no command (${verifier.halt.code}): ${verifier.halt.message}` : ''}`);
+  log(`started${nothing}${config.launcher === undefined ? '' : ', and has what is accepted carried out'}${verifier.halt ? `, and takes no command (${verifier.halt.code}): ${verifier.halt.message}` : ''}`);
   await fetchCommands({ verifier, ...site, log }, stop.signal);
   verifier.close();
   return 0;

@@ -246,7 +246,10 @@ export function inFlightOf(plan: PlanStage, id: string, x: TaskFacts | undefined
   return x.batch !== null && !recordMerged(plan, id, x.batch);
 }
 
-export const blocks = (reading: Reading, reason: string | undefined): boolean => reason !== undefined && (own(reading.waitReasons, reason)?.blocked ?? false);
+export const blocks = (reading: Pick<Reading, 'waitReasons'>, reason: string | undefined): boolean => reason !== undefined && (own(reading.waitReasons, reason)?.blocked ?? false);
+/** Whether a task stands still in the ledger: stopped, paused, or waiting for what blocks it. */
+export const isHalted = (reading: Pick<Reading, 'waitReasons'>, x: Pick<TaskFacts, 'stopped' | 'paused' | 'wait'> | undefined): boolean =>
+  x !== undefined && (x.stopped || x.paused || blocks(reading, x.wait?.reason));
 
 /** The active slots of a stage (TS-17 and TS-18, each project's cell). */
 export function activeSlots(plan: PlanStage, facts: LedgerFacts, reading: Reading = READING): Slots {

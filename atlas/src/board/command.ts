@@ -217,6 +217,8 @@ export interface Row {
   reason?: string;
   /** The number of the answer in the ledger. */
   answer?: string;
+  /** Of one refused for it: the number of the command for the same task that was not over. */
+  of?: string;
 }
 
 /** Nothing more comes of a command in these: it is carried out, or never will be. An advance that was accepted may still be taken back. */
@@ -269,8 +271,8 @@ export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
 
 const AGAIN = '重新签一次。', TELL = '重新签一次；又是这样就先不要签，告诉会话。', RELOAD = '刷新后重新签；又是这样，就告诉会话。', ASK = '要改，请让会话重新问。';
 
-/** Why the verifier refused a command, and what to do. `early` and `object-mismatch` depend on the command (`refusal`). */
-const REFUSED: Readonly<Record<Exclude<Reason, 'early' | 'object-mismatch'>, [why: string, next: string]>> = {
+/** Why the verifier refused a command, and what to do. The three that are left out depend on the command (`refusal`). */
+const REFUSED: Readonly<Record<Exclude<Reason, 'early' | 'object-mismatch' | 'in-hand'>, [why: string, next: string]>> = {
   'too-large': ['命令或说明全文太长', RELOAD],
   malformed: ['格式不对，多半是这一页旧了', RELOAD],
   'not-enabled': ['这种命令还没有启用', '现在做不了，不用再签。'],
@@ -319,6 +321,7 @@ function refusal(row: Row, command: Command | undefined): [why: string, next: st
     if (command?.kind === 'answer') return ['你签之后题面改过', '看新的题面，重新回答。'];
     return command?.kind === 'withdraw' ? ['要撤的那一条对不上', RELOAD] : ['说明全文与你签的不是同一份', TELL];
   }
+  if (row.reason === 'in-hand') return [`这个任务的前一条${row.of ? `（${row.of}）` : ''}还没有了结`, '等它了结，或先撤掉它，再重新签。'];
   return REFUSED[row.reason as keyof typeof REFUSED] ?? [`Mac 给的原因是 ${row.reason ?? '（没有写）'}`, '告诉会话。'];
 }
 
@@ -357,12 +360,15 @@ export function commandOfRow(row: Pick<Row, 'command'>): Command | undefined {
   }
 }
 
+/** The step that an advance or a dispatch asks for: a dispatch has the task started. */
+export const stepAsked = ({ kind, body }: Command): { action: Action; batch?: number } => (kind === 'dispatch' ? { action: 'start' } : (body as { action: Action; batch?: number }));
+
 /** `开第 3 批 koine/0.4/A02/T00`. */
 export function commandTitle(c: Command | undefined): string {
   if (c?.kind === 'answer') return `回答 ${c.target.decision}`;
   if (c?.kind === 'withdraw') return `撤销 ${c.target.command}`;
-  if (c?.kind !== 'advance') return '命令';
-  const { action, batch } = c.body as { action: Action; batch?: number };
+  if (c?.kind !== 'advance' && c?.kind !== 'dispatch') return '命令';
+  const { action, batch } = stepAsked(c);
   return `${actionText({ action, step: { kind: 'none', batch } })} ${c.target.task ?? c.target.stage}`;
 }
 
