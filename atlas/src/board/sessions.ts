@@ -186,11 +186,15 @@ export const ANTIGRAVITY = 'https://antigravity.google.com/';
 const TASK = /^[a-z]+\/\d+\.\d+\/[A-Z]\d{2}\/T\d{2}$/;
 
 /**
- * An account as every page writes it: 账号 3 · north-2; without a short name 账号 3. A space within a short name is a no-break
- * one, so that ./names.ts sees where it ends; how a line breaks at a name is the component Names' (src/components/Names.tsx).
+ * An account as every page writes it: Claude Code 3 · north-2; without a short name Claude Code 3. The report calls it 账号 3, and so do
+ * the config of the Mac's program, the ledger and an address of 用量统计 (OD-D723); one of Antigravity has one name, Antigravity 1. A space
+ * within a short name is a no-break one, so that ./names.ts sees where it ends; how a line breaks at a name is the component Names'
+ * (src/components/Names.tsx).
  */
-export const accountName = ({ name, short }: { name: string; short?: string | null }): string =>
-  (short ? `${name} · ${short.replaceAll(' ', '\u00a0')}` : name);
+export const accountName = ({ name, short }: { name: string; short?: string | null }): string => {
+  const shown = name.replace(/^账号 /, 'Claude Code ');
+  return short ? `${shown} · ${short.replaceAll(' ', '\u00a0')}` : shown;
+};
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';
@@ -213,7 +217,7 @@ const BESIDE = { review: '审查', other: '其他' } as const;
 function rowsOf({ tasks, antigravity }: Parts, atlas: Atlas, factOf: (id: EntityId) => TaskFact | undefined): SessionRow[] {
   if (!tasks) return [];
   const known = antigravity?.find(a => a.name === tasks.account);
-  const account = known ? accountName(known) : tasks.account ?? 'Antigravity，认不出是哪个账号', seen = new Map<string, number>();
+  const account = tasks.account ? accountName(known ?? { name: tasks.account }) : 'Antigravity，认不出是哪个账号', seen = new Map<string, number>();
   return tasks.sessions.map(s => {
     const [, stage, milestone, number] = s.task?.split('/') ?? [];
     const whose = `${s.project[0].toUpperCase()}${s.project.slice(1)}`, does = s.role === 'review' || s.role === 'other' ? BESIDE[s.role] : undefined;
@@ -243,7 +247,7 @@ export function sessionsOf(atlas: Atlas, live: BoardLive): SessionsView {
   const asked = new Map(topic.questions.map(q => [q.session, q.items]));
   const names = new Map(topic.accounts.map(a => [a.name, accountName(a)]));
   const rows = [
-    ...topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), account: names.get(s.account) ?? s.account, ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) })),
+    ...topic.sessions.map(s => ({ ...rowOf(s, atlas, facts), account: names.get(s.account) ?? accountName({ name: s.account }), ...(s.waitingFor === 'input' && asked.has(s.id) ? { asks: asked.get(s.id) } : {}) })),
     ...rowsOf(topic, atlas, facts),
   ];
   const since = (r: SessionRow) => r.waited?.at ?? '9', apart = apartOf(topic);

@@ -85,17 +85,17 @@ export const takes = (part: number, all: number): string => `占${(shareText(par
 /** 约合 2.3 个号各用满一周. */
 export const weeksText = (percent: number): string => (percent >= 99.5 ? `约合 ${weeks(percent)} 个号${weeks(percent) === '1' ? '' : '各'}用满一周` : `约占一个号一周额度的 ${percent < 0.05 ? '0.1% 不到' : `${short(percent)}%`}`);
 
-/** `账号 3 · north-2` by the number, as every page has it. */
+/** `Claude Code 3 · north-2` by the name that the report has, 账号 3, as every page writes it. */
 export type NameOf = (account: string) => string;
 export function namesOf(live: BoardLive): NameOf {
   const topic = live.topics.sessions as SessionsTopic | undefined;
   const names = new Map(topic && topic.state !== 'unknown' ? [...topic.accounts, ...(topic.antigravity ?? [])].map(a => [a.name, accountName(a)]) : []);
-  return account => names.get(account) ?? account;
+  return account => names.get(account) ?? accountName({ name: account });
 }
-/** What a figure leaves out: 不含账号 3 · north-2. */
+/** What a figure leaves out: 不含 Claude Code 3 · north-2. */
 export const withoutText = (a: Amount | undefined, nameOf: NameOf): string | undefined => (a && a.unread.length > 0 && a.total > 0 ? `不含${spaced(a.unread.map(nameOf).join('、'))}` : undefined);
 
-/** ，不含账号 3 of several amounts. */
+/** ，不含 Claude Code 3 of several amounts. */
 export function withoutOf(amounts: readonly Amount[], nameOf: NameOf): string {
   const unread = [...new Set(amounts.flatMap(a => a.unread))].sort();
   return unread.length > 0 && amounts.some(a => a.total > 0) ? `，不含${spaced(unread.map(nameOf).join('、'))}` : '';

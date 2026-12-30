@@ -192,12 +192,15 @@ are in the header.
   `Antigravity 1 · north-2`, and from 1400 px on by the product under the session's name. The way there ends at the front page of its
   Remote Control: the address of a session would have its id. Their titles are not sent: the column has how such a title begins,
   with 审查 or 其他 after it for one that is not the session of the task. When they cannot be read, or not all are there, a line above says so and why.
-- **An account** is its number with its short name, `账号 3 · north-2`, on every page (`accountName` in
-  `src/board/sessions.ts`), in plain characters, so that it can be copied; without a short name its number alone. Where it
-  may break is the matter of `src/components/Names.tsx`, through which every sentence with an account goes: first before the
-  short name, then after the hyphens of one that does not fit in a line, and never between 账 and 号, before the dot or within
-  a word. The mark after a short name stays with it. In a list of the accounts that can be used a number goes to the next line
-  with its short name, and from 1400 px on, in the narrow column beside the axis, each account has a line of its own.
+- **An account** is the product and its number with its short name, `Claude Code 3 · north-2`, on every page (`accountName` in
+  `src/board/sessions.ts`), in plain characters, so that it can be copied; without a short name `Claude Code 3` alone. The
+  reports, the config of the collector and the ledger call it `账号 3`, which no page says (OD-D723). In a list the first alone
+  has the product, `Claude Code 1 · alpha、4 · delta`; the strip along the axis has the numbers alone, beside its title 还能用的
+  Claude 账号. Where a name may break is the matter of `src/components/Names.tsx`, through which every sentence with an account
+  goes: first before the short name, then after the hyphens of one that does not fit in a line, and never within
+  `Claude Code 3`, before the dot or within a word. The mark after a name stays with it. In a list of the accounts that can be
+  used, and where a session is named with its account, a name goes to the next line as a whole, and from 1400 px on, in the
+  narrow column beside the axis, each account of such a list has a line of its own.
 
 ### The page 用量统计
 
