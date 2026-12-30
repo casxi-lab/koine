@@ -200,7 +200,7 @@ const statusOf = (s: SessionReading): SessionRow['status'] => {
   return s.status === 'none' ? '没有读数' : s.status === 'busy' ? '忙' : '空闲';
 };
 
-const WHY: Record<Exclude<TasksReading['read'], 'ok'>, string> = { closed: 'App 没有开', 'signed-out': 'App 没有登录', unreadable: '读不出来' };
+const WHY: Record<Exclude<TasksReading['read'], 'ok'>, string> = { closed: 'App 没有开', 'signed-out': 'App 没有登录', unreadable: '原因在采集程序的日志里' };
 function apartOf({ tasks, antigravity }: Parts): string | undefined {
   if (tasks === undefined) return antigravity?.length ? 'Antigravity 的会话没有读数：Mac 上传的报告里没有这一项，多半是采集程序还是旧的一版。' : undefined;
   if (!tasks) return undefined;

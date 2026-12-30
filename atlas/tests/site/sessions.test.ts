@@ -416,7 +416,7 @@ describe('the sessions of Antigravity', () => {
     expect(notes(null)).toEqual(['none']); // the Mac has no such account
     expect(notes({ read: 'closed', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有开；${last}`, 'unread']);
     expect(notes({ read: 'signed-out', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有登录；${last}`, 'unread']);
-    expect(notes({ read: 'unreadable', account: null })).toEqual(['Antigravity 的会话现在读不到：读不出来；采集程序起来以后还没有读到过。', 'unread']);
+    expect(notes({ read: 'unreadable', account: null })).toEqual(['Antigravity 的会话现在读不到：原因在采集程序的日志里；采集程序起来以后还没有读到过。', 'unread']);
     expect(notes({ left: 5, sessions: [given({ role: 'review' })] })).toEqual(['Antigravity 还有 5 个会话没有列出来。', 'unread']);
     expect(notes(undefined)).toEqual(['Antigravity 的会话没有读数：Mac 上传的报告里没有这一项，多半是采集程序还是旧的一版。', 'unread']);
   });

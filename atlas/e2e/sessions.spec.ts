@@ -343,7 +343,7 @@ test('the sessions of Antigravity: why they are not here, which is not that ther
   const say = async (next: SessionsTopic) =>
     (await channel.asked(after(events.length, n))).fulfill({ json: { build: BUILD, mark: mark(++n), events: [], topics: { sessions: next } } });
   const unread = { readAt: at(-2), account: null, sessions: [], left: 0 };
-  for (const [read, why] of [['closed', 'App 没有开'], ['signed-out', 'App 没有登录'], ['unreadable', '读不出来']] as const) {
+  for (const [read, why] of [['closed', 'App 没有开'], ['signed-out', 'App 没有登录'], ['unreadable', '原因在采集程序的日志里']] as const) {
     await say({ ...report, tasks: { ...unread, read } });
     await expect(notes).toHaveText(`Antigravity 的会话现在读不到：${why}；上一次读到是 2026-12-25 03:58。`);
     await expect(theirs).toHaveCount(0);
