@@ -1,12 +1,13 @@
 // The launcher on a Mac without processes (world.ts). The numbers are those of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FORMS } from '../../shared/command/command.ts';
 import { readSessionName } from '../../shared/session-names.ts';
 import { titleOf } from '../launcher.ts';
 import { FRESH_MS, WHEN } from '../protocol.ts';
+import type { Message } from '../wire.ts';
 import { at, BRIEF, removeDirs, Rig, SCREENS, START, Stopped, TASK } from './world.ts';
 
 afterEach(removeDirs);
@@ -74,6 +75,20 @@ describe('opening', () => {
     expect((await r.sync()).sessions).toEqual([]);
   });
 
+  it('case 7: nor for one that comes after one it knows, or that does not say which keys it takes', async () => {
+    const plain = `${SCREENS.resume.split('\n').slice(0, -2).join('\n')}\n`;
+    for (const [screens, keys, soon] of [[[SCREENS.channels, SCREENS.resume, ''], ['Enter'], true], [[plain], [], false]] as const) {
+      const r = new Rig();
+      r.world.boots = c => (c.screens = [...screens]);
+      const c = await r.do('dispatch');
+      r.wait(60);
+      expect((await r.session()).dialog).toBe(soon);
+      r.wait(61);
+      expect(r.world.last).toMatchObject({ keys, alive: false, got: [] });
+      expect(await r.of(c)).toEqual({ state: 'not-done', reason: 'not-opened', detail: 'dialog' });
+    }
+  });
+
   it('presses a key once for a dialog, however long the dialog stays on the screen', async () => {
     const r = new Rig();
     r.world.boots = c => (c.screens = [SCREENS.channels, SCREENS.channels, SCREENS.channels]);
@@ -138,6 +153,27 @@ describe('opening', () => {
       ['effort', { body: { workspace: 'shared', effort: 'max' } }], ['account', { account: 3 }],
     ] as const) expect((await r.do('dispatch', over)).answer).toEqual({ ok: true, state: 'not-done', reason: 'not-allowed', detail });
     expect(r.world.claudes).toEqual([]);
+  });
+
+  it('case 45: nor puts a brief into the session of a task that has another workspace than it names', async () => {
+    const r = new Rig();
+    r.config.workspaces.other = r.config.workspaces.shared;
+    const claude = await r.opened();
+    expect((await r.do('dispatch', { body: { workspace: 'other' } })).answer).toEqual({ ok: true, state: 'not-done', reason: 'not-allowed', detail: 'workspace' });
+    expect(claude.got).toHaveLength(1);
+  });
+
+  it('design row 28: says so when what was said in the session is not there to go on with, each time, and starts nothing', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.die();
+    rmSync(path.join(claude.account, 'projects', '-sample', `${claude.id}.jsonl`));
+    r.wait(1);
+    for (const kind of ['advance', 'dispatch', 'restart']) {
+      const c = await r.do(kind, kind === 'restart' ? { target: { session: claude.name } } : {});
+      r.wait(5);
+      expect(await r.of(c)).toEqual({ state: 'not-done', reason: 'not-opened', detail: 'record' });
+    }
+    expect(r.world.claudes).toHaveLength(1);
   });
 
   it('case 46: opens no second session of a task in another account, and names the one that has it', async () => {
@@ -212,6 +248,53 @@ describe('sending', () => {
     expect(claude.got.filter(m => m.number === c.number)).toHaveLength(1);
   });
 
+  it('design rows 50 and 54: waits for the report of a session that has a command in the background, until the next is sent', async () => {
+    const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
+    r.wait(1);
+    claude.set('shell');
+    r.wait(60);
+    expect(await r.of(a)).toEqual({ state: 'delivered' });
+    claude.set('busy');
+    expect((await r.do('advance')).answer).toEqual({ ok: false, code: 'wait', why: 'busy' });
+    claude.finish('做了');
+    r.wait(1);
+    expect(await r.of(a)).toEqual({ state: 'done' });
+    const b = await r.do('advance');
+    r.wait(1);
+    claude.set('shell');
+    r.wait(1);
+    const c = await r.do('advance');
+    expect([await r.of(b), c.answer]).toEqual([{ state: 'no-report' }, { ok: true, state: 'sending' }]);
+    r.wait(1);
+    claude.finish('做了');
+    r.wait(1);
+    expect(await r.of(c)).toEqual({ state: 'done' });
+  });
+
+  it('design row 54: is over when the ledger has what was asked for, whatever the session says', async () => {
+    const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
+    r.wait(1);
+    expect((await r.sync([a.digest], {}, undefined, [a.digest, 'f'.repeat(64)])).commands[a.digest]).toEqual({ state: 'done' });
+    claude.finish();
+    r.wait(5);
+    expect(await r.of(a)).toEqual({ state: 'done' });
+    expect((await r.do('advance')).answer).toMatchObject({ state: 'sending' });
+  });
+
+  it('is not mistaken when the clock of the Mac is put forward', async () => {
+    const r = new Rig(), claude = await r.opened(), take = claude.take.bind(claude);
+    let kept: Message;
+    claude.take = m => void (kept = m);
+    const a = await r.do('advance');
+    r.world.ahead = 60_000;
+    r.wait(1);
+    expect(await r.of(a)).toEqual({ state: 'sending' });
+    take(kept!);
+    claude.finish('做了');
+    r.wait(1);
+    expect(await r.of(a)).toEqual({ state: 'done' });
+  });
+
   it('case 20: does not begin once its moment is over, and says it has not received it', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.sign('advance', 60);
     expect(await r.give(c, r.world.now - 1)).toEqual({ ok: false, code: 'late' });
@@ -227,8 +310,6 @@ describe('sending', () => {
       expect(c.answer).toEqual({ ok: false, code: 'wait', why });
       expect(await r.of(c)).toEqual({ state: 'none' });
     }
-    claude.set('idle', 'another session');
-    expect((await r.do('advance')).answer).toMatchObject({ why: 'unread' });
     claude.set('shell');
     expect((await r.do('advance')).answer).toEqual({ ok: true, state: 'sending' });
   });
@@ -323,15 +404,17 @@ describe('sending', () => {
   });
 
   it('refuses a brief that is not the one that was signed, and what is no command of its', async () => {
-    const r = new Rig(), c = await r.sign('dispatch', 0);
+    const r = new Rig(), c = await r.sign('dispatch', 0), rest = { until: 1e15, process: r.launcher.process };
     const refused = async (request: object) => expect(await r.launcher.handle(request)).toMatchObject({ ok: false, code: 'bad-request' });
-    await refused({ op: 'do', command: c.text, brief: `${BRIEF}x`, until: 1e15 });
-    await refused({ op: 'do', command: c.text, until: 1e15 });
-    await refused({ op: 'do', command: c.text, brief: BRIEF, until: 1e15, extra: 1 });
-    await refused({ op: 'do', command: `${c.text} `, brief: BRIEF, until: 1e15 });
-    await refused({ op: 'do', command: (await r.sign('set', 0, { target: { project: 'koine' }, body: { level: 'P0', weight: 1 } })).text, until: 1e15 });
-    await refused({ op: 'sync', tasks: {}, commands: ['x'] });
-    await refused({ op: 'sync', tasks: { [TASK]: { state: 'done', at: at(0) } }, commands: [] });
+    await refused({ op: 'do', command: c.text, brief: `${BRIEF}x`, ...rest });
+    await refused({ op: 'do', command: c.text, ...rest });
+    await refused({ op: 'do', command: c.text, brief: BRIEF, ...rest, extra: 1 });
+    await refused({ op: 'do', command: c.text, brief: BRIEF, until: 1e15 });
+    await refused({ op: 'do', command: `${c.text} `, brief: BRIEF, ...rest });
+    await refused({ op: 'do', command: (await r.sign('set', 0, { target: { project: 'koine' }, body: { level: 'P0', weight: 1 } })).text, ...rest });
+    await refused({ op: 'sync', tasks: {}, done: [], commands: ['x'] });
+    await refused({ op: 'sync', tasks: {}, commands: [] });
+    await refused({ op: 'sync', tasks: { [TASK]: { state: 'done', at: at(0) } }, done: [], commands: [] });
     await refused({ op: 'stop' });
     expect(r.launcher.journal.digests).toHaveLength(1);
   });
@@ -362,12 +445,10 @@ describe('stopping and restarting', () => {
     r.launcher.roster.sessions.push({ ...r.launcher.roster.sessions[0], id: `${claude.name}-another`, task: 'koine/0.4/A02/T02', run: undefined });
     expect((await r.stop()).answer).toMatchObject({ state: 'not-done', reason: 'not-mine', detail: 'ambiguous' });
     r.launcher.roster.sessions.pop();
-    // Its process runs another session now; and then its pid is another process's.
-    claude.set('idle', 'another session');
-    expect((await r.stop()).answer).toMatchObject({ state: 'not-done', reason: 'not-mine' });
+    // Its pid is another process's now.
     claude.die();
     r.world.others.set(claude.pid, 'another start');
-    expect((await r.stop()).answer).toMatchObject({ state: 'not-done', reason: 'not-mine' });
+    for (const kind of ['stop', 'restart'] as const) expect((await r[kind]()).answer).toMatchObject({ state: 'not-done', reason: 'not-mine' });
     expect(r.world.terminated).toEqual([]);
   });
 
@@ -376,11 +457,49 @@ describe('stopping and restarting', () => {
     r.world.fuse = { left: 0, when: 'after' };
     await expect(r.give(c)).rejects.toThrow(Stopped);
     r.world.fuse = undefined;
-    claude.set('idle', 'another session');
+    claude.die();
+    r.world.others.set(claude.pid, 'another start');
     r.start();
     r.wait(1);
-    expect(await r.of(c)).toEqual({ state: 'not-done', reason: 'not-mine' });
+    expect(await r.of(c)).toEqual({ state: 'done' }); // it is gone
     expect(r.world.terminated).toEqual([]);
+  });
+
+  it('case 12: says nothing where another conversation was begun in its place, ends that one all the same, and goes on with the one that was', async () => {
+    for (const kind of ['stop', 'restart'] as const) {
+      const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
+      claude.set('idle', 'the one after /clear');
+      r.wait(1);
+      expect(await r.of(a)).toEqual({ state: 'not-followed', reason: 'cleared' });
+      expect((await r.session()).status).toBe('other');
+      for (const k of ['advance', 'pause']) expect((await r.do(k)).answer).toEqual({ ok: false, code: 'wait', why: 'other' });
+      expect(claude.got).toHaveLength(2);
+      const c = await r[kind]();
+      r.wait(2);
+      expect(await r.of(c)).toEqual({ state: 'done' });
+      expect(claude.alive).toBe(false);
+      if (kind === 'restart') expect(r.world.last).toMatchObject({ id: claude.id, resumed: true, got: [{ number: c.number }] });
+    }
+  });
+
+  it('case 12: nor what had been received before that', async () => {
+    const r = new Rig(), claude = await r.opened(), p = await r.sign('pause', (r.world.now - START) / 1000);
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(p)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    claude.set('idle', 'the one after /clear');
+    r.start();
+    r.wait(30);
+    expect(await r.of(p)).toEqual({ state: 'not-done', reason: 'cleared' });
+    expect(claude.got).toHaveLength(1);
+  });
+
+  it('stops a session whose file is being written just then', async () => {
+    const r = new Rig(), claude = await r.opened(), file = path.join(claude.account, 'sessions', `${claude.pid}.json`);
+    writeFileSync(file, readFileSync(file, 'utf8').slice(0, 40));
+    const c = await r.stop();
+    r.wait(1);
+    expect([claude.alive, await r.of(c)]).toEqual([false, { state: 'done' }]);
   });
 
   it('case 13: ends the terminal of a process that stays after SIGTERM, and then says that it stays', async () => {
@@ -436,14 +555,29 @@ describe('stopping and restarting', () => {
     expect(r.world.running().map(c => c.got.map(m => m.number))).toEqual([[after.number]]);
   });
 
-  it('case 31: a stop that comes after what was signed later stops what ran before, not what that has opened', async () => {
-    const r = new Rig(), claude = await r.opened(), t = Math.ceil((r.world.now - START) / 1000);
-    claude.die();
-    r.wait(1);
-    await r.do('advance', { signed: t + 1 });
-    r.wait(1);
-    expect((await r.stop({ signed: t })).answer).toEqual({ ok: true, state: 'not-done', reason: 'superseded' });
-    expect(r.world.running()).toHaveLength(1);
+  it('case 31: a stop is also for what a command signed up to 30 seconds later has opened, for the clocks of two devices may differ, but not for what one signed later still has', async () => {
+    for (const [later, end, running] of [[30, { state: 'done' }, 0], [31, { state: 'not-done', reason: 'superseded' }, 1]] as const) {
+      const r = new Rig(), claude = await r.opened(), t = Math.ceil((r.world.now - START) / 1000);
+      claude.die();
+      r.wait(1);
+      await r.do('advance', { signed: t + later });
+      r.wait(1);
+      const c = await r.stop({ signed: t });
+      r.wait(1);
+      expect([await r.of(c), r.world.running().length]).toEqual([end, running]);
+    }
+  });
+
+  it('case 31: the same while it is still being opened', async () => {
+    for (const [signed, ends, running] of [[30, ['not-done', 'done'], 0], [31, ['delivered', 'not-done'], 1]] as const) {
+      const r = new Rig();
+      r.world.boots = () => undefined;
+      const d = await r.do('dispatch', { signed }), c = await r.stop({ signed: 0 });
+      r.wait(1);
+      r.world.last.ready();
+      r.wait(1);
+      expect([(await r.of(d)).state, (await r.of(c)).state, r.world.running().length]).toEqual([...ends, running]);
+    }
   });
 
   it('a stop ends what is being opened', async () => {
@@ -455,6 +589,30 @@ describe('stopping and restarting', () => {
     r.wait(1);
     expect([await r.of(d), await r.of(c)]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }]);
     expect([r.world.running(), (await r.sync()).sessions]).toEqual([[], []]);
+  });
+
+  it('ends a session that never became ready and does not end, once it can', async () => {
+    const r = new Rig();
+    r.world.boots = c => {
+      c.screens = [SCREENS.resume];
+      c.ignores = 'everything';
+    };
+    await r.do('dispatch');
+    r.wait(5);
+    const c = await r.stop();
+    r.wait(25);
+    expect(await r.of(c)).toEqual({ state: 'not-followed', reason: 'still-running' });
+    for (const again of [false, true]) {
+      if (again) r.start();
+      const p = await r.do('pause');
+      r.wait(30);
+      expect(await r.of(p)).toMatchObject({ state: 'not-done' });
+    }
+    r.world.last.die();
+    r.wait(1);
+    r.world.boots = x => x.ready();
+    expect(await r.sync()).toMatchObject({ sessions: [], paused: [] });
+    expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'received' });
   });
 
   it('case 32: does nothing that has waited for more than five minutes', async () => {
@@ -544,6 +702,47 @@ describe('先停一下 and 继续', () => {
     expect(r.world.last.got.map(m => m.number)).toEqual([p.number]);
     // The verifier hands it over again, once the task goes on.
     expect(await r.give(d)).toMatchObject({ why: 'paused' });
+  });
+
+  it('ends with a session that never became ready: the task can be dispatched again', async () => {
+    for (const end of ['time', 'stop', 'launcher'] as const) {
+      const r = new Rig();
+      r.world.boots = c => (c.screens = [SCREENS.resume]);
+      const d = await r.do('dispatch');
+      r.wait(5);
+      const p = await r.do('pause');
+      r.wait(2);
+      expect((await r.sync()).paused).toEqual([TASK]);
+      if (end === 'stop') await r.stop();
+      if (end === 'launcher') r.start();
+      r.wait(125);
+      expect([await r.of(d), await r.of(p)]).toEqual({
+        time: [{ state: 'not-done', reason: 'not-opened', detail: 'dialog' }, { state: 'not-done', reason: 'not-opened', detail: 'dialog' }],
+        stop: [{ state: 'not-done', reason: 'session-stopped' }, { state: 'not-done', reason: 'session-stopped' }],
+        launcher: [{ state: 'not-sent' }, { state: 'not-done', reason: 'not-opened', detail: 'exited' }],
+      }[end]);
+      expect(await r.sync()).toMatchObject({ sessions: [], paused: [] });
+      r.world.boots = c => c.ready();
+      const again = await r.do('dispatch');
+      r.wait(1);
+      expect(await r.of(again)).toEqual({ state: 'delivered' });
+    }
+  });
+
+  it('stands when the session is started again meanwhile, which is told to wait', async () => {
+    for (const first of ['pause', 'stop'] as const) {
+      const r = new Rig(), claude = await r.opened();
+      if (first === 'stop') await r.stop();
+      r.wait(1);
+      r.world.now += 2000;
+      await r.do('pause');
+      claude.absorb();
+      const c = await r.restart();
+      r.wait(2);
+      expect(await r.of(c)).toEqual({ state: 'done' });
+      expect(r.world.last.got).toMatchObject([{ number: c.number, text: '刚按签名重启过。这个任务标着“先停一下”：看看自己停在哪里就停住，等负责人签“继续”，不要接着做。' }]);
+      expect((await r.sync()).paused).toEqual([TASK]);
+    }
   });
 
   it('design row 60: is over when the task is complete, and there is nothing to go on with for a task that is not paused', async () => {
@@ -659,6 +858,123 @@ describe('a launcher that is stopped and starts again', () => {
     }
   });
 
+  it('case 14: a stop that comes while the session is being opened ends it, also when the launcher is stopped then', async () => {
+    let n = 0;
+    for (const when of ['before', 'after'] as const) {
+      for (let left = 0; ; left++, n++) {
+        const r = new Rig(), where = `${when} ${left}`;
+        r.world.boots = c => (c.screens = [SCREENS.resume]);
+        const d = await r.do('dispatch');
+        r.wait(5);
+        const c = await r.sign('stop', 5, { target: { session: r.world.last.name } });
+        r.world.fuse = { left, when };
+        let cut = false;
+        try {
+          await r.give(c);
+          r.wait(3);
+        } catch (e) {
+          if (!(e instanceof Stopped)) throw e;
+          cut = true;
+        }
+        if (!cut) break;
+        r.world.fuse = undefined;
+        r.start();
+        r.wait(30);
+        r.world.boots = x => x.ready();
+        const [was, is] = [await r.of(d), await r.of(c)];
+        expect(r.world.running(), where).toEqual([]);
+        if (is.state === 'none') expect(was, where).toEqual({ state: 'not-sent' });
+        else expect([was, is, await r.give(d)], where).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }, { ok: true, state: 'not-done', reason: 'session-stopped' }]);
+        expect((await r.sync()).sessions, where).toEqual([]);
+      }
+    }
+    expect(n).toBeGreaterThan(6);
+  });
+
+  it('case 14: and one that comes while the launcher ends what another had begun to open', async () => {
+    const r = new Rig();
+    r.world.boots = c => {
+      c.screens = [SCREENS.resume];
+      c.ignores = 'term';
+    };
+    const d = await r.do('dispatch', { signed: 0 });
+    r.wait(5);
+    r.start();
+    r.wait(1);
+    const c = await r.stop();
+    r.wait(25);
+    expect([await r.of(d), await r.of(c), r.world.running()]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }, []]);
+  });
+
+  it('case 20: a launcher that was started after it was last asked takes nothing', async () => {
+    const r = new Rig(), claude = await r.opened(), { process } = await r.sync();
+    r.start();
+    r.wait(1);
+    const c = await r.sign('advance', (r.world.now - START) / 1000);
+    const [did, asked] = await Promise.all([r.give(c, undefined, process), r.sync([c.digest])]);
+    expect(did).toEqual({ ok: false, code: 'late' });
+    expect(asked.process).not.toBe(process);
+    expect(asked.commands[c.digest]).toEqual({ state: 'none' });
+    expect(claude.got).toHaveLength(1);
+  });
+
+  it('design row 14: does nothing of a journal that is an older copy, and the verifier sees that it is another', async () => {
+    for (const how of ['gone', 'older', 'older and longer'] as const) {
+      const r = new Rig(), claude = await r.opened(), file = path.join(r.config.state, 'journal.jsonl'), old = readFileSync(file);
+      const a = await r.do('advance');
+      r.wait(1);
+      claude.finish('做了');
+      r.wait(1);
+      const b = await r.do('advance');
+      r.wait(1);
+      const { journal } = await r.sync(), sent = claude.got.length;
+      if (how === 'gone') rmSync(file);
+      else writeFileSync(file, old);
+      r.start();
+      r.wait(20);
+      if (how === 'older and longer') for (let i = 0; i < 4; i++) await r.do('stop', { target: { session: '0badc0de' } });
+      const now = await r.sync([a.digest, b.digest], {}, journal.lines);
+      expect(now.journal.id === journal.id, how).toBe(how !== 'gone');
+      expect(now.journal.line, how).not.toBe(journal.last);
+      expect(Object.values(now.commands), how).toEqual([{ state: 'none' }, { state: 'none' }]);
+      expect(claude.got, how).toHaveLength(sent);
+    }
+  });
+
+  it.each(['stop', 'restart', 'pause', 'resume'] as const)('design row 14: nor what an older copy says is still to be done: %s', async kind => {
+    const r = new Rig(), first = await r.opened(), file = path.join(r.config.state, 'journal.jsonl');
+    const all = () => r.world.claudes.flatMap(c => c.got).length;
+    if (kind === 'resume') {
+      await r.do('pause');
+      first.finish('做了');
+      r.wait(1);
+    }
+    const c = await r.sign(kind, Math.ceil((r.world.now - START) / 1000), kind === 'stop' || kind === 'restart' ? { target: { session: first.name } } : {});
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(c)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    const old = readFileSync(file);
+    r.start();
+    r.wait(3);
+    r.world.last.finish('做了');
+    r.wait(1);
+    if (kind === 'pause') await r.do('resume');
+    r.wait(1);
+    r.world.last.finish('做了');
+    await r.do('advance', { signed: Math.ceil((r.world.now - START) / 1000) + 2 });
+    r.wait(3);
+    r.world.last.finish('做了');
+    r.wait(1);
+    const before = [r.world.running().length, r.world.claudes.length, all(), (await r.sync()).paused];
+    writeFileSync(file, old);
+    for (let i = 0; i < 2; i++) {
+      r.start();
+      r.wait(30);
+      expect(await r.of(c)).toEqual({ state: 'unknown' });
+      expect([r.world.running().length, r.world.claudes.length, all(), (await r.sync()).paused]).toEqual(before);
+    }
+  });
+
   it('design row 30: knows its sessions again, and those that are gone', async () => {
     const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
     r.start();
@@ -685,8 +1001,14 @@ describe('a launcher that is stopped and starts again', () => {
     expect(later.journal).toMatchObject({ id: journal.id, line: journal.last });
     expect(later.process).not.toBe(process);
     expect((await r.sync([], {}, 10_000)).journal.line).toBeNull();
+    // The same line written at another time is another.
+    const file = path.join(r.config.state, 'journal.jsonl'), text = readFileSync(file, 'utf8');
+    writeFileSync(file, text.replace(/"at":"2027-01-15T08:30:0(?=[^\n]*\n$)/, '"at":"2027-01-15T08:31:0'));
+    expect(readFileSync(file, 'utf8')).not.toBe(text);
+    r.start();
+    expect((await r.sync([], {}, later.journal.lines)).journal.line).not.toBe(later.journal.last);
+    writeFileSync(file, text);
     // A line that was cut short is no line; one that is damaged before the last stops the launcher.
-    const file = path.join(r.config.state, 'journal.jsonl');
     appendFileSync(file, '{"at":"2027-');
     r.start();
     expect((await r.sync([], {}, later.journal.lines)).journal).toMatchObject({ line: later.journal.last, lines: later.journal.lines });

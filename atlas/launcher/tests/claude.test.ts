@@ -4,7 +4,7 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { arrivalOf, dialogOn, DIALOGS, recordOf, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
+import { arrivalOf, dialogOn, DIALOGS, hasInput, recordOf, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
 import { type Config, isMounted, parseConfig } from '../config.ts';
 import { openingOf } from '../host.ts';
 import { PLAIN, SAID, ULTRACODE } from '../prompts.ts';
@@ -34,6 +34,7 @@ describe('the record of a session', () => {
     expect(search({ type: 'queue-operation', operation: 'enqueue', timestamp: T, content: tag() })).toBeUndefined();
     expect(search({ ...own, origin: undefined })).toBeUndefined();
     expect(search({ ...own, origin: { kind: 'human' } })).toBeUndefined();
+    expect(search({ ...own, timestamp: undefined })).toBeUndefined(); // whether its turn is over could not be told
     expect(search({ ...own, origin: { ...origin, server: 'other' } })).toBeUndefined();
     expect(search({ ...own, message: { role: 'user', content: `see ${tag()}` } })).toBeUndefined();
     expect(search({ ...own, message: { role: 'user', content: tag('cmd-20270115T083012Z-ffffffff', 1) + tag() } })).toBeUndefined();
@@ -89,10 +90,13 @@ describe('the files and the screen of a session', () => {
     expect(dialogOn(SCREENS.autocompact.replace('❯ Apply', '  Apply').replace('  Keep', '❯ Keep'))).toBe('unknown');
     expect(dialogOn(SCREENS.channels.replace('  2. Exit', '❯ 2. Exit'))).toBe('unknown');
     expect(dialogOn('  Loading development channels\n  ❯ 1. I am using this for local development\n  Enter to select · Esc to cancel')).toBe('unknown');
+    // Its title is not where a title is.
+    expect(dialogOn(SCREENS.channels.replace('  WARNING', '  Another warning\n  WARNING'))).toBe('unknown');
     // The words of one dialog above another; and a conversation about dialogs.
     expect(dialogOn(SCREENS.channels + SCREENS.resume)).toBe('unknown');
     expect(dialogOn(SCREENS.channels + SCREENS.prompt())).toBeUndefined();
     expect(dialogOn('')).toBeUndefined();
+    expect([SCREENS.prompt(), SCREENS.resume, '', 'Select login method:\n❯ 1. Account\n  2. Console\n'].map(hasInput)).toEqual([true, false, false, false]);
   });
 });
 

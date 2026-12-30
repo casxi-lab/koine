@@ -1,10 +1,12 @@
 // The launcher's roster (koine/0.4/A02/T01, design rows 4 and 59): `roster.json` in its state directory, written whole each
-// time. The sessions it has opened, which are the only ones it touches, and the tasks that are told to pause.
+// time. The sessions it has opened, which are the only ones it touches, the tasks that are told to pause, and how far the
+// journal is written: it is written again after every line there, so that an older copy of the journal is known from it.
 
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { writeWhole } from '../ledger/agent/store.ts';
 import type { Tuned } from './config.ts';
+import type { Place } from './journal.ts';
 
 /** The process a session runs in. Before it is started, and until its pid is written down, there is none in it. */
 export interface Run {
@@ -42,25 +44,32 @@ export interface Mark {
 export class Roster {
   readonly sessions: Session[];
   readonly marks: Record<string, Mark>;
+  /** The journal's place when the file was written last; none before the first time. */
+  readonly journal?: Place;
   private readonly file: string;
+  private readonly place: () => Place;
   private readonly write: typeof writeWhole;
 
-  constructor(dir: string, write: typeof writeWhole = writeWhole) {
+  constructor(dir: string, place: () => Place, write: typeof writeWhole = writeWhole) {
     this.file = path.join(dir, 'roster.json');
+    this.place = place;
     this.write = write;
-    const kept = existsSync(this.file) ? (JSON.parse(readFileSync(this.file, 'utf8')) as Pick<Roster, 'sessions' | 'marks'>) : { sessions: [], marks: {} };
+    const kept = existsSync(this.file) ? (JSON.parse(readFileSync(this.file, 'utf8')) as Pick<Roster, 'sessions' | 'marks' | 'journal'>) : { sessions: [], marks: {} };
     this.sessions = kept.sessions;
     this.marks = kept.marks;
+    this.journal = kept.journal;
   }
 
   save(): void {
-    this.write(this.file, `${JSON.stringify({ sessions: this.sessions, marks: this.marks }, null, 1)}\n`);
+    this.write(this.file, `${JSON.stringify({ sessions: this.sessions, marks: this.marks, journal: this.place() }, null, 1)}\n`);
   }
 
   byId = (id: string | undefined): Session | undefined => this.sessions.find(s => s.id === id);
 
+  /** Forget a session that never was ready, and that its task was told to pause: nothing is left that 继续 could be said to. */
   remove(s: Session): void {
     this.sessions.splice(this.sessions.indexOf(s), 1);
+    delete this.marks[s.task];
     this.save();
   }
 }

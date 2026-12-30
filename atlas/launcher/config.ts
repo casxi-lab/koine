@@ -36,7 +36,7 @@ export interface Config {
   titlePrefix?: string;
 }
 
-const LABEL = 'casxi.launcher';
+export const LABEL = 'casxi.launcher';
 const REQUIRED = ['state', 'socket', 'verifier', 'claude', 'tmux', 'accounts', 'workspaces', 'models', 'efforts', 'defaults'];
 /** A socket's path has room for 103 bytes on macOS, less the name of a channel server's socket. */
 const LONGEST = 103 - '/12345678.sock'.length;

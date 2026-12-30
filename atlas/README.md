@@ -5324,15 +5324,17 @@ tests, and atlas's tools:
 
 ```sh
 npm ci && npm run -s native:build && cd launcher && npm ci --ignore-scripts
-npm run typecheck && npm test                     # LAUNCHER_TERMINAL_REQUIRED=1: without tmux or the native module they fail, not skip
+npm run typecheck && npm test                     # LAUNCHER_TERMINAL_REQUIRED=1: without tmux or the native module they fail, not skip;
+                                                  # LAUNCHER_PEER_SUDO=1 (CI): `sudo -n` connects as another user, else that one is skipped
 cd .. && npm run -s launcher:bundle -- <out.mjs>  # one file; beside it go peercred.node and the files it writes itself
-node <out.mjs> --config <file> files | start
+node <out.mjs> --config <file> files | check | start
 ```
 
 - `protocol.ts`: what the verifier and the launcher say to each other, `sync` and `do`, with every state and reason. Its head comment is
   the description of it.
 - `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
 - `journal.ts` and `roster.ts`: its two files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
+  The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
@@ -5340,7 +5342,7 @@ node <out.mjs> --config <file> files | start
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
   that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the three sentences the launcher says itself.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the four sentences the launcher says itself.
 - `seats.ts`: where the limits on how many sessions are open will be; for now there is always a seat.
 
 A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at

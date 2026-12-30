@@ -364,12 +364,14 @@ jobs:
           timed verifier-tests npm test -- --reporter=verbose
 
       # 受控会话的启动器（atlas/launcher，koine/0.4/A02/T01）同样有自己的锁定文件。它的测试另要 tmux 与上面编译的原生模块；
-      # LAUNCHER_TERMINAL_REQUIRED：这两样缺了算不通过，不得跳过。不起真的 Claude Code。只在一片上跑，与验签器的不同片。
+      # LAUNCHER_TERMINAL_REQUIRED：这两样缺了算不通过，不得跳过。LAUNCHER_PEER_SUDO：以 sudo -n 用 nobody 作验签器的用户，核对启动器只答它。
+      # 不起真的 Claude Code。只在一片上跑，与验签器的不同片。
       - name: 启动器的依赖、类型检查与测试
         if: ${{ !cancelled() && steps.npm.outcome == 'success' && matrix.shard == 4 }}
         working-directory: atlas/launcher
         env:
           LAUNCHER_TERMINAL_REQUIRED: "1"
+          LAUNCHER_PEER_SUDO: "1"
         run: |
           . "$RUNNER_TEMP/timed.sh"
           timed launcher-tmux sudo sh -c 'apt-get -q update && apt-get -q install -y --no-install-recommends tmux'

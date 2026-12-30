@@ -3,7 +3,8 @@
 <!-- TEMPLATE, not installed: deploy/launcher/install.sh fills it in and loads it. The launcher of the sessions of the owner's
      commands (koine/0.4/A02/T01), an agent of the owner's login. @LABEL@ is the job's name, the `label` of its config,
      @NODE@ a Node runtime root owns, @BASE@ the directory of the launcher, @STATE@ the `state` of its config. The sessions run
-     in tmux and stay when this job is stopped or started again (AbandonProcessGroup). The umask is 077, in decimal. -->
+     in tmux and stay when this job is stopped or started again (AbandonProcessGroup). The umask is 077, in decimal; the sessions get
+     022 (launcher/host.ts). -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>@LABEL@</string>

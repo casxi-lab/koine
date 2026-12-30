@@ -117,6 +117,8 @@ export class Claude {
 
 export class World implements Host {
   now = START;
+  /** How far the launcher's clock on the wall has been put forward. */
+  ahead = 0;
   version = DIALOGS_OF;
   channel = 'the channel server\n';
   readonly claudes: Claude[] = [];
@@ -225,7 +227,7 @@ export class Rig {
     const { world } = this;
     this.launcher?.close();
     this.launcher = new Launcher({
-      config: this.config, installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now, clock: () => world.now,
+      config: this.config, installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now + world.ahead, clock: () => world.now,
       append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => writeWhole(file, text)),
     });
     return this.launcher;
@@ -253,8 +255,8 @@ export class Rig {
     return { text: commandText(command), digest, number, ...(spoken ? { brief } : {}) };
   }
   /** Hand a signed command over. */
-  give = (c: Awaited<ReturnType<Rig['sign']>>, until = this.world.now + 5000) =>
-    this.launcher.handle({ op: 'do', command: c.text, ...(c.brief === undefined ? {} : { brief: c.brief }), until }) as Promise<DoAnswer>;
+  give = (c: Awaited<ReturnType<Rig['sign']>>, until = this.world.now + 5000, process: string = this.launcher.process) =>
+    this.launcher.handle({ op: 'do', command: c.text, ...(c.brief === undefined ? {} : { brief: c.brief }), until, process }) as Promise<DoAnswer>;
   /** Sign it now, or then, and hand it over. */
   async do(kind: string, over: Parameters<Rig['sign']>[2] & { signed?: number } = {}) {
     const { signed = Math.floor((this.world.now - START) / 1000), ...more } = over;
@@ -264,8 +266,8 @@ export class Rig {
   stop = (over: Parameters<Rig['do']>[1] = {}) => this.do('stop', { target: { session: this.world.last.name }, ...over });
   restart = (over: Parameters<Rig['do']>[1] = {}) => this.do('restart', { target: { session: this.world.last.name }, ...over });
 
-  sync = async (commands: string[] = [], tasks: Record<string, TaskFact> = {}, line?: number) =>
-    (await this.launcher.handle({ op: 'sync', tasks, commands, ...(line === undefined ? {} : { line }) })) as SyncAnswer;
+  sync = async (commands: string[] = [], tasks: Record<string, TaskFact> = {}, line?: number, done: string[] = []) =>
+    (await this.launcher.handle({ op: 'sync', tasks, done, commands, ...(line === undefined ? {} : { line }) })) as SyncAnswer;
   /** What the launcher says of a command. */
   async of({ digest }: { digest: string }): Promise<Became | { state: 'none' }> {
     return (await this.sync([digest])).commands[digest];

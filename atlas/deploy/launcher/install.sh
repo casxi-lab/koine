@@ -15,8 +15,8 @@
 #
 # Exit status, with the last line (the owner reads it):
 #   0  installed, and it runs; with --remove, removed
-#   2  nothing was done: not root, something about the arguments is wrong, or ../verifier/common.sh or ../launchd/launcher.plist
-#      is missing
+#   2  nothing was done: not root, something about the arguments or the config is wrong, another install.sh is running, or
+#      ../verifier/common.sh or ../launchd/launcher.plist is missing
 #   3  it failed; what is there now is above. Run it again, or --remove
 . "$(dirname "${BASH_SOURCE[0]}")/../verifier/common.sh" || { echo '装启动器：没有开始，什么都没有改，原因见上一行'; exit 2; }
 BASE=/Library/casxi-launcher
@@ -46,6 +46,8 @@ stop_agent() {
 }
 
 [ "$(id -u)" = 0 ] || nothing 'this has to run as root'
+# One at a time, until this process ends.
+exec 9< "$(dirname "$PLIST")" && lockf -s -t 0 9 || nothing 'another install.sh is running'
 missing=$(needs ../launchd/launcher.plist)
 [ -z "$missing" ] || nothing "$missing is missing"
 owner='' verifier='' NODE='' bundle='' native='' config='' remove=''
@@ -81,7 +83,11 @@ for f in NODE bundle native; do
   printf -v "$f" %s "$real"
 done
 [[ $config == /* ]] && [ -f "$config" ] || nothing "\"$config\" is no file by an absolute path"
-of() { "$NODE" -p 'String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$config" "$1"; }
+why=$(unfit_for "$owner")
+[ -z "$why" ] || nothing "$why"
+# By the launcher that is to be installed, as the one who is to run it.
+said=$(as "$owner" "$NODE" "$bundle" --config "$config" check 2>&1) || nothing "$config will not do: $said"
+of() { as "$owner" "$NODE" -p 'String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$config" "$1"; }
 state=$(of state) && socket=$(of socket) && label=$(of label) || nothing "$config is no JSON"
 for p in "$state" "$socket"; do [[ $p =~ ^/[A-Za-z0-9._/-]+$ ]] || nothing "\"$p\" in the config is no path that will do"; done
 [ -z "$label" ] || [ "$label" = "$JOB" ] || nothing "the config is for the job $label, not for $JOB"

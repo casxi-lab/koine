@@ -28,18 +28,18 @@ afterEach(() => {
   removeDirs();
 });
 
-function installed(verifier = process.getuid!()) {
+function installed({ verifier = process.getuid!(), label = 'sample.launcher' } = {}) {
   const lib = tempDir(), state = tempDir(), sockets = path.join(tempDir(), 's'), config = path.join(tempDir(), 'config.json');
   mkdirSync(sockets, { mode: 0o750 });
   writeFileSync(path.join(lib, 'launcher.mjs'), launcher);
   copyFileSync(PEERCRED_PATH, path.join(lib, 'peercred.node'));
   const socket = path.join(sockets, 'l');
   writeFileSync(config, JSON.stringify({
-    label: 'sample.launcher', state, socket, verifier, claude: '/sample/claude', tmux: '/sample/tmux', accounts: { 1: '/sample/one' }, workspaces: { shared: '/sample' },
+    label, state, socket, verifier, claude: '/sample/claude', tmux: '/sample/tmux', accounts: { 1: '/sample/one' }, workspaces: { shared: '/sample' },
     models: ['sample-5-5'], efforts: ['low'], defaults: { model: 'sample-5-5', effort: 'low', ultracode: false },
   }));
   const args = (what: string) => [path.join(lib, 'launcher.mjs'), '--config', config, what];
-  return { lib, state, socket, sockets, config, files: () => execFileSync(process.execPath, args('files')), start: () => start(args('start')) };
+  return { lib, state, socket, sockets, config, files: () => execFileSync(process.execPath, args('files')), check: () => execFileSync(process.execPath, args('check'), { encoding: 'utf8', stdio: 'pipe' }), start: () => start(args('start')) };
 }
 
 /** Start it; what it says until it has started or has ended. */
@@ -78,29 +78,46 @@ describe.skipIf(!there && !required)('the bundle', () => {
   it('answers, is alone with its state, and goes on from it after it was killed', async () => {
     const i = installed(), one = await i.start();
     expect(one.said).toMatch(/started, with 0 sessions/);
-    const first = await ask(i.socket, { op: 'sync', tasks: {}, commands: [] });
+    const first = await ask(i.socket, { op: 'sync', tasks: {}, done: [], commands: [] });
     expect(first).toMatchObject({ ok: true, sessions: [], journal: { lines: 1 } });
     expect(await ask(i.socket, { op: 'sync' })).toMatchObject({ ok: false, code: 'bad-request' });
     expect((await i.start()).said).toMatch(/launcher: database is locked/);
     one.child.kill('SIGKILL');
     await new Promise(resolve => one.child.on('close', resolve));
     await i.start();
-    const second = await ask(i.socket, { op: 'sync', tasks: {}, commands: [], line: 1 });
+    const second = await ask(i.socket, { op: 'sync', tasks: {}, done: [], commands: [], line: 1 });
     expect(second.journal).toEqual({ ...first.journal, line: first.journal.last });
     expect(second.process).not.toBe(first.process);
   });
 
-  it('case 52: answers nobody but the verifier\'s user', async () => {
-    // One that is there on macOS and on Linux, and is not this user.
-    const other = 1, group = Number(execFileSync('/usr/bin/id', ['-g', String(other)], { encoding: 'utf8' })), i = installed(other);
-    try {
-      execFileSync('/usr/bin/chgrp', [String(group), i.sockets], { stdio: 'ignore' });
-    } catch {
-      expect((await i.start()).said).toMatch(/has group \d+, not the agent's primary group/);
-      return;
-    }
-    await i.start();
-    expect(await ask(i.socket, { op: 'sync', tasks: {}, commands: [] })).toMatchObject({ ok: false, code: 'peer-uid' });
+  // Another user than the one it runs as is the verifier's, as it is where it is installed. With LAUNCHER_PEER_SUDO=1 (CI) `sudo -n` acts as that user.
+  it.skipIf(process.env.LAUNCHER_PEER_SUDO !== '1')('case 52: answers the verifier\'s user, and nobody else, not its own user either (CI, sudo)', async () => {
+    const id = (flag: string) => Number(execFileSync('id', [flag, 'nobody'], { encoding: 'utf8' })), i = installed({ verifier: id('-u') });
+    expect(id('-u')).not.toBe(process.getuid!());
+    // The verifier's group has to reach the socket; on macOS the socket gets the group of its directory by itself.
+    const open = (file: string) => execFileSync('sudo', ['-n', 'chgrp', String(id('-g')), file]);
+    chmodSync(path.dirname(i.sockets), 0o755);
+    open(i.sockets);
+    expect((await i.start()).said).toMatch(/started/);
+    open(i.socket);
+    const request = { op: 'sync', tasks: {}, done: [], commands: [] };
+    const client = `const c = require('net').createConnection(process.argv[1], () => c.write(process.argv[2])); c.pipe(process.stdout);`;
+    const answer = execFileSync('sudo', ['-n', '-u', 'nobody', process.execPath, '-e', client, i.socket, `${JSON.stringify(request)}\n`], { encoding: 'utf8', timeout: 20_000 });
+    expect(JSON.parse(answer)).toMatchObject({ ok: true, sessions: [] });
+    expect(await ask(i.socket, request)).toMatchObject({ ok: false, code: 'peer-uid' });
+  });
+
+  it('case 52: does not start when the verifier would be the owner himself, but for a test, or when its group cannot reach the socket', async () => {
+    expect((await installed({ label: 'casxi.launcher' }).start()).said).toMatch(/verifier is the owner's own uid/);
+    expect((await installed({ verifier: 1 }).start()).said).toMatch(/has group \d+, not the agent's primary group/);
+  });
+
+  it('only reads the config to check it', () => {
+    const i = installed();
+    expect(i.check()).toBe('');
+    expect(readdirSync(i.state)).toEqual([]);
+    writeFileSync(i.config, readFileSync(i.config, 'utf8').replace('"label"', '"lable"'));
+    expect(() => i.check()).toThrow(/lable/);
   });
 
   it('does not start where others could write', async () => {

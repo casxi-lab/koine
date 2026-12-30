@@ -3,7 +3,8 @@
 
 import net from 'node:net';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
-import { type ChannelState, type Message, readLines } from './wire.ts';
+import { isObj } from '../shared/ledger/validate.ts';
+import { type ChannelState, type Message, readLines, RESULTS } from './wire.ts';
 
 export interface Channel {
   /** What the channel server said last; none before it has answered. */
@@ -21,6 +22,10 @@ export interface LinkOptions {
   readPeer: ReadPeer;
   parent: (pid: number) => number | undefined;
 }
+
+/** One of another version may say something else; what is not understood ends the connection, and a restart brings the new one. */
+const isState = (v: unknown): v is ChannelState =>
+  isObj(v) && typeof v.version === 'string' && typeof v.listed === 'boolean' && isObj(v.results) && Object.values(v.results).every(r => (RESULTS as readonly unknown[]).includes(r));
 
 export class Link implements Channel {
   state?: ChannelState;
@@ -40,7 +45,10 @@ export class Link implements Channel {
       } catch {
         return void this.c.destroy();
       }
-      readLines(this.c, v => (this.state = v as ChannelState));
+      readLines(this.c, v => {
+        if (!isState(v)) throw new Error('not what a channel server says');
+        this.state = v;
+      });
       this.c.write('{"op":"hello"}\n');
     });
   }

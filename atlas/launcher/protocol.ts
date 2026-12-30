@@ -4,25 +4,33 @@
 //
 // `do` hands over one command, whole, as it was signed, with its brief. `until` is a moment of the machine's clock
 // (ledger/agent/clock.ts): the launcher looks at it when it writes down that it has received the command, and later does not.
+// `process` is that of the last answer to `sync`: no other process of the launcher's takes the command.
 // The answer comes at once and says how far the command is; what becomes of it is asked with `sync`.
-//   → { "op": "do", "command": "<the command's text>", "brief": "<说明全文>", "until": 123456 }
+//   → { "op": "do", "command": "<the command's text>", "brief": "<说明全文>", "until": 123456, "process": "…" }
 //   ← { "ok": true, "state": "received" }                    it is written down, and is the launcher's now
 //   ← { "ok": true, "state": "not-done", "reason": "…" }     written down too: it is over
 //   ← { "ok": false, "code": "wait", "why": "busy" }         nothing is written down: it stays in the verifier's queue
-//   ← { "ok": false, "code": "late" }                        the same: `until` was over
+//   ← { "ok": false, "code": "late" }                        the same: `until` was over, or it was for another process
 // A command is known by the digest of its text. One that was written down is never done again: its state is the answer.
 // `not-sent` alone is no end: the launcher was stopped, or a session told to pause, before anything of it was sent. The
-// verifier puts it back into its queue, looks at everything again and may hand it over once more.
+// verifier puts it back into its queue, looks at everything again and may hand it over once more. A stop or a restart of the
+// session has the same come of what still waits there to be sent.
 //
-// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions`:
-//   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "commands": ["<digest>", …], "line": 12 }
+// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions`, and of which commands it has what they
+// asked for (`done`): those are over, whether the session reports or not.
+//   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "done": ["<digest>"], "commands": ["<digest>", …], "line": 12 }
 //   ← { "ok": true, "process": "…", "journal": { "id": "…", "lines": 14, "last": "<sha256>", "line": "<sha256>" },
 //       "sessions": […], "paused": ["<task>"], "commands": { "<digest>": { "state": "delivered" }, … } }
 // - `none` of a command says that it was not received, and is to be believed only when its `until` is over or `process` is
-//   another one than when it was handed over: before that it may still arrive.
+//   another one than it was handed over for: before that it may still arrive. Of one that was answered with a state it says
+//   that the journal has lost it: that one is `unknown`.
 // - `journal`: its id, how many lines it has and the SHA-256 of the last; `line` is that of the line asked for, null when there
 //   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
-//   end of is `unknown`, and is not handed over again.
+//   end of is `unknown`, and is not handed over again, whatever the journal says of it, `not-sent` too.
+// - After the launcher was started again, `delivered` may be `sending` for a moment, until it has read the session's record.
+//
+// Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
+// another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.
 //
 // The states are those of progress/data/koine-0.4/a02-t01-states.tsv that the launcher can tell. It does not know the
 // ledger: `no-report` may still be "done" when the ledger has the event.
@@ -49,15 +57,17 @@ export type Reason =
   | 'premise' // 继续 of a task that is not paused
   // not-done or not-followed
   | 'session-stopped'
-  // not-done or no-report: a later 先停一下 or 继续 took its place
+  | 'still-running' // a process that neither SIGTERM nor the end of its terminal stops
+  | 'cleared' // another conversation was begun in its place (/clear)
+  // not-done or no-report: a later 先停一下 or 继续 took its place, or of two restarts the later. Of a stop: what was signed more
+  // than 30 seconds after it has opened the session again, and it is to be signed again
   | 'superseded'
   // not-followed
   | 'stuck' | 'declined' // what the session said (停住了, 没有做)
-  | 'still-running' // a process that neither SIGTERM nor the end of its terminal stops
   | 'not-resumed'; // a restart that was cut short, and is too old to go on with
 
-/** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. */
-export type Step = 'volume' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
+/** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with. */
+export type Step = 'volume' | 'record' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
 
 export interface Became {
   state: State;
@@ -66,7 +76,7 @@ export interface Became {
 }
 
 /** Why a command is not taken now, of which nothing is written down. */
-export type Why = 'busy' | 'waiting' | 'unread' | 'opening' | 'in-hand' | 'paused';
+export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
 
 /** What the ledger says of a task, and when that was read (UTC, to the second). */
 export interface TaskFact {
@@ -86,8 +96,11 @@ export interface SessionReport {
   session: string;
   task: string;
   account: number;
-  /** `unread`: its process is there, and its state cannot be read or is of another session. */
-  status: 'stopped' | 'opening' | 'idle' | 'shell' | 'busy' | 'waiting' | 'unread';
+  /**
+   * `unread`: its process is there, and its state cannot be read, or it is being stopped. `other`: another conversation was begun
+   * in its place (/clear), and nothing is said there; a restart brings back the one that was.
+   */
+  status: 'stopped' | 'opening' | 'idle' | 'shell' | 'busy' | 'waiting' | 'unread' | 'other';
   /** It stands at a dialog that is not on the list; somebody has to look at it on the Mac. */
   dialog: boolean;
   /** What it was opened with, and what is read back; null is not read yet. */
@@ -100,8 +113,8 @@ export interface SessionReport {
 }
 
 export type Request =
-  | { op: 'sync'; tasks: Record<string, TaskFact>; commands: string[]; line?: number }
-  | { op: 'do'; command: string; brief?: string; until: number };
+  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number }
+  | { op: 'do'; command: string; brief?: string; until: number; process: string };
 
 export type SyncAnswer = {
   ok: true;
@@ -116,7 +129,7 @@ export type SyncAnswer = {
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
 
-/** Commands asked about at once. */
+/** Commands named at once. */
 const LISTED = 200;
 const DIGEST = /^[0-9a-f]{64}$/;
 
@@ -125,18 +138,22 @@ export function readRequest(v: unknown): Request | string {
   if (!isObj(v)) return 'a request is a JSON object';
   const only = (...keys: string[]) => Object.keys(v).find(k => !['op', ...keys].includes(k));
   if (v.op === 'do') {
-    const other = only('command', 'brief', 'until');
+    const other = only('command', 'brief', 'until', 'process');
     if (other !== undefined) return `do has no ${other}`;
     if (typeof v.command !== 'string') return 'do names no command';
     if (v.brief !== undefined && (typeof v.brief !== 'string' || utf8Length(v.brief) > LIMITS.brief)) return 'the brief is no text of the length it may have';
     if (!Number.isSafeInteger(v.until)) return 'until is no moment of the machine\'s clock';
+    if (typeof v.process !== 'string') return 'do names no process';
     return v as Request;
   }
   if (v.op === 'sync') {
-    const other = only('tasks', 'commands', 'line');
+    const other = only('tasks', 'done', 'commands', 'line');
     if (other !== undefined) return `sync has no ${other}`;
     if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
-    if (!Array.isArray(v.commands) || v.commands.length > LISTED || !v.commands.every(d => typeof d === 'string' && DIGEST.test(d))) return `commands is not a list of at most ${LISTED} digests`;
+    for (const k of ['done', 'commands']) {
+      const list = v[k];
+      if (!Array.isArray(list) || list.length > LISTED || !list.every(d => typeof d === 'string' && DIGEST.test(d))) return `${k} is not a list of at most ${LISTED} digests`;
+    }
     if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
     return v as Request;
   }

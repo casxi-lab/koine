@@ -1,7 +1,7 @@
 // A program that stands for Claude Code in a real terminal: it shows the dialogs it is told to, starts the channel server of its
 // --mcp-config as Claude Code does, and keeps the same files. What it does is in `fake.json` of its account's directory:
 // `dialogs` (the screens, and the key each takes), `ignores` (signals), `busy` (how long a turn takes, in milliseconds) and
-// `says` (what it reports). The keys it was given are in `keys`.
+// `says` (what it reports, and of `number` when that is not the command's). The keys it was given are in `keys`, its umask in `umask`.
 
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,13 +9,14 @@ import path from 'node:path';
 
 const argv = process.argv.slice(2), after = flag => argv[argv.indexOf(flag) + 1], home = process.env.CLAUDE_CONFIG_DIR;
 const resumed = argv.includes('--resume'), id = after(resumed ? '--resume' : '--session-id');
-const { dialogs = [], ignores = [], busy = 50, says = null, prompt } = JSON.parse(readFileSync(path.join(home, 'fake.json'), 'utf8'));
+const { dialogs = [], ignores = [], busy = 50, says = null, number, prompt } = JSON.parse(readFileSync(path.join(home, 'fake.json'), 'utf8'));
 const record = path.join(home, 'projects', process.cwd().replace(/[^A-Za-z0-9]/g, '-'), `${id}.jsonl`);
 if (existsSync(record) !== resumed) process.exit(1);
 mkdirSync(path.dirname(record), { recursive: true });
 const note = line => appendFileSync(record, `${JSON.stringify(line)}\n`), now = () => new Date().toISOString();
 note({ type: 'mode', mode: 'normal', sessionId: id });
 writeFileSync(path.join(home, 'argv.json'), JSON.stringify(argv));
+writeFileSync(path.join(home, 'umask'), process.umask().toString(8));
 
 for (const s of ['SIGTERM', 'SIGHUP']) process.on(s, () => ignores.includes(s) || process.exit(0));
 process.stdin.setRawMode(true);
@@ -48,7 +49,7 @@ async function turn({ content, meta }) {
   note({ type: 'user', message: { role: 'user', content: tag }, origin: { kind: 'channel', server: 'atlas' }, timestamp: now() });
   set('busy');
   await new Promise(resolve => setTimeout(resolve, busy));
-  if (says && meta.kind === 'owner-command') note({ type: 'tool', result: await call('tools/call', { name: 'done', arguments: { number: meta.number, result: says } }) });
+  if (says && meta.kind === 'owner-command') note({ type: 'tool', result: await call('tools/call', { name: 'done', arguments: { number: number ?? meta.number, result: says } }) });
   set('idle');
   if (queue.length > 0) await turn(queue.shift());
 }

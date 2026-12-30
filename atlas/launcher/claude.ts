@@ -75,6 +75,9 @@ export function dialogOn(screen: string): Dialog | 'unknown' | undefined {
   return DIALOGS.find(d => lines[at + 1].includes(d.title) && chosen.length === 1 && d.standsAt.test(chosen[0])) ?? 'unknown';
 }
 
+/** Whether the screen has the line where one writes: below a rule, which may end in the session's title. */
+export const hasInput = (screen: string): boolean => /^─{20,}.*\n❯/m.test(screen);
+
 // The record of a session: `projects/<its working directory>/<id>.jsonl`, to which Claude Code only adds.
 
 /** The session's record, once it has one. */
@@ -128,8 +131,9 @@ function arrivalIn(line: string, number: string, seq: number): Arrival | undefin
   const given = merged ?? (l.type === 'user' ? l : undefined);
   if (!given || !isObj(given.origin) || given.origin.kind !== 'channel' || given.origin.server !== 'atlas') return undefined;
   const tag = tagOf(merged ? merged.prompt : isObj(l.message) ? l.message.content : undefined);
-  if (tag?.number !== number || tag.seq !== String(seq)) return undefined;
-  return { how: merged ? 'merged' : 'own', at: Date.parse(String(l.timestamp)) || 0 };
+  const at = Date.parse(String(l.timestamp));
+  if (tag?.number !== number || tag.seq !== String(seq) || Number.isNaN(at)) return undefined;
+  return { how: merged ? 'merged' : 'own', at };
 }
 
 /** The attributes of the tag that Claude Code has put around a message. */

@@ -1,7 +1,8 @@
 // The launcher's program: the entry of its bundle (ledger/agent/bundle.mjs --launcher). launchd keeps `start` running as the
 // owner's user (deploy/launchd/launcher.plist, deploy/launcher/install.sh). `files` writes the fixed files of the sessions
 // (files.ts) beside the bundle, which the installer has it do as root.
-//   node <lib>/launcher.mjs --config <file> start | files
+// `check` only reads the config, for the installer, before it stops the one that runs.
+//   node <lib>/launcher.mjs --config <file> start | files | check
 // Beside it lies the native module, peercred.node. Whatever it cannot go on from ends it, and the next one goes by what is on the disk.
 
 import path from 'node:path';
@@ -11,7 +12,7 @@ import { procOf } from '../ledger/agent/proc.ts';
 import { checkInstalledFile, checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { listen, loadNative } from '../ledger/agent/socket.ts';
 import { checkHelperSocketDir, primaryGroupOf } from '../ledger/cwd-helper/helper.ts';
-import { type Config, readConfig } from './config.ts';
+import { type Config, LABEL, readConfig } from './config.ts';
 import { type Installed, writeFixed } from './files.ts';
 import { Mac } from './host.ts';
 import { Launcher } from './launcher.ts';
@@ -41,6 +42,7 @@ function hold(file: string): DatabaseSync {
 async function start(config: Config, installed: Installed): Promise<void> {
   const owner = process.getuid!();
   if (owner === 0) throw new Error('the launcher runs as the owner\'s user, not as root');
+  if (config.verifier === owner && config.label === LABEL) throw new Error('verifier is the owner\'s own uid: every program of his, a session too, could hand over commands that nobody signed');
   checkPrivateDir(config.state, 'the launcher\'s state directory');
   checkHelperSocketDir(path.dirname(config.socket), owner, primaryGroupOf(config.verifier));
   const module = path.join(installed.lib, 'peercred.node');
@@ -75,11 +77,11 @@ async function start(config: Config, installed: Installed): Promise<void> {
 
 async function main(): Promise<void> {
   const [flag, file, what, ...rest] = process.argv.slice(2);
-  if (flag !== '--config' || !file || !['start', 'files'].includes(what) || rest.length > 0) throw new Error('usage: node launcher.mjs --config <file> start | files');
+  if (flag !== '--config' || !file || !['start', 'files', 'check'].includes(what) || rest.length > 0) throw new Error('usage: node launcher.mjs --config <file> start | files | check');
   const config = readConfig(file);
   const installed = { lib: path.dirname(fileURLToPath(import.meta.url)), node: process.execPath, label: config.label, channel: CHANNEL_BUNDLE };
   if (what === 'files') writeFixed(installed);
-  else await start(config, installed);
+  else if (what === 'start') await start(config, installed);
 }
 
 main().catch(fail);

@@ -31,6 +31,12 @@ export type Line =
   | { what: 'sending'; digest: string; seq: number; from: number }
   | ({ what: 'result'; digest: string } & Became);
 
+export interface Place {
+  id: string;
+  lines: number;
+  last: string;
+}
+
 /** Append `text` to `fd` and make it durable (tests give one that fails). */
 export type Append = (fd: number, text: string) => void;
 const append: Append = (fd, text) => {
@@ -97,6 +103,13 @@ export class Journal {
   write(line: Line): void {
     this.put(line, false);
   }
+
+  /** How far it is written: for the roster to say what it goes with. */
+  get place(): Place {
+    return { id: this.id, lines: this.digests.length, last: this.digests.at(-1)! };
+  }
+  /** Whether it was at this place once: an older copy of it was not. */
+  has = (p: Place): boolean => p.id === this.id && this.digests[p.lines - 1] === p.last;
 
   /** The commands that are under way, in the order they came. */
   open(): Command[] {

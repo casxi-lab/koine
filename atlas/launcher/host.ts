@@ -85,11 +85,25 @@ export class Mac implements Host {
   private args = (...args: string[]) => ['-L', this.config.label, '-f', '/dev/null', ...args];
 
   open(name: string, cwd: string, argv: string[]): number {
-    const pid = number(run(this.config.tmux, this.args('new-session', '-d', '-P', '-F', '#{pane_pid}', '-s', name, '-x', '200', '-y', '50', '-c', cwd, ...argv)));
-    if (pid === undefined) throw new Error('tmux gives no pid');
-    return pid;
+    // tmux and all in it take over the umask: the launcher's own, 077, would make what the sessions write nobody else's to read.
+    const own = process.umask(0o022);
+    try {
+      const pid = number(run(this.config.tmux, this.args('new-session', '-d', '-P', '-F', '#{pane_pid}', '-s', name, '-x', '200', '-y', '50', '-c', cwd, ...argv)));
+      if (pid === undefined) throw new Error('tmux gives no pid');
+      return pid;
+    } finally {
+      process.umask(own);
+    }
   }
-  pane = (name: string): number | undefined => number(ask(this.config.tmux, this.args('list-panes', '-t', `=${name}:`, '-F', '#{pane_pid}')));
+  pane(name: string): number | undefined {
+    try {
+      return number(run(this.config.tmux, this.args('list-panes', '-t', `=${name}:`, '-F', '#{pane_pid}')));
+    } catch (e) {
+      // That tmux did not answer says nothing of the terminal.
+      if (typeof (e as { status?: unknown }).status !== 'number') throw e;
+      return undefined;
+    }
+  }
   screen = (name: string): string => ask(this.config.tmux, this.args('capture-pane', '-p', '-t', `=${name}:`)) ?? '';
   press(name: string, key: 'Enter' | 'Escape'): void {
     ask(this.config.tmux, this.args('send-keys', '-t', `=${name}:`, key));

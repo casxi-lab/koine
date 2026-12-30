@@ -183,6 +183,22 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect(t.isThere(pid)).toBe(false);
   });
 
+  it('gives its sessions the umask that they have elsewhere, and keeps its own', async () => {
+    const t = new Terminal({ says: '做了' }), before = process.umask(0o077);
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      expect([readFileSync(path.join(t.home, 'umask'), 'utf8'), process.umask()]).toEqual(['22', 0o077]);
+    } finally {
+      process.umask(before);
+    }
+  });
+
+  it('design row 35: a session can say nothing of a command that it was not given', async () => {
+    const t = new Terminal({ says: '做了', number: 'cmd-20270115T083012Z-ffffffff' });
+    await t.until(await t.now('dispatch'), 'no-report');
+    expect(t.record().find(l => l.type === 'tool')).toMatchObject({ result: { isError: true } });
+  });
+
   it('case 52: the channel server hears nobody but the process that launchd says is the launcher\'s', async () => {
     const t = new Terminal({ says: '做了' });
     await t.until(await t.now('dispatch'), 'done');
@@ -221,6 +237,19 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     for (let i = 0; i < 50 && !link.closed; i++) await sleep(20);
     expect([link.closed, link.state, heard]).toEqual([true, undefined, []]);
     server.close();
+  });
+
+  it('design row 33: and hears nothing from one that says what it does not know', async () => {
+    const native = loadNative(PEERCRED_PATH), known = { version: 'x', listed: true, results: { a: '做了' } };
+    for (const [says, state] of [[known, known], [{ ...known, results: { a: '做好了' } }, undefined], [{ ...known, results: undefined }, undefined], [null, undefined]] as const) {
+      const socket = path.join(tempDir(), 'x'), server = net.createServer(c => c.on('error', () => undefined).write(`${JSON.stringify(says)}\n`));
+      await new Promise<void>(resolve => server.listen(socket, resolve));
+      const link = new Link({ socket, claude: 1, readPeer: native.peercred, parent: () => 1 });
+      for (let i = 0; i < 50 && !link.closed && !link.state; i++) await sleep(20);
+      expect([link.closed, link.state]).toEqual([state === undefined, state]);
+      link.close();
+      server.close();
+    }
   });
 });
 

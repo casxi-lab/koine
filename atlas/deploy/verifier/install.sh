@@ -100,11 +100,8 @@ if [ -n "$ledger" ]; then
   [[ $ledger =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -S "$ledger" ] || nothing "--ledger: \"$ledger\" is no socket: is the ledger agent running, with verifierSocket in its config?"
   [ "$(stat -f '%u %Lp' "$(dirname "$ledger")")" = "$uid 700" ] || nothing "$(dirname "$ledger") is not $user's alone (0700)"
 fi
-# What Node loads is as much the program as Node is: a build that takes libraries from elsewhere than the system will not do.
-loads='process.report.excludeNetwork = true;
-const other = process.report.getReport().sharedObjects.filter(p => p !== process.execPath && !/^\/(usr\/lib|System)\//.test(p));
-if (parseInt(process.versions.node) < 24 || other.length > 0) { console.log(process.version, "loads", other.length, "libraries that are not the system'"'"'s:", other.slice(0, 3).join(", ")); process.exitCode = 1; }'
-said=$(as "$user" "$NODE" -e "$loads" 2>&1) || nothing "$NODE will not do: $said"
+why=$(unfit_for "$user")
+[ -z "$why" ] || nothing "$why"
 
 # In capitals, for the trap runs inside the function that failed, among its own variables.
 BEFORE=
