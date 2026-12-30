@@ -6,7 +6,7 @@
 
 | skill | 什么时候调用 | 覆盖的事 |
 | --- | --- | --- |
-| [`koine-line`](koine-line/SKILL.md) | 每次开工或续作 | 第一步、取切片、续作文件（[模板](koine-line/resume-template.md)）、转到其余五个 |
+| [`koine-line`](koine-line/SKILL.md) | 每次开工或续作 | 第一步、取切片、续作文件（[模板](koine-line/resume-template.md)）、转到其余五个、在 Antigravity 里开与续任务会话 |
 | [`koine-record`](koine-record/SKILL.md) | 写任务记录 | 开工、批次、关闭、停止、决定五种记录与 S 级任务的单份记录，以写入命令 `record new` 写出 |
 | [`koine-plan-change`](koine-plan-change/SKILL.md) | 改计划、写 ADR 或实例化下一版 | 计划变更、ADR、实例化下一版 |
 | [`koine-impl-pr`](koine-impl-pr/SKILL.md) | 在实现仓库开 PR | 实现仓库的 PR，以及随后在 koine 写的记录 |
@@ -67,14 +67,14 @@ done
 
 ## Antigravity 的转发层
 
-Antigravity 的会话从工作区的 `.agents/skills/<名称>/SKILL.md` 读 skill，那里的文件要有 YAML 头。`Calculator/.agents/skills/` 下的六个转发文件由项目组工件目录的 `antigravity-control/kit/gen_agy_skills.py` 生成，不手改：头里的说明取源文件的第一个非空行，正文让会话去读 `skills-live` 中的源文件。
+Antigravity 的会话从工作区的 `.agents/skills/<名称>/SKILL.md` 读 skill，那里的文件要有 YAML 头。`Calculator/.agents/skills/` 下的六个转发文件由 [`agy-session skills`](../../atlas/deploy/README.md#sessions-in-antigravity) 生成，不手改：头里的说明取源文件的第一个非空行，正文让会话去读 `skills-live` 中的源文件。
 
-- **什么时候重跑。** 改了某个 skill 的第一个非空行，或增删、改名了 skill 的，快进 `skills-live` 之后由同一个会话重跑，再加 `--check` 核对。只改正文的不用重跑。删去或改名的，旧名的转发目录脚本不删，照它的提示手工删去，再 `--check`。
+- **什么时候重跑。** 改了某个 skill 的第一个非空行，或增删、改名了 skill 的，快进 `skills-live` 之后由同一个会话重跑，再加 `--check` 核对。只改正文的不用重跑。删去或改名的，旧名的转发目录命令不删，照它的提示手工删去，再 `--check`。没有跟上时，`agy-session open` 不开会话。
 
   ```sh
-  G=/Users/erthoaers/Documents/Repository/projects/calculator/artifacts/antigravity-control/kit/gen_agy_skills.py
-  python3 -I $G
-  python3 -I $G --check
+  S=/Users/erthoaers/Documents/Repository/projects/calculator/repos/koine/atlas/deploy/agy-session
+  $S skills
+  $S skills --check
   ```
 
 - **没有转发层的会话。** `/Volumes/Repository` 下没有装转发层；经 `agentapi` 开的会话可以没有工作区。这两种会话都从 `skills-live` 的 `tools/skills/<名称>/SKILL.md` 读，路径由开会话的一方写在提示里，怎样算调用见 [`docs/governance/tracking.md#一次工作的记录流程`](../../docs/governance/tracking.md#一次工作的记录流程) 中“工作流与子代理也调用 skill”一条。
