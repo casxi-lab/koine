@@ -1786,10 +1786,18 @@ agent through the same client, with the same check and the same `--agent-user`
    the reports of every collector there was. In this order:
 
    1. The image (item 1) of a commit whose `atlas_server/sessions.py` has 4 in `VERSIONS`. Until step 2 the page 会话与用量 says that the sessions of
-      Antigravity have no reading, most likely since the collector is an older one.
+      Antigravity have no reading, most likely since the collector is an older one, and all else on it is as before. This prints `ok None` (the
+      `cookie` file is that of item 13):
+
+      ```sh
+      curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; s = json.load(sys.stdin)["topics"]["sessions"]; t = s.get("tasks"); print(s["state"], *([t["read"], t["account"], len(t["sessions"]), t["left"]] if t else [t]))'
+      ```
+
    2. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The log says
       `started: … accounts` and nothing after it. A line `the sessions of Antigravity: …` says why they are not read, one
-      `version 4 of the report: the server answers 400: …` that the image is an older one.
+      `version 4 of the report: the server answers 400: …` that the image is an older one. Within a minute the same command prints `ok ok`, which
+      account is signed in to the App, how many of its sessions are told of, and how many more there are; the line on the page is gone, and with a
+      session at work it stands in the table. Nobody at work and no session of a task or a project there is `0 0`, and no fault.
 
    Nothing changes in the config, on the volume or in the ledger. *To go back*, either alone or both, in any order: the image only as long as the
    ledger has no event it does not know (item 1); the collector of the commit before the merge from a worktree of its own (item 26, *To go
