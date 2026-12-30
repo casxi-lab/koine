@@ -359,6 +359,8 @@ def _tasks(tasks, accounts):
     """What the fields of `tasks` say of each other: nothing of a session that was not read passes for one that is."""
     if tasks["read"] != "ok" and (tasks["sessions"] or tasks["left"]):
         _refuse("report.tasks.sessions", "is not empty, and they were not read")
+    if tasks["read"] != "ok" and tasks["account"] is not None:
+        _refuse("report.tasks.account", "is there, and it was not read")
     if tasks["read"] == "ok" and tasks["readAt"] is not None:
         _refuse("report.tasks.readAt", "is there, and they are read")
     if tasks["account"] is not None and tasks["account"] not in accounts:
@@ -367,6 +369,10 @@ def _tasks(tasks, accounts):
         path = f"report.tasks.sessions[{n}]"
         if (one["status"] == "waiting") != (one["waitingFor"] is not None):
             _refuse(f"{path}.waitingFor", "is there without a wait, or a wait without it")
+        if one["status"] == "unknown" and one["since"] is not None:
+            _refuse(f"{path}.since", "is there, and what it does is not known")
+        if one["role"] in ("review", "other") and one["status"] not in ("busy", "waiting"):
+            _refuse(f"{path}.status", "is of one that is not told of then")
         if one["task"] is not None and one["task"].partition("/")[0] != one["project"]:
             _refuse(f"{path}.task", "is of another project")
         if (one["role"] == "task" and one["task"] is None) or (one["role"] == "lead" and one["task"] is not None):

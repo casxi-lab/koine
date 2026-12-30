@@ -138,6 +138,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(own).toHaveAttribute('data-who', 'you');
     await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
     await expect(own.locator('[data-cell="app"]')).toHaveText(isMobile ? 'Antigravity 首页' : '去首页');
+    await expect(own.locator('[data-cell="app"] a')).toHaveAccessibleName(isMobile ? /^Antigravity 首页：/ : /^去首页：Antigravity，/);
     await expect(own.locator('[data-cell="app"] a')).toHaveAttribute('href', 'https://antigravity.google.com/'); // no id in it
     if (!isMobile) await expect(cells(page, 'product')).toHaveText(['Antigravity', 'Antigravity']);
     await expect(reviews.locator('[data-cell="task"] a')).toHaveAttribute('href', `/e/${T}`);
@@ -342,7 +343,7 @@ test('the sessions of Antigravity: why they are not here, which is not that ther
   const say = async (next: SessionsTopic) =>
     (await channel.asked(after(events.length, n))).fulfill({ json: { build: BUILD, mark: mark(++n), events: [], topics: { sessions: next } } });
   const unread = { readAt: at(-2), account: null, sessions: [], left: 0 };
-  for (const [read, why] of [['closed', 'App 没有开'], ['signed-out', 'App 没有登录'], ['unreadable', 'App 答不出来']] as const) {
+  for (const [read, why] of [['closed', 'App 没有开'], ['signed-out', 'App 没有登录'], ['unreadable', '读不出来']] as const) {
     await say({ ...report, tasks: { ...unread, read } });
     await expect(notes).toHaveText(`Antigravity 的会话现在读不到：${why}；上一次读到是 2026-12-25 03:58。`);
     await expect(theirs).toHaveCount(0);
@@ -359,6 +360,6 @@ test('the sessions of Antigravity: why they are not here, which is not that ther
   // The collector there was before does not know of them.
   const { tasks: _, ...older } = report;
   await say(older);
-  await expect(notes).toHaveText('Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。');
+  await expect(notes).toHaveText('Antigravity 的会话没有读数：Mac 上传的报告里没有这一项，多半是采集程序还是旧的一版。');
   await noSidewaysScroll(page);
 });

@@ -69,7 +69,8 @@ class NoSessions:
     home = Path("/nonexistent")
 
     def call(self, method, body, service):
-        return {"authResult": {"hasValidAuth": True}, "userStatus": {"email": "someone@example.org"}}
+        return {"authResult": {"hasValidAuth": True}, "userStatus": {"email": "someone@example.org"},
+                "trajectorySummaries": {}}
 
 
 class Machine:
@@ -755,16 +756,16 @@ class Pulls(Case):
         self.assertEqual([b["sessions"][0]["pulls"] for _, b, _ in m.sent], [["krepi#188", "krepi#189"]])
 
     def test_an_older_server_refuses_it_and_is_tried_again(self):
-        """The image is changed first (deploy/README.md, Deployment items); else this is what the log says until it is."""
+        """The image is changed first (deploy/README.md, Deployment items); else this is what the log says until it is. This one
+        does not know the version before either."""
         m = self.machine()
         m.job(pull("krepi", 189))
         m.replies = [400]
         m.go(200)
-        self.assertEqual(m.logs, ["version 4 of the report: the server answers 400: version 3, without the sessions of "
-                                  "Antigravity, for an hour", "the upload: the server answers 400"])
+        self.assertEqual(m.logs, ["the upload: the server answers 400"])
         m.replies = [200]
         m.go(61)
-        self.assertEqual(m.logs[2:], ["the upload: works again"])
+        self.assertEqual(m.logs[1:], ["the upload: works again"])
 
 
 HOUR = 3600_000

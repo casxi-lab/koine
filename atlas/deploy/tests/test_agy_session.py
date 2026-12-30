@@ -32,6 +32,7 @@ class FakeApp:
         self.conversations, self.models = {}, {"light": "M1", "strong": "M2"}
         self.calls, self.tokens, self.status, self.runs_on = [], set(), 200, None
         self.moved, self.lists_archived = None, False
+        self.cut = False  # it ends in the middle of an answer
         outer = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -45,7 +46,7 @@ class FakeApp:
                 self.send_response(302 if outer.moved else code)
                 if outer.moved:
                     self.send_header("Location", outer.moved)
-                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Length", str(len(data) + (9 if outer.cut else 0)))
                 self.end_headers()
                 self.wfile.write(data)
 

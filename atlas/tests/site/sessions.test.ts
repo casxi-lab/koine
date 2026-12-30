@@ -364,6 +364,18 @@ describe('the sessions of Antigravity', () => {
     expect(sessionsOf(atlas, withTopic(withTasks({ account: null, sessions: [given()] }))).others[0].account).toBe('Antigravity，认不出是哪个账号');
   });
 
+  it('while they are not read the one that leads the stage is still named, and it is said that they were not', () => {
+    const lead: SessionReading = { ...topic.sessions[0], id: '0a1b2c99', name: 'Koine 0.4', status: 'idle', waitingFor: null, state: 'done', link: 'session_01lead' };
+    const of = (tasks?: Partial<TasksReading> | null, more: Partial<SessionsTopic> = {}) => {
+      const { kind, apart, session } = sessionOn(sessionsOf(atlas, withTopic({ ...withTasks(tasks, [lead]), ...more } as SessionsTopic)), 'koine/0.4/A01/T01');
+      return [kind, apart, session?.name, session?.href?.split('/').at(-1)];
+    };
+    for (const tasks of [{ read: 'closed' as const, account: null }, { left: 1 }, undefined]) expect(of(tasks)).toEqual(['none', true, 'Koine 0.4', 'session_01lead']);
+    expect(of({})).toEqual(['none', undefined, 'Koine 0.4', 'session_01lead']);
+    // An account of Claude Code that was not read may have the session of the task as before.
+    expect(of({}, { accounts: topic.accounts })).toEqual(['unread', undefined, undefined, undefined]);
+  });
+
   it('each has a key of its own, which stays when the order changes', () => {
     const a = given(), b = given({ role: 'review' }), keys = (v: ReturnType<typeof seen>) => [...v.yours, ...v.others].map(r => r.key).sort();
     expect(new Set(keys(seen(a, b, b))).size).toBe(3);
@@ -404,8 +416,8 @@ describe('the sessions of Antigravity', () => {
     expect(notes(null)).toEqual(['none']); // the Mac has no such account
     expect(notes({ read: 'closed', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有开；${last}`, 'unread']);
     expect(notes({ read: 'signed-out', readAt: at, account: null })).toEqual([`Antigravity 的会话现在读不到：App 没有登录；${last}`, 'unread']);
-    expect(notes({ read: 'unreadable', account: null })).toEqual(['Antigravity 的会话现在读不到：App 答不出来；采集程序起来以后还没有读到过。', 'unread']);
+    expect(notes({ read: 'unreadable', account: null })).toEqual(['Antigravity 的会话现在读不到：读不出来；采集程序起来以后还没有读到过。', 'unread']);
     expect(notes({ left: 5, sessions: [given({ role: 'review' })] })).toEqual(['Antigravity 还有 5 个会话没有列出来。', 'unread']);
-    expect(notes(undefined)).toEqual(['Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。', 'unread']);
+    expect(notes(undefined)).toEqual(['Antigravity 的会话没有读数：Mac 上传的报告里没有这一项，多半是采集程序还是旧的一版。', 'unread']);
   });
 });

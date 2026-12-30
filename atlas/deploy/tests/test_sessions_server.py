@@ -287,7 +287,7 @@ class Form(unittest.TestCase):
     def test_what_is_said_of_the_sessions_of_antigravity_holds_together(self):
         self.assertEqual(S.parse(encoded({**REPORT, "tasks": UNREAD}))["tasks"], UNREAD)
         lead = {**TASK, "task": None, "role": "lead", "status": "idle", "waitingFor": None}
-        for given in (lead, {**lead, "role": "review"}, {**TASK, "role": "review"}, {**lead, "role": "other", "status": "busy"},
+        for given in (lead, {**lead, "role": "review", "status": "busy"}, {**TASK, "role": "review"}, {**lead, "role": "other", "status": "busy"},
                       {**lead, "status": "unknown", "since": None}):
             S.parse(encoded(changed("tasks", "sessions", [given] * 40)))
         S.parse(encoded({**REPORT, "antigravity": [], "tasks": UNREAD}))
@@ -295,11 +295,16 @@ class Form(unittest.TestCase):
         for given, says in (
                 ({**UNREAD, "sessions": [TASK]}, "report.tasks.sessions is not empty, and they were not read"),
                 ({**UNREAD, "left": 1}, "report.tasks.sessions is not empty, and they were not read"),
+                ({**UNREAD, "account": "Antigravity 1"}, "report.tasks.account is there, and it was not read"),
                 ({**REPORT["tasks"], "readAt": AT}, "report.tasks.readAt is there, and they are read"),
                 ({**REPORT["tasks"], "account": "Antigravity 3"}, "report.tasks.account is not among the accounts of Antigravity"),
                 *(({**REPORT["tasks"], "sessions": [TASK, {**TASK, **odd}]}, f"report.tasks.sessions[1].{says}") for odd, says in (
                     ({"waitingFor": None}, "waitingFor is there without a wait, or a wait without it"),
                     ({"status": "idle"}, "waitingFor is there without a wait, or a wait without it"),
+                    ({"status": "unknown", "waitingFor": None}, "since is there, and what it does is not known"),
+                    ({"role": "review", "status": "idle", "waitingFor": None}, "status is of one that is not told of then"),
+                    ({"role": "other", "status": "unknown", "waitingFor": None, "since": None},
+                     "status is of one that is not told of then"),
                     ({"project": "krepi"}, "task is of another project"),
                     ({"task": None}, "task is not as the role has it"), ({"role": "lead"}, "task is not as the role has it")))):
             with self.subTest(says):

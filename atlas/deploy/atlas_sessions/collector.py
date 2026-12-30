@@ -558,8 +558,8 @@ class Collector:
 
     # the report
 
-    def report(self):
-        """All that is reported, but for the time. An account whose sessions are not all in it is `failed`. Where every other
+    def report(self, older=False):
+        """All that is reported, but for the time; `older`: as the version before. An account whose sessions are not all in it is `failed`. Where every other
         list is so full that the server would refuse the whole, it has no pull requests."""
         accounts, sessions = [], []
         for a in self.accounts:
@@ -578,7 +578,7 @@ class Collector:
                   "antigravity": [{"name": name, "short": self.config.shorts.get(name), **said}
                                   for name, said in self.antigravity.items()],
                   "tasks": self.tasks and self.tasks.said}
-        if self.clock() < self._older:
+        if older or self.clock() < self._older:
             report = {**{key: value for key, value in report.items() if key != "tasks"}, "v": 3}
         full = len(self.text(report).encode()) > rules.MAX_BODY
         self._tell("the pull requests", "the report has no room for them, all left out" if full else None)
@@ -597,12 +597,14 @@ class Collector:
             self._held_token = self._held_token or self.token()
             status = self.put(self.config.server + rules.PATH, self._held_token, self.text(report).encode())
             if status == 400 and report["v"] == 4:
-                # Most likely it is a server that does not know this version yet; it takes the one before at once.
-                self._older = at + OLDER
-                report = self.report()
+                # A server that does not know this version yet takes the one before at once. One that does not take that
+                # either refuses it for another reason.
+                report = self.report(older=True)
                 status = self.put(self.config.server + rules.PATH, self._held_token, self.text(report).encode())
-                self._tell("version 4 of the report", "the server answers 400: version 3, without the sessions of "
-                                                      "Antigravity, for an hour")
+                if status == 200:
+                    self._older = at + OLDER
+                    self._tell("version 4 of the report", "the server answers 400: version 3, without the sessions of "
+                                                          "Antigravity, for an hour")
             elif status == 200 and report["v"] == 4:
                 self._tell("version 4 of the report", None)
             if status != 200:

@@ -1786,7 +1786,7 @@ agent through the same client, with the same check and the same `--agent-user`
    the reports of every collector there was. In this order:
 
    1. The image (item 1) of a commit whose `atlas_server/sessions.py` has 4 in `VERSIONS`. Until step 2 the page 会话与用量 says that the sessions of
-      Antigravity have no reading, since the collector is an older one.
+      Antigravity have no reading, most likely since the collector is an older one.
    2. The collector: when the checkout it runs from has the merge, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`. The log says
       `started: … accounts` and nothing after it. A line `the sessions of Antigravity: …` says why they are not read, one
       `version 4 of the report: the server answers 400: …` that the image is an older one.
@@ -2118,7 +2118,8 @@ opened, as `["koine#2148", "krepi#189"]`. By the session's title the site finds 
 config has no `antigravity`. The fields are koine's `progress/data/koine-0.4/a03-t05-upload-fields.tsv`.
 
 - **Which.** Those whose title says that they are of a task or lead a project, by the rule of the
-  [tally](#what-each-task-has-used), are told of whatever they do; reviews and other kinds of work while they are at work or wait. Not told of
+  [tally](#what-each-task-has-used), are told of whatever they do; reviews and other kinds of work while they are at work or wait. One
+  whose title has a project's name and not the word 审查 is told of as other work, though the tally counts it as a review. Not told of
   are those that are archived, those without a title, which others have sent out, and those of no project. At most 40, those that wait first,
   then those at work; `left` says how many more there are.
 - **What each does** is said by the App (`does` in `atlas_antigravity/app.py`): a step that waits for the owner, with whether it is for an
@@ -2133,10 +2134,12 @@ config has no `antigravity`. The fields are koine's `progress/data/koine-0.4/a03
   a title only the project, the task and the role go into the report, of the address only which of the config's accounts it is, or `null`; no
   log line has any of it, nor the App's token.
 - **What it costs.** With a thousand conversations the three questions take 0.05 to 0.25 seconds, those two of every 5 seconds 25 ms of it. In slow mode each is
-  asked every 60 seconds, and an App that does not answer in time is left alone for as long. Its index is not opened, only its times are read.
-- **A server that does not know `v` 4** answers `400`. The same report then goes to it at once as `v` 3, without `tasks`, and the log says so
-  once; an hour later `v` 4 is tried again.
-- **It rests on what is not documented**, as [the command](#sessions-in-antigravity) does. When the App changes, it says `unreadable`.
+  asked every 60 seconds. A slow App does not hold up the rest for long: after each time it is left alone for twenty times as long as it took, 60
+  seconds at most. Its index is not opened, only its times are read.
+- **A server that does not know `v` 4** answers `400`. The same report then goes to it at once as `v` 3, without `tasks`. When it takes that,
+  the log says so once, and an hour later `v` 4 is tried again; when it refuses that too, the version was not the reason, and the next is `v` 4.
+- **It rests on what is not documented**, as [the command](#sessions-in-antigravity) does. When the App changes, it says `unreadable`: also when
+  its answer has no list of conversations, or not one title in it.
 
 ### The usage of the last two days
 

@@ -135,7 +135,8 @@ function build(atlas: Atlas, live: BoardLive): Todos {
     }
   }
   for (const t of mine) {
-    const asking = t.sessions.find(s => s.href), theirs = asking ? undefined : t.sessions.find(s => s.app), on = asking || theirs || !t.tasks[0] ? undefined : sessionOn(view, t.tasks[0]).session;
+    // What the ledger has is not answered in a session that reviews: its own prompt is told of under the thing.
+    const asking = t.sessions.find(s => s.href), theirs = asking ? undefined : t.sessions.find(s => s.app && !(s.beside && t.ask)), on = asking || theirs || !t.tasks[0] ? undefined : sessionOn(view, t.tasks[0]).session;
     if (asking) t.app = { name: asking.name ?? asking.title, href: asking.href! };
     else if (theirs) t.app = { name: theirs.name ?? theirs.title, href: ANTIGRAVITY, product: theirs.app };
     else if (on?.href) t.app = { name: on.name, href: on.href };

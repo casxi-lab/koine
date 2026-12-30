@@ -5,7 +5,8 @@ calls at a time and none for a single session.
 The App keeps an index of its conversations, whose files change within a second when one of them begins, stops or ends. Each
 look sees their times and opens none; when they have changed, everything is read, at most every GAP seconds, and without a
 change every EVERY. That the App ended, or that somebody signed out or in, changes no index: so whether it answers, and who
-is signed in, is asked every ALIVE seconds, and what no longer holds is not reported any more.
+is signed in, is asked every ALIVE seconds, and what no longer holds is not reported any more. An App that is slow is asked
+less often: after each time it is left alone for twenty times as long as it took, REST seconds at most.
 
 A title says whose a session is, by the tally's rule for it, and stays here, as do ids and addresses.
 """
@@ -23,7 +24,8 @@ ALIVE = 5
 GAP = 3
 EVERY = 60
 LIMIT = 3  # seconds the App is given for an answer
-REST = 60  # seconds before it is asked again when it did not answer in time
+SHARE = 0.05  # of the time, at most, is spent on waiting for its answers
+REST = 60  # seconds it is left alone at most
 INDEX = "conversation_summaries.db"
 TIME = re.compile(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z")
 ORDER = {"waiting": 0, "busy": 1}
@@ -74,9 +76,10 @@ class Tasks:
                 self._changed and at >= self._read + (EVERY if slow else GAP)):
             return
         self._asked = at
+        everything = self._changed or self.said["read"] != "ok" or at >= self._read + EVERY
         try:
             account = self._signed_in()
-            if (self._changed or self.said["read"] != "ok" or account != self.said["account"] or at >= self._read + EVERY):
+            if everything or account != self.said["account"]:
                 self._changed, self._read = False, at
                 listed = self.app.call("GetAllCascadeTrajectories", {}, SERVER)
                 self.said, self._heard = self._made(listed, account), utc(self.now())
@@ -85,9 +88,9 @@ class Tasks:
             kind = e.kind if isinstance(e, AppError) and e.kind != "none" else "unreadable"
             self.why = str(e) if isinstance(e, AppError) else "the App's answer has another shape"
             self.said = {"read": kind, "readAt": self._heard, "account": None, "sessions": [], "left": 0}
-            self._busy, self._changed = {}, True
-            if self.clock() - at >= LIMIT:
-                self._rest = at + REST
+            self._busy, self._changed, self._read = {}, False, at  # it is read as soon as it answers again
+        end = self.clock()
+        self._rest = end + min(REST, (end - at) / SHARE)
 
     def _stamp(self):
         stamps = []
@@ -110,25 +113,37 @@ class Tasks:
 
     def _made(self, listed, account):
         now, found, busy = utc(self.now()), [], {}
-        for ident, one in (listed.get("trajectorySummaries") or {}).items():
+        summaries = listed["trajectorySummaries"] if listed else {}  # an empty answer is that there is no conversation
+        if summaries and not any((one.get("annotations") or {}).get("title") for one in summaries.values()):
+            raise AppError("unreadable", "the App's answer has no title in it")
+        for ident, one in summaries.items():
             its = one.get("annotations") or {}
             of = self.whose(ident, its["title"]) if its.get("title") and not its.get("archived") else None
             if of is None:
                 continue
-            role = "task" if of.work == "main" and of.task else "lead" if of.work == "main" else of.work
+            # The config's table takes more for a task than the report does.
+            task = of.task if of.task and rules.TASK.fullmatch(of.task) else None
+            role = "task" if of.work == "main" and task else "lead" if of.work == "main" else of.work
+            if role == "review" and not of.listed and "审查" not in its["title"]:
+                role = "other"  # the tally counts whatever else names one project as a review of it
             doing = self._doing(ident, one, now)
             if doing.status == "busy":
                 busy[ident] = doing.since
             if role in ("task", "lead") or doing.status in ORDER:
                 found.append((ORDER.get(doing.status, 2), second(one.get("lastModifiedTime")) or "", {
-                    "project": of.project, "task": of.task, "role": role, "status": doing.status,
+                    "project": of.project, "task": task, "role": role, "status": doing.status,
                     "waitingFor": doing.waiting, "since": doing.since}))
         self._busy = busy
         found.sort(key=lambda one: one[1], reverse=True)
         found.sort(key=lambda one: one[0])
         sessions = [said for _, _, said in found[:rules.TASKS]]
-        return {"read": "ok", "readAt": None, "account": account, "sessions": sessions,
+        said = {"read": "ok", "readAt": None, "account": account, "sessions": sessions,
                 "left": min(len(found) - len(sessions), 9999)}
+        try:
+            rules.check("tasks", said)
+        except rules.Refused as e:  # the server would not take the whole report
+            raise AppError("unreadable", f"what is made of the App's answer cannot be reported: {e}") from None
+        return said
 
     def _doing(self, ident, one, now):
         try:

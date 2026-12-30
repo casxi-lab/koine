@@ -200,9 +200,9 @@ const statusOf = (s: SessionReading): SessionRow['status'] => {
   return s.status === 'none' ? '没有读数' : s.status === 'busy' ? '忙' : '空闲';
 };
 
-const WHY: Record<Exclude<TasksReading['read'], 'ok'>, string> = { closed: 'App 没有开', 'signed-out': 'App 没有登录', unreadable: 'App 答不出来' };
+const WHY: Record<Exclude<TasksReading['read'], 'ok'>, string> = { closed: 'App 没有开', 'signed-out': 'App 没有登录', unreadable: '读不出来' };
 function apartOf({ tasks, antigravity }: Parts): string | undefined {
-  if (tasks === undefined) return antigravity?.length ? 'Antigravity 的会话没有读数：Mac 上的采集程序还是旧的一版。' : undefined;
+  if (tasks === undefined) return antigravity?.length ? 'Antigravity 的会话没有读数：Mac 上传的报告里没有这一项，多半是采集程序还是旧的一版。' : undefined;
   if (!tasks) return undefined;
   if (tasks.read === 'ok') return tasks.left > 0 ? `Antigravity 还有 ${tasks.left} 个会话没有列出来。` : undefined;
   return `Antigravity 的会话现在读不到：${WHY[tasks.read]}；${tasks.readAt ? `上一次读到是 ${formatTime(tasks.readAt)}` : '采集程序起来以后还没有读到过'}。`;
@@ -370,6 +370,8 @@ export const statusText = ({ status, since }: Pick<SessionRow, 'status' | 'since
 export interface SessionLine {
   /** `own`: a session whose name has the task. `none`: all were read, and none has. `unread`: it is not known. */
   kind: 'own' | 'none' | 'unread';
+  /** Of `none` that not all of Antigravity's were read: one of them may have it. */
+  apart?: true;
   /** Of `none` the session that leads the project's stage, where there is one. */
   session?: { name: string; account: string; /** 忙, and with a clock also for how long. */ status: string; href?: string };
   /** How many more have the task in their name. */
@@ -378,7 +380,7 @@ export interface SessionLine {
   last?: Time;
 }
 
-/** Which session works on a task, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there. */
+/** Which session works on a task, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there; the one that leads the stage is still named when only Antigravity's were not, whose App is often shut. */
 export function sessionOn(view: SessionsView, task: EntityId, clock?: number): SessionLine {
   const all = [...view.yours, ...view.others];
   const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
@@ -388,10 +390,11 @@ export function sessionOn(view: SessionsView, task: EntityId, clock?: number): S
   const last = view.silent ? { last: view.silent } : {};
   const own = busiest(all.filter(r => r.task === task && !r.beside));
   if (own.length > 0) return { kind: 'own', session: lineOf(own[0]), more: own.length - 1, ...last };
-  if (view.missing !== undefined || view.unread.length > 0 || view.apart !== undefined) return { kind: 'unread', more: 0 };
+  if (view.missing !== undefined || view.unread.length > 0) return { kind: 'unread', more: 0 };
   const [project, stage] = task.split('/');
   const lead = busiest(all.filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage))[0];
-  return { kind: 'none', ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };
+  if (view.apart !== undefined && !lead) return { kind: 'unread', more: 0 };
+  return { kind: 'none', ...(view.apart === undefined ? {} : { apart: true }), ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };
 }
 
 /** How far the task of a session is, by its row of the board: the batch and its phase, and the pull requests with their checks. */

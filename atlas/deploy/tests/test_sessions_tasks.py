@@ -13,6 +13,7 @@ from atlas_antigravity.app import App, AppError
 from atlas_server import sessions as S
 from atlas_sessions import collector as C
 from atlas_sessions import tasks as T
+from atlas_sessions.tally import whose_antigravity
 
 from .test_agy_session import ADDRESS, IDENT, IDLE, RUNS, TOKEN, FakeApp
 from .test_sessions_server import AT, REPORT, Clock, encoded
@@ -54,7 +55,8 @@ class SaidApp(FakeApp):
         if method == "GetAllCascadeTrajectories":
             for ident, one in said["trajectorySummaries"].items():
                 of = self.conversations[ident]
-                one |= {"lastModifiedTime": MODIFIED, "summary": "what it talks about", "annotations": {
+                one |= {"lastModifiedTime": MODIFIED, "summary": "what it talks about", "workspaces": [
+                    {"workspaceFolderAbsoluteUri": f"file://{self.home}/a-folder"}], "annotations": {
                     **({"title": of.title} if of.title else {}), **({"archived": True} if of.archived else {})}}
                 for step in one.get("waitingSteps", ()):
                     step["step"]["metadata"] = {"createdAt": BEGUN}
@@ -100,13 +102,15 @@ class What(Case):
     def test_whose_and_which(self):
         for n, (title, state) in enumerate((
                 (TASK, IDLE), ("Koine 0.4", IDLE), (f"{TASK} 审查 第 1 轮", RUNS), (f"{TASK} 审查 第 2 轮", IDLE),
-                ("Krepi 0.1 F04/T00 试跑", RUNS), ("Krepi 0.1 F04/T00 写作", IDLE), ("my notes", RUNS)), 1):
+                ("Krepi 0.1 F04/T00 试跑", RUNS), ("Krepi 0.1 F04/T00 写作", IDLE), ("my notes", RUNS),
+                ("审查 krepi 的一页", RUNS), ("写 kamp 的周报", RUNS)), 1):
             self.app.add(n, title, state)
-        self.app.add(8, "Kyto 0.2", archived=True)
-        self.app.add(9, None, RUNS)  # a worker of another session
+        self.app.add(10, "Kyto 0.2", archived=True)
+        self.app.add(11, None, RUNS)  # a worker of another session
         said = self.said()
         self.assertEqual([(s["project"], s["task"], s["role"], s["status"]) for s in said["sessions"]], [
             ("koine", "koine/0.4/A03/T05", "review", "busy"), ("krepi", "krepi/0.1/F04/T00", "other", "busy"),
+            ("krepi", None, "review", "busy"), ("kamp", None, "other", "busy"),
             ("koine", "koine/0.4/A03/T05", "task", "idle"), ("koine", None, "lead", "idle")])
         self.assertEqual((said["read"], said["readAt"], said["account"], said["left"]), ("ok", None, FIRST, 0))
 
@@ -132,6 +136,33 @@ class What(Case):
         self.assertEqual(self.one(), idle)
         self.app.change(1, state="CASCADE_RUN_STATUS_NEW")
         self.assertEqual(self.one(), {**base, "status": "unknown", "waitingFor": None, "since": None})
+
+    def test_what_the_table_of_the_config_says(self):
+        self.app.add(1, "an old one", RUNS)
+        self.app.add(2, "another", RUNS)
+        self.app.add(3, TASK)
+        listed = {IDENT.format(1): ("koine", "koine/0.4/A03/Q05"), IDENT.format(2): ("krepi", "krepi/0.1/F04/T00")}
+        self.tasks.whose = lambda ident, title: whose_antigravity(ident, title, listed)[0]
+        self.assertEqual([(s["task"], s["role"]) for s in self.said()["sessions"]],  # the server takes no task that is no T
+                         [(None, "review"), ("krepi/0.1/F04/T00", "review"), ("koine/0.4/A03/T05", "task")])
+
+    def test_several_steps_wait(self):
+        self.app.add(1, TASK, RUNS, waits="permission")
+        given = self.app.answer
+
+        def answer(method, body):
+            code, said = given(method, body)
+            for one in said.get("trajectorySummaries", {}).values():
+                one["waitingSteps"] += [{"step": {"requestedInteraction": {"permission": {}}, "metadata": {"createdAt": at}}}
+                                        for at in ("2026-12-25T11:45:00Z", "2026-12-25T11:55:00Z")]
+            return code, said
+        self.app.answer = answer
+        self.assertEqual(self.one()["since"], "2026-12-25T11:45:00Z")
+
+    def test_no_conversation_at_all(self):
+        self.app.answer = lambda method, body: (200, {}) if method == "GetAllCascadeTrajectories" else (
+            SaidApp.answer(self.app, method, body))
+        self.assertEqual((self.said()["read"], self.tasks.why), ("ok", None))
 
     def test_at_work_before_it_was_first_seen(self):
         self.app.add(1, TASK, RUNS)
@@ -161,11 +192,15 @@ class WhyNot(Case):
         self.go(T.ALIVE)
         said = self.tasks.said
         self.assertEqual({**said, "readAt": None}, {"read": kind, "readAt": None, "account": None, "sessions": [], "left": 0})
-        self.assertRegex(said["readAt"], "^2026-12-25T12:00:0[0-9]Z$")
+        self.assertRegex(said["readAt"], "^2026-12-25T12:0[0-9]:[0-5][0-9]Z$")
         S.parse(encoded({**REPORT, "tasks": said}))
         self.assertNotIn(TOKEN, self.tasks.why)
 
     def test_closed(self):
+        self.app.change(1, state=IDLE)
+        self.one()
+        self.app.change(1, state=RUNS)
+        self.assertIsNotNone(self.one()["since"])  # seen when it began
         (self.app.home / "daemon" / "hub_1.json").unlink()
         self.gone("closed")
         self.app.hub()
@@ -185,6 +220,37 @@ class WhyNot(Case):
         self.app.status = 200
         self.app.answer = lambda method, body: (200, {"authResult": []})
         self.gone("unreadable")
+
+    def test_an_answer_that_ends_in_the_middle(self):
+        self.app.cut = True
+        self.gone("unreadable")
+        self.app.status = 404
+        self.gone("unreadable")
+
+    def test_an_app_that_has_changed(self):
+        """What this program looks for is not where it was: that is not a day without sessions."""
+        def renamed(said):
+            return {"summaries": said["trajectorySummaries"]}
+
+        def moved(said):
+            return {"trajectorySummaries": {ident: {**one, "annotations": {}, "title": one["annotations"]["title"]}
+                                            for ident, one in said["trajectorySummaries"].items()}}
+        for change in (renamed, moved):
+            self.app.answer = lambda method, body: (200, change(SaidApp.answer(self.app, method, body)[1])
+                                                    if method == "GetAllCascadeTrajectories" else
+                                                    SaidApp.answer(self.app, method, body)[1])
+            self.go(T.EVERY)
+            self.gone("unreadable")
+            self.app.answer = lambda method, body: SaidApp.answer(self.app, method, body)
+            self.go(T.ALIVE)
+            self.assertEqual(self.one()["status"], "busy")
+
+    def test_what_the_server_would_refuse(self):
+        self.tasks.accounts = {ADDRESS: "Antigravity 9"}
+        self.go(T.EVERY)
+        self.assertEqual((self.tasks.said["read"], self.tasks.said["sessions"]), ("unreadable", []))
+        self.assertEqual(self.tasks.why, "what is made of the App's answer cannot be reported: tasks.account is not an "
+                                         "Antigravity account's name")
 
     def test_never_read(self):
         self.app.status = 500
@@ -207,6 +273,12 @@ class WhyNot(Case):
         self.app.address = "third@mail.example.net"  # which the config does not name
         self.go(T.ALIVE)
         self.assertIsNone(self.said()["account"])
+        self.app.status = 500
+        self.go(T.ALIVE)
+        self.assertEqual(self.tasks.said["read"], "unreadable")
+        self.app.status = 200
+        self.go(T.ALIVE)
+        self.assertEqual(self.tasks.said["read"], "ok")
 
 
 class HowOften(Case):
@@ -218,6 +290,43 @@ class HowOften(Case):
         calls = self.asked()
         self.assertLessEqual(calls.count("GetAllCascadeTrajectories"), 1)
         self.assertEqual(calls.count("GetAuthStatus"), 60 // T.ALIVE)
+
+    def test_the_second_file_of_the_index(self):
+        self.app.add(1, TASK)
+        self.said()
+        vars(self.app.conversations[IDENT.format(1)])["state"] = RUNS
+        (self.app.home / f"{T.INDEX}-wal").write_text("x")
+        self.go(1)
+        self.assertEqual(self.tasks.said["sessions"][0]["status"], "busy")
+
+    def test_while_it_cannot_be_read(self):
+        for change in ({"status": 500}, {"status": 200, "valid": False}):
+            vars(self.app).update(change)
+            self.go(T.ALIVE)
+            self.asked()
+            self.go(60)
+            self.assertLessEqual(self.asked().count("GetAuthStatus"), 60 // T.ALIVE, change)
+            for _ in range(60):
+                self.app.touch()
+                self.go(1)
+            self.assertLessEqual(self.asked().count("GetAuthStatus"), 60 // T.GAP, change)
+
+    def test_a_slow_app_takes_a_small_share_of_the_time(self):
+        self.app.add(1, TASK)
+        given, spent = self.tasks.app.call, []
+
+        def call(*args):
+            self.clock.t += 0.2
+            spent.append(0.2)
+            return given(*args)
+        self.tasks.app.call = call
+        begun = self.clock.t
+        while self.clock.t < begun + 600:
+            self.app.touch()
+            self.go(1)
+        self.assertEqual(self.tasks.said["read"], "ok")
+        self.assertLessEqual(sum(spent), 600 * T.SHARE + 1)
+        self.assertGreater(sum(spent), 10)
 
     def test_something_changes_each_second(self):
         self.app.add(1, TASK, RUNS)
@@ -287,9 +396,29 @@ class Sent(Case):
         self.steps(10)
         self.assertEqual({report["tasks"]["read"] for _, report, _ in self.sent}, {"ok", "unreadable", "closed"})
         said = "\n".join([*(body for *_, body in self.sent), *self.logs])
-        for word in ("Umbrella", "审查", TOKEN, ADDRESS, ADDRESS.partition("@")[0], "Someone", IDENT.format(1), IDENT.format(1)[:8],
+        for word in ("Umbrella", "审查", "a-folder", TOKEN, ADDRESS, ADDRESS.partition("@")[0], "Someone", IDENT.format(1), IDENT.format(1)[:8],
                      str(self.home), "what it talks about"):
             self.assertNotIn(word, said, word)
+
+    def test_an_app_that_ends_does_not_stop_the_rest(self):
+        self.app.add(1, TASK)
+        self.collector()
+        self.steps(5)
+        self.app.cut = True
+        self.steps(40)
+        report = self.sent[-1][1]
+        self.assertEqual((report["tasks"]["read"], report["accounts"][0]["read"]), ("unreadable", "ok"))
+
+    def test_when_the_mac_is_short_of_memory(self):
+        self.app.add(1, TASK)
+        self.collector()
+        self.steps(5)
+        self.asked()
+        for _ in range(60):
+            self.c.slow = True
+            self.app.change(1)
+            self.steps(1)
+        self.assertLessEqual(self.asked().count("GetAllCascadeTrajectories"), 2)
 
     def test_what_says_nothing_new_is_not_sent(self):
         self.app.add(1, TASK)
@@ -332,7 +461,11 @@ class Sent(Case):
         self.collector([400])
         self.steps(4)
         self.assertEqual([report["v"] for _, report, _ in self.sent], [4, 3])
-        self.assertIn("the upload: the server answers 400", self.logs)
+        self.assertEqual([line for line in self.logs if "400" in line], ["the upload: the server answers 400"])
+        self.replies = [200]  # what it refused is gone: its version was not the reason
+        self.sent.clear()
+        self.steps(60)
+        self.assertEqual({report["v"] for _, report, _ in self.sent}, {4})
 
     def test_no_account_of_antigravity_in_the_config(self):
         self.collector()
