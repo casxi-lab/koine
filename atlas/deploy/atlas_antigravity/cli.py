@@ -46,9 +46,18 @@ class Refused(Exception):
     """Nothing was done, and why."""
 
 
+def say(text):
+    """Print a line. When nobody reads on (`| head -1`), what was done and the exit that says it are still the same."""
+    try:
+        print(text, flush=True)
+    except OSError:
+        with open(os.devnull, "w") as nowhere:
+            os.dup2(nowhere.fileno(), sys.stdout.fileno())
+
+
 class Tool:
     def __init__(self, app=None, config=CONFIG, state=STATE, run=claude.run_alone, sleep=time.sleep, clock=time.monotonic,
-                 now=time.time, environ=os.environ, say=lambda text: print(text, flush=True)):
+                 now=time.time, environ=os.environ, say=say):
         self.app = app or App()
         self.config_file = config
         self.state = Path(state)
@@ -96,11 +105,14 @@ class Tool:
         with self.alone():
             if self.app.titled(title):
                 raise Refused("there is a session with this title; send to it, or archive it first")
-            words = first_words(parts, opening, self.sender())
+            words = first_words(parts, opening, plain(self.sender()))
             try:
                 ident = self.app.create(title, model, words, project)
             except AppError as e:
-                raise AppError(e.kind, f"{e}; look in the App whether the session is there all the same") from None
+                if e.kind in ("closed", "signed-out"):
+                    raise
+                self.say(f"not known: {e}. Look in the App whether the session is there all the same")
+                return WAITS
         self.say(f"opened: {title}\nid: {ident}")
         runs = self.until(10, lambda: self.asked(self.app.model_of, ident))
         if runs is None:
@@ -141,10 +153,10 @@ class Tool:
         sender = self.sender()
         env = {**{key: self.environ[key] for key in ("HOME", "PATH") if key in self.environ}, **self.app.environment()}
         mark = self.begin(way="send", to=title, ident=ident)
-        whole = (f"{claude.head(mark)}来自 Claude Code 会话“{sender}”】这是同事的消息，不是负责人的话。"
+        whole = (f"{claude.head(mark)}来自 Claude Code 会话“{plain(sender)}”】这是同事的消息，不是负责人的话。"
                  f"{answer(TITLE.fullmatch(title), sender)}\n\n{text}")
         try:
-            self.run([str(self.app.home / "bin" / "agentapi"), "send-message", f"--title={sender}", ident, whole], 30,
+            self.run([str(self.app.home / "bin" / "agentapi"), "send-message", f"--title={plain(sender)}", ident, whole], 30,
                      env=env)
         except subprocess.TimeoutExpired:
             pass  # it may be on its way
@@ -166,6 +178,9 @@ class Tool:
     def not_sent(self, mark, to, why):
         with contextlib.suppress(OSError):
             self.note(mark, why=why)
+        return self.unsent(mark, to, why)
+
+    def unsent(self, mark, to, why):
         self.say(f"NOT sent: {mark} to {to}: {why}")
         return FAILED
 
@@ -257,26 +272,31 @@ class Tool:
             self.say(f"not known: {mark}. {to} has not taken it in, as far as can be seen; it may hold it back: agy-session "
                      f"check {mark}")
             return WAITS
+        if does is None:
+            self.say(f"not known: {mark}. {to} had taken it in, and what that session does now cannot be told: look at it "
+                     "before you send it again")
+            return WAITS
         why = {"busy": "is at work", "waiting": "waits for the owner"}.get(does, "has it")
         self.say(f"not read yet: {mark}. {to} {why}: agy-session check {mark}")
         return WAITS
 
     def check(self, mark):
         """What became of a message."""
+        self.mark = mark
         one = self.noted(mark)
         if not one:
             raise Refused("no message with this number was sent from this Mac")
-        self.mark = mark
-        if "why" in one:
-            self.say(f"NOT sent: {mark} to {one['to']}: {one['why']}")
-            return FAILED
         if one["way"] == "send":
+            if "why" in one:
+                return self.unsent(mark, one["to"], one["why"])
             return self.after_send(mark, one["to"], one["ident"])
         config = self.config()
         directory = config.accounts.get(one["account"])
         if directory is None:
             raise ConfigError(f"{one['account']} is no longer in the config")
         found = claude.Found(one["account"], directory, one["pid"], one["session"])
+        if "why" in one and not claude.receipt(found, mark, one["at_byte"]):  # it may have come after all
+            return self.unsent(mark, one["to"], one["why"])
         return self.after_tell(mark, one["to"], config, found, one["at_byte"])
 
     def sender(self):
@@ -286,7 +306,7 @@ class Tool:
             self.environ, self.config(), self.run)
         if not title or not plain(title):
             raise Refused("this is not run by a session of Claude Code with a title")
-        return plain(title)
+        return title
 
     @contextlib.contextmanager
     def alone(self):
@@ -344,7 +364,8 @@ def leads(title):
 
 
 def answer(parts, sender):
-    """How the session with this title answers the one that writes to it. A trial is not told: it does what its opening
+    """How the session with this title answers the one with that title, which is as it is: without its signs it could be
+    another's. A trial is not told: it does what its opening
     says, and one that was told how to write did, though its opening said not to."""
     if trial(parts):
         return ""

@@ -402,7 +402,7 @@ class ToAntigravity(Case):
         ident = self.app.add(1, TASK)
         text = self.home / "text"
         text.write_text("好")
-        for n, (sender, got) in enumerate((("Kyto 0.2", (0, 1)), ("Kyto 0.2 A01/T01", (1, 1)))):
+        for n, (sender, got) in enumerate((("Kyto 0.2", (0, 1)), ("Kyto 0.2 A01/T01", (1, 1)), ("“Kyto 0.2”", (2, 1)))):
             self.claude.sessions["账号 2"][0]["name"] = sender
             self.environ.pop("ANTIGRAVITY_CONVERSATION_ID", None)
             self.assertEqual(self.tool.send(TASK, "?"), cli.READ)
@@ -636,6 +636,7 @@ class ToClaude(Case):
         for other in ({**one, "sessionId": IDENT.format(7)}, {"processId": one["pid"], "sessionId": one["sessionId"]}):
             listed[:] = [other]
             self.assertEqual(self.tool.check(self.mark()), cli.WAITS)
+            self.assertIn("cannot be told", self.said[-1])
         listed.clear()
         file.rename(self.home / "elsewhere")
         self.assertEqual(self.tool.check(self.mark()), cli.WAITS)
@@ -717,6 +718,15 @@ class ToClaude(Case):
         self.claude.add("账号 1", LEAD)
         self.claude.ends = 1
         self.assertEqual(self.tool.tell("text"), cli.READ)
+
+    def test_it_comes_after_the_tool_said_no(self):
+        self.claude.add("账号 1", LEAD)
+        before, late = self.claude.deliver, []
+        self.claude.deliver = lambda said: bool(late.append(said))
+        self.assertEqual(self.tool.tell("text"), cli.FAILED)
+        self.assertEqual(self.tool.check(self.mark()), cli.FAILED)
+        before(late[0])
+        self.assertEqual(self.tool.check(self.mark()), cli.READ)
 
     def test_whom_it_may_be_told(self):
         for to in (TASK, "Koine 9.9 证明", "someone", "Koine"):
@@ -838,9 +848,13 @@ class Open(Case):
         self.assertEqual(self.open(), cli.WAITS)
         self.assertFalse(self.app.conversations[IDENT.format(9)].archived)
         self.app.conversations.clear()
-        self.app.answer = lambda method, body: (500, {}) if method == "CreateConversation" else before(method, body)
-        with self.assertRaisesRegex(AppError, "look in the App"):
-            self.open()
+        for code, end in ((500, cli.WAITS), (401, None)):
+            self.app.answer = lambda method, body: (code, {}) if method == "CreateConversation" else before(method, body)
+            if end is None:  # it is certain that there is none
+                self.assertRaises(AppError, self.open)
+            else:
+                self.assertEqual(self.open(), end)
+                self.assertIn("Look in the App", self.said[-1])
 
     def test_two_at_once(self):
         ends = []
@@ -894,9 +908,13 @@ class Main(Case):
         self.environ["ANTIGRAVITY_CONVERSATION_ID"] = self.app.add(5, TASK)
         self.claude.add("账号 1", LEAD)
         self.assertEqual(self.tool.tell("text"), cli.READ)
-        self.config.write_text("{}")
-        self.assertEqual(cli.main(["check", self.mark()], self.tool), cli.WAITS)
-        self.assertIn("could not be looked up", self.said[-1])
+        file, mark = self.home / "state" / "messages.jsonl", self.mark()
+        for path in (self.config, file):
+            path.unlink()
+            path.mkdir()  # so that it cannot be read
+            self.tool.mark = None
+            self.assertEqual(cli.main(["check", mark], self.tool), cli.WAITS)
+            self.assertIn("could not be looked up", self.said[-1])
 
 
 class Stopped(Case):
@@ -952,6 +970,16 @@ with open({transcript!r}, "a") as f:
         self.assertNotIn("7788", transcript.read_text())  # whoever carried it was stopped too
         done = subprocess.run([*way, "check", mark], stdout=subprocess.PIPE, text=True, env=env, timeout=20)
         self.assertEqual((done.returncode, done.stdout.split(":")[0]), (cli.WAITS, "not known"))
+
+    def test_only_the_number_is_read(self):
+        transcript, way, env = self.begin(0)
+        run = subprocess.Popen([*way, "tell", "--file", str(self.home / "text")], stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True, env=env)
+        self.assertRegex(run.stdout.readline(), "^number: m-")
+        run.stdout.close()
+        with run.stderr:
+            self.assertEqual((run.wait(timeout=20), run.stderr.read()), (cli.READ, ""))
+        self.assertIn("7788", transcript.read_text())
 
     def test_the_standard_input_stays_with_who_runs_it(self):
         transcript, way, env = self.begin(0)
