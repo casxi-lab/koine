@@ -1,4 +1,4 @@
-id	command	mode	input	roles	session_setup	checks	batch
+case	command	mode	input	roles	session_setup	checks	batch
 RB01	col-len	stateless	list(1, "aé", true)	-	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
 RB02	col-elem	stateless	list(5, 7, "aé")	position=2	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
 RB03	col-slice	stateless	list(1, 2, 3, 4)	start=1; end=3	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2

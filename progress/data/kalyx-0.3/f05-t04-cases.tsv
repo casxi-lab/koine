@@ -1,6 +1,6 @@
 case	criterion	group	input	expected	batch
 C01	D1	分派表与契约	OPERATIONS（76->85->95）、未知操作消息、操作名索引、元数据（含 RoleMeta::start_symbol 列明 literal_input/identifier）、M/B 边界（批 2 905/1196、批 3 1042/1333）、CLI 完备性测试	19 个新增命令登记一致，M/B 实测且 B <= 65536，CLI 参数/行模式完备	批 2;批 3
-C02	D1	col-specialized 不登记	直接调用、session-set、CLI 0 参、程序 run col-specialized	未登记入 OPERATIONS（推迟 0.6 M1，COL-R15）；依次报步骤 2 Unsupported、步骤 3 operation 下标处 Unsupported、CLI 退出 2、程序读入 Unsupported	批 2
+C02	D1	col-specialized 不登记	直接调用、session-set、CLI 0 参、程序 run col-specialized	未登记入 OPERATIONS（推迟 0.6 M1，COL-R15）；依次报步骤 2 Unsupported、步骤 3 operation 下标处 Unsupported、CLI 退出 2、程序读入 Unsupported；差异登在 CD-271 补记第 (8) 项、docs/components/value/contract.md 的 COL-R15 与 PORTING.md；O1 无向量行用到它，differences.tsv 无行可挂	批 2
 C03	D1	col-len 正例	col-len "aé😀"; col-len list(1,2); col-len record(a:1); col-len map(1:2)	依次得 3、2、1、1	批 2
 C04	D1	col-len 负例	col-len 42; col-len true	Fault(Unsupported)	批 2
 C05	D1	col-elem 正例	col-elem list(5, 7, "a") position=1; col-elem "aé😀" position=1	依次得 7、"é"	批 2
@@ -11,7 +11,7 @@ C09	D1	col-concat 正例	col-concat "a;b" right="é"; col-concat list(1) right=l
 C10	D1	col-concat 负例	col-concat list(1) right=tuple(1); col-concat 1 right=2	Fault(Unsupported)	批 2
 C11	D1	col-equal 正例	col-equal list(5) right=list(5); col-equal list(5) right=tuple(5); col-equal x right=y; 核对 CD-271 原子相等规则（异种原子得 False、双 Truth::Unknown 得 Unknown）	Answer::Truth(True); False; Unknown; 与 value/contract.md 及 CD-271 一致	批 2
 C12	D1	col-equal 负例	col-equal 缺 right; col-equal 输入语法错 "["	Fault(Syntax)	批 2
-C13	D1	col-field 正例	col-field record(z: 7, a: list(1, 2)) field=a; field=then; field=pi	list(1, 2); 关键字/保留名作为标识符词成功	批 2
+C13	D1	col-field 正例	col-field record(z: 7, a: list(1, 2)) field=a; col-field record(then: 1, pi: 2) field=then; 同一记录 field=pi	list(1, 2); 1; 2	批 2
 C14	D1	col-field 负例	col-field record(a: 1) field=missing (Unsupported); col-field list(1) field=a (Unsupported); col-field record(a: 1) field="a" (Syntax)	Unsupported; Unsupported; Syntax	批 2
 C15	D1	col-lookup 正例	col-lookup map("é": 3, 2: "two", true: 9) 分别查 "é"、2、true	3、"two"、9	批 2
 C16	D1	col-lookup 负例	col-lookup map("x": 1) key="absent"; col-lookup map(1: 2) key=1/2; col-lookup list(1) key=0	Fault(Unsupported)	批 2
@@ -29,11 +29,11 @@ C27	D1	iter-list 正例	iter-list list(1, "x", true)	Answer::Iterator，物化�
 C28	D1	iter-list 负例	iter-list tuple(1); iter-list "abc"	Fault(Unsupported)	批 3
 C29	D1	iter-zip 正例	会话内绑定 it1=iter-list [1,2], it2=iter-list [7,8,9]，iter-zip it1 right=it2	Answer::Iterator，物化得 list(tuple(1, 7), tuple(2, 8))	批 3
 C30	D1	iter-zip 负例	iter-zip list(1) right=list(2)（无状态与会话内非迭代器）	Fault(Unsupported)	批 3
-C31	D1	iter-product 正例	iter-product 0 源; source=[0,1] source=[2,3]; 含空源; 行模式与库入口 execute 仅给位置 input="[1, 2]"（无 source）	物化依次得 list(tuple())、4 个二元组、list()、list(tuple())（行模式与库入口忽略 input，方案 B 行为差异记 CD-271）	批 3
-C32	D1	iter-product 负例	iter-product source=tuple(1) (Unsupported); 单发 CLI 参数模式 kalyx iter-product "[1, 2]"（非空位置参数）	Fault(Unsupported); 单发 CLI 参数模式报用法错误退出码 2（提示使用 --operand source=TEXT，退出码表不变）	批 3
-C33	D1	iter-permutations 正例	iter-permutations list(1,2,3) count=2; count=0; count=2^100	物化分别得 6 个二元组、list(tuple())、list()	批 3
+C31	D1	iter-product 正例	iter-product 0 源; source=[0,1] source=[2,3]; 含空源; 行模式与库入口 execute 仅给位置 input="[1, 2]"（无 source）	物化依次得 list(tuple())、4 个二元组、list()、list(tuple())（行模式与库入口 execute 照旧忽略 input；单发 CLI 参数模式拒非空位置参数，行为差异记 CD-271）	批 3
+C32	D1	iter-product 负例	iter-product source=tuple(1) (Unsupported); 单发 CLI 参数模式 kalyx iter-product "[1, 2]"（非空位置参数）	Fault(Unsupported); 单发 CLI 参数模式报用法错误退出码 2（提示使用 --operand source=TEXT，退出码表不变；批 3 同步改 docs/components/cli/contract.md:117–118）	批 3
+C33	D1	iter-permutations 正例	iter-permutations list(1,2,3) count=2; count=0; count=2^64; count=2^100（覆盖 f03-t03-tests.tsv:14 移交的超大自然数个数）	物化分别得 6 个二元组、list(tuple())、list()、list()	批 3
 C34	D1	iter-permutations 负例	iter-permutations list(1) count=-1; count=1/2; tuple(1) count=1	Fault(Unsupported)	批 3
-C35	D1	iter-combinations 正例	iter-combinations list(1,2,3) count=2; count=0; count=2^100	物化分别得 3 个二元组、list(tuple())、list()	批 3
+C35	D1	iter-combinations 正例	iter-combinations list(1,2,3) count=2; count=0; count=2^64; count=2^100（覆盖 f03-t03-tests.tsv:14 移交的超大自然数个数）	物化分别得 3 个二元组、list(tuple())、list()、list()	批 3
 C36	D1	iter-combinations 负例	iter-combinations list(1) count=-1; count="1"; tuple(1) count=1	Fault(Unsupported)	批 3
 C37	D1	iter-collect 正例	会话内绑定 it=iter-range 0..5 step 2，iter-collect it	Answer::List(list(0, 2, 4))	批 3
 C38	D1	iter-collect 负例	iter-collect list(1) (Unsupported); 无穷迭代器 (ResourceLimit Nodes)	Unsupported; ResourceLimit(Nodes)	批 3
@@ -42,19 +42,20 @@ C40	D1	iter-step 负例	iter-step 1; iter-step list(1)	Fault(Unsupported)	批 3
 C41	D1	iter-product 预置取消标志	取消标志已置时调用空操作数表 iter-product	首次计费点前无其他可失败检查，直接得 Cancelled（匹配 command/contract.md:2092 新行）	批 3
 C42	D2	Map 整数与布尔键	经命令入口 col-lookup/col-contains 测试负整数、大整数、true、false 键及类型区分（1 != "1" != true）	>=2 整数正例 + >=2 布尔正例 + 异类型键不撞 + Truth::Unknown 键报 Unsupported	批 2
 C43	D2	会话按名取操作数与步骤 7 裸名规则	按名调用 col-*/iter-*/literal；步骤 7 每读完一操作数立即查裸符号（col-len missing、col-elem 1 missing、col-concat missing; 1+、col-lookup m missing、iter-collect absent）vs 任意值位（col-equal x y、iter-repeat missing、literal z）	按名正例通过；步骤 7 集合/键/整数/迭代器位裸符号立即报 UnknownSymbol（col-concat missing; 1+ 与 col-elem 1; missing 与冻结树一致）；任意值位留符号项（记 CD-271）	批 2;批 3
-C44	D2	(r) 语义 6 种写法与嵌入深度	绑定 r（列表与数）后测 list(r)、list((r))、[(r)]、((r))、record(a: (r))、带空白 list( ( r ) )/[ ( r ) ] 与顶层 literal (r)；另测嵌入深绑定值不计入 max_depth	list(r) 整值拷入，其余 5 种 (r) 与 literal (r) 照 session/contract.md:597 按表达式求值；嵌入绑定值不计入 max_depth	批 2
+C44	D2	(r) 语义 6 种写法与嵌入深度	绑定 r（列表与数）后测 list(r)、list((r))、[(r)]、((r))、record(a: (r))、带空白 list( ( r ) )/[ ( r ) ] 与顶层 literal (r)；另测嵌入深绑定值不计入 max_depth	list(r) 整值拷入；list((r))、[(r)]、((r))、record(a: (r))、带空白的写法与 literal (r) 这 6 种按表达式求值：r 为数时得该数，为列表时得 Unsupported（session/contract.md:540 起的种类表不收列表）；嵌入绑定值不计入 max_depth	批 2
 C45	D2	CD-137 移交测试 1	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1584 bound_names_are_copied_whole_with_their_type	绑定值在容器元素位整值保留种类，算式内非表达式报 Unsupported；list(z) 在 kalyx 得含符号 z 的列表（单元测试无向量行，不进 differences.tsv，记 CD-270 与 PORTING.md）	批 2
 C46	D2	CD-137 移交测试 2	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1619 list_and_tuple_remain_binding_names（字面量部分）	绑定 list=3, tuple=4 后 list(list, tuple(tuple), list + 1) 得 list(3, tuple(4), 4)	批 2
 C47	D2	col-field 不捕获同名绑定	会话绑定 field=99, r=record(field: 7)，col-field r field=field	得 7（不读绑定 field=99）	批 2
-C48	D2	CD-152 文档修订与 4 字符测试	批 1 同步 7 处文档/注释（semantics.md:921-922/:951/:990-991/:1183-1184、architecture.md:1844、line.rs:455-457、tests.rs:1027-1028）；批 2 测 U+202E、U+2028、U+200B、U+0085 经 answer/committed 行写出并读回	前三原样、U+0085 写成 \u{85}，行内无其他控制字节，读回结构相等	批 1;批 2
-C49	D3	O1 切片 CLI 15 行启用	tests/slices.rs（8 命令 cli_request、compare_outcome、ENABLED_SLICE_REPLAY_COUNTS 20->21、the_pending_slices_are_counted [17,0,0]、PROGRAM_CASES 1 条）+ vectors/README.md	14 compared, 1 through the program，0 条差异；vectors/README.md:741-744 合计同步	批 4
+C48	D2	CD-152 文档修订与 4 字符测试	批 1 同步 7 处文档/注释（semantics.md:921-922/:951/:990-991/:1183-1184、architecture.md:1844、line.rs:455-457、tests.rs:1027-1028）；批 2 测 U+202E、U+2028、U+200B、U+0085 经 answer/committed 行写出并读回	前三原样、U+0085 写成 \\u{85}，行内无其他控制字节，读回结构相等	批 1;批 2
+C49	D3	O1 切片 CLI 15 行启用	tests/slices.rs（8 命令 cli_request、compare_outcome、ENABLED_SLICE_REPLAY_COUNTS 20->21、the_pending_slices_are_counted [17,0,0]、PROGRAM_CASES 1 条）+ vectors/README.md	14 compared, 1 through the program，0 条差异；vectors/README.md:731 与 :737–744 的状态、启用合计与待启用合计同步	批 4
 C50	D3	O1 切片集成 56 行与清单完整性	tests/collections_slice.rs 含 56 同名测试（含非 ignore repeated_definitions）+ 清单完整性测试（56 + 7 F06/T01 + 10 arrays + 7 data = 80）+ PORTING.md + koine differences.tsv	56 条重放通过，80 行清单 0 遗漏，差异按类别/CD-135/CD-184/CD-270 登记	批 4
-C51	D4	5 种集合显示↔解析往返有限清单	text（空串/ASCII/aé😀/\"\\/\u{85}/U+202E/U+2028/U+200B）；list（空/整数/有理数/符号 x/true/false/text/嵌套容器）；tuple（空/单/混合）；record（空/乱序标识符含 then/pi/嵌套）；map（空/转义串键/负与大整数键/true/false 键/嵌套）	5 种全部有限样例经 display 再 parse_literal 均 stored_eq == true；docs/semantics.md:1321-1325 5 格替换 planned	批 2
+C51	D4	5 种集合显示↔解析往返有限清单	text（空串/ASCII/aé😀/\\"\\\\/\\u{85}/U+202E/U+2028/U+200B）；list（空/整数/有理数/符号 x/true/false/text/嵌套容器）；tuple（空/单/混合）；record（空/乱序标识符含 then/pi/嵌套）；map（空/转义串键/负与大整数键/true/false 键/嵌套）；另加 200 组固定种子随机集合值显示→解析往返（覆盖 f03-t04-reference.tsv:17 移交的 200 组；批 4 切片重放另跑 120 组）	5 种全部有限样例与 200 组固定种子随机集合值经 display 再 parse_literal 均 stored_eq == true；docs/semantics.md:1321-1325 5 格替换 planned	批 2
 C52	D4	CD-123 不往返有限边界清单	符号 true/false、含符号真值式子 1+true、Truth::Unknown、带条件/不透明原子（function-value/query/series/rational-function/partial-fractions/polynomial/iterator）	显示重读分别得 Truth/报错 Unsupported/Symbol("unknown")/丢条件或语法错；X7 编码字节不同且解码保原值	批 2
-C53	D4	显示字节确定性与输出字节计费	两次运行及打乱构造次序的 record/map；批 2 新增 5 个集合/真值 Answer 变体（Truth/Text/Tuple/Record/Map）经 serialize 测 max_output_bytes 精确与差 1（Iterator 由 D5 批 3 RB24/C54 覆齐）	字节完全相同；max_output_bytes 精确通过、差 1 得 ResourceLimit(OutputBytes) 且 0 字节写出（无部分输出）	批 2
+C53	D4	显示字节确定性与输出字节计费	两次运行及打乱构造次序的 record/map；批 2 新增 5 个集合/真值 Answer 变体（Truth/Text/Tuple/Record/Map）与批 3 新增 Answer::Iterator 经 serialize 测 max_output_bytes 精确与差 1	字节完全相同；max_output_bytes 精确通过、差 1 得 ResourceLimit(OutputBytes) 且 0 字节写出（无部分输出）；Iterator 在批 3 同样核	批 2;批 3
 C54	D5	RB 全集、随机请求与取消	见 f05-t04-rb.tsv RB01–RB26	精确/差 1 限额与结构化 LimitId、逐计费点取消、iter-product 预置取消、literal/col-len 坏字符串首计费前失败、回滚、2 MiB 栈、假时钟、2,048 随机请求 0 panic、serialize 无部分输出	批 2;批 3
 C55	D5	allocation 0 B 泄漏	checks/allocation 加入集合与迭代器命令用例	100 次重复运行 0 B 泄漏	批 3
-C56	D6	X5 与值模型调用关系（CR）	经命令入口核对 X5 受检构造与增量计费、值模型登记表（类型层见证 + 限额/计数实测）；核对 docs/architecture.md:195 与 :196	同费用、同种、同登记表；docs/architecture.md:195 X5 行含集合命令且 :196 X5-VM 格不变	批 2;批 3
+C56	D6	X5 与值模型调用关系（CR）	X5 受检构造：CR 办法 (a)，公开命令入口返回的集合/迭代值只能经 X5 受检构造得到（增量计费由 D5 RB 精确/差 1 限额与逐点取消另核，不算 CR 办法）；值模型登记表：CR 办法 (a)，src/value/kind.rs 中 KindDescriptor::builtin 私有且 KindDescriptor::extension 拒绝 0x00..=0x5F 与内置名，故 Value::descriptor() 只能来自 VALUE_KINDS，核对 descriptor/kind_id/kind_tag 与 find_kind 一致（同 kalyx/0.3/F05/T00 的 session_values_are_values_of_the_value_model）；另核 docs/architecture.md:195 与 :196	同费用、同种、同登记表；docs/architecture.md:195 X5 行含集合命令且 :196 X5-VM 格不变	批 2;批 3
 C57	D2	移交单元测试（f03-t02-tests.tsv:8）	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1862 errors_name_the_operation_and_keep_their_order（UnknownSymbol 部分：:1910-1918 col-elem 1; x 与 col-len x，:1972-1979 col-len x + 1）	:1910-1918 经步骤 7 保持 UnknownSymbol；:1972-1979 复合项非裸符号变为 Unsupported（单元测试写进 PORTING.md）	批 2
-C58	D1	移交单元测试（f03-t01-tests.tsv:82 / f03-t03-tests.tsv:19）	casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:730 product_revalidates_all_inputs_before_kind_checks_and_skips_empty_copies	iter-product 须先读完全部源再查种类，source=1 与 source=list( 报 Syntax；40 空源 max_symbolic_bytes 100 映射 9 字段归 c5	批 3
+C58	D1	移交单元测试（f03-t01-tests.tsv:82 / f03-t03-tests.tsv:19）	casxi-cas@f2d2fba:src/environment/collection/iteration/tests.rs:730 product_revalidates_all_inputs_before_kind_checks_and_skips_empty_copies	iter-product 须先读完全部源再查种类，source=1 与 source=list( 报 Syntax；40 空源 max_symbolic_bytes 100 映射至 kalyx 9 字段（单元测试无向量行，写进 PORTING.md，不进 differences.tsv）	批 3
 C59	D1	首计费前失败与取消对照（坏字符串与 eval 记号）	取消标志已置与假时钟已过期下，无必需角色读字面量操作（literal、col-len）输入 "a 与 ["a；取消标志已置下 eval 输入 =1 与 @	literal/col-len："a 得 Syntax 且 work_used()==0，["a 得 Cancelled/DeadlineExceeded；eval：=1 得 Cancelled、@ 得 Syntax（匹配 command/contract.md:2082–2092 与批 2 CMD-R11 Evidence）	批 2
+C60	D2	移交单元测试（f03-t02-tests.tsv:8，位置部分）	casxi-cas@f2d2fba:src/environment/collection/tests.rs:1862 的位置断言；会话绑定 L=list(5, 7, "a")：col-elem 1 position=1/2；col-elem L 的 position 依次取 1/2、2^64、2^200、L、"1"；col-slice L start=-1 end=1；col-slice L start=0 end=1/3	各条都得 Fault(Unsupported)；第一条先报集合的种类，再看位置；2^64 与 2^200 不截断成小下标	批 2
