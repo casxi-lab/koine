@@ -1,7 +1,7 @@
 # What the isolation test and install.sh share (koine/0.4/A02/T00; deploy/README.md, The verifier): steps that say what
 # they do, a user's own rights, and the verifier's files and job. Sourced, by root and by macOS's own bash (3.2).
 #
-# A script that uses it has no question for a person and no call of `sudo`: whoever starts it has made it root. It tells
+# A script that uses it has no question for a person, not for a password either: whoever starts it has made it root. It tells
 # how it went by its exit status and, for the owner, by its last line, which is in Chinese as the site is.
 
 set -u
@@ -81,6 +81,17 @@ not_roots() {
     [ "$p" != / ] || return
     p=$(dirname "$p")
   done
+}
+
+# Why the Node in $NODE will not do for <user>; nothing when it will. What Node loads is as much the program as Node is: a build
+# that takes libraries from elsewhere than the system will not do. `sudo` and not `as`: that would have root run this Node before
+# anybody has looked at it.
+LOADS='process.report.excludeNetwork = true;
+const other = process.report.getReport().sharedObjects.filter(p => p !== process.execPath && !/^\/(usr\/lib|System)\//.test(p));
+if (parseInt(process.versions.node) < 24 || other.length > 0) { console.log(process.version, "loads", other.length, "libraries that are not the system'"'"'s:", other.slice(0, 3).join(", ")); process.exitCode = 1; }'
+unfit_for() {
+  local said
+  said=$(sudo -n -u "$1" "$NODE" -e "$LOADS" 2>&1) || printf '%s will not do: %s' "$NODE" "$said"
 }
 
 # as <user> <command...>: run it as that user, by the Node in $NODE. Not with `sudo -u`, which gives the process a fixed

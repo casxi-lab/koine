@@ -1,0 +1,264 @@
+// The launcher with real processes: tmux, the channel server's own bundle, and a program that stands for Claude Code
+// (fake-claude.mjs). LAUNCHER_TERMINAL_REQUIRED=1 (CI) makes a missing tmux or native module fail instead of skip. The numbers are
+// those of progress/data/koine-0.4/a02-t01-cases.tsv.
+
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { machineMs } from '../../ledger/agent/clock.ts';
+import { procOf } from '../../ledger/agent/proc.ts';
+import { loadNative, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { writeFixed } from '../files.ts';
+import { Mac } from '../host.ts';
+import { Launcher } from '../launcher.ts';
+import { Link } from '../link.ts';
+import { removeDirs, Rig, SCREENS, tempDir } from './world.ts';
+
+const TMUX = ['/opt/homebrew/bin/tmux', '/usr/local/bin/tmux', '/usr/bin/tmux'].find(f => existsSync(f)) ?? 'tmux';
+const there = existsSync(TMUX) && existsSync(PEERCRED_PATH), required = process.env.LAUNCHER_TERMINAL_REQUIRED === '1';
+const RETURN = '\r', ESCAPE = '\x1b';
+
+let channel: string;
+beforeAll(() => {
+  if (!there) return;
+  const out = path.join(tempDir(), 'channel.mjs');
+  execFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url)), '--launcher-channel', out]);
+  channel = readFileSync(out, 'utf8');
+});
+
+const labels: string[] = [], launchers: Launcher[] = [];
+afterEach(() => {
+  launchers.splice(0).forEach(l => l.close());
+  for (const label of labels.splice(0)) {
+    try {
+      execFileSync(TMUX, ['-L', label, 'kill-server'], { stdio: 'ignore', env: {} }); // where the launcher's own calls look for it
+    } catch {
+      // nothing runs there any more
+    }
+    rmSync(`/tmp/tmux-${process.getuid!()}/${label}`, { force: true });
+  }
+  removeDirs();
+});
+
+/** What the world of the other tests is, with real things in it. */
+class Terminal extends Rig {
+  /** How much later than it is the launcher's clock says it is. */
+  ahead = 0;
+  readonly native = loadNative(PEERCRED_PATH);
+  readonly host: Mac;
+  readonly files: { lib: string; node: string; label: string; channel: string; launchctl: string };
+
+  constructor(fake: object, launcherPid = process.pid) {
+    const label = `atlas-launcher-test-${process.pid}-${machineMs()}`;
+    labels.push(label);
+    super({ label, tmux: TMUX, claude: path.join(tempDir(), 'claude') });
+    const launchctl = path.join(this.lib, 'launchctl');
+    writeFileSync(launchctl, `#!/bin/sh\necho "$*" > '${this.lib}/asked'\nprintf 'gui/x = {\\n\\tpid = ${launcherPid}\\n}\\n'\n`);
+    writeFileSync(this.config.claude, `#!/bin/sh\nexec '${process.execPath}' '${fileURLToPath(new URL('fake-claude.mjs', import.meta.url))}' "$@"\n`);
+    for (const f of [launchctl, this.config.claude]) chmodSync(f, 0o755);
+    copyFileSync(PEERCRED_PATH, path.join(this.lib, 'peercred.node'));
+    this.files = { lib: this.lib, node: process.execPath, label, channel, launchctl };
+    writeFixed(this.files);
+    this.fake(fake);
+    this.host = new Mac(this.config, procOf(this.native));
+    this.again();
+  }
+
+  fake(o: object): void {
+    writeFileSync(path.join(this.config.accounts['1'], 'fake.json'), JSON.stringify({ prompt: SCREENS.prompt(), ...o }));
+  }
+  /** Start the launcher (again). */
+  again(): void {
+    this.launcher.close();
+    this.world.now = Date.now();
+    this.launcher = new Launcher({
+      config: this.config, installed: this.files, host: this.host, clock: () => machineMs() + this.ahead, log: l => void this.log.push(l),
+      connect: (socket, claude) => new Link({ socket, claude, readPeer: this.native.peercred, parent: this.host.parent }),
+    });
+    launchers.splice(0, launchers.length, this.launcher);
+  }
+  /** Sign it now and hand it over. */
+  now = async (kind: string, over: Parameters<Rig['sign']>[2] = {}) => {
+    const c = await this.sign(kind, 0, { at: new Date().toISOString().replace(/\.\d+/, ''), ...over });
+    return { ...c, answer: await this.give(c, machineMs() + this.ahead + 5000) };
+  };
+  /** Go on until the launcher says this of the command. */
+  async until(c: { digest: string }, state: string): Promise<void> {
+    for (let i = 0; i < 200; i++) {
+      this.launcher.tick();
+      if ((await this.of(c)).state === state) return;
+      await sleep(100);
+    }
+    throw new Error(`${JSON.stringify(await this.of(c))} and never ${state}: ${JSON.stringify((await this.sync()).sessions)}`);
+  }
+
+  get home(): string {
+    return this.config.accounts['1'];
+  }
+  get pid(): number {
+    return this.launcher.roster.sessions[0].run!.pid!;
+  }
+  record(): Record<string, any>[] {
+    const dir = path.join(this.home, 'projects'), file = readdirSync(dir, { recursive: true, encoding: 'utf8' }).find(f => f.endsWith('.jsonl'))!;
+    return readFileSync(path.join(dir, file), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  }
+  keys = (): string[] => (existsSync(path.join(this.home, 'keys')) ? readFileSync(path.join(this.home, 'keys'), 'utf8').trim().split('\n').map(l => JSON.parse(l)) : []);
+  isThere = (pid: number): boolean => this.host.start(pid) !== undefined;
+}
+
+describe.skipIf(!there && !required)('with tmux and processes', () => {
+  it('cases 1, 5 and 43: opens a session, answers its dialogs, and gives it the brief as it is and nowhere else', async () => {
+    const t = new Terminal({ dialogs: [{ screen: SCREENS.channels, takes: RETURN }, { screen: SCREENS.autocompact, takes: ESCAPE }], says: '做了', busy: 500 });
+    const touched = path.join(tempDir(), 'touched');
+    const brief = `所签的任务：开工\n$(touch ${touched}) \`touch ${touched}\` "a" 'b' \\ ; touch ${touched} | cat && touch ${touched}\n第三行\t%s #{pane_pid}\n${'长'.repeat(8000)}\n`;
+    const c = await t.now('dispatch', { brief });
+    await t.until(c, 'delivered');
+    const running = execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', String(t.pid)], { encoding: 'utf8' });
+    await t.until(c, 'done');
+    expect(t.record().find(l => l.type === 'user')!.message.content).toBe(`<channel source="atlas" kind="owner-command" number="${c.number}" seq="1">\n${brief}\n</channel>`);
+    expect(existsSync(touched)).toBe(false);
+    expect([running, readFileSync(path.join(t.home, 'argv.json'), 'utf8'), ...t.log].filter(x => x.includes('touch') || x.includes('开工'))).toEqual([]);
+    expect(running).toContain('--permission-mode auto');
+    expect(t.keys()).toEqual([RETURN, ESCAPE]);
+    expect(await t.session()).toMatchObject({ status: 'idle', oldChannel: false, otherVersion: false, actual: { model: 'sample-5-5', effort: 'medium', ultracode: false } });
+    expect(readFileSync(path.join(t.lib, 'asked'), 'utf8')).toBe(`print gui/${process.getuid!()}/${t.config.label}\n`);
+  });
+
+  it('cases 2 to 4: stops it, with its channel server, resumes it for what is signed after, and restarts it', async () => {
+    const t = new Terminal({ says: '做了' });
+    await t.until(await t.now('dispatch'), 'done');
+    const { pid } = t, session = (await t.session()).session, server = Number(execFileSync('/usr/bin/pgrep', ['-P', String(pid)], { encoding: 'utf8' }));
+    await t.until(await t.now('stop', { target: { session } }), 'done');
+    await sleep(500);
+    expect([t.isThere(pid), t.isThere(server), t.host.pane(session)]).toEqual([false, false, undefined]);
+    // The next second: what is signed in the stop's is not done. A timer may fire a moment early.
+    for (const second = Math.floor(Date.now() / 1000); Math.floor(Date.now() / 1000) === second; ) await sleep(20);
+    const a = await t.now('advance');
+    await t.until(a, 'done');
+    const c = await t.now('restart', { target: { session } }), before = t.pid;
+    await t.until(c, 'done');
+    expect(t.pid).not.toBe(before);
+    expect((await t.session()).session).toBe(session);
+    expect(t.record().filter(l => l.type === 'user').map(l => /kind="([a-z-]+)" number="([^"]+)"/.exec(l.message.content)!.slice(1))).toEqual([
+      ['owner-command', expect.any(String)], ['owner-command', a.number], ['dispatcher', c.number],
+    ]);
+  });
+
+  it('design row 30: a session goes on while the launcher does not, and is known again', async () => {
+    const t = new Terminal({ says: '做了', busy: 1500 }), c = await t.now('dispatch');
+    await t.until(c, 'delivered');
+    const { pid } = t;
+    t.again();
+    expect(await t.of(c)).toEqual({ state: 'sending' });
+    await t.until(c, 'done');
+    expect([t.pid, t.record().filter(l => l.type === 'user').length]).toEqual([pid, 1]);
+  });
+
+  it('case 7: gives no key to a dialog that is not on the list, and stops the process in the end', async () => {
+    const t = new Terminal({ dialogs: [{ screen: SCREENS.resume, takes: RETURN }] }), c = await t.now('dispatch');
+    for (let i = 0; i < 100 && !(await t.session()).dialog; i++) {
+      await sleep(100);
+      t.launcher.tick();
+    }
+    const { pid } = t;
+    t.ahead = 121_000;
+    await t.until(c, 'not-done');
+    expect(await t.of(c)).toEqual({ state: 'not-done', reason: 'not-opened', detail: 'dialog' });
+    expect([t.keys(), t.isThere(pid)]).toEqual([[], false]);
+  });
+
+  it('case 13: ends the terminal of one that does not mind SIGTERM', async () => {
+    const t = new Terminal({ says: '做了', ignores: ['SIGTERM'] });
+    await t.until(await t.now('dispatch'), 'done');
+    const { pid } = t, c = await t.now('stop', { target: { session: (await t.session()).session } });
+    await sleep(300);
+    t.launcher.tick();
+    expect(t.isThere(pid)).toBe(true);
+    t.ahead = 15_000;
+    await t.until(c, 'done');
+    expect(t.isThere(pid)).toBe(false);
+  });
+
+  it('gives its sessions the umask that they have elsewhere, and keeps its own', async () => {
+    const t = new Terminal({ says: '做了' }), before = process.umask(0o077);
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      expect([readFileSync(path.join(t.home, 'umask'), 'utf8'), process.umask()]).toEqual(['22', 0o077]);
+    } finally {
+      process.umask(before);
+    }
+  });
+
+  it('design row 35: a session can say nothing of a command that it was not given', async () => {
+    const t = new Terminal({ says: '做了', number: 'cmd-20270115T083012Z-ffffffff' });
+    await t.until(await t.now('dispatch'), 'no-report');
+    expect(t.record().find(l => l.type === 'tool')).toMatchObject({ result: { isError: true } });
+  });
+
+  it('case 52: the channel server hears nobody but the process that launchd says is the launcher\'s', async () => {
+    const t = new Terminal({ says: '做了' });
+    await t.until(await t.now('dispatch'), 'done');
+    const socket = path.join(t.config.state, `${(await t.session()).session}.sock`), message = '{"op":"hello"}\\n{"op":"send","kind":"owner-command","number":"x","seq":1,"text":"x"}\\n';
+    const other = spawn(process.execPath, ['-e', `const c = require('net').createConnection(process.argv[1]); c.on('data', d => console.log('' + d)); c.on('error', () => {}); c.on('close', () => console.log('closed')); c.write('${message}')`, socket], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let said = '';
+    other.stdout.on('data', d => (said += d));
+    await once(other, 'close');
+    expect(said).toBe('closed\n');
+    await sleep(300);
+    expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
+    // And from the launcher it takes messages alone, and none that has more in it.
+    const c = net.createConnection(socket);
+    c.write('{"op":"send","kind":"owner-answer","number":"x","seq":1,"text":"x"}\n');
+    await once(c, 'close');
+    expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
+  });
+
+  it('case 52: a session is not ready when its channel server takes another process for the launcher\'s', async () => {
+    const t = new Terminal({ says: '做了' }, 1), c = await t.now('dispatch');
+    for (let i = 0; i < 20; i++) {
+      await sleep(100);
+      t.launcher.tick();
+    }
+    t.ahead = 121_000;
+    await t.until(c, 'not-done');
+    expect(await t.of(c)).toMatchObject({ reason: 'not-opened', detail: 'channel' });
+    expect(t.record().filter(l => l.type === 'user')).toEqual([]);
+  });
+
+  it('design row 33: the launcher says nothing to a server that is no child of the session\'s Claude Code', async () => {
+    const socket = path.join(tempDir(), 'x'), native = loadNative(PEERCRED_PATH), heard: string[] = [];
+    const server = net.createServer(c => c.on('data', d => heard.push(String(d))));
+    await new Promise<void>(resolve => server.listen(socket, resolve));
+    const link = new Link({ socket, claude: process.pid, readPeer: native.peercred, parent: new Mac({ tmux: TMUX, label: 'x' }, procOf(native)).parent });
+    for (let i = 0; i < 50 && !link.closed; i++) await sleep(20);
+    expect([link.closed, link.state, heard]).toEqual([true, undefined, []]);
+    server.close();
+  });
+
+  it('design row 33: and hears nothing from one that says what it does not know', async () => {
+    const native = loadNative(PEERCRED_PATH), known = { version: 'x', listed: true, results: { a: '做了' } };
+    for (const [says, state] of [[known, known], [{ ...known, results: { a: '做好了' } }, undefined], [{ ...known, results: undefined }, undefined], [null, undefined]] as const) {
+      const socket = path.join(tempDir(), 'x'), server = net.createServer(c => c.on('error', () => undefined).write(`${JSON.stringify(says)}\n`));
+      await new Promise<void>(resolve => server.listen(socket, resolve));
+      const link = new Link({ socket, claude: 1, readPeer: native.peercred, parent: () => 1 });
+      for (let i = 0; i < 50 && !link.closed && !link.state; i++) await sleep(20);
+      expect([link.closed, link.state]).toEqual([state === undefined, state]);
+      link.close();
+      server.close();
+    }
+  });
+});
+
+describe.skipIf(process.platform !== 'darwin' || !existsSync(PEERCRED_PATH))('the native module on a Mac', () => {
+  const { footprint } = loadNative(PEERCRED_PATH) as unknown as { footprint(pid: number): number };
+  it('design row 2: gives the memory that counts against a process of one\'s own', () => {
+    expect(footprint(process.pid)).toBeGreaterThan(10 << 20);
+    expect(footprint(process.pid)).toBeLessThan(4 * 2 ** 30);
+    for (const [pid, code] of [[1, 'EPERM'], [0x7ffffffe, 'ESRCH'], [0, 'EINVAL'], ['1', 'EINVAL']] as const) expect(() => footprint(pid as number)).toThrow(expect.objectContaining({ code }));
+  });
+});

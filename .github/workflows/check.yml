@@ -9,7 +9,7 @@
 #   - extractor：对本次改动的 git diff --check、atlas/ 按锁文件安装、类型检查与抽取器（入口 atlas/ci/main.ts），
 #     每次都跑；
 #   - vitest：单元测试分 4 片，每片一个作业（matrix，一片失败时其余照常跑完），scope 为 full 时跑；第 3 片另跑验签器
-#     （atlas/verifier）的类型检查与测试；
+#     （atlas/verifier）的类型检查与测试，第 4 片另跑启动器（atlas/launcher）的；
 #   - deploy：atlas/deploy 的服务器与推送程序测试，scope 为 full 时跑；
 #   - vitest-checkout：scope 为 records 时只跑读检出中 progress/、plans/ 的测试文件（清单 atlas/ci/checkout-tests.tsv），
 #     不分片，不装 Python、原生模块与 PostgreSQL；
@@ -362,6 +362,22 @@ jobs:
           timed verifier-npm-ci npm ci --ignore-scripts --no-audit --no-fund
           timed verifier-typecheck npm run typecheck
           timed verifier-tests npm test -- --reporter=verbose
+
+      # 受控会话的启动器（atlas/launcher，koine/0.4/A02/T01）同样有自己的锁定文件。它的测试另要 tmux 与上面编译的原生模块；
+      # LAUNCHER_TERMINAL_REQUIRED：这两样缺了算不通过，不得跳过。LAUNCHER_PEER_SUDO：以 sudo -n 用 nobody 作验签器的用户，核对启动器只答它。
+      # 不起真的 Claude Code。只在一片上跑，与验签器的不同片。
+      - name: 启动器的依赖、类型检查与测试
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' && matrix.shard == 4 }}
+        working-directory: atlas/launcher
+        env:
+          LAUNCHER_TERMINAL_REQUIRED: "1"
+          LAUNCHER_PEER_SUDO: "1"
+        run: |
+          . "$RUNNER_TEMP/timed.sh"
+          timed launcher-tmux sudo sh -c 'apt-get -q update && apt-get -q install -y --no-install-recommends tmux'
+          timed launcher-npm-ci npm ci --ignore-scripts --no-audit --no-fund
+          timed launcher-typecheck npm run typecheck
+          timed launcher-tests npm test -- --reporter=verbose
 
       # LEDGER_NATIVE_REQUIRED：原生模块的用例不得因模块缺失而跳过；LEDGER_PEER_SUDO：以 sudo -n 用 nobody 运行
       # 客户端，核对台账代理的 socket 因 uid 拒绝它；--reporter=verbose：每个用例结束时各出一行，运行挂住时日志里

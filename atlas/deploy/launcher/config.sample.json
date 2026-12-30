@@ -1,0 +1,12 @@
+{
+  "state": "/Users/sample/.casxi-launcher",
+  "socket": "/Users/sample/.casxi-launcher-socket/launcher.sock",
+  "verifier": 487,
+  "claude": "/Users/sample/.local/bin/claude",
+  "tmux": "/opt/sample/bin/tmux",
+  "accounts": { "1": "/Users/sample/.claude", "2": "/Users/sample/.claude-two" },
+  "workspaces": { "shared": "/Volumes/Sample" },
+  "models": ["sample-5-5", "sample-6"],
+  "efforts": ["medium", "high", "xhigh"],
+  "defaults": { "model": "sample-6", "effort": "xhigh", "ultracode": true }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "atlas-launcher",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Opens, stops and speaks to the Claude Code sessions of the owner's signed commands (koine/0.4/A02/T01); the tools of its scripts are atlas's own",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}
