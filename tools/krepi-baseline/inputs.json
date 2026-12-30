@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "koine_baseline_commit": "21028ff3923ea378b7a6ec293a6696d0da584213",
+  "koine_target_scope_files": {
+    "plans/krepi-target-v0.7.md": {
+      "version": "0.7",
+      "size": 36467,
+      "sha256": "7d4160f0865e663a1130401cccf9d5e9d66fb406d0b58243fbe60ffd603e65b5"
+    },
+    "plans/krepi-target-v0.8.md": {
+      "version": "0.8",
+      "size": 46893,
+      "sha256": "1d305475ff875e3b91b36d614b61ab688cf67a337be387d2a95d763bce7b7f76"
+    },
+    "plans/krepi-target-v0.9.md": {
+      "version": "0.9",
+      "size": 42646,
+      "sha256": "c74d7a058033b0b15c60e5a020e3f4b0d7b99ac16a7d0eb4149bfdbe4ae12cda"
+    }
+  },
+  "upstream_inputs": [
+    {
+      "id": "posix_functions_html",
+      "relpath": "posix-issue8/functions.html",
+      "source": "POSIX.1-2024 (Issue 8)",
+      "version": "IEEE Std 1003.1-2024",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/idx/functions.html",
+      "size": 105686,
+      "sha256": "71601d6bfd38bba9838a5644daf4928892fb627fa481e26762734ac6a2c1963c",
+      "license": "All Rights Reserved (IEEE and The Open Group)"
+    },
+    {
+      "id": "posix_unistd_html",
+      "relpath": "posix-issue8/unistd.h.html",
+      "source": "POSIX.1-2024 (Issue 8)",
+      "version": "IEEE Std 1003.1-2024",
+      "url": "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/unistd.h.html",
+      "size": 81672,
+      "sha256": "3bd50565c8bb631a2fa2cfca819f861aeefd1b3e1f82d503543b156025a0f369",
+      "license": "All Rights Reserved (IEEE and The Open Group)"
+    },
+    {
+      "id": "glibc_tarball",
+      "relpath": "glibc-2.42/glibc-2.42.tar.xz",
+      "source": "GNU C Library",
+      "version": "glibc-2.42 (commit d2097651cc57834dbfcaa102ddfacae0d86cfb66)",
+      "url": "https://ftp.gnu.org/gnu/glibc/glibc-2.42.tar.xz",
+      "size": 19930508,
+      "sha256": "d1775e32e4628e64ef930f435b67bb63af7599acb6be2b335b9f19f16509f17f",
+      "license": "LGPL-2.1-or-later; GPL-2.0-or-later (tools/tests); BSD notices in LICENSES"
+    },
+    {
+      "id": "linux_syscall_64_tbl",
+      "relpath": "linux-v6.18.55/syscall_64.tbl",
+      "source": "Linux Kernel UAPI",
+      "version": "v6.18.55 (commit 725bd2f3c81d54edccb66fead01d4c0c222e2231)",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/arm64/tools/syscall_64.tbl?id=725bd2f3c81d54edccb66fead01d4c0c222e2231",
+      "size": 28,
+      "sha256": "e0a5d9a188af7952060d69e4e248675df79a583610ae535e68787bb5481a30db",
+      "license": "GPL-2.0-only WITH Linux-syscall-note"
+    },
+    {
+      "id": "linux_scripts_syscall_tbl",
+      "relpath": "linux-v6.18.55/scripts_syscall.tbl",
+      "source": "Linux Kernel UAPI",
+      "version": "v6.18.55 (commit 725bd2f3c81d54edccb66fead01d4c0c222e2231)",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/scripts/syscall.tbl?id=725bd2f3c81d54edccb66fead01d4c0c222e2231",
+      "size": 17534,
+      "sha256": "2839dcf1306798792f4678264d41d3bb2c618eb33504c3b7274704d0a57ab20c",
+      "license": "GPL-2.0-only WITH Linux-syscall-note"
+    },
+    {
+      "id": "linux_makefile_syscalls",
+      "relpath": "linux-v6.18.55/Makefile.syscalls",
+      "source": "Linux Kernel UAPI",
+      "version": "v6.18.55 (commit 725bd2f3c81d54edccb66fead01d4c0c222e2231)",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/arch/arm64/kernel/Makefile.syscalls?id=725bd2f3c81d54edccb66fead01d4c0c222e2231",
+      "size": 148,
+      "sha256": "27e95d7bd10c3ab67c8a3f16c7dfe5da30c586c2fda3993c42025109a22098c5",
+      "license": "GPL-2.0-only"
+    },
+    {
+      "id": "linux_asm_generic_unistd",
+      "relpath": "linux-v6.18.55/unistd.h",
+      "source": "Linux Kernel UAPI",
+      "version": "v6.18.55 (commit 725bd2f3c81d54edccb66fead01d4c0c222e2231)",
+      "url": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/include/uapi/asm-generic/unistd.h?id=725bd2f3c81d54edccb66fead01d4c0c222e2231",
+      "size": 31792,
+      "sha256": "3e926f0eb23613d1293a8cae1db5a58dcdd575304e9ac75e5b492a8bf205c13f",
+      "license": "GPL-2.0-only WITH Linux-syscall-note"
+    },
+    {
+      "id": "ltp_tarball",
+      "relpath": "ltp-20260930/ltp-full-20260930.tar.xz",
+      "source": "Linux Test Project",
+      "version": "20260930 (commit 2279d708c817db657611a30c427c7d06c4360049)",
+      "url": "https://github.com/linux-test-project/ltp/releases/download/20260930/ltp-full-20260930.tar.xz",
+      "size": 3456624,
+      "sha256": "b9837481134fa6eabce91c2fba57d96695f81360468f83e11e6982584ad4d29d",
+      "license": "GPL-2.0-or-later; open_posix_testsuite GPL-2.0-or-later and BSD-2-Clause"
+    },
+    {
+      "id": "gnu_bash",
+      "relpath": "gnu-bash-5.3/bash-5.3.tar.gz",
+      "source": "GNU bash",
+      "version": "5.3",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3.tar.gz",
+      "size": 11355854,
+      "sha256": "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_001",
+      "relpath": "gnu-bash-5.3/patches/bash53-001",
+      "source": "GNU bash patch",
+      "version": "bash53-001",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-001",
+      "size": 1531,
+      "sha256": "1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_002",
+      "relpath": "gnu-bash-5.3/patches/bash53-002",
+      "source": "GNU bash patch",
+      "version": "bash53-002",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-002",
+      "size": 2635,
+      "sha256": "e385548a00130765ec7938a56fbdca52447ab41fabc95a25f19ade527e282001",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_003",
+      "relpath": "gnu-bash-5.3/patches/bash53-003",
+      "source": "GNU bash patch",
+      "version": "bash53-003",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-003",
+      "size": 2683,
+      "sha256": "f245d9c7dc3f5a20d84b53d249334747940936f09dc97e1dcb89fc3ab37d60ed",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_004",
+      "relpath": "gnu-bash-5.3/patches/bash53-004",
+      "source": "GNU bash patch",
+      "version": "bash53-004",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-004",
+      "size": 1266,
+      "sha256": "9591d245045529f32f0812f94180b9d9ce9023f5a765c039b852e5dfc99747d0",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_005",
+      "relpath": "gnu-bash-5.3/patches/bash53-005",
+      "source": "GNU bash patch",
+      "version": "bash53-005",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-005",
+      "size": 1072,
+      "sha256": "cca1ef52dbbf433bc98e33269b64b2c814028efe2538be1e2c9a377da90bc99d",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_006",
+      "relpath": "gnu-bash-5.3/patches/bash53-006",
+      "source": "GNU bash patch",
+      "version": "bash53-006",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-006",
+      "size": 1346,
+      "sha256": "29119addefed8eff91ae37fd51822c31780ee30d4a28376e96002706c995ff10",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_007",
+      "relpath": "gnu-bash-5.3/patches/bash53-007",
+      "source": "GNU bash patch",
+      "version": "bash53-007",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-007",
+      "size": 1437,
+      "sha256": "c0976bbfffa1453c7cfdd62058f206a318568ff2d690f5d4fa048793fa3eb299",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_008",
+      "relpath": "gnu-bash-5.3/patches/bash53-008",
+      "source": "GNU bash patch",
+      "version": "bash53-008",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-008",
+      "size": 5717,
+      "sha256": "097cd723cbfb8907674ac32214063a3fd85282657ec5b4e544d2c0f719653fb4",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_009",
+      "relpath": "gnu-bash-5.3/patches/bash53-009",
+      "source": "GNU bash patch",
+      "version": "bash53-009",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-009",
+      "size": 2468,
+      "sha256": "eee30fe78a4b0cb2fe20e010e00308899cfc613e0774ebb3c8557a1552f24f8c",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_010",
+      "relpath": "gnu-bash-5.3/patches/bash53-010",
+      "source": "GNU bash patch",
+      "version": "bash53-010",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-010",
+      "size": 1457,
+      "sha256": "cf76f1cce2ea300c18bff9f002d21f280cc931acd17c28518110b93fe6e72569",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_011",
+      "relpath": "gnu-bash-5.3/patches/bash53-011",
+      "source": "GNU bash patch",
+      "version": "bash53-011",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-011",
+      "size": 2251,
+      "sha256": "0298df8f5ea2a31d3be43ed7d269c5b3c7c342dd5b570bea7f64d66dcbbe7531",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_012",
+      "relpath": "gnu-bash-5.3/patches/bash53-012",
+      "source": "GNU bash patch",
+      "version": "bash53-012",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-012",
+      "size": 2378,
+      "sha256": "d71379b39bebaedaf123414414e77fb458a0a43b9ad3116594c6df7ca6754573",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_013",
+      "relpath": "gnu-bash-5.3/patches/bash53-013",
+      "source": "GNU bash patch",
+      "version": "bash53-013",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-013",
+      "size": 1467,
+      "sha256": "042f9cda967e24bf4211944697441e93d06ff42b4b998629a98a1b249279f200",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_014",
+      "relpath": "gnu-bash-5.3/patches/bash53-014",
+      "source": "GNU bash patch",
+      "version": "bash53-014",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-014",
+      "size": 2229,
+      "sha256": "bd4360b401d38507e358783dcad8536a99c6789f0d3a5bd0cfb8c4a34144696c",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_015",
+      "relpath": "gnu-bash-5.3/patches/bash53-015",
+      "source": "GNU bash patch",
+      "version": "bash53-015",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-015",
+      "size": 2151,
+      "sha256": "55b79ceee2fc27f6767eed697e939a7eb2fe2a28c01556bd75f18d581014f46e",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_016",
+      "relpath": "gnu-bash-5.3/patches/bash53-016",
+      "source": "GNU bash patch",
+      "version": "bash53-016",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-016",
+      "size": 4185,
+      "sha256": "9ea29b266b7d24cb34d0ff3f1c4631e4d527bfe2d1ef15d17cdb924bf31ef767",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_017",
+      "relpath": "gnu-bash-5.3/patches/bash53-017",
+      "source": "GNU bash patch",
+      "version": "bash53-017",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-017",
+      "size": 2229,
+      "sha256": "443b927b45c1558ca72052410f8b8f6e5152b617ed707061a2781d4375b0d1c3",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_018",
+      "relpath": "gnu-bash-5.3/patches/bash53-018",
+      "source": "GNU bash patch",
+      "version": "bash53-018",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-018",
+      "size": 2660,
+      "sha256": "ae715d76c50341d7d7095e9a8d2eeed1ca9546152c2ac7289206f90cf30ac697",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_019",
+      "relpath": "gnu-bash-5.3/patches/bash53-019",
+      "source": "GNU bash patch",
+      "version": "bash53-019",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-019",
+      "size": 5061,
+      "sha256": "a25c581e4d0057dea3833918438a930e2e86ee4c6dc17fe15267b7f04cbc4e3d",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_bash_patch_020",
+      "relpath": "gnu-bash-5.3/patches/bash53-020",
+      "source": "GNU bash patch",
+      "version": "bash53-020",
+      "url": "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/bash53-020",
+      "size": 1591,
+      "sha256": "df217ed3a9122aa2286d9b67bbe348661b6a9db262b580c29150dae55d532896",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_coreutils",
+      "relpath": "gnu-coreutils-9.12/coreutils-9.12.tar.xz",
+      "source": "GNU coreutils",
+      "version": "9.12",
+      "url": "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz",
+      "size": 6704996,
+      "sha256": "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_grep",
+      "relpath": "gnu-grep-3.12/grep-3.12.tar.xz",
+      "source": "GNU grep",
+      "version": "3.12",
+      "url": "https://ftp.gnu.org/gnu/grep/grep-3.12.tar.xz",
+      "size": 1918448,
+      "sha256": "2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_sed",
+      "relpath": "gnu-sed-4.10/sed-4.10.tar.xz",
+      "source": "GNU sed",
+      "version": "4.10",
+      "url": "https://ftp.gnu.org/gnu/sed/sed-4.10.tar.xz",
+      "size": 1732800,
+      "sha256": "b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_gawk",
+      "relpath": "gnu-gawk-5.4.1/gawk-5.4.1.tar.xz",
+      "source": "GNU gawk",
+      "version": "5.4.1",
+      "url": "https://ftp.gnu.org/gnu/gawk/gawk-5.4.1.tar.xz",
+      "size": 3838416,
+      "sha256": "07f6f7342b7febe4313fc2c2542ad93d64fe20ad8717200109f105a826f5fd37",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_findutils",
+      "relpath": "gnu-findutils-4.11.0/findutils-4.11.0.tar.xz",
+      "source": "GNU findutils",
+      "version": "4.11.0",
+      "url": "https://ftp.gnu.org/gnu/findutils/findutils-4.11.0.tar.xz",
+      "size": 2451424,
+      "sha256": "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "id": "gnu_diffutils",
+      "relpath": "gnu-diffutils-3.12/diffutils-3.12.tar.xz",
+      "source": "GNU diffutils",
+      "version": "3.12",
+      "url": "https://ftp.gnu.org/gnu/diffutils/diffutils-3.12.tar.xz",
+      "size": 1938800,
+      "sha256": "7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd",
+      "license": "GPL-3.0-or-later"
+    }
+  ]
+}
