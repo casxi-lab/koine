@@ -32,6 +32,7 @@ class FakeApp:
         self.conversations, self.models = {}, {"light": "M1", "strong": "M2"}
         self.calls, self.tokens, self.status, self.runs_on = [], set(), 200, None
         self.moved, self.lists_archived = None, False
+        self.cut = False  # it ends in the middle of an answer
         outer = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -45,7 +46,7 @@ class FakeApp:
                 self.send_response(302 if outer.moved else code)
                 if outer.moved:
                     self.send_header("Location", outer.moved)
-                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Length", str(len(data) + (9 if outer.cut else 0)))
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -407,7 +408,8 @@ class ToAntigravity(Case):
             self.environ.pop("ANTIGRAVITY_CONVERSATION_ID", None)
             self.assertEqual(self.tool.send(TASK, "?"), cli.READ)
             head = self.app.messages(ident)[n].partition("\n\n")[0]
-            self.assertEqual("收不到回话" in head, sender != "Kyto 0.2")
+            for words in ("收不到回话", "审查的报告"):
+                self.assertEqual(words in head, sender != "Kyto 0.2")
             command = shlex.split(head.partition("运行：")[2].removesuffix("。").replace("<文件>", str(text)))
             self.environ["ANTIGRAVITY_CONVERSATION_ID"] = ident
             self.assertEqual(cli.main(command[1:], self.tool), cli.READ)

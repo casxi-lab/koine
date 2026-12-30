@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from unittest import mock
 from urllib.error import URLError
 
+from atlas_antigravity.app import App
 from atlas_pusher.pusher import PushError
 from atlas_server import sessions as S
 from atlas_sessions import __main__ as command
@@ -30,8 +31,10 @@ from atlas_sessions import sources
 from atlas_sessions.mask import masker, tells
 
 from .helpers import TOKEN
+from .test_agy_session import RUNS
 from .test_pusher_processes import DEPLOY, GroupTest, read_ids
 from .test_sessions_server import ADDRESSES, AT, FIELDS, HOMES, PLAIN, QUESTION, Clock, Served
+from .test_sessions_tasks import SaidApp
 
 NOON = 1798200000  # 2026-12-25T12:00:00Z
 ONE, TWO = "账号 1", "账号 2"
@@ -61,12 +64,21 @@ def listed(n=1, **more):
             "state": "working", **more}
 
 
+class NoSessions:
+    """An Antigravity App with somebody signed in and no sessions; more of it is in test_sessions_tasks.py."""
+    home = Path("/nonexistent")
+
+    def call(self, method, body, service):
+        return {"authResult": {"hasValidAuth": True}, "userStatus": {"email": "someone@example.org"},
+                "trajectorySummaries": {}}
+
+
 class Machine:
     """A Mac with two accounts, and a collector on it. `answers`: by account (or `heavy`, `sysctl`) what its command
     gives, as (exit code, output, seconds of the processor). `replies`: what the server answers, the last one again and
     again; an exception is raised."""
 
-    def __init__(self, case, heavy=True, usage=None, antigravity=(), shorts={}):
+    def __init__(self, case, heavy=True, usage=None, antigravity=(), shorts={}, app=None):
         tmp = tempfile.TemporaryDirectory()
         case.addCleanup(tmp.cleanup)
         self.home = Path(os.path.realpath(tmp.name)) / "Users" / "tester"
@@ -79,6 +91,7 @@ class Machine:
         self.now, self.clock = Clock(NOON), Clock(1000)
         self.answers = {ONE: self.list(listed(1)), TWO: self.list(listed(2)), "heavy": (0, json.dumps(HEAVY), 0),
                         "sysctl": (0, "2\n", 0)}
+        self.app = app or NoSessions()
         self.takes = {}  # seconds a command lasts
         self.replies = [200]
         self.runs, self.sent, self.logs = [], [], []
@@ -93,7 +106,7 @@ class Machine:
         with mock.patch.dict(os.environ, {"HOME": str(self.home), "CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1"}), \
                 mock.patch.object(C.pwd, "getpwuid", lambda uid: user):
             self.collector = C.Collector(self.config, run=self.run, put=self.put, token=lambda: TOKEN, now=self.now,
-                                         clock=self.clock, log=self.logs.append)
+                                         clock=self.clock, log=self.logs.append, app=self.app)
 
     @staticmethod
     def list(*sessions, cpu=0):
@@ -226,7 +239,12 @@ class Whole(Case, Served):
                         [(".claude", asked, week()), (OTHER, (NOON - 7200) * 1000, week(68.14)), (GOOGLE, asked, quota()),
                          (SECOND_GOOGLE, (NOON - 6 * 86400) * 1000, quota((99.95, "2026-12-22T00:00:00Z")))])
         db.close()
-        m = self.machine(usage=file, antigravity=(GOOGLE, SECOND_GOOGLE), shorts={ONE: "alpha", FIRST: "north-2"})
+        app = SaidApp(self.volume.parent / "antigravity")
+        self.addCleanup(app.close)
+        app.address = GOOGLE.partition("/")[2]
+        app.add(1, f"Koine 0.4 A03/T05 审查 {PRIVATE}", RUNS, waits="permission")
+        m = self.machine(usage=file, antigravity=(GOOGLE, SECOND_GOOGLE), shorts={ONE: "alpha", FIRST: "north-2"},
+                         app=App(app.home))
         m.file()
         m.job(pull("koine", 2148), pull(PRIVATE, 77), pull("krepi", 189), pull(PRIVATE, 78, "someone"))
         m.answers[ONE] = m.list(listed(1, status="waiting", state="blocked", waitingFor="input needed",
@@ -238,6 +256,7 @@ class Whole(Case, Served):
         report = json.loads(m.collector.text({**m.report(), "questions": [QUESTION]}))
         lists = {("report", "accounts"): "account", ("report", "sessions"): "session",
                  ("report", "questions"): "question", ("report", "antigravity"): "antigravity",
+                 ("tasks", "sessions"): "tasks.session",
                  ("antigravity", "groups"): "antigravity.group", ("heavy", "held"): "heavy.held",
                  ("heavy", "queue"): "heavy.queue", ("question", "items"): "question.item",
                  ("question.item", "options"): "question.option"}
@@ -246,14 +265,14 @@ class Whole(Case, Served):
         def walk(part, value):
             for field, one in value.items():
                 found.add((part, field))
-                if (part, field) == ("report", "heavy"):
-                    walk("heavy", one)
+                if part == "report" and field in ("heavy", "tasks"):
+                    walk(field, one)
                 for each in one if (part, field) in lists else ():
                     walk(lists[part, field], each)
 
         walk("report", report)
         self.assertEqual(found, FIELDS)
-        self.assertEqual(len(found), 61)
+        self.assertEqual(len(found), 73)
 
     def test_from_the_collector_through_the_server_to_the_page(self):
         m = self.full()
@@ -264,7 +283,10 @@ class Whole(Case, Served):
         topic = self.topic()
         self.assertEqual(topic.pop("state"), "ok")
         report = m.collector.report()
-        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 3, **report})
+        self.assertEqual({"v": report.pop("v"), **topic}, {"v": 4, **report})
+        self.assertEqual(topic["tasks"], {"read": "ok", "readAt": None, "account": FIRST, "left": 0, "sessions": [
+            {"project": "koine", "task": "koine/0.4/A03/T05", "role": "review", "status": "waiting",
+             "waitingFor": "permission", "since": "2026-12-25T11:50:00Z"}]})
         self.assertEqual(topic["accounts"], [
             {"name": ONE, "short": "alpha", "read": "ok", "week": 42, "resets": "2026-12-27T09:00Z",
              "usageAt": "2026-12-25T11:59:00Z", "usageWhy": None, "lastWeek": None, "lastAt": None,
@@ -734,7 +756,8 @@ class Pulls(Case):
         self.assertEqual([b["sessions"][0]["pulls"] for _, b, _ in m.sent], [["krepi#188", "krepi#189"]])
 
     def test_an_older_server_refuses_it_and_is_tried_again(self):
-        """The image is changed first (deploy/README.md, Deployment items); else this is what the log says until it is."""
+        """The image is changed first (deploy/README.md, Deployment items); else this is what the log says until it is. This one
+        does not know the version before either."""
         m = self.machine()
         m.job(pull("krepi", 189))
         m.replies = [400]

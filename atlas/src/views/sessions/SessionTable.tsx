@@ -7,7 +7,7 @@ import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { numberOf } from '@/board/board';
-import { statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
+import { ANTIGRAVITY, statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
 import { Names } from '@/components/Names';
@@ -71,7 +71,7 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
                 <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
                 <td className={cell} data-cell="task"><Task row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account"><Names text={r.account} /></td>
-                <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="session">{r.name ?? r.title}</td>
+                <td className={cn(cell, 'text-[12px] text-ink-2')}><span data-cell="session">{r.name ?? r.title}</span>{r.app && <span className="mt-0.5 block w-fit rounded-md border border-line px-1.5 text-[11px] leading-[18px]" data-cell="product">{r.app}</span>}</td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="status"><Status row={r} now={now} /></td>
                 <td className={cn(cell, 'text-[12px]')} data-cell="waits"><Waits row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="step"><Place step={step} /></td>
@@ -138,6 +138,9 @@ function Used({ row: r }: { row: SessionRow }) {
   return <Link to={to} aria-label={`用量：${whose}`} className={cn(HIT, 'whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1')} data-cell="usage">用量</Link>;
 }
 
+/** Into the app; of a session of Antigravity to its front page, and of one without a link the word where it is. `short`: in one line of a narrow column. */
 const App = ({ row: r, short }: { row: SessionRow; short?: boolean }) => (r.href ? (
   <a href={r.href} target="_blank" rel="noreferrer" aria-label={`在 App 打开：${r.name ?? r.title}`} className={cn(buttonVariants({ size: 'sm' }), 'whitespace-nowrap max-md:h-11')}>打开<ArrowUpRight aria-hidden /></a>
+) : r.app ? (
+  <a href={ANTIGRAVITY} target="_blank" rel="noreferrer" aria-label={`${short ? `去首页：${r.app}，` : `${r.app} 首页：`}${r.name ?? r.title}`} title={`没有到这个会话的链接，在 ${r.app} 的首页里找它`} className="whitespace-nowrap text-[12px] text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1 max-md:inline-flex max-md:h-11 max-md:items-center">{short ? '去首页' : `${r.app} 首页`}</a>
 ) : <span className="text-[12px] text-ink-3" title={short ? '在 App 里找这个名字' : undefined}>没有链接{!short && '，在 App 里找这个名字'}</span>);

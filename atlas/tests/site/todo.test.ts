@@ -10,7 +10,7 @@ import { board, whomNow } from '../../src/board/board.ts';
 import { COLUMNS, columnsOf } from '../../src/board/columns.ts';
 import { dotsOf } from '../../src/board/dots.ts';
 import type { GithubTopic } from '../../src/board/github.ts';
-import { sessionsOf, waitedText, type Asked, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
+import { sessionsOf, waitedText, type Asked, type SessionReading, type SessionsTopic, type TaskReading } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { detailOf } from '../../src/board/todo-detail.ts';
@@ -313,5 +313,37 @@ describe('what is behind one', () => {
     expect(one(l, `${B}/T01`)).toMatchObject({ why: '等你回答问题' });
     expect(one(l, `${B}/T01`)).not.toHaveProperty('asked');
     expect(mine(read).filter(t => t.ask && t.asked)).toEqual([]);
+  });
+});
+
+describe('a session of Antigravity that waits', () => {
+  const T = `${B}/T01`;
+  const theirs = (l: BoardLive, given: Partial<TaskReading>, ...sessions: SessionReading[]): BoardLive => ({ ...l, topics: { ...l.topics, sessions: {
+    ...topic, accounts: topic.accounts.filter(a => a.read === 'ok'), sessions, questions: [], antigravity: [],
+    tasks: { read: 'ok', readAt: null, account: 'Antigravity 1', left: 0, sessions: [{ project: 'koine', task: T, role: 'task', status: 'waiting', waitingFor: 'permission', since: '2026-12-24T11:49:00Z', ...given }] },
+  } satisfies SessionsTopic } });
+  const waits = (l: BoardLive, ...sessions: SessionReading[]) => theirs(l, {}, ...sessions);
+
+  it('is a thing of its own, and the way there is to the front page of Antigravity, not to another session of the task', () => {
+    const t = one(waits(live(), session('Koine 0.4 A01/T01'), session('Koine 0.4')), T);
+    expect(t).toMatchObject({ need: 'approve', why: '等你批准一个操作', tasks: [T], app: { name: 'Koine 0.4 A01/T01', href: 'https://antigravity.google.com/', product: 'Antigravity' } });
+  });
+
+  it('one that reviews is a thing of its own too, but does not lead away from what the ledger has of the task', () => {
+    expect(one(theirs(live(), { role: 'review' }, session('Koine 0.4 A01/T01')), T).app).toEqual({ name: 'Koine 0.4 A01/T01 审查', href: 'https://antigravity.google.com/', product: 'Antigravity' });
+    const M = `${K}/T04`, given = { project: 'krepi' as const, task: M, role: 'review' as const };
+    const t = one(theirs(live(), given, session('Krepi 0.1 F00/T04', { link: 'session_01own' })), M);
+    expect(t).toMatchObject({ need: 'approve', app: { name: 'Krepi 0.1 F00/T04', href: 'https://claude.ai/code/session_01own' } });
+    expect(t.ask).toBeDefined();
+    expect(t.sessions).toMatchObject([{ app: 'Antigravity', waits: '等你批准一个操作' }]); // told of when it is opened
+    // The one that does the task is where it is answered, wherever it runs.
+    expect(one(theirs(live(), { ...given, role: 'task' }), M).app).toMatchObject({ product: 'Antigravity' });
+  });
+
+  it('beside one of Claude Code that waits over the same task is in the same thing, whose way is to that one', () => {
+    const t = one(waits(live(), session('Koine 0.4 A01/T01', asking('permission', '2026-12-24T11:40:00Z'))), T);
+    expect(t.sessions.map(s => s.app)).toEqual([undefined, 'Antigravity']);
+    expect(t.app!.href).toMatch(/^https:\/\/claude\.ai\//);
+    expect(t.app).not.toHaveProperty('product');
   });
 });

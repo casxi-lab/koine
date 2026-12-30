@@ -54,7 +54,7 @@ export function Waits({ waits, on, bare, className }: { waits: string; on?: stri
  * `会话 Koine 0.4 A01/T02 等 2 个 · 账号 2 · north-2 · 忙 12 分钟`; where none has the task who leads the stage, `项目会话 Koine 0.4 · …`,
  * or that there is none. `phone`: in a card of the board there, where the space around it belongs to its link.
  */
-export function SessionNote({ line: { kind, session: s, more, last }, phone, className }: { line: SessionLine; phone?: boolean; className?: string }) {
+export function SessionNote({ line: { kind, apart, session: s, more, last }, phone, className }: { line: SessionLine; phone?: boolean; className?: string }) {
   if (kind === 'unread') return <p data-cell="session" data-kind={kind} className={className}>会话：没有读数</p>;
   const name = s && (s.href ? (
     <a href={s.href} target="_blank" rel="noreferrer" title="在 App 打开"
@@ -66,7 +66,7 @@ export function SessionNote({ line: { kind, session: s, more, last }, phone, cla
     <p className={cn('[overflow-wrap:anywhere]', phone && 'mt-1.5', className)} data-cell="session" data-kind={kind}>
       {kind === 'own' ? '会话 ' : s ? '项目会话 ' : '没有自己的会话'}
       {name}{more > 0 && ` 等 ${more + 1} 个`}
-      {s && <> · <Names text={s.account} /> · <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}
+      {s && <> · <Names text={s.account} /> · <span className="inline-block max-w-full">{s.status}</span></>}{last && `（到 ${clock(last)}）`}{apart && '；Antigravity 的会话没有读全'}
     </p>
   );
 }

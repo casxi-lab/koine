@@ -2,11 +2,12 @@
 asked (koine/0.4/A03/T00): PUT /api/sessions on the upload port, with the upload token, published as the topic
 `sessions` of the live channel (live.py).
 
-`PARTS` is all that may come: the 61 fields listed in koine's progress/data/koine-0.4/a05-t00-upload-fields.tsv. A
-report has exactly these, each of its type and within its bounds; of any other nothing is taken. One of an older
-collector has exactly the fields its version had: with `v` 2 the 60 there were before the pull requests of a session,
-with `v` 1 the 42 there were before a01-t03-upload-fields.tsv beside that list. The collector hides what a free text must
-not say, and here each one is looked at once more, apart from it.
+`PARTS` is all that may come: the 13 fields listed in koine's progress/data/koine-0.4/a03-t05-upload-fields.tsv, and but
+for `v`, which both have, the 61 of a05-t00-upload-fields.tsv beside it. A report has exactly these, each of its type and
+within its bounds; of any other nothing is taken. One of an older collector has exactly the fields its version had: with
+`v` 3 those 61, before the sessions of Antigravity; with `v` 2 the 60 there were before the pull requests of a session;
+with `v` 1 the 42 there were before a01-t03-upload-fields.tsv. The collector hides what a free text must not say, and
+here each one is looked at once more, apart from it.
 
 A session's name and a question may tell of a private repository, and an account's short name is its owner's own. So
 nothing of a report is written to the volume, and a refusal, in the answer and in the log, names the field and the rule
@@ -31,7 +32,7 @@ MAX_BODY = 256 << 10
 SILENCE = 90  # the collector reports at least every 30 seconds
 
 PROJECTS = ("krepi", "kalyx", "kosmo", "kyto", "kamp", "krino", "koine", "kyklo", "ktema")
-VERSIONS = (1, 2, 3)  # of a report
+VERSIONS = (1, 2, 3, 4)  # of a report
 GROUPS = ("gemini", "3p")  # of Antigravity's models: Gemini; Claude and GPT
 KINDS = ("interactive", "background")
 STATUSES = ("busy", "waiting", "idle", "none")
@@ -50,6 +51,8 @@ LINK = re.compile(r"session_[A-Za-z0-9]{1,56}")
 SLOT = re.compile(r"s?[0-9]{1,2}")
 PULL = re.compile(rf"(?:{'|'.join(PROJECTS)})#[1-9][0-9]{{0,6}}")  # by the repository, which has its project's name
 PULLS = 40  # of one session in a report
+TASK = re.compile(rf"(?=.{{1,40}}\Z)({'|'.join(PROJECTS)})/[0-9]{{1,2}}\.[0-9]{{1,2}}/[A-Z][0-9]{{2}}/T[0-9]{{2}}")
+TASKS = 40  # sessions of Antigravity in a report
 # In what `private` makes of a text: `koine@0a1b2c3:README.md`, `koine@main...HEAD` and `@AGENTS.md` are no addresses, the
 # last one not after a quote or a Chinese character either.
 EMAIL = re.compile(r"[\w\"'+-]@(?!(?:(?<=[\"']@)|(?<=[^\x00-\x7f]@))[\w-]+\.md(?![\w.-]))"
@@ -182,6 +185,7 @@ def _list(part, most, least=0):
 
 _YES_NO = _rule("true or false", lambda v: isinstance(v, bool))
 _ACCOUNT = _like(ACCOUNT, "an account's short name")
+_ANTIGRAVITY = _like(ANTIGRAVITY, "an Antigravity account's name")
 _SESSION = _like(SESSION, "the first 8 digits of a session's id")
 _PERCENT = _rule("a number from 0 to 1000 with at most one decimal",
                  lambda v: type(v) in (int, float) and 0 <= v <= 1000 and round(v, 1) == v)
@@ -195,6 +199,22 @@ PARTS = {
         "heavy": _or_null(_object("heavy")),
         "questions": _list("question", 20),
         "antigravity": _list("antigravity", 4),
+        "tasks": _or_null(_object("tasks")),
+    },
+    "tasks": {
+        "read": _one_of(("ok", "closed", "signed-out", "unreadable")),
+        "readAt": _or_null(_time(SECOND)),
+        "account": _or_null(_ANTIGRAVITY),
+        "sessions": _list("tasks.session", TASKS),
+        "left": _whole(0, 9999),
+    },
+    "tasks.session": {
+        "project": _one_of(PROJECTS),
+        "task": _or_null(_like(TASK, "a task")),
+        "role": _one_of(("task", "lead", "review", "other")),
+        "status": _one_of(("busy", "waiting", "idle", "unknown")),
+        "waitingFor": _or_null(_one_of(("permission", "input", "other"))),
+        "since": _or_null(_time(SECOND)),
     },
     "account": {
         "name": _ACCOUNT,
@@ -209,7 +229,7 @@ PARTS = {
         "hours": _or_null(_hours),
     },
     "antigravity": {
-        "name": _like(ANTIGRAVITY, "an Antigravity account's name"),
+        "name": _ANTIGRAVITY,
         "short": _or_null(_short),
         "at": _or_null(_time(SECOND)),
         "why": _or_null(_one_of(("signed-out", "closed", "unreadable", "old", "none"))),
@@ -271,10 +291,11 @@ PARTS = {
         "description": _text(1000),
     },
 }
-# The parts of an older report that are not as above: with `v` 2 without the field that koine/0.4/A05/T00 added, with `v` 1
-# also without those of koine/0.4/A01/T03.
+# The parts of an older report that are not as above: with `v` 3 without what koine/0.4/A03/T05 added, with `v` 2 also
+# without the field of koine/0.4/A05/T00, with `v` 1 also without those of koine/0.4/A01/T03.
+PARTS["report of v 3"] = {name: rule for name, rule in PARTS["report"].items() if name != "tasks"}
 PARTS["session of v 2"] = {name: rule for name, rule in PARTS["session"].items() if name != "pulls"}
-PARTS["report of v 2"] = {**PARTS["report"], "sessions": _list("session of v 2", 200)}
+PARTS["report of v 2"] = {**PARTS["report of v 3"], "sessions": _list("session of v 2", 200)}
 PARTS["account of v 1"] = {name: rule for name, rule in PARTS["account"].items()
                            if name not in ("short", "lastWeek", "lastAt", "hours")}
 PARTS["report of v 1"] = {name: rule for name, rule in PARTS["report of v 2"].items() if name != "antigravity"}
@@ -329,7 +350,33 @@ def parse(body):
     for n, question in enumerate(report["questions"]):
         if question["session"] not in ids:
             _refuse(f"report.questions[{n}].session", "is not among the sessions")
+    if report.get("tasks") is not None:
+        _tasks(report["tasks"], [a["name"] for a in report["antigravity"]])
     return report
+
+
+def _tasks(tasks, accounts):
+    """What the fields of `tasks` say of each other: nothing of a session that was not read passes for one that is."""
+    if tasks["read"] != "ok" and (tasks["sessions"] or tasks["left"]):
+        _refuse("report.tasks.sessions", "is not empty, and they were not read")
+    if tasks["read"] != "ok" and tasks["account"] is not None:
+        _refuse("report.tasks.account", "is there, and it was not read")
+    if tasks["read"] == "ok" and tasks["readAt"] is not None:
+        _refuse("report.tasks.readAt", "is there, and they are read")
+    if tasks["account"] is not None and tasks["account"] not in accounts:
+        _refuse("report.tasks.account", "is not among the accounts of Antigravity")
+    for n, one in enumerate(tasks["sessions"]):
+        path = f"report.tasks.sessions[{n}]"
+        if (one["status"] == "waiting") != (one["waitingFor"] is not None):
+            _refuse(f"{path}.waitingFor", "is there without a wait, or a wait without it")
+        if one["status"] == "unknown" and one["since"] is not None:
+            _refuse(f"{path}.since", "is there, and what it does is not known")
+        if one["role"] in ("review", "other") and one["status"] not in ("busy", "waiting"):
+            _refuse(f"{path}.status", "is of one that is not told of then")
+        if one["task"] is not None and one["task"].partition("/")[0] != one["project"]:
+            _refuse(f"{path}.task", "is of another project")
+        if (one["role"] == "task" and one["task"] is None) or (one["role"] == "lead" and one["task"] is not None):
+            _refuse(f"{path}.task", "is not as the role has it")
 
 
 class Sessions(Heard):

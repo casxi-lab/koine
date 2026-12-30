@@ -7,6 +7,7 @@ Of its two services only the first is documented, and the folder of messages is 
 `unreadable`, and is never taken for a success.
 """
 
+import http.client
 import json
 import os
 import re
@@ -96,7 +97,7 @@ class App:
                 kind = {401: "signed-out", 404: "none"}.get(e.code, "unreadable")
                 try:
                     kind = kind if kind != "none" or json.loads(e.read())["code"] == "not_found" else "unreadable"
-                except (OSError, *ODD):
+                except (OSError, http.client.HTTPException, *ODD):
                     kind = "unreadable"
             raise AppError(kind, f"the Antigravity App answers {e.code} to {method}") from None
         except urllib.error.URLError as e:
@@ -104,7 +105,7 @@ class App:
             raise AppError("closed" if refused else "unreadable",
                            "the Antigravity App does not listen" if refused else
                            f"the Antigravity App does not answer {method} ({type(e.reason).__name__})") from None
-        except (OSError, ValueError) as e:
+        except (OSError, http.client.HTTPException, ValueError) as e:  # also when it ends in the middle of an answer
             raise AppError("unreadable", f"the Antigravity App does not answer {method} ({type(e).__name__})") from None
         if not isinstance(given, dict):
             raise AppError("unreadable", f"the Antigravity App's answer to {method} has another shape")

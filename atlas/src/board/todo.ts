@@ -11,7 +11,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { mdToPlain } from '../lib/format.ts';
 import { askGroup, board, type Ask, type AskKind, type Source } from './board.ts';
 import type { Need } from './prompts.ts';
-import { notesOf, sessionOn, sessionsOf, type Asked, type SessionRow, type SessionsView, type Since } from './sessions.ts';
+import { ANTIGRAVITY, notesOf, sessionOn, sessionsOf, type Asked, type SessionRow, type SessionsView, type Since } from './sessions.ts';
 import { eventsOf, lastEvent, takesCommands, timeOf, type BoardLive } from './steps.ts';
 
 export const NEEDS = ['approve', 'settle', 'answer'] as const satisfies readonly Need[];
@@ -42,7 +42,7 @@ export interface Todo {
   /** The sessions that wait for him over it. */
   sessions: SessionRow[];
   /** Where he can answer in the app: the session that asks, else the one that works on the task, else the one that leads the stage. */
-  app?: { name: string; href: string };
+  app?: { name: string; href: string; /** Where that is not the app of Claude: there is a way to its front page alone. */ product?: 'Antigravity' };
 }
 export interface Todos { mine: Todo[]; lead: Ask[]; later: Ask[] }
 
@@ -135,8 +135,10 @@ function build(atlas: Atlas, live: BoardLive): Todos {
     }
   }
   for (const t of mine) {
-    const asking = t.sessions.find(s => s.href), on = asking || !t.tasks[0] ? undefined : sessionOn(view, t.tasks[0]).session;
+    // What the ledger has is not answered in a session that reviews: its own prompt is told of under the thing.
+    const asking = t.sessions.find(s => s.href), theirs = asking ? undefined : t.sessions.find(s => s.app && !(s.beside && t.ask)), on = asking || theirs || !t.tasks[0] ? undefined : sessionOn(view, t.tasks[0]).session;
     if (asking) t.app = { name: asking.name ?? asking.title, href: asking.href! };
+    else if (theirs) t.app = { name: theirs.name ?? theirs.title, href: ANTIGRAVITY, product: theirs.app };
     else if (on?.href) t.app = { name: on.name, href: on.href };
   }
   mine.sort(longestFirst);

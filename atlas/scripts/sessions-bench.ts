@@ -1,7 +1,7 @@
 // How long a change of a session's state takes to reach the page 会话与用量 (koine/0.4/A03/T00 D1), on this machine:
 //
 //   npm run build
-//   npm run -s sessions:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>]
+//   npm run -s sessions:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>] [--antigravity]
 //
 // 1. The atlas server without a ledger, with --site (default dist/) and the fixture bundle; the collector
 //    (deploy/atlas_sessions), uploading to it; four invented accounts of five sessions each, whose `claude` is a stand-in: as
@@ -13,12 +13,20 @@
 // 4. For each change: from just before the first of the two is written until the page shows the session's new status. Both
 //    are read from this machine's clock.
 //
+// With --antigravity it is the sessions of Antigravity that change (koine/0.4/A03/T05 D2): 20 that do a task, among a thousand
+// others, of a stand-in for the App, which as the real one keeps a file with its port and its token, answers a question for
+// all of them within 0.2 seconds, with a megabyte, and touches its index a second after a change. A session is at work, waits
+// for a permission, and has ended.
+//
 // Writes <dir>/sessions-bench.json (each change's start and difference in milliseconds; p50, p95 and max, by nearest rank)
 // and prints it without the changes; exits 1 when one did not arrive. It is a reading of one machine at one time: run it
 // through the heavy-jobs lock, alone. Needs Playwright's Chromium.
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +40,8 @@ const SHORT = 4000;
 /** Milliseconds a program may take to begin, and the last change to arrive. */
 const LIMIT = 60_000;
 const ACCOUNTS = 4, EACH = 5;
-const WORDS = { busy: '忙', idle: '空闲' } as const;
+const WORDS = { busy: '忙', idle: '空闲', waiting: '等输入' } as const;
+const OTHERS = 1000, NEXT = { busy: 'waiting', waiting: 'idle', idle: 'busy' } as const;
 
 const CLAUDE = `#!/usr/bin/env python3
 import os, sys, time
@@ -70,6 +79,35 @@ async function ports(log: string): Promise<{ pages: string; server: string }> {
   throw new Error(`the server did not begin, see ${log}`);
 }
 
+/** What the collector asks of the App: whether somebody is signed in, who, and for all conversations. */
+async function app(home: string, sessions: Session[]): Promise<{ server: Server; address: string; touch: () => void }> {
+  const token = randomBytes(16).toString('hex'), address = 'bench@mail.example.net', folder = path.join(home, '.gemini', 'antigravity');
+  const time = (at: number) => new Date(at).toISOString(), filler = 'x'.repeat(1000);
+  const others = Object.fromEntries(Array.from({ length: OTHERS }, (_, i) => [`other-${i}`, {
+    status: 'CASCADE_RUN_STATUS_IDLE', summary: filler, lastModifiedTime: time(0), annotations: { title: `a conversation ${i}` },
+  }]));
+  const all = () => ({ trajectorySummaries: { ...others, ...Object.fromEntries(sessions.map(s => [s.id, {
+    status: s.status === 'idle' ? 'CASCADE_RUN_STATUS_IDLE' : 'CASCADE_RUN_STATUS_RUNNING', lastModifiedTime: time(s.at), annotations: { title: s.name },
+    ...(s.status === 'waiting' ? { waitingSteps: [{ step: { requestedInteraction: { permission: {} }, metadata: { createdAt: time(s.at) } } }] } : {}),
+  }])) } });
+  const server = createServer((request, response) => {
+    const method = request.url!.split('/').at(-1);
+    request.resume();
+    if (request.headers['x-antigravity-csrf-token'] !== token) return void response.writeHead(401).end();
+    if (method === 'GetAuthStatus') return void response.end(JSON.stringify({ authResult: { hasValidAuth: true } }));
+    if (method === 'GetUserStatus') return void response.end(JSON.stringify({ userStatus: { email: address } }));
+    const said = JSON.stringify(all()); // as it is when it is asked
+    setTimeout(() => response.end(said), 200);
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  mkdirSync(path.join(folder, 'daemon'), { recursive: true });
+  put(path.join(folder, 'daemon', 'hub_1.json'), { pid: process.pid, httpPort: (server.address() as AddressInfo).port, csrfToken: token });
+  let n = 0;
+  const touch = () => put(path.join(folder, 'conversation_summaries.db'), ++n);
+  touch();
+  return { server, address, touch };
+}
+
 // Strings: this program has no DOM types.
 const OBSERVE = `(() => {
   const shown = (window.sessionsBench = []);
@@ -86,12 +124,12 @@ const OBSERVE = `(() => {
 })()`;
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s sessions:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>]`);
+  console.error(`${message}\nusage: npm run -s sessions:bench -- --dir <new directory> [--site <built site>] [--count <n>] [--seed <n>] [--antigravity]`);
   process.exit(2);
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' } } });
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, antigravity: { type: 'boolean' } } });
   if (!values.dir) usage('--dir is required');
   if (existsSync(values.dir) && readdirSync(values.dir).length > 0) usage(`${values.dir} is not empty`);
   const site = path.resolve(values.site ?? path.join(ATLAS, 'dist'));
@@ -118,6 +156,10 @@ async function main(): Promise<void> {
   };
   for (let a = 0; a < ACCOUNTS; a++) mkdirSync(path.join(home(a), 'sessions'), { recursive: true });
   sessions.forEach(write);
+  const tasks: Session[] = sessions.map((s, i) => ({ ...s, id: `task-${i}`, name: `Koine 0.4 A01/T${String(i).padStart(2, '0')}` }));
+  const theirs = values.antigravity ? await app(dir, tasks) : undefined;
+  const changing = theirs ? tasks : sessions;
+  const keyOf = (s: Session) => (theirs ? `Antigravity ${s.name} 1` : `账号 ${s.account + 1} ${s.id}`);
 
   const token = path.join(dir, 'upload-token');
   writeFileSync(token, 'bench-'.repeat(8), { mode: 0o600 });
@@ -125,7 +167,7 @@ async function main(): Promise<void> {
   execFileSync(TSX, ['scripts/write-fixture-bundle.ts', source], { cwd: ATLAS, stdio: ['ignore', 'ignore', 'inherit'] });
 
   const running: ChildProcess[] = [];
-  const end = () => Promise.all(running.map(stop));
+  const end = () => (theirs?.server.close(), Promise.all(running.map(stop)));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void end().then(() => process.exit(1)));
   try {
     const log = path.join(dir, 'server.log');
@@ -136,8 +178,9 @@ async function main(): Promise<void> {
     writeFileSync(config, JSON.stringify({
       server: at.server, state: path.join(dir, 'state'), claude, heavy: null, usage: null,
       accounts: Array.from({ length: ACCOUNTS }, (_, a) => ({ name: `账号 ${a + 1}`, dir: home(a) })),
+      ...(theirs ? { antigravity: [{ account: `antigravity/${theirs.address}` }] } : {}),
     }), { mode: 0o600 });
-    running.push(program('atlas_sessions', ['--config', config], path.join(dir, 'collector.log'), { ATLAS_TOKEN_FILE: token }));
+    running.push(program('atlas_sessions', ['--config', config], path.join(dir, 'collector.log'), { ATLAS_TOKEN_FILE: token, ...(theirs ? { HOME: dir } : {}) }));
 
     const { chromium } = await import('@playwright/test');
     const browser = await chromium.launch();
@@ -145,7 +188,7 @@ async function main(): Promise<void> {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN', extraHTTPHeaders: { 'X-authentik-username': 'bench' } });
       const page = await context.newPage();
       await page.goto(`${at.pages}/sessions`, { timeout: LIMIT });
-      await page.locator('[data-session]').nth(sessions.length - 1).waitFor({ timeout: LIMIT });
+      await page.locator('[data-session]').nth(sessions.length + (theirs ? tasks.length : 0) - 1).waitFor({ timeout: LIMIT });
       await page.evaluate(OBSERVE);
 
       type Shown = { key: string; status: string; at: number };
@@ -154,18 +197,19 @@ async function main(): Promise<void> {
       for (const [i, pause] of pauses(seed, count).entries()) {
         await sleep(Math.min(pause, SHORT));
         // Every session in turn, and with them the accounts: 7 has no factor in common with 20.
-        const s = sessions[(i * 7) % sessions.length];
-        s.status = s.status === 'busy' ? 'idle' : 'busy';
+        const s = changing[(i * 7) % changing.length];
+        s.status = theirs ? NEXT[s.status] : s.status === 'busy' ? 'idle' : 'busy';
         s.at = Date.now();
-        changes.push({ key: `账号 ${s.account + 1} ${s.id}`, status: WORDS[s.status], start: s.at });
-        write(s);
+        changes.push({ key: keyOf(s), status: WORDS[s.status], start: s.at });
+        if (theirs) setTimeout(theirs.touch, 1000);
+        else write(s);
       }
       const arrived = (all: Shown[]) => changes.map(c => ({ ...c, ms: (all.find(x => x.key === c.key && x.status === c.status && x.at >= c.start)?.at ?? NaN) - c.start }));
       for (const until = Date.now() + LIMIT; Date.now() < until && arrived(await shown()).some(c => Number.isNaN(c.ms)); ) await sleep(200);
       const all = arrived(await shown());
       const ms = all.map(c => c.ms).filter(x => !Number.isNaN(x));
       const report = {
-        count, seed, missing: all.length - ms.length, p50: percentile(ms, 0.5), p95: percentile(ms, 0.95), max: percentile(ms, 1),
+        count, seed, of: theirs ? 'Antigravity' : 'Claude Code', missing: all.length - ms.length, p50: percentile(ms, 0.5), p95: percentile(ms, 0.95), max: percentile(ms, 1),
         node: process.version, cpu: os.cpus()[0]?.model, cpus: os.cpus().length, load: os.loadavg().map(x => Math.round(x)), platform: `${os.platform()} ${os.release()}`,
       };
       writeFileSync(path.join(dir, 'sessions-bench.json'), `${JSON.stringify({ ...report, changes: all }, null, 2)}\n`);
