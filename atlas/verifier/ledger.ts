@@ -8,17 +8,50 @@
 
 import net from 'node:net';
 import path from 'node:path';
-import type { HeldCommand, OwnerAnswer } from '../ledger/agent/agent.ts';
+import type { HeldCommand, OwnerAnswer, TaskNow } from '../ledger/agent/agent.ts';
 import { machineMs } from '../ledger/agent/clock.ts';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { commandText } from '../shared/command/command.ts';
 import { Refused } from './assertion.ts';
-import { type AskedQuestion, type Ledger, Unavailable, Unsettled } from './verifier.ts';
+import { type AskedQuestion, type Ledger, type Reads, Unavailable, Unsettled } from './verifier.ts';
 
+/** The most that is read of any answer, of the site's too: ten commands at their largest, as JSON may write them. */
+export const MAX_ANSWER = 4 << 20;
 /** How long after a question the agent may still begin on it, and how long its answer is waited for. */
 const BEGIN_MS = 10_000, ANSWER_MS = 20_000;
 /** What says nothing of any command: the agent or homelab cannot tell now, or gave back an event that is not as it was signed. */
 const NO_ANSWER = new Set(['busy', 'altered', 'internal', 'bad-request', 'peer-uid', 'peer-unknown']);
+
+/** One request and its answer, a JSON line each way, or an error within `ms`. `admit` looks at the connection before a byte is sent, and throws to send none. */
+export function askSocket<T extends { ok: boolean }>(socket: string, request: Record<string, unknown>, ms: number, admit: (c: net.Socket) => void = () => undefined): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const c = net.createConnection(socket);
+    let data = '';
+    const timer = setTimeout(() => c.destroy(new Error(`nothing within ${ms / 1000} s`)), ms);
+    c.setEncoding('utf8').on('data', x => {
+      if ((data += x).length > MAX_ANSWER) c.destroy(new Error('its answer is too long'));
+    });
+    c.on('error', reject);
+    c.on('close', () => {
+      clearTimeout(timer);
+      try {
+        const a = JSON.parse(data) as T;
+        if (typeof a.ok !== 'boolean') throw new Error();
+        resolve(a);
+      } catch {
+        reject(new Error('the connection closed without an answer'));
+      }
+    });
+    c.on('connect', () => {
+      try {
+        admit(c);
+        c.write(`${JSON.stringify(request)}\n`);
+      } catch (e) {
+        c.destroy(e as Error);
+      }
+    });
+  });
+}
 
 export interface AgentLedgerOptions {
   /** For tests: the two times. */
@@ -50,8 +83,17 @@ export class AgentLedger implements Ledger {
     return this.none(a);
   }
 
+  async tasks(names: string[], o: Reads = {}): Promise<Record<string, TaskNow> | 'agent-old' | 'main-old'> {
+    const a = await this.ask({ op: 'tasks', tasks: names, ...o }, ['bad-request']);
+    if (a.ok) return a.tasks!;
+    // One from before this question was there: it says so of the operation.
+    return a.code === 'bad-request' ? 'agent-old' : a.code === 'main-old' ? a.code : this.none(a);
+  }
+
   async write({ command, key, digest }: Parameters<Ledger['write']>[0]): Promise<string | undefined> {
     const a = await this.ask({ op: 'write', command: commandText(command), key });
+    // Of a kind that this one takes, only an older agent says so.
+    if (!a.ok && a.code === 'not-signable') throw new Unsettled(`the ledger agent is an older one and takes no ${command.kind}`);
     if (a.ok && a.held?.[0]?.digest !== digest) this.none({ code: 'not-held', reason: 'it wrote the command and does not hold it' });
     return a.ok ? undefined : a.code;
   }
@@ -73,7 +115,7 @@ export class AgentLedger implements Ledger {
     let a: OwnerAnswer;
     try {
       checkPrivateDir(path.dirname(this.socket), 'the directory of the ledger agent\'s socket');
-      a = await this.line({ ...request, until: machineMs() + (this.o.beginMs ?? BEGIN_MS) });
+      a = await askSocket<OwnerAnswer>(this.socket, { ...request, until: machineMs() + (this.o.beginMs ?? BEGIN_MS) }, this.o.answerMs ?? ANSWER_MS);
     } catch (e) {
       this.none({ reason: (e as Error).message });
     }
@@ -82,26 +124,5 @@ export class AgentLedger implements Ledger {
     // Homelab's own words are not passed on: they could be others each time, and fill the log.
     if (!a.ok && a.code.startsWith('server-')) throw new Unsettled(`homelab refuses its event (${a.code}); it is asked again`);
     return a;
-  }
-
-  private line(request: Record<string, unknown>): Promise<OwnerAnswer> {
-    return new Promise((resolve, reject) => {
-      const ms = this.o.answerMs ?? ANSWER_MS, c = net.createConnection(this.socket);
-      let data = '';
-      const timer = setTimeout(() => c.destroy(new Error(`nothing within ${ms / 1000} s`)), ms);
-      c.setEncoding('utf8').on('data', x => (data += x));
-      c.on('error', reject);
-      c.on('close', () => {
-        clearTimeout(timer);
-        try {
-          const a = JSON.parse(data) as OwnerAnswer;
-          if (typeof a.ok !== 'boolean') throw new Error();
-          resolve(a);
-        } catch {
-          reject(new Error('the connection closed without an answer'));
-        }
-      });
-      c.write(`${JSON.stringify(request)}\n`);
-    });
   }
 }

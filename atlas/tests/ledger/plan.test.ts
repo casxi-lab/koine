@@ -19,7 +19,7 @@ import { Store } from '../../ledger/agent/store.ts';
 import { Extras, KNOWN, snapshotFiles, type ExportView } from '../../ledger/export/snapshot.ts';
 import { tableSpecOf } from '../../ledger/import/read.ts';
 import { GitTree } from '../../ledger/import/tree.ts';
-import { AddOrder, PlanCache, PlanSource, readPlan, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
+import { AddOrder, PlanCache, PlanSource, readPlan, tasksNow, UNKNOWN, viewOn, type PlanAt } from '../../ledger/plan.ts';
 import { decideMerge, emptyCarry, pendingClaims } from '../../ledger/reconcile/decide.ts';
 import { readRecord } from '../../ledger/reconcile/records.ts';
 import { reconcileViews } from '../../ledger/reconcile/views.ts';
@@ -353,6 +353,40 @@ const planAt = (stage: Partial<PlanStage> = {}): PlanAt => ({
     records: [{ path: `${H}/2026-12-01-a00-t00-start.md`, kind: 'start', task: A }, { path: `${H}/2026-12-01-a01-t00-start.md`, kind: 'start', task: C }],
     ...stage,
   }],
+});
+
+describe('what the ledger and the plan say of a task now, for the verifier (koine/0.4/A02/T01)', () => {
+  const table = tableSpecOf(METADATA, 'm'.repeat(40));
+  const now = (events: Record<string, unknown>[], tasks: string[], plan = planAt()) => {
+    const stored = events.map((e, i) => ({ ...e, seq: i + 1 }) as unknown as LedgerEvent);
+    return tasksNow(spec, table, plan, replay(spec, stored), stored, tasks);
+  };
+  const started = confirmStart(A), decide = (on: string[], id = 'OD-D301') => ev('decision.open', id, { question: '问', options: ['甲', '乙'], tasks: on, criteria: [], asked_by: 'x' });
+
+  it('the next step by the page\'s own functions, whether the task stands still, and whether it is over', () => {
+    expect(now([started], [A, C, R])).toEqual({
+      [A]: { state: 'open', halted: false, step: { kind: 'open-batch', batch: 1 } }, [C]: { state: 'open', halted: false, step: { kind: 'start' } }, [R]: { state: 'open', halted: false, step: { kind: 'not-runnable' } },
+    });
+    const stop = ev('task.stop', A, { rule: 1, record: `${H}/2026-12-06-a00-t00-stop.md`, until: '另定' });
+    expect(now([started, stop], [A])[A]).toMatchObject({ state: 'open', halted: true, step: { kind: 'unblock' } });
+    const closed = ev('claim.confirm', A, { claim: 'close', record: `${H}/2026-12-06-a00-t00-close.md`, values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    expect(now([started, closed], [A])[A]).toMatchObject({ state: 'complete', halted: false, step: { kind: 'complete' } });
+    const cancelled = planAt({ tasks: [{ id: C, deps: [], criteria: [], cancelled: true }] });
+    expect(now([started], [C], cancelled)[C]).toEqual({ state: 'cancelled', halted: false, step: { kind: 'cancelled' } });
+  });
+  it('a decision holds up the tasks it names, and one that its own wait names though the decision names none (case 15)', () => {
+    expect(now([started, decide([A])], [A])[A].step).toEqual({ kind: 'answer' });
+    expect(now([started, decide([])], [A])[A].step).toEqual({ kind: 'open-batch', batch: 1 });
+    const wait = ev('wait.set', A, { reason: 'owner-decision', criteria: [], on: 'OD-D301', until: '回答' });
+    expect(now([started, decide([]), wait], [A])[A].step).toEqual({ kind: 'answer' });
+    expect(now([started, decide([]), wait, ev('decision.answer', 'OD-D301', { answer: '甲', answered_by: '负责人', file: 'x.json', sha256: 'b'.repeat(64) }, { source: 'transcribed' })], [A])[A].step).toEqual({ kind: 'open-batch', batch: 1 });
+  });
+  it('of a task whose plan is not read, or that no plan has, there is no step; the ledger still says whether it is over', () => {
+    const closed = ev('claim.confirm', 'koine/0.2/A00/T00', { claim: 'close', record: 'x.md', values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
+    expect(now([closed], ['koine/0.2/A00/T00', 'koine/0.3/A09/T09', 'toString'])).toEqual({
+      'koine/0.2/A00/T00': { state: 'complete', halted: false }, 'koine/0.3/A09/T09': { state: 'open', halted: false }, toString: { state: 'open', halted: false },
+    });
+  });
 });
 
 describe('the agent\'s guards on the plan view (no 73)', () => {

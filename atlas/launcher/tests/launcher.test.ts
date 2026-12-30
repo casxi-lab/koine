@@ -354,6 +354,24 @@ describe('sending', () => {
     }
   });
 
+  it('design row 54: a session that was told to pause and says 停住了 has done as it was told; to another command that is no 做了', async () => {
+    for (const [kind, said, state] of [['pause', '停住了', { state: 'done' }], ['pause', '没有做', { state: 'not-followed', reason: 'declined' }], ['resume', '停住了', { state: 'not-followed', reason: 'stuck' }], ['advance', '停住了', { state: 'not-followed', reason: 'stuck' }]] as const) {
+      const r = new Rig(), claude = await r.opened();
+      if (kind === 'resume') {
+        await r.do('pause');
+        r.wait(1);
+        claude.finish('停住了');
+        r.wait(1);
+        claude.set('busy');
+      }
+      const c = await r.do(kind, { signed: Math.floor((r.world.now - START) / 1000) + 1 });
+      if (kind === 'resume') claude.absorb();
+      claude.finish(said, c.number);
+      r.wait(1);
+      expect(await r.of(c), `${kind} ${said}`).toEqual(state);
+    }
+  });
+
   it('its turn is over and it has said nothing: no-report', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.do('advance');
     r.wait(600);
@@ -703,6 +721,25 @@ describe('stopping and restarting', () => {
     expect((await r.stop()).answer).toEqual({ ok: true, state: 'done' });
     expect(r.world.running()).toEqual([]);
     expect(await r.give(e)).toEqual({ ok: true, state: 'received' });
+  });
+
+  it('case 31: a dispatch that waited beside another when the stop was signed is over too, also when the stopped session never was ready and is gone', async () => {
+    for (const again of [false, true]) {
+      const r = new Rig();
+      r.world.boots = c => (c.screens = [SCREENS.resume]);
+      const [a, b, after] = [await r.sign('dispatch', 0), await r.sign('dispatch', 5), await r.sign('dispatch', 11)];
+      await r.give(a);
+      r.wait(6);
+      expect(await r.give(b)).toEqual({ ok: false, code: 'wait', why: 'in-hand' });
+      await r.stop({ signed: 10 });
+      r.wait(20);
+      if (again) r.start();
+      expect([await r.of(a), (await r.sync()).sessions]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, []]);
+      expect(await r.give(b)).toEqual({ ok: true, state: 'not-done', reason: 'session-stopped' });
+      expect(r.world.running()).toEqual([]);
+      // And one that was signed after it opens another.
+      expect(await r.give(after)).toEqual({ ok: true, state: 'received' });
+    }
   });
 
   it('case 32: does nothing that has waited for more than five minutes', async () => {

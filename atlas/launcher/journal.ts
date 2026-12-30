@@ -19,15 +19,16 @@ export interface Command extends Became {
   kind: string;
   /** When it was signed (UTC, to the second). */
   at: string;
-  /** The id of the session it is for, unless it ended before there was one. */
+  /** The id of the session it is for, and that one's task, unless it ended before there was one. */
   session?: string;
+  task?: string;
   /** How often it was sent, and where the session's record ended before the last time. */
   seq: number;
   from: number;
 }
 
 export type Line =
-  | { what: 'received'; digest: string; number: string; kind: string; signed: string; session?: string }
+  | { what: 'received'; digest: string; number: string; kind: string; signed: string; session?: string; task?: string }
   | { what: 'sending'; digest: string; seq: number; from: number }
   | ({ what: 'result'; digest: string } & Became);
 
@@ -83,7 +84,7 @@ export class Journal {
     } else if (l.what === 'received') {
       // The same command again only after a `not-sent`; it then counts as come anew.
       this.commands.delete(l.digest);
-      this.commands.set(l.digest, { digest: l.digest, number: l.number, kind: l.kind, at: l.signed, session: l.session, state: 'received', seq: 0, from: 0 });
+      this.commands.set(l.digest, { digest: l.digest, number: l.number, kind: l.kind, at: l.signed, session: l.session, task: l.task, state: 'received', seq: 0, from: 0 });
     } else {
       const c = this.commands.get(l.digest);
       if (!c) throw new Error('of a command that was not received');

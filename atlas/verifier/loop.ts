@@ -10,6 +10,12 @@
 //   time, up to 30 seconds, and goes on by itself. No redirect is followed: the token goes to the one address given;
 // - every arrival is a line in the audit log, so what is no new command of the owner's is judged at a limited rate: the
 //   server could otherwise fill the disk, and a full disk stops the verifier.
+// With a launcher, a second loop beside it has what is accepted carried out (carry.ts): every 2 seconds while there is something to do,
+// every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
+// that was on its way with the first is given again. The reports then have the launcher and how far each command is besides; a server
+// from before that refuses them (400), and gets the reports it knows, and the others again after a while.
+// What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
+//
 // While the verifier is stopped (`Halt`), the loop goes on, says why, and takes nothing. In days without a command it has the
 // time put in the audit once an hour, by which a clock that is set back is seen.
 
@@ -18,6 +24,7 @@ import { readSecret } from '../ledger/agent/secrets.ts';
 import { checkServerUrl } from '../ledger/agent/server.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import type { Config } from './config.ts';
+import { MAX_ANSWER } from './ledger.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
 
 /** Seconds the server holds a request it has nothing for. */
@@ -25,12 +32,14 @@ const WAIT = 25;
 /** What an answer may take beyond that: the server writes the results to its disk first, which may be slow. */
 const SLOW_MS = 30_000;
 const LONGEST_MS = 30_000;
-/** Ten commands at their largest, as JSON may write them. */
-const MAX_ANSWER = 4 << 20;
 /** Results, and commands held, in one request: the server's bound (LISTED). */
 const LISTED = 100;
 /** Arrivals that are no new command of the owner's: so many at once, and then one a minute. */
 const SPARE = 20, SPARE_MS = 60_000;
+/** Between two rounds of carrying out: while there is something to do, and while not. */
+const BUSY_MS = 2000, IDLE_MS = 5000;
+/** How long a server that does not know the launcher's part of a report gets those without. */
+const PLAIN_MS = 10 * 60_000;
 
 export interface LoopOptions {
   verifier: Verifier;
@@ -38,7 +47,7 @@ export interface LoopOptions {
   server: string;
   token: string;
   log: (line: string) => void;
-  /** For tests: the wait between two requests, and a clock that never goes back, both in milliseconds. */
+  /** For tests: the wait between two requests or two rounds of carrying out, and a clock that never goes back, both in milliseconds. */
   pause?: (ms: number) => Promise<unknown>;
   clock?: () => number;
 }
@@ -57,9 +66,19 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   const clock = o.clock ?? (() => performance.now());
   /** What `receive` said and the site has not taken. The verifier's own list lacks a command refused before its signature held, and one that came again. */
   const results = new Map<string, Report>();
+  /** Until when the server gets no part of the launcher's; and the request that hangs, which something new ends. */
+  let plainUntil = -Infinity, hanging = new AbortController(), kicked = () => {};
+  /** Whether the server has taken that part before. */
+  let known = false;
   let spare = SPARE, since = clock();
   /** Why no command is taken, as the log has it last: the line that says it has started has it first (main.ts). */
   let halted = verifier.halt?.code;
+  /** What nobody foresaw, by its name alone: its words could be a command's. */
+  const failed = new Map<string, string>();
+  const fails = (what: string, { name }: Error) => {
+    if (failed.get(what) !== name) log(`${what} failed: ${name}`);
+    failed.set(what, name);
+  };
   const spares = () => {
     const now = clock();
     spare = Math.min(SPARE, spare + (now - since) / SPARE_MS);
@@ -72,17 +91,30 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     await verifier.noteTime();
     if (verifier.halt?.code !== halted) log(verifier.halt ? `takes no command (${verifier.halt.code}): ${verifier.halt.message}` : 'takes commands again');
     halted = verifier.halt?.code;
+    // From here on what comes of a command is news to the request that is made of this.
+    hanging = new AbortController();
     const [reports, holds] = [await verifier.reports(), await verifier.holds()];
     if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
+    const began = clock(), plain = began < plainUntil, launcher = plain ? undefined : verifier.launcher;
     const sent = [...results.values()].slice(0, LISTED);
-    const began = clock();
-    const given = await ask({
+    const report = {
       ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
-      results: sent, wait: WAIT,
-    });
+      results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher && { launcher }), wait: WAIT,
+    };
+    let given: Delivery[];
+    try {
+      given = await ask(report);
+    } catch (e) {
+      if (!(e instanceof Status && e.status === 400 && !plain && (launcher || sent.some(r => r.stage || r.of)))) throw e;
+      log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told the rest' : 'the site does not know the launcher yet: it is told what it knows');
+      plainUntil = clock() + PLAIN_MS;
+      return;
+    }
+    known ||= launcher !== undefined;
     for (const r of sent) {
       results.delete(r.digest);
-      await verifier.delivered(r);
+      // One that it had to be told less of is said again until a server has it whole.
+      if (!plain || !(r.stage || r.of)) await verifier.delivered(r).catch(e => fails('noting a result as taken', e as Error));
     }
     // A server that is stopping answers those who wait; one that always does would have the loop turn without a rest.
     if (given.length === 0 && clock() - began < 1000) throw new Error('it answers before its time');
@@ -93,13 +125,34 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       if ('halt' in said) return;
       if (verifier.taken === before) spare -= 1;
       results.set(said.digest, said);
+      kicked();
+    }
+  }
+
+  /** Have what is accepted carried out, round after round. */
+  async function carry(): Promise<void> {
+    const round = 'a round of carrying out';
+    while (!signal.aborted) {
+      let ms = IDLE_MS;
+      const kick = new Promise<void>(resolve => (kicked = resolve));
+      try {
+        const said = await verifier.carry();
+        if (!('halt' in said)) {
+          if (said.news) hanging.abort();
+          if (said.busy) ms = BUSY_MS;
+        }
+        failed.delete(round);
+      } catch (e) {
+        fails(round, e as Error);
+      }
+      if (!signal.aborted) await Promise.race([pause(ms).catch(() => undefined), kick]);
     }
   }
 
   async function ask(report: Record<string, unknown>): Promise<Delivery[]> {
     const res = await fetch(url, {
       method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json' }, body: JSON.stringify(report),
-      redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)]),
+      redirect: 'error', signal: AbortSignal.any([signal, hanging.signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)]),
     });
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -107,12 +160,13 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       if ((size += chunk.length) > MAX_ANSWER) throw new Error('its answer is too long');
       chunks.push(chunk);
     }
-    if (res.status !== 200) throw new Error(`it answers ${res.status}`);
+    if (res.status !== 200) throw new Status(res.status);
     const value = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
     if (!isObj(value) || !Array.isArray(value.commands) || !value.commands.every(isDelivery)) throw new Error('its answer is not one of commands');
     return value.commands;
   }
 
+  const carrying = verifier.launcher ? carry() : undefined;
   let failures = 0, said = '';
   while (!signal.aborted) {
     let ms = 0;
@@ -123,13 +177,24 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       said = '';
       if (spares() < 1) ms = Math.ceil((1 - spare) * SPARE_MS);
     } catch (e) {
-      if (signal.aborted) return;
+      if (signal.aborted) break;
+      if (hanging.signal.aborted) continue;
       ms = Math.min(1000 * 2 ** failures++, LONGEST_MS);
       const why = reasonOf(e);
       if (why !== said) log(`no commands from the site: ${why}`);
       said = why;
     }
     if (ms > 0) await pause(ms).catch(() => undefined); // it ends early when `signal` does
+  }
+  await carrying;
+}
+
+/** The site answers, and with no commands. */
+class Status extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`it answers ${status}`);
+    this.status = status;
   }
 }
 

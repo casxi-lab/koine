@@ -14,6 +14,8 @@ export const REASONS = [
   'withdrawn', 'answer-stands', 'not-withdrawable', 'already-withdrawn', 'already-started',
   // the ledger's guards; and a command signed before anything could be written there
   'ledger', 'trial',
+  // another command for the same task is not over yet
+  'in-hand',
 ] as const;
 export type Reason = (typeof REASONS)[number];
 /** Of a command that is void since its passkey is revoked (`key-revoked` too), and only on the Mac: nothing shows whether it was done, or the ledger does not take that it is void. */

@@ -4,13 +4,14 @@
 
 import type { ChangeEvent, EntityId, ProjectId, Time } from '../../shared/model.ts';
 import type { Command } from '../../shared/command/command.ts';
-import { actionText, type Action } from '../../shared/ledger/advance.ts';
+import { actionText } from '../../shared/ledger/advance.ts';
 import { keyText } from '../../shared/ledger/next.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { dayOf } from '../lib/format.ts';
 import { CLAIM } from './alerts.ts';
 import { phaseText, spaced, until, waitText, waitWord } from './board.ts';
+import { stepAsked } from './command.ts';
 import { ciOf, githubOf, projectOfPull, repoKey, repoName, type GithubTopic, type TopicEnded } from './github.ts';
 import { eventsOf, type BoardLive } from './steps.ts';
 
@@ -118,7 +119,7 @@ const more = (v: unknown): string => (str(v) ? `：${v as string}` : '');
 const EDGE: Readonly<Record<string, string>> = { out: '（已派出）', back: '（已交回）' };
 
 /**
- * What an `owner.command` says, of the task or the stage the command is about: an advance he signed, that he took one back, or
+ * What an `owner.command` says, of the task or the stage the command is about: an advance or a dispatch he signed, that he took one back, or
  * that one is void, which nobody signed. A command from before the last events is known by its number alone. Of the board's part,
  * which has neither the command nor that it is void, nothing is said.
  */
@@ -126,7 +127,7 @@ function ofOwner({ subject, payload: p }: LedgerEvent, commands: ReadonlyMap<str
   if (!p.command && !p.void) return undefined;
   const own = p.command as Command | undefined, of = own?.kind === 'withdraw' ? own.target.command! : subject, c = commands.get(of);
   const about = c?.target.task ?? c?.target.stage?.replace('/', '@') ?? of;
-  const which = c ? actionText({ action: c.body.action as Action, step: { kind: 'none', batch: c.body.batch as number | undefined } }) : '一条推进';
+  const asked = c && stepAsked(c), which = asked ? actionText({ action: asked.action, step: { kind: 'none', batch: asked.batch } }) : '一条推进';
   const text = own === undefined ? `签它的通行密钥吊销了，这条推进自动作废：${which}` : own.kind === 'withdraw' ? `负责人撤销了命令：${which}` : `负责人签了命令：${which}`;
   return { kind: 'owner-command', text, about };
 }

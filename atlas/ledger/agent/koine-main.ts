@@ -79,6 +79,16 @@ export class KoineMain {
     return (await this.run(['rev-parse', 'origin/main'])).trim();
   }
 
+  /** Whether `commit` is `main`, a commit read here, or behind it: one that the clone does not have is not. */
+  async has(commit: string, main: string): Promise<boolean> {
+    try {
+      await this.run(['merge-base', '--is-ancestor', commit, main]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** The key directory at a commit (its files read with git), or why it does not load. */
   private async keys(at: string): Promise<KeyDirectory | Error> {
     try {

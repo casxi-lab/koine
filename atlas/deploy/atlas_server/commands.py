@@ -73,15 +73,26 @@ NUMBER = re.compile(r"cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
 WORD = re.compile(r"[a-z][a-z-]{0,31}")  # a status or a reason: which there are is the verifier's and the page's to know
 ANSWER = re.compile(r"[a-z][a-z0-9-]{0,40}-[0-9]{8}T[0-9]{6}Z")
 CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
+# Of the launcher's part of a report (atlas/verifier/carry.ts, LauncherReport; atlas/launcher/protocol.ts, SessionReport). The
+# verifier keeps to the same (atlas/verifier/launcher.ts, TAKEN), and its tests compare the two.
+DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
+TASK = re.compile(r"[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}")
+SESSION = re.compile(r"[0-9a-f]{8}")
+SESSION_STATUS = {"stopped", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
+MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
+SESSIONS = 50
 ORIGIN = re.compile(r"https?://[a-z0-9.-]+(?::[0-9]+)?")
 
 VERSION = 1
 SCHEMA = f"""
 CREATE TABLE commands (seq INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, digest TEXT NOT NULL UNIQUE,
   received TEXT NOT NULL, withdraws INTEGER NOT NULL, command TEXT NOT NULL, assertion TEXT, brief TEXT,
-  changed INTEGER NOT NULL, status TEXT, reason TEXT, answer TEXT);
+  changed INTEGER NOT NULL, status TEXT, reason TEXT, answer TEXT, more TEXT);
 PRAGMA user_version = {VERSION};
 """
+# What came with the launcher, as JSON: a file from before has no such column and gets it, and the server from before, which
+# names its columns, goes on with a file that has it. So the version stays.
+MORE = "ALTER TABLE commands ADD COLUMN more TEXT"
 CHANGED = "(SELECT coalesce(max(changed), 0) + 1 FROM commands)"
 UNUSABLE = "the commands' file cannot be used"
 SHUT = "no command is taken now"
@@ -164,20 +175,59 @@ def _result(one, more=()):
     return (isinstance(one, dict) and {"digest", "status"} <= set(one) <= {"digest", "status", "number", *more}
             and _like(SHA256, one["digest"]) and _like(WORD, one["status"])
             and all(name not in one or _like(pattern, one[name])
-                    for name, pattern in (("number", NUMBER), ("reason", WORD), ("answer", ANSWER))))
+                    for name, pattern in (("number", NUMBER), ("reason", WORD), ("answer", ANSWER), ("of", NUMBER)))
+            and ("stage" not in one or _stage(one["stage"])))
+
+
+def _is_time(value):
+    return type_error(None, {"t": "datetime"}, value, "a time") is None
+
+
+def _stage(value):
+    """Whether `value` says how far a command is on its way to being carried out (atlas/shared/command/stages.ts)."""
+    return (isinstance(value, dict) and {"at"} <= set(value) <= {"at", "reason", "detail", "over", "since"} and _like(WORD, value["at"])
+            and all(name not in value or _like(pattern, value[name]) for name, pattern in (("reason", WORD), ("detail", DETAIL)))
+            and value.get("over", True) is True and ("since" not in value or _is_time(value["since"])))
+
+
+def _tuning(value):
+    return (isinstance(value, dict) and set(value) == {"model", "effort", "ultracode"}
+            and (value["model"] is None or _like(MODEL, value["model"])) and (value["effort"] is None or _like(WORD, value["effort"]))
+            and (value["ultracode"] is None or type(value["ultracode"]) is bool))
+
+
+def _session(value):
+    return (isinstance(value, dict)
+            and set(value) == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
+            and _like(SESSION, value["session"]) and _like(TASK, value["task"])
+            and type(value["account"]) is int and 1 <= value["account"] <= 9
+            and isinstance(value["status"], str) and value["status"] in SESSION_STATUS
+            and all(type(value[name]) is bool for name in ("dialog", "otherVersion", "oldChannel"))
+            and _tuning(value["asked"]) and _tuning(value["actual"]))
+
+
+def _launcher(value):
+    """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, and the
+    tasks that are told to pause. No title, no link, no path and no name of an account is among it."""
+    return (isinstance(value, dict) and {"answers", "sessions", "paused"} <= set(value) <= {"answers", "since", "sessions", "paused"}
+            and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
+            and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
+            and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"]))
 
 
 def parse_report(body):
     """What the verifier says when it asks: the ids of the passkeys that count (`keys`), why it takes no command (`halt`,
     or null), what became of commands (`results`), the commands it holds that are not carried out (`held`), and how long
-    it would wait (`wait`, seconds)."""
+    it would wait (`wait`, seconds). One that has a launcher says how that is (`launcher`), and of each command how far it
+    is (`stage`) or which one is in its way (`of`)."""
     try:
         value = parse_json(body)
-        good = (isinstance(value, dict) and set(value) == {"keys", "halt", "results", "held", "wait"}
+        good = (isinstance(value, dict) and set(value) - {"launcher"} == {"keys", "halt", "results", "held", "wait"}
                 and all(isinstance(value[name], list) and len(value[name]) <= LISTED for name in ("keys", "results", "held"))
                 and all(_like(CREDENTIAL, one) for one in value["keys"])
                 and (value["halt"] is None or _like(WORD, value["halt"]))
-                and all(_result(one, ("reason", "answer")) for one in value["results"])
+                and all(_result(one, ("reason", "answer", "of", "stage")) for one in value["results"])
+                and ("launcher" not in value or _launcher(value["launcher"]))
                 and all(_result(one) and "number" in one for one in value["held"])
                 and type(value["wait"]) is int and 0 <= value["wait"] <= WAIT_MAX)
     except (ValueError, RecursionError):
@@ -222,6 +272,7 @@ class Commands:
         self._mac = {"state": "unknown"}
         self._held = []
         self._waiting, self._recent = 0, []
+        self._launched = False  # whether there is a topic `launcher`; under _order
         self._asked = 0  # how many requests of the verifier have come; the number of the last
         self._numbers = threading.Lock()  # held for no longer than it takes to count one
         self._order = threading.Lock()  # taken before the presence's lock and `_cond`, never within them
@@ -325,12 +376,12 @@ class Commands:
 
     def _rows(self, which, *given):
         """Rows as the pages get them, without the signature: nobody but the verifier needs it."""
-        names = "number", "digest", "received", "command", "status", "reason", "answer"
+        names = "number", "digest", "received", "command", "status", "reason", "answer", "more"
         try:
             found = self._db.execute(f"SELECT {', '.join(names)} FROM commands {which}", given).fetchall()
         except sqlite3.Error as e:
             self._undo(e)
-        return [{name: value for name, value in zip(names, row) if value is not None} for row in found]
+        return [{**{name: value for name, value in zip(names[:-1], row) if value is not None}, **json.loads(row[-1] or "{}")} for row in found]
 
     # the upload port
 
@@ -352,6 +403,11 @@ class Commands:
                 keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
             current()
             self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
+            # A topic of its own: a session is at work and at rest all the time, and a page asks for its list anew whenever
+            # `commands` changes. Of a verifier that never had a launcher there is none.
+            if "launcher" in report or self._launched:
+                self._launched = True
+                self.publish("launcher", report.get("launcher"))
         with self._cond:
             current()
             self._usable()
@@ -389,12 +445,14 @@ class Commands:
         done = []
         with self._change() as db:
             for one in results:
-                new = one["status"], one.get("reason"), one.get("answer")
-                row = db.execute("SELECT number, status, reason, answer FROM commands WHERE digest = ?", (one["digest"],)).fetchone()
+                more = {name: one[name] for name in ("of", "stage") if name in one}
+                new = one["status"], one.get("reason"), one.get("answer"), json.dumps(more, sort_keys=True) if more else None
+                row = db.execute("SELECT number, status, reason, answer, more FROM commands WHERE digest = ?", (one["digest"],)).fetchone()
                 if row is not None and row[1:] != new:
-                    db.execute(f"UPDATE commands SET status = ?, reason = ?, answer = ?, changed = {CHANGED} WHERE digest = ?",
+                    db.execute(f"UPDATE commands SET status = ?, reason = ?, answer = ?, more = ?, changed = {CHANGED} WHERE digest = ?",
                                (*new, one["digest"]))
-                    done.append(f"commands: {row[0]} {' '.join(filter(None, new[:2]))}")
+                    stage = more.get("stage", {})
+                    done.append(f"commands: {row[0]} {' '.join(filter(None, (*new[:2], stage.get('at'), stage.get('reason'))))}")
             if done:
                 db.execute("DELETE FROM commands WHERE status IS NOT NULL AND seq NOT IN "
                            "(SELECT seq FROM commands WHERE status IS NOT NULL ORDER BY seq DESC LIMIT ?)", (KEEP,))
@@ -461,10 +519,19 @@ class Commands:
                     or db.execute("PRAGMA user_version").fetchone()[0] != VERSION
                     or db.execute("PRAGMA integrity_check(1)").fetchone()[0] != "ok"):
                 raise _Unfit
+            if not self._has_more(db):
+                db.execute("BEGIN IMMEDIATE")
+                if not self._has_more(db):
+                    db.execute(MORE)
+                db.execute("COMMIT")
         except BaseException:
             db.close()
             raise
         return db
+
+    @staticmethod
+    def _has_more(db):
+        return "more" in {column[1] for column in db.execute("PRAGMA table_info(commands)")}
 
     def _release(self):
         db, self._db = self._db, None

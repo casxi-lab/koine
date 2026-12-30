@@ -108,9 +108,9 @@ again and again with the seq and the mark it holds, and applies the events itsel
   waiting pages does not change what the database is asked. When the ledger is replaced by another (its
   head goes back, or an event does not follow the last one), the events are read anew; a page notices by
   `reload`, or by an event whose `prev` is not the hash it holds, and loads from the top.
-- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are five:
-  `status`, the same value as `/api/status`, `github`, `sessions`, with a ledger also `mac`, and with the commands' token
-  `commands` (next table). To add
+- **Topics.** Facts outside the ledger, by name, each with its current value and no history. There are six:
+  `status`, the same value as `/api/status`, `github`, `sessions`, with a ledger also `mac`, with the commands' token
+  `commands`, and once the verifier has named a launcher `launcher` (next table). To add
   one, call `hub.publish("<name>", value)` (JSON) once at the start and again whenever the value may have
   changed, as `make_servers` does for `status`; a value equal to the current one wakes nobody, and the
   endpoint does not change. `mark` is opaque: it belongs to one start of the server, and an unknown one
@@ -122,6 +122,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity", "tasks"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, `tasks` or the `pulls` of a session, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
   | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent"}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null]` of the 5 that changed last. No text of a command: a page that sees another value asks `/api/commands`. Under 1 KB |
+  | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused"}`: whether it answers, since when not, its sessions (at most 50: those that are open, then the ones that had a command last), each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause; `null` when the verifier has none any more. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
   many of its checks there are, run, failed and were cancelled, as four numbers. Its branch and the names of its
@@ -450,7 +451,7 @@ python3 -m atlas_server serve … \
 
 | Request | Answer |
 |---|---|
-| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?}`, then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
+| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?, "of"?, "stage"?}` (the last two as below), then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
 | `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already, whatever the site takes now: a browser whose connection broke sends a request again itself, and its page hears only the second answer |
 | a body that is not this; a command that is not JSON in its canonical form (RFC 8785), not of the format `atlas-command/1` or without the time it was signed | `400` |
 | an `Origin` that is not in `--site-origins`, or none | `403` |
@@ -478,16 +479,20 @@ The number, `cmd-<time signed>-<the first 8 digits of the digest>`, is worked ou
 It is short enough to read out, so what became of a command is matched by the whole digest (SHA-256) and not by it.
 
 **Upload (8081), `POST /api/commands/next`**, with `Authorization: Bearer <the commands' token>`; any other token is a `401`.
-The body is `{"keys", "halt", "results", "held", "wait"}`: the passkeys' ids, why the verifier takes nothing (or `null`), what became
-of commands (`{"digest", "status", "number"?, "reason"?, "answer"?}`), those it holds that are still to be carried out, and
-how many seconds it would wait (0 to 60). The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
+The body is `{"keys", "halt", "results", "held", "wait", "launcher"?}`: the passkeys' ids, why the verifier takes nothing (or `null`), what became
+of commands (`{"digest", "status", "number"?, "reason"?, "answer"?, "of"?, "stage"?}`), those it holds that are still to be carried out,
+how many seconds it would wait (0 to 60), and how the launcher is (the topic `launcher`). `of` is the number of the command in whose way
+another one is. `stage` says how far a command is on its way to being carried out: `{"at", "reason"?, "detail"?, "over"?, "since"?}`, `at` being a word of
+`../shared/command/stages.ts`. Both come only from a verifier with a launcher, and each field is held to its form: a key that is not named here is
+a `400`, to which that verifier sends the same report without the three. The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
 up, so one that still waits for its turn when a newer one has come changes nothing: it is a `503`, `why` being `overtaken`, as a
 result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`.
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
-answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. Kept are all that wait and the
+answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. A file from before there was a launcher
+gets one more column when it is opened (`more`, of `of` and `stage`), and an older image goes on with it. Kept are all that wait and the
 last 100 that have a result. A file that is damaged is neither deleted nor made anew: every request above is a `503`
 (`unusable`) until a person has looked, and all else goes on. To go on without it, move it away and restart the server.
 A lost file loses no answer: the page keeps what was signed until it sees the result, and sends it again. The record of
@@ -945,6 +950,14 @@ it, and until half a minute after it, is void, also what the site has kept back.
 a command that was taken and is not written yet stays in `state/` and is written later, whichever of the two lines stands between.
 
 A fourth line, `已装好，正在运行，但它现在不取命令：…`, says that the verifier has stopped; why is in the line above that begins with `it runs`.
+
+### Whether what is signed is carried out
+
+A second key of the config decides that, `"launcher"`: the path of the launcher's socket. The installer has no option for it yet; that, and the
+launcher itself, are item 32. With the key `peercred.node`, the same file as the ledger agent's, lies beside `verifier.mjs` in `lib/`, root's and nobody else's to write;
+without it the verifier does not start. Nor does it with the key and no `ledger`. The line in the log is then `started, and has what is accepted carried out`,
+and the first such start, once writing to the ledger is allowed, notes the moment in `state/nonces.jsonl`: an advance that came before is not carried out
+(`before-launcher`), for the owner was told then to hand it on himself.
 
 **When it has stopped.** The page says `Mac 停收了命令` and why, and `log/verifier.log` has `takes no command (<code>): …`. For `files-old` the page
 says `它的记录与台账对不上，多半是换成了旧的一份：台账里有它没有的命令，或有它不知道的作废。让会话照安装说明查看；查清之前它不取命令。`, and the
@@ -1802,6 +1815,32 @@ agent through the same client, with the same check and the same `--agent-user`
    Nothing changes in the config, on the volume or in the ledger. *To go back*, either alone or both, in any order: the image only as long as the
    ledger has no event it does not know (item 1); the collector of the commit before the merge from a worktree of its own (item 26, *To go
    back*, 2).
+
+32. **Carrying out the owner's commands** (koine/0.4/A02/T01). Nothing of it runs before this item, and nothing changes by the merge. The installers for steps 3
+   and 4, and what is looked at after each, come with the last batch of the task. The order is fixed, and after each step what is not there yet does no harm:
+
+   | | Step | Until the next | Back |
+   |---|---|---|---|
+   | 1 | The image (item 1) of a commit whose `atlas_server/commands.py` knows `launcher` | The verifier that runs sends the report it always did, and it is taken as ever | the older image: it goes on with the file |
+   | 2 | The ledger agent from the same commit (item 6), with the owner there | It answers one more question, which nobody asks. `held` has one more key, which the older verifier passes over | the older agent, once no verifier has the key `launcher`: with the key, everything would wait, and say so |
+   | 3 | The launcher | It has no commands: nobody else than the verifier's user reaches its socket | its job is stopped; its sessions stay |
+   | 4 | The verifier, with `peercred.node` and the key `launcher` | | take the key `launcher` away and start it again |
+
+   In another order nothing is done wrongly either. The verifier before the image: the server refuses its new report, and it sends the old one
+   (`the site does not know the launcher yet` in the log). The image is first all the same: with an older one, once more than 100 results wait to be told
+   whole, newer ones may find no place in a report. The log has `the site refuses the part of a report that is about the launcher (400), which it has taken
+   before` when the older image is put back after step 4; at any other time it is a fault of one of the two programs. Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
+   `agent-old` as the reason. Before the launcher: they wait for that.
+
+   **The way back from step 4 is to take the key away, not to install an older bundle**: `state/nonces.jsonl` has lines by then that an older verifier does not
+   know, and it stops at the first of them (`files-damaged`). Without the key the new bundle does what the old one did:
+
+   - What was signed and not handed over yet is the launcher's no more, also once the key is back. The site shows it as it did before there was a launcher; the
+     owner hands it on himself, or takes it back.
+   - What was handed over and has no result yet is not followed any more, and cannot be taken back: its withdrawal waits for as long as the key is away. Look at
+     the sessions before signing that again.
+
+   Put back, the key has only what was handed over go on. What waited then, and the advances that came meanwhile, end as `before-launcher`: they are to be signed again.
 
 ## Pusher
 

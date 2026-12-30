@@ -4,11 +4,12 @@
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { fingerprint } from '../../shared/command/digest.ts';
 import type { Config } from '../config.ts';
 import { Passkey } from './passkey.ts';
@@ -143,6 +144,22 @@ describe('the verifier\'s bundle', () => {
       again.child.kill('SIGTERM');
       await again.ended;
     }
+  });
+
+  it('koine/0.4/A02/T01 case 39: with a launcher it wants the ledger and the module that says who is at a socket, and starts without the launcher being there', async () => {
+    const state = tempDir(), tokenFile = path.join(tempDir(), 'token'), none = path.join(tempDir(), 'none', 's');
+    writeFileSync(tokenFile, 'a'.repeat(64), { mode: 0o600 });
+    const site = { server: 'http://127.0.0.1:9', tokenFile, launcher: none };
+    const dir = installed(state, { ...site, ledger: none });
+    expect(await start(dir, 'start').ended).toMatchObject({ code: 1, text: expect.stringMatching(/^verifier: .*peercred\.node/) });
+    copyFileSync(PEERCRED_PATH, path.join(dir, 'peercred.node'));
+    chmodSync(path.join(dir, 'peercred.node'), 0o644);
+    const v = start(dir, 'start');
+    await v.until(/ started, and has what is accepted carried out\n/);
+    v.child.kill('SIGTERM');
+    expect(await v.ended).toMatchObject({ code: 0 });
+    writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ state, ...site }));
+    expect(await start(dir, 'start').ended).toMatchObject({ code: 1, text: 'verifier: there is a launcher and no ledger: what is carried out has to be in the ledger first\n' });
   });
 
   it('does not run on a config others may write, nor in a state directory others may read', async () => {

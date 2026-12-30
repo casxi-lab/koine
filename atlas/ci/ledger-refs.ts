@@ -57,7 +57,7 @@
 //   D4): the ones the change adds to a record of any project, or all the commands of a record whose `task` it changes: only what
 //   the ledger holds can be cited, whatever the project's row reads. The shape is the record gate's to judge
 //   (extractor/record-gate.ts), as is a maintenance record's `commands`; here what has the shape is looked up. A command
-//   is an advance the ledger holds, neither withdrawn nor void, of the record's task or, without one, of the project whose
+//   is an advance or a dispatch the ledger holds, neither withdrawn nor void, of the record's task or, without one, of the project whose
 //   directory the record is in. An answer to the second under krepi, kyto or krino is a signed one the ledger holds; under
 //   another project it is read as a transcribed one where the ledger has no such answer. The event of either verifies with the
 //   key for its seq. The passkey's signature is not in the ledger: the verifier checked it before the agent signed.
@@ -86,6 +86,7 @@ import { KEYS_DIR, parseKeyDirectory, type KeyDirectory } from '../ledger/export
 import { ledgerSpec, replayExport } from '../ledger/spec-json.ts';
 import type { Command } from '../shared/command/command.ts';
 import { answerNumberProblem, commandNumberProblem } from '../shared/command/numbers.ts';
+import { ASKS } from '../shared/ledger/guards.ts';
 import { answerNumber } from '../shared/ledger/kinds.ts';
 import { type LedgerEvent, type Projection, type Segment } from '../shared/ledger/projection.ts';
 import { sharedInGit, type LedgerSpec } from '../shared/ledger/spec.ts';
@@ -234,7 +235,7 @@ function citedCommandProblem(number: string, task: string | undefined, project: 
   const problem = (message: string) => ({ code: 'ledger-ref-command', message: `${number} ${message}` });
   if (!held || !ev) return problem(`is no command of the ledger${lagHint(v)}`);
   if (held.kind === 'answer') return problem(`is a signed answer (seq ${ev.seq}): its answer number goes into \`answers\``);
-  if (held.kind !== 'advance') return problem(`is no advance (${held.kind}, seq ${ev.seq}): \`commands\` lists advances alone`);
+  if (!ASKS.has(held.kind)) return problem(`is no advance or dispatch (${held.kind}, seq ${ev.seq}): \`commands\` lists no other kind`);
   if (held.state === 'withdrawn') return problem(`was withdrawn (seq ${held.by})`);
   if (held.state === 'voided') return problem(`is void: its passkey was revoked before it was carried out (seq ${held.by})`);
   const { target } = ev.payload.command as Command;

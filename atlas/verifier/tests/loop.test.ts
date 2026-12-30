@@ -22,6 +22,7 @@ import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
 import type { Delivery, Report } from '../verifier.ts';
 import { AgentRig } from './agent.ts';
+import { Chain } from './chain.ts';
 import { Passkey } from './passkey.ts';
 import { AT, removeDirs, Rig, tempDir } from './rig.ts';
 
@@ -606,6 +607,145 @@ describe('with a server that is not trusted', () => {
     expect(s.bodies[1]).toMatchObject({ keys: [r.passkey.id], halt: 'clock', results: [], held: [] });
     expect(s.bodies[2]).toMatchObject({ keys: [], halt: 'files-damaged' });
     expect(r.lines('nonces').filter(l => l.command)).toHaveLength(1);
+  });
+
+  /** The form of a report before there was a launcher (deploy/atlas_server/commands.py, parse_report): any other key is a 400. */
+  const old = (then: Answer): Answer => (body, res) =>
+    (Object.keys(body).sort().join() === 'halt,held,keys,results,wait' && [...body.results, ...body.held].every((x: object) => Object.keys(x).every(k => ['digest', 'number', 'status', 'reason', 'answer'].includes(k))) ? then : says(400))(body, res);
+
+  it('koine/0.4/A02/T01 case 39: a server that refuses the launcher\'s part is told the rest at once and gives its commands as ever, and one that knows it is told all, also after a start', async () => {
+    let t = 0;
+    const c = await new Chain().opened(), r = c.v, held: Answer = (_, res) => {
+      t += 25_000;
+      gives()({}, res);
+    };
+    const [first, second] = [await c.command('advance'), await c.command('advance')];
+    const d = async (x: typeof first) => ({ ...(await r.delivery(x.command)), brief: x.brief });
+    const s = await server(old(gives()), old(gives(await d(first))), old(held), old(gives(await d(second))), old(held));
+    const { pauses, log, stop } = loop(r, s.at, { clock: () => t });
+    await asked(s, 6);
+    expect(Object.keys(s.bodies[0])).toContain('launcher');
+    const digests = await Promise.all([first, second].map(async x => (await identify(x.command)).digest)), of = (body: Record<string, any>) => digests.flatMap(x => body.results.filter((y: Report) => y.digest === x));
+    for (const body of s.bodies.slice(1, 5)) expect(Object.keys(body)).not.toContain('launcher');
+    expect(of(s.bodies[2])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }]);
+    expect(of(s.bodies[4])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }, { digest: digests[1], number: expect.any(String), status: 'refused', reason: 'in-hand' }]);
+    expect(log.filter(l => /launcher/.test(l))).toEqual(['the site does not know the launcher yet: it is told what it knows']);
+    expect(log.some(l => /no commands/.test(l))).toBe(false);
+    expect(pauses.every(ms => ms === 2000 || ms === 5000)).toBe(true); // those of the rounds of carrying out alone
+    await stop();
+    // The image is changed, and the verifier starts anew.
+    c.restart('verifier');
+    const next = await server(held, held);
+    loop(r, next.at, { clock: () => t });
+    await asked(next, 1);
+    expect(next.bodies[0].launcher).toMatchObject({ sessions: expect.any(Array) });
+    expect(of(next.bodies[0])).toMatchObject([{ status: 'accepted', stage: { at: expect.stringMatching(/^(queued|given|delivered)$/) } }, { reason: 'in-hand', of: expect.stringMatching(/^cmd-/) }]);
+  });
+
+  it('koine/0.4/A02/T01: a server that took the launcher\'s part and now refuses it is not said to be from before it', async () => {
+    let t = 0;
+    const c = await new Chain().opened(), held: Answer = (_, res) => {
+      t += 25_000;
+      gives()({}, res);
+    };
+    const s = await server(held, says(400), held), { log } = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 4);
+    expect(s.bodies.slice(0, 3).map(b => 'launcher' in b)).toEqual([true, true, false]);
+    expect(log.filter(l => /site/.test(l))).toEqual(['the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told the rest']);
+  });
+
+  /** A site that gives `d` with each answer until it has a result of it, and holds what comes then. */
+  async function insists(c: Chain, kind: string) {
+    const { command } = await c.command(kind), { brief: _, ...d } = await c.v.delivery(command), { digest } = await identify(command);
+    let times = 0;
+    const give: Answer = (_, res) => {
+      times++;
+      gives(d)({}, res);
+    };
+    const s = await server(...Array<Answer>(200).fill((body, res) => (body.results.some((r: Report) => r.digest === digest) ? s.held.push(res) : give(body, res))));
+    return { s, times: () => times, result: () => s.bodies.flatMap(b => b.results as Report[]).filter(r => r.digest === digest).at(-1) };
+  }
+
+  it('koine/0.4/A02/T01 case 30: a stop is taken when it is given first, also with the answer to a report of a command that waits for nothing that can be named', async () => {
+    // One that waited for the ledger, which is back: it is told of before the next round of carrying out.
+    const c = await new Chain().opened();
+    c.v.ledger.down = true;
+    await c.sign('advance');
+    c.v.ledger.down = false;
+    const x = await insists(c, 'stop'), { log } = loop(c.v, x.s.at, { pause: ms => new Promise(resolve => setTimeout(resolve, ms / 100)) });
+    await vi.waitFor(() => expect(x.result()).toBeDefined(), LIMIT);
+    expect([x.times(), log.filter(l => /no commands|failed/.test(l))]).toEqual([1, []]);
+  });
+
+  it('koine/0.4/A02/T01 case 30: and carried out, while the ledger is away and another command that came back waits for its withdrawal', async () => {
+    const c = await new Chain().opened(), { world } = c.mac;
+    world.fuse = { left: 2, when: 'before' };
+    const a = await c.sign('advance');
+    await c.carry();
+    world.fuse = undefined;
+    expect((await c.withdraw(a.command)).status).toBe('waiting');
+    c.v.ledger.down = true;
+    c.restart('launcher');
+    c.mac.wait(1);
+    await c.carry();
+    expect(await c.of(a)).toBe('queued');
+    const x = await insists(c, 'stop'), { log } = loop(c.v, x.s.at, { pause: async ms => {
+      await new Promise(resolve => setTimeout(resolve, 5));
+      c.mac.wait(ms / 1000);
+    } });
+    await vi.waitFor(() => expect(x.result()).toMatchObject({ status: 'accepted', stage: { at: 'done' } }), LIMIT);
+    expect([x.times(), world.running(), log.filter(l => /no commands|failed/.test(l))]).toEqual([1, [], []]);
+  });
+
+  it('koine/0.4/A02/T01: takes the commands of an answer also when a result cannot be noted as taken, and says that once, without its words', async () => {
+    const c = await new Chain().opened(), x = await insists(c, 'stop');
+    c.v.verifier.delivered = async () => {
+      throw new TypeError('the text of a command');
+    };
+    const { log } = loop(c.v, x.s.at);
+    await vi.waitFor(() => expect(x.result()).toBeDefined(), LIMIT);
+    expect([x.times(), log.filter(l => /failed/.test(l))]).toEqual([1, ['noting a result as taken failed: TypeError']]);
+  });
+
+  it('koine/0.4/A02/T01, design row 56: after ten minutes a server that did not know the launcher is told of it again', async () => {
+    let t = 0;
+    const c = await new Chain().opened(), nine: Answer = (_, res) => {
+      t += 9 * 60_000;
+      gives()({}, res);
+    };
+    const s = await server(old(gives()), old(nine), old(nine), nine);
+    loop(c.v, s.at, { clock: () => t });
+    await asked(s, 5);
+    expect(s.bodies.slice(0, 5).map(b => 'launcher' in b)).toEqual([true, false, false, true, true]);
+  });
+
+  it('koine/0.4/A02/T01, design row 55: what comes of a command is told at once: the request that hangs is given up, and what was given with it comes again', async () => {
+    const c = await new Chain().opened(), x = await c.command('advance'), d = { ...(await c.v.delivery(x.command)), brief: x.brief }, { digest } = await identify(x.command);
+    const s = await server();
+    const { log, pauses } = loop(c.v, s.at, { pause: async ms => {
+      pauses.push(ms);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      c.mac.wait(ms / 1000);
+    } });
+    await asked(s, 1);
+    // Every request hangs from here on, but the one that gives the command.
+    s.held.at(-1)!.end(JSON.stringify({ commands: [d] }));
+    const stage = () => s.bodies.flatMap(b => b.results as Report[]).filter(q => q.digest === digest).at(-1)?.stage?.at;
+    await vi.waitFor(() => expect(stage()).toBe('delivered'), LIMIT);
+    c.mac.world.last.finish('做了');
+    await vi.waitFor(() => expect(stage()).toBe('done'), LIMIT);
+    const n = s.bodies.length;
+    expect([n < 12, log.filter(l => /no commands/.test(l)), c.mac.world.last.got.length]).toEqual([true, [], 2]);
+    // With nothing new it hangs as long as it is let.
+    const more = pauses.length;
+    await vi.waitFor(() => expect(pauses.length).toBeGreaterThan(more + 10), LIMIT);
+    expect(s.bodies.length).toBeLessThanOrEqual(n + 1);
+    // The site gave the command with a request that was given up: it gives it again, and it is known.
+    const before = c.wire.given.length;
+    s.held.at(-1)!.end(JSON.stringify({ commands: [d] }));
+    await asked(s, n + 1);
+    await vi.waitFor(() => expect(pauses.length).toBeGreaterThan(more + 20), LIMIT);
+    expect(c.wire.given.length).toBe(before);
   });
 
   it('takes its address and token from the config, over https or on this machine, from a file of its own', () => {

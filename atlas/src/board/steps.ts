@@ -3,9 +3,8 @@
 // when something happened and which claims are pending. Pure; kept per projection, for one answer of the server gives
 // several readers (the cards, the rows, the project's figures) the same.
 
-import { scanRefs } from '../../shared/ids.ts';
 import type { EntityId, ProjectId } from '../../shared/model.ts';
-import { ledgerFacts } from '../../shared/ledger/facts.ts';
+import { decisionsHolding, decisionsNaming as namingIn, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type LedgerFacts, type NextResult, type PlanStage, type TaskFacts } from '../../shared/ledger/next.ts';
 import { groupOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
@@ -60,7 +59,7 @@ export function stagesOf(atlas: Atlas, live: BoardLive): StageSteps[] {
       let findings: LedgerFacts['findings'] | undefined;
       const { slots, notices, merged } = facts;
       // The tasks of an open decision are those every page has it hold up: where it was opened without them, its row of the bundle names them.
-      const decisions = facts.decisions?.map(d => (d.open ? { ...d, tasks: [...naming.keys()].filter(t => naming.get(t)!.includes(d.id)) } : d));
+      const decisions = decisionsHolding(facts, naming);
       const read: LedgerFacts = { task, slots, decisions, notices, merged, get findings() { return (findings ??= facts.findings); } };
       const next = nextSteps(plan, read, spec);
       // Whether the close is claimed already only the last events tell: without them no task is said to be one to close.
@@ -118,8 +117,7 @@ export const projectOf = (live: Pick<BoardLive, 'spec'>, decision: string): stri
 /** Whether this site takes the owner's commands: the server of one that does not has no such topic (deploy/atlas_server/commands.py), and the page 命令 can sign nothing. */
 export const takesCommands = (live: Pick<BoardLive, 'topics'>): boolean => live.topics.commands !== undefined;
 
-/** The decisions the `on` of a wait names. */
-export const decisionsOn = ({ wait }: TaskState): string[] => (wait?.on ? scanRefs(wait.on).filter(r => r.kind === 'owner-decision').map(r => r.id) : []);
+export { decisionsOn } from '../../shared/ledger/facts.ts';
 
 /** The tasks a decision names: in the ledger, or where it names none there, in the bundle. */
 export const namedBy = (atlas: Atlas, g: Group, id: string): EntityId[] =>
@@ -129,13 +127,4 @@ export const namedBy = (atlas: Atlas, g: Group, id: string): EntityId[] =>
  * The open decisions that hold up each task: those that name it, and those its own wait for the owner names. Whom a task,
  * its session and its pull request wait for, and which tasks a question holds up, are all read from this one map.
  */
-export function decisionsNaming(atlas: Atlas, g: Group): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  const waiting = Object.entries(g.tasks).filter(([, x]) => x.wait?.reason === 'owner-decision').map(([t, x]) => [t, decisionsOn(x)] as const);
-  for (const [id, d] of Object.entries(g.decisions)) {
-    if (d.state !== 'open') continue;
-    const held = new Set([...namedBy(atlas, g, id), ...waiting.filter(([, on]) => on.includes(id)).map(([t]) => t)]);
-    for (const t of held) out.set(t, [...(out.get(t) ?? []), id]);
-  }
-  return out;
-}
+export const decisionsNaming = (atlas: Atlas, g: Group): Map<string, string[]> => namingIn(g, id => namedBy(atlas, g, id));

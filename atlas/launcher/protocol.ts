@@ -15,6 +15,7 @@
 // `not-sent` alone is no end: the launcher was stopped, or a session told to pause, before anything of it was sent. The
 // verifier puts it back into its queue, looks at everything again and may hand it over once more. A restart of the session has the
 // same come of what still waits there to be sent; a stop ends that for good (`not-done`, `session-stopped`).
+// Handed over once more, a command is `not-sent` until it is received again: see below.
 // Of what is in the queue, stops, restarts, 先停一下 and 继续 are to be handed over first: a pause that waits (`other`) has not
 // marked the task yet, and what was signed before it would go ahead of it.
 //
@@ -23,9 +24,12 @@
 //   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "done": ["<digest>"], "commands": ["<digest>", …], "line": 12 }
 //   ← { "ok": true, "process": "…", "journal": { "id": "…", "lines": 14, "last": "<sha256>", "line": "<sha256>" },
 //       "sessions": […], "paused": ["<task>"], "commands": { "<digest>": { "state": "delivered" }, … } }
-// - `none` of a command says that it was not received, and is to be believed only when its `until` is over or `process` is
-//   another one than it was handed over for: before that it may still arrive. Of one that was answered with a state it says
-//   that the journal has lost it: that one is `unknown`.
+// - `none` of a command says that it was not received, and is to be believed only when its `until` was over before this was asked,
+//   or `process` is another one than it was handed over for: before that it may still arrive. Of one that was answered with a
+//   state it says that the journal has lost it: that one is `unknown`.
+// - `not-sent` may be what became of the command when it was handed over the time before. So it is to be believed as `none` is, or when
+//   this time it was `received` first. In the answer to a `do` it is of that `do`.
+// - `sessions`: the one that had a command last comes first.
 // - `journal`: its id, how many lines it has and the SHA-256 of the last; `line` is that of the line asked for, null when there
 //   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
 //   end of is `unknown`, and is not handed over again, whatever the journal says of it, `not-sent` too.
@@ -68,7 +72,7 @@ export type Reason =
   // than 30 seconds after it has opened the session again, and it is to be signed again
   | 'superseded'
   // not-followed
-  | 'stuck' | 'declined' // what the session said (停住了, 没有做)
+  | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
   | 'not-resumed'; // a restart that was cut short, and is too old to go on with
 
 /** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with. */
@@ -86,8 +90,9 @@ export interface Became {
 export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
 
 /** What the ledger says of a task, and when that was read (UTC, to the second). */
+export const TASK_STATES = ['open', 'complete', 'cancelled'] as const;
 export interface TaskFact {
-  state: 'open' | 'complete' | 'cancelled';
+  state: (typeof TASK_STATES)[number];
   at: string;
 }
 
@@ -171,7 +176,7 @@ export function readRequest(v: unknown): Request | string {
 }
 
 const isFact = (v: unknown): v is TaskFact =>
-  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && ['open', 'complete', 'cancelled'].includes(v.state as string) && typeof v.at === 'string' && validDateTime(v.at);
+  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && TASK_STATES.includes(v.state as TaskFact['state']) && typeof v.at === 'string' && validDateTime(v.at);
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to

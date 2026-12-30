@@ -33,8 +33,8 @@ import { configureIds, idKeys } from '../shared/ids.ts';
 import { parseStagePlan } from '../extractor/sources/plans-stage.ts';
 import { outcomeName } from '../extractor/sources/plans-util.ts';
 import { parseProgressReadme } from '../extractor/sources/status.ts';
-import { factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
-import { closesStage, planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading } from '../shared/ledger/next.ts';
+import { decisionsHolding, decisionsNaming, factsIndex, ledgerFacts, type IndexSource } from '../shared/ledger/facts.ts';
+import { closesStage, isHalted, nextSteps, planView, type PlanRecord, type PlanStage, type PlanTask, type PlanViewAll, type Reading, type Step } from '../shared/ledger/next.ts';
 import type { Group, Projection } from '../shared/ledger/projection.ts';
 import type { LedgerSpec } from '../shared/ledger/spec.ts';
 import { tableSpecOf, withSpec } from './import/read.ts';
@@ -244,6 +244,36 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
   const lazy = () => (events ? (index ??= typeof events === 'function' ? events() : factsIndex(spec, events)) : undefined);
   const g = 'groups' in state ? state.groups.main : state;
   return planView(plan.stages, (project, stage) => ledgerFacts(spec, g, project, lazy, stage), plan.current, reading);
+}
+
+/** What the ledger and the plan say of a task now, for the verifier, which has something done of it. */
+export interface TaskNow {
+  state: 'open' | 'complete' | 'cancelled';
+  /** It stands still: stopped, paused, or waiting for what blocks it. */
+  halted: boolean;
+  /** Its next step, as the site works it out; absent where the plan of its stage is not read, or has no such task. */
+  step?: Pick<Step, 'kind' | 'batch'>;
+}
+
+/**
+ * `TaskNow` of each of `tasks`, by the functions and rules of the site (src/board/steps.ts). Of the decisions that hold up a task it
+ * knows those that name it in the ledger and those its own wait names; the site knows of the bundle's, too: one that was registered
+ * without its tasks while no wait names it holds up nothing here (atlas/README.md, Carrying out a command).
+ */
+export function tasksNow(spec: LedgerSpec, table: TableSpec, plan: PlanAt, state: Projection, events: IndexSource, tasks: readonly string[]): Record<string, TaskNow> {
+  const g = state.groups.main, steps = new Map<StagePlan, ReturnType<typeof nextSteps>>();
+  return withSpec(table, () => Object.fromEntries(tasks.map(id => {
+    const [project, stage] = id.split('/'), of = plan.stages.find(x => x.project === project && x.stage === stage && x.tasks.some(t => t.id === id));
+    if (of && !steps.has(of)) {
+      const facts = ledgerFacts(spec, g, project, typeof events === 'function' ? events : factsIndex(spec, events), stage);
+      steps.set(of, nextSteps(of, { ...facts, decisions: decisionsHolding(facts, decisionsNaming(g)) }, spec));
+    }
+    const x = Object.hasOwn(g.tasks, id) ? g.tasks[id] : undefined, step = of && steps.get(of)!.tasks.get(id)!.step;
+    return [id, {
+      state: x?.closed ? 'complete' : step?.kind === 'cancelled' ? 'cancelled' : 'open', halted: isHalted(spec, x),
+      ...(step && { step: { kind: step.kind, ...(step.batch === undefined ? {} : { batch: step.batch }) } }),
+    } satisfies TaskNow];
+  })));
 }
 
 /** The plans of the last commits read (the reconciler and the mirror walk commits in order). */

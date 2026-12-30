@@ -18,6 +18,7 @@ on:
       - atlas/ci/verifier-mac.sh
       - atlas/deploy/launchd/verifier.plist
       - atlas/deploy/verifier/**
+      - atlas/launcher/protocol.ts
       - atlas/ledger/agent/bundle.mjs
       - atlas/shared/command/**
       - atlas/verifier/**

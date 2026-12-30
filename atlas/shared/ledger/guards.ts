@@ -26,6 +26,7 @@ import { commandProblem, type Command } from '../command/command.ts';
 import { questionText } from '../command/digest.ts';
 import { jcs } from './jcs.ts';
 import { citedAnswer, ROLES, SHARED_PREFIX_PROJECTS } from './kinds.ts';
+import { isHalted } from './next.ts';
 import { isOwnerId, ownerEvent, questionOf, voidEvent } from './owner.ts';
 import { groupOfEvent, ownerOf, type Decision, type Finding, type Group, type LedgerEvent, type Projection } from './projection.ts';
 import { isSharedPrefix, sharedInGit, type LedgerSpec } from './spec.ts';
@@ -335,13 +336,13 @@ function numberGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal
 }
 
 /**
- * Whether what an advance asks for was done, by the state of its task now: its start claimed or in force, this batch or a later
- * one opened (by whatever command), the stop record written, the close claimed or in force. Undefined of the other steps, and
+ * Whether what an advance or a dispatch asks for was done, by the state of its task now: its start claimed or in force, this batch or a
+ * later one opened (by whatever command), the stop record written, the close claimed or in force. Undefined of the other steps, and
  * of a task that is not stopped: it may have been, and have gone on since.
  */
-function done(ctx: GuardContext, g: Group, { target: { task }, body }: Command): boolean | undefined {
+function done(ctx: Pick<GuardContext, 'claimed'>, g: Group, { kind, target: { task }, body }: Command): boolean | undefined {
   const t = task === undefined ? undefined : own(g.tasks, task);
-  switch (body.action) {
+  switch (kind === 'dispatch' ? 'start' : body.action) {
     case 'start': return t !== undefined && t.start !== 'none';
     case 'open-batch': return (t?.batch ?? 0) >= (body.batch as number);
     case 'write-stop': return t?.stopped || undefined;
@@ -349,6 +350,14 @@ function done(ctx: GuardContext, g: Group, { target: { task }, body }: Command):
     default: return undefined;
   }
 }
+
+/** Whether the ledger shows that a command which was handed on has been carried out. As `done`, and of 解除阻塞 that the task stands still no more. */
+export function carriedOut(ctx: Pick<GuardContext, 'claimed' | 'spec'>, g: Group, c: Command): boolean {
+  return c.body.action === 'unblock' ? !isHalted(ctx.spec, own(g.tasks, c.target.task!)) : done(ctx, g, c) ?? false;
+}
+
+/** The kinds that ask for a step of a task: they stand until they are used, taken back or void. */
+export const ASKS: ReadonlySet<string | null> = new Set(['advance', 'dispatch']);
 
 /**
  * The owner's events and no other are `signed` (both ways round), and such an event is what its command makes it, down to
@@ -369,9 +378,9 @@ function ownerGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
   const same = (made: { id: string; type: string; project: string; subject: string; payload: Record<string, unknown> }) =>
     (['id', 'type', 'project', 'subject', 'payload'] as const).every(k => jcs(made[k]) === jcs(ev[k] ?? null)) ? null : refuse('not-as-signed', `the event is not the one ${made.id} makes`);
   if (pl.command === undefined) {
-    // An advance is void, its passkey revoked: only one that nothing was done on, and the key that signed it.
+    // An advance or a dispatch is void, its passkey revoked: only one that nothing was done on, and the key that signed it.
     const held = own(commands, ev.subject), was = held?.seq ? ctx.vouched?.(held.seq)?.payload : undefined;
-    if (ev.type !== 'owner.command' || held?.kind !== 'advance' || !was) return refuse('no-such-command', `${ev.subject} is not an advance the ledger holds`);
+    if (ev.type !== 'owner.command' || !held || !ASKS.has(held.kind) || !was) return refuse('no-such-command', `${ev.subject} is not an advance or a dispatch the ledger holds`);
     if (held.state !== 'stands') return refuse(`command-${held.state}`, `${ev.subject} is ${held.state} (seq ${held.by})`);
     const did = done(ctx, g, was.command as Command);
     if (did !== false) return did ? refuse('command-done', `what ${ev.subject} asks for was done`) : refuse('command-unsure', `nothing in the ledger shows whether what ${ev.subject} asks for was done`);
@@ -381,10 +390,10 @@ function ownerGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
   if (problem) return refuse('not-a-command', problem);
   const command = pl.command as unknown as Command, { kind, target, body, object } = command;
   const digest = ctx.sha256(jcs(command)), key = String(pl.key);
-  if (kind !== 'advance' && kind !== 'answer' && kind !== 'withdraw') return refuse('not-signable', `${kind} is not a command the ledger takes`);
+  if (!ASKS.has(kind) && kind !== 'answer' && kind !== 'withdraw') return refuse('not-signable', `${kind} is not a command the ledger takes`);
   const mine = own(commands, String(ev.id));
   if (mine) return refuse(mine.state === 'withdrawn' ? 'command-withdrawn' : 'command-exists', `${ev.id} is ${mine.state === 'withdrawn' ? `withdrawn (seq ${mine.by})` : `in the ledger (seq ${mine.seq})`}`);
-  if (kind === 'advance') {
+  if (ASKS.has(kind)) {
     const about = target.task ?? target.stage!;
     const known = new RegExp(ctx.spec.shapes[target.task ? 'task' : 'projectStage']).test(about);
     return known ? same(ownerEvent(command, { digest, key })) : refuse('not-in-plan', `${about} is of no project of the key table`);

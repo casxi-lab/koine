@@ -3249,6 +3249,9 @@ project.
   reconciler, the mirror and `ledger:import` per commit (`PlanSource`: `load(commit, stages)`, then
   `view(spec, commit, state, events)`; the reconciler and the mirror ask for the stages of the
   effectivity table too: Reconciler, `decide.ts`).
+- `decisionsNaming` and `decisionsHolding` (`shared/ledger/facts.ts`): which open decisions hold which tasks up, for the page (with what the bundle
+  says besides) and for `tasksNow` (`ledger/plan.ts`; koine/0.4/A02/T01), which gives the verifier the next step of a task as the page has it
+  ([Carrying out a command](#carrying-out-a-command)).
 - `shared/ledger/advance.ts` (koine/0.4/A01/T01) says what can be done of a task now, for its page and for what
   is to act on it later; the agent does not import it. `advanceOf` takes the step from `nextSteps` and never
   judges one of its own: it gives the action (start, open a batch, close, write the stop record, check the stage
@@ -5154,12 +5157,12 @@ imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
 
 - `command.ts`: the twenty kinds (`FORMS`), their fields in the ledger's type language, the limits, and
   the one text of a command (`commandText`, `readCommand`): RFC 8785, compared byte for byte, so no other
-  way to write it is taken. `taken` marks the kinds the verifier takes (`advance`, `answer`, `withdraw`);
-  the others have a format and samples.
+  way to write it is taken. `taken` marks the kinds the verifier takes (`advance`, `answer`, `withdraw`); with a launcher it
+  also takes `dispatch`, `pause`, `resume`, `stop` and `restart` ([below](#carrying-out-a-command)). The others have a format and samples.
 - `digest.ts`: a command's digest, which is the challenge the passkey signs (`identify`), the digests of a
   brief and of a question, the two challenges of an enrolment, a passkey's fingerprint.
 - `numbers.ts`: the shapes of answer and command numbers, and the numbers a command gives itself.
-- `reasons.ts`: the codes of a refusal.
+- `reasons.ts`: the codes of a refusal. `stages.ts`: how far a command is on its way to being carried out, and what each stage allows.
 
 The page `/commands` (命令) answers the open questions, has a task started, a batch opened or a task closed
 (what `shared/ledger/advance.ts` has a brief for), takes a command back and registers a passkey:
@@ -5245,9 +5248,10 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   looked at again: an advance that is `handed` since its start or close was claimed stays so, and stands in the ledger, when the
   claim is rejected later; and an answer that homelab refused, and kept, counts when homelab gives it after all, though the page said that it
   was void with its passkey.
-- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers four things and nothing else
-  (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance is
-  void, and which of the owner's commands the ledger holds, all of them. Each is looked at with the event that it was used, taken
+- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers five things and nothing else
+  (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance or a dispatch is
+  void, which of the owner's commands the ledger holds, all of them, and which of those it shows to be done, and what tasks are at
+  now ([below](#carrying-out-a-command)). Each of the first four is looked at with the event that it was used, taken
   back or void by, and both have to bear the agent's signature: else the answer is `altered`, which says nothing of any command, so
   the commands wait and the verifier does not stop. The agent makes the event itself, from the command
   (`../shared/ledger/owner.ts`), and the guards make it once more and compare. `config.ts` names the socket in `ledger`; without
@@ -5270,7 +5274,8 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
-  loop `server` (the address of the site's upload port), `tokenFile` (the commands' token, 0600) and `ledger` (above).
+  loop `server` (the address of the site's upload port), `tokenFile` (the commands' token, 0600), `ledger` (above) and
+  `launcher` (the launcher's socket, [below](#carrying-out-a-command)).
 
 `enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
 in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
@@ -5285,6 +5290,56 @@ terminal's marks around a paste. So he types it, as he is asked to. And it does 
 that runs as the owner and can type for him or change how his shell starts (tmux's `send-keys`, the system's
 permission to control other programs): that one can go through the whole enrolment with a passkey of its own.
 `keys` lists what is registered, and `revoke` takes it back.
+
+### Carrying out a command
+
+With `launcher` in its config the verifier has what the owner signed carried out by [the launcher](#the-launcher) (koine/0.4/A02/T01, design rows 36 to
+57 of `progress/data/koine-0.4/a02-t01-design.tsv`). Without it nothing of this is run, and what it does, writes and reports is what it was
+before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken then). With a launcher and no ledger it does not start.
+
+- `carry.ts` is one round of it, and its head comment says why a command is done at most once. A round asks the launcher what became of the
+  commands that it has (`sync`), then goes through the queue from the start: not taken back, its passkey counts, it stands in the ledger, what it was
+  signed for still holds, the session can take it. Then it is written down that it is handed over, and it is handed over (`do`). What nobody can
+  tell is `unknown`, and is not done again: the owner looks, and signs anew.
+- **What was handed over is back in the queue only when the launcher cannot take it any more.** That it has not received it (`none`), or has sent nothing
+  of it (`not-sent`), counts when the 10 seconds in which it may take it were over before it was asked, or when it is another process. A `not-sent` counts
+  also when the command was `received` first this time, or when it is the answer to the `do` itself: else it may be of the time before. Until then a withdrawal
+  waits, and so does all else that would end the command.
+- **How far a command is, and what the ledger says of it, are two things** (`stage` and `status`), and neither moves the other. The table of the stages
+  is `shared/command/stages.ts` alone: which are over, and which can still be taken back. The stage has a line of its own in `nonces.jsonl`, for each change.
+- For one task one advance or dispatch is under way at a time; another is refused (`in-hand`) with the number of the first until that is over.
+- What a command was signed for is asked of the ledger agent (`tasks`): it works out the task's next step from its projection and the plan on koine's
+  main, with the functions the page uses (`tasksNow` in `ledger/plan.ts`). While what it read is older than the commit that was signed, the command waits.
+  An agent from before this does not know the question; then too it waits. What a command waits for, and since when, is in the log and on the site. While
+  it waits the agent is asked every half a minute, and what that said last stands until then, also when the session is at work besides.
+- 先停一下, 继续, a stop and a restart are not in the ledger. They are done at once, also while the ledger agent is away, and only within five minutes of
+  being signed.
+- What concerns a whole stage (核对阶段门, and a plan change or a notice of a stage) is not sent anywhere: the owner hands it to the project session.
+- An advance that came while there was no launcher is not carried out: the owner was told then to hand it on himself. Nor is what was still in the queue when
+  the config named none any more (one line in `nonces.jsonl`, at the first start without the key): on the site it is then as if there had never been one.
+- `launcher.ts` is the client of the launcher's socket. It sends nothing before it has seen that the directory is one user's, closed to others, and that
+  the same user is at the other end. The native module for that, `peercred.node`, lies beside the bundle. What it does not understand of one command or one
+  session is that one's alone: a command is then `unknown`, or without its reason. It lets through what the site takes and no more (`TAKEN`, which a
+  test compares with `deploy/atlas_server/commands.py`), for the site refuses a whole report for one thing. Of more than 50 sessions those that are open are
+  told, and then the ones that had a command last.
+- `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
+  poll that hangs is given up and made anew. A server that answers the new form of the report with `400` gets the old one for ten minutes, and the log
+  says whether it had taken the new one before. A result that cannot be noted as taken does not keep back the commands of the same answer.
+
+Two things to know when reading what is there:
+
+- **That a command stands in the ledger says that it was signed and not taken back, and no more.** Whether it was done is on the site and in the
+  verifier's audit. One that came to nothing stands in the ledger until it is taken back, and a batch can still be opened on it.
+- **The agent knows fewer of the decisions that hold a task up than the page does**: those that name the task in the ledger, and those that the task's own
+  wait names. The page also reads the tasks from the decision's row in the bundle. So a decision that was registered without its tasks, while
+  no wait names it, does not keep back a command that is waiting already.
+
+One gap is left in "at most once", and it takes a person: the answer to a `do` is cut off, and before the verifier asks again, both files of the
+launcher are put back from a copy that has every line but those of that command. A launcher that is started on them says `none`, which counts, as it is another
+process; nothing shows that the command was there, and it is done once more. The verifier asks again some 2 seconds later; when it was stopped as well, only
+once it is up again. When it had heard `received` before that, the command is `unknown` and not done again. But from a copy that has the line
+`received` of the command and not yet the line `sending`, the launcher gives it back as not sent, and it is done once more also when `received` was the last the
+verifier had heard. So the launcher's files are not put back from a copy.
 
 How it is installed, and how it is shown that no other user's program can change its files, is in
 [deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a
@@ -5310,13 +5365,16 @@ signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the
 too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/ledger/owner-socket.test.ts` that agent and
 `tests/ledger/owner-events.test.ts` the guards alone, `deploy/tests/test_commands.py` the server alone. The
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
+Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carry.test.ts` has the verifier and the real launcher in one process, each stopped
+before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
+the server, the ledger agent and the sockets as they are; what is not real in it is in its head comment.
 
 ## The launcher
 
 What the owner has signed is carried out in Claude Code sessions on the Mac, and the launcher opens, stops, resumes and restarts them and
 puts the commands into them (ADR-0072 decisions 4 to 7 and 12; koine/0.4/A02/T01). The verifier judges whether a command is to be done, the
 launcher whether it can be. It runs as the owner's user, holds no secret, and touches the sessions of its own roster and no others.
-**It is not installed, and the verifier does not know it yet**: the second batch of the task joins the two. What it is to do is in
+How the verifier hands a command to it is [Carrying out a command](#carrying-out-a-command). **It is not installed yet.** What it is to do is in
 `progress/data/koine-0.4/a02-t01-design.tsv`, which the comments name by row.
 
 `launcher/` is a program of its own as `verifier/` is, with its own `package.json` and lock file (`@modelcontextprotocol/sdk`, exact), type check and
@@ -5334,6 +5392,7 @@ node <out.mjs> --config <file> files | check | start
   the description of it.
 - `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
 - `journal.ts` and `roster.ts`: its two files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
+  When a task's session was last stopped is read from the journal, so that it holds also once that session is gone from the roster.
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.

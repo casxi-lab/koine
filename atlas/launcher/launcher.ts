@@ -154,12 +154,12 @@ export class Launcher {
       m.paused = false;
       this.roster.save();
     }
-    const { digests, commands } = this.journal;
+    const { digests, commands } = this.journal, latest = new Map([...commands.values()].map((c, i) => [c.session, i])), rank = (s: Session) => latest.get(s.id) ?? -1;
     for (const c of r.done.map(d => commands.get(d))) if (c && isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
     return {
       ok: true, process: this.process,
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
-      sessions: this.roster.sessions.map(s => this.report(s)),
+      sessions: [...this.roster.sessions].sort((a, b) => rank(b) - rank(a)).map(s => this.report(s)),
       paused: Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused),
       commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
     };
@@ -190,10 +190,9 @@ export class Launcher {
     const known = this.journal.commands.get(digest);
     if (known && known.state !== 'not-sent') return { ok: true, ...became(known) };
     if (r.process !== this.process || this.clock() > r.until) return { ok: false, code: 'late' };
-    // It went back to the queue, and its session was stopped since, or was to be, and is gone.
-    const j: ReturnType<Launcher['judge']> = known && !this.roster.byId(known.session) && this.stopsOf(known.session).length > 0 ? { reason: 'session-stopped' } : this.judge(c);
+    const j = this.judge(c);
     if ('why' in j) return { ok: false, code: 'wait', why: j.why };
-    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...('session' in j ? { session: j.session.id } : 'gone' in j && { session: j.gone }) });
+    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...('session' in j ? { session: j.session.id, task: j.session.task } : 'gone' in j && { session: j.gone.session, task: j.gone.task }) });
     const command = this.journal.commands.get(digest)!;
     if ('session' in j) {
       if (r.brief !== undefined) this.briefs.set(digest, r.brief);
@@ -214,10 +213,10 @@ export class Launcher {
   }
 
   /**
-   * The session a command is for; or that there is nothing more to do than to note it, for its session is `gone` or it only `lifts` the
-   * mark of a task without one; or why it ends here; or why it stays in the verifier's queue.
+   * The session a command is for; or that there is nothing more to do than to note it, for its session is gone (`gone` is a
+   * command it had) or it only `lifts` the mark of a task without one; or why it ends here; or why it stays in the verifier's queue.
    */
-  private judge(c: Signed): { session: Session } | { gone: string } | { lifts: string } | { reason: Reason; detail?: string } | { why: Why } {
+  private judge(c: Signed): { session: Session } | { gone: Command } | { lifts: string } | { reason: Reason; detail?: string } | { why: Why } {
     const { roster, o: { config } } = this, when = WHEN[c.kind];
     if (when !== 'idle' && this.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
     if (c.kind === 'advance' && c.body.action === 'start') return { reason: 'no-account' };
@@ -230,6 +229,7 @@ export class Launcher {
       if (s && s.account !== c.account) return { reason: 'elsewhere', detail: String(s.account) };
       if (s && s.workspace !== workspace) return { reason: 'not-allowed', detail: 'workspace' };
       if (!s) {
+        if (c.at <= this.stoppedAt(c.target.task!)) return { reason: 'session-stopped' };
         if (mark?.paused) return { why: 'paused' };
         const full = whatIsFull(c.account!);
         if (full) return { reason: 'full', detail: full };
@@ -242,11 +242,11 @@ export class Launcher {
       if (!s && c.kind === 'resume') return { lifts: c.target.task! };
     }
     if (!s) {
-      const gone = c.kind === 'stop' && [...this.journal.commands.values()].find(o => o.session?.slice(0, 8) === c.target.session)?.session;
+      const gone = c.kind === 'stop' && [...this.journal.commands.values()].find(o => o.session?.slice(0, 8) === c.target.session);
       return gone ? { gone } : { reason: 'not-mine' };
     }
     if (found.length > 1) return { reason: 'not-mine', detail: 'ambiguous' };
-    if (c.kind !== 'stop' && s.stopped !== undefined && c.at <= s.stopped) return { reason: 'session-stopped' };
+    if (c.kind !== 'stop' && c.at <= this.stoppedAt(s.task)) return { reason: 'session-stopped' };
     if (when === 'process' && !this.isMine(s)) return { reason: 'not-mine' };
     if (when === 'now' && this.statusOf(s) === 'other') return { why: 'other' };
     if (when === 'idle') {
@@ -323,10 +323,6 @@ export class Launcher {
   }
 
   private stop(c: Command, s: Session): void {
-    if (s.stopped === undefined || s.stopped < c.at) {
-      s.stopped = c.at;
-      this.roster.save();
-    }
     const stopped: Became = { state: 'not-done', reason: 'session-stopped' }, until = Date.parse(c.at) + SLACK_MS;
     // What was signed after it has opened the session again.
     if (!this.begun.has(c.digest) && s.run && Date.parse(this.journal.commands.get(s.run.by)?.at ?? c.at) > until) return this.result(c, { state: 'not-done', reason: 'superseded' });
@@ -382,8 +378,9 @@ export class Launcher {
     return { state: 'done' };
   }
 
-  /** The stops of a session, but for those that were not to be carried out. */
-  private stopsOf = (id: string | undefined): Command[] => [...this.journal.commands.values()].filter(c => c.kind === 'stop' && c.session === id && c.state !== 'not-done');
+  /** When the last 停止 of a task's session was signed: nothing signed by then opens one or is sent there, whether that session is still in the roster or not. */
+  private stoppedAt = (task: string): string =>
+    [...this.journal.commands.values()].filter(c => c.kind === 'stop' && c.task === task && c.reason !== 'not-mine').reduce((last, c) => (c.at > last ? c.at : last), '');
 
   /** Whether no 先停一下 or 继续 has come after this one. */
   private isLastWord = (c: Command, s: Session): boolean => this.openOf(s).findLast(o => WHEN[o.kind] === 'now') === c;
@@ -486,7 +483,8 @@ export class Launcher {
     if (record !== undefined) Object.assign(track, arrivalOf(record, track.read, c.number, c.seq));
     const { arrival } = track, channel = this.stateOf(s), said = channel?.results[c.number];
     if (arrival) c.state = 'delivered';
-    if (said !== undefined) return this.result(c, AFTER[said]);
+    // 停住了 is what 先停一下 asks for.
+    if (said !== undefined) return this.result(c, c.kind === 'pause' && said === '停住了' ? AFTER.做了 : AFTER[said]);
     if (when === 'now' && !this.isLastWord(c, s)) return this.result(c, { state: 'no-report', reason: 'superseded' });
     if (arrival && (c.kind === 'restart' || (c.kind === 'resume' && arrival.how === 'own'))) return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });

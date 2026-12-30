@@ -20,6 +20,8 @@ export type Action = 'start' | 'open-batch' | 'close' | 'write-stop' | 'gate';
 const ACTION: Partial<Record<StepKind, Action>> = {
   start: 'start', 'start-reserved': 'start', 'open-batch': 'open-batch', close: 'close', 'write-stop': 'write-stop',
 };
+/** What can be done where this is the next step, if anything: of `complete` the gate, once no task of the stage is left. */
+export const actionOf = (step: StepKind): Action | undefined => ACTION[step];
 /** The steps of rule 1: the task is over, or its close waits to be judged. */
 const OVER: readonly StepKind[] = ['complete', 'cancelled', 'close-pending'];
 
@@ -79,7 +81,7 @@ export function advanceOf(plan: PlanStage, facts: LedgerFacts, next: NextResult,
   if (!t || !step) return undefined;
   return {
     step,
-    action: step.kind === 'complete' && next.gate ? 'gate' : ACTION[step.kind] ?? null,
+    action: step.kind === 'complete' && next.gate ? 'gate' : actionOf(step.kind) ?? null,
     conditions: OVER.includes(step.kind) ? [] : conditionsOf(plan, facts, next, t, step, reading),
   };
 }

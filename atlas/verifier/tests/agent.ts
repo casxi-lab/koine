@@ -5,7 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { chmodSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
-import { Agent, type Answer } from '../../ledger/agent/agent.ts';
+import { Agent, type AgentDeps, type Answer } from '../../ledger/agent/agent.ts';
 import type { LedgerServer } from '../../ledger/agent/server.ts';
 import { signEvent } from '../../ledger/agent/sign.ts';
 import { listen } from '../../ledger/agent/socket.ts';
@@ -15,7 +15,7 @@ import type { Command } from '../../shared/command/command.ts';
 import type { LedgerState } from '../../shared/ledger/guards.ts';
 import type { Question } from '../../shared/command/digest.ts';
 import { questionOf } from '../../shared/ledger/owner.ts';
-import { replay, type LedgerEvent, type OwnerCommand } from '../../shared/ledger/projection.ts';
+import { lastSeq, replay, type LedgerEvent, type OwnerCommand } from '../../shared/ledger/projection.ts';
 import { type FakeServer, sampleEffectivity, samplePlan, spec } from '../../tests/ledger/agent-fixture.ts';
 import { AgentLedger, type AgentLedgerOptions } from '../ledger.ts';
 import { tempDir } from './rig.ts';
@@ -31,6 +31,8 @@ export class AgentRig {
   readonly rejected = new Set<string>();
   /** Whether it looks where each event is signed for. */
   follows = true;
+  /** What it reads of koine's main, where a case wants the plan. */
+  main: Partial<AgentDeps> = {};
   /** The effectivity table. */
   readonly projects: Record<string, LedgerState> = { koine: '台账', kalyx: '台账' };
   private readonly key = generateKeyPairSync('ed25519').privateKey;
@@ -57,6 +59,16 @@ export class AgentRig {
     return server.inject(this.sign({ ...ev, expect: server.expects(ev) }));
   }
 
+  /** The same on a server that is not in this process. */
+  async stores(type: string, subject: string, payload: Record<string, unknown>, source = 'session'): Promise<LedgerEvent> {
+    await this.agent.refresh();
+    const ev = { id: `stores-${this.mirror().length + 1}`.padEnd(12, '0'), type, project: 'koine', subject, mode: 'ledger', source, actor: ACTOR, at: '2027-01-15T08:00:00Z', payload };
+    const { results } = await this.server.post([this.sign({ ...ev, expect: lastSeq(spec, replay(spec, this.mirror() as LedgerEvent[]), ev as unknown as LedgerEvent) })]);
+    if (results[0]?.status !== 201) throw new Error(JSON.stringify(results));
+    await this.agent.refresh();
+    return this.mirror().at(-1)!;
+  }
+
   /** The key directory that names its key. */
   get keys(): KeyDirectory {
     return parseKeyDirectory(new Map([['keys.tsv', 'key\tfirst_seq\tlast_seq\tnote\ntest\t1\t-\t-\n'], ['test.pem', publicPem(this.key)]]));
@@ -68,7 +80,7 @@ export class AgentRig {
     this.store = new Store(this.dir);
     this.agent = new Agent({
       spec, store: this.store, server: this.server, key: this.key, worktrees: '/w/worktrees', plan: samplePlan(), effectivity: p => sampleEffectivity(this.projects)(p),
-      now: () => new Date().toISOString().replace(/\.\d+Z$/, 'Z'), log: l => void this.log.push(l),
+      now: () => new Date().toISOString().replace(/\.\d+Z$/, 'Z'), log: l => void this.log.push(l), ...this.main,
     });
     const { agent, store } = this;
     // Broken for a case: it takes what homelab gives in any order.

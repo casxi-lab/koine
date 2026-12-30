@@ -1,9 +1,9 @@
 // What the verifier keeps on disk (koine/0.4/A02/T00; design rows 14 and 16; ADR-0072 decisions 9, 12 and 13), in
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
-//   for each change of its status, one when it takes the number of its answer, and one when the site has taken a
-//   result; and one of the moment from which commands are written to the ledger, which voids all before it (a trial).
-//   What this file says is what holds.
+//   for each change of its status or its stage, one when it takes the number of its answer, and one when the site has taken a
+//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial); one of
+//   that from which they are carried out; and one when nobody is there any more to carry out what waits. What this file says is what holds.
 // - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
 //   line with a `key` is of a command that is used up.
 // Each line is written and fsync'd before anything is done on it, a change's audit line before its status: a
@@ -23,7 +23,9 @@ import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
 import { sha256 } from '../ledger/hash.ts';
 import type { HERE, Reason } from '../shared/command/reasons.ts';
+import { type Rule, type Stage, STAGES } from '../shared/command/stages.ts';
 import { isObj } from '../shared/ledger/validate.ts';
+import type { Place } from '../launcher/journal.ts';
 import { KEYS, readKeys } from './keys.ts';
 
 const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
@@ -64,20 +66,61 @@ export interface Signed {
   key: string;
   command: string;
   brief?: string;
+  /** There was a launcher when it came, and has been one ever since, or it was handed over: else the owner was shown that it is his to hand on. */
+  carried?: true;
 }
 export interface Decision {
   status: Status;
   reason?: Reason | typeof HERE;
   /** The number of the answer it gives, of an accepted answer. */
   answer?: string;
+  /** The number of the command that is not over yet, of one refused for it. */
+  of?: string;
+}
+/**
+ * How far a command is on its way to being carried out (carry.ts), as it was last heard. Before the launcher is asked it is written down
+ * until when that may take it and which process of the launcher's it was for; then what that said of it, and how far its journal was.
+ */
+export interface Kept extends Stage {
+  until?: number;
+  process?: string;
+  had?: 'received' | 'sending';
+  journal?: Place;
 }
 export interface Entry extends Signed, Decision {
-  /** Whether the site has taken this very status: until then the same command again is only sent again. */
+  /** None before it is handed over or ends: an accepted one is then in the queue. */
+  stage?: Kept;
+  /** Whether the site has taken this very status and stage: until then the same command again is only sent again. */
   delivered: boolean;
 }
 
+/** The kinds that are carried out and not only written down. Without a launcher only an advance is taken of them. */
+export const CARRIED: ReadonlySet<string> = new Set(['advance', 'dispatch', 'pause', 'resume', 'stop', 'restart']);
+/** Those of them that the ledger holds. */
+export const IN_LEDGER: ReadonlySet<string> = new Set(['advance', 'dispatch']);
+
+/** What may still become of it, by the one table; undefined once nothing may. */
+function ruleOf(e: Entry): Rule | undefined {
+  if (e.status !== 'waiting' && !((e.status === 'accepted' || e.status === 'tried') && CARRIED.has(e.kind))) return undefined;
+  return STAGES[e.stage?.at ?? 'queued'];
+}
 /** Whether a command of the owner's is still to be carried out: an answer is, once accepted, in the ledger. */
-export const pending = (e: Entry): boolean => e.status === 'waiting' || ((e.status === 'accepted' || e.status === 'tried') && e.kind === 'advance');
+export const pending = (e: Entry): boolean => ruleOf(e)?.over === false;
+/** Whether another command for the same task has to wait until this one is over. */
+export const holdsTask = (e: Entry): boolean => IN_LEDGER.has(e.kind) && pending(e) && !e.stage?.over;
+/** Whether it can be taken back, or be void with its passkey. */
+export const takeable = (e: Entry): Rule['withdraw'] => (CARRIED.has(e.kind) ? ruleOf(e)?.withdraw : undefined) ?? 'no';
+export const isTakeable = (e: Entry): boolean => ['yes', 'ledger'].includes(takeable(e));
+
+/** What the site is told of a stage. */
+export const stageSaid = ({ at, reason, detail, over }: Stage): Stage => ({ at, ...(reason && { reason }), ...(detail && { detail }), ...(over && { over }) });
+/** In the queue is no stage of its own, whatever a command waits for: one that was never on its way has none. */
+const sameSaid = (a: Stage | undefined, b: Stage | undefined) => {
+  const [x, y] = [a, b].map(s => (!s || s.at === 'queued' ? undefined : JSON.stringify(stageSaid(s))));
+  return x === y;
+};
+/** Whether it is still to be handed to the launcher. */
+const isLeft = (e: Entry): boolean => e.carried === true && CARRIED.has(e.kind) && pending(e) && (e.stage?.at ?? 'queued') === 'queued';
 
 /** Whether a withdrawal, with this result, takes back the command it names. */
 export const takesBack = (e: Entry, d: Decision): boolean => e.kind === 'withdraw' && (d.status === 'accepted' || d.status === 'tried');
@@ -146,12 +189,22 @@ class Commands {
   protected readonly answers = new Map<string, string>();
   /** Since when commands are written to the ledger; before that they are only tried. */
   writes?: number;
+  /** Since when there is a launcher to carry them out. */
+  launcher?: number;
 
   /** What a line of `nonces.jsonl` says, read back or just written. */
   apply(l: Line): void {
     if (l.writes === true) {
       this.writes = Date.parse(l.at);
       for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
+      return;
+    }
+    if (l.launcher === true) {
+      this.launcher = Date.parse(l.at);
+      return;
+    }
+    if (l.launcher === false) {
+      for (const e of this.entries.values()) if (isLeft(e)) Object.assign(e, { carried: undefined, delivered: false });
       return;
     }
     const digest = String(l.digest);
@@ -173,7 +226,13 @@ class Commands {
       this.answers.set(String(l.takes), digest);
       return;
     }
-    Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, delivered: false });
+    if (l.stage !== undefined) {
+      const stage = l.stage as Kept;
+      if (!sameSaid(e.stage, stage)) e.delivered = false;
+      e.stage = stage;
+      return;
+    }
+    Object.assign(e, { status: l.status, reason: l.reason, answer: l.answer, of: l.of, delivered: false });
     if (!takesBack(e, e)) return;
     const target = this.takenBackBy(e);
     this.withdrawals.add(e.object!);
@@ -183,7 +242,7 @@ class Commands {
   /** The command that this withdrawal, once accepted, takes back, if it is here: an answer it came before is refused when it is judged. */
   takenBackBy(withdrawal: Entry): Entry | undefined {
     const target = this.entries.get(withdrawal.object!);
-    return target && target.kind === 'advance' && pending(target) ? target : undefined;
+    return target && isTakeable(target) ? target : undefined;
   }
 }
 
@@ -297,6 +356,20 @@ export class State extends Commands {
     this.apply(this.write(0, { writes: true }));
   }
 
+  /** From now on commands are carried out. */
+  allowLauncher(): void {
+    this.audit({ what: 'launcher' });
+    this.apply(this.write(0, { launcher: true }));
+  }
+
+  /** There is no launcher any more, and there was one: what still waits for it never gets there, also when there is one again. */
+  dropLauncher(): void {
+    const left = [...this.entries.values()].filter(isLeft).map(e => e.number);
+    if (left.length === 0) return;
+    this.audit({ what: 'no-launcher', left });
+    this.apply(this.write(0, { launcher: false }));
+  }
+
   audit(body: Record<string, unknown>): void {
     this.seen(this.write(1, body));
   }
@@ -330,10 +403,16 @@ export class State extends Commands {
     this.apply(this.write(0, { digest, ...d }));
   }
 
-  /** The site has taken `status` of the command: of an older status nothing is noted. */
-  delivered(digest: string, status: Status): void {
+  /** How far the command is now: in the audit first, where it is something that the site is told. */
+  setStage(e: Entry, stage: Kept): void {
+    if (!sameSaid(e.stage, stage)) this.audit({ what: 'stage', digest: e.digest, number: e.number, stage: stageSaid(stage) });
+    this.apply(this.write(0, { digest: e.digest, stage }));
+  }
+
+  /** The site has taken `status` and `stage` of the command: of older ones nothing is noted. */
+  delivered(digest: string, status: Status, stage: Stage | undefined): void {
     const e = this.entries.get(digest);
-    if (e && e.status === status && !e.delivered) this.apply(this.write(0, { digest, delivered: true }));
+    if (e && e.status === status && sameSaid(e.stage, stage) && !e.delivered) this.apply(this.write(0, { digest, delivered: true }));
   }
 
   close(): void {
