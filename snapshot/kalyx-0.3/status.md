@@ -113,7 +113,6 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
-| OD-C181 | F05/T04 送签稿共 7 处会签过的文字（`docs/semantics.md` 3 处、命令入口契约 4 处）：OD-C180 只管其中 3 处的送签。全部 7 处可不可以由会话送 krepi，krepi 核对以后可不可以会签 | `kalyx/0.3/F05/T04` | 可以送，krepi 核对后可以签（推荐）；先给负责人看定稿 |
 
 ### 已决定
 
@@ -264,6 +263,7 @@
 | OD-C178 | 2026-12-30 | 加 `literal`（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
 | OD-C179 | 2026-12-30 | 改为 5（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
 | OD-C180 | 2026-12-30 | 可以，审过就送（推荐） | [2026-12-30-od-c178-plan-change](../../progress/history/kalyx/2026-12-30-od-c178-plan-change.md) |
+| OD-C181 | 2026-12-30 | 可以送，krepi 核对后可以签（推荐） | — |
 
 ## 发现登记
 
