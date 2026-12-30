@@ -59,7 +59,10 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
         koine_manifest[rel] = {"version": ver, "size": sz, "sha256": sha}
 
     # Synthetic POSIX HTML files
-    posix_names = ["open", "rand", "accept", "accept4", "socketpair", "renameat", "mlock", "wait", "scandir", "errno"]
+    posix_names = [
+        "open", "rand", "accept", "accept4", "socketpair", "renameat", "mlock", "wait", "scandir", "errno",
+        "printf", "syslog", "fcntl", "fopen", "mmap", "realpath", "sprintf", "longjmp", "opendir", "wordexp",
+    ]
     (inp / "posix/functions.html").write_text(
         "<ul>\n" + "".join(
             f'<li><a href="../functions/{n}.html" target="main"><i>{n}</i>()</a></li>\n' for n in posix_names
@@ -81,11 +84,14 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
         ("2.17", "scandir"), ("2.17", "scandir64"), ("2.17", "mallinfo"), ("2.33", "mallinfo2"),
         ("2.17", "clone"), ("2.28", "renameat2"), ("2.27", "mlock2"), ("2.30", "getdents64"),
         ("2.17", "inotify_init"), ("2.17", "inotify_init1"), ("2.17", "epoll_create1"),
+        ("2.17", "printf"), ("2.17", "syslog"), ("2.17", "fcntl"), ("2.17", "fopen"), ("2.17", "mmap"),
+        ("2.17", "realpath"), ("2.17", "sprintf"), ("2.17", "longjmp"), ("2.17", "opendir"),
+        ("2.17", "wordexp"), ("2.17", "_null_auth"),
     ]
     syscalls_def = [
-        (25, "common", "inotify_init"), (26, "common", "inotify_init1"), (55, "common", "fchown"),
-        (61, "64", "getdents64"), (202, "common", "accept"), (220, "common", "clone"),
-        (242, "common", "accept4"), (435, "common", "clone3"),
+        (15, "common", "fcntl"), (25, "common", "inotify_init"), (26, "common", "inotify_init1"),
+        (55, "common", "fchown"), (61, "64", "getdents64"), (93, "common", "exit"), (116, "common", "syslog"),
+        (202, "common", "accept"), (220, "common", "clone"), (242, "common", "accept4"), (435, "common", "clone3"),
     ]
     _write_tar(inp / "glibc/glibc-toy.tar.xz", "w:xz", {
         "glibc-toy/sysdeps/unix/sysv/linux/bits/posix_opt.h": (
@@ -97,15 +103,23 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
         "glibc-toy/sysdeps/unix/sysv/linux/aarch64/libm.abilist": "GLIBC_2.35 f32addf64x F\n",
         "glibc-toy/sysdeps/unix/sysv/linux/aarch64/arch-syscall.h": "".join(f"#define __NR_{n} {nr}\n" for nr, _, n in syscalls_def),
         "glibc-toy/math/libm-test-narrow-add.inc": "/* toy */\n",
-        "glibc-toy/io/Versions": "libc { GLIBC_2.17 { open; } }\n",
-        "glibc-toy/socket/Versions": "libc { GLIBC_2.17 { accept; accept4; socketpair; } }\n",
-        "glibc-toy/posix/Makefile": "tests := tst-sysconf tst-wait3 tst-wait4\n",
+        "glibc-toy/io/Versions": "libc {\n  GLIBC_2.17 {\n    open;\n  }\n}\n",
+        "glibc-toy/socket/Versions": "libc {\n  GLIBC_2.17 {\n    accept; accept4; socketpair;\n  }\n}\n",
+        "glibc-toy/stdio-common/Versions": "libc {\n  GLIBC_2.17 {\n    printf;\n  };\n};\n",
+        "glibc-toy/sysdeps/ieee754/ldbl-opt/Versions": "libc {\n  GLIBC_2.17 {\n    printf;\n  };\n};\n",
+        "glibc-toy/sunrpc/Versions": "libc {\n  GLIBC_2.17 {\n    _null_auth;\n  };\n};\n",
+        "glibc-toy/io/Makefile": "tests-time64 += tst-open-time64\nxtests += tst-open-xtest\n",
+        "glibc-toy/posix/Makefile": "tests := tst-sysconf tst-wait3 tst-wait4 wordexp-test\n",
         "glibc-toy/posix/tst-sysconf.c": "#define N(x) _SC_##x\nint a = N(MONOTONIC_CLOCK);\n",
-        "glibc-toy/stdlib/Makefile": "tests := tst-rand48\n",
+        "glibc-toy/stdlib/Makefile": "tests := tst-rand48 tst-rand48-2 testrand\n",
         "glibc-toy/socket/Makefile": "tests := tst-accept4\n",
-        "glibc-toy/stdio-common/Makefile": "tests := tst-renameat2\n",
-        "glibc-toy/dirent/Makefile": "tests := tst-scandir64\n",
+        "glibc-toy/stdio-common/Makefile": "tests := tst-renameat2 tst-printf-binary\n",
+        "glibc-toy/libio/Makefile": "tests := tst-mmap-offend\n",
+        "glibc-toy/dirent/Makefile": "tests := tst-scandir64 opendir-tst1\n",
         "glibc-toy/malloc/Makefile": "tests := tst-mallinfo2\n",
+        "glibc-toy/misc/Makefile": "tests := tst-syslog\n",
+        "glibc-toy/nptl/Makefile": "tests := tst-exit1\n",
+        "glibc-toy/debug/Makefile": "tests := tst-longjmp_chk tst-realpath-chk tst-sprintf-fortify-1\n",
         "glibc-toy/sysdeps/unix/sysv/linux/Makefile": "ifeq ($(subdir),misc)\ntests += tst-mlock2 tst-clone3\nendif\n",
     })
 
@@ -120,6 +134,7 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
     ltp_tags = [
         "sysconf01", "accept01", "accept4_01", "clone01", "clone301", "inotify_init1_01",
         "getdents01", "getdents02", "fchown01", "fchown01_16", "fchown01_64", "fchown16_01",
+        "fcntl16", "fcntl16_64", "syslog11",
     ]
     _write_tar(inp / "ltp/ltp-toy.tar.xz", "w:xz", {
         "ltp-toy/testcases/open_posix_testsuite/conformance/interfaces/open/1-1.c": "/* toy */\n",
@@ -166,11 +181,12 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
     (rules / "classification.json").write_text(json.dumps({
         "expected_adr0034_counts": {
             "posix_option_total": 4, "posix_option_supported": 3, "posix_option_gap": 1,
-            "posix_env_constants": 1, "posix_interfaces": 10, "glibc_libc_abilist_entries": 21,
-            "glibc_libc_abilist_unique": 21, "glibc_libm_abilist_entries": 1, "glibc_libm_abilist_unique": 1,
-            "five_interfaces_excluded_symbols": 1, "linux_arm64_syscalls": 8, "glibc_arch_syscall_nr": 8,
-            "ltp_runtest_files": 2, "ltp_runtest_syscalls_rows": 12, "ltp_open_posix_dirs": 1,
+            "posix_env_constants": 1, "posix_interfaces": 20, "glibc_libc_abilist_entries": 32,
+            "glibc_libc_abilist_unique": 32, "glibc_libm_abilist_entries": 1, "glibc_libm_abilist_unique": 1,
+            "five_interfaces_excluded_symbols": 1, "linux_arm64_syscalls": 11, "glibc_arch_syscall_nr": 11,
+            "ltp_runtest_files": 2, "ltp_runtest_syscalls_rows": 15, "ltp_open_posix_dirs": 1,
         },
+        "expected_gnu_utilities": 22,
         "five_interfaces_excluded_symbols": ["epoll_create1"],
         "posix_gap_option_interfaces": {},
         "posix_2024_absent_in_glibc_242": {},
@@ -181,10 +197,13 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
             "_POSIX_CHOWN_RESTRICTED": ["file_io", "vfs-service", "原生 POSIX/GNU", "-"],
             "_POSIX_SPORADIC_SERVER": ["scheduling", "none-gap", "原生 POSIX/GNU", "gap"],
         },
-        "subdir_priority": ["socket", "io", "misc"],
+        "subdir_priority": ["socket", "io", "sysdeps:math", "stdio-common", "sunrpc", "misc"],
         "subdir_defaults": {
             "socket": ["sockets_net", "net-service", "网络与 TLS"],
             "io": ["file_io", "vfs-service", "原生 POSIX/GNU"],
+            "sysdeps:math": ["math_fenv", "libc-in-process", "glibc 与动态装载"],
+            "stdio-common": ["stdio_formatting", "libc-in-process;vfs-service", "glibc 与动态装载"],
+            "sunrpc": ["legacy_rpc_nis", "none-gap", "原生 POSIX/GNU"],
             "misc": ["misc_system", "libc-in-process", "原生 POSIX/GNU"],
         },
         "symbol_family_overrides": {
@@ -207,7 +226,9 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
         "ltp_syscall_family_stems": {"getdents64": ["getdents"]},
         "ltp_distinct_numbered_syscalls": ["accept4", "clone3", "inotify_init1", "renameat2", "mlock2", "wait4", "getdents64"],
         "glibc_protected_numbered_apis": ["rand48", "mallinfo2", "wait3"],
-        "glibc_test_pin_to_symbol": {"misc/tst-clone3": ["clone"]},
+        "posix_skip_ltp_syscall": ["syslog"],
+        "linux_syscall_skip_glibc": ["syslog", "exit"],
+        "glibc_test_pin_to_symbol": {"misc/tst-clone3": ["clone"], "libio/tst-mmap-offend": ["fopen"]},
         "glibc_explicit_family_tests": {},
         "coreutils_explicit_aliases": {"sha1sum": {"cksum_prefix": "sha1sum"}},
         "gnu_extra_packages_upstream_test_dirs": {},
@@ -243,8 +264,10 @@ class TestBaselineGenerator(unittest.TestCase):
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
             out_a, out_b = root / "a.tsv", root / "b.tsv"
-            self.assertEqual(_run_cli(ws, out_a, ["--skip-count-assertions"]).returncode, 0)
-            self.assertEqual(_run_cli(ws, out_b, ["--skip-count-assertions"]).returncode, 0)
+            res_a = _run_cli(ws, out_a)
+            res_b = _run_cli(ws, out_b)
+            self.assertEqual(res_a.returncode, 0, res_a.stderr)
+            self.assertEqual(res_b.returncode, 0, res_b.stderr)
             raw_a, raw_b = out_a.read_bytes(), out_b.read_bytes()
             self.assertEqual(raw_a, raw_b)
             self.assertFalse(raw_a.startswith(b"\xef\xbb\xbf"))
@@ -253,16 +276,35 @@ class TestBaselineGenerator(unittest.TestCase):
             lines = raw_a.decode("utf-8").splitlines()
             self.assertTrue(all(len(l.split("\t")) == 15 for l in lines))
 
-    def test_sha256_mismatch_fails(self):
+    def test_sha256_mismatch_and_scope_errors_fail(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
             (ws["inputs"] / "linux/Makefile.syscalls").write_text("tampered\n", encoding="utf-8")
-            res = _run_cli(ws, root / "out.tsv", ["--skip-count-assertions"])
+            res = _run_cli(ws, root / "out.tsv")
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("hash mismatch", res.stderr)
 
-    def test_adr0034_count_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            ws = build_synthetic_workspace(root)
+            (ws["koine"] / "plans/krepi-target-v0.7.md").write_text("tampered\n", encoding="utf-8")
+            res = _run_cli(ws, root / "out.tsv")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("hash mismatch", res.stderr)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            ws = build_synthetic_workspace(root)
+            cls_p = ws["rules"] / "classification.json"
+            cls = json.loads(cls_p.read_text(encoding="utf-8"))
+            cls["symbol_family_overrides"]["renameat"] = ["file_io", "vfs-service", "未登记条目"]
+            cls_p.write_text(json.dumps(cls), encoding="utf-8")
+            res = _run_cli(ws, root / "out.tsv")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("not found in pinned koine target-scope pages", res.stderr)
+
+    def test_adr0034_count_mismatch_and_gap_overlap_fail(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
@@ -272,7 +314,14 @@ class TestBaselineGenerator(unittest.TestCase):
             cls_p.write_text(json.dumps(cls), encoding="utf-8")
             res = _run_cli(ws, root / "out.tsv")
             self.assertNotEqual(res.returncode, 0)
-            self.assertIn("ADR-0034 count verification FAILED", res.stderr)
+            self.assertIn("posix_interfaces: got 20, expected 9999", res.stderr)
+
+            cls["expected_adr0034_counts"]["posix_interfaces"] = 20
+            cls["posix_gap_option_interfaces"]["open"] = ["file_io", "_POSIX_FAKE"]
+            cls_p.write_text(json.dumps(cls), encoding="utf-8")
+            res2 = _run_cli(ws, root / "out.tsv")
+            self.assertNotEqual(res2.returncode, 0)
+            self.assertIn("unexpectedly present in glibc abilist", res2.stderr)
 
     def test_forged_test_id_triggers_hard_assertion(self):
         with tempfile.TemporaryDirectory() as td:
@@ -282,28 +331,50 @@ class TestBaselineGenerator(unittest.TestCase):
             tm = json.loads(tm_p.read_text(encoding="utf-8"))
             tm["glibc_explicit_family_tests"]["open"] = ["io/tst-does-not-exist"]
             tm_p.write_text(json.dumps(tm), encoding="utf-8")
-            res = _run_cli(ws, root / "out.tsv", ["--skip-count-assertions"])
+            res = _run_cli(ws, root / "out.tsv")
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("non-existent test IDs", res.stderr)
 
             tm["glibc_explicit_family_tests"].clear()
             tm["glibc_test_pin_to_symbol"]["misc/tst-fake-pin"] = ["clone"]
             tm_p.write_text(json.dumps(tm), encoding="utf-8")
-            res2 = _run_cli(ws, root / "out.tsv", ["--skip-count-assertions"])
+            res2 = _run_cli(ws, root / "out.tsv")
             self.assertNotEqual(res2.returncode, 0)
             self.assertIn("non-existent test IDs", res2.stderr)
+
+            del tm["glibc_test_pin_to_symbol"]["misc/tst-fake-pin"]
+            tm["coreutils_explicit_aliases"]["printf"] = {"misc_files": ["tests/misc/does-not-exist.sh"]}
+            tm_p.write_text(json.dumps(tm), encoding="utf-8")
+            res3 = _run_cli(ws, root / "out.tsv")
+            self.assertNotEqual(res3.returncode, 0)
+            self.assertIn("non-existent test IDs", res3.stderr)
 
     def test_collisions_ltp16_sysconf_coreutils_math_and_scope(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
             out = root / "out.tsv"
-            res = _run_cli(ws, out, ["--skip-count-assertions"])
+            res = _run_cli(ws, out)
             self.assertEqual(res.returncode, 0, res.stderr)
             _, rows = _load_tsv(out)
 
+            self.assertEqual((rows["posix_interface:open"]["interface_family"], rows["posix_interface:open"]["service_mapping"], rows["posix_interface:open"]["scope_entry"]), ("file_io", "vfs-service", "原生 POSIX/GNU"))
+            self.assertEqual((rows["posix_interface:accept"]["interface_family"], rows["posix_interface:accept"]["service_mapping"], rows["posix_interface:accept"]["scope_entry"]), ("sockets_net", "net-service", "网络与 TLS"))
+            self.assertEqual((rows["posix_interface:printf"]["interface_family"], rows["posix_interface:printf"]["service_mapping"], rows["posix_interface:printf"]["scope_entry"]), ("stdio_formatting", "libc-in-process;vfs-service", "glibc 与动态装载"))
+            self.assertEqual((rows["gnu_extension:_null_auth"]["interface_family"], rows["gnu_extension:_null_auth"]["delivery_status"], rows["gnu_extension:_null_auth"]["matrix_layer"]), ("legacy_rpc_nis", "gap_out_of_scope", "native_gap"))
+
             for k, bad in (
+                ("posix_interface:open", "glibc:io/tst-open-time64"),
+                ("posix_interface:open", "glibc:io/tst-open-xtest"),
                 ("posix_interface:rand", "glibc:stdlib/tst-rand48"),
+                ("posix_interface:rand", "glibc:stdlib/tst-rand48-2"),
+                ("posix_interface:longjmp", "glibc:debug/tst-longjmp_chk"),
+                ("posix_interface:realpath", "glibc:debug/tst-realpath-chk"),
+                ("posix_interface:sprintf", "glibc:debug/tst-sprintf-fortify-1"),
+                ("posix_interface:mmap", "glibc:libio/tst-mmap-offend"),
+                ("posix_interface:syslog", "ltp:runtest/syscalls:syslog11"),
+                ("linux_syscall:syslog", "glibc:misc/tst-syslog"),
+                ("linux_syscall:exit", "glibc:nptl/tst-exit1"),
                 ("posix_interface:accept", "glibc:socket/tst-accept4"),
                 ("linux_syscall:accept", "ltp:runtest/syscalls:accept4_01"),
                 ("posix_interface:renameat", "glibc:stdio-common/tst-renameat2"),
@@ -317,6 +388,15 @@ class TestBaselineGenerator(unittest.TestCase):
             ):
                 self.assertNotIn(bad, rows[k]["test_ids"], f"{k} should not match {bad}")
             for k, good in (
+                ("posix_interface:printf", "glibc:stdio-common/tst-printf-binary"),
+                ("posix_interface:opendir", "glibc:dirent/opendir-tst1"),
+                ("posix_interface:wordexp", "glibc:posix/wordexp-test"),
+                ("posix_interface:rand", "glibc:stdlib/testrand"),
+                ("posix_interface:fopen", "glibc:libio/tst-mmap-offend"),
+                ("posix_interface:syslog", "glibc:misc/tst-syslog"),
+                ("linux_syscall:syslog", "ltp:runtest/syscalls:syslog11"),
+                ("linux_syscall:fcntl", "ltp:runtest/syscalls:fcntl16"),
+                ("linux_syscall:fcntl", "ltp:runtest/syscalls:fcntl16_64"),
                 ("posix_interface:accept4", "glibc:socket/tst-accept4"),
                 ("linux_syscall:accept4", "ltp:runtest/syscalls:accept4_01"),
                 ("gnu_extension:mallinfo2", "glibc:malloc/tst-mallinfo2"),
@@ -340,6 +420,7 @@ class TestBaselineGenerator(unittest.TestCase):
             self.assertEqual(rows["gnu_utility:sha1sum"]["test_ids"], "coreutils:tests/cksum/sha1sum.pl")
             self.assertEqual(rows["gnu_utility:printf"]["test_ids"], "coreutils:tests/misc/combo.sh;coreutils:tests/printf/basic.sh")
             self.assertNotIn("coreutils:tests/factor/run.sh", rows["gnu_utility:printf"]["test_ids"])
+            self.assertEqual(rows["gnu_utility:printf"]["consumers"], "-")
 
             for util in ("grep", "egrep", "fgrep", "sed", "gawk", "awk", "gawkbug", "find", "xargs", "locate", "updatedb", "cmp", "diff"):
                 self.assertIn(f"gnu_utility:{util}", rows)
@@ -353,7 +434,7 @@ class TestBaselineGenerator(unittest.TestCase):
             ws = build_synthetic_workspace(root)
             for mode, exp in (("pending", ("pending_owner_af_unix", "native_core")), ("native", ("target_native", "native_core")), ("linux", ("gap_native_linux_only", "native_gap"))):
                 out = root / f"af_{mode}.tsv"
-                res = _run_cli(ws, out, ["--skip-count-assertions", "--af-unix", mode])
+                res = _run_cli(ws, out, ["--af-unix", mode])
                 self.assertEqual(res.returncode, 0, res.stderr)
                 _, rows = _load_tsv(out)
                 sp = rows["posix_interface:socketpair"]
@@ -363,11 +444,16 @@ class TestBaselineGenerator(unittest.TestCase):
         mk = (
             "ifeq ($(subdir),posix)\n  ifeq ($(flag),yes)\n    tests += tst-inner\n"
             "  else\n    tests += tst-inner-else\n  endif\n  tests += tst-after-inner\n"
-            "else\n  tests += tst-fallback-misc\nendif\ntests += tst-top-misc\n"
+            "else ifeq ($(subdir),io)\n  tests += tst-elif-io\n"
+            "else\n  tests += tst-fallback-misc\nendif\n"
+            "ifneq (,$(filter $(subdir),posix nptl))\n  tests += tst-flt-nptl\nendif\n"
+            "ifeq (,$(filter $(subdir),posix))\n  tests += tst-neg-flt\nendif\n"
+            "tests += tst-top-misc\n"
         )
         self.assertEqual(gen.parse_sysdeps_makefile(mk), {
             ("posix", "tst-inner"), ("posix", "tst-inner-else"), ("posix", "tst-after-inner"),
-            ("misc", "tst-fallback-misc"), ("misc", "tst-top-misc"),
+            ("io", "tst-elif-io"), ("misc", "tst-fallback-misc"), ("nptl", "tst-flt-nptl"),
+            ("misc", "tst-neg-flt"), ("misc", "tst-top-misc"),
         })
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)

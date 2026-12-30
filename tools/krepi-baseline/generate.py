@@ -25,11 +25,16 @@ COLUMNS = [
     "delivery_status", "matrix_layer", "consumers", "test_match_status",
     "test_ids", "notes",
 ]
-LIST_COLUMNS = {"consumers", "test_ids"}
+LIST_COLUMNS = {"service_mapping", "consumers", "test_ids"}
 UNMATCHED_LABEL = "无上游测试，需自写"
 DOMAIN_ORDER = {"posix_option": 0, "posix_interface": 1, "gnu_extension": 2, "linux_syscall": 3, "gnu_utility": 4}
-GLIBC_TEST_VARS = ("tests", "tests-internal", "tests-time64", "xtests", "tests-container", "tests-static", "tests-mcheck")
+GLIBC_TEST_VARS = ("tests", "tests-internal", "tests-container", "tests-static")
 GLIBC_VAR_RE = re.compile(r"^(?:" + "|".join(re.escape(v) for v in GLIBC_TEST_VARS) + r")\s*[+:]?=\s*(.+)$")
+AARCH64_SYSDEPS_VERSIONS = {
+    "sysdeps/aarch64/Versions", "sysdeps/aarch64/fpu/Versions",
+    "sysdeps/unix/sysv/linux/Versions", "sysdeps/unix/sysv/linux/aarch64/Versions",
+    "sysdeps/unix/sysv/linux/wordsize-64/Versions", "sysdeps/wordsize-64/Versions",
+}
 AARCH64_MATH_TYPES = ("float", "double", "ldouble", "float32", "float64", "float128", "float32x", "float64x")
 AARCH64_MATH_PAIRS = (
     "float-double", "float-ldouble", "double-ldouble",
@@ -196,7 +201,7 @@ def parse_linux_syscalls(makefile_text: str, tbl_text: str, arch_sc_text: str):
 def _cond_subdir(cond_line: str) -> str | None:
     if ms := re.search(r"ifeq\s*\(\$\(subdir\),([^)]+)\)", cond_line):
         return ms.group(1).strip()
-    if mf := re.search(r"filter\s+\$\(subdir\),([^)]+)\)", cond_line):
+    if mf := re.search(r"ifneq\s*\(\s*,\s*\$\(filter\s+\$\(subdir\),([^)]+)\)\)", cond_line):
         subs = mf.group(1).split()
         return "nptl" if "nptl" in subs else subs[0]
     return None
@@ -257,6 +262,8 @@ def extract_glibc_data(glibc_tar: pathlib.Path):
         "sysdeps/unix/sysv/linux/aarch64/Makefile",
         "sysdeps/aarch64/Makefile",
         "sysdeps/pthread/Makefile",
+        "sysdeps/nptl/Makefile",
+        "sysdeps/wordsize-64/Makefile",
     }
 
     with tarfile.open(glibc_tar, "r:*") as tf:
@@ -278,6 +285,8 @@ def extract_glibc_data(glibc_tar: pathlib.Path):
                 raw_sysconf_tests.append((pathlib.Path(rel).stem, parse_glibc_sysconf_constants(_read_tar_text(tf, member))))
             if rel.endswith("/Versions"):
                 top = rel.split("/")[0]
+                if (top == "sysdeps" and rel not in AARCH64_SYSDEPS_VERSIONS) or top in ("hurd", "mach", "htl"):
+                    continue
                 tag = top if top != "sysdeps" else (
                     "sysdeps:linux" if "unix/sysv/linux" in rel
                     else "sysdeps:aarch64" if "aarch64" in rel
@@ -292,7 +301,7 @@ def extract_glibc_data(glibc_tar: pathlib.Path):
                         continue
                     if m := re.match(r"^([\w.]+)\s*\{$", line):
                         lib, node = (m.group(1), node) if lib is None else (lib, m.group(1))
-                    elif line == "}":
+                    elif line in ("}", "};"):
                         lib, node = (lib, None) if node is not None else (None, None)
                     elif lib in ("libc", "libm") and node and node != "GLIBC_PRIVATE":
                         for tok in re.split(r"[;\s]+", line):
@@ -441,7 +450,7 @@ def extract_gnu_utilities_and_tests(input_paths: dict[str, pathlib.Path]):
             if rel == "build-aux/gen-lists-of-programs.sh":
                 glp = _read_tar_text(tf, member)
             elif rel.startswith("tests/") and re.search(r"\.(sh|pl)$", rel):
-                test_members.append((rel, _read_tar_text(tf, member, 2500) if rel.startswith("tests/misc/") else ""))
+                test_members.append((rel, _read_tar_text(tf, member) if rel.startswith("tests/misc/") else ""))
         if glp is None:
             raise SystemExit("ERROR: missing build-aux/gen-lists-of-programs.sh in coreutils archive")
 
@@ -511,9 +520,10 @@ def extract_gnu_utilities_and_tests(input_paths: dict[str, pathlib.Path]):
 
 
 def build_glibc_lookup(
-    glibc_tests: list[tuple[str, str]], protected_numbered: set[str], pin_to_symbol: dict[str, list[str]]
+    glibc_tests: list[tuple[str, str]], protected_numbered: set[str],
+    pin_to_symbol: dict[str, list[str]], known_ifaces: set[str],
 ) -> dict[str, list[str]]:
-    """Index glibc tests by symbol name while preventing digit-suffix cross-API collisions."""
+    """Index glibc tests by symbol while preventing digit-suffix and FORTIFY collisions."""
     idx: dict[str, list[str]] = defaultdict(list)
     for sub, name in glibc_tests:
         rel, tid = f"{sub}/{name}", f"glibc:{sub}/{name}"
@@ -523,15 +533,33 @@ def build_glibc_lookup(
             continue
         m = re.match(r"^(?:tst|test|bug|xtst)[-_](.+)$", name)
         stem = m.group(1) if m else name
-        stem_base = re.sub(r"(?:-time64|-static|-mcheck|-memalign)$", "", stem)
-        cands = {name, stem, stem_base}
-        if stem_base not in protected_numbered and stem_base.replace("-", "_") not in protected_numbered:
-            cands.add(re.sub(r"(?:-2|-1|0?\d+)$", "", stem_base))
+        stem_base = re.sub(r"(?:-static|-memalign)$", "", stem)
+        is_prot = stem_base in protected_numbered or stem_base.replace("-", "_") in protected_numbered
+        no_dig = None if is_prot else re.sub(r"(?:-2|-1|0?\d+)$", "", stem_base)
+        cands = {name, stem, stem_base} | ({no_dig} if no_dig else set())
         for cand in cands:
             if cand:
                 idx[cand].append(tid)
                 if "-" in cand:
                     idx[cand.replace("-", "_")].append(tid)
+        if m and not is_prot and not re.search(r"_chk\d*$", stem_base) and "-" in stem_base:
+            already = (
+                stem_base in known_ifaces or stem_base.replace("-", "_") in known_ifaces
+                or (no_dig is not None and (no_dig in known_ifaces or no_dig.replace("-", "_") in known_ifaces))
+            )
+            if not already:
+                parts = stem_base.split("-")
+                for k in range(len(parts) - 1, 0, -1):
+                    if any(re.fullmatch(r"(?:chk|fortify)\d*", seg) for seg in parts[k:]):
+                        continue
+                    hit = next((c for c in ("_".join(parts[:k]), "-".join(parts[:k])) if not c.startswith("_") and c in known_ifaces), None)
+                    if hit:
+                        idx[hit].append(tid)
+                        break
+        if (mr := re.fullmatch(r"([A-Za-z][A-Za-z0-9_]+)[-_](?:tst\d*|test\d*)", name)) and not mr.group(1).startswith("_") and mr.group(1) in known_ifaces:
+            idx[mr.group(1)].append(tid)
+        if (mn := re.fullmatch(r"(?:test|tst)([a-z][a-z0-9_]{2,})", name)) and mn.group(1) in known_ifaces:
+            idx[mn.group(1)].append(tid)
     return idx
 
 
@@ -561,7 +589,7 @@ def match_ltp_syscall(
     hits = []
     for fname in ("syscalls", "syscalls-ipc"):
         for tag, _ in runtest_entries.get(fname, ()):
-            if tag.endswith("_16") or re.search(r"16_\d+$", tag):
+            if tag.endswith("_16") or re.search(r"16_(?!64$)\d+$", tag):
                 continue
             if (exact_pat.match(tag) and not any(tag == bp or tag.startswith((bp + "_", bp + "0")) for bp in blocked)) or any(sp.match(tag) for sp in stem_pats):
                 hits.append(f"ltp:runtest/{fname}:{tag}")
@@ -575,6 +603,10 @@ def classify_glibc_symbol(name: str, subdirs: set[str], cls_rules: dict) -> tupl
     if name in cls_rules["symbol_family_overrides"]:
         fam, svc, entry = cls_rules["symbol_family_overrides"][name]
         return fam, svc, entry, "target_native", "-"
+    chosen = next((s for s in cls_rules["subdir_priority"] if s in subdirs), sorted(subdirs)[0] if subdirs else "misc")
+    fam, svc, entry = cls_rules["subdir_defaults"][chosen]
+    if chosen in ("sunrpc", "nis", "hesiod"):
+        return fam, svc, entry, "gap_out_of_scope", "历史 SunRPC/NIS/Hesiod 兼容符号（glibc 2.17 遗留）"
     if name.startswith("_"):
         if name.startswith("_IO_"):
             return "abi_internal_stdio", "libc-in-process", "glibc 与动态装载", "target_native", "glibc 内部 stdio ABI 符号"
@@ -583,10 +615,6 @@ def classify_glibc_symbol(name: str, subdirs: set[str], cls_rules: dict) -> tupl
         if name.startswith(("__isoc99_", "__isoc23_")):
             return "abi_internal_isoc", "libc-in-process", "glibc 与动态装载", "target_native", "glibc ISO C 标准版本重定向符号"
         return "abi_internal", "libc-in-process", "glibc 与动态装载", "target_native", "glibc 内部/编译器 ABI 符号"
-    chosen = next((s for s in cls_rules["subdir_priority"] if s in subdirs), sorted(subdirs)[0] if subdirs else "misc")
-    fam, svc, entry = cls_rules["subdir_defaults"][chosen]
-    if chosen in ("sunrpc", "nis", "hesiod"):
-        return fam, svc, entry, "gap_out_of_scope", "历史 SunRPC/NIS/Hesiod 兼容符号（glibc 2.17 遗留）"
     if name in ("fattach", "fdetach", "getmsg", "getpmsg", "putmsg", "putpmsg", "isastream"):
         return "streams_obsolete", "none-gap", "原生 POSIX/GNU", "gap_out_of_scope", "历史 STREAMS 占位符号（glibc 始终返回 ENOSYS）"
     return fam, svc, entry, "target_native", "-"
@@ -645,11 +673,18 @@ def main():
     }
     if not args.skip_count_assertions:
         exp = cls_rules["expected_adr0034_counts"]
+        if set(exp) != set(actual_counts):
+            raise SystemExit(f"ERROR: expected_adr0034_counts key mismatch: {sorted(set(exp) ^ set(actual_counts))}")
         mismatches = [f"{k}: got {actual_counts[k]}, expected {exp[k]}" for k in exp if actual_counts[k] != exp[k]]
-        if len(gnu["utilities"]) != 122:
-            mismatches.append(f"gnu_utilities: got {len(gnu['utilities'])}, expected 122")
+        exp_utils = cls_rules["expected_gnu_utilities"]
+        if len(gnu["utilities"]) != exp_utils:
+            mismatches.append(f"gnu_utilities: got {len(gnu['utilities'])}, expected {exp_utils}")
         if mismatches:
             raise SystemExit("ERROR: ADR-0034 count verification FAILED (stop condition!):\n  " + "\n  ".join(mismatches))
+
+    gap_in_abi = sorted((set(cls_rules["posix_gap_option_interfaces"]) | set(cls_rules["posix_2024_absent_in_glibc_242"])) & union_abi)
+    if gap_in_abi:
+        raise SystemExit(f"ERROR: POSIX gap table symbols unexpectedly present in glibc abilist: {gap_in_abi}")
 
     valid_test_ids = glibc["valid_glibc_ids"] | ltp["valid_ltp_ids"] | gnu["valid_bash_ids"] | gnu["valid_coreutils_ids"]
     bad_explicit = [
@@ -658,21 +693,27 @@ def main():
         if f"glibc:{rel}" not in valid_test_ids
     ] + [
         f"pin -> glibc:{rel}" for rel in tm_rules.get("glibc_test_pin_to_symbol", {}) if f"glibc:{rel}" not in valid_test_ids
+    ] + [
+        f"coreutils_alias:{cmd} -> coreutils:{mf}"
+        for cmd, alias in tm_rules["coreutils_explicit_aliases"].items() for mf in alias.get("misc_files", ())
+        if f"coreutils:{mf}" not in valid_test_ids
     ]
     if bad_explicit:
-        raise SystemExit("ERROR: explicit glibc test rule points to non-existent test IDs:\n  " + "\n  ".join(bad_explicit))
+        raise SystemExit("ERROR: explicit test rule points to non-existent test IDs:\n  " + "\n  ".join(bad_explicit))
 
     distinct_numbered = set(tm_rules["ltp_distinct_numbered_syscalls"])
     protected_numbered = distinct_numbered | set(tm_rules.get("glibc_protected_numbered_apis", ())) | {s for s in union_abi if re.search(r"\d$", s)}
-    glibc_lookup = build_glibc_lookup(glibc["glibc_tests"], protected_numbered, tm_rules.get("glibc_test_pin_to_symbol", {}))
+    known_ifaces = posix_set | union_abi | {n for _, n, _ in linux_sc}
+    glibc_lookup = build_glibc_lookup(glibc["glibc_tests"], protected_numbered, tm_rules.get("glibc_test_pin_to_symbol", {}), known_ifaces)
     ltp_stems, consumers_map, kd58_related = tm_rules["ltp_syscall_family_stems"], cls_rules["consumers"], cls_rules.get("kd58_related_symbols", {})
+    posix_skip_ltp, lx_skip_glibc = set(tm_rules.get("posix_skip_ltp_syscall", ())), set(tm_rules.get("linux_syscall_skip_glibc", ()))
 
-    lx_sc_map: dict[str, tuple[str, str, str, str]] = {}
+    lx_sc_map: dict[str, tuple[str, str, str, str, str]] = {}
     for grp in lx_rules["groups"]:
         for sc in grp["syscalls"]:
             if sc in lx_sc_map:
                 raise SystemExit(f"ERROR: duplicate syscall {sc} in linux_syscalls.json")
-            lx_sc_map[sc] = (grp["family"], grp["service"], grp["status"], grp["layer"])
+            lx_sc_map[sc] = (grp["family"], grp["service"], grp["status"], grp["layer"], grp.get("note", ""))
     lx_sc_notes = lx_rules.get("syscall_notes", {})
 
     def scope_ver(entry: str) -> str:
@@ -680,22 +721,26 @@ def main():
             raise SystemExit(f"ERROR: scope_entry '{entry}' not found in pinned koine target-scope pages")
         return entry_to_ver[entry]
 
-    def match_sym_tests(name: str, include_open_posix: bool, include_math: bool) -> list[str]:
+    def match_sym_tests(name: str, include_open_posix: bool, include_math: bool, skip_ltp: bool = False) -> list[str]:
         tids = list(glibc_lookup.get(name, ())) + [f"glibc:{r}" for r in tm_rules["glibc_explicit_family_tests"].get(name, ())]
         if include_open_posix:
             tids.extend(ltp["open_posix"].get(name, ()))
         if include_math:
             tids.extend(match_math_func(name, glibc["math_bases"], glibc["math_narrow_bases"], glibc["valid_glibc_ids"]))
-        tids.extend(match_ltp_syscall(name, ltp["runtest_entries"], ltp_stems, distinct_numbered))
+        if not skip_ltp:
+            tids.extend(match_ltp_syscall(name, ltp["runtest_entries"], ltp_stems, distinct_numbered))
         return tids
 
     af_unix_status = {"native": "target_native", "linux": "gap_native_linux_only", "pending": "pending_owner_af_unix"}[args.af_unix]
     rows: list[dict[str, object]] = []
 
     def add_row(domain, name, src, skind, fam, svc, entry, status, layer, consumers, tids, notes):
+        svc_items = [s for s in (svc.split(";") if isinstance(svc, str) else svc) if s]
+        if not svc_items or len(svc_items) != len(set(svc_items)) or any(not re.fullmatch(r"[a-z0-9-]+", s) for s in svc_items):
+            raise SystemExit(f"ERROR: invalid service_mapping '{svc}' for {domain}:{name}")
         rows.append({
             "item_key": f"{domain}:{name}", "domain": domain, "interface_name": name, "source_spec": src,
-            "symbol_kind": skind, "interface_family": fam, "service_mapping": svc, "scope_entry": entry,
+            "symbol_kind": skind, "interface_family": fam, "service_mapping": svc_items, "scope_entry": entry,
             "scope_version": scope_ver(entry), "delivery_status": status, "matrix_layer": layer,
             "consumers": sorted(set(consumers)), "test_ids": sorted(set(tids)), "notes": notes,
         })
@@ -754,12 +799,13 @@ def main():
         elif name in cls_rules["af_unix_note_only_symbols"]:
             notes_parts.append(cls_rules["af_unix_note_only_symbols"][name])
         if name in cls_rules["kd58_pi_symbols"]:
-            notes_parts.append("KD-58：PTHREAD_PRIO_INHERIT 冲突（2026-10-13 ENOTSUP vs ADR-0034 决策 8，推迟至 0.2 实例化 Q-046）")
+            notes_parts.append("KD-58：PTHREAD_PRIO_INHERIT 冲突（2026-10-13 ENOTSUP vs ADR-0034 决策 8，DEFERRED 至 0.2 实例化 Q-046）")
         if name in kd58_related:
             notes_parts.append(kd58_related[name])
         add_row(
             "posix_interface", name, src, skind, fam, svc, entry, status, layer, consumers_map.get(name, ()),
-            match_sym_tests(name, True, name in libm_abi or fam == "math_fenv"), "；".join(notes_parts) if notes_parts else "-",
+            match_sym_tests(name, True, name in libm_abi or fam == "math_fenv", name in posix_skip_ltp),
+            "；".join(notes_parts) if notes_parts else "-",
         )
 
     # Domain 3: gnu_extension
@@ -767,7 +813,7 @@ def main():
         (ver, stype), lib_tag = (libc_abi[name], "libc.abilist") if name in libc_abi else (libm_abi[name], "libm.abilist")
         fam, svc, entry, status, note0 = classify_glibc_symbol(name, glibc["sym_to_subdirs"].get(name, set()), cls_rules)
         notes_parts = ([] if note0 == "-" else [note0]) + ([kd58_related[name]] if name in kd58_related else [])
-        layer = "native_abi_internal" if name.startswith("_") else ("native_extended" if status == "target_native" else "native_gap")
+        layer = "native_gap" if status != "target_native" else ("native_abi_internal" if name.startswith("_") else "native_extended")
         add_row(
             "gnu_extension", name, f"glibc-2.42:{lib_tag}@{ver}", "function" if stype == "F" else "data",
             fam, svc, entry, status, layer, consumers_map.get(name, ()),
@@ -778,15 +824,20 @@ def main():
     for nr, name, _ in sorted(linux_sc, key=lambda x: (x[0], x[1])):
         if name not in lx_sc_map:
             raise SystemExit(f"ERROR: Linux syscall {nr}:{name} missing from linux_syscalls.json")
-        fam, svc, status, layer = lx_sc_map[name]
+        fam, svc, status, layer, grp_note = lx_sc_map[name]
         in_glibc = nr in glibc_nr and glibc_nr[nr] == name
         src = f"linux-6.18.55:syscall_64.tbl#{nr}+glibc-2.42:arch-syscall.h" if in_glibc else f"linux-6.18.55:syscall_64.tbl#{nr}"
         notes_parts = (
             (["Linux 6.18 新增调用，glibc 2.42 arch-syscall.h 尚未收录"] if not in_glibc else [])
+            + ([grp_note] if grp_note else [])
             + ([lx_sc_notes[name]] if name in lx_sc_notes else [])
-            + (["Linux 初始静态分层（最终各层行于 0.9 实例化冻结，ADR-0052 决策 16）"] if layer != "linux_gap" else [])
+            + ([
+                "Linux 初始静态分层排除提议（最终各层与排除范围于 D2 及 0.9 实例化冻结，ADR-0052 决策 16）"
+                if layer == "linux_gap"
+                else "Linux 初始静态分层（最终各层行于 0.9 实例化冻结，ADR-0052 决策 16）"
+            ])
         )
-        tids = match_ltp_syscall(name, ltp["runtest_entries"], ltp_stems, distinct_numbered) + list(glibc_lookup.get(name, ()))
+        tids = match_ltp_syscall(name, ltp["runtest_entries"], ltp_stems, distinct_numbered) + ([] if name in lx_skip_glibc else list(glibc_lookup.get(name, ())))
         add_row("linux_syscall", name, src, "syscall", fam, svc, "Linux 兼容", status, layer, consumers_map.get(name, ()), tids, "；".join(notes_parts) if notes_parts else "-")
 
     # Domain 5: gnu_utility
@@ -806,15 +857,14 @@ def main():
                 tids.extend(gnu["cu_by_dir"].get(alias["dir"], ()))
             if "cksum_prefix" in alias:
                 tids.extend(cf for cf in gnu["cu_cksum_files"] if cf.split("/")[-1].startswith(alias["cksum_prefix"]))
-            tids.extend(f"coreutils:{mf}" for mf in alias.get("misc_files", ()) if f"coreutils:{mf}" in valid_test_ids)
+            tids.extend(f"coreutils:{mf}" for mf in alias.get("misc_files", ()))
             tids.extend(f"ltp:runtest/commands:{t}" for t, _ in ltp["runtest_entries"].get("commands", ()) if re.fullmatch(rf"{re.escape(cmd)}0\d+_sh", t))
         elif pkg in extra_pkg_notes:
             notes_parts.append(extra_pkg_notes[pkg])
         add_row(
             "gnu_utility", cmd, f"gnu:{pkg}", skind, "shell_coreutils", "userspace-utility", "终端、shell 与本机工具链",
             "target_native", "native_core" if skind != "utility_script" else "native_extended",
-            ["bash"] if pkg.startswith("bash-") else (["coreutils"] if pkg.startswith("coreutils-") else []),
-            tids, "；".join(notes_parts) if notes_parts else "-",
+            [], tids, "；".join(notes_parts) if notes_parts else "-",
         )
 
     rows.sort(key=lambda r: (DOMAIN_ORDER[r["domain"]], r["item_key"]))

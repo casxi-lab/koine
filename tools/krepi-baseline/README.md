@@ -41,10 +41,10 @@ python3 -I generate.py \
 
 ### 硬断言与确定性保证
 
-1. 逐项校验 `inputs.json` 中全部上游输入与 koine 目标全集文件的字节大小和 SHA-256，不匹配立即中止。
-2. 强制核对 ADR-0034 全部 15 项计数，任何偏差触发停止条件并退出。
+1. 逐项校验 `inputs.json` 中全部上游输入与 koine 目标全集文件的字节大小和 SHA-256，不匹配立即中止；其中 `linux-v6.18.55/syscall_64.tbl`（28 B，指向 `scripts/syscall.tbl`）经 `Makefile.syscalls` 与 `scripts_syscall.tbl` 机械解析，`asm-generic/unistd.h` 与 20 份 `bash53-*` 补丁按哈希锁定。
+2. 强制核对 ADR-0034 全部 15 项计数（键集全等）及 122 条 GNU 工具数，并断言 POSIX 缺口表与 glibc `abilist` 互斥，任何偏差触发停止条件并退出。
 3. 机械解析 GNU 7 包（含 `grep`、`sed`、`gawk`、`findutils`、`diffutils` 各自 `Makefile.am` / `local.mk` 与 coreutils `gen-lists-of-programs.sh`）共 122 条工具清单。
-4. 强制断言每一条产出 `test_ids` 均真实存在于固定上游归档构建的测试全集中，无匹配行逐字标为 `无上游测试，需自写` 且 `test_ids` 为 `-`。
+4. 强制断言每一条产出 `test_ids` 均真实存在于固定上游归档构建的测试全集中，无匹配行逐字标为 `无上游测试，需自写` 且 `test_ids` 为 `-`。glibc 测试仅解析 AArch64 `make check` 常规 4 变量（`tests`、`tests-internal`、`tests-container`、`tests-static`，不收 `tests-time64`/`xtests`/`tests-mcheck`，不展开 `tests-special` 宏）；匹配规则按显式钉死、精确/去尾数字（保护数字后缀隔离）、仅按连字符 `-` 切分的已知接口最长前缀、倒置词序与无分隔符精确匹配执行，且凡以 `_chk` 结尾或连字符拆分后剩余后缀段含 `chk`/`fortify` 的 FORTIFY 检查测试一律排除、不映射到非 `_chk` 基础符号。
 5. 同输入与规则连跑两次输出逐字节一致。
 
 ## 输出 TSV 格式与 15 列定义
@@ -59,22 +59,27 @@ python3 -I generate.py \
 | 4 | `source_spec` | 标量 | 上游规范/版本及符号版本或系统调用号来源 |
 | 5 | `symbol_kind` | 标量 | 类别：`option`、`function`、`data`、`macro_or_nonshared`、`syscall`、`utility`、`utility_script`、`utility_symlink` |
 | 6 | `interface_family` | 标量 | 接口功能族（如 `file_io`、`threads_sync`、`lx_events_five`、`shell_coreutils`） |
-| 7 | `service_mapping` | 列表 | 承接服务或运行库映射（缺口项统一 `none-gap`） |
+| 7 | `service_mapping` | 列表 | 承接服务或运行库映射（两路均不提供的缺口写 `none-gap`，`gap_native_linux_only` 写 Linux 路径承接服务） |
 | 8 | `scope_entry` | 标量 | 对应的 koine 目标全集条目名 |
 | 9 | `scope_version` | 标量 | 从目标全集页机械解析得到的交付版本（`0.7`、`0.8` 或 `0.9`） |
-| 10 | `delivery_status` | 标量 | 交付状态（`target_native`、`target_linux`、`pending_owner_af_unix`、`gap_option_unsupported`、`gap_baseline_version`、`gap_native_linux_only`、`gap_out_of_scope`） |
-| 11 | `matrix_layer` | 标量 | 矩阵分层（`native_core`、`native_extended`、`native_abi_internal`、`native_gap`、`linux_smoke`、`linux_ecosystem`、`linux_base_userspace`、`linux_desktop`、`linux_gap`） |
+| 10 | `delivery_status` | 标量 | 交付状态（7 值，见下表） |
+| 11 | `matrix_layer` | 标量 | 矩阵分层（9 值，见下表） |
 | 12 | `consumers` | 列表 | 关键上层消费方（如 `cpython`、`go`、`lean`、`bash`、`coreutils`、`kosmo_compat`），无则 `-` |
 | 13 | `test_match_status` | 标量 | `matched` 或 `无上游测试，需自写` |
 | 14 | `test_ids` | 列表 | 匹配到的上游测试 ID 列表（`ltp:`、`glibc:`、`bash:`、`coreutils:` 前缀），无则 `-` |
 | 15 | `notes` | 标量 | 缺口原因、`KD-58`/`KD-318`/`Q-097` 备注或受限语义说明，无则 `-` |
 
+枚举定义：
+
+- **`delivery_status`（7 值）**：`target_native`（原生路径目标交付）、`target_linux`（Linux 兼容路径目标交付）、`pending_owner_af_unix`（`KD-318(a)` 待负责人拍板）、`gap_option_unsupported`（ADR-0034 决策 8 缺口选项）、`gap_baseline_version`（基线版本未提供）、`gap_native_linux_only`（原生缺口、Linux 路径承接）、`gap_out_of_scope`（两路均不提供的排除提议）。
+- **`matrix_layer`（9 值）**：原生侧 `native_core`（POSIX 核心/标准选项与工具）、`native_extended`（非内部 GNU 扩展与辅助脚本）、`native_abi_internal`（`_` 开头内部 ABI 符号）、`native_gap`（原生非 `target_native` 缺口）；Linux 侧 `linux_smoke`（最小启动冒烟）、`linux_ecosystem`（生态运行时依赖）、`linux_base_userspace`（基础用户态）、`linux_desktop`（桌面兼容前部）、`linux_gap`（Linux 初始排除提议）。
+
 ## 单元测试
 
-单测全部在临时目录内动态构造极简合成夹具，无需真实上游归档：
+单测全部在临时目录内动态构造极简合成夹具，无需真实上游归档（在禁止写入系统临时目录的环境请显式设置 `TMPDIR` 指向数据盘目录）：
 
 ```bash
-python3 -I test_generate.py -v
+TMPDIR=<repo-tmp-dir> python3 -I test_generate.py -v
 ```
 
 或使用 `unittest` 发现模式：

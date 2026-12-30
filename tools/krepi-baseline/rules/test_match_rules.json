@@ -34,8 +34,24 @@
     "pread64", "pwrite64", "getdents64", "prlimit64", "fadvise64"
   ],
   "glibc_protected_numbered_apis": ["rand48", "mallinfo2", "wait3"],
+  "posix_skip_ltp_syscall": ["syslog"],
+  "linux_syscall_skip_glibc": ["syslog", "exit"],
   "glibc_test_pin_to_symbol": {
-    "misc/tst-clone3": ["clone"]
+    "misc/tst-clone3": ["clone"],
+    "libio/bug-mmap-fflush": ["fopen"],
+    "libio/tst-mmap-eofsync": ["fopen"],
+    "libio/tst-mmap2-eofsync": ["fopen"],
+    "libio/tst-mmap-fflushsync": ["fopen"],
+    "libio/tst-mmap-offend": ["fopen"],
+    "libio/tst-mmap-setvbuf": ["fopen"],
+    "malloc/tst-malloc-usable": ["malloc_usable_size"],
+    "malloc/tst-malloc-usable-tunables": ["malloc_usable_size"],
+    "stdio-common/tst-read-offset": ["ungetc"],
+    "assert/test-assert-perr": ["__assert_perror_fail"],
+    "stdlib/tst-random-bz30584": ["initstate", "initstate_r"],
+    "posix/tst-posix_spawn-setsid-pidfd": [],
+    "posix/tst-posix_spawn-fd": ["posix_spawn_file_actions_addopen", "posix_spawn_file_actions_adddup2", "posix_spawn_file_actions_addclose"],
+    "misc/tst-syscall-restart": ["pause"]
   },
   "glibc_explicit_family_tests": {
     "posix_spawn": ["posix/tst-spawn", "posix/tst-spawn2", "posix/tst-spawn3", "posix/tst-spawn4", "posix/tst-spawn5", "posix/tst-spawn6", "posix/tst-spawn7"],
@@ -76,7 +92,8 @@
     "pthread_once": ["nptl/tst-once1", "nptl/tst-once2", "nptl/tst-once3", "nptl/tst-once4"],
     "pthread_cancel": ["nptl/tst-cancel1", "nptl/tst-cancel2", "nptl/tst-cancel4"],
     "pthread_setname_np": ["nptl/tst-setgetname"],
-    "pthread_getname_np": ["nptl/tst-setgetname"]
+    "pthread_getname_np": ["nptl/tst-setgetname"],
+    "inet_aton": ["resolv/tst-inet_aton_exact"]
   },
   "coreutils_explicit_aliases": {
     "[": {"dir": "test"},
@@ -93,8 +110,6 @@
     "sha512sum": {"cksum_prefix": "sha512sum"},
     "cksum": {"cksum_prefix": "cksum"},
     "sum": {"cksum_prefix": "sum"},
-    "dircolors": {"misc_files": ["tests/misc/dircolors.pl"]},
-    "tsort": {"misc_files": ["tests/misc/tsort.pl"]},
     "true": {"misc_files": ["tests/misc/false-status.sh"]},
     "false": {"misc_files": ["tests/misc/false-status.sh"]}
   },

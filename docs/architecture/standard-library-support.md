@@ -76,7 +76,7 @@ compiler runtime、原子库、C++ ABI 库与 unwinder 的组合需匹配实际�
 
 | 必需能力 | 交付与验收要求 | 工作包与归属 |
 | --- | --- | --- |
-| 完整 POSIX 与 GNU 扩展 | 固定 POSIX 版本/选项组及 GNU 扩展清单，完整追踪接口和语义；覆盖文件/链接/权限、进程创建与执行/等待、信号、线程/同步、终端/PTY、locale/时间及网络接口。运行标准/上游测试，未实现项保留缺口，不能仅以若干应用可运行为“完整” | 基线选型见 [ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 8–12，冻结清单见 `krepi/0.1/F01/T07`（[清单](../../progress/data/krepi-0.1/f01-t07-baseline-checklist.tsv)），实现归 krepi 0.7「原生 POSIX/GNU」（原 system/M10）；krepi 的 libc/PAL 与进程、文件、终端服务 |
+| 完整 POSIX 与 GNU 扩展 | 固定 POSIX 版本/选项组及 GNU 扩展清单，完整追踪接口和语义；覆盖文件/链接/权限、进程创建与执行/等待、信号、线程/同步、终端/PTY、locale/时间及网络接口。运行标准/上游测试，未实现项保留缺口，不能仅以若干应用可运行为“完整” | 基线选型见 [ADR-0034](../decisions/0034-krepi-process-posix-linux-baseline.md) 决策 8–12，冻结清单见 `krepi/0.1/F01/T07`（[清单](../../progress/data/krepi-0.1/f01-t07-baseline-checklist.tsv)），实现按清单 `scope_entry` 列归 krepi 0.7「原生 POSIX/GNU」「glibc 与动态装载」「网络与 TLS」与 0.8「终端、shell 与本机工具链」（原 system/M10）；krepi 的 libc/PAL 与进程、文件、终端服务 |
 | Linux syscall 与二进制兼容 | 以 Pi 5 对应 AArch64 Linux 用户态 ABI 为首个目标，固定 Linux UAPI、ELF/装载器、libc/符号版本及依赖基线；真实实现 syscall 编号、参数布局、返回/错误、进程/线程/信号、内存映射、文件、futex/事件等待及基线所需系统接口。验收未经 Casxi 重新编译或修改的静态和动态 Linux 程序 | system/M10/T05 清单，system/M10/T02（静态）、system/M10/T07（动态）、system/M10/T08（网络），矩阵汇总见 system/M10/T03；system，应用组件参与真实程序验收 |
 | 通用 shell 与基础命令环境 | 可交互且可运行构建脚本，具备管道/重定向、环境与路径、子进程/退出码、信号/作业控制、终端/PTY及配套命令；所选 shell 的 GNU 扩展按基线验收，GUI 外壳不代替命令 shell | system/M10；system 提供进程/终端环境，shell/工具复用上游并固定版本 |
 | 动态链接器、共享库与 `dlopen` 插件 | ELF 解释器启动、依赖搜索/符号解析、重定位与符号版本、线程本地存储、构造/析构、`dlopen`/`dlsym`/`dlclose` 和引用寿命；验证缺库/版本冲突、并发与重复装卸、卸载时仍在执行的代码/回调、W^X 和指令缓存同步 | system/M11；system 装载器/运行库，组件验证实际插件；Linux [ld.so](https://man7.org/linux/man-pages/man8/ld.so.8.html) 作行为参考 |
