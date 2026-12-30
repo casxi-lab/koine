@@ -197,6 +197,7 @@
 | OD-D717 | 2026-12-29 | 可以：现在就开第 4 批，两条一起修 | [2026-12-29-a05-t00-batch4](../../progress/history/koine/2026-12-29-a05-t00-batch4.md) |
 | OD-D718 | 2026-12-29 | 好的，开：加进 D1，现在就开 | [2026-12-29-antigravity-messages-plan-change](../../progress/history/koine/2026-12-29-antigravity-messages-plan-change.md) |
 | OD-D719 | 2026-12-30 | 1 照 6 个与 3 个、满了不开，只数 Claude 账号里的；2 照旧由会话自己做，负责人也能签；3 账号 3，计划变更合并后就开 | — |
+| OD-D720 | 2026-12-30 | 要用 swarm，类似于 ultracode；会话照旧用单个模型 | — |
 
 ## 发现登记
 
