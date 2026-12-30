@@ -48,7 +48,7 @@ describe('a report of the collector there was before (28)', () => {
     expect(claude.lines.map(l => STATE[l.f.state].word)).toEqual(['', '', '没有读数', '']);
     expect(claude.lines.map(l => unreadText(l.f, NOW))).toEqual([undefined, undefined, '登录过期了，用这个号运行一次就恢复', undefined]); // and nothing of an earlier reading
     expect(groupText(claude, NOW)).toBe('1 个没有读数');
-    expect(nextOf(groups, NOW).map(n => [n.time, n.what, n.more])).toEqual([['12-27 13:00', '账号 2 重置', undefined], ['12-30 04:00', '账号 1 重置', undefined], ['12-31 04:00', '账号 4 重置', undefined]]);
+    expect(nextOf(groups, NOW).map(n => [n.time, n.what, n.more])).toEqual([['12-27 13:00', 'Claude Code 2 重置', undefined], ['12-30 04:00', 'Claude Code 1 重置', undefined], ['12-31 04:00', 'Claude Code 4 重置', undefined]]);
   });
   it('has a lane with its week and no course', () => {
     const lanes = claude.lines.map(l => laneOf(l, plotOf(NOW, 640, false)));
@@ -86,16 +86,16 @@ describe('a report of the new collector', () => {
   });
   it('says what comes in the next days, and who can be used then', () => {
     expect(nextOf(groups, NOW).map(n => [n.time, n.what, n.more])).toEqual([
-      ['约今天 20:15', '账号 1 · alpha 用完', '还能用账号 4 · delta'],
-      ['12-27 13:00', '账号 2 · north-2 重置', '又能用了，这时能用 2 个'],
-      ['12-30 04:00', '账号 1 · alpha 重置', '又能用了，这时能用 3 个'],
-      ['12-31 04:00', '账号 4 · delta 重置', undefined],
+      ['约今天 20:15', 'Claude Code 1 · alpha 用完', '还能用 Claude Code 4 · delta'],
+      ['12-27 13:00', 'Claude Code 2 · north-2 重置', '又能用了，这时能用 2 个'],
+      ['12-30 04:00', 'Claude Code 1 · alpha 重置', '又能用了，这时能用 3 个'],
+      ['12-31 04:00', 'Claude Code 4 · delta 重置', undefined],
       ['12-31 07:30', 'Antigravity 1 · north-2（Gemini）重置', undefined],
     ]);
     expect(roomsOf(groups, NOW).map(r => [r.time, r.count, r.names])).toEqual([
-      ['现在', 2, '账号 1 · alpha、4 · delta'], ['约今天 20:15 起', 1, '账号 4 · delta'], ['12-27 13:00 起', 2, '账号 2 · north-2、4 · delta'], ['12-30 04:00 起', 3, '账号 1 · alpha、2 · north-2、4 · delta'],
+      ['现在', 2, 'Claude Code 1 · alpha、4 · delta'], ['约今天 20:15 起', 1, 'Claude Code 4 · delta'], ['12-27 13:00 起', 2, 'Claude Code 2 · north-2、4 · delta'], ['12-30 04:00 起', 3, 'Claude Code 1 · alpha、2 · north-2、4 · delta'],
     ]);
-    expect(roomText(groups, NOW)).toBe('现在能用 2 个 Claude 账号：账号 1 · alpha、4 · delta；约今天 20:15 起 1 个；1 个没有读数，不算在内');
+    expect(roomText(groups, NOW)).toBe('现在能用 2 个 Claude 账号：Claude Code 1 · alpha、4 · delta；约今天 20:15 起 1 个；1 个没有读数，不算在内');
     expect(roomNotes(groups)).toEqual(['一个号用完以后，它的活会转到别的号，别的号会用得更快，这里没有算。', '没有读数的不算在内。']);
   });
   it('names those that run out in the order in which they do', () => {
@@ -110,9 +110,9 @@ describe('a report of the new collector', () => {
     expect(at(1)).toEqual(['今天 05:00，推算', '约 86%', '几乎用完', '没有读数', '约 29%', '约 10%', ...none]);
     expect(at(24)).toEqual(['明天 04:00，推算', '用完', '几乎用完', '没有读数', '约 34%', '约 13%', ...none]);
     expect(at(60)).toEqual(['12-27 16:00，推算', '用完', '新的一周', '没有读数', '约 41%', '约 18%', ...none]);
-    expect(readoutOf(groups, 0, NOW).rows.map(r => r.name).slice(3, 5)).toEqual(['账号 4 · delta', 'Antigravity 1 · north-2（Gemini）']);
+    expect(readoutOf(groups, 0, NOW).rows.map(r => r.name).slice(3, 5)).toEqual(['Claude Code 4 · delta', 'Antigravity 1 · north-2（Gemini）']);
     // The same name for the button of a line, which is alone when it is read out.
-    expect([lineName(groups[0].lines[1]), lineName(groups[2].lines[0])]).toEqual(['账号 2 · north-2', 'Antigravity 1 · north-2（Claude 与 GPT）']);
+    expect([lineName(groups[0].lines[1]), lineName(groups[2].lines[0])]).toEqual(['Claude Code 2 · north-2', 'Antigravity 1 · north-2（Claude 与 GPT）']);
   });
 });
 
@@ -124,7 +124,7 @@ describe('the sentence of each state', () => {
     expect(said(l)).toEqual(['刚开始用，还说不准', '刚开始用，还说不准：照近 24 小时的速度，到重置时约 40%；照近 6 小时，约 12-29 15:15 用完']);
     expect(STATE.new.level).toBe('none'); // no green tick
     expect(fewText(l.f)).toBe('近 24 小时里只有 5 个小时在用');
-    expect(roomNotes(groupsOf(account('账号 3', 5.3, 159, [2, 2, 1, 0.2, 0.1, ...every(43, 0)], { short: 'gamma' })))[1]).toBe('账号 3 · gamma 近 24 小时里只有 5 个小时在用，也算在能用的里面，但说不准。');
+    expect(roomNotes(groupsOf(account('账号 3', 5.3, 159, [2, 2, 1, 0.2, 0.1, ...every(43, 0)], { short: 'gamma' })))[1]).toBe('Claude Code 3 · gamma 近 24 小时里只有 5 个小时在用，也算在能用的里面，但说不准。');
   });
   it('刚重置: what was read before it is not said to be used now (22)', () => {
     // Read 6 minutes ago, given anew 3 minutes ago.
@@ -194,8 +194,8 @@ describe('what cannot be said is not', () => {
   });
   it('that one can be used, when all that were read are used up', () => {
     const groups = groupsOf(account('账号 1', 99, 50), account('账号 2', 95, 100, [0.9]), account('账号 3', null, null));
-    expect(nextOf(groups, NOW)[0]).toMatchObject({ what: '账号 2 用完', more: '读到的账号都用完了' });
-    expect(roomText(groups, NOW)).toBe('现在能用 1 个 Claude 账号：账号 2；约今天 09:30 起 0 个；1 个没有读数，不算在内');
+    expect(nextOf(groups, NOW)[0]).toMatchObject({ what: 'Claude Code 2 用完', more: '读到的账号都用完了' });
+    expect(roomText(groups, NOW)).toBe('现在能用 1 个 Claude 账号：Claude Code 2；约今天 09:30 起 0 个；1 个没有读数，不算在内');
   });
   it('what the sessions of an account do, when they were not read', () => {
     const view = viewOf(topicOf([account('账号 1', 10, 100), account('账号 2', 10, 100, [0], { read: 'failed', short: 'north-2' })], [], [session('Koine 0.4 A01/T01'), session('Koine 0.4 A00/T00')]));

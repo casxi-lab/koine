@@ -178,7 +178,7 @@ export function nextOf(groups: readonly Group[], now: number): Next[] {
   const lines = groups.flatMap(g => g.lines), claude = lines.filter(l => l.group === 'claude');
   return comingOf(lines.map(l => l.f)).map(({ at, who, what }): Next => {
     const l = lines[who], room = claude.filter(x => hasRoom(x.f, at)), mine = l.group === 'claude';
-    const more = what === 'out' ? [sixText(l.f, now), mine && (room.length > 0 ? `还能用${namesOf(room)}` : '读到的账号都用完了')]
+    const more = what === 'out' ? [sixText(l.f, now), mine && (room.length > 0 ? `还能用${spaced(namesOf(room))}` : '读到的账号都用完了')]
       : l.f.state === 'gone' || l.f.state === 'runs-out' ? [`又能用了${mine ? `，这时能用 ${room.length} 个` : ''}`] : [];
     const said = more.filter(Boolean).join('；');
     return {
@@ -187,9 +187,9 @@ export function nextOf(groups: readonly Group[], now: number): Next[] {
   });
 }
 
-/** `账号 1 · alpha、4 · delta`. */
+/** `Claude Code 1 · alpha、4 · delta`. */
 const namesOf = ([first, ...others]: readonly Line[]): string => [accountName(first), ...others.map(numberOf)].join('、');
-const numberOf = (l: Line): string => accountName(l).replace(/^账号 /, '');
+const numberOf = (l: Line): string => accountName(l).replace(/^Claude Code /, '');
 
 /** Which Claude accounts have room left, from now for 7 days, part by part. */
 export interface Room { from: number; to: number; time: string; count: number; names: string; /** The numbers and the short names alone, for a narrow place. */ short: string }
@@ -243,7 +243,7 @@ export function readoutOf(groups: readonly Group[], step: number, now: number): 
     rows: groups.flatMap(g => g.lines.map(l => ({ key: l.key, name: lineName(l), value: valueAt(l, t, now) }))),
   };
 }
-/** `账号 3 · north-2`, `Antigravity 1 · alpha（Gemini）`: where the groups are not apart. */
+/** `Claude Code 3 · north-2`, `Antigravity 1 · alpha（Gemini）`: where the groups are not apart. */
 export const lineName = (l: Line): string => `${accountName(l)}${MODELS[l.group]}`;
 function valueAt({ reading, f }: Line, t: number, now: number): string {
   const known = usedAt(reading, f, t, now);

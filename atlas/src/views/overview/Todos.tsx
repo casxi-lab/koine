@@ -81,7 +81,7 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
       <p className={cn('text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]', !open && 'line-clamp-2')} data-cell="why">{t.why}</p>
       {open && <Detail todo={t} live={live} />}
       <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-1 pointer-coarse:gap-y-3">
-        <Button size="sm" aria-expanded={open} aria-label={`${open ? '收起' : '展开'}：${t.ref}`} onClick={onToggle}>{open ? '收起' : '展开'}{open ? <ChevronUp /> : <ChevronDown />}</Button>
+        <Button size="sm" aria-expanded={open} aria-label={`${open ? '收起' : '展开'}：${t.id ?? t.title}`} onClick={onToggle}>{open ? '收起' : '展开'}{open ? <ChevronUp /> : <ChevronDown />}</Button>
         {t.app && (
           <a href={t.app.href} target="_blank" rel="noreferrer" title={`会话 ${t.app.name}`} className={buttonVariants({ size: 'sm' })} data-cell="app">去 {t.app.product ?? 'App'} 里答<ArrowUpRight /></a>
         )}
@@ -149,7 +149,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
           </Part>
         )}
         {t.sessions.map(s => (
-          <Part key={s.key} name="session" title={<Names text={`会话 ${s.name ?? s.title} · ${s.account}`} />}>
+          <Part key={s.key} name="session" title={<Names text={`会话 ${s.name ?? s.title} · ${s.account}`} whole />}>
             {s.waits !== t.why && <p>{s.waits}</p>}
             {s.asks ? <Questions asks={s.asks} /> : s.need === 'answer' && <p className="mt-1 text-ink-2">问的是什么没有读到，去 {s.app ?? 'App'} 里看</p>}
           </Part>

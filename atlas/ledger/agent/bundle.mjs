@@ -19,6 +19,10 @@
 // `npm run -s verifier:isolation:bundle -- [<out.mjs>]` (`--verifier-isolation`) bundles the other side of the isolation
 // test (verifier/isolation.ts), which is no part of an installation; default output
 // .cache/verifier-isolation/verifier-isolation.mjs.
+// `npm run -s launcher:bundle -- [<out.mjs>]` (`--launcher`) bundles the launcher of the sessions (launcher/main.ts;
+// koine/0.4/A02/T01) the same way, with the channel server of a session (launcher/channel.ts), a bundle of its own with the
+// package that speaks MCP (`npm ci --ignore-scripts` in launcher/ first), as a text inside it; default output
+// .cache/launcher/launcher.mjs. `--launcher-channel` writes that one alone, for the launcher's tests.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,10 +36,12 @@ const OTHERS = {
   '--cwd-helper': ['ledger-cwd-helper', 'ledger/cwd-helper/main.ts'],
   '--verifier': ['verifier', 'verifier/main.ts'],
   '--verifier-isolation': ['verifier-isolation', 'verifier/isolation.ts'],
+  '--launcher': ['launcher', 'launcher/main.ts'],
+  '--launcher-channel': ['launcher-channel', 'launcher/channel.ts'],
 };
 const [name, source] = Object.hasOwn(OTHERS, args[0]) ? OTHERS[args.shift()] : ['ledger-agent', 'ledger/agent/main.ts'];
 const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));
-await build({
+const options = source => ({
   // atlas/ as the working directory, so the bundle (whose comments name the sources by path) is the
   // same from wherever it is built.
   absWorkingDir: atlas,
@@ -44,10 +50,15 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node24',
-  outfile: out,
   legalComments: 'none',
   logLevel: 'warning',
   // CommonJS packages inside an ES module bundle require Node's built-ins through this.
   banner: { js: "import { createRequire as __agentRequire } from 'node:module'; const require = __agentRequire(import.meta.url);" },
 });
+const define = {};
+if (name === 'launcher') {
+  const { outputFiles: [channel] } = await build({ ...options(OTHERS['--launcher-channel'][1]), write: false });
+  define.CHANNEL_BUNDLE = JSON.stringify(channel.text);
+}
+await build({ ...options(source), define, outfile: out });
 console.log(`${out} ${createHash('sha256').update(readFileSync(out)).digest('hex')}`);

@@ -100,7 +100,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(lead(page)).toHaveText('从 12-21 起一共 $1,428。krepi、kalyx、kosmo 在开出第一个任务会话之前，任务也在项目会话里做，两种分不开；不算那一段（$243，项目会话里占 41%），任务会话占 71%，项目会话占 29%。12-21 用得最多，占 39%；项目里 krepi 最多，占 49%。');
     await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile] b')).toHaveText(['$1,428', '$844', '$585', '78%', '—']);
     await expect(page.locator('[data-tile="taken"]')).toContainText('太少，不算'); // one is done, and whole
-    await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile="all"]')).toContainText('约占一个号一周额度的 35%，不含账号 3 · gamma');
+    await expect(page.locator('section[aria-labelledby="usage-sum"] [data-tile="all"]')).toContainText('约占一个号一周额度的 35%，不含 Claude Code 3 · gamma');
     // Of the projects only those that used something.
     await expect(page.locator('[data-share]')).toHaveText([/^krepi\$707\$530\$177$/, /^kalyx\$463\$269\$194$/, /^kyklo\$108没有\$108$/, /^koine\$76没有\$76$/, /^kosmo\$76\$45\$31$/]);
 
@@ -110,7 +110,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(rows(page).locator('[data-standing]')).toHaveText(['在做', '做完', '在做', '做完', '没有查到', '阻塞', '刚开始', '刚开始']);
     await expect(rows(page).locator('[data-of="amount"]')).toHaveText(['$432', '$174', '$95', '$63', '$45', '$19', '$8.5', '$7.5']);
     await expect(rows(page).first()).toContainText('公开仓库的 CI 分片');
-    await expect(rows(page).first()).toContainText('账号 2 · north-2');
+    await expect(rows(page).first()).toContainText('Claude Code 2 · north-2');
     await expect(rows(page).nth(2).locator('[data-of="batches"]')).toHaveText('2');
     if (!isMobile) await expect(page.locator('#usage-tasks thead button')).toHaveText(['任务', '项目', '状态', '账号', '折算金额', '其中子代理占', '批数', '活动小时']);
     await expect(page.getByTestId('usage-table-notes')).toContainText('“刚开始”：会话已经开了，台账里还没写开工。');
@@ -127,7 +127,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText('公开仓库的 CI 分片');
     await expect(panel(page)).toContainText('第 1 个，共 8 个');
     await expect(panel(page).locator('[data-tile] b')).toHaveText(['$432', '约 13%', '494 万', '1,858']);
-    await expect(panel(page).locator('[data-session-line]')).toHaveText([/^第 1 个账号 1 · alpha12-23 08:12 至 12-23 20:54\$330$/, /^第 2 个（证明）账号 2 · north-212-24 03:12 至 12-24 09:54\$102$/]);
+    await expect(panel(page).locator('[data-session-line]')).toHaveText([/^第 1 个Claude Code 1 · alpha12-23 08:12 至 12-23 20:54\$330$/, /^第 2 个（证明）Claude Code 2 · north-212-24 03:12 至 12-24 09:54\$102$/]);
     await expect(panel(page)).toContainText('主会话最大到 38 万 token');
     await expect(panel(page).getByRole('link', { name: '看任务页' })).toHaveAttribute('href', `/e/${K}/T02`);
     const box = (await panel(page).boundingBox())!, wide = page.viewportSize()!.width;
@@ -148,13 +148,13 @@ test('the filters stand in the address, and an address brings the same page back
   await open(page);
   await choose(page, isMobile, '时间', /^7 天/);
   await choose(page, isMobile, '项目', 'krepi', 'button');
-  await choose(page, isMobile, '账号', '账号 2 · north-2', 'button');
+  await choose(page, isMobile, '账号', 'Claude Code 2 · north-2', 'button');
   await choose(page, isMobile, '单位', '占周额度');
   await page.getByRole('radiogroup', { name: '状态' }).getByRole('radio', { name: /^没做完/ }).click();
   if (isMobile) await page.getByLabel('排序', { exact: true }).selectOption({ label: '批数' });
   else await page.locator('[data-sort="batches"]').click();
   expect(query(page)).toEqual({ time: 'd7', project: 'krepi', account: '2', unit: 'week', state: 'open', sort: '-batches' });
-  await expect(lead(page)).toHaveText('krepi，账号 2 · north-2，近 7 天一共约占一个号一周额度的 2.0%。都是任务会话。12-24 用得最多，占 84%。');
+  await expect(lead(page)).toHaveText('krepi，Claude Code 2 · north-2，近 7 天一共约占一个号一周额度的 2.0%。都是任务会话。12-24 用得最多，占 84%。');
   const read = async () => [await lead(page).textContent(), await page.locator('[data-tile]').allTextContents(), await page.locator('[data-share]').allTextContents(), await rows(page).allTextContents(), await page.getByTestId('usage-filters').textContent()];
   const before = await read(), address = page.url();
   expect(before[3]).toHaveLength(2);
@@ -176,7 +176,7 @@ test('the filters stand in the address, and an address brings the same page back
   await expect(lead(page)).toContainText(/^近 7 天/);
   expect(query(page)).toEqual({ time: 'd7', unit: 'week', state: 'open', sort: '-batches' });
   await page.goBack();
-  await expect(lead(page)).toContainText('krepi，账号 2 · north-2，近 7 天');
+  await expect(lead(page)).toContainText('krepi，Claude Code 2 · north-2，近 7 天');
   // What the page does not know counts as not chosen.
   await page.goto('/usage?time=2026-13-01&project=nobody&account=9&unit=euro&source=both');
   await expect(lead(page)).toContainText('从 12-21 起一共 $1,428。');
@@ -204,10 +204,10 @@ test('several projects and accounts at once, and one kind of session, laid out i
   await expect(leads(page).locator('h2')).toHaveText('2 个项目的项目会话，按时间');
   await expect(page.locator('[data-share] button[aria-pressed="true"]')).toHaveText(['krepi', 'koine']);
   await expect(page.locator('[data-share]')).toHaveCount(5);
-  await card.getByRole('group', { name: /^账号/ }).getByRole('button', { name: /^账号 1/ }).click();
+  await card.getByRole('group', { name: /^账号/ }).getByRole('button', { name: /^Claude Code 1/ }).click();
   await card.getByRole('radiogroup', { name: '来源' }).getByRole('radio', { name: '子代理' }).click();
   expect(query(page)).toEqual({ source: 'agents', project: 'krepi,koine', account: '1' });
-  await expect(lead(page)).toContainText('krepi、koine，账号 1 · alpha，只算子代理，从 12-21 起一共');
+  await expect(lead(page)).toContainText('krepi、koine，Claude Code 1 · alpha，只算子代理，从 12-21 起一共');
   // How much of it the agents used cannot be told then, for the rest is not counted.
   await expect(tile(page, 'agents')).toHaveText('—');
   await expect(rows(page).first().locator('[data-of="agents"]')).toHaveText('—');
@@ -461,14 +461,14 @@ for (const theme of ['light', 'dark'] as const) {
     await sheet(page).getByRole('radiogroup', { name: '来源' }).getByRole('radio', { name: '子代理' }).tap();
     await several(/^项目/, 'krepi').tap();
     await several(/^项目/, 'kosmo').tap();
-    await several(/^账号/, '账号 1 · alpha').tap();
+    await several(/^账号/, 'Claude Code 1 · alpha').tap();
     await done.tap();
     await expect(sheet(page)).toHaveCount(0);
     await expect(opener(page)).toBeFocused();
     await expect(opener(page)).toHaveAccessibleName('筛选，选了 3 样');
     const chosen = { theme, time: 'd7', source: 'agents', project: 'krepi,kosmo', account: '1', cmp: '1' };
     expect(query(page)).toEqual(chosen);
-    await expect(page.getByRole('list', { name: '选了的筛选' }).getByRole('button')).toHaveText(['只算子代理', 'krepi', 'kosmo', '账号 1 · alpha']);
+    await expect(page.getByRole('list', { name: '选了的筛选' }).getByRole('button')).toHaveText(['只算子代理', 'krepi', 'kosmo', 'Claude Code 1 · alpha']);
     // Of the agents alone a task does not say which part of it is theirs.
     await expect(rows(page).first().locator('[data-of="hours"]')).toBeVisible();
     await expect(rows(page).locator('[data-of="agents"]')).toHaveCount(0);
@@ -523,8 +523,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect.poll(() => query(page)).toEqual({ ...chosen, project: 'kosmo' });
     await expect(drop('krepi')).toHaveCount(0);
     await expect(drop('kosmo')).toBeFocused();
-    await drop('账号 1 · alpha').tap();
-    await expect(drop('账号 1 · alpha')).toHaveCount(0);
+    await drop('Claude Code 1 · alpha').tap();
+    await expect(drop('Claude Code 1 · alpha')).toHaveCount(0);
     await expect(opener(page)).toBeFocused();
     await noSidewaysScroll(page);
 
@@ -707,7 +707,7 @@ test('a project, and an account, by a click on its line', async ({ page, isMobil
   expect(Math.abs((await page.locator('[data-share="koine"]').boundingBox())!.y - at)).toBeLessThan(isMobile ? 110 : 60); // a line more above it, and on a phone the chip, but not the hundreds up to there
   await page.getByRole('radio', { name: '按账号' }).click();
   await choose(page, isMobile, '单位', '占周额度');
-  await expect(page.locator('[data-share="账号 3"]')).toHaveText('账号 3 · gamma没有读数没有读数没有');
+  await expect(page.locator('[data-share="账号 3"]')).toHaveText('Claude Code 3 · gamma没有读数没有读数没有');
   await page.locator('[data-share="账号 3"] button').click();
   await expect(tile(page, 'all')).toHaveText('没有读数'); // and not 0
   await expect(lead(page)).toContainText('说不出占周额度多少');
@@ -791,7 +791,7 @@ test('the ways down the page keep their words in one line and within the button,
 test('a long name of an account, and larger letters, leave every name its room, and a figure without an account says so', async ({ page, isMobile }) => {
   const named = { ...sessions, accounts: sessions.accounts.map(a => (a.name === '账号 2' ? { ...a, short: 'over-the-hill' } : a)) };
   await open(page, '/usage?unit=week', { ...sample, accounts: sample.accounts.map(a => (a.name === '账号 2' ? { ...a, perPercent: null } : a)) }, { sessions: named });
-  await expect(rows(page).first().locator('[data-of="without"]')).toHaveText('不含账号 2 · over-the-hill');
+  await expect(rows(page).first().locator('[data-of="without"]')).toHaveText('不含 Claude Code 2 · over-the-hill');
   for (const by of ['按项目', '按账号']) for (const size of isMobile ? ['100%', '130%', '200%'] : ['100%']) {
     await page.getByRole('radio', { name: by }).click();
     await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
@@ -853,8 +853,8 @@ for (const theme of ['light', 'dark'] as const) {
     if (isMobile) await opener(page).tap();
     const where = isMobile ? sheet(page) : page.getByTestId('usage-filters'), product = (name: string) => where.getByRole('radiogroup', { name: '产品' }).getByRole('radio', { name, exact: true });
     await expect(where.getByRole('radiogroup').filter({ hasText: /Antigravity|子代理/ })).toHaveText(['全部Claude CodeAntigravity', '全部主会话子代理']); // before the kinds of session
-    await expect(accounts(where).getByRole('group')).toHaveText([/^Claude Code账号 1 · alpha账号 2 · north-2账号 3 · gamma$/, /^AntigravityAntigravity 1 · west-1Antigravity 2$/]);
-    await accounts(where).getByRole('button', { name: /^账号 2/ }).click();
+    await expect(accounts(where).getByRole('group')).toHaveText([/^Claude CodeClaude Code 1 · alphaClaude Code 2 · north-2Claude Code 3 · gamma$/, /^AntigravityAntigravity 1 · west-1Antigravity 2$/]);
+    await accounts(where).getByRole('button', { name: /^Claude Code 2/ }).click();
     await accounts(where).getByRole('button', { name: /^Antigravity 1/ }).click();
     expect(query(page)).toEqual({ account: '2,a1' });
     // Another product, and the account that is of none of it is chosen no more; the focus stays where it was pressed.

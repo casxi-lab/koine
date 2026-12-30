@@ -1,0 +1,144 @@
+// What the launcher reads of Claude Code (koine/0.4/A02/T01, design rows 22 to 24, 50 and 53): the file of a session's state, the
+// session's record, what its status line was given, and its screen. None of the forms but the status line's is documented; they
+// are as 2.1.358 writes them. What is not understood is not known, and nothing is sent or pressed on it.
+
+import { closeSync, existsSync, fstatSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { isObj } from '../shared/ledger/validate.ts';
+
+/** The version that the dialogs below were seen with. */
+export const DIALOGS_OF = '2.1.358';
+
+export interface SessionFile {
+  id: string;
+  status: 'idle' | 'shell' | 'busy' | 'waiting' | undefined;
+  /** When the status changed last, in milliseconds. */
+  since: number;
+  version: string;
+}
+
+/** `sessions/<pid>.json` of an account. It holds a token too: nothing but these is taken from it. */
+export function sessionFile(account: string, pid: number): SessionFile | undefined {
+  const v = json(path.join(account, 'sessions', `${pid}.json`));
+  if (!isObj(v) || typeof v.sessionId !== 'string') return undefined;
+  const status = (['idle', 'shell', 'busy', 'waiting'] as const).find(s => s === v.status);
+  return { id: v.sessionId, status, since: Number(v.statusUpdatedAt) || 0, version: String(v.version) };
+}
+
+function json(file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The model and the effort, from what the status line's command was given and wrote to `file`. */
+export function statusLine(file: string): { model: string | null; effort: string | null } {
+  const v = json(file), of = (x: unknown, key: string) => (isObj(x) && typeof x[key] === 'string' ? (x[key] as string) : null);
+  return isObj(v) ? { model: of(v.model, 'id'), effort: of(v.effort, 'level') } : { model: null, effort: null };
+}
+
+// The screen.
+
+/** Whether the line `○ medium · ultracode · /effort` says ultracode; null when the screen has no such line now. */
+export function ultracodeOn(screen: string): boolean | null {
+  const line = screen.split('\n').findLast(l => /\S · \/effort\s*$/.test(l));
+  return line === undefined ? null : / · ultracode · \/effort\s*$/.test(line);
+}
+
+export interface Dialog {
+  /** In its first line. */
+  title: string;
+  /** The option it stands at when nobody has moved it. */
+  standsAt: RegExp;
+  key: 'Enter' | 'Escape';
+}
+/** The dialogs that a key is pressed for (a02-t01-dialogs.tsv, rows 1 and 2); of the others on that list none is, nor of any not on it. */
+export const DIALOGS: readonly Dialog[] = [
+  { title: 'Loading development channels', standsAt: /^I am using this for local development$/, key: 'Enter' },
+  // Enter would change the account's setting.
+  { title: 'Autocompact now defaults to 400k tokens', standsAt: /^Apply\b/, key: 'Escape' },
+];
+
+/**
+ * The dialog on the screen: one of the list, `unknown`, or undefined when there is none. A dialog fills the screen from its last
+ * rule down to the line that says which keys it takes. What a conversation says of dialogs stands above the input, which has
+ * other lines below it, so it is none.
+ */
+export function dialogOn(screen: string): Dialog | 'unknown' | undefined {
+  const lines = screen.split('\n').map(l => l.trim()).filter(Boolean);
+  if (!/^(enter|esc) to \w/i.test(lines.at(-1) ?? '')) return undefined;
+  const at = lines.findLastIndex(l => /^─{20,}$/.test(l));
+  if (at === -1) return 'unknown';
+  const chosen = lines.slice(at + 1).filter(l => l.startsWith('❯')).map(l => l.replace(/^❯\s*(\d+\.\s*)?/, ''));
+  return DIALOGS.find(d => lines[at + 1].includes(d.title) && chosen.length === 1 && d.standsAt.test(chosen[0])) ?? 'unknown';
+}
+
+/** Whether the screen has the line where one writes: below a rule, which may end in the session's title. */
+export const hasInput = (screen: string): boolean => /^─{20,}.*\n❯/m.test(screen);
+
+// The record of a session: `projects/<its working directory>/<id>.jsonl`, to which Claude Code only adds.
+
+/** The session's record, once it has one. */
+export function recordOf(account: string, id: string): string | undefined {
+  const projects = path.join(account, 'projects');
+  if (!existsSync(projects)) return undefined;
+  return readdirSync(projects).map(d => path.join(projects, d, `${id}.jsonl`)).find(f => existsSync(f));
+}
+export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
+
+/** How a message came into the session: as a turn of its own, or into one that was going on. `at`: when, in milliseconds. */
+export interface Arrival {
+  how: 'own' | 'merged';
+  at: number;
+}
+
+/**
+ * The first arrival, after `from`, of the message that was sent as `seq` of the command `number`; and how far the record was
+ * read, which is to its last whole line. Only what Claude Code itself says came from the channel counts, and of that only the outermost tag: the
+ * number also stands in what the session writes, and may in a brief.
+ */
+export function arrivalOf(file: string, from: number, number: string, seq: number): { arrival?: Arrival; read: number } {
+  const fd = openSync(file, 'r');
+  let bytes: Buffer, start: number;
+  try {
+    const size = fstatSync(fd).size;
+    start = size < from ? 0 : from;
+    bytes = Buffer.alloc(size - start);
+    bytes = bytes.subarray(0, readSync(fd, bytes, 0, bytes.length, start));
+  } finally {
+    closeSync(fd);
+  }
+  const end = bytes.lastIndexOf(0x0a) + 1;
+  for (const line of bytes.subarray(0, end).toString('utf8').split('\n')) {
+    if (!line.includes(number)) continue;
+    const arrival = arrivalIn(line, number, seq);
+    if (arrival) return { arrival, read: start + end };
+  }
+  return { read: start + end };
+}
+
+function arrivalIn(line: string, number: string, seq: number): Arrival | undefined {
+  let l: unknown;
+  try {
+    l = JSON.parse(line);
+  } catch {
+    return undefined;
+  }
+  if (!isObj(l)) return undefined;
+  const merged = l.type === 'attachment' && isObj(l.attachment) && l.attachment.type === 'queued_command' ? l.attachment : undefined;
+  const given = merged ?? (l.type === 'user' ? l : undefined);
+  if (!given || !isObj(given.origin) || given.origin.kind !== 'channel' || given.origin.server !== 'atlas') return undefined;
+  const tag = tagOf(merged ? merged.prompt : isObj(l.message) ? l.message.content : undefined);
+  const at = Date.parse(String(l.timestamp));
+  if (tag?.number !== number || tag.seq !== String(seq) || Number.isNaN(at)) return undefined;
+  return { how: merged ? 'merged' : 'own', at };
+}
+
+/** The attributes of the tag that Claude Code has put around a message. */
+function tagOf(content: unknown): Record<string, string> | undefined {
+  const text = Array.isArray(content) ? (content[0] as { text?: unknown } | undefined)?.text : content;
+  const m = typeof text === 'string' ? /^<channel((?: [a-z_]+="[^"]*")+)>/.exec(text) : null;
+  return m ? Object.fromEntries([...m[1].matchAll(/ ([a-z_]+)="([^"]*)"/g)].map(([, k, v]) => [k, v])) : undefined;
+}

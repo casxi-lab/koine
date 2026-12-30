@@ -136,13 +136,13 @@ for (const theme of ['light', 'dark']) {
     await expect(cell('yours', `${K}/F00/T02`, 'ci')).toContainText('build 等 2 项 没过');
     // What there is of a budget of which nothing is used yet.
     await expect(cell('start', `${K}/F01/T01`, 'budget')).toHaveText('≤3 PR');
-    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · 账号 1 · alpha · 忙 1\d 分钟$/);
+    await expect(cell('active', `${C}/T01`, 'session')).toHaveText(/^会话 Kalyx 0\.2 F03\/T01 · Claude Code 1 · alpha · 忙 1\d 分钟$/);
     await expect(cell('active', `${C}/T01`, 'session').getByRole('link')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     // In the table the dot before the phase has the colour of the state; on a phone a label says the state, 等你 among them.
     await expect(cell('yours', `${K}/F00/T02`, 'waits')).toHaveText(isMobile ? [] : ['在等你']);
     await expect(cell('yours', `${K}/F00/T02`, 'state')).toHaveText(isMobile ? ['等你'] : []);
     await expect(page.locator('[data-tone]')).toHaveCount(isMobile ? 0 : 4);
-    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('项目会话 Krepi 0.1 · 账号 1 · alpha · 忙'); // since when, nobody says
+    await expect(cell('yours', `${K}/F00/T02`, 'session')).toHaveText('项目会话 Krepi 0.1 · Claude Code 1 · alpha · 忙'); // since when, nobody says
     await expect(cell('blocked', `${K}/F00/T03`, 'waits')).toHaveText('在等新的板子');
     await expect(cell('blocked', `${K}/F00/T03`, 'ci')).toHaveCount(0); // that it has no pull request is not said
     await expect(cell('done', `${K}/F00/T00`, 'closed')).toHaveText(/^\d\d:\d\d 关闭$/);
@@ -444,7 +444,7 @@ for (const theme of ['light', 'dark']) {
     await expect(question.getByRole('heading', { level: 3 })).toHaveText(`${asks[0].question}（另有 1 题）`);
     await question.getByRole('button', { name: /^展开/ }).click();
     await expect(question.locator('[data-part="session"]')).toContainText(asks[0].options[0].label);
-    await expect(question.locator('[data-part="session"] h4')).toHaveText('会话 Kalyx 0.2 F03/T01 · 账号 1 · alpha');
+    await expect(question.locator('[data-part="session"] h4')).toHaveText('会话 Kalyx 0.2 F03/T01 · Claude Code 1 · alpha');
     await expect(question.locator('[data-cell="app"]')).toHaveAttribute('href', 'https://claude.ai/code/session_01kalyx');
     await noSidewaysScroll(page);
     await page.screenshot({ path: `${outputDir}/screens/todo-question-${name}-${theme}.png`, fullPage: true, animations: 'disabled' });

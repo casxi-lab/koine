@@ -272,25 +272,32 @@ describe('what the page shows', () => {
   it('an account with its short name, wherever it is named; one without has its number alone', () => {
     const short: Record<string, string> = { '账号 1': 'alpha', '账号 3': 'north-2' };
     const v = sessionsOf(atlas, withTopic({ ...topic, accounts: topic.accounts.map(a => ({ ...a, short: short[a.name] ?? null })) }));
-    expect(v.yours.map(r => r.account)).toEqual(['账号 4', '账号 1 · alpha', '账号 2', '账号 1 · alpha']);
-    expect([v.unread, notesOf(v)]).toEqual([['账号 3 · north-2'], ['账号 3 · north-2 的会话现在读不到，下面不全。']]);
+    expect(v.yours.map(r => r.account)).toEqual(['Claude Code 4', 'Claude Code 1 · alpha', 'Claude Code 2', 'Claude Code 1 · alpha']);
+    expect([v.unread, notesOf(v)]).toEqual([['Claude Code 3 · north-2'], ['Claude Code 3 · north-2 的会话现在读不到，下面不全。']]);
     // Plain text, but for a space within the short name, by which piecesOf sees that it goes on.
-    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'a pair' }), accountName({ name: '账号 3' })]).toEqual(['账号 3 · north-2', '账号 3 · a\u00a0pair', '账号 3']);
-    // What an address names a session by does not have it.
-    expect(v.yours.map(r => r.key)).toEqual(view.yours.map(r => r.key));
-    expect(view.unread).toEqual(['账号 3']);
+    expect([accountName({ name: '账号 3', short: 'north-2' }), accountName({ name: '账号 3', short: 'a pair' }), accountName({ name: '账号 3' })]).toEqual(['Claude Code 3 · north-2', 'Claude Code 3 · a\u00a0pair', 'Claude Code 3']);
+    // The report's own name of an account is on no page, also where the report does not have the account of a session.
+    const none = sessionsOf(atlas, withTopic({ ...topic, accounts: [] }));
+    expect(none.yours.map(r => r.account)).toEqual(['Claude Code 4', 'Claude Code 1', 'Claude Code 2', 'Claude Code 1']);
+    // What an address names a session by does not have the short name, and has the account as the report calls it.
+    expect(v.yours.map(r => r.key)).toEqual(['账号 4 0000000c', '账号 1 00000008', '账号 2 00000007', '账号 1 00000009']);
+    expect(view.unread).toEqual(['Claude Code 3']);
   });
 
   it('the names a sentence has, each in the two parts between which a line may end, with the mark behind it', () => {
     const name = (head: string, short: string, end = '') => ({ head, short, end });
-    expect(piecesOf('现在能用 3 个：账号 1 · alphabet-exampleco、3 · gamma、4 · delta；约今天 20:15 起 1 个')).toEqual([
-      '现在能用 3 个：', name('账号 1 ·', 'alphabet-exampleco', '、'), name('3 ·', 'gamma', '、'), name('4 ·', 'delta', '；'), '约今天 20:15 起 1 个',
+    expect(piecesOf('现在能用 3 个：Claude Code 1 · alphabet-exampleco、3 · gamma、4 · delta；约今天 20:15 起 1 个')).toEqual([
+      '现在能用 3 个：', name('Claude Code 1 ·', 'alphabet-exampleco', '、'), name('3 ·', 'gamma', '、'), name('4 ·', 'delta', '；'), '约今天 20:15 起 1 个',
     ]);
     // A dot stands between other things as well.
-    expect(piecesOf('会话 Kalyx 0.3 · 账号 2 · northwind-examples · 忙 3 分钟')).toEqual(['会话 Kalyx 0.3 · ', name('账号 2 ·', 'northwind-examples'), ' · 忙 3 分钟']);
+    expect(piecesOf('会话 Kalyx 0.3 · Claude Code 2 · northwind-examples · 忙 3 分钟')).toEqual(['会话 Kalyx 0.3 · ', name('Claude Code 2 ·', 'northwind-examples'), ' · 忙 3 分钟']);
     expect(piecesOf('Antigravity 1 · someoneelse-sample（Gemini）重置')).toEqual([name('Antigravity 1 ·', 'someoneelse-sample'), '（Gemini）重置']);
-    expect(piecesOf(`${accountName({ name: '账号 3', short: 'a pair' })} 的会话`)).toEqual([name('账号 3 ·', 'a\u00a0pair'), ' 的会话']);
-    for (const text of ['账号 3', '账号 3 · 忙', '第 2 批 · 第 1 轮审查', '审查过了、3 个等你']) expect(piecesOf(text)).toEqual([text]);
+    expect(piecesOf(`${accountName({ name: '账号 3', short: 'a pair' })} 的会话`)).toEqual([name('Claude Code 3 ·', 'a\u00a0pair'), ' 的会话']);
+    // One without a short name is one part; what follows it is no part of it.
+    expect(['Claude Code 3', 'Claude Code 3 · 忙', '不含 Claude Code 3、Antigravity 2，'].map(piecesOf)).toEqual([
+      [{ head: 'Claude Code 3', end: '' }], [{ head: 'Claude Code 3', end: '' }, ' · 忙'], ['不含 ', { head: 'Claude Code 3', end: '、' }, { head: 'Antigravity 2', end: '，' }],
+    ]);
+    for (const text of ['第 2 批 · 第 1 轮审查', '审查过了、3 个等你', '只算 Claude Code，从 12-21 起', '账号 3']) expect(piecesOf(text)).toEqual([text]);
   });
 
   it('how far its task is, by the row of the board', () => {
@@ -322,7 +329,7 @@ describe('what was not read', () => {
     const last = '2026-12-24T11:30:00Z', heard = Date.parse('2026-12-24T11:40:00Z'), at = formatTime('2026-12-24T11:40:00Z');
     const notes = (t: SessionsTopic, o: Partial<BoardLive> = {}) => notesOf(sessionsOf(atlas, withTopic(t, o)));
     const silent: SessionsTopic = { ...topic, state: 'silent', last };
-    const unread = '账号 3 的会话现在读不到，下面不全。';
+    const unread = 'Claude Code 3 的会话现在读不到，下面不全。';
     expect(notes(topic)).toEqual([unread]);
     expect(notes(silent)).toEqual([`Mac 上的采集程序没有再上传，从那里读来的都是 ${formatTime(last)} 的样子。`, unread]);
     expect(notes(topic, { phase: 'expired', heard })).toEqual([`登录过期了，下面是 ${at} 的样子。`, unread]);
