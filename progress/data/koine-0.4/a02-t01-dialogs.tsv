@@ -1,0 +1,7 @@
+no	when	text	default	do	seen
+1	每次	Loading development channels	I am using this for local development	Enter	见到过，每次都有
+2	每个账号一次	Autocompact now defaults to 400k tokens	Apply（会改账号的设置）	Esc	见到过；Esc 关掉，不改设置
+3	有浏览器扩展而没有带 `--no-chrome`	Claude in Chrome extension detected	No, keep browser tools off	不按：参数里带 `--no-chrome`，不会出现	见到过；仍出现就当清单外
+4	工作目录之外有 CLAUDE.md 导入	Allow external CLAUDE.md file imports?	No, disable external imports	不按：共用根目录的导入都在里面，不会出现	见到过（在别的目录）；仍出现就当清单外
+5	每个新目录一次	信任文件夹	没有见到	不按：四个账号都已信任共用根目录	没有做出来；出现就当清单外
+6	久停之后续长会话	Resume from summary	没有见到	不按	程序里有这些字，把两个阈值调小也没有弹；出现就当清单外，站点写明，由负责人在 App 或 Mac 上选
