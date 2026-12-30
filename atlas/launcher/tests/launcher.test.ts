@@ -840,6 +840,16 @@ describe('先停一下 and 继续', () => {
     }
   });
 
+  it('waits for a session that is being restarted, and is said there once it is up', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.ignores = 'term';
+    const c = await r.restart();
+    r.wait(1);
+    const p = await r.do('pause');
+    r.wait(20);
+    expect([claude.got.length, r.world.last.got.map(m => m.number)]).toEqual([1, [c.number, p.number]]);
+  });
+
   it('is not said a second time to a session that is being stopped', async () => {
     const r = new Rig(), claude = await r.opened();
     claude.ignores = 'term';
@@ -1072,6 +1082,17 @@ describe('a launcher that is stopped and starts again', () => {
     r.wait(1);
     expect([await r.of(c), (await r.sync()).paused]).toEqual([{ state: 'unknown' }, [TASK]]);
     expect((await r.do('resume')).answer).toEqual({ ok: true, state: 'done' });
+  });
+
+  it('case 31: a stop that comes first to a launcher that starts again ends what the one before had received', async () => {
+    const r = new Rig(), claude = await r.opened(), t = Math.ceil((r.world.now - START) / 1000), a = await r.sign('advance', t + 5);
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(a)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    r.start();
+    await r.stop({ signed: t });
+    r.wait(2);
+    expect([await r.of(a), claude.got.length, r.world.running()]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, 1, []]);
   });
 
   it('case 20: a launcher that was started after it was last asked takes nothing', async () => {
