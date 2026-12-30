@@ -116,11 +116,11 @@ class App:
             body = {**body, "pageToken": more}
         raise AppError("unreadable", f"more than {PAGE * PAGES} conversations")
 
-    def conversation(self, ident):
-        """(title, run state) of a conversation; None when there is none with this id."""
+    def title(self, ident):
+        """The title of a conversation, "" for one that has none; None when there is none with this id."""
         try:
-            return self._said("GetConversation", {"conversationId": _ident(ident)}, lambda given: (
-                (given.get("annotations") or {}).get("title") or "", given["state"]["runState"]))
+            return self._said("GetConversation", {"conversationId": _ident(ident)},
+                              lambda given: (given.get("annotations") or {}).get("title") or "")
         except AppError as e:
             if e.kind != "none":
                 raise
@@ -139,13 +139,22 @@ class App:
             return (config.get("builtinAgent") or {}).get("model") or planner
         return self._said("GetConversationMetadata", {"conversationId": ident}, take, SERVER)
 
-    def waits_for(self, ident):
-        """What a conversation has stopped for: `input`, `permission` or `other`; None when it does not wait."""
+    def does(self, ident):
+        """What a conversation does: `busy`, also while only a command of its own still runs; `idle`; or, when it has
+        stopped for its owner, `input`, `permission` or `other`, by what it asks for."""
         def take(given):
-            steps = given["trajectorySummaries"][ident].get("waitingSteps") or []
+            one = given["trajectorySummaries"][ident]
+            steps = one.get("waitingSteps") or []
             asked = {kind for step in steps for kind in step["step"].get("requestedInteraction") or {"": None}}
-            return None if not steps else "input" if asked & INPUT else "permission" if asked & PERMISSION else "other"
+            if steps:
+                return "input" if asked & INPUT else "permission" if asked & PERMISSION else "other"
+            return "idle" if one["status"] == "CASCADE_RUN_STATUS_IDLE" and not one.get("notFullyIdle") else "busy"
         return self._said("GetAllCascadeTrajectories", {}, take, SERVER)
+
+    def end(self, ident):
+        """Stop what a conversation does, and archive it."""
+        self.call("CancelCascadeInvocation", {"cascadeId": ident}, SERVER)
+        self.call("UpdateConversation", {"conversationId": ident, "annotations": {"archived": True}})
 
     def create(self, title, model, prompt, project):
         """Open a conversation with its first words, and give its id."""
@@ -168,8 +177,9 @@ class App:
         port, token = self._hub()
         return {"ANTIGRAVITY_LS_ADDRESS": f"127.0.0.1:{port}", "ANTIGRAVITY_CSRF_TOKEN": token}
 
-    # Each message is a file of its own in the recipient's folder, whoever that is and whether or not there is one. Once
-    # the conversation has read it, its id is in read.json. That, and not the command's answer, is the receipt.
+    # Each message is a file of its own in the recipient's folder, whoever that is and whether or not there is one, and has a
+    # mark in `undelivered` until the conversation has read it; then its id is in read.json. That, and not the command's
+    # answer, is the receipt.
 
     def _messages(self, ident):
         return self.home / "brain" / _ident(ident) / ".system_generated" / "messages"
@@ -185,11 +195,15 @@ class App:
                 continue
         return None
 
-    def has_read(self, ident, message):
+    def receipt(self, ident, message):
+        """`read` or `unread`; None when the folder says neither."""
+        folder = self._messages(ident)
         try:
-            return json.loads((self._messages(ident) / "read.json").read_bytes()).get(message) is True
+            if json.loads((folder / "read.json").read_bytes()).get(message) is True:
+                return "read"
         except (OSError, *ODD):
-            return False
+            pass  # there is none before the first is read
+        return "unread" if (folder / "undelivered" / message).exists() else None
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

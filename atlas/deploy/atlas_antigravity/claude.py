@@ -2,8 +2,9 @@
 
 Claude Code has no command that sends a message; its sessions have a tool for that. So a session of one turn is begun that
 has this tool and no other, no settings, no skills and no servers, and a hook that puts in the recipient and the text
-(relay_hook.py). What that session says of it is not believed. The receipt is the line that the recipient's Claude Code
-writes into the recipient's own transcript when it takes a message in, also while it is at work.
+(relay_hook.py). What that session says of it is not believed. The receipt is in the recipient's own transcript: one line
+when the message is taken in, also while the session is at work, and another when the session reads it. What was only
+taken in is lost when the session ends, also for one that is resumed.
 """
 
 import concurrent.futures
@@ -21,7 +22,8 @@ from atlas_pusher.pusher import run_in_group
 
 ANSWER = 15  # seconds an account's command is given
 CARRY = 90  # seconds the session that carries a message is given
-SEEN = 10  # seconds for the recipient to take it in, after that
+SEEN = 5  # seconds for the recipient to take it in, after that
+WAIT = 20  # and to read it
 SOCKETS = "/tmp/cc-socks"
 MODEL = "haiku"
 ASKED = ('Call SendMessage once, with to = "nobody" and message = "-". Both are replaced on the way. '
@@ -36,7 +38,7 @@ class Found(NamedTuple):
 
 
 class Carried(NamedTuple):
-    state: str  # `taken-in`, `sent` (the tool says so, the transcript does not) or `failed`
+    state: str  # `read`, `taken-in`, `failed`, or `unknown`: the tool says it sent, the transcript has nothing of it
     why: str
     at: int  # where in the transcript to begin to look
 
@@ -51,18 +53,24 @@ def environment(directory):
     return env
 
 
+def _listed(config, directory, run):
+    """What `claude agents --json` says of the sessions of an account; None when it does not."""
+    try:
+        done = run([config.claude, "agents", "--json"], ANSWER, cwd="/", env=environment(directory))
+        listed = json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return listed if isinstance(listed, list) and all(isinstance(one, dict) for one in listed) else None
+
+
 def titled(config, title, run=run_in_group):
     """(the sessions with this title that run, the neutral names of the accounts that could not be asked)."""
     def ask(account):
         name, directory = account
-        try:
-            done = run([config.claude, "agents", "--json"], ANSWER, cwd="/", env=environment(directory))
-            if done.returncode != 0:
-                return name, None
-            return name, [Found(name, directory, one["pid"], one["sessionId"]) for one in json.loads(done.stdout)
-                          if one.get("name") == title and type(one.get("pid")) is int]
-        except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError, AttributeError):
-            return name, None
+        listed = _listed(config, directory, run)
+        return name, None if listed is None else [
+            Found(name, directory, one["pid"], one["sessionId"]) for one in listed
+            if one.get("name") == title and type(one.get("pid")) is int and type(one.get("sessionId")) is str]
 
     with concurrent.futures.ThreadPoolExecutor(len(config.accounts)) as pool:
         said = [*pool.map(ask, config.accounts.items())]
@@ -80,12 +88,12 @@ def size(found):
     return file.stat().st_size if file else 0
 
 
-def taken_in(found, mark, at=0):
-    """Whether the transcript, from byte `at` on, says that the session has taken in the message with this mark. Of the
+def receipt(found, mark, at=0):
+    """`read`, `taken-in` or None: what the transcript, from byte `at` on, says of the message with this mark. Of the
     transcript nothing else is looked at or kept."""
-    file = transcript(found)
+    file, said = transcript(found), None
     if file is None:
-        return False
+        return None
     with open(file, "rb") as f:
         f.seek(at)
         for line in f:
@@ -93,17 +101,30 @@ def taken_in(found, mark, at=0):
                 continue
             try:
                 given = json.loads(line)
-                text = given.get("content") if given["type"] == "queue-operation" else given["message"]["content"]
-                if (given["type"] == "user" or given.get("operation") == "enqueue") and _message(text, mark):
-                    return True
+                kind = given["type"]
+                if kind == "user" and _message(given["message"]["content"], mark):
+                    return "read"
+                if kind == "attachment" and _message(given["attachment"]["prompt"], mark):  # read while it was at work
+                    return "read"
+                if kind == "queue-operation" and given["operation"] == "enqueue" and _message(given["content"], mark):
+                    said = "taken-in"
             except (ValueError, TypeError, KeyError, AttributeError):
                 continue
-    return False
+    return said
 
 
 def _message(text, mark):
     """Whether it is a message of another session, and not the output of a command that names the mark."""
     return isinstance(text, str) and "<cross-session-message " in text and mark in text
+
+
+def status(config, found, run=run_in_group):
+    """What a session does, as its Claude Code has it (`busy`, `waiting`, `idle`); `ended`; None when that cannot be read."""
+    listed = _listed(config, found.directory, run)
+    if listed is None:
+        return None
+    return next((one.get("status") or "ended" for one in listed
+                 if one.get("sessionId") == found.session and type(one.get("pid")) is int), "ended")
 
 
 def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=time.monotonic):
@@ -116,24 +137,23 @@ def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=t
         hook = shlex.join([sys.executable, "-I", str(Path(__file__).with_name("relay_hook.py")), str(message)])
         settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
             {"type": "command", "command": hook, "timeout": 10}]}]}}
-        args = [config.claude, "-p", "--model", MODEL, "--tools", "SendMessage", "--allowedTools", "SendMessage",
-                "--strict-mcp-config", "--setting-sources", "", "--settings", json.dumps(settings),
-                "--no-session-persistence", "--disable-slash-commands", "--permission-prompts", "none",
+        args = [config.claude, "-p", "--model", MODEL, "--tools", "SendMessage", "--strict-mcp-config",
+                "--setting-sources", "", "--settings", json.dumps(settings), "--no-session-persistence", "--disable-slash-commands", "--permission-prompts", "none",
                 "--output-format", "stream-json", "--verbose", "--system-prompt",
                 "You carry one message with your one tool, SendMessage.", ASKED]
         try:
             done = run(args, CARRY, cwd=str(empty), env=environment(found.directory))
             sent, why = _answers(done.stdout)
-            why = why or f"the session that carries it ended with {done.returncode} and sent nothing"
+            why = why or f"the session that carries it ended with {done.returncode} and sent nothing: is its account at a limit?"
         except subprocess.TimeoutExpired as e:
             sent, why = _answers(e.stdout or "")
             why = why or f"the session that carries it did not end in {CARRY} seconds"
         except OSError as e:
             return Carried("failed", f"Claude Code cannot be started ({type(e).__name__})", at)
-    until = clock() + (SEEN if sent else 1)
-    while not (seen := taken_in(found, mark, at)) and clock() < until:
+    begun = clock()
+    while (said := receipt(found, mark, at)) != "read" and clock() < begun + (WAIT if said else SEEN if sent else 1):
         sleep(0.2)
-    return Carried("taken-in" if seen else "sent" if sent else "failed", "" if seen or sent else why, at)
+    return Carried(said or ("unknown" if sent else "failed"), "" if said or sent else why, at)
 
 
 def _answers(stream):
@@ -160,10 +180,5 @@ def _answers(stream):
 def own_title(environ, config, run=run_in_group):
     """The title of the session of Claude Code that runs this; None when it is none, or cannot be read."""
     ident, directory = environ.get("CLAUDE_CODE_SESSION_ID"), environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))
-    if not ident:
-        return None
-    try:
-        done = run([config().claude, "agents", "--json"], ANSWER, cwd="/", env=environment(directory))
-        return next((one.get("name") for one in json.loads(done.stdout) if one.get("sessionId") == ident), None)
-    except (OSError, subprocess.SubprocessError, ValueError, TypeError, AttributeError):
-        return None
+    listed = _listed(config, directory, run) if ident else None
+    return next((one.get("name") for one in listed or () if one.get("sessionId") == ident), None)
