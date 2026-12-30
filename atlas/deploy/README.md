@@ -2256,6 +2256,52 @@ To try it on one session, give the copy to `claude --settings <copy>`; nothing h
 keeps the collector running at `Nice` 5 and logs to `~/Library/Logs/atlas-sessions.log`. The collector runs the code it
 started with; after a change of it, `launchctl kickstart -k gui/$(id -u)/atlas-sessions`.
 
+## Sessions in Antigravity
+
+`agy-session` opens the session of a task in Google Antigravity, and carries messages between it and the session of Claude
+Code that leads its project, both on this Mac (koine/0.4/A03/T05). It needs nothing but the standard library, and is run from
+the main checkout, which follows `main`:
+
+```sh
+S=/Volumes/Repository/projects/calculator/repos/koine/atlas/deploy/agy-session
+$S open --title "Koine 0.4 A03/T05" --model <name> --opening <file>   # a new session, told to read that file and do it
+$S send --to "Koine 0.4 A03/T05" --file <file>                        # from Claude Code to Antigravity
+$S tell --file <file>                                                 # from Antigravity to the session `Koine 0.4`
+$S check m-0123456789ab                                               # what became of a message
+$S skills [--check]                                                   # the files by which Antigravity finds the skills
+```
+
+| Exit | Means |
+|---|---|
+| 0 | the recipient has read the message, or, a session of Claude Code, taken it in; or the session is open |
+| 1 | nobody has it, or nobody will read it as things are; the line printed says why |
+| 2 | not asked rightly: nothing was sent or opened |
+| 3 | it is kept for the recipient, which has not read it yet: it is at work, or waits for the owner. Do not send it again; `check` it |
+
+- **Opening.** The title says whose the session is
+  ([tracking.md](../../docs/governance/tracking.md#一次工作的记录流程)); one that is not archived may have it once. A name that is
+  no model of the App is refused, since the App would silently take another one, and the model is read back. So are skills
+  that are not up to date.
+- **To Antigravity.** The App's own command, `agentapi send-message`, says that it sent whatever it is given: to an id that does
+  not exist, to the first digits of one, to `not-an-id`. So the conversation is looked up first, by its title or its whole id,
+  and the receipt is read where the App keeps it: a message is a file of its own under
+  `~/.gemini/antigravity/brain/<id>/.system_generated/messages/`, and its id is in `read.json` there once the conversation has
+  read it. While a question of its own is open it reads nothing, until the owner has answered.
+- **To Claude Code.** The recipient is a session that leads a project, `<project> <version>`; without `--to` that of the
+  sender's own title. It is looked for by its title in all accounts of the collector's [config](#collector), so it is found
+  after it was opened anew, in another account too. None, two, or an account that does not answer: nothing is sent.
+  The message is carried by a session of one turn, in the recipient's account, whose only tool is the one that sends. A
+  hook puts in the recipient and the text: its model sees neither, and what it says is not believed. The receipt is the
+  line in the recipient's own transcript.
+- **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head says its number, who sent it, that
+  it is a colleague's word and not the owner's, and how to answer. Text with a tag that only Claude Code writes is refused.
+- **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message, when and to whom it went and
+  where its receipt is, not its text. The App's token is read for each call and is in no argument, output or file. Ids, titles
+  and directories stay on this Mac.
+- **It rests on what is not documented**: the App's folder of messages, some methods of its server, Claude Code's transcript.
+  Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them changes, messages are said not to be sent or read; try
+  both ways after an update of either.
+
 ## Tests
 
 The ledger's tests need the driver in the ignored `.pydeps/` (one per worktree; `--target` is not
