@@ -64,7 +64,7 @@ mcp.setRequestHandler(CallToolRequestSchema, ({ params }) => {
   const say = (text: string, isError = false) => ({ content: [{ type: 'text' as const, text }], isError });
   const { number, result, ...other } = params.arguments ?? {};
   if (params.name !== 'done' || typeof number !== 'string' || !RESULTS.includes(result as Result) || Object.keys(other).length > 0) return say(`只有 done，要两项：number 与 result（${RESULTS.join('、')} 之一）`, true);
-  if (!given.has(number)) return say('这个编号没有送给过这个会话，没有记下', true);
+  if (!given.has(number)) return say('会话这次打开之后没有收到过这个编号，没有记下。打开之前收到的不用再报', true);
   if (Object.hasOwn(state.results, number)) return say(`已经报过：${state.results[number]}`);
   state.results[number] = result as Result;
   listening.forEach(tell);

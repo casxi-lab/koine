@@ -508,11 +508,15 @@ export class Launcher {
     return (file?.id === s.id && this.stateOf(s) && file.status) || 'unread';
   }
 
-  /** What the session runs with. Where the screen does not say it now, what it said last stands. */
+  /** What the session runs with. Where the screen does not say it now, what it said last stands, for the next launcher too. */
   private readBack(s: Session): void {
-    const last = this.actual.get(s.id);
+    const last = this.actual.get(s.id), run = s.run!;
     if (last && this.clock() - last.at < READ_MS) return;
-    const { model, effort } = statusLine(this.statusFile(s));
-    this.actual.set(s.id, { model, effort, ultracode: ultracodeOn(this.o.host.screen(nameOf(s))) ?? last?.ultracode ?? null, at: this.clock() });
+    const said = ultracodeOn(this.o.host.screen(nameOf(s)));
+    if (said !== null && said !== run.ultracode) {
+      run.ultracode = said;
+      this.roster.save();
+    }
+    this.actual.set(s.id, { ...statusLine(this.statusFile(s)), ultracode: run.ultracode ?? null, at: this.clock() });
   }
 }

@@ -177,6 +177,16 @@ describe('opening', () => {
     expect((await r.do('advance')).answer).toMatchObject({ state: 'not-done', reason: 'not-mine' });
   });
 
+  it('knows of ultracode what the screen said last, also after it was started again', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.screens = [SCREENS.prompt('○ medium · ultracode · /effort')];
+    r.wait(11);
+    claude.screens = [SCREENS.prompt('auto mode on')];
+    r.start();
+    r.wait(11);
+    expect((await r.session()).actual).toMatchObject({ ultracode: true });
+  });
+
   it('design row 31: says when Claude Code or a session\'s channel server is another version', async () => {
     const r = new Rig();
     r.world.version = '9.9.9';

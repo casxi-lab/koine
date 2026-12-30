@@ -15,6 +15,8 @@ export interface Run {
   by: string;
   /** It could be spoken to (design row 23). */
   ready: boolean;
+  /** What the screen said last of ultracode, which it says only now and then. */
+  ultracode?: boolean;
 }
 
 export interface Session extends Tuned {
