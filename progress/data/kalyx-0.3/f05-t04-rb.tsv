@@ -1,0 +1,27 @@
+id	command	mode	input	roles	session_setup	checks	batch
+RB01	col-len	stateless	list(1, "aé", true)	-	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB02	col-elem	stateless	list(5, 7, "aé")	position=2	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB03	col-slice	stateless	list(1, 2, 3, 4)	start=1; end=3	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB04	col-concat	stateless	list(1, 2)	right=list(3, "x")	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB05	col-equal	stateless	record(a: list(1, true), b: "x")	right=record(b: "x", a: list(1, true))	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB06	col-field	stateless	record(z: 7, a: list(1, 2))	field=a	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB07	col-lookup	stateless	map(true: 1, 2: "two", "k": list(3))	key=2	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB08	col-contains	stateless	map(false: 0, -5: 1, "k": 2)	key=false	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 2
+RB09	literal	stateless+session	list(1, "aé", true); record(a: r)	-	r=list(2, 3)	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; session+Context::retained() invariant; no partial output	批 2
+RB10	iter-range	stateless	0	end=7; step=3	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB11	iter-counter	stateless	-2	step=3	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB12	iter-repeat	stateless	tuple(1, "a")	-	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB13	iter-list	stateless	list(1, 2, 3)	-	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB14	iter-zip	session	it1	right=it2	it1=iter-range 0..3; it2=iter-list list(10, 20)	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; session+Context::retained() invariant; no partial output	批 3
+RB15	iter-product	stateless	-	source=list(0, 1); source=list(2, 3)	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB16	iter-permutations	stateless	list(1, 2, 3)	count=2	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB17	iter-combinations	stateless	list(1, 2, 3)	count=2	-	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; Context::retained() invariant; no partial output	批 3
+RB18	iter-collect	session	it1	-	it1=iter-range 0..5 step 2	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; session+Context::retained() invariant; no partial output	批 3
+RB19	iter-step	session	it1	-	it1=iter-range 0..5 step 2	exact/exact-1 work+storage (structured LimitId); cancel 1..=K; session+Context::retained() invariant; no partial output	批 3
+RB20	session-set rollback	session	col-concat/literal (批 2) + iter-collect (批 3) under exact-1 + cancel	name=keep; operation=...	keep=17	failed/cancelled session-set checks structured LimitId; leaves keep, session version and Context::retained() unchanged; no partial output	批 2;批 3
+RB21	deep-nesting 2 MiB	session+stateless	1,000 nested lists (批 2) + 1,000 nested zips (批 3) on 2 MiB stack	-	repeated definitions / chained zips	no stack overflow; returns Ok or ResourceLimit (structured LimitId) cleanly; Context::retained() invariant; no partial output	批 2;批 3
+RB22	fake-clock deadline	stateless+session	col-concat/literal (批 2) + iter-collect (批 3) with injected stepping clock	-	deadline reached mid-request and at 0	DeadlineExceeded; session and Context::retained() unchanged; no partial output	批 2;批 3
+RB23	seeded random requests	stateless	seed=0xF0570401, 2,048 requests across all 19 registered col-*/literal/iter-* ops	-	-	0 panics via execute + serialize; ResourceLimit carries structured LimitId; every Err fallback line <= B (1333); Context::retained() invariant; no partial output	批 3
+RB24	serialize max_output_bytes	stateless+session	6 new Answer variants (Truth/Text/Tuple/Record/Map in 批 2; Iterator in 批 3) via serialize	-	-	exact max_output_bytes succeeds; exact-1 returns ResourceLimit(OutputBytes) (structured LimitId) with 0 bytes written (no partial output); Context::retained() invariant	批 2;批 3
+RB25	iter-product pre-cancelled	stateless	-	-	cancellation flag pre-set before execute("iter-product")	empty-operands iter-product has no failing check before first charge point; returns Cancelled directly; Context::retained() invariant; no partial output	批 3
+RB26	pre-charge syntax/cancel checks	stateless	literal/col-len: "a, ["a; eval: =1, @	-	cancellation flag pre-set (and expired fake-clock deadline for literal/col-len)	literal/col-len "a -> Syntax with work_used()==0 and ["a -> Cancelled/DeadlineExceeded; eval =1 -> Cancelled and @ -> Syntax under pre-cancelled context; Context::retained() invariant; no partial output	批 2
