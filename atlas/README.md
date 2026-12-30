@@ -5324,8 +5324,9 @@ Two things to know when reading what is there:
   wait names. The page also reads the tasks from the decision's row in the bundle. So a decision that was registered without its tasks, while
   no wait names it, does not keep back a command that is waiting already.
 
-One gap is left in "at most once", and it takes a person: the answer to a `do` is cut off, and before the verifier asks again, some 2 seconds later, both
-files of the launcher are put back from a copy that has every line but those of that command. Then nothing shows that it was there, and it is done once more.
+One gap is left in "at most once", and it takes a person: the answer to a `do` is cut off, and before the verifier asks again, both files of the
+launcher are put back from a copy that has every line but those of that command. Then nothing shows that it was there, and it is done once more. The verifier asks
+again some 2 seconds later; when it was stopped as well, only once it is up again. So the launcher's files are not put back from a copy.
 
 How it is installed, and how it is shown that no other user's program can change its files, is in
 [deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a
