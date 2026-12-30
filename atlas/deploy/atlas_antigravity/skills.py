@@ -33,8 +33,8 @@ description: {json.dumps(first, ensure_ascii=False)}
 
 
 def update(write, source=SOURCE, folder=FOLDER):
-    """What is not as it should be, one line each; with `write` it is written first, and what is left is for a person: a file
-    of a skill that is no more is not deleted."""
+    """What is not as it should be, one line each; with `write` it is written first, and what is left is for a person: a
+    file of a skill that is no more is not deleted."""
     wanted = {at.name: text(at.name, at) for at in sorted(source.iterdir()) if (at / "SKILL.md").is_file()}
     if not wanted:
         raise ValueError("there are no skills in the source")

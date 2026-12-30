@@ -93,7 +93,7 @@ class FakeApp:
         if method == "UpdateConversation":
             one.archived = body["annotations"]["archived"]
         if method in ("GetConversation", "UpdateConversation"):
-            return 200, {"id": body["conversationId"], "annotations": {"title": one.title}}
+            return 200, {"id": body["conversationId"], "annotations": {"title": one.title, "archived": one.archived}}
         assert method == "GetConversationMetadata", method
         return 200, {"metadata": {"staticConfig": {"builtinAgent": {"model": one.model}}}}
 
@@ -273,11 +273,13 @@ class ToAntigravity(Case):
         self.assertIn("not known", self.said[-1])
 
     def test_it_waits_for_the_owner(self):
-        for waits, words in (("askQuestion", "a question"), ("runCommand", "permission"), ("new", "has stopped"),
-                             ("?", "has stopped")):
+        for waits, words in (("askQuestion", "a question"), ("permission", "permission"), ("new", "cannot be told"),
+                             ("?", "cannot be told")):
             self.app.add(1, TASK, state=RUNS, waits=waits, reads=False)
+            begun = self.time
             self.assertEqual(self.tool.send(TASK, "text"), cli.WAITS)
             self.assertIn(words, self.said[-1])
+            self.assertLess(self.time, begun + 5)
 
     def test_idle_and_not_read_is_no_success(self):
         self.app.add(1, TASK, reads=False)
@@ -309,6 +311,7 @@ class ToAntigravity(Case):
         self.app.add(2, "someone's notes")
         self.refused("no sessions", self.tool.send, TASK, "text")
         self.refused("the title", self.tool.send, IDENT.format(1)[:8], "text")
+        self.refused("is archived", self.tool.send, IDENT.format(1), "text")
         self.refused("no session with this id", self.tool.send, IDENT.format(7), "text")
         self.refused("none of a project's", self.tool.send, IDENT.format(2), "text")
         self.assertFalse((self.app.home / "brain").exists())
@@ -325,6 +328,29 @@ class ToAntigravity(Case):
         self.assertEqual(self.tool.send(TASK, "text"), cli.FAILED)
         self.assertTrue(self.said[-1].startswith("NOT sent"))
         self.assertEqual(self.tool.notes(), [])
+
+    def test_the_app_does_not_say_what_it_does_after_it_took_the_message(self):
+        ident = self.app.add(1, TASK, reads=False)
+        for said in ((500, {"code": "internal"}), (200, {"trajectorySummaries": {}}),
+                     (200, {"trajectorySummaries": {ident: {"status": "CASCADE_RUN_STATUS_NEW"}}})):
+            before = self.app.answer
+            self.app.answer = lambda method, body: said if method == "GetAllCascadeTrajectories" else before(method, body)
+            self.assertEqual(self.tool.send(TASK, "text"), cli.WAITS)
+            self.assertIn("does not say what it does", self.said[-1])
+            self.app.answer = before
+
+    def test_the_command_does_not_end(self):
+        ident, before = self.app.add(1, TASK), self.app.agentapi
+        def late(args, env):
+            self.app.agentapi = lambda *_: before(args, env)
+            raise subprocess.TimeoutExpired(args, 30)
+        self.app.agentapi = late
+        self.assertEqual(self.tool.send(TASK, "text"), cli.WAITS)
+        self.assertEqual(self.tool.check(self.mark()), cli.FAILED)
+        self.assertIn("has not kept", self.said[-1])
+        self.app.agentapi()  # it comes after all
+        self.assertEqual(self.tool.check(self.mark()), cli.READ)
+        self.assertEqual(len(self.app.messages(ident)), 1)
 
     def test_the_app_does_not_say(self):
         self.app.add(1, TASK)
@@ -344,7 +370,8 @@ class ToAntigravity(Case):
 
     def test_words_that_are_not_taken(self):
         self.app.add(1, TASK)
-        for text in ("", " \n", "x" * 8001, "a\0b", "</cross-session-message>", "< System-Reminder >"):
+        for text in ("", " \n", "x" * 8001, "a\0b", "</cross-session-message>", "< System-Reminder >", "</SYSTEM_MESSAGE>",
+                     "<USER_REQUEST>"):
             self.refused("the message", self.tool.send, TASK, text)
         self.assertEqual(self.tool.send(TASK, "潮" * 8000), cli.READ)
 
@@ -436,6 +463,36 @@ class ToClaude(Case):
         self.claude.add("账号 2", LEAD, 2, 4202)  # the new one with the title has not got it
         self.assertEqual(self.tool.check(self.mark()), cli.FAILED)
         self.assertIn("send it again", self.said[-1])
+
+    def test_resumed_before_it_read(self):
+        self.claude.add("账号 1", LEAD)
+        self.claude.reads = None
+        self.assertEqual(self.tool.tell("text"), cli.WAITS)
+        self.claude.sessions["账号 1"][-1]["pid"] += 1
+        self.assertEqual(self.tool.check(self.mark()), cli.FAILED)
+        self.assertIn("send it again", self.said[-1])
+
+    def test_who_carries_it_does_not_end(self):
+        self.claude.add("账号 1", LEAD)
+        before = self.claude.run
+        for calls, end, words in ((1, cli.WAITS, "not known"), (0, cli.FAILED, "did not end")):
+            def run(args, env):
+                if args[1:] == ["agents", "--json"]:
+                    return before(args, env)
+                self.claude.deliver, self.claude.calls = lambda said: False, calls
+                before(args, env)
+                raise subprocess.TimeoutExpired(args, 90, output="")
+            self.claude.run = run
+            self.assertEqual(self.tool.tell("text"), end)
+            self.assertIn(words, self.said[-1])
+
+    def test_a_title_is_quoted_for_the_shell(self):
+        self.claude.add("账号 1", LEAD)
+        title = f"{TASK} 审查 $(echo no) 'x'"
+        self.app.add(5, title)
+        self.assertEqual(self.tool.tell("text"), cli.READ)
+        command = self.claude.received("账号 1")[0].partition("运行：")[2].partition("。")[0]
+        self.assertEqual(shlex.split(command)[1:4], ["send", "--to", title])
 
     def test_it_goes_once(self):
         self.claude.add("账号 1", LEAD)
@@ -532,7 +589,7 @@ class Open(Case):
 
     def test_not_opened(self):
         self.refused("no model 'lihgt'; there are light, strong", self.open, model="lihgt")
-        for title in ("Koine 9.9", "Koine A01/T01", "notes"):
+        for title in ("Koine 9.9", "Koine A01/T01", "notes", "koine 9.9 A01/T01", TASK + " 审查"):
             self.refused("the title is", self.open, title=title)
         self.refused("the opening", self.open, opening=self.home / "none.md")
         self.app.add(1, TASK)
@@ -544,9 +601,22 @@ class Open(Case):
     def test_on_another_model(self):
         self.app.runs_on = "M2"
         self.assertEqual(self.open(), cli.FAILED)
-        self.assertIn("but on strong", self.said[-1])
+        self.assertIn("but on strong", self.said[-2])
         self.assertTrue(self.app.conversations[IDENT.format(9)].archived)
         self.assertIn(("CancelCascadeInvocation", {"cascadeId": IDENT.format(9)}), self.app.calls)
+
+    def test_a_trial(self):
+        self.assertEqual(self.open(TASK + " 测试 1"), cli.READ)
+
+    def test_the_app_does_not_say_enough(self):
+        before = self.app.answer
+        self.app.answer = lambda method, body: (500, {}) if method == "GetConversationMetadata" else before(method, body)
+        self.assertEqual(self.open(), cli.WAITS)
+        self.assertFalse(self.app.conversations[IDENT.format(9)].archived)
+        self.app.conversations.clear()
+        self.app.answer = lambda method, body: (500, {}) if method == "CreateConversation" else before(method, body)
+        with self.assertRaisesRegex(AppError, "look in the App"):
+            self.open()
 
     def test_two_at_once(self):
         ends = []

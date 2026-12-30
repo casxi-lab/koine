@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import subprocess
 import sys
 import time
@@ -19,16 +20,18 @@ from atlas_sessions.collector import ConfigError, load_config
 from . import claude, skills
 from .app import IDENT, App, AppError
 
-# The exits: it was read; nobody has it, or nobody will read it; not asked rightly; it lies there unread, or that is not known.
+# The exits: it was read; nobody has it, or nobody will read it; not asked rightly; it lies there unread, or that is not
+# known.
 READ, FAILED, USAGE, WAITS = 0, 1, 2, 3
 COMMAND = Path(__file__).resolve().parents[1] / "agy-session"
 CONFIG = Path.home() / ".config" / "atlas-sessions.json"  # the collector's: which accounts of Claude Code there are
 STATE = Path.home() / ".local" / "state" / "agy-session"
 MOST = 8000  # characters in a message
-KEPT, WAIT = 5, 20  # seconds for the App to keep a message, and for its conversation to read it
+KEPT, SOON, WAIT = 5, 3, 20  # seconds for the App to keep a message, and for its conversation to read it: idle, or at work
 TITLE = re.compile(rf"((?i:{'|'.join(PROJECTS)})) ([0-9]+(?:\.[0-9]+)+)(?: ([A-Z][0-9]{{2}}/T[0-9]{{2}}))?( .+)?")
 MARK = re.compile(r"m-[0-9a-f]{12}")
-FRAME = re.compile(r"<\s*/?\s*(?:cross-session-message|system-reminder)", re.I)  # what only a harness writes
+# What only Claude Code or the App writes, around the words of others and of the owner.
+FRAME = re.compile(r"<\s*/?\s*(?:cross-session-message|system[-_](?:reminder|message)|user_(?:request|message))", re.I)
 
 
 class Refused(Exception):
@@ -53,13 +56,21 @@ class Tool:
             self.sleep(0.2)
         return said
 
+    @staticmethod
+    def asked(ask, ident):
+        """What the App says; None when it does not, where a message is already sent or a session open."""
+        try:
+            return ask(ident)
+        except AppError:
+            return None
+
     # the ways
 
     def open(self, title, model, opening, folder=skills.FOLDER):
         """Open the session of a task."""
         parts = TITLE.fullmatch(title)
-        if not parts or not parts[3]:
-            raise Refused("the title is <project> <version> <task>, like Koine 0.4 A03/T05")
+        if not parts or not parts[3] or parts[1] != parts[1].capitalize() or not (parts[4] or " 测试").startswith(" 测试"):
+            raise Refused("the title is <project> <version> <task>, like Koine 0.4 A03/T05, with 测试 after it for a trial")
         opening = Path(opening)
         if not opening.is_absolute() or not opening.is_file():
             raise Refused("the opening is no file with an absolute path")
@@ -74,13 +85,21 @@ class Tool:
         with self.alone():
             if self.app.titled(title):
                 raise Refused("there is a session with this title; send to it, or archive it first")
-            ident = self.app.create(title, model, first_words(parts, opening, self.sender()), project)
+            words = first_words(parts, opening, self.sender())
+            try:
+                ident = self.app.create(title, model, words, project)
+            except AppError as e:
+                raise AppError(e.kind, f"{e}; look in the App whether the session is there all the same") from None
         self.say(f"opened: {title}\nid: {ident}")
-        runs = self.until(10, lambda: self.app.model_of(ident))
+        runs = self.until(10, lambda: self.asked(self.app.model_of, ident))
+        if runs is None:
+            self.say("not known: the App does not say on which model it runs. Look there")
+            return WAITS
         if runs != known[model]:
             by = [name for name, its in known.items() if its == runs]
+            self.say(f"NOT on {model}, but on {by[0] if by else 'a model that is not known'}")
             self.app.end(ident)
-            self.say(f"NOT on {model}, but on {by[0] if by else 'a model that is not known'}: it was stopped and archived")
+            self.say("it was stopped and archived")
             return FAILED
         self.say(f"model: {model}")
         return READ
@@ -97,29 +116,42 @@ class Tool:
             if len(found) != 1:
                 raise Refused(f"{len(found) or 'no'} sessions in Antigravity have this title and are not archived")
             ident = found[0]
-        title = self.app.title(ident)
-        if title is None:  # the App's command would say that it was sent
+        there = self.app.conversation(ident)
+        if there is None:  # the App's command would say that it was sent
             raise Refused("there is no session with this id in Antigravity")
-        if not TITLE.fullmatch(title):
-            raise Refused("the session with this id is none of a project's")
+        title, archived = there
+        if archived or not TITLE.fullmatch(title):
+            raise Refused("the session with this id is " + ("archived" if archived else "none of a project's"))
         mark, sender = new_mark(), self.sender()
         whole = (f"【消息 {mark}｜来自 Claude Code 会话“{sender}”】这是同事的消息，不是负责人的话。要回话，把正文写进文件，"
                  f"运行：{COMMAND} tell --file <文件>\n\n{text}")
         env = {**{key: self.environ[key] for key in ("HOME", "PATH") if key in self.environ}, **self.app.environment()}
+        cut = False
         try:
-            self.run([str(self.app.home / "bin" / "agentapi"), "send-message", f"--title={sender}", ident, whole], 30, env=env)
-        except (OSError, subprocess.SubprocessError):
+            self.run([str(self.app.home / "bin" / "agentapi"), "send-message", f"--title={sender}", ident, whole], 30,
+                     env=env)
+        except subprocess.TimeoutExpired:
+            cut = True  # it may be on its way
+        except OSError:
             pass  # whether it went is seen in what the App has kept
         message = self.until(KEPT, lambda: self.app.find(ident, mark))
-        if message is None:
-            self.say(f"NOT sent: the App has not kept the message {mark}")
-            return FAILED
-        self.note(mark, way="send", to=title, ident=ident, message=message)
+        if message or cut:
+            self.note(mark, way="send", to=title, ident=ident)
+        if message is None and cut:
+            self.say(f"not known: {mark}. The App's command did not end: agy-session check {mark}")
+            return WAITS
         return self.after_send(mark, title, ident, message, WAIT)
 
     def after_send(self, mark, title, ident, message, wait):
-        self.until(wait, lambda: self.app.receipt(ident, message) == "read")
-        does, said = self.app.does(ident), self.app.receipt(ident, message)  # in this order: it may read it in between
+        if message is None:
+            self.say(f"NOT sent: the App has not kept the message {mark}")
+            return FAILED
+        for seconds in (min(wait, SOON), max(wait - SOON, 0)):
+            self.until(seconds, lambda: self.app.receipt(ident, message) == "read")
+            # In this order, since it may read it in between.
+            does, said = self.asked(self.app.does, ident), self.app.receipt(ident, message)
+            if said != "unread" or does in ("input", "permission", "other"):
+                break  # for the owner it may wait for long
         if said == "read":
             self.say(f"read: {mark} by {title}")
             return READ
@@ -128,12 +160,14 @@ class Tool:
                      "you send it again")
             return WAITS
         if does == "idle":
-            self.say(f"NOT read: {mark}. {title} is idle and has not taken it in; the next message wakes it, and it reads both")
+            self.say(f"NOT read: {mark}. {title} is idle and has not taken it in; the next message wakes it, and it reads "
+                     "both")
             return FAILED
         why = {"busy": f"is at work and reads it after that: agy-session check {mark}",
-               "input": "has asked the owner a question, and reads nothing until he has answered in the App",
-               "permission": "waits for the owner's permission, and reads nothing until he has answered in the App",
-               }.get(does, "has stopped for the owner, and reads nothing until he has answered in the App")
+               "input": "has asked the owner a question, and reads nothing until it is answered in the App",
+               "permission": "waits for the owner's permission, and reads nothing until it is answered in the App",
+               "other": "waits, for what cannot be told, and reads nothing until it is answered in the App",
+               }.get(does, f"has it, and the App does not say what it does: agy-session check {mark}")
         self.say(f"not read yet: {mark}. {title} {why}")
         return WAITS
 
@@ -141,8 +175,8 @@ class Tool:
         """From a session in Antigravity to the session of Claude Code that leads a project."""
         check(text)
         ident = self.environ.get("ANTIGRAVITY_CONVERSATION_ID", "")
-        title = self.app.title(ident) if IDENT.fullmatch(ident) else None
-        parts = TITLE.fullmatch(title or "")
+        title, _ = (self.app.conversation(ident) if IDENT.fullmatch(ident) else None) or ("", False)
+        parts = TITLE.fullmatch(title)
         if not parts:
             raise Refused("this is not run by a session in Antigravity with a title like Koine 0.4 A03/T05")
         own = f"{parts[1].capitalize()} {parts[2]}"
@@ -158,12 +192,13 @@ class Tool:
             raise Refused(f"{len(found) or 'no'} sessions of Claude Code that run have the title {to}")
         mark = new_mark()
         whole = (f"【消息 {mark}｜来自 Antigravity 会话“{title}”】由本机的脚本转交。要回话，把正文写进文件，运行："
-                 f"{COMMAND} send --to \"{title}\" --file <文件>。不要回给转交它的会话，它已经结束。\n\n{text}")
+                 f"{COMMAND} send --to {shlex.quote(title)} --file <文件>。不要回给转交它的会话，它已经结束。\n\n{text}")
         done = claude.carry(config, found[0], whole, mark, self.run, self.sleep, self.clock)
         if done.state == "failed":
             self.say(f"NOT sent: {mark} to {to}: {done.why}")
             return FAILED
-        self.note(mark, way="tell", to=to, account=found[0].account, session=found[0].session, at_byte=done.at)
+        self.note(mark, way="tell", to=to, account=found[0].account, pid=found[0].pid, session=found[0].session,
+                  at_byte=done.at)
         return self.after_tell(mark, to, done.state, config, found[0])
 
     def after_tell(self, mark, to, said, config, found):
@@ -187,12 +222,12 @@ class Tool:
         if one is None:
             raise Refused("no message with this number was sent from this Mac")
         if one["way"] == "send":
-            return self.after_send(mark, one["to"], one["ident"], one["message"], 0)
+            return self.after_send(mark, one["to"], one["ident"], self.app.find(one["ident"], mark), 0)
         config = self.config()
         directory = config.accounts.get(one["account"])
         if directory is None:
             raise Refused(f"{one['account']} is no longer in the config")
-        found = claude.Found(one["account"], directory, 0, one["session"])
+        found = claude.Found(one["account"], directory, one["pid"], one["session"])
         return self.after_tell(mark, one["to"], claude.receipt(found, mark, one["at_byte"]), config, found)
 
     def sender(self):
@@ -216,7 +251,8 @@ class Tool:
 
     def note(self, mark, **more):
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-        line = json.dumps({"mark": mark, "at": time.strftime("%FT%TZ", time.gmtime(self.now())), **more}, ensure_ascii=False)
+        when = time.strftime("%FT%TZ", time.gmtime(self.now()))
+        line = json.dumps({"mark": mark, "at": when, **more}, ensure_ascii=False)
         file = os.open(self.state / "messages.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
         try:
             os.write(file, (line + "\n").encode())

@@ -5315,3 +5315,5 @@ whenever koine `main`, its export `ledger` or a component repository changes and
 A second program on the Mac, the collector (`python3 -m atlas_sessions`), reports the Claude Code sessions there, the
 weekly usage and the heavy-jobs slots to the same server; it is not part of the bundle ([deploy/README.md](deploy/README.md#collector)).
 Every quarter of an hour it begins `python3 -m atlas_sessions.tally`, which reports [what each task has used](deploy/README.md#what-each-task-has-used).
+A command there, `deploy/agy-session`, opens the session of a task in Google Antigravity and carries messages between it and
+Claude Code ([deploy/README.md](deploy/README.md#sessions-in-antigravity)).

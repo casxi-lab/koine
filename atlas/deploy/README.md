@@ -34,10 +34,11 @@ bundles and the run table) and the [owner's commands](#the-owners-commands) on t
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `atlas_sessions/` | the [collector](#collector) of the sessions' states, and the [tally](#what-each-task-has-used) of what each task has used (`tally.py`); not in the image |
+| `agy-session`, `atlas_antigravity/` | the command that opens [sessions in Antigravity](#sessions-in-antigravity) and carries messages; not in the image |
 | `hooks/` | the hook that passes a [session's question](#questions-of-a-session) on, and the settings to add (not installed by anything here) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `launchd/atlas-sessions.plist` | the same for the collector |
-| `tests/` | unit tests for all three, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
+| `tests/` | unit tests for all of these, run on a Mac or in CI; the ledger's need a temporary PostgreSQL 17 ([Tests](#tests)) |
 | `../../.github/workflows/atlas-image.yml` | the site from the lockfile and the image; on `main` also the server and pusher tests, the smoke tests, and publication to GAR by digest (pull requests only build) |
 
 ## Server
@@ -2276,36 +2277,45 @@ $S skills [--check]                                                   # the file
 | 0 | the recipient has read the message; or the session is open |
 | 1 | nobody has it, or nobody will read it as things are; the line printed says why |
 | 2 | not asked rightly: nothing was sent or opened |
-| 3 | it lies there unread, since the recipient is at work or waits for the owner; or it is not known whether it came. Do not send it again; `check` it |
+| 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it is not known. Do not send it again; `check` it |
 
 - **Opening.** The title says whose the session is
-  ([tracking.md](../../docs/governance/tracking.md#一次工作的记录流程)); one that is not archived may have it once. A name that is
-  no model of the App is refused, since the App would silently take another one, and the model is read back. So are skills
-  that are not up to date. One is opened at a time, and one that runs on another model all the same is stopped and archived.
-- **To Antigravity.** The App's own command, `agentapi send-message`, says that it sent whatever it is given: to an id that does
-  not exist, to the first digits of one, to `not-an-id`. So the conversation is looked up first, by its title or its whole id,
-  and the receipt is read where the App keeps it: a message is a file of its own under
-  `~/.gemini/antigravity/brain/<id>/.system_generated/messages/`, and its id is in `read.json` there once the conversation has
-  read it; until then it has a mark in `undelivered/`. While a question of its own is open it reads nothing, until the owner has
-  answered. Only a session whose whole title it is gets a message, not a review of the same task, nor one that is archived.
-- **To Claude Code.** The recipient is a session that leads a project, `<project> <version>`; without `--to` that of the
-  sender's own title. It is looked for by its title in all accounts of the collector's [config](#collector), so it is found
-  after it was opened anew, in another account too. None, two, or an account that does not answer: nothing is sent.
-  The message is carried by a session of one turn, in the recipient's account, whose only tool is the one that sends. A
-  hook puts in the recipient and the text, once: its model sees neither, and what it says is not believed; without the hook the
-  call goes to `nobody`, who is not there. The receipt is in the recipient's own transcript, which has a line when a message is
-  taken in and another when it is read. What a session had taken in and not read when it ended is lost, also when it is
-  resumed: `check` then says to send it again.
-- **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head says its number, who sent it, that
-  it is a colleague's word and not the owner's, and how to answer. Text with a tag that only Claude Code writes is refused.
-  Two that are sent at once may come in either order. On its way to Antigravity the text is for a moment an argument of the App's
-  command, which other programs of this user can see.
-- **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message, when and to whom it went and
-  the session that got it and where its receipt is, not its text. The App's token is read for each call and is in no argument, output or file. Ids, titles
-  and directories stay on this Mac.
-- **It rests on what is not documented**: the App's folder of messages, some methods of its server, Claude Code's transcript.
-  Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them changes, messages are said not to be sent or read; try
-  both ways after an update of either.
+  ([tracking.md](../../docs/governance/tracking.md#一次工作的记录流程)); one that is not archived may have it
+  once. A name that is no model of the App is refused, since the App would silently take another
+  one, and the model is read back. So are skills that are not up to date. One is opened at a time,
+  and one that runs on another model all the same is stopped and archived. A trial has `测试` after
+  the title.
+- **To Antigravity.** The App's own command, `agentapi send-message`, says that it sent whatever it
+  is given: to an id that does not exist, to the first digits of one, to `not-an-id`. So the
+  conversation is looked up first, by its title or its whole id, and the receipt is read where the
+  App keeps it: a message is a file of its own under
+  `~/.gemini/antigravity/brain/<id>/.system_generated/messages/`, and its id is in `read.json` there
+  once the conversation has read it; until then it has a mark in `undelivered/`. While it asks the
+  owner a question, or for a permission, it reads nothing. Only a session whose whole title it is
+  gets a message, not a review of the same task, nor one that is archived.
+- **To Claude Code.** The recipient is a session that leads a project, `<project> <version>`;
+  without `--to` that of the sender's own title. It is looked for by its title in all accounts of
+  the collector's [config](#collector), so it is found after it was opened anew, in another account
+  too. None, two, or an account that does not answer: nothing is sent. The message is carried by a
+  session of one turn, in the recipient's account, whose only tool is the one that sends. A hook
+  puts in the recipient and the text, once: its model sees neither, and what it says is not
+  believed; without the hook the call goes to `nobody`, who is not there. The receipt is in the
+  recipient's own transcript, which has a line when a message is taken in and another when it is
+  read. What a session had taken in and not read when it ended is lost, also when it is resumed:
+  `check` then says to send it again.
+- **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
+  says its number, who sent it, that it is a colleague's word and not the owner's, and how to
+  answer. Text with a tag that only Claude Code or the App writes around the words of others and of
+  the owner is refused. Two that are sent at once may come in either order. On its way to
+  Antigravity the text is for a moment an argument of the App's command, which other programs of
+  this user can see.
+- **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message,
+  when and to whom it went and the session that got it and where its receipt is, not its text. The
+  App's token is read for each call and is in no argument, output or file. Ids, titles and
+  directories stay on this Mac.
+- **It rests on what is not documented**: the App's folder of messages, some methods of its server,
+  Claude Code's transcript. Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them
+  changes, messages are said not to be sent or read; try both ways after an update of either.
 
 ## Tests
 

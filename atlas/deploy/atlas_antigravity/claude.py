@@ -38,7 +38,8 @@ class Found(NamedTuple):
 
 
 class Carried(NamedTuple):
-    state: str  # `read`, `taken-in`, `failed`, or `unknown`: the tool says it sent, the transcript has nothing of it
+    # `read`; `taken-in`; `failed`: it was not sent; `unknown`: it may have been, and the transcript has nothing of it
+    state: str
     why: str
     at: int  # where in the transcript to begin to look
 
@@ -119,12 +120,13 @@ def _message(text, mark):
 
 
 def status(config, found, run=run_in_group):
-    """What a session does, as its Claude Code has it (`busy`, `waiting`, `idle`); `ended`; None when that cannot be read."""
+    """What a session does, as its Claude Code has it (`busy`, `waiting`, `idle`); `ended`, also when it was resumed since,
+    as another process; None when that cannot be read."""
     listed = _listed(config, found.directory, run)
     if listed is None:
         return None
-    return next((one.get("status") or "ended" for one in listed
-                 if one.get("sessionId") == found.session and type(one.get("pid")) is int), "ended")
+    return next((one.get("status") for one in listed
+                 if one.get("sessionId") == found.session and one.get("pid") == found.pid), "ended")
 
 
 def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=time.monotonic):
@@ -138,27 +140,33 @@ def carry(config, found, text, mark, run=run_in_group, sleep=time.sleep, clock=t
         settings = {"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [
             {"type": "command", "command": hook, "timeout": 10}]}]}}
         args = [config.claude, "-p", "--model", MODEL, "--tools", "SendMessage", "--strict-mcp-config",
-                "--setting-sources", "", "--settings", json.dumps(settings), "--no-session-persistence", "--disable-slash-commands", "--permission-prompts", "none",
-                "--output-format", "stream-json", "--verbose", "--system-prompt",
-                "You carry one message with your one tool, SendMessage.", ASKED]
+                "--setting-sources", "", "--settings", json.dumps(settings), "--no-session-persistence",
+                "--disable-slash-commands", "--permission-prompts", "none", "--output-format", "stream-json", "--verbose",
+                "--system-prompt", "You carry one message with your one tool, SendMessage.", ASKED]
         try:
             done = run(args, CARRY, cwd=str(empty), env=environment(found.directory))
             sent, why = _answers(done.stdout)
-            why = why or f"the session that carries it ended with {done.returncode} and sent nothing: is its account at a limit?"
+            why = why or (f"the session that carries it ended with {done.returncode} and sent nothing: is its account at a "
+                          "limit?")
         except subprocess.TimeoutExpired as e:
             sent, why = _answers(e.stdout or "")
             why = why or f"the session that carries it did not end in {CARRY} seconds"
         except OSError as e:
             return Carried("failed", f"Claude Code cannot be started ({type(e).__name__})", at)
+        if sent is None and message.exists():
+            sent = False  # the hook has not given it out
     begun = clock()
-    while (said := receipt(found, mark, at)) != "read" and clock() < begun + (WAIT if said else SEEN if sent else 1):
+    while (said := receipt(found, mark, at)) != "read":
+        if clock() >= begun + (WAIT if said else 1 if sent is False else SEEN):
+            break
         sleep(0.2)
-    return Carried(said or ("unknown" if sent else "failed"), "" if said or sent else why, at)
+    return Carried(said or ("failed" if sent is False else "unknown"), why if sent is False and not said else "", at)
 
 
 def _answers(stream):
-    """(whether the tool said that it sent, what it said when not) in the output of the session that carries a message."""
-    calls, sent, why = set(), False, ""
+    """(whether the tool said that it sent, None when it said nothing; why not) in the output of the session that carries a
+    message."""
+    calls, sent, why = set(), None, ""
     for line in stream.splitlines():
         try:
             for part in json.loads(line)["message"]["content"]:
@@ -170,7 +178,7 @@ def _answers(stream):
                     try:
                         sent = sent or json.loads(said)["success"] is True
                     except (ValueError, TypeError, KeyError):
-                        pass
+                        sent = sent or False
                     why = "" if sent else "the tool that sends says no"
         except (ValueError, TypeError, KeyError, AttributeError):
             continue
@@ -181,4 +189,5 @@ def own_title(environ, config, run=run_in_group):
     """The title of the session of Claude Code that runs this; None when it is none, or cannot be read."""
     ident, directory = environ.get("CLAUDE_CODE_SESSION_ID"), environ.get("CLAUDE_CONFIG_DIR", str(Path.home() / ".claude"))
     listed = _listed(config, directory, run) if ident else None
-    return next((one.get("name") for one in listed or () if one.get("sessionId") == ident), None)
+    title = next((one.get("name") for one in listed or () if one.get("sessionId") == ident), None)
+    return " ".join(title.split())[:80] if isinstance(title, str) else None

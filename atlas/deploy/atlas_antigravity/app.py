@@ -3,9 +3,8 @@
 The server listens on 127.0.0.1 at a port of its own, and takes only calls with a token. Both are in a file that the App
 writes when it starts. The token is read from it for each call: it is in no argument, no output and no error.
 
-`product.v1.ConversationService` is documented by a skill the App brings along; the few methods of its other service
-that are used here are not, nor is the folder of messages. What has another shape than known is `unreadable`, and is
-never taken for a success.
+Of its two services only the first is documented, and the folder of messages is not. What has another shape than known is
+`unreadable`, and is never taken for a success.
 """
 
 import json
@@ -17,11 +16,13 @@ from pathlib import Path
 
 HOME = Path.home() / ".gemini" / "antigravity"
 IDENT = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-CONVERSATIONS = "product.v1.ConversationService"
+CONVERSATIONS = "product.v1.ConversationService"  # documented by a skill that the App brings along
 SERVER = "exa.language_server_pb.LanguageServerService"
 PAGE, PAGES = 100, 50  # conversations in an answer, the most it gives; answers that are asked for
 ODD = (ValueError, TypeError, KeyError, AttributeError, RecursionError)
-# What a step that waits asks for, by the kinds the server knows.
+STATUS = {"CASCADE_RUN_STATUS_IDLE": "idle", "CASCADE_RUN_STATUS_RUNNING": "busy", "CASCADE_RUN_STATUS_BUSY": "busy",
+          "CASCADE_RUN_STATUS_CANCELING": "busy"}
+# What a step that waits asks for, by the kinds the server knows; `askQuestion` and `permission` were seen.
 INPUT = {"askQuestion", "elicitation"}
 PERMISSION = {"permission", "filePermission", "runCommand", "mcp", "readUrlContent", "openBrowserUrl", "browserAction",
               "openBrowserSetup", "confirmBrowserSetup", "executeBrowserJavascript", "captureBrowserScreenshot",
@@ -29,7 +30,7 @@ PERMISSION = {"permission", "filePermission", "runCommand", "mcp", "readUrlConte
 
 
 class AppError(Exception):
-    """The App does not say. `kind`: `closed`, `signed-out`, `unreadable`, or `none` when it knows nothing of what was asked."""
+    """The App does not say. `kind`: `closed`, `signed-out`, `unreadable`, or `none`: it knows nothing of what was asked."""
 
     def __init__(self, kind, why):
         super().__init__(why)
@@ -108,23 +109,25 @@ class App:
         found, body = [], {"pageSize": PAGE}
         for _ in range(PAGES):
             listed, more = self._said("ListConversations", body, lambda given: (
-                [(one["id"], (one.get("annotations") or {}).get("title")) for one in given.get("conversations", [])],
+                [(one["id"], one.get("annotations") or {}) for one in given.get("conversations", [])],
                 given.get("nextPageToken")))
-            found += [ident for ident, its in listed if its == title]
+            found += [ident for ident, its in listed if its.get("title") == title and not its.get("archived")]
             if not more:
                 return found
             body = {**body, "pageToken": more}
         raise AppError("unreadable", f"more than {PAGE * PAGES} conversations")
 
-    def title(self, ident):
-        """The title of a conversation, "" for one that has none; None when there is none with this id."""
+    def conversation(self, ident):
+        """(title, whether it is archived) of a conversation, the title "" when it has none; None when there is no
+        conversation with this id."""
         try:
-            return self._said("GetConversation", {"conversationId": _ident(ident)},
-                              lambda given: (given.get("annotations") or {}).get("title") or "")
+            its = self._said("GetConversation", {"conversationId": _ident(ident)},
+                             lambda given: {**(given.get("annotations") or {})})
         except AppError as e:
             if e.kind != "none":
                 raise
             return None
+        return its.get("title") or "", bool(its.get("archived"))
 
     def models(self):
         """The names a conversation can be opened with -> what the server calls the model."""
@@ -140,15 +143,15 @@ class App:
         return self._said("GetConversationMetadata", {"conversationId": ident}, take, SERVER)
 
     def does(self, ident):
-        """What a conversation does: `busy`, also while only a command of its own still runs; `idle`; or, when it has
-        stopped for its owner, `input`, `permission` or `other`, by what it asks for."""
+        """What a conversation does: `busy`, also while only a command of its own still runs; `idle`; or, when a step of it
+        waits for the owner, `input`, `permission` or, when that is not known, `other`, by what it asks for."""
         def take(given):
             one = given["trajectorySummaries"][ident]
             steps = one.get("waitingSteps") or []
             asked = {kind for step in steps for kind in step["step"].get("requestedInteraction") or {"": None}}
             if steps:
                 return "input" if asked & INPUT else "permission" if asked & PERMISSION else "other"
-            return "idle" if one["status"] == "CASCADE_RUN_STATUS_IDLE" and not one.get("notFullyIdle") else "busy"
+            return "busy" if STATUS[one["status"]] == "busy" or one.get("notFullyIdle") else "idle"
         return self._said("GetAllCascadeTrajectories", {}, take, SERVER)
 
     def end(self, ident):
@@ -177,9 +180,9 @@ class App:
         port, token = self._hub()
         return {"ANTIGRAVITY_LS_ADDRESS": f"127.0.0.1:{port}", "ANTIGRAVITY_CSRF_TOKEN": token}
 
-    # Each message is a file of its own in the recipient's folder, whoever that is and whether or not there is one, and has a
-    # mark in `undelivered` until the conversation has read it; then its id is in read.json. That, and not the command's
-    # answer, is the receipt.
+    # Each message is a file of its own in the recipient's folder, whoever that is and whether or not there is one, and
+    # has a mark in `undelivered` until the conversation has read it; then its id is in read.json. That, and not the
+    # command's answer, is the receipt.
 
     def _messages(self, ident):
         return self.home / "brain" / _ident(ident) / ".system_generated" / "messages"
