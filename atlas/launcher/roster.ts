@@ -66,10 +66,9 @@ export class Roster {
 
   byId = (id: string | undefined): Session | undefined => this.sessions.find(s => s.id === id);
 
-  /** Forget a session that never was ready, and that its task was told to pause: nothing is left that 继续 could be said to. */
+  /** Forget a session that never was ready. What its task was told, to pause, stands. */
   remove(s: Session): void {
     this.sessions.splice(this.sessions.indexOf(s), 1);
-    delete this.marks[s.task];
     this.save();
   }
 }

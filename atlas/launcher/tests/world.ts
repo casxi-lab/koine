@@ -72,8 +72,9 @@ export class Claude {
     this.since = this.world.now;
     writeFileSync(path.join(this.account, 'sessions', `${this.pid}.json`), JSON.stringify({ pid: this.pid, sessionId: id, status, statusUpdatedAt: this.since, version: this.world.version }));
   }
-  /** It has come up: the prompt is there, its channel server too, and it has read the tools. */
+  /** It has come up: the prompt is there, its channel server too, it has read the tools, and its record has begun, as with Remote Control it does. */
   ready(): void {
+    this.record({ type: 'mode', mode: 'normal', sessionId: this.id });
     this.screens = [SCREENS.prompt()];
     this.state = { version: versionOf(this.world.channel), listed: true, results: {} };
     writeFileSync(this.env('ATLAS_CHANNEL')!, '');

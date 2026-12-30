@@ -86,7 +86,6 @@ const AFTER: Record<Result, Became> = {
   停住了: { state: 'not-followed', reason: 'stuck' },
   没有做: { state: 'not-followed', reason: 'declined' },
 };
-const NOT_OPENED: Became = { state: 'not-done', reason: 'not-opened', detail: 'exited' satisfies Step };
 const KINDS = ['advance', 'dispatch', 'pause', 'resume', 'stop', 'restart'];
 
 const nameOf = (s: Session) => s.id.slice(0, 8);
@@ -107,6 +106,8 @@ export class Launcher {
   private readonly tracks = new Map<string, Track>();
   /** The stops and restarts that have taken their first step. */
   private readonly begun = new Set<string>();
+  /** What an earlier process of the launcher's had received and not finished. */
+  private readonly inherited: Set<string>;
   // By the session's id.
   private readonly openings = new Map<string, Opening>();
   private readonly endings = new Map<string, Ending>();
@@ -129,6 +130,7 @@ export class Launcher {
       for (const { digest } of this.journal.open()) this.journal.write({ what: 'result', digest, state: 'unknown' });
       this.roster.save();
     }
+    this.inherited = new Set(this.journal.open().map(c => c.digest));
     this.halfOpen = new Set(this.roster.sessions.filter(s => s.run ? !s.run.ready : s.version === undefined).map(s => s.id));
   }
 
@@ -159,7 +161,7 @@ export class Launcher {
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
       sessions: this.roster.sessions.map(s => this.report(s)),
       paused: Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused),
-      commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? became(commands.get(d)!) : { state: 'none' as const }])),
+      commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
     };
   }
 
@@ -188,9 +190,10 @@ export class Launcher {
     const known = this.journal.commands.get(digest);
     if (known && known.state !== 'not-sent') return { ok: true, ...became(known) };
     if (r.process !== this.process || this.clock() > r.until) return { ok: false, code: 'late' };
-    const j = this.judge(c);
+    // It went back to the queue, and its session was stopped since, or was to be, and is gone.
+    const j: ReturnType<Launcher['judge']> = known && !this.roster.byId(known.session) && this.stopsOf(known.session).length > 0 ? { reason: 'session-stopped' } : this.judge(c);
     if ('why' in j) return { ok: false, code: 'wait', why: j.why };
-    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...('session' in j && { session: j.session.id }) });
+    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...('session' in j ? { session: j.session.id } : 'gone' in j && { session: j.gone }) });
     const command = this.journal.commands.get(digest)!;
     if ('session' in j) {
       if (r.brief !== undefined) this.briefs.set(digest, r.brief);
@@ -202,12 +205,19 @@ export class Launcher {
       }
       this.roster.save();
       this.tick();
-    } else this.result(command, { state: 'not-done', ...j });
+    } else if ('reason' in j) this.result(command, { state: 'not-done', ...j });
+    else {
+      if ('lifts' in j) this.mark(command, j.lifts);
+      this.result(command, { state: 'done' });
+    }
     return { ok: true, ...became(command) };
   }
 
-  /** The session a command is for; or why it ends here; or why it stays in the verifier's queue. */
-  private judge(c: Signed): { session: Session } | { reason: Reason; detail?: string } | { why: Why } {
+  /**
+   * The session a command is for; or that there is nothing more to do than to note it, for its session is `gone` or it only `lifts` the
+   * mark of a task without one; or why it ends here; or why it stays in the verifier's queue.
+   */
+  private judge(c: Signed): { session: Session } | { gone: string } | { lifts: string } | { reason: Reason; detail?: string } | { why: Why } {
     const { roster, o: { config } } = this, when = WHEN[c.kind];
     if (when !== 'idle' && this.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
     if (c.kind === 'advance' && c.body.action === 'start') return { reason: 'no-account' };
@@ -220,20 +230,25 @@ export class Launcher {
       if (s && s.account !== c.account) return { reason: 'elsewhere', detail: String(s.account) };
       if (s && s.workspace !== workspace) return { reason: 'not-allowed', detail: 'workspace' };
       if (!s) {
+        if (mark?.paused) return { why: 'paused' };
         const full = whatIsFull(c.account!);
         if (full) return { reason: 'full', detail: full };
         return { session: { id: this.newId(), task: c.target.task!, account: c.account!, workspace, model, effort, ultracode: config.defaults.ultracode } };
       }
     }
-    if (!s) return { reason: 'not-mine' };
+    if (when === 'now') {
+      if (mark && c.at < mark.at) return { reason: 'superseded' };
+      if (c.kind === 'resume' ? !mark?.paused : this.facts[c.target.task!]?.state === 'complete') return { reason: 'premise' };
+      if (!s && c.kind === 'resume') return { lifts: c.target.task! };
+    }
+    if (!s) {
+      const gone = c.kind === 'stop' && [...this.journal.commands.values()].find(o => o.session?.slice(0, 8) === c.target.session)?.session;
+      return gone ? { gone } : { reason: 'not-mine' };
+    }
     if (found.length > 1) return { reason: 'not-mine', detail: 'ambiguous' };
     if (c.kind !== 'stop' && s.stopped !== undefined && c.at <= s.stopped) return { reason: 'session-stopped' };
     if (when === 'process' && !this.isMine(s)) return { reason: 'not-mine' };
-    if (when === 'now') {
-      if (mark && c.at < mark.at) return { reason: 'superseded' };
-      if (c.kind === 'resume' ? !mark?.paused : this.facts[s.task]?.state === 'complete') return { reason: 'premise' };
-      if (this.statusOf(s) === 'other') return { why: 'other' };
-    }
+    if (when === 'now' && this.statusOf(s) === 'other') return { why: 'other' };
     if (when === 'idle') {
       if (mark?.paused) return { why: 'paused' };
       if (this.openOf(s).some(o => !this.tracks.get(o.digest)?.over)) return { why: 'in-hand' };
@@ -259,7 +274,7 @@ export class Launcher {
       // A stop of it goes first: what it was being opened for ends with that stop.
       if (s && (this.openOf(s).some(c => c.kind === 'stop') || this.quit(s) === 'going')) continue;
       this.halfOpen.delete(id);
-      if (s && !s.run) this.forget(s, NOT_OPENED);
+      if (s && !s.run) this.forget(s);
     }
     for (const s of [...this.roster.sessions]) this.look(s);
     const open = this.journal.open();
@@ -275,7 +290,7 @@ export class Launcher {
       if (opening) opening.failed ??= 'exited';
       this.over(s);
       // It could not be ended when it did not become ready.
-      if (!opening && !this.openOf(s).some(c => WHEN[c.kind] === 'process')) this.forget(s, NOT_OPENED);
+      if (!opening && !this.openOf(s).some(c => WHEN[c.kind] === 'process')) this.forget(s);
       return;
     }
     const link = this.links.get(s.id);
@@ -290,15 +305,17 @@ export class Launcher {
       if (!s || !this.halfOpen.has(s.id)) this.result(c, { state: 'not-sent' });
       return;
     }
-    if (!s) return this.result(c, { state: 'not-done', reason: 'not-mine' });
+    // The launcher was stopped between its two lines of a command that has no session, or none any more.
+    if (!s) return this.result(c, { state: c.kind === 'stop' ? 'done' : 'unknown' });
     if (this.halfOpen.has(s.id) && c.kind !== 'stop') return;
     // Looked at when it came, and again by a launcher that goes on with it.
     if (when === 'process' && !this.begun.has(c.digest) && !this.isMine(s)) return this.result(c, { state: 'not-done', reason: 'not-mine' });
     if (c.kind === 'stop') return this.stop(c, s);
-    if (c.kind === 'restart') return this.restart(c, s);
+    // It opens the session only once no stop is under way: that one would stop it again.
+    if (c.kind === 'restart') return this.openOf(s).some(o => o.kind === 'stop') ? undefined : this.restart(c, s);
     if (when === 'now') {
       if (!this.isLastWord(c, s)) return this.result(c, { state: 'not-done', reason: 'superseded' });
-      this.mark(c, s);
+      this.mark(c, s.task);
     }
     if (this.openOf(s).some(o => WHEN[o.kind] === 'process')) return;
     if (c.kind === 'pause' && !s.run) return this.result(c, { state: 'done' }); // nothing runs that could be told
@@ -313,23 +330,23 @@ export class Launcher {
     const stopped: Became = { state: 'not-done', reason: 'session-stopped' }, until = Date.parse(c.at) + SLACK_MS;
     // What was signed after it has opened the session again.
     if (!this.begun.has(c.digest) && s.run && Date.parse(this.journal.commands.get(s.run.by)?.at ?? c.at) > until) return this.result(c, { state: 'not-done', reason: 'superseded' });
-    this.takeOver(c, s, (o, before) => (o.kind !== 'stop' && (before || o.at <= c.at) ? stopped : undefined));
+    this.takeOver(c, s, (o, before) => (o.kind === 'stop' || !(before || o.at <= c.at) ? undefined : o.kind === 'pause' ? this.unsaid(o, s) : stopped));
     const now = this.quit(s);
     if (now === 'going') return;
     this.result(c, now === 'gone' ? { state: 'done' } : { state: 'not-followed', reason: 'still-running' });
-    if (now === 'gone') this.forget(s, stopped);
+    if (now === 'gone') this.forget(s);
   }
 
   private restart(c: Command, s: Session): void {
-    this.takeOver(c, s, o => (WHEN[o.kind] === 'idle' ? { state: 'not-sent' } : o.kind === 'restart' ? { state: 'not-done', reason: 'superseded' } : undefined));
+    this.takeOver(c, s, (o, before) => (WHEN[o.kind] === 'idle' ? { state: 'not-sent' } : o.kind === 'restart' && before ? { state: 'not-done', reason: 'superseded' } : undefined));
     if (s.run && s.run.by !== c.digest) {
       const now = this.quit(s);
       if (now === 'going') return;
       if (now === 'stuck') return this.result(c, { state: 'not-followed', reason: 'still-running' });
     }
-    if (s.version === undefined || (!s.run && !this.openings.has(s.id) && this.now() - Date.parse(c.at) > FRESH_MS)) {
+    if (s.version === undefined || (!s.run && !this.openings.has(s.id) && this.inherited.has(c.digest) && this.now() - Date.parse(c.at) > FRESH_MS)) {
       this.result(c, { state: 'not-followed', reason: 'not-resumed' });
-      return this.forget(s, { state: 'not-done', reason: 'not-mine' });
+      return this.forget(s);
     }
     this.speak(c, s);
   }
@@ -349,21 +366,31 @@ export class Launcher {
   }
 
   /** The session is gone. If it never was ready, nothing is left of it, and what was still to be said there ends so. */
-  private forget(s: Session, end: Became): void {
+  private forget(s: Session): void {
     if (s.version !== undefined) return;
     for (const o of this.openOf(s)) {
       if (o.state !== 'received' || WHEN[o.kind] === 'idle') continue;
-      this.result(o, o.kind === 'stop' ? { state: 'done' } : o.kind === 'restart' ? { state: 'not-followed', reason: 'not-resumed' } : end);
+      this.result(o, o.kind === 'stop' ? { state: 'done' } : o.kind === 'restart' ? { state: 'not-followed', reason: 'not-resumed' } : this.unsaid(o, s));
     }
     this.roster.remove(s);
   }
 
+  /** What becomes of 先停一下 or 继续 when nothing runs that could be told: the mark is all there is to do. */
+  private unsaid(c: Command, s: Session): Became {
+    if (!this.isLastWord(c, s)) return { state: 'not-done', reason: 'superseded' };
+    this.mark(c, s.task);
+    return { state: 'done' };
+  }
+
+  /** The stops of a session, but for those that were not to be carried out. */
+  private stopsOf = (id: string | undefined): Command[] => [...this.journal.commands.values()].filter(c => c.kind === 'stop' && c.session === id && c.state !== 'not-done');
+
   /** Whether no 先停一下 or 继续 has come after this one. */
   private isLastWord = (c: Command, s: Session): boolean => this.openOf(s).findLast(o => WHEN[o.kind] === 'now') === c;
 
-  private mark(c: Command, s: Session): void {
-    if (this.roster.marks[s.task]?.number === c.number) return;
-    this.roster.marks[s.task] = { paused: c.kind === 'pause', number: c.number, at: c.at };
+  private mark(c: Command, task: string): void {
+    if (this.roster.marks[task]?.number === c.number) return;
+    this.roster.marks[task] = { paused: c.kind === 'pause', number: c.number, at: c.at };
     this.roster.save();
   }
 
@@ -374,9 +401,8 @@ export class Launcher {
       const now = this.quit(s);
       if (now === 'going') return;
       this.openings.delete(s.id);
-      const end: Became = { state: 'not-done', reason: 'not-opened', detail: opening.failed };
-      this.result(c, end);
-      return now === 'gone' ? this.forget(s, end) : undefined;
+      this.result(c, { state: 'not-done', reason: 'not-opened', detail: opening.failed });
+      return now === 'gone' ? this.forget(s) : undefined;
     }
     if (!s.run) return this.open(s, c);
     if (!s.run.ready) {
@@ -394,7 +420,8 @@ export class Launcher {
     }
     if (WHEN[c.kind] === 'idle' && this.roster.marks[s.task]?.paused) return this.result(c, { state: 'not-sent' });
     const file = this.fileOf(s);
-    if (file && file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
+    if (!file) return;
+    if (file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
     if (WHEN[c.kind] !== 'now' && !atRest(file)) return;
     // The next command ends one whose session has only a command in the background left.
     for (const o of this.openOf(s)) if (WHEN[c.kind] === 'idle' && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
@@ -464,8 +491,10 @@ export class Launcher {
     if (arrival && (c.kind === 'restart' || (c.kind === 'resume' && arrival.how === 'own'))) return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });
     if (!s.run) return this.result(c, arrival ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown' });
-    const file = this.fileOf(s);
+    const file = this.fileOf(s), ending = this.endings.get(s.id);
+    if (ending && !ending.stuck) return; // it is being stopped
     if (file && file.id !== s.id) return this.result(c, arrival ? { state: 'not-followed', reason: 'cleared' } : { state: 'unknown' });
+    track.over = false;
     if (!file || !atRest(file)) return;
     const rested = this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
     if (!arrival) return rested ? this.result(c, { state: 'unknown' }) : undefined;

@@ -8,7 +8,7 @@ import { readSessionName } from '../../shared/session-names.ts';
 import { titleOf } from '../launcher.ts';
 import { FRESH_MS, WHEN } from '../protocol.ts';
 import type { Message } from '../wire.ts';
-import { at, BRIEF, removeDirs, Rig, SCREENS, START, Stopped, TASK } from './world.ts';
+import { at, BRIEF, type Claude, removeDirs, Rig, SCREENS, START, Stopped, TASK } from './world.ts';
 
 afterEach(removeDirs);
 
@@ -253,9 +253,11 @@ describe('sending', () => {
     r.wait(1);
     claude.set('shell');
     r.wait(60);
-    expect(await r.of(a)).toEqual({ state: 'delivered' });
+    expect(await r.of(a)).toEqual({ state: 'delivered', over: true });
     claude.set('busy');
-    expect((await r.do('advance')).answer).toEqual({ ok: false, code: 'wait', why: 'busy' });
+    r.wait(1);
+    expect(await r.of(a)).toEqual({ state: 'delivered' });
+    expect((await r.do('advance')).answer).toEqual({ ok: false, code: 'wait', why: 'in-hand' });
     claude.finish('做了');
     r.wait(1);
     expect(await r.of(a)).toEqual({ state: 'done' });
@@ -279,6 +281,24 @@ describe('sending', () => {
     r.wait(5);
     expect(await r.of(a)).toEqual({ state: 'done' });
     expect((await r.do('advance')).answer).toMatchObject({ state: 'sending' });
+    // But not one that was not sent yet.
+    const q = new Rig();
+    q.world.boots = () => undefined;
+    const d = await q.do('dispatch');
+    expect((await q.sync([d.digest], {}, undefined, [d.digest])).commands[d.digest]).toEqual({ state: 'received' });
+  });
+
+  it('does not say that nothing was reported while the channel server cannot be asked', async () => {
+    const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
+    r.wait(1);
+    const { state } = claude;
+    claude.finish();
+    claude.state = undefined;
+    r.wait(5);
+    expect(await r.of(a)).toEqual({ state: 'delivered' });
+    claude.state = { ...state!, results: { [a.number]: '停住了' } };
+    r.wait(1);
+    expect(await r.of(a)).toEqual({ state: 'not-followed', reason: 'stuck' });
   });
 
   it('is not mistaken when the clock of the Mac is put forward', async () => {
@@ -612,8 +632,77 @@ describe('stopping and restarting', () => {
     r.world.last.die();
     r.wait(1);
     r.world.boots = x => x.ready();
-    expect(await r.sync()).toMatchObject({ sessions: [], paused: [] });
+    expect(await r.sync()).toMatchObject({ sessions: [], paused: [TASK] });
+    expect((await r.do('resume')).answer).toEqual({ ok: true, state: 'done' });
     expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'received' });
+  });
+
+  it('a second stop tries again to end one that did not', async () => {
+    for (const boots of [(c: Claude) => c.ready(), (c: Claude) => void (c.screens = [SCREENS.resume])]) {
+      const r = new Rig();
+      r.world.boots = c => {
+        c.ignores = 'everything';
+        boots(c);
+      };
+      await r.do('dispatch');
+      const first = await r.stop();
+      r.wait(25);
+      r.world.last.ignores = 'nothing';
+      const again = await r.stop();
+      r.wait(2);
+      expect([await r.of(first), await r.of(again), r.world.running()]).toEqual([{ state: 'not-followed', reason: 'still-running' }, { state: 'done' }, []]);
+    }
+  });
+
+  it('a stop comes before what the session is about to be told, and a restart after it waits until it has ended', async () => {
+    const r = new Rig();
+    r.world.boots = () => undefined;
+    const d = await r.do('dispatch');
+    r.wait(1);
+    r.world.last.ready();
+    await r.stop();
+    r.wait(1);
+    expect([await r.of(d), r.world.last.got]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, []]);
+    for (const stops of [1, 2]) {
+      const q = new Rig(), claude = await q.opened(), all = [];
+      claude.ignores = 'term';
+      for (let i = 0; i < stops; i++) all.push(await q.stop());
+      q.wait(3);
+      all.push(await q.restart());
+      expect((await q.do('advance')).answer).toMatchObject({ code: 'wait' });
+      q.wait(20);
+      for (const c of all) expect(await q.of(c)).toEqual({ state: 'done' });
+      expect([q.world.claudes.length, q.world.running().length, q.world.terminated.length]).toEqual([2, 1, 1]);
+    }
+  });
+
+  it('case 32: a restart that came in time is finished, also when the session takes longer to end than was left', async () => {
+    const r = new Rig(), claude = await r.opened(), signed = (r.world.now - START) / 1000;
+    claude.ignores = 'term';
+    r.world.now += FRESH_MS - 10_000;
+    const c = await r.restart({ signed });
+    r.wait(20);
+    expect([await r.of(c), r.world.running().length]).toEqual([{ state: 'done' }, 1]);
+  });
+
+  it('case 31: a dispatch that a restart sent back is over with the stop that came next, and a stop knows a session that is gone', async () => {
+    const r = new Rig();
+    r.world.boots = c => {
+      c.screens = [SCREENS.resume];
+      c.ignores = 'term';
+    };
+    const d = await r.do('dispatch', { signed: 0 }), e = await r.sign('dispatch', 100);
+    r.wait(5);
+    await r.restart();
+    r.wait(3);
+    expect(await r.of(d)).toEqual({ state: 'not-sent' });
+    const c = await r.stop();
+    r.wait(20);
+    r.world.boots = x => x.ready();
+    expect([await r.of(c), await r.give(d)]).toEqual([{ state: 'done' }, { ok: true, state: 'not-done', reason: 'session-stopped' }]);
+    expect((await r.stop()).answer).toEqual({ ok: true, state: 'done' });
+    expect(r.world.running()).toEqual([]);
+    expect(await r.give(e)).toEqual({ ok: true, state: 'received' });
   });
 
   it('case 32: does nothing that has waited for more than five minutes', async () => {
@@ -705,8 +794,8 @@ describe('先停一下 and 继续', () => {
     expect(await r.give(d)).toMatchObject({ why: 'paused' });
   });
 
-  it('ends with a session that never became ready: the task can be dispatched again', async () => {
-    for (const end of ['time', 'stop', 'launcher'] as const) {
+  it('stands when the session never became ready: what was signed before waits, and 继续 lifts it without a session', async () => {
+    for (const end of ['time', 'stop', 'restart', 'launcher'] as const) {
       const r = new Rig();
       r.world.boots = c => (c.screens = [SCREENS.resume]);
       const d = await r.do('dispatch');
@@ -715,18 +804,23 @@ describe('先停一下 and 继续', () => {
       r.wait(2);
       expect((await r.sync()).paused).toEqual([TASK]);
       if (end === 'stop') await r.stop();
+      const x = end === 'restart' ? await r.restart() : undefined;
       if (end === 'launcher') r.start();
       r.wait(125);
-      expect([await r.of(d), await r.of(p)]).toEqual({
-        time: [{ state: 'not-done', reason: 'not-opened', detail: 'dialog' }, { state: 'not-done', reason: 'not-opened', detail: 'dialog' }],
-        stop: [{ state: 'not-done', reason: 'session-stopped' }, { state: 'not-done', reason: 'session-stopped' }],
-        launcher: [{ state: 'not-sent' }, { state: 'not-done', reason: 'not-opened', detail: 'exited' }],
-      }[end]);
-      expect(await r.sync()).toMatchObject({ sessions: [], paused: [] });
+      const back = end === 'restart' || end === 'launcher';
+      expect(await r.of(d)).toEqual(back ? { state: 'not-sent' } : { state: 'not-done', ...(end === 'time' ? { reason: 'not-opened', detail: 'dialog' } : { reason: 'session-stopped' }) });
+      expect(await r.of(p)).toEqual({ state: 'done' });
+      if (x) expect(await r.of(x)).toEqual({ state: 'not-followed', reason: 'not-resumed' });
+      expect(await r.sync()).toMatchObject({ sessions: [], paused: [TASK] });
       r.world.boots = c => c.ready();
-      const again = await r.do('dispatch');
+      const next = back ? d : await r.sign('dispatch', 200);
+      expect(await r.give(next)).toEqual({ ok: false, code: 'wait', why: 'paused' });
+      r.start();
+      expect((await r.do('resume')).answer).toEqual({ ok: true, state: 'done' });
+      expect((await r.sync()).paused).toEqual([]);
+      await r.give(next);
       r.wait(1);
-      expect(await r.of(again)).toEqual({ state: 'delivered' });
+      expect([await r.of(next), r.world.running().length]).toEqual([{ state: 'delivered' }, 1]);
     }
   });
 
@@ -743,6 +837,35 @@ describe('先停一下 and 继续', () => {
       expect(await r.of(c)).toEqual({ state: 'done' });
       expect(r.world.last.got).toMatchObject([{ number: c.number, text: '刚按签名重启过。这个任务标着“先停一下”：看看自己停在哪里就停住，等负责人签“继续”，不要接着做。' }]);
       expect((await r.sync()).paused).toEqual([TASK]);
+    }
+  });
+
+  it('is not said a second time to a session that is being stopped', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.ignores = 'term';
+    claude.set('busy');
+    const p = await r.do('pause');
+    claude.absorb();
+    r.wait(1);
+    await r.stop();
+    claude.finish();
+    r.wait(20);
+    expect(await r.of(p)).toEqual({ state: 'not-followed', reason: 'session-stopped' });
+    expect(claude.got.filter(m => m.number === p.number)).toHaveLength(1);
+  });
+
+  it('waits where the file of the state cannot be read just then: the conversation may be another', async () => {
+    for (const other of [true, false]) {
+      const r = new Rig(), claude = await r.opened(), file = path.join(claude.account, 'sessions', `${claude.pid}.json`);
+      if (other) claude.set('idle', 'the one after /clear');
+      const text = readFileSync(file, 'utf8');
+      writeFileSync(file, text.slice(0, 40));
+      const p = await r.do('pause');
+      r.wait(1);
+      expect([await r.of(p), claude.got.length]).toEqual([{ state: 'received' }, 1]);
+      writeFileSync(file, text);
+      r.wait(1);
+      expect([await r.of(p), claude.got.length]).toEqual(other ? [{ state: 'not-done', reason: 'cleared' }, 1] : [{ state: 'delivered' }, 2]);
     }
   });
 
@@ -920,6 +1043,35 @@ describe('a launcher that is stopped and starts again', () => {
     r.start();
     r.wait(5);
     expect([await r.of(d), await r.of(c), (await r.sync()).sessions]).toEqual([{ state: 'not-done', reason: 'session-stopped' }, { state: 'done' }, []]);
+  });
+
+  it('of two restarts the later stands, also when the launcher is stopped once it has received that', async () => {
+    const r = new Rig(), claude = await r.opened(), a = await (claude.ignores = 'term', r.restart());
+    r.wait(1);
+    const b = await r.sign('restart', Math.ceil((r.world.now - START) / 1000), { target: { session: claude.name } });
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(b)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    r.start();
+    r.wait(30);
+    expect([await r.of(a), await r.of(b), r.world.running().length]).toEqual([{ state: 'not-done', reason: 'superseded' }, { state: 'done' }, 1]);
+  });
+
+  it('knows not whether 继续 without a session was done when it was stopped just then, and says so', async () => {
+    const r = new Rig();
+    r.world.boots = c => (c.screens = [SCREENS.resume]);
+    await r.do('dispatch');
+    await r.do('pause');
+    await r.stop();
+    r.wait(1);
+    const c = await r.sign('resume', 2);
+    r.world.fuse = { left: 0, when: 'after' };
+    await expect(r.give(c)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    r.start();
+    r.wait(1);
+    expect([await r.of(c), (await r.sync()).paused]).toEqual([{ state: 'unknown' }, [TASK]]);
+    expect((await r.do('resume')).answer).toEqual({ ok: true, state: 'done' });
   });
 
   it('case 20: a launcher that was started after it was last asked takes nothing', async () => {

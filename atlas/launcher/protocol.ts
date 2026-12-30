@@ -13,11 +13,13 @@
 //   ← { "ok": false, "code": "late" }                        the same: `until` was over, or it was for another process
 // A command is known by the digest of its text. One that was written down is never done again: its state is the answer.
 // `not-sent` alone is no end: the launcher was stopped, or a session told to pause, before anything of it was sent. The
-// verifier puts it back into its queue, looks at everything again and may hand it over once more. A stop or a restart of the
-// session has the same come of what still waits there to be sent.
+// verifier puts it back into its queue, looks at everything again and may hand it over once more. A restart of the session has the
+// same come of what still waits there to be sent; a stop ends that for good (`not-done`, `session-stopped`).
+// Of what is in the queue, stops, restarts, 先停一下 and 继续 are to be handed over first: a pause that waits (`other`) has not
+// marked the task yet, and what was signed before it would go ahead of it.
 //
-// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions`, and of which commands it has what they
-// asked for (`done`): those are over, whether the session reports or not.
+// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions` and in `paused`, and of which commands it
+// has what they asked for (`done`): those that were sent are over by that, whether the session reports or not.
 //   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "done": ["<digest>"], "commands": ["<digest>", …], "line": 12 }
 //   ← { "ok": true, "process": "…", "journal": { "id": "…", "lines": 14, "last": "<sha256>", "line": "<sha256>" },
 //       "sessions": […], "paused": ["<task>"], "commands": { "<digest>": { "state": "delivered" }, … } }
@@ -27,6 +29,9 @@
 // - `journal`: its id, how many lines it has and the SHA-256 of the last; `line` is that of the line asked for, null when there
 //   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
 //   end of is `unknown`, and is not handed over again, whatever the journal says of it, `not-sent` too.
+// - `delivered` with `over`: its turn is over without a word, and the session has only a command in the background left. It may still
+//   report. The next command for the session is taken all the same, and when that is sent this one ends as `no-report`: so the
+//   verifier is not to hold the next one back for it.
 // - After the launcher was started again, `delivered` may be `sending` for a moment, until it has read the session's record.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
@@ -47,7 +52,7 @@ export type State =
 
 export type Reason =
   // not-done: it ended before anything of it was sent
-  | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config
+  | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config, or the workspace is not that of the task's session
   | 'elsewhere' // `detail`: the account that has the task's session
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
@@ -73,6 +78,8 @@ export interface Became {
   state: State;
   reason?: Reason;
   detail?: string;
+  /** Of `delivered`, to `sync` alone: only a command in the background is left (see above). */
+  over?: true;
 }
 
 /** Why a command is not taken now, of which nothing is written down. */
