@@ -76,3 +76,11 @@
 22. 碰到 TS-07 的任一停止条件（[`docs/governance/task-scoping.md#开工与执行`](../../../docs/governance/task-scoping.md#开工与执行)）：调用 `koine-record` 写停止记录。
 23. 负责人只是叫暂停一下：怎样处理，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中讲“先停一下”的一条。
 24. 一个工作窗口结束：koine 照 [`plans/koine.md#任务行与执行`](../../../plans/koine.md#任务行与执行) 中“额度”一条报告用量；再改写续作文件的“当前位置”，代理用量一项也写上。任务会话不交接，额度用完就停着等重置（[`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“交接说明”一条）；项目会话要把手上的工作交给别的会话或账号，接着调用 `koine-handoff`，照它的“交出”一节做（[`tools/skills/koine-handoff/SKILL.md#交出`](../koine-handoff/SKILL.md#交出)）。
+
+## Antigravity 的任务会话
+
+任务在 Antigravity 里做时，项目会话照第 25、26 步开与续，任务会话照第 27 步。谁能发给谁、什么算送到、收到的当什么，见 [`docs/governance/tracking.md#一次工作的记录流程`](../../../docs/governance/tracking.md#一次工作的记录流程) 中“Antigravity 的任务会话怎样开、续、互相发消息”一条；命令 `agy-session` 的用法与退出码见 [`atlas/deploy/README.md#sessions-in-antigravity`](../../../atlas/deploy/README.md#sessions-in-antigravity)。
+
+25. 开：先照上面所引一条的“能不能开，开在哪个账号”核对；开场照常写成文件，再运行 `agy-session open --title "<项目> <版本> <任务>" --model <模型> --opening <开场文件>`。模型照“派出代理写明模型与推理等级”一条所引的对照表取。它说 skill 没有跟上的，先照 [`tools/skills/README.md#antigravity-的转发层`](../README.md#antigravity-的转发层) 重写转发文件。
+26. 续（停下、App 重启或额度重置之后）：运行 `agy-session send --to "<标题>" --file <文件>`，正文叫它先读自己的续作文件，再接着做。那个会话已经归档的，照第 25 步开一个新的，开场里写明续作文件在哪里。
+27. 任务会话在 Antigravity 里照上面第 1–24 步做，两处不同：给项目会话发消息运行 `agy-session tell --file <文件>`；派代理用 swarm，见“按手上的事转到别的 skill”一节开头。
