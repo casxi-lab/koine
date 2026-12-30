@@ -72,7 +72,7 @@ export type Reason =
   // than 30 seconds after it has opened the session again, and it is to be signed again
   | 'superseded'
   // not-followed
-  | 'stuck' | 'declined' // what the session said (停住了, 没有做)
+  | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
   | 'not-resumed'; // a restart that was cut short, and is too old to go on with
 
 /** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with. */
@@ -90,8 +90,9 @@ export interface Became {
 export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
 
 /** What the ledger says of a task, and when that was read (UTC, to the second). */
+export const TASK_STATES = ['open', 'complete', 'cancelled'] as const;
 export interface TaskFact {
-  state: 'open' | 'complete' | 'cancelled';
+  state: (typeof TASK_STATES)[number];
   at: string;
 }
 
@@ -175,7 +176,7 @@ export function readRequest(v: unknown): Request | string {
 }
 
 const isFact = (v: unknown): v is TaskFact =>
-  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && ['open', 'complete', 'cancelled'].includes(v.state as string) && typeof v.at === 'string' && validDateTime(v.at);
+  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && TASK_STATES.includes(v.state as TaskFact['state']) && typeof v.at === 'string' && validDateTime(v.at);
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to

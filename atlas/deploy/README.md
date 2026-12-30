@@ -1827,8 +1827,9 @@ agent through the same client, with the same check and the same `--agent-user`
    | 4 | The verifier, with `peercred.node` and the key `launcher` | | take the key `launcher` away and start it again |
 
    In another order nothing is done wrongly either. The verifier before the image: the server refuses its new report, and it sends the old one
-   (`the site does not know the launcher yet` in the log; `the site refuses the part of a report that is about the launcher (400), which it has taken
-   before` is no matter of the order, but a fault of one of the two programs). Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
+   (`the site does not know the launcher yet` in the log). The image is first all the same: with an older one, once more than 100 results wait to be told
+   whole, newer ones may find no place in a report. The log has `the site refuses the part of a report that is about the launcher (400), which it has taken
+   before` when the older image is put back after step 4; at any other time it is a fault of one of the two programs. Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
    `agent-old` as the reason. Before the launcher: they wait for that.
 
    **The way back from step 4 is to take the key away, not to install an older bundle**: `state/nonces.jsonl` has lines by then that an older verifier does not

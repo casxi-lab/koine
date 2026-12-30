@@ -54,7 +54,7 @@ describe('the launcher\'s socket', () => {
 
   it('takes nothing that is no answer, says why once, and never what was signed', async () => {
     const answers: unknown[] = [
-      { ...SYNC, sessions: {} }, { ...SYNC, commands: [] }, { ...SYNC, paused: 'x' }, { ...SYNC, journal: {} }, { ok: false, code: 'bad-request', reason: 'no' }, 5,
+      { ...SYNC, sessions: {} }, { ...SYNC, commands: [] }, { ...SYNC, paused: 'x' }, { ...SYNC, journal: {} }, { ...SYNC, journal: { ...SYNC.journal, lines: 0 } }, { ok: false, code: 'bad-request', reason: 'no' }, 5,
     ];
     let next: unknown;
     const s = await at(() => next), launcher = s.launcher();

@@ -55,7 +55,8 @@ function sessionOf(v: unknown): SessionReport[] {
     asked: tuningOf(v.asked), actual: tuningOf(v.actual), otherVersion: v.otherVersion === true, oldChannel: v.oldChannel === true,
   }];
 }
-const isPlace = (v: unknown): boolean => isObj(v) && typeof v.id === 'string' && Number.isSafeInteger(v.lines) && typeof v.last === 'string' && (v.line === undefined || v.line === null || typeof v.line === 'string');
+/** Its number of lines is asked for again (`line`), and the launcher takes none below 1. */
+const isPlace = (v: unknown): boolean => isObj(v) && typeof v.id === 'string' && Number.isSafeInteger(v.lines) && (v.lines as number) > 0 && typeof v.last === 'string' && (v.line === undefined || v.line === null || typeof v.line === 'string');
 const isSync = (v: SyncAnswer): boolean =>
   v.ok && typeof v.process === 'string' && isPlace(v.journal) && Array.isArray(v.sessions) && Array.isArray(v.paused) && isObj(v.commands);
 /** What says that nothing was done: the two programs do not understand each other, or the launcher answers another user. */

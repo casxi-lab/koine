@@ -13,7 +13,7 @@
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Became, FRESH_MS, type SessionReport, type SyncAnswer, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type Became, FRESH_MS, type SessionReport, type SyncAnswer, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
@@ -289,7 +289,8 @@ export class Carrier {
     if (!(await this.follow(t))) return;
     try {
       const said = await t.tasks(names), at = this.time();
-      if (typeof said !== 'string') this.facts = Object.fromEntries(names.map(n => [n, { state: said[n].state, at }]));
+      // The launcher refuses the whole request for one state that it does not know.
+      if (typeof said !== 'string') this.facts = Object.fromEntries(names.filter(n => TASK_STATES.includes(said[n].state)).map(n => [n, { state: said[n].state, at }]));
     } catch (x) {
       if (!(x instanceof Unavailable)) throw x;
     }

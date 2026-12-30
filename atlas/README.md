@@ -5337,7 +5337,9 @@ Two things to know when reading what is there:
 One gap is left in "at most once", and it takes a person: the answer to a `do` is cut off, and before the verifier asks again, both files of the
 launcher are put back from a copy that has every line but those of that command. A launcher that is started on them says `none`, which counts, as it is another
 process; nothing shows that the command was there, and it is done once more. The verifier asks again some 2 seconds later; when it was stopped as well, only
-once it is up again. When it had heard `received` before that, the command is `unknown` and not done again. So the launcher's files are not put back from a copy.
+once it is up again. When it had heard `received` before that, the command is `unknown` and not done again. But from a copy that has the line
+`received` of the command and not yet the line `sending`, the launcher gives it back as not sent, and it is done once more also when `received` was the last the
+verifier had heard. So the launcher's files are not put back from a copy.
 
 How it is installed, and how it is shown that no other user's program can change its files, is in
 [deploy/README.md](deploy/README.md#the-verifier). `isolation.ts` (`npm run -s verifier:isolation:bundle -- <out.mjs>`) is a

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FRESH_MS, WHEN } from '../../launcher/protocol.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
+import type { TaskNow } from '../../ledger/plan.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { STAGES, type StageName } from '../../shared/command/stages.ts';
 import { readKeys, saveKeys } from '../keys.ts';
@@ -871,6 +872,16 @@ describe('stop, restart, 先停一下 and 继续', () => {
     const q = await c.sign('pause');
     await c.wait(1);
     expect(await c.of(q)).toBe('not-done premise');
+  });
+
+  it('does not tell the launcher of a state of a task that it does not know: a stop still gets there', async () => {
+    const c = await new Chain().opened();
+    c.says({ state: 'parked' as TaskNow['state'] });
+    await c.wait(20);
+    c.mac.world.last.set('busy');
+    const s = await c.sign('stop');
+    await c.wait(3);
+    expect([await c.of(s), c.mac.world.running()]).toEqual(['done', []]);
   });
 
   it('is void here, its passkey revoked before it was handed over, and the ledger is not asked', async () => {
