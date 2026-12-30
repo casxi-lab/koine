@@ -60,6 +60,7 @@ npm run -s command:fixtures [-- --browser]  # rewrite the samples of the owner's
 npm run -s native:build               # build the ledger agent's native peer check (see Ledger)
 npm run -s ledger:agent -- <out.mjs>  # bundle the ledger agent into one file for installing (see Ledger)
 npm run -s verifier:bundle -- <out.mjs>  # bundle the verifier of the owner's commands the same way (see The owner's commands)
+npm run -s launcher:bundle -- <out.mjs>  # bundle the launcher of the owner's sessions the same way (see The launcher)
 npm run -s ledger:cwd-helper:bundle -- <out.mjs>  # bundle the agent's working-directory helper the same way (see Ledger)
 npm run -s ledger:test-service -- --dir <new dir> [--reconcile [--seed <dir>]]  # the server, the agent and the export on this machine; needs a temporary PostgreSQL 17 (see Ledger, Local PostgreSQL)
 npm run -s ledger:shadow -- --out <report.json>  # the shadow comparison of one commit, the daily report (see Shadow comparison)
@@ -2064,7 +2065,8 @@ with its own `timeout-minutes` (set on each job; the workflow's head comment say
   and `deploy` (`atlas/deploy`'s tests), only when the scope is `full`: they have the PostgreSQL 17
   service container and the ledger's driver installed from its lock file (Local PostgreSQL), the
   shards also the native module. Shard 3 also installs `verifier/`'s own dependencies and runs its type
-  check and its tests (The owner's commands), which nothing else needs.
+  check and its tests (The owner's commands), which nothing else needs; shard 4 does so for `launcher/`
+  (The launcher), whose tests also need tmux.
 - `vitest-checkout`, only when the scope is `records`: `npx vitest run` of the files listed in
   `ci/checkout-tests.tsv`, the tests that read the checkout's `progress/` or `plans/`; no Python,
   native module or PostgreSQL. The list has the header `file<TAB>reads`, then one row per test file
@@ -2703,7 +2705,8 @@ are in [deploy/README.md](deploy/README.md#tests).
   (`LOCAL_PEERCRED` and `LOCAL_PEERPID` on macOS; `SO_PEERCRED` on Linux, for CI), and on macOS a
   process's uids, start time and whether it has exited (`procinfo`, sysctl `KERN_PROC_PID`) and its
   working directory (`pidcwd`, `proc_pidinfo` `PROC_PIDVNODEPATHINFO`); Linux reads these from `/proc`
-  in `ledger/agent/proc.ts`.
+  in `ledger/agent/proc.ts`. For the launcher it also reads, on macOS alone, the memory that counts against a
+  process (`footprint`, `proc_pid_rusage`).
   `npm run -s native:build` builds it with the node-gyp npm carries against the running Node's own
   headers (`--nodedir`, nothing downloaded); it needs a C compiler (on macOS the Xcode command line
   tools) and Python 3. Install scripts stay off (`npm ci --ignore-scripts`); the module is not in
@@ -5307,6 +5310,51 @@ signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the
 too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/ledger/owner-socket.test.ts` that agent and
 `tests/ledger/owner-events.test.ts` the guards alone, `deploy/tests/test_commands.py` the server alone. The
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
+
+## The launcher
+
+What the owner has signed is carried out in Claude Code sessions on the Mac, and the launcher opens, stops, resumes and restarts them and
+puts the commands into them (ADR-0072 decisions 4 to 7 and 12; koine/0.4/A02/T01). The verifier judges whether a command is to be done, the
+launcher whether it can be. It runs as the owner's user, holds no secret, and touches the sessions of its own roster and no others.
+**It is not installed, and the verifier does not know it yet**: the second batch of the task joins the two. What it is to do is in
+`progress/data/koine-0.4/a02-t01-design.tsv`, which the comments name by row.
+
+`launcher/` is a program of its own as `verifier/` is, with its own `package.json` and lock file (`@modelcontextprotocol/sdk`, exact), type check and
+tests, and atlas's tools:
+
+```sh
+npm ci && npm run -s native:build && cd launcher && npm ci --ignore-scripts
+npm run typecheck && npm test                     # LAUNCHER_TERMINAL_REQUIRED=1: without tmux or the native module they fail, not skip
+cd .. && npm run -s launcher:bundle -- <out.mjs>  # one file; beside it go peercred.node and the files it writes itself
+node <out.mjs> --config <file> files | start
+```
+
+- `protocol.ts`: what the verifier and the launcher say to each other, `sync` and `do`, with every state and reason. Its head comment is
+  the description of it.
+- `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
+- `journal.ts` and `roster.ts`: its two files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
+- `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
+  command's text is in it, and no shell reads it.
+- `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
+  a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
+  What is not understood is not known: nothing is sent or pressed on it.
+- `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
+  that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the three sentences the launcher says itself.
+- `seats.ts`: where the limits on how many sessions are open will be; for now there is always a seat.
+
+A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at
+rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.
+A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again.
+
+`deploy/launcher/install.sh` installs it, run as root (its head comment has how): the program, the config (`deploy/launcher/config.sample.json` has the form,
+`launcher/config.ts` what each key is) and the fixed files are root's, in `/Library/casxi-launcher`; the roster, the journal
+and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The job is an agent of his login
+(`deploy/launchd/launcher.plist`). The sessions are in tmux and stay when it stops.
+
+The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts` runs the launcher on a Mac
+that is made up (`world.ts`), and stops it at each of its steps; `launcher/tests/terminal.test.ts` runs it with tmux, the
+channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code.
 
 ## Deployment
 

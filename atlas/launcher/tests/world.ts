@@ -1,0 +1,289 @@
+// A Mac for the launcher's tests, with no process and no terminal in it: each Claude Code is an object that writes the files that the
+// real one writes, and the test says what it does next. Everything the launcher does to it is an effect, and it can be made to
+// stop at any of them, before or after. The clock is the test's.
+
+import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { writeWhole } from '../../ledger/agent/store.ts';
+import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
+import { briefDigest, identify } from '../../shared/command/digest.ts';
+import { DIALOGS_OF } from '../claude.ts';
+import type { Config } from '../config.ts';
+import { writeFixed, versionOf } from '../files.ts';
+import type { Host } from '../host.ts';
+import { Launcher } from '../launcher.ts';
+import type { Channel } from '../link.ts';
+import type { Became, DoAnswer, SyncAnswer, TaskFact } from '../protocol.ts';
+import type { ChannelState, Message, Result } from '../wire.ts';
+
+export const TASK = 'koine/0.4/A02/T01', BRIEF = '所签的任务：开工\n第二行\n';
+export const START = Date.parse('2027-01-15T08:30:00Z');
+/** `2027-01-15T08:30:12Z`, so many seconds after the start. */
+export const at = (seconds: number): string => new Date(START + seconds * 1000).toISOString().replace('.000', '');
+
+const dirs: string[] = [];
+export function tempDir(): string {
+  const d = realpathSync(mkdtempSync(path.join(tmpdir(), 'l')));
+  dirs.push(d);
+  return d;
+}
+export const removeDirs = () => dirs.splice(0).forEach(d => rmSync(d, { recursive: true, force: true }));
+
+const RULE = '─'.repeat(200);
+/** The screens of 2.1.358, but for the names in them. */
+export const SCREENS = {
+  channels: `${RULE}\n  WARNING: Loading development channels\n  --dangerously-load-development-channels is for local channel development only. Do not use this option to run channels you have downloaded off the internet.\n  Please use --channels to run a list of approved channels.\n  Channels: server:atlas\n  ❯ 1. I am using this for local development\n    2. Exit\n  enter to confirm · esc to cancel\n\n\n`,
+  autocompact: `▎ server:atlas · no MCP server configured with that name\n${RULE}\n  Autocompact now defaults to 400k tokens\n  Auto will now compact near 400k tokens instead of 1M.\n  ❯ Apply (all models)\n    Apply (Sample 5.5 only)\n    Keep 1M\n  enter to confirm · esc to close\n`,
+  imports: `${RULE}\n  Allow external CLAUDE.md file imports?\n  External imports:\n    /sample/AGENTS.md\n  ❯ No, disable external imports\n    Yes, allow external imports\n  enter to confirm · esc to disable\n`,
+  chrome: `${RULE}\n  Claude in Chrome extension detected\n  ❯ No, keep browser tools off\n    Yes, use my browser\n  enter to confirm · esc to keep browser tools off\n`,
+  resume: `${RULE}\n  This session is long and has not been used for a while\n  ❯ 1. Resume from summary\n    2. Resume full session as-is\n  enter to confirm · esc to cancel\n`,
+  prompt: (footer = '○ medium · /effort') => `▎ server:atlas · no MCP server configured with that name\n${' '.repeat(150)}${footer}\n${RULE.slice(20)} Koine 0.4 A02/T01 ─\n❯ \n${RULE}\n  ⏵⏵ auto mode on (shift+tab to cycle)\n`,
+};
+
+/** The launcher was stopped here. */
+export class Stopped extends Error {}
+
+/** One Claude Code. */
+export class Claude {
+  alive = true;
+  status: 'idle' | 'shell' | 'busy' | 'waiting' | undefined;
+  since = 0;
+  screens: string[] = [];
+  state?: ChannelState;
+  readonly queue: Message[] = [];
+  readonly got: Message[] = [];
+  readonly keys: string[] = [];
+  ignores: 'nothing' | 'term' | 'everything' = 'nothing';
+  readonly id: string;
+  constructor(readonly world: World, readonly pid: number, readonly start: string, readonly name: string, readonly argv: string[], readonly resumed: boolean) {
+    this.id = argv[argv.indexOf(resumed ? '--resume' : '--session-id') + 1];
+  }
+
+  env = (name: string): string | undefined => this.argv.find(a => a.startsWith(`${name}=`))?.slice(name.length + 1);
+  get account(): string {
+    return this.env('CLAUDE_CONFIG_DIR')!;
+  }
+  after = (flag: string): string => this.argv[this.argv.indexOf(flag) + 1];
+
+  /** Its file, as it changes its status. */
+  set(status: Claude['status'], id = this.id): void {
+    this.status = status;
+    this.since = this.world.now;
+    writeFileSync(path.join(this.account, 'sessions', `${this.pid}.json`), JSON.stringify({ pid: this.pid, sessionId: id, status, statusUpdatedAt: this.since, version: this.world.version }));
+  }
+  /** It has come up: the prompt is there, its channel server too, and it has read the tools. */
+  ready(): void {
+    this.screens = [SCREENS.prompt()];
+    this.state = { version: versionOf(this.world.channel), listed: true, results: {} };
+    writeFileSync(this.env('ATLAS_CHANNEL')!, '');
+    writeFileSync(this.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: this.after('--model') }, effort: { level: this.after('--effort') }, version: this.world.version }));
+    this.set('idle');
+  }
+  record(line: object): void {
+    appendFileSync(path.join(this.account, 'projects', '-sample', `${this.id}.jsonl`), `${JSON.stringify(line)}\n`);
+  }
+  private tag = (m: Message) => `<channel source="atlas" kind="${m.kind}" number="${m.number}" seq="${m.seq}">\n${m.text}\n</channel>`;
+
+  take(m: Message): void {
+    this.got.push(m);
+    if (this.status === 'idle' || this.status === 'shell') this.turn(m);
+    else this.queue.push(m);
+  }
+  private turn(m: Message): void {
+    this.world.now += 5;
+    this.record({ type: 'user', message: { role: 'user', content: this.tag(m) }, origin: { kind: 'channel', server: 'atlas' }, timestamp: new Date(this.world.now).toISOString() });
+    this.world.now += 5;
+    this.set('busy');
+  }
+  /** While it is at work, what waits comes into its turn. */
+  absorb(): void {
+    for (const m of this.queue.splice(0)) {
+      this.record({ type: 'attachment', attachment: { type: 'queued_command', prompt: this.tag(m), origin: { kind: 'channel', server: 'atlas' } }, timestamp: new Date(this.world.now).toISOString() });
+    }
+  }
+  /** Its turn is over, and it has reported before, or not; what waits is its next turn. */
+  finish(result?: Result, number = this.got.at(-1)?.number): void {
+    if (result) this.state = { ...this.state!, results: { ...this.state!.results, [number!]: result } };
+    this.world.now += 5;
+    this.set('idle');
+    const next = this.queue.shift();
+    if (next) this.turn(next);
+  }
+  die(): void {
+    this.alive = false;
+  }
+}
+
+export class World implements Host {
+  now = START;
+  version = DIALOGS_OF;
+  channel = 'the channel server\n';
+  readonly claudes: Claude[] = [];
+  readonly terminated: number[] = [];
+  /** Processes that are not the launcher's: their start by their pid. */
+  readonly others = new Map<number, string>();
+  /** What a new Claude Code does first. */
+  boots: (c: Claude) => void = c => c.ready();
+  tmux = true;
+  /** Stop the launcher at this effect: `before` it, or `after`. */
+  fuse?: { left: number; when: 'before' | 'after' };
+
+  effect<T>(what: () => T): T {
+    const left = this.fuse ? this.fuse.left-- : 1;
+    if (left < 0 || (left === 0 && this.fuse!.when === 'before')) throw new Stopped();
+    const r = what();
+    if (left === 0) throw new Stopped();
+    return r;
+  }
+
+  private at = (name: string) => this.claudes.find(c => c.name === name && c.alive);
+  running = (): Claude[] => this.claudes.filter(c => c.alive);
+  get last(): Claude {
+    return this.claudes.at(-1)!;
+  }
+
+  open(name: string, _cwd: string, argv: string[]): number {
+    return this.effect(() => {
+      if (!this.tmux || this.at(name)) throw new Error('duplicate session');
+      const c = new Claude(this, 4000 + this.claudes.length, `${this.now}.${this.claudes.length}`, name, argv, argv.includes('--resume'));
+      this.claudes.push(c);
+      this.boots(c);
+      return c.pid;
+    });
+  }
+  pane = (name: string) => this.at(name)?.pid;
+  screen = (name: string) => this.at(name)?.screens[0] ?? '';
+  press(name: string, key: 'Enter' | 'Escape'): void {
+    this.effect(() => {
+      const c = this.at(name)!;
+      c.keys.push(key);
+      if (c.screens.length > 1) c.screens.shift();
+      if (c.screens.length === 1 && !c.state) c.ready();
+    });
+  }
+  close(name: string): void {
+    this.effect(() => {
+      const c = this.at(name);
+      if (c && c.ignores !== 'everything') c.die();
+    });
+  }
+  start = (pid: number) => this.claudes.find(c => c.pid === pid && c.alive)?.start ?? this.others.get(pid);
+  parent = () => undefined;
+  terminate(pid: number): void {
+    this.effect(() => {
+      this.terminated.push(pid);
+      const c = this.claudes.find(x => x.pid === pid)!;
+      if (c.ignores === 'nothing') c.die();
+    });
+  }
+  connect(pid: number): Channel {
+    const c = this.claudes.find(x => x.pid === pid)!, world = this;
+    return {
+      get state() {
+        return c.alive ? c.state : undefined;
+      },
+      get closed() {
+        return !c.alive;
+      },
+      send: m => world.effect(() => c.take(m)),
+      close: () => undefined,
+    };
+  }
+}
+
+/** Of all commands, so that no two are the same. */
+let nonces = 0;
+
+export class Rig {
+  readonly world = new World();
+  readonly config: Config;
+  readonly lib = tempDir();
+  readonly log: string[] = [];
+  launcher!: Launcher;
+
+  constructor(over: Partial<Config> = {}) {
+    const home = tempDir(), accounts: Record<string, string> = {};
+    for (const n of ['1', '2']) {
+      accounts[n] = path.join(home, n);
+      for (const d of ['sessions', 'projects/-sample']) mkdirSync(path.join(accounts[n], d), { recursive: true });
+    }
+    this.config = {
+      label: 'sample.launcher', state: tempDir(), socket: '/sample/launcher.sock', verifier: 499, claude: '/sample/claude', tmux: '/sample/tmux', accounts, workspaces: { shared: home },
+      models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, ...over,
+    };
+    writeFixed(this.installed);
+    this.start();
+  }
+
+  get installed() {
+    return { lib: this.lib, node: '/sample/node', label: this.config.label, channel: this.world.channel };
+  }
+
+  /** Start the launcher (again, as a new process would: from its files alone). */
+  start(): Launcher {
+    const { world } = this;
+    this.launcher?.close();
+    this.launcher = new Launcher({
+      config: this.config, installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now, clock: () => world.now,
+      append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => writeWhole(file, text)),
+    });
+    return this.launcher;
+  }
+
+  /** Let this many seconds go by, half a second at a time. */
+  wait(seconds: number): void {
+    for (let i = 0; i < seconds * 2; i++) {
+      this.world.now += 500;
+      this.launcher.tick();
+    }
+  }
+
+  /** A command signed at this many seconds after the start. */
+  async sign(kind: string, seconds: number, over: Partial<Command> & { brief?: string } = {}): Promise<{ text: string; brief?: string; digest: string; number: string }> {
+    const nonce = Buffer.alloc(16);
+    nonce.writeUInt32BE(++nonces);
+    const { brief = BRIEF, ...more } = over, spoken = kind === 'advance' || kind === 'dispatch';
+    const command: Command = {
+      format: COMMAND_FORMAT, kind, at: at(seconds), nonce: nonce.toString('base64url'), target: { task: TASK },
+      body: kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: { seq: 7, commit: 'a'.repeat(40) } } : {},
+      ...(spoken ? { object: await briefDigest(brief) } : {}), ...(kind === 'dispatch' ? { account: 1 } : {}), ...more,
+    };
+    const { digest, number } = await identify(command);
+    return { text: commandText(command), digest, number, ...(spoken ? { brief } : {}) };
+  }
+  /** Hand a signed command over. */
+  give = (c: Awaited<ReturnType<Rig['sign']>>, until = this.world.now + 5000) =>
+    this.launcher.handle({ op: 'do', command: c.text, ...(c.brief === undefined ? {} : { brief: c.brief }), until }) as Promise<DoAnswer>;
+  /** Sign it now, or then, and hand it over. */
+  async do(kind: string, over: Parameters<Rig['sign']>[2] & { signed?: number } = {}) {
+    const { signed = Math.floor((this.world.now - START) / 1000), ...more } = over;
+    const c = await this.sign(kind, signed, more);
+    return { ...c, answer: await this.give(c) };
+  }
+  stop = (over: Parameters<Rig['do']>[1] = {}) => this.do('stop', { target: { session: this.world.last.name }, ...over });
+  restart = (over: Parameters<Rig['do']>[1] = {}) => this.do('restart', { target: { session: this.world.last.name }, ...over });
+
+  sync = async (commands: string[] = [], tasks: Record<string, TaskFact> = {}, line?: number) =>
+    (await this.launcher.handle({ op: 'sync', tasks, commands, ...(line === undefined ? {} : { line }) })) as SyncAnswer;
+  /** What the launcher says of a command. */
+  async of({ digest }: { digest: string }): Promise<Became | { state: 'none' }> {
+    return (await this.sync([digest])).commands[digest];
+  }
+  /** The one session, as it is reported. */
+  async session() {
+    const { sessions } = await this.sync();
+    if (sessions.length !== 1) throw new Error(`${sessions.length} sessions`);
+    return sessions[0];
+  }
+
+  /** A session of the task that has done what it was opened for, and is at rest. */
+  async opened(): Promise<Claude> {
+    await this.do('dispatch');
+    this.wait(1);
+    this.world.last.finish('做了');
+    this.wait(1);
+    this.world.now = Math.ceil(this.world.now / 1000) * 1000 + 1000;
+    return this.world.last;
+  }
+}

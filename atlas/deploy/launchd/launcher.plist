@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE, not installed: deploy/launcher/install.sh fills it in and loads it. The launcher of the sessions of the owner's
+     commands (koine/0.4/A02/T01), an agent of the owner's login. @LABEL@ is the job's name, the `label` of its config,
+     @NODE@ a Node runtime root owns, @BASE@ the directory of the launcher, @STATE@ the `state` of its config. The sessions run
+     in tmux and stay when this job is stopped or started again (AbandonProcessGroup). The umask is 077, in decimal. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL@</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@NODE@</string>
+    <string>@BASE@/lib/launcher.mjs</string>
+    <string>--config</string><string>@BASE@/etc/config.json</string>
+    <string>start</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>KeepAlive</key><true/>
+  <key>RunAtLoad</key><true/>
+  <key>AbandonProcessGroup</key><true/>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardOutPath</key><string>@STATE@/launcher.log</string>
+  <key>StandardErrorPath</key><string>@STATE@/launcher.log</string>
+</dict>
+</plist>

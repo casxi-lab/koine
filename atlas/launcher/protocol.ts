@@ -1,0 +1,160 @@
+// What the verifier and the launcher say to each other (koine/0.4/A02/T01, design rows 8 to 14), on the launcher's socket:
+// one request a connection, one JSON line each way (ledger/agent/socket.ts), from the verifier's user alone. The verifier
+// judges whether a command is to be done, the launcher whether it can be; nothing is done without both.
+//
+// `do` hands over one command, whole, as it was signed, with its brief. `until` is a moment of the machine's clock
+// (ledger/agent/clock.ts): the launcher looks at it when it writes down that it has received the command, and later does not.
+// The answer comes at once and says how far the command is; what becomes of it is asked with `sync`.
+//   → { "op": "do", "command": "<the command's text>", "brief": "<说明全文>", "until": 123456 }
+//   ← { "ok": true, "state": "received" }                    it is written down, and is the launcher's now
+//   ← { "ok": true, "state": "not-done", "reason": "…" }     written down too: it is over
+//   ← { "ok": false, "code": "wait", "why": "busy" }         nothing is written down: it stays in the verifier's queue
+//   ← { "ok": false, "code": "late" }                        the same: `until` was over
+// A command is known by the digest of its text. One that was written down is never done again: its state is the answer.
+// `not-sent` alone is no end: the launcher was stopped, or a session told to pause, before anything of it was sent. The
+// verifier puts it back into its queue, looks at everything again and may hand it over once more.
+//
+// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions`:
+//   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "commands": ["<digest>", …], "line": 12 }
+//   ← { "ok": true, "process": "…", "journal": { "id": "…", "lines": 14, "last": "<sha256>", "line": "<sha256>" },
+//       "sessions": […], "paused": ["<task>"], "commands": { "<digest>": { "state": "delivered" }, … } }
+// - `none` of a command says that it was not received, and is to be believed only when its `until` is over or `process` is
+//   another one than when it was handed over: before that it may still arrive.
+// - `journal`: its id, how many lines it has and the SHA-256 of the last; `line` is that of the line asked for, null when there
+//   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
+//   end of is `unknown`, and is not handed over again.
+//
+// The states are those of progress/data/koine-0.4/a02-t01-states.tsv that the launcher can tell. It does not know the
+// ledger: `no-report` may still be "done" when the ledger has the event.
+
+import { utf8Length } from '../shared/ledger/jcs.ts';
+import { isObj, validDateTime } from '../shared/ledger/validate.ts';
+import { LIMITS } from '../shared/command/command.ts';
+
+/** How far a command is: under way, back to the verifier's queue, or over. */
+export type State =
+  | 'received' | 'sending' | 'delivered'
+  | 'not-sent'
+  | 'done' | 'not-followed' | 'no-report' | 'merged' | 'not-done' | 'unknown';
+
+export type Reason =
+  // not-done: it ended before anything of it was sent
+  | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config
+  | 'elsewhere' // `detail`: the account that has the task's session
+  | 'full' // `detail`: total or account
+  | 'not-opened' // `detail`: where it stood (Step)
+  | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters
+  | 'no-account' // an advance that starts a task: a dispatch does, and names the account
+  | 'too-late' // more than five minutes old when it came
+  | 'premise' // 继续 of a task that is not paused
+  // not-done or not-followed
+  | 'session-stopped'
+  // not-done or no-report: a later 先停一下 or 继续 took its place
+  | 'superseded'
+  // not-followed
+  | 'stuck' | 'declined' // what the session said (停住了, 没有做)
+  | 'still-running' // a process that neither SIGTERM nor the end of its terminal stops
+  | 'not-resumed'; // a restart that was cut short, and is too old to go on with
+
+/** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. */
+export type Step = 'volume' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
+
+export interface Became {
+  state: State;
+  reason?: Reason;
+  detail?: string;
+}
+
+/** Why a command is not taken now, of which nothing is written down. */
+export type Why = 'busy' | 'waiting' | 'unread' | 'opening' | 'in-hand' | 'paused';
+
+/** What the ledger says of a task, and when that was read (UTC, to the second). */
+export interface TaskFact {
+  state: 'open' | 'complete' | 'cancelled';
+  at: string;
+}
+
+export interface Tuning {
+  model: string | null;
+  effort: string | null;
+  ultracode: boolean | null;
+}
+
+/** A session of the launcher's, as the site may have it: no title, no link, no path, no name of an account. */
+export interface SessionReport {
+  /** The first eight characters of its id. */
+  session: string;
+  task: string;
+  account: number;
+  /** `unread`: its process is there, and its state cannot be read or is of another session. */
+  status: 'stopped' | 'opening' | 'idle' | 'shell' | 'busy' | 'waiting' | 'unread';
+  /** It stands at a dialog that is not on the list; somebody has to look at it on the Mac. */
+  dialog: boolean;
+  /** What it was opened with, and what is read back; null is not read yet. */
+  asked: Tuning;
+  actual: Tuning;
+  /** Its Claude Code is another version than the list of dialogs is of. */
+  otherVersion: boolean;
+  /** Its channel server is another than the launcher's: a restart brings the new one. */
+  oldChannel: boolean;
+}
+
+export type Request =
+  | { op: 'sync'; tasks: Record<string, TaskFact>; commands: string[]; line?: number }
+  | { op: 'do'; command: string; brief?: string; until: number };
+
+export type SyncAnswer = {
+  ok: true;
+  /** Of this process of the launcher's alone. */
+  process: string;
+  journal: { id: string; lines: number; last: string; line?: string | null };
+  sessions: SessionReport[];
+  /** The tasks that are told to pause. */
+  paused: string[];
+  commands: Record<string, Became | { state: 'none' }>;
+};
+export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
+export type Refusal = { ok: false; code: 'bad-request'; reason: string };
+
+/** Commands asked about at once. */
+const LISTED = 200;
+const DIGEST = /^[0-9a-f]{64}$/;
+
+/** `v` as a request, or why it is none. */
+export function readRequest(v: unknown): Request | string {
+  if (!isObj(v)) return 'a request is a JSON object';
+  const only = (...keys: string[]) => Object.keys(v).find(k => !['op', ...keys].includes(k));
+  if (v.op === 'do') {
+    const other = only('command', 'brief', 'until');
+    if (other !== undefined) return `do has no ${other}`;
+    if (typeof v.command !== 'string') return 'do names no command';
+    if (v.brief !== undefined && (typeof v.brief !== 'string' || utf8Length(v.brief) > LIMITS.brief)) return 'the brief is no text of the length it may have';
+    if (!Number.isSafeInteger(v.until)) return 'until is no moment of the machine\'s clock';
+    return v as Request;
+  }
+  if (v.op === 'sync') {
+    const other = only('tasks', 'commands', 'line');
+    if (other !== undefined) return `sync has no ${other}`;
+    if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
+    if (!Array.isArray(v.commands) || v.commands.length > LISTED || !v.commands.every(d => typeof d === 'string' && DIGEST.test(d))) return `commands is not a list of at most ${LISTED} digests`;
+    if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
+    return v as Request;
+  }
+  return 'not a request of the launcher\'s';
+}
+
+const isFact = (v: unknown): v is TaskFact =>
+  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && ['open', 'complete', 'cancelled'].includes(v.state as string) && typeof v.at === 'string' && validDateTime(v.at);
+
+/**
+ * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to
+ * the session; `now`, at once, to the session whatever it does. The kinds that nobody carries out yet are here for the task that does.
+ */
+export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now'>> = {
+  advance: 'idle', dispatch: 'idle', message: 'idle',
+  stop: 'process', restart: 'process',
+  pause: 'now', resume: 'now', answer: 'now', permission: 'now',
+};
+
+/** How old one of `process` and `now` may be when it first comes (design row 51). */
+export const FRESH_MS = 5 * 60_000;

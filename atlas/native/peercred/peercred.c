@@ -12,6 +12,9 @@
 //   is another process) and whether it has exited unreaped. No such process throws ESRCH.
 // - macOS only, pidcwd(pid) -> string: proc_pidinfo PROC_PIDVNODEPATHINFO, the path of the process's
 //   current directory; only the process's own user (or root) may read it (EPERM otherwise).
+// - macOS only, footprint(pid) -> number: proc_pid_rusage, the bytes that count against the process
+//   (ri_phys_footprint, what Activity Monitor calls its memory; not its resident size); only the
+//   process's own user (or root) may read it. For the launcher (koine/0.4/A02/T01).
 // Linux reads the same from /proc in JS (ledger/agent/proc.ts), so the Linux branch here stays as it
 // was. Any failure throws; the caller refuses.
 #define _GNU_SOURCE
@@ -135,6 +138,20 @@ static napi_value pidcwd(napi_env env, napi_callback_info info) {
   if (napi_create_string_utf8(env, vpi.pvi_cdir.vip_path, NAPI_AUTO_LENGTH, &out) != napi_ok) return fail(env, "ENOMEM", "pidcwd: cannot build the result", 0);
   return out;
 }
+
+static napi_value footprint(napi_env env, napi_callback_info info) {
+  pid_t pid;
+  if (!pid_arg(env, info, &pid)) return NULL;
+  struct rusage_info_v0 ri;
+  memset(&ri, 0, sizeof ri);
+  if (proc_pid_rusage(pid, RUSAGE_INFO_V0, (rusage_info_t *)&ri) != 0) {
+    int err = errno;
+    return fail(env, err == ESRCH ? "ESRCH" : err == EPERM ? "EPERM" : "EFOOTPRINT", "footprint: proc_pid_rusage", err);
+  }
+  napi_value out;
+  if (napi_create_double(env, (double)ri.ri_phys_footprint, &out) != napi_ok) return fail(env, "ENOMEM", "footprint: cannot build the result", 0);
+  return out;
+}
 #endif
 
 static int export_fn(napi_env env, napi_value exports, const char *name, napi_callback cb) {
@@ -145,7 +162,8 @@ static int export_fn(napi_env env, napi_value exports, const char *name, napi_ca
 NAPI_MODULE_INIT() {
   if (!export_fn(env, exports, "peercred", peercred)) return NULL;
 #if defined(__APPLE__)
-  if (!export_fn(env, exports, "procinfo", procinfo) || !export_fn(env, exports, "pidcwd", pidcwd)) return NULL;
+  if (!export_fn(env, exports, "procinfo", procinfo) || !export_fn(env, exports, "pidcwd", pidcwd) ||
+      !export_fn(env, exports, "footprint", footprint)) return NULL;
 #endif
   return exports;
 }
