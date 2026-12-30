@@ -2192,6 +2192,31 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   each start record was written, in `main`. It first fetches `origin/ledger`, that one branch, 20 seconds at most; when that fails, as while
   another git has its lock, what is there has to do, and `ledgerAt` says how old it is. It fetches no other branch and removes no lock. With
   `--until` it fetches nothing and reads the first export after that time.
+- **What it keeps** is a copy of these requests, `tally.db` in the collector's `state` directory (`kept.py`, koine/0.4/A05/T00), so that each
+  tally reads in claude-usage's database only the hours in which something has changed. They are kept as they are, by the hour, without a sum:
+  titles, the table of the config, prices, the ledger and the version of the report are read and worked out anew each time, so none of them
+  can be out of date. Of the hours more than two days before `from` only is kept when each session began.
+  - *How a change is found.* The index of the times has the time, the account and the id of each request: what it says of an hour is compared
+    with what it said when the hour was read. So a request that comes late, goes or is given to another account is found, and so is one that
+    is marked as a copy of another account's: only one with the same id as another in its hour can be that, and those are looked up. The
+    tokens of a request that is there are never changed by claude-usage; should it begin to, an hour is read anew after 14 days if there is
+    time.
+  - *How late it can be found.* One since `from` at once, as long as the disk is not slow: all these hours are compared each time, in a few
+    seconds. One before `from`, which can only be about when a session began, within 12 hours. The last 24 hours are compared in any case; for
+    the others the collector's tally has 20 seconds (`LOOK`), and what it does not get to waits for the next one, which begins with the hours
+    that were not compared for the longest time. None is used that was not for a day. So on a slow disk the report can be without a request
+    that came late, of an hour more than a day ago, for a day at most, and is then right by itself. This is on purpose: the table has nothing
+    else that says cheaply what is new. With `--print` all hours are compared, however long it takes.
+  - *The first time*, and whenever the copy is of no use, all since `from` is read as it was without one, and the 20 seconds go to the hours
+    before. As long as those are not all in the copy, or were not compared for a day, as after the Mac has slept that long, the database is
+    asked for each session when it began. So nothing of them keeps a report back, and where no copy can be written, a tally reads as much as
+    without one. What was read is written down every 2 seconds: one that is stopped after 2 minutes loses nothing, and the next, 5 minutes
+    later, goes on from there. Until all since `from` has been read no report is sent, and the page shows the last one.
+  - *When it is damaged*, of another form, of another database than the one there is, locked, or the disk is full, the tally does without it, and
+    begins a new one if it can. The log does not say so. It can be deleted at any time.
+  - *What stands in it*: sessions' ids, names of models, times and numbers, and the accounts as digests. No title is in it, no directory and
+    no address, and what `mask.py` would hide in the name of a model is not kept. Only its owner can read it, or the journal beside it; in a
+    directory that others may use none is made.
 - **What it sends** are the 69 fields: numbers, times, the names of models, the keys of projects and tasks, the phases, and the accounts as
   `账号 1` or `Antigravity 1`. No title, id, directory or address: a title is looked at to see whose the session is, and forgotten. A model
   whose name has another form than `claude-opus-5-6`, or in Antigravity `gemini-4-neon-high`, or says the directory or the address of an
@@ -2224,14 +2249,26 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   tenths all the time. So of those each climb is taken from its lowest reading to its highest (`Climb` in `tally.py`). A fall of 2 points, 90
   minutes without a reading and the end of the week each end one; what was read from 99.5 on is left out, and so is a climb in which a model
   without a price was used.
-- **What it costs.** Of six days with 184,000 requests, on the owner's Mac: 3 to 6 seconds, 2 to 3 of them of the processor, 55 MiB, and a
-  report of 168 KB, 58 KB on the way (all without Antigravity). Of 61 days, the most it reads, of a made-up database with 2,086,000 requests
-  of 1,400 sessions of Claude Code and 2,100 of Antigravity (2026-12-29, on the same Mac): 22 seconds, 11 of them of the processor, 95 MiB,
-  and a report of 3.5 MB, 1.1 MB on the way; so an eightieth of a core, and three times that while it fails and is tried again every 5
-  minutes. Where the server refuses version 2 it works out and sends version 1 as well, which takes as long again (21 seconds, 1.9 MB, 0.7
-  MB on the way). It runs at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is
-  stopped with every git it began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others
-  use too, and killed when it has not 5 seconds after that. One is left out while the memory pressure is 4.
+- **What it costs.** Measured on 2026-12-29 on the owner's Mac, while nothing of the database was in the memory yet: with seven days since
+  `from`, and with 61, the most there is, in a made-up database of 4.2 million requests, 2.2 million of them in these days. In brackets is
+  what has to be read in any case. That is what counts on a slow disk; before there was a copy it was as without one, and with seven days it
+  took more than 2 minutes now and then. It is as low as in the lines `then` as long as every hour before `from` has its turn once a day, for
+  which a disk is fast enough that reads 1 MiB in a second.
+
+  | | seconds | of the processor | read from the disk | memory | the copy |
+  | --- | --- | --- | --- | --- | --- |
+  | 7 days, without a copy | 2.9 | 1.4 | 149 MiB (149) | 58 MiB | |
+  | the first time | 15 | 10 | 836 MiB (149) | 67 MiB | 7 MiB |
+  | then | 2.3 | 1.2 | 68 MiB (21) | 65 MiB | |
+  | after two days without a tally | 7.2 | 3.9 | 520 MiB (120) | 65 MiB | |
+  | 61 days, without a copy | 19 | 12 | 1,706 MiB (1,706) | 94 MiB | |
+  | the first time | 30 | 21 | 2,375 MiB (1,793) | 99 MiB | 48 MiB |
+  | then | 12 | 9 | 600 MiB (34) | 107 MiB | |
+
+  The report has up to 3.1 MB. Where the server refuses version 2 it works out and sends version 1 as well, which takes as long again. It runs
+  at `Nice` 10 above the collector's, so it gives way to the sessions. One that has not ended after 2 minutes is stopped with every git it
+  began, as when the collector stops: it is asked to end, so that git takes back its lock in the clone that others use too, and killed when it
+  has not 5 seconds after that. One is left out while the memory pressure is 4.
 - **In the log** is one line when it begins to fail, fails for another reason or works again, as `the tally: the server answers 404`; the
   next one then comes 5 minutes later. It says so by its exit: what it prints goes nowhere, for an error's own words may have a title in
   them. Sessions, quotas and slots are reported meanwhile as ever. Run by hand it says what is wrong on standard error.
@@ -2423,9 +2460,11 @@ The sessions have five files: `test_sessions_server.py` (the 73 fields, the 61 o
 files to `/api/live`), `test_ask_hook.py` (the whole command of the settings, when anything about it fails),
 `test_sessions_questions.py` (from the hook's file to the report) and `test_sessions_tasks.py` (the sessions of Antigravity: what each does, why
 they are not read, how often the App is asked, what must not leave the Mac, an older server). A field added on one side only fails at least one
-of the first two. What each task has used has two: `test_usage_server.py` (the 43 fields of `v` 1 and the 69 of `v` 2, every refusal, the restart, what is unpacked) and
+of the first two. What each task has used has three: `test_usage_server.py` (the 43 fields of `v` 1 and the 69 of `v` 2, every refusal, the restart, what is unpacked),
 `test_usage_tally.py` (each field by numbers worked out by hand, over a database and a clone of koine that the case makes; what must not
-leave the Mac; when the collector begins one, one that hangs, and the whole way from launchd's command to `/api/usage`).
+leave the Mac; when the collector begins one, one that hangs, and the whole way from launchd's command to `/api/usage`) and
+`test_usage_kept.py` (that a report with the copy is the one without it after each kind of change, how late one is found, a copy that is
+damaged, locked or cannot be written, and what stands in it).
 
 **Three measurements** of the uploads run by hand, and on a pull request that changes the format, the store, the run table, the image, how the
 pusher uploads or one of them, in `.github/workflows/upload.yml`; none is a required check, and what each does is in the head of its file:

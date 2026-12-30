@@ -89,6 +89,7 @@ class Mac:
             (GOOGLE, MARKS["address"], None, None, "antigravity")])
         db.commit()
         self.db = db
+        (self.home / "state").mkdir(0o700, parents=True)  # as the collector has made it
         self.config = self.base / "config.json"
         self.given = {
             "server": "http://127.0.0.1:9", "state": str(self.home / "state"), "claude": str(self.home / "claude"),
