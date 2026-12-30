@@ -375,7 +375,9 @@ class Damaged(KeptCase):
             "the half": lambda file: os.truncate(file, file.stat().st_size // 2), "the beginning": lambda file: os.truncate(file, 100),
             "another form": other("PRAGMA user_version = 99"), "another base": other("UPDATE about SET base = 'x'"),
             "no base": other("DELETE FROM about"), "no table of the hours": other("DROP TABLE hours"),
-            "no table of the pieces": other("DROP TABLE pieces"), "other columns": other("ALTER TABLE hours DROP COLUMN loose"),
+            "no table of the pieces": other("DROP TABLE pieces"), "other columns": other("ALTER TABLE hours DROP COLUMN whole"),
+            "no table of the copies": other("DROP TABLE loose"), "no copies": other("DELETE FROM loose"),
+            "other copies": other("UPDATE loose SET piece = x'00'"),
             "none of its rows": other("DELETE FROM pieces"), "empty ones": other("UPDATE pieces SET piece = x''"),
             "texts for numbers": other("UPDATE hours SET looked = 'x', read = 'y'"),
             "from the time to come": other("UPDATE hours SET looked = 9e15"),
@@ -390,6 +392,10 @@ class Damaged(KeptCase):
                 *piece[-1][1][:-1], piece[-1][1][-1][1:]]]] if piece[1] else piece),
             "a journal that is none": lambda file: Path(f"{file}-journal").write_bytes(b"\xd9\xd5\x05\xf9 \xa1c\xd7" + b"x" * 4096)}
         mac = self.filled(days=2)
+        self.change(mac, f"INSERT INTO messages SELECT '{OTHER}', msg_id, session, cwd, model, speed, sidechain, ts, 1, 1, 1, 1, 1, dup "
+                         f"FROM messages WHERE account = '{HOME}'")
+        self.change(mac, f"UPDATE messages SET dup = 1 WHERE account = '{OTHER}' AND msg_id IN (SELECT msg_id FROM messages "
+                         f"WHERE account = '{HOME}')")
         good = mac.report()
         for name, damage in cases.items():
             with self.subTest(name):
@@ -525,6 +531,7 @@ class WhatItSays(KeptCase):
     def said(self, mac):
         """All that is in the file, as it is, with what was taken out; and unpacked."""
         texts = [zlib.decompress(piece).decode() for piece, in self.looked(mac, "SELECT piece FROM pieces")]
+        texts += [zlib.decompress(piece).decode() for piece, in self.looked(mac, "SELECT piece FROM loose")]
         texts += [str(row) for table in ("hours", "about", "sqlite_master") for row in self.looked(mac, f"SELECT * FROM {table}")]
         return self.file(mac).read_bytes().decode("latin-1"), "\n".join(texts)
 
