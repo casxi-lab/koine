@@ -93,3 +93,5 @@
 | [f06-t02-cases.tsv](f06-t02-cases.tsv) | 同一记录的附表：D1–D5 的用例放在哪里、核对什么 | `case_id`、`criterion`、`where`、`content` | 随该记录冻结，不再改，共 76 行；`where` 相对 kosmo 的仓库根 |
 | [f06-t02-files.tsv](f06-t02-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 56 行；列的写法同 `f02-t01-files.tsv` |
 | [f06-t02-old-tests.tsv](f06-t02-old-tests.tsv) | `kosmo/0.3/F06/T02` [关闭记录](../../history/kosmo/2026-12-27-f06-t02-close.md) 的附表：批 3 动过的旧测试与期望记录，改前改后各怎样 | `file`、`test`、`before`、`after`、`reason` | 共 19 行，不再改；`file` 相对 kosmo 的仓库根；`before` 为 `-` 的只是加了内容，原有断言没有动 |
+| [p00-t00-readings.tsv](p00-t00-readings.tsv) | `kosmo/0.3/P00/T00` [开工记录](../../history/kosmo/2026-12-31-p00-t00-start.md) 的附表：D1–D6 各条怎样读、17 个计数的取处与最小接线、8 个场景与测量前公式、D4 反例与计时程序落点 | `reading_id`、`criterion`、`item`、`reading` | 随该记录冻结，不再改，共 30 行；`reading_id` 只在本表内有效；`criterion` 为 `全部` 的 4 行不属某一条判据 |
+| [p00-t00-files.tsv](p00-t00-files.tsv) | 同一记录的附表：三个 PR 各要改哪些文件 | `path`、`prs`（列表）、`change` | 随该记录冻结，不再改，共 35 行；列的写法同 `f02-t01-files.tsv` |

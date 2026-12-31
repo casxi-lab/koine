@@ -1,0 +1,36 @@
+path	prs	change
+xtask/src/golden.rs	1;2	PR 1 按套支持 test/features/extensions/reference 与 crate 级 cfg 白名单及注释；PR 2 在 SETS 登记 desktop/calc 计数套
+xtask/src/golden/tests.rs	1;2	PR 1 适配 Goldens 字段，新增计数套正例、四处改动对应的 4 个合成负例与 .gitattributes 对 *.count 校验；PR 2 更新 8 套写死断言为 9 套（含 kosmo-calc）
+.gitattributes	1	新增 **/tests/golden/*.count -text -merge
+CONTRIBUTING.md	1;2	PR 1 更新 goldens 节的 .count/特性/引用函数/cfg 规则与步骤摘要；PR 2 更新 goldens 节 crate 名单（补 kosmo-calc）与 call-probes 节的转发、新增读数口及 discard_caches 说明
+xtask/src/main.rs	1	golden 命令简短说明涵盖计数金样
+framework/ui/Cargo.toml	2	call-probes 注释补充渲染工作量、字形计数与叶子部件数
+framework/ui/src/shell.rs	2	call-probes 下新增 RenderWork 与 GlyphCounts，在 present_frame 累计并提供 render_work/surface_render_work/glyph_counts，注释写明 discard_caches 不计 evicted
+framework/ui/src/measure.rs	2	call-probes 下新增不含数学字样的 MeasureContext::count_parts 与 skip_leaf_reuse
+framework/ui/src/layout.rs	2	call-probes 下 Pass/Kept 传递并汇总叶子部件数 leaf_parts
+framework/ui/src/round.rs	2	call-probes 下 Runtime 累计 leaf_parts（排版失败不计）及 set_skip_leaf_reuse（缺省关）
+framework/ui/src/lib.rs	2	call-probes 下导出 RenderWork、GlyphCounts 并更新 crate 说明（含 discard_caches 不计 evicted）
+framework/ui/tests/layout_visits.rs	2	在既有 PROBE_TEST_TARGETS 集成测试中新增 RenderWork（与 WorkCount::of 相等、首帧整面、多窗口单调）、GlyphCounts 与 Runtime::leaf_parts（成功累加、失败丢弃）测试（0 新二进制）
+framework/math-layout/Cargo.toml	2	call-probes 注释补充 Fitted::laid_out
+framework/math-layout/src/break_lines.rs	2	call-probes 下 Fitted 累计 fit() 内各遍 set() 的 laid_out 总和并手写 PartialEq/Eq 忽略 laid_out
+framework/math-layout/src/lib.rs	2	更新 call-probes 说明
+framework/math-layout/tests/math_relayout.rs	2	在既有 PROBE_TEST_TARGETS 集成测试中新增 fit() 降号重排时 Fitted::laid_out 计入丢弃首遍的测试（0 新二进制）
+framework/math-controls/Cargo.toml	2	call-probes 转发 kosmo-ui/call-probes 与 kosmo-math-layout/call-probes 并更新注释
+framework/math-controls/src/math_view.rs	2	typeset_line 与 typeset（含 overhang 二次 fit）在 call-probes 下上报 count_parts
+framework/math-controls/src/lib.rs	2	更新 call-probes 说明
+desktop/Cargo.toml	2	[workspace.dependencies] 增加 sha2 = { version = "=0.11.1", default-features = false }（已在锁文件，不新增外部包）
+desktop/calc/Cargo.toml	2	新增 [dev-dependencies] sha2.workspace = true，供无特性测试与 work_scripts 计算 SHA-256（不手写）
+desktop/Cargo.lock	2	更新 kosmo-calc 的 sha2 dev-dependency 边（0 新增外部包）
+desktop/allowlist.toml	2	头注释补充 kosmo-calc dev-dependency，并在 sha2 及其传递依赖的 crates 列表补充 kosmo-calc
+layout.toml	2	为 crates.kosmo-calc 新增 [[crates.kosmo-calc.external]]（sha2 =0.11.1，kind = "dev"，default-features = false）
+desktop/calc/tests/work_scripts/mod.rs	2	新文件（辅助模块，非测试二进制，含 dead_code 声明，以 dev-dependency sha2 计算布局与像素摘要）：8 场景脚本解析与无 test-hooks 驱动，供 work_counts、palette 与 frame_times 复用
+desktop/calc/tests/scripts/work-counts/	2	新目录：8 个场景的明文事件脚本（01 至 08）
+desktop/calc/tests/work_counts.rs	2	新测试二进制（desktop +1，仅 #![cfg(feature = "call-probes")]）：17 计数采集、D2 金样门与 write/redraw_goldens、D3 8 条公式、D4 两个反例（含反例 (2) 仅差 math_laid_out 断言）及 typeset 多遍上报与 kosmo-testkit 摘要编码互核测试
+desktop/calc/tests/golden/	2	新目录：MANIFEST 与 16 份 .count 金样（8 场景 x 2 尺寸，说明 Layouts 字节数仅对 call-probes 构建成立）
+desktop/calc/tests/palette.rs	2	更新文件头说明，新增无条件测试校验 14 组场景开与不开 call-probes 时布局与像素 SHA-256 逐字节相同（以 sha2 计算摘要，失败印实测表，0 新二进制）
+docs/features/framework/controls.md	2	全仓金样总数 212 -> 228
+docs/features/display/server.md	2	全仓金样总数 212 -> 228
+xtask/src/trusted_assets/tests.rs	2	全仓金样总数断言 212 -> 228
+desktop/calc/examples/frame_times.rs	3	新文件（靠 Cargo 自动发现，PR 3 不改 desktop/calc/Cargo.toml，0 新测试二进制，不进公开 API）：复用 8 份脚本量冷帧、整帧、cut-out 局部重画（UD-87）与端到端帧时间
+docs/features/framework/performance.md	3	新文件：工作量计数门与固定主机（及可选 Pi 5）帧时间记录，只写数与命令
+docs/architecture.md	2;3	PR 2 在外部依赖表（:4033）补 sha2 / kosmo-calc（dev）一行；PR 3 在 Components 表新增性能计数与工作量计数门一行（A0）
