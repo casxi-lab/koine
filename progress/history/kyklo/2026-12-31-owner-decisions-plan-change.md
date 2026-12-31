@@ -4,7 +4,7 @@ date: 2026-12-31
 baseline: [koine@b5a43820e]
 answers: [kyklo-20261225T1057Z, kyklo-20261226T2330Z, koine-20261227T0152Z, kyklo-20261227T0756Z]
 resolves: [OD-Y06, OD-Y07, OD-Y08, YD-02, YD-03]
-reviews: [{round: 1, role: review, commit: koine@dc72d4695, verdict: changes, sha256: 8f2bed1c614c78b266844889356fbeba319bf66fedcf80ea04d8af19a5670d4e}]
+reviews: [{round: 1, role: review, commit: koine@dc72d4695, verdict: changes, sha256: 8f2bed1c614c78b266844889356fbeba319bf66fedcf80ea04d8af19a5670d4e}, {round: 1, role: verify, commit: koine@d3c6d31b5, verdict: pass, sha256: ea6e3f4591045aa2bc83afc737d6338e00656cdf238f53466cae28da6fca51f2}]
 ---
 
 # 计划变更记录：把负责人已定的四件写进计划，关闭两条发现
@@ -48,5 +48,5 @@ YD-01（krepi 的计划文字）、YD-04 与 YD-05（都等 0.2 实例化）仍�
 
 - 没有新增、改写或取消任务行，依赖图、活动位、预算与止损线不受影响。
 - 改动由脚本写，每处原文先核对恰好出现一次；四个 SHA-256 与文件核对相符。
-- 审查：级 0，1 轮 1 个视角，对准 koine@dc72d4695，结论是要改，没有高级，中 3、低 5、nit 2，逐条核实后都已采纳。最要紧的三条：漏列 OD-D698 的回答；“合并”一条没有写明改判据与分母仍要他批准；YD-03 漏写触摸的复核还没有做。
+- 审查：级 0，1 轮 1 个视角，对准 koine@dc72d4695，结论是要改，没有高级，中 3、低 5、nit 2，逐条核实后都已采纳。最要紧的三条：漏列 OD-D698 的回答；“合并”一条没有写明改判据与分母仍要他批准；YD-03 漏写触摸的复核还没有做。改正另由 1 人核对（koine@d3c6d31b5），通过。
 - 抽取器与其余检查以本 PR 的 CI 为准。
