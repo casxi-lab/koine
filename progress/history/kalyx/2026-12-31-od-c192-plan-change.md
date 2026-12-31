@@ -4,7 +4,7 @@ date: 2026-12-31
 task: kalyx/0.3/F08/T04
 tasks: [kalyx/0.3/F08/T04]
 baseline: [koine@5aa27fb79, kalyx@390c05e20]
-reviews: [{round: 1, role: review, commit: koine@ba51a0d20, verdict: changes, sha256: "4cdcc1606f72da0bdc8d4a036c9cf562d8a598e4bea22146596184dd11af1376"}]
+reviews: [{round: 1, role: review, commit: koine@ba51a0d20, verdict: changes, sha256: "4cdcc1606f72da0bdc8d4a036c9cf562d8a598e4bea22146596184dd11af1376"}, {round: 1, role: verify, commit: koine@5d5794ac6, verdict: changes, sha256: "7a0d41585ffb36c7cf8e69ff03719768d9c92b6a409701af24e8a0eb53a26262"}]
 answers: [kalyx-20261231T1423Z, kalyx-20261231T1551Z]
 resolves: [OD-C190, OD-C192]
 ---
@@ -35,8 +35,8 @@ resolves: [OD-C190, OD-C192]
 
 - [形状表](../../data/kalyx-0.3/f08-t04-shapes.tsv)中“8 层 ≤8 倍”的 8 行读作“≤10 倍”，改前的数不变。
 - [读法表](../../data/kalyx-0.3/f08-t04-readings.tsv) R13 的“原型”指选定的试做版；R14 数行数的办法不变，上限为 800；代码又改了，D2、D3 照 R07 换没有用过的种子重跑。
-- 读法表 R12 的四种与层数、形状表带 `prototype` 的两列，是 OD-C188 的旧原型的数，只供参考：形状表 52 行里试做版有 32 行的层数不同，有的更早。哪几种早用完、各在几层，照定稿重量；送签前写在最前的是重量的数。
-- 别的读法不变，R03（由对变成报错或判不了的必须为 0）没有放宽。试做版现在过不了它：有 12 点判不了（现稿 0），正式对照之前要让求值器判得了，判不了就照 R03 算不过。
+- 读法表 R12 的四种与层数、形状表带 `prototype` 的两列，是 OD-C188 的旧原型的数，只供参考：形状表 52 行里试做版有 31 行的层数不同：18 行更早，12 行更晚，1 行一早一晚。哪几种早用完、各在几层，照定稿重量；送签前写在最前的是重量的数。
+- 别的读法不变，R03（由对变成报错或判不了的必须为 0）没有放宽。试做版现在过不了它：由对变成判不了的有 12 点（现稿 0），正式对照之前要让求值器判得了，判不了就照 R03 算不过。
 
 ## 为什么
 
@@ -66,5 +66,5 @@ resolves: [OD-C190, OD-C192]
 
 - 脚本 `artifacts/kalyx/0.3-line/od-c192-plan/apply.py`（不入库）：每处原文在那一行里恰好出现一次；任务数、预算、依赖与推进队列都没有动。
 - 试做的结果 `artifacts/kalyx/0.3-f08-t04/record/try-result.md`（不入库），SHA-256 `7e926d6a4fd921f17fdc3707a3c89ab3a3f015012d73f6dcd5d12f4cf04e207f`。平常写法 576 条的数（含工作量不到 0.9 倍的）由项目会话的 `artifacts/kalyx/0.3-line/f08t04-cosign/own/plain/plain2.py` 整批重跑，审查者再跑一遍，都相同。随机请求由审查者另换种子跑 9,000 条，方向相同。
-- 审查：级 0，1 名没有参与编写的审查者，第 1 轮 changes（minor 2、note 1）：没有写试做版还过不了 R03 的 12 点；R12 与形状表里旧原型的层数会被当成现在的；两个数没有写出处。计划页的四处没有意见。三条都照改。报告在 `artifacts/kalyx/0.3-line/od-c192-plan/reviews/`（不入库），SHA-256 见 YAML 头。
+- 审查：级 0，1 名没有参与编写的审查者，第 1 轮 changes（minor 2、note 1）：没有写试做版还过不了 R03 的 12 点；R12 与形状表里旧原型的层数会被当成现在的；两个数没有写出处。计划页的四处没有意见。三条都照改。核对 changes（minor 1、note 1）：形状表里层数不同的是 31 行，不是 32 行；12 点补了限定。都照改，31 行由项目会话重数过，之后没有再核。报告在 `artifacts/kalyx/0.3-line/od-c192-plan/reviews/`（不入库），SHA-256 见 YAML 头。
 - 没有编译 koine 以外的代码，没有跑门。
