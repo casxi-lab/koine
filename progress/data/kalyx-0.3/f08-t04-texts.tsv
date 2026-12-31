@@ -1,0 +1,19 @@
+text	criterion	lines	now	change
+docs/components/functions/contract.md	D6	689–703	FEX-R11 讲两种守卫的一条	改写：守卫在式子有值的点上只有真假两种值；and、or 里可能没有真假值的比较与谓词怎样并上它有真假值的条件；一边写着 piecewise、substitute、derivative 时写 defined(…)；两边都是整个式子的形式导数时不写守卫；条件里套条件时工作量怎样增长
+docs/components/functions/contract.md	D6	682–688	条件只管这一点	仍然对；添一个由对变错的例子
+docs/components/functions/contract.md	D6	675–681	每一部分都要有导数（CD-257）	不改
+docs/components/functions/contract.md	D6	1625	测试对照表的 FEX-R11 一行	添新测试的名字
+docs/components/command/contract.md	D5	146 之前（列表末尾）	会签的条目，到 2026-12-31 为止	加一条带日期的条目；已有的条目不改（第 64 行的“a rule whose condition is too strong there”讲 CD-257，仍然对）
+docs/components/command/contract.md	D5	1298–1312	两处改动，什么都不相消时也变的只有四个操作	添第三处改动：f-diff 写进条件的守卫，什么都不相消时也变；给出能认出改过没有的一个请求
+docs/components/command/contract.md	D5	1323–1328	f-diff 自己写出留住的调用的例子，工作量 1,672	数用改后的代码重跑（原型 1,673）
+docs/components/command/contract.md	D5	1356–1376	分类表 C1 至 C11	写明 f-diff 在哪几类里不相消也有：预计 C5、C6、C9、C10、C11；以 D2、D3 对 v0.2.0 的结果为准
+docs/components/command/contract.md	D5	1378–1408	调用方要查什么	条件按文字比较的一条加 f-diff；默认限额一条加不相消的 f-diff
+docs/components/command/contract.md	D5	1431	C5 的例子（3 阶）	仍然失败；先用完的由 max_nodes 变成 max_work（原型），重跑后写
+docs/components/command/contract.md	D5	1446–1475	由对变错的五种来由	第四种（点的旁边）现在不相消也有；原因写明：旧的条件在那里碰巧没有真假值
+docs/components/command/contract.md	D5	1477–1484	由对变错的例子表	两条 f-diff 的例子重跑；第四种添一条不相消的
+docs/components/command/contract.md	D5	1498–1505	f-diff 的条件可以没有真假值，例子在 t = -1、x = 0、y = 3	改后是假的：删去或改写，那个例子重跑
+docs/components/command/contract.md	D5	1507–1530	早用完限额的层数表与 C5 例子的说明	f-diff 一行与 1528–1531 行的说明重跑；加上不相消时条件里套条件、与 and、or 项数多时早用完默认限额的数
+release-notes.md	D6	（整份）	0.3.0 发布说明的草稿，在工件目录，不在仓库	加一条讲 f-diff 的条件；已有的 f-diff 例子重跑，第 84 行一句的 max_nodes 照重跑的结果改
+PORTING.md	D6	（讲 f-diff 的一行，如有）	写代码时核	有写到守卫的才改
+docs/components/terms/contract.md	D6	1214–1238	f-diff 早用完限额的层数	重跑，数不变就不改；要改时先告诉项目会话
+docs/semantics.md、docs/architecture.md	D6	740、798–804、907	讲 f-diff 与假设、条件	读过，仍然对，不改

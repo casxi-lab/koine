@@ -1,0 +1,34 @@
+case	criterion	kind	note	request	expected	before	before_line
+D1-01	D1	登记	CD-276 正文的例子	f-diff|y|piecewise(or(y < 1, 1/x != 1), y, 5)|order=1	[x=0 y=-1] 1	[x=0 y=-1] 说没有	-
+D1-02	D1	登记	种子 991310712 的 2 点	f-diff|x|piecewise(and(y <= 1, derivative(1*y + (0*(-1 + x)^(-1) + 1/2*((-1)/2 + x - 1/2*x^2)^(-1)), y, 0) != 0), 1, x)*y|order=1	[x=1 y=3] 3; [x=1 y=2] 2	[x=1 y=3] 说没有; [x=1 y=2] 说没有	-
+D1-03	D1	登记	种子 991310716 的 2 点	f-diff|x|piecewise(and(substitute(y^2*i, y = y + 1) > 0, x > 1), 1, 2)*1|order=1	[x=-1 y=3] 0; [x=-1 y=2] 0	[x=-1 y=3] 说没有; [x=-1 y=2] 说没有	-
+D1-04	D1	登记	种子 991310725 的 2 点	f-diff|t|piecewise(or(derivative(x - t^(-1), x, 0) != 0, x < 1), 1, 0)|order=1	[t=0 x=-1] 0; [t=0 x=0] 0	[t=0 x=-1] 说没有; [t=0 x=0] 说没有	-
+D1-05	D1	登记	种子 991310733 的 1 点；守卫的负次幂化简时消掉	f-diff|y|piecewise(or(y < 1, derivative(x^2*x^(-1), x, 0) != 1), 1, 1)|order=1	[x=0 y=-1] 0	[x=0 y=-1] 说没有	-
+D1-06	D1	短写法	991310712	f-diff|x|piecewise(and(y <= 1, y + 1/(x - 1) != 0), 1, x)*y|order=1	[x=1 y=3] 3; [x=1 y=2] 2	[x=1 y=3] 说没有; [x=1 y=2] 说没有	-
+D1-07	D1	短写法	991310716	f-diff|x|piecewise(and(i*y > 0, x > 1), 1, 2)|order=1	[x=-1 y=3] 0	[x=-1 y=3] 说没有	-
+D1-08	D1	短写法	991310725	f-diff|t|piecewise(or(x - 1/t != 0, x < 1), 1, 0)|order=1	[t=0 x=-1] 0	[t=0 x=-1] 说没有	-
+D1-09	D1	短写法	991310733；守卫的负次幂化简时消掉	f-diff|y|piecewise(or(y < 1, x^2/x != 1), 1, 1)|order=1	[x=0 y=-1] 0	[x=0 y=-1] 说没有	-
+D1-10	D1	and 一项为假	没有值的一项不含求导变量	f-diff|y|piecewise(and(y > 1, 1/x != 1), y, 5)|order=1	[x=0 y=-1] 0	[x=0 y=-1] 说没有	-
+D1-11	D1	and 一项为假	没有值的一项含求导变量	f-diff|y|piecewise(and(y > 1, 1/y != 1), y, 5)|order=1|scope=y: real	[y=0] 0	[y=0] 说没有	-
+D1-12	D1	not(or(…))	-	f-diff|y|piecewise(not(or(y < 1, 1/x != 1)), y, 5)|order=1	[x=0 y=-1] 0	[x=0 y=-1] 说没有	-
+D1-13	D1	not(or(…))	没有值的一项含求导变量	f-diff|y|piecewise(not(or(y < 1, 1/y != 1)), y, 5)|order=1|scope=y: real	[y=0] 0	[y=0] 说没有	-
+D1-14	D1	两个闭区间拼成全体	-	f-diff|y|piecewise(or(1/x != 1, y <= 1, y >= 1), y, 5)|order=1|scope=y: real	[x=0 y=1] 1	[x=0 y=1] 说没有	-
+D1-15	D1	两个闭区间拼成全体	-	f-diff|y|piecewise(or(1/x != 1, y <= 1, y >= 1), y^2, 5)|order=2|scope=y: real	[x=0 y=1] 2	[x=0 y=1] 说没有	-
+D1-16	D1	求导变量 real	991310712	f-diff|x|piecewise(and(y <= 1, derivative(1*y + (0*(-1 + x)^(-1) + 1/2*((-1)/2 + x - 1/2*x^2)^(-1)), y, 0) != 0), 1, x)*y|order=1|scope=x: real	[x=1 y=3] 3; [x=1 y=2] 2	[x=1 y=3] 说没有; [x=1 y=2] 说没有	-
+D1-17	D1	求导变量 real	991310725	f-diff|t|piecewise(or(derivative(x - t^(-1), x, 0) != 0, x < 1), 1, 0)|order=1|scope=t: real	[t=0 x=-1] 0; [t=0 x=0] 0	[t=0 x=-1] 说没有; [t=0 x=0] 说没有	-
+D1-18	D1	求导变量 real	or，极点在求导变量	f-diff|y|piecewise(or(y < 1, 1/y != 1), y, 5)|order=1|scope=y: real	[y=0] 1	[y=0] 说没有	-
+D1-19	D1	参数取 i	or；导数另由手推核过，第二个求值器不判参数取 i 的点	f-diff|y|piecewise(or(y < 1, z < 1), y, 5)|order=1	[z=i y=-1] 1	[z=i y=-1] 说没有	-
+D1-20	D1	参数取 i	and 一项为假；导数另由手推核过，第二个求值器不判参数取 i 的点	f-diff|y|piecewise(and(y > 1, z < 1), y, 5)|order=1	[z=i y=-1] 0	[z=i y=-1] 说没有	-
+D1-21	D1	参数取 i	or，order=2；导数另由手推核过，第二个求值器不判参数取 i 的点	f-diff|y|piecewise(or(y < 1, z < 1), y^2, 5)|order=2	[z=i y=-1] 2	[z=i y=-1] 说没有	-
+D1-22	D1	order=2	CD-276 正文的例子	f-diff|y|piecewise(or(y < 1, 1/x != 1), y^2, 5)|order=2	[x=0 y=-1] 2	[x=0 y=-1] 说没有	-
+D1-23	D1	order=2	991310712	f-diff|x|piecewise(and(y <= 1, derivative(1*y + (0*(-1 + x)^(-1) + 1/2*((-1)/2 + x - 1/2*x^2)^(-1)), y, 0) != 0), 1, x)*y|order=2	[x=1 y=3] 0; [x=1 y=2] 0	[x=1 y=3] 说没有; [x=1 y=2] 说没有	-
+D1-24	D1	order=2	and，极点在求导变量	f-diff|y|piecewise(and(y > 1, 1/y != 1), y, y^3 + y^2)|order=2|scope=y: real	[y=0] 2	[y=0] 说没有	-
+D1-25	D1	order=3	-	f-diff|y|piecewise(or(y < 1, 1/x != 1), y^3, 5)|order=3	[x=0 y=-1] 6	[x=0 y=-1] 说没有	-
+D1-26	D1	谓词	没有值的是谓词	f-diff|y|piecewise(or(y < 1, is_positive(1/x)), y, 5)|order=1	[x=0 y=-1] 1	[x=0 y=-1] 说没有	-
+D1-27	D1	谓词	含求导变量	f-diff|y|piecewise(or(y < 1, is_zero(1/y - 1)), y^2 + y, 5)|order=1|scope=y: real	[y=0] 1	[y=0] 说没有	-
+D1-28	D1	比较的一边有 piecewise	写成 defined(…)	f-diff|y|piecewise(or(y < 1, piecewise(t > 0, 1/x, 1) != 1), y, 5)|order=1	[t=1 x=0 y=-1] 1	[t=1 x=0 y=-1] 说没有	-
+D1-29	D1	套在一支里	两层	f-diff|y|piecewise(or(y < 2, 1/(x - 2) != 1), piecewise(or(y < 1, 1/(x - 1) != 1), y, 1), 2)|order=1	[x=1 y=-1] 1; [x=2 y=-1] 1	[x=1 y=-1] 说没有; [x=2 y=-1] 对	-
+D1-30	D1	套在条件里	两层	f-diff|y|piecewise(or(piecewise(or(y < 1, 1/(x - 1) != 1), y, 1) < 2, 1/(x - 2) != 1), y, 2)|order=1	[x=1 y=-1] 1; [x=2 y=-1] 1	[x=1 y=-1] 对; [x=2 y=-1] 说没有	-
+D1-31	D1	乘积的一个因子	-	f-diff|y|y*piecewise(or(y < 1, 1/x != 1), y, 5)|order=1	[x=0 y=-1] -2	[x=0 y=-1] 说没有	-
+D1-32	D1	不该变	条件只有一个比较；结果行逐字节不变	f-diff|y|piecewise(1/x != 1, y, 5)|order=1	[x=0 y=-1] 没有; [x=2 y=-1] 1; [x=1 y=-1] 0	[x=0 y=-1] 对; [x=2 y=-1] 对; [x=1 y=-1] 对	piecewise(x^(-1) != 1, 1, 0) ¦ or(x^(-1) != 1, not(x^(-1) != 1))
+D1-33	D1	不该变	条件不含求导变量；结果行逐字节不变	f-diff|x|piecewise(or(y < 1, 1/t != 1), x^2, 5)|order=1	[t=0 y=-1 x=2] 4; [t=1 y=2 x=2] 0	[t=0 y=-1 x=2] 对; [t=1 y=2 x=2] 对	piecewise(or(t^(-1) != 1, y < 1), 2*x, 0) ¦ or(t^(-1) != 1, y < 1, not(or(t^(-1) != 1, y < 1)))
