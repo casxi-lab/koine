@@ -795,7 +795,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
      no longer sends, and refuses every request with `cwd-not-absolute`; the older `peercred.node` has
      no `procinfo` or `pidcwd`, and neither the helper nor the new agent starts with it.
    - Its socket's directory, made by root: owned by the owner's user, its group the one of step 1,
-     mode 0750 (`sudo install -d -o <owner> -g <group> -m 0750 <dir>`, in a directory root owns, the
+     mode 0750 (`sudo -k install -d -o <owner> -g <group> -m 0750 <dir>`, in a directory root owns, the
      socket's path under 104 bytes). The helper refuses to start as root, or when the directory is not
      the owner's, its group is not the agent's primary group (`/usr/bin/id -g <agent's uid>`), group or
      others may write it, or others have any right on it; it makes its socket 0660 in it: the agent's
@@ -804,7 +804,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
      Node of step 2 with `--socket <dir>/s`, `--agent-uid` the agent's uid and `--peercred` the
      installed module; its log a file of the owner's): replace its placeholders, copy it as root to
      `/Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` (root:wheel, 0644), then
-     `sudo launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist`. The
+     `sudo -k launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist`. The
      agent's `cwdHelper` (step 4) is `<dir>/s`; the agent asks the helper per request, so either may
      start first.
    - Check it: `stat -f '%Su:%Sg %Lp' <dir> <dir>/s` reads `<owner>:<group> 750` and `… 660`; its log
@@ -813,9 +813,9 @@ and its working-directory helper item 11) and takes the owner's approval. The te
      `npm run -s ledger:write -- notice.send kalyx --to koine --about x --kind consult` names
      `kalyx`, and from another koine worktree it names `koine` and refuses kalyx's subject
      (koine/0.3/A05/T03 D3 (ii) records this, as the agent's user and the owner's are deployed); then
-     `sudo launchctl bootout system/casxi.ledger-cwd-helper`, and the same preview is refused with
+     `sudo -k launchctl bootout system/casxi.ledger-cwd-helper`, and the same preview is refused with
      `peer-cwd` ("the working-directory helper … does not answer"), and
-     `sudo launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` again.
+     `sudo -k launchctl bootstrap system /Library/LaunchDaemons/casxi.ledger-cwd-helper.plist` again.
      The owner's own processes can stop the helper or put another on its socket, as they can `cd`
      elsewhere (OD-D388): stopped, the agent refuses with the reason.
 11. GitHub's events (koine/0.4/A00/T00; what the agent does with them:
@@ -841,7 +841,7 @@ and its working-directory helper item 11) and takes the owner's approval. The te
    agent refuses to start otherwise, and `install.sh` refuses the socket. The agent makes the socket in it, 0600.
 
    ```sh
-   sudo install -d -o <agent user> -g <agent group> -m 0700 /Library/casxi-ledger/verifier
+   sudo -k install -d -o <agent user> -g <agent group> -m 0700 /Library/casxi-ledger/verifier
    ```
 
    The log then says `listening on … and, for the verifier, on /Library/casxi-ledger/verifier/s`. Without the key nothing of the
@@ -864,13 +864,17 @@ and what it is worth rests on one thing: that no program of another user, the ow
 scripts in `verifier/`, both for a Mac and both run by root, see to it:
 
 ```sh
-npm ci --ignore-scripts && (cd verifier && npm ci --ignore-scripts)      # in atlas/ of a checkout that root owns
-npm run -s verifier:bundle -- <verifier.mjs>                             # prints the SHA-256
-npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>                 # <node>, below: root's as well
-sudo /bin/bash deploy/verifier/isolation.sh --probe                      # does macOS let a user be deleted? while somebody is there
-sudo /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
-sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
+npm ci --ignore-scripts && (cd verifier && npm ci --ignore-scripts)
+npm run -s verifier:bundle -- <verifier.mjs>
+npm run -s verifier:isolation:bundle -- <verifier-isolation.mjs>
+sudo -k /bin/bash deploy/verifier/isolation.sh --probe
+sudo -k /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundle <verifier.mjs> --site <verifier-isolation.mjs>
+sudo -k /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
 ```
+
+All in `atlas/` of a checkout that root owns; `<node>` is root's as well. Both bundlers print a SHA-256. The probe is run while somebody is there: it is to show
+whether macOS lets a user be deleted. Every `sudo` on this page that a person types has `-k`: it asks for the password, and leaves none that something else in
+that terminal could use; where one has to go without, a `sudo -k` ends it.
 
 A third, `launcher/install.sh`, installs the launcher (item 32) and keeps the same rules.
 
@@ -912,7 +916,7 @@ probe; whatever macOS leaves unanswered then, it gives up after 60 seconds.
 **What is where.** `/Library/casxi-verifier`, root's, 0755, on the system's disk, holds `lib/verifier.mjs` and `etc/config.json`,
 which are root's, and `state/`, `secrets/` (the commands' token) and `log/`, which are the verifier's user's, 0700. The job is
 `casxi.verifier`, from `launchd/verifier.plist`. Every directory above is root's and nobody else's to write, else the installer
-stops. It also refuses a Node or a bundle that another than root could change, and a Node that loads libraries from elsewhere than
+stops. It also refuses a Node, a bundle or a token's file that another than root could change, and a Node that loads libraries from elsewhere than
 the system; what it runs and copies is the file it looked at, by its real path. Run again, it replaces the program, the config
 and the job, and keeps `state/`; without `--token-file` the token
 stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
@@ -929,19 +933,24 @@ of the directory: it stays with it when it is moved, and with what `--remove` le
 other program that copies the disk has to be told by hand. To look at it:
 
 ```sh
-sudo tmutil isexcluded /Library/casxi-verifier/state <the launcher's state>        # [Excluded], twice; without sudo the first is [UNKNOWN]
+sudo -k tmutil isexcluded /Library/casxi-verifier/state <the launcher's state>
 ```
+
+It has to say `[Excluded]` twice. Without `sudo` it says `[UNKNOWN]` of the first.
 
 **On the disk.** What either program must not forget it writes and then calls `fsync`, before it goes on. macOS's own `fsync` leaves it to the disk when to write;
 `F_FULLFSYNC` does not, and Node asks for that, and for less where a disk does not know it. Whether it does with this Node on this disk is to be seen
 without changing anything but a file for the moment, in a terminal, as an administrator:
 
 ```sh
+sudo -v
 f=$(mktemp); <node> -e 'const fs = require("node:fs"), d = fs.openSync(process.argv[1], "w"); setTimeout(() => { fs.writeSync(d, "x"); fs.fsyncSync(d); }, 4000)' "$f" &
 sudo fs_usage -w -t 8 -f filesys $! | grep -iE 'fsync|fcntl'; rm "$f"
+sudo -k
 ```
 
-It has to show `fcntl` with `<FULLFSYNC>`, and no number in square brackets in that line, which would be the error that the disk answered.
+It has to show `fcntl` with `<FULLFSYNC>`, and no number in square brackets in that line, which would be the error that the disk answered. Where it shows
+nothing at all, that says nothing either way: do it once more. The first line has the password typed before the four seconds begin, and the last forgets it.
 
 **The isolation test** (koine/0.4/A02/T00 D5) makes a verifier like the real one beside it, in `/Library/casxi-verifier-isolation`, for a
 system user of its own, `_casxiverifiertest`, with the owner in that user's group as he is in the agent's. A passkey made of
@@ -960,9 +969,10 @@ directory's, so files that one group each may read show which groups count.
 `.github/workflows/verifier-mac.yml` runs these scripts and the launcher's on a Mac of GitHub's when a pull request changes them or one of the two programs,
 each from a directory of root's with its files and no other, and with a copy of Node that is root's: as they should go,
 with one of the files missing, with a file left open, stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a Node that is not root's or loads a library that is not the system's, with a
-bundle that does not run, with an `install.sh` running already, with one that is killed between two of its steps, with a `tmutil` that does nothing and says so or not; and
-compares the users, groups, jobs and files before and after (`../ci/verifier-mac.sh`). Three things are not to be seen there: `sudo`
-needs no password, so not what `sudo -k` does; System Integrity Protection is off; and nobody is asked in a window.
+bundle that does not run, with an `install.sh` running already, with one that is killed between two of its steps, with a config that the owner may not read
+or that becomes another file meanwhile, with a `tmutil` that does nothing and says so or not; and compares the users, groups, jobs and files before and after
+(`../ci/verifier-mac.sh`). Three things are not to be seen there: `sudo` needs no password, so not what `sudo -k` does; System Integrity Protection is off; and
+nobody is asked in a window.
 
 ### Whether it writes to the ledger
 
@@ -1004,19 +1014,23 @@ log one of two things:
 - `in the ledger cmd-… is void, its passkey revoked, and here k1 is not: the state directory is an old one, or another`
 
 Both mean that `state/` is an old copy, another Mac's, or was lost. Find the `state/` that goes with the ledger, stop the job, put it back with the
-same owner and modes, and run the installer again. When it is not to be found, and when the code is `files-missing` or `files-damaged`, the owner runs `recover`
-([../README.md](../README.md#the-owners-commands) has what it does). In a terminal of his, not in tmux or screen, as in item 27, step 5:
+same owner and modes, and run the installer again: this only with one that is known for certain to be the last there was. One from a backup is put back too, but
+then the installer is not run, for it starts the verifier: `recover` comes first. When none is to be found, and when the code is `files-missing` or
+`files-damaged`, the owner runs `recover` as well ([../README.md](../README.md#the-owners-commands) has what it does). Where the directory `state/` itself is
+gone, the installer is run before that, as ever: it makes the directory and has it left out of the backups; then the verifier is stopped, and `recover` run. In
+a terminal of the owner's, not in tmux or screen, as in item 27, step 5; each of the three lines has `-k`:
 
 ```sh
 cd / && sudo -k
-sudo launchctl bootout system/casxi.verifier
+sudo -k launchctl bootout system/casxi.verifier
 sudo -k -u <agent user> <node> /Library/casxi-verifier/lib/verifier.mjs --config /Library/casxi-verifier/etc/config.json recover
 ```
 
 It asks for a number that it shows, and then for each passkey whether he still uses it: one that he once revoked, or whose device he does not have, is not to be kept, for
 old files do not know that it was revoked. At its end it shows the line that starts the verifier, or, where no passkey was kept, first the one that registers one. Broken
-off, it is run again; until its end the code is `recovering` and nothing is taken. Whatever he signed before that end is refused (`before-recovery`), and he signs it
-again where it is still wanted. What the ledger has of him counts as used, whether it was done or not: look there at what stands, and at the sessions.
+off, it is run again, and what he said of a passkey counts for a day; until its end the code is `recovering` and nothing is taken. Whatever he signed before
+that end is refused (`before-recovery`), and he signs it again where it is still wanted. What the ledger has of him counts as used, whether it was done or not:
+look there at what stands, and at the sessions.
 
 Never delete or empty `state/` to get going. **After `state/` came back from a backup, or from another Mac by way of a copy that is not the last one, run `recover` before
 the verifier is started**, also when nothing stops it: a passkey that had no advance standing when it was revoked has left no trace in the ledger, and nothing else asks.
@@ -1026,12 +1040,14 @@ empty one; the sessions that are open then are no longer its own.
 What none of this can see, or was not looked at:
 
 - Both directories put back together, as they were at the same moment: each looks whole to the other, and what was signed and done since may be done again. That is why
-  neither is in a backup. After that, `recover` first.
+  neither is in a backup. The whole disk taken back to a snapshot of APFS is the same: what is left out of the backups is in the snapshot all the same. After
+  that, `recover` first.
 - A command signed with a moment that was still to come, and refused for it (`early`), is known by the lost files alone. The page says of it `这一条到了时间也不会生效`, and so it is
   but for one case, where three things come together: the clock of the device was that far ahead; before that moment the files were lost, and `recover` was run to its
   end; and the site gives the refused command again once the moment has come. Then it counts. It is one that the owner signed himself, and that was never done.
 - When the clocks of the device and of the Mac were both ahead by as much, the ledger has a command of a moment to come, and `recover` does nothing until that has passed.
-  It says until when.
+  It says until when. A stop, a restart, a pause and its end are not in the ledger, so nothing waits for those: once that moment has come the verifier takes
+  such a command once more. The launcher knows it by its journal and does not do it again.
 - Whether the disk keeps what it says it has written when the power fails, and whether macOS, when an update of the system fails and is taken back, leaves these
   directories as they were: neither was looked at.
 
@@ -1065,7 +1081,7 @@ own directory of step 3: no checkout, no `node_modules`, no transpiler or cache 
 could change.
 
 ```sh
-sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/ledger-rebuild.mjs \
+sudo -k -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/ledger-rebuild.mjs \
   --repo <export clone> --server <upload URL> --token-file <ledger token> \
   --koine <agent's koine clone> --mirror <agent state> [--check]
 ```
@@ -1073,7 +1089,7 @@ sudo -u <agent user> env -i PATH=/usr/bin:/bin TMPDIR=<agent tmp> <node> <dir>/l
 1. Stop the agent (`launchctl bootout system/casxi.ledger-agent`), so its mirror and queue hold
    still; then fetch, as the agent's user too (the export's clone and its deploy key are the
    agent's alone, step 7 of [Ledger agent](#ledger-agent)),
-   `sudo -u <agent user> env -i PATH=/usr/bin:/bin git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
+   `sudo -k -u <agent user> env -i PATH=/usr/bin:/bin git -C <export clone> fetch origin +refs/heads/ledger:refs/remotes/origin/ledger`
    (the ref the rebuild reads by default), so it is GitHub's `ledger`.
 2. Compare, with `--check`. `same` (exit 0): nothing to rebuild. `ahead` (exit 3): the server holds
    the branch's and the mirror's events and more after them (the agent stopped before its mirror
@@ -1672,7 +1688,8 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
    session prepares it, and it is reviewed by itself before he gets it; its checksum and the review's report are in the close record of A02/T00.
 
    1. *The image.* A new token, for nothing else: `python3 -c 'import secrets; print(secrets.token_hex(32))'`, as a secret on the server
-      and in a file on the Mac that root alone can read. Pin the image (item 1) with `--commands-token-file` and `--site-origins`
+      and in a file on the Mac that root alone can read, in a directory that root alone can change. Pin the image (item 1) with `--commands-token-file` and
+      `--site-origins`
       ([The owner's commands](#the-owners-commands)). Then one more route on the internal name only, type Exact, `POST /api/commands/next` to
       port 8081, beside those of item 2; its request timeout is over 60 seconds (75), and it must pass a body of 256 KiB.
       Where the site has a public name too, and what stands before that lets only GET and HEAD through, `POST /api/commands` has to be let through there as
@@ -1700,16 +1717,17 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
 
       ```sh
       sudo -v
-      sudo -n true       # nothing is said
-      sudo -k -n true    # sudo: a password is required
-      sudo -n true       # nothing is said: with a command, -k does not forget the password that was typed
+      sudo -n true
+      sudo -k -n true
+      sudo -n true
       sudo -k
-      sudo -n true       # sudo: a password is required
+      sudo -n true
       ```
 
-      If the last line says nothing, go on, but nobody registers a passkey before that is understood. Then the Node and both bundles, and
-      the isolation test: its last line has `全部通过`. With exit status 1, 2 or 3 neither the agent nor the verifier is installed; with 4 or 5
-      it has passed, and `--remove` takes away what is left.
+      The second line says nothing, the third `sudo: a password is required`, and the fourth nothing again: with a command, `-k` does not forget the password
+      that was typed. The last has to say `sudo: a password is required`. If it says nothing, go on, but nobody registers a passkey before that is understood.
+      Then the Node and both bundles, and the isolation test: its last line has `全部通过`. With exit status 1, 2 or 3 neither the agent nor the verifier is
+      installed; with 4 or 5 it has passed, and `--remove` takes away what is left.
    3. *The agent.* From the commit of the image, with its rebuild and its helper (item 6); then its socket for the verifier
       ([Ledger agent](#ledger-agent), step 12). Right when its log names both sockets.
    4. *The verifier.* `install.sh … --token-file <file>`, and no `--ledger`. Its last line is `已装好，正在运行；还是试签：签的命令不进台账`, and within a minute the
@@ -1746,7 +1764,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
       does no harm, nor does what a passkey signed that was revoked since; with 4 there is nothing else, and step 6 is done again. Then, once he has agreed by typing it:
 
       ```sh
-      sudo /bin/bash deploy/verifier/install.sh --user <agent user> --node <node> --bundle <verifier.mjs> --server <url> \
+      sudo -k /bin/bash deploy/verifier/install.sh --user <agent user> --node <node> --bundle <verifier.mjs> --server <url> \
         --ledger /Library/casxi-ledger/verifier/s
       ```
 
@@ -1907,12 +1925,13 @@ agent through the same client, with the same check and the same `--agent-user`
    3. Two more things are built where the verifier's bundle is, by root and with the same Node; `peercred.node` is the file that the agent has (its SHA-256 is that of
       [Ledger agent](#ledger-agent), step 2). The config is written from `launcher/config.sample.json` (`verifier` is `id -u <agent user>`) and looked at by the owner:
       the accounts, which of them are closed, and the seats are his to say. `state` and the directory of `socket` are on the system's disk, in directories that are there;
-      `claude` and `tmux` are not looked for before the first session.
+      `claude` and `tmux` are not looked for before the first session. The file is his or root's, and nobody else may write it: the installer reads it once, as
+      him, and what it checked is what it installs. In `atlas/` of that checkout, where the bundler prints the SHA-256:
 
       ```sh
-      (cd launcher && npm ci --ignore-scripts)                                 # in atlas/ of that checkout
-      npm run -s launcher:bundle -- <launcher.mjs>                             # prints the SHA-256
-      sudo /bin/bash deploy/launcher/install.sh --owner <owner> --verifier <agent user> --node <node> --bundle <launcher.mjs> \
+      (cd launcher && npm ci --ignore-scripts)
+      npm run -s launcher:bundle -- <launcher.mjs>
+      sudo -k /bin/bash deploy/launcher/install.sh --owner <owner> --verifier <agent user> --node <node> --bundle <launcher.mjs> \
         --native <peercred.node> --config <file>
       ```
 
@@ -1920,7 +1939,7 @@ agent through the same client, with the same check and the same `--agent-user`
    4. The verifier's installer once more, with everything that it was given before:
 
       ```sh
-      sudo /bin/bash deploy/verifier/install.sh --user <agent user> --node <node> --bundle <verifier.mjs> --server <url> \
+      sudo -k /bin/bash deploy/verifier/install.sh --user <agent user> --node <node> --bundle <verifier.mjs> --server <url> \
         --launcher <socket of the launcher's config> --native <peercred.node>
       ```
 

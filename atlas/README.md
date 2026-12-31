@@ -5432,11 +5432,15 @@ What it does, in this order, and why, is in the head comment of `recover.ts`:
 it gives the files that are there other names (`nonces.jsonl.before-1`), makes the two logs anew from what the ledger has of the owner's
 commands, each as used, refuses all that was signed before this moment (`before-recovery`), and has him say of each passkey whether it is kept. While
 `recovering.json` is there the verifier takes no command (`recovering`) and no other local command runs; cut off anywhere, it goes on when it is run
-again. Where he is to type something next, the whole line stands below, with the paths and the user of the program that says it, and with the job of launchd's
-whose file starts it (`next.ts`). It writes nothing to the ledger, and touches no file of the launcher's: that knows by its own journal what it was given before.
-It does nothing, and says so, when the Mac's clock is behind the last command in the ledger or the last moment of the old audit log. What it cannot see:
-the verifier's and the launcher's directories put back together, both from the same moment, look whole to either. And a command that was refused because
-its moment was still to come (`early`) is known by the lost files alone: once that moment has come it would be taken, as one would that comes then for the first time.
+again, and what he had said of a passkey counts for a day. Where that file cannot be read, or the passkeys were written already, it is all done from the
+beginning, and he is asked of each again; what is revoked stays revoked. Where he is to type something next, the whole line stands below, with the paths and the
+user of the program that says it, and with the job of launchd's whose file starts it (`next.ts`). It writes nothing to the ledger, and touches no file of the
+launcher's: that knows by its own journal what it was given before. It does nothing, and says so, when the Mac's clock is behind the last command in the ledger
+or the last moment of the old audit log (or of one that was put aside before it), and when the state directory itself is gone, which the installer makes anew.
+What it cannot see: the verifier's and the launcher's directories put back together, both from the same moment, look whole to either. And a command that was
+refused because its moment was still to come (`early`) is known by the lost files alone: once that moment has come it would be taken, as one would that comes
+then for the first time. Nor does it see a stop, a restart, a pause or its end, which are not in the ledger: where the clocks of the device and of the Mac were
+both ahead when it was signed, the verifier takes it once more when that moment has come. The launcher knows it by its journal, and does not do it again.
 `verifier/tests/recover.test.ts` has all of it, cut off at every change of a file, and `verifier/tests/bundle.test.ts` a run in a real terminal.
 
 The samples are `tests/fixtures/command/`, written by `scripts/write-command-fixtures.ts`: `commands.json`

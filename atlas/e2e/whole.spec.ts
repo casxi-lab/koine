@@ -1,6 +1,8 @@
 // The whole way of what the owner signs, from the page (koine/0.4/A02/T01, case 72), at both sizes: the built site as the atlas server gives
 // it, a passkey on a virtual authenticator, and the server, the ledger, its agent, the verifier and the launcher as they are
 // (verifier/tests/programs.ts). The Claude Codes are objects, which do what the case says. With real ones it is tried by hand.
+// Two things are not as he does them: the passkey is written into the registration as it is, and not enrolled (verifier/tests/enrol.test.ts has that); and
+// the start record and `batch.open`, which the sessions write, are written by the test for them.
 //
 // It needs what the ledger's tests need (README, Local PostgreSQL), `npm ci` in verifier/ and launcher/, `npm run native:build`, and the site
 // (`npm run build`). Without a PostgreSQL it is skipped, but for ATLAS_E2E_WHOLE: the job `whole` of the workflow has that.
