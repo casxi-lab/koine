@@ -1,0 +1,12 @@
+row	batch	class	paths	estimate	cap	content
+FI01	1	生产代码	`kernel/boards/pi5/src/pcie.rs` 与 `pcie/`、`kernel/arch/src/cpu.rs`	1170	1430	链路、基线、SYSINFO、记录、MMIO、挂起的 SError；取用的旧行段 1,345 行
+FI02	1	生产代码	`kernel/boards/pi5/src/resources/rp1.rs`、`resources/pci.rs`、`resources.rs`、`resources/devices.rs`、`handover.rs`、`lib.rs`、`main.rs`	620	770	PCI 地址转换、绑定、四个设备窗口、接线；`wire` 在绑定设备与开 MMU 之间让出一步
+FI03	1	测试	`pcie/tests*`、`resources/tests/{rp1,pci}*`	1550	1920	取用的旧测试段约 1,520 行（部分取用的按整段计）
+FI04	1	文档	`docs/domains/boot-platform/pcie-rp1/`、域页面、`docs/features/platform/pi5-pcie.md`、`docs/porting/`、`docs/boards/pi5.md`、boot 契约的 `wire` 一行、它的 OPEN 行与记录表（`CASXI_PCIE_STAGE`、`CASXI_PCIE_FAIL` 等新记录各一行）、`docs/features/platform/pi5-boot.md`	940	1200	两页契约文档、功能文档 `partial`、移植记录
+FI05	1	清单	`hil/regression.toml`、`verification/open.json`	160	220	`pi5-default` 的标记；`open.json` 为生成文件
+FI06	2	生产代码	`kernel/arch/src/gic.rs`、`kernel/boards/pi5/src/interrupts.rs`、`rp1_interrupts.rs`、`resources/rp1.rs`	420	540	SPI 的配置与排空、INTA 的连线、解复用
+FI07	2	测试构建	`kernel/boards/pi5/examples/pi5-rp1.rs` 与 `loopback/`、`xtask/src/image.rs`	480	620	取一次中断；只在这个构建里碰两个引脚
+FI08	2	测试	`rp1_interrupts` 的测试	230	320	D4 两例与搬来的三项
+FI09	2	文档与清单	同批 1 各页，另有 `docs/architecture.md:1069–1074`、boot 契约的中断一节、`hil/regression.toml`	420	560	KD-96 的文字、入口与 OPEN 行、`pi5-rp1` 条目
+FI10	2	KD-510（OD-K225）	`handover.rs`、`examples/pi5-object-table.rs`、`object_wiring/tests/board_run.rs`、page-tables 的四处、`docs/domains/memory/README.md:199–201`	170	230	写出计数、板级核对；四处文字行数不变（Lean 注释与证明页按行号引用）；域页面写明 581 页是原型的读数；boot 契约记录表的 `CASXI_TABLES` 一行加 Pi 5
+FI11	3	文档	功能文档、板级说明、移植记录	60	120	改 `implemented`、写进板上的读数
