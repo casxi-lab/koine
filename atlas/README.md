@@ -5230,7 +5230,7 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
 
 - The card, the confirmation, the signing and the sending are those of `/commands` (`signing.tsx`, `useSigning`), and so is the command: without a launcher it is,
   to the letter, what `/commands` signed before there was one, and so is every word that page says of it
-  (`tests/fixtures/command/words-without-launcher.json` has them from before).
+  (`tests/fixtures/command/words-without-launcher.json` has them from before, and those of the one reason that came later).
 - **Who carries it out** is worked out once, when the confirmation is made (`wayOf`, `src/board/acts.ts`): the task's own session of the launcher (`session`), a
   session that is opened for it on the account the owner names (`dispatch`), the project's session, to which he hands it (`lead`), a session of the app, for which
   there is the text to copy (`copy`), or himself, where there is no launcher (`hand`). When that has changed by the time he signs, the
@@ -5284,7 +5284,7 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start
+node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
@@ -5304,10 +5304,10 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   looked at again: an advance that is `handed` since its start or close was claimed stays so, and stands in the ledger, when the
   claim is rejected later; and an answer that homelab refused, and kept, counts when homelab gives it after all, though the page said that it
   was void with its passkey.
-- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers five things and nothing else
+- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers six things and nothing else
   (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance or a dispatch is
-  void, which of the owner's commands the ledger holds, all of them, and which of those it shows to be done, and what tasks are at
-  now ([below](#carrying-out-a-command)). Each of the first four is looked at with the event that it was used, taken
+  void, which of the owner's commands the ledger holds, all of them, and which of those it shows to be done, the same with what
+  each command was (for `recover`), and what tasks are at now ([below](#carrying-out-a-command)). Each of the first five is looked at with the event that it was used, taken
   back or void by, and both have to bear the agent's signature: else the answer is `altered`, which says nothing of any command, so
   the commands wait and the verifier does not stop. The agent makes the event itself, from the command
   (`../shared/ledger/owner.ts`), and the guards make it once more and compare. `config.ts` names the socket in `ledger`; without
@@ -5321,10 +5321,12 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
   holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
   (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
-  not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `clock` until the
-  clock is right again.
+  not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `recovering` until
+  `recover` was run to its end; `clock` until the clock is right again.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
-  commands. `keys.json` is read again at every command, so a revocation counts without a restart.
+  commands. `keys.json` is read again at every command, so a revocation counts without a restart. A key whose registration
+  was lost is there by its name alone, revoked: the ledger has that name, and the next key takes the one after.
+- `recover.ts` is `recover`, for files that are gone, damaged or old (its paragraph below).
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
   counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
   more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
@@ -5422,6 +5424,25 @@ and the clock, right again, is now "behind" it. It shows both times and asks for
 a line of the audit log, and the clock is measured from there. Compare the clock with another one first:
 were it wrong and behind, a command the server had held back would count as fresh.
 
+`recover` (koine/0.4/A02/T01, design rows 84 to 90) is for `files-missing`, `files-damaged` and `files-old`: the state directory was lost, or
+an old copy of it was put back. The verifier has to be stopped, the config has to name the ledger, and it runs in a terminal alone, once the
+owner has typed the number it shows. He does not run it inside tmux or screen, for the reason he does not register there. That is for him to see to: the program
+looks whether it has a terminal and no further, for nothing tells it for sure (`sudo` takes `TMUX` out of the environment, and a process above it may have any name).
+What it does, in this order, and why, is in the head comment of `recover.ts`:
+it gives the files that are there other names (`nonces.jsonl.before-1`), makes the two logs anew from what the ledger has of the owner's
+commands, each as used, refuses all that was signed before this moment (`before-recovery`), and has him say of each passkey whether it is kept. While
+`recovering.json` is there the verifier takes no command (`recovering`) and no other local command runs; cut off anywhere, it goes on when it is run
+again, and what he had said of a passkey counts for a day. Where that file cannot be read, or the passkeys were written already, it is all done from the
+beginning, and he is asked of each again; what is revoked stays revoked. Where he is to type something next, the whole line stands below, with the paths and the
+user of the program that says it, and with the job of launchd's whose file starts it (`next.ts`). It writes nothing to the ledger, and touches no file of the
+launcher's: that knows by its own journal what it was given before. It does nothing, and says so, when the Mac's clock is behind the last command in the ledger
+or the last moment of the old audit log and of those that were put aside before it, unless he said after that moment that the clock is right (`resume-clock`), and when the state directory itself is gone, which the installer makes anew.
+What it cannot see: the verifier's and the launcher's directories put back together, both from the same moment, look whole to either. And a command that was
+refused because its moment was still to come (`early`) is known by the lost files alone: once that moment has come it would be taken, as one would that comes
+then for the first time. Nor does it see a stop, a restart, a pause or its end, which are not in the ledger: where the clocks of the device and of the Mac were
+both ahead when it was signed, the verifier takes it once more when that moment has come. The launcher knows it by its journal, and does not do it again.
+`verifier/tests/recover.test.ts` has all of it, cut off at every change of a file, and `verifier/tests/bundle.test.ts` a run in a real terminal.
+
 The samples are `tests/fixtures/command/`, written by `scripts/write-command-fixtures.ts`: `commands.json`
 and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) and the server
 (`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
@@ -5435,7 +5456,8 @@ too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/le
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carry.test.ts` has the verifier and the real launcher in one process, each stopped
 before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
-the server, the ledger agent and the sockets as they are; what is not real in it is in its head comment.
+the server, the ledger agent and the sockets as they are; what is not real in it is in the head comment of `verifier/tests/programs.ts`, which starts them. `e2e/whole.spec.ts` goes
+that way once from the built site in a browser, where a passkey signs, in a job of its own (`.github/workflows/e2e.yml`).
 
 ## The launcher
 
@@ -5476,14 +5498,14 @@ node <out.mjs> --config <file> files | check | start
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
   sessions: those of the roster that are not put away, stopped or not, and those that a session of the accounts has in its title or one it had
-  before, with a word after the number too (证明). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
+  before, with a word after the number too (证明), but not one that reviews it (审查). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
   does, and a title that is of no task (`none`) does not. It is looked at right before a new session is opened, and for nothing else: an advance, a restart and one that was put away need no seat.
   While the sessions of an account cannot be read no number is given, as it would be too small, and nothing is opened.
 - `memory.ts`: once a minute, how much is swapped out in all and what counts against each process of the owner's (`phys_footprint`, by the same native module
   as the peer's uid), and which of the three lines that is over. Only that is told, with the names and sizes of the programs over theirs, to 512 MB: what is under them
   would be another number each minute. A program whose name has what does not show, or turns round how the rest shows (`PROGRAM` in `protocol.ts`), is left out. Nothing is kept from being
   opened by it.
-- `others.ts`: whether another session of the owner's has the task, by its title and those it had before, or has this very conversation, in the session files of
+- `others.ts`: whether another session of the owner's has the task, by its title and those it had before as for the seats, or has this very conversation, in the session files of
   every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
   one task, and each on its own copy of what the other has done (DD-614). It is asked when a command comes that would open a session, a new one or one that is
   stopped, and once more right before the process is started. A restart asks before it stops anything, and is not done then; once it has stopped the
@@ -5519,7 +5541,8 @@ is concluded. Nothing is opened in its place. A signed 停止 takes it from the 
 
 `deploy/launcher/install.sh` installs it, run as root (its head comment has how): the program, the config (`deploy/launcher/config.sample.json` has the form,
 `launcher/config.ts` what each key is) and the fixed files are root's, in `/Library/casxi-launcher`; the roster, the journal
-and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The job is an agent of his login
+and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The roster and the journal are left out of the Mac's backups
+([deploy/README.md](deploy/README.md#the-verifier)). The job is an agent of his login
 (`deploy/launchd/launcher.plist`). The sessions are in tmux and stay when it stops.
 
 The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac

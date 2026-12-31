@@ -32,7 +32,7 @@ const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号',
 const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : n ?? '另一个账号');
 
 /** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); none given, it is not known. */
-type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account'> & { seat?: boolean })[];
+type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account' | 'status'> & { seat?: boolean })[];
 /** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
 function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): [next: string, own?: true] {
   const own = roster?.some(s => s.task === c?.target.task && String(s.account) === account);
@@ -81,10 +81,12 @@ const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roste
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
-/** One that is no longer in the roster was taken from it by the stop, for its record is gone. */
+/** One that is no longer in the roster was taken from it by the stop, for its record is gone; whether it had a seat before, its task may tell, which is not known here.
+ *  And one that is there and runs was opened again since, or its report is still to come: either way it was stopped then. */
 const stopped = (c: Command | undefined, roster: Roster | undefined): string => {
   const own = roster?.find(s => s.session === c?.target.session);
-  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，位子让出来了。';
+  if (own && own.status !== 'stopped' && own.status !== 'lost') return '那时停了。';
+  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，已经从名册里拿掉，不占位子。';
 };
 const DONE: Readonly<Record<string, string>> = {
   restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',

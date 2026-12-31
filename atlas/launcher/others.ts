@@ -61,7 +61,7 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
   return all;
 }
 
-/** The tasks it is a session of: that task's own, or one with a word after the number, as 证明. One that leads a project is of none. */
+/** The tasks it is a session of, by each of its names: that task's own, or one with a word after the number, as 证明. One that leads a project is of none, and one that reviews neither. */
 export const tasksOf = (other: Other): string[] => [...new Set(other.names.flatMap(n => taskIn(n) ?? []))];
 
 function pidsIn(dir: string): number[] {

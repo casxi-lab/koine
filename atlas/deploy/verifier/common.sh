@@ -1,5 +1,6 @@
-# What the isolation test and install.sh share (koine/0.4/A02/T00; deploy/README.md, The verifier): steps that say what
-# they do, a user's own rights, and the verifier's files and job. Sourced, by root and by macOS's own bash (3.2).
+# What the isolation test, install.sh and the launcher's install.sh (../launcher/) share (koine/0.4/A02/T00 and T01; deploy/README.md,
+# The verifier): steps that say what they do, a user's own rights, the verifier's files, a job, and how an installer ends.
+# Sourced, by root and by macOS's own bash (3.2).
 #
 # A script that uses it has no question for a person, not for a password either: whoever starts it has made it root. It tells
 # how it went by its exit status and, for the owner, by its last line, which is in Chinese as the site is.
@@ -23,6 +24,8 @@ TEST_JOB=casxi.verifier-isolation
 LIMIT=60
 PROBE_LIMIT=180
 UNTIL=
+# Launchd's domain that the job is in; that of a login for the launcher's.
+DOMAIN=system
 # How many seconds launchd gets to be rid of a job, and a process to be gone once it is killed.
 STOP=30
 KILLED=10
@@ -112,11 +115,23 @@ as() {
   "$NODE" -e "$AS" -- "$user" "$(id -u "$user")" "$(id -g "$user")" "$@"
 }
 
-# put_verifier <base> <label> <user> <bundle> <server> <token file> <plist> [<the agent's socket>]: the verifier's files. What
-# it runs and reads is root's, what it writes is its user's alone, and the directories above are root's: nobody else can
-# rename one of them and put another in its place.
+# Why the native module <file> will not do for <user> and the Node in $NODE, for it was built for another, or does not give what is
+# named after it; nothing when it will. After `unfit_for`.
+unfit_native() {
+  local user=$1 file=$2 said
+  shift 2
+  said=$(as "$user" "$NODE" -e 'const [file, ...names] = process.argv.slice(1);
+try {
+  const native = require(file), none = names.find(n => typeof native[n] !== "function");
+  if (none) throw new Error("it gives no " + none);
+} catch (e) { console.log(e.message.split("\n")[0]); process.exitCode = 1; }' "$file" "$@" 2>&1) || printf '%s will not do: %s' "$file" "$said"
+}
+
+# put_verifier <base> <user> <bundle> <server> <token file> [<the agent's socket> [<the launcher's> <peercred.node>]]: the verifier's
+# files. What it runs and reads is root's, what it writes is its user's alone, and the directories above are root's: nobody else
+# can rename one of them and put another in its place.
 put_verifier() {
-  local base=$1 label=$2 user=$3 bundle=$4 server=$5 token=$6 plist=$7 ledger=${8:-} group why
+  local base=$1 user=$2 bundle=$3 server=$4 token=$5 ledger=${6:-} launcher=${7:-} native=${8:-} group why
   group=$(id -g "$user")
   why=$(not_roots "$(dirname "$base")")
   [ -z "$why" ] || fail "$why"
@@ -126,30 +141,63 @@ put_verifier() {
   step "$base/state, secrets and log: $user's, 0700" install -d -o "$user" -g "$group" -m 0700 "$base/state" "$base/secrets" "$base/log"
   step "$base/lib/verifier.mjs, SHA-256 $(shasum -a 256 "$bundle" | cut -c1-64)" install -o root -g wheel -m 0644 "$bundle" "$base/lib/verifier.mjs"
   [ "$token" = "$base/secrets/commands-token" ] || step "$base/secrets/commands-token: $user's, 0600" install -o "$user" -g "$group" -m 0600 "$token" "$base/secrets/commands-token"
+  if [ -z "$launcher" ]; then
+    gone "$base/lib/peercred.node" "$base/lib/peercred.node" || fail "$base/lib/peercred.node cannot be deleted"
+  elif [ "$native" != "$base/lib/peercred.node" ]; then
+    step "$base/lib/peercred.node, SHA-256 $(shasum -a 256 "$native" | cut -c1-64)" install -o root -g wheel -m 0644 "$native" "$base/lib/peercred.node"
+  fi
   [ -z "$ledger" ] || ledger=", \"ledger\": \"$ledger\""
-  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"%s}\n' "$base" "$server" "$base" "$ledger" > "$base/etc/config.json" || fail "$base/etc/config.json cannot be written"
-  sed -e "s|@LABEL@|$label|g; s|@USER@|$user|g; s|@NODE@|$NODE|g; s|@BASE@|$base|g" "$HERE/../launchd/verifier.plist" > "$plist" || fail "$plist cannot be written"
-  step "$plist" plutil -lint "$plist"
+  [ -z "$launcher" ] || launcher=", \"launcher\": \"$launcher\""
+  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"%s%s}\n' "$base" "$server" "$base" "$ledger" "$launcher" > "$base/etc/config.new" || fail "$base/etc/config.new cannot be written"
+  # Whole or not at all: what the next run is not told, it reads there.
+  step "$base/etc/config.json" mv -f "$base/etc/config.new" "$base/etc/config.json"
 }
 
-running() { launchctl print "system/$1" > /dev/null 2>&1; }
-# The process of a job, while it has one.
-pid_of() { launchctl print "system/$1" 2> /dev/null | awk '$1 == "pid" { print $3; exit }'; }
+# out_of_backups <directory> [as <user>]: have Time Machine leave it out, and stop unless macOS says then that it does: what tmutil
+# ends with does not tell. An old copy put back would have done once more what was done since. $DO is what the owner can do.
+out_of_backups() {
+  local dir=$1 said is
+  shift
+  said=$("$@" tmutil addexclusion "$dir" 2>&1)
+  is=$("$@" tmutil isexcluded "$dir" 2>&1)
+  if [[ $is == '[Excluded]'* ]]; then say "  $dir: left out of backups"; return; fi
+  case $said in
+    *'Full Disk Access'*) DO='在“系统设置”的“隐私与安全性 → 完全磁盘访问权限”里打开你用的终端，' ;;
+    *) DO='让会话看上一行，查清为什么备份不肯跳过它的数据，' ;;
+  esac
+  fail "$dir would still be backed up: ${is:-tmutil says nothing}; when it was to be left out: ${said:-nothing}"
+}
 
-# start_verifier <base> <label> <plist>: load the job, and wait until the verifier says it has started: that line, in $STARTED.
-start_verifier() {
-  local log=$1/log/verifier.log label=$2 had=0 i
-  [ ! -e "$log" ] || had=$(stat -f %z "$log")
-  step "load the job $label" launchctl bootstrap system "$3"
+# put_job <plist of ../launchd> <where it goes> <base> <label> <user> <state>: the file by which launchd starts the job, at a boot or a
+# login too. It comes last, whole, and after what it starts was written out; `unhook` takes it away first.
+put_job() {
+  local new=$3/etc/job.plist
+  sed -e "s|@LABEL@|$4|g; s|@USER@|$5|g; s|@NODE@|$NODE|g; s|@BASE@|$3|g; s|@STATE@|$6|g" "$HERE/../launchd/$1" > "$new" || fail "$new cannot be written"
+  step "the file of the job $4" plutil -lint "$new"
+  sync
+  step "$2" mv -f "$new" "$2"
+}
+
+running() { launchctl print "$DOMAIN/$1" > /dev/null 2>&1; }
+# The process of a job, while it has one.
+pid_of() { launchctl print "$DOMAIN/$1" 2> /dev/null | awk '$1 == "pid" { print $3; exit }'; }
+
+# log_after <user> <log> <bytes>: what a log has after that many, as the user who writes it may read it, and only of a file.
+log_after() { as "$1" /bin/sh -c 'if [ -f "$1" ]; then exec tail -c "+$(($2 + 1))" "$1"; else echo "$1 is no file"; fi' sh "$2" "$3"; }
+
+# start_job <label> <plist> <log> <user>: load the job, and wait until its program says that it has started: that line, in $STARTED.
+start_job() {
+  local label=$1 log=$3 user=$4 had i
+  had=$(as "$user" stat -f %z "$log" 2> /dev/null) || had=0
+  step "load the job $label" launchctl bootstrap "$DOMAIN" "$2"
   for i in $(seq 30); do
-    if tail -c "+$((had + 1))" "$log" 2> /dev/null | grep -q '^[^ ]*Z started'; then
-      STARTED=$(tail -c "+$((had + 1))" "$log" | grep -m 1 '^[^ ]*Z started')
+    if STARTED=$(log_after "$user" "$log" "$had" 2> /dev/null | grep -m 1 '^[^ ]*Z started'); then
       say "  it runs: $STARTED"
       return
     fi
     sleep 1
   done
-  say "its log: $(tail -c "+$((had + 1))" "$log" 2>&1 | tail -5)"
+  say "its log: $(log_after "$user" "$log" "$had" 2>&1 | tail -5)"
   fail "the job $label does not say within $i seconds that it has started"
 }
 
@@ -157,13 +205,23 @@ start_verifier() {
 stop_job() {
   local label=$1 said i
   running "$label" || return 0
-  said=$(launchctl bootout "system/$label" 2>&1)
+  said=$(launchctl bootout "$DOMAIN/$label" 2>&1)
   for i in $(seq "$STOP"); do
     running "$label" || { say "  removed: the job $label"; return 0; }
     sleep 1
   done
   say "NOT removed: the job $label: still there after $i seconds: $said"
   return 1
+}
+
+# unhook <label> <plist>: stop the job, and have nothing that would start it again, whatever becomes of its files from here on: broken
+# off halfway, a new program could else run with the old config, or the old one with the new.
+unhook() {
+  local left=0
+  stop_job "$1" || left=1
+  gone "$2" "$2" || left=1
+  sync
+  return $left
 }
 
 # gone <what> <path>: delete a file or a directory.
@@ -247,4 +305,36 @@ make_user() {
   for line in "UniqueID $id" "PrimaryGroupID $id" 'NFSHomeDirectory /var/empty' 'UserShell /usr/bin/false' 'RealName casxi verifier isolation test' 'IsHidden 1' 'Password *'; do
     step "its $line" directory -create "/Users/$TEST" "${line%% *}" "${line#* }"
   done
+}
+
+# How an install.sh ends. It has set WHAT, the words that its last line begins with, BASE, JOB, PLIST, and BEFORE where something was
+# there already; and has `remove`, which takes back what one run has made. TEMP: a directory for this run alone, once it has one.
+TEMP=
+last() {
+  trap - EXIT
+  [ -z "$TEMP" ] || rm -rf "$TEMP"
+  printf '%s：%s\n' "$WHAT" "$2"
+  exit "$1"
+}
+nothing() {
+  say "$1"
+  last 2 '没有开始，什么都没有改，原因见上一行'
+}
+why_not() { say "FAILED: $(printf '%s' "$WHY" | tr '\n' ' ')"; }
+# In capitals what it reads, for it runs inside the function that failed, among that one's own variables.
+DO=
+broken_off() {
+  trap '' INT TERM HUP
+  if [ -n "$BEFORE" ]; then
+    if running "$JOB"; then say "the job $JOB is loaded"; else say "the job $JOB is not loaded"; fi
+    ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
+    why_not
+    last 4 "没有做成，原因见上一行。原来装着的可能已经换掉一部分：${DO}再运行一次，或用 --remove 删掉"
+  fi
+  if remove; then
+    why_not
+    last 3 "没有做成，原因见上一行。这次建的都已删除${DO:+。要装，先${DO}再运行一次}"
+  fi
+  why_not
+  last 4 '没有做成，原因见上一行。这次建的没有删干净，见上面以 NOT 开头的行'
 }

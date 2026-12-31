@@ -4,14 +4,18 @@
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
+import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { fingerprint } from '../../shared/command/digest.ts';
+import { FakeServer } from '../../tests/ledger/agent-fixture.ts';
 import type { Config } from '../config.ts';
+import { readKeys } from '../keys.ts';
+import { AgentRig } from './agent.ts';
 import { Passkey } from './passkey.ts';
 import { removeDirs, Rig, tempDir } from './rig.ts';
 
@@ -47,7 +51,8 @@ const start = (dir: string, ...argv: string[]) => watch(spawn(process.execPath, 
 // A shell that runs the bundle, says how it ended and how it left the terminal, and shows the next line it would run.
 const SHELL = 'echo "shell $$"; "$@"; echo "exit $?"; stty -a; echo ready; IFS= read -r left; echo "left:[$left]"';
 /** The same from that shell in a terminal of its own, made by Python: what the test writes is what the keys and the clipboard send. */
-const inTerminal = (dir: string, ...argv: string[]) => watch(spawn('python3', ['-I', '-c', 'import pty, sys; pty.spawn(sys.argv[1:])', 'sh', '-c', SHELL, 'sh', process.execPath, '--max-old-space-size=64', 'verifier.mjs', '--config', path.join(dir, 'config.json'), ...argv], { cwd: dir }));
+const inShell = (shell: string, dir: string, ...argv: string[]) => watch(spawn('python3', ['-I', '-c', 'import pty, sys; pty.spawn(sys.argv[1:])', 'sh', '-c', shell, 'sh', process.execPath, '--max-old-space-size=64', 'verifier.mjs', '--config', path.join(dir, 'config.json'), ...argv], { cwd: dir }));
+const inTerminal = (dir: string, ...argv: string[]) => inShell(SHELL, dir, ...argv);
 
 function watch(child: ChildProcessWithoutNullStreams) {
   children.push(child);
@@ -174,13 +179,8 @@ describe('the verifier\'s bundle', () => {
 });
 
 describe('in a terminal', () => {
-  /** An enrolment that has given its random text. */
-  async function enrolling() {
-    const state = path.join(tempDir(), 'state');
-    mkdirSync(state, { mode: 0o700 });
-    const e = inTerminal(installed(state), 'enrol', 'phone');
-    const [, random] = await e.until(/^([\w-]{43})\r?$/m);
-    await e.until(/it is not shown\): /);
+  /** A command there, with what the clipboard and the fingers send it. */
+  function keyed(e: ReturnType<typeof watch>) {
     const send = (text: string) => void e.child.stdin.write(text);
     /** As fingers do: a key once the one before it is seen, where it shows, so that no two are read together. */
     const type = async (text: string) => {
@@ -190,14 +190,23 @@ describe('in a terminal', () => {
         if (/^[ -~\r\x7f]$/.test(key)) await seen;
       }
     };
-    return { ...e, random, send, type, registered: () => existsSync(path.join(state, 'keys.json')) };
+    return { ...e, send, type };
+  }
+  /** An enrolment that has given its random text. */
+  async function enrolling() {
+    const state = path.join(tempDir(), 'state');
+    mkdirSync(state, { mode: 0o700 });
+    const e = keyed(inTerminal(installed(state), 'enrol', 'phone'));
+    const [, random] = await e.until(/^([\w-]{43})\r?$/m);
+    await e.until(/it is not shown\): /);
+    return { ...e, random, registered: () => existsSync(path.join(state, 'keys.json')) };
   }
   const pasted = (text: string) => `\x1b[200~${text}\x1b[201~`;
   // More than one read of a terminal gives, and a command at its end.
   const more = `\r${'\r'.repeat(10_000)}echo pasted this\r`;
 
   /** The command has ended with `code`: the terminal is as it was, the marks are off, and the shell has nothing to run. */
-  async function leaves(e: Awaited<ReturnType<typeof enrolling>>, code: number) {
+  async function leaves(e: ReturnType<typeof keyed>, code: number) {
     const [all] = await e.until(/exit \d+\r\n[\s\S]*ready\r\n/);
     expect(all).toMatch(new RegExp(`^exit ${code}\r`));
     expect(all).toMatch(/ icanon/);
@@ -283,6 +292,51 @@ describe('in a terminal', () => {
     expect(all.match(/the answer does not begin with/g)).toHaveLength(3);
     expect(all).toContain('Nothing was registered.');
     expect(e.registered()).toBe(false);
+  });
+
+  it('koine/0.4/A02/T01 case 74: `recover`, with the ledger agent at its socket: broken off at the second passkey, gone on with from that one, and nothing at all where one end is no terminal', async () => {
+    const a = await new AgentRig(new FakeServer()).start(), second = new Passkey(), r = new Rig(p => [p.key(), second.key('k2')]);
+    try {
+      r.real = a.ledger();
+      r.start();
+      // By the clock that the bundle has.
+      r.now = Date.now();
+      expect(await r.send(await r.command({ at: new Date(r.now).toISOString().replace(/\.\d+Z$/, 'Z') }))).toMatchObject({ status: 'accepted' });
+      r.verifier.close();
+      rmSync(path.join(r.dir, 'nonces.jsonl'));
+      const at = installed(r.dir, { ledger: path.resolve(a.socket) }), files = () => readdirSync(r.dir).filter(f => !f.endsWith('lock')).sort();
+      for (const shell of ['echo 1234 | "$@"; echo "exit $?"', '{ "$@"; echo "exit $?"; } | cat']) expect((await inShell(shell, at, 'recover').ended).text, shell).toMatch(/只能由你本人在终端窗口里做[^]*exit 1/);
+      expect((await start(at, 'recover').ended).code).toBe(1);
+      expect(files()).toEqual(['audit.jsonl', 'keys.json']);
+
+      const recovers = async () => {
+        const e = keyed(inTerminal(at, 'recover'));
+        const [, number] = await e.until(/就手打 (\d{4})，再按回车：/);
+        e.send(pasted(number!));
+        await e.until(/is not taken: type it by hand/);
+        await e.type(`${number}\r`);
+        return e;
+      };
+      const first = await recovers();
+      const [, yes] = await first.until(/k1（test）[^]*就手打 (keep \d{4})；不留，就手打 no：/);
+      await first.type(`${yes}\r`);
+      await first.until(/k2（test）[^]*不留，就手打 no：/);
+      first.send('\x03');
+      const again = `cd / && sudo -k -u ${userInfo().username} ${process.execPath} ${realpathSync(at)}/verifier.mjs --config ${path.resolve(at, 'config.json')} recover`;
+      expect((await leaves(first, 1)).replaceAll('\r', '')).toContain(`恢复停在这里，还没有做完。再做一次，就从这一把接着问；做完之前，验签器不收命令。\n${again}\n`);
+      expect(files()).toContain('recovering.json');
+
+      const next = await recovers();
+      await next.until(/第 2 把，共 2 把：k2（test）[^]*不留，就手打 no：/);
+      await next.type('no\r');
+      const all = await leaves(next, 0);
+      expect([all.includes('k1（test）'), all.includes('留下 k1')]).toEqual([false, true]);
+      expect(files()).toEqual(['audit.jsonl', 'audit.jsonl.before-1', 'keys.json', 'keys.json.before-1', 'nonces.jsonl']);
+      expect(readKeys(r.dir)!.map(k => k.revoked === undefined)).toEqual([true, false]);
+    } finally {
+      r.verifier.close();
+      a.close();
+    }
   });
 
   it('gives the terminal back when it is broken off, in the middle of a paste too', async () => {

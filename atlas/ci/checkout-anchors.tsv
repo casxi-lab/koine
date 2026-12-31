@@ -10,4 +10,4 @@ parse/main.ts	yes	parseCommand --worktree; cli --worktree
 scripts/compare-record-heads.ts	yes	cli --repo
 scripts/write-fixture-bundle.ts	no	reads docs/governance/metadata.md of the checkout
 scripts/write-ledger-spec.ts	no	reads docs/governance/metadata.md of the checkout
-verifier/tests/whole.test.ts	no	reads docs/governance/metadata.md of the checkout
+verifier/tests/programs.ts	no	reads docs/governance/metadata.md of the checkout

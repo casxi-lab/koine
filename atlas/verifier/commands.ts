@@ -12,12 +12,15 @@
 //                     that key signed and was not carried out
 //   resume-clock      when the verifier stopped because the clock is behind the audit's last moment, and it is the
 //                     clock that is right now: shows both, asks, and has the clock measured from now on
+//   recover           when the verifier's files are gone, damaged or an old copy (recover.ts): makes them anew from the
+//                     ledger, and asks of each passkey whether it is kept. While one is not finished no other command runs
 //
-// The verifier may be running: `keys.json` is its own to read only, and `status` writes nothing, so they do not disturb it; the last
+// The verifier may be running: `keys.json` is its own to read only, and `status` writes nothing, so they do not disturb it; `resume-clock`
 // takes the state itself, which the verifier has let go while it is stopped for its clock. A state that is not whole
-// does not open here either, so no other reason to stop is passed by.
+// does not open to it either, so no other reason to stop is passed by. `recover` takes the state too, and is for the others.
 
 import { randomBytes, randomInt } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { HERE } from '../shared/command/reasons.ts';
@@ -25,23 +28,32 @@ import type { StageName } from '../shared/command/stages.ts';
 import { bytesOf, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
 import { checkEnrolment, ENROL_MS } from './enrol.ts';
-import { fingerprintOf, readKeys, saveKeys } from './keys.ts';
-import { CLOCK_SLACK, createLogs, type Entry, holdLock, Locked, lookAt, stageSaid, State } from './state.ts';
+import { fingerprintOf, isKey, readKeys, saveKeys } from './keys.ts';
+import { AgentLedger } from './ledger.ts';
+import type { Next } from './next.ts';
+import { recover } from './recover.ts';
+import { CLOCK_SLACK, createLogs, type Entry, holdLock, isRecovering, Locked, lookAt, stageSaid, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
-const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start';
+const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start';
 
-/** Runs one command; its exit status. */
-export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now): Promise<number> {
+/** Runs one command; its exit status. `next`: by which it says what is to be typed after it. */
+export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now, next?: Next): Promise<number> {
   const [command, arg] = argv;
   const json = command === 'status' && arg === '--json';
   if (argv.length !== (command === 'enrol' || command === 'revoke' || json ? 2 : 1)) return usage(t);
-  checkPrivateDir(config.state, 'the state directory');
+  // `recover` says itself, in the owner's language, that there is none.
+  if (command !== 'recover' || existsSync(config.state)) checkPrivateDir(config.state, 'the state directory');
+  if (command !== 'recover' && isRecovering(config.state)) {
+    t.say('恢复还没有做完。先把 recover 做完，再用别的命令。');
+    if (next) t.say(next.run('recover'));
+    return 1;
+  }
   switch (command) {
     case 'keys': {
       const keys = readKeys(config.state) ?? [];
       if (keys.length === 0) t.say('no passkey is registered');
-      for (const k of keys) t.say(`${k.name}  ${await fingerprintOf(bytesOf(k.publicKey)!)}  added ${k.added}${k.revoked ? `  revoked ${k.revoked}` : ''}  ${k.label}`);
+      for (const k of keys) t.say(isKey(k) ? `${k.name}  ${await fingerprintOf(bytesOf(k.publicKey)!)}  added ${k.added}${k.revoked ? `  revoked ${k.revoked}` : ''}  ${k.label}` : `${k.name}  its registration was lost  revoked ${k.revoked}`);
       return 0;
     }
     case 'status':
@@ -57,6 +69,8 @@ export async function run(argv: readonly string[], config: Config, t: Terminal, 
     }
     case 'resume-clock':
       return resumeClock(config, t, now);
+    case 'recover':
+      return recover(config, t, now, config.ledger === undefined ? undefined : new AgentLedger(config.ledger), next);
     default:
       return usage(t);
   }
@@ -72,7 +86,7 @@ const Stands = { ready: 0, 'no-passkey': 3, 'no-trial': 4, other: 5 } as const;
 const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销', dispatch: '开工', pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
 const STATUS: Record<string, string> = { tried: '试签：签名有效', withdrawn: '撤掉了', waiting: '还没有写进台账', accepted: '已接受', handed: '已交给执行者', voided: '作废', refused: '拒绝' };
 const STAGE: Record<StageName, string> = {
-  queued: '排队', given: '已交给启动器', delivered: '送到了', done: '照做了', 'not-followed': '没有照做，或没有做完', 'no-report': '没有回报', merged: '并进了别的回合',
+  queued: '排队', given: '已交给调度程序', delivered: '送到了', done: '照做了', 'not-followed': '没有照做，或没有做完', 'no-report': '没有回报', merged: '并进了别的回合',
   'not-done': '没有做', unknown: '不知道做没做', relayed: '由你转交', counted: '算用过',
 };
 const SAYS: Record<keyof typeof Stands, string> = {
@@ -82,11 +96,11 @@ const SAYS: Record<keyof typeof Stands, string> = {
 const why = (...of: (string | undefined)[]): string => (of[0] === undefined ? '' : `（${of.filter(Boolean).join(' ')}）`);
 /** What is said of a result: of a command void on this Mac alone, that the ledger does not say so. */
 const resultOf = ({ status, reason, stage }: Pick<Entry, 'status' | 'reason' | 'stage'>): string =>
-  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${why(reason)}${stage === undefined ? '' : `，${STAGE[stage.at]}${why(stage.reason, stage.detail)}`}`);
+  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥吊销了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${why(reason)}${stage === undefined ? '' : `，${STAGE[stage.at]}${why(stage.reason, stage.detail)}`}`);
 
 async function status(config: Config, t: Terminal, json: boolean): Promise<number> {
   const { entries, writes } = lookAt(config.state);
-  const keys = await Promise.all((readKeys(config.state) ?? []).map(async ({ name, publicKey, added, revoked, label }) => ({ name, fingerprint: await fingerprintOf(bytesOf(publicKey)!), added, revoked, label })));
+  const keys = await Promise.all((readKeys(config.state) ?? []).map(async ({ name, publicKey, added, revoked, label }) => ({ name, fingerprint: publicKey && (await fingerprintOf(bytesOf(publicKey)!)), added, revoked, label })));
   const commands = [...entries.values()].map(({ number, kind, status, reason, stage }) => ({ number, kind, status, reason, stage: stage && stageSaid(stage) }));
   const signed = commands.filter(c => c.kind !== 'withdraw').length, withdrawn = commands.filter(c => c.status === 'withdrawn').length;
   // A slip that was refused (taken back twice, or 5 minutes late), and what a passkey signed that was revoked since, stay in
@@ -101,7 +115,7 @@ async function status(config: Config, t: Terminal, json: boolean): Promise<numbe
   }
   const local = (at: string) => new Date(at).toLocaleString('sv-SE');
   t.say(`通行密钥 ${keys.length} 把：`);
-  for (const k of keys) t.say(`  ${k.name}  ${k.fingerprint.match(/.{4}/g)!.join(' ')}  ${local(k.added)} 登记${k.revoked === undefined ? '' : `，${local(k.revoked)} 撤掉了`}  ${k.label}`);
+  for (const k of keys) t.say(k.fingerprint === undefined ? `  ${k.name}  登记找不到了，算已经吊销` : `  ${k.name}  ${k.fingerprint.match(/.{4}/g)!.join(' ')}  ${local(k.added!)} 登记${k.revoked === undefined ? '' : `，${local(k.revoked)} 吊销了`}  ${k.label}`);
   t.say(`签过 ${signed} 条，撤掉 ${withdrawn} 条：`);
   for (const c of commands) t.say(`  ${c.number}  ${KIND[c.kind] ?? c.kind}  ${resultOf(c)}`);
   t.say(since === undefined ? '签的命令不写进台账。' : `从 ${local(since)} 起写进台账。`);

@@ -1,0 +1,70 @@
+row	path	total	segment	tests	disposition	destination	batch	note
+PZ01	src/platform/rp1.rs	86	1–83	0	部分	krepi-pi5 `pcie::snapshot`	1	取：十个只读读数与五个状态位的读法；加读固件留下的窗口（表 SQ 的 S02）；不取：协议版本号
+PZ02	src/platform/rp1/tests.rs	47	1–47	2	搬	`pcie::snapshot` 的测试	1	两项随读数清单改期望
+PZ03	src/platform/rp1/link/registers.rs	27	1–27	0	搬	krepi-pi5 `pcie::registers`	1	偏移与 `inbound`
+PZ04	src/platform/rp1/link/mod.rs	275	1–117	0	部分	krepi-pi5 `pcie`	1	取：`Block`、`Phase`、`Io`、`Error`、`Recovery`、`Observation`、`Failure`、`Endpoint`、`Report`；不取：GPIO 的三个 `Block`、`Phase::Gpio`、`Error::Gpio` 与 `interrupt_test`
+PZ05	src/platform/rp1/link/mod.rs	275	119–264	0	搬	krepi-pi5 `pcie`	1	会话、`initialize` 与主次序；起始检查先读桥复位（表 SQ 的 V01）
+PZ06	src/platform/rp1/link/host.rs	147	1–147	0	搬	krepi-pi5 `pcie::host`	1	桥复位、RESCAL、主机配置、窗口关闭与核对、失败时的收拢
+PZ07	src/platform/rp1/link/phy.rs	60	1–60	0	搬	krepi-pi5 `pcie::phy`	1	54 MHz PHY 的八次 MDIO 写与训练
+PZ08	src/platform/rp1/link/endpoint.rs	56	1–56	0	搬	krepi-pi5 `pcie::endpoint`	1	配置空间访问与 RP1 的识别
+PZ09	src/platform/rp1/link/mmio/mod.rs	207	16–109	0	部分	krepi-pi5 `pcie::sysinfo`	1	取：常量、报告与失败的收拢；三个入口合成一个；不取：GPIO 与中断两个开关
+PZ10	src/platform/rp1/link/mmio/mod.rs	207	111–201	0	部分	krepi-pi5 `pcie::sysinfo`	1	取：起始核对、BAR 试探与指派、开窗、两个 SYSINFO 读数、关窗；还原的目标是零 BAR 基线，不是原来的 BAR
+PZ11	src/platform/rp1/link/mmio/bars.rs	54	1–54	0	搬	krepi-pi5 `pcie::baseline`	1	BAR 的读、试探、指派与写回
+PZ12	src/platform/rp1/link/mmio/window.rs	46	1–46	0	搬	krepi-pi5 `pcie::sysinfo`	1	出站窗口 0 的打开；上限 1 MiB，测试构建 2 MiB
+PZ13	src/platform/rp1/link/mmio/handoff.rs	42	1–42	0	搬	krepi-pi5 `pcie::baseline`	1	零 BAR、窗口地址归零、桥内存窗口关闭：D3 的基线
+PZ14	src/platform/rp1/link/mmio/gpio.rs	74	1–20	0	部分	krepi-pi5 `resources::rp1`	2	取：三个 GPIO 窗口的地址与大小，只给测试构建；IO 一个取 0x4000（表 SQ 的 V11）
+PZ15	src/platform/rp1/link/mmio/gpio.rs	74	22–74	0	不搬	-	-	轮询回环的传输层；D4 只要中断
+PZ16	src/platform/rp1/link/test_io.rs	239	1–239	0	搬	`pcie` 的测试替身	1	寄存器模型；去掉 GPIO 部分
+PZ17	src/platform/rp1/link/tests.rs	244	1–244	13	搬	`pcie` 的测试	1	13 项
+PZ18	src/platform/rp1/link/mmio/tests.rs	242	1–242	10	搬	`pcie::sysinfo` 的测试	1	10 项；`failed_restoration_cannot_report_success` 的期望改为零 BAR
+PZ19	src/platform/rp1/link/access_tests.rs	343	291–343	4	搬	`pcie::baseline` 的测试	1	零 BAR、窗口地址与丢写 4 项；D3 的拒绝用例由此来
+PZ20	src/platform/rp1/link/access_tests.rs	343	1–290	8	不搬	-	-	EL0 驱动的寄存器权限 8 项：目标全集 0.2「设备权限、输入与显示」
+PZ21	src/platform/rp1/link/admission_tests.rs	96	1–96	5	部分	`pcie` 的测试	1	取 2 项的意思，改写到 `close_windows` 与建链次序上：固件窗口关闭而不改地址、离开复位之前入站路径全关；其余 3 项测 `prepare_cold`，不搬
+PZ22	src/platform/rp1/link/mmio/gpio_tests.rs	77	1–77	4	不搬	-	-	轮询回环 4 项
+PZ23	src/platform/rp1/gpio/registers.rs	48	1–18	0	部分	测试构建 `pi5-rp1` 的 `loopback`	2	取：引脚、RIO、焊盘的偏移与位
+PZ24	src/platform/rp1/gpio/registers.rs	48	20–48	0	不搬	-	-	访问许可表；测试构建只写表 SQ 列出的几处
+PZ25	src/platform/rp1/gpio/configure.rs	98	4–97	0	部分	测试构建 `pi5-rp1` 的 `loopback`	2	取：起始核对、先预置低电平再开输出、关输出与还原；GPIO27 始终只作输入
+PZ26	src/platform/rp1/gpio/mod.rs	207	1–207	0	部分	测试构建 `pi5-rp1` 的 `loopback`	2	取：两脚的常量与 `Snapshot`；不取：轮询回环的会话与报告
+PZ27	src/platform/rp1/gpio/transfer.rs	51	1–51	0	不搬	-	-	轮询采样；D4 只要中断
+PZ28	src/platform/rp1/gpio/test_io.rs	144	1–144	0	不搬	-	-	轮询回环的替身
+PZ29	src/platform/rp1/gpio/tests.rs	206	1–206	10	不搬	-	-	轮询回环 10 项；引脚的检查在板上做
+PZ30	src/drivers/rp1/interrupt.rs	124	8–10	0	部分	krepi-pi5 `rp1_interrupts`	2	取：引脚与控制寄存器的位
+PZ31	src/drivers/rp1/interrupt.rs	124	27–121	0	部分	krepi-pi5 `rp1_interrupts`	2	取：消息中断都关着、61 个使能位都清、开与收的前后核对、出错时停源；不取：租约
+PZ32	src/drivers/rp1/interrupt.rs	124	11–26	0	不搬	-	-	EL0 请求的许可：目标全集 0.2「设备权限、输入与显示」
+PZ33	src/drivers/rp1/interrupt/tests.rs	255	1–255	7	部分	krepi-pi5 `rp1_interrupts` 的测试	2	取 3 项：别的来源有原始输入时不拦也不应答、消息中断开着即拒、断链之后不再访问；其余 4 项测租约与 EL0 权限
+PZ34	src/drivers/rp1/mod.rs	166	1–166	0	不搬	-	-	EL0 驱动的寄存器权限表：目标全集 0.2「设备权限、输入与显示」
+PZ35	src/drivers/rp1/access.rs	249	51–124	0	部分	krepi-pi5 `pcie::baseline`	1	取：入站全关、窗口全关与 `ready` 的各项条件，作基线的核对；不取：选择与映射的判断
+PZ36	src/drivers/rp1/access.rs	249	125–249	0	不搬	-	-	EL0 请求、释放与收拢：目标全集 0.2「设备权限、输入与显示」
+PZ37	src/drivers/rp1/admission.rs	67	12–24	0	部分	krepi-pi5 `pcie`	1	取：先读桥复位再读根寄存器的次序（表 SQ 的 V01）
+PZ38	src/drivers/rp1/admission.rs	67	25–67	0	不搬	-	-	委托之前关入站窗口；链路的 `close_windows` 已做
+PZ39	src/board/pi5/kernel/rp1.rs	55	1–55	0	部分	krepi-pi5 `pcie` 的记录	1	取：交接读数的记录；不取：拓扑记录
+PZ40	src/board/pi5/kernel/rp1_gpio.rs	32	1–32	0	不搬	-	-	轮询回环的记录
+PZ41	src/board/pi5/kernel/rp1_link.rs	180	8–98	0	搬	krepi-pi5 `pcie::device`	1	MMIO 访问、屏障与 54 MHz 计时的等待；feature 判断去掉
+PZ42	src/board/pi5/kernel/rp1_link.rs	180	99–180	0	部分	krepi-pi5 `pcie` 的记录与 `main.rs`	1	取：逐阶段、链路、配置与失败的记录，收拢失败即停机；不取：GPIO 许可
+PZ43	src/board/pi5/kernel/rp1_mmio.rs	67	1–67	0	部分	krepi-pi5 `pcie` 的记录	1	取：BAR、窗口与 SYSINFO 的记录；不取：feature 与 GPIO
+PZ44	src/board/rp1_irq.rs	71	1–71	0	不搬	-	-	中断路由的代次与序号：设备授权的中断绑定（`krepi/0.1/F04/T06` 与目标全集 0.2「设备权限、输入与显示」）
+PZ45	src/platform/pi5/rp1.rs	73	1–73	0	部分	krepi-pi5 `resources`	1	KD-89。取：校验之后一次加进设备窗口、任一失败不改列表；五个 profile 改为两组：默认镜像 4 个窗口、测试构建再加 4 个
+PZ46	src/fdt/pci.rs	132	1–132	0	搬	krepi-pi5 `resources::pci`	1	PCI 地址到 CPU 地址的转换，RP1 绑定要用；放板 crate，不进核心的 `fdt`
+PZ47	src/fdt/pci/tests.rs	100	1–100	5	搬	`resources::pci` 的测试	1	`fdt-pci-1` 至 `-5`
+PZ48	src/fdt/pi5/rp1.rs	225	28–53	0	搬	krepi-pi5 `resources::rp1`	2	INTA 的中断号 261
+PZ49	src/fdt/pi5/rp1.rs	225	1–26, 55–222	0	搬	krepi-pi5 `resources::rp1`	1	内部 PCIe 主机、RP1 外设窗口、两个复位控制器的绑定
+PZ50	src/fdt/pi5/rp1/binding.rs	52	1–52	0	搬	krepi-pi5 `resources::rp1`	1	RP1 地址到 CPU 地址
+PZ51	src/fdt/pi5/rp1/tests.rs	161	1–136	5	搬	`resources::rp1` 的测试	1	`fdt-pi5-rp1-1` 至 `-5`
+PZ52	src/fdt/pi5/rp1/tests.rs	161	137–161	1	搬	`resources::rp1` 的测试	2	`fdt-pi5-rp1-6`
+PZ53	src/fdt/pi5/rp1/tests/fixture.rs	224	1–224	0	搬	`resources::rp1` 的测试	1	合成树
+PZ54	src/fdt/pi5/rp1/tests/resources.rs	101	1–101	2	搬	`resources` 的测试	1	`fdt-pi5-rp1-resources-1`、`-2`；五个 profile 改为两组，窗口数 7 与 11 不变
+PZ55	src/fdt/pi5/rp1/tests/firmware.rs	40	1–40	1	搬	`resources::rp1` 的测试	1	`fdt-pi5-rp1-firmware-1`，`#[ignore]`；照 KD-91 的读法
+PZ56	src/arch/aarch64/gic.rs	464	331–340, 438–450	0	部分	arch `gic`	2	P18 留下的 SPI 一份
+PZ57	src/arch/aarch64/gic/local/routing.rs	41	1–41	0	部分	arch `gic`	2	P20。取：配置、开、关、排空四个动作；不取：所有权的包装
+PZ58	src/devices/spi.rs	85	1–85	0	部分	arch `gic`	2	P20 所调用的 SPI 设置：目标 CPU、优先级、触发方式与回读
+PZ59	src/devices/spi/tests.rs	130	1–130	4	不搬	-	-	arch 的 GIC 没有寄存器替身，由板上的回读与 D4 的一次投递核
+PZ60	src/board/physical_irq.rs	346	150–158, 168	0	部分	krepi-pi5 `interrupts`	2	取：先在分发器屏蔽 261，再结束中断；不取：路由的代次
+PZ61	src/board/physical_irq.rs	346	213–261	0	部分	krepi-pi5 `interrupts`	2	P22 留下的 INTA 一份：中断 261 的配置、开、关与排空
+PZ62	src/root/rp1/interrupt.rs	128	1–128	0	部分	测试构建 `pi5-rp1` 的 `loopback`	2	取：GPIO27 边沿的开、清、应答与还原的次序；不取：EL0 调用、故障注入与四次往返（只投递 1 次）
+PZ63	docs/rp1.md	361	1–361	0	部分	`docs/domains/boot-platform/pcie-rp1/`	1	取：次序、上限、失败的收拢与寄存器出处；不取：旧记录格式与构建命令
+PZ64	src/root/rp1/	-	整个目录其余	0	不搬	-	-	EL0 的 RP1 服务：目标全集 0.2「设备权限、输入与显示」
+PZ65	src/user/services/io/rp1.rs 与 rp1/，src/user/services/rp1_report.rs，src/root/platform/rp1.rs	-	全部	0	不搬	-	-	EL0 的 RP1 服务与报告：目标全集 0.2「设备权限、输入与显示」
+PZ66	tests/test_rp1_elf.py，tools/src/suites/services/rp1_service.rs，tools/tests/services/rp1_service.rs	-	全部	0	不搬	-	-	Python 与旧套件；板上的判定改由 HIL 清单做
+PZ67	tools/src/suites/platform/pi5_boot.rs，tools/tests/platform/physical_entry.rs	-	`check_rp1`、`check_link`、`check_mmio`、`check_gpio` 与它们的测试	0	不搬	-	-	旧记录格式的核对；板上的判定改由 HIL 清单做
+PZ68	src/board/pi5/kernel/memory.rs	72	39–56	0	不搬	-	-	五个窗口档位的选择，krepi 只有两组
+PZ69	docs/features/services/rp1-service.md	391	1–187	0	不搬	-	-	EL0 服务的说明；其中先屏蔽再结束中断的次序已由代码的行段给出

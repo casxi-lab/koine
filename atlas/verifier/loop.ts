@@ -12,7 +12,8 @@
 //   server could otherwise fill the disk, and a full disk stops the verifier.
 // With a launcher, a second loop beside it has what is accepted carried out (carry.ts): every 2 seconds while there is something to do,
 // every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
-// that was on its way with the first is given again. The reports then have the launcher and how far each command is besides, or that there
+// that was on its way with the first is given again. What is new before a request is made does not keep that back: the site is asked
+// not to hold it (`hurried`). The reports then have the launcher and how far each command is besides, or that there
 // is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `asBefore`), and
 // if it refuses that too, one without any of it, and all of it again after a while. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
@@ -75,6 +76,12 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   const results = new Map<string, Report>();
   /** How much of the launcher's part the server gets, and until when no more than that; and the request that hangs, which something new ends. */
   let much = ALL, lessUntil = -Infinity, hanging = new AbortController(), kicked = () => {};
+  /**
+   * There was something new before the request was made, or while the one before it was, which was given up: it is made all the same, for a stop may wait
+   * at the site, and with something new each time it would wait on. The site is not to hold it, and nothing ends it: what is new is for the next round,
+   * which begins once it is answered.
+   */
+  let hurried = false, gaveUp = false;
   /** Whether the server has taken all of that part before. */
   let known = false;
   let spare = SPARE, since = clock();
@@ -94,12 +101,15 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   };
 
   async function round(): Promise<void> {
+    // From here on what comes of a command is news to the request that this round makes. It is so before what waits is judged, for that goes by
+    // how far a command is: a withdrawal judged right before the launcher's word would else wait until the site has held the request. And what goes
+    // wrong here is not taken for the request before, given up.
+    hanging = new AbortController();
+    hurried = false;
     await verifier.tick();
     await verifier.noteTime();
     if (verifier.halt?.code !== halted) log(verifier.halt ? `takes no command (${verifier.halt.code}): ${verifier.halt.message}` : 'takes commands again');
     halted = verifier.halt?.code;
-    // From here on what comes of a command is news to the request that is made of this.
-    hanging = new AbortController();
     const [reports, holds] = [await verifier.reports(), await verifier.holds()];
     if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
     const began = clock(), { launcher: whole } = verifier;
@@ -107,9 +117,11 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     // To a server of the third batch it says that there is no launcher any more to leave it out.
     const plain = much === NONE, launcher = much === ALL ? whole : plain || !whole ? undefined : asBefore(whole);
     const sent = [...results.values()].slice(0, LISTED);
+    hurried = gaveUp || hanging.signal.aborted;
+    gaveUp = false;
     const report = {
       ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
-      results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher !== undefined && { launcher }), wait: WAIT,
+      results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher !== undefined && { launcher }), wait: hurried ? 0 : WAIT,
     };
     let given: Delivery[];
     try {
@@ -129,7 +141,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       if (!plain || !(r.stage || r.of)) await verifier.delivered(r).catch(e => fails('noting a result as taken', e as Error));
     }
     // A server that is stopping answers those who wait; one that always does would have the loop turn without a rest.
-    if (given.length === 0 && clock() - began < 1000) throw new Error('it answers before its time');
+    if (given.length === 0 && !hurried && clock() - began < 1000) throw new Error('it answers before its time');
     for (const one of given) {
       if (signal.aborted || spares() < 1) return;
       const before = verifier.taken;
@@ -164,7 +176,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   async function ask(report: Record<string, unknown>, said: Record<string, string>): Promise<Delivery[]> {
     const res = await fetch(url, {
       method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json', ...said }, body: JSON.stringify(report),
-      redirect: 'error', signal: AbortSignal.any([signal, hanging.signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)]),
+      redirect: 'error', signal: AbortSignal.any([signal, ...(hurried ? [] : [hanging.signal]), AbortSignal.timeout((hurried ? 0 : WAIT * 1000) + SLOW_MS)]),
     });
     const chunks: Uint8Array[] = [];
     let size = 0;
@@ -190,7 +202,10 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       if (spares() < 1) ms = Math.ceil((1 - spare) * SPARE_MS);
     } catch (e) {
       if (signal.aborted) break;
-      if (hanging.signal.aborted) continue;
+      if (hanging.signal.aborted && !hurried) {
+        gaveUp = true;
+        continue;
+      }
       ms = Math.min(1000 * 2 ** failures++, LONGEST_MS);
       const why = reasonOf(e);
       if (why !== said) log(`no commands from the site: ${why}`);

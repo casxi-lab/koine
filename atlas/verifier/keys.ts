@@ -1,6 +1,7 @@
 // The registered passkeys (koine/0.4/A02/T00; design row 19): `keys.json` in the state directory, written only by
 // the local commands (commands.ts) and read again at every command, so that a key revoked while the verifier runs
-// counts at once. A revoked key stays in the file: its name (`k1`) is in the ledger and is not used again.
+// counts at once. A revoked key stays in the file: its name (`k1`) is in the ledger and is not used again. So does the name of one
+// whose registration was lost, which `recover` found in the ledger (koine/0.4/A02/T01): it holds a place, and nothing is signed by it.
 
 import path from 'node:path';
 import { readSecret } from '../ledger/agent/secrets.ts';
@@ -22,6 +23,19 @@ export interface Key {
   revoked?: string;
 }
 
+/** What is left of a key whose registration was lost: that there was one of this name, and that it counts no more. */
+export interface LostKey {
+  name: string;
+  revoked: string;
+  id?: undefined;
+  publicKey?: undefined;
+  label?: undefined;
+  added?: undefined;
+}
+export type AnyKey = Key | LostKey;
+/** Whether there is a key to check a signature with. */
+export const isKey = (k: AnyKey): k is Key => k.publicKey !== undefined;
+
 export const KEYS = 'keys.json';
 
 // An ES256 key in CTAP2's canonical CBOR has one form: this head, x, this middle, y.
@@ -35,8 +49,8 @@ export const isEs256 = (cose: Buffer): boolean => cose.length === 77 && cose.sub
 /** The fingerprint the page shows of the same key (shared/command/digest.ts). */
 export const fingerprintOf = (cose: Buffer): Promise<string> => fingerprint(new Uint8Array(Buffer.concat([SPKI_HEAD, cose.subarray(10, 42), cose.subarray(45)])));
 
-/** The registered keys, revoked ones included; undefined when nothing was ever registered. Throws when the file is not one of ours. */
-export function readKeys(dir: string): Key[] | undefined {
+/** The registered keys, revoked and lost ones included; undefined when nothing was ever registered. Throws when the file is not one of ours. */
+export function readKeys(dir: string): AnyKey[] | undefined {
   let text: string;
   try {
     text = readSecret(path.join(dir, KEYS));
@@ -45,10 +59,16 @@ export function readKeys(dir: string): Key[] | undefined {
     throw e;
   }
   const keys = (JSON.parse(text) as { keys?: unknown }).keys;
-  const ok = (k: unknown, i: number) => isObj(k) && k.name === `k${i + 1}` && !!bytesOf(k.id) && !!bytesOf(k.publicKey) && isEs256(bytesOf(k.publicKey)!)
-    && typeof k.backupEligible === 'boolean' && (k.revoked === undefined || typeof k.revoked === 'string');
-  if (!Array.isArray(keys) || keys.length === 0 || !keys.every(ok)) throw new Error(`${KEYS} does not hold registered keys`);
-  return keys as Key[];
+  if (!areKeys(keys) || keys.length === 0) throw new Error(`${KEYS} does not hold registered keys`);
+  return keys;
 }
 
-export const saveKeys = (dir: string, keys: Key[]): void => writeWhole(path.join(dir, KEYS), `${JSON.stringify({ keys }, null, 1)}\n`);
+/** Whether these are keys as the file has them, each by its place. */
+export function areKeys(keys: unknown): keys is AnyKey[] {
+  const isLost = (k: Record<string, unknown>) => Object.keys(k).sort().join() === 'name,revoked' && typeof k.revoked === 'string';
+  const ok = (k: unknown, i: number) => isObj(k) && k.name === `k${i + 1}` && (isLost(k) || (!!bytesOf(k.id) && !!bytesOf(k.publicKey) && isEs256(bytesOf(k.publicKey)!)
+    && typeof k.backupEligible === 'boolean' && (k.revoked === undefined || typeof k.revoked === 'string')));
+  return Array.isArray(keys) && keys.every(ok);
+}
+
+export const saveKeys = (dir: string, keys: AnyKey[]): void => writeWhole(path.join(dir, KEYS), `${JSON.stringify({ keys }, null, 1)}\n`);

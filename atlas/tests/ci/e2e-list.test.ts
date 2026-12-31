@@ -216,9 +216,9 @@ describe('the end-to-end cases CI runs', () => {
     expect(() => check(one("test.describe('g', () => {"), 'a')).toThrow('test.describe');
   });
 
-  it('the workflow runs the whole list in shards, and the job e2e-smoke passes only when they all do', () => {
-    interface Job { name: string; needs?: string; if?: string; strategy?: { matrix: { shard: number[] } }; steps: { run?: string; env?: Record<string, string> }[] }
-    const { cases, smoke, ...others } = (readYaml(readFileSync(join(ROOT, WORKFLOW), 'utf8'), WORKFLOW) as { jobs: Record<string, Job> }).jobs;
+  it('the workflow runs the whole list in shards, and beside them the file that they skip, and the job e2e-smoke passes only when they all do', () => {
+    interface Job { name: string; needs?: string | string[]; if?: string; strategy?: { matrix: { shard: number[] } }; steps: { run?: string; env?: Record<string, string> }[] }
+    const { cases, whole, smoke, ...others } = (readYaml(readFileSync(join(ROOT, WORKFLOW), 'utf8'), WORKFLOW) as { jobs: Record<string, Job> }).jobs;
     expect(others).toEqual({});
     const shards = cases.strategy!.matrix.shard;
     expect(shards).toEqual(shards.map((_, i) => i + 1));
@@ -228,10 +228,13 @@ describe('the end-to-end cases CI runs', () => {
     expect(runs[0].startsWith(`npm run e2e -- --test-list=e2e/ci.txt --shard=\${{ matrix.shard }}/${shards.length} `)).toBe(true);
     // Nothing else that chooses cases: the list does.
     expect(args.filter(a => /^--(?!$)/.test(a)).map(a => a.split('=')[0])).toEqual(['--test-list', '--shard', '--workers', '--reporter']);
-    expect([smoke.name, smoke.needs, smoke.if]).toEqual(['e2e-smoke', 'cases', '${{ always() }}']);
+    // Where that file is run it does not skip itself.
+    const alone = whole.steps.filter(s => s.run?.includes('npm run e2e'));
+    expect(alone.map(s => [s.run!.split(' --')[1].trim(), s.env])).toEqual([['e2e/whole.spec.ts', { ATLAS_E2E_WHOLE: '1' }]]);
+    expect([smoke.name, smoke.needs, smoke.if]).toEqual(['e2e-smoke', ['cases', 'whole'], '${{ always() }}']);
     expect(smoke.steps).toHaveLength(1);
-    expect(smoke.steps[0].env).toEqual({ CASES: '${{ needs.cases.result }}' });
-    expect(smoke.steps[0].run!.trim().split('\n').at(-1)).toBe('test "$CASES" = success');
+    expect(smoke.steps[0].env).toEqual({ CASES: '${{ needs.cases.result }}', WHOLE: '${{ needs.whole.result }}' });
+    expect(smoke.steps[0].run!.trim().split('\n').at(-1)).toBe('test "$CASES $WHOLE" = "success success"');
   });
 
   it('the fixture bundle is written before the dev server starts', () => {

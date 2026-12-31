@@ -1,109 +1,50 @@
 // The whole way of a command (koine/0.4/A02/T01): from the page's request at the atlas server to a session and back to the server's list.
-// Real are: the server and its ledger (a temporary PostgreSQL), the ledger agent with its guards and the plan's functions, the verifier
-// with its loop and its files, the launcher, and the HTTP requests and the two sockets between them, each with its check of who is
-// at the other end. Not real are the Mac and the Claude Codes on it (launcher/tests/world.ts), koine's main (a plan that the case
-// writes), the passkey, and the time: it goes by only while the verifier has nothing to do, a hundred times as fast.
-// "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv.
+// The programs are real, and what lies between them (./programs.ts). Not real are the Mac and the Claude Codes on it, koine's main, the
+// passkey, and the time: it goes by only while the verifier has nothing to do, a hundred times as fast. With a page in a browser it
+// is ../../e2e/whole.spec.ts. "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
-import type net from 'node:net';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRESH_MS } from '../../launcher/protocol.ts';
-import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
-import { httpServer } from '../../ledger/agent/server.ts';
-import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { tableSpecOf } from '../../ledger/import/read.ts';
-import { type LocalServer, startLedgerServer, stopProcess } from '../../ledger/local-server.ts';
-import { type PlanAt, tasksNow, viewOn } from '../../ledger/plan.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify } from '../../shared/command/digest.ts';
-import { spec } from '../../tests/ledger/agent-fixture.ts';
-import { LauncherSocket } from '../launcher.ts';
-import { fetchCommands } from '../loop.ts';
 import type { Report } from '../verifier.ts';
-import { AgentRig } from './agent.ts';
-import { BASIS, Chain, TASK } from './chain.ts';
-import { removeDirs, tempDir } from './rig.ts';
+import { BASIS, type Chain, TASK } from './chain.ts';
+import { Programs, RECORD } from './programs.ts';
 
 const LIMIT = { timeout: 20_000, interval: 10 };
-const SPEC = fileURLToPath(new URL('../../tests/fixtures/ledger/spec.json', import.meta.url));
-const TABLE = tableSpecOf(readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8'), 'm'.repeat(40));
-const readPeer = loadPeercred(PEERCRED_PATH);
-const RECORD = { record: 'progress/history/koine/2027-01-15-x.md', values: {} }, CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+const CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
 const OPEN = { action: 'open-batch', batch: 1, ...CREW, basis: BASIS };
 
 const ends: (() => unknown)[] = [];
 afterEach(async () => {
   for (const end of ends.splice(0).reverse()) await end();
-  removeDirs();
-  removeMac();
 });
 
-class Whole {
-  readonly c = new Chain();
-  /** Koine's main, as the agent has read it. */
-  readonly main: PlanAt = {
-    commit: BASIS.commit, current: new Map([['koine', '0.4']]),
-    stages: [{ project: 'koine', stage: '0.4', tasks: [{ id: TASK, queue: 1, deps: [], criteria: ['D1', 'D2'] }], records: [] }],
-  };
-  server!: LocalServer;
-  agent!: AgentRig;
-  readonly log: string[] = [];
-  private listening?: net.Server;
-  private stop?: () => Promise<void>;
-  private readonly socket: string;
-
-  constructor() {
-    const dir = tempDir();
-    chmodSync(dir, 0o750);
-    this.socket = [dir, path.relative('', dir)].map(d => path.join(d, 's')).sort((a, b) => a.length - b.length)[0];
-  }
-
+class Whole extends Programs {
   async start(): Promise<this> {
-    const { c, main } = this;
-    this.server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true });
-    ends.push(() => stopProcess(this.server.child));
-    this.agent = new AgentRig(httpServer(this.server.upload, this.server.ledgerToken));
-    this.agent.main = {
-      plan: (state, events) => viewOn(spec, main, state, events), reread: async () => undefined, mainHas: async x => x === main.commit,
-      tasksNow: (state, events, tasks) => tasksNow(spec, TABLE, main, state, events, tasks),
-    };
-    await this.agent.start();
-    ends.push(() => this.agent.close());
-    c.v.real = this.agent.ledger();
-    c.v.launcher = new LauncherSocket(this.socket, { readPeer, log: l => void this.log.push(l) });
-    await this.launcher();
-    ends.push(() => this.listening?.close());
-    await this.verifier();
-    ends.push(() => this.stop?.());
+    ends.push(() => this.end());
+    await super.start();
     await vi.waitFor(async () => expect(await this.site()).toMatchObject({ open: true }), LIMIT);
     return this;
   }
 
-  /** Start the launcher (again); or leave it stopped. */
-  async launcher(runs = true): Promise<void> {
-    this.listening?.close();
-    this.c.wire.program = undefined;
-    if (!runs) return;
-    this.c.restart('launcher');
-    this.listening = await listen({ path: this.socket, owner: process.getuid!(), readPeer, handle: r => this.c.wire.program!.handle(r) });
-  }
-  /** Start the verifier (again). */
-  async verifier(): Promise<void> {
-    await this.stop?.();
-    const { c } = this, end = new AbortController();
-    c.restart('verifier');
-    const done = fetchCommands({
-      verifier: c.v.verifier, server: this.server.upload, token: this.server.commands!.token, log: l => void this.log.push(l),
-      pause: async ms => {
-        await new Promise(resolve => setTimeout(resolve, ms / 100));
-        if (c.wire.program) c.mac.wait(ms / 1000);
-        else c.mac.world.now += ms;
-      },
-    }, end.signal);
-    this.stop = () => (end.abort(), done);
+  /**
+   * The launcher reads the next command that it is given, and does not come to it until it wakes: the verifier waits 20 seconds of its own,
+   * and asks again after that. `given`: how many it was given; `answer`: what it says of the first then.
+   */
+  hangs(): { given: number; wake: () => void; answer?: unknown } {
+    const program = this.c.wire.program!, handle = program.handle.bind(program);
+    let wake!: () => void;
+    const awake = new Promise<void>(r => (wake = r)), hung: ReturnType<Whole['hangs']> = { given: 0, wake };
+    program.handle = async r => {
+      if ((r as { op: string }).op !== 'do' || hung.given++ > 0) return handle(r);
+      await awake;
+      return (hung.answer = await handle(r)) as never;
+    };
+    return hung;
   }
 
   private async page(method: string, url: string, body?: unknown): Promise<any> {
@@ -139,11 +80,6 @@ class Whole {
     await vi.waitFor(() => expect(world.now).toBeGreaterThanOrEqual(then), LIMIT);
   }
 
-  /** The start record of the task is merged. */
-  async merged(): Promise<void> {
-    this.main.stages[0].records = [{ path: RECORD.record, kind: 'start', task: TASK }];
-    await this.agent.stores('claim.confirm', TASK, { claim: 'start', ...RECORD, commit: BASIS.commit }, 'reconciler');
-  }
   /** The task is started, in a session that is at rest. */
   async started(): Promise<this> {
     const d = await this.sign('dispatch');
@@ -248,24 +184,45 @@ describe('from the page to a session and back', () => {
   });
 
   it('case 20: the launcher hangs with a command, which is taken back meanwhile, and another is signed: only that is done', async () => {
-    const w = await (await whole()).started(), program = w.c.wire.program!, handle = program.handle.bind(program);
-    // It reads the request and does not come to it: the verifier waits 20 seconds of its own, and asks again after that.
-    let wake!: () => void;
-    const awake = new Promise<void>(r => (wake = r)), answers: unknown[] = [];
-    program.handle = async r => {
-      if ((r as { op: string }).op !== 'do' || answers.length > 0) return handle(r);
-      answers.push(undefined);
-      await awake;
-      return (answers[0] = await handle(r)) as never;
-    };
+    const w = await (await whole()).started(), hung = w.hangs(), { verifier } = w.c.v, { taken } = verifier;
+    // The withdrawal gets to the verifier in real time, and here ten seconds are a tenth of one: on a slow machine the command would be handed
+    // over anew before that (the next case). So no time goes by until both of them are there.
+    w.stands = () => verifier.taken < taken + 2;
     const a = await w.sign('advance', { body: OPEN });
-    await vi.waitFor(() => expect(answers).toHaveLength(1), LIMIT);
+    await vi.waitFor(() => expect(hung.given).toBe(1), LIMIT);
     const back = await w.withdraw(a.command);
     await vi.waitFor(async () => expect(await w.says(a.number)).toBe('withdrawn'), { timeout: 40_000, interval: 50 });
     const b = await w.sign('advance', { body: OPEN });
-    wake();
+    hung.wake();
     await w.until(b.number, 'delivered');
-    expect([answers, await w.says(back), w.got(a.number), w.got(b.number)]).toEqual([[{ ok: false, code: 'late' }], 'accepted', 0, 1]);
+    expect([hung.given, hung.answer, await w.says(back), w.got(a.number), w.got(b.number)]).toEqual([2, { ok: false, code: 'late' }, 'accepted', 0, 1]);
+  });
+
+  it('case 20: the withdrawal gets to the verifier only after the command was handed over anew: that is done once, the withdrawal is refused as late, and another is taken once it is over', async () => {
+    const w = await (await whole()).started(), hung = w.hangs(), ask = fetch;
+    vi.stubGlobal('fetch', async (url: URL | string, o: RequestInit) => {
+      const res = await ask(url, o);
+      const isLate = String(url).endsWith('/next') && (await res.clone().text()).includes('withdraw');
+      while (isLate && hung.given < 2) await sleep(5, undefined, { signal: o.signal! });
+      return res;
+    });
+    ends.push(() => vi.unstubAllGlobals());
+    const a = await w.sign('advance', { body: OPEN });
+    await vi.waitFor(() => expect(hung.given).toBe(1), LIMIT);
+    const back = await w.withdraw(a.command);
+    await vi.waitFor(async () => expect(await w.says(a.number)).toBe('delivered'), { timeout: 40_000, interval: 50 });
+    await w.until(back, 'refused already-started');
+    // No other is taken while it is not over; and the launcher, awake, says of what it was given first that it has it.
+    const b = await w.sign('advance', { body: OPEN });
+    await w.until(b.number, 'refused in-hand');
+    hung.wake();
+    await vi.waitFor(() => expect(hung.answer).toEqual({ ok: true, state: 'delivered' }), LIMIT);
+    await w.pass(20);
+    w.c.mac.world.last.finish('做了');
+    await w.until(a.number, 'done');
+    const d = await w.sign('advance', { body: OPEN });
+    await w.until(d.number, 'delivered');
+    expect([w.got(a.number), w.got(b.number), w.got(d.number), w.c.mac.world.running().length]).toEqual([1, 0, 1, 1]);
   });
 
   it('case 21: the launcher is killed once it had received a command, and once it was about to send one: the first is done by the next launcher, of the second nobody knows; the task goes on', async () => {

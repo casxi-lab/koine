@@ -12,6 +12,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 /** What a command talks with: a terminal, or a test. */
 export interface Terminal {
+  /** Whether a person can be at it: what is read and what is written is a terminal. `recover` runs in no other. */
+  readonly tty?: boolean;
   say(line: string): void;
   /** The owner's line, '' at the end of the input: a text he pastes, or an answer he types. Throws NoAnswer. */
   ask(question: string, how: 'pasted' | 'typed'): Promise<string>;
@@ -133,5 +135,5 @@ export function openTerminal(): Terminal & { close(): Promise<void> } {
     stdin.setRawMode(false);
     stdin.pause();
   };
-  return { say, ask, close };
+  return { tty: stdout.isTTY === true, say, ask, close };
 }

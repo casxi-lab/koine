@@ -57,10 +57,10 @@ describe('how many there may be', () => {
     expect((await r.session()).status).toBe('stopped');
     expect(await seats(r)).toEqual({ total: [1, 6], accounts: { 1: [1, 3], 2: [0, 3] } });
 
-    // Row 73: and one that it did not open, by the names it had too, and with a word after the task; and no other.
+    // Row 73: and one that it did not open, by the names it had too, and with a word after the task; and no other, nor one that reviews (DD-617).
     r.foreign(2, `${title(2)} 证明`);
     r.foreign(2, 'Sample', { formerNames: [{ name: title(3), until: 1, sessionId: 'a' }] });
-    for (const name of ['Koine 0.4', 'Sample', '测试 Koine 0.4 B01/T09']) r.foreign(2, name);
+    for (const name of ['Koine 0.4', 'Sample', '测试 Koine 0.4 B01/T09', `${title(9)} 审查 第 1 轮`]) r.foreign(2, name);
     r.world.others.delete(r.foreign(2, title(8)));
     expect(await seats(r)).toEqual({ total: [3, 6], accounts: { 1: [1, 3], 2: [2, 3] } });
 
@@ -84,6 +84,7 @@ describe('how many there may be', () => {
     r.foreign(3, 'Sample', { formerNames: [{ name: title(3), until: 1, sessionId: 'a' }] });
     r.foreign(1, 'Kalyx 0.3 F01/T02 证明');
     r.foreign(1, 'Kalyx 0.3');
+    r.foreign(1, 'Kalyx 0.3 F01/T04 审查');
     r.wait(10);
     expect((await r.sync()).tasks).toEqual([task(1), 'kalyx/0.3/F01/T02', task(3)]);
   });

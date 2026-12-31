@@ -2,7 +2,7 @@
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
 //   for each change of its status or its stage, one when it takes the number of its answer, and one when the site has taken a
-//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial); one of
+//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial), or refuses it where a recovery wrote the line; one of
 //   that from which they are carried out; and one when nobody is there any more to carry out what waits. What this file says is what holds.
 // - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
 //   line with a `key` is of a command that is used up.
@@ -15,12 +15,14 @@
 // while passkeys are registered, and a clock behind the audit's last moment, by which a command held back could
 // become young again. It never makes a missing file anew. Only the clock heals: by itself when it is right again,
 // or by the owner's word (`resumeClock`), when it was the audit's moment that was wrong. Files that are whole and older than
-// what the ledger holds stop it too (verifier.ts).
+// what the ledger holds stop it too (verifier.ts). For files that are gone, damaged or old there is `recover` (recover.ts), which
+// makes them anew from the ledger; while it is not finished, which `recovering.json` says by being there, nothing opens them.
 
 import { appendFileSync, closeSync, constants, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
+import { writeWhole } from '../ledger/agent/store.ts';
 import { sha256 } from '../ledger/hash.ts';
 import type { HERE, Reason } from '../shared/command/reasons.ts';
 import { type Rule, type Stage, STAGES } from '../shared/command/stages.ts';
@@ -28,12 +30,15 @@ import { isObj } from '../shared/ledger/validate.ts';
 import type { Place } from '../launcher/journal.ts';
 import { KEYS, readKeys } from './keys.ts';
 
-const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
+export const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
+/** Is there from the beginning of a recovery to its end (recover.ts). */
+export const RECOVERING = 'recovering.json';
+export const isRecovering = (dir: string): boolean => existsSync(path.join(dir, RECOVERING));
 
 /** How far the clock may be behind the audit's last moment (design row 13). */
 export const CLOCK_SLACK = 30_000;
 
-export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'files-old' | 'clock';
+export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'files-old' | 'recovering' | 'clock';
 
 /** Why no command is taken. */
 export class Halt extends Error {
@@ -149,6 +154,26 @@ export function createLogs(dir: string): void {
   for (const f of [NONCES, AUDIT]) closeSync(openSync(path.join(dir, f), constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW, 0o600));
 }
 
+/** What `recover` knows of a command by the ledger: what became of it there, and the number of the answer it gave. */
+export type Taken = Signed & { became: Decision; answer?: string };
+
+/**
+ * The two logs of a verifier that has only the ledger to go by (recover.ts), in the place of any that are there: of each command that it
+ * was signed and what became of it, one that stands being `counted` as used, and that all signed before `at` is refused. The first is
+ * left empty where no passkey ever signed: by that `createLogs` sees that there was none.
+ */
+export function makeLogs(dir: string, at: string, taken: Taken[], signed: boolean, note: Record<string, unknown>): void {
+  const text = (lines: object[]) => lines.map(l => `${JSON.stringify({ at, ...l })}\n`).join('');
+  const lines = taken.flatMap(({ became, answer, ...command }) => [
+    { ...command, status: 'waiting' },
+    ...(answer === undefined ? [] : [{ digest: command.digest, takes: answer }]),
+    { digest: command.digest, ...became },
+    ...(became.status === 'accepted' && CARRIED.has(command.kind) ? [{ digest: command.digest, stage: { at: 'counted' } satisfies Kept }] : []),
+  ]);
+  writeWhole(path.join(dir, NONCES), signed ? text([...lines, { writes: true, recovered: true }]) : '');
+  writeWhole(path.join(dir, AUDIT), text([note]));
+}
+
 type Line = Record<string, unknown> & { at: string };
 
 /** Append `text` to `fd` and make it durable (tests give one that fails). */
@@ -192,6 +217,8 @@ class Commands {
   protected readonly answers = new Map<string, string>();
   /** Since when commands are written to the ledger; before that they are only tried. */
   writes?: number;
+  /** Whether that is the moment of a recovery: what was signed before it was no trial. */
+  recovered = false;
   /** Since when there is a launcher to carry them out. */
   launcher?: number;
 
@@ -199,6 +226,7 @@ class Commands {
   apply(l: Line): void {
     if (l.writes === true) {
       this.writes = Date.parse(l.at);
+      this.recovered = l.recovered === true;
       for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
       return;
     }
@@ -289,6 +317,7 @@ export class State extends Commands {
 
   private load(): void {
     const { dir } = this.o;
+    if (isRecovering(dir)) throw new Halt('recovering', 'a recovery was begun and is not finished: run recover again, to its end, and then start the verifier');
     let keys;
     try {
       keys = readKeys(dir);
