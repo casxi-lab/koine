@@ -94,12 +94,14 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   };
 
   async function round(): Promise<void> {
+    // From here on what comes of a command is news to the request that this round makes. It is so before what waits is judged, for that goes by
+    // how far a command is: a withdrawal judged right before the launcher's word would else wait until the site has held the request. And what goes
+    // wrong here is not taken for the request before, given up.
+    hanging = new AbortController();
     await verifier.tick();
     await verifier.noteTime();
     if (verifier.halt?.code !== halted) log(verifier.halt ? `takes no command (${verifier.halt.code}): ${verifier.halt.message}` : 'takes commands again');
     halted = verifier.halt?.code;
-    // From here on what comes of a command is news to the request that is made of this.
-    hanging = new AbortController();
     const [reports, holds] = [await verifier.reports(), await verifier.holds()];
     if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
     const began = clock(), { launcher: whole } = verifier;

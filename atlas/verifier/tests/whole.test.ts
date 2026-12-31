@@ -8,6 +8,7 @@
 import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRESH_MS } from '../../launcher/protocol.ts';
@@ -51,6 +52,8 @@ class Whole {
   server!: LocalServer;
   agent!: AgentRig;
   readonly log: string[] = [];
+  /** Whether the time of the Mac stands still, whatever the verifier waits for. */
+  stands = (): boolean => false;
   private listening?: net.Server;
   private stop?: () => Promise<void>;
   private readonly socket: string;
@@ -90,6 +93,21 @@ class Whole {
     this.c.restart('launcher');
     this.listening = await listen({ path: this.socket, owner: process.getuid!(), readPeer, handle: r => this.c.wire.program!.handle(r) });
   }
+  /**
+   * The launcher reads the next command that it is given, and does not come to it until it wakes: the verifier waits 20 seconds of its own,
+   * and asks again after that. `given`: how many it was given; `answer`: what it says of the first then.
+   */
+  hangs(): { given: number; wake: () => void; answer?: unknown } {
+    const program = this.c.wire.program!, handle = program.handle.bind(program);
+    let wake!: () => void;
+    const awake = new Promise<void>(r => (wake = r)), hung: ReturnType<Whole['hangs']> = { given: 0, wake };
+    program.handle = async r => {
+      if ((r as { op: string }).op !== 'do' || hung.given++ > 0) return handle(r);
+      await awake;
+      return (hung.answer = await handle(r)) as never;
+    };
+    return hung;
+  }
   /** Start the verifier (again). */
   async verifier(): Promise<void> {
     await this.stop?.();
@@ -99,6 +117,7 @@ class Whole {
       verifier: c.v.verifier, server: this.server.upload, token: this.server.commands!.token, log: l => void this.log.push(l),
       pause: async ms => {
         await new Promise(resolve => setTimeout(resolve, ms / 100));
+        if (this.stands()) return;
         if (c.wire.program) c.mac.wait(ms / 1000);
         else c.mac.world.now += ms;
       },
@@ -248,24 +267,45 @@ describe('from the page to a session and back', () => {
   });
 
   it('case 20: the launcher hangs with a command, which is taken back meanwhile, and another is signed: only that is done', async () => {
-    const w = await (await whole()).started(), program = w.c.wire.program!, handle = program.handle.bind(program);
-    // It reads the request and does not come to it: the verifier waits 20 seconds of its own, and asks again after that.
-    let wake!: () => void;
-    const awake = new Promise<void>(r => (wake = r)), answers: unknown[] = [];
-    program.handle = async r => {
-      if ((r as { op: string }).op !== 'do' || answers.length > 0) return handle(r);
-      answers.push(undefined);
-      await awake;
-      return (answers[0] = await handle(r)) as never;
-    };
+    const w = await (await whole()).started(), hung = w.hangs(), { verifier } = w.c.v, { taken } = verifier;
+    // The withdrawal gets to the verifier in real time, and here ten seconds are a tenth of one: on a slow machine the command would be handed
+    // over anew before that (the next case). So no time goes by until both of them are there.
+    w.stands = () => verifier.taken < taken + 2;
     const a = await w.sign('advance', { body: OPEN });
-    await vi.waitFor(() => expect(answers).toHaveLength(1), LIMIT);
+    await vi.waitFor(() => expect(hung.given).toBe(1), LIMIT);
     const back = await w.withdraw(a.command);
     await vi.waitFor(async () => expect(await w.says(a.number)).toBe('withdrawn'), { timeout: 40_000, interval: 50 });
     const b = await w.sign('advance', { body: OPEN });
-    wake();
+    hung.wake();
     await w.until(b.number, 'delivered');
-    expect([answers, await w.says(back), w.got(a.number), w.got(b.number)]).toEqual([[{ ok: false, code: 'late' }], 'accepted', 0, 1]);
+    expect([hung.given, hung.answer, await w.says(back), w.got(a.number), w.got(b.number)]).toEqual([2, { ok: false, code: 'late' }, 'accepted', 0, 1]);
+  });
+
+  it('case 20: the withdrawal gets to the verifier only after the command was handed over anew: that is done once, the withdrawal is refused as late, and another is taken once it is over', async () => {
+    const w = await (await whole()).started(), hung = w.hangs(), ask = fetch;
+    vi.stubGlobal('fetch', async (url: URL | string, o: RequestInit) => {
+      const res = await ask(url, o);
+      const isLate = String(url).endsWith('/next') && (await res.clone().text()).includes('withdraw');
+      while (isLate && hung.given < 2) await sleep(5, undefined, { signal: o.signal! });
+      return res;
+    });
+    ends.push(() => vi.unstubAllGlobals());
+    const a = await w.sign('advance', { body: OPEN });
+    await vi.waitFor(() => expect(hung.given).toBe(1), LIMIT);
+    const back = await w.withdraw(a.command);
+    await vi.waitFor(async () => expect(await w.says(a.number)).toBe('delivered'), { timeout: 40_000, interval: 50 });
+    await w.until(back, 'refused already-started');
+    // No other is taken while it is not over; and the launcher, awake, says of what it was given first that it has it.
+    const b = await w.sign('advance', { body: OPEN });
+    await w.until(b.number, 'refused in-hand');
+    hung.wake();
+    await vi.waitFor(() => expect(hung.answer).toEqual({ ok: true, state: 'delivered' }), LIMIT);
+    await w.pass(20);
+    w.c.mac.world.last.finish('做了');
+    await w.until(a.number, 'done');
+    const d = await w.sign('advance', { body: OPEN });
+    await w.until(d.number, 'delivered');
+    expect([w.got(a.number), w.got(b.number), w.got(d.number), w.c.mac.world.running().length]).toEqual([1, 0, 1, 1]);
   });
 
   it('case 21: the launcher is killed once it had received a command, and once it was about to send one: the first is done by the next launcher, of the second nobody knows; the task goes on', async () => {

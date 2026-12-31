@@ -792,6 +792,70 @@ describe('with a server that is not trusted', () => {
     expect(c.wire.given.length).toBe(before);
   });
 
+  /**
+   * The launcher hangs with `a`, and the site gives its withdrawal, and `more`. Right after the loop has judged what waits, and before it asks the
+   * site, it is known that the launcher does not have `a`.
+   */
+  async function backBetween(...more: unknown[]) {
+    const c = await new Chain().opened(), a = await c.sign('advance'), { verifier } = c.v, tick = verifier.tick.bind(verifier);
+    c.wire.holds = true;
+    await c.carry();
+    c.wire.holds = false;
+    const w = (await c.command('withdraw', { target: { command: a.number }, object: a.digest })).command;
+    const s = await server(gives(await c.v.delivery(w), ...more));
+    let ticks = 0;
+    verifier.tick = async () => {
+      const said = await tick();
+      if (++ticks !== 2) return said;
+      expect([await c.of(a), s.bodies.length]).toEqual(['given', 1]);
+      c.mac.world.now += 11_000;
+      await vi.waitFor(async () => expect(await c.of(a)).toBe('queued launcher'), LIMIT);
+      // Until that round of carrying out is over.
+      const { length } = pauses;
+      await vi.waitFor(() => expect(pauses.length).toBeGreaterThan(length), LIMIT);
+      return said;
+    };
+    const { log, pauses } = loop(c.v, s.at);
+    return { c, a, s, log, w: await identify(w) };
+  }
+
+  it('koine/0.4/A02/T01 case 20: what comes of a command between the judging of what waits and the request ends that request: the withdrawal does not wait for another 25 seconds', async () => {
+    const { c, a, s, log, w } = await backBetween();
+    const last = () => Object.fromEntries((s.bodies.at(-1)!.results as Report[]).map(r => [r.digest, r.status]));
+    await vi.waitFor(() => expect(last()).toEqual({ [w.digest]: 'accepted', [a.digest]: 'withdrawn' }), LIMIT);
+    expect([log.filter(l => /no commands/.test(l)), c.got(a)]).toEqual([[], 0]);
+  });
+
+  it('koine/0.4/A02/T01: what the request that was given up so would have said, the next one says, also of what the verifier does not keep', async () => {
+    const { s } = await backBetween({ command: 'x' }, { command: 'y' });
+    await asked(s, 2);
+    expect((s.bodies[1].results as Report[]).filter(r => r.reason === 'malformed')).toHaveLength(2);
+  });
+
+  it('koine/0.4/A02/T01: what goes wrong before it asks is in the log, and waited for ever longer, also after a request that was given up', async () => {
+    const c = await new Chain().opened(), a = await c.sign('advance'), s = await server(), { verifier } = c.v, tick = verifier.tick.bind(verifier);
+    let isWrong = false;
+    verifier.tick = async () => {
+      if (!isWrong) return tick();
+      await new Promise(resolve => setTimeout(resolve, 5));
+      throw new Error('sample');
+    };
+    const { log, pauses } = loop(c.v, s.at, { pause: async ms => {
+      pauses.push(ms);
+      await new Promise(resolve => setTimeout(resolve, 5));
+      c.mac.wait(ms / 1000);
+    } });
+    const stage = () => s.bodies.flatMap(b => b.results as Report[]).filter(r => r.digest === a.digest).at(-1)?.stage?.at;
+    await vi.waitFor(() => expect(stage()).toBe('delivered'), LIMIT);
+    isWrong = true;
+    c.mac.world.last.finish('做了');
+    // Without those of carrying out.
+    await vi.waitFor(() => expect(pauses.filter(ms => ms !== 2000 && ms !== 5000).slice(0, 5)).toEqual([1000, 4000, 8000, 16_000, 30_000]), LIMIT);
+    isWrong = false;
+    await vi.waitFor(() => expect(stage()).toBe('done'), LIMIT);
+    expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: sample']);
+  });
+
   it('takes its address and token from the config, over https or on this machine, from a file of its own', () => {
     const dir = tempDir();
     const tokenFile = path.join(dir, 'token');
