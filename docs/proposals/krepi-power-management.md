@@ -3,14 +3,15 @@ kind: proposal
 task: krepi/0.1/F01/T05
 batch: 1
 criteria: [D1, D2, D3]
-status: open
+status: decided
+decided_by: [ADR-0128]
 ---
 
 # krepi 的电源管理架构：比较提案
 
 - **性质**：本提案面向负责人选型，是 `krepi/0.1/F01/T05` 第 1 批的比较材料，覆盖判据 D1（电源管理服务位置、接口与六项策略比较）、D2（低电保存关机顺序与断电前确认）和 D3（器件与硬件参数基线）。需要负责人决定的 7 个议题，每项都提供不超过 3 个候选；文中标“推荐”的只是起草建议，不是最终决定。负责人拍板后，第 2 批把结论记入架构决定记录（ADR）并同步更新目标全集与覆盖矩阵（D4、D5），第 3 批把定下的规则用英文写进 krepi 的架构说明页（D6）。本提案不增加任何任务的交付物或判据（TS-01）。另外，按长期规划的换号约定，0.1 任务行里的旧阶段号文字不改，均按条目名对照现行版本阅读：旧写的 `0.3「电源、热与生命周期设备」` 读作现行 `0.6「电源、热与生命周期设备」`（含 0.5 先行的 10 个代码），旧写的 `0.2「SMP 内核与合并镜像」` 读作现行 `0.3「SMP 内核与合并镜像」`（A52 决策 20、25、54；`koine@09a32f67f:plans/krepi-target-scope.md:14`、`:378`、`:396`）。
 - **基线**：`koine@09a32f67f`（历史文档与行号基准，[开工记录](../../progress/history/krepi/2026-12-31-f01-t05-start.md)合入于 `koine#2230` → `koine@dc7d24a85`，所引既有页面行号未变）与 `krepi@7e286aa9`，全文均为只读分析，未改动任何代码仓库，也没有上实机测量（TS-11）。
-- **比较输入**：开工记录冻结的受影响范围清单表 D（`progress/data/krepi-0.1/f01-t05-d4-scope.tsv`，30 行）和硬件参数清单表 P（`progress/data/krepi-0.1/f01-t05-d3-params.tsv`，17 行）；两族电源选型决定 `ADR-0115`；两族产品屏选型决定 `ADR-0099` 与 `ADR-0111`；长期规划 `ADR-0052`；2026-12-23（America/Los_Angeles）负责人关于掉电保护的答复 `OD-M33`（`artifacts/kyto/0.1-line/owner-answers/owner-answers-kyto-215.json` 题 3；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:72`）；以及由本任务吸收的研究转交意见 `KD-317`（`koine#842` 登记的 `RC-09`–`RC-12`）。
+- **比较输入**：开工记录冻结的受影响范围清单表 D（`progress/data/krepi-0.1/f01-t05-d4-scope.tsv`，30 行）和硬件参数清单表 P（`progress/data/krepi-0.1/f01-t05-d3-params.tsv`，17 行）；两族电源选型决定 `ADR-0115`；两族产品屏选型决定 `ADR-0099` 与 `ADR-0111`；长期规划 `ADR-0052`；2026-12-23（America/Los_Angeles）负责人关于掉电保护的答复 `OD-M33`（`artifacts/kyto/0.1-line/owner-answers/owner-answers-kyto-215.json` 题 3；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:38`）；以及由本任务吸收的研究转交意见 `KD-317`（`koine#842` 登记的 `RC-09`–`RC-12`）。
 - **章节导航**：[决策摘要](#决策摘要) → [已定约束与器件参数基线（D3）](#已定约束与器件参数基线d3) → [D1 逐项比较](#d1-逐项比较)（第 0–6 项）→ [低电保存关机顺序与断电前确认（D2）](#低电保存关机顺序与断电前确认d2) → [D5 内核入口与可信基边界检查](#d5-内核入口与可信基边界检查) → [KD-317 逐点处置表](#kd-317-逐点处置表) → [跨项目影响、D4 预览与 D6 预览](#跨项目影响d4-预览与-d6-预览) → [参考出处](#参考出处)。
 - **写法约定**：文中所有由算式或分析得出的数字均显式标明“推断”并给出算式；资料未载或尚待实测的事实均标明“未知”并写出确认办法；正文先用平实中文讲清意思，再在括号内附出处与缩写。缩写对照见下表：
 
@@ -37,8 +38,8 @@ status: open
 | 6 | 低电保存关机方案 | `SHUT-1` 电源管理服务判定到达低电线并提出关机请求，由 root 监控进程统一执行四步受控关机，全部排空并发出 `power-ready` 后调用唯一受权的固件关机接口；`SHUT-2` 允许电源管理服务直接持有固件关机能力并自行停服关机；`SHUT-3` 达到低电线时跳过界面文档保存阶段直接急停关机 | `SHUT-1` | 保持 root 作为全机唯一的关机编排者和固件关机调用者，可信基最小；正常关机、低电关机、自动休眠二档、换电关机和过热关机全部走同一套防重放流程；守住“文档未落盘绝不宣告可以断电”的底线 | 选 `SHUT-2` 会把电源服务拉进硬件电源权限可信基，并与 root 形成两套并行关机路径，易引发状态撕裂；选 `SHUT-3` 在电池明明还能支撑保存的窗口内主动放弃用户文档（30 秒保存仅耗电不足 0.3%，推断），违背恢复契约 |
 
 **按推荐组合推进时的跨项目影响与内核入口预备结论**：
-- **对硬件线（kyto）**：完全落在既有电源选型（`ADR-0115`）、屏幕选型（`ADR-0099`、`ADR-0111`）与掉电保护决定（`OD-M33`）的边界内。krepi 不驱动 `PMIC_EN`，不需要在 0.1 提前单选软包或圆柱路线，也不给 krepi 新增运输模式写命令义务；有序关机与掉电预警的信号顺序与硬件线锚 T05（`koine@09a32f67f:plans/kyto-target-scope.md:56`）对齐，且无需载板额外给 krepi 增加停机通知 GPIO（推断）。
-- **对界面线（kosmo）**：完整提供界面线要求的五个接口（用户活动信号、低电与关机准备通知、抑制休眠、背光策略与面板电源分界、时间未设定态 `UD-27`，出自 `B2-30`），并另由电源服务转发翻盖合盖/开盖事件（出自 `ADR-0041` 决策 36）。跨仓库接口清单中的电源一行仍不加入界面参与方，公开显示设备接口也不扩充亮度操作，面板电源继续留在显示设备服务。第 2 批写定 ADR 送审前，由项目会话把征询稿发给硬件线与界面线确认无冲突。
+- **对硬件线（kyto）**：完全落在既有电源选型（`ADR-0115`）、屏幕选型（`ADR-0099`、`ADR-0111`）与掉电保护决定（`OD-M33`）的边界内。krepi 不驱动 `PMIC_EN`，不需要在 0.1 提前单选软包或圆柱路线，也不给 krepi 新增运输模式写命令义务；有序关机与掉电预警的信号顺序与硬件线锚 T05（`koine@09a32f67f:plans/kyto-target-scope.md:56`）的关系为**次序已给出，待 kyto 0.2 逐条对照**，且无需载板额外给 krepi 增加停机通知 GPIO（推断）。
+- **对界面线（kosmo）**：完整提供界面线要求的五个接口（用户活动信号、低电与关机准备通知、抑制休眠、背光策略与面板电源分界、时间未设定态 `UD-27`，出自 `B2-30`），并另由电源服务转发翻盖合盖/开盖事件（出自 `ADR-0041` 决策 36）。跨仓库接口清单中的电源一行仍不加入界面参与方，公开显示设备接口也不扩充亮度操作，面板电源留在显示设备服务且在有电源管理服务的设备上由电源管理服务凭只含面板电源一项的能力调用（不改变 `IF-24` 持有者），`kosmo` 不直接调、只向电源服务请求关屏与亮屏。第 2 批写定 ADR 前已完成硬件线与界面线征询对齐。
 - **对内核入口（判据 D5）**：推荐组合在 0.1 不新增任何内核入口，在 0.3 与 0.5 全部落在长期规划既定的入口范围之内（不超出 0.5 四组五处入口），从而保证首个发布声明所在的 0.6 零新增内核入口。
 
 ## 已定约束与器件参数基线（D3）
@@ -60,7 +61,7 @@ status: open
 | C9 | 四核持续满载验收不要求“不降频”；日常“关机”取软件关机以保留实时时钟闹钟定时上电；掉电预警由 GPIO 服务同时直接投递给存储与电源两方；0.1 任务行旧阶段号文字不改 | A52 决策 20、25、42、43、54 | 确立功率上限模式、软件关机不撤 5 V 与掉电预警直投两方的骨架 |
 | C10 | 横握与翻盖均选定同一款自发光柔性 AMOLED 裸面板 `DXQ667003-V0`（没有独立背光），面板配置走 DSI，面板驱动芯片经 `OLED_EN` 与 `EL_CTRL` 直接控制外置 S-Wire 电源芯片，翻盖合盖由硬件切断该电源芯片使能或输入；但亮度调光命令与 PWM 频率目前未知 | A99:46–55；A111:58；`koine@09a32f67f:docs/proposals/kyto-screen-landscape.md:1591`；`koine@09a32f67f:docs/proposals/kyto-screen-clamshell.md:666` | 亮度架构必须按“硬件通道未知”留接口，并支持合盖硬件断电后的状态读回，不预设已确定的调光命令 |
 | C11 | 硬件线在 0.1 不单选 1 串升压（S1）还是 2 串降压（S2），两路都进 0.2 做原型、最晚 0.3 单选，3 串磷酸铁锂（S3）淘汰；krepi 只为胜出一路写驱动，暂不给 krepi 加写 S2 运输模式命令的义务 | A115 决策 1–4、8、11 | 架构抽象必须兼容两路差异、不写死单一路径器件，不提前绑定运输模式义务 |
-| C12 | **掉电保护决定 `OD-M33`（2026-12-23，America/Los_Angeles；叠 A52 决策 43 读作已定约束）**：实测保持电容撑得住单笔 eMMC 写入的照原案做；撑不住或定横握主板设计输入时还没测出的，改靠电池一侧提前预警（未测前主板先留至少 1 秒占位），明确接受突然断电丢失在途一笔写入、**极少数情况下旧数据也可能损坏**的代价；处理预警的软件到 krepi 0.6 才有 | `artifacts/kyto/0.1-line/owner-answers/owner-answers-kyto-215.json` 题 3（SHA-256 `6d2b1cd67cc6f53ba0813ac0da3582bf375cdeec2cbdebc4501d26bfa4880c67`）；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:72` | 直接写入 D2 的掉电预警与突然断电边界，完整写清代价与 0.6 交付时点，不重开、不出题、不比较 |
+| C12 | **掉电保护决定 `OD-M33`（2026-12-23，America/Los_Angeles；叠 A52 决策 43 读作已定约束）**：实测保持电容撑得住单笔 eMMC 写入的照原案做；撑不住或定横握主板设计输入时还没测出的，改靠电池一侧提前预警（未测前主板先留至少 1 秒占位），明确接受突然断电丢失在途一笔写入、**极少数情况下旧数据也可能损坏**的代价；处理预警的软件到 krepi 0.6 才有 | `artifacts/kyto/0.1-line/owner-answers/owner-answers-kyto-215.json` 题 3（SHA-256 `6d2b1cd67cc6f53ba0813ac0da3582bf375cdeec2cbdebc4501d26bfa4880c67`）；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:38` | 直接写入 D2 的掉电预警与突然断电边界，完整写清代价与 0.6 交付时点，不重开、不出题、不比较 |
 
 ### 器件与硬件参数基线（D3）
 
@@ -80,9 +81,9 @@ status: open
 | P10 | 时钟：主电池供 RTC `VBAT` | 已有值；待 kyto 0.2 原型/实测 | 整机不装纽扣电池，CM5 实时时钟的 `VBAT`（脚 76）由主电池经稳压器供电；拆下电池、过放保护断开或进入运输模式后时间会丢失；稳压器静态电流与 S1 低压差电路待 0.2 定（A115:77；KP:748、:1175） | 需要配合挂钟服务向界面显式暴露“时间未设定”状态（`UD-27`），时间未设定时明确拒绝设置或告警定时上电闹钟不可靠 |
 | P11 | 安全：S1 单软包断开风险 | 已有值；待 kyto 0.2 原型/实测 | S1 软包载板不加第二级保护；若一块软包断开，另一块独自承担 7.74 A（超过电芯 1.0C 上限），另一块保护板是否动作目前未知，待 0.2 限流实测；一旦动作即两块全断、无预警瞬间失去 5 V（A115:78；KP:293、:723） | 不能排除无预警硬掉电场景；D2 必须明确突然断电不承诺保住在途一笔写入、极少数情况下旧数据也可能损坏，靠存储断电恢复兜底 |
 | P12 | 关机：日常软件关机与 `PMIC_EN` 边界 | 已有值；待 kyto 0.2 原型/实测 | 日常“关机”采用软件关机（保持 `POWER_OFF_ON_HALT=1`、5 V 不撤、不拉低 `PMIC_EN`，以保留 RTC 闹钟唤醒）；手册标称的 CM5 软件关机 3 mA 对应哪种设定未知，整板待机待 0.2 实测；按 3 mA 算的关机保持理论上界为 82–124 天，按裸模块 2.0 W 算的关屏空闲耗电下界为 4.5%–6.8%/h（A115:80–89；KP:379） | krepi 不驱动 `PMIC_EN`，正常、低电与自动休眠二档关机统一收口到受权 `PSCI SYSTEM_OFF`；实测待机数据留 0.2 复核 |
-| P13 | 关机：关机完成判定信号与载板切负载 | 待 kyto 0.2 原型/实测 | 载板判断 CM5 软件关机已完成的信号由 kyto 0.2 从 `LED_nPWR`（脚 95）、`CM5_3.3V`（脚 84/86）和 `VBUS_EN`（脚 111）三者中选一；是否借此切断风扇、集线器与对外 USB 负载照登记亦由 kyto 0.2 定；无需 krepi 另给停机 GPIO（推断）（A115:90；KP:374–375、:729） | krepi 只需在所有服务排空并发出 `power-ready` 后调用 `PSCI SYSTEM_OFF`，无需额外停机 GPIO 协议（推断）；具体信号与是否切外设由 0.2 落定 |
-| P14 | 存放：长期存放与运输模式 | 已有值；两路不同、待 kyto 0.3 单选；待 kyto 0.2 原型/实测 | 长期存放时直接拆下电池组；S1 现选器件无法由软件断开电池；S2 需主机经 I²C 写 `BQ25798` 的 `SDRV_CTRL` 寄存器或在载板另加开关，电源选型决定暂不给 krepi 加写 `SDRV_CTRL` 的义务，装机时如何断开待 0.2 定（A115:91；KP:708、:1165） | 充电架构比较中默认不纳入运输模式写义务（另设候选展示提前锁定的代价），避免在 0.3 单选前绑定串联路线 |
-| P15 | 掉电：掉电预警与 `OD-M33` | 已有值；待 kyto 0.2 原型/实测 | 长期规划决策 43 叠 `OD-M33`（2026-12-23）：实测保持电容撑得住单笔写照原案，撑不住或定主板时未测出则改靠电池提前预警并预留至少 1 秒占位，接受突断丢在途一笔写、极少数情况下旧数据也可能损坏，且处理预警的软件到 krepi 0.6 才有；CM5IO 上 eMMC 单笔写最坏耗时待 0.2 实测（A52:996；`owner-answers-kyto-215.json` 题 3） | GPIO 预警线直投存储与电源两方（0.6 交付），不假设毫秒级保持电容一定成立；须对齐存储单笔写长度上限与电池提前预警语义 |
+| P13 | 关机：关机完成判定信号与载板切负载 | 待 kyto 0.2 原型/实测 | 载板判断 CM5 软件关机已完成的信号不写死具体引脚，由 **`kyto/0.2/E01/T02` D3** 从 `LED_nPWR`（脚 95）、`CM5_3.3V`（脚 84/86）和 `VBUS_EN`（脚 111）中定；是否借此切断风扇、集线器与对外 USB 负载由 **`kyto/0.2/E00/T03` D1** 的 ADR 答；无需 krepi 另给停机 GPIO（推断）（A115:90；KP:374–375、:729） | krepi 只需在所有服务排空并发出 `power-ready` 后调用 `PSCI SYSTEM_OFF`，无需额外停机 GPIO 协议（推断）；具体信号与是否切外设由 0.2 落定 |
+| P14 | 存放：长期存放与运输模式 | 已有值；两路不同、待 kyto 0.3 单选；待 kyto 0.2 原型/实测 | 长期存放时直接拆下电池组；S1 现选器件无法由软件断开电池；S2 需主机经 I²C 写 `BQ25798` 的 `SDRV_CTRL` 寄存器或在载板另加开关，电源选型决定暂不给 krepi 加写 `SDRV_CTRL` 的义务，装机时断开电池的办法由 **`kyto/0.2/E00/T03`** 定（A115:91；KP:708、:1165） | 充电架构比较中默认不纳入运输模式写义务（另设候选展示提前锁定的代价），避免在 0.3 单选前绑定串联路线 |
+| P15 | 掉电：掉电预警与 `OD-M33` | 已有值；待 kyto 0.2 原型/实测 | 长期规划决策 43 叠 `OD-M33`（2026-12-23）：eMMC 单笔写实测在 **`kyto/0.2/E01/T00`**，允许走“未测”一支（此时主板按至少 1 秒占位）；实测保持电容撑得住单笔写照原案，撑不住或定主板时未测出则改靠电池提前预警，接受突断丢在途一笔写、极少数情况下旧数据也可能损坏，且处理预警的软件到 krepi 0.6 才有；预警引脚与电平由 **`kyto/0.2/E05/T01` D4** 写（A52:996；`owner-answers-kyto-215.json` 题 3） | GPIO 预警线直投存储与电源两方（0.6 交付），不假设毫秒级保持电容一定成立；须对齐存储单笔写长度上限与电池提前预警语义 |
 | P16 | 显示：面板亮度与翻盖合盖硬件断电 | 已有值；待 kyto 0.2 原型/实测 | 两族选定自发光 AMOLED `DXQ667003-V0`（无独立背光），面板配置走 DSI，面板驱动芯片（`OLED_EN`/`EL_CTRL`）直接控外置 S-Wire 电源芯片，翻盖合盖由硬件切断该芯片使能或输入；亮度调光命令与 PWM 频率、驱动 IC 与下电时序均未知，待正式规格书与 0.2/0.3 样件核实；开盖时是否由硬件自动恢复，由 kyto 翻盖 0.3 的合盖信号定义写明（A99:46–55；A111:58；`koine@09a32f67f:docs/proposals/kyto-screen-landscape.md:1591`；`koine@09a32f67f:docs/proposals/kyto-screen-clamshell.md:666`；`koine@09a32f67f:docs/decisions/0041-kyto-long-term-plan.md:208`） | 亮度通道按未知预留接口（待 0.2 正式规格书与样件核实），并支持合盖硬件断电后的状态读回；面板电源仍属显示设备服务 |
 | P17 | 总线：载板总线、引脚分配与供电隔离 | 待 kyto 0.2 原型/实测 | 充电器、电量计和 PD 控制器挂在哪一条 RP1 I²C 控制器、中断接哪一根 GPIO、中断上拉到 `CM5_3.3V` 及电源控制接口的信号与时序，均待 kyto 0.2 路径表（`C02`/`W16`）定稿（`koine@09a32f67f:plans/kyto-target-scope.md:968`；KP:343、:735–736、:1161–1162） | 0.1 架构只定服务分层与访问方式（经 RP1 共享总线和 GPIO 服务访问），绝不硬编码具体控制器号与引脚号 |
 
@@ -91,7 +92,7 @@ status: open
 除上述 17 行冻结表 P 外，硬件线 0.2 推进中已明确登记的三项边界同样约束本提案的软件故障判法与安全表述：
 
 - **S1 软包一路放电过温尚无硬件断开（`MD-61`）**：软包一路（横握 A、翻盖 A1）在充电一侧虽有充电芯片热敏输入可硬件停充，但**放电一侧过温目前没有不经系统的硬件断开**——各软包自带保护板不测温，载板电量计 `BQ27Z561-R2` 也没有保护开关管（`koine@09a32f67f:docs/proposals/kyto-power.md:313`；`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:43`）。是否在载板补加硬件放电过温断开，由负责人在尚未开工的 `kyto/0.2/E00/T03` 决定；定案前绝不写成“过温由硬件断开、不靠系统”。按现选器件，放电过温只能由 krepi 读取温度或收到电量计 `INT` 告警后执行受控关机（推断）。
-- **S2 圆柱一路插充时系统输出 `SYS` 高于 8.4 V（`MD-62`、`koine#1980`）**：圆柱一路插着充电器时，`BQ25798` 的系统输出 `SYS` 高于两节电池满电的 8.4 V——PFM 关闭时手册调节区间为 8.44–8.77 V、过压停机前短时约 9.85 V（计算），计及默认开启的 PFM 时安全页写稳态约 9.0 V、短时约 10.2 V（计算），硬件线验收 5 V 出口独立过压断开的输入按 **10.5 V**（`koine@09a32f67f:plans/kyto-0.2.md:362`、`koine@09a32f67f:progress/history/kyto/2026-12-24-power-input-and-arrivals-plan-change.md:42`、`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:42`、`koine@09a32f67f:docs/proposals/kyto-power.md:1055`）。因此，krepi 软件侧的充电与供电故障告警不得把插充时 `SYS` **高于 8.4 V 至稳态约 9.0 V** 的正常调节区间（以及过压停机前短时约 9.85–10.2 V 靠滤波处置的瞬态）误判为电池过压故障。
+- **S2 圆柱一路插充时系统输出 `SYS` 高于 8.4 V（`MD-62`、`koine#1980`）**：圆柱一路插着充电器时，`BQ25798` 的系统输出 `SYS` 高于两节电池满电的 8.4 V，统一以**稳态约 9.0 V、短时约 10.2 V（计算）**为准，硬件线验收 5 V 出口独立过压断开的输入按 **10.5 V**（`koine@09a32f67f:plans/kyto-0.2.md:362`、`koine@09a32f67f:progress/history/kyto/2026-12-24-power-input-and-arrivals-plan-change.md:42`、`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:42`、`koine@09a32f67f:docs/proposals/kyto-power.md:1055`）。前提是充电器寄存器保持 2 串默认值，**krepi 驱动要改充电电压或系统电压的寄存器时，先告诉 `kyto` 重算**；krepi 软件侧的充电与供电故障告警不得把稳态约 9.0 V 与短时约 10.2 V（计算）误判为电池过压故障（软件侧**靠滤波处置短时瞬态属于 krepi 自己的做法，不是 `kyto` 的结论**）。
 - **充电器最低要求为计算的暂定值（未实测）**：硬件线现阶段写定的充电器最低要求是 USB PD `5 V 3 A` 与 `9 V 3 A` 两档（`27 W`），属计算的暂定值、尚未实测，台架实测后将重看（`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:36`、`:71`）。
 
 ### 平台硬件与软件事实及待核对未知项
@@ -140,7 +141,7 @@ status: open
 
 | 比较维度 | `PM-1`（电源、温控分进程 + root 编排） | `PM-2`（电源温控合一 + root 编排） | `PM-3`（全部并入 root） |
 | --- | --- | --- | --- |
-| 失效隔离与硬件热安全 | 0.3 先行交付的最小温控切片逻辑简单、直接守护四核热安全；0.6 电源服务重启时，**SoC 过热保护与风扇控制**不会中断。按现选 S1 器件（`MD-61`），电池放电过温监测经电源服务，电源服务重启期间电池过温保护会短暂中断，缓解方式为由温控服务同时订阅电量计温度/`INT` 告警或由 root 限时重启电源服务（0.6 或 `kyto/0.2/E00/T03` 定案后落定） | 0.6 必须把复杂的电源状态机和总线解析逻辑揉进 0.3 已稳定的温控进程，电源逻辑的缺陷可能连带打断 SoC 温控与风扇循环 | 任何一处电池、充电或亮度解析代码出错都会导致 root 崩溃；而 root 崩溃属于不可自恢复的系统级故障（KA:32） |
+| 失效隔离与硬件热安全 | 0.3 先行交付的最小温控切片逻辑简单、直接守护四核热安全；0.6 电源服务重启时，**SoC 过热保护与风扇控制**不会中断。按现选 S1 器件（`MD-61`），电池放电过温监测经电源服务，电源服务重启期间电池过温保护会短暂中断，先看 `kyto/0.2/E00/T03` 是否加硬件断开；若不加，0.6 实例化时从“温控服务共同订阅电量计温度/`INT`”与“root 限时重启电源服务”两种办法里定一种 | 0.6 必须把复杂的电源状态机和总线解析逻辑揉进 0.3 已稳定的温控进程，电源逻辑的缺陷可能连带打断 SoC 温控与风扇循环 | 任何一处电池、充电或亮度解析代码出错都会导致 root 崩溃；而 root 崩溃属于不可自恢复的系统级故障（KA:32） |
 | 用户态可信基大小（A2 / TB-1） | 可信基最小：只有 root 的关机编排、固件邮箱和看门狗受权页需要按可信基管控，电源策略和温控策略都在可信基之外 | 与 `PM-1` 一样不扩大 root 可信基，只是两个非可信基服务合为一个进程 | 把所有电源和温控策略全部拉进 root 可信基，大幅增加 0.6 可信基可执行规格的编写与审查工作量 |
 | 承接 `B2-30` 五接口与合盖事件 | 电源服务提供清晰单一的服务端点，以五类操作承接 `B2-30` 五接口并单列转发合盖事件（A41 决策 36） | 对界面线的接口形态与 `PM-1` 相同 | 不得不直接向界面线暴露 root 端点或额外再套一层转发代理，破坏 root 最小暴露原则 |
 | 跨进程开销与演进连续性 | 温控服务每秒向电源服务通报一次热级别和功率上限，IPC 开销几乎可以忽略；进程划分与现行代码规划（温控 `PW01–04`、root `PW09–10`、电源 `PW13`）及 `KA:1178` 描述完全吻合 | 省下温控与电源之间的一次低频通信，但 0.3 写好的温控进程在 0.6 需要重构合并 | 省下电源与 root 间的关机发起通信，但违背 `KA:1178` 既有“电源与温控服务独立于 root”的架构约定 |
@@ -150,7 +151,7 @@ status: open
 
 推荐 **`PM-1`**，理由有三：
 
-1. **硬件安全与失效隔离**：温控在 0.3 就要随四核镜像上线、直接守护 SoC 过热保护与风扇控制，与 0.6 才落地、状态繁多的电源管理拆进程最稳妥（也符合 `RC-12` 的研究建议）；对 S1 电池放电过温（`MD-61`）在电源服务重启期间的短暂空窗，可在 0.6 以温控共订告警或 root 限时重启缓解。
+1. **硬件安全与失效隔离**：温控在 0.3 就要随四核镜像上线、直接守护 SoC 过热保护与风扇控制，与 0.6 才落地、状态繁多的电源管理拆进程最稳妥（也符合 `RC-12` 的研究建议）；对 S1 电池放电过温（`MD-61`）在电源服务重启期间的短暂空窗，先看 `kyto/0.2/E00/T03` 是否加硬件断开，若不加则在 0.6 实例化时从温控共订告警与 root 限时重启二选一。
 2. **可信基最小化**：把 root 监控进程的可信基压到最小，不把各种传感器和策略代码塞进系统最核心的信任边界。
 3. **接口清晰且脱离图形界面依赖**：向界面线给出单一稳定的服务端点承接 `B2-30` 五接口与合盖事件，输入服务直接汇报最近活动时刻，整机休眠和低电关机彻底摆脱图形界面健康依赖。
 
@@ -204,7 +205,7 @@ status: open
 
 充电口已经定为 USB-C 只受电、不向 VBUS 供电，并经切换器兼作 DWC2 设备口（C7）。两条电源路线共用无固件的 USB-C PD 控制器 `TPS25730D`（可选 I²C 只读地址 `0x20` 与能力不匹配中断 `CAP_MIS`），充电芯片则待 0.3 在 S1 的 `BQ25895` 与 S2 的 `BQ25798` 之间单选（P03、P05）。
 
-已经定下的还有几项边界：第一，在硬件已设保护的环节（如充电芯片的过压、过流与充电温区停充），软件只能在硬件保护范围内降流或限功率、绝不能放宽保护，安全定时器到期必须报故障而不是报“已充满”（PW:854、:877），但不得据此把硬件保护泛化为覆盖 S1 放电过温（`MD-61`）；第二，翻盖薄款 A1 接受 5 V 侧约 21 W 限功率和 `+10 °C` 低温禁充下限（P08），且长期存放时直接拆电池，电源选型决定明确暂不给 krepi 加写 S2 `SDRV_CTRL` 进入运输模式的义务（P14）；第三，S2 插着充电器时 `BQ25798` 的 `SYS` 输出高于 8.4 V（至稳态约 9.0 V，过压停机前短时约 9.85–10.2 V 靠滤波处置，过压断开验收按 10.5 V，`MD-62`），软件侧不得把正常调节区间与短时瞬态误判为电池过压故障；第四，硬件线暂定的充电器最低要求为 USB PD `5 V 3 A` 与 `9 V 3 A`（`27 W`，计算的暂定值、未实测，实测后重看）。当前未知的是 S1 接法 A 下充电终止与安全定时的实测行为、`TPS25730D` 的 I²C 线在 0.2 载板是否实际接出，以及翻盖 A1 双软包实际分流比。
+已经定下的还有几项边界：第一，在硬件已设保护的环节（如充电芯片的过压、过流与充电温区停充），软件只能在硬件保护范围内降流或限功率、绝不能放宽保护，安全定时器到期必须报故障而不是报“已充满”（PW:854、:877），但不得据此把硬件保护泛化为覆盖 S1 放电过温（`MD-61`）；第二，翻盖薄款 A1 接受 5 V 侧约 21 W 限功率和 `+10 °C` 低温禁充下限（P08），且长期存放时直接拆电池，电源选型决定明确暂不给 krepi 加写 S2 `SDRV_CTRL` 进入运输模式的义务（P14）；第三，S2 插着充电器时 `BQ25798` 的 `SYS` 输出高于 8.4 V（统一以稳态约 9.0 V、过压停机前短时约 10.2 V（计算）为准，过压断开验收按 10.5 V，`MD-62`；前提是充电器寄存器保持 2 串默认值，krepi 驱动要改充电电压或系统电压寄存器时先告诉 `kyto` 重算；软件侧靠滤波处置短时瞬态属于 krepi 自己的做法，不是 `kyto` 的结论），软件侧不得把正常调节区间与短时瞬态误判为电池过压故障；第四，硬件线暂定的充电器最低要求为 USB PD `5 V 3 A` 与 `9 V 3 A`（`27 W`，计算的暂定值、未实测，实测后重看）。状态枚举中原因码与“硬件故障”分开且可扩展，界面遇不认识的值按“其他原因”显示（`kosmo 0.5` 不用提前预留）。当前未知的是 S1 接法 A 下充电终止与安全定时的实测行为、`TPS25730D` 的 I²C 线在 0.2 载板是否实际接出，以及翻盖 A1 双软包实际分流比。
 
 #### 候选
 
@@ -246,7 +247,7 @@ status: open
 
 #### 候选
 
-- **`BL-1`（推荐）**：**电源管理服务作为全机唯一的对外亮度控制接口与功率/热上限裁决者**（界面只向电源服务请求目标亮度并读回实际亮度），**底层硬件通道按“目前未知”预留接口**：① 若后续核实走 RP1 的 I²C 或 GPIO 外部控制，由电源服务经 RP1 外设总线服务访问；② 若后续核实面板亮度必须通过 MIPI DSI 面板命令下发，则由电源服务调用持有 DSI 寄存器页的显示驱动（`DV16`）提供的**私有内部控制端点**下发并读回实际值，**不扩大公开显示设备接口（IF-24）**；③ **若未来确需经 RP1 PWM 调光，则必须先经计划变更或新 ADR 修改 `ADR-0049` 决策 5，不能把 RP1 PWM 当成现成无代价通道**。面板电源仍留在显示设备服务，由电源服务统一编排熄屏（先降/关亮度，再让显示设备服务关面板电源）与亮屏（先开面板电源并完成初始化，再恢复亮度；亮屏初始化顺序研究点见 `PW-QB17`），并在翻盖合盖硬件断电与开盖恢复后读回并同步实际亮度。
+- **`BL-1`（推荐）**：**电源管理服务作为全机唯一的对外亮度控制接口与功率/热上限裁决者**（界面只向电源服务请求目标亮度并读回实际亮度），**底层硬件通道按“目前未知”预留接口**：① 若后续核实走 RP1 的 I²C 或 GPIO 外部控制，由电源服务经 RP1 外设总线服务访问；② 若后续核实面板亮度必须通过 MIPI DSI 面板命令下发，则由电源服务调用持有 DSI 寄存器页的显示驱动（`DV16`）提供的**私有内部控制端点**下发并读回实际值，**不扩大公开显示设备接口（IF-24）**；③ **若未来确需经 RP1 PWM 调光，则必须先经计划变更或新 ADR 修改 `ADR-0049` 决策 5，不能把 RP1 PWM 当成现成无代价通道**。面板电源仍留在显示设备服务，在有电源管理服务的设备上由电源管理服务凭**只含面板电源一项的能力/权限**调用显示设备服务的面板电源（不因此成为显示设备服务的又一个持有者，**`IF-24` 持有者一句不变**），`kosmo` 不直接调、只向电源管理服务请求关屏与亮屏；面板开、关之后均通知 `kosmo`（关着时 `kosmo` 不画）。熄屏先降/关亮度再关面板电源，亮屏按**开面板并初始化 → `kosmo` 交一帧完整画面（设超时上限，等不到也照样亮）→ 恢复亮度**次序执行；何时变暗/关屏、亮度多少与合盖/开盖策略值由 `kosmo` 给（`S10`、`B56`），电源服务只执行与封顶（无策略时用 `krepi` 保守默认值，封顶时把**实际亮度与原因**一起报回），并在翻盖合盖硬件断电与开盖恢复后读回并同步实际亮度。
 - **`BL-2`**：把亮度设置与读回直接加进公开的显示设备服务（IF-24）操作中，由界面线直接调显示设备服务改亮度，电源管理服务另经一条上限接口向显示服务下发功率/热封顶并协调熄屏顺序。
 - **`BL-3`**：在电源服务与显示驱动之外，再单独建一个用户态亮度后端服务进程，统一对接外设总线和显示驱动，界面与电源服务都经它调亮度。
 
@@ -288,7 +289,7 @@ status: open
 
 #### 候选
 
-- **`SLP-1`（推荐）**：**两档自动休眠**。第一档在空闲达到时长 T1 后，先变暗再关屏（按 `BL-1` 先降亮度再关面板电源）并配合处理器空闲降档（`IDLE-1`），此时按任意键、短按电源键或翻盖开盖都能即时亮屏；第二档在继续空闲达到更长时长 T2 后，自动保存现场并执行 D2 受控软件关机，保留电源键、实时时钟闹钟和翻盖开盖（经载板电源控制触发上电，出自研究 `PW:1149`，具体是否支持待 kyto 翻盖 0.3 合盖信号定义）冷启动恢复。支持绑定进程寿命的抑制休眠租约（进程崩溃自动释放），区分“阻止关屏”与“阻止自动关机”，对低电和过热关机无效；**对在途计算作业的默认做法（直接回应 `PW:1034`）：前台或活动计算作业运行期间，由作业服务自动向电源服务持有一份“阻止自动关机”租约，允许一档关屏省电，但阻止二档因“无人操作”关机（作业结束或崩溃自动释放，且绝不挡低电与过热关机）；对未持租约的普通空闲状态，T2 到期照常走 D2 保存关机**。充电插入仅触发状态事件，外接供电时可由界面策略拉长或暂停 T2。
+- **`SLP-1`（推荐）**：**两档自动休眠**。第一档在空闲达到时长 T1 后，先变暗再关屏（按 `BL-1` 先降亮度再关面板电源）并配合处理器空闲降档（`IDLE-1`），此时按任意键、短按电源键或翻盖开盖都能即时亮屏；第二档在继续空闲达到更长时长 T2 后，自动保存现场并执行 D2 受控软件关机，保留电源键与实时时钟闹钟冷启动恢复（翻盖二档关机后的开盖上电：**计划支持，以 `kyto` 0.3 的定义为准；定义出来之前只承诺电源键与 RTC 闹钟**，出自 `PW:1149` 及 `kyto` 征询回执）。支持绑定进程寿命的抑制休眠租约（进程崩溃自动释放），区分“阻止关屏”与“阻止自动关机”，对低电和过热关机无效；**对在途计算作业的默认做法（直接回应 `PW:1034`）：前台或活动计算作业运行期间，由作业服务自动向电源服务持有一份“阻止自动关机”租约，允许一档关屏省电，但阻止二档因“无人操作”关机（作业结束或崩溃自动释放，且绝不挡低电与过热关机）；对未持租约的普通空闲状态，T2 到期照常走 D2 保存关机**。充电插入仅触发状态事件，外接供电时可由界面策略拉长或暂停 T2。
 - **`SLP-2`**：**只有一档**——空闲达 T1 后关屏并保持处理器空闲，永不自动触发二档保存关机。
 - **`SLP-3`**：**单档直接关机**——不设持久的关屏待机档，空闲超时后直接保存现场并进入软件关机。
 
@@ -400,8 +401,8 @@ status: open
 ### 要件一：文档保存边界
 
 1. **请求与防重放**：电源管理服务确认达到低电动作线后，向 root 监控进程提交带固定关机原因枚举的请求。root 为本次关机分配单调递增的**实例 epoch** 与**新鲜请求身份**，只接受匹配当前 epoch 和请求身份的完成回执，过期的旧回执一律丢弃；关机进行到一半若收到更紧急的原因（例如自动休眠二档途中触发低电），直接合并到当前轮次并缩窄剩余等待时间，不重新起头（SR:29；PW09:665、:673）。
-2. **通知界面与秒级窗口上限**：root 经电源服务通知界面外壳（kosmo `H07`/`H11`）请各活动应用提交版本化文档，并给界面留出**秒级确认窗口上限**（参考 `RC-12`/PW09:683 为数秒级；低电原因下按剩余余量进一步缩窄，且四步总上限必须严格小于 kyto 载板收不到停机确认后的超时强断时间，PW09:701）。
-3. **耐久承诺与失败禁令**：系统只承诺已完成提交并拿到文件服务返回**耐久代次**的文档。只要保存失败或存储排空失败，**严禁发出 `power-ready`**；各类失败后的具体出路见下文“保存或排空失败后的出路”表。
+2. **通知界面与秒级窗口上限**：root 经电源服务通知界面外壳（kosmo **`H11`** 会话与 **`H09`** 设备管理界面；`H07` 只管通知、`H06` 是状态区）请各活动应用提交版本化文档，通知携带**关机原因**与**截止时刻**（中途缩短窗口时再发新的截止时刻），并留出**秒级确认窗口上限**（参考 `RC-12`/PW09:683 为数秒级；低电原因下按剩余余量进一步缩窄，且四步总上限必须严格小于 kyto 载板收不到停机确认后的超时强断时间，PW09:701）。
+3. **耐久承诺与 `power-ready` 语义**：系统只承诺已完成提交并拿到文件服务返回**耐久代次**的文档。`power-ready` 证明的是**停算、停服与存储排空全部完成**；正常/更新/换电且用户未选跳过保存时，应用保存超时或失败即不进排空、不发 `power-ready`、不关机；低电/过热超时或应用保存失败以及用户选“不保存，直接关机”时放弃未确认文档并继续停服排空，排空成功照发 `power-ready` 关机，仅存储排空失败严禁发 `power-ready`（详见下文出路表）。
 4. **换电复用同一边界**：因为两族电池均为工具可拆、不支持热插拔，用户换电池前走完全相同的“受控关机加会话恢复”流程，不另设热插拔保存协议（P09）。
 
 ### 要件二：服务停止顺序
@@ -410,16 +411,16 @@ status: open
 
 1. **停止计算并回收执行上下文**：停止全部计算作业（代数、绘图、Python、证明等工作进程），确认退出或按授权强制终止，并回收所有处理器核心上的执行上下文与未归还资源（SR:32）。
 2. **冻结新写入并停止用户服务**：冻结普通用户服务的新写入请求，按依赖逆序停止显示、外壳、输入以及其他非存储用户服务；同时核对挂钟与定时上电闹钟寄存器状态——如果当前处于“时间未设定”态（`UD-27`，例如曾拆下电池导致主电池供电的 `VBAT` 丢失时间，P10），系统**拒绝设置或向界面显式告警**定时上电闹钟不可靠。
-3. **存储分层排空（先文件服务、后块设备服务）**：**必须先关闭文件服务**（含可写文件系统服务，确保全部目录、元数据与已提交代次下刷完毕），**再停止块设备服务**，确认两层都没有在途 I/O、没有残留块缓冲引用也没有未刷元数据（SR:33；eMMC 是否启用 `REL_WRITE` 与 `power-off notification` 留到 0.6 实例化决定，v0.6:45）。确认所有子进程、等待、预算借用与设备租约全部排空之后，存储与编排侧才收齐并发出 **`power-ready` 回执**；只要任何一步保存或排空失败，**一律不得发出 `power-ready`**（SR:36）。
+3. **存储分层排空（先文件服务、后块设备服务）**：**必须先关闭文件服务**（含可写文件系统服务，确保全部目录、元数据与已提交代次下刷完毕），**再停止块设备服务**，确认两层都没有在途 I/O、没有残留块缓冲引用也没有未刷元数据（SR:33；eMMC 是否启用 `REL_WRITE` 与 `power-off notification` 留到 0.6 实例化决定，v0.6:45）。确认所有子进程、等待、预算借用与设备租约全部排空之后，存储与编排侧才收齐并发出 **`power-ready` 回执**（证明停算、停服与存储排空全部完成）；存储排空失败或未放弃保存时的保存失败均**一律不得发出 `power-ready`**（SR:36）。
 
 ### 保存或排空失败后的出路
 
 | 失败类型 | 处置规则与系统出路 | 依据与边界 |
 | --- | --- | --- |
-| **1. 界面保存超时未确认** | 确认窗口到期仍未收到确认时，视为该未提交文档不承诺保存，**继续进入停算、停用户服务与存储排空**，不让卡死的应用拖死干净卸载 | 照 `PW:914`；仅已拿到耐久代次的文档在承诺范围内 |
-| **2. 正常关机、系统更新、工具换电、自动休眠二档失败** | **不关机**；若在第 1 步保存阶段失败则直接中止并向用户报错；若已在第 2 步停掉显示/外壳后于第 3 步存储排空失败，则记录失败日志并由 root 拉起最小恢复界面或重启外壳向用户报告，避免静默卡死 | 守住不发 `power-ready` 与不带伤切电的恢复契约（SR:36） |
-| **3. 低电关机保存或排空失败** | **不发 `power-ready`**、不冒充干净卸载；若持续失败且电量耗尽，最终由硬件欠压截止，卷结构一致性依靠存储栈断电恢复机制兜底 | `PW09:671`；不谎报回执 |
-| **4. 过热关机（含 S1 电池放电过温）保存或排空失败** | 不跳过能完成的保存与排空步骤；但若到达最后一级过热门限仍未排空成功，**root 仍调用 `PSCI SYSTEM_OFF` 执行关机，并在日志中记为“未取得 `power-ready`”** | 照 `PW:383`；不违反 SR:36（禁的是谎报回执），且 `PW08:644` 明确内核不检查回执；具体过热阈值归 0.6 队首 ADR |
+| **1. 正常关机、系统更新、工具换电（保存超时或保存/排空失败）** | 超时按保存失败处理，**不关机**，向用户报告卡住的应用（若已停掉显示/外壳，则由 root 拉起最小恢复界面或重启外壳报错）；用户可经 `kosmo`（`H09`、`H14`）选“不保存，直接关机”——该选择**只跳过等应用确认保存这一步**（记为放弃未确认文档），停服务与存储排空照做，排空成功照发 `power-ready` 关机，**仅排空失败仍不发 `power-ready`、不关机** | 守住不谎报 `power-ready` 与不带伤切电的恢复契约（SR:36）及 `kosmo` 征询回执 |
+| **2. 自动休眠二档（保存超时或保存/排空失败）** | 无人在场，不提供“不保存，直接关机”选择；无论保存超时还是保存/排空失败均**不关机，退回一档（关屏）并留一条通知** | 守住不发 `power-ready`（SR:36）及 `kosmo` 征询回执 |
+| **3. 低电关机（拆开应用保存与存储排空）** | 应用保存超时或保存失败时放弃未确认文档（不承诺保存），照常继续停服与存储排空，排空成功照发 `power-ready` 关机；**仅当存储排空失败**时严禁发 `power-ready`、不主动断电，最终由电池保护电路硬件截止兜底，卷一致性依赖存储栈断电恢复 | `PW09:671`、`OD-K232`；不谎报回执 |
+| **4. 过热关机（含 S1 电池放电过温）** | 窗口到期或应用保存失败时放弃未确认文档（不承诺保存），照常继续停服与存储排空，排空成功照发 `power-ready` 关机；**仅当存储排空到达最后一级过热门限仍失败**时，**root 仍调用 `PSCI SYSTEM_OFF` 执行关机，并在日志中记为“未取得 `power-ready`”** | 对归档 `koine@09a32f67f:archive/docs/architecture/system-recovery.md:36`、`:40` 的显式例外（照 `PW:383`、`PW08:644`）；具体过热阈值归 0.6 队首 ADR |
 
 另注：**看门狗前自救**若在窗口内保存或排空失败，同样**不发 `power-ready`**，由硬件看门狗到期复位兜底（具体喂狗与自救窗口与 0.5 实例化问题 `Q-085` 对齐）。
 
@@ -427,8 +428,8 @@ status: open
 
 | 情形 | 触发条件 | 断电前的确认与软硬件动作顺序 | 数据持久性承诺边界 |
 | --- | --- | --- | --- |
-| **情形 A：有序关机**（低电 / 正常 / 自动休眠二档 / 换电 / 过热 / 更新） | 全部必需服务按序停稳并收齐 `power-ready` 回执（过热到最后一级仍失败的例外见上表第 4 行） | ① root 收齐 `power-ready` 后，调用内核唯一受权的 **`PSCI SYSTEM_OFF`**（内核只校验电源权限，不反向检查 `power-ready`，PW08:637、:644）；② 引导固件按 CM5 默认 `POWER_OFF_ON_HALT=1` 进入**软件关机**（电源管理芯片保持待机、5 V 不撤、**krepi 不驱动 `PMIC_EN`**，保留实时时钟闹钟定时上电唤醒路径，A115:80）；③ 载板从 `LED_nPWR`（脚 95）、`CM5_3.3V`（脚 84/86）和 `VBUS_EN`（脚 111）三者中选定一个关机完成判定信号，**是否借此切断风扇、集线器与对外 USB 等外设负载照登记由 kyto 0.2 定**；**无需 krepi 另给停机 GPIO（推断）**（A115:90；KP:374–375、:729） | 取得 `power-ready` 时，全部已拿到耐久代次的文档安全落盘，存储卷处于干净卸载态 |
-| **情形 B-1：有预警掉电**（A52 决策 43 叠 `OD-M33`，2026-12-23） | 实测保持电容撑得住单笔 eMMC 写入时由掉电检测触发；撑不住或定横握主板设计输入时还没测出，改靠**电池一侧提前预警**（未测前主板先留 **至少 1 秒** 占位，P15） | ① 硬件预警线经 RP1 GPIO 服务**同时直接投递给存储与电源两方**（不经过电源服务转发，少一跳；**处理预警的软件到 krepi 0.6 才有**）；② 存储侧立刻拒绝所有新写入请求，只让**在途的一笔写命令**（对齐 kyto 0.2 实测的单笔写最坏耗时与命令长度上限）写完即停止介质写入，不要求完成整次用户提交；③ 电源服务同步进入紧缩收尾或等待硬件切断 | 尽力保住在途一笔写命令与先前已提交代次；尚未提交的编辑不承诺 |
+| **情形 A：有序关机**（低电 / 正常 / 自动休眠二档 / 换电 / 过热 / 更新） | 全部必需服务按序停稳并收齐 `power-ready` 回执（证明停算、停服与存储排空全部完成；放弃未确认文档后排空成功亦发此回执；过热存储排空到最后一级仍失败的例外见上表第 4 行） | ① root 收齐 `power-ready` 后，调用内核唯一受权的 **`PSCI SYSTEM_OFF`**（内核只校验电源权限，不反向检查 `power-ready`，PW08:637、:644）；② 引导固件按 CM5 默认 `POWER_OFF_ON_HALT=1` 进入**软件关机**（电源管理芯片保持待机、5 V 不撤、**krepi 不驱动 `PMIC_EN`**，保留实时时钟闹钟定时上电唤醒路径，A115:80）；③ 关机完成判定信号不写死具体引脚，由 **`kyto/0.2/E01/T02` D3** 定，**是否借此切断载板外设负载由 `kyto/0.2/E00/T03` D1 的 ADR 答**；**无需 krepi 另给停机 GPIO（推断）**；锚 T05 口径为**次序已给出，待 kyto 0.2 逐条对照**（A115:90；KP:374–375、:729） | 取得 `power-ready` 时，全部已拿到耐久代次的文档安全落盘，存储卷处于干净卸载态（未确认放弃的文档不承诺保存） |
+| **情形 B-1：有预警掉电**（A52 决策 43 叠 `OD-M33`，2026-12-23） | eMMC 单笔写实测在 **`kyto/0.2/E01/T00`**（允许走“未测”一支，此时主板留**至少 1 秒**占位）；实测保持电容撑得住单笔写入时由掉电检测触发，撑不住或定横握主板设计输入时还没测出改靠**电池一侧提前预警**；引脚与电平由 **`kyto/0.2/E05/T01` D4** 写（P15） | ① 硬件预警线经 RP1 GPIO 服务**同时直接投递给存储与电源两方**（不经过电源服务转发，少一跳；**处理预警的软件到 krepi 0.6 才有**）；② 存储侧立刻拒绝所有新写入请求，只让**在途的一笔写命令**（对齐 kyto 0.2 实测的单笔写最坏耗时与命令长度上限）写完即停止介质写入，不要求完成整次用户提交；③ 电源服务同步进入紧缩收尾或等待硬件切断 | 尽力保住在途一笔写命令与先前已提交代次；尚未提交的编辑不承诺 |
 | **情形 B-2：无预警突然断电** | 电池被摔开、S1 单软包过流导致另一块保护板瞬断 5 V（P11，不能排除）、保护电路突然切断或低温老化来不及预警；或系统卡死遭载板超时强断、用户长按电源键硬关断 | 硬件直接撤电或强制复位，没有软件 `power-ready` 确认路径；在 krepi 0.6 之前也没有预警处理软件 | **明确不承诺保住在途一笔写入，且极少数情况下旧数据也可能损坏**（`OD-M33` 接受代价，不承诺旧数据必然完好）；卷结构恢复完全依赖 0.6 存储栈的断电恢复机制 |
 
 ## D5 内核入口与可信基边界检查
@@ -457,8 +458,8 @@ status: open
 
 ### 跨项目影响（第 2 批写定 ADR 送审前由项目会话先发征询）
 
-- **对硬件线（kyto）**：不要求在 0.1 提前单选 S1 或 S2，不增加新引脚也不增加运输模式写命令义务。第 2 批送审前向硬件线确认六件事：① 关机完成判定信号三选一以及是否借此切载板外设由 0.2 定、无需 krepi 另给停机 GPIO（推断）；② `OD-M33`（2026-12-23）叠长期规划决策 43 的完整代价、至少 1 秒占位与 0.2 eMMC 单笔写实测口径一致；③ 暂不给 krepi 加写 S2 `SDRV_CTRL` 运输模式义务无异议；④ `DXQ667003-V0` 亮度调光命令与下电时序待 0.2 正式规格书核实、翻盖开盖恢复（含二档关机后是否支持开盖经载板触发上电，PW:1149）归 0.3 合盖信号定义（`koine@09a32f67f:docs/decisions/0041-kyto-long-term-plan.md:208`），与 `BL-1` 按未知留接口无冲突；⑤ 锚 T05 的开关机与掉电预警信号顺序已对齐；⑥ 确认提案已准确纳入 `MD-61`（S1 软包一路放电过温尚无硬件断开，待 `kyto/0.2/E00/T03` 定）、`MD-62`/`koine#1980`（S2 插充时 `SYS` 高于 8.4 V 至稳态约 9.0 V、短时约 9.85–10.2 V 靠滤波、过压断开验收按 10.5 V）及充电器最低要求暂定 USB PD `5 V 3 A / 9 V 3 A`（`27 W`，计算的暂定值、未实测）三项硬件边界。
-- **对界面线（kosmo）**：维持电源接口清单不加界面参与方，公开显示设备接口（IF-24）也不扩充亮度操作。第 2 批送审前向界面线确认三件事：① `PM-1` 以服务端点五类操作承接 `B2-30` 五接口并单列转发合盖事件（A41 决策 36），低电保存秒级窗口（超时未确认视为未保存并继续停服排空）、前台计算自动持“阻止自动关机”租约与时间未设定态闹钟语义符合 `H06`/`H07`/`H11`/`S10` 预期；② `BL-1` 按未知留亮度硬件接口（不假设 RP1 PWM）、面板电源留在显示设备服务的分界无冲突；③ 换电重学习期的“电量未校准/未知”态以及慢充、限功率和低温暂停充电原因码，是否需要在 0.5 提前预留展示状态。
+- **对硬件线（kyto，已完成征询，六点无冲突）**：不要求在 0.1 提前单选 S1 或 S2，不增加新引脚也不增加运输模式写命令义务。已对齐六项落点与口径：① 关机完成信号归 `kyto/0.2/E01/T02` D3、是否切外设归 `kyto/0.2/E00/T03` D1、无需 krepi 另给停机 GPIO（推断）；② eMMC 单笔写实测在 `kyto/0.2/E01/T00`（允许走未测一支并按至少 1 秒占位）、预警引脚与电平归 `kyto/0.2/E05/T01` D4；③ 暂不给 krepi 加写 S2 `SDRV_CTRL` 运输模式义务、断电池归 `kyto/0.2/E00/T03`；④ 翻盖二档开盖上电口径为“计划支持，以 kyto 0.3 的定义为准；定义出来之前只承诺电源键与 RTC 闹钟”（`koine@09a32f67f:docs/decisions/0041-kyto-long-term-plan.md:208`）；⑤ 锚 T05 口径为“次序已给出，待 kyto 0.2 逐条对照”；⑥ 纳入 `MD-61`（待 `kyto/0.2/E00/T03` 定）、`MD-62`/`koine#1980`（S2 插充 `SYS` 统一以稳态约 9.0 V、短时约 10.2 V（计算）为准，改充电/系统电压寄存器前先告 `kyto` 重算，软件侧靠滤波处置是 krepi 做法非 `kyto` 结论，过压验收按 10.5 V）及 27 W 暂定计算值三项边界。
+- **对界面线（kosmo，已完成征询，七项推荐无异议）**：维持电源接口清单不加界面参与方，公开显示设备接口（IF-24）不扩充亮度操作且持有者规则不变。已对齐三项：① `PM-1` 以五类操作承接 `B2-30` 五接口并单列转发合盖事件，界面保存与关机由 `H11`/`H09` 承接（强制跳过保存选择及 `H14`、`H07` 只管通知、`H06` 是状态区），关机准备通知带原因与截止时刻并按关机原因分流超时；② 有电源管理服务的设备上由电源服务凭只含面板电源一项的能力调用面板电源（`kosmo` 不直接调、只请求关屏与亮屏，开关后均通知 `kosmo` 且关着时不画，亮屏按开面板→交一帧设超时上限→恢复亮度），策略归 `kosmo`（`S10`/`B56`）、执行与封顶归电源服务；③ `kosmo 0.5` 不用提前预留枚举，原因码与硬件故障分开且可扩展、未校准单列状态不给假百分比。
 
 ### D4 预览（表 D 共 30 行，第 2 批随 ADR 在同一提交内处置）
 
@@ -506,32 +507,38 @@ this page or in the linked documents.
   faults; the power service filters readings, reports uncalibrated or unknown
   battery state after battery replacement, enforces power caps and pause
   reasons within hardware limits, and applies tiered low-battery thresholds.
-  Panel brightness is requested through the power service, which arbitrates
-  power and thermal limits and orders blanking and unblanking against panel
-  power on the display device service; its hardware channel uses the
-  authorized peripheral bus service or, where panel commands must go over
-  DSI, a private control endpoint on the display driver that owns the panel
-  registers, without adding brightness operations to the public display
-  device interface. Automatic sleep uses two stages: blanking the panel with
-  CPU idle frequency lowering first, then saving state and performing a
+  Panel brightness and blanking go through the power service, which enforces
+  power and thermal limits (reporting actual brightness and reason) and
+  invokes display panel power via a panel-power-only capability without
+  becoming a display holder; the display server never calls panel power
+  directly, is notified after power changes, does not draw while off, and
+  unblanking runs panel-init, one full frame (bounded timeout), then
+  brightness restore. Its hardware channel uses the authorized peripheral
+  bus or a private DSI control endpoint on the display driver, without
+  expanding the public display interface. Automatic sleep has two stages:
+  blanking with CPU idle frequency lowering first, then saving state and
   controlled software shutdown after longer inactivity. An idle CPU waits
   for an interrupt in EL1 ([scheduling](domains/scheduling/README.md));
-  per-CPU idle accounting feeds EL0, which lowers the shared clock to a
-  fixed low operating point through the mailbox service when all cores
-  remain idle and restores it on wakeup. Controlled shutdown is orchestrated
-  solely by the root supervisor with an instance epoch and fresh request
-  identity: applications are asked to commit versioned documents within a
-  bounded window, workers are stopped and reclaimed, the file service is
-  closed before the block service, and only after all queues and leases
-  drain is power-ready issued before the root invokes authorized PSCI
-  SYSTEM_OFF ([boot and platform](domains/boot-platform/README.md)). An
-  application that does not confirm within the window is treated as unsaved,
-  and shutdown continues. Any save or drain failure forbids power-ready. If
-  it happens during a normal shutdown, an update, a battery swap or the
-  second sleep stage, the device stays on and reports the failure; on low
-  battery the hardware cutoff remains the last resort; on over-temperature
-  shutdown, if saving or draining still fails at the final threshold, root
-  invokes PSCI SYSTEM_OFF without claiming power-ready. On orderly shutdown
+  per-CPU idle accounting feeds EL0 to lower the shared clock to a fixed
+  low point via the mailbox service when all cores are idle and restore on
+  wakeup. Controlled shutdown is orchestrated solely by root with an
+  instance epoch and fresh request identity: preparation notices carry
+  reason and deadline (re-sent if shortened), apps commit versioned
+  documents within a bounded window, workers stop and reclaim, the file
+  service closes before the block service, and only after all queues and
+  leases drain is power-ready (certifying worker stop, service stop and
+  storage drain) issued before root invokes authorized PSCI SYSTEM_OFF
+  ([boot and platform](domains/boot-platform/README.md)). Any drain failure
+  or unabandoned save failure forbids power-ready. Save timeouts/failures
+  split by reason: normal, update or battery swap aborts and reports (an
+  explicit user skip-save-wait abandons unconfirmed docs, still runs stop
+  and drain, issues power-ready if drain succeeds, and aborts if drain
+  fails); auto-sleep stage 2 falls back to stage 1 blanking with a notice;
+  low battery or over-temperature abandons unconfirmed docs and continues
+  stop/drain (issuing power-ready if drain succeeds). If storage drain fails
+  on low battery, root withholds power-ready and leaves hardware cutoff as
+  last resort; if drain still fails at the final over-temperature threshold,
+  root invokes PSCI SYSTEM_OFF without claiming power-ready. On orderly shutdown
   krepi never drives PMIC_EN, so the module keeps its 5 V supply and stays
   in software-off standby, RTC wake remains available, and any board-level
   load cutoff follows the board shutdown-complete signal. An early
@@ -560,7 +567,7 @@ this page or in the linked documents.
 - `koine@09a32f67f:plans/krepi-0.1-f01.md:19`（`krepi/0.1/F01/T05` 任务行）、`koine@09a32f67f:plans/krepi-0.1.md:3`、`:13`、`:43`、`:55`、`:461`。
 - `koine@09a32f67f:plans/krepi-target-scope.md:14`、`:58`、`:100`、`:102`、`:119`、`:335`、`:378`、`:396`、`:506`、`:592`、`:607`、`:609`、`:781`、`:785`、`:803`、`:877`。
 - `koine@09a32f67f:plans/krepi-target-v0.2.md:49`、`koine@09a32f67f:plans/krepi-target-v0.5.md:10`、`:12`、`:39`、`:67`、`koine@09a32f67f:plans/krepi-target-v0.6.md:7`、`:10–11`、`:28`、`:45–47`。
-- `koine@09a32f67f:plans/kyto-target-scope.md:56`（锚 T05）、`:99`、`:968`；`koine@09a32f67f:plans/kyto-0.2.md:362`；`koine@09a32f67f:docs/architecture/interfaces.md:20`、`:22`、`:39`、`:76`；`koine@09a32f67f:docs/architecture/hardware-platform.md:30`、`:45`；`koine@09a32f67f:archive/docs/architecture/system-recovery.md:29–36`；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:72`；`koine@09a32f67f:progress/history/kyto/2026-12-24-power-input-and-arrivals-plan-change.md:42`；`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:36`、`:42–43`、`:71`。
+- `koine@09a32f67f:plans/kyto-target-scope.md:56`（锚 T05）、`:99`、`:968`；`koine@09a32f67f:plans/kyto-0.2.md:362`；`koine@09a32f67f:docs/architecture/interfaces.md:20`、`:22`、`:39`、`:76`；`koine@09a32f67f:docs/architecture/hardware-platform.md:30`、`:45`；`koine@09a32f67f:archive/docs/architecture/system-recovery.md:29–36`；`koine@09a32f67f:progress/history/kyto/2026-12-23-0.2-instantiation.md:38`；`koine@09a32f67f:progress/history/kyto/2026-12-24-power-input-and-arrivals-plan-change.md:42`；`koine@09a32f67f:progress/history/kyto/2026-12-24-e00-t02-close.md:36`、`:42–43`、`:71`。
 - `koine@09a32f67f:docs/decisions/0020-krepi-threat-model-integrity.md`、`koine@09a32f67f:docs/decisions/0033-kosmo-long-term-plan.md`、`koine@09a32f67f:docs/decisions/0035-krepi-storage-boot-device-trust.md`、`koine@09a32f67f:docs/decisions/0039-kyto-form-families-and-cm5-platform.md`、`koine@09a32f67f:docs/decisions/0041-kyto-long-term-plan.md:208`、`koine@09a32f67f:docs/decisions/0049-krepi-display-input-connections.md:60`、`koine@09a32f67f:docs/decisions/0050-kyto-dwc2-device-port.md:46`、`koine@09a32f67f:docs/decisions/0051-kosmo-display-stack.md`、`koine@09a32f67f:docs/decisions/0052-krepi-long-term-plan.md:970–1000`、`koine@09a32f67f:docs/decisions/0099-kyto-landscape-screen-decision.md:46–54`、`koine@09a32f67f:docs/decisions/0111-kyto-clamshell-screen-decision.md:58`、`koine@09a32f67f:docs/decisions/0115-kyto-power-decision.md:38–135`。
 - `koine@09a32f67f:docs/proposals/kyto-power.md`（表 P 与补充边界所引各行，含 `:313`、`:379`、`:612`、`:631`、`:729`、`:735–736`、`:1039`、`:1043`、`:1055`）；`koine@09a32f67f:docs/proposals/kyto-screen-landscape.md:582`、`:1591`；`koine@09a32f67f:docs/proposals/kyto-screen-clamshell.md:666`；`koine@09a32f67f:docs/research/krepi-target/pw-power-thermal-lifecycle.md`（`PW01`–`PW21`）；`koine@09a32f67f:docs/research/krepi-target/kp-smp-concurrency.md:817`、`:824`。
 - 冻结数据表（开工记录入库路径）：`progress/data/krepi-0.1/f01-t05-d4-scope.tsv`（表 D 30 行，SHA-256 `d7bee1cb92250572ee7dec2f3f7f5be60c75e8117da860188cd3f22072a3f8dd`）、`progress/data/krepi-0.1/f01-t05-d3-params.tsv`（表 P 17 行，SHA-256 `999738486f30636eb3f97850c49154953b65865c431d91dfdfef21b48ff2b0c3`）。
