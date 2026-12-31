@@ -240,7 +240,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | — |
+| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -265,13 +265,13 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-K221 | 2026-12-30 | 认可（推荐）（`krepi-671`） | — |
-| OD-K220 | 2026-12-30 | 等创建规格下次修改时一起改（推荐）（`krepi-671`） | — |
-| OD-K219 | 2026-12-30 | 推到 0.2（推荐）（`krepi-671`） | — |
-| OD-K218 | 2026-12-30 | 仍然发（推荐）（`krepi-671`） | — |
-| OD-K217 | 2026-12-30 | 一并同意（推荐）（`krepi-671`） | — |
-| OD-K216 | 2026-12-30 | 直接改对，需求页也包括（推荐）（`krepi-671`） | — |
-| OD-K215 | 2026-12-30 | 三处都改（推荐）（`krepi-671`） | — |
+| OD-K221 | 2026-12-30 | 认可（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K220 | 2026-12-30 | 等创建规格下次修改时一起改（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K219 | 2026-12-30 | 推到 0.2（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K218 | 2026-12-30 | 仍然发（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K217 | 2026-12-30 | 一并同意（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K216 | 2026-12-30 | 直接改对，需求页也包括（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| OD-K215 | 2026-12-30 | 三处都改（推荐）（`krepi-671`） | [2026-12-30-v11-t00-plan-change](../../progress/history/krepi/2026-12-30-v11-t00-plan-change.md) |
 | OD-K214 | 2026-12-30 | 批准（推荐），有条件：别的改动重新问（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
 | OD-K213 | 2026-12-30 | 全部认可作初始标记（推荐）（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
 | OD-K212 | 2026-12-30 | 随清单一起定（推荐）：3,029 行（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
