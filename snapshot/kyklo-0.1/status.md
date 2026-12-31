@@ -20,7 +20,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyklo/0.1/B00/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 1（recording）；[2026-12-31-b00-t00-batch1](../../progress/history/kyklo/2026-12-31-b00-t00-batch1.md) |
+| kyklo/0.1/B00/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 2（opened）；[2026-12-31-b00-t00-batch1](../../progress/history/kyklo/2026-12-31-b00-t00-batch1.md) |
 | kyklo/0.1/B00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/B01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C00/T00 | PLANNED | NOT RUN | 未开工 |
