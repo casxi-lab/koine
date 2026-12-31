@@ -1,6 +1,6 @@
 #!/usr/bin/env -S python3 -I
 """Opens a task's session in Google Antigravity and carries messages between it and the session of Claude Code that leads
-its project, on this Mac (README.md, Sessions in Antigravity)."""
+its project, and has Claude Code review, on this Mac (README.md, Sessions in Antigravity)."""
 import sys
 from pathlib import Path
 

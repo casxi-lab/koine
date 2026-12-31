@@ -18,7 +18,7 @@ import { buildAtlas } from '../../src/data/atlas.ts';
 import { closing, columnsCore, columnsLive } from '../fixtures/board/columns-sample.ts';
 import { NOW as BOARD_NOW } from '../fixtures/board/sample.ts';
 import { topic } from '../fixtures/sessions/sample.ts';
-import { H00, h, NOW, reportOf, sample, second, session, stray, t, there, wide } from '../fixtures/usage/sample.ts';
+import { H00, h, NOW, reportOf, reviewed, sample, second, session, stray, t, there, wide } from '../fixtures/usage/sample.ts';
 
 const tally = tallyOf(sample), nameOf = (a: string) => accountName({ name: a, short: a === '账号 3' ? 'gamma' : null });
 const known = (id: string) => id === 'krepi/0.1/F00/T02';
@@ -586,6 +586,30 @@ describe('the two products', () => {
     expect([noWeekText(on, its, 'week'), noWeekText(on, its, 'cost'), noWeekText(both, taskDetail(both, T02)!, 'week')]).toEqual(['占周额度时这里只画 Gemini 一组的，它没有用。看走势与各批，把“单位”换成金额或输出 token。', undefined, undefined]);
     expect([weekText(both, taskDetail(both, T02)!, 'week'), weekText(both, taskDetail(both, 'krepi/0.1/F01/T00')!, 'week')]).toEqual(['占周额度时下面只画 Claude Code 的。', undefined]);
   });
+  it('names Claude Code where that did the reviews, and each of the two by itself where both did', () => {
+    const [own, all] = [reviewed({ ...second, antigravity: null }), reviewed(wide)].map(report => {
+      const on = tallyOf(report), [T02d, T01d] = [taskDetail(on, T02)!, taskDetail(on, T01)!], { notes } = rows('', 'done', on);
+      return {
+        notes: read('', on).notes.slice(1).map(n => n.split('；').slice(1).join('；')), agents: read('source=agents', on).notes[3].split('；')[1], alone: read('project=krino&product=claude', on).lead, table: notes,
+        T02: detailText(on, T02, T02d), T01: detailText(on, T01, T01d), lines: besideLines(on, T02d, 'cost', nameOf, '这个任务').map(l => [l.key, l.word, l.count, l.value, l.share]), foot: footOf(on, nameOf)[1].text.split('。')[1],
+      };
+    });
+    const alone = 'krino，只算 Claude Code，从 12-21 起一共 $2.0。都是只认得出项目的 Claude Code 审查。', hours = '活动小时：一个任务各会话的请求按时刻排，隔 10 分钟以上的空当按 10 分钟算；只看它自己的会话，不看';
+    expect(own).toEqual({
+      notes: ['其中 $8.0 是 Claude Code 审查', '其中 $2.0 是只认得出项目的 Claude Code 审查', 'Claude Code 的审查是单独开的会话，算主会话'], agents: 'Claude Code 的审查是单独开的会话，算主会话，不在里面',
+      alone: alone.replace('只算 Claude Code，', ''), table: expect.stringContaining(`“没有查到自己的会话”的 1 个：只有 Claude Code 审查，算做完一个任务要多少时不算它们。${hours} Claude Code 的审查。`),
+      T02: '自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 81%（Claude Code 审查算主会话）。', T01: '没有查到自己的会话，只有 Claude Code 审查：12-25 11:12 至 12-25 11:54。',
+      lines: [['claude', 'Claude Code 审查', 1, '$5.0', '占这个任务 1%']], foot: 'Claude Code 给一个任务做的审查，算那个任务的；只认得出项目的，和项目会话放在一起',
+    });
+    expect(all).toEqual({
+      notes: ['其中 $8.0 是 Claude Code 审查，$22 是 Antigravity 审查与别的会话', '其中 $2.0 是只认得出项目的 Claude Code 审查，$2.0 是只认得出项目的 Antigravity 审查', 'Claude Code 与 Antigravity 的审查是单独开的会话，算主会话'],
+      agents: 'Claude Code 与 Antigravity 的审查是单独开的会话，算主会话，不在里面', alone,
+      table: expect.stringContaining(`“没有查到自己的会话”的 1 个：只有 Claude Code 审查和 Antigravity 审查，算做完一个任务要多少时不算它们。${hours} Claude Code 与 Antigravity 的审查。`),
+      T02: '自己的会话从 12-23 08:12 至 12-24 09:54，活动 16.7 小时。子代理用掉 77%（Claude Code 与 Antigravity 审查算主会话）。', T01: '没有查到自己的会话，只有 Claude Code 审查和 Antigravity 审查：12-25 09:12 至 12-25 11:54。',
+      lines: [['claude', 'Claude Code 审查', 1, '$5.0', '占这个任务 1%'], ['review', 'Antigravity 审查', 2, '$17', '占这个任务 4%'], ['other', 'Antigravity 别的会话', 1, '$1.0', '占这个任务不到 1%']],
+      foot: 'Claude Code 与 Antigravity 给一个任务做的审查，算那个任务的；只认得出项目的，和项目会话放在一起',
+    });
+  });
   it('holds of a project of which only reviews are known, and of one that has its own session too', () => {
     const one = read('project=krino', tallyOf(second));
     expect([one.lead, one.values, one.notes[2]]).toEqual(['krino，从 12-21 起一共 $2.0。都是只认得出项目的 Antigravity 审查。', ['$2.0', '没有', '$2.0', '0%'], '都是只认得出项目的 Antigravity 审查']);
@@ -594,7 +618,7 @@ describe('the two products', () => {
     expect(read('product=antigravity', tallyOf(second)).lead).toContain('Antigravity 审查占 90%，只认得出项目的 Antigravity 审查占 10%。');
     const { beside } = page('project=krino', tallyOf({ ...second, antigravity: { ...second.antigravity!, sessions: second.antigravity!.sessions.map(s => ({ ...s, work: 'other' as const })) } })).totals;
     expect(besideText(beside, 'leads', 'cost')).toBe('都是只认得出项目的 Antigravity 会话');
-    expect(besideText({ tasks: { amount: { main: 0, agents: 0, total: 0, unread: ['Antigravity 2'] }, alone: false, reviews: true } }, 'tasks', 'week')).toBe('其中有 Antigravity 审查，说不准');
+    expect(besideText({ tasks: { alone: false, by: [{ product: 'antigravity', amount: { main: 0, agents: 0, total: 0, unread: ['Antigravity 2'] }, reviews: true }] } }, 'tasks', 'week')).toBe('其中有 Antigravity 审查，说不准');
   });
 });
 

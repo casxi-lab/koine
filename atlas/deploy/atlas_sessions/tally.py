@@ -20,7 +20,8 @@ an error.
 
 It writes both versions of the report. A server that refuses version 2 gets version 1 at once, and an older collector asks for
 that one itself. So it does not matter in which order the three are changed. Only when the server did not refuse the number of the
-version, but something in the report, is the exit REFUSED all the same.
+version, but something in the report, is the exit REFUSED all the same. Neither has the reviews of Claude Code yet: here the titles of
+these say nothing, as before (`report`).
 """
 
 import argparse
@@ -104,8 +105,9 @@ UNIT = 10**8
 
 _NAMES = "|".join(project.capitalize() for project in PROJECTS)
 _STAGE = usage.STAGE.pattern
-TASK_TITLE = re.compile(rf"({_NAMES}) ({_STAGE}) ([A-Z][0-9]{{2}}/T[0-9]{{2}})( 证明.*)?")
-LEAD_TITLE = re.compile(rf"({_NAMES})(?: ({_STAGE}))?( 证明| 目标全集研究)?")
+TASK_TITLE = re.compile(rf"({_NAMES}) ({_STAGE}) ([A-Z][0-9]{{2}}/T[0-9]{{2}})( (?:证明|审查).*)?")
+LEAD_TITLE = re.compile(rf"({_NAMES})(?: ({_STAGE}))?( 证明| 目标全集研究|(?<=[0-9]) 审查.*)?")
+KINDS = {" 证明": "proof", " 目标全集研究": "research", " 审查": "review"}  # of work, by how what follows begins
 # Antigravity's: `Kalyx 4.7 B02/T03 审查 …`, or without the task; the project is in any case, and `/` or `-` may stand for a space.
 _ANY = "|".join(PROJECTS)
 _ITS_STAGE = rf"[ /-]({_STAGE})(?![0-9]|\.[0-9])"
@@ -134,15 +136,13 @@ class Whose(NamedTuple):
 def whose(ident, title, listed):
     """Whose the session is, by the config's table `listed` and by its title; None when neither says it. The table comes
     first, but what it cannot say, the kind of work and the stage, is the title's."""
-    project = task = stage = None
-    work = "main"
+    project = task = stage = rest = None
     if m := TASK_TITLE.fullmatch(title):
-        project, stage = m[1].lower(), m[2]
+        project, stage, rest = m[1].lower(), m[2], m[4]
         task = f"{project}/{stage}/{m[3]}"
-        work = "proof" if m[4] else "main"
     elif m := LEAD_TITLE.fullmatch(title):
-        project, stage = m[1].lower(), m[2]
-        work = {" 证明": "proof", " 目标全集研究": "research"}.get(m[3], "main")
+        project, stage, rest = m[1].lower(), m[2], m[3]
+    work = next((kind for word, kind in KINDS.items() if rest and rest.startswith(word)), "main")
     said, titled = project is not None, task
     for beginning, of in listed.items():
         if ident.startswith(beginning):
@@ -569,7 +569,14 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
         its_prices = ItsPrices(mask)
         rates = {account: Rate(readings(db, account, rising, end)) for account in names}
         its_rates = {account: climbs(db, account, rising, end) for account in its_names}
-        known = {(account, ident): whose(ident, title or name or "", config.listed)
+
+        def titled(ident, title):
+            # A server that does not know `review` as the work of a session of Claude Code refuses the whole report. So none is written until
+            # the image that knows it runs, and a later change lets version 2 have it; till then such a title is as good as none.
+            of = whose(ident, title, config.listed)
+            return whose(ident, "", config.listed) if of and of.work == "review" else of
+
+        known = {(account, ident): titled(ident, title or name or "")
                  for account, ident, title, name in db.execute(TITLES) if account in names}
         its_known = {(account, ident): whose_antigravity(ident, title or "", config.listed)
                      for account, ident, title in (db.execute(ITS_TITLES) if its_names else ()) if account in its_names}
@@ -600,6 +607,8 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
                 if one is None:
                     continue
                 one.add(ts, side, model, tokens, costs, (at,), step(one.of.task, ts))
+                if one.of.work == "review":  # no session of the task's or the project's own
+                    continue
             elif account.startswith(ANTIGRAVITY) and its_names:
                 group = 0 if model.startswith("gemini-") else 1
                 model, (p_in, p_out, p_read, *_) = its_prices.of(model, speed)
@@ -612,7 +621,7 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
                     continue
                 phase = step(one.of.task, ts)
                 one.add(ts, side, model, tokens, costs, (at, group), phase and (*phase, group))
-                if one.of.work != "main":  # no session of the task's or the project's own
+                if one.of.work != "main":  # nor is this
                     continue
             else:
                 if account.startswith(ANTIGRAVITY):
@@ -624,9 +633,10 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
             work[of].add(ts)
         # Of every session of a task's own, also those of which nothing was asked since `begin`.
         born = {}
-        own = [*known.items(), *((key, of) for key, (of, _) in its_known.items() if of is not None and of.work == "main")]
+        own = [*((key, of) for key, of in known.items() if of is not None and of.work != "review"),
+               *((key, of) for key, (of, _) in its_known.items() if of is not None and of.work == "main")]
         for key, of in own:
-            if of is not None and of.task is not None:
+            if of.task is not None:
                 ts = requests.before(*key)
                 ts = first.get(key) if ts is None else ts
                 if ts is not None:

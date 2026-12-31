@@ -9,7 +9,8 @@
 // price, a task whose batches the ledger does not have.
 //
 // What Antigravity used is in all of it (T04 D4, D5), but a percent of its weeks is not added to one of Claude Code's: `forView` says whose weeks the
-// page counts, and `asideText` what the others come to. Without a session of Antigravity in the report nothing here speaks of a product.
+// page counts, and `asideText` what the others come to. Without a session of Antigravity, or a review by Claude Code, in the report nothing here speaks
+// of a product.
 
 import { ACTIVE_PROJECTS, PROJECT } from '../../shared/config.ts';
 import { currentBatch } from '../../shared/ledger/next.ts';
@@ -17,7 +18,7 @@ import type { EntityId, Md, Work } from '../../shared/model.ts';
 import { HOUR } from '../../shared/usage/forecast.ts';
 import { chosenOf, clockOf, dayRange, endsOf, pickedOf, stretchText, rangeOf, TIME_NAME, TIMES, wordsOf, type Before, type Chosen, type Clock, type Range } from '../../shared/usage/range.ts';
 import {
-  accountsIn, amountOf, antigravityOf, cellsIn, courseOf, detailOf, dollars, hasAntigravity, headOf, isOwn, isTask, ofQuota, pick, productOf, QUOTAS, setAgainst, sharesOf, strayOf, sumBy, sumOf, worthOf,
+  accountsIn, amountOf, antigravityOf, cellsIn, courseOf, detailOf, dollars, EACH_PRODUCT, hasAntigravity, headOf, isOwn, isTask, ofQuota, pick, productOf, QUOTAS, setAgainst, sharesOf, strayOf, sumBy, sumOf, worthOf,
   type Amount, type Cell, type Day, type Detail, type Entry, type Facing, type Filter, type Head, type Pair, type Product, type ProductDetail, type Quota, type Session, type Source, type Span, type Sum, type Tally, type Totals, type Unit, type UsageReport,
 } from '../../shared/usage/tally.ts';
 import type { Atlas } from '../data/atlas.ts';
@@ -173,17 +174,31 @@ export function apartText(tally: Tally, all: readonly Row[], aside: readonly Ent
   return range !== 'all' || accounts.length > 0 || source !== 'all' ? `另有 ${n} 个任务在所选的范围里${only}，这里不列。` : `另有 ${n} 个任务${only}，没有 Claude Code 的用量，这里不列。`;
 }
 
-/** What Antigravity did beside the sessions that did the work: 审查 where that is all it did. */
-const BESIDE = { tasks: (reviews: boolean) => `Antigravity ${reviews ? '审查' : '审查与别的会话'}`, leads: (reviews: boolean) => `只认得出项目的 Antigravity ${reviews ? '审查' : '会话'}` };
-/** 其中 $14 是 Antigravity 审查; nothing where there is none, or nothing else. */
+type Besides = NonNullable<Totals['beside'][Kind]>['by'];
+/** What a product did beside the sessions that did the work: 审查 where that is all it did, as it is with Claude Code. */
+const besideWord = (kind: Kind, { product, reviews }: Besides[number]): string => `${PRODUCT[product]} ${reviews ? '审查' : kind === 'tasks' ? '审查与别的会话' : '会话'}`;
+/** Before that, where nobody knows for which task it was. */
+const LOOSE: Readonly<Record<Kind, string>> = { tasks: '', leads: '只认得出项目的 ' };
+/** Claude Code 审查和 Antigravity 审查 */
+const joined = (words: readonly string[]): string => words.map((w, i) => (i > 0 ? spaced(w) : w)).join('和');
+/** 其中 $14 是 Antigravity 审查, of each product by itself; nothing where there is none, or nothing else. */
 export function besideText(beside: Totals['beside'], kind: Kind, unit: Unit): string | undefined {
   const of = beside[kind];
   if (!of) return undefined;
-  const { amount, alone, reviews } = of, word = BESIDE[kind](reviews), value = amountText(amount, unit);
-  return alone ? `都是${spaced(word)}` : amount.total > 0 || unit === 'output' ? `其中${spaced(value)}${/[!-~]$/.test(value) ? ' ' : ''}是${spaced(word)}` : `其中有${spaced(word)}，${value}`;
+  const each = of.by.map(b => ({ word: besideWord(kind, b), value: amountText(b.amount, unit), told: b.amount.total > 0 || unit === 'output' }));
+  if (of.alone) return `都是${spaced(LOOSE[kind] + joined(each.map(({ word, value }) => (each.length > 1 ? `${word}（${value}）` : word))))}`;
+  return `其中${spaced(each.map(({ word, value, told }) => (told ? `${value}${/[!-~]$/.test(value) ? ' ' : ''}是${spaced(LOOSE[kind] + word)}` : `有${spaced(LOOSE[kind] + word)}，${value}`)).join('，'))}`;
 }
+/** The same of some sessions, in a word; `other`: what it is called where it is not all reviews. */
+export const besideWords = (sessions: readonly Session[], other: string): string => joined(EACH_PRODUCT.flatMap(product => {
+  const its = sessions.filter(s => !isOwn(s) && productOf(s.account) === product);
+  return its.length === 0 ? [] : [`${PRODUCT[product]} ${its.every(s => s.work === 'review') ? '审查' : other}`];
+}));
+/** Whose reviews are among them: Claude Code 与 Antigravity; nothing where there are none. `its`: Antigravity is named whether or not it has one there. */
+const reviewers = (sessions: readonly Session[], its = false): string =>
+  EACH_PRODUCT.filter(p => (its && p === 'antigravity') || sessions.some(s => s.work === 'review' && productOf(s.account) === p)).map(p => PRODUCT[p]).join(' 与 ');
 /** A review is no agent of the session that asked for it. */
-const ALONE = 'Antigravity 的审查是单独开的会话，算主会话';
+const ALONE = '的审查是单独开的会话，算主会话';
 
 // --- the filters, as the address has them -------------------------------------------------------
 
@@ -385,7 +400,7 @@ export function leadText(tally: Tally, view: View, totals: Totals, days: readonl
     return all.unread.length === 0 ? `${of}有用量，但没有折算：用到的模型没有价。` : isIts(all.unread[0]) ? `${of}有用量，占周额度多少说不准：${names}的读数不够。` : `${of}有用量，说不出占周额度多少：${names}没有折合的数。`;
   }
   // Of what is of no session of its own, the word is another.
-  const word = (kind: Kind) => (beside[kind]?.alone ? led(BESIDE[kind](beside[kind]!.reviews)) : kind === 'tasks' ? '任务会话' : '项目会话');
+  const word = (kind: Kind) => (beside[kind]?.alone ? led(LOOSE[kind] + joined(beside[kind]!.by.map(b => besideWord(kind, b)))) : kind === 'tasks' ? '任务会话' : '项目会话');
   const said = [unit === 'week' ? `${of}一共${weeksText(all.total)}` : `${of}一共 ${unit === 'output' ? tokens(all.total) : valueText(all.total, unit)}`];
   const kinds = mute.length > 0 ? mute.map(k => (k === 'tasks' ? `${word(k)}${amountText(tasks, unit)}` : `${word(k)}${leads!.total > 0 ? '后来的一段' : ''}${amountText(later, unit)}`)).join('，')
     // Where both have put out nothing, there is nothing to have a share of.
@@ -449,8 +464,8 @@ export function tilesOf(tally: Tally, entries: readonly Entry[], view: View, cho
   const agents = (a: Amount | undefined) => partText(a, source), each = [agents(tasks) && `任务会话里 ${agents(tasks)}`, agents(leads) && `项目会话里 ${agents(leads)}`].filter(Boolean);
   const since = (key: 'all' | 'tasks' | 'leads') => { const change = then && changeOf(tally, chosen, totals[key], then[key], unit, nameOf); return change ? { change } : {}; };
   // Of the agents alone there is nothing of the reviews, which is said where they would be in the figures but for that.
-  const reviews = (source === 'agents' ? pick(tally, { ...view, source: 'main', from: chosen.from, to: chosen.to }) : entries).some(e => e.session.work === 'review');
-  const alone = reviews ? `；${ALONE}${source === 'agents' ? '，不在里面' : ''}` : '', both = (...notes: (string | undefined)[]) => notes.filter(Boolean).join('；');
+  const reviewed = reviewers((source === 'agents' ? pick(tally, { ...view, source: 'main', from: chosen.from, to: chosen.to }) : entries).map(e => e.session));
+  const alone = reviewed ? `；${reviewed} ${ALONE}${source === 'agents' ? '，不在里面' : ''}` : '', both = (...notes: (string | undefined)[]) => notes.filter(Boolean).join('；');
   const gap = isGap(chosen), of = (a: Amount | undefined, note: string, none = '没有用量') => (!a && gap ? NO_FIGURE : { value: amountText(a, unit), note: a ? note : none });
   return [
     { key: 'all', word: '一共', ...of(all, [weeks, without].filter(Boolean).join('，'), ''), ...since('all') },
@@ -611,7 +626,7 @@ export interface Row extends TaskFacts {
   /** Minutes. */
   active: number;
   head: Head;
-  /** No session of its own was found, but only what Antigravity did beside one: reviews, or other things too. */
+  /** No session of its own was found, but only what was done beside one: reviews, or other things too. */
   bare?: 'review' | 'other';
 }
 /** The tasks with something used in what is chosen, by the table's order; `state` is not looked at. Of one kind of session alone none has a part of
@@ -635,8 +650,8 @@ export function rowsOf(tally: Tally, entries: readonly Entry[], { unit, sort, so
 export const headIn = (tally: Tally, task: UsageReport['tasks'][number] | undefined): Head => (task ? headOf(tally, task) : { lead: false, cut: false, whole: false });
 const bareOf = (sessions: readonly Session[]): Row['bare'] => (sessions.some(isOwn) ? undefined : sessions.every(s => s.work === 'review') ? 'review' : 'other');
 export const BARE = '没有查到自己的会话';
-/** What there is of one. */
-const ONLY: Readonly<Record<NonNullable<Row['bare']>, string>> = { review: '只有 Antigravity 审查', other: '只有 Antigravity 审查或别的会话' };
+/** What there is of one, or of some. */
+const onlyText = (sessions: readonly Session[]): string => `只有 ${besideWords(sessions, '审查或别的会话')}`;
 export const HALF = '从半路算起';
 /** Whether something of it was used that is not among its figures. */
 export const isHalf = ({ lead, cut }: Head): boolean => lead || cut;
@@ -661,12 +676,13 @@ export function tableText(tally: Tally, rows: readonly Row[], view: View, nameOf
 /** What is below it: how its columns are counted, and the states that need a word. */
 export function tableNotes(tally: Tally, rows: readonly Row[], view: View): string[] {
   const has = (s: Standing) => rows.some(r => r.standing === s), [half, lead, cut] = [isHalf, (h: Head) => h.lead, (h: Head) => h.cut].map(of => rows.filter(r => of(r.head)).length);
-  const bare = rows.filter(r => r.bare), only = bare.every(r => r.bare === 'review') ? ONLY.review : ONLY.other;
+  const bare = rows.filter(r => r.bare), of = (some: readonly Row[]) => { const tasks = new Set(some.map(r => r.task)); return tally.sessions.filter(s => s.task !== null && tasks.has(s.task)); };
+  const others = reviewers(of(rows), rows.some(r => r.accounts.some(isIts)));
   const kinds = [lead > 0 && `${lead} 个先在项目会话里做了一段，那一段算在项目会话里`, cut > 0 && `${cut} 个的会话开在 ${time(tally.from)} 以前，那以前的没有算`];
   return [
     ...(half > 0 ? [`“${HALF}”的 ${half} 个：${kinds.filter(Boolean).join('；')}。`] : []),
-    ...(bare.length > 0 ? [`“${BARE}”的 ${bare.length} 个：${only}，算做完一个任务要多少时不算它们。`] : []),
-    `活动小时：一个任务各会话的请求按时刻排，隔 10 分钟以上的空当按 10 分钟算${rows.some(r => r.accounts.some(isIts)) ? '；只看它自己的会话，不看 Antigravity 的审查' : ''}。`,
+    ...(bare.length > 0 ? [`“${BARE}”的 ${bare.length} 个：${onlyText(of(bare))}，算做完一个任务要多少时不算它们。`] : []),
+    `活动小时：一个任务各会话的请求按时刻排，隔 10 分钟以上的空当按 10 分钟算${others ? `；只看它自己的会话，不看 ${others} 的审查` : ''}。`,
     ...(isPart(view) ? [`批数与活动小时是整个任务的，${uncut(tally)}。`] : []),
     ...(view.source !== 'all' ? [`只算${SOURCE[view.source]}时，说不出子代理占多少。`] : []),
     ...(view.unit === 'week' ? ['100% 是一个号一周的全部额度。'] : []),
@@ -691,10 +707,10 @@ export function nothingText({ report }: Tally, atlas: Atlas, task: EntityId): st
 /** From when to when and how long go by the sessions that did it, which is said where there is something beside them: the course has that too, and may begin earlier.
  * The agents' part is one of all the money, in every unit. */
 export function detailText(tally: Tally, task: EntityId, { sessions, entries, first, last }: Detail): string {
-  const bare = bareOf(sessions), reviewed = sessions.some(s => s.work === 'review'), when = `${time(first)} 至 ${time(last)}`, cost = amountOf(tally, sumOf(entries), 'cost'), agents = cost && shareText(cost.agents, cost.total);
+  const bare = bareOf(sessions), reviewed = reviewers(sessions), when = `${time(first)} 至 ${time(last)}`, cost = amountOf(tally, sumOf(entries), 'cost'), agents = cost && shareText(cost.agents, cost.total);
   const minutes = tally.report.tasks.find(t => t.task === task)?.active ?? 0;
-  return bare ? `${BARE}，${ONLY[bare]}：${when}。`
-    : `${sessions.every(isOwn) ? '' : '自己的会话从 '}${when}，活动 ${hoursText(minutes)} 小时。${agents ? `子代理用掉 ${agents}${reviewed ? '（Antigravity 审查算主会话）' : ''}。` : ''}`;
+  return bare ? `${BARE}，${onlyText(sessions)}：${when}。`
+    : `${sessions.every(isOwn) ? '' : '自己的会话从 '}${when}，活动 ${hoursText(minutes)} 小时。${agents ? `子代理用掉 ${agents}${reviewed ? `（${reviewed} 审查算主会话）` : ''}。` : ''}`;
 }
 /** Whether it has a session of its own: 没有查到自己的会话 where it has none. */
 export const bareText = ({ sessions }: Detail): string | undefined => (bareOf(sessions) ? BARE : undefined);
@@ -750,7 +766,7 @@ const WORK: Readonly<Partial<Record<Session['work'], string>>> = { proof: '证�
 const workText = (s: Session): string => WORK[s.work] ?? (s.task !== null ? '' : isOwn(s) ? `项目会话${s.stage ? ` ${s.stage}` : ''}` : s.stage ? `${s.stage} 版` : '');
 export interface SessionLine { key: string; name: string; /** What else it was. */ note: string; account: string; when: string; value: string }
 const LISTED = '照对照表认的';
-/** Its sessions by when they began; without a title, for the report has none. Those of its own, and by themselves what Antigravity did beside them; `told`: that the
+/** Its sessions by when they began; without a title, for the report has none. Those of its own, and by themselves what was done beside them; `told`: that the
  * list told them all apart is said once, of all of them. */
 export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf, of: (s: Session) => boolean = isOwn, told = false): SessionLine[] => {
   const sums = sumBy(d.entries, e => e.session);
@@ -759,14 +775,15 @@ export const sessionLines = (tally: Tally, d: Detail, unit: Unit, nameOf: NameOf
     when: time(s.first) === time(s.last) ? time(s.first) : `${time(s.first)} 至 ${time(s.last)}`, value: eachText(tally, sums.get(s) ?? new Map(), unit, nameOf),
   }));
 };
-/** What Antigravity did beside those sessions, its reviews in one line and all else in another: how many, how much, and which part of all that is (`of`: 这个任务). */
-export interface BesideLine { key: 'review' | 'other'; word: string; count: number; /** What is so of each of them. */ note?: string; value: string; /** Not of the weeks, which are not added. */ share?: string; sessions: SessionLine[] }
+/** What was done beside those sessions, the reviews of each product in one line and all else, which is Antigravity's, in another: how many, how much, and which part of all that is (`of`: 这个任务). */
+export interface BesideLine { key: 'claude' | 'review' | 'other'; word: string; count: number; /** What is so of each of them. */ note?: string; value: string; /** Not of the weeks, which are not added. */ share?: string; sessions: SessionLine[] }
 export function besideLines(tally: Tally, d: Detail, unit: Unit, nameOf: NameOf, of: string): BesideLine[] {
   const all = amountOf(tally, sumOf(d.entries), unit), loose = d.sessions[0].task === null ? '只认得出项目的 ' : '';
-  return (['review', 'other'] as const).flatMap((key): BesideLine[] => {
-    const listed = d.sessions.every(s => s.work !== key || s.listed), sessions = sessionLines(tally, d, unit, nameOf, s => s.work === key, listed), sum = sumOf(d.entries.filter(e => e.session.work === key)), own = amountOf(tally, sum, unit);
+  const keyOf = (s: Session) => (isOwn(s) ? undefined : productOf(s.account) === 'claude' ? 'claude' : s.work);
+  return (['claude', 'review', 'other'] as const).flatMap((key): BesideLine[] => {
+    const listed = d.sessions.every(s => keyOf(s) !== key || s.listed), sessions = sessionLines(tally, d, unit, nameOf, s => keyOf(s) === key, listed), sum = sumOf(d.entries.filter(e => keyOf(e.session) === key)), own = amountOf(tally, sum, unit);
     const share = unit === 'week' || !own || !all ? undefined : shareText(own.total, all.total);
-    return sessions.length === 0 ? [] : [{ key, word: `${loose}Antigravity ${key === 'review' ? '审查' : '别的会话'}`, count: sessions.length, ...(listed ? { note: LISTED } : {}), value: eachText(tally, sum, unit, nameOf), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
+    return sessions.length === 0 ? [] : [{ key, word: `${loose}${key === 'claude' ? PRODUCT.claude : PRODUCT.antigravity} ${key === 'other' ? '别的会话' : '审查'}`, count: sessions.length, ...(listed ? { note: LISTED } : {}), value: eachText(tally, sum, unit, nameOf), ...(share ? { share: `占${of}${spaced(share)}` } : {}), sessions }];
   });
 }
 /** What a column of the course says: 12-24 08:00. */
@@ -866,13 +883,14 @@ export function footOf(tally: Tally, nameOf: NameOf): { word: string; text: stri
   const mixed = [...new Set(tally.entries.filter(e => e.before).map(e => e.session.project))];
   const to = readTo(tally), shown = new Set(tally.sessions.map(s => s.task)), bare = report.tasks.filter(t => t.batched === false && shown.has(t.task)).length, listed = report.sessions.filter(s => s.listed), told = new Set<Session>(listed);
   const listedCost = dollars(tally.entries.filter(e => told.has(e.session)).reduce((n, e) => n + e.cost[0] + e.cost[1], 0));
+  const by = reviewers(report.sessions, both);
   const others = { claude: report.others, antigravity: antigravityOf(report)?.others ?? { sessions: 0, cost: 0 } }, stray = strayOf(tally);
   const left = ({ sessions, cost }: UsageReport['others']) => `${sessions} 个会话没有对上任务或项目，一共 ${cost > 0 ? valueText(dollars(cost), 'cost') : '没有折算'}`;
   return [
     { word: '时间', text: `从 ${time(report.from)} 起${to ? `，读到 ${to}` : ''}，${time(report.at)} 算的。日子与时刻都按洛杉矶时间；开着这一页时每 10 分钟再读一次。` },
     {
       word: '任务会话与项目会话',
-      text: `会话的标题写了任务编号的，算那个任务的；只写了项目的，算项目会话。${both ? 'Antigravity 给一个任务做的审查，算那个任务的；只认得出项目的，和项目会话放在一起。' : ''}${mixed.length > 0 ? `${several(mixed)}${MIXED}，两种分不开，所以占比不算那一段。` : ''}`,
+      text: `会话的标题写了任务编号的，算那个任务的；只写了项目的，算项目会话。${by ? `${by} 给一个任务做的审查，算那个任务的；只认得出项目的，和项目会话放在一起。` : ''}${mixed.length > 0 ? `${several(mixed)}${MIXED}，两种分不开，所以占比不算那一段。` : ''}`,
     },
     {
       word: '金额',

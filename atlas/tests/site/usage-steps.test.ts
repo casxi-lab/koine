@@ -8,7 +8,7 @@ import { beforeText, laneText, leadsText, leadsTitle, openedAt, readLanes, stepO
 import { forView, headText, projectsOf, rowsOf, stretchOf, tableNotes, taskDetail, viewOf, type FactOf, type Standing, type View } from '../../src/board/usage-page.ts';
 import { accountName } from '../../src/board/sessions.ts';
 import { noBatchText, partsOf, partsText, peersOf, readDot, stagesOf, takenTile, wholeOf } from '../../src/board/usage-steps.ts';
-import { h, many, MORE, NOW, reportOf, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
+import { h, many, MORE, NOW, reportOf, reviewed, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
 
 const K = 'krepi/0.1/F00', C = 'kalyx/0.2/F03', nameOf = (a: string) => accountName({ name: a, short: a === '账号 3' ? 'gamma' : null });
 const tally = tallyOf(sample), lots = tallyOf(many);
@@ -310,6 +310,17 @@ describe("the projects' own sessions along the time", () => {
     const whole = (report: UsageReport, search = '') => { const of = tallyOf(report); return wholeText(of, 'krino', wholeProject(of, 'krino')!, view(search, of)); };
     expect(whole(wide, 'product=claude')).toEqual({ title: 'krino 的项目会话，整段的细账', text: '从 12-21 起的全部，不随时间、产品、来源与账号变。连同 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。活动 1.5 小时，只看它自己的会话，隔 10 分钟以上的空当按 10 分钟算。' });
     expect(whole(second)).toEqual({ title: 'krino 没有查到项目会话', text: '从 12-21 起的全部。只有 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。' });
+  });
+  it('says by whom a project was reviewed, of each of the two by itself', () => {
+    const [own, all] = [reviewed({ ...second, antigravity: null }), reviewed(second)].map(report => {
+      const of = tallyOf(report), { lanes, entries, cells, text, title } = page('project=krino', of);
+      return [title, text, laneText(of, entries, lanes[0], cells, 'day', 'all'), wholeText(of, 'krino', wholeProject(of, 'krino')!, view('', of)).text];
+    });
+    expect(own).toEqual(['krino 的项目会话', '都是只认得出项目的 Claude Code 审查。子代理用掉 0%。', '子代理 0% · 还没有任务 · 只有 Claude Code 审查', '从 12-21 起的全部。只有 Claude Code 的 1 个审查，认得出是这个项目的，认不出是哪个任务的。']);
+    expect(all).toEqual([
+      'krino 的项目会话', '都是只认得出项目的 Claude Code 审查（$2.0）和 Antigravity 审查（$2.0）。子代理用掉 0%。', '子代理 0% · 还没有任务 · 只有 Claude Code 审查和 Antigravity 审查',
+      '从 12-21 起的全部。只有 Claude Code 的 1 个审查和 Antigravity 的 1 个会话，认得出是这个项目的，认不出是哪个任务的。',
+    ]);
   });
   it('has the whole of one project, whatever is chosen', () => {
     const d = wholeProject(tally, 'koine')!;
