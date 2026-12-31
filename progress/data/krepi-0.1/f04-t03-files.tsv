@@ -1,0 +1,22 @@
+row	batch	commit	class	paths	reading	estimate	cap	criterion	content
+RN01	1	1–3	生产代码（vm 的类型与入口）	kernel/src/vm.rs、kernel/src/vm/ 下新建的非测试文件	插入行	1750	2150	D3、D5	类型、常量、18 个错误与模块说明 330；入口的外层与说明 200；检查 330；五个操作的写与计划 420；acknowledge 与游标 300；撤权 60；行与头的读写、集合与找行 110。先例：creation 五个操作 963 行（krepi#193），提交 1,008 行（krepi#195）
+RN02	1	1	生产代码（页池）	kernel/src/vm/pool.rs；只改注释与 `#[allow(dead_code)]`：kernel/src/objects.rs、kernel/src/objects/quota.rs、kernel/src/page_tables.rs、kernel/src/page_tables/{write,walk}.rs	插入行	130	165	D3、D5	归还、前一帧、链头、帧的用处、给板核对用的只读函数。先例：页池四个入口 201 行
+RN03	1	1	生产代码（错误到状态）	kernel/abi/inventory.toml、kernel/src/dispatch/status.rs	插入行	45	60	D5	vm 的错误行 12 与 of_vm 的分支 25；match 没有通配臂，所以跟着错误变体在本批
+RN04	1	3	生产代码（arch 与板的新分支）	kernel/arch/src/frames.rs、kernel/boards/qemu-virt/src/{transition,root}.rs	插入行	95	120	D3	清零一支与它的 SAFETY 40；两处只有一种形状的 let 改成 match 20；stop_creation 的 18 个新分支 20；transition.rs 的论证 15
+RN05	1	4	测试专用（替身与夹具）	kernel/src/vm/tests.rs、kernel/src/vm/tests/	插入行	450	555	D3、D5	对象表夹具、帧字节与页表的替身、逐字段的前后比较
+RN06	1	5	测试专用（逐例）	kernel/src/vm/tests.rs、kernel/src/vm/tests/、kernel/src/dispatch/tests/statuses.rs、kernel/arch 与板的测试	插入行	1340	1655	D3、D5	每个错误与相邻检查 480；边界 200；release 与两种拿住 300；撤权与 W^X 180；页池 120；常量、键与两套权限位 60
+RN07	1	6	测试专用（向量回放）	kernel/src/vm/tests.rs、kernel/src/vm/tests/	插入行	380	470	D3、D5	107 行全部回放并写结果文件。F04/T02 三批的测试合计 6,056 行，为估计的 1.30 倍，本批测试的估计已按这个比例抬高
+RN08	1	7	测试专用（属性测试）	kernel/src/vm/tests.rs、kernel/src/vm/tests/	插入行	420	520	D3、D5	固定种子、多个进程、照契约另写的模型；模型不调核心的检查函数
+RN09	1	8	守卫与登记	kernel/compile-fail/、verification/open.json	插入行	40	50	D5	编译失败用例 3 个 21；open.json 由契约生成的改动
+RN10	1	8	资格用例	verification/qualification/（src/lib.rs、cases.json）、xtask/src/krepi/cases.rs 的冻结名单、docs/porting/verification-qualification.md	插入行	50	65	D5	按元素号移位一例；提取时遇到没有用例的形状每种另加一例，不够就先报
+RN11	1	9	文档	docs/domains/memory/vm/ 四页、docs/porting/vm.md、docs/features/kernel/private-memory.md（新建，partial）、表 RT 批 1 的行	插入行	770	965	D3、D5	契约随改 230、proof.md 80、specification.md 与 requirements.md 70、移植记录 110、新功能页的 partial 150、其余页面 130。先例：krepi#194 文档 451 行；creation 页的 partial 150
+RN12	2	1	生产代码（内核根）	kernel/src/lib.rs	插入行	70	90	D1、D6	SlotTables 的 VM 头、KernelRoot 的行与上限、new 的三个参数（行、`vm_regions`、上限）与一项检查
+RN13	2	1	生产代码（creation）	kernel/src/creation.rs、kernel/src/creation/{commit,root,plans}.rs	插入行	75	95	D6	两个写集各加 VM 头一项、写回之后写入；取一个进程槽的下半页表的函数
+RN14	2	2	生产代码（dispatch）	kernel/src/dispatch.rs、kernel/src/dispatch/{call,entry,operations}.rs	插入行	340	425	D1	五个 Call 变体与 match 70；entry 的五支与借出各部分 110；vm 的步到转移 60；resume 按组件分支与 Pending 的一项 50；停机的一支与说明 50
+RN15	2	2	生产代码（清单、abi 与 xtask）	kernel/abi/inventory.toml、kernel/abi/src/lib.rs、xtask/src/abi.rs	插入行	160	200	D1	五个操作 60、krepi-abi 的号与常量 45、冻结名单 5、步骤 abi 核新常量 50
+RN16	2	3	板	kernel/boards/qemu-virt/src/{root,transition,main}.rs、kernel/boards/qemu-virt/src/object_table.rs；kernel/boards/pi5/ 只跟着编译改	插入行	230	290	D1、D4	区表的切片与 SAFETY 50；root::execute 收 TablePlan、两种表段的论证 90；页池首帧与帧数的核对 25；kept、借出与中断计数 65
+RN17	2	3	镜像、harness 与工具	kernel/boards/qemu-virt/examples/、user/harness/、tools/src/qemu_boot.rs、xtask/src/image.rs、xtask/src/suite.rs、suites.toml	插入行	850	1060	D2、D4、D6	程序 vm 约 380；harness 的常量与出错访问的三个函数 90；镜像 vm 与 serve 接故障 170；划池之前写脏 40；用例登记与说明 100；creation-child 的自检 70。先例：镜像 creation 前半 600 行（krepi#193）
+RN18	2	1–3	测试	kernel/src/{lib 的 tests.rs,dispatch/tests/,creation/tests/}、kernel/boards/qemu-virt/src/ 的测试、tools 与 xtask 的测试	插入行	1150	1440	D1、D2、D4、D6	五个操作的寄存器、状态与结果 300；往返与停机 330；配额跨越的回滚 120；VM 头的两例与写集项数 120；内核根 50；板 150（含 KD-308 的一对）；tools 与 xtask 80
+RN19	2	1–3	文档	dispatch、creation、address-space、page-tables、objects 的契约与 proof 随改，docs/features/kernel/private-memory.md，docs/conventions/testing.md、docs/architecture.md、README.md，表 RT 批 2 的行	插入行	800	1000	D6	契约与 proof 随改 380；功能页补全并改 implemented 150；testing.md 100；其余功能页与索引 170。先例：krepi#195 文档 772 行
+RN20	2	3	守卫与登记	verification/open.json、契约的 Open obligations 表	插入行	40	50	D6	dispatch.rs 新函数逐个登记；板的新 unsafe 站点
+RN21	2	3	资格用例	同批 1 资格用例的四个文件	插入行	45	60	D5	余量：批 2 的形状没有用例时才用
