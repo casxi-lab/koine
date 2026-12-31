@@ -20,7 +20,7 @@ import { CardHead, WordBadge } from '@/views/lists/bits';
 import { cn } from '@/lib/cn';
 import { noteText, ROLE_NAME, ROLES, TIERS, type Crew } from '@shared/ledger/advance';
 import { AppLink, CopyText } from './copy';
-import { Exact, SaidLine } from './parts';
+import { Care, Exact, SaidLine } from './parts';
 import type { useSigning } from './signing';
 
 const MOST = 9;
@@ -124,8 +124,8 @@ function whither(w: Way, view: ReturnType<typeof useSigning>['view']): string | 
 
 type Signing = ReturnType<typeof useSigning>;
 
-/** `go`: the word of the button that shows all of it to be signed, where the step's own is on the button that led here. */
-export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceStep; signing: Signing; go?: string }) {
+/** `go`: the word of the button that shows all of it to be signed, where the step's own is on the button that led here. `beside`: other steps stand beside it, and what is so of all of them is said above. */
+export function StepForm({ step: s, signing, go = s.button, beside = false }: { step: AdvanceStep; signing: Signing; go?: string; beside?: boolean }) {
   const { under, doubt, hand, view, memory } = signing;
   const [set, setSet] = useState<Pick<Crew, 'agents' | 'tiers'>>();
   const [note, setNote] = useState(''), [account, setAccount] = useState<number>();
@@ -143,7 +143,7 @@ export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceSte
       {writes && <NotePart note={note} asks={s.asks} onSet={setNote} />}
       {where && <p className="min-w-0 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="where"><Exact text={where} /></p>}
       {'twin' in way && way.twin && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="twin"><Exact text={way.twin} /></p>}
-      {way.by === 'dispatch' && memory && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="memory">{memory}</p>}
+      {way.by === 'dispatch' && memory && !beside && <Care cell="memory">{memory}</Care>}
       {way.by === 'dispatch' && way.note && <p className="min-w-0 text-[12px] text-ink-2" data-cell="part">{way.note}</p>}
       {going && way.by !== 'none' ? (
         <div className="min-w-0 rounded-lg border border-line px-3 py-2" data-cell="hand">
@@ -183,17 +183,18 @@ function StepHead({ step: s, paused, days }: { step: AdvanceStep; paused: boolea
 }
 
 export function Advance({ signing }: { signing: Signing }) {
-  const { steps, launcher, atlas, live } = signing;
+  const { steps, launcher, atlas, live, memory } = signing;
   if (steps.length === 0) return <p className="text-[13px] text-ink-2">现在没有能推进的任务。为什么不能，看任务自己的页面。</p>;
   // Another step of the same task begins with its own agents. One that is opened leaves the one beside it as it was.
   // Two beside each other where the column has the room, which the sidebar and the last commands take from the window's width.
   return (
     <div className="@container min-w-0">
+      {memory && steps.some(s => signing.wayFor(s).by === 'dispatch') && <div className="mb-3"><Care cell="memory">{memory}</Care></div>}
       <div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-2">
         {steps.map(s => (
           <Card key={`${s.subject} ${s.button}`} className="flex min-w-0 flex-col gap-3 p-4" data-advance={s.subject}>
             <StepHead step={s} paused={launcher.is === 'on' && launcher.paused.includes(s.subject)} days={launcher.is === 'on' && s.action === 'start' ? daysText(freeSince(atlas, live, s.subject), Date.now()) : undefined} />
-            <StepForm step={s} signing={signing} />
+            <StepForm step={s} signing={signing} beside />
           </Card>
         ))}
       </div>

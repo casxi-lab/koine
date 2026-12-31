@@ -415,7 +415,21 @@ describe('DD-614: a second process of a conversation, or a second session of a t
     }
   });
 
-  it('what is not there when a command comes, and is when the process is to be started, counts too', async () => {
+  it.each(LOOKS)('one that the launcher before this one had only received has stopped nothing: the session runs on while %s', async (_, look, detail) => {
+    const r = new Rig(), claude = await r.opened(), c = await r.sign('restart', (r.world.now - START) / 1000, { target: { session: claude.name } });
+    r.world.fuse = { left: 0, when: 'after' }; // its line is in the journal, and nothing else is done
+    await expect(r.give(c)).rejects.toThrow(Stopped);
+    r.world.fuse = undefined;
+    look(r, claude.id);
+    r.start();
+    r.wait(2);
+    expect(await r.of(c)).toEqual({ state: 'not-done', reason: 'elsewhere', detail });
+    expect([claude.alive, r.world.terminated]).toEqual([true, []]);
+  });
+
+  it.each<[string, (r: Rig) => unknown, string]>([
+    ['another session of the task', r => r.foreign(2, 'Koine 0.4 A02/T01'), '2'], ['an account that cannot be read', r => rmSync(r.config.accounts[2], { recursive: true }), 'unread-2'],
+  ])('%s that is not there when a command comes, and is when the process is to be started, counts too', async (_, look, detail) => {
     for (const kind of ['dispatch', 'advance'] as const) {
       const r = new Rig();
       if (kind === 'advance') (await r.opened()).die();
@@ -424,12 +438,12 @@ describe('DD-614: a second process of a conversation, or a second session of a t
       let first = true;
       r.world.effect = what => {
         const done = effect.call(r.world, what) as ReturnType<typeof what>;
-        if (first) r.foreign(2, 'Koine 0.4 A02/T01');
+        if (first) look(r);
         first = false;
         return done;
       };
       const c = await r.do(kind);
-      expect(await r.of(c), kind).toEqual({ state: 'not-done', reason: 'elsewhere', detail: '2' });
+      expect(await r.of(c), kind).toEqual({ state: 'not-done', reason: 'elsewhere', detail });
       expect(r.world.claudes, kind).toHaveLength(there);
       // Of a dispatch that opened none nothing is left: the next one is for a new session.
       expect((await r.sync()).sessions, kind).toHaveLength(there);
@@ -772,6 +786,7 @@ describe('stopping and restarting', () => {
 
   it('case 3: restarts the session under its id, and then says its sentence', async () => {
     const r = new Rig(), claude = await r.opened(), a = await r.do('advance');
+    await r.sync([], { [TASK]: { state: 'open', at: at(0), read: r.world.now } });
     const c = await r.restart();
     r.wait(2);
     expect(claude.alive).toBe(false);

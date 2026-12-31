@@ -32,7 +32,7 @@ export interface Session extends Tuned {
   version?: string;
   /** Since when it is put away, or being stopped for it (UTC, to the second). */
   archived?: string;
-  /** It was put away, and the owner has opened it again: it stays, and has no seat. */
+  /** It was put away, and the owner has opened it again: it runs on, and has no seat. Once it has stopped it is `archived` again. */
   reopened?: true;
 }
 

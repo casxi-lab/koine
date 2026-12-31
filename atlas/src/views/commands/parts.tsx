@@ -1,8 +1,8 @@
 // Small parts of the page 命令: a text with the characters that do not show marked, a line that says how something stands,
 // and a line the owner writes.
 
-import { CircleAlert, CircleCheck, Clock } from 'lucide-react';
-import { useId } from 'react';
+import { CircleAlert, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
+import { useId, type ReactNode } from 'react';
 import { lineNote, pieces, type Said } from '@/board/command';
 import { loginHref } from '@/data';
 import { cn } from '@/lib/cn';
@@ -28,6 +28,11 @@ export function SaidLine({ said }: { said: Said }) {
     </div>
   );
 }
+
+/** What is to be seen to, and keeps nothing from being signed. */
+export const Care = ({ cell, children }: { cell: string; children: ReactNode }) => (
+  <p className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell={cell}><TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--st-warning)' }} /><span className="min-w-0">{children}</span></p>
+);
 
 /** 自填 and 备注: they go into the ledger, which anyone can read. */
 export function PublicLine({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import type { Signed } from '@/data/commands';
 import { identify, type Identified } from '@shared/command/digest';
-import { Exact, SaidLine } from './parts';
+import { Care, Exact, SaidLine } from './parts';
 import { cancel, sign, whyNot } from './passkey';
 
 export interface Asked { title: string; draft: Draft; view: ReactNode }
@@ -33,21 +33,21 @@ function useIdentified(draft: Draft | undefined): Identified | Error | undefined
   return made && made.of === draft ? made.value : undefined;
 }
 
-/** `cancels`: there is no card to go back to, and a way out is to be seen (a phone's sheet has none of its own). */
-interface Props { asked: Asked | null; keys: readonly string[]; told: readonly string[]; shut?: string; cancels: boolean; onSigned: (s: Signed) => void }
+/** `cancels`: there is no card to go back to, and a way out is to be seen (a phone's sheet has none of its own). `memory`: that it runs short, which speaks against nothing. */
+interface Props { asked: Asked | null; keys: readonly string[]; told: readonly string[]; memory?: string; shut?: string; cancels: boolean; onSigned: (s: Signed) => void }
 
 export const CONFIRM = '下面就是你要签的全部内容。';
-/** The page 命令 has it in a sheet of its own. */
+/** The page 命令 has it in a sheet of its own, over the cards: whatever it is of, it is left as it came. */
 export function Confirm({ onClose, ...of }: Props & { onClose: () => void }) {
   return (
     <Sheet open={of.asked !== null} onOpenChange={open => !open && onClose()} title={<Exact text={of.asked?.title ?? ''} />} description={CONFIRM}>
-      <ConfirmBody {...of} onBack={of.cancels ? onClose : undefined} />
+      <ConfirmBody {...of} cancels onBack={onClose} />
     </Sheet>
   );
 }
 
 /** What stands in the sheet; `onBack`: to the card it was made on, or out of it; `top`: where it begins, for the keyboard to go there. */
-export function ConfirmBody({ asked, keys, told, shut, cancels, onSigned, onBack, top }: Props & { onBack?: () => void; top?: Ref<HTMLDivElement> }) {
+export function ConfirmBody({ asked, keys, told, memory, shut, cancels, onSigned, onBack, top }: Props & { onBack: () => void; top?: Ref<HTMLDivElement> }) {
   const [state, setState] = useState<{ of?: Asked | null; signing?: boolean; error?: string }>({});
   const now = state.of === asked ? state : {};
   const made = useIdentified(asked?.draft);
@@ -75,9 +75,9 @@ export function ConfirmBody({ asked, keys, told, shut, cancels, onSigned, onBack
       {asked.view}
       {/* Always in reach under a long text, and over the sheet's own padding, where the text would show below it. What speaks against signing stands with the button: at the end of the text nobody would see it. */}
       <div className="sticky -bottom-[var(--pad)] -mx-5 -mb-[var(--pad)] flex min-w-0 flex-wrap items-center gap-3 border-t border-line bg-surface px-5 pt-3 pb-[max(0.75rem,var(--pad))] [--pad:max(1.25rem,env(safe-area-inset-bottom))] md:[--pad:1rem]">
-        {bad.length > 0 && <div className="grid min-w-0 basis-full gap-1.5" data-cell="told">{bad.map(b => <SaidLine key={b.word} said={b} />)}</div>}
+        {(bad.length > 0 || memory) && <div className="grid min-w-0 basis-full gap-1.5" data-cell="told">{bad.map(b => <SaidLine key={b.word} said={b} />)}{memory && <Care cell="memory">{memory}</Care>}</div>}
         <Button size="lg" variant="primary" disabled={!ready || now.signing || shut !== undefined} onClick={go}>{now.signing ? '等你确认' : '签名并发送'}</Button>
-        {onBack && <Button size="lg" variant="ghost" disabled={now.signing} onClick={onBack}>{cancels ? '取消' : '回去改'}</Button>}
+        <Button size="lg" variant="ghost" disabled={now.signing} onClick={onBack}>{cancels ? '取消' : '回去改'}</Button>
         {shut && <span className="min-w-0 text-[12px] text-ink-2">{shut}，现在不能签</span>}
       </div>
     </div>

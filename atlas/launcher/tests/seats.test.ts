@@ -71,6 +71,11 @@ describe('how many there may be', () => {
     // Row 72: what the ledger has as closed or cancelled is none, whosever session it is; the rest is one, that of which nothing is known too.
     expect(await seats(r, { [task(1)]: known(r, 'cancelled'), [task(2)]: known(r, 'complete'), [task(3)]: known(r, 'open') })).toEqual({ total: [1, 6], accounts: { 1: [0, 3], 2: [1, 3] } });
     expect(await seats(r)).toEqual({ total: [3, 6], accounts: { 1: [2, 3], 2: [3, 3] } });
+
+    // Row 73: a title that is of no task is none. A session of its own is there all the same.
+    expect(await seats(r, { [task(2)]: known(r, 'none') })).toEqual({ total: [2, 6], accounts: { 1: [1, 3], 2: [2, 3] } });
+    r.world.others.clear();
+    expect(await seats(r, { [task(1)]: known(r, 'none') })).toEqual({ total: [1, 6], accounts: { 1: [1, 3], 2: [0, 3] } });
   });
 
   it('case 55: names to the verifier every task that it counts', async () => {
@@ -148,6 +153,10 @@ describe('case 58: the memory', () => {
     r.wait(1);
     const { swap, programs } = await told(r);
     expect([swap, (programs as { name: string }[]).map(p => p.name)]).toEqual(['tight', ['p11', 'p10', 'p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3', 'p2']]);
+    // Such a name could be read as another one.
+    r.world.programs = { 'a\u202egpj.b': 9216, 'a\u200bb': 9216, 'a\u2028b': 9216, 程序: 9216 };
+    r.wait(60);
+    expect((await told(r)).programs).toEqual([{ name: '程序', mb: 9216 }]);
   });
 });
 

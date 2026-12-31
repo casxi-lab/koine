@@ -3,8 +3,7 @@
 // Mac's memory runs short, and under them, folded, those that were put away. Nothing is here without any of it.
 
 import { ArrowUpRight, MonitorPlay, OctagonPause, RotateCw, Square, TriangleAlert } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { awayText, careOf, memoryText, openBeside, openStill, putAway, rowOfOwn, seatsText, seatsUnread, sessionActs, tuningOf } from '@/board/acts';
+import { awayText, careOf, endOf, memoryText, openBeside, openStill, putAway, rowOfOwn, seatsText, seatsUnread, sessionActs, tuningOf } from '@/board/acts';
 import { numberOf } from '@/board/board';
 import { statusOf, type LauncherNow } from '@/board/launcher';
 import { accountOf, type SessionsView } from '@/board/sessions';
@@ -15,8 +14,9 @@ import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { useAtlas } from '@/data';
+import { useAtlas, useLive } from '@/data';
 import { formatTime } from '@/lib/format';
+import { Care } from '@/views/commands/parts';
 import { Sign } from '@/views/commands/Sign';
 import { Fold, WordBadge } from '@/views/lists/bits';
 import { HIT } from '@/views/task/ui';
@@ -46,7 +46,7 @@ export function Controlled({ launcher, view }: { launcher: LauncherNow; view: Se
         {archived.length > 0 && (
           <Fold name="put-away" title={`归档的 ${archived.length} 个`} note="任务关闭了，不占位子">
             <p className="px-4 py-2.5 text-[13px] leading-relaxed text-ink-2">
-              任务关闭以后空闲满 10 分钟，调度程序就把会话停掉，收到这里，说过的话还在。App 里的那一条不会自己收起：到 <a href={APP} target="_blank" rel="noreferrer" className={`${HIT} text-ink-1 underline decoration-line-strong underline-offset-2`} data-cell="app">App 的会话列表</a> 里照标题找，标题是项目、版本与任务编号，如“{sessionNameOf(archived[0].task)}”。
+              任务关闭以后空闲满 10 分钟，调度程序就把会话停掉，收到这里；已经停着的直接收。说过的话还在。App 里的那一条不会自己收起：到 <a href={APP} target="_blank" rel="noreferrer" className={`${HIT} text-ink-1 underline decoration-line-strong underline-offset-2`} data-cell="app">App 的会话列表</a> 里照标题找，标题是项目、版本与任务编号，如“{sessionNameOf(archived[0].task)}”。
             </p>
             <ul className="divide-y divide-line border-t border-line">{archived.map(s => <Away key={s.session} of={s} view={view} away={away !== undefined} beside={openBeside(launcher, view, s.task)} />)}</ul>
           </Fold>
@@ -58,10 +58,6 @@ export function Controlled({ launcher, view }: { launcher: LauncherNow; view: Se
 
 /** Where the app lists its sessions. The way to one of them is not among what the site has of it. */
 const APP = 'https://claude.ai/code';
-
-const Care = ({ cell, children }: { cell: string; children: ReactNode }) => (
-  <p className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell={cell}><TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--st-warning)' }} /><span className="min-w-0">{children}</span></p>
-);
 
 const Restart = ({ of: s, shut }: { of: SessionReport; shut: boolean }) => <Sign what={{ act: 'restart', about: s.session }} size="sm" disabled={shut}><RotateCw aria-hidden />重启</Sign>;
 
@@ -84,8 +80,8 @@ function Away({ of: s, view, away, beside }: { of: SessionReport; view: Sessions
 }
 
 function One({ of: s, view, paused, away, beside }: { of: SessionReport; view: SessionsView; paused: boolean; away: boolean; /** Why it cannot be opened again now. */ beside?: string }) {
-  const atlas = useAtlas(), href = rowOfOwn(view, s)?.href, project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s), stands = s.status === 'stopped' || s.status === 'lost';
-  const cares = [...careOf(s), ...[openStill(view, s)].flatMap(t => t ?? []), ...(beside && acts.includes('restart') ? [`重启不了：${beside}`] : [])];
+  const atlas = useAtlas(), live = useLive(), href = rowOfOwn(view, s)?.href, project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s), stands = s.status === 'stopped' || s.status === 'lost';
+  const cares = [...careOf(s, endOf(atlas, live, s.task)), ...[openStill(view, s)].flatMap(t => t ?? []), ...(beside && acts.includes('restart') ? [`重启不了：${beside}`] : [])];
   return (
     <Card className="flex min-w-0 flex-col gap-2.5 p-4" data-session={s.session} data-status={s.status}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-ink-3">

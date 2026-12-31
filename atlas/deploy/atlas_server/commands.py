@@ -39,6 +39,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 from .bundle import Refused
@@ -81,7 +82,7 @@ SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
 SESSIONS = 50
-PROGRAM = re.compile(r"[^\x00-\x1f\x7f/]{1,64}")  # the name of a file that runs, and never its path
+UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
 MOST = 10_000_000  # no number of these is beyond it
@@ -176,6 +177,11 @@ def _like(pattern, value):
     return isinstance(value, str) and pattern.fullmatch(value) is not None
 
 
+def _is_program(value):
+    """Whether it is the name of a file that runs, and not its path."""
+    return isinstance(value, str) and 0 < len(value) <= 64 and not any(c == "/" or unicodedata.category(c) in UNSEEN for c in value)
+
+
 def _result(one, more=()):
     """Whether `one` says what became of a command."""
     return (isinstance(one, dict) and {"digest", "status"} <= set(one) <= {"digest", "status", "number", *more}
@@ -236,7 +242,7 @@ def _seats(value):
 def _memory(value):
     return (isinstance(value, dict) and set(value) == {"swap", "programs"} and (value["swap"] is None or isinstance(value["swap"], str)) and value["swap"] in SWAP
             and (value["programs"] == "unread" or isinstance(value["programs"], list) and len(value["programs"]) <= PROGRAMS
-                 and all(isinstance(one, dict) and set(one) == {"name", "mb"} and _like(PROGRAM, one["name"]) and _is_count(one["mb"]) for one in value["programs"])))
+                 and all(isinstance(one, dict) and set(one) == {"name", "mb"} and _is_program(one["name"]) and _is_count(one["mb"]) for one in value["programs"])))
 
 
 def _launcher(value):

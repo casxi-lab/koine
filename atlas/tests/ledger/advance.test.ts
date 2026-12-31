@@ -212,6 +212,12 @@ describe('the full text for the session', () => {
     expect(brief(TEXTS[name], { along, note: '' })).toBe(bare);
   });
 
+  it('of closing with a launcher says when the session is put away, and how one that has something to wait for keeps itself', () => {
+    const text = brief(TEXTS.close, { along });
+    expect(text).toContain('. 关闭生效以后\n- 调度程序开的会话，空闲满 10 分钟就停掉归档，说过的话还在。\n- 还有要等着做的事，用一条后台命令等着（`sleep` 就行）：后台有命令在跑，就不会停。\n');
+    for (const other of [brief(TEXTS.close), ...['start', 'open-batch', 'write-stop', 'gate'].map(name => brief(TEXTS[name], { along }))]) expect(other).not.toContain('归档');
+  });
+
   it('says where the other tasks may meet this one, and where that cannot be seen', () => {
     const meets = (mine: string, theirs: string) => /- `koine\/0\.4\/A00\/T09` 另一个：(.*)。\n/.exec(brief(TEXTS.start, { along: { deliverable: mine, tasks: [{ task: 'koine/0.4/A00/T09', title: '另一个', deliverable: theirs }] } }))?.[1];
     const NOT = '交付物没有写到同一处', PATTERNS = '的交付物里有的路径写成了一类（花括号、尖括号），算不出会不会撞', NONE = '的交付物没有写明文件或目录，算不出会不会撞';

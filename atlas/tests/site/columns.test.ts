@@ -47,6 +47,10 @@ describe('for how many days what can begin could have (koine/0.4/A02/T01, case 6
     expect([closed + DAY - 1, closed + DAY].map(t => daysText(freeSince(atlas, later, FREE), t))).toEqual([undefined, '等了 1 天']);
     // What was closed of another project made none.
     expect(freeSince(atlas, columnsLive(), FREE)!.at).toBe(timeAt(7));
+    // But where it is one of what it needs.
+    const needs = buildAtlas({ ...columnsCore, entities: columnsCore.entities.map(e => (e.id === FREE ? { ...e, deps: [`${K}/T04`] } : e)) } as unknown as Core);
+    const other = columnsLive({}, [confirm(`${K}/T04`, 'checked', { criteria_checked: ['D1'] }), confirm(`${K}/T04`, 'close', { result: 'PASS' })]), last = other.recent!.events.at(-1)!.at;
+    expect([needs, atlas].map(a => freeSince(a, other, FREE)!.at)).toEqual([last, timeAt(7)]);
   });
 
   it('says nothing of one that waits, that is asked about or was told to pause, or that has a session', () => {

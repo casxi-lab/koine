@@ -31,15 +31,15 @@ const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号',
 /** An account as the launcher has it, by its number. */
 const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : n ?? '另一个账号');
 
-/** The sessions that the launcher has now; none given, it is not known. */
-type Roster = readonly Pick<SessionReport, 'session' | 'task' | 'account' | 'archived'>[];
+/** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); none given, it is not known. */
+type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account'> & { seat?: boolean })[];
 /** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
-function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): string {
+function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): [next: string, own?: true] {
   const own = roster?.some(s => s.task === c?.target.task && String(s.account) === account);
   // It was the task's own session that was to be opened again, and what is in its way is one of the app.
-  if (c && (c.kind !== 'dispatch' || (own && String(c.account) === account))) return '到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。';
-  if (!roster) return '到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。';
-  return own ? '它是调度程序开的，到那个会话里做；现在还不能换账号。' : '到那个会话里做；要换账号，先在 App 里归档那一个，再签。';
+  if (c && (c.kind !== 'dispatch' || (own && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
+  if (!roster) return ['到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。'];
+  return own ? ['它是调度程序开的，到那个会话里做；现在还不能换账号。', own] : ['到那个会话里做；要换账号，先在 App 里归档那一个，再签。'];
 }
 const ROOM = 'App 的会话，归档了就让出；调度程序开的，等它的任务做完';
 
@@ -55,8 +55,14 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   'no-launcher': () => ['调度程序 5 分钟里没有答话', AGAIN],
   'too-late': () => ['过了 5 分钟还没有轮到它', AGAIN],
   malformed: () => ['验签器读不懂它，多半是页面与 Mac 上的版本不同', '刷新后重新签；又是这样，就告诉会话。'],
-  'not-allowed': d => [`Mac 上不许用${NOT_ALLOWED[d ?? ''] ?? `它要的（${d ?? '没有写是哪一项'}）`}`, d === 'account' ? '换一个账号再签。' : '让会话看 Mac 上的允许清单。'],
-  elsewhere: (d, c, roster) => (d?.startsWith('unread-') ? [`${accountOf(d.slice(7))} 的会话读不出来，不知道它有没有在做`, '先在 Mac 上查这个账号，读得出来了再签。'] : [`${accountOf(d)} 里已经有它的会话`, whose(d, c, roster)]),
+  // Of a session that was opened before, and put away since: only a start names either.
+  'not-allowed': (d, c) => c && c.kind !== 'dispatch' ? [`Mac 的配置里没有它的${d === 'workspace' ? '工作区' : '账号'}了`, '加回去才打得开，告诉会话。'] : [`Mac 上不许用${NOT_ALLOWED[d ?? ''] ?? `它要的（${d ?? '没有写是哪一项'}）`}`, d === 'account' ? '换一个账号再签。' : '让会话看 Mac 上的允许清单。'],
+  elsewhere: (d, c, roster) => {
+    if (d?.startsWith('unread-')) return [`${accountOf(d.slice(7))} 的会话读不出来，不知道它有没有在做`, '先在 Mac 上查这个账号，读得出来了再签。'];
+    // The launcher goes by the names that a session of the app had before, too, and the app shows the last alone.
+    const [next, own] = whose(d, c, roster);
+    return [`${accountOf(d)} 里已经有它的会话${own ? '' : '，那一个可能改过名字'}`, next];
+  },
   full: d => (d === 'account' ? ['这个账号的位子满了', `换一个账号再签，或等它让出位子：${ROOM}。`] : ['会话的总数满了', `停着的也占位子。${ROOM}。让出来了再签。`]),
   'not-opened': d => d === 'record' ? [`会话没有开成，${STEP.record}`, '到会话页给它签“停止”，让出位子，再开一个新的。'] : [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
   'not-mine': d => (d === 'ambiguous' ? ['有两个会话的编号前 8 位相同，分不出是哪个', '到 App 里或 Mac 上停。'] : ['它不是调度程序开的会话', '到 App 里或 Mac 上做。']),
@@ -75,10 +81,10 @@ const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roste
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
-/** One that is no longer in the roster was taken from it by the stop, for its record is gone; and one that is put away has no seat. */
+/** One that is no longer in the roster was taken from it by the stop, for its record is gone. */
 const stopped = (c: Command | undefined, roster: Roster | undefined): string => {
   const own = roster?.find(s => s.session === c?.target.session);
-  return !roster || (own && !own.archived) ? '会话停了，它还占着一个位子。' : own ? '会话停了。' : '会话停了，位子让出来了。';
+  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，位子让出来了。';
 };
 const DONE: Readonly<Record<string, string>> = {
   restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',

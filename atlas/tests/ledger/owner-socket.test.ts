@@ -329,6 +329,11 @@ describe('a server that is not trusted (case 38)', () => {
     t.store('claim.confirm', A, { ...close, claim: 'start', values: {} }, by);
     t.server.events = altered(t.server.events, 2, () => ({ payload: close }));
     expect(await now(t)).toEqual([open, open]);
+    // One of the trial's, of before the project read the ledger, closes nothing, and stands for none that is not the agent's.
+    const w = setup(main), trial = w.store('claim.confirm', B, close, { ...by, mode: 'shadow' });
+    expect(await now(w)).toEqual([open, open]);
+    w.server.inject({ ...forged, id: 'forged-0002', expect: 0, sig: signEvent(generateKeyPairSync('ed25519').privateKey, { ...forged, id: 'forged-0002', expect: 0 }) });
+    expect([trial.seq, w.server.events.map(e => e.mode), await now(w)]).toEqual([1, ['shadow', 'ledger'], [open, open]]);
     // While the keys on koine's main cannot be read nothing is said at all.
     const u = setup({ ...main, keys: () => new Error('no page') });
     u.store('claim.confirm', A, close, by);

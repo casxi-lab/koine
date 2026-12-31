@@ -381,11 +381,13 @@ describe('what the ledger and the plan say of a task now, for the verifier (koin
     expect(now([started, decide([]), wait], [A])[A].step).toEqual({ kind: 'answer' });
     expect(now([started, decide([]), wait, ev('decision.answer', 'OD-D301', { answer: '甲', answered_by: '负责人', file: 'x.json', sha256: 'b'.repeat(64) }, { source: 'transcribed' })], [A])[A].step).toEqual({ kind: 'open-batch', batch: 1 });
   });
-  it('of a task whose plan is not read, or that no plan has, there is no step; the ledger still says whether it is over', () => {
+  it('of a task whose plan is not read, or has no such, there is no step, and it says which; the ledger still says whether it is over', () => {
     const closed = ev('claim.confirm', 'koine/0.2/A00/T00', { claim: 'close', record: 'x.md', values: {}, commit: 'c'.repeat(40) }, { source: 'reconciler' });
-    expect(now([closed], ['koine/0.2/A00/T00', 'koine/0.3/A09/T09', 'toString'])).toEqual({
-      'koine/0.2/A00/T00': { state: 'complete', halted: false }, 'koine/0.3/A09/T09': { state: 'open', halted: false }, toString: { state: 'open', halted: false },
+    expect(now([closed], ['koine/0.2/A00/T00', 'koine/0.2/A09/T09', 'koine/0.3/A09/T09', 'toString'])).toEqual({
+      'koine/0.2/A00/T00': { state: 'complete', halted: false }, 'koine/0.2/A09/T09': { state: 'open', halted: false }, 'koine/0.3/A09/T09': { state: 'none', halted: false }, toString: { state: 'open', halted: false },
     });
+    // One that the ledger has, and the plan does not, is still one.
+    expect(now([confirmStart('koine/0.3/A09/T09')], ['koine/0.3/A09/T09'])['koine/0.3/A09/T09'].state).toBe('open');
   });
 });
 

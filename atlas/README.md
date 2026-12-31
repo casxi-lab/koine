@@ -5237,7 +5237,8 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   confirmation says so.
 - **Nothing is chosen for him**: no account is marked before he marks one. Beside each stands how much of its week is used and when it is given anew, and how many
   of its seats are taken; one that is full, or in which none is opened, cannot be chosen, and none can while the sessions of an account cannot be read.
-- That the Mac's memory runs short is told on the card of a start, in its confirmation and on `/sessions`, and keeps nothing from being signed.
+- That the Mac's memory runs short is told on the card of a start, in its confirmation and on `/sessions`, on `/commands` once above all the cards, and keeps nothing
+  from being signed: it has the sign of a warning everywhere, and not of what speaks against it. A program that is called by three numbers is Claude Code, whose file is.
 - For how many days a task could have been begun that has no session stands beside it (`src/board/waited.ts`), once that is one: since the last of what it needs
   was closed, or the last task of its project, which made the room. Where that is not read it says 至少. One that waits for something has none, and no number is
   marked or put first.
@@ -5247,12 +5248,14 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   reload the page knows of it once the list is read: then the card has the command that is under way in place of the button to go on.
   Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy. There a reload
   lights the button again, and a second one can be signed; so that he does not do it without knowing, the words beside the button name the first
-  (`signedFor`: by the ledger's last events, as long as it stands and nothing has come of the task since; of an older one nothing is said), and the
-  confirmation says that this would be two and how the first one is (`signedBefore`: by the site's list, or else by the ledger). With a launcher it says so
+  (`signedFor`: by the ledger's last events, as long as it stands and nothing has come of the task since; of an older one nothing is said; and so do they, with a
+  launcher too, wherever there is the text to copy), and the confirmation says that this would be two and how the first one is (`signedBefore`: by the site's list, or else by the ledger). With a launcher it says so
   of one that the launcher was never given, as those of before there was one.
 - **The confirmation** takes the card's place in the same sheet, and begins at its beginning, where the account is, with the keyboard there; 回去改 goes
-  back to the card's button. What speaks against signing (the task has a new event, it was signed before, the app has another session of the task that
-  the launcher has one of, the memory runs short) stands in the bar with 签名并发送, which is always in sight.
+  back to the card's button. On `/commands`, and where there is no card, 取消 closes it. What speaks against signing (the task has a new event, it was signed before, the app has
+  another session of the task that the launcher has one of) stands in the bar with 签名并发送, which is always in sight, and so does that the memory runs short.
+- **Whether a session has a seat, and goes on by itself, is told by what the ledger says of its task** (`endOf`, `seated` and `comesOf` in `src/board/acts.ts`), before it is
+  stopped or restarted and after: the launcher does not say of one that was opened again that it was, and of one whose task is closed it is put away a little later.
 - **A task goes on in one session** (DD-614). Where its session of the launcher's is stopped and the app has another one of it that runs, the launcher would not
   open the first again; so the page of the task gives the text to copy into the other, and 重启 is shut, with the account and the name of the one that is in its
   way. That a session of the launcher's runs and the app has another one is told, and what he signs goes to the first. The boards name the session that the
@@ -5378,7 +5381,10 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - The launcher counts tasks and does not know which of them are closed. It names those that it sees in the accounts (`tasks` in the answer to `sync`), the
   verifier asks the agent for them, 200 at a time (`TASKS` in `../ledger/agent/clock.ts`), and hands on what it hears with the moment it asked, by the clock that
   all processes of the Mac have in common. The agent says `complete` only where the event that closed the task bears its own signature, and names that event (`by`);
-  of any other that is closed it says `open`. For on that word the launcher stops a session without a signature of the owner's.
+  of any other that is closed it says `open`. For on that word the launcher stops a session without a signature of the owner's. Of a name that only looks like that of a task, for the plan
+  of its stage is read and has no such, nor has the ledger, it says `none`; while that plan is not read, as of a project that has none, `open`.
+- That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
+  the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
   poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without what the fourth batch has
   added (`asBefore` in `carry.ts`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
@@ -5465,16 +5471,18 @@ node <out.mjs> --config <file> files | check | start
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
   that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the five sentences the launcher says itself.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the six sentences the launcher says itself. Which a restarted session gets goes by
+  the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
   sessions: those of the roster that are not put away, stopped or not, and those that a session of the accounts has in its title or one it had
   before, with a word after the number too (证明). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
-  does. It is looked at right before a new session is opened, and for nothing else: an advance, a restart and one that was put away need no seat.
+  does, and a title that is of no task (`none`) does not. It is looked at right before a new session is opened, and for nothing else: an advance, a restart and one that was put away need no seat.
   While the sessions of an account cannot be read no number is given, as it would be too small, and nothing is opened.
 - `memory.ts`: once a minute, how much is swapped out in all and what counts against each process of the owner's (`phys_footprint`, by the same native module
   as the peer's uid), and which of the three lines that is over. Only that is told, with the names and sizes of the programs over theirs, to 512 MB: what is under them
-  would be another number each minute. Nothing is kept from being opened by it.
+  would be another number each minute. A program whose name has what does not show, or turns round how the rest shows (`PROGRAM` in `protocol.ts`), is left out. Nothing is kept from being
+  opened by it.
 - `others.ts`: whether another session of the owner's has the task, by its title and those it had before, or has this very conversation, in the session files of
   every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
   one task, and each on its own copy of what the other has done (DD-614). It is asked when a command comes that would open a session, a new one or one that is
@@ -5491,18 +5499,23 @@ A command counts as delivered when the session's own record has it from the chan
 **Putting away.** Once a task is closed, its session is stopped and kept in the roster as put away (`archived`): it has no seat any more, and stands on `/sessions` in a
 fold of its own. It is the one thing the launcher does that nobody has signed. So three things have to hold at once: the ledger says that the task is closed, by an event that bears
 the agent's signature; that was read within the last ten minutes; and the session has been idle for ten minutes on end, as this process of the launcher has seen
-it. A command in the background, being at work, waiting for a word, a state that cannot be read and a new start of the launcher begin the ten minutes anew.
+it. A command in the background, being at work, waiting for a word, a state that cannot be read and a new start of the launcher begin the ten minutes anew. Right before the session is
+stopped it is looked at once more, and goes on if its state is another or anything was written to its record in those ten minutes. Where nothing runs there is nothing to stop: a
+session that has stopped is put away as soon as the first two hold, by whatever it stopped, and one whose record is gone, too.
 
 - **A session that still has something to wait for after its task is closed**, as the 90 minutes before a worktree may be taken away, **has to have a command
-  running in the background for as long** (`sleep` will do, so that its state is `shell`): else it is put away once it has been idle for ten minutes.
+  running in the background for as long** (`sleep` will do, so that its state is `shell`): else it is put away once it has been idle for ten minutes. The full text of 关闭 says so.
+- **Two things that the owner does are not seen from the Mac, and do not keep it from being stopped**: what he has sent in the app within the last quarter of a second, before Claude Code has
+  written down that it is at work (0.1 to 0.25 seconds, as measured); and what he has typed there and not sent. He has it opened again, and says it there.
 - A signed 重启 opens it again, as the conversation it was. It has no seat then, is told that the task is closed and that it is not to go on by itself, and is not
-  put away again.
+  stopped again however long it is idle. Once it has stopped, by his hand or by itself, it is put away as before.
+- It takes no account and no workspace in the config: either can be taken out, and it cannot be opened again then (`not-allowed`).
 - A task that is cancelled lets go of its seat, and its session stays as it is.
 - The entry in the app stays: nothing here can take it away. The page names the title to look for there.
 
 **A session whose record is gone.** Claude Code deletes the records of old sessions after a while, and without its record a session cannot be opened again. It is `lost` when none of
 the account's directories of records has a file with its id, and every one of them could be read; where one cannot, or the whole directory is not there, that is told and nothing
-is concluded. Nothing is opened in its place. A signed 停止 takes it from the roster and gives its seat back, and the journal keeps its id. One that was put away stays where it is, without 重启.
+is concluded. Nothing is opened in its place. A signed 停止 takes it from the roster and gives its seat back, and the journal keeps its id. One whose task is closed needs none: it is put away, and stays there without 重启.
 
 `deploy/launcher/install.sh` installs it, run as root (its head comment has how): the program, the config (`deploy/launcher/config.sample.json` has the form,
 `launcher/config.ts` what each key is) and the fixed files are root's, in `/Library/casxi-launcher`; the roster, the journal

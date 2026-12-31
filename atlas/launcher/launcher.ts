@@ -51,10 +51,10 @@ const SLACK_MS = 30_000;
 const REST_MS = 10_000;
 /** How often what a session runs with is read back, and its channel server is tried again. */
 const READ_MS = 10_000, RETRY_MS = 2_000;
-/** How often the other sessions of the accounts are looked at, the memory, and whether the records of the sessions that are stopped are there. */
-const AROUND_MS = 10_000, MEMORY_MS = 60_000, RECORD_MS = 60_000;
-/** How long a session was idle, and how old at most the ledger's word is that its task is closed, for it to be put away. */
-const PUT_AWAY_MS = 10 * 60_000;
+/** How often the memory is looked at, and whether the records of the sessions that are stopped are there. */
+const MEMORY_MS = 60_000, RECORD_MS = 60_000;
+/** How long a session was idle when it is put away, and how old what the ledger said of a task may be, for anything to go by it. */
+const PUT_AWAY_MS = 10 * 60_000, KNOWN_MS = 10 * 60_000;
 
 export interface LauncherOptions {
   config: Config;
@@ -128,12 +128,12 @@ export class Launcher {
   private readonly halfOpen: Set<string>;
   private facts: Record<string, TaskFact> = {};
   /** The sessions that are not the roster's, and the memory, as they were read last. */
-  private around?: { at: number; others: Others };
+  private others?: Others;
   private memory?: { at: number; is: Memory };
   /** Of each session that is stopped, whether its record is there. */
   private readonly records = new Map<string, { at: number; is: ReturnType<typeof recordIs> }>();
-  /** Of each that is idle: since when this process has seen it so, and since when its file says it. */
-  private readonly resting = new Map<string, { at: number; since: number }>();
+  /** Of each that is idle: since when this process has seen it so, since when its file says it, and how long its record was then. */
+  private readonly resting = new Map<string, { at: number; since: number; size: number }>();
 
   constructor(o: LauncherOptions) {
     this.o = o;
@@ -141,8 +141,11 @@ export class Launcher {
     this.clock = o.clock ?? machineMs;
     this.journal = new Journal(o.config.state, this.now, o.append);
     this.roster = new Roster(o.config.state, () => this.journal.place, o.write);
-    for (const { account, workspace, id } of this.roster.sessions) {
-      if (!o.config.accounts[account] || !o.config.workspaces[workspace]) throw new Error(`the roster has the session ${id.slice(0, 8)} of account ${account} and workspace ${workspace}, and the config does not have both`);
+    // It was to be stopped, and still runs: what it was put away for has to be so once more, as this process sees it.
+    const running = this.roster.sessions.filter(s => s.archived && s.run?.ready && this.isAlive(s));
+    for (const s of this.roster.sessions) {
+      // One that is put away is only kept. It keeps no account and no workspace in the config.
+      if (this.missing(s) && (!s.archived || running.includes(s))) throw new Error(`the roster has the session ${nameOf(s)} of account ${s.account} and workspace ${s.workspace}, and the config does not have both`);
     }
     if (this.roster.journal && !this.journal.has(this.roster.journal)) {
       for (const { digest } of this.journal.open()) this.journal.write({ what: 'result', digest, state: 'unknown' });
@@ -150,12 +153,8 @@ export class Launcher {
     }
     this.inherited = new Set(this.journal.open().map(c => c.digest));
     this.halfOpen = new Set(this.roster.sessions.filter(s => s.run ? !s.run.ready : s.version === undefined).map(s => s.id));
-    // It was to be stopped, and still runs: what it was put away for has to be so once more, as this process sees it.
-    for (const s of this.roster.sessions) {
-      if (!s.archived || !s.run?.ready || !this.isAlive(s)) continue;
-      s.archived = undefined;
-      this.roster.save();
-    }
+    for (const s of running) s.archived = undefined;
+    if (running.length > 0) this.roster.save();
   }
 
   close(): void {
@@ -181,7 +180,8 @@ export class Launcher {
     const { digests, commands } = this.journal, latest = new Map([...commands.values()].map((c, i) => [c.session, i])), rank = (s: Session) => latest.get(s.id) ?? -1;
     for (const c of r.done.map(d => commands.get(d))) if (c && isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
     this.survey();
-    const { others } = this.around!, paused = Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused);
+    // Looked for each time: of those that it names here the verifier asks the ledger before it hands a start over.
+    const others = this.lookAround(), paused = Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused);
     return {
       ok: true, process: this.process,
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
@@ -261,7 +261,7 @@ export class Launcher {
         const other = this.elsewhere(c.target.task!);
         if (other) return { reason: 'elsewhere', detail: other };
         if (mark?.paused) return { why: 'paused' };
-        const full = whatIsFull(this.seats(this.around!.others), c.account!);
+        const full = whatIsFull(this.seats(this.others!), c.account!);
         if (full) return { reason: 'full', detail: full };
         return { session: { id: this.newId(), task: c.target.task!, account: c.account!, workspace, model, effort, ultracode: config.defaults.ultracode } };
       }
@@ -294,11 +294,7 @@ export class Launcher {
   private isOurs = (pid: number, id: string): boolean => this.roster.sessions.some(s => s.run && (s.run.pid === undefined ? s.id === id : s.run.pid === pid));
 
   /** Look at the sessions of all accounts now. */
-  private lookAround(): Others {
-    const others = othersIn(this.o.config.accounts, pid => this.o.host.start(pid), this.isOurs);
-    this.around = { at: this.clock(), others };
-    return others;
-  }
+  private lookAround = (): Others => (this.others = othersIn(this.o.config.accounts, pid => this.o.host.start(pid), this.isOurs));
 
   /**
    * The account where the task has a session that is not the roster's, or this conversation is in another process; or `unread-3`, one where
@@ -307,6 +303,16 @@ export class Launcher {
   private elsewhere(task: string, id?: string, there = false): string | undefined {
     const { sessions, unread } = this.lookAround(), other = sessions.find(o => o.id === id || tasksOf(o).includes(task));
     return other ? String(other.account) : there || unread.length === 0 ? undefined : `unread-${unread[0]}`;
+  }
+
+  /** What the config does not have, of the two that a session was opened with. */
+  private missing = ({ account, workspace }: Session): 'account' | 'workspace' | undefined =>
+    !Object.hasOwn(this.o.config.accounts, account) ? 'account' : !Object.hasOwn(this.o.config.workspaces, workspace) ? 'workspace' : undefined;
+
+  /** What the ledger says of a task, where it was asked within ten minutes; and that it is complete only by an event that its agent vouches for. */
+  private known(task: string): TaskFact | undefined {
+    const fact = this.facts[task];
+    return fact?.read === undefined || this.clock() - fact.read > KNOWN_MS || (fact.state === 'complete' && fact.by === undefined) ? undefined : fact;
   }
 
   private seats = (others: Others) => countSeats(this.o.config, this.roster.sessions, others.sessions, this.facts);
@@ -341,17 +347,17 @@ export class Launcher {
   private survey(): void {
     const at = this.clock(), isDue = (last: { at: number } | undefined, ms: number) => !last || at - last.at >= ms;
     for (const s of this.roster.sessions) {
-      if (!s.run && s.version !== undefined && isDue(this.records.get(s.id), RECORD_MS)) this.records.set(s.id, { at, is: recordIs(this.accountOf(s), s.id) });
+      if (!s.run && s.version !== undefined && isDue(this.records.get(s.id), RECORD_MS)) this.records.set(s.id, { at, is: this.missing(s) === 'account' ? 'unread' : recordIs(this.accountOf(s), s.id) });
     }
-    if (isDue(this.around, AROUND_MS)) this.lookAround();
     if (isDue(this.memory, MEMORY_MS)) this.memory = { at, is: memoryOf(this.o.host) };
   }
 
   /**
    * Put a session away whose task is closed (design rows 80 and 81): stopped as by a signed stop, kept in the roster, and without a seat.
    * Nobody signs for this. So the ledger has to say that the task is complete, by an event that its agent vouches for, and have been asked within
-   * ten minutes; and the session has to have been idle for ten, as this process has seen it. What else it is, a command in the
-   * background and a state that cannot be read too, begins that time anew. One that the owner has opened again stays.
+   * ten minutes; and the session has to have been idle for ten, as this process has seen it, with nothing written to its record. What
+   * else it is, a command in the background and a state that cannot be read too, begins that time anew. One that the owner has opened
+   * again runs on. Where nothing runs there is nothing to stop, and so nothing to wait for.
    */
   private putAway(s: Session): void {
     if (s.archived && this.endings.has(s.id)) {
@@ -360,17 +366,33 @@ export class Launcher {
       this.roster.save();
       return this.o.log?.(`${nameOf(s)} does not stop, and is not put away`);
     }
-    const file = this.fileOf(s), fact = this.facts[s.task], clock = this.clock(), was = this.resting.get(s.id);
-    if (s.reopened || !file || this.statusOf(s) !== 'idle' || this.openOf(s).length > 0) return void this.resting.delete(s.id);
+    const isFree = this.openOf(s).length === 0, fact = this.known(s.task), isDue = isFree && !s.archived && fact?.state === 'complete';
+    if (!s.run) {
+      this.resting.delete(s.id);
+      if (isDue) this.archive(s, fact);
+      return;
+    }
+    const clock = this.clock(), was = this.resting.get(s.id), file = isFree && this.statusOf(s) === 'idle' ? this.fileOf(s) : undefined;
+    if (s.reopened || !file) return void this.resting.delete(s.id);
     // At work and idle again between two looks: its file has another time then.
-    if (was?.since !== file.since) return void this.resting.set(s.id, { at: clock, since: file.since });
-    if (clock - was.at < PUT_AWAY_MS || fact?.state !== 'complete' || fact.by === undefined || fact.read === undefined || clock - fact.read > PUT_AWAY_MS) return;
-    this.journal.write({ what: 'archived', session: s.id, task: s.task, account: s.account, by: fact.by, read: fact.at });
+    if (was?.since !== file.since) return void this.resting.set(s.id, { at: clock, since: file.since, size: this.written(s) });
+    if (clock - was.at < PUT_AWAY_MS || !isDue) return;
+    const isAsItWas = () => this.statusOf(s) === 'idle' && this.fileOf(s)?.since === was.since && this.written(s) === was.size;
+    this.resting.delete(s.id);
+    if (!isAsItWas()) return;
+    this.archive(s, fact);
+    // Once more, now that nothing else comes before its end: it may have been told something meanwhile.
+    if (isAsItWas()) return void this.quit(s);
+    s.archived = undefined;
+    this.roster.save();
+    this.o.log?.(`${nameOf(s)} is at work again, and is not put away`);
+  }
+
+  private archive(s: Session, { by, at }: TaskFact): void {
+    this.journal.write({ what: 'archived', session: s.id, task: s.task, account: s.account, by: by!, read: at });
     s.archived = new Date(this.now()).toISOString().replace(/\.\d+Z$/, 'Z');
     this.roster.save();
-    this.o.log?.(`${nameOf(s)} is put away: ${s.task} is closed by seq ${fact.by}, read at ${fact.at}`);
-    this.resting.delete(s.id);
-    this.quit(s);
+    this.o.log?.(`${nameOf(s)} is put away: ${s.task} is closed by seq ${by}, read at ${at}`);
   }
 
   /** Whether the session's process is still there; and the connection to its channel server. */
@@ -399,6 +421,9 @@ export class Launcher {
     // The launcher was stopped between its two lines of a command that has no session, or none any more.
     if (!s) return this.result(c, { state: c.kind === 'stop' ? 'done' : 'unknown' });
     if (this.halfOpen.has(s.id) && c.kind !== 'stop') return;
+    // So it is put away, and there is nothing to open it with.
+    const missing = this.missing(s);
+    if (missing && c.kind !== 'stop') return this.result(c, { state: 'not-done', reason: 'not-allowed', detail: missing });
     // Looked at when it came, and again by a launcher that goes on with it.
     if (when === 'process' && !this.begun.has(c.digest) && !this.isMine(s)) return this.result(c, { state: 'not-done', reason: 'not-mine' });
     if (c.kind === 'stop') return this.stop(c, s);
@@ -428,8 +453,8 @@ export class Launcher {
 
   private restart(c: Command, s: Session): void {
     if (!this.begun.has(c.digest)) {
-      // Before it is stopped: where it could not be opened again it stays as it is. The process before this one may have stopped it.
-      const again = this.inherited.has(c.digest), other = this.elsewhere(s.task, s.id, again), lost = s.version === undefined ? undefined : this.lostAt(s);
+      // Before it is stopped: where it could not be opened again it stays as it is. If it does not run, the process before this one may have stopped it.
+      const again = this.inherited.has(c.digest) && !s.run, other = this.elsewhere(s.task, s.id, again), lost = s.version === undefined ? undefined : this.lostAt(s);
       if (other ?? lost) return this.result(c, { state: again ? 'not-followed' : 'not-done', reason: other ? 'elsewhere' : 'not-opened', detail: other ?? lost });
     }
     this.takeOver(c, s, (o, before) => (WHEN[o.kind] === 'idle' ? { state: 'not-sent' } : o.kind === 'restart' && before ? { state: 'not-done', reason: 'superseded' } : undefined));
@@ -578,13 +603,19 @@ export class Launcher {
 
   private send(c: Command, s: Session): void {
     if (!this.stateOf(s)) return; // its channel server is not there just now
-    const from = sizeOf(recordOf(this.accountOf(s), s.id)), seq = c.seq + 1;
+    const from = this.written(s), seq = c.seq + 1;
     this.journal.write({ what: 'sending', digest: c.digest, seq, from });
     this.roster.save();
     this.tracks.set(c.digest, { read: from, since: this.clock() });
-    const kind = c.kind === 'restart' ? 'dispatcher' : 'owner-command', paused = c.kind === 'restart' && this.roster.marks[s.task]?.paused;
-    const text = this.briefs.get(c.digest) ?? SAID[c.kind === 'restart' && s.reopened ? 'reopened' : paused ? 'restartPaused' : (c.kind as 'restart' | 'pause' | 'resume')];
+    const kind = c.kind === 'restart' ? 'dispatcher' : 'owner-command', text = this.briefs.get(c.digest) ?? SAID[c.kind === 'restart' ? this.restartOf(s) : (c.kind as 'pause' | 'resume')];
     this.links.get(s.id)!.channel.send({ op: 'send', kind, number: c.number, seq, text });
+  }
+
+  /** Which words a session is restarted with: it goes on by itself only where its task is known to be open. */
+  private restartOf(s: Session): keyof typeof SAID {
+    const state = this.known(s.task)?.state;
+    if (this.roster.marks[s.task]?.paused) return 'restartPaused';
+    return state === 'open' ? 'restart' : state === 'complete' || s.reopened ? 'reopened' : 'restartUnknown';
   }
 
   /** What became of a command that was sent. */
@@ -681,6 +712,7 @@ export class Launcher {
   // What is there to see of a session.
 
   private accountOf = (s: Session): string => this.o.config.accounts[s.account];
+  private written = (s: Session): number => sizeOf(recordOf(this.accountOf(s), s.id));
   private socketOf = (s: Session): string => path.join(this.o.config.state, `${nameOf(s)}.sock`);
   private statusFile = (s: Session): string => path.join(this.o.config.state, `${nameOf(s)}.json`);
   private fileOf = (s: Session): SessionFile | undefined => (s.run?.pid === undefined ? undefined : sessionFile(this.accountOf(s), s.run.pid));

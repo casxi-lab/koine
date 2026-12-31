@@ -816,6 +816,7 @@ class Launcher(CommandsCase):
         with_seats = lambda total=(1, 6), **accounts: {**self.SAID, "seats": {"total": list(total), "accounts": {name[1:]: two for name, two in accounts.items()}}}
         with_memory = lambda swap=None, programs=(): {**self.SAID, "memory": {"swap": swap, "programs": programs if isinstance(programs, str) else list(programs)}}
         for good in (with_seats(), with_seats(_1=[0, 3], _9=[4, 3]), with_memory(), with_memory("very-tight", [{"name": "a program", "mb": 6656}] * 10), with_memory("unread", "unread"),
+                     with_memory(programs=[{"name": name, "mb": 1} for name in ("程序 2.1", "\N{GRINNING FACE}" * 64)]),
                      with_session(status="lost"), with_session(status="stopped", archived=AT, record="unread")):
             with self.subTest(good=good):
                 self.assertEqual(self.ask(launcher=good)[0], 200)
@@ -823,6 +824,7 @@ class Launcher(CommandsCase):
                       with_seats(_1=[1]), with_seats(_1=3), {**self.SAID, "seats": []}, {**self.SAID, "seats": {}}, {**self.SAID, "seats": {"total": [1, 6]}}, {**self.SAID, "seats": {"unread": []}},
                       {**self.SAID, "seats": {"unread": [0]}}, {**self.SAID, "seats": {"unread": [1], "total": [1, 6], "accounts": {}}}, with_memory("full"), with_memory([]), with_memory(programs="many"),
                       with_memory(programs=[{"name": "/a/path", "mb": 1}]), with_memory(programs=[{"name": "", "mb": 1}]), with_memory(programs=[{"name": "a", "mb": "1"}]),
+                      *(with_memory(programs=[{"name": name, "mb": 1}]) for name in ("a" * 65, "a\nb", "a\x85b", "a\u200bb", "a\u202eb", "a\u2028b", "a\u2029b", "a\U000e0041b")),
                       with_memory(programs=[{"name": "a", "mb": 1, "pid": 5}]), with_memory(programs=[{"name": "a", "mb": 1}] * 11), {**self.SAID, "memory": {"swap": None}}, {**self.SAID, "memory": None},
                       with_session(archived="now"), with_session(record="gone"), with_session(link="x")):
             with self.subTest(launcher=wrong):

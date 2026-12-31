@@ -75,9 +75,9 @@ function commandOf(e: Entry): Command | undefined {
 
 /** Whether what the owner signed for still holds (progress/data/koine-0.4/a02-t01-actions.tsv, `premise`); undefined where the plan is not read. */
 function holds(c: Command, t: TaskNow): boolean | undefined {
-  const { action, batch } = c.body;
-  if (c.kind === 'pause' || action === 'plan-change' || action === 'notify') return t.state === 'open';
-  if (action === 'unblock') return t.state === 'open' && t.halted;
+  const { action, batch } = c.body, isOver = t.state === 'complete' || t.state === 'cancelled';
+  if (c.kind === 'pause' || action === 'plan-change' || action === 'notify') return !isOver;
+  if (action === 'unblock') return !isOver && t.halted;
   if (t.step === undefined) return undefined;
   return actionOf(t.step.kind) === (c.kind === 'dispatch' ? 'start' : action) && (action !== 'open-batch' || t.step.batch === batch);
 }
@@ -91,8 +91,9 @@ export class Carrier {
   private syncedAt = 0;
   /** Since when it does not answer. */
   private away?: string;
-  /** What the ledger said last of the tasks that the launcher named, undefined before it was asked, and which commands it shows to be done. */
-  private facts?: Record<string, TaskFact>;
+  /** What the ledger said last of the tasks that the launcher named, and which it was asked of; and which commands it shows to be done. */
+  private facts: Record<string, TaskFact> = {};
+  private told: ReadonlySet<string> = new Set();
   private done: ReadonlySet<string> = new Set();
   private asked = -Infinity;
   /** What each command in the queue waits for, and whether the site has taken that. */
@@ -110,16 +111,27 @@ export class Carrier {
   private time = (): string => new Date(this.o.now()).toISOString().replace(/\.\d+Z$/, 'Z');
 
   async round(t: Turn): Promise<void> {
-    const { s } = t, open = [...s.entries.values()].filter(isOpen).slice(0, LISTED);
-    this.sync = await this.ask(open);
-    // The launcher counts a task as open that it was told nothing of: before anything is handed over it knows what the ledger says.
-    if (this.sync && !this.facts && (await this.learn(t))) this.sync = await this.ask(open);
-    if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
+    const queue = (idle: boolean) => [...t.s.entries.values()].filter(e => isQueued(e) && (WHEN[e.kind] === 'idle') === idle);
+    await this.listen(t);
     await t.voidRevoked();
-    const queue = [...s.entries.values()].filter(isQueued), first = (e: Entry) => WHEN[e.kind] !== 'idle';
-    for (const e of [...queue.filter(first), ...queue.filter(e => !first(e))]) await this.step(t, e);
+    // What does not wait for the session waits for nothing that the ledger is asked here.
+    for (const e of queue(false)) await this.step(t, e);
+    // The launcher counts a task as open that it was told nothing of: before it gets a start it knows what the ledger says of each. One that
+    // was looked at already waits for the next time that is asked.
+    if (this.sync && !this.isTold() && queue(true).some(e => e.kind === 'dispatch' && !this.looked.has(e.digest)) && (await this.learn(t))) await this.listen(t);
+    for (const e of queue(true)) await this.step(t, e);
     if (this.o.clock() - this.asked >= FACTS_MS) await this.learn(t);
   }
+
+  /** Ask the launcher, and take in what it says of the commands that it has, or may have. */
+  private async listen(t: Turn): Promise<void> {
+    const open = [...t.s.entries.values()].filter(isOpen).slice(0, LISTED);
+    this.sync = await this.ask(open);
+    if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
+  }
+
+  /** Whether the launcher was told of every task that it has named in this round. */
+  private isTold = (): boolean => this.sync!.tasks.every(n => this.told.has(n));
 
   /** Whether a command is under way or waits to be. */
   isBusy = (s: State): boolean => [...s.entries.values()].some(e => isOpen(e) || isQueued(e));
@@ -160,7 +172,7 @@ export class Carrier {
     let a: Heard;
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ tasks: this.facts ?? {}, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -219,7 +231,7 @@ export class Carrier {
     if (!this.sync) return this.wait(e, 'launcher');
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
-    const why = c.kind === 'dispatch' && !this.facts ? 'ledger' : this.heldUp(s, e, c);
+    const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? 'ledger' : undefined);
     if (when === 'idle' || c.kind === 'pause') {
       const last = this.looked.get(e.digest), held = last?.why ?? why;
       if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held);
@@ -297,7 +309,7 @@ export class Carrier {
   private async learn(t: Turn): Promise<boolean> {
     const names = this.last?.tasks ?? [], facts: Record<string, TaskFact> = {};
     if (names.length === 0) {
-      if (this.last) this.facts = facts;
+      [this.facts, this.told] = [facts, new Set()];
       return false;
     }
     this.asked = this.o.clock();
@@ -310,6 +322,7 @@ export class Carrier {
         for (const n of of) if (TASK_STATES.includes(said[n]?.state)) facts[n] = { state: said[n].state, at, read, ...(said[n].by !== undefined && { by: said[n].by }) };
       }
       this.facts = facts;
+      this.told = new Set(names);
       return true;
     } catch (x) {
       if (!(x instanceof Unavailable)) throw x;

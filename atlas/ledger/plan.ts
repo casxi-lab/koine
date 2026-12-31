@@ -248,7 +248,8 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
 
 /** What the ledger and the plan say of a task now, for the verifier, which has something done of it. */
 export interface TaskNow {
-  state: 'open' | 'complete' | 'cancelled';
+  /** `none`: the plan of its stage is read and has no such task, nor has the ledger. */
+  state: 'open' | 'complete' | 'cancelled' | 'none';
   /** Of `complete`, from the agent: the seq of the event that closed it, whose signature it has checked (agent/agent.ts). */
   by?: number;
   /** It stands still: stopped, paused, or waiting for what blocks it. */
@@ -265,14 +266,14 @@ export interface TaskNow {
 export function tasksNow(spec: LedgerSpec, table: TableSpec, plan: PlanAt, state: Projection, events: IndexSource, tasks: readonly string[]): Record<string, TaskNow> {
   const g = state.groups.main, steps = new Map<StagePlan, ReturnType<typeof nextSteps>>();
   return withSpec(table, () => Object.fromEntries(tasks.map(id => {
-    const [project, stage] = id.split('/'), of = plan.stages.find(x => x.project === project && x.stage === stage && x.tasks.some(t => t.id === id));
+    const [project, stage] = id.split('/'), read = plan.stages.find(x => x.project === project && x.stage === stage), of = read?.tasks.some(t => t.id === id) ? read : undefined;
     if (of && !steps.has(of)) {
       const facts = ledgerFacts(spec, g, project, typeof events === 'function' ? events : factsIndex(spec, events), stage);
       steps.set(of, nextSteps(of, { ...facts, decisions: decisionsHolding(facts, decisionsNaming(g)) }, spec));
     }
     const x = Object.hasOwn(g.tasks, id) ? g.tasks[id] : undefined, step = of && steps.get(of)!.tasks.get(id)!.step;
     return [id, {
-      state: x?.closed ? 'complete' : step?.kind === 'cancelled' ? 'cancelled' : 'open', halted: isHalted(spec, x),
+      state: x?.closed ? 'complete' : step?.kind === 'cancelled' ? 'cancelled' : read && !of && !x ? 'none' : 'open', halted: isHalted(spec, x),
       ...(step && { step: { kind: step.kind, ...(step.batch === undefined ? {} : { batch: step.batch }) } }),
     } satisfies TaskNow];
   })));

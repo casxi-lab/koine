@@ -94,6 +94,11 @@ function row(command: Partial<Command>, more: Partial<Row> = {}): Row {
   const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
   return { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', ...more };
 }
+/** The ledger once he has signed the next batch of `BATCH`, and the number of that. */
+function withSigned(): [ledger: ReturnType<typeof chain>, number: string] {
+  const { command, digest, number } = row({ kind: 'advance', target: { task: BATCH }, body: { action: 'open-batch', batch: 2, basis: { seq: 7, commit: 'c'.repeat(40) }, agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } } });
+  return [chain([...DRAFTS, { ...ownerEvent(JSON.parse(command!), { digest, key: 'k1' }), source: 'signed', at: new Date().toISOString() }]), number];
+}
 const card = (page: Page) => page.getByTestId('sign-card'), confirmation = (page: Page) => page.getByTestId('confirm'), signed = (page: Page) => page.getByTestId('signed');
 const press = (page: Page) => confirmation(page).getByRole('button', { name: '签名并发送' }).click();
 /** What is signed is what was shown: the full text, to the letter. */
@@ -295,11 +300,27 @@ test('where a start is signed stands how full the accounts are, that the memory 
   await expect(one.locator('[data-cell="days"]')).toHaveText('等了 3 天');
   await expect(one.getByRole('radio', { name: /Claude Code 1 · north.*满了 3／3/ })).toBeDisabled();
   await expect(one.getByRole('radio', { name: /Claude Code 3 · east-2.*不开/ })).toBeDisabled();
-  await expect(one.locator('[data-cell="memory"]')).toContainText('Mac 内存很紧');
+  // Of all the starts once, above them; a warning everywhere, and nothing that speaks against signing.
+  await expect(page.locator('main [data-cell="memory"]')).toHaveCount(1);
+  await expect(page.locator('main [data-cell="memory"]')).toContainText('Mac 内存很紧');
+  await expect(one.locator('[data-cell="memory"]')).toHaveCount(0);
   await one.getByText('Claude Code 2 · south').click();
   await one.getByRole('button', { name: '开工' }).click();
-  await expect(confirmation(page).locator('[data-cell="told"]')).toContainText('Mac 内存很紧');
+  const isWarning = async (at: Locator) => {
+    await expect(at.locator('[data-cell="memory"]')).toContainText('Mac 内存很紧');
+    await expect(at.locator('[data-cell="memory"] svg.lucide-triangle-alert')).toHaveCount(1);
+    await expect(at.locator('svg.lucide-circle-alert')).toHaveCount(0);
+  };
+  await isWarning(confirmation(page).locator('[data-cell="told"]'));
   await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
+  // The way back, to the card as he left it.
+  await confirmation(page).getByRole('button', { name: '取消' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(one.getByRole('radio', { name: /Claude Code 2 · south/ })).toBeChecked();
+  await page.goto(`/e/${START}`);
+  await page.getByTestId('next-acts').getByRole('button', { name: '开工' }).click();
+  await isWarning(card(page));
+  await page.keyboard.press('Escape');
   await page.goto('/decisions');
   await expect(page.locator(`[data-fold="starts"] [data-line="${START}"] [data-cell="days"]`)).toHaveText('等了 3 天');
   await page.goto('/board');
@@ -424,6 +445,30 @@ test('a session is stopped on /sessions, and the confirmation says what comes of
   expect(server.got[0].command).toMatchObject({ kind: 'stop', target: { session: SESSION }, body: {} });
   await stands({ status: 'accepted', stage: { at: 'done' } });
   await expect(one.getByTestId('signed')).toContainText('照做了');
+  await expect(one.getByTestId('signed')).toContainText('它还占着一个位子');
+});
+
+test('a session whose task is closed is said to have no seat, and not to go on by itself, before it is put away too', async ({ page }) => {
+  const { server, stands } = await start(page, '/sessions', { launcher: launcher({ sessions: [own({ task: 'krepi/0.1/F00/T02', account: 1 })] }) }), one = page.locator(`[data-session="${SESSION}"]`);
+  await one.getByRole('button', { name: '重启' }).click();
+  await expect(confirmation(page)).toContainText('任务已经关闭：它不会自己接着做。');
+  await confirmation(page).getByRole('button', { name: '取消' }).click();
+  await one.getByRole('button', { name: '停止' }).click();
+  await expect(confirmation(page)).toContainText('忙着也照停');
+  await expect(confirmation(page)).not.toContainText('位子');
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  await stands({ status: 'accepted', stage: { at: 'done' } });
+  await expect(one.getByTestId('signed')).toContainText('会话停了。');
+  await expect(one.getByTestId('signed')).not.toContainText('位子');
+});
+
+test('where he hands on the text himself, the page says that he has signed this step before', async ({ page }) => {
+  const [ledger, number] = withSigned();
+  await start(page, `/e/${BATCH}`, { launcher: launcher({ sessions: [own({ status: 'stopped' })] }), sessions: sessions([app('0000000a', 'Kalyx 0.2 F03/T01')]) }, ledger);
+  const acts = page.getByTestId('next-acts');
+  await expect(acts.getByRole('button', { name: '复制说明' })).toBeVisible();
+  await expect(acts.locator('[data-cell="says"]')).toContainText(`这一步签过一条 ${number}，做到哪一步看“命令”页`);
 });
 
 test('a task that is told to pause says so everywhere, and has 继续 alone (case 64)', async ({ page }) => {
@@ -621,6 +666,14 @@ for (const theme of ['light', 'dark'] as const) {
     await say({ launcher: { untold: true } });
     await expect(page.getByTestId('next-acts')).toContainText('还没有听到');
     await shot('untold-task');
+  });
+
+  test(`screens of a step that was signed before and is handed on by him, ${theme} (case 70)`, async ({ page }, info) => {
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    await start(page, `/e/${BATCH}`, { launcher: launcher({ sessions: [own({ status: 'stopped' })] }), sessions: sessions([app('0000000a', 'Kalyx 0.2 F03/T01')]) }, withSigned()[0]);
+    await center(page.getByTestId('next-acts'));
+    await shot('beside-signed');
   });
 
   test(`screens of 命令, ${theme} (case 70)`, async ({ page }, info) => {

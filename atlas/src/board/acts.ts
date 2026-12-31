@@ -7,6 +7,7 @@ import type { Memory, SessionReport, Tuning } from '../../launcher/protocol.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
+import type { Atlas } from '../data/atlas.ts';
 import type { Act, AdvanceStep } from './command.ts';
 import { ownOf, statusOf, type LauncherNow } from './launcher.ts';
 import { accountName, accountNumber as number, accountOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
@@ -54,7 +55,8 @@ export function seatsText(view: Pick<SessionsView, 'accounts'>, seats: Seated): 
 /** That the memory runs short, or cannot be read: it is told beside what is signed, and keeps nothing from being opened (OD-D684). */
 export function memoryText(m: Memory | undefined): string | undefined {
   if (!m) return undefined;
-  const large = m.programs === 'unread' ? [] : m.programs.map(({ name, mb }) => `${name} ${mb / 1024} GB`);
+  // Claude Code's own file is called by its version.
+  const large = m.programs === 'unread' ? [] : m.programs.map(({ name, mb }) => `${/^\d+\.\d+\.\d+$/.test(name) ? 'Claude Code ' : ''}${name} ${mb / 1024} GB`);
   const said = [
     m.swap === 'tight' ? 'Mac 内存紧：交换区用了 8 GB 以上' : m.swap === 'very-tight' ? 'Mac 内存很紧：交换区用了 10 GB 以上' : m.swap === 'unread' ? 'Mac 的交换区用了多少，读不到' : undefined,
     large.length > 0 ? `占内存多的：${large.join('、')}` : m.programs === 'unread' ? '哪个程序占内存多，读不到' : undefined,
@@ -146,6 +148,30 @@ export function actsOf(l: LauncherNow, task: EntityId): { own?: SessionReport; p
 /** What can be signed of a session: one that is stopped is not stopped again, but where that gives its seat back, for it cannot be opened any more. */
 export const sessionActs = (s: SessionReport): Act[] => (s.status === 'lost' ? (s.archived ? [] : ['stop']) : s.status === 'stopped' ? ['restart'] : ['stop', 'restart']);
 
+/** Of a task that is over, how: its session has no seat then, whatever the launcher has done of it. */
+export function endOf(atlas: Atlas, live: Pick<BoardLive, 'projection'>, task: EntityId): 'closed' | 'cancelled' | undefined {
+  if (live.projection?.groups.main.tasks[task]?.closed) return 'closed';
+  return atlas.getAs(task, 'task')?.work === 'CANCELLED' ? 'cancelled' : undefined;
+}
+/** The launcher's sessions, each with whether it has a seat, by what the ledger says of its task: not where that is not read. */
+export const seated = (atlas: Atlas, live: Pick<BoardLive, 'projection'>, sessions: readonly SessionReport[]): (SessionReport & { seat: boolean })[] =>
+  sessions.map(s => ({ ...s, seat: live.projection !== undefined && !s.archived && endOf(atlas, live, s.task) === undefined }));
+
+const SEAT = '停了仍占一个位子。', BREAKS = '会话停下再开，回到原来的对话；正在做的一步会断。';
+const COMES: Readonly<Record<Act, readonly string[]>> = {
+  stop: ['忙着也照停：正在做的一步会断。', SEAT, '还没有送进去的命令当场了结，要做就重新签。'],
+  restart: [BREAKS, '还没有送进去的推进，开好之后再送。'],
+  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
+  resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
+};
+/** What comes of each, told before it is signed: of a session that has no seat, that cannot be opened any more, that was put away, or whose task is closed. */
+export function comesOf(act: Act, s?: SessionReport & { seat: boolean }, end?: ReturnType<typeof endOf>): readonly string[] {
+  if (act === 'stop' && s?.status === 'lost') return end ? ['从调度程序的名册里拿掉。'] : ['从调度程序的名册里拿掉，位子让出来。', '这个任务回到没有会话的样子，可以重新开工或续作。'];
+  if (act === 'stop' && !s?.seat) return COMES.stop.filter(t => t !== SEAT);
+  if (act !== 'restart' || !s || !(s.archived || end === 'closed')) return COMES[act];
+  return [stands(s) ? '回到原来的对话，不占位子。' : BREAKS, `任务已经关闭：它不会自己接着做${s.archived ? '，空闲了也不会再自动停掉' : ''}。`];
+}
+
 /** Those that are put away, the last first, and the others. */
 export const putAway = (sessions: readonly SessionReport[]): [away: SessionReport[], rest: SessionReport[]] => [sessions.filter(s => s.archived), sessions.filter(s => !s.archived)];
 
@@ -160,9 +186,9 @@ export function tuningOf({ asked, actual }: Pick<SessionReport, 'asked' | 'actua
   return (Object.keys(NAME) as (keyof Tuning)[]).filter(k => asked[k] !== null || actual[k] !== null)
     .map(k => ({ name: NAME[k], asked: word(asked[k]), ...(actual[k] !== null && asked[k] !== null && actual[k] !== asked[k] ? { actual: word(actual[k]) } : {}) }));
 }
-/** What is to be seen to with a session. */
-export const careOf = (s: SessionReport): string[] => [
-  ...(s.status === 'lost' && !s.archived ? ['签“停止”让出位子，它的任务就能再开一个新的'] : []),
+/** What is to be seen to with a session; `end`, of its task. */
+export const careOf = (s: SessionReport, end?: ReturnType<typeof endOf>): string[] => [
+  ...(s.status === 'lost' && !s.archived ? [end ? '签“停止”，把它从名册里拿掉' : '签“停止”让出位子，它的任务就能再开一个新的'] : []),
   ...(s.record ? ['读不到它的会话记录还在不在，不知道续不续得起来'] : []),
   ...(s.dialog ? ['停在一个没有见过的对话框，到 Mac 上看一眼'] : []),
   ...(s.otherVersion ? ['Claude Code 换了版本，启动时的对话框可能认不全'] : []),

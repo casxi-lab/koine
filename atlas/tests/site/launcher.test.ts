@@ -9,9 +9,10 @@ import { commandDigest } from '../../ledger/fixtures.ts';
 import { commandProblem, commandText, type Command } from '../../shared/command/command.ts';
 import { STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
 import { noteText, placesIn } from '../../shared/ledger/advance.ts';
+import type { Core } from '../../shared/model.ts';
 import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
 import { sessionNameOf } from '../../shared/session-names.ts';
-import { actsOf, careOf, choicesOf, memoryText, openBeside, openStill, putAway, rowOfOwn, seatsText, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
+import { actsOf, careOf, choicesOf, comesOf, endOf, memoryText, openBeside, openStill, putAway, rowOfOwn, seated, seatsText, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
 import { columnsOf } from '../../src/board/columns.ts';
 import {
@@ -245,6 +246,7 @@ describe('what is given for a task', () => {
     expect([memoryText(undefined), memoryText(none)]).toEqual([undefined, undefined]);
     expect(memoryText({ ...none, swap: 'very-tight' })).toBe('Mac 内存很紧：交换区用了 10 GB 以上。照样能开');
     expect(memoryText({ ...none, programs: [{ name: 'a', mb: 6144 }, { name: 'b c', mb: 7680 }] })).toBe('占内存多的：a 6 GB、b c 7.5 GB。照样能开');
+    expect(memoryText({ ...none, programs: ['2.1.337', '2.1', 'v2.1.337', '2.1.337 b'].map(name => ({ name, mb: 6144 })) })).toBe('占内存多的：Claude Code 2.1.337 6 GB、2.1 6 GB、v2.1.337 6 GB、2.1.337 b 6 GB。照样能开');
   });
 });
 
@@ -427,14 +429,43 @@ describe('what is said of a command by its stage', () => {
     for (const c of [start(2), {}]) expect(said([own(BATCH)], c)).toBe('到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。');
     expect(said([own(BATCH, { account: 1 })])).toContain('先在 App 里归档那一个');
     const act = (kind: string, stage: Row['stage'], roster?: SessionReport[]) => rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage, command: commandText(sign(actDraft(kind as 'stop', kind === 'resume' ? BATCH : 'a1b2c3d4'))) }, undefined, roster);
-    expect(act('restart', { at: 'not-followed', reason: 'elsewhere', detail: '2' }, [own(BATCH)])).toEqual({ tone: 'bad', word: '没有做完：Claude Code 2 里已经有它的会话', next: '到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。' });
+    expect(act('restart', { at: 'not-followed', reason: 'elsewhere', detail: '2' }, [own(BATCH)])).toEqual({ tone: 'bad', word: '没有做完：Claude Code 2 里已经有它的会话，那一个可能改过名字', next: '到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。' });
     expect(act('resume', { at: 'not-done', reason: 'elsewhere', detail: '2' }).word).toMatch(/^没有说给会话：/);
-    // What a stop leaves behind: a seat that is still taken, or, of one that could not be opened any more, none.
-    expect([undefined, [own(BATCH)], [], [own(BATCH, { archived: '2027-01-15T08:42:00Z' })]].map(r => act('stop', { at: 'done' }, r).next)).toEqual(['会话停了，它还占着一个位子。', '会话停了，它还占着一个位子。', '会话停了，位子让出来了。', '会话停了。']);
+    // One of the launcher's own is called what it was called.
+    const word = (roster?: SessionReport[]) => rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '2' } }, start(1)), undefined, roster).word;
+    expect([word([own(BATCH)]), word([]), word()]).toEqual(['没有做：Claude Code 2 里已经有它的会话', ...Array(2).fill('没有做：Claude Code 2 里已经有它的会话，那一个可能改过名字')]);
     expect(act('restart', { at: 'not-done', reason: 'not-opened', detail: 'record' }).next).toContain('“停止”');
+    expect(['account', 'workspace'].map(detail => act('restart', { at: 'not-done', reason: 'not-allowed', detail }))).toEqual(['账号', '工作区'].map(what => ({ tone: 'bad', word: `没有做：Mac 的配置里没有它的${what}了`, next: '加回去才打得开，告诉会话。' })));
+    expect(rowSaid(row({ stage: { at: 'not-done', reason: 'not-allowed', detail: 'account' } }, start(1))).next).toBe('换一个账号再签。');
     expect(said()).toMatch(/App 的会话.*调度程序开的，现在还不能换/);
     for (const detail of ['total', 'account']) expect(rowSaid(row({ stage: { at: 'not-done', reason: 'full', detail } })).next).toContain('调度程序开的，等它的任务做完');
     expect(rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: 'unread-3' } })).word).toBe('没有做：Claude Code 3 的会话读不出来，不知道它有没有在做');
+  });
+
+  it('that a stopped session has a seat is said only where it has: not once its task is over, by what the ledger says of that', () => {
+    const l = live(), archived = '2027-01-15T08:42:00Z', cancelled = 'koine/0.4/A00/T09', DONE = Object.entries(l.projection!.groups.main.tasks).find(([, x]) => x.closed)![0];
+    const of = buildAtlas({ ...taskCore, entities: [...taskCore.entities, { ...taskCore.entities.find(e => e.id === START)!, id: cancelled, work: 'CANCELLED' }] } as unknown as Core);
+    expect([BATCH, DONE, cancelled].map(t => endOf(of, l, t))).toEqual([undefined, 'closed', 'cancelled']);
+    const says = (s: SessionReport | undefined, from: Pick<BoardLive, 'projection'> = l) => {
+      const all = seated(of, from, s ? [s] : []), one = all[0], command = commandText(sign(actDraft('stop', s?.session ?? 'a1b2c3d4')));
+      return [rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command }, undefined, all).next, comesOf('stop', one, one && endOf(of, from, one.task)).includes('停了仍占一个位子。')];
+    };
+    // One that was opened again after it was put away is of a closed task, and the launcher does not say that it was.
+    expect([own(BATCH), own(DONE), own(DONE, { archived }), own(cancelled)].map(s => says(s))).toEqual([['会话停了，它还占着一个位子。', true], ['会话停了。', false], ['会话停了。', false], ['会话停了。', false]]);
+    expect(says(own(BATCH), { projection: undefined } as unknown as BoardLive)).toEqual(['会话停了。', false]);
+    expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command: commandText(sign(actDraft('stop', 'a1b2c3d4'))) }).next).toBe('会话停了。');
+    expect(says(undefined)[0]).toBe('会话停了，位子让出来了。');
+    // One that cannot be opened any more, of a task that is over, has no seat to give back.
+    expect([undefined, 'closed', 'cancelled'].map(end => [comesOf('stop', { ...own(BATCH, { status: 'lost' }), seat: false }, end as 'closed').length, careOf(own(BATCH, { status: 'lost' }), end as 'closed')[0].includes('位子')])).toEqual([[2, true], [1, false], [1, false]]);
+  });
+
+  it('what comes of a restart is told by whether the task is closed', () => {
+    const at = (more: Partial<SessionReport>, end?: 'closed' | 'cancelled') => comesOf('restart', { ...own(BATCH, more), seat: end === undefined }, end);
+    expect(at({ status: 'idle' })).toEqual(['会话停下再开，回到原来的对话；正在做的一步会断。', '还没有送进去的推进，开好之后再送。']);
+    expect([at({ status: 'idle' }, 'cancelled'), at({ status: 'stopped' })]).toEqual([at({ status: 'idle' }), at({ status: 'idle' })]);
+    expect(at({ status: 'idle' }, 'closed')).toEqual(['会话停下再开，回到原来的对话；正在做的一步会断。', '任务已经关闭：它不会自己接着做。']);
+    expect(at({ status: 'stopped' }, 'closed')).toEqual(['回到原来的对话，不占位子。', '任务已经关闭：它不会自己接着做。']);
+    for (const end of ['closed', undefined] as const) expect(at({ status: 'stopped', archived: '2027-01-15T08:42:00Z' }, end)).toEqual(['回到原来的对话，不占位子。', '任务已经关闭：它不会自己接着做，空闲了也不会再自动停掉。']);
   });
 
   it('the button that a command was signed with is shut as long as that one stands', () => {

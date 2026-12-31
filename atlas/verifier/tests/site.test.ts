@@ -7,7 +7,7 @@ import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { commandText, type Command } from '../../shared/command/command.ts';
 import { actsOf, memoryText, putAway, seatsText, sessionActs, wayOf } from '../../src/board/acts.ts';
 import { actDraft, advanceDraft, advanceSteps, dispatchDraft, inHand, rowSaid, type AdvanceStep, type Draft, type Row } from '../../src/board/command.ts';
-import { launcherOf } from '../../src/board/launcher.ts';
+import { launcherOf, type LauncherTopic } from '../../src/board/launcher.ts';
 import { sessionsOf } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
@@ -44,7 +44,7 @@ class Site {
     return r;
   }
   row = (r: Report & { command: Command }): Row => ({ received: '2027-01-15T08:31:00Z', command: commandText(r.command), ...this.c.report(r) } as Row);
-  said = (r: Report & { command: Command }): string => rowSaid(this.row(r)).word;
+  said = (r: Report & { command: Command }): string => rowSaid(this.row(r), r.command, (launcherOf(this.live) as Partial<LauncherTopic>).sessions).word;
   /** Which command of a task is under way, by the same rows. */
   held = (task: string): string | undefined => inHand(this.signed.map(this.row), new Set()).get(task)?.number;
 

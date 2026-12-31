@@ -92,8 +92,8 @@ export interface Became {
 /** Why a command is not taken now, of which nothing is written down. */
 export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
 
-/** What the ledger says of a task, and when it was asked: `at` for people (UTC, to the second), `read` by the machine's clock. */
-export const TASK_STATES = ['open', 'complete', 'cancelled'] as const;
+/** What the ledger says of a task, `none` where its plan has no such, and when it was asked: `at` for people (UTC, to the second), `read` by the machine's clock. */
+export const TASK_STATES = ['open', 'complete', 'cancelled', 'none'] as const;
 export interface TaskFact {
   state: (typeof TASK_STATES)[number];
   at: string;
@@ -112,6 +112,8 @@ export interface Memory {
   swap: 'tight' | 'very-tight' | 'unread' | null;
   programs: { name: string; mb: number }[] | 'unread';
 }
+/** The name of a file that runs, and never its path; nor one with what a page does not show, or what turns round how it shows the rest. */
+export const PROGRAM = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}/]{1,64}$/u;
 
 export interface Tuning {
   model: string | null;

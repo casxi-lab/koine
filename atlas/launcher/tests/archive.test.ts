@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Journal } from '../journal.ts';
 import type { TaskFact } from '../protocol.ts';
+import { SAID } from '../prompts.ts';
 import { at, type Claude, removeDirs, Rig, START, Stopped, TASK } from './world.ts';
 
 afterEach(removeDirs);
@@ -18,6 +19,16 @@ async function minutes(r: Rig, n: number, facts: ((r: Rig) => Record<string, Tas
     each?.();
     r.wait(60);
   }
+}
+/** Do this right after the next thing that the launcher does. */
+function next(r: Rig, does: () => void): void {
+  const { effect } = r.world;
+  r.world.effect = what => {
+    r.world.effect = effect;
+    const done = effect.call(r.world, what) as ReturnType<typeof what>;
+    does();
+    return done;
+  };
 }
 const lines = (r: Rig) => readFileSync(path.join(r.config.state, 'journal.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
 
@@ -88,6 +99,43 @@ describe('a session whose task is closed', () => {
     expect(claude.alive).toBe(true);
   });
 
+  it('case 60: nor with a command that has come into its record while it is idle still', async () => {
+    const r = new Rig(), claude = await r.opened(), { take } = claude;
+    claude.take = m => (take.call(Object.assign(Object.create(claude) as Claude, { set: () => undefined }), m), undefined);
+    const c = await r.do('advance');
+    await minutes(r, 25);
+    expect([await r.of(c), claude.status, claude.alive]).toEqual([{ state: 'delivered' }, 'idle', true]);
+  });
+
+  it('case 60: nor within ten minutes of when something was written to its record', async () => {
+    const r = new Rig(), claude = await r.opened();
+    await minutes(r, 5);
+    claude.record({ type: 'queue-operation' });
+    await minutes(r, 14);
+    expect([claude.alive, lines(r).filter(l => l.what === 'archived')]).toEqual([true, []]);
+    await minutes(r, 2);
+    expect(claude.alive).toBe(false);
+  });
+
+  it.each<[string, (c: Claude) => void]>([
+    ['is told something', c => (c.record({ type: 'user', message: { role: 'user', content: '还有一句' } }), c.set('busy'))],
+    ['is told something that its file does not show yet', c => c.record({ type: 'user', message: { role: 'user', content: '还有一句' } })],
+    ['had something to do', c => (c.world.now += 5, c.set('idle'))],
+    ['is another conversation', c => c.set('idle', 'the one after /clear')],
+  ])('case 60: it is looked at once more before its end: one that %s just then goes on', async (_, does) => {
+    const r = new Rig(), claude = await r.opened();
+    await minutes(r, 9);
+    next(r, () => does(claude));
+    await minutes(r, 2);
+    expect([claude.alive, r.world.terminated, r.launcher.roster.sessions[0].archived]).toEqual([true, [], undefined]);
+    // The ten minutes begin anew.
+    claude.set('idle');
+    await minutes(r, 9);
+    expect(claude.alive).toBe(true);
+    await minutes(r, 2);
+    expect([claude.alive, (await r.session()).archived]).toEqual([false, expect.any(String)]);
+  });
+
   it('case 60: a launcher that has just started measures those ten minutes itself', async () => {
     const r = new Rig(), claude = await r.opened();
     await minutes(r, 9);
@@ -105,6 +153,50 @@ describe('a session whose task is closed', () => {
     expect(await r.session()).toMatchObject({ status: 'unread' });
     expect(r.launcher.roster.sessions[0].archived).toBeUndefined();
     expect(await r.sync([], known(r, { state: 'open', by: undefined }))).toMatchObject({ seats: { total: [1, 6] } });
+  });
+
+  it('case 60: a launcher that starts while one takes its time to end leaves it alone, and puts it away once it is gone, or after ten minutes', async () => {
+    for (const ends of [true, false]) {
+      const r = new Rig(), claude = await r.opened();
+      claude.ignores = 'term';
+      await minutes(r, 10);
+      r.wait(5);
+      expect([claude.alive, r.world.terminated.length, r.launcher.roster.sessions[0].archived]).toEqual([true, 1, expect.any(String)]);
+      r.start();
+      expect(await r.session()).not.toHaveProperty('archived');
+      expect((await r.sync()).tasks).toEqual([TASK]);
+      if (ends) claude.die();
+      await minutes(r, 1);
+      if (!ends) {
+        expect([claude.alive, r.world.terminated.length]).toEqual([true, 1]);
+        await minutes(r, 10);
+      }
+      expect(await r.session()).toMatchObject({ status: 'stopped', archived: expect.any(String) });
+      const c = await r.restart();
+      r.wait(2);
+      expect(r.world.last.got).toMatchObject([{ number: c.number, text: SAID.reopened }]);
+    }
+  });
+
+  it('is put away at once where nothing runs, also when its record is gone', async () => {
+    for (const isLost of [false, true]) {
+      const r = new Rig(), claude = await r.opened();
+      if (isLost) rmSync(path.join(claude.account, 'projects', '-sample', `${claude.id}.jsonl`));
+      claude.die();
+      r.wait(1);
+      for (const fact of [{ state: 'open' }, { state: 'cancelled' }, { by: undefined }, { read: undefined }, { read: r.world.now - 10 * 60_000 }] as Partial<TaskFact>[]) {
+        await r.sync([], known(r, fact));
+        r.wait(1);
+        expect(await r.session(), JSON.stringify(fact)).not.toHaveProperty('archived');
+      }
+      await r.sync([], known(r));
+      r.wait(0.5);
+      expect(await r.sync()).toMatchObject({ sessions: [{ status: isLost ? 'lost' : 'stopped', archived: expect.any(String) }], seats: { total: [0, 6] }, tasks: [] });
+      expect([lines(r).filter(l => l.what === 'archived').length, r.world.terminated]).toEqual([1, []]);
+      expect(lines(r).at(-1)).toMatchObject({ what: 'archived', session: claude.id, task: TASK, account: 1, by: 41 });
+      r.wait(2);
+      expect(lines(r).filter(l => l.what === 'archived')).toHaveLength(1);
+    }
   });
 
   it('case 60: a launcher that is stopped while it puts one away leaves it as it is, or put away', async () => {
@@ -145,7 +237,7 @@ describe('a session whose task is closed', () => {
     const c = await r.restart({ target: { session: claude.name } });
     r.wait(2);
     const again = r.world.last;
-    expect(again).toMatchObject({ id: claude.id, resumed: true, got: [{ kind: 'dispatcher', number: c.number, text: '刚按签名重新打开。这个任务已经关闭，不要自己接着做：负责人有话会自己说。' }] });
+    expect(again).toMatchObject({ id: claude.id, resumed: true, got: [{ kind: 'dispatcher', number: c.number, text: '刚按签名重新打开。这个任务已经关闭，不要自己接着做：负责人有话会自己说。只有停之前真有一条话还没有答，才先答那一条；答过的不要再答。' }] });
     again.finish('做了');
     await minutes(r, 25);
     expect(again.alive).toBe(true);
@@ -153,10 +245,98 @@ describe('a session whose task is closed', () => {
     expect(sessions.find(s => s.session === claude.name)).toMatchObject({ status: 'idle' });
     expect(sessions.find(s => s.session === claude.name)).not.toHaveProperty('archived');
     expect(seats).toMatchObject({ total: [1, 1] });
-    // Stopped, it is not put away again either, and still has none.
-    await r.stop({ target: { session: claude.name } });
+  });
+
+  it('is put away again once the one that he opened again has stopped, by his hand or by itself, and is opened as before', async () => {
+    const r = new Rig(), claude = await r.opened();
+    await minutes(r, 11);
+    for (const by of ['stop', 'itself', 'restart'] as const) {
+      const c = await r.restart();
+      r.wait(2);
+      expect(r.world.last.got.at(-1), by).toMatchObject({ number: c.number, text: SAID.reopened });
+      r.world.last.finish('做了');
+      if (by === 'restart') break;
+      await minutes(r, 12);
+      expect(r.world.last.alive).toBe(true);
+      if (by === 'stop') await r.stop();
+      else r.world.last.die();
+      await minutes(r, 1);
+      expect(await r.sync(), by).toMatchObject({ sessions: [{ session: claude.name, status: 'stopped', archived: expect.any(String) }], seats: { total: [0, 6] } });
+    }
+    // A restart of one that runs is no end of it.
+    const again = await r.restart();
+    await r.sync([], known(r));
     r.wait(2);
-    expect((await r.sync()).seats).toMatchObject({ total: [1, 1] });
+    expect(r.world.last.got).toMatchObject([{ number: again.number, text: SAID.reopened }]);
+    r.world.last.finish('做了');
+    await minutes(r, 12);
+    expect(r.world.last.alive).toBe(true);
+  });
+
+  it('is said to be closed to one that is restarted before it is put away, and not told to go on where nobody can tell', async () => {
+    const say: [string, (r: Rig) => Record<string, TaskFact>, string][] = [
+      ['open', r => known(r, { state: 'open', by: undefined }), '刚按签名重启过；先看自己停在哪里，再接着做。'],
+      ['complete', known, '刚按签名重新打开。这个任务已经关闭，不要自己接着做：负责人有话会自己说。只有停之前真有一条话还没有答，才先答那一条；答过的不要再答。'],
+      ['not asked', () => ({}), '刚按签名重启过；先看自己停在哪里、这个任务关了没有，没有关才接着做。'],
+      ['open, ten minutes ago', r => known(r, { state: 'open', by: undefined, read: r.world.now - 10 * 60_000 - 1 }), SAID.restartUnknown],
+      ['complete, ten minutes ago', r => known(r, { read: r.world.now - 10 * 60_000 - 1 }), SAID.restartUnknown],
+      ['complete, by nothing that counts', r => known(r, { by: undefined }), SAID.restartUnknown],
+      ['cancelled', r => known(r, { state: 'cancelled', by: undefined }), SAID.restartUnknown],
+    ];
+    for (const [what, facts, text] of say) {
+      const r = new Rig();
+      await r.opened();
+      await r.sync([], facts(r));
+      const c = await r.restart();
+      r.wait(1);
+      expect(r.world.last.got, what).toMatchObject([{ kind: 'dispatcher', number: c.number, text }]);
+      if (what !== 'complete') continue;
+      // It was not put away, so it is, in its time.
+      r.world.last.finish('做了');
+      await minutes(r, 12);
+      expect(await r.session()).toMatchObject({ status: 'stopped', archived: expect.any(String) });
+    }
+  });
+
+  it('is told to stay where it is, before all else, while its task is to pause', async () => {
+    const r = new Rig();
+    await r.opened();
+    await r.do('pause');
+    await r.sync([], known(r, { state: 'open', by: undefined }));
+    await r.restart();
+    r.wait(1);
+    expect(r.world.last.got[0].text).toBe(SAID.restartPaused);
+  });
+
+  it.each(['account', 'workspace'] as const)('is only kept, also when its %s is taken from the config, and then it is not opened', async what => {
+    const r = new Rig(), claude = await r.opened();
+    await minutes(r, 11);
+    const of = r.config[what === 'account' ? 'accounts' : 'workspaces'] as Record<string, string>, key = what === 'account' ? '1' : 'shared', dir = of[key];
+    delete of[key];
+    r.start();
+    r.wait(61);
+    expect(await r.session()).toMatchObject({ status: 'stopped', archived: expect.any(String), ...(what === 'account' && { record: 'unread' }) });
+    for (const kind of ['restart', 'advance'] as const) {
+      const c = kind === 'restart' ? await r.restart() : await r.do(kind);
+      expect(c.answer, kind).toEqual({ ok: true, state: 'not-done', reason: 'not-allowed', detail: what });
+    }
+    expect(r.world.running()).toEqual([]);
+    of[key] = dir;
+    r.world.now += 1000;
+    await r.restart();
+    r.wait(1);
+    expect(r.world.last).toMatchObject({ alive: true, id: claude.id });
+    // One that is not put away needs both, and so does one that was to be stopped for it and still runs.
+    delete of[key];
+    expect(() => r.start()).toThrow(`the roster has the session ${claude.name}`);
+    of[key] = dir;
+    const q = new Rig(), other = await q.opened(), from = q.config[what === 'account' ? 'accounts' : 'workspaces'] as Record<string, string>;
+    other.ignores = 'term';
+    await minutes(q, 10);
+    q.wait(5);
+    expect(q.launcher.roster.sessions[0].archived).toBeDefined();
+    delete from[key];
+    expect(() => q.start()).toThrow(`the roster has the session ${other.name}`);
   });
 
   it('case 61: is still put away where it could not be opened', async () => {
