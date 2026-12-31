@@ -3,11 +3,11 @@ kind: plan-change
 date: 2026-12-31
 tasks: [kalyx/0.3/F08/T04, kalyx/0.3/F08]
 baseline: [koine@e51d1e380, kalyx@b0399fa69]
-reviews: [{round: 1, role: review, commit: koine@03c36799a, verdict: changes, sha256: ae9469c213a82f83341a37c1082e1fd89f8d7b0b52b4fe0991fea321a037d887}]
+reviews: [{round: 1, role: review, commit: koine@03c36799a, verdict: changes, sha256: ae9469c213a82f83341a37c1082e1fd89f8d7b0b52b4fe0991fea321a037d887}, {round: 1, role: verify, commit: koine@b4d1f4fee, verdict: changes, sha256: "197bed8757bdc0a5ee5fb658d6c22b2b35c984ae0e6c0f6c20b7a65ab8038e0d"}]
 answers: [kalyx-20261231T0747Z, kalyx-20261231T0900Z]
 artifacts: [progress/data/kalyx-0.3/od-c188-plan-change.tsv]
 artifact_rows: {progress/data/kalyx-0.3/od-c188-plan-change.tsv: 54}
-artifact_sha256: {progress/data/kalyx-0.3/od-c188-plan-change.tsv: "1df73f7d69e2c8f2673421a392d5e94739570cc0763dba3d3274ad81aed012d3"}
+artifact_sha256: {progress/data/kalyx-0.3/od-c188-plan-change.tsv: c2118ef6e0998ff36be08ad7a8034e9d4160d673a10c5262fa8b89ce6e6e898e}
 resolves: [OD-C187, OD-C188, OD-C189]
 ---
 
@@ -28,7 +28,7 @@ resolves: [OD-C187, OD-C188, OD-C189]
 | [0.3 阶段计划](../../../plans/kalyx-0.3.md) 的里程碑 `kalyx/0.3/F08` | 新行 `kalyx/0.3/F08/T04`：改 `f-diff` 写进条件的守卫。M，2 个 PR，级 2，没有完整门；依赖 `kalyx/0.3/F08/T01`；D1–D6。导言、次序、退出条件与“关闭的需求”随之改 | 在 0.3 改并会签：OD-C187；改法：OD-C188；任务号、PR 上限与审查：OD-C189；判据与停止条件：设计定 |
 | 推进队列 | 第 60 位，在 `kalyx/0.3/F06/T03` 之后；原第 60–72 位各加 1 | 何时开：OD-C189；位次：设计定 |
 | 前提表 | 加一行：`kalyx/0.3/F08/T04` D2 末句等 `kalyx/0.3/F08/T03` D4，改行为的 PR 排在它改行为的 PR 之后合并；不写进验收依赖，否则要等它关闭才能开工 | 合并的先后：OD-C189；写法：设计定 |
-| 共用判据 L2 | 会签的文字随行为的 PR，加进已有的一处例外；适用由 25 行改为 26 行 | 设计定 |
+| 共用判据 L2 | 会签的文字随行为的 PR，加进已有的一处例外；适用由 25 行改为 26 行 | 设计定；送签与合并照下一行 |
 | “负责人的事集中列出”、“krepi 会话的会签”、页首与 krepi 的一条 | 送签之前由负责人同意 1 次；会签之后的合并不逐个请批 | OD-C189 的题面；OD-D698，[跟踪约定](../../../docs/governance/tracking.md#一次工作的记录流程) 的“合并与清理不逐个问负责人” |
 
 旧新各数：任务 72 改为 73，PR 247 改为 249，1.5 倍线 370.5 改为 373.5，S/M/L 2/63/7 改为 2/64/7，级 2 行 25 改为 26；里程碑 16、完整门 65、依赖图的箭头与链深 11 不变。另改正一处原有的错：收满 3 项跨里程碑移交的任务是 9 个，页上写 8 个，少了 `kalyx/0.3/F05/T05`；与本次加行无关。
@@ -39,10 +39,10 @@ resolves: [OD-C187, OD-C188, OD-C189]
 - **改法。** 守卫里可能没有真假值的比较与谓词，并上它有真假值的条件；守卫两边都是整个式子的形式导数时不写守卫。原型只改 `src/functions/differentiate.rs`，+247/−12 行。项目会话在 `kalyx@b0399fa69` 与原型上重跑了 19 个例子的 120 行：58 行由说没有变对，62 行原来就对。
 - **代价，原型的数，不是交付保证。** 随机造的 15,000 条请求、368,510 点里：
   - 约 1,700 条由说没有变对（6,206 点）；仍说没有的 286 点都是 CD-257；没有一点把已有的导数算成别的数。
-  - 44 条由答案变 `ResourceLimit`，95 条反过来。条件里套条件的写法，最早用完默认限额的层数由 8 减到 6（1 阶、没有假设时；2 阶由 7 减到 5 或 6）。
+  - 44 条由答案变 `ResourceLimit`，95 条反过来。条件里套条件的写法早 1 至 3 层用完默认限额（1 阶多由第 8 层提前到第 6 层，有一种到第 5 层）；题面写的是早一两层，送签之前请负责人看文字时点明。
   - 38 条（42 点）由对变错：输入只在这一点或它的一侧有值，没有导数，改后说有。契约早已写明条件不管点的旁边（CD-242 的 (1)）；改前同一类已有 430 条。
   - 旧语料 204,457 条里 15 条 `f-diff` 不同，别的操作 0 条。
-- **判据的数从原型来。** D2 的条数与点数照上面的规模，参数取 `i` 的另有一批 3,000 条，毛病与代价都同类。D4：在放宽的限额下，与改前之比最大的是条件里套条件：七种写法、1 至 3 阶，2 层至多 1.30，4 层 2.72，6 层 4.17，8 层 5.76（比较写成 `!=` 的 8 层 3.37，写成比大小的更大）；一支里套、两支里套与许多项的都不到 1.5。所以 8 层单列为 8 倍，其余 4 倍。0.5% 与停止条件的 400 行，对着 44 条与净增 235 行各留余地。
+- **判据的数从原型来。** D2 照上面的规模，参数取 `i` 的另有一批 3,000 条，毛病与代价同类。D4（放宽限额，与改前之比，1 至 3 阶）：条件里套条件最大，点名的两种写法 4 层至多 2.72、8 层 5.63；比较两边都带参数的 4 层 3.84、8 层 9.38，只列数、不设上限；其余形状约 1.5 以内。0.5% 与 400 行，对着 44 条与净增 235 行各留余地。
 - **没有选的。** 守卫可能没有真假值时一律写成形式导数：3,000 条里 434 条丢掉公式，还没有修干净。CD-257（每一部分都要有导数）一起改：最普通的式子都会换写法，照 OD-C158 不改。
 - **位次。** 排在正在做的 `kalyx/0.3/F05/T04`、`kalyx/0.3/F06/T03` 之后，不挤掉它们的活动位；前者关闭后，空出的活动位照队列就到它。它与 `kalyx/0.3/F08/T03` 不改同一个源文件，合并排在后者之后，后者的随机对照不必重跑。
 - **没有完整门。** 它不改 `src/term/`，没有判据点名门的运行；PR 上自动跑的门照旧是合并证据。
@@ -59,6 +59,6 @@ resolves: [OD-C187, OD-C188, OD-C189]
 
 - 脚本 `artifacts/kalyx/0.3-line/od-c188-plan/apply.py`、`check_plan.py` 与输出 `check.out`（不入库）：每处原文在点名的一行里恰好出现一次；各表合计、队列、依赖、无环与链深、传递下游、移交都重算。报的两处不合是原有的，不改：`kalyx/0.3/F08/T01`、`kalyx/0.3/F08/T02` 各有 7 条判据。
 - 预查报告 `artifacts/kalyx/0.3-line/f08t04-est/report.md`（不入库），SHA-256 `ee38d475f0521056489cd16ae840787580d0590cb2eb23281c2b63bffac63f03`；原型 `est.patch` 在同一目录，`1ff32d89f307fa689a2c9be741509e2c56624dee3ac1409ec3fa48e0630eb0a1`。
-- D4 的数：`artifacts/kalyx/0.3-line/od-c188-plan/own/growth_cmp.py` 与输出 `growth_cmp.out`（SHA-256 `3f7056424e100e4f21cfa8a031478cdc77fae43c17bb41396517913a2416c9b5`，不入库）；一支里套等三种出自审查者的 `reviews/tmp/growth_r1.out` 至 `growth_r3.out`。
-- 审查：级 0，1 名没有参与编写的审查者，第 1 轮 changes（major 2、minor 5、note 1）：D4 一律 4 倍，原型做不到；要等 `kalyx/0.3/F08/T03` 而前提表没有登记。八条都照改，两条 major 由项目会话自己重跑、对过计划页。报告在 `artifacts/kalyx/0.3-line/od-c188-plan/reviews/`（不入库），SHA-256 见 YAML 头。
+- D4 的数：`artifacts/kalyx/0.3-line/od-c188-plan/own/growth_param.py` 与输出 `growth_param.out`（SHA-256 `a9709af10323ba9fbcf0934b2ccbfe58ab9f147fcfd3213a0e01f1dfc02aa6fd`，不入库）；其余形状出自审查者的 `reviews/tmp/growth_r1.out` 至 `growth_r3.out`。
+- 审查：级 0，1 名没有参与编写的审查者，第 1 轮 changes（major 2、minor 5、note 1）：D4 一律 4 倍，原型做不到；要等 `kalyx/0.3/F08/T03` 而前提表没有登记。八条都照改。核对 changes（minor 1、note 3）：8 倍也不是整类的上限，D4 改成现在的写法；除前提表只列 D2 一条外都照改，之后没有再核。量到的数由项目会话重跑过。报告在 `artifacts/kalyx/0.3-line/od-c188-plan/reviews/`（不入库），SHA-256 见 YAML 头。
 - 没有编译 koine 以外的代码，没有跑门。
