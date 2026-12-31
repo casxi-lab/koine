@@ -36,5 +36,11 @@ export function readSessionName(name: string, projects: readonly string[]): Sess
 export const sessionNameOf = (task: string): string =>
   task.replace(/^([a-z])([^/]*)\/([^/]*)\//, (_, a: string, b: string, stage: string) => `${a.toUpperCase()}${b} ${stage} `);
 
-/** The task that `name` says, for who has no list of the projects: whatever word it begins with is taken for one. */
-export const taskIn = (name: string): string | undefined => readSessionName(name, [/^[a-z]+/i.exec(name.trim())?.[0].toLowerCase() ?? ''])?.task;
+/** Whether it reviews its task, 审查 and what follows, and is not the session that works on it (DD-617). One of 证明 works on it. */
+export const isReview = ({ note }: Pick<SessionName, 'note'>): boolean => note?.startsWith('审查') ?? false;
+
+/** The task that a session of this name works on, for who has no list of the projects: whatever word it begins with is taken for one. */
+export function taskIn(name: string): string | undefined {
+  const said = readSessionName(name, [/^[a-z]+/i.exec(name.trim())?.[0].toLowerCase() ?? '']);
+  return said && !isReview(said) ? said.task : undefined;
+}

@@ -5476,14 +5476,14 @@ node <out.mjs> --config <file> files | check | start
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
   sessions: those of the roster that are not put away, stopped or not, and those that a session of the accounts has in its title or one it had
-  before, with a word after the number too (证明). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
+  before, with a word after the number too (证明), but not one that reviews it (审查). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
   does, and a title that is of no task (`none`) does not. It is looked at right before a new session is opened, and for nothing else: an advance, a restart and one that was put away need no seat.
   While the sessions of an account cannot be read no number is given, as it would be too small, and nothing is opened.
 - `memory.ts`: once a minute, how much is swapped out in all and what counts against each process of the owner's (`phys_footprint`, by the same native module
   as the peer's uid), and which of the three lines that is over. Only that is told, with the names and sizes of the programs over theirs, to 512 MB: what is under them
   would be another number each minute. A program whose name has what does not show, or turns round how the rest shows (`PROGRAM` in `protocol.ts`), is left out. Nothing is kept from being
   opened by it.
-- `others.ts`: whether another session of the owner's has the task, by its title and those it had before, or has this very conversation, in the session files of
+- `others.ts`: whether another session of the owner's has the task, by its title and those it had before as for the seats, or has this very conversation, in the session files of
   every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
   one task, and each on its own copy of what the other has done (DD-614). It is asked when a command comes that would open a session, a new one or one that is
   stopped, and once more right before the process is started. A restart asks before it stops anything, and is not done then; once it has stopped the

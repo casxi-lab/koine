@@ -146,9 +146,12 @@ describe('what is given for a task', () => {
       expect(at([his], action, 'stopped')).toMatchObject({ by: 'copy', app: { name: 'Koine 0.4 X00/T01 证明' } });
       expect(at([{ ...checks, status: 'none', state: 'done' }], action, 'stopped')).toMatchObject({ by: action === 'start' ? 'dispatch' : 'session', twin: expect.stringContaining('Claude Code 3') });
     }
+    // One that reviews is no session of the task, as for the launcher (DD-617).
+    const review = session('Koine 0.4 X00/T01 审查 第 1 轮', { account: '账号 3' });
+    for (const action of ['start', 'close'] as const) expect(at([review], action, 'stopped')).toEqual(at([], action, 'stopped'));
     // The same for a restart, of one that runs too: that is stopped and opened anew.
     const stop = (of: SessionReading[], status: SessionReport['status']) => [on(of, status)].map(l => openBeside(launcherOf(l), sessionsOf(atlas, l), T(1)))[0];
-    expect([stop([mine, his], 'busy'), stop([checks], 'stopped'), stop([mine], 'busy'), stop([], 'stopped')]).toEqual([expect.stringContaining('证明'), expect.stringContaining('App 里开着'), undefined, undefined]);
+    expect([stop([mine, his], 'busy'), stop([checks], 'stopped'), stop([mine], 'busy'), stop([review], 'stopped')]).toEqual([expect.stringContaining('证明'), expect.stringContaining('App 里开着'), undefined, undefined]);
     // The report may be of before it was stopped: that this very conversation is open is told, and he can sign.
     expect(at([mine], 'close', 'stopped')).toMatchObject({ by: 'session', twin: expect.stringMatching(/^刚才还有这同一个对话在 App 里开着（Claude Code 1）/) });
     expect(openStill(sessionsOf(atlas, on([mine], 'busy')), own(T(1), { session: mine.id, status: 'busy' }))).toBeUndefined();
@@ -454,7 +457,8 @@ describe('what is said of a command by its stage', () => {
     expect([own(BATCH), own(DONE), own(DONE, { archived }), own(cancelled)].map(s => says(s))).toEqual([['会话停了，它还占着一个位子。', true], ['会话停了。', false], ['会话停了。', false], ['会话停了。', false]]);
     expect(says(own(BATCH), { projection: undefined } as unknown as BoardLive)).toEqual(['会话停了。', false]);
     expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command: commandText(sign(actDraft('stop', 'a1b2c3d4'))) }).next).toBe('会话停了。');
-    expect(says(undefined)[0]).toBe('会话停了，位子让出来了。');
+    // Of one that is not in the roster any more nothing says whether it had a seat: its task may be cancelled.
+    expect(says(undefined)[0]).toBe('会话停了，已经从名册里拿掉，不占位子。');
     // One that cannot be opened any more, of a task that is over, has no seat to give back.
     expect([undefined, 'closed', 'cancelled'].map(end => [comesOf('stop', { ...own(BATCH, { status: 'lost' }), seat: false }, end as 'closed').length, careOf(own(BATCH, { status: 'lost' }), end as 'closed')[0].includes('位子')])).toEqual([[2, true], [1, false], [1, false]]);
   });

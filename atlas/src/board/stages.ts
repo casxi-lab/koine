@@ -81,10 +81,10 @@ const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roste
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
-/** One that is no longer in the roster was taken from it by the stop, for its record is gone. */
+/** One that is no longer in the roster was taken from it by the stop, for its record is gone; whether it had a seat before, its task may tell, which is not known here. */
 const stopped = (c: Command | undefined, roster: Roster | undefined): string => {
   const own = roster?.find(s => s.session === c?.target.session);
-  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，位子让出来了。';
+  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，已经从名册里拿掉，不占位子。';
 };
 const DONE: Readonly<Record<string, string>> = {
   restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',

@@ -282,6 +282,7 @@ describe('a session whose task is closed', () => {
       ['complete, ten minutes ago', r => known(r, { read: r.world.now - 10 * 60_000 - 1 }), SAID.restartUnknown],
       ['complete, by nothing that counts', r => known(r, { by: undefined }), SAID.restartUnknown],
       ['cancelled', r => known(r, { state: 'cancelled', by: undefined }), SAID.restartUnknown],
+      ['in no plan', r => known(r, { state: 'none', by: undefined }), SAID.restartUnknown],
     ];
     for (const [what, facts, text] of say) {
       const r = new Rig();
@@ -320,6 +321,7 @@ describe('a session whose task is closed', () => {
       const c = kind === 'restart' ? await r.restart() : await r.do(kind);
       expect(c.answer, kind).toEqual({ ok: true, state: 'not-done', reason: 'not-allowed', detail: what });
     }
+    expect((await r.stop()).answer).toEqual({ ok: true, state: 'done' });
     expect(r.world.running()).toEqual([]);
     of[key] = dir;
     r.world.now += 1000;
@@ -337,6 +339,12 @@ describe('a session whose task is closed', () => {
     expect(q.launcher.roster.sessions[0].archived).toBeDefined();
     delete from[key];
     expect(() => q.start()).toThrow(`the roster has the session ${other.name}`);
+    // It has ended meanwhile, and the verifier asks before the launcher has looked.
+    other.die();
+    q.start();
+    expect(await q.session()).toMatchObject({ status: 'unread' });
+    q.wait(1);
+    expect(await q.session()).toMatchObject({ status: 'stopped', archived: expect.any(String) });
   });
 
   it('case 61: is still put away where it could not be opened', async () => {
