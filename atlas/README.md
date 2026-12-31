@@ -5241,7 +5241,13 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   that and is in no address and no title.
 - **The button is shut while what was signed with it stands** (`standingOf`), on every page of this tab, and lights again when that is over. After a
   reload the page knows of it once the list is read: then the card has the command that is under way in place of the button to go on.
-  Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy.
+  Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy. There a reload
+  lights the button again, and a second one can be signed; so that he does not do it without knowing, the words beside the button name the first
+  (`signedFor`: by the ledger's last events, as long as it stands and nothing has come of the task since; of an older one nothing is said), and the
+  confirmation says that this would be two, by the site's list or else by the ledger.
+- **The confirmation** takes the card's place in the same sheet, and begins at its beginning, where the account is, with the keyboard there; 回去改 goes
+  back to the card's button. What speaks against signing (the task has a new event, it was signed before, the app has another session of the task that
+  the launcher has one of) stands in the bar with 签名并发送, which is always in sight. The last is only told: the launcher does not look for others then.
 - **How far a command is** (`src/board/stages.ts`, a sentence for every stage, wait and reason of `shared/command/stages.ts` and the launcher) keeps
   apart what was not done, what was, and what nobody knows. A command's status stays `accepted` while its stage changes; the topic `commands` counts
   that change too, so an open page reads the list again.
@@ -5444,7 +5450,10 @@ node <out.mjs> --config <file> files | check | start
 - `seats.ts`: where the limits on how many sessions are open will be; for now there is always a seat.
 - `others.ts`: whether another session of the owner's has the task, by its title and those it had before, in the session files of
   every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
-  one task, and each on its own copy of what the other has done. It is asked only while the launcher has no session of the task itself.
+  one task, and each on its own copy of what the other has done. It is asked only while the launcher has no session of the task itself. A session in
+  the background that nobody has named has no title, and is of no task; a file that cannot be read is read once more, as it may be half written.
+  **When after an update of Claude Code no task can be started any more, each coming back as `elsewhere` with `unread-<account>`**, look here first:
+  the session files may have another form.
 
 A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at
 rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.

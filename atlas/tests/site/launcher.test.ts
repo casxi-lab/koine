@@ -5,10 +5,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SessionReport } from '../../launcher/protocol.ts';
+import { commandDigest } from '../../ledger/fixtures.ts';
 import { commandProblem, commandText, type Command } from '../../shared/command/command.ts';
 import { STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
 import { noteText, placesIn } from '../../shared/ledger/advance.ts';
-import { actsOf, choicesOf, rowOfOwn, sessionActs, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
+import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
+import { actsOf, choicesOf, rowOfOwn, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
 import {
   actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, inHand, noteSaid, otherSteps, rowSaid, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
@@ -68,6 +70,41 @@ describe('whether there is a launcher', () => {
 });
 
 describe('what is given for a task', () => {
+  it('a step that was signed where nobody carries it out is known by the ledger, as long as it stands and nothing has come of it', () => {
+    const signed = (e: OwnerEvent) => ({ ...event(e.type, e.subject, e.payload), ...e, source: 'signed' });
+    let n = 0;
+    const command = (more: Partial<Command>): Command => ({ format: 'atlas-command/1', at: `2027-01-15T08:30:${10 + ++n}Z`, nonce: 'A'.repeat(22), ...more } as Command);
+    const step = stepOf(before, BATCH), of = (body: object, kind = 'advance') => command({ kind, target: { task: BATCH }, object: '1'.repeat(64), body: { basis: step.basis, ...body } } as Partial<Command>);
+    const put = (c: Command) => signed(ownerEvent(c, { digest: commandDigest(c), key: 'k1' }));
+    const batch = put(of({ action: 'open-batch', batch: step.batch })), known = (more: Parameters<typeof taskLive>[1], recent = true) => {
+      const l = taskLive({}, more);
+      return signedFor(recent ? l : { ...l, recent: null } as BoardLive, stepOf(l, BATCH) ?? step);
+    };
+    expect(known([batch])).toBe(batch.subject);
+    expect([known([]), known([put(of({ action: 'open-batch', batch: step.batch! + 1 }))]), known([put(of({ action: 'close' }))]), known([batch], false)]).toEqual([undefined, undefined, undefined, undefined]);
+    // Taken back, void, or done since.
+    const back = command({ kind: 'withdraw', target: { command: batch.subject }, object: commandDigest(batch.payload.command as Command), body: {} } as Partial<Command>);
+    expect([known([batch, put(back)]), known([batch, signed(voidEvent({ number: batch.subject, digest: batch.payload.digest as string, key: 'k1', project: 'krepi' }))])]).toEqual([undefined, undefined]);
+    expect(known([batch, event('task.pause', BATCH, { decision: 'OD-K1' }), event('task.unpause', BATCH, { decision: 'OD-K1' })])).toBeUndefined();
+    // Of two the last; and a dispatch has a task started.
+    const second = put(of({ action: 'open-batch', batch: step.batch }));
+    expect(known([batch, second])).toBe(second.subject);
+    const start = stepOf(before, START), began = put({ ...of({}, 'dispatch'), target: { task: START }, account: 1, body: { workspace: 'shared' } } as Command);
+    expect(signedFor(taskLive({}, [began]), start)).toBe(began.subject);
+  });
+
+  it('where the app has another session of the task that the launcher has one of, it says so, and nothing is kept from him', () => {
+    const [mine, his, checks] = [session(`Koine 0.4 X00/T01`), session('Koine 0.4 X00/T01 证明', { account: '账号 3' }), session('Koine 0.4 X00/T01', { account: '账号 3' })];
+    const at = (of: SessionReading[], action: 'start' | 'close', status: SessionReport['status'] = 'stopped') => {
+      const l = live({ sessions: [own(T(1), { session: mine.id, status })] }, { sessions: sessions(of) });
+      return wayOf(launcherOf(l), sessionsOf(atlas, l), { subject: T(1), action });
+    };
+    expect(at([mine, his], 'close')).toMatchObject({ by: 'session', own: { session: mine.id }, twin: 'App 里还有一个会话也在做它：Claude Code 3' });
+    expect(at([his], 'start')).toMatchObject({ by: 'dispatch', twin: 'App 里还有一个会话也在做它：Claude Code 3' });
+    expect(at([mine, his, checks], 'close')).toMatchObject({ twin: 'App 里还有 2 个会话也在做它：Claude Code 3' });
+    expect([at([mine], 'close'), at([], 'start')].map(w => 'twin' in w)).toEqual([false, false]);
+  });
+
   it('a start opens a session, in an account that he chooses; one that has a session of its own there goes on with that (cases 49 and 67)', () => {
     expect(way(live(), START)).toEqual({ by: 'dispatch', choices: accounts.map((_, i) => ({ account: i + 1, name: `Claude Code ${i + 1}` })) });
     for (const status of ['stopped', 'idle', 'shell'] as const) expect(way(live({ sessions: [own(START, { status })] }), START)).toMatchObject({ by: 'dispatch', own: { account: 2 }, choices: [] });
@@ -253,7 +290,7 @@ describe('what is signed', () => {
       for (const part of ['- 停在：', '. 要改的文件\n', '. 同时在做的任务\n', `项目会话 ${project[0].toUpperCase()}${project.slice(1)} ${stage}`]) expect(text).toContain(part);
       expect(text).not.toMatch(/opus|sonnet|haiku|fable|gemini|gpt/i);
     }
-    expect(placesIn('`atlas/src/`：看板，[页](../docs/a.md#b) 与 `koine/0.4/A02/T00`、`Cargo.toml`、`--flag`')).toEqual(['atlas/src/', 'docs/a.md', 'Cargo.toml']);
+    expect(placesIn('`atlas/src/`：看板，[页](../docs/a.md#b) 与 `koine/0.4/A02/T00`、`Cargo.toml`、`--flag`')).toEqual({ at: ['atlas/src/', 'docs/a.md', 'Cargo.toml'], more: false });
   });
 });
 

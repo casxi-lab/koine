@@ -207,11 +207,43 @@ describe('opening', () => {
     expect(await r.give(c)).toEqual({ ok: true, state: 'received' });
   });
 
+  it('case 46: one in the background that nobody has named is of no task, and is read', async () => {
+    const r = new Rig();
+    r.foreign(2, 'Sample', { kind: 'bg', name: undefined });
+    expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'received' });
+    // By a name it had once it is the task's.
+    const other = new Rig();
+    other.foreign(2, 'Sample', { kind: 'bg', name: undefined, formerNames: [{ name: 'Koine 0.4 A02/T01', until: 1, sessionId: 'a' }] });
+    expect((await other.do('dispatch')).answer).toMatchObject({ reason: 'elsewhere', detail: '2' });
+  });
+
+  it('case 46: reads once more what was being written, or has ended', async () => {
+    for (const [then, answer] of [
+      ['{}', { state: 'not-done', reason: 'elsewhere', detail: 'unread-2' }], ['Koine 0.4 A02/T01', { state: 'not-done', reason: 'elsewhere', detail: '2' }], ['Sample', { state: 'received' }], ['over', { state: 'received' }],
+    ] as const) {
+      const r = new Rig(), pid = r.foreign(2, then), whole = readFileSync(r.fileOf(2, pid), 'utf8'), { start } = r.world;
+      writeFileSync(r.fileOf(2, pid), whole.slice(0, 60));
+      let looked = 0;
+      r.world.start = p => {
+        if (p === pid && ++looked === 2) {
+          if (then === 'over') r.world.others.delete(pid);
+          else writeFileSync(r.fileOf(2, pid), then === '{}' ? then : whole);
+        }
+        return start.call(r.world, p);
+      };
+      expect((await r.do('dispatch')).answer, then).toEqual({ ok: true, ...answer });
+      expect(looked, then).toBe(2);
+    }
+  });
+
   it('case 46: opens none while an account cannot be read, and says which', async () => {
     const breaks: ((r: Rig) => void)[] = [
       r => rmSync(r.config.accounts[2], { recursive: true }),
       r => writeFileSync(r.fileOf(2, r.foreign(2, 'Sample')), '{"pid": 9'),
       r => r.foreign(2, 'Sample', { name: undefined }),
+      r => r.foreign(2, 'Sample', { kind: 'interactive', name: undefined }),
+      r => r.foreign(2, 'Sample', { kind: 'bg', name: null }),
+      r => r.foreign(2, 'Sample', { kind: 'bg', name: undefined, startedAt: undefined }),
       r => r.foreign(2, 'Sample', { formerNames: ['Sample'] }),
       r => ((r.world.start = pid => { throw new Error(`cannot say when ${pid} was started`); }), r.foreign(2, 'Sample')),
     ];

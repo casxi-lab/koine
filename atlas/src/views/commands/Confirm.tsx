@@ -1,8 +1,8 @@
 // The last look before a command is signed: all it says, and the one button that has the passkey sign it. What is shown was
-// made when this opened and does not follow the ledger; that something has changed since is said (`old`).
+// made when this opened and does not follow the ledger; that something has changed since, or was signed before, is said (`told`).
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { commandOf, type Draft } from '@/board/command';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
+import { commandOf, type Draft, type Said } from '@/board/command';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import type { Signed } from '@/data/commands';
@@ -34,7 +34,7 @@ function useIdentified(draft: Draft | undefined): Identified | Error | undefined
 }
 
 /** `cancels`: there is no card to go back to, and a way out is to be seen (a phone's sheet has none of its own). */
-interface Props { asked: Asked | null; keys: readonly string[]; old?: string; shut?: string; cancels: boolean; onSigned: (s: Signed) => void }
+interface Props { asked: Asked | null; keys: readonly string[]; told: readonly string[]; shut?: string; cancels: boolean; onSigned: (s: Signed) => void }
 
 export const CONFIRM = '下面就是你要签的全部内容。';
 /** The page 命令 has it in a sheet of its own. */
@@ -46,8 +46,8 @@ export function Confirm({ onClose, ...of }: Props & { onClose: () => void }) {
   );
 }
 
-/** What stands in the sheet; `onBack`: to the card it was made on, or out of it. */
-export function ConfirmBody({ asked, keys, old, shut, cancels, onSigned, onBack }: Props & { onBack?: () => void }) {
+/** What stands in the sheet; `onBack`: to the card it was made on, or out of it; `top`: where it begins, for the keyboard to go there. */
+export function ConfirmBody({ asked, keys, told, shut, cancels, onSigned, onBack, top }: Props & { onBack?: () => void; top?: Ref<HTMLDivElement> }) {
   const [state, setState] = useState<{ of?: Asked | null; signing?: boolean; error?: string }>({});
   const now = state.of === asked ? state : {};
   const made = useIdentified(asked?.draft);
@@ -66,14 +66,16 @@ export function ConfirmBody({ asked, keys, old, shut, cancels, onSigned, onBack 
   }
 
   if (!asked) return null;
+  const bad: Said[] = [
+    ...told.map((word): Said => ({ tone: 'bad', word })), ...(made instanceof Error ? [{ tone: 'bad', word: '这条命令签不了', next: made.message } as const] : []),
+    ...(now.error ? [{ tone: 'bad', word: now.error } as const] : []),
+  ];
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="confirm">
+    <div ref={top} tabIndex={-1} role="group" aria-label={asked.title} className="flex min-w-0 flex-col gap-3 outline-none" data-testid="confirm">
       {asked.view}
-      {old && <SaidLine said={{ tone: 'bad', word: old }} />}
-      {made instanceof Error && <SaidLine said={{ tone: 'bad', word: '这条命令签不了', next: made.message }} />}
-      {now.error && <SaidLine said={{ tone: 'bad', word: now.error }} />}
-      {/* Always in reach under a long text, and over the sheet's own padding, where the text would show below it. */}
-      <div className="sticky -bottom-[var(--pad)] -mx-5 -mb-[var(--pad)] flex min-w-0 items-center gap-3 border-t border-line bg-surface px-5 pt-3 pb-[max(0.75rem,var(--pad))] [--pad:max(1.25rem,env(safe-area-inset-bottom))] md:[--pad:1rem]">
+      {/* Always in reach under a long text, and over the sheet's own padding, where the text would show below it. What speaks against signing stands with the button: at the end of the text nobody would see it. */}
+      <div className="sticky -bottom-[var(--pad)] -mx-5 -mb-[var(--pad)] flex min-w-0 flex-wrap items-center gap-3 border-t border-line bg-surface px-5 pt-3 pb-[max(0.75rem,var(--pad))] [--pad:max(1.25rem,env(safe-area-inset-bottom))] md:[--pad:1rem]">
+        {bad.length > 0 && <div className="grid min-w-0 basis-full gap-1.5" data-cell="told">{bad.map(b => <SaidLine key={b.word} said={b} />)}</div>}
         <Button size="lg" variant="primary" disabled={!ready || now.signing || shut !== undefined} onClick={go}>{now.signing ? '等你确认' : '签名并发送'}</Button>
         {onBack && <Button size="lg" variant="ghost" disabled={now.signing} onClick={onBack}>{cancels ? '取消' : '回去改'}</Button>}
         {shut && <span className="min-w-0 text-[12px] text-ink-2">{shut}，现在不能签</span>}

@@ -5,8 +5,9 @@
 
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import type { SessionReport } from '../launcher/protocol.ts';
-import { commandText } from '../shared/command/command.ts';
+import { commandText, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
+import { ownerEvent } from '../shared/ledger/owner.ts';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
 import type { Row } from '../src/board/command.ts';
 import type { AccountReading, SessionReading } from '../src/board/sessions.ts';
@@ -29,12 +30,13 @@ const ev = (type: string, subject: string, payload: Record<string, unknown>, pro
 const confirm = (task: string, kind: string, name: string, values: Record<string, unknown> = {}) => ev('claim.confirm', task, { claim: kind, record: pathOf(task, name), values, commit: 'c'.repeat(40) });
 const closed = (task: string, keys: string[]) => [confirm(task, 'start', 'start'), confirm(task, 'checked', 'close', { criteria_checked: keys }), confirm(task, 'close', 'close', { result: 'PASS' })];
 const QUESTION: Question = { decision: 'OD-K990', question: '串口日志满了，是丢旧的还是停下来等？', options: ['丢旧的（推荐）：不挡住内核', '停下来等：一行都不丢'], earlier: [] };
-const events = chain([
+const DRAFTS: EventDraft[] = [
   ...closed('krepi/0.1/F00/T00', ['D1', 'D2', 'D3']), ...closed('krepi/0.1/F00/T01', ['D1', 'D2']), ...closed('krepi/0.1/F00/T02', ['D1', 'D2', 'D3']), ...closed('kalyx/0.2/F03/T00', ['D1', 'D2']),
   confirm(BATCH, 'start', 'start'), ev('batch.open', BATCH, { batch: 1, criteria: [], agents: { writers: 1, reviewers: 2, verifiers: 1 } }),
   confirm(HELD, 'start', 'start'), ev('batch.open', HELD, { batch: 1, criteria: [], agents: { writers: 1, reviewers: 1, verifiers: 0 } }),
   ev('decision.open', QUESTION.decision, { question: QUESTION.question, options: QUESTION.options, tasks: [HELD], criteria: [], asked_by: 'krepi-1' }, 'krepi'),
-].map((d, i) => ({ ...d, at: new Date(Date.now() - (60 - i) * 60_000).toISOString() })));
+].map((d, i) => ({ ...d, at: new Date(Date.now() - (60 - i) * 60_000).toISOString() }));
+const events = chain(DRAFTS);
 
 /** The third has no reading of its usage. */
 const account = (n: number, short: string): AccountReading => ({
@@ -66,7 +68,19 @@ async function start(page: Page, path: string, topics: Record<string, unknown> =
     Object.assign(server.rows[0], more);
     await say({ commands: { ...server.topic(), recent: [[server.rows[0].number, server.rows[0].status ?? null, n]] } });
   };
-  return { server, say, stands };
+  /** The page is loaded again, and the ledger has the command that was signed last. */
+  const again = async () => {
+    const event = ownerEvent(server.got.at(-1)!.command, { digest: server.rows[0].digest, key: 'k1' });
+    channel.held = { ...channel.held!, events: chain([...DRAFTS, { ...event, source: 'signed', at: new Date().toISOString() }]) };
+    await page.reload();
+    await quiet(page);
+  };
+  return { server, say, stands, channel, again };
+}
+/** One that was signed elsewhere, as the site has it. */
+function row(command: Partial<Command>, more: Partial<Row> = {}): Row {
+  const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
+  return { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', ...more };
 }
 const card = (page: Page) => page.getByTestId('sign-card'), confirmation = (page: Page) => page.getByTestId('confirm'), signed = (page: Page) => page.getByTestId('signed');
 const press = (page: Page) => confirmation(page).getByRole('button', { name: '签名并发送' }).click();
@@ -145,12 +159,73 @@ test('a task is started from its page: an account has to be chosen, and what he 
 
 test('one that was signed elsewhere is in the way, and is seen before anything is chosen', async ({ page }) => {
   const { server } = await start(page, `/e/${START}`);
-  const text = commandText({ format: 'atlas-command/1', kind: 'dispatch', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), target: { task: START }, object: '1'.repeat(64), account: 1, body: { workspace: 'shared' } });
-  server.rows.push({ number: `cmd-20270115T083012Z-${sha(text).toString('hex').slice(0, 8)}`, digest: sha(text).toString('hex'), command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', stage: { at: 'queued', reason: 'busy' } });
+  server.rows.push(row({ kind: 'dispatch', target: { task: START }, account: 1 }, { stage: { at: 'queued', reason: 'busy' } }));
   await page.getByTestId('next-acts').getByRole('button', { name: '开工' }).click();
   await expect(card(page).locator('[data-cell="hand"]')).toContainText('这个任务已经有一条在途');
   await expect(card(page)).toContainText('会话在忙');
   await expect(card(page).getByRole('button', { name: '看一遍再签' })).toHaveCount(0);
+});
+
+test('what comes while the confirmation is open changes nothing of it, and keeps a second session and a second command from being signed (cases 63 and 65)', async ({ page }) => {
+  const { server, say } = await start(page, `/e/${START}`), sign = confirmation(page).getByRole('button', { name: '签名并发送' });
+  await page.getByTestId('next-acts').getByRole('button', { name: '开工' }).click();
+  await card(page).getByText('Claude Code 3 · east-2').click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await expect(sign).toBeEnabled();
+  // The bar at the end is what may change.
+  const shown = async () => (await confirmation(page).innerText()).split('签名并发送')[0], first = await shown();
+  const renamed = { ...sessions(), accounts: [account(3, 'north'), account(1, 'east-2'), account(2, 'south')] };
+  await say({ sessions: renamed, launcher: launcher({ seats: { total: [5, 9], accounts: { 1: [0, 3], 3: [3, 3] } } }) });
+  // Meanwhile the launcher has opened a session for it.
+  await say({ launcher: launcher({ sessions: [own({ session: 'b2c3d4e5', task: START, account: 1 })] }) });
+  await expect(confirmation(page)).toContainText('它的会话刚变了，关掉再打开，现在不能签');
+  await expect(sign).toBeDisabled();
+  await say({ launcher: launcher() });
+  await expect(sign).toBeEnabled();
+  // Or another page has signed one.
+  server.rows.push(row({ kind: 'dispatch', target: { task: START }, account: 1 }, { stage: { at: 'given' } }));
+  await say({ commands: server.topic() });
+  await expect(confirmation(page)).toContainText(`它已经有一条在途（${server.rows[0].number}），现在不能签`);
+  await expect(sign).toBeDisabled();
+  expect(await shown()).toBe(first);
+  expect(server.tried).toBe(0);
+});
+
+for (const [width, height] of [[390, 844], [375, 667]] as const) {
+  test(`the confirmation begins at its beginning, with the account in sight, on a phone of ${width}×${height}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a desktop\'s is the same box');
+    await page.setViewportSize({ width, height });
+    await start(page, `/e/${START}`, { sessions: { ...sessions(), accounts: [account(1, 'north'), account(2, 'south'), account(3, 'east-2'), account(4, 'west')] } });
+    await page.getByTestId('next-acts').getByRole('button', { name: '开工' }).tap();
+    await card(page).getByRole('button', { name: /代理/ }).tap();
+    await card(page).getByText('Claude Code 3 · east-2').tap();
+    await card(page).getByRole('button', { name: /另外写的/ }).tap();
+    await card(page).getByRole('textbox').fill('先只做桌面。\n手机的等我看过。');
+    const go = card(page).getByRole('button', { name: '看一遍再签' });
+    await go.tap();
+    const name = confirmation(page).getByText('Claude Code 3 · east-2'), bar = confirmation(page).getByRole('button', { name: '签名并发送' });
+    await expect(name).toBeInViewport({ ratio: 1 });
+    const [a, b] = [(await name.boundingBox())!, (await bar.boundingBox())!];
+    expect(a.y + a.height, 'nor is it under the bar').toBeLessThan(b.y);
+    await expect(confirmation(page)).toBeFocused();
+    await confirmation(page).getByRole('button', { name: '回去改' }).tap();
+    await expect(go).toBeFocused();
+    await expect(go).toBeInViewport({ ratio: 1 });
+    await expect(card(page).getByRole('radio', { name: /Claude Code 3/ })).toBeChecked();
+  });
+}
+
+test('the app has another session of the task that the launcher has one of: the card and the confirmation say so (case 47)', async ({ page }) => {
+  const twin = 'App 里还有一个会话也在做它：Claude Code 1 · north', { say } = await start(page, `/e/${BATCH}`);
+  await page.getByTestId('next-acts').getByRole('button', { name: '开第 2 批' }).click();
+  const go = card(page).getByRole('button', { name: '看一遍再签' });
+  await expect(go).toBeVisible();
+  await expect(card(page).locator('[data-cell="twin"]')).toHaveCount(0);
+  await say({ sessions: sessions([app(SESSION, 'Kalyx 0.2 F03/T01', { account: '账号 2' }), app('0000000a', 'Kalyx 0.2 F03/T01 证明')]) });
+  await expect(card(page).locator('[data-cell="twin"]')).toHaveText(twin);
+  await go.click();
+  await expect(confirmation(page).locator('[data-cell="told"]')).toHaveText(twin);
+  await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
 });
 
 test('a phone that began with little has no 开工 to press until it holds the whole, which the text is written from (case 69)', async ({ page, isMobile }) => {
@@ -190,6 +265,7 @@ test('a question is answered on the overview, also after the part that signs did
   await button.click();
   await card(page).getByText(QUESTION.options[0]).click();
   await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await expect(confirmation(page)).toBeFocused();
   await press(page);
   await expect.poll(() => server.got.length).toBe(1);
   expect(server.got[0].command).toMatchObject({ kind: 'answer', target: { decision: QUESTION.decision }, body: { chosen: [QUESTION.options[0]] } });
@@ -296,6 +372,38 @@ test('without a launcher a step is signed on the task\'s page, and handed on by 
   // The list on 命令 says it as ever.
   await signed(page).getByRole('link', { name: /“命令”页/ }).click();
   await expect(page.locator(`[data-command="${server.rows[0].number}"] [data-cell="said"]`)).toHaveText('已接受，排队中');
+});
+
+test('without a launcher a page that is loaded again knows by the ledger what was signed, and the confirmation says so before a second (case 69)', async ({ page }) => {
+  const { server, stands, channel, again } = await start(page, `/e/${START}`, { launcher: undefined }), ledger = channel.held!;
+  const acts = page.getByTestId('next-acts'), button = acts.getByRole('button', { name: '开工' }), twice = confirmation(page).locator('[data-cell="told"]');
+  const go = async () => {
+    await button.click();
+    await card(page).getByRole('button', { name: '看一遍再签' }).click();
+    await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
+  };
+  await go();
+  await expect(twice).toHaveCount(0);
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  await stands({ status: 'accepted' });
+  await expect(signed(page)).toContainText('由你交给项目会话');
+  // He goes to the app to hand it on, and the browser drops the page.
+  const [{ number }] = server.rows;
+  await again();
+  await expect(acts.locator('[data-cell="says"]')).toHaveText(`签过一条 ${number}，由你交给项目会话`);
+  await expect(button).toBeEnabled();
+  await go();
+  await expect(twice).toHaveText(`已经签过一条（${number}），由你交给项目会话；再签就是两条`);
+  await page.keyboard.press('Escape');
+  // One that the ledger's last events do not have, or not yet, is not spoken of beside the button; the site's list has it all the same.
+  channel.held = ledger;
+  await page.reload();
+  await expect(acts.locator('[data-cell="says"]')).toHaveText('签完由你交给会话');
+  await go();
+  await expect(twice).toHaveText(`已经签过一条（${number}），由你交给项目会话；再签就是两条`);
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(2);
 });
 
 test('without a launcher a question is signed on 待你决定, and one that is refused can be signed again (cases 66 and 69)', async ({ page }) => {
@@ -419,7 +527,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(180_000);
     const shot = shots(page, info, theme);
     await page.emulateMedia({ colorScheme: theme });
-    const { server, stands } = await start(page, `/e/${START}`, { launcher: undefined });
+    const { server, stands, again } = await start(page, `/e/${START}`, { launcher: undefined });
     const acts = page.getByTestId('next-acts');
     await acts.scrollIntoViewIfNeeded();
     await shot('today-task');
@@ -433,6 +541,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(signed(page)).toContainText('由你交给项目会话');
     await center(signed(page));
     await shot('today-task-signed');
+    await again();
+    await expect(acts).toContainText('签过一条');
+    await center(acts);
+    await shot('today-task-again');
+    await acts.getByRole('button', { name: '开工' }).click();
+    await card(page).getByRole('button', { name: '看一遍再签' }).click();
+    await expect(confirmation(page).locator('[data-cell="told"]')).toBeVisible();
+    await shot('today-confirm-again');
+    await page.keyboard.press('Escape');
     await page.getByRole('link', { name: /^待你决定/ }).filter({ visible: true }).first().click();
     const row = page.locator(`[data-id="${QUESTION.decision}"]`);
     await expect(row.getByRole('button', { name: '签名回答' })).toBeEnabled();

@@ -212,6 +212,24 @@ describe('the full text for the session', () => {
     expect(brief(TEXTS[name], { along, note: '' })).toBe(bare);
   });
 
+  it('says where the other tasks may meet this one, and where that cannot be seen', () => {
+    const meets = (mine: string, theirs: string) => /- `koine\/0\.4\/A00\/T09` 另一个：(.*)。\n/.exec(brief(TEXTS.start, { along: { deliverable: mine, tasks: [{ task: 'koine/0.4/A00/T09', title: '另一个', deliverable: theirs }] } }))?.[1];
+    const NOT = '交付物没有写到同一处', PATTERNS = '的交付物里有的路径写成了一类（花括号、尖括号），算不出会不会撞', NONE = '的交付物没有写明文件或目录，算不出会不会撞';
+    // A directory, whether or not it ends with a slash, and what is in it; and no more than begins alike.
+    expect([meets('`tools/bench`', '`tools/bench/run.ts`'), meets('`tools/bench/a/`', '`tools/bench`'), meets('`tools/bench`', '`tools/bench/`')]).toEqual(['tools/bench', 'tools/bench/a/', 'tools/bench'].map(p => `可能撞，都写到 \`${p}\``));
+    expect(meets('`tools/bench`', '`tools/bench-more/run.ts`')).toBe(NOT);
+    // The number of a task, of now or of before, is no path.
+    expect([meets('`src/a.ts`，承 `system/M17/T08`', '`src/b.ts`，承 `system/M17/T08`'), meets('`src/a.ts`，承 `kosmo/0.1/F00/T01`', '`src/b.ts`，承 `kosmo/0.1/F00/T01`')]).toEqual([NOT, NOT]);
+    expect(meets('承 `system/V04/T04`', '`src/b.ts`')).toBe(`本任务${NONE}`);
+    // A name without its directory may be another file of that name.
+    expect(meets('`contract.md`', '`contract.md`')).toBe('都提到 `contract.md`，是不是同一份看不出');
+    expect(meets('`src/a.ts`、`contract.md`', '`src/`、`contract.md`')).toBe('可能撞，都写到 `src/a.ts`；都提到 `contract.md`，是不是同一份看不出');
+    // A pattern hides where it is, unless they meet elsewhere.
+    expect([meets('`src/a.ts`、`src/{b, c}/x.ts`', '`tools/`'), meets('`src/a.ts`', '`tools/`、`mockups/<name>/`'), meets('`src/<name>.ts`', '几句话')]).toEqual([`本任务${PATTERNS}`, `它${PATTERNS}`, `本任务${PATTERNS}`]);
+    expect(meets('`src/a.ts`、`mockups/<name>/`', '`src/`')).toBe('可能撞，都写到 `src/a.ts`');
+    expect(meets('`Vec<T>` 与 `src/a.ts`', '`tools/`')).toBe(NOT);
+  });
+
   const other = (more: Partial<OtherInput> = {}): OtherInput => {
     const { facts: _, texts: __, last: ___, ...x } = input(made())[1];
     return {

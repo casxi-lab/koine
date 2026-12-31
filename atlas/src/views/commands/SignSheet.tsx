@@ -1,7 +1,7 @@
 // What a button to sign opens (./Sign.tsx): the card of the step or of the question as on the page 命令, or for what has nothing to
 // choose at once the confirmation; and once it is signed, what becomes of the command, in the place it was signed from.
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { questionAbout, standingOf, stepNow, YOURS_TO_HAND } from '@/board/command';
 import { Sheet } from '@/components/ui/sheet';
@@ -34,6 +34,17 @@ export function SignSheet({ what, open, onClose, signed, onSigned, onStands }: {
     // Once: what was shown first stays, whatever comes and goes while it is open.
     if (open && can && !asked && 'act' in what) onAct(what.act, what.about);
   }, [open, can]);
+  // The card and the confirmation take each other's place in one box, which stays scrolled as it was: down at the card's button, where
+  // what the confirmation begins with, the account, would be out of sight. And the keyboard was on something that is hidden now.
+  const form = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), confirming = asked !== null, was = useRef(false);
+  useLayoutEffect(() => {
+    if (confirming === was.current) return;
+    was.current = confirming;
+    if (confirming) {
+      if (form.current?.parentElement) form.current.parentElement.scrollTop = 0;
+      top.current?.focus({ preventScroll: true });
+    } else form.current?.querySelector<HTMLElement>('[data-cell=go]')?.focus();
+  }, [confirming]);
   const leave = () => {
     close();
     onClose();
@@ -65,8 +76,8 @@ export function SignSheet({ what, open, onClose, signed, onSigned, onStands }: {
         title={asked ? <Exact text={asked.title} /> : 'question' in what ? `回答 ${what.question}` : step ? `${step.button} ${step.subject}` : '签名'}
       >
         {/* The card stays as he filled it in while he reads what he is to sign. */}
-        <div hidden={asked !== null} className="min-w-0 pb-2" data-testid="sign-card">{card()}</div>
-        <ConfirmBody {...confirm} onBack={confirm.cancels ? leave : close} />
+        <div ref={form} hidden={confirming} className="min-w-0 pb-2" data-testid="sign-card">{card()}</div>
+        <ConfirmBody top={top} {...confirm} onBack={confirm.cancels ? leave : close} />
       </Sheet>
       {signed !== undefined && (
         <div className="order-last min-w-0 basis-full" role="status" data-testid="signed" data-status={line?.status} data-command={line?.row.number}>

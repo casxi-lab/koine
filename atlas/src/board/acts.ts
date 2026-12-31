@@ -4,11 +4,13 @@
 // of it again: what is not known here is said to be so, and he can sign.
 
 import type { SessionReport, Tuning } from '../../launcher/protocol.ts';
+import type { Command } from '../../shared/command/command.ts';
 import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
 import type { Act, AdvanceStep } from './command.ts';
 import type { LauncherNow } from './launcher.ts';
 import { accountName, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
+import { eventsOf, type BoardLive } from './steps.ts';
 
 /** An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). */
 export interface Choice { account: number; name: string; seats?: string; shut?: true }
@@ -18,9 +20,9 @@ export type Way =
   /** No launcher: the owner signs, and hands it on himself. */
   | { by: 'hand' }
   /** Opens a session, or goes on with `own`, which is where it is. */
-  | { by: 'dispatch'; choices: Choice[]; own?: SessionReport; note?: string }
-  /** Into the session that the launcher has. */
-  | { by: 'session'; own: SessionReport }
+  | { by: 'dispatch'; choices: Choice[]; own?: SessionReport; note?: string; twin?: string }
+  /** Into the session that the launcher has. `twin`: that the app has another one of the task, which the launcher does not look for then. */
+  | { by: 'session'; own: SessionReport; twin?: string }
   /** To a session that is not the launcher's, by the owner. `app`: that one, or where it has none (`leads`) the session that leads the stage. */
   | { by: 'copy'; why: string; app?: AppSession; leads?: true }
   /** Signed, and then handed to the session that leads the stage, whose name is `lead`. */
@@ -57,9 +59,9 @@ export const rowOfOwn = (view: SessionsView, s: Pick<SessionReport, 'session'>):
 /** The report without those of the launcher's that do not wait for the owner: they stand in a list of their own. */
 export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => !l.sessions.some(s => isRowOf(r, s))) : rows);
 
-/** One of the app whose name has the task. */
-const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow | undefined =>
-  [...view.yours, ...view.others].find(r => r.task === task && !r.beside && !own.some(s => isRowOf(r, s)));
+/** Those of the app whose name has the task. */
+const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow[] =>
+  [...view.yours, ...view.others].filter(r => r.task === task && !r.beside && !own.some(s => isRowOf(r, s)));
 
 /** How a step is had done now. */
 export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'action'>): Way {
@@ -67,10 +69,10 @@ export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, '
   const [project, stage] = s.subject.split('/'), lead = leadOn(view, project, stage);
   if (s.action === 'gate') return { by: 'lead', lead: leadName(project, stage), ...(lead ? { app: lead } : {}) };
   if (l.paused.includes(s.subject)) return { by: 'none', paused: true, why: '你叫它先停一下，签了“继续”才接着来' };
-  const own = l.sessions.find(x => x.task === s.subject);
-  if (own && s.action !== 'start') return { by: 'session', own };
-  if (own) return isFree(own) ? { by: 'dispatch', own, choices: [] } : { by: 'none', why: `调度程序已经为它开了会话，现在${statusOf(own)}` };
-  const other = elsewhere(view, s.subject, l.sessions);
+  const own = l.sessions.find(x => x.task === s.subject), others = elsewhere(view, s.subject, l.sessions), [other] = others;
+  const twin = others.length > 0 ? { twin: `App 里还有${others.length > 1 ? ` ${others.length} ` : '一'}个会话也在做它：${[...new Set(others.map(r => r.account))].join('、')}` } : {};
+  if (own && s.action !== 'start') return { by: 'session', own, ...twin };
+  if (own) return isFree(own) ? { by: 'dispatch', own, choices: [], ...twin } : { by: 'none', why: `调度程序已经为它开了会话，现在${statusOf(own)}` };
   if (other) return { by: 'copy', why: '它在 App 的会话里做，那个会话不归调度程序管', app: { name: other.name ?? other.title, account: other.account, status: other.status, ...(other.href ? { href: other.href } : {}) } };
   const part = view.missing !== undefined || view.unread.length > 0 || view.apart !== undefined;
   if (s.action === 'start') {
@@ -79,6 +81,19 @@ export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, '
     return { by: 'dispatch', choices, ...(part ? { note: '有的会话读不到，不知道有没有一个已经在做它' } : {}) };
   }
   return { by: 'copy', why: part ? '没有读到它的会话，有的账号现在读不到' : '这个任务现在没有会话', leads: true, ...(lead ? { app: lead } : {}) };
+}
+
+/**
+ * The number of the command that he signed for this very step, by the ledger, which a page that is loaded again has too: it stands, neither
+ * taken back nor used, and nothing has come of the task since. Of one before the last events (500 at most) nothing is known.
+ */
+export function signedFor(live: BoardLive, { target, action, batch, last }: Pick<AdvanceStep, 'target' | 'action' | 'batch' | 'last'>): string | undefined {
+  const held = live.projection?.groups.main.commands ?? {};
+  return eventsOf(live.recent).findLast(e => {
+    if (e.type !== 'owner.command' || e.seq <= last || !Object.hasOwn(held, e.subject) || held[e.subject].state !== 'stands') return false;
+    const c = e.payload.command as Command | undefined, asked = c?.kind === 'dispatch' ? { action: 'start' } : c?.kind === 'advance' ? (c.body as { action: string; batch?: number }) : undefined;
+    return asked?.action === action && asked.batch === batch && c!.target.task === target.task && c!.target.stage === target.stage;
+  })?.subject;
 }
 
 /** What can be signed of a task besides its step, or of the session it has: pausing goes with a session, going on also without. */

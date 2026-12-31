@@ -226,15 +226,18 @@ export interface Along { deliverable: string; tasks: readonly { task: string; ti
 /** What the owner wrote, as it goes into the text: line breaks of one kind, and nothing around it. */
 export const noteText = (text: string): string => text.replace(/\r\n?/g, '\n').trim();
 
-const FILE = /^[\w.@-]+\.[a-z]{1,5}$/, PATH = /^\.?[\w@-][\w.@*-]*(?:\/[\w.@*-]+)*\/?$/, TASK_ID = /^[a-z][a-z0-9-]*\/\d+\.\d+\//;
-/** The files and directories that a deliverable names, in code or as a link: a directory with its last slash. */
-export function placesIn(md: string): string[] {
-  const named = [...md.matchAll(/`([^`\s]+)`|\]\(([^)\s#]+)/g)].map(m => (m[1] ?? m[2]).replace(/^(?:\.\.?\/)+/, ''));
-  return [...new Set(named.filter(p => (p.includes('/') ? PATH.test(p) && !TASK_ID.test(p) : FILE.test(p))))];
+const FILE = /^[\w.@-]+\.[a-z]{1,5}$/, PATH = /^\.?[\w@-][\w.@*-]*(?:\/[\w.@*-]+)*\/?$/;
+/** A task's number, as now or as in the repositories of before: `system/M17/T08`. */
+const TASK_ID = /^[a-z][a-z0-9-]*\/(?:\d+\.\d+\/|[A-Z]\d+\/T\d+)/, PATTERN = /[{}<>]/;
+interface Places { at: string[]; /** One is written as a pattern, with braces or angle brackets, and is not among them. */ more: boolean }
+/** The files and directories that a deliverable names, in code or as a link. */
+export function placesIn(md: string): Places {
+  const named = [...md.matchAll(/`([^`]+)`|\]\(([^)\s#]+)/g)].map(m => (m[1] ?? m[2]).replace(/^(?:\.\.?\/)+/, ''));
+  return { at: [...new Set(named.filter(p => (p.includes('/') ? PATH.test(p) && !TASK_ID.test(p) : FILE.test(p))))], more: named.some(p => PATTERN.test(p) && /[/.]/.test(p)) };
 }
+const isIn = (x: string, y: string): boolean => x === y || x.startsWith(y.endsWith('/') ? y : `${y}/`);
 /** The places of `a` that are among those of `b`, or in one of them, or have one of them inside. */
-const meeting = (a: readonly string[], b: readonly string[]): string[] =>
-  a.filter(x => b.some(y => x === y || (y.endsWith('/') && x.startsWith(y)) || (x.endsWith('/') && y.startsWith(x))));
+const meeting = (a: readonly string[], b: readonly string[]): string[] => a.filter(x => b.some(y => isIn(x, y) || isIn(y, x)));
 
 /** The session that leads a stage, by the name such a one has (shared/session-names.ts): `Koine 0.4`. */
 export const leadName = (project: string, stage: string): string => `${project[0].toUpperCase()}${project.slice(1)} ${stage}`;
@@ -280,15 +283,17 @@ const filesOf = (deliverable: string, action: Action, first: PlanRecord | undefi
 
 /** What the other tasks in progress change, and whether that is where this one does. */
 function beside({ deliverable, tasks }: Along, lead: string): string[] {
-  const own = placesIn(deliverable);
-  const said = (theirs: string[]): string => {
-    if (own.length === 0 || theirs.length === 0) return `${own.length === 0 ? '本任务' : '它'}的交付物没有写明文件或目录，算不出会不会撞`;
-    const both = meeting(own, theirs);
-    return both.length > 0 ? `可能撞，都写到 ${both.map(p => `\`${p}\``).join('、')}` : '交付物没有写到同一处';
+  const own = placesIn(deliverable), code = (places: string[]) => places.map(p => `\`${p}\``).join('、');
+  const said = (theirs: Places): string => {
+    const both = meeting(own.at, theirs.at), dirs = both.filter(p => p.includes('/')), bare = both.filter(p => !p.includes('/'));
+    if (both.length > 0) return [...(dirs.length > 0 ? [`可能撞，都写到 ${code(dirs)}`] : []), ...(bare.length > 0 ? [`都提到 ${code(bare)}，是不是同一份看不出`] : [])].join('；');
+    if (own.more || theirs.more) return `${own.more ? '本任务' : '它'}的交付物里有的路径写成了一类（花括号、尖括号），算不出会不会撞`;
+    if (own.at.length === 0 || theirs.at.length === 0) return `${own.at.length === 0 ? '本任务' : '它'}的交付物没有写明文件或目录，算不出会不会撞`;
+    return '交付物没有写到同一处';
   };
   return [
     ...(tasks.length === 0 ? ['- 台账里本项目没有别的任务在做。'] : tasks.map(t => `- \`${t.task}\` ${t.title}：${said(placesIn(t.deliverable))}。`)),
-    `- 上面只照交付物一格算。写着可能撞的、算不出的，合并之前先问项目会话 ${lead}。`,
+    `- 上面只照交付物一格算。写着可能撞的、看不出的、算不出的，合并之前先问项目会话 ${lead}。`,
   ];
 }
 

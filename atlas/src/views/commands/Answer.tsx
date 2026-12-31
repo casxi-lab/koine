@@ -43,7 +43,7 @@ function Form({ question: q, onAsk }: { question: Question; onAsk: (g: Given) =>
       </fieldset>
       <div className="min-w-0 basis-full"><PublicLine label="自填" value={given.own} onChange={own => change({ own })} /></div>
       <div className="min-w-0 basis-full"><PublicLine label="备注" value={given.note} onChange={note => change({ note })} /></div>
-      <Button size="lg" disabled={wrong || (given.chosen.length === 0 && given.own.trim() === '')} onClick={() => onAsk(given)}>看一遍再签</Button>
+      <Button size="lg" disabled={wrong || (given.chosen.length === 0 && given.own.trim() === '')} data-cell="go" onClick={() => onAsk(given)}>看一遍再签</Button>
     </>
   );
 }

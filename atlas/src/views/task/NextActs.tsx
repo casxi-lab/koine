@@ -5,7 +5,7 @@
 import { ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { accountOf, actsOf, awayText, statusOf, wayOf, type Way } from '@/board/acts';
+import { accountOf, actsOf, awayText, signedFor, statusOf, wayOf, type Way } from '@/board/acts';
 import type { LauncherNow } from '@/board/launcher';
 import { sessionsOf } from '@/board/sessions';
 import type { NextCard } from '@/board/task';
@@ -22,10 +22,10 @@ import { HIT } from './ui';
 
 const SHUT = 'border border-dashed border-line-strong text-ink-3 disabled:opacity-100';
 
-/** Where what is signed goes, or why it is not to be signed. */
-function saysOf(w: Way, removed: boolean): string {
+/** Where what is signed goes, or why it is not to be signed. `signed`: what was signed for it before, where there is no launcher to say how that is. */
+function saysOf(w: Way, removed: boolean, signed?: string): string {
   switch (w.by) {
-    case 'hand': return `${removed ? '调度程序拿掉了，' : ''}签完由你交给会话`;
+    case 'hand': return signed ? `签过一条 ${signed}，由你交给项目会话` : `${removed ? '调度程序拿掉了，' : ''}签完由你交给会话`;
     case 'dispatch': return w.own ? '续上原来的会话再送' : '点开选账号';
     case 'session': return '送进它的会话';
     case 'lead': return `签完由你交给项目会话 ${w.lead}`;
@@ -38,7 +38,8 @@ export function NextActs({ id, live, launcher, next: n, others }: { id: EntityId
   const { own, paused, acts } = actsOf(launcher, id), away = awayText(launcher, t => formatTime(t));
   const subject = n.action === 'gate' ? id.split('/').slice(0, 2).join('/') : id;
   const way = n.action ? wayOf(launcher, view, { subject, action: n.action }) : undefined;
-  const signs = way && way.by !== 'copy' && way.by !== 'none', says = way ? saysOf(way, launcher.is === 'removed') : n.why;
+  const signs = way && way.by !== 'copy' && way.by !== 'none', signed = way?.by === 'hand' ? signedFor(live, { target: n.action === 'gate' ? { stage: subject } : { task: id }, action: n.action!, batch: n.batch, last: live.projection?.groups.main.tasks[id]?.seq ?? 0 }) : undefined;
+  const says = way ? saysOf(way, launcher.is === 'removed', signed) : n.why;
   return (
     <div className="flex min-w-0 flex-col gap-2.5 border-t border-line pt-2.5 [[data-cell=brief]+&]:border-t-0 [[data-cell=brief]+&]:pt-0" data-testid="next-acts" data-way={way?.by}>
       {own && (

@@ -5,9 +5,9 @@
 
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { accountOf, actsOf, awayText, sessionActs, statusOf, wayOf, type Way } from '@/board/acts';
+import { accountOf, actsOf, awayText, sessionActs, signedFor, statusOf, wayOf, type Way } from '@/board/acts';
 import {
-  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, stepNow, underWay, withdrawable, withdrawDraft,
+  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, stepAbout, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
 import { launcherOf } from '@/board/launcher';
@@ -144,20 +144,28 @@ export function useSigning(after: (signed: Signed) => void) {
     const can = act === 'pause' || act === 'resume' ? actsOf(launcher, about).acts.includes(act) : session !== undefined && sessionActs(session).includes(act);
     return can ? undefined : act === 'pause' ? '它已经标着“先停一下”，或没有会话' : act === 'resume' ? '它没有标着“先停一下”' : act === 'stop' ? '会话已经停了' : '没有这个会话了';
   };
-  /** What of the thing has changed since the confirmation opened: `old` is told, `stop` keeps it from being signed. */
-  const changed = (about: About): { old?: string; stop?: string } => {
+  /** Without a launcher a step can be signed twice, and nothing keeps the second from counting: that it was signed before, by the site's list or by the ledger. */
+  const before = (step: AdvanceStep): string | undefined => {
+    const about = stepAbout(step), row = rows.find(r => underWay([r], own).signed.has(about)), number = row?.number ?? signedFor(live, step);
+    const waits = row && !('status' in row && (row.status === 'accepted' || row.status === 'handed'));
+    return number && `已经签过一条（${number}），${waits ? '还在等' : '由你交给项目会话'}；再签就是两条`;
+  };
+  /** What has changed since the confirmation opened, or speaks against signing it: what is `told`, and what keeps it from being signed (`stop`). */
+  const changed = (about: About): { told?: (string | false | undefined)[]; stop?: string } => {
     if ('step' in about) {
-      const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject);
-      const old = now?.button === button && now.last === last ? undefined : '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。';
-      if (hands) return { old, stop: `它已经有一条在途（${hands.number}）` };
-      return { old, ...(now && keyOf(wayFor(now)) !== keyOf(way) ? { stop: '它的会话刚变了，关掉再打开' } : {}) };
+      const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject), goes = wayFor(now ?? step);
+      const told = [
+        (now?.button !== button || now.last !== last) && '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。',
+        launcher.is !== 'on' && before(step), 'twin' in goes && goes.twin,
+      ];
+      return { told, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : undefined };
     }
     if ('act' in about) return { stop: cannot(about.act, about.about) };
-    if ('question' in about) return questions?.some(q => JSON.stringify(q) === JSON.stringify(about.question)) === false ? { old: '题面刚改过，或已经有了回答。关掉再看。' } : {};
+    if ('question' in about) return { told: [questions?.some(q => JSON.stringify(q) === JSON.stringify(about.question)) === false && '题面刚改过，或已经有了回答。关掉再看。'] };
     const row = listed.find(r => r.digest === about.row.digest);
-    return row && !withdrawable(row) ? { old: '这一条已经撤不掉了。关掉看它现在的状态。' } : {};
+    return { told: [row && !withdrawable(row) && '这一条已经撤不掉了。关掉看它现在的状态。'] };
   };
-  const { old, stop } = asked ? changed(asked.about) : {};
+  const { told = [], stop } = asked ? changed(asked.about) : {};
   const blocked = loading ? '还在读' : state.keys.length === 0 ? '还没有读到登记过的通行密钥' : asked && 'row' in asked.about && shut?.withdraw ? undefined
     // Whether one is under way already only the list says.
     : shut?.title ?? (launcher.is === 'on' && !state.list ? '还没有读到站点上的命令' : undefined) ?? stop;
@@ -168,7 +176,7 @@ export function useSigning(after: (signed: Signed) => void) {
     atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, wayFor, cannot,
     asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct,
     confirm: {
-      asked, keys: state.keys, old, shut: blocked, cancels: asked !== null && 'act' in asked.about,
+      asked, keys: state.keys, told: told.filter(t => typeof t === 'string'), shut: blocked, cancels: asked !== null && 'act' in asked.about,
       onSigned: (signed: Signed) => {
         if (asked && 'question' in asked.about) forget(asked.about.question);
         setAsked(null);

@@ -100,6 +100,8 @@ export interface NextCard {
   paused?: boolean;
   /** The button's word. */
   button: string;
+  /** Of a new batch, its number. */
+  batch?: number;
   /** Why nothing can be done: the first condition that does not hold. */
   why?: string;
   /** The agents to suggest, for a start and a new batch. */
@@ -602,7 +604,7 @@ function nextCard(r: Reading): NextCard {
   return {
     kind: step.kind, action, text: paused ? `等你让它继续；之后${sentence(r)}` : sentence(r), ...(paused ? { paused } : {}), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
     over: !action && advance.conditions.length === 0, ...(action === 'gate' ? { version: task.version } : {}),
-    button: actionText(advance), ...(!action && failing ? { why: failing.text } : {}),
+    button: actionText(advance), ...(action === 'open-batch' ? { batch: step.batch! } : {}), ...(!action && failing ? { why: failing.text } : {}),
     ...(action === 'start' || action === 'open-batch' ? { crew: { text: crewText(crew), basis: crew.basis } } : {}),
     conditions,
     brief: advanceBrief(advance, input),

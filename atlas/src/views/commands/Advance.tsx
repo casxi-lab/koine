@@ -139,6 +139,7 @@ export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceSte
       {way.by === 'dispatch' && !way.own && <AccountPart choices={way.choices} account={chosen?.account} view={view} onSet={setAccount} />}
       {writes && <NotePart note={note} asks={s.asks} onSet={setNote} />}
       {where && <p className="min-w-0 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="where"><Exact text={where} /></p>}
+      {'twin' in way && way.twin && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="twin"><Exact text={way.twin} /></p>}
       {way.by === 'dispatch' && way.note && <p className="min-w-0 text-[12px] text-ink-2" data-cell="part">{way.note}</p>}
       {going && way.by !== 'none' ? (
         <div className="min-w-0 rounded-lg border border-line px-3 py-2" data-cell="hand">
@@ -148,7 +149,7 @@ export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceSte
       ) : (
         <div className={cn('flex min-w-0 items-center gap-3', way.by !== 'hand' && 'flex-wrap')}>
           {way.by === 'none' ? (way.paused && <Button size="lg" disabled={signing.away !== undefined} onClick={() => signing.onAct('resume', s.subject)}><Play aria-hidden />继续</Button>)
-            : way.by !== 'copy' && <Button size="lg" disabled={wrong || unchosen} onClick={() => signing.onAdvance(s, { crew, account: chosen?.account, ...(writes ? { note } : {}) })}>{go}</Button>}
+            : way.by !== 'copy' && <Button size="lg" disabled={wrong || unchosen} data-cell="go" onClick={() => signing.onAdvance(s, { crew, account: chosen?.account, ...(writes ? { note } : {}) })}>{go}</Button>}
           {missing && way.by !== 'none' && <span className="min-w-0 text-[12px] text-ink-2" data-cell="missing">先{s.asks}</span>}
           {unchosen && <span className="min-w-0 text-[12px] text-ink-2" data-cell="unchosen">先选账号</span>}
           {(way.by === 'copy' || way.by === 'lead') && <><CopyText text={() => s.brief(crew, note)} disabled={missing} /><AppLink to={way.app} lead={way.by === 'lead' || way.leads} /></>}

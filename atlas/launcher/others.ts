@@ -20,6 +20,9 @@ export interface Others {
   unread: number[];
 }
 
+/** By then what was being written is there, in milliseconds. */
+const WRITTEN = 20;
+
 /** `start`: when a process was started, or that it is not there. `isOurs`: whether the launcher has the session in its roster. */
 export function othersIn(accounts: Record<string, string>, start: (pid: number) => string | undefined, isOurs: (pid: number, id: string) => boolean): Others {
   const all: Others = { sessions: [], unread: [] };
@@ -32,16 +35,23 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
       unread();
     }
     for (const pid of pids) {
-      try {
+      const look = () => {
         const began = start(pid);
-        if (began === undefined) continue;
+        if (began === undefined) return;
         const { id, names, startedAt } = read(path.join(dir, 'sessions', `${pid}.json`));
         // One that was started after the session was has only its pid: the file is of before the Mac was last started.
-        if (Number(began) * 1000 > startedAt || isOurs(pid, id)) continue;
-        all.sessions.push({ account, names });
+        if (Number(began) * 1000 <= startedAt && !isOurs(pid, id)) all.sessions.push({ account, names });
+      };
+      try {
+        look();
       } catch {
-        // It may have ended between the two.
-        if (isThere(start, pid)) unread();
+        // Once more: it may have ended between the two, and Claude Code writes the file in its place, so half of it can be there.
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, WRITTEN);
+        try {
+          look();
+        } catch {
+          unread();
+        }
       }
     }
   }
@@ -64,18 +74,12 @@ function pidsIn(dir: string): number[] {
 
 function read(file: string): { id: string; names: string[]; startedAt: number } {
   const v: unknown = JSON.parse(readFileSync(file, 'utf8')), former = isObj(v) ? (v.formerNames ?? []) : undefined;
-  if (!isObj(v) || typeof v.sessionId !== 'string' || typeof v.name !== 'string' || typeof v.startedAt !== 'number' || !Array.isArray(former)) throw new Error('not as it was');
-  const names = [v, ...(former as unknown[])].map(f => {
+  if (!isObj(v) || typeof v.sessionId !== 'string' || typeof v.startedAt !== 'number' || !Array.isArray(former)) throw new Error('not as it was');
+  // One in the background that nobody has named has no such key, and is of no task.
+  const nameless = v.kind === 'bg' && !('name' in v);
+  const names = [...(nameless ? [] : [v]), ...(former as unknown[])].map(f => {
     if (!isObj(f) || typeof f.name !== 'string') throw new Error('not as it was');
     return f.name;
   });
   return { id: v.sessionId, names, startedAt: v.startedAt };
-}
-
-function isThere(start: (pid: number) => string | undefined, pid: number): boolean {
-  try {
-    return start(pid) !== undefined;
-  } catch {
-    return true;
-  }
 }
