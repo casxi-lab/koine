@@ -229,7 +229,8 @@ are in the header.
   task or a project began, how long it was active and what is pale go by those that did the work alone. A task of which only a review was found is in the sums and in the table, is marked 没有查到自己的会话, has — for its hours, and is not among those
   whose middle one is told. A review is a session that someone opened, not an agent of another, and so counts as a main session, which the cell of the agents' part says.
   The foot has what of each product belongs to no task and no project, by whose prices and of which day the money is worked out (`PRICED`; a test holds it to the program of the Mac), and what is not in the figures.
-  Without a session of Antigravity in the report, which one of the first form never has, no place speaks of a product.
+  A review by Claude Code, which its title says, is counted in the same way and named by its product, each of the two by itself where both have reviewed.
+  Without that and without a session of Antigravity in the report, and one of the first form has neither, no place speaks of a product.
 - **A percent of a week is of one quota alone.** Claude Code has one a week, Antigravity one for the models of Gemini and one for the others, and a percent of one is never added to one of another. The sums, the charts,
   the table, the shares, the stages and the middle one are those of Claude Code, or, with Antigravity or none but its accounts chosen, those of its Gemini models (`forView`); a sentence of its own under the first one says what the others come to, and so does a line
   under the table of the accounts. The tasks that used none of the one that is counted are not in the table, and their number is under it, of what is chosen where something is. The figures of a whole task or a whole project

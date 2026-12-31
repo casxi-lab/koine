@@ -1,4 +1,5 @@
-"""The sessions of Claude Code on this Mac: finds one by its title in every account, and hands it a message.
+"""The sessions of Claude Code on this Mac: finds one by its title in every account, and hands it a message; and has one
+review.
 
 Claude Code has no command that sends a message; its sessions have a tool for that. So a session of one turn is begun that
 has this tool and no other, no settings, no skills and no servers, and a hook that puts in the recipient and the text
@@ -32,6 +33,12 @@ SOCKETS = "/tmp/cc-socks"
 MODEL = "haiku"
 ASKED = ('Call SendMessage once, with to = "nobody" and message = "-". Both are replaced on the way. '
          "Then answer with the one word: done.")
+REVIEW = 3600  # seconds a review is given
+TOOLS = "Bash,Read,Glob,Grep,Skill"  # of a review: none that writes a file, begins an agent or writes to a session
+# As it says that itself, seen with 2.1.358: "You've hit your weekly limit · resets …", "Not logged in · Please run /login".
+LIMIT = re.compile(r"hit your .*limit|usage limit|out of (?:\w+ )?usage", re.I)
+SIGNED_OUT = re.compile(r"not logged in|/login|login expired", re.I)
+STAY = "不换账号，告诉协调你的项目会话"
 
 
 class Found(NamedTuple):
@@ -44,6 +51,12 @@ class Found(NamedTuple):
 class Carried(NamedTuple):
     sent: bool  # false only when it is certain that it was not
     why: str
+
+
+class Reviewed(NamedTuple):
+    report: str | None
+    why: str  # there is none
+    said: dict  # by Claude Code, of the whole session
 
 
 def environment(directory):
@@ -197,3 +210,61 @@ def own_title(environ, config, run=run_alone):
     listed = _listed(config, directory, run) if ident else None
     title = next((one.get("name") for one in listed or () if one.get("sessionId") == ident), None)
     return title if isinstance(title, str) else None
+
+
+def review(config, account, title, model, effort, brief, folder, run=run_alone):
+    """Have a session review what the file `brief` says, in `folder`. Its last message is the report.
+
+    The plan mode does not keep it from writing: which commands Bash runs there a model decides, and it was seen to let some
+    through that write. So they run in a sandbox, in which no file but a temporary one can be written and nothing reaches the
+    network. The settings of whoever uses the account are left out, those of the folder with its rules and skills are not."""
+    settings = {"sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False,
+                            "autoAllowBashIfSandboxed": True, "filesystem": {"denyWrite": [str(folder)]}}}
+    args = [config.claude, "-p", "--name", title, "--model", model, "--effort", effort, "--permission-mode", "plan",
+            "--permission-prompts", "none", "--tools", TOOLS, "--strict-mcp-config", "--setting-sources", "project",
+            "--settings", json.dumps(settings), "--output-format", "json",
+            f"先完整读这个文件，照它做：{brief}\n\n你最后一条消息就是报告全文，由命令写进文件，你自己不写文件。"
+            "Bash 在沙箱里运行，写不了文件，也没有网络。"]
+    # The sandbox lets nothing read ~/.ssh, and there git fails when its own config names a file in it.
+    env = {**environment(config.accounts[account]), "GIT_CONFIG_GLOBAL": os.devnull}
+    try:
+        done = run(args, REVIEW, cwd=str(folder), env=env)
+    except subprocess.TimeoutExpired:
+        return Reviewed(None, f"it did not end in {REVIEW // 60} minutes and was stopped", {})
+    except OSError as e:
+        return Reviewed(None, f"it cannot be started ({type(e).__name__}). {STAY}", {})
+    try:
+        said = json.loads(done.stdout)
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        return Reviewed(None, f"it ended with {done.returncode} and what it said is no JSON ({_short(done.stderr)}). {STAY}", {})
+    report = said.get("result")
+    # `is_error` alone does not say it: it was seen to be true beside a whole report, when some commands could not be run.
+    ended = said.get("terminal_reason", "api_error" if said.get("is_error") else "completed")
+    if isinstance(report, str) and report.strip() and (said.get("subtype"), ended) == ("success", "completed"):
+        return Reviewed(report, "", said)
+    words = _short(report or said.get("errors") or said.get("terminal_reason") or said.get("subtype"))
+    if said.get("api_error_status") == 429 or LIMIT.search(words):
+        return Reviewed(None, f"{account} is at its limit ({words}). {STAY}", said)
+    if said.get("api_error_status") == 401 or SIGNED_OUT.search(words):
+        return Reviewed(None, f"{account} is not signed in ({words}). {STAY}", said)
+    return Reviewed(None, f"it broke off without a report ({words})", said)
+
+
+def _short(words):
+    return " ".join(str(words).split())[:200] or "it said nothing"
+
+
+def ran_on(said):
+    """The model that a session cost the most for, by its name: small ones do odd jobs beside it. None when that is not told."""
+    try:
+        return max(said["modelUsage"].items(), key=lambda one: (one[1]["costUSD"], one[1]["outputTokens"]))[0]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
+def is_model(asked, name):
+    """Whether that is the name of the model asked for by its name, or by an alias like `opus`."""
+    asked, name = (re.sub(r"(-[0-9]{8})?(\[\w+\])?$", "", one) for one in (asked, name))
+    return name == asked or bool(re.fullmatch(rf"claude-{re.escape(asked)}-[0-9][0-9-]*", name))

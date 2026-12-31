@@ -1,4 +1,4 @@
-// What there is to know of some sessions put together, those of a task (./TaskPanel.tsx) or a project's own (./Leads.tsx): what Antigravity did beside
+// What there is to know of some sessions put together, those of a task (./TaskPanel.tsx) or a project's own (./Leads.tsx): what was done beside
 // them, on which kind of token the money went, the models and the requests, and the sessions one by one, the reviews behind one line. All of it is of
 // the whole time.
 
@@ -56,7 +56,7 @@ export const Models = ({ detail }: { detail: Detail }) => (
 );
 
 interface Shown { tally: Tally; detail: Detail; unit: View['unit']; nameOf: NameOf; /** What all of it is of: 这个任务. */ of: string }
-/** What Antigravity did beside them, under the sums that it is in: a line for its reviews, and one for all else. */
+/** What was done beside them, under the sums that it is in: a line for the reviews of each product, and one for all else. */
 export function Beside({ tally, detail, unit, nameOf, of }: Shown) {
   const lines = besideLines(tally, detail, unit, nameOf, of);
   return lines.length > 0 && (

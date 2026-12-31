@@ -1,10 +1,13 @@
-"""The command agy-session (atlas_antigravity/, koine/0.4/A03/T05 D1): against an App and a Claude Code that are made up here
-and behave as the real ones were seen to, the App's command that calls every message sent included. All data is invented."""
+"""The command agy-session (atlas_antigravity/, koine/0.4/A03/T05 D1, and its reviews, OD-D724): against an App and a Claude Code that
+are made up here and behave as the real ones were seen to, the App's command that calls every message sent included. All data is invented."""
 
+import contextlib
 import http.server
+import io
 import json
 import os
 import shlex
+import signal
 import subprocess
 import tempfile
 import threading
@@ -12,6 +15,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 from atlas_antigravity import claude, cli, skills
 from atlas_antigravity.app import App, AppError
@@ -886,6 +890,229 @@ class Open(Case):
         self.assertTrue(file.exists())
 
 
+class Review(Case):
+    """A review by a session of Claude Code of its own, whose answer is made up as the real one was seen to be."""
+
+    TITLE, SAYS = f"{TASK} 审查 第 2 轮", "## 结论\n\n没有问题。"
+
+    def setUp(self):
+        super().setUp()
+        self.brief, self.report = self.home / "brief.md", self.home / "r2.md"
+        self.brief.write_text("review it")
+        self.asked, self.ends, self.answer = [], 0, self.whole()
+
+    @staticmethod
+    def whole(**more):
+        return {"type": "result", "subtype": "success", "is_error": False, "terminal_reason": "completed", "api_error_status": None,
+                "result": Review.SAYS, "session_id": IDENT.format(7), "total_cost_usd": 1.25, "permission_denials": [],
+                "modelUsage": {"claude-haiku-9-1": {"costUSD": 0.25, "outputTokens": 9000},
+                               "claude-opus-9-8": {"costUSD": 1.0, "outputTokens": 800}}, **more}
+
+    def run_command(self, args, timeout, cwd=None, env=None):
+        self.asked.append((args, timeout, cwd, env))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        said = self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
+        return subprocess.CompletedProcess(args, self.ends, said, "error: no such\n  option")
+
+    def review(self, **more):
+        self.said.clear()
+        return self.tool.review(**{"title": self.TITLE, "account": "账号 2", "model": "opus", "effort": "xhigh",
+                                   "brief": str(self.brief), "report": str(self.report), "folder": self.home, **more})
+
+    def written(self):
+        return sorted(f.name for f in self.home.iterdir() if f.name not in ("antigravity", ".claude", "config.json", "brief.md"))
+
+    def test_the_report_and_what_is_beside_it(self):
+        refused = [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "x"}}]
+        self.answer = self.whole(permission_denials=refused)
+        times = iter((1798588800, 1798588800 + 754.6))
+        self.tool.now = lambda: next(times)
+        self.assertEqual(self.review(), cli.READ)
+        self.assertEqual(self.said, [f"begun: {self.TITLE}, with 账号 2 on opus, xhigh; it takes 60 minutes at most",
+                                     f"done: on claude-opus-9-8, in 755 seconds: {self.report}"])
+        self.assertEqual(self.report.read_text(), self.SAYS + "\n")
+        self.assertEqual(json.loads((self.home / "r2.md.json").read_text()), {
+            "title": self.TITLE, "account": "账号 2", "session": IDENT.format(7), "model": {"asked": "opus", "ran": "claude-opus-9-8"},
+            "effort": "xhigh", "cost_usd": 1.25, "seconds": 755, "refused": refused, "began": "2026-12-30T00:00:00Z",
+            "ended": "2026-12-30T00:12:34Z"})
+        self.assertEqual(self.written(), ["r2.md", "r2.md.json"])
+
+    def test_what_the_session_has_and_what_it_is_told(self):
+        self.assertEqual(self.review(), cli.READ)
+        [(args, timeout, cwd, _)] = self.asked
+        self.assertEqual((args[0], timeout, cwd), ("/bin/claude", 3600, os.path.realpath(self.home)))
+        has = dict(zip(args, args[1:]))
+        for option, value in (("--name", self.TITLE), ("--model", "opus"), ("--effort", "xhigh"), ("--permission-mode", "plan"),
+                              ("--permission-prompts", "none"), ("--tools", "Bash,Read,Glob,Grep,Skill"),
+                              ("--setting-sources", "project"), ("--output-format", "json")):
+            self.assertEqual(has[option], value)
+        self.assertIn("--strict-mcp-config", args)
+        self.assertNotIn("--no-session-persistence", args)  # its use is to be counted
+        self.assertEqual(json.loads(has["--settings"]), {"sandbox": {
+            "enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False, "autoAllowBashIfSandboxed": True,
+            "filesystem": {"denyWrite": [os.path.realpath(self.home)]}}})
+        self.assertTrue(args[-1].startswith(f"先完整读这个文件，照它做：{os.path.realpath(self.brief)}\n\n你最后一条消息就是报告全文"))
+
+    def test_the_account_is_the_one_that_is_named(self):
+        """Whatever session of whatever account runs this."""
+        there = {"HOME": str(self.home), "PATH": "/bin", "CLAUDE_CONFIG_DIR": "/another", "CLAUDE_CODE_SESSION_ID": "x", "CLAUDECODE": "1",
+                 "CLAUDE_CODE_OAUTH_TOKEN": "x", "ANTHROPIC_API_KEY": "x", "ANTHROPIC_MODEL": "x", "ANTIGRAVITY_CONVERSATION_ID": "x"}
+        with mock.patch.dict(os.environ, there, clear=True):
+            for account, more in (("账号 1", {}), ("账号 2", {"CLAUDE_CONFIG_DIR": str(self.claude.dirs["账号 2"])})):
+                self.assertEqual(self.review(account=account, report=str(self.home / f"{account}.md")), cli.READ)
+                self.assertEqual(self.asked[-1][3], {"HOME": str(self.home), "PATH": "/bin", "GIT_CONFIG_GLOBAL": "/dev/null", **more})
+
+    def test_what_is_refused(self):
+        """And nothing is begun."""
+        for title in ("Koine 9.9 A01/T01", "koine 9.9 A01/T01 审查", "Koine 9.9 A01/T01 第 2 轮 审查", "Koine 审查", "审查 Koine 9.9", "试看 审查", ""):
+            self.refused("the title is <project> <version> <task> 审查", self.review, title=title)
+        for title in (f"{TASK} 审查  x", f"{TASK} 审查 <x>", f"{TASK} 审查 " + "x" * 80):
+            self.refused("the title is to be one without", self.review, title=title)
+        for account in ("账号 3", "2", "", str(self.claude.dirs["账号 2"])):
+            self.refused("there is no account .*; there are 账号 1, 账号 2$", self.review, account=account)
+        for model in ("", "opus xhigh", "--x", "Opus"):
+            self.refused("the model is its name or an alias", self.review, model=model)
+        for brief in ("brief.md", str(self.home / "none"), str(self.home)):
+            self.refused("the brief is no file", self.review, brief=brief)
+        for report in ("r2.md", str(self.home / "none" / "r2.md"), str(self.brief / "r2.md")):
+            self.refused("the report has no absolute path in a folder", self.review, report=report)
+        self.brief.chmod(0)
+        self.refused("the brief is no file", self.review)
+        self.brief.chmod(0o600)
+        for there in (self.report, self.home / "r2.md.json"):
+            there.write_text("there")
+            self.refused("there is a .* already", self.review)
+            self.assertEqual(there.read_text(), "there")
+            there.unlink()
+        self.assertEqual((self.asked, self.said, self.written()), ([], [], []))
+
+    def test_the_title_for_a_project(self):
+        self.assertEqual(self.review(title="Koine 9.9 审查 koine#1"), cli.READ)
+
+    def test_on_another_model(self):
+        """The report is kept, for what it cost."""
+        for n, (asked, used, ran) in enumerate((
+                ("haiku", {"claude-sonnet-9-1": {"costUSD": 1, "outputTokens": 1}}, "claude-sonnet-9-1"),
+                ("claude-opus-9", {"claude-opus-9-8": {"costUSD": 1, "outputTokens": 1}}, "claude-opus-9-8"),
+                ("opus", {}, None), ("opus", None, None), ("opus", {"claude-opus-9-8": 1}, None))):
+            with self.subTest(asked=asked, used=used):
+                self.answer, report = self.whole(modelUsage=used), self.home / f"{n}.md"
+                self.assertEqual(self.review(model=asked, report=str(report)), cli.FAILED)
+                self.assertEqual(self.said[-1], f"NOT on {asked}, but on {ran or 'a model that is not told'}: the report is kept, {report}")
+                self.assertEqual(report.read_text(), self.SAYS + "\n")
+                self.assertEqual(json.loads(Path(f"{report}.json").read_text())["model"], {"asked": asked, "ran": ran})
+
+    def test_which_model_is_the_one_asked_for(self):
+        for asked, name, right in (
+                ("opus", "claude-opus-9-8", True), ("opus", "claude-opus-9-8-20270101[1m]", True), ("opus[1m]", "claude-opus-9-8", True),
+                ("claude-opus-9-8", "claude-opus-9-8-20270101", True), ("claude-opus-9-8", "claude-opus-9-8[1m]", True),
+                ("claude-opus-9-8", "claude-opus-9-9", False), ("opus", "claude-sonnet-9-8", False), ("us", "claude-opus-9-8", False),
+                ("claude-opus", "claude-opus-9-8", False)):
+            self.assertIs(claude.is_model(asked, name), right, (asked, name))
+
+    def test_no_report(self):
+        def broke(words, status=None, **more):
+            return self.whole(is_error=True, terminal_reason="api_error", api_error_status=status, result=words, modelUsage={}, **more)
+
+        stay, limit = " 不换账号，告诉协调你的项目会话", "You've hit your weekly limit · resets Jan 9 at 9pm · out of usage credits"
+        signed_out = "Not logged in · Please run /login"
+        for answer, said in (
+                (broke(limit, 429), f"账号 2 is at its limit ({limit}).{stay}"),
+                (broke("Too many requests", 429), f"账号 2 is at its limit (Too many requests).{stay}"),
+                (broke(limit), f"账号 2 is at its limit ({limit}).{stay}"),
+                (broke(signed_out), f"账号 2 is not signed in ({signed_out}).{stay}"),
+                (broke("OAuth token has expired", 401), f"账号 2 is not signed in (OAuth token has expired).{stay}"),
+                (broke("API Error: 529\nOverloaded" + "x" * 300, 529), "it broke off without a report (API Error: 529 Overloaded" + "x" * 175 + ")"),
+                (self.whole(is_error=True, terminal_reason="aborted_tools"), "it broke off without a report (## 结论 没有问题。)"),
+                ({"subtype": "success", "is_error": True, "result": signed_out}, f"账号 2 is not signed in ({signed_out}).{stay}"),
+                (self.whole(result=""), "it broke off without a report (completed)"),
+                (self.whole(result=None, subtype="error_during_execution", is_error=True, errors=["it fell"]),
+                 "it broke off without a report (['it fell'])"),
+                *((text, f"it ended with 1 and what it said is no JSON (error: no such option).{stay}")
+                  for text in ("", "Execution error", '{"type": "result", "res', "[]", "null")),
+                (FileNotFoundError(2, "no such file"), f"it cannot be started (FileNotFoundError).{stay}"),
+                (subprocess.TimeoutExpired("claude", 3600), "it did not end in 60 minutes and was stopped")):
+            with self.subTest(said=said):
+                self.answer, self.ends = answer, 1
+                self.assertEqual((self.review(), self.said[1:]), (cli.FAILED, [f"NOT done: {said}"]))
+                self.assertEqual(self.written(), [])
+        self.assertEqual(len(self.asked), 17)  # none was tried again
+
+    def test_a_command_that_could_not_be_run_is_no_failure(self):
+        self.answer, self.ends = self.whole(is_error=True, errors=["Auto mode could not check some actions Claude tried"]), 1
+        self.assertEqual(self.review(), cli.READ)
+
+    def test_a_file_that_came_there_meanwhile_stays(self):
+        for name, left in (("r2.md", ["r2.md"]), ("r2.md.json", ["r2.md", "r2.md.json"])):
+            with self.subTest(name):
+                self.tool.run = lambda *args, **more: ((self.home / name).write_text("there"), self.run_command(*args, **more))[1]
+                self.assertEqual(self.review(), cli.FAILED)
+                self.assertIn(f"(FileExistsError). The report is the last message of the session {IDENT.format(7)} of 账号 2", self.said[-1])
+                self.assertEqual(((self.home / name).read_text(), self.written()), ("there", left))
+                for file in left:
+                    (self.home / file).unlink()
+
+
+class ReviewAlone(Case):
+    """The same with a `claude` that is a process, and has begun another."""
+
+    CLAUDE = """#!{python}
+import pathlib, subprocess, sys, time
+home = pathlib.Path({home!r})
+other = subprocess.Popen(["sleep", "60"])
+(home / "stdin").write_text(sys.stdin.read())
+(home / "new").write_text(str(other.pid))
+(home / "new").rename(home / "begun")
+time.sleep(60)
+"""
+
+    def setUp(self):
+        super().setUp()
+        command = self.home / "claude"
+        command.write_text(self.CLAUDE.format(python=os.sys.executable, home=str(self.home)))
+        command.chmod(0o700)
+        self.config.write_text(json.dumps({**json.loads(self.config.read_text()), "claude": str(command)}))
+        (self.home / "Documents" / "Repository").mkdir(parents=True)
+        (self.home / "brief.md").write_text("review it")
+        self.args = ["review", "--title", f"{TASK} 审查", "--account", "账号 1", "--model", "opus", "--effort", "low",
+                     "--brief", str(self.home / "brief.md"), "--report", str(self.home / "r1.md")]
+
+    def ended(self):
+        """Whether what `claude` had begun has ended, and nothing was written."""
+        other = int((self.home / "begun").read_text())
+        (self.home / "begun").unlink()
+        self.assertEqual([*self.home.glob("*r1.md*")], [])
+        for _ in range(100):
+            try:
+                os.kill(other, 0)
+            except ProcessLookupError:
+                return True
+            time.sleep(0.05)
+        return False
+
+    def test_it_is_stopped(self):
+        way = [os.sys.executable, "-I", str(Path(cli.__file__).parents[1] / "agy-session"), "--config", str(self.config)]
+        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            with self.subTest(signum.name):
+                run = subprocess.Popen([*way, *self.args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                       env={"HOME": str(self.home), "PATH": os.environ["PATH"]})
+                while not (self.home / "begun").exists() and run.poll() is None:
+                    time.sleep(0.02)
+                run.send_signal(signum)
+                said = run.communicate(timeout=20)[0].splitlines()
+                self.assertEqual((run.returncode, said[-1]), (cli.FAILED, f"NOT done: this was stopped ({signum.name})"))
+                self.assertTrue(self.ended())
+                self.assertEqual((self.home / "stdin").read_text(), "")
+
+    def test_it_takes_too_long(self):
+        tool = cli.Tool(App(self.app.home), self.config, say=self.said.append)
+        with mock.patch.object(claude, "REVIEW", 2):
+            self.assertEqual(tool.review(*self.args[2::2], folder=self.home), cli.FAILED)
+        self.assertRegex(self.said[-1], "^NOT done: it did not end in .* and was stopped$")
+        self.assertTrue(self.ended())
+
+
 class Main(Case):
     def test_exits(self):
         text = self.home / "text"
@@ -905,6 +1132,23 @@ class Main(Case):
         self.app.status = 500
         self.assertEqual(main("send", "--to", TASK, "--file", str(text)), cli.FAILED)
         self.assertTrue(self.said[-1].startswith("NOT done"))
+
+    def test_exits_of_a_review(self):
+        (self.home / "brief").write_text("review it")
+        args = {"--title": f"{TASK} 审查", "--account": "账号 1", "--model": "opus", "--effort": "low", "--brief": str(self.home / "brief"),
+                "--report": str(self.home / "r1.md")}
+        def main(**more):
+            return cli.main(["review", *(word for pair in {**args, **more}.items() if pair[1] for word in pair)], self.tool)
+        self.tool.run = lambda *args, **more: subprocess.CompletedProcess(args, 0, json.dumps(Review.whole()), "")
+        with contextlib.redirect_stderr(io.StringIO()):
+            for more in (*({option: None} for option in args), {"--effort": "much"}):  # nothing has a default
+                with self.assertRaises(SystemExit) as caught:
+                    main(**more)
+                self.assertEqual(caught.exception.code, cli.USAGE)
+        self.assertEqual([main(**{"--title": TASK}), main(), main()], [cli.USAGE, cli.READ, cli.USAGE])
+        self.config.chmod(0o644)
+        self.assertEqual(main(**{"--report": str(self.home / "r2.md")}), cli.FAILED)
+        self.assertEqual(self.said[-1], "NOT done: others than its owner may read the config: chmod 600")
 
     def test_what_could_not_be_looked_up_is_not_lost(self):
         self.environ["ANTIGRAVITY_CONVERSATION_ID"] = self.app.add(5, TASK)

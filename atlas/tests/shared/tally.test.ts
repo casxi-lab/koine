@@ -9,7 +9,7 @@ import {
   amountOf, cellsIn, cellsOf, courseOf, daysOf, detailOf, hasAntigravity, headOf, isTask, lanesOf, medianOf, ofQuota, pick, pickBefore, pickSteps, QUOTAS, setAgainst, sharesOf, strayOf, sumBy, sumOf, tallyOf, totalsOf,
   type Cell, type Entry, type Filter, type Tally, type Unit, type UsageReport,
 } from '../../shared/usage/tally.ts';
-import { AT, H00, h, NOW, phased, reportOf, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
+import { AT, H00, h, NOW, phased, reportOf, reviewed, sample, second, session, t, there, wide } from '../fixtures/usage/sample.ts';
 
 const T1 = 'krepi/0.1/F00/T00', T2 = 'kalyx/0.2/F03/T00';
 /** krepi's session ran before and after its first one for a task, kalyx has none for a task, kyklo's founds the project. */
@@ -306,8 +306,17 @@ describe('Antigravity beside Claude Code', () => {
     const now = totalsOf(both, both.entries, 'cost'), was = totalsOf(alone, alone.entries, 'cost');
     expect([now.tasks!.total - was.tasks!.total, now.leads!.total - was.leads!.total]).toEqual([near(45), near(7)]);
     expect(now.count).toEqual({ tasks: was.count.tasks + 2, sessions: was.count.sessions + 1, projects: was.count.projects + 1 });
-    expect(now.beside).toMatchObject({ tasks: { amount: { total: 22 }, alone: false, reviews: false }, leads: { amount: { total: 2 }, alone: false, reviews: true } });
+    expect(now.beside).toMatchObject({ tasks: { alone: false, by: [{ product: 'antigravity', amount: { total: 22 }, reviews: false }] }, leads: { alone: false, by: [{ product: 'antigravity', amount: { total: 2 }, reviews: true }] } });
     expect([was.beside, totalsOf(tallyOf(second), pick(tallyOf(second), { projects: ['krino'] }), 'cost')]).toMatchObject([{}, { count: { sessions: 0, projects: 0 }, beside: { leads: { alone: true } } }]);
+  });
+  it('has a review by Claude Code beside them too, by itself, and no session of its own in it', () => {
+    const was = totalsOf(both, both.entries, 'cost'), on = tallyOf(reviewed(wide)), now = totalsOf(on, on.entries, 'cost'), [own, all] = [taskOf(T02), taskOf(T02, on)];
+    expect([now.tasks!.total - was.tasks!.total, now.leads!.total - was.leads!.total, now.before, now.count.sessions]).toEqual([near(8), near(2), was.before, was.count.sessions]);
+    expect(now.beside).toMatchObject({
+      tasks: { alone: false, by: [{ product: 'claude', amount: { total: 8 }, reviews: true }, { product: 'antigravity', amount: { total: 22 }, reviews: false }] },
+      leads: { alone: false, by: [{ product: 'claude', amount: { total: 2 }, reviews: true }, { product: 'antigravity', amount: { total: 2 }, reviews: true }] },
+    });
+    expect([all.sessions.length - own.sessions.length, all.first, all.last]).toEqual([1, own.first, own.last]);
   });
   it('has of a project what its own session used before its first task, and a review is none of that', () => {
     const [krino] = lanesOf(both, both.entries, whole(both), 'cost', ['krino']);
