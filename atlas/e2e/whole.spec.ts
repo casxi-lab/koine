@@ -13,7 +13,7 @@ import { COMMIT, ofKoine, putBundle, tellSessions } from './koine.ts';
 import { expect, test } from './quiet.ts';
 import { passkey } from './signing.ts';
 
-interface Claude { id: string; name: string; resumed: boolean; got: { number: string; text: string }[]; finish(result: string): void }
+interface Claude { id: string; name: string; resumed: boolean; got: { number: string; text: string }[]; finish(result?: string): void }
 /** What the case uses of `Programs`. Its own type would bring the verifier into the type check of atlas/, which goes without the verifier's dependencies. */
 interface Programs {
   dir: string;
@@ -92,10 +92,16 @@ test('one signature starts a task in a session, one opens its batch there, and i
     // 停止, 重启 of what is stopped, 重启 of what runs: the same conversation each time, and one process at most.
     await open('/sessions');
     const one = page.locator(`[data-session="${claude.name}"]`);
+    /** What is opened again is told so, and is at work until it has read that. */
     const act = async (name: string, processes: number, status: string) => {
       await one.getByRole('button', { name }).click(SOON);
       await press();
       await expect.poll(() => [world.claudes.length, world.running().length], SOON).toEqual([processes, status === 'stopped' ? 0 : 1]);
+      if (status !== 'stopped') {
+        const back = world.claudes.at(-1)!;
+        await expect.poll(() => back.got.length, SOON).toBe(1);
+        back.finish();
+      }
       await expect(one).toHaveAttribute('data-status', status, SOON);
     };
     await act('停止', 1, 'stopped');
