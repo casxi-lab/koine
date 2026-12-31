@@ -1,0 +1,11 @@
+row	found	kind	rule	why	change	example	made_up
+1	991363001–016	次数里消掉的函数丢了定义域	OD-C145	归因时次数只剩一个数，看不见它自己的定义域；现在次数旁边留 0 乘它自己	threeway.py plain_orders	f-subs 的 substitute(derivative(t*y, t, 2 + 0*log(x)), t = 1)，x = 0	3 个：另一个值；丢掉的是极点 0/x；否认有值的点
+2	991363001–016	带 scope 的条件由抽样判定，漏了一个点，先归成“判定程序自己的毛病”	OD-C145	“判定程序自己的毛病”挪到最后试，别的规则先试；它从来不算来由	judge.py classify	f-ask 的 piecewise(derivative(0*log(1 + x), v, 1) != 0, 1, 2) + x，scope=x: nonzero，x = -1	2 个：旁边另有极点 1/(1 + x)；相反的答案
+3	991363001–016	f-diff 的一部分没有导数，这部分在 piecewise 选中的一支里	CD-257	条件在那一点与两侧都判得了、而且相同，就往选中的一支里看	judge.py rules	f-diff 的 piecewise(y == 1, 0/(y - 2), x^2*abs(y))，对 y，x = 0、y = 0	2 个：否认各部分都有导数的点；abs 没有导数的点上给值
+4	991370030、991370052、991370136	消掉的函数，旁边没有选中的一支里次数建不成	OD-C145	条件写明 true 或 false 时，没有选中的一支不建，归因时略去	threeway.py plain_orders	f-subs 的 piecewise(false, derivative(v, v, piecewise(y >= 0, undefined, undefined)), derivative(0*asin(x), v, 1))，x = 2	3 个：另一个值；丢掉的是极点 0/(x - 2)；建不成的一支是选中的
+5	991370089	消掉的一阶导数，里面有 pi 的负次幂	CD-243	项契约：pi 的负次幂底数是常数、永远不为 0，不算负次幂，不留见证；求值器原来算了进去	cf.py pi_only、number	fexpr 的 substitute(derivative(piecewise(t > 1, 1/pi, 2/(3*pi)), t, 1)*0, t = 1)	3 个：另一个值；底数是符号 x；底数是 pi - 3
+6	991380003	拿掉次数为 0 的调用，会话的答案不变，而次数里的名字存着项 0	R02	名字的条件是恒真的，不算带条件；次数的值照函数式的读法算	threeway.py opened	approx 的 piecewise(and(x == 1, derivative(p*x + 0, x, piecewise(false, undefined, n)) != 1), 1, 1)	4 个：给出值；Undecided；另两种错误
+7	991380057	不是来由：存的值太大，再问一遍超限，种子中途停下	-	改读 set 那一行里的原文	threeway.py stored	-	-
+8	991380401	不是来由：写文字的一方，新名多避开了一个没有写进去的值	R03 (2)	被 substitute 遮住的名字不代表值，不避开它的值里的符号	names.py written	literal 的 [substitute(q*t, q = t) - substitute(w*x, x = 1)]	改错的程序 w-value-symbols 在 G5 查得出
+9	批 1 审查第 1 轮	不是来由：写文字的一方，次数是不是 0 照没有会话时程序的读法	R04	条件只有写明 true、false 才判定；函数式里取没有 undefined 的一支、两支同一个数取那个数；太长的数不算 0	names.py whole_number、settled	见自检第 2 部分手写的例子	改错的程序 new-1、w-builder、w-collapse、w-limits 查得出
+10	批 1 审查第 1 轮	不是来由：“别处的名字仍写作名字”一问多出问不了的	R14	次数里有调用或 piecewise 而值为 0，或拿掉的调用里有两支相等的 piecewise 时不问：在调用之内与之外读法不同；与文字的比较照做	names.py written、twins、choice_in	-	问不了的条数在结果表
