@@ -101,7 +101,7 @@
 | OD-U160 | 2026-12-26 | 恢复开新任务，活动位数改为 3（取代 OD-U139 的 6），新的任务会话开在项目会话所在的账号 | [2026-12-26-slots-and-kyklo-plan-change](../../progress/history/kosmo/2026-12-26-slots-and-kyklo-plan-change.md) |
 | OD-U161 | 2026-12-26 | 0.3 修，交给 kosmo/0.3/F05/T01，给它加一条判据 | [2026-12-26-slots-and-kyklo-plan-change](../../progress/history/kosmo/2026-12-26-slots-and-kyklo-plan-change.md) |
 | OD-U162 | 2026-12-26 | 留在一行，跟着光标左右滚动；负责人试用之后还可以改 | [2026-12-26-f03-t01-start](../../progress/history/kosmo/2026-12-26-f03-t01-start.md) |
-| OD-U163 | 2026-12-26 | 试过，就这样：离开分母或指数照旧按一次右键，键入加减号与比较号不自动离开 | — |
+| OD-U163 | 2026-12-26 | 试过，就这样：离开分母或指数照旧按一次右键，键入加减号与比较号不自动离开 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
 | OD-U164 | 2026-12-26 | 回到那一次计算：换掉整行，当前操作也换成那一条的，输入行下面写一行说明当前操作；一次撤销，行与操作一起回去 | [2026-12-26-f05-t01-batch2](../../progress/history/kosmo/2026-12-26-f05-t01-batch2.md) |
 | OD-U165 | 2026-12-26 | 取消选中：翻页只管翻，光标回到输入行；再按下键，从看得见的第一条选起 | [2026-12-26-f05-t01-batch2](../../progress/history/kosmo/2026-12-26-f05-t01-batch2.md) |
 | OD-U166 | 2026-12-26 | 输入行下面已有的那一行：有错误或编辑被拒时先显示错误，没有时才显示参数提示 | [2026-12-26-f04-t00-start](../../progress/history/kosmo/2026-12-26-f04-t00-start.md) |
@@ -114,10 +114,10 @@
 | OD-U173 | 2026-12-27 | 结果和历史之间 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 | OD-U174 | 2026-12-27 | 顺便换成小数 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 | OD-U175 | 2026-12-27 | Ctrl+E | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
-| OD-U176 | 2026-12-27 | 用现有的切换键 | — |
-| OD-U177 | 2026-12-27 | 按公式的里外层 | — |
+| OD-U176 | 2026-12-27 | 用现有的切换键 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
+| OD-U177 | 2026-12-27 | 按公式的里外层 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
 | OD-U178 | 2026-12-27 | 小于 0.0001 换科学记数 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
-| OD-U179 | 2026-12-31 | 两处各算一份：公式 (6) 的上限是结果区的新结果与历史里刚完成那一条新出现的公式两处节点数之和。计划 D3 的这半句随计划变更改 | — |
+| OD-U179 | 2026-12-31 | 两处各算一份：公式 (6) 的上限是结果区的新结果与历史里刚完成那一条新出现的公式两处节点数之和。计划 D3 的这半句随计划变更改 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
 
 ## 发现登记
 
