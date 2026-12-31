@@ -19,6 +19,8 @@ deploy=$(cd "$(dirname "$0")/../deploy" && pwd -P)
 test=/Library/casxi-verifier-isolation user=_casxiverifiertest
 real=/Library/casxi-verifier plist=/Library/LaunchDaemons/casxi.verifier.plist
 launcher=/Library/casxi-launcher agent=/Library/LaunchAgents/casxi.launcher.plist
+# The launcher's config while an install.sh runs.
+copied=/Library/casxi-launcher.config
 out=$(mktemp)
 rows=() bad=0
 
@@ -207,10 +209,12 @@ expect 2 '没有开始，什么都没有改' 'install a bundle that is not root'
 because "$bundle belongs to uid"
 expect 2 '没有开始，什么都没有改' 'install without a token' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 because 'there is no token'
+expect 2 '没有开始，什么都没有改' 'install with a token in a file that is not root'"'"'s' "${install[@]}" --token-file "$bundle" --bundle "$test/lib/verifier.mjs"
+because "$bundle belongs to uid"
 expect 2 '没有开始，什么都没有改' 'install while another one does' sudo lockf -kn /Library/LaunchDaemons "${install[@]:1}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
 because 'another install.sh is running'
 expect 3 '这次建的都已删除' 'install one that does not run' "${install[@]}" "${token[@]}" --bundle "$test/lib/broken.mjs"
-because 'its passkeys, read as'
+because 'FAILED: its passkeys, read as'
 if [ -e "$real" ] || [ -e "$plist" ]; then row WRONG 'something of that is left'; else row ok 'nothing of that is left'; fi
 # tmutil ends with 0 and has done nothing; and it says what it says to a terminal without Full Disk Access.
 faked=(sudo /bin/bash "$fakes/verifier/install.sh" "${install[@]:3}" --bundle "$test/lib/verifier.mjs")
@@ -288,6 +292,16 @@ expect 2 "$unchanged" 'a launcher that is not root'"'"'s' "${start[@]}" --bundle
 because "$4 belongs to uid"
 expect 2 "$unchanged" 'the launcher with a config that says nothing' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/empty.json"
 because 'empty.json will not do: .* is missing'
+# One that root alone may read; a link to that; and a pipe, which nobody writes to.
+sudo install -o root -g wheel -m 0600 "$home/other.json" "$copies/root.json"
+ln -s "$copies/root.json" "$home/link"
+mkfifo "$home/pipe"
+expect 2 "$unchanged" 'the launcher with a config that root alone may read' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$copies/root.json"
+because "root.json cannot be read as $me"
+for f in link pipe; do
+  expect 2 "$unchanged" "the launcher with a $f for its config" "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/$f"
+  because "$f\" is no file by an absolute path"
+done
 expect 2 "$unchanged" 'the launcher with a config for another verifier' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/other.json"
 because "the config's verifier is not the uid of $user"
 expect 2 "$unchanged" 'the launcher with a native module that is none' "${start[@]}" --bundle "$copies/launcher.mjs" --native "$copies/launcher.mjs"
@@ -303,11 +317,11 @@ expect 2 "$unchanged" 'the launcher by a Node that loads a library from elsewher
 because "loads 1 libraries that are not the system's: $copies/c"
 expect 2 '装验签器：没有开始，什么都没有改' 'the verifier by a Node that loads a library from elsewhere' "${right[@]}" --node "$copies/node-other"
 because "loads 1 libraries that are not the system's: $copies/c"
-holds 'nothing was made by any of these' none "$launcher" "$agent" "$home/state" "$home/socket"
+holds 'nothing was made by any of these' none "$launcher" "$agent" "$home/state" "$home/socket" "$copied"
 
 expect 3 '这次建的都已删除' 'a launcher that does not start' "${start[@]}" --bundle "$copies/never-starts.mjs"
 because 'does not say within 30 seconds that it has started'
-holds 'nothing of that is left' none "$launcher" "$agent" "$home/state" "$home/socket"
+holds 'nothing of that is left' none "$launcher" "$agent" "$home/state" "$home/socket" "$copied"
 faked=(sudo /bin/bash "$fakes/launcher/install.sh" "${options[@]}" --bundle "$copies/launcher.mjs")
 fake /usr/bin/tmutil 'if [ "$1" = addexclusion ]; then exit 0; fi'
 expect 3 '这次建的都已删除。要装，先让会话看上一行' 'the launcher, when macOS would back its files up all the same' "${faked[@]}"
@@ -322,12 +336,32 @@ for f in "$launcher/etc/config.json" "$agent"; do refused "$me appends to $f" ap
 journal=$(head -1 "$home/state/journal.jsonl")
 expect 0 '装调度程序：已装好，正在运行' 'the launcher again' "${start[@]}" --bundle "$copies/launcher.mjs"
 holds 'it has its journal still' [ "$(head -1 "$home/state/journal.jsonl")" = "${journal:-none}" ]
+# By the time the config is installed, there is another file of its name.
+cp "$home/right.json" "$home/checked.json"
+fake /usr/bin/install "case \"\$*\" in *'$launcher/etc/config.json') ln -sf '$copies/root.json' '$home/right.json' ;; esac"
+expect 0 '装调度程序：已装好，正在运行' 'the launcher, whose config becomes another one meanwhile' "${faked[@]}"
+holds 'it has become another one' [ -L "$home/right.json" ]
+holds 'what is installed is what was checked' cmp "$home/checked.json" "$launcher/etc/config.json"
+mv -f "$home/checked.json" "$home/right.json"
+# Its log is a file that the owner may write and not read.
+for _ in 1 2 3 4 5 6 7 8 9; do echo 'for root alone'; done | sudo tee "$copies/root.log" > /dev/null
+sudo chmod 0622 "$copies/root.log"
+mv "$home/state/launcher.log" "$home/launcher.log"
+ln -s "$copies/root.log" "$home/state/launcher.log"
 expect 4 '再运行一次，或用 --remove 删掉' 'a launcher that does not start over it' "${start[@]}" --bundle "$copies/never-starts.mjs"
 because 'does not say within 30 seconds that it has started'
+if said 'for root alone'; then row WRONG 'its log was not read as the owner'; else row ok 'its log was read as the owner'; fi
+mv -f "$home/launcher.log" "$home/state/launcher.log"
+halfway TERM
+expect 4 '再运行一次，或用 --remove 删掉' 'the launcher over that, stopped halfway' "${faked[@]}"
+because 'FAILED: stopped by a signal'
+holds 'the copy of its config is gone, after each of these' none "$copied"
 halfway KILL
 expect 137 '' 'the launcher over that, killed halfway' "${faked[@]}"
 holds 'launchd has nothing to start after that' unhooked "$agent" "$gui/casxi.launcher"
+holds 'the copy of its config is left' [ -f "$copied/config.json" ]
 expect 0 '装调度程序：已装好，正在运行' 'the launcher over that' "${start[@]}" --bundle "$copies/launcher.mjs"
+holds 'and now it is gone' none "$copied"
 
 # The verifier with it.
 with=(--launcher "$home/socket/s" --native "$copies/peercred.node")

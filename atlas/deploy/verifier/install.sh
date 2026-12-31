@@ -8,8 +8,8 @@
 #
 # --user: the system user it runs as, the ledger agent's; it is not made here. --node and --bundle: files that nobody but
 # root can change, in directories nobody but root can change; Node 24 or later, which stays where it is. --server: the
-# address of the site's upload port. --token-file: the token of the commands, which is copied; without it the one from the
-# last time stays. Paths are absolute. It asks nobody anything. Run again, it replaces the program, the config and the job
+# address of the site's upload port. --token-file: the token of the commands, a file as those are, which is copied; without it the
+# one from the last time stays. Paths are absolute. It asks nobody anything. Run again, it replaces the program, the config and the job
 # and keeps what the verifier has written; an older bundle goes back the same way.
 #
 # --ledger: the ledger agent's socket for the verifier (`verifierSocket` in the agent's config). From then on what the owner
@@ -70,7 +70,7 @@ fi
 
 missing=$(needs ../launchd/verifier.plist)
 [ -z "$missing" ] || nothing "$missing is missing"
-user='' NODE='' bundle='' server='' native='' token=$BASE/secrets/commands-token
+user='' NODE='' bundle='' server='' native='' token=''
 was() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$BASE/etc/config.json" 2> /dev/null; }
 ledger=$(was ledger) launcher=$(was launcher)
 while [ $# -gt 0 ]; do
@@ -89,7 +89,7 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 uid=$(id -u "$user" 2> /dev/null) && [ -n "$user" ] && [ "$uid" -gt 0 ] && [ "$uid" -lt 500 ] || nothing "--user: \"$user\" is no system user"
-for f in NODE bundle ${native:+native}; do
+for f in NODE bundle ${native:+native} ${token:+token}; do
   # By its real path from here on: what is looked at is what is run and copied, wherever a link above it leads by then.
   real=$([[ ${!f} == /* ]] && realpath "${!f}" 2> /dev/null)
   # The characters that need no care in a plist, in JSON or in sed.
@@ -99,6 +99,7 @@ for f in NODE bundle ${native:+native}; do
   printf -v "$f" %s "$real"
 done
 [[ $server =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] || nothing "--server: \"$server\" is no address"
+token=${token:-$BASE/secrets/commands-token}
 [ -f "$token" ] || nothing "there is no token: $token"
 [[ $(cat "$token") =~ ^[A-Za-z0-9_.~+/=-]{32,}$ ]] || nothing "$token does not hold one token of 32 characters or more"
 if [ -n "$ledger" ]; then
@@ -129,7 +130,7 @@ put_verifier "$BASE" "$user" "$bundle" "$server" "$token" "$ledger" "$launcher" 
 [ -e "$BASE/state/recovering.json" ] || step "its passkeys, read as $user" as "$user" "$NODE" "$BASE/lib/verifier.mjs" --config "$BASE/etc/config.json" keys
 out_of_backups "$BASE/state"
 put_job verifier.plist "$PLIST" "$BASE" "$JOB" "$user" "$BASE/state"
-start_job "$JOB" "$PLIST" "$BASE/log/verifier.log"
+start_job "$JOB" "$PLIST" "$BASE/log/verifier.log" "$user"
 ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
 case $STARTED in
   *'takes no command'*) last 0 '已装好，正在运行，但它现在不取命令：原因见上面以 it runs 开头的一行' ;;

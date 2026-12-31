@@ -62,7 +62,7 @@ port=$("$NODE" -e 'const s = require("node:net").createServer().listen(0, "127.0
 (umask 077 && openssl rand -hex 32 > "$TEST_BASE/token") || fail 'no token'
 put_verifier "$TEST_BASE" "$TEST" "$bundle" "http://127.0.0.1:$port" "$TEST_BASE/token"
 put_job verifier.plist "$TEST_BASE/job.plist" "$TEST_BASE" "$TEST_JOB" "$TEST" "$TEST_BASE/state"
-start_job "$TEST_JOB" "$TEST_BASE/job.plist" "$TEST_BASE/log/verifier.log"
+start_job "$TEST_JOB" "$TEST_BASE/job.plist" "$TEST_BASE/log/verifier.log" "$TEST"
 step 'the other side' install -o root -g wheel -m 0644 "$site" "$TEST_BASE/lib/verifier-isolation.mjs"
 said=$(as "$TEST" "$NODE" "$TEST_BASE/lib/verifier-isolation.mjs" "$TEST_BASE/lib/verifier.mjs" "$TEST_BASE/etc/config.json" 2>&1) || fail "the verifier's files were not made: $said; its log: $(tail -3 "$TEST_BASE/log/verifier.log")"
 say "  $said"

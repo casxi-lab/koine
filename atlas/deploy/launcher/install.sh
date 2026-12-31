@@ -7,8 +7,9 @@
 #
 # --owner: the user whose sessions they are. --verifier: the verifier's system user, whose group may reach the launcher's socket.
 # --node, --bundle, --native: files that nobody but root can change, in directories nobody but root can change; Node 24 or
-# later, which stays where it is. --config: the launcher's config (config.sample.json has its form), which is copied: with every account that
-# is on this Mac, those too in which no session of a task is to be opened, whose numbers go into `closed` of `seats`. Paths are absolute.
+# later, which stays where it is. --config: the launcher's config (config.sample.json has its form), the owner's or root's and writable by nobody
+# else, with every account that is on this Mac, those too in which no session of a task is to be opened, whose numbers go into `closed` of
+# `seats`. It is read once, as the owner, into a directory of root's that is there while this runs: that copy is checked, and installed. Paths are absolute.
 # Run again, it replaces all of that and keeps the roster and the journal. An older bundle goes back the same way, but not to one that does
 # not know the lines `archived` and `dropped` once the journal has one: that stops at it (../../README.md, The launcher). Sessions that
 # are open stay open, and go on with the channel server they have until they are restarted.
@@ -32,6 +33,8 @@ WHAT=装调度程序
 BASE=/Library/casxi-launcher
 JOB=casxi.launcher
 PLIST=/Library/LaunchAgents/$JOB.plist
+# For the config while this runs. `last` deletes it; what a run that was killed has left, the next one does.
+READ=$BASE.config
 
 # The owner's directories that this run has made: he deletes them himself, as he made them.
 MADE_STATE= MADE_SOCKETS=
@@ -39,6 +42,7 @@ remove() {
   local left=0 d
   unhook "$JOB" "$PLIST" || left=1
   gone "$BASE" "$BASE" || left=1
+  gone "$READ" "$READ" || left=1
   for d in "$MADE_STATE" "$MADE_SOCKETS"; do
     [ -n "$d" ] || continue
     as "$owner" /bin/rm -rf "$d"
@@ -86,14 +90,23 @@ for f in NODE bundle native; do
   [ -z "$why" ] || nothing "$why"
   printf -v "$f" %s "$real"
 done
-[[ $config == /* ]] && [ -f "$config" ] || nothing "\"$config\" is no file by an absolute path"
 why=$(unfit_for "$owner")
 [ -z "$why" ] || nothing "$why"
 why=$(unfit_native "$owner" "$native" peercred procinfo pidcwd)
 [ -z "$why" ] || nothing "$why"
+why=$(not_roots "$(dirname "$BASE")")
+[ -z "$why" ] || nothing "$why"
+
+# The rule for a file that is installed (`checkInstalledFile`), and then its text: both as the owner, and from here on the copy alone.
+[[ $config == /* ]] && [ -n "$(as "$owner" /usr/bin/find "$config" -maxdepth 0 -type f \( -user 0 -o -user "$uid" \) ! -perm +022 2> /dev/null)" ] ||
+  nothing "\"$config\" is no file by an absolute path that is $owner's or root's and that nobody else may write"
+trap 'nothing "stopped by a signal"' INT TERM HUP
+TEMP=$READ
+gone "$READ" "$READ" && mkdir -m 0755 "$READ" || nothing "$READ cannot be made"
+as "$owner" /bin/cat "$config" > "$READ/config.json" || nothing "$config cannot be read as $owner"
 # By the launcher that is to be installed, as the one who is to run it.
-said=$(as "$owner" "$NODE" "$bundle" --config "$config" check 2>&1) || nothing "$config will not do: $said"
-of() { as "$owner" "$NODE" -p 'String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$config" "$1"; }
+said=$(as "$owner" "$NODE" "$bundle" --config "$READ/config.json" check 2>&1) || nothing "$config will not do: $said"
+of() { as "$owner" "$NODE" -p 'String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$READ/config.json" "$1"; }
 state=$(of state) && socket=$(of socket) && label=$(of label) || nothing "$config is no JSON"
 sockets=$(dirname "$socket")
 for p in "$state" "$socket"; do [[ $p =~ ^/[A-Za-z0-9._/-]+$ ]] || nothing "\"$p\" in the config is no path that will do"; done
@@ -105,22 +118,26 @@ BEFORE=
 [ ! -e "$BASE/etc" ] && [ ! -e "$PLIST" ] || BEFORE=1
 trap broken_off EXIT
 trap 'fail "stopped by a signal"' INT TERM HUP
-why=$(not_roots "$(dirname "$BASE")")
-[ -z "$why" ] || fail "$why"
 unhook "$JOB" "$PLIST" || fail "the job $JOB cannot be taken away"
 step "$BASE, with lib and etc: root's, 0755" install -d -o root -g wheel -m 0755 "$BASE" "$BASE/lib" "$BASE/etc"
 step "$BASE/lib/launcher.mjs, SHA-256 $(shasum -a 256 "$bundle" | cut -c1-64)" install -o root -g wheel -m 0644 "$bundle" "$BASE/lib/launcher.mjs"
 step "$BASE/lib/peercred.node, SHA-256 $(shasum -a 256 "$native" | cut -c1-64)" install -o root -g wheel -m 0644 "$native" "$BASE/lib/peercred.node"
-step "$BASE/etc/config.json" install -o root -g wheel -m 0644 "$config" "$BASE/etc/config.json"
+step "$BASE/etc/config.json" install -o root -g wheel -m 0644 "$READ/config.json" "$BASE/etc/config.json"
 step "the files of the sessions, in $BASE/lib" "$NODE" "$BASE/lib/launcher.mjs" --config "$BASE/etc/config.json" files
 # These are in the owner's home, so it is he who makes them: root would follow where a link there leads.
 [ -e "$state" ] || MADE_STATE=$state
 step "$state: $owner's, 0700" as "$owner" /usr/bin/install -d -m 0700 "$state"
 [ -e "$sockets" ] || MADE_SOCKETS=$sockets
 step "$sockets: $owner's, 0750" as "$owner" /usr/bin/install -d -m 0750 "$sockets"
-step "its group: $verifier's" chgrp -h "$(id -g "$verifier")" "$sockets"
+# Of the directory that was looked at: from inside it.
+give_group() (
+  cd -P "$sockets" || exit 1
+  [ "$(stat -f %u .)" = "$uid" ] || { echo "it belongs to uid $(stat -f %u .)"; exit 1; }
+  chgrp "$(id -g "$verifier")" .
+)
+step "its group: $verifier's" give_group
 out_of_backups "$state" as "$owner"
 put_job launcher.plist "$PLIST" "$BASE" "$JOB" "$owner" "$state"
-start_job "$JOB" "$PLIST" "$state/launcher.log"
+start_job "$JOB" "$PLIST" "$state/launcher.log" "$owner"
 ls -ld "$BASE" "$BASE"/{lib,etc}/* "$PLIST"
 last 0 '已装好，正在运行'

@@ -182,20 +182,22 @@ running() { launchctl print "$DOMAIN/$1" > /dev/null 2>&1; }
 # The process of a job, while it has one.
 pid_of() { launchctl print "$DOMAIN/$1" 2> /dev/null | awk '$1 == "pid" { print $3; exit }'; }
 
-# start_job <label> <plist> <log>: load the job, and wait until its program says that it has started: that line, in $STARTED.
+# log_after <user> <log> <bytes>: what a log has after that many, as the user who writes it may read it, and only of a file.
+log_after() { as "$1" /bin/sh -c 'if [ -f "$1" ]; then exec tail -c "+$(($2 + 1))" "$1"; else echo "$1 is no file"; fi' sh "$2" "$3"; }
+
+# start_job <label> <plist> <log> <user>: load the job, and wait until its program says that it has started: that line, in $STARTED.
 start_job() {
-  local label=$1 log=$3 had=0 i
-  [ ! -e "$log" ] || had=$(stat -f %z "$log")
+  local label=$1 log=$3 user=$4 had i
+  had=$(as "$user" stat -f %z "$log" 2> /dev/null) || had=0
   step "load the job $label" launchctl bootstrap "$DOMAIN" "$2"
   for i in $(seq 30); do
-    if tail -c "+$((had + 1))" "$log" 2> /dev/null | grep -q '^[^ ]*Z started'; then
-      STARTED=$(tail -c "+$((had + 1))" "$log" | grep -m 1 '^[^ ]*Z started')
+    if STARTED=$(log_after "$user" "$log" "$had" 2> /dev/null | grep -m 1 '^[^ ]*Z started'); then
       say "  it runs: $STARTED"
       return
     fi
     sleep 1
   done
-  say "its log: $(tail -c "+$((had + 1))" "$log" 2>&1 | tail -5)"
+  say "its log: $(log_after "$user" "$log" "$had" 2>&1 | tail -5)"
   fail "the job $label does not say within $i seconds that it has started"
 }
 
@@ -306,9 +308,11 @@ make_user() {
 }
 
 # How an install.sh ends. It has set WHAT, the words that its last line begins with, BASE, JOB, PLIST, and BEFORE where something was
-# there already; and has `remove`, which takes back what one run has made.
+# there already; and has `remove`, which takes back what one run has made. TEMP: a directory for this run alone, once it has one.
+TEMP=
 last() {
   trap - EXIT
+  [ -z "$TEMP" ] || rm -rf "$TEMP"
   printf '%s：%s\n' "$WHAT" "$2"
   exit "$1"
 }
