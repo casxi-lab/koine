@@ -8,9 +8,10 @@
 
 import net from 'node:net';
 import path from 'node:path';
-import type { HeldCommand, OwnerAnswer, TaskNow } from '../ledger/agent/agent.ts';
+import type { HeldCommand, OwnerAnswer, TakenCommand, TaskNow } from '../ledger/agent/agent.ts';
 import { machineMs } from '../ledger/agent/clock.ts';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
+import { sha256 } from '../ledger/hash.ts';
 import { commandText } from '../shared/command/command.ts';
 import { Refused } from './assertion.ts';
 import { type AskedQuestion, type Ledger, type Reads, Unavailable, Unsettled } from './verifier.ts';
@@ -73,6 +74,22 @@ export class AgentLedger implements Ledger {
   async held(): Promise<HeldCommand[]> {
     const a = await this.ask({ op: 'held' });
     return a.ok ? a.held! : this.none(a);
+  }
+
+  /**
+   * All that the ledger holds, each with its text and its passkey's name, for `recover` (recover.ts): the whole of it as it was at one
+   * moment, or `Unavailable`. An agent from before this question says so of the operation.
+   */
+  async commands(): Promise<TakenCommand[] | 'agent-old'> {
+    const all: TakenCommand[] = [];
+    for (;;) {
+      const a = await this.ask({ op: 'commands', from: all.length }, ['bad-request']);
+      if (!a.ok) return a.code === 'bad-request' ? 'agent-old' : this.none(a);
+      const { page, of } = a.commands!;
+      all.push(...page);
+      if (sha256(JSON.stringify(all)) === of) return all;
+      if (page.length === 0) this.none({ code: 'changed', reason: 'the commands are not those that the ledger held when they were begun on' });
+    }
   }
 
   async question(decision: string): Promise<AskedQuestion | { project: string; answeredBy: string } | undefined> {

@@ -15,12 +15,14 @@
 // while passkeys are registered, and a clock behind the audit's last moment, by which a command held back could
 // become young again. It never makes a missing file anew. Only the clock heals: by itself when it is right again,
 // or by the owner's word (`resumeClock`), when it was the audit's moment that was wrong. Files that are whole and older than
-// what the ledger holds stop it too (verifier.ts).
+// what the ledger holds stop it too (verifier.ts). For files that are gone, damaged or old there is `recover` (recover.ts), which
+// makes them anew from the ledger; while it is not finished, which `recovering.json` says by being there, nothing opens them.
 
 import { appendFileSync, closeSync, constants, existsSync, fstatSync, fsyncSync, ftruncateSync, openSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { checkOwnFile, checkPrivateDir, SecretError } from '../ledger/agent/secrets.ts';
+import { writeWhole } from '../ledger/agent/store.ts';
 import { sha256 } from '../ledger/hash.ts';
 import type { HERE, Reason } from '../shared/command/reasons.ts';
 import { type Rule, type Stage, STAGES } from '../shared/command/stages.ts';
@@ -28,12 +30,15 @@ import { isObj } from '../shared/ledger/validate.ts';
 import type { Place } from '../launcher/journal.ts';
 import { KEYS, readKeys } from './keys.ts';
 
-const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
+export const NONCES = 'nonces.jsonl', AUDIT = 'audit.jsonl';
+/** Is there from the beginning of a recovery to its end (recover.ts). */
+export const RECOVERING = 'recovering.json';
+export const isRecovering = (dir: string): boolean => existsSync(path.join(dir, RECOVERING));
 
 /** How far the clock may be behind the audit's last moment (design row 13). */
 export const CLOCK_SLACK = 30_000;
 
-export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'files-old' | 'clock';
+export type HaltCode = 'write-failed' | 'files-damaged' | 'files-missing' | 'files-old' | 'recovering' | 'clock';
 
 /** Why no command is taken. */
 export class Halt extends Error {
@@ -147,6 +152,26 @@ export function holdLock(file: string): { close(): void } {
 export function createLogs(dir: string): void {
   if (statSync(path.join(dir, NONCES), { throwIfNoEntry: false })?.size) throw new Halt('files-missing', `commands were signed and ${KEYS} is not there`);
   for (const f of [NONCES, AUDIT]) closeSync(openSync(path.join(dir, f), constants.O_WRONLY | constants.O_CREAT | constants.O_APPEND | constants.O_NOFOLLOW, 0o600));
+}
+
+/** What `recover` knows of a command by the ledger: what became of it there, and the number of the answer it gave. */
+export type Taken = Signed & { became: Decision; answer?: string };
+
+/**
+ * The two logs of a verifier that has only the ledger to go by (recover.ts), in the place of any that are there: of each command that it
+ * was signed and what became of it, one that stands being `counted` as used, and that all signed before `at` is refused. The first is
+ * left empty where no passkey ever signed: by that `createLogs` sees that there was none.
+ */
+export function makeLogs(dir: string, at: string, taken: Taken[], signed: boolean, note: Record<string, unknown>): void {
+  const text = (lines: object[]) => lines.map(l => `${JSON.stringify({ at, ...l })}\n`).join('');
+  const lines = taken.flatMap(({ became, answer, ...command }) => [
+    { ...command, status: 'waiting' },
+    ...(answer === undefined ? [] : [{ digest: command.digest, takes: answer }]),
+    { digest: command.digest, ...became },
+    ...(became.status === 'accepted' && CARRIED.has(command.kind) ? [{ digest: command.digest, stage: { at: 'counted' } satisfies Kept }] : []),
+  ]);
+  writeWhole(path.join(dir, NONCES), signed ? text([...lines, { writes: true }]) : '');
+  writeWhole(path.join(dir, AUDIT), text([note]));
 }
 
 type Line = Record<string, unknown> & { at: string };
@@ -289,6 +314,7 @@ export class State extends Commands {
 
   private load(): void {
     const { dir } = this.o;
+    if (isRecovering(dir)) throw new Halt('recovering', 'a recovery was begun and is not finished: run recover again, to its end, and then start the verifier');
     let keys;
     try {
       keys = readKeys(dir);

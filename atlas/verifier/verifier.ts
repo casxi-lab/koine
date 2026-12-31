@@ -36,7 +36,7 @@ import type { Stage } from '../shared/command/stages.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
 import { Carrier, type LauncherReport } from './carry.ts';
 import type { Config } from './config.ts';
-import { type Key, readKeys } from './keys.ts';
+import { type AnyKey, isKey, type Key, readKeys } from './keys.ts';
 import type { Launcher } from './launcher.ts';
 import { type Append, CARRIED, type Decision, type Entry, Halt, holdsTask, IN_LEDGER, isTakeable, Locked, pending, sha256, stageSaid, State, takeable, takesBack } from './state.ts';
 
@@ -120,7 +120,7 @@ export interface VerifierOptions {
   log?: (line: string) => void;
 }
 
-const active = (keys: Key[]): string[] => keys.filter(k => k.revoked === undefined).map(k => k.id);
+const active = (keys: AnyKey[]): string[] => keys.filter(isKey).filter(k => k.revoked === undefined).map(k => k.id);
 
 export class Verifier {
   /** Why no command is taken, while none is. */
@@ -295,7 +295,7 @@ export class Verifier {
     });
   }
 
-  private keys(): Key[] {
+  private keys(): AnyKey[] {
     try {
       return readKeys(this.o.config.state) ?? [];
     } catch (e) {
@@ -436,7 +436,7 @@ export class Verifier {
     if (d.brief !== undefined && (typeof d.brief !== 'string' || Buffer.byteLength(d.brief) > LIMITS.brief)) throw new Refused('too-large', `the brief is not a text of at most ${LIMITS.brief} bytes`);
     if (!formOf(command)!.taken && !this.carries(command)) throw new Refused('not-enabled');
     const assertion = readAssertion(d.assertion);
-    const key = this.keys().find(k => k.id === assertion.id);
+    const key = this.keys().filter(isKey).find(k => k.id === assertion.id);
     if (!key) throw new Refused('key-unknown');
     if (key.revoked !== undefined) throw new Refused('key-revoked');
     await checkSigned(assertion, key, challenge, this.o.config, this.o.config.origins);
@@ -548,7 +548,7 @@ const taskOf = (e: Entry): string | undefined => {
 };
 
 /** What became of a command that is in the ledger. */
-function became(e: Entry, h: HeldCommand): Decision {
+export function became(e: Pick<Entry, 'kind' | 'command'>, h: Pick<HeldCommand, 'state' | 'project'>): Decision {
   if (h.state === 'used') return { status: 'handed' };
   if (h.state === 'withdrawn') return { status: 'withdrawn' };
   if (h.state === 'voided') return { status: 'voided', reason: 'key-revoked' };

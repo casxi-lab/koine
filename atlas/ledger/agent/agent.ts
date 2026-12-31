@@ -45,6 +45,11 @@
 //                                         nothing else became of it yet
 //   { op: 'held' }                        the owner's commands that the ledger holds; `done` of one that stands says that the
 //                                         ledger shows that what it asks for was done (guards.ts `carriedOut`)
+//   { op: 'commands', from }              the same commands with what each was: its text, its passkey's name and the number of the
+//                                         answer it gave (`TakenCommand`), for the verifier's `recover` (koine/0.4/A02/T01). They are
+//                                         in the order they were stored, from the `from`th on, as many as one answer holds; `of` is the
+//                                         SHA-256 of all of them, by which whoever asks sees that he has them all, and as they were
+//                                         when he began. Nothing is written
 //   { op: 'tasks', tasks, commit?, fresh? }  what the ledger and the plan of koine's main say of these tasks now (../plan.ts
 //                                         `tasksNow`; koine/0.4/A02/T01), answered with `tasks`. Nothing is written. A task is
 //                                         `complete` only by an event that the agent finds its own signature on (`by`, its seq),
@@ -124,6 +129,8 @@ export interface AgentDeps {
   reread?(): Promise<string | undefined>;
   /** How long that is waited for, in ms (default REREAD_MS). */
   rereadMs?: number;
+  /** For tests: how much of the commands one answer holds. */
+  pageChars?: number;
   /** What the plan of the main that was read and the projection say of tasks now (../plan.ts); and whether that main has a commit. Undefined (a test's agent without a plan): the verifier is told so. */
   tasksNow?(state: Projection, events: IndexSource, tasks: readonly string[]): Record<string, TaskNow>;
   mainHas?(commit: string): Promise<boolean>;
@@ -135,6 +142,8 @@ export interface AgentDeps {
 const REREAD_MS = 20_000;
 /** The same for the verifier, which waits 20 seconds for an answer and asks again. */
 const REREAD_OWNER_MS = 10_000;
+/** How much of the commands one answer to the verifier holds: well under what that reads of one (verifier/ledger.ts `MAX_ANSWER`). */
+const PAGE_CHARS = 2 << 20;
 
 export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
@@ -152,10 +161,12 @@ export interface Answer { ok: boolean; code?: string; reason?: string; project?:
 export type OwnerQuestion = { project: string } & (Question | { answeredBy: string });
 /** A command that the ledger holds: `stands`, or what became of it; `done`: what it asks for is, by the ledger. */
 export interface HeldCommand { number: string; digest: string; project: string; state: OwnerCommand['state']; done?: true }
+/** The same with the command itself (its one text, `commandText`), the name of the passkey that signed it and, of an answer, its number. */
+export interface TakenCommand extends HeldCommand { key: string; command: string; answer?: string }
 export type { TaskNow };
 /** The answer to the verifier. `busy`: neither yes nor no, ask again; `altered`: the server gave back an event that is not as it was signed. */
 export type OwnerAnswer =
-  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[]; tasks?: Record<string, TaskNow> }
+  | { ok: true; question?: OwnerQuestion | null; held?: HeldCommand[]; commands?: { page: TakenCommand[]; of: string }; tasks?: Record<string, TaskNow> }
   | { ok: false; code: string; reason: string };
 
 type Signed = Record<string, unknown> & { id: string; type: string; project: string; subject: string; mode: string; source: string; payload: Record<string, unknown> };
@@ -1111,6 +1122,23 @@ export class Agent {
         }
         case 'held':
           return say(Object.keys(commands()));
+        case 'commands': {
+          const { from } = request, all = Object.entries(commands()).filter(([, c]) => c.seq !== null).sort(([, a], [, b]) => a.seq! - b.seq!);
+          if (!Number.isInteger(from) || Number(from) < 0) return no('bad-request', 'from is not a place in the list');
+          const said = say(all.map(([number]) => number));
+          if (!said.ok) return said;
+          const taken = said.held!.map((h, i): TakenCommand => {
+            const { command, key, number } = this.vouched(all[i][1].seq!)!.payload;
+            return { ...h, key: String(key), command: jcs(command), ...(number !== undefined && { answer: String(number) }) };
+          });
+          const page: TakenCommand[] = [];
+          for (let size = 0, i = Number(from); i < taken.length; i++) {
+            size += JSON.stringify(taken[i]).length;
+            if (page.length > 0 && size > (this.d.pageChars ?? PAGE_CHARS)) break;
+            page.push(taken[i]);
+          }
+          return { ok: true, commands: { page, of: sha256(JSON.stringify(taken)) } };
+        }
         case 'tasks': {
           const { p, ix } = this.stored(), now = this.d.tasksNow!(p, () => ix.index(), request.tasks as string[]);
           const closed = this.closedBy(p, new Set(Object.keys(now).filter(id => now[id].state === 'complete')));

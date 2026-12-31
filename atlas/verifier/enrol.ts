@@ -15,7 +15,7 @@ import type { Reason } from '../shared/command/reasons.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { bytesOf, checkAuthenticatorData, checkClientData, checkSigned, readAssertion, Refused } from './assertion.ts';
 import type { Config } from './config.ts';
-import { fingerprintOf, isEs256, type Key } from './keys.ts';
+import { type AnyKey, fingerprintOf, isEs256, type Key } from './keys.ts';
 
 export const ENROL_FORMAT = 'atlas-enrol/1';
 /** How long the random text is good. */
@@ -31,7 +31,7 @@ export interface Enrolment {
   issued: number;
   now: number;
   /** The keys registered, revoked ones included. */
-  keys: readonly Key[];
+  keys: readonly AnyKey[];
   config: Pick<Config, 'rpId' | 'enrolOrigin'>;
 }
 

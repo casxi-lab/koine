@@ -5284,7 +5284,7 @@ Its tools are atlas's:
 npm ci && cd verifier && npm ci --ignore-scripts
 npm run typecheck && npm test
 cd .. && npm run -s verifier:bundle -- <out.mjs>   # one file, run with Node 24 and nothing else
-node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | start
+node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start
 ```
 
 - `verifier.ts` judges what the server hands on (`receive`), goes on with what waits for the ledger
@@ -5304,10 +5304,10 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   looked at again: an advance that is `handed` since its start or close was claimed stays so, and stands in the ledger, when the
   claim is rejected later; and an answer that homelab refused, and kept, counts when homelab gives it after all, though the page said that it
   was void with its passkey.
-- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers five things and nothing else
+- `ledger.ts` is that interface over the ledger agent's second socket, where the agent answers six things and nothing else
   (`Agent.owner` in `../ledger/agent/agent.ts`): a question as the agent signed it, the event of a command, that an advance or a dispatch is
-  void, which of the owner's commands the ledger holds, all of them, and which of those it shows to be done, and what tasks are at
-  now ([below](#carrying-out-a-command)). Each of the first four is looked at with the event that it was used, taken
+  void, which of the owner's commands the ledger holds, all of them, and which of those it shows to be done, the same with what
+  each command was (for `recover`), and what tasks are at now ([below](#carrying-out-a-command)). Each of the first five is looked at with the event that it was used, taken
   back or void by, and both have to bear the agent's signature: else the answer is `altered`, which says nothing of any command, so
   the commands wait and the verifier does not stop. The agent makes the event itself, from the command
   (`../shared/ledger/owner.ts`), and the guards make it once more and compare. `config.ts` names the socket in `ledger`; without
@@ -5321,10 +5321,12 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
 - `state.ts` keeps `nonces.jsonl` and `audit.jsonl`, each line on disk before anything is done on it, and
   holds the state for one process (SQLite's lock, `node:sqlite`). It is also where the verifier stops
   (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
-  not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `clock` until the
-  clock is right again.
+  not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `recovering` until
+  `recover` was run to its end; `clock` until the clock is right again.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
-  commands. `keys.json` is read again at every command, so a revocation counts without a restart.
+  commands. `keys.json` is read again at every command, so a revocation counts without a restart. A key whose registration
+  was lost is there by its name alone, revoked: the ledger has that name, and the next key takes the one after.
+- `recover.ts` is `recover`, for files that are gone, damaged or old (its paragraph below).
 - `terminal.ts` is the terminal those commands talk with: a pasted text is one line of at most 16 KiB,
   counted and not shown; an answer that is to be typed is not taken when it comes with a paste's marks or
   more than five bytes at once; and what was not read is thrown away before the shell gets the terminal back.
@@ -5421,6 +5423,18 @@ passkey is in use; 4, nothing was signed yet, or all of it was refused or void; 
 and the clock, right again, is now "behind" it. It shows both times and asks for a `yes`; the resumption is
 a line of the audit log, and the clock is measured from there. Compare the clock with another one first:
 were it wrong and behind, a command the server had held back would count as fresh.
+
+`recover` (koine/0.4/A02/T01, design rows 84 to 90) is for `files-missing`, `files-damaged` and `files-old`: the state directory was lost, or
+an old copy of it was put back. The verifier has to be stopped, the config has to name the ledger, and it runs in a terminal alone, not
+inside tmux or screen, once the owner has typed the number it shows. What it does, in this order, and why, is in the head comment of `recover.ts`:
+it gives the files that are there other names (`nonces.jsonl.before-1`), makes the two logs anew from what the ledger has of the owner's
+commands, each as used, refuses all that was signed before this moment, and has him say of each passkey whether it is kept. While
+`recovering.json` is there the verifier takes no command (`recovering`) and no other local command runs; cut off anywhere, it goes on when it is run
+again. It writes nothing to the ledger, and touches no file of the launcher's: that knows by its own journal what it was given before.
+It does nothing, and says so, when the Mac's clock is behind the last command in the ledger or the last moment of the old audit log. What it cannot see:
+the verifier's and the launcher's directories put back together, both from the same moment, look whole to either. And a command that was refused because
+its moment was still to come (`early`) is known by the lost files alone: once that moment has come it would be taken, as one would that comes then for the first time.
+`verifier/tests/recover.test.ts` has all of it, cut off at every change of a file, and `verifier/tests/bundle.test.ts` a run in a real terminal.
 
 The samples are `tests/fixtures/command/`, written by `scripts/write-command-fixtures.ts`: `commands.json`
 and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) and the server
