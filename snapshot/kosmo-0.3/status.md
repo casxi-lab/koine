@@ -54,7 +54,7 @@
 | kosmo/0.3/F08/T01 | PLANNED | NOT RUN | 未开工 |
 | kosmo/0.3/F08/T02 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-24-f08-t02-single](../../progress/history/kosmo/2026-12-24-f08-t02-single.md) |
 | kosmo/0.3/F08/T03 | COMPLETE | PASS | D1–D4 勾选；批 1；[2026-12-27-f08-t03-single](../../progress/history/kosmo/2026-12-27-f08-t03-single.md) |
-| kosmo/0.3/P00/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（opened）；[2026-12-31-p00-t00-batch2](../../progress/history/kosmo/2026-12-31-p00-t00-batch2.md) |
+| kosmo/0.3/P00/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 3（review）；[2026-12-31-p00-t00-batch2](../../progress/history/kosmo/2026-12-31-p00-t00-batch2.md) |
 
 ## 活动位数
 
