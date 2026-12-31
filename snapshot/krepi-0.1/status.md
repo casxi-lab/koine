@@ -264,6 +264,7 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
+| OD-K225 | 2026-12-31 | 补上：在 F02/T03 里做，D5 加一句，判据仍是六条，PR 数不变（推荐）（`krepi-677` 第 1 题） | — |
 | OD-K224 | 2026-12-31 | 可以：照契约先查完再写来测。跨过额度的 commit 整个被拒，状态不变，退还之后同样的调用成功；写回时出错的回滚由主机测试在故障注入点核 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
 | OD-K223 | 2026-12-31 | 可以：都照推荐。reserve 0x50、commit 0x51、decommit 0x52、mprotect 0x53、release 0x54；NoRegion 与 RegionBounds 为 INVALID_ARGUMENT；ExecuteDenied 为 PERMISSION_DENIED；公开读 1、写 2、执行 4 与一次至多 512 页 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
 | OD-K222 | 2026-12-30 | 加一笔，正文不改（推荐）（`krepi-672`） | — |
