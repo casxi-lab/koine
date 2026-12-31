@@ -545,7 +545,7 @@ part	operation	what	number	of
 改后答错（点）	wrong	ineq；right；EXC function；compared；OD-C145	3	341626
 改后答错（点）	wrong	subs；wrong；EXC derivative；compared；CD-243	2	341626
 改后答错（点）	wrong	fexpr；no answer；EXC derivative；compared；CD-243	2	341626
-改后答错（点）	wrong	f-diff；right；LIMIT piecewise；compared；CD-246	2	341626
+改后答错（点）	wrong	f-diff；right；LIMIT piecewise；compared；CD-246（脚本给的名字；由人改判为 CD-242(1)）	2	341626
 改后答错（点）	wrong	approx；no answer；EXC function；compared；OD-C145	2	341626
 改后答错（点）	wrong	f-refine；right；EXC function；compared；OD-C145	2	341626
 改后答错（点）	wrong	approx；no answer；LIMIT piecewise；compared；CD-246	2	341626
@@ -556,13 +556,13 @@ part	operation	what	number	of
 改后答错（点）	wrong	subs；no answer；EXC function；compared；OD-C145	2	341626
 改后答错（点）	wrong	at；right；EXC function；compared；OD-C145	1	341626
 改后答错（点）	wrong	rat-diff；wrong；EXC function；compared；OD-C145	1	341626
-改后答错（点）	wrong	f-diff；no answer；LIMIT piecewise；compared；CD-246	1	341626
+改后答错（点）	wrong	f-diff；no answer；LIMIT piecewise；compared；CD-246（脚本给的名字；由人改判为 CD-242(1)）	1	341626
 改后答错（点）	wrong	f-subs；wrong；LIMIT piecewise；compared；CD-246	1	341626
 改后答错（点）	wrong	ineq；wrong；EXC derivative；compared；CD-243	1	341626
 改后答错（点）	wrong	simplify；wrong；EXC derivative；compared；CD-243	1	341626
 改后答错（点）	wrong	subs；right；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
 改后答错（点）	wrong	ineq；wrong；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
-改后答错（点）	wrong	f-diff；wrong；LIMIT piecewise；compared；CD-246	1	341626
+改后答错（点）	wrong	f-diff；wrong；LIMIT piecewise；compared；CD-246（脚本给的名字；由人改判为 CD-242(1)）	1	341626
 改后答错（点）	wrong	simplify；no answer；EXC function；compared；OD-C145	1	341626
 改后答错（点）	wrong	f-ask；right；EXC function；compared；OD-C145	1	341626
 改后答错（点）	wrong	fexpr；no answer；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
@@ -846,15 +846,16 @@ G4：改前 → 改后（条请求）	subs	Unsupported → Unsupported	2222	1000
 G4：改前 → 改后（条请求）	subs	answer → DivisionByZero	261	100000
 G4：改前 → 改后（条请求）	subs	answer → OutsideDomain	297	100000
 G4：改前 → 改后（条请求）	subs	answer → answer	3833	100000
-开发种子，逐轮	1	第 1 轮审查以后 1；G1 24 个；进了必须为空的清单：162 条没有来由；之后：补认来由	1	10
+开发种子，逐轮	1	第 1 轮审查以后 1；G1 24 个；进了必须为空的清单：162 条，其中 160 条是“别处的名字仍写作名字”那一问答得不同，1 条错值没有来由，1 条与文字不同；之后：问不了的不问，改归类	1	10
 开发种子，逐轮	2	第 1 轮审查以后 2；G1 同上 24 个；进了必须为空的清单：0；之后：没有	2	10
 开发种子，逐轮	3	第 1 轮审查以后 3；G1 16 个；进了必须为空的清单：16 条；之后：补认来由，改归类	3	10
 开发种子，逐轮	4	第 1 轮审查以后 4；G1 40 个；进了必须为空的清单：0；之后：没有	4	10
 开发种子，逐轮	5	第 1 轮审查以后 5；G1 160 个，整套；进了必须为空的清单：9 条；之后：补认来由，改归类	5	10
-开发种子，逐轮	6	第 1 轮审查以后 6；G1 另 160 个，整套；进了必须为空的清单：1 条，另 G5 1 条；之后：改归类	6	10
-开发种子，逐轮	7	第 1 轮审查以后 7；G1 另 160 个，整套；进了必须为空的清单：0；之后：没有；冻结第一版	7	10
+开发种子，逐轮	6	第 1 轮审查以后 6；G1 另 160 个（1 个中途停下，见来由表第 7 行，成 159 份），另有 G5 4 个；进了必须为空的清单：1 条，另 G5 1 条；之后：改归类	6	10
+开发种子，逐轮	7	第 1 轮审查以后 7；G1 另 160 个，另有 G3 20 个、G5 100 个；进了必须为空的清单：0；之后：没有；冻结第一版	7	10
 开发种子，逐轮	8	关闭记录审查以后 1；G1 另 160 个（991410001 起），整套；收窄三处以后；进了必须为空的清单：1 条（991410084，f-subs）；之后：改 names.py 一行；同一批再跑为 0	8	10
-开发种子，逐轮	9	关闭记录审查以后 2；G1 另 160 个（991420001 起），整套；收窄四处以后；进了必须为空的清单：4 条（991420054、991420118 approx，991420135 rat-diff，991420088 f-diff）；之后：前三条改归类，又收窄两处；同一批再跑剩 991420088	9	10
+开发种子，逐轮	9	关闭记录审查以后 2；G1 另 160 个（991420001 起），整套；收窄四处以后；进了必须为空的清单：4 条（991420054、991420118 approx，991420135 rat-diff，991420088 f-diff）；之后：前三条改归类，又收窄两处；同一批再跑剩 991420088：答案正确，但没有一个有值的点判得了，改不了	9	10
 开发种子，逐轮	10	关闭记录审查以后 3；G1 另 160 个（991430001 起），整套；照审查第四遍的意见改过以后；进了必须为空的清单：0；之后：没有；冻结第二版	10	10
 成批改答案而没有报出的，逐条	种子 991400005	f-subs 的 piecewise(or(x == 0, derivative(x^2*p, x, 0) < 1), 1, x)*0，绑定 x = 1/x；程序超 max_nodes，编成值 0：编的答案是对的：x 不为 0 时式子就是 0，放宽限额以后程序也这样答（R10）	1	1
 由人改判的来由	f-diff	种子 2612310054 的一条请求，2 点，x = 1：脚本归到 CD-246，应为 CD-242(1)。答案的条件里留着 x <= 1，不是丢了定义域；f-diff 退回形式导数时没有看邻域，x > 1 处没有值，x = 1 就没有导数。最小例子 f-diff piecewise(x <= 1, x, undefined)，对 x，order=1，条件在 x = 1 成立；它与写出来的那段文字，v0.2.0、改前、改后三版的答案都相同	2	42
+由人改判的来由	f-diff	不是由对变错的另 2 点，同样由 CD-246 改为 CD-242(1)：种子 2612310058，次数 piecewise(x != 1, undefined, k - 1)，x = 1，由没有答案变错；种子 2612310068，次数 piecewise(x <= 1, k - k, undefined)，x = 1、y = 1/2，改前改后都错。第一次也有 2 点（种子 2612310018、2612310040）。写出来的文字在三版上的答案都相同；脚本按次序试来由，CD-246 先试到	2	4

@@ -8,7 +8,7 @@ row	found	kind	rule	why	change	example	made_up
 7	991380057	不是来由：存的值太大，再问一遍超限，种子中途停下	-	改读 set 那一行里的原文	threeway.py stored	-	-
 8	991380401	不是来由：写文字的一方，新名多避开了一个没有写进去的值	R03 (2)	被 substitute 遮住的名字不代表值，不避开它的值里的符号	names.py written	literal 的 [substitute(q*t, q = t) - substitute(w*x, x = 1)]	改错的程序 w-value-symbols 在 G5 查得出
 9	批 1 审查第 1 轮	不是来由：写文字的一方，次数是不是 0 照没有会话时程序的读法	R04	条件只有写明 true、false 才判定；函数式里取没有 undefined 的一支、两支同一个数取那个数；太长的数不算 0	names.py whole_number、settled	见自检第 2 部分手写的例子	改错的程序 new-1、w-builder、w-collapse、w-limits 查得出
-10	批 1 审查第 1 轮	不是来由：“别处的名字仍写作名字”一问多出问不了的	R14	次数里有调用或 piecewise 而值为 0，或拿掉的调用里有两支相等的 piecewise 时不问：在调用之内与之外读法不同；与文字的比较照做	names.py written、twins、choice_in	-	问不了的条数在结果表
+10	批 1 审查第 1 轮	不是来由：“别处的名字仍写作名字”一问多出问不了的	R14	次数里有调用或 piecewise 而值为 0，或拿掉的调用里有两支相等的 piecewise 时不问：在调用之内与之外读法不同；与文字的比较照做。另外次数里有函数调用时，拿掉调用以后仍在旁边留 0 乘次数，使比较更严	names.py written、twins、choice_in	-	问不了的条数在结果表
 11	关闭记录的审查	收窄第 5 行：值是数而不是常数的除数，原来也当作不留痕迹	CD-243	同一节契约：pi^(-1)、sqrt(2) 一类作底要留，调用丢了就是错。第一次运行用的一版会放过；sqrt(2) 一类在批 1 审查以前就放过	cf.py number	fexpr 的 substitute(derivative(piecewise(t > 1, 1/(1/pi), 2), t, 1)*0, t = 1)，答 substitute(0, t = 1)	17 种除数，第一次用的一版全部放过，现在都报得出
 12	关闭记录的审查	收窄第 6 行：次数里的 piecewise 条件没有写明真假时，不再拿掉这个调用	R02	次数要是丢了这个条件，拿掉调用以后得到的正好是同一个错答案，看不出来	threeway.py opened、plain_order	y 存 1/(x - 1)，n 存 0，fexpr 的 derivative(x*y, x, piecewise(q > 0, n, undefined)) 答成没有条件	与第 14 行合在一起成批造，点上看得出的 901 个：第一次用的一版放过 413 个，现在都报得出
 13	成批把答案改错（made_up.py）	收窄第 6 行：调用里有两支相等的 piecewise 时，不再拿掉这个调用	R02	会话契约：它作指数，在调用之内不算数，要报 NonIntegerExponent，在外面算	threeway.py opened	n 存 0，k 存 piecewise(t != 0, 1, 1)，approx 的 derivative(t^k, t, n) 答成 2	4 个，第一次用的一版放过，现在都报得出
