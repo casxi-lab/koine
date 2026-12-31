@@ -624,6 +624,7 @@
 | KD-608 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （低）fdt 契约的向量 `fdt-pi5-rp1-4` 写 “an overlapping bus window”（`krepi@9d0f89ce:docs/domains/boot-platform/fdt/contract.md:1300`），原型与 krepi 的测试里都是挪了位置的总线窗口，不是重叠的窗口。只是说明不准，测试与拒绝的结果没有错。 | 改成 “a moved bus window”。`krepi/0.1/F02/T03` 批 2 要改同一张表的 `fdt-pi5-rp1-6`，一起改。 | `krepi/0.1/F02/T03` |
 | KD-609 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）`pcie::device::start` 不返回结果（`krepi@9d0f89ce:kernel/boards/pi5/src/pcie/device.rs:118`）：链路没有建起来而 RP1 收回了复位时，它照样返回，调用者从代码里看不出链路有没有，只能看串口的记录。批 1 没有使用者，所以没有后果。 | 接上 RP1 的第一个使用者时让它返回结果。随 `krepi/0.1/F02/T03` 批 2 的测试构建做。 | `krepi/0.1/F02/T03` |
 | KD-610 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）PCIe 的交接基线只清 RP1 的六个 BAR 与出站窗口 0 的总线地址；出站窗口 1–3、入站窗口与 MSI 目标、桥的 I/O 与预取窗口只是关着或不起作用，地址留着。契约写明开窗口的一方要先整个写一遍（`krepi@9d0f89ce:docs/domains/boot-platform/pcie-rp1/contract.md:152–171`），没有代码拦着；根端口的内存位一开，预取窗口就跟着生效。 | 归目标全集 0.2「设备权限、输入与显示」，它还没有任务编号，承接一列先空着，实例化时改归。给 RP1 开入站窗口、DMA 或预取窗口时，由开的一方把这个窗口的全部寄存器（含高字）写一遍，再核对读回。 | — |
+| KD-611 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）内核在交接之后一直屏蔽 SError，最后一次查 `ISR_EL1` 是 PCIe 建链的最后一步（`krepi@9d0f89ce:docs/domains/boot-platform/pcie-rp1/contract.md:170–171`）；之后才到的 SError 没有人看。现在没有代码访问 RP1 的设备，等到有 EL0 驱动访问时才会碰到。 | 归目标全集 0.2「设备权限、输入与显示」，它还没有任务编号，承接一列先空着，实例化时改归。实例化时定：交接之后打开 SError，还是在固定的地方查一次 `ISR_EL1`。0.3 的多核致命路径（BP02）沿用它的结果。 | — |
 
 ### 已处置
 
