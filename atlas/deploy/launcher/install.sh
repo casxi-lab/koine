@@ -103,7 +103,8 @@ why=$(not_roots "$(dirname "$BASE")")
 trap 'nothing "stopped by a signal"' INT TERM HUP
 TEMP=$READ
 gone "$READ" "$READ" && mkdir -m 0755 "$READ" || nothing "$READ cannot be made"
-as "$owner" /bin/cat "$config" > "$READ/config.json" || nothing "$config cannot be read as $owner"
+as "$owner" /bin/cat "$config" | /bin/cat > "$READ/config.json"
+[ "${PIPESTATUS[*]}" = '0 0' ] || nothing "$config cannot be read as $owner"
 # By the launcher that is to be installed, as the one who is to run it.
 said=$(as "$owner" "$NODE" "$bundle" --config "$READ/config.json" check 2>&1) || nothing "$config will not do: $said"
 of() { as "$owner" "$NODE" -p 'String(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]] ?? "")' "$READ/config.json" "$1"; }

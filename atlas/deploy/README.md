@@ -1030,7 +1030,9 @@ It asks for a number that it shows, and then for each passkey whether he still u
 old files do not know that it was revoked. At its end it shows the line that starts the verifier, or, where no passkey was kept, first the one that registers one. Broken
 off, it is run again, and what he said of a passkey counts for a day; until its end the code is `recovering` and nothing is taken. Whatever he signed before
 that end is refused (`before-recovery`), and he signs it again where it is still wanted. What the ledger has of him counts as used, whether it was done or not:
-look there at what stands, and at the sessions.
+look there at what stands, and at the sessions. Where `state/` was put back, the installer is run once more when the verifier runs again, with the
+`--user`, `--node`, `--bundle` and `--server` of the last time and nothing else: it has the directory left out of the backups, which one that was copied from
+elsewhere may not be. The token, the ledger, the launcher and what the verifier has written stay as they are; the verifier is stopped for a moment.
 
 Never delete or empty `state/` to get going. **After `state/` came back from a backup, or from another Mac by way of a copy that is not the last one, run `recover` before
 the verifier is started**, also when nothing stops it: a passkey that had no advance standing when it was revoked has left no trace in the ledger, and nothing else asks.
