@@ -5243,8 +5243,8 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   reload the page knows of it once the list is read: then the card has the command that is under way in place of the button to go on.
   Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy.
 - **How far a command is** (`src/board/stages.ts`, a sentence for every stage, wait and reason of `shared/command/stages.ts` and the launcher) keeps
-  apart what was not done, what was, and what nobody knows. The topic `commands` has a command's status, which stays `accepted` while its stage changes, so
-  while one is on its way the page reads the list again every 15 seconds.
+  apart what was not done, what was, and what nobody knows. A command's status stays `accepted` while its stage changes; the topic `commands` counts
+  that change too, so an open page reads the list again.
 - The launcher is `on`, `unread` (nothing was heard of it yet: nothing it carries out can be signed), `none` or `removed` (`src/board/launcher.ts`). While it does
   not answer, 停止, 重启, 先停一下 and 继续 are shut, for they count for five minutes; a step can be signed and waits.
 

@@ -324,7 +324,8 @@ class Commands:
 
     def _tell(self):
         """Publish the topic. A page that sees another value asks for the list: the commands that changed last are in it, so
-        each change makes it another. No text of a command, for it goes to every page of the site."""
+        each change makes it another, also one of the stage alone (`changed` counts them). No text of a command, for it goes to
+        every page of the site."""
         self.publish("commands", {**self._state(), "waiting": self._waiting, "recent": self._recent})
 
     # the pages port
@@ -470,7 +471,7 @@ class Commands:
         try:
             self._waiting = self._count(self._db)
             self._recent = [list(row) for row in self._db.execute(
-                "SELECT number, status FROM commands ORDER BY changed DESC, seq DESC LIMIT ?", (RECENT,))]
+                "SELECT number, status, changed FROM commands ORDER BY changed DESC, seq DESC LIMIT ?", (RECENT,))]
         except sqlite3.Error as e:
             self._undo(e)
         self._tell()

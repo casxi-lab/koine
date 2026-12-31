@@ -7,7 +7,7 @@ import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { accountOf, actsOf, awayText, sessionActs, statusOf, wayOf, type Way } from '@/board/acts';
 import {
-  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, goesOn, inHand, RESENT, shutOf, stepNow, underWay, withdrawable, withdrawDraft,
+  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
 import { launcherOf } from '@/board/launcher';
@@ -28,8 +28,6 @@ import { commands } from './store';
 
 /** After a request that failed, or one that did not arrive, while the channel says that the site is there. */
 const RETRY = 5000;
-/** While a command is on its way: the topic has the status of each, and a stage that changes under the same status does not change it. */
-const ON_ITS_WAY = 15_000;
 
 /** What the confirmation is about, to see whether it has changed since. */
 type About = { step: AdvanceStep; way: Way } | { question: Question } | { row: Row } | { act: Act; about: string };
@@ -54,13 +52,11 @@ export function useSigning(after: (signed: Signed) => void) {
     if (sign !== undefined) void commands.refresh();
   }, [sign]);
   const failed = sign !== undefined && (state.read === 'failed' || state.kept.some(k => k.sending === 'lost' || k.sending === 'disk-full'));
-  const there = live.topics.launcher !== undefined && live.topics.launcher !== null;
-  const again = failed ? RETRY : sign !== undefined && there && state.list?.commands.some(goesOn) ? ON_ITS_WAY : undefined;
   useEffect(() => {
-    if (again === undefined) return;
-    const timer = window.setTimeout(() => void commands.refresh(), again);
+    if (!failed) return;
+    const timer = window.setTimeout(() => void commands.refresh(), RETRY);
     return () => window.clearTimeout(timer);
-  }, [again, state]);
+  }, [failed, state]);
 
   const loading = live.phase === 'connecting';
   const shutBy = (l: typeof live) => shutOf(l, supported, state.keys.length > 0, t => formatTime(t));

@@ -169,11 +169,11 @@ class Queue(CommandsCase):
         waits = self.held()
         self.assertEqual(self.send(one, brief="说明\n"), (201, {"number": number(one), "digest": digest(one), "received": C._utc(NOW), "command": one}))
         self.assertEqual(waits.result(LIMIT), [one])  # as soon as it is here
-        self.assertEqual(self.topic(), {"open": True, "waiting": 1, "recent": [[number(one), None]]})
+        self.assertEqual(self.topic(), {"open": True, "waiting": 1, "recent": [[number(one), None, 1]]})
         # Given again until its result is here, whole and as it came.
         self.assertEqual(self.ask()[1], {"commands": [{"command": one, "assertion": ASSERTION, "brief": "说明\n"}]})
         self.assertEqual(self.given(results=[result(one, "refused", reason="object-mismatch")]), [])
-        self.assertEqual(self.topic(), {"open": True, "waiting": 0, "recent": [[number(one), "refused"]]})
+        self.assertEqual(self.topic(), {"open": True, "waiting": 0, "recent": [[number(one), "refused", 2]]})
         value = self.list()
         self.assertEqual(value["commands"], [{"number": number(one), "digest": digest(one), "received": C._utc(NOW), "command": one,
                                               "status": "refused", "reason": "object-mismatch"}])
@@ -318,11 +318,11 @@ class Queue(CommandsCase):
         self.assertEqual([(row["number"], row["status"], row.get("answer")) for row in self.list()["commands"]],
                          [(number(other), "accepted", None), (number(one), "accepted", "koine-20270115T083012Z")])
         before = self.topic()
-        self.assertEqual(before["recent"][0], [number(one), "accepted"])  # by their last change
+        self.assertEqual(before["recent"][0][:2], [number(one), "accepted"])  # by their last change
         self.assertEqual(self.given(results=[result(command(7)), result(other)]), [])
         self.assertEqual(self.topic(), before)
         self.given(results=[result(other, "withdrawn")])
-        self.assertEqual(self.topic()["recent"][0], [number(other), "withdrawn"])
+        self.assertEqual(self.topic()["recent"][0][:2], [number(other), "withdrawn"])
 
     @staticmethod
     def refusal(f):
@@ -726,13 +726,15 @@ class Launcher(CommandsCase):
                       {"at": "not-done", "reason": "elsewhere", "detail": "2"},
                       *({"at": "not-done", "reason": "not-opened", "detail": file} for file in ("channel.mjs", "mcp.json", "prompt.md", "prompt-ultracode.md")), {"at": "counted"}):
             with self.subTest(stage):
+                before = self.topic()
                 self.given(launcher=self.SAID, results=[result(one, stage=stage), result(two, "refused", reason="in-hand", of=number(one))])
                 rows = {row["number"]: row for row in self.list()["commands"]}
                 self.assertEqual((rows[number(one)]["status"], rows[number(one)]["stage"]), ("accepted", stage))
                 self.assertEqual((rows[number(two)]["of"], "stage" in rows[number(two)]), (number(one), False))
-        changed = self.asked("SELECT max(changed) FROM commands")
+                self.assertNotEqual(self.topic(), before)  # an open page reads the list again, though the status stays
+        changed, before = self.asked("SELECT max(changed) FROM commands"), self.topic()
         self.given(launcher=self.SAID, results=[result(one, stage={"at": "counted"})])
-        self.assertEqual(self.asked("SELECT max(changed) FROM commands"), changed)  # the same again is no change
+        self.assertEqual((self.asked("SELECT max(changed) FROM commands"), self.topic()), (changed, before))  # the same again is no change
         self.stop()
         self.start()
         self.assertEqual({row["number"]: row.get("stage") for row in self.list()["commands"]}, {number(one): {"at": "counted"}, number(two): None})

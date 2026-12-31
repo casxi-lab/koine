@@ -29,7 +29,8 @@ export interface CommandsTopic {
   last?: string;
   halt?: string;
   waiting: number;
-  recent: [number: string, status: string | null][];
+  /** `change` is another at each change of the command, also where its status stays: a page that sees another value reads the list. */
+  recent: [number: string, status: string | null, change?: number][];
 }
 
 /**
@@ -420,8 +421,6 @@ export function standingOf({ row, sending, command }: { row: Row; sending?: Send
   if (row.status !== 'accepted' || !command || command.kind === 'answer' || command.kind === 'withdraw') return undefined;
   return hand && !row.stage ? 'yours' : 'going';
 }
-/** Whether the launcher may still take the command of a row a stage further: the status stays `accepted` all along, and it alone is in the topic. */
-export const goesOn = (row: Row): boolean => row.status === 'accepted' && standingOf({ row, command: commandOfRow(row) }, false) === 'going';
 
 /**
  * The command of a row; undefined where it has no text, or one that is not a command of the format. The server takes whatever has a

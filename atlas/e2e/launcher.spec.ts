@@ -61,10 +61,10 @@ async function start(page: Page, path: string, topics: Record<string, unknown> =
     const route = await channel.asked(after(events.length, n));
     await route.fulfill({ json: { build: BUILD, mark: mark(++n), events: [], topics: changed } });
   };
-  /** The Mac says how far the last command is. The topic has its status alone, as the server's: another stage is seen at the next reading of the list. */
+  /** The Mac says how far the last command is; the topic, as the server's, counts the change also where the status stays. */
   const stands = async (more: Partial<Row>) => {
     Object.assign(server.rows[0], more);
-    await say({ commands: server.topic() });
+    await say({ commands: { ...server.topic(), recent: [[server.rows[0].number, server.rows[0].status ?? null, n]] } });
   };
   return { server, say, stands };
 }

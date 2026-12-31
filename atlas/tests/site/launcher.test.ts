@@ -11,7 +11,7 @@ import { noteText, placesIn } from '../../shared/ledger/advance.ts';
 import { actsOf, choicesOf, rowOfOwn, sessionActs, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
 import {
-  actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, goesOn, inHand, noteSaid, otherSteps, rowSaid, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
+  actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, inHand, noteSaid, otherSteps, rowSaid, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
   type AdvanceStep, type Draft, type Row,
 } from '../../src/board/command.ts';
 import * as commands from '../../src/board/command.ts';
@@ -303,9 +303,6 @@ describe('what is said of a command by its stage', () => {
     expect([of({ status: undefined }, false, 'sending'), of({ status: undefined }, false, 'lost'), of({ status: undefined }, false, 'rejected'), of({ status: undefined }, false, 'stopped')]).toEqual(['going', 'going', undefined, undefined]);
     for (const [at, { over }] of Object.entries(STAGES) as [StageName, { over: boolean }][]) expect(of({ stage: { at } }), at).toBe(over ? undefined : 'going');
     expect(['waiting', undefined, 'tried', 'refused', 'withdrawn', 'voided'].map(status => of({ status }, true))).toEqual(['going', 'going', undefined, undefined, undefined, undefined]);
-    // The list is read again as long as the stage of one may change under its status, which alone the topic has.
-    for (const [at, { over }] of Object.entries(STAGES) as [StageName, { over: boolean }][]) expect(goesOn(row({ stage: { at } })), at).toBe(!over);
-    expect([row({ stage: undefined }), row({ status: undefined }), row({ status: 'refused' }), row({ stage: { at: 'delivered', over: true } })].map(goesOn)).toEqual([true, false, false, false]);
     // Without a launcher nothing says when it is over: he hands it on, and signs another one on 命令 if he has to.
     expect([of({}, true), of({}, false)]).toEqual(['yours', 'going']);
     expect(YOURS_TO_HAND.word).toBe('已签，由你交给项目会话');
