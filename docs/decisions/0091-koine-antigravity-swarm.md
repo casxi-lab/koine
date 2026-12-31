@@ -26,7 +26,7 @@ concludes: [OD-D462, OD-D463, OD-D464, OD-D465, OD-D466, OD-D467, OD-D473, OD-D4
   - 标“负责人已定”的各条直接来自依据中的回答，写明题号；不是推荐项的注明。
   - 标“规则推出”的各条由回答、测试读数或现行规则推出，所依的写在标签里。
   - 标“设计定，随本 ADR 审阅”的是起草时自定、没有单独提问的写法，负责人批准本 ADR 即接受，也可以逐条否决。
-- 后续变更：暂无。
+- 后续变更：2026-12-31 负责人定（OD-D724）：在 Antigravity 中运行的任务会话，普通审查与改后的核对改由它自己开一次性的 Claude Code 会话做，不经 swarm；决策 5 第 2 项的“一律经 swarm 派”此后只管其余的代理。正文不改，规则见 [跟踪约定](../governance/tracking.md#一次工作的记录流程) 的“审查谁来派”，经过见 [维护记录](../../progress/history/maintenance/2026-12-31-od-d724-antigravity-reviews.md)。
 - 依据：原文都在项目组工件目录（不入库），下文 `art:` 指其中的 `artifacts/doc-governance-2026-11-17/koine-03/`，`ms:` 指 `artifacts/model-selection-2026-12/`。回答文件存题面、全部选项与所选；时刻为 UTC。
   1. 负责人 2026-12-11 在 repository-27 [6338a8] 的会话中的原话：“Antigravity 里有 swarm、boost、teamwork 等编排工具，swarm 能指定模型和思考强度，能否把这些用起来，这样指派任务时就能精确使用所需代理了”。OD-D462（`ms:owner-answers-model-selection-20261211T1035Z.json`，SHA-256 `5e1e9c0c25ec8fba8ed7fa797d43f3d1065ca702500c4843649bfdd2e91c3012`；改 `number` 之前的原件 `.v1.json`，`42b72f81ee380d3badb90ee58f2701dfa974bae90a2e2f965e6e8794d3e97136`，两份作答相同；10:35:33Z 之前），由 repository-27 问：选推荐项“先小实测再交 koine”（另两项为“直接写请求交 koine”“先只记下，不推进”）。
   2. OD-D463、OD-D464（`art:owner-answers-od-d463.json`，`2dbfa50c9ba20f8c00d3baef44a0805d616268f1a53e831de0ed68ddb8b997b5`，11:19:09Z 之前；题面 `art:questions-od-d463.md`，`cd42a072ff905a51879537d31e297ccf83665e07dfaff4a08e55272db314655b`），koine 0.3 项目会话问，都选推荐项：OD-D463“现在改表，同时补测”（另三项为“先补测，通过后再改表”“现在改表，不补测”“先不改表”），所选项写明“补测通过后再问要不要写 ADR”；OD-D464“照现表：作另一家时算强档”（另两项为“只在作者不高于中档时用”“不用 Antigravity 中的 Claude”）。OD-D464 定的是对照表强档一行的读法，不是本 ADR 的决策。

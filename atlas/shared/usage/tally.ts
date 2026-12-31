@@ -14,7 +14,7 @@
 //   A percent of one week is not one of another, so of the three only one is ever counted (`Tally.quota`), and the others stand beside it.
 // - Before a project opened its first session for a task, its tasks were done in the project's own session. What that one used
 //   until then (`before`) is of both, so the shares of the two kinds of session leave it out. A project without such a
-//   session has no such part, and neither have the sessions that found a project, nor what Antigravity did beside a session (`isOwn`).
+//   session has no such part, and neither have the sessions that found a project, nor a review, nor what else Antigravity did beside a session (`isOwn`).
 // - What a task used in each phase of its batches has no times (`steps`): it is of the whole task, or of an account's part of it.
 // - What a task takes is told by the tasks that the report has from their beginning (`headOf`), and by no others.
 // - The stretch before the one that is chosen is set against it cell by cell (`setAgainst`): what was used in it is put on the hours of the chosen
@@ -37,7 +37,8 @@ export interface UsageSession {
   project: string;
   /** null: a session of the project. */
   task: string | null;
-  work: 'main' | 'proof' | 'research';
+  /** `review`: in the second form alone. */
+  work: 'main' | 'proof' | 'research' | 'review';
   stage: string | null;
   /** Its title does not say whose it is; the Mac's own list does. */
   listed: boolean;
@@ -96,6 +97,7 @@ export type UsageReport = ReportV1 | ReportV2;
 export const antigravityOf = (report: UsageReport): AntigravityUsage | null => (report.v === 1 ? null : report.antigravity);
 
 export type Product = 'claude' | 'antigravity';
+export const EACH_PRODUCT: readonly Product[] = ['claude', 'antigravity'];
 /** By the names that the report gives them: 账号 1, Antigravity 1. */
 export const productOf = (account: string): Product => (account.startsWith('Antigravity ') ? 'antigravity' : 'claude');
 /** Whose week something is of: that of Claude Code, or one of the two that Antigravity gives, for the models of Gemini and for the others. */
@@ -271,8 +273,9 @@ export interface Totals {
   leads?: Amount;
   before?: Amount;
   later?: Amount;
-  /** What of the two Antigravity did beside such sessions (`isOwn`). `alone`: there is no other part of it; `reviews`: all of it is reviews. */
-  beside: Partial<Record<'tasks' | 'leads', { amount: Amount; alone: boolean; reviews: boolean }>>;
+  /** What of the two was done beside such sessions (`isOwn`), by product, Claude Code first. `alone`: there is no other part of it; `reviews`: all that
+   * this product did there is reviews. */
+  beside: Partial<Record<'tasks' | 'leads', { alone: boolean; by: { product: Product; amount: Amount; reviews: boolean }[] }>>;
   mixed: string[];
   /** The kinds of which something was used, but how much of the unit cannot be said: of the projects' own sessions, what was not `before`. */
   mute: ('tasks' | 'leads')[];
@@ -289,8 +292,11 @@ export function totalsOf(tally: Tally, entries: readonly Entry[], unit: Unit): T
   const mute = ([['tasks', tasks], ['leads', later]] as const).flatMap(([kind, a]) => (unit !== 'output' && a?.total === 0 ? [kind] : []));
   const beside: Totals['beside'] = {};
   for (const [kind, task] of [['tasks', true], ['leads', false]] as const) {
-    const all = entries.filter(e => isTask(e) === task), its = all.filter(e => !isOwn(e.session)), amount = amountOf(tally, sumOf(its), unit);
-    if (amount) beside[kind] = { amount, alone: its.length === all.length, reviews: its.every(e => e.session.work === 'review') };
+    const all = entries.filter(e => isTask(e) === task), its = all.filter(e => !isOwn(e.session)), by = EACH_PRODUCT.flatMap(product => {
+      const of = its.filter(e => productOf(e.session.account) === product), amount = amountOf(tally, sumOf(of), unit);
+      return amount ? [{ product, amount, reviews: of.every(e => e.session.work === 'review') }] : [];
+    });
+    if (by.length > 0) beside[kind] = { alone: its.length === all.length, by };
   }
   return {
     all: of(() => true), tasks, leads, before, later, beside, mixed: [...new Set(early.map(e => e.session.project))], mute,
@@ -329,7 +335,7 @@ export function strayOf({ report, entries }: Tally): { sessions: number; cost: n
   return { sessions, cost: dollars(cost), share: all > 0 ? cost / all : 0, much: cost * 100 > all };
 }
 
-/** The projects' own sessions or a task's, put together, with what Antigravity did beside them. */
+/** The projects' own sessions or a task's, put together, with what was done beside them. */
 export interface Detail {
   /** By their first request. */
   sessions: Session[];
@@ -362,7 +368,7 @@ export function detailOf({ entries, steps }: Tally, sessions: readonly Session[]
   return {
     sessions: by, entries: entries.filter(its), steps: steps.filter(its), accounts: accountsIn(sessions),
     first: own[0].first, last: own.reduce((t, s) => (s.last > t ? s.last : t), own[0].last),
-    by: (['claude', 'antigravity'] as const).flatMap((product): ProductDetail[] => {
+    by: EACH_PRODUCT.flatMap((product): ProductDetail[] => {
       const of = sessions.filter(s => productOf(s.account) === product);
       if (of.length === 0) return [];
       const sum = (kinds: 'tokens' | 'cost') => Array.from(of[0][kinds][0], (_, k) => of.reduce((n, s) => n + s[kinds][0][k] + s[kinds][1][k], 0));
@@ -425,7 +431,7 @@ export function setAgainst(entries: readonly Entry[], { until, back }: Before, c
   return found;
 }
 
-/** What a project's own sessions used in each cell, with what Antigravity did for it and for no task that is known, and what of it `before`. */
+/** What a project's own sessions used in each cell, with what was done for it beside them and for no task that is known, and what of it `before`. */
 export interface Lane { project: string; all: Amount; early?: Amount; cells: (Amount | undefined)[]; before: (Amount | undefined)[] }
 /** Of the projects of which there is any of that among `entries`, in the order of `projects`. */
 export function lanesOf(tally: Tally, entries: readonly Entry[], cells: readonly Cell[], unit: Unit, projects: readonly string[]): Lane[] {

@@ -179,7 +179,7 @@ def wrong(version):
         ("report", "antigravity"): (*whole(0, LARGE), THERE) if version == 1 else (0, 5000, "", [], [THERE], True, SECRET),
         ("account", "name"): ("账号 0", "账号 10", "账号1", "Antigravity 1", SECRET, f".claude-{SECRET}", None),
         ("account", "perPercent"): PER_PERCENT,
-        ("session", "work"): ("lead", "review", "other", "", None, SECRET),
+        ("session", "work"): ("lead", "other", "", None, SECRET, *(("review",) if version == 1 else ())),
         ("session", "tokens"): kinds(4),
         ("session", "cost"): kinds(4),
         **{("session", field): values for field, values in of_session(("Antigravity 1",), late, HOUR, STEP).items()},
@@ -254,13 +254,14 @@ class Form(unittest.TestCase):
                     ("session", "hours", [[n, 0, 0, 0, 0] for n in range(hours)]), ("session", "context", 10**9),
                     ("session", "steps", [[n // 8 + 1, U.PHASES[n % 8], 0, 0, 0, LARGE] for n in range(512)]),
                     ("session", "stage", "12.34"), ("task", "active", minutes), ("task", "batched", None), ("task", "started", None),
-                    ("others", "cost", 10**12), *(("model", "price", price) for price in ("official", "library", "none"))):
+                    ("others", "cost", 10**12), *(("session", "work", work) for work in U.WORK[version]), *(("model", "price", price) for price in ("official", "library", "none"))):
                 with self.subTest(version=version, part=part, field=field):
                     U.parse(encoded(changed(part, field, value, report)))
             for name in ("claude-opus-5", "claude-fable-5-2", "claude-haiku-4-5-20251001", "claude-opus-5-6-fast", "other"):
                 with self.subTest(version=version, name=name):
                     U.parse(encoded({**empty, "models": [{"model": name, "price": "library", "requests": 1}]}))
         U.parse(encoded({**REPORT, "antigravity": LARGE}))
+        self.assertEqual(U.WORK, {1: ("main", "proof", "research"), 2: ("main", "proof", "research", "review")})
 
     def test_what_is_taken_of_antigravity(self):
         report = REPORTS[2]

@@ -1,4 +1,5 @@
-"""The sessions of Claude Code on this Mac: finds one by its title in every account, and hands it a message.
+"""The sessions of Claude Code on this Mac: finds one by its title in every account, and hands it a message; and has one
+review.
 
 Claude Code has no command that sends a message; its sessions have a tool for that. So a session of one turn is begun that
 has this tool and no other, no settings, no skills and no servers, and a hook that puts in the recipient and the text
@@ -8,11 +9,13 @@ taken in is lost when the session ends, also for one that is resumed.
 """
 
 import concurrent.futures
+import contextlib
 import functools
 import json
 import os
 import re
 import shlex
+import signal
 import subprocess
 import sys
 import tempfile
@@ -20,7 +23,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
-from atlas_pusher.pusher import run_in_group
+from atlas_pusher.pusher import kill_group, run_in_group
 
 # Not the standard input of whoever runs this: `claude -p` would read it, and take it for a part of what it is asked.
 run_alone = functools.partial(run_in_group, stdin=subprocess.DEVNULL)
@@ -32,6 +35,13 @@ SOCKETS = "/tmp/cc-socks"
 MODEL = "haiku"
 ASKED = ('Call SendMessage once, with to = "nobody" and message = "-". Both are replaced on the way. '
          "Then answer with the one word: done.")
+REVIEW = 3600  # seconds a review is given
+GRACE = 10  # seconds it is given to end once it is told to
+TOOLS = "Bash,Read,Glob,Grep,Skill"  # of a review: none that writes a file, begins an agent or writes to a session
+# As it says that itself, seen with 2.1.358: "You've hit your weekly limit · resets …", "Not logged in · Please run /login".
+LIMIT = re.compile(r"hit your .*limit|usage limit|out of (?:\w+ )?usage", re.I)
+SIGNED_OUT = re.compile(r"not logged in|/login|login expired", re.I)
+STAY = "不换账号，告诉协调你的项目会话"
 
 
 class Found(NamedTuple):
@@ -44,6 +54,12 @@ class Found(NamedTuple):
 class Carried(NamedTuple):
     sent: bool  # false only when it is certain that it was not
     why: str
+
+
+class Reviewed(NamedTuple):
+    report: str | None
+    why: str  # there is none
+    said: dict  # by Claude Code, of the whole session
 
 
 def environment(directory):
@@ -197,3 +213,93 @@ def own_title(environ, config, run=run_alone):
     listed = _listed(config, directory, run) if ident else None
     title = next((one.get("name") for one in listed or () if one.get("sessionId") == ident), None)
     return title if isinstance(title, str) else None
+
+
+def put_away(p):
+    """End a session of Claude Code: SIGTERM first, on which it ends the command it runs too, as 2.1.358 was seen to. That has a
+    process group of its own, which a SIGKILL of the session's does not reach."""
+    if p.returncode is None:
+        with contextlib.suppress(OSError):  # it is gone already
+            os.killpg(p.pid, signal.SIGTERM)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.wait(GRACE)
+        kill_group(p)
+
+
+def review(config, account, title, model, effort, brief, folder, session, run=run_alone):
+    """Have a session, with the id `session`, review what the file `brief` says, in `folder`. What it says is the report.
+
+    The plan mode does not keep it from writing: which commands Bash runs there a model decides, and it was seen to let some
+    through that write. So they run in a sandbox, in which no file but a temporary one can be written and nothing reaches the
+    network. The settings of whoever uses the account are left out, those of the folder with its rules and skills are not."""
+    settings = {"sandbox": {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False,
+                            "autoAllowBashIfSandboxed": True, "filesystem": {"denyWrite": [str(folder)]}}}
+    args = [config.claude, "-p", "--name", title, "--session-id", session, "--model", model, "--effort", effort,
+            "--permission-mode", "plan", "--permission-prompts", "none", "--tools", TOOLS, "--strict-mcp-config", "--setting-sources", "project",
+            "--settings", json.dumps(settings), "--output-format", "json",
+            f"先完整读这个文件，照它做：{brief}\n\n你最后一条消息就是报告全文，由命令写进文件，你自己不写文件。"
+            "Bash 在沙箱里运行，只能写临时文件，也没有网络。临时文件在系统盘上，不要把仓库复制到那里。"]
+    # The sandbox lets nothing read ~/.ssh, and there git fails when its own config names a file in it. A command that ends in
+    # the background would wake the session after its report, and the automatic memory is of whoever uses the account.
+    env = {**environment(config.accounts[account]), "GIT_CONFIG_GLOBAL": os.devnull,
+           "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+    try:
+        done = run(args, REVIEW, cwd=str(folder), env=env, end=put_away)
+    except subprocess.TimeoutExpired:
+        return Reviewed(None, f"it did not end in {REVIEW // 60} minutes and was stopped", {})
+    except OSError as e:
+        return Reviewed(None, f"it cannot be started ({type(e).__name__}). {STAY}", {})
+    try:
+        said = json.loads(done.stdout)
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        return Reviewed(None, f"it ended with {done.returncode} and what it said is no JSON ({_short(done.stderr)}). {STAY}", {})
+    report = _parts(said)
+    # `is_error` alone does not say it: it was seen to be true beside a whole report, when some commands could not be run.
+    ended = said.get("terminal_reason", "api_error" if said.get("is_error") else "completed")
+    if report and (said.get("subtype"), ended) == ("success", "completed"):
+        return Reviewed(report, "", said)
+    words = _short(said.get("result") or said.get("errors") or said.get("terminal_reason") or said.get("subtype"))
+    if said.get("api_error_status") == 429 or LIMIT.search(words):
+        return Reviewed(None, f"{account} is at its limit ({words}). {STAY}", said)
+    if said.get("api_error_status") == 401 or SIGNED_OUT.search(words):
+        return Reviewed(None, f"{account} is not signed in ({words}). {STAY}", said)
+    return Reviewed(None, f"it broke off without a report ({words})", said)
+
+
+def _parts(said):
+    """What the session said at the end of each of its turns, in order. There is another turn when something wakes it, such
+    as the end of a command in the background, and then the report may be in an earlier one."""
+    earlier = said.get("earlier_results") or []
+    parts = [one if isinstance(one, str) else json.dumps(one, ensure_ascii=False)
+             for one in (earlier if isinstance(earlier, list) else [earlier])]
+    parts += [said["result"]] if isinstance(said.get("result"), str) else []
+    parts = [one.strip("\n") for one in parts if one.strip()]
+    return "".join(f"\n\n---\n\n（会话后来又说的，第 {n} 段，共 {len(parts)} 段）\n\n{one}" if n > 1 else one
+                   for n, one in enumerate(parts, 1))
+
+
+def _short(words):
+    return " ".join(str(words).split())[:200] or "it said nothing"
+
+
+def ran_on(said):
+    """The model that a session cost the most for, by its name: small ones do odd jobs beside it. None when that is not told."""
+    try:
+        return max(said["modelUsage"].items(), key=lambda one: (one[1]["costUSD"], one[1]["outputTokens"]))[0]
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
+def costs(said):
+    """What each model cost in a session, by its name."""
+    used = said.get("modelUsage")
+    return {name: one.get("costUSD") if isinstance(one, dict) else None
+            for name, one in used.items()} if isinstance(used, dict) else None
+
+
+def is_model(asked, name):
+    """Whether that is the name of the model asked for by its name, or by an alias like `opus`."""
+    asked, name = (re.sub(r"(-[0-9]{8})?(\[\w+\])?$", "", one) for one in (asked, name))
+    return name == asked or bool(re.fullmatch(rf"claude-{re.escape(asked)}-[0-9][0-9-]*", name))

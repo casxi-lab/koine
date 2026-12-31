@@ -437,8 +437,11 @@ class Titles(unittest.TestCase):
                 ("Kalyx 4.3 证明", ("kalyx", None, "proof", "4.3", False)),
                 ("Ktema 目标全集研究", ("ktema", None, "research", None, False)),
                 ("Ktema 4.1 目标全集研究", ("ktema", None, "research", "4.1", False)),
+                *((title, ("koine", KEY, "review", None, False)) for title in (f"{TASK} 审查", f"{TASK} 审查 第 2 轮 B", f"{TASK} 审查3")),
+                *((title, ("koine", None, "review", "4.7", False)) for title in ("Koine 4.7 审查", "Koine 4.7 审查 kalyx#3 krepi#4")),
                 *((title, None) for title in (
-                    "", "koine 4.7 A03/T03", "Koine 4.7 A03/T03 审查", "Koine 4.7 A03", "Koine 4.7 A3/T03", "Koine 123.4", "Koine 4.7 证明 b",
+                    "", "koine 4.7 A03/T03", "Koine 审查", "koine 4.7 审查", "Koine  4.7 审查", f"{TASK}审查", f"{TASK}  审查", f"{TASK} 复审查",
+                    f"{TASK} 审查\nx", "Koine 4.7审查", "Koine/4.7 审查", "Koine 4.7 A03", "Koine 4.7 A3/T03", "Koine 123.4", "Koine 4.7 证明 b",
                     "Koine  4.7", "Koine 4.7 ", "Koine 4.7\n", "My Koine 4.7", "Kosmos 4.7", "Koine 4.７", f"{TASK}\n证明"))):
             with self.subTest(title):
                 self.assertEqual(self.whose(title), said)
@@ -454,6 +457,8 @@ class Titles(unittest.TestCase):
                 ("", task, ("kalyx", "kalyx/4.3/V01/T02", "main", None, True)),
                 ("Kalyx 4.3 证明", task, ("kalyx", "kalyx/4.3/V01/T02", "proof", "4.3", False)),
                 (f"{TASK} 证明", task, ("kalyx", "kalyx/4.3/V01/T02", "proof", None, False)),
+                (f"{TASK} 审查", task, ("kalyx", "kalyx/4.3/V01/T02", "review", None, False)),
+                ("Koine 4.7 审查 x", lead, ("kalyx", None, "review", "4.7", False)),
                 ("a walk", {"0a1b2c02": ("kalyx", None)}, None)):
             with self.subTest(title=title, listed=listed):
                 self.assertEqual(self.whose(title, listed), said)
@@ -561,8 +566,8 @@ class Table(Case):
 
 
 class Own(Case):
-    """What counts for when a task began and how long was worked on it: Claude Code's sessions, and those of Antigravity that are the
-    task's or the project's own."""
+    """What counts for when a task began and how long was worked on it: Claude Code's sessions but the reviews, and those of
+    Antigravity that are the task's or the project's own."""
 
     def test_a_session_of_antigravity_that_does_the_task(self):
         mac = self.mac()
@@ -575,6 +580,25 @@ class Own(Case):
         # The older version has only Claude Code's.
         self.assertEqual([(one["first"], one["active"]) for one in first["tasks"]], [("2026-12-25T11:04:00Z", 0)])
         self.assertEqual([(one["firstTask"], one["active"]) for one in first["projects"]], [("2026-12-25T11:04:00Z", 0)])
+
+    def test_a_review_of_claude_code(self):
+        """It is not written yet, in either version: its title says no more than one of another form."""
+        mac = self.with_history()
+        mac.export(FROM, opened(FROM))
+        for minute, title, account in ((0, f"{TASK} 审查 第 1 轮", OTHER), (4, TASK, HOME), (6, f"{TASK} 审查", HOME), (8, TASK, HOME),
+                                       (1, "Koine 4.7 审查", HOME), (3, LEAD, HOME), (5, "Kamp 4.1 C01/T01 审查", HOME)):
+            mac.ask(title, NOON - HOUR + 60 * minute, account=account)
+        for version in (2, 1):
+            with self.subTest(version=version):
+                report = mac.report(version=version)
+                self.assertEqual([(one["account"], one["task"], one["work"]) for one in report["sessions"]], [(ONE, None, "main"), (ONE, KEY, "main")])
+                self.assertEqual([(one["task"], one["first"], one["active"]) for one in report["tasks"]], [(KEY, "2026-12-25T11:04:00Z", 4)])
+                self.assertEqual([(one["project"], one["firstTask"], one["active"]) for one in report["projects"]],
+                                 [("koine", "2026-12-25T11:04:00Z", 0)])
+                self.assertEqual(report["others"], {"sessions": 4, "cost": 80})
+                listed = {"sessions": [{"id": IDENT.format(10), "task": KEY}]}  # one that the table gives to a task stays one there
+                self.assertEqual([(one["account"], one["work"], one["listed"]) for one in mac.report(version=version, **listed)["sessions"]][:1],
+                                 [(TWO, "main", True)])
 
     def test_a_task_that_was_only_reviewed(self):
         for title in (f"{TASK} 审查", f"{TASK} 试跑"):

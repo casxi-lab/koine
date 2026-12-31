@@ -1,0 +1,224 @@
+row	accepted	kind	operand	request	expected	written	text	before	reading
+K01	yes	term	term	set n|simplify||1/(x - 1) ⏎ simplify||derivative(n*t, t, 1)	derivative(t*(-1 + x)^(-1), t, 1)	simplify||derivative(((-1 + x)^(-1))*t, t, 1)	the same	derivative(t*(-1 + x)^(-1), t, 1)	-
+K02	yes	term	term	set n|simplify||1/(x - 1) ⏎ simplify||substitute(n*t, t = 2)	substitute(t*(-1 + x)^(-1), t = 2)	simplify||substitute(((-1 + x)^(-1))*t, t = 2)	the same	substitute(t*(-1 + x)^(-1), t = 2)	-
+K03	yes	real-algebraic	term	set n|alg||sqrt(2) ⏎ simplify||derivative(n*t, t, 1)	derivative(t*sqrt(2), t, 1)	simplify||derivative((sqrt(2))*t, t, 1)	the same	Unsupported	-
+K04	yes	real-algebraic	term	set n|alg||sqrt(2) ⏎ simplify||substitute(n*t, t = 2)	substitute(t*sqrt(2), t = 2)	simplify||substitute((sqrt(2))*t, t = 2)	the same	Unsupported	-
+K05	yes	complex-algebraic	term	set n|complex||1 + i ⏎ simplify||derivative(n*t, t, 1)	derivative(t*(1 + i), t, 1)	simplify||derivative((1 + i)*t, t, 1)	the same	Unsupported	-
+K06	yes	complex-algebraic	term	set n|complex||1 + i ⏎ simplify||substitute(n*t, t = 2)	substitute(t*(1 + i), t = 2)	simplify||substitute((1 + i)*t, t = 2)	the same	Unsupported	-
+K07	yes	rational-function	term	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ simplify||derivative(n*t, t, 1)	derivative(t*(1 + x + 0*(-1 + x)^(-1)), t, 1)	simplify||derivative((1 + x + 0*(-1 + x - (0))^(-1))*t, t, 1)	the same	Unsupported	-
+K08	yes	rational-function	term	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ simplify||substitute(n*t, t = 2)	substitute(t*(1 + x + 0*(-1 + x)^(-1)), t = 2)	simplify||substitute((1 + x + 0*(-1 + x - (0))^(-1))*t, t = 2)	the same	Unsupported	-
+K09	yes	partial-fractions	term	set n|apart|x|1/(x^2 - 1) ⏎ simplify||derivative(n*t, t, 1)	derivative(t*(-1 + x^2)^(-1), t, 1)	simplify||derivative(((-1 + x^2)^(-1))*t, t, 1)	the same	Unsupported	-
+K10	yes	partial-fractions	term	set n|apart|x|1/(x^2 - 1) ⏎ simplify||substitute(n*t, t = 2)	substitute(t*(-1 + x^2)^(-1), t = 2)	simplify||substitute(((-1 + x^2)^(-1))*t, t = 2)	the same	Unsupported	-
+K11	yes	factorization	term	set n|factor|x|2*x^3 - 2*x^2 ⏎ simplify||derivative(n*t, t, 1)	derivative(2*t*x^2*(-1 + x), t, 1)	simplify||derivative((2*x^2*(-1 + x))*t, t, 1)	the same	Unsupported	-
+K12	yes	factorization	term	set n|factor|x|2*x^3 - 2*x^2 ⏎ simplify||substitute(n*t, t = 2)	substitute(2*t*x^2*(-1 + x), t = 2)	simplify||substitute((2*x^2*(-1 + x))*t, t = 2)	the same	Unsupported	-
+K13	yes	squarefree	term	set n|squarefree|x|x^3 - x^2 ⏎ simplify||derivative(n*t, t, 1)	derivative(t*x^2*(-1 + x), t, 1)	simplify||derivative((x^2*(-1 + x))*t, t, 1)	the same	Unsupported	-
+K14	yes	squarefree	term	set n|squarefree|x|x^3 - x^2 ⏎ simplify||substitute(n*t, t = 2)	substitute(t*x^2*(-1 + x), t = 2)	simplify||substitute((x^2*(-1 + x))*t, t = 2)	the same	Unsupported	-
+K15	yes	term	term	set n|simplify||1/(x - 1) ⏎ simplify||derivative(n*x, x, 1)	substitute(derivative(x_*(-1 + x)^(-1), x_, 1), x_ = x)	simplify||substitute(derivative(((-1 + x)^(-1))*x_, x_, 1), x_ = x)	the same	substitute(derivative(n*x, x, 1), n = (-1 + x)^(-1))	-
+K16	yes	term	term	set n|simplify||1/(x - 1) ⏎ simplify||substitute(n*x, x = 3)	substitute(x_*(-1 + x)^(-1), x_ = 3)	simplify||substitute(((-1 + x)^(-1))*x_, x_ = 3)	the same	substitute(substitute(n*x, x = 3), n = (-1 + x)^(-1))	-
+K17	yes	rational-function	term	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ simplify||derivative(n*x, x, 1)	substitute(derivative(x_*(1 + x + 0*(-1 + x)^(-1)), x_, 1), x_ = x)	simplify||substitute(derivative((1 + x + 0*(-1 + x - (0))^(-1))*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K18	yes	rational-function	term	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ simplify||substitute(n*x, x = 3)	substitute(x_*(1 + x + 0*(-1 + x)^(-1)), x_ = 3)	simplify||substitute((1 + x + 0*(-1 + x - (0))^(-1))*x_, x_ = 3)	the same	Unsupported	-
+K19	yes	partial-fractions	term	set n|apart|x|1/(x^2 - 1) ⏎ simplify||derivative(n*x, x, 1)	substitute(derivative(x_*(-1 + x^2)^(-1), x_, 1), x_ = x)	simplify||substitute(derivative(((-1 + x^2)^(-1))*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K20	yes	partial-fractions	term	set n|apart|x|1/(x^2 - 1) ⏎ simplify||substitute(n*x, x = 3)	substitute(x_*(-1 + x^2)^(-1), x_ = 3)	simplify||substitute(((-1 + x^2)^(-1))*x_, x_ = 3)	the same	Unsupported	-
+K21	yes	factorization	term	set n|factor|x|2*x^3 - 2*x^2 ⏎ simplify||derivative(n*x, x, 1)	substitute(derivative(2*x^2*x_*(-1 + x), x_, 1), x_ = x)	simplify||substitute(derivative((2*x^2*(-1 + x))*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K22	yes	factorization	term	set n|factor|x|2*x^3 - 2*x^2 ⏎ simplify||substitute(n*x, x = 3)	substitute(2*x^2*x_*(-1 + x), x_ = 3)	simplify||substitute((2*x^2*(-1 + x))*x_, x_ = 3)	the same	Unsupported	-
+K23	yes	squarefree	term	set n|squarefree|x|x^3 - x^2 ⏎ simplify||derivative(n*x, x, 1)	substitute(derivative(x^2*x_*(-1 + x), x_, 1), x_ = x)	simplify||substitute(derivative((x^2*(-1 + x))*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K24	yes	squarefree	term	set n|squarefree|x|x^3 - x^2 ⏎ simplify||substitute(n*x, x = 3)	substitute(x^2*x_*(-1 + x), x_ = 3)	simplify||substitute((x^2*(-1 + x))*x_, x_ = 3)	the same	Unsupported	-
+K25	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||derivative(n*t, t, 1)	derivative(0*x^(-1), t, 1) ¦ defined(derivative(0*x^(-1), t, 1))	fexpr||derivative((0 + 0*(x - (0))^(-1))*t, t, 1)	the same	Unsupported	-
+K26	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||substitute(n*t, t = 2)	substitute(0*x^(-1), t = 2) ¦ defined(substitute(0*x^(-1), t = 2))	fexpr||substitute((0 + 0*(x - (0))^(-1))*t, t = 2)	the same	Unsupported	-
+K27	yes	multivariate-polynomial	function	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ fexpr||derivative(n*t, t, 1)	derivative(t*(x + y), t, 1) ¦ defined(derivative(t*(x + y), t, 1))	fexpr||derivative((x + y)*t, t, 1)	the same	Unsupported	-
+K28	yes	multivariate-polynomial	function	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ fexpr||substitute(n*t, t = 2)	substitute(t*(x + y), t = 2) ¦ defined(substitute(t*(x + y), t = 2))	fexpr||substitute((x + y)*t, t = 2)	the same	Unsupported	-
+K29	yes	field-element	function	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ fexpr||derivative(n*t, t, 1)	derivative(t*(1 + sqrt(2)), t, 1) ¦ defined(derivative(t*(1 + sqrt(2)), t, 1))	fexpr||derivative((1 + sqrt(2))*t, t, 1)	the same	Unsupported	-
+K30	yes	field-element	function	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ fexpr||substitute(n*t, t = 2)	substitute(t*(1 + sqrt(2)), t = 2) ¦ defined(substitute(t*(1 + sqrt(2)), t = 2))	fexpr||substitute((1 + sqrt(2))*t, t = 2)	the same	Unsupported	-
+K31	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||derivative(n*x, x, 1)	substitute(derivative(0*x^(-1), x_, 1), x_ = x) ¦ defined(substitute(derivative(0*x^(-1), x_, 1), x_ = x))	fexpr||substitute(derivative((0 + 0*(x - (0))^(-1))*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K32	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||substitute(n*x, x = 3)	substitute(0*x^(-1), x_ = 3) ¦ defined(substitute(0*x^(-1), x_ = 3))	fexpr||substitute((0 + 0*(x - (0))^(-1))*x_, x_ = 3)	the same	Unsupported	-
+K33	yes	multivariate-polynomial	function	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ fexpr||derivative(n*x, x, 1)	substitute(derivative(x_*(x + y), x_, 1), x_ = x) ¦ defined(substitute(derivative(x_*(x + y), x_, 1), x_ = x))	fexpr||substitute(derivative((x + y)*x_, x_, 1), x_ = x)	the same	Unsupported	-
+K34	yes	multivariate-polynomial	function	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ fexpr||substitute(n*x, x = 3)	substitute(x_*(x + y), x_ = 3) ¦ defined(substitute(x_*(x + y), x_ = 3))	fexpr||substitute((x + y)*x_, x_ = 3)	the same	Unsupported	-
+K35	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||derivative(n + t, t, 0)	t ¦ x != 0	fexpr||derivative((0 + 0*(x - (0))^(-1)) + t, t, 0)	the same	Unsupported	-
+K36	yes	function-value	function	set n|fexpr||sqrt(x^2)|scope=x: real ⏎ fexpr||derivative(n*t, t, 1)	derivative(t*sqrt(x^2), t, 1) ¦ defined(derivative(t*sqrt(x^2), t, 1)) ¦ scope x: real	fexpr||derivative((sqrt(x^2))*t, t, 1)	derivative(t*sqrt(x^2), t, 1) ¦ defined(derivative(t*sqrt(x^2), t, 1))	Unsupported	R02
+K37	yes	function-value	function	set n|fexpr||piecewise(x > 0, log(x), 1) ⏎ fexpr||derivative(n*t, t, 1)	derivative(t*piecewise(x > 0, log(x), 1), t, 1) ¦ defined(derivative(t*piecewise(x > 0, log(x), 1), t, 1))	fexpr||derivative((piecewise(x > 0, log(x), 1))*t, t, 1)	the same	Unsupported	-
+K38	yes	function-value	function	set n|fexpr||piecewise(x > 0, log(x), 1) ⏎ fexpr||derivative(n, t, 0)	piecewise(x > 0, log(x), 1) ¦ or(not(x > 0), and(x != 0, x > 0))	fexpr||derivative((piecewise(x > 0, log(x), 1)), t, 0)	the same	Unsupported	-
+K39	yes	real-ball	approx	set n|ball||16|real_lower=1|real_upper=2 ⏎ approx||derivative(n*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3	[3, 6]	approx||derivative(ball_n*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=ball_n = [1, 2]	the same	Unsupported	-
+K40	yes	real-ball	approx	set n|ball||16|real_lower=1|real_upper=2 ⏎ approx||piecewise(x > 0, n, substitute(n*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	[1, 2]	approx||piecewise(x > 0, ball_n, substitute(ball_n*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1|binding=ball_n = [1, 2]	the same	Unsupported	-
+K41	yes	real-ball	approx	set n|ball||16|real_lower=1|real_upper=2 ⏎ approx||derivative(n - n, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	[0, 0]	approx||derivative(ball_n - ball_n, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=ball_n = [1, 2]	the same	Unsupported	-
+K42	yes	real-ball	approx	set n|ball||16|real_lower=1|real_upper=2 ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Undecided	approx||substitute(ball_n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=ball_n = [1, 2]	the same	Unsupported	-
+K43	yes	complex-ball	approx	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ approx||derivative(n*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3	([3, 6], [0, 3])	approx||derivative(ball_n*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=ball_n = ([1, 2], [0, 1])	the same	Unsupported	-
+K44	yes	complex-ball	approx	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ approx||piecewise(x > 0, n, substitute(n*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	([1, 2], [0, 1])	approx||piecewise(x > 0, ball_n, substitute(ball_n*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1|binding=ball_n = ([1, 2], [0, 1])	the same	Unsupported	-
+K45	yes	complex-ball	approx	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ approx||derivative(n - n, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	[0, 0]	approx||derivative(ball_n - ball_n, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=ball_n = ([1, 2], [0, 1])	the same	Unsupported	-
+K46	yes	complex-ball	approx	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Undecided	approx||substitute(ball_n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=ball_n = ([1, 2], [0, 1])	the same	Unsupported	-
+K47	yes	rounded-real	approx	set n|round||1/3|bits=8|rounding=nearest ⏎ approx||derivative(n*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3	[513/512, 513/512]	approx||derivative((171/512)*t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3	the same	Unsupported	-
+K48	yes	rounded-real	approx	set n|round||1/3|bits=8|rounding=nearest ⏎ approx||piecewise(x > 0, n, substitute(n*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	[171/512, 171/512]	approx||piecewise(x > 0, (171/512), substitute((171/512)*t, t = 2))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	the same	Unsupported	-
+K49	yes	rounded-real	approx	set n|round||1/3|bits=8|rounding=nearest ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Undecided	approx||substitute((171/512)*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	the same	Unsupported	-
+K50	yes	function-value	approx	set n|fexpr||0*log(x) ⏎ approx||derivative(n + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	[3, 3]	approx||derivative((0 + 0*(x - (0))^(-1)) + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	the same	Unsupported	-
+K51	yes	multivariate-polynomial	approx	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ approx||derivative(n + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	[6, 6]	approx||derivative((x + y) + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	the same	Unsupported	-
+K52	yes	field-element	approx	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ approx||derivative(n + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	[726683443/134217728, 2906733773/536870912]	approx||derivative((1 + sqrt(2)) + t, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=t = 3|binding=x = 2|binding=y = 1	the same	Unsupported	-
+K53	yes	multivariate-polynomial	ring	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	x + y	mpoly||derivative((x + y), t, 0)|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K54	yes	multivariate-polynomial	ring	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ mpoly||0*substitute(n*t, t = 2) + n|variables=x, y|monomial_order=lex	x + y	mpoly||0*substitute((x + y)*t, t = 2) + (x + y)|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K55	yes	multivariate-polynomial	ring	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ mpoly||substitute(n*t, t = 2)|variables=x, y|monomial_order=lex	NotPolynomial	mpoly||substitute((x + y)*t, t = 2)|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K56	yes	multivariate-factorization	ring	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	x^2 - y^2	mpoly||derivative(((x + y)*(x - y)), t, 0)|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K57	yes	multivariate-factorization	ring	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ mpoly||0*substitute(n*t, t = 2) + n|variables=x, y|monomial_order=lex	x^2 - y^2	mpoly||0*substitute(((x + y)*(x - y))*t, t = 2) + ((x + y)*(x - y))|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K58	yes	multivariate-factorization	ring	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ mpoly||substitute(n*t, t = 2)|variables=x, y|monomial_order=lex	NotPolynomial	mpoly||substitute(((x + y)*(x - y))*t, t = 2)|variables=x, y|monomial_order=lex	the same	Unsupported	-
+K59	yes	term	condition	set n|simplify||1/(x - 1) ⏎ ineq|x|derivative(n, t, 0) > 0	completeness=complete; solutions=Ioi(1); domain=union(Iio(1), Ioi(1))	ineq|x|derivative(((-1 + x)^(-1)), t, 0) > 0	the same	completeness=complete; solutions=Ioi(1); domain=union(Iio(1), Ioi(1))	-
+K60	yes	rational-function	condition	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ ineq|x|derivative(n, t, 0) > 0	completeness=complete; solutions=union(Ioo(-1, 1), Ioi(1)); domain=union(Iio(1), Ioi(1))	ineq|x|derivative((1 + x + 0*(-1 + x - (0))^(-1)), t, 0) > 0	the same	Unsupported	-
+K61	yes	factorization	literal	set n|factor|x|2*x^3 - 2*x^2 ⏎ literal||[derivative(n, t, 1)]	list(derivative(2*x^2*(-1 + x), t, 1))	literal||[derivative((2*(x - 1)*x^2), t, 1)]	the same	Unsupported	-
+K62	yes	factorization	literal	set n|factor|x|2*x^3 - 2*x^2 ⏎ literal||substitute(n*t, t = 2)	substitute(2*t*x^2*(-1 + x), t = 2)	literal||substitute((2*x^2*(-1 + x))*t, t = 2)	the same	Unsupported	-
+K63	yes	term	term	set n|simplify||1/(x - 1) ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = (-1 + x)^(-1))	simplify||substitute(derivative(n^2, n, 1), n = ((-1 + x)^(-1)))	the same	substitute(derivative(n^2, n, 1), n = (-1 + x)^(-1))	-
+K64	yes	real-algebraic	term	set n|alg||sqrt(2) ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = sqrt(2))	simplify||substitute(derivative(n^2, n, 1), n = (sqrt(2)))	the same	Unsupported	-
+K65	yes	complex-algebraic	term	set n|complex||1 + i ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = 1 + i)	simplify||substitute(derivative(n^2, n, 1), n = (1 + i))	the same	Unsupported	-
+K66	yes	rational-function	term	set n|rat-diff|x|((x^2 - 1)/(x - 1))^2/2 ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = 1 + x + 0*(-1 + x)^(-1))	simplify||substitute(derivative(n^2, n, 1), n = (1 + x + 0*(-1 + x - (0))^(-1)))	the same	Unsupported	-
+K67	yes	partial-fractions	term	set n|apart|x|1/(x^2 - 1) ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = (-1 + x^2)^(-1))	simplify||substitute(derivative(n^2, n, 1), n = ((-1 + x^2)^(-1)))	the same	Unsupported	-
+K68	yes	factorization	term	set n|factor|x|2*x^3 - 2*x^2 ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = 2*x^2*(-1 + x))	simplify||substitute(derivative(n^2, n, 1), n = (2*x^2*(-1 + x)))	the same	Unsupported	-
+K69	yes	squarefree	term	set n|squarefree|x|x^3 - x^2 ⏎ simplify||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = x^2*(-1 + x))	simplify||substitute(derivative(n^2, n, 1), n = (x^2*(-1 + x)))	the same	Unsupported	-
+K70	yes	function-value	function	set n|fexpr||0*log(x) ⏎ fexpr||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = 0) ¦ and(x != 0, defined(substitute(derivative(n^2, n, 1), n = 0)))	fexpr||substitute(derivative(n^2, n, 1), n = (0 + 0*(x - (0))^(-1)))	substitute(derivative(n^2, n, 1), n = 0*x^(-1)) ¦ defined(substitute(derivative(n^2, n, 1), n = 0*x^(-1)))	Unsupported	R02
+K71	yes	multivariate-polynomial	function	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ fexpr||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = x + y) ¦ defined(substitute(derivative(n^2, n, 1), n = x + y))	fexpr||substitute(derivative(n^2, n, 1), n = (x + y))	the same	Unsupported	-
+K72	yes	field-element	function	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ fexpr||derivative(n^2, n, 1)	substitute(derivative(n^2, n, 1), n = 1 + sqrt(2)) ¦ defined(substitute(derivative(n^2, n, 1), n = 1 + sqrt(2)))	fexpr||substitute(derivative(n^2, n, 1), n = (1 + sqrt(2)))	the same	Unsupported	-
+K73	yes	rounded-real	approx	set n|round||1/3|bits=8|rounding=nearest ⏎ approx||piecewise(x > 0, 1, derivative(n^2, n, 1))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	[1, 1]	approx||piecewise(x > 0, 1, substitute(derivative(n^2, n, 1), n = (171/512)))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	the same	Unsupported	-
+K74	yes	real-ball	approx	set n|ball||16|real_lower=1|real_upper=2 ⏎ approx||piecewise(x > 0, 1, derivative(n^2, n, 1))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	[1, 1]	approx||piecewise(x > 0, 1, substitute(derivative(n^2, n, 1), n = ball_n))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1|binding=ball_n = [1, 2]	the same	Unsupported	-
+K75	yes	complex-ball	approx	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ approx||piecewise(x > 0, 1, derivative(n^2, n, 1))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1	[1, 1]	approx||piecewise(x > 0, 1, substitute(derivative(n^2, n, 1), n = ball_n))|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1|binding=ball_n = ([1, 2], [0, 1])	the same	Unsupported	-
+N001	no	divrem	term	set n|divrem|x|x|divisor=x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N002	no	divrem	term	set n|divrem|x|x|divisor=x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N003	no	divrem	function	set n|divrem|x|x|divisor=x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N004	no	divrem	approx	set n|divrem|x|x|divisor=x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N005	no	divrem	ring	set n|divrem|x|x|divisor=x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N006	no	gcdex	term	set n|gcdex|x|x|right=x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N007	no	gcdex	term	set n|gcdex|x|x|right=x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N008	no	gcdex	function	set n|gcdex|x|x|right=x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N009	no	gcdex	approx	set n|gcdex|x|x|right=x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N010	no	gcdex	ring	set n|gcdex|x|x|right=x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N011	no	roots	term	set n|roots|x|x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N012	no	roots	term	set n|roots|x|x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N013	no	roots	function	set n|roots|x|x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N014	no	roots	approx	set n|roots|x|x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N015	no	roots	ring	set n|roots|x|x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N016	no	root-count	term	set n|count-roots|x|x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N017	no	root-count	term	set n|count-roots|x|x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N018	no	root-count	function	set n|count-roots|x|x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N019	no	root-count	approx	set n|count-roots|x|x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N020	no	root-count	ring	set n|count-roots|x|x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N021	no	query	term	set n|ask||x|property=real ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N022	no	query	term	set n|ask||x|property=real ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N023	no	query	function	set n|ask||x|property=real ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N024	no	query	approx	set n|ask||x|property=real ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N025	no	query	ring	set n|ask||x|property=real ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N026	no	multivariate-ring	term	set n|poly-ring|||variables=x, y|monomial_order=lex ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N027	no	multivariate-ring	term	set n|poly-ring|||variables=x, y|monomial_order=lex ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N028	no	multivariate-ring	function	set n|poly-ring|||variables=x, y|monomial_order=lex ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N029	no	multivariate-ring	approx	set n|poly-ring|||variables=x, y|monomial_order=lex ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N030	no	multivariate-ring	ring	set n|poly-ring|||variables=x, y|monomial_order=lex ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N031	no	multivariate-division	term	set n|mdiv||x|variables=x, y|monomial_order=lex|divisor=x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N032	no	multivariate-division	term	set n|mdiv||x|variables=x, y|monomial_order=lex|divisor=x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N033	no	multivariate-division	function	set n|mdiv||x|variables=x, y|monomial_order=lex|divisor=x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N034	no	multivariate-division	approx	set n|mdiv||x|variables=x, y|monomial_order=lex|divisor=x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N035	no	multivariate-division	ring	set n|mdiv||x|variables=x, y|monomial_order=lex|divisor=x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N036	no	series	term	set n|f-series|x|x|center=0|order=2 ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N037	no	series	term	set n|f-series|x|x|center=0|order=2 ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N038	no	series	function	set n|f-series|x|x|center=0|order=2 ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N039	no	series	approx	set n|f-series|x|x|center=0|order=2 ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N040	no	series	ring	set n|f-series|x|x|center=0|order=2 ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N041	no	complex-roots	term	set n|complex-roots|x|x ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N042	no	complex-roots	term	set n|complex-roots|x|x ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N043	no	complex-roots	function	set n|complex-roots|x|x ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N044	no	complex-roots	approx	set n|complex-roots|x|x ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N045	no	complex-roots	ring	set n|complex-roots|x|x ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N046	no	real-set	term	set n|set||reals() ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N047	no	real-set	term	set n|set||reals() ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N048	no	real-set	function	set n|set||reals() ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N049	no	real-set	approx	set n|set||reals() ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N050	no	real-set	ring	set n|set||reals() ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N051	no	relation	term	set n|ineq|x|x > 0 ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N052	no	relation	term	set n|ineq|x|x > 0 ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N053	no	relation	function	set n|ineq|x|x > 0 ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N054	no	relation	approx	set n|ineq|x|x > 0 ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N055	no	relation	ring	set n|ineq|x|x > 0 ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N056	no	number-field	term	set n|number-field|x|x^2 - 2|embedding=root(x^2 - 2, 1) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N057	no	number-field	term	set n|number-field|x|x^2 - 2|embedding=root(x^2 - 2, 1) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N058	no	number-field	function	set n|number-field|x|x^2 - 2|embedding=root(x^2 - 2, 1) ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N059	no	number-field	approx	set n|number-field|x|x^2 - 2|embedding=root(x^2 - 2, 1) ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N060	no	number-field	ring	set n|number-field|x|x^2 - 2|embedding=root(x^2 - 2, 1) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N061	no	precision	term	set n|precision||53|rounding=nearest ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N062	no	precision	term	set n|precision||53|rounding=nearest ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N063	no	precision	function	set n|precision||53|rounding=nearest ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N064	no	precision	approx	set n|precision||53|rounding=nearest ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N065	no	precision	ring	set n|precision||53|rounding=nearest ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N066	no	assumption-scope	term	set n|assumptions|||scope=x: real ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N067	no	assumption-scope	term	set n|assumptions|||scope=x: real ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N068	no	assumption-scope	function	set n|assumptions|||scope=x: real ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N069	no	assumption-scope	approx	set n|assumptions|||scope=x: real ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N070	no	assumption-scope	ring	set n|assumptions|||scope=x: real ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N071	no	truth	term	set n|literal||true ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N072	no	truth	term	set n|literal||true ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N073	no	truth	function	set n|literal||true ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N074	no	truth	approx	set n|literal||true ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N075	no	truth	ring	set n|literal||true ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N076	no	text	term	set n|literal||"a" ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N077	no	text	term	set n|literal||"a" ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N078	no	text	function	set n|literal||"a" ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N079	no	text	approx	set n|literal||"a" ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N080	no	text	ring	set n|literal||"a" ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N081	no	list	term	set n|literal||[] ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N082	no	list	term	set n|literal||[] ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N083	no	list	function	set n|literal||[] ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N084	no	list	approx	set n|literal||[] ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N085	no	list	ring	set n|literal||[] ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N086	no	tuple	term	set n|literal||(1,) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N087	no	tuple	term	set n|literal||(1,) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N088	no	tuple	function	set n|literal||(1,) ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N089	no	tuple	approx	set n|literal||(1,) ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N090	no	tuple	ring	set n|literal||(1,) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N091	no	record	term	set n|literal||record(a: 1) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N092	no	record	term	set n|literal||record(a: 1) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N093	no	record	function	set n|literal||record(a: 1) ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N094	no	record	approx	set n|literal||record(a: 1) ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N095	no	record	ring	set n|literal||record(a: 1) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N096	no	map	term	set n|literal||map(1: 2) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N097	no	map	term	set n|literal||map(1: 2) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N098	no	map	function	set n|literal||map(1: 2) ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N099	no	map	approx	set n|literal||map(1: 2) ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N100	no	map	ring	set n|literal||map(1: 2) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N101	no	iterator	term	set n|iter-range||1|end=2 ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N102	no	iterator	term	set n|iter-range||1|end=2 ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N103	no	iterator	function	set n|iter-range||1|end=2 ⏎ fexpr||derivative(n, t, 0)	Unsupported	-	-	Unsupported	-
+N104	no	iterator	approx	set n|iter-range||1|end=2 ⏎ approx||substitute(n*t, t = 2)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N105	no	iterator	ring	set n|iter-range||1|end=2 ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N106	no	function-value	term	set n|fexpr||0*log(x) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N107	no	function-value	term	set n|fexpr||0*log(x) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N108	no	function-value	condition	set n|fexpr||0*log(x) ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N109	no	function-value	literal	set n|fexpr||0*log(x) ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N110	no	multivariate-polynomial	term	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N111	no	multivariate-polynomial	term	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N112	no	multivariate-polynomial	condition	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N113	no	multivariate-polynomial	literal	set n|mpoly||x + y|variables=x, y|monomial_order=lex ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N114	no	field-element	term	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N115	no	field-element	term	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N116	no	field-element	condition	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N117	no	field-element	literal	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N118	no	real-ball	term	set n|ball||16|real_lower=1|real_upper=2 ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N119	no	real-ball	term	set n|ball||16|real_lower=1|real_upper=2 ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N120	no	real-ball	condition	set n|ball||16|real_lower=1|real_upper=2 ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N121	no	real-ball	literal	set n|ball||16|real_lower=1|real_upper=2 ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N122	no	complex-ball	term	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N123	no	complex-ball	term	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N124	no	complex-ball	condition	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N125	no	complex-ball	literal	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N126	no	rounded-real	term	set n|round||1/3|bits=8|rounding=nearest ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N127	no	rounded-real	term	set n|round||1/3|bits=8|rounding=nearest ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N128	no	rounded-real	condition	set n|round||1/3|bits=8|rounding=nearest ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N129	no	rounded-real	literal	set n|round||1/3|bits=8|rounding=nearest ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N130	no	multivariate-factorization	term	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ simplify||derivative(n, t, 1)	Unsupported	-	-	Unsupported	-
+N131	no	multivariate-factorization	term	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ simplify||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N132	no	multivariate-factorization	condition	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ ineq|x|derivative(n, t, 0) > 0	Unsupported	-	-	Unsupported	-
+N133	no	multivariate-factorization	literal	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ literal||[derivative(n, t, 1)]	Unsupported	-	-	Unsupported	-
+N134	no	real-ball	function	set n|ball||16|real_lower=1|real_upper=2 ⏎ fexpr||derivative(n*t, t, 1)	Unsupported	-	-	Unsupported	-
+N135	no	real-ball	function	set n|ball||16|real_lower=1|real_upper=2 ⏎ fexpr||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N136	no	complex-ball	function	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ fexpr||derivative(n*t, t, 1)	Unsupported	-	-	Unsupported	-
+N137	no	complex-ball	function	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ fexpr||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N138	no	rounded-real	function	set n|round||1/3|bits=8|rounding=nearest ⏎ fexpr||derivative(n*t, t, 1)	Unsupported	-	-	Unsupported	-
+N139	no	rounded-real	function	set n|round||1/3|bits=8|rounding=nearest ⏎ fexpr||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N140	no	multivariate-factorization	function	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ fexpr||derivative(n*t, t, 1)	Unsupported	-	-	Unsupported	-
+N141	no	multivariate-factorization	function	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ fexpr||substitute(n*t, t = 2)	Unsupported	-	-	Unsupported	-
+N142	no	multivariate-factorization	approx	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ approx||derivative(n, t, 0)|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-|binding=x = 1|binding=y = 1	Unsupported	-	-	Unsupported	-
+N143	no	multivariate-factorization	approx	set n|mfactor||x^2 - y^2|variables=x, y|monomial_order=lex ⏎ approx||0*substitute(n*t, t = 2) + 1|precision=bits: 24; rounding: nearest; abs: 4; rel: 1; guards: 8..64; iterations: 99|scope=-	Unsupported	-	-	Unsupported	-
+N144	no	function-value	ring	set n|fexpr||0*log(x) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N145	no	field-element	ring	set n|field-element||1 + a|field=field(x^2 - 2, 1) ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N146	no	real-ball	ring	set n|ball||16|real_lower=1|real_upper=2 ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N147	no	complex-ball	ring	set n|ball||16|real_lower=1|real_upper=2|imag_lower=0|imag_upper=1 ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-
+N148	no	rounded-real	ring	set n|round||1/3|bits=8|rounding=nearest ⏎ mpoly||derivative(n, t, 0)|variables=x, y|monomial_order=lex	Unsupported	-	-	Unsupported	-

@@ -34,7 +34,7 @@ bundles and the run table) and the [owner's commands](#the-owners-commands) on t
 | `pgtemp.py` | a temporary PostgreSQL 17 on this machine for the ledger's tests and local servers ([Tests](#tests)) |
 | `smoke-container.py` | the image's smoke test (also `--local` against a process) |
 | `atlas_sessions/` | the [collector](#collector) of the sessions' states, and the [tally](#what-each-task-has-used) of what each task has used (`tally.py`); not in the image |
-| `agy-session`, `atlas_antigravity/` | the command that opens [sessions in Antigravity](#sessions-in-antigravity) and carries messages; not in the image |
+| `agy-session`, `atlas_antigravity/` | the command that opens [sessions in Antigravity](#sessions-in-antigravity), carries messages and has Claude Code review; not in the image |
 | `hooks/` | the hook that passes a [session's question](#questions-of-a-session) on, and the settings to add (not installed by anything here) |
 | `launchd/atlas-pusher.plist` | launchd template for the pusher (not installed by anything here) |
 | `launchd/atlas-sessions.plist` | the same for the collector |
@@ -2281,7 +2281,9 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   whose name has another form than `claude-opus-5-6`, or in Antigravity `gemini-4-neon-high`, or says the directory or the address of an
   account, is `other`. The report is always whole, so after a failure nothing has to be made up for.
 - **Whose a session is** is said by its title: `Koine 4.7 B02/T03` is of that task, `Koine 4.7` of the project's lead; ` 证明…` after either
-  and ` 目标全集研究` after the second say what kind of work it is. For a session without such a title the config has a table, by the
+  and ` 目标全集研究` after the second say what kind of work it is. ` 审查…` after either, where there is a version, says that it is a review, which
+  `agy-session review` ([Sessions in Antigravity](#sessions-in-antigravity)) makes sure of; the report does not have these yet, and counts them
+  with `others`. For a session without such a title the config has a table, by the
   first eight characters of its id or more, with a project or a task:
 
   ```json
@@ -2338,8 +2340,9 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   the next round begins with the newer one again. When its answer names `report.v`, it is an older one, and nothing is amiss. When it names
   anything else, or cannot be read, the log says `the tally: the server answers 400`, though version 1 was taken: the code on the disk
   writes what the image does not know, as after a new word in the names of models without a new image, and the server's log says which field
-  it is. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of the one before as they are. The config,
-  too, is read anew by each.
+  it is. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of the one before as they are. A new word in a
+  field may do without, but the image has to know it first: what writes it comes with another change, once that image runs, as for `review`, the
+  `work` of a session of Claude Code (koine OD-D724). The config, too, is read anew by each.
 
 ### Short names
 
@@ -2398,8 +2401,8 @@ started with; after a change of it, `launchctl kickstart -k gui/$(id -u)/atlas-s
 ## Sessions in Antigravity
 
 `agy-session` opens the session of a task in Google Antigravity, and carries messages between it and the session of Claude
-Code that leads its project, both on this Mac (koine/0.4/A03/T05). It needs nothing but the standard library, and is run from
-the main checkout, which follows `main`:
+Code that leads its project, both on this Mac (koine/0.4/A03/T05); and it has a session of Claude Code review (koine
+OD-D724). It needs nothing but the standard library, and is run from the main checkout, which follows `main`:
 
 ```sh
 S=/Volumes/Repository/projects/calculator/repos/koine/atlas/deploy/agy-session
@@ -2408,12 +2411,14 @@ $S send --to "Koine 0.4 A03/T05" --file <file>                        # from Cla
 $S tell [--to "Kyto 0.2"] --file <file>                               # from Antigravity to the session that leads the project
 $S check m-0123456789ab                                               # what became of a message
 $S skills [--check]                                                   # the files by which Antigravity finds the skills
+$S review --title "Kalyx 0.3 F05/T04 审查 第 2 轮" --account "账号 2" --model opus --effort xhigh \
+          --brief <file> --report <file>                              # Claude Code reviews by the one file and the other is its report
 ```
 
 | Exit | Means |
 |---|---|
-| 0 | the recipient has read the message; or the session is open, on the model asked for |
-| 1 | nobody has it, or nobody will read it as things are; or the session runs on another model. The last line printed says why |
+| 0 | the recipient has read the message; or the session is open, or the report is written, on the model asked for |
+| 1 | nobody has it, or nobody will read it as things are; or the session runs on another model; or there is no report, or one by another model. The last line printed says why |
 | 2 | not asked rightly: nothing was sent or opened |
 | 3 | it lies there unread, since the recipient is at work or waits for the owner; or what became of it, or of the session that was to be opened, is not known. Do not send a message again but `check` it; for a session look in the App |
 
@@ -2453,6 +2458,26 @@ the number is there to `check`.
   read. What a session had taken in and not read when it ended is lost, also when it is resumed:
   `check` then says to send it again. The line that it was read comes before the model answers: where
   its account is at a limit just then, the message is in the transcript and is dealt with later.
+- **A review by Claude Code** is a session of its own (`claude -p`), and the command runs until that is done, for 60 minutes at most, so whoever
+  runs it has to give it that long; one that is stopped before stops the session too, with the command that runs in it: Claude Code ends that
+  on a SIGTERM, and gets a SIGKILL when it is still there ten seconds later. Whose review it is stands in the title, by the rule of the
+  [tally](#what-each-task-has-used), and any other title is refused. The account is named as in the config and never chosen here, and what is
+  there of the session that runs this is left out of its environment, and so is the account's automatic memory. It is told to read the brief, and
+  that its last message is the report. That is written to `--report`, never over a file, and beside it in `<report>.json` whose it was, the
+  session's id, the model asked for and the one it ran on, what each model cost and how long it took, and the calls of tools that were refused,
+  whose number the last line says too. The `.json` is there from the start, so that a second review with the same report is refused, and goes
+  when there is no report. Commands in the background are turned off; should something wake the session again all the same, the report has all
+  that it said at the end of its turns, with a line between. A report by another model than the one asked for is
+  kept, and the exit is 1. In the plan mode the alias `haiku` stands for Sonnet, so that one is asked for by its whole name. At a limit, without a
+  sign-in or when it cannot be started nothing is tried again, and the last line says so, with
+  the session's id, which the first line has too: what it had said by then is in its transcript.
+  - *It only reads.* It has `Read`, `Glob`, `Grep`, `Skill` and `Bash`, no servers, and none of its account's own settings; hooks, rules that allow and
+    exceptions from the sandbox in `.claude/settings.json` at the root of the storage drive, where it runs, would hold for it. The plan mode alone
+    does not keep `Bash` from writing, as was seen: its commands run in Claude Code's sandbox, which lets them write temporary files and npm's logs alone. The former
+    are on the system's disk, in a folder that the sessions on this Mac share (one of its own on the storage drive the sandbox does not open), so
+    it is told not to copy a repository there. Nothing reaches the network either, so `git fetch` and `gh` fail, and nothing can listen, so
+    `tsx` does not start and `npm run -s slice` fails too: what is to be reviewed has to be on this Mac, with its slices and what CI said of it in
+    files, and the brief says where.
 - **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
   says its number, who sent it, that it is a colleague's word and not the owner's, and how to
   answer: by a command that brings the answer to the session that wrote, when that one leads a
@@ -2467,10 +2492,10 @@ the number is there to `check`.
 - **What is kept**: `~/.local/state/agy-session/messages.jsonl` (0600) has the number of a message,
   when and to whom it went and the session that got it and where its receipt is, not its text. It is
   written before the message goes; when it cannot be, nothing is sent. The App's token is read for
-  each call and is in no argument, output or file. Ids, titles and directories stay on this Mac.
+  each call and is in no argument, output or file. Ids, titles and directories stay on this Mac, and so does the report of a review with what is beside it.
 - **It rests on what is not documented**: the App's folder of messages, some methods of its server,
-  Claude Code's transcript. Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them
-  changes, what became of a message is said not to be known; try both ways after an update of either.
+  Claude Code's transcript, and what `claude -p` prints. Seen with Antigravity 2.43.1 and Claude Code 2.1.358. When one of them
+  changes, what became of a message is said not to be known; try both ways, and a review, after an update of either.
 
 ## Tests
 

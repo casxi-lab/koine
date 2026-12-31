@@ -129,6 +129,13 @@ export function there({ hours, ...given }: Partial<Omit<AntigravitySession, 'hou
     hours: hours.map(([hour, group, main, sent = 0]): AntigravitySession['hours'][number] => [hour, group, main * 10_000, sent * 10_000, main * 20_000, sent * 20_000]), ...given,
   };
 }
+/** A report with a review by Claude Code of each task that Antigravity reviewed in `second`, and of the project: $5, $3 and $2. */
+export const reviewed = (report: ReportV2): ReportV2 => ({
+  ...report, sessions: [...report.sessions,
+    session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T02', work: 'review', stage: null, hours: [[h(24, 11), 5, 0]] }),
+    session({ project: 'krepi', account: '账号 2', task: 'krepi/0.1/F00/T01', work: 'review', stage: null, hours: [[h(25, 11), 3, 0]] }),
+    session({ project: 'krino', account: '账号 2', work: 'review', hours: [[h(26, 11), 2, 0]] })],
+});
 /** A task of krino that Antigravity did, and of which the bundle does not know. */
 export const H00 = 'krino/0.1/H00/T00';
 /** `sample` in the second form of a report: reviews of a task that has sessions of its own, of one that has none, and of a project that has none. */

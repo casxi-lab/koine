@@ -37,7 +37,8 @@ FILE = "usage-report.json"  # on the volume
 MAX_BODY = 2 << 20
 MAX_REPORT = 8 << 20  # unpacked
 
-WORK = ("main", "proof", "research")
+# By version. `review` came later than the rest of 2: a server from before that refuses the whole report.
+WORK = {1: ("main", "proof", "research"), 2: ("main", "proof", "research", "review")}
 ANTIGRAVITY_WORK = ("main", "review", "other")
 BEFORE = "before"  # a task's first batch
 PHASES = ("opened", "implementing", "review", "fixing", "verifying", "awaiting-owner", "ready", "recording")
@@ -135,7 +136,7 @@ def _parts(version):
             "account": _ACCOUNT,
             "project": _PROJECT,
             "task": _or_null(_TASK),
-            "work": _one_of(WORK),
+            "work": _one_of(WORK[version]),
             "stage": _or_null(_like(STAGE, "a stage")),
             "listed": _YES_NO,
             "first": _AT,

@@ -11,17 +11,19 @@ import shlex
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 from atlas_pusher.pusher import Stopped, stop_on_signals
 from atlas_server.sessions import PROJECTS
 from atlas_sessions.collector import ConfigError, load_config
+from atlas_sessions.tally import whose
 
 from . import claude, skills
 from .app import IDENT, App, AppError
 
-# The exits: it was read; nobody has it, or nobody will read it; not asked rightly; it lies there unread, or that is not
-# known.
+# The exits: it was read, or done; nobody has it, or nobody will read it, or it was not done; not asked rightly; it lies there
+# unread, or that is not known.
 READ, FAILED, USAGE, WAITS = 0, 1, 2, 3
 # As the messages name it: a worktree that this may be run from does not last.
 COMMAND = skills.PROJECTS / "repos" / "koine" / "atlas" / "deploy" / "agy-session"
@@ -32,6 +34,9 @@ MOST = 8000  # characters in a message
 KEPT, SOON, WAIT = 5, 3, 20
 TITLE = re.compile(rf"((?i:{'|'.join(PROJECTS)})) ([0-9]+(?:\.[0-9]+)+)(?: ([A-Z][0-9]{{2}}/T[0-9]{{2}}))?( .+)?")
 MARK = re.compile(r"m-[0-9a-f]{12}")
+DRIVE = skills.PROJECTS.parents[1]  # where a review runs: all repositories are in it, and its rules and skills are found there
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+NAME = re.compile(r"[a-z][a-z0-9.-]*(\[\w+\])?")  # of a model
 # Tags that Claude Code or the App writes around the words of others, of the owner and of its own: those that were seen.
 FRAME = re.compile(r"<\s*/?\s*(?:cross-session-message|system[-_](?:reminder|message)|user_(?:request|message|rules|information)|"
                    r"task-notification|agent-message|command-(?:name|message|args)|local-command-\w+|user-prompt-submit-hook|"
@@ -67,6 +72,7 @@ class Tool:
         self.state = Path(state)
         self.run, self.sleep, self.clock, self.now, self.environ, self.say = run, sleep, clock, now, environ, say
         self.mark = None  # of the message this is about, once it may have gone
+        self.session = ""  # and of the one that reviews, once it may have begun
 
     def config(self):
         return load_config(self.config_file)
@@ -303,6 +309,63 @@ class Tool:
             return self.unsent(mark, one["to"], one["why"])
         return self.after_tell(mark, one["to"], config, found, one["at_byte"])
 
+    def review(self, title, account, model, effort, brief, report, folder=DRIVE):
+        """Have a session of Claude Code review, under a title that says whose review it is (tally.whose)."""
+        of = whose("", title, {})
+        if of is None or of.work != "review":
+            raise Refused("the title is <project> <version> <task> 审查 and more if wanted, like Kalyx 0.3 F05/T04 审查 第 2 轮, "
+                          "or the same without the task")
+        if plain(title) != title:
+            raise Refused(f"the title is to be one {PLAIN}")
+        if not NAME.fullmatch(model):
+            raise Refused("the model is its name or an alias, like opus")
+        brief, report = Path(brief), Path(report)
+        if not brief.is_absolute() or not brief.is_file() or not os.access(brief, os.R_OK):
+            raise Refused("the brief is no file with an absolute path that can be read")
+        if not report.is_absolute() or not report.parent.is_dir() or not os.access(report.parent, os.W_OK):
+            raise Refused("the report has no absolute path in a folder that is there and can be written to")
+        note = report.with_name(f"{report.name}.json")
+        if there := next((one for one in (report, note) if os.path.lexists(one)), None):
+            raise Refused(f"there is a {there} already, and it is not written over")
+        config = self.config()
+        if account not in config.accounts:
+            raise Refused(f"there is no account {account!r}; there are {', '.join(config.accounts)}")
+        began, session = self.now(), str(uuid.uuid4())
+        about = {"title": title, "account": account, "session": session, "model": {"asked": model}, "effort": effort, "began": utc(began)}
+        try:
+            put(note, about)  # from here on it is taken: another with the same report begins nothing
+        except OSError as e:
+            raise Refused(f"{note} cannot be written, or came there just now ({type(e).__name__})") from None
+        self.session, kept = f" (session {session} of {account})", False
+        try:
+            self.say(f"begun: {title}, with {account} on {model}, {effort}, as session {session}; it takes {claude.REVIEW // 60} "
+                     "minutes at most")
+            done = claude.review(config, account, title, model, effort, brief.resolve(), Path(folder).resolve(), session, self.run)
+            if done.report is None:
+                self.say(f"NOT done: {done.why}{self.session}")
+                return FAILED
+            ended, ran, refused = self.now(), claude.ran_on(done.said), done.said.get("permission_denials")
+            took = round(ended - began)
+            about["model"] |= {"ran": ran, "cost_usd": claude.costs(done.said)}
+            about |= {"ended": utc(ended), "seconds": took, "cost_usd": done.said.get("total_cost_usd"), "refused": refused}
+            try:
+                put(report, done.report + "\n")
+                put(note, about, over=True)
+                kept = True
+            except (OSError, ValueError) as e:
+                self.say(f"NOT done: {report} and the .json beside it cannot both be written ({type(e).__name__}). The report is "
+                         f"what the session said at its end{self.session}")
+                return FAILED
+        finally:
+            if not kept:
+                note.unlink(missing_ok=True)
+        more = f"; refused calls of tools: {len(refused)}, see {note}" if isinstance(refused, list) and refused else ""
+        if ran is None or not claude.is_model(model, ran):
+            self.say(f"NOT on {model}, but on {ran or 'a model that is not told'}: the report is kept, {report}{more}")
+            return FAILED
+        self.say(f"done: on {ran}, in {took} seconds: {report}{more}")
+        return READ
+
     def sender(self):
         """The title of the session of Claude Code that runs this. The App hands its shells the environment it was started
         with, so that one of its own sessions could pass for the one that started it."""
@@ -324,7 +387,7 @@ class Tool:
 
     def note(self, mark, **more):
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-        when = time.strftime("%FT%TZ", time.gmtime(self.now()))
+        when = utc(self.now())
         # The end of the line before it comes with it: were that one cut short, on a disk that is full, this one is whole.
         line = ("\n" + json.dumps({"mark": mark, "at": when, **more}, ensure_ascii=False)).encode()
         file = os.open(self.state / "messages.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
@@ -343,6 +406,21 @@ class Tool:
                     if (given := json.loads(line))["mark"] == mark:
                         one |= given
         return one
+
+
+def utc(seconds):
+    return time.strftime("%FT%TZ", time.gmtime(seconds))
+
+
+def put(file, what, over=False):
+    """Write a file, whole or not at all, and not over one that has come there meanwhile: that raises FileExistsError."""
+    text = what if isinstance(what, str) else json.dumps(what, ensure_ascii=False, indent=1) + "\n"
+    new = file.with_name(f".{file.name}.{os.getpid()}")
+    try:
+        new.write_text(text, encoding="utf-8")
+        (os.replace if over else os.link)(new, file)
+    finally:
+        new.unlink(missing_ok=True)
 
 
 def check(text):
@@ -423,6 +501,13 @@ def main(argv=None, tool=None):
     one.add_argument("mark", type=lambda text: text if MARK.fullmatch(text) else ap.error("m- and 12 digits"))
     one = ways.add_parser("skills", help="write the files by which Antigravity finds the skills")
     one.add_argument("--check", action="store_true", help="write nothing; exit 1 when one is not up to date")
+    one = ways.add_parser("review", help="have a session of Claude Code review, and write its report")
+    one.add_argument("--title", required=True, help="like Kalyx 0.3 F05/T04 审查 第 2 轮")
+    one.add_argument("--account", required=True, help="its neutral name in the config, like 账号 1")
+    one.add_argument("--model", required=True, help="its name, or an alias like opus")
+    one.add_argument("--effort", required=True, choices=EFFORTS)
+    one.add_argument("--brief", required=True, help="the file with what the session is to do")
+    one.add_argument("--report", required=True, help="the file to write, with a .json beside it; neither may be there")
     args = ap.parse_args(argv)
     tool = tool or Tool(config=Path(args.config))
     try:
@@ -436,13 +521,13 @@ def main(argv=None, tool=None):
         if tool.mark:  # it may have gone
             tool.say(f"not known: {tool.mark}. It could not be looked up ({why}): agy-session check {tool.mark}")
             return WAITS
-        tool.say(f"NOT done: {why}")
+        tool.say(f"NOT done: {why}{tool.session}")
         return FAILED
     except Stopped as e:
         if tool.mark:
             tool.say(f"not known: {tool.mark}. This was stopped ({e}): agy-session check {tool.mark}")
             return WAITS
-        tool.say(f"NOT done: this was stopped ({e})" + (
+        tool.say(f"NOT done: this was stopped ({e}){tool.session}" + (
             "; look in the App whether the session is there all the same" if args.way == "open" else ""))
         return WAITS if args.way == "open" else FAILED
 
@@ -450,6 +535,8 @@ def main(argv=None, tool=None):
 def go(tool, args):
     if args.way == "open":
         return tool.open(args.title, args.model, args.opening)
+    if args.way == "review":
+        return tool.review(args.title, args.account, args.model, args.effort, args.brief, args.report)
     if args.way == "skills":
         wrong = skills.update(not args.check)
         tool.say("\n".join(wrong) or "up to date")
