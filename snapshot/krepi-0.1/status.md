@@ -8,7 +8,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/F00 | COMPLETE | PASS | 仓库与工程基座；11 个任务；T00–T10 COMPLETE |
-| krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06 COMPLETE；T07 IN PROGRESS |
+| krepi/0.1/F01 | IN PROGRESS | NOT RUN | 架构与安全基线（决策）；8 个任务；T00–T04、T06、T07 COMPLETE |
 | krepi/0.1/F02 | IN PROGRESS | NOT RUN | 启动与平台搬运；6 个任务；T00–T02、T04、T05 COMPLETE |
 | krepi/0.1/F03 | IN PROGRESS | NOT RUN | 内核对象核心；12 个任务；T00–T09 COMPLETE |
 | krepi/0.1/F04 | IN PROGRESS | NOT RUN | 常驻 root 与 ABI v1；12 个任务；T00、T02、T08、T11 COMPLETE |
@@ -76,7 +76,7 @@
 | krepi/0.1/F01/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-f01-t04-close](../../progress/history/krepi/2026-11-15-f01-t04-close.md) |
 | krepi/0.1/F01/T05 | PLANNED | NOT RUN | 未开工 |
 | krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-05-f01-t06-close](../../progress/history/krepi/2026-11-05-f01-t06-close.md) |
-| krepi/0.1/F01/T07 | IN PROGRESS | NOT RUN | D1、D3 勾选；批 3（ready）；[2026-12-30-f01-t07-batch2](../../progress/history/krepi/2026-12-30-f01-t07-batch2.md) |
+| krepi/0.1/F01/T07 | COMPLETE | PASS | D1–D3 勾选；批 3；[2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
 
 ### krepi/0.1/F02
 
@@ -270,11 +270,11 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-K214 | 2026-12-30 | 批准（推荐），有条件：别的改动重新问（`krepi-670`） | — |
-| OD-K213 | 2026-12-30 | 全部认可作初始标记（推荐）（`krepi-670`） | — |
-| OD-K212 | 2026-12-30 | 随清单一起定（推荐）：3,029 行（`krepi-670`） | — |
-| OD-K211 | 2026-12-30 | 原生层提供，由管道的提供方实现，与 0.9「Linux 兼容」共用（推荐）（`krepi-670`） | — |
-| OD-K210 | 2026-12-30 | 整张清单与脚本都公开，不含标准正文与上游源码（推荐）（`krepi-668`） | — |
+| OD-K214 | 2026-12-30 | 批准（推荐），有条件：别的改动重新问（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
+| OD-K213 | 2026-12-30 | 全部认可作初始标记（推荐）（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
+| OD-K212 | 2026-12-30 | 随清单一起定（推荐）：3,029 行（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
+| OD-K211 | 2026-12-30 | 原生层提供，由管道的提供方实现，与 0.9「Linux 兼容」共用（推荐）（`krepi-670`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
+| OD-K210 | 2026-12-30 | 整张清单与脚本都公开，不含标准正文与上游源码（推荐）（`krepi-668`） | [2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
 | OD-K209 | 2026-12-30 | 批 3 的停线提到 6,000 行，判据、测试与 PR 数都不变（推荐）（`krepi-665`） | [2026-12-30-f04-t02-close](../../progress/history/krepi/2026-12-30-f04-t02-close.md) |
 | OD-K208 | 2026-12-29 | 可以：三处都写进计划：krepi/0.1/F04/T02 的 D5 加页池 5 个入口在一次性分支上提取一次，krepi/0.1/F04/T03 的 D5 加整个 vm 目标 13 个根一起提取一次，krepi/0.1/F04/T05 的 D6 加补齐冻结向量与 replay 键、子进程取启动信息并结束的 QEMU 1 例（推荐）（`krepi-664`） | [2026-12-29-f04-t02-plan-change](../../progress/history/krepi/2026-12-29-f04-t02-plan-change.md) |
 | OD-K207 | 2026-12-29 | 可以：都照推荐：0x20、0x21、0x22、0x24、0x25、0x26；0 后台、1 交互、2 控制；INVALID_ARGUMENT；0 号格是进程、1 号格是线程、每次至多 4 份权限（推荐）（`krepi-663` 第 5 题） | [2026-12-29-f04-t02-plan-change](../../progress/history/krepi/2026-12-29-f04-t02-plan-change.md) |
