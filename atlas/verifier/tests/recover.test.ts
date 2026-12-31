@@ -4,7 +4,7 @@
 // terminal is in bundle.test.ts.
 
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listen } from '../../ledger/agent/socket.ts';
@@ -310,13 +310,15 @@ describe('a recovery that was begun, and its file', () => {
     await expect(s.recovers(new Owner())).rejects.toThrow('the power is gone');
     power.until = Infinity;
     expect(Object.keys(filesOf(r.dir)).filter(f => !f.endsWith('.tmp'))).toEqual([...names(1), 'recovering.json'].sort());
-    writeFileSync(marker(r), '');
-    const files = filesOf(r.dir);
     r.now = last - 31_000;
-    const owner = new Owner();
-    expect(await s.recovers(owner)).toBe(1);
-    expect(owner.last).toMatch(/^先看这台 Mac 的钟准不准：.*这一次什么都没有动。$/);
-    expect(filesOf(r.dir)).toEqual(files);
+    // While it can be read, it has that moment itself.
+    for (const text of [readFileSync(marker(r), 'utf8'), '']) {
+      writeFileSync(marker(r), text);
+      const files = filesOf(r.dir), owner = new Owner();
+      expect(await s.recovers(owner), text).toBe(1);
+      expect(owner.last).toMatch(/^先看这台 Mac 的钟准不准：.*这一次什么都没有动。$/);
+      expect(filesOf(r.dir)).toEqual(files);
+    }
     r.now = last - 29_000;
     expect(await s.recovers(new Owner())).toBe(0);
     expect(r.lines('nonces').at(-1)).toMatchObject({ at: new Date(last).toISOString() });
@@ -694,6 +696,53 @@ describe('cases 74 and 75: not begun, or not finished', () => {
     // The beginning, three names, that they are done, two logs, two answers, two logs, the passkeys, the end.
     expect(cuts).toBe(13);
   }, 60_000);
+});
+
+describe('the clock was ahead when he recovered', () => {
+  const DAY = 24 * 3600 * 1000;
+  /** The files of a recovery that was made by a clock 40 days ahead; and the clock is right again. */
+  const ahead = async () => {
+    const s = await setup(), { r } = s, right = r.now;
+    expect(await s.send(await s.command())).toMatchObject({ status: 'accepted' });
+    r.now = right + 40 * DAY;
+    await r.verifier.noteTime();
+    r.verifier.close();
+    expect(await s.recovers(new Owner({ k1: ['keep'], k2: ['keep'] }))).toBe(0);
+    r.now = right + 3600_000;
+    return s;
+  };
+
+  it('and he says that it is right now: what he signs is before that recovery, and one more makes it good', async () => {
+    const s = await ahead(), { r } = s;
+    expect(await s.recovers(new Owner())).toBe(1);
+    expect(await run(['resume-clock'], s.config, { say: () => {}, ask: async () => 'yes' }, () => r.now)).toBe(0);
+    r.start();
+    expect(await s.send(await s.command())).toMatchObject({ status: 'refused', reason: 'before-recovery' });
+    r.verifier.close();
+    expect(await s.recovers(new Owner({ k1: ['keep'], k2: ['keep'] }))).toBe(0);
+    r.now += 31_000;
+    r.start();
+    expect(await s.send(await s.command())).toMatchObject({ status: 'accepted' });
+  });
+
+  it('and what he said of the clock before that, in an older copy of the log, does not hold for it; nor does it where that does not say of which moment', async () => {
+    const s = await ahead(), { r } = s, resumed = { at: new Date(r.now).toISOString(), what: 'clock-resumed' }, was = new Date(r.now + DAY).toISOString();
+    for (const line of [{ ...resumed, was }, resumed, { ...resumed, was: 'x' }]) {
+      writeFileSync(path.join(r.dir, 'audit.jsonl'), `${JSON.stringify({ at: was, what: 'time' })}\n${JSON.stringify(line)}\n`);
+      const files = filesOf(r.dir);
+      expect(await s.recovers(new Owner()), JSON.stringify(line)).toBe(1);
+      expect(filesOf(r.dir)).toEqual(files);
+    }
+  });
+
+  it('and the log in which he says that it is right was put aside as the tenth, after the ninth', async () => {
+    const s = await ahead(), { r } = s, log = (name: string) => path.join(r.dir, name);
+    const was = r.last.at as string;
+    renameSync(log('audit.jsonl.before-1'), log('audit.jsonl.before-9'));
+    renameSync(log('audit.jsonl'), log('audit.jsonl.before-10'));
+    appendFileSync(log('audit.jsonl.before-10'), `${JSON.stringify({ at: new Date(r.now).toISOString(), what: 'clock-resumed', was })}\n`);
+    expect(await s.recovers(new Owner({ k1: ['keep'], k2: ['keep'] }))).toBe(0);
+  });
 });
 
 describe('what the owner is to type next, whole', () => {

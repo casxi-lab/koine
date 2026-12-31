@@ -204,25 +204,28 @@ function unusedId(dir: string): number {
   for (let id = 1; ; id++) if (!FILES.some(f => existsSync(path.join(dir, `${f}.before-${id}`)))) return id;
 }
 
-/** The last moment that the old audit log has, or one that was put aside before it. */
-const lastMoment = (dir: string): string | undefined =>
-  readdirSync(dir).filter(f => f === AUDIT || f.startsWith(`${AUDIT}.before-`)).map(f => lastOf(path.join(dir, f))).filter(at => at !== undefined).sort().at(-1);
-
-/** The last moment of one of them, as far as it can be read, by the rule of `State`. */
-function lastOf(file: string): string | undefined {
-  let text: string, last: number | undefined;
-  try {
-    text = readSecret(file);
-  } catch {
-    return undefined;
-  }
-  for (const line of text.split('\n')) {
+/**
+ * The last moment that the audit logs have, as far as they can be read: by the rule of `State`, as one log, those that were put aside first. That the
+ * owner said that the clock is right (`clock-resumed`) holds for the moment that he was told of, and not for a later one: an older copy had none of that.
+ */
+function lastMoment(dir: string): string | undefined {
+  const aside = `${AUDIT}.before-`, no = (f: string) => (f === AUDIT ? Infinity : f.startsWith(aside) ? Number(f.slice(aside.length)) : NaN);
+  let last = -Infinity;
+  for (const f of readdirSync(dir).filter(f => !Number.isNaN(no(f))).sort((a, b) => no(a) - no(b))) {
+    let text: string;
     try {
-      const { at, what } = JSON.parse(line) as { at: string; what?: string }, ms = Date.parse(at);
-      if (!Number.isNaN(ms)) last = last === undefined || what === 'clock-resumed' ? ms : Math.max(last, ms);
+      text = readSecret(path.join(dir, f));
     } catch {
-      // damaged here: the other lines count
+      continue;
+    }
+    for (const line of text.split('\n')) {
+      try {
+        const { at, what, was = '' } = JSON.parse(line) as { at: string; what?: string; was?: string }, ms = Date.parse(at);
+        if (!Number.isNaN(ms)) last = what === 'clock-resumed' && Date.parse(was) >= last ? ms : Math.max(last, ms);
+      } catch {
+        // damaged here: the other lines count
+      }
     }
   }
-  return last === undefined ? undefined : iso(last);
+  return last === -Infinity ? undefined : iso(last);
 }
