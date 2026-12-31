@@ -45,7 +45,7 @@ const HALT: Readonly<Record<string, string>> = {
   'files-damaged': '它的记录文件坏了。先不要删改，让会话照安装说明查看；查清之前它不取命令。',
   'files-missing': '它的记录文件少了。先不要重建，让会话照安装说明查看；查清之前它不取命令。',
   'files-old': '它的记录与台账对不上，多半是换成了旧的一份：台账里有它没有的命令，或有它不知道的作废。让会话照安装说明查看；查清之前它不取命令。',
-  recovering: '它的记录在恢复，还没有做完：你要逐把看过通行密钥。在 Mac 上把 recover 做完，再启动验签器；做完之前它不取命令。',
+  recovering: '它的记录在恢复，还没有做完：你要逐把看过通行密钥。在 Mac 的终端里把恢复命令（recover）再跑一次，做到最后，再启动验签器；做完之前它不取命令。',
   clock: 'Mac 的钟比上一条记录还早。把钟校准，它会自己恢复；钟是对的，就在 Mac 上运行 resume-clock。',
 };
 
@@ -351,6 +351,7 @@ const REFUSED: Readonly<Record<Exclude<Reason, 'early' | 'object-mismatch' | 'in
   'already-started': ['那一条已经交给执行者，撤不掉', '要停，就告诉会话。'],
   ledger: ['台账没有收', '让会话看 Mac 上的审计，里面有台账给的理由。'],
   trial: ['签它的时候还是试签', '还要做，就重新签一次。'],
+  'before-recovery': ['签它是在恢复之前', '还要做，就重新签一次。'],
 };
 
 /** Of one that was signed while nothing was written to the ledger yet. */

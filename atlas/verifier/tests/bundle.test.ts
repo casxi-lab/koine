@@ -4,8 +4,9 @@
 
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
+import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -321,7 +322,8 @@ describe('in a terminal', () => {
       await first.type(`${yes}\r`);
       await first.until(/k2（test）[^]*不留，就手打 no：/);
       first.send('\x03');
-      expect(await leaves(first, 1)).toContain('恢复停在这里，还没有做完');
+      const again = `cd / && sudo -k -u ${userInfo().username} ${process.execPath} ${realpathSync(at)}/verifier.mjs --config ${path.resolve(at, 'config.json')} recover`;
+      expect((await leaves(first, 1)).replaceAll('\r', '')).toContain(`恢复停在这里，还没有做完。再做一次，就从这一把接着问；做完之前，验签器不收命令。\n${again}\n`);
       expect(files()).toContain('recovering.json');
 
       const next = await recovers();

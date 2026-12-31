@@ -55,6 +55,7 @@
  "bad | 没有接受：那一条已经交给执行者，撤不掉 | 要停，就告诉会话。": "none refused already-started, open-batch refused already-started, gate refused already-started, answer refused already-started",
  "bad | 没有接受：台账没有收 | 让会话看 Mac 上的审计，里面有台账给的理由。": "none refused ledger, open-batch refused ledger, gate refused ledger, answer refused ledger",
  "bad | 没有接受：签它的时候还是试签 | 还要做，就重新签一次。": "none refused trial, open-batch refused trial, gate refused trial, answer refused trial",
+ "bad | 没有接受：签它是在恢复之前 | 还要做，就重新签一次。": "none refused before-recovery, open-batch refused before-recovery, gate refused before-recovery, answer refused before-recovery",
  "bad | 没有接受：这个任务的前一条还没有了结 | 等它了结，或先撤掉它，再重新签。": "none refused in-hand, open-batch refused in-hand, gate refused in-hand, answer refused in-hand",
  "bad | 没有接受：Mac 给的原因是 newer | 告诉会话。": "none refused newer, open-batch refused newer, gate refused newer, answer refused newer",
  "wait | newer": "none newer, none newer trial, none newer key-revoked, none newer key-revoked-here, open-batch newer, open-batch newer trial, open-batch newer key-revoked, open-batch newer key-revoked-here, gate newer, gate newer trial, gate newer key-revoked, gate newer key-revoked-here, answer newer, answer newer trial, answer newer key-revoked, answer newer key-revoked-here, withdraw newer, withdraw newer trial, withdraw newer key-revoked, withdraw newer key-revoked-here",
@@ -132,6 +133,7 @@
  "bad | 没有撤成：那一条已经交给执行者，撤不掉 | 要停，就告诉会话。": "withdraw refused already-started",
  "bad | 没有撤成：台账没有收 | 让会话看 Mac 上的审计，里面有台账给的理由。": "withdraw refused ledger",
  "bad | 没有撤成：签它的时候还是试签 | 还要做，就重新签一次。": "withdraw refused trial",
+ "bad | 没有撤成：签它是在恢复之前 | 还要做，就重新签一次。": "withdraw refused before-recovery",
  "bad | 没有撤成：这个任务的前一条还没有了结 | 等它了结，或先撤掉它，再重新签。": "withdraw refused in-hand",
  "bad | 没有撤成：Mac 给的原因是 newer | 告诉会话。": "withdraw refused newer"
 }

@@ -3,7 +3,7 @@
 // signed is taken a second time; so it holds to that itself:
 // - what the ledger has of him is entered as used, and never handed on again. Nothing is written to the ledger, also not that a
 //   command which stands there is void now that its passkey is not kept: it may have been done
-// - whatever was signed before this moment is refused (`trial`, a word that every site knows). The commands that are in no ledger
+// - whatever was signed before this moment is refused (`before-recovery`). The commands that are in no ledger
 //   (pause, resume, stop, restart), and any that never got there, have nothing else that keeps them out; an answer and a withdrawal
 //   have no age, either
 // - a passkey counts again only by the owner's own word, each by itself. No answer is a no, and one whose registration was lost keeps
@@ -27,6 +27,7 @@ import { bytesOf } from './assertion.ts';
 import type { Config } from './config.ts';
 import { type AnyKey, fingerprintOf, isKey, KEYS, type Key, readKeys, saveKeys } from './keys.ts';
 import { AUDIT, CLOCK_SLACK, holdLock, isRecovering, Locked, makeLogs, NONCES, RECOVERING, type Taken } from './state.ts';
+import type { Next } from './next.ts';
 import { NoAnswer, type Terminal } from './terminal.ts';
 import { became, Unavailable, Unsettled } from './verifier.ts';
 
@@ -50,9 +51,10 @@ const FILES = [NONCES, AUDIT, KEYS];
 const iso = (ms: number) => new Date(ms).toISOString();
 const local = (at: string) => new Date(at).toLocaleString('sv-SE');
 
-export async function recover(config: Config, t: Terminal, now: () => number, ledger: { commands(): Promise<TakenCommand[] | 'agent-old'> } | undefined): Promise<number> {
-  const dir = config.state;
-  const untouched = (why: string) => (t.say(`${why}什么都没有动。`), 1);
+export async function recover(config: Config, t: Terminal, now: () => number, ledger: { commands(): Promise<TakenCommand[] | 'agent-old'> } | undefined, next?: Next): Promise<number> {
+  const dir = config.state, again = () => next?.run('recover');
+  const type = (...lines: (string | undefined)[]) => lines.forEach(l => l !== undefined && t.say(l));
+  const untouched = (why: string, ...lines: (string | undefined)[]) => (t.say(`${why}什么都没有动。`), type(...lines), 1);
   if (!t.tty) return untouched('恢复只能由你本人在终端窗口里做，不能从别的程序里跑。');
   if (!ledger) return untouched('这里没有接台账，没有东西可以照着恢复。');
   t.say(isRecovering(dir) ? '接着做上一次没有做完的恢复。' : '验签器的文件丢了、坏了，或者换成了旧的，才用恢复。旧文件改名留着；照台账另记一份；再请你逐把看通行密钥。');
@@ -62,21 +64,28 @@ export async function recover(config: Config, t: Terminal, now: () => number, le
     if ((await t.ask(`要做，就手打 ${number}，再按回车：`, 'typed')) !== number) return untouched('不是这四个数字。');
     for (const lock of ['keys.lock', 'lock']) locks.push(holdLock(path.join(dir, lock)));
     const found = await ledger.commands();
-    if (found === 'agent-old') return untouched('管台账的程序是旧的，给不出恢复要用的内容。先换上新的，再来做一次。');
-    return await go(dir, t, now, found);
+    if (found === 'agent-old') return untouched('管台账的程序是旧的，给不出恢复要用的内容。先换上新的，再来做一次（告诉会话）。', again());
+    const kept = await go(dir, t, now, found, next);
+    if (kept === 'clock') return type(again()), 1;
+    if (kept.length > 0) t.say(`恢复做完了，留下 ${kept.map(k => k.name).join('、')}。现在把验签器开起来。`);
+    else t.say('恢复做完了，没有留下通行密钥。先登记一把（最后那个词是它的名字，可以改），再把验签器开起来。');
+    type(...(kept.length > 0 ? [] : [next?.run('enrol', '新的一把')]), next?.start());
+    return 0;
   } catch (e) {
-    if (e instanceof Locked) return untouched('验签器还开着，或者另一条命令没有做完。先停下它，再来做一次。');
-    if (e instanceof Unavailable || e instanceof Unsettled) return untouched('现在问不到台账，或者没有问全。过一会儿再来做一次。');
+    if (e instanceof Locked) return untouched('验签器还开着，或者另一条命令没有做完。先停下它，再来做一次。', next?.stop(), again());
+    if (e instanceof Unavailable || e instanceof Unsettled) return untouched('现在问不到台账，或者没有问全。过一会儿再来做一次。', again());
     if (!(e instanceof NoAnswer)) throw e;
     if (!isRecovering(dir)) return untouched('停下了。');
     t.say('恢复停在这里，还没有做完。再做一次，就从这一把接着问；做完之前，验签器不收命令。');
+    type(again());
     return 1;
   } finally {
     locks.forEach(l => l.close());
   }
 }
 
-async function go(dir: string, t: Terminal, now: () => number, found: TakenCommand[]): Promise<number> {
+/** The passkeys that he keeps; or that the clock is behind, and nothing was done. */
+async function go(dir: string, t: Terminal, now: () => number, found: TakenCommand[], next?: Next): Promise<Key[] | 'clock'> {
   const taken = found.map((c): Taken => {
     const { kind, nonce, object } = readCommand(c.command);
     return { digest: c.digest, number: c.number, kind, nonce, ...(object === undefined ? {} : { object }), key: c.key, command: c.command, became: became({ kind, command: c.command }, c), answer: c.answer };
@@ -86,8 +95,8 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   const latest = found.reduce((last, c) => Math.max(last, Date.parse(readCommand(c.command).at)), Date.parse(s.latest ?? iso(0)));
   if (now() < latest - CLOCK_SLACK) {
     t.say(`这台 Mac 的钟现在是 ${local(iso(now()))}，而记录里已经有 ${local(iso(latest))} 的事。`);
-    t.say('钟慢了：先校准，再来做一次。这一次什么都没有动。');
-    return 1;
+    t.say(`先看这台 Mac 的钟准不准：慢了就校准；是准的，就等过了 ${local(iso(latest))} 再来做。这一次什么都没有动。`);
+    return 'clock';
   }
   /** Now, as the refusal of what was signed before has it: never before anything that is known to have been signed or taken. */
   const moment = () => iso(Math.max(now(), latest));
@@ -102,7 +111,11 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   }
   t.say(`原来的文件都留着，名字后面加了 .before-${s.id}。`);
   const said = Object.entries(s.keep);
-  if (said.length > 0) t.say(`${local(s.at)} 开始的那一次里，你已经答过：${said.map(([name, keep]) => `${name} ${keep ? '留下' : '不留'}`).join('、')}。不对，就在做完以后把它撤掉。`);
+  if (said.length > 0) {
+    const kept = said.filter(([, keep]) => keep);
+    t.say(`${local(s.at)} 开始的那一次里，你已经答过：${said.map(([name, keep]) => `${name} ${keep ? '留下' : '不留'}`).join('、')}。${kept.length > 0 ? '留下的不对，就在做完以后把它吊销：' : ''}`);
+    if (next) for (const [name] of kept) t.say(next.run('revoke', name));
+  }
 
   // Each name that the ledger has, and the ones before it: the next passkey takes the one after.
   const last = found.reduce((n, c) => Math.max(n, Number(c.key.slice(1))), s.keys.length);
@@ -117,7 +130,7 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   const voided = new Set(found.filter(c => c.state === 'voided').map(c => c.key));
   for (const k of known) if (k.revoked === undefined && voided.has(k.name)) t.say(`${k.name}（${k.label}）：台账里写着它已经吊销，照旧算吊销，不用你答。`);
   const open = known.filter(k => k.revoked === undefined && !voided.has(k.name));
-  if (open.some(k => s.keep[k.name] === undefined)) t.say('下面逐把问。你后来撤掉的也可能在里面，因为文件是旧的：撤掉过的，或者设备不在你手上的，都不要留。');
+  if (open.some(k => s.keep[k.name] === undefined)) t.say('下面逐把问。你后来吊销的也可能在里面，因为文件是旧的：吊销过的，或者设备不在你手上的，都不要留。');
   for (const [i, k] of open.entries()) {
     if (s.keep[k.name] !== undefined) continue;
     s.keep[k.name] = await asked(t, k, `第 ${i + 1} 把，共 ${open.length} 把`);
@@ -134,8 +147,7 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   }));
   unlinkSync(path.join(dir, RECOVERING));
   syncDir(dir);
-  t.say(kept.length > 0 ? `恢复做完了，留下 ${kept.map(k => k.name).join('、')}。现在把验签器开起来。` : '恢复做完了，没有留下通行密钥。先登记一把，再把验签器开起来。');
-  return 0;
+  return kept;
 }
 
 /** Whether he keeps this passkey: only by the number shown with it, typed. Anything else but a no is asked about once more, and is then a no. */

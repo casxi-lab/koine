@@ -2,7 +2,7 @@
 // its own 0700 directory on the system disk, beside `keys.json` (keys.ts):
 // - `nonces.jsonl`: each command the owner did sign, with its text, its brief and its nonce, for good; then a line
 //   for each change of its status or its stage, one when it takes the number of its answer, and one when the site has taken a
-//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial); one of
+//   result; one of the moment from which commands are written to the ledger, which voids all before it (a trial), or refuses it where a recovery wrote the line; one of
 //   that from which they are carried out; and one when nobody is there any more to carry out what waits. What this file says is what holds.
 // - `audit.jsonl`: every arrival, judged how and why, and every later change; for people, and for the clock. A
 //   line with a `key` is of a command that is used up.
@@ -170,7 +170,7 @@ export function makeLogs(dir: string, at: string, taken: Taken[], signed: boolea
     { digest: command.digest, ...became },
     ...(became.status === 'accepted' && CARRIED.has(command.kind) ? [{ digest: command.digest, stage: { at: 'counted' } satisfies Kept }] : []),
   ]);
-  writeWhole(path.join(dir, NONCES), signed ? text([...lines, { writes: true }]) : '');
+  writeWhole(path.join(dir, NONCES), signed ? text([...lines, { writes: true, recovered: true }]) : '');
   writeWhole(path.join(dir, AUDIT), text([note]));
 }
 
@@ -217,6 +217,8 @@ class Commands {
   protected readonly answers = new Map<string, string>();
   /** Since when commands are written to the ledger; before that they are only tried. */
   writes?: number;
+  /** Whether that is the moment of a recovery: what was signed before it was no trial. */
+  recovered = false;
   /** Since when there is a launcher to carry them out. */
   launcher?: number;
 
@@ -224,6 +226,7 @@ class Commands {
   apply(l: Line): void {
     if (l.writes === true) {
       this.writes = Date.parse(l.at);
+      this.recovered = l.recovered === true;
       for (const e of this.entries.values()) if (e.status === 'waiting' || e.status === 'tried') Object.assign(e, { status: 'voided', reason: 'trial', delivered: false });
       return;
     }

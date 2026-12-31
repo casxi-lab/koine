@@ -12,8 +12,8 @@ export const REASONS = [
   // what it is about
   'object-mismatch', 'question-unknown', 'question-altered', 'question-answered', 'not-an-option', 'answer-number-taken',
   'withdrawn', 'answer-stands', 'not-withdrawable', 'already-withdrawn', 'already-started',
-  // the ledger's guards; and a command signed before anything could be written there
-  'ledger', 'trial',
+  // the ledger's guards; and a command signed before anything could be written there, or before the Mac's record of what was signed was made anew
+  'ledger', 'trial', 'before-recovery',
   // another command for the same task is not over yet
   'in-hand',
 ] as const;

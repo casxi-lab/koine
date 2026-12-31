@@ -3,6 +3,7 @@
 // launcher (chain.ts). Whatever was signed before does nothing a second time, wherever the recovery is cut off. The same in a real
 // terminal is in bundle.test.ts.
 
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +14,7 @@ import { fingerprint, identify, questionDigest } from '../../shared/command/dige
 import { FakeServer } from '../../tests/ledger/agent-fixture.ts';
 import { run } from '../commands.ts';
 import { readKeys, saveKeys } from '../keys.ts';
+import { type Installed, nextOf } from '../next.ts';
 import { recover } from '../recover.ts';
 import { holdLock } from '../state.ts';
 import { NoAnswer, type Terminal } from '../terminal.ts';
@@ -43,12 +45,26 @@ afterEach(() => {
 
 const FILES = ['nonces.jsonl', 'audit.jsonl', 'keys.json'];
 
+/** A verifier as it might be installed, and the lines that it has the owner type. */
+const HERE = { node: '/sample/node', bundle: '/sample/lib/verifier.mjs', config: '/sample/etc/config.json', user: '_sample' };
+const typed = (...argv: string[]) => ['cd / && sudo -k -u _sample /sample/node /sample/lib/verifier.mjs --config /sample/etc/config.json', ...argv].join(' ');
+const AGAIN = typed('recover'), STOP = 'sudo -k launchctl bootout system/sample.verifier', START = (jobs: string) => `sudo -k launchctl bootstrap system ${jobs}/sample.verifier.plist`;
+/** Where launchd has its jobs, this one's among them: from the template that the installer fills in. */
+function jobsOf({ base = '/sample', label = 'sample.verifier', dir = tempDir() } = {}): string {
+  const text = readFileSync(new URL('../../deploy/launchd/verifier.plist', import.meta.url), 'utf8');
+  writeFileSync(path.join(dir, `${label}.plist`), text.replaceAll('@LABEL@', label).replaceAll('@USER@', '_sample').replaceAll('@NODE@', '/sample/node').replaceAll('@BASE@', base));
+  return dir;
+}
+const next = (jobs: string, over: Partial<Installed> = {}) => nextOf({ ...HERE, jobs, launchctl: '/usr/bin/false', ...over });
+
 /**
  * The owner at his terminal: he types the number that he is asked for, or `number`, and of each passkey, by its name, what `says` has
  * for it, one after another (`keep`: with the number shown). When it has no more he closes the window.
  */
 class Owner implements Terminal {
   readonly said: string[] = [];
+  /** What he is to type next. */
+  readonly typed: string[] = [];
   /** The names of the passkeys that he was asked about, as often as he was. */
   readonly asked: string[] = [];
   readonly tty: boolean;
@@ -60,7 +76,7 @@ class Owner implements Terminal {
     this.number = o.number;
   }
   say(line: string): void {
-    this.said.push(line);
+    (/^(cd \/ && )?sudo /.test(line) ? this.typed : this.said).push(line);
   }
   async ask(question: string, how: 'pasted' | 'typed'): Promise<string> {
     expect(how).toBe('typed');
@@ -85,21 +101,21 @@ async function setup() {
   r.real = a.ledger();
   r.start();
   ends.push(() => (r.verifier.close(), a.close()));
-  const config = { ...r.config, ledger: a.socket }, sent: Delivery[] = [];
+  const config = { ...r.config, ledger: a.socket }, sent: Delivery[] = [], jobs = jobsOf();
   const send = async (c: Command, by = r.passkey): Promise<Report> => {
     const d = { ...(await r.delivery(c)), assertion: await by.signsCommand(c) };
     sent.push(d);
     return r.receive(d);
   };
   const s = {
-    r, a, server, second, config, sent, send,
+    r, a, server, second, config, sent, send, jobs,
     /** One signed now. */
     command: (over: Partial<Command> = {}) => r.command({ at: at(r), ...over }),
     answer: async (decision: string) => {
       const q = await a.asks({ decision });
       return r.command({ at: at(r), kind: 'answer', target: { decision }, body: { chosen: [q.options[0]] }, object: await questionDigest(q) });
     },
-    recovers: (t: Terminal) => run(['recover'], config, t, () => r.now),
+    recovers: (t: Terminal) => run(['recover'], config, t, () => r.now, next(jobs)),
     enrols: async (p: Passkey) => {
       const said: string[] = [], shown = await fingerprint(p.spki);
       return run(['enrol', 'phone'], config, { say: l => void said.push(l), ask: async (q, how) => (how === 'pasted' ? p.enrols(said[1]) : `${/Type by hand (\d{4}),/.exec(q)![1]} ${shown}`) }, () => r.now);
@@ -185,10 +201,14 @@ describe('case 73: the way back from each beginning', () => {
 
     let key = r.passkey;
     const keys = readKeys(r.dir)!;
-    if (asked.length > 0) expect(keys).toEqual([r.passkey.key(), { ...s.second.key('k2'), revoked: expect.any(String) }]);
+    if (asked.length > 0) {
+      expect(keys).toEqual([r.passkey.key(), { ...s.second.key('k2'), revoked: expect.any(String) }]);
+      expect([owner.last, owner.typed]).toEqual(['恢复做完了，留下 k1。现在把验签器开起来。', [START(s.jobs)]]);
+    }
     else {
       expect(keys).toEqual([{ name: 'k1', revoked: expect.any(String) }, { name: 'k2', revoked: expect.any(String) }]);
       expect(owner.last).toContain('先登记一把');
+      expect(owner.typed).toEqual([typed('enrol', "'新的一把'"), START(s.jobs)]);
       expect(await s.enrols((key = new Passkey()))).toBe(0);
       expect(readKeys(r.dir)!.map(k => k.name)).toEqual(['k1', 'k2', 'k3']);
     }
@@ -204,6 +224,7 @@ describe('case 73: the way back from each beginning', () => {
     const p = new Passkey();
     expect(await s.enrols(p)).toBe(0);
     r.start();
+    // There was nothing to make anew, so it begins like any other.
     expect(await s.send(await s.command(), p)).toMatchObject({ status: 'refused', reason: 'trial' });
     r.now += 31_000;
     expect(await s.send(await s.command(), p)).toMatchObject({ status: 'accepted' });
@@ -249,7 +270,7 @@ describe('what was signed before', () => {
     const { length } = c.v.ledger.written, given = c.wire.given.length;
     expect(await recovers(new Owner({ k1: ['keep'] }))).toBe(0);
     c.restart('verifier');
-    for (const d of before) expect(await c.v.receive(d)).toMatchObject({ status: 'refused', reason: 'trial' });
+    for (const d of before) expect(await c.v.receive(d)).toMatchObject({ status: 'refused', reason: 'before-recovery' });
     await c.wait(60);
     for (const d of before) expect(await c.v.receive(d)).toMatchObject({ status: 'refused' });
     await c.wait(2);
@@ -270,7 +291,7 @@ describe('what was signed before', () => {
     expect(await recovers(slow)).toBe(0);
     const between = await signed(c, 'answer', -60), late = await signed(c, 'pause', -60);
     c.restart('verifier');
-    for (const d of [between, late]) expect(await c.v.receive(d)).toMatchObject({ status: 'refused', reason: 'trial' });
+    for (const d of [between, late]) expect(await c.v.receive(d)).toMatchObject({ status: 'refused', reason: 'before-recovery' });
   });
 
   it('case 76: a dispatch that was done, in files from before it was carried out: sent again, or its command signed again, it is not done again; nor by the launcher, asked straight', async () => {
@@ -349,19 +370,20 @@ describe('case 74: passkey by passkey', () => {
     const first = new Owner({ k1: ['no'] });
     expect(await s.recovers(first)).toBe(1);
     expect(first.asked).toEqual(['k1', 'k2']);
+    expect(first.typed).toEqual([AGAIN]);
     r.start();
     expect((await r.halted(await r.delivery(await s.command()))).code).toBe('recovering');
     r.verifier.close();
     const files = filesOf(r.dir);
     for (const argv of [['keys'], ['status'], ['enrol', 'x'], ['revoke', 'k2'], ['resume-clock']]) {
       const other = new Owner();
-      expect([await run(argv, s.config, other, () => r.now), other.last], argv[0]).toEqual([1, '恢复还没有做完。先把 recover 做完，再用别的命令。']);
+      expect([await run(argv, s.config, other, () => r.now, next(s.jobs)), other.last, other.typed], argv[0]).toEqual([1, '恢复还没有做完。先把 recover 做完，再用别的命令。', [AGAIN]]);
     }
     expect(filesOf(r.dir)).toEqual(files);
-    const next = new Owner({ k1: ['keep'], k2: ['keep'] });
-    expect(await s.recovers(next)).toBe(0);
-    expect(next.asked).toEqual(['k2']);
-    expect(next.said.find(l => l.includes('你已经答过'))).toContain('k1 不留。');
+    const then = new Owner({ k1: ['keep'], k2: ['keep'] });
+    expect(await s.recovers(then)).toBe(0);
+    expect(then.asked).toEqual(['k2']);
+    expect(then.said.find(l => l.includes('你已经答过'))).toMatch(/k1 不留。$/);
     expect(readKeys(r.dir)!.map(k => k.revoked === undefined)).toEqual([false, true]);
   });
 
@@ -392,7 +414,7 @@ describe('case 74: passkey by passkey', () => {
     for (const p of [r.passkey, s.second]) expect(await s.send(await s.command(), p)).toMatchObject({ status: 'refused', reason: 'key-unknown' });
     const t = new Owner();
     expect([await run(['keys'], s.config, t, () => r.now), await run(['status'], s.config, t, () => r.now), await run(['revoke', 'k1'], s.config, t, () => r.now)]).toEqual([0, 3, 1]);
-    expect(t.said).toEqual(expect.arrayContaining([expect.stringMatching(/^k1 {2}its registration was lost/), '  k2  登记找不到了，算撤掉了', 'no passkey k1 is in use']));
+    expect(t.said).toEqual(expect.arrayContaining([expect.stringMatching(/^k1 {2}its registration was lost/), '  k2  登记找不到了，算已经吊销', 'no passkey k1 is in use']));
     for (const change of [{ revoked: undefined }, { id: r.passkey.id }, { id: r.passkey.id, publicKey: r.passkey.key().publicKey }]) {
       const [k1, k2] = readKeys(r.dir)!;
       writeFileSync(path.join(r.dir, 'keys.json'), JSON.stringify({ keys: [{ ...k1, ...change }, k2] }));
@@ -412,19 +434,19 @@ describe('cases 74 and 75: not begun, or not finished', () => {
       ends.push(() => l.close());
       return () => l.close();
     };
-    const tries: [string, () => Promise<number>, RegExp][] = [
+    const tries: [string, () => Promise<number>, RegExp, string[]?][] = [
       ['no terminal', () => s.recovers((t = new Owner({}, { tty: false }))), /只能由你本人/],
       ['another number', () => s.recovers((t = new Owner({}, { number: '0000' }))), /不是这四个数字/],
       ['nothing typed', () => s.recovers((t = new Owner({}, { number: '' }))), /不是这四个数字/],
-      ['no ledger', () => run(['recover'], r.config, (t = new Owner()), () => r.now), /没有接台账/],
+      ['no ledger', () => run(['recover'], r.config, (t = new Owner()), () => r.now, next(s.jobs)), /没有接台账/],
     ];
     let t!: Owner;
     for (const lock of ['lock', 'keys.lock']) tries.push([lock, async () => {
       const held = holdLock(path.join(r.dir, lock));
       return s.recovers((t = new Owner())).finally(() => held.close());
-    }, /验签器还开着/]);
+    }, /验签器还开着/, [STOP, AGAIN]]);
     for (const [what, handle, re] of [
-      ['an older agent', async () => ({ ok: false, code: 'bad-request', reason: 'no operation commands' }), /程序是旧的/],
+      ['an older agent', async () => ({ ok: false, code: 'bad-request', reason: 'no operation commands' }), /程序是旧的.*再来做一次（告诉会话）/],
       ['an agent that cannot tell', async () => ({ ok: false, code: 'busy', reason: 'homelab does not answer' }), /问不到台账/],
       ['the first page, and then no more', async (q: any) => {
         const all: any = await a.agent.owner({ op: 'commands', from: 0 });
@@ -436,13 +458,14 @@ describe('cases 74 and 75: not begun, or not finished', () => {
       }, /没有问全/],
     ] as [string, (q: unknown) => Promise<object>, RegExp][]) tries.push([what, async () => {
       const close = await other(handle);
-      return run(['recover'], { ...r.config, ledger: socket }, (t = new Owner()), () => r.now).finally(close);
-    }, re]);
-    tries.push(['no agent', async () => (a.close(), s.recovers((t = new Owner()))), /问不到台账/]);
-    for (const [what, act, re] of tries) {
+      return run(['recover'], { ...r.config, ledger: socket }, (t = new Owner()), () => r.now, next(s.jobs)).finally(close);
+    }, re, [AGAIN]]);
+    tries.push(['no agent', async () => (a.close(), s.recovers((t = new Owner()))), /问不到台账/, [AGAIN]]);
+    for (const [what, act, re, lines = []] of tries) {
       expect(await act(), what).toBe(1);
       expect(t.last, what).toMatch(re);
       expect(t.last, what).toMatch(/什么都没有动。$/);
+      expect(t.typed, what).toEqual(lines);
       expect(filesOf(r.dir), what).toEqual(files);
     }
   });
@@ -455,7 +478,11 @@ describe('cases 74 and 75: not begun, or not finished', () => {
     r.now = right - 60_000 - 31_000;
     const t = new Owner({ k1: ['keep'] });
     expect(await s.recovers(t)).toBe(1);
-    expect(t.last).toContain('钟慢了');
+    const last = new Date(right - 60_000).toLocaleString('sv-SE');
+    expect([t.said.at(-2), t.last, t.typed]).toEqual([
+      `这台 Mac 的钟现在是 ${new Date(r.now).toLocaleString('sv-SE')}，而记录里已经有 ${last} 的事。`,
+      `先看这台 Mac 的钟准不准：慢了就校准；是准的，就等过了 ${last} 再来做。这一次什么都没有动。`, [AGAIN],
+    ]);
     expect(filesOf(r.dir)).toEqual(files);
     // The log says that it was seen later than any command, and what is damaged after that is passed by.
     appendFileSync(path.join(r.dir, 'audit.jsonl'), `${JSON.stringify({ at: new Date(right + 60_000).toISOString(), what: 'time' })}\nnot a line\n`);
@@ -464,10 +491,10 @@ describe('cases 74 and 75: not begun, or not finished', () => {
     // Within what a clock may be behind, the later moment is what counts.
     r.now = right + 40_000;
     expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(0);
-    expect(r.lines('nonces').at(-1)).toEqual({ at: new Date(right + 60_000).toISOString(), writes: true });
+    expect(r.lines('nonces').at(-1)).toEqual({ at: new Date(right + 60_000).toISOString(), writes: true, recovered: true });
     r.start();
     r.now = right + 95_000;
-    expect(await s.send(await s.command({ at: new Date(right + 89_000).toISOString().replace('.000', '') }))).toMatchObject({ status: 'refused', reason: 'trial' });
+    expect(await s.send(await s.command({ at: new Date(right + 89_000).toISOString().replace('.000', '') }))).toMatchObject({ status: 'refused', reason: 'before-recovery' });
     expect(await s.send(await s.command())).toMatchObject({ status: 'accepted' });
   });
 
@@ -521,4 +548,50 @@ describe('cases 74 and 75: not begun, or not finished', () => {
     // The beginning, three names, that they are done, two logs, two answers, two logs, the passkeys, the end.
     expect(cuts).toBe(13);
   }, 60_000);
+});
+
+describe('what the owner is to type next, whole', () => {
+  it('as this verifier is installed; its job is the one whose file starts this bundle with this config, and none is named when that is not one', () => {
+    const jobs = jobsOf();
+    jobsOf({ label: 'other.verifier', base: '/other', dir: jobs });
+    writeFileSync(path.join(jobs, 'none.plist'), 'x');
+    expect([next(jobs).run('revoke', 'k1'), next(jobs).stop(), next(jobs).start()]).toEqual([typed('revoke', 'k1'), STOP, START(jobs)]);
+    // It has stopped taking commands, and runs.
+    expect(next(jobs, { launchctl: '/usr/bin/true' }).start()).toBe('sudo -k launchctl kickstart -k system/sample.verifier');
+    const unknown = (n: ReturnType<typeof next>) => expect([n.stop(), n.start()]).toEqual(Array(2).fill(expect.stringContaining('告诉会话')));
+    unknown(next(jobs, { config: '/sample/etc/another.json' }));
+    unknown(next(path.join(jobs, 'gone')));
+    unknown(next(jobsOf({ label: 'sample.again', dir: jobs })));
+  });
+
+  it('a shell reads it as it was meant, whatever is in a path or a name', () => {
+    const odd = { node: '/a b/node', bundle: "/it's/$HOME/verifier.mjs", config: '/say "x"/`c`\\.json', user: '_sample' };
+    const line = nextOf(odd).run('enrol', '新的 *').replace('sudo ', 'printf "%s\\n" ');
+    expect(execFileSync('/bin/sh', ['-c', line], { encoding: 'utf8' }).split('\n')).toEqual(['-k', '-u', '_sample', odd.node, odd.bundle, '--config', odd.config, 'enrol', '新的 *', '']);
+  });
+
+  it('one that he kept the last time is named with the line that revokes it', async () => {
+    const s = await setup();
+    s.r.verifier.close();
+    expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(1);
+    const then = new Owner({ k2: ['no'] });
+    expect(await s.recovers(then)).toBe(0);
+    expect(then.said.find(l => l.includes('你已经答过'))).toMatch(/k1 留下。留下的不对，就在做完以后把它吊销：$/);
+    expect(then.typed).toEqual([typed('revoke', 'k1'), START(s.jobs)]);
+  });
+});
+
+it('a file that a recovery wrote before it said so there is read as a trial\'s', async () => {
+  const s = await setup(), { r } = s, early = await s.command();
+  await lived(s);
+  const d = { ...(await r.delivery(early)), assertion: await r.passkey.signsCommand(early) };
+  expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(0);
+  const [nonces, audit] = FILES.map(f => path.join(r.dir, f)), text = readFileSync(nonces, 'utf8'), seen = readFileSync(audit, 'utf8');
+  for (const [is, reason] of [[text, 'before-recovery'], [text.replace(',"recovered":true', ''), 'trial']]) {
+    writeFileSync(nonces, is);
+    writeFileSync(audit, seen);
+    r.start();
+    expect(await r.receive(d)).toMatchObject({ status: 'refused', reason });
+    r.verifier.close();
+  }
 });

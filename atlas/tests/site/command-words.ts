@@ -1,6 +1,6 @@
 // Everything that the page 命令 says of a command where no launcher ever was (koine/0.4/A02/T01, case 66): `wordsOf` asks it of a
 // version of src/board/command.ts, and tests/fixtures/command/words-without-launcher.json is what the one before there was a launcher answered
-// (koine@cbb5172d7). tests/site/launcher.test.ts holds this version to it, letter by letter.
+// (koine@cbb5172d7), and what is said of `before-recovery`, a reason that came later. tests/site/launcher.test.ts holds this version to it, letter by letter.
 
 import { COMMAND_FORMAT, commandText, type Command } from '../../shared/command/command.ts';
 import { HERE, REASONS } from '../../shared/command/reasons.ts';

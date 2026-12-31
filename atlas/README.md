@@ -5230,7 +5230,7 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
 
 - The card, the confirmation, the signing and the sending are those of `/commands` (`signing.tsx`, `useSigning`), and so is the command: without a launcher it is,
   to the letter, what `/commands` signed before there was one, and so is every word that page says of it
-  (`tests/fixtures/command/words-without-launcher.json` has them from before).
+  (`tests/fixtures/command/words-without-launcher.json` has them from before, and those of the one reason that came later).
 - **Who carries it out** is worked out once, when the confirmation is made (`wayOf`, `src/board/acts.ts`): the task's own session of the launcher (`session`), a
   session that is opened for it on the account the owner names (`dispatch`), the project's session, to which he hands it (`lead`), a session of the app, for which
   there is the text to copy (`copy`), or himself, where there is no launcher (`hand`). When that has changed by the time he signs, the
@@ -5425,12 +5425,15 @@ a line of the audit log, and the clock is measured from there. Compare the clock
 were it wrong and behind, a command the server had held back would count as fresh.
 
 `recover` (koine/0.4/A02/T01, design rows 84 to 90) is for `files-missing`, `files-damaged` and `files-old`: the state directory was lost, or
-an old copy of it was put back. The verifier has to be stopped, the config has to name the ledger, and it runs in a terminal alone, not
-inside tmux or screen, once the owner has typed the number it shows. What it does, in this order, and why, is in the head comment of `recover.ts`:
+an old copy of it was put back. The verifier has to be stopped, the config has to name the ledger, and it runs in a terminal alone, once the
+owner has typed the number it shows. He does not run it inside tmux or screen, for the reason he does not register there. That is for him to see to: the program
+looks whether it has a terminal and no further, for nothing tells it for sure (`sudo` takes `TMUX` out of the environment, and a process above it may have any name).
+What it does, in this order, and why, is in the head comment of `recover.ts`:
 it gives the files that are there other names (`nonces.jsonl.before-1`), makes the two logs anew from what the ledger has of the owner's
-commands, each as used, refuses all that was signed before this moment, and has him say of each passkey whether it is kept. While
+commands, each as used, refuses all that was signed before this moment (`before-recovery`), and has him say of each passkey whether it is kept. While
 `recovering.json` is there the verifier takes no command (`recovering`) and no other local command runs; cut off anywhere, it goes on when it is run
-again. It writes nothing to the ledger, and touches no file of the launcher's: that knows by its own journal what it was given before.
+again. Where he is to type something next, the whole line stands below, with the paths and the user of the program that says it, and with the job of launchd's
+whose file starts it (`next.ts`). It writes nothing to the ledger, and touches no file of the launcher's: that knows by its own journal what it was given before.
 It does nothing, and says so, when the Mac's clock is behind the last command in the ledger or the last moment of the old audit log. What it cannot see:
 the verifier's and the launcher's directories put back together, both from the same moment, look whole to either. And a command that was refused because
 its moment was still to come (`early`) is known by the lost files alone: once that moment has come it would be taken, as one would that comes then for the first time.
@@ -5533,7 +5536,8 @@ is concluded. Nothing is opened in its place. A signed 停止 takes it from the 
 
 `deploy/launcher/install.sh` installs it, run as root (its head comment has how): the program, the config (`deploy/launcher/config.sample.json` has the form,
 `launcher/config.ts` what each key is) and the fixed files are root's, in `/Library/casxi-launcher`; the roster, the journal
-and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The job is an agent of his login
+and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The roster and the journal are left out of the Mac's backups
+([deploy/README.md](deploy/README.md#the-verifier)). The job is an agent of his login
 (`deploy/launchd/launcher.plist`). The sessions are in tmux and stay when it stops.
 
 The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac

@@ -182,6 +182,12 @@ class Queue(CommandsCase):
         self.assertEqual(self.contacts, [])  # and its requests do not say that the agent is there
         self.assertFalse([line for line in self.logs if "说明" in line or KEY in line])
 
+    def test_a_reason_that_is_new_to_it_is_kept_and_shown_as_it_came(self):
+        one = command()
+        self.send(one)
+        self.assertEqual(self.given(results=[result(one, "refused", reason="before-recovery")]), [])
+        self.assertEqual([(c["status"], c["reason"]) for c in self.list()["commands"]], [("refused", "before-recovery")])
+
     def test_case_4_without_an_assertion_it_is_taken_all_the_same(self):
         self.ask()
         for n, assertion in enumerate((None, {}, "yes", {"id": "AAAA"})):

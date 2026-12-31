@@ -29,20 +29,22 @@ import type { Config } from './config.ts';
 import { checkEnrolment, ENROL_MS } from './enrol.ts';
 import { fingerprintOf, isKey, readKeys, saveKeys } from './keys.ts';
 import { AgentLedger } from './ledger.ts';
+import type { Next } from './next.ts';
 import { recover } from './recover.ts';
 import { CLOCK_SLACK, createLogs, type Entry, holdLock, isRecovering, Locked, lookAt, stageSaid, State } from './state.ts';
 import type { Terminal } from './terminal.ts';
 
 const USAGE = 'usage: node <verifier.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <key> | resume-clock | recover | start';
 
-/** Runs one command; its exit status. */
-export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now): Promise<number> {
+/** Runs one command; its exit status. `next`: by which it says what is to be typed after it. */
+export async function run(argv: readonly string[], config: Config, t: Terminal, now: () => number = Date.now, next?: Next): Promise<number> {
   const [command, arg] = argv;
   const json = command === 'status' && arg === '--json';
   if (argv.length !== (command === 'enrol' || command === 'revoke' || json ? 2 : 1)) return usage(t);
   checkPrivateDir(config.state, 'the state directory');
   if (command !== 'recover' && isRecovering(config.state)) {
     t.say('恢复还没有做完。先把 recover 做完，再用别的命令。');
+    if (next) t.say(next.run('recover'));
     return 1;
   }
   switch (command) {
@@ -66,7 +68,7 @@ export async function run(argv: readonly string[], config: Config, t: Terminal, 
     case 'resume-clock':
       return resumeClock(config, t, now);
     case 'recover':
-      return recover(config, t, now, config.ledger === undefined ? undefined : new AgentLedger(config.ledger));
+      return recover(config, t, now, config.ledger === undefined ? undefined : new AgentLedger(config.ledger), next);
     default:
       return usage(t);
   }
@@ -92,7 +94,7 @@ const SAYS: Record<keyof typeof Stands, string> = {
 const why = (...of: (string | undefined)[]): string => (of[0] === undefined ? '' : `（${of.filter(Boolean).join(' ')}）`);
 /** What is said of a result: of a command void on this Mac alone, that the ledger does not say so. */
 const resultOf = ({ status, reason, stage }: Pick<Entry, 'status' | 'reason' | 'stage'>): string =>
-  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${why(reason)}${stage === undefined ? '' : `，${STAGE[stage.at]}${why(stage.reason, stage.detail)}`}`);
+  (reason === HERE ? '只在这台 Mac 上作废：签它的通行密钥吊销了，看不出它做没做。没做的别照它做；要做，换一把再签。' : `${STATUS[status]}${why(reason)}${stage === undefined ? '' : `，${STAGE[stage.at]}${why(stage.reason, stage.detail)}`}`);
 
 async function status(config: Config, t: Terminal, json: boolean): Promise<number> {
   const { entries, writes } = lookAt(config.state);
@@ -111,7 +113,7 @@ async function status(config: Config, t: Terminal, json: boolean): Promise<numbe
   }
   const local = (at: string) => new Date(at).toLocaleString('sv-SE');
   t.say(`通行密钥 ${keys.length} 把：`);
-  for (const k of keys) t.say(k.fingerprint === undefined ? `  ${k.name}  登记找不到了，算撤掉了` : `  ${k.name}  ${k.fingerprint.match(/.{4}/g)!.join(' ')}  ${local(k.added!)} 登记${k.revoked === undefined ? '' : `，${local(k.revoked)} 撤掉了`}  ${k.label}`);
+  for (const k of keys) t.say(k.fingerprint === undefined ? `  ${k.name}  登记找不到了，算已经吊销` : `  ${k.name}  ${k.fingerprint.match(/.{4}/g)!.join(' ')}  ${local(k.added!)} 登记${k.revoked === undefined ? '' : `，${local(k.revoked)} 吊销了`}  ${k.label}`);
   t.say(`签过 ${signed} 条，撤掉 ${withdrawn} 条：`);
   for (const c of commands) t.say(`  ${c.number}  ${KIND[c.kind] ?? c.kind}  ${resultOf(c)}`);
   t.say(since === undefined ? '签的命令不写进台账。' : `从 ${local(since)} 起写进台账。`);

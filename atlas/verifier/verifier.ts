@@ -402,7 +402,7 @@ export class Verifier {
         return this.reportOf(known);
       }
       const age = this.now() - Date.parse(command.at);
-      const untimely = s.writes !== undefined && Date.parse(command.at) < s.writes + EARLIEST ? 'trial' : age > OLDEST && !LATE.has(command.kind) ? 'expired' : age < -EARLIEST ? 'early' : undefined;
+      const untimely = s.writes !== undefined && Date.parse(command.at) < s.writes + EARLIEST ? (s.recovered ? 'before-recovery' : 'trial') : age > OLDEST && !LATE.has(command.kind) ? 'expired' : age < -EARLIEST ? 'early' : undefined;
       const number = String(came.number);
       const clash = s.clash(command.nonce, number);
       if (clash) throw new Refused(untimely ?? clash);
