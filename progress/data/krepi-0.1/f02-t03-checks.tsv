@@ -13,7 +13,7 @@ CH11	D3	基线	HIL，`pi5-default`，10 次冷启动	`CASXI_CHECK name=pcie-base
 CH12	D3	保留固件 BAR 值即拒	主机测试，1 例	替身的一个 BAR 留着固件值而写 0 不生效，基线核对拒绝，指明是哪个 BAR	1
 CH13	D4	以太网来源不投递	主机测试，例 1	原始状态第 6 位（以太网）与第 0 位都为 1，只使能 0 号：解复用只给 0 号	2
 CH14	D4	没有使能就不投递	主机测试，例 2	原始状态任意、使能全 0：一个也不给；使能 0 号而状态只有第 6 位：也不给	2
-CH15	D4	板上投递 1 例	HIL，`pi5-rp1`，3 次冷启动	GPIO17 拉高一次，经回环由 GPIO27 的边沿取中断 261 一次，解复用得 0 号；记录写出原始状态、使能副本与次数，`count=1`；关源时副本与 61 个使能位的读数相同	2
+CH15	D4	板上投递 1 例	HIL，`pi5-rp1`，3 次冷启动	GPIO17 拉高一次，经回环由 GPIO27 的边沿取中断 261 一次，解复用得 0 号；记录写出原始状态、使能副本、GPIO27 的边沿状态与次数，`count=1`；关源时副本与 61 个使能位的读数相同	2
 CH16	D5	D2 的负载	`hil/regression.toml` 的 `pi5-default`	加固件留值、链路、BAR、基线、SYSINFO 五个标记，次序在 `entry` 之后、`tree` 之前，取值写进收据；`forbid` 加 `PCIE_FAIL`；10 次冷启动全过	1
 CH17	D5	D4 的负载	`hil/regression.toml` 新条目 `pi5-rp1`	测试构建，3 次冷启动，标记、次序、取值与 `forbid` 齐全	2
 CH18	D5	直接映射的计数（OD-K225）	`hil/regression.toml` 的 `pi5-object-table`，3 次冷启动；`object_wiring/tests/board_run.rs`	镜像写 `CASXI_TABLES`，清单收这一行；已有的板级核对测试照 page-tables 契约的规则，由该次运行的 RAM、保留区与 ELF 的映像算出直接映射的表、块、页数，与记录相符；不拿契约表中 8 GB 一行的 581 页去比；四处文字照此写准	2
