@@ -74,7 +74,7 @@
 | krepi/0.1/F01/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-11-09-f01-t02-decisions](../../progress/history/krepi/2026-11-09-f01-t02-decisions.md) |
 | krepi/0.1/F01/T03 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-10-f01-t03-close](../../progress/history/krepi/2026-11-10-f01-t03-close.md) |
 | krepi/0.1/F01/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-11-15-f01-t04-close](../../progress/history/krepi/2026-11-15-f01-t04-close.md) |
-| krepi/0.1/F01/T05 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（ready）；[2026-12-31-f01-t05-batch1](../../progress/history/krepi/2026-12-31-f01-t05-batch1.md) |
+| krepi/0.1/F01/T05 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 2（ready）；[2026-12-31-f01-t05-decision](../../progress/history/krepi/2026-12-31-f01-t05-decision.md) |
 | krepi/0.1/F01/T06 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-11-05-f01-t06-close](../../progress/history/krepi/2026-11-05-f01-t06-close.md) |
 | krepi/0.1/F01/T07 | COMPLETE | PASS | D1–D3 勾选；批 3；[2026-12-30-f01-t07-close](../../progress/history/krepi/2026-12-30-f01-t07-close.md) |
 
@@ -264,13 +264,13 @@
 
 | 编号 | 决定日期 | 结论 | 记入 |
 | --- | --- | --- | --- |
-| OD-K232 | 2026-12-31 | 好的：SHUT-1 与 D2：电源管理请求、root 照四步编排；平时失败不关机并报告，自动关机失败只关屏并留通知，低电不等卡住的应用、存储没停好不主动断电，过热到最后一级仍关机并记下没有保存完（推荐）（`krepi-678` 第 7 题） | — |
-| OD-K231 | 2026-12-31 | 好的：IDLE-1：全核空闲一阵后降到固定低档，有任务即恢复；实测省得少就退回不降（推荐）（`krepi-678` 第 6 题） | — |
-| OD-K230 | 2026-12-31 | 好的：SLP-1：两档，先关屏，再久一些自动保存并关机；计算中不自动关机，低电与过热除外（推荐）（`krepi-678` 第 5 题） | — |
-| OD-K229 | 2026-12-31 | 好的：BL-1：亮度与屏幕开关只由电源管理来做，硬件通道留接口（推荐）（`krepi-678` 第 4 题） | — |
-| OD-K228 | 2026-12-31 | 好的：CHG-1：读充电芯片，能读到 USB-C 控制器时也读；低温停充报“暂停”；暂不写运输模式（推荐）（`krepi-678` 第 3 题） | — |
-| OD-K227 | 2026-12-31 | 好的：BAT-1：驱动只交原始读数，电源管理统一判断，低电三级，未校准报“未知”（推荐）（`krepi-678` 第 2 题） | — |
-| OD-K226 | 2026-12-31 | 好的：PM-1：电源管理与温控各是一个用户态服务，root 只编排受控关机（推荐）（`krepi-678` 第 1 题） | — |
+| OD-K232 | 2026-12-31 | 好的：SHUT-1 与 D2：电源管理请求、root 照四步编排；平时失败不关机并报告，自动关机失败只关屏并留通知，低电不等卡住的应用、存储没停好不主动断电，过热到最后一级仍关机并记下没有保存完（推荐）（`krepi-678` 第 7 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K231 | 2026-12-31 | 好的：IDLE-1：全核空闲一阵后降到固定低档，有任务即恢复；实测省得少就退回不降（推荐）（`krepi-678` 第 6 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K230 | 2026-12-31 | 好的：SLP-1：两档，先关屏，再久一些自动保存并关机；计算中不自动关机，低电与过热除外（推荐）（`krepi-678` 第 5 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K229 | 2026-12-31 | 好的：BL-1：亮度与屏幕开关只由电源管理来做，硬件通道留接口（推荐）（`krepi-678` 第 4 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K228 | 2026-12-31 | 好的：CHG-1：读充电芯片，能读到 USB-C 控制器时也读；低温停充报“暂停”；暂不写运输模式（推荐）（`krepi-678` 第 3 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K227 | 2026-12-31 | 好的：BAT-1：驱动只交原始读数，电源管理统一判断，低电三级，未校准报“未知”（推荐）（`krepi-678` 第 2 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
+| OD-K226 | 2026-12-31 | 好的：PM-1：电源管理与温控各是一个用户态服务，root 只编排受控关机（推荐）（`krepi-678` 第 1 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
 | OD-K225 | 2026-12-31 | 补上：在 F02/T03 里做，D5 加一句，判据仍是六条，PR 数不变（推荐）（`krepi-677` 第 1 题） | [2026-12-31-f02-t03-plan-change](../../progress/history/krepi/2026-12-31-f02-t03-plan-change.md) |
 | OD-K224 | 2026-12-31 | 可以：照契约先查完再写来测。跨过额度的 commit 整个被拒，状态不变，退还之后同样的调用成功；写回时出错的回滚由主机测试在故障注入点核 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
 | OD-K223 | 2026-12-31 | 可以：都照推荐。reserve 0x50、commit 0x51、decommit 0x52、mprotect 0x53、release 0x54；NoRegion 与 RegionBounds 为 INVALID_ARGUMENT；ExecuteDenied 为 PERMISSION_DENIED；公开读 1、写 2、执行 4 与一次至多 512 页 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
