@@ -622,6 +622,7 @@
 | KD-606 | 2026-12-31 | OPEN | `krepi/0.1/F04/T03` 批 1 | （中）`kernel/src/vm/tests/random.rs` 抽的非法权限值里，没有“高位非零而 bit 0 为 1”的，如 9（`krepi@4188cb43:kernel/src/vm/tests/random.rs:350`）。把权限先截成三位再查的改法，随机对照看不出，只有一个逐例测试查得到（`krepi@4188cb43:kernel/src/vm/tests/limits.rs:112`）。审查者 B 在 `krepi/0.1/F04/T03` 批 1 的审查中找到。 | 样本加上 9。加了之后随机序列会变，要重跑较晚才查出的四个变体。随 `krepi/0.1/F04/T03` 批 2 的主机测试一起做。 | `krepi/0.1/F04/T03` |
 | KD-607 | 2026-12-31 | OPEN | `krepi/0.1/F04/T03` 批 1 | （低）组合撤权的一方，要先看进程的两项用量（提交页、装载页）都为 0，才能把下一子步放进同一个写集；根例外，但根不会被销毁。这条规则只写在 vm 的契约里（`krepi@4188cb43:docs/domains/memory/vm/contract.md:997–1006`）。lifecycle 的契约讲子步 6c 的两处（`krepi@4188cb43:docs/domains/objects-capabilities/lifecycle/contract.md:419`、`:484–485`）没有提到它，写实现时容易漏看；`:852` 虽链接到同一节，讲的是写的次序。 | 在 lifecycle 的契约讲 6c 的地方加链接。 | `krepi/0.1/V11/T00` |
 | KD-608 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （低）fdt 契约的向量 `fdt-pi5-rp1-4` 写 “an overlapping bus window”（`krepi@9d0f89ce:docs/domains/boot-platform/fdt/contract.md:1300`），原型与 krepi 的测试里都是挪了位置的总线窗口，不是重叠的窗口。只是说明不准，测试与拒绝的结果没有错。 | 改成 “a moved bus window”。`krepi/0.1/F02/T03` 批 2 要改同一张表的 `fdt-pi5-rp1-6`，一起改。 | `krepi/0.1/F02/T03` |
+| KD-609 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）`pcie::device::start` 不返回结果（`krepi@9d0f89ce:kernel/boards/pi5/src/pcie/device.rs:118`）：链路没有建起来而 RP1 收回了复位时，它照样返回，调用者从代码里看不出链路有没有，只能看串口的记录。批 1 没有使用者，所以没有后果。 | 接上 RP1 的第一个使用者时让它返回结果。随 `krepi/0.1/F02/T03` 批 2 的测试构建做。 | `krepi/0.1/F02/T03` |
 
 ### 已处置
 
