@@ -99,7 +99,7 @@
 | kalyx/0.3/F08/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-27-f08-t00-close](../../progress/history/kalyx/2026-12-27-f08-t00-close.md) |
 | kalyx/0.3/F08/T01 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-28-f08-t01-close](../../progress/history/kalyx/2026-12-28-f08-t01-close.md) |
 | kalyx/0.3/F08/T02 | COMPLETE | PASS | D1–D7 勾选；批 2；[2026-12-26-f08-t02-close](../../progress/history/kalyx/2026-12-26-f08-t02-close.md) |
-| kalyx/0.3/F08/T03 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-30-f08-t03-start](../../progress/history/kalyx/2026-12-30-f08-t03-start.md) |
+| kalyx/0.3/F08/T03 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2026-12-30-f08-t03-start](../../progress/history/kalyx/2026-12-30-f08-t03-start.md) |
 | kalyx/0.3/F08/T04 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
