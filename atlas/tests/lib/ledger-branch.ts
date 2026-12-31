@@ -15,7 +15,7 @@ import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import { GIT_ENV } from './temp-repo.ts';
 
 /** An event as a test writes it: the export adds seq, prev and hash; the rest has defaults. */
-export type EventDraft = { type: string; project: string; subject: string; payload: Record<string, unknown> } & Partial<Pick<LedgerEvent, 'mode' | 'corrects'>> & { at?: string; source?: string };
+export type EventDraft = { type: string; project: string; subject: string; payload: Record<string, unknown> } & Partial<Pick<LedgerEvent, 'mode' | 'corrects'>> & { id?: string; at?: string; source?: string };
 
 /** The drafts as stored events: seq from `from`, each `prev` the hash of the one before (`prev` of the first). */
 export function chain(drafts: readonly EventDraft[], from = 1, prev = ZERO_HASH): LedgerEvent[] {
@@ -24,7 +24,7 @@ export function chain(drafts: readonly EventDraft[], from = 1, prev = ZERO_HASH)
   drafts.forEach((d, i) => {
     const seq = from + i;
     const ev: Record<string, unknown> = {
-      id: `test-${seq}-${d.type.replace(/[^a-z.]/g, '')}`, type: d.type, project: d.project, subject: d.subject, expect: 0,
+      id: d.id ?? `test-${seq}-${d.type.replace(/[^a-z.]/g, '')}`, type: d.type, project: d.project, subject: d.subject, expect: 0,
       mode: d.mode ?? 'ledger', source: d.source ?? 'session', actor: { session: 'project', label: 'test' },
       at: d.at ?? '2026-12-07T08:00:00Z', payload: d.payload, sig: `${'A'.repeat(85)}A==`, seq, prev: last,
       ...(d.corrects !== undefined ? { corrects: d.corrects } : {}),

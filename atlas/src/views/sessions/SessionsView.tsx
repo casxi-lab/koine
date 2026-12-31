@@ -1,10 +1,12 @@
 // /sessions (会话与用量, koine/0.4/A03/T00, as koine/0.4/A01/T03 has it): what the owner is asked in the app, how far the weekly
-// quotas last (./Quota.tsx), the sessions (./SessionTable.tsx) and the slots of the heavy jobs (./Slots.tsx). All of it is of
+// quotas last (./Quota.tsx), the sessions that the launcher opened (./Controlled.tsx), all of them (./SessionTable.tsx) and the slots of the heavy jobs (./Slots.tsx). All of it is of
 // now and comes with the live channel (src/board/sessions.ts); a source that was not read says 没有读数.
 
 import { ArrowUpRight, Inbox, MonitorOff, TriangleAlert } from 'lucide-react';
 import { useDeferredValue, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { withoutOwn } from '@/board/acts';
+import { launcherOf } from '@/board/launcher';
 import { notesOf, sessionsOf, timesOf, waitedText, type SessionRow, type SessionsView as View, type Times } from '@/board/sessions';
 import { NEED, todoHref, todosOf, type Todo } from '@/board/todo';
 import { PageHeader, Section } from '@/components/Layout';
@@ -17,6 +19,7 @@ import type { LiveState } from '@/data/live';
 import { useKept } from '@/lib/kept';
 import { AsOfNote } from '@/views/asof-ui';
 import { useNow } from '@/views/overview/states';
+import { Controlled } from './Controlled';
 import { Quota, type Opened } from './Quota';
 import { SessionTable } from './SessionTable';
 import { Slots } from './Slots';
@@ -35,7 +38,7 @@ export default function SessionsView() {
 
   return (
     <div className="min-w-0">
-      <PageHeader title="会话与用量" description="各账号还剩多少、什么时候重置；哪些会话在等你；重任务槽有没有空。只能看，点一下到 App 里的那个会话，Antigravity 的只到它的首页。">
+      <PageHeader title="会话与用量" description={`各账号还剩多少、什么时候重置；哪些会话在等你；重任务槽有没有空。${launcherOf(live).is === 'on' ? '调度程序开的，在这里停止与重启；其余的只能看' : '只能看'}，点一下到 App 里的那个会话，Antigravity 的只到它的首页。`}>
         <AsOfNote>这一页只有现在的情况，不随所选的日子变。</AsOfNote>
       </PageHeader>
       {live.phase === 'connecting' ? <Loading /> : <Body view={sessionsOf(atlas, live)} todos={todosOf(atlas, live).mine} live={live} clock={now} />}
@@ -56,13 +59,14 @@ const NONE: ReadonlySet<string> = new Set();
 function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: LiveState; clock: number }) {
   const [open, setOpen] = useKept(NONE);
   const opened: Opened = { has: name => open.has(name), toggle: name => setOpen(new Set(open.has(name) ? [...open].filter(x => x !== name) : [...open, name])) };
-  if (view.missing) return <EmptyState icon={MonitorOff} title="没有读数">{view.missing}</EmptyState>;
+  const controlled = <Controlled launcher={launcherOf(live)} view={view} />;
+  if (view.missing) return <div className="grid min-w-0 gap-6">{controlled}<EmptyState icon={MonitorOff} title="没有读数">{view.missing}</EmptyState></div>;
   // What is no longer followed is shown as of its last reading, its durations too; the quotas have the time of their own readings.
   const times = timesOf(view, clock);
   const notes = notesOf(view);
   // Of the accounts that were read, nothing is known of the others.
-  const count = view.yours.length + view.others.length;
-  const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0;
+  const others = withoutOwn(launcherOf(live), view.others), count = view.yours.length + others.length, above = others.length < view.others.length;
+  const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0 && !above;
   return (
     <div className="grid min-w-0 gap-6">
       {(notes.length > 0 || todos.some(t => t.sessions.length > 0)) && (
@@ -72,9 +76,10 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
         </div>
       )}
       <Quota view={view} now={clock} opened={opened} />
-      <Section title="会话" id="sessions" count={blank || (blind && count === 0) ? undefined : count}>
-        {count > 0 ? <SessionTable yours={view.yours} others={view.others} live={live} now={times.mac} opened={opened} />
-          : <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? '读到的账号里没有会话。' : '现在没有会话。'}</p>}
+      {controlled}
+      <Section title="会话" id="sessions" count={blank || (blind && count === 0) ? undefined : count} description={above ? '调度程序开的列在上面，其中在等你的这里也有。' : undefined}>
+        {count > 0 ? <SessionTable yours={view.yours} others={others} live={live} now={times.mac} opened={opened} />
+          : <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? '读到的账号里没有会话。' : above ? '没有别的会话。' : '现在没有会话。'}</p>}
       </Section>
       <Slots heavy={view.heavy} now={times.mac} />
     </div>

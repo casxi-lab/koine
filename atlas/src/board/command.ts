@@ -6,13 +6,17 @@
 import { COMMAND_FORMAT, readCommand, type Command } from '../../shared/command/command.ts';
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
 import { HERE, type Reason } from '../../shared/command/reasons.ts';
+import type { Rule, Stage } from '../../shared/command/stages.ts';
 import { normRepo } from '../../shared/ids.ts';
-import { actionText, advanceBrief, defaultCrew, ROLE_NAME, ROLES, type Action, type Crew, type Role } from '../../shared/ledger/advance.ts';
+import { OTHER_NAME, otherBrief, type Other } from '../../shared/ledger/other.ts';
+import { actionText, advanceBrief, defaultCrew, noteText, ROLE_NAME, ROLES, type Action, type Crew, type Role } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
+import { signedFor } from './acts.ts';
+import { isOver, isUrgent, ruleOf, stageSaid } from './stages.ts';
 import { lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
-import { advanceInput } from './task.ts';
+import { advanceInput, otherInput } from './task.ts';
 
 // --- whether anything can be signed -------------------------------------------------------------
 
@@ -26,7 +30,8 @@ export interface CommandsTopic {
   last?: string;
   halt?: string;
   waiting: number;
-  recent: [number: string, status: string | null][];
+  /** `change` is another at each change of the command, also where its status stays: a page that sees another value reads the list. */
+  recent: [number: string, status: string | null, change?: number][];
 }
 
 /**
@@ -76,18 +81,21 @@ export interface AdvanceStep {
   /** The task, or `koine/0.4` of a gate. */
   subject: string;
   target: Command['target'];
-  action: Action;
+  /** What the next step is, or one of what can be done besides it. */
+  action: Action | Other;
   batch?: number;
   /** `开第 3 批`. */
   button: string;
   title: string;
+  /** What he has to write himself, for the text says nothing else of it. */
+  asks?: string;
   /** The agents to suggest, for a start and a new batch. */
   crew?: Crew;
   /** The last event of the task: once there is another, the text is of a state that has passed. */
   last: number;
   basis: { seq: number; commit: string };
-  /** The full text for the session, with these agents. */
-  brief(crew?: Crew): string;
+  /** The full text for the session, with these agents, and at its end what the owner adds. */
+  brief(crew?: Crew, note?: string): string;
 }
 
 /** What can be done now, by project and in the order of the plans. */
@@ -107,19 +115,33 @@ export function advanceSteps(atlas: Atlas, live: BoardLive): AdvanceStep[] {
         ...(action === 'open-batch' ? { batch: step.batch! } : {}),
         ...(action === 'start' || action === 'open-batch' ? { crew: defaultCrew(s.project, input.last) } : {}),
         last: live.projection!.groups.main.tasks[id]?.seq ?? 0, basis: { seq: input.seq, commit },
-        brief: crew => advanceBrief(advance, { ...input, crew }),
+        brief: (crew, note) => advanceBrief(advance, { ...input, crew, note: noteText(note ?? '') }),
       });
     }
   }
   return out;
 }
 
+/** What can be done of a task besides its next step. Those of a whole stage are its session's, and no page gives them. */
+export function otherSteps(atlas: Atlas, live: BoardLive, id: EntityId): AdvanceStep[] {
+  const { can, input } = otherInput(atlas, live, id) ?? { can: [], input: undefined };
+  const commit = atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '', last = live.projection?.groups.main.tasks[id]?.seq ?? 0;
+  return can.map(action => ({
+    subject: id, target: { task: id }, action, button: OTHER_NAME[action], title: input!.title, ...(action === 'plan-change' ? { asks: '写改什么' } : {}),
+    last, basis: { seq: input!.seq, commit }, brief: (_, note) => otherBrief(action, { ...input!, note: noteText(note ?? '') }),
+  }));
+}
+const isOther = (action: string): action is Other => Object.hasOwn(OTHER_NAME, action);
+/** The same step as it can be done now, if it still can: of the steps of all tasks, or of what can be done besides. */
+export const stepNow = (atlas: Atlas, live: BoardLive, steps: readonly AdvanceStep[], { subject, action }: Pick<AdvanceStep, 'subject' | 'action'>): AdvanceStep | undefined =>
+  (isOther(action) ? otherSteps(atlas, live, subject).find(s => s.action === action) : steps.find(s => s.subject === subject));
+
 /** As `aboutOf` has it of a command that asks for this step. */
 export const stepAbout = (s: AdvanceStep): string => commandTitle({ kind: 'advance', target: s.target, body: { action: s.action, batch: s.batch } } as unknown as Command);
 
-/** What can be done, in the words of the board: `可以开第 3 批`. */
-export function stepWord({ action, button }: Pick<AdvanceStep, 'action' | 'button'>): string {
-  return action === 'write-stop' ? '要写停止记录' : action === 'close' ? '可以关闭' : action === 'gate' ? '可以过阶段门' : `可以${button}`;
+/** What can be done, in the words of the board: `可以开第 3 批`; `paused`: he has told the task to pause. */
+export function stepWord({ action, button }: Pick<AdvanceStep, 'action' | 'button'>, paused = false): string {
+  return paused ? '先停一下' : action === 'write-stop' ? '要写停止记录' : action === 'close' ? '可以关闭' : action === 'gate' ? '可以过阶段门' : `可以${button}`;
 }
 
 /** The agents in one line as they will be signed, `写作 1 强、复核 2 中、核对 0`, nobody without a tier; and whether the owner has set any of it. */
@@ -151,8 +173,8 @@ export function crewSet(suggested: Crew, agents: Crew['agents'], tiers: Crew['ti
 /** What a command says, less when it is signed; `brief`: the text sent beside it. */
 export interface Draft { command: Omit<Command, 'at' | 'nonce'>; brief?: string }
 
-export async function advanceDraft(s: AdvanceStep, crew: Crew | undefined): Promise<Draft> {
-  const brief = s.brief(crew);
+export async function advanceDraft(s: AdvanceStep, crew: Crew | undefined, note?: string): Promise<Draft> {
+  const brief = s.brief(crew, note);
   const tiers = crew && Object.fromEntries(ROLES.filter(r => crew.agents[r] > 0).map(r => [r, crew.tiers[r]]));
   return {
     brief,
@@ -162,6 +184,18 @@ export async function advanceDraft(s: AdvanceStep, crew: Crew | undefined): Prom
     },
   };
 }
+
+/** The only workspace that the launcher's config has (deploy/launcher/config.sample.json); which directory it is stays on the Mac. */
+const WORKSPACE = 'shared';
+/** A start where a launcher carries it out: it names the account. The model and its effort are those of the Mac's config. */
+export async function dispatchDraft(s: AdvanceStep, account: number, crew: Crew | undefined, note?: string): Promise<Draft> {
+  const brief = s.brief(crew, note);
+  return { brief, command: { format: COMMAND_FORMAT, kind: 'dispatch', target: s.target, object: await briefDigest(brief), account, body: { workspace: WORKSPACE } } };
+}
+
+/** What is done to a session of the launcher's, or told to it: `about` is its first eight characters, or the task. */
+export type Act = 'pause' | 'resume' | 'stop' | 'restart';
+export const actDraft = (kind: Act, about: string): Draft => ({ command: { format: COMMAND_FORMAT, kind, target: kind === 'stop' || kind === 'restart' ? { session: about } : { task: about }, body: {} } });
 
 export async function answerDraft(q: Question, a: { chosen: string[]; own: string; note: string }): Promise<Draft> {
   const own = a.own.trim(), note = a.note.trim();
@@ -186,6 +220,14 @@ export function lineNote(text: string): { wrong: boolean; text: string } | undef
   if (over > 0) return { wrong: true, text: `多了 ${over} 个字，至多 1000 个。` };
   if (/\||\]\((?![a-z]+:)/.test(text)) return { wrong: false, text: '有竖线或相对链接：会当普通的字显示，不成表格，也不成链接。' };
   return undefined;
+}
+
+const NOTE_MOST = 1000;
+/** What there is to say of what the owner adds to a full text: `wrong`, it cannot be signed. */
+export function noteSaid(text: string): { wrong: boolean; text: string } | undefined {
+  const note = noteText(text), over = [...note].length - NOTE_MOST, unseen = pieces(note).filter(p => typeof p !== 'string').length;
+  if (over > 0) return { wrong: true, text: `多了 ${over} 个字，至多 ${NOTE_MOST} 个。` };
+  return unseen > 0 ? { wrong: false, text: `有 ${unseen} 个不显示的字符，下面把它们标出来了。` } : undefined;
 }
 
 // --- the characters that do not show -------------------------------------------------------------
@@ -219,6 +261,8 @@ export interface Row {
   answer?: string;
   /** Of one refused for it: the number of the command for the same task that was not over. */
   of?: string;
+  /** How far it is on its way to being carried out; none where nobody carries anything out, and while it waits for nothing that is known. */
+  stage?: Stage;
 }
 
 /** Nothing more comes of a command in these: it is carried out, or never will be. An advance that was accepted may still be taken back. */
@@ -238,7 +282,7 @@ export interface Said { tone: 'good' | 'bad' | 'wait'; word: string; next?: stri
 
 const MAYBE = '可能已经送到，先看台账';
 /** Of one that is not sent again: what the owner can do once he has looked. */
-const ANEW: Readonly<Record<string, string>> = { advance: '，再决定要不要重签。', answer: '。还要答，就重新回答：先到 Mac 的那条算数。', withdraw: '。还要撤，就在那一条上重新签一次撤销。' };
+const ANEW: Readonly<Record<string, string>> = { advance: '，再决定要不要重签。', dispatch: '，再决定要不要重签。', answer: '。还要答，就重新回答：先到 Mac 的那条算数。', withdraw: '。还要撤，就在那一条上重新签一次撤销。' };
 
 /** What each says is of the last sending alone. Whether an earlier one arrived the page cannot know, and never says that it did not. */
 const SENDING: Readonly<Record<Sending, Said>> = {
@@ -263,7 +307,9 @@ const BACK: Partial<Record<Sending, Said>> = {
 };
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
-  const said = (c?.kind === 'withdraw' ? BACK[s] : c?.kind === 'advance' ? ADVANCE[s] : undefined) ?? SENDING[s];
+  const said = (c?.kind === 'withdraw' ? BACK[s] : c?.kind === 'advance' || c?.kind === 'dispatch' || isUrgent(c) ? ADVANCE[s] : undefined) ?? SENDING[s];
+  // Of these four the ledger has nothing.
+  if (FINAL.has(s) && isUrgent(c)) return { ...said, next: '可能已经送到，先看会话现在怎样，再决定要不要重签。' };
   if (FINAL.has(s)) return { ...said, next: `${MAYBE}${ANEW[c?.kind ?? ''] ?? '。'}${s === 'late' ? '' : '重开这一页时再试一次。'}` };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };
@@ -325,18 +371,35 @@ function refusal(row: Row, command: Command | undefined): [why: string, next: st
   return REFUSED[row.reason as keyof typeof REFUSED] ?? [`Mac 给的原因是 ${row.reason ?? '（没有写）'}`, '告诉会话。'];
 }
 
-/** What is said of a command in the list. */
-export function rowSaid(row: Row, command = commandOfRow(row)): Said {
+/** Of one that the ledger shows to have been acted on, whatever its session said of it. */
+function usedSaid(s: Stage, c: Command | undefined, roster?: Roster): Said {
+  const said = stageSaid(s, c, roster);
+  return s.at === 'done' || !isOver(s) ? said : { tone: 'good', word: '台账里已经有它要的结果', next: `会话那边：${said.word}。` };
+}
+/** Of one that was over, and then taken back in the ledger or void with its passkey. */
+function endedSaid({ status, reason }: Row, s: Stage, c: Command | undefined): Said {
+  const { tone, word } = stageSaid(s, c), how = status === 'withdrawn' ? '台账里已撤' : reason === HERE ? '它在 Mac 上作废了' : '台账里已作废';
+  return { tone, word: `${word}；${how}`, next: s.at === 'relayed' ? '还没有交过去的，就不用交了。' : status === 'withdrawn' ? undefined : '还要做，换一把再签。' };
+}
+
+type Roster = Parameters<typeof stageSaid>[2];
+/** What is said of a command in the list; `roster`: the sessions of the launcher's, where that is known. */
+export function rowSaid(row: Row, command = commandOfRow(row), roster?: Roster): Said {
   switch (row.status) {
     case undefined: return { tone: 'wait', word: '站点收到了，等 Mac 来取' };
     case 'waiting': return { tone: 'wait', word: 'Mac 验过签名，还没有写进台账', next: '台账能写的时候，它自己接着写。' };
     case 'tried': return { tone: 'good', word: '试签：签名有效，不进台账', next: `${TRIED[command?.kind ?? ''] ?? '不会照它做'}。开始写台账的时候，试签的全部作废。` };
     case 'accepted':
       if (command?.kind === 'answer') return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
+      if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster);
       return { tone: 'good', word: command?.kind === 'withdraw' ? '撤销已记下' : '已接受，排队中' };
-    case 'handed': return { tone: 'good', word: '已交给执行者' };
-    case 'withdrawn': return { tone: 'good', word: '已撤' };
-    case 'voided':
+    case 'handed':
+      if (row.stage && row.stage.at !== 'queued' && row.stage.at !== 'relayed') return usedSaid(row.stage, command, roster);
+      return { tone: 'good', word: '已交给执行者' };
+    case 'withdrawn': case 'voided':
+      // It had ended before: that it was not done, or was his to hand on, stays so.
+      if (row.stage && isOver(row.stage)) return endedSaid(row, row.stage, command);
+      if (row.status === 'withdrawn') return { tone: 'good', word: '已撤' };
       if (row.reason === 'trial') return { tone: 'bad', word: '作废：它是试签的', next: '还要做，就重新签一次。' };
       if (row.reason === HERE) return { tone: 'bad', word: '只在 Mac 上作废：签它的通行密钥吊销了', next: '看不出它做没做。没做的别照它做；要做，换一把再签。' };
       return { tone: 'bad', word: '自动作废：签它的通行密钥吊销了', next: '还要做，换一把再签。' };
@@ -346,6 +409,18 @@ export function rowSaid(row: Row, command = commandOfRow(row)): Said {
     }
     default: return { tone: 'wait', word: row.status };
   }
+}
+
+/** Of an advance that the Mac has taken where nobody carries it out: whose turn it is. In the list of the page 命令 it reads as ever. */
+export const YOURS_TO_HAND: Said = { tone: 'good', word: '已签，由你交给项目会话', next: '复制说明，发给它。' };
+
+/** Whether what was signed with a button may still come to something: `going`, or, without a launcher (`hand`), `yours` to hand on. The button is shut so long. */
+export function standingOf({ row, sending, command }: { row: Row; sending?: Sending; command?: Command }, hand: boolean): 'going' | 'yours' | undefined {
+  if (sending) return sending === 'sending' || RESENT.has(sending) ? 'going' : undefined;
+  if (row.stage && isOver(row.stage)) return undefined;
+  if (row.status === undefined || row.status === 'waiting') return 'going';
+  if (row.status !== 'accepted' || !command || command.kind === 'answer' || command.kind === 'withdraw') return undefined;
+  return hand && !row.stage ? 'yours' : 'going';
 }
 
 /**
@@ -360,16 +435,20 @@ export function commandOfRow(row: Pick<Row, 'command'>): Command | undefined {
   }
 }
 
-/** The step that an advance or a dispatch asks for: a dispatch has the task started. */
-export const stepAsked = ({ kind, body }: Command): { action: Action; batch?: number } => (kind === 'dispatch' ? { action: 'start' } : (body as { action: Action; batch?: number }));
+/** What an advance or a dispatch asks for, in words: `开第 3 批`. A dispatch has the task started. */
+export function askedText({ kind, body }: Command): string {
+  const { action, batch } = kind === 'dispatch' ? { action: 'start' as const } : (body as { action: Action | Other; batch?: number });
+  return isOther(action) ? OTHER_NAME[action] : actionText({ action, step: { kind: 'none', batch } });
+}
 
+const ACT: Readonly<Record<string, string>> = { pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
 /** `开第 3 批 koine/0.4/A02/T00`. */
 export function commandTitle(c: Command | undefined): string {
   if (c?.kind === 'answer') return `回答 ${c.target.decision}`;
   if (c?.kind === 'withdraw') return `撤销 ${c.target.command}`;
+  if (c && Object.hasOwn(ACT, c.kind)) return `${ACT[c.kind]} ${c.target.task ?? c.target.session}`;
   if (c?.kind !== 'advance' && c?.kind !== 'dispatch') return '命令';
-  const { action, batch } = stepAsked(c);
-  return `${actionText({ action, step: { kind: 'none', batch } })} ${c.target.task ?? c.target.stage}`;
+  return `${askedText(c)} ${c.target.task ?? c.target.stage}`;
 }
 
 /** What a command is about, to tell that one like it is under way: the decision, the step and its task, or the digest of what it takes back. */
@@ -388,7 +467,7 @@ export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderW
   const signed = new Set<string>(), unproven = new Set<string>();
   for (const r of rows) {
     const c = commandOfRow(r);
-    if (!c) continue;
+    if (!c || (r.stage && isOver(r.stage))) continue;
     // An accepted withdrawal has done what it can; what it took back says so itself.
     if (r.status === 'waiting' || (c.kind !== 'withdraw' && (r.status === 'accepted' || r.status === 'handed'))) signed.add(aboutOf(c));
     else if (r.status === undefined) (own.has(r.digest) ? signed : unproven).add(aboutOf(c));
@@ -396,6 +475,52 @@ export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderW
   return { signed, unproven };
 }
 
-/** Whether taking a command back can still come to something: an answer only until the Mac has it, an advance until it is handed on. */
-export const withdrawable = (row: Row, command = commandOfRow(row)): boolean =>
-  command?.kind !== 'withdraw' && (row.status === undefined || (command?.kind !== 'answer' && (row.status === 'waiting' || row.status === 'accepted' || row.status === 'tried')));
+/**
+ * What is told before a second one is signed for a step, where nothing keeps the second from counting: that one was signed before, and how that
+ * one is. By the site's list, and of one that is not in it by the ledger. Nothing of one that the task has gone on from since: this is the next.
+ */
+export function signedBefore(live: BoardLive, rows: readonly Row[], own: ReadonlySet<string>, step: AdvanceStep, launcher: 'on' | 'removed' | 'none'): string | undefined {
+  const about = stepAbout(step), held = live.projection?.groups.main.commands ?? {};
+  const alike = rows.filter(r => {
+    const c = commandOfRow(r), was = Object.hasOwn(held, r.number) ? held[r.number] : undefined;
+    return c && c.kind !== 'answer' && aboutOf(c) === about && !(was && (was.state !== 'stands' || (was.seq ?? 0) <= step.last));
+  });
+  const how = (r: Row): string | undefined => {
+    const yours = r.stage?.at === 'relayed' || r.stage?.reason === 'before-launcher';
+    // With a launcher the button is shut while one is under way; what it was never given he has had to hand on.
+    if (launcher === 'on') return r.status === 'accepted' && yours ? '，由你转交；已经交过的不要再签' : undefined;
+    if (r.status === undefined || r.status === 'waiting') return `${r.status || own.has(r.digest) ? '，还在等' : '，在等 Mac，还没有验过签名'}；再签就是两条`;
+    if (r.status !== 'accepted' || (r.stage?.at === 'not-done' && !yours)) return undefined;
+    return `${r.stage && !yours ? `：${rowSaid(r).word}` : '，由你交给项目会话'}；再签就是两条`;
+  };
+  for (const r of alike) {
+    const said = how(r);
+    if (said) return `已经签过一条（${r.number}）${said}`;
+  }
+  const number = launcher === 'on' ? undefined : signedFor(live, step);
+  return number === undefined || alike.some(r => r.number === number) ? undefined : `已经签过一条（${number}）${launcher === 'none' ? '，由你交给项目会话' : '，做到哪一步看“命令”页'}；再签就是两条`;
+}
+
+/**
+ * The one command of each task that is under way, as `rows` has them, the last first: until it is over the Mac refuses a second
+ * (inHand of verifier/verifier.ts). One that nobody has checked is not among them, but for those that were signed in this browser (`own`).
+ */
+export function inHand(rows: readonly Row[], own: ReadonlySet<string>): Map<string, Row> {
+  const out = new Map<string, Row>();
+  for (const r of rows) {
+    const c = commandOfRow(r), task = c?.target.task;
+    if (!task || (c.kind !== 'advance' && c.kind !== 'dispatch') || (r.stage && isOver(r.stage))) continue;
+    if (r.status === 'waiting' || r.status === 'accepted' || (r.status === undefined && own.has(r.digest))) out.set(task, r);
+  }
+  return out;
+}
+
+/** Whether taking a command back can still come to something, by how far it is: an answer only until the Mac has it, the others until they are handed on. */
+export const withdrawable = (row: Row, command = commandOfRow(row)): boolean => backOf(row, command) !== 'no';
+/** `later`: once it is known whether it is in the session; `ledger`: it was not done, and only what the ledger says of it changes. */
+export function backOf(row: Row, command = commandOfRow(row)): Rule['withdraw'] {
+  if (command?.kind === 'withdraw') return 'no';
+  if (row.status === undefined) return 'yes';
+  if (command?.kind === 'answer' || !['waiting', 'accepted', 'tried'].includes(row.status)) return 'no';
+  return row.stage ? ruleOf(row.stage).withdraw : 'yes';
+}

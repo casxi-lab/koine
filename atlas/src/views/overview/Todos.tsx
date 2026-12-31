@@ -1,8 +1,7 @@
 // What waits for the owner (src/board/todo.ts), a row for each thing: its kind, what it is and why it waits, and since when.
 // One at a time opens in its place, with the choices, the pull requests, what it rests on and what has to hold
 // (src/board/todo-detail.ts). The overview has the first three, side by side on a wide screen, and the page 待你决定 all of
-// them. A row is read here and answered elsewhere: a question on the page 命令, where the site takes commands, and all else in
-// the app; its own button is shut until koine/0.4/A02/T01.
+// them. A question that the site has is signed from its row, where the site takes commands; all else is answered in the app, and its button is shut.
 
 import { ArrowUpRight, Check, ChevronDown, ChevronUp, KeyRound, MessageCircleQuestionMark, OctagonPause, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -24,6 +23,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { entityHref, useAtlas, useWhole } from '@/data';
 import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
+import { Sign } from '@/views/commands/Sign';
 import { Questions } from '@/views/sessions/Questions';
 import { HIT } from '@/views/task/ui';
 
@@ -85,7 +85,7 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
         {t.app && (
           <a href={t.app.href} target="_blank" rel="noreferrer" title={`会话 ${t.app.name}`} className={buttonVariants({ size: 'sm' })} data-cell="app">去 {t.app.product ?? 'App'} 里答<ArrowUpRight /></a>
         )}
-        {there ? <Link to="/commands" className={buttonVariants({ size: 'sm' })} data-cell="sign"><KeyRound aria-hidden />到“命令”页签</Link>
+        {there ? <Sign what={{ question: t.ref }} size="sm" data-cell="sign"><KeyRound aria-hidden />签名回答</Sign>
           : t.ask && <Button size="sm" disabled variant="subtle" title={IN_APP} className="border border-dashed border-line-strong text-ink-3 disabled:opacity-100" data-cell="sign"><KeyRound aria-hidden />{SIGN[t.need]}</Button>}
         {open && t.ask && !there && <span className="text-[12px] text-ink-3">{IN_APP}</span>}
       </div>
@@ -143,7 +143,7 @@ function Detail({ todo: t, live }: { todo: Todo; live: LiveState }) {
       </div>}
       <div className="flex min-w-0 flex-col gap-4">
         {d.options !== undefined && (
-          <Part name="options" title="可以怎样答（推荐的在前；这里只能看）">
+          <Part name="options" title={`可以怎样答（推荐的在前；${onCommands(live, t) ? '点“签名回答”来选' : '这里只能看'}）`}>
             {d.options ? <ul className="grid gap-1">{d.options.map((o, i) => <li key={i} className="rounded-md bg-wash px-2 py-1 [overflow-wrap:anywhere]">{o}</li>)}</ul>
               : <p className="text-ink-2">选项没有读到，看{atlas.get(t.ref) ? <Link to={entityHref(t.ref)} className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>决定页</Link> : '台账里的原文'}</p>}
           </Part>

@@ -66,8 +66,11 @@ export interface Signed {
   key: string;
   command: string;
   brief?: string;
-  /** There was a launcher when it came, and has been one ever since, or it was handed over: else the owner was shown that it is his to hand on. */
-  carried?: true;
+  /**
+   * There was a launcher when it came, and has been one ever since, or it was handed over: else the owner was shown that it is his
+   * to hand on. `false`: there was one, and it was taken away before that.
+   */
+  carried?: boolean;
 }
 export interface Decision {
   status: Status;
@@ -204,7 +207,7 @@ class Commands {
       return;
     }
     if (l.launcher === false) {
-      for (const e of this.entries.values()) if (isLeft(e)) Object.assign(e, { carried: undefined, delivered: false });
+      for (const e of this.entries.values()) if (isLeft(e)) Object.assign(e, { carried: false, delivered: false });
       return;
     }
     const digest = String(l.digest);

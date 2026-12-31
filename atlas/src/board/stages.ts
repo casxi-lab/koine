@@ -1,0 +1,118 @@
+// What the page says of how far a command is on its way to being carried out (koine/0.4/A02/T01, case 40 and states.tsv): for each
+// stage, each thing it waits for and each reason it was not done one line of what is, and one of what the owner does next. Whether it
+// was done comes first, and that nobody knows is never said as that it was not: he would sign it twice. The tables are complete by
+// their types; a word that is newer than this page is shown as it is.
+
+import type { Command } from '../../shared/command/command.ts';
+import { STAGES, type Ended, type Rule, type Stage, type StageName, type Waits } from '../../shared/command/stages.ts';
+import type { Reason, SessionReport, Step } from '../../launcher/protocol.ts';
+import type { Said } from './command.ts';
+
+const AGAIN = '还要做，就重新签一次。', LOOK = '先到会话里看它做到哪里，再决定要不要重签。', TELL = '一直这样，就告诉会话。';
+/** One of the four that go to the process or the session at once, and are not done once they are five minutes old. */
+export const isUrgent = (c: Pick<Command, 'kind'> | undefined): boolean => ['stop', 'restart', 'pause', 'resume'].includes(c?.kind ?? '');
+
+const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
+  busy: ['会话在忙', '它空下来就送进去，不用管。'],
+  paused: ['这个任务标着“先停一下”', '签了“继续”，会再看一遍前提，然后才送。'],
+  ledger: ['Mac 上问不到台账', `问得到了自己接着送。${TELL}`],
+  'agent-old': ['Mac 上的台账程序是旧的一版', '重新装过才送得出去，告诉会话。'],
+  'plan-unread': ['Mac 上还没有读到这一版的计划', `读到了自己接着送。${TELL}`],
+  'main-old': ['Mac 上的 main 比你签它时看的旧', `跟上之后自己接着送。${TELL}`],
+  launcher: ['调度程序没有答话', '它回来了自己接着送。'],
+  'launcher-old': ['调度程序不认得这种命令，多半是旧的一版', '重新装过才送得出去，告诉会话。'],
+};
+
+const STEP: Readonly<Record<Step, string>> = {
+  volume: '存储盘没有挂上', record: '原来的对话找不到了，接不上', tmux: 'Mac 上的 tmux 起不来', exited: 'Claude Code 一起来就退出了', dialog: '停在一个没有见过的对话框',
+  channel: '送消息的 channel 没有接上', tools: '会话里没有 atlas 的工具', status: '读不到会话的状态',
+};
+const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号', workspace: '这个目录', model: '这个模型', effort: '这个推理等级' };
+/** An account as the launcher has it, by its number. */
+const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : n ?? '另一个账号');
+
+/** The sessions that the launcher has now; none given, it is not known. */
+type Roster = readonly Pick<SessionReport, 'task' | 'account'>[];
+/** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
+function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): string {
+  if (!roster) return '到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。';
+  return roster.some(s => s.task === c?.target.task && String(s.account) === account) ? '它是调度程序开的，到那个会话里做；现在还不能换账号。' : '到那个会话里做；要换账号，先在 App 里归档那一个，再签。';
+}
+const ROOM = 'App 的会话，归档了就让出；调度程序开的，等它的任务做完';
+
+/** Why it was not done, or not done to the end: `why` follows 没有做 or 没有做完. */
+type Why = (detail: string | undefined, c: Command | undefined, roster: Roster | undefined) => [why: string, next: string];
+const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
+  premise: (_, c) => (c?.kind === 'resume' ? ['这个任务没有标着“先停一下”', '不用再签。'] : ['签了之后，前提变了', '刷新，看现在的下一步。']),
+  'no-account': () => ['没有选账号', '刷新，在开工的卡上选了账号再签。'],
+  'before-launcher': (d, c) => {
+    const why = d === 'removed' ? '签了之后调度程序拿掉了' : '签它的时候还没有调度程序';
+    return isUrgent(c) ? [why, '还要做，到 App 里或 Mac 上做。'] : [`${why}，由你转交`, '把说明交给会话就行，不用再签。'];
+  },
+  'no-launcher': () => ['调度程序 5 分钟里没有答话', AGAIN],
+  'too-late': () => ['过了 5 分钟还没有轮到它', AGAIN],
+  malformed: () => ['验签器读不懂它，多半是页面与 Mac 上的版本不同', '刷新后重新签；又是这样，就告诉会话。'],
+  'not-allowed': d => [`Mac 上不许用${NOT_ALLOWED[d ?? ''] ?? `它要的（${d ?? '没有写是哪一项'}）`}`, d === 'account' ? '换一个账号再签。' : '让会话看 Mac 上的允许清单。'],
+  elsewhere: (d, c, roster) => (d?.startsWith('unread-') ? [`${accountOf(d.slice(7))} 的会话读不出来，不知道它有没有在做`, '先在 Mac 上查这个账号，读得出来了再签。'] : [`${accountOf(d)} 里已经有它的会话`, whose(d, c, roster)]),
+  full: d => (d === 'account' ? ['这个账号的位子满了', `换一个账号再签，或等它让出位子：${ROOM}。`] : ['会话的总数满了', `停着的也占位子。${ROOM}。让出来了再签。`]),
+  'not-opened': d => [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
+  'not-mine': d => (d === 'ambiguous' ? ['有两个会话的编号前 8 位相同，分不出是哪个', '到 App 里或 Mac 上停。'] : ['它不是调度程序开的会话', '到 App 里或 Mac 上做。']),
+  'session-stopped': () => ['会话停了', AGAIN],
+  'still-running': () => ['原来的进程停不下来', '到 Mac 上看。'],
+  cleared: () => ['会话里换了一个对话（/clear）', '签“重启”会回到原来的那个，再重新签这一条。'],
+  superseded: (_, c) => (c?.kind === 'stop' ? ['后面签的一条又把会话开起来了', '还要停，就重新签一次。'] : ['后面签的一条取代了它', '以后面那条为准。']),
+  stuck: () => ['会话说停住了', LOOK],
+  declined: () => ['会话说没有做', LOOK],
+  'not-resumed': () => ['会话停了，没有再开起来', '还要它，就再签一次重启。'],
+};
+/** The same table for a word that may be unknown to it. */
+const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roster): [string, string] => {
+  if (reason === undefined) return ['没有写原因', '告诉会话。'];
+  const known = Object.hasOwn(WHY, reason) ? WHY[reason as Reason] : undefined;
+  return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
+};
+
+const DONE: Readonly<Record<string, string>> = {
+  stop: '会话停了，它还占着一个位子。', restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',
+};
+/** 先停一下 and 继续 set or lift a mark when they come, and then are said in the session: these keep them only from being said. */
+const UNSAID: readonly string[] = ['not-opened', 'still-running', 'cleared', 'session-stopped'] satisfies Reason[];
+const MARK: Readonly<Record<string, string>> = { pause: '“先停一下”标没标上，看任务页。', resume: '“先停一下”去没去掉，看任务页。' };
+
+const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roster?: Roster) => Said>> = {
+  queued: ({ reason }, c) => {
+    if (reason === undefined) return { tone: 'wait', word: '已接受，排队中' };
+    if (!Object.hasOwn(WAITING, reason)) return { tone: 'wait', word: `排队中：在等 ${reason}`, next: '这一页不认得它在等什么，告诉会话。' };
+    const [on, next] = WAITING[reason as Waits];
+    return { tone: 'wait', word: `排队中：${on}`, next: isUrgent(c) ? '签好 5 分钟还没有交过去，就不做了。' : next };
+  },
+  given: () => ({ tone: 'wait', word: '已交给调度程序', next: '还不知道送到没有，等它说。' }),
+  delivered: ({ over }) => (over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
+  done: (_, c) => ({ tone: 'good', word: '照做了', next: DONE[c?.kind ?? ''] }),
+  'not-followed': (s, c) => {
+    if (s.reason === undefined) return { tone: 'bad', word: '送到了，没有照做', next: LOOK };
+    if (s.reason === 'declined') return { tone: 'bad', word: '送到了，会话说没有做', next: LOOK };
+    const [why, next] = whyOf(s, c), sent = isUrgent(c) && c?.kind !== 'pause' && c?.kind !== 'resume' ? '没有做完' : '送到了，没有做完';
+    return { tone: 'bad', word: `${sent}：${why}`, next: ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
+  },
+  'no-report': ({ reason }) => (reason === 'superseded' ? { tone: 'wait', word: '送到了，没有回报：后面签的一条取代了它', next: '以后面那条为准。' }
+    : { tone: 'wait', word: '送到了，做没做不知道：那一轮做完了，会话没有回报', next: LOOK }),
+  merged: () => ({ tone: 'wait', word: '送到了，和别的消息并在一起处理了，可能没有照做', next: LOOK }),
+  'not-done': (s, c, roster) => {
+    const [why, next] = whyOf(s, c, roster), mark = UNSAID.includes(s.reason ?? '') ? MARK[c?.kind ?? ''] : undefined;
+    return mark ? { tone: 'bad', word: `没有说给会话：${why}`, next: `${mark}${next}` } : { tone: 'bad', word: `${s.reason === 'before-launcher' ? '没有送' : '没有做'}：${why}`, next };
+  },
+  unknown: () => ({ tone: 'bad', word: '不知道做没做', next: LOOK }),
+  relayed: () => ({ tone: 'good', word: '已签，由你交给项目会话', next: '复制说明，发给它。' }),
+  counted: () => ({ tone: 'wait', word: 'Mac 恢复时从台账补回来的，不知道做没做，算用过', next: '做没做看台账；还要做，就重新签一次。' }),
+};
+
+/** What is said of a command by its stage. */
+export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster): Said {
+  return Object.hasOwn(STAGE, s.at) ? STAGE[s.at](s, c, roster) : { tone: 'wait', word: `走到了 ${[s.at, s.reason, s.detail].filter(Boolean).join(' ')}`, next: '这一页不认得它，告诉会话。' };
+}
+
+/** What a stage allows. Of one that this page does not know: it is not over, and is not taken back. */
+export const ruleOf = (s: Stage): Rule => (Object.hasOwn(STAGES, s.at) ? STAGES[s.at] : { over: false, withdraw: 'no' });
+/** Whether another command for the same task has to wait for this one, as the verifier has it (holdsTask of verifier/state.ts). */
+export const isOver = (s: Stage): boolean => ruleOf(s).over || s.over === true;

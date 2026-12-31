@@ -3,8 +3,8 @@
 // A command that was signed is kept in this browser, in a cell of its storage, from before it is first sent until the server's list
 // says what became of it: whatever happens on the way (an expired login, no connection, no answer, a server whose
 // volume was lost), it is there when the page is opened again. After each reading of the list one that is not in it is sent
-// again: the same bytes, which the server and the verifier know by their digest, so it cannot become two. An advance is good for
-// 5 minutes and is not sent after that; an answer and a withdrawal have no end.
+// again: the same bytes, which the server and the verifier know by their digest, so it cannot become two. An answer and a
+// withdrawal have no end; the others are good for 5 minutes and are not sent after that.
 //
 // What always holds: a command that was signed, and whose withdrawal was not, does not go from the page and count all the same.
 // The page cannot know that one did not arrive: the server may have lost its volume, another may be storing it still, 100 newer
@@ -27,7 +27,7 @@ import type { Question } from '../../shared/command/digest.ts';
 
 /** Seconds a request may take: the server writes a command to its disk before it answers, which may be slow. */
 const TIMEOUT = 30;
-/** How long an advance is good (the verifier's OLDEST). */
+/** How long a command is good that is neither an answer nor a withdrawal (the verifier's OLDEST). */
 const GOOD_MS = 5 * 60_000;
 
 /** The cells: a command as it was signed, by its digest; beside it a mark, once a withdrawal of it was signed here; the passkeys that count. */
@@ -209,7 +209,7 @@ export function createCommands(o: CommandsOptions) {
       if (rows.has(digest)) mark(digest);
       else if (stopped(digest)) mark(digest, 'lost');
       else if (how && FINAL.has(how)) continue; // what the site refuses for good is tried again only by the next page
-      else if (kind === 'advance' && o.now() - Date.parse(at) >= GOOD_MS) mark(digest, 'late');
+      else if (kind !== 'answer' && kind !== 'withdraw' && o.now() - Date.parse(at) >= GOOD_MS) mark(digest, 'late');
       else if (!open && !(withdraw && kind === 'withdraw')) mark(digest, how && how !== 'lost' ? 'shut' : 'lost');
       else {
         await post(k);

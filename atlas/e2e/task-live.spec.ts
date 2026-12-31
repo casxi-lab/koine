@@ -227,16 +227,17 @@ test('a task that can go on: the next batch, its agents, each condition with its
   await noSidewaysScroll(page);
 });
 
-test('DD-598: where the site takes commands, what can be done is signed on the page 命令, and the words lead there', async ({ page }) => {
+test('DD-598: where the site takes commands, what can be done is signed here, and while it takes none says why', async ({ page }) => {
   await follow(page, NEXT, '', { topics: { github, commands: { open: false, why: 'silent', waiting: 0, recent: [] } } });
   const { next } = parts(page);
-  await expect(next.getByRole('button', { name: '开第 2 批' })).toBeDisabled();
   await expect(next).not.toContainText('还没有上线');
-  await expect(next).toContainText('这里还点不了，到“命令”页签');
-  await expect(next.getByRole('link', { name: '“命令”页' })).toHaveAttribute('href', '/commands');
+  await expect(next.locator('[data-cell="says"]')).toHaveText('签完由你交给会话');
+  await next.getByRole('button', { name: '开第 2 批' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Mac 没有来取命令');
+  await page.keyboard.press('Escape');
   // What cannot be done says why, there as elsewhere.
   await follow(page, FLYING, '', { topics: { github, commands: { open: true, waiting: 0, recent: [] } } });
-  await expect(next).not.toContainText('“命令”页');
+  await expect(next.getByTestId('next-acts')).toHaveCount(0);
 });
 
 test('a closed task has one line and no progress', async ({ page }) => {

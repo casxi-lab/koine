@@ -10,6 +10,7 @@ import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { board, spaced } from './board.ts';
 import type { Card, Lane } from './columns.ts';
+import { pausedOn } from './launcher.ts';
 import { lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 import { taskBoard } from './task.ts';
 import { stopOf, textOf, todoHref, todosOf } from './todo.ts';
@@ -93,7 +94,7 @@ function sinceOf(live: BoardLive, id: EntityId, at: string | undefined): Time | 
 export function nextText(atlas: Atlas, live: BoardLive, id: EntityId): string | undefined {
   const x = live.projection?.groups.main.tasks[id];
   if (!x) return undefined;
-  if (x.paused) return '等你让它继续';
+  if (x.paused || pausedOn(live).includes(id)) return '等你让它继续';
   const until = x.stopped ? textOf(stopOf(live, id)?.payload.until) : x.wait?.until;
   if (until && until !== '—') return `等到${spaced(until)}`;
   if (x.stopped) return '等你处置';

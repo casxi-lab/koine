@@ -13,6 +13,7 @@ import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/proje
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, openedBy, type PullLine } from './github.ts';
+import { launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
@@ -173,16 +174,16 @@ export function stepText(s: Step | undefined): string {
   }
 }
 
-const boards = new WeakMap<object, { atlas: Atlas; live: BoardLive; board: Board }>();
+const boards = new WeakMap<object, { atlas: Atlas; live: BoardLive; launcher: string; board: Board }>();
 
 /** The board of what the live channel holds; kept for the last reading of a projection, which several components ask for. */
 export function board(atlas: Atlas, live: BoardLive): Board {
-  const key = live.projection ?? atlas;
+  const key = live.projection ?? atlas, launcher = launcherKey(live);
   const held = boards.get(key);
   if (held && held.atlas === atlas && held.live.recent === live.recent && held.live.topics.github === live.topics.github
-    && held.live.topics.sessions === live.topics.sessions) return held.board;
+    && held.live.topics.sessions === live.topics.sessions && held.launcher === launcher) return held.board;
   const made = build(atlas, live);
-  boards.set(key, { atlas, live, board: made });
+  boards.set(key, { atlas, live, launcher, board: made });
   return made;
 }
 
@@ -230,6 +231,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
     }
   }
 
+  const paused = pausedOn(live);
   for (const s of stages) {
     const base = { project: s.project };
     if (s.next.gate && s.current) {
@@ -251,7 +253,8 @@ function build(atlas: Atlas, live: BoardLive): Board {
       if (x?.stopped) asks.push({ ...card, kind: 'stopped', word: '停下了，等你处置', ...batchOf(x), ...from(id, x.seq, e => e.type === 'task.stop') });
       else if (x?.wait?.reason === 'owner-decision') {
         if (!decisionsOn(x).some(d => owned.has(d))) asks.push({ ...card, ...question(going.has(id)), note: waitNote(x), ...from(id, x.seq, e => e.type === 'wait.set') });
-      } else if (x && step?.kind === 'close') asks.push({ ...card, kind: 'close', word: '可以关闭', ...from(id, x.seq, confirmed) });
+      } else if (paused.includes(id)) continue; // nothing is begun of it before he says so
+      else if (x && step?.kind === 'close') asks.push({ ...card, kind: 'close', word: '可以关闭', ...from(id, x.seq, confirmed) });
       else if (x && step?.kind === 'open-batch') asks.push({ ...card, kind: 'open-batch', word: stepText(step), batch: step.batch ?? undefined, ...from(id, x.seq, confirmed) });
       else if (step?.kind === 'start' || step?.kind === 'start-reserved') {
         // What made it startable is the last of its dependencies to close; a task without one rests on its plan.
@@ -273,7 +276,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
   const { topic, missing } = githubOf(live);
   const pulls = matchPulls(atlas, topic, tasks, new Set(rowed.flatMap(x => x.ids)), openedBy(live));
   const looseOf = (project: ProjectId) => pulls.loose.get(project) ?? [];
-  const prompts = promptsOn(live);
+  const prompts = promptsOn(live), paused = pausedOn(live), starts = starterOf(live);
   for (const { s, ids } of rowed) {
     const rows = out.get(s.project)?.rows ?? [];
     out.set(s.project, { rows, rest: pulls.rest.get(s.project) ?? [], loose: looseOf(s.project) });
@@ -290,7 +293,7 @@ function rowsOf(atlas: Atlas, live: BoardLive, rowed: { s: StageSteps; ids: Enti
         // With a batch in flight the step is to stop for one reason alone: its review started a round past the limit.
         phase: flies ? `${phaseText(x)}${next?.step.kind === 'write-stop' ? '，超过上限' : ''}` : stepText(next?.step), ...(flies ? { at: x.phase ?? '' } : {}),
         pulls: pulls.tasks.get(id) ?? [], noPulls: missing ?? '没找到对应的 PR', unread: missing !== undefined,
-        ...whom(x, flies, edgeOf(live.recent, id, x) === 'back', next, naming.get(id), near), ...(prompts.has(id) ? { asked: prompts.get(id)!.whom } : {}),
+        ...whom(x, flies, edgeOf(live.recent, id, x) === 'back', next, naming.get(id), near, paused.includes(id), starts), ...(prompts.has(id) ? { asked: prompts.get(id)!.whom } : {}),
       });
     }
   }
@@ -307,18 +310,27 @@ function hasRow(s: StageSteps, id: EntityId, x: TaskState | undefined): boolean 
   return !!x && inProgress(x) && next?.step.kind !== 'cancelled' && (!next?.slot.idle || inFlight(s.plan, id, x));
 }
 
+/** Whom a task waits for that he has told to pause (先停一下): himself, as for one that he has paused in the ledger. */
+export const RESUMES = { you: true, waits: '你让它继续' } as const;
+/** Who starts a task: with a launcher the owner, who signs it and chooses the account. */
+export const starterOf = (live: Pick<BoardLive, 'topics'>): Pick<Row, 'you' | 'waits'> => (launcherOf(live).is === 'on' ? { you: true, waits: '你开工' } : { you: false, waits: '项目会话' });
+
 /**
  * Whom a task waits for: the first that holds of the owner, the project's session, the reason of its wait, the phase of
  * its batch (`back`: the agents it sent out have answered). The owner opens no batch and closes no task: the project's
  * session does, though 待你决定 has a card for each (DD-575). `near`: `koine/0.4/`, left out of the numbers that begin with it, as in the row's own.
  */
-function whom(x: TaskState, flies: boolean, back: boolean, next: TaskNext | undefined, decisions: string[] | undefined, near: string): Pick<Row, 'you' | 'waits' | 'on'> {
+function whom(
+  x: TaskState, flies: boolean, back: boolean, next: TaskNext | undefined, decisions: string[] | undefined, near: string, paused: boolean, starts: Pick<Row, 'you' | 'waits'>,
+): Pick<Row, 'you' | 'waits' | 'on'> {
   const wait = next ? next.slot.wait : shownWait(x, { inSlot: true, stopUntil: null });
   const phase = flies ? x.phase ?? '' : '';
   const step = next?.step.kind;
   if (decisions) return { you: true, waits: `你回答 ${decisions.join('、')}` };
   if ((wait && YOURS.includes(wait.reason)) || phase === 'awaiting-owner') return { you: true, waits: '你' };
-  if (step === 'start' || step === 'open-batch' || step === 'close') return { you: false, waits: '项目会话' };
+  if (paused) return RESUMES;
+  if (step === 'start') return starts;
+  if (step === 'open-batch' || step === 'close') return { you: false, waits: '项目会话' };
   if (wait?.on) {
     const all = wait.on.split('、');
     return { you: false, waits: `${all[0].startsWith(near) ? all[0].slice(near.length) : all[0]}${all.length > 1 ? ` 等 ${all.length} 项` : ''}`, on: wait.on };

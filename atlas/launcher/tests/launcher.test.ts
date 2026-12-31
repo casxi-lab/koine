@@ -183,6 +183,96 @@ describe('opening', () => {
     expect(r.world.claudes).toHaveLength(1);
   });
 
+  it('case 46: nor beside one that it did not open, in whichever account, by the name it has or once had', async () => {
+    for (const [account, name, over] of [
+      [2, 'Koine 0.4 A02/T01', {}], [1, 'Koine 0.4 A02/T01', {}], [2, 'koine 0.4 a02/t01 证明', {}],
+      [2, '另一件事', { formerNames: [{ name: 'Sample', until: 1, sessionId: 'a' }, { name: 'Koine 0.4 A02/T01', until: 2, sessionId: 'a' }] }],
+    ] as const) {
+      const r = new Rig();
+      r.foreign(account, name, over);
+      expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'not-done', reason: 'elsewhere', detail: String(account) });
+      expect((await r.do('dispatch', { account: 2 })).answer).toMatchObject({ reason: 'elsewhere', detail: String(account) });
+      expect(r.world.claudes).toHaveLength(0);
+    }
+  });
+
+  it('design row 73: opens one beside the sessions of other tasks, those that lead a project, and those that are over', async () => {
+    const r = new Rig();
+    for (const name of ['Koine 0.4', 'Koine 0.4 A02/T02', 'Kalyx 0.4 A02/T01', '测试 Koine 0.4 A02/T01', 'Koine']) r.foreign(2, name);
+    r.world.others.delete(r.foreign(2, 'Koine 0.4 A02/T01'));
+    // The Mac was started anew: what has the pid now is another program.
+    r.foreign(2, 'Koine 0.4 A02/T01', { startedAt: START - 60_000 });
+    rmSync(path.join(r.config.accounts[1], 'sessions'), { recursive: true });
+    const c = await r.sign('dispatch', 0, { account: 2 });
+    expect(await r.give(c)).toEqual({ ok: true, state: 'received' });
+  });
+
+  it('case 46: one in the background that nobody has named is of no task, and is read', async () => {
+    const r = new Rig();
+    r.foreign(2, 'Sample', { kind: 'bg', name: undefined });
+    expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'received' });
+    // By a name it had once it is the task's.
+    const other = new Rig();
+    other.foreign(2, 'Sample', { kind: 'bg', name: undefined, formerNames: [{ name: 'Koine 0.4 A02/T01', until: 1, sessionId: 'a' }] });
+    expect((await other.do('dispatch')).answer).toMatchObject({ reason: 'elsewhere', detail: '2' });
+  });
+
+  it('case 46: reads once more what was being written, or has ended', async () => {
+    for (const [then, answer] of [
+      ['{}', { state: 'not-done', reason: 'elsewhere', detail: 'unread-2' }], ['Koine 0.4 A02/T01', { state: 'not-done', reason: 'elsewhere', detail: '2' }], ['Sample', { state: 'received' }], ['over', { state: 'received' }],
+    ] as const) {
+      const r = new Rig(), pid = r.foreign(2, then), whole = readFileSync(r.fileOf(2, pid), 'utf8'), { start } = r.world;
+      writeFileSync(r.fileOf(2, pid), whole.slice(0, 60));
+      let looked = 0;
+      r.world.start = p => {
+        if (p === pid && ++looked === 2) {
+          if (then === 'over') r.world.others.delete(pid);
+          else writeFileSync(r.fileOf(2, pid), then === '{}' ? then : whole);
+        }
+        return start.call(r.world, p);
+      };
+      expect((await r.do('dispatch')).answer, then).toEqual({ ok: true, ...answer });
+      expect(looked, then).toBe(2);
+    }
+  });
+
+  it('case 46: opens none while an account cannot be read, and says which', async () => {
+    const breaks: ((r: Rig) => void)[] = [
+      r => rmSync(r.config.accounts[2], { recursive: true }),
+      r => writeFileSync(r.fileOf(2, r.foreign(2, 'Sample')), '{"pid": 9'),
+      r => r.foreign(2, 'Sample', { name: undefined }),
+      r => r.foreign(2, 'Sample', { kind: 'interactive', name: undefined }),
+      r => r.foreign(2, 'Sample', { kind: 'bg', name: null }),
+      r => r.foreign(2, 'Sample', { kind: 'bg', name: undefined, startedAt: undefined }),
+      r => r.foreign(2, 'Sample', { formerNames: ['Sample'] }),
+      r => ((r.world.start = pid => { throw new Error(`cannot say when ${pid} was started`); }), r.foreign(2, 'Sample')),
+    ];
+    for (const broken of breaks) {
+      const r = new Rig();
+      broken(r);
+      expect((await r.do('dispatch')).answer).toEqual({ ok: true, state: 'not-done', reason: 'elsewhere', detail: 'unread-2' });
+      expect(r.world.claudes).toHaveLength(0);
+    }
+    // One that is known to be there is said all the same; and what a process that is over has left behind is not looked at.
+    const r = new Rig();
+    writeFileSync(r.fileOf(1, 77), '{');
+    expect((await r.do('dispatch', { target: { task: 'koine/0.4/A02/T03' } })).answer).toEqual({ ok: true, state: 'received' });
+    rmSync(r.config.accounts[2], { recursive: true });
+    r.foreign(1, 'Koine 0.4 A02/T01');
+    expect((await r.do('dispatch')).answer).toMatchObject({ reason: 'elsewhere', detail: '1' });
+  });
+
+  it('case 47: a dispatch goes into the task\'s own session, also where the app has another of it', async () => {
+    const r = new Rig(), claude = await r.opened();
+    r.foreign(2, 'Koine 0.4 A02/T01 证明');
+    const c = await r.do('dispatch');
+    expect(c.answer).toEqual({ ok: true, state: 'sending' });
+    expect(claude.got.at(-1)?.number).toBe(c.number);
+    // Its own are none of the others, whatever they are called and whichever conversation is in them.
+    writeFileSync(r.fileOf(1, claude.pid), JSON.stringify({ sessionId: 'the one after /clear', name: 'Koine 0.4 A02/T03', startedAt: r.world.now }));
+    expect((await r.do('dispatch', { target: { task: 'koine/0.4/A02/T03' } })).answer).toEqual({ ok: true, state: 'received' });
+  });
+
   it('case 47: a dispatch goes into the session that the task has in this account', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.do('dispatch');
     expect(claude.got.map(m => m.number)).toContain(c.number);

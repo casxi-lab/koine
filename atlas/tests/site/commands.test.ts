@@ -267,7 +267,7 @@ describe('what is said of a command', () => {
       }
     }
     // And of every kind of the format there is a title.
-    for (const { kind, action } of FORMS) expect(commandTitle({ ...commandWith(kind), body: { action } } as Command)).toMatch(/^[^\s]/);
+    for (const { kind, action } of FORMS) expect(commandTitle({ ...commandWith(kind), target: { task: T(1), session: 'a1b2c3d4' }, body: { action } } as Command)).toMatch(/^[^\s]/);
   });
 
   it('a trial is said to be one, of each kind what it does not do; and nothing of it waits for the ledger or is in it', () => {

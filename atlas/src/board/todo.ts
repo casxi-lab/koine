@@ -1,5 +1,6 @@
 // 待你决定 as one list (koine/0.4/A01/T03 D3), of which every page takes its number: what the owner himself has to do
-// (`mine`), what the project's session does without him (`lead`), and the questions that can wait (`later`). Pure functions
+// (`mine`), what the project's session does without him (`lead`), what he can start where a launcher has it done (`starts`), and
+// the questions that can wait (`later`). Pure functions
 // of the bundle and the live channel. `mine` is the first group of the board's cards (askGroup, ./board.ts) and the sessions
 // that wait for him in the app (./sessions.ts). What the ledger and a session both say of one task is one thing, and so is
 // a question put to him in the app that the ledger has as an open decision: the project's sessions register one first.
@@ -10,6 +11,7 @@ import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { mdToPlain } from '../lib/format.ts';
 import { askGroup, board, type Ask, type AskKind, type Source } from './board.ts';
+import { launcherOf } from './launcher.ts';
 import type { Need } from './prompts.ts';
 import { ANTIGRAVITY, notesOf, sessionOn, sessionsOf, type Asked, type SessionRow, type SessionsView, type Since } from './sessions.ts';
 import { eventsOf, lastEvent, takesCommands, timeOf, type BoardLive } from './steps.ts';
@@ -44,7 +46,7 @@ export interface Todo {
   /** Where he can answer in the app: the session that asks, else the one that works on the task, else the one that leads the stage. */
   app?: { name: string; href: string; /** Where that is not the app of Claude: there is a way to its front page alone. */ product?: 'Antigravity' };
 }
-export interface Todos { mine: Todo[]; lead: Ask[]; later: Ask[] }
+export interface Todos { mine: Todo[]; lead: Ask[]; starts: Ask[]; later: Ask[] }
 
 const NEED_OF: Partial<Record<AskKind, Need>> = { approve: 'approve', stopped: 'settle', answer: 'answer' };
 /** The event that began each of the ledger's reasons; one that corrects a question is no other question. */
@@ -142,7 +144,9 @@ function build(atlas: Atlas, live: BoardLive): Todos {
     else if (on?.href) t.app = { name: on.name, href: on.href };
   }
   mine.sort(longestFirst);
-  return { mine, lead: asks.filter(a => [2, 3].includes(askGroup(a))), later };
+  // No one stands still for a start, so that it is not among what waits for him, and in no number.
+  const could = asks.filter(a => [2, 3].includes(askGroup(a))), his = (a: Ask) => a.kind === 'start' && launcherOf(live).is === 'on';
+  return { mine, lead: could.filter(a => !his(a)), starts: could.filter(his), later };
 }
 
 /** Whether a question of a session is this open decision: it says its number, or the same words, whatever the spaces and the markup. What is only alike is not. */

@@ -57,7 +57,7 @@ export type State =
 export type Reason =
   // not-done: it ended before anything of it was sent
   | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config, or the workspace is not that of the task's session
-  | 'elsewhere' // `detail`: the account that has the task's session
+  | 'elsewhere' // `detail`: the account that has the task's session; `unread-3`: whether account 3 has one cannot be read
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
   | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters

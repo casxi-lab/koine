@@ -46,7 +46,7 @@ export type Waits = (typeof WAITS)[number];
 export type Ended =
   | 'premise' // what it was signed for has changed since
   | 'no-account' // the start of a task by an advance: a dispatch names the account
-  | 'before-launcher' // signed while there was nobody to carry it out, or nobody was there any more before it was handed over
+  | 'before-launcher' // signed while there was nobody to carry it out; `detail` removed: there was, and nobody any more before it was handed over
   | 'no-launcher' // five minutes old, and the launcher has not been there
   | 'too-late'; // five minutes old, and something else held it up
 

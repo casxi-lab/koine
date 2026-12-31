@@ -10,7 +10,7 @@ import { READING } from '../../shared/ledger/next.ts';
 import type { TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { dayOf } from '../lib/format.ts';
-import { board, inOrder, numberOf, stageAt, whomNow, whomPending, type Row } from './board.ts';
+import { board, inOrder, numberOf, stageAt, starterOf, whomNow, whomPending, type Row } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
 import { closingRecord } from './gate.ts';
 import { promptsOn } from './prompts.ts';
@@ -108,16 +108,18 @@ function inTurn(readings: readonly Reading[], turns: Turns): Reading[] {
 function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly StageSteps[], turns: Turns): Reading[] {
   const { tasks } = live.projection!.groups.main;
   const rows = new Map(board(atlas, live).projects.get(at.project)?.rows?.map(r => [r.task, r]));
-  const prompts = promptsOn(live), naming = decisionsNaming(atlas, live.projection!.groups.main);
+  const prompts = promptsOn(live), naming = decisionsNaming(atlas, live.projection!.groups.main), starts = starterOf(live);
   const reading = (id: EntityId, x: TaskState | undefined, s?: StageSteps, closedAt?: Time): Reading => {
     const row = rows.get(id), next = s?.next.tasks.get(id), asked = prompts.get(id)?.whom;
     const pending = !row && x?.start === 'pending' ? whomPending(x, naming.get(id), asked) : undefined;
+    // That the project's session begins it goes without saying.
+    const mine = starts.you && !row && (next?.step.kind === 'start' || next?.step.kind === 'start-reserved') ? starts.waits : undefined;
     const budget = s && budgetOf(s, id);
     // Of one that has not begun there is nothing used to speak of, only what there is.
     const has = budget && (row || pending || closedAt || budget.limit === undefined ? budget : { ...budget, used: undefined });
     return {
       card: {
-        task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && asked ? { waits: asked } : {}),
+        task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && (asked ?? mine) ? { waits: asked ?? mine } : {}),
         ...(pending ? { phase: '等开工记录合并', waits: pending.waits } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
       },
       is: {

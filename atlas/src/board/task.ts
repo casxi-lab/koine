@@ -7,14 +7,16 @@
 import type { EntityId, Md, Result, Task, Work } from '../../shared/model.ts';
 import { normRepo } from '../../shared/ids.ts';
 import {
-  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type BriefInput, type Condition, type ConditionKey, type Crew,
+  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type Along, type BriefInput, type Condition, type ConditionKey, type Crew,
 } from '../../shared/ledger/advance.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
-import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
+import { batchPlan, currentBatch, isHalted, keyText, lastRecordedBatch, readBudget, READING, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
+import type { Halt, Other, OtherInput } from '../../shared/ledger/other.ts';
 import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { board, edgeOf, until, waitsFor, waitText, whomNow, whomPending, type Row, type Source } from './board.ts';
+import { board, edgeOf, until, waitsFor, waitText, waitWord, whomNow, whomPending, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
+import { launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
@@ -94,8 +96,12 @@ export interface NextCard {
   over: boolean;
   /** Of a stage gate: the version to go to. */
   version?: EntityId;
+  /** He told it to pause, and a launcher has the mark: nothing goes there before he signs 继续. */
+  paused?: boolean;
   /** The button's word. */
   button: string;
+  /** Of a new batch, its number. */
+  batch?: number;
   /** Why nothing can be done: the first condition that does not hold. */
   why?: string;
   /** The agents to suggest, for a start and a new batch. */
@@ -118,11 +124,13 @@ export interface TaskBoard {
   /** undefined: the task is over. */
   progress?: Progress;
   next: NextCard;
+  /** What he can have done of it besides that, where a launcher carries it out. */
+  others: Other[];
 }
 
 // --- reading ------------------------------------------------------------------------------------
 
-const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; tasks: Map<EntityId, TaskBoard | undefined> }>();
+const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; launcher: string; tasks: Map<EntityId, TaskBoard | undefined> }>();
 
 /**
  * The task `id` as the ledger has it now; undefined where the page is to stay as the bundle has it: without a projection, for
@@ -131,9 +139,10 @@ const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; tasks: M
  */
 export function taskBoard(atlas: Atlas, live: BoardLive, id: EntityId): TaskBoard | undefined {
   if (!live.projection) return undefined;
+  const launcher = launcherKey(live);
   let held = boards.get(live.projection);
-  if (!held || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github || held.live.topics.sessions !== live.topics.sessions) {
-    boards.set(live.projection, (held = { atlas, live, tasks: new Map() }));
+  if (!held || held.launcher !== launcher || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github || held.live.topics.sessions !== live.topics.sessions) {
+    boards.set(live.projection, (held = { atlas, live, launcher, tasks: new Map() }));
   }
   if (!held.tasks.has(id)) held.tasks.set(id, build(atlas, live, live.projection, id));
   return held.tasks.get(id);
@@ -230,7 +239,7 @@ function build(atlas: Atlas, live: BoardLive, projection: Projection, id: Entity
   return {
     work, result, active: s.next.tasks.get(id)!.slot.active, states: r.states, seq: x?.seq,
     ...(x && x.start !== 'none' ? { start: x.start } : {}),
-    ...(over ? {} : { progress: progressOf(r) }), next: nextCard(r),
+    ...(over ? {} : { progress: progressOf(r) }), next: nextCard(r), others: launcherOf(live).is === 'on' ? othersOf(r) : [],
   };
 }
 
@@ -539,20 +548,63 @@ function inputOf(r: Reading): BriefInput {
     texts: Object.fromEntries(keysOf(task).map(k => [k, atlas.getAs(`${task.id}#${k}`, 'criterion')?.text ?? ''])),
     row: task.src?.path ?? stagePlan, stagePlan,
     commit: (atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '').slice(0, 9),
+    ...(launcherOf(live).is === 'on' ? { along: alongOf(r) } : {}),
   };
 }
 
+/** What a session that is opened with the text alone has to know of the others: the project's tasks in progress, of every stage. */
+function alongOf({ atlas, live, s, task }: Reading): Along {
+  const { tasks } = live.projection!.groups.main, of = (id: EntityId) => atlas.getAs(id, 'task');
+  const others = Object.keys(tasks).filter(id => id.startsWith(`${s.project}/`) && id !== task.id && inProgress(tasks[id])).sort();
+  return { deliverable: task.deliverable ?? '', tasks: others.map(id => ({ task: id, title: of(id)?.title ?? '', deliverable: of(id)?.deliverable ?? '' })) };
+}
+
+// --- what can be done besides it ----------------------------------------------------------------
+
+/** The rows 7 to 9 of progress/data/koine-0.4/a02-t01-actions.tsv: when each is given. */
+function othersOf(r: Reading): Other[] {
+  const { advance: { step }, flying, live, s, task } = r;
+  if (step.kind === 'complete' || step.kind === 'cancelled') return [];
+  return ['plan-change', ...(flying !== null || noticesOf(r).notices.length > 0 ? ['notify' as const] : []), ...(isHalted(live.spec ?? READING, s.facts.task(task.id)) ? ['unblock' as const] : [])];
+}
+
+/** The same, and what the full text of each is written from. */
+export function otherInput(atlas: Atlas, live: BoardLive, id: EntityId): { can: Other[]; input: OtherInput } | undefined {
+  const r = live.projection ? readingOf(atlas, live, live.projection, id) : undefined;
+  if (!r) return undefined;
+  const { along: _, ...input } = inputOf(r);
+  const notices = noticesOf(r).notices.map(({ about, of }) => {
+    const n = r.s.facts.notices?.find(x => x.kind === 'shared-page' && x.about === about && x.acked.length < x.to.length);
+    return { about, of, waits: n?.to.filter(p => !n.acked.includes(p)) ?? [] };
+  });
+  return { can: othersOf(r), input: { ...input, notices, halts: haltsOf(r) } };
+}
+
+/** All that the ledger has standing in its way; a pause and a stop leave a wait that was set before in its place. */
+function haltsOf({ live, s, task, x }: Reading): Halt[] {
+  const last = (type: string) => lastEvent(live.recent, task.id, e => e.type === type)?.payload, text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  const wait = x && isHalted(live.spec ?? READING, { wait: x.wait, stopped: false, paused: false }) ? x.wait : undefined, stop = last('task.stop');
+  return [
+    ...(x?.paused ? [{ kind: 'paused' as const, what: '负责人暂停着它', record: text(last('task.pause')?.record) }] : []),
+    ...(x?.stopped ? [{ kind: 'stopped' as const, what: '它停下了', until: text(stop?.until), record: text(stop?.record) ?? s.plan.records.findLast(p => p.task === task.id && p.kind === 'stop')?.path }] : []),
+    ...(wait ? [{ kind: 'wait' as const, what: waitsFor(waitWord(wait.reason)), on: wait.on, until: wait.until }] : []),
+  ];
+}
+
 function nextCard(r: Reading): NextCard {
-  const { advance, s, task, x, head } = r;
+  const { live, advance, s, task, x, head } = r;
   const { step, action } = advance;
   const conditions = advance.conditions.map(c => conditionLine(r, c));
   const failing = conditions.find(c => !c.holds);
   const input = inputOf(r);
-  const crew = defaultCrew(s.project, input.last);
+  const crew = defaultCrew(s.project, input.last), paused = pausedOn(live).includes(task.id);
+  const free = conditions.find(c => c.key === 'free');
+  // The ledger knows nothing of that mark, and so no event of it is named.
+  if (paused && free?.holds) Object.assign(free, { holds: false, text: '你叫它先停一下', source: {} });
   return {
-    kind: step.kind, action, text: sentence(r), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
+    kind: step.kind, action, text: paused ? `等你让它继续；之后${sentence(r)}` : sentence(r), ...(paused ? { paused } : {}), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
     over: !action && advance.conditions.length === 0, ...(action === 'gate' ? { version: task.version } : {}),
-    button: actionText(advance), ...(!action && failing ? { why: failing.text } : {}),
+    button: actionText(advance), ...(action === 'open-batch' ? { batch: step.batch! } : {}), ...(!action && failing ? { why: failing.text } : {}),
     ...(action === 'start' || action === 'open-batch' ? { crew: { text: crewText(crew), basis: crew.basis } } : {}),
     conditions,
     brief: advanceBrief(advance, input),
