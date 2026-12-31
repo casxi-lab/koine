@@ -3,7 +3,7 @@
 
 Uses 100% synthetic minimal fixtures constructed dynamically inside temporary
 directories (zero upstream archive excerpts, zero local paths).
-Run with: `python3 -I test_generate.py -v`
+Run with: `python3 -I -B test_generate.py -v`
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
     syscalls_def = [
         (15, "common", "fcntl"), (25, "common", "inotify_init"), (26, "common", "inotify_init1"),
         (55, "common", "fchown"), (61, "64", "getdents64"), (93, "common", "exit"), (116, "common", "syslog"),
-        (202, "common", "accept"), (220, "common", "clone"), (242, "common", "accept4"), (435, "common", "clone3"),
+        (202, "common", "accept"), (220, "common", "clone"), (242, "common", "accept4"), (435, "common", "clone3"), (499, "common", "toy_gap_sc"),
     ]
     _write_tar(inp / "glibc/glibc-toy.tar.xz", "w:xz", {
         "glibc-toy/sysdeps/unix/sysv/linux/bits/posix_opt.h": (
@@ -183,7 +183,7 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
             "posix_option_total": 4, "posix_option_supported": 3, "posix_option_gap": 1,
             "posix_env_constants": 1, "posix_interfaces": 20, "glibc_libc_abilist_entries": 32,
             "glibc_libc_abilist_unique": 32, "glibc_libm_abilist_entries": 1, "glibc_libm_abilist_unique": 1,
-            "five_interfaces_excluded_symbols": 1, "linux_arm64_syscalls": 11, "glibc_arch_syscall_nr": 11,
+            "five_interfaces_excluded_symbols": 1, "linux_arm64_syscalls": 12, "glibc_arch_syscall_nr": 12,
             "ltp_runtest_files": 2, "ltp_runtest_syscalls_rows": 15, "ltp_open_posix_dirs": 1,
         },
         "expected_gnu_utilities": 22,
@@ -217,8 +217,10 @@ def build_synthetic_workspace(root: pathlib.Path) -> dict[str, pathlib.Path]:
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     (rules / "linux_syscalls.json").write_text(json.dumps({
-        "groups": [{"family": "lx_toy", "service": "linux-compat-runtime", "status": "target_linux", "layer": "linux_smoke",
-                    "syscalls": [n for _, _, n in syscalls_def]}],
+        "groups": [
+            {"family": "lx_toy", "service": "linux-compat-runtime", "status": "target_linux", "layer": "linux_smoke", "syscalls": [n for _, _, n in syscalls_def if n != "toy_gap_sc"]},
+            {"family": "lx_toy_gap", "service": "none-gap", "status": "gap_out_of_scope", "layer": "linux_gap", "syscalls": ["toy_gap_sc"]},
+        ],
         "syscall_notes": {},
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -427,18 +429,30 @@ class TestBaselineGenerator(unittest.TestCase):
             self.assertEqual(rows["posix_interface:open"]["scope_version"], "0.7")
             self.assertEqual(rows["gnu_utility:printf"]["scope_version"], "0.8")
             self.assertEqual(rows["linux_syscall:accept"]["scope_version"], "0.9")
+            gap_sc = rows["linux_syscall:toy_gap_sc"]
+            self.assertEqual((gap_sc["delivery_status"], gap_sc["matrix_layer"]), ("gap_out_of_scope", "linux_gap"))
+            for tok in ("OD-K213 认可为初始标记", "非最终排除", "Q-097"):
+                self.assertIn(tok, gap_sc["notes"])
+            for bad in ("初始提议", "排除提议", "D2"):
+                self.assertNotIn(bad, gap_sc["notes"])
 
     def test_af_unix_three_states(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
             ws = build_synthetic_workspace(root)
-            for mode, exp in (("pending", ("pending_owner_af_unix", "native_core")), ("native", ("target_native", "native_core")), ("linux", ("gap_native_linux_only", "native_gap"))):
-                out = root / f"af_{mode}.tsv"
-                res = _run_cli(ws, out, ["--af-unix", mode])
+            for tag, extra, exp in (
+                ("default", None, ("target_native", "native_core")),
+                ("pending", ["--af-unix", "pending"], ("pending_owner_af_unix", "native_core")),
+                ("native", ["--af-unix", "native"], ("target_native", "native_core")),
+                ("linux", ["--af-unix", "linux"], ("gap_native_linux_only", "native_gap")),
+            ):
+                out = root / f"af_{tag}.tsv"
+                res = _run_cli(ws, out, extra)
                 self.assertEqual(res.returncode, 0, res.stderr)
                 _, rows = _load_tsv(out)
                 sp = rows["posix_interface:socketpair"]
                 self.assertEqual((sp["delivery_status"], sp["matrix_layer"]), exp)
+            self.assertEqual((root / "af_default.tsv").read_bytes(), (root / "af_native.tsv").read_bytes())
 
     def test_scope_version_errors_and_sysdeps_stack(self):
         mk = (

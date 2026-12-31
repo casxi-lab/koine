@@ -625,7 +625,7 @@ def main():
     for opt in ("--inputs", "--koine", "--manifest", "--rules", "--out"):
         ap.add_argument(opt, required=True, type=pathlib.Path)
     ap.add_argument("--summary-out", type=pathlib.Path)
-    ap.add_argument("--af-unix", choices=("pending", "native", "linux"), default="pending")
+    ap.add_argument("--af-unix", choices=("pending", "native", "linux"), default="native")
     ap.add_argument("--skip-hash-check", action="store_true")
     ap.add_argument("--skip-count-assertions", action="store_true")
     args = ap.parse_args()
@@ -832,7 +832,7 @@ def main():
             + ([grp_note] if grp_note else [])
             + ([lx_sc_notes[name]] if name in lx_sc_notes else [])
             + ([
-                "Linux 初始静态分层排除提议（最终各层与排除范围于 D2 及 0.9 实例化冻结，ADR-0052 决策 16）"
+                "Linux 初始排除标记（OD-K213 认可为初始标记，非最终排除；0.8 实例化 Q-097 照问 io_uring/bpf/perf/密钥环/内核模块/ptrace，最终各层于 0.9 实例化冻结，ADR-0052 决策 16）"
                 if layer == "linux_gap"
                 else "Linux 初始静态分层（最终各层行于 0.9 实例化冻结，ADR-0052 决策 16）"
             ])
