@@ -1,5 +1,5 @@
 task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria_checked	criteria_pending	seq
-kyklo/0.1/B00/T00	IN PROGRESS	NOT RUN	生效	2	ready	2	-	-	-	是	D1;D4	-	17284
+kyklo/0.1/B00/T00	IN PROGRESS	NOT RUN	生效	2	recording	2	-	-	-	是	D1;D4	-	17285
 kyklo/0.1/B00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/B01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/C00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
