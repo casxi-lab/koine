@@ -5,9 +5,9 @@
 
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { accountOf, actsOf, awayText, sessionActs, signedFor, statusOf, wayOf, type Way } from '@/board/acts';
+import { accountOf, actsOf, awayText, sessionActs, statusOf, wayOf, type Way } from '@/board/acts';
 import {
-  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, stepAbout, stepNow, underWay, withdrawable, withdrawDraft,
+  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, signedBefore, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
 import { launcherOf } from '@/board/launcher';
@@ -144,19 +144,13 @@ export function useSigning(after: (signed: Signed) => void) {
     const can = act === 'pause' || act === 'resume' ? actsOf(launcher, about).acts.includes(act) : session !== undefined && sessionActs(session).includes(act);
     return can ? undefined : act === 'pause' ? '它已经标着“先停一下”，或没有会话' : act === 'resume' ? '它没有标着“先停一下”' : act === 'stop' ? '会话已经停了' : '没有这个会话了';
   };
-  /** Without a launcher a step can be signed twice, and nothing keeps the second from counting: that it was signed before, by the site's list or by the ledger. */
-  const before = (step: AdvanceStep): string | undefined => {
-    const about = stepAbout(step), row = rows.find(r => underWay([r], own).signed.has(about)), number = row?.number ?? signedFor(live, step);
-    const waits = row && !('status' in row && (row.status === 'accepted' || row.status === 'handed'));
-    return number && `已经签过一条（${number}），${waits ? '还在等' : '由你交给项目会话'}；再签就是两条`;
-  };
   /** What has changed since the confirmation opened, or speaks against signing it: what is `told`, and what keeps it from being signed (`stop`). */
   const changed = (about: About): { told?: (string | false | undefined)[]; stop?: string } => {
     if ('step' in about) {
       const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject), goes = wayFor(now ?? step);
       const told = [
         (now?.button !== button || now.last !== last) && '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。',
-        launcher.is !== 'on' && before(step), 'twin' in goes && goes.twin,
+        launcher.is !== 'unread' && signedBefore(live, rows, own, step, launcher.is), 'twin' in goes && goes.twin,
       ];
       return { told, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : undefined };
     }

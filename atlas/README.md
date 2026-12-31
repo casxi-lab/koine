@@ -5244,7 +5244,8 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy. There a reload
   lights the button again, and a second one can be signed; so that he does not do it without knowing, the words beside the button name the first
   (`signedFor`: by the ledger's last events, as long as it stands and nothing has come of the task since; of an older one nothing is said), and the
-  confirmation says that this would be two, by the site's list or else by the ledger.
+  confirmation says that this would be two and how the first one is (`signedBefore`: by the site's list, or else by the ledger). With a launcher it says so
+  of one that the launcher was never given, as those of before there was one.
 - **The confirmation** takes the card's place in the same sheet, and begins at its beginning, where the account is, with the keyboard there; 回去改 goes
   back to the card's button. What speaks against signing (the task has a new event, it was signed before, the app has another session of the task that
   the launcher has one of) stands in the bar with 签名并发送, which is always in sight. The last is only told: the launcher does not look for others then.

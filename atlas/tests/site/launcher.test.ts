@@ -13,7 +13,7 @@ import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owne
 import { actsOf, choicesOf, rowOfOwn, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
 import {
-  actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, inHand, noteSaid, otherSteps, rowSaid, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
+  actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, inHand, noteSaid, otherSteps, rowSaid, signedBefore, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
   type AdvanceStep, type Draft, type Row,
 } from '../../src/board/command.ts';
 import * as commands from '../../src/board/command.ts';
@@ -76,7 +76,7 @@ describe('what is given for a task', () => {
     const command = (more: Partial<Command>): Command => ({ format: 'atlas-command/1', at: `2027-01-15T08:30:${10 + ++n}Z`, nonce: 'A'.repeat(22), ...more } as Command);
     const step = stepOf(before, BATCH), of = (body: object, kind = 'advance') => command({ kind, target: { task: BATCH }, object: '1'.repeat(64), body: { basis: step.basis, ...body } } as Partial<Command>);
     const put = (c: Command) => signed(ownerEvent(c, { digest: commandDigest(c), key: 'k1' }));
-    const batch = put(of({ action: 'open-batch', batch: step.batch })), known = (more: Parameters<typeof taskLive>[1], recent = true) => {
+    const crew = { agents: { writers: 1, reviewers: 1, verifiers: 1 }, tiers: { writers: '强', reviewers: '强', verifiers: '强' } }, batch = put(of({ action: 'open-batch', batch: step.batch, ...crew })), known = (more: Parameters<typeof taskLive>[1], recent = true) => {
       const l = taskLive({}, more);
       return signedFor(recent ? l : { ...l, recent: null } as BoardLive, stepOf(l, BATCH) ?? step);
     };
@@ -87,10 +87,30 @@ describe('what is given for a task', () => {
     expect([known([batch, put(back)]), known([batch, signed(voidEvent({ number: batch.subject, digest: batch.payload.digest as string, key: 'k1', project: 'krepi' }))])]).toEqual([undefined, undefined]);
     expect(known([batch, event('task.pause', BATCH, { decision: 'OD-K1' }), event('task.unpause', BATCH, { decision: 'OD-K1' })])).toBeUndefined();
     // Of two the last; and a dispatch has a task started.
-    const second = put(of({ action: 'open-batch', batch: step.batch }));
+    const second = put(of({ action: 'open-batch', batch: step.batch, ...crew }));
     expect(known([batch, second])).toBe(second.subject);
     const start = stepOf(before, START), began = put({ ...of({}, 'dispatch'), target: { task: START }, account: 1, body: { workspace: 'shared' } } as Command);
     expect(signedFor(taskLive({}, [began]), start)).toBe(began.subject);
+
+    // What the confirmation tells: by the site's list how that one is, and nothing of one that the task has gone on from.
+    const l = taskLive({}, [batch]), row = (e: OwnerEvent, more: Partial<Row> = { status: 'accepted' }): Row => ({ number: e.subject, digest: e.payload.digest as string, command: commandText(e.payload.command as Command), ...more });
+    const told = (rows: Row[], launcher: 'on' | 'removed' | 'none' = 'none', x = l, own: string[] = []) => signedBefore(x, rows, new Set(own), stepOf(x, BATCH), launcher)?.replace(batch.subject, 'N');
+    const yours = '已经签过一条（N），由你交给项目会话；再签就是两条';
+    expect([told([row(batch)]), told([]), told([], 'none', taskLive({}, [])), told([], 'on')]).toEqual([yours, yours, undefined, undefined]);
+    const on = taskLive({}, [batch, event('task.pause', BATCH, { decision: 'OD-K1' }), event('task.unpause', BATCH, { decision: 'OD-K1' })]);
+    expect([told([row(batch)], 'none', on), told([row(second)], 'none', taskLive({}, []))]).toEqual([undefined, `已经签过一条（${second.subject}），由你交给项目会话；再签就是两条`]);
+    // One that waits for the Mac: his, or one that somebody who is logged in says he has signed.
+    const none = taskLive({}, []);
+    expect([told([row(batch, {})], 'none', none, [batch.payload.digest as string]), told([row(batch, { status: 'waiting' })], 'none', none), told([row(batch, {})], 'none', none)])
+      .toEqual(['已经签过一条（N），还在等；再签就是两条', '已经签过一条（N），还在等；再签就是两条', '已经签过一条（N），在等 Mac，还没有验过签名；再签就是两条']);
+    // The launcher had it, and is gone: he is not to hand on what is in a session already; and what was not done can be signed again.
+    const at = (stage: Row['stage'], launcher: 'on' | 'removed') => told([row(batch, { status: 'accepted', stage })], launcher);
+    expect(at({ at: 'delivered' }, 'removed')).toBe(`已经签过一条（N）：${rowSaid(row(batch, { status: 'accepted', stage: { at: 'delivered' } })).word}；再签就是两条`);
+    expect([at({ at: 'not-done', reason: 'full', detail: 'total' }, 'removed'), told([], 'removed')]).toEqual([undefined, '已经签过一条（N），做到哪一步看“命令”页；再签就是两条']);
+    expect(at({ at: 'not-done', reason: 'before-launcher', detail: 'removed' }, 'removed')).toBe(yours);
+    // With one: what was signed before there was one, and what is about a stage, are his to hand on; the others say by the button what they are.
+    for (const stage of [{ at: 'not-done', reason: 'before-launcher' }, { at: 'relayed' }] as Row['stage'][]) expect(at(stage, 'on')).toBe('已经签过一条（N），由你转交；已经交过的不要再签');
+    expect([at({ at: 'done' }, 'on'), at({ at: 'queued' }, 'on')]).toEqual([undefined, undefined]);
   });
 
   it('where the app has another session of the task that the launcher has one of, it says so, and nothing is kept from him', () => {

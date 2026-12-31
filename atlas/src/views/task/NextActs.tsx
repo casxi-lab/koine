@@ -25,7 +25,7 @@ const SHUT = 'border border-dashed border-line-strong text-ink-3 disabled:opacit
 /** Where what is signed goes, or why it is not to be signed. `signed`: what was signed for it before, where there is no launcher to say how that is. */
 function saysOf(w: Way, removed: boolean, signed?: string): string {
   switch (w.by) {
-    case 'hand': return signed ? `签过一条 ${signed}，由你交给项目会话` : `${removed ? '调度程序拿掉了，' : ''}签完由你交给会话`;
+    case 'hand': return signed ? `签过一条 ${signed}，${removed ? '做到哪一步看“命令”页' : '由你交给项目会话'}` : `${removed ? '调度程序拿掉了，' : ''}签完由你交给会话`;
     case 'dispatch': return w.own ? '续上原来的会话再送' : '点开选账号';
     case 'session': return '送进它的会话';
     case 'lead': return `签完由你交给项目会话 ${w.lead}`;

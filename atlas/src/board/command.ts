@@ -13,6 +13,7 @@ import { actionText, advanceBrief, defaultCrew, noteText, ROLE_NAME, ROLES, type
 import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
+import { signedFor } from './acts.ts';
 import { isOver, isUrgent, ruleOf, stageSaid } from './stages.ts';
 import { lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
 import { advanceInput, otherInput } from './task.ts';
@@ -472,6 +473,32 @@ export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderW
     else if (r.status === undefined) (own.has(r.digest) ? signed : unproven).add(aboutOf(c));
   }
   return { signed, unproven };
+}
+
+/**
+ * What is told before a second one is signed for a step, where nothing keeps the second from counting: that one was signed before, and how that
+ * one is. By the site's list, and of one that is not in it by the ledger. Nothing of one that the task has gone on from since: this is the next.
+ */
+export function signedBefore(live: BoardLive, rows: readonly Row[], own: ReadonlySet<string>, step: AdvanceStep, launcher: 'on' | 'removed' | 'none'): string | undefined {
+  const about = stepAbout(step), held = live.projection?.groups.main.commands ?? {};
+  const alike = rows.filter(r => {
+    const c = commandOfRow(r), was = Object.hasOwn(held, r.number) ? held[r.number] : undefined;
+    return c && c.kind !== 'answer' && aboutOf(c) === about && !(was && (was.state !== 'stands' || (was.seq ?? 0) <= step.last));
+  });
+  const how = (r: Row): string | undefined => {
+    const yours = r.stage?.at === 'relayed' || r.stage?.reason === 'before-launcher';
+    // With a launcher the button is shut while one is under way; what it was never given he has had to hand on.
+    if (launcher === 'on') return r.status === 'accepted' && yours ? '，由你转交；已经交过的不要再签' : undefined;
+    if (r.status === undefined || r.status === 'waiting') return `${r.status || own.has(r.digest) ? '，还在等' : '，在等 Mac，还没有验过签名'}；再签就是两条`;
+    if (r.status !== 'accepted' || (r.stage?.at === 'not-done' && !yours)) return undefined;
+    return `${r.stage && !yours ? `：${rowSaid(r).word}` : '，由你交给项目会话'}；再签就是两条`;
+  };
+  for (const r of alike) {
+    const said = how(r);
+    if (said) return `已经签过一条（${r.number}）${said}`;
+  }
+  const number = launcher === 'on' ? undefined : signedFor(live, step);
+  return number === undefined || alike.some(r => r.number === number) ? undefined : `已经签过一条（${number}）${launcher === 'none' ? '，由你交给项目会话' : '，做到哪一步看“命令”页'}；再签就是两条`;
 }
 
 /**

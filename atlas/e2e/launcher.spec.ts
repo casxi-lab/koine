@@ -406,6 +406,20 @@ test('without a launcher a page that is loaded again knows by the ledger what wa
   await expect.poll(() => server.got.length).toBe(2);
 });
 
+test('a launcher that is gone may have it in a session: neither beside the button nor in the confirmation is he told to hand it on (case 69)', async ({ page }) => {
+  const { server, stands, again } = await start(page, `/e/${START}`, { launcher: null }), acts = page.getByTestId('next-acts');
+  await acts.getByRole('button', { name: '开工' }).click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  await stands({ status: 'accepted', stage: { at: 'delivered' } });
+  await again();
+  await expect(acts.locator('[data-cell="says"]')).toHaveText(`签过一条 ${server.rows[0].number}，做到哪一步看“命令”页`);
+  await acts.getByRole('button', { name: '开工' }).click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await expect(confirmation(page).locator('[data-cell="told"]')).toHaveText(new RegExp(`^已经签过一条（${server.rows[0].number}）：送到了.*；再签就是两条$`));
+});
+
 test('without a launcher a question is signed on 待你决定, and one that is refused can be signed again (cases 66 and 69)', async ({ page }) => {
   const { server, stands } = await start(page, '/decisions', { launcher: null });
   await expect(page.locator('[data-fold="starts"]')).toHaveCount(0);
