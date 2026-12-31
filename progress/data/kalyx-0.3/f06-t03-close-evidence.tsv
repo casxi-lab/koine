@@ -31,6 +31,6 @@ T29	D3	repl、let 与 : 命令不在分派表里	有测试	kalyx@390c05e20:repl/
 T30	D4	契约写 std 接口的口径与行编辑只服务自己的终端；README 有交互会话一节	核对	kalyx@390c05e20:docs/components/repl/contract.md:130	-	同一契约的 Scope 一节写行编辑（not an interface for a host）；README.md 的 The interactive session
 T31	D4	公开仓库的检索：私有仓库名、编号、本机路径 0 命中	核对	-	-	每批推送前检索本分支每个提交的说明、新增的行与 PR 正文，两批都是 0 命中
 T32	D5	REPL 只依赖库的公开接口	有测试	kalyx@390c05e20:xtask/src/guard/repl.rs:411	xtask/src/guard/repl.rs::rejects_a_signal_hook_without_an_exact_pin;xtask/src/guard/repl.rs::rejects_another_dependency_of_the_repl_crate;xtask/src/guard/repl.rs::rejects_a_repl_manifest_that_moves_targets_or_patches;xtask/src/guard/repl.rs::rejects_path_attributes_and_includes_in_the_repl_sources;xtask/src/guard/repl.rs::rejects_other_files_in_the_repl_crate;xtask/src/guard/repl.rs::a_link_in_the_repl_crate_is_a_finding	-
-T33	D1	库的一侧不变：根锁文件、两张放行表、根名字表	核对	kalyx@390c05e20:Cargo.toml:15	-	批 2 的差异里 Cargo.lock、Cargo.toml、guard/、api/ 0 处
+T33	D1	库的一侧不变：根锁文件、两张放行表、根名字表	核对	kalyx@390c05e20:Cargo.toml:16	-	批 2 的差异里 Cargo.lock、Cargo.toml、guard/、api/ 0 处
 T34	D5	请求的 Context 只在 repl/src/lib.rs 建两处：按请求一处，回退行一处	核对	kalyx@390c05e20:repl/src/lib.rs:212	-	库的 guard 规则不变
 T35	D5	库新增的公开入口 0 项	核对	kalyx@390c05e20:src/main.rs:511	-	src/ 只动 src/main.rs；api/root-names.txt 与会话契约不动
