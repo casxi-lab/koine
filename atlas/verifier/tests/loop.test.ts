@@ -474,7 +474,7 @@ describe('with the atlas server on a slow disk, and the page', () => {
 describe('with a server that is not trusted', () => {
   type Answer = (body: Record<string, any>, res: ServerResponse) => void;
 
-  /** A server that gives `answers` in turn, and then holds what comes. */
+  /** A server that gives `answers` in turn, and then holds what comes, if it is asked to. */
   async function server(...answers: Answer[]) {
     const bodies: Record<string, any>[] = [], tokens: (string | undefined)[] = [], untold: unknown[] = [], held: ServerResponse[] = [];
     const s = createServer((req: IncomingMessage, res) => {
@@ -487,6 +487,7 @@ describe('with a server that is not trusted', () => {
         expect([req.method, req.url]).toEqual(['POST', '/api/commands/next']);
         const answer = answers.shift();
         if (answer) answer(body, res);
+        else if (body.wait === 0) gives()(body, res);
         else held.push(res);
       });
     });
@@ -698,15 +699,20 @@ describe('with a server that is not trusted', () => {
     expect(new Set(log.filter(l => /site/.test(l)))).toEqual(new Set(['the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less']));
   });
 
-  /** A site that gives `d` with each answer until it has a result of it, and holds what comes then. */
+  /** A site that gives `d` with each answer until it has a result of it, and holds what comes then, if it is asked to. */
   async function insists(c: Chain, kind: string) {
     const { command } = await c.command(kind), { brief: _, ...d } = await c.v.delivery(command), { digest } = await identify(command);
-    let times = 0;
+    let times = 0, told = false;
     const give: Answer = (_, res) => {
       times++;
       gives(d)({}, res);
     };
-    const s = await server(...Array<Answer>(200).fill((body, res) => (body.results.some((r: Report) => r.digest === digest) ? s.held.push(res) : give(body, res))));
+    const s = await server(...Array<Answer>(200).fill((body, res) => {
+      told ||= body.results.some((r: Report) => r.digest === digest);
+      if (!told) give(body, res);
+      else if (body.wait === 0) gives()(body, res);
+      else s.held.push(res);
+    }));
     return { s, times: () => times, result: () => s.bodies.flatMap(b => b.results as Report[]).filter(r => r.digest === digest).at(-1) };
   }
 
@@ -819,17 +825,62 @@ describe('with a server that is not trusted', () => {
     return { c, a, s, log, w: await identify(w) };
   }
 
-  it('koine/0.4/A02/T01 case 20: what comes of a command between the judging of what waits and the request ends that request: the withdrawal does not wait for another 25 seconds', async () => {
+  it('koine/0.4/A02/T01 case 20: what comes of a command between the judging of what waits and the request: the site is not to hold that request, and the withdrawal does not wait for another 25 seconds', async () => {
     const { c, a, s, log, w } = await backBetween();
     const last = () => Object.fromEntries((s.bodies.at(-1)!.results as Report[]).map(r => [r.digest, r.status]));
     await vi.waitFor(() => expect(last()).toEqual({ [w.digest]: 'accepted', [a.digest]: 'withdrawn' }), LIMIT);
     expect([log.filter(l => /no commands/.test(l)), c.got(a)]).toEqual([[], 0]);
   });
 
-  it('koine/0.4/A02/T01: what the request that was given up so would have said, the next one says, also of what the verifier does not keep', async () => {
+  it('koine/0.4/A02/T01: and that request says all there is to say, also of what the verifier does not keep', async () => {
     const { s } = await backBetween({ command: 'x' }, { command: 'y' });
     await asked(s, 2);
-    expect((s.bodies[1].results as Report[]).filter(r => r.reason === 'malformed')).toHaveLength(2);
+    expect([s.bodies[1].wait, (s.bodies[1].results as Report[]).filter(r => r.reason === 'malformed').length]).toEqual([0, 2]);
+  });
+
+  /** The launcher has something new in every round, while `on`, and to judge what waits takes longer than a round: `next` is once two more have begun. */
+  function newsEachTime(c: Chain) {
+    const { verifier } = c.v, tick = verifier.tick.bind(verifier), carry = verifier.carry.bind(verifier), news = { on: true, next: async () => {
+      // When the loop is told to end, no more rounds begin.
+      for (let n = rounds, waits = 0; rounds < n + 2 && waits < 200; waits++) await new Promise(resolve => setTimeout(resolve, 5));
+    } };
+    let rounds = 0;
+    verifier.carry = async () => {
+      const said = await carry();
+      rounds += 1;
+      return 'halt' in said ? said : { ...said, news: news.on };
+    };
+    verifier.tick = async () => {
+      const said = await tick();
+      if (news.on) await news.next();
+      return said;
+    };
+    return news;
+  }
+
+  it('koine/0.4/A02/T01 case 30: a stop that waits at the site is taken while there is something new each time before the site is asked; it is not to hold those requests, and the others for 25 seconds as ever', async () => {
+    const c = await new Chain().opened(), stop = (await c.command('stop')).command, { digest } = await identify(stop), news = newsEachTime(c), d = await c.v.delivery(stop);
+    // The answer takes until there is more that is new.
+    const s = await server((_, res) => void news.next().then(() => gives(d)({}, res)));
+    const { log, pauses } = loop(c.v, s.at);
+    await vi.waitFor(() => expect(s.bodies.flatMap(b => b.results as Report[]).find(r => r.digest === digest)).toMatchObject({ status: 'accepted' }), LIMIT);
+    await asked(s, 5);
+    expect(s.bodies.slice(0, 5).map(b => b.wait)).toEqual([0, 0, 0, 0, 0]);
+    expect([log.filter(l => /site/.test(l)), pauses.filter(ms => ms !== 2000 && ms !== 5000)]).toEqual([[], []]);
+    news.on = false;
+    await vi.waitFor(() => expect(s.held).toHaveLength(1), LIMIT);
+    expect(s.bodies.at(-1)!.wait).toBe(25);
+  });
+
+  it('koine/0.4/A02/T01 case 29: and where the site is not there for such a request, the log says so, and it is waited for ever longer', async () => {
+    const c = await new Chain().opened(), gone = createServer();
+    await new Promise<void>(resolve => gone.listen(0, '127.0.0.1', () => resolve()));
+    const { port } = gone.address() as AddressInfo;
+    await new Promise(resolve => gone.close(resolve));
+    newsEachTime(c);
+    const { log, pauses } = loop(c.v, { server: `http://127.0.0.1:${port}`, token: 't'.repeat(40) });
+    await vi.waitFor(() => expect(pauses.filter(ms => ms !== 2000 && ms !== 5000).slice(0, 4)).toEqual([1000, 4000, 8000, 16_000]), LIMIT);
+    expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: ECONNREFUSED']);
   });
 
   it('koine/0.4/A02/T01: what goes wrong before it asks is in the log, and waited for ever longer, also after a request that was given up', async () => {
