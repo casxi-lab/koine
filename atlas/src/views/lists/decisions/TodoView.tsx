@@ -58,13 +58,12 @@ export default function TodoView() {
   );
 }
 
-/** Where he answers: on the page 命令 the questions it has, where the site takes commands, and all else in the app. */
+/** Where he answers: here the questions that the site has, where it takes commands, and all else in the app. */
 function Where() {
   const live = useDeferredValue(useLive());
   if (live.phase === 'connecting') return null;
   if (!takesCommands(live)) return '现在到 App 里答。';
-  if (launcherOf(live).is === 'on') return '能在网站上签的题与开工，这里就能签；其余的现在到 App 里答。';
-  return <>能在网站上签的题在<Link to="/commands" className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>“命令”页</Link>，其余的现在到 App 里答。</>;
+  return `能在网站上签的题${launcherOf(live).is === 'on' ? '与开工' : ''}，这里就能签；其余的现在到 App 里答。`;
 }
 
 const Loading = () => <div aria-busy="true" className="grid gap-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>;
@@ -123,7 +122,7 @@ function Now() {
       </div>
       {starts.length > 0 && (
         <Section title="可以开工" count={starts.length} description="没有人停下来等，所以不算进上面与侧栏的数。">
-          <Card data-fold="starts"><ul className="divide-y divide-line">{starts.map(a => <Line key={a.id} ask={a} foot={<Sign what={{ step: a.id }} size="sm">开工</Sign>} />)}</ul></Card>
+          <Card data-fold="starts"><ul className="divide-y divide-line">{starts.map(a => <Line key={a.id} ask={a} foot={<Sign what={{ step: a.id, which: 'start' }} size="sm">开工</Sign>} />)}</ul></Card>
         </Section>
       )}
       {lead.length > 0 && (

@@ -7,7 +7,7 @@ import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { accountOf, actsOf, awayText, sessionActs, statusOf, wayOf, type Way } from '@/board/acts';
 import {
-  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, underWay, withdrawable, withdrawDraft,
+  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, goesOn, inHand, RESENT, shutOf, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
 import { launcherOf } from '@/board/launcher';
@@ -23,10 +23,13 @@ import { forget, type Given } from './Answer';
 import type { Asked } from './Confirm';
 import { Exact, LoginLink, SaidLine } from './parts';
 import { supported } from './passkey';
+import { linesOf } from './Recent';
 import { commands } from './store';
 
 /** After a request that failed, or one that did not arrive, while the channel says that the site is there. */
 const RETRY = 5000;
+/** While a command is on its way: the topic has the status of each, and a stage that changes under the same status does not change it. */
+const ON_ITS_WAY = 15_000;
 
 /** What the confirmation is about, to see whether it has changed since. */
 type About = { step: AdvanceStep; way: Way } | { question: Question } | { row: Row } | { act: Act; about: string };
@@ -37,7 +40,7 @@ export interface Chosen { crew?: Crew; note?: string; account?: number }
 const keyOf = (w: Way): string => `${w.by} ${'own' in w && w.own ? `${w.own.account} ${w.own.session}` : ''}`;
 
 /** `after`: a command was signed and is on its way. */
-export function useSigning(after: (digest: string) => void) {
+export function useSigning(after: (signed: Signed) => void) {
   const atlas = useAtlas();
   const live = useDeferredValue(useLive());
   const state = useSyncExternalStore(commands.subscribe, commands.get);
@@ -51,11 +54,13 @@ export function useSigning(after: (digest: string) => void) {
     if (sign !== undefined) void commands.refresh();
   }, [sign]);
   const failed = sign !== undefined && (state.read === 'failed' || state.kept.some(k => k.sending === 'lost' || k.sending === 'disk-full'));
+  const there = live.topics.launcher !== undefined && live.topics.launcher !== null;
+  const again = failed ? RETRY : sign !== undefined && there && state.list?.commands.some(goesOn) ? ON_ITS_WAY : undefined;
   useEffect(() => {
-    if (!failed) return;
-    const timer = window.setTimeout(() => void commands.refresh(), RETRY);
+    if (again === undefined) return;
+    const timer = window.setTimeout(() => void commands.refresh(), again);
     return () => window.clearTimeout(timer);
-  }, [failed, state]);
+  }, [again, state]);
 
   const loading = live.phase === 'connecting';
   const shutBy = (l: typeof live) => shutOf(l, supported, state.keys.length > 0, t => formatTime(t));
@@ -146,7 +151,7 @@ export function useSigning(after: (digest: string) => void) {
   /** What of the thing has changed since the confirmation opened: `old` is told, `stop` keeps it from being signed. */
   const changed = (about: About): { old?: string; stop?: string } => {
     if ('step' in about) {
-      const { step: { subject, button, last }, way } = about, now = steps.find(s => s.subject === subject), hands = hand.get(subject);
+      const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject);
       const old = now?.button === button && now.last === last ? undefined : '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。';
       if (hands) return { old, stop: `它已经有一条在途（${hands.number}）` };
       return { old, ...(now && keyOf(wayFor(now)) !== keyOf(way) ? { stop: '它的会话刚变了，关掉再打开' } : {}) };
@@ -162,15 +167,17 @@ export function useSigning(after: (digest: string) => void) {
     : shut?.title ?? (launcher.is === 'on' && !state.list ? '还没有读到站点上的命令' : undefined) ?? stop;
 
   return {
+    /** What became of each that was signed, the last first. */
+    lines: linesOf(state, launcher.is === 'on' ? launcher.sessions : undefined),
     atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, wayFor, cannot,
     asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct,
     confirm: {
-      asked, keys: state.keys, old, shut: blocked,
+      asked, keys: state.keys, old, shut: blocked, cancels: asked !== null && 'act' in asked.about,
       onSigned: (signed: Signed) => {
         if (asked && 'question' in asked.about) forget(asked.about.question);
         setAsked(null);
         void commands.send(signed);
-        after(signed.digest);
+        after(signed);
       },
     },
   };
@@ -186,7 +193,7 @@ const BACK: Readonly<Record<ReturnType<typeof backOf>, string>> = {
 const COMES: Readonly<Record<Act, readonly string[]>> = {
   stop: ['忙着也照停：正在做的一步会断。', '停了仍占一个位子。', '还没有送进去的命令当场了结，要做就重新签。'],
   restart: ['会话停下再开，回到原来的对话；正在做的一步会断。', '还没有送进去的推进，开好之后再送。'],
-  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记：不写台账，不算 BLOCKED。'],
+  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
   resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
 };
 

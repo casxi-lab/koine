@@ -10,8 +10,8 @@ import type { Act, AdvanceStep } from './command.ts';
 import type { LauncherNow } from './launcher.ts';
 import { accountName, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
 
-/** An account that a session can be opened in: `count` of so many sessions it has some; `shut`: why it takes none. */
-export interface Choice { account: number; name: string; count?: string; shut?: string }
+/** An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). */
+export interface Choice { account: number; name: string; seats?: string; shut?: true }
 
 type AppSession = NonNullable<SessionLine['session']>;
 export type Way =
@@ -37,8 +37,9 @@ export function choicesOf(view: Pick<SessionsView, 'accounts'>, seats: Extract<L
   const all = seats && seats.total[0] >= seats.total[1];
   return view.accounts.filter(a => number(a.name) > 0).map((a): Choice => {
     const account = number(a.name), own = seats?.accounts[account];
-    const shut = !seats ? undefined : !own ? '不开' : all ? `合计满了，${seats.total[0]}／${seats.total[1]}` : own[0] >= own[1] ? '这个账号满了' : undefined;
-    return { account, name: accountName(a), ...(own ? { count: `${own[0]}／至多 ${own[1]}` } : {}), ...(shut ? { shut } : {}) };
+    if (!seats) return { account, name: accountName(a) };
+    const shut = !own ? '不开' : all ? `合计满了 ${seats.total.join('／')}` : own[0] >= own[1] ? `满了 ${own.join('／')}` : undefined;
+    return { account, name: accountName(a), seats: shut ?? own!.join('／'), ...(shut ? { shut: true } : {}) };
   });
 }
 
@@ -49,11 +50,16 @@ export const statusOf = (s: SessionReport): string => (Object.hasOwn(STATUS, s.s
 /** A command can be sent there now, or it is opened again for one. */
 const isFree = (s: SessionReport): boolean => s.status === 'stopped' || s.status === 'idle' || s.status === 'shell';
 
-/** One of the app whose name has the task. The launcher's own are in the Mac's report as well, and a row's key ends with the same eight characters. */
-function elsewhere(view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow | undefined {
-  const mine = new Set(own.map(s => s.session));
-  return [...view.yours, ...view.others].find(r => r.task === task && !r.beside && !mine.has(r.key.slice(r.key.lastIndexOf(' ') + 1)));
-}
+/** The launcher's own sessions are in the Mac's report as well (`claude agents --json` lists every one): a row's key ends with the same eight characters. */
+const isRowOf = (r: SessionRow, s: Pick<SessionReport, 'session'>): boolean => r.key.endsWith(` ${s.session}`);
+/** What the Mac's report has of a session of the launcher's: nothing while it is stopped. */
+export const rowOfOwn = (view: SessionsView, s: Pick<SessionReport, 'session'>): SessionRow | undefined => [...view.yours, ...view.others].find(r => isRowOf(r, s));
+/** The report without those of the launcher's that do not wait for the owner: they stand in a list of their own. */
+export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => !l.sessions.some(s => isRowOf(r, s))) : rows);
+
+/** One of the app whose name has the task. */
+const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow | undefined =>
+  [...view.yours, ...view.others].find(r => r.task === task && !r.beside && !own.some(s => isRowOf(r, s)));
 
 /** How a step is had done now. */
 export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'action'>): Way {

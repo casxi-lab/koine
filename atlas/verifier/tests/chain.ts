@@ -134,9 +134,14 @@ export class Chain {
     }
   }
 
-  /** How a command stands, as the site is told: its status and its stage, or its stage alone once it is accepted. */
-  async of({ digest }: { digest: string }): Promise<string> {
-    const v = this.v.verifier as unknown as { state: State; reportOf(e: Entry): Report }, r = v.reportOf(v.state.entries.get(digest)!);
+  /** What the site is told of a command. */
+  report({ digest }: { digest: string }): Report {
+    const v = this.v.verifier as unknown as { state: State; reportOf(e: Entry): Report };
+    return v.reportOf(v.state.entries.get(digest)!);
+  }
+  /** The same in short: its status and its stage, or its stage alone once it is accepted. */
+  async of(c: { digest: string }): Promise<string> {
+    const r = this.report(c);
     return [r.status === 'accepted' && r.stage ? undefined : r.status, r.reason, r.stage?.at, r.stage?.reason, r.stage?.detail, r.stage?.over && 'over'].filter(Boolean).join(' ');
   }
   /** How often the sessions got a command. */

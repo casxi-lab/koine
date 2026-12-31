@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { advanceBrief, advanceOf, crewText, defaultCrew, type Advance, type BriefInput, type ConditionKey } from '../../shared/ledger/advance.ts';
 import { WAIT_REASONS } from '../../shared/ledger/kinds.ts';
+import { otherBrief, OTHERS, type OtherInput } from '../../shared/ledger/other.ts';
 import { nextSteps, type LedgerFacts, type PlanRecord, type PlanStage, type PlanTask, type Step, type StepKind, type TaskFacts } from '../../shared/ledger/next.ts';
 
 const T = 'koine/0.4/A00/T01', DEP = 'koine/0.4/A00/T00';
@@ -195,6 +196,37 @@ describe('the full text for the session', () => {
     // What nothing here says is to be asked, in the last part.
     const [, asked] = text.split('\n7. 这些台账里没有，去问项目会话\n');
     for (const what of ['改哪些文件', '机器的时段', '最近的授权']) expect(asked).toContain(what);
+  });
+
+  // Where a launcher takes it to the session (koine/0.4/A02/T01, cases 48 and 51), which begins with this and nothing else.
+  const along = {
+    deliverable: '`atlas/src/` 与 `docs/a.md`', tasks: [
+      { task: 'koine/0.4/A00/T05', title: '看板', deliverable: '`atlas/src/board/`：看板' }, { task: 'koine/0.4/A00/T06', title: '镜像', deliverable: '`atlas/deploy/`' }, { task: 'koine/0.4/A00/T07', title: '规则', deliverable: '几句话' },
+    ],
+  };
+  it.each(['start', 'open-batch'])('of %s with a launcher is the text of the fixture, and without a note that one less its last part', name => {
+    const text = readFileSync(new URL(`../fixtures/advance/${name}-launcher.txt`, import.meta.url), 'utf8');
+    expect(`${brief(TEXTS[name], { along, note: '先只做桌面那一半。\n1. 任务\n手机的等我看过截图再说。' })}\n`).toBe(text);
+    const bare = brief(TEXTS[name], { along });
+    expect(text.startsWith(`${bare}\n\n`)).toBe(true);
+    expect(brief(TEXTS[name], { along, note: '' })).toBe(bare);
+  });
+
+  const other = (more: Partial<OtherInput> = {}): OtherInput => {
+    const { facts: _, texts: __, last: ___, ...x } = input(made())[1];
+    return {
+      ...x, notices: [{ about: 'koine#1843', of: 3, waits: ['kosmo'] }],
+      halts: [{ kind: 'stopped', what: '它停下了', until: '负责人定拆不拆', record: 'progress/history/koine/a00-t01-stop.md' }, { kind: 'wait', what: '在等前提', on: 'kosmo/0.1/F00/T01', until: '对方合并' }], ...more,
+    };
+  };
+  it.each(OTHERS)('of %s, which is no step, is the text of the fixture', name => {
+    const text = readFileSync(new URL(`../fixtures/advance/${name}.txt`, import.meta.url), 'utf8');
+    expect(`${otherBrief(name, other(name === 'plan-change' ? { note: 'D2 的阈值改成 80%。' } : {}))}\n`).toBe(text);
+  });
+  it('of what holds a task up says that a condition was not read, and never makes one up', () => {
+    expect(otherBrief('unblock', other({ halts: [{ kind: 'stopped', what: '它停下了' }] }))).toContain('- 它停下了。\n  - 解除条件：没有读到，去台账里看\n');
+    expect(otherBrief('unblock', other({ halts: [{ kind: 'paused', what: '负责人暂停着它' }] }))).toMatch(/解除条件：台账里没有写\n.*`task\.unpause`.*先问他要/);
+    expect(otherBrief('notify', other({ notices: [] }))).toContain('台账里没有还没答完的告知');
   });
 
   it('is empty while nothing can be done', () => {

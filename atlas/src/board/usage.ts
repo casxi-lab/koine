@@ -43,6 +43,11 @@ export function usageOf(view: SessionsView, now: number): Group[] {
     ...(google.length > 0 ? (['gemini', '3p'] as const).map(id => ({ id, name: GROUP[id], lines: google.map(a => googleLine(a, id, now)) })) : []),
   ];
 }
+/** How much of the week each Claude account has used, by its name in the report (账号 3); of one that was not read nothing. */
+export const weekTexts = (view: SessionsView, now: number): Map<string, string> => new Map(view.accounts.flatMap((a): [string, string][] => {
+  const { used, resets } = claudeLine(view, a, now).f;
+  return used === undefined ? [] : [[a.name, `本周用了 ${percent(used)}${resets === undefined ? '' : `，${when(resets, now)} 重置`}`]];
+}));
 /** Whether the report is of a collector that says neither what was used in the last days nor Antigravity (28). */
 export const isOld = (view: SessionsView): boolean => view.missing === undefined && view.antigravity === undefined;
 

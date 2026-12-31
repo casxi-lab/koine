@@ -70,7 +70,7 @@ export class Claude {
   set(status: Claude['status'], id = this.id): void {
     this.status = status;
     this.since = this.world.now;
-    writeFileSync(path.join(this.account, 'sessions', `${this.pid}.json`), JSON.stringify({ pid: this.pid, sessionId: id, status, statusUpdatedAt: this.since, version: this.world.version }));
+    writeFileSync(path.join(this.account, 'sessions', `${this.pid}.json`), JSON.stringify({ pid: this.pid, sessionId: id, name: this.after('-n'), startedAt: Number(this.start) * 1000, status, statusUpdatedAt: this.since, version: this.world.version }));
   }
   /** It has come up: the prompt is there, its channel server too, it has read the tools, and its record has begun, as with Remote Control it does. */
   ready(): void {
@@ -149,7 +149,7 @@ export class World implements Host {
   open(name: string, _cwd: string, argv: string[]): number {
     return this.effect(() => {
       if (!this.tmux || this.at(name)) throw new Error('duplicate session');
-      const c = new Claude(this, 4000 + this.claudes.length, `${this.now}.${this.claudes.length}`, name, argv, argv.includes('--resume'));
+      const c = new Claude(this, 4000 + this.claudes.length, `${Math.floor(this.now / 1000)}.${String(this.claudes.length).padStart(6, '0')}`, name, argv, argv.includes('--resume'));
       this.claudes.push(c);
       this.boots(c);
       return c.pid;
@@ -233,6 +233,15 @@ export class Rig {
     });
     return this.launcher;
   }
+
+  /** A session of this name that the launcher did not open, in an account; `over`, what its file has otherwise. Its pid. */
+  foreign(account: number, name: string, over: object = {}): number {
+    const { world } = this, pid = 900 + world.others.size, started = Math.floor(world.now / 1000);
+    world.others.set(pid, `${started}.000000`);
+    writeFileSync(this.fileOf(account, pid), JSON.stringify({ pid, sessionId: `of ${pid}`, name, startedAt: started * 1000 + 700, status: 'idle', statusUpdatedAt: world.now, version: world.version, ...over }));
+    return pid;
+  }
+  fileOf = (account: number, pid: number): string => path.join(this.config.accounts[account], 'sessions', `${pid}.json`);
 
   /** Let this many seconds go by, half a second at a time. */
   wait(seconds: number): void {

@@ -367,9 +367,12 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
     ['停下的条件', stop],
     ['合并之前', [`- 照 \`plans/${plan.project}.md#任务行与执行\` 的“合并”一条，先问${along ? `项目会话 ${lead}` : ` ${plan.project} 的项目会话`}。`, '- 改了共享页面的，先告知受影响的项目。']],
     ['这些台账里没有，去问项目会话', [along ? '- 别的项目与没有进台账的会话，在改哪些文件。' : '- 同时有谁在改哪些文件，会不会撞。', '- 这台机器的时段。', '- 负责人最近的授权。']],
-    // The last of all, and it says so: what looks like a section of its own in it is his writing still.
-    ...(x.note ? [['负责人另外写的（从下一行到末尾）', [x.note]] satisfies [string, string[]]] : []),
   ];
-  const title = action === 'gate' ? `${plan.project} ${plan.stage}` : x.task;
-  return [`${title}：${actionText(a)}`, ...parts.map(([head, lines], i) => [`${i + 1}. ${head}`, ...lines].join('\n'))].join('\n\n');
+  return fullText(`${action === 'gate' ? `${plan.project} ${plan.stage}` : x.task}：${actionText(a)}`, parts, x.note);
+}
+
+/** A text of these parts, numbered. What the owner adds is the last of all, and says so: what looks like a part of its own in it is his writing still. */
+export function fullText(first: string, parts: readonly [head: string, lines: string[]][], note?: string): string {
+  const all = note ? [...parts, ['负责人另外写的（从下一行到末尾）', [note]] as const] : parts;
+  return [first, ...all.map(([head, lines], i) => [`${i + 1}. ${head}`, ...lines].join('\n'))].join('\n\n');
 }

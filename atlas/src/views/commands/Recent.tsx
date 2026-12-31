@@ -11,7 +11,7 @@ import { Exact, LoginLink, SaidLine } from './parts';
 
 const FIRST = 20;
 
-interface Line { row: Row; command?: Command; said: Said; status: string; sending?: Sending }
+export interface Line { row: Row; command?: Command; said: Said; status: string; sending?: Sending }
 
 /** Whether what is shown is the site's, and of when. `cut`: it is not asked any more. */
 function readSaid({ list, read, at, kept }: CommandsState, cut: boolean): Said | undefined {
@@ -20,7 +20,7 @@ function readSaid({ list, read, at, kept }: CommandsState, cut: boolean): Said |
 }
 
 /** What this browser signed and nobody has said the end of, then the server's list. */
-export function linesOf(state: CommandsState): Line[] {
+export function linesOf(state: CommandsState, roster?: Parameters<typeof rowSaid>[2]): Line[] {
   const rows = state.list?.commands ?? [];
   const here = new Set(rows.map(r => r.digest));
   return [
@@ -28,21 +28,20 @@ export function linesOf(state: CommandsState): Line[] {
       const row = { number: k.number, digest: k.digest, command: k.command }, { sending } = k;
       const command = commandOfRow(row);
       // Without `sending` the site has it, and only the list has not been read yet.
-      return { row, command, said: sending ? sendingSaid(sending, command, !k.unstored) : rowSaid(row, command), status: sending ?? 'received', sending };
+      return { row, command, said: sending ? sendingSaid(sending, command, !k.unstored) : rowSaid(row, command, roster), status: sending ?? 'received', sending };
     }),
     ...rows.map((row): Line => {
       const command = commandOfRow(row);
-      return { row, command, said: rowSaid(row, command), status: row.status ?? 'received' };
+      return { row, command, said: rowSaid(row, command, roster), status: row.status ?? 'received' };
     }),
   ];
 }
 
-/** `shut`: not even a withdrawal can be signed. `reads`: the site has commands to be read. */
-export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
-  state: CommandsState; under: UnderWay; shut: boolean; reads: boolean; cut: boolean; onWithdraw: (r: Row, c?: Command) => void; onDrop: (digest: string) => void;
+/** `lines`: `linesOf(state)`. `shut`: not even a withdrawal can be signed. `reads`: the site has commands to be read. */
+export function Recent({ state, lines, under, shut, reads, cut, onWithdraw, onDrop }: {
+  state: CommandsState; lines: Line[]; under: UnderWay; shut: boolean; reads: boolean; cut: boolean; onWithdraw: (r: Row, c?: Command) => void; onDrop: (digest: string) => void;
 }) {
   const [all, setAll] = useState(false);
-  const lines = linesOf(state);
   const note = readSaid(state, cut);
   const back = new Set(lines.flatMap(l => ((l.row.status === 'accepted' || l.row.status === 'tried') && l.command?.kind === 'withdraw' ? l.command.object! : [])));
   if (lines.length === 0) return note ? <SaidLine said={note} /> : <p className="text-[13px] text-ink-2">{reads && !state.list ? '正在读……' : '还没有命令。'}</p>;

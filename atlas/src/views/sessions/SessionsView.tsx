@@ -5,6 +5,7 @@
 import { ArrowUpRight, Inbox, MonitorOff, TriangleAlert } from 'lucide-react';
 import { useDeferredValue, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { withoutOwn } from '@/board/acts';
 import { launcherOf } from '@/board/launcher';
 import { notesOf, sessionsOf, timesOf, waitedText, type SessionRow, type SessionsView as View, type Times } from '@/board/sessions';
 import { NEED, todoHref, todosOf, type Todo } from '@/board/todo';
@@ -64,8 +65,8 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
   const times = timesOf(view, clock);
   const notes = notesOf(view);
   // Of the accounts that were read, nothing is known of the others.
-  const count = view.yours.length + view.others.length;
-  const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0;
+  const others = withoutOwn(launcherOf(live), view.others), count = view.yours.length + others.length, above = others.length < view.others.length;
+  const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0 && !above;
   return (
     <div className="grid min-w-0 gap-6">
       {(notes.length > 0 || todos.some(t => t.sessions.length > 0)) && (
@@ -76,9 +77,9 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
       )}
       <Quota view={view} now={clock} opened={opened} />
       {controlled}
-      <Section title="会话" id="sessions" count={blank || (blind && count === 0) ? undefined : count}>
-        {count > 0 ? <SessionTable yours={view.yours} others={view.others} live={live} now={times.mac} opened={opened} />
-          : <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? '读到的账号里没有会话。' : '现在没有会话。'}</p>}
+      <Section title="会话" id="sessions" count={blank || (blind && count === 0) ? undefined : count} description={above ? '调度程序开的列在上面，其中在等你的这里也有。' : undefined}>
+        {count > 0 ? <SessionTable yours={view.yours} others={others} live={live} now={times.mac} opened={opened} />
+          : <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? '读到的账号里没有会话。' : above ? '没有别的会话。' : '现在没有会话。'}</p>}
       </Section>
       <Slots heavy={view.heavy} now={times.mac} />
     </div>

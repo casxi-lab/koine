@@ -2,25 +2,31 @@
 // a02-t01-cases.tsv): what is given for a task when, what the full text has then, whom a task waits for, and what is said of a command
 // by its stage (src/board/{launcher,acts,stages}.ts). The pages are e2e/launcher.spec.ts's.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SessionReport } from '../../launcher/protocol.ts';
 import { commandProblem, commandText, type Command } from '../../shared/command/command.ts';
 import { STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
 import { noteText, placesIn } from '../../shared/ledger/advance.ts';
-import { actsOf, choicesOf, tuningOf, wayOf, type Way } from '../../src/board/acts.ts';
+import { actsOf, choicesOf, rowOfOwn, sessionActs, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
 import {
-  actDraft, advanceDraft, advanceSteps, backOf, commandOf, dispatchDraft, inHand, noteSaid, rowSaid, underWay, withdrawable, type Draft, type Row,
+  actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, goesOn, inHand, noteSaid, otherSteps, rowSaid, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
+  type AdvanceStep, type Draft, type Row,
 } from '../../src/board/command.ts';
+import * as commands from '../../src/board/command.ts';
 import { launcherOf, type LauncherTopic } from '../../src/board/launcher.ts';
 import { nextText } from '../../src/board/now.ts';
 import { sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { owing, todosOf } from '../../src/board/todo.ts';
+import { weekTexts } from '../../src/board/usage.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
-import { taskCore, taskGithub, taskLive } from '../fixtures/board/task-sample.ts';
+import { event } from '../fixtures/board/sample.ts';
+import { T, taskCore, taskGithub, taskLive } from '../fixtures/board/task-sample.ts';
 import { accounts, session } from '../fixtures/sessions/sample.ts';
+import { wordsOf } from './command-words.ts';
 
 const atlas = buildAtlas({ ...taskCore, repos: taskCore.repos.map(r => ({ ...r, head: 'c0ffee'.padEnd(40, '0') })) });
 const OPEN = { open: true, waiting: 0, recent: [] }, NOBODY: LauncherTopic = { answers: true, sessions: [], paused: [] };
@@ -38,6 +44,10 @@ const stepOf = (l: BoardLive, subject: string) => advanceSteps(atlas, l).find(s 
 const way = (l: BoardLive, subject: string): Way => wayOf(launcherOf(l), sessionsOf(atlas, l), stepOf(l, subject));
 
 describe('whether there is a launcher', () => {
+  it('where there never was one the page 命令 says of a command what it said before, letter by letter (case 66)', () => {
+    expect(wordsOf(commands)).toEqual(JSON.parse(readFileSync(new URL('../fixtures/command/words-without-launcher.json', import.meta.url), 'utf8')));
+  });
+
   it('four things are told apart, and that the Mac has not said it yet is not that there is none', () => {
     const is = (topics: object) => launcherOf({ topics } as BoardLive).is;
     expect([is({}), is({ launcher: NOBODY }), is({ commands: OPEN }), is({ commands: { ...OPEN, open: false, why: 'unknown' } }), is({ commands: OPEN, launcher: null }), is({ commands: OPEN, launcher: NOBODY }), is({ commands: OPEN, launcher: { ...NOBODY, answers: false } })])
@@ -87,6 +97,10 @@ describe('what is given for a task', () => {
     expect([nextText(atlas, l, BATCH), taskBoard(atlas, l, BATCH)!.next.text.split('；')[0]]).toEqual(['等你让它继续', '等你让它继续']);
     expect(rowOn(l, BATCH)).toMatchObject({ you: true, waits: '你让它继续' });
     expect(rowOn(live(), BATCH)).toMatchObject({ you: false, waits: '项目会话' });
+    // Nothing beside that says that nothing stands in its way.
+    const free = (x: BoardLive) => taskBoard(atlas, x, BATCH)!.next.conditions.find(c => c.key === 'free');
+    expect([free(l), free(live())]).toMatchObject([{ holds: false, text: '你叫它先停一下' }, { holds: true, text: '没有停下，也不在等什么' }]);
+    expect([stepWord(stepOf(l, BATCH), true), stepWord(stepOf(l, BATCH))]).toEqual(['先停一下', expect.stringMatching(/^可以开第/)]);
   });
 
   it('what can begin stands apart on 待你决定, and in no number', () => {
@@ -97,15 +111,126 @@ describe('what is given for a task', () => {
   });
 
   it('how many an account has is there once it is said, and one that is full says which it is (design row 63)', () => {
-    const view = { accounts }, of = (seats: LauncherTopic['seats']) => choicesOf(view, seats).map(c => [c.count, c.shut]);
+    const view = { accounts }, of = (seats: LauncherTopic['seats']) => choicesOf(view, seats).map(c => [c.seats, c.shut]);
     expect(of(undefined)).toEqual(accounts.map(() => [undefined, undefined]));
-    expect(of({ total: [4, 9], accounts: { 1: [3, 3], 2: [1, 4] } })).toEqual([['3／至多 3', '这个账号满了'], ['1／至多 4', undefined], [undefined, '不开'], [undefined, '不开']]);
-    expect(of({ total: [9, 9], accounts: { 1: [3, 3], 2: [1, 4] } }).slice(0, 2)).toEqual([['3／至多 3', '合计满了，9／9'], ['1／至多 4', '合计满了，9／9']]);
+    expect(of({ total: [4, 9], accounts: { 1: [3, 3], 2: [1, 4] } })).toEqual([['满了 3／3', true], ['1／4', undefined], ['不开', true], ['不开', true]]);
+    expect(of({ total: [9, 9], accounts: { 1: [3, 3], 2: [1, 4] } }).slice(0, 2)).toEqual([['合计满了 9／9', true], ['合计满了 9／9', true]]);
+  });
+});
+
+const sign = (d: Draft) => commandOf(d, Date.parse('2027-01-15T08:30:12Z'), new Uint8Array(16).fill(7));
+
+// Each row of progress/data/koine-0.4/a02-t01-actions.tsv: when it is given, the command that is signed, and the text that goes with it,
+// which the confirmation shows whole. That what is shown there is that text is e2e/launcher.spec.ts's.
+describe('what stands beside it', () => {
+  it('how much of its week an account has used, and nothing of one that was not read', () => {
+    const said = weekTexts(sessionsOf(atlas, live()), Date.parse('2026-12-24T12:00:00Z'));
+    expect([...said.keys()]).toEqual(['账号 1', '账号 2', '账号 3']);
+    expect([said.get('账号 1'), said.get('账号 3')]).toEqual([expect.stringMatching(/^本周用了 43%，12-28 .*重置$/), '本周用了 97%']);
+  });
+
+  it('the launcher\'s own sessions are in the Mac\'s report as well, and are listed once; one that waits for him stays among those', () => {
+    const [mine, waits, his] = [session('Koine 0.4 X00/T01'), session('Koine 0.4 X00/T02', { status: 'waiting', waitingFor: 'permission', state: 'blocked' }), session('Koine 0.4 X00/T03')];
+    const l = live({ sessions: [own(T(1), { session: mine.id }), own(T(2), { session: waits.id }), own(T(4), { status: 'stopped' })] }, { sessions: sessions([mine, waits, his]) });
+    const view = sessionsOf(atlas, l), names = (rows: { key: string }[]) => rows.map(r => r.key);
+    expect([names(view.yours), names(withoutOwn(launcherOf(l), view.others))]).toEqual([[`账号 1 ${waits.id}`], [`账号 1 ${his.id}`]]);
+    expect(names(withoutOwn(launcherOf(before), view.others))).toHaveLength(2);
+    expect([rowOfOwn(view, { session: mine.id })?.href, rowOfOwn(view, { session: 'a1b2c3d4' })]).toEqual([`https://claude.ai/code/${mine.link}`, undefined]);
+  });
+});
+
+describe('the list of actions (case 63)', () => {
+  const basis = { seq: live().projection!.seq, commit: atlas.core.repos.find(r => r.key === 'casxi-lab/koine')?.head ?? 'c0ffee'.padEnd(40, '0') };
+  const held = (task: string, more: Partial<LauncherTopic> = {}) => live({ sessions: [own(task)], ...more });
+  const others = (l: BoardLive, task: string) => otherSteps(atlas, l, task).map(s => s.action);
+  const other = (l: BoardLive, task: string, action: string): AdvanceStep => otherSteps(atlas, l, task).find(s => s.action === action)!;
+  const stopped = withTopics({ launcher: { ...NOBODY, sessions: [own(T(17))] } }), halted = { ...stopped, ...taskLive({ topics: stopped.topics } as Partial<BoardLive>, [event('task.stop', T(17), { rule: 1, record: 'progress/history/koine/x-stop.md', until: '负责人定拆不拆' })]) };
+
+  it('1 dispatch: where the next step is the start, with the account that was chosen, or the one that its session is in', async () => {
+    const s = stepOf(live(), START), d = await dispatchDraft(s, 2, s.crew);
+    expect(way(live(), START).by).toBe('dispatch');
+    expect(way(held(START), START)).toMatchObject({ by: 'dispatch', own: { account: 2 }, choices: [] });
+    expect(way(held(BATCH), BATCH).by).not.toBe('dispatch');
+    const { at: _, nonce: __, object, ...c } = sign(d);
+    expect(c).toEqual({ format: 'atlas-command/1', kind: 'dispatch', target: { task: START }, account: 2, body: { workspace: 'shared' } });
+    expect([object, d.brief!.split('\n')[0]]).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/), `${START}：${s.button}`]);
+  });
+
+  it('2 advance start: only without a launcher, and as it was; one from an old page is told to be signed again', async () => {
+    const s = stepOf(before, START), { command } = await advanceDraft(s, s.crew);
+    expect(way(before, START).by).toBe('hand');
+    expect(command).toMatchObject({ kind: 'advance', target: { task: START }, body: { action: 'start' } });
+    expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'not-done', reason: 'no-account' }, command: commandText(sign({ command })) })).toMatchObject({ word: '没有做：没有选账号', next: expect.stringContaining('再签') });
+  });
+
+  it('3 to 5 the steps of a task under way: into its session, for the step that is next and no other', async () => {
+    for (const action of ['open-batch', 'write-stop', 'close'] as const) {
+      const { subject } = steps.find(s => s.action === action)!, l = held(subject), s = stepOf(l, subject), d = await advanceDraft(s, s.crew);
+      expect([way(l, subject).by, advanceSteps(atlas, l).filter(x => x.subject === subject)]).toMatchObject(['session', [{ action }]]);
+      expect(sign(d)).toMatchObject({ kind: 'advance', target: { task: subject }, body: { action, basis, ...(action === 'open-batch' ? { batch: s.batch } : {}) } });
+      expect(d.brief!.split('\n')[0]).toBe(`${subject}：${s.button}`);
+    }
+  });
+
+  it('6 advance gate: once the stage\'s tasks are closed, and he takes it to the session that leads', async () => {
+    const s = steps.find(x => x.action === 'gate')!, d = await advanceDraft(s, undefined);
+    expect(way(live(), s.subject)).toMatchObject({ by: 'lead' });
+    expect(sign(d)).toMatchObject({ target: { stage: s.subject }, body: { action: 'gate' } });
+    expect(d.brief!.split('\n')[0]).toBe(`${s.subject.replace('/', ' ')}：核对阶段门`);
+  });
+
+  it('7 to 9 what is done besides: each only where it can be, with a text of its own', async () => {
+    // Its batch is open, and one of its notices is not answered by all.
+    expect(others(held(T(0)), T(0))).toEqual(['plan-change', 'notify']);
+    expect(others(held(START), START)).toEqual(['plan-change']);
+    expect([T(12), T(13), T(16)].map(t => others(live(), t))).toEqual([['plan-change', 'notify', 'unblock'], ['plan-change', 'unblock'], []]);
+    expect(taskBoard(atlas, held(T(0)), T(0))!.others).toEqual(['plan-change', 'notify']);
+    expect(taskBoard(atlas, before, T(0))!.others).toEqual([]);
+
+    for (const [l, task, action, says] of [
+      [held(T(0)), T(0), 'plan-change', '把 D5 移到第 4 批'], [held(T(0)), T(0), 'notify', '- koine#1843 告知了 3 个项目，还没有答的：kosmo。'],
+      [halted, T(17), 'unblock', '- 它停下了，记录 `progress/history/koine/x-stop.md`。\n  - 解除条件：“负责人定拆不拆”'],
+      [live(), T(13), 'unblock', '- 在等前提（kosmo/0.1/F00/T01）。\n  - 解除条件：“对方合并”'], [live(), T(12), 'unblock', '- 负责人暂停着它，记录 `'],
+    ] as const) {
+      const s = other(l, task, action), d = await advanceDraft(s, undefined, action === 'plan-change' ? says : undefined), c = sign(d);
+      expect(commandProblem(c)).toBeUndefined();
+      expect(c).toMatchObject({ kind: 'advance', target: { task }, body: { action, basis: { ...basis, seq: l.projection!.seq } } });
+      expect(Object.keys(c.body)).toEqual(['action', 'basis']);
+      expect(d.brief!.split('\n')[0]).toBe(`${task}：${s.button}`);
+      expect(d.brief).toContain(says);
+      expect(commandTitle(c)).toBe(`${s.button} ${task}`);
+      expect(s.asks !== undefined).toBe(action === 'plan-change');
+    }
+    expect(wayOf(launcherOf(held(T(0))), sessionsOf(atlas, live()), other(held(T(0)), T(0), 'notify')).by).toBe('session');
+    expect(wayOf(launcherOf(live()), sessionsOf(atlas, live()), other(live(), T(0), 'notify')).by).toBe('copy');
+  });
+
+  it('6 to 8 of a whole stage, which no page gives but the gate: what came from elsewhere has its title and says whose turn it is', () => {
+    for (const [action, name] of [['gate', '核对阶段门'], ['plan-change', '写计划变更'], ['notify', '告知各项目']]) {
+      const command = commandText({ format: 'atlas-command/1', kind: 'advance', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), target: { stage: 'koine/0.4' }, object: '1'.repeat(64), body: { action, basis } });
+      const r: Row = { number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'relayed' }, command };
+      expect(commandTitle(JSON.parse(command))).toBe(`${name} koine/0.4`);
+      expect(rowSaid(r)).toMatchObject({ tone: 'good', word: '已签，由你交给项目会话' });
+      expect([backOf(r), standingOf({ row: r, command: JSON.parse(command) }, false)]).toEqual(['ledger', undefined]);
+    }
+  });
+
+  it('10 to 13 what goes to a session at once: by its mark, and by whether it runs', () => {
+    const acts = (l: BoardLive) => actsOf(launcherOf(l), BATCH).acts;
+    expect([acts(live()), acts(held(BATCH)), acts(held(BATCH, { paused: [BATCH] })), acts(live({ paused: [BATCH] }))]).toEqual([[], ['pause'], ['resume'], ['resume']]);
+    expect([sessionActs(own(BATCH)), sessionActs(own(BATCH, { status: 'busy' })), sessionActs(own(BATCH, { status: 'stopped' }))]).toEqual([['stop', 'restart'], ['stop', 'restart'], ['restart']]);
+    for (const kind of ['pause', 'resume'] as const) expect(sign(actDraft(kind, BATCH))).toEqual({ format: 'atlas-command/1', kind, at: '2027-01-15T08:30:12Z', nonce: 'BwcHBwcHBwcHBwcHBwcHBw', target: { task: BATCH }, body: {} });
+    for (const kind of ['stop', 'restart'] as const) expect(sign(actDraft(kind, 'a1b2c3d4'))).toMatchObject({ kind, target: { session: 'a1b2c3d4' }, body: {} });
+  });
+
+  it('14 withdraw: while a command is not with the launcher yet, of the new kinds too', async () => {
+    const s = stepOf(live(), START), c = commandText(sign(await dispatchDraft(s, 2, s.crew))), r = (stage?: Row['stage']): Row => ({ number: 'cmd-1', digest: '2'.repeat(64), status: 'accepted', command: c, ...(stage ? { stage } : {}) });
+    expect([r(), r({ at: 'queued', reason: 'busy' }), r({ at: 'given' }), r({ at: 'delivered' })].map(x => backOf(x))).toEqual(['yes', 'yes', 'later', 'no']);
+    expect(sign(withdrawDraft(r()))).toMatchObject({ kind: 'withdraw', target: { command: 'cmd-1' }, object: '2'.repeat(64), body: {} });
   });
 });
 
 describe('what is signed', () => {
-  const sign = (d: Draft) => commandOf(d, Date.parse('2027-01-15T08:30:12Z'), new Uint8Array(16).fill(7));
 
   it('each is a command of the format, and a start names the account and nothing that he was not asked', async () => {
     const s = stepOf(live(), START), d = await dispatchDraft(s, 3, s.crew, ' 先做桌面。\r\n再说。 ');
@@ -157,9 +282,33 @@ describe('what is said of a command by its stage', () => {
     expect(said).toMatchObject({ word: expect.stringMatching(/^没有说给会话：/), next: expect.stringContaining('看任务页') });
   });
 
-  it('one that was taken away from the launcher is told from one signed before there was any', () => {
-    const [a, b] = [undefined, 'removed'].map(detail => rowSaid(row({ stage: { at: 'not-done', reason: 'before-launcher', ...(detail ? { detail } : {}) } })).word);
-    expect(a).not.toBe(b);
+  it('one that was taken away from the launcher is told from one signed before there was any, and both are his to hand on', () => {
+    const [a, b] = [undefined, 'removed'].map(detail => rowSaid(row({ stage: { at: 'not-done', reason: 'before-launcher', ...(detail ? { detail } : {}) } })));
+    expect([a, b]).toEqual([
+      { tone: 'bad', word: '没有送：签它的时候还没有调度程序，由你转交', next: '把说明交给会话就行，不用再签。' }, { tone: 'bad', word: '没有送：签了之后调度程序拿掉了，由你转交', next: '把说明交给会话就行，不用再签。' },
+    ]);
+  });
+
+  it('a session of the launcher\'s is not said to make room when it is archived in the app, nor to be the way to another account', () => {
+    const said = (roster?: SessionReport[]) => rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '2' } }), undefined, roster).next;
+    expect(said([own(BATCH)])).toBe('它是调度程序开的，到那个会话里做；现在还不能换账号。');
+    expect(said([own(BATCH, { account: 1 })])).toContain('先在 App 里归档那一个');
+    expect(said()).toMatch(/App 的会话.*调度程序开的，现在还不能换/);
+    for (const detail of ['total', 'account']) expect(rowSaid(row({ stage: { at: 'not-done', reason: 'full', detail } })).next).toContain('调度程序开的，等它的任务做完');
+    expect(rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: 'unread-3' } })).word).toBe('没有做：Claude Code 3 的会话读不出来，不知道它有没有在做');
+  });
+
+  it('the button that a command was signed with is shut as long as that one stands', () => {
+    const of = (more: Partial<Row>, hand = false, sending?: Parameters<typeof standingOf>[0]['sending']) => standingOf({ row: row(more), sending, command: JSON.parse(row({}).command!) }, hand);
+    expect([of({ status: undefined }, false, 'sending'), of({ status: undefined }, false, 'lost'), of({ status: undefined }, false, 'rejected'), of({ status: undefined }, false, 'stopped')]).toEqual(['going', 'going', undefined, undefined]);
+    for (const [at, { over }] of Object.entries(STAGES) as [StageName, { over: boolean }][]) expect(of({ stage: { at } }), at).toBe(over ? undefined : 'going');
+    expect(['waiting', undefined, 'tried', 'refused', 'withdrawn', 'voided'].map(status => of({ status }, true))).toEqual(['going', 'going', undefined, undefined, undefined, undefined]);
+    // The list is read again as long as the stage of one may change under its status, which alone the topic has.
+    for (const [at, { over }] of Object.entries(STAGES) as [StageName, { over: boolean }][]) expect(goesOn(row({ stage: { at } })), at).toBe(!over);
+    expect([row({ stage: undefined }), row({ status: undefined }), row({ status: 'refused' }), row({ stage: { at: 'delivered', over: true } })].map(goesOn)).toEqual([true, false, false, false]);
+    // Without a launcher nothing says when it is over: he hands it on, and signs another one on 命令 if he has to.
+    expect([of({}, true), of({}, false)]).toEqual(['yours', 'going']);
+    expect(YOURS_TO_HAND.word).toBe('已签，由你交给项目会话');
   });
 
   it('what is over holds nothing up, and can be taken back by the one table', () => {

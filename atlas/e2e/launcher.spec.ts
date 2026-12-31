@@ -3,8 +3,9 @@
 // authenticator and checked as the server has it (./signing.ts). What is given when is tested in tests/site/launcher.test.ts.
 // Screenshots: <output folder>/screens/launcher-<what>-<size>-<theme>.png. All of it is invented.
 
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import type { SessionReport } from '../launcher/protocol.ts';
+import { commandText } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
 import type { Core, Entity, HistoryRecord } from '../shared/model.ts';
 import type { Row } from '../src/board/command.ts';
@@ -35,7 +36,11 @@ const events = chain([
   ev('decision.open', QUESTION.decision, { question: QUESTION.question, options: QUESTION.options, tasks: [HELD], criteria: [], asked_by: 'krepi-1' }, 'krepi'),
 ].map((d, i) => ({ ...d, at: new Date(Date.now() - (60 - i) * 60_000).toISOString() })));
 
-const account = (n: number, short: string): AccountReading => ({ name: `账号 ${n}`, short, read: 'ok', week: 20 * n, resets: null, usageAt: null, usageWhy: null });
+/** The third has no reading of its usage. */
+const account = (n: number, short: string): AccountReading => ({
+  name: `账号 ${n}`, short, read: 'ok',
+  ...(n < 3 ? { week: 31 * n, resets: new Date(Date.now() + n * 40 * 3_600_000).toISOString(), usageAt: new Date(Date.now() - 60_000).toISOString(), usageWhy: null } : { week: null, resets: null, usageAt: null, usageWhy: null }),
+});
 const app = (id: string, name: string, more: Partial<SessionReading> = {}): SessionReading => ({
   id, account: '账号 1', name, kind: 'background', status: 'idle', state: null, waitingFor: null, since: new Date(Date.now() - 12 * 60_000).toISOString(), link: `session_01${id}`, ...more,
 });
@@ -56,10 +61,10 @@ async function start(page: Page, path: string, topics: Record<string, unknown> =
     const route = await channel.asked(after(events.length, n));
     await route.fulfill({ json: { build: BUILD, mark: mark(++n), events: [], topics: changed } });
   };
-  /** The Mac says how far the last command is. */
+  /** The Mac says how far the last command is. The topic has its status alone, as the server's: another stage is seen at the next reading of the list. */
   const stands = async (more: Partial<Row>) => {
     Object.assign(server.rows[0], more);
-    await say({ commands: server.topic({ recent: [[server.rows[0].number, JSON.stringify(more)]] }) });
+    await say({ commands: server.topic() });
   };
   return { server, say, stands };
 }
@@ -76,6 +81,8 @@ async function shownIsSigned(page: Page, server: Commands) {
   return { command, brief: brief! };
 }
 
+/** To the middle: at the edge it would be under the bar of a phone. */
+const center = (what: Locator) => what.evaluate((e: { scrollIntoView(o: object): void }) => e.scrollIntoView({ block: 'center' }));
 const shots = (page: Page, info: TestInfo, theme: string) => async (what: string, fullPage = false) => {
   if (fullPage) await page.evaluate('scrollTo(0, 0)');
   await page.waitForTimeout(400); // a sheet slides in
@@ -93,6 +100,8 @@ test('a task is started from its page: an account has to be chosen, and what he 
   await expect(go).toBeDisabled();
   await expect(card(page).locator('[data-cell="unchosen"]')).toHaveText('先选账号');
   await expect(card(page).getByRole('radio', { checked: true })).toHaveCount(0);
+  await expect(card(page).getByRole('radio', { name: /Claude Code 1 · north.*本周用了 31%，.* 重置/ })).toBeVisible();
+  await expect(card(page).getByRole('radio', { name: /^Claude Code 3 · east-2(?!.*本周)/ })).toBeVisible();
   await card(page).getByText('Claude Code 3 · east-2').click();
   await expect(go).toBeEnabled();
   await expect(card(page).getByRole('textbox')).toHaveCount(0);
@@ -115,14 +124,98 @@ test('a task is started from its page: an account has to be chosen, and what he 
   expect(Object.keys(command.body)).toEqual(['workspace']);
   expect(brief.split('\n')[0]).toBe(`${START}：开工`);
   expect(brief).toMatch(/负责人另外写的（从下一行到末尾）\n先做桌面。\n手机的等我看过。$/);
-  // It stays where it was signed, and says there how far it is.
+  // It stays where it was signed, and says there how far it is; and no second one is signed as long as it stands.
   await expect(signed(page)).toContainText('站点收到了，等 Mac 来取');
+  const button = page.getByTestId('next-acts').getByRole('button', { name: '开工' });
+  await expect(button).toBeDisabled();
+  await expect(page.locator('[data-cell="stands"]')).toHaveText('已签，还在途');
+  await expect(page.locator('[data-cell="says"]')).toHaveCount(0);
   await stands({ status: 'accepted', stage: { at: 'delivered' } });
   await expect(signed(page)).toContainText('送到了，等会话回报');
-  // A second one for the same task is not signed.
+  await expect(button).toBeDisabled();
+  // The same button on another page knows of it.
+  await page.getByRole('link', { name: /^待你决定/ }).filter({ visible: true }).first().click();
+  const there = page.locator(`[data-fold="starts"] [data-line="${START}"]`);
+  await expect(there.locator('[data-cell="stands"]')).toHaveText('已签，还在途');
+  await expect(there.getByRole('button', { name: '开工' })).toBeDisabled();
+  await stands({ status: 'accepted', stage: { at: 'not-done', reason: 'full', detail: 'total' } });
+  await expect(there.getByTestId('signed')).toContainText('没有做：会话的总数满了', { timeout: 20_000 });
+  await expect(there.getByRole('button', { name: '开工' })).toBeEnabled();
+});
+
+test('one that was signed elsewhere is in the way, and is seen before anything is chosen', async ({ page }) => {
+  const { server } = await start(page, `/e/${START}`);
+  const text = commandText({ format: 'atlas-command/1', kind: 'dispatch', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), target: { task: START }, object: '1'.repeat(64), account: 1, body: { workspace: 'shared' } });
+  server.rows.push({ number: `cmd-20270115T083012Z-${sha(text).toString('hex').slice(0, 8)}`, digest: sha(text).toString('hex'), command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', stage: { at: 'queued', reason: 'busy' } });
   await page.getByTestId('next-acts').getByRole('button', { name: '开工' }).click();
   await expect(card(page).locator('[data-cell="hand"]')).toContainText('这个任务已经有一条在途');
-  await expect(go).toHaveCount(0);
+  await expect(card(page)).toContainText('会话在忙');
+  await expect(card(page).getByRole('button', { name: '看一遍再签' })).toHaveCount(0);
+});
+
+test('a phone that began with little has no 开工 to press until it holds the whole, which the text is written from (case 69)', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'what a phone alone has');
+  const files: string[] = [];
+  page.on('request', q => void (/^\/(data|api)\//.test(new URL(q.url()).pathname) && files.push(new URL(q.url()).pathname)));
+  const { server } = await start(page, '/');
+  // The first screen asks for nothing more with a launcher (case 71): the numbers are e2e/phone.spec.ts's.
+  expect(new Set(files)).toEqual(new Set(['/data/docs/board.json', '/api/live', '/api/status']));
+  let arrive = () => {};
+  const held = new Promise<void>(done => (arrive = done));
+  await page.route('**/data/core.json', async route => (await held, route.fallback()));
+  await page.getByRole('link', { name: /^待你决定/ }).filter({ visible: true }).first().tap();
+  await expect(page).toHaveURL(url => url.pathname === '/decisions');
+  await expect.poll(() => files).toContain('/data/core.json');
+  await expect(page.getByRole('button', { name: '开工' })).toHaveCount(0);
+  arrive();
+  const line = page.locator(`[data-fold="starts"] [data-line="${START}"]`);
+  await expect(line).toBeVisible();
+  await line.getByRole('button', { name: '开工' }).tap();
+  await card(page).getByText('Claude Code 1 · north').tap();
+  await card(page).getByRole('button', { name: '看一遍再签' }).tap();
+  const { brief } = await shownIsSigned(page, server);
+  expect(brief).toContain('- 照计划行的“交付物”：`kernel/src/sched/`');
+  expect(brief).not.toContain('数据包里没有');
+});
+
+test('a question is answered on the overview, also after the part that signs did not load at first (case 69)', async ({ page, isMobile }) => {
+  const files: string[] = [];
+  page.on('request', q => void files.push(new URL(q.url()).pathname));
+  const { server } = await start(page, '/');
+  const row = page.locator(`[data-id="${QUESTION.decision}"]`), button = row.getByRole('button', { name: '签名回答' });
+  await page.route(/SignSheet/, route => route.abort());
+  await button.click();
+  await expect(row.getByRole('alert')).toHaveText('签名的部分没有载成，再点一次；还是不行，就刷新。');
+  await page.unroute(/SignSheet/);
+  await button.click();
+  await card(page).getByText(QUESTION.options[0]).click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  expect(server.got[0].command).toMatchObject({ kind: 'answer', target: { decision: QUESTION.decision }, body: { chosen: [QUESTION.options[0]] } });
+  await expect(row.getByTestId('signed')).toContainText('站点收到了');
+  await expect(button).toBeDisabled();
+  if (isMobile) expect(files, 'a question needs no more than the first screen has').not.toContain('/data/core.json');
+});
+
+test('what is done of a task besides its step is folded, and a change of the plan has to be written (case 63)', async ({ page }) => {
+  const { server } = await start(page, `/e/${BATCH}`);
+  const others = page.locator('[data-cell="others"]');
+  await expect(others.getByRole('button', { name: '写计划变更' })).toHaveCount(0);
+  await others.getByRole('button', { name: '别的动作' }).click();
+  await expect(others.getByRole('button', { name: '解除阻塞、恢复' })).toHaveCount(0);
+  await others.getByRole('button', { name: '写计划变更' }).click();
+  const go = card(page).getByRole('button', { name: '看一遍再签' });
+  await expect(card(page).locator('[data-cell="missing"]')).toHaveText('先写改什么');
+  await expect(go).toBeDisabled();
+  await card(page).getByRole('textbox').fill('  \n ');
+  await expect(go).toBeDisabled();
+  await card(page).getByRole('textbox').fill('D2 移到第 3 批。');
+  await go.click();
+  await expect(page.getByRole('dialog')).toContainText(`写计划变更 ${BATCH}`);
+  const { command, brief } = await shownIsSigned(page, server);
+  expect(command).toMatchObject({ kind: 'advance', target: { task: BATCH }, body: { action: 'plan-change' } });
+  expect([brief.split('\n')[0], brief.split('\n').at(-1)]).toEqual([`${BATCH}：写计划变更`, 'D2 移到第 3 批。']);
 });
 
 test('待你决定 has the tasks that can begin apart, in no number, and a question is answered in its row (cases 68 and 69)', async ({ page }) => {
@@ -150,8 +243,15 @@ test('a session is stopped on /sessions, and the confirmation says what comes of
   const { server, stands } = await start(page, '/sessions');
   const one = page.locator(`[data-session="${SESSION}"]`);
   await expect(one).toContainText('空闲');
+  // The Mac's report has it as well, and it is listed once; the way to it is that report's.
+  await expect(page.locator('#sessions')).not.toContainText('Kalyx 0.2 F03/T01');
+  await expect(one.locator('[data-cell="app"]')).toHaveAttribute('href', `https://claude.ai/code/session_01${SESSION}`);
   await one.getByRole('button', { name: '停止' }).click();
   await expect(confirmation(page)).toContainText('停了仍占一个位子');
+  await confirmation(page).getByRole('button', { name: '取消' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(server.tried).toBe(0);
+  await one.getByRole('button', { name: '停止' }).click();
   await press(page);
   await expect.poll(() => server.got.length).toBe(1);
   expect(server.got[0].command).toMatchObject({ kind: 'stop', target: { session: SESSION }, body: {} });
@@ -159,10 +259,59 @@ test('a session is stopped on /sessions, and the confirmation says what comes of
   await expect(one.getByTestId('signed')).toContainText('照做了');
 });
 
-test('without a launcher the page of a task leads to 命令 as before (case 66)', async ({ page }) => {
-  await start(page, `/e/${START}`, { launcher: undefined });
-  await expect(page.locator('#advance-why')).toHaveText('这里还点不了，到“命令”页签');
-  await expect(page.getByTestId('next-acts')).toHaveCount(0);
+test('a task that is told to pause says so everywhere, and has 继续 alone (case 64)', async ({ page }) => {
+  await start(page, `/e/${BATCH}`, { launcher: launcher({ paused: [BATCH] }) });
+  const block = page.getByTestId('task-advance');
+  await expect(block.locator('[data-condition="free"]')).toContainText('你叫它先停一下');
+  await expect(block.locator('[data-condition="free"]')).toHaveAttribute('data-holds', '0');
+  await expect(block.getByRole('button', { name: '继续' })).toBeEnabled();
+  await expect(block.locator('[data-cell="others"]')).toHaveCount(0);
+  await page.goto('/commands');
+  await expect(page.locator(`[data-advance="${BATCH}"]`)).toContainText('先停一下');
+  await expect(page.locator(`[data-advance="${BATCH}"]`)).not.toContainText('可以开');
+});
+
+// The site as it is while no launcher was ever installed: what is signed, and its text, are those of the page 命令 before there was
+// one (tests/site/launcher.test.ts); only that it is signed where it is shown is new.
+test('without a launcher a step is signed on the task\'s page, and handed on by the owner (cases 66 and 69)', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { server, stands } = await start(page, `/e/${START}`, { launcher: undefined });
+  const acts = page.getByTestId('next-acts');
+  await expect(acts.locator('[data-cell="says"]')).toHaveText('签完由你交给会话');
+  await expect(acts.locator('[data-cell="others"]')).toHaveCount(0);
+  await acts.getByRole('button', { name: '开工' }).click();
+  await expect(card(page).getByRole('radio')).toHaveCount(0);
+  await expect(card(page).locator('[data-cell="add"]')).toHaveCount(0);
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  const { command, brief } = await shownIsSigned(page, server);
+  expect(command).toMatchObject({ kind: 'advance', target: { task: START }, body: { action: 'start' } });
+  expect(brief).not.toMatch(/停在|同时在做|另外写的/);
+  await expect(page.locator('[data-cell="stands"]')).toHaveText('已签，还在途');
+  await stands({ status: 'accepted' });
+  await expect(signed(page).locator('[data-cell="said"]')).toHaveText('已签，由你交给项目会话');
+  await signed(page).getByRole('button', { name: '复制说明' }).click();
+  await expect(signed(page)).toContainText('已复制');
+  expect(await page.evaluate('navigator.clipboard.readText()')).toBe(brief);
+  await expect(acts.getByRole('button', { name: '开工' })).toBeDisabled();
+  // The list on 命令 says it as ever.
+  await signed(page).getByRole('link', { name: /“命令”页/ }).click();
+  await expect(page.locator(`[data-command="${server.rows[0].number}"] [data-cell="said"]`)).toHaveText('已接受，排队中');
+});
+
+test('without a launcher a question is signed on 待你决定, and one that is refused can be signed again (cases 66 and 69)', async ({ page }) => {
+  const { server, stands } = await start(page, '/decisions', { launcher: null });
+  await expect(page.locator('[data-fold="starts"]')).toHaveCount(0);
+  await expect(page.locator('main header').first()).toContainText('能在网站上签的题，这里就能签；其余的现在到 App 里答。');
+  const row = page.locator(`[data-id="${QUESTION.decision}"]`), button = row.getByRole('button', { name: '签名回答' });
+  await button.click();
+  await card(page).getByText(QUESTION.options[0]).click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  await expect(button).toBeDisabled();
+  await stands({ status: 'refused', reason: 'question-altered' });
+  await expect(row.getByTestId('signed')).toContainText('没有接受');
+  await expect(button).toBeEnabled();
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -189,7 +338,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(signed(page)).toContainText('站点收到了');
     await stands({ status: 'accepted', stage: { at: 'queued' } });
     await expect(signed(page)).toContainText('排队中');
-    await signed(page).scrollIntoViewIfNeeded();
+    await center(signed(page));
     await shot(`start-${++n}-signed`);
   });
 
@@ -220,7 +369,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('[data-advance]')).toHaveCount(3);
     await shot('commands', true);
     await say({ launcher: launcher({ seats: { total: [5, 9], accounts: { 1: [3, 3], 3: [1, 4] } } }) });
-    await expect(page.locator(`[data-advance="${START}"]`)).toContainText('这个账号满了');
+    await expect(page.locator(`[data-advance="${START}"]`)).toContainText('满了 3／3');
     await shot('commands-seats', true);
   });
 }
@@ -243,8 +392,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(confirmation(page)).toBeVisible();
     await shot('pause-confirm');
     await page.keyboard.press('Escape');
+    await block.getByRole('button', { name: '别的动作' }).click();
+    await block.getByRole('button', { name: '写计划变更' }).click();
+    await expect(card(page).locator('[data-cell="missing"]')).toBeVisible();
+    await shot('task-others-card');
+    await page.keyboard.press('Escape');
+    await shot('task-others');
     await say({ launcher: launcher({ paused: [BATCH] }) });
     await expect(block.getByRole('button', { name: '继续' })).toBeVisible();
+    await center(block.locator('[data-condition="free"]'));
     await shot('task-paused');
     await say({ launcher: launcher({ sessions: [] }) });
     await expect(block.getByRole('button', { name: '复制说明' })).toBeVisible();
@@ -257,5 +413,32 @@ for (const theme of ['light', 'dark'] as const) {
     await start(page, '/decisions');
     await expect(page.locator('[data-fold="starts"] [data-line]')).toHaveCount(2);
     await shots(page, info, theme)('decisions', true);
+  });
+
+  test(`screens of the site as it is without a launcher, ${theme} (case 69)`, async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    const { server, stands } = await start(page, `/e/${START}`, { launcher: undefined });
+    const acts = page.getByTestId('next-acts');
+    await acts.scrollIntoViewIfNeeded();
+    await shot('today-task');
+    await acts.getByRole('button', { name: '开工' }).click();
+    await expect(card(page).getByRole('button', { name: '看一遍再签' })).toBeVisible();
+    await shot('today-task-card');
+    await card(page).getByRole('button', { name: '看一遍再签' }).click();
+    await press(page);
+    await expect.poll(() => server.got.length).toBe(1);
+    await stands({ status: 'accepted' });
+    await expect(signed(page)).toContainText('由你交给项目会话');
+    await center(signed(page));
+    await shot('today-task-signed');
+    await page.getByRole('link', { name: /^待你决定/ }).filter({ visible: true }).first().click();
+    const row = page.locator(`[data-id="${QUESTION.decision}"]`);
+    await expect(row.getByRole('button', { name: '签名回答' })).toBeEnabled();
+    await shot('today-decisions', true);
+    await row.getByRole('button', { name: '签名回答' }).click();
+    await expect(card(page).getByText(QUESTION.options[0])).toBeVisible();
+    await shot('today-decisions-card');
   });
 }

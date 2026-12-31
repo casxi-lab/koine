@@ -1,8 +1,7 @@
 // 进度 and 下一步 of a task's page, from the ledger as it is now (src/board/task.ts; koine/0.4/A01/T01 D1, D2): how far the
 // batch is and whom it waits for, and what can be done next, with what holds and what does not, and the full text for the
-// session. They subscribe to the live channel by themselves, so that an event draws them again and not the page. Where a launcher
-// carries out what the owner signs, that is signed here (./NextActs.tsx); without one the button is shut, and where the site takes
-// commands the words lead to 命令.
+// session. They subscribe to the live channel by themselves, so that an event draws them again and not the page. Where the site
+// takes commands the step is signed here (./NextActs.tsx); where it does not the button is shut.
 
 import {
   ArrowDown, ArrowRight, Check, Circle, CircleDashed, CircleDot, CircleHelp, Clock3, Lock, Minus, X, type LucideIcon,
@@ -14,7 +13,7 @@ import { noteOf } from '@/board/alerts';
 import type { PullLine } from '@/board/github';
 import { launcherOf } from '@/board/launcher';
 import { takesCommands } from '@/board/steps';
-import { CRITERION_STATE, taskBoard, type BatchCriterion, type CriterionState, type NextCard, type NodeState, type PhaseNode, type Progress } from '@/board/task';
+import { CRITERION_STATE, taskBoard, type BatchCriterion, type CriterionState, type NextCard, type NodeState, type PhaseNode, type Progress, type TaskBoard } from '@/board/task';
 import { EntityLink } from '@/components/EntityLink';
 import { MarkdownView } from '@/components/markdown/MarkdownView';
 import { SourceMark } from '@/components/SourceMark';
@@ -44,7 +43,7 @@ export function LiveTask({ id, over, onJump }: { id: EntityId; over: boolean; on
   }
   const board = taskBoard(atlas, live, id);
   if (!board) return null;
-  const { progress, next } = board;
+  const { progress, next, others } = board;
   const note = noteOf(live, Date.now());
   return (
     <div id="progress" className={BLOCKS}>
@@ -64,7 +63,7 @@ export function LiveTask({ id, over, onJump }: { id: EntityId; over: boolean; on
         </a>
       )}
       {progress && <ProgressBlock project={id.split('/')[0]} progress={progress} note={note} />}
-      <NextBlock id={id} live={live} next={next} note={progress ? undefined : note} className={progress ? undefined : 'lg:col-span-2'} />
+      <NextBlock id={id} live={live} next={next} others={others} note={progress ? undefined : note} className={progress ? undefined : 'lg:col-span-2'} />
     </div>
   );
 }
@@ -215,7 +214,7 @@ function ProgressBlock({ project, progress: p, note }: { project: string; progre
 
 // --- 下一步 --------------------------------------------------------------------------------------
 
-function NextBlock({ id, live, next: n, note, className }: { id: EntityId; live: LiveState; next: NextCard; note?: string; className?: string }) {
+function NextBlock({ id, live, next: n, others, note, className }: { id: EntityId; live: LiveState; next: NextCard; others: TaskBoard['others']; note?: string; className?: string }) {
   const can = n.action !== null, takes = takesCommands(live), launcher = launcherOf(live);
   const failing = n.conditions.findIndex(c => !c.holds);
   return (
@@ -252,7 +251,7 @@ function NextBlock({ id, live, next: n, note, className }: { id: EntityId; live:
               ? <Clamp lines={6} className="mt-1" contentClassName="whitespace-pre-wrap text-[12px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{n.brief}</Clamp>
               : <p className="mt-1 text-[13px] text-ink-2">可以推进的时候，这里给出发给会话的全文。</p>}
           </div>}
-          {launcher.is === 'on' ? <NextActs id={id} live={live} launcher={launcher} next={n} /> : <div className="flex min-w-0 items-center gap-3">
+          {launcher.is === 'on' || (can && takes && launcher.is !== 'unread') ? <NextActs id={id} live={live} launcher={launcher} next={n} others={others} /> : <div className="flex min-w-0 items-center gap-3">
             {/* Shut either way: what can be done has the action's name and a lock, what cannot is grey. */}
             <Button
               disabled size="lg" variant={can ? 'primary' : 'subtle'} aria-describedby="advance-why"
@@ -261,8 +260,7 @@ function NextBlock({ id, live, next: n, note, className }: { id: EntityId; live:
               {can && <Lock aria-hidden />}
               {n.button}
             </Button>
-            <span id="advance-why" className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{!can ? n.why : !takes ? '签名还没有上线，现在点不了' : launcher.is === 'unread' ? '还没有读到 Mac 上的情况，读到之前签不了'
-              : <>这里还点不了，到<Link to="/commands" className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>“命令”页</Link>签{launcher.is === 'removed' && '；调度程序拿掉了，签了由你转交'}</>}</span>
+            <span id="advance-why" className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]">{!can ? n.why : takes ? '还没有读到 Mac 上的情况，读到之前签不了' : '签名还没有上线，现在点不了'}</span>
           </div>}
         </>
       )}

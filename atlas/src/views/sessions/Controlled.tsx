@@ -1,8 +1,8 @@
 // 调度程序开的会话 (koine/0.4/A02/T01, design rows 62 and 69): the sessions of the launcher's, a card each: its task, its account, how it
 // stands, what it runs with where that is not what was asked, and 停止 and 重启, each signed. Nothing is here without one.
 
-import { MonitorPlay, OctagonPause, RotateCw, Square, TriangleAlert } from 'lucide-react';
-import { accountOf, awayText, careOf, sessionActs, statusOf, tuningOf } from '@/board/acts';
+import { ArrowUpRight, MonitorPlay, OctagonPause, RotateCw, Square, TriangleAlert } from 'lucide-react';
+import { accountOf, awayText, careOf, rowOfOwn, sessionActs, statusOf, tuningOf } from '@/board/acts';
 import { numberOf } from '@/board/board';
 import type { LauncherNow } from '@/board/launcher';
 import type { SessionsView } from '@/board/sessions';
@@ -11,6 +11,7 @@ import { Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { ProjectBadge } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAtlas } from '@/data';
 import { formatTime } from '@/lib/format';
@@ -33,7 +34,7 @@ export function Controlled({ launcher, view }: { launcher: LauncherNow; view: Se
 }
 
 function One({ of: s, view, paused, away }: { of: SessionReport; view: SessionsView; paused: boolean; away: boolean }) {
-  const atlas = useAtlas(), project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s);
+  const atlas = useAtlas(), href = rowOfOwn(view, s)?.href, project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s);
   return (
     <Card className="flex min-w-0 flex-col gap-2.5 p-4" data-session={s.session} data-status={s.status}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-ink-3">
@@ -60,6 +61,7 @@ function One({ of: s, view, paused, away }: { of: SessionReport; view: SessionsV
       <div className="flex min-w-0 flex-wrap items-center gap-2 pt-0.5 pointer-coarse:gap-y-3">
         {acts.includes('stop') && <Sign what={{ act: 'stop', about: s.session }} size="sm" disabled={away}><Square aria-hidden />停止</Sign>}
         {acts.includes('restart') && <Sign what={{ act: 'restart', about: s.session }} size="sm" disabled={away}><RotateCw aria-hidden />重启</Sign>}
+        {href && <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm', variant: 'ghost' })} data-cell="app">在 App 打开<ArrowUpRight aria-hidden /></a>}
       </div>
     </Card>
   );

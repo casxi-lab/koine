@@ -32,6 +32,7 @@ import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { SAID } from './prompts.ts';
 import { type Became, type DoAnswer, FRESH_MS, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { isOf, othersIn } from './others.ts';
 import { Roster, type Session } from './roster.ts';
 import { whatIsFull } from './seats.ts';
 import type { Result } from './wire.ts';
@@ -230,6 +231,9 @@ export class Launcher {
       if (s && s.workspace !== workspace) return { reason: 'not-allowed', detail: 'workspace' };
       if (!s) {
         if (c.at <= this.stoppedAt(c.target.task!)) return { reason: 'session-stopped' };
+        const { sessions, unread } = othersIn(config.accounts, pid => this.o.host.start(pid), this.isOurs), other = sessions.find(o => isOf(o, c.target.task!));
+        if (other) return { reason: 'elsewhere', detail: String(other.account) };
+        if (unread.length > 0) return { reason: 'elsewhere', detail: `unread-${unread[0]}` };
         if (mark?.paused) return { why: 'paused' };
         const full = whatIsFull(c.account!);
         if (full) return { reason: 'full', detail: full };
@@ -257,6 +261,9 @@ export class Launcher {
     }
     return { session: s };
   }
+
+  /** Whether a process is one of the roster's; what is in it may be another conversation since a /clear. */
+  private isOurs = (pid: number, id: string): boolean => this.roster.sessions.some(s => s.run && (s.run.pid === undefined ? s.id === id : s.run.pid === pid));
 
   private newId(): string {
     for (;;) {

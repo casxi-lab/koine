@@ -4754,10 +4754,13 @@ row for each thing and how many there are of each kind:
   waits for, as `task.stop` has it, stands under its title. What the last 500 events do not have is said to be not read.
 - What a session alone asks, which the ledger does not have, has the question for its title, and says so.
 - It is answered in the app: 去 App 里答 leads to the session that asks, else to the one that works on the task, else to the one
-  that leads the stage. A question that the page 命令 has leads there where the site takes commands (`onCommands`): the
+  that leads the stage. A question that the site has is [signed here](#signing-where-it-is-shown), and on the overview, where the site takes
+  commands (`onCommands`): the
   ledger asked it, and not only holds it from the register it took the place of. One that names no task and was asked before
   the last 500 events is not known to be there, though 命令 has it. The button of that and of all else is shut, and the page says
   that it is answered in the app; what a session alone asks has none.
+- With a launcher the tasks that can be started stand in a fold of their own (可以开工, `starts` of `todosOf`), each with its button. They are in no
+  number: nothing waits for him to start a task.
 - Below stand a line for `lead`, with the text for the session behind each task that can be begun, go on or be closed, and one for
   `later`, of which twenty are drawn until the reader asks for the rest.
 - On a past day it says that it is of now, and leads to the list as it was that day.
@@ -4826,9 +4829,11 @@ session that works on it and its whole road from start to close (koine/0.4/A01/T
 - A phase before the present one is done where an event of it is found, 没有经过 where the events go back to the
   batch's opening without one, and 没有读到 where they do not go back that far. A task whose budget counts 批
   (koine's own documents) has neither `implementing` nor `recording`.
-- The button is there and shut until `koine/0.4/A02/T01`. One that could be pressed has the action's name and a lock, and
-  beside it that it is signed on the page 命令, with the link, or, on a site that takes no commands, that signing is not there
-  yet; any other is grey with the reason beside it.
+- What can be done is [signed here](#signing-where-it-is-shown) (`src/views/task/NextActs.tsx`), where the site takes commands. On one that takes none the
+  button has the action's name and a lock, and beside it that signing is not there yet; any other is grey with the reason beside it.
+- With a launcher that is there the buttons are those of the task: its step, 先停一下 or, once it is told to pause, 继续 alone, and behind 别的动作
+  a change of the plan, a notice to the projects and the end of a stop (`othersOf`), whose texts are `shared/ledger/other.ts`'s.
+  A task that is told to pause says so in place of the condition that nothing stands in its way.
 - Two things lag, and the page says which it did not read. What a record writes (the plan of the batches, the
   limits of review, the budget used) and the criteria's texts come with the next bundle. While the ledger has
   the start as effective, or a batch opened, and the bundle has not the start record or those of the batches
@@ -4906,7 +4911,13 @@ Tests: `tests/site/open-pulls.test.ts` (each cell and the order, on the two samp
 `/sessions` (会话与用量, koine/0.4/A03/T00) shows the Claude sessions on the Mac as they are now, those that wait for the
 owner first, how long the accounts' weekly quotas last, and whether the machine has room; how it is laid out and what of the
 quotas is worked out is in [docs/design.md](docs/design.md#the-page-会话与用量) (koine/0.4/A01/T03). It reads the topic `sessions` of [the live channel](#the-live-channel), which a program on the Mac fills
-([deploy/README.md](deploy/README.md#collector)), and the ledger's projection; nothing on it can be acted on but the links to the app.
+([deploy/README.md](deploy/README.md#collector)), and the ledger's projection; nothing on it can be acted on but the links to the app
+and, with a launcher, its own sessions.
+
+- **The launcher's sessions** (受控会话, `src/views/sessions/Controlled.tsx`) stand above the others, by the topic `launcher`: the task, the account, what it
+  is doing, what it was opened with and what it says it runs with, and what is to be looked at. Each is stopped or restarted
+  [here](#signing-where-it-is-shown). The collector reports them as it does every session of an account, so the table below leaves them out, but
+  for one that waits for the owner: that is among 等你 as well.
 
 - **The task** of a session is read from its name alone (`shared/session-names.ts`): `Koine 0.4 A03/T00`, with or
   without words after it, when the ledger or a plan has that task; `Koine 0.4` is the session that leads the stage. Every
@@ -5209,7 +5220,33 @@ The page `/commands` (命令) answers the open questions, has a task started, a 
 - **A passkey** is registered under the internal name alone. The page gives one line to copy to the Mac, and
   apart from it the fingerprint, to be typed there by hand: that is the owner's own look at the two being the same.
 
-`@simplewebauthn/browser` (exact) is loaded with this page only.
+`@simplewebauthn/browser` (exact) is loaded with what signs only: this page, and the sheet below once a button is pressed.
+
+#### Signing where it is shown
+
+A step is signed on the page of its task too, a question on 待你决定 and on the overview, a task is started from 待你决定, and a session is
+stopped on `/sessions` (koine/0.4/A02/T01, design rows 58 to 70). `src/views/commands/Sign.tsx` is the button; what it opens, `SignSheet.tsx`, is
+loaded when it is first pressed, so a first screen has none of it, and when it cannot be loaded the button says so and tries again.
+
+- The card, the confirmation, the signing and the sending are those of `/commands` (`signing.tsx`, `useSigning`), and so is the command: without a launcher it is,
+  to the letter, what `/commands` signed before there was one, and so is every word that page says of it
+  (`tests/fixtures/command/words-without-launcher.json` has them from before).
+- **Who carries it out** is worked out once, when the confirmation is made (`wayOf`, `src/board/acts.ts`): the task's own session of the launcher (`session`), a
+  session that is opened for it on the account the owner names (`dispatch`), the project's session, to which he hands it (`lead`), a session of the app, for which
+  there is the text to copy (`copy`), or himself, where there is no launcher (`hand`). When that has changed by the time he signs, the
+  confirmation says so.
+- **Nothing is chosen for him**: no account is marked before he marks one. Beside each stands how much of its week is used and when it is given anew, and how many
+  of its seats are taken, once the launcher counts them.
+- What he adds in his own words (at most 1,000 characters, only with a launcher) is the end of the brief, and is signed with it. It is stored nowhere before
+  that and is in no address and no title.
+- **The button is shut while what was signed with it stands** (`standingOf`), on every page of this tab, and lights again when that is over. After a
+  reload the page knows of it once the list is read: then the card has the command that is under way in place of the button to go on.
+  Without a launcher nothing says when it is over: once the Mac has taken it, it says 已签，由你交给项目会话, with the text to copy.
+- **How far a command is** (`src/board/stages.ts`, a sentence for every stage, wait and reason of `shared/command/stages.ts` and the launcher) keeps
+  apart what was not done, what was, and what nobody knows. The topic `commands` has a command's status, which stays `accepted` while its stage changes, so
+  while one is on its way the page reads the list again every 15 seconds.
+- The launcher is `on`, `unread` (nothing was heard of it yet: nothing it carries out can be signed), `none` or `removed` (`src/board/launcher.ts`). While it does
+  not answer, 停止, 重启, 先停一下 and 继续 are shut, for they count for five minutes; a step can be signed and waits.
 
 `npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
@@ -5360,7 +5397,9 @@ The samples are `tests/fixtures/command/`, written by `scripts/write-command-fix
 and `refused.json`, which the browser, Node (`tests/command/command.test.ts`) and the server
 (`deploy/tests/test_command_samples.py`) read alike, and `browser.json`, the answers of a real browser for
 a passkey that existed only in the run that wrote it. The page's tests are `tests/site/commands.test.ts` (what can be
-signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the page at both sizes, signing for real);
+signed, every word said, the sending again) and `e2e/commands-page.spec.ts` (the page at both sizes, signing for real); of signing elsewhere and
+with a launcher `tests/site/launcher.test.ts` and `e2e/launcher.spec.ts`, and `verifier/tests/site.test.ts` has the page's commands carried out by the
+verifier and the launcher;
 `verifier/tests/loop.test.ts` runs the loop against the server itself, in one case with the page's own code and the ledger agent
 too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/ledger/owner-socket.test.ts` that agent and
 `tests/ledger/owner-events.test.ts` the guards alone, `deploy/tests/test_commands.py` the server alone. The
@@ -5403,6 +5442,9 @@ node <out.mjs> --config <file> files | check | start
   that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
 - `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the four sentences the launcher says itself.
 - `seats.ts`: where the limits on how many sessions are open will be; for now there is always a seat.
+- `others.ts`: whether another session of the owner's has the task, by its title and those it had before, in the session files of
+  every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
+  one task, and each on its own copy of what the other has done. It is asked only while the launcher has no session of the task itself.
 
 A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at
 rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.
