@@ -1,677 +1,721 @@
 part	operation	what	number	of
-改前到改后	apart	对 → 对	415	2446
-改前到改后	apart	对 → 错	2	2446
-改前到改后	apart	对 → 没有答案	93	2446
-改前到改后	apart	错 → 对	6	2446
-改前到改后	apart	错 → 错	4	2446
-改前到改后	apart	错 → 没有答案	7	2446
-改前到改后	apart	没有答案 → 对	274	2446
-改前到改后	apart	没有答案 → 没有答案	1641	2446
-改前到改后	apart	一边判不了	4	2446
-改前到改后	approx	对 → 对	11950	55713
-改前到改后	approx	对 → 没有答案	1316	55713
-改前到改后	approx	错 → 对	401	55713
-改前到改后	approx	错 → 错	18	55713
-改前到改后	approx	错 → 没有答案	99	55713
-改前到改后	approx	没有答案 → 对	18296	55713
-改前到改后	approx	没有答案 → 错	1	55713
-改前到改后	approx	没有答案 → 没有答案	23569	55713
-改前到改后	approx	一边判不了	63	55713
-改前到改后	at	对 → 对	1016	5845
-改前到改后	at	对 → 没有答案	199	5845
-改前到改后	at	错 → 对	23	5845
-改前到改后	at	错 → 错	3	5845
-改前到改后	at	错 → 没有答案	13	5845
-改前到改后	at	没有答案 → 对	578	5845
-改前到改后	at	没有答案 → 错	1	5845
-改前到改后	at	没有答案 → 没有答案	4007	5845
-改前到改后	at	一边判不了	5	5845
-改前到改后	eval	对 → 对	1540	2009
-改前到改后	eval	对 → 没有答案	26	2009
-改前到改后	eval	错 → 对	1	2009
-改前到改后	eval	没有答案 → 对	363	2009
-改前到改后	eval	没有答案 → 没有答案	75	2009
-改前到改后	eval	一边判不了	4	2009
-改前到改后	f-ask	对 → 对	2435	16947
-改前到改后	f-ask	对 → 错	2	16947
-改前到改后	f-ask	对 → 没有答案	82	16947
-改前到改后	f-ask	错 → 对	57	16947
-改前到改后	f-ask	错 → 错	3	16947
-改前到改后	f-ask	错 → 没有答案	189	16947
-改前到改后	f-ask	没有答案 → 对	2285	16947
-改前到改后	f-ask	没有答案 → 错	2	16947
-改前到改后	f-ask	没有答案 → 没有答案	11880	16947
-改前到改后	f-ask	一边判不了	12	16947
-改前到改后	f-diff	对 → 对	9257	19250
-改前到改后	f-diff	对 → 错	2	19250
-改前到改后	f-diff	对 → 没有答案	218	19250
-改前到改后	f-diff	错 → 对	252	19250
-改前到改后	f-diff	错 → 错	13	19250
-改前到改后	f-diff	错 → 没有答案	2	19250
-改前到改后	f-diff	没有答案 → 对	8575	19250
-改前到改后	f-diff	没有答案 → 错	4	19250
-改前到改后	f-diff	没有答案 → 没有答案	881	19250
-改前到改后	f-diff	一边判不了	46	19250
-改前到改后	f-refine	对 → 对	4595	10094
-改前到改后	f-refine	对 → 错	2	10094
-改前到改后	f-refine	对 → 没有答案	75	10094
-改前到改后	f-refine	错 → 对	175	10094
-改前到改后	f-refine	错 → 错	4	10094
-改前到改后	f-refine	错 → 没有答案	1	10094
-改前到改后	f-refine	没有答案 → 对	4689	10094
-改前到改后	f-refine	没有答案 → 错	7	10094
-改前到改后	f-refine	没有答案 → 没有答案	526	10094
-改前到改后	f-refine	一边判不了	20	10094
-改前到改后	f-series	对 → 对	2324	18299
-改前到改后	f-series	对 → 没有答案	85	18299
-改前到改后	f-series	错 → 对	51	18299
-改前到改后	f-series	错 → 错	5	18299
-改前到改后	f-series	错 → 没有答案	103	18299
-改前到改后	f-series	没有答案 → 对	2096	18299
-改前到改后	f-series	没有答案 → 错	1	18299
-改前到改后	f-series	没有答案 → 没有答案	13386	18299
-改前到改后	f-series	一边判不了	248	18299
-改前到改后	f-subs	对 → 对	32453	73388
-改前到改后	f-subs	对 → 错	5	73388
-改前到改后	f-subs	对 → 没有答案	717	73388
-改前到改后	f-subs	错 → 对	786	73388
-改前到改后	f-subs	错 → 错	32	73388
-改前到改后	f-subs	错 → 没有答案	1	73388
-改前到改后	f-subs	没有答案 → 对	34995	73388
-改前到改后	f-subs	没有答案 → 错	23	73388
-改前到改后	f-subs	没有答案 → 没有答案	4180	73388
-改前到改后	f-subs	一边判不了	196	73388
-改前到改后	fexpr	对 → 对	22632	50475
-改前到改后	fexpr	对 → 错	9	50475
-改前到改后	fexpr	对 → 没有答案	423	50475
-改前到改后	fexpr	错 → 对	1086	50475
-改前到改后	fexpr	错 → 错	23	50475
-改前到改后	fexpr	错 → 没有答案	10	50475
-改前到改后	fexpr	没有答案 → 对	23557	50475
-改前到改后	fexpr	没有答案 → 错	15	50475
-改前到改后	fexpr	没有答案 → 没有答案	2677	50475
-改前到改后	fexpr	一边判不了	43	50475
-改前到改后	ineq	对 → 对	2602	14815
-改前到改后	ineq	对 → 错	3	14815
-改前到改后	ineq	对 → 没有答案	557	14815
-改前到改后	ineq	错 → 对	55	14815
-改前到改后	ineq	错 → 错	11	14815
-改前到改后	ineq	错 → 没有答案	63	14815
-改前到改后	ineq	没有答案 → 对	1460	14815
-改前到改后	ineq	没有答案 → 没有答案	10064	14815
-改前到改后	mpoly	对 → 对	286	6025
-改前到改后	mpoly	对 → 没有答案	91	6025
-改前到改后	mpoly	错 → 没有答案	38	6025
-改前到改后	mpoly	没有答案 → 对	4000	6025
-改前到改后	mpoly	没有答案 → 没有答案	1610	6025
-改前到改后	rat-diff	对 → 对	406	2443
-改前到改后	rat-diff	对 → 没有答案	107	2443
-改前到改后	rat-diff	错 → 对	9	2443
-改前到改后	rat-diff	错 → 错	2	2443
-改前到改后	rat-diff	错 → 没有答案	9	2443
-改前到改后	rat-diff	没有答案 → 对	257	2443
-改前到改后	rat-diff	没有答案 → 没有答案	1647	2443
-改前到改后	rat-diff	一边判不了	6	2443
-改前到改后	simplify	对 → 对	24256	37075
-改前到改后	simplify	对 → 错	5	37075
-改前到改后	simplify	对 → 没有答案	330	37075
-改前到改后	simplify	错 → 对	706	37075
-改前到改后	simplify	错 → 错	44	37075
-改前到改后	simplify	错 → 没有答案	1	37075
-改前到改后	simplify	没有答案 → 对	9379	37075
-改前到改后	simplify	没有答案 → 错	6	37075
-改前到改后	simplify	没有答案 → 没有答案	2320	37075
-改前到改后	simplify	一边判不了	28	37075
-改前到改后	subs	对 → 对	17165	26183
-改前到改后	subs	对 → 错	12	26183
-改前到改后	subs	对 → 没有答案	283	26183
-改前到改后	subs	错 → 对	390	26183
-改前到改后	subs	错 → 错	31	26183
-改前到改后	subs	错 → 没有答案	1	26183
-改前到改后	subs	没有答案 → 对	6581	26183
-改前到改后	subs	没有答案 → 没有答案	1686	26183
-改前到改后	subs	一边判不了	34	26183
-改前到改后	全部	对 → 对	133332	341007
-改前到改后	全部	对 → 错	42	341007
-改前到改后	全部	对 → 没有答案	4602	341007
-改前到改后	全部	错 → 对	3998	341007
-改前到改后	全部	错 → 错	193	341007
-改前到改后	全部	错 → 没有答案	537	341007
-改前到改后	全部	没有答案 → 对	117385	341007
-改前到改后	全部	没有答案 → 错	60	341007
-改前到改后	全部	没有答案 → 没有答案	80149	341007
-改前到改后	全部	一边判不了	709	341007
-改后到文字	apart	对 → 对	695	2446
-改后到文字	apart	错 → 错	6	2446
-改后到文字	apart	没有答案 → 没有答案	1741	2446
-改后到文字	apart	一边判不了	4	2446
-改后到文字	approx	对 → 对	30059	55713
-改后到文字	approx	对 → 错	5	55713
-改后到文字	approx	对 → 没有答案	583	55713
-改后到文字	approx	错 → 错	19	55713
-改后到文字	approx	没有答案 → 对	326	55713
-改后到文字	approx	没有答案 → 没有答案	24661	55713
-改后到文字	approx	一边判不了	60	55713
-改后到文字	at	对 → 对	1617	5845
-改后到文字	at	错 → 错	4	5845
-改后到文字	at	没有答案 → 没有答案	4219	5845
-改后到文字	at	一边判不了	5	5845
-改后到文字	eval	对 → 对	1904	2009
-改后到文字	eval	没有答案 → 没有答案	101	2009
-改后到文字	eval	一边判不了	4	2009
-改后到文字	f-ask	对 → 对	4725	16947
-改后到文字	f-ask	对 → 没有答案	52	16947
-改后到文字	f-ask	错 → 错	7	16947
-改后到文字	f-ask	没有答案 → 没有答案	12151	16947
-改后到文字	f-ask	一边判不了	12	16947
-改后到文字	f-diff	对 → 对	17560	19250
-改后到文字	f-diff	对 → 错	2	19250
-改后到文字	f-diff	对 → 没有答案	522	19250
-改后到文字	f-diff	错 → 对	1	19250
-改后到文字	f-diff	错 → 错	17	19250
-改后到文字	f-diff	错 → 没有答案	1	19250
-改后到文字	f-diff	没有答案 → 没有答案	1101	19250
-改后到文字	f-diff	一边判不了	46	19250
-改后到文字	f-refine	对 → 对	9157	10094
-改后到文字	f-refine	对 → 没有答案	302	10094
-改后到文字	f-refine	错 → 错	13	10094
-改后到文字	f-refine	没有答案 → 没有答案	602	10094
-改后到文字	f-refine	一边判不了	20	10094
-改后到文字	f-series	对 → 对	4399	18299
-改后到文字	f-series	对 → 没有答案	73	18299
-改后到文字	f-series	错 → 错	6	18299
-改后到文字	f-series	没有答案 → 没有答案	13576	18299
-改后到文字	f-series	一边判不了	245	18299
-改后到文字	f-subs	对 → 对	65896	73388
-改后到文字	f-subs	对 → 错	1	73388
-改后到文字	f-subs	对 → 没有答案	2345	73388
-改后到文字	f-subs	错 → 错	59	73388
-改后到文字	f-subs	错 → 没有答案	1	73388
-改后到文字	f-subs	没有答案 → 没有答案	4898	73388
-改后到文字	f-subs	一边判不了	188	73388
-改后到文字	fexpr	对 → 对	45701	50475
-改后到文字	fexpr	对 → 没有答案	1574	50475
-改后到文字	fexpr	错 → 错	47	50475
-改后到文字	fexpr	没有答案 → 没有答案	3110	50475
-改后到文字	fexpr	一边判不了	43	50475
-改后到文字	ineq	对 → 对	4117	14815
-改后到文字	ineq	错 → 错	14	14815
-改后到文字	ineq	没有答案 → 没有答案	10684	14815
-改后到文字	mpoly	对 → 对	4286	6025
-改后到文字	mpoly	没有答案 → 没有答案	1739	6025
-改后到文字	rat-diff	对 → 对	672	2443
-改后到文字	rat-diff	错 → 错	2	2443
-改后到文字	rat-diff	没有答案 → 没有答案	1763	2443
-改后到文字	rat-diff	一边判不了	6	2443
-改后到文字	simplify	对 → 对	34341	37075
-改后到文字	simplify	错 → 错	55	37075
-改后到文字	simplify	没有答案 → 没有答案	2651	37075
-改后到文字	simplify	一边判不了	28	37075
-改后到文字	subs	对 → 对	24139	26183
-改后到文字	subs	错 → 错	43	26183
-改后到文字	subs	没有答案 → 没有答案	1970	26183
-改后到文字	subs	一边判不了	31	26183
-改后到文字	全部	对 → 对	249268	341007
-改后到文字	全部	对 → 错	8	341007
-改后到文字	全部	对 → 没有答案	5451	341007
-改后到文字	全部	错 → 对	1	341007
-改后到文字	全部	错 → 错	292	341007
-改后到文字	全部	错 → 没有答案	2	341007
-改后到文字	全部	没有答案 → 对	326	341007
-改后到文字	全部	没有答案 → 没有答案	84967	341007
-改后到文字	全部	一边判不了	692	341007
-改前到文字	apart	对 → 对	415	2446
-改前到文字	apart	对 → 错	2	2446
-改前到文字	apart	对 → 没有答案	93	2446
-改前到文字	apart	错 → 对	6	2446
-改前到文字	apart	错 → 错	4	2446
-改前到文字	apart	错 → 没有答案	7	2446
-改前到文字	apart	没有答案 → 对	274	2446
-改前到文字	apart	没有答案 → 没有答案	1641	2446
-改前到文字	apart	一边判不了	4	2446
-改前到文字	approx	对 → 对	11950	55713
-改前到文字	approx	对 → 没有答案	1316	55713
-改前到文字	approx	错 → 对	401	55713
-改前到文字	approx	错 → 错	18	55713
-改前到文字	approx	错 → 没有答案	99	55713
-改前到文字	approx	没有答案 → 对	18034	55713
-改前到文字	approx	没有答案 → 错	6	55713
-改前到文字	approx	没有答案 → 没有答案	23826	55713
-改前到文字	approx	一边判不了	63	55713
-改前到文字	at	对 → 对	1016	5845
-改前到文字	at	对 → 没有答案	199	5845
-改前到文字	at	错 → 对	23	5845
-改前到文字	at	错 → 错	3	5845
-改前到文字	at	错 → 没有答案	13	5845
-改前到文字	at	没有答案 → 对	578	5845
-改前到文字	at	没有答案 → 错	1	5845
-改前到文字	at	没有答案 → 没有答案	4007	5845
-改前到文字	at	一边判不了	5	5845
-改前到文字	eval	对 → 对	1540	2009
-改前到文字	eval	对 → 没有答案	26	2009
-改前到文字	eval	错 → 对	1	2009
-改前到文字	eval	没有答案 → 对	363	2009
-改前到文字	eval	没有答案 → 没有答案	75	2009
-改前到文字	eval	一边判不了	4	2009
-改前到文字	f-ask	对 → 对	2435	16947
-改前到文字	f-ask	对 → 错	2	16947
-改前到文字	f-ask	对 → 没有答案	82	16947
-改前到文字	f-ask	错 → 对	57	16947
-改前到文字	f-ask	错 → 错	3	16947
-改前到文字	f-ask	错 → 没有答案	189	16947
-改前到文字	f-ask	没有答案 → 对	2233	16947
-改前到文字	f-ask	没有答案 → 错	2	16947
-改前到文字	f-ask	没有答案 → 没有答案	11932	16947
-改前到文字	f-ask	一边判不了	12	16947
-改前到文字	f-diff	对 → 对	9257	19250
-改前到文字	f-diff	对 → 错	2	19250
-改前到文字	f-diff	对 → 没有答案	218	19250
-改前到文字	f-diff	错 → 对	252	19250
-改前到文字	f-diff	错 → 错	13	19250
-改前到文字	f-diff	错 → 没有答案	2	19250
-改前到文字	f-diff	没有答案 → 对	8053	19250
-改前到文字	f-diff	没有答案 → 错	4	19250
-改前到文字	f-diff	没有答案 → 没有答案	1404	19250
-改前到文字	f-diff	一边判不了	45	19250
-改前到文字	f-refine	对 → 对	4595	10094
-改前到文字	f-refine	对 → 错	2	10094
-改前到文字	f-refine	对 → 没有答案	75	10094
-改前到文字	f-refine	错 → 对	175	10094
-改前到文字	f-refine	错 → 错	4	10094
-改前到文字	f-refine	错 → 没有答案	1	10094
-改前到文字	f-refine	没有答案 → 对	4387	10094
-改前到文字	f-refine	没有答案 → 错	7	10094
-改前到文字	f-refine	没有答案 → 没有答案	828	10094
-改前到文字	f-refine	一边判不了	20	10094
-改前到文字	f-series	对 → 对	2324	18299
-改前到文字	f-series	对 → 没有答案	85	18299
-改前到文字	f-series	错 → 对	51	18299
-改前到文字	f-series	错 → 错	5	18299
-改前到文字	f-series	错 → 没有答案	103	18299
-改前到文字	f-series	没有答案 → 对	2025	18299
-改前到文字	f-series	没有答案 → 错	1	18299
-改前到文字	f-series	没有答案 → 没有答案	13462	18299
-改前到文字	f-series	一边判不了	243	18299
-改前到文字	f-subs	对 → 对	32453	73388
-改前到文字	f-subs	对 → 错	5	73388
-改前到文字	f-subs	对 → 没有答案	717	73388
-改前到文字	f-subs	错 → 对	786	73388
-改前到文字	f-subs	错 → 错	32	73388
-改前到文字	f-subs	错 → 没有答案	1	73388
-改前到文字	f-subs	没有答案 → 对	32654	73388
-改前到文字	f-subs	没有答案 → 错	23	73388
-改前到文字	f-subs	没有答案 → 没有答案	6526	73388
-改前到文字	f-subs	一边判不了	191	73388
-改前到文字	fexpr	对 → 对	22632	50475
-改前到文字	fexpr	对 → 错	9	50475
-改前到文字	fexpr	对 → 没有答案	423	50475
-改前到文字	fexpr	错 → 对	1086	50475
-改前到文字	fexpr	错 → 错	23	50475
-改前到文字	fexpr	错 → 没有答案	10	50475
-改前到文字	fexpr	没有答案 → 对	21985	50475
-改前到文字	fexpr	没有答案 → 错	15	50475
-改前到文字	fexpr	没有答案 → 没有答案	4251	50475
-改前到文字	fexpr	一边判不了	41	50475
-改前到文字	ineq	对 → 对	2602	14815
-改前到文字	ineq	对 → 错	3	14815
-改前到文字	ineq	对 → 没有答案	557	14815
-改前到文字	ineq	错 → 对	55	14815
-改前到文字	ineq	错 → 错	11	14815
-改前到文字	ineq	错 → 没有答案	63	14815
-改前到文字	ineq	没有答案 → 对	1460	14815
-改前到文字	ineq	没有答案 → 没有答案	10064	14815
-改前到文字	mpoly	对 → 对	286	6025
-改前到文字	mpoly	对 → 没有答案	91	6025
-改前到文字	mpoly	错 → 没有答案	38	6025
-改前到文字	mpoly	没有答案 → 对	4000	6025
-改前到文字	mpoly	没有答案 → 没有答案	1610	6025
-改前到文字	rat-diff	对 → 对	406	2443
-改前到文字	rat-diff	对 → 没有答案	107	2443
-改前到文字	rat-diff	错 → 对	9	2443
-改前到文字	rat-diff	错 → 错	2	2443
-改前到文字	rat-diff	错 → 没有答案	9	2443
-改前到文字	rat-diff	没有答案 → 对	257	2443
-改前到文字	rat-diff	没有答案 → 没有答案	1647	2443
-改前到文字	rat-diff	一边判不了	6	2443
-改前到文字	simplify	对 → 对	24256	37075
-改前到文字	simplify	对 → 错	5	37075
-改前到文字	simplify	对 → 没有答案	330	37075
-改前到文字	simplify	错 → 对	706	37075
-改前到文字	simplify	错 → 错	44	37075
-改前到文字	simplify	错 → 没有答案	1	37075
-改前到文字	simplify	没有答案 → 对	9379	37075
-改前到文字	simplify	没有答案 → 错	6	37075
-改前到文字	simplify	没有答案 → 没有答案	2320	37075
-改前到文字	simplify	一边判不了	28	37075
-改前到文字	subs	对 → 对	17165	26183
-改前到文字	subs	对 → 错	12	26183
-改前到文字	subs	对 → 没有答案	283	26183
-改前到文字	subs	错 → 对	390	26183
-改前到文字	subs	错 → 错	31	26183
-改前到文字	subs	错 → 没有答案	1	26183
-改前到文字	subs	没有答案 → 对	6581	26183
-改前到文字	subs	没有答案 → 没有答案	1686	26183
-改前到文字	subs	一边判不了	34	26183
-改前到文字	全部	对 → 对	133332	341007
-改前到文字	全部	对 → 错	42	341007
-改前到文字	全部	对 → 没有答案	4602	341007
-改前到文字	全部	错 → 对	3998	341007
-改前到文字	全部	错 → 错	193	341007
-改前到文字	全部	错 → 没有答案	537	341007
-改前到文字	全部	没有答案 → 对	112263	341007
-改前到文字	全部	没有答案 → 错	65	341007
-改前到文字	全部	没有答案 → 没有答案	85279	341007
-改前到文字	全部	一边判不了	696	341007
-改后与文字比（条请求）	another error: DivisionByZero | NonIntegerExponent	R06；R06	13	161178
-改后与文字比（条请求）	another error: DivisionByZero | OutsideDomain	R06；R06	27	161178
-改后与文字比（条请求）	another error: OutsideDomain | DivisionByZero	R02；R02, the answer of the session stays without its calls of order 0	10	161178
-改后与文字比（条请求）	another error: OutsideDomain | DivisionByZero	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	2	161178
-改后与文字比（条请求）	another error: OutsideDomain | NonIntegerExponent	R06；R06	148	161178
-改后与文字比（条请求）	another error: OutsideDomain | NonIntegerExponent	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	2	161178
-改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02；R02, the names outside stay names	13	161178
-改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02, the names outside stay names；R02, the answer of the session stays without its calls of order 0	3	161178
-改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02；R02, the answer of the session stays without its calls of order 0	2	161178
-改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	2	161178
-改后与文字比（条请求）	another error: Undecided | NonIntegerExponent	R06；R06	134	161178
-改后与文字比（条请求）	another error: Undecided | OutsideDomain	R06；R06	1359	161178
-改后与文字比（条请求）	another error: Undecided | ResourceLimit max_work	R02, an order 0 opened in the session；R10	1	161178
-改后与文字比（条请求）	another error: unevaluated | NonIntegerExponent	R06；R06	37	161178
-改后与文字比（条请求）	another error: unevaluated | OutsideDomain	R06；R06	228	161178
-改后与文字比（条请求）	another error: unknown | NonIntegerExponent	R06；R06	31	161178
-改后与文字比（条请求）	another error: unknown | OutsideDomain	R06；R06	164	161178
-改后与文字比（条请求）	another text that no point decides, the same part by part	-	5	161178
-改后与文字比（条请求）	another text, and no value at any point	-	22	161178
-改后与文字比（条请求）	another text, the same at the points	-	933	161178
-改后与文字比（条请求）	another value or condition at a point	R02；R02, the answer of the session stays without its calls of order 0	8	161178
-改后与文字比（条请求）	another value or condition at a point	R02；R02, the names outside stay names	1	161178
-改后与文字比（条请求）	error or answer: DivisionByZero | answer	R02；R02, the names outside stay names	1	161178
-改后与文字比（条请求）	error or answer: OutsideDomain | answer	R02；R02, the names outside stay names	2	161178
-改后与文字比（条请求）	error or answer: OutsideDomain | answer	R02, the names outside stay names；R02, the names outside stay names	1	161178
-改后与文字比（条请求）	error or answer: Undecided | answer	R02；R02, the answer of the session stays without its calls of order 0	5	161178
-改后与文字比（条请求）	error or answer: answer | NonIntegerExponent	R06；R06	498	161178
-改后与文字比（条请求）	error or answer: answer | NonIntegerExponent	R06 and R02；R06	4	161178
-改后与文字比（条请求）	error or answer: answer | OutsideDomain	R06；R06	2493	161178
-改后与文字比（条请求）	error or answer: answer | OutsideDomain	R06 and R02；R06	18	161178
-改后与文字比（条请求）	error or answer: answer | ResourceLimit max_nodes	R02, an order 0 opened in the session；R10	3	161178
-改后与文字比（条请求）	error or answer: answer | ResourceLimit max_nodes	R02, the names outside stay names；R10	1	161178
-改后与文字比（条请求）	error or answer: answer | Undecided	R02；R02, the answer of the session stays without its calls of order 0	9	161178
-改后与文字比（条请求）	error or answer: answer | Undecided	R02；R02, the names outside stay names	6	161178
-改后与文字比（条请求）	error or answer: answer | Undecided	R02, the names outside stay names；R02, the names outside stay names	2	161178
-改后与文字比（条请求）	not decided at a point	R02；R02, the names outside stay names	3	161178
-改后与文字比（条请求）	not decided at a point	R02；R02, the answer of the session stays without its calls of order 0	2	161178
-改后与文字比（条请求）	the same kind of error, another place or other words	-	10909	161178
-改后与文字比（条请求）	the same line	-	144075	161178
-改后与文字比（条请求）	the same only where there is no value	R02；R02, the names outside stay names	1	161178
-与别处的名字仍写作名字比（条请求）	another text, the same at the points	-	31	161178
-与别处的名字仍写作名字比（条请求）	not asked	-	6498	161178
-与别处的名字仍写作名字比（条请求）	the same but for the names of bound symbols and calls that read nothing	-	11056	161178
-与别处的名字仍写作名字比（条请求）	the same kind of error, another place or other words	-	6000	161178
-与别处的名字仍写作名字比（条请求）	the same line	-	137593	161178
-由对变没有答案（点）	apart	the text has no answer either: NotPolynomial	89	341007
-由对变没有答案（点）	apart	R05: the text fails too, DivisionByZero	4	341007
-由对变没有答案（点）	approx	the text has no answer either: Undecided	1134	341007
-由对变没有答案（点）	approx	R05: the text fails too, DivisionByZero	151	341007
-由对变没有答案（点）	approx	the text has no answer either: a name is not stored	31	341007
-由对变没有答案（点）	at	the text has no answer either: NotPolynomial	175	341007
-由对变没有答案（点）	at	R05: the text fails too, DivisionByZero	22	341007
-由对变没有答案（点）	at	the text has no answer either: a name is not stored	2	341007
-由对变没有答案（点）	eval	R05: the text fails too, DivisionByZero	26	341007
-由对变没有答案（点）	f-ask	R05: the text fails too, DivisionByZero	44	341007
-由对变没有答案（点）	f-ask	the text has no answer either: unknown	38	341007
-由对变没有答案（点）	f-diff	R05: the text fails too, DivisionByZero	210	341007
-由对变没有答案（点）	f-diff	the text has no answer either: a name is not stored	8	341007
-由对变没有答案（点）	f-refine	R05: the text fails too, DivisionByZero	71	341007
-由对变没有答案（点）	f-refine	the text has no answer either: a name is not stored	4	341007
-由对变没有答案（点）	f-series	R05: the text fails too, DivisionByZero	54	341007
-由对变没有答案（点）	f-series	the text has no answer either: unevaluated	25	341007
-由对变没有答案（点）	f-series	the text has no answer either: a name is not stored	5	341007
-由对变没有答案（点）	f-series	R05: the text fails too, OutsideDomain	1	341007
-由对变没有答案（点）	f-subs	R05: the text fails too, DivisionByZero	650	341007
-由对变没有答案（点）	f-subs	the text has no answer either: a name is not stored	43	341007
-由对变没有答案（点）	f-subs	R05: the text fails too, OutsideDomain	16	341007
-由对变没有答案（点）	f-subs	a limit	8	341007
-由对变没有答案（点）	fexpr	R05: the text fails too, DivisionByZero	412	341007
-由对变没有答案（点）	fexpr	the text has no answer either: a name is not stored	9	341007
-由对变没有答案（点）	fexpr	R05: the text fails too, OutsideDomain	2	341007
-由对变没有答案（点）	ineq	the text has no answer either: not complete	444	341007
-由对变没有答案（点）	ineq	R05: the text fails too, DivisionByZero	103	341007
-由对变没有答案（点）	ineq	the text has no answer either: a name is not stored	8	341007
-由对变没有答案（点）	ineq	a limit	2	341007
-由对变没有答案（点）	mpoly	the text has no answer either: NotPolynomial	91	341007
-由对变没有答案（点）	rat-diff	the text has no answer either: NotPolynomial	96	341007
-由对变没有答案（点）	rat-diff	R05: the text fails too, DivisionByZero	11	341007
-由对变没有答案（点）	simplify	R05: the text fails too, DivisionByZero	316	341007
-由对变没有答案（点）	simplify	the text has no answer either: a name is not stored	14	341007
-由对变没有答案（点）	subs	R05: the text fails too, DivisionByZero	270	341007
-由对变没有答案（点）	subs	the text has no answer either: a name is not stored	13	341007
-由对变错（点）	apart	OD-C145	2	341007
-由对变错（点）	f-ask	OD-C145	2	341007
-由对变错（点）	f-diff	OD-C145	2	341007
-由对变错（点）	f-refine	OD-C145	2	341007
-由对变错（点）	f-subs	CD-243	3	341007
-由对变错（点）	f-subs	OD-C145: only the domain of an order, which stands in the substitute of a new name now	1	341007
-由对变错（点）	f-subs	OD-C145 and CD-243	1	341007
-由对变错（点）	fexpr	OD-C145	7	341007
-由对变错（点）	fexpr	OD-C145: only the domain of an order, which stands in the substitute of a new name now	2	341007
-由对变错（点）	ineq	OD-C145: only the domain of an order	1	341007
-由对变错（点）	ineq	OD-C145	1	341007
-由对变错（点）	ineq	OD-C145 and CD-243	1	341007
-由对变错（点）	simplify	OD-C145: only the domain of an order	4	341007
-由对变错（点）	simplify	OD-C145	1	341007
-由对变错（点）	subs	OD-C145	10	341007
-由对变错（点）	subs	OD-C145: only the domain of an order	2	341007
-改后答错（点）	a condition that denies a value	f-diff；wrong；CD-276；compared；CD-276	2	341007
-改后答错（点）	a condition that denies a value	f-diff；wrong；CD-257；compared；CD-257	1	341007
-改后答错（点）	wrong	simplify；wrong；EXC function；compared；OD-C145	32	341007
-改后答错（点）	wrong	f-subs；wrong；EXC function；compared；OD-C145	23	341007
-改后答错（点）	wrong	subs；wrong；EXC function；compared；OD-C145	23	341007
-改后答错（点）	wrong	fexpr；wrong；EXC function；compared；OD-C145	18	341007
-改后答错（点）	wrong	approx；wrong；EXC function；compared；OD-C145	14	341007
-改后答错（点）	wrong	f-subs；no answer；EXC function；compared；OD-C145	13	341007
-改后答错（点）	wrong	subs；right；EXC function；compared；OD-C145	12	341007
-改后答错（点）	wrong	simplify；wrong；EXC function and derivative；compared；OD-C145 and CD-243	12	341007
-改后答错（点）	wrong	fexpr；no answer；EXC function；compared；OD-C145	11	341007
-改后答错（点）	wrong	ineq；wrong；EXC function；compared；OD-C145	11	341007
-改后答错（点）	wrong	fexpr；right；EXC function；compared；OD-C145	9	341007
-改后答错（点）	wrong	subs；wrong；EXC function and derivative；compared；OD-C145 and CD-243	8	341007
-改后答错（点）	wrong	f-diff；wrong；EXC function；compared；OD-C145	7	341007
-改后答错（点）	wrong	f-refine；no answer；EXC function；compared；OD-C145	6	341007
-改后答错（点）	wrong	simplify；no answer；EXC function；compared；OD-C145	6	341007
-改后答错（点）	wrong	f-series；wrong；EXC function；compared；OD-C145	5	341007
-改后答错（点）	wrong	fexpr；wrong；EXC function and derivative；compared；OD-C145 and CD-243	5	341007
-改后答错（点）	wrong	simplify；right；EXC function；compared；OD-C145	5	341007
-改后答错（点）	wrong	f-subs；no answer；EXC function and derivative；compared；OD-C145 and CD-243	5	341007
-改后答错（点）	wrong	f-subs；wrong；EXC function and derivative；compared；OD-C145 and CD-243	4	341007
-改后答错（点）	wrong	f-subs；wrong；EXC derivative；compared；CD-243	4	341007
-改后答错（点）	wrong	f-subs；no answer；EXC derivative；compared；CD-243	4	341007
-改后答错（点）	wrong	fexpr；no answer；EXC function and derivative；compared；OD-C145 and CD-243	4	341007
-改后答错（点）	wrong	apart；wrong；EXC function；compared；OD-C145	4	341007
-改后答错（点）	wrong	f-subs；right；EXC derivative；compared；CD-243	3	341007
-改后答错（点）	wrong	f-ask；wrong；EXC function；compared；OD-C145	3	341007
-改后答错（点）	wrong	approx；wrong；EXC function and derivative；compared；OD-C145 and CD-243	3	341007
-改后答错（点）	wrong	f-refine；wrong；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	ineq；right；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-diff；right；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-ask；right；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-refine；right；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-diff；wrong；LIMIT piecewise；compared；CD-246	2	341007
-改后答错（点）	wrong	apart；right；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	rat-diff；wrong；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-refine；wrong；EXC function and derivative；compared；OD-C145 and CD-243	2	341007
-改后答错（点）	wrong	at；wrong；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-ask；no answer；EXC function；compared；OD-C145	2	341007
-改后答错（点）	wrong	f-diff；no answer；EXC derivative；compared；CD-243	2	341007
-改后答错（点）	wrong	approx；wrong；LIMIT piecewise；compared；CD-246	1	341007
-改后答错（点）	wrong	f-subs；no answer；LIMIT piecewise；compared；CD-246	1	341007
-改后答错（点）	wrong	f-subs；wrong；LIMIT piecewise；compared；CD-246	1	341007
-改后答错（点）	wrong	at；no answer；EXC derivative；compared；CD-243	1	341007
-改后答错（点）	wrong	f-diff；no answer；EXC function；compared；OD-C145	1	341007
-改后答错（点）	wrong	f-refine；no answer；EXC function and derivative；compared；OD-C145 and CD-243	1	341007
-改后答错（点）	wrong	approx；no answer；EXC function；compared；OD-C145	1	341007
-改后答错（点）	wrong	at；wrong；EXC function and derivative；compared；OD-C145 and CD-243	1	341007
-改后答错（点）	wrong	f-subs；right；EXC function；compared；OD-C145	1	341007
-改后答错（点）	wrong	f-diff；wrong；CD-242(1)；compared；CD-242(1)	1	341007
-改后答错（点）	wrong	f-series；no answer；EXC function；compared；OD-C145	1	341007
-改后答错（点）	wrong	f-subs；right；EXC function and derivative；compared；OD-C145 and CD-243	1	341007
-改后答错（点）	wrong	f-diff；no answer；CD-242(1)；compared；CD-242(1)	1	341007
-改后答错（点）	wrong	ineq；right；EXC function and derivative；compared；OD-C145 and CD-243	1	341007
-改前答错（点）	apart	CD-245；no answer	7	341007
-改前答错（点）	apart	CD-245；right	6	341007
-改前答错（点）	apart	as the text；wrong	4	341007
-改前答错（点）	approx	CD-245；right	372	341007
-改前答错（点）	approx	CD-245；no answer	97	341007
-改前答错（点）	approx	another；right	29	341007
-改前答错（点）	approx	as the text；wrong	18	341007
-改前答错（点）	approx	another；no answer	2	341007
-改前答错（点）	at	CD-245；right	23	341007
-改前答错（点）	at	CD-245；no answer	12	341007
-改前答错（点）	at	as the text；wrong	3	341007
-改前答错（点）	at	another；no answer	1	341007
-改前答错（点）	eval	CD-245；right	1	341007
-改前答错（点）	f-ask	CD-245；no answer	189	341007
-改前答错（点）	f-ask	CD-245；right	53	341007
-改前答错（点）	f-ask	another；right	4	341007
-改前答错（点）	f-ask	as the text；wrong	3	341007
-改前答错（点）	f-diff	CD-245；right	247	341007
-改前答错（点）	f-diff	as the text；wrong	13	341007
-改前答错（点）	f-diff	another；right	5	341007
-改前答错（点）	f-diff	CD-245；no answer	2	341007
-改前答错（点）	f-refine	CD-245；right	174	341007
-改前答错（点）	f-refine	as the text；wrong	4	341007
-改前答错（点）	f-refine	another；right	1	341007
-改前答错（点）	f-refine	CD-245；no answer	1	341007
-改前答错（点）	f-series	CD-245；no answer	103	341007
-改前答错（点）	f-series	CD-245；right	34	341007
-改前答错（点）	f-series	another；right	17	341007
-改前答错（点）	f-series	as the text；wrong	5	341007
-改前答错（点）	f-subs	CD-245；right	763	341007
-改前答错（点）	f-subs	as the text；wrong	32	341007
-改前答错（点）	f-subs	another；right	23	341007
-改前答错（点）	f-subs	CD-245；no answer	1	341007
-改前答错（点）	fexpr	CD-245；right	1075	341007
-改前答错（点）	fexpr	as the text；wrong	23	341007
-改前答错（点）	fexpr	another；right	11	341007
-改前答错（点）	fexpr	CD-245；no answer	10	341007
-改前答错（点）	ineq	CD-245；no answer	63	341007
-改前答错（点）	ineq	CD-245；right	55	341007
-改前答错（点）	ineq	as the text；wrong	11	341007
-改前答错（点）	mpoly	CD-245；no answer	38	341007
-改前答错（点）	rat-diff	CD-245；no answer	8	341007
-改前答错（点）	rat-diff	CD-245；right	8	341007
-改前答错（点）	rat-diff	as the text；wrong	2	341007
-改前答错（点）	rat-diff	another；no answer	1	341007
-改前答错（点）	rat-diff	another；right	1	341007
-改前答错（点）	simplify	CD-245；right	699	341007
-改前答错（点）	simplify	as the text；wrong	44	341007
-改前答错（点）	simplify	another；right	7	341007
-改前答错（点）	simplify	CD-245；no answer	1	341007
-改前答错（点）	subs	CD-245；right	387	341007
-改前答错（点）	subs	as the text；wrong	31	341007
-改前答错（点）	subs	another；right	3	341007
-改前答错（点）	subs	CD-245；no answer	1	341007
-不计入的点	outside the scope	-	6	7556
-不计入的点	subs, the bound value has no value	-	407	7556
-不计入的点	the same request a second time in one session	-	2484	7556
-不计入的点	the truth or the answer is not decided	f-subs	1467	7556
-不计入的点	the truth or the answer is not decided	approx	1068	7556
-不计入的点	the truth or the answer is not decided	fexpr	447	7556
-不计入的点	the truth or the answer is not decided	f-diff	346	7556
-不计入的点	the truth or the answer is not decided	simplify	304	7556
-不计入的点	the truth or the answer is not decided	subs	287	7556
-不计入的点	the truth or the answer is not decided	f-series	251	7556
-不计入的点	the truth or the answer is not decided	f-ask	161	7556
-不计入的点	the truth or the answer is not decided	ineq	93	7556
-不计入的点	the truth or the answer is not decided	f-refine	90	7556
-不计入的点	the truth or the answer is not decided	rat-diff	65	7556
-不计入的点	the truth or the answer is not decided	at	52	7556
-不计入的点	the truth or the answer is not decided	eval	14	7556
-不计入的点	the truth or the answer is not decided	apart	14	7556
-approx：改前 → 改后（条请求）	Undecided	Undecided	7629	53759
-approx：改前 → 改后（条请求）	Undecided	answer	241	53759
-approx：改前 → 改后（条请求）	Undecided	another	217	53759
-approx：改前 → 改后（条请求）	another	Undecided	13128	53759
-approx：改前 → 改后（条请求）	another	answer	12241	53759
-approx：改前 → 改后（条请求）	another	another	10784	53759
-approx：改前 → 改后（条请求）	answer	answer	8573	53759
-approx：改前 → 改后（条请求）	answer	Undecided	473	53759
-approx：改前 → 改后（条请求）	answer	another	473	53759
-默认限额下改后超限（条请求）	approx	改前有答案	3	53759
-默认限额下改后超限（条请求）	approx	改前没有答案	513	53759
-默认限额下改后超限（条请求）	at	改前没有答案	11	5897
-默认限额下改后超限（条请求）	eval	改前没有答案	1	2023
-默认限额下改后超限（条请求）	f-ask	改前没有答案	4	4922
-默认限额下改后超限（条请求）	f-diff	改前没有答案	4	4899
-默认限额下改后超限（条请求）	f-series	改前没有答案	3	6892
-默认限额下改后超限（条请求）	f-subs	改前有答案	2	47055
-默认限额下改后超限（条请求）	f-subs	改前没有答案	66	47055
-默认限额下改后超限（条请求）	fexpr	改前没有答案	10	13599
-默认限额下改后超限（条请求）	ineq	改前没有答案	8	3727
-默认限额下改后超限（条请求）	rat-diff	改前没有答案	1	627
-默认限额下改后超限（条请求）	simplify	改前没有答案	10	10520
-默认限额下改后超限（条请求）	subs	改前没有答案	5	7857
-由对变超限的三条请求（点）	f-subs	max_nodes 8,192，要 9,884；放宽到 65,536 有答案。种子 2612310040	4	10
-由对变超限的三条请求（点）	f-subs	max_nodes 8,192，要 12,498；放宽到 8,000,000 仍超限，写出来的文字也一样。种子 2612310014	4	10
-由对变超限的三条请求（点）	ineq	max_exponent 4,096，请求里的次数写着 2^5000；放宽后超 max_integer_bits。改前报 OutsideDomain。种子 2612310033	2	10
+两次运行的主要数	第一次	G1 问过的请求	166814	166814
+两次运行的主要数	第一次	其中有文字可比的	161178	166814
+两次运行的主要数	第一次	至少一方判得了的点，得失的分母	341007	341007
+两次运行的主要数	第一次	其中改后判为对或错的，计入下限	255022	341007
+两次运行的主要数	第一次	另计：三方都判不了的点	4659	341007
+两次运行的主要数	第一次	另计：subs 绑定的值没有值的点	407	341007
+两次运行的主要数	第一次	另计：假设之外的点	6	341007
+两次运行的主要数	第一次	对 → 对	133332	341007
+两次运行的主要数	第一次	对 → 错	42	341007
+两次运行的主要数	第一次	对 → 没有答案	4602	341007
+两次运行的主要数	第一次	错 → 对	3998	341007
+两次运行的主要数	第一次	错 → 错	193	341007
+两次运行的主要数	第一次	错 → 没有答案	537	341007
+两次运行的主要数	第一次	没有答案 → 对	117385	341007
+两次运行的主要数	第一次	没有答案 → 错	60	341007
+两次运行的主要数	第一次	没有答案 → 没有答案	80149	341007
+两次运行的主要数	第一次	没有答案 → 对，其中改前 Unsupported	83346	117385
+两次运行的主要数	第一次	对 → 没有答案，文字也报错（R05）	2363	4602
+两次运行的主要数	第一次	对 → 没有答案，文字也答不出	2092	4602
+两次运行的主要数	第一次	对 → 没有答案，名字照 R05 没有存成	137	4602
+两次运行的主要数	第一次	对 → 没有答案，超限	10	4602
+两次运行的主要数	第一次	对 → 错，CD-243	3	42
+两次运行的主要数	第一次	对 → 错，OD-C145	27	42
+两次运行的主要数	第一次	对 → 错，OD-C145 and CD-243	2	42
+两次运行的主要数	第一次	对 → 错，OD-C145: only the domain of an order	7	42
+两次运行的主要数	第一次	对 → 错，OD-C145: only the domain of an order, which stands in the substitute of a new name now	3	42
+两次运行的主要数	第一次	与文字比，结果行相同（条）	144075	161178
+两次运行的主要数	第一次	与文字不同，指到 R06（条）	5154	161178
+两次运行的主要数	第一次	与文字不同，指到 R02（条）	75	161178
+两次运行的主要数	第一次	与文字不同，指到 R10（条）	5	161178
+两次运行的主要数	第一次	G5 比过的（条）	7736	8000
+两次运行的主要数	第一次	G5 与文字不同的（条）	0	7736
+两次运行的主要数	第一次	G3 互查的点	55174	55174
+两次运行的主要数	第一次	approx 由答案变 Undecided，G1（条）	473	53759
+两次运行的主要数	第一次	approx 由答案变 Undecided，G4（条）	0	10000
+两次运行的主要数	第二次	G1 问过的请求	167062	167062
+两次运行的主要数	第二次	其中有文字可比的	161234	167062
+两次运行的主要数	第二次	至少一方判得了的点，得失的分母	341626	341626
+两次运行的主要数	第二次	其中改后判为对或错的，计入下限	255605	341626
+两次运行的主要数	第二次	另计：三方都判不了的点	4581	341626
+两次运行的主要数	第二次	另计：subs 绑定的值没有值的点	373	341626
+两次运行的主要数	第二次	另计：假设之外的点	1	341626
+两次运行的主要数	第二次	对 → 对	132071	341626
+两次运行的主要数	第二次	对 → 错	42	341626
+两次运行的主要数	第二次	对 → 没有答案	4505	341626
+两次运行的主要数	第二次	错 → 对	3987	341626
+两次运行的主要数	第二次	错 → 错	183	341626
+两次运行的主要数	第二次	错 → 没有答案	600	341626
+两次运行的主要数	第二次	没有答案 → 对	119245	341626
+两次运行的主要数	第二次	没有答案 → 错	73	341626
+两次运行的主要数	第二次	没有答案 → 没有答案	80015	341626
+两次运行的主要数	第二次	没有答案 → 对，其中改前 Unsupported	85166	119245
+两次运行的主要数	第二次	对 → 没有答案，文字也报错（R05）	2344	4505
+两次运行的主要数	第二次	对 → 没有答案，文字也答不出	2029	4505
+两次运行的主要数	第二次	对 → 没有答案，名字照 R05 没有存成	124	4505
+两次运行的主要数	第二次	对 → 没有答案，超限	8	4505
+两次运行的主要数	第二次	对 → 错，CD-243	9	42
+两次运行的主要数	第二次	对 → 错，CD-246: only the domain of an order（脚本给的名字；这 2 点由人改判为 CD-242(1)）	2	42
+两次运行的主要数	第二次	对 → 错，OD-C145	24	42
+两次运行的主要数	第二次	对 → 错，OD-C145 and CD-243	1	42
+两次运行的主要数	第二次	对 → 错，OD-C145: only the domain of an order	2	42
+两次运行的主要数	第二次	对 → 错，OD-C145: only the domain of an order, which stands in the substitute of a new name now	4	42
+两次运行的主要数	第二次	与文字比，结果行相同（条）	143710	161234
+两次运行的主要数	第二次	与文字不同，指到 R06（条）	5240	161234
+两次运行的主要数	第二次	与文字不同，指到 R02（条）	92	161234
+两次运行的主要数	第二次	与文字不同，指到 R10（条）	3	161234
+两次运行的主要数	第二次	G5 比过的（条）	7713	8000
+两次运行的主要数	第二次	G5 与文字不同的（条）	0	7713
+两次运行的主要数	第二次	G3 互查的点	55157	55157
+两次运行的主要数	第二次	approx 由答案变 Undecided，G1（条）	438	54509
+两次运行的主要数	第二次	approx 由答案变 Undecided，G4（条）	0	10000
+改前到改后	apart	对 → 对	454	2376
+改前到改后	apart	对 → 没有答案	82	2376
+改前到改后	apart	错 → 对	12	2376
+改前到改后	apart	错 → 错	2	2376
+改前到改后	apart	错 → 没有答案	10	2376
+改前到改后	apart	没有答案 → 对	245	2376
+改前到改后	apart	没有答案 → 没有答案	1567	2376
+改前到改后	apart	一边判不了	4	2376
+改前到改后	approx	对 → 对	11996	56330
+改前到改后	approx	对 → 没有答案	1271	56330
+改前到改后	approx	错 → 对	342	56330
+改前到改后	approx	错 → 错	5	56330
+改前到改后	approx	错 → 没有答案	124	56330
+改前到改后	approx	没有答案 → 对	19121	56330
+改前到改后	approx	没有答案 → 错	4	56330
+改前到改后	approx	没有答案 → 没有答案	23360	56330
+改前到改后	approx	一边判不了	107	56330
+改前到改后	at	对 → 对	1029	5725
+改前到改后	at	对 → 错	1	5725
+改前到改后	at	对 → 没有答案	174	5725
+改前到改后	at	错 → 对	11	5725
+改前到改后	at	错 → 错	4	5725
+改前到改后	at	错 → 没有答案	11	5725
+改前到改后	at	没有答案 → 对	609	5725
+改前到改后	at	没有答案 → 没有答案	3881	5725
+改前到改后	at	一边判不了	5	5725
+改前到改后	eval	对 → 对	1573	2042
+改前到改后	eval	对 → 没有答案	27	2042
+改前到改后	eval	没有答案 → 对	360	2042
+改前到改后	eval	没有答案 → 没有答案	82	2042
+改前到改后	f-ask	对 → 对	2481	17762
+改前到改后	f-ask	对 → 错	1	17762
+改前到改后	f-ask	对 → 没有答案	66	17762
+改前到改后	f-ask	错 → 对	61	17762
+改前到改后	f-ask	错 → 没有答案	211	17762
+改前到改后	f-ask	没有答案 → 对	2287	17762
+改前到改后	f-ask	没有答案 → 错	4	17762
+改前到改后	f-ask	没有答案 → 没有答案	12633	17762
+改前到改后	f-ask	一边判不了	18	17762
+改前到改后	f-diff	对 → 对	9285	19866
+改前到改后	f-diff	对 → 错	6	19866
+改前到改后	f-diff	对 → 没有答案	214	19866
+改前到改后	f-diff	错 → 对	311	19866
+改前到改后	f-diff	错 → 错	8	19866
+改前到改后	f-diff	错 → 没有答案	2	19866
+改前到改后	f-diff	没有答案 → 对	8963	19866
+改前到改后	f-diff	没有答案 → 错	16	19866
+改前到改后	f-diff	没有答案 → 没有答案	1030	19866
+改前到改后	f-diff	一边判不了	31	19866
+改前到改后	f-refine	对 → 对	4563	10282
+改前到改后	f-refine	对 → 错	2	10282
+改前到改后	f-refine	对 → 没有答案	96	10282
+改前到改后	f-refine	错 → 对	187	10282
+改前到改后	f-refine	错 → 错	3	10282
+改前到改后	f-refine	没有答案 → 对	4862	10282
+改前到改后	f-refine	没有答案 → 没有答案	546	10282
+改前到改后	f-refine	一边判不了	23	10282
+改前到改后	f-series	对 → 对	2307	18640
+改前到改后	f-series	对 → 没有答案	90	18640
+改前到改后	f-series	错 → 对	36	18640
+改前到改后	f-series	错 → 错	2	18640
+改前到改后	f-series	错 → 没有答案	95	18640
+改前到改后	f-series	没有答案 → 对	2254	18640
+改前到改后	f-series	没有答案 → 错	5	18640
+改前到改后	f-series	没有答案 → 没有答案	13576	18640
+改前到改后	f-series	一边判不了	275	18640
+改前到改后	f-subs	对 → 对	31494	72773
+改前到改后	f-subs	对 → 错	14	72773
+改前到改后	f-subs	对 → 没有答案	694	72773
+改前到改后	f-subs	错 → 对	780	72773
+改前到改后	f-subs	错 → 错	32	72773
+改前到改后	f-subs	错 → 没有答案	5	72773
+改前到改后	f-subs	没有答案 → 对	35509	72773
+改前到改后	f-subs	没有答案 → 错	21	72773
+改前到改后	f-subs	没有答案 → 没有答案	3995	72773
+改前到改后	f-subs	一边判不了	229	72773
+改前到改后	fexpr	对 → 对	22060	50171
+改前到改后	fexpr	对 → 错	5	50171
+改前到改后	fexpr	对 → 没有答案	401	50171
+改前到改后	fexpr	错 → 对	1070	50171
+改前到改后	fexpr	错 → 错	17	50171
+改前到改后	fexpr	错 → 没有答案	14	50171
+改前到改后	fexpr	没有答案 → 对	23810	50171
+改前到改后	fexpr	没有答案 → 错	20	50171
+改前到改后	fexpr	没有答案 → 没有答案	2706	50171
+改前到改后	fexpr	一边判不了	68	50171
+改前到改后	ineq	对 → 对	2584	14294
+改前到改后	ineq	对 → 错	3	14294
+改前到改后	ineq	对 → 没有答案	567	14294
+改前到改后	ineq	错 → 对	62	14294
+改前到改后	ineq	错 → 错	15	14294
+改前到改后	ineq	错 → 没有答案	70	14294
+改前到改后	ineq	没有答案 → 对	1311	14294
+改前到改后	ineq	没有答案 → 没有答案	9663	14294
+改前到改后	ineq	一边判不了	19	14294
+改前到改后	mpoly	对 → 对	227	5597
+改前到改后	mpoly	对 → 没有答案	113	5597
+改前到改后	mpoly	错 → 没有答案	50	5597
+改前到改后	mpoly	没有答案 → 对	3676	5597
+改前到改后	mpoly	没有答案 → 没有答案	1531	5597
+改前到改后	rat-diff	对 → 对	426	2486
+改前到改后	rat-diff	对 → 没有答案	91	2486
+改前到改后	rat-diff	错 → 对	4	2486
+改前到改后	rat-diff	错 → 错	1	2486
+改前到改后	rat-diff	错 → 没有答案	8	2486
+改前到改后	rat-diff	没有答案 → 对	267	2486
+改前到改后	rat-diff	没有答案 → 没有答案	1685	2486
+改前到改后	rat-diff	一边判不了	4	2486
+改前到改后	simplify	对 → 对	24544	37310
+改前到改后	simplify	对 → 错	4	37310
+改前到改后	simplify	对 → 没有答案	341	37310
+改前到改后	simplify	错 → 对	694	37310
+改前到改后	simplify	错 → 错	50	37310
+改前到改后	simplify	没有答案 → 对	9407	37310
+改前到改后	simplify	没有答案 → 错	1	37310
+改前到改后	simplify	没有答案 → 没有答案	2207	37310
+改前到改后	simplify	一边判不了	62	37310
+改前到改后	subs	对 → 对	17048	25972
+改前到改后	subs	对 → 错	6	25972
+改前到改后	subs	对 → 没有答案	278	25972
+改前到改后	subs	错 → 对	417	25972
+改前到改后	subs	错 → 错	44	25972
+改前到改后	subs	没有答案 → 对	6564	25972
+改前到改后	subs	没有答案 → 错	2	25972
+改前到改后	subs	没有答案 → 没有答案	1553	25972
+改前到改后	subs	一边判不了	60	25972
+改前到改后	全部	对 → 对	132071	341626
+改前到改后	全部	对 → 错	42	341626
+改前到改后	全部	对 → 没有答案	4505	341626
+改前到改后	全部	错 → 对	3987	341626
+改前到改后	全部	错 → 错	183	341626
+改前到改后	全部	错 → 没有答案	600	341626
+改前到改后	全部	没有答案 → 对	119245	341626
+改前到改后	全部	没有答案 → 错	73	341626
+改前到改后	全部	没有答案 → 没有答案	80015	341626
+改前到改后	全部	一边判不了	905	341626
+改后到文字	apart	对 → 对	711	2376
+改后到文字	apart	错 → 错	2	2376
+改后到文字	apart	没有答案 → 没有答案	1659	2376
+改后到文字	apart	一边判不了	4	2376
+改后到文字	approx	对 → 对	30824	56330
+改后到文字	approx	对 → 没有答案	635	56330
+改后到文字	approx	错 → 错	9	56330
+改后到文字	approx	没有答案 → 对	366	56330
+改后到文字	approx	没有答案 → 没有答案	24397	56330
+改后到文字	approx	一边判不了	99	56330
+改后到文字	at	对 → 对	1649	5725
+改后到文字	at	错 → 错	5	5725
+改后到文字	at	没有答案 → 没有答案	4066	5725
+改后到文字	at	一边判不了	5	5725
+改后到文字	eval	对 → 对	1933	2042
+改后到文字	eval	没有答案 → 没有答案	109	2042
+改后到文字	f-ask	对 → 对	4760	17762
+改后到文字	f-ask	对 → 没有答案	69	17762
+改后到文字	f-ask	错 → 错	5	17762
+改后到文字	f-ask	没有答案 → 没有答案	12910	17762
+改后到文字	f-ask	一边判不了	18	17762
+改后到文字	f-diff	对 → 对	18103	19866
+改后到文字	f-diff	对 → 没有答案	455	19866
+改后到文字	f-diff	错 → 错	30	19866
+改后到文字	f-diff	没有答案 → 没有答案	1246	19866
+改后到文字	f-diff	一边判不了	32	19866
+改后到文字	f-refine	对 → 对	9289	10282
+改后到文字	f-refine	对 → 没有答案	323	10282
+改后到文字	f-refine	错 → 错	5	10282
+改后到文字	f-refine	没有答案 → 没有答案	642	10282
+改后到文字	f-refine	一边判不了	23	10282
+改后到文字	f-series	对 → 对	4475	18640
+改后到文字	f-series	对 → 没有答案	122	18640
+改后到文字	f-series	错 → 对	4	18640
+改后到文字	f-series	错 → 错	3	18640
+改后到文字	f-series	没有答案 → 没有答案	13765	18640
+改后到文字	f-series	一边判不了	271	18640
+改后到文字	f-subs	对 → 对	65520	72773
+改后到文字	f-subs	对 → 错	3	72773
+改后到文字	f-subs	对 → 没有答案	2264	72773
+改后到文字	f-subs	错 → 错	66	72773
+改后到文字	f-subs	错 → 没有答案	1	72773
+改后到文字	f-subs	没有答案 → 没有答案	4694	72773
+改后到文字	f-subs	一边判不了	225	72773
+改后到文字	fexpr	对 → 对	45344	50171
+改后到文字	fexpr	对 → 没有答案	1596	50171
+改后到文字	fexpr	错 → 对	3	50171
+改后到文字	fexpr	错 → 错	39	50171
+改后到文字	fexpr	没有答案 → 没有答案	3121	50171
+改后到文字	fexpr	一边判不了	68	50171
+改后到文字	ineq	对 → 对	3957	14294
+改后到文字	ineq	错 → 错	18	14294
+改后到文字	ineq	没有答案 → 没有答案	10300	14294
+改后到文字	ineq	一边判不了	19	14294
+改后到文字	mpoly	对 → 对	3903	5597
+改后到文字	mpoly	没有答案 → 没有答案	1694	5597
+改后到文字	rat-diff	对 → 对	697	2486
+改后到文字	rat-diff	错 → 错	1	2486
+改后到文字	rat-diff	没有答案 → 没有答案	1784	2486
+改后到文字	rat-diff	一边判不了	4	2486
+改后到文字	simplify	对 → 对	34645	37310
+改后到文字	simplify	错 → 错	55	37310
+改后到文字	simplify	没有答案 → 没有答案	2548	37310
+改后到文字	simplify	一边判不了	62	37310
+改后到文字	subs	对 → 对	24029	25972
+改后到文字	subs	错 → 错	52	25972
+改后到文字	subs	没有答案 → 没有答案	1831	25972
+改后到文字	subs	一边判不了	60	25972
+改后到文字	全部	对 → 对	249839	341626
+改后到文字	全部	对 → 错	3	341626
+改后到文字	全部	对 → 没有答案	5464	341626
+改后到文字	全部	错 → 对	7	341626
+改后到文字	全部	错 → 错	290	341626
+改后到文字	全部	错 → 没有答案	1	341626
+改后到文字	全部	没有答案 → 对	366	341626
+改后到文字	全部	没有答案 → 没有答案	84766	341626
+改后到文字	全部	一边判不了	890	341626
+改前到文字	apart	对 → 对	454	2376
+改前到文字	apart	对 → 没有答案	82	2376
+改前到文字	apart	错 → 对	12	2376
+改前到文字	apart	错 → 错	2	2376
+改前到文字	apart	错 → 没有答案	10	2376
+改前到文字	apart	没有答案 → 对	245	2376
+改前到文字	apart	没有答案 → 没有答案	1567	2376
+改前到文字	apart	一边判不了	4	2376
+改前到文字	approx	对 → 对	11996	56330
+改前到文字	approx	对 → 没有答案	1271	56330
+改前到文字	approx	错 → 对	342	56330
+改前到文字	approx	错 → 错	5	56330
+改前到文字	approx	错 → 没有答案	124	56330
+改前到文字	approx	没有答案 → 对	18852	56330
+改前到文字	approx	没有答案 → 错	4	56330
+改前到文字	approx	没有答案 → 没有答案	23629	56330
+改前到文字	approx	一边判不了	107	56330
+改前到文字	at	对 → 对	1029	5725
+改前到文字	at	对 → 错	1	5725
+改前到文字	at	对 → 没有答案	174	5725
+改前到文字	at	错 → 对	11	5725
+改前到文字	at	错 → 错	4	5725
+改前到文字	at	错 → 没有答案	11	5725
+改前到文字	at	没有答案 → 对	609	5725
+改前到文字	at	没有答案 → 没有答案	3881	5725
+改前到文字	at	一边判不了	5	5725
+改前到文字	eval	对 → 对	1573	2042
+改前到文字	eval	对 → 没有答案	27	2042
+改前到文字	eval	没有答案 → 对	360	2042
+改前到文字	eval	没有答案 → 没有答案	82	2042
+改前到文字	f-ask	对 → 对	2481	17762
+改前到文字	f-ask	对 → 错	1	17762
+改前到文字	f-ask	对 → 没有答案	66	17762
+改前到文字	f-ask	错 → 对	61	17762
+改前到文字	f-ask	错 → 没有答案	211	17762
+改前到文字	f-ask	没有答案 → 对	2218	17762
+改前到文字	f-ask	没有答案 → 错	4	17762
+改前到文字	f-ask	没有答案 → 没有答案	12702	17762
+改前到文字	f-ask	一边判不了	18	17762
+改前到文字	f-diff	对 → 对	9285	19866
+改前到文字	f-diff	对 → 错	6	19866
+改前到文字	f-diff	对 → 没有答案	214	19866
+改前到文字	f-diff	错 → 对	311	19866
+改前到文字	f-diff	错 → 错	8	19866
+改前到文字	f-diff	错 → 没有答案	2	19866
+改前到文字	f-diff	没有答案 → 对	8508	19866
+改前到文字	f-diff	没有答案 → 错	16	19866
+改前到文字	f-diff	没有答案 → 没有答案	1485	19866
+改前到文字	f-diff	一边判不了	31	19866
+改前到文字	f-refine	对 → 对	4563	10282
+改前到文字	f-refine	对 → 错	2	10282
+改前到文字	f-refine	对 → 没有答案	96	10282
+改前到文字	f-refine	错 → 对	187	10282
+改前到文字	f-refine	错 → 错	3	10282
+改前到文字	f-refine	没有答案 → 对	4539	10282
+改前到文字	f-refine	没有答案 → 没有答案	869	10282
+改前到文字	f-refine	一边判不了	23	10282
+改前到文字	f-series	对 → 对	2307	18640
+改前到文字	f-series	对 → 没有答案	90	18640
+改前到文字	f-series	错 → 对	36	18640
+改前到文字	f-series	错 → 错	2	18640
+改前到文字	f-series	错 → 没有答案	95	18640
+改前到文字	f-series	没有答案 → 对	2139	18640
+改前到文字	f-series	没有答案 → 错	1	18640
+改前到文字	f-series	没有答案 → 没有答案	13702	18640
+改前到文字	f-series	一边判不了	268	18640
+改前到文字	f-subs	对 → 对	31494	72773
+改前到文字	f-subs	对 → 错	14	72773
+改前到文字	f-subs	对 → 没有答案	694	72773
+改前到文字	f-subs	错 → 对	780	72773
+改前到文字	f-subs	错 → 错	32	72773
+改前到文字	f-subs	错 → 没有答案	5	72773
+改前到文字	f-subs	没有答案 → 对	33245	72773
+改前到文字	f-subs	没有答案 → 错	23	72773
+改前到文字	f-subs	没有答案 → 没有答案	6264	72773
+改前到文字	f-subs	一边判不了	222	72773
+改前到文字	fexpr	对 → 对	22060	50171
+改前到文字	fexpr	对 → 错	5	50171
+改前到文字	fexpr	对 → 没有答案	401	50171
+改前到文字	fexpr	错 → 对	1070	50171
+改前到文字	fexpr	错 → 错	17	50171
+改前到文字	fexpr	错 → 没有答案	14	50171
+改前到文字	fexpr	没有答案 → 对	22217	50171
+改前到文字	fexpr	没有答案 → 错	17	50171
+改前到文字	fexpr	没有答案 → 没有答案	4302	50171
+改前到文字	fexpr	一边判不了	68	50171
+改前到文字	ineq	对 → 对	2584	14294
+改前到文字	ineq	对 → 错	3	14294
+改前到文字	ineq	对 → 没有答案	567	14294
+改前到文字	ineq	错 → 对	62	14294
+改前到文字	ineq	错 → 错	15	14294
+改前到文字	ineq	错 → 没有答案	70	14294
+改前到文字	ineq	没有答案 → 对	1311	14294
+改前到文字	ineq	没有答案 → 没有答案	9663	14294
+改前到文字	ineq	一边判不了	19	14294
+改前到文字	mpoly	对 → 对	227	5597
+改前到文字	mpoly	对 → 没有答案	113	5597
+改前到文字	mpoly	错 → 没有答案	50	5597
+改前到文字	mpoly	没有答案 → 对	3676	5597
+改前到文字	mpoly	没有答案 → 没有答案	1531	5597
+改前到文字	rat-diff	对 → 对	426	2486
+改前到文字	rat-diff	对 → 没有答案	91	2486
+改前到文字	rat-diff	错 → 对	4	2486
+改前到文字	rat-diff	错 → 错	1	2486
+改前到文字	rat-diff	错 → 没有答案	8	2486
+改前到文字	rat-diff	没有答案 → 对	267	2486
+改前到文字	rat-diff	没有答案 → 没有答案	1685	2486
+改前到文字	rat-diff	一边判不了	4	2486
+改前到文字	simplify	对 → 对	24544	37310
+改前到文字	simplify	对 → 错	4	37310
+改前到文字	simplify	对 → 没有答案	341	37310
+改前到文字	simplify	错 → 对	694	37310
+改前到文字	simplify	错 → 错	50	37310
+改前到文字	simplify	没有答案 → 对	9407	37310
+改前到文字	simplify	没有答案 → 错	1	37310
+改前到文字	simplify	没有答案 → 没有答案	2207	37310
+改前到文字	simplify	一边判不了	62	37310
+改前到文字	subs	对 → 对	17048	25972
+改前到文字	subs	对 → 错	6	25972
+改前到文字	subs	对 → 没有答案	278	25972
+改前到文字	subs	错 → 对	417	25972
+改前到文字	subs	错 → 错	44	25972
+改前到文字	subs	没有答案 → 对	6564	25972
+改前到文字	subs	没有答案 → 错	2	25972
+改前到文字	subs	没有答案 → 没有答案	1553	25972
+改前到文字	subs	一边判不了	60	25972
+改前到文字	全部	对 → 对	132071	341626
+改前到文字	全部	对 → 错	42	341626
+改前到文字	全部	对 → 没有答案	4505	341626
+改前到文字	全部	错 → 对	3987	341626
+改前到文字	全部	错 → 错	183	341626
+改前到文字	全部	错 → 没有答案	600	341626
+改前到文字	全部	没有答案 → 对	114157	341626
+改前到文字	全部	没有答案 → 错	68	341626
+改前到文字	全部	没有答案 → 没有答案	85122	341626
+改前到文字	全部	一边判不了	891	341626
+改后与文字比（条请求）	another error: DivisionByZero | NonIntegerExponent	R06；R06	7	161234
+改后与文字比（条请求）	another error: DivisionByZero | OutsideDomain	R06；R06	33	161234
+改后与文字比（条请求）	another error: OutsideDomain | DivisionByZero	R02；R02, the answer of the session stays without its calls of order 0	20	161234
+改后与文字比（条请求）	another error: OutsideDomain | DivisionByZero	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	3	161234
+改后与文字比（条请求）	another error: OutsideDomain | NonIntegerExponent	R06；R06	146	161234
+改后与文字比（条请求）	another error: OutsideDomain | NonIntegerExponent	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	9	161234
+改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02；R02, the names outside stay names	21	161234
+改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02, the names outside stay names；R02, the names outside stay names	6	161234
+改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	4	161234
+改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02；R02, the answer of the session stays without its calls of order 0	3	161234
+改后与文字比（条请求）	another error: OutsideDomain | Undecided	R02, the names outside stay names；R02, the answer of the session stays without its calls of order 0	3	161234
+改后与文字比（条请求）	another error: Undecided | NonIntegerExponent	R06；R06	99	161234
+改后与文字比（条请求）	another error: Undecided | OutsideDomain	R06；R06	1528	161234
+改后与文字比（条请求）	another error: unevaluated | NonIntegerExponent	R06；R06	41	161234
+改后与文字比（条请求）	another error: unevaluated | OutsideDomain	R06；R06	221	161234
+改后与文字比（条请求）	another error: unknown | NonIntegerExponent	R06；R06	30	161234
+改后与文字比（条请求）	another error: unknown | OutsideDomain	R06；R06	191	161234
+改后与文字比（条请求）	another error: unknown | OutsideDomain	R06 and R02；R06	1	161234
+改后与文字比（条请求）	another text, and no value at any point	-	16	161234
+改后与文字比（条请求）	another text, the same at the points	-	1033	161234
+改后与文字比（条请求）	another value or condition at a point	R02；R02, the answer of the session stays without its calls of order 0	3	161234
+改后与文字比（条请求）	another value or condition at a point	R02；R02, the names outside stay names	3	161234
+改后与文字比（条请求）	another value or condition at a point	R02, an order 0 opened in the session；R02, the answer of the session stays without its calls of order 0	1	161234
+改后与文字比（条请求）	error or answer: OutsideDomain | answer	R02, the names outside stay names；R02, the names outside stay names	2	161234
+改后与文字比（条请求）	error or answer: OutsideDomain | answer	R02；R02, the answer of the session stays without its calls of order 0	1	161234
+改后与文字比（条请求）	error or answer: Undecided | answer	R02；R02, the answer of the session stays without its calls of order 0	4	161234
+改后与文字比（条请求）	error or answer: answer | NonIntegerExponent	R06；R06	503	161234
+改后与文字比（条请求）	error or answer: answer | OutsideDomain	R06；R06	2419	161234
+改后与文字比（条请求）	error or answer: answer | OutsideDomain	R06 and R02；R06	21	161234
+改后与文字比（条请求）	error or answer: answer | OutsideDomain	R02；R02, the answer of the session stays without its calls of order 0	1	161234
+改后与文字比（条请求）	error or answer: answer | ResourceLimit max_nodes	R02, an order 0 opened in the session；R10	2	161234
+改后与文字比（条请求）	error or answer: answer | ResourceLimit max_nodes	R02；R10	1	161234
+改后与文字比（条请求）	error or answer: answer | Undecided	R02；R02, the answer of the session stays without its calls of order 0	5	161234
+改后与文字比（条请求）	error or answer: answer | Undecided	R02；R02, the names outside stay names	2	161234
+改后与文字比（条请求）	the same kind of error, another place or other words	-	11140	161234
+改后与文字比（条请求）	the same line	-	143710	161234
+改后与文字比（条请求）	the same only where there is no value	R02, the names outside stay names；R02, the names outside stay names	1	161234
+与别处的名字仍写作名字比（条请求）	another text, and no value at any point	-	1	161234
+与别处的名字仍写作名字比（条请求）	another text, the same at the points	-	18	161234
+与别处的名字仍写作名字比（条请求）	not asked	-	6555	161234
+与别处的名字仍写作名字比（条请求）	the same but for the names of bound symbols and calls that read nothing	-	11262	161234
+与别处的名字仍写作名字比（条请求）	the same kind of error, another place or other words	-	6132	161234
+与别处的名字仍写作名字比（条请求）	the same line	-	137266	161234
+由对变没有答案（点）	apart	the text has no answer either: NotPolynomial	78	341626
+由对变没有答案（点）	apart	R05: the text fails too, DivisionByZero	4	341626
+由对变没有答案（点）	approx	the text has no answer either: Undecided	1082	341626
+由对变没有答案（点）	approx	R05: the text fails too, DivisionByZero	162	341626
+由对变没有答案（点）	approx	the text has no answer either: a name is not stored	27	341626
+由对变没有答案（点）	at	the text has no answer either: NotPolynomial	150	341626
+由对变没有答案（点）	at	R05: the text fails too, DivisionByZero	24	341626
+由对变没有答案（点）	eval	R05: the text fails too, DivisionByZero	27	341626
+由对变没有答案（点）	f-ask	R05: the text fails too, DivisionByZero	36	341626
+由对变没有答案（点）	f-ask	the text has no answer either: unknown	29	341626
+由对变没有答案（点）	f-ask	the text has no answer either: a name is not stored	1	341626
+由对变没有答案（点）	f-diff	R05: the text fails too, DivisionByZero	202	341626
+由对变没有答案（点）	f-diff	the text has no answer either: a name is not stored	12	341626
+由对变没有答案（点）	f-refine	R05: the text fails too, DivisionByZero	96	341626
+由对变没有答案（点）	f-series	R05: the text fails too, DivisionByZero	65	341626
+由对变没有答案（点）	f-series	the text has no answer either: unevaluated	20	341626
+由对变没有答案（点）	f-series	the text has no answer either: a name is not stored	5	341626
+由对变没有答案（点）	f-subs	R05: the text fails too, DivisionByZero	651	341626
+由对变没有答案（点）	f-subs	the text has no answer either: a name is not stored	29	341626
+由对变没有答案（点）	f-subs	a limit	8	341626
+由对变没有答案（点）	f-subs	R05: the text fails too, OutsideDomain	6	341626
+由对变没有答案（点）	fexpr	R05: the text fails too, DivisionByZero	387	341626
+由对变没有答案（点）	fexpr	the text has no answer either: a name is not stored	14	341626
+由对变没有答案（点）	ineq	the text has no answer either: not complete	490	341626
+由对变没有答案（点）	ineq	R05: the text fails too, DivisionByZero	77	341626
+由对变没有答案（点）	mpoly	the text has no answer either: NotPolynomial	108	341626
+由对变没有答案（点）	mpoly	the text has no answer either: a name is not stored	5	341626
+由对变没有答案（点）	rat-diff	the text has no answer either: NotPolynomial	72	341626
+由对变没有答案（点）	rat-diff	R05: the text fails too, DivisionByZero	19	341626
+由对变没有答案（点）	simplify	R05: the text fails too, DivisionByZero	318	341626
+由对变没有答案（点）	simplify	the text has no answer either: a name is not stored	23	341626
+由对变没有答案（点）	subs	R05: the text fails too, DivisionByZero	270	341626
+由对变没有答案（点）	subs	the text has no answer either: a name is not stored	8	341626
+由对变错（点）	at	OD-C145	1	341626
+由对变错（点）	f-ask	OD-C145	1	341626
+由对变错（点）	f-diff	OD-C145	3	341626
+由对变错（点）	f-diff	CD-246: only the domain of an order（脚本给的名字；这 2 点由人改判为 CD-242(1)）	2	341626
+由对变错（点）	f-diff	OD-C145: only the domain of an order, which stands in the substitute of a new name now	1	341626
+由对变错（点）	f-refine	OD-C145	2	341626
+由对变错（点）	f-subs	CD-243	8	341626
+由对变错（点）	f-subs	OD-C145	4	341626
+由对变错（点）	f-subs	OD-C145: only the domain of an order, which stands in the substitute of a new name now	2	341626
+由对变错（点）	fexpr	OD-C145	3	341626
+由对变错（点）	fexpr	OD-C145: only the domain of an order, which stands in the substitute of a new name now	1	341626
+由对变错（点）	fexpr	CD-243	1	341626
+由对变错（点）	ineq	OD-C145	3	341626
+由对变错（点）	simplify	OD-C145	3	341626
+由对变错（点）	simplify	OD-C145: only the domain of an order	1	341626
+由对变错（点）	subs	OD-C145	4	341626
+由对变错（点）	subs	OD-C145 and CD-243	1	341626
+由对变错（点）	subs	OD-C145: only the domain of an order	1	341626
+改后答错（点）	a condition that denies a value	f-diff；no answer；CD-257；compared；CD-257	1	341626
+改后答错（点）	wrong	simplify；wrong；EXC function；compared；OD-C145	35	341626
+改后答错（点）	wrong	subs；wrong；EXC function；compared；OD-C145	32	341626
+改后答错（点）	wrong	f-subs；wrong；EXC function；compared；OD-C145	19	341626
+改后答错（点）	wrong	fexpr；no answer；EXC function；compared；OD-C145	17	341626
+改后答错（点）	wrong	simplify；wrong；EXC function and derivative；compared；OD-C145 and CD-243	14	341626
+改后答错（点）	wrong	fexpr；wrong；EXC function；compared；OD-C145	14	341626
+改后答错（点）	wrong	ineq；wrong；EXC function；compared；OD-C145	13	341626
+改后答错（点）	wrong	f-diff；no answer；EXC function；compared；OD-C145	12	341626
+改后答错（点）	wrong	f-subs；no answer；EXC function；compared；OD-C145	11	341626
+改后答错（点）	wrong	subs；wrong；EXC function and derivative；compared；OD-C145 and CD-243	10	341626
+改后答错（点）	wrong	f-subs；right；EXC derivative；compared；CD-243	8	341626
+改后答错（点）	wrong	f-subs；wrong；EXC derivative；compared；CD-243	7	341626
+改后答错（点）	wrong	f-subs；right；EXC function；compared；OD-C145	6	341626
+改后答错（点）	wrong	f-diff；wrong；EXC function；compared；OD-C145	5	341626
+改后答错（点）	wrong	approx；wrong；EXC function；compared；OD-C145	5	341626
+改后答错（点）	wrong	f-series；no answer；EXC function；compared；OD-C145	5	341626
+改后答错（点）	wrong	f-subs；wrong；EXC function and derivative；compared；OD-C145 and CD-243	5	341626
+改后答错（点）	wrong	subs；right；EXC function；compared；OD-C145	5	341626
+改后答错（点）	wrong	f-diff；right；EXC function；compared；OD-C145	4	341626
+改后答错（点）	wrong	f-ask；no answer；EXC function；compared；OD-C145	4	341626
+改后答错（点）	wrong	at；wrong；EXC function；compared；OD-C145	4	341626
+改后答错（点）	wrong	f-subs；no answer；LIMIT piecewise；compared；CD-246	4	341626
+改后答错（点）	wrong	fexpr；right；EXC function；compared；OD-C145	4	341626
+改后答错（点）	wrong	simplify；right；EXC function；compared；OD-C145	4	341626
+改后答错（点）	wrong	f-subs；no answer；EXC derivative；compared；CD-243	3	341626
+改后答错（点）	wrong	f-subs；no answer；EXC function and derivative；compared；OD-C145 and CD-243	3	341626
+改后答错（点）	wrong	fexpr；wrong；EXC function and derivative；compared；OD-C145 and CD-243	3	341626
+改后答错（点）	wrong	f-refine；wrong；EXC function；compared；OD-C145	3	341626
+改后答错（点）	wrong	ineq；right；EXC function；compared；OD-C145	3	341626
+改后答错（点）	wrong	subs；wrong；EXC derivative；compared；CD-243	2	341626
+改后答错（点）	wrong	fexpr；no answer；EXC derivative；compared；CD-243	2	341626
+改后答错（点）	wrong	f-diff；right；LIMIT piecewise；compared；CD-246	2	341626
+改后答错（点）	wrong	approx；no answer；EXC function；compared；OD-C145	2	341626
+改后答错（点）	wrong	f-refine；right；EXC function；compared；OD-C145	2	341626
+改后答错（点）	wrong	approx；no answer；LIMIT piecewise；compared；CD-246	2	341626
+改后答错（点）	wrong	f-diff；no answer；CD-242(1)；compared；CD-242(1)	2	341626
+改后答错（点）	wrong	f-diff；wrong；CD-242(1)；compared；CD-242(1)	2	341626
+改后答错（点）	wrong	f-series；wrong；EXC function；compared；OD-C145	2	341626
+改后答错（点）	wrong	apart；wrong；EXC function；compared；OD-C145	2	341626
+改后答错（点）	wrong	subs；no answer；EXC function；compared；OD-C145	2	341626
+改后答错（点）	wrong	at；right；EXC function；compared；OD-C145	1	341626
+改后答错（点）	wrong	rat-diff；wrong；EXC function；compared；OD-C145	1	341626
+改后答错（点）	wrong	f-diff；no answer；LIMIT piecewise；compared；CD-246	1	341626
+改后答错（点）	wrong	f-subs；wrong；LIMIT piecewise；compared；CD-246	1	341626
+改后答错（点）	wrong	ineq；wrong；EXC derivative；compared；CD-243	1	341626
+改后答错（点）	wrong	simplify；wrong；EXC derivative；compared；CD-243	1	341626
+改后答错（点）	wrong	subs；right；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
+改后答错（点）	wrong	ineq；wrong；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
+改后答错（点）	wrong	f-diff；wrong；LIMIT piecewise；compared；CD-246	1	341626
+改后答错（点）	wrong	simplify；no answer；EXC function；compared；OD-C145	1	341626
+改后答错（点）	wrong	f-ask；right；EXC function；compared；OD-C145	1	341626
+改后答错（点）	wrong	fexpr；no answer；EXC function and derivative；compared；OD-C145 and CD-243	1	341626
+改后答错（点）	wrong	fexpr；right；EXC derivative；compared；CD-243	1	341626
+改前答错（点）	apart	CD-245；right	12	341626
+改前答错（点）	apart	CD-245；no answer	10	341626
+改前答错（点）	apart	as the text；wrong	2	341626
+改前答错（点）	approx	CD-245；right	314	341626
+改前答错（点）	approx	CD-245；no answer	124	341626
+改前答错（点）	approx	another；right	28	341626
+改前答错（点）	approx	as the text；wrong	5	341626
+改前答错（点）	at	CD-245；right	11	341626
+改前答错（点）	at	CD-245；no answer	9	341626
+改前答错（点）	at	as the text；wrong	4	341626
+改前答错（点）	at	another；no answer	2	341626
+改前答错（点）	f-ask	CD-245；no answer	211	341626
+改前答错（点）	f-ask	CD-245；right	57	341626
+改前答错（点）	f-ask	another；right	4	341626
+改前答错（点）	f-diff	CD-245；right	299	341626
+改前答错（点）	f-diff	another；right	12	341626
+改前答错（点）	f-diff	as the text；wrong	8	341626
+改前答错（点）	f-diff	CD-245；no answer	2	341626
+改前答错（点）	f-diff	CD-245；skip	1	341626
+改前答错（点）	f-refine	CD-245；right	182	341626
+改前答错（点）	f-refine	another；right	5	341626
+改前答错（点）	f-refine	as the text；wrong	3	341626
+改前答错（点）	f-series	CD-245；no answer	95	341626
+改前答错（点）	f-series	CD-245；right	23	341626
+改前答错（点）	f-series	another；right	13	341626
+改前答错（点）	f-series	as the text；wrong	2	341626
+改前答错（点）	f-subs	CD-245；right	767	341626
+改前答错（点）	f-subs	as the text；wrong	32	341626
+改前答错（点）	f-subs	another；right	13	341626
+改前答错（点）	f-subs	CD-245；no answer	5	341626
+改前答错（点）	f-subs	CD-245；skip	4	341626
+改前答错（点）	fexpr	CD-245；right	1060	341626
+改前答错（点）	fexpr	as the text；wrong	17	341626
+改前答错（点）	fexpr	CD-245；no answer	14	341626
+改前答错（点）	fexpr	another；right	10	341626
+改前答错（点）	ineq	CD-245；no answer	70	341626
+改前答错（点）	ineq	CD-245；right	62	341626
+改前答错（点）	ineq	as the text；wrong	15	341626
+改前答错（点）	mpoly	CD-245；no answer	50	341626
+改前答错（点）	rat-diff	CD-245；no answer	8	341626
+改前答错（点）	rat-diff	CD-245；right	3	341626
+改前答错（点）	rat-diff	as the text；wrong	1	341626
+改前答错（点）	rat-diff	another；right	1	341626
+改前答错（点）	simplify	CD-245；right	685	341626
+改前答错（点）	simplify	as the text；wrong	50	341626
+改前答错（点）	simplify	another；right	9	341626
+改前答错（点）	subs	CD-245；right	404	341626
+改前答错（点）	subs	as the text；wrong	44	341626
+改前答错（点）	subs	another；right	13	341626
+不计入的点	outside the scope	-	1	7297
+不计入的点	subs, the bound value has no value	-	373	7297
+不计入的点	the same request a second time in one session	-	2342	7297
+不计入的点	the truth or the answer is not decided	f-subs	1460	7297
+不计入的点	the truth or the answer is not decided	approx	975	7297
+不计入的点	the truth or the answer is not decided	fexpr	385	7297
+不计入的点	the truth or the answer is not decided	f-diff	378	7297
+不计入的点	the truth or the answer is not decided	simplify	377	7297
+不计入的点	the truth or the answer is not decided	subs	315	7297
+不计入的点	the truth or the answer is not decided	f-series	221	7297
+不计入的点	the truth or the answer is not decided	f-ask	119	7297
+不计入的点	the truth or the answer is not decided	ineq	118	7297
+不计入的点	the truth or the answer is not decided	f-refine	83	7297
+不计入的点	the truth or the answer is not decided	rat-diff	62	7297
+不计入的点	the truth or the answer is not decided	at	52	7297
+不计入的点	the truth or the answer is not decided	eval	20	7297
+不计入的点	the truth or the answer is not decided	apart	16	7297
+approx：改前 → 改后（条请求）	Undecided	Undecided	7164	54509
+approx：改前 → 改后（条请求）	Undecided	answer	250	54509
+approx：改前 → 改后（条请求）	Undecided	another	220	54509
+approx：改前 → 改后（条请求）	another	Undecided	13154	54509
+approx：改前 → 改后（条请求）	another	answer	13025	54509
+approx：改前 → 改后（条请求）	another	another	11340	54509
+approx：改前 → 改后（条请求）	answer	answer	8485	54509
+approx：改前 → 改后（条请求）	answer	Undecided	438	54509
+approx：改前 → 改后（条请求）	answer	another	433	54509
+默认限额下改后超限（条请求）	approx	改前没有答案	553	54509
+默认限额下改后超限（条请求）	at	改前没有答案	1	5777
+默认限额下改后超限（条请求）	eval	改前没有答案	5	2062
+默认限额下改后超限（条请求）	f-ask	改前没有答案	3	5107
+默认限额下改后超限（条请求）	f-diff	改前没有答案	3	5061
+默认限额下改后超限（条请求）	f-refine	改前没有答案	1	2979
+默认限额下改后超限（条请求）	f-series	改前没有答案	8	6978
+默认限额下改后超限（条请求）	f-subs	改前有答案	2	46311
+默认限额下改后超限（条请求）	f-subs	改前没有答案	47	46311
+默认限额下改后超限（条请求）	fexpr	改前没有答案	11	13500
+默认限额下改后超限（条请求）	ineq	改前没有答案	5	3603
+默认限额下改后超限（条请求）	simplify	改前没有答案	6	10693
+默认限额下改后超限（条请求）	subs	改前没有答案	6	7835
+有答案变超限的请求，逐条	f-subs	种子 2612310049；改前 function-value；改后 ResourceLimit Field(max_nodes) 8192 Required(16437)；节点放宽到 65,536：function-value；再放宽：function-value	4	4
+有答案变超限的请求，逐条	f-subs	种子 2612310080；改前 function-value；改后 ResourceLimit Field(max_nodes) 8192 Required(9485)；节点放宽到 65,536：ResourceLimit Field(max_storage_bytes) 262144 Required(264389)；再放宽：function-value	4	4
 CD-268 登记的例子，max_work 放宽到 200,000 时的工作量	approx	x = 0，改前，得 Undecided	127497	100000
 CD-268 登记的例子，max_work 放宽到 200,000 时的工作量	approx	x = 0，改后，得 Undecided	111290	100000
 CD-268 登记的例子，max_work 放宽到 200,000 时的工作量	approx	x = 2，改前，得 Undecided	133985	100000
 CD-268 登记的例子，max_work 放宽到 200,000 时的工作量	approx	x = 2，改后，得 Undecided	111290	100000
-G2：lines	a stored value	the same	2383	22383
-G2：lines	free texts	the same	4503	22383
-G2：lines	in a session, with a call of the two kinds	the same	5286	22383
-G2：lines	in a session, without such a call	the same	4714	22383
-G2：lines	planted f-ask	the same	662	22383
-G2：lines	planted f-series	the same	791	22383
-G2：lines	planted f-subs and subs	the same	1543	22383
-G2：lines	texts of the sessions, the names free	the same	2501	22383
+G2：lines	a stored value	the same	2381	22381
+G2：lines	free texts	the same	4521	22381
+G2：lines	in a session, with a call of the two kinds	the same	5281	22381
+G2：lines	in a session, without such a call	the same	4719	22381
+G2：lines	planted f-ask	the same	716	22381
+G2：lines	planted f-series	the same	782	22381
+G2：lines	planted f-subs and subs	the same	1479	22381
+G2：lines	texts of the sessions, the names free	the same	2502	22381
 OLD：lines	corpus.tsv	the same	170761	204515
 OLD：lines	corpus.tsv.work	the same	33696	204515
 OLD：lines	r02.tsv	the same	58	204515
-G3：points	a request	not decided by both	387	55174
-G3：points	a request	not decided by the first	20	55174
-G3：points	a request	not decided by the second	971	55174
-G3：points	a request	the same	14916	55174
-G3：points	a request	the same, no value	4563	55174
-G3：points	an answer	not decided by both	175	55174
-G3：points	an answer	not decided by the first	2	55174
-G3：points	an answer	not decided by the second	504	55174
-G3：points	an answer	the same	10362	55174
-G3：points	an answer	the same, no value	2417	55174
-G3：points	the text with the values	not decided by both	380	55174
-G3：points	the text with the values	not decided by the first	18	55174
-G3：points	the text with the values	not decided by the second	947	55174
-G3：points	the text with the values	the same	14959	55174
-G3：points	the text with the values	the same, no value	4553	55174
-G5：against the text	a name is not stored	-	264	8000
-G5：against the text	the same	DivisionByZero	5	8000
-G5：against the text	the same	OutsideDomain	4	8000
-G5：against the text	the same	Unsupported	38	8000
-G5：against the text	the same	an answer	6525	8000
-G5：against the text	the same kind of error	DivisionByZero	399	8000
-G5：against the text	the same kind of error	NonIntegerExponent	35	8000
-G5：against the text	the same kind of error	OutsideDomain	358	8000
-G5：against the text	the same kind of error	ResourceLimit	6	8000
-G5：against the text	the same kind of error	Unsupported	366	8000
-G5：before	DivisionByZero	DivisionByZero	180	8000
-G5：before	NonIntegerExponent	DivisionByZero	8	8000
-G5：before	NonIntegerExponent	NonIntegerExponent	29	8000
-G5：before	NonIntegerExponent	OutsideDomain	4	8000
-G5：before	NonIntegerExponent	Unsupported	4	8000
-G5：before	NonIntegerExponent	an answer	288	8000
-G5：before	OutsideDomain	DivisionByZero	51	8000
-G5：before	OutsideDomain	OutsideDomain	292	8000
-G5：before	OutsideDomain	ResourceLimit	1	8000
-G5：before	OutsideDomain	Unsupported	14	8000
-G5：before	OutsideDomain	an answer	1668	8000
+G3：points	a request	not decided by both	333	55157
+G3：points	a request	not decided by the first	27	55157
+G3：points	a request	not decided by the second	1166	55157
+G3：points	a request	the same	14966	55157
+G3：points	a request	the same, no value	4296	55157
+G3：points	an answer	not decided by both	125	55157
+G3：points	an answer	not decided by the first	10	55157
+G3：points	an answer	not decided by the second	693	55157
+G3：points	an answer	the same	10459	55157
+G3：points	an answer	the same, no value	2294	55157
+G3：points	the text with the values	not decided by both	324	55157
+G3：points	the text with the values	not decided by the first	18	55157
+G3：points	the text with the values	not decided by the second	1112	55157
+G3：points	the text with the values	the same	15035	55157
+G3：points	the text with the values	the same, no value	4299	55157
+G5：against the text	a name is not stored	-	287	8000
+G5：against the text	the same	DivisionByZero	2	8000
+G5：against the text	the same	OutsideDomain	2	8000
+G5：against the text	the same	ResourceLimit	1	8000
+G5：against the text	the same	Unsupported	37	8000
+G5：against the text	the same	an answer	6471	8000
+G5：against the text	the same kind of error	DivisionByZero	400	8000
+G5：against the text	the same kind of error	NonIntegerExponent	34	8000
+G5：against the text	the same kind of error	OutsideDomain	345	8000
+G5：against the text	the same kind of error	ResourceLimit	1	8000
+G5：against the text	the same kind of error	Unsupported	420	8000
+G5：before	DivisionByZero	DivisionByZero	160	8000
+G5：before	NonIntegerExponent	DivisionByZero	13	8000
+G5：before	NonIntegerExponent	NonIntegerExponent	27	8000
+G5：before	NonIntegerExponent	OutsideDomain	3	8000
+G5：before	NonIntegerExponent	Unsupported	8	8000
+G5：before	NonIntegerExponent	an answer	282	8000
+G5：before	OutsideDomain	DivisionByZero	60	8000
+G5：before	OutsideDomain	OutsideDomain	264	8000
+G5：before	OutsideDomain	Unsupported	21	8000
+G5：before	OutsideDomain	an answer	1710	8000
 G5：before	ResourceLimit	ResourceLimit	3	8000
-G5：before	Unsupported	DivisionByZero	90	8000
-G5：before	Unsupported	NonIntegerExponent	9	8000
-G5：before	Unsupported	OutsideDomain	83	8000
-G5：before	Unsupported	ResourceLimit	3	8000
-G5：before	Unsupported	Unsupported	395	8000
-G5：before	Unsupported	an answer	1400	8000
-G5：before	an answer	DivisionByZero	91	8000
-G5：before	an answer	an answer	3387	8000
+G5：before	Unsupported	DivisionByZero	97	8000
+G5：before	Unsupported	NonIntegerExponent	7	8000
+G5：before	Unsupported	OutsideDomain	87	8000
+G5：before	Unsupported	Unsupported	440	8000
+G5：before	Unsupported	an answer	1334	8000
+G5：before	an answer	DivisionByZero	94	8000
+G5：before	an answer	an answer	3390	8000
 G4：改前 → 改后（条请求）	approx	DivisionByZero → DivisionByZero	489	100000
 G4：改前 → 改后（条请求）	approx	DivisionByZero → OutsideDomain	13	100000
 G4：改前 → 改后（条请求）	approx	OutsideDomain → DivisionByZero	327	100000
@@ -802,3 +846,15 @@ G4：改前 → 改后（条请求）	subs	Unsupported → Unsupported	2222	1000
 G4：改前 → 改后（条请求）	subs	answer → DivisionByZero	261	100000
 G4：改前 → 改后（条请求）	subs	answer → OutsideDomain	297	100000
 G4：改前 → 改后（条请求）	subs	answer → answer	3833	100000
+开发种子，逐轮	1	第 1 轮审查以后 1；G1 24 个；进了必须为空的清单：162 条没有来由；之后：补认来由	1	10
+开发种子，逐轮	2	第 1 轮审查以后 2；G1 同上 24 个；进了必须为空的清单：0；之后：没有	2	10
+开发种子，逐轮	3	第 1 轮审查以后 3；G1 16 个；进了必须为空的清单：16 条；之后：补认来由，改归类	3	10
+开发种子，逐轮	4	第 1 轮审查以后 4；G1 40 个；进了必须为空的清单：0；之后：没有	4	10
+开发种子，逐轮	5	第 1 轮审查以后 5；G1 160 个，整套；进了必须为空的清单：9 条；之后：补认来由，改归类	5	10
+开发种子，逐轮	6	第 1 轮审查以后 6；G1 另 160 个，整套；进了必须为空的清单：1 条，另 G5 1 条；之后：改归类	6	10
+开发种子，逐轮	7	第 1 轮审查以后 7；G1 另 160 个，整套；进了必须为空的清单：0；之后：没有；冻结第一版	7	10
+开发种子，逐轮	8	关闭记录审查以后 1；G1 另 160 个（991410001 起），整套；收窄三处以后；进了必须为空的清单：1 条（991410084，f-subs）；之后：改 names.py 一行；同一批再跑为 0	8	10
+开发种子，逐轮	9	关闭记录审查以后 2；G1 另 160 个（991420001 起），整套；收窄四处以后；进了必须为空的清单：4 条（991420054、991420118 approx，991420135 rat-diff，991420088 f-diff）；之后：前三条改归类，又收窄两处；同一批再跑剩 991420088	9	10
+开发种子，逐轮	10	关闭记录审查以后 3；G1 另 160 个（991430001 起），整套；照审查第四遍的意见改过以后；进了必须为空的清单：0；之后：没有；冻结第二版	10	10
+成批改答案而没有报出的，逐条	种子 991400005	f-subs 的 piecewise(or(x == 0, derivative(x^2*p, x, 0) < 1), 1, x)*0，绑定 x = 1/x；程序超 max_nodes，编成值 0：编的答案是对的：x 不为 0 时式子就是 0，放宽限额以后程序也这样答（R10）	1	1
+由人改判的来由	f-diff	种子 2612310054 的一条请求，2 点，x = 1：脚本归到 CD-246，应为 CD-242(1)。答案的条件里留着 x <= 1，不是丢了定义域；f-diff 退回形式导数时没有看邻域，x > 1 处没有值，x = 1 就没有导数。最小例子 f-diff piecewise(x <= 1, x, undefined)，对 x，order=1，条件在 x = 1 成立；它与写出来的那段文字，v0.2.0、改前、改后三版的答案都相同	2	42

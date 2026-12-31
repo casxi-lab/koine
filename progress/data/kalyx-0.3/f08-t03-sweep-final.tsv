@@ -6,76 +6,76 @@ G1	must be 0	open: another answer than the text	0	ok
 G2	must be 0	open: a line that has to be the same and is not	0	ok
 G3	must be 0	open: two evaluators differ	0	ok
 OLD	must be 0	open: a line that has to be the same and is not	0	ok
-G1	at least 200000	points	255022	ok
-G1	at least 2000	requests of shape S01	49647	ok
-G1	at least 2000	requests of shape S02	21528	ok
-G1	at least 2000	requests of shape S03	8571	ok
-G1	at least 2000	requests of shape S04	32316	ok
-G1	at least 2000	requests of shape S05	5171	ok
-G1	at least 2000	requests of shape S06	10789	ok
-G1	at least 2000	requests of shape S07	13069	ok
-G1	at least 2000	requests of shape S08	8316	ok
-G1	at least 2000	requests of shape S09	4801	ok
-G1	at least 2000	requests of shape S10	25903	ok
-G1	at least 2000	requests of shape S11	22650	ok
-G1	at least 2000	requests of shape S12	23861	ok
-G1	at least 2000	requests of shape S13	11032	ok
-G1	at least 2000	requests of shape S14	30438	ok
-G1	at least 2000	requests of shape S15	42119	ok
-G1	at least 2000	requests of shape S16	5544	ok
-G1	at least 2000	requests of shape S17	18795	ok
-G1	at least 2000	requests of shape S18	22345	ok
-G1	at least 1000	points of shape S01	93043	ok
-G1	at least 1000	points of shape S02	28504	ok
-G1	at least 1000	points of shape S03	10180	ok
-G1	at least 1000	points of shape S04	35596	ok
-G1	at least 1000	points of shape S05	6956	ok
-G1	at least 1000	points of shape S06	15794	ok
-G1	at least 1000	points of shape S07	21387	ok
-G1	at least 1000	points of shape S08	15543	ok
-G1	at least 1000	points of shape S09	8601	ok
-G1	at least 1000	points of shape S10	38139	ok
-G1	at least 1000	points of shape S11	33252	ok
-G1	at least 1000	points of shape S12	42923	ok
-G1	at least 1000	points of shape S13	18727	ok
-G1	at least 1000	points of shape S14	49065	ok
-G1	at least 1000	points of shape S15	74926	ok
-G1	at least 1000	points of shape S16	5436	ok
-G1	at least 1000	points of shape S17	28032	ok
-G1	at least 1000	points of shape S18	36138	ok
-G1	at least 15000	points f-subs	68302	ok
-G1	at least 15000	points fexpr	47322	ok
-G1	at least 15000	points simplify	34396	ok
-G1	at least 15000	points subs	24182	ok
-G1	at least 3000	points approx	30666	ok
-G1	at least 3000	points ineq	4131	ok
-G1	at least 3000	points f-diff	18103	ok
-G1	at least 3000	points f-ask	4784	ok
-G1	at least 3000	points f-series	4478	ok
-G1	at least 1000	points at	1621	ok
-G1	at least 1000	points eval	1904	ok
-G1	at least 1000	points f-refine	9472	ok
-G1	at least 300	points rat-diff	674	ok
-G1	at least 300	points apart	701	ok
-G1	at least 500	requests with a value term	123883	ok
-G1	at least 500	requests with a value function-value	25459	ok
-G1	at least 500	requests with a value real-algebraic	3071	ok
-G1	at least 500	requests with a value complex-algebraic	1277	ok
-G1	at least 500	requests with a value rational-function	3187	ok
-G1	at least 500	requests with a value partial-fractions	3091	ok
-G1	at least 500	requests with a value factorization	3293	ok
-G1	at least 500	requests with a value squarefree	3093	ok
-G1	at least 500	requests with a value multivariate-polynomial	1421	ok
-G1	at least 500	requests with a value multivariate-factorization	803	ok
-G1	at least 500	requests with a value field-element	2510	ok
-G1	at least 500	requests with a value real-ball	1047	ok
-G1	at least 500	requests with a value complex-ball	2121	ok
-G1	at least 500	requests with a value rounded-real	3227	ok
-G1	at least 20000	requests renamed	49122	ok
-G1	at least 20000	requests not renamed	112056	ok
+G1	at least 200000	points	255605	ok
+G1	at least 2000	requests of shape S01	49382	ok
+G1	at least 2000	requests of shape S02	21478	ok
+G1	at least 2000	requests of shape S03	8435	ok
+G1	at least 2000	requests of shape S04	32097	ok
+G1	at least 2000	requests of shape S05	5387	ok
+G1	at least 2000	requests of shape S06	10602	ok
+G1	at least 2000	requests of shape S07	13054	ok
+G1	at least 2000	requests of shape S08	8359	ok
+G1	at least 2000	requests of shape S09	4792	ok
+G1	at least 2000	requests of shape S10	26548	ok
+G1	at least 2000	requests of shape S11	23061	ok
+G1	at least 2000	requests of shape S12	23852	ok
+G1	at least 2000	requests of shape S13	10989	ok
+G1	at least 2000	requests of shape S14	31432	ok
+G1	at least 2000	requests of shape S15	42009	ok
+G1	at least 2000	requests of shape S16	5787	ok
+G1	at least 2000	requests of shape S17	18606	ok
+G1	at least 2000	requests of shape S18	21843	ok
+G1	at least 1000	points of shape S01	92277	ok
+G1	at least 1000	points of shape S02	28778	ok
+G1	at least 1000	points of shape S03	10304	ok
+G1	at least 1000	points of shape S04	35292	ok
+G1	at least 1000	points of shape S05	7102	ok
+G1	at least 1000	points of shape S06	15670	ok
+G1	at least 1000	points of shape S07	21332	ok
+G1	at least 1000	points of shape S08	15470	ok
+G1	at least 1000	points of shape S09	8569	ok
+G1	at least 1000	points of shape S10	38852	ok
+G1	at least 1000	points of shape S11	33409	ok
+G1	at least 1000	points of shape S12	43288	ok
+G1	at least 1000	points of shape S13	18715	ok
+G1	at least 1000	points of shape S14	50931	ok
+G1	at least 1000	points of shape S15	74920	ok
+G1	at least 1000	points of shape S16	5676	ok
+G1	at least 1000	points of shape S17	27876	ok
+G1	at least 1000	points of shape S18	36050	ok
+G1	at least 15000	points f-subs	67854	ok
+G1	at least 15000	points fexpr	46982	ok
+G1	at least 15000	points simplify	34700	ok
+G1	at least 15000	points subs	24081	ok
+G1	at least 3000	points approx	31468	ok
+G1	at least 3000	points ineq	3975	ok
+G1	at least 3000	points f-diff	18589	ok
+G1	at least 3000	points f-ask	4834	ok
+G1	at least 3000	points f-series	4604	ok
+G1	at least 1000	points at	1654	ok
+G1	at least 1000	points eval	1933	ok
+G1	at least 1000	points f-refine	9617	ok
+G1	at least 300	points rat-diff	698	ok
+G1	at least 300	points apart	713	ok
+G1	at least 500	requests with a value term	122391	ok
+G1	at least 500	requests with a value function-value	26635	ok
+G1	at least 500	requests with a value real-algebraic	3254	ok
+G1	at least 500	requests with a value complex-algebraic	1294	ok
+G1	at least 500	requests with a value rational-function	3237	ok
+G1	at least 500	requests with a value partial-fractions	3227	ok
+G1	at least 500	requests with a value factorization	3073	ok
+G1	at least 500	requests with a value squarefree	3271	ok
+G1	at least 500	requests with a value multivariate-polynomial	1192	ok
+G1	at least 500	requests with a value multivariate-factorization	773	ok
+G1	at least 500	requests with a value field-element	2636	ok
+G1	at least 500	requests with a value real-ball	1036	ok
+G1	at least 500	requests with a value complex-ball	2169	ok
+G1	at least 500	requests with a value rounded-real	3505	ok
+G1	at least 20000	requests renamed	48910	ok
+G1	at least 20000	requests not renamed	112324	ok
 G2	at least 20000	requests	20000	ok
 G2	at least 10000	requests without a session	10000	ok
-G3	at least 10000	points	19479	ok
+G3	at least 10000	points	19262	ok
 OLD	at least 170761	lines of corpus.tsv	170761	ok
 OLD	at least 33696	lines of corpus.tsv.work	33696	ok
 OLD	at least 58	lines of r02.tsv	58	ok
