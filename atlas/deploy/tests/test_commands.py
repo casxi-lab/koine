@@ -128,10 +128,10 @@ class CommandsCase(unittest.TestCase):
     def send(self, text, **more):
         return self.post({"command": text, "assertion": ASSERTION, **more})
 
-    def ask(self, token=KEY, **report):
-        """A request of the verifier's: (status, answer)."""
+    def ask(self, token=KEY, untold=False, **report):
+        """A request of the verifier's: (status, answer). `untold`: it says that it leaves something out."""
         body = json.dumps({**REPORT, **report}).encode()
-        status, _, data = self.s.call(self.s.upload, "POST", C.NEXT, body, {"Authorization": f"Bearer {token}"})
+        status, _, data = self.s.call(self.s.upload, "POST", C.NEXT, body, {"Authorization": f"Bearer {token}", **({C.UNTOLD: "launcher"} if untold else {})})
         return status, json.loads(data)
 
     def given(self, **report):
@@ -712,6 +712,8 @@ class Launcher(CommandsCase):
                "asked": {"model": "sample-5-5", "effort": "medium", "ultracode": False},
                "actual": {"model": "sample-5-5[1m]", "effort": None, "ultracode": None}, "otherVersion": False, "oldChannel": True}
     SAID = {"answers": True, "sessions": [SESSION], "paused": ["koine/0.4/A02/T01"]}
+    # What the launcher's tests, the verifier's and the page's read too.
+    REPORTS = json.loads((ROOT / "tests" / "fixtures" / "launcher" / "reports.json").read_text(encoding="utf-8"))
 
     def topics(self):
         return json.loads(self.s.get("/api/live", USER)[2])["topics"]
@@ -748,14 +750,85 @@ class Launcher(CommandsCase):
         away = {**self.SAID, "answers": False, "since": AT}
         self.ask(launcher=away)
         self.assertEqual((self.topics()["launcher"], self.topic()), (away, before))
-        self.ask()  # and a verifier that has none any more
+        self.ask(launcher=None)  # and a verifier that has none any more
         self.assertIsNone(self.topics()["launcher"])
+        self.ask()
+        self.assertIsNone(self.topics()["launcher"])
+
+    def test_the_seats_and_the_memory_are_said_as_they_came(self):
+        for name in ("counted", "unread"):
+            with self.subTest(name):
+                self.assertEqual(self.ask(launcher=self.REPORTS[name])[0], 200)
+                self.assertEqual(self.topics()["launcher"], self.REPORTS[name])
+
+    def test_a_report_without_the_launcher_says_nothing_of_it(self):
+        self.ask(launcher=self.REPORTS["counted"])
+        self.ask()
+        # Not that there is none: what was said last stands, as of one that does not answer, and does not change with every report.
+        silent = {**self.REPORTS["counted"], "answers": False, "since": C._utc(NOW)}
+        self.assertEqual(self.topics()["launcher"], silent)
+        self.now.t += 60
+        self.ask(untold=True)
+        self.assertEqual(self.topics()["launcher"], silent)
+        # One that did not answer before has since when.
+        away = {**self.SAID, "answers": False, "since": AT}
+        self.ask(launcher=away)
+        self.ask()
+        self.assertEqual(self.topics()["launcher"], away)
+        self.ask(launcher=self.SAID)
+        self.assertEqual(self.topics()["launcher"], self.SAID)
+
+    def test_a_server_that_has_just_started_and_is_told_that_something_is_left_out(self):
+        self.ask()
+        self.assertNotIn("launcher", self.topics())  # there never was one
+        self.ask(untold=True)
+        self.assertEqual(self.topics()["launcher"], {"untold": True})
+        self.ask()
+        self.assertEqual(self.topics()["launcher"], {"untold": True})
+        self.ask(launcher=self.SAID)
+        self.assertEqual(self.topics()["launcher"], self.SAID)
+
+    def test_a_report_without_the_launcher_leaves_how_far_a_command_is(self):
+        one, two = command(1), command(2)
+        self.ask()
+        self.send(one)
+        self.send(two)
+        stage = {"at": "delivered"}
+        self.given(launcher=self.SAID, results=[result(one, stage=stage), result(two, "refused", reason="in-hand", of=number(one))])
+        rows = lambda: {row["number"]: (row["status"], row.get("stage"), row.get("of")) for row in self.list()["commands"]}
+        said = {number(one): ("accepted", stage, None), number(two): ("refused", None, number(one))}
+        before = self.topic()
+        self.given(results=[result(one), result(two, "refused", reason="in-hand")])
+        self.assertEqual((rows(), self.topic()), (said, before))
+        # What became of it does not stand still; and a report that has the launcher, or that there is none, says how far it is by leaving it out.
+        self.given(results=[result(one, "withdrawn")])
+        self.assertEqual(rows()[number(one)], ("withdrawn", None, None))
+        for launcher in (self.SAID, None):
+            self.given(launcher=self.SAID, results=[result(one, stage=stage)])
+            self.given(launcher=launcher, results=[result(one)])
+            self.assertEqual(rows()[number(one)], ("accepted", None, None))
 
     def test_case_39_what_is_no_report(self):
         one, session = command(), self.SESSION
         self.ask()
         self.send(one)
         with_session = lambda **more: {**self.SAID, "sessions": [{**session, **more}]}
+        with_seats = lambda total=(1, 6), **accounts: {**self.SAID, "seats": {"total": list(total), "accounts": {name[1:]: two for name, two in accounts.items()}}}
+        with_memory = lambda swap=None, programs=(): {**self.SAID, "memory": {"swap": swap, "programs": programs if isinstance(programs, str) else list(programs)}}
+        for good in (with_seats(), with_seats(_1=[0, 3], _9=[4, 3]), with_memory(), with_memory("very-tight", [{"name": "a program", "mb": 6656}] * 10), with_memory("unread", "unread"),
+                     with_memory(programs=[{"name": name, "mb": 1} for name in ("程序 2.1", "\N{GRINNING FACE}" * 64)]),
+                     with_session(status="lost"), with_session(status="stopped", archived=AT, record="unread")):
+            with self.subTest(good=good):
+                self.assertEqual(self.ask(launcher=good)[0], 200)
+        for wrong in (with_seats(total=(1,)), with_seats(total=(-1, 6)), with_seats(total=(True, 6)), with_seats(total=(1.5, 6)), with_seats(total=(1, 10**9)), with_seats(_0=[1, 3]), with_seats(_10=[1, 3]),
+                      with_seats(_1=[1]), with_seats(_1=3), {**self.SAID, "seats": []}, {**self.SAID, "seats": {}}, {**self.SAID, "seats": {"total": [1, 6]}}, {**self.SAID, "seats": {"unread": []}},
+                      {**self.SAID, "seats": {"unread": [0]}}, {**self.SAID, "seats": {"unread": [1], "total": [1, 6], "accounts": {}}}, with_memory("full"), with_memory([]), with_memory(programs="many"),
+                      with_memory(programs=[{"name": "/a/path", "mb": 1}]), with_memory(programs=[{"name": "", "mb": 1}]), with_memory(programs=[{"name": "a", "mb": "1"}]),
+                      *(with_memory(programs=[{"name": name, "mb": 1}]) for name in ("a" * 65, "a\nb", "a\x85b", "a\u200bb", "a\u202eb", "a\u2028b", "a\u2029b", "a\U000e0041b")),
+                      with_memory(programs=[{"name": "a", "mb": 1, "pid": 5}]), with_memory(programs=[{"name": "a", "mb": 1}] * 11), {**self.SAID, "memory": {"swap": None}}, {**self.SAID, "memory": None},
+                      with_session(archived="now"), with_session(record="gone"), with_session(link="x")):
+            with self.subTest(launcher=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
         for wrong in ([], {}, {**self.SAID, "more": 1}, {**self.SAID, "answers": 1}, {**self.SAID, "since": "now"}, {**self.SAID, "paused": ["x"]},
                       {**self.SAID, "sessions": [session] * 51}, with_session(title="t"), with_session(session="0a1b2c3"), with_session(task="/a/path"),
                       with_session(account=0), with_session(account=True), with_session(status="asleep"), with_session(status=[]), with_session(dialog=0),

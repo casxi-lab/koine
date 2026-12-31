@@ -11,6 +11,7 @@ import { budgetOf, budgetText } from '../../src/board/budget.ts';
 import { COLUMNS, columnsOf, firstOf, type Card, type Column, type Lane } from '../../src/board/columns.ts';
 import { sessionOn, sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
 import { stagesOf, type BoardLive } from '../../src/board/steps.ts';
+import { daysText, freeSince } from '../../src/board/waited.ts';
 import { todosOf } from '../../src/board/todo.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
 import type { EventDraft } from '../lib/ledger-branch.ts';
@@ -30,6 +31,48 @@ const columnOf = (id: string, ...more: EventDraft[]) => placesOf(id, columnsLive
 
 it('the events of the sample have the form the server takes', () => {
   expect(columnsLive().recent!.events.flatMap(e => validateEvent(spec, e, true) ?? [])).toEqual([]);
+});
+
+describe('for how many days what can begin could have (koine/0.4/A02/T01, case 62)', () => {
+  const DAY = 86_400_000, FREE = `${B}/T00`, room = Date.parse(timeAt(7)); // the last of koine's that was closed
+  const days = (l: BoardLive, n: number, task = FREE, of = atlas) => daysText(freeSince(of, l, task), room + n * DAY);
+  const launcher = (more: object) => columnsLive({ topics: { commands: { open: true, waiting: 0, recent: [] }, launcher: { answers: true, sessions: [], paused: [], ...more } } } as Partial<BoardLive>);
+
+  it('counts whole days from when there was room for it, or the last of what it needs was closed, and says so on its card', () => {
+    expect([0, 0.99, 1, 3.5, 40].map(n => days(columnsLive(), n))).toEqual([undefined, undefined, '等了 1 天', '等了 3 天', '等了 40 天']);
+    const at = (id: string, l: BoardLive) => placesOf(id, l, room + 3 * DAY).map(([c, card]) => [c, card.days]);
+    expect([at(FREE, columnsLive()), at(`${A}/T01`, columnsLive())]).toEqual([[['start', '等了 3 天']], [['active', undefined]]]);
+    // Another one that is closed later makes the room it has.
+    const later = columnsLive({}, [confirm(`${B}/T04`, 'close', { result: 'PASS' })]), closed = Date.parse(later.recent!.events.at(-1)!.at as string);
+    expect([closed + DAY - 1, closed + DAY].map(t => daysText(freeSince(atlas, later, FREE), t))).toEqual([undefined, '等了 1 天']);
+    // What was closed of another project made none.
+    expect(freeSince(atlas, columnsLive(), FREE)!.at).toBe(timeAt(7));
+    // But where it is one of what it needs.
+    const needs = buildAtlas({ ...columnsCore, entities: columnsCore.entities.map(e => (e.id === FREE ? { ...e, deps: [`${K}/T04`] } : e)) } as unknown as Core);
+    const other = columnsLive({}, [confirm(`${K}/T04`, 'checked', { criteria_checked: ['D1'] }), confirm(`${K}/T04`, 'close', { result: 'PASS' })]), last = other.recent!.events.at(-1)!.at;
+    expect([needs, atlas].map(a => freeSince(a, other, FREE)!.at)).toEqual([last, timeAt(7)]);
+  });
+
+  it('says nothing of one that waits, that is asked about or was told to pause, or that has a session', () => {
+    expect(days(columnsLive({}, [waiting(FREE, 'koine#1842')]), 5)).toBeUndefined();
+    expect(days(columnsLive({}, [event('wait.set', FREE, { reason: 'merge', criteria: [], on: 'koine#1842', until: '合并' })]), 5)).toBeUndefined();
+    expect(days(columnsLive({}, [event('decision.open', 'OD-D77', { question: '先做哪一半？', options: ['甲'], tasks: [FREE], criteria: [], asked_by: 'x' })]), 5)).toBeUndefined();
+    expect(days(columnsLive(), 5, `${A}/T02`)).toBeUndefined();
+    expect(days(launcher({}), 5)).toBe('等了 5 天');
+    expect(days(launcher({ paused: [FREE] }), 5)).toBeUndefined();
+    expect(days(launcher({ sessions: [{ session: '0a1b2c3d', task: FREE, account: 1, status: 'stopped' }] }), 5)).toBeUndefined();
+    expect(days(columnsLive({ topics: { sessions: { ...topic, sessions: [session('Koine 0.4 A01/T00')] } } } as Partial<BoardLive>), 5)).toBeUndefined();
+  });
+
+  it('says at least how many where the page does not hold when that was', () => {
+    // The page begins with event 12, and the bundle has no closing record of the one before.
+    const l = columnsLive(), part = { ...l, recent: { after: 11, events: l.recent!.events.slice(11) } }, first = Date.parse(timeAt(12));
+    expect(freeSince(atlas, part, FREE)).toEqual({ at: timeAt(12), ledger: true, atLeast: true });
+    expect([DAY - 1, 2 * DAY].map(n => daysText(freeSince(atlas, part, FREE), first + n))).toEqual([undefined, '等了至少 2 天']);
+    // With that record it is known.
+    const whole = buildAtlas({ ...columnsCore, entities: [...columnsCore.entities, closing(`${A}/T00`, timeAt(7), closingPath(`${A}/T00`))] } as unknown as Core);
+    expect(freeSince(whole, part, FREE)).toEqual({ at: timeAt(7), ledger: true });
+  });
 });
 
 describe('the columns', () => {

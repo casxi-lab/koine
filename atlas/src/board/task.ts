@@ -16,7 +16,7 @@ import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/pro
 import type { Atlas } from '../data/atlas.ts';
 import { board, edgeOf, until, waitsFor, waitText, waitWord, whomNow, whomPending, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
-import { launcherKey, launcherOf, pausedOn } from './launcher.ts';
+import { carries, launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
@@ -548,7 +548,7 @@ function inputOf(r: Reading): BriefInput {
     texts: Object.fromEntries(keysOf(task).map(k => [k, atlas.getAs(`${task.id}#${k}`, 'criterion')?.text ?? ''])),
     row: task.src?.path ?? stagePlan, stagePlan,
     commit: (atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '').slice(0, 9),
-    ...(launcherOf(live).is === 'on' ? { along: alongOf(r) } : {}),
+    ...(carries(launcherOf(live)) ? { along: alongOf(r) } : {}),
   };
 }
 

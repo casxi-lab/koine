@@ -39,6 +39,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 from .bundle import Refused
@@ -78,9 +79,15 @@ CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
 DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
 TASK = re.compile(r"[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}")
 SESSION = re.compile(r"[0-9a-f]{8}")
-SESSION_STATUS = {"stopped", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
+SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
 SESSIONS = 50
+UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
+SWAP = {"tight", "very-tight", "unread", None}
+PROGRAMS = 10
+MOST = 10_000_000  # no number of these is beyond it
+# The verifier has a launcher, or had one, and says nothing of it this time: a server refused the report that did.
+UNTOLD = "Atlas-Untold"
 ORIGIN = re.compile(r"https?://[a-z0-9.-]+(?::[0-9]+)?")
 
 VERSION = 1
@@ -170,6 +177,11 @@ def _like(pattern, value):
     return isinstance(value, str) and pattern.fullmatch(value) is not None
 
 
+def _is_program(value):
+    """Whether it is the name of a file that runs, and not its path."""
+    return isinstance(value, str) and 0 < len(value) <= 64 and not any(c == "/" or unicodedata.category(c) in UNSEEN for c in value)
+
+
 def _result(one, more=()):
     """Whether `one` says what became of a command."""
     return (isinstance(one, dict) and {"digest", "status"} <= set(one) <= {"digest", "status", "number", *more}
@@ -196,30 +208,62 @@ def _tuning(value):
             and (value["ultracode"] is None or type(value["ultracode"]) is bool))
 
 
+def _is_account(value):
+    return type(value) is int and 1 <= value <= 9
+
+
+def _is_count(value):
+    return type(value) is int and 0 <= value <= MOST
+
+
 def _session(value):
     return (isinstance(value, dict)
-            and set(value) == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
-            and _like(SESSION, value["session"]) and _like(TASK, value["task"])
-            and type(value["account"]) is int and 1 <= value["account"] <= 9
+            and set(value) - {"archived", "record"} == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
+            and _like(SESSION, value["session"]) and _like(TASK, value["task"]) and _is_account(value["account"])
+            and ("archived" not in value or _is_time(value["archived"])) and value.get("record", "unread") == "unread"
             and isinstance(value["status"], str) and value["status"] in SESSION_STATUS
             and all(type(value[name]) is bool for name in ("dialog", "otherVersion", "oldChannel"))
             and _tuning(value["asked"]) and _tuning(value["actual"]))
 
 
+def _seats(value):
+    """How many tasks have a session, of how many, together and in each account; or the accounts for which nobody can tell."""
+    def pair(two):
+        return isinstance(two, list) and len(two) == 2 and all(_is_count(one) for one in two)
+
+    if not isinstance(value, dict):
+        return False
+    if set(value) == {"unread"}:
+        return isinstance(value["unread"], list) and 0 < len(value["unread"]) <= 9 and all(_is_account(one) for one in value["unread"])
+    return (set(value) == {"total", "accounts"} and pair(value["total"]) and isinstance(value["accounts"], dict)
+            and all(re.fullmatch(r"[1-9]", name) and pair(two) for name, two in value["accounts"].items()))
+
+
+def _memory(value):
+    return (isinstance(value, dict) and set(value) == {"swap", "programs"} and (value["swap"] is None or isinstance(value["swap"], str)) and value["swap"] in SWAP
+            and (value["programs"] == "unread" or isinstance(value["programs"], list) and len(value["programs"]) <= PROGRAMS
+                 and all(isinstance(one, dict) and set(one) == {"name", "mb"} and _is_program(one["name"]) and _is_count(one["mb"]) for one in value["programs"])))
+
+
 def _launcher(value):
-    """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, and the
-    tasks that are told to pause. No title, no link, no path and no name of an account is among it."""
-    return (isinstance(value, dict) and {"answers", "sessions", "paused"} <= set(value) <= {"answers", "since", "sessions", "paused"}
+    """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, the
+    tasks that are told to pause, and how the seats and the memory are; or that there is none any more (null). No title,
+    no link, no path and no name of an account is among it."""
+    if value is None:
+        return True
+    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory"}
+    return (isinstance(value, dict) and needs <= set(value) <= needs | more
             and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
             and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
-            and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"]))
+            and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
+            and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"])))
 
 
 def parse_report(body):
     """What the verifier says when it asks: the ids of the passkeys that count (`keys`), why it takes no command (`halt`,
     or null), what became of commands (`results`), the commands it holds that are not carried out (`held`), and how long
-    it would wait (`wait`, seconds). One that has a launcher says how that is (`launcher`), and of each command how far it
-    is (`stage`) or which one is in its way (`of`)."""
+    it would wait (`wait`, seconds). One that has a launcher, or had one, says how that is (`launcher`), and of each command
+    how far it is (`stage`) or which one is in its way (`of`)."""
     try:
         value = parse_json(body)
         good = (isinstance(value, dict) and set(value) - {"launcher"} == {"keys", "halt", "results", "held", "wait"}
@@ -272,7 +316,7 @@ class Commands:
         self._mac = {"state": "unknown"}
         self._held = []
         self._waiting, self._recent = 0, []
-        self._launched = False  # whether there is a topic `launcher`; under _order
+        self._launcher = {}  # the topic `launcher`: null, there is none any more; {}, nothing was said of one; under _order
         self._asked = 0  # how many requests of the verifier have come; the number of the last
         self._numbers = threading.Lock()  # held for no longer than it takes to count one
         self._order = threading.Lock()  # taken before the presence's lock and `_cond`, never within them
@@ -386,12 +430,28 @@ class Commands:
 
     # the upload port
 
-    def next(self, report):
+    def _launcher_said(self, report, untold):
+        """The topic `launcher`, a topic of its own: a session is at work and at rest all the time, and a page asks for its list
+        anew whenever `commands` changes. Of a verifier that never had a launcher there is none.
+
+        That there is none any more says the verifier alone. When it says nothing of it, then what it said last stands, as of a
+        launcher that does not answer. And where nothing was heard before, `untold` says that there is something to tell: else a
+        page would have the owner hand on himself what a session may be at work on."""
+        if "launcher" in report:
+            self._launcher = report["launcher"]
+        elif self._launcher == {}:
+            self._launcher = {"untold": True} if untold else {}
+        elif self._launcher is not None and self._launcher.get("answers"):
+            self._launcher = {**self._launcher, "answers": False, "since": _utc(self.now())}
+        if self._launcher != {}:
+            self.publish("launcher", self._launcher)
+
+    def next(self, report, untold=False):
         """Store the results of `report`, then give the commands that have none: at once, or as soon as one comes.
 
         The verifier asks again only once it has given the last request up. That one may still be here, waiting for its turn
         while others are written to a slow disk, and what it says is no longer so: it changes nothing, and is refused, so that
-        whoever does listen to it still says its results again."""
+        whoever does listen to it still says its results again. `untold`: see `_launcher_said`."""
         def current():
             if mine != self._asked:
                 raise Refused(503, "the verifier has asked again since", why="overtaken")
@@ -404,17 +464,13 @@ class Commands:
                 keys = report["keys"] or (self._mac.get("keys", []) if report["halt"] is not None else [])
             current()
             self.presence.heard({"state": "on", "keys": keys, "halt": report["halt"]})
-            # A topic of its own: a session is at work and at rest all the time, and a page asks for its list anew whenever
-            # `commands` changes. Of a verifier that never had a launcher there is none.
-            if "launcher" in report or self._launched:
-                self._launched = True
-                self.publish("launcher", report.get("launcher"))
+            self._launcher_said(report, untold)
         with self._cond:
             current()
             self._usable()
             self._held = report["held"]
             if report["results"]:
-                self._store(report["results"])
+                self._store(report["results"], "launcher" in report)
             self._look()  # another server may have taken a command while this one takes over from it, or the reverse
             if report["halt"] is not None:
                 return self._hold(lambda: False, report["wait"])
@@ -441,14 +497,17 @@ class Commands:
         return [{"command": command, **({"assertion": json.loads(assertion)} if assertion is not None else {}),
                  **({"brief": brief} if brief is not None else {})} for command, assertion, brief in found]
 
-    def _store(self, results):
-        """What became of commands. One that is not here is left out: its page will send it again and be told."""
+    def _store(self, results, told):
+        """What became of commands. One that is not here is left out: its page will send it again and be told. How far one is
+        stands while its status does and a report says nothing of the launcher (not `told`): that one cannot say it."""
         done = []
         with self._change() as db:
             for one in results:
                 more = {name: one[name] for name in ("of", "stage") if name in one}
                 new = one["status"], one.get("reason"), one.get("answer"), json.dumps(more, sort_keys=True) if more else None
                 row = db.execute("SELECT number, status, reason, answer, more FROM commands WHERE digest = ?", (one["digest"],)).fetchone()
+                if row is not None and not told and not more and row[1] == one["status"]:
+                    new = *new[:3], row[4]
                 if row is not None and row[1:] != new:
                     db.execute(f"UPDATE commands SET status = ?, reason = ?, answer = ?, more = ?, changed = {CHANGED} WHERE digest = ?",
                                (*new, one["digest"]))
@@ -649,7 +708,8 @@ class UploadPath:
             return request.json(401, {"error": "a valid token is required"}, {"WWW-Authenticate": "Bearer"}, close=True)
         code, headers = 200, {}
         try:
-            value = {"commands": self.commands.next(parse_report(request.rfile.read(body_length(request.headers, MAX_REPORT))))}
+            report = parse_report(request.rfile.read(body_length(request.headers, MAX_REPORT)))
+            value = {"commands": self.commands.next(report, request.headers.get(UNTOLD) == "launcher")}
         except (ConnectionError, TimeoutError):
             raise
         except Exception as e:

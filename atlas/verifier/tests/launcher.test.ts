@@ -19,7 +19,9 @@ afterEach(() => {
   removeDirs();
 });
 
-const SYNC: SyncAnswer = { ok: true, process: 'p', journal: { id: 'j', lines: 1, last: 'x' }, sessions: [], paused: [], commands: {} };
+const SYNC: SyncAnswer = { ok: true, process: 'p', journal: { id: 'j', lines: 1, last: 'x' }, sessions: [], paused: [], tasks: [], seats: { total: [0, 6], accounts: { 1: [0, 3] } }, memory: { swap: null, programs: [] }, commands: {} };
+/** What the launcher's tests, the server's and the page's read too. */
+const REPORTS = JSON.parse(readFileSync(new URL('../../tests/fixtures/launcher/reports.json', import.meta.url), 'utf8'));
 const ASK = { tasks: {}, done: [], commands: [] }, DO = { command: 'the text of a command', until: 5, process: 'p' };
 
 /** A socket in a directory of the launcher's; `mode` is the directory's, and `owner` whom it answers. */
@@ -54,7 +56,7 @@ describe('the launcher\'s socket', () => {
 
   it('takes nothing that is no answer, says why once, and never what was signed', async () => {
     const answers: unknown[] = [
-      { ...SYNC, sessions: {} }, { ...SYNC, commands: [] }, { ...SYNC, paused: 'x' }, { ...SYNC, journal: {} }, { ...SYNC, journal: { ...SYNC.journal, lines: 0 } }, { ok: false, code: 'bad-request', reason: 'no' }, 5,
+      { ...SYNC, sessions: {} }, { ...SYNC, commands: [] }, { ...SYNC, paused: 'x' }, { ...SYNC, tasks: undefined }, { ...SYNC, journal: {} }, { ...SYNC, journal: { ...SYNC.journal, lines: 0 } }, { ok: false, code: 'bad-request', reason: 'no' }, 5,
     ];
     let next: unknown;
     const s = await at(() => next), launcher = s.launcher();
@@ -86,11 +88,34 @@ describe('the launcher\'s socket', () => {
     expect([sessions, paused]).toEqual([[good, { ...good, status: 'unread', asked: nothing, actual: nothing }], [good.task]]);
   });
 
+  it('gives the seats and the memory as they are, and leaves out what is not of their form', async () => {
+    let next: object = {};
+    const s = await at(() => ({ ...SYNC, ...next })), launcher = s.launcher();
+    for (const name of ['counted', 'unread']) {
+      const { answers: _, ...said } = REPORTS[name];
+      next = said;
+      expect(await launcher.sync(ASK), name).toMatchObject(said);
+    }
+    for (const seats of [{ unread: [] }, { unread: [10] }, { total: [1], accounts: {} }, { total: [1, 6], accounts: { 10: [1, 3] } }, { total: [1, 6], accounts: { 1: [1, -3] } }, { total: [1, 6] }, 5]) {
+      next = { seats };
+      expect(await launcher.sync(ASK), JSON.stringify(seats)).not.toHaveProperty('seats');
+    }
+    for (const memory of [{ swap: 'full', programs: [] }, { swap: null }, { swap: null, programs: 'many' }, 5]) {
+      next = { memory };
+      expect(await launcher.sync(ASK), JSON.stringify(memory)).not.toHaveProperty('memory');
+    }
+    const unseen = ['a\nb', 'a\u0085b', 'a\u200bb', 'a\u202eb', 'a\u2028b', 'a\u2029b', 'a\u{e0041}b'];
+    next = { memory: { swap: null, programs: [{ name: '/a/path', mb: 1 }, { name: 'sample', mb: 7168, pid: 5 }, { name: 'x', mb: '1' }, ...unseen.map(name => ({ name, mb: 1 })), { name: '程序 2.1', mb: 1 }] } };
+    expect((await launcher.sync(ASK)).memory).toEqual({ swap: null, programs: [{ name: 'sample', mb: 7168 }, { name: '程序 2.1', mb: 1 }] });
+  });
+
   it('goes by the same bounds as the site, which refuses a whole report for one thing that is beyond them', () => {
     const text = readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8');
     const pattern = (name: string) => new RegExp(`^${new RegExp(`^${name} = re\\.compile\\(r"(.*?)"\\)`, 'm').exec(text)![1]}$`).source;
     for (const name of ['WORD', 'DETAIL', 'TASK', 'SESSION', 'MODEL'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
-    expect(TAKEN.SESSIONS).toBe(Number(/^SESSIONS = (\d+)$/m.exec(text)![1]));
+    for (const name of ['SESSIONS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
+    expect(TAKEN.PROGRAM.source).toBe(`^[^${[.../^UNSEEN = \{(.*?)\}/m.exec(text)![1].matchAll(/"(\w+)"/g)].map(m => `\\p{${m[1]}}`).join('')}/]{1,64}$`);
+    expect([...TAKEN.SWAP].map(String).sort()).toEqual(/^SWAP = \{(.*)\}$/m.exec(text)![1].replaceAll('"', '').replace('None', 'null').split(', ').sort());
     expect([...TAKEN.STATUSES].sort()).toEqual([.../^SESSION_STATUS = \{(.*)\}$/m.exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort());
   });
 

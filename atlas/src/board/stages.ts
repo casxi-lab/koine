@@ -24,19 +24,22 @@ const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
 };
 
 const STEP: Readonly<Record<Step, string>> = {
-  volume: '存储盘没有挂上', record: '原来的对话找不到了，接不上', tmux: 'Mac 上的 tmux 起不来', exited: 'Claude Code 一起来就退出了', dialog: '停在一个没有见过的对话框',
+  volume: '存储盘没有挂上', record: '会话记录没有了，续不起来', 'record-unread': '读不到会话记录还在不在', tmux: 'Mac 上的 tmux 起不来', exited: 'Claude Code 一起来就退出了', dialog: '停在一个没有见过的对话框',
   channel: '送消息的 channel 没有接上', tools: '会话里没有 atlas 的工具', status: '读不到会话的状态',
 };
 const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号', workspace: '这个目录', model: '这个模型', effort: '这个推理等级' };
 /** An account as the launcher has it, by its number. */
 const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : n ?? '另一个账号');
 
-/** The sessions that the launcher has now; none given, it is not known. */
-type Roster = readonly Pick<SessionReport, 'task' | 'account'>[];
+/** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); none given, it is not known. */
+type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account'> & { seat?: boolean })[];
 /** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
-function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): string {
-  if (!roster) return '到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。';
-  return roster.some(s => s.task === c?.target.task && String(s.account) === account) ? '它是调度程序开的，到那个会话里做；现在还不能换账号。' : '到那个会话里做；要换账号，先在 App 里归档那一个，再签。';
+function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): [next: string, own?: true] {
+  const own = roster?.some(s => s.task === c?.target.task && String(s.account) === account);
+  // It was the task's own session that was to be opened again, and what is in its way is one of the app.
+  if (c && (c.kind !== 'dispatch' || (own && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
+  if (!roster) return ['到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。'];
+  return own ? ['它是调度程序开的，到那个会话里做；现在还不能换账号。', own] : ['到那个会话里做；要换账号，先在 App 里归档那一个，再签。'];
 }
 const ROOM = 'App 的会话，归档了就让出；调度程序开的，等它的任务做完';
 
@@ -52,10 +55,16 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   'no-launcher': () => ['调度程序 5 分钟里没有答话', AGAIN],
   'too-late': () => ['过了 5 分钟还没有轮到它', AGAIN],
   malformed: () => ['验签器读不懂它，多半是页面与 Mac 上的版本不同', '刷新后重新签；又是这样，就告诉会话。'],
-  'not-allowed': d => [`Mac 上不许用${NOT_ALLOWED[d ?? ''] ?? `它要的（${d ?? '没有写是哪一项'}）`}`, d === 'account' ? '换一个账号再签。' : '让会话看 Mac 上的允许清单。'],
-  elsewhere: (d, c, roster) => (d?.startsWith('unread-') ? [`${accountOf(d.slice(7))} 的会话读不出来，不知道它有没有在做`, '先在 Mac 上查这个账号，读得出来了再签。'] : [`${accountOf(d)} 里已经有它的会话`, whose(d, c, roster)]),
+  // Of a session that was opened before, and put away since: only a start names either.
+  'not-allowed': (d, c) => c && c.kind !== 'dispatch' ? [`Mac 的配置里没有它的${d === 'workspace' ? '工作区' : '账号'}了`, '加回去才打得开，告诉会话。'] : [`Mac 上不许用${NOT_ALLOWED[d ?? ''] ?? `它要的（${d ?? '没有写是哪一项'}）`}`, d === 'account' ? '换一个账号再签。' : '让会话看 Mac 上的允许清单。'],
+  elsewhere: (d, c, roster) => {
+    if (d?.startsWith('unread-')) return [`${accountOf(d.slice(7))} 的会话读不出来，不知道它有没有在做`, '先在 Mac 上查这个账号，读得出来了再签。'];
+    // The launcher goes by the names that a session of the app had before, too, and the app shows the last alone.
+    const [next, own] = whose(d, c, roster);
+    return [`${accountOf(d)} 里已经有它的会话${own ? '' : '，那一个可能改过名字'}`, next];
+  },
   full: d => (d === 'account' ? ['这个账号的位子满了', `换一个账号再签，或等它让出位子：${ROOM}。`] : ['会话的总数满了', `停着的也占位子。${ROOM}。让出来了再签。`]),
-  'not-opened': d => [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
+  'not-opened': d => d === 'record' ? [`会话没有开成，${STEP.record}`, '到会话页给它签“停止”，让出位子，再开一个新的。'] : [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
   'not-mine': d => (d === 'ambiguous' ? ['有两个会话的编号前 8 位相同，分不出是哪个', '到 App 里或 Mac 上停。'] : ['它不是调度程序开的会话', '到 App 里或 Mac 上做。']),
   'session-stopped': () => ['会话停了', AGAIN],
   'still-running': () => ['原来的进程停不下来', '到 Mac 上看。'],
@@ -72,11 +81,16 @@ const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roste
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
+/** One that is no longer in the roster was taken from it by the stop, for its record is gone. */
+const stopped = (c: Command | undefined, roster: Roster | undefined): string => {
+  const own = roster?.find(s => s.session === c?.target.session);
+  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，位子让出来了。';
+};
 const DONE: Readonly<Record<string, string>> = {
-  stop: '会话停了，它还占着一个位子。', restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',
+  restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',
 };
 /** 先停一下 and 继续 set or lift a mark when they come, and then are said in the session: these keep them only from being said. */
-const UNSAID: readonly string[] = ['not-opened', 'still-running', 'cleared', 'session-stopped'] satisfies Reason[];
+const UNSAID: readonly string[] = ['elsewhere', 'not-opened', 'still-running', 'cleared', 'session-stopped'] satisfies Reason[];
 const MARK: Readonly<Record<string, string>> = { pause: '“先停一下”标没标上，看任务页。', resume: '“先停一下”去没去掉，看任务页。' };
 
 const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roster?: Roster) => Said>> = {
@@ -88,11 +102,11 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
   },
   given: () => ({ tone: 'wait', word: '已交给调度程序', next: '还不知道送到没有，等它说。' }),
   delivered: ({ over }) => (over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
-  done: (_, c) => ({ tone: 'good', word: '照做了', next: DONE[c?.kind ?? ''] }),
-  'not-followed': (s, c) => {
+  done: (_, c, roster) => ({ tone: 'good', word: '照做了', next: c?.kind === 'stop' ? stopped(c, roster) : DONE[c?.kind ?? ''] }),
+  'not-followed': (s, c, roster) => {
     if (s.reason === undefined) return { tone: 'bad', word: '送到了，没有照做', next: LOOK };
     if (s.reason === 'declined') return { tone: 'bad', word: '送到了，会话说没有做', next: LOOK };
-    const [why, next] = whyOf(s, c), sent = isUrgent(c) && c?.kind !== 'pause' && c?.kind !== 'resume' ? '没有做完' : '送到了，没有做完';
+    const [why, next] = whyOf(s, c, roster), sent = isUrgent(c) && c?.kind !== 'pause' && c?.kind !== 'resume' ? '没有做完' : '送到了，没有做完';
     return { tone: 'bad', word: `${sent}：${why}`, next: ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
   },
   'no-report': ({ reason }) => (reason === 'superseded' ? { tone: 'wait', word: '送到了，没有回报：后面签的一条取代了它', next: '以后面那条为准。' }

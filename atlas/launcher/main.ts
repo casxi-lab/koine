@@ -47,7 +47,7 @@ async function start(config: Config, installed: Installed): Promise<void> {
   checkHelperSocketDir(path.dirname(config.socket), owner, primaryGroupOf(config.verifier));
   const module = path.join(installed.lib, 'peercred.node');
   checkInstalledFile(module, owner, undefined, 'the launcher\'s');
-  const native = loadNative(module), lock = hold(path.join(config.state, 'lock')), host = new Mac(config, procOf(native));
+  const native = loadNative(module), lock = hold(path.join(config.state, 'lock')), host = new Mac(config, procOf(native), native);
   const launcher = new Launcher({ config, installed, host, log, connect: (socket, claude) => new Link({ socket, claude, readPeer: native.peercred, parent: host.parent }) });
   const server = await listen({
     path: config.socket, owner: config.verifier, readPeer: native.peercred, handle: request => launcher.handle(request).catch(fail),

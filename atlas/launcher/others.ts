@@ -1,15 +1,18 @@
-// The sessions of the accounts that the launcher did not open (koine/0.4/A02/T01, design rows 73 and 77): a task whose session
-// is in the app must not get a second one. Each account's Claude Code keeps `sessions/<pid>.json` for each of its processes.
+// The sessions of the accounts that the launcher did not open, or not this process of theirs (koine/0.4/A02/T01, design rows 73 and 77; DD-614):
+// a task whose session is in the app must not get a second one, nor a conversation that goes on in another process a second process.
+// Each account's Claude Code keeps `sessions/<pid>.json` for each of its processes.
 // The form is not documented and is as 2.1.358 writes it: of it are read the name, the earlier names, and when the session was
 // started. An account of which something cannot be read is said to be so, and never taken for one that has none.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { readSessionName } from '../shared/session-names.ts';
+import { taskIn } from '../shared/session-names.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 
 export interface Other {
   account: number;
+  /** The conversation that is in it now. */
+  id: string;
   /** Its name, and those it had before. */
   names: string[];
 }
@@ -40,7 +43,7 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
         if (began === undefined) return;
         const { id, names, startedAt } = read(path.join(dir, 'sessions', `${pid}.json`));
         // One that was started after the session was has only its pid: the file is of before the Mac was last started.
-        if (Number(began) * 1000 <= startedAt && !isOurs(pid, id)) all.sessions.push({ account, names });
+        if (Number(began) * 1000 <= startedAt && !isOurs(pid, id)) all.sessions.push({ account, id, names });
       };
       try {
         look();
@@ -58,8 +61,8 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
   return all;
 }
 
-/** Whether it is a session of this task: its own, or one with a word after the number, as 证明. One that leads the project is of none. */
-export const isOf = (other: Other, task: string): boolean => other.names.some(n => readSessionName(n, [task.split('/')[0]])?.task === task);
+/** The tasks it is a session of: that task's own, or one with a word after the number, as 证明. One that leads a project is of none. */
+export const tasksOf = (other: Other): string[] => [...new Set(other.names.flatMap(n => taskIn(n) ?? []))];
 
 function pidsIn(dir: string): number[] {
   if (!statSync(dir).isDirectory()) throw new Error('no directory');

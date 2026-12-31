@@ -9,17 +9,20 @@ import { commandDigest } from '../../ledger/fixtures.ts';
 import { commandProblem, commandText, type Command } from '../../shared/command/command.ts';
 import { STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
 import { noteText, placesIn } from '../../shared/ledger/advance.ts';
+import type { Core } from '../../shared/model.ts';
 import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
-import { actsOf, choicesOf, rowOfOwn, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
+import { sessionNameOf } from '../../shared/session-names.ts';
+import { actsOf, careOf, choicesOf, comesOf, endOf, memoryText, openBeside, openStill, putAway, rowOfOwn, seated, seatsText, sessionActs, signedFor, tuningOf, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
 import { board } from '../../src/board/board.ts';
+import { columnsOf } from '../../src/board/columns.ts';
 import {
   actDraft, advanceDraft, advanceSteps, backOf, commandOf, commandTitle, dispatchDraft, inHand, noteSaid, otherSteps, rowSaid, signedBefore, standingOf, stepWord, underWay, withdrawable, withdrawDraft, YOURS_TO_HAND,
   type AdvanceStep, type Draft, type Row,
 } from '../../src/board/command.ts';
 import * as commands from '../../src/board/command.ts';
-import { launcherOf, type LauncherTopic } from '../../src/board/launcher.ts';
+import { launcherOf, statusOf, type LauncherTopic } from '../../src/board/launcher.ts';
 import { nextText } from '../../src/board/now.ts';
-import { sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
+import { sessionLine, sessionsOf, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { taskBoard } from '../../src/board/task.ts';
 import { owing, todosOf } from '../../src/board/todo.ts';
@@ -50,10 +53,20 @@ describe('whether there is a launcher', () => {
     expect(wordsOf(commands)).toEqual(JSON.parse(readFileSync(new URL('../fixtures/command/words-without-launcher.json', import.meta.url), 'utf8')));
   });
 
-  it('four things are told apart, and that the Mac has not said it yet is not that there is none', () => {
+  it('five things are told apart, and that the Mac has not said it yet is not that there is none', () => {
     const is = (topics: object) => launcherOf({ topics } as BoardLive).is;
-    expect([is({}), is({ launcher: NOBODY }), is({ commands: OPEN }), is({ commands: { ...OPEN, open: false, why: 'unknown' } }), is({ commands: OPEN, launcher: null }), is({ commands: OPEN, launcher: NOBODY }), is({ commands: OPEN, launcher: { ...NOBODY, answers: false } })])
-      .toEqual(['none', 'none', 'none', 'unread', 'removed', 'on', 'on']);
+    expect([is({}), is({ launcher: NOBODY }), is({ commands: OPEN }), is({ commands: { ...OPEN, open: false, why: 'unknown' } }), is({ commands: OPEN, launcher: null }), is({ commands: OPEN, launcher: NOBODY }), is({ commands: OPEN, launcher: { ...NOBODY, answers: false } }), is({ commands: OPEN, launcher: { untold: true } })])
+      .toEqual(['none', 'none', 'none', 'unread', 'removed', 'on', 'on', 'untold']);
+  });
+
+  it('of one that the Mac could not tell of, nothing is his to hand on, nothing can be signed, and he still starts what can begin', () => {
+    const l = withTopics({ launcher: { untold: true } });
+    for (const subject of [START, BATCH, steps.find(s => s.action === 'gate')!.subject]) {
+      expect(way(l, subject)).toEqual({ by: 'none', why: expect.stringMatching(/不能签.*不要自己转交/) });
+    }
+    expect(actsOf(launcherOf(l), BATCH)).toEqual({ paused: false, acts: [] });
+    expect([rowOn(l, BATCH)?.waits, todosOf(atlas, l).starts.map(a => a.id)]).toEqual([rowOn(live(), BATCH)?.waits, todosOf(atlas, live()).starts.map(a => a.id)]);
+    expect(JSON.stringify(todosOf(atlas, l).lead)).not.toContain('"start"');
   });
 
   it('without one all is as it was: what is signed, its text, whom a task waits for and the lists (case 66)', () => {
@@ -94,9 +107,12 @@ describe('what is given for a task', () => {
 
     // What the confirmation tells: by the site's list how that one is, and nothing of one that the task has gone on from.
     const l = taskLive({}, [batch]), row = (e: OwnerEvent, more: Partial<Row> = { status: 'accepted' }): Row => ({ number: e.subject, digest: e.payload.digest as string, command: commandText(e.payload.command as Command), ...more });
-    const told = (rows: Row[], launcher: 'on' | 'removed' | 'none' = 'none', x = l, own: string[] = []) => signedBefore(x, rows, new Set(own), stepOf(x, BATCH), launcher)?.replace(batch.subject, 'N');
+    const told = (rows: Row[], launcher: 'on' | 'untold' | 'removed' | 'none' = 'none', x = l, own: string[] = []) => signedBefore(x, rows, new Set(own), stepOf(x, BATCH), launcher)?.replace(batch.subject, 'N');
     const yours = '已经签过一条（N），由你交给项目会话；再签就是两条';
     expect([told([row(batch)]), told([]), told([], 'none', taskLive({}, [])), told([], 'on')]).toEqual([yours, yours, undefined, undefined]);
+    // Where there was a launcher, a row that says nothing of how far it is does not say either that it is his to hand on.
+    const looks = '已经签过一条（N），做到哪一步看“命令”页；再签就是两条';
+    expect([told([row(batch)], 'removed'), told([row(batch)], 'untold'), told([], 'untold')]).toEqual([looks, looks, looks]);
     const on = taskLive({}, [batch, event('task.pause', BATCH, { decision: 'OD-K1' }), event('task.unpause', BATCH, { decision: 'OD-K1' })]);
     expect([told([row(batch)], 'none', on), told([row(second)], 'none', taskLive({}, []))]).toEqual([undefined, `已经签过一条（${second.subject}），由你交给项目会话；再签就是两条`]);
     // One that waits for the Mac: his, or one that somebody who is logged in says he has signed.
@@ -113,16 +129,53 @@ describe('what is given for a task', () => {
     expect([at({ at: 'done' }, 'on'), at({ at: 'queued' }, 'on')]).toEqual([undefined, undefined]);
   });
 
-  it('where the app has another session of the task that the launcher has one of, it says so, and nothing is kept from him', () => {
+  it('where the app has another session of the task, one that runs is sent to all the same, and one that is stopped is not opened beside it (DD-614)', () => {
     const [mine, his, checks] = [session(`Koine 0.4 X00/T01`), session('Koine 0.4 X00/T01 证明', { account: '账号 3' }), session('Koine 0.4 X00/T01', { account: '账号 3' })];
-    const at = (of: SessionReading[], action: 'start' | 'close', status: SessionReport['status'] = 'stopped') => {
-      const l = live({ sessions: [own(T(1), { session: mine.id, status })] }, { sessions: sessions(of) });
+    const on = (of: SessionReading[], status: SessionReport['status']) => live({ sessions: [own(T(1), { session: mine.id, status })] }, { sessions: sessions(of) });
+    const at = (of: SessionReading[], action: 'start' | 'close', status: SessionReport['status'] = 'idle') => {
+      const l = on(of, status);
       return wayOf(launcherOf(l), sessionsOf(atlas, l), { subject: T(1), action });
     };
-    expect(at([mine, his], 'close')).toMatchObject({ by: 'session', own: { session: mine.id }, twin: 'App 里还有一个会话也在做它：Claude Code 3' });
-    expect(at([his], 'start')).toMatchObject({ by: 'dispatch', twin: 'App 里还有一个会话也在做它：Claude Code 3' });
-    expect(at([mine, his, checks], 'close')).toMatchObject({ twin: 'App 里还有 2 个会话也在做它：Claude Code 3' });
+    expect(at([mine, checks], 'close')).toMatchObject({ by: 'session', own: { session: mine.id }, twin: 'App 里还有一个会话也在做它：Claude Code 3' });
+    expect(at([mine, checks], 'start')).toMatchObject({ by: 'dispatch', twin: 'App 里还有一个会话也在做它：Claude Code 3' });
+    expect(at([mine, checks, session('Koine 0.4 X00/T01', { account: '账号 2' })], 'close')).toMatchObject({ twin: 'App 里还有 2 个会话也在做它：Claude Code 2、Claude Code 3' });
     expect([at([mine], 'close'), at([], 'start')].map(w => 'twin' in w)).toEqual([false, false]);
+    for (const action of ['start', 'close'] as const) {
+      expect(at([checks], action, 'stopped')).toMatchObject({ by: 'copy', app: { name: 'Koine 0.4 X00/T01', account: 'Claude Code 3' }, why: expect.stringContaining('App 里开着它的会话：Claude Code 3 的“Koine 0.4 X00/T01”') });
+      // One with a word more, as 证明, is in its way all the same; and one that has no process any more is not.
+      expect(at([his], action, 'stopped')).toMatchObject({ by: 'copy', app: { name: 'Koine 0.4 X00/T01 证明' } });
+      expect(at([{ ...checks, status: 'none', state: 'done' }], action, 'stopped')).toMatchObject({ by: action === 'start' ? 'dispatch' : 'session', twin: expect.stringContaining('Claude Code 3') });
+    }
+    // The same for a restart, of one that runs too: that is stopped and opened anew.
+    const stop = (of: SessionReading[], status: SessionReport['status']) => [on(of, status)].map(l => openBeside(launcherOf(l), sessionsOf(atlas, l), T(1)))[0];
+    expect([stop([mine, his], 'busy'), stop([checks], 'stopped'), stop([mine], 'busy'), stop([], 'stopped')]).toEqual([expect.stringContaining('证明'), expect.stringContaining('App 里开着'), undefined, undefined]);
+    // The report may be of before it was stopped: that this very conversation is open is told, and he can sign.
+    expect(at([mine], 'close', 'stopped')).toMatchObject({ by: 'session', twin: expect.stringMatching(/^刚才还有这同一个对话在 App 里开着（Claude Code 1）/) });
+    expect(openStill(sessionsOf(atlas, on([mine], 'busy')), own(T(1), { session: mine.id, status: 'busy' }))).toBeUndefined();
+  });
+
+  it('the boards name the session that the launcher has of a task, stopped or not, and never say that it has none (DD-614)', () => {
+    const line = (l: BoardLive) => sessionLine(launcherOf(l), sessionsOf(atlas, l), BATCH, T0);
+    const T0 = Date.parse('2026-12-24T12:01:00Z'), mine = own(BATCH, { status: 'stopped' }), title = sessionNameOf(BATCH);
+    expect(line(live())).toMatchObject({ kind: 'none' });
+    expect(line(live({ sessions: [mine] }))).toEqual({ kind: 'own', session: { name: title, account: 'Claude Code 2', status: '停着' }, more: 0 });
+    // One of the app is there to be gone to.
+    expect(line(live({ sessions: [mine] }, { sessions: sessions([session(title)]) }))).toMatchObject({ kind: 'own', session: { name: title, account: 'Claude Code 1', href: expect.any(String) } });
+    expect(line(live({ sessions: [{ ...mine, archived: '2027-01-15T08:42:00Z' }] }))).toMatchObject({ kind: 'none' });
+    const cards = columnsOf(atlas, live({ sessions: [mine] }), T0).flatMap(x => Object.values(x.columns).flat());
+    expect(cards.find(c => c.task === BATCH)!.session).toMatchObject({ kind: 'own', session: { status: '停着' } });
+  });
+
+  it('one whose record is gone is not gone on with: it is stopped to have its seat back; and one that was put away is only opened again', () => {
+    const lost = live({ sessions: [own(BATCH, { status: 'lost' })] });
+    expect(way(lost, BATCH)).toEqual({ by: 'none', why: expect.stringMatching(/会话记录没有了，续不起来.*“停止”/) });
+    expect([sessionActs(own(BATCH, { status: 'lost' })), statusOf(own(BATCH, { status: 'lost' }))]).toEqual([['stop'], '会话记录没有了，续不起来']);
+    const archived = '2027-01-15T08:42:00Z', away = own(BATCH, { status: 'stopped', archived });
+    expect([sessionActs(away), sessionActs({ ...away, status: 'lost' }), statusOf({ ...away, status: 'lost' })]).toEqual([['restart'], [], '会话记录已经清掉，不能再打开']);
+    // Of a task that is over there is no step: it is no session that one would go into.
+    expect(actsOf(launcherOf(live({ sessions: [away] })), BATCH)).toEqual({ paused: false, acts: [] });
+    expect(putAway([away, own(START), { ...away, session: '0badc0de' }]).map(x => x.length)).toEqual([2, 1]);
+    expect(careOf(own(BATCH, { status: 'stopped', record: 'unread' }))).toEqual([expect.stringContaining('读不到它的会话记录')]);
   });
 
   it('a start opens a session, in an account that he chooses; one that has a session of its own there goes on with that (cases 49 and 67)', () => {
@@ -172,6 +225,28 @@ describe('what is given for a task', () => {
     expect(of(undefined)).toEqual(accounts.map(() => [undefined, undefined]));
     expect(of({ total: [4, 9], accounts: { 1: [3, 3], 2: [1, 4] } })).toEqual([['满了 3／3', true], ['1／4', undefined], ['不开', true], ['不开', true]]);
     expect(of({ total: [9, 9], accounts: { 1: [3, 3], 2: [1, 4] } }).slice(0, 2)).toEqual([['合计满了 9／9', true], ['合计满了 9／9', true]]);
+    expect(of({ unread: [2] })).toEqual(accounts.map(() => ['读不到', true]));
+  });
+
+  it('what the launcher, the verifier and the server have of the seats and the memory is read here (tests/fixtures/launcher/)', () => {
+    const { counted, unread } = JSON.parse(readFileSync(new URL('../fixtures/launcher/reports.json', import.meta.url), 'utf8')) as Record<'counted' | 'unread', LauncherTopic>, view = { accounts };
+    expect(launcherOf({ topics: { commands: OPEN, launcher: counted } } as unknown as BoardLive)).toEqual({ is: 'on', ...counted });
+    expect(choicesOf(view, counted.seats).map(c => [c.seats, c.shut])).toEqual([['2／3', undefined], ['满了 3／3', true], ['不开', true], ['不开', true]]);
+    expect(seatsText(view, counted.seats)).toBe('位子：合计 4／6，Claude Code 1 2／3，Claude Code 2 3／3');
+    expect(memoryText(counted.memory)).toBe('Mac 内存紧：交换区用了 8 GB 以上；占内存多的：sample-server 6.5 GB。照样能开');
+    expect(counted.sessions.map(statusOf)).toEqual(['空闲', '停着', '会话记录没有了，续不起来', '停着']);
+    expect(putAway(counted.sessions)[0]).toEqual([counted.sessions[3]]);
+    expect(seatsText(view, unread.seats)).toMatch(/^Claude Code 2 的会话读不出来/);
+    expect(memoryText(unread.memory)).toBe('Mac 的交换区用了多少，读不到；哪个程序占内存多，读不到。照样能开');
+    expect(way(live({ seats: unread.seats }), START)).toMatchObject({ by: 'dispatch', note: expect.stringContaining('Claude Code 2 的会话读不出来') });
+  });
+
+  it('that the memory runs short is told by its line, and nothing where it does not (case 58)', () => {
+    const none = { swap: null, programs: [] };
+    expect([memoryText(undefined), memoryText(none)]).toEqual([undefined, undefined]);
+    expect(memoryText({ ...none, swap: 'very-tight' })).toBe('Mac 内存很紧：交换区用了 10 GB 以上。照样能开');
+    expect(memoryText({ ...none, programs: [{ name: 'a', mb: 6144 }, { name: 'b c', mb: 7680 }] })).toBe('占内存多的：a 6 GB、b c 7.5 GB。照样能开');
+    expect(memoryText({ ...none, programs: ['2.1.337', '2.1', 'v2.1.337', '2.1.337 b'].map(name => ({ name, mb: 6144 })) })).toBe('占内存多的：Claude Code 2.1.337 6 GB、2.1 6 GB、v2.1.337 6 GB、2.1.337 b 6 GB。照样能开');
   });
 });
 
@@ -347,12 +422,50 @@ describe('what is said of a command by its stage', () => {
   });
 
   it('a session of the launcher\'s is not said to make room when it is archived in the app, nor to be the way to another account', () => {
-    const said = (roster?: SessionReport[]) => rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '2' } }), undefined, roster).next;
+    const start = (account: number): Partial<Command> => ({ kind: 'dispatch', account, body: { workspace: 'shared' } });
+    const said = (roster?: SessionReport[], c = start(1)) => rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '2' } }, c), undefined, roster).next;
     expect(said([own(BATCH)])).toBe('它是调度程序开的，到那个会话里做；现在还不能换账号。');
+    // Its own session was to be opened again, and one of the app is in the way (DD-614).
+    for (const c of [start(2), {}]) expect(said([own(BATCH)], c)).toBe('到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。');
     expect(said([own(BATCH, { account: 1 })])).toContain('先在 App 里归档那一个');
+    const act = (kind: string, stage: Row['stage'], roster?: SessionReport[]) => rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage, command: commandText(sign(actDraft(kind as 'stop', kind === 'resume' ? BATCH : 'a1b2c3d4'))) }, undefined, roster);
+    expect(act('restart', { at: 'not-followed', reason: 'elsewhere', detail: '2' }, [own(BATCH)])).toEqual({ tone: 'bad', word: '没有做完：Claude Code 2 里已经有它的会话，那一个可能改过名字', next: '到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。' });
+    expect(act('resume', { at: 'not-done', reason: 'elsewhere', detail: '2' }).word).toMatch(/^没有说给会话：/);
+    // One of the launcher's own is called what it was called.
+    const word = (roster?: SessionReport[]) => rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '2' } }, start(1)), undefined, roster).word;
+    expect([word([own(BATCH)]), word([]), word()]).toEqual(['没有做：Claude Code 2 里已经有它的会话', ...Array(2).fill('没有做：Claude Code 2 里已经有它的会话，那一个可能改过名字')]);
+    expect(act('restart', { at: 'not-done', reason: 'not-opened', detail: 'record' }).next).toContain('“停止”');
+    expect(['account', 'workspace'].map(detail => act('restart', { at: 'not-done', reason: 'not-allowed', detail }))).toEqual(['账号', '工作区'].map(what => ({ tone: 'bad', word: `没有做：Mac 的配置里没有它的${what}了`, next: '加回去才打得开，告诉会话。' })));
+    expect(rowSaid(row({ stage: { at: 'not-done', reason: 'not-allowed', detail: 'account' } }, start(1))).next).toBe('换一个账号再签。');
     expect(said()).toMatch(/App 的会话.*调度程序开的，现在还不能换/);
     for (const detail of ['total', 'account']) expect(rowSaid(row({ stage: { at: 'not-done', reason: 'full', detail } })).next).toContain('调度程序开的，等它的任务做完');
     expect(rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: 'unread-3' } })).word).toBe('没有做：Claude Code 3 的会话读不出来，不知道它有没有在做');
+  });
+
+  it('that a stopped session has a seat is said only where it has: not once its task is over, by what the ledger says of that', () => {
+    const l = live(), archived = '2027-01-15T08:42:00Z', cancelled = 'koine/0.4/A00/T09', DONE = Object.entries(l.projection!.groups.main.tasks).find(([, x]) => x.closed)![0];
+    const of = buildAtlas({ ...taskCore, entities: [...taskCore.entities, { ...taskCore.entities.find(e => e.id === START)!, id: cancelled, work: 'CANCELLED' }] } as unknown as Core);
+    expect([BATCH, DONE, cancelled].map(t => endOf(of, l, t))).toEqual([undefined, 'closed', 'cancelled']);
+    const says = (s: SessionReport | undefined, from: Pick<BoardLive, 'projection'> = l) => {
+      const all = seated(of, from, s ? [s] : []), one = all[0], command = commandText(sign(actDraft('stop', s?.session ?? 'a1b2c3d4')));
+      return [rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command }, undefined, all).next, comesOf('stop', one, one && endOf(of, from, one.task)).includes('停了仍占一个位子。')];
+    };
+    // One that was opened again after it was put away is of a closed task, and the launcher does not say that it was.
+    expect([own(BATCH), own(DONE), own(DONE, { archived }), own(cancelled)].map(s => says(s))).toEqual([['会话停了，它还占着一个位子。', true], ['会话停了。', false], ['会话停了。', false], ['会话停了。', false]]);
+    expect(says(own(BATCH), { projection: undefined } as unknown as BoardLive)).toEqual(['会话停了。', false]);
+    expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command: commandText(sign(actDraft('stop', 'a1b2c3d4'))) }).next).toBe('会话停了。');
+    expect(says(undefined)[0]).toBe('会话停了，位子让出来了。');
+    // One that cannot be opened any more, of a task that is over, has no seat to give back.
+    expect([undefined, 'closed', 'cancelled'].map(end => [comesOf('stop', { ...own(BATCH, { status: 'lost' }), seat: false }, end as 'closed').length, careOf(own(BATCH, { status: 'lost' }), end as 'closed')[0].includes('位子')])).toEqual([[2, true], [1, false], [1, false]]);
+  });
+
+  it('what comes of a restart is told by whether the task is closed', () => {
+    const at = (more: Partial<SessionReport>, end?: 'closed' | 'cancelled') => comesOf('restart', { ...own(BATCH, more), seat: end === undefined }, end);
+    expect(at({ status: 'idle' })).toEqual(['会话停下再开，回到原来的对话；正在做的一步会断。', '还没有送进去的推进，开好之后再送。']);
+    expect([at({ status: 'idle' }, 'cancelled'), at({ status: 'stopped' })]).toEqual([at({ status: 'idle' }), at({ status: 'idle' })]);
+    expect(at({ status: 'idle' }, 'closed')).toEqual(['会话停下再开，回到原来的对话；正在做的一步会断。', '任务已经关闭：它不会自己接着做。']);
+    expect(at({ status: 'stopped' }, 'closed')).toEqual(['回到原来的对话，不占位子。', '任务已经关闭：它不会自己接着做。']);
+    for (const end of ['closed', undefined] as const) expect(at({ status: 'stopped', archived: '2027-01-15T08:42:00Z' }, end)).toEqual(['回到原来的对话，不占位子。', '任务已经关闭：它不会自己接着做，空闲了也不会再自动停掉。']);
   });
 
   it('the button that a command was signed with is shut as long as that one stands', () => {

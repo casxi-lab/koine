@@ -3,13 +3,14 @@
 // have a new one; and what stands beside the sessions of the launcher's. Pure functions of the live channel. The launcher judges all
 // of it again: what is not known here is said to be so, and he can sign.
 
-import type { SessionReport, Tuning } from '../../launcher/protocol.ts';
+import type { Memory, SessionReport, Tuning } from '../../launcher/protocol.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
+import type { Atlas } from '../data/atlas.ts';
 import type { Act, AdvanceStep } from './command.ts';
-import type { LauncherNow } from './launcher.ts';
-import { accountName, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
+import { ownOf, statusOf, type LauncherNow } from './launcher.ts';
+import { accountName, accountNumber as number, accountOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
 import { eventsOf, type BoardLive } from './steps.ts';
 
 /** An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). */
@@ -30,25 +31,41 @@ export type Way =
   /** Not now. */
   | { by: 'none'; why: string; paused?: true };
 
-const number = (name: string): number => Number(/^账号 (\d+)$/.exec(name)?.[1]);
-/** An account of the launcher's, which knows its number alone, as every page writes it. */
-export const accountOf = (view: Pick<SessionsView, 'accounts'>, n: number): string => accountName(view.accounts.find(a => number(a.name) === n) ?? { name: `账号 ${n}` });
-
+type Seated = Extract<LauncherNow, { is: 'on' }>['seats'];
 /** The accounts to choose from: how many each has is there once the launcher says it, and not before. */
-export function choicesOf(view: Pick<SessionsView, 'accounts'>, seats: Extract<LauncherNow, { is: 'on' }>['seats']): Choice[] {
-  const all = seats && seats.total[0] >= seats.total[1];
+export function choicesOf(view: Pick<SessionsView, 'accounts'>, seats: Seated): Choice[] {
   return view.accounts.filter(a => number(a.name) > 0).map((a): Choice => {
-    const account = number(a.name), own = seats?.accounts[account];
+    const account = number(a.name);
     if (!seats) return { account, name: accountName(a) };
+    if ('unread' in seats) return { account, name: accountName(a), seats: '读不到', shut: true };
+    const own = seats.accounts[account], all = seats.total[0] >= seats.total[1];
     const shut = !own ? '不开' : all ? `合计满了 ${seats.total.join('／')}` : own[0] >= own[1] ? `满了 ${own.join('／')}` : undefined;
     return { account, name: accountName(a), seats: shut ?? own!.join('／'), ...(shut ? { shut: true } : {}) };
   });
 }
 
-const STATUS: Readonly<Record<SessionReport['status'], string>> = {
-  stopped: '停着', opening: '正在打开', idle: '空闲', shell: '空闲，后台有命令在跑', busy: '忙', waiting: '在等你', unread: '读不到它的状态', other: '里面换了一个对话（/clear）',
-};
-export const statusOf = (s: SessionReport): string => (Object.hasOwn(STATUS, s.status) ? STATUS[s.status] : s.status);
+/** Why no account can be chosen though none is full, and of the page of sessions how many seats are taken. */
+export const seatsUnread = (view: Pick<SessionsView, 'accounts'>, seats: Seated): string | undefined =>
+  (seats && 'unread' in seats ? `${seats.unread.map(n => accountOf(view, n)).join('、')} 的会话读不出来，数不出用了几个位子，开不了新的` : undefined);
+export function seatsText(view: Pick<SessionsView, 'accounts'>, seats: Seated): string | undefined {
+  if (!seats || 'unread' in seats) return seatsUnread(view, seats);
+  return `位子：合计 ${seats.total.join('／')}${Object.entries(seats.accounts).map(([n, of]) => `，${accountOf(view, Number(n))} ${of.join('／')}`).join('')}`;
+}
+
+/** That the memory runs short, or cannot be read: it is told beside what is signed, and keeps nothing from being opened (OD-D684). */
+export function memoryText(m: Memory | undefined): string | undefined {
+  if (!m) return undefined;
+  // Claude Code's own file is called by its version.
+  const large = m.programs === 'unread' ? [] : m.programs.map(({ name, mb }) => `${/^\d+\.\d+\.\d+$/.test(name) ? 'Claude Code ' : ''}${name} ${mb / 1024} GB`);
+  const said = [
+    m.swap === 'tight' ? 'Mac 内存紧：交换区用了 8 GB 以上' : m.swap === 'very-tight' ? 'Mac 内存很紧：交换区用了 10 GB 以上' : m.swap === 'unread' ? 'Mac 的交换区用了多少，读不到' : undefined,
+    large.length > 0 ? `占内存多的：${large.join('、')}` : m.programs === 'unread' ? '哪个程序占内存多，读不到' : undefined,
+  ].filter(Boolean);
+  return said.length > 0 ? `${said.join('；')}。照样能开` : undefined;
+}
+
+/** Nothing of it runs. */
+const stands = (s: SessionReport): boolean => s.status === 'stopped' || s.status === 'lost';
 /** A command can be sent there now, or it is opened again for one. */
 const isFree = (s: SessionReport): boolean => s.status === 'stopped' || s.status === 'idle' || s.status === 'shell';
 
@@ -62,23 +79,49 @@ export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => 
 /** Those of the app whose name has the task. */
 const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow[] =>
   [...view.yours, ...view.others].filter(r => r.task === task && !r.beside && !own.some(s => isRowOf(r, s)));
+/** Those of them that the launcher sees running: it looks at the processes of Claude Code alone. */
+const running = (rows: readonly SessionRow[]): SessionRow[] => rows.filter(r => !r.app && !r.ended);
+
+/**
+ * What keeps the launcher from opening a session of the task, a new one or its own again: another that is open in the app, for one task goes on in
+ * one session (DD-614). One that runs is sent to all the same, and is not started anew.
+ */
+export function openBeside(l: LauncherNow, view: SessionsView, task: EntityId): string | undefined {
+  const others = l.is === 'on' ? running(elsewhere(view, task, l.sessions)) : [];
+  return others.length > 0 ? `App 里开着它的会话：${[...new Set(others.map(r => `${r.account} 的“${r.name ?? r.title}”`))].join('、')}。先把那边的停掉，这里才打开` : undefined;
+}
+/** Of one that stands: the Mac's report has a process of this very conversation, which may have ended since. It keeps nothing from being signed, and the launcher looks for itself. */
+export const openStill = (view: SessionsView, s: SessionReport): string | undefined => {
+  const row = stands(s) ? rowOfOwn(view, s) : undefined;
+  return row && `刚才还有这同一个对话在 App 里开着（${row.account}）：真的还开着，签了也不会打开`;
+};
+
+/** Of `untold`. */
+export const UNTOLD = '还没有听到调度程序做到哪里，十分钟里会再说一次。听到之前不能签，签过的也不要自己转交';
 
 /** How a step is had done now. */
 export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'action'>): Way {
+  if (l.is === 'untold') return { by: 'none', why: UNTOLD };
   if (l.is !== 'on') return { by: 'hand' };
   const [project, stage] = s.subject.split('/'), lead = leadOn(view, project, stage);
   if (s.action === 'gate') return { by: 'lead', lead: leadName(project, stage), ...(lead ? { app: lead } : {}) };
   if (l.paused.includes(s.subject)) return { by: 'none', paused: true, why: '你叫它先停一下，签了“继续”才接着来' };
-  const own = l.sessions.find(x => x.task === s.subject), others = elsewhere(view, s.subject, l.sessions), [other] = others;
-  const twin = others.length > 0 ? { twin: `App 里还有${others.length > 1 ? ` ${others.length} ` : '一'}个会话也在做它：${[...new Set(others.map(r => r.account))].join('、')}` } : {};
+  const own = ownOf(l, s.subject), others = elsewhere(view, s.subject, l.sessions), other = running(others)[0] ?? others[0];
+  if (own?.status === 'lost') return { by: 'none', why: '它的会话记录没有了，续不起来：到会话页签“停止”，让出位子，再开一个新的' };
+  const toApp = (why: string): Way => ({ by: 'copy', why, app: { name: other.name ?? other.title, account: other.account, status: other.status, ...(other.href ? { href: other.href } : {}) } });
+  const beside = own && stands(own) ? openBeside(l, view, s.subject) : undefined;
+  if (beside) return toApp(`它自己的会话停着；${beside}。或者把说明交给 App 里的那一个`);
+  const still = own && openStill(view, own);
+  const twin = still ? { twin: still } : others.length > 0 ? { twin: `App 里还有${others.length > 1 ? ` ${others.length} ` : '一'}个会话也在做它：${[...new Set(others.map(r => r.account))].join('、')}` } : {};
   if (own && s.action !== 'start') return { by: 'session', own, ...twin };
   if (own) return isFree(own) ? { by: 'dispatch', own, choices: [], ...twin } : { by: 'none', why: `调度程序已经为它开了会话，现在${statusOf(own)}` };
-  if (other) return { by: 'copy', why: '它在 App 的会话里做，那个会话不归调度程序管', app: { name: other.name ?? other.title, account: other.account, status: other.status, ...(other.href ? { href: other.href } : {}) } };
+  if (other) return toApp('它在 App 的会话里做，那个会话不归调度程序管');
   const part = view.missing !== undefined || view.unread.length > 0 || view.apart !== undefined;
   if (s.action === 'start') {
     const choices = choicesOf(view, l.seats);
     if (choices.length === 0) return { by: 'none', why: '账号还没有读到，选不了开在哪里' };
-    return { by: 'dispatch', choices, ...(part ? { note: '有的会话读不到，不知道有没有一个已经在做它' } : {}) };
+    const note = seatsUnread(view, l.seats) ?? (part ? '有的会话读不到，不知道有没有一个已经在做它' : undefined);
+    return { by: 'dispatch', choices, ...(note ? { note } : {}) };
   }
   return { by: 'copy', why: part ? '没有读到它的会话，有的账号现在读不到' : '这个任务现在没有会话', leads: true, ...(lead ? { app: lead } : {}) };
 }
@@ -99,11 +142,38 @@ export function signedFor(live: BoardLive, { target, action, batch, last }: Pick
 /** What can be signed of a task besides its step, or of the session it has: pausing goes with a session, going on also without. */
 export function actsOf(l: LauncherNow, task: EntityId): { own?: SessionReport; paused: boolean; acts: Act[] } {
   if (l.is !== 'on') return { paused: false, acts: [] };
-  const own = l.sessions.find(s => s.task === task), paused = l.paused.includes(task);
+  const own = ownOf(l, task), paused = l.paused.includes(task);
   return { ...(own ? { own } : {}), paused, acts: paused ? ['resume'] : own ? ['pause'] : [] };
 }
-/** What can be signed of a session: one that is stopped is not stopped again. */
-export const sessionActs = (s: SessionReport): Act[] => (s.status === 'stopped' ? ['restart'] : ['stop', 'restart']);
+/** What can be signed of a session: one that is stopped is not stopped again, but where that gives its seat back, for it cannot be opened any more. */
+export const sessionActs = (s: SessionReport): Act[] => (s.status === 'lost' ? (s.archived ? [] : ['stop']) : s.status === 'stopped' ? ['restart'] : ['stop', 'restart']);
+
+/** Of a task that is over, how: its session has no seat then, whatever the launcher has done of it. */
+export function endOf(atlas: Atlas, live: Pick<BoardLive, 'projection'>, task: EntityId): 'closed' | 'cancelled' | undefined {
+  if (live.projection?.groups.main.tasks[task]?.closed) return 'closed';
+  return atlas.getAs(task, 'task')?.work === 'CANCELLED' ? 'cancelled' : undefined;
+}
+/** The launcher's sessions, each with whether it has a seat, by what the ledger says of its task: not where that is not read. */
+export const seated = (atlas: Atlas, live: Pick<BoardLive, 'projection'>, sessions: readonly SessionReport[]): (SessionReport & { seat: boolean })[] =>
+  sessions.map(s => ({ ...s, seat: live.projection !== undefined && !s.archived && endOf(atlas, live, s.task) === undefined }));
+
+const SEAT = '停了仍占一个位子。', BREAKS = '会话停下再开，回到原来的对话；正在做的一步会断。';
+const COMES: Readonly<Record<Act, readonly string[]>> = {
+  stop: ['忙着也照停：正在做的一步会断。', SEAT, '还没有送进去的命令当场了结，要做就重新签。'],
+  restart: [BREAKS, '还没有送进去的推进，开好之后再送。'],
+  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
+  resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
+};
+/** What comes of each, told before it is signed: of a session that has no seat, that cannot be opened any more, that was put away, or whose task is closed. */
+export function comesOf(act: Act, s?: SessionReport & { seat: boolean }, end?: ReturnType<typeof endOf>): readonly string[] {
+  if (act === 'stop' && s?.status === 'lost') return end ? ['从调度程序的名册里拿掉。'] : ['从调度程序的名册里拿掉，位子让出来。', '这个任务回到没有会话的样子，可以重新开工或续作。'];
+  if (act === 'stop' && !s?.seat) return COMES.stop.filter(t => t !== SEAT);
+  if (act !== 'restart' || !s || !(s.archived || end === 'closed')) return COMES[act];
+  return [stands(s) ? '回到原来的对话，不占位子。' : BREAKS, `任务已经关闭：它不会自己接着做${s.archived ? '，空闲了也不会再自动停掉' : ''}。`];
+}
+
+/** Those that are put away, the last first, and the others. */
+export const putAway = (sessions: readonly SessionReport[]): [away: SessionReport[], rest: SessionReport[]] => [sessions.filter(s => s.archived), sessions.filter(s => !s.archived)];
 
 /** Why nothing goes to a session or its process now: the launcher does not answer, and these are not done once they are five minutes old. */
 export const awayText = (l: LauncherNow, when: (t: string) => string): string | undefined =>
@@ -116,8 +186,10 @@ export function tuningOf({ asked, actual }: Pick<SessionReport, 'asked' | 'actua
   return (Object.keys(NAME) as (keyof Tuning)[]).filter(k => asked[k] !== null || actual[k] !== null)
     .map(k => ({ name: NAME[k], asked: word(asked[k]), ...(actual[k] !== null && asked[k] !== null && actual[k] !== asked[k] ? { actual: word(actual[k]) } : {}) }));
 }
-/** What is to be seen to with a session. */
-export const careOf = (s: SessionReport): string[] => [
+/** What is to be seen to with a session; `end`, of its task. */
+export const careOf = (s: SessionReport, end?: ReturnType<typeof endOf>): string[] => [
+  ...(s.status === 'lost' && !s.archived ? [end ? '签“停止”，把它从名册里拿掉' : '签“停止”让出位子，它的任务就能再开一个新的'] : []),
+  ...(s.record ? ['读不到它的会话记录还在不在，不知道续不续得起来'] : []),
   ...(s.dialog ? ['停在一个没有见过的对话框，到 Mac 上看一眼'] : []),
   ...(s.otherVersion ? ['Claude Code 换了版本，启动时的对话框可能认不全'] : []),
   ...(s.oldChannel ? ['送消息的 channel 还是旧的一版，重启会话就换上'] : []),

@@ -32,7 +32,8 @@ process.stdin.on('data', d => appendFileSync(path.join(home, 'keys'), `${JSON.st
 show(prompt);
 
 let status;
-const set = to => writeFileSync(path.join(home, 'sessions', `${process.pid}.json`), JSON.stringify({ pid: process.pid, sessionId: id, status: (status = to), statusUpdatedAt: Date.now(), version: '2.1.358' }));
+const startedAt = Date.now();
+const set = to => writeFileSync(path.join(home, 'sessions', `${process.pid}.json`), JSON.stringify({ pid: process.pid, sessionId: id, name: after('-n'), startedAt, status: (status = to), statusUpdatedAt: Date.now(), version: '2.1.358' }));
 const line = spawn('/bin/sh', ['-c', JSON.parse(after('--settings')).statusLine.command], { stdio: ['pipe', 'ignore', 'ignore'] });
 line.stdin.end(JSON.stringify({ session_id: id, model: { id: after('--model') }, effort: { level: after('--effort') }, version: '2.1.358' }));
 

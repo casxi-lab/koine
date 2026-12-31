@@ -3,13 +3,14 @@
 // owner decisions, stat tiles and project facet options.
 
 import {
-  ArrowRightLeft, BookOpenText, Check, Circle, CircleHelp, Clock, ExternalLink, GitMerge, Hourglass, Trash2, type LucideIcon,
+  ArrowRightLeft, BookOpenText, Check, ChevronDown, ChevronUp, Circle, CircleHelp, Clock, ExternalLink, GitMerge, Hourglass, Trash2, type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { isFrozen, PROJECT } from '@shared/config';
 import type { Day, EntityId, FindingState, SourceRef } from '@shared/model';
 import { ProjectBadge } from '@/components/ProjectBadge';
+import { Card } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip } from '@/components/ui/tooltip';
 import { entityHref, useAtlas, type Atlas } from '@/data';
@@ -168,6 +169,21 @@ export function FindingStateBadge({ state, deleted, size = 'sm', className }: { 
 }
 
 /** A state in a word with its icon; `on`: something is still to be done. */
+/** One line that opens. */
+export function Fold({ name, title, note, children }: { name: string; title: string; note: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <Card data-fold={name}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex min-h-12 w-full min-w-0 items-center gap-3 px-4 py-2 text-left">
+        <span className="min-w-0 flex-1"><span className="text-[13px] font-medium text-ink-1">{title}</span> <span className="text-[12px] text-ink-3">{note}</span></span>
+        <Chevron aria-hidden className="size-4 shrink-0 text-ink-3" />
+      </button>
+      {open && <div className="border-t border-line">{children}</div>}
+    </Card>
+  );
+}
+
 export function WordBadge({ icon, on, size = 'sm', children }: { icon: ReactNode; on: boolean; size?: 'sm' | 'md'; children: ReactNode }) {
   return (
     <span

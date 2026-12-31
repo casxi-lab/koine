@@ -371,6 +371,7 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
     ...(along && action !== 'gate' ? [['同时在做的任务', beside(along, lead)] satisfies [string, string[]]] : []),
     ['停下的条件', stop],
     ['合并之前', [`- 照 \`plans/${plan.project}.md#任务行与执行\` 的“合并”一条，先问${along ? `项目会话 ${lead}` : ` ${plan.project} 的项目会话`}。`, '- 改了共享页面的，先告知受影响的项目。']],
+    ...(along && action === 'close' ? [['关闭生效以后', ['- 调度程序开的会话，空闲满 10 分钟就停掉归档，说过的话还在。', '- 还有要等着做的事，用一条后台命令等着（`sleep` 就行）：后台有命令在跑，就不会停。']] satisfies [string, string[]]] : []),
     ['这些台账里没有，去问项目会话', [along ? '- 别的项目与没有进台账的会话，在改哪些文件。' : '- 同时有谁在改哪些文件，会不会撞。', '- 这台机器的时段。', '- 负责人最近的授权。']],
   ];
   return fullText(`${action === 'gate' ? `${plan.project} ${plan.stage}` : x.task}：${actionText(a)}`, parts, x.note);

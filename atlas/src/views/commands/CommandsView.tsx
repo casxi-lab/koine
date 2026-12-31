@@ -3,6 +3,7 @@
 // not asked for a list.
 
 import { useEffect } from 'react';
+import { UNTOLD } from '@/board/acts';
 import { questionAbout } from '@/board/command';
 import { PageHeader, Section } from '@/components/Layout';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -44,6 +45,7 @@ export default function CommandsView() {
                 {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions} about={id => questionAbout(atlas, live, id)} under={under} onAsk={signing.onAnswer} />}
               </Section>
               <Section title="推进" count={steps.length}>
+                {launcher.is === 'untold' && <div className="mb-3"><SaidLine said={{ tone: 'wait', word: `${UNTOLD}。` }} /></div>}
                 {launcher.is === 'removed' && <div className="mb-3"><SaidLine said={{ tone: 'wait', word: '调度程序拿掉了，签了由你转交。' }} /></div>}
                 <Advance signing={signing} />
               </Section>

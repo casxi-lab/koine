@@ -1,5 +1,5 @@
-// The launcher's roster (koine/0.4/A02/T01, design rows 4 and 59): `roster.json` in its state directory, written whole each
-// time. The sessions it has opened, which are the only ones it touches, the tasks that are told to pause, and how far the
+// The launcher's roster (koine/0.4/A02/T01, design rows 4, 59 and 81): `roster.json` in its state directory, written whole each
+// time. The sessions it has opened, those too that are put away, which are the only ones it touches, the tasks that are told to pause, and how far the
 // journal is written: it is written again after every line there, so that an older copy of the journal is known from it.
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,6 +30,10 @@ export interface Session extends Tuned {
   run?: Run;
   /** The version of Claude Code when it was ready last; none, it never was. */
   version?: string;
+  /** Since when it is put away, or being stopped for it (UTC, to the second). */
+  archived?: string;
+  /** It was put away, and the owner has opened it again: it runs on, and has no seat. Once it has stopped it is `archived` again. */
+  reopened?: true;
 }
 
 /** The last word of the owner's on a task: `number`, the command that was it, and when he signed it. */
@@ -64,7 +68,7 @@ export class Roster {
 
   byId = (id: string | undefined): Session | undefined => this.sessions.find(s => s.id === id);
 
-  /** Forget a session that never was ready. What its task was told, to pause, stands. */
+  /** Forget a session that never was ready, or whose record is gone. What its task was told, to pause, stands. */
   remove(s: Session): void {
     this.sessions.splice(this.sessions.indexOf(s), 1);
     this.save();

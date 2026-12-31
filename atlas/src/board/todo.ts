@@ -11,7 +11,7 @@ import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { mdToPlain } from '../lib/format.ts';
 import { askGroup, board, type Ask, type AskKind, type Source } from './board.ts';
-import { launcherOf } from './launcher.ts';
+import { carries, launcherOf } from './launcher.ts';
 import type { Need } from './prompts.ts';
 import { ANTIGRAVITY, notesOf, sessionOn, sessionsOf, type Asked, type SessionRow, type SessionsView, type Since } from './sessions.ts';
 import { eventsOf, lastEvent, takesCommands, timeOf, type BoardLive } from './steps.ts';
@@ -145,7 +145,7 @@ function build(atlas: Atlas, live: BoardLive): Todos {
   }
   mine.sort(longestFirst);
   // No one stands still for a start, so that it is not among what waits for him, and in no number.
-  const could = asks.filter(a => [2, 3].includes(askGroup(a))), his = (a: Ask) => a.kind === 'start' && launcherOf(live).is === 'on';
+  const could = asks.filter(a => [2, 3].includes(askGroup(a))), his = (a: Ask) => a.kind === 'start' && carries(launcherOf(live));
   return { mine, lead: could.filter(a => !his(a)), starts: could.filter(his), later };
 }
 

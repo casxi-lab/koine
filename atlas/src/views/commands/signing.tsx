@@ -5,13 +5,13 @@
 
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { accountOf, actsOf, awayText, sessionActs, statusOf, wayOf, type Way } from '@/board/acts';
+import { actsOf, awayText, comesOf, endOf, memoryText, openBeside, openStill, seated, sessionActs, UNTOLD, wayOf, type Way } from '@/board/acts';
 import {
   aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, signedBefore, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
-import { launcherOf } from '@/board/launcher';
-import { sessionsOf } from '@/board/sessions';
+import { carries, launcherOf, statusOf } from '@/board/launcher';
+import { accountOf, sessionsOf } from '@/board/sessions';
 import { Button } from '@/components/ui/button';
 import { useAtlas, useLive } from '@/data';
 import type { Signed } from '@/data/commands';
@@ -71,8 +71,9 @@ export function useSigning(after: (signed: Signed) => void) {
   const rows = [...listed, ...mine.filter(k => !listed.some(c => c.digest === k.digest))], own = new Set(mine.map(k => k.digest));
   const under = underWay(rows, own);
   // Without a launcher nothing is carried out and nothing is ever over: there a second one is told of, and not kept from him.
-  const hand = launcher.is === 'on' ? inHand(rows, own) : new Map<string, Row>();
-  const away = awayText(launcher, t => formatTime(t));
+  const hand = carries(launcher) ? inHand(rows, own) : new Map<string, Row>();
+  const away = awayText(launcher, t => formatTime(t)), memory = launcher.is === 'on' ? memoryText(launcher.memory) : undefined;
+  const sessions = launcher.is === 'on' ? seated(atlas, live, launcher.sessions) : undefined;
 
   const ask = async (title: string, about: About, draft: Draft | Promise<Draft>, view: ReactNode) => setAsked({ title, about, draft: await draft, view });
   const nameOf = (account: number) => <Exact text={accountOf(view, account)} />;
@@ -126,12 +127,12 @@ export function useSigning(after: (signed: Signed) => void) {
     </>
   ));
   const onAct = (act: Act, about: string) => {
-    const session = launcher.is === 'on' ? launcher.sessions.find(s => (act === 'stop' || act === 'restart' ? s.session : s.task) === about) : undefined, draft = actDraft(act, about);
+    const session = sessions?.find(s => (act === 'stop' || act === 'restart' ? s.session : s.task) === about), draft = actDraft(act, about);
     void ask(commandTitle(draft.command as Command), { act, about }, draft, (
       <>
         {session && session.task !== about && <Fact name="任务">{session.task}</Fact>}
         {session && <Fact name="会话">{nameOf(session.account)}，编号 {session.session}，现在{statusOf(session)}</Fact>}
-        <ul className="grid list-disc gap-1.5 pl-5 text-[13px] leading-snug text-ink-1">{COMES[act].map(text => <li key={text}>{text}</li>)}</ul>
+        <ul className="grid list-disc gap-1.5 pl-5 text-[13px] leading-snug text-ink-1">{comesOf(act, session, session && endOf(atlas, live, session.task)).map(text => <li key={text}>{text}</li>)}</ul>
       </>
     ));
   };
@@ -139,38 +140,43 @@ export function useSigning(after: (signed: Signed) => void) {
   /** Why the act cannot be signed now, `undefined` when it can. */
   const cannot = (act: Act, about: string): string | undefined => {
     if (away) return away;
+    if (launcher.is === 'untold') return UNTOLD;
     if (launcher.is !== 'on') return '调度程序不在';
-    const session = launcher.sessions.find(s => s.session === about);
+    const session = launcher.sessions.find(s => s.session === about), beside = act === 'restart' && session ? openBeside(launcher, view, session.task) : undefined;
+    if (beside) return beside;
     const can = act === 'pause' || act === 'resume' ? actsOf(launcher, about).acts.includes(act) : session !== undefined && sessionActs(session).includes(act);
     return can ? undefined : act === 'pause' ? '它已经标着“先停一下”，或没有会话' : act === 'resume' ? '它没有标着“先停一下”' : act === 'stop' ? '会话已经停了' : '没有这个会话了';
   };
   /** What has changed since the confirmation opened, or speaks against signing it: what is `told`, and what keeps it from being signed (`stop`). */
-  const changed = (about: About): { told?: (string | false | undefined)[]; stop?: string } => {
+  const changed = (about: About): { told?: (string | false | undefined)[]; memory?: string; stop?: string } => {
     if ('step' in about) {
       const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject), goes = wayFor(now ?? step);
       const told = [
         (now?.button !== button || now.last !== last) && '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。',
         launcher.is !== 'unread' && signedBefore(live, rows, own, step, launcher.is), 'twin' in goes && goes.twin,
       ];
-      return { told, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : undefined };
+      return { told, memory: goes.by === 'dispatch' ? memory : undefined, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : undefined };
     }
-    if ('act' in about) return { stop: cannot(about.act, about.about) };
+    if ('act' in about) {
+      const session = about.act === 'restart' && launcher.is === 'on' ? launcher.sessions.find(s => s.session === about.about) : undefined;
+      return { told: [session && openStill(view, session)], stop: cannot(about.act, about.about) };
+    }
     if ('question' in about) return { told: [questions?.some(q => JSON.stringify(q) === JSON.stringify(about.question)) === false && '题面刚改过，或已经有了回答。关掉再看。'] };
     const row = listed.find(r => r.digest === about.row.digest);
     return { told: [row && !withdrawable(row) && '这一条已经撤不掉了。关掉看它现在的状态。'] };
   };
-  const { told = [], stop } = asked ? changed(asked.about) : {};
+  const { told = [], stop, memory: tight } = asked ? changed(asked.about) : {};
   const blocked = loading ? '还在读' : state.keys.length === 0 ? '还没有读到登记过的通行密钥' : asked && 'row' in asked.about && shut?.withdraw ? undefined
     // Whether one is under way already only the list says.
     : shut?.title ?? (launcher.is === 'on' && !state.list ? '还没有读到站点上的命令' : undefined) ?? stop;
 
   return {
     /** What became of each that was signed, the last first. */
-    lines: linesOf(state, launcher.is === 'on' ? launcher.sessions : undefined),
-    atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, wayFor, cannot,
+    lines: linesOf(state, sessions),
+    atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, memory, wayFor, cannot,
     asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct,
     confirm: {
-      asked, keys: state.keys, told: told.filter(t => typeof t === 'string'), shut: blocked, cancels: asked !== null && 'act' in asked.about,
+      asked, keys: state.keys, told: told.filter(t => typeof t === 'string'), memory: tight, shut: blocked, cancels: asked !== null && 'act' in asked.about,
       onSigned: (signed: Signed) => {
         if (asked && 'question' in asked.about) forget(asked.about.question);
         setAsked(null);
@@ -186,13 +192,6 @@ const BACK: Readonly<Record<ReturnType<typeof backOf>, string>> = {
   later: '它已经交给调度程序：还没有送进会话才撤得掉，Mac 问清楚了才知道。',
   no: '它已经送出去，撤不掉了。',
   ledger: '它没有交给会话去做，撤销只改台账那一边。',
-};
-/** What comes of each, told before it is signed. */
-const COMES: Readonly<Record<Act, readonly string[]>> = {
-  stop: ['忙着也照停：正在做的一步会断。', '停了仍占一个位子。', '还没有送进去的命令当场了结，要做就重新签。'],
-  restart: ['会话停下再开，回到原来的对话；正在做的一步会断。', '还没有送进去的推进，开好之后再送。'],
-  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
-  resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
 };
 
 function Fact({ name, children }: { name: string; children: ReactNode }) {

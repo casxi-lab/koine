@@ -304,6 +304,41 @@ describe('a server that is not trusted (case 38)', () => {
     t.server.inject(forged({ ...plain, id: 'forged-0002', type: 'decision.answer', subject: 'OD-D236', expect: 1, source: 'transcribed', payload: { answer: '先不开', answered_by: '负责人', file: 'x.json', sha256: 'b'.repeat(64) } }));
     expect([await t.ask({ op: 'held' }), await t.question()].map(code)).toEqual(['altered', 'altered']);
   });
+  it('koine/0.4/A02/T01 case 60: a task is complete by an event that bears the agent\'s signature alone, and of any other it is open', async () => {
+    const B = 'koine/0.3/G00/T04';
+    const tasksNow: AgentDeps['tasksNow'] = (state, _events, tasks) => Object.fromEntries(tasks.map(t => [t, { state: state.groups.main.tasks[t]?.closed ? 'complete' : 'open', halted: false }]));
+    const close = { claim: 'close', record: 'progress/history/koine/x.md', commit: 'c'.repeat(40), values: { result: 'PASS' } }, by = { source: 'reconciler' };
+    const now = async (s: ReturnType<typeof setup>) => {
+      const a = await s.ask({ op: 'tasks', tasks: [A, B] });
+      return a.ok ? [a.tasks![A], a.tasks![B]] : a.code;
+    };
+    const open = { state: 'open', halted: false }, main = { tasksNow, reread: async () => undefined, mainHas: async () => true }, s = setup(main);
+    s.store('claim.propose', A, close); // said, and confirmed by nobody
+    s.store('claim.confirm', B, { ...close, claim: 'start', values: {} }, by);
+    expect(await now(s)).toEqual([open, open]);
+    const { seq } = s.store('claim.confirm', A, close, by);
+    expect(await now(s)).toEqual([{ state: 'complete', halted: false, by: seq }, open]);
+    // One that the server has made up, or altered.
+    const { seq: _s, prev: _p, hash: _h, sig: _g, ...ev } = s.server.events.at(-1)!;
+    const forged = { ...ev, id: 'forged-0001', subject: B, expect: 2 };
+    s.server.inject({ ...forged, sig: signEvent(generateKeyPairSync('ed25519').privateKey, forged) });
+    expect(await now(s)).toEqual([{ state: 'complete', halted: false, by: seq }, open]);
+    expect(s.log.filter(l => /ALARM/.test(l))).toEqual([expect.stringMatching(/seq 4, claim\.confirm .* does not bear the agent's signature/)]);
+    const t = setup(main);
+    t.store('claim.propose', A, { ...close, claim: 'progress' });
+    t.store('claim.confirm', A, { ...close, claim: 'start', values: {} }, by);
+    t.server.events = altered(t.server.events, 2, () => ({ payload: close }));
+    expect(await now(t)).toEqual([open, open]);
+    // One of the trial's, of before the project read the ledger, closes nothing, and stands for none that is not the agent's.
+    const w = setup(main), trial = w.store('claim.confirm', B, close, { ...by, mode: 'shadow' });
+    expect(await now(w)).toEqual([open, open]);
+    w.server.inject({ ...forged, id: 'forged-0002', expect: 0, sig: signEvent(generateKeyPairSync('ed25519').privateKey, { ...forged, id: 'forged-0002', expect: 0 }) });
+    expect([trial.seq, w.server.events.map(e => e.mode), await now(w)]).toEqual([1, ['shadow', 'ledger'], [open, open]]);
+    // While the keys on koine's main cannot be read nothing is said at all.
+    const u = setup({ ...main, keys: () => new Error('no page') });
+    u.store('claim.confirm', A, close, by);
+    expect(await now(u)).toBe('busy');
+  });
   it('that homelab stored an event is said once the event is read back, and that it refuses one is no result: neither is lost', async () => {
     for (const lie of ['forgets', 'hash', 400, 409] as const) {
       const server = new LyingServer(), s = setup({ server });

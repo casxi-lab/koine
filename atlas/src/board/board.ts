@@ -13,7 +13,7 @@ import type { Decision, LedgerEvent, TaskState } from '../../shared/ledger/proje
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, openedBy, type PullLine } from './github.ts';
-import { launcherKey, launcherOf, pausedOn } from './launcher.ts';
+import { carries, launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
@@ -313,7 +313,7 @@ function hasRow(s: StageSteps, id: EntityId, x: TaskState | undefined): boolean 
 /** Whom a task waits for that he has told to pause (先停一下): himself, as for one that he has paused in the ledger. */
 export const RESUMES = { you: true, waits: '你让它继续' } as const;
 /** Who starts a task: with a launcher the owner, who signs it and chooses the account. */
-export const starterOf = (live: Pick<BoardLive, 'topics'>): Pick<Row, 'you' | 'waits'> => (launcherOf(live).is === 'on' ? { you: true, waits: '你开工' } : { you: false, waits: '项目会话' });
+export const starterOf = (live: Pick<BoardLive, 'topics'>): Pick<Row, 'you' | 'waits'> => (carries(launcherOf(live)) ? { you: true, waits: '你开工' } : { you: false, waits: '项目会话' });
 
 /**
  * Whom a task waits for: the first that holds of the owner, the project's session, the reason of its wait, the phase of

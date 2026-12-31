@@ -86,6 +86,28 @@ export function recordOf(account: string, id: string): string | undefined {
   if (!existsSync(projects)) return undefined;
   return readdirSync(projects).map(d => path.join(projects, d, `${id}.jsonl`)).find(f => existsSync(f));
 }
+/**
+ * Whether the session's record is there. `gone` only where every directory of records of the account was looked into and none has it, not that of
+ * its workspace alone: Claude Code clears old records away. What cannot be read, and an account without those directories, as when its volume is not there, say nothing.
+ */
+export function recordIs(account: string, id: string): 'there' | 'gone' | 'unread' {
+  const projects = path.join(account, 'projects');
+  let dirs: string[], unread = false;
+  try {
+    dirs = readdirSync(projects);
+  } catch {
+    return 'unread';
+  }
+  for (const d of dirs) {
+    try {
+      statSync(path.join(projects, d)); // of a link whose target is not there it throws
+      if (statSync(path.join(projects, d, `${id}.jsonl`), { throwIfNoEntry: false })) return 'there';
+    } catch {
+      unread = true;
+    }
+  }
+  return unread || dirs.length === 0 ? 'unread' : 'gone';
+}
 export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
 
 /** How a message came into the session: as a turn of its own, or into one that was going on. `at`: when, in milliseconds. */

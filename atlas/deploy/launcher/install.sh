@@ -7,8 +7,10 @@
 #
 # --owner: the user whose sessions they are. --verifier: the verifier's system user, whose group may reach the launcher's socket.
 # --node, --bundle, --native: files that nobody but root can change, in directories nobody but root can change; Node 24 or
-# later, which stays where it is. --config: the launcher's config (config.sample.json has its form), which is copied. Paths are absolute.
-# Run again, it replaces all of that and keeps the roster and the journal; an older bundle goes back the same way. Sessions that
+# later, which stays where it is. --config: the launcher's config (config.sample.json has its form), which is copied: with every account that
+# is on this Mac, those too in which no session of a task is to be opened, whose numbers go into `closed` of `seats`. Paths are absolute.
+# Run again, it replaces all of that and keeps the roster and the journal. An older bundle goes back the same way, but not to one that does
+# not know the lines `archived` and `dropped` once the journal has one: that stops at it (../../README.md, The launcher). Sessions that
 # are open stay open, and go on with the channel server they have until they are restarted.
 #
 # --remove takes the job, the program and the config. The roster and the journal stay, and so do the sessions that are open.

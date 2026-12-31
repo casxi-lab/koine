@@ -31,3 +31,10 @@ export function readSessionName(name: string, projects: readonly string[]): Sess
     leads: !!stage && !task && rest.trim() === '',
   };
 }
+
+/** What the launcher calls the session of a task, `Koine 0.4 A03/T00`, by which it is found in the app. */
+export const sessionNameOf = (task: string): string =>
+  task.replace(/^([a-z])([^/]*)\/([^/]*)\//, (_, a: string, b: string, stage: string) => `${a.toUpperCase()}${b} ${stage} `);
+
+/** The task that `name` says, for who has no list of the projects: whatever word it begins with is taken for one. */
+export const taskIn = (name: string): string | undefined => readSessionName(name, [/^[a-z]+/i.exec(name.trim())?.[0].toLowerCase() ?? ''])?.task;

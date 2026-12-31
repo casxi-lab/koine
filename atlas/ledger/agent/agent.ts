@@ -46,9 +46,11 @@
 //   { op: 'held' }                        the owner's commands that the ledger holds; `done` of one that stands says that the
 //                                         ledger shows that what it asks for was done (guards.ts `carriedOut`)
 //   { op: 'tasks', tasks, commit?, fresh? }  what the ledger and the plan of koine's main say of these tasks now (../plan.ts
-//                                         `tasksNow`; koine/0.4/A02/T01), answered with `tasks`. Nothing is written. Main is
-//                                         fetched and read again first where `fresh` is set, and where what was read is older
-//                                         than `commit`; one that is older still is `main-old`
+//                                         `tasksNow`; koine/0.4/A02/T01), answered with `tasks`. Nothing is written. A task is
+//                                         `complete` only by an event that the agent finds its own signature on (`by`, its seq),
+//                                         and `open` else: a session is stopped for that word alone. Main is fetched and read
+//                                         again first where `fresh` is set, and where what was read is older than `commit`; one
+//                                         that is older still is `main-old`
 // The second to the fourth are answered with `held`: those commands, or the one it was about, and what became of each, all by
 // events that the agent has read back and found its own signature on. `busy` is no answer: ask again. What of a request may
 // have been done by then (an event that was posted waits in the queue until it is read back) `held` says the next time.
@@ -63,7 +65,7 @@ import { commandNumber } from '../../shared/command/numbers.ts';
 import { FactsIndexer, type FactsIndex, type IndexSource } from '../../shared/ledger/facts.ts';
 import { ASKS, carriedOut, guard, mayTake, numberSubject, type GuardContext, type GuardEvent, type GuardRefusal, type LedgerState, type PlanView } from '../../shared/ledger/guards.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
-import { applyEvent, cloneProjection, emptyProjection, groupOf, lastSeq, ownerOf, type LedgerEvent, type OwnerCommand, type Projection } from '../../shared/ledger/projection.ts';
+import { applyEvent, cloneProjection, emptyProjection, groupOf, groupOfEvent, lastSeq, ownerOf, type LedgerEvent, type OwnerCommand, type Projection } from '../../shared/ledger/projection.ts';
 import { ownerEvent, questionOf, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
 import { isSharedPrefix, type LedgerSpec } from '../../shared/ledger/spec.ts';
 import { validateEvent } from '../../shared/ledger/validate.ts';
@@ -71,7 +73,7 @@ import type { KeyDirectory } from '../export/keys.ts';
 import { eventHash, sha256 } from '../hash.ts';
 import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
 import type { TaskNow } from '../plan.ts';
-import { machineMs } from './clock.ts';
+import { machineMs, TASKS } from './clock.ts';
 import { modeFor } from './effectivity.ts';
 import { Unreachable, type LedgerServer } from './server.ts';
 import { signEvent, verifyEvent } from './sign.ts';
@@ -133,8 +135,6 @@ export interface AgentDeps {
 const REREAD_MS = 20_000;
 /** The same for the verifier, which waits 20 seconds for an answer and asks again. */
 const REREAD_OWNER_MS = 10_000;
-/** Tasks named by the verifier at once. */
-const TASKS = 200;
 
 export interface Actor { session: string; label: string; role?: string }
 /** The projection the agent keeps of its stored events, and their index, as an internal writer's compute reads them (DD-217). */
@@ -1112,13 +1112,25 @@ export class Agent {
         case 'held':
           return say(Object.keys(commands()));
         case 'tasks': {
-          const { p, ix } = this.stored();
-          return { ok: true, tasks: this.d.tasksNow!(p, () => ix.index(), request.tasks as string[]) };
+          const { p, ix } = this.stored(), now = this.d.tasksNow!(p, () => ix.index(), request.tasks as string[]);
+          const closed = this.closedBy(p, new Set(Object.keys(now).filter(id => now[id].state === 'complete')));
+          return { ok: true, tasks: Object.fromEntries(Object.entries(now).map(([id, t]) => [id, t.state !== 'complete' ? t : closed.has(id) ? { ...t, by: closed.get(id)! } : { ...t, state: 'open' }])) };
         }
         default:
           return no('bad-request', `no operation ${String(request.op)}`);
       }
     });
+  }
+
+  /** The seq of the event that closed each of `tasks`, where the agent vouches for it. */
+  private closedBy(p: Projection, tasks: ReadonlySet<string>): Map<string, number> {
+    const out = new Map<string, number>();
+    if (tasks.size === 0) return out;
+    for (const e of this.d.store.mirror()) {
+      if (e.type !== 'claim.confirm' || e.payload.claim !== 'close' || !tasks.has(e.subject) || out.has(e.subject) || groupOfEvent(this.d.spec, e, p.groups.main) !== 'main') continue;
+      if (this.vouched(e.seq)) out.set(e.subject, e.seq);
+    }
+    return out;
   }
 
   /** Why a request for `tasks` cannot be answered from the main that was read, after it was read again where that is asked for. */

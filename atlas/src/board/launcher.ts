@@ -2,7 +2,7 @@
 // (koine/0.4/A02/T01): whether there is one, its sessions, and the tasks that are told to pause. Where there is none, and never
 // was, every page is as it was before: nothing new is offered or said. Small, for the overview reads it too.
 
-import type { SessionReport } from '../../launcher/protocol.ts';
+import type { Memory, Seats, SessionReport } from '../../launcher/protocol.ts';
 import type { BoardLive } from './steps.ts';
 
 /** What the verifier said last of the launcher (LauncherReport of ../../verifier/carry.ts). */
@@ -12,24 +12,38 @@ export interface LauncherTopic {
   since?: string;
   sessions: SessionReport[];
   paused: string[];
-  /** How many tasks have a session, and how many may: together, and in each account that may have one. No server gives it yet. */
-  seats?: { total: [number, number]; accounts: Readonly<Record<string, [number, number]>> };
+  /** How many tasks have a session, and how many may; or the accounts whose sessions cannot be read, so that nobody can count. */
+  seats?: Seats | { unread: number[] };
+  memory?: Memory;
 }
 
-/** `none`: there never was one, or the site takes no commands. `removed`: there was. `unread`: the Mac has not said it since the site was started. */
-export type LauncherNow = { is: 'none' | 'removed' | 'unread' } | ({ is: 'on' } & LauncherTopic);
+/**
+ * `none`: there never was one, or the site takes no commands. `removed`: there was. `unread`: the Mac has not said it since the site was started.
+ * `untold`: the Mac has said since that there is something to tell of it, and not what: what is under way nobody here can say.
+ */
+export type LauncherNow = { is: 'none' | 'removed' | 'unread' | 'untold' } | ({ is: 'on' } & LauncherTopic);
+/** Whether what the owner signs is carried out, though it may not be known here how that stands. */
+export const carries = (l: LauncherNow): boolean => l.is === 'on' || l.is === 'untold';
 
-const NONE = { is: 'none' } as const, REMOVED = { is: 'removed' } as const, UNREAD = { is: 'unread' } as const;
+const NONE = { is: 'none' } as const, REMOVED = { is: 'removed' } as const, UNREAD = { is: 'unread' } as const, UNTOLD = { is: 'untold' } as const;
 const on = new WeakMap<object, LauncherNow>();
 
 export function launcherOf({ topics }: Pick<BoardLive, 'topics'>): LauncherNow {
-  const commands = topics.commands as { why?: string } | undefined, topic = topics.launcher as LauncherTopic | null | undefined;
+  const commands = topics.commands as { why?: string } | undefined, topic = topics.launcher as LauncherTopic | { untold: true } | null | undefined;
   if (!commands) return NONE;
   if (topic === undefined) return commands.why === 'unknown' ? UNREAD : NONE;
   if (topic === null) return REMOVED;
+  if ('untold' in topic) return UNTOLD;
   if (!on.has(topic)) on.set(topic, { is: 'on', ...topic });
   return on.get(topic)!;
 }
+
+const STATUS: Readonly<Record<SessionReport['status'], string>> = {
+  stopped: '停着', lost: '会话记录没有了，续不起来', opening: '正在打开', idle: '空闲', shell: '空闲，后台有命令在跑', busy: '忙', waiting: '在等你', unread: '读不到它的状态', other: '里面换了一个对话（/clear）',
+};
+export const statusOf = (s: SessionReport): string => (s.archived && s.status === 'lost' ? '会话记录已经清掉，不能再打开' : Object.hasOwn(STATUS, s.status) ? STATUS[s.status] : s.status);
+/** The session that the task has. One that is put away is of a task that is over, and stands in a list of its own. */
+export const ownOf = (l: LauncherNow, task: string): SessionReport | undefined => (l.is === 'on' ? l.sessions.find(s => s.task === task && !s.archived) : undefined);
 
 const NOBODY: readonly string[] = [];
 /** The tasks that the owner has told to pause: a mark of the launcher's, of which the ledger knows nothing. */
@@ -39,4 +53,4 @@ export const pausedOn = (live: Pick<BoardLive, 'topics'>): readonly string[] => 
 };
 
 /** What the pages work out of the launcher whom a task waits for; the same text, the same answer. */
-export const launcherKey = (live: Pick<BoardLive, 'topics'>): string => (launcherOf(live).is === 'on' ? `on ${pausedOn(live).join()}` : '');
+export const launcherKey = (live: Pick<BoardLive, 'topics'>): string => (carries(launcherOf(live)) ? `on ${pausedOn(live).join()}` : '');

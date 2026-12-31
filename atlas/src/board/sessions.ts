@@ -23,14 +23,14 @@ import type { EntityId, Md, ProjectId, Time } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { recordMerged } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
-import { readSessionName } from '../../shared/session-names.ts';
+import { readSessionName, sessionNameOf } from '../../shared/session-names.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
 import { AGENTS, board, edgeOf, placeText, RESUMES, WAIT, YOURS } from './board.ts';
 import type { PullLine } from './github.ts';
-import { pausedOn } from './launcher.ts';
+import { ownOf, pausedOn, statusOf as stateOf, type LauncherNow } from './launcher.ts';
 import { promptOf, type Need } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
@@ -143,6 +143,8 @@ export interface SessionRow {
   beside?: boolean;
   /** Where it runs when that is not Claude Code: there is no link to it. */
   app?: 'Antigravity';
+  /** Claude Code says nothing of how it is: most have no process any more. */
+  ended?: true;
   /** The ledger, or the bundle, has its task closed. */
   closed?: boolean;
   status: '忙' | '等输入' | '停着' | '出错停下' | '空闲' | '没有读数';
@@ -196,6 +198,9 @@ export const accountName = ({ name, short }: { name: string; short?: string | nu
   const shown = name.replace(/^账号 /, 'Claude Code ');
   return short ? `${shown} · ${short.replaceAll(' ', '\u00a0')}` : shown;
 };
+export const accountNumber = (name: string): number => Number(/^账号 (\d+)$/.exec(name)?.[1]);
+/** An account of the launcher's, which knows its number alone, as every page writes it. */
+export const accountOf = (view: Pick<SessionsView, 'accounts'>, n: number): string => accountName(view.accounts.find(a => accountNumber(a.name) === n) ?? { name: `账号 ${n}` });
 
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';
@@ -228,7 +233,7 @@ function rowsOf({ tasks, antigravity }: Parts, atlas: Atlas, factOf: (id: Entity
     const row = rowOf({
       id: `${name} ${n}`, account: 'Antigravity', name, link: null, since: s.since, waitingFor: s.waitingFor, state: null, kind: 'interactive', status: s.status === 'unknown' ? 'none' : s.status,
     }, atlas, factOf, { project: s.project, ...(s.task ? { task: s.task } : {}), ...(does ? { note: does } : {}), leads: s.role === 'lead' }, !!does);
-    return { ...row, account, app: 'Antigravity', ...(s.waitingFor === 'other' ? { waits: '在等，读不出等什么' } : {}) };
+    return { ...row, ended: undefined, account, app: 'Antigravity', ...(s.waitingFor === 'other' ? { waits: '在等，读不出等什么' } : {}) };
   });
 }
 
@@ -337,7 +342,7 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage ? `${said.stage} ` : ''}项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
-    ...(beside ? { beside } : {}), ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
+    ...(beside ? { beside } : {}), ...(s.status === 'none' ? { ended: true as const } : {}), ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }
@@ -406,6 +411,12 @@ export function sessionOn(view: SessionsView, task: EntityId, clock?: number): S
   const lead = leadOn(view, project, stage, clock);
   if (view.apart !== undefined && !lead) return { kind: 'unread', more: 0 };
   return { kind: 'none', ...(view.apart === undefined ? {} : { apart: true }), ...(lead ? { session: lead } : {}), more: 0, ...last };
+}
+
+/** The same, also while the session that the launcher has of the task is stopped, which the Mac's report does not have. */
+export function sessionLine(l: LauncherNow, view: SessionsView, task: EntityId, clock?: number): SessionLine {
+  const line = sessionOn(view, task, clock), own = ownOf(l, task);
+  return line.kind === 'own' || !own ? line : { kind: 'own', session: { name: sessionNameOf(task), account: accountOf(view, own.account), status: stateOf(own) }, more: 0 };
 }
 
 /** How far the task of a session is, by its row of the board: the batch and its phase, and the pull requests with their checks. */
