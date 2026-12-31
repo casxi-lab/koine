@@ -200,6 +200,8 @@ describe('from the page to a session and back', () => {
     const w = await (await whole()).started(), { launcher, world } = w.c.mac, [open] = launcher.roster.sessions, { run: _, ...stopped } = open;
     launcher.roster.sessions.unshift(...Array.from({ length: 51 }, (_, i) => ({ ...stopped, id: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, task: 'koine/0.4/A01/T00' })));
     writeFileSync(world.last.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: 'Sample 5.5' }, effort: { level: 'low' }, version: world.version }));
+    // It is told with what else there is to tell, and else within 25 seconds: before that is said the launcher has read it.
+    await w.pass(11);
     const a = await w.sign('advance', { body: OPEN });
     await w.until(a.number, 'delivered');
     await vi.waitFor(async () => expect((await w.live()).sessions[0]).toMatchObject({ session: open.id.slice(0, 8), actual: { model: null, effort: 'low' } }), LIMIT);
