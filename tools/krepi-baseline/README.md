@@ -36,7 +36,7 @@ python3 -I generate.py \
 - `--rules`：`rules/` 目录路径。
 - `--out`：输出 TSV 路径。
 - `--summary-out`：可选，写出各域计数、匹配统计与输出 SHA-256 摘要 JSON。
-- `--af-unix {pending,native,linux}`：控制 `KD-318(a)` 中 `posix_interface:socketpair` 的交付状态（默认 `native` -> `target_native`；`pending` -> `pending_owner_af_unix`；`linux` -> `gap_native_linux_only`）。按 `OD-K211`，原生层 0.7 由管道提供方实现流式与数据报 `AF_UNIX`、`socketpair` 与 `SCM_RIGHTS`，与 0.9 `Linux 兼容` 共用；对端凭据 `SO_PEERCRED` 归 0.9 `Linux 兼容`。
+- `--af-unix {pending,native,linux}`：控制 `KD-318(a)` 中 `posix_interface:socketpair` 的交付状态（默认 `native` -> `target_native`；`pending` -> `pending_owner_af_unix`；`linux` -> `gap_native_linux_only`）。按 `OD-K211`，原生层 0.7 由管道提供方实现流式与数据报 `AF_UNIX`、`socketpair` 与 `SCM_RIGHTS`，与 0.9 `Linux 兼容` 共用；对端凭据 `SO_PEERCRED` 归 0.9 `Linux 兼容`；`pending`/`linux` 仅作回归兼容开关，只切换 `socketpair` 的交付状态/矩阵分层列，不改写已按 `OD-K211` 冻结的规则备注与服务映射。
 - `--skip-hash-check` / `--skip-count-assertions`：仅用于极简合成夹具单测，正式生成不得启用。
 
 ### 硬断言与确定性保证
@@ -71,7 +71,7 @@ python3 -I generate.py \
 
 枚举定义：
 
-- **`delivery_status`（7 值）**：`target_native`（原生路径目标交付）、`target_linux`（Linux 兼容路径目标交付）、`pending_owner_af_unix`（冻结态为 0 行，仅作 `--af-unix pending` 兼容值）、`gap_option_unsupported`（ADR-0034 决策 8 缺口选项）、`gap_baseline_version`（基线版本未提供）、`gap_native_linux_only`（原生缺口、Linux 路径承接）、`gap_out_of_scope`（`OD-K213` 认可作初始标记的 266 行，含 Linux 55 + GNU 211，非最终排除；0.8 实例化 `Q-097` 照问 `io_uring`/`bpf`/`perf`/密钥环/内核模块/`ptrace`，`ptrace` 仍是目标）。
+- **`delivery_status`（7 值）**：`target_native`（原生路径目标交付）、`target_linux`（Linux 兼容路径目标交付）、`pending_owner_af_unix`（冻结态为 0 行，仅作 `--af-unix pending` 兼容值）、`gap_option_unsupported`（ADR-0034 决策 8 缺口选项）、`gap_baseline_version`（基线版本未提供）、`gap_native_linux_only`（原生缺口、Linux 路径承接）、`gap_out_of_scope`（共 266 行，含 Linux 55 + GNU 211；该状态本身即代表 `OD-K213` 初始标记（非最终排除），不论该行 `notes` 是否另写——266 行中 Linux 55 行与 GNU 8 行在 `notes` 显式写明 `OD-K213`，其余 203 行 GNU 备注只记技术原因、同属初始标记；0.8 实例化 `Q-097` 照问 `io_uring`/`bpf`/`perf`/密钥环/内核模块/`ptrace`，`ptrace` 不在 266 行内：`linux_syscall:ptrace` 为 `target_linux`（`linux_base_userspace`），`gnu_extension:ptrace` 为 `gap_native_linux_only`（原生缺口、由 Linux 路径承接））。
 - **`matrix_layer`（9 值）**：原生侧 `native_core`（POSIX 核心/标准选项与工具，1,380 行）、`native_extended`（非内部 GNU 扩展与辅助脚本，1,649 行）、`native_abi_internal`（`_` 开头内部 ABI 符号，723 行）、`native_gap`（原生非 `target_native` 缺口，299 行）——按 `OD-K212`，原生兼容通过率分母随清单定为 3,029 行（`native_core` 1,380 + `native_extended` 1,649），`native_abi_internal` 723 与 `native_gap` 299 只跟踪、不计入；Linux 侧 `linux_smoke`（最小启动冒烟）、`linux_ecosystem`（生态运行时依赖）、`linux_base_userspace`（基础用户态）、`linux_desktop`（桌面兼容前部）、`linux_gap`（Linux 初始排除标记，非最终排除）。
 
 ## 单元测试
@@ -79,13 +79,13 @@ python3 -I generate.py \
 单测全部在临时目录内动态构造极简合成夹具，无需真实上游归档（在禁止写入系统临时目录的环境请显式设置 `TMPDIR` 指向数据盘目录）：
 
 ```bash
-TMPDIR=<repo-tmp-dir> python3 -I test_generate.py -v
+TMPDIR=<repo-tmp-dir> python3 -I -B test_generate.py -v
 ```
 
 或使用 `unittest` 发现模式：
 
 ```bash
-python3 -I -m unittest discover -s . -p "test_*.py" -v
+python3 -I -B -m unittest discover -s . -p "test_*.py" -v
 ```
 
 ## OD-K210 公开库边界
