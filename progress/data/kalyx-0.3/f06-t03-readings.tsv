@@ -1,0 +1,24 @@
+reading	criteria	content	basis
+R01	D1	“工作区内单列的二进制 crate”照会话 ADR 的 DP13 读作仓库里的独立工作区 `repl/`，自带 `repl/Cargo.lock`；根锁文件不变，仍是 14 个登记处的包	ADR-0105 DP13;OD-C62
+R02	D1	`repl/Cargo.lock` 由根锁文件播种（复制后跑一次 `cargo metadata`），不全新生成，否则 `autocfg`、`libc` 会换新版本。19 个登记处的包：根的 14 个加 `signal-hook` 0.4.6、`signal-hook-registry` 1.4.9、`errno` 0.3.15、`windows-sys` 0.61.2、`windows-link` 0.2.1。根包改版本号或依赖时同一个 PR 更新它，写进 CONTRIBUTING	清点时两种做法各试过一次
+R03	D1	guard 按包名核对放行表，不另加“共用包的版本须与根锁文件相同”：版本由 `--locked` 与审查保证	ADR-0105 DP14 与其专节;docs/components/repl/contract.md 的 Guard rules
+R04	D1	契约的五条 guard 规则写成 15 条（G01–G15），多出的是使那五条真能成立的条件，随批 1 写进契约。规则 4 的“只经公开接口”由编译器保证，guard 只拦能绕过去的写法	docs/components/repl/contract.md:117–132
+R05	D1	找不到同目录的 `kalyx-repl` 时查 `PATH`，照命令行契约；DP15 只写同级，没有禁止。同目录有而执行不了时不再查 `PATH`，状态 3。转发的选项是规范形：`--limits` 九项写全，`--deadline` 以纳秒写。非 Unix 的一支（`Command::status()`）只写代码：CI 只有 Linux，不编也不测，契约照实写	docs/components/cli/contract.md:132–149;ADR-0105 DP15
+R06	D1	`signal-hook` 0.4.6 之后已有 0.4.7（2026-12-27），只改 `iterator/backend.rs` 与 `low_level/pipe.rs`，没有公告，钉版不动。会话 ADR 写的 `unsafe` 数不对，正确的数与数法写进批 1 的记录	ADR-0105 DP12;OD-C62
+R07	D2	清信号标志只有一处：`fill_buf` 每次成功返回之后，下一行已在缓冲里时也算。那时上一个请求的 `Context` 已经没有了，下一个还没有建。在它之前到的 Ctrl-C 属空闲，在它之后到的取消这一行的请求。读到半行时来的 Ctrl-C 把这一行弃到换行为止。契约里讲清标志的四处照此改写。空闲时按 Ctrl-C，程序仍停在读输入里，不重写提示符，写进契约与 README 的已知局限	docs/components/repl/contract.md:160–180;src/context/observer.rs:27
+R08	D2;D3	退出码表不改。表没有写到的，REPL 契约写明：超长的行、不是 UTF-8 的行、`:` 命令的参数不对、启动选项不合法、拆行错误都没有执行请求，属用法错误，状态 2；信号处理函数注册不了时会话不开始，状态 3	项目会话 2026-12-31 定;docs/components/command/contract.md:2504–2522
+R09	D2	读行的上限是启动时的 `max_input_bytes`：换行不计，行尾的 CR 计入；恰好等于上限的行照常执行。行上的 `--limits` 不改它	任务行 D2
+R10	D3	行语法照 f06-t03-lines.tsv 冻结，是前端的写法，不进分派表。(1) 去掉行尾的一个 CR，验 UTF-8，去掉行首的空白；空白只指 ASCII 的空格、制表、换行、换页、回车。(2) 首字符是 `:` 的是会话命令，名字区分大小写；`:get` 后面要一个词，`:clear` 与 `:help` 可有可无，余下的不收。(3) 行首的选项是 `--` 加 ASCII 字母，值是下一个词。(4) 首词是 `let` 时在第一个 `=` 处切开。(5) 首词是操作名时，余下的读作 `INPUT; ROLE=TEXT; …`，不读 INPUT 的操作只有后半；角色必须写名字，`at f; 1` 是用法错误。(6) 一段文本：首尾空白去掉，转义写出的不去；`"` 到配对的 `"` 照抄，其中 `\\` 带着后一个字符，没有配对的抄到行尾，由库报；`( [ {` 加深一层，`) ] }` 减一层、不低于 0，不分种类；深度 0 的 `;` 结束这一段；字符串外 `\\` 之后只许 `\\ ; " ( ) [ ] { }` 与空格（写出它自己）和 `t n r`。角色名到第一个 `=` 为止，引号与括号在里面没有特别的意思	OD-C185;ADR-0105 DP03、DP10、DP11;docs/components/cli/contract.md 的 Line mode 一节
+R11	D3	首词不是操作名的一行，由前端在造请求之前读作 `literal` 的输入，整段照文本规则拆。操作名就是 `literal`，没有把不认识的操作名送进库再回落。操作名打错时：只写了一个词的得到符号；后面还有东西的多半是 `Syntax`；后面写了角色的是 `Unsupported`，说角色不认识。首词是操作名而缺操作数的仍是用法错误。契约照此写明	OD-C184;ADR-0105 DP11;vectors/cli_cases.tsv 的 interface/repl-starts-without-earlier-bindings 与 interface/repl-unterminated-failing-line-fails
+R12	D3	行上收 `--var`、`--work`、`--limits`、`--deadline`。后三个只管这一行：`--work` 与 `--deadline` 换掉启动时的值，`--limits` 在启动时的限额上逐项改；`-` 是不改	ADR-0105 DP11;docs/components/command/contract.md:2517 的 option syntax;docs/semantics.md:1386
+R13	D3	`kalyx-repl` 自己只收 `--limits`、`--work`、`--deadline`，别的参数都是用法错误，诊断附用法。它另写一份读法，与 `kalyx` 用同一份夹具比对；库不为它公开新的入口	docs/components/cli/contract.md:132–134;T09
+R14	D3	用法错误写 `kalyx-repl: line N: bytes A..B: 问题`，区间半开、按字节从 0 数，照命令行契约 Places in the whole line 的表。那张表没有的：缺操作数是从操作名到行尾（不含尾部空白，不含选项与 `let NAME =`）；`let` 形式不对（没有 `=`、名字空、右边空）是从 `let` 到行尾；选项不认识是选项名，重复与冲突是后写的那个选项名，值不对是那个值，缺值是选项名，后面没有操作是全部选项；`:` 命令不认识、缺名字、前面有选项是命令名，参数多了或 `:help` 后面不是操作名是全部参数。一行有几处问题时报最先的：先从左到右读选项，再查 `--work` 与 `--limits` 的冲突，再从左到右拆段，最后查缺 INPUT 与缺角色。超长的行没有存下来，不写区间。N 按读过的换行数，空行、弃掉的行与超长的行都算。请求出错只写结果行，不另写位置	docs/components/repl/contract.md:158;docs/components/cli/contract.md:197–223
+R15	D3	`:help` 写标准输出，契约里“标准输出只有结果行”一句补上这个例外	vectors/cli_cases.tsv 的 interface/repl-help-lists-clear
+R16	D3	提示符 `kalyx> ` 写标准错误，只在标准输入与标准错误都是终端时写	docs/semantics.md 的 Terminals 一段
+R17	D3	带入的负例是旧测试 `malformed_commands_do_not_hide_following_valid_calculations` 里的 `at x`；十行照搬，不用改写。另照搬 `oversized_and_invalid_utf8_lines_recover_and_eof_accepts_last_line` 的输入（T15）。`PORTING.md` 加一行	casxi-cas@f2d2fba:tests/interface/repl.rs;plans/kalyx-target-scope.md 带入的负例
+R18	D4	任务行写契约页由本行新建；那一页已在 main 上（docs/components/repl/contract.md），照它改，不另建	kalyx@b0399fa69
+R19	D3	契约的测试义务里，顶层 `let` 与程序内 `let` 的区别、每个操作在 REPL 都有写法（第 3 条）与第 4 条（三入口逐字节一致、终端会话重放）归 `kalyx/0.3/F06/T04`，契约里保留为计划。`fn`、`call` 归 `kalyx/0.3/F06/T01`：它们的 INPUT 以自己的名字开头，在 REPL 怎样写由登记它们的改动定	任务行 341、342;docs/semantics.md 的文法
+R20	D3	命令入口契约 Current deviations 中讲 REPL 的几句（不属会签）随批 2 删，由项目会话批准合并；原文与改文动手前送它核。批 2 按级 1 审，这几句按级 2 审：批 2 的两名审查者都核，另加一名换另一家的只审这几句，PR 描述列出改动处	共用判据 L2;项目会话 2026-12-31 定;OD-C155
+R21	D5	库新增的公开入口 0 项。REPL 用的是会话、`serialize`、`operations`、`Context::with_observers` 与两个观察者特质，都已公开；会话契约与 `src/session.rs` 不动	清点 d-api
+R22	D2	发信号的测试只发给测试自己起的一个子进程：在自己持有的 `Child` 上 `try_wait()` 得 `None` 之后，用 `/bin/kill -INT <进程号>`，进程号是大于 1 的十进制数；得到过退出状态之后不再发，不发给进程组。子进程有 60 秒的上限，测试结束或失败时都收掉	库与 REPL 都是 `unsafe_code = "forbid"`
+R23	D2	`repl/` 分成内部的库目标与很薄的 `main.rs`，使信号测试的子进程跑的是同一份代码。库目标不是接口、不发布，契约写一句	T10、T11
