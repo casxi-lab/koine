@@ -454,8 +454,11 @@ describe('what is said of a command by its stage', () => {
       return [rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command }, undefined, all).next, comesOf('stop', one, one && endOf(of, from, one.task)).includes('停了仍占一个位子。')];
     };
     // One that was opened again after it was put away is of a closed task, and the launcher does not say that it was.
-    expect([own(BATCH), own(DONE), own(DONE, { archived }), own(cancelled)].map(s => says(s))).toEqual([['会话停了，它还占着一个位子。', true], ['会话停了。', false], ['会话停了。', false], ['会话停了。', false]]);
-    expect(says(own(BATCH), { projection: undefined } as unknown as BoardLive)).toEqual(['会话停了。', false]);
+    const status = 'stopped';
+    expect([own(BATCH, { status }), own(DONE, { status }), own(DONE, { status, archived }), own(cancelled, { status })].map(s => says(s))).toEqual([['会话停了，它还占着一个位子。', true], ['会话停了。', false], ['会话停了。', false], ['会话停了。', false]]);
+    expect(says(own(BATCH, { status }), { projection: undefined } as unknown as BoardLive)).toEqual(['会话停了。', false]);
+    // One that runs was opened again since: the badge beside it says so.
+    expect((['opening', 'idle', 'busy'] as const).map(now => says(own(BATCH, { status: now }))[0])).toEqual(Array(3).fill('那时停了。'));
     expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command: commandText(sign(actDraft('stop', 'a1b2c3d4'))) }).next).toBe('会话停了。');
     // Of one that is not in the roster any more nothing says whether it had a seat: its task may be cancelled.
     expect(says(undefined)[0]).toBe('会话停了，已经从名册里拿掉，不占位子。');

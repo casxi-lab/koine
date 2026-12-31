@@ -445,7 +445,8 @@ test('a session is stopped on /sessions, and the confirmation says what comes of
   expect(server.got[0].command).toMatchObject({ kind: 'stop', target: { session: SESSION }, body: {} });
   await stands({ status: 'accepted', stage: { at: 'done' } });
   await expect(one.getByTestId('signed')).toContainText('照做了');
-  await expect(one.getByTestId('signed')).toContainText('它还占着一个位子');
+  // The Mac's next report has it stopped, and then neither the button nor this is on its card.
+  await expect(one.getByTestId('signed')).toContainText('那时停了。');
 });
 
 test('a session whose task is closed is said to have no seat, and not to go on by itself, before it is put away too', async ({ page }) => {
@@ -459,7 +460,7 @@ test('a session whose task is closed is said to have no seat, and not to go on b
   await press(page);
   await expect.poll(() => server.got.length).toBe(1);
   await stands({ status: 'accepted', stage: { at: 'done' } });
-  await expect(one.getByTestId('signed')).toContainText('会话停了。');
+  await expect(one.getByTestId('signed')).toContainText('那时停了。');
   await expect(one.getByTestId('signed')).not.toContainText('位子');
 });
 
