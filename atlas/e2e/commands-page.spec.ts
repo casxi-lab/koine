@@ -5,7 +5,6 @@
 // tested in tests/site/commands.test.ts. "Case n" is a row of progress/data/koine-0.4/a02-t00-cases.tsv.
 // Screenshots: <output folder>/screens/commands-<what>-<size>-<theme>.png.
 
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
 import { commandText, readCommand, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
@@ -14,6 +13,7 @@ import type { CommandsTopic, Row } from '../src/board/command.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark, openWith } from './channel.ts';
 import { expect, quiet, test } from './quiet.ts';
+import { b64, Commands, passkey, sha } from './signing.ts';
 
 const TASK = 'kalyx/0.2/F03/T01', BEFORE = 'kalyx/0.2/F03/T00';
 const pathOf = (task: string, name: string) => `progress/history/${task.split('/')[0]}/2026-11-12-${task.split('/').slice(2).join('-').toLowerCase()}-${name}.md`;
@@ -36,8 +36,6 @@ const QUESTION: Question = {
   decision: 'OD-K990', question: '首版先做哪一半？两半都要改接口，先做的那一半定下字段。\u202e', options: ['先做服务端：字段由它定，页面照着接', '先做页面：能早一点看到样子'], earlier: ['kalyx-20270114T0900Z'],
 };
 
-const sha = (b: string | Buffer) => createHash('sha256').update(b).digest();
-const b64 = (s: string) => Buffer.from(s, 'base64url');
 /** A row of the server's list as anyone who is logged in can have it there: `text` need be no command. */
 const rowWith = (text: string, more: Partial<Row> = {}, at = '2027-01-15T08:30:12Z'): Row => {
   const digest = sha(text).toString('hex');
@@ -48,98 +46,9 @@ const BASIS = { seq: 7, commit: 'c'.repeat(40) }, CREW = { agents: { writers: 1,
 const made = (c: Pick<Command, 'kind' | 'target' | 'body'> & Partial<Command>): string => commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), ...c });
 const OPEN: CommandsTopic = { open: true, waiting: 0, recent: [] };
 
-/** A passkey in the browser, or, without `registered`, only what the page can make one with. */
-async function passkey(page: Page, registered = true, pair = generateKeyPairSync('ec', { namedCurve: 'P-256' })) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-  });
-  const id = Buffer.alloc(16, 5);
-  if (registered) {
-    await cdp.send('WebAuthn.addCredential', { authenticatorId, credential: {
-      credentialId: id.toString('base64'), isResidentCredential: true, rpId: 'localhost', userHandle: Buffer.alloc(16, 1).toString('base64'), signCount: 0,
-      privateKey: pair.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64'),
-    } });
-  }
-  return {
-    id: id.toString('base64url'), key: pair.publicKey, pair,
-    verified: (on: boolean) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: on }),
-    /** The public key of the one the page made, as SubjectPublicKeyInfo. */
-    made: async () => {
-      const { credentials: [c] } = await cdp.send('WebAuthn.getCredentials', { authenticatorId });
-      return createPublicKey(createPrivateKey({ key: Buffer.from(c.privateKey, 'base64'), type: 'pkcs8', format: 'der' })).export({ type: 'spki', format: 'der' });
-    },
-  };
-}
-
-/** The server of /api/commands for one page: `next` is how it takes the next command, `rows` what it has. */
-class Commands {
-  rows: Row[] = [];
-  questions: Question[] = [QUESTION];
-  gets = 0;
-  next?: 'login' | 'lost' | 'disk';
-  /** What it says of itself; closed, it takes a withdrawal or nothing. */
-  is: { open: boolean; why?: string; withdraw?: true } = { open: true };
-  /** No answer comes to a command of this kind, and it does not arrive. */
-  swallows?: Command['kind'] | 'any';
-  /** What it answers to each command, for good; 401, the login has expired, also when it is asked for the list. */
-  refuses?: number;
-  /** The next command is refused, once this is over. */
-  holds?: Promise<void>;
-  /** How many commands were sent, whatever became of them. */
-  tried = 0;
-  readonly got: { command: Command; brief?: string }[] = [];
-  private readonly key: Awaited<ReturnType<typeof passkey>>;
-
-  constructor(key: Awaited<ReturnType<typeof passkey>>) {
-    this.key = key;
-  }
-
-  async serve(page: Page) {
-    await page.route('**/api/commands', async route => {
-      const request = route.request();
-      if (request.method() === 'GET') {
-        this.gets++;
-        if (this.refuses === 401) return route.fulfill({ status: 401, json: { error: 'login required' } });
-        return route.fulfill({ json: { ...this.is, keys: this.is.why === 'unknown' ? [] : [this.key.id], questions: this.questions, commands: this.rows } });
-      }
-      const how = this.next;
-      this.next = undefined;
-      this.tried++;
-      if (this.holds) {
-        const until = this.holds;
-        this.holds = undefined;
-        await until;
-        return route.fulfill({ status: 503, json: { error: 'no command is taken now', why: 'halted' } });
-      }
-      if (how === 'login') return route.fulfill({ status: 401, json: { error: 'login required' } });
-      if (this.refuses) return route.fulfill({ status: this.refuses, json: { error: 'x' } });
-      if (how === 'disk') return route.fulfill({ status: 507, json: { error: 'the command cannot be kept: the disk is full' } });
-      const { command: text, assertion, brief, ...more } = request.postDataJSON() as { command: string; assertion: Record<string, string>; brief?: string };
-      const command = readCommand(text), digest = sha(text).toString('hex');
-      // What the verifier asks of it, in short: this very text is what the passkey signed, here, with the owner verified.
-      expect(more).toEqual({});
-      expect(Object.keys(assertion).sort()).toEqual(['authenticatorData', 'clientDataJSON', 'id', 'signature']);
-      const client = b64(assertion.clientDataJSON), data = b64(assertion.authenticatorData);
-      expect(JSON.parse(client.toString())).toMatchObject({ type: 'webauthn.get', challenge: sha(text).toString('base64url'), origin: new URL(page.url()).origin });
-      expect(data[32] & 5).toBe(5);
-      expect(verify('sha256', Buffer.concat([data, sha(client)]), this.key.key, b64(assertion.signature))).toBe(true);
-      if (this.swallows === 'any' || command.kind === this.swallows) return route.abort();
-      if (!this.is.open && !(this.is.withdraw && command.kind === 'withdraw')) return route.fulfill({ status: 503, json: { error: 'no command is taken now', why: this.is.why } });
-      this.got.push({ command, brief });
-      const row = { number: `cmd-${command.at.replace(/[-:]/g, '')}-${digest.slice(0, 8)}`, digest, command: text, received: command.at };
-      if (!this.rows.some(r => r.digest === digest)) this.rows.unshift(row);
-      return how === 'lost' ? route.abort() : route.fulfill({ status: 201, json: row });
-    });
-  }
-
-  topic = (more: Partial<CommandsTopic> = {}): CommandsTopic => ({ ...this.is, ...more, waiting: this.rows.filter(r => !r.status).length, recent: this.rows.slice(0, 5).map(r => [r.number, r.status ?? null]) });
-}
-
 /** The page over a ledger in which the task's second batch can be opened, with a registered passkey. */
 async function start(page: Page, topics: Record<string, unknown> = { commands: OPEN }) {
-  const key = await passkey(page), server = new Commands(key);
+  const key = await passkey(page), server = new Commands(key, [QUESTION]);
   await server.serve(page);
   const channel = await openWith(page, '/commands', { events: all.slice(0, HEAD), topics, core: served });
   await quiet(page);
@@ -214,7 +123,7 @@ test('a batch is opened: what is signed is what was shown, though the ledger wen
 const asked = (decision: string, more: Record<string, unknown>): EventDraft => ({ ...ev('decision.open', decision, { question: 'x', options: ['甲'], tasks: [], criteria: [], asked_by: 'krepi-1', ...more }), project: 'krepi' });
 
 test('DD-604: a question is a card as on 决定清单, with its project, its state, its day and its tasks; what is not known is left out', async ({ page }) => {
-  const key = await passkey(page), server = new Commands(key);
+  const key = await passkey(page), server = new Commands(key, [QUESTION]);
   await server.serve(page);
   const words = '先做**哪一半**？见 [计划](https://example.org/)、`a|b`';
   server.questions = [{ ...QUESTION, question: words }, { ...QUESTION, decision: 'OD-K05', earlier: [] }, { ...QUESTION, decision: 'OD-K992', earlier: [] }];
@@ -371,7 +280,7 @@ test('DD-604: a question that comes anew while it is open takes the keyboard fro
 test('DD-604: a step without agents has no line of them', async ({ page }) => {
   // The task is done but for its close.
   const checked = confirm(TASK, 'checked', 'batch1', { criteria_checked: ['D1', 'D2'] });
-  const key = await passkey(page), server = new Commands(key);
+  const key = await passkey(page), server = new Commands(key, [QUESTION]);
   await server.serve(page);
   await openWith(page, '/commands', { events: chain([...DRAFTS, checked].map(d => ({ ...d, at: '2027-01-15T18:30:12Z' }))), topics: { commands: OPEN }, core: served });
   const step = page.locator(`[data-advance="${TASK}"]`);
@@ -614,7 +523,7 @@ test('two tabs: the login has expired in one, and the other delivers what it sig
   await say({});
   await expect(page.getByTestId('commands-shut')).toContainText('登录过期了');
 
-  const two = await context.newPage(), other = new Commands(key), theirs = two.locator('#recent [data-command]');
+  const two = await context.newPage(), other = new Commands(key, [QUESTION]), theirs = two.locator('#recent [data-command]');
   await other.serve(two);
   const channel = await openWith(two, '/commands', { events: all.slice(0, HEAD), topics: { commands: OPEN }, core: served });
   await expect(said(theirs)).toHaveText(['站点收到了，等 Mac 来取']);
@@ -927,7 +836,7 @@ test('no room in the browser for a withdrawal: the page says so, and a page that
 });
 
 test('a passkey is made and tried, with a line to copy and a fingerprint to type, and nothing of it goes to the site', async ({ page }, info) => {
-  const key = await passkey(page, false), server = new Commands(key);
+  const key = await passkey(page, false), server = new Commands(key, [QUESTION]);
   await server.serve(page);
   await openWith(page, '/commands', { events: all.slice(0, HEAD), topics: { commands: { ...OPEN, open: false, why: 'no-key' } }, core: served });
   const enrol = page.getByTestId('enrol'), given = enrol.getByLabel('Mac 上的登记命令给的随机串'), random = `${'r'.repeat(42)}A`;

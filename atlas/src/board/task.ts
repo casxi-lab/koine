@@ -7,7 +7,7 @@
 import type { EntityId, Md, Result, Task, Work } from '../../shared/model.ts';
 import { normRepo } from '../../shared/ids.ts';
 import {
-  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type BriefInput, type Condition, type ConditionKey, type Crew,
+  actionText, advanceBrief, advanceOf, crewText, defaultCrew, stopText, type Action, type Advance, type Along, type BriefInput, type Condition, type ConditionKey, type Crew,
 } from '../../shared/ledger/advance.ts';
 import { PHASES } from '../../shared/ledger/kinds.ts';
 import { batchPlan, currentBatch, keyText, lastRecordedBatch, readBudget, recordMerged, reviewLimit, type Step } from '../../shared/ledger/next.ts';
@@ -15,6 +15,7 @@ import type { LedgerEvent, Projection, TaskState } from '../../shared/ledger/pro
 import type { Atlas } from '../data/atlas.ts';
 import { board, edgeOf, until, waitsFor, waitText, whomNow, whomPending, type Row, type Source } from './board.ts';
 import type { PullLine } from './github.ts';
+import { launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { liveAtlas } from './live-atlas.ts';
 import { promptsOn } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
@@ -94,6 +95,8 @@ export interface NextCard {
   over: boolean;
   /** Of a stage gate: the version to go to. */
   version?: EntityId;
+  /** He told it to pause, and a launcher has the mark: nothing goes there before he signs 继续. */
+  paused?: boolean;
   /** The button's word. */
   button: string;
   /** Why nothing can be done: the first condition that does not hold. */
@@ -122,7 +125,7 @@ export interface TaskBoard {
 
 // --- reading ------------------------------------------------------------------------------------
 
-const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; tasks: Map<EntityId, TaskBoard | undefined> }>();
+const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; launcher: string; tasks: Map<EntityId, TaskBoard | undefined> }>();
 
 /**
  * The task `id` as the ledger has it now; undefined where the page is to stay as the bundle has it: without a projection, for
@@ -131,9 +134,10 @@ const boards = new WeakMap<Projection, { atlas: Atlas; live: BoardLive; tasks: M
  */
 export function taskBoard(atlas: Atlas, live: BoardLive, id: EntityId): TaskBoard | undefined {
   if (!live.projection) return undefined;
+  const launcher = launcherKey(live);
   let held = boards.get(live.projection);
-  if (!held || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github || held.live.topics.sessions !== live.topics.sessions) {
-    boards.set(live.projection, (held = { atlas, live, tasks: new Map() }));
+  if (!held || held.launcher !== launcher || held.atlas !== atlas || held.live.recent !== live.recent || held.live.topics.github !== live.topics.github || held.live.topics.sessions !== live.topics.sessions) {
+    boards.set(live.projection, (held = { atlas, live, launcher, tasks: new Map() }));
   }
   if (!held.tasks.has(id)) held.tasks.set(id, build(atlas, live, live.projection, id));
   return held.tasks.get(id);
@@ -539,18 +543,26 @@ function inputOf(r: Reading): BriefInput {
     texts: Object.fromEntries(keysOf(task).map(k => [k, atlas.getAs(`${task.id}#${k}`, 'criterion')?.text ?? ''])),
     row: task.src?.path ?? stagePlan, stagePlan,
     commit: (atlas.core.repos.find(p => p.key === normRepo('koine'))?.head ?? '').slice(0, 9),
+    ...(launcherOf(live).is === 'on' ? { along: alongOf(r) } : {}),
   };
 }
 
+/** What a session that is opened with the text alone has to know of the others: the project's tasks in progress, of every stage. */
+function alongOf({ atlas, live, s, task }: Reading): Along {
+  const { tasks } = live.projection!.groups.main, of = (id: EntityId) => atlas.getAs(id, 'task');
+  const others = Object.keys(tasks).filter(id => id.startsWith(`${s.project}/`) && id !== task.id && inProgress(tasks[id])).sort();
+  return { deliverable: task.deliverable ?? '', tasks: others.map(id => ({ task: id, title: of(id)?.title ?? '', deliverable: of(id)?.deliverable ?? '' })) };
+}
+
 function nextCard(r: Reading): NextCard {
-  const { advance, s, task, x, head } = r;
+  const { live, advance, s, task, x, head } = r;
   const { step, action } = advance;
   const conditions = advance.conditions.map(c => conditionLine(r, c));
   const failing = conditions.find(c => !c.holds);
   const input = inputOf(r);
-  const crew = defaultCrew(s.project, input.last);
+  const crew = defaultCrew(s.project, input.last), paused = pausedOn(live).includes(task.id);
   return {
-    kind: step.kind, action, text: sentence(r), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
+    kind: step.kind, action, text: paused ? `等你让它继续；之后${sentence(r)}` : sentence(r), ...(paused ? { paused } : {}), source: failing?.source ?? (action === 'start' ? lineOf(r) : at(x?.seq ?? head)),
     over: !action && advance.conditions.length === 0, ...(action === 'gate' ? { version: task.version } : {}),
     button: actionText(advance), ...(!action && failing ? { why: failing.text } : {}),
     ...(action === 'start' || action === 'open-batch' ? { crew: { text: crewText(crew), basis: crew.basis } } : {}),

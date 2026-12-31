@@ -5,6 +5,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { noteOf } from '@/board/alerts';
+import { launcherOf } from '@/board/launcher';
 import { sessionsOf, timesOf } from '@/board/sessions';
 import { noneText, owing, partOf, todosOf } from '@/board/todo';
 import { Section } from '@/components/Layout';
@@ -30,14 +31,14 @@ export function LiveAsks({ live, now, start = 0 }: { live: LiveState; now: numbe
       </div>
     );
   }
-  const { mine, lead, later } = todosOf(atlas, live);
+  const { mine, lead, starts, later } = todosOf(atlas, live);
   const view = sessionsOf(atlas, live), unread = partOf(view);
   const at = mine.findIndex(t => t.key === open);
   // The open one takes a line of its own, and the fourth fills the one under it.
   const shown = mine.slice(0, at >= 0 && at < FIRST ? FIRST + 1 : FIRST);
   // What a batch or a close waits for stands in the row of its task below.
   const gates = lead.filter(a => a.kind === 'gate').length;
-  const rest = [start > 0 && `另有 ${start} 件可以开工，由项目会话做`, gates > 0 && `可以过阶段门 ${gates}`, later.length > 0 && `不急的题 ${later.length}`].filter(Boolean).join('；');
+  const rest = [starts.length > 0 ? `另有 ${starts.length} 件可以开工，等你签，在待你决定里` : start > 0 && launcherOf(live).is !== 'on' && `另有 ${start} 件可以开工，由项目会话做`, gates > 0 && `可以过阶段门 ${gates}`, later.length > 0 && `不急的题 ${later.length}`].filter(Boolean).join('；');
   return (
     <div data-testid="asks">
       <Section

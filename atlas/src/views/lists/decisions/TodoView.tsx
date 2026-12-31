@@ -10,6 +10,7 @@ import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from '
 import { Link, Navigate, useLocation } from 'react-router';
 import { noteOf } from '@/board/alerts';
 import type { Ask } from '@/board/board';
+import { launcherOf } from '@/board/launcher';
 import { sessionsOf, timesOf } from '@/board/sessions';
 import { takesCommands } from '@/board/steps';
 import { taskBoard } from '@/board/task';
@@ -28,6 +29,7 @@ import { useAsOf } from '@/data/asof';
 import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
+import { Sign } from '@/views/commands/Sign';
 import { relativeTime } from '@/views/overview/model';
 import { useNow } from '@/views/overview/states';
 import { ICON, TodoList, usePart } from '@/views/overview/Todos';
@@ -61,6 +63,7 @@ function Where() {
   const live = useDeferredValue(useLive());
   if (live.phase === 'connecting') return null;
   if (!takesCommands(live)) return '现在到 App 里答。';
+  if (launcherOf(live).is === 'on') return '能在网站上签的题与开工，这里就能签；其余的现在到 App 里答。';
   return <>能在网站上签的题在<Link to="/commands" className={cn(HIT, 'text-ink-1 underline decoration-line-strong underline-offset-2')}>“命令”页</Link>，其余的现在到 App 里答。</>;
 }
 
@@ -83,7 +86,7 @@ function Now() {
   /** The address the page has gone to, and what the reader opened or shut under it: a link to another thing opens that one. */
   const [choice, setChoice] = useKept<{ target: string; key?: string | null } | undefined>(undefined);
   const connecting = live.phase === 'connecting';
-  const { mine, lead, later }: Todos = connecting ? { mine: [], lead: [], later: [] } : todosOf(atlas, live);
+  const { mine, lead, starts, later }: Todos = connecting ? { mine: [], lead: [], starts: [], later: [] } : todosOf(atlas, live);
   const there = mine.some(t => t.ref === target);
   // Once: who comes back to the page finds it where he left it, and one that ends and begins again does not move it.
   const gone = choice?.target === target;
@@ -118,6 +121,11 @@ function Now() {
           {unread && <p className="mt-2 text-[12px] text-ink-3" data-cell="unread"><Names text={unread} /></p>}
         </Section>
       </div>
+      {starts.length > 0 && (
+        <Section title="可以开工" count={starts.length} description="没有人停下来等，所以不算进上面与侧栏的数。">
+          <Card data-fold="starts"><ul className="divide-y divide-line">{starts.map(a => <Line key={a.id} ask={a} foot={<Sign what={{ step: a.id }} size="sm">开工</Sign>} />)}</ul></Card>
+        </Section>
+      )}
       {lead.length > 0 && (
         <Fold name="lead" title={`不用你动手的：${leadText(lead)}`} note="由项目会话做，过门要你授权时会来问你">
           <ul className="divide-y divide-line">{lead.map(a => <Lead key={`${a.kind} ${a.id}`} ask={a} live={live} />)}</ul>
@@ -143,7 +151,7 @@ function Fold({ name, title, note, children }: { name: string; title: string; no
   );
 }
 
-function Line({ ask: a, children }: { ask: Ask; children?: ReactNode }) {
+function Line({ ask: a, foot, children }: { ask: Ask; foot?: ReactNode; children?: ReactNode }) {
   return (
     <li data-line={a.id} className="min-w-0 px-4 py-2.5 text-[13px] leading-snug">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
@@ -153,6 +161,7 @@ function Line({ ask: a, children }: { ask: Ask; children?: ReactNode }) {
         <SourceMark entity={a.source} className={cn(HIT, 'ml-auto border-0 px-0 py-0 text-ink-3')} />
       </div>
       <p className="mt-1 [overflow-wrap:anywhere]"><EntityLink id={a.id} className={cn(HIT, 'no-underline hover:underline')}><RichTitle text={a.title} /></EntityLink></p>
+      {foot && <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">{foot}</div>}
     </li>
   );
 }

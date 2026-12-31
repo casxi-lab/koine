@@ -10,7 +10,7 @@
 
 import {
   BATCH_KINDS, blocks, budgetText, budgetUsed, currentBatch, inFlightOf, keyText, READING, readBudget, recordsOf, REVIEW_PHASES, reviewLimit,
-  type LedgerFacts, type NextResult, type PlanStage, type PlanTask, type Reading, type Step, type StepKind,
+  type LedgerFacts, type NextResult, type PlanRecord, type PlanStage, type PlanTask, type Reading, type Step, type StepKind,
 } from './next.ts';
 import { ROLES, TIERS } from './kinds.ts';
 
@@ -214,7 +214,30 @@ export interface BriefInput {
   crew?: Crew;
   /** The records that are merged and not in the plan that was read, as `第 2 批的记录`. */
   unread?: string;
+  /** What is under way beside it. Given where a launcher takes the text to the session, and only then: without one the text is what it always was. */
+  along?: Along;
+  /** What the owner adds in his own words, as `noteText` leaves it. */
+  note?: string;
 }
+
+/** The task's own deliverable (交付物 of its row), and the project's other tasks in progress with theirs. */
+export interface Along { deliverable: string; tasks: readonly { task: string; title: string; deliverable: string }[] }
+
+/** What the owner wrote, as it goes into the text: line breaks of one kind, and nothing around it. */
+export const noteText = (text: string): string => text.replace(/\r\n?/g, '\n').trim();
+
+const FILE = /^[\w.@-]+\.[a-z]{1,5}$/, PATH = /^\.?[\w@-][\w.@*-]*(?:\/[\w.@*-]+)*\/?$/, TASK_ID = /^[a-z][a-z0-9-]*\/\d+\.\d+\//;
+/** The files and directories that a deliverable names, in code or as a link: a directory with its last slash. */
+export function placesIn(md: string): string[] {
+  const named = [...md.matchAll(/`([^`\s]+)`|\]\(([^)\s#]+)/g)].map(m => (m[1] ?? m[2]).replace(/^(?:\.\.?\/)+/, ''));
+  return [...new Set(named.filter(p => (p.includes('/') ? PATH.test(p) && !TASK_ID.test(p) : FILE.test(p))))];
+}
+/** The places of `a` that are among those of `b`, or in one of them, or have one of them inside. */
+const meeting = (a: readonly string[], b: readonly string[]): string[] =>
+  a.filter(x => b.some(y => x === y || (y.endsWith('/') && x.startsWith(y)) || (x.endsWith('/') && y.startsWith(x))));
+
+/** The session that leads a stage, by the name such a one has (shared/session-names.ts): `Koine 0.4`. */
+export const leadName = (project: string, stage: string): string => `${project[0].toUpperCase()}${project.slice(1)} ${stage}`;
 
 /** The action in words, as the button has it: `开第 3 批`. */
 export function actionText({ action, step }: Pick<Advance, 'action' | 'step'>): string {
@@ -236,6 +259,38 @@ export function stopText(step: Step, used?: number, limit?: number): string {
 
 /** What a wait that does not hold the step up is for. */
 const BESIDE: Readonly<Record<string, string>> = { 'owner-decision': '负责人的决定', 'after-decision': '决定后的收尾', counterpart: '对方答复', merge: '合并', ci: 'CI' };
+
+/** Where the task stands, in one line. */
+function standing({ action, step }: Advance, first: PlanRecord | undefined, latest: PlanRecord | undefined): string {
+  const merged = latest && latest !== first ? `最近一份记录 \`${latest.path}\` 已合并` : '开工记录已合并';
+  switch (action) {
+    case 'start': return '还没有开工，前置都已关闭';
+    case 'open-batch': return `${merged}，第 ${step.batch} 批还没有开`;
+    case 'close': return `${merged}，判据都已生效，还没有关闭`;
+    case 'write-stop': return `${merged}，到了停下的条件，停止记录还没有写`;
+    default: return '任务都已关闭，阶段门还没有核对';
+  }
+}
+
+/** The files to change: of a start those of the row, and from then on those that the start record has. */
+const filesOf = (deliverable: string, action: Action, first: PlanRecord | undefined): string[] =>
+  (action === 'start' || !first
+    ? [`- 照计划行的“交付物”：${deliverable || '数据包里没有这一格'}`, action === 'start' ? '- 细到哪几个文件，由开工记录写。' : '- 细到哪几个文件，看开工记录；它不在数据包里。']
+    : [`- 照开工记录 \`${first.path}\` 所写的。`]);
+
+/** What the other tasks in progress change, and whether that is where this one does. */
+function beside({ deliverable, tasks }: Along, lead: string): string[] {
+  const own = placesIn(deliverable);
+  const said = (theirs: string[]): string => {
+    if (own.length === 0 || theirs.length === 0) return `${own.length === 0 ? '本任务' : '它'}的交付物没有写明文件或目录，算不出会不会撞`;
+    const both = meeting(own, theirs);
+    return both.length > 0 ? `可能撞，都写到 ${both.map(p => `\`${p}\``).join('、')}` : '交付物没有写到同一处';
+  };
+  return [
+    ...(tasks.length === 0 ? ['- 台账里本项目没有别的任务在做。'] : tasks.map(t => `- \`${t.task}\` ${t.title}：${said(placesIn(t.deliverable))}。`)),
+    `- 上面只照交付物一格算。写着可能撞的、算不出的，合并之前先问项目会话 ${lead}。`,
+  ];
+}
 
 const SKILL_PART: Readonly<Record<Action, string | undefined>> = { start: '开工记录', 'open-batch': '批次记录', close: '关闭记录', 'write-stop': '停止记录', gate: undefined };
 
@@ -260,7 +315,7 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
     ? [`- 版本：${plan.project} ${plan.stage}，任务都已关闭`]
     : [`- 任务：\`${x.task}\` ${x.title}`];
   const wait = a.conditions.find(c => c.key === 'free' && c.holds && c.reason);
-  const beside = wait ? [`- 台账里另有一条等待，不挡这一步：${BESIDE[wait.reason!] ?? wait.reason}${wait.on[0] ? `（${wait.on[0]}）` : ''}${wait.until ? `，直到：${wait.until}` : ''}`] : [];
+  const waiting = wait ? [`- 台账里另有一条等待，不挡这一步：${BESIDE[wait.reason!] ?? wait.reason}${wait.on[0] ? `（${wait.on[0]}）` : ''}${wait.until ? `，直到：${wait.until}` : ''}`] : [];
 
   const criteria: string[] = [];
   if (action === 'start') criteria.push('- 还没有开工记录，批次划分由它写。全部判据：', ...listed(t?.criteria ?? [], '  '));
@@ -301,14 +356,19 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
       '- 要改任务行、判据或预算。',
     ];
 
+  const { along } = x, lead = leadName(plan.project, plan.stage);
   const parts: [string, string[]][] = [
-    ['任务', [...about, `- 动作：${actionText(a)}`, ...beside, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
+    ['任务', [...about, `- 动作：${actionText(a)}`, ...(along ? [`- 停在：${standing(a, first, latest)}。`] : []), ...waiting, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
     [action === 'open-batch' ? '本批判据' : '判据', criteria],
+    ...(along && action !== 'gate' ? [['要改的文件', filesOf(along.deliverable, action, first)] satisfies [string, string[]]] : []),
     ['代理', [...agents, '- 重任务经 `heavy.sh` 排队运行。', '- CI 会跑的检查以 CI 为准，不在本机跑。']],
     ['先读', read],
+    ...(along && action !== 'gate' ? [['同时在做的任务', beside(along, lead)] satisfies [string, string[]]] : []),
     ['停下的条件', stop],
-    ['合并之前', [`- 照 \`plans/${plan.project}.md#任务行与执行\` 的“合并”一条，先问 ${plan.project} 的项目会话。`, '- 改了共享页面的，先告知受影响的项目。']],
-    ['这些台账里没有，去问项目会话', ['- 同时有谁在改哪些文件，会不会撞。', '- 这台机器的时段。', '- 负责人最近的授权。']],
+    ['合并之前', [`- 照 \`plans/${plan.project}.md#任务行与执行\` 的“合并”一条，先问${along ? `项目会话 ${lead}` : ` ${plan.project} 的项目会话`}。`, '- 改了共享页面的，先告知受影响的项目。']],
+    ['这些台账里没有，去问项目会话', [along ? '- 别的项目与没有进台账的会话，在改哪些文件。' : '- 同时有谁在改哪些文件，会不会撞。', '- 这台机器的时段。', '- 负责人最近的授权。']],
+    // The last of all, and it says so: what looks like a section of its own in it is his writing still.
+    ...(x.note ? [['负责人另外写的（从下一行到末尾）', [x.note]] satisfies [string, string[]]] : []),
   ];
   const title = action === 'gate' ? `${plan.project} ${plan.stage}` : x.task;
   return [`${title}：${actionText(a)}`, ...parts.map(([head, lines], i) => [`${i + 1}. ${head}`, ...lines].join('\n'))].join('\n\n');

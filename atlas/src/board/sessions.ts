@@ -28,8 +28,9 @@ import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
-import { AGENTS, board, edgeOf, placeText, WAIT, YOURS } from './board.ts';
+import { AGENTS, board, edgeOf, placeText, RESUMES, WAIT, YOURS } from './board.ts';
 import type { PullLine } from './github.ts';
+import { pausedOn } from './launcher.ts';
 import { promptOf, type Need } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
@@ -273,7 +274,7 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
   const g = live.projection?.groups.main;
   const naming = g ? decisionsNaming(atlas, g) : new Map<string, string[]>();
   const stages = new Map(stagesOf(atlas, live).map(s => [`${s.project}/${s.stage}`, s]));
-  const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq);
+  const first = timeOf(live.recent, eventsOf(live.recent)[0]?.seq), paused = pausedOn(live);
   const last = (subject: string, test: (e: LedgerEvent) => boolean): Since | undefined => {
     const at = timeOf(live.recent, lastEvent(live.recent, subject, test)?.seq);
     return at ? { at, ledger: true } : first ? { at: first, ledger: true, atLeast: true } : undefined;
@@ -293,18 +294,19 @@ function taskFacts(atlas: Atlas, live: BoardLive): (id: EntityId) => TaskFact | 
     // One that corrects the registration is no other question.
     const asked = decisions.map(d => last(d, e => e.type === 'decision.open' && !e.corrects)).sort((a, b) => cmp(a?.at ?? '', b?.at ?? ''))[0];
     return {
-      closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, test => last(id, test)),
+      closed: x.closed, begun: !x.closed && x.start !== 'none', decisions, asked, wait: x.closed ? undefined : waitOf(x, flies, wait, paused.includes(id), test => last(id, test)),
       agents: flies && edgeOf(live.recent, id, x) !== 'back' ? AGENTS[x.phase ?? ''] : undefined,
     };
   };
 }
 
-function waitOf(x: TaskState, flies: boolean, wait: { reason: string; on: string | null } | null | undefined, since: (test: (e: LedgerEvent) => boolean) => Since | undefined): Wait | undefined {
+function waitOf(x: TaskState, flies: boolean, wait: { reason: string; on: string | null } | null | undefined, paused: boolean, since: (test: (e: LedgerEvent) => boolean) => Since | undefined): Wait | undefined {
   if (wait && YOURS.includes(wait.reason)) {
     const text = wait.reason === 'owner-pause' ? '你叫停了这个任务' : wait.reason === 'stopped' ? '任务停下了，等你处置' : `等你定${wait.on ? `：${wait.on}` : ''}`;
     return { who: 'you', text, since: since(e => e.type === BEGAN[wait.reason]) };
   }
   if (flies && x.phase === 'awaiting-owner') return { who: 'you', text: '等你批准合并', since: since(e => e.type === 'batch.phase') };
+  if (paused) return { who: 'you', text: `等${RESUMES.waits}` };
   if (!wait) return undefined;
   const { reason, on } = wait;
   if (reason === 'merge') return { who: 'other', text: `等合并${on ? ` ${on}` : ''}` };
@@ -384,21 +386,26 @@ export interface SessionLine {
   last?: Time;
 }
 
+const lineIn = (view: SessionsView, clock?: number) => (r: SessionRow): NonNullable<SessionLine['session']> => ({
+  name: r.name ?? r.title, account: r.account, status: clock === undefined ? r.status : statusText(r, timesOf(view, clock).mac), ...(r.href ? { href: r.href } : {}),
+});
+const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
+/** The session that leads a stage, where one that was read does. */
+export function leadOn(view: SessionsView, project: string, stage: string, clock?: number): SessionLine['session'] {
+  const [lead] = busiest([...view.yours, ...view.others].filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage));
+  return lead && lineIn(view, clock)(lead);
+}
+
 /** Which session works on a task, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there; the one that leads the stage is still named when only Antigravity's were not, whose App is often shut. */
 export function sessionOn(view: SessionsView, task: EntityId, clock?: number): SessionLine {
-  const all = [...view.yours, ...view.others];
-  const busiest = (rows: SessionRow[]) => rows.sort((a, b) => Number(b.status === '忙') - Number(a.status === '忙'));
-  const lineOf = (r: SessionRow) => ({
-    name: r.name ?? r.title, account: r.account, status: clock === undefined ? r.status : statusText(r, timesOf(view, clock).mac), ...(r.href ? { href: r.href } : {}),
-  });
   const last = view.silent ? { last: view.silent } : {};
-  const own = busiest(all.filter(r => r.task === task && !r.beside));
-  if (own.length > 0) return { kind: 'own', session: lineOf(own[0]), more: own.length - 1, ...last };
+  const own = busiest([...view.yours, ...view.others].filter(r => r.task === task && !r.beside));
+  if (own.length > 0) return { kind: 'own', session: lineIn(view, clock)(own[0]), more: own.length - 1, ...last };
   if (view.missing !== undefined || view.unread.length > 0) return { kind: 'unread', more: 0 };
   const [project, stage] = task.split('/');
-  const lead = busiest(all.filter(r => r.leads && r.project === project && readSessionName(r.name ?? r.title, ACTIVE_PROJECTS)?.stage === stage))[0];
+  const lead = leadOn(view, project, stage, clock);
   if (view.apart !== undefined && !lead) return { kind: 'unread', more: 0 };
-  return { kind: 'none', ...(view.apart === undefined ? {} : { apart: true }), ...(lead ? { session: lineOf(lead) } : {}), more: 0, ...last };
+  return { kind: 'none', ...(view.apart === undefined ? {} : { apart: true }), ...(lead ? { session: lead } : {}), more: 0, ...last };
 }
 
 /** How far the task of a session is, by its row of the board: the batch and its phase, and the pull requests with their checks. */

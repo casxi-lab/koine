@@ -51,11 +51,11 @@ function Form({ question: q, onAsk }: { question: Question; onAsk: (g: Given) =>
 /** Forget what was written for a question: it is signed. */
 export const forget = (q: Question): void => void written.delete(keyOf(q));
 
-/** `about`: what the card has beside the question. `under`: the decisions with an answer under way; the ledger has them as open until that is in. */
-export function Answer({ questions, about, under, onAsk }: {
-  questions: Question[] | null; about: (decision: string) => ReturnType<typeof questionAbout>; under: UnderWay; onAsk: (q: Question, g: Given) => void;
+/** `alone`: one question, open from the first. `about`: what the card has beside the question. `under`: the decisions with an answer under way; the ledger has them as open until that is in. */
+export function Answer({ questions, about, under, onAsk, alone }: {
+  alone?: true; questions: Question[] | null; about: (decision: string) => ReturnType<typeof questionAbout>; under: UnderWay; onAsk: (q: Question, g: Given) => void;
 }) {
-  const [open, setOpen] = useState<string>();
+  const [open, setOpen] = useState(alone && questions?.[0]?.decision);
   // The button stands behind what it opens: the keyboard goes on from the first option. Only when it is pressed, for the
   // form also comes anew by itself, as when the question is put right, and he may be typing then.
   const press = (button: HTMLElement, decision: string, on: boolean) => {
@@ -80,7 +80,7 @@ export function Answer({ questions, about, under, onAsk }: {
               {on && <Form question={q} onAsk={g => onAsk(q, g)} />}
               {signed
                 ? <p className="text-[12px] text-ink-2">已经签了回答，结果在“最近的命令”里</p>
-                : <Button size="lg" variant={on ? 'ghost' : 'secondary'} aria-expanded={on} onClick={e => press(e.currentTarget, q.decision, on)}>{on ? '收起' : '回答'}</Button>}
+                : !alone && <Button size="lg" variant={on ? 'ghost' : 'secondary'} aria-expanded={on} onClick={e => press(e.currentTarget, q.decision, on)}>{on ? '收起' : '回答'}</Button>}
             </div>
           </Card>
         );

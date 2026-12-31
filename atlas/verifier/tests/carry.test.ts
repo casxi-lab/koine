@@ -983,7 +983,7 @@ describe('what is taken', () => {
     c.v.launcher = c.wire;
     c.restart('verifier');
     await c.wait(3);
-    expect([await c.of(a), await c.of(b), await c.of(d), c.got(a), c.got(b), c.got(d), marks()]).toEqual(['not-done before-launcher', 'not-done before-launcher', 'delivered', 0, 0, 1, [true, false]]);
+    expect([await c.of(a), await c.of(b), await c.of(d), c.got(a), c.got(b), c.got(d), marks()]).toEqual(['not-done before-launcher removed', 'not-done before-launcher removed', 'delivered', 0, 0, 1, [true, false]]);
   });
 
   it('tells the site once how a command stands, also of one that came back and was then taken back, and of one that is over when there is no launcher any more', async () => {

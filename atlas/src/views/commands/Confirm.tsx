@@ -33,9 +33,20 @@ function useIdentified(draft: Draft | undefined): Identified | Error | undefined
   return made && made.of === draft ? made.value : undefined;
 }
 
-export function Confirm({ asked, keys, old, shut, onSigned, onClose }: {
-  asked: Asked | null; keys: readonly string[]; old?: string; shut?: string; onSigned: (s: Signed) => void; onClose: () => void;
-}) {
+interface Props { asked: Asked | null; keys: readonly string[]; old?: string; shut?: string; onSigned: (s: Signed) => void }
+
+export const CONFIRM = '下面就是你要签的全部内容。';
+/** The page 命令 has it in a sheet of its own. */
+export function Confirm({ onClose, ...of }: Props & { onClose: () => void }) {
+  return (
+    <Sheet open={of.asked !== null} onOpenChange={open => !open && onClose()} title={<Exact text={of.asked?.title ?? ''} />} description={CONFIRM}>
+      <ConfirmBody {...of} />
+    </Sheet>
+  );
+}
+
+/** What stands in the sheet; `onBack`: to the card it was made on. */
+export function ConfirmBody({ asked, keys, old, shut, onSigned, onBack }: Props & { onBack?: () => void }) {
   const [state, setState] = useState<{ of?: Asked | null; signing?: boolean; error?: string }>({});
   const now = state.of === asked ? state : {};
   const made = useIdentified(asked?.draft);
@@ -53,21 +64,19 @@ export function Confirm({ asked, keys, old, shut, onSigned, onClose }: {
     );
   }
 
+  if (!asked) return null;
   return (
-    <Sheet open={asked !== null} onOpenChange={open => !open && onClose()} title={<Exact text={asked?.title ?? ''} />} description="下面就是你要签的全部内容。">
-      {asked && (
-        <div className="flex min-w-0 flex-col gap-3" data-testid="confirm">
-          {asked.view}
-          {old && <SaidLine said={{ tone: 'bad', word: old }} />}
-          {made instanceof Error && <SaidLine said={{ tone: 'bad', word: '这条命令签不了', next: made.message }} />}
-          {now.error && <SaidLine said={{ tone: 'bad', word: now.error }} />}
-          {/* Always in reach under a long text, and over the sheet's own padding, where the text would show below it. */}
-          <div className="sticky -bottom-[var(--pad)] -mx-5 -mb-[var(--pad)] flex min-w-0 items-center gap-3 border-t border-line bg-surface px-5 pt-3 pb-[max(0.75rem,var(--pad))] [--pad:max(1.25rem,env(safe-area-inset-bottom))] md:[--pad:1rem]">
-            <Button size="lg" variant="primary" disabled={!ready || now.signing || shut !== undefined} onClick={go}>{now.signing ? '等你确认' : '签名并发送'}</Button>
-            {shut && <span className="min-w-0 text-[12px] text-ink-2">{shut}，现在不能签</span>}
-          </div>
-        </div>
-      )}
-    </Sheet>
+    <div className="flex min-w-0 flex-col gap-3" data-testid="confirm">
+      {asked.view}
+      {old && <SaidLine said={{ tone: 'bad', word: old }} />}
+      {made instanceof Error && <SaidLine said={{ tone: 'bad', word: '这条命令签不了', next: made.message }} />}
+      {now.error && <SaidLine said={{ tone: 'bad', word: now.error }} />}
+      {/* Always in reach under a long text, and over the sheet's own padding, where the text would show below it. */}
+      <div className="sticky -bottom-[var(--pad)] -mx-5 -mb-[var(--pad)] flex min-w-0 items-center gap-3 border-t border-line bg-surface px-5 pt-3 pb-[max(0.75rem,var(--pad))] [--pad:max(1.25rem,env(safe-area-inset-bottom))] md:[--pad:1rem]">
+        <Button size="lg" variant="primary" disabled={!ready || now.signing || shut !== undefined} onClick={go}>{now.signing ? '等你确认' : '签名并发送'}</Button>
+        {onBack && <Button size="lg" variant="ghost" disabled={now.signing} onClick={onBack}>回去改</Button>}
+        {shut && <span className="min-w-0 text-[12px] text-ink-2">{shut}，现在不能签</span>}
+      </div>
+    </div>
   );
 }

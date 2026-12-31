@@ -19,14 +19,11 @@ function readSaid({ list, read, at, kept }: CommandsState, cut: boolean): Said |
   return { tone: 'bad', word: '没有读到站点上的命令', next: list ? `下面是 ${formatTime(new Date(at!).toISOString())} 读到的。` : kept.length > 0 ? '下面只有这个浏览器签过的。' : undefined };
 }
 
-/** `shut`: not even a withdrawal can be signed. `reads`: the site has commands to be read. */
-export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
-  state: CommandsState; under: UnderWay; shut: boolean; reads: boolean; cut: boolean; onWithdraw: (r: Row, c?: Command) => void; onDrop: (digest: string) => void;
-}) {
-  const [all, setAll] = useState(false);
+/** What this browser signed and nobody has said the end of, then the server's list. */
+export function linesOf(state: CommandsState): Line[] {
   const rows = state.list?.commands ?? [];
   const here = new Set(rows.map(r => r.digest));
-  const lines: Line[] = [
+  return [
     ...state.kept.filter(k => !here.has(k.digest)).map((k): Line => {
       const row = { number: k.number, digest: k.digest, command: k.command }, { sending } = k;
       const command = commandOfRow(row);
@@ -38,6 +35,14 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
       return { row, command, said: rowSaid(row, command), status: row.status ?? 'received' };
     }),
   ];
+}
+
+/** `shut`: not even a withdrawal can be signed. `reads`: the site has commands to be read. */
+export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
+  state: CommandsState; under: UnderWay; shut: boolean; reads: boolean; cut: boolean; onWithdraw: (r: Row, c?: Command) => void; onDrop: (digest: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const lines = linesOf(state);
   const note = readSaid(state, cut);
   const back = new Set(lines.flatMap(l => ((l.row.status === 'accepted' || l.row.status === 'tried') && l.command?.kind === 'withdraw' ? l.command.object! : [])));
   if (lines.length === 0) return note ? <SaidLine said={note} /> : <p className="text-[13px] text-ink-2">{reads && !state.list ? '正在读……' : '还没有命令。'}</p>;
@@ -56,7 +61,7 @@ export function Recent({ state, under, shut, reads, cut, onWithdraw, onDrop }: {
                 {going && <SaidLine said={{ tone: 'wait', word: '撤销还没有结果' }} />}
                 {can && !going && under.unproven.has(row.digest) && <SaidLine said={{ tone: 'wait', word: '另有一条撤销在等 Mac，还没有验过签名' }} />}
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
-                  <span className="min-w-0 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[row.number, command && formatTime(command.at)].filter(Boolean).join(' · ')}</span>
+                  <span className="min-w-0 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[row.number, command?.account !== undefined && `Claude Code ${command.account}`, command && formatTime(command.at)].filter(Boolean).join(' · ')}</span>
                   <span className="ml-auto flex items-center gap-2">
                     {sending === 'login' && <LoginLink />}
                     {sending && DROPS.has(sending) && <Button size="sm" onClick={() => onDrop(row.digest)}>不再显示</Button>}

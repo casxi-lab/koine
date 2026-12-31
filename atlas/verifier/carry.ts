@@ -200,7 +200,7 @@ export class Carrier {
     const when = WHEN[c.kind], signed = Date.parse(c.at);
     if (c.target.stage !== undefined) return this.set(t, e, { at: 'relayed' });
     // Before the first launcher, or the config named none meanwhile: the owner was shown then that it is his to hand on.
-    if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher');
+    if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher', e.carried === false ? 'removed' : undefined);
     if (c.kind === 'advance' && c.body.action === 'start') return this.end(t, e, 'no-account');
     if (when !== 'idle' && this.o.now() - signed > FRESH_MS) return this.end(t, e, !this.sync || this.waits.get(e.digest)?.reason === 'launcher' ? 'no-launcher' : 'too-late');
     if (s.withdrawalWaits(e.digest)) return;
@@ -298,7 +298,7 @@ export class Carrier {
 
   // What is kept.
 
-  private end = (t: Turn, e: Entry, reason: Ended | 'malformed'): void => this.set(t, e, { at: 'not-done', reason });
+  private end = (t: Turn, e: Entry, reason: Ended | 'malformed', detail?: string): void => this.set(t, e, { at: 'not-done', reason, detail });
 
   private set(t: Turn, e: Entry, { reason, detail, ...stage }: Kept): void {
     const was = e.stage;
