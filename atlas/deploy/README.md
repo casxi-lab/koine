@@ -872,11 +872,13 @@ sudo /bin/bash deploy/verifier/isolation.sh --owner <user> --node <node> --bundl
 sudo /bin/bash deploy/verifier/install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> --token-file <file>
 ```
 
-Neither asks anything or calls `sudo`: whoever starts them has made them root. Each looks before it does something, can be run
+A third, `launcher/install.sh`, installs the launcher (item 32) and keeps the same rules.
+
+None asks anything or calls `sudo`: whoever starts them has made them root. Each looks before it does something, can be run
 again whatever happened before, takes everything back with `--remove`, and tells how it went by its exit status and, for the
 owner, by its last line, in Chinese. All paths are absolute. The scripts themselves are run as root too, so on a Mac that is in
 use they are run from a directory that nobody but root can change, as is said of the agent's build
-([Ledger agent](#ledger-agent), step 2); so are the two bundles built there, with the same Node. Both scripts run that Node as root
+([Ledger agent](#ledger-agent), step 2); so are the bundles built there, with the same Node. The scripts run that Node as root
 and refuse one that another than root could change, such as Homebrew's. The checkout will do, or a copy
 of these files of `deploy/`, each at its place; one that is missing makes a script stop, with 2, before it has made anything:
 
@@ -886,14 +888,15 @@ of these files of `deploy/`, each at its place; one that is missing makes a scri
 | `isolation.sh --remove` | those, `verifier/isolation-finish.sh` |
 | `isolation.sh`, the test | those, `verifier/isolation-setup.sh`, `verifier/isolation-attempts.sh`, `launchd/verifier.plist` |
 | `install.sh` | `verifier/install.sh`, `verifier/common.sh`, `launchd/verifier.plist` |
+| the launcher's `install.sh` | `launcher/install.sh`, `verifier/common.sh`, `launchd/launcher.plist` |
 
-| Exit status | `isolation.sh`, last line `隔离实测：…` | `install.sh`, last line `装验签器：…` |
+| Exit status | `isolation.sh`, last line `隔离实测：…` | both `install.sh`, last line `装验签器：…` or `装启动器：…` |
 |---|---|---|
-| 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`, and how it runs ([below](#whether-it-writes-to-the-ledger)); with `--remove`, `已删除` |
+| 0 | `全部通过，测试用的东西都已删除` | `已装好，正在运行`, and how the verifier runs ([below](#whether-it-writes-to-the-ledger)); with `--remove`, `已删除`, and what stays |
 | 1 | `没有挡住，或者没有测出来，…`: something was not refused, or the test does not show that it was | |
-| 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same, or another `install.sh` is running |
-| 3 | `没有做成，没有结论，…`: it could not be carried out | `没有做成，原因见上一行。这次建的都已删除` |
-| 4 | `全部通过；还留着：…`: the test's user, its group or files are still there | `没有做成，原因见上一行。…`, and something is there; with `--remove`, `没有删干净，…` |
+| 2 | `没有开始，什么都没有建：…`: not root, an argument is wrong, or a file is missing | `没有开始，什么都没有改，原因见上一行`: the same, or another `install.sh` is running; for the launcher also that the owner is not logged in at the Mac's screen |
+| 3 | `没有做成，没有结论，…`: it could not be carried out | `没有做成，原因见上一行。这次建的都已删除…`: nothing was there before, and nothing is now |
+| 4 | `全部通过；还留着：…`: the test's user, its group or files are still there | `没有做成，原因见上一行。…`, and something is there: what was there before, or what could not be deleted; with `--remove`, `没有删干净，…` |
 | 5 | `全部通过，但测试用的后台任务或它的进程还在；还留着：…`: the job is, or a process, whatever else is | |
 
 With 1 and 3 the last line of `isolation.sh` ends in `测试用的东西都已删除`, or in `还留着：` and what, a job or a process among it.
@@ -915,6 +918,31 @@ and the job, and keeps `state/`; without `--token-file` the token
 stays too. An older bundle goes back the same way. `--remove` leaves `state/` where it is once a passkey was registered or a
 command signed.
 
+**Broken off.** Both installers stop the job and take its file away before they change anything else, and put a new file there last. Whatever
+breaks one off in between, a power cut too, launchd starts nothing at the next boot or login: never a new program with the old config, or the
+other way round. It is run again.
+
+**Not in a backup.** A command is done once at most because the verifier and the launcher each know what they did before. An old copy of `state/`, or of
+the launcher's directory with its roster and journal, would have forgotten that. So each installer has Time Machine leave its directory out
+(`tmutil addexclusion`, which marks the directory itself), asks macOS (`tmutil isexcluded`) and starts nothing unless the answer is that it does. The mark is
+of the directory: it stays with it when it is moved, and with what `--remove` leaves; a directory made anew has none until the installer has run. Any
+other program that copies the disk has to be told by hand. To look at it:
+
+```sh
+sudo tmutil isexcluded /Library/casxi-verifier/state <the launcher's state>        # [Excluded], twice
+```
+
+**On the disk.** What either program must not forget it writes and then calls `fsync`, before it goes on. macOS's own `fsync` leaves it to the disk when to write;
+`F_FULLFSYNC` does not, and Node asks for that, and for less where a disk does not know it. Whether it does with this Node on this disk is to be seen
+without changing anything but a file for the moment, in a terminal, as an administrator:
+
+```sh
+f=$(mktemp); <node> -e 'const fs = require("node:fs"), d = fs.openSync(process.argv[1], "w"); setTimeout(() => { fs.writeSync(d, "x"); fs.fsyncSync(d); }, 4000)' "$f" &
+sudo fs_usage -w -t 8 -f filesys $! | grep -iE 'fsync|fcntl'; rm "$f"
+```
+
+One line has to name `F_FULLFSYNC`, without a number in square brackets after it, which would be the error that the disk answered.
+
 **The isolation test** (koine/0.4/A02/T00 D5) makes a verifier like the real one beside it, in `/Library/casxi-verifier-isolation`, for a
 system user of its own, `_casxiverifiertest`, with the owner in that user's group as he is in the agent's. A passkey made of
 software is registered and one command signed, so that `keys.json`, `nonces.jsonl` and `audit.jsonl` have something in them, and
@@ -929,10 +957,10 @@ The attempts are made with the owner's own rights, no more and no less: the proc
 groups (`initgroups`), and looks at its uid before each attempt. What `id` says of a process's groups is not the process's but the
 directory's, so files that one group each may read show which groups count.
 
-`.github/workflows/verifier-mac.yml` runs both scripts on a Mac of GitHub's when a pull request changes them or the verifier,
+`.github/workflows/verifier-mac.yml` runs these scripts and the launcher's on a Mac of GitHub's when a pull request changes them or one of the two programs,
 each from a directory of root's with its files and no other, and with a copy of Node that is root's: as they should go,
-with one of the files missing, with a file left open, stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a Node that is not root's, with a
-bundle that does not run, with an `install.sh` running already; and
+with one of the files missing, with a file left open, stopped halfway, with a `dscl` that never ends or refuses, with a job that cannot be stopped, with a Node that is not root's or loads a library that is not the system's, with a
+bundle that does not run, with an `install.sh` running already, with one that is killed between two of its steps, with a `tmutil` that does nothing and says so or not; and
 compares the users, groups, jobs and files before and after (`../ci/verifier-mac.sh`). Three things are not to be seen there: `sudo`
 needs no password, so not what `sudo -k` does; System Integrity Protection is off; and nobody is asked in a window.
 
@@ -944,7 +972,7 @@ One option of the installer decides it, `--ledger <socket>`: the ledger agent's 
 | After `已装好，正在运行；` | When |
 |---|---|
 | `还是试签：签的命令不进台账` | The option was never given. What the owner signs is checked as ever and shown as `试签`; there is no way from the verifier to the ledger, and nothing waits for one. |
-| `签的命令写进台账` | It is given, or was the last time: without the option the installer keeps what the config has. |
+| `签的命令写进台账，…` | It is given, or was the last time: without the option the installer keeps what the config has. What follows says who carries it out ([below](#whether-what-is-signed-is-carried-out)). |
 | `新签的命令等着：不写进台账，也不作废` | It was given once, and `--ledger none` has taken it away. This is no trial again: what is signed waits, and is written once the option is given anew. |
 
 The first start with the option, once a passkey is registered, notes the moment for good in `state/nonces.jsonl`. Whatever was signed before
@@ -955,9 +983,16 @@ A fourth line, `已装好，正在运行，但它现在不取命令：…`, says
 
 ### Whether what is signed is carried out
 
-A second key of the config decides that, `"launcher"`: the path of the launcher's socket. The installer has no option for it yet; that, and the
-launcher itself, are item 32. With the key `peercred.node`, the same file as the ledger agent's, lies beside `verifier.mjs` in `lib/`, root's and nobody else's to write;
-without it the verifier does not start. Nor does it with the key and no `ledger`. The line in the log is then `started, and has what is accepted carried out`,
+A second option decides that, `--launcher <socket>`: the launcher's socket, `socket` in its config (item 32), which has to be there. The first time it wants
+`--native <peercred.node>` too, the same file as the ledger agent's and the launcher's (the installers print the SHA-256 of what they copy): it lies beside `verifier.mjs` in `lib/`, root's and nobody else's to write.
+Without `--ledger`, given now or before, the installer refuses it. The last line then ends in one of two:
+
+| After `已装好，正在运行；签的命令写进台账，` | When |
+|---|---|
+| `由你转交给会话` | The option was never given, or `--launcher none` has taken it away, and the native module with it. |
+| `再由启动器照做` | It is given, or was the last time. |
+
+In the config it is the key `"launcher"`. The line in the log is then `started, and has what is accepted carried out`,
 and the first such start, once writing to the ledger is allowed, notes the moment in `state/nonces.jsonl`: an advance that came before is not carried out
 (`before-launcher`), for the owner was told then to hand it on himself.
 
@@ -1678,7 +1713,7 @@ criterion of a koine task. The `ledger` ruleset is already written (koine/0.3/G0
         --ledger /Library/casxi-ledger/verifier/s
       ```
 
-      Its last line is `已装好，正在运行；签的命令写进台账`, and the page says of the test command that was not taken back `作废：它是试签的`.
+      Its last line is `已装好，正在运行；签的命令写进台账，由你转交给会话`, and the page says of the test command that was not taken back `作废：它是试签的`.
       From here to step 8 he signs nothing else: the first thing he signs is written, and with it there is no way back, step 8 done or not.
    8. *The first answer.* The page says `已进台账` and the number of the answer; the next export has a `decision.answer` with
       `source` `signed` and that number.
@@ -1818,15 +1853,15 @@ agent through the same client, with the same check and the same `--agent-user`
    ledger has no event it does not know (item 1); the collector of the commit before the merge from a worktree of its own (item 26, *To go
    back*, 2).
 
-32. **Carrying out the owner's commands** (koine/0.4/A02/T01). Nothing of it runs before this item, and nothing changes by the merge. The installers for steps 3
-   and 4, and what is looked at after each, come with the last batch of the task. The order is fixed, and after each step what is not there yet does no harm:
+32. **Carrying out the owner's commands** (koine/0.4/A02/T01). Nothing of it runs before this item, and nothing changes by the merge. The installers of steps 3
+   and 4 are `launcher/install.sh` and `verifier/install.sh` ([The verifier](#the-verifier)); what is looked at after each comes with the last batch of the task. The order is fixed, and after each step what is not there yet does no harm:
 
    | | Step | Until the next | Back |
    |---|---|---|---|
    | 1 | The image (item 1) of a commit whose `atlas_server/commands.py` knows `launcher` | The verifier that runs sends the report it always did, and it is taken as ever | the older image: it goes on with the file |
    | 2 | The ledger agent from the same commit (item 6), with the owner there | It answers one more question, which nobody asks. `held` has one more key, which the older verifier passes over | the older agent, once no verifier has the key `launcher`: with the key, everything would wait, and say so |
-   | 3 | The launcher, with `accounts` and `seats` in its config for every account there is on the Mac (`launcher/config.sample.json`) | It has no commands: nobody else than the verifier's user reaches its socket | its job is stopped; its sessions stay |
-   | 4 | The verifier, with `peercred.node` and the key `launcher` | | take the key `launcher` away and start it again |
+   | 3 | The launcher, with `accounts` and `seats` in its config for every account there is on the Mac (`launcher/config.sample.json`) | It has no commands: nobody else than the verifier's user reaches its socket | `launcher/install.sh --remove`; its sessions stay |
+   | 4 | The verifier, with `--launcher` and `--native` | | the verifier once more with `--launcher none` |
 
    In another order nothing is done wrongly either. The verifier before the image: the server refuses its new report, and it sends the old one
    (`the site does not know the launcher yet` in the log). The image is first all the same: with an older one, once more than 100 results wait to be told
