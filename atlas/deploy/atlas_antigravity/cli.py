@@ -308,7 +308,7 @@ class Tool:
         return self.after_tell(mark, one["to"], config, found, one["at_byte"])
 
     def review(self, title, account, model, effort, brief, report, folder=DRIVE):
-        """Have a session of Claude Code review, under a title by which its use is counted as a review's (tally.whose)."""
+        """Have a session of Claude Code review, under a title that says whose review it is (tally.whose)."""
         of = whose("", title, {})
         if of is None or of.work != "review":
             raise Refused("the title is <project> <version> <task> 审查 and more if wanted, like Kalyx 0.3 F05/T04 审查 第 2 轮, "

@@ -582,28 +582,23 @@ class Own(Case):
         self.assertEqual([(one["firstTask"], one["active"]) for one in first["projects"]], [("2026-12-25T11:04:00Z", 0)])
 
     def test_a_review_of_claude_code(self):
-        """It counts like one of Antigravity. The older version does not know it, and has it where it was before."""
+        """It is not written yet, in either version: its title says no more than one of another form."""
         mac = self.with_history()
         mac.export(FROM, opened(FROM))
         for minute, title, account in ((0, f"{TASK} 审查 第 1 轮", OTHER), (4, TASK, HOME), (6, f"{TASK} 审查", HOME), (8, TASK, HOME),
                                        (1, "Koine 4.7 审查", HOME), (3, LEAD, HOME), (5, "Kamp 4.1 C01/T01 审查", HOME)):
             mac.ask(title, NOON - HOUR + 60 * minute, account=account)
-        report, first = mac.report(), mac.report(version=1)
-        U.parse(json.dumps(report).encode())
-        self.assertEqual([(one["account"], one["task"], one["work"], one["stage"], one["steps"]) for one in report["sessions"]], [
-            (TWO, KEY, "review", None, [[1, "opened", 20, 0, 100, 0]]), (ONE, None, "review", "4.7", None), (ONE, None, "main", "4.7", None),
-            (ONE, KEY, "main", None, [[1, "opened", 40, 0, 200, 0]]), (ONE, "kamp/4.1/C01/T01", "review", None, [[0, "before", 20, 0, 100, 0]]),
-            (ONE, KEY, "review", None, [[1, "opened", 20, 0, 100, 0]])])
-        self.assertEqual([(one["task"], one["first"], one["active"]) for one in report["tasks"]],
-                         [(KEY, "2026-12-25T11:04:00Z", 4), ("kamp/4.1/C01/T01", None, 0)])
-        self.assertEqual([(one["project"], one["firstTask"], one["active"]) for one in report["projects"]],
-                         [("koine", "2026-12-25T11:04:00Z", 0), ("kamp", None, 0)])
-        self.assertEqual((report["others"], first["others"]), ({"sessions": 0, "cost": 0}, {"sessions": 4, "cost": 80}))
-        U.parse(json.dumps(first).encode())
-        self.assertEqual((first["sessions"], first["tasks"], first["projects"]),
-                         ([one for one in report["sessions"] if one["work"] == "main"], report["tasks"][:1], report["projects"][:1]))
-        listed = {"sessions": [{"id": IDENT.format(10), "task": KEY}]}  # one that the table gives to a task stays one there
-        self.assertEqual([(one["work"], one["listed"]) for one in mac.report(version=1, **listed)["sessions"]][:1], [("main", True)])
+        for version in (2, 1):
+            with self.subTest(version=version):
+                report = mac.report(version=version)
+                self.assertEqual([(one["account"], one["task"], one["work"]) for one in report["sessions"]], [(ONE, None, "main"), (ONE, KEY, "main")])
+                self.assertEqual([(one["task"], one["first"], one["active"]) for one in report["tasks"]], [(KEY, "2026-12-25T11:04:00Z", 4)])
+                self.assertEqual([(one["project"], one["firstTask"], one["active"]) for one in report["projects"]],
+                                 [("koine", "2026-12-25T11:04:00Z", 0)])
+                self.assertEqual(report["others"], {"sessions": 4, "cost": 80})
+                listed = {"sessions": [{"id": IDENT.format(10), "task": KEY}]}  # one that the table gives to a task stays one there
+                self.assertEqual([(one["account"], one["work"], one["listed"]) for one in mac.report(version=version, **listed)["sessions"]][:1],
+                                 [(TWO, "main", True)])
 
     def test_a_task_that_was_only_reviewed(self):
         for title in (f"{TASK} 审查", f"{TASK} 试跑"):

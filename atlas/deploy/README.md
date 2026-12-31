@@ -2274,7 +2274,8 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   account, is `other`. The report is always whole, so after a failure nothing has to be made up for.
 - **Whose a session is** is said by its title: `Koine 4.7 B02/T03` is of that task, `Koine 4.7` of the project's lead; ` 证明…` after either
   and ` 目标全集研究` after the second say what kind of work it is. ` 审查…` after either, where there is a version, says that it is a review, which
-  `agy-session review` ([Sessions in Antigravity](#sessions-in-antigravity)) makes sure of. For a session without such a title the config has a table, by the
+  `agy-session review` ([Sessions in Antigravity](#sessions-in-antigravity)) makes sure of; the report does not have these yet, and counts them
+  with `others`. For a session without such a title the config has a table, by the
   first eight characters of its id or more, with a project or a task:
 
   ```json
@@ -2332,9 +2333,8 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   anything else, or cannot be read, the log says `the tally: the server answers 400`, though version 1 was taken: the code on the disk
   writes what the image does not know, as after a new word in the names of models without a new image, and the server's log says which field
   it is. So whoever changes a field or how it is written raises `VERSION`, and leaves the rules of the one before as they are. A new word in a
-  field, as `review` for the `work` of a session of Claude Code (koine OD-D724), does without, and then the order counts: first the image that
-  knows it, then the code on the disk, which follows `main` by itself; without that image the figures go on as version 1. The config, too, is
-  read anew by each.
+  field may do without, but the image has to know it first: what writes it comes with another change, once that image runs, as for `review`, the
+  `work` of a session of Claude Code (koine OD-D724). The config, too, is read anew by each.
 
 ### Short names
 
@@ -2460,7 +2460,8 @@ the number is there to `check`.
   sign-in or when it cannot be started nothing is tried again, and the last line says so.
   - *It only reads.* It has `Read`, `Glob`, `Grep`, `Skill` and `Bash`, no servers, and none of its account's own settings. The plan mode alone
     does not keep `Bash` from writing, as was seen: its commands run in Claude Code's sandbox, which lets them write temporary files alone. Nothing
-    reaches the network either, so `git fetch` and `gh` fail: what is to be reviewed has to be on this Mac, and the brief says where.
+    reaches the network either, so `git fetch` and `gh` fail: what is to be reviewed has to be on this Mac, with what CI said of it
+    in a file, and the brief says where.
 - **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
   says its number, who sent it, that it is a colleague's word and not the owner's, and how to
   answer: by a command that brings the answer to the session that wrote, when that one leads a
