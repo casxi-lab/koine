@@ -126,7 +126,7 @@ status: open
 | 状态查询与订阅 / 动作请求 | 承接④ 背光策略与面板电源分界（亮度设置与读回）、⑤ 时间未设定态（衔接 0.2 挂钟服务并校验闹钟），以及电量/充电/限功率状态查询与关机请求 |
 | 抑制休眠租约 | 承接③ 抑制休眠（绑定持有者寿命，区分“阻止关屏”与“阻止自动关机”） |
 | 低电与关机准备通知及确认 | 承接② 低电与关机准备通知 |
-| 事件汇集 | 承接① 用户活动信号（输入服务直接低频报最近时刻，`RC-12`），并单列转发翻盖合盖/开盖事件（`ADR-0041` 决策 36） |
+| 用户活动的输入 | 承接① 用户活动信号（输入服务直接低频报最近时刻，`RC-12`）；翻盖合盖/开盖事件则按 `ADR-0041` 决策 36 单列接收与转发 |
 
 尚未定的是电源管理服务、温控服务和 root 监控进程三者怎样拆合进程。
 
@@ -308,7 +308,7 @@ status: open
 
 1. **贴合无硬件深睡的平台量级**：正视 BCM2712 关屏耗电高达每小时 4.5%–15% 而冷启动约 6–7 秒的现实，是兼顾“短时按键即亮”和“长时不耗干电池”的均衡方案（呼应 `KD-317`(c)）。
 2. **复用既有受控关机与恢复路径**：二档直接复用正常关机、低电关机和换电同一套 D2 受控软件关机与会话恢复流程，不增加新硬件依赖。
-3. **两类抑制租约兼容长时计算**：允许后台长时求解在关屏省电状态下继续完成，同时仍受低电和过热强制兜底。T1 与 T2 的具体默认分钟数归界面线 `S10` 策略配置持久化，不在 0.1 写死。
+3. **两类抑制租约兼容长时计算**：允许前台或活动长时计算作业在关屏省电状态下继续完成，同时仍受低电和过热强制兜底。T1 与 T2 的具体默认分钟数归界面线 `S10` 策略配置持久化，不在 0.1 写死。
 
 #### 不选时会怎样
 
@@ -417,9 +417,11 @@ status: open
 | 失败类型 | 处置规则与系统出路 | 依据与边界 |
 | --- | --- | --- |
 | **1. 界面保存超时未确认** | 确认窗口到期仍未收到确认时，视为该未提交文档不承诺保存，**继续进入停算、停用户服务与存储排空**，不让卡死的应用拖死干净卸载 | 照 `PW:914`；仅已拿到耐久代次的文档在承诺范围内 |
-| **2. 正常关机、工具换电、自动休眠二档中途失败** | **不关机**；若在第 1 步保存阶段失败则直接中止并向用户报错；若已在第 2 步停掉显示/外壳后于第 3 步存储排空失败，则记录失败日志并由 root 拉起最小恢复界面或重启外壳向用户报告，避免静默卡死 | 守住不发 `power-ready` 与不带伤切电的恢复契约（SR:36） |
+| **2. 正常关机、系统更新、工具换电、自动休眠二档失败** | **不关机**；若在第 1 步保存阶段失败则直接中止并向用户报错；若已在第 2 步停掉显示/外壳后于第 3 步存储排空失败，则记录失败日志并由 root 拉起最小恢复界面或重启外壳向用户报告，避免静默卡死 | 守住不发 `power-ready` 与不带伤切电的恢复契约（SR:36） |
 | **3. 低电关机保存或排空失败** | **不发 `power-ready`**、不冒充干净卸载；若持续失败且电量耗尽，最终由硬件欠压截止，卷结构一致性依靠存储栈断电恢复机制兜底 | `PW09:671`；不谎报回执 |
 | **4. 过热关机（含 S1 电池放电过温）保存或排空失败** | 不跳过能完成的保存与排空步骤；但若到达最后一级过热门限仍未排空成功，**root 仍调用 `PSCI SYSTEM_OFF` 执行关机，并在日志中记为“未取得 `power-ready`”** | 照 `PW:383`；不违反 SR:36（禁的是谎报回执），且 `PW08:644` 明确内核不检查回执；具体过热阈值归 0.6 队首 ADR |
+
+另注：**看门狗前自救**若在窗口内保存或排空失败，同样**不发 `power-ready`**，由硬件看门狗到期复位兜底（具体喂狗与自救窗口与 0.5 实例化问题 `Q-085` 对齐）。
 
 ### 要件三：断电前的确认（严格分两情形，对齐硬件线锚 T05 与 `OD-M33`）
 
@@ -494,7 +496,8 @@ this page or in the linked documents.
 
 ```markdown
 - **Power, thermal and lifecycle.** Power management and thermal control run
-  as separate EL0 services outside the kernel, neither depending on the
+  as separate EL0 services outside the kernel
+  ([subject domains](domains/README.md#domains)), neither depending on the
   display server to act on power-button, low-battery or over-temperature
   events. The power service owns the device power state machine, exposes
   battery, charging, brightness, sleep-inhibition, shutdown-preparation and
@@ -512,30 +515,33 @@ this page or in the linked documents.
   device interface. Automatic sleep uses two stages: blanking the panel with
   CPU idle frequency lowering first, then saving state and performing a
   controlled software shutdown after longer inactivity. An idle CPU waits
-  for an interrupt in EL1; per-CPU idle accounting feeds EL0, which lowers
-  the shared clock to a fixed low operating point through the mailbox
-  service when all cores remain idle and restores it on wakeup. Controlled
-  shutdown is orchestrated solely by the root supervisor with an instance
-  epoch and fresh request identity: applications are asked to commit
-  versioned documents within a bounded window, workers are stopped and
-  reclaimed, the file service is closed before the block service, and only
-  after all queues and leases drain is power-ready issued before the root
-  invokes authorized PSCI SYSTEM_OFF. Any save or drain failure forbids
-  power-ready; on over-temperature shutdown, if saving or draining still
-  fails at the final threshold, the root invokes PSCI SYSTEM_OFF without
-  claiming power-ready. On orderly shutdown krepi never drives PMIC_EN, so
-  the module keeps its 5 V supply and stays in software-off standby, RTC
-  wake remains available, and any board-level load cutoff follows the board
-  shutdown-complete signal. An early power-loss warning is delivered
-  directly from the GPIO service to both storage and power so storage
-  completes one in-flight write command and rejects new writes; sudden
-  unwarned power loss is not promised to preserve an in-flight write and in
-  rare cases may damage prior data, relying on storage crash recovery.
-  Specific thermal thresholds, frequency tables, battery curves, device
-  addresses and board pin assignments are not covered here; domain-level
-  rules are in the [subject domains](domains/README.md#domains),
-  [boot and platform](domains/boot-platform/README.md) and
-  [scheduling](domains/scheduling/README.md) documentation.
+  for an interrupt in EL1 ([scheduling](domains/scheduling/README.md));
+  per-CPU idle accounting feeds EL0, which lowers the shared clock to a
+  fixed low operating point through the mailbox service when all cores
+  remain idle and restores it on wakeup. Controlled shutdown is orchestrated
+  solely by the root supervisor with an instance epoch and fresh request
+  identity: applications are asked to commit versioned documents within a
+  bounded window, workers are stopped and reclaimed, the file service is
+  closed before the block service, and only after all queues and leases
+  drain is power-ready issued before the root invokes authorized PSCI
+  SYSTEM_OFF ([boot and platform](domains/boot-platform/README.md)). An
+  application that does not confirm within the window is treated as unsaved,
+  and shutdown continues. Any save or drain failure forbids power-ready. If
+  it happens during a normal shutdown, an update, a battery swap or the
+  second sleep stage, the device stays on and reports the failure; on low
+  battery the hardware cutoff remains the last resort; on over-temperature
+  shutdown, if saving or draining still fails at the final threshold, root
+  invokes PSCI SYSTEM_OFF without claiming power-ready. On orderly shutdown
+  krepi never drives PMIC_EN, so the module keeps its 5 V supply and stays
+  in software-off standby, RTC wake remains available, and any board-level
+  load cutoff follows the board shutdown-complete signal. An early
+  power-loss warning is delivered directly from the GPIO service to both
+  storage and power so storage completes one in-flight write command and
+  rejects new writes; sudden unwarned power loss is not promised to preserve
+  an in-flight write and in rare cases may damage prior data, relying on
+  storage crash recovery. Specific thermal thresholds, frequency tables,
+  battery curves, device addresses and board pin assignments are not covered
+  here.
 ```
 
 拟文 6（增补至 `KA:29–41` 保护域表）：
