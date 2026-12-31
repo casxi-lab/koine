@@ -191,26 +191,28 @@ def starting():
             _STOP["spawning"] = False
 
 
-def run_in_group(args, timeout, cwd=None, env=None, stdin=None):
+def run_in_group(args, timeout, cwd=None, env=None, stdin=None, end=None):
     """subprocess.run(args, capture_output=True, text=True, timeout=timeout), with the command in a
     session and process group of its own. At the time limit the whole group gets SIGKILL and the
     TimeoutExpired raised carries the output written until then (`stdout`, `stderr`, as text); any
     other exception while it is waited on (KeyboardInterrupt, Stopped) kills the group too and is
     raised again. The command itself is reaped in every case. When starting the command fails
     (OSError) after a stop signal came, Stopped is raised instead, so the stop is not lost to a
-    caller that handles the failure."""
+    caller that handles the failure. `end`, when given, is called with the command in place of
+    kill_group, also on a stop signal, which then does not kill the group by itself."""
     p = None
     try:
         with starting():
             p = subprocess.Popen(args, cwd=cwd, env=env, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                  text=True, start_new_session=True)
-            _RUNNING.add(p)
+            if end is None:
+                _RUNNING.add(p)
         if _STOP["signal"] is not None:  # it came while the command was started: `p` is known now
             raise Stopped(_STOP["signal"])
         try:
             out, err = p.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
-            kill_group(p)
+            (end or kill_group)(p)
             try:
                 out, err = p.communicate(timeout=REAP_TIMEOUT)
             except subprocess.TimeoutExpired as late:  # a process outside the group holds the pipes
@@ -218,7 +220,7 @@ def run_in_group(args, timeout, cwd=None, env=None, stdin=None):
             raise subprocess.TimeoutExpired(args, timeout, output=_text(out), stderr=_text(err)) from None
     except BaseException:
         if p is not None:
-            kill_group(p)
+            (end or kill_group)(p)
             try:
                 p.wait(timeout=REAP_TIMEOUT)
             except subprocess.TimeoutExpired:

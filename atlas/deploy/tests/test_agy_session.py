@@ -900,6 +900,8 @@ class Review(Case):
         self.brief, self.report = self.home / "brief.md", self.home / "r2.md"
         self.brief.write_text("review it")
         self.asked, self.ends, self.answer = [], 0, self.whole()
+        self.enterContext(mock.patch.object(cli.uuid, "uuid4", lambda: IDENT.format(7)))
+        self.session = f"(session {IDENT.format(7)} of 账号 2)"
 
     @staticmethod
     def whole(**more):
@@ -908,7 +910,8 @@ class Review(Case):
                 "modelUsage": {"claude-haiku-9-1": {"costUSD": 0.25, "outputTokens": 9000},
                                "claude-opus-9-8": {"costUSD": 1.0, "outputTokens": 800}}, **more}
 
-    def run_command(self, args, timeout, cwd=None, env=None):
+    def run_command(self, args, timeout, cwd=None, env=None, end=None):
+        self.assertIs(end, claude.put_away)
         self.asked.append((args, timeout, cwd, env))
         if isinstance(self.answer, Exception):
             raise self.answer
@@ -929,12 +932,14 @@ class Review(Case):
         times = iter((1798588800, 1798588800 + 754.6))
         self.tool.now = lambda: next(times)
         self.assertEqual(self.review(), cli.READ)
-        self.assertEqual(self.said, [f"begun: {self.TITLE}, with 账号 2 on opus, xhigh; it takes 60 minutes at most",
-                                     f"done: on claude-opus-9-8, in 755 seconds: {self.report}"])
+        self.assertEqual(self.said, [
+            f"begun: {self.TITLE}, with 账号 2 on opus, xhigh, as session {IDENT.format(7)}; it takes 60 minutes at most",
+            f"done: on claude-opus-9-8, in 755 seconds: {self.report}; refused calls of tools: 1, see {self.report}.json"])
         self.assertEqual(self.report.read_text(), self.SAYS + "\n")
         self.assertEqual(json.loads((self.home / "r2.md.json").read_text()), {
-            "title": self.TITLE, "account": "账号 2", "session": IDENT.format(7), "model": {"asked": "opus", "ran": "claude-opus-9-8"},
-            "effort": "xhigh", "cost_usd": 1.25, "seconds": 755, "refused": refused, "began": "2026-12-30T00:00:00Z",
+            "title": self.TITLE, "account": "账号 2", "session": IDENT.format(7), "effort": "xhigh",
+            "model": {"asked": "opus", "ran": "claude-opus-9-8", "cost_usd": {"claude-haiku-9-1": 0.25, "claude-opus-9-8": 1.0}},
+            "cost_usd": 1.25, "seconds": 755, "refused": refused, "began": "2026-12-30T00:00:00Z",
             "ended": "2026-12-30T00:12:34Z"})
         self.assertEqual(self.written(), ["r2.md", "r2.md.json"])
 
@@ -943,7 +948,7 @@ class Review(Case):
         [(args, timeout, cwd, _)] = self.asked
         self.assertEqual((args[0], timeout, cwd), ("/bin/claude", 3600, os.path.realpath(self.home)))
         has = dict(zip(args, args[1:]))
-        for option, value in (("--name", self.TITLE), ("--model", "opus"), ("--effort", "xhigh"), ("--permission-mode", "plan"),
+        for option, value in (("--name", self.TITLE), ("--session-id", IDENT.format(7)), ("--model", "opus"), ("--effort", "xhigh"), ("--permission-mode", "plan"),
                               ("--permission-prompts", "none"), ("--tools", "Bash,Read,Glob,Grep,Skill"),
                               ("--setting-sources", "project"), ("--output-format", "json")):
             self.assertEqual(has[option], value)
@@ -961,7 +966,9 @@ class Review(Case):
         with mock.patch.dict(os.environ, there, clear=True):
             for account, more in (("账号 1", {}), ("账号 2", {"CLAUDE_CONFIG_DIR": str(self.claude.dirs["账号 2"])})):
                 self.assertEqual(self.review(account=account, report=str(self.home / f"{account}.md")), cli.READ)
-                self.assertEqual(self.asked[-1][3], {"HOME": str(self.home), "PATH": "/bin", "GIT_CONFIG_GLOBAL": "/dev/null", **more})
+                self.assertEqual(self.asked[-1][3], {
+                    "HOME": str(self.home), "PATH": "/bin", "GIT_CONFIG_GLOBAL": "/dev/null", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+                    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1", **more})
 
     def test_what_is_refused(self):
         """And nothing is begun."""
@@ -987,6 +994,32 @@ class Review(Case):
             there.unlink()
         self.assertEqual((self.asked, self.said, self.written()), ([], [], []))
 
+    def test_two_with_the_same_report(self):
+        """The second begins nothing, also when it looked before the first had taken the file."""
+        def run(*args, **more):
+            for looks in (contextlib.nullcontext(), mock.patch.object(os.path, "lexists", lambda file: False)):
+                with looks:
+                    self.refused("r2.md.json (already|cannot be written, or came there just now .FileExistsError)", self.tool.review,
+                                 self.TITLE, "账号 1", "opus", "low", str(self.brief), str(self.report))
+            self.assertEqual(json.loads((self.home / "r2.md.json").read_text())["account"], "账号 2")
+            return self.run_command(*args, **more)
+        self.tool.run = run
+        self.assertEqual((self.review(), len(self.asked), self.written()), (cli.READ, 1, ["r2.md", "r2.md.json"]))
+
+    def test_what_it_said_in_more_than_one_turn(self):
+        """It was woken again, and said the report before that."""
+        more = "\n\n---\n\n（会话后来又说的，第 {} 段，共 {} 段）\n\n{}"
+        for n, (earlier, last, whole) in enumerate((
+                ([self.SAYS], "it woke", self.SAYS + more.format(2, 2, "it woke")),
+                ([self.SAYS, "\n", "again\n"], "it woke", self.SAYS + more.format(2, 3, "again") + more.format(3, 3, "it woke")),
+                ([self.SAYS], "", self.SAYS), ([self.SAYS], None, self.SAYS), ([], self.SAYS, self.SAYS), (None, self.SAYS, self.SAYS),
+                (self.SAYS, "it woke", self.SAYS + more.format(2, 2, "it woke")), (7, self.SAYS, "7" + more.format(2, 2, self.SAYS)),
+                ([{"text": self.SAYS}], "it woke", json.dumps({"text": self.SAYS}, ensure_ascii=False) + more.format(2, 2, "it woke")))):
+            with self.subTest(earlier=earlier, last=last):
+                self.answer, report = self.whole(earlier_results=earlier, result=last), self.home / f"{n}.md"
+                self.assertEqual(self.review(report=str(report)), cli.READ)
+                self.assertEqual(report.read_text(), whole + "\n")
+
     def test_the_title_for_a_project(self):
         self.assertEqual(self.review(title="Koine 9.9 审查 koine#1"), cli.READ)
 
@@ -1001,7 +1034,8 @@ class Review(Case):
                 self.assertEqual(self.review(model=asked, report=str(report)), cli.FAILED)
                 self.assertEqual(self.said[-1], f"NOT on {asked}, but on {ran or 'a model that is not told'}: the report is kept, {report}")
                 self.assertEqual(report.read_text(), self.SAYS + "\n")
-                self.assertEqual(json.loads(Path(f"{report}.json").read_text())["model"], {"asked": asked, "ran": ran})
+                self.assertEqual(json.loads(Path(f"{report}.json").read_text())["model"], {
+                    "asked": asked, "ran": ran, "cost_usd": used and {name: one["costUSD"] if ran else None for name, one in used.items()}})
 
     def test_which_model_is_the_one_asked_for(self):
         for asked, name, right in (
@@ -1035,7 +1069,7 @@ class Review(Case):
                 (subprocess.TimeoutExpired("claude", 3600), "it did not end in 60 minutes and was stopped")):
             with self.subTest(said=said):
                 self.answer, self.ends = answer, 1
-                self.assertEqual((self.review(), self.said[1:]), (cli.FAILED, [f"NOT done: {said}"]))
+                self.assertEqual((self.review(), self.said[1:]), (cli.FAILED, [f"NOT done: {said} {self.session}"]))
                 self.assertEqual(self.written(), [])
         self.assertEqual(len(self.asked), 17)  # none was tried again
 
@@ -1044,23 +1078,21 @@ class Review(Case):
         self.assertEqual(self.review(), cli.READ)
 
     def test_a_file_that_came_there_meanwhile_stays(self):
-        for name, left in (("r2.md", ["r2.md"]), ("r2.md.json", ["r2.md", "r2.md.json"])):
-            with self.subTest(name):
-                self.tool.run = lambda *args, **more: ((self.home / name).write_text("there"), self.run_command(*args, **more))[1]
-                self.assertEqual(self.review(), cli.FAILED)
-                self.assertIn(f"(FileExistsError). The report is the last message of the session {IDENT.format(7)} of 账号 2", self.said[-1])
-                self.assertEqual(((self.home / name).read_text(), self.written()), ("there", left))
-                for file in left:
-                    (self.home / file).unlink()
+        self.tool.run = lambda *args, **more: (self.report.write_text("there"), self.run_command(*args, **more))[1]
+        self.assertEqual(self.review(), cli.FAILED)
+        self.assertTrue(self.said[-1].endswith(f"(FileExistsError). The report is what the session said at its end {self.session}"))
+        self.assertEqual((self.report.read_text(), self.written()), ("there", ["r2.md"]))
 
 
 class ReviewAlone(Case):
-    """The same with a `claude` that is a process, and has begun another."""
+    """The same with a `claude` that is a process, and has begun another, in a group of its own; it ends that one on a SIGTERM. So the
+    real one was seen to do."""
 
     CLAUDE = """#!{python}
-import pathlib, subprocess, sys, time
+import pathlib, signal, subprocess, sys, time
 home = pathlib.Path({home!r})
-other = subprocess.Popen(["sleep", "60"])
+other = subprocess.Popen(["sleep", "60"], start_new_session=True)
+signal.signal(signal.SIGTERM, lambda *_: (other.kill(), other.wait(), sys.exit(143)))
 (home / "stdin").write_text(sys.stdin.read())
 (home / "new").write_text(str(other.pid))
 (home / "new").rename(home / "begun")
@@ -1101,7 +1133,9 @@ time.sleep(60)
                     time.sleep(0.02)
                 run.send_signal(signum)
                 said = run.communicate(timeout=20)[0].splitlines()
-                self.assertEqual((run.returncode, said[-1]), (cli.FAILED, f"NOT done: this was stopped ({signum.name})"))
+                session = said[0].split("as session ")[1].split(";")[0]
+                self.assertEqual((run.returncode, said[-1]), (
+                    cli.FAILED, f"NOT done: this was stopped ({signum.name}) (session {session} of 账号 1)"))
                 self.assertTrue(self.ended())
                 self.assertEqual((self.home / "stdin").read_text(), "")
 
@@ -1109,8 +1143,14 @@ time.sleep(60)
         tool = cli.Tool(App(self.app.home), self.config, say=self.said.append)
         with mock.patch.object(claude, "REVIEW", 2):
             self.assertEqual(tool.review(*self.args[2::2], folder=self.home), cli.FAILED)
-        self.assertRegex(self.said[-1], "^NOT done: it did not end in .* and was stopped$")
+        self.assertRegex(self.said[-1], "^NOT done: it did not end in .* and was stopped .session .* of 账号 1.$")
         self.assertTrue(self.ended())
+
+    def test_one_that_does_not_end_on_a_sigterm(self):
+        began = time.monotonic()
+        with mock.patch.object(claude, "GRACE", 0.5), self.assertRaises(subprocess.TimeoutExpired):
+            claude.run_alone(["/bin/sh", "-c", "trap '' TERM; while :; do sleep 0.1; done"], 0.5, end=claude.put_away)
+        self.assertLess(time.monotonic() - began, 5)
 
 
 class Main(Case):
@@ -1145,10 +1185,11 @@ class Main(Case):
                 with self.assertRaises(SystemExit) as caught:
                     main(**more)
                 self.assertEqual(caught.exception.code, cli.USAGE)
-        self.assertEqual([main(**{"--title": TASK}), main(), main()], [cli.USAGE, cli.READ, cli.USAGE])
         self.config.chmod(0o644)
-        self.assertEqual(main(**{"--report": str(self.home / "r2.md")}), cli.FAILED)
-        self.assertEqual(self.said[-1], "NOT done: others than its owner may read the config: chmod 600")
+        self.assertEqual(main(), cli.FAILED)
+        self.assertEqual(self.said, ["NOT done: others than its owner may read the config: chmod 600"])
+        self.config.chmod(0o600)
+        self.assertEqual([main(**{"--title": TASK}), main(), main()], [cli.USAGE, cli.READ, cli.USAGE])
 
     def test_what_could_not_be_looked_up_is_not_lost(self):
         self.environ["ANTIGRAVITY_CONVERSATION_ID"] = self.app.add(5, TASK)

@@ -11,6 +11,7 @@ import shlex
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 from atlas_pusher.pusher import Stopped, stop_on_signals
@@ -71,6 +72,7 @@ class Tool:
         self.state = Path(state)
         self.run, self.sleep, self.clock, self.now, self.environ, self.say = run, sleep, clock, now, environ, say
         self.mark = None  # of the message this is about, once it may have gone
+        self.session = ""  # and of the one that reviews, once it may have begun
 
     def config(self):
         return load_config(self.config_file)
@@ -328,29 +330,40 @@ class Tool:
         config = self.config()
         if account not in config.accounts:
             raise Refused(f"there is no account {account!r}; there are {', '.join(config.accounts)}")
-        self.say(f"begun: {title}, with {account} on {model}, {effort}; it takes {claude.REVIEW // 60} minutes at most")
-        began = self.now()
-        done = claude.review(config, account, title, model, effort, brief.resolve(), Path(folder).resolve(), self.run)
-        if done.report is None:
-            self.say(f"NOT done: {done.why}")
-            return FAILED
-        ended, ran = self.now(), claude.ran_on(done.said)
-        session, right = done.said.get("session_id"), ran is not None and claude.is_model(model, ran)
-        began, took, ended = utc(began), round(ended - began), utc(ended)
+        began, session = self.now(), str(uuid.uuid4())
+        about = {"title": title, "account": account, "session": session, "model": {"asked": model}, "effort": effort, "began": utc(began)}
         try:
-            put(report, done.report.rstrip("\n") + "\n")
-            put(note, json.dumps({
-                "title": title, "account": account, "session": session, "model": {"asked": model, "ran": ran}, "effort": effort,
-                "cost_usd": done.said.get("total_cost_usd"), "seconds": took, "refused": done.said.get("permission_denials"),
-                "began": began, "ended": ended}, ensure_ascii=False, indent=1) + "\n")
-        except (OSError, ValueError) as e:
-            self.say(f"NOT done: {report} and the .json beside it cannot both be written ({type(e).__name__}). The report is the "
-                     f"last message of the session {session} of {account}")
+            put(note, about)  # from here on it is taken: another with the same report begins nothing
+        except OSError as e:
+            raise Refused(f"{note} cannot be written, or came there just now ({type(e).__name__})") from None
+        self.session, kept = f" (session {session} of {account})", False
+        try:
+            self.say(f"begun: {title}, with {account} on {model}, {effort}, as session {session}; it takes {claude.REVIEW // 60} "
+                     "minutes at most")
+            done = claude.review(config, account, title, model, effort, brief.resolve(), Path(folder).resolve(), session, self.run)
+            if done.report is None:
+                self.say(f"NOT done: {done.why}{self.session}")
+                return FAILED
+            ended, ran, refused = self.now(), claude.ran_on(done.said), done.said.get("permission_denials")
+            took = round(ended - began)
+            about["model"] |= {"ran": ran, "cost_usd": claude.costs(done.said)}
+            about |= {"ended": utc(ended), "seconds": took, "cost_usd": done.said.get("total_cost_usd"), "refused": refused}
+            try:
+                put(report, done.report + "\n")
+                put(note, about, over=True)
+                kept = True
+            except (OSError, ValueError) as e:
+                self.say(f"NOT done: {report} and the .json beside it cannot both be written ({type(e).__name__}). The report is "
+                         f"what the session said at its end{self.session}")
+                return FAILED
+        finally:
+            if not kept:
+                note.unlink(missing_ok=True)
+        more = f"; refused calls of tools: {len(refused)}, see {note}" if isinstance(refused, list) and refused else ""
+        if ran is None or not claude.is_model(model, ran):
+            self.say(f"NOT on {model}, but on {ran or 'a model that is not told'}: the report is kept, {report}{more}")
             return FAILED
-        if not right:
-            self.say(f"NOT on {model}, but on {ran or 'a model that is not told'}: the report is kept, {report}")
-            return FAILED
-        self.say(f"done: on {ran}, in {took} seconds: {report}")
+        self.say(f"done: on {ran}, in {took} seconds: {report}{more}")
         return READ
 
     def sender(self):
@@ -399,12 +412,13 @@ def utc(seconds):
     return time.strftime("%FT%TZ", time.gmtime(seconds))
 
 
-def put(file, text):
+def put(file, what, over=False):
     """Write a file, whole or not at all, and not over one that has come there meanwhile: that raises FileExistsError."""
+    text = what if isinstance(what, str) else json.dumps(what, ensure_ascii=False, indent=1) + "\n"
     new = file.with_name(f".{file.name}.{os.getpid()}")
     try:
         new.write_text(text, encoding="utf-8")
-        os.link(new, file)
+        (os.replace if over else os.link)(new, file)
     finally:
         new.unlink(missing_ok=True)
 
@@ -507,13 +521,13 @@ def main(argv=None, tool=None):
         if tool.mark:  # it may have gone
             tool.say(f"not known: {tool.mark}. It could not be looked up ({why}): agy-session check {tool.mark}")
             return WAITS
-        tool.say(f"NOT done: {why}")
+        tool.say(f"NOT done: {why}{tool.session}")
         return FAILED
     except Stopped as e:
         if tool.mark:
             tool.say(f"not known: {tool.mark}. This was stopped ({e}): agy-session check {tool.mark}")
             return WAITS
-        tool.say(f"NOT done: this was stopped ({e})" + (
+        tool.say(f"NOT done: this was stopped ({e}){tool.session}" + (
             "; look in the App whether the session is there all the same" if args.way == "open" else ""))
         return WAITS if args.way == "open" else FAILED
 

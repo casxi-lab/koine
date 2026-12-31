@@ -2451,17 +2451,25 @@ the number is there to `check`.
   `check` then says to send it again. The line that it was read comes before the model answers: where
   its account is at a limit just then, the message is in the transcript and is dealt with later.
 - **A review by Claude Code** is a session of its own (`claude -p`), and the command runs until that is done, for 60 minutes at most, so whoever
-  runs it has to give it that long; one that is stopped before stops the session too. Whose review it is stands in the title, by the rule of the
+  runs it has to give it that long; one that is stopped before stops the session too, with the command that runs in it: Claude Code ends that
+  on a SIGTERM, and gets a SIGKILL when it is still there ten seconds later. Whose review it is stands in the title, by the rule of the
   [tally](#what-each-task-has-used), and any other title is refused. The account is named as in the config and never chosen here, and what is
-  there of the session that runs this is left out of its environment. It is told to read the brief, and that its last message is the report.
-  That is written to `--report`, never over a file, and beside it in `<report>.json` whose it was, the session's id, the model asked for and the
-  one it ran on, what it cost and how long it took, and the calls of tools that were refused. A report by another model than the one asked for is
+  there of the session that runs this is left out of its environment, and so is the account's automatic memory. It is told to read the brief, and
+  that its last message is the report. That is written to `--report`, never over a file, and beside it in `<report>.json` whose it was, the
+  session's id, the model asked for and the one it ran on, what each model cost and how long it took, and the calls of tools that were refused,
+  whose number the last line says too. The `.json` is there from the start, so that a second review with the same report is refused, and goes
+  when there is no report. Commands in the background are turned off; should something wake the session again all the same, the report has all
+  that it said at the end of its turns, with a line between. A report by another model than the one asked for is
   kept, and the exit is 1. In the plan mode the alias `haiku` stands for Sonnet, so that one is asked for by its whole name. At a limit, without a
-  sign-in or when it cannot be started nothing is tried again, and the last line says so.
-  - *It only reads.* It has `Read`, `Glob`, `Grep`, `Skill` and `Bash`, no servers, and none of its account's own settings. The plan mode alone
-    does not keep `Bash` from writing, as was seen: its commands run in Claude Code's sandbox, which lets them write temporary files alone. Nothing
-    reaches the network either, so `git fetch` and `gh` fail: what is to be reviewed has to be on this Mac, with what CI said of it
-    in a file, and the brief says where.
+  sign-in or when it cannot be started nothing is tried again, and the last line says so, with
+  the session's id, which the first line has too: what it had said by then is in its transcript.
+  - *It only reads.* It has `Read`, `Glob`, `Grep`, `Skill` and `Bash`, no servers, and none of its account's own settings; hooks, rules that allow and
+    exceptions from the sandbox in `.claude/settings.json` at the root of the storage drive, where it runs, would hold for it. The plan mode alone
+    does not keep `Bash` from writing, as was seen: its commands run in Claude Code's sandbox, which lets them write temporary files and npm's logs alone. The former
+    are on the system's disk, in a folder that the sessions on this Mac share (one of its own on the storage drive the sandbox does not open), so
+    it is told not to copy a repository there. Nothing reaches the network either, so `git fetch` and `gh` fail, and nothing can listen, so
+    `tsx` does not start and `npm run -s slice` fails too: what is to be reviewed has to be on this Mac, with its slices and what CI said of it in
+    files, and the brief says where.
 - **What a message is.** Text, at most 8,000 characters, never run or expanded by a shell. A head
   says its number, who sent it, that it is a colleague's word and not the owner's, and how to
   answer: by a command that brings the answer to the session that wrote, when that one leads a
