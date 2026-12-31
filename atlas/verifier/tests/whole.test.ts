@@ -1,98 +1,36 @@
 // The whole way of a command (koine/0.4/A02/T01): from the page's request at the atlas server to a session and back to the server's list.
-// Real are: the server and its ledger (a temporary PostgreSQL), the ledger agent with its guards and the plan's functions, the verifier
-// with its loop and its files, the launcher, and the HTTP requests and the two sockets between them, each with its check of who is
-// at the other end. Not real are the Mac and the Claude Codes on it (launcher/tests/world.ts), koine's main (a plan that the case
-// writes), the passkey, and the time: it goes by only while the verifier has nothing to do, a hundred times as fast.
-// "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv.
+// The programs are real, and what lies between them (./programs.ts). Not real are the Mac and the Claude Codes on it, koine's main, the
+// passkey, and the time: it goes by only while the verifier has nothing to do, a hundred times as fast. With a page in a browser it
+// is ../../e2e/whole.spec.ts. "Case n" is a row of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
-import type net from 'node:net';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRESH_MS } from '../../launcher/protocol.ts';
-import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
-import { httpServer } from '../../ledger/agent/server.ts';
-import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { tableSpecOf } from '../../ledger/import/read.ts';
-import { type LocalServer, startLedgerServer, stopProcess } from '../../ledger/local-server.ts';
-import { type PlanAt, tasksNow, viewOn } from '../../ledger/plan.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify } from '../../shared/command/digest.ts';
-import { spec } from '../../tests/ledger/agent-fixture.ts';
-import { LauncherSocket } from '../launcher.ts';
-import { fetchCommands } from '../loop.ts';
 import type { Report } from '../verifier.ts';
-import { AgentRig } from './agent.ts';
-import { BASIS, Chain, TASK } from './chain.ts';
-import { removeDirs, tempDir } from './rig.ts';
+import { BASIS, type Chain, TASK } from './chain.ts';
+import { Programs, RECORD } from './programs.ts';
 
 const LIMIT = { timeout: 20_000, interval: 10 };
-const SPEC = fileURLToPath(new URL('../../tests/fixtures/ledger/spec.json', import.meta.url));
-const TABLE = tableSpecOf(readFileSync(new URL('../../../docs/governance/metadata.md', import.meta.url), 'utf8'), 'm'.repeat(40));
-const readPeer = loadPeercred(PEERCRED_PATH);
-const RECORD = { record: 'progress/history/koine/2027-01-15-x.md', values: {} }, CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
+const CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
 const OPEN = { action: 'open-batch', batch: 1, ...CREW, basis: BASIS };
 
 const ends: (() => unknown)[] = [];
 afterEach(async () => {
   for (const end of ends.splice(0).reverse()) await end();
-  removeDirs();
-  removeMac();
 });
 
-class Whole {
-  readonly c = new Chain();
-  /** Koine's main, as the agent has read it. */
-  readonly main: PlanAt = {
-    commit: BASIS.commit, current: new Map([['koine', '0.4']]),
-    stages: [{ project: 'koine', stage: '0.4', tasks: [{ id: TASK, queue: 1, deps: [], criteria: ['D1', 'D2'] }], records: [] }],
-  };
-  server!: LocalServer;
-  agent!: AgentRig;
-  readonly log: string[] = [];
-  /** Whether the time of the Mac stands still, whatever the verifier waits for. */
-  stands = (): boolean => false;
-  private listening?: net.Server;
-  private stop?: () => Promise<void>;
-  private readonly socket: string;
-
-  constructor() {
-    const dir = tempDir();
-    chmodSync(dir, 0o750);
-    this.socket = [dir, path.relative('', dir)].map(d => path.join(d, 's')).sort((a, b) => a.length - b.length)[0];
-  }
-
+class Whole extends Programs {
   async start(): Promise<this> {
-    const { c, main } = this;
-    this.server = await startLedgerServer({ dir: tempDir(), spec: SPEC, quiet: true, commands: true });
-    ends.push(() => stopProcess(this.server.child));
-    this.agent = new AgentRig(httpServer(this.server.upload, this.server.ledgerToken));
-    this.agent.main = {
-      plan: (state, events) => viewOn(spec, main, state, events), reread: async () => undefined, mainHas: async x => x === main.commit,
-      tasksNow: (state, events, tasks) => tasksNow(spec, TABLE, main, state, events, tasks),
-    };
-    await this.agent.start();
-    ends.push(() => this.agent.close());
-    c.v.real = this.agent.ledger();
-    c.v.launcher = new LauncherSocket(this.socket, { readPeer, log: l => void this.log.push(l) });
-    await this.launcher();
-    ends.push(() => this.listening?.close());
-    await this.verifier();
-    ends.push(() => this.stop?.());
+    ends.push(() => this.end());
+    await super.start();
     await vi.waitFor(async () => expect(await this.site()).toMatchObject({ open: true }), LIMIT);
     return this;
   }
 
-  /** Start the launcher (again); or leave it stopped. */
-  async launcher(runs = true): Promise<void> {
-    this.listening?.close();
-    this.c.wire.program = undefined;
-    if (!runs) return;
-    this.c.restart('launcher');
-    this.listening = await listen({ path: this.socket, owner: process.getuid!(), readPeer, handle: r => this.c.wire.program!.handle(r) });
-  }
   /**
    * The launcher reads the next command that it is given, and does not come to it until it wakes: the verifier waits 20 seconds of its own,
    * and asks again after that. `given`: how many it was given; `answer`: what it says of the first then.
@@ -107,22 +45,6 @@ class Whole {
       return (hung.answer = await handle(r)) as never;
     };
     return hung;
-  }
-  /** Start the verifier (again). */
-  async verifier(): Promise<void> {
-    await this.stop?.();
-    const { c } = this, end = new AbortController();
-    c.restart('verifier');
-    const done = fetchCommands({
-      verifier: c.v.verifier, server: this.server.upload, token: this.server.commands!.token, log: l => void this.log.push(l),
-      pause: async ms => {
-        await new Promise(resolve => setTimeout(resolve, ms / 100));
-        if (this.stands()) return;
-        if (c.wire.program) c.mac.wait(ms / 1000);
-        else c.mac.world.now += ms;
-      },
-    }, end.signal);
-    this.stop = () => (end.abort(), done);
   }
 
   private async page(method: string, url: string, body?: unknown): Promise<any> {
@@ -158,11 +80,6 @@ class Whole {
     await vi.waitFor(() => expect(world.now).toBeGreaterThanOrEqual(then), LIMIT);
   }
 
-  /** The start record of the task is merged. */
-  async merged(): Promise<void> {
-    this.main.stages[0].records = [{ path: RECORD.record, kind: 'start', task: TASK }];
-    await this.agent.stores('claim.confirm', TASK, { claim: 'start', ...RECORD, commit: BASIS.commit }, 'reconciler');
-  }
   /** The task is started, in a session that is at rest. */
   async started(): Promise<this> {
     const d = await this.sign('dispatch');

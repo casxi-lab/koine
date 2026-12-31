@@ -5452,7 +5452,8 @@ too, `verifier/tests/ledger.test.ts` the verifier on the ledger agent, `tests/le
 tests name the case they cover by its number in `progress/data/koine-0.4/a02-t00-cases.tsv`.
 Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carry.test.ts` has the verifier and the real launcher in one process, each stopped
 before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
-the server, the ledger agent and the sockets as they are; what is not real in it is in its head comment.
+the server, the ledger agent and the sockets as they are; what is not real in it is in the head comment of `verifier/tests/programs.ts`, which starts them. `e2e/whole.spec.ts` goes
+that way once from the built site in a browser, where a passkey signs, in a job of its own (`.github/workflows/e2e.yml`).
 
 ## The launcher
 

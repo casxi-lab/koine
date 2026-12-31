@@ -1,8 +1,9 @@
 # atlas/ 的端到端用例（OD-D459；koine/0.4/A05/T05 D4）：atlas/docs/design.md“5. Quality gates”中的一条，在
 # 390×844 与 1440×900 两种宽度上跑清单 atlas/e2e/ci.txt 收进的用例，都在夹具数据包上运行。加一例只改用例文件或
 # 清单，不改本文件；没有收进的用例列在清单末尾的注释里，写明由哪个任务换掉。
-# 清单分 3 份、各一个作业并行（Playwright 的 --shard，照用例的次序均分），墙钟因此与只跑三份文件时相近；汇总作业
-# e2e-smoke 在三份都通过时才通过，名字不变，进队之前看它。
+# 清单分 3 份、各一个作业并行（Playwright 的 --shard，照用例的次序均分），墙钟因此与只跑三份文件时相近。清单里有一份文件
+# 在那三份里跳过：whole.spec.ts 要 PostgreSQL、原生模块、验签器与启动器的依赖和建好的站点，由作业 whole 跑，在那里不许跳过
+# （koine/0.4/A02/T01 第 5 批）。汇总作业 e2e-smoke 在三份与 whole 都通过时才通过，名字不变，进队之前看它。
 # 不是必需检查：规则集只要求作业 check（ADR-0086），本工作流的失败只显示、不挡合并。
 # 触发同 atlas-image.yml：改 atlas/、本文件或 docs/governance/metadata.md（夹具写入程序从它读编号的文法）的
 # PR，与推送到 main 的这类提交。同一 PR 的新推送取消旧 head 的运行；main 上按提交分组、不取消。
@@ -77,18 +78,106 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # 命令从头走一遍：浏览器里签，真的服务端、台账、代理、验签器与启动器照做；会话是假的（atlas/e2e/whole.spec.ts）。
+  # PostgreSQL、驱动、原生模块的装法与 check.yml 的单元测试相同，摘要要一起换；为速度的那些设置这里不要。
+  whole:
+    name: e2e 从头走一遍
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    services:
+      postgres:
+        image: docker.io/library/postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: atlas-ci-test-only
+          POSTGRES_INITDB_ARGS: "-E UTF8 --locale=C"
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
+    steps:
+      - name: 检出所读的提交
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 装 Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: 按锁定文件装台账的驱动
+        working-directory: atlas/deploy
+        run: |
+          python3 -m pip install --require-hashes --only-binary=:all: --no-deps --no-cache-dir --target .pydeps -r requirements.txt
+
+      - name: 台账测试的 PostgreSQL
+        working-directory: atlas/deploy
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/pg"
+          printf 'host=127.0.0.1 port=%s dbname=postgres user=postgres sslmode=disable\n' "$PG_PORT" > "$RUNNER_TEMP/pg/conninfo"
+          ( umask 077; printf 'atlas-ci-test-only\n' > "$RUNNER_TEMP/pg/password" )
+          export ATLAS_LEDGER_TEST_PG="$RUNNER_TEMP/pg/conninfo" ATLAS_LEDGER_TEST_PG_PASSWORD="$RUNNER_TEMP/pg/password"
+          echo "ATLAS_LEDGER_TEST_PG=$ATLAS_LEDGER_TEST_PG" >> "$GITHUB_ENV"
+          echo "ATLAS_LEDGER_TEST_PG_PASSWORD=$ATLAS_LEDGER_TEST_PG_PASSWORD" >> "$GITHUB_ENV"
+          PYTHONPATH=.pydeps PSYCOPG_IMPL=binary python3 pgtemp.py check
+
+      - name: 装 Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: atlas/、验签器与启动器按锁文件安装，编译原生模块
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          (cd verifier && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd launcher && npm ci --ignore-scripts --no-audit --no-fund)
+          npm run -s native:build
+
+      - name: 建站点
+        run: npx vite build
+
+      - name: 装 Playwright 的 chromium（headless shell）与系统依赖
+        run: npx playwright install --with-deps --only-shell chromium
+
+      # ATLAS_E2E_WHOLE：缺了 PostgreSQL 算不通过，不得跳过。
+      - name: 从头走一遍（两种宽度，一次一个）
+        env:
+          ATLAS_E2E_WHOLE: "1"
+        run: npm run e2e -- e2e/whole.spec.ts --workers=1 --reporter=list,html
+
+      - name: 失败或取消时上传报告与输出
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-whole-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            atlas/playwright-report/
+            atlas/test-results/
+          if-no-files-found: warn
+          retention-days: 7
+
   smoke:
     name: e2e-smoke
-    needs: cases
+    needs: [cases, whole]
     if: ${{ always() }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: 三份的结果
+      - name: 三份与从头走一遍的结果
         working-directory: .
         env:
           CASES: ${{ needs.cases.result }}
+          WHOLE: ${{ needs.whole.result }}
         run: |
-          echo "e2e 三份：$CASES"
-          test "$CASES" = success
+          echo "e2e 三份：$CASES；从头走一遍：$WHOLE"
+          test "$CASES $WHOLE" = "success success"

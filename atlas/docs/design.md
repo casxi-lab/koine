@@ -379,7 +379,8 @@ Visual language (from the old timeline, fixed per the dataviz method):
   without console errors, light and dark; the other specs in `e2e/` check what each page shows and does. CI
   runs the cases `e2e/ci.txt` lists, on the fixture bundle (`scripts/write-fixture-bundle.ts`), in the
   workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it is not
-  a required check (OD-D459). A case is added in a spec file the list has whole, or by a line of its own; the
+  a required check (OD-D459); `e2e/whole.spec.ts`, a command from the page to a session and back, has a job of its own there, with the
+  ledger's PostgreSQL. A case is added in a spec file the list has whole, or by a line of its own; the
   comment at the end of the list names the cases left out (none now), by the task that replaces them, and
   `tests/ci/e2e-list.test.ts` checks the list against the specs. The command that starts the dev server
   writes the fixture bundle first, when there is no bundle: vite may answer 404 for a file written to
