@@ -77,10 +77,11 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   /** How much of the launcher's part the server gets, and until when no more than that; and the request that hangs, which something new ends. */
   let much = ALL, lessUntil = -Infinity, hanging = new AbortController(), kicked = () => {};
   /**
-   * There was something new before the request was made: it is made all the same, for a stop may wait at the site, and with something new each time it
-   * would wait on. The site is not to hold it, and nothing ends it: what is new is for the next round, which begins once it is answered.
+   * There was something new before the request was made, or while the one before it was, which was given up: it is made all the same, for a stop may wait
+   * at the site, and with something new each time it would wait on. The site is not to hold it, and nothing ends it: what is new is for the next round,
+   * which begins once it is answered.
    */
-  let hurried = false;
+  let hurried = false, gaveUp = false;
   /** Whether the server has taken all of that part before. */
   let known = false;
   let spare = SPARE, since = clock();
@@ -116,7 +117,8 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     // To a server of the third batch it says that there is no launcher any more to leave it out.
     const plain = much === NONE, launcher = much === ALL ? whole : plain || !whole ? undefined : asBefore(whole);
     const sent = [...results.values()].slice(0, LISTED);
-    hurried = hanging.signal.aborted;
+    hurried = gaveUp || hanging.signal.aborted;
+    gaveUp = false;
     const report = {
       ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
       results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher !== undefined && { launcher }), wait: hurried ? 0 : WAIT,
@@ -200,7 +202,10 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       if (spares() < 1) ms = Math.ceil((1 - spare) * SPARE_MS);
     } catch (e) {
       if (signal.aborted) break;
-      if (hanging.signal.aborted && !hurried) continue;
+      if (hanging.signal.aborted && !hurried) {
+        gaveUp = true;
+        continue;
+      }
       ms = Math.min(1000 * 2 ** failures++, LONGEST_MS);
       const why = reasonOf(e);
       if (why !== said) log(`no commands from the site: ${why}`);

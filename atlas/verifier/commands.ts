@@ -20,6 +20,7 @@
 // does not open to it either, so no other reason to stop is passed by. `recover` takes the state too, and is for the others.
 
 import { randomBytes, randomInt } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { HERE } from '../shared/command/reasons.ts';
@@ -41,7 +42,8 @@ export async function run(argv: readonly string[], config: Config, t: Terminal, 
   const [command, arg] = argv;
   const json = command === 'status' && arg === '--json';
   if (argv.length !== (command === 'enrol' || command === 'revoke' || json ? 2 : 1)) return usage(t);
-  checkPrivateDir(config.state, 'the state directory');
+  // `recover` says itself, in the owner's language, that there is none.
+  if (command !== 'recover' || existsSync(config.state)) checkPrivateDir(config.state, 'the state directory');
   if (command !== 'recover' && isRecovering(config.state)) {
     t.say('恢复还没有做完。先把 recover 做完，再用别的命令。');
     if (next) t.say(next.run('recover'));

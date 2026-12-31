@@ -13,19 +13,21 @@
 //
 // `recovering.json` is there from before the first change until after the last, and until then the verifier takes nothing
 // (state.ts) and no other local command runs (commands.ts). Every step can be done twice, so that one that was cut off anywhere is
-// finished by running it again: what he said of a passkey is in that file as soon as he said it, and is not asked again. The files
-// that were there are not deleted: they are given the number of the recovery in their names, one that none has yet.
+// finished by running it again: what he said of a passkey is in that file as soon as he said it, and is not asked again for a day. The files
+// that were there are not deleted: they are given the number of the recovery in their names, one that none has yet. Where that file cannot be
+// read, or does not go with the others (`begun`), it is as if it were not there: all of this is done from the beginning.
 
 import { randomInt } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import type { TakenCommand } from '../ledger/agent/agent.ts';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { syncDir, writeWhole } from '../ledger/agent/store.ts';
 import { readCommand } from '../shared/command/command.ts';
+import { isObj } from '../shared/ledger/validate.ts';
 import { bytesOf } from './assertion.ts';
 import type { Config } from './config.ts';
-import { type AnyKey, fingerprintOf, isKey, KEYS, type Key, readKeys, saveKeys } from './keys.ts';
+import { type AnyKey, areKeys, fingerprintOf, isKey, KEYS, type Key, readKeys, saveKeys } from './keys.ts';
 import { AUDIT, CLOCK_SLACK, holdLock, isRecovering, Locked, makeLogs, NONCES, RECOVERING, type Taken } from './state.ts';
 import type { Next } from './next.ts';
 import { NoAnswer, type Terminal } from './terminal.ts';
@@ -35,7 +37,7 @@ import { became, Unavailable, Unsettled } from './verifier.ts';
 interface Begun {
   /** The number of this recovery: `nonces.jsonl.before-1` is what the first one found. */
   id: number;
-  /** When it was begun: shown with what was said then, for a copy of the directory may hold what he would say no more. */
+  /** When it was begun, or what was said then no longer counted: shown with what was said since, for he may say another thing by now. */
   at: string;
   /** The last moment of the old audit log, as far as that can be read: the clock is not to be before it. */
   latest?: string;
@@ -48,6 +50,8 @@ interface Begun {
 }
 
 const FILES = [NONCES, AUDIT, KEYS];
+/** How long what he said of a passkey counts, where the recovery was not finished. */
+const SAID_MS = 24 * 3600 * 1000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const local = (at: string) => new Date(at).toLocaleString('sv-SE');
 
@@ -57,6 +61,7 @@ export async function recover(config: Config, t: Terminal, now: () => number, le
   const untouched = (why: string, ...lines: (string | undefined)[]) => (t.say(`${why}什么都没有动。`), type(...lines), 1);
   if (!t.tty) return untouched('恢复只能由你本人在终端窗口里做，不能从别的程序里跑。');
   if (!ledger) return untouched('这里没有接台账，没有东西可以照着恢复。');
+  if (!existsSync(dir)) return untouched('验签器的数据目录没有了，没有地方可以恢复。先重跑一次安装脚本（让会话给你命令），停下验签器，再来做恢复。');
   t.say(isRecovering(dir) ? '接着做上一次没有做完的恢复。' : '验签器的文件丢了、坏了，或者换成了旧的，才用恢复。旧文件改名留着；照台账另记一份；再请你逐把看通行密钥。');
   const number = String(randomInt(1000, 10_000));
   const locks: { close(): void }[] = [];
@@ -90,8 +95,7 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
     const { kind, nonce, object } = readCommand(c.command);
     return { digest: c.digest, number: c.number, kind, nonce, ...(object === undefined ? {} : { object }), key: c.key, command: c.command, became: became({ kind, command: c.command }, c), answer: c.answer };
   });
-  const s: Begun = isRecovering(dir) ? (JSON.parse(readFileSync(path.join(dir, RECOVERING), 'utf8')) as Begun)
-    : { id: unusedId(dir), at: iso(now()), latest: lastMoment(dir), aside: false, keys: registered(dir), keep: {} };
+  const before = begun(dir), s: Begun = before ?? { id: unusedId(dir), at: iso(now()), latest: lastMoment(dir), aside: false, keys: registered(dir), keep: {} };
   const latest = found.reduce((last, c) => Math.max(last, Date.parse(readCommand(c.command).at)), Date.parse(s.latest ?? iso(0)));
   if (now() < latest - CLOCK_SLACK) {
     t.say(`这台 Mac 的钟现在是 ${local(iso(now()))}，而记录里已经有 ${local(iso(latest))} 的事。`);
@@ -101,6 +105,11 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   /** Now, as the refusal of what was signed before has it: never before anything that is known to have been signed or taken. */
   const moment = () => iso(Math.max(now(), latest));
   const save = () => writeWhole(path.join(dir, RECOVERING), `${JSON.stringify(s)}\n`);
+  if (!before && isRecovering(dir)) t.say('上一次恢复留下的记录不能用了：这一次从头来，每一把都重新问。');
+  if (Math.abs(now() - Date.parse(s.at)) > SAID_MS) {
+    if (Object.keys(s.keep).length > 0) t.say(`上一次恢复是 ${local(s.at)} 开始的，隔了一天以上，那时答过的不算，重新问。`);
+    Object.assign(s, { at: iso(now()), keep: {} });
+  }
   save();
 
   if (!s.aside) {
@@ -109,7 +118,7 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
     s.aside = true;
     save();
   }
-  t.say(`原来的文件都留着，名字后面加了 .before-${s.id}。`);
+  t.say(FILES.some(f => existsSync(path.join(dir, `${f}.before-${s.id}`))) ? `原来的文件都留着，名字后面加了 .before-${s.id}。` : '没有找到原来的文件。');
   const said = Object.entries(s.keep);
   if (said.length > 0) {
     const kept = said.filter(([, keep]) => keep);
@@ -150,6 +159,25 @@ async function go(dir: string, t: Terminal, now: () => number, found: TakenComma
   return kept;
 }
 
+/**
+ * The recovery that was begun and is to go on; none where its file cannot be read, or does not go with the others: the passkeys are written
+ * last, so with them there it was finished, and one that has not put a file aside finds no other by the name for that.
+ */
+function begun(dir: string): Begun | undefined {
+  const is = (f: string) => existsSync(path.join(dir, f)), isTime = (at: unknown) => typeof at === 'string' && !Number.isNaN(Date.parse(at));
+  let s: unknown;
+  try {
+    s = JSON.parse(readFileSync(path.join(dir, RECOVERING), 'utf8'));
+  } catch {
+    return undefined;
+  }
+  const whole = isObj(s) && Number.isSafeInteger(s.id) && isTime(s.at) && (s.latest === undefined || isTime(s.latest)) && typeof s.aside === 'boolean'
+    && areKeys(s.keys) && isObj(s.keep) && Object.values(s.keep).every(keep => typeof keep === 'boolean');
+  if (!whole) return undefined;
+  const { id, aside } = s as unknown as Begun;
+  return (aside ? is(KEYS) : FILES.some(f => is(f) && is(`${f}.before-${id}`))) ? undefined : (s as unknown as Begun);
+}
+
 /** Whether he keeps this passkey: only by the number shown with it, typed. Anything else but a no is asked about once more, and is then a no. */
 async function asked(t: Terminal, k: Key, which: string): Promise<boolean> {
   t.say(`${which}：${k.name}（${k.label}），${local(k.added)} 登记`);
@@ -176,11 +204,15 @@ function unusedId(dir: string): number {
   for (let id = 1; ; id++) if (!FILES.some(f => existsSync(path.join(dir, `${f}.before-${id}`)))) return id;
 }
 
-/** The last moment that the old audit log has, as far as it can be read, by the rule of `State`. */
-function lastMoment(dir: string): string | undefined {
+/** The last moment that the old audit log has, or one that was put aside before it. */
+const lastMoment = (dir: string): string | undefined =>
+  readdirSync(dir).filter(f => f === AUDIT || f.startsWith(`${AUDIT}.before-`)).map(f => lastOf(path.join(dir, f))).filter(at => at !== undefined).sort().at(-1);
+
+/** The last moment of one of them, as far as it can be read, by the rule of `State`. */
+function lastOf(file: string): string | undefined {
   let text: string, last: number | undefined;
   try {
-    text = readSecret(path.join(dir, AUDIT));
+    text = readSecret(file);
   } catch {
     return undefined;
   }

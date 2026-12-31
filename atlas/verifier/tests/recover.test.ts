@@ -26,13 +26,30 @@ import { removeDirs, Rig, tempDir } from './rig.ts';
 
 /** The power is gone in the place of that change of a file's name, or its removal: counted from 1, once `until` is set. */
 const power = vi.hoisted(() => ({ until: Infinity, changes: 0 }));
+/** What was done with the files, in this order, and with which: by its name alone. */
+const done = vi.hoisted(() => [] as string[]);
 vi.mock('node:fs', async original => {
-  const fs = await original<typeof import('node:fs')>();
+  const fs = await original<typeof import('node:fs')>(), names = new Map<unknown, string>();
+  const name = (file: unknown) => String(names.get(file) ?? file).split('/').at(-1)!;
+  /** `f`, noted once it is done. */
+  const noted = <A extends unknown[], R>(what: string, f: (...a: A) => R) => (...a: A) => {
+    const said = f(...a);
+    done.push(`${what} ${name(a[0])}`);
+    return said;
+  };
   const cut = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => {
     if (++power.changes >= power.until) throw new Error('the power is gone');
     f(...a);
   };
-  return { ...fs, renameSync: cut(fs.renameSync), unlinkSync: cut(fs.unlinkSync) };
+  const openSync = (...a: Parameters<typeof fs.openSync>) => {
+    const fd = fs.openSync(...a);
+    names.set(fd, String(a[0]));
+    return fd;
+  };
+  return {
+    ...fs, openSync, writeFileSync: noted('write', fs.writeFileSync), fsyncSync: noted('fsync', fs.fsyncSync),
+    renameSync: cut(noted('rename', fs.renameSync)), unlinkSync: cut(fs.unlinkSync),
+  };
 });
 
 const ends: (() => void)[] = [];
@@ -156,6 +173,10 @@ async function lived(s: Setup): Promise<string> {
 const HAS = ['handed', 'accepted counted', 'withdrawn', 'accepted', 'accepted', 'voided'];
 const shortOf = (s: Setup) => [...s.held().keys()].map(d => s.has().get(d)).map(e => `${e!.status}${e!.stage ? ` ${e!.stage.at}` : ''}`);
 
+const DOUBTED = '上一次恢复留下的记录不能用了：这一次从头来，每一把都重新问。';
+const marker = (r: Rig) => path.join(r.dir, 'recovering.json');
+const names = (...ids: number[]) => ids.flatMap(id => FILES.map(f => `${f}.before-${id}`));
+
 /** The files of the state directory, each with its inode and what is in it. The locks hold nothing. */
 const filesOf = (dir: string): Record<string, string> =>
   Object.fromEntries(readdirSync(dir).filter(f => f !== 'lock' && f !== 'keys.lock').sort().map(f => [f, `${statSync(path.join(dir, f)).ino} ${readFileSync(path.join(dir, f), 'utf8')}`]));
@@ -198,6 +219,8 @@ describe('case 73: the way back from each beginning', () => {
     const now = filesOf(r.dir);
     for (const [f, was] of Object.entries(found)) expect(now[`${f}.before-1`]).toBe(was);
     expect(Object.keys(now)).toEqual([...FILES, ...Object.keys(found).map(f => `${f}.before-1`)].sort());
+    expect(owner.said.filter(l => /原来的文件/.test(l))).toEqual([Object.keys(found).length > 0 ? '原来的文件都留着，名字后面加了 .before-1。' : '没有找到原来的文件。']);
+    expect(owner.said).not.toContain(DOUBTED);
 
     let key = r.passkey;
     const keys = readKeys(r.dir)!;
@@ -213,6 +236,16 @@ describe('case 73: the way back from each beginning', () => {
       expect(readKeys(r.dir)!.map(k => k.name)).toEqual(['k1', 'k2', 'k3']);
     }
     await goesOn(s, key);
+  });
+
+  it('the directory itself is gone: he is told what comes first, and nothing is made', async () => {
+    const s = await setup(), owner = new Owner();
+    await lived(s);
+    rmSync(s.r.dir, { recursive: true });
+    expect([await s.recovers(owner), owner.said, owner.typed]).toEqual([1, [
+      '验签器的数据目录没有了，没有地方可以恢复。先重跑一次安装脚本（让会话给你命令），停下验签器，再来做恢复。什么都没有动。',
+    ], []]);
+    expect(existsSync(s.r.dir)).toBe(false);
   });
 
   it('nothing was ever signed, and the registration is gone: then there is none, as at first', async () => {
@@ -242,6 +275,116 @@ describe('case 73: the way back from each beginning', () => {
     const second = filesOf(r.dir);
     for (const f of FILES) expect([second[`${f}.before-1`], second[`${f}.before-2`]]).toEqual([first[`${f}.before-1`], first[f]]);
     await goesOn(s, r.passkey);
+  });
+});
+
+describe('a recovery that was begun, and its file', () => {
+  const DAY = 24 * 3600 * 1000;
+
+  it('it cannot be read, or lacks something: he is told, and it is all done from the beginning, by the next number', async () => {
+    const s = await setup(), { r } = s;
+    await lived(s);
+    const whole = { id: 1, at: new Date(r.now).toISOString(), aside: true, keys: [r.passkey.key()], keep: { k1: true } }, { publicKey: _, ...part } = r.passkey.key();
+    const texts = ['', '{"id":1,"at":"2027', '{}', ...['id', 'at', 'aside', 'keys', 'keep'].map(k => JSON.stringify({ ...whole, [k]: undefined })),
+      ...[{ at: 'x' }, { latest: 'x' }, { keys: [part] }, { keep: { k1: 'yes' } }].map(over => JSON.stringify({ ...whole, ...over }))];
+    for (const [i, text] of texts.entries()) {
+      writeFileSync(marker(r), text, { mode: 0o600 });
+      const found = filesOf(r.dir), owner = new Owner({ k1: ['keep'] });
+      expect(await s.recovers(owner), text).toBe(0);
+      expect([owner.said.filter(l => l === DOUBTED).length, owner.asked], text).toEqual([1, ['k1']]);
+      expect(FILES.map(f => filesOf(r.dir)[`${f}.before-${i + 1}`]), text).toEqual(FILES.map(f => found[f]));
+      expect(Object.keys(filesOf(r.dir)), text).not.toContain('recovering.json');
+      r.now += 1000;
+    }
+    await goesOn(s, r.passkey);
+  });
+
+  it('it cannot be read, and the old audit log has its other name already: by that one the clock is still seen to be behind', async () => {
+    const s = await setup(), { r } = s;
+    await lived(s);
+    const last = r.now + 60_000;
+    appendFileSync(path.join(r.dir, 'audit.jsonl'), `${JSON.stringify({ at: new Date(last).toISOString(), what: 'time' })}\n`);
+    r.now = last - 20_000;
+    // Cut off when the files have their other names, and that is written down.
+    Object.assign(power, { until: 6, changes: 0 });
+    await expect(s.recovers(new Owner())).rejects.toThrow('the power is gone');
+    power.until = Infinity;
+    expect(Object.keys(filesOf(r.dir)).filter(f => !f.endsWith('.tmp'))).toEqual([...names(1), 'recovering.json'].sort());
+    writeFileSync(marker(r), '');
+    const files = filesOf(r.dir);
+    r.now = last - 31_000;
+    const owner = new Owner();
+    expect(await s.recovers(owner)).toBe(1);
+    expect(owner.last).toMatch(/^先看这台 Mac 的钟准不准：.*这一次什么都没有动。$/);
+    expect(filesOf(r.dir)).toEqual(files);
+    r.now = last - 29_000;
+    expect(await s.recovers(new Owner())).toBe(0);
+    expect(r.lines('nonces').at(-1)).toMatchObject({ at: new Date(last).toISOString() });
+  });
+
+  it.each([[true, 'the passkeys written since'], [false, 'files put aside by its number']])('it was put back once the recovery was over (files put aside: %s, and there are %s): what was revoked since stays so and is not asked about, the rest is, and what is there is kept', async aside => {
+    const s = await setup(), { r } = s, first = new Owner({ k1: ['keep'], k2: ['keep'] }), say = first.say.bind(first);
+    let text = '';
+    first.say = line => {
+      if (line === 'k2 留下。') text = readFileSync(marker(r), 'utf8');
+      say(line);
+    };
+    r.verifier.close();
+    expect(await s.recovers(first)).toBe(0);
+    expect(JSON.parse(text)).toMatchObject({ aside: true, keep: { k1: true, k2: true } });
+    r.now += 1000;
+    expect(await run(['revoke', 'k1'], s.config, new Owner(), () => r.now)).toBe(0);
+    const [k1] = readKeys(r.dir)!;
+    expect(k1.revoked).toBe(new Date(r.now).toISOString());
+    writeFileSync(marker(r), JSON.stringify({ ...JSON.parse(text), ...(aside ? {} : { aside, keep: {} }) }), { mode: 0o600 });
+    const found = filesOf(r.dir), again = new Owner({ k2: ['no'] });
+    r.now += 1000;
+    expect(await s.recovers(again)).toBe(0);
+    expect(again.said).toContain(DOUBTED);
+    expect(again.asked).toEqual(['k2']);
+    expect(readKeys(r.dir)).toEqual([k1, { ...s.second.key('k2'), revoked: expect.any(String) }]);
+    const now = filesOf(r.dir);
+    expect(Object.keys(now)).toEqual([...FILES, ...names(1, 2)].sort());
+    for (const f of FILES) expect([now[`${f}.before-1`], now[`${f}.before-2`]]).toEqual([found[`${f}.before-1`], found[f]]);
+  });
+
+  it('it was begun more than a day ago: he is told when, what he said then does not count and is asked again, and that counts for a day', async () => {
+    const s = await setup(), { r } = s, begun = r.now;
+    r.verifier.close();
+    expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(1);
+    r.now = begun + DAY;
+    const sameDay = new Owner();
+    expect([await s.recovers(sameDay), sameDay.asked]).toEqual([1, ['k2']]);
+    r.now = begun + DAY + 1000;
+    const nextDay = new Owner({ k1: ['no'] });
+    expect([await s.recovers(nextDay), nextDay.asked]).toEqual([1, ['k1', 'k2']]);
+    expect(nextDay.said).toContain(`上一次恢复是 ${new Date(begun).toLocaleString('sv-SE')} 开始的，隔了一天以上，那时答过的不算，重新问。`);
+    r.now += DAY;
+    const last = new Owner({ k2: ['keep'] });
+    expect([await s.recovers(last), last.asked]).toEqual([0, ['k2']]);
+    expect(readKeys(r.dir)!.map(k => k.revoked === undefined)).toEqual([false, true]);
+    // The registration, and the number, are those of the first time.
+    expect(Object.keys(filesOf(r.dir))).toEqual([...FILES, ...names(1)].sort());
+  });
+
+  it('it was begun by a clock that was days ahead: what he said then does not count either', async () => {
+    const s = await setup(), { r } = s, right = r.now;
+    r.verifier.close();
+    r.now = right + 2 * DAY;
+    expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(1);
+    r.now = right + 1000;
+    const again = new Owner();
+    expect([await s.recovers(again), again.asked]).toEqual([1, ['k1']]);
+  });
+
+  it('each file is on the disk before it takes the place of another', async () => {
+    const s = await setup();
+    await lived(s);
+    done.length = 0;
+    expect(await s.recovers(new Owner({ k1: ['keep'] }))).toBe(0);
+    const renamed = done.flatMap((d, i) => (/^rename .*\.tmp$/.test(d) ? [[d.slice(7), done.slice(i - 2, i)]] : [])) as [string, string[]][];
+    expect(new Set(renamed.map(([f]) => f))).toEqual(new Set([...FILES, 'recovering.json'].map(f => `${f}.tmp`)));
+    for (const [f, before] of renamed) expect(before).toEqual([`write ${f}`, `fsync ${f}`]);
   });
 });
 
@@ -498,7 +641,7 @@ describe('cases 74 and 75: not begun, or not finished', () => {
     expect(await s.send(await s.command())).toMatchObject({ status: 'accepted' });
   });
 
-  it('cut off at any change of a file, begun again, and cut off again: the verifier takes nothing until it is finished, and no answer is asked for twice', async () => {
+  it('cut off at any change of a file, begun again, and cut off again: the verifier takes nothing until it is finished, and no answer is asked for twice, but where the passkeys were written already', async () => {
     let cuts = 0;
     for (let nth = 1; ; nth++) {
       const s = await setup(), { r } = s, copy = await lived(s);
@@ -507,13 +650,14 @@ describe('cases 74 and 75: not begun, or not finished', () => {
       for (const f of FILES) cpSync(path.join(copy, f), path.join(r.dir, f));
       saveKeys(r.dir, [...readKeys(r.dir)!, third.key('k3')]);
       let found = filesOf(r.dir);
-      const says = { k1: ['keep'], k3: ['no'] }, asked: string[] = [];
+      const says = { k1: ['keep'], k3: ['no'] }, asked: string[] = [], said: string[] = [];
       const goes = async (until: number) => {
         const t = new Owner(says);
         Object.assign(power, { until, changes: 0 });
         const code = await s.recovers(t).catch((e: Error) => e.message);
         power.until = Infinity;
         asked.push(...t.asked);
+        said.push(...t.said);
         return code;
       };
       const whole = async () => {
@@ -533,6 +677,7 @@ describe('cases 74 and 75: not begun, or not finished', () => {
       if (first === 0) break;
       cuts += 1;
       expect(first).toBe('the power is gone');
+      const isWritten = [...FILES, ...names(1)].every(f => f in filesOf(r.dir));
       await whole();
       const second = await goes(nth);
       if (second !== 0) {
@@ -541,7 +686,8 @@ describe('cases 74 and 75: not begun, or not finished', () => {
       }
       // What he had said when it was cut off is lost only where that could not be written down.
       expect(asked.filter((k, i) => asked.indexOf(k) !== i).length, `${nth}: ${asked}`).toBeLessThanOrEqual(2);
-      expect(Object.keys(filesOf(r.dir)).filter(f => !FILES.includes(f)).sort()).toEqual(FILES.map(f => `${f}.before-1`).sort());
+      expect([said.includes(DOUBTED), Object.keys(filesOf(r.dir)).filter(f => !FILES.includes(f)).sort()], `${nth}`).toEqual([isWritten, names(...(isWritten ? [1, 2] : [1])).sort()]);
+      if (isWritten) expect([nth, asked]).toEqual([13, ['k1', 'k3', 'k1']]);
       expect(readKeys(r.dir)!.map(k => k.revoked === undefined)).toEqual([true, false, false]);
       await goesOn(s, r.passkey);
     }

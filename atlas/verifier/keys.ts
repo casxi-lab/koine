@@ -59,11 +59,16 @@ export function readKeys(dir: string): AnyKey[] | undefined {
     throw e;
   }
   const keys = (JSON.parse(text) as { keys?: unknown }).keys;
+  if (!areKeys(keys) || keys.length === 0) throw new Error(`${KEYS} does not hold registered keys`);
+  return keys;
+}
+
+/** Whether these are keys as the file has them, each by its place. */
+export function areKeys(keys: unknown): keys is AnyKey[] {
   const isLost = (k: Record<string, unknown>) => Object.keys(k).sort().join() === 'name,revoked' && typeof k.revoked === 'string';
   const ok = (k: unknown, i: number) => isObj(k) && k.name === `k${i + 1}` && (isLost(k) || (!!bytesOf(k.id) && !!bytesOf(k.publicKey) && isEs256(bytesOf(k.publicKey)!)
     && typeof k.backupEligible === 'boolean' && (k.revoked === undefined || typeof k.revoked === 'string')));
-  if (!Array.isArray(keys) || keys.length === 0 || !keys.every(ok)) throw new Error(`${KEYS} does not hold registered keys`);
-  return keys as AnyKey[];
+  return Array.isArray(keys) && keys.every(ok);
 }
 
 export const saveKeys = (dir: string, keys: AnyKey[]): void => writeWhole(path.join(dir, KEYS), `${JSON.stringify({ keys }, null, 1)}\n`);

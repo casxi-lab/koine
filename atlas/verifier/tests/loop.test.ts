@@ -872,6 +872,28 @@ describe('with a server that is not trusted', () => {
     expect(s.bodies.at(-1)!.wait).toBe(25);
   });
 
+  it('koine/0.4/A02/T01: a stop is taken, too, by a site that answers more slowly than there is something new: a request that was given up is made again as one that nothing ends', async () => {
+    const c = await new Chain().opened(), stop = (await c.command('stop')).command, { digest } = await identify(stop), d = await c.v.delivery(stop);
+    const { verifier } = c.v, carry = verifier.carry.bind(verifier);
+    // There is something new once after each request has come, and only then the site answers.
+    let isAsked = false;
+    verifier.carry = async () => {
+      const said = await carry(), news = isAsked;
+      isAsked = false;
+      return 'halt' in said ? said : { ...said, news };
+    };
+    const late: Answer = (_, res) => {
+      isAsked = true;
+      void vi.waitFor(() => expect(isAsked).toBe(false), LIMIT).then(() => gives(d)({}, res));
+    };
+    const s = await server(late, late, late, late), { log, pauses } = loop(c.v, s.at);
+    // The fifth is held: with nothing new it is as ever.
+    await vi.waitFor(() => expect(s.held).toHaveLength(1), LIMIT);
+    expect(s.bodies.map(b => b.wait)).toEqual([25, 0, 25, 0, 25]);
+    expect((s.bodies.at(-1)!.results as Report[]).find(r => r.digest === digest)).toMatchObject({ status: 'accepted' });
+    expect([log.filter(l => /site/.test(l)), pauses.filter(ms => ms !== 2000 && ms !== 5000)]).toEqual([[], []]);
+  });
+
   it('koine/0.4/A02/T01 case 29: and where the site is not there for such a request, the log says so, and it is waited for ever longer', async () => {
     const c = await new Chain().opened(), gone = createServer();
     await new Promise<void>(resolve => gone.listen(0, '127.0.0.1', () => resolve()));
@@ -904,7 +926,8 @@ describe('with a server that is not trusted', () => {
     await vi.waitFor(() => expect(pauses.filter(ms => ms !== 2000 && ms !== 5000).slice(0, 5)).toEqual([1000, 4000, 8000, 16_000, 30_000]), LIMIT);
     isWrong = false;
     await vi.waitFor(() => expect(stage()).toBe('done'), LIMIT);
-    expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: sample']);
+    // The request after the one that was given up is not held: it is answered as soon as it can be made.
+    expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: sample', 'the site answers again']);
   });
 
   it('takes its address and token from the config, over https or on this machine, from a file of its own', () => {
