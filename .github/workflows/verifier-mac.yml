@@ -2,7 +2,8 @@
 # progress/data/koine-0.4/a02-t00-cases.tsv 第 54 行）：真的建一个系统用户与归 root 的目录，由 launchd 以那个用户运行
 # 验签器，再以运行作业的用户去改它的三个文件，每次都要因权限被拒；然后装验签器、重装、装坏的、删除。跑的是
 # atlas/deploy/verifier/ 里以后在负责人的 Mac 上跑的同一份脚本，也同他那里一样，只把各自要的几个文件拷进归 root 的目录，
-# 从那里跑。各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印用时、退出码、最后一行，与每一次被拒的原文；
+# 从那里跑。启动器（atlas/launcher，koine/0.4/A02/T01）的安装脚本 atlas/deploy/launcher/install.sh 也在这里跑，验签器再接上它、
+# 拿掉它；这里没有账号，不开会话。各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印用时、退出码、最后一行，与每一次被拒的原文；
 # 最后核对用户、用户组、launchd 项与文件同跑之前一样。
 # 这里与负责人的 Mac 有三处不同，都只能在他的 Mac 上看：sudo 不要密码，试不出 `sudo -k` 的作用；系统完整性保护（SIP）关着；
 # 没有人看着屏幕，也就看不到 macOS 问“终端”能不能管理这台电脑的窗口，只能以假的 dscl 试“没有人点”与“点了不允许”。
@@ -16,10 +17,13 @@ on:
     paths:
       - .github/workflows/verifier-mac.yml
       - atlas/ci/verifier-mac.sh
+      - atlas/deploy/launchd/launcher.plist
       - atlas/deploy/launchd/verifier.plist
+      - atlas/deploy/launcher/**
       - atlas/deploy/verifier/**
-      - atlas/launcher/protocol.ts
+      - atlas/launcher/**
       - atlas/ledger/agent/bundle.mjs
+      - atlas/native/**
       - atlas/shared/command/**
       - atlas/verifier/**
 
@@ -40,7 +44,7 @@ jobs:
     name: 验签器的隔离与安装（macOS）
     # Apple 芯片、与负责人的 Mac 同一个大版本。
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: 这台机器
         run: |
@@ -62,16 +66,21 @@ jobs:
         with:
           node-version: 24
 
-      - name: 按锁文件安装，打两个包
+      - name: 按锁文件安装，打三个包，编译原生模块
         working-directory: atlas
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           (cd verifier && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd launcher && npm ci --ignore-scripts --no-audit --no-fund)
           npm run -s verifier:bundle -- "$RUNNER_TEMP/verifier.mjs"
           npm run -s verifier:isolation:bundle -- "$RUNNER_TEMP/verifier-isolation.mjs"
+          npm run -s launcher:bundle -- "$RUNNER_TEMP/launcher.mjs"
+          npm run -s native:build
 
       - name: 隔离实测与安装
-        run: /bin/bash atlas/ci/verifier-mac.sh "$(command -v node)" "$RUNNER_TEMP/verifier.mjs" "$RUNNER_TEMP/verifier-isolation.mjs"
+        run: >-
+          /bin/bash atlas/ci/verifier-mac.sh "$(command -v node)" "$RUNNER_TEMP/verifier.mjs" "$RUNNER_TEMP/verifier-isolation.mjs"
+          "$RUNNER_TEMP/launcher.mjs" "$PWD/atlas/native/peercred/build/Release/peercred.node"
 
       # 上一步中途停下时，看留下了什么。
       - name: 还留着什么
@@ -80,4 +89,5 @@ jobs:
           dscl . -list /Users UniqueID | grep casxi || true
           dscl . -list /Groups PrimaryGroupID | grep casxi || true
           sudo launchctl list | grep casxi || true
-          ls -ld /Library/casxi* /Library/LaunchDaemons/casxi* 2> /dev/null || true
+          launchctl list | grep casxi || true
+          ls -ld /Library/casxi* /Library/LaunchDaemons/casxi* /Library/LaunchAgents/casxi* 2> /dev/null || true

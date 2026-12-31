@@ -62,6 +62,9 @@ describe('for how many days what can begin could have (koine/0.4/A02/T01, case 6
     expect(days(launcher({ paused: [FREE] }), 5)).toBeUndefined();
     expect(days(launcher({ sessions: [{ session: '0a1b2c3d', task: FREE, account: 1, status: 'stopped' }] }), 5)).toBeUndefined();
     expect(days(columnsLive({ topics: { sessions: { ...topic, sessions: [session('Koine 0.4 A01/T00')] } } } as Partial<BoardLive>), 5)).toBeUndefined();
+    // One that reviews is none of its own, and the line on it says so.
+    const reviewed = columnsLive({ topics: { sessions: { ...topic, accounts: topic.accounts.filter(x => x.read === 'ok'), sessions: [session('Koine 0.4 A01/T00 审查 第 1 轮')] } } } as Partial<BoardLive>);
+    expect([days(reviewed, 5), sessionOn(sessionsOf(atlas, reviewed), FREE)]).toEqual(['等了 5 天', { kind: 'none', more: 0 }]);
   });
 
   it('says at least how many where the page does not hold when that was', () => {
@@ -299,7 +302,10 @@ describe('the session that works on a task', () => {
     expect(on(`${B}/T01`, read)).toEqual({ kind: 'own', session: { name: 'Koine 0.4 A01/T01', account: 'Claude Code 1', status: '忙', href: expect.stringMatching(/^https:\/\/claude\.ai\/code\/session_/) }, more: 0 });
     // Of several the one at work, and how many more there are.
     const several = { ...read, sessions: [session('Koine 0.4 A01/T01', idle), session('Koine 0.4 A01/T01 审查', { account: '账号 2' }), session('Koine 0.4 A01/T01 数据', idle)] };
-    expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 审查', account: 'Claude Code 2', status: '忙' }, more: 2 });
+    // One that reviews is not at it, busy or not.
+    expect(on(`${B}/T01`, several)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01', account: 'Claude Code 1', status: '空闲' }, more: 1 });
+    const busy = { ...several, sessions: [...several.sessions, session('Koine 0.4 A01/T01 再审', { account: '账号 2' })] };
+    expect(on(`${B}/T01`, busy)).toMatchObject({ kind: 'own', session: { name: 'Koine 0.4 A01/T01 再审', status: '忙' }, more: 2 });
   });
 
   it('says for how long, on the card, until the Mac falls silent', () => {

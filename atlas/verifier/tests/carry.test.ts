@@ -164,6 +164,37 @@ describe('what the launcher is told of the tasks', () => {
     expect(await c.of(d)).toBe('delivered');
   });
 
+  it.each(['before', 'after'] as const)('and when the launcher cannot be told that, the start waits, and does not go by what it said before: cut off %s it is there', async when => {
+    const c = await new Chain().opened(), closed = 'koine/0.4/B01/T07', next = 'koine/0.4/B01/T09';
+    c.mac.config.seats.total = 2;
+    c.says({ state: 'complete', by: 9 }, closed);
+    c.says({ step: { kind: 'start' } }, next);
+    await c.wait(16);
+    c.mac.foreign(2, 'Koine 0.4 B01/T07');
+    const d = await c.sign('dispatch', startOf(next)), { length } = c.wire.given;
+    let asked = 0;
+    c.wire.cut = op => (op === 'sync' && ++asked === 2 ? when : undefined);
+    await c.carry();
+    expect([asked, await c.of(d), c.wire.given.length]).toEqual([2, 'queued launcher', length]);
+    await c.wait(2);
+    expect(await c.of(d)).toBe('delivered');
+  });
+
+  it('is asked for anew of a task that the launcher names again after it had named none', async () => {
+    const c = new Chain(), closed = 'koine/0.4/B01/T07', next = 'koine/0.4/B01/T09', { others } = c.mac.world;
+    c.mac.config.seats.total = 1;
+    c.says({ state: 'complete', by: 9 }, closed);
+    c.says({ step: { kind: 'start' } }, next);
+    c.mac.foreign(2, 'Koine 0.4 B01/T07');
+    await c.wait(16);
+    others.clear();
+    await c.wait(16);
+    c.mac.foreign(2, 'Koine 0.4 B01/T07');
+    const d = await c.sign('dispatch', startOf(next));
+    await c.wait(2);
+    expect(await c.of(d)).toBe('delivered');
+  });
+
   it.each(['has just started', 'has asked it before'])('is not waited for by a stop, a restart, a pause or a resume, also when a start is there too, of a verifier that %s', async when => {
     for (const kind of ['stop', 'restart', 'pause', 'resume'] as const) {
       const c = await new Chain().opened(), { ledger } = c.v, { tasks: ask, held } = ledger, next = 'koine/0.4/B01/T09';

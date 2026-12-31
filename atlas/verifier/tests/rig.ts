@@ -4,7 +4,7 @@
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { HeldCommand, TaskNow } from '../../ledger/agent/agent.ts';
+import type { HeldCommand, TakenCommand, TaskNow } from '../../ledger/agent/agent.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify, questionDigest } from '../../shared/command/digest.ts';
 import type { Config } from '../config.ts';
@@ -44,6 +44,10 @@ export class FakeLedger implements Ledger {
   async held(): Promise<HeldCommand[]> {
     if (this.down) throw new Unavailable();
     return this.written.map(e => ({ number: e.number, digest: e.digest, project: 'koine', state: this.became.get(e.number) ?? 'stands', ...(this.done.has(e.number) && { done: true }) }));
+  }
+  /** The same with the commands themselves, for `recover`. */
+  async commands(): Promise<TakenCommand[]> {
+    return (await this.held()).map((h, i) => ({ ...h, key: this.written[i].key, command: commandText(this.written[i].command), ...(this.written[i].answer && { answer: this.written[i].answer }) }));
   }
   async tasks(names: string[]): Promise<Record<string, TaskNow> | 'agent-old' | 'main-old'> {
     if (this.down) throw new Unavailable();

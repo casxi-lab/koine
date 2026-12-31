@@ -23,7 +23,7 @@ import type { EntityId, Md, ProjectId, Time } from '../../shared/model.ts';
 import { ACTIVE_PROJECTS } from '../../shared/config.ts';
 import { recordMerged } from '../../shared/ledger/next.ts';
 import type { LedgerEvent, TaskState } from '../../shared/ledger/projection.ts';
-import { readSessionName, sessionNameOf } from '../../shared/session-names.ts';
+import { isReview, readSessionName, sessionNameOf } from '../../shared/session-names.ts';
 import { shownWait } from '../../shared/ledger/wait.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { formatTime } from '../lib/format.ts';
@@ -401,10 +401,10 @@ export function leadOn(view: SessionsView, project: string, stage: string, clock
   return lead && lineIn(view, clock)(lead);
 }
 
-/** Which session works on a task, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there; the one that leads the stage is still named when only Antigravity's were not, whose App is often shut. */
+/** Which session works on a task, no one that reviews it, and at `clock` for how long it has done what it does. While not all sessions were read, one of the task may be there; the one that leads the stage is still named when only Antigravity's were not, whose App is often shut. */
 export function sessionOn(view: SessionsView, task: EntityId, clock?: number): SessionLine {
   const last = view.silent ? { last: view.silent } : {};
-  const own = busiest([...view.yours, ...view.others].filter(r => r.task === task && !r.beside));
+  const own = busiest([...view.yours, ...view.others].filter(r => r.task === task && !r.beside && !isReview(r)));
   if (own.length > 0) return { kind: 'own', session: lineIn(view, clock)(own[0]), more: own.length - 1, ...last };
   if (view.missing !== undefined || view.unread.length > 0) return { kind: 'unread', more: 0 };
   const [project, stage] = task.split('/');

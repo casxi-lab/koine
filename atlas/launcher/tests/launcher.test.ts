@@ -196,6 +196,27 @@ describe('opening', () => {
     }
   });
 
+  it('DD-617: one that reviews the task, by the name it has, keeps nothing from being opened, gone on with or started anew; one that had the task\'s own name before is the task\'s', async () => {
+    const review = 'Koine 0.4 A02/T01 审查 第 1 轮', r = new Rig();
+    r.foreign(1, review);
+    r.foreign(2, 'Koine 0.4 A02/T01 审查', { formerNames: [{ name: review, until: 1, sessionId: 'a' }] });
+    r.foreign(2, 'Sample', { formerNames: [{ name: review, until: 1, sessionId: 'a' }] });
+    const claude = await r.opened(), again = await r.restart();
+    r.wait(3);
+    expect([(await r.of(again)).state, r.world.last.id]).toEqual(['done', claude.id]);
+    r.world.last.finish('做了');
+    r.world.last.die();
+    r.wait(1);
+    const a = await r.do('advance');
+    r.wait(1);
+    expect([(await r.of(a)).state, r.world.claudes.length]).toEqual(['delivered', 3]);
+    for (const [name, former] of [[review, 'Koine 0.4 A02/T01'], ['Koine 0.4 A02/T01', review], [review, 'Koine 0.4 A02/T01 证明']]) {
+      const other = new Rig();
+      other.foreign(2, name, { formerNames: [{ name: former, until: 1, sessionId: 'a' }] });
+      expect((await other.do('dispatch')).answer).toMatchObject({ reason: 'elsewhere', detail: '2' });
+    }
+  });
+
   it('design row 73: opens one beside the sessions of other tasks, those that lead a project, and those that are over', async () => {
     const r = new Rig();
     for (const name of ['Koine 0.4', 'Koine 0.4 A02/T02', 'Kalyx 0.4 A02/T01', '测试 Koine 0.4 A02/T01', 'Koine']) r.foreign(2, name);

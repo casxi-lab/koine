@@ -154,7 +154,7 @@ describe('case 53: why nothing can be signed', () => {
     const all = [
       said({ phase: 'expired' }), said({ phase: 'retrying' }), said({ stale: true }), said({ topics: {} }), said({}, false), closed({ why: 'unknown' }), closed({ why: 'no-key' }),
       closed({ why: 'unusable' }), closed({ why: 'silent', last: '2027-01-15T08:00:00Z' }),
-      ...['write-failed', 'files-damaged', 'files-missing', 'clock'].map(halt => closed({ why: 'halted', halt })),
+      ...['write-failed', 'files-damaged', 'files-missing', 'files-old', 'recovering', 'clock'].map(halt => closed({ why: 'halted', halt })),
     ];
     expect(new Set(all.map(s => s!.text)).size).toBe(all.length);
     for (const s of all) expect(s!.text).not.toContain('不能签'); // the page says that after each

@@ -7,6 +7,7 @@ import type { Memory, SessionReport, Tuning } from '../../launcher/protocol.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
+import { isReview } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { Act, AdvanceStep } from './command.ts';
 import { ownOf, statusOf, type LauncherNow } from './launcher.ts';
@@ -76,9 +77,9 @@ export const rowOfOwn = (view: SessionsView, s: Pick<SessionReport, 'session'>):
 /** The report without those of the launcher's that do not wait for the owner: they stand in a list of their own. */
 export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => !l.sessions.some(s => isRowOf(r, s))) : rows);
 
-/** Those of the app whose name has the task. */
+/** Those of the app whose name has the task, but for one that reviews: that is none of its sessions for the launcher either. */
 const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow[] =>
-  [...view.yours, ...view.others].filter(r => r.task === task && !r.beside && !own.some(s => isRowOf(r, s)));
+  [...view.yours, ...view.others].filter(r => r.task === task && !r.beside && !isReview(r) && !own.some(s => isRowOf(r, s)));
 /** Those of them that the launcher sees running: it looks at the processes of Claude Code alone. */
 const running = (rows: readonly SessionRow[]): SessionRow[] => rows.filter(r => !r.app && !r.ended);
 

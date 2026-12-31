@@ -715,7 +715,8 @@ export class Launcher {
   private written = (s: Session): number => sizeOf(recordOf(this.accountOf(s), s.id));
   private socketOf = (s: Session): string => path.join(this.o.config.state, `${nameOf(s)}.sock`);
   private statusFile = (s: Session): string => path.join(this.o.config.state, `${nameOf(s)}.json`);
-  private fileOf = (s: Session): SessionFile | undefined => (s.run?.pid === undefined ? undefined : sessionFile(this.accountOf(s), s.run.pid));
+  /** None, too, of one that was put away and whose account the config has no more. */
+  private fileOf = (s: Session): SessionFile | undefined => (s.run?.pid === undefined || this.missing(s) === 'account' ? undefined : sessionFile(this.accountOf(s), s.run.pid));
   private stateOf = (s: Session) => this.links.get(s.id)?.channel.state;
   private openOf = (s: Session): Command[] => this.journal.open().filter(c => c.session === s.id);
 

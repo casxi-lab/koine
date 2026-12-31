@@ -41,6 +41,8 @@ task-live.spec.ts
 timeline.spec.ts
 update.spec.ts
 usage.spec.ts
+# Skipped where there is no PostgreSQL, as in the shards: the workflow's job `whole` runs it.
+whole.spec.ts
 
 overview.spec.ts › home renders (light)
 overview.spec.ts › home renders (dark)

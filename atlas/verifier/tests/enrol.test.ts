@@ -265,7 +265,7 @@ describe('the other commands', () => {
       }]);
       const local = (at: string) => new Date(at).toLocaleString('sv-SE');
       expect(lines).toEqual([
-        '通行密钥 2 把：', `  k1  ${print.match(/.{4}/g)!.join(' ')}  ${local('2027-01-01T00:00:00Z')} 登记  test`, expect.stringMatching(new RegExp(`^  k2  .* 登记，${local('2027-01-02T00:00:00Z')} 撤掉了  test$`)),
+        '通行密钥 2 把：', `  k1  ${print.match(/.{4}/g)!.join(' ')}  ${local('2027-01-01T00:00:00Z')} 登记  test`, expect.stringMatching(new RegExp(`^  k2  .* 登记，${local('2027-01-02T00:00:00Z')} 吊销了  test$`)),
         '签过 2 条，撤掉 1 条：', `  ${a}  推进  试签：签名有效`, `  ${b}  推进  撤掉了`, `  ${c}  撤销  试签：签名有效`,
         '签的命令不写进台账。', '都好：有通行密钥，签的都是试签的，还没有写过台账。',
       ]);
@@ -280,7 +280,7 @@ describe('the other commands', () => {
       s.close();
       const { json, lines } = await status(r);
       expect(json.commands.map((x: Record<string, unknown>) => x.stage)).toEqual([{ at: 'given' }, { at: 'not-done', reason: 'elsewhere', detail: '2' }, undefined]);
-      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ').at(-1))).toEqual(['已接受，已交给启动器', '已接受，没有做（elsewhere 2）', '已接受']);
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ').at(-1))).toEqual(['已接受，已交给调度程序', '已接受，没有做（elsewhere 2）', '已接受']);
     });
     it('no passkey in use, before the first and after the last was revoked: 3', async () => {
       const none = await status(rig(() => [], true));
@@ -325,7 +325,7 @@ describe('the other commands', () => {
       r.ledger.keepsAll = 'command-unsure';
       await r.verifier.tick();
       const { lines } = await status(r);
-      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ')[3])).toEqual(Array(2).fill('只在这台 Mac 上作废：签它的通行密钥撤掉了，看不出它做没做。没做的别照它做；要做，换一把再签。'));
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ')[3])).toEqual(Array(2).fill('只在这台 Mac 上作废：签它的通行密钥吊销了，看不出它做没做。没做的别照它做；要做，换一把再签。'));
       expect((await r.verifier.reports() as { reason?: string }[]).map(x => x.reason)).toEqual([HERE, HERE]);
     });
     it('one of another result, or writing was allowed: 5', async () => {

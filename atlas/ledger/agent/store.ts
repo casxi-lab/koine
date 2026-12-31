@@ -99,11 +99,16 @@ export function writeWhole(file: string, text: string): void {
     closeSync(fd);
   }
   renameSync(tmp, file);
-  const dir = openSync(path.dirname(file), 'r');
+  syncDir(path.dirname(file));
+}
+
+/** Make durable which files a directory holds, by which names. */
+export function syncDir(dir: string): void {
+  const fd = openSync(dir, 'r');
   try {
-    fsyncSync(dir);
+    fsyncSync(fd);
   } finally {
-    closeSync(dir);
+    closeSync(fd);
   }
 }
 

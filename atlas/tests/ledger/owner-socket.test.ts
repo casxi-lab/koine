@@ -269,6 +269,58 @@ describe('a dispatch, and what is told of the commands that are handed on (koine
   });
 });
 
+describe('the commands themselves, for the verifier\'s `recover` (koine/0.4/A02/T01)', () => {
+  /** Every page of them. */
+  const pages = async (s: ReturnType<typeof setup>) => {
+    const out: Extract<OwnerAnswer, { ok: true }>['commands'][] = [];
+    for (let from = 0; ;) {
+      const a = await s.ask({ op: 'commands', from });
+      if (!a.ok) throw new Error(a.code);
+      if (a.commands!.page.length === 0) return out;
+      out.push(a.commands);
+      from += a.commands!.page.length;
+    }
+  };
+  /** An advance, an answer, one that was taken back with what took it back, and one that is void. */
+  const some = async (o: Parameters<typeof setup>[0] = {}) => {
+    const s = setup(o), back = commandFor('advance', { task: A }, { action: 'close', basis: { seq: 8, commit: 'c'.repeat(40) } }, 'e'.repeat(64)), gone = commandFor('advance', { task: A }, { action: 'close', basis: { seq: 9, commit: 'c'.repeat(40) } }, 'e'.repeat(64));
+    s.store('decision.open', 'OD-D236', ASKED);
+    for (const [c, key] of [[ADVANCE, 'k1'], [answerTo(ASKED), 'k2'], [back, 'k1'], [withdrawalOf(back), 'k1'], [gone, 'k3']] as const) expect(await s.write(c, key)).toMatchObject({ ok: true });
+    expect(await s.voids(gone, 'k3')).toMatchObject({ ok: true });
+    return { s, all: [[ADVANCE, 'k1', 'stands'], [answerTo(ASKED), 'k2', 'stands', 'koine-20261205T040203Z'], [back, 'k1', 'withdrawn'], [withdrawalOf(back), 'k1', 'stands'], [gone, 'k3', 'voided']] as [Command, string, string, string?][] };
+  };
+  const taken = ([c, key, state, answer]: [Command, string, string, string?]) => ({ number: numberOf(c), digest: commandDigest(c), project: 'koine', state, key, command: commandText(c), ...(answer && { answer }) });
+
+  it('each with its text, its passkey\'s name, what became of it and the answer it gave, in the order of the ledger, and nothing is written', async () => {
+    const { s, all } = await some(), events = s.server.events.length;
+    expect(await pages(s)).toEqual([{ page: all.map(taken), of: sha256(JSON.stringify(all.map(taken))) }]);
+    expect(s.server.events).toHaveLength(events);
+    expect(await setup().ask({ op: 'commands', from: 0 })).toEqual({ ok: true, commands: { page: [], of: sha256('[]') } });
+    for (const from of [undefined, -1, 0.5, '0']) expect(code(await s.ask({ op: 'commands', from }))).toBe('bad-request');
+  });
+
+  it('as many as one answer holds, one at least; that all of them have changed since is seen by each page', async () => {
+    for (const pageChars of [1, 900]) {
+      const { s, all } = await some({ pageChars }), got = await pages(s);
+      expect(got.length, `${pageChars}`).toBeGreaterThan(pageChars === 1 ? 4 : 1);
+      expect(got.flatMap(p => p!.page)).toEqual(all.map(taken));
+      expect(new Set(got.map(p => p!.of)).size).toBe(1);
+      await s.voids(ADVANCE);
+      expect((await pages(s))[0]!.of).not.toBe(got[0]!.of);
+    }
+  });
+
+  it('nothing of it where the ledger agent does not find its signature on one, or homelab does not answer', async () => {
+    const { s } = await some(), stored = s.server.events;
+    s.server.online = false;
+    expect(code(await s.ask({ op: 'commands', from: 0 }))).toBe('busy');
+    s.server.online = true;
+    // Another server's copy, read by an agent that has the key and no files.
+    const other = setup({ server: Object.assign(new FakeServer(), { events: altered(stored, stored.length - 1, e => ({ payload: { ...e.payload, key: 'k9' } })) }), key: s.deps.key });
+    expect(code(await other.ask({ op: 'commands', from: 0 }))).toBe('altered');
+  });
+});
+
 describe('a server that is not trusted (case 38)', () => {
   it('a question that it altered is not given, is told of, and its answer is not written', async () => {
     const s = setup();

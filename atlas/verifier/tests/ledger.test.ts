@@ -118,6 +118,24 @@ describe('a command and the ledger', () => {
     expect(signed()).toEqual([]);
   });
 
+  it('koine/0.4/A02/T01: a moment that is still to come does not get into the ledger, of any kind: the verifier alone looks at that, and `recover` goes by the last one there', async () => {
+    const { r, a, signed, answer } = await setup(), ahead = (s: number) => new Date(r.now + s * 1000).toISOString().replace('.000', ''), first = await r.command();
+    await r.send(first);
+    r.launcher = { sync: async () => { throw new Unavailable(); }, do: async () => { throw new Unavailable(); } };
+    r.start();
+    for (const s of [31, 300, 86_400]) for (const c of [
+      await r.command({ at: ahead(s) }), await r.command({ kind: 'dispatch', at: ahead(s), account: 1, body: { workspace: 'shared' }, object: '1'.repeat(64) }), await answer(`OD-D${s % 1000 + 100}`, { at: ahead(s) }), await r.withdrawal(first, { at: ahead(s) }),
+    ]) {
+      expect(await r.send(c), `${c.kind} ${s}`).toMatchObject({ status: 'refused', reason: 'early' });
+    }
+    await r.verifier.tick();
+    expect(signed()).toHaveLength(1);
+    // Past the verifier nobody looks: its socket is what keeps everyone else from it.
+    const late = await r.command({ at: ahead(86_400) });
+    expect(await a.ledger().write({ ...(await identify(late)), command: late, key: 'k1' })).toBeUndefined();
+    expect(signed()).toHaveLength(2);
+  });
+
   it('case 42: what waited while the ledger was away is written once each, and a refusal is said of the one it is about', async () => {
     const { server, r, a, answer, signed } = await setup();
     const [c, q, w] = [await r.command(), await answer(), await r.command()];
@@ -270,7 +288,7 @@ describe('written, and no answer', () => {
     } });
     try {
       const ledger = new AgentLedger(socket, { log: l => void log.push(l) });
-      expect([await ledger.tasks([TASK]), await ledger.held(), log]).toEqual(['agent-old', [], []]);
+      expect([await ledger.tasks([TASK]), await ledger.held(), await ledger.commands(), log]).toEqual(['agent-old', [], 'agent-old', []]);
       await expect(ledger.write({ number: 'x', digest: 'x', key: 'k1', command: await r.command({ kind: 'dispatch', account: 1, body: { workspace: 'shared' }, object: '1'.repeat(64) }) })).rejects.toBeInstanceOf(Unsettled);
     } finally {
       old.close();
