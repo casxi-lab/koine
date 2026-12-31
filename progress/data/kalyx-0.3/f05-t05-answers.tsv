@@ -36,4 +36,4 @@ Map	map	基线	`literal`；输入 `{"k": 1, 2: true}`
 Iterator	iterator	基线	`iter-range`；输入 `0`；`end=3`
 Evidence	evidence	本任务加	`decode-value`；输入为 `Evidence::Proved` 的编码 `"012420"`
 Binary64	binary64	本任务加	`decode-value`；输入为 1.0 的编码 `"014c3ff0000000000000"`
-Polynomial	polynomial	本任务加	`decode-value`；输入为 $\mathbb{Q}[x]$ 中 $x$ 的编码
+Polynomial	polynomial	本任务加	`decode-value`；输入为有理系数多项式 `x` 的编码

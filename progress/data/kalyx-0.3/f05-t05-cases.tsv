@@ -32,7 +32,7 @@ RB02	D5	RB	`encode-value`，输入 `[1, {a: "x"}, (2, true)]`	工作量与存储
 RB03	D5	RB	`encode-value`，会话中绑定的 `roots`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
 RB04	D5	RB	`decode-value`，`1/2` 的编码	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
 RB05	D5	RB	`decode-value`，RB02 的编码	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
-RB06	D5	RB	`decode-value`，$\sqrt 2$ 的 `real-algebraic` 编码（解码时重新隔离）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB06	D5	RB	`decode-value`，`sqrt(2)` 的 `real-algebraic` 编码（解码时重新隔离）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
 RB07	D5	RB	`value-digest`，输入 `"aé"`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
 RB08	D5	RB	`value-digest`，RB02 的输入	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
 RB09	D5	RB	`Answer::to_value`，`roots` 的答案（要复制）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
