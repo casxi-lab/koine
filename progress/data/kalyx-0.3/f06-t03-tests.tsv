@@ -1,0 +1,36 @@
+test	criterion	topic	kind	input	expected	batches	names
+T01	D1	包的形态	检查	`cargo xtask check` 的新步骤 `kalyx-repl`：对 `repl/` 跑 fmt、clippy、test，都带 `--locked`（fmt 除外）	步骤表的测试写死 16 步；`repl/` 任一条命令失败即整体失败	1	the_repl_step_checks_the_repl_crate;a_repl_failure_stops_the_check
+T02	D1	guard 规则	单元	G01–G15 的负例，与真实仓库上的正例	每条规则至少一条负例，断言整张问题列表；真实仓库 0 条	1	见 f06-t03-guard.tsv
+T03	D1	库的依赖闭包	检查	G10；另跑一次 `cargo tree --manifest-path Cargo.toml --locked --edges normal,build --target all`	0 个信号包，0 处 `kalyx-repl`；输出入记录，不进步骤	1	rejects_a_signal_crate_in_the_library_even_when_listed
+T04	D1	依赖审计	核对	许可、来源、校验和、撤回、公告、传递依赖、`unsafe` 数；批 1 合并前重查公告	19 个包全部合格；有一项不过即停止条件 (2)	1	-
+T05	D1	骨架	集成	启动 `kalyx-repl`	标准输出为空，状态 2；批 2 换成真的会话	1	the_program_says_that_the_session_is_not_implemented
+T06	D1	kalyx repl 的转调	集成	把 `kalyx` 硬链接到新目录，旁边放打印进程号与参数的替身 `kalyx-repl`	参数为规范形；替身的进程号等于子进程号；退出码原样	2	the_repl_replaces_the_process_and_gets_the_normal_options
+T07	D1	kalyx repl 找不到伴随程序	集成	旁边没有、`PATH` 里也没有；旁边有而不可执行；只在 `PATH` 里有；两处都有	前两种状态 3，诊断写怎样安装；第三种执行 `PATH` 里的；第四种执行旁边的	2	a_missing_companion_exits_with_3;the_companion_beside_the_program_comes_first
+T08	D1	kalyx repl 的用法错误	集成	`--var x repl`、`--operand a=b repl`、`repl extra`、`repl --work 5`、`--work 5 --limits work=5 repl`、`--deadline 5 repl`	状态 2，替身没有运行；行模式里第一栏写 `repl` 仍是未知操作	2	the_repl_command_rejects_other_arguments
+T09	D1	启动选项两边读法相同	单元	一份共用的夹具：参数、收不收、规范形的限额与纳秒	`kalyx` 与 `kalyx-repl` 两边的测试读同一份，逐行相同；限额写成规范形再读回不变	2	the_startup_options_read_as_the_fixture_says（两边各一个）
+T10	D2	真信号，计算中（G1）	集成	测试程序自己再起一份作子进程，里面的探针包着真的 `SignalCancelProbe`。先 `let a = 1/3` 并读到它的行；探针在第 2 个请求（`eval a + 1/6`）的第 1 次计费时报告并停住，父进程读到报告后只发 1 次 SIGINT，标志置位后放行；同一请求再来一次	`let` 得 `committed`、版本 1；被取消的请求得 `Cancelled` 行，版本栏仍是 1；再来一次得 `value`、`1/2`，版本仍是 1；状态 1	2	a_signal_while_a_request_computes_cancels_that_request_alone
+T11	D2	真信号，写行时（G2）	集成	`let b = 1/2`，探针停在这个请求的第 E+1 次计费；E 是同一请求在库里 `execute` 的计费次数，由测试数得，E+1 就是 `serialize` 的首次	这一行没有结果行，标准错误说明绑定已生效与新版本号；`eval b` 得 `1/2`，版本 1；状态 1	2	a_signal_while_the_line_is_written_keeps_the_commit
+T12	D2	真程序，长请求（G3）	集成	`kalyx-repl` 以 `--limits` 提高 `max_work`、`max_integer_bits`、`max_exponent`、`max_storage_bytes` 四项、以 `--deadline 120s` 兜底启动。先 `let a = 1/3` 并读到它的行，说明处理函数已装好；再写 `--var x refine x^2 - 2; width=1/2^1000000`，每 50 ms 发一次 SIGINT 直到读到一行；最后一个 `kill` 退出之后才写下一行 `eval a + 1/6`	得 `Cancelled` 行（不是 `DeadlineExceeded`）；下一个请求得 `1/2`，版本仍是 1；状态 1。间隔只影响快慢，不影响对错	2	a_signal_stops_a_long_request_of_the_program
+T13	D2	真程序，空闲（G4）	集成	先 `let a = 1/3` 并读到它的行，此时没有请求在跑；发 1 次 SIGINT，等 `kill` 退出，再写 `eval a + 1/6`	`value`、`1/2`，版本仍是 1；状态 0	2	a_signal_at_an_idle_prompt_fails_nothing
+T14	D2	假时钟	单元	`--deadline 1us`，四个请求：不动；交出行之前跳 10 µs；请求中跳 1 µs；不动	依次 `value`、`value`、`DeadlineExceeded`、`value`；版本不变；状态 1	2	the_deadline_of_each_request_starts_when_the_request_starts
+T15	D2	读行上限	单元	行长 `max − 1`、`max`、`max + 1`，块大小 1、7、8192，其后一行正常；超长行没有换行就结束；CR 计入长度。旧测试的一段照搬：70,000 个 `x`、`\\xff` 一行、`let a=2`、没有换行的 `a+3`	前两种执行；第三种报错并读到换行为止，下一行照常；旧测试的一段：前两行各一条诊断、行号 1 与 2，后两行得 `committed` 与 `5`；状态 2	2	a_line_over_the_input_limit_is_drained_and_the_session_continues;oversized_and_invalid_utf8_lines_recover_and_eof_accepts_last_line
+T16	D2	信号与半行	单元	注入的读者：整行之前、半行之后置标志；读返回 `Interrupted`	前者整行照常执行；后者整行弃掉直到换行，不报错；`Interrupted` 不改变任何字节	2	a_signal_drops_the_line_that_it_interrupts;an_interrupted_read_is_read_again
+T17	D2	每个计费点取消	单元	赋值请求 `let a = 1/3`：探针在第 k 次计费时置信号标志，k 取 1 到 E+S+1；E、S 是同一请求在库里 `execute` 与 `serialize` 的计费次数，由测试数得。另取 `eval 1/0`，k 只取写行的那一段	k ≤ E：`Cancelled` 行，版本不变；E < k ≤ E+S：没有结果行，版本加 1，标准错误有说明；k = E+S+1：行照常。`eval 1/0` 写行时取消：写出原错误的回退行，不是 `Cancelled`。各种情形的状态依次 1、1、0、1，其后的请求都不被取消	2	a_cancellation_at_every_charge_leaves_the_session_whole;a_cancelled_error_line_falls_back_to_the_error
+T18	D2	请求出错后继续	集成	`let a = 1/3`、`eval 1/0`、`eval a`	`error` 行；`eval a` 得 `1/3`，版本仍是 1；标准错误为空；状态 1	2	a_failed_request_leaves_the_session_as_it_was
+T19	D2	用法错误后继续	集成	`let a = 1/3`、`at x`、`eval a`；另有空行、超长的行之后的用法错误	没有结果行，标准错误恰一条，开头是 `kalyx-repl: line 2: bytes 0..4: `；`eval a` 版本仍是 1；空行与超长的行都计入行号；状态 2	2	a_usage_error_leaves_the_session_as_it_was;the_line_number_counts_every_line
+T20	D3	行语法	单元	f06-t03-lines.tsv 的 147 行，抄成 `repl/` 里的夹具逐行读	读法、译文、状态、输出种类与区间逐项相同；用法错误的译文一栏是问题的种类，措辞不冻结	2	every_line_reads_as_the_fixture_says
+T21	D3	随机往返	单元	固定种子：随机请求写成一行再读回；随机文本。不生成写不出的三种请求：空的 INPUT（操作要读它时）、首尾是换页符的文本、空的或含空白的 `--var`	请求逐字段相同；任何文本不 panic，区间都落在行内。条数以整个测试在本机不超过 10 秒为限，写进测试	2	a_request_written_as_a_line_reads_back
+T22	D3	带入的负例	集成	旧测试的十行原样：`:nope`、`:get absent`、`let bad name=2`、`let a=`、`subs x; x=1; x=2`、`at x`、`gcd x; x; x`、`expand t --var t extra`、`:quit extra`、`2+2`	前九行各失败（六行用法错误，三行 `error` 或 `error-at`），最后一行得 `value`、`4`；状态 2	2	malformed_commands_do_not_hide_following_valid_calculations
+T23	D3	:get 与 :vars	集成	绑定、未绑定、保留名；空会话与两个绑定	与 `session-get`、`session-vars` 的行逐字节相同；名字升序；版本不变	2	the_reading_commands_run_the_session_operations
+T24	D3	:clear	集成	清一个、清没有绑定的、清全部；会话假设还在	与 `session-clear` 的行逐字节相同；版本每次加 1；假设不清	2	the_clear_command_commits
+T25	D3	:help	集成	`:help`、`:help gcd`、`:help nosuch`、`:help :get`	写标准输出。`:help` 含分派表的每个操作、六条会话命令、`let NAME = …`、四个选项与 `; ROLE=TEXT` 的写法；`:help OP` 含操作名、各操作数与那一句说明。后两种是用法错误，状态 2；会话不变	2	the_help_lists_every_operation_and_every_command
+T26	D3	:quit、:exit 与输入结束	集成	两条命令、`:quit extra`、没有换行的末行、空输入	返回见过的最高状态；其后的行不执行；`:quit extra` 不结束	2	the_session_ends_with_the_highest_status
+T27	D3	let	集成	表达式、带角色的操作、结为状态的操作、保留名、赋值失败时的旧值	与 `session-set` 的行逐字节相同；结为状态时不绑定；失败时旧值与版本不变	2	let_binds_what_session_set_binds
+T28	D3	退出码	集成	0、1、2、3 各至少一例，混合时取最高；状态 1 取两例：请求出错，值因 `max_output_bytes` 写不成一行；状态 3 取标准输入读失败与标准输出关闭	照统一的退出码表与 R08；3 立即停止。注册信号处理函数失败没有办法在测试里造出来，只核对代码	2	the_exit_status_is_the_highest_of_the_session
+T29	D3	帮助与注册都不进分派表	检查	`operation("repl")`、`operation("let")`、`operation(":get")`	都是 `None`；`api/` 与命令入口契约的表不变	2	the_line_syntax_is_not_in_the_dispatch_table
+T30	D4	契约与 README	核对	REPL 契约写：std 接口清单不含二进制 crate；行编辑只服务 kalyx 自己的终端，不是宿主的接口。README 加 REPL 一节	逐条对原文	2	-
+T31	D4	公开仓库的检索	核对	每批推送前，对本分支每个提交的说明、改动后的文件与 PR 正文检索私有仓库名与各类编号	0 命中，写进批次记录	1;2	-
+T32	D5	只用公开接口	检查	G06、G07、G11、G12 合起来：依赖只有路径上的 `kalyx` 与钉版的信号包，`repl/src/` 没有办法把别处的源文件编进来，私有项由编译器拒绝	见各条	1	见 f06-t03-guard.tsv
+T33	D1	库的一侧不变	核对	批 1 的差异：根 `Cargo.toml` 只多两处 exclude 与注释；根 `Cargo.lock`、`guard/crates.txt`、`guard/std-paths.txt`、`api/root-names.txt` 逐字节不变	相同；现成的测试 `unsafe_code_fails_in_the_library_and_in_the_program` 与 `tests/root_names.rs` 照旧通过	1;2	-
+T34	D5	请求的 Context	核对	`Context` 只在 `repl/src/` 建；库的 guard 规则不变	一处按请求建，一处按回退行建	2	-
+T35	D5	公开入口	核对	`Session`、`serialize`、`operations` 等的签名	新增 0 项；`src/` 只动 `src/main.rs`；会话契约不动	2	-

@@ -1,0 +1,34 @@
+file	batches	change	content
+repl/Cargo.toml	1	新建	独立工作区、`publish = false`、lint 照根包、两个依赖
+repl/Cargo.lock	1	新建	由根锁文件播种，19 个登记处的包
+repl/src/main.rs	1;2	新建	批 1 是骨架：说明还没有实现，状态 2；批 2 换成注册信号、读选项、调用会话
+repl/tests/skeleton.rs	1;2	新建	T05；批 2 删去
+guard/repl-crates.txt	1	新建	19 个包名
+guard/bin-std-paths.txt	1	新建	`std::env::current_exe`、`std::os::unix::process::CommandExt`、`std::process::Command`
+Cargo.toml	1	修改	两处 exclude 与注释
+xtask/src/guard.rs	1	修改	`check_repl_crate`、G01–G15 与测试；测试夹具 `MANIFEST` 补两处 exclude，`:835` 一例改写；规则多时放 `xtask/src/guard/repl.rs`
+xtask/src/check.rs	1	修改	步骤 `kalyx-repl`（debug 分道）与三处步骤表测试
+xtask/src/check/lanes.rs	1	修改	`a_repl_failure_stops_the_check`
+xtask/Cargo.toml	1	修改	注释里 `toml` 的用处加上 guard
+xtask/src/main.rs	1	修改	说明里的步骤名单
+CONTRIBUTING.md	1	修改	工作区清单、检查的步骤、guard 读哪些文件与锁文件几段；`repl/Cargo.lock` 何时要更新
+AGENTS.md	1	修改	工作区清单、检查一句、`src/main.rs` 另有一张 std 表
+PORTING.md	1;2	修改	批 1：`:388`、`:390` 两行里的步骤名单、步骤数与测试名；批 2：旧测试一行
+docs/components/repl/contract.md	1;2	修改	批 1：Status、Guard rules、Current deviations；批 2：行语法、行表（`:get` 补 `error-at`，`let` 与 `:clear` 补别的种类）、信号、退出码、std 口径、测试义务、Status
+repl/src/lib.rs	2	新建	`run`：读行、解析、执行、写行
+repl/src/input.rs	2	新建	有上限的读行与唯一一处清标志
+repl/src/line.rs	2	新建	行语法
+repl/src/options.rs	2	新建	启动选项与行上选项
+repl/src/signal.rs	2	新建	`SignalCancelProbe`
+repl/tests/	2	新建	真程序的行为、信号、随机往返
+repl/tests/fixtures/lines.tsv	2	新建	f06-t03-lines.tsv 的英文版
+tests/fixtures/README.md	2	修改	新夹具的说明
+tests/fixtures/startup_options.tsv	2	新建	两个程序共用的启动选项夹具
+src/main.rs	2	修改	`kalyx repl` 的转调、用法文字、模块说明、夹具测试
+tests/cli.rs	2	修改	T06、T07、T08
+docs/components/cli/contract.md	2	修改	删去 planned 与偏差
+docs/components/command/contract.md	2	修改	只动 `:400–402` 与 Current deviations 里讲 REPL 的几句（R20）
+docs/architecture.md	2	修改	开头的组件清单、命令行程序与 REPL 两行
+docs/semantics.md	2	修改	命令行一节里“还没有实现”的一句
+docs/formal-verification.md	2	修改	分级表 A0 一行加上 REPL
+README.md	1;2	修改	批 1：仓库里有什么一段加 `repl/`；批 2：REPL 一节、构建、退出码、已知局限
