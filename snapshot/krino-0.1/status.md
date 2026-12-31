@@ -13,7 +13,7 @@
 | krino/0.1/C00 | PLANNED | NOT RUN | 导出、检查器与分析器；3 个任务 |
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
 | krino/0.1/H00 | COMPLETE | PASS | 公开与仓库文字；2 个任务；T00、T01 COMPLETE |
-| krino/0.1/H01 | IN PROGRESS | NOT RUN | 作业、源码与行模式前端；3 个任务；T00 IN PROGRESS |
+| krino/0.1/H01 | IN PROGRESS | NOT RUN | 作业、源码与行模式前端；3 个任务；T00 COMPLETE |
 | krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 BLOCKED |
 | krino/0.1/H03 | PLANNED | NOT RUN | 0.1 收尾；1 个任务 |
 
@@ -33,7 +33,7 @@
 | krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-h00-t00-close](../../progress/history/krino/2026-12-22-h00-t00-close.md) |
 | krino/0.1/H00/T01 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-h00-t01-single](../../progress/history/krino/2026-12-23-h00-t01-single.md) |
-| krino/0.1/H01/T00 | IN PROGRESS | NOT RUN | D1–D4 勾选；批 4（recording）；[2026-12-31-h01-t00-batch3](../../progress/history/krino/2026-12-31-h01-t00-batch3.md) |
+| krino/0.1/H01/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-h01-t00-close](../../progress/history/krino/2026-12-31-h01-t00-close.md) |
 | krino/0.1/H01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工 |
