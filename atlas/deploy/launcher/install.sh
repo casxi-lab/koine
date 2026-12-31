@@ -26,9 +26,9 @@
 #      another install.sh is running, or ../verifier/common.sh or ../launchd/launcher.plist is missing
 #   3  it failed, and what this run made is removed again; nothing was there before, but perhaps the roster and the journal, which stay
 #   4  it failed, and something is there: what was there before, partly or wholly replaced, or what could not be removed
-. "$(dirname "${BASH_SOURCE[0]}")/../verifier/common.sh" || { echo '装启动器：没有开始，什么都没有改，原因见上一行'; exit 2; }
+. "$(dirname "${BASH_SOURCE[0]}")/../verifier/common.sh" || { echo '装调度程序：没有开始，什么都没有改，原因见上一行'; exit 2; }
 exec < /dev/null
-WHAT=装启动器
+WHAT=装调度程序
 BASE=/Library/casxi-launcher
 JOB=casxi.launcher
 PLIST=/Library/LaunchAgents/$JOB.plist

@@ -184,7 +184,8 @@ class Queue(CommandsCase):
 
     def test_a_reason_that_is_new_to_it_is_kept_and_shown_as_it_came(self):
         one = command()
-        self.send(one)
+        self.ask()
+        self.assertEqual(self.send(one)[0], 201)
         self.assertEqual(self.given(results=[result(one, "refused", reason="before-recovery")]), [])
         self.assertEqual([(c["status"], c["reason"]) for c in self.list()["commands"]], [("refused", "before-recovery")])
 

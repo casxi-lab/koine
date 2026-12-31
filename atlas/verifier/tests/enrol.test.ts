@@ -280,7 +280,7 @@ describe('the other commands', () => {
       s.close();
       const { json, lines } = await status(r);
       expect(json.commands.map((x: Record<string, unknown>) => x.stage)).toEqual([{ at: 'given' }, { at: 'not-done', reason: 'elsewhere', detail: '2' }, undefined]);
-      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ').at(-1))).toEqual(['已接受，已交给启动器', '已接受，没有做（elsewhere 2）', '已接受']);
+      expect(lines.filter((l: string) => l.includes('推进')).map((l: string) => l.split('  ').at(-1))).toEqual(['已接受，已交给调度程序', '已接受，没有做（elsewhere 2）', '已接受']);
     });
     it('no passkey in use, before the first and after the last was revoked: 3', async () => {
       const none = await status(rig(() => [], true));

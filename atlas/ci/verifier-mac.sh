@@ -53,6 +53,8 @@ holds() {
   if "$@"; then row ok "$what"; else row WRONG "NOT so: $what"; fi
 }
 said() { grep -q -- "$1" "$out"; }
+# because <words>: that this was the reason of the case before, whose exit status and last line others have too.
+because() { holds "it was for that: $1" said "$1"; }
 none() {
   local f
   for f in "$@"; do [ ! -e "$f" ] || { ls -ld "$f"; return 1; }; done
@@ -123,7 +125,7 @@ for f in "${install_files[@]:1}"; do
 done
 for f in "${launcher_files[@]:1}"; do
   all_but fewer "$f" "${launcher_files[@]}"
-  expect 2 '装启动器：没有开始，什么都没有改' "install the launcher without $f" sudo /bin/bash "$copies/fewer/launcher/install.sh" --owner "$me"
+  expect 2 '装调度程序：没有开始，什么都没有改' "install the launcher without $f" sudo /bin/bash "$copies/fewer/launcher/install.sh" --owner "$me"
   if grep -qE 'is missing|No such file' "$out"; then row ok 'it was for that file'; else row WRONG 'it was not for that file'; fi
 done
 if id "$user" > /dev/null 2>&1 || [ -e "$test" ] || [ -e "$real" ] || [ -e "$plist" ] || [ -e "$launcher" ] || [ -e "$agent" ]; then row WRONG 'something was made without that file'; else row ok 'nothing was made without that file'; fi
@@ -168,18 +170,24 @@ both='还留着：测试用户 _casxiverifiertest，测试用户组 _casxiverifi
 # As when macOS asks in its window, and nobody answers.
 fake /usr/bin/dscl 'if [ "$2" = -delete ]; then exec /bin/sleep 1000; fi'
 expect 3 "弹窗试探：等了 4 秒，macOS 没有答复，可能有窗口还在等人点“好”；$both" 'the probe, when macOS does not answer' "${faked[@]}" --probe
+because 'the user _casxiverifiertest: macOS did not answer in time'
 expect 0 '弹窗试探：macOS 让删除用户；测试用的东西都已删除' 'the probe over what that has left' sudo /bin/bash "$copies/probe/verifier/isolation.sh" --probe
 if grep -q 'that one is deleted' "$out"; then row ok 'it was for that one'; else row WRONG 'it was not for that one'; fi
 expect 4 "隔离实测：全部通过；$both" 'the whole test, when macOS does not answer at the end' "${faked[@]}" "${args[@]}"
+because 'the user _casxiverifiertest: macOS did not answer in time'
 expect 3 "没有做成，没有结论，原因见上面以 FAILED 或 STOPPED 开头的行；$both" 'the whole test over that, and macOS still does not' "${faked[@]}" "${args[@]}"
+because 'the user _casxiverifiertest: macOS did not answer in time'
 expect 0 '全部通过，测试用的东西都已删除' 'the whole test over what that has left' "${isolation[@]}" "${args[@]}"
 fake /usr/bin/dscl 'if [ "$2" = -delete ]; then echo "<main> delete status: eDSPermissionError"; exit 40; fi'
 expect 1 "弹窗试探：macOS 不让建或不让删除用户，见上面以 FAILED 或 NOT 开头的行；$both" 'the probe, when macOS refuses' "${faked[@]}" --probe
+because 'the user _casxiverifiertest: <main> delete status: eDSPermissionError'
 expect 0 '隔离实测：测试用的东西都已删除' 'remove what that has left' "${isolation[@]}" --remove
 # A job that launchd keeps, and a process that outlives being killed.
 fake /bin/launchctl 'if [ "$1" = bootout ]; then echo "Boot-out failed: 5: Input/output error"; exit 5; fi'
 expect 5 '隔离实测：全部通过，但测试用的后台任务或它的进程还在；还留着：测试用的后台任务 casxi.verifier-isolation' 'the whole test, when the job stays' "${faked[@]}" "${args[@]}"
+because 'still there after 5 seconds: Boot-out failed: 5'
 expect 5 '隔离实测：还留着：测试用的后台任务 casxi.verifier-isolation' 'remove it, when the job stays' "${faked[@]}" --remove
+because 'still there after 5 seconds: Boot-out failed: 5'
 expect 0 '隔离实测：测试用的东西都已删除' 'remove the job' "${isolation[@]}" --remove
 expect 0 '' 'first part, for a user with a process' sudo /bin/bash "$scripts/isolation-setup.sh" "${args[@]}"
 sudo -u "$user" /bin/sleep 600 &
@@ -196,18 +204,23 @@ echo 'process.exit(1);' | sudo tee "$test/lib/broken.mjs" > /dev/null
 install=(sudo /bin/bash "$copies/install/verifier/install.sh" --user "$user" --node "$test/node" --server http://127.0.0.1:9)
 token=(--token-file "$test/token")
 expect 2 '没有开始，什么都没有改' 'install a bundle that is not root'"'"'s' "${install[@]}" "${token[@]}" --bundle "$bundle"
+because "$bundle belongs to uid"
 expect 2 '没有开始，什么都没有改' 'install without a token' "${install[@]}" --bundle "$test/lib/verifier.mjs"
+because 'there is no token'
 expect 2 '没有开始，什么都没有改' 'install while another one does' sudo lockf -kn /Library/LaunchDaemons "${install[@]:1}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
-if grep -q 'another install.sh is running' "$out"; then row ok 'it was for the other one'; else row WRONG 'it was not for the other one'; fi
+because 'another install.sh is running'
 expect 3 '这次建的都已删除' 'install one that does not run' "${install[@]}" "${token[@]}" --bundle "$test/lib/broken.mjs"
+because 'its passkeys, read as'
 if [ -e "$real" ] || [ -e "$plist" ]; then row WRONG 'something of that is left'; else row ok 'nothing of that is left'; fi
 # tmutil ends with 0 and has done nothing; and it says what it says to a terminal without Full Disk Access.
 faked=(sudo /bin/bash "$fakes/verifier/install.sh" "${install[@]:3}" --bundle "$test/lib/verifier.mjs")
 fake /usr/bin/tmutil 'if [ "$1" = addexclusion ]; then exit 0; fi'
 expect 3 '这次建的都已删除。要装，先让会话看上一行' 'install, when macOS would back its files up all the same' "${faked[@]}" "${token[@]}"
+because 'would still be backed up: \[Included\]'
 holds 'nothing of that is left, and nothing was started' none "$real" "$plist"
 fake /usr/bin/tmutil 'if [ "$1" = addexclusion ]; then echo "tmutil: addexclusion requires Full Disk Access privileges."; exit 80; fi'
 expect 3 '完全磁盘访问权限' 'install, when macOS wants Full Disk Access for that' "${faked[@]}" "${token[@]}"
+because 'would still be backed up: \[Included\]'
 expect 0 '已装好，正在运行；还是试签：签的命令不进台账' 'install' "${install[@]}" "${token[@]}" --bundle "$test/lib/verifier.mjs"
 pid=$(sudo launchctl print system/casxi.verifier | awk '$1 == "pid" { print $3; exit }')
 if [ "$(ps -o user= -p "$pid" | tr -d ' ')" = "$user" ]; then row ok "it runs as $user"; else row WRONG "process $pid does not run as $user"; fi
@@ -217,13 +230,19 @@ refused "$me renames $real" mv "$real" "$real.moved"
 holds "what it writes is left out of the backups" excluded "$real/state"
 expect 0 '已装好，正在运行；还是试签' 'install again, with the token that is there' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 expect 4 '再运行一次，或用 --remove 删掉' 'install one that does not start over it' "${install[@]}" --bundle "$test/lib/never-starts.mjs"
+because 'does not say within 30 seconds that it has started'
 expect 0 '已装好，正在运行' 'install the right one again' "${install[@]}" --bundle "$test/lib/verifier.mjs"
-# Between the new program and the new config.
-fake /usr/bin/install 'case "$*" in *"/Library/casxi-verifier/lib/verifier.mjs" | *"/Library/casxi-launcher/lib/launcher.mjs") pkill -a -KILL -f "/fakes/[a-z]*/install.sh"; exit 1 ;; esac'
+# Between the new program and the new config. pkill takes the signal first of all; where it stops nobody, the installing goes on to its end.
+# Not `sudo` itself, which ends as what it runs does.
+halfway() {
+  fake /usr/bin/install "case \"\$*\" in *'/Library/casxi-verifier/lib/verifier.mjs' | *'/Library/casxi-launcher/lib/launcher.mjs') pkill -$1 -a -f '^/bin/bash .*/fakes/[a-z]*/install.sh' && exit 1 ;; esac"
+}
+halfway KILL
 expect 137 '' 'install again, killed halfway' "${faked[@]}"
 holds 'launchd has nothing to start after that' unhooked "$plist" system/casxi.verifier
-fake /usr/bin/install 'case "$*" in *"/Library/casxi-verifier/lib/verifier.mjs" | *"/Library/casxi-launcher/lib/launcher.mjs") pkill -a -TERM -f "/fakes/[a-z]*/install.sh"; exit 1 ;; esac'
+halfway TERM
 expect 4 '再运行一次，或用 --remove 删掉' 'install over that, stopped halfway' "${faked[@]}"
+because 'FAILED: stopped by a signal'
 holds 'nor after that' unhooked "$plist" system/casxi.verifier
 expect 0 '已装好，正在运行' 'install the right one over that' "${install[@]}" --bundle "$test/lib/verifier.mjs"
 # With a passkey and a command that was tried, those of the test. And with the ledger agent's socket: here one of the test's
@@ -231,10 +250,12 @@ expect 0 '已装好，正在运行' 'install the right one over that' "${install
 for f in keys.json nonces.jsonl audit.jsonl; do sudo cp -p "$test/state/$f" "$real/state/$f"; done
 right=("${install[@]}" --bundle "$test/lib/verifier.mjs")
 expect 2 '没有开始，什么都没有改' 'install with a ledger that is not there' "${right[@]}" --ledger "$test/agent/s"
+because 'is no socket: is the ledger agent running'
 sudo install -d -o "$user" -g wheel -m 0755 "$test/agent"
 sudo -u "$user" "$test/node" -e 'require("node:net").createServer().listen(process.argv[1])' "$test/agent/s" &
 until [ -S "$test/agent/s" ] || ! kill -0 $! 2> /dev/null; do sleep 0.2; done
 expect 2 '没有开始，什么都没有改' 'install with a ledger in a directory that others may read' "${right[@]}" --ledger "$test/agent/s"
+because 'alone (0700)'
 sudo chmod 0700 "$test/agent"
 expect 0 '签的命令写进台账' 'install with a ledger' "${right[@]}" --ledger "$test/agent/s"
 expect 0 '签的命令写进台账' 'install again, with the ledger that is there' "${right[@]}"
@@ -256,60 +277,75 @@ config other.json "$(id -u _www)"
 echo '{}' > "$home/empty.json"
 options=(--owner "$me" --verifier "$user" --node "$test/node" --native "$copies/peercred.node" --config "$home/right.json")
 start=(sudo /bin/bash "$copies/launcher/launcher/install.sh" "${options[@]}")
-unchanged='装启动器：没有开始，什么都没有改'
+unchanged='装调度程序：没有开始，什么都没有改'
 expect 2 "$unchanged" 'the launcher, without being root' "${start[@]:1}" --bundle "$copies/launcher.mjs"
+because 'has to run as root'
 expect 2 "$unchanged" 'the launcher for an owner who does not exist' "${start[@]}" --bundle "$copies/launcher.mjs" --owner nobody-of-this-name
+because 'is no person'"'"'s user'
 expect 2 "$unchanged" 'the launcher for a verifier who is a person' "${start[@]}" --bundle "$copies/launcher.mjs" --verifier "$me"
+because 'is no system user'
 expect 2 "$unchanged" 'a launcher that is not root'"'"'s' "${start[@]}" --bundle "$4"
+because "$4 belongs to uid"
 expect 2 "$unchanged" 'the launcher with a config that says nothing' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/empty.json"
+because 'empty.json will not do: .* is missing'
 expect 2 "$unchanged" 'the launcher with a config for another verifier' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/other.json"
+because "the config's verifier is not the uid of $user"
 expect 2 "$unchanged" 'the launcher with a native module that is none' "${start[@]}" --bundle "$copies/launcher.mjs" --native "$copies/launcher.mjs"
+because 'will not do: it gives no peercred'
 expect 2 "$unchanged" 'the launcher while another install.sh runs' sudo lockf -kn /Library/LaunchAgents "${start[@]:1}" --bundle "$copies/launcher.mjs"
-holds 'it was for the other one' said 'another install.sh is running'
+because 'another install.sh is running'
 # A Node as Homebrew builds it: with a library of its own beside it.
 sudo cp "$node" "$copies/node-other"
 sudo cc -dynamiclib -o "$copies/c" -install_name "$copies/c" -compatibility_version 1 -current_version 9999 -Wl,-reexport-lc++ -x c /dev/null
 sudo install_name_tool -change /usr/lib/libc++.1.dylib @executable_path/c "$copies/node-other"
 sudo codesign -f -s - "$copies/node-other"
 expect 2 "$unchanged" 'the launcher by a Node that loads a library from elsewhere' "${start[@]}" --bundle "$copies/launcher.mjs" --node "$copies/node-other"
-holds 'it was for that library' said "loads 1 libraries that are not the system's: $copies/c"
+because "loads 1 libraries that are not the system's: $copies/c"
 expect 2 '装验签器：没有开始，什么都没有改' 'the verifier by a Node that loads a library from elsewhere' "${right[@]}" --node "$copies/node-other"
-holds 'it was for that library' said "loads 1 libraries that are not the system's: $copies/c"
+because "loads 1 libraries that are not the system's: $copies/c"
 holds 'nothing was made by any of these' none "$launcher" "$agent" "$home/state" "$home/socket"
 
 expect 3 '这次建的都已删除' 'a launcher that does not start' "${start[@]}" --bundle "$copies/never-starts.mjs"
+because 'does not say within 30 seconds that it has started'
 holds 'nothing of that is left' none "$launcher" "$agent" "$home/state" "$home/socket"
 faked=(sudo /bin/bash "$fakes/launcher/install.sh" "${options[@]}" --bundle "$copies/launcher.mjs")
 fake /usr/bin/tmutil 'if [ "$1" = addexclusion ]; then exit 0; fi'
 expect 3 '这次建的都已删除。要装，先让会话看上一行' 'the launcher, when macOS would back its files up all the same' "${faked[@]}"
+because 'would still be backed up: \[Included\]'
 holds 'nothing of that is left, and nothing was started' none "$launcher" "$agent" "$home/state" "$home/socket"
-expect 0 '装启动器：已装好，正在运行' 'the launcher' "${start[@]}" --bundle "$copies/launcher.mjs"
+expect 0 '装调度程序：已装好，正在运行' 'the launcher' "${start[@]}" --bundle "$copies/launcher.mjs"
 pid=$(launchctl print "$gui/casxi.launcher" | awk '$1 == "pid" { print $3; exit }')
 if [ "$(ps -o user= -p "$pid" | tr -d ' ')" = "$me" ]; then row ok "it runs as $me"; else row WRONG "process $pid does not run as $me"; fi
 holds 'its roster and journal are left out of the backups' excluded "$home/state"
 for f in launcher.mjs peercred.node channel.mjs mcp.json prompt.md; do refused "$me appends to $launcher/lib/$f" append "$launcher/lib/$f"; done
 for f in "$launcher/etc/config.json" "$agent"; do refused "$me appends to $f" append "$f"; done
 journal=$(head -1 "$home/state/journal.jsonl")
-expect 0 '装启动器：已装好，正在运行' 'the launcher again' "${start[@]}" --bundle "$copies/launcher.mjs"
+expect 0 '装调度程序：已装好，正在运行' 'the launcher again' "${start[@]}" --bundle "$copies/launcher.mjs"
 holds 'it has its journal still' [ "$(head -1 "$home/state/journal.jsonl")" = "${journal:-none}" ]
 expect 4 '再运行一次，或用 --remove 删掉' 'a launcher that does not start over it' "${start[@]}" --bundle "$copies/never-starts.mjs"
-fake /usr/bin/install 'case "$*" in *"/Library/casxi-launcher/lib/launcher.mjs") pkill -a -KILL -f "/fakes/[a-z]*/install.sh"; exit 1 ;; esac'
+because 'does not say within 30 seconds that it has started'
+halfway KILL
 expect 137 '' 'the launcher over that, killed halfway' "${faked[@]}"
 holds 'launchd has nothing to start after that' unhooked "$agent" "$gui/casxi.launcher"
-expect 0 '装启动器：已装好，正在运行' 'the launcher over that' "${start[@]}" --bundle "$copies/launcher.mjs"
+expect 0 '装调度程序：已装好，正在运行' 'the launcher over that' "${start[@]}" --bundle "$copies/launcher.mjs"
 
 # The verifier with it.
 with=(--launcher "$home/socket/s" --native "$copies/peercred.node")
 expect 2 '没有开始，什么都没有改' 'the verifier with a launcher and without its native module' "${right[@]}" "${with[@]:0:2}"
+because 'wants --native as well'
 expect 2 '没有开始，什么都没有改' 'the verifier with a native module that is not root'"'"'s' "${right[@]}" "${with[@]}" --native "$5"
+because "$5 belongs to uid"
 expect 2 '没有开始，什么都没有改' 'the verifier with a native module and no launcher' "${right[@]}" "${with[@]:2}"
+because '--native is for --launcher'
 expect 2 '没有开始，什么都没有改' 'the verifier with a launcher that is not there' "${right[@]}" "${with[@]}" --launcher "$home/socket/none"
+because "is no socket that $user gets to"
 expect 2 '没有开始，什么都没有改' 'the verifier with a launcher and no ledger' "${right[@]}" "${with[@]}" --ledger none
-holds 'it was for the ledger' said 'has to be in the ledger first'
-expect 0 '签的命令写进台账，再由启动器照做' 'the verifier with the launcher' "${right[@]}" "${with[@]}"
+because 'has to be in the ledger first'
+expect 0 '签的命令写进台账，再由调度程序照做' 'the verifier with the launcher' "${right[@]}" "${with[@]}"
 refused "$me appends to $real/lib/peercred.node" append "$real/lib/peercred.node"
-expect 0 '签的命令写进台账，再由启动器照做' 'the verifier again, with the launcher that is there' "${right[@]}"
+expect 0 '签的命令写进台账，再由调度程序照做' 'the verifier again, with the launcher that is there' "${right[@]}"
 expect 2 '没有开始，什么都没有改' 'the verifier with the launcher that is there and no ledger any more' "${right[@]}" --ledger none
+because 'has to be in the ledger first'
 expect 0 '签的命令写进台账，由你转交给会话' 'the verifier without the launcher again' "${right[@]}" --launcher none
 holds 'the native module went with it' none "$real/lib/peercred.node"
 if grep -q launcher "$real/etc/config.json"; then row WRONG 'the config names a launcher still'; else row ok 'the config names no launcher any more'; fi
@@ -317,14 +353,17 @@ if grep -q launcher "$real/etc/config.json"; then row WRONG 'the config names a 
 # And without it again.
 stop=(sudo /bin/bash "$copies/launcher/launcher/install.sh" --remove)
 expect 2 "$unchanged" 'remove the launcher, and nobody'"'"'s' "${stop[@]}"
+because 'is no person'"'"'s user'
 expect 2 "$unchanged" 'remove the launcher, with more than that' "${stop[@]}" "${options[@]}"
+because '--remove goes with --owner alone'
 fake /bin/launchctl 'if [ "$1" = bootout ]; then echo "Boot-out failed: 5: Input/output error"; exit 5; fi'
-expect 4 '装启动器：没有删干净' 'remove the launcher, when the job stays' sudo /bin/bash "$fakes/launcher/install.sh" --remove --owner "$me"
-expect 0 '装启动器：已删除；名册、流水与开着的会话都留着' 'remove the launcher' "${stop[@]}" --owner "$me"
+expect 4 '装调度程序：没有删干净' 'remove the launcher, when the job stays' sudo /bin/bash "$fakes/launcher/install.sh" --remove --owner "$me"
+because 'the job casxi.launcher: still there after 5 seconds: Boot-out failed: 5'
+expect 0 '装调度程序：已删除；名册、流水与开着的会话都留着' 'remove the launcher' "${stop[@]}" --owner "$me"
 holds 'nothing but those is left' none "$launcher" "$agent"
 holds 'its journal is there, and still left out of the backups' excluded "$home/state"
 holds 'it is the same journal' [ "$(head -1 "$home/state/journal.jsonl")" = "${journal:-none}" ]
-expect 0 '装启动器：已删除' 'remove the launcher, where nothing is' "${stop[@]}" --owner "$me"
+expect 0 '装调度程序：已删除' 'remove the launcher, where nothing is' "${stop[@]}" --owner "$me"
 
 expect 0 '已装好，正在运行；新签的命令等着：不写进台账，也不作废' 'install without the ledger again' "${right[@]}" --ledger none
 if grep -q ledger "$real/etc/config.json"; then row WRONG 'the config names a ledger still'; else row ok 'the config names no ledger any more'; fi
@@ -333,6 +372,7 @@ echo x | sudo tee -a "$real/state/nonces.jsonl" > /dev/null
 expect 0 '已装好，正在运行，但它现在不取命令' 'install over files that are damaged' "${right[@]}"
 fake /bin/launchctl 'if [ "$1" = bootout ]; then echo "Boot-out failed: 5: Input/output error"; exit 5; fi'
 expect 4 '装验签器：没有删干净' 'remove it, when the job stays' sudo /bin/bash "$fakes/verifier/install.sh" --remove
+because 'the job casxi.verifier: still there after 5 seconds: Boot-out failed: 5'
 expect 0 "留在 $real/state" 'remove it, once a passkey is registered' "${install[@]:0:3}" --remove
 holds 'that is left out of the backups still' excluded "$real/state"
 sudo rm -r "$real"

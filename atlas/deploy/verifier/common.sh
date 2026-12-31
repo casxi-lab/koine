@@ -120,8 +120,11 @@ as() {
 unfit_native() {
   local user=$1 file=$2 said
   shift 2
-  said=$(as "$user" "$NODE" -e 'const [file, ...names] = process.argv.slice(1), native = require(file);
-for (const n of names) if (typeof native[n] !== "function") throw new Error("it gives no " + n);' "$file" "$@" 2>&1) || printf '%s will not do: %s' "$file" "$(printf '%s' "$said" | grep -m 1 Error)"
+  said=$(as "$user" "$NODE" -e 'const [file, ...names] = process.argv.slice(1);
+try {
+  const native = require(file), none = names.find(n => typeof native[n] !== "function");
+  if (none) throw new Error("it gives no " + none);
+} catch (e) { console.log(e.message.split("\n")[0]); process.exitCode = 1; }' "$file" "$@" 2>&1) || printf '%s will not do: %s' "$file" "$said"
 }
 
 # put_verifier <base> <user> <bundle> <server> <token file> [<the agent's socket> [<the launcher's> <peercred.node>]]: the verifier's

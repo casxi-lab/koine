@@ -4,7 +4,7 @@
 # atlas/deploy/verifier/ 里以后在负责人的 Mac 上跑的同一份脚本，也同他那里一样，只把各自要的几个文件拷进归 root 的目录，
 # 从那里跑。启动器（atlas/launcher，koine/0.4/A02/T01）的安装脚本 atlas/deploy/launcher/install.sh 也在这里跑，验签器再接上它、
 # 拿掉它；这里没有账号，不开会话。各种情形与预期由 atlas/ci/verifier-mac.sh 给出，逐条打印用时、退出码、最后一行，与每一次被拒的原文；
-# 最后核对用户、用户组、launchd 项与文件同跑之前一样。先探一次这台机器给得出什么（mac-probe.sh），看过结果就删。
+# 最后核对用户、用户组、launchd 项与文件同跑之前一样。
 # 这里与负责人的 Mac 有三处不同，都只能在他的 Mac 上看：sudo 不要密码，试不出 `sudo -k` 的作用；系统完整性保护（SIP）关着；
 # 没有人看着屏幕，也就看不到 macOS 问“终端”能不能管理这台电脑的窗口，只能以假的 dscl 试“没有人点”与“点了不允许”。
 # 不是 required 检查，规则集不变。PR 改到这些脚本、验签器或本文件时运行，也可以手动运行。只读：检出不留凭据，不连两个站点。
@@ -16,7 +16,6 @@ on:
   pull_request:
     paths:
       - .github/workflows/verifier-mac.yml
-      - atlas/ci/mac-probe.sh
       - atlas/ci/verifier-mac.sh
       - atlas/deploy/launchd/launcher.plist
       - atlas/deploy/launchd/verifier.plist
@@ -66,9 +65,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-
-      - name: 先探一次：登录着的图形会话、tmutil、fsync
-        run: /bin/bash atlas/ci/mac-probe.sh "$(command -v node)"
 
       - name: 按锁文件安装，打三个包，编译原生模块
         working-directory: atlas

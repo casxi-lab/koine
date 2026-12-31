@@ -135,6 +135,6 @@ case $STARTED in
   *'takes no command'*) last 0 '已装好，正在运行，但它现在不取命令：原因见上面以 it runs 开头的一行' ;;
   *'is only tried'*) last 0 '已装好，正在运行；还是试签：签的命令不进台账' ;;
   *'signed waits'*) last 0 '已装好，正在运行；新签的命令等着：不写进台账，也不作废' ;;
-  *'accepted carried out'*) last 0 '已装好，正在运行；签的命令写进台账，再由启动器照做' ;;
+  *'accepted carried out'*) last 0 '已装好，正在运行；签的命令写进台账，再由调度程序照做' ;;
   *) last 0 '已装好，正在运行；签的命令写进台账，由你转交给会话' ;;
 esac
