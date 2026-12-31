@@ -1,0 +1,31 @@
+row	location	section	subject	expected	note
+SC01	koine@09a32f67f:plans/krepi-target-scope.md:58	需求目录/产品能力	CAP-18 设备管理	核对不改	含电量与充电、背光与自动休眠、受控关机；确认与 ADR 口径一致，能力目录原则不改
+SC02	koine@09a32f67f:plans/krepi-target-scope.md:100	需求目录/接口	IF-05 显示	必改	现写“电源管理服务的位置与接口由 krepi/0.1/F01/T05 比较”，ADR 定案后改写为定下的背光/面板亮度机制落位并补引 ADR
+SC03	koine@09a32f67f:plans/krepi-target-scope.md:102	需求目录/接口	IF-07 电源	视ADR决定	不加 ui 保持不变；若 ADR 细化电源管理服务职责、合盖或关机协议则同步补注并引 ADR
+SC04	koine@09a32f67f:plans/krepi-target-scope.md:119	需求目录/接口	IF-24 显示与输入设备服务	视ADR决定	核对面板电源与背光/面板亮度控制通道分界，不扩 IF-24 且与 ADR 一致则不改
+SC05	koine@09a32f67f:plans/krepi-target-scope.md:335	翻盖接入 HIL 之后的第一次实例化	翻盖整机的接入与验收	核对不改	含 0.6「电源、热与生命周期设备」合盖事件（PW17/PW20）；核对合盖硬件关屏与事件归属一致
+SC06	koine@09a32f67f:plans/krepi-target-scope.md:396	覆盖核对/条目的去向	「电源、热与生命周期设备」去向	核对不改	原 0.3 移至 0.6、0.5 先行 10 码、浮动 1 码；本任务不改版本切分，核对与 ADR 一致
+SC07	koine@09a32f67f:plans/krepi-target-scope.md:592	覆盖核对/覆盖矩阵	CAP-18 覆盖行	必改	0.1 落点列 krepi/0.1/F01/T05，合入后补注 ADR 编号；保留既有 ADR-0115 摘要
+SC08	koine@09a32f67f:plans/krepi-target-scope.md:607	覆盖核对/覆盖矩阵	IF-05 覆盖行	视ADR决定	核对 0.6「电源、热与生命周期设备」（背光）与「产品屏与键盘驱动」的背光/亮度归属表述
+SC09	koine@09a32f67f:plans/krepi-target-scope.md:609	覆盖核对/覆盖矩阵	IF-07 覆盖行	必改	0.1 落点 krepi/0.1/F01/T05 补注 ADR 编号，并核对软件关机与电源服务落点摘要
+SC10	koine@09a32f67f:plans/krepi-target-scope.md:781	跨项目条目	kyto 电源电路	视ADR决定	保留 ADR-0115 摘要；若 ADR 细化关机确认、PMIC_EN 边界或掉电预警衔接则补注 ADR
+SC11	koine@09a32f67f:plans/krepi-target-scope.md:785	跨项目条目	kyto 装配与散热	核对不改	热阈值归 0.6 队首过热阈值 ADR；核对温控与电源分界无冲突
+SC12	koine@09a32f67f:plans/krepi-target-scope.md:803	其他项目向 krepi 要的内容	kosmo 0.5 对 krepi 的要求	核对不改	核对电源与生命周期五接口及面板电源分界落点与 ADR 一致
+SC13	koine@09a32f67f:plans/krepi-target-scope.md:877	决定与边界/跨项目	ADR-0052 决策 42、43 摘要	视ADR决定	核对满载、定时上电闹钟与掉电预警摘要；是否随 OD-M33 补注由批 2 随 ADR 核定
+SC14	koine@09a32f67f:plans/krepi-target-v0.6.md:7	0.6 页首/队首	队首待决 ADR 清单	必改	将“电源管理架构的 ADR（0.1 的 krepi/0.1/F01/T05）”改为已由本 ADR 决定，保留其余队首待决项
+SC15	koine@09a32f67f:plans/krepi-target-v0.6.md:10	0.6 页首/内容	「电源、热与生命周期设备」代码列表	视ADR决定	核对 DV16（横握产品屏驱动与背光机制）及 PW03–PW18、ST16 的归属与部分名
+SC16	koine@09a32f67f:plans/krepi-target-v0.6.md:11	0.6 页首/内容	「产品屏与键盘驱动」代码列表	视ADR决定	核对 DV16 背光/亮度机制表述与 ADR 选定通道分工一致
+SC17	koine@09a32f67f:plans/krepi-target-v0.6.md:28	0.6 页首/前提	主题门项所等：软件关机与电源	视ADR决定	核对软件关机（5 V 不撤、PMIC 待机）及掉电预警线表述与 ADR-0115、OD-M33 及本 ADR 一致
+SC18	koine@09a32f67f:plans/krepi-target-v0.6.md:45	0.6 本版的条目	「存储栈」条目	视ADR决定	核对关机顺序（先文件服务再块服务、排空后发 power-ready）与掉电预警单笔写完成描述和 ADR 一致
+SC19	koine@09a32f67f:plans/krepi-target-v0.6.md:46	0.6 本版的条目	「电源、热与生命周期设备」条目本体	必改	核心更新行：写入 ADR 编号与链接、定下的服务位置与五接口、背光/亮度机制落位、CPU 空闲降档结论、D2 关机顺序与 D3 参数态
+SC20	koine@09a32f67f:plans/krepi-target-v0.6.md:47	0.6 本版的条目	「产品屏与键盘驱动」条目	视ADR决定	核对 DV16 背光/面板亮度表述与本版「电源、热与生命周期设备」及 ADR 一致
+SC21	koine@09a32f67f:plans/krepi-target-v0.5.md:10	0.5 页首/内容	「证明：创建通路、调度调整与关机复位入口」代码	核对不改	列 KO25、PW21；本任务 D5 不新增额外内核入口，核对与 0.5 既定入口一致
+SC22	koine@09a32f67f:plans/krepi-target-v0.5.md:12	0.5 页首/内容	「电源、热与生命周期设备」0.5 先行 10 码	视ADR决定	核对 KS14（降档与限制操作）、KP12、PW07、PW08、PW10、PW11、PW16、PW21 与 ADR 空闲/关机结论一致
+SC23	koine@09a32f67f:plans/krepi-target-v0.5.md:39	0.5 本版的条目	「证明：创建通路、调度调整与关机复位入口」条目	视ADR决定	核对四组五处入口（含 KS14/KP12 限制停放与 PW08 关机复位）与 ADR 结论一致、不增新入口
+SC24	koine@09a32f67f:plans/krepi-target-v0.5.md:67	0.5 实例化问题	Q-094 热与功率进入调度	视ADR决定	不提前答 Q-094；若 ADR 对 CPU 空闲与不真下线定下前置边界，可补注另见 ADR
+SC25	koine@09a32f67f:plans/krepi-target-v0.2.md:49	0.2 本版的条目	「设备权限、输入与显示」面板电源与背光接口指针	视ADR决定	核对面板电源归显示设备服务、背光/亮度与用户活动信号归 0.6 电源条目的表述与 ADR 一致
+SC26	koine@09a32f67f:docs/architecture/interfaces.md:20	初始接口清单	IF-05 显示	视ADR决定	同步 krepi-target-scope.md 的 IF-05 表述，明确背光/面板亮度机制落位与 ADR 引用
+SC27	koine@09a32f67f:docs/architecture/interfaces.md:22	初始接口清单	IF-07 电源	必改	不加 ui 不变；补注 F01/T05 ADR 编号及电源服务、保存关机与掉电预警分界
+SC28	koine@09a32f67f:docs/architecture/interfaces.md:76	尚待决策	电池和电源电路	核对不改	选型属 kyto（ADR-0115），核对实测功耗、续航与关机行为前提与本 ADR 无冲突
+SC29	koine@09a32f67f:plans/krepi-target-scope.md:506	覆盖核对/kosmo 需求	kosmo 需求 7：面板电源	视ADR决定	落点含「电源、热与生命周期设备」与 PW14；核对面板电源与背光/亮度控制分界与 ADR 一致
+SC30	koine@09a32f67f:docs/architecture/interfaces.md:39	初始接口清单	IF-24 显示与输入设备服务	视ADR决定	与 SC04 成对核对面板电源与背光/亮度通道分界，不扩 IF-24 且与 ADR 一致则不改
