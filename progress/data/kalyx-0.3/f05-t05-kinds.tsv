@@ -1,0 +1,51 @@
+kind	wire_tag	answer	decode_then_encode_by_command
+term	0x00	Term	同一份字节
+divrem	0x01	Divrem	同一份字节
+gcdex	0x02	Gcdex	同一份字节
+squarefree	0x03	Squarefree	同一份字节
+roots	0x04	Roots	同一份字节
+root-count	0x05	RootCount	同一份字节
+function-value	0x06	FunctionValue	同一份字节
+factorization	0x07	Factorization	同一份字节
+partial-fractions	0x08	PartialFractions	同一份字节
+rational-function	0x09	RationalFunction	同一份字节
+query	0x0A	Query	同一份字节
+multivariate-ring	0x0B	MultivariateRing	同一份字节
+multivariate-polynomial	0x0C	MultivariatePolynomial	同一份字节
+multivariate-division	0x0D	MultivariateDivision	同一份字节
+multivariate-factorization	0x0E	MultivariateFactorization	同一份字节
+series	0x0F	Series	同一份字节
+real-algebraic	0x10	RealAlgebraic	同一份字节
+complex-algebraic	0x11	ComplexAlgebraic	同一份字节
+complex-roots	0x12	ComplexRoots	同一份字节
+real-set	0x13	RealSet	同一份字节
+relation	0x14	RealRelation	同一份字节
+number-field	0x15	NumberField	同一份字节
+field-element	0x16	FieldElement	同一份字节
+number	0x17	Term	成为种类 `term` 的字节（R02）
+constant	0x18	Term	成为种类 `term` 的字节（R02）
+algebraic-constant	0x19	Term	成为种类 `term` 的字节（R02）
+complex-algebraic-constant	0x1A	Term	成为种类 `term` 的字节（R02）
+symbol	0x1B	Term	成为种类 `term` 的字节（R02）
+call	0x1C	Term	成为种类 `term` 的字节（R02）
+piecewise	0x1D	Term	成为种类 `term` 的字节（R02）
+formal-call	0x1E	Term	成为种类 `term` 的字节（R02）
+power	0x1F	Term	成为种类 `term` 的字节（R02）
+product	0x20	Term	成为种类 `term` 的字节（R02）
+sum	0x21	Term	成为种类 `term` 的字节（R02）
+condition	0x22	Term	成为种类 `term` 的字节（R02）
+truth	0x23	Truth	同一份字节
+evidence	0x24	Evidence（本任务加）	同一份字节
+precision	0x40	Precision	同一份字节
+real-ball	0x41	RealBall	同一份字节
+complex-ball	0x42	ComplexBall	同一份字节
+rounded-real	0x43	RoundedReal	同一份字节
+text	0x44	Text	同一份字节
+list	0x45	List	同一份字节
+tuple	0x46	Tuple	同一份字节
+record	0x47	Record	同一份字节
+map	0x48	Map	同一份字节
+iterator	0x49	Iterator	同一份字节
+binary64	0x4C	Binary64（本任务加）	同一份字节
+polynomial	0x4E	Polynomial（本任务加）	同一份字节
+assumption-scope	0x4F	AssumptionScope	同一份字节

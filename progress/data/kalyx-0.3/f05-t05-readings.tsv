@@ -1,0 +1,23 @@
+reading	criterion	content	basis
+R01	D1	分母 N = 50：值种类表 53 种中已有编码的各种，不含 `user-function`、`program`、`random-stream`。50 种都经库函数 `encode_value`、`decode_value` 往返一次，再经命令 `decode-value` 解码一次	任务行 D1；`kalyx@390c05e20:src/value/kind.rs` 的 `VALUE_KINDS`；种类表
+R02	D1	命令 `decode-value` 给出的是 `Answer`。12 个形状种类（`0x17` 至 `0x22`）的值与 `term` 共用 `Answer::Term`，所以经命令解码后再编码，得到的是种类 `term` 的字节；其余 38 种得到原来的字节。库函数的往返不受影响。写进编码契约	`kalyx@390c05e20:src/command/values.rs`；`Value::from_term` 只建种类 `term`
+R03	D1	分母 M = 38：`Answer` 基线 35 个变体，本任务加 `Evidence`、`Binary64`、`Polynomial` 三个。不加的话 `decode-value` 给不出这三种，存进列表再以 `col-elem` 取出会报 `Internal`。三种的显示照已有的规则，`answer` 行仍是 8 个字段，不加行种类与行尾字段。命令入口契约的会签清单不含变体，按普通改动审；合入前告知 kosmo	ADR-0105 决策 8 列有命令 `decode-value`，D3 专节与依赖契约写入口覆盖全部种类；命令入口契约 “Changes without co-signature” 第一条
+R04	D1	`Answer` 到 `Value` 的公开函数是方法 `Answer::to_value(&self, context: &mut Context) -> Result<Value>`，就是现在 crate 内的 `value_of`，与会话绑定共用；不公开反方向。放编码契约的 “Public entries”，不动命令入口契约的正文。`Answer::List` 一类变体的载荷类型是 `Value`，库外也能构造，得到的值以载荷自己的种类为准	OD-C94；CD-150 与它的补记
+R05	D1	`encode-value` 与 `value-digest` 不读角色与变量，`input` 以 `literal_input` 读，接受任何值；会话中整个输入是存储名时取存下的值。结果是 `Answer::Text`：编码的小写十六进制，摘要为 64 个字符	CD-150 要求写明 `encode-value` 读什么；与 `literal` 同一读法
+R06	D1	`decode-value` 的 `input` 也以 `literal_input` 读，值须是字符串，别的种类报 `Unsupported`；内容须是偶数个小写十六进制字符，否则报 `InvalidEncoding`，一份编码只有一种写法。这样 `encode-value` 显示的文字可以直接作输入，存下的字符串也可以；不收不带引号的十六进制，因为 `ab` 也是名字	严格解码；`ab12` 一类写法与会话名字相同
+R07	D1	命令不把编码的字节计作输出，只计工作量，做法同 `value_digest`；输出由写行时按行长计。十六进制使长度加倍，所以默认限额下能写成一行的编码约到 32 KiB	命令入口契约：入口从不计输出，一行所计的输出等于它的长度
+R08	D1	CD-228：`encode_stored`、`decode_stored` 留到 1.0，由该版首个里程碑的环境快照（X7-SNAP）接；`decode_value_with_digest` 同样没有生产调用者，一并写进编码契约 Not yet 的那一行。代码不动	CD-228 的第 (1) 种去向；`plans/kalyx-target-scope.md` 与 ADR-0024 的 1.0 一行
+R09	D1	CD-112：不改算法，在编码契约写明限制：一个整数的进制转换是一次原语运算，中间不核对取消与截止时间，用时比位数增长得快，调用方调高 `max_integer_bits` 时要计入。附 1,000,000 位的用例（C13），用时量出后写进批次记录	CD-112 建议的第一种；命令入口契约对截止时间已有“一次正在运行的原语运算”的说法
+R10	D2	0.3 的类别：标量与符号、复代数数与复球、近似值（包络）、集合与迭代器；矩阵在 0.4，带单位的量在 0.7。告知 krepi，不等答复	任务行 D2
+R11	D3	OD-C193：第 2 类 `input` 的 `0x01` 后接一份完整的值编码，带版本字节与种类标签，不加字节。能作输入的是种类 `term`；`user-function`、`program` 在 `kalyx/0.3/F06` 登记种类后也可以，现在这两种值建不出来。别的种类报 `Unsupported`，包括 12 个形状种类，否则同一个项会有两个键。没化简的表达式、`call f(…)` 与还没有成为值的函数传源文本	负责人回答 kalyx-20261231T1700Z
+R12	D3	契约写明：项是化简以后的。`0*f` 编译成项再传，`f` 的定义域条件已经不在，键与依赖都不含 `f`；要保留就传源文本	CD-208；会话契约 “Bound names in operands” 的 Dependencies 一条
+R13	D3	依赖由调用方给，`compute_cache_key` 不读会话、不提取依赖：提取的公开入口归 `kalyx/0.3/F06/T02`。契约写明会话请求要列哪些：不化简的表达式的自由名字，加上整个操作数是存储名的位置；多列只会少命中，漏列会误用旧结果，拿不准就把会话的绑定全部列上	CD-208；给本任务的通知第 1 至 5 条；ADR-0105 D3 专节的函数签名
+R14	D3	会话请求的锚点：依赖列全时取 `0x01`，列出所调用的用户函数，没有就是 0 条，这样的键可以跨会话共用；依赖没有列全时取 `0x02`。会话版本只是一个会话自己的计数，两个会话可以都在版本 3 而绑定不同，所以带 `0x02` 的键只在那一个会话内有效。`0x00` 只给不经会话的请求	ADR-0105 F7 对三种标签的定义；CD-208 留给本任务的一问
+R15	D3	依赖、变量与调用表三处的名字都须按 UTF-8 字节严格升序，同名或乱序一律 `InvalidBinding`；字段表只对依赖写了错误种类，另两处照它	ADR-0105 F2、F3、F7
+R16	D3	CD-211：限额内编不出时 `compute_cache_key` 报 `ResourceLimit`，不改成 `Ok(None)`，因为共用判据 RB 要核对限额标识；`Ok(None)` 只给外部依赖。契约写明调用方把它当作不能缓存、照常求值；求键另用一个上下文，不与求值共用工作量，否则求键会让本来算得出的请求超限	CD-211；共用判据 RB
+R17	D3	契约写明键管到哪里：缓存的是请求的结果（值、状态或 `Fault`），不是 `Outcome` 或它的一行，那里有请求的三个版本。限额不进键，所以 `ResourceLimit` 不能缓存，`Cancelled`、`DeadlineExceeded` 也不能；会改会话的请求（`session-set`、`session-clear`、`assume`）不能以缓存代替执行，否则没有提交	ADR-0105 F6；krepi 会签时提过的一条
+R18	D3	模式一项：`approx` 取 `Approximate`，带它实际所用的 `precision` 值，写数字或写存储名都一样；其余操作取 `Exact`。`precision` 的起始保护位也在 `0x40` 的编码里，字段表的列举漏写，测试照编码补上	ADR-0105 F5；编码契约 `0x40` 的字段
+R19	D3	引擎版本由一处常量给出，公开读法与原像都取自它；契约写明包版本分不出同一个开发版本号下的不同提交	OD-C94；CD-151
+R20	D4	两份向量放 `vectors/`。值编码 126 行，与 `tests/support/encoding_seeds.tsv` 逐行相同，另有摘要一列；缓存键 54 行：基准 1、每个可改的字段 1（字段表 37 行去掉设置项）、另 17 行见用例表 K38 至 K54，每行写原像与键。文件写明所用的版本字符串并照它重算，所以包版本变了向量不用重写；公开函数用现在的版本另有 C17 核对	任务行 D4；包版本进原像，不固定就会在每次改版本号时全部失效
+R21	D5	切片 0 行：标注表 827 行的代码只有 X3-ENTRY、O-REPL、O1、O-PRG、O-ENV、X3、O-CLI 七种，没有值编码与缓存键；冻结树的命令行也没有这几条命令	`koine@bf8bc9d11:progress/data/kalyx-0.3/annotations.tsv`；`kalyx@390c05e20:vectors/cli_cases.tsv` 中 `encode`、`digest` 0 处
+R22	D5	CR 取办法 (a)，见 C25；`docs/architecture.md` 编码与缓存键两行的首个生产调用者改成实况	共用判据 CR

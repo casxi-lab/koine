@@ -1,0 +1,56 @@
+case	criterion	group	input	expected	batch
+C01	D1	登记	`encode-value`、`decode-value`、`value-digest`	分派表 95→98；操作名索引、未知操作消息、元数据、命令行的完备性测试一起改；`M`、`B` 重算（估 1084、1375）	批 1
+C02	D1	编码	无会话：`encode-value` 的输入为数、字符串、嵌套的列表与记录	`Answer::Text`，内容等于 `encode_value` 的字节写成小写十六进制	批 1
+C03	D1	编码	会话中：38 种 `Answer` 各绑定一次，再 `encode-value` 那个名字	同上；`Answer` 经 `to_value` 得到的值编码、严格解码后结构相等	批 1
+C04	D1	编码负例	`encode-value` 的输入为 `1 +`	`Syntax`，带位置	批 1
+C05	D1	解码	50 个种类各一份编码交给 `decode-value`	值与库函数解出的结构相等；12 个形状种类成为 `term`	批 1
+C06	D1	解码负例	奇数个字符、大写字母、非十六进制字符	`InvalidEncoding`	批 1
+C07	D1	解码负例	输入是数或列表，不是字符串	`Unsupported`	批 1
+C08	D1	解码负例	种子表的 50 个畸形输入经命令	错误种类与库函数相同	批 1
+C09	D1	解码	列表里放 `evidence`、`binary64`、`polynomial`，解码、绑定，再 `col-elem` 取出	得到三种新变体，不报 `Internal`	批 1
+C10	D1	摘要	`value-digest` 的输入同 C02	64 个小写十六进制字符，等于对 `encode_value` 的字节取 SHA-256	批 1
+C11	D1	摘要负例	`value-digest` 的输入为 `(1`	`Syntax`，带位置	批 1
+C12	D1	输出	编码长到 answer 行装不下	执行成功、不计输出；写行时报 `ResourceLimit(OutputBytes)`，不写半行	批 1
+C13	D1	大整数（CD-112）	把 `max_integer_bits` 调到 1,000,000，编码并解码一个 1,000,000 位的整数	往返相等；计费照契约按机器字与字节线性；单次转换的用时写进批次记录	批 1
+C14	D2	契约	0.3 覆盖的类别与 0.4、0.7 的差额	写进编码契约	批 1
+C15	D4	向量	值编码的向量文件 126 行	76 行解码、再编码、摘要三样重算相同，50 行得所写的错误；与种子表逐行相同	批 1
+C16	D3	同键	同一请求算两次；只改 `Limits`、`input_version`、`context_version`、`settings_version`	键的字节相同	批 2
+C17	D3	版本	引擎版本的公开读法	三项与原像开头的字节相同，两处取自同一处定义	批 2
+C18	D3	限额（CD-211）	依赖是 4,545 个 `1` 的列表，默认限额	求键报 `ResourceLimit(Work)`；`col-len` 用另一个上下文照常得 4545	批 2
+C19	D3	已编译的输入	种类为 `number`、`list` 与调用方登记的种类的值	`Unsupported`，三种各一条	批 2
+C20	D3	已编译的输入	`0x4A`、`0x4B` 开头的编码	这两种值现在建不出来：严格解码报 `InvalidEncoding`，各一条；`kalyx/0.3/F06` 登记种类时改	批 2
+C21	D3	已编译的输入	`0*f` 编译成项，与项 `0`	两个键相同（化简后不含 `f`）：把契约的提醒钉成测试；改传源文本时两个键不同	批 2
+C22	D4	向量	缓存键的向量文件 54 行	由库内函数以文件所写的版本字符串重算原像与键	批 2
+C23	D5	深度	128 层的列表：编码、解码、摘要、作依赖求键	2 MiB 的线程栈上通过；多一层报 `ResourceLimit(Depth)`	批 2
+C24	D5	随机	三条命令各 1,000 个固定种子的随机请求	不 panic、不报 `Internal`、`Context::retained()` 为 0	批 1
+C25	D5	CR	`encode-value`、`decode-value`、`value-digest`、`compute_cache_key`	办法 (a)：结果中的字节与摘要只能由编码器与摘要封装得到；严格解码以非规范字节被拒为证	批 2
+RB01	D5	RB	`encode-value`，输入 `1/2`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB02	D5	RB	`encode-value`，输入 `[1, {a: "x"}, (2, true)]`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB03	D5	RB	`encode-value`，会话中绑定的 `roots`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB04	D5	RB	`decode-value`，`1/2` 的编码	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB05	D5	RB	`decode-value`，RB02 的编码	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB06	D5	RB	`decode-value`，$\sqrt 2$ 的 `real-algebraic` 编码（解码时重新隔离）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB07	D5	RB	`value-digest`，输入 `"aé"`	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB08	D5	RB	`value-digest`，RB02 的输入	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB09	D5	RB	`Answer::to_value`，`roots` 的答案（要复制）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB10	D5	RB	`Answer::to_value`，列表的答案（共用存储）	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB11	D5	RB	库函数 `value_digest`，RB02 的值	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 1
+RB12	D5	RB	`compute_cache_key`，只有源文本的请求	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 2
+RB13	D5	RB	`compute_cache_key`，七类字段都不空的请求	工作量与存储恰为所需时通过，少 1 时得 `ResourceLimit` 并核对限额标识；第 1 至第 K 次计费处各取消一次得 `Cancelled`；失败后输入、会话与它的版本、`Context::retained()` 不变	批 2
+K38	D3	向量	`iter-collect it`，依赖 `it` 是一个 `range` 迭代器	产生键	批 2
+K39	D3	向量	`io_dependency` 为 `FileOrDevice`	`Ok(None)`	批 2
+K40	D3	向量	两个依赖同名	`InvalidBinding`	批 2
+K41	D3	向量	依赖 `b`、`a` 不按字节升序	`InvalidBinding`	批 2
+K42	D3	向量	两个变量同名	`InvalidBinding`	批 2
+K43	D3	向量	变量 `y`、`x` 不按字节升序	`InvalidBinding`	批 2
+K44	D3	向量	调用表两个函数同名	`InvalidBinding`	批 2
+K45	D3	向量	调用表 `g`、`f` 不按字节升序	`InvalidBinding`	批 2
+K46	D3	向量	假设写作 `x: real, y: positive`	与 K47 同键	批 2
+K47	D3	向量	假设写作 `y: positive, x: real`	与 K46 同键	批 2
+K48	D3	向量	依赖是 map，条目先 `1` 后 `"k"` 构造	与 K49 同键	批 2
+K49	D3	向量	依赖是 map，条目先 `"k"` 后 `1` 构造	与 K48 同键	批 2
+K50	D3	向量	`operation` 为 `ab`、`variable` 为 `c`	与 K51 不同键（字段之间不串）	批 2
+K51	D3	向量	`operation` 为 `a`、`variable` 为 `bc`	与 K50 不同键	批 2
+K52	D3	向量	会话请求 `simplify 0*f`，依赖 `f = 1/x`	与 K53 不同键，锚点都是空的 `0x01`	批 2
+K53	D3	向量	同一请求，`f` 改绑为 `1/(x - 1)`	与 K52 不同键	批 2
+K54	D3	向量	会话请求 `refine r`，`width` 为 `1/100`，`r` 为 $x^2 - 2$ 的根	与把 `r` 改绑为 $x^2 - 3$ 的根时不同键（后者在测试中，不另占一行）	批 2
