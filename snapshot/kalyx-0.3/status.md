@@ -12,7 +12,7 @@
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T04 COMPLETE |
+| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T04 COMPLETE；T05 IN PROGRESS |
 | kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
@@ -56,7 +56,7 @@
 | kalyx/0.3/F05/T02 | COMPLETE | PASS | D1–D5 勾选；批 4；[2026-12-23-f05-t02-close](../../progress/history/kalyx/2026-12-23-f05-t02-close.md) |
 | kalyx/0.3/F05/T03 | COMPLETE | PASS | D1–D4 勾选；批 4；[2026-12-24-f05-t03-close](../../progress/history/kalyx/2026-12-24-f05-t03-close.md) |
 | kalyx/0.3/F05/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-f05-t04-close](../../progress/history/kalyx/2026-12-31-f05-t04-close.md) |
-| kalyx/0.3/F05/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T05 | IN PROGRESS | NOT RUN | [2026-12-31-f05-t05-start](../../progress/history/kalyx/2026-12-31-f05-t05-start.md) |
 | kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
 | kalyx/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
@@ -276,7 +276,7 @@
 | OD-C190 | 2026-12-31 | 先试更省的写法 | [2026-12-31-od-c192-plan-change](../../progress/history/kalyx/2026-12-31-od-c192-plan-change.md) |
 | OD-C191 | 2026-12-31 | 有空位就开（推荐） | — |
 | OD-C192 | 2026-12-31 | 用试做版，做完它 | [2026-12-31-od-c192-plan-change](../../progress/history/kalyx/2026-12-31-od-c192-plan-change.md) |
-| OD-C193 | 2026-12-31 | 用现成的值编码（推荐） | — |
+| OD-C193 | 2026-12-31 | 用现成的值编码（推荐） | [2026-12-31-f05-t05-start](../../progress/history/kalyx/2026-12-31-f05-t05-start.md) |
 
 ## 发现登记
 
