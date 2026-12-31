@@ -1,0 +1,148 @@
+case	group	line	reading	translation	status	output	span	note
+L001	操作行	eval 1/3 + 1/6	请求	eval |  | 1/3 + 1/6	0	value	-	-
+L002	操作行	   eval   1+1   	请求	eval |  | 1+1	0	value	-	首尾与词间的空白去掉
+L003	操作行	eval -2	请求	eval |  | -2	0	value	-	选项只在行首
+L004	操作行	eval\t1	请求	eval |  | 1	0	value	-	tab 也是空白
+L005	操作行	--var x diff x^2	请求	diff | x | x^2	0	value	-	-
+L006	操作行	diff x^2	请求	diff |  | x^2	1	error Syntax	-	没有隐含的变量，同参数模式
+L007	操作行	diff x x^2	请求	diff |  | x x^2	1	error Syntax	-	不收位置变量
+L008	操作行	--var x gcd x^2 - 1; right=x - 1	请求	gcd | x | x^2 - 1 | right=x - 1	0	value	-	-
+L009	操作行	--var x gcd x^2 - 1 ;  right = x - 1	请求	gcd | x | x^2 - 1 | right=x - 1	0	value	-	角色名去空白
+L010	操作行	round 7/4; bits=2; rounding=nearest	请求	round |  | 7/4 | bits=2 | rounding=nearest	0	answer	-	-
+L011	操作行	subs x - y; binding=x = y; binding=y = x	请求	subs |  | x - y | binding=x = y | binding=y = x	0	value	-	文本里可以有 `=`，角色可以重复
+L012	操作行	--var x rel-and 1/x > 0; right=x <= 2	请求	rel-and | x | 1/x > 0 | right=x <= 2	0	answer	-	-
+L013	操作行	poly-ring variables=x, y; monomial_order=lex	请求	poly-ring |  |  | variables=x, y | monomial_order=lex	0	answer	-	-
+L014	操作行	iter-product	请求	iter-product |  | 	0	answer	-	-
+L015	操作行	iter-product source=[0, 1]; source=[2, 3]	请求	iter-product |  |  | source=[0, 1] | source=[2, 3]	0	answer	-	-
+L016	缺操作数	at x	用法	missing operand point	2	-	0..4	带入的负例：行首是已登记的操作而缺操作数，出自旧测试 malformed_commands_do_not_hide_following_valid_calculations
+L017	缺操作数	--var x gcd x^2 - 1	用法	missing operand right	2	-	8..19	-
+L018	缺操作数	--var x gcd	用法	missing INPUT	2	-	8..11	-
+L019	缺操作数	eval	用法	missing INPUT	2	-	0..4	-
+L020	缺操作数	set	用法	missing INPUT	2	-	0..3	同名的绑定写 literal set
+L021	缺操作数	round 7/4; bits=2	用法	missing operand rounding	2	-	0..17	-
+L022	缺操作数	subs x	用法	missing operand binding	2	-	0..6	至少一项的角色
+L023	缺操作数	--var x gcd ; right=x	用法	missing INPUT	2	-	8..21	INPUT 一段是空的
+L024	缺操作数	  --var x gcd x^2 - 1 	用法	missing operand right	2	-	10..21	区间不含选项与首尾的空白
+L025	缺操作数	let a = gcd x^2 - 1	用法	missing operand right	2	-	8..19	let 查右边操作的角色
+L026	缺操作数	let a = set	用法	missing INPUT	2	-	8..11	-
+L027	缺操作数	session-set name=a; operation=session-vars	用法	missing operand name	2	-	0..42	照元数据 session-set 读 INPUT，同参数模式
+L028	缺操作数	session-set x; name=a; operation=gcd	请求	session-set |  | x | name=a | operation=gcd	1	error Syntax	-	被包的操作缺角色由库查，与 let 不同
+L029	拆段与转义	--var x gcd x^2 - 1; x - 1	用法	an operand has no `=`	2	-	21..26	旧的位置写法
+L030	拆段与转义	eval ;	用法	an operand is empty	2	-	6..6	空的操作数
+L031	拆段与转义	--var x gcd x; right=x;	用法	an operand is empty	2	-	23..23	行尾多一个 ;
+L032	拆段与转义	--var x gcd x; =3	用法	an operand has an empty role	2	-	15..15	空的角色名
+L033	拆段与转义	--var x gcd x; ri\\ght=3	用法	the role of an operand holds a backslash	2	-	17..18	角色名里有反斜杠
+L034	拆段与转义	--var x gcd x; right=	请求	gcd | x | x | right=	1	error-at Syntax	-	给了但是空的，不算缺
+L035	拆段与转义	--var x gcd x; right=x; bogus=1	请求	gcd | x | x | right=x | bogus=1	1	error-at Unsupported	-	没有登记的角色由库报
+L036	拆段与转义	eval 1;2	用法	an operand has no `=`	2	-	7..8	顶层的 ; 是分隔
+L037	拆段与转义	eval 1\\;2	请求	eval |  | 1;2	1	error Syntax	-	转义后是文本，由库报
+L038	拆段与转义	eval 1 \\\\ 2	请求	eval |  | 1 \\ 2	1	error Syntax	-	-
+L039	拆段与转义	eval 1\\2	用法	an unknown escape	2	-	6..8	未知的转义
+L040	拆段与转义	eval 1\\	用法	a backslash ends the line	2	-	6..7	反斜杠在行末
+L041	拆段与转义	eval 1\\\r	用法	a backslash ends the line	2	-	6..7	先去掉行尾的 CR
+L042	拆段与转义	eval 1\\ 	请求	eval |  | 1 	0	value	-	转义的空格是文本
+L043	拆段与转义	literal \\(1; 2\\]	用法	the role of an operand holds a backslash	2	-	14..15	转义的括号不计深度
+L044	拆段与转义	literal (1; 2]	请求	literal |  | (1; 2]	1	error Syntax	-	括号不分种类
+L045	拆段与转义	literal \\"a	请求	literal |  | "a	1	error Syntax	-	转义的引号不开始字符串
+L046	拆段与转义	literal "é"; x	用法	an operand has no `=`	2	-	14..15	区间按字节数
+L047	拆段与转义	--var x gcd (x + 1; right=x	用法	missing operand right	2	-	8..27	括号没有闭合，; 归 INPUT
+L048	拆段与转义	--var x gcd (x+1); right=x + (1	请求	gcd | x | (x+1) | right=x + (1	1	error-at Syntax	-	-
+L049	拆段与转义	col-concat "a;b=\\"c"; right="|;"	请求	col-concat |  | "a;b=\\"c" | right="|;"	0	answer	-	字符串里不分段、不解释转义
+L050	拆段与转义	literal "a\\nb"	请求	literal |  | "a\\nb"	0	answer	-	字符串里的转义交给库
+L051	拆段与转义	col-len "abc; right=2	请求	col-len |  | "abc; right=2	1	error Syntax	-	字符串没有结尾
+L052	拆段与转义	col-equal {a: 1}; right=record(a: 1)	请求	col-equal |  | {a: 1} | right=record(a: 1)	0	answer	-	-
+L053	拆段与转义	approx x; precision=bits: 30\\; rounding: nearest\\; abs: 1/1000000\\; rel: 1/1000000\\; guards: 0..16\\; iterations: 100; scope=-; binding=x=[1, 2]	请求	approx |  | x | precision=bits: 30; rounding: nearest; abs: 1/1000000; rel: 1/1000000; guards: 0..16; iterations: 100 | scope=- | binding=x=[1, 2]	0	state	-	一段里的 ; 要转义；结为状态
+L054	拆段与转义	poly-ring x, y; monomial_order=lex	用法	an operand has no `=`	2	-	10..14	不读 INPUT 的操作只收角色
+L055	拆段与转义	session-vars x	用法	an operand has no `=`	2	-	13..14	-
+L056	拆段与转义	member D; quotient	用法	an operand has no `=`	2	-	10..18	-
+L057	选项	--work 100 eval 1	请求	eval |  | 1	0	value	-	-
+L058	选项	--work 0 eval 1	请求	eval |  | 1	1	error ResourceLimit	-	上限不够
+L059	选项	--limits max_nodes=1 eval x + y	请求	eval |  | x + y	1	error ResourceLimit	-	-
+L060	选项	--limits max_nodes=9;max_work=5 eval 1	请求	eval |  | 1	1	error ResourceLimit	-	选项的值里有 ;
+L061	选项	--limits max_nodes=9; eval 1	用法	--limits needs settings `field=value`	2	-	9..21	末尾多一个 ;
+L062	选项	--limits max_output_bytes=4 eval 1	请求	eval |  | 1	1	-	-	值写不成一行：没有结果行，标准错误有说明
+L063	选项	--limits - eval 1	请求	eval |  | 1	0	value	-	不改启动时的限额
+L064	选项	--deadline 0s eval 1	请求	eval |  | 1	1	error DeadlineExceeded	-	-
+L065	选项	--work x eval 1	用法	--work needs a whole number of 64 bits, in decimal digits only	2	-	7..8	-
+L066	选项	--work	用法	--work needs a whole number of 64 bits, in decimal digits only	2	-	0..6	-
+L067	选项	--work 5	用法	an option needs an operation	2	-	0..8	-
+L068	选项	--work 5 --work 6 eval 1	用法	--work may not be repeated	2	-	9..15	-
+L069	选项	--work 5 --limits work=6 eval 1	用法	--work and --limits both set max_work	2	-	9..17	-
+L070	选项	--limits nope=1 eval 1	用法	--limits needs settings `field=value`	2	-	9..15	-
+L071	选项	--deadline 5 eval 1	用法	--deadline needs a whole number and a unit, ns, us, ms or s	2	-	11..12	没有单位
+L072	选项	--deadline	用法	--deadline needs a whole number and a unit, ns, us, ms or s	2	-	0..10	-
+L073	选项	--operand right=x gcd x	用法	unknown option	2	-	0..9	写成 ; ROLE=TEXT
+L074	选项	--nope 1 eval 1	用法	unknown option	2	-	0..6	-
+L075	选项	eval 1 --work 5	请求	eval |  | 1 --work 5	1	error Syntax	-	行尾的选项不收
+L076	选项	--work 5 :vars	用法	a command that starts with `:` takes no option	2	-	9..14	-
+L077	裸表达式	1+1	请求	literal |  | 1+1	0	value	-	-
+L078	裸表达式	-2 + 3	请求	literal |  | -2 + 3	0	value	-	不是选项
+L079	裸表达式	--2	请求	literal |  | --2	0	value	-	-
+L080	裸表达式	--x + 1	用法	unknown option	2	-	0..3	行首 -- 加字母是选项；写 literal --x + 1
+L081	裸表达式	"a;b"	请求	literal |  | "a;b"	0	answer	-	-
+L082	裸表达式	[1, 2]	请求	literal |  | [1, 2]	0	answer	-	-
+L083	裸表达式	x	请求	literal |  | x	0	value	-	没有绑定时是符号
+L084	裸表达式	nosuch	请求	literal |  | nosuch	0	value	-	打错的操作名读成符号，写进契约
+L085	裸表达式	nosuch -2	请求	literal |  | nosuch -2	0	value	-	同上，读成减法
+L086	裸表达式	nosuch x	请求	literal |  | nosuch x	1	error Syntax	-	-
+L087	裸表达式	nosuch x; y	用法	an operand has no `=`	2	-	10..11	-
+L088	裸表达式	nosuch x y z	请求	literal |  | nosuch x y z	1	error Syntax	-	-
+L089	裸表达式	eval(1+2)	请求	literal |  | eval(1+2)	1	error Syntax	-	没有这个函数
+L090	裸表达式	1+	请求	literal |  | 1+	1	error Syntax	-	-
+L091	裸表达式	# comment	请求	literal |  | # comment	1	error Syntax	-	没有注释
+L092	裸表达式	eval（NBSP）1	请求	literal |  | eval（NBSP）1	1	error Syntax	-	U+00A0 不是空白
+L093	裸表达式	eval 1（NUL）	请求	eval |  | 1（NUL）	1	error Syntax	-	NUL 由库报
+L094	裸表达式	gdc x^2; right=x	请求	literal |  | gdc x^2 | right=x	1	error-at Unsupported	-	操作名打错而后面写了角色：得到的是未知角色
+L095	裸表达式	quit	请求	literal |  | quit	0	value	-	不是命令，会话不结束
+L096	let	let a = 1/3	绑定 a	literal |  | 1/3	0	committed	-	-
+L097	let	let a=2	绑定 a	literal |  | 2	0	committed	-	-
+L098	let	let a = eval 1/3	绑定 a	eval |  | 1/3	0	committed	-	-
+L099	let	let a = nosuch	绑定 a	literal |  | nosuch	0	committed	-	绑定一个符号，写进契约
+L100	let	--var x let p = expand (x+1)^2	绑定 p	expand | x | (x+1)^2	0	committed	-	-
+L101	let	let p = --var x expand (x+1)^2	绑定 p	literal |  | --var x expand (x+1)^2	1	error Syntax	-	选项不能在 = 之后
+L102	let	--work 0 let a = eval 1	绑定 a	eval |  | 1	1	error ResourceLimit	-	旧值不变
+L103	let	let	用法	expected let NAME = CALCULATION	2	-	0..3	-
+L104	let	let a	用法	expected let NAME = CALCULATION	2	-	0..5	-
+L105	let	let = 1	用法	expected let NAME = CALCULATION	2	-	0..7	-
+L106	let	let a =	用法	expected let NAME = CALCULATION	2	-	0..7	-
+L107	let	let bad name=2	绑定 bad name	literal |  | 2	1	error-at InvalidBinding	-	名字由库查
+L108	let	let pi = 3	绑定 pi	literal |  | 3	1	error-at Unsupported	-	保留名
+L109	let	let a == 1	绑定 a	literal |  | = 1	1	error Syntax	-	-
+L110	let	let a = b = c	绑定 a	literal |  | b = c	1	error Syntax	-	-
+L111	let	LET a = 1	请求	literal |  | LET a = 1	1	error Syntax	-	区分大小写
+L112	let	let=1	请求	literal |  | let=1	1	error Syntax	-	let 后面要有空白
+L113	let	--limits max_output_bytes=4 let a = 1	绑定 a	literal |  | 1	1	-	-	绑定已生效而没有结果行；标准错误说明新版本号
+L114	let	let a = approx x; precision=bits: 30\\; rounding: nearest\\; abs: 1/1000000\\; rel: 1/1000000\\; guards: 0..16\\; iterations: 100; scope=-; binding=x=[1, 2]	绑定 a	approx |  | x | precision=bits: 30; rounding: nearest; abs: 1/1000000; rel: 1/1000000; guards: 0..16; iterations: 100 | scope=- | binding=x=[1, 2]	0	state	-	结为状态时不绑定
+L115	let	let a = session-get name=b	绑定 a	session-get |  |  | name=b	1	error-at Unsupported	-	session-set 不包它
+L116	let	let a = assumptions	绑定 a	assumptions |  | 	0	committed	-	-
+L117	会话操作	session-get name=a	请求	session-get |  |  | name=a	1	error-at UnknownSymbol	-	与 :get a 同一个请求
+L118	会话操作	session-get name=	请求	session-get |  |  | name=	1	error-at InvalidBinding	-	-
+L119	会话操作	session-clear	请求	session-clear |  | 	0	committed	-	-
+L120	会话操作	assume x: positive; mode=replace	请求	assume |  | x: positive | mode=replace	0	committed	-	-
+L121	会话操作	assumptions scope=x: real; scope=y: real	请求	assumptions |  |  | scope=x: real | scope=y: real	0	answer	-	-
+L122	会话操作	session-set 1/3; name=a; operation=eval	请求	session-set |  | 1/3 | name=a | operation=eval	0	committed	-	与 let a = eval 1/3 同一个请求
+L123	会话命令	:get a	请求	session-get |  |  | name=a	1	error-at UnknownSymbol	-	-
+L124	会话命令	:get	用法	:get needs a name	2	-	0..4	-
+L125	会话命令	:get a b	用法	:get takes one name	2	-	5..8	-
+L126	会话命令	:get pi	请求	session-get |  |  | name=pi	1	error-at Unsupported	-	-
+L127	会话命令	:vars	请求	session-vars |  | 	0	answer	-	-
+L128	会话命令	:vars x	用法	:vars takes nothing after it	2	-	6..7	-
+L129	会话命令	:clear	请求	session-clear |  | 	0	committed	-	-
+L130	会话命令	:clear a	请求	session-clear |  |  | name=a	0	committed	-	-
+L131	会话命令	:clear a b	用法	:clear takes one name	2	-	7..10	什么都不清除
+L132	会话命令	:help	帮助	-	0	-	-	-
+L133	会话命令	:help gcd	帮助	gcd	0	-	-	-
+L134	会话命令	:help nosuch	用法	no such operation	2	-	6..12	-
+L135	会话命令	:help :get	用法	no such operation	2	-	6..10	只收操作名
+L136	会话命令	:help let	用法	no such operation	2	-	6..9	同上
+L137	会话命令	:quit	结束	-	0	-	-	-
+L138	会话命令	:exit	结束	-	0	-	-	-
+L139	会话命令	:quit extra	用法	:quit takes nothing after it	2	-	6..11	会话继续
+L140	会话命令	:QUIT	用法	unknown command	2	-	0..5	-
+L141	会话命令	:nope	用法	unknown command	2	-	0..5	-
+L142	会话命令	:	用法	unknown command	2	-	0..1	-
+L143	会话命令	: get a	用法	unknown command	2	-	0..1	-
+L144	空行与行尾	（空行）	空行	-	0	-	-	计入行号，不影响状态
+L145	空行与行尾	  \t 	空行	-	0	-	-	同上
+L146	空行与行尾	eval 1\r	请求	eval |  | 1	0	value	-	行尾的 CR 去掉
+L147	空行与行尾	:quit\r	结束	-	0	-	-	同上
