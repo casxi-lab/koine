@@ -1,0 +1,21 @@
+row	criterion	subject	where	expected	batch
+CH01	D1	搬运清单	PR 的审查	表 PZ 中 `disposition` 为搬或部分的 40 个文件各有去向，逐段落实或在移植记录写明改动	3
+CH02	D1	移植记录	`docs/porting/pcie.md`，另改 `arch.md`、`pi5.md`、`resources.md`、`interrupts.md`	`source`、`paths`、`features` 与六节齐全；写明表 SQ 的 V01–V10 各取哪一种	3
+CH03	D1	复位的路径	主机测试	写复位只落在桥复位控制器的 0x18、0x1c；0x9210 与 0xdeaddead 的那处在代码中 0 处	1
+CH04	D1	次序	主机测试	替身记下的写入次序与表 SQ 的 S07–S34 逐条相同：RESCAL、桥复位、AXI、PHY、训练	1
+CH05	D1	功能文档	`docs/features/platform/pi5-pcie.md`	批 1 为 `partial`，批 3 改 `implemented`，`theorems: none`；源文件带 `//! Feature:` 行	3
+CH06	D2	链路状态	HIL，`pi5-default`，10 次冷启动	`CASXI_PCIE_LINK` 中 `status` 的 [7:4] 为 0xb、`link` 的 [9:0] 为 0x42，`speed=2 width=4`	1
+CH07	D2	RP1 SYSINFO	HIL，`pi5-default`，10 次冷启动	`CASXI_RP1_SYSINFO` 中 `chip=0x20001927`，`platform` 的 [1:0] 为 2	1
+CH08	D2	冷启动次数	HIL，`pi5-default`，10 次冷启动	10 次全过才算；D2 要的 3 次取前 3 次，其余 7 次同样须过	1
+CH09	D3	固件留值的收据	HIL，`pi5-default`，10 次冷启动	`CASXI_PCIE_FIRMWARE` 与 `CASXI_RP1_BARS` 各次都有，取值只记不判	1
+CH10	D3	基线	HIL，`pi5-default`，10 次冷启动	`CASXI_CHECK name=pcie-baseline failures=0x0…0`：窗口关、六个 BAR 为 0、两端不作主；SYSINFO 之后再核一次	1
+CH11	D3	保留固件 BAR 值即拒	主机测试，1 例	替身的一个 BAR 留着固件值而写 0 不生效，基线核对拒绝，指明是哪个 BAR	1
+CH12	D4	以太网来源不投递	主机测试，例 1	原始状态第 6 位（以太网）与第 0 位都为 1，只使能 0 号：解复用只给 0 号	2
+CH13	D4	没有使能就不投递	主机测试，例 2	原始状态任意、使能全 0：一个也不给；使能 0 号而状态只有第 6 位：也不给	2
+CH14	D4	板上投递 1 例	HIL，`pi5-rp1`，3 次冷启动	GPIO17 拉高一次，经回环由 GPIO27 的边沿取中断 261 一次，解复用得 0 号；记录写出原始状态、使能与次数，`count=1`	2
+CH15	D5	D2 的负载	`hil/regression.toml` 的 `pi5-default`	加五个标记与它们的次序、取值，`forbid` 加 `PCIE_FAIL`	1
+CH16	D5	D4 的负载	`hil/regression.toml` 新条目 `pi5-rp1`	测试构建，3 次冷启动，标记、次序、取值与 `forbid` 齐全	2
+CH17	D6	`requirements.md`	`docs/domains/boot-platform/pcie-rp1/`	需求逐条有正例与反例；`features` 写功能文档的 ID	2
+CH18	D6	入口表	同目录 `contract.md`	列：入口、种类、调用者、规则（同 boot 契约）；每个公开函数一行	2
+CH19	D6	OPEN 表	同上	列：站点、种类、是否读写已验证状态、承接、阶段、测试、备注（同 boot 契约）；MMIO、`unsafe` 与解复用各有行，承接 0.2「证明：设备授权与 IRQ 路由」	2
+CH20	D6	`open.json` 与检查	PR 的 CI	由契约重新生成，`cargo xtask formal check` 0 problems，陈述哈希不变	2

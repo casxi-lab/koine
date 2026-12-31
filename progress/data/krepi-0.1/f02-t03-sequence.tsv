@@ -1,0 +1,64 @@
+row	kind	stage	batch	block	offset	action	wait	legacy	public	note
+S01	步	起始核对	1	桥复位	0x20	读，第 12 位须为 0（桥已离开复位）	-	link/mod.rs:215；drivers/rp1/admission.rs:12–13	RS SW_INIT_STATUS，44 号即第 1 组第 12 位	先于任何根寄存器的读，见 V01
+S02	步	固件留值	1	根	0x0004、0x0018、0x0020；0x400c+8i、0x4010+8i、0x4070+4i、0x4080+8i、0x4084+8i（i=0–3）；0x402c 与 0x40d4 起 10 个入站 BAR、0x40ac 与 0x410c 起 10 个重映射；0x4044	只读，写进记录 CASXI_PCIE_FIRMWARE（DR13）	-	platform/rp1.rs:17–19（交接读数）；link/registers.rs:9、:21–27	BS PCIE_MEM_WIN0_*、RC_BAR*_CONFIG_LO、UBUS_BAR*_REMAP、MSI_BAR_CONFIG_LO	旧代码的交接读数没有窗口，窗口部分是新加的
+S03	步	起始核对	1	根	0x0000、0x406c	读，须为 0x271214e4 与 0x500	先等 1 µs，验证计时	link/mod.rs:206–211	BS PCIE_MISC_REVISION；ID 由旧树实测	-
+S04	步	起始核对	1	根	0x4068	读，[7:4] 须为 0x8：根端口，链路与 PHY 都未起，不在 L23	-	link/mod.rs:212	BS PCIE_MISC_PCIE_STATUS	-
+S05	步	起始核对	1	根	0x4064、0x0004	读，0x4064 的第 2、0 位为 0（PERST 有效，无 L23 请求）；命令的 [2:0] 为 0	-	link/mod.rs:213–214	BS PCIE_MISC_PCIE_CTRL	-
+S06	步	起始核对	1	RESCAL	0x0	读，第 0 位须为 0（没有在校准）	-	link/mod.rs:216	RA START	-
+S07	步	RESCAL	1	RESCAL	0x0	第 0 位写 1，读回须为 1	-	link/host.rs:19–28	RA brcm_rescal_reset_set	-
+S08	步	RESCAL	1	RESCAL	0x8	等第 0 位为 1，这份读数留作收据	至多 10 × 100 µs	link/host.rs:29–36	RA 同：100 µs 一次，上限 1,000 µs	-
+S09	步	RESCAL	1	RESCAL	0x0	第 0 位写 0，读回须为 0	-	link/host.rs:40–48	RA 同，Linux 不读回	-
+S10	步	桥复位	1	桥复位	0x18	写 1<<12，读 0x20 的第 12 位须为 1	100 µs	link/host.rs:4–17；link/mod.rs:224	RS SW_INIT_SET；BS brcm_pcie_setup:1380–1396	-
+S11	步	桥复位	1	桥复位	0x1c	写 1<<12，读 0x20 的第 12 位须为 0	100 µs	link/host.rs:4–17；link/mod.rs:225	RS SW_INIT_CLEAR，100–200 µs	-
+S12	步	桥复位	1	根	0x4064	第 2、0 位写 0：保持 PERST 有效	-	link/mod.rs:226	BS PERSTB_MASK、L23_REQUEST_MASK	见 V02
+S13	步	桥复位	1	根	0x4304	第 27 位写 0：SerDes 上电	100 µs	link/mod.rs:227–228	BS HARD_DEBUG_SERDES_IDDQ；:1400–1407	-
+S14	步	关窗口	1	根	0x0004	低半字的 [2:0] 写 0，高半字写 0（状态位写一清零）	-	link/host.rs:89–94	PCI 命令寄存器	-
+S15	步	关窗口	1	根	0x4044	第 0 位写 0：内部 MSI 目标关	-	link/host.rs:95	BS PCIE_MISC_MSI_BAR_CONFIG_LO	-
+S16	步	关窗口	1	根	10 个入站 BAR 与重映射	BAR 的 [4:0] 写 0，重映射的第 0 位写 0	-	link/host.rs:96–100	BS brcm_bar_reg_offset、brcm_ubus_reg_offset:1312–1326；num_inbound_wins 10	见 V03
+S17	步	关窗口	1	根	4 个出站窗口	0x4080+8i 的 [7:0] 写 0xff，0x4084+8i 的 [7:0] 写 0，0x4070+4i 的 0xfff0fff0 写 0xfff0：起点高于终点	-	link/host.rs:101–107	BS PCIE_MEM_WIN0_*(win)	-
+S18	步	关窗口	1	根	0x4410、0x4510	写全 1：屏蔽根与 MSI 两组中断源	-	link/host.rs:108–110	BS INTR2_CPU_BASE 0x4400、MSI_INTR2_BASE 0x4500 加 MASK_SET 0x10	-
+S19	步	主机配置	1	根	0x4008	掩码 0x303480 写 0x203480：SCB 访问、配置读错回全 1、512 字节突发、两个 RCB 位	-	link/host.rs:53	BS PCIE_MISC_MISC_CTRL；:1427–1433	-
+S20	步	主机配置	1	根	0x04dc	掩码 0xdf0 写 0x40：宽度 4，不报 L0s 与 L1；原宽度不是 4 时 0x1804 的第 3 位写 1	-	link/host.rs:54–60	BS PRIV1_LINK_CAPABILITY、PL_REG_PHY_CTL_1；:1474–1497	见 V04
+S21	步	主机配置	1	根	0x043c、0x0188	[23:0] 写 0x060400（桥的类别）；[3:2] 写 0（小端）	-	link/host.rs:61–62	BS :1504–1507、:1541–1544	-
+S22	步	AXI 与超时	1	根	0x40a4、0x4170	第 13、19 位写 1；写全 1：读失败回全 1，不回 AXI 错误	-	link/host.rs:65、:67	BS post_setup_bcm2712:1064–1068	-
+S23	步	AXI 与超时	1	根	0x40a8、0x405c	写 0x0b2d0000、0x0aba0000：UBUS 约 250 ms，配置重试约 240 ms	-	link/host.rs:68–73	BS post_setup_bcm2712:1081–1082	-
+S24	步	AXI 勘误	1	根	0x416c	第 7 位写 0，第 11–13 位写 1；第 12 位读回 0 时（C1）[5:0] 写 15	-	link/host.rs:75–79	BS post_setup_bcm2712:1091–1109	-
+S25	步	AXI 勘误	1	根	0x40a0	第 5 位写 0：不收 VDM	-	link/host.rs:80	BS post_setup_bcm2712:1112–1114	见 V05
+S26	步	AXI 与超时	1	根	0x00bc	低半字的第 8、1、0 位写 0：ASPM 与时钟电源管理关，高半字写 0	-	link/host.rs:83–85	PCIe 链路控制	-
+S27	步	PHY	1	根	0x1100、0x1104	八次 MDIO 写，端口 0，依次 0x1f=0x1600、0x16=0x50b9、0x17=0xbda1、0x18=0x0094、0x19=0x97b4、0x1b=0x5030、0x1c=0x5030、0x1e=0x0007；写地址，读回地址，写数据并置第 31 位，等该位为 0	每次至多 10 × 10 µs；末尾 100 µs	link/phy.rs:4–32	BS post_setup_bcm2712:1031–1049、mdio_write	见 V06
+S28	步	PHY	1	根	0x184c	[7:0] 写 0x12：54 MHz 的时钟周期 18.52 ns	-	link/phy.rs:33	BS PL_PHY_CTL_15；:1055–1058	-
+S29	步	训练	1	根	0x04dc、0x00dc	[3:0] 写 2：上限与目标都是 Gen2	-	link/phy.rs:37–40	BS brcm_pcie_set_gen:608–619	-
+S30	步	训练	1	根	0x4304	掩码 0x31000a 写 0：训练前不用 CLKREQ# 输入	-	link/phy.rs:41	BS PCIE_CLKREQ_MASK、PERST_ASSERT；:1787–1790	-
+S31	步	训练	1	根	0x4064	第 2 位写 1、第 0 位写 0：放开 PERST	100 ms，再至多 20 × 5 ms 等 0x4068 的第 5、4 位都为 1	link/phy.rs:42–50	BS brcm_pcie_start_link:1810–1829	-
+S32	步	训练	1	根	0x4068、0x00bc	[7:4] 须为 0xb；0x00bc 高半字的 [9:0] 须为 0x42：Gen2、4 条	-	link/phy.rs:51–55；link/mod.rs:242–254	BS PCIE_MISC_PCIE_STATUS；PCIe 链路状态	D2 的判法
+S33	步	训练	1	根	0x04f8、0x4304	[7:3] 写 2；掩码 0x310002 写 0x110000：参考时钟常开	-	link/phy.rs:57–58	BS brcm_config_clkreq 的 safe 一支	见 V07
+S34	步	识别 RP1	1	根	0x0018	写 0x00010100：次级与从属总线号都为 1	-	link/endpoint.rs:26–27	PCI 桥的总线号	-
+S35	步	识别 RP1	1	配置空间	0x9000、0x8000	每次访问之前先核 0x4068 的第 5、4 位，再写 0x9000 = 1<<20（总线 1、设备 0、功能 0）	-	link/endpoint.rs:15–24	BS brcm_pcie_map_bus:908–926	断链时配置访问会引起中止
+S36	步	识别 RP1	1	配置空间	0x00、0x0c、0x08	ID 须为 0x00011de4；头类型须为 0；记下类别与修订	-	link/endpoint.rs:28–43	RP PCI_VENDOR_ID_RPI、PCI_DEVICE_ID_RP1_C0	-
+S37	步	识别 RP1	1	配置空间	0x04	[2:0] 写 0、第 10 位写 1：不解码、不作主、INTx 关，读回须相符	-	link/endpoint.rs:36–42	PCI 命令寄存器	-
+S38	步	固件留值	1	配置空间	0x10–0x24	读六个 BAR，写进记录 CASXI_RP1_BARS，在第一次写它们之前	-	link/endpoint.rs:44–47	PCI BAR	放开 PERST 之后读，见 V08
+S39	步	基线	1	配置空间	0x10–0x24	六个 BAR 写 0，读回须全为 0	-	link/mmio/handoff.rs:30–33；link/mmio/bars.rs:45–53	PCI BAR	-
+S40	步	基线	1	根	0x400c、0x4010、0x0020	前两个写 0；0x0020 的 0xfff0fff0 写 0xfff0	-	link/mmio/handoff.rs:36–40	BS PCIE_MEM_WIN0_LO、_HI；PCI 桥的内存窗口	-
+S41	步	基线核对	1	根与配置空间	关窗口各步所列、六个 BAR、两端的命令寄存器	全部重读：窗口关、BAR 为 0、不作主；任一不符即拒，记录写明是哪一处	-	drivers/rp1/access.rs:60–78、:111–124；link/host.rs:114–128	-	D3 的检查；SYSINFO 与 D4 之后各再做一次
+S42	步	SYSINFO	1	配置空间	0x10–0x24	逐个写全 1 读掩码再写回 0：16 KiB、4 MiB、64 KiB，其余三个没有；再指派 0x410000、0、0x400000	-	link/mmio/bars.rs:12–43	PM 第 6 节：三个 32 位不可预取 BAR	-
+S43	步	SYSINFO	1	根与配置空间	0x4070、0x4080、0x4084、0x0020；两端的命令寄存器	打开出站窗口 0：CPU 0x1f00000000 到 PCI 0，1 MiB（测试构建 2 MiB）；命令只开内存一位	-	link/mmio/window.rs:5–45	BS brcm_pcie_set_outbound_win:620–662；设备树 ranges	-
+S44	步	SYSINFO	1	SYSINFO	0x0、0x4	每次读之前先核链路；芯片号须为 0x20001927，平台的 [1:0] 须为 2	-	link/mmio/mod.rs:148–157	RP SYSINFO_*_OFFSET；rp1_platform.h	D2 的判法
+S45	步	SYSINFO	1	根与配置空间	同上	关窗口、关命令位、BAR 写回 0，再做一次基线核对	-	link/mmio/mod.rs:162–179	-	旧代码还原成原来的 BAR；这里还原成 0
+S46	步	INTA	2	配置空间	0x34 起的能力链、0x3c	能力链里 MSI、MSI-X 都没有开；0x3c 的 [15:8] 写 1（INTA）	链至多 48 项	drivers/rp1/interrupt.rs:27–57；root/rp1/interrupt.rs:32–33	PCI 能力链	见 V09
+S47	步	INTA	2	RP1 中断	0x8+4i（i=0–60）	读 61 个使能位，须全为 0；此后内核自己记使能位的副本，写使能时同步	-	drivers/rp1/interrupt.rs:58–66	RP MSIX_CFG(x)、MSIX_CFG_ENABLE；PM 第 6 节	见 V10
+S48	步	INTA	2	GIC	中断 261	配成电平触发、目标 CPU 0、清挂起，读回相符后打开	-	devices/spi.rs:36–70；board/physical_irq.rs:213–241；fdt/pi5/rp1.rs:28–53	设备树 interrupt-map：SPI 229	-
+S49	步	INTA	2	GPIO	GPIO17、GPIO27 的焊盘、控制与 RIO	GPIO27 只作输入：输出关、下拉；GPIO17 先预置低电平，再单独开输出；写之前核对两脚都没有输出、没有中断，读回两脚的输出使能只有 GPIO17	配好之后 100 µs	root/rp1/interrupt.rs:57–69；platform/rp1/gpio/configure.rs:14–54	PM 3.1–3.3	两脚不得同时为输出；违反即停在写之前
+S50	步	INTA	2	GPIO 与 RP1 中断	0x0dc、0x11c；0 号的 0x808	GPIO27 开边沿中断，路由到 PCIe；0 号向量写使能与 IACK_EN；端点命令清 INTx 关闭位	-	root/rp1/interrupt.rs:70–79	RP REG_SET；PM 表 PCIE_INTE0	-
+S51	步	INTA	2	GPIO 与 RP1 中断	RIO 0x2000；0x108、0x10c	GPIO17 拉高一次；取中断 261，读原始状态，与使能副本相与，得到的向量须只有 0 号	平台参数给的上限之内	root/rp1/interrupt.rs:82–95	PM 第 6.1 节：INTSTATL、INTSTATH 是原始状态	D4 的一次投递
+S52	步	INTA	2	GPIO 与 RP1 中断	0x20dc、0x808、0xc08	清边沿，0 号写 IACK；结束 GIC 中断；关源、关使能、INTx 关、GPIO 还原，关中断 261 并排空，再核对基线	-	root/rp1/interrupt.rs:108–130；drivers/rp1/interrupt.rs:89–102；devices/spi.rs:71–82	RP MSIX_CFG_IACK	-
+S53	步	失败的收拢	1	桥复位、根	0x1c；0x4064；关窗口各步；RESCAL 0x0	桥若仍在复位先放开，放不开就不再碰根寄存器；PERST 有效；关窗口；清自己置的 START。都读回才算收拢	-	link/host.rs:130–146；link/mod.rs:182–201	BS CFG_QUIRK_AVOID_BRIDGE_SHUTDOWN	收拢成功默认镜像继续到就绪并留失败记录，收拢失败停机
+V01	差异	-	-	-	-	起始核对的次序	-	链路代码先读根寄存器、后读桥复位；EL0 委托的代码先读桥复位	Linux 先放开桥复位再碰根寄存器	取先读桥复位：桥在复位里时读根寄存器可能不返回
+V02	差异	-	-	-	-	PERST	-	复位之后再写一次 PERST 有效	Linux 只对 BCM2711 这样做	照旧代码；固件交接时 PERST 本来就有效
+V03	差异	-	-	-	-	入站窗口	-	十个全关	Linux 按 dma-ranges 打开	照旧代码与任务行：入站窗口不在本任务
+V04	差异	-	-	-	-	0x04dc 的 ASPM	-	L0s 与 L1 都不报	Linux 照 aspm-no-l0s 只去掉 L0s	照旧代码
+V05	差异	-	-	-	-	0x40a0 第 5 位	-	只关	Linux 默认先关，再照板的 brcm,vdm-qos-map 打开并配 QoS 表	照旧代码：没有总线主设备，QoS 用不上；留给开 DMA 的任务
+V06	差异	-	-	-	-	PHY 与 AXI 的先后	-	AXI 与超时在 PHY 之前	Linux 的 post_setup 先 PHY、后 AXI 与超时	照旧代码：任务行 D1 写照 legacy 顺序
+V07	差异	-	-	-	-	参考时钟	-	常开，L1 子状态不报	Linux 对这块板走 default：开 L1SS	照旧代码；省电不在本任务
+V08	差异	-	-	-	-	固件留下的 BAR	-	目标全集 DR13 写固件在 BAR 里留下任意地址	固件交接时 PERST 有效，所以放开 PERST 之后读到的可能是端点的复位值	只记读数，不预设；拒绝的用例由主机测试构造
+V09	差异	-	-	-	-	共享线的依据	-	旧代码在板上用过 INTA，并对 0 号向量用 IACK	RP1 手册第 6 节只写 MSI-X，没有写 INTx；IACK 是为电平源配 MSI-X 写的；Linux 只用 MSI-X	照旧代码；D4 的一次投递就是它的证据
+V10	差异	-	-	-	-	解复用	-	没有：先要求 61 个使能位都清，之后只看 0 号	Linux 不读 INTSTAT	新写：原始状态与使能位相与
