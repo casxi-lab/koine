@@ -1,0 +1,21 @@
+seq_id	kosmo_rule	events	expected_terminal	submit_effects	note
+KS-01	规则 1、4	Submit(1 req) -> Started -> Finished(CompletedOk) -> Take -> Cancel	completed	0	单请求正常完成，终态后取消答 already_terminal
+KS-02	规则 1	Submit(2 reqs) -> Started -> StageDone(1, CompletedOk) -> StageDone(2, CompletedOk) -> Finished(CompletedOk)	completed	0	多阶段作业单阶段完成不产生终态，全部完成才终态
+KS-03	规则 2	Submit -> Cancel(UserStop) -> Started -> Finished(CompletedOk)	cancelled(user_stop)	0	排队中受理取消立即终态，后续 Started 与 Finished 全部丢弃
+KS-04	规则 2、3	Submit -> Started -> Cancel(UserStop) -> Finished(CompletedOk)	cancelled(user_stop)	0	运行中先受理取消后到完成报告，终态 cancelled 且丢弃结果
+KS-05	规则 2、3	Submit -> Started -> Cancel(UserStop) -> Finished(Cancelled)	cancelled(user_stop)	0	运行中取消且 worker 协作回报取消，终态 cancelled
+KS-06	规则 4	Submit -> Started -> Finished(CompletedOk) -> Cancel(UserStop)	completed	0	完成先受理，后续取消答 already_terminal 且不改变终态
+KS-07	规则 2	Submit -> Started -> Cancel(UserStop) -> Cancel(UserStop) -> Finished(Cancelled)	cancelled(user_stop)	0	CancelRequested 下重复取消幂等答 already_requested，恰一个终态
+KS-08	规则 5	Submit -> Started -> BudgetExceeded(Time) -> Finished(BudgetStop(Time))	resource_exhausted(time)	0	未受理取消时时间预算耗尽，终态 resource_exhausted(time)
+KS-09	规则 5	Submit -> Started -> BudgetExceeded(Memory) -> GraceExpired -> ForcedKill(Memory)	resource_exhausted(memory, forced=true)	0	未受理取消时内存超限经宽限强杀，终态 resource_exhausted(memory) 且 forced=true
+KS-10	规则 5	Submit -> Started -> BudgetExceeded(Output) -> GraceExpired -> ForcedKill(Output)	resource_exhausted(output, forced=true)	0	未受理取消时总输出超限经宽限强杀，终态 resource_exhausted(output) 且 forced=true
+KS-11	规则 3、5	Submit -> Started -> Cancel(UserStop) -> BudgetExceeded(Time) -> GraceExpired -> ForcedKill(Time)	cancelled(user_stop, forced=true)	0	已受理用户取消后再遇超时并强杀，终态仍为 cancelled 并保留 forced=true 与停止原因
+KS-12	规则 3	Submit -> Started -> Cancel(UserStop) -> Finished(WorkerCrash)	cancelled(user_stop)	0	已受理取消后遇 worker 崩溃或协议错，终态仍为 cancelled 而非 failed
+KS-13	规则 1	Submit -> Started -> Finished(WorkerCrash)	failed(worker_crash)	0	未受理取消时 worker 崩溃，终态 failed
+KS-14	规则 1	Submit -> Started -> Finished(SemanticError)	completed(semantic_error)	0	展开报错、检查器拒绝或程序非零退出属于 completed 的类型化结果而非 failed
+KS-15	规则 2、J03	Submit(v1) -> Supersede(v2) -> Started -> Finished(CompletedOk)	cancelled(superseded)	0	排队中被新版本取代立即 cancelled(superseded)，不设第五终态
+KS-16	规则 2、3、J03	Submit(v1) -> Supersede(v2) -> Finished(CompletedOk)	cancelled(superseded)	0	运行中被新版本取代进 cancel_requested，晚到结果丢弃，终态 cancelled(superseded)
+KS-17	规则 6	Submit -> Started -> Finished(CompletedOk) -> LateMessage -> Finished(CompletedOk) -> Take -> Take	completed	0	终态是吸收态：后续消息与重复完成全部 Drop，Take 至多取出一次
+KS-18	规则 3、4、J03	SubmitCheckParent -> ChildElabDone -> ChildExportDone -> ChildCheckDone -> CommitGate -> Cancel(UserStop)	completed	1	父作业提交闸先受理完成：提交恰好 1 次并 completed，后续取消答 already_terminal
+KS-19	规则 3、4、J03	SubmitCheckParent -> ChildElabDone -> ChildExportDone -> Cancel(UserStop) -> ChildCheckDone	cancelled(user_stop)	0	取消先于提交闸受理：即使检查子作业已算完，提交 0 次、丢弃结论并 cancelled
+KS-20	规则 6	CancelSession(s1) over [s1:Queued, s1:Running, s1:CancelRequested, s1:Terminal, s2:Running]	s1:Queued->cancelled; s1:Running->cancel_requested; others unchanged	0	按会话取消只作用于该会话的非终态作业，跨会话作业不受影响
