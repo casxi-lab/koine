@@ -10,8 +10,8 @@ import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { checkSocketDir } from '../ledger/agent/secrets.ts';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
-import type { Became, DoAnswer, Refusal, Request, SessionReport, State, SyncAnswer, Tuning } from '../launcher/protocol.ts';
-import { isObj } from '../shared/ledger/validate.ts';
+import type { Became, DoAnswer, Memory, Refusal, Request, SessionReport, State, SyncAnswer, Tuning } from '../launcher/protocol.ts';
+import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { askSocket } from './ledger.ts';
 import { Unavailable } from './verifier.ts';
 
@@ -20,9 +20,11 @@ export const TAKE_MS = 10_000;
 const DO_MS = 20_000, SYNC_MS = 5_000;
 
 export type Handed = Omit<Request & { op: 'do' }, 'op'>;
+/** Its answer to `sync`, without what is not of the form that the site takes. */
+export type Heard = Omit<SyncAnswer, 'seats' | 'memory'> & Partial<Pick<SyncAnswer, 'seats' | 'memory'>>;
 /** Both throw Unavailable. */
 export interface Launcher {
-  sync(r: Omit<Request & { op: 'sync' }, 'op'>): Promise<SyncAnswer>;
+  sync(r: Omit<Request & { op: 'sync' }, 'op'>): Promise<Heard>;
   /** A refusal says that nothing was done: the two programs do not understand each other. */
   do(r: Handed): Promise<DoAnswer | Refusal>;
 }
@@ -30,7 +32,8 @@ export interface Launcher {
 /** What the site takes (deploy/atlas_server/commands.py): for one thing beyond that it refuses the whole report. */
 export const TAKEN = {
   WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK: /^[a-z][a-z0-9-]*\/[0-9]+\.[0-9]+\/[A-Z][0-9]{2}\/T[0-9]{2}$/,
-  STATUSES: new Set<unknown>(['stopped', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
+  PROGRAM: /^[^\x00-\x1f\x7f/]{1,64}$/, SWAP: new Set<unknown>(['tight', 'very-tight', 'unread', null] satisfies Memory['swap'][]), PROGRAMS: 10, MOST: 1e7,
+  STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
   SESSIONS: 50,
 };
 const fits = (pattern: RegExp, v: unknown): v is string => typeof v === 'string' && pattern.test(v);
@@ -48,17 +51,33 @@ const tuningOf = (v: unknown): Tuning => {
 };
 /** A session as the site may have it; none where it is not said which one it is, of what task and in which account. */
 function sessionOf(v: unknown): SessionReport[] {
-  if (!isObj(v) || !fits(TAKEN.SESSION, v.session) || !fits(TAKEN.TASK, v.task) || !(Number.isInteger(v.account) && (v.account as number) >= 1 && (v.account as number) <= 9)) return [];
+  if (!isObj(v) || !fits(TAKEN.SESSION, v.session) || !fits(TAKEN.TASK, v.task) || !isAccount(v.account)) return [];
   const { session, task, account, status } = v;
   return [{
-    session, task, account: account as number, status: TAKEN.STATUSES.has(status) ? (status as SessionReport['status']) : 'unread', dialog: v.dialog === true,
+    session, task, account: account as number, ...(isTime(v.archived) && { archived: v.archived }), ...(v.record === 'unread' && { record: v.record }), status: TAKEN.STATUSES.has(status) ? (status as SessionReport['status']) : 'unread', dialog: v.dialog === true,
     asked: tuningOf(v.asked), actual: tuningOf(v.actual), otherVersion: v.otherVersion === true, oldChannel: v.oldChannel === true,
   }];
+}
+const isAccount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 9;
+const isTime = (v: unknown): v is string => typeof v === 'string' && validDateTime(v);
+const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= TAKEN.MOST;
+/** How the seats and the memory are, as the site may have them; what is not of that form is not said. */
+function seatsOf(v: unknown): SyncAnswer['seats'] | undefined {
+  const isPair = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(isCount);
+  if (!isObj(v)) return undefined;
+  if (Array.isArray(v.unread)) return v.unread.length > 0 && v.unread.every(isAccount) ? { unread: v.unread as number[] } : undefined;
+  if (!isPair(v.total) || !isObj(v.accounts) || !Object.entries(v.accounts).every(([n, x]) => /^[1-9]$/.test(n) && isPair(x))) return undefined;
+  return { total: v.total, accounts: v.accounts } as unknown as SyncAnswer['seats'];
+}
+function memoryOf(v: unknown): Memory | undefined {
+  if (!isObj(v) || !TAKEN.SWAP.has(v.swap) || !(v.programs === 'unread' || Array.isArray(v.programs))) return undefined;
+  const programs = v.programs === 'unread' ? v.programs : (v.programs as unknown[]).flatMap(p => (isObj(p) && fits(TAKEN.PROGRAM, p.name) && isCount(p.mb) ? [{ name: p.name, mb: p.mb as number }] : [])).slice(0, TAKEN.PROGRAMS);
+  return { swap: v.swap as Memory['swap'], programs };
 }
 /** Its number of lines is asked for again (`line`), and the launcher takes none below 1. */
 const isPlace = (v: unknown): boolean => isObj(v) && typeof v.id === 'string' && Number.isSafeInteger(v.lines) && (v.lines as number) > 0 && typeof v.last === 'string' && (v.line === undefined || v.line === null || typeof v.line === 'string');
 const isSync = (v: SyncAnswer): boolean =>
-  v.ok && typeof v.process === 'string' && isPlace(v.journal) && Array.isArray(v.sessions) && Array.isArray(v.paused) && isObj(v.commands);
+  v.ok && typeof v.process === 'string' && isPlace(v.journal) && [v.sessions, v.paused, v.tasks].every(x => Array.isArray(x)) && isObj(v.commands);
 /** What says that nothing was done: the two programs do not understand each other, or the launcher answers another user. */
 const FAULTS = new Set(['bad-request', 'too-large']), PEER = new Set(['peer-uid', 'peer-unknown']);
 
@@ -79,13 +98,13 @@ export class LauncherSocket implements Launcher {
     this.o = o;
   }
 
-  async sync(r: Parameters<Launcher['sync']>[0]): Promise<SyncAnswer> {
+  async sync(r: Parameters<Launcher['sync']>[0]): Promise<Heard> {
     const a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
     if (!isSync(a)) this.none(notTaken(a) ?? (a as unknown as Partial<Refusal>).reason ?? 'its answer is not one to sync');
     this.said = '';
-    const said = a.commands as Record<string, unknown>;
+    const said = a.commands as Record<string, unknown>, seats = seatsOf(a.seats), memory = memoryOf(a.memory), ofTask = (t: unknown) => fits(TAKEN.TASK, t);
     return {
-      ...a, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(t => fits(TAKEN.TASK, t)),
+      ok: true, process: a.process, journal: a.journal, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(ofTask), tasks: a.tasks.filter(ofTask), ...(seats && { seats }), ...(memory && { memory }),
       commands: Object.fromEntries(r.commands.map(d => [d, isObj(said[d]) && said[d].state === 'none' ? { state: 'none' } : becameOf(said[d]) ?? { state: 'unknown' }])),
     };
   }

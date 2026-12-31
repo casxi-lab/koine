@@ -26,7 +26,7 @@ export function TaskSession({ task }: { task: Task }) {
   const line = sessionOn(sessionsOf(atlas, live), task.id, now);
   const launcher = launcherOf(live);
   // One that the launcher has stopped is not in the Mac's report, and is there all the same: 下一步 says how it stands.
-  if (line.kind !== 'own' && launcher.is === 'on' && launcher.sessions.some(s => s.task === task.id)) return null;
+  if (line.kind !== 'own' && launcher.is === 'on' && launcher.sessions.some(s => s.task === task.id && !s.archived)) return null;
   const begun = task.work === 'IN PROGRESS' || (task.work === 'BLOCKED' && !!task.started) || task.ledger?.start === 'pending';
   return line.kind === 'own' || begun ? <SessionNote line={line} className="text-[13px] leading-relaxed text-ink-3" /> : null;
 }

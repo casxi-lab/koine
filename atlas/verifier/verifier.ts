@@ -241,9 +241,9 @@ export class Verifier {
     });
   }
 
-  /** The launcher as the site is told of it, where there is one. */
-  get launcher(): LauncherReport | undefined {
-    return this.carrier?.report;
+  /** The launcher as the site is told of it; null: there was one, and there is none any more. Undefined: there never was, or that is not known while the state is not read. */
+  get launcher(): LauncherReport | null | undefined {
+    return this.carrier ? this.carrier.report : this.state?.launcher ? null : undefined;
   }
 
   private reportOf = (e: Entry): Report => {

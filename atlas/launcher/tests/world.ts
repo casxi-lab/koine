@@ -129,6 +129,9 @@ export class World implements Host {
   /** What a new Claude Code does first. */
   boots: (c: Claude) => void = c => c.ready();
   tmux = true;
+  /** What the system says of the memory, in MB; undefined: it cannot be read. */
+  swap: number | undefined = 0;
+  programs: Record<string, number> | undefined = { node: 700 };
   /** Stop the launcher at this effect: `before` it, or `after`. */
   fuse?: { left: number; when: 'before' | 'after' };
 
@@ -173,6 +176,14 @@ export class World implements Host {
   }
   start = (pid: number) => this.claudes.find(c => c.pid === pid && c.alive)?.start ?? this.others.get(pid);
   parent = () => undefined;
+  swapped(): number {
+    if (this.swap === undefined) throw new Error('not to be read');
+    return this.swap * 2 ** 20;
+  }
+  footprints(): { name: string; bytes: number }[] {
+    if (!this.programs) throw new Error('not to be read');
+    return Object.entries(this.programs).map(([name, mb]) => ({ name, bytes: mb * 2 ** 20 }));
+  }
   terminate(pid: number): void {
     this.effect(() => {
       this.terminated.push(pid);
@@ -212,7 +223,7 @@ export class Rig {
       for (const d of ['sessions', 'projects/-sample']) mkdirSync(path.join(accounts[n], d), { recursive: true });
     }
     this.config = {
-      label: 'sample.launcher', state: tempDir(), socket: '/sample/launcher.sock', verifier: 499, claude: '/sample/claude', tmux: '/sample/tmux', accounts, workspaces: { shared: home },
+      label: 'sample.launcher', state: tempDir(), socket: '/sample/launcher.sock', verifier: 499, claude: '/sample/claude', tmux: '/sample/tmux', accounts, seats: { total: 6, account: 3, closed: [] }, workspaces: { shared: home },
       models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, ...over,
     };
     writeFixed(this.installed);

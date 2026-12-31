@@ -479,7 +479,7 @@ export function underWay(rows: readonly Row[], own: ReadonlySet<string>): UnderW
  * What is told before a second one is signed for a step, where nothing keeps the second from counting: that one was signed before, and how that
  * one is. By the site's list, and of one that is not in it by the ledger. Nothing of one that the task has gone on from since: this is the next.
  */
-export function signedBefore(live: BoardLive, rows: readonly Row[], own: ReadonlySet<string>, step: AdvanceStep, launcher: 'on' | 'removed' | 'none'): string | undefined {
+export function signedBefore(live: BoardLive, rows: readonly Row[], own: ReadonlySet<string>, step: AdvanceStep, launcher: 'on' | 'untold' | 'removed' | 'none'): string | undefined {
   const about = stepAbout(step), held = live.projection?.groups.main.commands ?? {};
   const alike = rows.filter(r => {
     const c = commandOfRow(r), was = Object.hasOwn(held, r.number) ? held[r.number] : undefined;
@@ -491,15 +491,17 @@ export function signedBefore(live: BoardLive, rows: readonly Row[], own: Readonl
     if (launcher === 'on') return r.status === 'accepted' && yours ? '，由你转交；已经交过的不要再签' : undefined;
     if (r.status === undefined || r.status === 'waiting') return `${r.status || own.has(r.digest) ? '，还在等' : '，在等 Mac，还没有验过签名'}；再签就是两条`;
     if (r.status !== 'accepted' || (r.stage?.at === 'not-done' && !yours)) return undefined;
-    return `${r.stage && !yours ? `：${rowSaid(r).word}` : '，由你交给项目会话'}；再签就是两条`;
+    // Where there was one, a row without a stage says nothing of who has it: a site that has just started may not have been told.
+    return `${r.stage && !yours ? `：${rowSaid(r).word}` : !r.stage && launcher !== 'none' ? LOOKS : HANDS}；再签就是两条`;
   };
   for (const r of alike) {
     const said = how(r);
     if (said) return `已经签过一条（${r.number}）${said}`;
   }
   const number = launcher === 'on' ? undefined : signedFor(live, step);
-  return number === undefined || alike.some(r => r.number === number) ? undefined : `已经签过一条（${number}）${launcher === 'none' ? '，由你交给项目会话' : '，做到哪一步看“命令”页'}；再签就是两条`;
+  return number === undefined || alike.some(r => r.number === number) ? undefined : `已经签过一条（${number}）${launcher === 'none' ? HANDS : LOOKS}；再签就是两条`;
 }
+const HANDS = '，由你交给项目会话', LOOKS = '，做到哪一步看“命令”页';
 
 /**
  * The one command of each task that is under way, as `rows` has them, the last first: until it is over the Mac refuses a second

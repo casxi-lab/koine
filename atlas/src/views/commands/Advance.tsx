@@ -5,9 +5,12 @@
 
 import { ChevronDown, ChevronUp, OctagonPause, PencilLine, Play } from 'lucide-react';
 import { useId, useState } from 'react';
-import { accountOf, statusOf, type Choice, type Way } from '@/board/acts';
+import type { Choice, Way } from '@/board/acts';
 import { crewLine, crewSet, noteSaid, stepAbout, stepWord, type AdvanceStep } from '@/board/command';
+import { statusOf } from '@/board/launcher';
+import { accountOf } from '@/board/sessions';
 import { weekTexts } from '@/board/usage';
+import { daysText, freeSince } from '@/board/waited';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -123,7 +126,7 @@ type Signing = ReturnType<typeof useSigning>;
 
 /** `go`: the word of the button that shows all of it to be signed, where the step's own is on the button that led here. */
 export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceStep; signing: Signing; go?: string }) {
-  const { under, doubt, hand, view } = signing;
+  const { under, doubt, hand, view, memory } = signing;
   const [set, setSet] = useState<Pick<Crew, 'agents' | 'tiers'>>();
   const [note, setNote] = useState(''), [account, setAccount] = useState<number>();
   const about = stepAbout(s), way = signing.wayFor(s), own = hand.get(s.subject), going = own && signing.lines.find(l => l.row.digest === own.digest);
@@ -140,6 +143,7 @@ export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceSte
       {writes && <NotePart note={note} asks={s.asks} onSet={setNote} />}
       {where && <p className="min-w-0 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="where"><Exact text={where} /></p>}
       {'twin' in way && way.twin && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="twin"><Exact text={way.twin} /></p>}
+      {way.by === 'dispatch' && memory && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="memory">{memory}</p>}
       {way.by === 'dispatch' && way.note && <p className="min-w-0 text-[12px] text-ink-2" data-cell="part">{way.note}</p>}
       {going && way.by !== 'none' ? (
         <div className="min-w-0 rounded-lg border border-line px-3 py-2" data-cell="hand">
@@ -163,21 +167,23 @@ export function StepForm({ step: s, signing, go = s.button }: { step: AdvanceSte
 
 export const StepTitle = ({ step: s }: { step: AdvanceStep }) => <h3 className="min-w-0 text-[14px] font-medium leading-relaxed text-ink-1 [overflow-wrap:anywhere]"><RichTitle text={s.title} /></h3>;
 
-function StepHead({ step: s, paused }: { step: AdvanceStep; paused: boolean }) {
+function StepHead({ step: s, paused, days }: { step: AdvanceStep; paused: boolean; days?: string }) {
   const Icon = paused || s.action === 'write-stop' ? OctagonPause : Play;
   return (
     <>
       <CardHead
         id={s.target.stage ? s.subject.replace('/', '@') : s.subject} label={s.subject} project={s.subject.slice(0, s.subject.indexOf('/'))}
         state={<WordBadge on icon={<Icon aria-hidden className="size-3 shrink-0" />}>{stepWord(s, paused)}</WordBadge>}
-      />
+      >
+        {days && <span className="tabular" data-cell="days">{days}</span>}
+      </CardHead>
       <StepTitle step={s} />
     </>
   );
 }
 
 export function Advance({ signing }: { signing: Signing }) {
-  const { steps, launcher } = signing;
+  const { steps, launcher, atlas, live } = signing;
   if (steps.length === 0) return <p className="text-[13px] text-ink-2">现在没有能推进的任务。为什么不能，看任务自己的页面。</p>;
   // Another step of the same task begins with its own agents. One that is opened leaves the one beside it as it was.
   // Two beside each other where the column has the room, which the sidebar and the last commands take from the window's width.
@@ -186,7 +192,7 @@ export function Advance({ signing }: { signing: Signing }) {
       <div className="grid min-w-0 items-start gap-3 @2xl:grid-cols-2">
         {steps.map(s => (
           <Card key={`${s.subject} ${s.button}`} className="flex min-w-0 flex-col gap-3 p-4" data-advance={s.subject}>
-            <StepHead step={s} paused={launcher.is === 'on' && launcher.paused.includes(s.subject)} />
+            <StepHead step={s} paused={launcher.is === 'on' && launcher.paused.includes(s.subject)} days={launcher.is === 'on' && s.action === 'start' ? daysText(freeSince(atlas, live, s.subject), Date.now()) : undefined} />
             <StepForm step={s} signing={signing} />
           </Card>
         ))}

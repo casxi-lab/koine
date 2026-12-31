@@ -1,6 +1,6 @@
 // The launcher on a Mac without processes (world.ts). The numbers are those of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FORMS } from '../../shared/command/command.ts';
@@ -232,7 +232,7 @@ describe('opening', () => {
         return start.call(r.world, p);
       };
       expect((await r.do('dispatch')).answer, then).toEqual({ ok: true, ...answer });
-      expect(looked, then).toBe(2);
+      expect(looked, then).toBe(answer.state === 'received' ? 3 : 2); // once more right before it is opened
     }
   });
 
@@ -322,6 +322,130 @@ describe('opening', () => {
     r.start();
     r.wait(1);
     expect(await r.session()).toMatchObject({ oldChannel: true });
+  });
+});
+
+describe('DD-614: a second process of a conversation, or a second session of a task', () => {
+  /** A session that was opened, and is stopped; and one signed second after that. */
+  async function stopped(): Promise<[Rig, Claude]> {
+    const r = new Rig(), claude = await r.opened();
+    claude.die();
+    r.wait(1);
+    return [r, claude];
+  }
+  const LOOKS: [string, (r: Rig, id: string) => unknown, string][] = [
+    ['the app has the conversation, whatever it is called there', (r, id) => r.foreign(2, 'Sample', { sessionId: id }), '2'],
+    ['the app has another session of the task', r => r.foreign(1, 'Koine 0.4 A02/T01 证明'), '1'],
+    ['nobody can tell whether it has', r => rmSync(r.config.accounts[2], { recursive: true }), 'unread-2'],
+  ];
+  const signed = (r: Rig, kind: string) => (kind === 'restart' ? r.restart() : r.do(kind));
+
+  it.each(LOOKS)('a session that is stopped is opened by nothing while %s', async (_, look, detail) => {
+    for (const kind of ['advance', 'dispatch', 'restart']) {
+      const [r, claude] = await stopped();
+      look(r, claude.id);
+      const c = await signed(r, kind);
+      r.wait(5);
+      expect(await r.of(c), kind).toEqual({ state: 'not-done', reason: 'elsewhere', detail });
+      expect(r.world.running(), kind).toEqual([]);
+      // It is there still, and goes on when nothing is in its way any more.
+      expect((await r.session()).status, kind).toBe('stopped');
+      mkdirSync(r.config.accounts[2], { recursive: true });
+      r.world.others.clear();
+      await signed(r, kind);
+      r.wait(1);
+      expect(r.world.running().map(x => x.id), kind).toEqual([claude.id]);
+    }
+  });
+
+  it('it is looked at when the command comes: a start that is not done changes nothing of what the session runs with', async () => {
+    const [r] = await stopped(), body = { workspace: 'shared', model: 'sample-6', effort: 'low' };
+    r.foreign(1, 'Koine 0.4 A02/T01');
+    expect((await r.do('dispatch', { body })).answer).toMatchObject({ state: 'not-done', reason: 'elsewhere' });
+    expect((await r.session()).asked).toMatchObject({ model: 'sample-5-5', effort: 'medium' });
+    r.world.others.clear();
+    await r.do('dispatch', { body });
+    expect((await r.session()).asked).toMatchObject({ model: 'sample-6', effort: 'low' });
+  });
+
+  it.each(LOOKS)('a session that runs is not stopped by a restart while %s', async (_, look, detail) => {
+    const r = new Rig(), claude = await r.opened();
+    look(r, claude.id);
+    expect(await r.of(await r.restart())).toEqual({ state: 'not-done', reason: 'elsewhere', detail });
+    r.wait(5);
+    expect([claude.alive, r.world.terminated]).toEqual([true, []]);
+    // An advance goes into it, and a stop stops it.
+    const a = await r.do('advance');
+    r.wait(1);
+    expect(claude.got.at(-1)?.number).toBe(a.number);
+    await r.stop();
+    r.wait(1);
+    expect(claude.alive).toBe(false);
+  });
+
+  it('a restart that has stopped its session looks once more, and goes on where only nobody can tell', async () => {
+    for (const [look, end] of [
+      [LOOKS[0][1], { state: 'not-followed', reason: 'elsewhere', detail: '2' }], [LOOKS[1][1], { state: 'not-followed', reason: 'elsewhere', detail: '1' }], [LOOKS[2][1], { state: 'done' }],
+    ] as const) {
+      const r = new Rig(), claude = await r.opened();
+      claude.ignores = 'term';
+      const c = await r.restart();
+      r.wait(5);
+      expect(await r.of(c)).toEqual({ state: 'received' });
+      look(r, claude.id);
+      r.wait(15);
+      expect(await r.of(c)).toEqual(end);
+      expect(claude.alive).toBe(false);
+      expect(r.world.running()).toHaveLength(end.state === 'done' ? 1 : 0);
+    }
+  });
+
+  it('the same for one that the launcher before this one had begun', async () => {
+    for (const [look, end] of [[LOOKS[1][1], { state: 'not-followed', reason: 'elsewhere', detail: '1' }], [LOOKS[2][1], { state: 'done' }]] as const) {
+      const r = new Rig(), claude = await r.opened();
+      claude.ignores = 'term';
+      const c = await r.restart();
+      r.wait(5);
+      look(r, claude.id);
+      claude.die();
+      r.start();
+      r.wait(2);
+      expect(await r.of(c)).toEqual(end);
+      expect(r.world.running()).toHaveLength(end.state === 'done' ? 1 : 0);
+    }
+  });
+
+  it('what is not there when a command comes, and is when the process is to be started, counts too', async () => {
+    for (const kind of ['dispatch', 'advance'] as const) {
+      const r = new Rig();
+      if (kind === 'advance') (await r.opened()).die();
+      r.wait(1);
+      const { effect } = r.world, there = r.world.claudes.length;
+      let first = true;
+      r.world.effect = what => {
+        const done = effect.call(r.world, what) as ReturnType<typeof what>;
+        if (first) r.foreign(2, 'Koine 0.4 A02/T01');
+        first = false;
+        return done;
+      };
+      const c = await r.do(kind);
+      expect(await r.of(c), kind).toEqual({ state: 'not-done', reason: 'elsewhere', detail: '2' });
+      expect(r.world.claudes, kind).toHaveLength(there);
+      // Of a dispatch that opened none nothing is left: the next one is for a new session.
+      expect((await r.sync()).sessions, kind).toHaveLength(there);
+    }
+  });
+
+  it('继续 takes the mark away and opens none', async () => {
+    const r = new Rig(), claude = await r.opened();
+    await r.do('pause');
+    claude.finish('做了');
+    claude.die();
+    r.wait(1);
+    r.foreign(2, 'Koine 0.4 A02/T01');
+    const c = await r.do('resume');
+    r.wait(1);
+    expect([await r.of(c), (await r.sync()).paused, r.world.running()]).toEqual([{ state: 'not-done', reason: 'elsewhere', detail: '2' }, [], []]);
   });
 });
 

@@ -31,6 +31,8 @@ export interface Proc {
 export interface NativeProc {
   procinfo?(pid: number): ProcInfo;
   pidcwd?(pid: number): string;
+  /** What counts against a process, in bytes: for the launcher (launcher/host.ts). */
+  footprint?(pid: number): number;
 }
 
 export class ProcGone extends Error {}

@@ -12,8 +12,10 @@
 //   server could otherwise fill the disk, and a full disk stops the verifier.
 // With a launcher, a second loop beside it has what is accepted carried out (carry.ts): every 2 seconds while there is something to do,
 // every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
-// that was on its way with the first is given again. The reports then have the launcher and how far each command is besides; a server
-// from before that refuses them (400), and gets the reports it knows, and the others again after a while.
+// that was on its way with the first is given again. The reports then have the launcher and how far each command is besides, or that there
+// is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `asBefore`), and
+// if it refuses that too, one without any of it, and all of it again after a while. That something was left out a header says, which an
+// older server passes over: not to have been told of the launcher is not the same as that there is none.
 // What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
 //
 // While the verifier is stopped (`Halt`), the loop goes on, says why, and takes nothing. In days without a command it has the
@@ -23,6 +25,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { checkServerUrl } from '../ledger/agent/server.ts';
 import { isObj } from '../shared/ledger/validate.ts';
+import { asBefore } from './carry.ts';
 import type { Config } from './config.ts';
 import { MAX_ANSWER } from './ledger.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
@@ -38,8 +41,12 @@ const LISTED = 100;
 const SPARE = 20, SPARE_MS = 60_000;
 /** Between two rounds of carrying out: while there is something to do, and while not. */
 const BUSY_MS = 2000, IDLE_MS = 5000;
-/** How long a server that does not know the launcher's part of a report gets those without. */
-const PLAIN_MS = 10 * 60_000;
+/** How long a server that refused a report gets less of the launcher's part. */
+const LESS_MS = 10 * 60_000;
+/** How much of it a report has: all, what a server of the third batch knows, or none. */
+const ALL = 0, KNOWN = 1, NONE = 2;
+/** With a report that has nothing of the launcher though there is something to tell (deploy/atlas_server/commands.py, UNTOLD). */
+const UNTOLD = { 'atlas-untold': 'launcher' };
 
 export interface LoopOptions {
   verifier: Verifier;
@@ -66,9 +73,9 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   const clock = o.clock ?? (() => performance.now());
   /** What `receive` said and the site has not taken. The verifier's own list lacks a command refused before its signature held, and one that came again. */
   const results = new Map<string, Report>();
-  /** Until when the server gets no part of the launcher's; and the request that hangs, which something new ends. */
-  let plainUntil = -Infinity, hanging = new AbortController(), kicked = () => {};
-  /** Whether the server has taken that part before. */
+  /** How much of the launcher's part the server gets, and until when no more than that; and the request that hangs, which something new ends. */
+  let much = ALL, lessUntil = -Infinity, hanging = new AbortController(), kicked = () => {};
+  /** Whether the server has taken all of that part before. */
   let known = false;
   let spare = SPARE, since = clock();
   /** Why no command is taken, as the log has it last: the line that says it has started has it first (main.ts). */
@@ -95,22 +102,27 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     hanging = new AbortController();
     const [reports, holds] = [await verifier.reports(), await verifier.holds()];
     if (!('halt' in reports)) for (const r of reports) results.set(r.digest, r);
-    const began = clock(), plain = began < plainUntil, launcher = plain ? undefined : verifier.launcher;
+    const began = clock(), { launcher: whole } = verifier;
+    if (began >= lessUntil) much = ALL;
+    // To a server of the third batch it says that there is no launcher any more to leave it out.
+    const plain = much === NONE, launcher = much === ALL ? whole : plain || !whole ? undefined : asBefore(whole);
     const sent = [...results.values()].slice(0, LISTED);
     const report = {
       ...('halt' in holds ? { keys: verifier.stillCounts(), halt: holds.halt.code, held: [] } : { keys: holds.keys, halt: null, held: holds.held.slice(-LISTED).map(({ digest, number, status }) => ({ digest, number, status })) }),
-      results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher && { launcher }), wait: WAIT,
+      results: plain ? sent.map(({ stage: _, of: __, ...r }) => r) : sent, ...(launcher !== undefined && { launcher }), wait: WAIT,
     };
     let given: Delivery[];
     try {
-      given = await ask(report);
+      given = await ask(report, launcher === undefined && whole !== undefined ? UNTOLD : {});
     } catch (e) {
-      if (!(e instanceof Status && e.status === 400 && !plain && (launcher || sent.some(r => r.stage || r.of)))) throw e;
-      log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told the rest' : 'the site does not know the launcher yet: it is told what it knows');
-      plainUntil = clock() + PLAIN_MS;
+      if (!(e instanceof Status && e.status === 400 && !plain && (whole !== undefined || sent.some(r => r.stage || r.of)))) throw e;
+      log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less'
+        : much === ALL ? 'the site does not know all of the launcher\'s part of a report: it is told what one before it knew' : 'the site does not know the launcher yet: it is told what it knows');
+      if (much === ALL) lessUntil = clock() + LESS_MS;
+      much = much === ALL ? KNOWN : NONE;
       return;
     }
-    known ||= launcher !== undefined;
+    known ||= whole !== undefined && much === ALL;
     for (const r of sent) {
       results.delete(r.digest);
       // One that it had to be told less of is said again until a server has it whole.
@@ -149,9 +161,9 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     }
   }
 
-  async function ask(report: Record<string, unknown>): Promise<Delivery[]> {
+  async function ask(report: Record<string, unknown>, said: Record<string, string>): Promise<Delivery[]> {
     const res = await fetch(url, {
-      method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json' }, body: JSON.stringify(report),
+      method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json', ...said }, body: JSON.stringify(report),
       redirect: 'error', signal: AbortSignal.any([signal, hanging.signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)]),
     });
     const chunks: Uint8Array[] = [];

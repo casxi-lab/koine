@@ -1,7 +1,7 @@
 // What the launcher reads and what it is given: Claude Code's files and screens, the two texts, the config. The samples have the
 // form of 2.1.358 and invented names. The numbers are those of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrivalOf, dialogOn, DIALOGS, hasInput, recordOf, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
@@ -148,9 +148,13 @@ describe('the command line', () => {
 describe('the config', () => {
   const sample: Record<string, unknown> = {
     state: '/Users/sample/.casxi-launcher', socket: '/Users/sample/.casxi-launcher-socket/launcher.sock', verifier: 487, claude: '/Users/sample/bin/claude', tmux: '/opt/sample/tmux',
-    accounts: { 1: '/Users/sample/.claude', 2: '/Users/sample/.claude-two' }, workspaces: { shared: '/Volumes/Sample' }, models: ['sample-5-5'], efforts: ['low'], defaults: { model: 'sample-5-5', effort: 'low', ultracode: true },
+    accounts: { 1: '/Users/sample/.claude', 2: '/Users/sample/.claude-two' }, seats: { total: 6, account: 3, closed: [2] }, workspaces: { shared: '/Volumes/Sample' }, models: ['sample-5-5'], efforts: ['low'], defaults: { model: 'sample-5-5', effort: 'low', ultracode: true },
   };
   const parse = (over: object): Config => parseConfig(JSON.stringify({ ...sample, ...over }));
+
+  it('of the installer\'s sample is one', () => {
+    expect(parseConfig(readFileSync(new URL('../../deploy/launcher/config.sample.json', import.meta.url), 'utf8')).seats).toEqual({ total: 6, account: 3, closed: [3] });
+  });
 
   it('is taken whole, and a key it does not know is an error', () => {
     expect(parse({})).toEqual({ label: 'casxi.launcher', ...sample });
@@ -161,6 +165,8 @@ describe('the config', () => {
 
   it.each([
     ['state', 'relative'], ['state', '/x/../y'], ['state', `/${'x'.repeat(100)}`], ['socket', 3], ['verifier', 0], ['verifier', 'user'], ['accounts', {}], ['accounts', { one: '/x' }], ['accounts', { 1: 'x' }],
+    ['seats', { total: 6, account: 3 }], ['seats', { total: 0, account: 3, closed: [] }], ['seats', { total: 6, account: '3', closed: [] }], ['seats', { total: 6, account: 3, closed: [3] }], ['seats', { total: 6, account: 3, closed: [2, 2] }], ['seats', { total: 6, account: 3, closed: ['2'] }],
+    ['seats', { total: 6, account: 3, closed: [], most: 7 }],
     ['workspaces', { 'a/b': '/x' }], ['models', []], ['models', ['a b']], ['defaults', { model: 'other', effort: 'low', ultracode: true }], ['label', 'a b'], ['titlePrefix', 'a\nb'],
   ])('refuses %s: %j', (k, v) => expect(() => parse({ [k]: v })).toThrow(/config/));
 

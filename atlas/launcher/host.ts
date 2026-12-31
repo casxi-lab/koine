@@ -5,9 +5,10 @@
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { type Proc, ProcGone, startOf } from '../ledger/agent/proc.ts';
+import { type NativeProc, type Proc, ProcGone, startOf } from '../ledger/agent/proc.ts';
 import type { Config, Tuned } from './config.ts';
 import { MCP, prompt } from './files.ts';
+import type { Readings } from './memory.ts';
 
 export interface Opening extends Tuned {
   id: string;
@@ -22,7 +23,7 @@ export interface Opening extends Tuned {
   status: string;
 }
 
-export interface Host {
+export interface Host extends Readings {
   /** Start a program in a new terminal of this name; its pid. */
   open(name: string, cwd: string, argv: string[]): number;
   /** The pid of the program in that terminal. */
@@ -76,10 +77,12 @@ const number = (text: string | undefined): number | undefined => (/^\s*[0-9]+\s*
 export class Mac implements Host {
   private readonly config: Pick<Config, 'tmux' | 'label'>;
   private readonly proc: Proc;
+  private readonly native: NativeProc;
 
-  constructor(config: Pick<Config, 'tmux' | 'label'>, proc: Proc) {
+  constructor(config: Pick<Config, 'tmux' | 'label'>, proc: Proc, native: NativeProc) {
     this.config = config;
     this.proc = proc;
+    this.native = native;
   }
 
   private args = (...args: string[]) => ['-L', this.config.label, '-f', '/dev/null', ...args];
@@ -127,5 +130,24 @@ export class Mac implements Host {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
     }
+  }
+
+  swapped(): number {
+    const mb = /\bused = ([0-9.]+)M\b/.exec(run('/usr/sbin/sysctl', ['-n', 'vm.swapusage']))?.[1];
+    if (mb === undefined) throw new Error('vm.swapusage does not say how much is used');
+    return Number(mb) * 2 ** 20;
+  }
+  footprints(): { name: string; bytes: number }[] {
+    // `ucomm` is the name of the file that runs, as the system keeps it, to 16 bytes; what a process calls itself (`comm`) can have its arguments in it.
+    const all = run('/bin/ps', ['-U', String(process.getuid!()), '-o', 'pid=,ucomm=']).split('\n').flatMap(l => {
+      const [, pid, name] = /^\s*([0-9]+)\s+(.*?)\s*$/.exec(l) ?? [];
+      try {
+        return pid ? [{ name, bytes: this.native.footprint!(Number(pid)) }] : [];
+      } catch {
+        return []; // it has ended, or is one of the few that the system tells only to root
+      }
+    });
+    if (all.length === 0) throw new Error('of no process it can be read what it has');
+    return all;
   }
 }

@@ -13,10 +13,12 @@ import { dayOf } from '../lib/format.ts';
 import { board, inOrder, numberOf, stageAt, starterOf, whomNow, whomPending, type Row } from './board.ts';
 import { budgetOf, budgetText } from './budget.ts';
 import { closingRecord } from './gate.ts';
+import { launcherOf } from './launcher.ts';
 import { promptsOn } from './prompts.ts';
-import { sessionOn, sessionsOf, type SessionLine } from './sessions.ts';
-import { decisionsNaming, lastEvent, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { sessionLine, sessionsOf, type SessionLine } from './sessions.ts';
+import { decisionsNaming, stagesOf, type BoardLive, type StageSteps } from './steps.ts';
 import { todosOf } from './todo.ts';
+import { closedAt, daysText, freeSince } from './waited.ts';
 
 /** The columns as the page has them, from left to right. */
 export const COLUMNS = ['start', 'active', 'yours', 'blocked', 'done'] as const;
@@ -30,6 +32,8 @@ export interface Card extends Partial<Pick<Row, 'batch' | 'batches' | 'phase' | 
   budget?: string;
   /** Of a task that is done. */
   closedAt?: Time;
+  /** Of one that can begin, for how many days it could have. */
+  days?: string;
   session?: SessionLine;
 }
 
@@ -66,7 +70,7 @@ const columnOf = ({ is }: Reading): Column | undefined => FIRST.find(c => is[c])
 /** The lanes of the projects in progress, in their order; one with no card and nothing left to do has none, but where a reserved row waits for a finding (`idle`). `now`: milliseconds. */
 export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
   const today = dayOf(new Date(now));
-  const sessions = sessionsOf(atlas, live);
+  const sessions = sessionsOf(atlas, live), launcher = launcherOf(live);
   const stages = stagesOf(atlas, live);
   const turns = new Map(todosOf(atlas, live).mine.flatMap((t, i) => t.tasks.map((id): [EntityId, number] => [id, i])).reverse());
   return ACTIVE_PROJECTS.flatMap((project): Lane[] => {
@@ -78,10 +82,10 @@ export function columnsOf(atlas: Atlas, live: BoardLive, now: number): Lane[] {
     for (const r of inTurn(readings, turns)) {
       const column = columnOf(r);
       if (!column) continue;
-      const session = column === 'done' ? undefined : sessionOn(sessions, r.card.task, now);
+      const session = column === 'done' ? undefined : sessionLine(launcher, sessions, r.card.task, now), days = column === 'start' ? daysText(freeSince(atlas, live, r.card.task), now) : undefined;
       // That nobody works on a task that has not begun is no news.
       const said = session && (column !== 'start' || session.kind === 'own');
-      columns[column].push(said ? { ...r.card, session } : r.card);
+      columns[column].push({ ...r.card, ...(said && { session }), ...(days && { days }) });
     }
     const [idle, rest] = [true, false].map(begun => readings.filter(r => columnOf(r) === undefined && (live.projection?.groups.main.tasks[r.card.task]?.start === 'effective') === begun));
     if (rest.length === 0 && !(own.length > 0 && idle.length > 0) && COLUMNS.every(c => columns[c].length === 0)) return [];
@@ -142,14 +146,6 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     return tasks[id]?.closed || next?.step.kind === 'cancelled' ? [] : [reading(id, tasks[id], s)];
   }));
   return [...closed, ...open];
-}
-
-/** When a task was closed: its closing record's merge, or, while the bundle does not have that record, the event that confirmed it. */
-function closedAt(atlas: Atlas, live: BoardLive, id: EntityId): Time | undefined {
-  const record = closingRecord(atlas, id);
-  const event = lastEvent(live.recent, id, e => e.type === 'claim.confirm' && e.payload.claim === 'close');
-  // A task that was opened again has an older record as well.
-  return event && event.payload.record !== record?.id ? timeOf(live.recent, event.seq) : record?.addedAt;
 }
 
 /** What of a row the card has too. Its `at` is the phase's key, and whether it is the owner's the column says. */

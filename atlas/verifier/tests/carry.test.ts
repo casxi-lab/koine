@@ -80,6 +80,69 @@ describe('there and back', () => {
   });
 });
 
+describe('what the launcher is told of the tasks', () => {
+  const tasks = (c: Chain, n: number) => Array.from({ length: n }, (_, i) => (c.mac.foreign(2, `Koine 0.4 B${String(i % 90 + 10)}/T${String(Math.floor(i / 90)).padStart(2, '0')}`), `koine/0.4/B${i % 90 + 10}/T${String(Math.floor(i / 90)).padStart(2, '0')}`));
+
+  it('is what the ledger says of every one that it has named, asked for no more than the agent takes at once', async () => {
+    const c = await new Chain().opened(), names = tasks(c, 450), asked: string[][] = [], { ledger } = c.v, { tasks: ask } = ledger;
+    ledger.tasks = async (of, ...more) => (asked.push(of), ask.call(ledger, of, ...more));
+    for (const n of names) c.says({ state: 'complete', by: 41 }, n);
+    c.says({}, names[7]);
+    await c.wait(30);
+    expect(asked.every(of => of.length <= 200)).toBe(true);
+    expect(new Set(asked.flat())).toEqual(new Set([TASK, ...names]));
+    expect(c.v.verifier.launcher!.seats).toEqual({ total: [2, 6], accounts: { 1: [1, 3], 2: [1, 3] } });
+  });
+
+  it('with the time before it was asked, by the clock of the machine; and what cannot be asked stands as of then', async () => {
+    const c = await new Chain().opened(), given: Record<string, unknown>[] = [], { sync } = c.wire;
+    c.wire.sync = async r => (given.push(r.tasks), sync.call(c.wire, r));
+    c.says({ state: 'complete', by: 41 });
+    c.mac.world.ahead = 3600_000;
+    await c.wait(20);
+    const { read, at } = given.at(-1)![TASK] as { read: number; at: string };
+    expect(given.at(-1)).toEqual({ [TASK]: { state: 'complete', by: 41, at: expect.any(String), read: expect.any(Number) } });
+    expect([c.mac.world.now - read < 17_000, Date.parse(at) - read]).toEqual([true, expect.closeTo(3600_000, -4)]);
+    c.v.ledger.down = true;
+    await c.wait(40);
+    expect((given.at(-1)![TASK] as { read: number }).read - read).toBeLessThan(16_000);
+  });
+
+  it('is there before the first dispatch of a verifier that has just started: a seat that is free is not said to be taken', async () => {
+    const c = new Chain(), other = 'koine/0.4/B01/T01';
+    c.mac.config.seats.total = 1;
+    c.mac.foreign(2, 'Koine 0.4 B01/T01');
+    c.says({ state: 'complete', by: 41 }, other);
+    c.says({ step: { kind: 'start' } });
+    c.restart('verifier');
+    const d = await c.sign('dispatch');
+    await c.wait(2);
+    expect(await c.of(d)).toBe('delivered');
+    // While the ledger cannot be asked it waits for that.
+    const e = new Chain();
+    e.mac.foreign(2, 'Koine 0.4 B01/T01');
+    e.says({ step: { kind: 'start' } });
+    e.v.ledger.down = true;
+    const f = await e.sign('dispatch');
+    await e.wait(3);
+    expect(await e.of(f)).toMatch(/ledger|waiting/);
+    expect(e.wire.given).toEqual([]);
+    // Also where it can be asked of this task, and not of the others that have a session.
+    const g = new Chain(), { ledger } = g.v, { tasks: ask } = ledger;
+    g.mac.config.seats.total = 1;
+    g.mac.foreign(2, 'Koine 0.4 B01/T01');
+    g.says({ state: 'complete', by: 41 }, other);
+    g.says({ step: { kind: 'start' } });
+    ledger.tasks = async (of, ...more) => (of.includes(other) ? 'main-old' : ask.call(ledger, of, ...more));
+    const h = await g.sign('dispatch');
+    await g.wait(3);
+    expect([await g.of(h), g.wire.given]).toEqual(['queued ledger', []]);
+    ledger.tasks = ask;
+    await g.wait(40);
+    expect(await g.of(h)).toBe('delivered');
+  });
+});
+
 describe('what is looked at before a command is handed over', () => {
   /** Each step of the ledger's that the owner can sign for, and a state of the task in which it does not hold. */
   const ACTIONS: [string, Partial<Command>, Parameters<Chain['says']>[0], Parameters<Chain['says']>[0]][] = [
@@ -1021,6 +1084,14 @@ describe('what is taken', () => {
     await c.wait(1);
     const said = c.v.verifier.launcher!.sessions;
     expect([said.length, said.slice(0, 3).map(s => s.session)]).toEqual([50, [open.id.slice(0, 8), id(3).slice(0, 8), id(7).slice(0, 8)]]);
+  });
+
+  it('then those that are put away, the last first', async () => {
+    const c = await new Chain().opened(), { sessions } = c.mac.launcher.roster, [open] = sessions, { run: _, ...stopped } = open;
+    const id = (i: number) => `0000000${i}-0000-4000-8000-000000000000`;
+    sessions.unshift(...[[1, '2027-01-15T08:31:00Z'], [2, undefined], [3, '2027-01-15T08:33:00Z'], [4, '2027-01-15T08:32:00Z']].map(([i, archived]) => ({ ...stopped, id: id(i as number), task: 'koine/0.4/A01/T00', archived: archived as string | undefined })));
+    await c.wait(1);
+    expect(c.v.verifier.launcher!.sessions.map(s => s.session)).toEqual([open.id.slice(0, 8), ...[2, 3, 4, 1].map(i => id(i).slice(0, 8))]);
   });
 
   it('design row 40: the start of a task by an advance, as an older page signs it, is not carried out: no account was named', async () => {

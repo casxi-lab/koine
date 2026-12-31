@@ -35,7 +35,7 @@ function installed({ verifier = process.getuid!(), label = 'sample.launcher' } =
   copyFileSync(PEERCRED_PATH, path.join(lib, 'peercred.node'));
   const socket = path.join(sockets, 'l');
   writeFileSync(config, JSON.stringify({
-    label, state, socket, verifier, claude: '/sample/claude', tmux: '/sample/tmux', accounts: { 1: '/sample/one' }, workspaces: { shared: '/sample' },
+    label, state, socket, verifier, claude: '/sample/claude', tmux: '/sample/tmux', accounts: { 1: '/sample/one' }, seats: { total: 6, account: 3, closed: [] }, workspaces: { shared: '/sample' },
     models: ['sample-5-5'], efforts: ['low'], defaults: { model: 'sample-5-5', effort: 'low', ultracode: false },
   }));
   const args = (what: string) => [path.join(lib, 'launcher.mjs'), '--config', config, what];
@@ -79,7 +79,9 @@ describe.skipIf(!there && !required)('the bundle', () => {
     const i = installed(), one = await i.start();
     expect(one.said).toMatch(/started, with 0 sessions/);
     const first = await ask(i.socket, { op: 'sync', tasks: {}, done: [], commands: [] });
-    expect(first).toMatchObject({ ok: true, sessions: [], journal: { lines: 1 } });
+    expect(first).toMatchObject({ ok: true, sessions: [], journal: { lines: 1 }, seats: { unread: [1] } });
+    // The memory of the Mac itself: by the native module beside it.
+    expect([first.memory.swap === 'unread', first.memory.programs === 'unread']).toEqual(Array(2).fill(process.platform !== 'darwin'));
     expect(await ask(i.socket, { op: 'sync' })).toMatchObject({ ok: false, code: 'bad-request' });
     expect((await i.start()).said).toMatch(/launcher: database is locked/);
     one.child.kill('SIGKILL');

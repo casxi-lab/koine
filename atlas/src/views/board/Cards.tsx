@@ -98,6 +98,7 @@ const Shown = memo(function Shown({ card: c, column, phone }: { card: TaskCard; 
         <div className="flex min-w-0 flex-col gap-0.5 pointer-coarse:gap-3.5" data-cell="ci">{c.pulls.map(p => <PullChecks key={p.label} pull={p} />)}</div>
       ) : c.unread && <p data-cell="ci">PR：没有读数</p>}
       {!phone && waits && <p className="flex min-w-0"><Waits waits={waits} on={c.on} /></p>}
+      {c.days && <p className="tabular" data-cell="days">{c.days}</p>}
       {c.session && <SessionNote line={c.session} phone={phone} />}
     </div>
   );

@@ -1,4 +1,4 @@
-// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 66, 69 and 70), at both sizes: a task is started from its
+// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 53 to 62, 66, 69 and 70), at both sizes: a task is started from its
 // own page and from 待你决定, a question is answered there, a session is stopped on /sessions, each signed with a passkey on a virtual
 // authenticator and checked as the server has it (./signing.ts). What is given when is tested in tests/site/launcher.test.ts.
 // Screenshots: <output folder>/screens/launcher-<what>-<size>-<theme>.png. All of it is invented.
@@ -37,6 +37,8 @@ const DRAFTS: EventDraft[] = [
   ev('decision.open', QUESTION.decision, { question: QUESTION.question, options: QUESTION.options, tasks: [HELD], criteria: [], asked_by: 'krepi-1' }, 'krepi'),
 ].map((d, i) => ({ ...d, at: new Date(Date.now() - (60 - i) * 60_000).toISOString() }));
 const events = chain(DRAFTS);
+/** The same of so many days ago. */
+const aged = (days: number) => chain(DRAFTS.map(d => ({ ...d, at: new Date(Date.parse(d.at as string) - days * 86_400_000).toISOString() })));
 
 /** The third has no reading of its usage. */
 const account = (n: number, short: string): AccountReading => ({
@@ -52,11 +54,21 @@ const tuned = { model: 'large', effort: 'high', ultracode: false };
 const own = (more: Partial<SessionReport> = {}): SessionReport => ({ session: SESSION, task: BATCH, account: 2, status: 'idle', dialog: false, asked: tuned, actual: tuned, otherVersion: false, oldChannel: false, ...more });
 const launcher = (more: object = {}) => ({ answers: true, sessions: [own()], paused: [], ...more });
 
+const utc = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString().replace(/\.\d+/, '');
+/** Seats, a memory that runs short, a session of each kind, and two that were put away, of one of which the record is gone. */
+const FULL = {
+  seats: { total: [5, 6], accounts: { 1: [3, 3], 2: [2, 3] } }, memory: { swap: 'very-tight', programs: [{ name: 'sample-server', mb: 9728 }, { name: 'sample-worker', mb: 6656 }] },
+  sessions: [
+    own(), own({ session: 'e5f6a7b8', task: 'krepi/0.1/F01/T01', account: 1, status: 'lost' }),
+    own({ session: 'f6a7b8c9', task: 'krepi/0.1/F00/T02', account: 1, status: 'stopped', archived: utc(35) }), own({ session: '0a7b8c9d', task: 'krepi/0.1/F00/T01', account: 2, status: 'lost', archived: utc(60 * 24 * 34) }),
+  ],
+};
+
 /** The page at `path` with a registered passkey and a launcher, and the channel's next answers. */
-async function start(page: Page, path: string, topics: Record<string, unknown> = {}) {
+async function start(page: Page, path: string, topics: Record<string, unknown> = {}, ledger = events) {
   const key = await passkey(page), server = new Commands(key, [QUESTION]);
   await server.serve(page);
-  const channel = await openWith(page, path, { events, core: served, topics: { commands: server.topic(), launcher: launcher(), sessions: sessions([app(SESSION, 'Kalyx 0.2 F03/T01', { account: '账号 2' })]), ...topics } });
+  const channel = await openWith(page, path, { events: ledger, core: served, topics: { commands: server.topic(), launcher: launcher(), sessions: sessions([app(SESSION, 'Kalyx 0.2 F03/T01', { account: '账号 2' })]), ...topics } });
   await quiet(page);
   let n = 1;
   const say = async (changed: Record<string, unknown>) => {
@@ -226,6 +238,85 @@ test('the app has another session of the task that the launcher has one of: the 
   await go.click();
   await expect(confirmation(page).locator('[data-cell="told"]')).toHaveText(twin);
   await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
+});
+
+test('a session that is stopped is not opened beside another of the task that the app has (case 47, DD-614)', async ({ page, isMobile }) => {
+  const mine = own({ status: 'stopped' }), { say } = await start(page, `/e/${BATCH}`, { launcher: launcher({ sessions: [mine] }), sessions: sessions([app('0000000a', 'Kalyx 0.2 F03/T01')]) });
+  const acts = page.getByTestId('next-acts');
+  await expect(acts).toContainText('App 里开着它的会话：Claude Code 1 · north 的“Kalyx 0.2 F03/T01”');
+  await expect(acts.getByRole('button', { name: '开第 2 批' })).toHaveCount(0);
+  await expect(acts.getByRole('button', { name: '复制说明' })).toBeVisible();
+  // It has ended there: this one can be gone on with, and the page says which it is.
+  await say({ sessions: sessions() });
+  await expect(acts.getByRole('button', { name: '开第 2 批' })).toBeEnabled();
+  if (!isMobile) { // where a project in which nothing waits is one line
+    await page.getByRole('link', { name: '进度看板' }).click();
+    await expect(page.locator(`[data-card="${BATCH}"]`)).toContainText(/Kalyx 0\.2 F03\/T01.*停着/);
+  }
+  // What the page had at first: the other one is there again.
+  await page.goto('/sessions');
+  const one = page.locator(`[data-session="${SESSION}"]`);
+  await expect(one.getByRole('button', { name: '重启' })).toBeDisabled();
+  await expect(one.getByRole('button', { name: '停止' })).toHaveCount(0);
+  await expect(one.locator('[data-cell="care"]')).toContainText('重启不了：App 里开着它的会话：Claude Code 1 · north 的“Kalyx 0.2 F03/T01”');
+});
+
+test('the page of the sessions says how many seats are taken and that the memory runs short, and has those that were put away in a fold (cases 53, 58, 59 and 61)', async ({ page }) => {
+  const { server, say } = await start(page, '/sessions', { launcher: launcher(FULL), sessions: sessions([app('0000000a', 'Krepi 0.1 F00/T02', { account: '账号 3' })]) });
+  const block = page.locator('#controlled'), fold = block.locator('[data-fold="put-away"]');
+  await expect(block.locator('[data-cell="seats"]')).toHaveText('位子：合计 5／6，Claude Code 1 · north 3／3，Claude Code 2 · south 2／3');
+  await expect(block.locator('[data-cell="memory"]')).toHaveText('Mac 内存很紧：交换区用了 10 GB 以上；占内存多的：sample-server 9.5 GB、sample-worker 6.5 GB。照样能开');
+  // Its record is gone: it is stopped to have its seat back, and not opened again.
+  const lost = block.locator('[data-session="e5f6a7b8"]');
+  await expect(lost).toContainText('会话记录没有了，续不起来');
+  await expect(lost.getByRole('button', { name: '重启' })).toHaveCount(0);
+  await expect(lost.getByRole('button', { name: '停止' })).toBeEnabled();
+  await expect(block.locator('[data-session]')).toHaveCount(2);
+  await fold.getByRole('button', { name: /归档的 2 个/ }).click();
+  await expect(fold.locator('[data-session]')).toHaveCount(2);
+  await expect(fold.locator('[data-cell="app"]')).toHaveAttribute('href', 'https://claude.ai/code');
+  await expect(fold).toContainText('“Krepi 0.1 F00/T02”');
+  await expect(fold.locator('[data-session="0a7b8c9d"]')).toContainText('会话记录已经清掉，不能再打开');
+  await expect(fold.locator('[data-session="0a7b8c9d"]').getByRole('button')).toHaveCount(0);
+  const one = fold.locator('[data-session="f6a7b8c9"]'), again = one.getByRole('button', { name: '重启' });
+  await expect(again).toBeDisabled();
+  await expect(one.locator('[data-cell="beside"]')).toContainText('App 里开着它的会话：Claude Code 3 · east-2 的“Krepi 0.1 F00/T02”');
+  await say({ sessions: sessions() });
+  await again.click();
+  await expect(confirmation(page)).toContainText('不占位子');
+  await press(page);
+  await expect.poll(() => server.got.length).toBe(1);
+  expect(server.got[0].command).toMatchObject({ kind: 'restart', target: { session: 'f6a7b8c9' }, body: {} });
+});
+
+test('where a start is signed stands how full the accounts are, that the memory runs short, and for how long it could have begun (cases 53, 54, 58 and 62)', async ({ page }) => {
+  await start(page, '/commands', { launcher: launcher(FULL) }, aged(3));
+  const one = page.locator(`[data-advance="${START}"]`);
+  await expect(one.locator('[data-cell="days"]')).toHaveText('等了 3 天');
+  await expect(one.getByRole('radio', { name: /Claude Code 1 · north.*满了 3／3/ })).toBeDisabled();
+  await expect(one.getByRole('radio', { name: /Claude Code 3 · east-2.*不开/ })).toBeDisabled();
+  await expect(one.locator('[data-cell="memory"]')).toContainText('Mac 内存很紧');
+  await one.getByText('Claude Code 2 · south').click();
+  await one.getByRole('button', { name: '开工' }).click();
+  await expect(confirmation(page).locator('[data-cell="told"]')).toContainText('Mac 内存很紧');
+  await expect(confirmation(page).getByRole('button', { name: '签名并发送' })).toBeEnabled();
+  await page.goto('/decisions');
+  await expect(page.locator(`[data-fold="starts"] [data-line="${START}"] [data-cell="days"]`)).toHaveText('等了 3 天');
+  await page.goto('/board');
+  await expect(page.locator(`[data-card="${START}"] [data-cell="days"]`).filter({ visible: true })).toHaveText('等了 3 天');
+});
+
+test('what the site was not told of the launcher he is not to hand on, nor can he sign it', async ({ page }) => {
+  const { say } = await start(page, `/e/${START}`, { launcher: { untold: true } }), acts = page.getByTestId('next-acts');
+  await expect(acts).toContainText('还没有听到调度程序做到哪里');
+  await expect(acts.getByRole('button', { name: '开工' })).toBeDisabled();
+  await expect(page.getByTestId('task-advance')).not.toContainText('由你交给');
+  await say({ launcher: launcher() });
+  await expect(acts.getByRole('button', { name: '开工' })).toBeEnabled();
+  await say({ launcher: { untold: true } });
+  await page.goto('/commands');
+  await expect(page.locator('main')).toContainText('还没有听到调度程序做到哪里');
+  await expect(page.locator('main')).not.toContainText('由你转交');
 });
 
 test('a phone that began with little has no 开工 to press until it holds the whole, which the text is written from (case 69)', async ({ page, isMobile }) => {
@@ -481,6 +572,55 @@ for (const theme of ['light', 'dark'] as const) {
     await say({ launcher: { answers: false, since: new Date(Date.now() - 7 * 60_000).toISOString().replace(/\.\d+/, ''), sessions: more, paused: [OTHER] } });
     await expect(page.locator('#controlled')).toContainText('没有答话');
     await shot('sessions-away', true);
+  });
+
+  test(`screens of the seats, the memory and those put away, ${theme} (case 70)`, async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    const { say } = await start(page, '/sessions', { launcher: launcher(FULL) }, aged(3));
+    await shot('seats-sessions', true);
+    const fold = page.locator('[data-fold="put-away"]');
+    await fold.getByRole('button', { name: /归档的/ }).click();
+    await center(fold);
+    await shot('seats-put-away');
+    await fold.getByRole('button', { name: '重启' }).click();
+    await expect(confirmation(page)).toBeVisible();
+    await shot('seats-reopen-confirm');
+    await page.keyboard.press('Escape');
+    await say({ launcher: launcher({ ...FULL, seats: { unread: [3] }, memory: { swap: 'unread', programs: 'unread' } }) });
+    await center(page.locator('#controlled [data-cell="seats"]'));
+    await expect(page.locator('#controlled [data-cell="seats"]')).toContainText('的会话读不出来');
+    await shot('seats-unread');
+    await page.goto('/commands');
+    await expect(page.locator('[data-advance]')).toHaveCount(3);
+    await shot('seats-commands', true);
+    const one = page.locator(`[data-advance="${START}"]`);
+    await one.getByText('Claude Code 2 · south').click();
+    await one.getByRole('button', { name: '开工' }).click();
+    await expect(confirmation(page)).toBeVisible();
+    await shot('seats-start-confirm');
+    await page.goto('/board');
+    await expect(page.locator('[data-cell="days"]').filter({ visible: true }).first()).toBeVisible();
+    await shot('seats-board', true);
+    await page.goto('/decisions');
+    await expect(page.locator('[data-fold="starts"] [data-cell="days"]').first()).toBeVisible();
+    await shot('seats-decisions', true);
+  });
+
+  test(`screens of a task with two sessions, and of what was not told, ${theme} (case 70)`, async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    const { say } = await start(page, `/e/${BATCH}`, { launcher: launcher({ sessions: [own({ status: 'stopped' })] }), sessions: sessions([app('0000000a', 'Kalyx 0.2 F03/T01')]) });
+    await center(page.getByTestId('next-acts'));
+    await shot('beside-task');
+    await say({ launcher: launcher({ sessions: [own({ status: 'lost' })] }), sessions: sessions() });
+    await expect(page.getByTestId('next-acts')).toContainText('续不起来');
+    await shot('lost-task');
+    await say({ launcher: { untold: true } });
+    await expect(page.getByTestId('next-acts')).toContainText('还没有听到');
+    await shot('untold-task');
   });
 
   test(`screens of 命令, ${theme} (case 70)`, async ({ page }, info) => {

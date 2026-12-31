@@ -65,7 +65,7 @@ class Terminal extends Rig {
     this.files = { lib: this.lib, node: process.execPath, label, channel, launchctl };
     writeFixed(this.files);
     this.fake(fake);
-    this.host = new Mac(this.config, procOf(this.native));
+    this.host = new Mac(this.config, procOf(this.native), this.native);
     this.again();
   }
 
@@ -234,7 +234,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     const socket = path.join(tempDir(), 'x'), native = loadNative(PEERCRED_PATH), heard: string[] = [];
     const server = net.createServer(c => c.on('data', d => heard.push(String(d))));
     await new Promise<void>(resolve => server.listen(socket, resolve));
-    const link = new Link({ socket, claude: process.pid, readPeer: native.peercred, parent: new Mac({ tmux: TMUX, label: 'x' }, procOf(native)).parent });
+    const link = new Link({ socket, claude: process.pid, readPeer: native.peercred, parent: new Mac({ tmux: TMUX, label: 'x' }, procOf(native), native).parent });
     for (let i = 0; i < 50 && !link.closed; i++) await sleep(20);
     expect([link.closed, link.state, heard]).toEqual([true, undefined, []]);
     server.close();

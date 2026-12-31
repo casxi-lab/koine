@@ -19,17 +19,20 @@
 // Of what is in the queue, stops, restarts, 先停一下 and 继续 are to be handed over first: a pause that waits (`other`) has not
 // marked the task yet, and what was signed before it would go ahead of it.
 //
-// `sync` asks for the rest, and tells what the ledger says of the tasks in `sessions` and in `paused`, and of which commands it
+// `sync` asks for the rest, and tells what the ledger says of the `tasks` that the launcher named before, and of which commands it
 // has what they asked for (`done`): those that were sent are over by that, whether the session reports or not.
-//   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z" } }, "done": ["<digest>"], "commands": ["<digest>", …], "line": 12 }
+//   → { "op": "sync", "tasks": { "<task>": { "state": "open", "at": "…Z", "read": 123456 } }, "done": ["<digest>"], "commands": ["<digest>", …], "line": 12 }
 //   ← { "ok": true, "process": "…", "journal": { "id": "…", "lines": 14, "last": "<sha256>", "line": "<sha256>" },
-//       "sessions": […], "paused": ["<task>"], "commands": { "<digest>": { "state": "delivered" }, … } }
+//       "sessions": […], "paused": ["<task>"], "tasks": ["<task>", …], "seats": {…}, "memory": {…}, "commands": { "<digest>": { "state": "delivered" }, … } }
 // - `none` of a command says that it was not received, and is to be believed only when its `until` was over before this was asked,
 //   or `process` is another one than it was handed over for: before that it may still arrive. Of one that was answered with a
 //   state it says that the journal has lost it: that one is `unknown`.
 // - `not-sent` may be what became of the command when it was handed over the time before. So it is to be believed as `none` is, or when
 //   this time it was `received` first. In the answer to a `do` it is of that `do`.
-// - `sessions`: the one that had a command last comes first.
+// - `sessions`: the one that had a command last comes first. `tasks`: theirs, those that are paused, and those of the other sessions
+//   in the accounts. A task of which the verifier says nothing counts as open.
+// - `complete` is the only word that has a session stopped which nobody signed for (`archived`). So it is of an event that the
+//   ledger agent has found its own signature on (`by`, its seq), and holds for ten minutes from `read`, of the machine's clock.
 // - `journal`: its id, how many lines it has and the SHA-256 of the last; `line` is that of the line asked for, null when there
 //   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
 //   end of is `unknown`, and is not handed over again, whatever the journal says of it, `not-sent` too.
@@ -57,7 +60,7 @@ export type State =
 export type Reason =
   // not-done: it ended before anything of it was sent
   | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config, or the workspace is not that of the task's session
-  | 'elsewhere' // `detail`: the account that has the task's session; `unread-3`: whether account 3 has one cannot be read
+  | 'elsewhere' // `detail`: the account that has another session of the task, or this conversation in a process of its own; `unread-3`: whether account 3 has one cannot be read. Of a restart that is `not-followed`: it was stopped, and is not opened again
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
   | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters
@@ -75,8 +78,8 @@ export type Reason =
   | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
   | 'not-resumed'; // a restart that was cut short, and is too old to go on with
 
-/** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with. */
-export type Step = 'volume' | 'record' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
+/** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with; `record-unread`: whether it is cannot be read. */
+export type Step = 'volume' | 'record' | 'record-unread' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
 
 export interface Became {
   state: State;
@@ -89,11 +92,25 @@ export interface Became {
 /** Why a command is not taken now, of which nothing is written down. */
 export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
 
-/** What the ledger says of a task, and when that was read (UTC, to the second). */
+/** What the ledger says of a task, and when it was asked: `at` for people (UTC, to the second), `read` by the machine's clock. */
 export const TASK_STATES = ['open', 'complete', 'cancelled'] as const;
 export interface TaskFact {
   state: (typeof TASK_STATES)[number];
   at: string;
+  read?: number;
+  /** Of `complete`: the seq of the event that closed it. */
+  by?: number;
+}
+
+/** How many tasks have a session, of how many that may: together, and in each account that may have one. */
+export interface Seats {
+  total: [number, number];
+  accounts: Record<string, [number, number]>;
+}
+/** What of the Mac's memory is over a line (memory.ts): the size of a program in MB, and of nothing that is below. */
+export interface Memory {
+  swap: 'tight' | 'very-tight' | 'unread' | null;
+  programs: { name: string; mb: number }[] | 'unread';
 }
 
 export interface Tuning {
@@ -110,9 +127,14 @@ export interface SessionReport {
   account: number;
   /**
    * `unread`: its process is there, and its state cannot be read, or it is being stopped. `other`: another conversation was begun
-   * in its place (/clear), and nothing is said there; a restart brings back the one that was.
+   * in its place (/clear), and nothing is said there; a restart brings back the one that was. `lost`: stopped, and its record is no
+   * longer in the account, so that it cannot be opened again: a stop takes it from the roster.
    */
-  status: 'stopped' | 'opening' | 'idle' | 'shell' | 'busy' | 'waiting' | 'unread' | 'other';
+  status: 'stopped' | 'lost' | 'opening' | 'idle' | 'shell' | 'busy' | 'waiting' | 'unread' | 'other';
+  /** Since when it is put away, its task being done (UTC, to the second): it has no seat, and a restart opens it again. */
+  archived?: string;
+  /** Of one that is stopped: whether its record is there cannot be read. */
+  record?: 'unread';
   /** It stands at a dialog that is not on the list; somebody has to look at it on the Mac. */
   dialog: boolean;
   /** What it was opened with, and what is read back; null is not read yet. */
@@ -139,6 +161,11 @@ export type SyncAnswer = {
    * and a result such as `not-opened` or `still-running` says only that it was not said in the session.
    */
   paused: string[];
+  /** Those that the verifier is to ask the ledger about. */
+  tasks: string[];
+  /** `unread`: the accounts of which not every session can be read, so that nobody can count. */
+  seats: Seats | { unread: number[] };
+  memory: Memory;
   commands: Record<string, Became | { state: 'none' }>;
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
@@ -176,7 +203,8 @@ export function readRequest(v: unknown): Request | string {
 }
 
 const isFact = (v: unknown): v is TaskFact =>
-  isObj(v) && Object.keys(v).every(k => k === 'state' || k === 'at') && TASK_STATES.includes(v.state as TaskFact['state']) && typeof v.at === 'string' && validDateTime(v.at);
+  isObj(v) && Object.keys(v).every(k => ['state', 'at', 'read', 'by'].includes(k)) && TASK_STATES.includes(v.state as TaskFact['state']) && typeof v.at === 'string' && validDateTime(v.at)
+  && ['read', 'by'].every(k => v[k] === undefined || Number.isSafeInteger(v[k]));
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to

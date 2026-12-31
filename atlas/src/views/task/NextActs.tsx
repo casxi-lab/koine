@@ -5,9 +5,9 @@
 import { ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { accountOf, actsOf, awayText, signedFor, statusOf, wayOf, type Way } from '@/board/acts';
-import type { LauncherNow } from '@/board/launcher';
-import { sessionsOf } from '@/board/sessions';
+import { actsOf, awayText, signedFor, wayOf, type Way } from '@/board/acts';
+import { statusOf, type LauncherNow } from '@/board/launcher';
+import { accountOf, sessionsOf } from '@/board/sessions';
 import type { NextCard } from '@/board/task';
 import { Button } from '@/components/ui/button';
 import { useAtlas } from '@/data';

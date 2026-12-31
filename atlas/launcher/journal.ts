@@ -1,7 +1,8 @@
 // The launcher's journal (koine/0.4/A02/T01, design rows 11 and 14): `journal.jsonl` in its state directory. The first line
 // has a random id; then a line that a command was received, one before anything of it is sent, and one of what became of it.
 // Each is on the disk before the next step is taken, so that whatever stops the launcher, the next one knows from here how
-// far each command was. No text of a command is in it.
+// far each command was. No text of a command is in it. Two lines more are of a session, for people alone: that it is put away, which
+// is the one stop that nobody signs, and by which event of the ledger; and that it is taken from the roster, for its record is gone.
 //
 // A line that cannot be written ends the launcher: launchd starts another, which cuts off what is torn and goes by the rest.
 
@@ -30,7 +31,10 @@ export interface Command extends Became {
 export type Line =
   | { what: 'received'; digest: string; number: string; kind: string; signed: string; session?: string; task?: string }
   | { what: 'sending'; digest: string; seq: number; from: number }
-  | ({ what: 'result'; digest: string } & Became);
+  | ({ what: 'result'; digest: string } & Became)
+  /** `by`: the seq of the event that closed the task; `read`: when the ledger was asked for that. */
+  | { what: 'archived'; session: string; task: string; account: number; by: number; read: string }
+  | { what: 'dropped'; session: string; task: string; account: number };
 
 export interface Place {
   id: string;
@@ -85,7 +89,7 @@ export class Journal {
       // The same command again only after a `not-sent`; it then counts as come anew.
       this.commands.delete(l.digest);
       this.commands.set(l.digest, { digest: l.digest, number: l.number, kind: l.kind, at: l.signed, session: l.session, task: l.task, state: 'received', seq: 0, from: 0 });
-    } else {
+    } else if (l.what !== 'archived' && l.what !== 'dropped') {
       const c = this.commands.get(l.digest);
       if (!c) throw new Error('of a command that was not received');
       if (l.what === 'sending') Object.assign(c, { state: 'sending', seq: l.seq, from: l.from });

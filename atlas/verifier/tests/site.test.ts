@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { commandText, type Command } from '../../shared/command/command.ts';
-import { actsOf, sessionActs, wayOf } from '../../src/board/acts.ts';
+import { actsOf, memoryText, putAway, seatsText, sessionActs, wayOf } from '../../src/board/acts.ts';
 import { actDraft, advanceDraft, advanceSteps, dispatchDraft, inHand, rowSaid, type AdvanceStep, type Draft, type Row } from '../../src/board/command.ts';
 import { launcherOf } from '../../src/board/launcher.ts';
 import { sessionsOf } from '../../src/board/sessions.ts';
@@ -139,6 +139,51 @@ describe('what is not the launcher\'s to carry out', () => {
     expect(rowSaid(site.row(r))).toMatchObject({ tone: 'good', word: '已签，由你交给项目会话', next: expect.stringContaining('复制说明') });
     expect(c.v.ledger.written.at(-1)).toMatchObject({ number: r.number, command: { kind: 'advance', target: { stage: gate.subject } } });
     expect([c.got(r), claude.got.length, c.mac.world.claudes.length]).toEqual([0, had, 1]);
+  });
+});
+
+describe('how many there may be', () => {
+  it('case 56: of two starts that come at once, with one seat left, one is opened, and the page says of the other what is full', async () => {
+    const site = new Site(), { c } = site, tasks = [FIRST, 'koine/0.4/Z09/T09'], on = () => launcherOf(site.live) as Extract<ReturnType<typeof launcherOf>, { is: 'on' }>;
+    c.mac.config.seats.total = 2;
+    c.mac.foreign(2, 'Koine 0.4 Z09/T08 证明');
+    c.mac.world.swap = 9000;
+    c.mac.wait(60);
+    await c.wait(6);
+    expect([seatsText({ accounts }, on().seats), memoryText(on().memory)]).toEqual(['位子：合计 1／2，Claude Code 1 0／3，Claude Code 2 1／3', 'Mac 内存紧：交换区用了 8 GB 以上。照样能开']);
+    const drafts = await Promise.all(tasks.map(t => dispatchDraft({ ...site.step(FIRST), subject: t, target: { task: t }, brief: () => `${t}：开工\n` }, 1, undefined)));
+    for (const t of tasks) c.says({ step: { kind: 'start' } }, t);
+    const both = [];
+    for (const d of drafts) both.push(await site.sign(d));
+    await c.wait(6);
+    expect(c.mac.world.running()).toHaveLength(1);
+    expect([both.map(site.said), both.map(x => c.got(x))]).toEqual([['送到了，等会话回报', '没有做：会话的总数满了'], [1, 0]]);
+    expect(site.way(FIRST)).toMatchObject({ by: 'none' });
+    expect(seatsText({ accounts }, on().seats)).toBe('位子：合计 2／2，Claude Code 1 1／3，Claude Code 2 1／3');
+  });
+});
+
+describe('a task that is closed', () => {
+  it('cases 59 and 61: its session is put away without a signature, and one signature opens it again, without a seat', async () => {
+    const site = await new Site().started(BATCH), { c } = site, { last: claude } = c.mac.world;
+    const on = () => launcherOf(site.live) as Extract<ReturnType<typeof launcherOf>, { is: 'on' }>;
+    // The ledger says that it is closed, and no event that the agent vouches for has it so.
+    c.says({ state: 'complete' }, BATCH);
+    await c.wait(11 * 60);
+    expect([claude.alive, putAway(on().sessions)[0]]).toEqual([true, []]);
+    c.says({ state: 'complete', by: 41 }, BATCH);
+    await c.wait(60);
+    expect(claude.alive).toBe(false);
+    const [away] = putAway(on().sessions)[0];
+    expect(away).toMatchObject({ session: claude.name, task: BATCH, status: 'stopped' });
+    expect([sessionActs(away), seatsText({ accounts }, on().seats), site.acts(BATCH)]).toEqual([['restart'], '位子：合计 0／6，Claude Code 1 0／3，Claude Code 2 0／3', []]);
+
+    const again = await site.sign(actDraft('restart', away.session));
+    await c.wait(3);
+    expect([site.said(again), c.mac.world.last.id, c.mac.world.last.resumed, c.got(again)]).toEqual(['照做了', claude.id, true, 1]);
+    c.mac.world.last.finish('做了');
+    await c.wait(15 * 60);
+    expect([c.mac.world.last.alive, putAway(on().sessions).map(x => x.length), (on().seats as { total: number[] }).total]).toEqual([true, [0, 1], [0, 6]]);
   });
 });
 

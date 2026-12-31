@@ -12,12 +12,13 @@
 // that its passkey counts, that the ledger still has it, that what it was signed for still holds, and that its session can take it.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
+import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Became, FRESH_MS, type SessionReport, type SyncAnswer, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type Became, FRESH_MS, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
-import { type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
+import { type Heard, type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
 import { CARRIED, type Entry, IN_LEDGER, type Kept, type State } from './state.ts';
 import { type Ledger, Unavailable } from './verifier.ts';
 
@@ -47,12 +48,16 @@ export interface CarrierOptions {
 }
 
 /** The launcher as the site is told of it: whether it answers, since when not, and what it said last. */
-export interface LauncherReport {
+export interface LauncherReport extends Pick<Heard, 'seats' | 'memory'> {
   answers: boolean;
   since?: string;
   sessions: SessionReport[];
   paused: string[];
 }
+/** The same for a server that is older than seats and memory: it refuses a whole report for one key or word that it does not know. */
+export const asBefore = ({ seats: _, memory: __, sessions, ...r }: LauncherReport): LauncherReport => ({
+  ...r, sessions: sessions.map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
+});
 
 /** Under way: the launcher has it, or may have it. */
 const isOpen = ({ stage }: Entry): boolean => stage?.at === 'given' || stage?.at === 'delivered';
@@ -80,14 +85,14 @@ function holds(c: Command, t: TaskNow): boolean | undefined {
 export class Carrier {
   private readonly o: CarrierOptions;
   /** What the launcher said last, and what it said in this round. */
-  private last?: SyncAnswer;
-  private sync?: SyncAnswer;
+  private last?: Heard;
+  private sync?: Heard;
   /** When it was asked for that, by the machine's clock. */
   private syncedAt = 0;
   /** Since when it does not answer. */
   private away?: string;
-  /** What the ledger said last of the sessions' tasks, and which commands it shows to be done. */
-  private facts: Record<string, TaskFact> = {};
+  /** What the ledger said last of the tasks that the launcher named, undefined before it was asked, and which commands it shows to be done. */
+  private facts?: Record<string, TaskFact>;
   private done: ReadonlySet<string> = new Set();
   private asked = -Infinity;
   /** What each command in the queue waits for, and whether the site has taken that. */
@@ -107,6 +112,8 @@ export class Carrier {
   async round(t: Turn): Promise<void> {
     const { s } = t, open = [...s.entries.values()].filter(isOpen).slice(0, LISTED);
     this.sync = await this.ask(open);
+    // The launcher counts a task as open that it was told nothing of: before anything is handed over it knows what the ledger says.
+    if (this.sync && !this.facts && (await this.learn(t))) this.sync = await this.ask(open);
     if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
     await t.voidRevoked();
     const queue = [...s.entries.values()].filter(isQueued), first = (e: Entry) => WHEN[e.kind] !== 'idle';
@@ -131,24 +138,29 @@ export class Carrier {
     const w = this.waits.get(digest);
     if (w && w.reason === reason) w.taken = true;
   }
-  /** Of more than the site takes, those that are open, and then the ones that had a command last: in that order the launcher names them. */
+  /**
+   * Of more than the site takes, those that are open, then the stopped ones, each with the one first that had a command last, as the launcher names
+   * them, and then those that are put away, the last first.
+   */
   get report(): LauncherReport {
-    const { sessions = [], paused = [] } = this.last ?? {}, open = (s: SessionReport) => s.status !== 'stopped';
+    const { sessions = [], paused = [], seats, memory } = this.last ?? {};
+    const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
-      sessions: [...sessions.filter(open), ...sessions.filter(s => !open(s))].slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
+      sessions: [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
+      ...(seats && { seats }), ...(memory && { memory }),
     };
   }
 
   // What the launcher says.
 
-  private async ask(open: Entry[]): Promise<SyncAnswer | undefined> {
+  private async ask(open: Entry[]): Promise<Heard | undefined> {
     // How far the journal was that has these commands: as this process knows it, or as they were written down with.
     const known = this.last?.journal ?? open.flatMap(e => e.stage!.journal ?? []).sort((a, b) => b.lines - a.lines)[0];
-    let a: SyncAnswer;
+    let a: Heard;
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ tasks: this.facts ?? {}, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -207,7 +219,7 @@ export class Carrier {
     if (!this.sync) return this.wait(e, 'launcher');
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
-    const why = this.heldUp(s, e, c);
+    const why = c.kind === 'dispatch' && !this.facts ? 'ledger' : this.heldUp(s, e, c);
     if (when === 'idle' || c.kind === 'pause') {
       const last = this.looked.get(e.digest), held = last?.why ?? why;
       if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held);
@@ -233,7 +245,7 @@ export class Carrier {
     if (paused.includes(task)) return 'paused';
     if (!session) return undefined;
     const others = [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target);
-    return !['stopped', 'idle', 'shell'].includes(session.status) || others.some(o => o?.task === task || o?.session === session.session) ? 'busy' : undefined;
+    return !['stopped', 'lost', 'idle', 'shell'].includes(session.status) || others.some(o => o?.task === task || o?.session === session.session) ? 'busy' : undefined;
   }
 
   private async premise(t: Turn, e: Entry, c: Command): Promise<boolean | Waits> {
@@ -281,18 +293,27 @@ export class Carrier {
     }
   }
 
-  /** Ask what the launcher is to know with the next `sync`; while the ledger cannot be asked, what it said last stands. */
-  private async learn(t: Turn): Promise<void> {
-    const names = [...new Set([...(this.last?.sessions ?? []).map(x => x.task), ...(this.last?.paused ?? [])])];
-    if (names.length === 0) return;
+  /** Ask what the launcher is to know with the next `sync`, of all tasks that it named; while the ledger cannot be asked, what it said last stands, with the time it is of. Whether there is something to tell. */
+  private async learn(t: Turn): Promise<boolean> {
+    const names = this.last?.tasks ?? [], facts: Record<string, TaskFact> = {};
+    if (names.length === 0) {
+      if (this.last) this.facts = facts;
+      return false;
+    }
     this.asked = this.o.clock();
-    if (!(await this.follow(t))) return;
+    if (!(await this.follow(t))) return false;
     try {
-      const said = await t.tasks(names), at = this.time();
-      // The launcher refuses the whole request for one state that it does not know.
-      if (typeof said !== 'string') this.facts = Object.fromEntries(names.filter(n => TASK_STATES.includes(said[n].state)).map(n => [n, { state: said[n].state, at }]));
+      for (let i = 0; i < names.length; i += TASKS) {
+        const of = names.slice(i, i + TASKS), at = this.time(), read = this.o.clock(), said = await t.tasks(of);
+        if (typeof said === 'string') return false;
+        // The launcher refuses the whole request for one state that it does not know.
+        for (const n of of) if (TASK_STATES.includes(said[n]?.state)) facts[n] = { state: said[n].state, at, read, ...(said[n].by !== undefined && { by: said[n].by }) };
+      }
+      this.facts = facts;
+      return true;
     } catch (x) {
       if (!(x instanceof Unavailable)) throw x;
+      return false;
     }
   }
 

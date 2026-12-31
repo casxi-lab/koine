@@ -24,8 +24,10 @@ export interface Config {
   /** Claude Code and tmux, by absolute paths. */
   claude: string;
   tmux: string;
-  /** The directory of each account, by its number. */
+  /** The directory of each account there is, by its number: those too in which no session of a task is opened, for one may be there all the same. */
   accounts: Record<string, string>;
+  /** How many tasks may have a session, together and in one account, and the accounts in which none is opened. */
+  seats: { total: number; account: number; closed: number[] };
   /** The directory of each workspace, by the name a command has for it. */
   workspaces: Record<string, string>;
   /** What a command may ask for, and what a session gets when it asks for nothing. */
@@ -37,7 +39,7 @@ export interface Config {
 }
 
 export const LABEL = 'casxi.launcher';
-const REQUIRED = ['state', 'socket', 'verifier', 'claude', 'tmux', 'accounts', 'workspaces', 'models', 'efforts', 'defaults'];
+const REQUIRED = ['state', 'socket', 'verifier', 'claude', 'tmux', 'accounts', 'seats', 'workspaces', 'models', 'efforts', 'defaults'];
 /** A socket's path has room for 103 bytes on macOS, less the name of a channel server's socket. */
 const LONGEST = 103 - '/12345678.sock'.length;
 
@@ -60,6 +62,10 @@ export function parseConfig(text: string): Config {
   must(Buffer.byteLength(c.state as string) <= LONGEST, `state is longer than ${LONGEST} bytes, so no socket fits in it`);
   must(Number.isSafeInteger(c.verifier) && (c.verifier as number) > 0, 'verifier is no uid');
   must(all(c.accounts, /^[1-9]$/, isPath), 'accounts does not give an absolute path for each number from 1 to 9');
+  const s = c.seats, isCount = (v: unknown) => Number.isSafeInteger(v) && (v as number) > 0;
+  must(isObj(s) && Object.keys(s).sort().join() === 'account,closed,total' && isCount(s.total) && isCount(s.account), 'seats is not total and account, each a number of tasks, and closed');
+  const closed = (s as Record<string, unknown>).closed;
+  must(Array.isArray(closed) && new Set(closed).size === closed.length && closed.every(n => typeof n === 'number' && Object.hasOwn(c.accounts as object, String(n))), 'seats.closed is no list of numbers of accounts');
   must(all(c.workspaces, /^[a-z][a-z0-9.-]{0,63}$/, isPath), 'workspaces does not give an absolute path for each name');
   must(some(c.models), 'models is no list of names');
   must(some(c.efforts), 'efforts is no list of names');

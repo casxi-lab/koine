@@ -249,6 +249,8 @@ export function viewOn(spec: LedgerSpec, plan: PlanAt, state: Projection | Group
 /** What the ledger and the plan say of a task now, for the verifier, which has something done of it. */
 export interface TaskNow {
   state: 'open' | 'complete' | 'cancelled';
+  /** Of `complete`, from the agent: the seq of the event that closed it, whose signature it has checked (agent/agent.ts). */
+  by?: number;
   /** It stands still: stopped, paused, or waiting for what blocks it. */
   halted: boolean;
   /** Its next step, as the site works it out; absent where the plan of its stage is not read, or has no such task. */

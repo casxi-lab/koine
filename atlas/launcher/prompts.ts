@@ -50,6 +50,7 @@ Ultracode is on for this session: the owner turned it on when the session was op
 export const SAID = {
   restart: '刚按签名重启过；先看自己停在哪里，再接着做。',
   restartPaused: '刚按签名重启过。这个任务标着“先停一下”：看看自己停在哪里就停住，等负责人签“继续”，不要接着做。',
+  reopened: '刚按签名重新打开。这个任务已经关闭，不要自己接着做：负责人有话会自己说。',
   pause: '先停一下：做完手上这一步就停，把停在哪里写进续作文件，用 done 回报。负责人签“继续”之前不要接着做。',
   resume: '继续：负责人让这个任务接着做。从停下的地方接着做，并用 done 回报一次。',
 } as const;

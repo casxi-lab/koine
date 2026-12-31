@@ -15,6 +15,7 @@ import { sessionsOf, timesOf } from '@/board/sessions';
 import { takesCommands } from '@/board/steps';
 import { taskBoard } from '@/board/task';
 import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } from '@/board/todo';
+import { daysText, freeSince } from '@/board/waited';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader, Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
@@ -30,6 +31,7 @@ import type { LiveState } from '@/data/live';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { Sign } from '@/views/commands/Sign';
+import { Fold } from '@/views/lists/bits';
 import { relativeTime } from '@/views/overview/model';
 import { useNow } from '@/views/overview/states';
 import { ICON, TodoList, usePart } from '@/views/overview/Todos';
@@ -122,7 +124,7 @@ function Now() {
       </div>
       {starts.length > 0 && (
         <Section title="可以开工" count={starts.length} description="没有人停下来等，所以不算进上面与侧栏的数。">
-          <Card data-fold="starts"><ul className="divide-y divide-line">{starts.map(a => <Line key={a.id} ask={a} foot={<Sign what={{ step: a.id, which: 'start' }} size="sm">开工</Sign>} />)}</ul></Card>
+          <Card data-fold="starts"><ul className="divide-y divide-line">{starts.map(a => <Line key={a.id} ask={a} foot={<Sign what={{ step: a.id, which: 'start' }} size="sm">开工</Sign>}><Days task={a.id} live={live} /></Line>)}</ul></Card>
         </Section>
       )}
       {lead.length > 0 && (
@@ -132,21 +134,6 @@ function Now() {
       )}
       {later.length > 0 && <Fold name="later" title={`不急的题 ${later.length}`} note="没有在做的任务在等它们"><Later asks={later} now={now} /></Fold>}
     </>
-  );
-}
-
-/** One line that opens. */
-function Fold({ name, title, note, children }: { name: string; title: string; note: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const Chevron = open ? ChevronUp : ChevronDown;
-  return (
-    <Card data-fold={name}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex min-h-12 w-full min-w-0 items-center gap-3 px-4 py-2 text-left">
-        <span className="min-w-0 flex-1"><span className="text-[13px] font-medium text-ink-1">{title}</span> <span className="text-[12px] text-ink-3">{note}</span></span>
-        <Chevron aria-hidden className="size-4 shrink-0 text-ink-3" />
-      </button>
-      {open && <div className="border-t border-line">{children}</div>}
-    </Card>
   );
 }
 
@@ -165,6 +152,12 @@ function Line({ ask: a, foot, children }: { ask: Ask; foot?: ReactNode; children
   );
 }
 
+/** For how many days it could have been begun, once that is one. */
+function Days({ task, live }: { task: string; live: LiveState }) {
+  const text = daysText(freeSince(useAtlas(), live, task), useNow());
+  return text ? <span className="tabular" data-cell="days">{text}</span> : null;
+}
+
 /** What the session that leads the project can do, and the text it works by, made when the reader asks for it. */
 function Lead({ ask: a, live }: { ask: Ask; live: LiveState }) {
   const [open, setOpen] = useState(false);
@@ -172,6 +165,7 @@ function Lead({ ask: a, live }: { ask: Ask; live: LiveState }) {
     <>
       <Line ask={a}>
         <span className="text-ink-2">{a.word}</span>
+        {a.kind === 'start' && <Days task={a.id} live={live} />}
         {a.kind !== 'gate' && <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[12px]" aria-expanded={open} onClick={() => setOpen(v => !v)}>给会话的说明{open ? <ChevronUp /> : <ChevronDown />}</Button>}
       </Line>
       {open && <li className="px-4 py-3" data-brief={a.id}><Brief id={a.id} live={live} /></li>}

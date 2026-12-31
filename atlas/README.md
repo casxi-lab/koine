@@ -5236,7 +5236,11 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   there is the text to copy (`copy`), or himself, where there is no launcher (`hand`). When that has changed by the time he signs, the
   confirmation says so.
 - **Nothing is chosen for him**: no account is marked before he marks one. Beside each stands how much of its week is used and when it is given anew, and how many
-  of its seats are taken, once the launcher counts them.
+  of its seats are taken; one that is full, or in which none is opened, cannot be chosen, and none can while the sessions of an account cannot be read.
+- That the Mac's memory runs short is told on the card of a start, in its confirmation and on `/sessions`, and keeps nothing from being signed.
+- For how many days a task could have been begun that has no session stands beside it (`src/board/waited.ts`), once that is one: since the last of what it needs
+  was closed, or the last task of its project, which made the room. Where that is not read it says 至少. One that waits for something has none, and no number is
+  marked or put first.
 - What he adds in his own words (at most 1,000 characters, only with a launcher) is the end of the brief, and is signed with it. It is stored nowhere before
   that and is in no address and no title.
 - **The button is shut while what was signed with it stands** (`standingOf`), on every page of this tab, and lights again when that is over. After a
@@ -5248,11 +5252,16 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   of one that the launcher was never given, as those of before there was one.
 - **The confirmation** takes the card's place in the same sheet, and begins at its beginning, where the account is, with the keyboard there; 回去改 goes
   back to the card's button. What speaks against signing (the task has a new event, it was signed before, the app has another session of the task that
-  the launcher has one of) stands in the bar with 签名并发送, which is always in sight. The last is only told: the launcher does not look for others then.
+  the launcher has one of, the memory runs short) stands in the bar with 签名并发送, which is always in sight.
+- **A task goes on in one session** (DD-614). Where its session of the launcher's is stopped and the app has another one of it that runs, the launcher would not
+  open the first again; so the page of the task gives the text to copy into the other, and 重启 is shut, with the account and the name of the one that is in its
+  way. That a session of the launcher's runs and the app has another one is told, and what he signs goes to the first. The boards name the session that the
+  launcher has of a task also while it is stopped, of which the Mac's report has nothing.
 - **How far a command is** (`src/board/stages.ts`, a sentence for every stage, wait and reason of `shared/command/stages.ts` and the launcher) keeps
   apart what was not done, what was, and what nobody knows. A command's status stays `accepted` while its stage changes; the topic `commands` counts
   that change too, so an open page reads the list again.
-- The launcher is `on`, `unread` (nothing was heard of it yet: nothing it carries out can be signed), `none` or `removed` (`src/board/launcher.ts`). While it does
+- The launcher is `on`, `unread` (nothing was heard of it yet: nothing it carries out can be signed), `untold` (there is one, and how it stands was not told: nothing
+  can be signed, and he is told not to hand anything on), `none` or `removed` (`src/board/launcher.ts`). While it does
   not answer, 停止, 重启, 先停一下 and 继续 are shut, for they count for five minutes; a step can be signed and waits.
 
 `npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
@@ -5365,10 +5374,17 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
   the same user is at the other end. The native module for that, `peercred.node`, lies beside the bundle. What it does not understand of one command or one
   session is that one's alone: a command is then `unknown`, or without its reason. It lets through what the site takes and no more (`TAKEN`, which a
   test compares with `deploy/atlas_server/commands.py`), for the site refuses a whole report for one thing. Of more than 50 sessions those that are open are
-  told, and then the ones that had a command last.
+  told, then the ones that are stopped and had a command last, then those that were put away, the last first.
+- The launcher counts tasks and does not know which of them are closed. It names those that it sees in the accounts (`tasks` in the answer to `sync`), the
+  verifier asks the agent for them, 200 at a time (`TASKS` in `../ledger/agent/clock.ts`), and hands on what it hears with the moment it asked, by the clock that
+  all processes of the Mac have in common. The agent says `complete` only where the event that closed the task bears its own signature, and names that event (`by`);
+  of any other that is closed it says `open`. For on that word the launcher stops a session without a signature of the owner's.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers the new form of the report with `400` gets the old one for ten minutes, and the log
-  says whether it had taken the new one before. A result that cannot be noted as taken does not keep back the commands of the same answer.
+  poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without what the fourth batch has
+  added (`asBefore` in `carry.ts`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
+  had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
+  by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
+  cannot be noted as taken does not keep back the commands of the same answer.
 
 Two things to know when reading what is there:
 
@@ -5438,7 +5454,9 @@ node <out.mjs> --config <file> files | check | start
   the description of it.
 - `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
 - `journal.ts` and `roster.ts`: its two files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
-  When a task's session was last stopped is read from the journal, so that it holds also once that session is gone from the roster.
+  When a task's session was last stopped is read from the journal, so that it holds also once that session is gone from the roster. Two lines there are of a session and
+  of no command: `archived`, that it was put away, with the event that closed its task and when that was read, and `dropped`, that it was taken from the
+  roster, with its whole id. A launcher from before there were such lines stops at the first of them.
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
@@ -5447,11 +5465,21 @@ node <out.mjs> --config <file> files | check | start
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
   that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the four sentences the launcher says itself.
-- `seats.ts`: where the limits on how many sessions are open will be; for now there is always a seat.
-- `others.ts`: whether another session of the owner's has the task, by its title and those it had before, in the session files of
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the five sentences the launcher says itself.
+- `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
+  `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
+  sessions: those of the roster that are not put away, stopped or not, and those that a session of the accounts has in its title or one it had
+  before, with a word after the number too (证明). A task that is closed or cancelled does not count; one of which the ledger was not asked, or gave no answer,
+  does. It is looked at right before a new session is opened, and for nothing else: an advance, a restart and one that was put away need no seat.
+  While the sessions of an account cannot be read no number is given, as it would be too small, and nothing is opened.
+- `memory.ts`: once a minute, how much is swapped out in all and what counts against each process of the owner's (`phys_footprint`, by the same native module
+  as the peer's uid), and which of the three lines that is over. Only that is told, with the names and sizes of the programs over theirs, to 512 MB: what is under them
+  would be another number each minute. Nothing is kept from being opened by it.
+- `others.ts`: whether another session of the owner's has the task, by its title and those it had before, or has this very conversation, in the session files of
   every account the config names. Then nothing is opened for the task (`elsewhere`), and neither while an account cannot be read: the two would work on
-  one task, and each on its own copy of what the other has done. It is asked only while the launcher has no session of the task itself. A session in
+  one task, and each on its own copy of what the other has done (DD-614). It is asked when a command comes that would open a session, a new one or one that is
+  stopped, and once more right before the process is started. A restart asks before it stops anything, and is not done then; once it has stopped the
+  session, only one that is seen elsewhere keeps it from being opened again, and not that an account cannot be read. A stop asks nothing. A session in
   the background that nobody has named has no title, and is of no task; a file that cannot be read is read once more, as it may be half written.
   **When after an update of Claude Code no task can be started any more, each coming back as `elsewhere` with `unread-<account>`**, look here first:
   the session files may have another form.
@@ -5460,13 +5488,30 @@ A session is ready, and is spoken to, when its channel server answers, Claude Co
 rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.
 A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again.
 
+**Putting away.** Once a task is closed, its session is stopped and kept in the roster as put away (`archived`): it has no seat any more, and stands on `/sessions` in a
+fold of its own. It is the one thing the launcher does that nobody has signed. So three things have to hold at once: the ledger says that the task is closed, by an event that bears
+the agent's signature; that was read within the last ten minutes; and the session has been idle for ten minutes on end, as this process of the launcher has seen
+it. A command in the background, being at work, waiting for a word, a state that cannot be read and a new start of the launcher begin the ten minutes anew.
+
+- **A session that still has something to wait for after its task is closed**, as the 90 minutes before a worktree may be taken away, **has to have a command
+  running in the background for as long** (`sleep` will do, so that its state is `shell`): else it is put away once it has been idle for ten minutes.
+- A signed 重启 opens it again, as the conversation it was. It has no seat then, is told that the task is closed and that it is not to go on by itself, and is not
+  put away again.
+- A task that is cancelled lets go of its seat, and its session stays as it is.
+- The entry in the app stays: nothing here can take it away. The page names the title to look for there.
+
+**A session whose record is gone.** Claude Code deletes the records of old sessions after a while, and without its record a session cannot be opened again. It is `lost` when none of
+the account's directories of records has a file with its id, and every one of them could be read; where one cannot, or the whole directory is not there, that is told and nothing
+is concluded. Nothing is opened in its place. A signed 停止 takes it from the roster and gives its seat back, and the journal keeps its id. One that was put away stays where it is, without 重启.
+
 `deploy/launcher/install.sh` installs it, run as root (its head comment has how): the program, the config (`deploy/launcher/config.sample.json` has the form,
 `launcher/config.ts` what each key is) and the fixed files are root's, in `/Library/casxi-launcher`; the roster, the journal
 and the sockets are the owner's, at the paths the config names, on a disk that keeps owners. The job is an agent of his login
 (`deploy/launchd/launcher.plist`). The sessions are in tmux and stay when it stops.
 
-The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts` runs the launcher on a Mac
-that is made up (`world.ts`), and stops it at each of its steps; `launcher/tests/terminal.test.ts` runs it with tmux, the
+The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac
+that is made up (`world.ts`), and stop it at each of its steps; what it says of the seats and the memory is in `tests/fixtures/launcher/reports.json`, which the tests of
+the launcher, the verifier, the server and the pages read alike; `launcher/tests/terminal.test.ts` runs it with tmux, the
 channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code.
 
 ## Deployment
