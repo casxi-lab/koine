@@ -273,9 +273,9 @@
 | OD-C187 | 2026-12-30 | 0.3 就改 | [2026-12-31-od-c188-plan-change](../../progress/history/kalyx/2026-12-31-od-c188-plan-change.md) |
 | OD-C188 | 2026-12-31 | 照试做的改（推荐） | [2026-12-31-od-c188-plan-change](../../progress/history/kalyx/2026-12-31-od-c188-plan-change.md) |
 | OD-C189 | 2026-12-31 | F05/T04 关闭后就开（推荐） | [2026-12-31-od-c188-plan-change](../../progress/history/kalyx/2026-12-31-od-c188-plan-change.md) |
-| OD-C190 | 2026-12-31 | 先试更省的写法 | — |
+| OD-C190 | 2026-12-31 | 先试更省的写法 | [2026-12-31-od-c192-plan-change](../../progress/history/kalyx/2026-12-31-od-c192-plan-change.md) |
 | OD-C191 | 2026-12-31 | 有空位就开（推荐） | — |
-| OD-C192 | 2026-12-31 | 用试做版，做完它 | — |
+| OD-C192 | 2026-12-31 | 用试做版，做完它 | [2026-12-31-od-c192-plan-change](../../progress/history/kalyx/2026-12-31-od-c192-plan-change.md) |
 
 ## 发现登记
 
