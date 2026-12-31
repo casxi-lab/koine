@@ -1,0 +1,39 @@
+variant	kind	since	request
+Term	term	基线	`eval`；输入 `1/3 + 1/6`
+Divrem	divrem	基线	`divrem`；变量 `x`；输入 `x^2 + 1`；`divisor=x - 1`
+Gcdex	gcdex	基线	`gcdex`；变量 `x`；输入 `x^2 - 1`；`right=x - 1`
+Squarefree	squarefree	基线	`squarefree`；变量 `x`；输入 `x^3 - x^2`
+Roots	roots	基线	`roots`；变量 `x`；输入 `x^2 - 2`
+RootCount	root-count	基线	`count-roots`；变量 `x`；输入 `x^2 - 2`
+FunctionValue	function-value	基线	`fexpr`；输入 `1/x`；`scope=x: positive`
+Factorization	factorization	基线	`factor`；变量 `x`；输入 `x^2 - 1`
+PartialFractions	partial-fractions	基线	`apart`；变量 `x`；输入 `1/(x^2 - 1)`
+RationalFunction	rational-function	基线	`rat-diff`；变量 `x`；输入 `1/x`
+Query	query	基线	`ask`；输入 `x^2`；`property=nonnegative`；`scope=x: real`
+MultivariateRing	multivariate-ring	基线	`poly-ring`；输入 `-`；`variables=x,y`；`monomial_order=lex`
+MultivariatePolynomial	multivariate-polynomial	基线	`mpoly`；输入 `x*y + 1`；`variables=x,y`；`monomial_order=lex`
+MultivariateDivision	multivariate-division	基线	`mdiv`；输入 `x^2*y`；`variables=x,y`；`monomial_order=lex`；`divisor=x`
+MultivariateFactorization	multivariate-factorization	基线	`mfactor`；输入 `x^2 - y^2`；`variables=x,y`；`monomial_order=lex`
+Series	series	基线	`f-series`；变量 `x`；输入 `exp(x)`；`center=0`；`order=3`
+RealAlgebraic	real-algebraic	基线	`radical`；输入 `2`；`degree=2`
+ComplexAlgebraic	complex-algebraic	基线	`complex`；输入 `1 + i`
+ComplexRoots	complex-roots	基线	`complex-roots`；变量 `x`；输入 `x^2 + 1`
+RealSet	real-set	基线	`interval`；输入 `Icc(0, 1)`
+RealRelation	relation	基线	`ineq`；变量 `x`；输入 `x^2 < 2`
+NumberField	number-field	基线	`number-field`；变量 `x`；输入 `x^2 - 2`；`embedding=root(x^2 - 2, 1)`
+FieldElement	field-element	基线	`field-element`；输入 `a + 1`；`field=field(x^2 - 2, 1)`
+Precision	precision	基线	`precision`；输入 `53`；`rounding=nearest`
+RealBall	real-ball	基线	`ball`；输入 `53`；`real_lower=0`；`real_upper=1`
+ComplexBall	complex-ball	基线	`ball`；输入 `53`；`real_lower=0`；`real_upper=1`；`imag_lower=0`；`imag_upper=1`
+RoundedReal	rounded-real	基线	`round`；输入 `1/3`；`bits=5`；`rounding=nearest`
+List	list	基线	`literal`；输入 `[1, "a", true]`
+AssumptionScope	assumption-scope	基线	会话中 `assume`；输入 `x: positive`
+Truth	truth	基线	`literal`；输入 `true`
+Text	text	基线	`literal`；输入 `"aé"`
+Tuple	tuple	基线	`literal`；输入 `(1, 2)`
+Record	record	基线	`literal`；输入 `{b: 1, a: "x"}`
+Map	map	基线	`literal`；输入 `{"k": 1, 2: true}`
+Iterator	iterator	基线	`iter-range`；输入 `0`；`end=3`
+Evidence	evidence	本任务加	`decode-value`；输入为 `Evidence::Proved` 的编码 `"012420"`
+Binary64	binary64	本任务加	`decode-value`；输入为 1.0 的编码 `"014c3ff0000000000000"`
+Polynomial	polynomial	本任务加	`decode-value`；输入为有理系数多项式 `x` 的编码
