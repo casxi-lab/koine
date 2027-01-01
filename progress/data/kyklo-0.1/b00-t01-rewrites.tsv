@@ -1,0 +1,27 @@
+no	source	place	state_at_f4139fc	plan
+1	Z11 #1	kyklo@7c134e1:docs/scope.md:55	已由 kyklo#9（kyklo@f4139fcfa）改好	核对焦点/命令/剪贴板/拖动归 kosmo、语义编辑与提交历史归 krepi；保持不动
+2	Z11 #2	kyklo@7c134e1:docs/scope.md:47	未改	krepi 删去 surfaces and the GUI bridge，改为显示与输入设备服务等；kosmo 补 GUI 框架、CPU 软件渲染、显示服务器 surfaces 与帧时钟
+3	Z11 #3	kyklo@7c134e1:docs/scope.md:70	未改	Loci 行写明采样轨迹等 kalyx 入口；无入口时按参数网格逐点求精确值、只画不相连的点且不宣称连续
+4	Z11 #4	kyklo@7c134e1:docs/scope.md:84	未改	Rules 写明退化是带类型几何状态而非程序错误或失败，诊断步骤与原因，恢复后继续编辑
+5	Z11 #5	kyklo@7c134e1:docs/scope.md:123	未改	渲染与显示栈已定案，移出 Open questions 并在 Responsibilities 与 Rendering 体现
+6	Z11 #6	kyklo@7c134e1:docs/scope.md:129	未改	Libraries 删去 None has been chosen；写明精确算术与未来几何内核用 kalyx（锁 0.2.0），界面建在 kosmo 框架上，余包逐一登记
+7	Z11 #7	kyklo@7c134e1:docs/scope.md:136	未改	Division of work with kosmo 写明动画定时归 kosmo 帧时钟、错误条呈现归 kosmo 而种类/目标/文字归 kyklo、几何区域数据草案待 kosmo 会签；余项留开放
+8	Z11 #8	kyklo@7c134e1:docs/scope.md:144	未改	改为 Keyboard layout：写明 6.67 寸 2400×1080 屏、横握与翻盖两形态及键盘方案已选，仅键数与键位表未定
+9	Z11 #9	kyklo@7c134e1:docs/scope.md:1–150	未改	全页及 README 写明按键必需、触摸延后且无真实触摸/真屏支持，kyklo-interact 仅含 1/64 像素 PointerSample 与 CursorEvent，真屏前仅合成事件测试，绝不写 supports touch
+10	Z11 #10	kyklo@7c134e1:README.md:76	保留	kamp 仍私有，因 kyklo 亦私有暂原样保留，留待转公开当天复核
+11	Z11 #11	kyklo@7c134e1:README.md:78	保留	krino 已公开，原样保留
+12	补查 #12（YD-20）	kyklo@7c134e1:AGENTS.md:20	未改	仅改事实错：拖动来源由 krepi 改为 kosmo 的焦点与输入交付（源自 krepi 输入设备），不放宽规则
+13	补查 #13	kyklo@7c134e1:AGENTS.md:30–31	未改	仅改事实错：渲染路径由 krepi GUI bridge 改为经 kosmo GUI 框架渲染至 kosmo 显示服务器呈现的 surfaces
+14	补查 #14	kyklo@7c134e1:AGENTS.md:17–19	未改	仅改事实错：退化由 reports an error 改为带类型几何状态（非程序错误/失败），诊断步骤与原因，恢复后继续编辑
+15	补查 #15	kyklo@7c134e1:README.md:16–18	未改	简介删去 krepi the render path，改归 kosmo GUI 框架、CPU 软件渲染与显示服务器
+16	补查 #16	kyklo@7c134e1:README.md:33–34	未改	What it will let you do 统一退化措辞并补按键必需/触摸延后一条
+17	补查 #17	kyklo@7c134e1:README.md:64–68	未改	Related repositories 中 krepi 删 surfaces and the GUI bridge，kosmo 补 GUI 框架/软件渲染/显示服务器 surfaces
+18	补查 #18	kyklo@7c134e1:docs/scope.md:65	未改	Geometric objects 行 Builds on 由 krepi GUI bridge 改为 kosmo GUI framework and display server
+19	补查 #19	kyklo@7c134e1:docs/scope.md:71	未改	Animation 行写明由 kosmo 框架帧时钟驱动，Builds on 补 kosmo GUI framework and frame clock
+20	补查 #20	kyklo@7c134e1:docs/scope.md:72	未改	Degenerate positions 行统一退化措辞并写明 kosmo 呈现错误条、kyklo 给种类/目标/文字
+21	补查 #21	kyklo@7c134e1:docs/scope.md:73	未改	Rendering 行与 Builds on 改为经 kosmo GUI 框架 CPU 软件渲染至 kosmo 显示服务器 surfaces
+22	补查 #22	kyklo@7c134e1:docs/scope.md:117	未改	Whole-machine flows 同步退化措辞与 kosmo 交付拖动、krepi 文档服务提交编辑
+23	补查 #23（Q7）	kyklo@7c134e1:docs/scope.md:142–143	未改	Branch selection 照 Q7 移出 Open questions，写入 Dragging 行与 Rules 为 planned 规则（按父次序固定分支编号、整段检查、手动换支可撤销）
+24	补查 #24（DF15）	kyklo@7c134e1:docs/scope.md:147–150	未改	TI-Nspire .tns 照 DF15 移出 Open questions，新增 Out of scope 节列全 DF15 不做项与 .ggb/i2g 计划格式及不收 GeoGebra 素材声明
+25	补查 #25	kyklo@7c134e1:README.md:82–86	已补部分链接	Documentation 补全 construction-description/construction-samples/exported-values/operation-classes 与 releases 链接；Status 如实写明 kyklo-interact 仅基础类型与全 planned
+26	补查 #26	kyklo@7c134e1:CONTRIBUTING.md:120	移至 kyklo@f4139fcfa:CONTRIBUTING.md:305，未改	Tests 节退化措辞由 reports an error 改为 is diagnosed as a typed geometric state（仅改此句）
