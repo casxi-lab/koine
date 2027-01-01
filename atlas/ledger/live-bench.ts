@@ -1,7 +1,7 @@
 // How long a ledger event takes to reach an open page (koine/0.4/A00/T01 D3), on this machine:
 //
 //   npm run build
-//   npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]
+//   npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions> | --ask <sessions>]
 //
 // 1. The test service (ledger/test-service.ts: the atlas server with a new ledger, the agent, its helper and
 //    the export) with --site (default dist/) on the pages port and a bundle on it: --data (a directory as
@@ -36,6 +36,8 @@
 // session may have written in an hour, the first of which opens the batch. It exits 1 where a report did not arrive, or p95 is over 10 seconds. `Reporter`, `watch`, `said` and `timesOf` do with
 // any ledger agent and any page that has the board: so sessions that are real can be read beside these (the start of each
 // of their calls is then the time of its line in the session's own record).
+//
+// With --ask it is a question of a session's to the owner, until the page 待你决定 has it: ask-bench.ts.
 //
 // It is a reading of one machine at one time: run it through the heavy-jobs lock, alone. The ledger begins empty, so
 // what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it;
@@ -219,7 +221,7 @@ const strip = (page: Page) => page.getByTestId('live-strip').filter({ visible: t
 const reading = async (page: Page) => ({ text: await strip(page).innerText(), name: await strip(page).getAttribute('title') });
 
 /** Open the site and wait until its bar shows `seq` as read live. */
-async function open(page: Page, url: string, seq: number): Promise<void> {
+export async function open(page: Page, url: string, seq: number): Promise<void> {
   await page.goto(url, { timeout: LIMIT });
   const live = page.locator('[data-testid="live-strip"][data-phase="live"]').filter({ visible: true });
   await live.getByTestId('live-strip-seq').filter({ hasText: new RegExp(`^${seq}$`) }).waitFor({ timeout: LIMIT });
@@ -326,7 +328,7 @@ export class Reporter {
   private readonly child: ChildProcess;
   private readonly waits = new Map<number, (result: { content: { text: string }[]; isError?: boolean }) => void>();
   private calls = 0;
-  private link?: Link;
+  link?: Link;
 
   constructor(lib: string, socket: string) {
     const { command, args } = (JSON.parse(readFileSync(path.join(lib, 'mcp.json'), 'utf8')) as { mcpServers: { atlas: { command: string; args: string[] } } }).mcpServers.atlas;
@@ -348,8 +350,13 @@ export class Reporter {
   }
   /** Report it, as the session's own call of the tool. */
   async stage(args: Report['args'] & Record<string, unknown>): Promise<void> {
-    const start = Date.now(), { content, isError } = await this.ask('tools/call', { name: 'stage', arguments: args });
-    this.reports.push({ start, args, isWritten: isError !== true, seq: seqIn(content[0].text), said: content[0].text, told: Date.now() - start });
+    const { start, told, said, isError } = await this.call('stage', args);
+    this.reports.push({ start, args, isWritten: !isError, seq: seqIn(said), said, told });
+  }
+  /** Call one of its tools: when, and what it was told, and how long that took. */
+  async call(name: string, args: object): Promise<{ start: number; told: number; said: string; isError: boolean }> {
+    const start = Date.now(), { content, isError } = await this.ask('tools/call', { name, arguments: args });
+    return { start, told: Date.now() - start, said: content[0].text, isError: isError === true };
   }
   stop(): void {
     this.link?.close();
@@ -378,12 +385,12 @@ function reportOf(n: number): Report['args'] & Record<string, unknown> {
 const LATEST = 10_000;
 
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]`);
+  console.error(`${message}\nusage: npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions> | --ask <sessions>]`);
   process.exit(2);
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, data: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, pages: { type: 'boolean' }, stage: { type: 'string' } } });
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, data: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, pages: { type: 'boolean' }, stage: { type: 'string' }, ask: { type: 'string' } } });
   if (!values.dir) usage('--dir is required');
   const given = path.resolve(values.dir);
   if (existsSync(given) && readdirSync(given).length > 0) usage(`${given} is not empty`);
@@ -393,9 +400,10 @@ async function main(): Promise<void> {
   const seed = Number(values.seed ?? 20261224);
   if (!Number.isSafeInteger(count) || count < 1) usage('--count is a positive integer');
   if (!Number.isSafeInteger(seed) || seed < 0) usage('--seed is an integer of at least 0');
-  const sessions = Number(values.stage ?? 0);
+  const sessions = Number(values.stage ?? values.ask ?? 0);
   if (values.stage !== undefined && (!Number.isSafeInteger(sessions) || sessions < 1 || sessions > 3 || count > AN_HOUR || count < 2)) usage(`--stage is 1, 2 or 3 sessions, each with 2 to ${AN_HOUR} reports`);
-  if (values.stage !== undefined && (values.pages || values.data !== undefined)) usage('--stage has a bundle of its own, and goes without --pages');
+  if (values.ask !== undefined && (!Number.isSafeInteger(sessions) || sessions < 1 || sessions > 9 || count > 80)) usage('--ask is 1 to 9 sessions, each with at most 80 questions');
+  if (sessions > 0 && (values.pages || values.data !== undefined || (values.stage !== undefined && values.ask !== undefined))) usage('--stage and --ask have a bundle of their own, and go without one another and --pages');
   mkdirSync(given, { recursive: true, mode: 0o700 });
   const dir = realpathSync(given);
   if (Buffer.byteLength(dir) > 90) usage(`${dir} is too long for the service's sockets`);
@@ -415,7 +423,8 @@ async function main(): Promise<void> {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void stop(child).then(() => process.exit(1)));
   try {
     const at = await ready;
-    const tasks = task ? [task.id] : Array.from({ length: sessions }, (_, i) => `koine/0.4/A09/T0${i + 1}`);
+    const { asks, tasksFor } = await import('./ask-bench.ts'); // which has this one imported
+    const tasks = task ? [task.id] : values.ask !== undefined ? tasksFor(sessions, count) : Array.from({ length: sessions }, (_, i) => `koine/0.4/A09/T0${i + 1}`);
     if (sessions > 0) await putBundle({ upload: at.server }, path.join(dir, 's'), core => ofKoine(core, ...tasks));
     else await upload(at.server, readFileSync(path.join(dir, 's', 'upload-token'), 'utf8'), source, dir);
     process.chdir(worktree);
@@ -447,7 +456,7 @@ async function main(): Promise<void> {
     const { chromium } = await import('@playwright/test');
     const browser = await chromium.launch();
     try {
-      const read = { count, seed, ...(sessions > 0 ? await cards(browser, at.pages, head, tasks, { dir, count, seed, socket: at.socket }) : task ? await threePages(browser, at.pages, head, task, pauses(seed, count), store) : await bar(browser, at.pages, pauses(seed, count), store)) };
+      const read = { count, seed, ...(values.ask !== undefined ? await asks(browser, at.pages, head, tasks, { dir, count, seed, socket: at.socket, sessions }) : sessions > 0 ? await cards(browser, at.pages, head, tasks, { dir, count, seed, socket: at.socket }) : task ? await threePages(browser, at.pages, head, task, pauses(seed, count), store) : await bar(browser, at.pages, pauses(seed, count), store)) };
       const { events, failed, ...report } = { ...read, node: process.version, cpu: os.cpus()[0]?.model, cpus: os.cpus().length, platform: `${os.platform()} ${os.release()}` };
       writeFileSync(path.join(dir, 'live-bench.json'), `${JSON.stringify({ ...report, events }, null, 2)}\n`);
       console.log(JSON.stringify(report));
@@ -462,7 +471,7 @@ async function main(): Promise<void> {
 
 type Store = (type: string, subject: string, payload: Record<string, unknown>) => Promise<Written>;
 
-const CONTEXT = { viewport: { width: 1440, height: 900 }, locale: 'zh-CN', extraHTTPHeaders: { 'X-authentik-username': 'bench' } };
+export const CONTEXT = { viewport: { width: 1440, height: 900 }, locale: 'zh-CN', extraHTTPHeaders: { 'X-authentik-username': 'bench' } };
 
 /** The bar of one page, whose seq each event changes; then a second page beside it. */
 async function bar(browser: Browser, url: string, waits: number[], store: Store) {
