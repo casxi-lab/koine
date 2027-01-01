@@ -2044,6 +2044,42 @@ agent through the same client, with the same check and the same `--agent-user`
    and wants to send one is told that nobody knows whether it was taken; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is not sent any more, and the site says so. The older image keeps the table and shows
    nothing of it.
 
+34. **The questions of a session, and the owner's answers to them** (koine/0.4/A02/T03, its first batch), after item 33. Nothing changes by the merge. Four things of one and the same commit, in this order, each as in item 32; no config gets a new key:
+
+   | | Step | Until the next |
+   |---|---|---|
+   | 1 | The image | The questions of a project stand together. Nothing else is new to see |
+   | 2 | The ledger agent, with the owner there | It lets the session of a task register its questions, which no session has a tool for |
+   | 3 | The launcher, with everything it was given before. `ledger` with `koine` has to be in its config: without `ledger` no question is taken, without `koine` none gets a number, and the session hears that | A session that is opened or restarted now has `ask`, and its questions are on the site. An answer is in the ledger and is not sent yet |
+   | 4 | The verifier, with everything it was given before | |
+
+   **A session that is open keeps the older channel server until it is restarted**: until then it has no `ask`, and no answer is put into it. Once all four are there koine's project session tells the others: from then on the session of a task asks with `ask`, and until then its project's session registers its questions.
+
+   To see that it is right: a session that the site has opened asks one question, the number it is told stands on 待你决定, the owner signs an answer, and its line on the page 命令 comes to `会话读到了`. Then, with the number of the answer, this prints the question too, and ends with 0:
+
+   ```sh
+   /Library/casxi-verifier/bin/owner-answer <number> <decision> <option>; echo $?
+   ```
+
+   **In another order, or with one of them older**, nothing is lost or sent wrongly, and every other command goes as ever. Of each that is what happens:
+
+   | What is older | |
+   |---|---|
+   | The ledger agent | `ask` is refused with `not-project-session`, which the session hears. Nothing is registered |
+   | The launcher | The verifier keeps each answer and says `等会话能收：调度程序是旧的一版，重新装过才送得到`; it is sent once the newer launcher is there |
+   | The verifier | The questions are registered. What is signed is in the ledger and is never sent, for its question was not kept: the session has to be told to look |
+   | The channel server of a session | No tool, and `没有送到会话：要先重启` |
+
+   **Back** is to install the older one of each, in the other order; nothing is to be taken out of a config. What the newer ones have noted is in two files that the older ones do not read, `asked.json` in the launcher's `<state>` and `answers.jsonl` in the verifier's, and stays there:
+
+   - An answer that was on its way stays where it is, and is in the ledger as before. It goes on once the newer ones are back. One that is signed in between is not sent, then either. The mark of 先停一下 is as it was.
+   - **The sessions that were opened meanwhile have to be restarted once**: to the older launcher they have another channel server (`oldChannel`), and no message gets into them until then.
+   - One of them that calls `ask` while the older launcher is there is cut off from it for 15 seconds, hears `不知道记没记下`, and is connected again. Nothing was registered then.
+
+   **When the site says of an answer `等会话能收：调度程序读不出问过的题的账，要到 Mac 上看`**, `<state>/asked.json` is there and the launcher cannot read it: no question is taken and no answer sent, and the file is left as it is. Everything else goes on. As the owner, look whether it belongs to him and is mode 0600, and whether the disk has room. Where that
+   is not it, keep a copy and take the file away, as with `notices.json` in item 33. It starts with an empty account then: an answer that had been given to the launcher before is `unknown` and not sent, one that had not is said to be to a question of no session of the launcher's, and the sessions have to look in the ledger for both. The
+   numbers that stayed empty are in the copy.
+
 ## Pusher
 
 ```sh
