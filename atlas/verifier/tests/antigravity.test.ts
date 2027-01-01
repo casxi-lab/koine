@@ -410,6 +410,37 @@ describe('T04: what the site is told while it is under way', () => {
     await c.wait(3);
     expect(c.v.verifier.launcher!.sessions).toHaveLength(1);
   });
+
+  it('case 47: with it a step and a restart of a session of Claude Code are done as ever, and a message waits for the session to be at rest', async () => {
+    const c = new Chain(), { sync, do: takes } = c.wire, refused: boolean[] = [];
+    // It does not know the key, so that the verifier asks again without it (../launcher.ts; launcher.test.ts has that), and takes a message at rest alone.
+    c.wire.sync = async ({ antigravity, ...r }) => (refused.push(antigravity === true), sync.call(c.wire, r));
+    c.wire.do = async r => (JSON.parse(r.command).kind === 'message' && c.mac.world.last.status !== 'idle' ? { ok: false, code: 'wait', why: 'busy' } : takes.call(c.wire, r));
+    await c.opened();
+    const claude = c.mac.world.last, step = await c.sign('advance');
+    await c.wait(2);
+    const m = await c.sign('message');
+    await c.wait(5);
+    expect([await c.of(step), c.got(step), await c.of(m), c.got(m)]).toEqual(['delivered', 1, 'queued busy', 0]);
+    claude.finish('做了');
+    await c.wait(3);
+    expect([await c.of(step), await c.of(m), c.got(m)]).toEqual(['done', 'delivered', 1]);
+    claude.reply('样例');
+    claude.finish();
+    await c.wait(2);
+    const again = await c.sign('restart');
+    await c.wait(5);
+    expect([await c.of(m), await c.of(again), c.mac.world.claudes.length, c.mac.world.last.resumed]).toEqual(['done replied', 'done', 2, true]);
+    // And a step in the session that was opened anew.
+    c.mac.world.last.finish();
+    await c.wait(12);
+    c.says({ step: { kind: 'open-batch', batch: 1 } });
+    const next = await c.sign('advance', OPEN);
+    await c.wait(3);
+    c.mac.world.last.finish('做了');
+    await c.wait(2);
+    expect([await c.of(next), c.got(next), c.v.verifier.launcher!.antigravity, refused.every(Boolean)]).toEqual(['done', 1, undefined, true]);
+  });
 });
 
 /** All that is in the files of a directory. */
