@@ -115,7 +115,7 @@ export type Reason =
   | 'background-unread' // done, of a stop: whether something still runs in the background cannot be read
   // Of an answer (koine/0.4/A02/T03), and nothing of it was sent. not-done:
   | 'not-asked' // no session of the launcher's has asked this
-  | 'closed' // the task of the session that has asked
+  | 'closed' // the task of the session that has asked; of no-report: the session was put away with it, perhaps after one time
   | 'key-revoked' // the passkey that it was signed with
   // received: it waits
   | 'opening' | 'unread' // for its session, which is being opened, or cannot be heard just now

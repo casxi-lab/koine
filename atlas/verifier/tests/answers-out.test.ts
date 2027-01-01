@@ -227,7 +227,7 @@ describe('an answer, once the ledger has it', () => {
     await t.wait(2);
     t.says({ state: 'complete', by: 9 });
     await t.wait(700);
-    expect([(await t.mac.sync()).sessions[0].archived !== undefined, await t.of(c)]).toEqual([true, 'no-report']);
+    expect([(await t.mac.sync()).sessions[0].archived !== undefined, await t.of(c)]).toEqual([true, 'no-report closed']);
     let times = 0;
     t.wire.cut = op => void (op === 'answers' && times++);
     await t.wait(5);

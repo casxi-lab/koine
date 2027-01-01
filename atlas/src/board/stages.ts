@@ -195,7 +195,7 @@ export function answerSaid({ at, reason, detail }: Stage): Said {
     case 'queued': return { tone: 'wait', word: `等会话能收：${of(HELD_UP)}` };
     case 'delivered': return { tone: 'wait', word: '送到会话了，还没有回执' };
     case 'done': return { tone: 'good', word: '会话读到了' };
-    case 'no-report': return { tone: 'wait', word: '送到了两次，没有回执', next: '到会话里看一眼。' };
+    case 'no-report': return { tone: 'wait', word: reason === 'closed' ? '送到了，没有回执，会话已经收起来' : '送到了两次，没有回执', next: '到会话里看一眼。' };
     case 'not-done': return reason === 'not-asked' ? { tone: 'wait', word: '台账记下了；问这一题的会话不是网站开的，要它自己去看台账' } : { tone: 'bad', word: `台账记下了，没有送到会话：${of(UNSENT)}`, next: SEE };
     default: return { tone: 'bad', word: '不知道送没送到会话，不会再送', next: SEE };
   }
