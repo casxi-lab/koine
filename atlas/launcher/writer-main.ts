@@ -9,4 +9,6 @@ import { loadPeercred } from '../ledger/agent/socket.ts';
 import { type Given, write } from './writer.ts';
 
 const readPeer = loadPeercred(path.join(path.dirname(fileURLToPath(import.meta.url)), 'peercred.node'));
-process.stdout.write(JSON.stringify(await write(JSON.parse(await text(process.stdin)) as Given, { readPeer })));
+const wrote = await write(JSON.parse(await text(process.stdin)) as Given, { readPeer, planned: async (koine, task) => (await import('./criteria.ts')).criteriaOf(koine, task) });
+// It may still be reading the plan.
+process.stdout.write(JSON.stringify(wrote), () => process.exit());

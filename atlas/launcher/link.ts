@@ -35,7 +35,7 @@ const isState = (v: unknown): v is ChannelState =>
 const areTexts = (...all: unknown[]) => all.every(x => typeof x === 'string'), orNone = (x: unknown) => x === undefined || typeof x === 'string';
 const isCall = (v: unknown): boolean => isObj(v) && (v.tool === 'ack' ? areTexts(v.number) : v.tool === 'notify' && areTexts(v.to, v.text) && orNone(v.kind) && orNone(v.about));
 const isWrote = (v: unknown): boolean => {
-  if (!isObj(v) || !isObj(v.written) || !Array.isArray(v.rejected) || !v.rejected.every(isObj) || !(v.from === undefined || isObj(v.from))) return false;
+  if (!isObj(v) || !isObj(v.written) || !Array.isArray(v.rejected) || !v.rejected.every(isObj) || !(v.from === undefined || isObj(v.from)) || !(v.draft === undefined || (isObj(v.draft) && isObj(v.draft.payload) && areTexts(v.draft.id, v.draft.type, v.draft.subject)))) return false;
   const { is, seq, code, reason } = v.written;
   return is === 'stored' ? seq === undefined || Number.isSafeInteger(seq) : is === 'refused' ? areTexts(code, reason) : is === 'failed' ? areTexts(code) : is === 'queued' || is === 'unknown';
 };

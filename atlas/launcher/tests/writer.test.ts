@@ -85,7 +85,7 @@ describe('the program that writes one event', () => {
     const asked: Record<string, unknown>[] = [], times: number[] = [];
     let ms = 0;
     const means = {
-      readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), clock: () => ms, sleep: async (n: number) => void (ms += n),
+      readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), planned: async () => ({ commit: 'c'.repeat(40), criteria: ['D1', 'D2'] }), clock: () => ms, sleep: async (n: number) => void (ms += n),
       ask: (async ({ timeoutMs }, request) => {
         asked.push(request);
         times.push(timeoutMs!);

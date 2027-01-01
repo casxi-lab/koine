@@ -3,10 +3,14 @@
 // (worktree.ts). So what goes wrong with one event is that one's alone. An event is known by its id: asked for twice it is written once.
 //
 // One that waits in the ledger agent's queue is asked after later, for as long as this server lives, until the agent says what became of it.
+//
+// What a session may have written has an end to each thing that is kept of it, for it may ask without one: all that is in `wrote` goes to the launcher in
+// one line, and a line that is too long ends the connection (wire.ts).
 
 import { spawn } from 'node:child_process';
 import type { Written } from './protocol.ts';
-import type { Draft, Task, Wrote } from './wire.ts';
+import { isStage } from './stage.ts';
+import { type Draft, refusalOf, type Task, type Wrote } from './wire.ts';
 import { type Worktree, worktreeFor } from './worktree.ts';
 import type { Given } from './writer.ts';
 
@@ -14,8 +18,8 @@ import type { Given } from './writer.ts';
 const LIMIT_MS = 55_000;
 /** When one in the queue is asked after: after a minute, and then after twice as long each time, to half an hour. */
 const LATER_MS = 60_000, LATEST_MS = 30 * 60_000;
-/** Of others' refused events, as many as stay with one of its own: the launcher is given all that is in `wrote` in one line, and that has an end. */
-const KEPT = 50;
+/** Of others' refused events, as many as stay with one of its own, and how much of the reason; the session is told the whole. How many that wait are asked after. And how long `wrote` may be, as JSON. */
+const KEPT = 50, REASON = 300, WAITING = 50, ROOM = 64 << 10;
 
 export interface LedgerWriterOptions {
   node: string;
@@ -35,19 +39,29 @@ export class LedgerWriter {
   readonly wrote: Record<string, Wrote> = {};
   private readonly o: LedgerWriterOptions;
   private readonly running = new Map<string, Promise<Wrote>>();
+  /** Those that wait, and when they are asked after. */
+  private readonly waiting = new Map<string, Draft>();
+  private readonly later: number;
+  private next?: { at: number; timer: NodeJS.Timeout };
   private unsaid: News[] = [];
 
   constructor(o: LedgerWriterOptions) {
     this.o = o;
+    this.later = o.laterMs ?? LATER_MS;
   }
 
-  /** `waits`: it is in the agent's queue already. */
-  write(draft: Draft, waits = false): Promise<Wrote> {
+  write(draft: Draft): Promise<Wrote> {
     const was = this.running.get(draft.id);
     if (was) return was;
-    const going = this.run(draft, waits).then(w => this.came(draft, w));
+    const going = this.run(draft, false).then(w => this.came(draft, w));
     this.running.set(draft.id, going);
     return going;
+  }
+  /** It is in the agent's queue already, where a server before this one has put it. */
+  follow(draft: Draft): void {
+    if (this.wrote[draft.id] || this.waiting.has(draft.id)) return;
+    this.waiting.set(draft.id, draft);
+    this.askIn(0);
   }
 
   /** What the session was not told yet; it is now. */
@@ -55,38 +69,82 @@ export class LedgerWriter {
     return this.unsaid.splice(0);
   }
 
-  /** `later`: after how long it is asked after, if it waits. */
-  private came(draft: Draft, w: Wrote, later = this.o.laterMs ?? LATER_MS): Wrote {
-    this.wrote[draft.id] = { ...w, rejected: [...(this.wrote[draft.id]?.rejected ?? []), ...w.rejected].slice(-KEPT) };
-    this.unsaid.push(...w.rejected.map(refused => ({ refused })));
+  private came(draft: Draft, w: Wrote): Wrote {
+    const own = w.rejected.filter(r => this.waiting.has(r.id)), others = w.rejected.filter(r => !own.includes(r)), was = this.wrote[draft.id];
+    this.unsaid.push(...others.map(refused => ({ refused })));
+    // What changed last stands last.
+    delete this.wrote[draft.id];
+    this.wrote[draft.id] = {
+      ...w, rejected: [...(was?.rejected ?? []), ...others.map(r => ({ ...r, reason: r.reason.slice(0, REASON) }))].slice(-KEPT), ...(isStage(draft.type) && { draft, at: was?.at ?? Date.now() }),
+    };
+    if (w.written.is === 'queued') {
+      this.waiting.set(draft.id, draft);
+      if (this.waiting.size > WAITING) this.waiting.delete(this.waiting.keys().next().value!);
+      this.askIn(this.later);
+    }
+    // One that had waited was refused, and told with the answer to another of its own.
+    for (const r of own) this.over(this.waiting.get(r.id)!, { ...this.wrote[r.id], written: refusalOf(r), rejected: [] });
+    this.trim();
     this.o.changed();
-    if (w.written.is === 'queued') this.later(draft, later);
     return w;
   }
-  private later(draft: Draft, ms: number): void {
-    setTimeout(() => void this.run(draft, true).then(w => {
-      const isOver = w.written.is === 'stored' || w.written.is === 'refused';
-      if (isOver) this.unsaid.push({ draft, written: w.written });
-      // Otherwise it is where it was, as far as anyone can tell.
-      this.came(draft, isOver ? w : { ...w, written: { is: 'queued' } }, Math.min(2 * ms, LATEST_MS));
-    }), ms).unref();
+  /** It waited, and it is known what became of it. */
+  private over(draft: Draft, w: Wrote): void {
+    this.waiting.delete(draft.id);
+    this.unsaid.push({ draft, written: w.written });
+    this.came(draft, w);
+  }
+
+  /** Ask after those that wait, in `ms` at the latest. */
+  private askIn(ms: number): void {
+    const at = performance.now() + ms;
+    if (this.next && this.next.at <= at) return;
+    clearTimeout(this.next?.timer);
+    this.next = { at, timer: setTimeout(() => void this.askAfter(ms), ms).unref() };
+  }
+  private async askAfter(ms: number): Promise<void> {
+    this.next = undefined;
+    for (const draft of [...this.waiting.values()]) {
+      const w = await this.run(draft, true), { written } = w, isOver = written.is === 'stored' || written.is === 'refused' || (written.is === 'failed' && written.code === 'not-there');
+      if (!this.waiting.has(draft.id)) continue;
+      if (isOver) {
+        this.over(draft, w);
+        continue;
+      }
+      // It is where it was, as far as anyone can tell, and so are those behind it.
+      if (w.rejected.length > 0) this.came(draft, { ...w, written: { is: 'queued' } });
+      break;
+    }
+    if (this.waiting.size > 0) this.askIn(Math.min(Math.max(2 * ms, this.later), LATEST_MS));
+  }
+
+  /** Let go of the oldest when it is too much, those first of which nothing more is to come. */
+  private trim(): void {
+    const all = Object.entries(this.wrote).map(([id, w]) => ({ id, isOver: w.written.is !== 'queued', size: JSON.stringify(w).length }));
+    let over = all.reduce((n, { size }) => n + size, -ROOM);
+    for (const { id, size } of [...all.filter(x => x.isOver), ...all.filter(x => !x.isOver)].slice(0, -1)) {
+      if (over <= 0) return;
+      over -= size;
+      delete this.wrote[id];
+      this.running.delete(id);
+    }
   }
 
   private async run(draft: Draft, waits: boolean): Promise<Wrote> {
     const over = (written: Written, at?: Worktree): Wrote => ({ written, rejected: [], ...(at && { from: at }) });
     if (!this.task?.ledger) return over({ is: 'failed', code: 'no-ledger' });
-    const { task, ledger: { socket, agent, worktrees, projects } } = this.task, at = worktreeFor(task, worktrees, projects);
+    const { task, ledger: { socket, agent, worktrees, projects, koine } } = this.task, at = worktreeFor(task, worktrees, projects);
     if (!at) return over({ is: 'failed', code: 'no-worktree' });
     return new Promise(resolve => {
       const child = spawn(this.o.node, [this.o.program], { cwd: at.dir, env: {}, stdio: ['pipe', 'pipe', 'ignore'], timeout: LIMIT_MS, killSignal: 'SIGKILL' });
       let said = '';
       child.stdout.setEncoding('utf8').on('data', (x: string) => (said += x));
-      child.stdin.on('error', () => undefined).end(JSON.stringify({ task, ledger: { socket, agent, projects }, draft, ...(waits && { waits }) } satisfies Given));
+      child.stdin.on('error', () => undefined).end(JSON.stringify({ task, ledger: { socket, agent, projects, ...(koine !== undefined && { koine }) }, draft, ...(waits && { waits }) } satisfies Given));
       // It was not started: the directory is gone by now.
       child.on('error', () => child.pid === undefined && resolve(over({ is: 'failed', code: 'no-worktree' }, at)));
       child.on('close', () => {
         try {
-          resolve({ ...(JSON.parse(said) as Pick<Wrote, 'written' | 'rejected'>), from: at });
+          resolve({ ...(JSON.parse(said) as Omit<Wrote, 'from'>), from: at });
         } catch {
           resolve(over({ is: 'unknown' }, at));
         }

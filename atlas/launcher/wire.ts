@@ -6,7 +6,8 @@
 // What a session asks with `notify` and `ack` (design rows 35 to 47) are `calls` in the state, each by an id that the server makes up. The
 // launcher first tells the server whose it is (`Task`), and that only to one that has `calls`: an older one would end the connection for it.
 // Of each call it says that it has it, and then what became of it (`Told`). The ledger's event of a notice is written by the server of the
-// session whose event it is: the launcher has it do so (`Write`), and reads the outcome in `wrote`.
+// session whose event it is: the launcher has it do so (`Write`), and reads the outcome in `wrote`. What the session reports of its batch with
+// `stage` (rows 58 to 74) the server writes without being told, and its outcome stands in `wrote` too, with what was reported (`draft`).
 
 import type net from 'node:net';
 import type { Rejection } from '../ledger/agent/store.ts';
@@ -61,17 +62,36 @@ export interface Draft {
   type: string;
   subject: string;
   payload: Record<string, unknown>;
+  /** Of `batch.open` alone: what it goes by (stage.ts). */
+  note?: string;
 }
 export interface Wrote {
   written: Written;
+  /** Of what the session reported with `stage`: the event, and when it did, in milliseconds. */
+  draft?: Draft;
+  at?: number;
+  /** Of `batch.open`: the commit of koine's main that the plan was read at, and the criteria that it does not have. */
+  plan?: string;
+  missing?: string[];
   /** The worktree it was written from, and whether that is the task's own. */
   from?: { dir: string; own: boolean };
   /** What the agent had to tell of events of others, which it tells once. */
   rejected: Rejection[];
 }
 
-/** Where a session's events go: the ledger agent's socket and its uid, the root of the worktrees and the projects that there are. */
-export interface LedgerOf { socket: string; agent: number; worktrees: string; projects: string[] }
+/** Of the server's refusal of an id that it has: this very event is there. And where the agent says so itself (ledger/agent/agent.ts `held`). */
+const HELD = /^id .*?(?:seq (\d+) )?with other content$|^the ledger holds this draft already, .*seq (\d+):/;
+/** What a refusal says of the event. */
+export function refusalOf({ code, reason }: Pick<Rejection, 'code' | 'reason'>): Written {
+  const held = HELD.exec(reason), seq = held?.[1] ?? held?.[2];
+  return held ? { is: 'stored', ...(seq !== undefined && { seq: Number(seq) }) } : { is: 'refused', code, reason };
+}
+
+/**
+ * Where a session's events go: the ledger agent's socket and its uid, the root of the worktrees and the projects that there are; and koine's main
+ * checkout, in whose `origin/main` the criteria of a batch are looked up: where it is not named, no batch is opened from here.
+ */
+export interface LedgerOf { socket: string; agent: number; worktrees: string; projects: string[]; koine?: string }
 export interface Task { op: 'task'; task: string; ledger?: LedgerOf }
 /** `waits`: it is in the agent's queue, and is not to be put there twice. */
 export interface Write { op: 'write'; draft: Draft; waits?: true }

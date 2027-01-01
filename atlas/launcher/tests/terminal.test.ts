@@ -331,6 +331,43 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     }
   });
 
+  it('koine/0.4/A02/T02, cases 45, 50, 52 and 54: a session reports each phase of its batch, and it is in the ledger as its own; what it reports wrongly is not, and it hears why', async () => {
+    const ledger = new LedgerRig(), dir = ledger.worktree('koine/0.4-a02-t01'), commit = ledger.planned(TASK), answer = 'koine-20270101T0221Z', agents = { writers: 1, reviewers: 1, verifiers: 1 };
+    ledger.started(TASK);
+    await ledger.start();
+    const { socket, worktrees, projects, koine } = ledger.of, opens = { batch: 1, phase: 'opened', criteria: ['D1', 'D2'], agents, basis: answer }, rounds = [{ phase: 'review', round: 1, edge: 'out' }, { phase: 'review', round: 1, edge: 'back' }, { phase: 'fixing' }, { phase: 'verifying', round: 1, edge: 'out' }];
+    const rest = [{ phase: 'awaiting-owner' }, { phase: 'ready' }, { phase: 'recording' }], no = [{ batch: 1, phase: 'fixing', task: 'koine/0.4/A02/T02' }, { batch: 1, phase: 'review', agents }, { batch: 2, phase: 'fixing' }, { ...opens, batch: 2, criteria: ['D1', 'D9'] }];
+    const t = new Terminal({ says: '做了', busy: 20, answers: [opens, { batch: 1, phase: 'implementing' }, ...rounds.map(r => ({ batch: 1, ...r })), ...rest.map(r => ({ batch: 1, ...r })), ...no].map(args => ({ tool: 'stage', with: args })) }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects, koine } });
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      for (let i = 0; i < 300 && told(t).length < 13; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      const seqs = Array.from({ length: 9 }, (_, i) => `台账：记进了（seq ${i + 2}）`);
+      expect(told(t)).toEqual([
+        ...['opened', 'implementing', 'review 第 1 轮 out', 'review 第 1 轮 back', 'fixing', 'verifying 第 1 轮 out', 'awaiting-owner', 'ready', 'recording'].map((s, i) => [false, `第 1 批 ${s}。${seqs[i]}`]),
+        [true, expect.stringContaining('没有报：stage 没有 task 这样的参数')], [true, '没有报：agents 只在开批（phase 是 opened）时写'],
+        [true, `第 2 批 fixing。台账：驳回了，batch-not-open：batch 2 of ${TASK} is not open`],
+        [true, `第 2 批 opened。台账：没有写成，计划里这个任务没有这样的判据：D9。读的是 koine@${commit.slice(0, 12)}；刚合并的要等几分钟才读得到`],
+      ]);
+      const actor = { session: 'task', label: 'Koine 0.4 A02/T01' };
+      expect(ledger.server.events.slice(1).map(e => [e.type, e.project, e.subject, e.actor, e.payload, e.note])).toEqual([
+        ['batch.open', 'koine', TASK, actor, { batch: 1, criteria: ['D1', 'D2'], agents }, `依据：${answer}`],
+        ...[{ phase: 'implementing' }, ...rounds, ...rest].map(r => ['batch.phase', 'koine', TASK, actor, { batch: 1, ...r }, undefined]),
+      ]);
+      t.launcher.tick();
+      expect((await t.session()).unwritten).toEqual([{ batch: 2, phase: 'fixing', is: 'refused', code: 'batch-not-open' }, { batch: 2, phase: 'opened', is: 'failed', code: 'criterion' }]);
+      expect(t.log.filter(l => l.includes(`by the plan at ${commit}`))).toHaveLength(2);
+      expect(t.log.filter(l => l.includes(`, from ${dir} (the task's)`))).toHaveLength(11);
+      expect(execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
+      expect(t.record().filter(l => l.type === 'user')).toHaveLength(2);
+    } finally {
+      ledger.close();
+    }
+  });
+
   it('koine/0.4/A02/T02: a notice that a launcher may have when it goes is not to be sent again, and one while there is none was not taken', async () => {
     for (const gone of ['before', 'midway'] as const) {
       const t = new Terminal({ says: '做了', answers: [{ tool: 'notify', with: { to: 'kalyx/0.3/F06/T01', text: '样例' } }], busy: 1000 });

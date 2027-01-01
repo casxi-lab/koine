@@ -40,14 +40,16 @@ import { type Host, openingOf } from './host.ts';
 import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
-import { AT_ONCE as NOTICES_AT_ONCE, Notices } from './notices.ts';
+import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
 import { type Became, type DoAnswer, FRESH_MS, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
+import { stageOf } from './stage.ts';
 import { AT_ONCE, Talk } from './talk.ts';
-import type { Result } from './wire.ts';
+import { shownOf, unwrittenOf } from './unwritten.ts';
+import type { Result, Wrote } from './wire.ts';
 
 /** How long a session has to become ready, a process to end after SIGTERM, and one to end after its terminal has. */
 const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
@@ -136,6 +138,8 @@ export class Launcher {
   private readonly openings = new Map<string, Opening>();
   private readonly endings = new Map<string, Ending>();
   private readonly links = new Map<string, { channel: Channel; at: number }>();
+  /** Of each connection: what was heard on it of each event that the session has written itself, and which it was told to ask after. */
+  private readonly heard = new WeakMap<Channel, Map<string, string>>();
   private readonly actual = new Map<string, Tuning & { at: number }>();
   /** Sessions that an earlier process of the launcher's had begun to open: they are stopped, whatever comes next. */
   private readonly halfOpen: Set<string>;
@@ -230,7 +234,7 @@ export class Launcher {
       session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), dialog: this.openings.get(s.id)?.unknown ?? false,
       asked: { model: s.model, effort: s.effort, ultracode: s.ultracode }, actual: { model, effort, ultracode },
       otherVersion: s.version !== undefined && s.version !== DIALOGS_OF,
-      oldChannel: this.hasOldChannel(s),
+      oldChannel: this.hasOldChannel(s), ...(s.unwritten && !s.archived && shownOf(s.unwritten, this.o.config.ledger?.projects ?? [])),
       ...(!s.run && { ...(s.archived && { archived: s.archived }), ...(this.records.get(s.id)?.is === 'unread' && { record: 'unread' as const }) }),
     };
   }
@@ -376,8 +380,36 @@ export class Launcher {
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
     // After the commands: what the owner has signed is first in its session.
     this.notices.tick();
+    for (const s of this.roster.sessions) this.heed(s);
     for (const s of this.roster.sessions) if (s.run?.ready) this.readBack(s);
     for (const s of this.roster.sessions) this.putAway(s);
+  }
+
+  /** Keep what the session reported and the ledger does not have; of that, what waits in the ledger agent's queue a server that came later is told to ask after. */
+  private heed(s: Session): void {
+    const channel = this.links.get(s.id)?.channel, wrote = channel?.state?.wrote;
+    if (!channel || !wrote) return;
+    if (!this.heard.has(channel)) this.heard.set(channel, new Map());
+    const heard = this.heard.get(channel)!, projects = this.o.config.ledger?.projects ?? [], stands = (w: Wrote) => `${w.written.is} ${w.rejected.length}`;
+    const reports = Object.entries(wrote).filter(([, w]) => w.draft && stageOf(w.draft, projects)), news = reports.filter(([id, w]) => heard.get(id) !== stands(w));
+    for (const id of heard.keys()) if (!wrote[id] && heard.get(id) !== 'asked after') heard.delete(id);
+    for (const [id, w] of news) {
+      const { batch, phase, round, edge } = stageOf(w.draft!, projects)!;
+      heard.set(id, stands(w));
+      this.o.log?.(`${s.task} batch ${[batch, phase, round, edge].filter(x => x !== undefined).join(' ')}, event ${id}: ${becameOf(w)}`);
+    }
+    if (news.length > 0) {
+      const now = unwrittenOf(s.unwritten, reports.map(([, w]) => w), this.now());
+      if (JSON.stringify(now) !== JSON.stringify(s.unwritten)) {
+        s.unwritten = now;
+        this.roster.save();
+      }
+    }
+    for (const { draft, written } of s.unwritten?.reports ?? []) {
+      if (written.is !== 'queued' || wrote[draft.id] || heard.has(draft.id)) continue;
+      heard.set(draft.id, 'asked after');
+      channel.tell({ op: 'write', draft, waits: true });
+    }
   }
 
   /** Read again what is only told, each in its time. */

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { writeWhole } from '../ledger/agent/store.ts';
 import type { Tuned } from './config.ts';
 import type { Place } from './journal.ts';
+import type { Unwritten } from './unwritten.ts';
 
 /** The process a session runs in. Before it is started, and until its pid is written down, there is none in it. */
 export interface Run {
@@ -34,6 +35,8 @@ export interface Session extends Tuned {
   archived?: string;
   /** It was put away, and the owner has opened it again: it runs on, and has no seat. Once it has stopped it is `archived` again. */
   reopened?: true;
+  /** What it reported and the ledger does not have. */
+  unwritten?: Unwritten;
 }
 
 /** The last word of the owner's on a task: `number`, the command that was it, and when he signed it. */
