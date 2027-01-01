@@ -8,9 +8,13 @@
 // Of each call it says that it has it, and then what became of it (`Told`). The ledger's event of a notice is written by the server of the
 // session whose event it is: the launcher has it do so (`Write`), and reads the outcome in `wrote`. What the session reports of its batch with
 // `stage` (rows 58 to 74) the server writes without being told, and its outcome stands in `wrote` too, with what was reported (`draft`).
+//
+// What it asks the owner with `ask` (koine/0.4/A02/T03, design rows 9 to 16) is a call like these, and the launcher has the server write what comes of it
+// (questions.ts): first one number for each question, which is a draft of the type `TAKES` and no event, and then one `decision.open` after the other.
 
 import type net from 'node:net';
 import type { Rejection } from '../ledger/agent/store.ts';
+import type { Ask } from '../shared/ask.ts';
 import { NOTICE, type Unfit, unfit } from '../shared/session-text.ts';
 import type { IN_APP } from './prompts.ts';
 import type { Left, Written } from './protocol.ts';
@@ -20,12 +24,12 @@ export const RESULTS = ['做了', '停住了', '没有做'] as const;
 export type Result = (typeof RESULTS)[number];
 
 /** The kinds a message can be of, of ADR-0072's four; the launcher alone sets it. */
-export const KINDS = ['owner-command', 'line-notice', 'dispatcher'] as const;
+export const KINDS = ['owner-command', 'owner-answer', 'line-notice', 'dispatcher'] as const;
 
 export interface Message {
   op: 'send';
   kind: (typeof KINDS)[number];
-  /** The command's number, and how often it is sent with this time. */
+  /** The number of the command, the answer or the notice, and how often it is sent with this time. */
   number: string;
   seq: number;
   text: string;
@@ -44,7 +48,7 @@ export const isOfOne = (v: string, projects: readonly string[]): boolean => proj
 export const NOTED = ['prerequisite', 'criterion'] as const;
 export const isNoted = (v: unknown): boolean => (NOTED as readonly unknown[]).includes(v);
 
-export type Call = { tool: 'notify'; to: string; text: string; kind?: string; about?: string } | { tool: 'ack'; number: string };
+export type Call = { tool: 'notify'; to: string; text: string; kind?: string; about?: string } | { tool: 'ack'; number: string } | { tool: 'ask'; questions: Ask[] };
 /** Why what a session wants to send cannot be sent. */
 export type Misfit = 'to' | 'kind' | 'about' | 'empty' | Unfit;
 /** `projects`: those that there are, where the launcher knows them (`LedgerOf`). */
@@ -56,6 +60,8 @@ export function misfit({ to, text, kind, about }: Call & { tool: 'notify' }, pro
   return text.trim() === '' ? 'empty' : unfit(text, NOTICE);
 }
 
+/** The type of the draft that is no event: a number is wanted for each of the `questions` in its payload (shared/ask.ts `Asked`), or none. */
+export const TAKES = 'ask';
 /** An event to be written; what is missing in it the writer fills in (writer.ts). */
 export interface Draft {
   /** By which the ledger has it once at most, however often it is asked. */
@@ -74,6 +80,9 @@ export interface Wrote {
   /** Of `batch.open`: the commit of koine's main that the plan was read at, and the criteria that it does not have. */
   plan?: string;
   missing?: string[];
+  /** Of `TAKES`, where it is `stored`: a number for each question; and where it is refused, which question that is about, from 0. */
+  numbers?: string[];
+  index?: number;
   /** The worktree it was written from, and whether that is the task's own. */
   from?: { dir: string; own: boolean };
   /** What the agent had to tell of events of others, which it tells once. */
@@ -101,12 +110,16 @@ export interface Told {
   op: 'told';
   call: string;
   /** `taken`: it is on the disk, and there is more to come; all others are the end of the call. */
-  is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'refused';
+  is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'asked' | 'refused';
   number?: string;
   /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it. */
-  why?: Exclude<Left, 'app'> | typeof IN_APP | Misfit | 'too-many' | 'not-yours' | 'again';
+  why?: Exclude<Left, 'app'> | typeof IN_APP | Misfit | 'too-many' | 'not-yours' | 'again' | 'unread';
   ledger?: Written;
+  /** Of `asked`, what became of each question. */
+  asked?: Became[];
 }
+/** What became of a question: none of `ledger`, nothing was written of it. `no`: that a refusal of them all is about this one. */
+export interface Became { number?: string; ledger?: Written; no?: true }
 
 export interface ChannelState {
   /** Which channel server this is (files.ts). */

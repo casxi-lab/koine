@@ -3,7 +3,7 @@
 // `dialogs` (the screens, and the key each takes), `ignores` (signals), `busy` (how long a turn takes, in milliseconds) and
 // `says` (what it reports, and of `number` when that is not the command's). Of a message from the owner it does not report: it runs the program
 // `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`), with those of a list at the same time. Of a
-// notice it says, where it `acks`, that it has read it, as often as that says, and calls `beside` at the same time. The keys it was given are in `keys`, its umask in `umask`.
+// notice and of an answer it says, where it `acks`, that it has read it, as often as that says, and calls `beside` at the same time. The keys it was given are in `keys`, its umask in `umask`.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ async function turn({ content, meta }) {
   const uses = async (name, args) => note({ type: 'answered', result: await call('tools/call', { name, arguments: args }) });
   const all = some => Promise.all(some.map(({ tool, with: args, ...a }) => (tool ? uses(tool, args) : uses('reply', { number: meta.number, ...a }))));
   if (isMessage) for (const a of answers) await all([a].flat());
-  else if (meta.kind === 'line-notice') for (let i = 0; i < acks; i++) await Promise.all([uses('ack', { number: meta.number }), all(beside)]);
+  else if (meta.kind === 'line-notice' || meta.kind === 'owner-answer') for (let i = 0; i < acks; i++) await Promise.all([uses('ack', { number: meta.number }), all(beside)]);
   else if (says && meta.kind === 'owner-command') note({ type: 'tool', result: await call('tools/call', { name: 'done', arguments: { number: number ?? meta.number, result: says } }) });
   set('idle');
   if (queue.length > 0) await turn(queue.shift());

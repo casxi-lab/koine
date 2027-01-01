@@ -6,6 +6,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { writeWhole } from '../../ledger/agent/store.ts';
+import type { Ask } from '../../shared/ask.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify } from '../../shared/command/digest.ts';
 import { App, type AppCalls } from '../app.ts';
@@ -130,9 +131,10 @@ export class Claude {
     this.state = { ...this.state!, replies };
     this.told.push(why ?? '');
   }
-  /** It sends a notice, or says that it has read one, and waits to be told what came of that; the id of the call. */
+  /** It sends a notice, says that it has read one, or an answer, or asks the owner, and waits to be told what came of that; the id of the call. */
   notify = (to: string, text: string, more: object = {}): string => this.call({ tool: 'notify', to, text, ...more });
   ack = (number: string): string => this.call({ tool: 'ack', number });
+  ask = (...questions: Ask[]): string => this.call({ tool: 'ask', questions });
   /** All that it has asked. */
   readonly calls: Call[] = [];
   private call(c: Call): string {
@@ -143,6 +145,7 @@ export class Claude {
   /** What its channel server is told of a call, whose it is, or what to write into the ledger. */
   tell(m: Parameters<Channel['tell']>[0]): void {
     if (m.op === 'task') this.task = m.task;
+    if (m.op === 'write' && this.task === undefined) throw new Error('an event before it was told whose it is');
     if (m.op === 'write') this.drafts.push({ ...m.draft, ...(m.waits && { waits: m.waits }) });
     if (m.op !== 'told' || !(m.call in (this.state?.calls ?? {}))) return;
     (this.heard[m.call] ??= []).push(m);

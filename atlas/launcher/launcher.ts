@@ -42,16 +42,17 @@ import { type Host, openingOf } from './host.ts';
 import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
-import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices } from './notices.ts';
+import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices, type Sight } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
-import { type Became, type DoAnswer, FRESH_MS, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { type AnswersAnswer, type Became, type DoAnswer, FRESH_MS, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { Questions } from './questions.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
 import { stageOf } from './stage.ts';
 import { AT_ONCE, Talk } from './talk.ts';
 import { shownOf, unwrittenOf } from './unwritten.ts';
-import type { Result, Wrote } from './wire.ts';
+import type { LedgerOf, Result, Wrote } from './wire.ts';
 
 /** How long a session has to become ready, a process to end after SIGTERM, and one to end after its terminal has. */
 const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
@@ -65,6 +66,8 @@ const READ_MS = 10_000, RETRY_MS = 2_000;
 const MEMORY_MS = 60_000, RECORD_MS = 60_000;
 /** How long a session was idle when it is put away, and how old what the ledger said of a task may be, for anything to go by it. */
 const PUT_AWAY_MS = 10 * 60_000, KNOWN_MS = 10 * 60_000;
+/** When a session that could not be opened for an answer is tried again. */
+const AGAIN_MS = 10 * 60_000;
 
 export interface LauncherOptions {
   config: Config;
@@ -128,6 +131,7 @@ export class Launcher {
   readonly roster: Roster;
   readonly talk: Talk;
   readonly notices: Notices;
+  readonly questions: Questions;
   /** The sessions in the Antigravity App, and all that is done for them. */
   readonly antigravity: Antigravity;
   private readonly o: LauncherOptions;
@@ -146,6 +150,8 @@ export class Launcher {
   private readonly links = new Map<string, { channel: Channel; at: number }>();
   /** Of each connection: what was heard on it of each event that the session has written itself, and which it was told to ask after. */
   private readonly heard = new WeakMap<Channel, Map<string, string>>();
+  private readonly introduced = new WeakSet<Channel>();
+  private readonly ledger?: LedgerOf;
   private readonly actual = new Map<string, Tuning & { at: number }>();
   /** Sessions that an earlier process of the launcher's had begun to open: they are stopped, whatever comes next. */
   private readonly halfOpen: Set<string>;
@@ -157,6 +163,8 @@ export class Launcher {
   private readonly records = new Map<string, { at: number; is: ReturnType<typeof recordIs> }>();
   /** Of each that is idle: since when this process has seen it so, since when its file says it, and how long its record was then. */
   private readonly resting = new Map<string, { at: number; since: number; size: number }>();
+  /** Of each that could not be opened for an answer: when, and why. */
+  private readonly unopened = new Map<string, { at: number; why: Became }>();
 
   constructor(o: LauncherOptions) {
     this.o = o;
@@ -165,13 +173,15 @@ export class Launcher {
     this.journal = new Journal(o.config.state, this.now, o.append);
     this.roster = new Roster(o.config.state, () => this.journal.place, o.write);
     this.talk = new Talk(o.config.state, o.write);
+    this.ledger = o.config.ledger && { ...o.config.ledger, agent: o.config.verifier };
+    const files = { state: o.config.state, now: this.now, clock: this.clock, write: o.write, log: o.log }, sight: Omit<Sight, 'reach'> = {
+      sessions: () => this.roster.sessions, channelOf: s => this.links.get(s.id)?.channel, fileOf: this.fileOf, recordOf: s => recordOf(this.accountOf(s), s.id), written: this.written,
+    };
     this.notices = new Notices({
-      state: o.config.state, talk: this.talk, limits: o.config.notices, now: this.now, clock: this.clock, write: o.write, log: o.log,
-      ...(o.config.ledger && { ledger: { ...o.config.ledger, agent: o.config.verifier } }),
-      sight: {
-        sessions: () => this.roster.sessions, reach: this.reach, channelOf: s => this.links.get(s.id)?.channel, fileOf: this.fileOf,
-        recordOf: s => recordOf(this.accountOf(s), s.id), written: this.written,
-      },
+      ...files, talk: this.talk, limits: o.config.notices, ledger: this.ledger, sight: { ...sight, reach: this.reach },
+    });
+    this.questions = new Questions({
+      ...files, sight: { ...sight, hinders: this.hinders, isAwaited: s => this.openOf(s).some(c => c.state !== 'delivered'), isPaused: s => this.roster.marks[s.task]?.paused ?? false },
     });
     // It was to be stopped, and still runs: what it was put away for has to be so once more, as this process sees it.
     const running = this.roster.sessions.filter(s => s.archived && s.run?.ready && this.isAlive(s));
@@ -206,9 +216,10 @@ export class Launcher {
 
   // What the verifier asks.
 
-  async handle(request: unknown): Promise<SyncAnswer | DoAnswer | Refusal> {
+  async handle(request: unknown): Promise<SyncAnswer | DoAnswer | AnswersAnswer | Refusal> {
     const r = readRequest(request);
     if (typeof r === 'string') return { ok: false, code: 'bad-request', reason: r };
+    if (r.op === 'answers') return { ok: true, answers: this.questions.give(r.answers) };
     return r.op === 'sync' ? this.sync(r) : this.take(r);
   }
 
@@ -337,14 +348,16 @@ export class Launcher {
       if (mark?.paused) return { why: 'paused' };
       if (this.openOf(s).some(o => !this.tracks.get(o.digest)?.over)) return { why: 'in-hand' };
       const status = this.statusOf(s);
-      // A notice has no command of its own to wait for: that would come into its turn.
-      if (s.run && this.notices.holds(s)) return { why: 'busy' };
+      // A notice has no command of its own to wait for, nor has an answer: that would come into its turn.
+      if (s.run && this.holds(s)) return { why: 'busy' };
       if (status !== 'stopped' && status !== 'lost' && status !== 'idle' && status !== 'shell') return { why: status };
       const other = s.run ? undefined : this.elsewhere(s.task, s.id);
       if (other) return { reason: 'elsewhere', detail: other };
     }
     return { session: s };
   }
+
+  private holds = (s: Session): boolean => this.notices.holds(s) || this.questions.holds(s);
 
   /** Whether a process is one of the roster's; what is in it may be another conversation since a /clear. */
   private isOurs = (pid: number, id: string): boolean => this.roster.sessions.some(s => s.run && (s.run.pid === undefined ? s.id === id : s.run.pid === pid));
@@ -404,11 +417,26 @@ export class Launcher {
     this.antigravity.tick();
     const open = this.journal.open().filter(c => !this.antigravity.has(c));
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
+    // One that was begun to be opened for an answer, whatever became of that.
+    for (const s of this.roster.sessions) {
+      const now = this.openings.has(s.id) && this.openOf(s).length === 0 ? this.rouse(s, s.run?.by ?? '') : 'going';
+      if (typeof now !== 'string') this.unopened.set(s.id, { at: this.clock(), why: now.became });
+    }
+    for (const s of this.roster.sessions) this.introduce(s);
     // After the commands: what the owner has signed is first in its session.
+    this.questions.tick();
     this.notices.tick();
     for (const s of this.roster.sessions) this.heed(s);
     for (const s of this.roster.sessions) if (s.run?.ready) this.readBack(s);
     for (const s of this.roster.sessions) this.putAway(s);
+  }
+
+  /** Tell a channel server whose it is and where its events go, before it is given any to write. One from before its session could ask anything would end the connection for it. */
+  private introduce(s: Session): void {
+    const channel = this.links.get(s.id)?.channel;
+    if (!channel?.state?.calls || this.introduced.has(channel)) return;
+    this.introduced.add(channel);
+    channel.tell({ op: 'task', task: s.task, ...(this.ledger && { ledger: this.ledger }) });
   }
 
   /** Keep what the session reported and the ledger does not have; of that, what waits in the ledger agent's queue, or may, a server that came later is told to ask after. */
@@ -619,28 +647,11 @@ export class Launcher {
 
   /** Say the command in its session, which is opened first when it is stopped. */
   private speak(c: Command, s: Session): void {
-    const opening = this.openings.get(s.id);
-    if (opening?.failed !== undefined) {
-      const now = this.quit(s);
-      if (now === 'going') return;
-      this.openings.delete(s.id);
-      this.result(c, { state: 'not-done', reason: 'not-opened', detail: opening.failed });
-      return now === 'gone' ? this.forget(s) : undefined;
-    }
-    if (!s.run) return this.open(s, c);
-    if (!s.run.ready) {
-      // It did not become ready and does not end; another stop may try again.
-      if (!opening) return this.result(c, { state: 'not-done', reason: 'still-running' });
-      const late = this.clock() - opening.since >= READY_MS, at = this.standsAt(s, opening, late);
-      if (typeof at === 'string') {
-        if (late) opening.failed = at;
-        return;
-      }
-      s.run.ready = true;
-      s.version = at.version;
-      if (s.archived) [s.archived, s.reopened] = [undefined, true];
-      this.roster.save();
-      this.openings.delete(s.id);
+    const now = this.rouse(s, c.digest, c.kind === 'restart');
+    if (now === 'going') return;
+    if (now !== 'ready') {
+      this.result(c, now.became);
+      return now.isGone ? this.forget(s) : undefined;
     }
     // A message is said all the same: he may be asking where it stopped.
     if (WHEN[c.kind] === 'idle' && c.kind !== 'message' && this.roster.marks[s.task]?.paused) return this.result(c, { state: 'not-sent' });
@@ -648,7 +659,7 @@ export class Launcher {
     if (!file) return;
     if (file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
     if (WHEN[c.kind] !== 'now' && !atRest(file)) return;
-    if (WHEN[c.kind] === 'idle' && this.notices.holds(s)) return;
+    if (WHEN[c.kind] === 'idle' && this.holds(s)) return;
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
@@ -656,19 +667,45 @@ export class Launcher {
     this.send(c, s);
   }
 
-  private open(s: Session, by: Command): void {
-    // A restart has stopped it by now: only what is there keeps it from going on, not that something cannot be read.
-    const other = this.elsewhere(s.task, s.id, by.kind === 'restart');
-    if (other) {
-      this.result(by, { state: by.kind === 'restart' ? 'not-followed' : 'not-done', reason: 'elsewhere', detail: other });
-      return this.forget(s);
+  /**
+   * Have a session run and be ready for a word, one step further each time; or why it cannot be, and whether nothing of it runs then. `by`: the digest of what it is
+   * opened for; `isRestart`: it was stopped for that.
+   */
+  private rouse(s: Session, by: string, isRestart = false): 'ready' | 'going' | { became: Became; isGone: boolean } {
+    const opening = this.openings.get(s.id);
+    if (opening?.failed !== undefined) {
+      const now = this.quit(s);
+      if (now === 'going') return now;
+      this.openings.delete(s.id);
+      return { became: { state: 'not-done', reason: 'not-opened', detail: opening.failed }, isGone: now === 'gone' };
     }
+    if (!s.run) return this.open(s, by, isRestart);
+    if (s.run.ready) return 'ready';
+    // It did not become ready and does not end; another stop may try again.
+    if (!opening) return { became: { state: 'not-done', reason: 'still-running' }, isGone: false };
+    const late = this.clock() - opening.since >= READY_MS, at = this.standsAt(s, opening, late);
+    if (typeof at === 'string') {
+      if (late) opening.failed = at;
+      return 'going';
+    }
+    s.run.ready = true;
+    s.version = at.version;
+    if (s.archived) [s.archived, s.reopened] = [undefined, true];
+    this.roster.save();
+    this.openings.delete(s.id);
+    return 'ready';
+  }
+
+  private open(s: Session, by: string, isRestart: boolean): ReturnType<Launcher['rouse']> {
+    // A restart has stopped it by now: only what is there keeps it from going on, not that something cannot be read.
+    const other = this.elsewhere(s.task, s.id, isRestart);
+    if (other) return { became: { state: isRestart ? 'not-followed' : 'not-done', reason: 'elsewhere', detail: other }, isGone: true };
     const { config, installed, host } = this.o, cwd = config.workspaces[s.workspace], status = this.statusFile(s);
     const opening: Opening = { since: this.clock(), pressed: new Set(), unknown: false };
     this.openings.set(s.id, opening);
     opening.failed = !isMounted(cwd) ? ('volume' satisfies Step) : (s.version === undefined ? undefined : this.lostAt(s)) ?? notAsPackaged(installed);
-    if (opening.failed !== undefined) return;
-    s.run = { by: by.digest, ready: false };
+    if (opening.failed !== undefined) return 'going';
+    s.run = { by, ready: false };
     this.roster.save();
     try {
       s.run.pid = host.open(nameOf(s), cwd, openingOf({
@@ -677,10 +714,11 @@ export class Launcher {
     } catch (e) {
       this.o.log?.(`tmux opens no session: ${String((e as { stderr?: unknown }).stderr ?? '').trim()}`);
       opening.failed = 'tmux' satisfies Step;
-      return;
+      return 'going';
     }
     s.run.start = host.start(s.run.pid);
     this.roster.save();
+    return 'going';
   }
 
   /** What an opening waits for; the session's file when all three signs of design row 23 are there. The key of a dialog on the list is pressed here, and nowhere else. */
@@ -746,6 +784,34 @@ export class Launcher {
     if (status === 'unread') return 'unread';
     return atRest(this.fileOf(s)) && open.some(c => c.state === 'received' || c.state === 'sending') ? 'coming' : s;
   };
+
+  /**
+   * What is in the way of the owner's answer to a question of this session (questions.ts, `AnswerSight`). That has no time limit, and goes to a session that is told to pause as to any
+   * other. One that the owner has stopped stays so until he opens it again; one that has ended by itself, as when the Mac was started anew, is opened for it.
+   */
+  private hinders = (s: Session, by: string): Became | undefined => {
+    const waits = ({ reason, detail }: Omit<Became, 'state'>): Became => ({ state: 'received', reason, ...(detail !== undefined && { detail }) });
+    const state = this.facts[s.task]?.state, open = this.openOf(s);
+    if (s.archived || (!s.reopened && (state === 'complete' || state === 'cancelled'))) return { state: 'not-done', reason: 'closed' };
+    if (open.some(c => c.kind === 'stop') || (!s.run && this.isStopped(s))) return waits({ reason: 'session-stopped' });
+    if (!s.run?.ready || this.endings.has(s.id)) {
+      if (open.length > 0 || this.openings.has(s.id) || this.halfOpen.has(s.id)) return waits({ reason: 'opening' });
+      if (s.run) return waits({ reason: 'still-running' });
+      if (this.lostAt(s) === 'record') return { state: 'not-done', reason: 'not-opened', detail: 'record' };
+      const last = this.unopened.get(s.id);
+      if (last && this.clock() - last.at < AGAIN_MS) return waits(last.why);
+      const now = this.rouse(s, by);
+      if (typeof now === 'string') return waits({ reason: 'opening' });
+      this.unopened.set(s.id, { at: this.clock(), why: now.became });
+      return waits(now.became);
+    }
+    if (this.hasOldChannel(s)) return { state: 'not-done', reason: 'old-channel' };
+    const file = this.fileOf(s);
+    if (!file || !this.stateOf(s)) return waits({ reason: 'unread' });
+    return file.id === s.id ? undefined : { state: 'not-done', reason: 'cleared' };
+  };
+  /** Whether the last that the journal has of the session is that the owner has stopped it: nothing was said in it since. */
+  private isStopped = (s: Session): boolean => [...this.journal.commands.values()].findLast(c => c.session === s.id && (c.seq > 0 || (c.kind === 'stop' && c.state === 'done')))?.kind === 'stop';
 
   /** Take what a session answers to the owner's messages, and say so once it is on the disk. */
   private hear(s: Session): void {
