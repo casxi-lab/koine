@@ -3,13 +3,14 @@ kind: checkpoint
 date: 2026-12-31
 tag: kosmo@v0.3.0-dev.1
 commit: kosmo@0eabf46
+answers: [kosmo-20270101T0005Z]
 ---
 
 # 检查点记录：kosmo v0.3.0-dev.1
 
 - 日期：2026-12-31（America/Los_Angeles；时刻都是 UTC）。由项目会话核对，不是任务；安全公告的作业由它手动触发，其余只读已有收据。依据：[dev.1 检查点门](../../../plans/kosmo-0.3.md#版本检查点)。
-- 标签：注释标签 `v0.3.0-dev.1`，对象 `待填（标签对象）`，指向 kosmo main 的合并提交 `0eabf4647279191d69569c1513159de85c9e42f0`（kosmo#192），待填（推送时刻） 推送，从 GitHub 回读一致。不发 crates.io，不建 GitHub release。
-- 授权：待填（负责人的回答） 只管这一个标签。授权不登号，回答文件 `artifacts/kosmo/owner-answers/待填（回答文件）`，SHA-256 `待填（它的 SHA-256）`。
+- 标签：注释标签 `v0.3.0-dev.1`，对象 `36532181018d9793eed88dd645efa0cf8d31ff8d`，指向 kosmo main 的合并提交 `0eabf4647279191d69569c1513159de85c9e42f0`（kosmo#192），2027-01-01T00:05:33Z 推送，从 GitHub 回读一致。不发 crates.io，不建 GitHub release。
+- 授权：说明全文先贴给负责人；2027-01-01T00:05:02Z 经提问工具答“授权打标签 (Recommended)”（没有选：先改说明、先不打）。只管这一个标签，不预先授权 `v0.3.0`。授权不登号，回答文件 `artifacts/kosmo/owner-answers/owner-answers-kosmo-20270101T0005Z.json`，SHA-256 `e7a78111b60b96918c2a95dd9ab7c45ae640e41b06732421d28de1c1761ea719`。
 - 标签说明：SHA-256 `9bd8f149edaa5ac16cf7e4a444f4ab1149b6355b224dbc65b093cb383f614394`，与 GitHub 上标签对象里的相同；全文由 `git show v0.3.0-dev.1` 给出，这里不抄。UD-177 要的“应用要改什么”是其中一节，从 v0.2.0 起算，对着两个提交的源码与入库的金样核过，没有编译外部应用来试。UD-177 对以后每个标签都适用，写进计划之后再收。
 
 ## 检查点门核对
