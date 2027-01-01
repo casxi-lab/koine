@@ -101,6 +101,11 @@ describe('what the session of a task may register', () => {
     for (const [what, text, wrong] of BAD) expect(judged([lease], { payload: { ...asked({ question: text }) } }), what).toMatchObject({ code: `ask-${wrong}`, reason: expect.stringContaining('the question ') });
     expect(judged([lease], { payload: { ...asked({ options: ['服务端', '发给 someone@example.com'] }) } })).toEqual({ code: 'ask-mail', reason: 'option 2 has an e-mail address: take it out, the ledger is public' });
   });
+  it('A02/T03, case 6: it has no note, which nobody looks at, and names no criterion but the task\'s own', () => {
+    expect(judged([lease], { note: '发给 someone@example.com' })).toMatchObject({ code: 'ask-note', reason: expect.stringContaining('into the question') });
+    expect([[`${TASK}#D1`, `${TASK}#D2`], [`${TASK}#D1`, `${OTHER}#D1`], ['kalyx/0.3/F06/T01#D1']].map(criteria => code([lease], { payload: { ...asked({ criteria }) } }))).toEqual([null, 'ask-criteria', 'ask-criteria']);
+    expect(code([lease], { note: 'x', payload: { ...asked({ criteria: [`${OTHER}#D1`] }) }, actor: ACTOR })).toBeNull();
+  });
   it('A02/T03, case 13: 12 in 24 hours by the time of each, and 8 without an answer; those of other tasks and of the project session do not count', () => {
     const early = '2027-01-14T08:00:00Z', some = (n: number, more: Partial<LedgerEvent> = {}, from = 0) => Array.from({ length: n }, (_, i) => [opened(2 + 2 * (from + i), 700 + from + i, more), answers(3 + 2 * (from + i), 700 + from + i)]).flat();
     const open = (n: number) => Array.from({ length: n }, (_, i) => opened(2 + i, 700 + i));
@@ -197,6 +202,11 @@ describe('the numbers of its questions', () => {
     expect(await a.takes([...drafts(1), ...drafts(1, asked({ question: '发给 someone@example.com 吗' })), ...drafts(1)])).toMatchObject({ ok: false, outcomes: [{ index: 1, status: 'refused', code: 'ask-mail' }] });
     expect(await a.takes([])).toMatchObject({ ok: false, code: 'bad-request' });
     expect(await a.takes(drafts(1))).toMatchObject({ numbers: ['OD-D01'] });
+  });
+  it('A02/T03, case 6: what it writes itself past the tool is judged the same, and nothing of it is stored', async () => {
+    const a = agentWith(10), write = async (more: object, payload = asked()) => (await a.agent.handle({ op: 'submit', actor: SESSION, events: [{ type: 'decision.open', subject: 'OD-D01', payload, ...more }] }, KOINE)).outcomes![0].code;
+    expect([await write({ note: `/Users/someone/x ${KEY}` }), await write({}, asked({ criteria: [`${OTHER}#D1`] }))]).toEqual(['ask-note', 'ask-criteria']);
+    expect(a.asked()).toEqual([]);
   });
   it('A02/T03, case 13: the 13th in 24 hours and the 9th without an answer are refused, take no number, and so after a new start too; a day later they are taken', async () => {
     const a = agentWith(30);

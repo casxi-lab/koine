@@ -80,6 +80,7 @@ export interface GuardEvent {
   payload: Record<string, unknown>;
   /** When it was written (UTC). */
   at?: string;
+  note?: string;
   /** The seq of the event a correction corrects (事件的键, `corrects`). */
   corrects?: number;
 }
@@ -549,6 +550,8 @@ function taskAsks(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | n
   const name = sessionNameOf(task);
   if (ev.actor.label !== name) return refuse('ask-other-task', `${ev.actor.label} is not the session of ${task}, which is ${name}: a session asks about its own task`);
   if (asked.asked_by !== name) return refuse('ask-asked-by', `asked_by is the session's own name, ${name}`);
+  if (ev.note !== undefined) return refuse('ask-note', 'a question has no note: leave it out, and write what the owner has to know into the question');
+  if (asked.criteria.some(c => !c.startsWith(`${task}#`))) return refuse('ask-criteria', `criteria names those of ${task} alone: leave the others out`);
   const problem = problemOf(asked, ctx.isInner);
   if (problem) return refuse(`ask-${problem.wrong}`, `${problem.option === undefined ? 'the question' : `option ${problem.option + 1}`} ${ASK_WRONG[problem.wrong]}`);
   const own = [...ctx.registrations()].filter(([, r]) => r.session === 'task' && r.tasks[0] === task), since = Date.parse(ev.at) - DAY_MS;

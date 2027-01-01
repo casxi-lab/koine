@@ -2535,7 +2535,7 @@ are in [deploy/README.md](deploy/README.md#tests).
   past that commit, on which its row first appears and reads 台账 (`mirror.ts`, below: it writes nothing
   there, no floor either); at any other commit `not-mirrored`.
 - **The session of a task may take decision numbers and register its own questions** (koine/0.4/A02/T03, design rows 11 to 15), and no other new number: a `decision.open` without
-  `corrects`, in a project that is switched, with that task alone in `tasks` and the session's own name in `asked_by`. What the text may be (`shared/ask.ts`) and how many there may be, 12 in 24 hours and 8 without an answer, those
+  `corrects`, in a project that is switched, with that task alone in `tasks`, no criteria but that task's, the session's own name in `asked_by`, and no `note`, for nothing looks at what stands in one. What the text may be (`shared/ask.ts`) and how many there may be, 12 in 24 hours and 8 without an answer, those
   that wait in the queue too, is judged here as well, so the writing tool is no way around it. Who has registered a decision first, and when, is in the facts index (`registrations` in `facts.ts`), not in the projection; a
   correction changes neither. To such a question only an answer that the owner has signed is taken, or one that the project's session has written down: the one who asks does not answer himself
   (`ask-answer`). `take` with `events` judges them all together first, and gives a number for each or none; where the lease ends before that, the agent has another one in its own name
