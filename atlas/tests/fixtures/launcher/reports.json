@@ -30,5 +30,18 @@
     "paused": [],
     "seats": { "unread": [2] },
     "memory": { "swap": "unread", "programs": "unread" }
+  },
+  "app": {
+    "answers": true,
+    "sessions": [],
+    "paused": [],
+    "antigravity": {
+      "app": "on", "account": 1, "accounts": [1, 2],
+      "sessions": [
+        { "session": "0a000005", "task": "koine/0.4/A02/T04", "account": 1, "status": "busy", "asked": "sample-light", "actual": "sample-light" },
+        { "session": "0a000006", "task": "krino/0.1/F03/T01", "account": 2, "status": "unread", "asked": "sample-light", "actual": null, "queued": ["cmd-20270115T083012Z-00000001"], "late": ["cmd-20270115T083012Z-00000002"] },
+        { "session": "0a000007", "task": "kamp/0.1/C01/T01", "account": 1, "status": "unsure", "asked": "sample-strong", "actual": null }
+      ]
+    }
   }
 }

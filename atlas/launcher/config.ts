@@ -4,6 +4,7 @@
 import { lstatSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+import { ANTIGRAVITY } from '../shared/command/stages.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 
 export interface Tuned {
@@ -46,8 +47,6 @@ export interface Config {
   /** The Antigravity App (koine/0.4/A02/T04, design row 6). None: nothing of it is asked, and no session is opened in it. */
   antigravity?: AppConfig;
 }
-/** The workspace by which a command says that it is for the App. */
-export const ANTIGRAVITY = 'antigravity';
 export interface AppConfig {
   /** By the number that a command has for an account, the address that the App says is signed in. It is said nowhere else. */
   accounts: Record<string, string>;

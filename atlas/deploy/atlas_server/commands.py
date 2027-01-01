@@ -103,6 +103,9 @@ NOTICE = 2000  # the characters of one
 REASON = 200  # and of what the ledger agent says of an event
 SUBJECT = 80
 REJECTED = 5  # events of others that it spoke of
+APPS = {"on", "app-closed", "app-signed-out", "app-unread"}  # how the Antigravity App is (koine/0.4/A02/T04)
+APP_STATUS = {"opening", "unsure", "idle", "shell", "busy", "waiting", "stopping", "lost", "unread"}
+QUEUED = 5  # commands of one session that may still wait in the App, or came out of it late
 UNWRITTEN = 5  # of a session's own reports, those that the ledger does not have (atlas/launcher/protocol.ts, SessionReport)
 # Notices that are kept, in all and of one task's sessions: one that sends many drives out none of another's.
 KEEP_NOTICES, KEEP_OF_ONE = 200, 50
@@ -330,20 +333,39 @@ def _notices(value):
             and all(isinstance(one, dict) and set(one) == {"task", "n"} and _like(TASK, one["task"]) and _is_count(one["n"]) for one in value["missed"]))
 
 
+def _antigravity(value):
+    """The Antigravity App: how it is, which of the config's accounts is signed in, and the sessions that the launcher has opened in it, which are not
+    among those of Claude Code. None of these is an address, a title or an id of the App's own."""
+    def numbers(given):
+        return isinstance(given, list) and 0 < len(given) <= QUEUED and all(_like(NUMBER, one) for one in given)
+
+    def session(one):
+        return (isinstance(one, dict) and set(one) - {"queued", "late"} == {"session", "task", "account", "status", "asked", "actual"}
+                and _like(SESSION, one["session"]) and _like(TASK, one["task"]) and _is_account(one["account"])
+                and isinstance(one["status"], str) and one["status"] in APP_STATUS
+                and _like(MODEL, one["asked"]) and (one["actual"] is None or _like(MODEL, one["actual"]))
+                and all(name not in one or numbers(one[name]) for name in ("queued", "late")))
+
+    return (isinstance(value, dict) and set(value) == {"app", "account", "accounts", "sessions"} and isinstance(value["app"], str) and value["app"] in APPS
+            and (value["account"] is None or value["account"] == "other" or _is_account(value["account"]))
+            and isinstance(value["accounts"], list) and len(value["accounts"]) <= 9 and all(_is_account(one) for one in value["accounts"])
+            and isinstance(value["sessions"], list) and len(value["sessions"]) <= SESSIONS and all(session(one) for one in value["sessions"]))
+
+
 def _launcher(value):
     """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, the
     tasks that are told to pause, how the seats and the memory are, and what its sessions answered to the owner that he
-    does not have yet (`talk`, which one that can hear no answer has not) and sent one another (`notices`); or that there is none any more
-    (null). No title, no link, no path and no name of an account is among it, but for what stands in an answer or a notice."""
+    does not have yet (`talk`, which one that can hear no answer has not) and sent one another (`notices`), and its sessions in the
+    Antigravity App (`antigravity`); or that there is none any more (null). No title, no link, no path and no name of an account is among it, but for what stands in an answer or a notice."""
     if value is None:
         return True
-    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk", "notices"}
+    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk", "notices", "antigravity"}
     return (isinstance(value, dict) and needs <= set(value) <= needs | more
             and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
             and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
-            and ("notices" not in value or _notices(value["notices"]))
+            and ("notices" not in value or _notices(value["notices"])) and ("antigravity" not in value or _antigravity(value["antigravity"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 
