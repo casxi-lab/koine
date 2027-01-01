@@ -10,6 +10,7 @@
 // - the numbers are asked for once. Where nobody knows whether they were given, there is no question with them, and the account says that they may be lost;
 // - a question is written by an id of its own, which the ledger has once at most, however often it is asked;
 // - an answer that was to be sent is looked for in the session's record. Where it is not when the session is at rest, nobody knows, and it is not sent again.
+// And the account may be an old copy that was put back, which says of an answer that it waits while the session has acted on it. So that record is looked at before each sending, too.
 //
 // What the owner wrote besides is not kept here. The verifier gives an answer whole each time that it asks after it (launcher/protocol.ts), until it has come to its end.
 
@@ -295,12 +296,27 @@ export class Questions {
     const why: Became | undefined = s ? this.o.sight.hinders(s, a.digest) : { state: 'not-done', reason: 'not-opened', detail: 'record' };
     if (why?.state === 'not-done') return this.change(a, { state: why.state, reason: why.reason, detail: why.detail });
     if (!why) return this.send(asked, a, g, s!);
+    this.wait(a, why);
+  }
+  private wait(a: Answer, why: Became): void {
     const was = this.waits.get(a.digest);
     if (was?.reason !== why.reason || was?.detail !== why.detail) this.o.log?.(`${a.number}: waits, ${[why.reason, why.detail].filter(Boolean).join(' ')}`);
     this.waits.set(a.digest, why);
   }
 
+  /** Whether the session's record has this answer more often than this account says that it was sent; undefined: it cannot be read. */
+  private isThere(a: Answer, s: Session): boolean | undefined {
+    try {
+      const record = this.o.sight.recordOf(s);
+      return record === undefined ? undefined : [1, 2].some(seq => seq > a.seq && arrivalOf(record, a.from ?? 0, a.number, seq).arrival !== undefined);
+    } catch {
+      return undefined;
+    }
+  }
   private send(asked: Asked, a: Answer, g: Given, s: Session): void {
+    const isThere = this.isThere(a, s);
+    if (isThere === undefined) return this.wait(a, { state: 'received', reason: 'unread' });
+    if (isThere) return this.change(a, { state: 'unknown' });
     const { sight, clock } = this.o, from = sight.written(s), seq = a.seq + 1, digestOf = ({ question, options }: Pick<Asked, 'question' | 'options'>) => sha256(questionText({ decision: g.decision, question, options, earlier: [] }));
     this.change(a, { state: 'sending', seq, from });
     this.tracks.set(a, { read: from, since: clock() });

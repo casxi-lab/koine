@@ -209,6 +209,65 @@ describe('an answer, once the ledger has it', () => {
   });
 });
 
+describe('an old copy of a state directory that is put back', () => {
+  /** The files of the two as they are now; putting them back, with the two started from them. */
+  const copied = (t: Asking, ...which: ('verifier' | 'launcher')[]) => {
+    const files = which.map(w => (w === 'verifier' ? t.file : path.join(t.mac.config.state, 'asked.json'))).map(f => [f, readFileSync(f, 'utf8')]);
+    return () => {
+      for (const [f, text] of files) writeFileSync(f, text);
+      for (const w of which) t.restart(w);
+    };
+  };
+  /** The session is at rest again and again, so that all comes that is to come. */
+  const rests = async (t: Asking) => {
+    for (let i = 0; i < 4; i++) {
+      await t.wait(12);
+      t.mac.world.last.finish();
+    }
+  };
+
+  it('A02/T03, case 26: with both as they were while the answer waited it is not sent again, for the session has it in its record', async () => {
+    for (const acks of [true, false]) {
+      const t = await begun(), [q] = await t.asked(ONE);
+      t.wire.program = undefined;
+      const c = await t.answer(q);
+      await t.wait(2);
+      expect(await t.of(c)).toBe('queued launcher');
+      const putBack = copied(t, 'verifier', 'launcher');
+      t.restart('launcher');
+      await t.wait(3);
+      if (acks) t.c.ack(t.messages()[0].number);
+      await t.wait(2);
+      expect([await t.of(c), t.count()]).toEqual([acks ? 'done' : 'delivered', 1]);
+      putBack();
+      await rests(t);
+      expect([await t.of(c), t.count()]).toEqual(['unknown', 1]);
+    }
+  });
+
+  it('A02/T03, case 26: with the launcher\'s alone as it was before the first time, or between the two, no more than the two are sent', async () => {
+    for (const when of ['queued session-stopped', 'delivered']) {
+      const t = await begun(), [q] = await t.asked(ONE);
+      await t.sign('stop');
+      await t.wait(2);
+      const c = await t.answer(q);
+      await t.wait(2);
+      let putBack = copied(t, 'launcher');
+      await t.sign('restart');
+      await t.wait(3);
+      t.mac.world.last.finish('做了');
+      await t.wait(2);
+      if (when === 'delivered') putBack = copied(t, 'launcher');
+      t.mac.world.last.finish();
+      await t.wait(2);
+      expect([await t.of(c), t.messages().map(m => m.seq)]).toEqual(['delivered', [1, 2]]);
+      putBack();
+      await rests(t);
+      expect([await t.of(c), t.count()], when).toEqual(['unknown', 2]);
+    }
+  });
+});
+
 describe('an older program on one side', () => {
   it('A02/T03, case 59: with a launcher from before the answers all else is carried out, and the answer waits in the ledger', async () => {
     const t = await begun(), [q] = await t.asked(ONE);

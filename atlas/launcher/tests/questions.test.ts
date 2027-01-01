@@ -2,10 +2,11 @@
 // is world.ts's, the ledger and the verifier what the test says of them: the writing itself is in asking.test.ts, and all the programs together in
 // verifier/tests/whole.test.ts.
 
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Ask, askedOf } from '../../shared/ask.ts';
+import { recordOf } from '../claude.ts';
 import { type AnswersAnswer, type Became, type Given, readRequest, type Written } from '../protocol.ts';
 import { TAKES } from '../wire.ts';
 import { at, type Claude, removeDirs, Rig, START, Stopped, TASK } from './world.ts';
@@ -264,6 +265,20 @@ describe('an answer', () => {
     t.c.finish();
     await t.carry(1, g);
     expect(t.got().map(m => m.seq)).toEqual([2]);
+  });
+
+  it('A02/T03, case 26: what the session\'s record has of it was sent, whatever the account says; while that cannot be read it waits, and the number in a text is nothing', async () => {
+    const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), g = t.answer(a), other = t.answer(b, {}, OTHER), record = recordOf(t.c.account, t.c.id)!;
+    const tag = (number: string) => `<channel source="atlas" kind="owner-answer" number="${number}" seq="1">\nx\n</channel>`, from = (content: string) => ({ type: 'user', message: { role: 'user', content }, origin: { kind: 'channel', server: 'atlas' }, timestamp: new Date(START).toISOString() });
+    t.c.record({ type: 'assistant', message: { role: 'assistant', content: tag(g.number) } });
+    t.c.record(from(`<channel source="atlas" kind="line-notice" number="x" seq="1">\n${tag(g.number)}\n</channel>`));
+    t.c.record(from(tag(other.number)));
+    renameSync(record, `${record}.away`);
+    expect(await t.carry(60, g, other)).toEqual([{ state: 'received', reason: 'unread' }, { state: 'received', reason: 'unread' }]);
+    expect(t.got()).toEqual([]);
+    renameSync(`${record}.away`, record);
+    expect(await t.carry(1, g, other)).toMatchObject([{ state: 'delivered' }, { state: 'unknown' }]);
+    expect(t.got().map(m => m.number)).toEqual([g.number]);
   });
 
   it('A02/T03, case 20: two come both, also with 先停一下 between them, which stands', async () => {
