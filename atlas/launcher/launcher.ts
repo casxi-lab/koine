@@ -899,11 +899,14 @@ export class Launcher {
   /**
    * One at a time in each session, messages and answers together, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until
    * the turn of the one that was said again before is over, or nothing more is expected of that. What is said for the first time does not wait, and is not waited for.
+   * Each was looked for in the record by itself. Where the end of the turn that several came into was written meanwhile, some have not seen it, and one of them may be the first: then all
+   * wait for the next tick, when each has.
    */
   private sayAgain(): void {
     for (const { s, say } of this.due.splice(0).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
       const isHeard = (c: Command) => WHEN[c.kind] === 'soon' && this.tracks.has(c.digest) && hasItsTurn(this.tracks.get(c.digest)!, c.seq, this.clock());
-      if (this.canHear(s) && !this.openOf(s).some(isHeard) && !this.questions.hasItsTurn(s)) say();
+      const isInAnother = (c: Command) => this.tracks.has(c.digest) && this.isMerged(c) && this.tracks.get(c.digest)!.arrivals.at(-1)!.ended === undefined;
+      if (this.canHear(s) && !this.openOf(s).some(c => isHeard(c) || isInAnother(c)) && !this.questions.hasItsTurn(s) && !this.questions.isInAnother(s)) say();
     }
   }
   /** Whether something can be said once more in it: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */

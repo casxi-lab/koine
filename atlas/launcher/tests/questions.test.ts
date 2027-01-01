@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, readFileSync, renameSync, statSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Ask, askedOf } from '../../shared/ask.ts';
 import { recordOf } from '../claude.ts';
 import { type AnswersAnswer, type Became, type Given, readRequest, type Written } from '../protocol.ts';
@@ -12,7 +12,16 @@ import { TAKES } from '../wire.ts';
 import { writeFixed } from '../files.ts';
 import { at, type Claude, removeDirs, Rig, START, Stopped, TASK } from './world.ts';
 
-afterEach(removeDirs);
+/** Called each time before the launcher reads on in a record, with the number that it does so for. */
+const reads = vi.hoisted((): { before?: (number: string) => void } => ({}));
+vi.mock(import('../claude.ts'), async original => {
+  const its = await original();
+  return { ...its, readOn: (...given) => (reads.before?.(given[1]), its.readOn(...given)) };
+});
+afterEach(() => {
+  delete reads.before;
+  removeDirs();
+});
 
 const LEDGER = { socket: '/sample/agent.sock', worktrees: '/sample/worktrees', projects: ['koine', 'kalyx', 'krepi'], koine: '/sample/koine' };
 const ONE: Ask = { question: '要不要照第二种做？', options: [{ label: '照做', description: '今天就改' }, { label: '先不做' }], multiple: false, recommended: '照做' };
@@ -1114,6 +1123,33 @@ describe('an answer that comes into another turn', () => {
     expect(o.seqs()).toEqual([1]);
   });
 
+  it('A02/T03, design row 35: of several that came into one turn the one that was signed first is said first, also where the end of that turn is written after the record was read for it, and before it is for the next', async () => {
+    for (const kind of ['answer', 'message'] as const) for (const signed of [20, 21]) {
+      const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), label = `${kind} ${signed}`, later = t.answer(b, { at: at(21) }, OTHER);
+      t.c.set('busy');
+      const first = kind === 'answer' ? t.answer(a, { at: at(signed) }) : await t.message('x', { signed }), all = kind === 'answer' ? [first as Given, later] : [later];
+      await t.carry(1, ...all);
+      t.c.absorb();
+      await t.carry(1, ...all);
+      const before = t.c.got.length, seen: string[] = [];
+      reads.before = number => {
+        if (number === later.number && !seen.includes(number)) t.c.finish();
+        seen.push(number);
+      };
+      await t.carry(0.5, ...all);
+      expect([seen[0], t.c.status, t.c.got.length], label).toEqual([first.number, 'idle', before]);
+      await t.carry(0.5, ...all);
+      expect(t.c.got.slice(before).map(m => m.number), label).toEqual([first.number]);
+      delete reads.before;
+      if (kind === 'message') t.c.reply('好了');
+      else t.c.ack(first.number);
+      await t.carry(1, ...all);
+      t.c.finish();
+      await t.carry(1, ...all);
+      expect(t.c.got.slice(before).map(m => m.number), label).toEqual([first.number, later.number]);
+    }
+  });
+
   it('A02/T03, case 26: where the record cannot be read it waits for that, and keeps no step back; of one with a turn of its own only the receipt is missing', async () => {
     for (const how of ['merged', 'own'] as const) {
       const { t, g } = how === 'merged' ? await merged() : await (async () => {
@@ -1173,22 +1209,44 @@ describe('an answer that comes into another turn', () => {
     }
   });
 
-  it('A02/T03, design row 35: an answer in its turn keeps no message back once the record is gone, of which nobody reads that the turn is over', async () => {
-    const t = await Asked.with(), [a] = await t.asked(ONE), g = t.answer(a, { at: at(20) }), record = recordOf(t.c.account, t.c.id)!;
+  it('A02/T03, design row 35: an answer in its turn, or in another, keeps no message back once the record is gone, of which nobody reads that the turn is over', async () => {
+    for (const where of ['its own', 'another'] as const) {
+      const t = await Asked.with(), [a] = await t.asked(ONE), g = t.answer(a, { at: at(20) }), record = recordOf(t.c.account, t.c.id)!;
+      t.c.set('busy');
+      await t.carry(1, g);
+      const m = await t.message('x', { signed: 21 }), times = () => t.c.got.filter(x => x.number === m.number).length;
+      t.wait(1);
+      t.c.absorb();
+      await t.carry(1, g);
+      if (where === 'its own') t.c.yields();
+      await t.carry(1, g);
+      const seqs = where === 'its own' ? [1, 2] : [1];
+      expect([t.seqs(), times()], where).toEqual([seqs, 1]);
+      renameSync(record, `${record}.away`);
+      t.c.record = () => undefined;
+      t.c.finish();
+      await t.carry(where === 'its own' ? 1 : 11, g);
+      expect([t.seqs(), times()], where).toEqual([seqs, 2]);
+    }
+  });
+
+  it('A02/T03, design row 35: an answer that is said for the first time is not waited for: a message that is to be said again comes into its turn, and is said once more after that', async () => {
+    const t = await Asked.with(), [a] = await t.asked(ONE);
     t.c.set('busy');
-    await t.carry(1, g);
-    const m = await t.message('x', { signed: 21 }), times = () => t.c.got.filter(x => x.number === m.number).length;
+    const m = await t.message('x');
     t.wait(1);
     t.c.absorb();
-    await t.carry(1, g);
-    t.c.yields();
-    await t.carry(1, g);
-    expect([t.seqs(), times()]).toEqual([[1, 2], 1]);
-    renameSync(record, `${record}.away`);
-    t.c.record = () => undefined;
+    t.wait(1);
     t.c.finish();
+    const g = t.answer(a), before = t.c.got.length, since = () => t.c.got.slice(before).map(x => [x.number, x.seq]);
+    await t.carry(0.5, g);
+    expect(since()).toEqual([[g.number, 1], [m.number, 2]]);
+    t.c.absorb();
     await t.carry(1, g);
-    expect(times()).toBe(2);
+    t.c.ack(g.number);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+    expect(since().slice(2)).toEqual([[m.number, 3]]);
   });
 
   it('A02/T03, design row 35: an answer that was said again and is nowhere keeps a message back for two minutes, and is not said again itself', async () => {

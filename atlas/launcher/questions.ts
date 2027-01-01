@@ -166,6 +166,8 @@ export class Questions {
     const last = track.arrivals.at(-1);
     return track.isRead && last !== undefined && (last.ended === undefined || this.isNext(a, s));
   });
+  /** Whether one came into a turn there whose end was not seen yet when it was looked for, and is said again after that. */
+  isInAnother = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => this.isNext(a, s) && track!.arrivals.at(-1)!.ended === undefined);
   /** Whether it came into another turn and is said again as soon as it can be, with nothing else to wait for. */
   private isNext(a: Answer, s: Session): boolean {
     const track = this.tracks.get(a), g = this.givenNow(a), { sight } = this.o;
