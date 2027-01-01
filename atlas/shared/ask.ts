@@ -53,7 +53,7 @@ const ADDRESS = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?!\.?\d)|(?<=(?:^|[^\w:.])(?:
 
 function wrongWith(text: string, most: number, isInner: (address: string) => boolean): Wrong | undefined {
   if (/[\n\u2028\u2029]/.test(text)) return 'newline';
-  const why = unfit(text, most);
+  const why = unfit(text, most) ?? (text.includes('\t') ? 'control' : undefined);
   if (why) return why as Exclude<Unfit, 'lines'>;
   if (text.trim() === '') return 'empty';
   if (MAIL.test(text)) return 'mail';

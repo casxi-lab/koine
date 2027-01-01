@@ -28,7 +28,7 @@ const BAD: [what: string, text: string, wrong: string][] = [
   ['a path of a user', '删 /Users/someone/a 吗', 'path'], ['a path of a volume', '删 /Volumes/sample/a 吗', 'path'], ['a private path', '删 /private/sample 吗', 'path'], ['a path from home', '删 ~/sample 吗', 'path'],
   ['a private address', `连 ${PRIVATE} 吗`, 'address'], ['a shared address', `连 ${SHARED}:80 吗`, 'address'], ['a private address of IPv6', `连 [${LOCAL6}] 吗`, 'address'], ['one right after a word', `IPv6:${LOCAL6}`, 'address'],
   ['a host inside', `连 ${HOST} 吗`, 'host'], ['a host inside, with more', 'sample.internal：8080 开着吗', 'host'], ['a character that is not seen', '先做\u200b哪一半', 'unseen'], ['one that turns the order', '先做\u202e哪一半', 'unseen'],
-  ['a control character', '先做\u0007哪一半', 'control'], ['nothing', ' ', 'empty'],
+  ['a control character', '先做\u0007哪一半', 'control'], ['a tab', '先做\t哪一半', 'control'], ['nothing', ' ', 'empty'],
 ];
 
 describe('a question as the ledger has it', () => {
