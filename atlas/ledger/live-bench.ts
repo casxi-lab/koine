@@ -444,7 +444,8 @@ async function main(): Promise<void> {
       for (const end = Date.now() + LIMIT; (await ask(agent, { op: 'status', actor })).koine !== commit; await sleep(500)) {
         if (Date.now() > end) throw new Error('the agent does not see the plan');
       }
-      for (const id of tasks) {
+      // A session may ask before its task is started, and there are more tasks with --ask than can be started at once.
+      for (const id of values.ask === undefined ? tasks : tasks.slice(0, 1)) {
         const record = `progress/history/${project}/2026-12-24-${id.split('/').slice(2).join('-').toLowerCase()}-single.md`;
         head = (await store('claim.propose', id, { claim: 'start', record, values: {} })).seq;
       }
