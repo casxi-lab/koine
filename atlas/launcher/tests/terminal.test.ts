@@ -239,7 +239,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
   /** What its tool said to the session of each answer, and whether as an error. */
   const told = (t: Terminal, account?: string) => t.record(account).filter(l => l.type === 'answered').map(({ result: { content: [{ text }], isError } }) => [isError, text]);
 
-  it('koine/0.4/A02/T02, cases 1, 6, 7 and 15: a message is said as it is quoted, and its answer taken with the tool, once, and no other', async () => {
+  it('koine/0.4/A02/T02, cases 1, 6, 7, 13 and 15: a message is said as it is quoted, and its answer taken with the tool, once, and no other', async () => {
     const answers = [{ text: '' }, { text: '长'.repeat(4001) }, { text: `ghp_${'a1'.repeat(18)}` }, { text: '在第 3 步。\n"还差" \\ 两步。' }, { text: '又一次' }, { text: '没有送过', number: 'cmd-20270115T083012Z-ffffffff' }];
     const t = new Terminal({ says: '做了', answers });
     await t.until(await t.now('dispatch'), 'done');
