@@ -203,13 +203,15 @@ async function asked() {
   return { r, claude, c };
 }
 
-// The numbers here are those of the eight cases of OD-D731 (koine/0.4/A02/T04, batch 2); 6 and 7 are the verifier's.
-describe('a message is said at once', () => {
-  const times = (claude: Claude, c: { number: string }) => claude.got.filter(m => m.number === c.number).map(m => m.seq);
+/** How often it was said there: the `seq` of each time. */
+const times = (claude: Claude, c: { number: string }) => claude.got.filter(m => m.number === c.number).map(m => m.seq);
 
-  it('1 and 2: while the session is at work, in a turn of its own or with an agent in the background; that it came into another turn ends nothing', async () => {
+// The numbers here are those of the eight cases of OD-D731 (koine/0.4/A02/T04, batch 2); 6 and 7 are the verifier's. What comes into another turn is no time at all, and has a part of its own below.
+describe('a message is said at once', () => {
+
+  it('1 and 2: while the session is at work, in a turn or with an agent in the background; it is there, as a turn of its own or in the other one, and its answer is taken from either', async () => {
     for (const how of ['into the turn', 'a turn of its own'] as const) {
-      const r = new Rig(), claude = await r.opened(), since = expect.any(String);
+      const r = new Rig(), claude = await r.opened(), since = expect.any(String), detail = how === 'into the turn' ? { detail: 'merged' } : {};
       claude.set('busy');
       const c = await r.message('样例');
       expect([c.answer, times(claude, c)], how).toEqual([{ ok: true, state: 'sending' }, [1]]);
@@ -218,13 +220,19 @@ describe('a message is said at once', () => {
       if (how === 'into the turn') claude.absorb();
       else claude.finish();
       r.wait(1);
-      expect(await r.of(c), how).toEqual({ state: 'delivered', since });
+      expect(await r.of(c), how).toEqual({ state: 'delivered', since, ...detail });
       r.wait(60);
-      expect([await r.of(c), times(claude, c)], how).toEqual([{ state: 'delivered', since }, [1]]);
+      expect([await r.of(c), times(claude, c)], how).toEqual([{ state: 'delivered', since, ...detail }, [1]]);
       claude.reply('在第 3 步。', c.number);
       r.wait(1);
       expect([await r.of(c), await r.talk()], how).toEqual([{ state: 'done', reason: 'replied', since }, [{ number: c.number, text: '在第 3 步。' }]]);
     }
+    // With an agent in the background no turn is going on, and it begins one.
+    const r = new Rig(), claude = await r.opened();
+    claude.yields();
+    const c = await r.message('样例');
+    r.wait(1);
+    expect([claude.status, await r.of(c)]).toEqual(['busy', { state: 'delivered', since: expect.any(String) }]);
   });
 
   it('3: two one after the other are both said, each is answered by its number, and the later does not take the place of the earlier', async () => {
@@ -463,22 +471,19 @@ describe('a message is said at once', () => {
     }
   });
 
-  it('8: in a session that is at work all the while it is said once more after ten minutes, and ten minutes after that there is no answer; a late one is taken', async () => {
+  it('8: where a session with an agent in the background has not answered in a turn of its own it is said once more after ten minutes, and ten minutes after that there is no answer; a late one is taken', async () => {
     for (const answers of ['after the second', 'late'] as const) {
-      const r = new Rig(), claude = await r.opened();
-      claude.set('busy');
-      const c = await r.message('样例');
-      r.wait(5);
-      claude.absorb();
-      r.wait(599);
-      expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1], { state: 'delivered' }]);
-      r.wait(2);
+      const { r, claude, c } = await asked();
+      claude.yields();
+      r.wait(597);
+      expect([times(claude, c), await r.of(c)], answers).toEqual([[1], { state: 'delivered', since: expect.any(String) }]);
+      r.wait(4);
       expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1, 2], { state: 'delivered' }]);
-      claude.absorb();
+      claude.yields();
       if (answers === 'late') {
-        r.wait(597);
+        r.wait(595);
         expect((await r.of(c)).state).toBe('delivered');
-        r.wait(3);
+        r.wait(5);
         expect(await r.of(c)).toEqual({ state: 'no-report', detail: 'busy', since: expect.any(String) });
       }
       claude.reply('样例', c.number);
@@ -488,23 +493,252 @@ describe('a message is said at once', () => {
   });
 });
 
-describe('a message in a turn that lasts longer than both times', () => {
-  // So it is now. Whether a session does what comes into such a turn is to be tried with a real one, and then it is decided whether it is said once more at rest (koine/0.4/A02/T04, batch 2, M1 of the first review).
-  it('comes into that turn twice, and is not said again at rest; the answer is taken whenever it comes', async () => {
-    const r = new Rig(), claude = await r.opened(), times = () => claude.got.filter(m => m.number === c.number).map(m => m.seq);
+describe('a message that comes into another turn', () => {
+  const since = expect.any(String), MERGED = { state: 'delivered', detail: 'merged', since };
+  /** A session in a turn, into which one has come. */
+  async function merged(change: (claude: Claude) => void = () => undefined) {
+    const r = new Rig(), claude = await r.opened();
+    change(claude);
     claude.set('busy');
     const c = await r.message('样例');
-    for (let i = 0; i < 2; i++) {
-      claude.absorb();
-      r.wait(602);
+    r.wait(1);
+    claude.absorb();
+    r.wait(1);
+    expect(await r.of(c)).toEqual(MERGED);
+    return { r, claude, c };
+  }
+  /** The turn ends, and the next one has begun before the launcher sees that; what it says then comes into that one. */
+  function goesOn(r: Rig, claude: Claude): void {
+    claude.yields();
+    claude.set('busy');
+    r.wait(1);
+    claude.absorb();
+    r.wait(1);
+  }
+
+  it('is not said again while that turn lasts, and is as soon as it is over, whatever goes on in the background; then it is a turn of its own, and is done', async () => {
+    for (const ends of ['yields', 'finish'] as const) {
+      const { r, claude, c } = await merged(), first = (await r.of(c) as { since: string }).since;
+      r.wait(1800);
+      expect([times(claude, c), await r.of(c)], ends).toEqual([[1], MERGED]);
+      claude[ends]();
+      r.wait(0.5);
+      expect(times(claude, c), ends).toEqual([1, 2]);
+      expect(claude.got.at(-1), ends).toEqual({ ...claude.got.find(m => m.number === c.number), seq: 2 });
+      r.wait(0.5);
+      expect(await r.of(c), ends).toEqual({ state: 'delivered', since: first });
+      claude.reply('好了');
+      claude.finish();
+      r.wait(700);
+      expect([times(claude, c), await r.of(c), await r.talk()], ends).toEqual([[1, 2], { state: 'done', reason: 'replied', since: first }, [{ number: c.number, text: '好了' }]]);
     }
-    expect([times(), await r.of(c)]).toEqual([[1, 2], { state: 'no-report', detail: 'busy', since: expect.any(String) }]);
+  });
+
+  it('does not count as said: it is said twice as a turn of its own after that, and then there is no answer', async () => {
+    const { r, claude, c } = await merged();
+    for (const n of [[1, 2], [1, 2, 3], [1, 2, 3]]) {
+      claude.finish();
+      r.wait(1);
+      expect(times(claude, c)).toEqual(n);
+    }
+    expect(await r.of(c)).toEqual({ state: 'no-report', since });
+  });
+
+  it('waits for the session to be at rest where its version does not write down that a turn has ended', async () => {
+    for (const ends of ['idle', 'shell'] as const) {
+      const { r, claude, c } = await merged(claude => void (claude.marks = false));
+      claude.yields();
+      r.wait(900);
+      expect([times(claude, c), await r.of(c)], ends).toEqual([[1], MERGED]);
+      claude.set(ends);
+      r.wait(1);
+      expect([times(claude, c), await r.of(c)], ends).toEqual([[1, 2], { state: 'delivered', since }]);
+    }
+  });
+
+  it('may come into the next turn too, where that began at once; four times in all it is said, and if it never was a turn of its own, that is what is said of it', async () => {
+    const { r, claude, c } = await merged();
+    for (const n of [2, 3]) {
+      goesOn(r, claude);
+      expect([times(claude, c).at(-1), await r.of(c)]).toEqual([n, MERGED]);
+    }
+    goesOn(r, claude);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2, 3, 4], { state: 'merged', since }]);
     claude.finish();
-    r.wait(20);
-    expect(times()).toEqual([1, 2]);
+    r.wait(700);
+    expect(times(claude, c)).toEqual([1, 2, 3, 4]);
+    claude.reply('晚了一点', c.number);
+    r.wait(1);
+    expect([await r.of(c), await r.talk()]).toEqual([{ state: 'done', reason: 'replied', since }, [{ number: c.number, text: '晚了一点' }]]);
+    // The fourth time as a turn of its own, and not answered.
+    const o = await merged();
+    for (let i = 0; i < 2; i++) goesOn(o.r, o.claude);
+    for (let i = 0; i < 2; i++) {
+      o.claude.finish();
+      o.r.wait(1);
+    }
+    expect([times(o.claude, o.c), await o.r.of(o.c)]).toEqual([[1, 2, 3, 4], { state: 'no-report', since }]);
+  });
+
+  it('of several that came into one turn each is a turn of its own in the end, one after the other; that takes the fourth of them more times than there are', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.set('busy');
+    const all = [];
+    for (const text of ['一', '二', '三', '四']) all.push(await r.message(text));
+    claude.absorb();
+    for (let i = 0; i < 4; i++) {
+      r.wait(1);
+      claude.finish(); // of those that the launcher says now the first is the next turn, and the others come into that one
+      r.wait(1);
+      claude.absorb();
+      const own = all[i];
+      r.wait(1);
+      if (i < 3) claude.reply('好了', own.number);
+    }
+    r.wait(1);
+    expect([all.map(c => times(claude, c).length), await Promise.all(all.map(async c => (await r.of(c)).state))]).toEqual([[2, 3, 4, 4], ['done', 'done', 'done', 'merged']]);
+  });
+
+  it('waits behind what the session does at that moment, longer than ten minutes too', async () => {
+    const { r, claude, c } = await merged();
+    claude.yields();
+    claude.set('busy');
+    r.wait(700); // a single command, and nothing comes in before its end
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], MERGED]);
+    claude.finish();
+    r.wait(1);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], { state: 'delivered', since }]);
+  });
+
+  it('is not over when the session says there that it has not done it, or has stopped; what it says of it in a turn of its own counts, and that it is done does at once', async () => {
+    for (const [there, then, became] of [['没有做', '做了', { state: 'done' }], ['停住了', '没有做', { state: 'not-followed', reason: 'declined' }], ['没有做', '停住了', { state: 'not-followed', reason: 'stuck' }]] as const) {
+      const { r, claude, c } = await merged();
+      claude.reports(there, c.number);
+      r.wait(5);
+      expect([times(claude, c), await r.of(c)], there).toEqual([[1], MERGED]);
+      claude.yields();
+      r.wait(5);
+      expect([times(claude, c), await r.of(c)], there).toEqual([[1, 2], { state: 'delivered', since }]);
+      claude.finish(then);
+      r.wait(1);
+      expect([times(claude, c), await r.of(c)], then).toEqual([[1, 2], { ...became, since }]);
+    }
+    const { r, claude, c } = await merged();
+    claude.reports('做了', c.number);
+    r.wait(1);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1], { state: 'done', since }]);
+  });
+
+  it('what was reported there is no word of the next time, also before the channel server has put it away', async () => {
+    const { r, claude, c } = await merged(), take = claude.take.bind(claude);
+    claude.reports('没有做', c.number);
+    claude.take = m => {
+      const { state } = claude;
+      take(m);
+      claude.state = state;
+    };
+    claude.yields();
+    r.wait(5);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], { state: 'delivered', since }]);
+    claude.state = { ...claude.state!, results: {} };
+    r.wait(1);
+    claude.finish('没有做');
+    r.wait(1);
+    expect(await r.of(c)).toEqual({ state: 'not-followed', reason: 'declined', since });
+  });
+
+  it('is answered with an answer there, and is not said again', async () => {
+    const { r, claude, c } = await merged();
+    claude.reply('在第 3 步。', c.number);
+    r.wait(1);
+    claude.finish();
+    r.wait(700);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1], { state: 'done', reason: 'replied', since }]);
+  });
+
+  it('is not said again once the session is to be stopped or opened anew', async () => {
+    for (const what of ['stop', 'restart'] as const) {
+      const { r, claude, c } = await merged();
+      claude.finish();
+      await r[what]();
+      r.wait(5);
+      expect([r.world.claudes.flatMap(x => times(x, c)), await r.of(c)], what).toEqual([[1], { state: 'not-followed', reason: 'session-stopped', since }]);
+    }
+  });
+
+  it('after ten minutes in a turn of its own it comes into that very turn, which is not another one: what the session says there counts, and it is said again at the end', async () => {
+    for (const says of ['停住了', undefined] as const) {
+      const { r, claude, c } = await asked();
+      r.wait(601);
+      claude.absorb();
+      r.wait(600);
+      expect([times(claude, c), await r.of(c)], says).toEqual([[1, 2], { state: 'delivered', since }]);
+      if (says) claude.reports(says, c.number);
+      else claude.yields();
+      r.wait(1);
+      expect([times(claude, c), await r.of(c)], says).toEqual(says ? [[1, 2], { state: 'not-followed', reason: 'stuck', since }] : [[1, 2, 3], { state: 'delivered', since }]);
+      if (says) continue;
+      claude.finish();
+      r.wait(1);
+      expect([times(claude, c), await r.of(c)]).toEqual([[1, 2, 3], { state: 'no-report', since }]);
+    }
+  });
+
+  it('a launcher that was started again has not the text any more: it says so at once, and the answer is taken', async () => {
+    const { r, claude, c } = await merged(), first = (await r.of(c) as { since: string }).since;
+    r.start();
+    r.wait(1);
+    expect(await r.of(c)).toEqual({ state: 'merged', since: first });
+    claude.finish();
+    r.wait(15);
+    expect(times(claude, c)).toEqual([1]);
     claude.reply('样例', c.number);
     r.wait(1);
-    expect(await r.of(c)).toMatchObject({ state: 'done', reason: 'replied' });
+    expect(await r.of(c)).toEqual({ state: 'done', reason: 'replied', since: first });
+  });
+
+  it('a launcher that was started again knows from the record how each time was: the last one counts, and since when it is there is from the first', async () => {
+    const { r, claude, c } = await merged(), first = (await r.of(c) as { since: string }).since;
+    r.wait(60);
+    claude.yields();
+    r.wait(1);
+    r.start();
+    r.wait(1);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], { state: 'delivered', since: first }]);
+    claude.finish();
+    r.wait(15);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], { state: 'no-report', since: first }]);
+  });
+
+  it('a launcher that is stopped at each thing that it does, before and after, as it says one again: that is done once at most, and its answer is taken', async () => {
+    const seen = new Set<string>();
+    for (const when of ['before', 'after'] as const) {
+      for (let left = 0; ; left++) {
+        const { r, claude, c } = await merged(), where = `${when} ${left}`;
+        claude.yields();
+        r.world.fuse = { left, when };
+        let isCut = false;
+        try {
+          r.wait(1);
+        } catch (e) {
+          if (!(e instanceof Stopped)) throw e;
+          isCut = true;
+        }
+        r.world.fuse = undefined;
+        if (!isCut) break;
+        r.start();
+        r.wait(1);
+        claude.finish();
+        r.wait(15);
+        const own = claude.got.filter(m => m.number === c.number && m.seq > 1).length;
+        expect((await r.of(c)).state, where).toBe(own === 1 ? 'no-report' : 'merged');
+        seen.add(times(claude, c).join(' '));
+        claude.reply('样例', c.number);
+        r.wait(1);
+        expect([await r.of(c), await r.talk()], where).toMatchObject([{ state: 'done', reason: 'replied' }, [{ text: '样例' }]]);
+      }
+    }
+    expect([...seen].sort()).toEqual(['1', '1 2']);
   });
 });
 

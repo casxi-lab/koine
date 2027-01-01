@@ -216,10 +216,35 @@ describe('a message is said at once', () => {
     expect([c.got(a), c.got(b), await c.of(a)]).toEqual([1, 1, 'given']);
     claude.absorb();
     await c.wait(1);
-    expect([await c.of(a), await c.of(b)]).toEqual(['delivered', 'delivered']);
+    expect([await c.of(a), await c.of(b)]).toEqual(['delivered merged', 'delivered merged']);
     claude.reply('答第二条', b.number);
     await c.wait(1);
-    expect([await c.of(a), await c.of(b), talk(c)]).toEqual(['delivered', 'done replied', [{ number: b.number, text: '答第二条' }]]);
+    expect([await c.of(a), await c.of(b), talk(c)]).toEqual(['delivered merged', 'done replied', [{ number: b.number, text: '答第二条' }]]);
+  });
+
+  it('1: of one that came into another turn the site hears that it did, and no more of it when it is said again after that; and where it was so each time, that is the end of it, until an answer comes', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last;
+    claude.set('busy');
+    const m = await c.sign('message');
+    await c.carry();
+    claude.absorb();
+    await c.wait(1200);
+    const { since } = c.report(m).stage!;
+    expect([c.got(m), c.report(m).stage]).toEqual([1, { at: 'delivered', detail: 'merged', since: expect.any(String) }]);
+    claude.yields();
+    await c.wait(2);
+    expect([c.got(m), c.report(m).stage]).toEqual([2, { at: 'delivered', since }]);
+    // The launcher is another one, with no text to say it with again.
+    const n = await c.sign('message');
+    await c.carry();
+    claude.absorb();
+    await c.wait(1);
+    c.restart('launcher');
+    await c.wait(2);
+    expect([c.got(n), await c.of(n)]).toEqual([1, 'merged']);
+    claude.reply('晚了一点', n.number);
+    await c.wait(1);
+    expect(talk(c)).toEqual([{ number: n.number, text: '晚了一点' }]);
   });
 
   it('5: a launcher that was away for ten minutes, and a session that is stopped: it gets there; a pause that was signed with it does not', async () => {
@@ -325,16 +350,14 @@ describe('a message is said at once', () => {
     expect([c.got(m), await c.of(m), c.report(m).stage?.since]).toEqual([2, 'delivered', expect.any(String)]);
   });
 
-  it('8: the session is at work all the while: after ten minutes it is said again, and ten minutes later the site hears that there is no answer, and that it is at work', async () => {
-    const c = await new Chain().opened(), claude = c.mac.world.last;
-    claude.set('busy');
-    const m = await c.sign('message');
+  it('8: an agent is in the background all the while: ten minutes after its own turn it is said again, and ten minutes later the site hears that there is no answer, and that the session is at work', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, m = await c.sign('message');
     await c.carry();
-    claude.absorb();
+    claude.yields();
     await c.wait(590);
     expect([c.got(m), await c.of(m)]).toEqual([1, 'delivered']);
     await c.wait(15);
-    claude.absorb();
+    claude.yields();
     expect([c.got(m), await c.of(m)]).toEqual([2, 'delivered']);
     await c.wait(605);
     expect([c.got(m), await c.of(m), c.report(m).stage?.since]).toEqual([2, 'no-report busy', expect.any(String)]);
