@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
+import { parseConfig } from '../config.ts';
 import { IN_APP, signedSaid } from '../prompts.ts';
 import { type AppReport, FRESH_MS, type SyncAnswer } from '../protocol.ts';
 import { FakeApp, type Fault, MODEL, ONE, OTHER, THREE, TOKEN, TWO } from './fake-app.ts';
@@ -49,6 +50,9 @@ describe('T04: a start in the App', () => {
     expect(r.app.opens).toBe(1);
     expect(r.app.last).toMatchObject({ title: TITLE, model: MODEL, tags: [`atlas-${d.digest.slice(0, 32)}`] });
     expect(r.app.last.steps[0].user).toBe(signedSaid(d.number, 1) + quoted(BRIEF));
+    // It has no seat, and is none of the sessions of Claude Code, for one that does not ask for the App either (case 47).
+    expect(await r.sync()).toMatchObject({ sessions: [], seats: { total: [0, 6] }, tasks: [TASK] });
+    expect(await r.sync()).not.toHaveProperty('antigravity');
     expect(await r.of(d)).toEqual({ state: 'delivered', reason: 'app-ledger' });
     // The turn is over without a word in the ledger; and then there is one.
     r.app.last.finish();
@@ -651,6 +655,25 @@ describe('T04, case 48: the App is taken out of the config', () => {
       expect(await of(r, c)).toBe(isStop ? 'not-followed app-unread' : 'not-sent');
     }
   });
+});
+
+it('T04, row 6: the config has the App whole or not at all, and no error has an address in it', () => {
+  const file = path.join(import.meta.dirname, '../../deploy/launcher/config.sample.json'), sample = JSON.parse(readFileSync(file, 'utf8')), { antigravity: app, ...rest } = sample;
+  expect([parseConfig(JSON.stringify(sample)).antigravity, parseConfig(JSON.stringify(rest)).antigravity]).toEqual([app, undefined]);
+  const wrong: object[] = [
+    ...[{ accounts: {} }, { accounts: { 10: ONE } }, { accounts: { 1: ONE, 2: ONE.toUpperCase() } }, { accounts: { 1: 'mark' } }, { folder: 'sample' }, { models: [] }, { model: 'sample-none' }, { more: 1 }, { model: undefined }].map(over => ({ ...sample, antigravity: { ...app, accounts: { 1: ONE }, ...over } })),
+    { ...sample, workspaces: { shared: '/sample', antigravity: '/sample' } }, { ...sample, antigravity: null },
+  ];
+  for (const text of [...wrong.map(c => JSON.stringify(c)), `{"antigravity": "${ONE}" x`]) {
+    let said = '';
+    try {
+      parseConfig(text);
+    } catch (e) {
+      said = String(e);
+    }
+    expect(said, text).toMatch(/^Error: the launcher's config: /);
+    expect(said).not.toContain('mark');
+  }
 });
 
 it('T04, rows 33 and 35: the words above what is signed are those of the design', async () => {

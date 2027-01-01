@@ -55,6 +55,8 @@ const STEP: Readonly<Record<Step, string>> = {
 const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号', workspace: '这个目录', model: '这个模型', effort: '这个推理等级' };
 /** An account as the launcher has it, by its number. */
 const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : isInApp(n) ? `Antigravity ${n!.slice(ANTIGRAVITY.length + 1)}` : n ?? '另一个账号');
+/** A start there; its account is none of Claude Code's, whatever the number. */
+const isForApp = (c: Command | undefined): boolean => c?.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY;
 const isInApp = (account: string | undefined): boolean => account?.startsWith(`${ANTIGRAVITY}-`) ?? false;
 
 /** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); none given, it is not known. */
@@ -64,7 +66,7 @@ function whose(account: string | undefined, c: Command | undefined, roster: Rost
   if (isInApp(account)) return ['到那个会话里做；是调度程序开的，签重启让它接着做。', true];
   const own = roster?.some(s => s.task === c?.target.task && String(s.account) === account);
   // It was the task's own session that was to be opened again, and what is in its way is one of the app.
-  if (c && (c.kind !== 'dispatch' || (own && c.body.workspace !== ANTIGRAVITY && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
+  if (c && (c.kind !== 'dispatch' || (own && !isForApp(c) && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
   if (!roster) return ['到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。'];
   return own ? ['它是调度程序开的，到那个会话里做；现在还不能换账号。', own] : ['到那个会话里做；要换账号，先在 App 里归档那一个，再签。'];
 }
@@ -142,7 +144,7 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
     if (s.reason === undefined) return { tone: 'bad', word: '送到了，没有照做', next: LOOK };
     if (s.reason === 'declined') return { tone: 'bad', word: '送到了，会话说没有做', next: LOOK };
     const [why, next] = whyOf(s, c, roster), sent = isUrgent(c) && c?.kind !== 'pause' && c?.kind !== 'resume' ? '没有做完' : '送到了，没有做完';
-    return { tone: 'bad', word: `${sent}：${why}`, next: ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
+    return { tone: 'bad', word: `${sent}：${why}`, next: s.reason === 'session-stopped' && isForApp(c) ? '要接着做签重启；另签一条推进，会写明这一条不再算数。' : ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
   },
   'no-report': ({ reason }) => (reason === 'superseded' ? { tone: 'wait', word: '送到了，没有回报：后面签的一条取代了它', next: '以后面那条为准。' }
     : { tone: 'wait', word: '送到了，做没做不知道：那一轮做完了，会话没有回报', next: LOOK }),

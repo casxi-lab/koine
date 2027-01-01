@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { SessionReport } from '../../launcher/protocol.ts';
 import { commandDigest } from '../../ledger/fixtures.ts';
 import { commandProblem, commandText, type Command } from '../../shared/command/command.ts';
-import { STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
+import { AWAY, STAGES, WAITS, type StageName } from '../../shared/command/stages.ts';
 import { noteText, placesIn } from '../../shared/ledger/advance.ts';
 import type { Core } from '../../shared/model.ts';
 import { ownerEvent, voidEvent, type OwnerEvent } from '../../shared/ledger/owner.ts';
@@ -406,6 +406,29 @@ describe('what is said of a command by its stage', () => {
     expect(rowSaid(row({ stage: { at: 'not-done', reason: 'toString' } })).word).toContain('toString');
     // Without a stage it is as it was.
     expect([rowSaid(row({})), rowSaid(row({ status: 'handed' }))]).toEqual([{ tone: 'good', word: '已接受，排队中' }, { tone: 'good', word: '已交给执行者' }]);
+  });
+
+  it('koine/0.4/A02/T04: of a session in the Antigravity App each row of its states has the words of the table', () => {
+    const table = readFileSync(new URL('../../../progress/data/koine-0.4/a02-t04-states.tsv', import.meta.url), 'utf8').trim().split('\n').slice(1).map(l => l.split('\t'));
+    const dispatch = { kind: 'dispatch', account: 1, body: { workspace: 'antigravity' } } as const;
+    const details: Record<string, string> = { elsewhere: 'antigravity-1', 'not-allowed': 'model' };
+    // Said as ever: 5 and 12. A table of its own for each of four: 16. Of a stop and a restart alone, and known only by the session: 22 and 25.
+    for (const [no, at, reason, , page, next] of table.filter(([no]) => !['5', '12', '16', '22', '25'].includes(no))) {
+      const said = rowSaid(row({ stage: { at: at as StageName, reason, ...(details[reason] && { detail: details[reason] }), ...(no === '10' && { over: true }) } }, dispatch));
+      expect([no, said.word.replace('这个模型', '这个模型，或这个目录'), said.next], no).toEqual([no, page, `${next}。`]);
+    }
+    for (const [i, reason] of AWAY.entries()) {
+      const said = rowSaid(row({ stage: { at: 'not-done', reason } }, dispatch));
+      expect(said).toEqual({ tone: 'bad', word: table[i][4].replace('排队中', '没有做'), next: '弄好了重新签；开工也可以换一个账号。' });
+    }
+    expect(rowSaid(row({ stage: { at: 'not-followed', reason: 'app-account', detail: 'running' } }, dispatch)).word).toBe('没有做完：送的时候 Antigravity 换了登录，会话没有停下来');
+    // Its account 1 is not that of Claude Code, in which the launcher has one.
+    expect(rowSaid(row({ stage: { at: 'not-done', reason: 'elsewhere', detail: '1' } }, dispatch), undefined, [own(BATCH, { account: 1 })])).toMatchObject({ word: '没有做：Claude Code 1 里已经有它的会话', next: '它是调度程序开的，到那个会话里做；现在还不能换账号。' });
+  });
+
+  it('koine/0.4/A02/T04, case 47: the sessions in the App are none of Claude Code\'s to a page that does not know of them', () => {
+    const { app } = JSON.parse(readFileSync(new URL('../fixtures/launcher/reports.json', import.meta.url), 'utf8'));
+    expect(launcherOf({ topics: { commands: {}, launcher: app } })).toMatchObject({ is: 'on', answers: true, sessions: [] });
   });
 
   it('that nobody knows is not that it was not done, nor the other way round', () => {
