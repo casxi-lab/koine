@@ -1,0 +1,61 @@
+file	vector_id	criterion	disposition	adaptation	differences	batch
+cli_cases.tsv	environment/collections-program-keeps-string-text	D5	重放	{ let s = "x --work 1"; run col-elem(s, 2) }	-	批 4
+cli_cases.tsv	environment/program-calls-user-function	D5	重放	{ fn f(x) = x^2; call f(3) }	-	批 4
+cli_cases.tsv	environment/program-extra-operand-is-a-usage-error	D5	重放	退出码 2	c7	批 4
+cli_cases.tsv	environment/program-invalid-work-is-a-usage-error	D5	重放	退出码 2；--work 写在操作之前	c10	批 4
+cli_cases.tsv	environment/program-rejects-missing-argument	D5	重放	{ fn f(x) = x; call f() }，InvalidBinding	-	批 4
+cli_cases.tsv	environment/program-without-body-is-a-usage-error	D5	重放	退出码 2	c7	批 4
+cli_cases.tsv	environment/program-work-limit	D5	重放	{ 1 }，--work 0 得 ResourceLimit	-	批 4
+integration_tests.tsv	environment::collections::boundaries::every_error_row_names_its_operation	D3	改写	[[1]] 在 kalyx 是嵌套列表，要求失败的断言换一种写法	CD-270	批 3
+integration_tests.tsv	environment::collections::keyed_values::keyed_literals_escape_keys_and_round_trip_nested_kinds	D3	照写	末尾一段用 program	-	批 3
+integration_tests.tsv	environment::collections::resources::concatenations_inside_calls_count_the_active_frames	D3	照写	字节数照 kalyx 实测	c5	批 3
+integration_tests.tsv	environment::collections::resources::pending_values_inside_calls_count_toward_the_totals	D3	照写	字节数照 kalyx 实测	c5	批 3
+integration_tests.tsv	environment::iterators_commands::collection_errors_propagate_without_committing_a_partial_list	D3	改写	谓词 f-ask 写成 run col-equal(z, 1)	谓词未决由错误变为状态；谓词得到数由 Indeterminate 变为 Unsupported	批 3
+integration_tests.tsv	environment::iterators_commands::map_and_filter_call_owned_user_functions_with_their_captures	D3	照写	只换写法	-	批 3
+integration_tests.tsv	environment::iterators_commands::zip_keeps_the_left_value_across_right_skips_and_does_not_consult_after_done	D3	照写	只换写法	-	批 3
+integration_tests.tsv	environment::program_loops::a_loop_reads_specialized_multiplicities_through_an_array_atomically	D5	推迟	array、array-index 在 0.5，col-specialized 在 0.6	-	批 4
+integration_tests.tsv	environment::program_loops::empty_and_finite_loops_return_unit_and_keep_bindings_in_the_program_frame	D5	改写	末句去掉循环变量	循环变量不外泄	批 4
+integration_tests.tsv	environment::program_loops::errors_in_iterator_callbacks_and_later_bodies_abort_the_whole_assignment	D5	照写	去掉 eval；程序里不用命令，ADR 的表没有列它	-	批 4
+integration_tests.tsv	environment::program_loops::exact_success_budget_includes_the_last_round_and_outer_commit	D5	照写	只换写法；恰够的工作量照 kalyx 实测	c5	批 4
+integration_tests.tsv	environment::program_loops::functions_branches_pending_arguments_and_iterator_callbacks_share_the_vm	D5	改写	参数里的 program 改成嵌套的命令；局部函数在循环里调用	循环里定义的函数不外泄	批 4
+integration_tests.tsv	environment::program_loops::growing_accumulators_and_recursive_calls_keep_resource_errors_uncatchable	D5	照写	只换写法；限额换成 kalyx 的字段	c5	批 4
+integration_tests.tsv	environment::program_loops::infinite_yields_and_infinite_skips_fail_with_the_request_budget	D5	照写	只换写法；工作量照 kalyx 实测	c5	批 4
+integration_tests.tsv	environment::program_loops::iterator_skip_rounds_do_not_run_the_body	D5	照写	只换写法	-	批 4
+integration_tests.tsv	environment::program_loops::loop_keywords_inside_strings_and_nested_blocks_are_data	D5	改写	用外层变量记下最后一个值；5 条语法负例照写	循环变量不外泄	批 4
+integration_tests.tsv	environment::program_loops::loops_do_not_allocate_call_frames_or_native_frames_per_iteration	D5	改写	用外层变量记下最后一个值	循环变量不外泄	批 4
+integration_tests.tsv	environment::program_loops::map_accumulator_preserves_aliases_and_stricter_receiving_checks	D5	改写	循环变量 i 是保留名，改名；限额换成 kalyx 的字段	c5	批 4
+integration_tests.tsv	environment::program_loops::map_replacements_keep_closure_captures_and_distinct_source_bindings	D5	改写	循环变量改名；循环后要读的名字先在循环外 let	循环里新起的名字不外泄	批 4
+integration_tests.tsv	environment::program_loops::nested_loops_share_the_frame_and_return_remains_block_local	D5	改写	不读外泄的循环变量；分支里的累加改用 piecewise	循环变量与分支里的 let 不外泄	批 4
+integration_tests.tsv	environment::program_loops::program_loop_builds_steps_materializes_copies_and_drops_100000_maps	D5	照写	只换写法；不标 ignore	c5	批 4
+integration_tests.tsv	environment::program_loops::source_is_evaluated_once_and_only_iterator_values_are_accepted	D5	照写	只换写法	列表与元组作来源由错误变为能迭代	批 4
+integration_tests.tsv	environment::user_functions::boundaries::failing_programs_report_their_error_and_bind_nothing	D5	部分	10 条中 4 条要 cancel、f-solve、member、promote，推迟；其余 6 条与末尾的分支重放	立即函数定义时不求值（R08）；局部函数元数不符照旧 InvalidBinding	批 4
+integration_tests.tsv	environment::user_functions::boundaries::programs_build_and_operate_on_collection_values	D5	照写	只换写法	条件未决由错误变为状态 Undecided	批 4
+integration_tests.tsv	environment::user_functions::boundaries::strings_in_programs_are_data	D5	照写	只换写法	函数体的显示换成新写法	批 4
+integration_tests.tsv	environment::user_functions::boundaries::typed_members_promotions_domains_and_frame_lifetime	D5	部分	只有 hole 一段（捕获带定义域条件的函数值）能重放；member、promote、矩阵与 linsolve 推迟	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex1_immediate_functions_freeze_their_captures	D5	照写	只换写法；绑定经 session-set	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex2_delayed_programs_recurse_on_the_interpreter_stack	D5	改写	if-zero n 写成 if n == 0	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex3_returned_closures_own_their_captures	D5	照写	命令行一段经 kalyx program，其余经会话	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex4_members_select_owned_parts_by_exact_arity	D5	推迟	全部要 member（0.4）	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex5_promotion_is_exact_and_keeps_excluded_points	D5	推迟	全部要 promote（0.7）	-	批 4
+integration_tests.tsv	environment::user_functions::examples::ex6_call_depth_counts_the_private_frame_of_a_top_level_call	D5	改写	call 没有私有的外层帧：fact(6) 恰要 7 帧，6 帧失败	c5	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::field_operand_does_not_capture_its_same_named_binding	D5	改写	先 let v = run col-field(r, field) 再比较	-	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::irrelevant_large_key_bindings_do_not_inflate_closure_storage	D5	改写	max_symbolic_bytes 换成 max_storage_bytes，数目照 kalyx 实测	c5	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::keyed_heads_and_nested_field_names_are_data_but_values_are_captured	D5	照写	只换写法	-	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::new_map_command_heads_are_data_while_operand_names_are_references	D5	照写	只换写法	-	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::ordinary_record_and_map_names_and_callable_names_keep_their_captures	D5	改写	后半的 fn record 在 kalyx 是禁用名，改名后重放，原写法作负例	fn record 由成功变为 InvalidBinding	批 4
+integration_tests.tsv	environment::user_functions::keyed_collection_captures::then_and_else_are_field_data_in_standalone_calculations	D5	照写	只换写法	-	批 4
+integration_tests.tsv	environment::user_functions::properties::a_captured_precision_decides_the_enclosure_width	D5	改写	函数返回近似球，端点由测试从结果里读	c15	批 4
+integration_tests.tsv	environment::user_functions::properties::captures_and_returned_closures_match_exact_polynomial_values	D5	改写	去掉末尾的 promote，值不变	-	批 4
+integration_tests.tsv	environment::user_functions::properties::composed_analysis_integer_ode_numeric_and_independent_sessions	D5	部分	approx 与独立会话两段重放；积分、二项式系数与微分方程推迟	c15	批 4
+integration_tests.tsv	environment::user_functions::properties::delayed_locals_closures_higher_order_and_timing	D5	改写	contains 与 f-ask 写成条件字面量	条件未决由错误变为状态 Undecided	批 4
+integration_tests.tsv	environment::user_functions::properties::immediate_hygiene_snapshot_alias_and_simultaneous_parameters	D5	改写	fexpr、f-subs 在会话里照写；fn bad(x) = 1/0 改为调用时报错	立即函数定义时不求值（R08）	批 4
+integration_tests.tsv	environment::user_functions::properties::member_domains_for_fields_multivariate_systems_and_bound_reuse	D5	推迟	要 member、promote、field-factor、msolve；余下的断言不用用户函数	-	批 4
+integration_tests.tsv	environment::user_functions::properties::members_analysis_and_ode_programs_match_exact_answers	D5	推迟	要 member、积分与微分方程	-	批 4
+integration_tests.tsv	environment::user_functions::properties::recursion_higher_order_calls_and_hygiene_match_exact_answers	D5	改写	去掉 promote 与 fexpr；f-subs 写成 substitute	-	批 4
+integration_tests.tsv	environment::user_functions::resources::captured_collection_values_count_toward_function_storage	D5	照写	只换写法；字节数照 kalyx 实测	c5；函数体的显示换成新写法	批 4
+integration_tests.tsv	environment::user_functions::resources::captures_bound_in_a_nested_frame_are_checked_with_the_frames	D5	照写	只换写法；字节数照 kalyx 实测	c5	批 4
+integration_tests.tsv	environment::user_functions::resources::copies_of_collection_values_inside_calls_are_checked_with_the_frames	D5	改写	simplify s 写成 s；字节数照 kalyx 实测	c5	批 4
+integration_tests.tsv	environment::user_functions::resources::explicit_stack_ceiling_temporary_limits_and_command_nesting	D5	部分	递归上限与暂存两段重放；24 层 promote 与矩阵推迟	c5	批 4
+integration_tests.tsv	environment::user_functions::resources::nested_call_failures_restore_depth_for_context_reuse	D5	改写	if-zero 写成 if n == 0；帧数照 R11 重算	c5	批 4
+integration_tests.tsv	environment::user_functions::resources::receiving_capture_limits_cancel_and_deadline_roll_back	D5	部分	取消与截止两段把 factorial 换成长循环，截止用假时钟；矩阵一段推迟到 0.4	-	批 4
+integration_tests.tsv	environment::user_functions::resources::recursive_self_alias_and_shared_limits	D5	改写	if-zero 写成 if n == 0；工作量与帧数照 kalyx 实测	c5	批 4
