@@ -59,7 +59,7 @@
 | kalyx/0.3/F05/T05 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-31-f05-t05-start](../../progress/history/kalyx/2026-12-31-f05-t05-start.md) |
 | kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
-| kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
+| kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | 批 1（review）；[2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
 | kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-f06-t03-close](../../progress/history/kalyx/2026-12-31-f06-t03-close.md) |
 | kalyx/0.3/F06/T04 | PLANNED | NOT RUN | 未开工 |
@@ -115,6 +115,7 @@
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
 | OD-C200 | F08/T04（f-diff 条件的改正）第 3 轮审查在现在的写法里查出一个错值（旁边有跳变的点，答出了导数），3 轮审查已经用完。接下来怎么办 | `kalyx/0.3/F08/T04` | 在现在的写法上改好，加一轮审查，再换新种子正式跑一遍（推荐）；退回原来那版，补齐测试与文字后送签；放弃这次改正，维持 0.2 的行为 |
+| OD-C201 | 0.3 计划规定改 src/syntax/ 的代码要单独成一个 PR。kalyx#285（F06/T01 批 1）要在那里把一个已有的函数对 crate 内公开，只动两行、不改行为。能不能放在同一个 PR | `kalyx/0.3/F06/T01` | 可以：只改可见性、不改行为的，随首个调用者放在同一个 PR，这部分按级 2 审；0.3 以后同样的也照此（推荐）；不可以：两行单独成一个 PR，按级 2 审完、合并后再合 kalyx#285 |
 
 ### 已决定
 
