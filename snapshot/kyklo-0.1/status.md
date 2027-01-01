@@ -11,7 +11,7 @@
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
 | kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
-| kyklo/0.1/M00 | IN PROGRESS | NOT RUN | 构造模型；4 个任务；T00 IN PROGRESS |
+| kyklo/0.1/M00 | IN PROGRESS | NOT RUN | 构造模型；4 个任务；T00 COMPLETE |
 | kyklo/0.1/M01 | PLANNED | NOT RUN | 几何端口；3 个任务 |
 | kyklo/0.1/P00 | PLANNED | NOT RUN | 命令与行模式；3 个任务 |
 | kyklo/0.1/P01 | PLANNED | NOT RUN | 触摸里不等别人的部分（浮动）；1 个任务 |
@@ -28,7 +28,7 @@
 | kyklo/0.1/C00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t02-close](../../progress/history/kyklo/2026-12-31-c00-t02-close.md) |
 | kyklo/0.1/C00/T03 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（recording）；[2027-01-01-c00-t03-batch1](../../progress/history/kyklo/2027-01-01-c00-t03-batch1.md) |
 | kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
-| kyklo/0.1/M00/T00 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 3（recording）；[2027-01-01-m00-t00-batch2](../../progress/history/kyklo/2027-01-01-m00-t00-batch2.md) |
+| kyklo/0.1/M00/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-m00-t00-close](../../progress/history/kyklo/2027-01-01-m00-t00-close.md) |
 | kyklo/0.1/M00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T03 | PLANNED | NOT RUN | 未开工 |
