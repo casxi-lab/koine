@@ -2008,8 +2008,8 @@ agent through the same client, with the same check and the same `--agent-user`
 
    **The launcher's config** gets two keys, both of which may be left out (`launcher/config.sample.json` has the form):
 
-   - `ledger`: `socket`, the one on which the ledger agent serves the sessions; `worktrees`, the root of the worktrees, and `projects`, the keys of the projects, both as in the
-     agent's own config. The agent's user is that of `verifier`. Without it notices go all the same, and the session and the site say of those with a `kind` that they are not in the ledger.
+   - `ledger`: `socket`, the one on which the ledger agent serves the sessions; `worktrees`, the root of the worktrees, both as in the agent's own config; and `projects`,
+     the keys of the projects whose sessions write (`metadata.md`, 项目键表). The agent's user is that of `verifier`. Without it notices go all the same, and the session and the site say of those with a `kind` that they are not in the ledger.
    - `notices`: how many a task's session may send: `hour` 12, `day` 40 (24 hours), `task` 4 (to one task in an hour), `kept` 5 (how many more stay on the site in an hour, the rest being counted alone). What
      is left out is as said here. A new number holds from the launcher's next start, and for what is in the account already, too.
 
@@ -2034,8 +2034,8 @@ agent through the same client, with the same check and the same `--agent-user`
    them. Run the newer one with `--owner none` first, and `bin/` and `ask/` are gone too. What was answered and is not on the site stays in the launcher's `talk.json`. A message that waits still
    stays where it is and is not sent, but it is once the newer ones are there again. What is not to be said then is to be taken back on the page before all this: the older verifier takes no withdrawal
    of a message (`not-withdrawable`). One that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
-   An older launcher does not start with a config that has `ledger` or `notices`: take both out first. It leaves `notices.json` as it is, sends and takes no notice, and tells a session that wants to send one to come
-   again later; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is said to be unknown, and is not sent. The older image keeps the table and shows
+   An older launcher does not start with a config that has `ledger` or `notices`: take both out first. It leaves `notices.json` as it is, sends and takes no notice, and a session that is still open
+   and wants to send one is told that nobody knows whether it was taken; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is said to be unknown, and is not sent. The older image keeps the table and shows
    nothing of it.
 
 ## Pusher
