@@ -30,7 +30,7 @@
 | koine/0.4/A01/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-27-a01-t03-close](../../progress/history/koine/2026-12-27-a01-t03-close.md) |
 | koine/0.4/A02/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-28-a02-t00-close](../../progress/history/koine/2026-12-28-a02-t00-close.md) |
 | koine/0.4/A02/T01 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-31-a02-t01-close](../../progress/history/koine/2026-12-31-a02-t01-close.md) |
-| koine/0.4/A02/T02 | IN PROGRESS | NOT RUN | D2 勾选；批 2（review）；[2026-12-31-a02-t02-batch1](../../progress/history/koine/2026-12-31-a02-t02-batch1.md) |
+| koine/0.4/A02/T02 | IN PROGRESS | NOT RUN | D2 勾选；批 2（fixing）；[2026-12-31-a02-t02-batch1](../../progress/history/koine/2026-12-31-a02-t02-batch1.md) |
 | koine/0.4/A02/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T04 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a03-t00-close](../../progress/history/koine/2026-12-24-a03-t00-close.md) |
