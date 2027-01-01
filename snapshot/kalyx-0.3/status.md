@@ -19,7 +19,7 @@
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一；4 个任务；T00–T03 COMPLETE |
 | kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二；6 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V03 | COMPLETE | PASS | 数值内核的规格与精化一；2 个任务；T00、T01 COMPLETE |
-| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE |
+| kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE；T04 IN PROGRESS |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/V06 | PLANNED | NOT RUN | 形式化收口；1 个任务 |
 | kalyx/0.3/F08 | IN PROGRESS | NOT RUN | 错值的改正（OD-C143）；5 个任务；T00–T03 COMPLETE；T04 IN PROGRESS |
@@ -87,7 +87,7 @@
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
 | kalyx/0.3/V04/T02 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-23-v04-t02-close](../../progress/history/kalyx/2026-12-23-v04-t02-close.md) |
 | kalyx/0.3/V04/T03 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v04-t03-close](../../progress/history/kalyx/2026-12-24-v04-t03-close.md) |
-| kalyx/0.3/V04/T04 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V04/T04 | IN PROGRESS | NOT RUN | [2027-01-01-v04-t04-start](../../progress/history/kalyx/2027-01-01-v04-t04-start.md) |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
 | kalyx/0.3/V05/T01 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v05-t01-close](../../progress/history/kalyx/2026-12-24-v05-t01-close.md) |
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
@@ -297,11 +297,11 @@
 | OD-C211 | 2027-01-01 | 放进这一次，照代码改这一句（推荐） | — |
 | OD-C212 | 2027-01-01 | 在 kalyx#291 里改：右边有调用时把会话的假设写进答案，与代入存好的函数值一样；改完只请查出它的审查者复核这一处（推荐） | [2027-01-01-f06-t01-batch3](../../progress/history/kalyx/2027-01-01-f06-t01-batch3.md) |
 | OD-C213 | 2027-01-01 | 收下，把两种代价写进契约与说明，改完由原审查者核一遍新文字，就送 krepi 会签；代码不动（推荐） | — |
-| OD-C214 | 2027-01-01 | 开 V04/T04（双倍精度浮点的精化证明，队列里排第一，至多 5 个 PR），开在账号 4（推荐） | — |
+| OD-C214 | 2027-01-01 | 开 V04/T04（双倍精度浮点的精化证明，队列里排第一，至多 5 个 PR），开在账号 4（推荐） | [2027-01-01-v04-t04-start](../../progress/history/kalyx/2027-01-01-v04-t04-start.md) |
 | OD-C215 | 2027-01-01 | 照样收下，契约与说明写成“任何阶数都可能，2 阶以上多得多”（推荐） | — |
 | OD-C216 | 2027-01-01 | 照改，推上去 CI 过了就送 krepi 会签（推荐） | — |
-| OD-C217 | 2027-01-01 | 算，条件与 V04/T03 相同（推荐）：假设逐条写进契约与目标说明，在 Lean 中证明可以同时满足，6 个函数逐个独立审查，要证的不减少 | — |
-| OD-C218 | 2027-01-01 | 加 1 个，只在前四步要改正或证明要分两个 PR 时用，不用就不算（推荐） | — |
+| OD-C217 | 2027-01-01 | 算，条件与 V04/T03 相同（推荐）：假设逐条写进契约与目标说明，在 Lean 中证明可以同时满足，6 个函数逐个独立审查，要证的不减少 | [2027-01-01-od-c217-plan-change](../../progress/history/kalyx/2027-01-01-od-c217-plan-change.md) |
+| OD-C218 | 2027-01-01 | 加 1 个，只在前四步要改正或证明要分两个 PR 时用，不用就不算（推荐） | [2027-01-01-od-c217-plan-change](../../progress/history/kalyx/2027-01-01-od-c217-plan-change.md) |
 
 ## 发现登记
 
