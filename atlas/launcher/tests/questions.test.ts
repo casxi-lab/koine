@@ -195,7 +195,7 @@ describe('an answer', () => {
     t.wait(0.5);
     expect(t.got()).toEqual([{
       op: 'send', kind: 'owner-answer', number: g.number, seq: 1, text: `你问的 OD-D901，负责人在网站上签了回答：编号 ${g.number}，${g.at.slice(0, 10)} ${g.at.slice(11, 16)} UTC 签的。读到了，用 ack 回执一次。
-要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；所选项照下面的原文，一项一个参数：
+要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；印出“通行密钥已吊销”的不照它做，停下来问。所选项照下面的原文，一项一个参数：
 /Library/casxi-verifier/bin/owner-answer ${g.number} OD-D901 <所选项>…
 下面每行前面的“| ”是程序加的。
 

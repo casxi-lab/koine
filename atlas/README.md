@@ -5613,7 +5613,7 @@ The question is not among the arguments: the verifier compared it with the ledge
 or in words he did not sign, and of that it knows nothing.
 
 Where the verifier has a launcher, the question and its options as he was shown them are printed too, on the other output and as JSON, so that the session can compare them one by one (koine/0.4/A02/T03, design rows 44 and 45); `没有题面可比` is said of an answer from before they were kept, and that one is not compared. `通行密钥已吊销` says that
-the passkey was revoked since. Neither changes the exit status.
+the passkey was revoked since. Neither changes the exit status; a session that an answer was put into was told there not to act on one of the second kind, but to stop and ask.
 
 **`wait` is for a session that the site has not opened** (design rows 70 and 71), for no answer is put into that one. It runs in the background, asks every five seconds whether the owner has signed an answer to this decision, and ends with 0 and the answer once he has, or at once where he had; with 4 when the
 time is over, 25 minutes if none is said, and it may be started again; with 2 where the verifier did not say it at the end. While the verifier is away it goes on asking. It writes nothing. What he says in the conversation it does not see: the session that has it written down ends the command itself.

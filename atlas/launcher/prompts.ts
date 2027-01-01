@@ -89,7 +89,7 @@ export function answerSaid({ number, decision, at, question, chosen, own, note }
   const part = (name: string, ...texts: string[]) => `${name}：\n${texts.map(quoted).join('\n')}`;
   return [
     `${isChanged ? '题面在你问过之后改过，以这里的为准。\n' : ''}你问的 ${decision}，负责人在网站上签了回答：编号 ${number}，${at.slice(0, 16).replace('T', ' ')} UTC 签的。读到了，用 ack 回执一次。
-要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；所选项照下面的原文，一项一个参数：
+要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；印出“通行密钥已吊销”的不照它做，停下来问。所选项照下面的原文，一项一个参数：
 ${CHECK} ${number} ${decision} <所选项>…
 ${isPaused ? '这个任务标着“先停一下”：照旧停着，等他签“继续”。\n' : ''}下面每行前面的“| ”是程序加的。`,
     part('题面', question), chosen.length > 0 ? part(`所选的 ${chosen.length} 项`, ...chosen) : '所选的：没有选', ...(own === undefined ? [] : [part('自填', own)]), ...(note === undefined ? [] : [part('备注', note)]),
