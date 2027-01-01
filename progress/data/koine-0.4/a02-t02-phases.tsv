@@ -1,0 +1,9 @@
+no	phase	event	who	note
+1	opened	`batch.open`：批号、判据、代理数、档位、依据；照签名的命令开的另有命令编号	任务会话，开批时	给了命令编号的，代理数与档位要与签的一样，由守卫核对；依据写进 `note`
+2	implementing	`batch.phase`	任务会话，第一次派出实现的代理时	几个实现代理依次做不另报
+3	review	`batch.phase`，带 `round` 与 `edge`	任务会话，派出与收回审查者时各一次	同一轮重跑仍记这一轮
+4	fixing	`batch.phase`	任务会话，派出改正或自己开始改时	-
+5	verifying	`batch.phase`，带 `round` 与 `edge`	任务会话，派出与收回核对者时各一次	`round` 写它所确认的那一轮
+6	awaiting-owner	`batch.phase`	任务会话，只在要负责人批准合并时	不要批准的不报
+7	ready	`batch.phase`	任务会话，CI 与审查都过时	-
+8	recording	`batch.phase`	任务会话，实现的 PR 合并时	记录 PR 的合并由对账器推出，不报
