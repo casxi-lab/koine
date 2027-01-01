@@ -820,7 +820,7 @@ export class Launcher {
   };
   /** Whether the last that the journal has of the session is a stop, one that it has outlived too, and it was not opened since: nothing was said in it then. */
   private isStopped = (s: Session): boolean => {
-    const last = [...this.journal.commands.values()].findLast(c => c.session === s.id && (c.seq > 0 || (c.kind === 'stop' && (isOpen(c) || c.state === 'done' || c.state === 'not-followed'))));
+    const last = [...this.journal.commands.values()].findLast(c => c.session === s.id && (c.seq > 0 || (c.kind === 'stop' && c.state !== 'not-done')));
     return last?.kind === 'stop' && (last.state !== 'done' || !s.run);
   };
 

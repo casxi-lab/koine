@@ -1060,6 +1060,36 @@ describe('an answer that comes into another turn', () => {
     }
   });
 
+  it('A02/T03, case 21: a stop of which nobody knows how it went counts as one: with an older journal put back the session is not opened for an answer', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), file = path.join(t.config.state, 'journal.jsonl');
+    t.c.ignores = 'term';
+    const stop = await t.stop(), old = readFileSync(file);
+    t.wait(30);
+    expect([await t.of(stop), t.world.running()]).toEqual([{ state: 'done' }, []]);
+    writeFileSync(file, old);
+    t.start();
+    const g = t.answer(decision);
+    expect(await t.carry(5, g)).toEqual([{ state: 'received', reason: 'session-stopped' }]);
+    expect([await t.of(stop), t.world.running(), t.seqs()]).toEqual([{ state: 'unknown' }, [], []]);
+    await t.restart();
+    await t.carry(3, g);
+    t.world.last.finish();
+    await t.carry(1, g);
+    expect(t.seqs()).toEqual([1]);
+    // One that came after it was opened anew, and did nothing, does not.
+    const o = await Asked.with(), [other] = await o.asked(ONE), before = Math.floor((o.world.now - START) / 1000);
+    o.wait(35);
+    await o.restart();
+    o.wait(3);
+    o.c = o.world.last;
+    o.c.finish();
+    const late = await o.stop({ signed: before });
+    o.wait(1);
+    expect(await o.of(late)).toEqual({ state: 'not-done', reason: 'superseded' });
+    await o.carry(1, o.answer(other));
+    expect(o.seqs()).toEqual([1]);
+  });
+
   it('A02/T03, case 26: where the record cannot be read it waits for that, and keeps no step back; of one with a turn of its own only the receipt is missing', async () => {
     for (const how of ['merged', 'own'] as const) {
       const { t, g } = how === 'merged' ? await merged() : await (async () => {
