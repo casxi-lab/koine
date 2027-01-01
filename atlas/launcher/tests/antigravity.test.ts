@@ -1,7 +1,7 @@
 // The sessions in the Antigravity App (koine/0.4/A02/T04): the launcher with an App that is made up (fake-app.ts), on a Mac without processes (world.ts). "Case n" is a row of
 // progress/data/koine-0.4/a02-t04-cases.tsv. With the verifier before it: verifier/tests/antigravity.test.ts.
 
-import { readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
@@ -216,6 +216,22 @@ describe('T04: a stop, whenever it comes', () => {
     expect([await of(r, d), await of(r, s), app.last.run, app.opens]).toEqual(['not-followed session-stopped', 'done', 'IDLE', 1]);
     // Without a word of its number nothing goes on.
     expect(r.launcher.antigravity.sessions[0].ended).toEqual([{ number: d.number, seen: true }]);
+  });
+
+  it('row 13: a start that was signed before a stop of the task is not carried out after it', async () => {
+    const r = await rig(), { app } = r;
+    app.fault = once('CreateConversation', { then: { status: 404, body: { code: 'not_found' } } });
+    await r.do('dispatch', START);
+    while (app.opens === 0) await r.pass(0.5);
+    const signed = Math.floor((r.world.now - T0) / 1000);
+    r.world.now += 2000;
+    const s = await stop(r);
+    await r.pass(5);
+    expect([await of(r, s), (await report(r)).sessions]).toEqual(['done', []]);
+    expect((await r.do('dispatch', { ...START, signed })).answer).toEqual({ ok: true, state: 'not-done', reason: 'session-stopped' });
+    const d = await r.do('dispatch', START);
+    await r.pass(8);
+    expect([await of(r, d), app.opens]).toEqual(['delivered app-ledger', 2]);
   });
 
   it('case 13: one that is never found is not said to be stopped', async () => {
@@ -686,6 +702,21 @@ describe('T04, case 48: the App is taken out of the config', () => {
     const s = await stop(r, name);
     await r.pass(3);
     expect([await of(r, s), app.last.run]).toEqual(['done', 'IDLE']);
+  });
+
+  it('row 65: a launcher from before the App, once all was stopped and the key was taken out, finds nothing in the state directory that it does not know', async () => {
+    const r = await opened(), s = await stop(r);
+    await r.pass(5);
+    expect(await of(r, s)).toBe('done');
+    const { state } = r.config, lines = readFileSync(path.join(state, 'journal.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l) as Record<string, unknown>).filter(l => l.what !== undefined);
+    expect([...new Set(lines.map(l => l.what))].sort()).toEqual(['received', 'result', 'sending']);
+    // It does not read the file with the App's sessions: to this one it is not there then.
+    delete r.config.antigravity;
+    rmSync(path.join(state, 'antigravity.json'));
+    r.start();
+    await r.do('dispatch');
+    r.wait(1);
+    expect([await of(r, s), await of(r, r.start_), r.world.claudes.length]).toEqual(['done', 'not-followed session-stopped', 1]);
   });
 
   it('while one is being opened or stopped: what may have been done is not said to be', async () => {
