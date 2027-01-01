@@ -1,7 +1,7 @@
 item	criterion	what	disposition	place	test	note
 C01	D1	三条命令登记	有测试	kalyx@12ac34838:src/command/tests.rs:99	src/command/tests.rs::the_dispatch_table_holds_all_ninety_eight_operations;src/command/tests.rs::the_metadata_matches_the_dispatch_table	-
 C02	D1	encode-value 给出编码	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
-C03	D1	每个 Answer 变体经 to_value、编码、严格解码后结构相等	有测试	kalyx@12ac34838:tests/encoding_commands.rs:385	tests/encoding_commands.rs::an_answer_of_every_variant_is_encoded_as_the_value_that_a_session_stores	-
+C03	D1	每个 Answer 变体经 to_value、编码、严格解码后结构相等	有测试	kalyx@12ac34838:tests/encoding_commands.rs:385	tests/encoding_commands.rs::an_answer_of_every_variant_is_encoded_as_the_value_that_a_session_stores	kalyx#285 加用户函数与程序以后是 40 个变体
 C04	D1	encode-value 的语法错误带位置	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
 C05	D1	50 个种类经 decode-value	有测试	kalyx@12ac34838:tests/encoding_commands.rs:247	tests/encoding_commands.rs::the_operations_reproduce_every_vector_in_a_session;src/command/values/tests.rs::the_kinds_that_only_an_encoding_gives_become_answers	kalyx#285 登记用户函数与程序以后是 52 个种类
 C06	D1	decode-value 拒绝不合写法的字符串	有测试	kalyx@12ac34838:tests/encoding_commands.rs:470	tests/encoding_commands.rs::decode_value_reads_lowercase_digits_from_a_string_only	-
