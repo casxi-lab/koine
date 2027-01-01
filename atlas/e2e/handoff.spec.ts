@@ -147,3 +147,15 @@ test('a link leads to a session that stands behind the button by now, which open
   await goAndComeBack();
   await expect(there).toHaveCount(0);
 });
+
+test('where the code that says so does not load, that is said, and it is asked for again with what is new', async ({ page }) => {
+  const CODE = '**/src/board/handoff.ts*', UNSAID = '还没有算出项目会话要不要交接', main = page.locator('main');
+  await page.route(CODE, r => r.abort());
+  const channel = await open(page, '/', {});
+  await expect(main).toContainText(UNSAID);
+  await expect(line(page)).toHaveCount(0);
+  await page.unroute(CODE);
+  await say(channel, 1, { sessions: { ...sessions } });
+  await expect(line(page)).toHaveCount(1);
+  await expect(main).not.toContainText(UNSAID);
+});

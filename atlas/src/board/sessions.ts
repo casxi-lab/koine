@@ -145,7 +145,7 @@ export interface SessionRow {
   app?: 'Antigravity';
   /** Claude Code says nothing of how it is: most have no process any more. */
   ended?: true;
-  /** It was stopped or broke off, though Claude Code still says how it is. */
+  /** It was stopped or broke off, and has done nothing since, though Claude Code still says how it is. */
   halted?: true;
   /** The ledger, or the bundle, has its task closed. */
   closed?: boolean;
@@ -347,7 +347,7 @@ function rowOf(s: SessionReading, atlas: Atlas, factOf: (id: EntityId) => TaskFa
   const title = task ? atlas.getAs(task, 'task')?.title ?? task : said?.leads ? `${said.project} ${said.stage ? `${said.stage} ` : ''}项目会话` : s.name;
   return {
     key: `${s.account} ${s.id}`, account: s.account, title, project: said?.project, task, leads: !!said?.leads, status, who, waits,
-    ...(beside ? { beside } : {}), ...(s.status === 'none' ? { ended: true as const } : {}), ...(s.state === 'stopped' || s.state === 'failed' ? { halted: true as const } : {}), ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
+    ...(beside ? { beside } : {}), ...(s.status === 'none' ? { ended: true as const } : {}), ...(s.status === 'idle' && (s.state === 'stopped' || s.state === 'failed') ? { halted: true as const } : {}), ...(need ? { need } : {}), ...(fact?.closed ? { closed: true } : {}), ...(task && said?.note ? { note: said.note } : {}), ...(who === 'you' && waited ? { waited } : {}),
     ...(title === s.name ? {} : { name: s.name }), ...(s.since ? { since: s.since } : {}), ...(s.link ? { href: `https://claude.ai/code/${s.link}` } : {}),
   };
 }

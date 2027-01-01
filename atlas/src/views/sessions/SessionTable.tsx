@@ -4,7 +4,7 @@
 // them, and on a phone so do those that do not wait for the owner; one that is to be handed over stands with those that do, and says so (koine/0.4/A03/T01).
 
 import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
-import { Fragment, useEffect, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { numberOf } from '@/board/board';
 import type { RowSaid } from '@/board/handoff';
@@ -38,10 +38,12 @@ export function SessionTable({ yours, others, live, now, opened, said, sought }:
   const shut = phone && yours.length > 0 && rest.length > 0 && !opened.has('rest'), led = opened.has('leads');
   const rows = [...yours, ...ending, ...(shut ? [] : rest), ...(led ? leads : [])].map(row => ({ row, step: stepOf(atlas, live, row), ...said(row) }));
   // There was something to say of it where he came from, and here there no longer is.
-  const isBehind = sought !== undefined && leads.some(r => said(r).id === sought);
+  const isBehind = sought !== undefined && leads.some(r => said(r).id === sought), shown = useRef<string>(undefined);
   useEffect(() => {
-    if (isBehind && !led) opened.toggle('leads');
-  }, [isBehind]); // once: he can shut it again
+    if (!isBehind || shown.current === sought) return;
+    shown.current = sought; // once: he can shut it again
+    if (!led) opened.toggle('leads');
+  });
   const counts = [...new Set(leads.map(r => r.status))].map(s => `${leads.filter(r => r.status === s).length} 个${s}`);
   return (
     <>

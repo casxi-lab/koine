@@ -90,8 +90,8 @@ describe('what is said of a project\'s session', () => {
   it('case 32, row 16: none where it is stopped or was handed over', () => {
     expect([lead({ status: 'stopped' }), lead({ status: 'lost' }), lead({ handed: { session: '0a00000a', account: 2 } })].map(s => card({ ...s, context: 99 }, gone))).toEqual([undefined, undefined, undefined]);
     for (const s of [{ status: 'none', state: 'done' }, { status: 'idle', state: 'stopped' }, { status: 'idle', state: 'failed' }] as const) expect(row(session('Koine 0.4', s), gone)).toEqual({});
-    // That one stands still and waits for an answer; it is there all the same.
-    expect(row(session('Koine 0.4', { status: 'idle', state: 'blocked' }), gone).hint).toMatch(/^该交接了/);
+    // One that stands still and waits for an answer is there all the same, and one that broke off may have gone on since.
+    for (const s of [{ status: 'idle', state: 'blocked' }, { status: 'busy', state: 'failed' }] as const) expect(row(session('Koine 0.4', s), gone).hint).toMatch(/^该交接了/);
   });
 });
 
@@ -140,7 +140,7 @@ describe('the overview', () => {
     expect([at({}), at({ context: 12 }), at({ handed: { session: '0a00000a', account: 2 } })]).toEqual([1, 0, 0]);
   });
   it('says of what the launcher told before it stopped answering that it is of then; the quota of one in the app is of now', () => {
-    const WAS = '照现在的做法交接。调度程序现在没有答话，这是它之前报的。', l = live([gone], [app], { answers: false, since: iso(-72), leads: [lead({ session: '0a000009', stage: 'kalyx/0.3', context: 85 })] });
+    const WAS = '照现在的做法交接。调度程序现在没有答话，会话的情况是它之前报的。', l = live([gone], [app], { answers: false, since: iso(-72), leads: [lead({ session: '0a000009', stage: 'kalyx/0.3', context: 85 })] });
     expect(handoffs(l)[0].items.map(i => [i.text.slice(0, 9), i.text.endsWith(WAS)])).toEqual([['kalyx 0.3', true], ['koine 0.4', false]]);
   });
   it('asks for what it takes to say so only where there is something to work out, and says until then that it was not', () => {
@@ -167,19 +167,19 @@ describe('the overview', () => {
 
 it('case 34: with the quota used up and the context at 99 each dispatch, each step and each choice of an account is what it is without these readings', () => {
   const mac = [session('Koine 0.4'), session('Koine 0.4 X00/T03')], seats: LauncherTopic['seats'] = { total: [3, 6], accounts: { 1: [2, 3], 2: [1, 3] } };
-  const sessions = [own({ task: T(9) }), own({ session: '0a000002', task: T(10), account: 2, status: 'stopped' }), own({ session: '0a000003', task: T(17), status: 'busy' })]; // each of a task that has a next step
+  const sessions = [own({ task: T(9) }), own({ session: '0a000002', task: T(10), account: 2, status: 'stopped' }), own({ session: '0a000003', task: T(17), status: 'busy' }), own({ session: '0a000004', task: 'koine/0.4/A01/T00' })]; // each of a task that has a next step; that of the last is its start
   const given = (isRead: boolean) => {
     const context = isRead ? { context: 99 } : {}, l = live([1, 2].map(n => ({ ...account(n, isRead ? 99 : null) })), mac, { seats, sessions: sessions.map(s => ({ ...s, ...context })), leads: [lead(context)] });
     const view = sessionsOf(atlas, l), launcher = launcherOf(l), steps = advanceSteps(atlas, l), tasks = [...new Set([...steps.map(s => s.subject), ...sessions.map(s => s.task)])];
     return {
-      steps, ways: steps.map(s => wayOf(launcher, view, s)), others: tasks.map(t => otherSteps(atlas, l, t)), acts: tasks.map(t => actsOf(launcher, t)), beside: tasks.map(t => openBeside(launcher, view, t)), own: sessions.map(sessionActs),
+      steps, ways: steps.map(s => wayOf(launcher, view, s)), others: tasks.map(t => otherSteps(atlas, l, t)), acts: tasks.map(t => actsOf(launcher, t)), beside: tasks.map(t => openBeside(launcher, view, t)), own: launcher.is === 'on' && launcher.sessions.map(sessionActs),
       choices: choicesOf(view, seats), seats: seatsText(view, seats), todos: todosOf(atlas, l), columns: columnsOf(atlas, l, NOW), board: [...board(atlas, l).projects.values()],
     };
   };
   /** But for the reading itself, which a session carries with it. */
   const plain = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'context' ? undefined : v))) as ReturnType<typeof given>;
   const [read, unread] = [given(true), given(false)].map(plain);
-  expect(read.ways.map(w => w.by)).toEqual(expect.arrayContaining(['dispatch', 'session']));
+  expect(read.ways).toEqual(expect.arrayContaining([expect.objectContaining({ by: 'session' }), expect.objectContaining({ by: 'dispatch', own: expect.anything() }), expect.objectContaining({ by: 'dispatch', choices: expect.arrayContaining([expect.anything()]) })]));
   expect([read.steps.length > 2, read.choices.length]).toEqual([true, 2]);
   for (const part of Object.keys(read) as (keyof typeof read)[]) expect(read[part], part).toEqual(unread[part]);
 });

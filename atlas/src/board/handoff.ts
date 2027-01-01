@@ -49,8 +49,8 @@ export function rowSaid(r: SessionRow, l: LauncherNow, groups: readonly Group[],
 
 /** The projects' sessions that are to be handed over, each with the way to where it stands. */
 export function leadAlerts(view: SessionsView, l: LauncherNow, groups: readonly Group[], now: number): AlertItem[] {
-  // On 会话与用量 it stands above the cards that what they say is of then.
-  const was = l.is === 'on' && !l.answers ? '调度程序现在没有答话，这是它之前报的。' : '';
+  // On 会话与用量 it stands above the cards that what they say is of then. The quota is of now, for another program reads it.
+  const was = l.is === 'on' && !l.answers ? '调度程序现在没有答话，会话的情况是它之前报的。' : '';
   const own = ((l.is === 'on' && l.leads) || []).map(s => ({ title: leadTitle(s), hint: cardHint(s, view, groups, now), id: leadId(s.session), was }));
   const rows = [...view.yours, ...view.others].filter(r => r.leads).map(r => ({ title: r.title, ...rowSaid(r, l, groups, now), was: '' }));
   return [...own, ...rows].flatMap(({ title, hint, id, was }) => (hint ? [{ text: `${title}${hint}${was}`, to: `/sessions#${id}` }] : []));

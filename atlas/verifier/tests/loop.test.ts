@@ -789,15 +789,18 @@ describe('with a server that is not trusted', () => {
     expect(a.log.filter(l => /site/.test(l))[0]).toBe('the site does not know all of the launcher\'s part of a report: it is told what one before it knew');
     await a.stop();
 
-    // As the launcher is now, without one that leads a stage, and where the App is not had: the context alone is left out, and the answers stay.
-    const plain = await new Chain().opened();
-    plain.mac.world.last.uses(85);
-    plain.restart('verifier');
-    await plain.wait(11);
-    const bare = await server(...Array(4).fill(knows('context')(soon))), d = loop(plain.v, bare.at, { clock: () => t });
-    await asked(bare, 2);
-    expect(bare.bodies.slice(0, 2).map(({ launcher: l }) => ['leads' in l, 'antigravity' in l, 'talk' in l, l.sessions[0].context])).toEqual([[false, false, true, 85], [false, false, true, undefined]]);
-    await d.stop();
+    // With one of the two, and where the App is not had: that alone is left out, and the answers stay.
+    for (const has of ['context', 'leads']) {
+      const plain = await new Chain().opened(), real = plain.v.launcher!;
+      if (has === 'leads') plain.v.launcher = { do: r => real.do(r), sync: async r => ({ ...(await real.sync(r)), ...(r.leads && { leads }) }) };
+      else plain.mac.world.last.uses(85);
+      plain.restart('verifier');
+      await plain.wait(11);
+      const bare = await server(...Array(4).fill(knows('context', 'leads')(soon))), d = loop(plain.v, bare.at, { clock: () => t });
+      await asked(bare, 2);
+      expect(told(bare, 2), has).toEqual([has === 'leads' ? ['leads', 'talk', 'seats'] : ['talk', 'seats', 'context'], ['talk', 'seats']]);
+      await d.stop();
+    }
 
     const older = knows('leads', 'context', 'antigravity', 'talk', 'notices'), old = await server(...Array(6).fill(older(soon))), b = loop(c.v, old.at, { clock: () => t });
     await asked(old, 5);
