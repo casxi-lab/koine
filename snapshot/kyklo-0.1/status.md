@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | kyklo/0.1/B00 | IN PROGRESS | NOT RUN | 仓库与规则；2 个任务；T00 COMPLETE |
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
-| kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00、T01 IN PROGRESS |
+| kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00–T02 IN PROGRESS |
 | kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
 | kyklo/0.1/M00 | PLANNED | NOT RUN | 构造模型；4 个任务 |
 | kyklo/0.1/M01 | PLANNED | NOT RUN | 几何端口；3 个任务 |
@@ -25,7 +25,7 @@
 | kyklo/0.1/B01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C00/T00 | IN PROGRESS | NOT RUN | [2026-12-31-c00-t00-start](../../progress/history/kyklo/2026-12-31-c00-t00-start.md) |
 | kyklo/0.1/C00/T01 | IN PROGRESS | NOT RUN | D1–D3 勾选；批 2（recording）；[2026-12-31-c00-t01-batch1](../../progress/history/kyklo/2026-12-31-c00-t01-batch1.md) |
-| kyklo/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C00/T02 | IN PROGRESS | NOT RUN | [2026-12-31-c00-t02-start](../../progress/history/kyklo/2026-12-31-c00-t02-start.md) |
 | kyklo/0.1/C00/T03 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T00 | PLANNED | NOT RUN | 未开工 |
