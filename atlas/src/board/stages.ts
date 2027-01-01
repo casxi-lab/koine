@@ -192,7 +192,7 @@ export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, ans
   const own: Readonly<Record<string, readonly [word: string, next: string]>> = Object.hasOwn(WITH, s.at) ? WITH[s.at as keyof typeof WITH] : {};
   if (s.reason !== undefined && !s.over && Object.hasOwn(own, s.reason)) {
     const [word, next] = own[s.reason];
-    return { tone: STAGE[s.at](s, c, roster).tone, word: s.detail === 'running' ? `${word}，会话没有停下来` : word, next };
+    return { tone: STAGE[s.at](s, c, roster).tone, word: s.detail === 'running' ? `${word}，会话可能还在跑` : word, next };
   }
   return Object.hasOwn(STAGE, s.at) ? STAGE[s.at](s, c, roster) : { tone: 'wait', word: `走到了 ${[s.at, s.reason, s.detail].filter(Boolean).join(' ')}`, next: '这一页不认得它，告诉会话。' };
 }

@@ -1,6 +1,7 @@
 module	default_reads	rule
 ci/main.ts	yes	ciExtract {checkout}; cli never if --rev
 deploy/atlas_sessions/tally.py	no	reads no file of the checkout, only what git has there of origin/ledger and origin/main; the tests give a clone of their own
+launcher/tests/antigravity.test.ts	no	reads progress/data/koine-0.4/a02-t04-design.tsv of the checkout, which is frozen
 ledger/import/main.ts	no	--repo is required; the checkout gives only the default artifacts directory beside the worktrees
 ledger/rebuild.ts	no	reads docs/governance/metadata.md of the checkout
 ledger/rollback/main.ts	yes	rollback --repo; prepare {repo}; submit {repo}; cli --repo
