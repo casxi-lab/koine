@@ -1,0 +1,80 @@
+vector	target	function	form	input	expected	source	note
+W01	binary64-double-double	is_finite	直接计算	0x7fefffffffffffff	true	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:69	最大的有限数
+W02	binary64-double-double	is_finite	直接计算	0x7ff0000000000000	false	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:69	无穷
+W03	binary64-double-double	is_finite	直接计算	0x7ff0000000000001	false	-	最小的 NaN
+W04	binary64-double-double	is_zero	直接计算	0x8000000000000000	true	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:72	-0
+W05	binary64-double-double	is_zero	直接计算	0x0000000000000001	false	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:72	最小的正数
+W06	binary64-double-double	negate	直接计算	0x0000000000000000	0x8000000000000000	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:76	-(+0) 是 -0
+W07	binary64-double-double	negate	直接计算	0x7ff8000000000000	0xfff8000000000000	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftVectors.lean:76	NaN 的符号也翻转
+W08	binary64-double-double	finite	直接计算	0x7fefffffffffffff	Some 0x7fefffffffffffff	-	有限数照原样返回
+W09	binary64-double-double	finite	直接计算	0x8000000000000000	Some 0x8000000000000000	-	-0 的符号保留
+W10	binary64-double-double	finite	直接计算	0x7ff0000000000000	None	-	无穷
+W11	binary64-double-double	finite	直接计算	0x7ff8000000000000	None	-	NaN
+W12	binary64-double-double	DoubleDouble::high	直接计算	(0x3ff0000000000000, 0x3c30000000000000)	0x3ff0000000000000	-	高位
+W13	binary64-double-double	DoubleDouble::low	直接计算	(0x3ff0000000000000, 0x3c30000000000000)	0x3c30000000000000	-	低位
+W14	binary64-double-double	DoubleDouble::negate	直接计算	(0x3ff0000000000000, 0x3c30000000000000)	(0xbff0000000000000, 0xbc30000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:94	非零低位也变号
+W15	binary64-double-double	DoubleDouble::negate	直接计算	(0x3ff0000000000000, 0x0000000000000000)	(0xbff0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:95	低位零仍是 +0
+W16	binary64-double-double	DoubleDouble::negate	直接计算	(0x0000000000000000, 0x0000000000000000)	(0x8000000000000000, 0x0000000000000000)	-	高位零变号，低位零不变
+W17	binary64-double-double	DoubleDouble::negate	直接计算	(0x3ff0000000000000, 0x8000000000000000)	(0xbff0000000000000, 0x0000000000000000)	-	字段不合不变量：低位 -0 也得 +0
+W18	binary64-double-double	nonfinite_input	前提下的见证	-	OutsideDomain	-	没有参数；种类 OutsideDomain，没有位置，没有 cause frame
+W19	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0x3ff0000000000000	(0x3ff0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:77	普通值
+W20	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0x8000000000000000	(0x8000000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:78	高位零的符号保留
+W21	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0x0000000000000001	(0x0000000000000001, 0x0000000000000000)	-	最小的次正规数
+W22	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0x7fefffffffffffff	(0x7fefffffffffffff, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:81	最大的有限数
+W23	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0x7ff0000000000000	OutsideDomain	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:79	无穷报错
+W24	binary64-double-double	DoubleDouble::from_binary64	前提下的见证	0xfff0000000000001	OutsideDomain	-	负的 NaN 报错
+W25	binary64-double-double	normalize	前提下的见证	0x3c30000000000000, 0x3ff0000000000000	Some (0x3ff0000000000000, 0x3c30000000000000)	-	规范化把两部分换了位置
+W26	binary64-double-double	normalize	前提下的见证	0x3ff0000000000000, 0x3ff0000000000000	Some (0x4000000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:85	两部分相加
+W27	binary64-double-double	normalize	前提下的见证	0xfca8000000000000, 0x7fefffffffffffff	None	-	拐角：和有限，误差非有限
+W28	binary64-double-double	normalize	前提下的见证	0x7fefffffffffffff, 0xfca8000000000000	Some (0x7feffffffffffffe, 0xfc90000000000000)	-	拐角的两部分换了次序就有结果
+W29	binary64-double-double	normalize	前提下的见证	0x7ff0000000000000, 0x3ff0000000000000	None	-	操作数非有限，不报错而是 None
+W30	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x3ff0000000000000, 0x3c30000000000000	Some (0x3ff0000000000000, 0x3c30000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:83	已经规范，不变
+W31	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x4000000000000000, 0xbcb0000000000000	Some (0x3fffffffffffffff, 0x0000000000000000)	kalyx@671efc663:src/binary64/double_double_tests.rs:248	低位恰半个 ulp 而不规范：得到一个数
+W32	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x3ff0000000000001, 0x3ca0000000000000	Some (0x3ff0000000000002, 0xbca0000000000000)	-	平局向偶：高位进一，低位变号
+W33	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x8000000000000000, 0x8000000000000000	Some (0x8000000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:86	两个 -0：高位 -0，低位 +0
+W34	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x3ff0000000000000, 0x8000000000000000	Some (0x3ff0000000000000, 0x0000000000000000)	-	低位 -0 存成 +0
+W35	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x7fc0000000000000, 0x7fc0000000000000	Some (0x7fd0000000000000, 0x0000000000000000)	-	量级之和恰 2^1022
+W36	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x7fefffffffffffff, 0x7c90000000000000	None	-	和恰在溢出门槛
+W37	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x7fefffffffffffff, 0x7c8fffffffffffff	Some (0x7fefffffffffffff, 0x7c8fffffffffffff)	-	和在溢出门槛之下一点
+W38	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0xfca8000000000000, 0x7fefffffffffffff	None	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:88	拐角：None，不是错误
+W39	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x3ff0000000000000, 0x7ff0000000000000	OutsideDomain	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:89	低位非有限报错
+W40	binary64-double-double	DoubleDouble::from_parts	前提下的见证	0x7ff8000000000000, 0x3ff0000000000000	OutsideDomain	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:90	高位非有限报错
+W41	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x4000000000000000, 0x3c40000000000000)	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:39	低位相加
+W42	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0x0000000000000000, 0x0000000000000000)	Some (0x3ff0000000000000, 0x3c30000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:113	左边的低位
+W43	binary64-double-double	DoubleDouble::add	前提下的见证	(0x0000000000000000, 0x0000000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x3ff0000000000000, 0x3c30000000000000)	-	右边的低位
+W44	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x0000000000000000), (0x3c30000000000000, 0x0000000000000000)	Some (0x3ff0000000000000, 0x3c30000000000000)	-	高位和的误差进低位
+W45	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0xbff0000000000000, 0x3870000000000000)	Some (0x3c30000000000000, 0x3870000000000000)	-	高位相消，低位和的误差留下
+W46	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x3ca0000000000000), (0xbff0000000000001, 0x3950000000000000)	Some (0xbc9fffffffffffff, 0x0000000000000000)	-	最后一次规范化改变结果
+W47	binary64-double-double	DoubleDouble::add	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0xbff0000000000000, 0xbc30000000000000)	Some (0x0000000000000000, 0x0000000000000000)	-	完全相消，高位得 +0
+W48	binary64-double-double	DoubleDouble::add	前提下的见证	(0x8000000000000000, 0x0000000000000000), (0x8000000000000000, 0x0000000000000000)	Some (0x0000000000000000, 0x0000000000000000)	-	两个 -0：第三次规范化加上 +0，结果的高位是 +0
+W49	binary64-double-double	DoubleDouble::add	前提下的见证	(0x7fc0000000000000, 0x0000000000000000), (0x7fc0000000000000, 0x0000000000000000)	Some (0x7fd0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:143	门槛：量级之和恰 2^1022
+W50	binary64-double-double	DoubleDouble::add	前提下的见证	(0xfca8000000000000, 0x0000000000000000), (0x7fefffffffffffff, 0x0000000000000000)	None	-	拐角：合法操作数，和约 2^1024
+W51	binary64-double-double	DoubleDouble::add	前提下的见证	(0x7fefffffffffffff, 0x0000000000000000), (0xfca8000000000000, 0x0000000000000000)	Some (0x7feffffffffffffe, 0xfc90000000000000)	-	拐角的操作数换了次序就有结果
+W52	binary64-double-double	DoubleDouble::add	前提下的见证	(0x7feffffffffffffe, 0xfc90000000000000), (0x7ca8000000000000, 0x0000000000000000)	None	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:50	精确和是 maxFinite，高位的和溢出
+W53	binary64-double-double	DoubleDouble::add	前提下的见证	(0x7fefffffffffffff, 0x7c80000000000000), (0x7c80000000000000, 0x0000000000000000)	None	-	高位的和有限，第三次规范化溢出
+W54	binary64-double-double	DoubleDouble::subtract	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x0000000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:111	自减得零
+W55	binary64-double-double	DoubleDouble::subtract	前提下的见证	(0x4000000000000000, 0x0000000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x3ff0000000000000, 0xbc30000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:112	低位变号
+W56	binary64-double-double	DoubleDouble::subtract	前提下的见证	(0x8000000000000000, 0x0000000000000000), (0x0000000000000000, 0x0000000000000000)	Some (0x0000000000000000, 0x0000000000000000)	-	-0 减 +0：结果的高位是 +0
+W57	binary64-double-double	DoubleDouble::subtract	前提下的见证	(0x7fc0000000000000, 0x0000000000000000), (0xffc0000000000000, 0x0000000000000000)	Some (0x7fd0000000000000, 0x0000000000000000)	-	门槛：量级之和恰 2^1022
+W58	binary64-double-double	DoubleDouble::subtract	前提下的见证	(0xfca8000000000000, 0x0000000000000000), (0xffefffffffffffff, 0x0000000000000000)	None	-	拐角
+W59	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x3ff0000000000000, 0x3c30000000000000), (0x4000000000000000, 0x0000000000000000)	Some (0x4000000000000000, 0x3c40000000000000)	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:42	左边的低位
+W60	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x4000000000000000, 0x0000000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x4000000000000000, 0x3c40000000000000)	-	右边的低位
+W61	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x3ff0000000000001, 0x0000000000000000), (0x3ff0000000000001, 0x0000000000000000)	Some (0x3ff0000000000002, 0x3970000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:115	TwoProduct 的误差进低位
+W62	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x3ff0000000000000, 0x3ca0000000000000), (0x3ff0000000000000, 0x3ca0000000000000)	Some (0x3ff0000000000001, 0x0000000000000000)	-	最后一次规范化改变结果
+W63	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x0000000000000000, 0x0000000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x0000000000000000, 0x0000000000000000)	-	零乘以非零
+W64	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x8000000000000000, 0x0000000000000000), (0x3ff0000000000000, 0x3c30000000000000)	Some (0x0000000000000000, 0x0000000000000000)	-	高位 -0：最后一次规范化得 +0
+W65	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x5fe0000000000000, 0x0000000000000000), (0x5fe0000000000000, 0x0000000000000000)	Some (0x7fd0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:145	门槛：积恰 2^1022
+W66	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x7fefffffffffffff, 0x0000000000000000), (0x4000000000000000, 0x0000000000000000)	None	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:167	高位的积溢出
+W67	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x7fefffffffffffff, 0x0000000000000000), (0x3ff0000000000000, 0x3ca0000000000000)	None	-	高位的积有限，最后一次规范化溢出
+W68	binary64-double-double	DoubleDouble::multiply	前提下的见证	(0x2350000000000000, 0x0000000000000000), (0x2350000000000000, 0x0000000000000000)	Some (0x06b0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:147	门槛：积恰 2^-916
+W69	binary64-double-double	DoubleDouble::add	规格上计算	(0x7fc0000000000000, 0x0000000000000000), (0x7fc0000000000000, 0x0000000000000001)	Some (0x7fd0000000000000, 0x0000000000000001)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:160	门槛之外一点：量级之和比 2^1022 大 2^-1074，仍有结果
+W70	binary64-double-double	DoubleDouble::add	规格上计算	(0x400921fb54442d18, 0x3ca1a62633145c07), (0x4005bf0a8b145769, 0x3ca4d57ee2b1013a)	Some (0x40177082efac4241, 0xbca9845aea3aa2bf)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:122-123	普通值：pi 与 e 的双双近似；来源里 e 是负的
+W71	binary64-double-double	DoubleDouble::subtract	规格上计算	(0x400921fb54442d18, 0x3ca1a62633145c07), (0x4005bf0a8b145769, 0x3ca4d57ee2b1013a)	Some (0x3fdb1786497ead78, 0xbc797ac57ce52998)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:122-123	普通值；操作数同 W70
+W72	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x400921fb54442d18, 0x3ca1a62633145c07), (0x4005bf0a8b145769, 0x3ca4d57ee2b1013a)	Some (0x402114580b45d475, 0xbcc867bdea1974bc)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:122-123	普通值；操作数同 W70
+W73	binary64-double-double	DoubleDouble::add	规格上计算	(0x3ff0000000000000, 0xfca8000000000000), (0x3ff0000000000000, 0x7fefffffffffffff)	None	-	字段不合不变量：低位的和落在拐角
+W74	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x3ff0000000000001, 0x3c9ffffffffffffd), (0x3ff0000000000001, 0x3c9fffffffffffff)	Some (0x3ff0000000000003, 0x3970000000000000)	-	fma 分成乘与加两次舍入，误差就由 1.0 u^2 变成约 5.0 u^2，超过 4 u^2
+W75	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x5fe0000000000000, 0x0000000000000000), (0x5fe0000000000000, 0x0000000000000001)	Some (0x7fd0000000000000, 0x1cc0000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:161	门槛之外一点：积比 2^1022 大 2^-563，仍有结果
+W76	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x2350000000000000, 0x0000000000000000), (0x2350000000000000, 0x8000000000000001)	Some (0x06b0000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:162	门槛之外一点：积比 2^-916 小
+W77	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x23d0000000000000, 0x0170000000000000), (0x23d0000000000000, 0x0170000000000000)	Some (0x07b0000000000000, 0x0000000000000000)	kalyx@671efc663:src/binary64/double_double_tests.rs:468	门槛之内而交叉项下溢，误差界仍成立
+W78	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x2000000000000000, 0x1b00000000000000), (0x2000000000000000, 0x0000000000000000)	Some (0x0010000000000000, 0x0000000000000000)	kalyx@671efc663:verification/Kalyx/SpecTests/Binary64/DoubleDoubleTests.lean:169	低于 2^-916：规范，但相对误差大于 2^-90
+W79	binary64-double-double	DoubleDouble::multiply	规格上计算	(0x3ff0000000000000, 0x6570000000000000), (0x3ff0000000000000, 0x6570000000000000)	None	-	字段不合不变量：低位的积溢出
