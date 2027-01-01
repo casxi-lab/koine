@@ -2,7 +2,7 @@
 // is world.ts's, the ledger and the verifier what the test says of them: the writing itself is in asking.test.ts, and all the programs together in
 // verifier/tests/whole.test.ts.
 
-import { existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, statSync, truncateSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Ask, askedOf } from '../../shared/ask.ts';
@@ -1057,6 +1057,30 @@ describe('an answer that comes into another turn', () => {
       t.c.ack(g.number);
       t.c.finish();
       expect(await t.carry(1, g), how).toEqual([DONE]);
+    }
+  });
+
+  it('A02/T03, case 26: where the record can be read and has nothing of it any more, nobody knows, and it is not sent again', async () => {
+    for (const how of ['merged', 'own'] as const) {
+      const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), record = recordOf(t.c.account, t.c.id)!;
+      if (how === 'merged') t.c.set('busy');
+      await t.carry(1, g);
+      t.c.absorb();
+      await t.carry(1, g);
+      // While it cannot be read that is not so.
+      renameSync(record, `${record}.away`);
+      t.start();
+      expect(await t.carry(1, g), how).toEqual([how === 'merged' ? { state: 'received', reason: 'unread', since } : THERE]);
+      renameSync(`${record}.away`, record);
+      truncateSync(record, 10);
+      t.start();
+      expect(await t.carry(1, g), how).toEqual([{ state: 'unknown', since }]);
+      t.c.finish();
+      await t.restart();
+      await t.carry(5, g);
+      t.world.last.finish();
+      await t.carry(1300, g);
+      expect(t.seqs(), how).toEqual([1]);
     }
   });
 

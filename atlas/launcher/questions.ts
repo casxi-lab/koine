@@ -331,6 +331,8 @@ export class Questions {
       if (!arrivals.some(({ seq }) => seq === a.seq)) return isLost ? this.change(a, { state: 'unknown', detail: undefined }) : undefined;
       this.change(a, { state: 'delivered', arrived: a.arrived ?? arrivals[0].at, detail: hadOwn ? undefined : 'merged' });
     }
+    // The record is not what it was: how often it was said, and how, nobody knows any more.
+    if (track.isRead && !last) return this.change(a, { state: 'unknown', detail: undefined });
     if (a.ack !== undefined && arrivals.some(e => e.begun && (isAway || e.ended !== undefined))) return this.change(a, READ);
     if (!hadOwn && a.detail === 'merged') return this.bring(asked, a, s);
     // From here on it had a turn of its own, and only a receipt is missing. It was put away with its task: none comes any more, and nothing is sent to it.
