@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import type { CDPSession, Page, Response, Route } from '@playwright/test';
 import type { Core, OwnerDecision } from '../shared/model.ts';
+import { published } from '../tests/fixtures/sessions/sample.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BOARD, BUILD, Channel, mark, openWith, serveCore } from './channel.ts';
 import { expect, quiet, rest, test } from './quiet.ts';
@@ -185,6 +186,28 @@ test('the overview opens with little: what it cannot say yet is a button and not
   expect(await page.evaluate('window.gone')).toBe(0);
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
   await expect(page.locator(`[data-row="${C}/T01"] [data-cell="phase"]`)).toHaveText('第 2 批 · 等你批准');
+});
+
+test('koine/0.4/A03/T01, case 28: what it takes to say that a project\'s session is to be handed over comes only once there is one to ask about, and the first screen stays little', async ({ page }) => {
+  const code: string[] = [], seen = traffic(page);
+  page.on('request', r => {
+    if (new URL(r.url()).pathname.endsWith('/board/handoff.ts')) code.push(r.url());
+  });
+  const report = published(4, Date.now()), steady = { ...report, accounts: report.accounts.map(a => (a.name === '账号 1' ? { ...a, hours: Array<number>(49).fill(85.3) } : a)) };
+  const channel = await openWith(page, '/', { ...served, topics: { ...topics, sessions: steady } }), line = page.locator('[data-alert="handoff"]');
+  await quiet(page);
+  await expect(page.getByTestId('alerts')).toBeVisible();
+  await expect(line).toHaveCount(0);
+  expect(code).toEqual([]);
+  channel.held = { events: served.events, topics: { ...topics, sessions: report } }; // for a load from the top, too
+  await (await channel.asked(after(HEAD))).fulfill({ json: { build: BUILD, mark: mark(2), events: [], topics: channel.held.topics } });
+  await expect(line).toHaveText(/^krepi 0\.1 项目会话该交接了：额度约.+ 用完，.+ 重置。照现在的做法交接。$/);
+  await quiet(page);
+  expect([code.length, seen.files()]).toEqual([1, FIRST]);
+  expect(await seen.bytes(), 'bytes of data, compressed').toBeLessThanOrEqual(100_000);
+  // The other page has to load the whole first, and then is where the line leads.
+  await line.getByRole('link').tap();
+  await expect(page.locator('#lead-00000001 [data-cell="handoff"]')).toBeInViewport();
 });
 
 /** Open kalyx on the board, where it is one line while nothing in it waits for the owner. */

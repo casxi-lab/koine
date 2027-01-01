@@ -1,10 +1,11 @@
 // The overview's 异常条 (src/board/alerts.ts; koine/0.4/A01/T00 D2) on the sample of tests/fixtures/board/sample.ts: each
-// of the six kinds, several of one kind, which rejected claim leaves nothing to put right, and what is said of a source
+// kind (that a project's session is to be handed over has tests/site/handoff.test.ts), several of one kind, which rejected claim leaves nothing to put right, and what is said of a source
 // that cannot be seen, which is never that nothing is wrong. The time is given.
 
 import { describe, expect, it } from 'vitest';
 import { boardProjection, boardRecent } from '../../ledger/board-view.ts';
 import { ALERT_KINDS, alertsOf, noteOf } from '../../src/board/alerts.ts';
+import { leadAlerts } from '../../src/board/handoff.ts';
 import type { AntigravityReading } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
@@ -27,10 +28,10 @@ describe('the alerts', () => {
   const of = (kind: string) => alerts.find(a => a.kind === kind)!;
 
   it('are a line for each kind, in the frozen order', () => {
-    // While the Mac is silent the quotas are not told of as well.
-    expect(alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'quota'));
+    // While the Mac is silent the quotas are not told of as well, nor is a session that its account's would end.
+    expect(alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'quota' && k !== 'handoff'));
     const here = live();
-    expect(alertsOf(atlas, { ...here, topics: { ...here.topics, mac: mac.online, sessions: published(2, NOW) } }, updates, NOW).alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'mac'));
+    expect(alertsOf(atlas, { ...here, topics: { ...here.topics, mac: mac.online, sessions: published(2, NOW) } }, updates, NOW, leadAlerts).alerts.map(a => a.kind)).toEqual(ALERT_KINDS.filter(k => k !== 'mac'));
   });
   it('the Mac: how long it has been silent, and what stands still', () => {
     expect(of('mac').items.map(i => i.text)).toEqual(['这台 Mac 已 12 分钟没有联系服务器，对账与上站都停着']);

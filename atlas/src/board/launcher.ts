@@ -2,7 +2,7 @@
 // (koine/0.4/A02/T01): whether there is one, its sessions, and the tasks that are told to pause. Where there is none, and never
 // was, every page is as it was before: nothing new is offered or said. Small, for the overview reads it too.
 
-import type { Memory, Seats, SessionReport } from '../../launcher/protocol.ts';
+import type { LeadReport, Memory, Seats, SessionReport } from '../../launcher/protocol.ts';
 import type { BoardLive } from './steps.ts';
 
 /** What the verifier said last of the launcher (LauncherReport of ../../verifier/carry.ts). */
@@ -17,6 +17,8 @@ export interface LauncherTopic {
   memory?: Memory;
   /** Its sessions can answer a message (koine/0.4/A02/T02). */
   talk?: true;
+  /** Its sessions that lead a project's stage (koine/0.4/A03/T01). */
+  leads?: LeadReport[];
 }
 
 /**
@@ -43,7 +45,9 @@ export function launcherOf({ topics }: Pick<BoardLive, 'topics'>): LauncherNow {
 const STATUS: Readonly<Record<SessionReport['status'], string>> = {
   stopped: '停着', lost: '会话记录没有了，续不起来', opening: '正在打开', idle: '空闲', shell: '空闲，后台有命令在跑', busy: '忙', waiting: '在等你', unread: '读不到它的状态', other: '里面换了一个对话（/clear）',
 };
-export const statusOf = (s: SessionReport): string => (s.archived && s.status === 'lost' ? '会话记录已经清掉，不能再打开' : Object.hasOwn(STATUS, s.status) ? STATUS[s.status] : s.status);
+export const statusOf = (s: Pick<SessionReport, 'status' | 'archived'>): string => (s.archived && s.status === 'lost' ? '会话记录已经清掉，不能再打开' : Object.hasOwn(STATUS, s.status) ? STATUS[s.status] : s.status);
+/** Nothing of it runs. */
+export const stands = ({ status }: Pick<SessionReport, 'status'>): boolean => status === 'stopped' || status === 'lost';
 /** Whether a message can be signed: the launcher that is there gives the answers on, too. */
 export const canTalk = (l: LauncherNow): boolean => l.is === 'on' && l.talk === true;
 /** The session that the task has. One that is put away is of a task that is over, and stands in a list of its own. */

@@ -14,8 +14,9 @@
 // every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
 // that was on its way with the first is given again. What is new before a request is made does not keep that back: the site is asked
 // not to hold it (`hurried`). The reports then have the launcher and how far each command is besides, or that there
-// is none any more. A server that refuses one (400) is an older one, and one that finds it too long (413) is dealt with in the same way: it gets the same without the Antigravity App (carry.ts, `withoutApp`; not where it is
-// too long, for that is not what makes it so), then without what came before that (`withoutTalk`), then without what was before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
+// is none any more. A server that refuses one (400) is an older one, and one that finds it too long (413) is dealt with in the same way: it gets the same without the sessions that lead a stage and what each
+// has used of its context (carry.ts, `withoutLeads`), then without the Antigravity App (`withoutApp`; neither where it is
+// too long, for that is not what makes it so, nor where there is no such thing in it), then without what came before that (`withoutTalk`), then without what was before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
 // sessions answered to the owner, and the notices that they sent one another, are in the report too, and with the launcher until the site has them. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
 // What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
@@ -27,7 +28,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { checkServerUrl } from '../ledger/agent/server.ts';
 import { isObj } from '../shared/ledger/validate.ts';
-import { asBefore, type LauncherReport, withoutApp, withoutTalk } from './carry.ts';
+import { asBefore, hasLeads, type LauncherReport, withoutApp, withoutLeads, withoutTalk } from './carry.ts';
 import type { Config } from './config.ts';
 import { MAX_ANSWER } from './ledger.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
@@ -45,9 +46,9 @@ const SPARE = 20, SPARE_MS = 60_000;
 const BUSY_MS = 2000, IDLE_MS = 5000;
 /** How long a server that refused a report gets less of the launcher's part. */
 const LESS_MS = 10 * 60_000;
-/** How much of it a report has: all, all but the Antigravity App, without what the sessions said too, what a server of koine/0.4/A02/T01's third batch knows, or none. */
-const ALL = 0, NO_APP = 1, MUTE = 2, KNOWN = 3, NONE = 4;
-const LESS: Record<number, (r: LauncherReport) => LauncherReport> = { [NO_APP]: withoutApp, [MUTE]: withoutTalk, [KNOWN]: asBefore };
+/** How much of it a report has: all, all but what is for handing over, without the Antigravity App too, without what the sessions said too, what a server of koine/0.4/A02/T01's third batch knows, or none. */
+const ALL = 0, NO_LEADS = 1, NO_APP = 2, MUTE = 3, KNOWN = 4, NONE = 5;
+const LESS: Record<number, (r: LauncherReport) => LauncherReport> = { [NO_LEADS]: withoutLeads, [NO_APP]: withoutApp, [MUTE]: withoutTalk, [KNOWN]: asBefore };
 /** With a report that has nothing of the launcher though there is something to tell (deploy/atlas_server/commands.py, UNTOLD). */
 const UNTOLD = { 'atlas-untold': 'launcher' };
 
@@ -136,7 +137,8 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
         : much === ALL ? 'the site does not know all of the launcher\'s part of a report: it is told what one before it knew' : 'the site does not know the launcher yet: it is told what it knows');
       if (much === ALL) lessUntil = clock() + LESS_MS;
       // Where there is no such thing in it, a report without it is the same once more.
-      much = much === ALL && e.status === 400 && whole?.antigravity ? NO_APP : much < MUTE ? (whole?.talk === undefined ? KNOWN : MUTE) : much + 1;
+      const refused = e.status === 400 && whole;
+      much = refused && much < NO_LEADS && hasLeads(refused) ? NO_LEADS : refused && much < NO_APP && refused.antigravity ? NO_APP : much < MUTE ? (whole?.talk === undefined ? KNOWN : MUTE) : much + 1;
       return;
     }
     if (launcher) verifier.replied((launcher.talk ?? []).map(r => r.number), launcher.notices?.list);

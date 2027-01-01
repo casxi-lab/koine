@@ -270,6 +270,10 @@ describe('what stands beside it', () => {
     const view = sessionsOf(atlas, l), names = (rows: { key: string }[]) => rows.map(r => r.key);
     expect([names(view.yours), names(withoutOwn(launcherOf(l), view.others))]).toEqual([[`账号 1 ${waits.id}`], [`账号 1 ${his.id}`]]);
     expect(names(withoutOwn(launcherOf(before), view.others))).toHaveLength(2);
+    // So is one that leads a project's stage (koine/0.4/A03/T01).
+    const leads = [session('Koine 0.4'), session('Kalyx 0.3')], tuning = { model: null, effort: null, ultracode: null };
+    const two = live({ leads: [{ session: leads[0].id, stage: 'koine/0.4', account: 1, status: 'busy', asked: tuning, actual: tuning }] }, { sessions: sessions(leads) });
+    expect(names(withoutOwn(launcherOf(two), sessionsOf(atlas, two).others))).toEqual([`账号 1 ${leads[1].id}`]);
     expect([rowOfOwn(view, { session: mine.id })?.href, rowOfOwn(view, { session: 'a1b2c3d4' })]).toEqual([`https://claude.ai/code/${mine.link}`, undefined]);
   });
 });

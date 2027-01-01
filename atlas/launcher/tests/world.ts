@@ -2,7 +2,7 @@
 // real one writes, and the test says what it does next. Everything the launcher does to it is an effect, and it can be made to
 // stop at any of them, before or after. The clock is the test's.
 
-import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { writeWhole } from '../../ledger/agent/store.ts';
@@ -86,9 +86,17 @@ export class Claude {
     this.screens = [SCREENS.prompt()];
     this.state = { version: versionOf(this.world.channel), listed: true, results: {}, replies: {}, calls: {}, wrote: {} };
     writeFileSync(this.env('ATLAS_CHANNEL')!, '');
-    writeFileSync(this.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: this.after('--model') }, effort: { level: this.after('--effort') }, version: this.world.version }));
+    this.line();
     this.set('idle');
   }
+  /** What it gives the command of its status line now, and `more`; or the `text` of it. */
+  line(more: object = {}, text = JSON.stringify({ model: { id: this.after('--model') }, effort: { level: this.after('--effort') }, version: this.world.version, ...more })): void {
+    const file = this.env('ATLAS_STATUS')!, now = this.world.now / 1000 + 0.001; // the process was started before that, at some moment of the same millisecond
+    writeFileSync(file, text);
+    utimesSync(file, now, now);
+  }
+  /** That so much of its context is used, in percent. */
+  uses = (used_percentage: unknown): void => this.line({ context_window: { used_percentage } });
   record(line: object): void {
     appendFileSync(path.join(this.account, 'projects', '-sample', `${this.id}.jsonl`), `${JSON.stringify(line)}\n`);
   }

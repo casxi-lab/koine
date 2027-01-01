@@ -3,12 +3,14 @@
 // now and comes with the live channel (src/board/sessions.ts); a source that was not read says 没有读数.
 
 import { ArrowUpRight, Inbox, MonitorOff, TriangleAlert } from 'lucide-react';
-import { useDeferredValue, useEffect, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import { withoutOwn } from '@/board/acts';
+import { rowSaid } from '@/board/handoff';
 import { launcherOf } from '@/board/launcher';
 import { notesOf, sessionsOf, timesOf, waitedText, type SessionRow, type SessionsView as View, type Times } from '@/board/sessions';
 import { NEED, todoHref, todosOf, type Todo } from '@/board/todo';
+import { usageOf } from '@/board/usage';
 import { PageHeader, Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
 import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
@@ -18,6 +20,7 @@ import { useAtlas, useLive } from '@/data';
 import type { LiveState } from '@/data/live';
 import { useKept } from '@/lib/kept';
 import { AsOfNote } from '@/views/asof-ui';
+import { useHashScroll } from '@/views/entity/nav';
 import { useNow } from '@/views/overview/states';
 import { Controlled } from './Controlled';
 import { Quota, type Opened } from './Quota';
@@ -56,16 +59,27 @@ function Loading() {
 
 const NONE: ReadonlySet<string> = new Set();
 
+/** The place on the page that the address names, for one who comes by a link; who comes back to the page finds it as he left it. */
+function useSought(): string | undefined {
+  const { key, hash } = useLocation(), [been, setBeen] = useKept(false, 'sought'), [back] = useState(been ? key : undefined);
+  useEffect(() => setBeen(true), [setBeen]);
+  return hash && back !== key ? hash.slice(1) : undefined;
+}
+
 function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: LiveState; clock: number }) {
   const [open, setOpen] = useKept(NONE);
   const opened: Opened = { has: name => open.has(name), toggle: name => setOpen(new Set(open.has(name) ? [...open].filter(x => x !== name) : [...open, name])) };
-  const controlled = <Controlled launcher={launcherOf(live)} view={view} />;
+  const sought = useSought();
+  useHashScroll(true, sought === undefined);
+  // What is said of a session's quota and the quota itself are one working out.
+  const launcher = launcherOf(live), groups = usageOf(view, clock);
+  const controlled = <Controlled launcher={launcher} view={view} groups={groups} now={clock} />;
   if (view.missing) return <div className="grid min-w-0 gap-6">{controlled}<EmptyState icon={MonitorOff} title="没有读数">{view.missing}</EmptyState></div>;
   // What is no longer followed is shown as of its last reading, its durations too; the quotas have the time of their own readings.
   const times = timesOf(view, clock);
   const notes = notesOf(view);
   // Of the accounts that were read, nothing is known of the others.
-  const others = withoutOwn(launcherOf(live), view.others), count = view.yours.length + others.length, above = others.length < view.others.length;
+  const others = withoutOwn(launcher, view.others), count = view.yours.length + others.length, above = others.length < view.others.length;
   const blind = view.unread.length > 0 || view.apart !== undefined, blank = view.unread.length === view.accounts.length && count === 0 && !above;
   return (
     <div className="grid min-w-0 gap-6">
@@ -75,10 +89,10 @@ function Body({ view, todos, live, clock }: { view: View; todos: Todo[]; live: L
           <Waiting todos={todos} times={times} part={blind} />
         </div>
       )}
-      <Quota view={view} now={clock} opened={opened} />
+      <Quota view={view} groups={groups} now={clock} opened={opened} />
       {controlled}
       <Section title="会话" id="sessions" count={blank || (blind && count === 0) ? undefined : count} description={above ? '调度程序开的列在上面，其中在等你的这里也有。' : undefined}>
-        {count > 0 ? <SessionTable yours={view.yours} others={others} live={live} now={times.mac} opened={opened} />
+        {count > 0 ? <SessionTable yours={view.yours} others={others} live={live} now={times.mac} opened={opened} said={r => rowSaid(r, launcher, groups, clock)} sought={sought} />
           : <p className="text-[13px] text-ink-2">{blank ? '没有读数' : blind ? '读到的账号里没有会话。' : above ? '没有别的会话。' : '现在没有会话。'}</p>}
       </Section>
       <Slots heavy={view.heavy} now={times.mac} />

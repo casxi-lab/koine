@@ -1,7 +1,7 @@
 // What the launcher reads and what it is given: Claude Code's files and screens, the two texts, the config. The samples have the
 // form of 2.1.358 and invented names. The numbers are those of progress/data/koine-0.4/a02-t01-cases.tsv.
 
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrivalOf, dialogOn, DIALOGS, hasInput, recordOf, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
@@ -78,9 +78,12 @@ describe('the files and the screen of a session', () => {
 
   it('reads the model and the effort from what the status line was given, and ultracode from the screen', () => {
     const file = path.join(tempDir(), 's');
-    expect(statusLine(file)).toEqual({ model: null, effort: null });
+    expect(statusLine(file)).toEqual({ model: null, effort: null, context: null });
+    symlinkSync('s', file); // no file, and looking for it is an error
+    expect(statusLine(file)).toEqual({ model: null, effort: null, context: null });
+    unlinkSync(file);
     writeFileSync(file, JSON.stringify({ session_id: 'x', effort: { level: 'low' }, model: { id: 'sample-5-5', display_name: 'Sample 5.5' } }));
-    expect(statusLine(file)).toEqual({ model: 'sample-5-5', effort: 'low' });
+    expect(statusLine(file)).toEqual({ model: 'sample-5-5', effort: 'low', context: null });
     expect([ultracodeOn(SCREENS.prompt()), ultracodeOn(SCREENS.prompt('● medium · ultracode · /effort')), ultracodeOn(SCREENS.prompt('/buddy'))]).toEqual([false, true, null]);
   });
 

@@ -39,10 +39,10 @@ const SLACK_MS = 30_000;
 /** Commands named to the launcher at once. */
 const LISTED = 200;
 /**
- * How long what the sessions said may be in one report, in bytes, so that the report is none that the site refuses (MAX_REPORT of
+ * How long what the sessions said may be in one report, and those that lead a stage, in bytes, so that the report is none that the site refuses (MAX_REPORT of
  * deploy/atlas_server/commands.py) when all else in it is as long as it may be. What there is no room for goes with the next.
  */
-export const ROOM = 128 << 10;
+export const ROOM = 120 << 10;
 
 /** What a round may do of the verifier's. All but `voidRevoked` throw Unavailable. */
 export interface Turn {
@@ -63,7 +63,7 @@ export interface CarrierOptions {
 }
 
 /** The launcher as the site is told of it: whether it answers, since when not, and what it said last. */
-export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' | 'notices' | 'antigravity'> {
+export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' | 'notices' | 'antigravity' | 'leads'> {
   answers: boolean;
   since?: string;
   sessions: SessionReport[];
@@ -71,14 +71,26 @@ export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' 
 }
 /** A session without what it reported and the ledger does not have. */
 const mute = ({ unwritten: _, refused: __, ...s }: SessionReport): SessionReport => s;
-/** The same for a server that is older than the sessions in the App: it refuses a whole report for one key or word that it does not know. */
-export const withoutApp = ({ antigravity: _, ...r }: LauncherReport): LauncherReport => r;
-/** For one that is older than messages, notices and reports. */
-export const withoutTalk = ({ talk: _, notices: __, antigravity: ___, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(mute) });
-/** And for one that is older than seats and memory. */
-export const asBefore = ({ seats: _, memory: __, talk: ___, notices: ____, antigravity: _____, sessions, ...r }: LauncherReport): LauncherReport => ({
-  ...r, sessions: sessions.map(mute).map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
-});
+// For a server that is older, which refuses a whole report for one key or word that it does not know: each of these without what the one before it leaves out, too.
+/** Older than the handing over (koine/0.4/A03/T01): without the sessions that lead a stage, and how much of its context each has used. */
+export const withoutLeads = ({ leads: _, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(({ context: _, ...s }) => s) });
+/** Whether there is anything of that in it: else it is the same report once more. */
+export const hasLeads = ({ leads, sessions }: LauncherReport): boolean => leads !== undefined || sessions.some(s => s.context !== undefined);
+/** Older than the sessions in the App. */
+export const withoutApp = (r: LauncherReport): LauncherReport => {
+  const { antigravity: _, ...rest } = withoutLeads(r);
+  return rest;
+};
+/** Older than messages, notices and reports. */
+export const withoutTalk = (r: LauncherReport): LauncherReport => {
+  const { talk: _, notices: __, sessions, ...rest } = withoutApp(r);
+  return { ...rest, sessions: sessions.map(mute) };
+};
+/** And older than seats and memory. */
+export const asBefore = (r: LauncherReport): LauncherReport => {
+  const { seats: _, memory: __, sessions, ...rest } = withoutTalk(r);
+  return { ...rest, sessions: sessions.map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })) };
+};
 
 const saysMore = (s: SessionReport): boolean => s.unwritten !== undefined || s.refused !== undefined;
 /** Under way: the launcher has it, or may have it. */
@@ -185,16 +197,18 @@ export class Carrier {
    * them, and then those that are put away, the last first.
    */
   get report(): LauncherReport {
-    const { sessions = [], paused = [], seats, memory, talk, notices, antigravity } = this.last ?? {};
+    const { sessions = [], paused = [], seats, memory, talk, notices, antigravity, leads } = this.last ?? {};
     let room = ROOM;
     const fits = (said: object) => (room -= Buffer.byteLength(JSON.stringify(said)) + 1) >= 0;
+    // First those that lead: they are few, and are there in each report.
+    const leading = leads?.filter(fits);
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
     const first = [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS);
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
       sessions: first.map(s => (!saysMore(s) || fits([s.unwritten, s.refused]) ? s : mute(s))), paused: paused.slice(0, TAKEN.SESSIONS),
       ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk).filter(fits) }),
-      ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }), ...(antigravity && { antigravity }),
+      ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }), ...(antigravity && { antigravity }), ...(leading && { leads: leading }),
     };
   }
   private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));
@@ -218,7 +232,7 @@ export class Carrier {
     const has = [...this.has], hasNotices = this.hasNotices.slice(0, LISTED);
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, antigravity: true, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, antigravity: true, leads: true, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
