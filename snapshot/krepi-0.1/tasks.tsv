@@ -95,6 +95,6 @@ krepi/0.1/V08/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V09/T00	COMPLETE	PASS	生效	2	recording	3	-	-	-	否	D1;D2;D3;D4;D5;D6	-	14340
 krepi/0.1/V09/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 krepi/0.1/V10/T00	COMPLETE	PASS	生效	2	recording	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	15966
-krepi/0.1/V10/T01	IN PROGRESS	NOT RUN	生效	2	recording	-	-	-	-	是	-	-	18299
+krepi/0.1/V10/T01	IN PROGRESS	NOT RUN	生效	3	opened	-	-	-	-	是	-	-	18309
 krepi/0.1/V11/T00	COMPLETE	PASS	生效	2	ready	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	18054
 krepi/0.1/V11/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
