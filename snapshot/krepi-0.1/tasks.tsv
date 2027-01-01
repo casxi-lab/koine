@@ -21,7 +21,7 @@ krepi/0.1/F01/T07	COMPLETE	PASS	生效	3	ready	-	-	-	-	否	D1;D2;D3	-	16936
 krepi/0.1/F02/T00	COMPLETE	PASS	-	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3807
 krepi/0.1/F02/T01	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3808
 krepi/0.1/F02/T02	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3809
-krepi/0.1/F02/T03	IN PROGRESS	NOT RUN	生效	3	implementing	-	-	-	-	是	D2;D3;D4;D5;D6	-	17800
+krepi/0.1/F02/T03	IN PROGRESS	NOT RUN	生效	3	review	1	-	-	-	是	D2;D3;D4;D5;D6	-	17803
 krepi/0.1/F02/T04	COMPLETE	PASS	-	2	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3810
 krepi/0.1/F02/T05	COMPLETE	PASS	生效	1	-	-	-	-	-	否	D1;D2;D3;D4;D5	-	3811
 krepi/0.1/F03/T00	COMPLETE	PASS	生效	3	-	-	-	-	-	否	D1;D2;D3;D4;D5;D6	-	3812
