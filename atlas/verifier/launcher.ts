@@ -9,14 +9,11 @@
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
-import { lstatSync } from 'node:fs';
-import path from 'node:path';
-import { checkSocketDir } from '../ledger/agent/secrets.ts';
-import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
+import type { ReadPeer } from '../ledger/agent/socket.ts';
 import { type Became, type DoAnswer, type Memory, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { REPLY, unfit } from '../shared/session-text.ts';
-import { askSocket } from './ledger.ts';
+import { askOwner } from './ledger.ts';
 import { Unavailable } from './verifier.ts';
 
 /** How long after it is handed over the launcher may still take a command: well before its answer is waited for no more. */
@@ -147,13 +144,7 @@ export class LauncherSocket implements Launcher {
 
   private async ask<T extends { ok: boolean }>(request: Record<string, unknown>, ms: number): Promise<T> {
     try {
-      const dir = path.dirname(this.socket), { uid, mode } = lstatSync(dir);
-      checkSocketDir(dir, uid, undefined, 'the launcher\'s');
-      if ((mode & 0o007) !== 0) throw new Error(`${dir} has mode ${(mode & 0o777).toString(8)}: others may read or search it`);
-      return await askSocket<T>(this.socket, request, ms, c => {
-        const peer = peerOf(c, this.o.readPeer).uid;
-        if (peer !== uid) throw new Error(`uid ${peer} is at the socket, and its directory is uid ${uid}'s`);
-      });
+      return await askOwner<T>(this.socket, request, ms, this.o.readPeer, 'the launcher\'s');
     } catch (e) {
       return this.none((e as Error).message);
     }

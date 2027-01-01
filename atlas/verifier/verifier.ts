@@ -23,8 +23,8 @@
 //
 // With a launcher in the config what is accepted is carried out (carry.ts; koine/0.4/A02/T01), and some kinds are taken that
 // are refused without one: a dispatch, which the ledger holds as it does an advance, and 先停一下, 继续, 停止 and 重启, which are
-// accepted by their signature alone and are in the audit log and nowhere else; so is a message for a session (koine/0.4/A02/T02). An advance or a dispatch is then refused while another
-// one of its task is not over.
+// accepted by their signature alone and are in the audit log and nowhere else, as is a message to a session (koine/0.4/A02/T02). An advance
+// or a dispatch is then refused while another one of its task is not over.
 
 import type { HeldCommand, TaskNow } from '../ledger/agent/agent.ts';
 import { machineMs } from '../ledger/agent/clock.ts';
@@ -33,6 +33,7 @@ import { briefDigest, identify, questionDigest, type Question } from '../shared/
 import { HERE, type Reason } from '../shared/command/reasons.ts';
 import { signedAnswerNumber } from '../shared/command/numbers.ts';
 import type { Stage } from '../shared/command/stages.ts';
+import { readQuestion, type Said, type Signed } from './answers.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
 import { Carrier, type LauncherReport } from './carry.ts';
 import type { Config } from './config.ts';
@@ -261,6 +262,20 @@ export class Verifier {
   /** The results the site has not taken yet. */
   reports(): Promise<Report[] | { halt: Halt }> {
     return this.inTurn(async s => this.untold(s));
+  }
+
+  /**
+   * What the owner answered under this number, for a session that asks whether it was he (answers.ts). It is read at once, as this process has it,
+   * and waits for nothing: not for the ledger either, which may be asked for something else.
+   */
+  answered(request: unknown): Said {
+    const number = readQuestion(request);
+    if (number === undefined) return { ok: false, code: 'bad-request', reason: 'it asks {"op":"answer","number":...}' };
+    if (!this.state) return { ok: false, code: 'stopped', reason: `the verifier takes no command${this.halt ? ` (${this.halt.code})` : ''}` };
+    const e = [...this.state.entries.values()].find(e => e.kind === 'answer' && e.status === 'accepted' && e.answer === number);
+    if (!e) return { ok: true, answer: null };
+    const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>;
+    return { ok: true, answer: { number, decision: target.decision!, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), question: object!, key: e.key } };
   }
 
   /** The passkeys that count, by their credential ids, and the commands still to be carried out: what the site shows of the verifier itself. */

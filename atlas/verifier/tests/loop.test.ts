@@ -646,6 +646,24 @@ describe('with a server that is not trusted', () => {
     expect(log.filter(l => /site/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew']);
   });
 
+  it('koine/0.4/A02/T02, case 10: a server that knows no answers is told the rest, and has them once it knows them; the launcher is told only then', async () => {
+    let t = 0;
+    const c = await new Chain().opened(), m = await c.sign('message'), { talk } = c.mac.launcher;
+    await c.wait(2);
+    c.mac.world.last.reply('样例');
+    await c.wait(1);
+    const second = (then: Answer): Answer => (body, res) => (body.launcher?.talk ? says(400) : then)(body, res), nine: Answer = (_, res) => {
+      t += 9 * 60_000;
+      gives()({}, res);
+    };
+    const s = await server(second(gives()), second(nine), second(nine), says(500)), { log } = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 4);
+    expect([s.bodies.map(b => b.launcher.talk), talk.replies]).toEqual([[[{ number: m.number, text: '样例' }], undefined, undefined, [{ number: m.number, text: '样例' }]], [{ number: m.number, text: '样例' }]]);
+    expect(Object.keys(s.bodies[1].launcher)).toContain('seats');
+    await vi.waitFor(() => expect([s.bodies.at(-1)!.launcher.talk, talk.replies]).toEqual([[], []]), LIMIT);
+    expect(log.join('\n')).not.toContain('样例');
+  });
+
   it('koine/0.4/A02/T01, batch 4: that there is no launcher any more is said as such, and where that is refused, that something is left out', async () => {
     const c = await new Chain().opened();
     c.v.launcher = undefined;

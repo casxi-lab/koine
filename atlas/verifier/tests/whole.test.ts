@@ -116,6 +116,25 @@ describe('from the page to a session and back', () => {
     for (const secret of ['开工', 'projects', w.c.mac.config.accounts['1'], w.c.mac.config.state]) expect(said).not.toContain(secret);
   });
 
+  it('koine/0.4/A02/T02, cases 1 and 10: a message is said once, and its answer is at the site once, also when both programs are started anew before it gets there', async () => {
+    const w = await whole(), d = await w.sign('dispatch');
+    await w.until(d.number, 'delivered');
+    const claude = w.c.mac.world.last;
+    claude.finish('做了');
+    await w.until(d.number, 'done');
+    expect(await w.live()).toMatchObject({ talk: true });
+    const m = await w.sign('message', { body: { text: '停在哪里？' } }), row = async () => (await w.site()).commands.find(x => x.number === m.number) as Report & { reply?: string };
+    await w.until(m.number, 'delivered');
+    claude.reply('在第 3 步。\n<b>还差两步</b>');
+    w.c.mac.launcher.tick();
+    w.c.restart('launcher');
+    w.c.restart('verifier');
+    await vi.waitFor(async () => expect(await row()).toMatchObject({ reply: '在第 3 步。\n<b>还差两步</b>', stage: { at: 'done', reason: 'replied', since: expect.any(String) } }), LIMIT);
+    await vi.waitFor(() => expect(w.c.mac.launcher.talk.replies).toEqual([]), LIMIT);
+    expect(w.got(m.number)).toBe(1);
+    expect([...w.log, ...w.c.v.log, ...w.c.mac.log, JSON.stringify(await w.live())].filter(l => /停在|第 3 步/.test(l))).toEqual([]);
+  });
+
   it('case 10: a fixed file that is not as packaged: the site has its name, and the launcher is heard all the same', async () => {
     const w = await whole(), { mac } = w.c;
     for (const file of ['channel.mjs', 'mcp.json', 'prompt.md', 'prompt-ultracode.md']) {

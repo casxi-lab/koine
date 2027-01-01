@@ -815,6 +815,47 @@ class Launcher(CommandsCase):
             self.given(launcher=launcher, results=[result(one)])
             self.assertEqual(rows()[number(one)], ("accepted", None, None))
 
+    def test_what_a_session_answered(self):
+        """koine/0.4/A02/T02, cases 10, 11 and 14."""
+        one, two, text = command(1), command(2), "在第 3 步。\n<script>x</script>\u202e"
+        said = lambda *talk: {**self.SAID, "talk": [{"number": n, "text": t} for n, t in talk]}
+        rows = lambda: {row["number"]: row.get("reply") for row in self.list()["commands"]}
+        self.ask(launcher=said())
+        self.assertEqual(self.topics()["launcher"], {**self.SAID, "talk": True})
+        self.send(one)
+        self.send(two)
+        before = self.topic()
+        # One of a command that is not here stands in the way of no other.
+        self.given(launcher=said((number(command(9)), "样例"), (number(one), text)), results=[result(one), result(two)])
+        self.assertEqual(rows(), {number(one): text, number(two): None})
+        self.assertNotEqual(self.topic(), before)
+        self.assertNotIn("script", json.dumps([self.topics(), self.logs]))
+        # The first stands, and the same again is no change.
+        before = self.topic()
+        self.given(launcher=said((number(one), "另一个")))
+        self.assertEqual((rows()[number(one)], self.topic()), (text, before))
+        self.stop()
+        self.start()
+        self.assertEqual(rows(), {number(one): text, number(two): None})
+        # It goes with its command.
+        for n in range(10, 10 + C.KEEP):
+            self.ask(launcher=said())
+            self.send(command(n))
+            self.given(launcher=said(), results=[result(command(n))])
+        self.assertNotIn(number(one), rows())
+        self.assertEqual(self.asked("SELECT count(*) FROM replies"), [(0,)])
+
+    def test_what_is_no_answer_of_a_session(self):
+        self.ask()
+        talk = lambda *given: {**self.SAID, "talk": list(given)}
+        good = {"number": number(command()), "text": "样例"}
+        for fine in (talk(), talk(*[good] * 10), talk({**good, "text": "\N{GRINNING FACE}" * 4000}), talk({**good, "text": "a\n\tb"})):
+            self.assertEqual(self.ask(launcher=fine)[0], 200)
+        for wrong in (talk(*[good] * 11), talk({**good, "text": "长" * 4001}), talk({**good, "text": ""}), talk({**good, "text": 5}), talk({**good, "text": "a\x07"}), talk({**good, "text": "a\rb"}),
+                      talk({**good, "number": "x"}), talk({**good, "more": 1}), talk({"number": good["number"]}), talk("x"), {**self.SAID, "talk": "x"}):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
+
     def test_case_39_what_is_no_report(self):
         one, session = command(), self.SESSION
         self.ask()
