@@ -46,6 +46,8 @@ export const isAway = (reason: string | undefined): reason is (typeof AWAY)[numb
 export type Waits = (typeof WAITS)[number];
 /** A start with this in the place of a workspace is for the App, and its account one of the App's; `antigravity-1` is that in a `detail`. */
 export const ANTIGRAVITY = 'antigravity';
+/** The steps that are said in a session there. All else but a stop and a restart is not done in one. */
+export const APP_STEPS: readonly unknown[] = ['open-batch', 'write-stop', 'close', 'unblock'];
 
 /** Why one was not done that the launcher did not end: its own reasons are in launcher/protocol.ts. */
 export type Ended =

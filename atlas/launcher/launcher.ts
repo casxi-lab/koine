@@ -195,7 +195,8 @@ export class Launcher {
     if (running.length > 0) this.roster.save();
     this.antigravity = new Antigravity({
       state: o.config.state, config: o.config.antigravity, app: o.app, journal: this.journal, now: this.now, clock: this.clock, write: o.write, briefs: this.briefs, result: (c, b) => this.result(c, b),
-      titleOf: task => titleOf(task, o.config.titlePrefix), claudeOf: this.claudeOf, stoppedAt: this.stoppedAt, isPaused: task => this.roster.marks[task]?.paused ?? false, isTaken: this.isTaken,
+      titleOf: task => titleOf(task, o.config.titlePrefix), claudeOf: this.claudeOf, stoppedAt: this.stoppedAt, isPaused: task => this.roster.marks[task]?.paused ?? false, known: task => this.known(task), isTaken: this.isTaken,
+      restartOf: s => this.restartOf(s), log: o.log,
     });
   }
 
@@ -223,7 +224,9 @@ export class Launcher {
     if (r.talk) this.talk.drop(r.talk);
     if (r.notices) this.notices.taken(r.notices);
     const talk = r.talk ? this.talk.replies.slice(0, AT_ONCE) : [];
-    for (const c of r.done.map(d => commands.get(d))) if (c && isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
+    const done = r.done.flatMap(d => commands.get(d) ?? []);
+    for (const c of done) if (isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
+    this.antigravity.done(done.map(c => c.number));
     this.survey();
     // Looked for each time: of those that it names here the verifier asks the ledger before it hands a start over.
     const others = this.lookAround(), paused = Object.keys(this.roster.marks).filter(t => this.roster.marks[t].paused);
@@ -231,7 +234,7 @@ export class Launcher {
       ok: true, process: this.process,
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
       sessions: [...this.roster.sessions].sort((a, b) => rank(b) - rank(a)).map(s => this.report(s)),
-      paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf), ...this.antigravity.sessions.map(s => s.task)])],
+      paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf), ...this.antigravity.sessions.filter(s => !s.archived).map(s => s.task)])],
       seats: others.unread.length > 0 ? { unread: others.unread } : this.seats(others), memory: this.memory!.is,
       commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...((this.tracks.get(d)?.over || this.antigravity.isOver(commands.get(d)!)) && { over: true as const }) } : { state: 'none' as const }])),
       ...(r.talk && { talk }), ...(r.notices && { notices: this.notices.report(Math.min(AT_ONCE - talk.length, NOTICES_AT_ONCE)) }),
@@ -716,7 +719,7 @@ export class Launcher {
   }
 
   /** Which words a session is restarted with: it goes on by itself only where its task is known to be open. */
-  private restartOf(s: Session): keyof typeof SAID {
+  private restartOf(s: Pick<Session, 'task' | 'reopened'>): keyof typeof SAID {
     const state = this.known(s.task)?.state;
     if (this.roster.marks[s.task]?.paused) return 'restartPaused';
     return state === 'open' ? 'restart' : state === 'complete' || s.reopened ? 'reopened' : 'restartUnknown';

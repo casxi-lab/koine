@@ -3,52 +3,14 @@
 
 import { readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
-import { Antigravity, type Conversation } from '../antigravity.ts';
 import { parseConfig } from '../config.ts';
 import { IN_APP, signedSaid } from '../prompts.ts';
-import { type AppReport, FRESH_MS, type SyncAnswer } from '../protocol.ts';
+import { FRESH_MS, type SyncAnswer } from '../protocol.ts';
 import { FakeApp, type Fault, MODEL, ONE, OTHER, THREE, TOKEN, TWO } from './fake-app.ts';
-import { BRIEF, removeDirs, Rig, START as T0, Stopped, TASK } from './world.ts';
-
-// Of an open stop that has no session any more the launcher says that it is done: so nothing is open of one that is taken away, in all of these.
-const its = Antigravity.prototype as unknown as { remove(s: Conversation): void; openOf(s: Conversation): unknown[] }, { remove } = its;
-its.remove = function (s) {
-  expect(this.openOf(s), 'what is open of a session that is taken away').toEqual([]);
-  remove.call(this, s);
-};
-
-const apps: FakeApp[] = [];
-afterEach(async () => {
-  for (const a of apps.splice(0)) await a.close();
-  removeDirs();
-});
-
-type InApp = Rig & { app: FakeApp };
-async function rig(): Promise<InApp> {
-  const app = await FakeApp.start();
-  apps.push(app);
-  return new Rig({}, app) as InApp;
-}
-const START = { body: { workspace: 'antigravity' } }, TITLE = 'Koine 0.4 A02/T01';
-const report = async (r: Rig): Promise<AppReport> => ((await r.launcher.handle({ op: 'sync', tasks: {}, done: [], commands: [], antigravity: true })) as SyncAnswer).antigravity!;
-const nameOf = (r: Rig, i = -1): string => r.launcher.antigravity.sessions.at(i)!.id.slice(0, 8);
-const stop = (r: Rig, name = nameOf(r)) => r.do('stop', { target: { session: name } });
-/** In short: the state, the reason and the detail. */
-const of = async (r: Rig, c: { digest: string }): Promise<string> => {
-  const { state, reason, detail, over } = (await r.of(c)) as Record<string, unknown>;
-  return [state, reason, detail, over && 'over'].filter(Boolean).join(' ');
-};
-/** One call that goes wrong, or so many of them. */
-const once = (method: string, fault: Fault, times = 1): FakeApp['fault'] => m => (m === method && times-- > 0 ? fault : undefined);
-/** A session that is at work on its first words. */
-async function opened(): Promise<InApp & { start_: Awaited<ReturnType<Rig['do']>> }> {
-  const r = await rig(), start = await r.do('dispatch', START);
-  await r.pass(8);
-  expect(await of(r, start)).toBe('delivered app-ledger');
-  return Object.assign(r, { start_: start });
-}
+import { apps, type InApp, nameOf, of, once, opened, report, rig, START, stop, TITLE } from './in-app.ts';
+import { BRIEF, START as T0, Stopped, TASK } from './world.ts';
 
 describe('T04: a start in the App', () => {
   it('case 9: opens one conversation, with the title, the model, the tag and the signed text, and waits for the ledger', async () => {
@@ -410,14 +372,14 @@ describe('T04: how a stop ends', () => {
     }
   });
 
-  it('row 11 of the states: nor is there a word of one that did nothing with the words of its command, or that is gone since its turn was over', async () => {
+  it('rows 11 and 24 of the states: one that did nothing with the words of its command was stopped before its first step; and of one that is gone since its turn was over there is no word', async () => {
     const r = await opened(), { app } = r;
     app.last.run = 'IDLE';
     await r.pass(18);
     expect([await of(r, r.start_), app.last.steps.length]).toEqual(['delivered app-ledger over', 1]);
     await stop(r);
     await r.pass(6);
-    expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['no-report app-ledger', []]);
+    expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['not-followed session-stopped', [{ number: r.start_.number, seen: true }]]);
 
     const q = await opened();
     q.app.last.finish();
@@ -816,7 +778,7 @@ describe('T04: who is signed in, and what cannot be read', () => {
   });
 
   it('row 11: what of it runs in the background is asked as soon as it is there, and is what was read last while the table cannot be read', async () => {
-    const r = await opened(), { app } = r, status = async () => (await report(r)).sessions[1].status;
+    const r = await opened(), { app } = r, status = async () => (await report(r)).sessions[0].status; // the one that had a command last
     await r.do('dispatch', { ...START, target: { task: 'koine/0.4/A02/T02' } });
     while (app.opens === 1) await r.pass(0.5);
     app.last.finish();
@@ -877,13 +839,13 @@ describe('T04: what is sent', () => {
 });
 
 describe('T04: what does not go there', () => {
-  it('case 38: a pause, the end of one, a message, a change of the plan and a notice, and until they can be done a step and a restart, are refused, and the App is not asked for anything', async () => {
-    const r = await opened(), session = { target: { session: nameOf(r) } };
+  it('case 38: a pause, the end of one, a message, a change of the plan and its notice are refused, and the App is not asked for anything', async () => {
+    const r = await opened(), basis = { seq: 7, commit: 'a'.repeat(40) };
     await r.pass(3);
     const answers = [];
     r.app.calls.length = 0;
-    for (const [kind, over] of [['pause', {}], ['resume', {}], ['advance', {}], ['advance', { body: { action: 'plan-change', basis: { seq: 7, commit: 'a'.repeat(40) } } }], ['restart', session]] as const) answers.push((await r.do(kind, over)).answer);
-    answers.push(await r.give(await r.sign('message', Math.floor((r.world.now - T0) / 1000), session)));
+    for (const [kind, over] of [['pause', {}], ['resume', {}], ...['plan-change', 'notify'].map(action => ['advance', { body: { action, basis } }] as const)] as const) answers.push((await r.do(kind, over)).answer);
+    answers.push(await r.give(await r.sign('message', Math.floor((r.world.now - T0) / 1000), { target: { session: nameOf(r) } })));
     expect(answers).toEqual(answers.map(() => ({ ok: true, state: 'not-done', reason: 'app-cannot' })));
     expect(r.app.calls.filter(c => !['GetConversation', 'GetCascadeTrajectorySteps'].includes(c.method))).toEqual([]);
     expect([r.app.last.steps.length, r.app.last.queue, (await r.sync()).paused]).toEqual([1, [], []]);

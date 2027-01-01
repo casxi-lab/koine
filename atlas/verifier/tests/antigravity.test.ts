@@ -4,14 +4,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { signedSaid } from '../../launcher/prompts.ts';
+import { noLonger, signedSaid } from '../../launcher/prompts.ts';
 import { FakeApp, MODEL, ONE, THREE, TOKEN, TWO } from '../../launcher/tests/fake-app.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { httpServer } from '../../ledger/agent/server.ts';
 import { quoted } from '../../shared/session-text.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify } from '../../shared/command/digest.ts';
-import { Chain, START_BRIEF, TASK } from './chain.ts';
+import { BASIS, Chain, START_BRIEF, TASK } from './chain.ts';
 import { Programs } from './programs.ts';
 import { removeDirs } from './rig.ts';
 
@@ -106,6 +106,104 @@ describe('T04: from the signature to the App', () => {
     const d = await c.sign('dispatch', START);
     await c.wait(1);
     expect([await c.of(d), c.app.opens]).toEqual(['not-done elsewhere 1', 0]);
+  });
+});
+
+const OPEN = { body: { action: 'open-batch', batch: 1, basis: BASIS, agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } }, brief: `${TASK}：开第 1 批\n` };
+/** The task is started, its session is at rest, and its first batch can be opened. */
+async function started(): Promise<Awaited<ReturnType<typeof opened>>> {
+  const c = await opened();
+  c.app.last.finish();
+  c.v.ledger.done.add(c.start.number);
+  await c.wait(20);
+  expect(await c.of(c.start)).toBe('done');
+  c.says({ step: { kind: 'open-batch', batch: 1 } });
+  return c;
+}
+/** What was said in the App after the start, by the number it was said with. */
+const said = (app: FakeApp): string[] => app.calls.filter(x => x.method === 'SendUserCascadeMessage').map(x => x.body.clientMessageId as string);
+
+describe('T04: the next step, from the signature to the App', () => {
+  it('case 21: to open the first batch comes into the session once, and is done when the ledger has it', async () => {
+    const c = await started(), { app } = c, open = await c.sign('advance', OPEN);
+    await c.wait(8);
+    expect([await c.of(open), said(app), app.last.steps.at(-1)!.user]).toEqual(['delivered app-ledger', [open.number], signedSaid(open.number, 1) + quoted(OPEN.brief)]);
+    c.v.ledger.done.add(open.number);
+    await c.wait(20);
+    expect([await c.of(open), said(app).length]).toEqual(['done', 1]);
+  });
+
+  it('case 22: signed while the session is at work it waits here, and nothing of it is in the App; taken back then, it never is; and else it is said once at rest', async () => {
+    const c = await started(), { app } = c;
+    app.last.say('words of the owner in the App');
+    await c.wait(8);
+    const first = await c.sign('advance', OPEN);
+    await c.wait(60);
+    expect([await c.of(first), said(app), app.last.queue]).toEqual(['queued busy', [], []]);
+    await c.withdraw(first.command);
+    app.last.finish();
+    await c.wait(20);
+    expect([await c.of(first), said(app)]).toEqual(['withdrawn', []]);
+
+    app.last.say('words of the owner in the App');
+    await c.wait(8);
+    const second = await c.sign('advance', OPEN);
+    await c.wait(40);
+    const { journal } = c.mac.launcher;
+    expect([await c.of(second), journal.commands.get(second.digest)]).toEqual(['queued busy', undefined]);
+    app.last.finish();
+    await c.wait(40);
+    expect([await c.of(second), said(app)]).toEqual(['delivered app-ledger', [second.number]]);
+  });
+
+  it('case 23: a turn that is over while the ledger has nothing is said as that, and is done when it has', async () => {
+    for (const isFirst of [true, false]) {
+      const c = await started(), open = await c.sign('advance', OPEN);
+      await c.wait(8);
+      if (isFirst) c.v.ledger.done.add(open.number);
+      c.app.last.finish();
+      await c.wait(isFirst ? 20 : 8);
+      expect(await c.of(open), `${isFirst}`).toBe(isFirst ? 'done' : 'delivered app-ledger over');
+      c.v.ledger.done.add(open.number);
+      await c.wait(20);
+      expect(await c.of(open), `${isFirst}`).toBe('done');
+    }
+  });
+
+  it('case 30: waits for its account, with the reason and as long as it takes; what it was signed for is looked at again before it is said', async () => {
+    for (const isStill of [true, false]) {
+      const c = await started(), { app } = c;
+      app.login = TWO;
+      await c.wait(35);
+      const open = await c.sign('advance', OPEN);
+      await c.wait(5);
+      expect(await c.of(open)).toBe('queued app-account 2');
+      await c.wait(400);
+      expect([await c.of(open), said(app)]).toEqual(['queued app-account 2', []]);
+      // While nothing can be said nothing is handed over, and the launcher's journal does not grow.
+      const { lines } = c.mac.launcher.journal.place;
+      await c.wait(120);
+      expect(c.mac.launcher.journal.place.lines).toBe(lines);
+      if (!isStill) c.says({ step: { kind: 'close' } });
+      app.login = ONE;
+      await c.wait(60);
+      expect([await c.of(open), said(app)], `${isStill}`).toEqual(isStill ? ['delivered app-ledger', [open.number]] : ['not-done premise', []]);
+    }
+  });
+
+  it('row 36: what was stopped and is in the ledger all the same is not said to count no more; what is not is', async () => {
+    for (const isDone of [true, false]) {
+      const c = await started(), { app } = c, open = await c.sign('advance', OPEN);
+      await c.wait(8);
+      const s = await c.sign('stop');
+      await c.wait(8);
+      expect([await c.of(open), await c.of(s)]).toEqual(['not-followed session-stopped', 'done']);
+      if (isDone) c.v.ledger.done.add(open.number);
+      c.says({ step: { kind: 'open-batch', batch: 2 } });
+      const next = await c.sign('advance', { ...OPEN, body: { ...OPEN.body, batch: 2 } });
+      await c.wait(12);
+      expect([await c.of(next), said(app), app.last.steps.at(-1)!.user!.includes(noLonger(open.number)), await c.of(open)], `${isDone}`).toEqual(['delivered app-ledger', [open.number, next.number], !isDone, 'not-followed session-stopped']);
+    }
   });
 });
 

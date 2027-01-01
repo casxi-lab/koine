@@ -17,14 +17,16 @@
 // The notices between the sessions (rows 23 and 24) take the same way to the site, each again whenever it has changed. Nothing here acts on one.
 //
 // A session in the Antigravity App (koine/0.4/A02/T04) is one of the launcher's like the others, but for this: it says more often why, of a command
-// that is under way too. A stop that the App could not be told comes back, waits for that, and is tried again until it is five minutes old.
+// that is under way too. A stop that the App could not be told comes back, waits for that, and is tried again until it is five minutes old. A step waits here for all
+// that is in its way there, for in the App it could not be taken back. What ended without being done is named in the words of the next step as not counting any more: so the
+// launcher is told of each that the ledger has all the same before it gets one.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Away, type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type AppSession, type Away, type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
-import { ANTIGRAVITY, isAway, type Ended, type Stage, type Waits } from '../shared/command/stages.ts';
+import { ANTIGRAVITY, APP_STEPS, isAway, type Ended, type Stage, STAGES, type Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
 import { type Heard, type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
 import { CARRIED, type Entry, IN_LEDGER, type Kept, type State } from './state.ts';
@@ -36,8 +38,8 @@ const FACTS_MS = 15_000, LOOK_MS = 30_000;
 const AGAIN_MS = 10_000;
 /** What two clocks may be apart (OD-D701). */
 const SLACK_MS = 30_000;
-/** Commands named to the launcher at once. */
-const LISTED = 200;
+/** Commands named to the launcher at once, and of them those that ended in the App. */
+const LISTED = 200, ENDED = 100;
 /**
  * How long what the sessions said may be in one report, in bytes, so that the report is none that the site refuses (MAX_REPORT of
  * deploy/atlas_server/commands.py) when all else in it is as long as it may be. What there is no room for goes with the next.
@@ -96,7 +98,9 @@ function commandOf(e: Entry): Command | undefined {
 }
 
 /** What a command in the queue waits for, since when and since when by the machine's clock that was seen last; and whether the site has taken it. */
-interface Wait { reason: Waits; detail?: string; since: string; at: number; taken: boolean }
+interface Wait extends Held { since: string; at: number; taken: boolean }
+interface Held { reason: Waits; detail?: string }
+const BUSY: Held = { reason: 'busy' }, PAUSED: Held = { reason: 'paused' };
 
 /** Whether what the owner signed for still holds (progress/data/koine-0.4/a02-t01-actions.tsv, `premise`); undefined where the plan is not read. */
 function holds(c: Command, t: TaskNow): boolean | undefined {
@@ -121,6 +125,8 @@ export class Carrier {
   private told: ReadonlySet<string> = new Set();
   private done: ReadonlySet<string> = new Set();
   private asked = -Infinity;
+  /** Of the commands of the sessions in the App that are over those which the launcher was told that the ledger has. */
+  private counted: string[] = [];
   /** The numbers of the messages whose replies the site has, until the launcher was told so. */
   private has: string[] = [];
   /** The same of the notices, each with the last change of it that the site has. */
@@ -156,7 +162,7 @@ export class Carrier {
   /** Ask the launcher, and take in what it says of the commands that it has, or may have. */
   private async listen(t: Turn): Promise<void> {
     const open = [...t.s.entries.values()].filter(isOpen).slice(0, LISTED);
-    this.sync = await this.ask(open);
+    this.sync = await this.ask(t.s, open);
     if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
   }
 
@@ -211,14 +217,21 @@ export class Carrier {
 
   // What the launcher says.
 
-  private async ask(open: Entry[]): Promise<Heard | undefined> {
+  /** Of the commands of the sessions in the App those that are over, and that the ledger has, the last of them. */
+  private ended(s: State): string[] {
+    const tasks = (this.last?.antigravity?.sessions ?? []).map(x => `"task":"${x.task}"`);
+    if (tasks.length === 0) return [];
+    return [...s.entries.values()].filter(e => IN_LEDGER.has(e.kind) && this.done.has(e.digest) && e.stage && STAGES[e.stage.at].over && tasks.some(t => e.command.includes(t))).map(e => e.digest).slice(-ENDED);
+  }
+
+  private async ask(s: State, open: Entry[]): Promise<Heard | undefined> {
     // How far the journal was that has these commands: as this process knows it, or as they were written down with.
     const known = this.last?.journal ?? open.flatMap(e => e.stage!.journal ?? []).sort((a, b) => b.lines - a.lines)[0];
     let a: Heard;
-    const has = [...this.has], hasNotices = this.hasNotices.slice(0, LISTED);
+    const has = [...this.has], hasNotices = this.hasNotices.slice(0, LISTED), ended = this.ended(s);
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, antigravity: true, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, antigravity: true, tasks: this.facts, done: [...ended, ...open.map(e => e.digest).filter(d => this.done.has(d))].slice(0, LISTED), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -228,6 +241,7 @@ export class Carrier {
     if (known && (a.journal.id !== known.id || a.journal.line !== known.last)) a.commands = Object.fromEntries(open.map(e => [e.digest, { state: 'unknown' }]));
     this.has = this.has.filter(n => !has.includes(n));
     this.hasNotices = this.hasNotices.filter(n => !hasNotices.includes(n));
+    this.counted = ended;
     if (this.away !== undefined) this.o.log('the launcher answers');
     this.away = undefined;
     return (this.last = a);
@@ -286,10 +300,10 @@ export class Carrier {
     if (isTried && this.o.clock() - waits!.at < AGAIN_MS) return;
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
-    const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? 'ledger' : undefined);
+    const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? { reason: 'ledger' } satisfies Held : undefined);
     if (IN_LEDGER.has(c.kind) || c.kind === 'pause') {
-      const last = this.looked.get(e.digest), held = last?.why ?? why;
-      if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held);
+      const last = this.looked.get(e.digest), held = last?.why ? { reason: last.why } : why;
+      if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held.reason, held.detail);
       const still = await this.premise(t, e, c);
       if (!isQueued(e)) return; // something else became of it in the ledger
       if (still === false) return this.end(t, e, 'premise');
@@ -298,23 +312,38 @@ export class Carrier {
       this.looked.set(e.digest, { at: this.o.clock(), why: cannot });
       if (cannot) return this.wait(e, cannot);
     }
-    if (why) return this.wait(e, why);
+    if (why) return this.wait(e, why.reason, why.detail);
+    if (c.kind === 'advance' && this.inApp(c) && this.ended(s).some(d => !this.counted.includes(d))) return; // the next round tells it
     return t.isRevoked(e) ? t.voidRevoked() : this.handOver(t, e);
   }
 
   /** Why its session cannot take it now, by what the launcher said in this round: so nothing is handed over only to come back. */
-  private heldUp(s: State, e: Entry, c: Command): Waits | undefined {
-    const { sessions, paused } = this.sync!, when = WHEN[c.kind], { task } = c.target;
+  private heldUp(s: State, e: Entry, c: Command): Held | undefined {
+    const { sessions, paused, antigravity } = this.sync!, when = WHEN[c.kind], { task } = c.target;
     if (when === 'process') return undefined;
+    const inApp = this.inApp(c);
+    if (inApp && c.kind === 'advance') {
+      // What is not done there, and what nobody can do in it, is the launcher's to refuse: it waits for nothing.
+      if (!APP_STEPS.includes(c.body.action)) return undefined;
+      if (paused.includes(inApp.task)) return PAUSED;
+      if (antigravity!.app !== 'on' || antigravity!.account === null) return { reason: antigravity!.app === 'on' ? 'app-unread' : antigravity!.app };
+      if (antigravity!.account !== inApp.account) return { reason: 'app-account', detail: String(antigravity!.account) };
+      if (inApp.status === 'unread') return { reason: 'app-unread' };
+      return !['unsure', 'lost', 'idle', 'shell'].includes(inApp.status) || this.othersFor(s, e, inApp) ? BUSY : undefined;
+    }
     const session = sessions.find(x => (task === undefined ? x.session === c.target.session : x.task === task));
     // The numbers of its accounts are not those of Claude Code: what is in its way there only the launcher can say.
-    if (c.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY && this.sync!.antigravity) return paused.includes(task!) ? 'paused' : undefined;
-    if (when === 'now') return session?.status === 'other' ? 'busy' : undefined;
+    if (c.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY && antigravity) return paused.includes(task!) ? PAUSED : undefined;
+    if (when === 'now') return session?.status === 'other' ? BUSY : undefined;
     if (c.kind === 'dispatch' && session && session.account !== c.account) return undefined; // that is what the launcher will say
-    if (task !== undefined && paused.includes(task)) return 'paused';
+    if (task !== undefined && paused.includes(task)) return PAUSED;
     if (!session) return undefined;
-    const others = [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target);
-    return !['stopped', 'lost', 'idle', 'shell'].includes(session.status) || others.some(o => o?.task === session.task || o?.session === session.session) ? 'busy' : undefined;
+    return !['stopped', 'lost', 'idle', 'shell'].includes(session.status) || this.othersFor(s, e, session) ? BUSY : undefined;
+  }
+  private inApp = (c: Command): AppSession | undefined => this.sync!.antigravity?.sessions.find(x => x.task === c.target.task);
+  /** Whether another command is under way for a session, and its turn is not over. */
+  private othersFor(s: State, e: Entry, { task, session }: { task: string; session: string }): boolean {
+    return [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target).some(o => o?.task === task || o?.session === session);
   }
 
   private async premise(t: Turn, e: Entry, c: Command): Promise<boolean | Waits> {
