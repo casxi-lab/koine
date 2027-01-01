@@ -1,0 +1,16 @@
+no	stage	reason	when	page	next	over	withdraw
+1	queued	old-open	App 里的旧会话，进程还在	排队中：旧会话还开着，写好交接说明以后把它关掉	关了自己接着做；满 24 小时不做了	否	能
+2	queued	busy	旧会话在忙，或这个阶段已有一条交接在途	排队中：等旧会话空下来	自己接着送	否	能
+3	delivered	asked	“交出”送到了旧会话	旧会话在写交接说明	等它报	否	不能
+4	delivered	handed	旧会话报“做了”，交接说明在盘上	交接说明写好了，正在停旧会话	自己往下走	否	不能
+5	delivered	opening	旧会话停了，新会话正在打开	旧会话停了，正在打开新会话	自己往下走	否	不能
+6	delivered	told	“接手”送到了新会话	新会话在核对、接手	等它报	否	不能
+7	done	-	新会话报“做了”	交接好了：新会话的编号与账号	没有	是	不能
+8	not-followed	stuck、declined	旧会话或新会话报“停住了”“没有做”；`detail` 是 asked 或 told	旧会话没有交出，照旧开着；或新会话停住了，看它的回报	看回报，再签一次或发消息	是	不能
+9	not-followed	no-note	旧会话报“做了”，盘上没有交接说明	没有看到交接说明，旧会话照旧开着	叫它写好，再签一次	是	不能
+10	not-followed	still-running	旧会话停不下来	旧会话停不下来，没有开新的	到 Mac 上看，再签一次	是	不能
+11	not-followed	not-taken-over	旧会话停了，新会话没有打开；`detail` 是开到哪一步	旧会话停了，新的没有打开	再签一次交接直接开新的，或对旧会话签重启	是	不能
+12	no-report	asked、told	那一轮做完没有回报	旧会话没有回报，照旧开着；或新会话没有回报	看会话，再签一次或发消息	是	不能
+13	not-done	not-allowed	目标账号不在配置里、没有配 `handoffs`、旧会话不是这个阶段的项目会话；`detail` 写哪一样	没有做，写明哪一样	改好再签	是	只改台账的说法
+14	not-done	elsewhere	这个阶段另有项目会话开着，或有账号读不到	没有做，写明在哪个账号	停掉那一个再签	是	只改台账的说法
+15	not-done	too-late	签过满 24 小时还没有轮到	没有做，过时了	要做就再签	是	只改台账的说法
