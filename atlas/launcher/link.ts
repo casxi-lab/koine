@@ -4,7 +4,7 @@
 import net from 'node:net';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
 import { isObj } from '../shared/ledger/validate.ts';
-import { type ChannelState, type Heard, type Message, readLines, RESULTS } from './wire.ts';
+import { type ChannelState, type Heard, type Message, readLines, RESULTS, type Task, type Told, type Write } from './wire.ts';
 
 export interface Channel {
   /** What the channel server said last; none before it has answered. */
@@ -14,6 +14,8 @@ export interface Channel {
   send(m: Message): void;
   /** Say what became of a reply; it is no longer in `state` then. */
   heard(number: string, why?: Heard['why']): void;
+  /** Say one of these; a call that has come to its end is no longer in `state` then. */
+  tell(m: Task | Told | Write): void;
   close(): void;
 }
 
@@ -28,7 +30,15 @@ export interface LinkOptions {
 /** One of another version may say something else; what is not understood ends the connection, and a restart brings the new one. */
 const isState = (v: unknown): v is ChannelState =>
   isObj(v) && typeof v.version === 'string' && typeof v.listed === 'boolean' && isObj(v.results) && Object.values(v.results).every(r => (RESULTS as readonly unknown[]).includes(r))
-  && (v.replies === undefined || (isObj(v.replies) && Object.values(v.replies).every(r => typeof r === 'string')));
+  && (v.replies === undefined || (isObj(v.replies) && Object.values(v.replies).every(r => typeof r === 'string')))
+  && (v.calls === undefined || (isObj(v.calls) && Object.values(v.calls).every(isCall))) && (v.wrote === undefined || (isObj(v.wrote) && Object.values(v.wrote).every(isWrote)));
+const areTexts = (...all: unknown[]) => all.every(x => typeof x === 'string'), orNone = (x: unknown) => x === undefined || typeof x === 'string';
+const isCall = (v: unknown): boolean => isObj(v) && (v.tool === 'ack' ? areTexts(v.number) : v.tool === 'notify' && areTexts(v.to, v.text) && orNone(v.kind) && orNone(v.about));
+const isWrote = (v: unknown): boolean => {
+  if (!isObj(v) || !isObj(v.written) || !Array.isArray(v.rejected) || !v.rejected.every(isObj) || !(v.from === undefined || isObj(v.from))) return false;
+  const { is, seq, code, reason } = v.written;
+  return is === 'stored' ? seq === undefined || Number.isSafeInteger(seq) : is === 'refused' ? areTexts(code, reason) : is === 'failed' ? areTexts(code) : is === 'queued' || is === 'unknown';
+};
 
 export class Link implements Channel {
   state?: ChannelState;
@@ -62,6 +72,10 @@ export class Link implements Channel {
   heard(number: string, why?: Heard['why']): void {
     delete this.state?.replies?.[number];
     this.c.write(`${JSON.stringify({ op: 'heard', number, why } satisfies Heard)}\n`);
+  }
+  tell(m: Task | Told | Write): void {
+    if (m.op === 'told' && m.is !== 'taken') delete this.state?.calls?.[m.call];
+    this.c.write(`${JSON.stringify(m)}\n`);
   }
   close(): void {
     this.c.destroy();

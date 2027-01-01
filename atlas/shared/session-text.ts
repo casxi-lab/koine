@@ -11,8 +11,8 @@ const ENDS = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/;
  */
 export const quoted = (text: string): string => text.split(ENDS).map(l => `| ${l}`).join('\n');
 
-/** The longest answer to a message, in characters, and how many lines one may have. */
-export const REPLY = 4000, LINES = 200;
+/** The longest answer to a message and the longest notice to another session, in characters, and how many lines either may have. */
+export const REPLY = 4000, NOTICE = 2000, LINES = 200;
 
 /**
  * Keys and tokens that are known by how they look: those that the collector of the sessions hides (deploy/atlas_sessions/mask.py), and one

@@ -18,8 +18,8 @@ import { Mac } from './host.ts';
 import { Launcher } from './launcher.ts';
 import { Link } from './link.ts';
 
-/** The bundle of the channel server, which the bundler puts here. */
-declare const CHANNEL_BUNDLE: string;
+/** The bundles of the channel server and of what writes into the ledger for it, which the bundler puts here. */
+declare const CHANNEL_BUNDLE: string, WRITER_BUNDLE: string;
 
 const TICK_MS = 500;
 /** How long a connection of the verifier's may take, from its first moment to its last. */
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   const [flag, file, what, ...rest] = process.argv.slice(2);
   if (flag !== '--config' || !file || !['start', 'files', 'check'].includes(what) || rest.length > 0) throw new Error('usage: node launcher.mjs --config <file> start | files | check');
   const config = readConfig(file);
-  const installed = { lib: path.dirname(fileURLToPath(import.meta.url)), node: process.execPath, label: config.label, channel: CHANNEL_BUNDLE };
+  const installed = { lib: path.dirname(fileURLToPath(import.meta.url)), node: process.execPath, label: config.label, channel: CHANNEL_BUNDLE, writer: WRITER_BUNDLE };
   if (what === 'files') writeFixed(installed);
   else if (what === 'start') await start(config, installed);
 }

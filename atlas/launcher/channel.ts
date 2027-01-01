@@ -3,12 +3,18 @@
 // in the launcher's 0700 directory, listens to one process: the one that launchd says is the launcher's job. Of any other not a
 // byte is read.
 //   node channel.mjs <the launcher's label>     with ATLAS_CHANNEL, the socket to make, in the environment (host.ts)
-// It puts what the launcher sends into the session as it is, and has two tools. With `done` the session says of a command that it
+// It puts what the launcher sends into the session as it is, and has four tools. With `done` the session says of a command that it
 // was given what came of it, in one of three words; with `reply` (koine/0.4/A02/T02, design rows 16 to 22) it answers a message of the
-// owner's, once, in words that go to his site. That is the one way for a text of the session's to get out. It is the launcher that keeps
+// owner's, once, in words that go to his site; with `notify` (rows 35 to 47) it sends the session of another task a notice, and with `ack` it
+// says that it has read one. By these alone a text of the session's gets out. It is the launcher that keeps
 // it: where that is not there, or does not say in time that it has it, the session is told to come again, and nothing is kept here.
+// Of a notice that the launcher may have by then it is told that nobody knows, for a second one would be another notice. Whose
+// the session is, no tool asks: the launcher says it on its connection.
+//
+// What of this goes into the ledger this server writes itself, from a program of its own each time (ledger.ts). Its own working directory is `/`.
 
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { chmodSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -19,9 +25,10 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { loadPeercred, peerOf, prepareSocketPath } from '../ledger/agent/socket.ts';
 import { isObj } from '../shared/ledger/validate.ts';
-import { LINES, REPLY, unfit } from '../shared/session-text.ts';
+import { LINES, NOTICE, REPLY, type Unfit, unfit } from '../shared/session-text.ts';
 import { versionOf } from './files.ts';
-import { type ChannelState, type Heard, KINDS, type Message, readLines, type Result, RESULTS } from './wire.ts';
+import { LedgerWriter, type News } from './ledger.ts';
+import { type Call, type ChannelState, type Heard, KINDS, type Left, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write, type Written } from './wire.ts';
 
 const [label, launchctl = '/bin/launchctl'] = process.argv.slice(2);
 const socket = process.env.ATLAS_CHANNEL;
@@ -31,13 +38,17 @@ if (!label || !socket) {
 }
 const self = fileURLToPath(import.meta.url);
 const readPeer = loadPeercred(path.join(path.dirname(self), 'peercred.node'));
+process.chdir('/');
 
-/** How long the launcher has to say what became of a reply. */
-const HEARD_MS = 15_000;
+/** How long the launcher has to say what became of a reply, or that it has a call; and then what became of that: another session may take two minutes to be there, and the ledger one. */
+const HEARD_MS = 15_000, OVER_MS = 5 * 60_000;
 
-const state: ChannelState & Required<Pick<ChannelState, 'replies'>> = { version: versionOf(readFileSync(self, 'utf8')), listed: false, results: {}, replies: {} };
+const ledger = new LedgerWriter({ node: process.execPath, program: path.join(path.dirname(self), 'ledger-writer.mjs'), changed: () => listening.forEach(tell) });
+const state: ChannelState & Required<Omit<ChannelState, 'version' | 'listed'>> = { version: versionOf(readFileSync(self, 'utf8')), listed: false, results: {}, replies: {}, calls: {}, wrote: ledger.wrote };
 /** Who waits to hear what became of a reply, by its number; undefined: nobody says. */
 const waiting = new Map<string, (h: Heard | undefined) => void>();
+/** The same of each call. */
+const calling = new Map<string, (t: Told) => void>();
 /** The commands that this server has given the session. */
 const given = new Set<string>();
 const listening = new Set<net.Socket>();
@@ -45,7 +56,7 @@ const tell = (c: net.Socket) => c.write(`${JSON.stringify(state)}\n`);
 
 const mcp = new Server({ name: 'atlas', version: '1.0.0' }, {
   capabilities: { experimental: { 'claude/channel': {} }, tools: {} },
-  instructions: 'atlas 送来的消息以 <channel source="atlas" kind="…" number="…" seq="…"> 开头。各种 kind 当什么，见系统提示。负责人发来的消息用 reply 回一次，别的 owner-command 用 done 报一次结果。',
+  instructions: 'atlas 送来的消息以 <channel source="atlas" kind="…" number="…" seq="…"> 开头。各种 kind 当什么，见系统提示。负责人发来的消息用 reply 回一次，别的 owner-command 用 done 报一次结果，line-notice 用 ack 回执一次。',
 });
 
 mcp.setRequestHandler(ListToolsRequestSchema, () => {
@@ -76,28 +87,52 @@ mcp.setRequestHandler(ListToolsRequestSchema, () => {
         required: ['number', 'text'],
         additionalProperties: false,
       },
+    }, {
+      name: 'notify',
+      description: '给另一个任务的会话发一条通知，对方只当信息看。按会公开的来写：会话写记录时可能引用这段文字，负责人在网站上也看得到。密钥与令牌不要写。规则或判据点名要告知某个项目的不用它，那要由项目会话发。只由主会话调用，派出的代理不用。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          to: { type: 'string', description: '收的任务，如 koine/0.4/A02/T02' },
+          text: { type: 'string', description: `通知的话，纯文字，可以换行，至多 ${NOTICE} 个字、${LINES} 行` },
+          kind: { type: 'string', enum: [...NOTED], description: '规则或判据要求告知的才写，另记进台账：prerequisite 是跨项目的前提，criterion 是判据要求的' },
+          about: { type: 'string', description: '与 kind 一起写，只写编号：PR（koine#2248）、任务，或任务加判据（koine/0.4/A02/T02 D3）' },
+        },
+        required: ['to', 'text'],
+        additionalProperties: false,
+      },
+    }, {
+      name: 'ack',
+      description: '回执：你读到了一条 line-notice。每条回一次。不算答应，也不算项目的答复；有话要说的用 notify。只由主会话调用，派出的代理不用。',
+      inputSchema: {
+        type: 'object',
+        properties: { number: { type: 'string', description: '那条通知的编号，照标记里的 number 写' } },
+        required: ['number'],
+        additionalProperties: false,
+      },
     }],
   };
 });
 
 const say = (text: string, isError = false) => ({ content: [{ type: 'text' as const, text }], isError });
 const NOT_HEARD = '没有收下，过一会儿再试';
-/** What the session is told of a reply that is not taken. */
-const WHY: Record<NonNullable<Heard['why']>, string> = {
-  'not-a-message': '没有收下：会话这次打开之后没有收到过这个编号的消息。别的命令用 done 报结果',
-  again: '这条已经回过，网站上是第一次的话，这次的没有收下',
-  long: `没有收下：超过 ${REPLY} 个字。写短一点再回`,
-  lines: `没有收下：超过 ${LINES} 行。写短一点再回`,
-  control: '没有收下：里面有换行与制表符以外的控制字符。去掉再回',
-  unseen: '没有收下：里面有看不见的字符，或会把文字次序倒过来的字符。去掉再回',
-  broken: '没有收下：里面有不成对的代理字符。去掉再回',
-  secret: '没有收下：里面有样子像密钥或令牌的一段。去掉再回',
+/** What is wrong with a text, and what to do about it, before 再回 or 再发. */
+const WRONG: Record<Exclude<Unfit, 'long'>, string> = {
+  lines: `没有收下：超过 ${LINES} 行。写短一点`,
+  control: '没有收下：里面有换行与制表符以外的控制字符。去掉',
+  unseen: '没有收下：里面有看不见的字符，或会把文字次序倒过来的字符。去掉',
+  broken: '没有收下：里面有不成对的代理字符。去掉',
+  secret: '没有收下：里面有样子像密钥或令牌的一段。去掉',
 };
+const wrongWith = (why: Unfit, most: number): string => (why === 'long' ? `没有收下：超过 ${most} 个字。写短一点` : WRONG[why] ?? '没有收下。改过');
+/** What the session is told of a reply that is not taken. */
+const whyNot = (why: NonNullable<Heard['why']>): string =>
+  why === 'not-a-message' ? '没有收下：会话这次打开之后没有收到过这个编号的消息。别的命令用 done 报结果' : why === 'again' ? '这条已经回过，网站上是第一次的话，这次的没有收下' : `${wrongWith(why, REPLY)}再回`;
 
 async function reply({ number, text, ...other }: Record<string, unknown>) {
   if (typeof number !== 'string' || typeof text !== 'string' || text.trim() === '' || Object.keys(other).length > 0) return say('reply 要两项：number 与 text，text 里要有字', true);
   const why = given.has(number) ? unfit(text, REPLY) : 'not-a-message';
-  if (why) return say(WHY[why], true);
+  if (why) return say(whyNot(why), true);
   if (listening.size === 0 || waiting.has(number)) return say(NOT_HEARD, true);
   const heard = await new Promise<Heard | undefined>(resolve => {
     const late = setTimeout(() => resolve(undefined), HEARD_MS);
@@ -107,33 +142,105 @@ async function reply({ number, text, ...other }: Record<string, unknown>) {
   });
   waiting.delete(number);
   delete state.replies[number];
-  if (heard) return heard.why === undefined ? say('收下了，会送到网站') : say(WHY[heard.why] ?? NOT_HEARD, true);
+  if (heard) return heard.why === undefined ? say('收下了，会送到网站') : say(whyNot(heard.why), true);
   listening.forEach(tell); // so that it is not taken after the session was told that it is not
   return say(NOT_HEARD, true);
 }
 
-mcp.setRequestHandler(CallToolRequestSchema, ({ params }) => {
-  if (params.name === 'reply') return reply(params.arguments ?? {});
-  const { number, result, ...other } = params.arguments ?? {};
-  if (params.name !== 'done' || typeof number !== 'string' || !RESULTS.includes(result as Result) || Object.keys(other).length > 0) return say(`done 要两项：number 与 result（${RESULTS.join('、')} 之一）；此外只有 reply`, true);
+/** Why a notice was not sent: the first stays on the site, as all but the last do. */
+const LEFT: Record<Left, string> = {
+  limit: '超过限频', stopped: '对方的会话没有开着', paused: '对方的任务标着“先停一下”', other: '对方的会话里换了对话', channel: '对方的会话现在连不上', 'no-session': '那个任务没有会话',
+  closed: '那个任务已经关闭', 'not-ready': '对方的会话 2 分钟里没有起好', 'old-channel': '对方的会话要重启过才收得到通知', refused: '台账驳回了',
+};
+const FAILED: Record<string, string> = { 'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话' };
+/** What came of an event, as the agent said it. */
+const entered = (w: Written): string =>
+  w.is === 'stored' ? `台账：记进了${w.seq === undefined ? '' : `（seq ${w.seq}）`}` : w.is === 'queued' ? '台账：在代理里排着，还没有记进'
+    : w.is === 'refused' ? `台账：驳回了，${w.code}：${w.reason}` : w.is === 'failed' ? `台账：没有写成，${FAILED[w.code] ?? w.code}` : '台账：不知道记没记下，可能已经记下，不要重写';
+
+/** What the session is told of a call, once it is over. */
+function saidOf(t: Told): ReturnType<typeof say> {
+  const more = t.ledger ? `。${entered(t.ledger)}` : '';
+  if (t.is === 'sent') return say(`已经送给对方的会话，编号 ${t.number}。对方读到没有，网站上看得到${more}`);
+  if (t.is === 'acked') return say(`回执记下了，网站上看得到${more}`);
+  if (t.is === 'left') return say(`没有送到对方：${LEFT[t.why as Left] ?? t.why}。已经留在网站上（编号 ${t.number}），由负责人决定要不要转交，不要重发${more}`, true);
+  switch (t.why) {
+    case 'too-many': return say('没有收：超过限频，网站上也没有留。不要重发', true);
+    case 'not-yours': return say('没有收下：这个会话没有收到过这个编号的通知。编号照标记里的 number 写', true);
+    case 'again': return say('这条已经回执过，不用再回', true);
+    case 'to': return say('没有收下：to 要写别的任务的编号，如 koine/0.4/A02/T02', true);
+    case 'kind': return say(`没有收下：kind 只有 ${NOTED.join('、')}；别的种类由项目会话发`, true);
+    case 'about': return say('没有收下：about 与 kind 一起写，只写编号：PR（koine#2248）、任务，或任务加判据（koine/0.4/A02/T02 D3）', true);
+    case 'empty': return say('没有收下：text 里要有字', true);
+    default: return say(`${wrongWith(t.why as Unfit, NOTICE)}再发`, true);
+  }
+}
+
+/** Ask the launcher, and wait for what comes of it. `unheard`: what the session is told when it may have it and does not say so. */
+async function ask(c: Call, unheard: string): Promise<ReturnType<typeof say>> {
+  if (listening.size === 0 || !ledger.task) return say(NOT_HEARD, true);
+  const id = randomUUID();
+  const told = await new Promise<Told | undefined>(resolve => {
+    let late = setTimeout(() => resolve(undefined), HEARD_MS);
+    calling.set(id, t => {
+      clearTimeout(late);
+      if (t.is !== 'taken') return resolve(t);
+      late = setTimeout(() => resolve(t), OVER_MS);
+    });
+    state.calls[id] = c;
+    listening.forEach(tell);
+  });
+  calling.delete(id);
+  delete state.calls[id];
+  const said = !told ? say(unheard, true) : told.is === 'taken' ? say(`收下了，编号 ${told.number}，还不知道后来怎样。不要重来，网站上看得到`) : saidOf(told);
+  if (!told || told.is === 'taken') listening.forEach(tell);
+  return said;
+}
+const isText = (v: unknown) => typeof v === 'string', isTextOrNone = (v: unknown) => v === undefined || typeof v === 'string';
+function notify({ to, text, kind, about, ...other }: Record<string, unknown>) {
+  if (!isText(to) || !isText(text) || !isTextOrNone(kind) || !isTextOrNone(about) || Object.keys(other).length > 0) return say('notify 要 to 与 text，另可以写 kind 与 about；没有别的项', true);
+  const c = { tool: 'notify', to, text, ...(kind !== undefined && { kind, about }), ...(about !== undefined && { about }) } as Call & { tool: 'notify' }, why = misfit(c);
+  return why ? saidOf({ op: 'told', call: '', is: 'refused', why }) : ask(c, '不知道收没收下。先不要重发，网站上看得到');
+}
+function ack({ number, ...other }: Record<string, unknown>) {
+  if (!isText(number) || Object.keys(other).length > 0) return say('ack 只要一项：number，照标记里的 number 写', true);
+  return ask({ tool: 'ack', number: number as string }, NOT_HEARD);
+}
+
+/** What the ledger agent had to say besides: of an event that waited, and of others' events, which it tells once and to whoever asks. */
+const newsOf = (n: News): string => 'written' in n ? `先前排着的 ${n.draft.type}（${String(n.draft.payload.about ?? n.draft.payload.notice)}）有结果了。${entered(n.written)}`
+  : `台账代理另外捎来：别的会话先前写的 ${n.refused.type} ${n.refused.subject} 被驳回，${n.refused.code}：${n.refused.reason}`;
+
+const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack };
+mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+  const said = Object.hasOwn(TOOLS, params.name) ? await TOOLS[params.name](params.arguments ?? {}) : say(`只有 ${Object.keys(TOOLS).join('、')}`, true);
+  return say([said.content[0].text, ...ledger.news().map(newsOf)].join('\n'), said.isError);
+});
+
+function done({ number, result, ...other }: Record<string, unknown>) {
+  if (typeof number !== 'string' || !RESULTS.includes(result as Result) || Object.keys(other).length > 0) return say(`done 要两项：number 与 result（${RESULTS.join('、')} 之一）`, true);
   if (!given.has(number)) return say('会话这次打开之后没有收到过这个编号，没有记下。打开之前收到的不用再报', true);
   if (Object.hasOwn(state.results, number)) return say(`已经报过：${state.results[number]}`);
   state.results[number] = result as Result;
   listening.forEach(tell);
   return say('记下了');
-});
+}
 
 function isMessage(v: unknown): v is Message {
-  return isObj(v) && Object.keys(v).sort().join() === 'kind,number,op,seq,text' && v.op === 'send' && KINDS.includes(v.kind as Message['kind'])
-    && typeof v.number === 'string' && Number.isSafeInteger(v.seq) && typeof v.text === 'string';
+  const more = isObj(v) && v.kind === 'line-notice';
+  return isObj(v) && Object.keys(v).sort().join() === (more ? 'from,kind,number,op,seq,session,text' : 'kind,number,op,seq,text') && v.op === 'send' && KINDS.includes(v.kind as Message['kind'])
+    && (!more || [v.from, v.session].every(x => typeof x === 'string')) && typeof v.number === 'string' && Number.isSafeInteger(v.seq) && typeof v.text === 'string';
 }
 
 function take(c: net.Socket, v: unknown): void {
   if (isObj(v) && Object.keys(v).length === 1 && v.op === 'hello') return void tell(c);
   if (isObj(v) && v.op === 'heard') return waiting.get(String(v.number))?.(v as unknown as Heard);
+  if (isObj(v) && v.op === 'task') return void (ledger.task = v as unknown as Task);
+  if (isObj(v) && v.op === 'told') return calling.get(String(v.call))?.(v as unknown as Told);
+  if (isObj(v) && v.op === 'write') return void ledger.write((v as unknown as Write).draft, v.waits === true);
   if (!isMessage(v)) throw new Error('not a message of the launcher\'s');
   if (v.kind === 'owner-command') given.add(v.number);
-  void mcp.notification({ method: 'notifications/claude/channel', params: { content: v.text, meta: { kind: v.kind, number: v.number, seq: String(v.seq) } } });
+  void mcp.notification({ method: 'notifications/claude/channel', params: { content: v.text, meta: { kind: v.kind, number: v.number, seq: String(v.seq), ...(v.kind === 'line-notice' && { from: v.from, session: v.session }) } } });
 }
 
 /** The pid of the launcher's job, as launchd has it. */

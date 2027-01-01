@@ -24,12 +24,14 @@ const TMUX = ['/opt/homebrew/bin/tmux', '/usr/local/bin/tmux', '/usr/bin/tmux'].
 const there = existsSync(TMUX) && existsSync(PEERCRED_PATH), required = process.env.LAUNCHER_TERMINAL_REQUIRED === '1';
 const RETURN = '\r', ESCAPE = '\x1b';
 
-let channel: string;
+let channel: string, writer: string;
 beforeAll(() => {
   if (!there) return;
-  const out = path.join(tempDir(), 'channel.mjs');
-  execFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url)), '--launcher-channel', out]);
-  channel = readFileSync(out, 'utf8');
+  const out = path.join(tempDir(), 'out.mjs'), bundled = (which: string) => {
+    execFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url)), which, out]);
+    return readFileSync(out, 'utf8');
+  };
+  [channel, writer] = [bundled('--launcher-channel'), bundled('--launcher-writer')];
 });
 
 const labels: string[] = [], launchers: Launcher[] = [];
@@ -52,7 +54,7 @@ class Terminal extends Rig {
   ahead = 0;
   readonly native = loadNative(PEERCRED_PATH);
   readonly host: Mac;
-  readonly files: { lib: string; node: string; label: string; channel: string; launchctl: string };
+  readonly files: { lib: string; node: string; label: string; channel: string; writer: string; launchctl: string };
 
   constructor(fake: object, launcherPid = process.pid) {
     const label = `atlas-launcher-test-${process.pid}-${machineMs()}`;
@@ -63,7 +65,7 @@ class Terminal extends Rig {
     writeFileSync(this.config.claude, `#!/bin/sh\nexec '${process.execPath}' '${fileURLToPath(new URL('fake-claude.mjs', import.meta.url))}' "$@"\n`);
     for (const f of [launchctl, this.config.claude]) chmodSync(f, 0o755);
     copyFileSync(PEERCRED_PATH, path.join(this.lib, 'peercred.node'));
-    this.files = { lib: this.lib, node: process.execPath, label, channel, launchctl };
+    this.files = { lib: this.lib, node: process.execPath, label, channel, writer, launchctl };
     writeFixed(this.files);
     this.fake(fake);
     this.host = new Mac(this.config, procOf(this.native), this.native);

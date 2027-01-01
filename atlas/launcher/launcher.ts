@@ -40,13 +40,14 @@ import { type Host, openingOf } from './host.ts';
 import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
+import { Notices } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
 import { type Became, type DoAnswer, FRESH_MS, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
 import { AT_ONCE, Talk } from './talk.ts';
-import type { Result } from './wire.ts';
+import type { Left, Result } from './wire.ts';
 
 /** How long a session has to become ready, a process to end after SIGTERM, and one to end after its terminal has. */
 const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
@@ -118,6 +119,7 @@ export class Launcher {
   readonly journal: Journal;
   readonly roster: Roster;
   readonly talk: Talk;
+  readonly notices: Notices;
   private readonly o: LauncherOptions;
   private readonly now: () => number;
   private readonly clock: () => number;
@@ -151,6 +153,14 @@ export class Launcher {
     this.journal = new Journal(o.config.state, this.now, o.append);
     this.roster = new Roster(o.config.state, () => this.journal.place, o.write);
     this.talk = new Talk(o.config.state, o.write);
+    this.notices = new Notices({
+      state: o.config.state, talk: this.talk, limits: o.config.notices, now: this.now, clock: this.clock, write: o.write, log: o.log,
+      ...(o.config.ledger && { ledger: { ...o.config.ledger, agent: o.config.verifier } }),
+      sight: {
+        sessions: () => this.roster.sessions, reach: this.reach, channelOf: s => this.links.get(s.id)?.channel, fileOf: this.fileOf,
+        recordOf: s => recordOf(this.accountOf(s), s.id), written: this.written,
+      },
+    });
     // It was to be stopped, and still runs: what it was put away for has to be so once more, as this process sees it.
     const running = this.roster.sessions.filter(s => s.archived && s.run?.ready && this.isAlive(s));
     for (const s of this.roster.sessions) {
@@ -195,6 +205,8 @@ export class Launcher {
     }
     const { digests, commands } = this.journal, latest = new Map([...commands.values()].map((c, i) => [c.session, i])), rank = (s: Session) => latest.get(s.id) ?? -1;
     if (r.talk) this.talk.drop(r.talk);
+    if (r.notices) this.notices.taken(r.notices);
+    const talk = r.talk ? this.talk.replies.slice(0, AT_ONCE) : [];
     for (const c of r.done.map(d => commands.get(d))) if (c && isOpen(c) && c.state !== 'received') this.result(c, { state: 'done' });
     this.survey();
     // Looked for each time: of those that it names here the verifier asks the ledger before it hands a start over.
@@ -206,7 +218,7 @@ export class Launcher {
       paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf)])],
       seats: others.unread.length > 0 ? { unread: others.unread } : this.seats(others), memory: this.memory!.is,
       commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
-      ...(r.talk && { talk: this.talk.replies.slice(0, AT_ONCE) }),
+      ...(r.talk && { talk }), ...(r.notices && { notices: this.notices.report(AT_ONCE - talk.length) }),
     };
   }
 
@@ -301,6 +313,8 @@ export class Launcher {
       if (mark?.paused) return { why: 'paused' };
       if (this.openOf(s).some(o => !this.tracks.get(o.digest)?.over)) return { why: 'in-hand' };
       const status = this.statusOf(s);
+      // A notice has no command of its own to wait for: that would come into its turn.
+      if (s.run && this.notices.holds(s)) return { why: 'busy' };
       if (status !== 'stopped' && status !== 'lost' && status !== 'idle' && status !== 'shell') return { why: status };
       const other = s.run ? undefined : this.elsewhere(s.task, s.id);
       if (other) return { reason: 'elsewhere', detail: other };
@@ -358,6 +372,8 @@ export class Launcher {
     for (const s of this.roster.sessions) this.hear(s);
     const open = this.journal.open();
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
+    // After the commands: what the owner has signed is first in its session.
+    this.notices.tick();
     for (const s of this.roster.sessions) if (s.run?.ready) this.readBack(s);
     for (const s of this.roster.sessions) this.putAway(s);
   }
@@ -572,6 +588,7 @@ export class Launcher {
     if (!file) return;
     if (file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
     if (WHEN[c.kind] !== 'now' && !atRest(file)) return;
+    if (WHEN[c.kind] === 'idle' && this.notices.holds(s)) return;
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
@@ -650,6 +667,24 @@ export class Launcher {
     const state = this.facts[s.task]?.state;
     return this.roster.marks[s.task]?.paused ? 'paused' : state === 'complete' || state === 'cancelled' || s.reopened ? 'closed' : undefined;
   }
+
+  /** Where a notice to the session of a task can go now (notices.ts, `Sight`). It opens none, and waits only for one that a command has opened. */
+  private reach = (task: string): Session | 'coming' | 'unread' | Left => {
+    const s = this.roster.sessions.find(s => s.task === task), state = this.facts[task]?.state;
+    if (state === 'complete' || state === 'cancelled' || s?.archived || s?.reopened) return 'closed';
+    if (this.roster.marks[task]?.paused) return 'paused';
+    if (!s) return 'no-session';
+    const opening = this.openings.get(s.id);
+    if (opening?.failed !== undefined) return this.clock() - opening.since >= READY_MS ? 'not-ready' : 'stopped';
+    const open = this.openOf(s), isStopped = !s.run || this.endings.has(s.id);
+    if (isStopped) return open.some(c => c.kind === 'stop') || !open.some(c => c.kind === 'restart' || WHEN[c.kind] === 'idle') ? 'stopped' : 'coming';
+    const status = this.statusOf(s);
+    if (status === 'opening') return 'coming';
+    if (status === 'other') return 'other';
+    if (this.hasOldChannel(s)) return 'old-channel';
+    if (status === 'unread') return 'unread';
+    return atRest(this.fileOf(s)) && open.some(c => c.state === 'received' || c.state === 'sending') ? 'coming' : s;
+  };
 
   /** Take what a session answers to the owner's messages, and say so once it is on the disk. */
   private hear(s: Session): void {

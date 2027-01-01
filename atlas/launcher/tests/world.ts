@@ -9,13 +9,13 @@ import { writeWhole } from '../../ledger/agent/store.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify } from '../../shared/command/digest.ts';
 import { DIALOGS_OF } from '../claude.ts';
-import type { Config } from '../config.ts';
+import { type Config, LIMITS } from '../config.ts';
 import { writeFixed, versionOf } from '../files.ts';
 import type { Host } from '../host.ts';
 import { Launcher } from '../launcher.ts';
 import type { Channel } from '../link.ts';
 import type { Became, DoAnswer, SyncAnswer, TaskFact } from '../protocol.ts';
-import type { ChannelState, Heard, Message, Result } from '../wire.ts';
+import type { Call, ChannelState, Draft, Heard, Message, Result, Told, Written, Wrote } from '../wire.ts';
 
 export const TASK = 'koine/0.4/A02/T01', BRIEF = '所签的任务：开工\n第二行\n';
 export const START = Date.parse('2027-01-15T08:30:00Z');
@@ -56,6 +56,10 @@ export class Claude {
   readonly keys: string[] = [];
   /** What it was told of each reply, in order: that it is taken (''), why not, or that nobody was there to take it. */
   readonly told: string[] = [];
+  /** The same of each call, by its id; whose the session is, as it was told; and the events that it was given to write. */
+  readonly heard: Record<string, Told[]> = {};
+  task?: string;
+  readonly drafts: (Draft & { waits?: true })[] = [];
   ignores: 'nothing' | 'term' | 'everything' = 'nothing';
   readonly id: string;
   constructor(readonly world: World, readonly pid: number, readonly start: string, readonly name: string, readonly argv: string[], readonly resumed: boolean) {
@@ -78,7 +82,7 @@ export class Claude {
   ready(): void {
     this.record({ type: 'mode', mode: 'normal', sessionId: this.id });
     this.screens = [SCREENS.prompt()];
-    this.state = { version: versionOf(this.world.channel), listed: true, results: {}, replies: {} };
+    this.state = { version: versionOf(this.world.channel), listed: true, results: {}, replies: {}, calls: {}, wrote: {} };
     writeFileSync(this.env('ATLAS_CHANNEL')!, '');
     writeFileSync(this.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: this.after('--model') }, effort: { level: this.after('--effort') }, version: this.world.version }));
     this.set('idle');
@@ -86,7 +90,7 @@ export class Claude {
   record(line: object): void {
     appendFileSync(path.join(this.account, 'projects', '-sample', `${this.id}.jsonl`), `${JSON.stringify(line)}\n`);
   }
-  private tag = (m: Message) => `<channel source="atlas" kind="${m.kind}" number="${m.number}" seq="${m.seq}">\n${m.text}\n</channel>`;
+  private tag = (m: Message) => `<channel source="atlas" kind="${m.kind}" number="${m.number}" seq="${m.seq}"${m.from === undefined ? '' : ` from="${m.from}" session="${m.session}"`}>\n${m.text}\n</channel>`;
 
   take(m: Message): void {
     this.got.push(m);
@@ -123,6 +127,30 @@ export class Claude {
     if (text === undefined) return;
     this.state = { ...this.state!, replies };
     this.told.push(why ?? '');
+  }
+  /** It sends a notice, or says that it has read one, and waits to be told what came of that; the id of the call. */
+  notify = (to: string, text: string, more: object = {}): string => this.call({ tool: 'notify', to, text, ...more });
+  ack = (number: string): string => this.call({ tool: 'ack', number });
+  /** All that it has asked. */
+  readonly calls: Call[] = [];
+  private call(c: Call): string {
+    const id = `${this.pid} ${this.calls.push(c)}`;
+    this.state = { ...this.state!, calls: { ...this.state!.calls, [id]: c } };
+    return id;
+  }
+  /** What its channel server is told of a call, whose it is, or what to write into the ledger. */
+  tell(m: Parameters<Channel['tell']>[0]): void {
+    if (m.op === 'task') this.task = m.task;
+    if (m.op === 'write') this.drafts.push({ ...m.draft, ...(m.waits && { waits: m.waits }) });
+    if (m.op !== 'told' || !(m.call in (this.state?.calls ?? {}))) return;
+    (this.heard[m.call] ??= []).push(m);
+    if (m.is === 'taken') return;
+    const { [m.call]: _, ...calls } = this.state!.calls!;
+    this.state = { ...this.state!, calls };
+  }
+  /** What its channel server says of an event that it was given to write, the last one if none is named. */
+  writes(written: Written, { id = this.drafts.at(-1)!.id, ...more }: Partial<Wrote> & { id?: string } = {}): void {
+    this.state = { ...this.state!, wrote: { ...this.state!.wrote, [id]: { written, rejected: [], ...more } } };
   }
   die(): void {
     this.alive = false;
@@ -215,6 +243,7 @@ export class World implements Host {
       },
       send: m => world.effect(() => c.take(m)),
       heard: (number, why) => world.effect(() => c.hears(number, why)),
+      tell: m => world.effect(() => c.tell(m)),
       close: () => Object.keys(c.state?.replies ?? {}).forEach(n => c.hears(n, 'nobody')),
     };
   }
@@ -238,14 +267,14 @@ export class Rig {
     }
     this.config = {
       label: 'sample.launcher', state: tempDir(), socket: '/sample/launcher.sock', verifier: 499, claude: '/sample/claude', tmux: '/sample/tmux', accounts, seats: { total: 6, account: 3, closed: [] }, workspaces: { shared: home },
-      models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, ...over,
+      models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, notices: LIMITS, ...over,
     };
     writeFixed(this.installed);
     this.start();
   }
 
   get installed() {
-    return { lib: this.lib, node: '/sample/node', label: this.config.label, channel: this.world.channel };
+    return { lib: this.lib, node: '/sample/node', label: this.config.label, channel: this.world.channel, writer: 'the writer\n' };
   }
 
   /** Start the launcher (again, as a new process would: from its files alone). */

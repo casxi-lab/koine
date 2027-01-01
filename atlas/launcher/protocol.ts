@@ -44,6 +44,9 @@
 //   which the launcher then forgets, and at most ten of those that are left, the oldest first. One that is given is given again until it is
 //   named. A launcher from before this refuses the whole request for the key, and a verifier from before it does not ask.
 //   → { …, "talk": ["cmd-…"] }     ← { …, "talk": [{ "number": "cmd-…", "text": "…" }] }
+// - `notices` (design rows 23, 24 and 52) goes as `talk` does, and with it: those between the sessions that have changed since the site had them.
+//   A notice has `rev`, how often it has changed, and the site names the last that it has of each. With the answers there are ten at most.
+//   → { …, "notices": [["notice-…", 2]] }     ← { …, "notices": { "list": [NoticeReport, …], "missed": [{ "task": "…", "n": 7 }] } }
 //
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
 // session's record has it, `since` says since when.
@@ -57,6 +60,7 @@
 import { utf8Length } from '../shared/ledger/jcs.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { LIMITS } from '../shared/command/command.ts';
+import type { Written } from './wire.ts';
 
 /** How far a command is: under way, back to the verifier's queue, or over. */
 export type State =
@@ -166,8 +170,42 @@ export interface Reply {
   text: string;
 }
 
+/** Who has sent a notice, or who is to have it: of a task without a session, the task alone. */
+export interface NoticeParty { task: string; account?: number; session?: string }
+/** What became of its event in the ledger; none, there is none to be. `rejected`: what the ledger agent told with it of events of others. */
+export interface NoticeEntry {
+  ledger?: Written | { is: 'writing' };
+  rejected?: { type: string; subject: string; code: string; reason: string }[];
+}
+/** A notice from one session to another, as the site may have it (a02-t02-states.tsv, 12 to 16). */
+export interface NoticeReport extends NoticeEntry {
+  number: string;
+  /** How often it has changed: of two the one with the greater is the later. */
+  rev: number;
+  at: string;
+  from: NoticeParty;
+  to: NoticeParty;
+  kind?: string;
+  about?: string;
+  state: 'waiting' | 'sending' | 'delivered' | 'unknown' | 'left';
+  /** Of `left`. */
+  why?: string;
+  /** When the session's record had it (UTC, to the second). */
+  since?: string;
+  ack?: NoticeEntry & { at: string };
+  /** Left out once the site has it. */
+  text?: string;
+}
+export interface NoticesReport {
+  list: NoticeReport[];
+  /** How many of a task's were not taken at all, in the last seven days. */
+  missed: { task: string; n: number }[];
+  /** The launcher's account of them cannot be read, and none is sent. */
+  unread?: true;
+}
+
 export type Request =
-  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[] }
+  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][] }
   | { op: 'do'; command: string; brief?: string; until: number; process: string };
 
 export type SyncAnswer = {
@@ -188,6 +226,7 @@ export type SyncAnswer = {
   memory: Memory;
   commands: Record<string, Became | { state: 'none' }>;
   talk?: Reply[];
+  notices?: NoticesReport;
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
@@ -210,7 +249,7 @@ export function readRequest(v: unknown): Request | string {
     return v as Request;
   }
   if (v.op === 'sync') {
-    const other = only('tasks', 'done', 'commands', 'line', 'talk');
+    const other = only('tasks', 'done', 'commands', 'line', 'talk', 'notices');
     if (other !== undefined) return `sync has no ${other}`;
     if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
     for (const k of ['done', 'commands']) {
@@ -219,6 +258,7 @@ export function readRequest(v: unknown): Request | string {
     }
     if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
     if (v.talk !== undefined && !(Array.isArray(v.talk) && v.talk.length <= LISTED && v.talk.every(n => typeof n === 'string'))) return `talk is not a list of at most ${LISTED} numbers`;
+    if (v.notices !== undefined && !(Array.isArray(v.notices) && v.notices.length <= LISTED && v.notices.every(n => Array.isArray(n) && n.length === 2 && typeof n[0] === 'string' && Number.isSafeInteger(n[1])))) return `notices is not a list of at most ${LISTED} numbers, each with its last change`;
     return v as Request;
   }
   return 'not a request of the launcher\'s';

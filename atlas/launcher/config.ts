@@ -36,7 +36,14 @@ export interface Config {
   defaults: Tuned;
   /** Put before each title. A session with one is not read as its task's (shared/session-names.ts): for a launcher that is only tried. */
   titlePrefix?: string;
+  /** The ledger agent's socket, whose user is the verifier's too; the root of the worktrees, from one of which each event is written; and the keys of the projects. None: nothing is written into the ledger. */
+  ledger?: { socket: string; worktrees: string; projects: string[] };
+  /** How many notices a task's session may send. */
+  notices: Limits;
 }
+/** In an hour and in 24, to one task in an hour, and how many more are kept on the site in an hour (koine/0.4/A02/T02, design rows 50 and 52). */
+export interface Limits { hour: number; day: number; task: number; kept: number }
+export const LIMITS: Limits = { hour: 12, day: 40, task: 4, kept: 5 };
 
 export const LABEL = 'casxi.launcher';
 const REQUIRED = ['state', 'socket', 'verifier', 'claude', 'tmux', 'accounts', 'seats', 'workspaces', 'models', 'efforts', 'defaults'];
@@ -54,7 +61,7 @@ export function parseConfig(text: string): Config {
     if (!ok) throw new Error(`the launcher's config: ${why}`);
   };
   if (!isObj(c)) throw new Error('the launcher\'s config is no JSON object');
-  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix'].includes(k));
+  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix', 'ledger', 'notices'].includes(k));
   must(other.length === 0, `it does not know the key ${other.join(', ')}`);
   const missing = REQUIRED.filter(k => c[k] === undefined);
   must(missing.length === 0, `${missing.join(', ')} is missing`);
@@ -74,7 +81,10 @@ export function parseConfig(text: string): Config {
   must((c.models as unknown[]).includes((d as unknown as Tuned).model) && (c.efforts as unknown[]).includes((d as unknown as Tuned).effort), 'defaults names what models and efforts do not');
   must(c.label === undefined || isWord(c.label), 'label is no name');
   must(c.titlePrefix === undefined || (typeof c.titlePrefix === 'string' && /^[^\x00-\x1f\x7f]+$/.test(c.titlePrefix)), 'titlePrefix is no text');
-  return { label: LABEL, ...c } as unknown as Config;
+  const l = c.ledger, n = c.notices;
+  must(l === undefined || (isObj(l) && Object.keys(l).sort().join() === 'projects,socket,worktrees' && isPath(l.socket) && isPath(l.worktrees) && some(l.projects)), 'ledger is not the absolute paths socket and worktrees, and projects, a list of keys');
+  must(n === undefined || (isObj(n) && Object.entries(n).every(([k, v]) => Object.hasOwn(LIMITS, k) && isCount(v))), `notices is not ${Object.keys(LIMITS).join(', ')}, each a number of notices`);
+  return { label: LABEL, ...c, notices: { ...LIMITS, ...(n as Partial<Limits>) } } as unknown as Config;
 }
 
 export function readConfig(file: string): Config {

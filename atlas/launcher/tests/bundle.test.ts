@@ -13,13 +13,13 @@ import { removeDirs, tempDir } from './world.ts';
 
 const there = existsSync(PEERCRED_PATH), required = process.env.LAUNCHER_TERMINAL_REQUIRED === '1';
 const BUNDLER = fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url));
-let launcher: string, channel: string;
+let launcher: string, channel: string, writer: string;
 beforeAll(() => {
   const dir = tempDir(), bundled = (which: string) => {
     execFileSync(process.execPath, [BUNDLER, which, path.join(dir, 'out.mjs')]);
     return readFileSync(path.join(dir, 'out.mjs'), 'utf8');
   };
-  [launcher, channel] = [bundled('--launcher'), bundled('--launcher-channel')];
+  [launcher, channel, writer] = [bundled('--launcher'), bundled('--launcher-channel'), bundled('--launcher-writer')];
 });
 
 const children: ChildProcess[] = [];
@@ -68,9 +68,9 @@ function ask(socket: string, request: unknown): Promise<any> {
 
 describe.skipIf(!there && !required)('the bundle', () => {
   it('writes the files of the sessions beside it, as it wants them', () => {
-    const i = installed(), o = { lib: i.lib, node: process.execPath, label: 'sample.launcher', channel };
+    const i = installed(), o = { lib: i.lib, node: process.execPath, label: 'sample.launcher', channel, writer };
     i.files();
-    expect(readdirSync(i.lib).sort()).toEqual(['channel.mjs', 'launcher.mjs', 'mcp.json', 'peercred.node', 'prompt-ultracode.md', 'prompt.md']);
+    expect(readdirSync(i.lib).sort()).toEqual(['channel.mjs', 'launcher.mjs', 'ledger-writer.mjs', 'mcp.json', 'peercred.node', 'prompt-ultracode.md', 'prompt.md']);
     expect(notAsPackaged(o)).toBeUndefined();
     expect(JSON.parse(fixedFiles(o)['mcp.json'])).toEqual({ mcpServers: { atlas: { type: 'stdio', command: process.execPath, args: [path.join(i.lib, 'channel.mjs'), 'sample.launcher'] } } });
   });
