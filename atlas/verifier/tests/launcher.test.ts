@@ -5,16 +5,17 @@ import { chmodSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DoAnswer, Given, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
+import type { AppReport, AppSession, DoAnswer, Given, LeadReport, Memory, NoticesReport, Seats, SessionReport, SyncAnswer, Tuning, Unwritten } from '../../launcher/protocol.ts';
 import { AT_ONCE as NOTICES } from '../../launcher/notices.ts';
 import { AT_ONCE } from '../../launcher/talk.ts';
 import { SHOWN as UNWRITTEN } from '../../launcher/unwritten.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import type { Stage } from '../../shared/command/stages.ts';
 import { unfit } from '../../shared/session-text.ts';
-import { Carrier, ROOM } from '../carry.ts';
+import { Carrier, type LauncherReport, ROOM } from '../carry.ts';
 import { parseConfig } from '../config.ts';
 import { LauncherSocket, NOT_SHOWN, TAKEN } from '../launcher.ts';
-import { Unavailable } from '../verifier.ts';
+import { type Report, Unavailable } from '../verifier.ts';
 import { removeDirs, tempDir } from './rig.ts';
 
 const readPeer = loadPeercred(PEERCRED_PATH), me = process.getuid!();
@@ -235,27 +236,37 @@ describe('the launcher\'s socket', () => {
   });
 
   it('koine/0.4/A02/T02: a report with each part at its longest is none that the site refuses for its length', async () => {
-    const T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), AT = '2027-01-15T08:30:12Z', tuning = { model: 'm'.repeat(64), effort: W, ultracode: false }, number = 'cmd-20270115T083012Z-00000001', digest = 'f'.repeat(64);
-    const session = { session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', context: 100, dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false }, pair = [TAKEN.MOST, TAKEN.MOST];
-    const unwritten = Array(9).fill({ batch: TAKEN.MOST, phase: W, round: TAKEN.MOST, edge: 'back', is: 'refused', code: W }), refused = Array(9).fill({ type: W, code: W, task: T }), own = Buffer.byteLength(JSON.stringify([unwritten.slice(4), refused.slice(4)])) + 1;
-    const lead = { session: '0a1b2c3d', stage: `${'a'.repeat(32)}/123.456`, account: 9, status: 'waiting', context: 100, asked: tuning, actual: tuning, handed: { session: '0a1b2c3e', account: 9 } }, leading = Buffer.byteLength(JSON.stringify(lead)) + 1;
+    // This keeps the verifier's report shorter than MAX_REPORT of the server, which refuses a longer one: then the site would hear nothing of the sessions. Where it fails, something in
+    // the report has become longer. Measure it anew here, and lower ROOM (verifier/carry.ts) by what is missing. What has a new field fails by its type: give it here at its longest.
+    type All<T> = Record<keyof T, unknown>;
+    const T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), M = 'm'.repeat(64), AT = '2027-01-15T08:30:12Z', number = 'cmd-20270115T083012Z-00000001', digest = 'f'.repeat(64), { MOST } = TAKEN, pair = [MOST, MOST];
+    const size = (x: unknown) => Buffer.byteLength(JSON.stringify(x)), many = (x: unknown, n = 60): any[] => Array(n).fill(x);
+    const tuning: All<Tuning> = { model: M, effort: W, ultracode: false }, unwritten: All<Unwritten> = { batch: MOST, phase: W, round: MOST, edge: 'back', is: 'refused', code: W }, refused = { type: W, code: W, task: T };
+    const session: All<SessionReport> = {
+      session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', context: 100, dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false, unwritten: many(unwritten, 9), refused: many(refused, 9),
+    }, lead: All<LeadReport> = { session: '0a1b2c3d', stage: `${'a'.repeat(32)}/123.456`, account: 9, status: 'waiting', context: 100, asked: tuning, actual: tuning, handed: { session: '0a1b2c3e', account: 9 } };
+    const ofApp: All<AppSession> = { session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: M, actual: M, queued: many(number, 9), late: many(number, 9) };
+    const app: All<AppReport> = { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: many(ofApp) }, notices: All<NoticesReport> = { list: [], missed: many({ task: T, n: MOST }), unread: true };
+    const memory: All<Memory> = { swap: 'very-tight', programs: many({ name: '\u{1F600}'.repeat(64), mb: MOST }, 12) }, seats: All<Seats> = { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) };
     const said = {
-      ...SYNC, sessions: Array(60).fill({ ...session, unwritten, refused }), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
-      talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
-      antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), queued: Array(9).fill(number), late: Array(9).fill(number) }) },
-      leads: Array(60).fill(lead),
+      ...SYNC, sessions: many(session), paused: many(T), memory, seats, notices, antigravity: app, leads: many(lead),
+      talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })),
     };
     const s = await at(r => (r.op === 'answers' ? { ok: true, answers: { [digest]: { state: 'not-followed', reason: W, detail: W, since: AT, over: true, more: 'x'.repeat(5000) } } } : said)), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
-    const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
+    // With the launcher silent since then, and all that it said before.
+    const { report } = carrier, { sessions, talk = [], leads = [], antigravity } = report, launcher: All<LauncherReport> = { ...report, answers: false, since: AT, seats: report.seats, memory: report.memory, talk, notices: report.notices, antigravity, leads };
     // What the sessions reported is there all the while, and leaves room for what they answered.
-    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
-    expect([talk!.length > 0, carrier.report.antigravity!.sessions.length, carrier.report.leads!.length]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS]);
-    const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
+    const own = size([many(unwritten, 5), many(refused, 5)]) + 1, leading = size(lead) + 1, used = [...leads, ...talk].reduce((n, x) => n + size(x) + 1, sessions.length * own);
+    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
+    expect([talk.length > 0, antigravity!.sessions.length, leads.length, size(launcher) > size(report)]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS, true]);
+    const stage: All<Stage> = { at: W, reason: W, detail: W, over: true, since: AT }, result: All<Report> = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
+    const all = { keys: many('k'.repeat(344), 10), halt: null, held: many({ digest, number, status: W }, 100), results: many(result, 100), launcher, wait: 25 };
     // How far an answer is stands in one of the hundred, in words that are cut as a command's are.
     const { state, ...far } = (await s.launcher().answers([GIVEN]))![digest], ofAnswer = { digest, status: 'accepted', number, answer: result.answer, stage: { at: state, ...far } };
-    expect([far, Buffer.byteLength(JSON.stringify(ofAnswer)) <= Buffer.byteLength(JSON.stringify(result))]).toEqual([{ reason: W, detail: W, since: AT, over: true }, true]);
-    expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
+    expect([far, size(ofAnswer) <= size(result)]).toEqual([{ reason: W, detail: W, since: AT, over: true }, true]);
+    // One more reply at its longest does not fit in what is left of ROOM; shorter ones would.
+    expect(size(all) + ROOM - used).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });
 
   it('koine/0.4/A02/T02, cases 10 and 57: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {
