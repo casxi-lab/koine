@@ -79,7 +79,7 @@ describe('the record of a session', () => {
     expect(nextHasBegun(seen, 60_039, state('busy'))).toBe(true);
     expect(has(50, words)).toEqual(forAMinute); // of several the last one counts
     expect(has(60, answer)).toEqual(yes);
-    expect(has(70, words)).toEqual(yes); // what a tool gave
+    expect(has(70, words, { ...words, message: { role: 'user', content: [{ type: 'tool_result', content: N }] } })).toEqual(yes); // what a tool gave, and that may have the number
     expect(has(80, { ...end, isSidechain: true })).toEqual(yes);
     expect(has(90, end)).toEqual(no);
     expect(has(100, words, answer, end)).toEqual(no);

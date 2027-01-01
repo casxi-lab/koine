@@ -635,6 +635,20 @@ describe('a message that comes into another turn', () => {
     }
   });
 
+  it('one keeps the next one back while its own turn goes on, also where that has no answer in its first minute', async () => {
+    const { r, claude, all, seqs } = await several([0, 1]), { answers } = claude;
+    claude.answers = () => undefined;
+    claude.yields();
+    r.wait(300);
+    expect(seqs()).toEqual([2, 1]);
+    answers.call(claude);
+    r.wait(1);
+    claude.reply('好了', all[0].number);
+    claude.yields();
+    r.wait(1);
+    expect(seqs()).toEqual([2, 2]);
+  });
+
   it('does not wait for one that is said for the first time', async () => {
     const { r, claude, c } = await merged(), take = claude.take.bind(claude);
     claude.take = m => (m.number === c.number ? take(m) : void claude.got.push(m));
