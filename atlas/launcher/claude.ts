@@ -162,8 +162,9 @@ export interface Seen {
  * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and when its turn was over. Only what Claude
  * Code itself says came from the channel counts, and of that only the outermost tag: the number also stands in what the session writes, and may in a brief. At the end of each
  * turn Claude Code writes `turn_duration`, also where an agent goes on in the background, for which the session's file says busy. A record of a version that writes none has no
- * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). What an agent of the session's writes
- * there is no turn of the session. `clock`: the machine's, now.
+ * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor, most often, is one written for a
+ * turn that an error of the API broke off, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it is at
+ * once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
  */
 export function readOn(file: string, number: string, seen: Seen, clock: number, state?: SessionFile): void {
   const { arrivals } = seen, fd = openSync(file, 'r');
