@@ -23,7 +23,7 @@ E21	D3	expr	x/1	root(x(1) - x, 0)	x	x	x	014501ff4401ff78	1
 E22	D3	expr	f/1	f(z) + 0*g	f;g;z	f;g;z	f;g;z	014503ff4401ff664401ff674401ff7a	1
 E23	D3	program	-	program { run precision(bits, nearest); run col-field(rec, field) }	bits;field;nearest;precision;rec	bits;rec	bits;rec	014502ff4404ff626974734403ff726563	1
 E24	D3	fn	-	fn f(x) = f + x	f;x	f	f	014501ff4401ff66	1
-E25	D3	program	-	program { let a = 1; if c then { let b = a + d } else { b + e }; return b }	a;b;c;d;e	b;c;d;e	b;c;d;e	014504ff4401ff624401ff634401ff644401ff65	1
+E25	D3	program	-	program { let a = 1; for t in [0] do { if c then { let b = a + d } else { b + e } }; return b }	a;b;c;d;e	b;c;d;e	b;c;d;e	014504ff4401ff624401ff634401ff644401ff65	1
 E26	D3	expr	-	b + a + a1 + a_ + aa + _a + Z + A	A;Z;_a;a;a1;a_;aa;b	A;Z;_a;a;a1;a_;aa;b	A;Z;_a;a;a1;a_;aa;b	014508ff4401ff414401ff5a4402ff5f614401ff614402ff61314402ff615f4402ff61614401ff62	1
 E27	D3	call	-	call f(a, call g(b))	-	a;b;f;g	-	0145ff	1
 E28	D3	program	-	program { let m = map("k": a, 1: b, true: c); let r = {field: d}; [m, r] }	a;b;c;d;field;k	a;b;c;d	a;b;c;d	014504ff4401ff614401ff624401ff634401ff64	1
