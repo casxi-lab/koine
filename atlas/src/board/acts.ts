@@ -10,8 +10,8 @@ import type { EntityId } from '../../shared/model.ts';
 import { isReview } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { Act, AdvanceStep } from './command.ts';
-import { ownOf, statusOf, type LauncherNow } from './launcher.ts';
-import { accountName, accountNumber as number, accountOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
+import { ownOf, stands, statusOf, type LauncherNow } from './launcher.ts';
+import { accountName, accountNumber as number, accountOf, isRowOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
 import { eventsOf, type BoardLive } from './steps.ts';
 
 /** An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). */
@@ -65,17 +65,13 @@ export function memoryText(m: Memory | undefined): string | undefined {
   return said.length > 0 ? `${said.join('；')}。照样能开` : undefined;
 }
 
-/** Nothing of it runs. */
-const stands = (s: SessionReport): boolean => s.status === 'stopped' || s.status === 'lost';
 /** A command can be sent there now, or it is opened again for one. */
 const isFree = (s: SessionReport): boolean => s.status === 'stopped' || s.status === 'idle' || s.status === 'shell';
 
-/** The launcher's own sessions are in the Mac's report as well (`claude agents --json` lists every one): a row's key ends with the same eight characters. */
-const isRowOf = (r: SessionRow, s: Pick<SessionReport, 'session'>): boolean => r.key.endsWith(` ${s.session}`);
 /** What the Mac's report has of a session of the launcher's: nothing while it is stopped. */
 export const rowOfOwn = (view: SessionsView, s: Pick<SessionReport, 'session'>): SessionRow | undefined => [...view.yours, ...view.others].find(r => isRowOf(r, s));
 /** The report without those of the launcher's that do not wait for the owner: they stand in a list of their own. */
-export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => !l.sessions.some(s => isRowOf(r, s))) : rows);
+export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => ![...l.sessions, ...(l.leads ?? [])].some(s => isRowOf(r, s))) : rows);
 
 /** Those of the app whose name has the task, but for one that reviews: that is none of its sessions for the launcher either. */
 const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow[] =>

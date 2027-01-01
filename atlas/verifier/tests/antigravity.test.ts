@@ -413,8 +413,8 @@ describe('T04: what the site is told while it is under way', () => {
 
   it('case 47: with it a step and a restart of a session of Claude Code are done as ever, and a message waits for the session to be at rest', async () => {
     const c = new Chain(), { sync, do: takes } = c.wire, refused: boolean[] = [];
-    // It does not know the key, so that the verifier asks again without it (../launcher.ts; launcher.test.ts has that), and takes a message at rest alone.
-    c.wire.sync = async ({ antigravity, ...r }) => (refused.push(antigravity === true), sync.call(c.wire, r));
+    // It knows neither key, so that the verifier asks again without them (../launcher.ts; launcher.test.ts has that), and takes a message at rest alone.
+    c.wire.sync = async ({ antigravity, leads, ...r }) => (refused.push(antigravity === true && leads === true), sync.call(c.wire, r));
     c.wire.do = async r => (JSON.parse(r.command).kind === 'message' && c.mac.world.last.status !== 'idle' ? { ok: false, code: 'wait', why: 'busy' } : takes.call(c.wire, r));
     await c.opened();
     const claude = c.mac.world.last, step = await c.sign('advance');

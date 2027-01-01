@@ -5414,8 +5414,9 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400`, or with `413` for its length, gets for ten minutes the same without what the sessions said (`withoutTalk` in
-  `carry.ts`), then without what the fourth batch of T01 has added (`asBefore`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
+  poll that hangs is given up and made anew. A server that answers a report with `400` is an older one, and gets for ten minutes the same without the newest thing in it, and if it refuses that too, without the next as well: the sessions that lead a stage and how
+  full each context is (`withoutLeads` in `carry.ts`), the sessions in the App (`withoutApp`), what the sessions said (`withoutTalk`), what the fourth batch of T01 has added (`asBefore`), and then all that is of the launcher. So it lacks only what it does
+  not know. With `413`, for its length, it begins with what the sessions said. The log says whether it had taken the whole before. A launcher that is older is asked in the same order (`sync` in `verifier/launcher.ts`). One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
   cannot be noted as taken does not keep back the commands of the same answer.

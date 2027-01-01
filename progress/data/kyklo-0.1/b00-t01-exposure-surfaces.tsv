@@ -1,0 +1,6 @@
+surface	what	scope_in_b00_t01	verdict
+git_commits	2 个分支（main、feat/construction-graph）与 10 个 refs/pull/*/head 可达的全部 54 提交（含 198 个唯一 blob、路径、引用名与提交说明）	已查（冻结于 2027-01-01T13:21:29Z）	无真实密钥/个人邮箱/禁写仓名/本机路径或主机名泄露；另有历史 README.md 中 casxi-lab/kamp 路径一项（已登（低）YD-23）留待转公开处置，全部 13 类扫描与阳性对照结果见 b00-t01-exposure-classes.tsv
+pr_text_and_comments	PR 标题、正文、编辑历史、评审意见与评论，以及 Issues、Discussions	未查（留转公开复核）	超出 B00/T01 冻结提交范围，转公开前须全量复核
+actions_logs_and_artifacts	GitHub Actions 运行日志、检查收据工件与注解	未查（留转公开复核）	超出 B00/T01 冻结提交范围，转公开前须全量复核
+post_freeze_commits	冻结集以外的提交与对象：冻结之后新增的提交、分支与 PR，以及 refs/pull/*/merge 一类试合并/试变基对象（含冻结时已有的 kyklo#1 至 kyklo#10 及后续 PR）	未查（留转公开复核）	含 kyklo#10 冻结后的两个提交与合并提交，及 kyklo#11 至 kyklo#15 等后续 PR（到 kyklo@3af2e7109 共 30 个提交中 26 个的 README.md 仍带 casxi-lab/kamp，连同冻结 54 个合计 84 个中 80 个，kyklo@9789581 起清除；到 kyklo@c17bf9e63 含 kyklo#16 再增 6 个中 4 个，合计 90 个中 84 个，已登（低）YD-23）；转公开前须对新冻结全集与试合并对象重跑复核并按 kamp 届时公开状态按 Z11 处置
+repo_metadata_and_settings	仓库简介、主题、标签、规则集、协作者、webhook、变量与密钥、软件包、看板、Wiki 与 Releases（含草稿）	未查（留转公开复核）	转公开前按仓库设置清单复核；另复核 README/docs 中 kamp 的公开状态

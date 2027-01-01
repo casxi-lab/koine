@@ -4,7 +4,7 @@
 // read. The second gives it a server of the test's own, for what a server should not do. Nothing waits for time to go
 // by: the loop's pauses are noted and not slept.
 
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -762,6 +762,55 @@ describe('with a server that is not trusted', () => {
     loop(c.v, long.at, { clock: () => t });
     await asked(long, 2);
     expect(keys(long).slice(0, 2)).toEqual([all, [false, false, false, true]]);
+  });
+
+  it('koine/0.4/A03/T01, design row 62: a server from before the handing over is told all but how full each context is, and which sessions lead a stage; an older one then less and less, as ever; and one that finds it too long is not told less of these first', async () => {
+    const app = await FakeApp.start();
+    ends.push(() => app.close());
+    const c = await new Chain({ app }).opened(), real = c.v.launcher!, { leads } = JSON.parse(readFileSync(new URL('../../tests/fixtures/launcher/reports.json', import.meta.url), 'utf8')).leads;
+    c.v.launcher = { do: r => real.do(r), sync: async r => ({ ...(await real.sync(r)), ...(r.leads && { leads }) }) };
+    c.mac.world.last.uses(85);
+    c.restart('verifier');
+    await c.wait(11);
+    let t = 0;
+    const after = (ms: number): Answer => (_, res) => {
+      t += ms;
+      gives()({}, res);
+    };
+    /** What of it each report had. */
+    const KEYS = ['leads', 'antigravity', 'talk', 'seats'], told = (s: { bodies: Record<string, any>[] }, n: number) => s.bodies.slice(0, n).map(({ launcher: l }) => [...KEYS.filter(k => k in l), ...(l.sessions[0].context === undefined ? [] : ['context'])]);
+    const knows = (...no: string[]) => (then: Answer): Answer => (body, res) => (no.some(k => k in body.launcher || body.launcher.sessions.some((s: object) => k in s)) ? says(400) : then)(body, res), soon = after(2000);
+    const all = [...KEYS, 'context'], less = KEYS.slice(1), one = knows('leads', 'context'), s = await server(one(soon), one(after(10 * 60_000)), ...Array(20).fill(one(soon))), a = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 4);
+    expect(told(s, 4)).toEqual([all, less, all, less]);
+    expect([s.bodies[0].launcher.leads, s.bodies[0].launcher.sessions[0].context]).toEqual([leads, 85]);
+    const { leads: _, ...rest } = s.bodies[0].launcher;
+    expect(s.bodies[1].launcher).toEqual({ ...rest, sessions: rest.sessions.map(({ context: _, ...x }: Record<string, unknown>) => x) });
+    expect(a.log.filter(l => /site/.test(l))[0]).toBe('the site does not know all of the launcher\'s part of a report: it is told what one before it knew');
+    await a.stop();
+
+    // With one of the two, and where the App is not had: that alone is left out, and the answers stay.
+    for (const has of ['context', 'leads']) {
+      const plain = await new Chain().opened(), real = plain.v.launcher!;
+      if (has === 'leads') plain.v.launcher = { do: r => real.do(r), sync: async r => ({ ...(await real.sync(r)), ...(r.leads && { leads }) }) };
+      else plain.mac.world.last.uses(85);
+      plain.restart('verifier');
+      await plain.wait(11);
+      const bare = await server(...Array(4).fill(knows('context', 'leads')(soon))), d = loop(plain.v, bare.at, { clock: () => t });
+      await asked(bare, 2);
+      expect(told(bare, 2), has).toEqual([has === 'leads' ? ['leads', 'talk', 'seats'] : ['talk', 'seats', 'context'], ['talk', 'seats']]);
+      await d.stop();
+    }
+
+    const older = knows('leads', 'context', 'antigravity', 'talk', 'notices'), old = await server(...Array(6).fill(older(soon))), b = loop(c.v, old.at, { clock: () => t });
+    await asked(old, 5);
+    expect(told(old, 5)).toEqual([all, less, less.slice(1), ['seats'], ['seats']]);
+    await b.stop();
+
+    const long = await server(says(413), soon);
+    loop(c.v, long.at, { clock: () => t });
+    await asked(long, 2);
+    expect(told(long, 2)).toEqual([all, ['seats']]);
   });
 
   it('koine/0.4/A02/T02: a notice is told to the site until that has taken it, and again when it has changed', async () => {
