@@ -339,7 +339,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     const { socket, worktrees, projects, koine } = ledger.of, ask = (...questions: object[]) => ({ tool: 'ask', with: { questions } });
     const t = new Terminal({ says: '做了', busy: 20, acks: 1, answers: [
       ask(q, { question: '哪几页？', options: [{ label: '甲' }, { label: '乙' }], multiple: true }), ask(), ask({ ...q, tasks: [TASK] }), ask({ ...q, question: '删 /Users/someone/a 吗' }), ask({ ...q, criteria: ['D9'] }),
-      { tool: 'ack', with: { number: 'koine-20270115T083012Z' } },
+      { tool: 'ack', with: { number: 'koine-20270115T083012Z' } }, { text: '问过了' },
     ] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects, koine } });
     const go = async (is: () => boolean) => {
       for (let i = 0; i < 400 && !is(); i++) {
@@ -350,8 +350,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     try {
       await t.until(await t.now('dispatch'), 'done');
       await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
-      await go(() => told(t).length === 6);
-      expect(told(t)).toEqual([
+      await go(() => told(t).length === 7);
+      expect(told(t).slice(0, 6)).toEqual([
         [false, '第 1 题。台账：记进了（seq 2），编号 OD-D01\n第 2 题。台账：记进了（seq 3），编号 OD-D02\n网站上看得到。停下等回答，不用轮询：他签了就送进来。'],
         [true, '没有收：一次问 1 到 4 题'], [true, expect.stringMatching(/^没有收：第 1 题没有 tasks 这一项/)], [true, expect.stringMatching(/^没有收：第 1 题的题面里有本机路径/)], [true, '台账：没有写成，计划里这个任务没有这样的判据'],
         [true, expect.stringContaining('没有收到过这个编号的通知或回答')],
@@ -363,8 +363,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       const given = { digest: 'a'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D01', at: '2027-01-15T08:30:12Z', question: '先做哪一半？（只选一项）', options: ['服务端：两天（推荐）', '页面'], chosen: ['页面'], own: 'zzmark' };
       const state = async () => ((await t.launcher.handle({ op: 'answers', answers: [given] })) as AnswersAnswer).answers[given.digest].state;
       expect(await state()).toBe('received');
-      await go(() => told(t).length === 7);
-      expect([await state(), told(t)[6]]).toEqual(['done', [false, '回执记下了，网站上看得到']]);
+      await go(() => told(t).length === 8);
+      expect([await state(), told(t)[7]]).toEqual(['done', [false, '回执记下了，网站上看得到']]);
       const [said] = t.record().filter(l => l.type === 'user').slice(-1).map(l => l.message.content as string);
       expect(said).toMatch(/^<channel source="atlas" kind="owner-answer" number="koine-20270115T083012Z" seq="1">\n你问的 OD-D01，/);
       expect(said).toContain('所选的 1 项：\n| 页面\n\n自填：\n| zzmark\n</channel>');
