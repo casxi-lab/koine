@@ -4,6 +4,7 @@ date: 2027-01-01
 task: kalyx/0.3/V04/T04
 tasks: [kalyx/0.3/V04/T04]
 baseline: [koine@fec0a275c, kalyx@4c92460a2]
+reviews: [{round: 1, role: review, commit: koine@027ce40b0, verdict: changes, sha256: dd1c616867ed6d9ca993634fc48fc497d2cdb1a1d0a0a5723783c4e2fffe51db}]
 answers: [kalyx-20270101T2230Z]
 resolves: [OD-C217, OD-C218]
 ---
