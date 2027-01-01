@@ -12,9 +12,9 @@
 // - an answer that was to be sent is looked for in the session's record. Where it is not when the session is at rest, nobody knows, and it is not sent again.
 // And the account may be an old copy that was put back, which says of an answer that it waits while the session has acted on it. So that record is looked at before each sending, too.
 //
-// A session does what an answer says only in a turn of its own (claude.ts, `Arrival`). So one is read when it had such a turn and the session has said that it has read it, in whichever
-// order; it is said again by the rules of again.ts, and where it came into other turns alone it is brought as one that was not sent yet: its session is opened for it, or waited for. How
-// it came each time the session's record says, and not the account.
+// A session does what an answer says only in a turn of its own (claude.ts, `Arrival`), and not in one that broke off before it had said or done anything. So one is read when it had such
+// a turn and the session has said that it has read it, in whichever order; it is said again by the rules of again.ts, and where it came into other turns alone it is brought as one that
+// was not sent yet: its session is opened for it, or waited for. How it came each time the session's record says, and not the account.
 //
 // What the owner wrote besides is not kept here. The verifier gives an answer whole each time that it asks after it (launcher/protocol.ts), until it has come to its end.
 
@@ -205,14 +205,14 @@ export class Questions {
     return { is: 'asked', asked: r.questions.map(({ number, ledger }, i) => (none ? { ledger: none, ...(i === index && { no: true as const }) } : { number, ...(ledger && ledger.is !== 'writing' && { ledger }) })) };
   }
 
-  /** That a session has read an answer: one that it was given, however late. It counts as read once it had a turn of its own, too: of what came into another one it says the same. */
+  /** That a session has read an answer: one that it was given, however late. It counts as read once that was in a turn of its own, or has been: of what came into another one it says the same. */
   private ack(s: Session, call: string, number: string): Omit<Told, 'op' | 'call'> {
     const a = this.kept.filter(r => r.session === s.id).flatMap(r => r.questions).find(q => q.answer?.number === number)?.answer;
     if (!a || a.seq === 0) return { is: 'refused', why: 'not-yours' };
     if (a.ack === call) return { is: 'acked', number };
     if (a.state === 'done') return { is: 'refused', why: 'again' };
-    const { arrivals } = this.look(a, s);
-    if (arrivals.some(isOwn)) this.change(a, { ack: call, ...READ, arrived: a.arrived ?? arrivals[0].at });
+    const { arrivals } = this.look(a, s), last = arrivals.at(-1);
+    if (arrivals.some(e => e.begun) || (last && isOwn(last))) this.change(a, { ack: call, ...READ, arrived: a.arrived ?? arrivals[0].at });
     else if (a.ack === undefined) this.change(a, { ack: call });
     return { is: 'acked', number };
   }
@@ -324,7 +324,7 @@ export class Questions {
       if (!arrivals.some(({ seq }) => seq === a.seq)) return isLost ? this.change(a, { state: 'unknown', detail: undefined }) : undefined;
       this.change(a, { state: 'delivered', arrived: a.arrived ?? arrivals[0].at, detail: isOwn(last!) ? undefined : 'merged' });
     }
-    if (a.ack !== undefined && hadOwn && (isAway || arrivals.some(e => isOwn(e) && e.ended !== undefined))) return this.change(a, READ);
+    if (a.ack !== undefined && arrivals.some(e => e.begun && (isAway || e.ended !== undefined))) return this.change(a, READ);
     if (!hadOwn && a.detail === 'merged') return this.bring(asked, a, s);
     // From here on it had a turn of its own, and only a receipt is missing. It was put away with its task: none comes any more, and nothing is sent to it.
     if (!s || s.archived) return this.change(a, { state: 'no-report', reason: 'closed', detail: undefined });

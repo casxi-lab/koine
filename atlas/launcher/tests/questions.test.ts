@@ -645,6 +645,145 @@ describe('an answer that comes into another turn', () => {
     expect(await t.carry(1, g)).toEqual([DONE]);
   });
 
+  it('A02/T03, case 18: nor does such a receipt come too late once nobody knows of the last time that it was sent', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+    await t.carry(1, g);
+    t.c.yields();
+    t.c.set('busy');
+    await t.carry(605, g);
+    t.c.absorb();
+    await t.carry(1, g);
+    t.c.take = m => void t.c.got.push(m); // it is lost
+    t.c.finish();
+    expect(await t.carry(15, g)).toEqual([{ state: 'unknown', since }]);
+    expect(t.seqs()).toEqual([1, 2, 3]);
+    t.c.ack(g.number);
+    expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  // What Claude Code writes itself in the place of an answer: an error of the API, and after that no end of the turn; and a line when a conversation is opened again in which one is missing.
+  const FAILED = { isApiErrorMessage: true, error: 'rate_limit' }, UNASKED = { isApiErrorMessage: false, message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: 'No response requested.' }] } };
+  /** From now on its turns break off at once, with nothing said in them. */
+  function breaks(c: Claude, how: 'error' | 'silence'): void {
+    const { answers } = c;
+    c.answers = () => void (how === 'error' && answers.call(c, FAILED));
+    c.marks = false;
+    const { take } = c;
+    c.take = m => {
+      const isNow = c.status === 'idle';
+      take.call(c, m);
+      if (isNow) c.set('idle');
+    };
+  }
+  /** And no more. */
+  const mends = (c: Claude) => ['answers', 'marks', 'take'].forEach(k => (k === 'marks' ? (c.marks = true) : delete (c as unknown as Record<string, unknown>)[k]));
+
+  it('A02/T03, case 18: a turn of its own that an error of the API broke off at once is none, whatever its receipt from before says: it is said once more, and after two of them there was none', async () => {
+    for (const mended of [true, false]) {
+      const { t, g } = await merged(), label = String(mended);
+      t.c.ack(g.number);
+      await t.carry(1, g);
+      t.c.finish();
+      breaks(t.c, 'error');
+      await t.carry(0.5, g);
+      expect([t.seqs(), turns(t, g)], label).toEqual([[1, 2], 1]);
+      if (mended) mends(t.c);
+      const said = await t.carry(2, g);
+      expect([t.seqs(), turns(t, g)], label).toEqual([[1, 2, 3], 2]);
+      if (mended) {
+        expect(said, label).toEqual([THERE]);
+        t.c.finish();
+        expect(await t.carry(1, g), label).toEqual([DONE]);
+        continue;
+      }
+      expect(said, label).toEqual([{ state: 'no-report', since }]);
+      // Later it goes on, and says so itself.
+      const call = t.c.ack(g.number);
+      expect(await t.carry(1, g), label).toEqual([DONE]);
+      expect(t.told(call)?.is, label).toBe('acked');
+    }
+  });
+
+  it('A02/T03, case 18: so is one that got no answer within a minute, and one in which the session was stopped', async () => {
+    const { t, g } = await merged();
+    t.c.ack(g.number);
+    await t.carry(1, g);
+    t.c.finish();
+    breaks(t.c, 'silence');
+    const { set } = t.c;
+    t.c.set = () => undefined; // it has not begun to be at work by its file
+    await t.carry(0.5, g);
+    expect(await t.carry(55, g)).toEqual([THERE]);
+    expect(t.seqs()).toEqual([1, 2]);
+    t.c.set = set;
+    mends(t.c);
+    expect(await t.carry(10, g)).toEqual([THERE]);
+    expect(t.seqs()).toEqual([1, 2, 3]);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+
+    const o = await merged();
+    o.t.c.ack(o.g.number);
+    await o.t.carry(1, o.g);
+    o.t.c.answers = () => undefined;
+    o.t.c.finish();
+    await o.t.carry(0.5, o.g);
+    await o.t.stop();
+    expect(await o.t.carry(5, o.g)).toEqual([THERE]);
+    expect([o.t.seqs(), o.t.world.running()]).toEqual([[1, 2], []]);
+    Reflect.deleteProperty(o.t.c, 'answers');
+    o.t.c.answers(UNASKED); // the same record
+    await o.t.restart();
+    await o.t.carry(3, o.g);
+    o.t.c = o.t.world.last;
+    o.t.c.finish();
+    expect(await o.t.carry(1, o.g)).toEqual([THERE]);
+    expect(o.t.seqs()).toEqual([1, 2, 3]);
+    o.t.c.finish();
+    expect(await o.t.carry(1, o.g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: after one that broke off, what the session says in the next turn is nothing of it, nor is a receipt from a turn that it came into then', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), { answers } = t.c;
+    t.c.answers = () => answers.call(t.c, FAILED);
+    await t.carry(1, g);
+    Reflect.deleteProperty(t.c, 'answers');
+    t.c.words('别的');
+    t.c.answers();
+    await t.carry(1, g);
+    t.c.yields();
+    t.c.set('busy');
+    await t.carry(605, g);
+    t.c.absorb();
+    await t.carry(1, g);
+    t.c.ack(g.number);
+    expect(await t.carry(1, g)).toEqual([THERE]);
+    t.c.finish();
+    await t.carry(1, g);
+    expect([t.seqs(), turns(t, g)]).toEqual([[1, 2, 3], 2]);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: a receipt is kept that comes before the line of the session\'s that it is in, and is enough when that turn is over', async () => {
+    const { t, g } = await merged(), { answers } = t.c;
+    t.c.words = () => undefined;
+    t.c.answers = () => undefined;
+    t.c.finish();
+    await t.carry(1, g);
+    const call = t.c.ack(g.number);
+    await t.carry(1, g);
+    expect(t.told(call)?.is).toBe('acked'); // and that is all that is known of it by now
+    Reflect.deleteProperty(t.c, 'words');
+    const m = t.got().at(-1)!;
+    t.c.words(`<channel source="atlas" kind="${m.kind}" number="${m.number}" seq="${m.seq}">\n${m.text}\n</channel>`, { kind: 'channel', server: 'atlas' });
+    answers.call(t.c);
+    expect(await t.carry(1, g)).toEqual([THERE]);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+    expect(t.seqs()).toEqual([1, 2]);
+  });
+
   it('A02/T03, case 18: one that was read there, and whose session is stopped in its own turn, was read', async () => {
     const { t, g } = await merged();
     t.c.ack(g.number);
