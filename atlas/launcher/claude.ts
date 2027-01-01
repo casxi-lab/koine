@@ -33,6 +33,15 @@ function json(file: string): unknown {
   }
 }
 
+/** When a file was written last, in milliseconds; 0 where that cannot be read. */
+function writtenAt(file: string): number {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
 /** What the status line's command was given last; `context`: how much of it is used, in whole percent of where Claude Code compacts it. */
 export interface StatusLine {
   model: string | null;
@@ -44,7 +53,7 @@ export interface StatusLine {
  * session, and says nothing of this one.
  */
 export function statusLine(file: string, since = 0): StatusLine {
-  const v = (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= since ? json(file) : undefined, of = (x: unknown, key: string) => (isObj(x) && typeof x[key] === 'string' ? (x[key] as string) : null);
+  const v = writtenAt(file) >= since ? json(file) : undefined, of = (x: unknown, key: string) => (isObj(x) && typeof x[key] === 'string' ? (x[key] as string) : null);
   return isObj(v) ? { model: of(v.model, 'id'), effort: of(v.effort, 'level'), context: usedOf(v.context_window) } : { model: null, effort: null, context: null };
 }
 /** Only the share that Claude Code itself gives: it alone knows where it compacts. Down to the whole, so that none is said to be at a line that it has not reached. */

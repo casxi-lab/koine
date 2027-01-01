@@ -12,7 +12,7 @@ import { alertsOf } from '../../src/board/alerts.ts';
 import { board } from '../../src/board/board.ts';
 import { columnsOf } from '../../src/board/columns.ts';
 import { advanceSteps, otherSteps } from '../../src/board/command.ts';
-import { cardHint, contextText, idOf, leadAlerts, leadId, rowSaid } from '../../src/board/handoff.ts';
+import { cardHint, contextText, leadAlerts, leadId, rowSaid } from '../../src/board/handoff.ts';
 import { launcherOf, type LauncherTopic } from '../../src/board/launcher.ts';
 import { sessionsOf, type AccountReading, type SessionReading, type SessionsTopic } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
@@ -63,7 +63,9 @@ describe('what is said of a project\'s session', () => {
   it('case 25, row 3: without a reading of the context there is none, and that it was not read is said', () => {
     expect([card(lead(), fine), contextText(undefined), contextText(0)]).toEqual([undefined, '上下文没有读数', '上下文用了 0%']);
     // One in the app has none, whoever opened it.
-    for (const name of ['Koine 0.4', 'Koine 0.4 A01/T01', '整理笔记']) expect(row(session(name), fine), name).toEqual({ context: '上下文没有读数' });
+    for (const name of ['Koine 0.4 A01/T01', '整理笔记']) expect(row(session(name), fine), name).toEqual({ context: '上下文没有读数' });
+    const one = session('Koine 0.4'); // and the overview leads to it
+    expect(row(one, fine)).toEqual({ id: leadId(one.id), context: '上下文没有读数' });
   });
   it('case 25, row 14: the context alone where the quota was not read', () => {
     expect(card(lead({ context: 90 }), account(1, null))).toBe(FULL(90));
@@ -87,7 +89,9 @@ describe('what is said of a project\'s session', () => {
   });
   it('case 32, row 16: none where it is stopped or was handed over', () => {
     expect([lead({ status: 'stopped' }), lead({ status: 'lost' }), lead({ handed: { session: '0a00000a', account: 2 } })].map(s => card({ ...s, context: 99 }, gone))).toEqual([undefined, undefined, undefined]);
-    expect(row(session('Koine 0.4', { status: 'none', state: 'done' }), gone).hint).toBeUndefined();
+    for (const s of [{ status: 'none', state: 'done' }, { status: 'idle', state: 'stopped' }, { status: 'idle', state: 'failed' }] as const) expect(row(session('Koine 0.4', s), gone)).toEqual({});
+    // That one stands still and waits for an answer; it is there all the same.
+    expect(row(session('Koine 0.4', { status: 'idle', state: 'blocked' }), gone).hint).toMatch(/^该交接了/);
   });
 });
 
@@ -122,8 +126,8 @@ describe('the overview', () => {
   it('has a line for each project\'s session, with the way to where that stands, and none for a task\'s', () => {
     const l = live([gone], [app, task], { sessions: [own({ context: 99 })] });
     expect(handoffs(l)).toEqual([{ kind: 'handoff', title: '1 个项目会话该交接了', items: [{ text: 'koine 0.4 项目会话该交接了：额度几乎用完，12-28 08:00 重置。照现在的做法交接。', to: `/sessions#${leadId(app.id)}` }] }]);
-    const { view } = seen(l);
-    expect(view.others.map(idOf)).toContain(leadId(app.id));
+    const { view, groups, launcher } = seen(l);
+    expect(view.others.map(r => rowSaid(r, launcher, groups, NOW).id)).toContain(leadId(app.id));
   });
   it('has one for a session that both the Mac\'s report and the launcher have', () => {
     const leads = [lead({ session: app.id, context: 88 }), lead({ session: '0a000009', stage: 'kalyx/0.3', context: 80 }), lead({ session: '0a00000b', stage: 'krepi/0.1', context: 79 })];
@@ -134,6 +138,10 @@ describe('the overview', () => {
   it('case 29: it goes by itself once the reading is below the line again, or the session was handed over', () => {
     const at = (more: Partial<LeadReport>) => handoffs(live([fine], [], { leads: [lead({ context: 85, ...more })] })).length;
     expect([at({}), at({ context: 12 }), at({ handed: { session: '0a00000a', account: 2 } })]).toEqual([1, 0, 0]);
+  });
+  it('says of what the launcher told before it stopped answering that it is of then; the quota of one in the app is of now', () => {
+    const WAS = '照现在的做法交接。调度程序现在没有答话，这是它之前报的。', l = live([gone], [app], { answers: false, since: iso(-72), leads: [lead({ session: '0a000009', stage: 'kalyx/0.3', context: 85 })] });
+    expect(handoffs(l)[0].items.map(i => [i.text.slice(0, 9), i.text.endsWith(WAS)])).toEqual([['kalyx 0.3', true], ['koine 0.4', false]]);
   });
   it('asks for what it takes to say so only where there is something to work out, and says until then that it was not', () => {
     const UNSAID = '还没有算出项目会话要不要交接', without = (l: BoardLive) => {
@@ -146,6 +154,10 @@ describe('the overview', () => {
     };
     expect([live([fine], [app, task]), live([gone], [task], { sessions: [own({ context: 99 })] }), live([account(1, null)], [app]), live([fine], [], { leads: [lead()] })].map(without)).toEqual([undefined, undefined, undefined, undefined]);
     expect([live([gone], [app]), live([account(1, 80, { pace: 1 })], [app]), live([fine], [], { leads: [lead({ context: 3 })] }), live([gone], [], { leads: [lead()] })].map(without)).toEqual([true, true, true, true]);
+    // Used up at the pace of the last 6 hours alone (row 9).
+    const fast = live([account(1, 80, { six: 1.5, resets: 40 })], [app]);
+    expect(usageOf(seen(fast).view, NOW)[0].lines[0].f.day).not.toHaveProperty('out');
+    expect([without(fast), handoffs(fast).length]).toEqual([true, 1]);
   });
   it('the launcher\'s report with such sessions is the one that the launcher\'s tests, the verifier\'s and the server\'s read', () => {
     const { leads } = JSON.parse(readFileSync(new URL('../fixtures/launcher/reports.json', import.meta.url), 'utf8')) as Record<'leads', LauncherTopic>;
@@ -155,7 +167,7 @@ describe('the overview', () => {
 
 it('case 34: with the quota used up and the context at 99 each dispatch, each step and each choice of an account is what it is without these readings', () => {
   const mac = [session('Koine 0.4'), session('Koine 0.4 X00/T03')], seats: LauncherTopic['seats'] = { total: [3, 6], accounts: { 1: [2, 3], 2: [1, 3] } };
-  const sessions = [own(), own({ session: '0a000002', task: T(2), account: 2, status: 'stopped' }), own({ session: '0a000003', task: T(4), status: 'busy' })];
+  const sessions = [own({ task: T(9) }), own({ session: '0a000002', task: T(10), account: 2, status: 'stopped' }), own({ session: '0a000003', task: T(17), status: 'busy' })]; // each of a task that has a next step
   const given = (isRead: boolean) => {
     const context = isRead ? { context: 99 } : {}, l = live([1, 2].map(n => ({ ...account(n, isRead ? 99 : null) })), mac, { seats, sessions: sessions.map(s => ({ ...s, ...context })), leads: [lead(context)] });
     const view = sessionsOf(atlas, l), launcher = launcherOf(l), steps = advanceSteps(atlas, l), tasks = [...new Set([...steps.map(s => s.subject), ...sessions.map(s => s.task)])];
@@ -167,7 +179,7 @@ it('case 34: with the quota used up and the context at 99 each dispatch, each st
   /** But for the reading itself, which a session carries with it. */
   const plain = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'context' ? undefined : v))) as ReturnType<typeof given>;
   const [read, unread] = [given(true), given(false)].map(plain);
-  expect(read.ways.map(w => w.by)).toEqual(expect.arrayContaining(['dispatch']));
+  expect(read.ways.map(w => w.by)).toEqual(expect.arrayContaining(['dispatch', 'session']));
   expect([read.steps.length > 2, read.choices.length]).toEqual([true, 2]);
   for (const part of Object.keys(read) as (keyof typeof read)[]) expect(read[part], part).toEqual(unread[part]);
 });

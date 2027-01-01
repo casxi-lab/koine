@@ -34,14 +34,15 @@ function Item({ item }: { item: AlertItem }) {
 let handoffs: typeof leadAlerts | undefined;
 /**
  * What `make` says (`alertsOf`), at first without what it takes to say that a project's session is to be handed over: that is loaded where there is
- * one to ask about, which on most days there is not, and a phone's first screen need not wait for it. Where it does not come, the strip goes on saying that it was not worked out.
+ * one to ask about, which on most days there is not, and a phone's first screen need not wait for it. Where it does not come, the strip goes on saying that it was not worked out,
+ * and it is asked for again whenever the page is drawn: with what is new, and every half a minute.
  */
 export function useAlerts(make: (handoffs?: typeof leadAlerts) => Alerts): Alerts {
   const [, draw] = useState(0);
   const alerts = make(handoffs), { asks } = alerts;
   useEffect(() => {
     if (asks) void import('@/board/handoff').then(m => { handoffs = m.leadAlerts; draw(n => n + 1); }, () => undefined);
-  }, [asks]);
+  });
   return alerts;
 }
 

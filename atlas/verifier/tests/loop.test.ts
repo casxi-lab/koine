@@ -789,6 +789,16 @@ describe('with a server that is not trusted', () => {
     expect(a.log.filter(l => /site/.test(l))[0]).toBe('the site does not know all of the launcher\'s part of a report: it is told what one before it knew');
     await a.stop();
 
+    // As the launcher is now, without one that leads a stage, and where the App is not had: the context alone is left out, and the answers stay.
+    const plain = await new Chain().opened();
+    plain.mac.world.last.uses(85);
+    plain.restart('verifier');
+    await plain.wait(11);
+    const bare = await server(...Array(4).fill(knows('context')(soon))), d = loop(plain.v, bare.at, { clock: () => t });
+    await asked(bare, 2);
+    expect(bare.bodies.slice(0, 2).map(({ launcher: l }) => ['leads' in l, 'antigravity' in l, 'talk' in l, l.sessions[0].context])).toEqual([[false, false, true, 85], [false, false, true, undefined]]);
+    await d.stop();
+
     const older = knows('leads', 'context', 'antigravity', 'talk', 'notices'), old = await server(...Array(6).fill(older(soon))), b = loop(c.v, old.at, { clock: () => t });
     await asked(old, 5);
     expect(told(old, 5)).toEqual([all, less, less.slice(1), ['seats'], ['seats']]);

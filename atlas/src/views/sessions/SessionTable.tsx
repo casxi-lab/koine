@@ -4,10 +4,10 @@
 // them, and on a phone so do those that do not wait for the owner; one that is to be handed over stands with those that do, and says so (koine/0.4/A03/T01).
 
 import { ArrowUpRight, ChevronDown, ChevronUp, User } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { numberOf } from '@/board/board';
-import { idOf } from '@/board/handoff';
+import type { RowSaid } from '@/board/handoff';
 import { ANTIGRAVITY, statusText, stepOf, type SessionRow, type Step } from '@/board/sessions';
 import { PullChecks } from '@/components/CiSquares';
 import { EntityLink } from '@/components/EntityLink';
@@ -30,16 +30,18 @@ const DOT: Record<SessionRow['status'], string> = {
 /** As in the board's 等你. */
 const YOURS = 'bg-[color-mix(in_oklab,var(--st-warning)_9%,var(--surface))]';
 
-/** What there is to say of how far it can go on: how full its context is, and that it comes to its end (`rowSaid`). */
-interface Said { context?: string; hint?: string }
-
-/** `now`: when what the Mac said is of. */
-export function SessionTable({ yours, others, live, now, opened, said }: { yours: SessionRow[]; others: SessionRow[]; live: LiveState; now: number; opened: Opened; said: (r: SessionRow) => Said }) {
+/** `now`: when what the Mac said is of; `said`: what there is to say of how far each can go on; `sought`: where the link leads that the reader came by. */
+export function SessionTable({ yours, others, live, now, opened, said, sought }: { yours: SessionRow[]; others: SessionRow[]; live: LiveState; now: number; opened: Opened; said: (r: SessionRow) => RowSaid; sought?: string }) {
   const atlas = useAtlas();
   const table = useMediaQuery('(min-width: 1400px)'), phone = !useIsDesktop();
   const ending = others.filter(r => r.leads && said(r).hint), leads = others.filter(r => r.leads && !ending.includes(r)), rest = others.filter(r => !r.leads);
   const shut = phone && yours.length > 0 && rest.length > 0 && !opened.has('rest'), led = opened.has('leads');
   const rows = [...yours, ...ending, ...(shut ? [] : rest), ...(led ? leads : [])].map(row => ({ row, step: stepOf(atlas, live, row), ...said(row) }));
+  // There was something to say of it where he came from, and here there no longer is.
+  const isBehind = sought !== undefined && leads.some(r => said(r).id === sought);
+  useEffect(() => {
+    if (isBehind && !led) opened.toggle('leads');
+  }, [isBehind]); // once: he can shut it again
   const counts = [...new Set(leads.map(r => r.status))].map(s => `${leads.filter(r => r.status === s).length} 个${s}`);
   return (
     <>
@@ -57,7 +59,7 @@ function More({ name, open, opened, children }: { name: string; open: boolean; o
   return <Button size="sm" className="max-md:h-11" aria-expanded={open} data-more={name} onClick={() => opened.toggle(name)}>{children}<Chevron /></Button>;
 }
 
-interface Shown extends Said { row: SessionRow; step?: Step; now: number }
+interface Shown extends RowSaid { row: SessionRow; step?: Step; now: number }
 /** Where a link to it leads, below the bar at the top. */
 const PLACE = 'scroll-mt-[calc(var(--nav-h)+0.75rem)]';
 
@@ -71,11 +73,11 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
         <colgroup>{['7.3%', '17.5%', '13%', '9.1%', '10.8%', '8.8%', '24.6%', '8.9%'].map((width, i) => <col key={i} style={{ width }} />)}</colgroup>
         <thead><tr>{['项目', '任务', '账号', '会话', '状态', '在等谁', '做到哪一步', '打开'].map(h => <th key={h} scope="col" className={head}>{h}</th>)}</tr></thead>
         <tbody>
-          {rows.map(({ row: r, step, context, hint }) => {
+          {rows.map(({ row: r, step, id, context, hint }) => {
             const line = 'border-b border-line group-last:border-b-0', yours = r.who === 'you' && YOURS, cell = cn(!hint && line, 'px-2.5 py-2 align-top leading-snug [overflow-wrap:anywhere] first:pl-4 last:pr-4', yours);
             return (
               <Fragment key={r.key}>
-              <tr id={idOf(r)} data-session={r.key} data-who={r.who} className={cn('group', PLACE)}>
+              <tr id={id} data-session={r.key} data-who={r.who} className={cn('group', PLACE)}>
                 <th scope="row" className={cn(cell, 'text-left font-semibold')} data-cell="project"><Project row={r} /></th>
                 <td className={cell} data-cell="task"><Task row={r} /></td>
                 <td className={cn(cell, 'text-[12px] text-ink-2')} data-cell="account"><Names text={r.account} /></td>
@@ -95,9 +97,9 @@ function Table({ rows, now }: { rows: Omit<Shown, 'now'>[]; now: number }) {
   );
 }
 
-function Block({ row: r, step, now, context, hint }: Shown) {
+function Block({ row: r, step, now, id, context, hint }: Shown) {
   return (
-    <li id={idOf(r)} data-session={r.key} data-who={r.who} className={cn(PLACE, 'grid min-w-0 gap-1.5 px-4 py-3 text-[12px] leading-snug text-ink-2', r.who === 'you' && YOURS)}>
+    <li id={id} data-session={r.key} data-who={r.who} className={cn(PLACE, 'grid min-w-0 gap-1.5 px-4 py-3 text-[12px] leading-snug text-ink-2', r.who === 'you' && YOURS)}>
       <div className="flex min-w-0 items-center justify-between gap-2 text-[13px]"><span className="min-w-0 font-semibold text-ink-1" data-cell="project"><Project row={r} /></span><span className="shrink-0" data-cell="status"><Status row={r} now={now} /></span></div>
       <div className="min-w-0 text-[13px] text-ink-1" data-cell="task"><Task row={r} /></div>
       {r.waits && <div data-cell="waits"><Waits row={r} /></div>}

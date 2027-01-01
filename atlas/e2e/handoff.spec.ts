@@ -125,3 +125,25 @@ test('cases 26, 28 and 29: a session of the launcher\'s with a full context: its
   await expect(page.locator('#lead-0a000008 [data-cell="handed"]')).toHaveText('已经交给 Claude Code 1 · alpha 的会话，编号 0a00000a');
   await expect(hints(page)).toHaveCount(0);
 });
+
+test('a link leads to a session that stands behind the button by now, which opens; and who comes back finds the page as he left it', async ({ page }) => {
+  await open(page, '/sessions#lead-00000007', {});
+  const more = page.locator('[data-more="leads"]'), there = page.locator('#lead-00000007'), goAndComeBack = async () => {
+    await page.evaluate('window.scrollTo(0, 0)');
+    await page.locator(`[data-todo="${K}/T02"]`).first().click();
+    await expect(page.locator(`[data-ask][data-id="${K}/T02"]`)).toBeVisible(); // the other page is there, and this one gone
+    await page.goBack();
+    await expect(more).toBeVisible();
+    await quiet(page);
+    // For as long as a page looks for the place that its address names (useHashScroll).
+    await page.evaluate('new Promise(done => { let n = 45; const next = () => (n-- > 0 ? requestAnimationFrame(next) : done()); next(); })');
+    expect(await page.evaluate('window.scrollY')).toBeLessThan(5);
+  };
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(there).toBeInViewport();
+  await goAndComeBack();
+  await expect(there).toBeVisible();
+  await more.click();
+  await goAndComeBack();
+  await expect(there).toHaveCount(0);
+});

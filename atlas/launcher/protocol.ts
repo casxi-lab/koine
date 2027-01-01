@@ -177,8 +177,8 @@ export interface SessionReport {
   /** Of one that is stopped: whether its record is there cannot be read. */
   record?: 'unread';
   /**
-   * How much of its context is used, in whole percent of where Claude Code compacts it, as that says itself (koine/0.4/A03/T01); none: no reading. It is told
-   * to the site, and nothing here goes by it.
+   * How much of its context is used, in whole percent of where Claude Code compacts it, as that says itself (koine/0.4/A03/T01); none: no reading, as where
+   * another conversation goes on in it (`other`). It is told to the site, and nothing here goes by it.
    */
   context?: number;
   /** It stands at a dialog that is not on the list; somebody has to look at it on the Mac. */

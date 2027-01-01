@@ -240,9 +240,9 @@ export class Launcher {
   }
 
   private report(s: Session): SessionReport {
-    const { model, effort, ultracode, context } = this.actual.get(s.id) ?? { model: null, effort: null, ultracode: null, context: null };
+    const { model, effort, ultracode, context } = this.actual.get(s.id) ?? { model: null, effort: null, ultracode: null, context: null }, status = this.statusOf(s);
     return {
-      session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), ...(context !== null && { context }), dialog: this.openings.get(s.id)?.unknown ?? false,
+      session: nameOf(s), task: s.task, account: s.account, status, ...(context !== null && status !== 'other' && { context }), dialog: this.openings.get(s.id)?.unknown ?? false,
       asked: { model: s.model, effort: s.effort, ultracode: s.ultracode }, actual: { model, effort, ultracode },
       otherVersion: s.version !== undefined && s.version !== DIALOGS_OF,
       oldChannel: this.hasOldChannel(s), ...(s.unwritten && !s.archived && shownOf(s.unwritten, this.o.config.ledger?.projects ?? [], this.now())),

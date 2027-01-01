@@ -61,6 +61,18 @@ describe('what it says of the context', () => {
     expect((await r.session()).context).toBe(7);
   });
 
+  it('where another conversation goes on in it, what the status line says is of that one', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.uses(30);
+    r.wait(11);
+    expect((await r.session()).context).toBe(30);
+    claude.set('idle', 'the one after /clear');
+    claude.uses(91);
+    r.wait(11);
+    expect(await r.session()).toMatchObject({ status: 'other' });
+    expect(await r.session()).not.toHaveProperty('context');
+  });
+
   it('design rows 61 and 62: who asks for the sessions that lead a stage is answered as ever, and has none: there are none yet', async () => {
     const r = new Rig(), ask = { op: 'sync', tasks: {}, done: [], commands: [] };
     await r.opened();

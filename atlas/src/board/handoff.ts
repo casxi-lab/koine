@@ -13,7 +13,6 @@ import { about, when, type Group } from './usage.ts';
 
 /** Where on 会话与用量 a project's session stands: the card of one of the launcher's, the row of one of the app. By the first eight characters of its id. */
 export const leadId = (session: string): string => `lead-${session}`;
-export const idOf = ({ key }: Pick<SessionRow, 'key'>): string => leadId(key.slice(key.lastIndexOf(' ') + 1));
 
 /** `koine 0.4 项目会话`, as the row of one in the app has it. */
 export const leadTitle = ({ stage }: Pick<LeadReport, 'stage'>): string => `${stage.replace('/', ' ')} 项目会话`;
@@ -38,17 +37,21 @@ export const cardHint = (s: SessionReport | LeadReport, view: Pick<SessionsView,
   is: 'stage' in s ? 'lead' : 'task', runs: !stands(s), handed: 'stage' in s && s.handed !== undefined, context: s.context ?? null, quota: quotaOf(groups, accountOf(view, s.account)),
 }, now);
 
-/** Of a row of the Mac's report: of one of the launcher's its card says it, and of one of Antigravity, or that has ended, there is nothing to say. */
-export function rowSaid(r: SessionRow, l: LauncherNow, groups: readonly Group[], now: number): { context?: string; hint?: string } {
-  if (r.app || r.ended || (l.is === 'on' && [...l.sessions, ...(l.leads ?? [])].some(s => isRowOf(r, s)))) return {};
+/** What a row says of how far its session can go on; `id`: where a link leads to one that leads a project. */
+export interface RowSaid { id?: string; context?: string; hint?: string }
+/** Of a row of the Mac's report: of one of the launcher's its card says it, and of one of Antigravity, or that does not run any more, there is nothing to say. */
+export function rowSaid(r: SessionRow, l: LauncherNow, groups: readonly Group[], now: number): RowSaid {
+  if (r.app || r.ended || r.halted || (l.is === 'on' && [...l.sessions, ...(l.leads ?? [])].some(s => isRowOf(r, s)))) return {};
   // That one was handed over nobody says but its name, and then it is not read as one that leads.
   const hint = hintOf({ is: r.leads ? 'lead' : r.task && !isReview(r) ? 'task' : 'other', runs: true, handed: false, context: null, quota: quotaOf(groups, r.account) }, now);
-  return { context: contextText(), ...(hint && { hint }) };
+  return { ...(r.leads && { id: leadId(r.key.slice(r.key.lastIndexOf(' ') + 1)) }), context: contextText(), ...(hint && { hint }) };
 }
 
 /** The projects' sessions that are to be handed over, each with the way to where it stands. */
 export function leadAlerts(view: SessionsView, l: LauncherNow, groups: readonly Group[], now: number): AlertItem[] {
-  const own = ((l.is === 'on' && l.leads) || []).map(s => ({ title: leadTitle(s), hint: cardHint(s, view, groups, now), id: leadId(s.session) }));
-  const rows = [...view.yours, ...view.others].filter(r => r.leads).map(r => ({ title: r.title, hint: rowSaid(r, l, groups, now).hint, id: idOf(r) }));
-  return [...own, ...rows].flatMap(({ title, hint, id }) => (hint ? [{ text: `${title}${hint}`, to: `/sessions#${id}` }] : []));
+  // On 会话与用量 it stands above the cards that what they say is of then.
+  const was = l.is === 'on' && !l.answers ? '调度程序现在没有答话，这是它之前报的。' : '';
+  const own = ((l.is === 'on' && l.leads) || []).map(s => ({ title: leadTitle(s), hint: cardHint(s, view, groups, now), id: leadId(s.session), was }));
+  const rows = [...view.yours, ...view.others].filter(r => r.leads).map(r => ({ title: r.title, ...rowSaid(r, l, groups, now), was: '' }));
+  return [...own, ...rows].flatMap(({ title, hint, id, was }) => (hint ? [{ text: `${title}${hint}${was}`, to: `/sessions#${id}` }] : []));
 }
