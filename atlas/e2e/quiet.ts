@@ -1,8 +1,8 @@
 // `quiet(page)`: the page has had no request in flight for half a second, two kinds left out. An open page
 // always has a GET /api/live waiting (src/data/live.ts), so Playwright's `networkidle` never comes. And
-// Chromium does not always tell the page that the request for a worker's script has ended, though the worker
-// runs. The requests are counted from before the first navigation, by the `test` of this file: a spec that
-// waits with `quiet` takes its `test` and `expect` from here.
+// Chromium does not always tell the page that the requests for a worker's script, and for the modules that
+// this takes in, have ended, though the worker runs (DD-627). The requests are counted from before the first
+// navigation, by the `test` of this file: a spec that waits with `quiet` takes its `test` and `expect` from here.
 // `rest(page)`: the whole overview, also on a phone, which begins with the first part of it.
 
 import { expect, test as base, type Page, type Request } from '@playwright/test';
@@ -25,8 +25,15 @@ function count(page: Page): void {
   const t: Traffic = { pending: new Set(), since: Date.now() };
   traffic.set(page, t);
   const workers = new Set<string>();
+  /**
+   * Whether it is for what a worker that is there runs, by who asks: a module that the page takes in too is asked for twice, and the page's own is waited for. So is a
+   * module that only a module of the worker's takes in, for that one may be the page's as well, and what the worker asks for when it runs, as its data.
+   */
+  const isOfWorker = (r: Request) => workers.has(r.url()) || (r.resourceType() === 'script' && workers.has(r.headers().referer));
   page.on('request', r => {
-    if (!new URL(r.url()).pathname.endsWith('/api/live') && !workers.has(r.url())) t.pending.add(r);
+    if (new URL(r.url()).pathname.endsWith('/api/live')) return;
+    if (isOfWorker(r)) t.since = Date.now(); // not waited for, but the worker is only about to begin
+    else t.pending.add(r);
   });
   // Every other request ends in one of the two, also those a navigation leaves behind.
   const ended = (r: Request) => {
@@ -36,7 +43,7 @@ function count(page: Page): void {
   page.on('requestfailed', ended);
   page.on('worker', w => {
     workers.add(w.url());
-    for (const r of [...t.pending]) if (r.url() === w.url()) ended(r);
+    for (const r of [...t.pending]) if (isOfWorker(r)) ended(r);
   });
 }
 
