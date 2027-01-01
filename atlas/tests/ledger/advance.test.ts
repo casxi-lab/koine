@@ -212,6 +212,12 @@ describe('the full text for the session', () => {
     expect(brief(TEXTS[name], { along, note: '' })).toBe(bare);
   });
 
+  it('koine/0.4/A02/T04, design row 28: of a start in the Antigravity App says what is so there, in one line more, and for any other workspace is the same letter by letter', () => {
+    const text = brief(TEXTS.start, { along }), line = '- 这个会话在 Antigravity 里：照 `koine-line` 第 27 步，主动用 swarm；审查会话开在哪个 Claude 账号，先问项目会话 Koine 0.4。';
+    expect(brief(TEXTS.start, { along, workspace: 'antigravity' }).split('\n')).toEqual(text.split('\n').flatMap(l => (l.startsWith('- 人数：') ? [l, line] : [l])));
+    for (const workspace of ['shared', 'Antigravity', '']) expect(brief(TEXTS.start, { along, workspace })).toBe(text);
+  });
+
   it('of closing with a launcher says when the session is put away, and how one that has something to wait for keeps itself', () => {
     const text = brief(TEXTS.close, { along });
     expect(text).toContain('. 关闭生效以后\n- 调度程序开的会话，空闲满 10 分钟就停掉归档，说过的话还在。\n- 还有要等着做的事，用一条后台命令等着（`sleep` 就行）：后台有命令在跑，就不会停。\n');
