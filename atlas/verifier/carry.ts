@@ -86,7 +86,7 @@ const isOpen = ({ stage }: Entry): boolean => stage?.at === 'given' || stage?.at
 const isQueued = (e: Entry): boolean => e.status === 'accepted' && CARRIED.has(e.kind) && (e.stage?.at ?? 'queued') === 'queued';
 const placeOf = ({ id, lines, last }: Place): Place => ({ id, lines, last });
 /** None where the format has changed since it came. */
-function commandOf(e: Entry): Command | undefined {
+export function commandOf(e: Entry): Command | undefined {
   try {
     return readCommand(e.command);
   } catch (x) {

@@ -6,7 +6,7 @@
 import { Launcher as Program } from '../../launcher/launcher.ts';
 import type { FakeApp } from '../../launcher/tests/fake-app.ts';
 import { Rig as Mac, START, Stopped, TASK } from '../../launcher/tests/world.ts';
-import type { DoAnswer, Refusal, SyncAnswer } from '../../launcher/protocol.ts';
+import type { AnswersAnswer, Became, DoAnswer, Given, Refusal, SyncAnswer } from '../../launcher/protocol.ts';
 import type { TaskNow } from '../../ledger/agent/agent.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { briefDigest, identify } from '../../shared/command/digest.ts';
@@ -27,7 +27,9 @@ export class Wire implements Launcher {
   /** The program that answers; undefined: none runs. */
   program?: Program;
   /** Of each request, in the order they come. */
-  cut: (op: 'sync' | 'do') => Cut = () => undefined;
+  cut: (op: 'sync' | 'do' | 'answers') => Cut = () => undefined;
+  /** Whether it is a launcher from before it was given any answers. */
+  isOld = false;
   /** What was handed over and got there, as it was sent. */
   readonly given: Handed[] = [];
   /** Keep what is handed over on its way until the test hands it on itself (`late`). */
@@ -40,7 +42,11 @@ export class Wire implements Launcher {
   async do(r: Handed): Promise<DoAnswer | Refusal> {
     return (await this.send('do', r)) as DoAnswer | Refusal;
   }
-  private async send(op: 'sync' | 'do', r: object): Promise<unknown> {
+  async answers(answers: Given[]): Promise<Record<string, Became> | undefined> {
+    const a = this.isOld ? { ok: false as const } : ((await this.send('answers', { answers })) as AnswersAnswer | Refusal);
+    return a.ok ? a.answers : undefined;
+  }
+  private async send(op: 'sync' | 'do' | 'answers', r: object): Promise<unknown> {
     const cut = this.cut(op);
     if (!this.program || cut === 'before') throw new Unavailable('cut');
     const text = JSON.stringify({ op, ...r }), arrive = () => this.program!.handle(JSON.parse(text));

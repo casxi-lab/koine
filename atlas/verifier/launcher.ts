@@ -12,7 +12,7 @@
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type AppReport, type AppSession, type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
+import { type AnswersAnswer, type AppReport, type AppSession, type Became, type DoAnswer, type Given, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
 import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
@@ -31,6 +31,8 @@ export interface Launcher {
   sync(r: Omit<Request & { op: 'sync' }, 'op'>): Promise<Heard>;
   /** A refusal says that nothing was done: the two programs do not understand each other. */
   do(r: Handed): Promise<DoAnswer | Refusal>;
+  /** Gives how far each of these answers is, by its digest; undefined where the launcher is one from before this, or there is no asking it. */
+  answers?(list: Given[]): Promise<Record<string, Became> | undefined>;
 }
 
 /** What the site takes (deploy/atlas_server/commands.py): for one thing beyond that it refuses the whole report. */
@@ -203,6 +205,17 @@ export class LauncherSocket implements Launcher {
     // As one that came too late: it has not taken it, and is asked again.
     this.note(peer);
     return { ok: false, code: 'late' };
+  }
+
+  async answers(list: Given[]): Promise<Record<string, Became> | undefined> {
+    const a = await this.ask<AnswersAnswer | Refusal>({ op: 'answers', answers: list }, SYNC_MS);
+    if (!a.ok && FAULTS.has(a.code)) return undefined;
+    if (!a.ok || !isObj(a.answers)) return this.none(notTaken(a) ?? 'its answer is not one to answers');
+    const { answers } = a;
+    return Object.fromEntries(list.flatMap(({ digest }) => {
+      const b = becameOf(answers[digest]);
+      return b ? [[digest, b]] : [];
+    }));
   }
 
   private note(why: string): void {
