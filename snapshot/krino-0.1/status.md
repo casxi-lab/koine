@@ -27,7 +27,7 @@
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2027-01-01-c00-t00-close](../../progress/history/krino/2027-01-01-c00-t00-close.md) |
-| krino/0.1/C00/T01 | IN PROGRESS | NOT RUN | 批 1（fixing）；[2027-01-01-c00-t01-start](../../progress/history/krino/2027-01-01-c00-t01-start.md) |
+| krino/0.1/C00/T01 | IN PROGRESS | NOT RUN | 批 1（verifying）；[2027-01-01-c00-t01-start](../../progress/history/krino/2027-01-01-c00-t01-start.md) |
 | krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工 |
