@@ -282,6 +282,38 @@ describe('a message is said at once', () => {
     expect([c.got(d), await c.of(b)]).toEqual([1, 'done replied']);
   });
 
+  it('7: one that is refused as the session was cleared that very moment does not make its launcher one from before', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, { sync } = c.wire;
+    claude.set('busy');
+    c.wire.sync = async r => {
+      const a = await sync.call(c.wire, r);
+      claude.set('busy', '0a1b2c3d-0000-4000-8000-000000000000');
+      return a;
+    };
+    const m = await c.sign('message');
+    await c.carry();
+    expect([c.wire.given.length, c.got(m), await c.of(m)]).toEqual([2, 0, 'queued busy']);
+    c.wire.sync = sync;
+    claude.set('busy');
+    await c.carry();
+    expect(c.got(m)).toBe(1);
+  });
+
+  it('4: since when it is there stands, where the launcher was started again after it was said once more', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, m = await c.sign('message');
+    await c.wait(1);
+    claude.finish();
+    claude.set('shell');
+    await c.wait(2);
+    const since = c.report(m).stage!.since;
+    expect([await c.of(m), since]).toEqual(['delivered over', expect.any(String)]);
+    claude.take = x => void claude.got.push(x); // it does not get into the record
+    c.mac.wait(600);
+    c.restart('launcher');
+    await c.wait(1);
+    expect([c.got(m), await c.of(m), c.report(m).stage!.since]).toEqual([2, 'delivered', since]);
+  });
+
   it('4: that it is said once more changes nothing of what the site hears of it, nor for a verifier that is started again', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last, m = await c.sign('message');
     await c.wait(1);

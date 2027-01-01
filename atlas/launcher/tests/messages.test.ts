@@ -260,18 +260,19 @@ describe('a message is said at once', () => {
     expect((await r.of(step)).state).toBe('no-report');
   });
 
-  it('3: one that was taken while the session could not be read goes back with a restart, and with a stop it is over; else it is said when it can be', async () => {
-    for (const what of ['restart', 'stop', 'again'] as const) {
+  it('3: one that was taken while the session could not be read goes back with a restart, and where the session has another conversation then, and with a stop it is over; else it is said when it can be', async () => {
+    for (const what of ['restart', 'stop', 'cleared', 'again'] as const) {
       const r = new Rig(), claude = await r.opened(), { state } = claude;
       claude.state = undefined;
       r.wait(1);
       const c = await r.message('样例');
       r.wait(5);
       expect([c.answer, await r.of(c), times(claude, c)], what).toEqual([{ ok: true, state: 'received' }, { state: 'received' }, []]);
-      if (what === 'again') claude.state = state;
-      else await r[what]();
+      if (what === 'cleared') claude.set('idle', '0a1b2c3d-0000-4000-8000-000000000000');
+      if (what === 'restart' || what === 'stop') await r[what]();
+      else claude.state = state;
       r.wait(5);
-      expect([await r.of(c), r.world.claudes.flatMap(x => times(x, c))], what).toMatchObject([{ restart: { state: 'not-sent' }, stop: { state: 'not-done', reason: 'session-stopped' }, again: { state: 'delivered' } }[what], what === 'again' ? [1] : []]);
+      expect([await r.of(c), r.world.claudes.flatMap(x => times(x, c))], what).toMatchObject([{ restart: { state: 'not-sent' }, cleared: { state: 'not-sent' }, stop: { state: 'not-done', reason: 'session-stopped' }, again: { state: 'delivered' } }[what], what === 'again' ? [1] : []]);
     }
   });
 
