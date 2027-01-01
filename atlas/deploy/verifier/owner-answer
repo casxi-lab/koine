@@ -1,0 +1,5 @@
+#!/bin/bash -p
+# owner-answer <number of the answer> <decision> [<option> ...]: whether the owner signed this answer (verifier/answers.ts, where
+# the exit statuses are). put_verifier of common.sh installs it with the paths in it, root's, as the verifier is. Nothing of who calls it gets
+# to Node but the arguments: what the environment names would else be loaded before the program is, and could say anything in its place.
+exec /usr/bin/env -i PATH=/usr/bin:/bin '@NODE@' '@BASE@/lib/verifier.mjs' --config '@BASE@/etc/config.json' owner-answer "$@"

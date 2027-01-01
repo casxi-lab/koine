@@ -14,6 +14,7 @@ import { useAtlas } from '@/data';
 import type { LiveState } from '@/data/live';
 import { formatTime } from '@/lib/format';
 import { AppLink, CopyText } from '@/views/commands/copy';
+import { Say } from '@/views/commands/Say';
 import { Sign } from '@/views/commands/Sign';
 import { controlledId } from '@/views/sessions/controlled-id';
 import { OTHER_NAME, type Other } from '@shared/ledger/other';
@@ -55,6 +56,7 @@ export function NextActs({ id, live, launcher, next: n, others }: { id: EntityId
         {!signs && !paused && way?.by !== 'copy' && <Button disabled size="lg" variant="subtle" className={SHUT}>{n.button}</Button>}
         {!signs && !paused && says && <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="says">{says}</span>}
         {acts.includes('pause') && <Sign what={{ act: 'pause', about: id }} size="lg" disabled={away !== undefined}>先停一下</Sign>}
+        {own && <Say to={own} launcher={launcher} size="lg" />}
       </div>
       {away && <p className="text-[12px] text-ink-2" data-cell="away">{away}：先停一下与继续现在不能签{signs ? '，这一步签了先排着' : ''}</p>}
       {others.length > 0 && !paused && <Others id={id} of={others} />}

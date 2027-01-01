@@ -15,7 +15,7 @@ import type { Host } from '../host.ts';
 import { Launcher } from '../launcher.ts';
 import type { Channel } from '../link.ts';
 import type { Became, DoAnswer, SyncAnswer, TaskFact } from '../protocol.ts';
-import type { ChannelState, Message, Result } from '../wire.ts';
+import type { ChannelState, Heard, Message, Result } from '../wire.ts';
 
 export const TASK = 'koine/0.4/A02/T01', BRIEF = '所签的任务：开工\n第二行\n';
 export const START = Date.parse('2027-01-15T08:30:00Z');
@@ -54,6 +54,8 @@ export class Claude {
   readonly queue: Message[] = [];
   readonly got: Message[] = [];
   readonly keys: string[] = [];
+  /** What it was told of each reply, in order: that it is taken (''), why not, or that nobody was there to take it. */
+  readonly told: string[] = [];
   ignores: 'nothing' | 'term' | 'everything' = 'nothing';
   readonly id: string;
   constructor(readonly world: World, readonly pid: number, readonly start: string, readonly name: string, readonly argv: string[], readonly resumed: boolean) {
@@ -76,7 +78,7 @@ export class Claude {
   ready(): void {
     this.record({ type: 'mode', mode: 'normal', sessionId: this.id });
     this.screens = [SCREENS.prompt()];
-    this.state = { version: versionOf(this.world.channel), listed: true, results: {} };
+    this.state = { version: versionOf(this.world.channel), listed: true, results: {}, replies: {} };
     writeFileSync(this.env('ATLAS_CHANNEL')!, '');
     writeFileSync(this.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: this.after('--model') }, effort: { level: this.after('--effort') }, version: this.world.version }));
     this.set('idle');
@@ -110,6 +112,17 @@ export class Claude {
     this.set('idle');
     const next = this.queue.shift();
     if (next) this.turn(next);
+  }
+  /** It answers a message, and waits to be told what became of that. */
+  reply(text: string, number = this.got.at(-1)?.number): void {
+    this.state = { ...this.state!, replies: { ...this.state!.replies, [number!]: text } };
+  }
+  /** What its channel server tells it of a reply; of those that it waits for, when the launcher goes. */
+  hears(number: string, why: Heard['why'] | 'nobody'): void {
+    const { [number]: text, ...replies } = this.state?.replies ?? {};
+    if (text === undefined) return;
+    this.state = { ...this.state!, replies };
+    this.told.push(why ?? '');
   }
   die(): void {
     this.alive = false;
@@ -201,7 +214,8 @@ export class World implements Host {
         return !c.alive;
       },
       send: m => world.effect(() => c.take(m)),
-      close: () => undefined,
+      heard: (number, why) => world.effect(() => c.hears(number, why)),
+      close: () => Object.keys(c.state?.replies ?? {}).forEach(n => c.hears(n, 'nobody')),
     };
   }
 }
@@ -269,7 +283,7 @@ export class Rig {
     const { brief = BRIEF, ...more } = over, spoken = kind === 'advance' || kind === 'dispatch';
     const command: Command = {
       format: COMMAND_FORMAT, kind, at: at(seconds), nonce: nonce.toString('base64url'), target: { task: TASK },
-      body: kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: { seq: 7, commit: 'a'.repeat(40) } } : {},
+      body: kind === 'message' ? { text: '你停在哪里？' } : kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: { seq: 7, commit: 'a'.repeat(40) } } : {},
       ...(spoken ? { object: await briefDigest(brief) } : {}), ...(kind === 'dispatch' ? { account: 1 } : {}), ...more,
     };
     const { digest, number } = await identify(command);
@@ -281,14 +295,17 @@ export class Rig {
   /** Sign it now, or then, and hand it over. */
   async do(kind: string, over: Parameters<Rig['sign']>[2] & { signed?: number } = {}) {
     const { signed = Math.floor((this.world.now - START) / 1000), ...more } = over;
-    const c = await this.sign(kind, signed, more);
+    const c = await this.sign(kind, signed, { ...(kind === 'message' && { target: { session: this.world.last.name } }), ...more });
     return { ...c, answer: await this.give(c) };
   }
   stop = (over: Parameters<Rig['do']>[1] = {}) => this.do('stop', { target: { session: this.world.last.name }, ...over });
+  message = (text: string, over: Parameters<Rig['do']>[1] = {}) => this.do('message', { body: { text }, ...over });
   restart = (over: Parameters<Rig['do']>[1] = {}) => this.do('restart', { target: { session: this.world.last.name }, ...over });
 
   sync = async (commands: string[] = [], tasks: Record<string, TaskFact> = {}, line?: number, done: string[] = []) =>
     (await this.launcher.handle({ op: 'sync', tasks, done, commands, ...(line === undefined ? {} : { line }) })) as SyncAnswer;
+  /** What the launcher has of the sessions' answers, once it is told that the site has these. */
+  talk = async (taken: string[] = []) => ((await this.launcher.handle({ op: 'sync', tasks: {}, done: [], commands: [], talk: taken })) as SyncAnswer).talk!;
   /** What the launcher says of a command. */
   async of({ digest }: { digest: string }): Promise<Became | { state: 'none' }> {
     return (await this.sync([digest])).commands[digest];

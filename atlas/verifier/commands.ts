@@ -83,7 +83,7 @@ export function usage(t: Terminal): number {
 
 /** How it stands before writing to the ledger is allowed, and the exit status `status` has then; 1 is an error, 2 the usage. */
 const Stands = { ready: 0, 'no-passkey': 3, 'no-trial': 4, other: 5 } as const;
-const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销', dispatch: '开工', pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
+const KIND: Record<string, string> = { advance: '推进', answer: '回答', withdraw: '撤销', dispatch: '开工', message: '消息', pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
 const STATUS: Record<string, string> = { tried: '试签：签名有效', withdrawn: '撤掉了', waiting: '还没有写进台账', accepted: '已接受', handed: '已交给执行者', voided: '作废', refused: '拒绝' };
 const STAGE: Record<StageName, string> = {
   queued: '排队', given: '已交给调度程序', delivered: '送到了', done: '照做了', 'not-followed': '没有照做，或没有做完', 'no-report': '没有回报', merged: '并进了别的回合',

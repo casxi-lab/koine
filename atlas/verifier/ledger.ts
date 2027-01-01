@@ -6,11 +6,13 @@
 // before the verifier stops listening, and the next time it is asked first what the ledger holds (verifier.ts). Homelab's
 // refusal of an event is no answer either, for it may have kept it; it says so of one command, though: `Unsettled`.
 
+import { lstatSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import type { HeldCommand, OwnerAnswer, TakenCommand, TaskNow } from '../ledger/agent/agent.ts';
 import { machineMs } from '../ledger/agent/clock.ts';
-import { checkPrivateDir } from '../ledger/agent/secrets.ts';
+import { checkPrivateDir, checkSocketDir } from '../ledger/agent/secrets.ts';
+import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
 import { sha256 } from '../ledger/hash.ts';
 import { commandText } from '../shared/command/command.ts';
 import { Refused } from './assertion.ts';
@@ -51,6 +53,17 @@ export function askSocket<T extends { ok: boolean }>(socket: string, request: Re
         c.destroy(e as Error);
       }
     });
+  });
+}
+
+/** The same of another user's program: the one whose directory the socket is in, where nobody else may put one, nor others than its group get to it. */
+export async function askOwner<T extends { ok: boolean }>(socket: string, request: Record<string, unknown>, ms: number, readPeer: ReadPeer, whose: string): Promise<T> {
+  const dir = path.dirname(socket), { uid, mode } = lstatSync(dir);
+  checkSocketDir(dir, uid, undefined, whose);
+  if ((mode & 0o007) !== 0) throw new Error(`${dir} has mode ${(mode & 0o777).toString(8)}: others may read or search it`);
+  return askSocket<T>(socket, request, ms, c => {
+    const peer = peerOf(c, readPeer).uid;
+    if (peer !== uid) throw new Error(`uid ${peer} is at the socket, and its directory is uid ${uid}'s`);
   });
 }
 

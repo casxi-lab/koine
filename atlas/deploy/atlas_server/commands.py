@@ -29,6 +29,10 @@ A commit is five flushes (the journal, its directory, the journal's head, the fi
 take 0.8 seconds for each. So a command makes two commits in all: when it comes, and with what became of it. That it was
 handed to the Mac is written nowhere: it is handed out until its result is here, and the verifier knows it again by its
 digest.
+
+What a session answered to a message of the owner's (koine/0.4/A02/T02) stands beside its command, and comes and goes with it: the first
+that came, for there is one alone. The Mac says it until it was told 200. It is in the list that the pages get behind the login, and
+neither in a topic of the live channel nor in the log.
 """
 
 import contextlib
@@ -85,6 +89,7 @@ SESSIONS = 50
 UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
+TALK, REPLY = 10, 4000  # answers in one report, and the characters of one (atlas/shared/session-text.ts)
 MOST = 10_000_000  # no number of these is beyond it
 # The verifier has a launcher, or had one, and says nothing of it this time: a server refused the report that did.
 UNTOLD = "Atlas-Untold"
@@ -100,6 +105,8 @@ PRAGMA user_version = {VERSION};
 # What came with the launcher, as JSON: a file from before has no such column and gets it, and the server from before, which
 # names its columns, goes on with a file that has it. So the version stays.
 MORE = "ALTER TABLE commands ADD COLUMN more TEXT"
+# What the sessions answered: the same holds of this table.
+REPLIES = "CREATE TABLE IF NOT EXISTS replies (number TEXT PRIMARY KEY, text TEXT NOT NULL)"
 CHANGED = "(SELECT coalesce(max(changed), 0) + 1 FROM commands)"
 UNUSABLE = "the commands' file cannot be used"
 SHUT = "no command is taken now"
@@ -245,18 +252,28 @@ def _memory(value):
                  and all(isinstance(one, dict) and set(one) == {"name", "mb"} and _is_program(one["name"]) and _is_count(one["mb"]) for one in value["programs"])))
 
 
+def _reply(value):
+    """What a session answered to the message of a number. What else one may not hold is the verifier's to know, which puts a word of its
+    own in the place of such a one: here it would stand in the way of all that is said after it."""
+    return (isinstance(value, dict) and set(value) == {"number", "text"} and _like(NUMBER, value["number"])
+            and isinstance(value["text"], str) and 0 < len(value["text"]) <= REPLY
+            and not any(c not in "\n\t" and unicodedata.category(c) in ("Cc", "Cs") for c in value["text"]))
+
+
 def _launcher(value):
     """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, the
-    tasks that are told to pause, and how the seats and the memory are; or that there is none any more (null). No title,
-    no link, no path and no name of an account is among it."""
+    tasks that are told to pause, how the seats and the memory are, and what its sessions answered to the owner that he
+    does not have yet (`talk`, which one that can hear no answer has not); or that there is none any more (null). No
+    title, no link, no path and no name of an account is among it, but for what stands in an answer."""
     if value is None:
         return True
-    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory"}
+    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk"}
     return (isinstance(value, dict) and needs <= set(value) <= needs | more
             and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
             and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
-            and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"])))
+            and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
+            and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 
 def parse_report(body):
@@ -421,9 +438,10 @@ class Commands:
 
     def _rows(self, which, *given):
         """Rows as the pages get them, without the signature: nobody but the verifier needs it."""
-        names = "number", "digest", "received", "command", "status", "reason", "answer", "more"
+        names = "number", "digest", "received", "command", "status", "reason", "answer", "reply", "more"
         try:
-            found = self._db.execute(f"SELECT {', '.join(names)} FROM commands {which}", given).fetchall()
+            found = self._db.execute("SELECT number, digest, received, command, status, reason, answer, text, more "
+                                     f"FROM commands LEFT JOIN replies USING (number) {which}", given).fetchall()
         except sqlite3.Error as e:
             self._undo(e)
         return [{**{name: value for name, value in zip(names[:-1], row) if value is not None}, **json.loads(row[-1] or "{}")} for row in found]
@@ -439,6 +457,8 @@ class Commands:
         page would have the owner hand on himself what a session may be at work on."""
         if "launcher" in report:
             self._launcher = report["launcher"]
+            if self._launcher and "talk" in self._launcher:  # every page of the site gets the topic: that there is such a thing, and no word of it
+                self._launcher = {**self._launcher, "talk": True}
         elif self._launcher == {}:
             self._launcher = {"untold": True} if untold else {}
         elif self._launcher is not None and self._launcher.get("answers"):
@@ -469,8 +489,9 @@ class Commands:
             current()
             self._usable()
             self._held = report["held"]
-            if report["results"]:
-                self._store(report["results"], "launcher" in report)
+            talk = (report.get("launcher") or {}).get("talk", [])
+            if report["results"] or talk:
+                self._store(report["results"], "launcher" in report, talk)
             self._look()  # another server may have taken a command while this one takes over from it, or the reverse
             if report["halt"] is not None:
                 return self._hold(lambda: False, report["wait"])
@@ -497,9 +518,10 @@ class Commands:
         return [{"command": command, **({"assertion": json.loads(assertion)} if assertion is not None else {}),
                  **({"brief": brief} if brief is not None else {})} for command, assertion, brief in found]
 
-    def _store(self, results, told):
-        """What became of commands. One that is not here is left out: its page will send it again and be told. How far one is
-        stands while its status does and a report says nothing of the launcher (not `told`): that one cannot say it."""
+    def _store(self, results, told, talk=()):
+        """What became of commands, and what sessions answered to them (`talk`). One that is not here is left out: its page
+        will send it again and be told. How far one is stands while its status does and a report says nothing of the launcher
+        (not `told`): that one cannot say it."""
         done = []
         with self._change() as db:
             for one in results:
@@ -513,9 +535,15 @@ class Commands:
                                (*new, one["digest"]))
                     stage = more.get("stage", {})
                     done.append(f"commands: {row[0]} {' '.join(filter(None, (*new[:2], stage.get('at'), stage.get('reason'))))}")
+            for one in talk:
+                known = db.execute(f"UPDATE commands SET changed = {CHANGED} WHERE number = ? AND number NOT IN (SELECT number FROM replies)", (one["number"],))
+                if known.rowcount:
+                    db.execute("INSERT INTO replies (number, text) VALUES (?, ?)", (one["number"], one["text"]))
+                    done.append(f"commands: {one['number']} has an answer")
             if done:
                 db.execute("DELETE FROM commands WHERE status IS NOT NULL AND seq NOT IN "
                            "(SELECT seq FROM commands WHERE status IS NOT NULL ORDER BY seq DESC LIMIT ?)", (KEEP,))
+                db.execute("DELETE FROM replies WHERE number NOT IN (SELECT number FROM commands)")
         for line in done:
             self.log(line)
 
@@ -584,6 +612,7 @@ class Commands:
                 if not self._has_more(db):
                     db.execute(MORE)
                 db.execute("COMMIT")
+            db.execute(REPLIES)
         except BaseException:
             db.close()
             raise

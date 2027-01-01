@@ -57,6 +57,6 @@ export interface Stage {
   detail?: string;
   /** Of `delivered`: its turn is over without a word, and a command in the background may still have it report. */
   over?: true;
-  /** Of `queued`: since when it waits for this (UTC, to the second). */
+  /** Of `queued`: since when it waits for this. Of a message that got there, whatever came of it: when it did (UTC, to the second). */
   since?: string;
 }

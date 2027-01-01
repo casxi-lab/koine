@@ -632,17 +632,41 @@ describe('with a server that is not trusted', () => {
     const { sessions } = c.mac.launcher.roster, [{ run: _, ...own }] = sessions;
     sessions.push({ ...own, id: '0a1b2c3d-0000-4000-8000-000000000000', task: 'koine/0.4/A02/T02' }, { ...own, id: '0a1b2c3e-0000-4000-8000-000000000000', task: 'koine/0.4/A02/T03', archived: '2027-01-15T08:30:00Z' });
     await c.wait(3);
-    const s = await server(third(gives()), third(nine), third(nine), nine), { log } = loop(c.v, s.at, { clock: () => t });
-    await asked(s, 5);
-    const [whole, less, still, again] = s.bodies.map(b => b.launcher);
+    const s = await server(third(gives()), third(gives()), third(nine), third(nine), nine), { log } = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 6);
+    const [all, whole, less, still, again] = s.bodies.map(b => b.launcher);
+    expect(all).toEqual({ ...whole, talk: [] });
     expect(whole).toMatchObject({ seats: { total: [2, 6] }, memory: { swap: null, programs: [] }, sessions: [{ status: 'busy' }, { status: 'lost' }, { status: 'lost', archived: '2027-01-15T08:30:00Z' }] });
     const { seats: _s, memory: _m, ...rest } = whole;
     expect(less).toEqual({ ...rest, sessions: whole.sessions.map(({ archived: _, ...x }: Record<string, unknown>) => ({ ...x, status: x.status === 'lost' ? 'stopped' : x.status })) });
-    expect([still, again]).toEqual([less, whole]);
+    expect([still, again]).toEqual([less, all]);
     // How far its command is, it is told all the while.
-    expect(s.bodies[1].results.find((r: Report) => r.digest === a.digest)).toMatchObject({ stage: { at: expect.any(String) } });
-    expect(s.untold.slice(0, 4)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(s.bodies[2].results.find((r: Report) => r.digest === a.digest)).toMatchObject({ stage: { at: expect.any(String) } });
+    expect(s.untold.slice(0, 5)).toEqual(Array(5).fill(undefined));
     expect(log.filter(l => /site/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew']);
+  });
+
+  it('koine/0.4/A02/T02, case 10: a server that knows no answers is told the rest, and has them once it knows them; the launcher is told only then', async () => {
+    let t = 0;
+    const c = await new Chain().opened(), m = await c.sign('message'), { talk } = c.mac.launcher;
+    await c.wait(2);
+    c.mac.world.last.reply('样例');
+    await c.wait(1);
+    // How many it was told of, and how many the launcher has still.
+    const told: [number | undefined, number][] = [], notes = (then: Answer): Answer => (body, res) => {
+      told.push([body.launcher.talk?.length, talk.replies.length]);
+      then(body, res);
+    };
+    const second = (then: Answer) => notes((body, res) => (body.launcher.talk ? says(400) : then)(body, res)), nine: Answer = (_, res) => {
+      t += 9 * 60_000;
+      gives()({}, res);
+    };
+    const s = await server(second(gives()), second(nine), second(nine), notes(says(500)), gives()), { log } = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 4);
+    expect([told, s.bodies[3].launcher.talk]).toEqual([[[1, 1], [undefined, 1], [undefined, 1], [1, 1]], [{ number: m.number, text: '样例' }]]);
+    expect(Object.keys(s.bodies[1].launcher)).toContain('seats');
+    await vi.waitFor(() => expect([s.bodies.at(-1)!.launcher.talk, talk.replies]).toEqual([[], []]), LIMIT);
+    expect(log.join('\n')).not.toContain('样例');
   });
 
   it('koine/0.4/A02/T01, batch 4: that there is no launcher any more is said as such, and where that is refused, that something is left out', async () => {
@@ -664,16 +688,16 @@ describe('with a server that is not trusted', () => {
     };
     const [first, second] = [await c.command('advance'), await c.command('advance')];
     const d = async (x: typeof first) => ({ ...(await r.delivery(x.command)), brief: x.brief });
-    const s = await server(old(gives()), old(gives()), old(gives(await d(first))), old(held), old(gives(await d(second))), old(held));
+    const s = await server(old(gives()), old(gives()), old(gives()), old(gives(await d(first))), old(held), old(gives(await d(second))), old(held));
     const { pauses, log, stop } = loop(r, s.at, { clock: () => t });
-    await asked(s, 7);
-    for (const body of s.bodies.slice(0, 2)) expect(Object.keys(body)).toContain('launcher');
+    await asked(s, 8);
+    for (const body of s.bodies.splice(0, 3)) expect(Object.keys(body)).toContain('launcher');
     const digests = await Promise.all([first, second].map(async x => (await identify(x.command)).digest)), of = (body: Record<string, any>) => digests.flatMap(x => body.results.filter((y: Report) => y.digest === x));
-    for (const body of s.bodies.slice(2, 6)) expect(Object.keys(body)).not.toContain('launcher');
+    for (const body of s.bodies.slice(0, 4)) expect(Object.keys(body)).not.toContain('launcher');
     // A server that has just started has heard nothing else of it.
-    expect(s.untold.slice(0, 6)).toEqual([undefined, undefined, ...Array(4).fill('launcher')]);
-    expect(of(s.bodies[3])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }]);
-    expect(of(s.bodies[5])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }, { digest: digests[1], number: expect.any(String), status: 'refused', reason: 'in-hand' }]);
+    expect(s.untold.slice(0, 7)).toEqual([undefined, undefined, undefined, ...Array(4).fill('launcher')]);
+    expect(of(s.bodies[1])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }]);
+    expect(of(s.bodies[3])).toEqual([{ digest: digests[0], number: expect.any(String), status: 'accepted' }, { digest: digests[1], number: expect.any(String), status: 'refused', reason: 'in-hand' }]);
     expect(log.filter(l => /launcher/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew', 'the site does not know the launcher yet: it is told what it knows']);
     expect(log.some(l => /no commands/.test(l))).toBe(false);
     expect(pauses.every(ms => ms === 2000 || ms === 5000)).toBe(true); // those of the rounds of carrying out alone
@@ -693,9 +717,9 @@ describe('with a server that is not trusted', () => {
       t += 25_000;
       gives()({}, res);
     };
-    const s = await server(held, says(400), says(400), held), { log } = loop(c.v, s.at, { clock: () => t });
-    await asked(s, 5);
-    expect(s.bodies.slice(0, 4).map(b => ['launcher' in b, 'seats' in (b.launcher ?? {})])).toEqual([[true, true], [true, true], [true, false], [false, false]]);
+    const s = await server(held, says(400), says(400), says(400), held), { log } = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 6);
+    expect(s.bodies.slice(0, 5).map(b => ['talk', 'seats', 'sessions'].map(k => k in (b.launcher ?? {})))).toEqual([[true, true, true], [true, true, true], [false, true, true], [false, false, true], [false, false, false]]);
     expect(new Set(log.filter(l => /site/.test(l)))).toEqual(new Set(['the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less']));
   });
 
@@ -763,10 +787,10 @@ describe('with a server that is not trusted', () => {
       t += 9 * 60_000;
       gives()({}, res);
     };
-    const s = await server(old(gives()), old(gives()), old(nine), old(nine), nine);
+    const s = await server(old(gives()), old(gives()), old(gives()), old(nine), old(nine), nine);
     loop(c.v, s.at, { clock: () => t });
-    await asked(s, 6);
-    expect(s.bodies.slice(0, 6).map(b => 'launcher' in b)).toEqual([true, true, false, false, true, true]);
+    await asked(s, 7);
+    expect(s.bodies.slice(0, 7).map(b => 'launcher' in b)).toEqual([true, true, true, false, false, true, true]);
   });
 
   it('koine/0.4/A02/T01, design row 55: what comes of a command is told at once: the request that hangs is given up, and what was given with it comes again', async () => {

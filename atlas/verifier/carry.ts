@@ -10,11 +10,15 @@
 // said, or its journal is not the one it was. In the queue everything is looked
 // at from the start each time, the last of it right before it is handed over: that it was not taken back and no withdrawal of it waits,
 // that its passkey counts, that the ledger still has it, that what it was signed for still holds, and that its session can take it.
+//
+// A message (koine/0.4/A02/T02, design rows 7 to 27) is for a session, and not for a task: of the ledger nothing is asked for it, and a
+// task that is told to pause, or is closed, does not keep it back. What a session answers comes with the launcher's word, and goes to the
+// site with the next report; once that has it the launcher is told so, and forgets it. In between it is on the launcher's disk alone.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Became, FRESH_MS, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type Became, FRESH_MS, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
@@ -48,14 +52,16 @@ export interface CarrierOptions {
 }
 
 /** The launcher as the site is told of it: whether it answers, since when not, and what it said last. */
-export interface LauncherReport extends Pick<Heard, 'seats' | 'memory'> {
+export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk'> {
   answers: boolean;
   since?: string;
   sessions: SessionReport[];
   paused: string[];
 }
-/** The same for a server that is older than seats and memory: it refuses a whole report for one key or word that it does not know. */
-export const asBefore = ({ seats: _, memory: __, sessions, ...r }: LauncherReport): LauncherReport => ({
+/** The same for a server that is older than messages: it refuses a whole report for one key or word that it does not know. */
+export const withoutTalk = ({ talk: _, ...r }: LauncherReport): LauncherReport => r;
+/** And for one that is older than seats and memory. */
+export const asBefore = ({ seats: _, memory: __, talk: ___, sessions, ...r }: LauncherReport): LauncherReport => ({
   ...r, sessions: sessions.map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
 });
 
@@ -96,6 +102,8 @@ export class Carrier {
   private told: ReadonlySet<string> = new Set();
   private done: ReadonlySet<string> = new Set();
   private asked = -Infinity;
+  /** The numbers of the messages whose replies the site has, until the launcher was told so. */
+  private has: string[] = [];
   /** What each command in the queue waits for, and whether the site has taken that. */
   private readonly waits = new Map<string, { reason: Waits; since: string; taken: boolean }>();
   /** When it was looked at last whether what a command was signed for still holds, and why that could not be told, if so. */
@@ -155,13 +163,22 @@ export class Carrier {
    * them, and then those that are put away, the last first.
    */
   get report(): LauncherReport {
-    const { sessions = [], paused = [], seats, memory } = this.last ?? {};
+    const { sessions = [], paused = [], seats, memory, talk } = this.last ?? {};
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
       sessions: [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
-      ...(seats && { seats }), ...(memory && { memory }),
+      ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk) }),
     };
+  }
+  private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));
+  /** Of what the sessions said, the numbers of that which the site does not have: there is news when they are others. */
+  get replies(): string[] {
+    return this.untold(this.last?.talk).map(r => r.number);
+  }
+  /** The site has the replies with these numbers. */
+  replied(numbers: string[]): void {
+    this.has.push(...numbers);
   }
 
   // What the launcher says.
@@ -170,9 +187,10 @@ export class Carrier {
     // How far the journal was that has these commands: as this process knows it, or as they were written down with.
     const known = this.last?.journal ?? open.flatMap(e => e.stage!.journal ?? []).sort((a, b) => b.lines - a.lines)[0];
     let a: Heard;
+    const has = [...this.has];
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ talk: has, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -180,6 +198,7 @@ export class Carrier {
     }
     // With another journal, or an older copy of it, what it says of a command is worth nothing.
     if (known && (a.journal.id !== known.id || a.journal.line !== known.last)) a.commands = Object.fromEntries(open.map(e => [e.digest, { state: 'unknown' }]));
+    this.has = this.has.filter(n => !has.includes(n));
     if (this.away !== undefined) this.o.log('the launcher answers');
     this.away = undefined;
     return (this.last = a);
@@ -205,14 +224,14 @@ export class Carrier {
       case 'sending':
         return sent ? undefined : this.set(t, e, { ...was, had: 'sending', journal });
       case 'delivered':
-        return was.at === 'delivered' && was.over === b.over ? undefined : this.set(t, e, { at: 'delivered', ...(b.over && { over: true }), journal });
+        return was.at === 'delivered' && was.over === b.over ? undefined : this.set(t, e, { at: 'delivered', ...(b.over && { over: true }), since: b.since, journal });
     }
     // Its session did not say that it was done; the ledger may.
     if (['no-report', 'merged', 'not-followed'].includes(b.state) && IN_LEDGER.has(e.kind)) {
       if (!(await this.follow(t))) return;
       if (this.done.has(e.digest)) return this.set(t, e, { at: 'done' });
     }
-    this.set(t, e, { at: b.state, reason: b.reason, detail: b.detail });
+    this.set(t, e, { at: b.state, reason: b.reason, detail: b.detail, since: b.since ?? was.since });
   }
 
   // What waits.
@@ -232,14 +251,14 @@ export class Carrier {
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
     const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? 'ledger' : undefined);
-    if (when === 'idle' || c.kind === 'pause') {
+    if (IN_LEDGER.has(c.kind) || c.kind === 'pause') {
       const last = this.looked.get(e.digest), held = last?.why ?? why;
       if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held);
       const still = await this.premise(t, e, c);
       if (!isQueued(e)) return; // something else became of it in the ledger
       if (still === false) return this.end(t, e, 'premise');
       // A pause does not wait for the ledger: it is only not said to a task that is over.
-      const cannot = still !== true && when === 'idle' ? still : undefined;
+      const cannot = still !== true && c.kind !== 'pause' ? still : undefined;
       this.looked.set(e.digest, { at: this.o.clock(), why: cannot });
       if (cannot) return this.wait(e, cannot);
     }
@@ -249,15 +268,15 @@ export class Carrier {
 
   /** Why its session cannot take it now, by what the launcher said in this round: so nothing is handed over only to come back. */
   private heldUp(s: State, e: Entry, c: Command): Waits | undefined {
-    const { sessions, paused } = this.sync!, when = WHEN[c.kind], task = c.target.task!;
+    const { sessions, paused } = this.sync!, when = WHEN[c.kind], { task } = c.target;
     if (when === 'process') return undefined;
-    const session = sessions.find(x => x.task === task);
+    const session = sessions.find(x => (task === undefined ? x.session === c.target.session : x.task === task));
     if (when === 'now') return session?.status === 'other' ? 'busy' : undefined;
     if (c.kind === 'dispatch' && session && session.account !== c.account) return undefined; // that is what the launcher will say
-    if (paused.includes(task)) return 'paused';
+    if (task !== undefined && paused.includes(task)) return 'paused';
     if (!session) return undefined;
     const others = [...s.entries.values()].filter(o => o !== e && isOpen(o) && !o.stage!.over).map(o => commandOf(o)?.target);
-    return !['stopped', 'lost', 'idle', 'shell'].includes(session.status) || others.some(o => o?.task === task || o?.session === session.session) ? 'busy' : undefined;
+    return !['stopped', 'lost', 'idle', 'shell'].includes(session.status) || others.some(o => o?.task === session.task || o?.session === session.session) ? 'busy' : undefined;
   }
 
   private async premise(t: Turn, e: Entry, c: Command): Promise<boolean | Waits> {

@@ -11,6 +11,8 @@ import type { Said } from './command.ts';
 const AGAIN = '还要做，就重新签一次。', LOOK = '先到会话里看它做到哪里，再决定要不要重签。', TELL = '一直这样，就告诉会话。';
 /** One of the four that go to the process or the session at once, and are not done once they are five minutes old. */
 export const isUrgent = (c: Pick<Command, 'kind'> | undefined): boolean => ['stop', 'restart', 'pause', 'resume'].includes(c?.kind ?? '');
+/** One that the ledger has nothing of. */
+export const isUnledgered = (c: Pick<Command, 'kind'> | undefined): boolean => isUrgent(c) || c?.kind === 'message';
 
 const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
   busy: ['会话在忙', '它空下来就送进去，不用管。'],
@@ -50,7 +52,7 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   'no-account': () => ['没有选账号', '刷新，在开工的卡上选了账号再签。'],
   'before-launcher': (d, c) => {
     const why = d === 'removed' ? '签了之后调度程序拿掉了' : '签它的时候还没有调度程序';
-    return isUrgent(c) ? [why, '还要做，到 App 里或 Mac 上做。'] : [`${why}，由你转交`, '把说明交给会话就行，不用再签。'];
+    return isUnledgered(c) ? [why, '还要做，到 App 里或 Mac 上做。'] : [`${why}，由你转交`, '把说明交给会话就行，不用再签。'];
   },
   'no-launcher': () => ['调度程序 5 分钟里没有答话', AGAIN],
   'too-late': () => ['过了 5 分钟还没有轮到它', AGAIN],
@@ -72,6 +74,8 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   superseded: (_, c) => (c?.kind === 'stop' ? ['后面签的一条又把会话开起来了', '还要停，就重新签一次。'] : ['后面签的一条取代了它', '以后面那条为准。']),
   stuck: () => ['会话说停住了', LOOK],
   declined: () => ['会话说没有做', LOOK],
+  'old-channel': () => ['这个会话里送消息的程序是旧的一版，答不了消息', '先重启这个会话，再重新签。'],
+  replied: () => ['会话已经答了', '不用再签。'],
   'not-resumed': () => ['会话停了，没有再开起来', '还要它，就再签一次重启。'],
 };
 /** The same table for a word that may be unknown to it. */
@@ -123,8 +127,37 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
   counted: () => ({ tone: 'wait', word: 'Mac 恢复时从台账补回来的，不知道做没做，算用过', next: '做没做看台账；还要做，就重新签一次。' }),
 };
 
-/** What is said of a command by its stage. */
-export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster): Said {
+const ASK = '要问清楚，再发一条。', LATE = '以后才答的，也会到这里。';
+/** Why one still waits that is said to wait for a session at work, where that waits for him, or may: on a dialog or a question, or to be restarted. */
+const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: string]>>> = {
+  waiting: ['会话停着等你答它', '到会话里答了它，这条就送进去。'], other: ['会话里换了一个对话（/clear）', '给它签“重启”，回到原来的那个，这条就送进去。'],
+  unread: ['读不到会话的状态', '一直这样，就给它签“重启”，重启好了这条就送进去。'],
+};
+/** Of a message, once it is in the session: whether it was answered (koine/0.4/A02/T02, states 3 to 9 and 11). */
+const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
+  delivered: ({ over }) => ({ tone: 'wait', word: over ? '送到了，会话还有命令在后台跑' : '送到了，还没有答' }),
+  done: ({ reason }) => (reason === 'replied' ? { tone: 'good', word: '答了，答的话还没有到网站', next: '到了就在这里。' } : { tone: 'good', word: '会话报：做了，没有写答复', next: LATE }),
+  'no-report': () => ({ tone: 'wait', word: '做完了一轮，没有答', next: `${ASK}${LATE}` }),
+  merged: () => ({ tone: 'wait', word: '并进了别的回合，可能没有看', next: `${ASK}${LATE}` }),
+  'not-followed': ({ reason }) => {
+    if (reason === 'stuck' || reason === 'declined') return { tone: 'bad', word: `会话报：${reason === 'stuck' ? '停住了' : '没有做'}，没有写答复`, next: LATE };
+    return { tone: 'bad', word: `送到了，会话没有答就${reason === 'cleared' ? '清空了' : '停了'}`, next: '先到会话里看，再决定要不要重签。' };
+  },
+  unknown: () => ({ tone: 'bad', word: '不知道送没送', next: '先到会话里看，再决定要不要重签。' }),
+};
+
+/** What is said of a command by its stage; `answered`: of a message, that its answer is here. */
+export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, answered = false): Said {
+  if (c?.kind === 'message') {
+    if (answered) return { tone: 'good', word: '答了，下面是答的话' };
+    if (Object.hasOwn(MESSAGE, s.at)) return MESSAGE[s.at]!(s);
+    const his = s.at === 'queued' && s.reason === 'busy' ? HIS[roster?.find(x => x.session === c.target.session)?.status ?? 'busy'] : undefined;
+    if (his) return { tone: 'wait', word: `排队中：${his[0]}`, next: his[1] };
+    if (s.at === 'not-done') {
+      const [why, next] = whyOf(s, c, roster);
+      return { tone: 'bad', word: `没有送：${why}`, next };
+    }
+  }
   return Object.hasOwn(STAGE, s.at) ? STAGE[s.at](s, c, roster) : { tone: 'wait', word: `走到了 ${[s.at, s.reason, s.detail].filter(Boolean).join(' ')}`, next: '这一页不认得它，告诉会话。' };
 }
 

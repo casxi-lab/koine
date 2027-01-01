@@ -23,6 +23,9 @@ export interface Config {
   ledger?: string;
   /** The launcher's socket (launcher.ts). Without it nothing is carried out. The module that says who is at its other end lies beside the bundle. */
   launcher?: string;
+  /** The socket on which the verifier says what the owner answered (answers.ts), and the uid of his user, the only one it says it to. Without the two there is none. */
+  answers?: string;
+  owner?: number;
 }
 
 const DEFAULTS = {
@@ -36,7 +39,7 @@ const isOrigin = (v: unknown): v is string => typeof v === 'string' && URL.canPa
 
 export function parseConfig(text: string): Config {
   const c = { ...DEFAULTS, ...(JSON.parse(text) as Record<string, unknown>) } as Record<string, unknown>;
-  const other = Object.keys(c).filter(k => !['state', 'rpId', 'origins', 'enrolOrigin', 'server', 'tokenFile', 'ledger', 'launcher'].includes(k));
+  const other = Object.keys(c).filter(k => !['state', 'rpId', 'origins', 'enrolOrigin', 'server', 'tokenFile', 'ledger', 'launcher', 'answers', 'owner'].includes(k));
   if (other.length > 0) throw new Error(`the config has the key ${other.join(', ')}, which it does not know`);
   if (typeof c.state !== 'string' || !path.isAbsolute(c.state)) throw new Error('the config names no absolute path for state');
   if (typeof c.rpId !== 'string' || c.rpId === '') throw new Error('rpId is not a name');
@@ -44,7 +47,9 @@ export function parseConfig(text: string): Config {
   if (!isOrigin(c.enrolOrigin) || !c.origins.includes(c.enrolOrigin)) throw new Error('enrolOrigin is not one of origins');
   if (c.server !== undefined) checkServerUrl(String(c.server));
   if (c.tokenFile !== undefined && (typeof c.tokenFile !== 'string' || !path.isAbsolute(c.tokenFile))) throw new Error('tokenFile is not an absolute path');
-  for (const k of ['ledger', 'launcher']) if (c[k] !== undefined && (typeof c[k] !== 'string' || !path.isAbsolute(c[k]))) throw new Error(`${k} is not an absolute path`);
+  for (const k of ['ledger', 'launcher', 'answers']) if (c[k] !== undefined && (typeof c[k] !== 'string' || !path.isAbsolute(c[k]))) throw new Error(`${k} is not an absolute path`);
+  if (c.owner !== undefined && !(Number.isInteger(c.owner) && (c.owner as number) > 0)) throw new Error('owner is not the uid of a user');
+  if ((c.answers === undefined) !== (c.owner === undefined)) throw new Error('answers and owner go together');
   return c as unknown as Config;
 }
 

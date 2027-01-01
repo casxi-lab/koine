@@ -1,4 +1,4 @@
-// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 53 to 62, 66, 69 and 70), at both sizes: a task is started from its
+// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 53 to 62, 66, 69 and 70; A02/T02, cases 12 to 14, where a title says T02), at both sizes: a task is started from its
 // own page and from 待你决定, a question is answered there, a session is stopped on /sessions, each signed with a passkey on a virtual
 // authenticator and checked as the server has it (./signing.ts). What is given when is tested in tests/site/launcher.test.ts.
 // Screenshots: <output folder>/screens/launcher-<what>-<size>-<theme>.png. All of it is invented.
@@ -91,7 +91,7 @@ async function start(page: Page, path: string, topics: Record<string, unknown> =
 }
 /** One that was signed elsewhere, as the site has it. */
 function row(command: Partial<Command>, more: Partial<Row> = {}): Row {
-  const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
+  const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), ...(command.kind === 'message' ? {} : { object: '1'.repeat(64) }), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
   return { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', ...more };
 }
 /** The ledger once he has signed the next batch of `BATCH`, and the number of that. */
@@ -573,6 +573,123 @@ test('without a launcher a question is signed on 待你决定, and one that is r
   await expect(button).toBeEnabled();
 });
 
+// --- messages (koine/0.4/A02/T02) ----------------------------------------------------------------
+
+const TALK = { launcher: launcher({ talk: true }) }, NOTICE = '按会公开的来写：会话写记录时可能引用这段文字。', SAID = '你停在哪一步？\n还要多久？';
+const say = (page: Page) => page.getByRole('button', { name: '发消息' }), box = (page: Page) => page.getByTestId('message-form');
+
+for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page of its task', `/e/${BATCH}`], ['the page 命令', '/commands']] as const) {
+  test(`T02, cases 12 and 13: a message is written in the same box on ${where}, which says before he signs that it may be quoted; then when it got there, and the answer`, async ({ page }) => {
+    const { server, stands } = await start(page, at, TALK), onPage = at === '/commands';
+    if (!onPage) await say(page).click();
+    await expect(box(page)).toContainText(NOTICE);
+    await expect(box(page).getByRole('combobox')).toHaveCount(onPage ? 1 : 0);
+    const go = box(page).getByRole('button', { name: '看一遍再签' });
+    await expect(go).toBeDisabled();
+    await expect(box(page).locator('[data-cell="note"]')).toHaveCount(0);
+    const stop = box(page).locator('[data-cell="stop"]');
+    await box(page).getByRole('textbox').fill('停');
+    await expect(stop).toContainText('用“停止”或“先停一下”的按钮');
+    await expect(go).toBeEnabled();
+    await box(page).getByRole('textbox').fill(SAID);
+    await expect(stop).toHaveCount(0);
+    await go.click();
+    await expect(confirmation(page)).toContainText(BATCH);
+    await expect(confirmation(page).locator('[data-cell="text"]')).toContainText(SAID);
+    await press(page);
+    await expect.poll(() => server.got.length).toBe(1);
+    expect(server.got[0]).toEqual({ command: expect.objectContaining({ kind: 'message', target: { session: SESSION }, body: { text: SAID } }), brief: undefined });
+
+    const one = onPage ? page.locator('#messages li') : signed(page);
+    await expect(one).toContainText('站点收到了');
+    await stands({ status: 'accepted', stage: { at: 'delivered', since: '2027-01-15T08:31:00Z' } });
+    await expect(one).toContainText('送到了，还没有答');
+    await stands({ stage: { at: 'done', reason: 'replied', since: '2027-01-15T08:31:00Z' }, reply: '第 3 步，还要一小时。' });
+    await expect(one).toContainText('答了，下面是答的话');
+    await expect(one.locator('[data-cell="reply"]')).toContainText('会话写的');
+    await expect(one.locator('[data-cell="reply"]')).toContainText('第 3 步，还要一小时。');
+    if (onPage) {
+      await expect(one.getByRole('heading')).toHaveText(`发给 ${BATCH} 的会话`);
+      await expect(one.locator('[data-cell="text"]')).toContainText(SAID);
+      await expect(one).toContainText(new RegExp(`会话 ${SESSION} · .+ 签 · 2027-01-15 00:31 送到`));
+      await expect(page.locator('#recent')).toContainText('还没有别的命令。');
+      await expect(box(page).getByRole('textbox')).toHaveValue('');
+    } else await expect(say(page)).toBeEnabled(); // for the next one
+  });
+}
+
+for (const [what, topic] of [['there is no launcher', null], ['the launcher gives no answers on', launcher()]] as const) {
+  test(`T02, case 12: where ${what}, nothing of a message is on any of the three pages`, async ({ page }) => {
+    await start(page, '/commands', { launcher: topic });
+    for (const path of ['/commands', '/sessions', `/e/${BATCH}`]) {
+      if (path !== '/commands') {
+        await page.goto(path);
+        await quiet(page);
+      }
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(say(page)).toHaveCount(0);
+      await expect(page.locator('#messages')).toHaveCount(0);
+    }
+  });
+}
+
+test('T02: a session whose channel server is the old one is to be started anew first, and what was written and not signed is still there', async ({ page }) => {
+  const { say: tell } = await start(page, '/sessions', TALK), one = page.locator(`[data-session="${SESSION}"]`);
+  await say(page).click();
+  await box(page).getByRole('textbox').fill(SAID);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tell({ launcher: launcher({ talk: true, sessions: [own({ oldChannel: true })] }) });
+  await expect(one).toContainText('先重启这个会话，才能发消息');
+  await expect(say(page)).toBeDisabled();
+  await tell(TALK);
+  await say(page).click();
+  await expect(box(page).getByRole('textbox')).toHaveValue(SAID);
+});
+
+/** Of each only the text is to be seen, in its box. */
+const HOSTILE = [
+  '<script>window.ran = 1</script><img src=x onerror="window.ran = 1"><a href="https://example.org/">看这里</a>',
+  '[链接](https://example.org/) https://example.org/ javascript:alert(1)',
+  'x'.repeat(600), `a${'\u0301\u0323'.repeat(500)}b${'\u0e49'.repeat(300)}`, ...Array.from({ length: 150 }, (_, i) => `第 ${i} 行`),
+].join('\n');
+
+test('T02, case 14: an answer is shown as text, whatever is in it: nothing runs, nothing is a link, and nothing is drawn outside its box', async ({ page }) => {
+  const message = (reply: string, n: number) => row({ kind: 'message', target: { session: SESSION }, body: { text: '你停在哪里？' }, nonce: `${n}`.padEnd(22, 'A') }, { stage: { at: 'done', reason: 'replied', since: '2027-01-15T08:31:00Z' }, reply });
+  const { server, say: tell } = await start(page, '/commands', TALK), reply = page.locator('[data-cell="reply"]'), text = reply.locator('div > div').first();
+  const show = async (of: string, n: number) => {
+    server.rows = [message(of, n)];
+    await tell({ commands: { ...server.topic(), recent: [[server.rows[0].number, 'accepted', n]] } });
+    await expect(text).toHaveText(of);
+    await center(reply);
+  };
+  const plain = (s: string) => s.replace(/[\u0301\u0323\u0e49]/g, '');
+  /** What is above the text, and under it, folded and opened. */
+  const around = async () => {
+    const beside = async () => [await reply.locator('p').screenshot(), await reply.getByRole('button').screenshot()], folded = await beside();
+    await reply.getByRole('button').click();
+    await page.mouse.move(0, 0); // over the button it has another colour
+    await center(reply);
+    return [...folded, ...(await beside())];
+  };
+  const marks = [`a${'\u0301\u0323'.repeat(500)}`, ...Array<string>(4).fill('样例'), `${'a\u0323'}${'\u0323'.repeat(500)}`, '末行'].join('\n');
+  await show(plain(marks), 1);
+  const before = await around();
+  await show(marks, 2);
+  const now = await around();
+  expect(now.map((shot, i) => shot.equals(before[i])), 'what stacks up is drawn over what is beside it').toEqual([true, true, true, true]);
+
+  await show(HOSTILE, 3);
+  const sides = () => page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth');
+  const height = async () => (await reply.boundingBox())!.height;
+  expect([await reply.locator('a, script, img, b').count(), await page.evaluate('window.ran'), await sides()]).toEqual([0, undefined, 0]);
+  expect(await height()).toBeLessThan(260);
+  await reply.getByRole('button', { name: '展开' }).click();
+  await expect.poll(height).toBeGreaterThan(3000);
+  await expect(text).toHaveCSS('contain', 'paint');
+  expect(await sides()).toBe(0);
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`screens, ${theme} (case 70)`, async ({ page }, info) => {
     test.setTimeout(180_000);
@@ -599,6 +716,37 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(signed(page)).toContainText('排队中');
     await center(signed(page));
     await shot(`start-${++n}-signed`);
+  });
+
+  test(`T02: screens of the messages, ${theme}`, async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    const said = (text: string, n: number, more: Partial<Row>) => row({ kind: 'message', target: { session: SESSION }, body: { text }, nonce: `${n}`.padEnd(22, 'A') }, more), since = '2027-01-15T08:31:00Z';
+    const { server, say: tell } = await start(page, '/commands', TALK);
+    server.rows = [
+      said('桌面那一半先合，手机的等我看过截图再说。', 1, { stage: { at: 'queued', reason: 'busy' } }),
+      said('你停在哪一步？\n还要多久？', 2, { stage: { at: 'done', reason: 'replied', since }, reply: '在第 3 步：复核的意见改完了，正在等 CI。\n还要一小时左右，中间不用你做什么。\n\n1. 合并之后写批次记录\n2. 再开第 3 批\n\n要你定的只有一件：手机上的截图看不看。不看就照现在的样子合。' }),
+      said('把第 2 条的用例再说一遍', 3, { stage: { at: 'no-report', since } }), said('停', 4, { stage: { at: 'unknown' } }),
+    ];
+    await tell({ commands: server.topic() });
+    await expect(page.locator('#messages')).toContainText('不知道送没送');
+    await page.evaluate("document.getElementById('messages').scrollIntoView({ block: 'start' })");
+    await shot('message-1-page');
+    await shot('message-2-page-whole', true);
+
+    await page.goto('/sessions');
+    await center(say(page));
+    await shot('message-3-session');
+    await say(page).click();
+    await box(page).getByRole('textbox').fill(SAID);
+    await shot('message-4-box');
+    await box(page).getByRole('button', { name: '看一遍再签' }).click();
+    await expect(confirmation(page)).toBeVisible();
+    await shot('message-5-confirm');
+    await page.goto(`/e/${BATCH}`);
+    await page.locator('#advance').scrollIntoViewIfNeeded();
+    await shot('message-6-task');
   });
 
   test(`screens of the other pages, ${theme} (case 70)`, async ({ page }, info) => {

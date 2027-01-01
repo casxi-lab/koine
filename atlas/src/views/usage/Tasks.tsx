@@ -11,11 +11,12 @@ import { ProjectStripe, projectLabel } from '@/components/ProjectBadge';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Choice } from '@/components/ui/choice';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { cn } from '@/lib/cn';
 import { useKept } from '@/lib/kept';
 import { useIsDesktop, useMediaQuery } from '@/lib/media';
-import { Choice, Said, SplitBar, SplitKey, StandingMark } from './parts';
+import { Said, SplitBar, SplitKey, StandingMark } from './parts';
 import { TaskLink, type Change } from './open';
 import { Stages } from './Steps';
 

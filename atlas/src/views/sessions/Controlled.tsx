@@ -17,6 +17,7 @@ import { Card } from '@/components/ui/card';
 import { useAtlas, useLive } from '@/data';
 import { formatTime } from '@/lib/format';
 import { Care } from '@/views/commands/parts';
+import { Say } from '@/views/commands/Say';
 import { Sign } from '@/views/commands/Sign';
 import { Fold, WordBadge } from '@/views/lists/bits';
 import { HIT } from '@/views/task/ui';
@@ -38,7 +39,7 @@ export function Controlled({ launcher, view }: { launcher: LauncherNow; view: Se
           <ul className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
             {sessions.map(s => (
               <li key={s.session} id={controlledId(s.session)} className="min-w-0 scroll-mt-[calc(var(--nav-h)+0.75rem)]">
-                <One of={s} view={view} paused={launcher.paused.includes(s.task)} away={away !== undefined} beside={openBeside(launcher, view, s.task)} />
+                <One of={s} view={view} launcher={launcher} paused={launcher.paused.includes(s.task)} away={away !== undefined} beside={openBeside(launcher, view, s.task)} />
               </li>
             ))}
           </ul>
@@ -48,7 +49,7 @@ export function Controlled({ launcher, view }: { launcher: LauncherNow; view: Se
             <p className="px-4 py-2.5 text-[13px] leading-relaxed text-ink-2">
               任务关闭以后空闲满 10 分钟，调度程序就把会话停掉，收到这里；已经停着的直接收。说过的话还在。App 里的那一条不会自己收起：到 <a href={APP} target="_blank" rel="noreferrer" className={`${HIT} text-ink-1 underline decoration-line-strong underline-offset-2`} data-cell="app">App 的会话列表</a> 里照标题找，标题是项目、版本与任务编号，如“{sessionNameOf(archived[0].task)}”。
             </p>
-            <ul className="divide-y divide-line border-t border-line">{archived.map(s => <Away key={s.session} of={s} view={view} away={away !== undefined} beside={openBeside(launcher, view, s.task)} />)}</ul>
+            <ul className="divide-y divide-line border-t border-line">{archived.map(s => <Away key={s.session} of={s} view={view} launcher={launcher} away={away !== undefined} beside={openBeside(launcher, view, s.task)} />)}</ul>
           </Fold>
         )}
       </div>
@@ -62,7 +63,7 @@ const APP = 'https://claude.ai/code';
 const Restart = ({ of: s, shut }: { of: SessionReport; shut: boolean }) => <Sign what={{ act: 'restart', about: s.session }} size="sm" disabled={shut}><RotateCw aria-hidden />重启</Sign>;
 
 /** One that was put away: a line. */
-function Away({ of: s, view, away, beside }: { of: SessionReport; view: SessionsView; away: boolean; beside?: string }) {
+function Away({ of: s, view, launcher, away, beside }: { of: SessionReport; view: SessionsView; launcher: LauncherNow; away: boolean; beside?: string }) {
   const atlas = useAtlas(), project = s.task.slice(0, s.task.indexOf('/')), can = sessionActs(s).includes('restart');
   return (
     <li id={controlledId(s.session)} data-session={s.session} data-status={s.status} className="min-w-0 scroll-mt-[calc(var(--nav-h)+0.75rem)] px-4 py-2.5 text-[13px] leading-snug">
@@ -74,12 +75,12 @@ function Away({ of: s, view, away, beside }: { of: SessionReport; view: Sessions
       </div>
       <p className="mt-1 text-ink-1 [overflow-wrap:anywhere]"><RichTitle text={atlas.getAs(s.task, 'task')?.title ?? s.task} /></p>
       {s.status === 'lost' ? <p className="mt-1 text-ink-2" data-cell="care">{statusOf(s)}</p> : careOf(s).map(text => <p key={text} className="mt-1 text-ink-2" data-cell="care">{text}</p>)}
-      {can && <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2"><Restart of={s} shut={away || beside !== undefined} />{beside && <span className="min-w-0 text-[12px] text-ink-2 [overflow-wrap:anywhere]" data-cell="beside">{beside}</span>}</div>}
+      {can && <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2"><Restart of={s} shut={away || beside !== undefined} /><Say to={s} launcher={launcher} size="sm" />{beside && <span className="min-w-0 text-[12px] text-ink-2 [overflow-wrap:anywhere]" data-cell="beside">{beside}</span>}</div>}
     </li>
   );
 }
 
-function One({ of: s, view, paused, away, beside }: { of: SessionReport; view: SessionsView; paused: boolean; away: boolean; /** Why it cannot be opened again now. */ beside?: string }) {
+function One({ of: s, view, launcher, paused, away, beside }: { of: SessionReport; view: SessionsView; launcher: LauncherNow; paused: boolean; away: boolean; /** Why it cannot be opened again now. */ beside?: string }) {
   const atlas = useAtlas(), live = useLive(), href = rowOfOwn(view, s)?.href, project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s), stands = s.status === 'stopped' || s.status === 'lost';
   const cares = [...careOf(s, endOf(atlas, live, s.task)), ...[openStill(view, s)].flatMap(t => t ?? []), ...(beside && acts.includes('restart') ? [`重启不了：${beside}`] : [])];
   return (
@@ -106,6 +107,7 @@ function One({ of: s, view, paused, away, beside }: { of: SessionReport; view: S
       <div className="flex min-w-0 flex-wrap items-center gap-2 pt-0.5 pointer-coarse:gap-y-3">
         {acts.includes('stop') && <Sign what={{ act: 'stop', about: s.session }} size="sm" disabled={away}><Square aria-hidden />停止</Sign>}
         {acts.includes('restart') && <Restart of={s} shut={away || beside !== undefined} />}
+        <Say to={s} launcher={launcher} size="sm" />
         {href && <a href={href} target="_blank" rel="noreferrer" className={buttonVariants({ size: 'sm', variant: 'ghost' })} data-cell="app">在 App 打开<ArrowUpRight aria-hidden /></a>}
       </div>
     </Card>

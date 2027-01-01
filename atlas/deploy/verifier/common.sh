@@ -127,11 +127,12 @@ try {
 } catch (e) { console.log(e.message.split("\n")[0]); process.exitCode = 1; }' "$file" "$@" 2>&1) || printf '%s will not do: %s' "$file" "$said"
 }
 
-# put_verifier <base> <user> <bundle> <server> <token file> [<the agent's socket> [<the launcher's> <peercred.node>]]: the verifier's
-# files. What it runs and reads is root's, what it writes is its user's alone, and the directories above are root's: nobody else
-# can rename one of them and put another in its place.
+# put_verifier <base> <user> <bundle> <server> <token file> [<the agent's socket> <the launcher's> <peercred.node> <the owner's uid>]: the
+# verifier's files. What it runs and reads is root's, what it writes is its user's alone, and the directories above are root's: nobody
+# else can rename one of them and put another in its place. Empty: there is no such thing. With the owner's uid there is `owner-answer`
+# besides, and a directory for its socket, which the verifier alone writes and the group that is the owner's first may search.
 put_verifier() {
-  local base=$1 user=$2 bundle=$3 server=$4 token=$5 ledger=${6:-} launcher=${7:-} native=${8:-} group why
+  local base=$1 user=$2 bundle=$3 server=$4 token=$5 ledger=${6:-} launcher=${7:-} native=${8:-} owner=${9:-} group why d
   group=$(id -g "$user")
   why=$(not_roots "$(dirname "$base")")
   [ -z "$why" ] || fail "$why"
@@ -141,14 +142,24 @@ put_verifier() {
   step "$base/state, secrets and log: $user's, 0700" install -d -o "$user" -g "$group" -m 0700 "$base/state" "$base/secrets" "$base/log"
   step "$base/lib/verifier.mjs, SHA-256 $(shasum -a 256 "$bundle" | cut -c1-64)" install -o root -g wheel -m 0644 "$bundle" "$base/lib/verifier.mjs"
   [ "$token" = "$base/secrets/commands-token" ] || step "$base/secrets/commands-token: $user's, 0600" install -o "$user" -g "$group" -m 0600 "$token" "$base/secrets/commands-token"
-  if [ -z "$launcher" ]; then
+  if [ -z "$launcher$owner" ]; then
     gone "$base/lib/peercred.node" "$base/lib/peercred.node" || fail "$base/lib/peercred.node cannot be deleted"
   elif [ "$native" != "$base/lib/peercred.node" ]; then
     step "$base/lib/peercred.node, SHA-256 $(shasum -a 256 "$native" | cut -c1-64)" install -o root -g wheel -m 0644 "$native" "$base/lib/peercred.node"
   fi
+  if [ -z "$owner" ]; then
+    for d in bin ask; do gone "$base/$d" "$base/$d" || fail "$base/$d cannot be deleted"; done
+  else
+    step "$base/bin: root's, 0755" install -d -o root -g wheel -m 0755 "$base/bin"
+    sed -e "s|@NODE@|$NODE|g; s|@BASE@|$base|g" "$HERE/owner-answer" > "$base/etc/owner-answer.new" || fail "$base/etc/owner-answer.new cannot be written"
+    step "$base/bin/owner-answer: root's, 0755" install -o root -g wheel -m 0755 "$base/etc/owner-answer.new" "$base/bin/owner-answer"
+    rm -f "$base/etc/owner-answer.new"
+    step "$base/ask: $user's, 0750, for uid $owner" install -d -o "$user" -g "$(id -g "$owner")" -m 0750 "$base/ask"
+    owner=", \"answers\": \"$base/ask/socket\", \"owner\": $owner"
+  fi
   [ -z "$ledger" ] || ledger=", \"ledger\": \"$ledger\""
   [ -z "$launcher" ] || launcher=", \"launcher\": \"$launcher\""
-  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"%s%s}\n' "$base" "$server" "$base" "$ledger" "$launcher" > "$base/etc/config.new" || fail "$base/etc/config.new cannot be written"
+  printf '{"state": "%s/state", "server": "%s", "tokenFile": "%s/secrets/commands-token"%s%s%s}\n' "$base" "$server" "$base" "$ledger" "$launcher" "$owner" > "$base/etc/config.new" || fail "$base/etc/config.new cannot be written"
   # Whole or not at all: what the next run is not told, it reads there.
   step "$base/etc/config.json" mv -f "$base/etc/config.new" "$base/etc/config.json"
 }

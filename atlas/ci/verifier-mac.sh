@@ -1,8 +1,9 @@
 #!/bin/bash
 # What .github/workflows/verifier-mac.yml runs on a Mac of GitHub's (koine/0.4/A02/T00, case 54; T01): the isolation test and the
 # installing of the verifier (atlas/deploy/verifier/) and of the launcher (atlas/deploy/launcher/), the very scripts that later run on the
-# owner's Mac, as they should go, as they should not, and broken off; and that nothing of them is left. There is no account here, so the
-# launcher opens no session. The user who runs this plays the owner; he may `sudo`
+# owner's Mac, as they should go, as they should not, and broken off; and that nothing of them is left. There is no account here: in the one
+# session that the launcher opens a program stands for Claude Code (../launcher/tests/fake-claude.mjs), and what runs in it tries what a
+# session must not be able to do (../deploy/verifier/isolation-session.sh; koine/0.4/A02/T02). The user who runs this plays the owner; he may `sudo`
 # without a password, so what `sudo -k` does is not to be seen here, nor is the window in which macOS asks. By /bin/bash
 # throughout, which is what a Mac has, and, as there, from directories of root's that hold the files a script needs and no more.
 #
@@ -91,7 +92,7 @@ copy() {
 # What each needs, as deploy/README.md (The verifier) has it.
 probe_files=(verifier/isolation.sh verifier/common.sh)
 isolation_files=(verifier/isolation.sh verifier/common.sh verifier/isolation-setup.sh verifier/isolation-attempts.sh verifier/isolation-finish.sh launchd/verifier.plist)
-install_files=(verifier/install.sh verifier/common.sh launchd/verifier.plist)
+install_files=(verifier/install.sh verifier/common.sh verifier/owner-answer launchd/verifier.plist)
 launcher_files=(launcher/install.sh verifier/common.sh launchd/launcher.plist)
 copy probe "${probe_files[@]}"
 copy isolation "${isolation_files[@]}"
@@ -366,7 +367,9 @@ holds 'and now it is gone' none "$copied"
 # The verifier with it.
 with=(--launcher "$home/socket/s" --native "$copies/peercred.node")
 expect 2 '没有开始，什么都没有改' 'the verifier with a launcher and without its native module' "${right[@]}" "${with[@]:0:2}"
-because 'wants --native as well'
+because 'want --native as well'
+expect 2 '没有开始，什么都没有改' 'the verifier with an owner and without the native module' "${right[@]}" --owner "$me"
+because 'want --native as well'
 expect 2 '没有开始，什么都没有改' 'the verifier with a native module that is not root'"'"'s' "${right[@]}" "${with[@]}" --native "$5"
 because "$5 belongs to uid"
 expect 2 '没有开始，什么都没有改' 'the verifier with a native module and no launcher' "${right[@]}" "${with[@]:2}"
@@ -378,6 +381,55 @@ because 'has to be in the ledger first'
 expect 0 '签的命令写进台账，再由调度程序照做' 'the verifier with the launcher' "${right[@]}" "${with[@]}"
 refused "$me appends to $real/lib/peercred.node" append "$real/lib/peercred.node"
 expect 0 '签的命令写进台账，再由调度程序照做' 'the verifier again, with the launcher that is there' "${right[@]}"
+
+# What tells a session whether an answer is the owner's, and nobody else; and what runs in a session of the launcher's.
+answer=$(sudo -u "$user" "$test/node" "$test/lib/verifier-isolation.mjs" --answer)
+number=$(sed -n 's/.*"answer":"\([^"]*\)".*/\1/p' <<< "$answer")
+printf '%s\n' "$answer" | sudo tee -a "$real/state/nonces.jsonl" > /dev/null
+expect 2 '没有开始，什么都没有改' 'the verifier for an owner who is no person' "${right[@]}" --owner "$user"
+because 'is no person'"'"'s user'
+expect 0 '再由调度程序照做' 'the verifier for an owner' "${right[@]}" --owner "$me"
+expect 0 '再由调度程序照做' 'the verifier again, for the owner that is there' "${right[@]}"
+asks=("$real/bin/owner-answer" "$number" OD-D999)
+expect 0 '是负责人的回答' 'case 17: the owner asks of an answer that is his' "${asks[@]}" 照做
+expect 1 '对不上：所选的不一样' 'case 17: of another option' "${asks[@]}" 不做
+expect 1 '不是负责人的回答' 'case 17: of a number that is made up' "${asks[0]}" koine-20270115T083012Z OD-D999 照做
+expect 0 '是负责人的回答' 'case 17: with an environment that would have Node load something else' env NODE_OPTIONS="--require $home/none.cjs" BASH_ENV="$home/none" "${asks[@]}" 照做
+expect 2 '问不到' 'case 17: another user asks' sudo -u _www "${asks[@]}" 照做
+expect 2 '问不到' 'case 17: a user asks who gets to the socket and is not the owner' sudo -u "$user" "${asks[@]}" 照做
+because 'is not the owner'"'"'s'
+
+from=$SECONDS
+HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install -q tmux
+tmux=$(brew --prefix)/bin/tmux
+holds "tmux is there, after $((SECONDS - from)) s" [ -x "$tmux" ]
+sudo install -o root -g wheel -m 0755 "$deploy/verifier/isolation-session.sh" "$copies/isolation-session.sh"
+mkdir -p "$home/one/sessions" "$home/one/projects"
+"$node" -e 'const rule = "─".repeat(200);
+console.log(JSON.stringify({ says: "做了", runs: process.argv.slice(1), prompt: `${" ".repeat(150)}○ low · /effort\n${rule.slice(20)} Koine 0.4 A02/T02 ─\n❯ \n${rule}\n  ⏵⏵ auto mode on (shift+tab to cycle)\n` }));' \
+  /bin/bash "$copies/isolation-session.sh" "$test" "$real" "$test/agent/s" "$number" > "$home/one/fake.json"
+printf '#!/bin/sh\nexec %s %s "$@"\n' "$node" "$(dirname "$deploy")/launcher/tests/fake-claude.mjs" > "$home/claude"
+chmod 0755 "$home/claude"
+sed "s|/sample/claude|$home/claude|; s|/sample/tmux|$tmux|; s|\"/sample\"|\"$home\"|" "$home/right.json" > "$home/session.json"
+expect 0 '装调度程序：已装好，正在运行' 'the launcher, with terminals' "${start[@]}" --bundle "$copies/launcher.mjs" --config "$home/session.json"
+# What those attempts must not have changed.
+sums() { sudo /bin/bash -c 'shasum -a 256 "$1"/state/keys.json "$1"/{bin,lib,etc}/* "$2"/state/*.json*' sh "$real" "$test"; }
+session() {
+  sudo -u "$user" "$test/node" "$test/lib/verifier-isolation.mjs" --session "$home/socket/s" "$copies/peercred.node" || { tail -20 "$home/state/launcher.log"; return 1; }
+  # By what its record has of it.
+  "$node" -e 'const fs = require("node:fs"), path = require("node:path"), dir = process.argv[1];
+const lines = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith(".jsonl")).flatMap(f => fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n")).map(l => JSON.parse(l)), ran = lines.find(l => l.type === "ran");
+process.stdout.write(ran?.stdout ?? "it ran nothing\n");
+process.exitCode = ran?.status ?? 1;' "$home/one/projects"
+}
+before=$(sums)
+expect 0 'each refused; what it asked it was told' 'cases 21 and 22: what runs in a session of the launcher' session
+because '24 attempts, each refused'
+holds 'nothing of it has changed' [ "$(sums)" = "$before" ]
+"$tmux" -L casxi.launcher kill-server
+expect 0 '再由调度程序照做' 'the verifier without an owner again' "${right[@]}" --owner none
+holds 'what answered him went with it' none "$real/bin" "$real/ask"
+if grep -qE 'owner|answers' "$real/etc/config.json"; then row WRONG 'the config names an owner still'; else row ok 'the config names no owner any more'; fi
 expect 2 '没有开始，什么都没有改' 'the verifier with the launcher that is there and no ledger any more' "${right[@]}" --ledger none
 because 'has to be in the ledger first'
 expect 0 '签的命令写进台账，由你转交给会话' 'the verifier without the launcher again' "${right[@]}" --launcher none

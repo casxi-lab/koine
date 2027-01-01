@@ -9,6 +9,7 @@ import { FRESH_MS, WHEN } from '../../launcher/protocol.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import type { TaskNow } from '../../ledger/plan.ts';
 import type { Command } from '../../shared/command/command.ts';
+import { identify } from '../../shared/command/digest.ts';
 import { STAGES, type StageName } from '../../shared/command/stages.ts';
 import { readKeys, saveKeys } from '../keys.ts';
 import type { Kept, State } from '../state.ts';
@@ -813,10 +814,10 @@ describe('at most once', () => {
 
 describe('a program that is stopped anywhere', () => {
   /** One advance to a session at rest, which does it and says so; what goes wrong is the case's. Started again, it all goes on. */
-  async function through(kind: 'advance' | 'dispatch' | 'stop', break_: (c: Chain) => void, mend: (c: Chain) => void) {
-    const c = await new Chain().opened();
+  async function through(kind: 'advance' | 'dispatch' | 'message' | 'stop', break_: (c: Chain) => void, mend: (c: Chain) => void) {
+    const c = await new Chain().opened(), site = new Set<string>();
     if (kind === 'dispatch') c.says({ step: { kind: 'start' } });
-    const { command, brief } = await c.command(kind), { brief: _, ...d } = await c.v.delivery(command);
+    const { command, brief } = await c.command(kind), { brief: _, ...d } = await c.v.delivery(command), { number } = await identify(command);
     break_(c);
     const give = async () => {
       const r = await c.v.verifier.receive({ ...d, ...(brief === undefined ? {} : { brief }) });
@@ -832,7 +833,12 @@ describe('a program that is stopped anywhere', () => {
         c.wire.stopped(e);
       }
       await c.v.verifier.carry();
-      if (claude.status === 'busy') claude.finish('做了');
+      if (kind === 'message' && claude.got.at(-1)?.number === number && claude.told.at(-1) !== '') claude.reply('样例');
+      else if (claude.status === 'busy') claude.finish('做了');
+      // The site has it from the report that follows, and the launcher is told so in the next round.
+      const talk = c.v.verifier.launcher?.talk ?? [];
+      talk.forEach(t => site.add(JSON.stringify(t)));
+      c.v.verifier.replied(talk.map(t => t.number));
       world.now += 1000;
     };
     for (let i = 0; i < 6; i++) await round();
@@ -841,10 +847,12 @@ describe('a program that is stopped anywhere', () => {
     const r = (await give())!, got = c.mac.world.claudes.flatMap(x => x.got).filter(m => m.number === r.number).length;
     const [open] = c.mac.world.running();
     const next = await c.sign('advance');
+    // koine/0.4/A02/T02: what it answered is at the site once, and nowhere else any more.
+    if (kind === 'message' && got === 1) expect([[...site], c.mac.launcher.talk.replies]).toEqual([[JSON.stringify({ number, text: '样例' })], []]);
     return { c, r, got, running: c.mac.world.running().length, open, next };
   }
 
-  for (const kind of ['advance', 'dispatch', 'stop'] as const) {
+  for (const kind of ['advance', 'dispatch', 'message', 'stop'] as const) {
     it(`the verifier, before and after each line that it writes: ${kind}`, async () => {
       let lines = 0;
       for (const when of ['before', 'after'] as const) {
@@ -1067,7 +1075,7 @@ describe('what is taken', () => {
     expect(['message', 'answer', 'permission', 'pause', 'stop'].map(k => WHEN[k])).toEqual(['idle', 'now', 'now', 'now', 'process']);
     const c = await new Chain().opened(), session = c.mac.world.last.name;
     const others: [string, Partial<Command>][] = [
-      ['message', { target: { session }, body: { text: '样例' } }], ['permission', { target: { session, request: 'abcde' }, body: { decision: 'allow' }, object: '1'.repeat(64) }],
+      ['permission', { target: { session, request: 'abcde' }, body: { decision: 'allow' }, object: '1'.repeat(64) }],
       ['handoff', { target: { session }, account: 2 }], ['release', { target: { command: 'cmd-20270115T083000Z-00000000' }, object: '1'.repeat(64) }], ['set', { target: { project: 'koine' }, body: { level: 'P1', weight: 1 } }],
       ['dispatch', { body: { workspace: 'shared', level: 'P0' } }], ['dispatch', { body: { workspace: 'shared', admission: 'override' } }],
     ];

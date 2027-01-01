@@ -5169,7 +5169,7 @@ imports nothing of Node's (`e2e/commands.spec.ts` bundles it for a browser).
 - `command.ts`: the twenty kinds (`FORMS`), their fields in the ledger's type language, the limits, and
   the one text of a command (`commandText`, `readCommand`): RFC 8785, compared byte for byte, so no other
   way to write it is taken. `taken` marks the kinds the verifier takes (`advance`, `answer`, `withdraw`); with a launcher it
-  also takes `dispatch`, `pause`, `resume`, `stop` and `restart` ([below](#carrying-out-a-command)). The others have a format and samples.
+  also takes `dispatch`, `message`, `pause`, `resume`, `stop` and `restart` ([below](#carrying-out-a-command)). The others have a format and samples.
 - `digest.ts`: a command's digest, which is the challenge the passkey signs (`identify`), the digests of a
   brief and of a question, the two challenges of an enrolment, a passkey's fingerprint.
 - `numbers.ts`: the shapes of answer and command numbers, and the numbers a command gives itself.
@@ -5267,6 +5267,19 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
   can be signed, and he is told not to hand anything on), `none` or `removed` (`src/board/launcher.ts`). While it does
   not answer, 停止, 重启, 先停一下 and 继续 are shut, for they count for five minutes; a step can be signed and waits.
 
+#### Messages to a session
+
+The owner writes to a session of the launcher's, and what it answers is on the site (koine/0.4/A02/T02, design rows 7 to 30). One box for it
+(`src/views/commands/Message.tsx`) stands on `/commands` under 消息, and is what 发消息 opens beside a session on `/sessions` and on the page of its task (`Say.tsx`). None
+of this is there without a launcher, or with one that hands no answers on (the topic `launcher` has no `talk`).
+
+- A message has at most 2,000 characters and may have several lines. It goes to any session of the launcher's: one that is stopped or put away is opened first. Only one
+  whose channel server is from before there were answers has to be restarted; the page says so.
+- Beside the box stands that what he writes is to be written as for the public, since a session may quote it in a record. The tool with which a session answers says the same to it.
+- **An answer is text and nothing else**: no Markdown and no links. It stands in a box of its own as 会话写的, six lines of it until it is opened, and what is stacked up in it
+  is not drawn outside (`Words` in `parts.tsx`).
+- What is said of a message is a table of its own in `src/board/stages.ts`: whether it got there, and whether it was answered. Of one that nobody knows about it never says that it was not sent.
+
 `npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
 签名并发送 to its result on the page: the server with the built site and a new ledger, a ledger agent, the verifier that writes
@@ -5333,7 +5346,7 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
 - `config.ts`: `state` (the directory, 0700, of the verifier's user, on a disk that keeps owners: one
   mounted `noowners` keeps nobody out), `rpId`, `origins` and `enrolOrigin`, by default ADR-0072's, and for the
   loop `server` (the address of the site's upload port), `tokenFile` (the commands' token, 0600), `ledger` (above) and
-  `launcher` (the launcher's socket, [below](#carrying-out-a-command)).
+  `launcher` (the launcher's socket, [below](#carrying-out-a-command)), and the two of `owner-answer`, `answers` and `owner` ([below](#whether-an-answer-is-the-owners)).
 
 `enrol` ends with the owner typing the number it asks for and the fingerprint the web page shows, by hand,
 in three tries at most. Any program of the owner's can write to his terminal and change his clipboard, so
@@ -5388,11 +5401,24 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without what the fourth batch has
-  added (`asBefore` in `carry.ts`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
+  poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without the answers to messages (`withoutTalk` in
+  `carry.ts`), then without what the fourth batch of T01 has added (`asBefore`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
   cannot be noted as taken does not keep back the commands of the same answer.
+
+**A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
+
+- It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
+- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported.
+- What he wrote comes into the session under a sentence of the launcher's, which says when he signed it, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
+  within the quotation.
+- The session answers once, with the tool `reply`. The launcher takes that from the session the message was for and no other, up to 4,000 characters in 200 lines, and not
+  with characters that do not show or what looks like a key (`unfit`). **That list knows keys by how they look: one that looks like none of them goes through.** It has all the
+  keys that the collector of the sessions hides (`deploy/atlas_sessions/mask.py`; `launcher/tests/messages.test.ts` compares the two). A refusal says why,
+  and the session may answer again.
+- The answer is in the launcher's `talk.json` before the session hears that it was taken, goes to the site with the verifier's reports (`talk`), and leaves that file once the site
+  has stored it. Lost on the way, it is sent again; it stands on the site once. An answer that comes after the turn is over is taken too.
 
 Two things to know when reading what is there:
 
@@ -5458,6 +5484,32 @@ Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carr
 before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
 the server, the ledger agent and the sockets as they are; what is not real in it is in the head comment of `verifier/tests/programs.ts`, which starts them. `e2e/whole.spec.ts` goes
 that way once from the built site in a browser, where a passkey signs, in a job of its own (`.github/workflows/e2e.yml`).
+Of messages and answers, by the numbers in `a02-t02-cases.tsv`: `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
+the way between, `verifier/tests/answers.test.ts` for `owner-answer`, `tests/site/messages.test.ts` and `e2e/launcher.spec.ts` for the pages; cases 21 and 22 are in `ci/verifier-mac.sh`.
+
+### Whether an answer is the owner's
+
+A text that comes into a session can call itself anything, and the number of a signed answer is public once the ledger has it. So a session that is to act on
+an answer asks the verifier, which checked the signature (koine/0.4/A02/T02, design rows 53 to 57):
+
+```sh
+/Library/casxi-verifier/bin/owner-answer <number of the answer> <decision> [<option> ...]
+```
+
+| Exit status | |
+|---|---|
+| 0 | The owner signed this answer, to this decision, with these options. |
+| 3 | The same, and he wrote something of his own besides: what is printed is what counts. |
+| 1 | There is no such answer, or it is to another decision or has other options; what he did sign under this number is printed. |
+| 2 | The verifier could not be asked: it does not run or has stopped, or this was not installed. |
+| 64 | The arguments are wrong. |
+
+**Only 0 and 3 are the owner's word.** The answer is printed as one line of JSON. The program is called by that path and no other: it is root's, as its directory and
+all it loads, and takes nothing from the environment of who calls it (`deploy/verifier/owner-answer`, `verifier/answers.ts`). The verifier answers the owner's user alone, and
+only of a number that is given. Before the program believes what it hears, it looks whose the socket's directory is and who is at the other end.
+
+The question is not among the arguments: the verifier compared it with the ledger's when it took the answer, and its digest is printed. What the owner answered in the app
+or in words he did not sign, and of that it knows nothing.
 
 ## The launcher
 
@@ -5481,19 +5533,20 @@ node <out.mjs> --config <file> files | check | start
 - `protocol.ts`: what the verifier and the launcher say to each other, `sync` and `do`, with every state and reason. Its head comment is
   the description of it.
 - `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
-- `journal.ts` and `roster.ts`: its two files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
+- `journal.ts` and `roster.ts`: two of its files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
   When a task's session was last stopped is read from the journal, so that it holds also once that session is gone from the roster. Two lines there are of a session and
   of no command: `archived`, that it was put away, with the event that closed its task and when that was read, and `dropped`, that it was taken from the
   roster, with its whole id. A launcher from before there were such lines stops at the first of them.
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
+- `talk.ts`: the third, `talk.json`: what sessions answered to messages and the site does not have yet.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session answers with one tool, `done`, in one of three words.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the six sentences the launcher says itself. Which a restarted session gets goes by
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, and answers a message with `reply`.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and the one above a message. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not

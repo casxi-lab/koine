@@ -103,7 +103,7 @@ export interface Entry extends Signed, Decision {
 }
 
 /** The kinds that are carried out and not only written down. Without a launcher only an advance is taken of them. */
-export const CARRIED: ReadonlySet<string> = new Set(['advance', 'dispatch', 'pause', 'resume', 'stop', 'restart']);
+export const CARRIED: ReadonlySet<string> = new Set(['advance', 'dispatch', 'message', 'pause', 'resume', 'stop', 'restart']);
 /** Those of them that the ledger holds. */
 export const IN_LEDGER: ReadonlySet<string> = new Set(['advance', 'dispatch']);
 
@@ -121,7 +121,7 @@ export const takeable = (e: Entry): Rule['withdraw'] => (CARRIED.has(e.kind) ? r
 export const isTakeable = (e: Entry): boolean => ['yes', 'ledger'].includes(takeable(e));
 
 /** What the site is told of a stage. */
-export const stageSaid = ({ at, reason, detail, over }: Stage): Stage => ({ at, ...(reason && { reason }), ...(detail && { detail }), ...(over && { over }) });
+export const stageSaid = ({ at, reason, detail, over, since }: Stage): Stage => ({ at, ...(reason && { reason }), ...(detail && { detail }), ...(over && { over }), ...(since && { since }) });
 /** In the queue is no stage of its own, whatever a command waits for: one that was never on its way has none. */
 const sameSaid = (a: Stage | undefined, b: Stage | undefined) => {
   const [x, y] = [a, b].map(s => (!s || s.at === 'queued' ? undefined : JSON.stringify(stageSaid(s))));
