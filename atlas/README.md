@@ -5422,11 +5422,12 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 
 **A message** (koine/0.4/A02/T02) goes the same way as an advance, and differs in this:
 
-- **It is said at once** (`soon` in `WHEN` of `launcher/protocol.ts`, OD-D731): while the session is at work too, whatever else is under way for it, and before every step that waits. It does not get old as a pause does, and a later
+- **It is said at once** (`soon` in `WHEN` of `launcher/protocol.ts`, OD-D731): while the session is at work too, whatever else is under way for it but a stop or a restart, and before every step that waits. It does not get old as a pause does, and a later
   one does not take its place. It waits in the queue only while the session has another conversation since a `/clear`. An advance waits for a message that is not done with, as before. With a launcher from before OD-D731
   a message waits for the session to be at rest, as a step does; the verifier finds that out from its first answer.
 - **One that is not answered is said once more**, when the session has come to rest, or ten minutes after it got there, whichever is first: with an agent in the background a session is at work for hours. It has the same number, and `seq` 2;
-  a session is told that it does a number once. After the second time the same counts, and then there is no answer. A launcher that was started again in between has not the text any more, and says it no second time.
+  a session is told that it does a number once. After the second time the same counts, and then there is no answer. A launcher that was started again in between has not the text any more, and says it no second time; nor is it said again
+  where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
 - It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
   [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).
