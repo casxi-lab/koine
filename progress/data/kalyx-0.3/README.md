@@ -2,7 +2,7 @@
 
 本目录放 [kalyx 0.3 计划](../../../plans/kalyx-0.3.md) 中在 koine 维护的数据文件：0.3 [实例化记录](../../history/kalyx/2026-12-14-0.3-instantiation.md) 的附表，以及以后各开工记录冻结的长清单与批次记录的附表（如切片的标注表、差异清单、试提取的结论表与 A3 目标的 OPEN 对照表），由各自的任务加入并在下表登记。
 
-- **性质**：它是数据文件目录，不是历史记录。文件不受记录体量的限制（TS-19，[ADR-0073](../../../docs/decisions/0073-koine-record-size.md)），随所属记录的 PR 合入，按 TS-03 不计入任务预算。kalyx 在 [台账生效表](../../../docs/governance/tracking.md#台账生效表) 上是影子，这里的表只在 git 中，不导入台账。
+- **性质**：它是数据文件目录，不是历史记录。文件不受记录体量的限制（TS-19，[ADR-0073](../../../docs/decisions/0073-koine-record-size.md)），随所属记录的 PR 合入，按 TS-03 不计入任务预算。kalyx 在 [台账生效表](../../../docs/governance/tracking.md#台账生效表) 上是“台账”，这里的表仍只在 git 中，不导入台账。
 - **引用**：记录链接这里的文件，写条数与整个文件的 SHA-256；开工记录与批次记录以“文件 @ 提交，共 N 项”链接它们。
 - **写法**：照 [文档元数据](../../../docs/governance/metadata.md#数据文件) 的数据文件方言。位置写作 `路径:行`，相对仓库根，行号在加入该表的提交上；钉住提交的位置写作 `仓库@提交:路径:行`。
 - **实例化附表的出处**：义务 L001–L313、题 Q01–Q12 与默认项 D01–D32 指项目组工件目录 `kalyx/0.3-instantiation/research/` 中的 `obligations.tsv` 与 `questions.md`（后者的 SHA-256 与回答文件见 [ADR-0096](../../../docs/decisions/0096-kalyx-0.3-instantiation.md) 的“依据”），不入库。从中照录的文字里，缩写 TS、KP、KR、A28、K02、K02S 分别指 `koine@581802b0` 上的 `plans/kalyx-target-scope.md`、`plans/kalyx.md`、`plans/krepi.md`、ADR-0028、`plans/kalyx-0.2.md` 与 `progress/projects/kalyx-0.2.md`，冒号后是该提交上的行号。落点照定稿的设计骨架，逐处以各页为准。
