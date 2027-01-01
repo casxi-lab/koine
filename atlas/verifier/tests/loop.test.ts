@@ -652,13 +652,18 @@ describe('with a server that is not trusted', () => {
     await c.wait(2);
     c.mac.world.last.reply('样例');
     await c.wait(1);
-    const second = (then: Answer): Answer => (body, res) => (body.launcher?.talk ? says(400) : then)(body, res), nine: Answer = (_, res) => {
+    // How many it was told of, and how many the launcher has still.
+    const told: [number | undefined, number][] = [], notes = (then: Answer): Answer => (body, res) => {
+      told.push([body.launcher.talk?.length, talk.replies.length]);
+      then(body, res);
+    };
+    const second = (then: Answer) => notes((body, res) => (body.launcher.talk ? says(400) : then)(body, res)), nine: Answer = (_, res) => {
       t += 9 * 60_000;
       gives()({}, res);
     };
-    const s = await server(second(gives()), second(nine), second(nine), says(500)), { log } = loop(c.v, s.at, { clock: () => t });
+    const s = await server(second(gives()), second(nine), second(nine), notes(says(500)), gives()), { log } = loop(c.v, s.at, { clock: () => t });
     await asked(s, 4);
-    expect([s.bodies.map(b => b.launcher.talk), talk.replies]).toEqual([[[{ number: m.number, text: '样例' }], undefined, undefined, [{ number: m.number, text: '样例' }]], [{ number: m.number, text: '样例' }]]);
+    expect([told, s.bodies[3].launcher.talk]).toEqual([[[1, 1], [undefined, 1], [undefined, 1], [1, 1]], [{ number: m.number, text: '样例' }]]);
     expect(Object.keys(s.bodies[1].launcher)).toContain('seats');
     await vi.waitFor(() => expect([s.bodies.at(-1)!.launcher.talk, talk.replies]).toEqual([[], []]), LIMIT);
     expect(log.join('\n')).not.toContain('样例');

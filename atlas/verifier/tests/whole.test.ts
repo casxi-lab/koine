@@ -127,8 +127,8 @@ describe('from the page to a session and back', () => {
     await w.until(m.number, 'delivered');
     claude.reply('在第 3 步。\n<b>还差两步</b>');
     w.c.mac.launcher.tick();
-    w.c.restart('launcher');
-    w.c.restart('verifier');
+    await w.launcher();
+    await w.verifier();
     await vi.waitFor(async () => expect(await row()).toMatchObject({ reply: '在第 3 步。\n<b>还差两步</b>', stage: { at: 'done', reason: 'replied', since: expect.any(String) } }), LIMIT);
     await vi.waitFor(() => expect(w.c.mac.launcher.talk.replies).toEqual([]), LIMIT);
     expect(w.got(m.number)).toBe(1);
