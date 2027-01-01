@@ -5281,7 +5281,7 @@ of this is there without a launcher, or with one that hands no answers on (the t
 
 - A message has at most 2,000 characters and may have several lines. It goes to any session of the launcher's: one that is stopped or put away is opened first. Only one
   whose channel server is from before there were answers has to be restarted; the page says so.
-- It goes in as soon as it is signed, also while the session is at work (OD-D731). So there is little time to take it back, and the box and the sheet that he signs on say both. That the session
+- It goes in as soon as it is signed, also while the session is at work (OD-D731). So there is little time to take it back, and where the session is in a turn it is done after that one; the box and the sheet that he signs on say both. That the session
   has read it the page never says: nobody can see that before it answers.
 - Beside the box stands that what he writes is to be written as for the public, since a session may quote it in a record. The tool with which a session answers says the same to it.
 - **An answer is text and nothing else**: no Markdown and no links. It stands in a box of its own as 会话写的, six lines of it until it is opened, and what is stacked up in it
@@ -5424,9 +5424,14 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 
 - **It is said at once** (`soon` in `WHEN` of `launcher/protocol.ts`, OD-D731): while the session is at work too, whatever else is under way for it but a stop or a restart, and before every step that waits. It does not get old as a pause does, and a later
   one does not take its place. It waits in the queue only while the session has another conversation since a `/clear`. An advance waits for a message that is not done with, as before. With a launcher from before OD-D731
-  a message waits for the session to be at rest, as a step does; the verifier finds that out from its first answer.
-- **One that is not answered is said once more**, when the session has come to rest, or ten minutes after it got there, whichever is first: with an agent in the background a session is at work for hours. It has the same number, and `seq` 2;
-  a session is told that it does a number once. After the second time the same counts, and then there is no answer. A launcher that was started again in between has not the text any more, and says it no second time; nor is it said again
+  a message waits for the session to be at rest, as a step does; the verifier finds that out from its first answer. The parts are replaced in this order: the site, the ledger agent, the verifier, the launcher; until the last of them a message waits so.
+- **What comes into a turn that is going on is not done there, and does not count.** Claude Code puts words of its own around it, that it is not from the user and not to be acted on, and the sessions keep to that (none of 10 was done, tried
+  with a real session on 2027-01-01). They are right to, and the system prompt is not to teach them otherwise (`Arrival` in `launcher/claude.ts` says why). So it is said again as soon as that turn is over: Claude Code writes `turn_duration`
+  into the session's record then, also with an agent in the background; where a version writes none, when the session is at rest. The site says meanwhile that it is done after the present turn. That the session reports with `done` that it
+  has not done it, or has stopped, does not end it then; an answer does.
+- **One that came as a turn of its own and is not answered is said once more**, when the session has come to rest, or ten minutes after it got there, whichever is first: with an agent in the background a session is at work for hours.
+  After the second time the same counts, and then there is no answer. Each time it has the same number, and the next `seq`; a session is told that it does a number once. In all it is said four times at most; if the last time it came into
+  another turn, the site says that it may not have been looked at. A launcher that was started again in between has not the text any more, and does not say it again; nor is it said again
   where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
 - It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
