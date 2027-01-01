@@ -10,6 +10,6 @@
   "models": ["sample-5-5", "sample-6"],
   "efforts": ["medium", "high", "xhigh"],
   "defaults": { "model": "sample-6", "effort": "xhigh", "ultracode": true },
-  "ledger": { "socket": "/sample/ledger/agent.sock", "worktrees": "/Volumes/Sample/worktrees", "projects": ["koine", "krepi", "kalyx"] },
+  "ledger": { "socket": "/sample/ledger/agent.sock", "worktrees": "/Volumes/Sample/worktrees", "projects": ["koine", "krepi", "kalyx"], "koine": "/Volumes/Sample/repos/koine" },
   "notices": { "hour": 12, "day": 40, "task": 4, "kept": 5 }
 }

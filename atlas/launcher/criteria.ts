@@ -31,7 +31,7 @@ class PlanTree extends GitTree {
 export interface Planned {
   /** The commit that was read. */
   commit: string;
-  /** None: the plan of the task's stage is not there. `null`: it is, and has no such task. */
+  /** None: the plan of the task's stage is not there, or cannot be read. `null`: it is, and has no such task. */
   criteria?: readonly string[] | null;
 }
 /** None when it takes too long. For a process that only writes its event after this: its environment is git's from here on, and the gits that still run end with it. */
@@ -43,6 +43,7 @@ export function criteriaOf(koine: string, task: string): Promise<Planned | undef
 }
 async function read(koine: string, task: string): Promise<Planned> {
   const [project, stage] = task.split('/'), commit = await resolveCommit(koine, 'refs/remotes/origin/main');
-  const [plan] = (await readPlan(new PlanTree(koine, commit), undefined, [[project, stage]])).stages;
+  // Whatever is wrong there, the commit is said.
+  const plan = await readPlan(new PlanTree(koine, commit), undefined, [[project, stage]]).then(p => p.stages[0], () => undefined);
   return { commit, ...(plan && { criteria: plan.tasks.find(t => t.id === task)?.criteria ?? null }) };
 }

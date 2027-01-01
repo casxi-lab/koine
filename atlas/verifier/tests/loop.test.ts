@@ -717,7 +717,7 @@ describe('with a server that is not trusted', () => {
     expect(told().slice(0, 4)).toEqual([waits, undefined, undefined, waits]);
     claude.reported(draft, { is: 'stored', seq: 5 });
     c.mac.wait(1);
-    await vi.waitFor(() => expect(told().at(-1)).toBeUndefined(), LIMIT);
+    await vi.waitFor(() => expect(told().at(-1)).toBeUndefined(), LIMIT); // and it stays so
     expect(log.filter(l => /site/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew']);
     await stop();
 
@@ -727,7 +727,8 @@ describe('with a server that is not trusted', () => {
     loop(c.v, old.at, { clock: () => t });
     await vi.waitFor(() => {
       c.mac.wait(1);
-      expect([c.mac.launcher.roster.sessions[0].run, old.bodies.at(-1)!.results.some((r: Report) => r.digest === digest)]).toEqual([undefined, true]);
+      // Some report has it: once the site took it no later one does.
+      expect([c.mac.launcher.roster.sessions[0].run, old.bodies.some(b => b.results.some((r: Report) => r.digest === digest && r.stage?.at === 'done'))]).toEqual([undefined, true]);
     }, LIMIT);
     expect(told(old).slice(0, 2)).toEqual([waits, undefined]);
   });

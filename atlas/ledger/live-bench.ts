@@ -29,15 +29,17 @@
 // (README, Local PostgreSQL; `npm run -s native:build`) and Playwright's Chromium (`npx playwright install chromium`).
 //
 // With --stage (koine/0.4/A02/T02 D5) what is timed is a session's report of how far its batch is: from just before its `stage` is called until
-// the card of its task on an open board says that phase. Each of the sessions, three at most (the slots that a stage begins with), has a
+// the card of its task on an open board says that phase; where a report changes no word there, for the agents of a round are back, until the page's
+// bar has the seq of its event. Each of the sessions, three at most (the slots that a stage begins with), has a
 // task of its own and a channel server of its own, which are the real ones, with the program that writes each event; what stands for Claude Code and
-// for the launcher is this program (`Reporter`). All of them report in the same time, each with pauses of its own: --count reports each, the first
-// of which opens the batch. It exits 1 where a report did not arrive, or p95 is over 10 seconds. `Reporter`, `watch`, `said` and `timesOf` do with
+// for the launcher is this program (`Reporter`). All of them report in the same time, each with pauses of its own: --count reports each, at most what a
+// session may have written in an hour, the first of which opens the batch. It exits 1 where a report did not arrive, or p95 is over 10 seconds. `Reporter`, `watch`, `said` and `timesOf` do with
 // any ledger agent and any page that has the board: so sessions that are real can be read beside these (the start of each
 // of their calls is then the time of its line in the session's own record).
 //
 // It is a reading of one machine at one time: run it through the heavy-jobs lock, alone. The ledger begins empty, so
-// what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it.
+// what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it;
+// nor is, with --stage, the reading of koine's own plans, which are many: these have one small page.
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -49,6 +51,7 @@ import { parseArgs } from 'node:util';
 import type { Browser, Page } from '@playwright/test';
 import { ofKoine, putBundle } from '../e2e/koine.ts';
 import { writeFixed } from '../launcher/files.ts';
+import { AN_HOUR } from '../launcher/ledger.ts';
 import { Link } from '../launcher/link.ts';
 import type { LedgerOf } from '../launcher/wire.ts';
 import type { Core, Task } from '../shared/model.ts';
@@ -251,17 +254,25 @@ async function settled(page: Page, last: number): Promise<Shown[]> {
   return shownOn(page);
 }
 
-/** A report of a session's, as `stage` takes it, and whether its event was written or waits to be. */
-export interface Report { start: number; args: { batch: number; phase: string; round?: number; edge?: string }; isWritten: boolean }
-export interface Cell { text: string; at: number }
-/** Note each change of what the card of each of these tasks says of its phase, on a page that has the board. */
+/** A report of a session's, as `stage` takes it; whether its event was written or waits to be, and the seq that it was told. */
+export interface Report { start: number; args: { batch: number; phase: string; round?: number; edge?: string }; isWritten: boolean; seq?: number }
+/** `seq`: what the bar of the page says at that time. */
+export interface Cell { text: string; seq: number; at: number }
+/** The seq in what a session is told of its report. */
+export function seqIn(said: string): number | undefined {
+  const seq = /记进了（seq (\d+)）/.exec(said)?.[1];
+  return seq === undefined ? undefined : Number(seq);
+}
+/** Note each change of what the card of each of these tasks says of its phase, and of the seq in the bar, on a page that has the board. */
 export const watch = (page: Page, tasks: readonly string[]): Promise<void> => page.evaluate(`(() => {
   const cells = (window.liveBench = ${JSON.stringify(Object.fromEntries(tasks.map(t => [t, []])))});
   const look = () => {
     const at = Date.now();
+    const bar = [...document.querySelectorAll('[data-testid="live-strip"]')].find(e => e.getClientRects().length > 0);
+    const seq = Number(bar?.querySelector('[data-testid="live-strip-seq"]')?.textContent ?? 0);
     for (const [task, all] of Object.entries(cells)) {
       const text = document.querySelector('[data-card="' + task + '"] [data-cell="phase"]')?.textContent ?? '';
-      if (text !== '' && text !== all.at(-1)?.text) all.push({ text, at });
+      if (text !== '' && (text !== all.at(-1)?.text || seq !== all.at(-1).seq)) all.push({ text, seq, at });
     }
   };
   look();
@@ -270,15 +281,23 @@ export const watch = (page: Page, tasks: readonly string[]): Promise<void> => pa
 /** What they have said since. */
 export const said = async (page: Page): Promise<Record<string, Cell[]>> => (await page.evaluate('window.liveBench')) as Record<string, Cell[]>;
 
-/** Of each report of one session, in order, when the card said it or a later one; never, where the event was not written. */
+/**
+ * Of each report of one session, in order, when the card said it or a later one; never, where the event was not written. One that reads on the card as
+ * the one before it, for a round's agents are sent out and are back in the same words, was there once the bar had its seq.
+ */
 export function timesOf(reports: readonly Report[], cells: readonly Cell[]): (Report & { end: number | null; ms: number | null })[] {
   const shown: Shown[] = [], is = reports.map(({ args: { phase, round = null } }) => phaseText({ phase, round }));
-  for (const { text, at } of cells) {
-    const next = is.findIndex((x, i) => i >= (shown.at(-1)?.seq ?? 0) && reports[i].isWritten && reports[i].start <= at && text.endsWith(x));
+  const isSame = is.map((x, i) => x === is[reports.findLastIndex((r, k) => k < i && r.isWritten)]);
+  for (const { text, at } of cells.filter((c, i) => c.text !== cells[i - 1]?.text)) {
+    const next = is.findIndex((x, i) => i >= (shown.at(-1)?.seq ?? 0) && reports[i].isWritten && !isSame[i] && reports[i].start <= at && text.endsWith(x));
     if (next !== -1) shown.push({ seq: next + 1, at });
   }
   const times = arrivals(reports.map(({ start }, i) => ({ seq: i + 1, start })), shown);
-  return reports.map((r, i) => ({ ...r, ...(r.isWritten ? { end: times[i].end, ms: times[i].ms } : { end: null, ms: null }) }));
+  return reports.map((r, i) => {
+    const bySeq = isSame[i] && r.seq !== undefined ? cells.find(c => c.seq >= r.seq!)?.at : undefined, ends = [times[i].end, bySeq].flatMap(x => x ?? []);
+    const end = r.isWritten && ends.length > 0 ? Math.min(...ends) : null;
+    return { ...r, end, ms: end === null ? null : end - r.start };
+  });
 }
 /** The reports of all these sessions from when the last of them has begun until the first has ended. */
 export function together<T extends { start: number }>(sessions: readonly (readonly T[])[]): T[] {
@@ -330,7 +349,7 @@ export class Reporter {
   /** Report it, as the session's own call of the tool. */
   async stage(args: Report['args'] & Record<string, unknown>): Promise<void> {
     const start = Date.now(), { content, isError } = await this.ask('tools/call', { name: 'stage', arguments: args });
-    this.reports.push({ start, args, isWritten: isError !== true, said: content[0].text, told: Date.now() - start });
+    this.reports.push({ start, args, isWritten: isError !== true, seq: seqIn(content[0].text), said: content[0].text, told: Date.now() - start });
   }
   stop(): void {
     this.link?.close();
@@ -348,11 +367,12 @@ export class Reporter {
   }
 }
 
-/** What a session of --stage reports, the n-th time: it opens a batch, and goes through the other phases over and over. No two in a row read alike on a card. */
+const STEPS = [['implementing'], ['review', 'out'], ['review', 'back'], ['fixing'], ['verifying', 'out'], ['verifying', 'back'], ['awaiting-owner'], ['ready'], ['recording']];
+/** What a session of --stage reports, the n-th time: it opens a batch, and goes through the other phases over and over, each time by another round. */
 function reportOf(n: number): Report['args'] & Record<string, unknown> {
-  if (n === 0) return { batch: 1, phase: 'opened', criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 }, basis: 'OD-D1' };
-  const phases = ['implementing', 'review', 'fixing', 'verifying', 'awaiting-owner', 'ready', 'recording'], phase = phases[(n - 1) % phases.length], round = 1 + Math.floor((n - 1) / phases.length);
-  return { batch: 1, phase, ...((phase === 'review' || phase === 'verifying') && { round, edge: 'out' }) };
+  if (n === 0) return { batch: 1, phase: 'opened', criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 }, basis: 'OD-D727' };
+  const [phase, edge] = STEPS[(n - 1) % STEPS.length];
+  return { batch: 1, phase, ...(edge && { round: 1 + Math.floor((n - 1) / STEPS.length), edge }) };
 }
 /** What may pass until a card shows a report (D5). */
 const LATEST = 10_000;
@@ -374,7 +394,7 @@ async function main(): Promise<void> {
   if (!Number.isSafeInteger(count) || count < 1) usage('--count is a positive integer');
   if (!Number.isSafeInteger(seed) || seed < 0) usage('--seed is an integer of at least 0');
   const sessions = Number(values.stage ?? 0);
-  if (values.stage !== undefined && (!Number.isSafeInteger(sessions) || sessions < 1 || sessions > 3 || count > 600 || count < 2)) usage('--stage is 1, 2 or 3 sessions, each with 2 to 600 reports');
+  if (values.stage !== undefined && (!Number.isSafeInteger(sessions) || sessions < 1 || sessions > 3 || count > AN_HOUR || count < 2)) usage(`--stage is 1, 2 or 3 sessions, each with 2 to ${AN_HOUR} reports`);
   if (values.stage !== undefined && (values.pages || values.data !== undefined)) usage('--stage has a bundle of its own, and goes without --pages');
   mkdirSync(given, { recursive: true, mode: 0o700 });
   const dir = realpathSync(given);

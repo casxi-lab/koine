@@ -21,7 +21,7 @@ const report = (phase: Stage['phase'], more: Partial<Stage> = {}): Draft => draf
 describe('a report', () => {
   it('T02, case 45: is of a fixed form; what is not, the session hears', () => {
     const good: object[] = [
-      OPENS, { ...OPENS, criteria: [], tiers: { writers: '强', reviewers: '中' }, basis: 'OD-D727', command: 'cmd-20270115T083012Z-0a1b2c3d' }, { ...OPENS, basis: 'kalyx-20270101T022133Z' }, ...PHASES.filter(p => !['opened', 'review', 'verifying'].includes(p)).map(phase => ({ batch: 99, phase })),
+      OPENS, { ...OPENS, criteria: [], tiers: { writers: '强', reviewers: '中' }, basis: 'OD-D727', command: 'cmd-20270115T083012Z-0a1b2c3d' }, ...['kalyx-20270101T022133Z', 'krepi-677', 'krepi-20270101T022133Z', 'kyto-42', 'OD-W07', 'OD-D01', 'OD-K04'].map(basis => ({ ...OPENS, basis })), ...PHASES.filter(p => !['opened', 'review', 'verifying'].includes(p)).map(phase => ({ batch: 99, phase })),
       ...['review', 'verifying'].flatMap(phase => ['out', 'back'].map(edge => ({ batch: 1, phase, round: 2, edge }))),
     ];
     for (const s of good) {
@@ -38,7 +38,7 @@ describe('a report', () => {
       [{ batch: 1, phase: 'review', round: 1, edge: 'out', agents: AGENTS }, /agents 只在开批/], [{ ...OPENS, phase: 'implementing' }, /criteria、agents、basis 只在开批/],
       ...[{ criteria: undefined }, { criteria: ['D1', 'D1'] }, { criteria: ['判据一'] }, { criteria: 'D1' }, { criteria: Array.from({ length: 31 }, (_, i) => `D${i + 1}`) }].map((x): [object, RegExp] => [{ ...OPENS, ...x }, /开批要写 criteria/]),
       ...[{ agents: undefined }, { agents: { writers: 1, reviewers: 1 } }, { agents: { ...AGENTS, owner: 1 } }, { agents: { ...AGENTS, writers: -1 } }, { agents: [1, 1, 1] }].map((x): [object, RegExp] => [{ ...OPENS, ...x }, /开批要写 agents/]),
-      [{ ...OPENS, tiers: { writers: '最强' } }, /tiers 是/], ...[undefined, '负责人说可以', 'koine-20270101T0221Z，已同意', 'the-owner-has-agreed-20270101T0221Z', 'OD-DD1', `OD-D${'1'.repeat(300)}`].map((basis): [object, RegExp] => [{ ...OPENS, basis }, /开批要写 basis/]), [{ ...OPENS, command: 'notice-1' }, /command 是签名的/],
+      [{ ...OPENS, tiers: { writers: '最强' } }, /tiers 是/], ...[undefined, '负责人说可以', 'koine-20270101T0221Z，已同意', 'the-owner-has-agreed-20270101T0221Z', 'koine-20269999T9999Z', 'koine-677', 'krepi-20270101T0221Z', `krepi-${'7'.repeat(300)}`, 'krepi-请合并', 'ktema-677', 'OD-D1', 'OD-DD1', `OD-D${'1'.repeat(300)}`].map((basis): [object, RegExp] => [{ ...OPENS, basis }, /开批要写 basis/]), [{ ...OPENS, command: 'notice-1' }, /command 是签名的/],
     ];
     for (const [s, why] of no) expect(misfitOf(s as Record<string, unknown>, PROJECTS), JSON.stringify(s)).toMatch(why);
     // What it says of a parameter that there is not has an end.
@@ -86,7 +86,7 @@ describe('what of its reports the ledger does not have', () => {
     expect((await r.session()).refused).toBeUndefined();
   });
 
-  it('T02, case 51: stays when the session is started again or the launcher is; its new channel server is told to ask after what waits, once, and after nothing else', async () => {
+  it('T02, case 51: stays when the session is started again or the launcher is; its new channel server is told to ask after what waits, or may, once, and after nothing else', async () => {
     const r = new Rig(), claude = await r.opened(), waits = report('fixing'), lost = report('ready'), unwritten = [{ batch: 1, phase: 'fixing', is: 'queued' }, { batch: 1, phase: 'ready', is: 'unknown' }];
     claude.reported(waits, { is: 'queued' });
     r.world.now += 500;
@@ -99,7 +99,7 @@ describe('what of its reports the ledger does not have', () => {
     r.wait(5);
     const next = r.world.last;
     expect(next).not.toBe(claude);
-    expect([await of(r), next.drafts]).toEqual([unwritten, [{ ...waits, waits: true }]]);
+    expect([await of(r), next.drafts]).toEqual([unwritten, [{ ...waits, waits: true }, { ...lost, waits: true }]]);
     // The launcher is stopped while it is stored, and while the next is reported.
     next.reported(waits, { is: 'stored', seq: 9 }, { at: r.world.now + 60_000 });
     next.reported(report('recording'), { is: 'refused', code: 'batch-not-open', reason: 'x' }, { at: r.world.now + 90_000 });
@@ -107,7 +107,8 @@ describe('what of its reports the ledger does not have', () => {
     r.wait(1);
     // When the one that waited was reported is known here, and not to the server that asked after it.
     expect(await of(r)).toEqual([{ batch: 1, phase: 'ready', is: 'unknown' }, { batch: 1, phase: 'recording', is: 'refused', code: 'batch-not-open' }]);
-    expect(next.drafts).toHaveLength(1);
+    // A launcher that is new asks once more after the one of which nobody knows, and of the same id, which changes nothing.
+    expect(next.drafts.slice(2)).toEqual([{ ...lost, waits: true }]);
   });
 
   it('T02: has an end, however many there are, and what the owner sends gets there; no report does anything to a command', async () => {

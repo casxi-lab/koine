@@ -3,6 +3,7 @@
 // no word of a session's gets into the ledger by it, and `basis` is put into the event's `note` by the program. Whether the
 // numbers are right, which batch is open and what was signed, the ledger's guards say, and nothing here does.
 
+import { answerNumberProblem, commandNumberProblem } from '../shared/command/numbers.ts';
 import { PHASES, ROLES, TIERS } from '../shared/ledger/kinds.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import type { Draft } from './wire.ts';
@@ -28,11 +29,10 @@ export interface Stage {
 /** The greatest batch, round or number of agents, and how many criteria a batch may have. */
 export const MOST = 99, CRITERIA = 30;
 const OPENS = ['criteria', 'agents', 'tiers', 'basis', 'command'], ROUNDS = ['round', 'edge'], ROUNDED = ['review', 'verifying'];
-const CRITERION = /^D[1-9][0-9]?$/, COMMAND = /^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/;
-/** `koine-20270101T0221Z`, of one of the projects that there are, or `OD-D727`. */
-const ANSWER = /^[a-z][a-z0-9-]{0,31}-[0-9]{8}T[0-9]{4}(?:[0-9]{2})?Z$/, DECISION = /^OD-[A-Z][1-9][0-9]{0,4}$/;
+const CRITERION = /^D[1-9][0-9]?$/, DECISION = /^OD-[A-Z][0-9]{2,5}$/;
 const isCount = (v: unknown, least = 1): boolean => Number.isInteger(v) && (v as number) >= least && (v as number) <= MOST;
-const isBasis = (v: unknown, projects: readonly string[]): boolean => typeof v === 'string' && (DECISION.test(v) || (ANSWER.test(v) && projects.includes(v.slice(0, v.lastIndexOf('-')))));
+/** `koine-20270101T0221Z` or `krepi-677`, as each of the projects numbers its answers, or `OD-D727`. A count has no end of its own. */
+const isBasis = (v: unknown, projects: readonly string[]): boolean => typeof v === 'string' && v.length <= 32 && (DECISION.test(v) || answerNumberProblem(v, projects) === undefined);
 const ofRoles = (v: unknown, fits: (x: unknown) => boolean): v is object => isObj(v) && Object.entries(v).every(([role, x]) => (ROLES as readonly string[]).includes(role) && fits(x));
 
 /** What is not right in a report, for the session that made it; undefined where it is. `projects`: those that there are. */
@@ -50,8 +50,8 @@ export function misfitOf(s: Record<string, unknown>, projects: readonly string[]
   if (!Array.isArray(criteria) || criteria.length > CRITERIA || new Set(criteria).size !== criteria.length || !criteria.every(c => typeof c === 'string' && CRITERION.test(c))) return `开批要写 criteria：这一批要勾的判据，如 ["D1","D2"]，至多 ${CRITERIA} 个，不重复`;
   if (!ofRoles(agents, n => isCount(n, 0)) || Object.keys(agents).length !== ROLES.length) return `开批要写 agents：${ROLES.join('、')} 三个数，0 到 ${MOST}`;
   if (tiers !== undefined && !ofRoles(tiers, t => (TIERS as readonly unknown[]).includes(t))) return `tiers 是 ${ROLES.join('、')} 各是哪一档：${TIERS.join('、')}`;
-  if (!isBasis(s.basis, projects)) return '开批要写 basis：依据的回答编号（如 koine-20270101T0221Z），或决定编号（如 OD-D727），只写编号';
-  if (s.command !== undefined && (typeof s.command !== 'string' || !COMMAND.test(s.command))) return 'command 是签名的那条开批命令的编号（cmd-…）；不是照它开的，不写';
+  if (!isBasis(s.basis, projects)) return '开批要写 basis：依据的回答编号（如 koine-20270101T0221Z、krepi-677，照那个项目的编法），或决定编号（如 OD-D727），只写编号';
+  if (s.command !== undefined && commandNumberProblem(s.command) !== undefined) return 'command 是签名的那条开批命令的编号（cmd-…）；不是照它开的，不写';
   return undefined;
 }
 

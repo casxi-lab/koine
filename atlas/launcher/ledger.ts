@@ -2,7 +2,8 @@
 // the program of writer-main.ts anew, by absolute paths, with an empty environment, in a worktree that is found right before
 // (worktree.ts). So what goes wrong with one event is that one's alone. An event is known by its id: asked for twice it is written once.
 //
-// One that waits in the ledger agent's queue is asked after later, for as long as this server lives, until the agent says what became of it.
+// One that waits in the ledger agent's queue, or may, for its answer was lost, is asked after later, for as long as this server lives, until the agent
+// says what became of it.
 //
 // What a session may have written has an end to each thing that is kept of it, for it may ask without one: all that is in `wrote` goes to the launcher in
 // one line, and a line that is too long ends the connection (wire.ts).
@@ -20,6 +21,9 @@ const LIMIT_MS = 55_000;
 const LATER_MS = 60_000, LATEST_MS = 30 * 60_000;
 /** Of others' refused events, as many as stay with one of its own, and how much of the reason; the session is told the whole. How many that wait are asked after. And how long `wrote` may be, as JSON. */
 const KEPT = 50, REASON = 300, WAITING = 50, ROOM = 64 << 10;
+/** How many phases of its batches a session may have written in an hour: a batch has about ten. What the ledger has is public, and stays. */
+export const AN_HOUR = 60;
+const HOUR_MS = 3_600_000;
 
 export interface LedgerWriterOptions {
   node: string;
@@ -28,8 +32,9 @@ export interface LedgerWriterOptions {
   changed: () => void;
   /** For tests. */
   laterMs?: number;
+  clock?: () => number;
 }
-/** What the session is still to be told: what became of an event that waited, and that one of somebody else's was refused. */
+/** What the session is still to be told: what became of an event that waited, or may have, and that one of somebody else's was refused. */
 export type News = { draft: Draft; written: Written } | { refused: Wrote['rejected'][number] };
 
 export class LedgerWriter {
@@ -39,11 +44,14 @@ export class LedgerWriter {
   readonly wrote: Record<string, Wrote> = {};
   private readonly o: LedgerWriterOptions;
   private readonly running = new Map<string, Promise<Wrote>>();
-  /** Those that wait, and when they are asked after. */
+  /** Those that wait, or may, and when they are asked after. */
   private readonly waiting = new Map<string, Draft>();
   private readonly later: number;
   private next?: { at: number; timer: NodeJS.Timeout };
   private unsaid: News[] = [];
+  /** When the phases of the last hour were to be written, and whether one was too many since. */
+  private phases: number[] = [];
+  private isOver = false;
 
   constructor(o: LedgerWriterOptions) {
     this.o = o;
@@ -53,9 +61,24 @@ export class LedgerWriter {
   write(draft: Draft): Promise<Wrote> {
     const was = this.running.get(draft.id);
     if (was) return was;
+    if (isStage(draft.type) && this.isTooOften()) {
+      const w: Wrote = { written: { is: 'failed', code: 'too-often' }, rejected: [] };
+      // The first is on the card of the session, and those after it change nothing there.
+      if (!this.isOver) this.came(draft, w);
+      this.isOver = true;
+      return Promise.resolve(w);
+    }
     const going = this.run(draft, false).then(w => this.came(draft, w));
     this.running.set(draft.id, going);
     return going;
+  }
+  private isTooOften(): boolean {
+    const now = (this.o.clock ?? (() => performance.now()))();
+    this.phases = this.phases.filter(at => now - at < HOUR_MS);
+    if (this.phases.length >= AN_HOUR) return true;
+    this.phases.push(now);
+    this.isOver = false;
+    return false;
   }
   /** It is in the agent's queue already, where a server before this one has put it. */
   follow(draft: Draft): void {
@@ -70,14 +93,15 @@ export class LedgerWriter {
   }
 
   private came(draft: Draft, w: Wrote): Wrote {
-    const own = w.rejected.filter(r => this.waiting.has(r.id)), others = w.rejected.filter(r => !this.waiting.has(r.id)), was = this.wrote[draft.id];
+    // That the ledger has an event already is no refusal of it, and of one of its own of which all is known nothing is new.
+    const own = w.rejected.filter(r => this.waiting.has(r.id)), others = w.rejected.filter(r => !this.waiting.has(r.id) && !this.wrote[r.id] && refusalOf(r).is === 'refused'), was = this.wrote[draft.id];
     this.unsaid.push(...others.map(refused => ({ refused })));
     // What changed last stands last.
     delete this.wrote[draft.id];
     this.wrote[draft.id] = {
       ...w, rejected: [...(was?.rejected ?? []), ...others.map(r => ({ ...r, reason: r.reason.slice(0, REASON) }))].slice(-KEPT), ...(isStage(draft.type) && { draft, at: was?.at ?? Date.now() }),
     };
-    if (w.written.is === 'queued') {
+    if (w.written.is === 'queued' || w.written.is === 'unknown') {
       this.waiting.set(draft.id, draft);
       if (this.waiting.size > WAITING) this.waiting.delete(this.waiting.keys().next().value!);
       this.askIn(this.later);
@@ -115,7 +139,7 @@ export class LedgerWriter {
         continue;
       }
       // It is where it was, as far as anyone can tell, and so are those behind it.
-      if (w.rejected.length > 0) this.came(draft, { ...w, written: { is: 'queued' } });
+      if (w.rejected.length > 0) this.came(draft, { ...w, written: this.wrote[draft.id]?.written ?? { is: 'queued' } });
       break;
     }
     if (this.waiting.size > 0) this.askIn(Math.min(Math.max(2 * ms, this.later), LATEST_MS));

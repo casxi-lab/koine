@@ -29,7 +29,7 @@ import { PHASES, ROLES, TIERS } from '../shared/ledger/kinds.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { LINES, NOTICE, REPLY, type Unfit, unfit } from '../shared/session-text.ts';
 import { versionOf } from './files.ts';
-import { LedgerWriter, type News } from './ledger.ts';
+import { AN_HOUR, LedgerWriter, type News } from './ledger.ts';
 import type { Left, Written } from './protocol.ts';
 import { CRITERIA, draftOf, misfitOf, MOST, type Stage, stageOf } from './stage.ts';
 import { type Call, type ChannelState, type Draft, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
@@ -128,7 +128,7 @@ mcp.setRequestHandler(ListToolsRequestSchema, () => {
           criteria: { type: 'array', items: { type: 'string' }, maxItems: CRITERIA, description: '只在 opened 时写，一定要写：这一批要勾的判据，如 ["D1","D2"]' },
           agents: { ...roles({ type: 'integer', minimum: 0, maximum: MOST }), required: [...ROLES], description: '只在 opened 时写，一定要写：写作、复核、核对各几名。别的节点不要写，派出时也不写' },
           tiers: { ...roles({ type: 'string', enum: [...TIERS] }), description: '只在 opened 时写：有代理的角色各是哪一档' },
-          basis: { type: 'string', description: '只在 opened 时写，一定要写：依据的回答编号（如 koine-20270101T0221Z）或决定编号（如 OD-D727），只写编号' },
+          basis: { type: 'string', description: '只在 opened 时写，一定要写：依据的回答编号（如 koine-20270101T0221Z、krepi-677，照那个项目的编法）或决定编号（如 OD-D727），只写编号' },
           command: { type: 'string', description: '只在照负责人签名的“开第 k 批”命令开批时写：那条命令的编号 cmd-…。别的消息与命令的编号不是它，不要拿来填；不是照它开的，不写' },
         },
         required: ['batch', 'phase'],
@@ -177,13 +177,15 @@ const LEFT: Record<Left, string> = {
   closed: '那个任务已经关闭', 'not-ready': '对方的会话 2 分钟里没有起好', 'old-channel': '对方的会话要重启过才收得到通知', refused: '台账驳回了',
 };
 const FAILED: Record<string, string> = {
-  'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '那条通知没有记进台账', 'not-there': '它在代理里排过，现在代理与台账里都没有',
+  'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '那条通知没有记进台账', 'not-there': '代理与台账里都没有它',
+  'too-often': `报得太勤，一小时至多 ${AN_HOUR} 件`,
   'plan-not-set': '判据没有核成，这里没有配 koine 的主 checkout', 'plan-unread': '判据没有核成，读不到这一版的计划', 'plan-late': '判据没有核成，读计划太久了', 'not-in-plan': '计划里没有这个任务', criterion: '计划里这个任务没有这样的判据',
 };
+const ANEW = '现在到了哪一步，再报一次就行';
 /** What came of an event, as the agent said it. */
 const entered = (w: Written): string =>
   w.is === 'stored' ? `台账：记进了${w.seq === undefined ? '' : `（seq ${w.seq}）`}` : w.is === 'queued' ? '台账：在代理里排着，还没有记进'
-    : w.is === 'refused' ? `台账：驳回了，${w.code}：${w.reason}` : w.is === 'failed' ? `台账：没有写成，${FAILED[w.code] ?? w.code}` : '台账：不知道记没记下，可能已经记下，不要重写';
+    : w.is === 'refused' ? `台账：驳回了，${w.code}：${w.reason}${w.code === 'server-409' ? `。同时有别的事件写进来，它没有记进；${ANEW}` : ''}` : w.is === 'failed' ? `台账：没有写成，${FAILED[w.code] ?? w.code}${w.code === 'not-there' ? `；${ANEW}` : ''}` : '台账：不知道记没记下，可能已经记下，不要重写';
 
 /** What the session is told of a call, once it is over. */
 function saidOf(t: Told): ReturnType<typeof say> {
@@ -252,7 +254,7 @@ async function stage(args: Record<string, unknown>) {
   before = going.catch(() => undefined);
   const { written, plan, missing } = await going;
   const read = plan === undefined || written.is !== 'failed' ? '' : `${missing ? `：${missing.join('、')}` : ''}。读的是 koine@${plan.slice(0, 12)}；刚合并的要等几分钟才读得到`;
-  return say(`${saidOfStage(s)}。${entered(written)}${read}${written.is === 'queued' ? '；有了结果，你下一次用 atlas 的工具时说' : ''}`, written.is !== 'stored' && written.is !== 'queued');
+  return say(`${saidOfStage(s)}。${entered(written)}${read}${written.is === 'queued' || written.is === 'unknown' ? '；有了结果，你下一次用 atlas 的工具时说' : ''}`, written.is !== 'stored' && written.is !== 'queued');
 }
 
 /** What the ledger agent had to say besides: of an event that waited, and of others' events, which it tells once and to whoever asks. */
@@ -260,7 +262,7 @@ const nameOf = ({ type, payload, note }: Draft): string => {
   const s = stageOf({ type, payload, note }, ledger.task!.ledger!.projects);
   return s ? `stage（${saidOfStage(s)}）` : `${type}（${String(payload.about ?? payload.notice)}）`;
 };
-const newsOf = (n: News): string => 'written' in n ? `先前排着的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`
+const newsOf = (n: News): string => 'written' in n ? `先前的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`
   : `台账代理另外捎来：别的会话先前写的 ${n.refused.type} ${n.refused.subject} 被驳回，${n.refused.code}：${n.refused.reason}`;
 
 const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack, stage };

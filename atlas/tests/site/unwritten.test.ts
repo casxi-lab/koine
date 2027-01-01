@@ -16,6 +16,9 @@ describe('what of a session\'s reports the ledger does not have', () => {
       { tone: 'bad', word: '第 2 批 · 开了批：没有写成，计划里没有它写的判据' }, { tone: 'bad', word: '第 2 批 · 开了批：没有写成，判据没有核成' }, { tone: 'bad', word: '第 2 批 · 改正中：不知道记没记下' }, { tone: 'bad', word: '第 2 批 · 在途：台账驳回了，a-newer-code' },
     ]);
     expect(said({})).toEqual([]);
+    // All that a session's report is refused for, or not written, has words.
+    const codes = ['server-409', 'too-often', 'not-there', 'tier-without-agent', 'no-tier', 'plan-unknown', 'command-voided', 'command-used', 'no-such-command', 'key-not-in-use', 'peer-cwd', 'not-its-own', 'not-the-agent', 'internal', 'unreachable', 'plan-not-set', 'not-in-plan', 'batch-not-next', 'record-unmerged', 'not-in-slot', 'not-as-signed', 'start-not-effective'];
+    for (const code of codes) expect(said({ unwritten: [of('refused', code)] })[0].word, code).not.toMatch(/[a-z]/);
     for (const phase of PHASES) expect(said({ unwritten: [of('unknown', undefined, { phase })] })[0].word, phase).not.toMatch(/[a-z]|在途/);
   });
 

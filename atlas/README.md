@@ -4507,10 +4507,11 @@ rounds of review of one task, and each is timed until the task's row on that pag
 and the number of events that did not arrive, for each page. The task is the first in the queue without a record, in a
 stage the bundle has as switched; the ledger is the test service's own.
 
-With `--stage <sessions>` what is timed is a [report](#how-far-a-sessions-batch-is) of a session's, from before its `stage` is called until the task's card on the open board says that phase. One, two or three sessions report in the
+With `--stage <sessions>` what is timed is a [report](#how-far-a-sessions-batch-is) of a session's, from before its `stage` is called until the task's card on the open board says that phase, or, where it says so already (a round's agents are back), until the page's bar has the event's seq. One, two or three sessions report in the
 same time, `--count` times each, every one with a task, a worktree and a channel server of its own, which are the real ones with the program that writes the event; the bench stands for Claude Code and the launcher, and
-needs `npm ci` in `launcher/` too. The figures are of all, of the time that all sessions share (`together`) and of each, and it exits 1 where a report did not arrive or p95 is over 10 seconds. A hundred reports take about eight minutes. What is
-not in it is the way to homelab: the ledger and the site are on this machine.
+needs `npm ci` in `launcher/` too. The figures are of all, of the time that all sessions share (`together`) and of each, and it exits 1 where a report did not arrive or p95 is over 10 seconds. `--count` is at most the 60 that a session may report in an
+hour; fifty of each of two sessions take about four minutes. Not in it are the way to homelab, for the ledger and the site are on this machine; what a page spends on a ledger that is long, for this one begins empty;
+and the reading of koine's own plans, for there is one small page.
 
 Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
@@ -5535,7 +5536,9 @@ when each is reported, are in the tool's description (`launcher/channel.ts`); `o
 - **A batch is opened only with criteria that the task has in the plan**, which no guard looks at. The program reads them in `origin/main` of koine's main checkout (`launcher/criteria.ts`, `koine` in the config): the object store alone, nothing is fetched, and nothing that is configured there
   is run. Where a criterion is not there, or that cannot be told within ten seconds, nothing is written, and the session hears which and by which commit. For the other phases the plan is not read.
 - Whether the numbers are right, the batch is open, and the agents are those that were signed, the ledger's guards say, and the session hears their reason as it is.
-- Reports are written one after the other, in the order in which they were made; five may wait. One that waited in the agent's queue, and is not there any more, is not written anew, for the board would go back to it.
+- Reports are written one after the other, in the order in which they were made; five may wait. One that waited in the agent's queue, and is not there any more, is not written anew, for the board would go back to it; the session hears that it may report where it is now.
+- Where the agent's answer is lost, its queue is looked at before the event is sent again (`launcher/writer.ts`): without homelab it may be waiting there, and would be there twice. What nobody knows after 50 seconds is asked after later, as what waits is, and the session hears what came of it.
+- A session may have 60 written in an hour, a batch having about ten: the ledger is public and keeps what it has. Of those that are too many none is written, each time the session hears that, and the first is on its card. The channel server counts them, and begins anew with it.
 - What the ledger does not have is on the session's card on `/sessions`: the last five, by batch, phase and why, and five of others' that the agent refused. One goes from there once it is stored, or one that was reported after it is. The launcher keeps them with the session in its
   roster, `launcher/unwritten.ts`.
 - A report does nothing to a command: it is in no journal and ends none.

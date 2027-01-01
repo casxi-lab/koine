@@ -86,7 +86,7 @@ function Reports({ of: s }: { of: SessionReport }) {
   const lines = unwrittenSaid(s);
   return lines.length > 0 && (
     <div className="grid min-w-0 gap-1" data-cell="unwritten">
-      <p className="text-[12px] text-ink-3">它报了、台账里没有的，看板上看不到{lines.length >= 5 && '（只列最近几件）'}</p>
+      <p className="text-[12px] text-ink-3">没有记进台账的，看板上看不到{[s.unwritten, s.refused].some(x => (x?.length ?? 0) >= 5) && '（只列最近几件）'}</p>
       {lines.map((said, i) => <SaidLine key={i} said={said} />)}
     </div>
   );

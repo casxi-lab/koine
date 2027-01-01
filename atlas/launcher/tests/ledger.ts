@@ -99,10 +99,12 @@ export class LedgerRig {
     await this.agent.refresh();
     this.listening = await listen({
       path: this.socket, owner: process.getuid!(), readPeer: this.native.peercred, peer: { started: pid => info(pid).start, cwd: async pid => (this.looks(), cwd(pid)) }, mode: 0o600, log: l => void this.log.push(l),
-      handle: (r, dir) => this.answers(() => this.agent.handle(r, dir), (r as { op: string }).op),
+      handle: (r, dir) => this.ask(r, dir),
     });
     return this;
   }
+  /** Ask the agent as one who works in `dir` does, without the socket. */
+  ask = (r: unknown, dir: string): Promise<unknown> => this.answers(() => this.agent.handle(r, dir), (r as { op: string }).op);
   close(): void {
     this.listening?.close();
   }

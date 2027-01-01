@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { httpServer } from '../../ledger/agent/server.ts';
 import type { ProjectionFixture } from '../../ledger/fixtures.ts';
-import { arrivals, benchTask, pauses, percentile, summary, timesOf, together } from '../../ledger/live-bench.ts';
+import { arrivals, benchTask, pauses, percentile, seqIn, summary, timesOf, together } from '../../ledger/live-bench.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import { digestOf } from '../../ledger/rebuild.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -248,13 +248,21 @@ describe('the reading of the latency (ledger/live-bench.ts, D3)', () => {
     expect(summary([{ ms: 40 }, { ms: null }, { ms: 20 }, { ms: 90 }])).toEqual({ missing: 1, p50: 40, p95: 90, max: 90 });
   });
   it('--stage (koine/0.4/A02/T02, cases 43 and 44): when a card has said each report or a later one; one that was not written never; and the time that all sessions share', () => {
-    const report = (start: number, phase: string, round?: number, isWritten = true) => ({ start, args: { batch: 1, phase, ...(round !== undefined && { round }) }, isWritten });
+    const report = (start: number, phase: string, round?: number, isWritten = true, seq?: number) => ({ start, args: { batch: 1, phase, ...(round !== undefined && { round }) }, isWritten, ...(seq !== undefined && { seq }) }), at = (text: string, at: number, seq = 0) => ({ text, seq, at });
     const reports = [report(100, 'opened'), report(200, 'review', 1), report(300, 'fixing'), report(400, 'ready', undefined, false), report(500, 'review', 1)];
-    const cells = [{ text: '第 1/2 批 · 开了批', at: 130 }, { text: '第 1 批 · 改正中', at: 360 }, { text: '第 1 批 · 可以合并', at: 420 }, { text: '第 1 批 · 第 1 轮审查', at: 590 }];
+    const cells = [at('第 1/2 批 · 开了批', 130), at('第 1 批 · 改正中', 360), at('第 1 批 · 可以合并', 420), at('第 1 批 · 第 1 轮审查', 590)];
     expect(timesOf(reports, cells).map(r => r.ms)).toEqual([30, 160, 60, null, 90]);
     expect(timesOf(reports, cells.slice(0, 2)).map(r => r.ms)).toEqual([30, 160, 60, null, null]);
     // What it said before the report was made is not of it.
-    expect(timesOf([report(200, 'fixing')], [{ text: '改正中', at: 150 }]).map(r => r.ms)).toEqual([null]);
+    expect(timesOf([report(200, 'fixing')], [at('改正中', 150)]).map(r => r.ms)).toEqual([null]);
+    // The agents are back: the card says no other word, and the bar has the seq, that of another's event before it, or the card says the next.
+    const back = [report(100, 'review', 1, true, 7), report(200, 'review', 1, true, 9)], words = '第 1 批 · 第 1 轮审查';
+    expect(timesOf(back, [at(words, 130, 7), at(words, 210, 8), at(words, 240, 9), at(words, 300, 10)]).map(r => r.ms)).toEqual([30, 40]);
+    expect(timesOf([...back, report(900, 'fixing', undefined, true, 10)], [at(words, 130, 7), at('第 1 批 · 改正中', 950, 10)]).map(r => r.ms)).toEqual([30, 750, 50]);
+    expect(timesOf(back, [at(words, 130, 7), at(words, 210, 8)]).map(r => r.ms)).toEqual([30, null]);
+    // That they were sent out was not written: so the card says it once they are back.
+    expect(timesOf([report(100, 'review', 1, false), report(200, 'review', 1, true, 7)], [at(words, 230, 7)]).map(r => r.ms)).toEqual([null, 30]);
+    expect([seqIn('第 1 批 review 第 1 轮 back。台账：记进了（seq 41）'), seqIn('台账：在代理里排着，还没有记进')]).toEqual([41, undefined]);
     expect(together([[{ start: 1 }, { start: 5 }, { start: 9 }], [{ start: 4 }, { start: 6 }, { start: 12 }]]).map(r => r.start)).toEqual([5, 9, 4, 6]);
   });
 });

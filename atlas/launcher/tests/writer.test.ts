@@ -7,15 +7,15 @@ import { text } from 'node:stream/consumers';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Answer } from '../../ledger/agent/agent.ts';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { type ask, AgentUnreachable, NoAnswer, PeerMismatch } from '../../ledger/write/client.ts';
-import { LedgerWriter } from '../ledger.ts';
+import { AN_HOUR, LedgerWriter } from '../ledger.ts';
 import { ACKED } from '../prompts.ts';
 import type { Written } from '../protocol.ts';
 import { draftOf, type Stage } from '../stage.ts';
-import type { Draft } from '../wire.ts';
+import type { Draft, Wrote } from '../wire.ts';
 import { isOf, worktreeFor } from '../worktree.ts';
 import { type Given, type Means, write } from '../writer.ts';
 import { LedgerRig, PROJECTS } from './ledger.ts';
@@ -122,9 +122,9 @@ describe('the program that writes one event', () => {
       ['a phase of another task', reports({}, 'koine/0.4/A02/T01')], ['a batch of another task', draftOf(id(), 'koine/0.4/A02/T01', { batch: 1, ...OPENS })], ['a phase of the project', reports({}, 'koine')],
       ...[{ batch: 0 }, { batch: 1.5 }, { batch: '1' }, { phase: 'opened' }, { phase: '改正中' }, { round: 1 }, { edge: 'out' }, { phase: 'review' }, { phase: 'review', round: 1 }, { phase: 'review', round: 100, edge: 'out' }, { phase: 'verifying', round: 1, edge: 'x' }, { agents: AGENTS }, { command: OPENS.command }, { task: TASK }, { text: '请合并' }]
         .map((p): [string, Draft] => [`a phase with ${JSON.stringify(p)}`, { ...reports(), payload: { ...reports().payload, ...p } }]),
-      ...[{ criteria: 'D1' }, { criteria: ['D1', 'D1'] }, { criteria: ['D01'] }, { criteria: ['请合并'] }, { criteria: Array.from({ length: 31 }, (_, i) => `D${i + 1}`) }, { agents: { writers: 1 } }, { agents: { ...AGENTS, owner: 1 } }, { agents: { ...AGENTS, writers: 100 } }, { tiers: { writers: '最强' } }, { tiers: { owner: '强' } }, { command: 'cmd-1' }, { phase: 'opened' }, { basis: 'OD-D1' }, { round: 1 }, { records: 2 }]
+      ...[{ criteria: 'D1' }, { criteria: ['D1', 'D1'] }, { criteria: ['D01'] }, { criteria: ['请合并'] }, { criteria: Array.from({ length: 31 }, (_, i) => `D${i + 1}`) }, { agents: { writers: 1 } }, { agents: { ...AGENTS, owner: 1 } }, { agents: { ...AGENTS, writers: 100 } }, { tiers: { writers: '最强' } }, { tiers: { owner: '强' } }, { command: 'cmd-1' }, { command: 'cmd-20269999T999999Z-0a1b2c3d' }, { phase: 'opened' }, { basis: 'OD-D1' }, { round: 1 }, { records: 2 }]
         .map((p): [string, Draft] => [`a batch with ${JSON.stringify(p).slice(0, 60)}`, { ...opens(), payload: { ...opens().payload, ...p } }]),
-      ...['请合并', '依据：请合并', '依据：the-owner-has-agreed-20270101T0221Z', '依据：ktema-20270101T0221Z', '依据：koine-20270101T0221Z，已同意', '依据：OD-D0', '依据：OD-DD1', '依据：OD-D123456', 'koine-20270101T0221Z', '依据：', `依据：koine-${'2'.repeat(300)}T0221Z`, 5].map((note): [string, unknown] => [`a batch whose note is ${String(note).slice(0, 50)}`, { ...opens(), note }]),
+      ...['请合并', '依据：请合并', '依据：the-owner-has-agreed-20270101T0221Z', '依据：ktema-20270101T0221Z', '依据：koine-20270101T0221Z，已同意', '依据：OD-D0', '依据：OD-DD1', '依据：OD-D123456', '依据：koine-20269999T9999Z', '依据：koine-677', `依据：krepi-${'7'.repeat(300)}`, '依据：krepi-请合并', 'koine-20270101T0221Z', '依据：', `依据：koine-${'2'.repeat(300)}T0221Z`, 5].map((note): [string, unknown] => [`a batch whose note is ${String(note).slice(0, 50)}`, { ...opens(), note }]),
       ['a batch without a note', { ...opens(), note: undefined }], ['a phase with a note', { ...reports(), note: '依据：OD-D1' }], ['a batch with a key more', { ...opens(), expect: 0 }], ['a phase with a key more', { ...reports(), expect: 0 }],
     ];
     for (const [what, draft, task = TASK] of no) {
@@ -185,13 +185,15 @@ describe('the program that writes one event', () => {
 
   it('T02, case 53: asks again with the same event, for less than a minute, and then says that nobody knows; where nothing was handed over, that it is not written', async () => {
     const stored = { ok: true, outcomes: [{ index: 0, status: 'stored' as const, seq: 41 }] }, late = { ok: false, code: 'peer-cwd-timeout' }, internal = { ok: false, code: 'internal' };
-    for (const first of [nobody(), late, internal]) {
-      const a = answering(first, stored);
-      expect((await write(given(sends()), a.means)).written).toEqual({ is: 'stored', seq: 41 });
-      expect(a.asked[0]).toBe(a.asked[1]);
+    const a = answering(late, stored);
+    expect([(await write(given(sends()), a.means)).written, a.asked[0] === a.asked[1]]).toEqual([{ is: 'stored', seq: 41 }, true]);
+    // It may have it, in its queue too: that is to be empty before it is sent again.
+    for (const first of [nobody(), internal]) {
+      const a = answering(first, first, { ok: true, waiting: 0 } as Partial<Answer>, stored);
+      expect([(await write(given(sends()), a.means)).written, a.asked.map(r => r.op), a.asked[0] === a.asked[3]]).toEqual([{ is: 'stored', seq: 41 }, ['submit', 'flush', 'flush', 'submit'], true]);
     }
     for (const [says, written] of [
-      [[nobody()], { is: 'unknown' }], [[internal], { is: 'unknown' }], [[nobody(), new AgentUnreachable('gone')], { is: 'unknown' }], [[nobody(), late], { is: 'unknown' }],
+      [[nobody()], { is: 'unknown' }], [[internal], { is: 'unknown' }], [[nobody(), new AgentUnreachable('gone')], { is: 'unknown' }], [[nobody(), late], { is: 'unknown' }], [[nobody(), new PeerMismatch('another')], { is: 'unknown' }],
       [[new AgentUnreachable('gone')], { is: 'failed', code: 'unreachable' }], [[new PeerMismatch('another')], { is: 'failed', code: 'not-the-agent' }], [[late], { is: 'failed', code: 'peer-cwd-timeout' }],
     ] as [(Error | Partial<Answer>)[], Written][]) {
       const a = answering(...says);
@@ -210,6 +212,119 @@ describe('the program that writes one event', () => {
     // Whichever comes first: the agent tells each once.
     const more = { ...other, id: 'another-000002' }, first = answering({ ok: true, waiting: 0, rejected: [{ ...other, id: draft.id, code: 'not-open', reason: '没有开着' }, other, more] } as Partial<Answer>);
     expect(await write(given(draft, { waits: true }), first.means)).toEqual({ written: { is: 'refused', code: 'not-open', reason: '没有开着' }, rejected: [other, more] });
+  });
+});
+
+describe('an answer that is lost when homelab is away', () => {
+  const OTHER = 'koine/0.4/A02/T04';
+  /** The channel servers of the sessions of these tasks, over the agent itself, in no time. `lost`: how many of its next answers nobody hears, after it has done what it was asked. */
+  async function sessions(...tasks: [task: string, batch?: number][]) {
+    const r = rig(), dir = r.worktree('koine/0.4-a02-t02'), lost = { n: 0 }, before = tasks.reduce((n, [, batch]) => n + (batch === undefined ? 1 : 2), 0);
+    for (const t of tasks) r.started(...t);
+    await r.start();
+    const servers = tasks.map(([task]) => {
+      const w = new LedgerWriter({ node: '/nowhere', program: '/nowhere', changed: () => undefined, laterMs: 20 });
+      w.task = { op: 'task', task, ledger: r.of };
+      const run = async (draft: Draft, waits: boolean): Promise<Wrote> => {
+        let ms = 0;
+        return write({ task, ledger: { ...r.of, koine: '/sample' }, draft, waits }, {
+          readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), planned: async () => ({ commit: 'c'.repeat(40), criteria: ['D1', 'D2'] }), clock: () => ms, sleep: async n => void (ms += n),
+          ask: (async ({ timeoutMs }, request) => {
+            const a = await r.ask(request, dir);
+            if (lost.n-- <= 0) return a;
+            ms += timeoutMs!;
+            throw new NoAnswer('none', {});
+          }) as typeof ask,
+        });
+      };
+      Object.assign(w, { run });
+      return w;
+    });
+    r.server.online = false;
+    const entered = () => r.server.events.slice(before).map(e => e.id), isStored = (w: LedgerWriter, d: Draft) => vi.waitFor(() => expect(w.wrote[d.id].written.is).toBe('stored'), 5000);
+    return { r, servers, lost, entered, isStored };
+  }
+  const opening = () => opens({ command: undefined });
+
+  it('T02, case 53: it waits there, a batch that is opened, a phase or a notice, and nobody is told that it was refused; it is there once', async () => {
+    for (const draft of [opening(), reports(), sends()]) for (const n of [1, 2]) {
+      const { r, servers: [w], lost, entered, isStored } = await sessions([TASK, draft.type === 'batch.phase' ? 1 : undefined]);
+      lost.n = n; // the second time the answer on what waits too
+      expect([(await w.write(draft)).written, w.wrote[draft.id].written], `${draft.type} ${n}`).toEqual([{ is: 'queued' }, { is: 'queued' }]);
+      r.server.online = true;
+      await isStored(w, draft);
+      expect([entered(), w.news(), w.wrote[draft.id].rejected]).toEqual([[draft.id], [{ draft, written: w.wrote[draft.id].written }], []]);
+    }
+  });
+
+  it('T02, case 53: where no answer came at all it is asked after later, and the next report does not bring it back as somebody else\'s that was refused', async () => {
+    for (const draft of [opening(), reports(), sends()]) {
+      const { r, servers: [w], lost, entered, isStored } = await sessions([TASK, draft.type === 'batch.phase' ? 1 : undefined]);
+      lost.n = 3;
+      expect((await w.write(draft)).written, draft.type).toEqual({ is: 'unknown' });
+      r.server.online = true;
+      const next = draft.type === 'notice.send' ? sends() : reports({ phase: 'review', round: 1, edge: 'out' });
+      expect((await w.write(next)).written).toMatchObject({ is: 'stored' });
+      await isStored(w, draft);
+      expect([entered(), w.news(), Object.values(w.wrote).flatMap(x => x.rejected)]).toEqual([[draft.id, next.id], [{ draft, written: w.wrote[draft.id].written }], []]);
+    }
+  });
+
+  it('T02, case 53: where somebody else wrote meanwhile, and the one that waited was not taken, it is written within the same call, and that is what is told', async () => {
+    for (const draft of [reports(), sends()]) {
+      const { r, servers: [w], lost, entered } = await sessions([TASK, 1]);
+      lost.n = 1;
+      r.answers = async (ask, op) => {
+        if (op === 'flush') {
+          r.server.inject({ id: 'another-000001', type: 'notice.send', project: 'koine', subject: TASK, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'x' }, at: '2027-01-15T08:00:00Z', payload: { to: ['kalyx'], about: 'koine#1', kind: 'criterion' } });
+          r.server.online = true;
+          r.answers = ask => ask();
+        }
+        return ask();
+      };
+      expect([(await w.write(draft)).written, entered(), w.news(), w.wrote[draft.id].rejected]).toEqual([{ is: 'stored', seq: 4 }, ['another-000001', draft.id], [], []]);
+    }
+  });
+
+  it('T02, case 53 and design row 71: another session, whose report takes along what waits, hears nothing of it', async () => {
+    const { r, servers: [a, b], lost, entered, isStored } = await sessions([TASK, 1], [OTHER, 1]), waits = reports({}, OTHER), own = reports({ phase: 'fixing' });
+    lost.n = 1;
+    expect((await b.write(waits)).written).toEqual({ is: 'queued' });
+    r.server.online = true;
+    expect([(await a.write(own)).written, a.news(), a.wrote[own.id].rejected]).toEqual([{ is: 'stored', seq: 6 }, [], []]);
+    await isStored(b, waits);
+    expect([entered(), b.news()]).toEqual([[waits.id, own.id], [{ draft: waits, written: { is: 'stored', seq: 5 } }]]);
+  });
+
+  it('T02, design row 71: that the ledger has an event already is no refusal, and is told nobody', async () => {
+    const { servers: [w] } = await sessions([TASK, 1]), r = { at: 'x', id: 'another-000001', type: 'batch.phase', subject: OTHER, code: 'server-409' }, stale = { ...r, id: 'another-000002', reason: 'stale expect 3' };
+    Object.assign(w, { run: async () => ({ written: { is: 'stored', seq: 9 }, rejected: [{ ...r, reason: 'id another-000001 is already the id of seq 5 with other content' }, { ...r, reason: 'the ledger holds this draft already, under its id x, seq 5: it is written' }, stale] }) });
+    const d = reports();
+    await w.write(d);
+    expect([w.news(), w.wrote[d.id].rejected]).toEqual([[{ refused: stale }], [stale]]);
+  });
+});
+
+describe('how many phases a session may have written', () => {
+  it('T02: 60 in an hour, batches that are opened among them; of those that are more the first is on its card, and a notice goes as ever', async () => {
+    let now = 0;
+    const changes: number[] = [], w = new LedgerWriter({ node: '/nowhere', program: '/nowhere', changed: () => changes.push(now), clock: () => now }), stored: Written = { is: 'stored', seq: 5 }, often: Written = { is: 'failed', code: 'too-often' };
+    Object.assign(w, { run: async () => ({ written: stored, rejected: [] }) });
+    const some = async (n: number) => {
+      const all: Written[] = [];
+      for (let i = 0; i < n; i++, now += 1000) all.push((await w.write(i % 10 ? reports() : opens())).written);
+      return all;
+    };
+    expect(await some(AN_HOUR)).toEqual(Array(AN_HOUR).fill(stored));
+    changes.length = 0;
+    expect([await some(1000), changes.length, Object.values(w.wrote).filter(x => x.written.is === 'failed').length]).toEqual([Array(1000).fill(often), 1, 1]);
+    expect((await w.write(sends())).written).toEqual(stored);
+    // The first ten of them were an hour ago.
+    now = 3_600_000 + 9_000;
+    expect(await some(1)).toEqual([stored]);
+    now = 3_600_000 + 9_500;
+    const more = await some(20);
+    expect([more.filter(x => x.is === 'stored').length, more.at(-1), Object.values(w.wrote).filter(x => x.written.is === 'failed').length]).toEqual([20, stored, 1]);
   });
 });
 
@@ -341,7 +456,7 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
     // One whose objects are not all there fetches none.
     const blob = execFileSync('git', ['-C', koine, 'rev-parse', `${commit}:plans/koine-0.4.md`], { encoding: 'utf8', env: { ...process.env, GIT_NO_LAZY_FETCH: '1' } }).trim();
     rmSync(path.join(git, 'objects', blob.slice(0, 2), blob.slice(2)));
-    expect((await w.write(opens({ batch: 2, command: undefined }))).written).toEqual({ is: 'failed', code: 'plan-unread' });
+    expect(await w.write(opens({ batch: 2, command: undefined }))).toMatchObject({ written: { is: 'failed', code: 'plan-unread' }, plan: commit });
     expect(existsSync(ran)).toBe(false);
     // Where there is no such checkout a batch is not opened, and its phases are reported as ever.
     r.koine = '/nowhere';
@@ -392,7 +507,8 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
   });
 
   it('T02: of as many events as a session may ask for, what is kept of them has an end, and so has what it is told', async () => {
-    const r = rig(), w = new LedgerWriter({ node: process.execPath, program: '/nowhere', changed: () => undefined, laterMs: 1e9 }), ROOM = 262_144, big = '长'.repeat(5_000);
+    let now = 0;
+    const r = rig(), w = new LedgerWriter({ node: process.execPath, program: '/nowhere', changed: () => undefined, laterMs: 1e9, clock: () => (now += 61_000) }), ROOM = 262_144, big = '长'.repeat(5_000);
     w.task = { op: 'task', task: TASK, ledger: r.of };
     let n = 0, longest = 0;
     const became: Written[] = [{ is: 'queued' }, { is: 'refused', code: 'batch-not-open', reason: 'x'.repeat(200) }, { is: 'stored', seq: 5 }, { is: 'unknown' }];
