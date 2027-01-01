@@ -28,7 +28,7 @@
 | kyklo/0.1/C00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t02-close](../../progress/history/kyklo/2026-12-31-c00-t02-close.md) |
 | kyklo/0.1/C00/T03 | IN PROGRESS | NOT RUN | 批 1（opened）；[2027-01-01-c00-t03-start](../../progress/history/kyklo/2027-01-01-c00-t03-start.md) |
 | kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
-| kyklo/0.1/M00/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2027-01-01-m00-t00-start](../../progress/history/kyklo/2027-01-01-m00-t00-start.md) |
+| kyklo/0.1/M00/T00 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 1（recording）；[2027-01-01-m00-t00-batch1](../../progress/history/kyklo/2027-01-01-m00-t00-batch1.md) |
 | kyklo/0.1/M00/T01 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T02 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T03 | PLANNED | NOT RUN | 未开工 |
