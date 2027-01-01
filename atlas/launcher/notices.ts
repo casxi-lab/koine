@@ -104,9 +104,9 @@ export class Notices {
   private missed: Record<string, Missed> = {};
   /** The account is there and cannot be read. */
   private unread = false;
-  /** Of each that was sent: how far the record of its session was read for it, and since when. It is here until the turn that it came into is over. */
-  private readonly tracks = new Map<Notice, { read: number; since: number; arrival?: Arrival }>();
-  /** Since when one waits for its session, by its number, and for its event to be written, by the id of that. */
+  /** Of each that was sent: how far the record of its session was read for it, since when, and whether this very process has handed it over. It is here until the turn that it came into is over. */
+  private readonly tracks = new Map<Notice, { read: number; since: number; arrival?: Arrival; isHanded?: true }>();
+  /** Since when one waits for its session to be there, and to be read, each by its number, and for its event to be written, by the id of that. */
   private readonly waits = new Map<string, number>();
   /** What each connection was told and asked already, by the id: that a call is taken or over, and to write an event. */
   private readonly said = new WeakMap<Channel, Map<string, Told['is'] | 'write'>>();
@@ -125,8 +125,8 @@ export class Notices {
     }
     const age = (n: Notice, since = n.at) => o.now() - Date.parse(since);
     for (const n of this.kept) {
-      // It was not sent, and it is too late for it; nor is it now to be written that it was.
-      if (n.state === 'waiting' && age(n) > STALE_MS) this.change(n, { state: 'unknown', ...(n.ledger?.is === 'writing' && { id: undefined, ledger: { is: 'unknown' } }) });
+      // It was not sent, for that is written down before it is; and now it is too late for it.
+      if (n.state === 'waiting' && age(n) > STALE_MS) this.change(n, { state: 'left', why: 'launcher-stopped' });
       if (n.state === 'sending' || (n.state === 'delivered' && age(n, n.since) < STALE_MS)) this.tracks.set(n, { read: n.offset!, since: o.clock() });
     }
     this.tidy();
@@ -168,8 +168,9 @@ export class Notices {
   /** Take a notice that a session sends, unless it was; how it stands. */
   private take(s: Session, call: string, c: Call & { tool: 'notify' }): Omit<Told, 'op' | 'call'> {
     const was = this.kept.find(n => n.call === call && n.from.session === s.id);
-    if (was) return standing(was);
-    const wrong = misfit(c) ?? (c.to === s.task ? 'to' : undefined);
+    // The launcher before this one may have been stopped right before it handed it over.
+    if (was) return was.state === 'sending' && !this.tracks.get(was)?.isHanded ? { is: 'taken', number: was.number } : standing(was);
+    const wrong = misfit(c, this.o.ledger?.projects) ?? (c.to === s.task ? 'to' : undefined);
     if (wrong) return { is: 'refused', why: wrong };
     const { limits, now } = this.o, own = this.kept.filter(n => n.from.task === s.task), last = (ms: number) => own.filter(n => now() - Date.parse(n.at) < ms), hour = last(HOUR_MS);
     const isOver = this.unread || hour.length >= limits.hour || last(24 * HOUR_MS).length >= limits.day || hour.filter(n => n.to.task === c.to).length >= limits.task;
@@ -194,8 +195,8 @@ export class Notices {
     if (n.ack && n.ack.call !== call) return { is: 'refused', why: 'again' };
     if (!n.ack) {
       // Of one that the ledger does not have, or of a kind that is the project session's to answer, it is on the site alone.
-      const isEntered = isNoted(n.kind) && n.ledger?.is === 'stored' && n.ledger.seq !== undefined;
-      this.change(n, { ack: { at: utc(this.o.now()), call, ...(isEntered && this.entry()) } });
+      const isEntered = isNoted(n.kind) && n.ledger?.is === 'stored' && n.ledger.seq !== undefined, none: Entered = { ledger: { is: 'failed', code: 'notice-not-stored' } };
+      this.change(n, { ack: { at: utc(this.o.now()), call, ...(n.kind !== undefined && (isEntered ? this.entry() : none)) } });
     }
     const { ledger } = n.ack!;
     return ledger?.is === 'writing' ? { is: 'taken', number } : { is: 'acked', number, ...(ledger && { ledger }) };
@@ -210,15 +211,18 @@ export class Notices {
     const { id, ledger } = e;
     if (!id || (ledger?.is !== 'writing' && ledger?.is !== 'queued' && ledger?.is !== 'unknown')) return;
     const s = this.o.sight.sessions().find(s => s.id === session), channel = s && this.o.sight.channelOf(s), wrote = channel?.state?.wrote?.[id];
-    if (wrote && wrote.written.is !== ledger.is) {
+    // While it waits in the agent's queue there may be more of these each time that it is asked after.
+    const others = (wrote?.rejected ?? []).filter(r => !e.rejected?.some(({ id }) => id === r.id));
+    if (wrote && (wrote.written.is !== ledger.is || others.length > 0)) {
       e.ledger = wrote.written;
-      if (wrote.rejected.length > 0) e.rejected = wrote.rejected;
+      if (others.length > 0) e.rejected = [...(e.rejected ?? []), ...others];
       this.o.log?.(`${n.number} ${e === n ? 'notice.send' : 'notice.ack'}: ${codesOf(wrote.written)}${wrote.from ? `, from ${wrote.from.dir} (${wrote.from.own ? 'the task\'s' : 'another of the project\'s'})` : ''}`);
-      this.waits.delete(n.number); // the session of the other task has its time from now on
+      this.waits.delete(`${n.number} coming`); // the session of the other task has its time from now on
       return this.change(n, {});
     }
     const said = channel && this.said.get(channel);
-    if (said && !said.has(id)) {
+    // One that was left is not written down anew: what is known of it may still come from the server that was told to write it.
+    if (said && !said.has(id) && (e !== n || n.state !== 'left' || ledger.is === 'queued')) {
       said.set(id, 'write');
       channel.tell({ op: 'write', draft: { id, ...draft() }, ...(ledger.is === 'queued' && { waits: true }) });
     }
@@ -231,9 +235,10 @@ export class Notices {
   // What is put into a session.
 
   private bring(n: Notice): void {
-    const { sight, talk } = this.o, s = sight.reach(n.to.task), waited = this.waited(n.number);
-    if (s === 'coming') return waited < READY_MS ? undefined : this.leave(n, 'not-ready');
-    if (s === 'unread') return waited < REST_MS ? undefined : this.leave(n, 'channel');
+    const { sight, talk } = this.o, s = sight.reach(n.to.task);
+    if (s !== 'unread') this.waits.delete(`${n.number} unread`);
+    if (s === 'coming') return this.waited(`${n.number} coming`) < READY_MS ? undefined : this.leave(n, 'not-ready');
+    if (s === 'unread') return this.waited(`${n.number} unread`) < REST_MS ? undefined : this.leave(n, 'channel');
     if (typeof s === 'string') return this.leave(n, s);
     if (n.kind !== undefined && !n.ledger) return this.change(n, this.entry());
     if (n.ledger?.is === 'writing') return;
@@ -241,7 +246,7 @@ export class Notices {
     const text = talk.texts[n.number];
     if (text === undefined) return this.change(n, { state: 'unknown' });
     this.change(n, { state: 'sending', to: partyOf(s), offset: sight.written(s) });
-    this.tracks.set(n, { read: n.offset!, since: this.o.clock() });
+    this.tracks.set(n, { read: n.offset!, since: this.o.clock(), isHanded: true });
     sight.channelOf(s)!.send({ op: 'send', kind: 'line-notice', number: n.number, seq: 1, from: n.from.task, session: n.from.session.slice(0, 8), text: `${noticeSaid(n.from.task)}\n\n${quoted(text)}` });
   }
 
@@ -321,5 +326,5 @@ const codesOf = (w: Written): string => [w.is, 'seq' in w && w.seq, 'code' in w 
 /** What the session that has sent it is told. */
 function standing({ number, state, why, ledger }: Notice): Omit<Told, 'op' | 'call'> {
   const more = { number, ...(ledger && ledger.is !== 'writing' && { ledger }) };
-  return state === 'waiting' ? { is: 'taken', number } : state === 'left' ? { is: 'left', why, ...more } : { is: 'sent', ...more };
+  return state === 'waiting' ? { is: 'taken', number } : state === 'left' ? { is: 'left', why, ...more } : { is: state === 'unknown' ? 'unknown' : 'sent', ...more };
 }

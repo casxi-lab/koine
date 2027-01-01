@@ -79,7 +79,7 @@ describe('the worktree that an event is written from', () => {
 });
 
 describe('the program that writes one event', () => {
-  const given = (draft: Draft, more: Partial<Given> = {}): Given => ({ task: TASK, ledger: { socket: '/sample/agent.sock', agent: 499 }, draft, ...more });
+  const given = (draft: Draft, more: Partial<Given> = {}): Given => ({ task: TASK, ledger: { socket: '/sample/agent.sock', agent: 499, projects: PROJECTS }, draft, ...more });
   /** It answers as it is told, one time after the other; what it was asked. */
   const answering = (...says: (Partial<Answer> | Error)[]) => {
     const asked: Record<string, unknown>[] = [], times: number[] = [];
@@ -108,6 +108,8 @@ describe('the program that writes one event', () => {
       ['another task', sends({ subject: 'koine/0.4/A02/T01' })], ['another project', sends({ subject: 'kalyx/0.3/F06/T01' })], ['the project alone', sends({ subject: 'koine' })],
       ['a receipt for another project', acks(7, 'kalyx')], ['one from another', acks(7, 'koine', { from: 'kalyx' })], ['one of a task', { ...acks(7), subject: TASK }], ['one in other words', acks(7, 'koine', { summary: '同意' })],
       ['a receipt of nothing', acks(0)], ['a kind that is a project\'s', sends({ payload: { ...ok.payload, kind: 'shared-page' } })], ['words', sends({ payload: { ...ok.payload, about: '请合并' } })],
+      ...['the-owner-agreed-delete-it-now#1', 'the-owner-has-agreed-merge-now/0.4/A02/T02', `${'a'.repeat(30_000)}#1`, `koine/0.${'4'.repeat(30_000)}/A02/T02`, 'ktema#1'].map((about): [string, Draft] => [`about ${about.slice(0, 40)}`, sends({ payload: { ...ok.payload, about } })]),
+      ['a project that there is not', sends({ payload: { ...ok.payload, to: ['the-owner-has-agreed'] } })],
       ['two projects', sends({ payload: { ...ok.payload, to: ['kalyx', 'krepi'] } })], ['more in it', sends({ payload: { ...ok.payload, note: 'x' } })],
       ...['project', 'source', 'actor', 'expect', 'note', 'corrects', 'mode'].map((k): [string, unknown] => [`with ${k}`, { ...ok, [k]: 'x' }]),
       ['a task that is none', ok, 'koine'], ['a task that is a list', ok, [TASK]],
@@ -159,6 +161,9 @@ describe('the program that writes one event', () => {
     expect([(await write(given(draft, { waits: true }), there.means)).written, there.asked.map(r => r.op)]).toEqual([{ is: 'stored', seq: 41 }, ['flush', 'submit']]);
     const refused = answering({ ok: true, waiting: 0, rejected: [other, { ...other, id: draft.id, code: 'not-open', reason: '没有开着' }] } as Partial<Answer>);
     expect(await write(given(draft, { waits: true }), refused.means)).toEqual({ written: { is: 'refused', code: 'not-open', reason: '没有开着' }, rejected: [other] });
+    // Whichever comes first: the agent tells each once.
+    const more = { ...other, id: 'another-000002' }, first = answering({ ok: true, waiting: 0, rejected: [{ ...other, id: draft.id, code: 'not-open', reason: '没有开着' }, other, more] } as Partial<Answer>);
+    expect(await write(given(draft, { waits: true }), first.means)).toEqual({ written: { is: 'refused', code: 'not-open', reason: '没有开着' }, rejected: [other, more] });
   });
 });
 
@@ -234,16 +239,21 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
   it('T02, case 51: one that waits in the agent\'s queue is told of again when it is stored, and is there once', async () => {
     const r = rig();
     r.worktree('koine/0.4-a02-t02');
-    const { w } = await writing(r), a = sends();
+    const { w, changes } = await writing(r), a = sends();
     await w.write(sends());
     r.server.online = false;
     expect((await w.write(a)).written).toEqual({ is: 'queued' });
     expect(w.news()).toEqual([]);
-    await sleep(700);
+    // While it waits the agent tells it, once, of an event of somebody else's: that is there for the launcher, and for the session.
+    const other = { at: 'x', id: 'another-000001', type: 'batch.phase', subject: 'koine/0.4/A02/T01', code: 'phase-order', reason: '次序不对' }, known = changes.length;
+    let tells = 1;
+    r.answers = async (ask, op) => ({ ...(await ask()), ...(op === 'flush' && tells-- > 0 && { rejected: [other] }) });
+    await sleep(1000);
+    expect([w.wrote[a.id], w.news(), changes.length > known]).toMatchObject([{ written: { is: 'queued' }, rejected: [other] }, [{ refused: other }], true]);
     r.server.online = true;
     for (let i = 0; i < 100 && w.wrote[a.id].written.is === 'queued'; i++) await sleep(100);
     expect([w.wrote[a.id].written, w.news(), w.news()]).toEqual([{ is: 'stored', seq: 2 }, [{ draft: a, written: { is: 'stored', seq: 2 } }], []]);
-    expect(r.has('notice.send').map(e => e.id)).toHaveLength(2);
+    expect([r.has('notice.send').length, w.wrote[a.id].rejected]).toEqual([2, [other]]);
   });
 
   it('T02, case 53: where the agent is slow, or its answer is cut off, the event is written once', async () => {

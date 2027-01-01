@@ -11,7 +11,7 @@
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
 import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Written } from '../launcher/protocol.ts';
-import { ABOUT } from '../launcher/wire.ts';
+import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
 import { askOwner } from './ledger.ts';
@@ -33,7 +33,7 @@ export interface Launcher {
 
 /** What the site takes (deploy/atlas_server/commands.py): for one thing beyond that it refuses the whole report. */
 export const TAKEN = {
-  WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK: /^[a-z][a-z0-9-]*\/[0-9]+\.[0-9]+\/[A-Z][0-9]{2}\/T[0-9]{2}$/,
+  WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK,
   PROGRAM, SWAP: new Set<unknown>(['tight', 'very-tight', 'unread', null] satisfies Memory['swap'][]), PROGRAMS: 10, MOST: 1e7,
   STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
   SESSIONS: 50,

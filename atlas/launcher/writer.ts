@@ -14,27 +14,28 @@ import { ask, type ClientOptions, NoAnswer, PeerMismatch } from '../ledger/write
 import { sessionNameOf } from '../shared/session-names.ts';
 import { ACKED } from './prompts.ts';
 import type { Written } from './protocol.ts';
-import { ABOUT, type Draft, isNoted, TASK, type Wrote } from './wire.ts';
+import { ABOUT, type Draft, isNoted, isOfOne, TASK, type Wrote } from './wire.ts';
 
 /** What it is given, as JSON on its standard input. `waits`: see `Write` in wire.ts. */
 export interface Given {
   task: string;
-  ledger: { socket: string; agent: number };
+  /** `projects`: those that there are. */
+  ledger: { socket: string; agent: number; projects: string[] };
   draft: Draft;
   waits?: boolean;
 }
 
-const isProject = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9-]*$/.test(v);
 const keys = (v: object) => Object.keys(v).sort().join();
 /** The events that it writes, and what is right in each for the session of `task`. None of them takes a new number. */
-const TYPES: Readonly<Record<string, (d: Draft, task: string, project: string) => boolean>> = {
-  'notice.send': ({ subject, payload: p }, task) =>
-    subject === task && keys(p) === 'about,kind,to' && isNoted(p.kind) && typeof p.about === 'string' && ABOUT.test(p.about) && Array.isArray(p.to) && p.to.length === 1 && isProject(p.to[0]),
+const TYPES: Readonly<Record<string, (d: Draft, task: string, project: string, projects: readonly string[]) => boolean>> = {
+  'notice.send': ({ subject, payload: p }, task, _, projects) =>
+    subject === task && keys(p) === 'about,kind,to' && isNoted(p.kind) && typeof p.about === 'string' && ABOUT.test(p.about) && isOfOne(p.about, projects)
+    && Array.isArray(p.to) && p.to.length === 1 && projects.includes(p.to[0] as string),
   'notice.ack': ({ subject, payload: p }, _, project) => subject === project && keys(p) === 'from,notice,summary' && p.from === project && Number.isSafeInteger(p.notice) && (p.notice as number) > 0 && p.summary === ACKED,
 };
 /** Whether it is an event that the session of the task may have written here. */
-export function mayWrite(task: unknown, d: Draft): boolean {
-  return typeof task === 'string' && TASK.test(task) && keys(d) === 'id,payload,subject,type' && typeof d.id === 'string' && Object.hasOwn(TYPES, d.type) && TYPES[d.type](d, task, projectOf(task));
+export function mayWrite(task: unknown, d: Draft, projects: readonly string[]): boolean {
+  return typeof task === 'string' && TASK.test(task) && keys(d) === 'id,payload,subject,type' && typeof d.id === 'string' && Object.hasOwn(TYPES, d.type) && TYPES[d.type](d, task, projectOf(task), projects);
 }
 const projectOf = (task: string) => task.slice(0, task.indexOf('/'));
 
@@ -61,7 +62,7 @@ const PASSING = new Set(['peer-cwd-timeout', 'not-read-back', 'key-not-in-use'])
 
 export async function write({ task, ledger, draft, waits }: Given, m: Means): Promise<Pick<Wrote, 'written' | 'rejected'>> {
   const rejected: Wrote['rejected'] = [], over = (written: Written) => ({ written, rejected });
-  if (!mayWrite(task, draft)) return over({ is: 'failed', code: 'not-its-own' });
+  if (!mayWrite(task, draft, ledger.projects)) return over({ is: 'failed', code: 'not-its-own' });
   const clock = m.clock ?? (() => performance.now()), sleep = m.sleep ?? delay, until = clock() + ALL_MS, left = () => until - clock();
   const actor = { session: 'task', label: sessionNameOf(task) }, submit = { op: 'submit', actor, events: [{ ...draft, project: projectOf(task) }] };
   /** What is said when the time is over. */
@@ -85,10 +86,11 @@ export async function write({ task, ledger, draft, waits }: Given, m: Means): Pr
     }
     // One in the agent's queue is not sent again before that is empty: it would be there twice.
     const a = await say(waits ? { op: 'flush', actor } : submit);
-    for (const r of a?.rejected ?? []) {
-      const own = r.id === draft.id ? refusal(r.code, r.reason) : undefined;
+    // All of them first, for the agent tells each once.
+    rejected.push(...(a?.rejected ?? []).filter(r => r.id !== draft.id));
+    for (const r of (a?.rejected ?? []).filter(r => r.id === draft.id)) {
+      const own = refusal(r.code, r.reason);
       if (own) return over(own);
-      if (r.id !== draft.id) rejected.push(r);
     }
     if (!a) continue;
     if (waits && a.ok) {

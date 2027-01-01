@@ -492,7 +492,8 @@ what was said last of it stands then, and so does how far each command is as lon
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
 up, so one that still waits for its turn when a newer one has come changes nothing: it is a `503`, `why` being `overtaken`, as a
-result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`.
+result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`. So that nothing that a session writes stands in the way of a command, `talk` and `notices` together are 128 KiB at most, the rest going with the next
+report (`ROOM` in `../verifier/carry.ts`), and after a `413` too the verifier sends the report without them.
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
 answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. A file from before there was a launcher
@@ -2035,7 +2036,7 @@ agent through the same client, with the same check and the same `--agent-user`
    stays where it is and is not sent, but it is once the newer ones are there again. What is not to be said then is to be taken back on the page before all this: the older verifier takes no withdrawal
    of a message (`not-withdrawable`). One that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
    An older launcher does not start with a config that has `ledger` or `notices`: take both out first. It leaves `notices.json` as it is, sends and takes no notice, and a session that is still open
-   and wants to send one is told that nobody knows whether it was taken; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is said to be unknown, and is not sent. The older image keeps the table and shows
+   and wants to send one is told that nobody knows whether it was taken; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is not sent any more, and the site says so. The older image keeps the table and shows
    nothing of it.
 
 ## Pusher

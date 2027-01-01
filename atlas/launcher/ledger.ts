@@ -53,22 +53,20 @@ export class LedgerWriter {
     return this.unsaid.splice(0);
   }
 
-  private came(draft: Draft, w: Wrote): Wrote {
-    this.wrote[draft.id] = w;
+  /** `later`: after how long it is asked after, if it waits. */
+  private came(draft: Draft, w: Wrote, later = this.o.laterMs ?? LATER_MS): Wrote {
+    this.wrote[draft.id] = { ...w, rejected: [...(this.wrote[draft.id]?.rejected ?? []), ...w.rejected] };
     this.unsaid.push(...w.rejected.map(refused => ({ refused })));
     this.o.changed();
-    if (w.written.is === 'queued') this.later(draft, this.o.laterMs ?? LATER_MS);
+    if (w.written.is === 'queued') this.later(draft, later);
     return w;
   }
   private later(draft: Draft, ms: number): void {
     setTimeout(() => void this.run(draft, true).then(w => {
-      // It is where it was, as far as anyone can tell.
-      if (w.written.is !== 'stored' && w.written.is !== 'refused') {
-        this.unsaid.push(...w.rejected.map(refused => ({ refused })));
-        return this.later(draft, Math.min(2 * ms, LATEST_MS));
-      }
-      this.unsaid.push({ draft, written: w.written });
-      this.came(draft, w);
+      const isOver = w.written.is === 'stored' || w.written.is === 'refused';
+      if (isOver) this.unsaid.push({ draft, written: w.written });
+      // Otherwise it is where it was, as far as anyone can tell.
+      this.came(draft, isOver ? w : { ...w, written: { is: 'queued' } }, Math.min(2 * ms, LATEST_MS));
     }), ms).unref();
   }
 
@@ -81,7 +79,7 @@ export class LedgerWriter {
       const child = spawn(this.o.node, [this.o.program], { cwd: at.dir, env: {}, stdio: ['pipe', 'pipe', 'ignore'], timeout: LIMIT_MS, killSignal: 'SIGKILL' });
       let said = '';
       child.stdout.setEncoding('utf8').on('data', (x: string) => (said += x));
-      child.stdin.on('error', () => undefined).end(JSON.stringify({ task, ledger: { socket, agent }, draft, ...(waits && { waits }) } satisfies Given));
+      child.stdin.on('error', () => undefined).end(JSON.stringify({ task, ledger: { socket, agent, projects }, draft, ...(waits && { waits }) } satisfies Given));
       // It was not started: the directory is gone by now.
       child.on('error', () => child.pid === undefined && resolve(over({ is: 'failed', code: 'no-worktree' }, at)));
       child.on('close', () => {

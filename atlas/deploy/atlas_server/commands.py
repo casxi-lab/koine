@@ -84,7 +84,7 @@ CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
 # Of the launcher's part of a report (atlas/verifier/carry.ts, LauncherReport; atlas/launcher/protocol.ts, SessionReport). The
 # verifier keeps to the same (atlas/verifier/launcher.ts, TAKEN), and its tests compare the two.
 DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
-TASK = re.compile(r"[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}")
+TASK = re.compile(r"[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}/[A-Z][0-9]{2}/T[0-9]{2}")
 SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
@@ -95,7 +95,7 @@ PROGRAMS = 10
 TALK, REPLY = 10, 4000  # answers in one report, and the characters of one (atlas/shared/session-text.ts)
 # Of a notice from one session to another (atlas/launcher/protocol.ts, NoticeReport).
 NOTICE_NUMBER = re.compile(r"notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
-ABOUT = re.compile(r"(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}(?: D[1-9][0-9]?)?)")
+ABOUT = re.compile(r"(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}/[A-Z][0-9]{2}/T[0-9]{2}(?: D[1-9][0-9]?)?)")
 NOTICE_STATES = {"waiting", "sending", "delivered", "unknown", "left"}
 ENTRIES = {"writing", "stored", "queued", "unknown", "refused", "failed"}  # what became of its event in the ledger
 NOTICES = 5  # in one report

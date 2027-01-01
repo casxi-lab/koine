@@ -32,9 +32,12 @@ export interface Message {
   session?: string;
 }
 
-export const TASK = /^[a-z][a-z0-9-]*\/[0-9]+\.[0-9]+\/[A-Z][0-9]{2}\/T[0-9]{2}$/;
-/** What a notice of the ledger may be about: a pull request, a task or a criterion of one. So no words of a session's get into the ledger by it. */
-export const ABOUT = /^(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]*\/[0-9]+\.[0-9]+\/[A-Z][0-9]{2}\/T[0-9]{2}(?: D[1-9][0-9]?)?)$/;
+/** With an end to each part: a session writes it, and a report to the site that is too long would be in the way of every command. */
+export const TASK = /^[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}\/[A-Z][0-9]{2}\/T[0-9]{2}$/;
+/** What a notice of the ledger may be about: a pull request, a task or a criterion of one. */
+export const ABOUT = /^(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}\/[A-Z][0-9]{2}\/T[0-9]{2}(?: D[1-9][0-9]?)?)$/;
+/** Whether such a one is of one of the projects that there are: so no words of a session's get into the ledger by it. */
+export const isOfOne = (v: string, projects: readonly string[]): boolean => projects.includes(/^[a-z0-9-]*/.exec(v)![0]);
 /** The kinds of the ledger's that a task's session may send; the others are the project sessions' to send and to answer. */
 export const NOTED = ['prerequisite', 'criterion'] as const;
 export const isNoted = (v: unknown): boolean => (NOTED as readonly unknown[]).includes(v);
@@ -42,9 +45,14 @@ export const isNoted = (v: unknown): boolean => (NOTED as readonly unknown[]).in
 export type Call = { tool: 'notify'; to: string; text: string; kind?: string; about?: string } | { tool: 'ack'; number: string };
 /** Why what a session wants to send cannot be sent. */
 export type Misfit = 'to' | 'kind' | 'about' | 'empty' | Unfit;
-export const misfit = ({ to, text, kind, about }: Call & { tool: 'notify' }): Misfit | undefined =>
-  !TASK.test(to) ? 'to' : kind !== undefined && !isNoted(kind) ? 'kind' : (kind === undefined) !== (about === undefined) || (about !== undefined && !ABOUT.test(about)) ? 'about'
-    : text.trim() === '' ? 'empty' : unfit(text, NOTICE);
+/** `projects`: those that there are, where the launcher knows them (`LedgerOf`). */
+export function misfit({ to, text, kind, about }: Call & { tool: 'notify' }, projects?: readonly string[]): Misfit | undefined {
+  const fits = (v: string, form: RegExp) => form.test(v) && (projects === undefined || isOfOne(v, projects));
+  if (!fits(to, TASK)) return 'to';
+  if (kind !== undefined && !isNoted(kind)) return 'kind';
+  if ((kind === undefined) !== (about === undefined) || (about !== undefined && !fits(about, ABOUT))) return 'about';
+  return text.trim() === '' ? 'empty' : unfit(text, NOTICE);
+}
 
 /** An event to be written; what is missing in it the writer fills in (writer.ts). */
 export interface Draft {
@@ -72,7 +80,7 @@ export interface Told {
   op: 'told';
   call: string;
   /** `taken`: it is on the disk, and there is more to come; all others are the end of the call. */
-  is: 'taken' | 'sent' | 'left' | 'acked' | 'refused';
+  is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'refused';
   number?: string;
   /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it. */
   why?: Left | Misfit | 'too-many' | 'not-yours' | 'again';

@@ -10,6 +10,7 @@ import { AT_ONCE as NOTICES } from '../../launcher/notices.ts';
 import { AT_ONCE } from '../../launcher/talk.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { unfit } from '../../shared/session-text.ts';
+import { Carrier, ROOM } from '../carry.ts';
 import { parseConfig } from '../config.ts';
 import { LauncherSocket, NOT_SHOWN, TAKEN } from '../launcher.ts';
 import { Unavailable } from '../verifier.ts';
@@ -150,6 +151,21 @@ describe('the launcher\'s socket', () => {
       { ...least, ack: good.ack, text: NOT_SHOWN, rejected: Array(5).fill({ ...others, reason: '长'.repeat(200) }) },
       { ...good, text: undefined, ack: undefined, from: { task: good.from.task }, ledger: { is: 'refused', code: 'other', reason: NOT_SHOWN } },
     ]);
+  });
+
+  it('koine/0.4/A02/T02: a report with each part at its longest is none that the site refuses for its length', async () => {
+    const T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), AT = '2027-01-15T08:30:12Z', tuning = { model: 'm'.repeat(64), effort: W, ultracode: false }, number = 'cmd-20270115T083012Z-00000001', digest = 'f'.repeat(64);
+    const session = { session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false }, pair = [TAKEN.MOST, TAKEN.MOST];
+    const said = {
+      ...SYNC, sessions: Array(60).fill(session), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
+      talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
+    };
+    const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
+    await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
+    const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
+    expect([sessions.length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor(ROOM / (4 * TAKEN.REPLY + 60))]);
+    const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
+    expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });
 
   it('koine/0.4/A02/T02, case 10: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {

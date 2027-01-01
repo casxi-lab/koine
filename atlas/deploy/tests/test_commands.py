@@ -927,7 +927,7 @@ class Launcher(CommandsCase):
             with self.subTest(good=good):
                 self.assertEqual(self.ask(launcher=self.noticed(good))[0], 200)
         for wrong in (self.notice(number="x"), self.notice(rev=-1), self.notice(rev="1"), self.notice(at="now"), self.notice(state="sent"), self.notice(state=[]), self.notice(why="/a/path"), self.notice(since=5),
-                      self.notice(more=1), self.notice(to={"account": 1}), self.notice(to={"task": "x"}), self.notice(**{"from": {"task": "koine/0.4/A02/T02", "account": 10}}), self.notice(**{"from": "koine"}),
+                      self.notice(more=1), self.notice(to={"account": 1}), self.notice(to={"task": "x"}), self.notice(to={"task": "a" * 33 + "/0.4/A02/T02"}), self.notice(to={"task": "koine/0." + "4" * 30000 + "/A02/T02"}), self.notice(about="a" * 33 + "/0.4/A02/T02"), self.notice(**{"from": {"task": "koine/0.4/A02/T02", "account": 10}}), self.notice(**{"from": "koine"}),
                       self.notice(to={"task": "koine/0.4/A02/T02", "name": "x"}), self.notice(about="请看 koine"), self.notice(kind="A kind"), self.notice(text="长" * 2001), self.notice(text="a\x07"), self.notice(text=5),
                       self.notice(ledger="stored"), self.notice(**entry(**{"is": "done"})), self.notice(**entry(seq="1")), self.notice(**entry(code="A code")), self.notice(**entry(reason="长" * 201)),
                       self.notice(rejected=[many] * 6), self.notice(rejected=[{**many, "note": "x"}]), self.notice(rejected=5), self.notice(ack={}), self.notice(ack={"at": AT, "text": "x"}), 5):

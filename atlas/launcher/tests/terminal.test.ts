@@ -299,7 +299,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       const quoted = text.split('\n').map(l => `| ${l}`).join('\n');
       expect(notices).toEqual(numbers.map(n => `<channel source="atlas" kind="line-notice" number="${n}" seq="1" from="${TASK}" session="${a.id.slice(0, 8)}">\n${noticeSaid(TASK)}\n\n${quoted}\n</channel>`));
       expect(told(t)).toEqual([
-        [false, `已经送给对方的会话，编号 ${numbers[0]}。对方读到没有，网站上看得到`], [false, `已经送给对方的会话，编号 ${numbers[1]}。对方读到没有，网站上看得到。台账：记进了（seq 1）`],
+        [false, `已经交给对方的会话，编号 ${numbers[0]}。对方读到没有，网站上看得到`], [false, `已经交给对方的会话，编号 ${numbers[1]}。对方读到没有，网站上看得到。台账：记进了（seq 1）`],
         [true, expect.stringContaining('没有别的项')], [true, expect.stringContaining('kind 只有 prerequisite、criterion')], [true, expect.stringContaining('没有收到过这个编号的通知')], [true, '只有 done、reply、notify、ack'],
       ]);
       const receipts = [[false, '回执记下了，网站上看得到'], [true, '这条已经回执过，不用再回'], [false, '回执记下了，网站上看得到。台账：记进了（seq 2）'], [true, '这条已经回执过，不用再回']];

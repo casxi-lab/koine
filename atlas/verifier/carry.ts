@@ -33,6 +33,11 @@ const FACTS_MS = 15_000, LOOK_MS = 30_000;
 const SLACK_MS = 30_000;
 /** Commands named to the launcher at once. */
 const LISTED = 200;
+/**
+ * How long what the sessions said may be in one report, in bytes, so that the report is none that the site refuses (MAX_REPORT of
+ * deploy/atlas_server/commands.py) when all else in it is as long as it may be. What there is no room for goes with the next.
+ */
+export const ROOM = 128 << 10;
 
 /** What a round may do of the verifier's. All but `voidRevoked` throw Unavailable. */
 export interface Turn {
@@ -167,12 +172,14 @@ export class Carrier {
    */
   get report(): LauncherReport {
     const { sessions = [], paused = [], seats, memory, talk, notices } = this.last ?? {};
+    let room = ROOM;
+    const fits = (said: object) => (room -= Buffer.byteLength(JSON.stringify(said)) + 1) >= 0;
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
       sessions: [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
-      ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk) }),
-      ...(notices && { notices: { ...notices, list: this.changed(notices.list) } }),
+      ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk).filter(fits) }),
+      ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }),
     };
   }
   private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));

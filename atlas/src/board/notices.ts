@@ -13,25 +13,25 @@ export type NoticeRow = NoticeReport & { text: string };
 export interface NoticesListed { list: NoticeRow[]; missed: { task: string; n: number }[]; unread?: true }
 
 const LEFT: Readonly<Record<Left, string>> = {
-  limit: '超过限频', stopped: '对方没有开着', paused: '对方标着“先停一下”', other: '对方换了一个对话（/clear）', channel: '对方连不上', 'no-session': '那个任务没有会话', closed: '那个任务关闭了',
+  limit: '超过限频', 'launcher-stopped': '调度程序那时停着', stopped: '对方没有开着', paused: '对方标着“先停一下”', other: '对方换了一个对话（/clear）', channel: '对方连不上', 'no-session': '那个任务没有会话', closed: '那个任务关闭了',
   'not-ready': '对方起了 2 分钟没有好', 'old-channel': '对方会话里送消息的程序是旧的一版，重启过才收得到', refused: '台账驳回了',
 };
 /** A word of one of the tables, or the word itself. */
 const wordOf = (table: Readonly<Record<string, string>>, word: string): string => (Object.hasOwn(table, word) ? table[word] : word);
 
-/** How far it is (a02-t02-states.tsv, 12 to 16). What was answered after all is, whatever was said before. */
-export function noticeSaid({ state, why, ack }: NoticeReport): Said {
+/** How far it is (a02-t02-states.tsv, 12 to 16). What was answered after all is, whatever was said before. `isAnswered`: by its project, as said below it. */
+export function noticeSaid({ state, why, ack }: NoticeReport, isAnswered = false): Said {
   if (ack) return { tone: 'good', word: '回了，下面是回执' };
   switch (state) {
     case 'waiting':
     case 'sending': return { tone: 'wait', word: '等着送' };
-    case 'delivered': return { tone: 'wait', word: '送到了，没有回执' };
+    case 'delivered': return isAnswered ? { tone: 'good', word: '送到了' } : { tone: 'wait', word: '送到了，没有回执' };
     case 'unknown': return { tone: 'bad', word: '不知道送没送，不再送' };
     case 'left': return { tone: 'bad', word: `没有送：${wordOf(LEFT, why ?? '没有写原因')}` };
   }
 }
 
-const FAILED: Readonly<Record<string, string>> = { 'no-ledger': '这台 Mac 的调度程序没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话' };
+const FAILED: Readonly<Record<string, string>> = { 'no-ledger': '这台 Mac 的调度程序没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '回执时通知没有记进' };
 function entrySaid({ ledger: l }: NoticeEntry, none: string): string {
   if (!l) return none;
   switch (l.is) {
@@ -48,15 +48,18 @@ export const ledgerSaid = (n: NoticeReport): { notice: string; ack?: string } =>
   notice: entrySaid(n, n.kind === undefined ? '不用记' : n.state === 'waiting' ? '还没有写' : '没有写，因为没有送'), ...(n.ack && { ack: entrySaid(n.ack, '不用记') }),
 });
 
+const seqOf = ({ ledger: l }: NoticeEntry): number | undefined => (l?.is === 'stored' ? l.seq : undefined);
 /** The receipts of a notice, each with whose it is: the session's, and what its project has answered by an event of its own. */
 export function receiptsOf(n: NoticeReport, events: readonly LedgerEvent[]): { by: 'session' | 'project'; at: string; text: string }[] {
-  const seq = n.ledger?.is === 'stored' ? n.ledger.seq : undefined;
+  const seq = seqOf(n);
   const answers = seq === undefined ? [] : events.filter(e => e.type === 'notice.ack' && e.payload.notice === seq && (e.actor as { session?: unknown } | undefined)?.session === 'project');
   return [
     ...(n.ack ? [{ by: 'session' as const, at: n.ack.at, text: '会话读到了' }] : []),
     ...answers.map(e => ({ by: 'project' as const, at: String(e.at), text: `项目答复了：${String(e.payload.summary)}` })),
   ];
 }
+/** Whether its project may have answered it before the events that were read: those after `after`. */
+export const isCut = (n: NoticeReport, after: number | undefined): boolean => after !== undefined && (seqOf(n) ?? after) < after;
 
 const KIND: Readonly<Record<string, string>> = { prerequisite: '跨项目的前提', criterion: '判据要求的' };
 export const kindOf = ({ kind }: NoticeReport): string | undefined => (kind === undefined ? undefined : wordOf(KIND, kind));

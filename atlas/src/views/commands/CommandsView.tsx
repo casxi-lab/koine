@@ -73,7 +73,7 @@ export default function CommandsView() {
           )}
           {notices && (
             <Section title="通知" description="会话之间发的，只作信息，不是命令。" id="notices">
-              <Notices notices={notices} view={signing.view} events={eventsOf(live.recent)} />
+              <Notices notices={notices} view={signing.view} events={eventsOf(live.recent)} after={live.recent?.after} />
             </Section>
           )}
         </div>

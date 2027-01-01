@@ -150,10 +150,10 @@ async function reply({ number, text, ...other }: Record<string, unknown>) {
 
 /** Why a notice was not sent: the first stays on the site, as all but the last do. */
 const LEFT: Record<Left, string> = {
-  limit: '超过限频', stopped: '对方的会话没有开着', paused: '对方的任务标着“先停一下”', other: '对方的会话里换了对话', channel: '对方的会话现在连不上', 'no-session': '那个任务没有会话',
+  limit: '超过限频', 'launcher-stopped': '调度程序那时停着', stopped: '对方的会话没有开着', paused: '对方的任务标着“先停一下”', other: '对方的会话里换了对话', channel: '对方的会话现在连不上', 'no-session': '那个任务没有会话',
   closed: '那个任务已经关闭', 'not-ready': '对方的会话 2 分钟里没有起好', 'old-channel': '对方的会话要重启过才收得到通知', refused: '台账驳回了',
 };
-const FAILED: Record<string, string> = { 'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话' };
+const FAILED: Record<string, string> = { 'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '那条通知没有记进台账' };
 /** What came of an event, as the agent said it. */
 const entered = (w: Written): string =>
   w.is === 'stored' ? `台账：记进了${w.seq === undefined ? '' : `（seq ${w.seq}）`}` : w.is === 'queued' ? '台账：在代理里排着，还没有记进'
@@ -162,7 +162,8 @@ const entered = (w: Written): string =>
 /** What the session is told of a call, once it is over. */
 function saidOf(t: Told): ReturnType<typeof say> {
   const more = t.ledger ? `。${entered(t.ledger)}` : '';
-  if (t.is === 'sent') return say(`已经送给对方的会话，编号 ${t.number}。对方读到没有，网站上看得到${more}`);
+  if (t.is === 'sent') return say(`已经交给对方的会话，编号 ${t.number}。对方读到没有，网站上看得到${more}`);
+  if (t.is === 'unknown') return say(`不知道送没送到对方（编号 ${t.number}），不会再送。网站上看得到，不要重发${more}`, true);
   if (t.is === 'acked') return say(`回执记下了，网站上看得到${more}`);
   if (t.is === 'left') return say(`没有送到对方：${LEFT[t.why as Left] ?? t.why}。已经留在网站上（编号 ${t.number}），由负责人决定要不要转交，不要重发${more}`, true);
   switch (t.why) {
@@ -200,7 +201,7 @@ async function ask(c: Call, unheard: string): Promise<ReturnType<typeof say>> {
 const isText = (v: unknown) => typeof v === 'string', isTextOrNone = (v: unknown) => v === undefined || typeof v === 'string';
 function notify({ to, text, kind, about, ...other }: Record<string, unknown>) {
   if (!isText(to) || !isText(text) || !isTextOrNone(kind) || !isTextOrNone(about) || Object.keys(other).length > 0) return say('notify 要 to 与 text，另可以写 kind 与 about；没有别的项', true);
-  const c = { tool: 'notify', to, text, ...(kind !== undefined && { kind, about }), ...(about !== undefined && { about }) } as Call & { tool: 'notify' }, why = misfit(c);
+  const c = { tool: 'notify', to, text, ...(kind !== undefined && { kind, about }), ...(about !== undefined && { about }) } as Call & { tool: 'notify' }, why = misfit(c, ledger.task?.ledger?.projects);
   return why ? saidOf({ op: 'told', call: '', is: 'refused', why }) : ask(c, '不知道收没收下。先不要重发，网站上看得到');
 }
 function ack({ number, ...other }: Record<string, unknown>) {

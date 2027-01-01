@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { NoticeReport } from '../../launcher/protocol.ts';
-import { copyOf, kindOf, ledgerSaid, noticeSaid, receiptsOf, type NoticeRow } from '../../src/board/notices.ts';
+import { copyOf, isCut, kindOf, ledgerSaid, noticeSaid, receiptsOf, type NoticeRow } from '../../src/board/notices.ts';
 import type { LedgerEvent } from '../../shared/ledger/projection.ts';
 
 const AT = '2027-01-15T08:30:12Z';
@@ -17,7 +17,7 @@ describe('what is said of a notice', () => {
       [12, { state: 'waiting' }, '等着送'], [12, { state: 'sending' }, '等着送'], [13, {}, '送到了，没有回执'], [14, { state: 'unknown' }, '不知道送没送，不再送'],
       [15, { ack: { at: AT } }, '回了，下面是回执'], [15, { state: 'unknown', ack: { at: AT } }, '回了，下面是回执'],
       ...([
-        ['limit', '超过限频'], ['stopped', '对方没有开着'], ['paused', '对方标着“先停一下”'], ['other', '对方换了一个对话（/clear）'], ['channel', '对方连不上'], ['no-session', '那个任务没有会话'], ['closed', '那个任务关闭了'],
+        ['limit', '超过限频'], ['launcher-stopped', '调度程序那时停着'], ['stopped', '对方没有开着'], ['paused', '对方标着“先停一下”'], ['other', '对方换了一个对话（/clear）'], ['channel', '对方连不上'], ['no-session', '那个任务没有会话'], ['closed', '那个任务关闭了'],
         ['not-ready', '对方起了 2 分钟没有好'], ['old-channel', '对方会话里送消息的程序是旧的一版，重启过才收得到'], ['refused', '台账驳回了'], ['a-new-word', 'a-new-word'],
       ] as const).map(([why, word]): [number, Partial<NoticeReport>, string] => [16, { state: 'left', why }, `没有送：${word}`]),
     ];
@@ -32,7 +32,7 @@ describe('what is said of a notice', () => {
     const of = (ledger: NoticeReport['ledger']) => ledgerSaid(notice({ ...noted, ledger, ack: { at: AT, ledger } }));
     for (const [ledger, word] of [
       [{ is: 'writing' }, '正在写'], [{ is: 'stored', seq: 41 }, '记进了（#41）'], [{ is: 'stored' }, '记进了'], [{ is: 'queued' }, '在 Mac 上排着，还没有记进'], [{ is: 'refused', code: 'not-open', reason: '没有开着' }, '驳回了：没有开着（not-open）'],
-      [{ is: 'failed', code: 'no-worktree' }, '没有写成：没有目录可用'], [{ is: 'failed', code: 'no-ledger' }, '没有写成：这台 Mac 的调度程序没有配台账'], [{ is: 'failed', code: 'peer-uid' }, '没有写成：peer-uid'], [{ is: 'unknown' }, '不知道记没记下'],
+      [{ is: 'failed', code: 'no-worktree' }, '没有写成：没有目录可用'], [{ is: 'failed', code: 'no-ledger' }, '没有写成：这台 Mac 的调度程序没有配台账'], [{ is: 'failed', code: 'peer-uid' }, '没有写成：peer-uid'], [{ is: 'failed', code: 'notice-not-stored' }, '没有写成：回执时通知没有记进'], [{ is: 'unknown' }, '不知道记没记下'],
     ] as [NoticeReport['ledger'], string][]) expect(of(ledger)).toEqual({ notice: word, ack: word });
     expect([kindOf(notice()), kindOf(notice(noted)), kindOf(notice({ kind: 'prerequisite' })), kindOf(notice({ kind: 'x' }))]).toEqual([undefined, '判据要求的', '跨项目的前提', 'x']);
   });
@@ -42,6 +42,9 @@ describe('what is said of a notice', () => {
     const events = [event(42, 'task', 41), event(43, 'project', 40), event(44, 'project', 41), event(45, 'project', 41, 'notice.send')], sent = notice({ ledger: { is: 'stored', seq: 41 }, ack: { at: AT } });
     expect(receiptsOf(sent, events).map(r => [r.by, r.text])).toEqual([['session', '会话读到了'], ['project', '项目答复了：已经改好']]);
     expect(receiptsOf({ ...sent, ack: undefined }, events).map(r => r.by)).toEqual(['project']);
+    // Above an answer it does not say that there is none; and where the events read begin after it, that one may not have been read.
+    expect([noticeSaid({ ...sent, ack: undefined }, true).word, noticeSaid(sent, true).word]).toEqual(['送到了', '回了，下面是回执']);
+    expect([isCut(sent, 42), isCut(sent, 41), isCut(sent, undefined), isCut(notice(), 42), isCut(notice({ ledger: { is: 'queued' } }), 42)]).toEqual([true, false, false, false, false]);
     expect(receiptsOf(notice({ ack: { at: AT } }), events).map(r => r.by)).toEqual(['session']);
   });
 

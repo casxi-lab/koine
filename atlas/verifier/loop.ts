@@ -129,8 +129,9 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     try {
       given = await ask(report, launcher === undefined && whole !== undefined ? UNTOLD : {});
     } catch (e) {
-      if (!(e instanceof Status && e.status === 400 && !plain && (whole !== undefined || sent.some(r => r.stage || r.of)))) throw e;
-      if (known || much !== MUTE) log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less'
+      // 413: it is too long, and then it is what the sessions said that is left out first. No command comes before a report is taken.
+      if (!(e instanceof Status && (e.status === 400 || e.status === 413) && !plain && (whole !== undefined || sent.some(r => r.stage || r.of)))) throw e;
+      if (known || much !== MUTE) log(known ? `the site refuses the part of a report that is about the launcher (${e.status}), which it has taken before: it is told less`
         : much === ALL ? 'the site does not know all of the launcher\'s part of a report: it is told what one before it knew' : 'the site does not know the launcher yet: it is told what it knows');
       if (much === ALL) lessUntil = clock() + LESS_MS;
       // Where there is no such thing in it, a report without it is the same once more.

@@ -5406,7 +5406,7 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without the answers to messages (`withoutTalk` in
+  poll that hangs is given up and made anew. A server that answers a report with `400`, or with `413` for its length, gets for ten minutes the same without what the sessions said (`withoutTalk` in
   `carry.ts`), then without what the fourth batch of T01 has added (`asBefore`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
@@ -5415,7 +5415,8 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 **A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
 
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
-- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported.
+- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
+  [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).
 - What he wrote comes into the session under a sentence of the launcher's, which says when he signed it, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
   within the quotation.
 - The session answers once, with the tool `reply`. The launcher takes that from the session the message was for and no other, up to 4,000 characters in 200 lines, and not
@@ -5505,7 +5506,7 @@ launcher reads from the connection and its roster, and no tool asks.
   The limits (`notices` of the config) are for a task, whichever its session: all that were taken count, sent or not. What is over them by more than `kept` in an hour is not taken, and counted.
 - **It is sent once at most.** `notices.json` in the launcher's state directory, the account, says before each step that it is taken, and has no text; the text is in `talk.json` until the site has it. The account goes back
   seven days. One that was to be sent when the launcher stopped is looked for in the session's record, and never sent again.
-- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and no word of the text. What the other kinds are for
+- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and of one of the `projects` in the config, and no word of the text. What the other kinds are for
   and who answers them is in koine's `metadata.md` (告知与回执).
 
 **A session's events are written by its own channel server** (`launcher/ledger.ts`), not by the launcher or the verifier, and as any session's through the [ledger agent](#guards-and-the-ledger-agent):
@@ -5513,9 +5514,9 @@ launcher reads from the connection and its roster, and no tool asks.
 - It starts a program for each event anew (`writer.ts`, `ledger-writer.mjs` where it is installed), by absolute paths and with an empty environment, in a worktree of the project, for the agent recognises the project by that alone.
   The channel server itself stays in `/`. Nothing is written in the worktree, and nothing that lies there is run.
 - Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
-- The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, and with that whatever takes a new number.
+- The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
 - It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue is asked after until it is
-  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others goes to the session whole, and to the site.
+  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site.
 - Without `ledger` in the launcher's config a notice and its receipt go all the same, and are said not to be in the ledger.
 
 ### Whether an answer is the owner's

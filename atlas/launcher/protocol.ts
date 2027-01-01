@@ -178,7 +178,7 @@ export interface NoticeParty { task: string; account?: number; session?: string 
 export type Written = { is: 'stored'; seq?: number } | { is: 'queued' | 'unknown' } | { is: 'refused'; code: string; reason: string } | { is: 'failed'; code: string };
 /** Why a notice stays on the site: nothing of it was sent, and nothing will be (progress/data/koine-0.4/a02-t02-states.tsv, 16). */
 export type Left =
-  | 'limit' | 'stopped' | 'paused' | 'other' | 'channel' | 'no-session' | 'closed' | 'not-ready' | 'old-channel'
+  | 'limit' | 'launcher-stopped' | 'stopped' | 'paused' | 'other' | 'channel' | 'no-session' | 'closed' | 'not-ready' | 'old-channel'
   | 'refused'; // by the ledger's guards
 /** What became of its event in the ledger; none, there is none to be. `rejected`: what the ledger agent told with it of events of others. */
 export interface NoticeEntry {

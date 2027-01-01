@@ -669,6 +669,37 @@ describe('with a server that is not trusted', () => {
     expect(log.join('\n')).not.toContain('样例');
   });
 
+  it('koine/0.4/A02/T02: with all that the sessions may have said at its longest a stop gets there with the next request, and so does all of it, by and by; also where the site finds a report too long', async () => {
+    const MOST = 256 << 10, long = (n: number) => '\u{1F600}'.repeat(n), T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), AT = '2027-01-15T08:30:12Z', n8 = (i: number) => String(i).padStart(8, '0');
+    const other = { type: W, subject: long(80), code: W, reason: long(200) }, entry = { ledger: { is: 'refused', code: W, reason: long(200) }, rejected: Array(5).fill(other) }, party = { task: T, account: 9, session: '0a1b2c3d' };
+    const talk = Array.from({ length: 5 }, (_, i) => ({ number: `cmd-20270115T083012Z-${n8(i)}`, text: long(4000) }));
+    const list = Array.from({ length: 5 }, (_, i) => ({ number: `notice-20270115T083012Z-${n8(i)}`, rev: 1, at: AT, from: party, to: party, state: 'left', why: W, since: AT, kind: W, about: `${T} D99`, ...entry, ack: { at: AT, ...entry }, text: long(2000) }));
+    for (const most of [MOST, 100 << 10]) {
+      const c = await new Chain().opened(), real = c.v.launcher!, { command } = await c.command('stop'), d = await c.v.delivery(command), { digest } = await identify(command);
+      c.v.launcher = { do: r => real.do(r), sync: async r => {
+        const has = new Map(r.notices), { talk: _, notices: __, ...a } = await real.sync(r);
+        return { ...a, talk: talk.filter(x => !(r.talk ?? []).includes(x.number)), notices: { list: list.filter(x => !has.has(x.number)), missed: [] } } as Awaited<ReturnType<typeof real.sync>>;
+      } };
+      c.restart('verifier');
+      await c.wait(1);
+      const given: string[] = [], sizes: number[] = [], answer: Answer = (body, res) => {
+        sizes.push(Buffer.byteLength(JSON.stringify(body)));
+        if (sizes.at(-1)! > most) return says(413)(body, res);
+        given.push(...(body.launcher?.talk ?? []).map((x: { number: string }) => x.number), ...(body.launcher?.notices?.list ?? []).map((x: { number: string }) => x.number));
+        gives(...(sizes.filter(s => s <= most).length === 1 ? [d] : []))(body, res);
+      };
+      const s = await server(...Array(12).fill(answer));
+      loop(c.v, s.at);
+      const has = (b: Record<string, any>) => b.results.some((r: { digest: string }) => r.digest === digest);
+      await vi.waitFor(() => expect(s.bodies.some(has)).toBe(true), LIMIT);
+      // No request came before the one that got it, but the one that was too long.
+      expect([s.bodies.findIndex(has), sizes.filter(n => n > most).length]).toEqual(most === MOST ? [1, 0] : [2, 1]);
+      if (most < MOST) continue;
+      await vi.waitFor(() => expect(new Set(given).size).toBe(10), LIMIT);
+      expect(Math.max(...sizes)).toBeLessThanOrEqual(MOST);
+    }
+  });
+
   it('koine/0.4/A02/T02: a notice is told to the site until that has taken it, and again when it has changed', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last, { notices } = c.mac.launcher;
     claude.notify('kalyx/0.3/F06/T01', '样例');

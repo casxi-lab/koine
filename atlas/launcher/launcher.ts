@@ -96,6 +96,8 @@ interface Track {
   arrival?: Arrival;
   /** Its turn is over without a word, and a command in the background is still there. */
   over?: boolean;
+  /** Something ran in the background of its session since it came. */
+  behind?: boolean;
 }
 
 const AFTER: Record<Result, Became> = {
@@ -731,9 +733,10 @@ export class Launcher {
     if (file.since <= arrival.at || (!channel && !rested)) return;
     const mark = this.roster.marks[s.task];
     if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.send(c, s);
-    // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent.
-    if (file.status === 'idle') this.result(c, { state: 'no-report' });
-    else track.over = true;
+    // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
+    // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
+    if (file.status === 'shell') track.over = track.behind = true;
+    else if (!track.behind || rested) this.result(c, { state: 'no-report' });
   }
 
   private result(c: Command, b: Became): void {
