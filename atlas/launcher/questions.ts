@@ -22,7 +22,7 @@ import { sha256 } from '../ledger/hash.ts';
 import { type Ask, AT_ONCE, type Asked, askedOf } from '../shared/ask.ts';
 import { questionText } from '../shared/command/digest.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
-import { arrivalOf, type SessionFile } from './claude.ts';
+import { atRest, readOn, type Seen } from './claude.ts';
 import type { Channel } from './link.ts';
 import { becameOf, isOfNotice, type Sight } from './notices.ts';
 import { answerSaid } from './prompts.ts';
@@ -112,7 +112,7 @@ export class Questions {
   private readonly given = new Map<string, { g: Given; at: number }>();
   private readonly waits = new Map<string, Became>();
   /** Of each that was sent: how far the record of its session was read for it, and since when it is waited for, which begins anew while the session does not run. */
-  private readonly tracks = new Map<Answer, { read: number; since: number }>();
+  private readonly tracks = new Map<Answer, Seen & { since: number }>();
   /** Since when an event is waited for, by its id. */
   private readonly since = new Map<string, number>();
   /** What each connection was told and asked already, by the id. */
@@ -270,12 +270,15 @@ export class Questions {
     if (a.state === 'received') return this.bring(r, asked, a);
     if (a.state !== 'sending' && a.state !== 'delivered') return;
     const { sight, clock } = this.o, s = this.sessionOf(r), file = s && sight.fileOf(s), record = s && sight.recordOf(s);
-    if (!this.tracks.has(a)) this.tracks.set(a, { read: a.from!, since: clock() });
+    if (!this.tracks.has(a)) this.tracks.set(a, { read: a.from!, arrivals: [], since: clock() });
     const track = this.tracks.get(a)!;
     if (a.state === 'sending' && record !== undefined) {
-      const { arrival, read } = arrivalOf(record, track.read, a.number, a.seq);
-      Object.assign(track, { read, ...(arrival && { since: clock() }) });
-      if (arrival) this.change(a, { state: 'delivered', arrived: arrival.at });
+      readOn(record, a.number, track, clock());
+      const arrival = track.arrivals.find(({ seq }) => seq === a.seq);
+      if (arrival) {
+        track.since = clock();
+        this.change(a, { state: 'delivered', arrived: arrival.at });
+      }
     }
     // It was put away with its task: no receipt comes any more, and nothing is sent to it.
     if (a.state === 'delivered' && (!s || s.archived)) return this.change(a, { state: 'no-report', reason: 'closed' });
@@ -320,7 +323,10 @@ export class Questions {
   private isThere(a: Answer, s: Session): boolean | undefined {
     try {
       const record = this.o.sight.recordOf(s);
-      return record === undefined ? undefined : [1, 2].some(seq => seq > a.seq && arrivalOf(record, a.from ?? 0, a.number, seq).arrival !== undefined);
+      if (record === undefined) return undefined;
+      const seen: Seen = { read: a.from ?? 0, arrivals: [] };
+      readOn(record, a.number, seen, this.o.clock());
+      return seen.arrivals.some(({ seq }) => seq > a.seq);
     } catch {
       return undefined;
     }
@@ -331,7 +337,7 @@ export class Questions {
     if (isThere) return this.change(a, { state: 'unknown' });
     const { sight, clock } = this.o, from = sight.written(s), seq = a.seq + 1, digestOf = ({ question, options }: Pick<Asked, 'question' | 'options'>) => sha256(questionText({ decision: g.decision, question, options, earlier: [] }));
     this.change(a, { state: 'sending', seq, from });
-    this.tracks.set(a, { read: from, since: clock() });
+    this.tracks.set(a, { read: from, arrivals: [], since: clock() });
     sight.channelOf(s)!.send({ op: 'send', kind: 'owner-answer', number: a.number, seq, text: answerSaid(g, { isChanged: digestOf(asked) !== digestOf(g), isPaused: sight.isPaused(s) }) });
   }
 
@@ -359,5 +365,3 @@ export class Questions {
     (this.o.write ?? writeWhole)(this.file, `${JSON.stringify({ asked: this.kept }, null, 1)}\n`);
   }
 }
-
-const atRest = ({ status }: SessionFile): boolean => status === 'idle' || status === 'shell';

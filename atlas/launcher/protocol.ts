@@ -51,6 +51,9 @@
 // - `antigravity` (koine/0.4/A02/T04, design rows 56 and 57) is asked for as `talk` is, and is given where the config has the App: whether it answers, which account
 //   is signed in, and the sessions that the launcher has opened in it. They are not among `sessions`: who does not ask would take them for Claude Code's.
 //   → { …, "antigravity": true }     ← { …, "antigravity": { "app": "on", "account": 1, "accounts": [1, 2], "sessions": [AppSession, …] } }
+// - `leads` (koine/0.4/A03/T01, design rows 61 and 62) is asked for in the same way: the sessions that lead a project's stage, which are not among `sessions`,
+//   for they have no task. This launcher opens none: it takes the key, and its answer has none.
+//   → { …, "leads": true }     ← { …, "leads": [LeadReport, …] }
 //
 // For a session in the App the states are those of progress/data/koine-0.4/a02-t04-states.tsv, and what is under way may have a reason, too. A stop that cannot be done, and of
 // which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
@@ -61,7 +64,10 @@
 //   → { "op": "answers", "answers": [Given, …] }     ← { "ok": true, "answers": { "<digest>": { "state": "received", "reason": "session-stopped" }, … } }
 //
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
-// session's record has it, `since` says since when.
+// session's record has it, `since` says since when. It is taken while the session is at work, too, and `wait` is said of it only where that has
+// another conversation now (`other`); a launcher from before OD-D731 says it of any session that is not at rest. Where no answer comes, and the
+// session is at work still, `no-report` has the `detail` busy. `delivered` with the `detail` merged: it came into another turn, where a session
+// does not do it, and is said again when that one is over and no other goes on; `merged`: so it was each time, or it cannot be said again.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.
@@ -185,6 +191,11 @@ export interface SessionReport {
   archived?: string;
   /** Of one that is stopped: whether its record is there cannot be read. */
   record?: 'unread';
+  /**
+   * How much of its context is used, in whole percent of where Claude Code compacts it, as that says itself (koine/0.4/A03/T01); none: no reading, as where
+   * another conversation goes on in it (`other`). It is told to the site, and nothing here goes by it.
+   */
+  context?: number;
   /** It stands at a dialog that is not on the list; somebody has to look at it on the Mac. */
   dialog: boolean;
   /** What it was opened with, and what is read back; null is not read yet. */
@@ -198,6 +209,13 @@ export interface SessionReport {
   unwritten?: Unwritten[];
   /** And events of others that the ledger agent refused, which it told this session (row 71). */
   refused?: { type: string; code: string; task?: string }[];
+}
+/** A session that leads a project's stage (koine/0.4/A03/T01, design row 61), as the site may have it: no title, no link, no path, no name of an account. */
+export interface LeadReport extends Pick<SessionReport, 'session' | 'account' | 'status' | 'context' | 'asked' | 'actual'> {
+  /** `koine/0.4` */
+  stage: string;
+  /** The session that has taken over from it, and its account. */
+  handed?: { session: string; account: number };
 }
 /** One of the eight phases (progress/data/koine-0.4/a02-t02-phases.tsv), and why the ledger does not have it, as in `Written`. */
 export interface Unwritten { batch: number; phase: string; round?: number; edge?: 'out' | 'back'; is: Exclude<Written['is'], 'stored'>; code?: string }
@@ -299,7 +317,7 @@ export interface Given {
 }
 
 export type Request =
-  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][]; antigravity?: true }
+  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][]; antigravity?: true; leads?: true }
   | { op: 'do'; command: string; brief?: string; until: number; process: string }
   | { op: 'answers'; answers: Given[] };
 
@@ -323,6 +341,7 @@ export type SyncAnswer = {
   talk?: Reply[];
   notices?: NoticesReport;
   antigravity?: AppReport;
+  leads?: LeadReport[];
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
 export interface AnswersAnswer { ok: true; answers: Record<string, Became> }
@@ -347,7 +366,7 @@ export function readRequest(v: unknown): Request | string {
     return v as Request;
   }
   if (v.op === 'sync') {
-    const other = only('tasks', 'done', 'commands', 'line', 'talk', 'notices', 'antigravity');
+    const other = only('tasks', 'done', 'commands', 'line', 'talk', 'notices', 'antigravity', 'leads');
     if (other !== undefined) return `sync has no ${other}`;
     if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
     for (const k of ['done', 'commands']) {
@@ -357,7 +376,7 @@ export function readRequest(v: unknown): Request | string {
     if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
     if (v.talk !== undefined && !(Array.isArray(v.talk) && v.talk.length <= LISTED && v.talk.every(n => typeof n === 'string'))) return `talk is not a list of at most ${LISTED} numbers`;
     if (v.notices !== undefined && !(Array.isArray(v.notices) && v.notices.length <= LISTED && v.notices.every(n => Array.isArray(n) && n.length === 2 && typeof n[0] === 'string' && Number.isSafeInteger(n[1])))) return `notices is not a list of at most ${LISTED} numbers, each with its last change`;
-    if (v.antigravity !== undefined && v.antigravity !== true) return 'antigravity is only asked for';
+    for (const k of ['antigravity', 'leads']) if (v[k] !== undefined && v[k] !== true) return `${k} is only asked for`;
     return v as Request;
   }
   if (v.op === 'answers') {
@@ -379,13 +398,16 @@ const isFact = (v: unknown): v is TaskFact =>
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to
- * the session; `now`, at once, to the session whatever it does. The kinds that nobody carries out yet are here for the task that does.
+ * the session; `now`, at once, to the session whatever it does; `soon`, like `now`, but it does not get old, no later one takes its
+ * place, and it is said again where nothing comes of it (OD-D731). The kinds that nobody carries out yet are here for the task that does.
  */
-export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now'>> = {
-  advance: 'idle', dispatch: 'idle', message: 'idle',
+export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now' | 'soon'>> = {
+  advance: 'idle', dispatch: 'idle',
+  message: 'soon',
   stop: 'process', restart: 'process',
   pause: 'now', resume: 'now', answer: 'now', permission: 'now',
 };
 
-/** How old one of `process` and `now` may be when it first comes (design row 51). */
+/** How old one of `process` and `now` may be when it first comes (design row 51); and whether a command is one of these. */
 export const FRESH_MS = 5 * 60_000;
+export const getsOld = (kind: string): boolean => WHEN[kind] === 'process' || WHEN[kind] === 'now';

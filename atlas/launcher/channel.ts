@@ -310,6 +310,11 @@ function take(c: net.Socket, v: unknown): void {
   if (isObj(v) && v.op === 'write') return void (v.waits === true ? ledger.follow : ledger.write).call(ledger, (v as unknown as Write).draft);
   if (!isMessage(v)) throw new Error('not a message of the launcher\'s');
   if (v.kind === 'owner-command') given.add(v.number);
+  // It is said again, so that it was not done is of the time before: what comes of it now can be reported.
+  if (Object.hasOwn(state.results, v.number) && state.results[v.number] !== '做了') {
+    delete state.results[v.number];
+    listening.forEach(tell);
+  }
   void mcp.notification({ method: 'notifications/claude/channel', params: { content: v.text, meta: { kind: v.kind, number: v.number, seq: String(v.seq), ...(v.kind === 'line-notice' && { from: v.from, session: v.session }) } } });
 }
 

@@ -40,16 +40,12 @@ describe('opening', () => {
   });
 
   it('case 6: says where the model, the effort or ultracode is another than was asked for, and speaks all the same', async () => {
-    for (const [what, change] of [
-      ['model', (f: any) => (f.model.id = 'sample-6')], ['effort', (f: any) => (f.effort.level = 'low')], ['ultracode', undefined],
-    ] as const) {
+    for (const [what, other] of [['model', { model: { id: 'sample-6' } }], ['effort', { effort: { level: 'low' } }], ['ultracode', undefined]] as const) {
       const r = new Rig();
       r.world.boots = c => {
         c.ready();
-        const file = c.env('ATLAS_STATUS')!, f = JSON.parse(readFileSync(file, 'utf8'));
-        change?.(f);
-        writeFileSync(file, JSON.stringify(f));
-        if (!change) c.screens = [SCREENS.prompt('○ medium · ultracode · /effort')];
+        if (other) c.line(other);
+        else c.screens = [SCREENS.prompt('○ medium · ultracode · /effort')];
       };
       const c = await r.do('dispatch');
       r.wait(1);
@@ -706,8 +702,8 @@ describe('sending', () => {
     expect(r.launcher.journal.digests).toHaveLength(1);
   });
 
-  it('case 37: knows for each kind whether it waits for the session, goes to the process or is said at once', () => {
-    expect(WHEN).toMatchObject({ message: 'idle', answer: 'now', permission: 'now', advance: 'idle', dispatch: 'idle', pause: 'now', resume: 'now', stop: 'process', restart: 'process' });
+  it('case 37: knows for each kind whether it waits for the session, goes to the process, or is said at once, for five minutes or for good', () => {
+    expect(WHEN).toMatchObject({ message: 'soon', answer: 'now', permission: 'now', advance: 'idle', dispatch: 'idle', pause: 'now', resume: 'now', stop: 'process', restart: 'process' });
     const kinds = new Set(FORMS.map(f => f.kind));
     expect(Object.keys(WHEN).filter(k => !kinds.has(k))).toEqual([]);
   });

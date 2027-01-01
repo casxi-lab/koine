@@ -407,7 +407,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       expect(t.log.filter(l => l.includes(`by the plan at ${commit}`))).toHaveLength(2);
       expect(t.log.filter(l => l.includes(`, from ${dir} (the task's)`))).toHaveLength(11);
       expect(execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
-      expect(t.record().filter(l => l.type === 'user')).toHaveLength(2);
+      // Beside the brief and the message nothing was said; the message, which it does not answer, once more.
+      expect(t.record().filter(l => l.type === 'user' && l.message.content.includes(' seq="1">'))).toHaveLength(2);
     } finally {
       ledger.close();
     }
@@ -527,6 +528,18 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
   });
 
+  it('koine/0.4/A02/T04: what comes into another turn is said again when that is over, with an agent in the background too, and what the session said of it there does not stand in the way of what it reports then', async () => {
+    const t = new Terminal({ says: '做了', busy: 1500, agent: true, merged: '没有做', answers: [{ tool: 'done', with: { result: '做了' } }] });
+    await t.until(await t.now('dispatch'), 'delivered');
+    const c = await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+    await t.until(c, 'done');
+    const lines = t.record(), at = (what: (l: Record<string, any>) => boolean) => lines.findIndex(what), seq = (n: number) => `number="${c.number}" seq="${n}"`;
+    const [came, over, again] = [at(l => l.type === 'attachment' && l.attachment.prompt.includes(seq(1))), at(l => l.subtype === 'turn_duration'), at(l => l.type === 'user' && l.message.content.includes(seq(2)))];
+    expect([came > 0, over > came, again > over, lines.filter(l => JSON.stringify(l).includes(c.number) && l.type !== 'answered')]).toEqual([true, true, true, expect.objectContaining({ length: 2 })]);
+    expect(told(t)).toEqual([[false, '记下了'], [false, '记下了']]);
+    expect((await t.session()).status).toBe('busy');
+  });
+
   it('koine/0.4/A02/T02, case 20: nothing is said to another program that has taken the place of a session\'s channel server', async () => {
     const t = new Terminal({ says: '做了' }), heard: string[] = [];
     await t.until(await t.now('dispatch'), 'done');
@@ -543,7 +556,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
         t.launcher.tick();
         await sleep(100);
       }
-      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: false, code: 'wait', why: 'unread' }, [], 1]);
+      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: true, state: 'received' }, [], 1]);
     } finally {
       server.close();
     }

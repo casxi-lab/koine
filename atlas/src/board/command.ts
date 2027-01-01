@@ -249,7 +249,7 @@ export function messageNote(text: string): ReturnType<typeof noteSaid> {
 }
 /** Of a message that is nothing but a word to stop: that is done by a button, and at once. */
 export const stopNote = (text: string): string | undefined =>
-  /^(?:请|先|快|马上|立刻)*(?:暂停|停)(?:止|下|下来|一下|掉|吧|了)*[。.!！]*$|^stop[.!]*$/iu.test(noteText(text)) ? '要停它，用“停止”或“先停一下”的按钮：消息要等它空下来才送到。' : undefined;
+  /^(?:请|先|快|马上|立刻)*(?:暂停|停)(?:止|下|下来|一下|掉|吧|了)*[。.!！]*$|^stop[.!]*$/iu.test(noteText(text)) ? '要停它，用“停止”或“先停一下”的按钮：消息送进去了，它也不一定马上看。' : undefined;
 
 // --- the characters that do not show -------------------------------------------------------------
 

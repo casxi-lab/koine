@@ -23,7 +23,7 @@ export interface Command extends Became {
   /** The id of the session it is for, and that one's task, unless it ended before there was one. */
   session?: string;
   task?: string;
-  /** How often it was sent, and where the session's record ended before the last time. */
+  /** How often it was sent, and where the session's record ended before the first time. */
   seq: number;
   from: number;
 }
@@ -92,7 +92,7 @@ export class Journal {
     } else if (l.what !== 'archived' && l.what !== 'dropped') {
       const c = this.commands.get(l.digest);
       if (!c) throw new Error('of a command that was not received');
-      if (l.what === 'sending') Object.assign(c, { state: 'sending', seq: l.seq, from: l.from });
+      if (l.what === 'sending') Object.assign(c, { state: 'sending', detail: undefined, seq: l.seq, from: l.seq === 1 ? l.from : c.from });
       else if (l.what === 'result') Object.assign(c, { state: l.state, reason: l.reason, detail: l.detail, since: l.since });
       else throw new Error('of no kind it knows');
     }

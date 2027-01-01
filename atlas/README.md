@@ -5297,6 +5297,8 @@ of this is there without a launcher, or with one that hands no answers on (the t
 
 - A message has at most 2,000 characters and may have several lines. It goes to any session of the launcher's: one that is stopped or put away is opened first. Only one
   whose channel server is from before there were answers has to be restarted; the page says so.
+- It goes in as soon as it is signed, also while the session is at work (OD-D731). So there is little time to take it back, and where the session is in a turn it is done after that one; the box and the sheet that he signs on say both. That the session
+  has read it the page never says: nobody can see that before it answers.
 - Beside the box stands that what he writes is to be written as for the public, since a session may quote it in a record. The tool with which a session answers says the same to it.
 - **An answer is text and nothing else**: no Markdown and no links. It stands in a box of its own as 会话写的, six lines of it until it is opened, and what is stacked up in it
   is not drawn outside (`Words` in `parts.tsx`).
@@ -5429,14 +5431,30 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400`, or with `413` for its length, gets for ten minutes the same without what the sessions said (`withoutTalk` in
-  `carry.ts`), then without what the fourth batch of T01 has added (`asBefore`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
+  poll that hangs is given up and made anew. A server that answers a report with `400` is an older one, and gets for ten minutes the same without the newest thing in it, and if it refuses that too, without the next as well: the sessions that lead a stage and how
+  full each context is (`withoutLeads` in `carry.ts`), the sessions in the App (`withoutApp`), what the sessions said (`withoutTalk`), what the fourth batch of T01 has added (`asBefore`), and then all that is of the launcher. So it lacks only what it does
+  not know. With `413`, for its length, it begins with what the sessions said. The log says whether it had taken the whole before. A launcher that is older is asked in the same order (`sync` in `verifier/launcher.ts`). One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
   cannot be noted as taken does not keep back the commands of the same answer.
 
-**A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
+**A message** (koine/0.4/A02/T02) goes the same way as an advance, and differs in this:
 
+- **It is said at once** (`soon` in `WHEN` of `launcher/protocol.ts`, OD-D731): while the session is at work too, whatever else is under way for it but a stop or a restart, and before every step that waits. It does not get old as a pause does, and a later
+  one does not take its place. It waits in the queue only while the session has another conversation since a `/clear`. An advance waits for a message that is not done with, as before. With a launcher from before OD-D731
+  a message waits for the session to be at rest, as a step does; the verifier finds that out from its first answer. The parts are replaced in this order: the site, the ledger agent, the verifier, the launcher; until the last of them a message waits so.
+- **What comes into a turn that is going on is not done there, and does not count.** Claude Code puts words of its own around it, that it is not from the user and not to be acted on, and the sessions keep to that (none of 10 was done, tried
+  with a real session on 2027-01-01). They are right to, and the system prompt is not to teach them otherwise (`Arrival` in `launcher/claude.ts` says why). So it is said again when that turn is over and the next one has not begun: Claude Code writes `turn_duration`
+  into the session's record at the end of each, also with an agent in the background; where a version writes none, when the session is at rest. Most often it writes none for a turn that an
+  error of the API broke off, such as a quota that is used up: then it waits for the next turn that has one, or for the session to be at rest. With no agent in the background that is at once, so that it is said again at once, and maybe for nothing. The next one has begun where an answer stands after that line, and then it waits for the end of that one; words
+  alone count for a minute, for there are some that no turn comes of; and a session at rest has begun none (`nextHasBegun` there). The site says meanwhile that it is done after the present turn. That the session reports with `done` that it
+  has not done it, or has stopped, does not end it then; an answer does.
+- **One that came as a turn of its own and is not answered is said once more**, when that turn is over, and then the session has come to rest or ten minutes have gone by, whichever is first: with an agent in the background a session is at work for hours. However long the turn is, it is not said again in it.
+  After the second time the same counts, and then there is no answer. Each time it has the same number, and the next `seq`; a session is told that it does a number once. In all it is said four times at most; if the last time it came into
+  another turn, the site says that it may not have been looked at. A launcher that was started again in between has not the text any more, and does not say it again; nor is it said again
+  where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then.
+- **Of several each is said again by itself**, as they were signed, the next one when the turn of the one before is over (`sayAgain` in `launcher/launcher.ts`): of two at a time the second would come into the turn of the first. One that is answered, or over
+  otherwise, keeps none back any more, nor does one that is not in the record two minutes after it was said again. The first time none waits for another.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
 - It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
   [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).
@@ -5513,7 +5531,7 @@ Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carr
 before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
 the server, the ledger agent and the sockets as they are; what is not real in it is in the head comment of `verifier/tests/programs.ts`, which starts them. `e2e/whole.spec.ts` goes
 that way once from the built site in a browser, where a passkey signs, in a job of its own (`.github/workflows/e2e.yml`).
-Of messages and answers, by the numbers in `a02-t02-cases.tsv`: `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
+Of messages and answers, by the numbers in `a02-t02-cases.tsv` (and, under "a message is said at once", by those of the eight cases of OD-D731): `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
 the way between, `verifier/tests/answers.test.ts` for `owner-answer`, `tests/site/messages.test.ts` and `e2e/launcher.spec.ts` for the pages; cases 21 and 22 are in `ci/verifier-mac.sh`.
 
 ### Notices between the sessions
@@ -5679,7 +5697,8 @@ node <out.mjs> --config <file> files | check | start
 
 A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at
 rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.
-A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again.
+A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again:
+a message is said a second time only where the record has the first.
 
 **Putting away.** Once a task is closed, its session is stopped and kept in the roster as put away (`archived`): it has no seat any more, and stands on `/sessions` in a
 fold of its own. It is the one thing the launcher does that nobody has signed. So three things have to hold at once: the ledger says that the task is closed, by an event that bears

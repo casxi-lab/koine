@@ -7,12 +7,13 @@
 // A launcher from before the sessions could answer, or send one another notices (koine/0.4/A02/T02), refuses the whole `sync` for the key `talk` or
 // `notices`: it is asked again at once without both, each time, for it may be another launcher by then. It gives neither then, and a stop is done as ever.
 // What of a session's reports the ledger does not have it says of its own accord (`unwritten`), which one from before that has not. One from before the
-// Antigravity App (koine/0.4/A02/T04) knows both and not the key `antigravity`, so that one alone is left out first.
+// Antigravity App (koine/0.4/A02/T04) knows both and not the key `antigravity`, so that one alone is left out before them; and before that the key
+// `leads`, which one from before the handing over (koine/0.4/A03/T01) does not know.
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type AnswersAnswer, type AppReport, type AppSession, type Became, type DoAnswer, type Given, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
+import { type AnswersAnswer, type AppReport, type AppSession, type Became, type DoAnswer, type Given, type LeadReport, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
 import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
@@ -37,7 +38,7 @@ export interface Launcher {
 
 /** What the site takes (deploy/atlas_server/commands.py): for one thing beyond that it refuses the whole report. */
 export const TAKEN = {
-  WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK,
+  WORD: /^[a-z][a-z-]{0,31}$/, DETAIL: /^[a-z0-9][a-z0-9.-]{0,31}$/, MODEL: /^[!-~]{1,64}$/, SESSION: /^[0-9a-f]{8}$/, TASK, STAGE: /^[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}$/,
   PROGRAM, SWAP: new Set<unknown>(['tight', 'very-tight', 'unread', null] satisfies Memory['swap'][]), PROGRAMS: 10, MOST: 1e7,
   STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
   SESSIONS: 50,
@@ -68,7 +69,7 @@ function sessionOf(v: unknown): SessionReport[] {
   if (!isObj(v) || !fits(TAKEN.SESSION, v.session) || !fits(TAKEN.TASK, v.task) || !isAccount(v.account)) return [];
   const { session, task, account, status } = v;
   return [{
-    session, task, account: account as number, ...(isTime(v.archived) && { archived: v.archived }), ...(v.record === 'unread' && { record: v.record }), status: TAKEN.STATUSES.has(status) ? (status as SessionReport['status']) : 'unread', dialog: v.dialog === true,
+    session, task, account: account as number, ...(isTime(v.archived) && { archived: v.archived }), ...(v.record === 'unread' && { record: v.record }), status: TAKEN.STATUSES.has(status) ? (status as SessionReport['status']) : 'unread', ...(isPercent(v.context) && { context: v.context }), dialog: v.dialog === true,
     asked: tuningOf(v.asked), actual: tuningOf(v.actual), otherVersion: v.otherVersion === true, oldChannel: v.oldChannel === true, ...unwrittenOf(v),
   }];
 }
@@ -83,7 +84,16 @@ function unwrittenOf({ unwritten, refused }: Record<string, unknown>): Pick<Sess
 }
 const isAccount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 9;
 const isTime = (v: unknown): v is string => typeof v === 'string' && validDateTime(v);
+const isPercent = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100;
 const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= TAKEN.MOST;
+/** The sessions that lead a stage, each as it was said, without what is no part of it; where a part is not of its form, that session is left out, and the others get there. */
+const leadsOf = (v: unknown[]): LeadReport[] => v.flatMap((l): LeadReport[] => {
+  const isTuning = (x: unknown) => isObj(x) && Object.entries(tuningOf(x)).every(([k, is]) => is === x[k]), isSession = (x: unknown) => isObj(x) && fits(TAKEN.SESSION, x.session) && isAccount(x.account);
+  if (!isObj(l) || !isSession(l) || !fits(TAKEN.STAGE, l.stage) || !TAKEN.STATUSES.has(l.status) || !isTuning(l.asked) || !isTuning(l.actual)) return [];
+  const { session, stage, account, status, context, handed } = l as unknown as LeadReport;
+  if ((context !== undefined && !isPercent(context)) || (handed !== undefined && !isSession(handed))) return [];
+  return [{ session, stage, account, status, ...(context !== undefined && { context }), asked: tuningOf(l.asked), actual: tuningOf(l.actual), ...(handed && { handed: { session: handed.session, account: handed.account } }) }];
+}).slice(0, TAKEN.SESSIONS);
 /** How the seats and the memory are, as the site may have them; what is not of that form is not said. */
 function seatsOf(v: unknown): SyncAnswer['seats'] | undefined {
   const isPair = (x: unknown) => Array.isArray(x) && x.length === 2 && x.every(isCount);
@@ -182,8 +192,9 @@ export class LauncherSocket implements Launcher {
   async sync(r: Parameters<Launcher['sync']>[0]): Promise<Heard> {
     let a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
     const isOlder = () => (a as unknown as Partial<Refusal>).code === 'bad-request';
-    if (isOlder() && r.antigravity) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, antigravity: undefined }, SYNC_MS);
-    if (isOlder()) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, antigravity: undefined, talk: undefined, notices: undefined }, SYNC_MS);
+    if (isOlder() && r.leads) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, leads: undefined }, SYNC_MS);
+    if (isOlder() && r.antigravity) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, leads: undefined, antigravity: undefined }, SYNC_MS);
+    if (isOlder()) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, leads: undefined, antigravity: undefined, talk: undefined, notices: undefined }, SYNC_MS);
     if (!isSync(a)) this.none(notTaken(a) ?? (a as unknown as Partial<Refusal>).reason ?? 'its answer is not one to sync');
     this.said = '';
     const said = a.commands as Record<string, unknown>, seats = seatsOf(a.seats), memory = memoryOf(a.memory), ofTask = (t: unknown) => fits(TAKEN.TASK, t);
@@ -191,7 +202,7 @@ export class LauncherSocket implements Launcher {
       ok: true, process: a.process, journal: a.journal, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(ofTask), tasks: a.tasks.filter(ofTask), ...(seats && { seats }), ...(memory && { memory }),
       commands: Object.fromEntries(r.commands.map(d => [d, isObj(said[d]) && said[d].state === 'none' ? { state: 'none' } : becameOf(said[d]) ?? { state: 'unknown' }])),
       ...(Array.isArray(a.talk) && { talk: talkOf(a.talk) }), ...(isObj(a.notices) && { notices: noticesOf(a.notices) }),
-      ...(isObj(a.antigravity) && { antigravity: appOf(a.antigravity) }),
+      ...(isObj(a.antigravity) && { antigravity: appOf(a.antigravity) }), ...(Array.isArray(a.leads) && { leads: leadsOf(a.leads) }),
     };
   }
 

@@ -4,7 +4,7 @@
     "answers": true,
     "sessions": [
       {
-        "session": "0a000001", "task": "koine/0.4/A02/T01", "account": 1, "status": "idle", "dialog": false,
+        "session": "0a000001", "task": "koine/0.4/A02/T01", "account": 1, "status": "idle", "context": 42, "dialog": false,
         "asked": { "model": "sample-5-5", "effort": "medium", "ultracode": false }, "actual": { "model": "sample-5-5", "effort": "medium", "ultracode": false }, "otherVersion": false, "oldChannel": false
       },
       {
@@ -43,5 +43,20 @@
         { "session": "0a000007", "task": "kamp/0.1/C01/T01", "account": 1, "status": "unsure", "asked": "sample-strong", "actual": null }
       ]
     }
+  },
+  "leads": {
+    "answers": true,
+    "sessions": [],
+    "paused": [],
+    "leads": [
+      {
+        "session": "0a000008", "stage": "koine/0.4", "account": 1, "status": "busy", "context": 85,
+        "asked": { "model": "sample-6", "effort": "low", "ultracode": false }, "actual": { "model": "sample-6", "effort": "low", "ultracode": false }
+      },
+      {
+        "session": "0a000009", "stage": "kalyx/0.3", "account": 2, "status": "stopped",
+        "asked": { "model": "sample-5-5", "effort": "medium", "ultracode": false }, "actual": { "model": null, "effort": null, "ultracode": null }, "handed": { "session": "0a00000a", "account": 1 }
+      }
+    ]
   }
 }

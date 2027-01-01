@@ -193,7 +193,7 @@ describe('from the page to a session and back', () => {
   it('more sessions than the site takes, and one that runs with what it does not take: it still has the launcher, and how far each command is', async () => {
     const w = await (await whole()).started(), { launcher, world } = w.c.mac, [open] = launcher.roster.sessions, { run: _, ...stopped } = open;
     launcher.roster.sessions.unshift(...Array.from({ length: 51 }, (_, i) => ({ ...stopped, id: `${String(i).padStart(8, '0')}-0000-4000-8000-000000000000`, task: 'koine/0.4/A01/T00' })));
-    writeFileSync(world.last.env('ATLAS_STATUS')!, JSON.stringify({ model: { id: 'Sample 5.5' }, effort: { level: 'low' }, version: world.version }));
+    world.last.line({ model: { id: 'Sample 5.5' }, effort: { level: 'low' } });
     // It is told with what else there is to tell, and else within 25 seconds: before that is said the launcher has read it.
     await w.pass(11);
     const a = await w.sign('advance', { body: OPEN });

@@ -85,6 +85,7 @@ CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
 # verifier keeps to the same (atlas/verifier/launcher.ts, TAKEN), and its tests compare the two.
 DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
 TASK = re.compile(r"[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}/[A-Z][0-9]{2}/T[0-9]{2}")
+STAGE = re.compile(r"[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}")
 SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
@@ -245,6 +246,10 @@ def _is_count(value):
     return type(value) is int and 0 <= value <= MOST
 
 
+def _is_percent(value):
+    return type(value) is int and 0 <= value <= 100
+
+
 def _unwritten(value):
     """What of a session's reports of its batch the ledger does not have (`unwritten`), and events of others that the ledger agent refused (`refused`)."""
     reports, others = value.get("unwritten", []), value.get("refused", [])
@@ -258,12 +263,24 @@ def _unwritten(value):
 
 def _session(value):
     return (isinstance(value, dict)
-            and set(value) - {"archived", "record", "unwritten", "refused"} == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
+            and set(value) - {"archived", "record", "context", "unwritten", "refused"} == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
             and _like(SESSION, value["session"]) and _like(TASK, value["task"]) and _is_account(value["account"])
-            and ("archived" not in value or _is_time(value["archived"])) and value.get("record", "unread") == "unread"
+            and ("archived" not in value or _is_time(value["archived"])) and value.get("record", "unread") == "unread" and _is_percent(value.get("context", 0))
             and isinstance(value["status"], str) and value["status"] in SESSION_STATUS
             and all(type(value[name]) is bool for name in ("dialog", "otherVersion", "oldChannel"))
             and _tuning(value["asked"]) and _tuning(value["actual"]) and _unwritten(value))
+
+
+def _lead(value):
+    """A session that leads a project's stage (koine/0.4/A03/T01; LeadReport of atlas/launcher/protocol.ts), and the one that has taken over from it (`handed`), if one has."""
+    def session(one):
+        return _like(SESSION, one["session"]) and _is_account(one["account"])
+
+    needs = {"session", "stage", "account", "status", "asked", "actual"}
+    return (isinstance(value, dict) and needs <= set(value) <= needs | {"context", "handed"} and session(value) and _like(STAGE, value["stage"])
+            and isinstance(value["status"], str) and value["status"] in SESSION_STATUS and _tuning(value["asked"]) and _tuning(value["actual"])
+            and _is_percent(value.get("context", 0))
+            and ("handed" not in value or isinstance(value["handed"], dict) and set(value["handed"]) == {"session", "account"} and session(value["handed"])))
 
 
 def _seats(value):
@@ -355,17 +372,18 @@ def _antigravity(value):
 def _launcher(value):
     """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, the
     tasks that are told to pause, how the seats and the memory are, and what its sessions answered to the owner that he
-    does not have yet (`talk`, which one that can hear no answer has not) and sent one another (`notices`), and its sessions in the
-    Antigravity App (`antigravity`); or that there is none any more (null). No title, no link, no path and no name of an account is among it, but for what stands in an answer or a notice."""
+    does not have yet (`talk`, which one that can hear no answer has not) and sent one another (`notices`), its sessions in the
+    Antigravity App (`antigravity`), and those that lead a project's stage (`leads`); or that there is none any more (null). No title, no link, no path and no name of an account is among it, but for what stands in an answer or a notice."""
     if value is None:
         return True
-    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk", "notices", "antigravity"}
+    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk", "notices", "antigravity", "leads"}
     return (isinstance(value, dict) and needs <= set(value) <= needs | more
             and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
             and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
             and ("notices" not in value or _notices(value["notices"])) and ("antigravity" not in value or _antigravity(value["antigravity"]))
+            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= SESSIONS and all(_lead(one) for one in value["leads"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 

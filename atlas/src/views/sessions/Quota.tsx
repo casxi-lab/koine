@@ -13,7 +13,7 @@ import type { State } from '@shared/usage/forecast';
 import { daysOf, plotOf, roomLabel, xOf, type Plot } from '@/board/quota-lanes';
 import { accountName, type SessionsView } from '@/board/sessions';
 import {
-  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, lineName, nextOf, percent, readoutOf, resetText, ROOM_NOTE, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, usageOf, when,
+  courseText, fewText, FIRST, freshText, groupText, hourAt, isOld, LAST, lineName, nextOf, percent, readoutOf, resetText, ROOM_NOTE, roomNotes, roomsOf, roomText, STATE, stepAt, unreadText, when,
   type Group, type Line, type Readout,
 } from '@/board/usage';
 import { Section } from '@/components/Layout';
@@ -35,10 +35,10 @@ const ICON: Record<State, LucideIcon> = {
 /** Whether there is more to say of its course than the state does, and so something to open on a phone. */
 const goes = ({ f }: Line): boolean => ['gone', 'new', 'runs-out', 'near', 'lasts'].includes(f.state);
 
-/** `now`: the time itself, by which a reading gets old whatever keeps new ones away. */
-export function Quota({ view, now, opened }: { view: SessionsView; now: number; opened: Opened }) {
+/** `now`: the time itself, by which a reading gets old whatever keeps new ones away; `groups`: the quotas as they are then. */
+export function Quota({ view, groups, now, opened }: { view: SessionsView; groups: Group[]; now: number; opened: Opened }) {
   const wide = useMediaQuery('(min-width: 1100px)');
-  const groups = usageOf(view, now), old = isOld(view), fresh = freshText(groups, now);
+  const old = isOld(view), fresh = freshText(groups, now);
   const says = [old ? '本周已用、何时重置' : '本周已用、何时重置、照现在的速度何时用完', ...(fresh ? [fresh] : []), ...(old ? ['采集程序还是旧的一版，不推算'] : [])];
   const props = { groups, now, old, opened };
   return (

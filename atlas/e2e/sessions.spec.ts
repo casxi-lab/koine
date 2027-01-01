@@ -124,16 +124,16 @@ for (const theme of ['light', 'dark'] as const) {
     }
     await expect(page.getByTestId('quota-next').locator('li').first()).toHaveText('约今天 20:15Claude Code 1 · alpha 用完还能用 Claude Code 2 · north-2、3 · gamma、4 · delta');
 
-    // Those that wait for the owner first; on a phone the others behind a button.
+    // Those that wait for the owner first, and the one of a project that is to be handed over (handoff.spec.ts); on a phone the others behind a button.
     if (isMobile) {
-      await expect(rows(page)).toHaveCount(3);
+      await expect(rows(page)).toHaveCount(4);
       await page.locator('[data-more="rest"]').tap();
     }
-    await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', 'Kalyx 0.2 F03/T01 审查', '整理笔记']);
+    await expect(cells(page, 'session')).toHaveText(['repository-90', 'Krepi 0.1 F00/T02', 'Krepi 0.1 F00/T02', 'Krepi 0.1', 'Krepi 0.1 F00/T03 证明', 'Kalyx 0.2 F03/T01', 'Kalyx 0.2 F03/T01 审查', '整理笔记']);
     await expect(rows(page).first()).toHaveAttribute('data-who', 'you');
-    await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '等输入 11 分钟', '忙 3 分钟', '忙 8 分钟', '忙 8 分钟', '空闲 3 小时']);
-    await expect(cells(page, 'account')).toHaveText(['Claude Code 3 · gamma', 'Claude Code 1 · alpha', 'Antigravity 1 · north-2', 'Claude Code 2 · north-2', 'Claude Code 2 · north-2', 'Antigravity 1 · north-2', 'Claude Code 4 · delta']);
-    const asked = rows(page).nth(1), own = rows(page).nth(2), kalyx = rows(page).nth(4), reviews = rows(page).nth(5);
+    await expect(cells(page, 'status')).toHaveText(['等输入 1 小时', '等输入 12 分钟', '等输入 11 分钟', '空闲 50 分钟', '忙 3 分钟', '忙 8 分钟', '忙 8 分钟', '空闲 3 小时']);
+    await expect(cells(page, 'account')).toHaveText(['Claude Code 3 · gamma', 'Claude Code 1 · alpha', 'Antigravity 1 · north-2', 'Claude Code 1 · alpha', 'Claude Code 2 · north-2', 'Claude Code 2 · north-2', 'Antigravity 1 · north-2', 'Claude Code 4 · delta']);
+    const asked = rows(page).nth(1), own = rows(page).nth(2), kalyx = rows(page).nth(5), reviews = rows(page).nth(6);
     // Those of Antigravity stand among them; the way there ends at its front page.
     await expect(own).toHaveAttribute('data-who', 'you');
     await expect(own.locator('[data-cell="waits"]')).toHaveText('等你批准一个操作');
@@ -157,12 +157,10 @@ for (const theme of ['light', 'dark'] as const) {
       expect((await kalyx.locator('[data-pull="koine#1845"]').boundingBox())!.height, `at ${width}`).toBeLessThan(24);
     }
     await expect(rows(page).last().locator('[data-cell="app"]')).toContainText('没有链接');
-    // The sessions that lead a project are there once they are asked for.
+    // The other sessions that lead a project are there once they are asked for.
     const leads = page.locator('[data-more="leads"]');
-    await expect(leads).toHaveText('项目会话 2 个：2 个空闲');
+    await expect(leads).toHaveText('另有项目会话 1 个：1 个空闲');
     await leads.click();
-    await expect(cells(page, 'session').nth(-2)).toHaveText('Krepi 0.1');
-    await expect(cells(page, 'status').nth(-2)).toHaveText('空闲 50 分钟');
     await expect(cells(page, 'session').last()).toHaveText('Kosmo 项目会话');
     await expect(cells(page, 'status').last()).toHaveText('空闲 40 分钟');
 
@@ -266,7 +264,9 @@ test('a report of the collector there was before: what is used and when it is gi
 });
 
 test('what is asked leads to its place, and the page is as it was left on the way back', async ({ page, isMobile }) => {
-  await open(page, published(2));
+  const report = published(2);
+  // No account runs out, so the session that leads is behind its button.
+  await open(page, { ...report, accounts: report.accounts.map(a => (a.name === '账号 1' ? { ...a, hours: climb(80, 85.3) } : a)) });
   await page.locator('[data-more="leads"]').click();
   await expect(page.locator('[data-more="leads"]')).toHaveAttribute('aria-expanded', 'true');
   await page.locator(`[data-todo="${K}/T02"]`).click();
