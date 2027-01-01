@@ -2,8 +2,8 @@
 // --mcp-config as Claude Code does, and keeps the same files. What it does is in `fake.json` of its account's directory:
 // `dialogs` (the screens, and the key each takes), `ignores` (signals), `busy` (how long a turn takes, in milliseconds) and
 // `says` (what it reports, and of `number` when that is not the command's). Of a message from the owner it does not report: it runs the program
-// `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`). Of a notice it says, where it
-// `acks`, that it has read it, as often as that says. The keys it was given are in `keys`, its umask in `umask`.
+// `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`), with those of a list at the same time. Of a
+// notice it says, where it `acks`, that it has read it, as often as that says, and calls `beside` at the same time. The keys it was given are in `keys`, its umask in `umask`.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import path from 'node:path';
 
 const argv = process.argv.slice(2), after = flag => argv[argv.indexOf(flag) + 1], home = process.env.CLAUDE_CONFIG_DIR;
 const resumed = argv.includes('--resume'), id = after(resumed ? '--resume' : '--session-id');
-const { dialogs = [], ignores = [], busy = 50, says = null, number, runs, answers = [], acks = 0, prompt } = JSON.parse(readFileSync(path.join(home, 'fake.json'), 'utf8'));
+const { dialogs = [], ignores = [], busy = 50, says = null, number, runs, answers = [], acks = 0, beside = [], prompt } = JSON.parse(readFileSync(path.join(home, 'fake.json'), 'utf8'));
 const record = path.join(home, 'projects', process.cwd().replace(/[^A-Za-z0-9]/g, '-'), `${id}.jsonl`);
 if (existsSync(record) !== resumed) process.exit(1);
 mkdirSync(path.dirname(record), { recursive: true });
@@ -58,8 +58,9 @@ async function turn({ content, meta }) {
     note({ type: 'ran', status, stdout });
   }
   const uses = async (name, args) => note({ type: 'answered', result: await call('tools/call', { name, arguments: args }) });
-  if (isMessage) for (const { tool, with: args, ...a } of answers) await (tool ? uses(tool, args) : uses('reply', { number: meta.number, ...a }));
-  else if (meta.kind === 'line-notice') for (let i = 0; i < acks; i++) await uses('ack', { number: meta.number });
+  const all = some => Promise.all(some.map(({ tool, with: args, ...a }) => (tool ? uses(tool, args) : uses('reply', { number: meta.number, ...a }))));
+  if (isMessage) for (const a of answers) await all([a].flat());
+  else if (meta.kind === 'line-notice') for (let i = 0; i < acks; i++) await Promise.all([uses('ack', { number: meta.number }), all(beside)]);
   else if (says && meta.kind === 'owner-command') note({ type: 'tool', result: await call('tools/call', { name: 'done', arguments: { number: number ?? meta.number, result: says } }) });
   set('idle');
   if (queue.length > 0) await turn(queue.shift());
