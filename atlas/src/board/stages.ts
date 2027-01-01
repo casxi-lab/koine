@@ -128,9 +128,10 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
 };
 
 const ASK = '要问清楚，再发一条。', LATE = '以后才答的，也会到这里。';
-/** Why one still waits that is said to wait for a session at work, where that waits for him: on a dialog or a question, or to be restarted. */
+/** Why one still waits that is said to wait for a session at work, where that waits for him, or may: on a dialog or a question, or to be restarted. */
 const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: string]>>> = {
   waiting: ['会话停着等你答它', '到会话里答了它，这条就送进去。'], other: ['会话里换了一个对话（/clear）', '给它签“重启”，回到原来的那个，这条就送进去。'],
+  unread: ['读不到会话的状态', '一直这样，就给它签“重启”，重启好了这条就送进去。'],
 };
 /** Of a message, once it is in the session: whether it was answered (koine/0.4/A02/T02, states 3 to 9 and 11). */
 const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {

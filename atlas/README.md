@@ -5410,12 +5410,12 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 **A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
 
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
-- It ends no other command, and none ends it: what the session does in the background goes on and is reported.
+- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported.
 - What he wrote comes into the session under a sentence of the launcher's, which says when he signed it, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
   within the quotation.
 - The session answers once, with the tool `reply`. The launcher takes that from the session the message was for and no other, up to 4,000 characters in 200 lines, and not
-  with characters that do not show or what looks like a key (`unfit`). **That list knows keys by how they look: one that looks like none of them goes through.** It has all that the
-  collector of the sessions hides (`deploy/atlas_sessions/mask.py`; `launcher/tests/messages.test.ts` compares the two). A refusal says why,
+  with characters that do not show or what looks like a key (`unfit`). **That list knows keys by how they look: one that looks like none of them goes through.** It has all the
+  keys that the collector of the sessions hides (`deploy/atlas_sessions/mask.py`; `launcher/tests/messages.test.ts` compares the two). A refusal says why,
   and the session may answer again.
 - The answer is in the launcher's `talk.json` before the session hears that it was taken, goes to the site with the verifier's reports (`talk`), and leaves that file once the site
   has stored it. Lost on the way, it is sent again; it stands on the site once. An answer that comes after the turn is over is taken too.

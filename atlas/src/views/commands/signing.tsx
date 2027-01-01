@@ -144,7 +144,7 @@ export function useSigning(after: (signed: Signed) => void) {
         {session && <Fact name="任务">{session.task}</Fact>}
         {session && <Fact name="会话">{nameOf(session.account)}，编号 {about}，现在{statusOf(session)}{session.status === 'stopped' ? '：先续上它，再送' : ''}</Fact>}
         <div data-cell="text"><Fact name="送进会话的话"><Exact text={draft.command.body.text as string} /></Fact></div>
-        <SaidLine said={{ tone: 'wait', word: '它空下来就送进去。还没有送进去的撤得掉，送到了就撤不掉。' }} />
+        <SaidLine said={{ tone: 'wait', word: '能送的时候就送进去。还没有送进去的撤得掉，送到了就撤不掉。' }} />
       </>
     ));
   };

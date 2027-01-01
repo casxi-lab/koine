@@ -40,7 +40,7 @@ describe('what is said of a message', () => {
 
   it('while it waits for a session that waits for him, it says what he does', () => {
     const says = (status: SessionReport['status'], session = TO) => rowSaid(row({ at: 'queued', reason: 'busy' }), message, [{ session, task: 'koine/0.4/A02/T02', account: 2, status }]);
-    expect([says('waiting').next, says('other').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”')]);
+    expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), expect.stringMatching(/^一直这样.+“重启”/)]);
     for (const said of [says('busy'), says('waiting', 'ffffffff')]) expect(said).toMatchObject({ word: '排队中：会话在忙', next: '它空下来就送进去，不用管。' });
   });
 
