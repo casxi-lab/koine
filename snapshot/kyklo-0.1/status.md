@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | kyklo/0.1/B00 | IN PROGRESS | NOT RUN | 仓库与规则；2 个任务；T00 COMPLETE |
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
-| kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00、T01 COMPLETE；T02 IN PROGRESS |
+| kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00–T02 COMPLETE |
 | kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
 | kyklo/0.1/M00 | PLANNED | NOT RUN | 构造模型；4 个任务 |
 | kyklo/0.1/M01 | PLANNED | NOT RUN | 几何端口；3 个任务 |
@@ -25,7 +25,7 @@
 | kyklo/0.1/B01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-31-c00-t00-close](../../progress/history/kyklo/2026-12-31-c00-t00-close.md) |
 | kyklo/0.1/C00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t01-close](../../progress/history/kyklo/2026-12-31-c00-t01-close.md) |
-| kyklo/0.1/C00/T02 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2026-12-31-c00-t02-batch1](../../progress/history/kyklo/2026-12-31-c00-t02-batch1.md) |
+| kyklo/0.1/C00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t02-close](../../progress/history/kyklo/2026-12-31-c00-t02-close.md) |
 | kyklo/0.1/C00/T03 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T00 | PLANNED | NOT RUN | 未开工 |
@@ -80,7 +80,6 @@
 | YD-12 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T02` 批 1（写登记表与几何区域格式稿时查出） | （中）N14 的出口表（`koine@389ac4736:docs/research/kyklo-target/n-documents-platform.md:1484`起，二十行）缺三行：导出值申报的读取集合；锁定隐藏的对象自己的导出值；变换像的自动名字，例如锁定隐藏了 A，看得见的像却叫 A′，等于说出有一个 A | 出口表补这三行，同页“逐行走遍二十行”的检查一起改。由目标全集 0.3 的 N05、0.6 的 N14 处置，实例化时承接 | — |
 | YD-13 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T02` 批 1（写登记表与几何区域格式稿时查出） | （中）没有值的对象，错误条放在哪里，两页的规则相反：`koine@389ac4736:docs/research/kyklo-target/n-documents-platform.md:828`放在它最后的位置，`koine@389ac4736:docs/research/kyklo-target/y-view-rendering-selection.md:1045`放在仍有值的父对象旁边，没有这样的父对象就只写在状态行里 | 取后一种；那个父对象是锁定隐藏的时，不放在它旁边。由目标全集 0.3 的 N08 处置，实例化时承接 | — |
 | YD-14 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T02` 批 1（写登记表与几何区域格式稿时查出） | （低）研究页 N03 有两处与现在的文字或数不合。`koine@389ac4736:docs/research/kyklo-target/n-documents-platform.md:404`说构造记录“登记表里没有这一项”，而 `koine@389ac4736:plans/kyklo-0.1.md:114`要登记表写明构造记录归 kyklo；同一节示例表里次数 16 的两个坐标写约 1.8 KB，照 kalyx 公布的编码重算约 1.7 KB | 下次改 N03 时一起改：前一处改成“登记表里写明它不是共享值”，后一处换成重算的数并写明算法 | — |
-| YD-15 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T01` 批 2 的核对（kyklo#6）与关闭记录的审查（koine#2261） | （低）kyklo 仓库两页立场文档有三处措辞漂移，不改技术含义，文件都在 `kyklo@a20833d43`。一、`docs/design/operation-classes.md` 页首写 krepi “defines and owns” 操作类别表，下文对齐一节写 “will define and own”，时态不一。二、同页信任边界一节写 “two-tier”，下面列了三条。三、`docs/design/exported-values.md` 退路一节写每个跨区域的真环都查得出，没有就地说明跨构造的环要由文档服务判断，同页前面的前提已写明 | 下次改这两页的 PR 顺手统一三处措辞；到低级发现集中处置时还没有这样的 PR，就由项目会话处置 | `kyklo/0.1/C00/T02` |
 | YD-16 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （低）目标全集里对方的答复有几处停在旧的状态，请求登记表已照新的写。一、`koine@389ac4736:plans/kyklo-target-scope.md:1531` 的 KO-09 写同一个进程的几个画面“合起来也不超过 4,096”；签过的分界稿 `koine@389ac4736:docs/proposals/kamp-boundary.md:420` 写给了 `App::surface_view` 的各算各的。二、同页 335 行与 1533 行的 KO-11 写局部重画“还没有实现”，305 行与 1649 行的补充第 15 条写“拟随 `v0.3.0-dev.1` 发布”；这个标签已于 2026-12-31 推送，两件都在里面 | 下次改目标全集时照 `progress/data/kyklo-0.1/` 的请求表与补充清单改，或改成指向这两个表；补记（2026-12-31，koine#2262）：研究页 Z08 的记法也要改：`koine@389ac4736:docs/research/kyklo-target/z-engineering-coordination.md:889` 写“对方写‘已写进题面’的记成收”，而 krepi 的登记写明这几件是“要负责人定的三处”（`koine@389ac4736:plans/krepi-target-scope.md:817`）。请求登记表已写“由负责人定”，下次改 Z08 时改掉这一句；补记（2026-12-31，koine#2273）：另有三处旧文还写几何区域数据的草案没有写成，实际已由 `kyklo/0.1/C00/T02` 写成（kyklo#9），2026-12-31 送 kosmo，登记为 UD-237，等会签：`koine@eca94477b:plans/kyklo-target-scope.md:1540`（KO-18 一行“带正例与负例的正式草案还没有写成”）、`koine@eca94477b:docs/research/kyklo-target/z-engineering-coordination.md:904`（“初稿由 0.1 交，还没有做”）、`koine@eca94477b:docs/research/kyklo-target/y-view-rendering-selection.md:1688`（“等草案”）。下次改目标全集与研究页时照请求登记表改 | — |
 | YD-17 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）轨迹断开的原因，研究页与签过的分界稿不合。`koine@389ac4736:docs/research/kyklo-target/j-measurement-loci-evidence.md:945` 让断开的原因用四种说法，第一种是“判别式为零”；`koine@389ac4736:docs/proposals/kamp-boundary.md:430` 写“断开的原因不用‘判别式为零’”，同页 415 行写判别式为零本身不算断开。照研究页做，两圆内切处会把连续的轨迹写成断开 | 由目标全集 0.5 的 J09 处置，实例化时照分界稿写，研究页加一句注记 | — |
 | YD-18 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）整段检查的预算用完怎样答，研究页与 kalyx 的答复不合。`koine@389ac4736:docs/research/kyklo-target/s-construction-model.md:1101` 写“预算用完是‘未认证’，不是错误”；kalyx 会签时答照用 `ResourceLimit`，是错误，不带查到的位置（`koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:58`）。条目页与需求页已照答复写：只送一段时，kyklo 把这一段记成没有查完 | 由目标全集 0.4 的 S10 处置，实例化时照答复写，并定下几段一起送时怎样记；研究页加一句注记 | — |
@@ -93,3 +92,4 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | YD-02 | 2026-12-25 | RESOLVED | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kosmo 的计划还照 kyklo 没有立项写：`plans/kosmo-target-scope.md` 的 960、977、1107 行，例如 `koine@9884a2e87:plans/kosmo-target-scope.md:1107`「kyklo 仍没有 Project」。ADR-0033 另写着 kamp、kyklo、krino 之一在首次发布之前立项时要复核发布次序。它的需求文档写几何对象由提供对象的应用定义，对几何值与 ADR-0126 决策 11 不同 | kosmo 的项目会话改自己的页；kyklo 用 submodule，不请它提前发布；IF-12 的补登推后到 `kyklo/0.1/C00/T02` D2。kyklo 的项目会话告知并跟到改完 | — |
 | YD-03 | 2026-12-25 | RESOLVED | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kamp 的计划写 kyklo 没有立项，会签由负责人代看：`koine@586311fc2:plans/kamp.md:150`「还没有立项，分界 ADR 中几何一侧暂由负责人代看」，同样的话还在 `plans/kamp-target-scope.md` 的 172、390、771 行与 `plans/kamp-0.1.md` 的“负责人审批”一条。ADR-0116 的两条复核条件随立项成立 | kamp 的项目会话改自己的页，并复核它的决策 19（触摸在 kyklo 是浮动内容）；分界稿 kyklo 一份 2026-12-24 已由负责人代签，以后的会签由 kyklo 的项目会话做。kyklo 的项目会话告知并跟到改完 | — |
+| YD-15 | 2026-12-31 | RESOLVED | `kyklo/0.1/C00/T01` 批 2 的核对（kyklo#6）与关闭记录的审查（koine#2261） | （低）kyklo 仓库两页立场文档有三处措辞漂移，不改技术含义，文件都在 `kyklo@a20833d43`。一、`docs/design/operation-classes.md` 页首写 krepi “defines and owns” 操作类别表，下文对齐一节写 “will define and own”，时态不一。二、同页信任边界一节写 “two-tier”，下面列了三条。三、`docs/design/exported-values.md` 退路一节写每个跨区域的真环都查得出，没有就地说明跨构造的环要由文档服务判断，同页前面的前提已写明 | 下次改这两页的 PR 顺手统一三处措辞；到低级发现集中处置时还没有这样的 PR，就由项目会话处置 | `kyklo/0.1/C00/T02` |
