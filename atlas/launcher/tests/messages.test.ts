@@ -1,7 +1,7 @@
 // The owner's messages to a session, and what it answers (koine/0.4/A02/T02). The numbers are those of
 // progress/data/koine-0.4/a02-t02-cases.tsv. The Mac is world.ts's: what the real channel server does is in terminal.test.ts.
 
-import { readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { quoted, unfit } from '../../shared/session-text.ts';
@@ -335,6 +335,63 @@ describe('a message is said at once', () => {
     expect([await r.of(c), times(claude, c)]).toMatchObject([{ state: 'no-report' }, [1, 2]]);
   });
 
+  it('4: it is not said once more in a session that is about to be stopped or opened anew, or is not ready; it had it, and did not answer', async () => {
+    const all = (r: Rig, c: { number: string }) => r.world.claudes.flatMap(x => times(x, c));
+    for (const what of ['stop', 'restart'] as const) {
+      const { r, claude, c } = await asked();
+      claude.finish(); // the launcher has not seen that yet
+      await r[what]();
+      r.wait(5);
+      expect([all(r, c), await r.of(c)], what).toEqual([[1], { state: 'not-followed', reason: 'session-stopped', since: expect.any(String) }]);
+    }
+    const { r, claude, c } = await asked(), { run } = r.launcher.roster.sessions[0];
+    run!.ready = false;
+    claude.finish();
+    r.wait(3);
+    expect(all(r, c)).toEqual([1]);
+    run!.ready = true;
+    r.wait(1);
+    expect(all(r, c)).toEqual([1, 2]);
+    // Nor is a pause.
+    const o = new Rig(), other = await o.opened(), pause = await o.do('pause');
+    o.wait(1);
+    other.finish();
+    await o.restart();
+    o.wait(5);
+    expect(all(o, pause)).toEqual([1]);
+  });
+
+  it('4: where the channel server of the session is gone it cannot be said once more, and after ten seconds at rest there is no answer; one that is back by then is told', async () => {
+    for (const isBack of [true, false]) {
+      const { r, claude, c } = await asked(), { state } = claude;
+      claude.state = undefined;
+      claude.set('idle');
+      r.wait(7);
+      expect([times(claude, c), (await r.of(c)).state], `${isBack}`).toEqual([[1], 'delivered']);
+      if (isBack) claude.state = state;
+      r.wait(5);
+      expect([times(claude, c), (await r.of(c)).state], `${isBack}`).toEqual(isBack ? [[1, 2], 'delivered'] : [[1], 'no-report']);
+    }
+  });
+
+  it('3 and 4: where the file of the session cannot be read it is told nothing, the first time or again, and is not taken to be at rest', async () => {
+    const r = new Rig(), claude = await r.opened(), unread = () => writeFileSync(r.fileOf(1, claude.pid), '{');
+    unread();
+    r.wait(1);
+    const c = await r.message('样例');
+    r.wait(20);
+    expect([c.answer, await r.of(c), (await r.session()).status, times(claude, c)]).toEqual([{ ok: true, state: 'received' }, { state: 'received' }, 'unread', []]);
+    claude.set('idle');
+    r.wait(1);
+    expect(times(claude, c)).toEqual([1]);
+    unread();
+    r.wait(650);
+    expect([times(claude, c), (await r.of(c)).state]).toEqual([[1], 'delivered']);
+    claude.set('idle');
+    r.wait(1);
+    expect(times(claude, c)).toEqual([1, 2]);
+  });
+
   it('4: a launcher that was started again has not the text any more: it says nothing a second time, and the answer is taken', async () => {
     for (const after of [1, 2]) {
       const { r, claude, c } = await asked();
@@ -417,6 +474,26 @@ describe('a message is said at once', () => {
       r.wait(700);
       expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1, 2], { state: 'done', reason: 'replied' }]);
     }
+  });
+});
+
+describe('a message in a turn that lasts longer than both times', () => {
+  // So it is now. Whether a session does what comes into such a turn is to be tried with a real one, and then it is decided whether it is said once more at rest (koine/0.4/A02/T04, batch 2, M1 of the first review).
+  it('comes into that turn twice, and is not said again at rest; the answer is taken whenever it comes', async () => {
+    const r = new Rig(), claude = await r.opened(), times = () => claude.got.filter(m => m.number === c.number).map(m => m.seq);
+    claude.set('busy');
+    const c = await r.message('样例');
+    for (let i = 0; i < 2; i++) {
+      claude.absorb();
+      r.wait(602);
+    }
+    expect([times(), await r.of(c)]).toEqual([[1, 2], { state: 'no-report', detail: 'busy', since: expect.any(String) }]);
+    claude.finish();
+    r.wait(20);
+    expect(times()).toEqual([1, 2]);
+    claude.reply('样例', c.number);
+    r.wait(1);
+    expect(await r.of(c)).toMatchObject({ state: 'done', reason: 'replied' });
   });
 });
 

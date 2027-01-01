@@ -798,24 +798,31 @@ export class Launcher {
     if (file && file.id !== s.id) return this.result(c, isThere ? { state: 'not-followed', reason: 'cleared' } : { state: 'unknown' });
     track.over = false;
     if (!file) return;
-    if (when === 'soon' && this.clock() - ((c.seq > 1 ? track.since : track.came) ?? Infinity) >= ANSWER_MS) return this.unanswered(c, s, !atRest(file));
-    if (!atRest(file)) return;
-    const rested = this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
+    const isAtRest = atRest(file), rested = isAtRest && this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
+    if (when === 'soon' && this.clock() - ((c.seq > 1 ? track.since : track.came) ?? Infinity) >= ANSWER_MS) return this.unanswered(c, s, rested, !isAtRest);
+    if (!isAtRest) return;
     if (!arrival) return rested ? this.result(c, { state: isThere ? 'no-report' : 'unknown' }) : undefined;
     // At rest since before it came: its turn has not begun. And what the session said is its channel server's to tell.
     if (file.since <= arrival.at || (!channel && !rested)) return;
     const mark = this.roster.marks[s.task];
-    if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.send(c, s);
+    if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.again(c, s);
     // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
     // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
     if (file.status === 'shell') track.over = track.behind = true;
-    else if (!track.behind || rested) this.unanswered(c, s);
+    else if (!track.behind || rested) this.unanswered(c, s, rested);
   }
 
-  /** Nothing came of a command. What is said `soon` is said once more, with the same number, which a session does once; the text is with this process alone. */
-  private unanswered(c: Command, s: Session, isBusy = false): void {
-    if (WHEN[c.kind] === 'soon' && c.seq === 1 && this.briefs.has(c.digest)) return this.send(c, s);
+  /**
+   * Nothing came of a command. What is said `soon` is said once more, with the same number, which a session does once; the text is with this process alone. Where the channel server of
+   * the session is gone, and it was at rest for ten seconds, that is not waited for any more.
+   */
+  private unanswered(c: Command, s: Session, rested: boolean, isBusy = false): void {
+    if (WHEN[c.kind] === 'soon' && c.seq === 1 && this.briefs.has(c.digest) && (this.stateOf(s) || !rested)) return this.again(c, s);
     this.result(c, { state: 'no-report', ...(isBusy && { detail: 'busy' }) });
+  }
+  /** Say a command once more: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
+  private again(c: Command, s: Session): void {
+    if (s.run!.ready && !this.openOf(s).some(o => WHEN[o.kind] === 'process')) this.send(c, s);
   }
 
   private result(c: Command, b: Became): void {

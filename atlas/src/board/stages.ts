@@ -182,9 +182,9 @@ const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
 export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, answered = false): Said {
   if (c?.kind === 'message') {
     if (answered) return { tone: 'good', word: '答了，下面是答的话' };
+    const status = roster?.find(x => x.session === c.target.session)?.status ?? 'busy', his = (s.at === 'queued' && s.reason === 'busy') || (s.at === 'given' && status === 'unread') ? HIS[status] : undefined;
+    if (his) return { tone: 'wait', word: `${s.at === 'given' ? '已交给调度程序' : '排队中'}：${his[0]}`, next: his[1] };
     if (Object.hasOwn(MESSAGE, s.at)) return MESSAGE[s.at]!(s);
-    const his = s.at === 'queued' && s.reason === 'busy' ? HIS[roster?.find(x => x.session === c.target.session)?.status ?? 'busy'] : undefined;
-    if (his) return { tone: 'wait', word: `排队中：${his[0]}`, next: his[1] };
     if (s.at === 'not-done' && s.reason !== 'app-cannot') {
       const [why, next] = whyOf(s, c, roster);
       return { tone: 'bad', word: `没有送：${why}`, next };

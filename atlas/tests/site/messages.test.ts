@@ -47,6 +47,9 @@ describe('what is said of a message', () => {
 
   it('OD-D731: on its way it is said to go in while the session is at work, and nowhere that the session has read it', () => {
     expect(rowSaid(row({ at: 'given' })).next).toBe('正往会话里送，会话在忙也送。送到没有，等它说。');
+    // Where the session cannot be read nothing goes in, and he is told what he can do.
+    const [unread, busy] = (['unread', 'busy'] as const).map(status => rowSaid(row({ at: 'given' }), message, [{ session: TO, task: 'koine/0.4/A02/T02', account: 2, status }]));
+    expect([unread, busy.word]).toEqual([{ tone: 'wait', word: '已交给调度程序：读不到会话的状态', next: expect.stringMatching(/^一直这样.+“重启”/) }, '已交给调度程序']);
     for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
     expect(stopNote('停')).not.toContain('空下来');
   });

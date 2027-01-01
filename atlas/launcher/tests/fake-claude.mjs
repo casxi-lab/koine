@@ -3,7 +3,7 @@
 // `dialogs` (the screens, and the key each takes), `ignores` (signals), `busy` (how long a turn takes, in milliseconds) and
 // `says` (what it reports, and of `number` when that is not the command's). Of a message from the owner it does not report: it runs the program
 // `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`), with those of a list at the same time; once, as
-// it is told, however often that message comes. Of a
+// it is told, however often that message comes: that a real session keeps to that is not shown by it. Of a
 // notice it says, where it `acks`, that it has read it, as often as that says, and calls `beside` at the same time. The keys it was given are in `keys`, its umask in `umask`.
 
 import { spawn, spawnSync } from 'node:child_process';
