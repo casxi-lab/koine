@@ -33,6 +33,8 @@ import { type Command as Signed, CommandError, formOf, readCommand } from '../sh
 import { briefDigest, identify } from '../shared/command/digest.ts';
 import { sessionNameOf } from '../shared/session-names.ts';
 import { quoted, REPLY, unfit } from '../shared/session-text.ts';
+import { Antigravity } from './antigravity.ts';
+import type { AppCalls } from './app.ts';
 import { type Arrival, arrivalOf, type Dialog, dialogOn, DIALOGS_OF, hasInput, recordIs, recordOf, type SessionFile, sessionFile, sizeOf, statusLine, ultracodeOn } from './claude.ts';
 import { type Config, isMounted } from './config.ts';
 import { type Installed, notAsPackaged, versionOf } from './files.ts';
@@ -70,6 +72,8 @@ export interface LauncherOptions {
   host: Host;
   /** Connect to the channel server on `socket` of the Claude Code with this pid. */
   connect: (socket: string, claude: number) => Channel;
+  /** The Antigravity App, where the config has one. */
+  app?: AppCalls;
   log?: (line: string) => void;
   /** For tests: the time, and the machine's clock, in milliseconds; and the writing of the three files. */
   now?: () => number;
@@ -124,6 +128,8 @@ export class Launcher {
   readonly roster: Roster;
   readonly talk: Talk;
   readonly notices: Notices;
+  /** The sessions in the Antigravity App, and all that is done for them. */
+  readonly antigravity: Antigravity;
   private readonly o: LauncherOptions;
   private readonly now: () => number;
   private readonly clock: () => number;
@@ -187,6 +193,10 @@ export class Launcher {
     this.halfOpen = new Set(this.roster.sessions.filter(s => s.run ? !s.run.ready : s.version === undefined).map(s => s.id));
     for (const s of running) s.archived = undefined;
     if (running.length > 0) this.roster.save();
+    this.antigravity = new Antigravity({
+      state: o.config.state, config: o.config.antigravity, app: o.app, journal: this.journal, now: this.now, clock: this.clock, write: o.write, briefs: this.briefs, result: (c, b) => this.result(c, b),
+      titleOf: task => titleOf(task, o.config.titlePrefix), claudeOf: this.claudeOf, stoppedAt: this.stoppedAt, isPaused: task => this.roster.marks[task]?.paused ?? false, isTaken: this.isTaken,
+    });
   }
 
   close(): void {
@@ -221,10 +231,11 @@ export class Launcher {
       ok: true, process: this.process,
       journal: { ...this.journal.place, ...(r.line === undefined ? {} : { line: digests[r.line - 1] ?? null }) },
       sessions: [...this.roster.sessions].sort((a, b) => rank(b) - rank(a)).map(s => this.report(s)),
-      paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf)])],
+      paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf), ...this.antigravity.sessions.map(s => s.task)])],
       seats: others.unread.length > 0 ? { unread: others.unread } : this.seats(others), memory: this.memory!.is,
-      commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
+      commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...((this.tracks.get(d)?.over || this.antigravity.isOver(commands.get(d)!)) && { over: true as const }) } : { state: 'none' as const }])),
       ...(r.talk && { talk }), ...(r.notices && { notices: this.notices.report(Math.min(AT_ONCE - talk.length, NOTICES_AT_ONCE)) }),
+      ...(r.antigravity && this.o.config.antigravity && { antigravity: this.antigravity.report() }),
     };
   }
 
@@ -253,11 +264,18 @@ export class Launcher {
     const known = this.journal.commands.get(digest);
     if (known && known.state !== 'not-sent') return { ok: true, ...became(known) };
     if (r.process !== this.process || this.clock() > r.until) return { ok: false, code: 'late' };
-    const j = this.judge(c);
+    const j = this.antigravity.judge(c) ?? this.judge(c);
     if ('why' in j) return { ok: false, code: 'wait', why: j.why };
-    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...('session' in j ? { session: j.session.id, task: j.session.task } : 'gone' in j && { session: j.gone.session, task: j.gone.task }) });
+    const of = 'session' in j ? j.session : 'conversation' in j ? j.conversation : undefined;
+    this.journal.write({ what: 'received', digest, number, kind: c.kind, signed: c.at, ...(of ? { session: of.id, task: of.task } : 'gone' in j && { session: j.gone.session, task: j.gone.task }) });
     const command = this.journal.commands.get(digest)!;
-    if ('session' in j) {
+    if ('conversation' in j) {
+      if (r.brief !== undefined) this.briefs.set(digest, r.brief);
+      this.antigravity.take(j.conversation, command);
+      this.roster.save();
+      this.tick();
+    } else if ('became' in j) this.result(command, j.became);
+    else if ('session' in j) {
       const text = c.kind === 'message' ? (c.body.text as string) : r.brief;
       if (text !== undefined) this.briefs.set(digest, text);
       if (c.kind === 'dispatch') {
@@ -358,9 +376,16 @@ export class Launcher {
   private newId(): string {
     for (;;) {
       const id = randomUUID();
-      if (!this.roster.sessions.some(s => nameOf(s) === id.slice(0, 8))) return id;
+      if (!this.isTaken(id.slice(0, 8)) && !this.antigravity.sessions.some(s => s.id.startsWith(id.slice(0, 8)))) return id;
     }
   }
+  private isTaken = (name: string): boolean => this.roster.sessions.some(s => nameOf(s) === name);
+
+  /** The account of Claude Code that has a session of the task, whoever opened it; or `unread-3`. */
+  private claudeOf = (task: string): string | undefined => {
+    const own = this.roster.sessions.find(s => s.task === task);
+    return own ? String(own.account) : this.elsewhere(task);
+  };
 
   // What goes on by itself.
 
@@ -376,7 +401,8 @@ export class Launcher {
     }
     for (const s of [...this.roster.sessions]) this.look(s);
     for (const s of this.roster.sessions) this.hear(s);
-    const open = this.journal.open();
+    this.antigravity.tick();
+    const open = this.journal.open().filter(c => !this.antigravity.has(c));
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
     // After the commands: what the owner has signed is first in its session.
     this.notices.tick();
@@ -704,6 +730,7 @@ export class Launcher {
 
   /** Where a notice to the session of a task can go now (notices.ts, `Sight`). It opens none, and waits only for one that a command has opened. */
   private reach = (task: string): Session | 'coming' | 'unread' | Left => {
+    if (this.antigravity.hasTask(task)) return 'app';
     const s = this.roster.sessions.find(s => s.task === task), state = this.facts[task]?.state;
     if (state === 'complete' || state === 'cancelled' || s?.archived || s?.reopened) return 'closed';
     if (this.roster.marks[task]?.paused) return 'paused';

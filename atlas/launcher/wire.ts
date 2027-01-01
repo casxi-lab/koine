@@ -12,6 +12,7 @@
 import type net from 'node:net';
 import type { Rejection } from '../ledger/agent/store.ts';
 import { NOTICE, type Unfit, unfit } from '../shared/session-text.ts';
+import type { IN_APP } from './prompts.ts';
 import type { Left, Written } from './protocol.ts';
 
 /** What a session can say of a command, and nothing else. */
@@ -103,7 +104,7 @@ export interface Told {
   is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'refused';
   number?: string;
   /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it. */
-  why?: Left | Misfit | 'too-many' | 'not-yours' | 'again';
+  why?: Exclude<Left, 'app'> | typeof IN_APP | Misfit | 'too-many' | 'not-yours' | 'again';
   ledger?: Written;
 }
 

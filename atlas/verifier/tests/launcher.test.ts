@@ -128,6 +128,27 @@ describe('the launcher\'s socket', () => {
     expect(TAKEN.PROGRAM.source).toBe(`^[^${[.../^UNSEEN = \{(.*?)\}/m.exec(text)![1].matchAll(/"(\w+)"/g)].map(m => `\\p{${m[1]}}`).join('')}/]{1,64}$`);
     expect([...TAKEN.SWAP].map(String).sort()).toEqual(/^SWAP = \{(.*)\}$/m.exec(text)![1].replaceAll('"', '').replace('None', 'null').split(', ').sort());
     expect([...TAKEN.STATUSES].sort()).toEqual([.../^SESSION_STATUS = \{(.*)\}$/m.exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort());
+    expect([[...TAKEN.APP].sort(), [...TAKEN.APP_STATUSES].sort(), TAKEN.QUEUED]).toEqual([...['APPS', 'APP_STATUS'].map(name => [...new RegExp(`^${name} = \\{(.*?)\\}`, 'm').exec(text)![1].matchAll(/"([a-z-]+)"/g)].map(m => m[1]).sort()), count('QUEUED')]);
+  });
+
+  it('koine/0.4/A02/T04, row 56: of the Antigravity App what the site would not take is left out or unread, and the rest gets there', async () => {
+    let { antigravity } = REPORTS.app;
+    const [good] = antigravity.sessions, as = (more: object) => ({ ...good, ...more });
+    const s = await at(() => ({ ...SYNC, antigravity })), heard = async () => (await s.launcher().sync({ ...ASK, antigravity: true })).antigravity;
+    expect(await heard()).toEqual(antigravity);
+    antigravity = {
+      app: 'https://x', account: 'a name', accounts: [1, 'x', 10], title: 'x',
+      sessions: [as({ status: 'asleep', actual: 'a b', queued: ['x'], late: Array.from({ length: 7 }, (_, i) => `cmd-20270115T083012Z-0000000${i}`), id: 'x' }), as({ session: '/a' }), as({ task: 'x' }), as({ account: 0 }), as({ asked: '' }), 5],
+    };
+    expect(await heard()).toEqual({ app: 'app-unread', account: null, accounts: [1], sessions: [{ ...good, status: 'unread', actual: null, late: [2, 3, 4, 5, 6].map(i => `cmd-20270115T083012Z-0000000${i}`) }] });
+    for (antigravity of [5, 'x', undefined]) expect(await heard()).toBeUndefined();
+  });
+
+  it('koine/0.4/A02/T04, case 47: a launcher from before the App is asked again without that alone, and gives what the sessions said all the same; one from before those without them too', async () => {
+    const asks = { ...ASK, talk: ['x'], notices: [], antigravity: true as const }, { antigravity: _, ...asks2 } = asks, talk = [{ number: 'cmd-20270115T083012Z-00000001', text: '好' }], refusal = { ok: false, code: 'bad-request', reason: 'sync has no such key' };
+    const one = await at(r => ('antigravity' in r ? refusal : { ...SYNC, talk })), two = await at(r => ('antigravity' in r || 'talk' in r ? refusal : SYNC));
+    expect([await one.launcher().sync(asks), await two.launcher().sync(asks)]).toEqual([{ ...SYNC, talk }, SYNC]);
+    expect([one.asked, two.asked].map(a => a.map(({ op: _, ...r }) => r))).toEqual([[asks, asks2], [asks, asks2, ASK]]);
   });
 
   it('koine/0.4/A02/T02, case 11: of the sessions\' answers one that the site would not take is a word of its own in its place, and the others get there', async () => {
@@ -177,13 +198,14 @@ describe('the launcher\'s socket', () => {
     const said = {
       ...SYNC, sessions: Array(60).fill({ ...session, unwritten, refused }), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
       talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
+      antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), queued: Array(9).fill(number), late: Array(9).fill(number) }) },
     };
     const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
     const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
     // What the sessions reported is there all the while, and leaves room for what they answered.
     expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * own) / (4 * TAKEN.REPLY + 60))]);
-    expect(talk!.length).toBeGreaterThan(0);
+    expect([talk!.length > 0, carrier.report.antigravity!.sessions.length]).toEqual([true, TAKEN.SESSIONS]);
     const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
     expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { writeWhole } from '../../ledger/agent/store.ts';
 import { type Command, COMMAND_FORMAT, commandText } from '../../shared/command/command.ts';
 import { briefDigest, identify } from '../../shared/command/digest.ts';
+import { App, type AppCalls } from '../app.ts';
 import { DIALOGS_OF } from '../claude.ts';
 import { type Config, LIMITS } from '../config.ts';
 import { writeFixed, versionOf } from '../files.ts';
@@ -16,6 +17,7 @@ import { Launcher } from '../launcher.ts';
 import type { Channel } from '../link.ts';
 import type { Became, DoAnswer, SyncAnswer, TaskFact, Written } from '../protocol.ts';
 import type { Call, ChannelState, Draft, Heard, Message, Result, Told, Wrote } from '../wire.ts';
+import type { FakeApp } from './fake-app.ts';
 
 export const TASK = 'koine/0.4/A02/T01', BRIEF = '所签的任务：开工\n第二行\n';
 export const START = Date.parse('2027-01-15T08:30:00Z');
@@ -262,8 +264,12 @@ export class Rig {
   readonly lib = tempDir();
   readonly log: string[] = [];
   launcher!: Launcher;
+  /** The Antigravity App, where there is one, and how this launcher asks it. */
+  readonly app?: FakeApp;
+  private asks?: App;
 
-  constructor(over: Partial<Config> = {}) {
+  constructor(over: Partial<Config> = {}, app?: FakeApp) {
+    this.app = app;
     const home = tempDir(), accounts: Record<string, string> = {};
     for (const n of ['1', '2']) {
       accounts[n] = path.join(home, n);
@@ -271,7 +277,7 @@ export class Rig {
     }
     this.config = {
       label: 'sample.launcher', state: tempDir(), socket: '/sample/launcher.sock', verifier: 499, claude: '/sample/claude', tmux: '/sample/tmux', accounts, seats: { total: 6, account: 3, closed: [] }, workspaces: { shared: home },
-      models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, notices: LIMITS, ...over,
+      models: ['sample-5-5', 'sample-6'], efforts: ['low', 'medium'], defaults: { model: 'sample-5-5', effort: 'medium', ultracode: false }, notices: LIMITS, ...(app && { antigravity: app.config }), ...over,
     };
     writeFixed(this.installed);
     this.start();
@@ -286,12 +292,38 @@ export class Rig {
     const { world } = this;
     this.launcher?.close();
     this.launcher = new Launcher({
-      config: this.config, installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now + world.ahead, clock: () => world.now,
-      append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => writeWhole(file, text)),
+      config: this.config, app: this.ask(), installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now + world.ahead, clock: () => world.now,
+      append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => (this.app ? writeFileSync : writeWhole)(file, text)), // the App's cases are many, and none is about the disk
     });
     return this.launcher;
   }
 
+  /** Each call to the App is an effect, as what is done to the Mac is. */
+  private ask(): AppCalls | undefined {
+    const { app, world, config } = this;
+    // What the last launcher still waited for ended with it.
+    for (const res of app?.hangs ?? []) res.destroy();
+    app?.hangs.clear();
+    if (!app || !config.antigravity) return (this.asks = undefined);
+    this.asks = new App({ ...config.antigravity, home: app.home, clock: () => world.now, log: l => void this.log.push(l) });
+    return new Proxy<AppCalls>(this.asks, { get: (its, name: keyof AppCalls) => (name === 'tick' || name === 'project' ? its[name].bind(its) : (...given: never[]) => world.effect(() => (its[name] as (...x: never[]) => unknown)(...given))) });
+  }
+  /** Until all is answered that the App does not keep waiting. */
+  async settle(): Promise<void> {
+    const open = (this.asks as unknown as { open: Set<unknown> } | undefined)?.open;
+    for (let i = 0; open && open.size !== this.app!.hangs.size; i++) {
+      if (i > 20_000) throw new Error('the App does not answer');
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  }
+  /** As `wait`, with the App's answers in between. */
+  async pass(seconds: number): Promise<void> {
+    await this.settle();
+    for (let i = 0; i < seconds * 2; i++) {
+      this.wait(0.5);
+      await this.settle();
+    }
+  }
   /** A session of this name that the launcher did not open, in an account; `over`, what its file has otherwise. Its pid. */
   foreign(account: number, name: string, over: object = {}): number {
     const { world } = this, pid = 900 + world.others.size, started = Math.floor(world.now / 1000);

@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { httpServer, Unreachable } from '../../ledger/agent/server.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
+import { FakeApp } from '../../launcher/tests/fake-app.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
 import { commandOfRow, RESENT, rowSaid, sendingSaid } from '../../src/board/command.ts';
@@ -731,6 +732,36 @@ describe('with a server that is not trusted', () => {
       expect([c.mac.launcher.roster.sessions[0].run, old.bodies.some(b => b.results.some((r: Report) => r.digest === digest && r.stage?.at === 'done'))]).toEqual([undefined, true]);
     }, LIMIT);
     expect(told(old).slice(0, 2)).toEqual([waits, undefined]);
+  });
+
+  it('koine/0.4/A02/T04, case 47: a server from before the Antigravity App is told all but that, what the sessions say too; one from before those without them; and one that finds it too long is not told less of the App first', async () => {
+    const app = await FakeApp.start();
+    ends.push(() => app.close());
+    const KEYS = ['antigravity', 'talk', 'notices', 'seats'], all = [true, true, true, true], keys = (s: { bodies: Record<string, any>[] }) => s.bodies.map(b => KEYS.map(k => k in (b.launcher ?? {})));
+    const without = (...no: string[]) => (then: Answer): Answer => (body, res) => (no.some(k => k in body.launcher) ? says(400) : then)(body, res);
+    const c = await new Chain({ app }).opened(), { command } = await c.command('stop', { target: { session: c.mac.world.last.name } }), d = await c.v.delivery(command), { digest } = await identify(command);
+    let t = 0;
+    const after = (ms: number): Answer => (_, res) => {
+      t += ms;
+      gives()({}, res);
+    };
+    const one = without('antigravity'), soon = after(2000), s = await server(one(soon), one(gives(d)), one(after(10 * 60_000)), ...Array(20).fill(one(soon))), a = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 5);
+    expect(keys(s).slice(0, 5)).toEqual([all, [false, true, true, true], [false, true, true, true], all, [false, true, true, true]]);
+    expect(s.bodies.slice(1).some(b => b.results.some((r: Report) => r.digest === digest))).toBe(true);
+    expect(a.log.filter(l => /site/.test(l))[0]).toBe('the site does not know all of the launcher\'s part of a report: it is told what one before it knew');
+    await a.stop();
+
+    const two = without('antigravity', 'talk', 'notices'), old = await server(...Array(4).fill(two(soon))), b = loop(c.v, old.at, { clock: () => t });
+    await asked(old, 4);
+    expect(keys(old).slice(0, 4)).toEqual([all, [false, true, true, true], [false, false, false, true], [false, false, false, true]]);
+    expect(b.log.filter(l => /site/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew']);
+    await b.stop();
+
+    const long = await server(says(413), soon);
+    loop(c.v, long.at, { clock: () => t });
+    await asked(long, 2);
+    expect(keys(long).slice(0, 2)).toEqual([all, [false, false, false, true]]);
   });
 
   it('koine/0.4/A02/T02: a notice is told to the site until that has taken it, and again when it has changed', async () => {

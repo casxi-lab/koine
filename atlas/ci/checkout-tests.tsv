@@ -9,5 +9,6 @@ tests/old-reading/module.test.ts	progress/data/koine-0.3/a02-t01-old-reading.tsv
 tests/plans/code-lists.test.ts	progress/data/koine-0.3/a04-t01-d2-cases.tsv
 tests/records/head-only.test.ts	progress/history/kosmo/2026-11-14-f00-t04-close.md
 tests/records/record-heads.test.ts	progress/history/**/*.md; archive/progress/history/**/*.md
+tests/site/antigravity-states.test.ts	progress/data/koine-0.4/a02-t04-states.tsv
 tests/stages/ledger.test.ts	plans/krepi-id-migration.md
 tests/stages/stages.test.ts	plans/*.md; progress/projects/*.md; progress/README.md

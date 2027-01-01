@@ -763,7 +763,7 @@ class Launcher(CommandsCase):
         self.assertIsNone(self.topics()["launcher"])
 
     def test_the_seats_and_the_memory_are_said_as_they_came(self):
-        for name in ("counted", "unread"):
+        for name in ("counted", "unread", "app"):
             with self.subTest(name):
                 self.assertEqual(self.ask(launcher=self.REPORTS[name])[0], 200)
                 self.assertEqual(self.topics()["launcher"], self.REPORTS[name])
@@ -952,6 +952,23 @@ class Launcher(CommandsCase):
                       said(unwritten=[report] * 6), said(refused=[other] * 6), said(unwritten=None), said(unwritten=[5]), said(refused=[{"type": "x"}])):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
+
+    def test_what_is_nothing_of_the_antigravity_app(self):
+        """koine/0.4/A02/T04, row 56: what it is, test_the_seats_and_the_memory_are_said_as_they_came has."""
+        said, one = self.REPORTS["app"]["antigravity"], self.REPORTS["app"]["antigravity"]["sessions"][1]
+        self.ask()
+        ask = lambda **more: self.ask(launcher={**self.SAID, "antigravity": {**said, **more}})[0]
+        for good in ({"app": "app-closed", "account": None, "sessions": []}, {"account": "other"}, {"accounts": []}, {"sessions": [{**one, "queued": one["queued"] * 5}] * 50}):
+            with self.subTest(good=good):
+                self.assertEqual(ask(**good), 200)
+        for wrong in ({"app": "closed"}, {"app": []}, {"account": 0}, {"account": True}, {"account": "a name"}, {"accounts": ["1"]}, {"accounts": [1] * 10}, {"accounts": None}, {"more": 1}, {"sessions": None}, {"sessions": [one] * 51}, {"sessions": [5]},
+                      *({"sessions": [{**one, **more}]} for more in ({"session": "x"}, {"task": "/a/path"}, {"account": 10}, {"status": "asleep"}, {"status": []}, {"asked": None}, {"actual": "a b"}, {"title": "x"},
+                                                                     {"queued": []}, {"queued": one["queued"] * 6}, {"queued": ["x"]}, {"late": "x"}))):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(ask(**wrong), 400)
+        for wrong in (None, [], {}, {name: value for name, value in said.items() if name != "account"}):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher={**self.SAID, "antigravity": wrong})[0], 400)
 
     def test_case_39_what_is_no_report(self):
         one, session = command(), self.SESSION

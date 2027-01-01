@@ -15,13 +15,16 @@
 // task that is told to pause, or is closed, does not keep it back. What a session answers comes with the launcher's word, and goes to the
 // site with the next report; once that has it the launcher is told so, and forgets it. In between it is on the launcher's disk alone.
 // The notices between the sessions (rows 23 and 24) take the same way to the site, each again whenever it has changed. Nothing here acts on one.
+//
+// A session in the Antigravity App (koine/0.4/A02/T04) is one of the launcher's like the others, but for this: it says more often why, of a command
+// that is under way too. A stop that the App could not be told comes back, waits for that, and is tried again until it is five minutes old.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type Away, type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
-import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
+import { ANTIGRAVITY, isAway, type Ended, type Stage, type Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
 import { type Heard, type Launcher, TAKE_MS, TAKEN } from './launcher.ts';
 import { CARRIED, type Entry, IN_LEDGER, type Kept, type State } from './state.ts';
@@ -29,6 +32,8 @@ import { type Ledger, Unavailable } from './verifier.ts';
 
 /** How old what the ledger says of the sessions' tasks may be; and of what a command that waits was signed for, or that it cannot say it. */
 const FACTS_MS = 15_000, LOOK_MS = 30_000;
+/** How long after the App could not be told of a stop that is tried again. */
+const AGAIN_MS = 10_000;
 /** What two clocks may be apart (OD-D701). */
 const SLACK_MS = 30_000;
 /** Commands named to the launcher at once. */
@@ -58,7 +63,7 @@ export interface CarrierOptions {
 }
 
 /** The launcher as the site is told of it: whether it answers, since when not, and what it said last. */
-export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' | 'notices'> {
+export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' | 'notices' | 'antigravity'> {
   answers: boolean;
   since?: string;
   sessions: SessionReport[];
@@ -66,10 +71,12 @@ export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' 
 }
 /** A session without what it reported and the ledger does not have. */
 const mute = ({ unwritten: _, refused: __, ...s }: SessionReport): SessionReport => s;
-/** The same for a server that is older than messages, notices and reports: it refuses a whole report for one key or word that it does not know. */
-export const withoutTalk = ({ talk: _, notices: __, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(mute) });
+/** The same for a server that is older than the sessions in the App: it refuses a whole report for one key or word that it does not know. */
+export const withoutApp = ({ antigravity: _, ...r }: LauncherReport): LauncherReport => r;
+/** For one that is older than messages, notices and reports. */
+export const withoutTalk = ({ talk: _, notices: __, antigravity: ___, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(mute) });
 /** And for one that is older than seats and memory. */
-export const asBefore = ({ seats: _, memory: __, talk: ___, notices: ____, sessions, ...r }: LauncherReport): LauncherReport => ({
+export const asBefore = ({ seats: _, memory: __, talk: ___, notices: ____, antigravity: _____, sessions, ...r }: LauncherReport): LauncherReport => ({
   ...r, sessions: sessions.map(mute).map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
 });
 
@@ -87,6 +94,9 @@ function commandOf(e: Entry): Command | undefined {
     return undefined;
   }
 }
+
+/** What a command in the queue waits for, since when and since when by the machine's clock that was seen last; and whether the site has taken it. */
+interface Wait { reason: Waits; detail?: string; since: string; at: number; taken: boolean }
 
 /** Whether what the owner signed for still holds (progress/data/koine-0.4/a02-t01-actions.tsv, `premise`); undefined where the plan is not read. */
 function holds(c: Command, t: TaskNow): boolean | undefined {
@@ -115,8 +125,9 @@ export class Carrier {
   private has: string[] = [];
   /** The same of the notices, each with the last change of it that the site has. */
   private hasNotices: [number: string, rev: number][] = [];
-  /** What each command in the queue waits for, and whether the site has taken that. */
-  private readonly waits = new Map<string, { reason: Waits; since: string; taken: boolean }>();
+  private readonly waits = new Map<string, Wait>();
+  /** The last wait of each for the App, which goes on while that is tried again. */
+  private readonly tried = new Map<string, Wait>();
   /** When it was looked at last whether what a command was signed for still holds, and why that could not be told, if so. */
   private readonly looked = new Map<string, { at: number; why?: Waits }>();
   /** The commands that the launcher does not understand, by the process that said so. */
@@ -161,20 +172,20 @@ export class Carrier {
   waiting(e: Entry): Stage | undefined {
     if (!isQueued(e)) return undefined;
     const w = this.waits.get(e.digest);
-    return { at: 'queued', ...(w && { reason: w.reason, since: w.since }) };
+    return { at: 'queued', ...(w && { reason: w.reason, ...(w.detail !== undefined && { detail: w.detail }), since: w.since }) };
   }
   /** Whether it waits for something that the site has not been told. */
   isNews = (e: Entry): boolean => isQueued(e) && this.waits.get(e.digest)?.taken === false;
-  taken(digest: string, { reason }: Stage): void {
+  taken(digest: string, { reason, detail }: Stage): void {
     const w = this.waits.get(digest);
-    if (w && w.reason === reason) w.taken = true;
+    if (w && w.reason === reason && w.detail === detail) w.taken = true;
   }
   /**
    * Of more than the site takes, those that are open, then the stopped ones, each with the one first that had a command last, as the launcher names
    * them, and then those that are put away, the last first.
    */
   get report(): LauncherReport {
-    const { sessions = [], paused = [], seats, memory, talk, notices } = this.last ?? {};
+    const { sessions = [], paused = [], seats, memory, talk, notices, antigravity } = this.last ?? {};
     let room = ROOM;
     const fits = (said: object) => (room -= Buffer.byteLength(JSON.stringify(said)) + 1) >= 0;
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
@@ -183,7 +194,7 @@ export class Carrier {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
       sessions: first.map(s => (!saysMore(s) || fits([s.unwritten, s.refused]) ? s : mute(s))), paused: paused.slice(0, TAKEN.SESSIONS),
       ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk).filter(fits) }),
-      ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }),
+      ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }), ...(antigravity && { antigravity }),
     };
   }
   private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));
@@ -207,7 +218,7 @@ export class Carrier {
     const has = [...this.has], hasNotices = this.hasNotices.slice(0, LISTED);
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, antigravity: true, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -225,6 +236,7 @@ export class Carrier {
   /** What the launcher says of a command that it has, or may have; `now`: in its answer to this very handing over. */
   private async hear(t: Turn, e: Entry, b: Became | { state: 'none' }, now = false): Promise<void> {
     const was = e.stage!, sent = was.at === 'delivered' || was.had === 'sending', journal = placeOf(this.sync!.journal);
+    const { reason, detail } = b.state === 'none' ? {} as Became : b, why = { reason, detail }, isSame = was.reason === reason && was.detail === detail;
     const back = b.state !== 'received' && (now || was.had !== undefined || this.sync!.process !== was.process || this.syncedAt > was.until!);
     switch (b.state) {
       case 'none':
@@ -234,15 +246,16 @@ export class Carrier {
         if (sent || (b.state === 'none' && was.had)) return this.set(t, e, { at: 'unknown' });
         if (back) {
           this.set(t, e, { at: 'queued' });
+          if (b.state === 'not-sent') return isAway(reason) ? this.wait(e, reason, detail) : undefined;
           // It was not there to take it in time.
-          return b.state === 'none' ? this.wait(e, 'launcher') : undefined;
+          return this.wait(e, 'launcher');
         }
-        if (b.state === 'received' && !was.had) this.set(t, e, { ...was, had: 'received', journal });
+        if (b.state === 'received' && !(was.had && isSame)) this.set(t, e, { ...was, ...why, had: 'received', journal });
         return;
       case 'sending':
-        return sent ? undefined : this.set(t, e, { ...was, had: 'sending', journal });
+        return was.at === 'delivered' || (sent && isSame) ? undefined : this.set(t, e, { ...was, ...why, had: 'sending', journal });
       case 'delivered':
-        return was.at === 'delivered' && was.over === b.over ? undefined : this.set(t, e, { at: 'delivered', ...(b.over && { over: true }), since: b.since, journal });
+        return was.at === 'delivered' && was.over === b.over && isSame ? undefined : this.set(t, e, { at: 'delivered', ...why, ...(b.over && { over: true }), since: b.since, journal });
     }
     // Its session did not say that it was done; the ledger may.
     if (['no-report', 'merged', 'not-followed'].includes(b.state) && IN_LEDGER.has(e.kind)) {
@@ -263,9 +276,14 @@ export class Carrier {
     // Before the first launcher, or the config named none meanwhile: the owner was shown then that it is his to hand on.
     if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher', e.carried === false ? 'removed' : undefined);
     if (c.kind === 'advance' && c.body.action === 'start') return this.end(t, e, 'no-account');
-    if (when !== 'idle' && this.o.now() - signed > FRESH_MS) return this.end(t, e, !this.sync || this.waits.get(e.digest)?.reason === 'launcher' ? 'no-launcher' : 'too-late');
+    const waits = this.waits.get(e.digest), isTried = isAway(waits?.reason);
+    if (when !== 'idle' && this.o.now() - signed > FRESH_MS) {
+      const why = !this.sync || waits?.reason === 'launcher' ? 'no-launcher' : isAway(waits?.reason) ? waits.reason : 'too-late';
+      return this.end(t, e, why, isAway(why) ? waits!.detail : undefined);
+    }
     if (s.withdrawalWaits(e.digest)) return;
     if (!this.sync) return this.wait(e, 'launcher');
+    if (isTried && this.o.clock() - waits!.at < AGAIN_MS) return;
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
     const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? 'ledger' : undefined);
@@ -289,6 +307,8 @@ export class Carrier {
     const { sessions, paused } = this.sync!, when = WHEN[c.kind], { task } = c.target;
     if (when === 'process') return undefined;
     const session = sessions.find(x => (task === undefined ? x.session === c.target.session : x.task === task));
+    // The numbers of its accounts are not those of Claude Code: what is in its way there only the launcher can say.
+    if (c.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY && this.sync!.antigravity) return paused.includes(task!) ? 'paused' : undefined;
     if (when === 'now') return session?.status === 'other' ? 'busy' : undefined;
     if (c.kind === 'dispatch' && session && session.account !== c.account) return undefined; // that is what the launcher will say
     if (task !== undefined && paused.includes(task)) return 'paused';
@@ -369,18 +389,22 @@ export class Carrier {
 
   // What is kept.
 
-  private end = (t: Turn, e: Entry, reason: Ended | 'malformed', detail?: string): void => this.set(t, e, { at: 'not-done', reason, detail });
+  private end = (t: Turn, e: Entry, reason: Ended | Away | 'malformed', detail?: string): void => this.set(t, e, { at: 'not-done', reason, detail });
 
   private set(t: Turn, e: Entry, { reason, detail, ...stage }: Kept): void {
     const was = e.stage;
     t.s.setStage(e, { ...stage, ...(reason && { reason }), ...(detail !== undefined && { detail }) });
     for (const m of [this.waits, this.looked]) m.delete(e.digest);
+    if (stage.at !== 'queued' && stage.at !== 'given') this.tried.delete(e.digest);
     if (was?.at !== stage.at || stage.over) this.o.log(`${e.number} ${e.kind}: ${[stage.at, reason, detail].filter(Boolean).join(' ')}`);
   }
 
-  private wait(e: Entry, reason: Waits): void {
-    if (this.waits.get(e.digest)?.reason === reason) return;
-    this.waits.set(e.digest, { reason, since: this.time(), taken: false });
-    this.o.log(`${e.number} ${e.kind}: queued ${reason}`);
+  private wait(e: Entry, reason: Waits, detail?: string): void {
+    const isIt = (w: Wait | undefined) => w?.reason === reason && w.detail === detail, tried = this.tried.get(e.digest);
+    if (isIt(this.waits.get(e.digest))) return;
+    const w = { reason, ...(detail !== undefined && { detail }), since: isIt(tried) ? tried!.since : this.time(), at: this.o.clock(), taken: false };
+    this.waits.set(e.digest, w);
+    if (isAway(reason)) this.tried.set(e.digest, w);
+    this.o.log(`${e.number} ${e.kind}: queued ${[reason, detail].filter(Boolean).join(' ')}`);
   }
 }

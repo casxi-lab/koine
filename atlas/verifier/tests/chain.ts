@@ -4,6 +4,7 @@
 // as the case gives it to `v`.
 
 import { Launcher as Program } from '../../launcher/launcher.ts';
+import type { FakeApp } from '../../launcher/tests/fake-app.ts';
 import { Rig as Mac, START, Stopped, TASK } from '../../launcher/tests/world.ts';
 import type { DoAnswer, Refusal, SyncAnswer } from '../../launcher/protocol.ts';
 import type { TaskNow } from '../../ledger/agent/agent.ts';
@@ -60,12 +61,13 @@ export class Wire implements Launcher {
 }
 
 export class Chain {
-  readonly mac = new Mac();
+  readonly mac: Mac;
   readonly wire = new Wire();
   readonly v: Rig;
 
-  /** `long`: there has long been a launcher. */
-  constructor(o: { long?: boolean; v?: Rig } = {}) {
+  /** `long`: there has long been a launcher; `app`: and the Antigravity App is there. */
+  constructor(o: { long?: boolean; v?: Rig; app?: FakeApp } = {}) {
+    this.mac = new Mac({}, o.app);
     this.v = o.v ?? new Rig();
     const { v, mac, wire } = this;
     if (o.long !== false) {
@@ -99,7 +101,7 @@ export class Chain {
   async command(kind: string, more: Partial<Command> & { later?: number; brief?: string } = {}): Promise<{ command: Command; brief?: string }> {
     const { later = 0, brief = kind === 'dispatch' ? START_BRIEF : `${TASK}：样例\n`, ...over } = more, spoken = kind === 'advance' || kind === 'dispatch';
     const at = new Date(START + (this.seconds + later) * 1000).toISOString().replace('.000', '');
-    const target = ['stop', 'restart', 'message'].includes(kind) ? { session: this.mac.world.last.name } : { task: TASK };
+    const target = ['stop', 'restart', 'message'].includes(kind) ? { session: this.mac.launcher.antigravity.sessions.at(-1)?.id.slice(0, 8) ?? this.mac.world.last.name } : { task: TASK };
     const body = kind === 'message' ? { text: '你停在哪里？' } : kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: BASIS } : {};
     const command = await this.v.command({ kind, at, target, body, ...(spoken ? { object: await briefDigest(brief) } : { object: undefined }), ...(kind === 'dispatch' ? { account: 1 } : {}), ...over });
     if (command.object === undefined) delete command.object;
@@ -125,7 +127,7 @@ export class Chain {
     for (let i = 0; i < seconds; i++) {
       const { world } = this.mac, then = world.now + 1000;
       try {
-        if (this.wire.program) this.mac.wait(1);
+        if (this.wire.program) await this.mac.pass(1);
       } catch (e) {
         this.wire.stopped(e);
       }
