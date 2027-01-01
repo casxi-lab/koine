@@ -12,7 +12,7 @@
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T05 COMPLETE |
+| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T05 COMPLETE；T06 IN PROGRESS |
 | kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
@@ -57,7 +57,7 @@
 | kalyx/0.3/F05/T03 | COMPLETE | PASS | D1–D4 勾选；批 4；[2026-12-24-f05-t03-close](../../progress/history/kalyx/2026-12-24-f05-t03-close.md) |
 | kalyx/0.3/F05/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-f05-t04-close](../../progress/history/kalyx/2026-12-31-f05-t04-close.md) |
 | kalyx/0.3/F05/T05 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-f05-t05-close](../../progress/history/kalyx/2027-01-01-f05-t05-close.md) |
-| kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F05/T06 | IN PROGRESS | NOT RUN | [2027-01-01-f05-t06-start](../../progress/history/kalyx/2027-01-01-f05-t06-start.md) |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
 | kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（opened）；[2027-01-01-f06-t01-batch2](../../progress/history/kalyx/2027-01-01-f06-t01-batch2.md) |
 | kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
@@ -286,7 +286,7 @@
 | OD-C200 | 2026-12-31 | 在现在的写法上改好，加一轮审查，再换新种子正式跑一遍（推荐） | — |
 | OD-C201 | 2026-12-31 | 可以：只改可见性、不改行为的，随首个调用者放在同一个 PR，这部分按级 2 审；0.3 以后同样的也照此（推荐） | [2026-12-31-od-c201-plan-change](../../progress/history/kalyx/2026-12-31-od-c201-plan-change.md) |
 | OD-C202 | 2027-01-01 | 退回原来那版（3f272c2），补齐检查、测试与文字后送签（推荐） | — |
-| OD-C203 | 2027-01-01 | 现在就开，在账号 4（推荐） | — |
+| OD-C203 | 2027-01-01 | 现在就开，在账号 4（推荐） | [2027-01-01-f05-t06-start](../../progress/history/kalyx/2027-01-01-f05-t06-start.md) |
 | OD-C204 | 2027-01-01 | 同意文字，送 krepi 会签（推荐） | — |
 
 ## 发现登记
