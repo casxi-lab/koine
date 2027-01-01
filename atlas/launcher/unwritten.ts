@@ -11,15 +11,15 @@ export interface Unwritten {
   /** Events of others that the ledger agent refused, and told with the answer to one of these. */
   others: { id: string; at: number; type: string; subject: string; code: string }[];
 }
-/** The last so many of each, and for how long. */
+/** The last so many of each; and how long the site has those of others, which nothing that the session does takes away. */
 export const SHOWN = 5;
-const KEPT_MS = 7 * 24 * 3_600_000;
+const WEEK_MS = 7 * 24 * 3_600_000;
+const last = <T extends { at: number }>(all: Iterable<T>, after = -Infinity): T[] => [...all].filter(x => x.at > after).sort((a, b) => a.at - b.at).slice(-SHOWN);
 
 /** What is kept once the channel server says this of the reports that it has written; undefined when there is nothing. */
 export function unwrittenOf(was: Unwritten | undefined, wrote: readonly Wrote[], now: number): Unwritten | undefined {
   const reports = new Map(was?.reports.map(r => [r.draft.id, r])), others = new Map(was?.others.map(o => [o.id, o]));
-  const last = <T extends { at: number }>(all: Iterable<T>, after = now - KEPT_MS) => [...all].filter(x => x.at > after).sort((a, b) => a.at - b.at).slice(-SHOWN);
-  let stored = now - KEPT_MS;
+  let stored = -Infinity;
   for (const { draft, at, written, rejected } of wrote) {
     if (!draft) continue;
     // Of one that an earlier server had written this one does not know when it was reported.
@@ -33,10 +33,11 @@ export function unwrittenOf(was: Unwritten | undefined, wrote: readonly Wrote[],
 }
 
 /** As the site may have it. */
-export function shownOf({ reports, others }: Unwritten, projects: readonly string[]): Pick<SessionReport, 'unwritten' | 'refused'> {
+export function shownOf({ reports, others }: Unwritten, projects: readonly string[], now: number): Pick<SessionReport, 'unwritten' | 'refused'> {
   const unwritten = reports.flatMap(({ draft, written: w }) => {
     const s = stageOf(draft, projects);
     return s && w.is !== 'stored' ? [{ batch: s.batch, phase: s.phase, ...(s.round !== undefined && { round: s.round, edge: s.edge }), is: w.is, ...('code' in w && { code: w.code }) }] : [];
   });
-  return { ...(unwritten.length > 0 && { unwritten }), ...(others.length > 0 && { refused: others.map(({ type, subject, code }) => ({ type, code, ...(TASK.test(subject) && { task: subject }) })) }) };
+  const recent = last(others, now - WEEK_MS);
+  return { ...(unwritten.length > 0 && { unwritten }), ...(recent.length > 0 && { refused: recent.map(({ type, subject, code }) => ({ type, code, ...(TASK.test(subject) && { task: subject }) })) }) };
 }

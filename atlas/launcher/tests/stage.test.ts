@@ -83,8 +83,6 @@ describe('what of its reports the ledger does not have', () => {
     expect((await r.session()).refused).toEqual([{ type: 'batch.phase', code: 'phase-order', task: 'koine/0.4/A02/T02' }, { type: 'decision.open', code: 'phase-order' }]);
     expect(JSON.stringify(await r.session())).not.toContain('次序');
     r.world.now += 8 * 24 * 3_600_000;
-    claude.reported(report('ready'), { is: 'stored', seq: 8 });
-    r.wait(1);
     expect((await r.session()).refused).toBeUndefined();
   });
 

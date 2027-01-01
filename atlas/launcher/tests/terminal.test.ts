@@ -416,6 +416,35 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     }
   });
 
+  it('koine/0.4/A02/T02, cases 46 and 53: with no worktree, or an agent that gives no answer, the session and the site hear of it, and the next report is written', async () => {
+    const ledger = new LedgerRig(), heard = async (n: number) => {
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      for (let i = 0; i < 1400 && told(t).length < n; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      for (let i = 0; i < 5; i++, await sleep(50)) t.launcher.tick();
+      return [told(t).at(-1), (await t.session()).unwritten];
+    };
+    ledger.worktree('kalyx/0.3-f06-t01');
+    ledger.started(TASK, 1);
+    await ledger.start();
+    const { socket, worktrees, projects } = ledger.of, t = new Terminal({ says: '做了', busy: 20, answers: [{ tool: 'stage', with: { batch: 1, phase: 'fixing' } }] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects } });
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      expect(await heard(1)).toEqual([[true, '第 1 批 fixing。台账：没有写成，没有目录可用'], [{ batch: 1, phase: 'fixing', is: 'failed', code: 'no-worktree' }]]);
+      ledger.worktree('koine/0.4-a02-t01');
+      // It does it, and never says so.
+      ledger.answers = async ask => (await ask(), { ok: false, code: 'internal', reason: 'x', rejected: [] });
+      expect(await heard(2)).toEqual([[true, expect.stringMatching(/^第 1 批 fixing。台账：不知道记没记下/)], [{ batch: 1, phase: 'fixing', is: 'failed', code: 'no-worktree' }, { batch: 1, phase: 'fixing', is: 'unknown' }]]);
+      ledger.answers = ask => ask();
+      expect(await heard(3)).toEqual([[false, expect.stringMatching(/^第 1 批 fixing。台账：记进了/)], undefined]);
+      expect(ledger.has('batch.phase')).toHaveLength(2);
+    } finally {
+      ledger.close();
+    }
+  }, 120_000);
+
   it('koine/0.4/A02/T02, case 57: without a ledger in the launcher\'s config a report is not made, and the session hears what to do', async () => {
     const t = new Terminal({ says: '做了', busy: 20, answers: [{ tool: 'stage', with: { batch: 1, phase: 'fixing' } }] });
     await t.until(await t.now('dispatch'), 'done');

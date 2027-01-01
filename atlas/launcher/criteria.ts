@@ -12,10 +12,10 @@ import { readPlan } from '../ledger/plan.ts';
 
 /** How long it may take: of the minute that the writing of an event has in all. */
 const LIMIT_MS = 10_000;
-/** All that git has of an environment. `GIT_CONFIG_…`: what goes before the checkout's own config, and lets no git fetch what it lacks. */
+/** All that git has of an environment: it fetches nothing that the checkout lacks, by no protocol, and two of its settings that name programs count for nothing. */
 const ENV = {
-  PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1',
-  GIT_CONFIG_COUNT: '3', GIT_CONFIG_KEY_0: 'protocol.allow', GIT_CONFIG_VALUE_0: 'never', GIT_CONFIG_KEY_1: 'core.fsmonitor', GIT_CONFIG_VALUE_1: 'false', GIT_CONFIG_KEY_2: 'core.hooksPath', GIT_CONFIG_VALUE_2: '/dev/null',
+  PATH: '/usr/bin:/bin', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'none', GIT_NO_REPLACE_OBJECTS: '1',
+  GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'core.fsmonitor', GIT_CONFIG_VALUE_0: 'false', GIT_CONFIG_KEY_1: 'core.hooksPath', GIT_CONFIG_VALUE_1: '/dev/null',
 };
 
 /** The plan alone: `readPlan` reads the overview and the records besides, where they are there, which takes three times as long. */

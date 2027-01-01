@@ -264,22 +264,24 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
   });
 
   it('T02, cases 46 and 50: with no worktree, or one that goes away in the midst of it, the event is not written, and the next one is', async () => {
-    const r = rig(), { w } = await writing(r), none = sends();
-    expect((await w.write(none)).written).toEqual({ is: 'failed', code: 'no-worktree' });
-    const dir = r.worktree('koine/0.4-a02-t02');
+    const r = rig();
+    r.started(TASK, 1);
+    const { w } = await writing(r);
+    for (const none of [sends(), reports()]) expect((await w.write(none)).written).toEqual({ is: 'failed', code: 'no-worktree' });
+    const dir = r.worktree('koine/0.4-a02-t02'), written = () => r.server.events.slice(2);
     const gone = new LedgerWriter({ program: install(), changed: () => undefined, get node() {
       rmSync(dir, { recursive: true }); // it was found by then
       return process.execPath;
     } });
     gone.task = w.task;
-    expect([await gone.write(sends()), r.server.events]).toEqual([{ written: { is: 'failed', code: 'no-worktree' }, rejected: [], from: { dir, own: true } }, []]);
+    expect([await gone.write(reports()), written()]).toEqual([{ written: { is: 'failed', code: 'no-worktree' }, rejected: [], from: { dir, own: true } }, []]);
     // Once the program is there, macOS still names the directory that is gone: its project is known, and what it writes is right. Linux does not, and it is not written.
     const late = r.worktree('koine/0.4-a02-t02-b1');
     r.looks = () => rmSync(late, { recursive: true, force: true });
-    expect([(await w.write(sends())).written, r.server.events.map(e => e.project)]).toEqual(process.platform === 'darwin' ? [{ is: 'stored', seq: 1 }, ['koine']] : [{ is: 'failed', code: 'peer-cwd' }, []]);
+    expect([(await w.write(reports())).written, written().map(e => [e.project, e.type])]).toEqual(process.platform === 'darwin' ? [{ is: 'stored', seq: 3 }, [['koine', 'batch.phase']]] : [{ is: 'failed', code: 'peer-cwd' }, []]);
     r.looks = () => undefined;
     r.worktree('koine/0.4-a02-t02-b2');
-    expect((await w.write(sends())).written).toMatchObject({ is: 'stored' });
+    for (const draft of [sends(), reports()]) expect((await w.write(draft)).written).toMatchObject({ is: 'stored' });
   });
 
   it('T02, case 51: one that waits in the agent\'s queue is told of again when it is stored, and is there once', async () => {
@@ -306,6 +308,7 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
   it('T02, case 53: where the agent is slow, or its answer is cut off, the event is written once', async () => {
     const r = rig();
     r.worktree('koine/0.4-a02-t02');
+    r.started(TASK, 1);
     const { w } = await writing(r);
     let cut = 1;
     r.answers = async ask => {
@@ -314,9 +317,12 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
       // It did it, and says something else of it: the same to the one who asks as no answer.
       return cut-- > 0 ? { ok: false, code: 'internal', reason: 'internal error', rejected: [] } : a;
     };
-    const a = sends();
-    expect((await w.write(a)).written).toEqual({ is: 'stored', seq: 1 });
-    expect(r.server.events.map(e => e.id)).toEqual([a.id]);
+    const all = [sends(), reports()];
+    for (const [i, draft] of all.entries()) {
+      cut = 1;
+      expect((await w.write(draft)).written).toEqual({ is: 'stored', seq: 3 + i });
+    }
+    expect(r.server.events.slice(2).map(e => e.id)).toEqual(all.map(d => d.id));
   });
 
   it('T02, case 47: the plan is read in koine\'s main as it was fetched last, and no more of that checkout: nothing is fetched or changed there, and nothing runs that it names', async () => {
@@ -324,8 +330,9 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
     r.worktree('koine/0.4-a02-t02');
     r.started(TASK);
     writeFileSync(program, `#!/bin/sh\necho "$0 $*" >> '${ran}'\n`, { mode: 0o755 });
+    mkdirSync(path.join(git, 'hooks'), { recursive: true });
     for (const hook of ['post-checkout', 'post-index-change', 'reference-transaction', 'fsmonitor-watchman']) symlinkSync(program, path.join(git, 'hooks', hook));
-    const config = ['[core]', `\tfsmonitor = ${program}`, `\thooksPath = ${path.join(git, 'hooks')}`, `\tpager = ${program}`, `\tsshCommand = ${program}`, '[remote "origin"]', `\turl = ext::${program}`, '\tpromisor = true', '[protocol]', '\tallow = always', '[extensions]', '\tpartialClone = origin', ''].join('\n');
+    const config = ['[core]', `\tfsmonitor = ${program}`, `\thooksPath = ${path.join(git, 'hooks')}`, `\tpager = ${program}`, `\tsshCommand = ${program}`, '[remote "origin"]', `\turl = ext::${program}`, '\tpromisor = true', '[protocol "ext"]', '\tallow = always', '[extensions]', '\tpartialClone = origin', ''].join('\n');
     writeFileSync(path.join(git, 'config'), `${readFileSync(path.join(git, 'config'), 'utf8').replace('repositoryformatversion = 0', 'repositoryformatversion = 1')}${config}`);
     const { w } = await writing(r), before = filesOf(koine);
     expect(await w.write(opens({ criteria: ['D1', 'D9'], command: undefined }))).toMatchObject({ written: { is: 'failed', code: 'criterion' }, plan: commit, missing: ['D9'] });

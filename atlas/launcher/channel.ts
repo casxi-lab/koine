@@ -241,10 +241,11 @@ let before: Promise<unknown> = Promise.resolve(), inLine = 0;
 const IN_LINE = 5;
 /** Report how far the batch is. It goes into the ledger whether the launcher is there or not, once it has said whose the session is. */
 async function stage(args: Record<string, unknown>) {
-  const { task } = ledger, why = misfitOf(args, task?.ledger?.projects ?? []);
-  if (why) return say(`没有报：${why}`, true);
+  const { task } = ledger;
   if (!task) return say('没有报：还不知道这是哪个任务的会话。过一会儿再报；一直这样，就用写入工具写', true);
   if (!task.ledger) return say('没有报：这里没有配台账，用写入工具写', true);
+  const why = misfitOf(args, task.ledger.projects);
+  if (why) return say(`没有报：${why}`, true);
   if (inLine >= IN_LINE) return say(`没有报：前面 ${IN_LINE} 步还没有写完，等它们有了结果再报`, true);
   inLine += 1;
   const s = args as unknown as Stage, draft = draftOf(randomUUID(), task.task, s), going = before.then(() => ledger.write(draft)).finally(() => (inLine -= 1));
@@ -256,7 +257,7 @@ async function stage(args: Record<string, unknown>) {
 
 /** What the ledger agent had to say besides: of an event that waited, and of others' events, which it tells once and to whoever asks. */
 const nameOf = ({ type, payload, note }: Draft): string => {
-  const s = stageOf({ type, payload, note }, ledger.task?.ledger?.projects ?? []);
+  const s = stageOf({ type, payload, note }, ledger.task!.ledger!.projects);
   return s ? `stage（${saidOfStage(s)}）` : `${type}（${String(payload.about ?? payload.notice)}）`;
 };
 const newsOf = (n: News): string => 'written' in n ? `先前排着的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`

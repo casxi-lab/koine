@@ -234,7 +234,7 @@ export class Launcher {
       session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), dialog: this.openings.get(s.id)?.unknown ?? false,
       asked: { model: s.model, effort: s.effort, ultracode: s.ultracode }, actual: { model, effort, ultracode },
       otherVersion: s.version !== undefined && s.version !== DIALOGS_OF,
-      oldChannel: this.hasOldChannel(s), ...(s.unwritten && !s.archived && shownOf(s.unwritten, this.o.config.ledger?.projects ?? [])),
+      oldChannel: this.hasOldChannel(s), ...(s.unwritten && !s.archived && shownOf(s.unwritten, this.o.config.ledger?.projects ?? [], this.now())),
       ...(!s.run && { ...(s.archived && { archived: s.archived }), ...(this.records.get(s.id)?.is === 'unread' && { record: 'unread' as const }) }),
     };
   }
