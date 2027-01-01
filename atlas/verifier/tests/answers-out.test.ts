@@ -309,7 +309,7 @@ describe('an old copy of a state directory that is put back', () => {
 });
 
 describe('an older program on one side', () => {
-  it('A02/T03, case 59: with a launcher from before the answers all else is carried out, and the answer waits in the ledger', async () => {
+  it('A02/T03, case 59: with a launcher from before the answers all else is carried out, and the answer waits in the ledger; it is sent, and once, when the newer one has taken its place, which is away in between', async () => {
     const t = await begun(), [q] = await t.asked(ONE);
     t.wire.isOld = true;
     const c = await t.answer(q), m = await t.sign('message');
@@ -318,13 +318,20 @@ describe('an older program on one side', () => {
     await t.sign('pause');
     await t.wait(2);
     expect((await t.mac.sync()).paused).toEqual([TASK]);
-    // The new one is there again.
-    t.wire.isOld = false;
+    // The older one is stopped, and a few seconds later the newer one is there.
+    Object.assign(t.wire, { isOld: false, program: undefined });
+    await t.wait(4);
+    expect([await t.of(c), t.count()]).toEqual(['queued launcher', 0]);
+    t.restart('launcher');
     await t.wait(2);
     t.c.absorb(); // it is at work on the message
     await t.wait(2);
     expect([await t.of(c), t.count()]).toEqual(['delivered', 1]);
     expect((await t.mac.sync()).paused).toEqual([TASK]);
+    t.c.ack(t.messages()[0].number);
+    t.c.finish('做了');
+    await t.wait(30);
+    expect([await t.of(c), t.count()]).toEqual(['done', 1]);
   });
 });
 

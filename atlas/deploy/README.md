@@ -2050,8 +2050,11 @@ agent through the same client, with the same check and the same `--agent-user`
    |---|---|---|
    | 1 | The image | The questions of a project stand together. Nothing else is new to see |
    | 2 | The ledger agent, with the owner there | It lets the session of a task register its questions, which no session has a tool for |
-   | 3 | The launcher, with everything it was given before. `ledger` with `koine` has to be in its config: without `ledger` no question is taken, without `koine` none gets a number, and the session hears that | A session that is opened or restarted now has `ask`, and its questions are on the site. An answer is in the ledger and is not sent yet |
-   | 4 | The verifier, with everything it was given before | |
+   | 3 | The verifier, with everything it was given before | It keeps the question of each answer that is signed from now on |
+   | 4 | The launcher, with everything it was given before. `ledger` with `koine` has to be in its config: without `ledger` no question is taken, without `koine` none gets a number, and the session hears that | A session that is opened or restarted now has `ask`, its questions are on the site, and the answers go to it |
+
+   **The verifier comes before the launcher**, for an answer is sent only where the verifier has kept its question. What the owner signs in the seconds between the two the site has as `等会话能收：调度程序是旧的一版，重新装过才送得到`, or `等会话能收：调度程序没有答话` while there is none; once the newer launcher is there it is sent, where a session of
+   that one's has asked. The other way round a session could ask already, and what he signs until the newer verifier is there would never be sent.
 
    **A session that is open keeps the older channel server until it is restarted**: until then it has no `ask`, and no answer is put into it. Once all four are there koine's project session tells the others: from then on the session of a task asks with `ask`, and until then its project's session registers its questions.
 
