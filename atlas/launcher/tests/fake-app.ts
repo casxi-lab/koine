@@ -25,6 +25,8 @@ export class Talk {
   behind = 0;
   /** What does not stop: its turn, or what runs in the background. */
   ignores?: 'turn' | 'background';
+  /** How often it still says that it is stopping. */
+  private ends = 0;
   constructor(readonly login: string, readonly title: string, public model: string, readonly tags: string[]) {}
 
   /** Words of the user's, whoever sends them. */
@@ -46,8 +48,14 @@ export class Talk {
   stop(background: boolean): void {
     if (background && this.ignores !== 'background') this.behind = 0;
     if (this.ignores === 'turn' || this.run === 'IDLE') return;
-    this.run = 'IDLE';
+    [this.run, this.ends] = ['CANCELLING', 2];
     for (const s of this.steps) if (s.status !== 'DONE') s.status = 'CANCELED';
+  }
+  /** What it says that it does. Whoever asks after a stop hears twice that it is stopping. */
+  says(): string {
+    const is = this.run;
+    if (is === 'CANCELLING' && --this.ends === 0) this.run = 'IDLE';
+    return is;
   }
 }
 
@@ -161,7 +169,7 @@ export class FakeApp {
         const found = own.filter(t => (body.tags ?? []).every((x: string) => t.tags.includes(x)) && (body.includeArchived || !t.archived));
         return [200, found.length === 0 ? {} : { conversations: found.map(({ id }) => ({ id })) }];
       }
-      case 'GetConversation': return t ? [200, { state: { runState: `RUN_STATE_${t.run}` }, annotations: { title: t.title } }] : none;
+      case 'GetConversation': return t ? [200, { state: { runState: `RUN_STATE_${t.says()}` }, annotations: { title: t.title } }] : none;
       case 'GetConversationMetadata': return t ? [200, { metadata: { staticConfig: { builtinAgent: { model: this.models[t.model] ?? t.model } } } }] : none;
       case 'GetCascadeTrajectorySteps':
         return t ? [200, { steps: t.steps.slice(body.stepOffset ?? 0).map(s => ({ type: `CORTEX_STEP_TYPE_${s.type}`, status: `CORTEX_STEP_STATUS_${s.status}`, metadata: {}, ...(s.user !== undefined && { userInput: { items: [{ text: s.user }] } }) })) }] : none;

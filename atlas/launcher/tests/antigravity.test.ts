@@ -5,11 +5,19 @@ import { readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'no
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
+import { Antigravity, type Conversation } from '../antigravity.ts';
 import { parseConfig } from '../config.ts';
 import { IN_APP, signedSaid } from '../prompts.ts';
 import { type AppReport, FRESH_MS, type SyncAnswer } from '../protocol.ts';
 import { FakeApp, type Fault, MODEL, ONE, OTHER, THREE, TOKEN, TWO } from './fake-app.ts';
 import { BRIEF, removeDirs, Rig, START as T0, Stopped, TASK } from './world.ts';
+
+// Of an open stop that has no session any more the launcher says that it is done: so nothing is open of one that is taken away, in all of these.
+const its = Antigravity.prototype as unknown as { remove(s: Conversation): void; openOf(s: Conversation): unknown[] }, { remove } = its;
+its.remove = function (s) {
+  expect(this.openOf(s), 'what is open of a session that is taken away').toEqual([]);
+  remove.call(this, s);
+};
 
 const apps: FakeApp[] = [];
 afterEach(async () => {
@@ -181,7 +189,7 @@ describe('T04: what the ledger has before the launcher knows it', () => {
       expect([await r.of(d), app.opens, r.launcher.antigravity.sessions.map(x => x.app), r.launcher.antigravity.sessions[0].ended], method).toEqual([{ state: 'done' }, 1, [app.last.id], []]);
       expect([await of(r, s ?? (await stop(r))), app.last.run]).toEqual(s ? ['done', 'IDLE'] : ['received', 'RUNNING']);
       r.start();
-      await r.pass(5);
+      await r.pass(9);
       expect([await r.of(d), (await report(r)).sessions[0].status]).toEqual([{ state: 'done' }, 'idle']);
     }
   });
@@ -324,7 +332,7 @@ describe('T04: how a stop ends', () => {
       app.hub();
       // The verifier gives it again.
       await r.give(s);
-      await r.pass(3);
+      await r.pass(6);
       expect([await of(r, s), app.last.run]).toEqual(['done', 'IDLE']);
       app.last.run = 'RUNNING';
       r.world.now += 1000;
@@ -359,8 +367,27 @@ describe('T04: how a stop ends', () => {
     r.app.last.finish();
     await r.pass(5);
     await stop(r);
-    await r.pass(3);
+    await r.pass(6);
     expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['no-report app-ledger', []]);
+  });
+
+  it('rows 9 to 11 and 24 of the states: one that was at rest and is at work again is not over, and what it is stopped in was not done', async () => {
+    for (const isSeen of [true, false]) {
+      const r = await opened(), { app } = r;
+      app.last.finish();
+      await r.pass(5);
+      expect(await of(r, r.start_)).toBe('delivered app-ledger over');
+      app.last.say('words of the owner in the App');
+      app.last.does('RUNNING');
+      if (isSeen) {
+        await r.pass(6);
+        expect(await of(r, r.start_)).toBe('delivered app-ledger');
+      }
+      // Stopped before anybody saw it at work, the last of its steps says so.
+      const s = await stop(r);
+      await r.pass(6);
+      expect([await of(r, s), await of(r, r.start_), r.launcher.antigravity.sessions[0].ended], `${isSeen}`).toEqual(['done', 'not-followed session-stopped', [{ number: r.start_.number, seen: true }]]);
+    }
   });
 
   it('row 55: one that the App knows no more is gone only while its own account is signed in; a stop then takes it away', async () => {
@@ -372,9 +399,48 @@ describe('T04: how a stop ends', () => {
     app.talks.splice(app.talks.indexOf(last), 1);
     await r.pass(70);
     expect((await report(r)).sessions.map(s => s.status)).toEqual(['lost']);
+    // Once is not enough: ten seconds later it is so again.
     const s = await stop(r);
-    await r.pass(3);
+    await r.pass(9);
+    expect([(await of(r, s)).split(' ')[0], r.launcher.antigravity.sessions.length]).toEqual(['received', 1]);
+    await r.pass(12);
     expect([await of(r, s), (await report(r)).sessions]).toEqual(['done', []]);
+  });
+
+  it('row 55: nor is it gone where its account is signed in again between two answers, nor where it is there the second time', async () => {
+    const r = await opened(), { app } = r;
+    app.login = TWO;
+    let isStopped = false;
+    app.fault = m => {
+      if (m === 'CancelCascadeInvocation') isStopped = true;
+      else if (m === 'GetConversation' && isStopped) {
+        isStopped = false;
+        app.fault = undefined;
+        setImmediate(() => (app.login = ONE)); // after this answer, and before the next
+      }
+    };
+    const s = await stop(r);
+    for (let i = 0; i < 60 && (await of(r, s)) !== 'done'; i++) await r.pass(0.5);
+    expect([app.login, app.talks[0].run, r.launcher.antigravity.sessions.length, await of(r, r.start_)]).toEqual([ONE, 'IDLE', 1, 'not-followed session-stopped']);
+
+    // Of its own account the App has none such, and five seconds later it has.
+    const q = await opened(), [talk] = q.app.talks.splice(0), again = await stop(q);
+    await q.pass(3);
+    q.app.talks.push(talk);
+    await q.pass(15);
+    expect([await of(q, again), talk.run, q.launcher.antigravity.sessions.length]).toEqual(['done', 'IDLE', 1]);
+  });
+
+  it('row 55: and where another account is signed in the second time, or the App cannot be read, it is one that could not be stopped', async () => {
+    for (const [how, reason] of [[(a: FakeApp) => void (a.login = TWO), 'app-account 2'], [(a: FakeApp) => a.quit(), 'app-closed']] as const) {
+      const r = await opened(), { app } = r;
+      app.talks.splice(0);
+      const s = await stop(r);
+      await r.pass(3);
+      how(app);
+      await r.pass(8);
+      expect([await of(r, s), (await of(r, r.start_)).split(' ')[0], r.launcher.antigravity.sessions.length], reason).toEqual([`not-sent ${reason}`, 'delivered', 1]);
+    }
   });
 
   it('row 51: words that waited in the App when it was stopped are named as such, also when they come in after all', async () => {
@@ -405,7 +471,7 @@ describe('T04: how a stop ends', () => {
     const d = await r.do('dispatch', START);
     await r.pass(8);
     expect(await of(r, d)).toBe('sending');
-    await r.pass(8);
+    await r.pass(12);
     expect([await of(r, d), app.opens, (await report(r)).sessions[0].queued]).toEqual(['unknown app-queued', 1, [d.number]]);
   });
 });
@@ -492,6 +558,101 @@ describe('T04: who is signed in, and what cannot be read', () => {
     }
   });
 
+  it('case 17 and row 15 of the states: one that may be in another account, and run there, is not said to be stopped, nor taken away', async () => {
+    const ways: [what: string, until: (r: InApp) => Promise<void>, start: string][] = [
+      // It could not be stopped there, and its own account, which is signed in again, has none such.
+      ['the App could not be read', async r => {
+        r.app.fault = once('CancelCascadeInvocation', { then: 'cut' });
+        while (r.app.asked('CancelCascadeInvocation') === 0) await r.pass(0.5);
+        r.app.login = ONE;
+        await r.pass(20);
+      }, 'not-followed app-account running'],
+      // And without that anybody saw the other.
+      ['nobody saw it', async r => {
+        r.app.login = ONE;
+        await r.pass(5);
+      }, 'unknown app-open'],
+    ];
+    for (const [what, until, start] of ways) {
+      const r = await rig(), { app } = r;
+      app.fault = m => void (m === 'CreateConversation' && (app.login = TWO));
+      const d = await r.do('dispatch', START);
+      while (app.opens === 0) await r.pass(0.5);
+      await until(r);
+      expect([await of(r, d), app.last.run, r.launcher.antigravity.sessions], what).toEqual([start, 'RUNNING', [expect.objectContaining({ unsure: true })]]);
+      expect([r.launcher.antigravity.sessions[0].app, (await report(r)).sessions[0].status], what).toEqual([undefined, 'unsure']);
+      // The same account would look for it first; another is refused. What is to stop it does not.
+      expect((await r.do('dispatch', { ...START, account: 2 })).answer, what).toMatchObject({ state: 'not-done', reason: 'elsewhere', detail: 'antigravity-1' });
+      const name = nameOf(r), s = await stop(r);
+      await r.pass(1);
+      expect([await of(r, s), (await report(r)).sessions, await of(r, await stop(r, name))], what).toEqual(['unknown app-open', [], 'unknown app-open']);
+    }
+  });
+
+  it('case 17: nor does a stop say that it is done that comes while nobody knows yet, or once it was left at work in the other account', async () => {
+    for (const isLeft of [false, true]) {
+      const r = await rig(), { app } = r;
+      app.fault = m => void (m === 'CreateConversation' && (app.login = TWO));
+      const d = await r.do('dispatch', START);
+      while (app.opens === 0) await r.pass(0.5);
+      if (isLeft) {
+        app.last.ignores = 'turn';
+        await r.pass(30);
+        expect(await of(r, d)).toBe('not-followed app-account running');
+      }
+      app.login = ONE;
+      const s = await stop(r);
+      await r.pass(20);
+      expect([await of(r, d), await of(r, s), app.last.run, (await report(r)).sessions.map(x => x.status)], `${isLeft}`).toEqual([isLeft ? 'not-followed app-account running' : 'unknown app-open', 'unknown app-open', 'RUNNING', ['unsure']]);
+    }
+  });
+
+  it('case 17: another account that is signed in for a moment, while the words are looked for, is not that there is no such session', async () => {
+    const r = await rig(), { app } = r;
+    app.fault = m => {
+      if (m === 'GetCascadeTrajectorySteps') app.login = TWO;
+      if (m !== 'GetConversation') return;
+      app.fault = undefined;
+      setImmediate(() => (app.login = ONE));
+    };
+    const d = await r.do('dispatch', START);
+    await r.pass(12);
+    expect([app.fault, app.login, await of(r, d), r.launcher.antigravity.sessions[0].app]).toEqual([undefined, ONE, 'delivered app-ledger', app.last.id]);
+
+    // Its own, when that is asked; and the other each time that the session is.
+    let asked = 0;
+    app.fault = m => {
+      if (m === 'GetConversation') app.login = TWO;
+      if (m === 'GetUserStatus' && ++asked === 1) app.login = ONE;
+    };
+    const seen = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      await r.pass(0.5);
+      seen.add((await report(r)).sessions[0].status);
+    }
+    expect([asked >= 2, [...seen].sort()]).toEqual([true, ['busy', 'unread']]);
+  });
+
+  it('row 15 of the states: wherever the launcher is stopped while it finds that out, nobody knows, and nothing is left open', async () => {
+    for (let left = 1, isDown = true; isDown; left++) {
+      const r = await rig(), { app } = r;
+      app.fault = m => void (m === 'CreateConversation' && (app.login = TWO));
+      const d = await r.do('dispatch', START);
+      while (app.opens === 0) await r.pass(0.5);
+      app.login = ONE;
+      r.world.fuse = { left, when: 'after' };
+      isDown = await r.pass(10).then(() => false, e => {
+        if (!(e instanceof Stopped)) throw e;
+        return true;
+      });
+      r.world.fuse = undefined;
+      await r.settle();
+      if (isDown) r.start();
+      await r.pass(30);
+      expect([await of(r, d), app.opens, r.launcher.antigravity.sessions], `${left}`).toEqual(['unknown app-open', 1, [expect.objectContaining({ unsure: true })]]);
+    }
+  });
+
   it('rows 9 and 10: the newest App that runs is asked, at this machine and nowhere else: by no proxy, and by no word of its own', async () => {
     const r = await rig(), { app } = r, other = await FakeApp.start(), { port } = other.address;
     apps.push(other);
@@ -539,21 +700,60 @@ describe('T04: who is signed in, and what cannot be read', () => {
     const count = async (seconds: number) => {
       app.calls.length = 0;
       await r.pass(seconds);
-      return [app.asked('GetConversation'), app.asked('GetAllCascadeTrajectories'), app.asked('ListConversations')];
+      return [app.asked('GetConversation'), app.asked('GetAllCascadeTrajectories'), app.asked('ListConversations'), app.asked('GetUserStatus')];
     };
     await r.pass(5);
-    const [busy] = await count(60);
-    expect(busy).toBeGreaterThanOrEqual(20);
-    app.last; // the other one
+    const [busy, , , asks] = await count(60);
+    expect([busy >= 20, busy <= 31, asks]).toEqual([true, true, 2]);
     app.talks[0].finish();
     await r.sync([], {}, undefined, [r.start_.digest]);
     await r.pass(5);
-    const [idle, table, lists] = await count(60);
-    expect([idle <= 13, idle >= 9, table, lists]).toEqual([true, true, 2, 0]);
+    const [idle, table, lists, whos] = await count(60);
+    expect([idle <= 13, idle >= 9, table, lists, whos]).toEqual([true, true, 2, 0, 2]);
     expect(JSON.stringify(app.calls)).not.toContain(other.id);
     // One that takes long is left alone for longer.
     app.fault = m => (m === 'GetConversation' ? { then: 'hang' } : undefined);
     expect((await count(200))[0]).toBeLessThanOrEqual(4);
+  });
+
+  it('row 11: nor is more asked while its words are still to come, or while it is being stopped', async () => {
+    const r = await rig(), { app } = r;
+    app.keeps = true;
+    await r.do('dispatch', START);
+    while (app.opens === 0) await r.pass(0.5);
+    app.last.run = 'RUNNING';
+    await r.pass(3);
+    app.calls.length = 0;
+    await r.pass(60);
+    expect([app.asked('GetConversation') >= 15, app.asked('GetConversation') <= 31, app.asked('GetUserStatus')]).toEqual([true, true, 2]);
+    // The turn ends, and a command of it in the background does not.
+    Object.assign(app.last, { ignores: 'background', behind: 1 });
+    app.calls.length = 0;
+    await stop(r);
+    await r.pass(18);
+    expect([app.asked('GetAllCascadeTrajectories') >= 3, app.asked('GetAllCascadeTrajectories') <= 5, app.asked('GetConversation') <= 19, app.asked('GetUserStatus') <= 1]).toEqual([true, true, true, true]);
+  });
+
+  it('row 11: what of it runs in the background is asked as soon as it is there, and is what was read last while the table cannot be read', async () => {
+    const r = await opened(), { app } = r, status = async () => (await report(r)).sessions[1].status;
+    await r.do('dispatch', { ...START, target: { task: 'koine/0.4/A02/T02' } });
+    while (app.opens === 1) await r.pass(0.5);
+    app.last.finish();
+    app.last.behind = 1;
+    await r.pass(8);
+    expect(await status()).toBe('shell');
+    app.last.behind = 0;
+    const table = (then: Fault['then']) => (app.fault = m => (m === 'GetAllCascadeTrajectories' ? { then } : undefined)), subagents = (is: unknown): Fault['then'] =>
+      ({ status: 200, body: { trajectorySummaries: { [app.last.id]: { annotations: { title: 'x' }, ...(is !== undefined && { hasRunningSubagents: is }) } } } });
+    table('cut');
+    await r.pass(70);
+    expect(await status()).toBe('shell');
+    // By any of the three signs; and one that is not as it was is none that can be read.
+    for (const [is, now] of [[undefined, 'idle'], [true, 'shell'], [false, 'idle'], ['x', 'idle'], [true, 'shell'], ['x', 'shell']] as const) {
+      table(subagents(is));
+      await r.pass(35);
+      expect(await status(), `${is}`).toBe(now);
+    }
   });
 });
 
@@ -664,8 +864,10 @@ describe('T04: what nobody is to see', () => {
 
   it('case 45: a file of its own that is damaged ends the launcher without a word of what is in it', async () => {
     const r = await opened(), file = path.join(r.config.state, 'antigravity.json');
-    writeFileSync(file, readFileSync(file, 'utf8').slice(0, -20));
-    expect(() => r.start()).toThrow(new Error(`${file} is damaged`));
+    for (const text of [readFileSync(file, 'utf8').slice(0, -20), '{}', 'null', `{"sessions": {"app": "${r.app.last.id}"}}`]) {
+      writeFileSync(file, text);
+      expect(() => r.start(), text).toThrow(new Error(`${file} is damaged`));
+    }
   });
 
   it('case 44: the file with the token is read in one place', () => {
@@ -700,7 +902,7 @@ describe('T04, case 48: the App is taken out of the config', () => {
     r.config.antigravity = of_;
     r.start();
     const s = await stop(r, name);
-    await r.pass(3);
+    await r.pass(6);
     expect([await of(r, s), app.last.run]).toEqual(['done', 'IDLE']);
   });
 

@@ -9,7 +9,8 @@
 // The App opens another conversation each time it is asked, so that it is asked once rests on this: `sending` is in the journal first, and who finds it there without
 // an id looks for the conversation by its tag, which is of the command's digest, and never asks again. Not to be able to look is not that there is none.
 //
-// What cannot be read is never taken for at rest, and never for gone. A conversation is gone when its own account is signed in and the App knows none by its id.
+// What cannot be read is never taken for at rest, and never for gone. A conversation is gone when its own account is signed in and the App knows none by its id (`stateOf`); and one that
+// was never read in its own account may then be in another, for who is signed in can change at any moment.
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -56,6 +57,8 @@ interface Now {
   read: number;
   last?: Step['is'];
   came?: number;
+  /** Its own account was seen to be signed in after it was opened. */
+  isOwn?: true;
   /** Since when it is seen to be at rest. */
   rests?: number;
   /** How often it was looked for, and was not there. */
@@ -89,6 +92,8 @@ export interface AntigravityOptions {
 
 /** How often is asked who is signed in, and the App's table; and a session, while something is under way there and while not. */
 const WHO_MS = 30_000, TABLE_MS = 30_000, BUSY_MS = 2000, IDLE_MS = 5000;
+/** And the table while a session is being stopped. */
+const TABLE_AGAIN_MS = 4000;
 /** One that answers slowly is left alone for so many times as long as it took, and for so long at most (deploy/atlas_sessions/tasks.py does the same). */
 const SHARE = 10, REST_MOST = 60_000, TABLE_REST_MOST = 5 * 60_000;
 /** How long what should be there is not before it is taken as not coming: a conversation of this tag, words in its steps, and something that begins after a stop. */
@@ -106,6 +111,8 @@ interface Held { reason: Away; detail?: string }
 const ACCOUNT = (n: number): string => `${ANTIGRAVITY}-${n}`;
 const TAG = (digest: string): string => `atlas-${digest.slice(0, 32)}`;
 const nameOf = (s: Conversation): string => s.id.slice(0, 8);
+const UNREAD = { no: 'unreadable' } as const;
+const NOBODY_KNOWS = { state: 'unknown', reason: 'app-open' } as const satisfies Became;
 
 export class Antigravity {
   readonly sessions: Conversation[];
@@ -130,7 +137,7 @@ export class Antigravity {
     for (const s of [...this.sessions]) {
       // The launcher was stopped between its two files: of one that was not sent nothing is there. Any other is looked for.
       const state = s.app || s.unsure ? undefined : o.journal.commands.get(s.by)?.state;
-      if (state === 'not-sent' || state === 'not-done') this.remove(s);
+      if (state === 'not-sent' || state === 'not-done') this.drop(s);
       for (const c of this.openOf(s)) if (s.had.includes(c.number)) this.arrived(c);
     }
     this.watches.push({ next: 0, every: () => this.watchWho() }, { next: 0, every: () => this.watchTable() });
@@ -139,14 +146,17 @@ export class Antigravity {
   private kept(): Conversation[] {
     if (!existsSync(this.file)) return [];
     try {
-      return (JSON.parse(readFileSync(this.file, 'utf8')) as { sessions: Conversation[] }).sessions;
+      const { sessions } = JSON.parse(readFileSync(this.file, 'utf8')) as { sessions: Conversation[] };
+      if (Array.isArray(sessions)) return sessions;
     } catch {
-      throw new Error(`${this.file} is damaged`); // and not what stands there, which may be an id of the App's
+      // What stands there is not said, for it may be an id of the App's.
     }
+    throw new Error(`${this.file} is damaged`);
   }
   private save(): void {
     (this.o.write ?? writeWhole)(this.file, `${JSON.stringify({ sessions: this.sessions }, null, 1)}\n`);
   }
+  /** Only once all its commands are over: of an open stop without a session the launcher says that it is done. */
   private remove(s: Conversation): void {
     this.sessions.splice(this.sessions.indexOf(s), 1);
     this.work.delete(s.id);
@@ -244,12 +254,14 @@ export class Antigravity {
   }
 
   private turn(s: Conversation): void {
+    const was = s.unsure && this.startOf(s);
+    if (was) this.settle(was, NOBODY_KNOWS); // the launcher was stopped between its two files (`stray`)
     const start = this.startOf(s), stops = this.stopsOf(s);
     if (stops.length > 0 && !s.app) {
       // Nothing of it was sent, and nothing will be.
       if (start?.state === 'received') return this.refuse(start, s, { state: 'not-done', reason: 'session-stopped' });
       if (s.unsure) {
-        for (const c of stops) this.settle(c, { state: 'unknown', reason: 'app-open' });
+        for (const c of stops) this.settle(c, NOBODY_KNOWS);
         return this.remove(s);
       }
       for (const c of stops) c.reason = 'app-opening';
@@ -298,10 +310,7 @@ export class Antigravity {
     const seq = c.seq + 1;
     journal.write({ what: 'sending', digest: c.digest, seq, from: 0 });
     const said = yield* this.hear(app.create({ project, title, model: s.model, tag: TAG(c.digest), text: signedSaid(c.number, seq) + quoted(brief) }));
-    if ('ok' in said) {
-      s.app = said.ok;
-      return this.save();
-    }
+    if ('ok' in said) return this.adopt(s, said.ok);
     // It was not opened: the App says so, or was not there. Of anything else nobody knows, and it is looked for.
     if (said.no === 'refused') return end('not-allowed', 'model');
     if (said.no === 'none') return end('not-allowed', 'workspace');
@@ -311,24 +320,30 @@ export class Antigravity {
   /** Nothing was opened for it: it is over, or goes back, and so are the stops that came for it meanwhile. */
   private refuse(c: Command, s: Conversation, became: Became): void {
     this.settle(c, became);
+    this.drop(s);
+  }
+  private drop(s: Conversation): void {
     for (const o of this.stopsOf(s)) this.settle(o, { state: 'done' });
     this.remove(s);
+  }
+  /** It is there. What of it runs in the background is asked at once: until then it would be said to be at rest. */
+  private adopt(s: Conversation, app: string): void {
+    s.app = app;
+    this.watches[1].next = 0;
+    this.save();
   }
 
   /** It was asked for, and no answer was heard: look for it by its tag. */
   private *find(c: Command | undefined, s: Conversation): Work {
     const n = this.of(s), said = yield* this.hear(this.o.app!.find(TAG(s.by)));
-    if ('ok' in said && said.ok.length === 1) {
-      s.app = said.ok[0];
-      return this.save();
-    }
+    if ('ok' in said && said.ok.length === 1) return this.adopt(s, said.ok[0]);
     let isThere = 'ok' in said && said.ok.length > 1;
     // That it is not among those of another account says nothing.
     const isRead = isThere || ('ok' in said && this.isOwn(yield* this.who(), s));
     if (isRead && !isThere) isThere = ++n.missing > 1;
     if (isThere) {
       // A stop first: a start that is over and left one would have that say that it is done.
-      for (const o of [...this.stopsOf(s), ...(c ? [c] : [])]) this.settle(o, { state: 'unknown', reason: 'app-open' });
+      for (const o of [...this.stopsOf(s), ...(c ? [c] : [])]) this.settle(o, NOBODY_KNOWS);
       s.unsure = true;
       return this.save();
     }
@@ -336,16 +351,17 @@ export class Antigravity {
     n.next = isRead ? this.o.clock() + REST_MS : this.after(BUSY_MS);
   }
 
-  /** It was sent: whether it still is the same account that is signed in, and whether the words are in the steps. */
+  /** It was sent: whether it still is the same account that is signed in, which is asked at once, and after that is what `watchWho` heard last; and whether the words are in the steps. */
   private *arrive(c: Command, s: Conversation): Work {
-    const n = this.of(s), who = yield* this.who();
+    const n = this.of(s), last = this.signedIn, who = n.isOwn && last && 'ok' in last ? last : yield* this.who();
     if ('ok' in who && who.ok !== s.account) return yield* this.leave(c, s);
-    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = 'no' in who || this.isToStop(s) ? undefined : yield* this.hear(this.o.app!.state(s.app!));
-    n.next = this.after(LOOK_MS);
+    if ('ok' in who) n.isOwn = true;
+    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = 'no' in who || this.isToStop(s) ? undefined : yield* this.stateOf(s);
+    n.next = this.after(BUSY_MS);
     if (this.isToStop(s)) return;
     n.status = state && 'ok' in state ? state.ok : 'unread';
     if (s.had.includes(c.number)) return this.arrived(c);
-    if (state && 'no' in state && state.no === 'none' && this.isOwn(yield* this.who(), s)) return this.end(c, s, { state: 'unknown', reason: 'app-open' });
+    if (state && 'no' in state && state.no === 'none') return this.isAstray(s) ? this.stray(s, c, NOBODY_KNOWS) : this.end(c, s, NOBODY_KNOWS);
     if (!isRead || !state || 'no' in state) {
       this.waits(c, 'app-away');
       n.rests = undefined;
@@ -373,8 +389,23 @@ export class Antigravity {
     this.waits(c, 'app-away');
     const { is } = yield* this.quiet(s, true, this.o.now() + FRESH_MS, true);
     yield* this.read(s);
-    this.end(c, s, { state: 'not-followed', reason: 'app-account', ...(!is.startsWith('quiet') && is !== 'gone' && { detail: 'running' }) });
-    if (is === 'gone') this.remove(s);
+    const became: Became = { state: 'not-followed', reason: 'app-account', ...(!is.startsWith('quiet') && { detail: 'running' }) };
+    if (is === 'gone') this.stray(s, c, became);
+    else this.end(c, s, became);
+  }
+
+  /** Whether, when its own account has none of its id, it may be in another and run there: nothing of it was ever read in its own, or it was left at work while another was signed in. */
+  private isAstray(s: Conversation): boolean {
+    const { reason, detail } = this.o.journal.commands.get(s.by)!;
+    return reason === 'app-account' ? detail === 'running' : s.had.length === 0 && reason !== 'app-queued';
+  }
+  /** So it is one of those of which nobody can tell, which a start in the same account looks for first, and a stop of it is not done. */
+  private stray(s: Conversation, c: Command | undefined, became: Became): void {
+    delete s.app;
+    s.unsure = true;
+    if (c && isOpen(c)) this.end(c, s, became);
+    else this.save();
+    for (const o of this.stopsOf(s)) this.settle(o, NOBODY_KNOWS);
   }
 
   /** It ends here, and was not done, for all that is known: the next words in the session are to say so. */
@@ -398,17 +429,22 @@ export class Antigravity {
       first.state = 'received';
     }
     first.reason = undefined;
-    // Its turn was over: there is nothing of it that could be gone on with.
-    if (start && this.isOver(start)) result(start, { state: 'no-report', reason: 'app-ledger' });
     const how = yield* this.quiet(s, start?.state === 'sending' || s.ended.some(e => !e.seen), Date.parse(first.at) + FRESH_MS, isSent, () => (first.state = 'sending'));
     const all = (b: Became) => this.stopsOf(s).forEach(c => result(c, b));
     if (how.is === 'away') return all({ state: 'not-sent', reason: how.reason, detail: how.detail });
     if (how.is === 'unknown') return all({ state: 'not-followed', reason: 'app-unread' });
     if (how.is === 'runs') return all({ state: 'not-followed', reason: 'still-running' });
-    const c = this.startOf(s);
+    const c = this.startOf(s), n = this.of(s);
+    if (how.is === 'gone' && this.isAstray(s)) return this.stray(s, c, NOBODY_KNOWS);
     if (c) {
-      for (let i = 0; i < 3 && how.is !== 'gone' && !s.had.includes(c.number) && !(yield* this.read(s)); i++) yield* this.rest(LOOK_MS);
-      this.end(c, s, s.had.includes(c.number) ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown', reason: how.is === 'gone' ? 'app-open' : 'app-queued' });
+      let isRead = false;
+      for (let i = 0; i < 3 && how.is !== 'gone' && !isRead && (!s.had.includes(c.number) || this.isOver(c)); i++) {
+        isRead = yield* this.read(s);
+        if (!isRead) yield* this.rest(LOOK_MS);
+      }
+      // Its turn was over, and nothing was begun since: there is nothing of it that could be gone on with.
+      if (isRead && this.isOver(c) && n.last !== 'stopped') this.settle(c, { state: 'no-report', reason: 'app-ledger' });
+      else this.end(c, s, s.had.includes(c.number) ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown', reason: how.is === 'gone' ? 'app-open' : 'app-queued' });
     }
     all({ state: 'done', ...(how.is === 'quiet-unread' && { reason: 'background-unread' }) });
     if (how.is === 'gone') this.remove(s);
@@ -416,34 +452,41 @@ export class Antigravity {
 
   /**
    * Have a conversation stop, until it is at rest and nothing of it runs in the background. `unseen`: words were sent and are not in its steps, and may begin a turn only now: so it
-   * is looked at for a while more, and stopped again. Who is signed in is looked at only where it does not stop. `until`: when to give up where nobody can tell; `heard`, the App may
-   * have had it before; `hears`, it may have now.
+   * is looked at for a while more, and stopped again. Who is signed in is looked at only where it does not stop. It is gone when it is found to be twice, ten seconds apart. `until`: when
+   * to give up where nobody can tell; `heard`, the App may have had it before; `hears`, it may have now.
    */
   private *quiet(s: Conversation, unseen: boolean, until: number, heard = false, hears: () => void = () => undefined): Work<Quiet> {
     const app = this.o.app!, id = s.app!, { clock } = this.o;
     let isUnread = false, runs: boolean | undefined; // in the background, when that was read last
-    for (let began = clock(), rests: number | undefined, asks = true; ;) {
+    for (let began = clock(), again = 0, rests: number | undefined, missing: number | undefined, asks = true; ;) {
       const said: Said<true> | undefined = asks ? yield* this.hear(app.stop(id)) : undefined, isDeaf: boolean = said !== undefined && 'no' in said && (said.no === 'closed' || said.no === 'signed-out');
-      const state: Said<'idle' | 'busy' | 'stopping'> = isDeaf ? (said as { no: No }) : yield* this.hear(app.state(id)), isNone = 'no' in state && state.no === 'none';
+      const state: Said<'idle' | 'busy' | 'stopping'> = isDeaf ? (said as { no: No }) : yield* this.stateOf(s), isNone = 'no' in state && state.no === 'none';
+      missing = isNone ? missing ?? clock() : undefined;
+      if (missing !== undefined && clock() - missing >= REST_MS) return { is: 'gone' };
       if (said && ('ok' in said || said.no === 'unreadable')) {
         heard = true;
         hears();
       }
       if ('no' in state) {
-        const who: Said<number | 'other'> = state.no === 'closed' ? state : yield* this.who();
-        if (isNone && this.isOwn(who, s)) return { is: 'gone' };
-        if (!heard) return { is: 'away', ...(this.held(who, s) ?? { reason: 'app-unread' }) };
-        if (this.o.now() >= until) return { is: 'unknown' };
+        if (!isNone && !heard) return { is: 'away', ...(this.held(state.no === 'closed' ? state : yield* this.who(), s) ?? { reason: 'app-unread' }) };
+        if (!isNone && this.o.now() >= until) return { is: 'unknown' };
         yield* this.rest(IDLE_MS);
         [began, rests, asks] = [clock(), undefined, true];
         continue;
       } else if (state.ok !== 'idle') {
+        if (state.ok === 'busy') this.works(s);
         // It was at rest, and has begun something since.
         if (rests !== undefined) [began, rests] = [clock(), undefined];
         if (clock() - began >= STOP_MS) return { is: 'runs' };
         asks = state.ok === 'busy';
       } else if (rests === undefined) {
-        const table = yield* this.hear(app.table([id]), began + STOP_MS), is = 'ok' in table ? table.ok.behind[id] : undefined, isLate = clock() - began >= STOP_MS;
+        let is: boolean | undefined;
+        if (clock() >= again && clock() - began < STOP_MS) {
+          const table = yield* this.hear(app.table([id]), began + STOP_MS);
+          is = 'ok' in table ? table.ok.behind[id] : undefined;
+          again = this.after(TABLE_AGAIN_MS);
+        }
+        const isLate = clock() - began >= STOP_MS;
         if (is !== undefined) this.behind[id] = runs = is;
         if (runs && isLate) return { is: 'runs' };
         asks = is === true;
@@ -458,12 +501,13 @@ export class Antigravity {
 
   /** One look at a session: what it does, whether the turn of its command is over, and what came into it. */
   private *look(c: Command | undefined, s: Conversation): Work {
-    const app = this.o.app!, n = this.of(s), id = s.app!, state = yield* this.hear(app.state(id));
+    const app = this.o.app!, n = this.of(s), id = s.app!, state = yield* this.stateOf(s, false);
     if (this.isToStop(s)) return;
     if ('no' in state) {
-      n.status = state.no === 'none' && this.isOwn(yield* this.who(), s) ? 'lost' : 'unread';
+      n.status = state.no === 'none' ? 'lost' : 'unread';
       n.rests = undefined;
     } else {
+      if (state.ok !== 'idle') this.works(s);
       const isRead = ((c && !this.isOver(c)) || state.ok === 'busy' || s.ended.some(e => !e.seen)) && (yield* this.read(s));
       n.status = state.ok === 'busy' && isRead && n.last === 'waiting' ? 'waiting' : state.ok;
       n.rests = state.ok === 'idle' ? n.rests ?? this.o.clock() : undefined;
@@ -478,6 +522,11 @@ export class Antigravity {
     n.next = this.after(c && !this.isOver(c) ? BUSY_MS : IDLE_MS);
   }
 
+  /** It is at work: no turn of its commands is over, or none is any more. */
+  private works(s: Conversation): void {
+    for (const c of this.openOf(s)) this.over.delete(c.digest);
+  }
+
   private *watchWho(): Work {
     yield* this.who();
     this.watches[0].next = this.after(WHO_MS);
@@ -486,7 +535,7 @@ export class Antigravity {
     const ids = this.sessions.flatMap(s => s.app ?? []);
     if (ids.length === 0) return;
     const table = yield* this.hear(this.o.app!.table(ids));
-    this.behind = 'ok' in table ? table.ok.behind : {};
+    if ('ok' in table) this.behind = table.ok.behind; // else what was read last stands
     this.watches[1].next = this.after(TABLE_MS, TABLE_REST_MOST);
   }
 
@@ -509,6 +558,20 @@ export class Antigravity {
   }
   private *who(): Work<Said<number | 'other'>> {
     return (this.signedIn = yield* this.hear(this.o.app!.who()));
+  }
+
+  /**
+   * What a conversation does. That there is none (`none`) is said only where its own account was signed in before that was asked and after: the App knows those of the account that is, and
+   * this can change between two answers. `isAsked` false: where another was signed in when that was asked last, that will do.
+   */
+  private *stateOf(s: Conversation, isAsked = true): Work<Said<'idle' | 'busy' | 'stopping'>> {
+    const app = this.o.app!, isNone = (x: Said<unknown>): boolean => 'no' in x && x.no === 'none';
+    let state = yield* this.hear(app.state(s.app!));
+    if (!isNone(state)) return state;
+    if (!isAsked && this.signedIn && 'ok' in this.signedIn && !this.isOwn(this.signedIn, s)) return UNREAD;
+    if (!this.isOwn(yield* this.who(), s)) return UNREAD;
+    state = yield* this.hear(app.state(s.app!));
+    return isNone(state) && !this.isOwn(yield* this.who(), s) ? UNREAD : state;
   }
 
   /** Read on in the steps of a session, and note what of the commands has come. Whether they could be read. */

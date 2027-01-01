@@ -113,7 +113,8 @@ export class App implements AppCalls {
     // Titles have another name by now.
     if (rows.length > 0 && !rows.some(r => r.its.title)) throw new Error('not as it was');
     return {
-      behind: Object.fromEntries(rows.filter(r => ids.includes(r.id)).map(({ id, row }) => [id, flag(row.notFullyIdle) || count(row.backgroundTaskCount) > 0])),
+      // `hasRunningSubagents` was only ever seen to be empty, never true: that it means what it says is taken from its name.
+      behind: Object.fromEntries(rows.filter(r => ids.includes(r.id)).map(({ id, row }) => [id, [flag(row.notFullyIdle), count(row.backgroundTaskCount) > 0, flag(row.hasRunningSubagents)].includes(true)])),
       titled: title !== undefined && rows.some(r => r.its.title === title && !flag(r.its.archived)),
     };
   }, TABLE_MS));
