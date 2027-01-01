@@ -7,7 +7,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| kyklo/0.1/B00 | IN PROGRESS | NOT RUN | 仓库与规则；2 个任务；T00 COMPLETE |
+| kyklo/0.1/B00 | IN PROGRESS | NOT RUN | 仓库与规则；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
 | kyklo/0.1/C00 | IN PROGRESS | NOT RUN | 给别的项目的文字；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
@@ -21,7 +21,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | kyklo/0.1/B00/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-b00-t00-close](../../progress/history/kyklo/2026-12-31-b00-t00-close.md) |
-| kyklo/0.1/B00/T01 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/B00/T01 | IN PROGRESS | NOT RUN | [2027-01-01-b00-t01-start](../../progress/history/kyklo/2027-01-01-b00-t01-start.md) |
 | kyklo/0.1/B01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 1；[2026-12-31-c00-t00-close](../../progress/history/kyklo/2026-12-31-c00-t00-close.md) |
 | kyklo/0.1/C00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t01-close](../../progress/history/kyklo/2026-12-31-c00-t01-close.md) |
@@ -84,7 +84,6 @@
 | YD-17 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）轨迹断开的原因，研究页与签过的分界稿不合。`koine@389ac4736:docs/research/kyklo-target/j-measurement-loci-evidence.md:945` 让断开的原因用四种说法，第一种是“判别式为零”；`koine@389ac4736:docs/proposals/kamp-boundary.md:430` 写“断开的原因不用‘判别式为零’”，同页 415 行写判别式为零本身不算断开。照研究页做，两圆内切处会把连续的轨迹写成断开 | 由目标全集 0.5 的 J09 处置，实例化时照分界稿写，研究页加一句注记 | — |
 | YD-18 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）整段检查的预算用完怎样答，研究页与 kalyx 的答复不合。`koine@389ac4736:docs/research/kyklo-target/s-construction-model.md:1101` 写“预算用完是‘未认证’，不是错误”；kalyx 会签时答照用 `ResourceLimit`，是错误，不带查到的位置（`koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:58`）。条目页与需求页已照答复写：只送一段时，kyklo 把这一段记成没有查完 | 由目标全集 0.4 的 S10 处置，实例化时照答复写，并定下几段一起送时怎样记；研究页加一句注记 | — |
 | YD-19 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）目标全集 0.5 的门点名公切线与语料 K29 各有一个检查（`koine@389ac4736:plans/kyklo-target-scope.md:490`），入口要靠请求 R20，kalyx 没有答收不收。研究页的退路是标“未实现”（`koine@389ac4736:docs/research/kyklo-target/e-objects-constructions.md:1107`），而 0.5 的退路表与“不挡门的”几条都没有点到公切线，没有写那时怎样过门 | 0.5 实例化时在退路表补一行，或把公切线移出门；由负责人定 | — |
-| YD-20 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T02` 批 2 的审查（kyklo#9） | （低）`kyklo@f4139fcfa975fc6a74f6e09e1aee2bdf51eebee0:AGENTS.md:20` 仍写拖动经 krepi 的焦点与输入交付送来（“Drags arrive through krepi's focus and input delivery”），与同一提交的 `README.md`、`docs/scope.md` 不合：那两页已由 kyklo#9 改成焦点、命令与输入的交付归 kosmo，krepi 供给输入设备 | 由改写那一页的 `kyklo/0.1/B00/T01` 照 `README.md` 的写法改 | `kyklo/0.1/B00/T01` |
 | YD-21 | 2027-01-01 | OPEN | `kyklo/0.1/M00/T00` 批 1 的审查（kyklo#10） | （低）步骤的检查规则有两份：构造图从描述建图时查一遍（`kyklo@8f393ece272eed31849b55f2d0196b014c4f7a04:crates/kyklo-model/src/graph/mod.rs`），描述的读写另查一遍（同一提交的 `crates/kyklo-model/src/description/validate.rs`）。`kyklo/0.1/M00/T00` 的批 1 不动描述的读写，所以没有合一，只加了两边对照的测试；以后只改一处，那组测试会报错 | 由要同时改两处标号规则的 `kyklo/0.1/M00/T02` 合成一份，编码逐字节不变，用现有的样例与负例证明 | `kyklo/0.1/M00/T02` |
 
 ### 已处置
@@ -94,3 +93,4 @@
 | YD-02 | 2026-12-25 | RESOLVED | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kosmo 的计划还照 kyklo 没有立项写：`plans/kosmo-target-scope.md` 的 960、977、1107 行，例如 `koine@9884a2e87:plans/kosmo-target-scope.md:1107`「kyklo 仍没有 Project」。ADR-0033 另写着 kamp、kyklo、krino 之一在首次发布之前立项时要复核发布次序。它的需求文档写几何对象由提供对象的应用定义，对几何值与 ADR-0126 决策 11 不同 | kosmo 的项目会话改自己的页；kyklo 用 submodule，不请它提前发布；IF-12 的补登推后到 `kyklo/0.1/C00/T02` D2。kyklo 的项目会话告知并跟到改完 | — |
 | YD-03 | 2026-12-25 | RESOLVED | [立项记录](../../progress/history/kyklo/2026-12-25-founding.md) | （中）kamp 的计划写 kyklo 没有立项，会签由负责人代看：`koine@586311fc2:plans/kamp.md:150`「还没有立项，分界 ADR 中几何一侧暂由负责人代看」，同样的话还在 `plans/kamp-target-scope.md` 的 172、390、771 行与 `plans/kamp-0.1.md` 的“负责人审批”一条。ADR-0116 的两条复核条件随立项成立 | kamp 的项目会话改自己的页，并复核它的决策 19（触摸在 kyklo 是浮动内容）；分界稿 kyklo 一份 2026-12-24 已由负责人代签，以后的会签由 kyklo 的项目会话做。kyklo 的项目会话告知并跟到改完 | — |
 | YD-15 | 2026-12-31 | RESOLVED | `kyklo/0.1/C00/T01` 批 2 的核对（kyklo#6）与关闭记录的审查（koine#2261） | （低）kyklo 仓库两页立场文档有三处措辞漂移，不改技术含义，文件都在 `kyklo@a20833d43`。一、`docs/design/operation-classes.md` 页首写 krepi “defines and owns” 操作类别表，下文对齐一节写 “will define and own”，时态不一。二、同页信任边界一节写 “two-tier”，下面列了三条。三、`docs/design/exported-values.md` 退路一节写每个跨区域的真环都查得出，没有就地说明跨构造的环要由文档服务判断，同页前面的前提已写明 | 下次改这两页的 PR 顺手统一三处措辞；到低级发现集中处置时还没有这样的 PR，就由项目会话处置 | `kyklo/0.1/C00/T02` |
+| YD-20 | 2026-12-31 | ABSORBED | `kyklo/0.1/C00/T02` 批 2 的审查（kyklo#9） | （低）`kyklo@f4139fcfa975fc6a74f6e09e1aee2bdf51eebee0:AGENTS.md:20` 仍写拖动经 krepi 的焦点与输入交付送来（“Drags arrive through krepi's focus and input delivery”），与同一提交的 `README.md`、`docs/scope.md` 不合：那两页已由 kyklo#9 改成焦点、命令与输入的交付归 kosmo，krepi 供给输入设备 | 由改写那一页的 `kyklo/0.1/B00/T01` 照 `README.md` 的写法改 | `kyklo/0.1/B00/T01` |
