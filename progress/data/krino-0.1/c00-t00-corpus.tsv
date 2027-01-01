@@ -1,0 +1,8 @@
+case_id	file	theorem	syntax_kind	note
+FC-01	corpus/core/induction.lean	total_append	declValSimple(by)	归纳与 simp/omega 证明；带辅助定义 total
+FC-02	corpus/core/indexed.lean	Vec.length_toList	declValEqns	命名空间 Vec 内模式匹配方程组证明（无 :=）；带索引归纳类型 Vec
+FC-03	corpus/core/quotient.lean	Same.equivalence	whereStructInst	结构化 where 证明体（无 :=）；验证 D4 整体替换 declVal
+FC-04	corpus/core/quotient.lean	Difference.shift	declValSimple(term)	商类型与 Quot.sound 证明；导出含完整 Quot 四件套
+FC-05	corpus/core/numbers.lean	factors_of_mersenne_67	declValSimple(by)	大整数 decide 证明；导出含 natVal 及其 Nat 依赖
+FC-06	corpus/core/numbers.lean	remainder	declValSimple(by)	大整数 decide +kernel 证明
+FC-07	corpus/core/recursion.lean	euclid_zero	declValSimple(by)	依赖良基递归定义 euclid（带 termination_by）的定理
