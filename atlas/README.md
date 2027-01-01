@@ -5506,7 +5506,7 @@ launcher reads from the connection and its roster, and no tool asks.
   The limits (`notices` of the config) are for a task, whichever its session: all that were taken count, sent or not. What is over them by more than `kept` in an hour is not taken, and counted.
 - **It is sent once at most.** `notices.json` in the launcher's state directory, the account, says before each step that it is taken, and has no text; the text is in `talk.json` until the site has it. The account goes back
   seven days. One that was to be sent when the launcher stopped is looked for in the session's record, and never sent again.
-- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and of one of the `projects` in the config, and no word of the text. What the other kinds are for
+- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and of one of the `projects` in the config, and no word of the text. The task that a notice is for is of one of these too, with a `kind` or without. What the other kinds are for
   and who answers them is in koine's `metadata.md` (告知与回执).
 
 **A session's events are written by its own channel server** (`launcher/ledger.ts`), not by the launcher or the verifier, and as any session's through the [ledger agent](#guards-and-the-ledger-agent):
@@ -5516,7 +5516,8 @@ launcher reads from the connection and its roster, and no tool asks.
 - Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
 - The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
 - It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue is asked after until it is
-  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site.
+  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site
+  five with the notice and five with its receipt at most.
 - Without `ledger` in the launcher's config a notice and its receipt go all the same, and are said not to be in the ledger.
 
 ### Whether an answer is the owner's

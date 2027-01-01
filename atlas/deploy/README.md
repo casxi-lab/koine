@@ -2010,7 +2010,8 @@ agent through the same client, with the same check and the same `--agent-user`
    **The launcher's config** gets two keys, both of which may be left out (`launcher/config.sample.json` has the form):
 
    - `ledger`: `socket`, the one on which the ledger agent serves the sessions; `worktrees`, the root of the worktrees, both as in the agent's own config; and `projects`,
-     the keys of the projects whose sessions write (`metadata.md`, 项目键表). The agent's user is that of `verifier`. Without it notices go all the same, and the session and the site say of those with a `kind` that they are not in the ledger.
+     the keys of all projects (`metadata.md`, 项目键表): to a task of another no notice is sent, `about` names none of another, and the sessions of another write nothing into the ledger. A new
+     project is to be added here, and holds from the launcher's next start; until then a session hears that it is not in this Mac's list. The agent's user is that of `verifier`. Without it notices go all the same, and the session and the site say of those with a `kind` that they are not in the ledger.
    - `notices`: how many a task's session may send: `hour` 12, `day` 40 (24 hours), `task` 4 (to one task in an hour), `kept` 5 (how many more stay on the site in an hour, the rest being counted alone). What
      is left out is as said here. A new number holds from the launcher's next start, and for what is in the account already, too.
 

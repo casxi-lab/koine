@@ -58,8 +58,11 @@ export function receiptsOf(n: NoticeReport, events: readonly LedgerEvent[]): { b
     ...answers.map(e => ({ by: 'project' as const, at: String(e.at), text: `项目答复了：${String(e.payload.summary)}` })),
   ];
 }
-/** Whether its project may have answered it before the events that were read: those after `after`. */
-export const isCut = (n: NoticeReport, after: number | undefined): boolean => after !== undefined && (seqOf(n) ?? after) < after;
+/** Whether its project may have answered it in an event that was not read: those after `after` were, and without it none. */
+export function isCut(n: NoticeReport, after: number | undefined): boolean {
+  const seq = seqOf(n);
+  return seq !== undefined && (after === undefined || seq < after);
+}
 
 const KIND: Readonly<Record<string, string>> = { prerequisite: '跨项目的前提', criterion: '判据要求的' };
 export const kindOf = ({ kind }: NoticeReport): string | undefined => (kind === undefined ? undefined : wordOf(KIND, kind));

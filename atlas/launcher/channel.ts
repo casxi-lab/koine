@@ -170,9 +170,9 @@ function saidOf(t: Told): ReturnType<typeof say> {
     case 'too-many': return say('没有收：超过限频，网站上也没有留。不要重发', true);
     case 'not-yours': return say('没有收下：这个会话没有收到过这个编号的通知。编号照标记里的 number 写', true);
     case 'again': return say('这条已经回执过，不用再回', true);
-    case 'to': return say('没有收下：to 要写别的任务的编号，如 koine/0.4/A02/T02', true);
+    case 'to': return say('没有收下：to 要写别的任务的编号，如 koine/0.4/A02/T02；它的项目要在这台 Mac 的名单里', true);
     case 'kind': return say(`没有收下：kind 只有 ${NOTED.join('、')}；别的种类由项目会话发`, true);
-    case 'about': return say('没有收下：about 与 kind 一起写，只写编号：PR（koine#2248）、任务，或任务加判据（koine/0.4/A02/T02 D3）', true);
+    case 'about': return say('没有收下：about 与 kind 一起写，只写编号：PR（koine#2248）、任务，或任务加判据（koine/0.4/A02/T02 D3）；它的项目要在这台 Mac 的名单里', true);
     case 'empty': return say('没有收下：text 里要有字', true);
     default: return say(`${wrongWith(t.why as Unfit, NOTICE)}再发`, true);
   }

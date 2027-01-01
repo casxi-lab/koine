@@ -14,6 +14,8 @@ import type { Given } from './writer.ts';
 const LIMIT_MS = 55_000;
 /** When one in the queue is asked after: after a minute, and then after twice as long each time, to half an hour. */
 const LATER_MS = 60_000, LATEST_MS = 30 * 60_000;
+/** Of others' refused events, as many as stay with one of its own: the launcher is given all that is in `wrote` in one line, and that has an end. */
+const KEPT = 50;
 
 export interface LedgerWriterOptions {
   node: string;
@@ -55,7 +57,7 @@ export class LedgerWriter {
 
   /** `later`: after how long it is asked after, if it waits. */
   private came(draft: Draft, w: Wrote, later = this.o.laterMs ?? LATER_MS): Wrote {
-    this.wrote[draft.id] = { ...w, rejected: [...(this.wrote[draft.id]?.rejected ?? []), ...w.rejected] };
+    this.wrote[draft.id] = { ...w, rejected: [...(this.wrote[draft.id]?.rejected ?? []), ...w.rejected].slice(-KEPT) };
     this.unsaid.push(...w.rejected.map(refused => ({ refused })));
     this.o.changed();
     if (w.written.is === 'queued') this.later(draft, later);

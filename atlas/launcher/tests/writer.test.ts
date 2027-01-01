@@ -247,13 +247,14 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
     // While it waits the agent tells it, once, of an event of somebody else's: that is there for the launcher, and for the session.
     const other = { at: 'x', id: 'another-000001', type: 'batch.phase', subject: 'koine/0.4/A02/T01', code: 'phase-order', reason: '次序不对' }, known = changes.length;
     let tells = 1;
-    r.answers = async (ask, op) => ({ ...(await ask()), ...(op === 'flush' && tells-- > 0 && { rejected: [other] }) });
+    const many = Array.from({ length: 60 }, (_, i) => ({ ...other, id: `another-${String(i + 1).padStart(6, '0')}` }));
+    r.answers = async (ask, op) => ({ ...(await ask()), ...(op === 'flush' && tells-- > 0 && { rejected: many }) });
     await sleep(1000);
-    expect([w.wrote[a.id], w.news(), changes.length > known]).toMatchObject([{ written: { is: 'queued' }, rejected: [other] }, [{ refused: other }], true]);
+    expect([w.wrote[a.id], w.news(), changes.length > known]).toMatchObject([{ written: { is: 'queued' }, rejected: many.slice(-50) }, many.map(refused => ({ refused })), true]);
     r.server.online = true;
     for (let i = 0; i < 100 && w.wrote[a.id].written.is === 'queued'; i++) await sleep(100);
     expect([w.wrote[a.id].written, w.news(), w.news()]).toEqual([{ is: 'stored', seq: 2 }, [{ draft: a, written: { is: 'stored', seq: 2 } }], []]);
-    expect([r.has('notice.send').length, w.wrote[a.id].rejected]).toEqual([2, [other]]);
+    expect([r.has('notice.send').length, w.wrote[a.id].rejected]).toEqual([2, many.slice(-50)]);
   });
 
   it('T02, case 53: where the agent is slow, or its answer is cut off, the event is written once', async () => {

@@ -44,7 +44,7 @@ describe('what is said of a notice', () => {
     expect(receiptsOf({ ...sent, ack: undefined }, events).map(r => r.by)).toEqual(['project']);
     // Above an answer it does not say that there is none; and where the events read begin after it, that one may not have been read.
     expect([noticeSaid({ ...sent, ack: undefined }, true).word, noticeSaid(sent, true).word]).toEqual(['送到了', '回了，下面是回执']);
-    expect([isCut(sent, 42), isCut(sent, 41), isCut(sent, undefined), isCut(notice(), 42), isCut(notice({ ledger: { is: 'queued' } }), 42)]).toEqual([true, false, false, false, false]);
+    expect([isCut(sent, 42), isCut(sent, 41), isCut(sent, undefined), isCut(notice(), undefined), isCut(notice(), 42), isCut(notice({ ledger: { is: 'queued' } }), 42)]).toEqual([true, false, true, false, false, false]);
     expect(receiptsOf(notice({ ack: { at: AT } }), events).map(r => r.by)).toEqual(['session']);
   });
 

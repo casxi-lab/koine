@@ -14,7 +14,7 @@
 // every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
 // that was on its way with the first is given again. What is new before a request is made does not keep that back: the site is asked
 // not to hold it (`hurried`). The reports then have the launcher and how far each command is besides, or that there
-// is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `withoutTalk`), then
+// is none any more. A server that refuses one (400) is an older one, and one that finds it too long (413) is dealt with in the same way: it gets the same without what came last (carry.ts, `withoutTalk`), then
 // without what came before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
 // sessions answered to the owner, and the notices that they sent one another, are in the report too, and with the launcher until the site has them. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
@@ -131,7 +131,8 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     } catch (e) {
       // 413: it is too long, and then it is what the sessions said that is left out first. No command comes before a report is taken.
       if (!(e instanceof Status && (e.status === 400 || e.status === 413) && !plain && (whole !== undefined || sent.some(r => r.stage || r.of)))) throw e;
-      if (known || much !== MUTE) log(known ? `the site refuses the part of a report that is about the launcher (${e.status}), which it has taken before: it is told less`
+      if (known || much !== MUTE) log(e.status === 413 ? 'the site finds a report too long (413): it is told less'
+        : known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less'
         : much === ALL ? 'the site does not know all of the launcher\'s part of a report: it is told what one before it knew' : 'the site does not know the launcher yet: it is told what it knows');
       if (much === ALL) lessUntil = clock() + LESS_MS;
       // Where there is no such thing in it, a report without it is the same once more.

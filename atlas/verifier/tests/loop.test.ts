@@ -994,7 +994,7 @@ describe('with a server that is not trusted', () => {
     isWrong = false;
     await vi.waitFor(() => expect(stage()).toBe('done'), LIMIT);
     // The request after the one that was given up is not held: it is answered as soon as it can be made.
-    expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: sample', 'the site answers again']);
+    await vi.waitFor(() => expect(log.filter(l => /site/.test(l))).toEqual(['no commands from the site: sample', 'the site answers again']), LIMIT);
   });
 
   it('takes its address and token from the config, over https or on this machine, from a file of its own', () => {

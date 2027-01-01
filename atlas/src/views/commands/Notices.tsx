@@ -13,6 +13,8 @@ import { Care, Exact, SaidLine, Words } from './parts';
 
 /** So many until he asks for the others. */
 const FIRST = 5;
+/** So many events of others at most the report has with each of the two (`REJECTED` in deploy/atlas_server/commands.py). */
+const REJECTED = 5;
 
 /** What was read of the ledger: its last events, those after the seq `after`. */
 interface Read { events: readonly LedgerEvent[]; after?: number }
@@ -43,6 +45,7 @@ function Notice({ notice: n, view, events, after }: { notice: NoticeRow; view: S
         {!isAnswered && isCut(n, after) && <p className="pl-5 text-[12px] leading-snug text-ink-3" data-cell="cut">项目会话若早先答复过，这里没有读到。</p>}
         <p className="text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="ledger">台账：<Exact text={ledger.notice} />{ledger.ack !== undefined && <>；回执：<Exact text={ledger.ack} /></>}</p>
         {rejected.map((r, i) => <p key={i} className="text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="rejected">台账另外说，别的会话先前写的 {r.type} <Exact text={`${r.subject} 被驳回：${r.reason}（${r.code}）`} /></p>)}
+        {[n, n.ack].some(e => (e?.rejected?.length ?? 0) >= REJECTED) && <p className="text-[12px] leading-snug text-ink-2" data-cell="rejected-more">被驳回的这里至多列 {REJECTED} 条，写通知或回执的会话听得到全部。</p>}
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
           <span className="min-w-0 flex-1 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[n.number, kindOf(n), n.about, `${formatTime(n.at)} 发`, n.since && `${formatTime(n.since)} 送到`].filter(Boolean).join(' · ')}</span>
           {n.state === 'left' && <CopyText label="复制" text={() => copyOf(n)} />}
