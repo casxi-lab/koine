@@ -22,7 +22,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krino/0.1/E00/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-e00-t00-close](../../progress/history/krino/2026-12-24-e00-t00-close.md) |
-| krino/0.1/E01/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-31-e01-t00-start](../../progress/history/krino/2026-12-31-e01-t00-start.md) |
+| krino/0.1/E01/T00 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2027-01-01-e01-t00-batch1](../../progress/history/krino/2027-01-01-e01-t00-batch1.md) |
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工 |
@@ -80,7 +80,7 @@
 | OD-F20 | 2026-12-23 | 从上游发布那天 (Recommended) | [2026-12-24-e00-t00-batch2](../../progress/history/krino/2026-12-24-e00-t00-batch2.md) |
 | OD-F21 | 2026-12-24 | 都同意（选推荐项：这一版不再逐批问，由会话定） | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
 | OD-F22 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
-| OD-F23 | 2027-01-01 | 同意：换高一档改，再核对一次（强档改、中档核对）；没有中级以上意见、检查全过后由项目会话放行合并 | — |
+| OD-F23 | 2027-01-01 | 同意：换高一档改，再核对一次（强档改、中档核对）；没有中级以上意见、检查全过后由项目会话放行合并 | [2027-01-01-e01-t00-batch1](../../progress/history/krino/2027-01-01-e01-t00-batch1.md) |
 
 ## 发现登记
 
