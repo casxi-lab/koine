@@ -3,7 +3,7 @@
 # and has launchd run it, or takes it away again.
 #
 #   sudo bash install.sh --user <user> --node <node> --bundle <verifier.mjs> --server <url> [--token-file <file>] [--ledger <socket>|none]
-#                        [--launcher <socket>|none] [--native <peercred.node>]
+#                        [--launcher <socket>|none] [--owner <user>|none] [--native <peercred.node>]
 #   sudo bash install.sh --remove
 #
 # --user: the system user it runs as, the ledger agent's; it is not made here. --node and --bundle: files that nobody but
@@ -19,7 +19,11 @@
 # --launcher: the launcher's socket (`socket` in its config; ../launcher/install.sh). From then on it carries out what the owner signs;
 # without it he hands that on himself. It wants --ledger, for what is carried out has to be in the ledger first, and --native the first time:
 # the module that says who is at the other end, a file as --node and --bundle are, and the very one that the ledger agent has (its SHA-256 is
-# printed). Without the option it stays as it was the last time; `none` takes both away. The last line says how it is now.
+# printed). Without the option it stays as it was the last time; `none` takes it away. The last line says how it is now.
+#
+# --owner: the owner's user, the one that his sessions run as. Whatever runs as he does can then ask the verifier whether an answer is his, with
+# /Library/casxi-verifier/bin/owner-answer (../../README.md, Whether an answer is the owner's); nobody else is told. It wants --native as the
+# launcher does. Without the option it stays as it was the last time; `none` takes it away.
 #
 # What the verifier writes is left out of the Mac's backups, for an old copy of it put back would have a command done twice. It does not start
 # until macOS has said that it is.
@@ -52,7 +56,7 @@ remove() {
   unhook "$JOB" "$PLIST" || left=1
   if [ -s "$BASE/state/keys.json" ] || [ -s "$BASE/state/nonces.jsonl" ] || ls "$BASE"/state/{recovering.json,*.before-*} 2> /dev/null | grep -q .; then
     KEPT=$BASE/state
-    for d in lib etc secrets log; do gone "$BASE/$d" "$BASE/$d" || left=1; done
+    for d in bin ask lib etc secrets log; do gone "$BASE/$d" "$BASE/$d" || left=1; done
   else
     gone "$BASE" "$BASE" || left=1
   fi
@@ -68,11 +72,12 @@ if [ "$*" = --remove ]; then
   last 0 '已删除'
 fi
 
-missing=$(needs ../launchd/verifier.plist)
+missing=$(needs owner-answer ../launchd/verifier.plist)
 [ -z "$missing" ] || nothing "$missing is missing"
 user='' NODE='' bundle='' server='' native='' token=''
 was() { sed -n "s/.*\"$1\": \"\([^\"]*\)\".*/\1/p" "$BASE/etc/config.json" 2> /dev/null; }
 ledger=$(was ledger) launcher=$(was launcher)
+owner=$(sed -n 's/.*"owner": \([0-9]*\).*/\1/p' "$BASE/etc/config.json" 2> /dev/null)
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || nothing "$1 has no value"
   case $1 in
@@ -83,6 +88,7 @@ while [ $# -gt 0 ]; do
     --token-file) token=$2 ;;
     --ledger) ledger=${2#none} ;;
     --launcher) launcher=${2#none} ;;
+    --owner) owner=${2#none} ;;
     --native) native=$2 ;;
     *) nothing "unknown option $1" ;;
   esac
@@ -98,6 +104,9 @@ for f in NODE bundle ${native:+native} ${token:+token}; do
   [ -z "$why" ] || nothing "$why"
   printf -v "$f" %s "$real"
 done
+if [ -n "$owner" ]; then
+  owner=$(id -u "$owner" 2> /dev/null) && [ "$owner" -ge 500 ] || nothing '--owner is no person'\''s user'
+fi
 [[ $server =~ ^https?://[A-Za-z0-9.:-]+/?$ ]] || nothing "--server: \"$server\" is no address"
 token=${token:-$BASE/secrets/commands-token}
 [ -f "$token" ] || nothing "there is no token: $token"
@@ -112,11 +121,13 @@ if [ -n "$launcher" ]; then
   [ -n "$ledger" ] || nothing '--launcher: what is carried out has to be in the ledger first: --ledger <socket> as well, or --launcher none'
   # As the verifier's user: root gets everywhere.
   [[ $launcher =~ ^/[A-Za-z0-9._/-]+$ ]] && as "$user" /bin/test -S "$launcher" || nothing "--launcher: \"$launcher\" is no socket that $user gets to: is the launcher running?"
+fi
+if [ -n "$launcher$owner" ]; then
   native=${native:-$BASE/lib/peercred.node}
-  [ -f "$native" ] || nothing '--launcher wants --native as well: there is no peercred.node from the last time'
+  [ -f "$native" ] || nothing '--launcher and --owner want --native as well: there is no peercred.node from the last time'
   why=$(unfit_native "$user" "$native" peercred)
   [ -z "$why" ] || nothing "$why"
-elif [ -n "$native" ]; then nothing '--native is for --launcher'
+elif [ -n "$native" ]; then nothing '--native is for --launcher and --owner'
 fi
 
 BEFORE=
@@ -125,13 +136,13 @@ trap broken_off EXIT
 trap 'fail "stopped by a signal"' INT TERM HUP
 
 unhook "$JOB" "$PLIST" || fail "the job $JOB cannot be taken away"
-put_verifier "$BASE" "$user" "$bundle" "$server" "$token" "$ledger" "$launcher" "$native"
+put_verifier "$BASE" "$user" "$bundle" "$server" "$token" "$ledger" "$launcher" "$native" "$owner"
 # In the middle of a recovery there are none to read, and the verifier says itself that it takes no command.
 [ -e "$BASE/state/recovering.json" ] || step "its passkeys, read as $user" as "$user" "$NODE" "$BASE/lib/verifier.mjs" --config "$BASE/etc/config.json" keys
 out_of_backups "$BASE/state"
 put_job verifier.plist "$PLIST" "$BASE" "$JOB" "$user" "$BASE/state"
 start_job "$JOB" "$PLIST" "$BASE/log/verifier.log" "$user"
-ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* "$PLIST"
+ls -ld "$BASE" "$BASE"/* "$BASE"/{lib,etc}/* ${owner:+"$BASE/bin/owner-answer"} "$PLIST"
 case $STARTED in
   *'takes no command'*) last 0 '已装好，正在运行，但它现在不取命令：原因见上面以 it runs 开头的一行' ;;
   *'is only tried'*) last 0 '已装好，正在运行；还是试签：签的命令不进台账' ;;
