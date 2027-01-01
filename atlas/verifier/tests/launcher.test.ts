@@ -6,6 +6,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DoAnswer, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
+import { AT_ONCE as NOTICES } from '../../launcher/notices.ts';
 import { AT_ONCE } from '../../launcher/talk.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { unfit } from '../../shared/session-text.ts';
@@ -117,6 +118,11 @@ describe('the launcher\'s socket', () => {
     for (const name of ['WORD', 'DETAIL', 'TASK', 'SESSION', 'MODEL', 'NUMBER'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
     for (const name of ['SESSIONS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
     expect([TAKEN.TALK, TAKEN.REPLY, AT_ONCE]).toEqual([.../^TALK, REPLY = (\d+), (\d+)/m.exec(text)!.slice(1).map(Number), TAKEN.TALK]);
+    expect([TAKEN.NOTICE_NUMBER.source, TAKEN.ABOUT.source.replaceAll('\\/', '/').replaceAll('(?:', '(')]).toEqual([pattern('NOTICE_NUMBER'), pattern('ABOUT').replaceAll('\\/', '/').replaceAll('(?:', '(')]);
+    const count = (name: string) => Number(new RegExp(`^${name} = (\\d+)`, 'm').exec(text)![1]);
+    expect([TAKEN.NOTICES, NOTICES, TAKEN.NOTICE, TAKEN.REASON, TAKEN.SUBJECT, TAKEN.REJECTED]).toEqual(['NOTICES', 'NOTICES', 'NOTICE', 'REASON', 'SUBJECT', 'REJECTED'].map(count));
+    const set = (name: string) => [...new RegExp(`^${name} = \\{(.*)\\}`, 'm').exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort();
+    expect([[...TAKEN.NOTICE_STATES].sort(), [...TAKEN.ENTRIES].sort()]).toEqual([set('NOTICE_STATES'), set('ENTRIES')]);
     expect(TAKEN.PROGRAM.source).toBe(`^[^${[.../^UNSEEN = \{(.*?)\}/m.exec(text)![1].matchAll(/"(\w+)"/g)].map(m => `\\p{${m[1]}}`).join('')}/]{1,64}$`);
     expect([...TAKEN.SWAP].map(String).sort()).toEqual(/^SWAP = \{(.*)\}$/m.exec(text)![1].replaceAll('"', '').replace('None', 'null').split(', ').sort());
     expect([...TAKEN.STATUSES].sort()).toEqual([.../^SESSION_STATUS = \{(.*)\}$/m.exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort());
@@ -129,10 +135,27 @@ describe('the launcher\'s socket', () => {
     expect(unfit(NOT_SHOWN, TAKEN.REPLY)).toBeUndefined();
   });
 
-  it('koine/0.4/A02/T02, case 10: a launcher that does not know `talk` is asked again without it, at once, and a command gets there as ever', async () => {
-    const s = await at(r => ('talk' in r ? { ok: false, code: 'bad-request', reason: 'sync has no talk' } : r.op === 'sync' ? SYNC : { ok: true, state: 'received' })), launcher = s.launcher();
-    expect([await launcher.sync({ ...ASK, talk: ['x'] }), await launcher.do(DO)]).toEqual([SYNC, { ok: true, state: 'received' }]);
-    expect([s.asked, s.log]).toEqual([[{ op: 'sync', ...ASK, talk: ['x'] }, { op: 'sync', ...ASK }, { op: 'do', ...DO }], []]);
+  it('koine/0.4/A02/T02: of the notices, what the site would not take is left out or has a word of its own in its place, and the others get there', async () => {
+    const good = {
+      number: 'notice-20270115T083012Z-00000001', rev: 3, at: '2027-01-15T08:30:12Z', from: { task: 'koine/0.4/A02/T02', account: 1, session: '0a1b2c3d' }, to: { task: 'kalyx/0.3/F06/T01', account: 2, session: '0a1b2c3e' },
+      kind: 'criterion', about: 'koine#2248', state: 'delivered', since: '2027-01-15T08:30:13Z', ledger: { is: 'stored', seq: 41 }, ack: { at: '2027-01-15T08:30:14Z', ledger: { is: 'refused', code: 'not-open', reason: '没有开着' } }, text: '第一条\n两行',
+    };
+    const as = (more: object) => ({ ...good, ...more }), others = { type: 'batch.phase', subject: 'koine/0.4/A02/T01', code: 'phase-order', reason: '长'.repeat(201) };
+    let list: unknown[] = [good, as({ number: 'x' }), as({ from: { task: 'x' } }), as({ state: 'sent' }), as({ at: 'now' }), as({ rev: -1 }), 5];
+    const s = await at(() => ({ ...SYNC, notices: { list, missed: [{ task: 'koine/0.4/A02/T02', n: 7 }, { task: 'x', n: 1 }, { task: 'koine/0.4/A02/T02' }], unread: true } })), heard = async () => (await s.launcher().sync({ ...ASK, notices: [] })).notices!;
+    expect(await heard()).toEqual({ list: [good], missed: [{ task: 'koine/0.4/A02/T02', n: 7 }], unread: true });
+    list = [as({ text: 'a\u0007', about: '请看', kind: 'A kind', why: '/a/path', since: 5, more: 'x', rejected: [...Array(6).fill(others), 5] }), as({ text: undefined, ledger: { is: 'refused', code: '/a/path', reason: 'a\u202eb' }, ack: 5, from: { ...good.from, name: 'x', session: '/a', account: 10 } })];
+    const { kind: _k, about: _a, since: _s, text: _t, ack: _c, ...least } = good;
+    expect((await heard()).list).toEqual([
+      { ...least, ack: good.ack, text: NOT_SHOWN, rejected: Array(5).fill({ ...others, reason: '长'.repeat(200) }) },
+      { ...good, text: undefined, ack: undefined, from: { task: good.from.task }, ledger: { is: 'refused', code: 'other', reason: NOT_SHOWN } },
+    ]);
+  });
+
+  it('koine/0.4/A02/T02, case 10: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {
+    const s = await at(r => ('talk' in r || 'notices' in r ? { ok: false, code: 'bad-request', reason: 'sync has no talk' } : r.op === 'sync' ? SYNC : { ok: true, state: 'received' })), launcher = s.launcher();
+    expect([await launcher.sync({ ...ASK, talk: ['x'], notices: [] }), await launcher.do(DO)]).toEqual([SYNC, { ok: true, state: 'received' }]);
+    expect([s.asked, s.log]).toEqual([[{ op: 'sync', ...ASK, talk: ['x'], notices: [] }, { op: 'sync', ...ASK }, { op: 'do', ...DO }], []]);
   });
 
   it('reads no answer without an end', async () => {

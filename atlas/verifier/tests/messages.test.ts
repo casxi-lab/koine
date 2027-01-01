@@ -177,7 +177,7 @@ describe('a message', () => {
     c.restart('launcher');
     c.wire.cut = () => undefined;
     c.wire.sync = async r => {
-      const { talk: _, ...a } = await sync.call(c.wire, { ...r, talk: undefined });
+      const { talk: _, ...a } = await sync.call(c.wire, { ...r, talk: undefined, notices: undefined });
       return a;
     };
     await c.wait(1);

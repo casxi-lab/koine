@@ -16,7 +16,7 @@
 // not to hold it (`hurried`). The reports then have the launcher and how far each command is besides, or that there
 // is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `withoutTalk`), then
 // without what came before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
-// sessions answered to the owner is in the report too, and with the launcher until the site has it. That something was left out a header says, which an
+// sessions answered to the owner, and the notices that they sent one another, are in the report too, and with the launcher until the site has them. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
 // What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
 //
@@ -45,7 +45,7 @@ const SPARE = 20, SPARE_MS = 60_000;
 const BUSY_MS = 2000, IDLE_MS = 5000;
 /** How long a server that refused a report gets less of the launcher's part. */
 const LESS_MS = 10 * 60_000;
-/** How much of it a report has: all, all but what the sessions answered, what a server of koine/0.4/A02/T01's third batch knows, or none. */
+/** How much of it a report has: all, all but what the sessions said, what a server of koine/0.4/A02/T01's third batch knows, or none. */
 const ALL = 0, MUTE = 1, KNOWN = 2, NONE = 3;
 const LESS: Record<number, (r: LauncherReport) => LauncherReport> = { [MUTE]: withoutTalk, [KNOWN]: asBefore };
 /** With a report that has nothing of the launcher though there is something to tell (deploy/atlas_server/commands.py, UNTOLD). */
@@ -137,7 +137,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       much = much === ALL && whole?.talk === undefined ? KNOWN : much + 1;
       return;
     }
-    if (launcher?.talk) verifier.replied(launcher.talk.map(r => r.number));
+    if (launcher) verifier.replied((launcher.talk ?? []).map(r => r.number), launcher.notices?.list);
     known ||= whole !== undefined && much === ALL;
     for (const r of sent) {
       results.delete(r.digest);

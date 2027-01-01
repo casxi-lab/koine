@@ -4,15 +4,16 @@
 // was done that was not, or that a session answered what it did not, and nothing else (ADR-0072 decision 11). What is odd about one command or one session is that one's alone: a
 // stop of another session is still to get there.
 //
-// A launcher from before the sessions could answer (koine/0.4/A02/T02) refuses the whole `sync` for the key `talk`: it is asked again at once
-// without it, each time, for it may be another launcher by then. It gives no `talk` then, and a stop is done as ever.
+// A launcher from before the sessions could answer, or send one another notices (koine/0.4/A02/T02), refuses the whole `sync` for the key `talk` or
+// `notices`: it is asked again at once without both, each time, for it may be another launcher by then. It gives neither then, and a stop is done as ever.
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type Became, type DoAnswer, type Memory, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
+import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
+import { ABOUT, type Written } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
-import { REPLY, unfit } from '../shared/session-text.ts';
+import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
 import { askOwner } from './ledger.ts';
 import { Unavailable } from './verifier.ts';
 
@@ -37,8 +38,10 @@ export const TAKEN = {
   STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
   SESSIONS: 50,
   NUMBER: /^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, REPLY, TALK: 10,
+  NOTICE_NUMBER: /^notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, ABOUT, NOTICE, NOTICES: 5, NOTICE_STATES: new Set<unknown>(['waiting', 'sending', 'delivered', 'unknown', 'left'] satisfies NoticeReport['state'][]),
+  ENTRIES: new Set<unknown>(['writing', 'stored', 'queued', 'unknown', 'refused', 'failed'] satisfies ('writing' | Written['is'])[]), REASON: 200, SUBJECT: 80, REJECTED: 5,
 };
-/** What the site has in the place of a reply that it would not take. */
+/** What the site has in the place of a text that it would not take. */
 export const NOT_SHOWN = '（这一条网站显示不了）';
 const fits = (pattern: RegExp, v: unknown): v is string => typeof v === 'string' && pattern.test(v);
 
@@ -84,6 +87,42 @@ const talkOf = (v: unknown[]): Reply[] => v.flatMap(r => {
   const { number, text } = r;
   return [{ number, text: typeof text === 'string' && text !== '' && unfit(text, TAKEN.REPLY) === undefined ? text : NOT_SHOWN }];
 }).slice(0, TAKEN.TALK);
+/** A line of the ledger agent's: cut to what the site has room for, the whole of it was told to the session. */
+const lineOf = (v: unknown, most: number): string => {
+  const line = typeof v === 'string' ? [...v].slice(0, most).join('') : '';
+  return line !== '' && unfit(line, most) === undefined ? line : NOT_SHOWN;
+};
+const codeOf = (v: unknown): string => (fits(TAKEN.DETAIL, v) ? v : 'other');
+function partyOf(v: unknown): NoticeParty | undefined {
+  if (!isObj(v) || !fits(TAKEN.TASK, v.task)) return undefined;
+  return { task: v.task, ...(isAccount(v.account) && { account: v.account as number }), ...(fits(TAKEN.SESSION, v.session) && { session: v.session }) };
+}
+function entryOf({ ledger: l, rejected }: Record<string, unknown>): NoticeEntry {
+  const is = isObj(l) && TAKEN.ENTRIES.has(l.is) ? (l.is as 'writing' | Written['is']) : undefined, { seq, code, reason } = isObj(l) ? l : {};
+  const others = Array.isArray(rejected) ? rejected.filter(isObj).slice(0, TAKEN.REJECTED) : [];
+  return {
+    ...(is && { ledger: { is, ...(is === 'stored' && isCount(seq) && { seq }), ...((is === 'refused' || is === 'failed') && { code: codeOf(code) }), ...(is === 'refused' && { reason: lineOf(reason, TAKEN.REASON) }) } as NoticeEntry['ledger'] }),
+    ...(others.length > 0 && { rejected: others.map(r => ({ type: codeOf(r.type), subject: lineOf(r.subject, TAKEN.SUBJECT), code: codeOf(r.code), reason: lineOf(r.reason, TAKEN.REASON) })) }),
+  };
+}
+/** The notices between the sessions, in the same way; of one that is none nothing is said. */
+function noticesOf(v: Record<string, unknown>): NoticesReport {
+  const noticeOf = (n: unknown): NoticeReport[] => {
+    const from = isObj(n) && partyOf(n.from), to = isObj(n) && partyOf(n.to);
+    if (!isObj(n) || !from || !to || !fits(TAKEN.NOTICE_NUMBER, n.number) || !isCount(n.rev) || !isTime(n.at) || !TAKEN.NOTICE_STATES.has(n.state)) return [];
+    const { number, rev, at, state, why, since, kind, about, ack, text } = n;
+    return [{
+      number, rev: rev as number, at, from, to, state: state as NoticeReport['state'], ...(fits(TAKEN.WORD, why) && { why }), ...(isTime(since) && { since }),
+      ...(fits(TAKEN.WORD, kind) && { kind }), ...(fits(TAKEN.ABOUT, about) && { about }), ...entryOf(n), ...(isObj(ack) && isTime(ack.at) && { ack: { at: ack.at, ...entryOf(ack) } }),
+      ...(text !== undefined && { text: typeof text === 'string' && text !== '' && unfit(text, TAKEN.NOTICE) === undefined ? text : NOT_SHOWN }),
+    }];
+  };
+  const list = Array.isArray(v.list) ? v.list.flatMap(noticeOf) : [], missed = Array.isArray(v.missed) ? v.missed.filter(isObj) : [];
+  return {
+    list: list.slice(0, TAKEN.NOTICES), missed: missed.flatMap(m => (fits(TAKEN.TASK, m.task) && isCount(m.n) ? [{ task: m.task, n: m.n as number }] : [])).slice(0, TAKEN.SESSIONS),
+    ...(v.unread === true && { unread: true as const }),
+  };
+}
 /** Its number of lines is asked for again (`line`), and the launcher takes none below 1. */
 const isPlace = (v: unknown): boolean => isObj(v) && typeof v.id === 'string' && Number.isSafeInteger(v.lines) && (v.lines as number) > 0 && typeof v.last === 'string' && (v.line === undefined || v.line === null || typeof v.line === 'string');
 const isSync = (v: SyncAnswer): boolean =>
@@ -110,14 +149,14 @@ export class LauncherSocket implements Launcher {
 
   async sync(r: Parameters<Launcher['sync']>[0]): Promise<Heard> {
     let a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
-    if ((a as unknown as Partial<Refusal>).code === 'bad-request') a = await this.ask<SyncAnswer>({ op: 'sync', ...r, talk: undefined }, SYNC_MS);
+    if ((a as unknown as Partial<Refusal>).code === 'bad-request') a = await this.ask<SyncAnswer>({ op: 'sync', ...r, talk: undefined, notices: undefined }, SYNC_MS);
     if (!isSync(a)) this.none(notTaken(a) ?? (a as unknown as Partial<Refusal>).reason ?? 'its answer is not one to sync');
     this.said = '';
     const said = a.commands as Record<string, unknown>, seats = seatsOf(a.seats), memory = memoryOf(a.memory), ofTask = (t: unknown) => fits(TAKEN.TASK, t);
     return {
       ok: true, process: a.process, journal: a.journal, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(ofTask), tasks: a.tasks.filter(ofTask), ...(seats && { seats }), ...(memory && { memory }),
       commands: Object.fromEntries(r.commands.map(d => [d, isObj(said[d]) && said[d].state === 'none' ? { state: 'none' } : becameOf(said[d]) ?? { state: 'unknown' }])),
-      ...(Array.isArray(a.talk) && { talk: talkOf(a.talk) }),
+      ...(Array.isArray(a.talk) && { talk: talkOf(a.talk) }), ...(isObj(a.notices) && { notices: noticesOf(a.notices) }),
     };
   }
 

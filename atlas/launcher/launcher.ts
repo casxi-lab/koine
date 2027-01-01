@@ -40,7 +40,7 @@ import { type Host, openingOf } from './host.ts';
 import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
-import { Notices } from './notices.ts';
+import { AT_ONCE as NOTICES_AT_ONCE, Notices } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
 import { type Became, type DoAnswer, FRESH_MS, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
@@ -218,7 +218,7 @@ export class Launcher {
       paused, tasks: [...new Set([...this.roster.sessions.filter(s => !s.archived).map(s => s.task), ...paused, ...others.sessions.flatMap(tasksOf)])],
       seats: others.unread.length > 0 ? { unread: others.unread } : this.seats(others), memory: this.memory!.is,
       commands: Object.fromEntries(r.commands.map(d => [d, commands.has(d) ? { ...became(commands.get(d)!), ...(this.tracks.get(d)?.over && { over: true as const }) } : { state: 'none' as const }])),
-      ...(r.talk && { talk }), ...(r.notices && { notices: this.notices.report(AT_ONCE - talk.length) }),
+      ...(r.talk && { talk }), ...(r.notices && { notices: this.notices.report(Math.min(AT_ONCE - talk.length, NOTICES_AT_ONCE)) }),
     };
   }
 

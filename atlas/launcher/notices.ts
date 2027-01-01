@@ -40,6 +40,9 @@ export interface Sight {
   written(s: Session): number;
 }
 
+/** In one answer: with what the agent says of each they are as long as the answers (talk.ts), and a report to the site has an end. */
+export const AT_ONCE = 5;
+
 interface Party { task: string; account: number; session: string }
 /** What is to be written into the ledger, by which id, and what came of it. */
 interface Entered {

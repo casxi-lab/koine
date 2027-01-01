@@ -14,11 +14,12 @@
 // A message (koine/0.4/A02/T02, design rows 7 to 27) is for a session, and not for a task: of the ledger nothing is asked for it, and a
 // task that is told to pause, or is closed, does not keep it back. What a session answers comes with the launcher's word, and goes to the
 // site with the next report; once that has it the launcher is told so, and forgets it. In between it is on the launcher's disk alone.
+// The notices between the sessions (rows 23 and 24) take the same way to the site, each again whenever it has changed. Nothing here acts on one.
 
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type Became, FRESH_MS, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import type { Ended, Stage, Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
@@ -52,16 +53,16 @@ export interface CarrierOptions {
 }
 
 /** The launcher as the site is told of it: whether it answers, since when not, and what it said last. */
-export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk'> {
+export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' | 'notices'> {
   answers: boolean;
   since?: string;
   sessions: SessionReport[];
   paused: string[];
 }
-/** The same for a server that is older than messages: it refuses a whole report for one key or word that it does not know. */
-export const withoutTalk = ({ talk: _, ...r }: LauncherReport): LauncherReport => r;
+/** The same for a server that is older than messages and notices: it refuses a whole report for one key or word that it does not know. */
+export const withoutTalk = ({ talk: _, notices: __, ...r }: LauncherReport): LauncherReport => r;
 /** And for one that is older than seats and memory. */
-export const asBefore = ({ seats: _, memory: __, talk: ___, sessions, ...r }: LauncherReport): LauncherReport => ({
+export const asBefore = ({ seats: _, memory: __, talk: ___, notices: ____, sessions, ...r }: LauncherReport): LauncherReport => ({
   ...r, sessions: sessions.map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
 });
 
@@ -104,6 +105,8 @@ export class Carrier {
   private asked = -Infinity;
   /** The numbers of the messages whose replies the site has, until the launcher was told so. */
   private has: string[] = [];
+  /** The same of the notices, each with the last change of it that the site has. */
+  private hasNotices: [number: string, rev: number][] = [];
   /** What each command in the queue waits for, and whether the site has taken that. */
   private readonly waits = new Map<string, { reason: Waits; since: string; taken: boolean }>();
   /** When it was looked at last whether what a command was signed for still holds, and why that could not be told, if so. */
@@ -163,22 +166,25 @@ export class Carrier {
    * them, and then those that are put away, the last first.
    */
   get report(): LauncherReport {
-    const { sessions = [], paused = [], seats, memory, talk } = this.last ?? {};
+    const { sessions = [], paused = [], seats, memory, talk, notices } = this.last ?? {};
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
       sessions: [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
       ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk) }),
+      ...(notices && { notices: { ...notices, list: this.changed(notices.list) } }),
     };
   }
   private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));
-  /** Of what the sessions said, the numbers of that which the site does not have: there is news when they are others. */
+  private changed = (list: NoticeReport[] = []): NoticeReport[] => list.filter(n => !this.hasNotices.some(([number, rev]) => number === n.number && rev >= n.rev));
+  /** Of what the sessions said, to the owner and to one another, the numbers of that which the site does not have: there is news when they are others. */
   get replies(): string[] {
-    return this.untold(this.last?.talk).map(r => r.number);
+    return [...this.untold(this.last?.talk).map(r => r.number), ...this.changed(this.last?.notices?.list).map(n => `${n.number} ${n.rev}`)];
   }
-  /** The site has the replies with these numbers. */
-  replied(numbers: string[]): void {
+  /** The site has the replies with these numbers, and these notices. */
+  replied(numbers: string[], notices: NoticeReport[] = []): void {
     this.has.push(...numbers);
+    this.hasNotices.push(...notices.map((n): [string, number] => [n.number, n.rev]));
   }
 
   // What the launcher says.
@@ -187,10 +193,10 @@ export class Carrier {
     // How far the journal was that has these commands: as this process knows it, or as they were written down with.
     const known = this.last?.journal ?? open.flatMap(e => e.stage!.journal ?? []).sort((a, b) => b.lines - a.lines)[0];
     let a: Heard;
-    const has = [...this.has];
+    const has = [...this.has], hasNotices = this.hasNotices.slice(0, LISTED);
     this.syncedAt = this.o.clock();
     try {
-      a = await this.o.launcher.sync({ talk: has, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
+      a = await this.o.launcher.sync({ talk: has, notices: hasNotices, tasks: this.facts, done: open.map(e => e.digest).filter(d => this.done.has(d)), commands: open.map(e => e.digest), ...(known && { line: known.lines }) });
     } catch (e) {
       if (!(e instanceof Unavailable)) throw e;
       this.away ??= this.time();
@@ -199,6 +205,7 @@ export class Carrier {
     // With another journal, or an older copy of it, what it says of a command is worth nothing.
     if (known && (a.journal.id !== known.id || a.journal.line !== known.last)) a.commands = Object.fromEntries(open.map(e => [e.digest, { state: 'unknown' }]));
     this.has = this.has.filter(n => !has.includes(n));
+    this.hasNotices = this.hasNotices.filter(n => !hasNotices.includes(n));
     if (this.away !== undefined) this.o.log('the launcher answers');
     this.away = undefined;
     return (this.last = a);

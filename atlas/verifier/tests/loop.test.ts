@@ -635,7 +635,7 @@ describe('with a server that is not trusted', () => {
     const s = await server(third(gives()), third(gives()), third(nine), third(nine), nine), { log } = loop(c.v, s.at, { clock: () => t });
     await asked(s, 6);
     const [all, whole, less, still, again] = s.bodies.map(b => b.launcher);
-    expect(all).toEqual({ ...whole, talk: [] });
+    expect(all).toEqual({ ...whole, talk: [], notices: { list: [], missed: [] } });
     expect(whole).toMatchObject({ seats: { total: [2, 6] }, memory: { swap: null, programs: [] }, sessions: [{ status: 'busy' }, { status: 'lost' }, { status: 'lost', archived: '2027-01-15T08:30:00Z' }] });
     const { seats: _s, memory: _m, ...rest } = whole;
     expect(less).toEqual({ ...rest, sessions: whole.sessions.map(({ archived: _, ...x }: Record<string, unknown>) => ({ ...x, status: x.status === 'lost' ? 'stopped' : x.status })) });
@@ -666,6 +666,18 @@ describe('with a server that is not trusted', () => {
     expect([told, s.bodies[3].launcher.talk]).toEqual([[[1, 1], [undefined, 1], [undefined, 1], [1, 1]], [{ number: m.number, text: '样例' }]]);
     expect(Object.keys(s.bodies[1].launcher)).toContain('seats');
     await vi.waitFor(() => expect([s.bodies.at(-1)!.launcher.talk, talk.replies]).toEqual([[], []]), LIMIT);
+    expect(log.join('\n')).not.toContain('样例');
+  });
+
+  it('koine/0.4/A02/T02: a notice is told to the site until that has taken it, and again when it has changed', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, { notices } = c.mac.launcher;
+    claude.notify('kalyx/0.3/F06/T01', '样例');
+    await c.wait(1);
+    const has = () => notices.report(5).list.length, listed = (s: Awaited<ReturnType<typeof server>>) => s.bodies.map(b => b.launcher.notices.list.map((n: { state: string }) => n.state));
+    const s = await server(says(500), says(503), gives()), { log } = loop(c.v, s.at);
+    await vi.waitFor(() => expect(has()).toBe(0), LIMIT);
+    expect(listed(s).slice(0, 3)).toEqual([['left'], ['left'], ['left']]);
+    await vi.waitFor(() => expect(listed(s).at(-1)).toEqual([]), LIMIT);
     expect(log.join('\n')).not.toContain('样例');
   });
 
@@ -719,7 +731,7 @@ describe('with a server that is not trusted', () => {
     };
     const s = await server(held, says(400), says(400), says(400), held), { log } = loop(c.v, s.at, { clock: () => t });
     await asked(s, 6);
-    expect(s.bodies.slice(0, 5).map(b => ['talk', 'seats', 'sessions'].map(k => k in (b.launcher ?? {})))).toEqual([[true, true, true], [true, true, true], [false, true, true], [false, false, true], [false, false, false]]);
+    expect(s.bodies.slice(0, 5).map(b => ['talk', 'notices', 'seats', 'sessions'].map(k => k in (b.launcher ?? {})))).toEqual([[true, true, true, true], [true, true, true, true], [false, false, true, true], [false, false, false, true], [false, false, false, false]]);
     expect(new Set(log.filter(l => /site/.test(l)))).toEqual(new Set(['the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less']));
   });
 
