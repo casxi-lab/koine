@@ -106,7 +106,7 @@ export class Notices {
   private unread = false;
   /** Of each that was sent: how far the record of its session was read for it, and since when. It is here until the turn that it came into is over. */
   private readonly tracks = new Map<Notice, { read: number; since: number; arrival?: Arrival }>();
-  /** Since when one waits for its session, and an event to be written, by the number and the id. */
+  /** Since when one waits for its session, by its number, and for its event to be written, by the id of that. */
   private readonly waits = new Map<string, number>();
   /** What each connection was told and asked already, by the id: that a call is taken or over, and to write an event. */
   private readonly said = new WeakMap<Channel, Map<string, Told['is'] | 'write'>>();
@@ -125,8 +125,8 @@ export class Notices {
     }
     const age = (n: Notice, since = n.at) => o.now() - Date.parse(since);
     for (const n of this.kept) {
-      // It was not sent, and it is too late for it.
-      if (n.state === 'waiting' && age(n) > STALE_MS) this.change(n, { state: 'unknown' });
+      // It was not sent, and it is too late for it; nor is it now to be written that it was.
+      if (n.state === 'waiting' && age(n) > STALE_MS) this.change(n, { state: 'unknown', ...(n.ledger?.is === 'writing' && { id: undefined, ledger: { is: 'unknown' } }) });
       if (n.state === 'sending' || (n.state === 'delivered' && age(n, n.since) < STALE_MS)) this.tracks.set(n, { read: n.offset!, since: o.clock() });
     }
     this.tidy();
@@ -167,7 +167,7 @@ export class Notices {
 
   /** Take a notice that a session sends, unless it was; how it stands. */
   private take(s: Session, call: string, c: Call & { tool: 'notify' }): Omit<Told, 'op' | 'call'> {
-    const was = this.kept.find(n => n.call === call);
+    const was = this.kept.find(n => n.call === call && n.from.session === s.id);
     if (was) return standing(was);
     const wrong = misfit(c) ?? (c.to === s.task ? 'to' : undefined);
     if (wrong) return { is: 'refused', why: wrong };
@@ -214,7 +214,7 @@ export class Notices {
       e.ledger = wrote.written;
       if (wrote.rejected.length > 0) e.rejected = wrote.rejected;
       this.o.log?.(`${n.number} ${e === n ? 'notice.send' : 'notice.ack'}: ${codesOf(wrote.written)}${wrote.from ? `, from ${wrote.from.dir} (${wrote.from.own ? 'the task\'s' : 'another of the project\'s'})` : ''}`);
-      this.waits.delete(n.number);
+      this.waits.delete(n.number); // the session of the other task has its time from now on
       return this.change(n, {});
     }
     const said = channel && this.said.get(channel);

@@ -1,12 +1,12 @@
 // The notices between the sessions (koine/0.4/A02/T02). The numbers are those of progress/data/koine-0.4/a02-t02-cases.tsv. The Mac is
 // world.ts's, and the ledger what the test says of it: the real channel server is in terminal.test.ts, and what it writes with in writer.test.ts.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LIMITS } from '../config.ts';
 import { ACKED, noticeSaid } from '../prompts.ts';
-import type { NoticeReport, NoticesReport, SyncAnswer } from '../protocol.ts';
+import { type NoticeReport, type NoticesReport, readRequest, type SyncAnswer, type Written } from '../protocol.ts';
 import { type Claude, removeDirs, Rig, Stopped, TASK as FROM } from './world.ts';
 
 afterEach(removeDirs);
@@ -108,6 +108,87 @@ describe('a notice', () => {
     expect(over(t.b, ack)).toMatchObject({ is: 'acked', ledger: { is: 'stored', seq: 42 } });
     expect(await t.one()).toMatchObject({ state: 'delivered', ...EVENT, ledger: { is: 'stored', seq: 41 }, ack: { ledger: { is: 'stored', seq: 42 } } });
     expect([t.a.drafts.length, t.b.drafts.length, t.log.filter(l => l.includes('告知'))]).toEqual([1, 1, []]);
+  });
+
+  it('T02, case 30 and design row 43: whatever came of its event, it is sent, but for one that a guard has refused; the site has what came of it, also later', async () => {
+    const WAYS: [written: Written | undefined, sent: boolean][] = [
+      [{ is: 'queued' }, true], [{ is: 'unknown' }, true], [{ is: 'failed', code: 'no-worktree' }, true], [undefined, true], [{ is: 'refused', code: 'not-open', reason: '没有开着' }, false],
+    ];
+    for (const [written, sent] of WAYS) {
+      const t = await Two.with(), call = t.a.notify(TO, '样例', EVENT), what = JSON.stringify(written);
+      t.wait(2);
+      if (written) t.a.writes(written, { rejected: [{ at: 'x', id: 'x', type: 'batch.phase', subject: TO, code: 'phase-order', reason: '次序不对' }] });
+      t.wait(written ? 1 : 61);
+      const ledger = written ?? { is: 'unknown' };
+      expect([Two.got(t.b).length, over(t.a, call)], what).toMatchObject([Number(sent), { is: sent ? 'sent' : 'left', ...(sent ? {} : { why: 'refused' }), ledger }]);
+      expect(await t.one(), what).toMatchObject({ state: sent ? 'delivered' : 'left', ledger, ...(written && { rejected: [{ type: 'batch.phase', subject: TO, code: 'phase-order', reason: '次序不对' }] }) });
+      // Its receipt is on the site alone, for there is no event that it would be of; and one that it did not get has none.
+      const ack = t.b.ack((await t.one()).number);
+      t.wait(1);
+      expect([t.b.drafts, over(t.b, ack)], what).toMatchObject([[], sent ? { is: 'acked' } : { is: 'refused', why: 'not-yours' }]);
+      if (ledger.is !== 'queued') continue;
+      t.a.writes({ is: 'stored', seq: 41 });
+      t.wait(1);
+      expect([(await t.one()).ledger, t.a.drafts.length, Two.got(t.b).length]).toEqual([{ is: 'stored', seq: 41 }, 1, 1]);
+    }
+  });
+
+  it('T02, case 30: without a ledger in the config nothing is asked to be written, and the notice and its receipt go all the same', async () => {
+    const t = await Two.with({}), call = t.a.notify(TO, '样例', EVENT);
+    t.wait(2);
+    expect(over(t.a, call)).toMatchObject({ is: 'sent', ledger: { is: 'failed', code: 'no-ledger' } });
+    const ack = t.b.ack((await t.one()).number);
+    t.wait(1);
+    expect([over(t.b, ack)!.is, t.a.drafts, t.b.drafts]).toEqual(['acked', [], []]);
+  });
+
+  it('T02, case 34: is acknowledged by the one that has it, once, also when the site has it already and after a start of the launcher', async () => {
+    const t = await Two.with(), c = await t.another('krepi/0.1/F00/T01', 1);
+    t.a.notify(TO, '样例', EVENT);
+    t.wait(2);
+    t.a.writes({ is: 'stored', seq: 41 });
+    t.wait(1);
+    const { number } = await t.one(), why = (who: Claude, n: string) => {
+      const call = who.ack(n);
+      t.wait(1);
+      return over(who, call)?.why;
+    };
+    expect([why(t.b, 'notice-20270115T083000Z-00000000'), why(t.b, ''), why(t.a, number), why(c, number)]).toEqual(Array(4).fill('not-yours'));
+    t.start();
+    t.wait(1);
+    const ack = t.b.ack(number);
+    t.wait(1);
+    t.start();
+    t.wait(1);
+    t.b.writes({ is: 'stored', seq: 42 });
+    t.wait(1);
+    expect([over(t.b, ack), (await t.one()).ack]).toMatchObject([{ is: 'acked' }, { ledger: { is: 'stored', seq: 42 } }]);
+    expect([why(t.b, number), new Set(t.b.drafts.map(d => d.id)).size, c.drafts]).toEqual(['again', 1, []]);
+  });
+
+  it('T02, case 32: a kind that somebody has changed in the account gets no receipt into the ledger', async () => {
+    for (const kind of ['shared-page', 'pre-merge', 'consult', 'cutover']) {
+      const t = await Two.with();
+      t.a.notify(TO, '样例', EVENT);
+      t.wait(2);
+      t.a.writes({ is: 'stored', seq: 41 });
+      t.wait(1);
+      writeFileSync(path.join(t.config.state, 'notices.json'), t.kept().replace('"criterion"', `"${kind}"`));
+      t.start();
+      t.wait(1);
+      const ack = t.b.ack((await t.one()).number);
+      t.wait(1);
+      expect([over(t.b, ack)!.is, t.b.drafts], kind).toEqual(['acked', []]);
+    }
+  });
+
+  it('T02: the launcher says nothing of this to a channel server from before it, which would end the connection for it', async () => {
+    const t = await Two.with(), boots = t.world.boots;
+    t.world.boots = c => {
+      boots(c);
+      c.state = { version: 'of before', listed: true, results: {}, replies: {} };
+    };
+    expect([(await t.another('krepi/0.1/F00/T01', 1)).task, t.a.task]).toEqual([undefined, FROM]);
   });
 
   it('T02, case 31: of another kind, about words, or to nobody, is not taken, and nothing of it is kept', async () => {
@@ -279,7 +360,9 @@ describe('the limits (T02, cases 25 to 27)', () => {
       expect(send(t, t.a, TO).is).toBe('sent');
       t.b.finish();
     }
-    expect(send(t, t.a, TO)).toMatchObject({ is: 'left', why: 'limit' });
+    const noted = t.a.notify(TO, '样例', EVENT);
+    t.wait(3);
+    expect([over(t.a, noted), t.a.drafts]).toMatchObject([{ is: 'left', why: 'limit' }, []]);
     // To others that have no session: each counts all the same.
     for (let i = 0; i < 7; i++) expect(send(t, t.a, MANY[3 + (i % 2)])).toMatchObject({ why: 'no-session' });
     expect(send(t, t.a, MANY[2])).toMatchObject({ is: 'left', why: 'limit' });
@@ -323,6 +406,16 @@ describe('the limits (T02, cases 25 to 27)', () => {
     t.wait(1);
     expect(send(t, again, TO)).toMatchObject({ why: 'limit' });
     expect(JSON.parse(t.kept()).notices).toHaveLength(6);
+    // It is stopped, its record is gone, and the task gets another one in another account.
+    await t.do('stop', { target: { session: t.a.name } });
+    t.wait(1);
+    rmSync(path.join(t.config.accounts[1], 'projects', '-sample', `${t.a.id}.jsonl`));
+    t.world.now += 120_000;
+    t.wait(1);
+    await t.do('stop', { target: { session: t.a.name } });
+    t.wait(1);
+    const next = await t.another(FROM, 2);
+    expect([next.id === t.a.id, send(t, next, TO).why]).toEqual([false, 'limit']);
   });
 
   it('all is over them where the account cannot be read, which stays as it is, and the site is told; where there is none, it is an empty one', async () => {
@@ -371,6 +464,18 @@ describe('a notice whose launcher is killed at any step (T02, cases 30 and 34)',
       }
     }
   };
+  it('is neither written down nor sent when it was still to be written and its time is over', async () => {
+    const t = await Two.with();
+    t.a.notify(TO, '样例', EVENT);
+    t.wait(1);
+    const [{ id }] = t.a.drafts;
+    t.world.now += 240_000;
+    t.start();
+    t.a.writes({ is: 'stored', seq: 41 }, { id });
+    t.wait(3);
+    expect([await t.one(), t.a.drafts.length, Two.got(t.b)]).toMatchObject([{ state: 'unknown', ledger: { is: 'unknown' } }, 1, []]);
+  });
+
   for (const later of [0, 86_400]) {
     it(`is sent once at most, and is in the ledger once at most, and so is its receipt (${later} seconds later)`, async () => {
       const seen = new Set<string>();
@@ -415,4 +520,10 @@ describe('a notice whose launcher is killed at any step (T02, cases 30 and 34)',
       expect([...seen].sort()).toEqual(later === 0 ? ['0 unknown', '1 delivered acked'] : ['0 none', '0 unknown', '1 delivered', '1 delivered acked']);
     });
   }
+});
+
+it('T02: what the site has of the notices is a list of numbers, each with a change, and nothing else', () => {
+  const ask = (notices: unknown) => readRequest({ op: 'sync', tasks: {}, done: [], commands: [], notices });
+  expect([ask([]), ask([['notice-20270115T083000Z-00000000', 2]])].map(r => typeof r)).toEqual(['object', 'object']);
+  for (const wrong of ['x', [5], [['x']], [['x', '1']], [['x', 1, 1]], Array(201).fill(['x', 1])]) expect(typeof ask(wrong), JSON.stringify(wrong).slice(0, 40)).toBe('string');
 });
