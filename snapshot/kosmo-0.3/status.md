@@ -118,6 +118,7 @@
 | OD-U177 | 2026-12-27 | 按公式的里外层 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
 | OD-U178 | 2026-12-27 | 小于 0.0001 换科学记数 | [2026-12-27-f06-t00-start](../../progress/history/kosmo/2026-12-27-f06-t00-start.md) |
 | OD-U179 | 2026-12-31 | 两处各算一份：公式 (6) 的上限是结果区的新结果与历史里刚完成那一条新出现的公式两处节点数之和。计划 D3 的这半句随计划变更改 | [2026-12-31-result-frame-bound-plan-change](../../progress/history/kosmo/2026-12-31-result-frame-bound-plan-change.md) |
+| OD-U180 | 2026-12-31 | 批准：每个标签（含检查点）的说明都写“应用要改什么”一节，写进 kosmo 的交付计划。只管 kosmo | — |
 
 ## 发现登记
 
