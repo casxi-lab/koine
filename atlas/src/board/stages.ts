@@ -183,7 +183,8 @@ export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, ans
   if (c?.kind === 'message') {
     if (answered) return { tone: 'good', word: '答了，下面是答的话' };
     const status = roster?.find(x => x.session === c.target.session)?.status ?? 'busy', his = (s.at === 'queued' && s.reason === 'busy') || (s.at === 'given' && status === 'unread') ? HIS[status] : undefined;
-    if (his) return { tone: 'wait', word: `${s.at === 'given' ? '已交给调度程序' : '排队中'}：${his[0]}`, next: his[1] };
+    // What was handed over may have been sent, and then it is not said again in the session that is opened anew.
+    if (his) return s.at === 'given' ? { tone: 'wait', word: `已交给调度程序：${his[0]}`, next: '一直这样，就给它签“重启”，重启好了再看这一条。' } : { tone: 'wait', word: `排队中：${his[0]}`, next: his[1] };
     if (Object.hasOwn(MESSAGE, s.at)) return MESSAGE[s.at]!(s);
     if (s.at === 'not-done' && s.reason !== 'app-cannot') {
       const [why, next] = whyOf(s, c, roster);

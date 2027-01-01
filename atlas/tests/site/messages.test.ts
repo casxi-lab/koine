@@ -43,15 +43,15 @@ describe('what is said of a message', () => {
 
   it('while it waits for a session that waits for him, it says what he does', () => {
     const says = (status: SessionReport['status'], session = TO) => rowSaid(row({ at: 'queued', reason: 'busy' }), message, [{ session, task: 'koine/0.4/A02/T02', account: 2, status }]);
-    expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), expect.stringMatching(/^一直这样.+“重启”/)]);
+    expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), '一直这样，就给它签“重启”，重启好了这条就送进去。']);
     for (const said of [says('busy'), says('waiting', 'ffffffff')]) expect(said).toMatchObject({ word: '排队中：会话在忙', next: '它空下来就送进去，不用管。' });
   });
 
   it('OD-D731: on its way it is said to go in while the session is at work, and nowhere that the session has read it', () => {
     expect(rowSaid(row({ at: 'given' })).next).toBe('正往会话里送，会话在忙也送。送到没有，等它说。');
-    // Where the session cannot be read nothing goes in, and he is told what he can do.
+    // Where the session cannot be read nothing goes in, and he is told what he can do; not that it goes in then, for it may have been sent before.
     const [unread, busy] = (['unread', 'busy'] as const).map(status => rowSaid(row({ at: 'given' }), message, [{ session: TO, task: 'koine/0.4/A02/T02', account: 2, status }]));
-    expect([unread, busy.word]).toEqual([{ tone: 'wait', word: '已交给调度程序：读不到会话的状态', next: expect.stringMatching(/^一直这样.+“重启”/) }, '已交给调度程序']);
+    expect([unread, busy.word]).toEqual([{ tone: 'wait', word: '已交给调度程序：读不到会话的状态', next: '一直这样，就给它签“重启”，重启好了再看这一条。' }, '已交给调度程序']);
     for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', detail: 'merged' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
     expect(stopNote('停')).not.toContain('空下来');
   });
