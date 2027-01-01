@@ -138,7 +138,7 @@ ${tasks.map((t, i) => `| ${i + 1} | \`${t}\` | 时延读数 |`).join('\n')}
 无。
 `;
 
-const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=live bench', '-c', 'user.email=live-bench@koine.invalid', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+export const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=live bench', '-c', 'user.email=live-bench@koine.invalid', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 /** Merge that plan into the temporary koine's main; its commit. */
 function mergePlan(origin: string, clone: string, tasks: readonly string[], project: string, stage: string): string {
   git('clone', '-q', origin, clone);

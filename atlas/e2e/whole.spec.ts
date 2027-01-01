@@ -1,16 +1,22 @@
 // The whole way of what the owner signs, from the page (koine/0.4/A02/T01, case 72), at both sizes: the built site as the atlas server gives
 // it, a passkey on a virtual authenticator, and the server, the ledger, its agent, the verifier and the launcher as they are
 // (verifier/tests/programs.ts). The Claude Codes are objects, which do what the case says. With real ones it is tried by hand.
+// How far its batch is the session reports through a channel server as the launcher installs it, beside that object (koine/0.4/A02/T02, cases 42, 43 and 47).
 // Two things are not as he does them: the passkey is written into the registration as it is, and not enrolled (verifier/tests/enrol.test.ts has that); and
-// the start record and `batch.open`, which the sessions write, are written by the test for them.
+// the start record, which the session writes, is written by the test for it.
 //
 // It needs what the ledger's tests need (README, Local PostgreSQL), `npm ci` in verifier/ and launcher/, `npm run native:build`, and the site
 // (`npm run build`). Without a PostgreSQL it is skipped, but for ATLAS_E2E_WHOLE: the job `whole` of the workflow has that.
 
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ATLAS } from '../ledger/live-bench.ts';
+import { procOf } from '../ledger/agent/proc.ts';
+import { listen, loadNative, PEERCRED_PATH } from '../ledger/agent/socket.ts';
+import { ATLAS, git, install, Reporter } from '../ledger/live-bench.ts';
 import { type LocalServer, TEST_PG } from '../ledger/local-server.ts';
 import type { Command } from '../shared/command/command.ts';
+import { stagePlanText } from '../tests/ledger/plan-fixture.ts';
 import { COMMIT, ofKoine, putBundle, tellSessions } from './koine.ts';
 import { expect, test } from './quiet.ts';
 import { passkey } from './signing.ts';
@@ -21,7 +27,7 @@ interface Programs {
   dir: string;
   log: string[];
   server: LocalServer;
-  agent: { agent: { refresh(): Promise<unknown> }; signed(): { payload: Record<string, unknown> }[]; session(type: string, subject: string, payload: object): Promise<{ ok: boolean }> };
+  agent: { agent: { refresh(): Promise<unknown>; handle(request: unknown, dir?: string): Promise<unknown>; d: { worktrees: string } }; signed(): { payload: Record<string, unknown> }[] };
   c: { mac: { log: string[]; world: { claudes: Claude[]; running(): Claude[] } } };
   start(): Promise<unknown>;
   merged(): Promise<void>;
@@ -30,9 +36,30 @@ interface Programs {
 
 const TASK = 'koine/0.4/A02/T01', SOON = { timeout: 40_000 };
 
+/** The channel server of the task's session, which writes from a worktree of the task by the plan of a checkout of koine; and how to end it. */
+async function reporter({ agent: { agent } }: Programs): Promise<[Reporter, () => void]> {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'whole-'))), koine = join(dir, 'koine'), worktrees = join(dir, 'w'), socket = join(dir, 's'), native = loadNative(PEERCRED_PATH), { cwd, info } = procOf(native);
+  for (const d of ['docs/governance', 'plans']) mkdirSync(join(koine, d), { recursive: true });
+  writeFileSync(join(koine, 'docs/governance/metadata.md'), readFileSync(join(ATLAS, '../docs/governance/metadata.md')));
+  writeFileSync(join(koine, 'plans/koine-0.4.md'), stagePlanText('koine', '0.4', [{ id: TASK }]));
+  git('init', '-q', koine);
+  git('-C', koine, 'add', '-A');
+  git('-C', koine, 'commit', '-q', '-m', 'x');
+  git('-C', koine, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('-C', koine, 'worktree', 'add', '-q', '--detach', join(worktrees, 'koine/0.4-a02-t01'));
+  agent.d.worktrees = worktrees;
+  const server = await listen({ path: socket, owner: process.getuid!(), readPeer: native.peercred, mode: 0o600, peer: { started: pid => info(pid).start, cwd: async pid => cwd(pid) }, handle: (r, at) => agent.handle(r, at) });
+  const made = new Reporter(install(join(dir, 'lib')), join(dir, 'c')), end = () => {
+    made.stop();
+    server.close();
+    rmSync(dir, { recursive: true });
+  };
+  return [await made.start(join(dir, 'c'), TASK, { socket, agent: process.getuid!(), worktrees, projects: ['koine'], koine }, native.peercred), end];
+}
+
 test.use({ contextOptions: { reducedMotion: 'reduce' }, screenshot: 'only-on-failure' });
 
-test('one signature starts a task in a session, one opens its batch there, and it is stopped, opened again and restarted (case 72)', async ({ page }) => {
+test('one signature starts a task in a session, one opens its batch there, and it is stopped, opened again and restarted (case 72)', async ({ page, isMobile }) => {
   test.skip(!process.env[TEST_PG] && !process.env.ATLAS_E2E_WHOLE, 'needs the temporary PostgreSQL of the ledger\'s tests');
   test.setTimeout(240_000);
   const { key: pub, id } = await passkey(page), { x, y } = pub.export({ format: 'jwk' });
@@ -40,7 +67,7 @@ test('one signature starts a task in a session, one opens its batch there, and i
   const key = { name: 'k1', id, publicKey: cose.toString('base64url'), backupEligible: false, label: 'test', added: new Date().toISOString() };
   const made = (await import(new URL('../verifier/tests/programs.ts', import.meta.url).href)) as { Programs: new (o: object) => Programs };
   const way = new made.Programs({ key, site: join(ATLAS, 'dist'), commit: COMMIT }), { world } = way.c.mac;
-  let hush = () => {};
+  let hush = () => {}, end = () => {};
   try {
     await way.start();
     await putBundle(way.server, way.dir, core => ofKoine(core, TASK));
@@ -86,10 +113,25 @@ test('one signature starts a task in a session, one opens its batch there, and i
     await acts.getByRole('button', { name: '开第 1 批' }).click(SOON);
     const batch = await signs(2);
     await expect(acts.getByTestId('signed')).toContainText('送到了，等会话回报', SOON);
-    const { agents, tiers } = (await signed()).at(-1)!.body;
-    expect(await way.agent.session('batch.open', TASK, { batch: 1, criteria: ['D1'], agents, tiers, command: batch })).toMatchObject({ ok: true });
+    const { agents, tiers } = (await signed()).at(-1)!.body, [session, stop] = await reporter(way), opens = { batch: 1, phase: 'opened', agents, tiers, command: batch, basis: 'OD-D727' };
+    end = stop;
+    await session.stage({ ...opens, criteria: ['D1', 'D9'] });
+    await session.stage({ ...opens, criteria: ['D1'] });
     claude.finish('做了');
     await says(batch, '照做了');
+
+    // The board stays open while the session goes on.
+    await open('/board');
+    if (isMobile) await page.locator('[data-lane="koine"] [data-cell="fold"]').tap(SOON);
+    const cell = page.locator(`[data-card="${TASK}"] [data-cell="phase"]`);
+    await expect(cell).toContainText('开了批', SOON);
+    for (const [phase, word] of [[{ phase: 'implementing' }, '实现中'], [{ phase: 'review', round: 1, edge: 'out' }, '第 1 轮审查']] as const) {
+      await session.stage({ batch: 1, ...phase });
+      await expect(cell).toContainText(word, SOON);
+    }
+    expect(session.reports.map(r => r.said.replace(/seq \d+/, 'seq'))).toEqual([
+      expect.stringMatching(/^第 1 批 opened。台账：没有写成，计划里这个任务没有这样的判据：D9。/), ...['opened', 'implementing', 'review 第 1 轮 out'].map(s => `第 1 批 ${s}。台账：记进了（seq）`),
+    ]);
 
     // 停止, 重启 of what is stopped, 重启 of what runs: the same conversation each time, and one process at most.
     await open('/sessions');
@@ -122,6 +164,7 @@ test('one signature starts a task in a session, one opens its batch there, and i
     throw e;
   } finally {
     hush();
+    end();
     await way.end();
   }
 });
