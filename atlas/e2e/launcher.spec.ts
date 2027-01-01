@@ -663,6 +663,7 @@ test('T02, case 14: an answer is shown as text, whatever is in it: nothing runs,
   const around = async () => {
     const beside = async () => [await reply.locator('p').screenshot(), await reply.getByRole('button').screenshot()], folded = await beside();
     await reply.getByRole('button').click();
+    await page.mouse.move(0, 0); // over the button it has another colour
     await center(reply);
     return [...folded, ...(await beside())];
   };
