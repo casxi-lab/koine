@@ -85,6 +85,7 @@
 | YD-17 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）轨迹断开的原因，研究页与签过的分界稿不合。`koine@389ac4736:docs/research/kyklo-target/j-measurement-loci-evidence.md:945` 让断开的原因用四种说法，第一种是“判别式为零”；`koine@389ac4736:docs/proposals/kamp-boundary.md:430` 写“断开的原因不用‘判别式为零’”，同页 415 行写判别式为零本身不算断开。照研究页做，两圆内切处会把连续的轨迹写成断开 | 由目标全集 0.5 的 J09 处置，实例化时照分界稿写，研究页加一句注记 | — |
 | YD-18 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）整段检查的预算用完怎样答，研究页与 kalyx 的答复不合。`koine@389ac4736:docs/research/kyklo-target/s-construction-model.md:1101` 写“预算用完是‘未认证’，不是错误”；kalyx 会签时答照用 `ResourceLimit`，是错误，不带查到的位置（`koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:58`）。条目页与需求页已照答复写：只送一段时，kyklo 把这一段记成没有查完 | 由目标全集 0.4 的 S10 处置，实例化时照答复写，并定下几段一起送时怎样记；研究页加一句注记 | — |
 | YD-19 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）目标全集 0.5 的门点名公切线与语料 K29 各有一个检查（`koine@389ac4736:plans/kyklo-target-scope.md:490`），入口要靠请求 R20，kalyx 没有答收不收。研究页的退路是标“未实现”（`koine@389ac4736:docs/research/kyklo-target/e-objects-constructions.md:1107`），而 0.5 的退路表与“不挡门的”几条都没有点到公切线，没有写那时怎样过门 | 0.5 实例化时在退路表补一行，或把公切线移出门；由负责人定 | — |
+| YD-20 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T02` 批 2 的审查（kyklo#9） | （低）`kyklo@f4139fcfa975fc6a74f6e09e1aee2bdf51eebee0:AGENTS.md:20` 仍写拖动经 krepi 的焦点与输入交付送来（“Drags arrive through krepi's focus and input delivery”），与同一提交的 `README.md`、`docs/scope.md` 不合：那两页已由 kyklo#9 改成焦点、命令与输入的交付归 kosmo，krepi 供给输入设备 | 由改写那一页的 `kyklo/0.1/B00/T01` 照 `README.md` 的写法改 | `kyklo/0.1/B00/T01` |
 
 ### 已处置
 
