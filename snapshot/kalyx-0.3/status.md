@@ -12,7 +12,7 @@
 | kalyx/0.3/F02 | COMPLETE | PASS | 数值求值入口；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
-| kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T05 COMPLETE；T06 IN PROGRESS |
+| kalyx/0.3/F05 | COMPLETE | PASS | 会话面一；7 个任务；T00–T06 COMPLETE |
 | kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE；T01、T02 IN PROGRESS |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
@@ -57,7 +57,7 @@
 | kalyx/0.3/F05/T03 | COMPLETE | PASS | D1–D4 勾选；批 4；[2026-12-24-f05-t03-close](../../progress/history/kalyx/2026-12-24-f05-t03-close.md) |
 | kalyx/0.3/F05/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-f05-t04-close](../../progress/history/kalyx/2026-12-31-f05-t04-close.md) |
 | kalyx/0.3/F05/T05 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-f05-t05-close](../../progress/history/kalyx/2027-01-01-f05-t05-close.md) |
-| kalyx/0.3/F05/T06 | IN PROGRESS | NOT RUN | D1–D5 勾选；批 2（recording）；[2027-01-01-f05-t06-batch1](../../progress/history/kalyx/2027-01-01-f05-t06-batch1.md) |
+| kalyx/0.3/F05/T06 | COMPLETE | PASS | D1–D5 勾选；批 2；[2027-01-01-f05-t06-close](../../progress/history/kalyx/2027-01-01-f05-t06-close.md) |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
 | kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（review）；[2027-01-01-f06-t01-batch2](../../progress/history/kalyx/2027-01-01-f06-t01-batch2.md) |
 | kalyx/0.3/F06/T02 | IN PROGRESS | NOT RUN | 批 1（implementing）；[2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
@@ -290,7 +290,7 @@
 | OD-C204 | 2027-01-01 | 同意文字，送 krepi 会签（推荐） | — |
 | OD-C205 | 2027-01-01 | 标为误报关掉，代码不动（推荐） | [2027-01-01-f05-t06-batch1](../../progress/history/kalyx/2027-01-01-f05-t06-batch1.md) |
 | OD-C206 | 2027-01-01 | 同意文字，审查看完不用改意思就送 krepi 会签（推荐） | — |
-| OD-C207 | 2027-01-01 | 同样标为误报关掉；以后只要还是这两个函数、同一条规则，换了新号也照关并告诉负责人（推荐） | — |
+| OD-C207 | 2027-01-01 | 同样标为误报关掉；以后只要还是这两个函数、同一条规则，换了新号也照关并告诉负责人（推荐） | [2027-01-01-f05-t06-close](../../progress/history/kalyx/2027-01-01-f05-t06-close.md) |
 | OD-C208 | 2027-01-01 | 准：放宽到 4 个，现在就开 | [2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
 | OD-C209 | 2027-01-01 | 同意文字，送 krepi 会签（推荐） | — |
 | OD-C210 | 2027-01-01 | 在 kalyx#291 里改：操作自己的变量一律不用会话关于它的事实，判不了就答“无法判定”，f-subs 与 approx 不动；准再加一次审查，两名，只看这一处（推荐） | — |
