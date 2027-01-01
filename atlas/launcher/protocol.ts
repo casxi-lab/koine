@@ -48,6 +48,13 @@
 //   A notice has `rev`, how often it has changed, and the site names the last that it has of each. With the answers there are ten at most.
 //   → { …, "notices": [["notice-…", 2]] }     ← { …, "notices": { "list": [NoticeReport, …], "missed": [{ "task": "…", "n": 7 }] } }
 //
+// - `antigravity` (koine/0.4/A02/T04, design rows 56 and 57) is asked for as `talk` is, and is given where the config has the App: whether it answers, which account
+//   is signed in, and the sessions that the launcher has opened in it. They are not among `sessions`: who does not ask would take them for Claude Code's.
+//   → { …, "antigravity": true }     ← { …, "antigravity": { "app": "on", "account": 1, "accounts": [1, 2], "sessions": [AppSession, …] } }
+//
+// For a session in the App the states are those of progress/data/koine-0.4/a02-t04-states.tsv, and what is under way may have a reason, too. A stop that cannot be done, and of
+// which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
+//
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
 // session's record has it, `since` says since when.
 //
@@ -60,6 +67,7 @@
 import { utf8Length } from '../shared/ledger/jcs.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { LIMITS } from '../shared/command/command.ts';
+import type { AWAY } from '../shared/command/stages.ts';
 
 /** How far a command is: under way, back to the verifier's queue, or over. */
 export type State =
@@ -89,7 +97,20 @@ export type Reason =
   | 'replied'
   // not-followed
   | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
-  | 'not-resumed'; // a restart that was cut short, and is too old to go on with
+  | 'not-resumed' // a restart that was cut short, and is too old to go on with
+  // Of a session in the Antigravity App (koine/0.4/A02/T04)
+  | Away // not-done, and not-sent of a stop; `app-account` of a start that is not-followed: another account was signed in while it was sent, `detail` running: and it does not stop. `app-unread` of a stop that is not-followed: nobody can tell whether it stopped
+  | 'app-unset' // not-done: the config has no App any more
+  | 'app-cannot' // not-done: of the kinds that are not said in such a session
+  | 'app-opening' // received, of a stop: its session is being opened, and stopped then
+  | 'app-queued' // sending: the App has it and the session's steps do not, for it is at work; unknown: nor once it has been at rest for a while
+  | 'app-away' // sending: no answer was heard, and the App cannot be read since
+  | 'app-ledger' // delivered: what comes of it the ledger says; no-report: it did not by the time that the session was stopped
+  | 'app-open' // unknown: whether a session was opened
+  | 'background-unread'; // done, of a stop: whether something still runs in the background cannot be read
+
+/** Why the App cannot do it now: it does not run, nobody is signed in, somebody else is, or it cannot be read. */
+export type Away = (typeof AWAY)[number];
 
 /** Where an opening stood when it failed, or a fixed file's name when that is not as packaged. `record`: what was said in the session is no longer there to go on with; `record-unread`: whether it is cannot be read. */
 export type Step = 'volume' | 'record' | 'record-unread' | 'tmux' | 'exited' | 'dialog' | 'channel' | 'tools' | 'status';
@@ -185,7 +206,8 @@ export type Written = { is: 'stored'; seq?: number } | { is: 'queued' | 'unknown
 /** Why a notice stays on the site: nothing of it was sent, and nothing will be (progress/data/koine-0.4/a02-t02-states.tsv, 16). */
 export type Left =
   | 'limit' | 'launcher-stopped' | 'stopped' | 'paused' | 'other' | 'channel' | 'no-session' | 'closed' | 'not-ready' | 'old-channel'
-  | 'refused'; // by the ledger's guards
+  | 'refused' // by the ledger's guards
+  | 'app'; // the other task's session is in the Antigravity App, where no notice is put in
 /** What became of its event in the ledger; none, there is none to be. `rejected`: what the ledger agent told with it of events of others. */
 export interface NoticeEntry {
   ledger?: Written | { is: 'writing' };
@@ -218,8 +240,36 @@ export interface NoticesReport {
   unread?: true;
 }
 
+/** The Antigravity App, as the site may have it: no address, no title, and no id of the App's own. */
+export interface AppReport {
+  app: 'on' | Exclude<Away, 'app-account'>;
+  /** Who is signed in; null, that is not known. */
+  account: number | 'other' | null;
+  /** Those that the config has. */
+  accounts: number[];
+  sessions: AppSession[];
+}
+export interface AppSession {
+  /** The first eight characters of the id that the launcher has made for it. */
+  session: string;
+  task: string;
+  account: number;
+  /**
+   * `unsure`: it may have been opened, and nobody can tell. `shell`: at rest, and something runs in the background. `lost`: its account is signed in, and has no such
+   * conversation. `unread`: nobody can tell at the moment, and it is not said to be at rest.
+   */
+  status: 'opening' | 'unsure' | 'idle' | 'shell' | 'busy' | 'waiting' | 'stopping' | 'lost' | 'unread';
+  /** The model that it was opened with, and the one that is read back; null is not read yet. */
+  asked: string;
+  actual: string | null;
+  /** The commands that ended and may still wait in the App: the next words in the session, whosever, bring them along. */
+  queued?: string[];
+  /** And those of them that came into the session after all. */
+  late?: string[];
+}
+
 export type Request =
-  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][] }
+  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][]; antigravity?: true }
   | { op: 'do'; command: string; brief?: string; until: number; process: string };
 
 export type SyncAnswer = {
@@ -241,6 +291,7 @@ export type SyncAnswer = {
   commands: Record<string, Became | { state: 'none' }>;
   talk?: Reply[];
   notices?: NoticesReport;
+  antigravity?: AppReport;
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
@@ -263,7 +314,7 @@ export function readRequest(v: unknown): Request | string {
     return v as Request;
   }
   if (v.op === 'sync') {
-    const other = only('tasks', 'done', 'commands', 'line', 'talk', 'notices');
+    const other = only('tasks', 'done', 'commands', 'line', 'talk', 'notices', 'antigravity');
     if (other !== undefined) return `sync has no ${other}`;
     if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
     for (const k of ['done', 'commands']) {
@@ -273,6 +324,7 @@ export function readRequest(v: unknown): Request | string {
     if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
     if (v.talk !== undefined && !(Array.isArray(v.talk) && v.talk.length <= LISTED && v.talk.every(n => typeof n === 'string'))) return `talk is not a list of at most ${LISTED} numbers`;
     if (v.notices !== undefined && !(Array.isArray(v.notices) && v.notices.length <= LISTED && v.notices.every(n => Array.isArray(n) && n.length === 2 && typeof n[0] === 'string' && Number.isSafeInteger(n[1])))) return `notices is not a list of at most ${LISTED} numbers, each with its last change`;
+    if (v.antigravity !== undefined && v.antigravity !== true) return 'antigravity is only asked for';
     return v as Request;
   }
   return 'not a request of the launcher\'s';

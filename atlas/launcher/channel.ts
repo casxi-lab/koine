@@ -172,7 +172,7 @@ async function reply({ number, text, ...other }: Record<string, unknown>) {
 }
 
 /** Why a notice was not sent: the first stays on the site, as all but the last do. */
-const LEFT: Record<Left, string> = {
+const LEFT: Record<Exclude<Left, 'app'>, string> = {
   limit: '超过限频', 'launcher-stopped': '调度程序那时停着', stopped: '对方的会话没有开着', paused: '对方的任务标着“先停一下”', other: '对方的会话里换了对话', channel: '对方的会话现在连不上', 'no-session': '那个任务没有会话',
   closed: '那个任务已经关闭', 'not-ready': '对方的会话 2 分钟里没有起好', 'old-channel': '对方的会话要重启过才收得到通知', refused: '台账驳回了',
 };
@@ -193,7 +193,7 @@ function saidOf(t: Told): ReturnType<typeof say> {
   if (t.is === 'sent') return say(`已经交给对方的会话，编号 ${t.number}。对方读到没有，网站上看得到${more}`);
   if (t.is === 'unknown') return say(`不知道送没送到对方（编号 ${t.number}），不会再送。网站上看得到，不要重发${more}`, true);
   if (t.is === 'acked') return say(`回执记下了，网站上看得到${more}`);
-  if (t.is === 'left') return say(`没有送到对方：${LEFT[t.why as Left] ?? t.why}。已经留在网站上（编号 ${t.number}），由负责人决定要不要转交，不要重发${more}`, true);
+  if (t.is === 'left') return say(`没有送到对方：${LEFT[t.why as keyof typeof LEFT] ?? t.why}。已经留在网站上（编号 ${t.number}），由负责人决定要不要转交，不要重发${more}`, true);
   switch (t.why) {
     case 'too-many': return say('没有收：超过限频，网站上也没有留。不要重发', true);
     case 'not-yours': return say('没有收下：这个会话没有收到过这个编号的通知。编号照标记里的 number 写', true);
