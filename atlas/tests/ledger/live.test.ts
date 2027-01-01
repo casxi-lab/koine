@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { httpServer } from '../../ledger/agent/server.ts';
 import type { ProjectionFixture } from '../../ledger/fixtures.ts';
-import { arrivals, benchTask, pauses, percentile, summary } from '../../ledger/live-bench.ts';
+import { arrivals, benchTask, pauses, percentile, summary, timesOf, together } from '../../ledger/live-bench.ts';
 import { startLedgerServer, stopProcess, type LocalServer } from '../../ledger/local-server.ts';
 import { digestOf } from '../../ledger/rebuild.ts';
 import { jcs } from '../../shared/ledger/jcs.ts';
@@ -246,5 +246,15 @@ describe('the reading of the latency (ledger/live-bench.ts, D3)', () => {
     expect(benchTask(core(['0.1', '0.2']))).toEqual({ id: 'krepi/0.2/F00/T02', project: 'krepi', stage: '0.2' });
     expect(benchTask(core(['0.1']))).toBeUndefined();
     expect(summary([{ ms: 40 }, { ms: null }, { ms: 20 }, { ms: 90 }])).toEqual({ missing: 1, p50: 40, p95: 90, max: 90 });
+  });
+  it('--stage (koine/0.4/A02/T02, cases 43 and 44): when a card has said each report or a later one; one that was not written never; and the time that all sessions share', () => {
+    const report = (start: number, phase: string, round?: number, isWritten = true) => ({ start, args: { batch: 1, phase, ...(round !== undefined && { round }) }, isWritten });
+    const reports = [report(100, 'opened'), report(200, 'review', 1), report(300, 'fixing'), report(400, 'ready', undefined, false), report(500, 'review', 1)];
+    const cells = [{ text: '第 1/2 批 · 开了批', at: 130 }, { text: '第 1 批 · 改正中', at: 360 }, { text: '第 1 批 · 可以合并', at: 420 }, { text: '第 1 批 · 第 1 轮审查', at: 590 }];
+    expect(timesOf(reports, cells).map(r => r.ms)).toEqual([30, 160, 60, null, 90]);
+    expect(timesOf(reports, cells.slice(0, 2)).map(r => r.ms)).toEqual([30, 160, 60, null, null]);
+    // What it said before the report was made is not of it.
+    expect(timesOf([report(200, 'fixing')], [{ text: '改正中', at: 150 }]).map(r => r.ms)).toEqual([null]);
+    expect(together([[{ start: 1 }, { start: 5 }, { start: 9 }], [{ start: 4 }, { start: 6 }, { start: 12 }]]).map(r => r.start)).toEqual([5, 9, 4, 6]);
   });
 });

@@ -14,23 +14,26 @@ import type { Core, Entity } from '../shared/model.ts';
 export const COMMIT = 'c0ffee'.padEnd(40, '0'), RECORD = 'progress/history/koine/2027-01-15-x.md';
 const STARTED = 'progress/history/krepi/2026-11-03-f00-t01-start.md';
 
-/** The bundle with that task, `koine/0.4/<milestone>/<task>`: entities of krepi's under other names. */
-export function ofKoine(core: Core, task: string): Core {
-  const milestone = task.slice(0, task.lastIndexOf('/'));
-  const names = [['krepi/0.1/F01/T00', task], ['krepi/0.1/F00/T01', task], ['krepi/0.1/F01', milestone], ['krepi@0.1', 'koine@0.4'], [STARTED, RECORD], ['"krepi"', '"koine"']];
-  const own: Record<string, object> = {
-    krepi: { versions: ['koine@0.4'] }, 'krepi@0.1': { version: '0.4', milestones: [milestone] }, 'krepi/0.1/F01': { tasks: [task] }, 'krepi/0.1/F01/T00': { deps: [], queue: 1 },
-    'krepi/0.1/F01/T00#D1': {}, 'krepi/0.1/F01/T00#D2': {}, [STARTED]: { batchPlan: { 1: ['D1'], 2: ['D2'] } },
-  };
-  const made = core.entities.filter(e => own[e.id]).map(e => ({ ...(JSON.parse(names.reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(e))) as Entity), ...own[e.id] }) as Entity);
+/** The bundle with these tasks of one milestone, `koine/0.4/<milestone>/<task>`: entities of krepi's under other names. */
+export function ofKoine(core: Core, ...tasks: string[]): Core {
+  const made = new Map<string, Entity>(tasks.flatMap(t => madeOf(core, t, tasks)).map(e => [e.id, e]));
   return {
-    ...core, entities: [...core.entities, ...made], repos: core.repos.map(r => ({ ...r, head: COMMIT })),
+    ...core, entities: [...core.entities, ...made.values()], repos: core.repos.map(r => ({ ...r, head: COMMIT })),
     ledger: { ...core.ledger!, switched: [...core.ledger!.switched, { project: 'koine', stage: '0.4', dir: 'snapshot/koine-0.4' }] },
   };
 }
+function madeOf(core: Core, task: string, tasks: string[]): Entity[] {
+  const milestone = task.slice(0, task.lastIndexOf('/'));
+  const names = [['krepi/0.1/F01/T00', task], ['krepi/0.1/F00/T01', task], ['krepi/0.1/F01', milestone], ['krepi@0.1', 'koine@0.4'], [STARTED, RECORD], ['"krepi"', '"koine"']];
+  const own: Record<string, object> = {
+    krepi: { versions: ['koine@0.4'] }, 'krepi@0.1': { version: '0.4', milestones: [milestone] }, 'krepi/0.1/F01': { tasks }, 'krepi/0.1/F01/T00': { deps: [], queue: tasks.indexOf(task) + 1 },
+    'krepi/0.1/F01/T00#D1': {}, 'krepi/0.1/F01/T00#D2': {}, [STARTED]: { batchPlan: { 1: ['D1'], 2: ['D2'] } },
+  };
+  return core.entities.filter(e => own[e.id]).map(e => ({ ...(JSON.parse(names.reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(e))) as Entity), ...own[e.id] }) as Entity);
+}
 
 /** Upload the fixture bundle as `change` makes it, to the server whose directory is `dir`. */
-export async function putBundle(server: LocalServer, dir: string, change: (core: Core) => Core): Promise<void> {
+export async function putBundle(server: Pick<LocalServer, 'upload'>, dir: string, change: (core: Core) => Core): Promise<void> {
   const source = join(dir, 'data-bundle'), read = (file: string) => JSON.parse(readFileSync(join(source, file), 'utf8'));
   execFileSync(TSX, ['scripts/write-fixture-bundle.ts', source], { cwd: ATLAS, stdio: ['ignore', 'ignore', 'inherit'] });
   const core = change(read('core.json') as Core), manifest = read('manifest.json') as { files: { file: string; bytes: number; sha256: string }[] };
