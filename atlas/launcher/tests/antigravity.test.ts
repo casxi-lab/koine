@@ -321,6 +321,20 @@ describe('T04: how a stop ends', () => {
     }
   });
 
+  it('row 49: where the table answers slowly, a command in the background that takes its time to stop is still seen to have stopped', async () => {
+    const r = await opened(), { app } = r;
+    Object.assign(app.last, { ignores: 'background', behind: 1 });
+    app.fault = m => {
+      if (m === 'GetAllCascadeTrajectories') r.world.now += 2000; // so long it takes
+    };
+    const s = await stop(r);
+    await r.pass(5);
+    expect(app.asked('CancelCascadeInvocation')).toBeGreaterThan(0);
+    app.last.behind = 0;
+    await r.pass(15);
+    expect([await of(r, s), app.last.run]).toEqual(['done', 'IDLE']);
+  });
+
   it('rows 18, 1 to 4 and 16 of the states: one that the App cannot be told goes back, and says what it waits for', async () => {
     const r = await opened(), { app } = r, name = nameOf(r);
     for (const [how, reason] of [[() => app.quit(), 'app-closed'], [() => (app.login = undefined), 'app-signed-out'], [() => (app.login = TWO), 'app-account 2'], [() => (app.login = THREE), 'app-account other']] as const) {
@@ -372,22 +386,46 @@ describe('T04: how a stop ends', () => {
   });
 
   it('rows 9 to 11 and 24 of the states: one that was at rest and is at work again is not over, and what it is stopped in was not done', async () => {
-    for (const isSeen of [true, false]) {
+    // It is seen at work; or only the stop sees it, between two steps; or not even that, and then the last of its steps says so, or that there are words and no step after them.
+    const ways: [what: string, step?: 'RUNNING' | 'DONE', isQuick?: true][] = [['seen', 'RUNNING'], ['between two steps', 'DONE'], ['in a step', 'RUNNING', true], ['before its first step'], ['before its first step, at once', undefined, true]];
+    for (const [what, step, isQuick] of ways) {
       const r = await opened(), { app } = r;
       app.last.finish();
       await r.pass(5);
       expect(await of(r, r.start_)).toBe('delivered app-ledger over');
       app.last.say('words of the owner in the App');
-      app.last.does('RUNNING');
-      if (isSeen) {
+      if (step) app.last.steps.push({ type: 'RUN_COMMAND', status: step });
+      if (isQuick) {
+        app.fault = m => {
+          if (m === 'GetConversation' && app.last.run === 'CANCELLING') app.last.run = 'IDLE';
+        };
+      }
+      if (what === 'seen') {
         await r.pass(6);
         expect(await of(r, r.start_)).toBe('delivered app-ledger');
       }
-      // Stopped before anybody saw it at work, the last of its steps says so.
       const s = await stop(r);
       await r.pass(6);
-      expect([await of(r, s), await of(r, r.start_), r.launcher.antigravity.sessions[0].ended], `${isSeen}`).toEqual(['done', 'not-followed session-stopped', [{ number: r.start_.number, seen: true }]]);
+      expect([await of(r, s), await of(r, r.start_), r.launcher.antigravity.sessions[0].ended], what).toEqual(['done', 'not-followed session-stopped', [{ number: r.start_.number, seen: true }]]);
     }
+  });
+
+  it('row 11 of the states: nor is there a word of one that did nothing with the words of its command, or that is gone since its turn was over', async () => {
+    const r = await opened(), { app } = r;
+    app.last.run = 'IDLE';
+    await r.pass(18);
+    expect([await of(r, r.start_), app.last.steps.length]).toEqual(['delivered app-ledger over', 1]);
+    await stop(r);
+    await r.pass(6);
+    expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['no-report app-ledger', []]);
+
+    const q = await opened();
+    q.app.last.finish();
+    await q.pass(5);
+    q.app.talks.splice(0);
+    const s = await stop(q);
+    await q.pass(20);
+    expect([await of(q, q.start_), await of(q, s), q.launcher.antigravity.sessions]).toEqual(['no-report app-ledger', 'done', []]);
   });
 
   it('row 55: one that the App knows no more is gone only while its own account is signed in; a stop then takes it away', async () => {
@@ -570,7 +608,7 @@ describe('T04: who is signed in, and what cannot be read', () => {
       // And without that anybody saw the other.
       ['nobody saw it', async r => {
         r.app.login = ONE;
-        await r.pass(5);
+        await r.pass(18);
       }, 'unknown app-open'],
     ];
     for (const [what, until, start] of ways) {
@@ -607,6 +645,40 @@ describe('T04: who is signed in, and what cannot be read', () => {
     }
   });
 
+  it('case 17: nor one that was stopped in the other account, and may have been gone on with there by hand', async () => {
+    const r = await rig(), { app } = r;
+    app.fault = m => void (m === 'CreateConversation' && (app.login = TWO));
+    const d = await r.do('dispatch', START);
+    await r.pass(25);
+    expect([await of(r, d), app.last.run]).toEqual(['not-followed app-account', 'IDLE']);
+    app.last.say('words of the owner in the App');
+    app.login = ONE;
+    const s = await stop(r);
+    await r.pass(20);
+    expect([await of(r, s), app.last.run, (await report(r)).sessions.map(x => x.status)]).toEqual(['unknown app-open', 'RUNNING', ['unsure']]);
+  });
+
+  it('row 55: of one whose command is not in the journal, as when that is another, nobody knows once it is gone, and the launcher goes on', async () => {
+    const r = await opened();
+    rmSync(path.join(r.config.state, 'journal.jsonl'));
+    r.start();
+    r.app.talks.splice(0);
+    const s = await stop(r);
+    await r.pass(20);
+    expect([await of(r, r.start_), await of(r, s), (await report(r)).sessions.map(x => x.status)]).toEqual(['none', 'unknown app-open', ['unsure']]);
+  });
+
+  it('row 55: a session that is not there at first, while its words are awaited, is there when that is asked once more within ten seconds', async () => {
+    const r = await rig(), { app } = r, d = await r.do('dispatch', START);
+    while (app.opens === 0) await r.pass(0.5);
+    const talks = app.talks.splice(0);
+    await r.pass(8);
+    expect([await of(r, d), app.asked('GetConversation') > 0]).toEqual(['sending app-away', true]);
+    app.talks.push(...talks);
+    await r.pass(6);
+    expect([await of(r, d), r.launcher.antigravity.sessions[0].app]).toEqual(['delivered app-ledger', app.last.id]);
+  });
+
   it('case 17: another account that is signed in for a moment, while the words are looked for, is not that there is no such session', async () => {
     const r = await rig(), { app } = r;
     app.fault = m => {
@@ -641,7 +713,7 @@ describe('T04: who is signed in, and what cannot be read', () => {
       while (app.opens === 0) await r.pass(0.5);
       app.login = ONE;
       r.world.fuse = { left, when: 'after' };
-      isDown = await r.pass(10).then(() => false, e => {
+      isDown = await r.pass(18).then(() => false, e => {
         if (!(e instanceof Stopped)) throw e;
         return true;
       });
@@ -711,6 +783,15 @@ describe('T04: who is signed in, and what cannot be read', () => {
     const [idle, table, lists, whos] = await count(60);
     expect([idle <= 13, idle >= 9, table, lists, whos]).toEqual([true, true, 2, 0, 2]);
     expect(JSON.stringify(app.calls)).not.toContain(other.id);
+    // One that is gone is asked for no more often than who is signed in.
+    const [own] = app.talks.splice(0, 1);
+    await r.pass(10);
+    expect((await report(r)).sessions[0].status).toBe('lost');
+    const [gone, , , who] = await count(60);
+    expect([gone >= 2, gone <= 6, who <= 8]).toEqual([true, true, true]);
+    app.talks.unshift(own);
+    await r.pass(40);
+    expect((await report(r)).sessions[0].status).toBe('idle');
     // One that takes long is left alone for longer.
     app.fault = m => (m === 'GetConversation' ? { then: 'hang' } : undefined);
     expect((await count(200))[0]).toBeLessThanOrEqual(4);

@@ -53,12 +53,13 @@ interface Now {
   status: AppSession['status'];
   /** It is not asked before, but for a stop. */
   next: number;
-  /** How many of its steps were read, how the last of them is, and which has the last of the launcher's commands. */
+  /** How many of its steps were read, the last of them, and which has the last of the launcher's commands. */
   read: number;
-  last?: Step['is'];
+  last?: Step;
   came?: number;
-  /** Its own account was seen to be signed in after it was opened. */
+  /** Its own account was seen to be signed in after it was opened; and since when that has none of its id, while its words are awaited. */
   isOwn?: true;
+  gone?: number;
   /** Since when it is seen to be at rest. */
   rests?: number;
   /** How often it was looked for, and was not there. */
@@ -90,10 +91,10 @@ export interface AntigravityOptions {
   isTaken(name: string): boolean;
 }
 
-/** How often is asked who is signed in, and the App's table; and a session, while something is under way there and while not. */
+/** How often is asked who is signed in, which is also how often one that is gone is looked at, and the App's table; and a session, while something is under way there and while not. */
 const WHO_MS = 30_000, TABLE_MS = 30_000, BUSY_MS = 2000, IDLE_MS = 5000;
-/** And the table while a session is being stopped. */
-const TABLE_AGAIN_MS = 4000;
+/** And the table while a session is being stopped: at most so much later where it answers slowly, for it is to be read more than once in the time that a stop has. */
+const TABLE_AGAIN_MS = 4000, TABLE_AGAIN_MOST = 8000;
 /** One that answers slowly is left alone for so many times as long as it took, and for so long at most (deploy/atlas_sessions/tasks.py does the same). */
 const SHARE = 10, REST_MOST = 60_000, TABLE_REST_MOST = 5 * 60_000;
 /** How long what should be there is not before it is taken as not coming: a conversation of this tag, words in its steps, and something that begins after a stop. */
@@ -304,7 +305,7 @@ export class Antigravity {
     if (project === undefined) return end('not-allowed', 'workspace');
     if (!models || 'no' in models) return end(awayOf(models?.no));
     if (!models.ok.includes(s.model)) return end('not-allowed', 'model');
-    // The App has none of this title, so one that nobody could tell of is none.
+    // The account that is signed in has none of this title, so one that nobody could tell of is none there. One that `stray` left may be in another, of which the table says nothing.
     const was = this.sessions.find(o => o !== s && o.task === s.task);
     if (was) this.remove(was);
     const seq = c.seq + 1;
@@ -361,7 +362,8 @@ export class Antigravity {
     if (this.isToStop(s)) return;
     n.status = state && 'ok' in state ? state.ok : 'unread';
     if (s.had.includes(c.number)) return this.arrived(c);
-    if (state && 'no' in state && state.no === 'none') return this.isAstray(s) ? this.stray(s, c, NOBODY_KNOWS) : this.end(c, s, NOBODY_KNOWS);
+    n.gone = state && 'no' in state && state.no === 'none' ? n.gone ?? this.o.clock() : undefined;
+    if (n.gone !== undefined && this.o.clock() - n.gone >= REST_MS) return this.isAstray(s) ? this.stray(s, c, NOBODY_KNOWS) : this.end(c, s, NOBODY_KNOWS);
     if (!isRead || !state || 'no' in state) {
       this.waits(c, 'app-away');
       n.rests = undefined;
@@ -394,10 +396,13 @@ export class Antigravity {
     else this.end(c, s, became);
   }
 
-  /** Whether, when its own account has none of its id, it may be in another and run there: nothing of it was ever read in its own, or it was left at work while another was signed in. */
+  /**
+   * Whether, when its own account has none of its id, it may be in another and run there: nothing of it was ever read in its own, or another was signed in when it was sent. That it was
+   * stopped then is not that it was not gone on with by hand. Of one whose command is not in the journal nobody knows.
+   */
   private isAstray(s: Conversation): boolean {
-    const { reason, detail } = this.o.journal.commands.get(s.by)!;
-    return reason === 'app-account' ? detail === 'running' : s.had.length === 0 && reason !== 'app-queued';
+    const by = this.o.journal.commands.get(s.by);
+    return !by || by.reason === 'app-account' || (s.had.length === 0 && by.reason !== 'app-queued');
   }
   /** So it is one of those of which nobody can tell, which a start in the same account looks for first, and a stop of it is not done. */
   private stray(s: Conversation, c: Command | undefined, became: Became): void {
@@ -442,8 +447,10 @@ export class Antigravity {
         isRead = yield* this.read(s);
         if (!isRead) yield* this.rest(LOOK_MS);
       }
-      // Its turn was over, and nothing was begun since: there is nothing of it that could be gone on with.
-      if (isRead && this.isOver(c) && n.last !== 'stopped') this.settle(c, { state: 'no-report', reason: 'app-ledger' });
+      // Its turn was over, and nothing was begun since, for all that can be read: there is nothing of it that could be gone on with. Of a turn that was stopped before its first step there
+      // are the words alone, which are not those of the command.
+      const { is, user } = n.last ?? {}, isBegun = is === 'stopped' || (user !== undefined && numberIn(user) !== c.number);
+      if (this.isOver(c) && (how.is === 'gone' || (isRead && !isBegun))) this.settle(c, { state: 'no-report', reason: 'app-ledger' });
       else this.end(c, s, s.had.includes(c.number) ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown', reason: how.is === 'gone' ? 'app-open' : 'app-queued' });
     }
     all({ state: 'done', ...(how.is === 'quiet-unread' && { reason: 'background-unread' }) });
@@ -474,7 +481,7 @@ export class Antigravity {
         [began, rests, asks] = [clock(), undefined, true];
         continue;
       } else if (state.ok !== 'idle') {
-        if (state.ok === 'busy') this.works(s);
+        this.works(s);
         // It was at rest, and has begun something since.
         if (rests !== undefined) [began, rests] = [clock(), undefined];
         if (clock() - began >= STOP_MS) return { is: 'runs' };
@@ -484,7 +491,7 @@ export class Antigravity {
         if (clock() >= again && clock() - began < STOP_MS) {
           const table = yield* this.hear(app.table([id]), began + STOP_MS);
           is = 'ok' in table ? table.ok.behind[id] : undefined;
-          again = this.after(TABLE_AGAIN_MS);
+          again = this.after(TABLE_AGAIN_MS, TABLE_AGAIN_MOST);
         }
         const isLate = clock() - began >= STOP_MS;
         if (is !== undefined) this.behind[id] = runs = is;
@@ -509,7 +516,7 @@ export class Antigravity {
     } else {
       if (state.ok !== 'idle') this.works(s);
       const isRead = ((c && !this.isOver(c)) || state.ok === 'busy' || s.ended.some(e => !e.seen)) && (yield* this.read(s));
-      n.status = state.ok === 'busy' && isRead && n.last === 'waiting' ? 'waiting' : state.ok;
+      n.status = state.ok === 'busy' && isRead && n.last?.is === 'waiting' ? 'waiting' : state.ok;
       n.rests = state.ok === 'idle' ? n.rests ?? this.o.clock() : undefined;
       // At rest right after the words came its turn has not begun: there is no step after them then.
       if (c && isRead && n.rests !== undefined && ((n.came !== undefined && n.read > n.came + 1) || this.o.clock() - n.rests >= REST_MS)) this.over.add(c.digest);
@@ -519,7 +526,7 @@ export class Antigravity {
         n.modelNext = this.after(WHO_MS);
       }
     }
-    n.next = this.after(c && !this.isOver(c) ? BUSY_MS : IDLE_MS);
+    n.next = this.after(n.status === 'lost' ? WHO_MS : c && !this.isOver(c) ? BUSY_MS : IDLE_MS);
   }
 
   /** It is at work: no turn of its commands is over, or none is any more. */
@@ -584,7 +591,7 @@ export class Antigravity {
       return yield* this.read(s);
     }
     n.read = from + said.ok.length;
-    n.last = said.ok.at(-1)?.is;
+    n.last = said.ok.at(-1);
     const numbers = said.ok.map(step => (step.user === undefined ? undefined : numberIn(step.user))), came = numbers.filter(x => x !== undefined), at = numbers.findLastIndex(x => x !== undefined);
     if (at >= 0) n.came = from + at;
     const late = s.ended.filter(e => !e.seen && came.includes(e.number)), had = this.openOf(s).map(c => c.number).filter(x => came.includes(x) && !s.had.includes(x));
