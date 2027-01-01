@@ -241,6 +241,16 @@ describe('the launcher\'s socket', () => {
     expect(await s.launcher().do(DO)).toEqual(next);
   });
 
+  it('koine/0.4/A02/T03, case 59: an older launcher does not know the owner\'s answers, which is no fault of it; of what a new one says each answer has its own, and one of which it says nothing that is known is asked after again', async () => {
+    const given = ['a', 'b', 'c'].map(d => ({ digest: d.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D901', at: '2027-01-15T08:30:12Z', question: 'q', options: ['甲', '乙'], chosen: ['甲'] }));
+    // The words of the one that this branch began from.
+    const old = await at(r => (r.op === 'answers' ? { ok: false, code: 'bad-request', reason: 'not a request of the launcher\'s' } : SYNC));
+    expect([await old.launcher().answers(given), await old.launcher().sync(ASK), old.log]).toEqual([undefined, SYNC, []]);
+    const s = await at(() => ({ ok: true, answers: { [given[0].digest]: { state: 'received', reason: 'session-stopped' }, [given[1].digest]: { state: 'finished' }, x: { state: 'done' } } }));
+    expect([await s.launcher().answers(given), s.asked]).toEqual([{ [given[0].digest]: { state: 'received', reason: 'session-stopped' } }, [{ op: 'answers', answers: given }]]);
+    await none((await at(() => ({ ok: true }))).launcher().answers(given));
+  });
+
   it('that is not there, or closes without a word, is no answer', async () => {
     const s = await at(() => SYNC);
     await none(new LauncherSocket(path.join(s.dir, 'none'), { readPeer }).sync(ASK));

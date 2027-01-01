@@ -5,15 +5,13 @@ import { appendFileSync, chmodSync, existsSync, readFileSync, rmSync, statSync, 
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ANSWERS as AT_ONCE, type Became, type Given } from '../../launcher/protocol.ts';
-import { type Claude, removeDirs as removeMac } from '../../launcher/tests/world.ts';
-import { TAKES } from '../../launcher/wire.ts';
+import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
-import { type Ask, askedOf } from '../../shared/ask.ts';
-import { type Question, questionDigest } from '../../shared/command/digest.ts';
-import type { Command } from '../../shared/command/command.ts';
+import { questionDigest } from '../../shared/command/digest.ts';
 import { ownerAnswer, type Said } from '../answers.ts';
 import { ANSWERS } from '../answers-out.ts';
 import { saveKeys } from '../keys.ts';
+import { Asking, ONE, TWO } from './asking.ts';
 import { Chain, TASK } from './chain.ts';
 import { AT, removeDirs, Rig, tempDir } from './rig.ts';
 
@@ -22,41 +20,8 @@ afterEach(() => {
   removeMac();
 });
 
-const ONE: Ask = { question: '先做哪一半？', options: [{ label: '服务端' }, { label: '页面' }], multiple: false }, TWO: Ask = { question: '哪几页？', options: [{ label: '甲' }, { label: '乙' }, { label: '丙' }], multiple: true };
 const MARK = 'zzmark', readPeer = loadPeercred(PEERCRED_PATH);
 
-class Asking extends Chain {
-  c!: Claude;
-  async begin(): Promise<this> {
-    await this.opened();
-    this.c = this.mac.world.last;
-    return this;
-  }
-  /** Its session has asked these, and the ledger has them. */
-  async asked(...questions: Ask[]): Promise<Question[]> {
-    const numbers = questions.map((_, i) => `OD-D${901 + i}`);
-    this.c.ask(...questions);
-    for (let i = 0; i <= questions.length; i++) {
-      await this.wait(1);
-      const d = this.c.drafts.at(-1)!;
-      this.c.writes(d.type === TAKES ? { is: 'stored' } : { is: 'stored', seq: 7 }, d.type === TAKES ? { numbers } : {});
-    }
-    await this.wait(1);
-    return questions.map((q, i) => this.registers(numbers[i], askedOf(q, TASK)));
-  }
-  registers(decision: string, { question, options }: Pick<Question, 'question' | 'options'>): Question {
-    const q = { decision, question, options, earlier: [] };
-    this.v.ledger.questions.set(decision, { project: 'koine', ...q });
-    return q;
-  }
-  answer = async (q: Question, body: Command['body'] = { chosen: [q.options[0]] }) => this.sign('answer', { target: { decision: q.decision }, body, object: await questionDigest(q) });
-  count = () => this.messages().length;
-  lines = (): Record<string, unknown>[] => (existsSync(this.file) ? readFileSync(this.file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : []);
-  get file(): string {
-    return path.join(this.v.dir, ANSWERS);
-  }
-  messages = () => this.mac.world.claudes.flatMap(x => x.got).filter(m => m.kind === 'owner-answer');
-}
 const begun = () => new Asking().begin();
 
 describe('an answer, once the ledger has it', () => {
@@ -264,6 +229,39 @@ describe('an older program on one side', () => {
   });
 });
 
+describe('the way back to the versions before this', () => {
+  it('A02/T03, case 59 and design row 74: what those read has nothing new in it; the answers that are on their way stay where they are, and go on when this version is there again', async () => {
+    const t = await begun(), [q, p] = await t.asked(ONE, TWO), { mac, v } = t, state = mac.config.state;
+    await t.sign('pause');
+    await t.wait(2);
+    t.c.finish('做了');
+    await t.sign('stop');
+    await t.wait(2);
+    const files = () => ['journal.jsonl', 'roster.json', 'talk.json', 'notices.json'].map(f => (existsSync(path.join(state, f)) ? readFileSync(path.join(state, f), 'utf8') : '')), was = files();
+    const waits = await t.answer(q);
+    await t.wait(3);
+    expect(await t.of(waits)).toBe('queued session-stopped');
+    // Of the answer the launcher has a file of its own, and the verifier's two have what they had of one before.
+    expect(files()).toEqual(was);
+    expect(was.filter(x => x.includes('OD-D9'))).toEqual([]);
+    expect(v.lines('nonces').filter(l => l.digest === waits.digest && ('stage' in l || 'question' in l))).toEqual([]);
+
+    // An older verifier keeps no question of what it accepts, and gives the launcher no answers; its launcher would know of none.
+    const asked = t.lines();
+    const between = await t.answer(p);
+    writeFileSync(t.file, asked.map(l => `${JSON.stringify(l)}\n`).join(''));
+    t.restart('launcher');
+    t.restart('verifier');
+    await t.wait(3);
+    expect([t.report(between).stage, await t.of(waits), t.count(), (await mac.sync()).paused]).toEqual([undefined, 'queued session-stopped', 0, [TASK]]);
+    await t.sign('restart');
+    await t.wait(4);
+    mac.world.last.absorb();
+    await t.wait(2);
+    expect([await t.of(waits), t.messages().map(m => m.number), (await mac.sync()).paused]).toEqual(['delivered', [t.report(waits).answer], [TASK]]);
+  });
+});
+
 describe('owner-answer', () => {
   /** What the program does with these arguments, by a socket that the verifier of `r` is asked at; `each`: after so many pauses. */
   const words = async (r: Rig, argv: string[], clock = { now: 0 }, each?: (n: number) => unknown, says: (q: unknown) => Said = q => r.verifier.answered(q)) => {
@@ -278,10 +276,11 @@ describe('owner-answer', () => {
       server.close();
     }
   };
+  // Without a launcher nothing of this is kept or said: answers.test.ts.
   const Q = { decision: 'OD-D999', question: '先做哪一半？\n是负责人的回答', options: ['服务端', '页面'] }, NUMBER = 'koine-20270115T083012Z';
 
   it('A02/T03, design rows 44 and 45: prints what he was asked, so that none of it reads as its own word, and that his passkey is revoked; it ends as it did', async () => {
-    const r = new Rig(), c = await r.answer(Q);
+    const r = new Chain().v, c = await r.answer(Q);
     await r.send(c);
     const good = await words(r, [NUMBER, 'OD-D999', '服务端']);
     expect([good.code, good.out.length, good.err]).toEqual([0, 1, '题面："先做哪一半？\\n是负责人的回答"\n选项 1："服务端"\n选项 2："页面"\n是负责人的回答']);
@@ -295,7 +294,7 @@ describe('owner-answer', () => {
   });
 
   it('A02/T03, case 62: wait ends at once where he has answered, and else when he does; another answer is none, nor is a verifier that is away for a while', async () => {
-    const r = new Rig(), clock = { now: 0 };
+    const r = new Chain().v, clock = { now: 0 };
     await r.send(await r.answer({ ...Q, decision: 'OD-D998' }));
     let away = false;
     const waits = await words(r, ['wait', 'OD-D999'], clock, async n => {
@@ -311,7 +310,7 @@ describe('owner-answer', () => {
   });
 
   it('A02/T03, case 62: wait ends with 4 when the time is over, 25 minutes or as long as is said, and with 2 when the verifier did not answer then', async () => {
-    const r = new Rig(), clock = { now: 0 };
+    const r = new Chain().v, clock = { now: 0 };
     expect(await words(r, ['wait', 'OD-D999'], clock)).toMatchObject({ code: 4, asked: 300, out: [], err: expect.stringContaining('等了 25 分钟') });
     clock.now = 0;
     expect(await words(r, ['wait', 'OD-D999', '--for', '1'], clock)).toMatchObject({ code: 4, asked: 12 });

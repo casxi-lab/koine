@@ -124,7 +124,7 @@ export class Questions {
       this.kept = v.asked;
     } catch (e) {
       this.unread = (e as NodeJS.ErrnoException).code !== 'ENOENT';
-      if (this.unread) o.log?.('the account of the questions cannot be read: none is taken, and no answer sent, until a person has looked (atlas/deploy/README.md, item 36)');
+      if (this.unread) o.log?.('the account of the questions cannot be read: none is taken, and no answer sent, until a person has looked (atlas/deploy/README.md, asked.json)');
     }
   }
 

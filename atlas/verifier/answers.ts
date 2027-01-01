@@ -43,8 +43,8 @@ export interface Signed {
   /** The passkey it was signed with. */
   key: string;
 }
-/** `null`: there is none of this number, or none that counts. `asked`: what it was an answer to, of one that was accepted since that is kept; `revoked`: its passkey counts no more. */
-export type Said = { ok: true; answer: Signed | null; asked?: Shown; revoked?: true } | { ok: false; code: 'stopped' | 'bad-request'; reason: string };
+/** `null`: there is none of this number, or none that counts. `asked`: what it was an answer to, `null` where that was not kept, and none where there is no launcher, for then nothing is; `revoked`: its passkey counts no more. */
+export type Said = { ok: true; answer: Signed | null; asked?: Shown | null; revoked?: true } | { ok: false; code: 'stopped' | 'bad-request'; reason: string };
 /** What is asked for: the answer with this number, or the one to this decision. */
 export const readQuestion = (v: unknown): { number: string } | { decision: string } | undefined =>
   !isObj(v) || Object.keys(v).length !== 2 || v.op !== 'answer' ? undefined : typeof v.number === 'string' ? { number: v.number } : typeof v.decision === 'string' ? { decision: v.decision } : undefined;
@@ -55,7 +55,7 @@ type Say = (out: string, err: string) => void;
 
 /** The words for a person about what was asked and by which passkey he answered. */
 const shown = ({ asked, revoked }: Said & { ok: true }): string => [
-  ...(asked ? [`题面：${JSON.stringify(asked.question)}`, ...asked.options.map((o, i) => `选项 ${i + 1}：${JSON.stringify(o)}`)] : ['没有题面可比：验签器收下这一条的时候还没有记题面']), ...(revoked ? ['通行密钥已吊销'] : []),
+  ...(asked ? [`题面：${JSON.stringify(asked.question)}`, ...asked.options.map((o, i) => `选项 ${i + 1}：${JSON.stringify(o)}`)] : asked === null ? ['没有题面可比：验签器收下这一条的时候还没有记题面'] : []), ...(revoked ? ['通行密钥已吊销'] : []),
 ].join('\n');
 
 /** Who is asked, and how; throws where this Mac was not set up for it. */
@@ -82,7 +82,8 @@ export async function ownerAnswer(argv: string[], config: () => Config, readPeer
   if (!answer) return say('', `不是负责人的回答：他没有签过编号是 ${JSON.stringify(number)} 的回答`), 1;
   const wrong = answer.decision !== decision ? `决定不是 ${JSON.stringify(decision)}` : sorted(answer.chosen) !== sorted(chosen) ? '所选的不一样' : undefined;
   const more = [answer.own !== undefined && '自填', answer.note !== undefined && '备注'].filter(Boolean).join('与');
-  say('', shown(said));
+  const about = shown(said);
+  if (about) say('', about);
   say(JSON.stringify(answer), wrong ? `对不上：${wrong}。他签的是印出来的这一条` : more ? `是负责人的回答，另有${more}：照印出来的字办` : '是负责人的回答');
   return wrong ? 1 : more ? 3 : 0;
 }
@@ -101,7 +102,8 @@ async function waitFor(argv: string[], config: () => Config, readPeer: () => Rea
   for (;;) {
     const said = await ask({ decision }).catch((e: Error) => e), why = said instanceof Error ? said.message : said.ok ? undefined : said.reason;
     if (!(said instanceof Error) && said.ok && said.answer) {
-      say('', shown(said));
+      const about = shown(said);
+      if (about) say('', about);
       return say(JSON.stringify(said.answer), `他答了 ${decision}：照印出来的字办`), 0;
     }
     // One that is older than this question does not learn it.

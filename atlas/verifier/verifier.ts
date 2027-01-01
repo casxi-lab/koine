@@ -284,7 +284,7 @@ export class Verifier {
     if (!this.state) return { ok: false, code: 'stopped', reason: `the verifier takes no command${this.halt ? ` (${this.halt.code})` : ''}` };
     const e = [...this.state.entries.values()].find(e => e.kind === 'answer' && e.status === 'accepted' && ('number' in of ? e.answer === of.number : commandOf(e)?.target.decision === of.decision));
     if (!e) return { ok: true, answer: null };
-    const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>, asked = this.out?.shown(e.digest);
+    const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>, asked = this.o.launcher && (this.out?.shown(e.digest) ?? null);
     let revoked: boolean;
     try {
       revoked = this.revoked().has(e.key);
@@ -293,7 +293,7 @@ export class Verifier {
     }
     return {
       ok: true, answer: { number: e.answer!, decision: target.decision!, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), question: object!, key: e.key },
-      ...(asked && { asked }), ...(revoked && { revoked }),
+      ...(asked !== undefined && { asked }), ...(revoked && { revoked }),
     };
   }
 
@@ -547,7 +547,8 @@ export class Verifier {
       asked = q;
     }
     if (this.keys().find(k => k.name === e.key)?.revoked !== undefined) return this.voided(s, e);
-    if (asked) this.out!.keep(e.digest, asked);
+    // By this alone it goes to a session later: not where there was no launcher to give it to.
+    if (asked && this.o.launcher) this.out!.keep(e.digest, asked);
     const refusal = await this.asked(l => l.write({ number: e.number, digest: e.digest, key: e.key, command, ...(answer ? { answer } : {}) }));
     if (refusal === 'command-withdrawn') throw new Refused(command.kind === 'withdraw' ? 'already-withdrawn' : 'withdrawn', refusal);
     if (refusal !== undefined) throw new Refused(REFUSALS[refusal] ?? 'ledger', refusal);
