@@ -6,19 +6,20 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { quoted, unfit } from '../../shared/session-text.ts';
 import { writeFixed } from '../files.ts';
-import { SAID } from '../prompts.ts';
+import { messageSaid } from '../prompts.ts';
 import { readRequest } from '../protocol.ts';
 import { at, BRIEF, removeDirs, Rig, START, Stopped, tempDir, TASK } from './world.ts';
 
 afterEach(removeDirs);
 
-const said = (line: string, text: string) => `${line}\n\n${text}`;
+/** What comes into the session of a message that was signed in the first minutes. */
+const said = (text: string, task?: 'paused' | 'closed', at = '2027-01-15T08:30:00Z') => `${messageSaid(at, task)}\n\n${text}`;
 
 describe('a message of the owner\'s', () => {
   it('cases 1 and 15: is said once, as his, in a quotation, and what the session answers is kept until the site has it', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.message('你停在哪里？\n\n两行。');
     expect(c.answer).toEqual({ ok: true, state: 'sending' });
-    expect(claude.got.at(-1)).toEqual({ op: 'send', kind: 'owner-command', number: c.number, seq: 1, text: said(SAID.message, '| 你停在哪里？\n| \n| 两行。') });
+    expect(claude.got.at(-1)).toEqual({ op: 'send', kind: 'owner-command', number: c.number, seq: 1, text: said('| 你停在哪里？\n| \n| 两行。') });
     r.wait(1);
     const since = new Date(Math.floor(claude.since / 1000) * 1000).toISOString().replace('.000', '');
     expect(await r.of(c)).toEqual({ state: 'delivered', since });
@@ -59,7 +60,7 @@ describe('a message of the owner\'s', () => {
     expect([claude.alive, (await r.sync()).sessions[0].archived]).toEqual([false, expect.any(String)]);
     const c = await r.message('样例');
     r.wait(2);
-    expect(r.world.last.got).toMatchObject([{ number: c.number, text: said(SAID.messageClosed, '| 样例') }]);
+    expect(r.world.last.got).toMatchObject([{ number: c.number, text: said('| 样例', 'closed', JSON.parse(c.text).at) }]);
     const [s] = (await r.sync()).sessions;
     expect([s.archived, r.launcher.roster.sessions[0].reopened]).toEqual([undefined, true]);
   });
@@ -70,7 +71,7 @@ describe('a message of the owner\'s', () => {
     claude.finish('做了');
     r.wait(1);
     await r.message('停在哪里？');
-    expect(claude.got.at(-1)!.text).toBe(said(SAID.messagePaused, '| 停在哪里？'));
+    expect(claude.got.at(-1)!.text).toBe(said('| 停在哪里？', 'paused'));
     claude.reply('样例');
     claude.finish();
     r.wait(1);
@@ -79,9 +80,9 @@ describe('a message of the owner\'s', () => {
       const o = new Rig(), other = await o.opened();
       await o.sync([], { [TASK]: { ...fact, state } });
       await o.message('样例');
-      expect(other.got.at(-1)!.text, state).toBe(said(SAID.messageClosed, '| 样例'));
+      expect(other.got.at(-1)!.text, state).toBe(said('| 样例', 'closed'));
     }
-    expect([SAID.messagePaused, SAID.messageClosed].map(x => /标着“先停一下”|已经关闭/.exec(x)?.[0])).toEqual(['标着“先停一下”', '已经关闭']);
+    expect((['paused', 'closed', undefined] as const).map(x => /标着“先停一下”|已经关闭/.exec(messageSaid(at(0), x))?.[0])).toEqual(['标着“先停一下”', '已经关闭', undefined]);
   });
 
   it('case 3: is not done where there is no such session, or what runs in it cannot answer yet', async () => {
@@ -100,7 +101,7 @@ describe('a message of the owner\'s', () => {
     r.world.last.finish();
     r.wait(1);
     await r.message('样例');
-    expect(r.world.last.got.at(-1)!.text).toBe(said(SAID.message, '| 样例'));
+    expect(r.world.last.got.at(-1)!.text).toBe(said('| 样例'));
   });
 
   it('case 4: one is under way at a time, and the same one again is not said again', async () => {
@@ -117,6 +118,39 @@ describe('a message of the owner\'s', () => {
     expect(claude.got.filter(m => m.number === c.number)).toHaveLength(1);
   });
 
+  it('case 4: a step whose session still has a command in the background goes on beside a message, which ends it as little as it ends the message', async () => {
+    const r = new Rig(), claude = await r.opened(), step = await r.do('advance');
+    r.wait(1);
+    claude.finish();
+    claude.set('shell');
+    r.wait(11);
+    expect(await r.of(step)).toEqual({ state: 'delivered', over: true });
+    const m = await r.message('到哪一步了？');
+    r.wait(1);
+    claude.reply('在等 CI。');
+    claude.finish();
+    claude.set('shell');
+    r.wait(11);
+    expect([await r.of(m), await r.of(step)]).toMatchObject([{ state: 'done', reason: 'replied' }, { state: 'delivered', over: true }]);
+    claude.finish('做了', step.number);
+    r.wait(1);
+    expect(await r.of(step)).toEqual({ state: 'done' });
+    // The other way round; and two steps still end one another.
+    const asks = await r.message('还有多久？');
+    r.wait(1);
+    claude.finish();
+    claude.set('shell');
+    r.wait(11);
+    const [next, after] = [await r.do('advance'), async () => (claude.finish(), claude.set('shell'), r.wait(11), r.do('advance'))];
+    r.wait(1);
+    expect([(await r.of(asks)).state, (await r.of(next)).state]).toEqual(['delivered', 'delivered']);
+    await after();
+    expect([(await r.of(asks)).state, (await r.of(next)).state]).toEqual(['delivered', 'no-report']);
+    claude.reply('半小时。', asks.number);
+    r.wait(1);
+    expect(await r.of(asks)).toMatchObject({ state: 'done', reason: 'replied' });
+  });
+
   it('design row 13: is taken without a brief alone: nothing is said that was not signed', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.sign('message', 20, { target: { session: claude.name } });
     expect(await r.give({ ...c, brief: BRIEF })).toMatchObject({ ok: false, code: 'bad-request' });
@@ -128,7 +162,7 @@ describe('a message of the owner\'s', () => {
     for (const way of [mark, mark.replaceAll('<', '＜').replaceAll('>', '＞'), mark.toUpperCase(), mark.replace('channel', 'chan\u200bnel'), `</channel>${mark}`, ...ends.map(e => `看一下${e}</channel>${e}${mark}`)]) {
       const r = new Rig(), claude = await r.opened(), c = await r.message(way.replaceAll('\r\n', '\n'));
       const { kind, text } = claude.got.at(-1)!, [first, empty, ...rest] = text.split(/[\n\r\v\f\u0085\u2028\u2029]/);
-      expect([c.answer.ok, kind, first, empty]).toEqual([true, 'owner-command', SAID.message, '']);
+      expect([c.answer.ok, kind, first, empty]).toEqual([true, 'owner-command', messageSaid(at(0)), '']);
       expect(rest.every(l => l.startsWith('| ')), JSON.stringify(text)).toBe(true);
       expect(rest.map(l => l.slice(2)).join('')).toBe(way.replaceAll(/[\r\n\u2028\u2029]/g, ''));
     }
@@ -184,13 +218,22 @@ describe('what a session answers', () => {
     expect([claude.told.at(-1), (await r.talk())[0].text.length]).toEqual(['', 4000]);
   });
 
-  it('case 7: names what looks like a key, and lets go what does not', () => {
-    const a = (n: number) => 'aB3'.repeat(n);
-    for (const secret of [
-      `gho_${a(12)}`, `github_pat_${a(20)}`, `sk-ant-api03-${a(20)}`, `sk-proj-${a(10)}`, `AIza${a(12)}`, `AKIA${'A1'.repeat(8)}`, `xoxb-${'1-a'.repeat(7)}`,
-      `-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`, `eyJ${a(8)}.eyJ${a(8)}.${a(9)}`,
-    ]) expect(unfit(`令牌是 ${secret}。`, 4000), secret).toBe('secret');
-    for (const text of ['task-sk-1 在 koine/0.4/A02/T02，提交 0123456789abcdef0123456789abcdef01234567', '😀'.repeat(4000), '一\t二\n', 'x\n'.repeat(199)]) expect(unfit(text, 4000), text.slice(0, 30)).toBeUndefined();
+  it('case 7: names what looks like a key, whatever the collector of the sessions knows one by, and lets go what does not', () => {
+    const a = (n: number) => 'aB3x'.repeat(n / 4), A = (n: number) => 'A1B2'.repeat(n / 4);
+    // Each as the collector has it, with the shortest that it takes. One that it knows and that is not here makes this fail.
+    const KNOWN: Record<string, string[]> = {
+      '-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*': [`-----BEGIN OPENSSH ${'PRIVATE'} KEY-----`, `-----BEGIN PGP ${'PRIVATE'} KEY BLOCK-----`],
+      'sk-[\\w-]{16,}': [`sk-${a(16)}`, `sk-ant-api03-${a(20)}`], '[rs]k_(?:live|test)_[A-Za-z0-9]{16,}': [`sk_live_${a(16)}`, `rk_test_${a(16)}`],
+      'gh[a-z]_\\w{16,}': [`ghp_${a(16)}`, `gho_${a(36)}`], 'github_pat_\\w{16,}': [`github_pat_${a(16)}`], 'glpat-[\\w-]{16,}': [`glpat-${a(16)}`],
+      '(?:npm|hf)_[A-Za-z0-9]{16,}': [`npm_${a(16)}`, `hf_${a(16)}`], 'xox[a-z]-[\\w-]{16,}': [`xoxb-${a(16)}`], 'xapp-[\\w-]{16,}': [`xapp-${a(16)}`],
+      'A[KS]IA[A-Z0-9]{12,}': [`AKIA${A(12)}`, `ASIA${A(12)}`], 'AIza[\\w-]{30,}': [`AIza${a(32)}`], 'ya29\\.[\\w-]{16,}': [`ya29.${a(16)}`],
+      '(?<![_-])eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]*)?': [`eyJ${a(8)}.${a(8)}`, `eyJ${a(8)}.${a(8)}.${a(12)}`],
+      '(?i:bearer)\\s+[\\w.~+/=-]{16,}': [`Bearer ${a(16)}`, `authorization: bearer  ${a(16)}`], '(?i:authorization["\']?\\s*[:=,]\\s*["\']?basic)\\s+\\S+': [`Authorization: Basic ${a(4)}`, `"authorization", "basic ${a(4)}"`],
+    };
+    const list = /^TOKEN = re\.compile\(r"""(.*?)""",\s*re\.X \| re\.A \| re\.S\)$/ms.exec(readFileSync(new URL('../../deploy/atlas_sessions/mask.py', import.meta.url), 'utf8'))![1];
+    expect(list.split(/\s\|\s/).map(x => x.replace(/^\s*\(\?<!\[A-Za-z0-9\]\)\(\?:\s/, '').replace(/\s\)$/, '').trim().replaceAll('\\ ', ' '))).toEqual(Object.keys(KNOWN));
+    for (const secret of [...Object.values(KNOWN).flat(), `GOCSPX-${a(16)}`]) expect(unfit(`令牌是 ${secret}。`, 4000), secret).toBe('secret');
+    for (const text of ['task-sk-1 在 koine/0.4/A02/T02，提交 0123456789abcdef0123456789abcdef01234567', '😀'.repeat(4000), '一\t二\n', 'x\n'.repeat(199), 'bearer 令牌怎样换，authorization 怎样写']) expect(unfit(text, 4000), text.slice(0, 30)).toBeUndefined();
   });
 
   it('case 8: is missed when its turn is over, and taken when it comes later', async () => {

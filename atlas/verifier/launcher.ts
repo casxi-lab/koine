@@ -1,7 +1,7 @@
 // The launcher as the verifier has it (koine/0.4/A02/T01, design rows 8 to 10): its socket (launcher/protocol.ts), in a directory of the
 // owner's user that nobody else writes and only the verifier's user may besides search. The peer has to be that user, too, before a
 // byte is sent. What it answers is checked, for that user's programs could be at the other end all the same: it can say that a command
-// was done that was not, and nothing else (ADR-0072 decision 11). What is odd about one command or one session is that one's alone: a
+// was done that was not, or that a session answered what it did not, and nothing else (ADR-0072 decision 11). What is odd about one command or one session is that one's alone: a
 // stop of another session is still to get there.
 //
 // A launcher from before the sessions could answer (koine/0.4/A02/T02) refuses the whole `sync` for the key `talk`: it is asked again at once

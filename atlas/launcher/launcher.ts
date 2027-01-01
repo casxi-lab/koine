@@ -41,7 +41,7 @@ import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
-import { SAID } from './prompts.ts';
+import { messageSaid, SAID } from './prompts.ts';
 import { type Became, type DoAnswer, FRESH_MS, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
@@ -573,8 +573,9 @@ export class Launcher {
     if (file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
     if (WHEN[c.kind] !== 'now' && !atRest(file)) return;
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
-    // The next command ends one whose session has only a command in the background left.
-    for (const o of this.openOf(s)) if (WHEN[c.kind] === 'idle' && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
+    // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
+    // goes, and none ends a message.
+    for (const o of this.openOf(s)) if (WHEN[c.kind] === 'idle' && ![c.kind, o.kind].includes('message') && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
     this.send(c, s);
   }
 
@@ -633,7 +634,7 @@ export class Launcher {
 
   private textOf(c: Command, s: Session): string {
     const given = this.briefs.get(c.digest);
-    if (c.kind === 'message') return `${SAID[this.messageOf(s)]}\n\n${quoted(given!)}`;
+    if (c.kind === 'message') return `${messageSaid(c.at, this.standingOf(s))}\n\n${quoted(given!)}`;
     return given ?? SAID[c.kind === 'restart' ? this.restartOf(s) : (c.kind as 'pause' | 'resume')];
   }
 
@@ -644,10 +645,10 @@ export class Launcher {
     return state === 'open' ? 'restart' : state === 'complete' || s.reopened ? 'reopened' : 'restartUnknown';
   }
 
-  /** The line above a message, which says what else the session is to know of its task. */
-  private messageOf(s: Session): 'message' | 'messagePaused' | 'messageClosed' {
+  /** What a session is to know of its task with a message. */
+  private standingOf(s: Session): 'paused' | 'closed' | undefined {
     const state = this.facts[s.task]?.state;
-    return this.roster.marks[s.task]?.paused ? 'messagePaused' : state === 'complete' || state === 'cancelled' || s.reopened ? 'messageClosed' : 'message';
+    return this.roster.marks[s.task]?.paused ? 'paused' : state === 'complete' || state === 'cancelled' || s.reopened ? 'closed' : undefined;
   }
 
   /** Take what a session answers to the owner's messages, and say so once it is on the disk. */

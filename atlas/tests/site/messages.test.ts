@@ -7,7 +7,7 @@ import { commandText } from '../../shared/command/command.ts';
 import { HERE } from '../../shared/command/reasons.ts';
 import type { Stage } from '../../shared/command/stages.ts';
 import { deafText } from '../../src/board/acts.ts';
-import { backOf, commandOf, FINAL, messageDraft, messageNote, rowSaid, sendingSaid, standingOf, type Row } from '../../src/board/command.ts';
+import { backOf, commandOf, FINAL, messageDraft, messageNote, rowSaid, sendingSaid, standingOf, stopNote, type Row } from '../../src/board/command.ts';
 import { canTalk, type LauncherNow } from '../../src/board/launcher.ts';
 import type { SessionsView } from '../../src/board/sessions.ts';
 
@@ -38,6 +38,12 @@ describe('what is said of a message', () => {
     expect(rowSaid(row({ at: 'unknown' })).next).toContain('再决定要不要重签');
   });
 
+  it('while it waits for a session that waits for him, it says what he does', () => {
+    const says = (status: SessionReport['status'], session = TO) => rowSaid(row({ at: 'queued', reason: 'busy' }), message, [{ session, task: 'koine/0.4/A02/T02', account: 2, status }]);
+    expect([says('waiting').next, says('other').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”')]);
+    for (const said of [says('busy'), says('waiting', 'ffffffff')]) expect(said).toMatchObject({ word: '排队中：会话在忙', next: '它空下来就送进去，不用管。' });
+  });
+
   it('an answer that comes after all is what is said, whatever was said before; and of one that is not here yet, that it was given', () => {
     for (const stage of [{ at: 'no-report' }, { at: 'merged' }, { at: 'done' }, { at: 'not-followed', reason: 'stuck' }] as Stage[]) expect(word(stage, { reply: '好' })).toBe('答了，下面是答的话');
     expect(word({ at: 'done', reason: 'replied' })).toBe('答了，答的话还没有到网站');
@@ -61,6 +67,11 @@ describe('the box', () => {
     expect(note('\u{1F600}'.repeat(2000))).toBeUndefined();
     for (const text of ['甲\x01乙', '甲\ud83d乙']) expect(note(text)).toEqual({ wrong: true, text: '有命令里不能有的字符，去掉再签。' });
     expect(note('先停\u202e')).toMatchObject({ wrong: false, text: expect.stringContaining('1 个不显示的字符') });
+  });
+
+  it('a word to stop and nothing else has the buttons named, and is signed all the same', () => {
+    for (const text of ['停', ' 停下。\n', '停止', '先停一下', '快停下来！', '暂停', 'Stop']) expect([stopNote(text), messageNote(text)], text).toEqual([expect.stringContaining('“停止”或“先停一下”'), undefined]);
+    for (const text of ['', '你停在哪里？', '停止合并，等我看过', '先停一下，把停在哪里告诉我']) expect(stopNote(text), text).toBeUndefined();
   });
 
   it('there is one only where the answers come back, and for a session that can answer', () => {

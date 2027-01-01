@@ -128,6 +128,10 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
 };
 
 const ASK = '要问清楚，再发一条。', LATE = '以后才答的，也会到这里。';
+/** Why one still waits that is said to wait for a session at work, where that waits for him: on a dialog or a question, or to be restarted. */
+const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: string]>>> = {
+  waiting: ['会话停着等你答它', '到会话里答了它，这条就送进去。'], other: ['会话里换了一个对话（/clear）', '给它签“重启”，回到原来的那个，这条就送进去。'],
+};
 /** Of a message, once it is in the session: whether it was answered (koine/0.4/A02/T02, states 3 to 9 and 11). */
 const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
   delivered: ({ over }) => ({ tone: 'wait', word: over ? '送到了，会话还有命令在后台跑' : '送到了，还没有答' }),
@@ -146,6 +150,8 @@ export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, ans
   if (c?.kind === 'message') {
     if (answered) return { tone: 'good', word: '答了，下面是答的话' };
     if (Object.hasOwn(MESSAGE, s.at)) return MESSAGE[s.at]!(s);
+    const his = s.at === 'queued' && s.reason === 'busy' ? HIS[roster?.find(x => x.session === c.target.session)?.status ?? 'busy'] : undefined;
+    if (his) return { tone: 'wait', word: `排队中：${his[0]}`, next: his[1] };
     if (s.at === 'not-done') {
       const [why, next] = whyOf(s, c, roster);
       return { tone: 'bad', word: `没有送：${why}`, next };

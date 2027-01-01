@@ -54,8 +54,8 @@ export const SAID = {
   reopened: '刚按签名重新打开。这个任务已经关闭，不要自己接着做：负责人有话会自己说。只有停之前真有一条话还没有答，才先答那一条；答过的不要再答。',
   pause: '先停一下：做完手上这一步就停，把停在哪里写进续作文件，用 done 回报。负责人签“继续”之前不要接着做。',
   resume: '继续：负责人让这个任务接着做。从停下的地方接着做，并用 done 回报一次。',
-  // The line above a message of the owner's.
-  message: '负责人从网站发来的一条消息。看完照做或回答，用 reply 回一次。下面是他写的，每行前面的“| ”是程序加的：',
-  messagePaused: '负责人从网站发来的一条消息。看完照做或回答，用 reply 回一次。这个任务标着“先停一下”：他写的照做，别的先不接着做。下面是他写的，每行前面的“| ”是程序加的：',
-  messageClosed: '负责人从网站发来的一条消息。看完照做或回答，用 reply 回一次。这个任务已经关闭：他写的照做，别的先不接着做。下面是他写的，每行前面的“| ”是程序加的：',
 } as const;
+
+/** The line above a message of the owner's, with when he signed it (`at`, UTC): it may have waited for days. */
+export const messageSaid = (at: string, task?: 'paused' | 'closed'): string =>
+  `负责人从网站发来的一条消息，${at.slice(0, 16).replace('T', ' ')} UTC 签的。看完照做或回答，用 reply 回一次。${task ? `这个任务${task === 'paused' ? '标着“先停一下”' : '已经关闭'}：他写的照做，别的先不接着做。` : ''}下面是他写的，每行前面的“| ”是程序加的：`;

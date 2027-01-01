@@ -45,10 +45,10 @@ export const takenBack = (lines: readonly Line[]): ReadonlySet<string> =>
 
 /** `back`: what was taken back. `shut`: not even a withdrawal can be signed. */
 interface Acts { under: UnderWay; back: ReadonlySet<string>; shut: boolean; onWithdraw: (r: Row, c?: Command) => void; onDrop: (digest: string) => void }
-/** `lines`: those of `linesOf(state)` that stand here. `reads`: the site has commands to be read. */
-export function Recent({ state, lines, reads, cut, ...acts }: { state: CommandsState; lines: Line[]; reads: boolean; cut: boolean } & Acts) {
+/** `lines`: those of `linesOf(state)` that stand here; `others`: some stand elsewhere. `reads`: the site has commands to be read. */
+export function Recent({ state, lines, others, reads, cut, ...acts }: { state: CommandsState; lines: Line[]; others: boolean; reads: boolean; cut: boolean } & Acts) {
   const note = readSaid(state, cut);
-  if (lines.length === 0) return note ? <SaidLine said={note} /> : <p className="text-[13px] text-ink-2">{reads && !state.list ? '正在读……' : '还没有命令。'}</p>;
+  if (lines.length === 0) return note ? <SaidLine said={note} /> : <p className="text-[13px] text-ink-2">{reads && !state.list ? '正在读……' : others ? '还没有别的命令。' : '还没有命令。'}</p>;
   return (
     <>
       {note && <div className="mb-2"><SaidLine said={note} /></div>}

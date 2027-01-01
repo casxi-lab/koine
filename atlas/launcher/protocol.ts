@@ -37,8 +37,8 @@
 //   is none. With another id or another digest the journal is not the one the verifier knew: what it handed over and has no
 //   end of is `unknown`, and is not handed over again, whatever the journal says of it, `not-sent` too.
 // - `delivered` with `over`: its turn is over without a word, and the session has only a command in the background left. It may still
-//   report. The next command for the session is taken all the same, and when that is sent this one ends as `no-report`: so the
-//   verifier is not to hold the next one back for it.
+//   report. The next command for the session is taken all the same, and when that is sent this one ends as `no-report`, unless
+//   one of the two is a message: so the verifier is not to hold the next one back for it.
 // - After the launcher was started again, `delivered` may be `sending` for a moment, until it has read the session's record.
 // - `talk` (koine/0.4/A02/T02, design rows 21 to 27) is asked for and answered together: the numbers of the messages whose replies the site has,
 //   which the launcher then forgets, and at most ten of those that are left, the oldest first. One that is given is given again until it is

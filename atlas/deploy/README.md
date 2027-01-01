@@ -2010,7 +2010,7 @@ agent through the same client, with the same check and the same `--agent-user`
 
    *Back* is the other way round, each by the installer of the commit it is of: the older verifier does not start with a config that has `answers` and `owner`, and the older installer writes one without
    them. Run the newer one with `--owner none` first, and `bin/` and `ask/` are gone too. What was answered and is not on the site stays in the launcher's `talk.json`. A message that waits still
-   stays where it is and is not sent; one that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
+   stays where it is and is not sent, but it is once the newer ones are there again: take back what is not to be said then; one that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
 
 ## Pusher
 

@@ -587,7 +587,12 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     const go = box(page).getByRole('button', { name: '看一遍再签' });
     await expect(go).toBeDisabled();
     await expect(box(page).locator('[data-cell="note"]')).toHaveCount(0);
+    const stop = box(page).locator('[data-cell="stop"]');
+    await box(page).getByRole('textbox').fill('停');
+    await expect(stop).toContainText('用“停止”或“先停一下”的按钮');
+    await expect(go).toBeEnabled();
     await box(page).getByRole('textbox').fill(SAID);
+    await expect(stop).toHaveCount(0);
     await go.click();
     await expect(confirmation(page)).toContainText(BATCH);
     await expect(confirmation(page).locator('[data-cell="text"]')).toContainText(SAID);
@@ -607,7 +612,7 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
       await expect(one.getByRole('heading')).toHaveText(`发给 ${BATCH} 的会话`);
       await expect(one.locator('[data-cell="text"]')).toContainText(SAID);
       await expect(one).toContainText(new RegExp(`会话 ${SESSION} · .+ 签 · 2027-01-15 00:31 送到`));
-      await expect(page.locator('#recent')).toContainText('还没有命令');
+      await expect(page.locator('#recent')).toContainText('还没有别的命令。');
       await expect(box(page).getByRole('textbox')).toHaveValue('');
     } else await expect(say(page)).toBeEnabled(); // for the next one
   });

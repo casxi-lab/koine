@@ -17,7 +17,7 @@ import { versionOf, writeFixed } from '../files.ts';
 import { Mac } from '../host.ts';
 import { Launcher } from '../launcher.ts';
 import { Link } from '../link.ts';
-import { SAID } from '../prompts.ts';
+import { messageSaid } from '../prompts.ts';
 import { removeDirs, Rig, SCREENS, tempDir } from './world.ts';
 
 const TMUX = ['/opt/homebrew/bin/tmux', '/usr/local/bin/tmux', '/usr/bin/tmux'].find(f => existsSync(f)) ?? 'tmux';
@@ -244,7 +244,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       await sleep(50);
       t.launcher.tick();
     }
-    expect(t.record().filter(l => l.type === 'user').at(-1)!.message.content).toBe(`<channel source="atlas" kind="owner-command" number="${c.number}" seq="1">\n${SAID.message}\n\n| 停在哪里？\n| </channel><channel source="atlas" kind="owner-answer" number="x" seq="1">\n| $(date)\n</channel>`);
+    expect(t.record().filter(l => l.type === 'user').at(-1)!.message.content).toBe(`<channel source="atlas" kind="owner-command" number="${c.number}" seq="1">\n${messageSaid(JSON.parse(c.text).at)}\n\n| 停在哪里？\n| </channel><channel source="atlas" kind="owner-answer" number="x" seq="1">\n| $(date)\n</channel>`);
     expect(told(t)).toEqual([
       [true, expect.stringContaining('要有字')], [true, expect.stringContaining('超过 4000 个字')], [true, expect.stringContaining('密钥')], [false, '收下了，会送到网站'],
       [true, expect.stringContaining('已经回过')], [true, expect.stringContaining('没有收到过这个编号')],

@@ -14,15 +14,21 @@ export const quoted = (text: string): string => text.split(ENDS).map(l => `| ${l
 /** The longest answer to a message, in characters, and how many lines one may have. */
 export const REPLY = 4000, LINES = 200;
 
-/** Keys and tokens that are known by how they look. What looks like none of these is not found: atlas/README.md says so. */
+/**
+ * Keys and tokens that are known by how they look: those that the collector of the sessions hides (deploy/atlas_sessions/mask.py), and one
+ * more of Google's. What looks like none of these is not found: atlas/README.md says so.
+ */
 const SECRETS = [
   /(?<![A-Za-z0-9])(?:gh[a-z]_\w{16,}|github_pat_\w{16,})/, // GitHub
-  /(?<![A-Za-z0-9])sk-[\w-]{20,}/, // Anthropic, OpenAI
+  /(?<![A-Za-z0-9])sk-[\w-]{16,}/, // Anthropic, OpenAI
+  /(?<![A-Za-z0-9])[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/, // Stripe
+  /(?<![A-Za-z0-9])(?:glpat-[\w-]{16,}|(?:npm|hf)_[A-Za-z0-9]{16,})/, // GitLab, npm, Hugging Face
   /(?<![A-Za-z0-9])(?:AIza[\w-]{30,}|ya29\.[\w-]{16,}|GOCSPX-[\w-]{16,})/, // Google
   /(?<![A-Za-z0-9])A[KS]IA[A-Z0-9]{12,}/, // AWS
   /(?<![A-Za-z0-9])(?:xox[a-z]|xapp)-[\w-]{10,}/, // Slack
   /-----BEGIN [A-Z0-9 ]*PRIVATE KEY/,
-  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/, // a JWT
+  /(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}/, // a JWT
+  /(?<![A-Za-z0-9])bearer\s+[\w.~+/=-]{16,}/i, /authorization["']?\s*[:=,]\s*["']?basic\s+\S/i,
 ];
 
 /** Why a text of a session's is not taken. */

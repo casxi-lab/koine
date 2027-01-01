@@ -96,6 +96,34 @@ describe('a message', () => {
     expect([m, step, other].map(x => c.got(x as { number: string }))).toEqual([1, 1, 0]);
   });
 
+  it('case 4: a step that is done in the background is asked about, and is still reported', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, step = await c.sign('advance');
+    await c.wait(2);
+    claude.finish();
+    claude.set('shell');
+    await c.wait(12);
+    const m = await c.sign('message', { body: { text: '到哪一步了？' } });
+    await c.wait(3);
+    claude.reply('在等 CI。', m.number);
+    await c.wait(1);
+    claude.finish('做了', step.number);
+    await c.wait(3);
+    expect([await c.of(m), await c.of(step), c.got(m), c.got(step)]).toEqual(['done replied', 'done', 1, 1]);
+  });
+
+  it('case 2: in a session that was cleared it waits for the restart, and gets there after it', async () => {
+    const c = await new Chain().opened();
+    c.mac.world.last.set('idle', '0a1b2c3d-0000-4000-8000-000000000000');
+    const m = await c.sign('message');
+    await c.wait(5);
+    expect([await c.of(m), c.got(m)]).toEqual(['queued busy', 0]);
+    await c.sign('restart');
+    await c.wait(5);
+    c.mac.world.last.finish();
+    await c.wait(5);
+    expect([await c.of(m), c.got(m)]).toEqual(['delivered', 1]);
+  });
+
   it('case 5: is refused where it is not signed, or another was, or too old, or not one; and the log has each', async () => {
     const c = await new Chain().opened(), one = async () => (await c.command('message')).command;
     const [unsigned, other, twice, old] = [await one(), await one(), await one(), await one()], signed = await c.v.delivery(other);

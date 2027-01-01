@@ -5410,10 +5410,12 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 **A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
 
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
-- What he wrote comes into the session under a sentence of the launcher's, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
+- It ends no other command, and none ends it: what the session does in the background goes on and is reported.
+- What he wrote comes into the session under a sentence of the launcher's, which says when he signed it, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
   within the quotation.
 - The session answers once, with the tool `reply`. The launcher takes that from the session the message was for and no other, up to 4,000 characters in 200 lines, and not
-  with characters that do not show or what looks like a key (`unfit`). **That list knows keys by how they look: one that looks like none of them goes through.** A refusal says why,
+  with characters that do not show or what looks like a key (`unfit`). **That list knows keys by how they look: one that looks like none of them goes through.** It has all that the
+  collector of the sessions hides (`deploy/atlas_sessions/mask.py`; `launcher/tests/messages.test.ts` compares the two). A refusal says why,
   and the session may answer again.
 - The answer is in the launcher's `talk.json` before the session hears that it was taken, goes to the site with the verifier's reports (`talk`), and leaves that file once the site
   has stored it. Lost on the way, it is sent again; it stands on the site once. An answer that comes after the turn is over is taken too.
@@ -5544,7 +5546,7 @@ node <out.mjs> --config <file> files | check | start
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
   that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, and answers a message with `reply`.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, and the nine sentences the launcher says itself. Which a restarted session gets goes by
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and the one above a message. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not

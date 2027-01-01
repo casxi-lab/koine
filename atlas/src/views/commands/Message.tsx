@@ -3,14 +3,14 @@
 
 import { useId, useState } from 'react';
 import { deafText } from '@/board/acts';
-import { messageNote } from '@/board/command';
+import { messageNote, stopNote } from '@/board/command';
 import { statusOf } from '@/board/launcher';
 import { accountOf } from '@/board/sessions';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { cn } from '@/lib/cn';
 import { noteText } from '@shared/ledger/advance';
-import { Exact } from './parts';
+import { Care, Exact } from './parts';
 import type { useSigning } from './signing';
 
 /** What was written and not signed, by its session: going to look something up on another page must not lose it. */
@@ -22,7 +22,7 @@ export const forgetMessage = (session: string): void => void written.delete(sess
 export function MessageForm({ signing: { launcher, view, onSay }, session }: { signing: ReturnType<typeof useSigning>; session?: string }) {
   const sessions = launcher.is === 'on' ? launcher.sessions.filter(s => s.status !== 'lost') : [];
   const [to, setTo] = useState(session ?? (sessions.length === 1 ? sessions[0].session : '')), [text, setText] = useState(written.get(to) ?? '');
-  const id = useId(), said = messageNote(text), deaf = to === '' ? undefined : deafText(launcher, view, to), is = sessions.find(s => s.session === to);
+  const id = useId(), said = messageNote(text), stop = stopNote(text), deaf = to === '' ? undefined : deafText(launcher, view, to), is = sessions.find(s => s.session === to);
   const change = (next: string, of = to) => {
     written.delete(to);
     written.set(of, next);
@@ -44,6 +44,7 @@ export function MessageForm({ signing: { launcher, view, onSay }, session }: { s
         {said && <p id={`${id}-note`} className={cn('mt-1 text-[12px]', said.wrong ? 'text-critical-ink' : 'text-ink-2')} data-cell="note">{said.text}</p>}
         {said && !said.wrong && <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-ink-1 [overflow-wrap:anywhere]" data-cell="marked"><Exact text={noteText(text)} /></p>}
       </div>
+      {stop && <Care cell="stop">{stop}</Care>}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Button size="lg" disabled={said?.wrong || noteText(text) === '' || to === '' || deaf !== undefined} data-cell="go" onClick={() => onSay(to, text)}>看一遍再签</Button>
         {deaf && <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="deaf">{deaf}</span>}
