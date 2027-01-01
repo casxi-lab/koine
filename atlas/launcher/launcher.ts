@@ -194,7 +194,7 @@ export class Launcher {
     for (const s of running) s.archived = undefined;
     if (running.length > 0) this.roster.save();
     this.antigravity = new Antigravity({
-      state: o.config.state, config: o.config.antigravity, app: o.app, journal: this.journal, now: this.now, clock: this.clock, write: o.write, log: o.log, briefs: this.briefs, result: (c, b) => this.result(c, b),
+      state: o.config.state, config: o.config.antigravity, app: o.app, journal: this.journal, now: this.now, clock: this.clock, write: o.write, briefs: this.briefs, result: (c, b) => this.result(c, b),
       titleOf: task => titleOf(task, o.config.titlePrefix), claudeOf: this.claudeOf, stoppedAt: this.stoppedAt, isPaused: task => this.roster.marks[task]?.paused ?? false, isTaken: this.isTaken,
     });
   }

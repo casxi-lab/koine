@@ -52,7 +52,7 @@ export class Talk {
 }
 
 /** What goes wrong with one call: `done`, it is done all the same. `hang`: no answer; `cut`: the connection ends; `half`: in the middle of the answer; or another answer. */
-export interface Fault { done?: boolean; then: 'hang' | 'cut' | 'half' | { status: number; body: unknown } }
+export interface Fault { done?: boolean; then: 'hang' | 'cut' | 'half' | { status: number; body: unknown; location?: string } }
 
 export class FakeApp {
   readonly home: string;
@@ -67,8 +67,7 @@ export class FakeApp {
   headers: http.IncomingHttpHeaders = {};
   /** New conversations keep their first words back. */
   keeps = false;
-  /** The turn of a new conversation begins at once, or the words are only there. */
-  fault?: (method: string, body: Record<string, any>) => Fault | undefined;
+  fault?: (method: string, body: Record<string, any>) => Fault | undefined | void;
   /** Connections that are not answered. */
   readonly hangs = new Set<http.ServerResponse>();
   private readonly server = http.createServer((req, res) => void this.take(req, res));
@@ -87,8 +86,11 @@ export class FakeApp {
     app.hub();
     return app;
   }
+  get address(): AddressInfo {
+    return this.server.address() as AddressInfo;
+  }
   /** The file that says where it listens: of a process that is there, or of another. */
-  hub(pid = process.pid, name = 'hub_1.json', port = (this.server.address() as AddressInfo).port, token = TOKEN): void {
+  hub(pid = process.pid, name = 'hub_1.json', port = this.address.port, token = TOKEN): void {
     writeFileSync(path.join(this.home, 'daemon', name), JSON.stringify({ httpPort: port, csrfToken: token, pid }));
   }
   /** As when somebody ends it. */
@@ -122,7 +124,7 @@ export class FakeApp {
     const method = req.url!.split('/').at(-1)!, body = JSON.parse(text) as Record<string, any>;
     this.calls.push({ method, body });
     this.headers = req.headers;
-    const fault = this.fault?.(method, body), then = fault?.then;
+    const fault = this.fault?.(method, body) || undefined, then = fault?.then;
     let [status, said]: [number, unknown] = fault && !fault.done ? [200, {}] : req.headers['x-antigravity-csrf-token'] === TOKEN ? this.answer(method, body) : [401, { code: 'unauthenticated' }];
     if (then === 'hang') {
       this.hangs.add(res);
@@ -131,7 +133,7 @@ export class FakeApp {
     if (then === 'cut') return void res.destroy();
     if (typeof then === 'object') [status, said] = [then.status, then.body];
     const data = Buffer.from(JSON.stringify(said));
-    res.writeHead(status, { 'content-type': 'application/json', 'content-length': data.length });
+    res.writeHead(status, { ...(typeof then === 'object' && then.location && { location: then.location }), 'content-type': 'application/json', 'content-length': data.length });
     if (then !== 'half') return void res.end(data);
     res.write(data.subarray(0, data.length >> 1), () => res.destroy());
   }

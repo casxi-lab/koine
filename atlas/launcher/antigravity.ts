@@ -75,7 +75,6 @@ export interface AntigravityOptions {
   /** The machine's clock, in milliseconds. */
   clock: () => number;
   write?: typeof writeWhole;
-  log?: (line: string) => void;
   /** The texts of the commands under way, by digest. */
   briefs: ReadonlyMap<string, string>;
   result(c: Command, b: Became): void;
@@ -129,12 +128,9 @@ export class Antigravity {
     this.file = path.join(o.state, 'antigravity.json');
     this.sessions = this.kept();
     for (const s of [...this.sessions]) {
-      const c = o.journal.commands.get(s.by);
-      // The launcher was stopped between its two files: of one that was not sent nothing is there, and of any other nobody can tell.
-      if (!s.app && !s.unsure && (!c || !isOpen(c))) {
-        if (c?.state === 'not-sent' || c?.state === 'not-done') this.remove(s);
-        else s.unsure = true;
-      }
+      // The launcher was stopped between its two files: of one that was not sent nothing is there. Any other is looked for.
+      const state = s.app || s.unsure ? undefined : o.journal.commands.get(s.by)?.state;
+      if (state === 'not-sent' || state === 'not-done') this.remove(s);
       for (const c of this.openOf(s)) if (s.had.includes(c.number)) this.arrived(c);
     }
     this.watches.push({ next: 0, every: () => this.watchWho() }, { next: 0, every: () => this.watchTable() });
@@ -252,8 +248,8 @@ export class Antigravity {
     if (stops.length > 0 && !s.app) {
       // Nothing of it was sent, and nothing will be.
       if (start?.state === 'received') return this.refuse(start, s, { state: 'not-done', reason: 'session-stopped' });
-      if (!start) {
-        for (const c of stops) this.o.result(c, { state: 'unknown', reason: 'app-open' });
+      if (s.unsure) {
+        for (const c of stops) this.settle(c, { state: 'unknown', reason: 'app-open' });
         return this.remove(s);
       }
       for (const c of stops) c.reason = 'app-opening';
@@ -270,7 +266,7 @@ export class Antigravity {
   /** What is to be done next in a session, by how far it is and not by what was done before: so another process goes on with it. */
   private next(s: Conversation, start: Command | undefined, stops: readonly Command[]): Work | undefined {
     if (start?.state === 'received') return this.open(start, s);
-    if (!s.app) return start && this.find(start, s);
+    if (!s.app) return s.unsure ? undefined : this.find(start, s);
     if (stops.length > 0) return this.stop(s);
     return start?.state === 'sending' ? this.arrive(start, s) : this.look(start, s);
   }
@@ -314,14 +310,14 @@ export class Antigravity {
 
   /** Nothing was opened for it: it is over, or goes back, and so are the stops that came for it meanwhile. */
   private refuse(c: Command, s: Conversation, became: Became): void {
-    this.o.result(c, became);
-    for (const o of this.stopsOf(s)) this.o.result(o, { state: 'done' });
+    this.settle(c, became);
+    for (const o of this.stopsOf(s)) this.settle(o, { state: 'done' });
     this.remove(s);
   }
 
   /** It was asked for, and no answer was heard: look for it by its tag. */
-  private *find(c: Command, s: Conversation): Work {
-    const n = this.of(s), said = yield* this.hear(this.o.app!.find(TAG(c.digest)));
+  private *find(c: Command | undefined, s: Conversation): Work {
+    const n = this.of(s), said = yield* this.hear(this.o.app!.find(TAG(s.by)));
     if ('ok' in said && said.ok.length === 1) {
       s.app = said.ok[0];
       return this.save();
@@ -332,11 +328,11 @@ export class Antigravity {
     if (isRead && !isThere) isThere = ++n.missing > 1;
     if (isThere) {
       // A stop first: a start that is over and left one would have that say that it is done.
-      for (const o of [...this.stopsOf(s), c]) this.o.result(o, { state: 'unknown', reason: 'app-open' });
+      for (const o of [...this.stopsOf(s), ...(c ? [c] : [])]) this.settle(o, { state: 'unknown', reason: 'app-open' });
       s.unsure = true;
       return this.save();
     }
-    c.reason = isRead ? undefined : 'app-away';
+    if (c) this.waits(c, isRead ? undefined : 'app-away');
     n.next = isRead ? this.o.clock() + REST_MS : this.after(BUSY_MS);
   }
 
@@ -351,23 +347,30 @@ export class Antigravity {
     if (s.had.includes(c.number)) return this.arrived(c);
     if (state && 'no' in state && state.no === 'none' && this.isOwn(yield* this.who(), s)) return this.end(c, s, { state: 'unknown', reason: 'app-open' });
     if (!isRead || !state || 'no' in state) {
-      c.reason = 'app-away';
+      this.waits(c, 'app-away');
       n.rests = undefined;
       return;
     }
-    c.reason = state.ok === 'busy' ? 'app-queued' : undefined;
+    this.waits(c, state.ok === 'busy' ? 'app-queued' : undefined);
     n.rests = state.ok === 'idle' ? n.rests ?? this.o.clock() : undefined;
     if (n.rests === undefined || this.o.clock() - n.rests < REST_MS || !(yield* this.read(s)) || s.had.includes(c.number)) return;
     this.end(c, s, { state: 'unknown', reason: 'app-queued' });
   }
   private arrived(c: Command): void {
-    c.state = 'delivered';
-    c.reason = 'app-ledger';
+    if (isOpen(c)) Object.assign(c, { state: 'delivered', reason: 'app-ledger' });
+  }
+  /** What one that is under way waits for. */
+  private waits(c: Command, reason?: Reason): void {
+    if (isOpen(c)) c.reason = reason;
+  }
+  /** It is over; but for one that the ledger has shown to be done meanwhile. */
+  private settle(c: Command, b: Became): void {
+    if (isOpen(c)) this.o.result(c, b);
   }
 
   /** Another account was signed in while it was sent: in which it is, nobody knows, so it is stopped. */
   private *leave(c: Command, s: Conversation): Work {
-    c.reason = 'app-away';
+    this.waits(c, 'app-away');
     const { is } = yield* this.quiet(s, true, this.o.now() + FRESH_MS, true);
     yield* this.read(s);
     this.end(c, s, { state: 'not-followed', reason: 'app-account', ...(!is.startsWith('quiet') && is !== 'gone' && { detail: 'running' }) });
@@ -376,6 +379,7 @@ export class Antigravity {
 
   /** It ends here, and was not done, for all that is known: the next words in the session are to say so. */
   private end(c: Command, s: Conversation, became: Became): void {
+    if (!isOpen(c)) return;
     if (!s.ended.some(e => e.number === c.number)) s.ended.push({ number: c.number, seen: s.had.includes(c.number) });
     this.save();
     this.o.result(c, became);
@@ -430,7 +434,9 @@ export class Antigravity {
         if (isNone && this.isOwn(who, s)) return { is: 'gone' };
         if (!heard) return { is: 'away', ...(this.held(who, s) ?? { reason: 'app-unread' }) };
         if (this.o.now() >= until) return { is: 'unknown' };
+        yield* this.rest(IDLE_MS);
         [began, rests, asks] = [clock(), undefined, true];
+        continue;
       } else if (state.ok !== 'idle') {
         // It was at rest, and has begun something since.
         if (rests !== undefined) [began, rests] = [clock(), undefined];

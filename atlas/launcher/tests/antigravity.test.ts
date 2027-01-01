@@ -1,9 +1,9 @@
 // The sessions in the Antigravity App (koine/0.4/A02/T04): the launcher with an App that is made up (fake-app.ts), on a Mac without processes (world.ts). "Case n" is a row of
 // progress/data/koine-0.4/a02-t04-cases.tsv. With the verifier before it: verifier/tests/antigravity.test.ts.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
 import { parseConfig } from '../config.ts';
 import { IN_APP, signedSaid } from '../prompts.ts';
@@ -165,6 +165,25 @@ describe('T04: only once', () => {
     const name = nameOf(r), s = await stop(r);
     expect([await of(r, s), (await report(r)).sessions, app.asked('CancelCascadeInvocation')]).toEqual(['unknown app-open', [], 0]);
     expect(await of(r, await stop(r, name))).toBe('unknown app-open');
+  });
+});
+
+describe('T04: what the ledger has before the launcher knows it', () => {
+  it('row 47: a start that is done while its answer, or its words in the session, are still to come stays done, and its session is found and can be stopped', async () => {
+    for (const method of ['CreateConversation', 'GetCascadeTrajectorySteps']) {
+      const r = await rig(), { app } = r;
+      app.fault = once(method, { done: true, then: 'hang' });
+      const d = await r.do('dispatch', START);
+      while (app.asked(method) === 0) await r.pass(0.5);
+      await r.sync([], {}, undefined, [d.digest]);
+      const s = method === 'CreateConversation' ? await stop(r) : undefined;
+      await r.pass(40);
+      expect([await r.of(d), app.opens, r.launcher.antigravity.sessions.map(x => x.app), r.launcher.antigravity.sessions[0].ended], method).toEqual([{ state: 'done' }, 1, [app.last.id], []]);
+      expect([await of(r, s ?? (await stop(r))), app.last.run]).toEqual(s ? ['done', 'IDLE'] : ['received', 'RUNNING']);
+      r.start();
+      await r.pass(5);
+      expect([await r.of(d), (await report(r)).sessions[0].status]).toEqual([{ state: 'done' }, 'idle']);
+    }
   });
 });
 
@@ -425,6 +444,7 @@ describe('T04: who is signed in, and what cannot be read', () => {
       ['no App', a => a.quit(), 'app-closed'], ['a file of one that is gone', a => a.hub(2 ** 22), 'app-closed'], ['another token', a => a.hub(process.pid, 'hub_1.json', undefined, 'another'), 'app-signed-out'],
       ['no answer', a => void (a.fault = () => ({ then: 'hang' })), 'app-unread'], ['half an answer', a => void (a.fault = m => (m === 'GetUserStatus' ? { then: 'half' } : undefined)), 'app-unread'],
       ['no table for 30 seconds', a => void (a.fault = m => (m === 'GetAllCascadeTrajectories' ? { then: 'hang' } : undefined)), 'app-unread'],
+      ['another account, while all the rest is asked', a => void (a.fault = m => void (m === 'GetAvailableModels' && (a.login = TWO))), 'app-account 2'],
       ['no models', a => void (a.fault = m => (m === 'GetAvailableModels' ? { then: { status: 200, body: { response: {} } } } : undefined)), 'app-unread'],
     ];
     for (const [what, how, reason] of cases) {
@@ -454,6 +474,29 @@ describe('T04: who is signed in, and what cannot be read', () => {
       }
       expect([await of(r, d), app.last.run, app.opens]).toEqual([`not-followed app-account${detail}`, detail ? 'RUNNING' : 'IDLE', 1]);
     }
+  });
+
+  it('rows 9 and 10: the newest App that runs is asked, at this machine and nowhere else: by no proxy, and by no word of its own', async () => {
+    const r = await rig(), { app } = r, other = await FakeApp.start(), { port } = other.address;
+    apps.push(other);
+    app.hub(process.pid, 'hub_0.json', port, 'an older one');
+    utimesSync(path.join(app.home, 'daemon', 'hub_0.json'), 1, 1);
+    app.hub(2 ** 22, 'hub_2.json', port); // of one that is gone
+    vi.stubEnv('http_proxy', `http://127.0.0.1:${port}`);
+    vi.stubEnv('HTTP_PROXY', `http://127.0.0.1:${port}`);
+    await r.pass(3);
+    expect([(await report(r)).app, app.calls.length > 0, other.calls]).toEqual(['on', true, []]);
+    app.fault = () => ({ then: { status: 307, body: {}, location: `http://127.0.0.1:${port}/` } });
+    await r.pass(35);
+    expect([(await report(r)).app, other.calls]).toEqual(['app-unread', []]);
+    vi.unstubAllEnvs();
+  });
+
+  it('row 14: a state that is none of those known is not at rest', async () => {
+    const r = await opened();
+    r.app.fault = m => (m === 'GetConversation' ? { then: { status: 200, body: { state: { runState: 'RUN_STATE_DOZING' } } } } : undefined);
+    await r.pass(60);
+    expect([(await report(r)).sessions[0].status, await of(r, r.start_)]).toEqual(['unread', 'delivered app-ledger']);
   });
 
   it('row 12: while the App does not answer, all goes on in Claude Code', async () => {
