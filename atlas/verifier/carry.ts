@@ -14,6 +14,8 @@
 // A message (koine/0.4/A02/T02, design rows 7 to 27) is for a session, and not for a task: of the ledger nothing is asked for it, and a
 // task that is told to pause, or is closed, does not keep it back. What a session answers comes with the launcher's word, and goes to the
 // site with the next report; once that has it the launcher is told so, and forgets it. In between it is on the launcher's disk alone.
+// Nor does it wait for the session to be at rest, or for another command (OD-D731): it goes after a stop and a pause, and before all that waits. A
+// launcher from before that says once that it does, and from then on a message waits here as a step does.
 // The notices between the sessions (rows 23 and 24) take the same way to the site, each again whenever it has changed. Nothing here acts on one.
 //
 // A session in the Antigravity App (koine/0.4/A02/T04) is one of the launcher's like the others, but for this: it says more often why, of a command
@@ -24,7 +26,7 @@
 import type { TaskNow } from '../ledger/agent/agent.ts';
 import { TASKS } from '../ledger/agent/clock.ts';
 import type { Place } from '../launcher/journal.ts';
-import { type AppSession, type Away, type Became, FRESH_MS, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
+import { type AppSession, type Away, type Became, FRESH_MS, getsOld, type NoticeReport, type Reply, type SessionReport, TASK_STATES, type TaskFact, WHEN } from '../launcher/protocol.ts';
 import { type Command, CommandError, readCommand } from '../shared/command/command.ts';
 import { ANTIGRAVITY, APP_STEPS, isAway, type Ended, type Stage, STAGES, type Waits } from '../shared/command/stages.ts';
 import { actionOf } from '../shared/ledger/advance.ts';
@@ -138,6 +140,8 @@ export class Carrier {
   private readonly looked = new Map<string, { at: number; why?: Waits }>();
   /** The commands that the launcher does not understand, by the process that said so. */
   private readonly misfits = new Map<string, string>();
+  /** The process of a launcher from before OD-D731: a message waits with it. */
+  private waiter?: string;
 
   constructor(o: CarrierOptions) {
     this.o = o;
@@ -147,15 +151,15 @@ export class Carrier {
   private time = (): string => new Date(this.o.now()).toISOString().replace(/\.\d+Z$/, 'Z');
 
   async round(t: Turn): Promise<void> {
-    const queue = (idle: boolean) => [...t.s.entries.values()].filter(e => isQueued(e) && (WHEN[e.kind] === 'idle') === idle);
+    const queue = (...when: string[]) => [...t.s.entries.values()].filter(e => isQueued(e) && when.includes(WHEN[e.kind]));
     await this.listen(t);
     await t.voidRevoked();
     // What does not wait for the session waits for nothing that the ledger is asked here.
-    for (const e of queue(false)) await this.step(t, e);
+    for (const e of [...queue('process', 'now'), ...queue('soon')]) await this.step(t, e);
     // The launcher counts a task as open that it was told nothing of: before it gets a start it knows what the ledger says of each. One that
     // was looked at already waits for the next time that is asked.
-    if (this.sync && !this.isTold() && queue(true).some(e => e.kind === 'dispatch' && !this.looked.has(e.digest)) && (await this.learn(t))) await this.listen(t);
-    for (const e of queue(true)) await this.step(t, e);
+    if (this.sync && !this.isTold() && queue('idle').some(e => e.kind === 'dispatch' && !this.looked.has(e.digest)) && (await this.learn(t))) await this.listen(t);
+    for (const e of queue('idle')) await this.step(t, e);
     if (this.o.clock() - this.asked >= FACTS_MS) await this.learn(t);
   }
 
@@ -269,7 +273,7 @@ export class Carrier {
       case 'sending':
         return was.at === 'delivered' || (sent && isSame) ? undefined : this.set(t, e, { ...was, ...why, had: 'sending', journal });
       case 'delivered':
-        return was.at === 'delivered' && was.over === b.over && isSame ? undefined : this.set(t, e, { at: 'delivered', ...why, ...(b.over && { over: true }), since: b.since, journal });
+        return was.at === 'delivered' && was.over === b.over && isSame ? undefined : this.set(t, e, { at: 'delivered', ...why, ...(b.over && { over: true }), since: b.since ?? was.since, journal });
     }
     // Its session did not say that it was done; the ledger may.
     if (['no-report', 'merged', 'not-followed'].includes(b.state) && IN_LEDGER.has(e.kind)) {
@@ -285,13 +289,13 @@ export class Carrier {
     const { s } = t;
     const c = commandOf(e);
     if (!c) return this.end(t, e, 'malformed');
-    const when = WHEN[c.kind], signed = Date.parse(c.at);
+    const signed = Date.parse(c.at);
     if (c.target.stage !== undefined) return this.set(t, e, { at: 'relayed' });
     // Before the first launcher, or the config named none meanwhile: the owner was shown then that it is his to hand on.
     if (!e.carried || (c.kind === 'advance' && signed < s.launcher! + SLACK_MS)) return this.end(t, e, 'before-launcher', e.carried === false ? 'removed' : undefined);
     if (c.kind === 'advance' && c.body.action === 'start') return this.end(t, e, 'no-account');
     const waits = this.waits.get(e.digest), isTried = isAway(waits?.reason);
-    if (when !== 'idle' && this.o.now() - signed > FRESH_MS) {
+    if (getsOld(c.kind) && this.o.now() - signed > FRESH_MS) {
       const why = !this.sync || waits?.reason === 'launcher' ? 'no-launcher' : isAway(waits?.reason) ? waits.reason : 'too-late';
       return this.end(t, e, why, isAway(why) ? waits!.detail : undefined);
     }
@@ -334,7 +338,7 @@ export class Carrier {
     const session = sessions.find(x => (task === undefined ? x.session === c.target.session : x.task === task));
     // The numbers of its accounts are not those of Claude Code: what is in its way there only the launcher can say.
     if (c.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY && antigravity) return paused.includes(task!) ? PAUSED : undefined;
-    if (when === 'now') return session?.status === 'other' ? BUSY : undefined;
+    if (when === 'now' || (when === 'soon' && this.waiter !== this.sync!.process)) return session?.status === 'other' ? BUSY : undefined;
     if (c.kind === 'dispatch' && session && session.account !== c.account) return undefined; // that is what the launcher will say
     if (task !== undefined && paused.includes(task)) return PAUSED;
     if (!session) return undefined;
@@ -374,6 +378,7 @@ export class Carrier {
     }
     if (a.ok) return this.hear(t, e, a, true);
     if (a.code === 'bad-request') this.misfits.set(e.digest, process);
+    if (a.code === 'wait' && a.why !== 'other' && WHEN[e.kind] === 'soon') this.waiter = process;
     this.set(t, e, { at: 'queued' });
     this.wait(e, a.code === 'late' ? 'launcher' : a.code === 'bad-request' ? 'launcher-old' : a.why === 'paused' ? 'paused' : 'busy');
   }

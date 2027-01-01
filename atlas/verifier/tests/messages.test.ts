@@ -1,6 +1,6 @@
 // A message of the owner's through the verifier and the launcher, and what its session answers on its way back (koine/0.4/A02/T02). The
 // numbers are those of progress/data/koine-0.4/a02-t02-cases.tsv. That neither program sends one twice, wherever it is stopped, is in
-// carry.test.ts with the other kinds.
+// carry.test.ts with the other kinds. Since OD-D731 (koine/0.4/A02/T04, batch 2) one is said at once: those cases have a part of their own.
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
@@ -44,14 +44,14 @@ describe('a message', () => {
     expect(['停在哪里', '第 3 步'].map(x => JSON.stringify(c.v.lines('audit')).includes(x))).toEqual([true, false]);
   });
 
-  it('case 2: waits while the session is at work, and is taken back while it waits', async () => {
+  it('case 2, since OD-D731: waits while the session has another conversation, and is taken back while it waits', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last;
-    claude.set('busy');
+    claude.set('busy', '0a1b2c3d-0000-4000-8000-000000000000');
     const [a, b] = [await c.sign('message'), await c.sign('message')];
     await c.wait(3);
     expect([await c.of(a), c.got(a)]).toEqual(['queued busy', 0]);
     expect(await c.withdraw(a.command)).toMatchObject({ status: 'accepted' });
-    claude.set('idle');
+    claude.set('busy');
     await c.wait(3);
     expect([await c.of(a), c.got(a), c.got(b)]).toEqual(['withdrawn', 0, 1]);
   });
@@ -82,18 +82,22 @@ describe('a message', () => {
     expect(await c.of(none)).toBe('not-done not-mine');
   });
 
-  it('case 4: one is under way at a time in a session, a message or a step; the same one again changes nothing', async () => {
+  it('case 4, since OD-D731: a step waits for a message that is not answered yet, and a message for nothing; the same one again changes nothing', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last;
     const { command } = await c.command('message'), d = await c.v.delivery(command), m = { ...(await c.v.receive(d)), command };
-    const [step, other] = [await c.sign('advance'), await c.sign('message')];
+    const [step, other] = [await c.sign('advance'), await c.sign('message')], got = () => [m, step, other].map(x => c.got(x as { number: string }));
     await c.wait(2);
-    expect([m, step, other].map(x => c.got(x as { number: string }))).toEqual([1, 0, 0]);
+    expect(got()).toEqual([1, 0, 1]);
     expect(await c.v.receive(d)).toMatchObject({ status: 'accepted', stage: { at: 'delivered' } });
-    for (const x of [step, other]) expect(await c.of(x)).toBe('queued busy');
-    claude.reply('样例');
+    expect(await c.of(step)).toBe('queued busy');
+    claude.reply('样例', (m as unknown as { number: string }).number);
+    claude.finish(); // and the turn of the other one begins
+    await c.wait(3);
+    expect([got(), await c.of(step)]).toEqual([[1, 0, 1], 'queued busy']);
+    claude.reply('样例', other.number);
     claude.finish();
     await c.wait(3);
-    expect([m, step, other].map(x => c.got(x as { number: string }))).toEqual([1, 1, 0]);
+    expect(got()).toEqual([1, 1, 1]);
   });
 
   it('case 4: a step that is done in the background is asked about, and is still reported', async () => {
@@ -153,10 +157,12 @@ describe('a message', () => {
 
   it('cases 8 and 9: what came of it is as the launcher says, and one that is answered late is answered', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last, a = await c.sign('message');
+    for (let i = 0; i < 2; i++) {
+      await c.wait(2);
+      claude.finish();
+    }
     await c.wait(2);
-    claude.finish();
-    await c.wait(2);
-    expect(await c.of(a)).toBe('no-report');
+    expect([await c.of(a), c.got(a)]).toEqual(['no-report', 2]);
     claude.reply('晚了一点', a.number);
     await c.wait(1);
     expect(talk(c)).toEqual([{ number: a.number, text: '晚了一点' }]);
@@ -197,5 +203,111 @@ describe('a message', () => {
     expect([talk(c), c.mac.launcher.talk.replies]).toEqual([[], []]);
     const reports = (await c.v.verifier.reports()) as Report[];
     expect(reports.find(r => r.digest === m.digest)).toMatchObject({ status: 'accepted', stage: { at: 'done', reason: 'replied' } });
+  });
+});
+
+// The numbers here are those of the eight cases of OD-D731; what the launcher does of them alone is in launcher/tests/messages.test.ts.
+describe('a message is said at once', () => {
+  it('1 and 3: the session is at work, and two are on their way in the next round; the site hears of each that it is there, and its answer by its number', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last;
+    claude.set('busy');
+    const [a, b] = [await c.sign('message', { body: { text: '第一条' } }), await c.sign('message', { body: { text: '第二条' } })];
+    await c.carry();
+    expect([c.got(a), c.got(b), await c.of(a)]).toEqual([1, 1, 'given']);
+    claude.absorb();
+    await c.wait(1);
+    expect([await c.of(a), await c.of(b)]).toEqual(['delivered', 'delivered']);
+    claude.reply('答第二条', b.number);
+    await c.wait(1);
+    expect([await c.of(a), await c.of(b), talk(c)]).toEqual(['delivered', 'done replied', [{ number: b.number, text: '答第二条' }]]);
+  });
+
+  it('5: a launcher that was away for ten minutes, and a session that is stopped: it gets there; a pause that was signed with it does not', async () => {
+    const c = await new Chain().opened();
+    c.mac.world.last.die();
+    await c.wait(1);
+    c.wire.program = undefined;
+    const [m, pause] = [await c.sign('message'), await c.sign('pause')];
+    await c.wait(600);
+    expect([await c.of(m), await c.of(pause)]).toEqual(['queued launcher', 'not-done no-launcher']);
+    c.restart('launcher');
+    await c.wait(4);
+    expect([await c.of(m), c.got(m), c.mac.world.last.resumed]).toEqual(['delivered', 1, true]);
+  });
+
+  it('6: a step that was signed before it goes on waiting, until the message is answered and the session at rest', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last;
+    claude.set('busy');
+    const step = await c.sign('advance');
+    await c.wait(2);
+    const m = await c.sign('message');
+    await c.wait(2);
+    expect([c.got(step), c.got(m), await c.of(step)]).toEqual([0, 1, 'queued busy']);
+    claude.absorb();
+    claude.reply('样例', m.number);
+    await c.wait(3);
+    expect([c.got(step), await c.of(m)]).toEqual([0, 'done replied']);
+    claude.finish();
+    await c.wait(2);
+    expect([c.got(step), await c.of(step)]).toEqual([1, 'delivered']);
+  });
+
+  it('7: with a launcher from before it waits for the session, as it did, and is asked for once; nothing is lost, and nothing said twice', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, { do: now } = c.wire, asked: string[] = [];
+    // It takes one at rest, and when no other is under way.
+    c.wire.do = async r => {
+      const { kind } = JSON.parse(r.command) as { kind: string };
+      asked.push(kind);
+      const isOpen = c.mac.launcher.journal.open().length > 0, { status } = claude;
+      return kind === 'message' && (isOpen || status !== 'idle') ? { ok: false, code: 'wait', why: isOpen ? 'in-hand' : 'busy' } : now.call(c.wire, r);
+    };
+    claude.set('busy');
+    const [a, b] = [await c.sign('message'), await c.sign('message')], got = () => [c.got(a), c.got(b)];
+    await c.wait(30);
+    expect([asked, got(), await c.of(a), await c.of(b)]).toEqual([['message'], [0, 0], 'queued busy', 'queued busy']);
+    claude.finish();
+    await c.wait(3);
+    expect([got(), await c.of(a), await c.of(b)]).toEqual([[1, 0], 'delivered', 'queued busy']);
+    claude.reply('样例', a.number);
+    claude.finish();
+    await c.wait(3);
+    expect([got(), await c.of(a), await c.of(b), asked]).toEqual([[1, 1], 'done replied', 'delivered', ['message', 'message', 'message']]);
+    // The new one is put in its place.
+    c.wire.do = now;
+    c.restart('launcher');
+    claude.reply('样例', b.number);
+    await c.wait(2);
+    const d = await c.sign('message');
+    await c.wait(1);
+    expect([c.got(d), await c.of(b)]).toEqual([1, 'done replied']);
+  });
+
+  it('4: that it is said once more changes nothing of what the site hears of it, nor for a verifier that is started again', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, m = await c.sign('message');
+    await c.wait(1);
+    claude.finish();
+    await c.wait(1);
+    expect([c.got(m), await c.of(m)]).toEqual([2, 'delivered']);
+    c.restart('verifier');
+    await c.wait(1);
+    expect([c.got(m), await c.of(m), c.report(m).stage?.since]).toEqual([2, 'delivered', expect.any(String)]);
+  });
+
+  it('8: the session is at work all the while: after ten minutes it is said again, and ten minutes later the site hears that there is no answer, and that it is at work', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last;
+    claude.set('busy');
+    const m = await c.sign('message');
+    await c.carry();
+    claude.absorb();
+    await c.wait(590);
+    expect([c.got(m), await c.of(m)]).toEqual([1, 'delivered']);
+    await c.wait(15);
+    claude.absorb();
+    expect([c.got(m), await c.of(m)]).toEqual([2, 'delivered']);
+    await c.wait(605);
+    expect([c.got(m), await c.of(m), c.report(m).stage?.since]).toEqual([2, 'no-report busy', expect.any(String)]);
+    claude.reply('晚了一点', m.number);
+    await c.wait(1);
+    expect([talk(c), c.got(m)]).toEqual([[{ number: m.number, text: '晚了一点' }], 2]);
   });
 });
