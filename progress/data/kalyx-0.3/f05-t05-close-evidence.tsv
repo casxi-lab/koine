@@ -1,0 +1,61 @@
+item	criterion	what	disposition	place	test	note
+C01	D1	三条命令登记	有测试	kalyx@12ac34838:src/command/tests.rs:99	src/command/tests.rs::the_dispatch_table_holds_all_ninety_eight_operations;src/command/tests.rs::the_metadata_matches_the_dispatch_table	-
+C02	D1	encode-value 给出编码	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
+C03	D1	每个 Answer 变体经 to_value、编码、严格解码后结构相等	有测试	kalyx@12ac34838:tests/encoding_commands.rs:385	tests/encoding_commands.rs::an_answer_of_every_variant_is_encoded_as_the_value_that_a_session_stores	-
+C04	D1	encode-value 的语法错误带位置	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
+C05	D1	50 个种类经 decode-value	有测试	kalyx@12ac34838:tests/encoding_commands.rs:247	tests/encoding_commands.rs::the_operations_reproduce_every_vector_in_a_session;src/command/values/tests.rs::the_kinds_that_only_an_encoding_gives_become_answers	kalyx#285 登记用户函数与程序以后是 52 个种类
+C06	D1	decode-value 拒绝不合写法的字符串	有测试	kalyx@12ac34838:tests/encoding_commands.rs:470	tests/encoding_commands.rs::decode_value_reads_lowercase_digits_from_a_string_only	-
+C07	D1	decode-value 拒绝别的输入	有测试	kalyx@12ac34838:tests/encoding_commands.rs:470	tests/encoding_commands.rs::decode_value_reads_lowercase_digits_from_a_string_only	-
+C08	D1	50 个畸形编码经命令	有测试	kalyx@12ac34838:tests/encoding_commands.rs:247	tests/encoding_commands.rs::the_operations_reproduce_every_vector_in_a_session	-
+C09	D1	解出的列表逐个取元	有测试	kalyx@12ac34838:tests/encoding_commands.rs:516	tests/encoding_commands.rs::every_part_of_a_decoded_list_can_be_taken_out	-
+C10	D1	value-digest 给出摘要	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
+C11	D1	value-digest 的语法错误带位置	有测试	kalyx@12ac34838:tests/encoding_commands.rs:425	tests/encoding_commands.rs::encode_value_and_value_digest_read_any_literal	-
+C12	D1	输出限额只在写行时报	有测试	kalyx@12ac34838:tests/encoding_commands.rs:609	tests/encoding_commands.rs::an_encoding_without_a_line_is_still_an_answer	-
+C13	D1	1,000,000 位的整数往返	有测试	kalyx@12ac34838:tests/encoding_commands.rs:659	tests/encoding_commands.rs::a_number_of_a_million_bits_round_trips_for_linear_charges	-
+C14	D2	0.3 覆盖的类别与 0.4、0.7 的差额写进契约	已写	kalyx@12ac34838:docs/components/encoding/contract.md:140	-	编码契约 Scope 与 Public entries 两节；带单位的量在下一行
+C15	D4	值编码的向量文件 126 行	有测试	kalyx@12ac34838:tests/encoding_commands.rs:205	tests/encoding_commands.rs::the_vector_file_has_the_rows_of_the_seed_table;tests/encoding_commands.rs::the_library_reproduces_every_vector	kalyx#285 以后是 136 行，其中两行把 0x4A、0x4B 的旧负例改了名，一行换了标签
+C16	D3	同一请求与只差限额、版本号的请求同键	有测试	kalyx@12ac34838:tests/cache_key.rs:81	tests/cache_key.rs::the_versions_of_a_request_and_the_limits_are_not_in_its_key	-
+C17	D3	引擎版本的公开读法与原像取自同一处	有测试	kalyx@12ac34838:src/encoding/cache_key_tests.rs:230	src/encoding/cache_key_tests.rs::a_preimage_begins_with_the_engine_version;tests/cache_key.rs::the_engine_version_is_that_of_the_package;src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+C18	D3	求键超限而请求照常得值	有测试	kalyx@12ac34838:tests/cache_key.rs:286	tests/cache_key.rs::a_dependency_above_the_limits_gives_no_key_and_the_request_runs	分两种：不经会话用默认限额；经会话时 max_nodes 为 16,384，默认值装不下存着的一份加操作数的一份
+C19	D3	别的种类不能作已编译的输入	有测试	kalyx@12ac34838:tests/cache_key.rs:263	tests/cache_key.rs::only_a_term_a_function_or_a_program_is_a_compiled_input	批 2 的合并提交上叫 only_a_term_is_a_compiled_input，kalyx#285 改名
+C20	D3	0x4A、0x4B 开头的编码	有测试	kalyx@12ac34838:tests/cache_key.rs:230	tests/cache_key.rs::a_function_with_its_values_and_a_program_are_compiled_inputs	批 2 的合并提交上由 only_a_term_is_a_compiled_input 核对严格解码报 InvalidEncoding；kalyx#285 登记两个种类以后，照用例所写改成现在这条
+C21	D3	化简掉的名字不在已编译的输入里	有测试	kalyx@12ac34838:tests/cache_key.rs:213	tests/cache_key.rs::a_compiled_input_is_the_simplified_term	-
+C22	D4	缓存键的向量文件 55 行	有测试	kalyx@12ac34838:src/encoding/cache_key_tests.rs:90	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+C23	D5	深度 128 层在 2 MiB 栈上通过	有测试	kalyx@12ac34838:tests/encoding_commands.rs:736	tests/encoding_commands.rs::values_of_the_greatest_depth_pass_on_a_stack_of_two_mib;tests/cache_key.rs::a_dependency_of_the_greatest_depth_passes_on_a_stack_of_two_mib	-
+C24	D5	固定种子的随机请求与随机输入	有测试	kalyx@12ac34838:tests/encoding_commands.rs:823	tests/encoding_commands.rs::three_thousand_random_requests_give_a_value_or_a_known_error;tests/cache_key.rs::a_thousand_random_inputs_have_a_key_or_a_known_error	-
+C25	D5	CR 办法 (a) 的调用关系	有测试	kalyx@12ac34838:tests/encoding_commands.rs:587	tests/encoding_commands.rs::the_operations_run_the_encoder_and_the_strict_decoder;src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	冻结写的 Answer::Binary64 读作 Answer::Binary64Value
+C26	D3	同键在两组限额下结果不同	有测试	kalyx@12ac34838:tests/cache_key.rs:107	tests/cache_key.rs::one_key_can_have_two_results_under_two_limits	-
+C27	D3	StaleEnvironment 不缓存	有测试	kalyx@12ac34838:tests/cache_key.rs:142	tests/cache_key.rs::a_stale_request_has_the_key_of_a_valid_one	-
+C28	D3	session-get、session-vars 的依赖改变键	有测试	kalyx@12ac34838:tests/cache_key.rs:170	tests/cache_key.rs::the_dependencies_of_the_session_operations_change_their_keys	-
+RB01	D5	恰好的限额与逐次取消：encode-value，输入 1/2	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB02	D5	恰好的限额与逐次取消：encode-value，输入 [1, {a: "x"}, (2, true)]	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB03	D5	恰好的限额与逐次取消：encode-value，会话中绑定的 roots	有测试	kalyx@12ac34838:tests/encoding_commands.rs:715	tests/encoding_commands.rs::a_bound_value_is_encoded_within_exact_limits_and_leaves_its_session_alone	-
+RB04	D5	恰好的限额与逐次取消：decode-value，1/2 的编码	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB05	D5	恰好的限额与逐次取消：decode-value，RB02 的编码	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB06	D5	恰好的限额与逐次取消：decode-value，sqrt(2) 的 real-algebraic 编码（解码时重新隔离）	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB07	D5	恰好的限额与逐次取消：value-digest，输入 "aé"	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB08	D5	恰好的限额与逐次取消：value-digest，RB02 的输入	有测试	kalyx@12ac34838:tests/encoding_commands.rs:692	tests/encoding_commands.rs::each_operation_observes_exact_limits_and_every_cancellation	-
+RB09	D5	恰好的限额与逐次取消：Answer::to_value，roots 的答案（要复制）	有测试	kalyx@12ac34838:tests/encoding_commands.rs:725	tests/encoding_commands.rs::the_library_entries_observe_exact_limits_and_every_cancellation	-
+RB10	D5	恰好的限额与逐次取消：Answer::to_value，列表的答案（共用存储）	有测试	kalyx@12ac34838:tests/encoding_commands.rs:725	tests/encoding_commands.rs::the_library_entries_observe_exact_limits_and_every_cancellation	-
+RB11	D5	恰好的限额与逐次取消：库函数 value_digest，RB02 的值	有测试	kalyx@12ac34838:tests/encoding_commands.rs:725	tests/encoding_commands.rs::the_library_entries_observe_exact_limits_and_every_cancellation	-
+RB12	D5	恰好的限额与逐次取消：compute_cache_key，只有源文本的请求	有测试	kalyx@12ac34838:tests/cache_key.rs:345	tests/cache_key.rs::a_key_observes_exact_limits_and_every_cancellation	-
+RB13	D5	恰好的限额与逐次取消：compute_cache_key，七类字段都不空的请求	有测试	kalyx@12ac34838:tests/cache_key.rs:345	tests/cache_key.rs::a_key_observes_exact_limits_and_every_cancellation	-
+K01	D3	基准行	有测试	kalyx@12ac34838:vectors/cache_key.tsv:2	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K38	D3	依赖是迭代器，产生键	有测试	kalyx@12ac34838:vectors/cache_key.tsv:39	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K39	D3	依赖文件或设备，没有键	有测试	kalyx@12ac34838:vectors/cache_key.tsv:40	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K40	D3	两个依赖同名	有测试	kalyx@12ac34838:vectors/cache_key.tsv:41	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K41	D3	依赖不按升序	有测试	kalyx@12ac34838:vectors/cache_key.tsv:42	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K42	D3	两个变量同名	有测试	kalyx@12ac34838:vectors/cache_key.tsv:43	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K43	D3	变量不按升序	有测试	kalyx@12ac34838:vectors/cache_key.tsv:44	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K44	D3	调用表两个函数同名	有测试	kalyx@12ac34838:vectors/cache_key.tsv:45	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K45	D3	调用表不按升序	有测试	kalyx@12ac34838:vectors/cache_key.tsv:46	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K46	D3	假设的写序之一	有测试	kalyx@12ac34838:vectors/cache_key.tsv:47	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K47	D3	假设的写序之二	有测试	kalyx@12ac34838:vectors/cache_key.tsv:48	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K48	D3	映射的写序之一	有测试	kalyx@12ac34838:vectors/cache_key.tsv:49	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K49	D3	映射的写序之二	有测试	kalyx@12ac34838:vectors/cache_key.tsv:50	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K50	D3	字段不串之一	有测试	kalyx@12ac34838:vectors/cache_key.tsv:51	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K51	D3	字段不串之二	有测试	kalyx@12ac34838:vectors/cache_key.tsv:52	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K52	D3	依赖 f 的第一个值	有测试	kalyx@12ac34838:vectors/cache_key.tsv:53	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K53	D3	依赖 f 的第二个值	有测试	kalyx@12ac34838:vectors/cache_key.tsv:54	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
+K54	D3	依赖是一组根	有测试	kalyx@12ac34838:vectors/cache_key.tsv:55	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys;tests/cache_key.rs::a_rebound_list_of_roots_changes_the_key	-
+K55	D3	锚点换成会话版本	有测试	kalyx@12ac34838:vectors/cache_key.tsv:56	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys	-
