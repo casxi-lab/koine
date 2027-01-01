@@ -274,6 +274,8 @@ export class Questions {
       Object.assign(track, { read, ...(arrival && { since: clock() }) });
       if (arrival) this.change(a, { state: 'delivered', arrived: arrival.at });
     }
+    // It was put away with its task: no receipt comes any more, and nothing is sent to it.
+    if (a.state === 'delivered' && (!s || s.archived)) return this.change(a, { state: 'no-report' });
     // Stopped, or with another conversation in its place: what was not there by then nobody knows of, and for a receipt it has its time when it is open again.
     if (!s?.run || (file && file.id !== s.id)) {
       track.since = clock();

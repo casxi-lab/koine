@@ -56,6 +56,9 @@ export class AnswersOut {
   private readonly all = new Map<string, Out>();
   /** Why one is not with the launcher, as this process sees it; and what the site has taken of each. */
   private readonly waits = new Map<string, Stage>();
+  /** In which round the launcher was asked after each last, and how many there were. */
+  private readonly asked = new Map<string, number>();
+  private rounds = 0;
   private readonly told = new Map<string, Stage>();
 
   constructor(o: AnswersOutOptions) {
@@ -143,22 +146,26 @@ export class AnswersOut {
   /** Whether one is on its way to its session at this moment: one that waits for that may do so for days. */
   isBusy = (entries: Iterable<Entry>): boolean => this.left(entries).some(e => this.stageOf(e)!.at === 'given');
 
-  /** Give the launcher those that are not over, the latest first where there are many, and take in how far each is. */
-  async round(entries: Iterable<Entry>, launcher: Launcher, isRevoked: (e: Entry) => boolean): Promise<void> {
-    const open = this.left(entries).flatMap(e => this.given(e, isRevoked(e)) ?? []).slice(-AT_ONCE);
-    if (open.length === 0) return;
-    let said: Record<string, Became> | undefined, why = 'launcher-old';
+  /**
+   * Give the launcher those that are not over, and take in how far each is: where there are more than it takes at once, those that it was asked after the longest ago, so that they take
+   * turns. `launcher`: none where it has not answered just now.
+   */
+  async round(entries: Iterable<Entry>, launcher: Launcher | undefined, isRevoked: (e: Entry) => boolean): Promise<void> {
+    const left = this.left(entries), last = (e: Entry) => this.asked.get(e.digest) ?? 0;
+    if (left.length === 0) return;
+    const now = [...left].sort((a, b) => last(a) - last(b)).slice(0, AT_ONCE);
+    this.rounds += 1;
+    for (const e of now) this.asked.set(e.digest, this.rounds);
+    let said: Record<string, Became> | undefined, why = 'launcher';
     try {
-      said = await launcher.answers?.(open);
+      said = await launcher?.answers?.(now.flatMap(e => this.given(e, isRevoked(e)) ?? []));
+      if (launcher) why = 'launcher-old';
     } catch (x) {
       if (!(x instanceof Unavailable)) throw x;
-      why = 'launcher';
     }
-    for (const g of open) {
-      if (said) this.hear(g, said[g.digest]);
-      // What is in the session is there, whether the launcher is or not.
-      else if (this.all.get(g.digest)!.stage?.at !== 'delivered') this.wait(g, { at: 'queued', reason: why });
-    }
+    if (said) for (const e of now) this.hear(e, said[e.digest]);
+    // What is in the session is there, whether the launcher is or not.
+    else for (const e of left) if (this.all.get(e.digest)!.stage?.at !== 'delivered') this.wait(e, { at: 'queued', reason: why });
   }
   private given(e: Entry, isRevoked: boolean): Given | undefined {
     const c = commandOf(e), { decision, question, options, stage } = this.all.get(e.digest)!;
@@ -168,7 +175,7 @@ export class AnswersOut {
       digest: e.digest, number: e.answer!, decision, at: c.at, question, options, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), ...(isRevoked && { revoked: true }), ...(stage && { had: true }),
     };
   }
-  private hear({ digest, number }: Given, b: Became | undefined): void {
+  private hear({ digest, answer }: Entry, b: Became | undefined): void {
     if (!b) return;
     const { state, reason, detail, since } = b, out = this.all.get(digest)!, at = STAGE[state] ?? 'unknown', why = { ...(reason && { reason }), ...(detail !== undefined && { detail }) };
     const stage: Stage = state === 'received' && reason ? { at: 'queued', ...why, since: this.time() } : { at, ...why, ...(since && { since }) };
@@ -176,12 +183,12 @@ export class AnswersOut {
     if (isSame(out.stage, stage)) return;
     this.write(digest, { stage });
     out.stage = stage;
-    this.say(number, stage);
+    this.say(answer!, stage);
   }
-  private wait({ digest, number }: Given, stage: Stage): void {
+  private wait({ digest, answer }: Entry, stage: Stage): void {
     if (isSame(this.waits.get(digest), stage)) return;
     this.waits.set(digest, { ...stage, since: this.time() });
-    this.say(number, stage);
+    this.say(answer!, stage);
   }
   private say = (number: string, { at, reason, detail }: Stage): void => this.o.log?.(`${number} answer: ${[at, reason, detail].filter(Boolean).join(' ')}`);
   private time = (): string => new Date(this.o.now()).toISOString().replace(/\.\d+Z$/, 'Z');

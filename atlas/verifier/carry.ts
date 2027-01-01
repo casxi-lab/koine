@@ -160,6 +160,10 @@ export class Carrier {
     if (this.sync) for (const e of open) await this.hear(t, e, this.sync.commands[e.digest]);
   }
 
+  /** Whether the launcher has answered in this round. */
+  get isAnswered(): boolean {
+    return this.sync !== undefined;
+  }
   /** Whether the launcher was told of every task that it has named in this round. */
   private isTold = (): boolean => this.sync!.tasks.every(n => this.told.has(n));
 

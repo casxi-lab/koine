@@ -247,7 +247,8 @@ export class Verifier {
         s, follow: () => this.follow(s), tasks: (names, o) => this.asked(l => l.tasks(names, o)),
         isRevoked: e => this.revoked().has(e.key), voidRevoked: () => this.voidRevoked(s),
       });
-      await this.out!.round(s.entries.values(), this.o.launcher!, e => this.revoked().has(e.key));
+      // One that does not answer is not waited for a second time.
+      await this.out!.round(s.entries.values(), carrier.isAnswered ? this.o.launcher : undefined, e => this.revoked().has(e.key));
       return { busy: carrier.isBusy(s) || this.out!.isBusy(s.entries.values()), news: this.news(s) !== was };
     });
   }

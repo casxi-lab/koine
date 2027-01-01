@@ -4,7 +4,7 @@
 import { appendFileSync, chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ANSWERS as AT_ONCE, type Became, type Given } from '../../launcher/protocol.ts';
+import { ANSWERS as AT_ONCE, type Became } from '../../launcher/protocol.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { questionDigest } from '../../shared/command/digest.ts';
@@ -197,15 +197,55 @@ describe('an answer, once the ledger has it', () => {
     expect([await t.of(c), t.count()]).toEqual(['unknown', 1]);
   });
 
-  it('A02/T03, design row 24: the launcher is given the latest at once that it takes', async () => {
-    const t = await begun(), given: Given[][] = [];
-    t.wire.answers = async list => (given.push(list), Object.fromEntries(list.map((g): [string, Became] => [g.digest, { state: 'received', reason: 'session-stopped' }])));
+  it('A02/T03, design row 24: of more than the launcher takes at once each has its turn, so the oldest gets to its session, and the rounds are slow again then', async () => {
+    const t = await begun(), [q] = await t.asked(ONE), given: string[][] = [], real = t.wire.answers.bind(t.wire);
+    t.wire.program = undefined;
+    const c = await t.answer(q);
     for (let i = 0; i < AT_ONCE + 2; i++) {
-      await t.answer(t.registers(`OD-D${100 + i}`, { question: `第 ${i} 题`, options: ['甲', '乙'] }));
       t.mac.world.now += 1000;
+      await t.answer(t.registers(`OD-D${100 + i}`, { question: `第 ${i} 题`, options: ['甲', '乙'] }));
     }
     await t.carry();
-    expect([given.at(-1)!.length, given.at(-1)![0].decision]).toEqual([AT_ONCE, 'OD-D102']);
+    expect([...new Set(t.lines().map(l => l.digest as string))].map(digest => t.report({ digest }).stage?.reason)).toEqual(Array(AT_ONCE + 3).fill('launcher'));
+    t.restart('launcher');
+    // The sessions of all the others are stopped.
+    t.wire.answers = async list => {
+      given.push(list.map(g => g.decision));
+      return { ...(await real(list.filter(g => g.decision === q.decision))), ...Object.fromEntries(list.filter(g => g.decision !== q.decision).map((g): [string, Became] => [g.digest, { state: 'received', reason: 'session-stopped' }])) };
+    };
+    const busy = async () => ((await t.v.verifier.carry()) as { busy: boolean }).busy;
+    for (let i = 0; i < 2; i++) await busy();
+    expect([given.map(l => l.length), new Set(given.flat()).size]).toEqual([[AT_ONCE, AT_ONCE], AT_ONCE + 3]);
+    await t.wait(4);
+    expect([await t.of(c), t.count(), await busy()]).toEqual(['delivered', 1, false]);
+  });
+
+  it('A02/T03, design row 24: one that was read by nobody is over once its session is put away', async () => {
+    const t = await begun(), [q] = await t.asked(ONE), c = await t.answer(q);
+    await t.wait(2);
+    await t.sign('stop');
+    await t.wait(2);
+    t.says({ state: 'complete', by: 9 });
+    await t.wait(700);
+    expect([(await t.mac.sync()).sessions[0].archived !== undefined, await t.of(c)]).toEqual([true, 'no-report']);
+    let times = 0;
+    t.wire.cut = op => void (op === 'answers' && times++);
+    await t.wait(5);
+    expect(times).toBe(0);
+  });
+
+  it('A02/T03, design row 26: a launcher that did not answer just now is not asked after the answers, which wait for it', async () => {
+    const t = await begun(), [q, p] = await t.asked(ONE, TWO), there = await t.answer(q);
+    await t.wait(2);
+    const c = await t.answer(p), ops: string[] = [];
+    t.wire.cut = op => (ops.push(op), 'before');
+    await t.carry();
+    expect([ops, await t.of(there), await t.of(c)]).toEqual([['sync'], 'delivered', 'queued launcher']);
+    t.wire.cut = () => undefined;
+    await t.wait(2);
+    t.c.absorb();
+    await t.wait(2);
+    expect([await t.of(c), t.count()]).toEqual(['delivered', 2]);
   });
 });
 
