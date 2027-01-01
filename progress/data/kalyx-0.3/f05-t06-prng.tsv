@@ -1,4 +1,4 @@
-id	place	name	algorithm	gate
+site	place	name	algorithm	gate
 P01	repl/tests/session.rs:160	Random	xorshift64	集成测试目标
 P02	src/elimination/tests.rs:62	Sequence	线性同余	只在测试构建中编译
 P03	src/main.rs:2610	SplitMix64	SplitMix64	只在测试构建中编译
