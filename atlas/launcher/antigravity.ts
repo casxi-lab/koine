@@ -344,9 +344,10 @@ export class Antigravity {
   private *arrive(c: Command, s: Conversation): Work {
     const n = this.of(s), who = yield* this.who();
     if ('ok' in who && who.ok !== s.account) return yield* this.leave(c, s);
-    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = 'no' in who || this.isToStop(s) || s.had.includes(c.number) ? undefined : yield* this.hear(this.o.app!.state(s.app!));
+    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = 'no' in who || this.isToStop(s) ? undefined : yield* this.hear(this.o.app!.state(s.app!));
     n.next = this.after(LOOK_MS);
     if (this.isToStop(s)) return;
+    n.status = state && 'ok' in state ? state.ok : 'unread';
     if (s.had.includes(c.number)) return this.arrived(c);
     if (state && 'no' in state && state.no === 'none' && this.isOwn(yield* this.who(), s)) return this.end(c, s, { state: 'unknown', reason: 'app-open' });
     if (!isRead || !state || 'no' in state) {
@@ -354,7 +355,6 @@ export class Antigravity {
       n.rests = undefined;
       return;
     }
-    n.status = state.ok;
     c.reason = state.ok === 'busy' ? 'app-queued' : undefined;
     n.rests = state.ok === 'idle' ? n.rests ?? this.o.clock() : undefined;
     if (n.rests === undefined || this.o.clock() - n.rests < REST_MS || !(yield* this.read(s)) || s.had.includes(c.number)) return;
