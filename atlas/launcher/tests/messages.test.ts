@@ -801,6 +801,36 @@ describe('a message that comes into another turn', () => {
     }
   });
 
+  it('nor once a stop was signed that the session has outlived: while it is being stopped nothing is said of it, and then that is its end, and it keeps no step back', async () => {
+    for (const ends of ['after the stop', 'while it is being stopped'] as const) {
+      const { r, claude, c } = await merged();
+      claude.ignores = 'everything';
+      const stop = await r.stop();
+      r.wait(10);
+      if (ends === 'while it is being stopped') claude.finish();
+      r.wait(8);
+      expect([await r.of(stop), times(claude, c), await r.of(c)], ends).toEqual([{ state: 'received' }, [1], { state: 'delivered', since }]);
+      expect((await r.do('advance')).answer, ends).toMatchObject({ why: 'in-hand' });
+      r.wait(4);
+      expect([await r.of(stop), times(claude, c), await r.of(c)], ends).toEqual([{ state: 'not-followed', reason: 'still-running' }, [1], { state: 'merged', since }]);
+      if (ends === 'after the stop') claude.finish();
+      r.wait(700);
+      expect(times(claude, c), ends).toEqual([1]);
+      expect((await r.do('advance')).answer, ends).toMatchObject({ why: 'unread' }); // the session itself, until it is stopped or opened anew
+    }
+    // What is signed after that is for the session that is still there, and is said again as ever.
+    const { r, claude } = await merged();
+    claude.ignores = 'everything';
+    await r.stop();
+    r.wait(22);
+    const c = await r.message('样例');
+    r.wait(1);
+    claude.absorb();
+    claude.finish();
+    r.wait(1);
+    expect(times(claude, c)).toEqual([1, 2]);
+  });
+
   it('a launcher that was started again has not the text any more: it says so at once, and the answer is taken', async () => {
     const { r, claude, c } = await merged(), first = (await r.of(c) as { since: string }).since;
     r.start();

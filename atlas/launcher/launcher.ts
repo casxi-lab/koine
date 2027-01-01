@@ -840,7 +840,9 @@ export class Launcher {
     const track = this.tracks.get(c.digest), arrival = track?.arrivals.find(a => a.seq === c.seq);
     return WHEN[c.kind] === 'soon' && c.seq > 1 && track !== undefined && (arrival ? arrival.ended === undefined : this.clock() - track.since < LOST_MS);
   };
-  private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && c.seq < SAID_MOST && this.tracks.get(c.digest)!.arrivals.filter(a => a.how === 'own').length < OWN_MOST;
+  /** Whether one that is said `soon` can be said once more. One that was signed before a stop cannot, where the session has outlived that. */
+  private mayAgain = (c: Command): boolean =>
+    WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && c.seq < SAID_MOST && this.tracks.get(c.digest)!.arrivals.filter(a => a.how === 'own').length < OWN_MOST && c.at > this.stoppedAt(c.task!);
   /** Whether one that is said `soon` came into another turn, the last time that it came. */
   private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.tracks.get(c.digest)!.arrivals.at(-1)?.how === 'merged';
   private nothing = (c: Command): Became => ({ state: this.isMerged(c) ? 'merged' : 'no-report' });
