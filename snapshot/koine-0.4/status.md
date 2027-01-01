@@ -10,7 +10,7 @@
 | koine/0.4/A00 | COMPLETE | PASS | 实时链路；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A01 | COMPLETE | PASS | 看板；4 个任务；T00–T03 COMPLETE |
 | koine/0.4/A02 | IN PROGRESS | NOT RUN | 签名与推进；5 个任务；T00–T02 COMPLETE；T04 IN PROGRESS |
-| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03–T05 COMPLETE |
+| koine/0.4/A03 | IN PROGRESS | NOT RUN | 会话与用量；6 个任务；T00、T03–T05 COMPLETE；T01 IN PROGRESS |
 | koine/0.4/A04 | PLANNED | NOT RUN | 权限批复；1 个任务 |
 | koine/0.4/A05 | IN PROGRESS | NOT RUN | 预留与遗留；7 个任务；T01–T06 COMPLETE |
 | koine/0.4/C00 | COMPLETE | PASS | kamp 接入台账；1 个任务；T00 COMPLETE |
@@ -34,7 +34,7 @@
 | koine/0.4/A02/T03 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A02/T04 | IN PROGRESS | NOT RUN | D1 勾选；批 1（recording）；[2026-12-31-a02-t04-start](../../progress/history/koine/2026-12-31-a02-t04-start.md) |
 | koine/0.4/A03/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-24-a03-t00-close](../../progress/history/koine/2026-12-24-a03-t00-close.md) |
-| koine/0.4/A03/T01 | PLANNED | NOT RUN | 未开工 |
+| koine/0.4/A03/T01 | IN PROGRESS | NOT RUN | [2027-01-01-a03-t01-start](../../progress/history/koine/2027-01-01-a03-t01-start.md) |
 | koine/0.4/A03/T02 | PLANNED | NOT RUN | 未开工 |
 | koine/0.4/A03/T03 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-28-a03-t03-close](../../progress/history/koine/2026-12-28-a03-t03-close.md) |
 | koine/0.4/A03/T04 | COMPLETE | PASS | D1–D6 勾选；批 3；[2026-12-29-a03-t04-close](../../progress/history/koine/2026-12-29-a03-t04-close.md) |
@@ -210,7 +210,7 @@
 | OD-D730 | 2026-12-31 | 同意（照推荐：用负责人的身份，每条前面固定写明这是网站上签过名的命令和它的编号，照正文做，合并、授权、删除一类仍要另外问；只送签过名的命令；先用测试会话试过才用到真的会话上，不守就停下再问） | — |
 | OD-D731 | 2027-01-01 | 都同意推荐的做法（照推荐：立即送，会话正忙也送；“往下做一步”照旧等它空下来；由 A02/T04 第 2 批改，随它一起上线） | — |
 | OD-D732 | 2027-01-01 | 都同意推荐的做法（照推荐：可以，由程序替任务会话取号、登记，只限它自己任务的题，每天能问几题有上限；项目会话提的题签了以后也直接回到项目会话，DD-619 一起做；上线时再装一次台账代理） | — |
-| OD-D733 | 2027-01-01 | 都同意推荐的做法（照推荐：能用；第一次由负责人复制一段话给旧会话、等它写好交接说明后关掉，再在网站上签一次；以后只签一次） | — |
+| OD-D733 | 2027-01-01 | 都同意推荐的做法（照推荐：能用；第一次由负责人复制一段话给旧会话、等它写好交接说明后关掉，再在网站上签一次；以后只签一次） | [2027-01-01-a03-t01-start](../../progress/history/koine/2027-01-01-a03-t01-start.md) |
 
 ## 发现登记
 
