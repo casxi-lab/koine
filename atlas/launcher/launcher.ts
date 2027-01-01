@@ -64,6 +64,8 @@ const REST_MS = 10_000;
 const ANSWER_MS = 10 * 60_000;
 /** How often such a one is said as a turn of its own; and how often in all, for what comes into another turn is not done there and does not count (claude.ts, `Arrival`). */
 const OWN_MOST = 2, SAID_MOST = 4;
+/** How long one that was said again and is not in the record keeps the next one back. */
+const LOST_MS = 120_000;
 /** How often what a session runs with is read back, and its channel server is tried again. */
 const READ_MS = 10_000, RETRY_MS = 2_000;
 /** How often the memory is looked at, and whether the records of the sessions that are stopped are there. */
@@ -140,6 +142,8 @@ export class Launcher {
   /** The briefs of the commands under way, and the texts of the messages, by digest: nowhere else, and gone with this process. */
   private readonly briefs = new Map<string, string>();
   private readonly tracks = new Map<string, Track>();
+  /** What is to be said again, as far as this look at everything has come. */
+  private due: [Command, Session][] = [];
   /** The stops and restarts that have taken their first step. */
   private readonly begun = new Set<string>();
   /** What an earlier process of the launcher's had received and not finished. */
@@ -410,6 +414,7 @@ export class Launcher {
     this.antigravity.tick();
     const open = this.journal.open().filter(c => !this.antigravity.has(c));
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
+    this.sayAgain();
     // After the commands: what the owner has signed is first in its session.
     this.notices.tick();
     for (const s of this.roster.sessions) this.heed(s);
@@ -821,8 +826,20 @@ export class Launcher {
    */
   private unanswered(c: Command, s: Session, file: SessionFile, rested: boolean): void {
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
-    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.again(c, s);
+    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push([c, s]);
   }
+  /**
+   * One at a time in each session, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until the turn of the one that was
+   * said again before is over, or nothing more is expected of that. What is said for the first time does not wait, and is not waited for.
+   */
+  private sayAgain(): void {
+    for (const [c, s] of this.due.splice(0).sort(([a], [b]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) if (!this.openOf(s).some(this.hasItsTurn)) this.again(c, s);
+  }
+  /** Whether one that was said again is in its turn, or may be about to. */
+  private hasItsTurn = (c: Command): boolean => {
+    const track = this.tracks.get(c.digest), arrival = track?.arrivals.find(a => a.seq === c.seq);
+    return WHEN[c.kind] === 'soon' && c.seq > 1 && track !== undefined && (arrival ? arrival.ended === undefined : this.clock() - track.since < LOST_MS);
+  };
   private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && c.seq < SAID_MOST && this.tracks.get(c.digest)!.arrivals.filter(a => a.how === 'own').length < OWN_MOST;
   /** Whether one that is said `soon` came into another turn, the last time that it came. */
   private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.tracks.get(c.digest)!.arrivals.at(-1)?.how === 'merged';

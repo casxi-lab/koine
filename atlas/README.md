@@ -5435,6 +5435,8 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
   After the second time the same counts, and then there is no answer. Each time it has the same number, and the next `seq`; a session is told that it does a number once. In all it is said four times at most; if the last time it came into
   another turn, the site says that it may not have been looked at. A launcher that was started again in between has not the text any more, and does not say it again; nor is it said again
   where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then.
+- **Of several each is said again by itself**, as they were signed, the next one when the turn of the one before is over (`sayAgain` in `launcher/launcher.ts`): of two at a time the second would come into the turn of the first. One that is answered, or over
+  otherwise, keeps none back any more, nor does one that is not in the record two minutes after it was said again. The first time none waits for another.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
 - It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
   [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).

@@ -511,6 +511,16 @@ describe('a message that comes into another turn', () => {
     expect(await r.of(c)).toEqual(MERGED);
     return { r, claude, c };
   }
+  /** Several, all in the one turn, each signed a second after the one before it, and handed over in this order. */
+  async function several(order: number[]) {
+    const r = new Rig(), claude = await r.opened(), all: Awaited<ReturnType<Rig['message']>>[] = [], signed = 20;
+    claude.set('busy');
+    for (const i of order) all[i] = await r.message(`第 ${i} 条`, { signed: signed + i });
+    r.wait(1);
+    claude.absorb();
+    r.wait(1);
+    return { r, claude, all, seqs: () => all.map(c => times(claude, c).length), states: () => Promise.all(all.map(async c => (await r.of(c)).state)) };
+  }
   /** The turn ends, and the next one has begun before anything of that is in the record; what is said then comes into that one. */
   function goesOn(r: Rig, claude: Claude): void {
     claude.yields();
@@ -582,6 +592,72 @@ describe('a message that comes into another turn', () => {
       o.r.wait(1);
     }
     expect([times(o.claude, o.c), await o.r.of(o.c)]).toEqual([[1, 2, 3, 4], { state: 'no-report', since }]);
+  });
+
+  it('of several that came into one turn each is a turn of its own after that, one after the other, as they were signed, and is done', async () => {
+    for (const ends of ['finish', 'yields'] as const) {
+      const { r, claude, all, seqs, states } = await several([0, 2, 1, 4, 3]), before = claude.got.length;
+      for (let i = 0; i < 5; i++) {
+        claude[ends](); // of the turn that they came into, and then of each of them
+        r.wait(1);
+        claude.absorb();
+        r.wait(300);
+        expect(seqs(), `${ends} ${i}`).toEqual(all.map((_, n) => (n <= i ? 2 : 1)));
+        claude.reply('好了', all[i].number);
+        r.wait(5); // it is answered, and its turn goes on
+        expect(claude.got.length, `${ends} ${i}`).toBe(before + i + 1);
+      }
+      claude[ends]();
+      r.wait(1300);
+      expect([claude.got.slice(before).map(m => m.number), seqs(), await states()], ends).toEqual([all.map(c => c.number), [2, 2, 2, 2, 2], Array(5).fill('done')]);
+    }
+  });
+
+  it('one that was said again and is nowhere keeps the next one back for two minutes, or until it is over', async () => {
+    for (const first of ['lost', 'done', 'lost, and at rest'] as const) {
+      const { r, claude, all, seqs, states } = await several([0, 1]), take = claude.take.bind(claude);
+      claude.take = m => (m.number === all[0].number ? void claude.got.push(m) : take(m));
+      claude[first === 'lost, and at rest' ? 'finish' : 'yields']();
+      r.wait(5);
+      expect([seqs(), await states()], first).toEqual([[2, 1], ['delivered', 'delivered']]);
+      if (first === 'done') {
+        claude.reply('好了', all[0].number);
+        r.wait(0.5);
+      } else if (first === 'lost') {
+        r.wait(114);
+        expect(seqs(), first).toEqual([2, 1]);
+        r.wait(2);
+      } else r.wait(6); // ten seconds at rest, and it is not there
+      expect(seqs(), first).toEqual([2, 2]);
+      claude.reply('好了', all[1].number);
+      r.wait(1);
+      expect(await states(), first).toEqual([first === 'lost' ? 'delivered' : first === 'done' ? 'done' : 'merged', 'done']); // it came once, into that other turn
+    }
+  });
+
+  it('does not wait for one that is said for the first time', async () => {
+    const { r, claude, c } = await merged(), take = claude.take.bind(claude);
+    claude.take = m => (m.number === c.number ? take(m) : void claude.got.push(m));
+    await r.message('另一条');
+    claude.yields();
+    r.wait(1);
+    expect([claude.got.at(-2)!.seq, times(claude, c), await r.of(c)]).toEqual([1, [1, 2], { state: 'delivered', since }]);
+  });
+
+  it('one whose turn was without an answer does not keep the next one back while it has its ten minutes, and then waits for that one', async () => {
+    const { r, claude, all, seqs } = await several([0, 1]);
+    claude.yields();
+    r.wait(1);
+    expect(seqs()).toEqual([2, 1]);
+    claude.yields();
+    r.wait(1);
+    expect(seqs()).toEqual([2, 2]);
+    r.wait(900);
+    expect(seqs()).toEqual([2, 2]);
+    claude.reply('好了', all[1].number);
+    claude.yields();
+    r.wait(1);
+    expect(seqs()).toEqual([3, 2]);
   });
 
   it('waits for the next turn to end where that has begun, and for those after it, so that it is said again once', async () => {
