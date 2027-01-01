@@ -260,6 +260,21 @@ describe('a message is said at once', () => {
     expect((await r.of(step)).state).toBe('no-report');
   });
 
+  it('3: one that was taken while the session could not be read goes back with a restart, and with a stop it is over; else it is said when it can be', async () => {
+    for (const what of ['restart', 'stop', 'again'] as const) {
+      const r = new Rig(), claude = await r.opened(), { state } = claude;
+      claude.state = undefined;
+      r.wait(1);
+      const c = await r.message('样例');
+      r.wait(5);
+      expect([c.answer, await r.of(c), times(claude, c)], what).toEqual([{ ok: true, state: 'received' }, { state: 'received' }, []]);
+      if (what === 'again') claude.state = state;
+      else await r[what]();
+      r.wait(5);
+      expect([await r.of(c), r.world.claudes.flatMap(x => times(x, c))], what).toMatchObject([{ restart: { state: 'not-sent' }, stop: { state: 'not-done', reason: 'session-stopped' }, again: { state: 'delivered' } }[what], what === 'again' ? [1] : []]);
+    }
+  });
+
   it('4: where the session comes to rest without an answer it is said once more, with the same number, which a session does once; then there is none, and a late one is taken', async () => {
     const { r, claude, c } = await asked();
     claude.finish();
