@@ -1,18 +1,18 @@
 reading	criteria	content	basis
-R01	D1;D5	执行程序的操作叫 program，以 program_input 读 input，没有角色，不读变量。它是普通操作：经 execute 运行时看到空的会话，经 Session::execute 运行时读绑定与假设的只读快照；不进“仅会话操作”清单	程序契约“Program execution”；命令入口契约“Changes without co-signature”（新增操作不会签）；命令行 7 行要能单发运行
+R01	D1;D5	执行程序的操作叫 program，以 program_input 读 input，没有角色，不读变量。它是普通操作：经 execute 运行时看到空的会话，经 Session::execute 运行时读绑定与假设的只读快照；不进“仅会话操作”清单	程序契约“Program execution”；命令入口契约“Changes without co-signature”（新增操作不会签）；命令行 7 行要能单发运行。ADR-0118“未改变的事项”第 3 条与 CD-138 说先送签，前提是给闭合清单增项，这里不增，合并前由项目会话确认
 R02	D1	fn 以 fn_input 读，call 以 call_input 读，照会签清单：fn 仅会话、会改动，call 仅会话、只读。两个都已在闭合清单中，不增项	命令入口契约 992–1022 行
-R03	D1	循环体是一个作用域，每轮结束即消失。体内的 let 与局部 fn：同名的局部名在循环之外、本帧本分支之内已有时，改的就是它，所以能累加；没有时只活到这一轮结束，下一轮读到的仍是捕获或会话的值	CD-178 (1)；冻结树的累加照旧；与依赖契约的自由名规则逐条一致（src/program/free.rs 不改）
+R03	D1	循环体是一个作用域，每轮结束即消失。体内的 let 与局部 fn：同名的局部名在循环之外、本帧本分支之内已有时，改的就是它，所以能累加；没有时只活到这一轮结束，下一轮读到的仍是捕获或会话的值。参数也是本帧的局部名；与循环变量同名的 let 改的是循环变量，也只活一轮	CD-178 (1)；冻结树的累加照旧；与依赖契约的自由名规则逐条一致（src/program/free.rs 不改）
 R04	D1	同名的局部名只在分支之外时，分支里的循环先在分支的作用域里起一个、初值取外面的，循环改它，分支结束即消失	程序契约：分支是隔开的作用域
 R05	D1	块的值：以表达式或 return 结尾的是它的值，以 let 结尾的是所绑的值，以局部 fn 结尾的是那个函数，以 for 结尾的是 tuple()；循环体的 return 只结束这一轮，值不用	CD-178 (2)；冻结树同
 R06	D1	for 的来源是迭代器、列表或元组；别的种类（记录、映射、字符串在内）报 Unsupported。来源只求值一次	程序契约；ADR-0118 决策 7、8
-R07	D1	call 的名字没有绑定报 UnknownSymbol，绑的不是函数报 Unsupported，个数不符报 InvalidBinding；程序里的局部函数在运行时才查个数	ADR-0118 决策 8 第 654 行测试留给本任务定；与冻结树相同
+R07	D1	call 的名字没有绑定报 UnknownSymbol，绑的不是函数报 Unsupported。个数不符：会话的函数在函数表里又没有被局部名遮住的，读入时报 Syntax；局部函数、参数里的函数与自递归在运行时报 InvalidBinding	语法契约 1319–1327 行；ADR-0118 决策 8 第 654 行测试留给本任务定
 R08	D1	立即函数定义时只编译、取捕获、查限额，不求值：fn bad(x) = 1/0 能定义，调用时报错。两处旧断言由错误变为成功，登差异	定义时求值会误拒 x^n 一类只在给了参数之后才合法的函数体
 R09	D1;D4	捕获：定义时自由名中当时有绑定的，按值冻结。局部函数用新加的 crate 内入口取它自己的自由名，不取整个单元的	CD-180；程序契约“Capture-by-freeze”
 R10	D4	深度：函数值为 1 加上函数体与各捕获值中最深的，程序值为块的深度；建值时查，超过 max_depth 报 ResourceLimit	CD-180；编码契约
-R11	D2	帧：执行一个程序块开 1 帧，调用一次用户函数开 1 帧，顶层的 call 不另开；循环、分支、命令调用与 let 不开帧。局部绑定的存储记为帧的费用，捕获值在函数值里已计	程序契约；context 契约
+R11	D2	帧：执行一个程序块开 1 帧，调用一次用户函数开 1 帧，顶层的 call 不另开；循环、分支、命令调用与 let 不开帧。局部绑定（参数在内）的存储记为帧的费用；捕获值在函数值里已计，帧不再计一次，与冻结树不同	程序契约；context 契约
 R12	D2	src/context.rs 不改：enter_frame、set_frame_cost、leave_frame、mark、restore 已够用；表 2 已写明用户函数帧，不改会签文字。CTX-R05、CTX-R06 两段与“kept elsewhere”的措辞随批 2 改。执行机做到一半发现要改 src/context.rs 时，停下另开级 2 的一批	kalyx@390c05e20:docs/components/command/contract.md:2461；任务行 D2
 R13	D1	程序里的 approx 只有表达式与精度；作用域取运行它的请求的会话假设。会话假设只核对 binding 给了值的符号，程序里没有 binding，所以不核对会话假设；存储的值带的条件照旧	OD-C177；ADR-0118 第 8 条
-R14	D1	命令入口的 approx 照 OD-C177 改：会话假设不再核对仍自由而没有值的符号；请求自己写的 scope 照旧全部核对。改会话契约“What approx checks”一条与测试 approx_checks_the_assumptions_that_it_needs	OD-C177；CD-231；盖过 f05-t01-rules.tsv 的 R12
+R14	D1	命令入口的 approx 照 OD-C177 改：会话假设不再核对仍自由而没有值的符号；请求自己写的 scope 照旧全部核对。改会话契约“What approx checks”、“Which requests use them”（加 program）与计费表的合并一行，src/command/numerical.rs 找自由符号的一步，以及测试 approx_checks_the_assumptions_that_it_needs	OD-C177；CD-231；盖过 f05-t01-rules.tsv 的 R12
 R15	D1	状态（approx 的四种、Undecided）立即成为整个程序的结果；if 遇到 Unknown 得 Undecided，条件不是真值报 Unsupported	ADR-0118 第 21、22 条
 R16	D3	filter 的谓词：True 留，False 跳过，Unknown 以状态 Undecided 结束这一步，不是真值报 Unsupported，迭代器停在步进之前。取状态、不取错误；与冻结树的 Indeterminate 不同，登差异，errors 契约写明	值契约 270–279 行已写定；ADR-0118 第 21 条；任务行 D3
 R17	D3	搬运 iteration/mod.rs 221 行与 graph.rs 141 行中引用用户函数的部分，合计 362 行（PORTING.md 的清单）；Stage 加 Map、Filter，Poll 加 Call，路径的 Side 加相应变体，已搬变体的定义不改。执行机（冻结 786 行）新写	PORTING.md“Lines cut from the reference iteration modules”
@@ -22,8 +22,10 @@ R20	D4	函数值的显示是 fn 名(参数) = 体 或 fn 名(参数) := 块，�
 R21	D4	if (true) then 与 if true then 是两棵树，前者显示时保留括号	V05/T04 的移交；程序契约“Equality”
 R22	D4	程序值由库（parse_program 的结果）与 decode-value 得到，没有命令直接给出它；program 操作是运行，不是建值	程序契约；值契约种类表第 49 行
 R23	D4	字节照编码契约与 v05-t04-shapes.tsv 的 35 种形状；命令名与词在最后一步对开放表查。不改编码契约的规格文字	V05/T04 关闭记录；ADR-0118 决策 5
-R24	D1;D3	会话中以 input 读的操作改经带函数表的读入，函数调用先由执行机求值、再放进表达式；以 literal_input 读的操作同样。无状态的 execute 仍用空表。用 crate 内已有的 read_tree_with_calls 与 read_literal_tree，src/syntax/ 只删 is_built 上的 expect	CD-128；共用判据 L2 的例外
+R24	CD-128	会话中以 input 读的操作改经带函数表的读入，函数调用先由执行机求值、再放进表达式；以 literal_input 读的操作同样。无状态的 execute 仍用空表。用 crate 内已有的 read_tree_with_calls 与 read_literal_tree，src/syntax/ 只删 is_built 上的 expect	CD-128；共用判据 L2 的例外
 R25	D1	含用户函数调用或字面量的树不交给函数值的构建：执行机先把它们换成值。确认没有别的入口碰到 Internal	CD-163
 R26	D5	缓存键的已编译输入收 0x4A、0x4B 两种，各加一条契约向量，去掉 F05/T05 留下的“还不能作输入”。F05/T05 批 2 合入后做	OD-C193
 R27	D5	src/term/ 不改，所以不纳入 CD-53	任务行停止条件 (2)
 R28	D4	种类与 Answer 变体在批 1 随编码一起登记（共用判据 CS），批 1 排在 F05/T05 批 1 之后	共用判据 CS；项目会话的次序
+R29	D1	程序与函数体里名字的取值照会话契约“Bound names in operands”的“every expression”一行：整个是一个名字时原样取它的值，任何种类都行，没有绑定的是符号；在表达式里照该节代入，所以 substitute 不约束值里的符号，function-value、集合一类报 Unsupported。局部名与参数在先，然后捕获，然后会话。表达式的结果是 term，同 literal	会话契约 372–556 行；程序与命令入口用同一套规则。ADR-0118 决策 8 把 f-subs 写成 substitute 的一处因此不成立
+R30	D1;D3	批 2、3 登记命令时，操作个数、读角色的个数、未知操作的消息、M 与 B 的当前值、会话契约的整名表、种类与能返回状态的操作名单都照实改。命令入口契约除索引新增行以外的文字按级 2 审，三名审查者，其中一名换另一家；合并由项目会话放行	plans/kalyx.md 评审分级；共用判据 L2；移交备忘
