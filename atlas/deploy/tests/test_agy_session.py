@@ -1014,7 +1014,8 @@ class Review(Case):
                 ([self.SAYS, "\n", "again\n"], "it woke", self.SAYS + more.format(2, 3, "again") + more.format(3, 3, "it woke")),
                 ([self.SAYS], "", self.SAYS), ([self.SAYS], None, self.SAYS), ([], self.SAYS, self.SAYS), (None, self.SAYS, self.SAYS),
                 (self.SAYS, "it woke", self.SAYS + more.format(2, 2, "it woke")), (7, self.SAYS, "7" + more.format(2, 2, self.SAYS)),
-                ([{"text": self.SAYS}], "it woke", json.dumps({"text": self.SAYS}, ensure_ascii=False) + more.format(2, 2, "it woke")))):
+                ([{"text": self.SAYS}], "it woke", json.dumps({"text": self.SAYS}, ensure_ascii=False) + more.format(2, 2, "it woke")),
+                ([self.SAYS], ["it woke"], self.SAYS + more.format(2, 2, '["it woke"]')))):
             with self.subTest(earlier=earlier, last=last):
                 self.answer, report = self.whole(earlier_results=earlier, result=last), self.home / f"{n}.md"
                 self.assertEqual(self.review(report=str(report)), cli.READ)

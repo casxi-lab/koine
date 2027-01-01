@@ -271,10 +271,9 @@ def review(config, account, title, model, effort, brief, folder, session, run=ru
 def _parts(said):
     """What the session said at the end of each of its turns, in order. There is another turn when something wakes it, such
     as the end of a command in the background, and then the report may be in an earlier one."""
-    earlier = said.get("earlier_results") or []
+    earlier, last = said.get("earlier_results") or [], said.get("result")
     parts = [one if isinstance(one, str) else json.dumps(one, ensure_ascii=False)
-             for one in (earlier if isinstance(earlier, list) else [earlier])]
-    parts += [said["result"]] if isinstance(said.get("result"), str) else []
+             for one in (*(earlier if isinstance(earlier, list) else [earlier]), *([] if last is None else [last]))]
     parts = [one.strip("\n") for one in parts if one.strip()]
     return "".join(f"\n\n---\n\n（会话后来又说的，第 {n} 段，共 {len(parts)} 段）\n\n{one}" if n > 1 else one
                    for n, one in enumerate(parts, 1))
