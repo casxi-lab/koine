@@ -1,0 +1,80 @@
+criterion	item_key	category	summary	expected_value	source_note
+D1	K01	corpus	等边三角形	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K02	corpus	垂直平分线（尺规）	coord_max=2 (over 5 configs: 1/2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K03	corpus	角平分线与对边交点	coord_max=2 (over 5 configs: 2); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K05	corpus	垂足	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K07	corpus	迁移线段	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K08	corpus	迁移角并保持长度	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K10	corpus	圆外一点的切线	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K11	corpus	由三段长作三角形	coord_max=4 (over 5 configs: 2/4); measure_max=8	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K12	corpus	黄金分割点	coord_max=2 (over 5 configs: 2); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K13	corpus	外心	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K14	corpus	内心与内切圆	coord_max=4 (over 5 configs: 4); measure_max=8	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K15	corpus	旁心	coord_max=4 (over 5 configs: 4); measure_max=8	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K17	corpus	垂心	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K18	corpus	欧拉线	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K19	corpus	九点圆	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K20	corpus	费马点	coord_max=2 (over 5 configs: 2); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K21	corpus	类似重心	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K22	corpus	垂足三角形	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K23	corpus	费尔巴哈点	coord_max=4 (over 5 configs: 4); measure_max=8	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K27	corpus	根轴	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K29	corpus	外公切线	coord_max=2 (over 5 configs: 1/2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K31	corpus	托勒密定理	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K32	corpus	西姆松线	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K33	corpus	阿波罗尼斯圆	coord_max=2 (over 5 configs: 1/2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K34	corpus	与三圆相切的圆	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K35	corpus	正六边形	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K37	corpus	正五边形	coord_max=4 (over 5 configs: 4); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K38	corpus	正十七边形	coord_max=16 (over 5 configs: 16); measure_max=16	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K44	corpus	反演	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K47	corpus	两焦点与一点定椭圆	coord_max=4 (over 5 configs: 4); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K52	corpus	瓦特连杆	coord_max=2 (over 5 configs: 2); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K54	corpus	帕普斯	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K56	corpus	帕斯卡（圆上）	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K58	corpus	拿破仑	coord_max=2 (over 5 configs: 2); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K60	corpus	密克尔点	coord_max=1 (over 5 configs: 1); measure_max=2	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D1	K62	corpus	蝴蝶定理	coord_max=4 (over 5 configs: 4); measure_max=4	artifacts/kyklo-planning-2026-12-22/scratch/g4-feasibility/a_corpus.txt
+D3	D3-01	main_table	√2+√5+√13（8次）	默认行，约78,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:24
+D3	D3-02	main_table	内切圆半径 1/(a+b+c)（8次），分步	默认行，约98,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:25
+D3	D3-03	main_table	内心 x，分步最后一次乘法	默认不行，415,000（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:26
+D3	D3-04	main_table	内心 y，分步最后一次乘法	默认不行，410,500（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:27
+D3	D3-05	main_table	内心 x，单式一次算完	默认不行，376,000（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:28
+D3	D3-06	main_table	内心 x，化简式 9/2+(3/2)√10-√26-(1/2)√65	默认不行，118,000（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:29
+D3	D3-07	main_table	内心 x，给定8次域内算	默认行，38,300（重建域36,800，算x约1,500）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:30
+D3	D3-08	main_table	上一行域内内心 x 转代数数	默认不行，130,750（扣重建域约94,000；撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:31
+D3	D3-09	main_table	交点链第1步（2次）	默认行，每次运算不超过10,800	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:32
+D3	D3-10	main_table	交点链第2步（4次）	临界：11次中3次不行（104,500/133,000/126,250）；单式 x=248,500、y=228,250（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:33
+D3	D3-11	main_table	交点链第3步（8次）	默认不行：平方973,000/916,000，和3,170万，乘6.3亿/6.7亿，x/y全放开各约30秒；先撞工作量再撞4096位（4166-4887位）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:34
+D3	D3-12	main_table	交点链第4步（16次）	默认不行：前两减法1,966,000/1,810,000，首平方60秒未完；先撞工作量再撞整数位数	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:35
+D3	D3-13	main_table	交点链第5步（32次）	不行（推断），工作量未知	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:36
+D3	D3-14	step_ops	交点链单运算 Dx²（第1-3步）	60 / 34,187 / 973,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:121
+D3	D3-15	step_ops	交点链单运算 Dy²（第1-3步）	60 / 40,000 / 916,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:122
+D3	D3-16	step_ops	交点链单运算 Dx²+Dy²（第1-3步）	62 / 48,812 / 31,744,000（位数放开）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:123
+D3	D3-17	step_ops	交点链单运算 4/d²-1/4（第1-3步）	103 / 13,703 / 65,968	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:124
+D3	D3-18	step_ops	交点链单运算 t=√…（第1-3步）	4,644 / 27,906 / 187,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:125
+D3	D3-19	step_ops	交点链单运算 Dy·t（第1-3步）	10,093 / 104,500 / 633,856,000（位数放开）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:126
+D3	D3-20	step_ops	交点链单运算 Dx·t（第1-3步）	10,140 / 81,156 / 670,720,000（位数放开）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:127
+D3	D3-21	step_ops	交点链单运算 x（第1-3步）	10,328 / 133,000 / 全放开33秒	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:128
+D3	D3-22	step_ops	交点链单运算 y（第1-3步）	10,750 / 126,250 / 全放开30秒	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:129
+D3	D3-23	operand_and_alg_at	单独读入8次 a+b+c 的开销	约96,900	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:131
+D3	D3-24	operand_and_alg_at	单独读入4次 t 的开销	约29,600	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:131
+D3	D3-25	operand_and_alg_at	第3步 Dx² 改用 alg-at 求多项式 x²	默认行，98,300（对照乘法973,000）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:133
+D3	D3-26	field_chain	给定域内算交点链第3步坐标	默认行，约14,100（重建域11,100）；单生成元基112位 vs 乘积基≤7位（被开方数54位）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:40;kyklo-reply.md:78
+D3	D3-27	field_chain	给定域内算交点链第4步坐标	默认不行，约222,000（重建域204,000，仅放开工作量行）；单生成元基451位 vs 乘积基≤7位（被开方数111位）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:40;kyklo-reply.md:78
+D3	D3-28	field_chain	给定域内算交点链第5步坐标	读入操作数即超4096位；单生成元基2181位 vs 乘积基≤7位（被开方数287位；第2步单基17位、第1步被开方数5位、第2步13位）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:40;kyklo-reply.md:78
+D3	D3-29	approx_chain	approx 嵌套式交点第1步 x（约20位二进制精度，不在v0.2.0）	默认行，2,600	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:39
+D3	D3-30	approx_chain	approx 嵌套式交点第2步 x（约20位，不在v0.2.0）	默认行，22,500	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:39
+D3	D3-31	approx_chain	approx 嵌套式交点第3步 x（约20位，不在v0.2.0）	默认行，约100,000	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:39
+D3	D3-32	approx_chain	approx 嵌套式交点第4步 x（约20位，不在v0.2.0）	默认不行，416,000（撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:39
+D3	D3-33	approx_chain	approx 嵌套式交点第5步 x（约20位，不在v0.2.0）	默认不行，撞节点数8,192	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:39
+D3	D3-34	field_to_alg	域内内切圆半径转代数数	默认不行，164,500（扣重建域约127,000；撞工作量）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:72
+D3	D3-35	alg_root	alg-root 正七边形 2cos(2π/7)	默认行，4,200	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:84
+D3	D3-36	alg_root	alg-root 三等分120° cos 40°	默认行，4,700	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:84
+D3	D3-37	compare_and_zero	approx 64位 √(7+2√10)-√2-√5（不在v0.2.0）	默认行，17,400（区间含零）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:92
+D3	D3-38	compare_and_zero	approx 隐藏零 √(√(7+2√10)-√2-√5)（不在v0.2.0）	默认下报 ResourceLimit（alg 答 0）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:92
+D3	D3-39	compare_and_zero	alg-compare √2+√5+√13 与 29/4	默认行，66,800	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:93
+D3	D3-40	compare_and_zero	alg-compare √5+√6+√18 与 √4+√12+√12	默认行，70,750	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:93
+D3	D3-41	compare_and_zero	alg-compare √(7+2√10) 与 √2+√5	默认行，38,300（答相等）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:93
+D3	D3-42	compare_and_zero	alg-compare 四个平方根之和（16次）与 8	默认上限下超限	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:93
+D3	D3-43	compare_and_zero	approx 比较 √2+√5+√13 与 29/4（不在v0.2.0）	默认行，5,900（区间分离）	artifacts/kalyx/0.3-line/consults-20261223/kyklo-reply.md:93
