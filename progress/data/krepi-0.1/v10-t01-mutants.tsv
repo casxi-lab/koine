@@ -1,0 +1,33 @@
+mutant	name	row	file	line	fails	note
+M01	batch-65	137	kernel/src/vm.rs	120	Release；RevokeStep	简称：V 为 krepi@452f42ba 的 docs/domains/memory/vm；`row` 是契约入口表的行（V/contract.md），`line` 是改动落在的第一行，都对该提交；`fails` 写必须失败的精化陈述所属的根，登记时换成定理名，并加上所改函数自己的引理。M01–M30 依次是 V/proof.md 变异表的 30 行，改法照那张表，只有 M05、M06、M19、M24–M26、M29 在这里写准一处连续文字的改法（工具一个变异只换一处）。能否分开都由读代码推出，没有跑过；登记之前逐个照这里的状态求值。本行：常量写 65；256 页的区域，第一步的进度为 65
+M02	call-pages-513	137	kernel/src/vm.rs	116	Commit；Decommit；Mprotect	常量写 513；513 页：原代码 Length，变异往下查
+M03	config-short-record	138	kernel/src/vm.rs	272	CheckConfig	长度检查放到 63，缺的一字节读作 0：`le32(record, 60)` 的第四个字节要改成有界的读；63 字节、其余有效的记录，原代码拒绝
+M04	config-metadata-down	138	kernel/src/vm.rs	309	CheckConfig	去掉加 1；1 帧、1 个进程槽：原代码 1 页，变异 0 页
+M05	new-highest-first	139	kernel/src/vm/pool.rs	61	PoolNew	原意是最高的帧先取，链的次序与栈顶在两处；写成一处：`top` 取 `pages - 1`，2 帧以上时从栈顶走 `count` 步走不成空闲栈，关系不成立
+M06	new-frame-missing	139	kernel/src/vm/pool.rs	62	PoolNew	`count` 写 `pages - 1`；任何 `pages ≥ 1` 都少一帧
+M07	free-counts-every	140	kernel/src/vm/pool.rs	81	PoolFree；Commit	给 `frames`；取走一帧之后不同；commit 的空闲页检查也用它
+M08	take-not-linked	140	kernel/src/vm/pool.rs	183	PoolTake；Commit	`hold` 里去掉写链头的一行；commit 也经过它
+M09	take-committed-kind	140	kernel/src/vm/pool.rs	104	PoolTake	kind 写 COMMITTED
+M10	next-towards-head	141	kernel/src/vm/pool.rs	112	PoolNext；Acknowledge	读 PREVIOUS；链上两帧以上才不同；撤权的续步也用它
+M11	next-address-rounded	141	kernel/src/vm/pool.rs	251	PoolNext	去掉低 12 位的检查；帧地址加 8：原代码 none
+M12	new-slot-recorded	142	kernel/src/vm/regions.rs	49	RegionsNew；RevokeStep	首个字写 1；撤权完成时也写这个值
+M13	reserve-pending-free	143	kernel/src/vm/regions.rs	160	Reserve	走到待释放的行就跳过；与它相交的 `reserve`：原代码 Overlap
+M14	reserve-after-last	143	kernel/src/vm/regions.rs	161	Reserve	地址为 0 时不看空隙；两个区域之间有空位时不同
+M15	reserve-other-row	143	kernel/src/vm/regions.rs	188	Reserve	取最高的空行；规格没有行号，只由 Reserve 自己写的“取最低空行”一款杀
+M16	commit-slot-lost	144	kernel/src/vm/checks.rs	184	Commit	只记第二个槽；跨两个新槽的 commit
+M17	commit-level-2-free	144	kernel/src/vm/checks.rs	412	Commit	去掉空集加 1；用了 31 张表、没有槽时 commit 1 页：原代码 OutOfTables
+M18	commit-ends-checked	144	kernel/src/vm/checks.rs	163	Commit	只查首尾两页；中间一页已提交的 3 页
+M19	decommit-count-early	145	kernel/src/vm/operations.rs	97	Decommit	表里写的是两处：调用时减、每帧不减。写成一处：调用时就减；Decommit 的后置（行的计数不变）杀
+M20	decommit-skips-read-only	145	kernel/src/vm/checks.rs	208	Decommit	`None` 写成 `Some(Kind::UserReadOnly)`；首页只读、次页读写
+M21	mprotect-map-first	146	kernel/src/vm/checks.rs	251	Mprotect	`mapping` 写 true
+M22	mprotect-executable	146	kernel/src/vm/checks.rs	245	Mprotect	只读的一支写 `Kind::UserReadExecute`
+M23	mprotect-rights-late	146	kernel/src/vm/checks.rs	237	Mprotect	执行位的检查放到阶段之后；待释放的区域加执行位：原代码 ExecuteDenied，变异 Pending
+M24	release-live-between	147	kernel/src/vm/checks.rs	292	Release	`phase` 保留原值
+M25	release-restarts	147	kernel/src/vm/checks.rs	291	Release	最短的改法（查找从首页起）与原代码等价：`State.PendingSwept` 说进度之前没有映射的页，找到的仍是同一页。所以改成进度从头算：`progress` 写 `batch`；128 页的区域第二步的进度，原代码 128，变异 64
+M26	acknowledge-return-unzeroed	148	kernel/src/vm/acknowledge.rs	110	Acknowledge	查找与归还在两个函数里；写成一处：取游标时把归还的解除映射当作已清零（`zeroing` 写 true），于是不给清零计划就归还
+M27	acknowledge-one-item	148	kernel/src/vm/acknowledge.rs	261	Acknowledge	装载帧也贷记到已提交页；撤权一个装载帧
+M28	acknowledge-chain-kept	148	kernel/src/vm/pool.rs	161	Acknowledge	`give_back` 里去掉越过该帧的一行
+M29	revoke-from-end	149	kernel/src/vm/acknowledge.rs	386	RevokeStep	从链头走到末帧再给；要一个新的循环函数，与调用写在一处连续的文字里；链上两帧以上才不同
+M30	revoke-rows-kept	149	kernel/src/vm/acknowledge.rs	91	RevokeStep	只清游标；链空而区表还有行的进程
+S1	return-frame-one-item	148	verification/Krepi/Spec/Vm/Acknowledge.lean	48	Acknowledge	规格变异，照 V/proof.md 的 Specification mutations：`State.returnFrame` 对装载帧也贷记已提交页；预期 Acknowledge 在装载帧的清零计划上不成立。仍成立即“规格弱于实现”，登记发现交负责人
+S2	release-progress-to-last	147	verification/Krepi/Spec/Vm/Operations.lean	196	Release	规格变异：`State.release` 的进度只推到该步最后一个已提交页之后；预期 Release 在末页未提交的一步上不成立
