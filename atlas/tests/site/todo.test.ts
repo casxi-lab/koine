@@ -200,6 +200,7 @@ describe('a session that begins to ask', () => {
   it('moves a task that has not begun too, and none that is done', () => {
     const of = (name: string, task: string) => columnsOf(atlas, withSessions(l, session(name, asking('dialog'))), NOW).flatMap(x => COLUMNS.filter(c => x.columns[c].some(k => k.task === task)));
     expect([of('Koine 0.4 A01/T00', `${B}/T00`), of('Koine 0.4 A00/T00', 'koine/0.4/A00/T00')]).toEqual([['yours'], ['done']]);
+    expect(columnsOf(atlas, withSessions(l, session('Koine 0.4 A01/T00', asking('dialog'))), NOW).flatMap(x => x.columns.yours).find(c => c.task === `${B}/T00`)!.waits).toBe('你点一个对话框');
   });
 });
 

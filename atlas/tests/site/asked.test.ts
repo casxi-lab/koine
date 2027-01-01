@@ -5,10 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { askedOf } from '../../shared/ask.ts';
 import type { Stage } from '../../shared/command/stages.ts';
 import { questionAbout, rowSaid } from '../../src/board/command.ts';
-import { askerOf } from '../../src/board/steps.ts';
-import { todosOf, together } from '../../src/board/todo.ts';
+import { boardRecent } from '../../ledger/board-view.ts';
+import { board } from '../../src/board/board.ts';
+import { columnsOf } from '../../src/board/columns.ts';
+import { askerOf, type BoardLive } from '../../src/board/steps.ts';
+import { owing, todosOf, together } from '../../src/board/todo.ts';
 import { buildAtlas } from '../../src/data/atlas.ts';
-import { core, event, live } from '../fixtures/board/sample.ts';
+import type { EventDraft } from '../lib/ledger-branch.ts';
+import { confirm, core, event, live, NOW, started } from '../fixtures/board/sample.ts';
 
 const atlas = buildAtlas(core), ONE = 'krepi/0.1/F00/T02', TWO = 'krepi/0.1/F00/T04', THREE = 'koine/0.4/A01/T00';
 /** Asked by the session of the task itself, or by that of its project. */
@@ -32,6 +36,33 @@ describe('the questions that the sessions ask themselves', () => {
     const task = { session: 'task', label: 'Krepi 0.1 F00/T02' }, l = live({}, [asks('OD-K11', ONE), asks('OD-K12', ONE, false)]), by = (session: object) => ({ ...l.recent!, events: l.recent!.events.map(e => (e.type === 'decision.open' ? { ...e, actor: session } : e)) });
     expect([askerOf(by(task), 'OD-K11'), askerOf(by(task), 'OD-K12'), askerOf(by({ session: 'project' }), 'OD-K11'), askerOf(by(task), 'OD-K99'), askerOf(null, 'OD-K11')]).toEqual([ONE, undefined, undefined, undefined, undefined]);
     expect(questionAbout(atlas, { ...l, recent: by(task) }, 'OD-K11')).toMatchObject({ project: 'krepi', tasks: [ONE], by: ONE });
+  });
+
+  it('A02/T03, case 2: one that a session has asked itself waits for him now, whether its task has begun or not, and is in each number; not of a task that is over, nor one that the project\'s session has asked, or nobody knows who', () => {
+    const D = 'OD-D11', stop = event('task.stop', THREE, { rule: 3, record: 'progress/history/koine/2026-12-24-stop.md', until: '负责人决定' });
+    const start = event('claim.propose', THREE, { claim: 'start', record: 'progress/history/koine/2026-12-24-a01-t00-start.md', values: {} });
+    const close = [started(THREE), confirm(THREE, 'checked', { criteria_checked: ['D1'] }, 'close'), confirm(THREE, 'close', { result: 'PASS' })];
+    /** What a page has when this has been, and then the question. */
+    const page = (before: EventDraft[], own = true): BoardLive => {
+      const l = live({}, [...before, asks(D, THREE, own)]);
+      return { ...l, recent: { ...l.recent!, events: l.recent!.events.map(e => (e.subject === D ? { ...e, actor: { ...(e.actor as object), session: own ? 'task' : 'project' } } : e)) } };
+    };
+    const over = buildAtlas({ ...core, entities: core.entities.map(e => (e.id === THREE ? { ...e, work: 'CANCELLED' } as typeof e : e)) }), early = page([]);
+    for (const [label, l, isHis, its = atlas] of [
+      ['not begun', early, true], ['its start waits for the merge', page([start]), true], ['begun', page([started(THREE)]), true], ['stopped before it began', page([stop]), true], ['stopped', page([started(THREE), stop]), true],
+      ['closed', page(close), false], ['cancelled', page([]), false, over], ['asked by the session of the project', page([], false), false],
+      ['without the events', { ...early, recent: null }, false], ['longer ago than they go', { ...early, recent: { after: early.recent!.events.length, events: [] } }, false], ['the little that a phone begins with', { ...early, recent: boardRecent(early.recent!.events) }, false],
+    ] as [string, BoardLive, boolean, typeof atlas?][]) {
+      const { mine, lead, starts, later } = todosOf(its, l), at = mine.filter(t => t.ref === D);
+      expect([at.length, later.filter(a => a.id === D).length], label).toEqual(isHis ? [1, 0] : [0, 1]);
+      expect([owing(its, l), mine.length + lead.length + starts.length + later.length], label).toEqual([mine.length, board(its, l).asks.length]);
+      if (!isHis) continue;
+      expect(at[0], label).toMatchObject({ need: 'answer', why: '总览的看板在等这个回答', tasks: [THREE] });
+      const cards = columnsOf(its, l, NOW).flatMap(lane => lane.columns.yours).filter(c => c.task === THREE);
+      expect(cards.map(c => c.waits), label).toEqual([`你回答 ${D}`]);
+    }
+    // It is one more than there were.
+    expect([owing(atlas, live()), owing(atlas, early), owing(atlas, page([], false))]).toEqual([6, 7, 6]);
   });
 
   it('A02/T03, row 20 and states 6 to 13: says how far an answer is, and of one without that what it said before', () => {

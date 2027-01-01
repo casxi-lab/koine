@@ -4645,7 +4645,10 @@ by hand or read from a text, a title or a narrative cell.
   to read there is no number, which would say that nothing waits; the board has — for 可开工 and 等你 then, and the
   overview's 在做 says 在走 alone.
 - A question holds up a task it names once that is in hand, from the claim of its start on, though the record of that is not merged
-  (`going` of `board()`); one that names only tasks not begun can wait.
+  (`going` of `board()`); one that names only tasks not begun can wait. Not one that the session of a task has asked itself
+  (`askerOf`; koine/0.4/A02/T03): that session waits, whether its start is in the ledger yet or not, until the task is closed or
+  cancelled. Only the event says who has asked: where the page does not hold it, as in the little that a phone begins with, the
+  question is among those that can wait.
 - In `mine` a thing is of one of three kinds: 授权, a merge to approve or an operation a session wants to do; 处置, a stopped
   task or a session that stands still without one; 回答, a question of the ledger or of a session. The sessions are those that
   stand at a prompt in the app (`prompts.ts`) or, with no task, are blocked; what the ledger and a session both say of one
@@ -4661,8 +4664,8 @@ by hand or read from a text, a title or a narrative cell.
   session; where the last events do not have that answer it still waits for the agents. `/sessions` says whom a *session*
   waits for, and has a rule of its own.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
-  task, a question that names a task in hand or that one waits for); a gate to pass, a task to close; a batch to open, a
-  task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
+  task, a question that names a task in hand or that one waits for, or that a task's session has asked); a gate to pass, a
+  task to close; a batch to open, a task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
   project's session does these (DD-575), the last is `later`.
 - A rejected claim is said with the reconciler's reason. One disposition is left out (DD-587): of a finding that is settled
   already, by whichever disposition, rejected because the finding is not assigned to the task (`not-assigned`). Nothing is
