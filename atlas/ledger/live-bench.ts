@@ -27,6 +27,7 @@
 // pages, or the two pages of step 5 differ. --dir must be
 // new or empty, and short (it holds the service's sockets: at most 90 bytes). Needs what the test service needs
 // (README, Local PostgreSQL; `npm run -s native:build`) and Playwright's Chromium (`npx playwright install chromium`).
+//
 // With --stage (koine/0.4/A02/T02 D5) what is timed is a session's report of how far its batch is: from just before its `stage` is called until
 // the card of its task on an open board says that phase. Each of the sessions, three at most (the slots that a stage begins with), has a
 // task of its own and a channel server of its own, which are the real ones, with the program that writes each event; what stands for Claude Code and
