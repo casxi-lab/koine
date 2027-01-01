@@ -26,7 +26,7 @@
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工 |
-| krino/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1、D2、D5 勾选；批 3（review）；[2026-12-31-c00-t00-batch2](../../progress/history/krino/2026-12-31-c00-t00-batch2.md) |
+| krino/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1、D2、D5 勾选；批 3（fixing）；[2026-12-31-c00-t00-batch2](../../progress/history/krino/2026-12-31-c00-t00-batch2.md) |
 | krino/0.1/C00/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
