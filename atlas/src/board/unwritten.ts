@@ -8,7 +8,7 @@ import { FAILED, wordOf } from './notices.ts';
 
 const UNREAD = '判据没有核成', WHY: Readonly<Record<string, string>> = {
   ...FAILED, 'plan-not-set': UNREAD, 'plan-unread': UNREAD, 'plan-late': UNREAD, 'not-in-plan': '计划里没有这个任务', criterion: '计划里没有它写的判据', 'not-there': '代理与台账里都没有', 'too-often': '报得太勤',
-  'server-409': '同时有别的事件写进来', internal: '台账代理出了错', 'peer-cwd': '认不出写的是哪个目录', 'not-its-own': '写台账的程序不认这一种', 'not-the-agent': '答话的不是台账代理', 'key-not-in-use': '签名的密钥现在不能用',
+  'server-409': '同时有别的事件写进来', internal: '台账代理出了错', 'peer-cwd': '认不出写的是哪个目录', 'not-its-own': '写台账的程序不认这一种', 'not-the-agent': '答话的不是台账代理', 'key-not-in-use': '签名的密钥现在不能用', 'not-read-back': '台账代理还没有读全台账', 'peer-cwd-timeout': '认写的是哪个目录花了太久',
   'batch-not-open': '这一批没有开着', 'batch-not-next': '它不是下一批', 'start-not-effective': '任务还没有开工', 'record-unmerged': '上一份记录还没有合并', 'not-in-slot': '任务不在活动位上', 'not-as-signed': '与你签的不一样',
   'no-such-command': '台账里没有这条命令', 'command-used': '这条命令用过了', 'command-withdrawn': '这条命令撤回了', 'command-voided': '这条命令作废了',
   'tier-without-agent': '写了档位的角色没有代理', 'no-tier': '档位里一个角色也没有', 'plan-unknown': '代理读不到这一版的计划',

@@ -93,7 +93,7 @@ export function refusalOf({ code, reason }: Pick<Rejection, 'code' | 'reason'>):
  */
 export interface LedgerOf { socket: string; agent: number; worktrees: string; projects: string[]; koine?: string }
 export interface Task { op: 'task'; task: string; ledger?: LedgerOf }
-/** `waits`: it is in the agent's queue, and is not to be put there twice. */
+/** `waits`: it is in the agent's queue, or may be, and is not to be put there twice. */
 export interface Write { op: 'write'; draft: Draft; waits?: true }
 
 export interface Told {

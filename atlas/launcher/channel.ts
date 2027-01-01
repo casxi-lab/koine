@@ -181,7 +181,7 @@ const FAILED: Record<string, string> = {
   'too-often': `报得太勤，一小时至多 ${AN_HOUR} 件`,
   'plan-not-set': '判据没有核成，这里没有配 koine 的主 checkout', 'plan-unread': '判据没有核成，读不到这一版的计划', 'plan-late': '判据没有核成，读计划太久了', 'not-in-plan': '计划里没有这个任务', criterion: '计划里这个任务没有这样的判据',
 };
-const ANEW = '现在到了哪一步，再报一次就行';
+const ANEW = '之后没有再报过别的步，就把它再报一次';
 /** What came of an event, as the agent said it. */
 const entered = (w: Written): string =>
   w.is === 'stored' ? `台账：记进了${w.seq === undefined ? '' : `（seq ${w.seq}）`}` : w.is === 'queued' ? '台账：在代理里排着，还没有记进'

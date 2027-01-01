@@ -80,7 +80,7 @@ export class LedgerWriter {
     this.isOver = false;
     return false;
   }
-  /** It is in the agent's queue already, where a server before this one has put it. */
+  /** It is in the agent's queue already, or may be, where a server before this one has put it. */
   follow(draft: Draft): void {
     if (this.wrote[draft.id] || this.waiting.has(draft.id)) return;
     this.waiting.set(draft.id, draft);

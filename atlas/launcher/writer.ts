@@ -5,8 +5,8 @@
 // It writes for the task that it is told and for no other, and only what is on the list here: whatever else it is given it refuses by itself,
 // before it connects, and does not leave it to the agent. What the agent answers it hands back in the agent's words.
 //
-// Without an answer nobody knows whether the event is written. So it is asked again with the same event, by whose id the ledger has it once at
-// most, for not quite a minute; then it is `unknown`, and nobody is to write it anew.
+// Without an answer nobody knows whether the event is written, or waits in the agent's queue. So that is looked at first, and once it is empty the same
+// event is sent again, by whose id the ledger has it once at most, for not quite a minute; then it is `unknown`, and nobody is to write it anew.
 //
 // A batch is opened with criteria that the task has in the plan, which no guard looks at (row 66): they are looked up first (criteria.ts), and
 // where that cannot be done nothing is written.
