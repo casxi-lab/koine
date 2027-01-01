@@ -374,6 +374,17 @@ describe('a message is said at once', () => {
     }
   });
 
+  it('4: where that server is gone and the session is at work, it is waited for it, however long that is', async () => {
+    const { r, claude, c } = await asked();
+    claude.state = undefined;
+    claude.set('busy');
+    r.wait(700);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1], expect.objectContaining({ state: 'delivered' })]);
+    claude.set('idle');
+    r.wait(12);
+    expect([times(claude, c), (await r.of(c)).state]).toEqual([[1], 'no-report']);
+  });
+
   it('3 and 4: where the file of the session cannot be read it is told nothing, the first time or again, and is not taken to be at rest', async () => {
     const r = new Rig(), claude = await r.opened(), unread = () => writeFileSync(r.fileOf(1, claude.pid), '{');
     unread();

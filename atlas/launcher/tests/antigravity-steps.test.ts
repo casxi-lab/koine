@@ -605,6 +605,17 @@ describe('T04, case 26: what was stopped does not count any more', () => {
     }
   });
 
+  it('so it does for a stop that is signed after that', async () => {
+    const r = await rested(), a = await step(r);
+    await r.pass(6);
+    r.app.last.stop(true);
+    await r.pass(6);
+    await saysMore(r);
+    const s = await stop(r);
+    await r.pass(6);
+    expect([await of(r, s), await of(r, a), ended(r)]).toEqual(['done', 'not-followed session-stopped', [{ number: a.number, seen: true }]]);
+  });
+
   it('one that he stopped there and had it go on with is done when the ledger has it, and is not named', async () => {
     const r = await rested(), a = await step(r);
     await r.pass(6);
@@ -674,11 +685,11 @@ describe('T04: a launcher that is started again', () => {
       ['taken back in the App', r => void r.app.last.steps.splice(0, 2)],
       ['refused', r => void (r.app.fault = (m, body) => (m === 'GetCascadeTrajectorySteps' && body.stepOffset > 0 && reads(r).every(n => n > 0) ? { then: { status: 400, body: {} } } : undefined))],
     ] as [string, Parameters<typeof again>[0] & object][]) {
-      const { r, a } = await again(change);
-      expect([reads(r).includes(0), await of(r, a)], what).toEqual([true, 'delivered app-ledger over']);
+      const { r, a } = await again(change), at = (): number => JSON.parse(readFileSync(file(r), 'utf8')).sessions[0].at;
+      expect([reads(r).includes(0), await of(r, a), at()], what).toEqual([true, 'delivered app-ledger over', r.app.last.steps.findIndex(s => s.of === a.number)]);
       const b = await step(r);
       await r.pass(6);
-      expect([await of(r, a), await of(r, b), JSON.parse(readFileSync(file(r), 'utf8')).sessions[0].at], what).toEqual(['no-report app-ledger', 'delivered app-ledger', r.app.last.steps.findIndex(s => s.of === b.number)]);
+      expect([await of(r, a), await of(r, b), at()], what).toEqual(['no-report app-ledger', 'delivered app-ledger', r.app.last.steps.findIndex(s => s.of === b.number)]);
     }
   });
 
