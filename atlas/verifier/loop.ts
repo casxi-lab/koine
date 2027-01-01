@@ -14,8 +14,9 @@
 // every 5 when not. What comes of that the site hears at once: the request that hangs is given up and another one made; a command
 // that was on its way with the first is given again. What is new before a request is made does not keep that back: the site is asked
 // not to hold it (`hurried`). The reports then have the launcher and how far each command is besides, or that there
-// is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `asBefore`), and
-// if it refuses that too, one without any of it, and all of it again after a while. That something was left out a header says, which an
+// is none any more. A server that refuses one (400) is an older one: it gets the same without what came last (carry.ts, `withoutTalk`), then
+// without what came before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
+// sessions answered to the owner is in the report too, and with the launcher until the site has it. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
 // What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
 //
@@ -26,7 +27,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readSecret } from '../ledger/agent/secrets.ts';
 import { checkServerUrl } from '../ledger/agent/server.ts';
 import { isObj } from '../shared/ledger/validate.ts';
-import { asBefore } from './carry.ts';
+import { asBefore, type LauncherReport, withoutTalk } from './carry.ts';
 import type { Config } from './config.ts';
 import { MAX_ANSWER } from './ledger.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
@@ -44,8 +45,9 @@ const SPARE = 20, SPARE_MS = 60_000;
 const BUSY_MS = 2000, IDLE_MS = 5000;
 /** How long a server that refused a report gets less of the launcher's part. */
 const LESS_MS = 10 * 60_000;
-/** How much of it a report has: all, what a server of the third batch knows, or none. */
-const ALL = 0, KNOWN = 1, NONE = 2;
+/** How much of it a report has: all, all but what the sessions answered, what a server of koine/0.4/A02/T01's third batch knows, or none. */
+const ALL = 0, MUTE = 1, KNOWN = 2, NONE = 3;
+const LESS: Record<number, (r: LauncherReport) => LauncherReport> = { [MUTE]: withoutTalk, [KNOWN]: asBefore };
 /** With a report that has nothing of the launcher though there is something to tell (deploy/atlas_server/commands.py, UNTOLD). */
 const UNTOLD = { 'atlas-untold': 'launcher' };
 
@@ -115,7 +117,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
     const began = clock(), { launcher: whole } = verifier;
     if (began >= lessUntil) much = ALL;
     // To a server of the third batch it says that there is no launcher any more to leave it out.
-    const plain = much === NONE, launcher = much === ALL ? whole : plain || !whole ? undefined : asBefore(whole);
+    const plain = much === NONE, launcher = much === ALL ? whole : plain || !whole ? undefined : LESS[much](whole);
     const sent = [...results.values()].slice(0, LISTED);
     hurried = gaveUp || hanging.signal.aborted;
     gaveUp = false;
@@ -128,12 +130,14 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
       given = await ask(report, launcher === undefined && whole !== undefined ? UNTOLD : {});
     } catch (e) {
       if (!(e instanceof Status && e.status === 400 && !plain && (whole !== undefined || sent.some(r => r.stage || r.of)))) throw e;
-      log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less'
+      if (known || much !== MUTE) log(known ? 'the site refuses the part of a report that is about the launcher (400), which it has taken before: it is told less'
         : much === ALL ? 'the site does not know all of the launcher\'s part of a report: it is told what one before it knew' : 'the site does not know the launcher yet: it is told what it knows');
       if (much === ALL) lessUntil = clock() + LESS_MS;
-      much = much === ALL ? KNOWN : NONE;
+      // Where there is no such thing in it, a report without it is the same once more.
+      much = much === ALL && whole?.talk === undefined ? KNOWN : much + 1;
       return;
     }
+    if (launcher?.talk) verifier.replied(launcher.talk.map(r => r.number));
     known ||= whole !== undefined && much === ALL;
     for (const r of sent) {
       results.delete(r.digest);

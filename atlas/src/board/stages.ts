@@ -72,6 +72,8 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   superseded: (_, c) => (c?.kind === 'stop' ? ['后面签的一条又把会话开起来了', '还要停，就重新签一次。'] : ['后面签的一条取代了它', '以后面那条为准。']),
   stuck: () => ['会话说停住了', LOOK],
   declined: () => ['会话说没有做', LOOK],
+  'old-channel': () => ['这个会话里送消息的程序是旧的一版，答不了消息', '先重启这个会话，再重新签。'],
+  replied: () => ['会话已经答了', '不用再签。'],
   'not-resumed': () => ['会话停了，没有再开起来', '还要它，就再签一次重启。'],
 };
 /** The same table for a word that may be unknown to it. */

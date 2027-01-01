@@ -4,7 +4,7 @@
 import net from 'node:net';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
 import { isObj } from '../shared/ledger/validate.ts';
-import { type ChannelState, type Message, readLines, RESULTS } from './wire.ts';
+import { type ChannelState, type Heard, type Message, readLines, RESULTS } from './wire.ts';
 
 export interface Channel {
   /** What the channel server said last; none before it has answered. */
@@ -12,6 +12,8 @@ export interface Channel {
   /** It has ended, or could not be made. */
   readonly closed: boolean;
   send(m: Message): void;
+  /** Say what became of a reply; it is no longer in `state` then. */
+  heard(number: string, why?: Heard['why']): void;
   close(): void;
 }
 
@@ -25,7 +27,8 @@ export interface LinkOptions {
 
 /** One of another version may say something else; what is not understood ends the connection, and a restart brings the new one. */
 const isState = (v: unknown): v is ChannelState =>
-  isObj(v) && typeof v.version === 'string' && typeof v.listed === 'boolean' && isObj(v.results) && Object.values(v.results).every(r => (RESULTS as readonly unknown[]).includes(r));
+  isObj(v) && typeof v.version === 'string' && typeof v.listed === 'boolean' && isObj(v.results) && Object.values(v.results).every(r => (RESULTS as readonly unknown[]).includes(r))
+  && (v.replies === undefined || (isObj(v.replies) && Object.values(v.replies).every(r => typeof r === 'string')));
 
 export class Link implements Channel {
   state?: ChannelState;
@@ -55,6 +58,10 @@ export class Link implements Channel {
 
   send(m: Message): void {
     this.c.write(`${JSON.stringify(m)}\n`);
+  }
+  heard(number: string, why?: Heard['why']): void {
+    delete this.state?.replies?.[number];
+    this.c.write(`${JSON.stringify({ op: 'heard', number, why } satisfies Heard)}\n`);
   }
   close(): void {
     this.c.destroy();

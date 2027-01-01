@@ -6,9 +6,11 @@ import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DoAnswer, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
+import { AT_ONCE } from '../../launcher/talk.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
+import { unfit } from '../../shared/session-text.ts';
 import { parseConfig } from '../config.ts';
-import { LauncherSocket, TAKEN } from '../launcher.ts';
+import { LauncherSocket, NOT_SHOWN, TAKEN } from '../launcher.ts';
 import { Unavailable } from '../verifier.ts';
 import { removeDirs, tempDir } from './rig.ts';
 
@@ -112,11 +114,25 @@ describe('the launcher\'s socket', () => {
   it('goes by the same bounds as the site, which refuses a whole report for one thing that is beyond them', () => {
     const text = readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8');
     const pattern = (name: string) => new RegExp(`^${new RegExp(`^${name} = re\\.compile\\(r"(.*?)"\\)`, 'm').exec(text)![1]}$`).source;
-    for (const name of ['WORD', 'DETAIL', 'TASK', 'SESSION', 'MODEL'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
+    for (const name of ['WORD', 'DETAIL', 'TASK', 'SESSION', 'MODEL', 'NUMBER'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
     for (const name of ['SESSIONS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
+    expect([TAKEN.TALK, TAKEN.REPLY, AT_ONCE]).toEqual([.../^TALK, REPLY = (\d+), (\d+)/m.exec(text)!.slice(1).map(Number), TAKEN.TALK]);
     expect(TAKEN.PROGRAM.source).toBe(`^[^${[.../^UNSEEN = \{(.*?)\}/m.exec(text)![1].matchAll(/"(\w+)"/g)].map(m => `\\p{${m[1]}}`).join('')}/]{1,64}$`);
     expect([...TAKEN.SWAP].map(String).sort()).toEqual(/^SWAP = \{(.*)\}$/m.exec(text)![1].replaceAll('"', '').replace('None', 'null').split(', ').sort());
     expect([...TAKEN.STATUSES].sort()).toEqual([.../^SESSION_STATUS = \{(.*)\}$/m.exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort());
+  });
+
+  it('koine/0.4/A02/T02, case 11: of the sessions\' answers one that the site would not take is a word of its own in its place, and the others get there', async () => {
+    const talk = [['00000001', '第一条\n\t两行'], ['00000002', 'a\u0007'], ['00000003', '长'.repeat(4001)], ['00000004', ''], ['00000005', 5], ['x', '没有编号'], ['00000006', '长'.repeat(4000)]].map(([n, text]) => ({ number: `cmd-20270115T083012Z-${n}`, text }));
+    const s = await at(() => ({ ...SYNC, talk })), { talk: got } = await s.launcher().sync({ ...ASK, talk: [] });
+    expect(got!.map(r => [r.number.slice(-1), r.text])).toEqual([['1', '第一条\n\t两行'], ['2', NOT_SHOWN], ['3', NOT_SHOWN], ['4', NOT_SHOWN], ['5', NOT_SHOWN], ['6', '长'.repeat(4000)]]);
+    expect(unfit(NOT_SHOWN, TAKEN.REPLY)).toBeUndefined();
+  });
+
+  it('koine/0.4/A02/T02, case 10: a launcher that does not know `talk` is asked again without it, at once, and a command gets there as ever', async () => {
+    const s = await at(r => ('talk' in r ? { ok: false, code: 'bad-request', reason: 'sync has no talk' } : r.op === 'sync' ? SYNC : { ok: true, state: 'received' })), launcher = s.launcher();
+    expect([await launcher.sync({ ...ASK, talk: ['x'] }), await launcher.do(DO)]).toEqual([SYNC, { ok: true, state: 'received' }]);
+    expect([s.asked, s.log]).toEqual([[{ op: 'sync', ...ASK, talk: ['x'] }, { op: 'sync', ...ASK }, { op: 'do', ...DO }], []]);
   });
 
   it('reads no answer without an end', async () => {

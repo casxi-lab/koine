@@ -99,8 +99,8 @@ export class Chain {
   async command(kind: string, more: Partial<Command> & { later?: number; brief?: string } = {}): Promise<{ command: Command; brief?: string }> {
     const { later = 0, brief = kind === 'dispatch' ? START_BRIEF : `${TASK}：样例\n`, ...over } = more, spoken = kind === 'advance' || kind === 'dispatch';
     const at = new Date(START + (this.seconds + later) * 1000).toISOString().replace('.000', '');
-    const target = kind === 'stop' || kind === 'restart' ? { session: this.mac.world.last.name } : { task: TASK };
-    const body = kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: BASIS } : {};
+    const target = ['stop', 'restart', 'message'].includes(kind) ? { session: this.mac.world.last.name } : { task: TASK };
+    const body = kind === 'message' ? { text: '你停在哪里？' } : kind === 'dispatch' ? { workspace: 'shared' } : kind === 'advance' ? { action: 'close', basis: BASIS } : {};
     const command = await this.v.command({ kind, at, target, body, ...(spoken ? { object: await briefDigest(brief) } : { object: undefined }), ...(kind === 'dispatch' ? { account: 1 } : {}), ...over });
     if (command.object === undefined) delete command.object;
     return { command, ...(spoken ? { brief } : {}) };

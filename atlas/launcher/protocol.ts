@@ -40,6 +40,13 @@
 //   report. The next command for the session is taken all the same, and when that is sent this one ends as `no-report`: so the
 //   verifier is not to hold the next one back for it.
 // - After the launcher was started again, `delivered` may be `sending` for a moment, until it has read the session's record.
+// - `talk` (koine/0.4/A02/T02, design rows 21 to 27) is asked for and answered together: the numbers of the messages whose replies the site has,
+//   which the launcher then forgets, and at most ten of those that are left, the oldest first. One that is given is given again until it is
+//   named. A launcher from before this refuses the whole request for the key, and a verifier from before it does not ask.
+//   → { …, "talk": ["cmd-…"] }     ← { …, "talk": [{ "number": "cmd-…", "text": "…" }] }
+//
+// A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
+// session's record has it, `since` says since when.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.
@@ -63,6 +70,7 @@ export type Reason =
   | 'elsewhere' // `detail`: the account that has another session of the task, or this conversation in a process of its own; `unread-3`: whether account 3 has one cannot be read. Of a restart that is `not-followed`: it was stopped, and is not opened again
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
+  | 'old-channel' // of a message: the session's channel server is from before there was a way to answer one; a restart brings the new one
   | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters
   | 'no-account' // an advance that starts a task: a dispatch does, and names the account
   | 'too-late' // more than five minutes old when it came
@@ -74,6 +82,8 @@ export type Reason =
   // not-done or no-report: a later 先停一下 or 继续 took its place, or of two restarts the later. Of a stop: what was signed more
   // than 30 seconds after it has opened the session again, and it is to be signed again
   | 'superseded'
+  // done: the session has answered a message
+  | 'replied'
   // not-followed
   | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
   | 'not-resumed'; // a restart that was cut short, and is too old to go on with
@@ -85,6 +95,8 @@ export interface Became {
   state: State;
   reason?: Reason;
   detail?: string;
+  /** Of a message: when the session's record had it (UTC, to the second). */
+  since?: string;
   /** Of `delivered`, to `sync` alone: only a command in the background is left (see above). */
   over?: true;
 }
@@ -148,8 +160,14 @@ export interface SessionReport {
   oldChannel: boolean;
 }
 
+/** What a session answered to the owner's message of this number. */
+export interface Reply {
+  number: string;
+  text: string;
+}
+
 export type Request =
-  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number }
+  | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[] }
   | { op: 'do'; command: string; brief?: string; until: number; process: string };
 
 export type SyncAnswer = {
@@ -169,6 +187,7 @@ export type SyncAnswer = {
   seats: Seats | { unread: number[] };
   memory: Memory;
   commands: Record<string, Became | { state: 'none' }>;
+  talk?: Reply[];
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
@@ -191,7 +210,7 @@ export function readRequest(v: unknown): Request | string {
     return v as Request;
   }
   if (v.op === 'sync') {
-    const other = only('tasks', 'done', 'commands', 'line');
+    const other = only('tasks', 'done', 'commands', 'line', 'talk');
     if (other !== undefined) return `sync has no ${other}`;
     if (!isObj(v.tasks) || !Object.values(v.tasks).every(isFact)) return 'tasks is not what the ledger says of each';
     for (const k of ['done', 'commands']) {
@@ -199,6 +218,7 @@ export function readRequest(v: unknown): Request | string {
       if (!Array.isArray(list) || list.length > LISTED || !list.every(d => typeof d === 'string' && DIGEST.test(d))) return `${k} is not a list of at most ${LISTED} digests`;
     }
     if (v.line !== undefined && !(Number.isSafeInteger(v.line) && (v.line as number) > 0)) return 'line is no number of a line';
+    if (v.talk !== undefined && !(Array.isArray(v.talk) && v.talk.length <= LISTED && v.talk.every(n => typeof n === 'string'))) return `talk is not a list of at most ${LISTED} numbers`;
     return v as Request;
   }
   return 'not a request of the launcher\'s';

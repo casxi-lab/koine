@@ -4,14 +4,18 @@
 // was done that was not, and nothing else (ADR-0072 decision 11). What is odd about one command or one session is that one's alone: a
 // stop of another session is still to get there.
 //
+// A launcher from before the sessions could answer (koine/0.4/A02/T02) refuses the whole `sync` for the key `talk`: it is asked again at once
+// without it, each time, for it may be another launcher by then. It gives no `talk` then, and a stop is done as ever.
+//
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import { lstatSync } from 'node:fs';
 import path from 'node:path';
 import { checkSocketDir } from '../ledger/agent/secrets.ts';
 import { peerOf, type ReadPeer } from '../ledger/agent/socket.ts';
-import { type Became, type DoAnswer, type Memory, PROGRAM, type Refusal, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
+import { type Became, type DoAnswer, type Memory, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
+import { REPLY, unfit } from '../shared/session-text.ts';
 import { askSocket } from './ledger.ts';
 import { Unavailable } from './verifier.ts';
 
@@ -35,15 +39,18 @@ export const TAKEN = {
   PROGRAM, SWAP: new Set<unknown>(['tight', 'very-tight', 'unread', null] satisfies Memory['swap'][]), PROGRAMS: 10, MOST: 1e7,
   STATUSES: new Set<unknown>(['stopped', 'lost', 'opening', 'idle', 'shell', 'busy', 'waiting', 'unread', 'other'] satisfies SessionReport['status'][]),
   SESSIONS: 50,
+  NUMBER: /^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, REPLY, TALK: 10,
 };
+/** What the site has in the place of a reply that it would not take. */
+export const NOT_SHOWN = '（这一条网站显示不了）';
 const fits = (pattern: RegExp, v: unknown): v is string => typeof v === 'string' && pattern.test(v);
 
 const STATES = new Set<unknown>(['received', 'sending', 'delivered', 'not-sent', 'done', 'not-followed', 'no-report', 'merged', 'not-done', 'unknown'] satisfies State[]);
 /** What it says of a command, without what is no word of its; undefined where it names no state. */
 function becameOf(v: unknown): Became | undefined {
   if (!isObj(v) || !STATES.has(v.state)) return undefined;
-  const { state, reason, detail, over } = v;
-  return { state, ...(fits(TAKEN.WORD, reason) && { reason }), ...(fits(TAKEN.DETAIL, detail) && { detail }), ...(over === true && { over }) } as Became;
+  const { state, reason, detail, since, over } = v;
+  return { state, ...(fits(TAKEN.WORD, reason) && { reason }), ...(fits(TAKEN.DETAIL, detail) && { detail }), ...(isTime(since) && { since }), ...(over === true && { over }) } as Became;
 }
 const tuningOf = (v: unknown): Tuning => {
   const { model, effort, ultracode } = isObj(v) ? v : {};
@@ -74,6 +81,12 @@ function memoryOf(v: unknown): Memory | undefined {
   const programs = v.programs === 'unread' ? v.programs : (v.programs as unknown[]).flatMap(p => (isObj(p) && fits(TAKEN.PROGRAM, p.name) && isCount(p.mb) ? [{ name: p.name, mb: p.mb as number }] : [])).slice(0, TAKEN.PROGRAMS);
   return { swap: v.swap as Memory['swap'], programs };
 }
+/** What the sessions answered, each as the site may have it: one that it would not take stands in the way of no other. */
+const talkOf = (v: unknown[]): Reply[] => v.flatMap(r => {
+  if (!isObj(r) || !fits(TAKEN.NUMBER, r.number)) return [];
+  const { number, text } = r;
+  return [{ number, text: typeof text === 'string' && text !== '' && unfit(text, TAKEN.REPLY) === undefined ? text : NOT_SHOWN }];
+}).slice(0, TAKEN.TALK);
 /** Its number of lines is asked for again (`line`), and the launcher takes none below 1. */
 const isPlace = (v: unknown): boolean => isObj(v) && typeof v.id === 'string' && Number.isSafeInteger(v.lines) && (v.lines as number) > 0 && typeof v.last === 'string' && (v.line === undefined || v.line === null || typeof v.line === 'string');
 const isSync = (v: SyncAnswer): boolean =>
@@ -99,13 +112,15 @@ export class LauncherSocket implements Launcher {
   }
 
   async sync(r: Parameters<Launcher['sync']>[0]): Promise<Heard> {
-    const a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
+    let a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
+    if ((a as unknown as Partial<Refusal>).code === 'bad-request') a = await this.ask<SyncAnswer>({ op: 'sync', ...r, talk: undefined }, SYNC_MS);
     if (!isSync(a)) this.none(notTaken(a) ?? (a as unknown as Partial<Refusal>).reason ?? 'its answer is not one to sync');
     this.said = '';
     const said = a.commands as Record<string, unknown>, seats = seatsOf(a.seats), memory = memoryOf(a.memory), ofTask = (t: unknown) => fits(TAKEN.TASK, t);
     return {
       ok: true, process: a.process, journal: a.journal, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(ofTask), tasks: a.tasks.filter(ofTask), ...(seats && { seats }), ...(memory && { memory }),
       commands: Object.fromEntries(r.commands.map(d => [d, isObj(said[d]) && said[d].state === 'none' ? { state: 'none' } : becameOf(said[d]) ?? { state: 'unknown' }])),
+      ...(Array.isArray(a.talk) && { talk: talkOf(a.talk) }),
     };
   }
 

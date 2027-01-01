@@ -23,7 +23,7 @@
 //
 // With a launcher in the config what is accepted is carried out (carry.ts; koine/0.4/A02/T01), and some kinds are taken that
 // are refused without one: a dispatch, which the ledger holds as it does an advance, and 先停一下, 继续, 停止 and 重启, which are
-// accepted by their signature alone and are in the audit log and nowhere else. An advance or a dispatch is then refused while another
+// accepted by their signature alone and are in the audit log and nowhere else; so is a message for a session (koine/0.4/A02/T02). An advance or a dispatch is then refused while another
 // one of its task is not over.
 
 import type { HeldCommand, TaskNow } from '../ledger/agent/agent.ts';
@@ -241,6 +241,11 @@ export class Verifier {
     });
   }
 
+  /** The site has what the sessions answered to these messages. */
+  replied(numbers: string[]): void {
+    this.carrier?.replied(numbers);
+  }
+
   /** The launcher as the site is told of it; null: there was one, and there is none any more. Undefined: there never was, or that is not known while the state is not read. */
   get launcher(): LauncherReport | null | undefined {
     return this.carrier ? this.carrier.report : this.state?.launcher ? null : undefined;
@@ -251,7 +256,7 @@ export class Verifier {
     return { digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}), ...(e.of ? { of: e.of } : {}), ...(stage ? { stage } : {}) };
   };
   private untold = (s: State): Report[] => [...s.entries.values()].filter(e => !e.delivered || this.carrier?.isNews(e)).map(this.reportOf);
-  private news = (s: State): string => JSON.stringify(this.untold(s));
+  private news = (s: State): string => JSON.stringify([this.untold(s), this.carrier?.replies]);
 
   /** The results the site has not taken yet. */
   reports(): Promise<Report[] | { halt: Halt }> {
