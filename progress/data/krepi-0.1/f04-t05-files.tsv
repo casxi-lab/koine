@@ -1,0 +1,33 @@
+row	batch	commit	class	paths	reading	estimate	cap	criterion	content
+RN01	1	1	生产代码（lifecycle 的类型）	kernel/src/lifecycle.rs 与 kernel/src/lifecycle/ 下新建的非测试文件	插入行	330	390	D6	`Record`、`Progress` 的形状与空值、`init`、`is_alive`、测试用的置态模块、模块说明与守卫断言
+RN02	1	1	生产代码（内核根）	kernel/src/lib.rs	插入行	50	60	D6	`SlotTables` 加 `records`、空值与大小断言；去掉两个 rig 的声明
+RN03	1	1	生产代码（创建）	kernel/src/creation/{commit,create,root}.rs、kernel/src/creation.rs	插入行	90	110	D6	`init` 两处、前一个最后子进程一项、`is_alive` 与 `ProcessNotAlive`
+RN04	1	2	生产代码（只读函数）	kernel/src/capabilities.rs、kernel/src/capabilities/revocation.rs、kernel/src/objects/table.rs、kernel/src/ipc.rs、kernel/src/waits.rs、kernel/src/waits/registrations.rs	插入行	130	160	D2	撤权与拆表下一步移除的条目；按槽号读端点、通知、线程；端点绑定的线程；去掉不再需要的 `#[allow(dead_code)]`
+RN05	1	3	生产代码（分派）	kernel/src/dispatch.rs、kernel/src/dispatch/{call,entry,operations,returns,status}.rs	插入行	650	770	D1、D2	八个操作、`served`、当场结束的结局、撤权的结算与再就绪、关回复 capability
+RN06	1	3	清单与检查步骤	kernel/abi/inventory.toml、kernel/abi/src/lib.rs、xtask/src/abi.rs	插入行	270	325	D1	八行操作、结局行与它的核对、`RevocationPending` 的状态、公开常量
+RN07	1	4	主机测试（lifecycle、创建、只读函数）	kernel/src/lifecycle/tests/、kernel/src/creation/tests/、kernel/src/capabilities/tests/、kernel/src/objects/tests/、kernel/src/ipc/tests.rs、kernel/src/ipc/tests/、kernel/src/creation/tests.rs、kernel/src/ledger/tests/、kernel/src/scheduler/tests/、kernel/src/tests.rs	插入行	390	470	D2、D6	`init` 与子进程链、`is_alive`、`ProcessNotAlive`、四个只读函数、移除次序、测试台替身随改
+RN08	1	4	主机测试（分派）	kernel/src/dispatch/tests.rs、kernel/src/dispatch/tests/	插入行	800	960	D1、D2	八个操作的每个错误与结局、权限收回时结束等待、叫醒次序、关回复 capability
+RN09	1	4	向量回放（分派的一部分）	kernel/src/dispatch/tests/vectors.rs	插入行	200	240	D6	用到通信与等待、不用到进程结束的行
+RN10	1	4	工具与检查的测试	xtask/src/abi/tests.rs、xtask/src/docs.rs 与其测试	插入行	170	205	D1、D6	结局行与“值”行的负例；读功能页的头、拒绝重复的 `operations` 的新检查与它的负例
+RN11	1	5	测试镜像（budget-schedule 重写）	kernel/boards/qemu-virt/examples/budget-schedule.rs、kernel/boards/qemu-virt/examples/el0/、user/harness/、tools/src/qemu_boot.rs、tools/src/qemu_boot/tests/、tools/src/bundle.rs、xtask/src/suite.rs、suites.toml；删 kernel/src/{ipc_rig,scheduling_rig}.rs、kernel/src/{ipc_rig,scheduling_rig}/tests.rs	插入行	600	720	D1、D2、D6	root 与三个镜像共用的子程序 `roles`、十项自检的去处、判定与它的测试；同时删去两个 rig
+RN12	1	6	文档	docs/、README.md、.github/assets/	插入行	750	900	D1、D6	随改文字表批 1 各行；生命周期功能页新建为 `partial`，契约加 `paths` 块
+RN13	1	6	登记	verification/open.json、verification/targets.json 以外的登记文件	插入行	120	145	D6	删两个 rig 的 23 行，加 lifecycle 与只读函数的行
+RN14	2	1	生产代码（类型移动）	kernel/src/lib.rs、kernel/src/creation.rs、kernel/src/dispatch/entry.rs	插入行	100	120	D6	`Buffers`、`Segment`、`Segments`、`Memory`、`memory_of` 移进 `lib.rs`（挪动的也按插入算）
+RN15	2	1	生产代码（lifecycle）	kernel/src/lifecycle.rs、kernel/src/lifecycle/ 下的非测试文件；kernel/src/{capabilities,dispatch,ipc,ledger,scheduler,vm,waits}.rs、kernel/src/objects/quota.rs	插入行	2150	2570	D3、D5、D6	`exit`、`fault`、`kill`、`destroy_step`、`acknowledge`、`reap`、`query`、`watch`：检查各在一个函数，每个阶段一个函数，每个事务一个函数；后面八个文件只改注释、去掉 `#[allow(dead_code)]`
+RN16	2	2	主机测试（lifecycle）	kernel/src/lifecycle/tests/、kernel/src/capabilities/tests/sources.rs、kernel/src/dispatch/tests/halts.rs、kernel/src/ipc/tests.rs、kernel/src/ipc/tests/	插入行	1720	2060	D3、D5、D6	夹具、每个错误、每对相邻检查、每个故障注入点、阶段与写集项数、两个 `query`、观察者位置、回收次序、11 种原因
+RN17	2	3	守卫与资格用例	kernel/compile-fail/、verification/qualification/、xtask/src/krepi/cases.rs	插入行	120	145	D6	三个编译失败用例；没有用例记录的新形状各一个。资格用例的冻结名单 xtask/src/krepi/cases.rs 与 docs/porting/verification-qualification.md 列在此行只为写明可改
+RN18	2	4	文档	docs/、README.md	插入行	500	600	D6	随改文字表批 2 各行；移植记录 docs/porting/lifecycle.md
+RN19	2	4	登记	verification/open.json	插入行	60	75	D6	生命周期各行改为有代码
+RN20	3	1	生产代码（分派）	kernel/src/dispatch.rs、kernel/src/dispatch/；kernel/src/page_tables/{copy,write}.rs（只改注释）、kernel/src/lifecycle.rs（去掉标注）	插入行	420	500	D1、D4	五个操作、用户故障、有界的返回循环、`Pending` 的线程与目标、三种计划、没有结果的结束、`counts` 的七个数
+RN21	3	1	清单与检查步骤	kernel/abi/inventory.toml、kernel/abi/src/lib.rs、xtask/src/abi.rs	插入行	130	155	D1	五行操作、生命周期的错误行、`query` 的公开常量
+RN22	3	1	板	kernel/boards/qemu-virt/src/{transition,root}.rs	插入行	200	240	D2、D6	ASID 失效、重置计划、两处 `SAFETY` 的新论证
+RN23	3	2	主机测试（分派与板）	kernel/src/dispatch/tests/、kernel/boards/qemu-virt/src/transition/tests.rs、kernel/boards/qemu-virt/src/root/tests.rs	插入行	700	840	D1、D2、D4	五个操作、强杀的往返、故障、停机、次序、槽再用
+RN24	3	3	属性测试	kernel/src/lifecycle/tests/	插入行	650	780	D6	独立的阶段模型，随机的进程树、通信与等待
+RN25	3	4	向量回放	kernel/src/lifecycle/tests/、kernel/src/creation/tests/、kernel/src/dispatch/tests/vectors.rs	插入行	1080	1300	D6	lifecycle 244 行、creation 余下 17 行、dispatch 余下各行；三个 `replay` 键
+RN26	3	5	测试镜像（process-faults）	kernel/boards/qemu-virt/examples/、user/harness/、tools/src/、xtask/、suites.toml	插入行	450	540	D1、D4	十种故障、被拒的上下文、哨兵、单步、五个操作的负例与完成、abort 的原因、root 被杀停机
+RN27	3	6	文档	docs/、README.md	插入行	350	420	D4、D6	随改文字表批 3 各行
+RN28	3	6	登记	verification/open.json、verification/vectors/ 以外的登记文件	插入行	20	55	D6	板上两处开放义务的行
+RN29	4	1	测试镜像（process-end）	kernel/boards/qemu-virt/examples/、user/harness/、tools/src/、xtask/、suites.toml	插入行	1100	1375	D2、D3、D5	退出码、五种强杀、死亡通知、基线、对端、到期时间、中途被抢占的强杀、两层子进程、root 退出停机
+RN30	4	2	测试镜像（creation）	user/harness/src/bin/creation.rs、user/harness/src/bin/creation-child.rs、tools/src/qemu_boot.rs	插入行	120	150	D6	子进程向 root 取启动信息后退出
+RN31	4	1	工具的测试	tools/src/qemu_boot/tests/、xtask/tests/	插入行	200	250	D2、D3、D5	判定的测试；`RUN_WINDOW` 的两个数
+RN32	4	3	文档	docs/、README.md	插入行	530	665	D6	随改文字表批 4 各行；功能页改 `implemented`
