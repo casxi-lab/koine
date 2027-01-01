@@ -23,6 +23,7 @@ describe('what is said of a message', () => {
       [3, row({ at: 'delivered' }), '送到了，还没有答', 'no'],
       [4, row({ at: 'done', reason: 'replied' }, { reply: '第 3 步' }), '答了，下面是答的话', 'no'],
       [5, row({ at: 'no-report' }), '做完了一轮，没有答', 'no'],
+      [5, row({ at: 'no-report', detail: 'busy' }), '送到了，会话一直在忙，没有答', 'no'], // it was no round that ended (OD-D731)
       [6, row({ at: 'done' }), '会话报：做了，没有写答复', 'no'],
       [6, row({ at: 'not-followed', reason: 'stuck' }), '会话报：停住了，没有写答复', 'no'],
       [6, row({ at: 'not-followed', reason: 'declined' }), '会话报：没有做，没有写答复', 'no'],
@@ -42,6 +43,12 @@ describe('what is said of a message', () => {
     const says = (status: SessionReport['status'], session = TO) => rowSaid(row({ at: 'queued', reason: 'busy' }), message, [{ session, task: 'koine/0.4/A02/T02', account: 2, status }]);
     expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), expect.stringMatching(/^一直这样.+“重启”/)]);
     for (const said of [says('busy'), says('waiting', 'ffffffff')]) expect(said).toMatchObject({ word: '排队中：会话在忙', next: '它空下来就送进去，不用管。' });
+  });
+
+  it('OD-D731: on its way it is said to go in while the session is at work, and nowhere that the session has read it', () => {
+    expect(rowSaid(row({ at: 'given' })).next).toBe('正往会话里送，会话在忙也送。送到没有，等它说。');
+    for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
+    expect(stopNote('停')).not.toContain('空下来');
   });
 
   it('an answer that comes after all is what is said, whatever was said before; and of one that is not here yet, that it was given', () => {

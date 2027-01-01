@@ -166,9 +166,10 @@ const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: s
 };
 /** Of a message, once it is in the session: whether it was answered (koine/0.4/A02/T02, states 3 to 9 and 11). */
 const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
+  given: () => ({ tone: 'wait', word: '已交给调度程序', next: '正往会话里送，会话在忙也送。送到没有，等它说。' }),
   delivered: ({ over }) => ({ tone: 'wait', word: over ? '送到了，会话还有命令在后台跑' : '送到了，还没有答' }),
   done: ({ reason }) => (reason === 'replied' ? { tone: 'good', word: '答了，答的话还没有到网站', next: '到了就在这里。' } : { tone: 'good', word: '会话报：做了，没有写答复', next: LATE }),
-  'no-report': () => ({ tone: 'wait', word: '做完了一轮，没有答', next: `${ASK}${LATE}` }),
+  'no-report': ({ detail }) => ({ tone: 'wait', word: detail === 'busy' ? '送到了，会话一直在忙，没有答' : '做完了一轮，没有答', next: `${ASK}${LATE}` }),
   merged: () => ({ tone: 'wait', word: '并进了别的回合，可能没有看', next: `${ASK}${LATE}` }),
   'not-followed': ({ reason }) => {
     if (reason === 'stuck' || reason === 'declined') return { tone: 'bad', word: `会话报：${reason === 'stuck' ? '停住了' : '没有做'}，没有写答复`, next: LATE };
