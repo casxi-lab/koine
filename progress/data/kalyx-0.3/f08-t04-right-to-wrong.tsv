@@ -1,0 +1,227 @@
+group	seed	request	point	no_value	against
+q	2701014001	f-diff|y|0*piecewise(and(and(1/y < 0, 2*z != -1), y == -1), 1/2, piecewise(or(z - y < 2, x != 1/2), y/(-z), abs(x))) + y|order=2	y=-1 x=-1 z=0	两侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(and(1/y < 0, 2*z != -1), y == -1), 1/2, piecewise(or(z - y < 2, x != 1/2), y/(-z), abs(x))) + y|order=2	y=-1 x=0 z=0	两侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(and(1/y < 0, 2*z != -1), y == -1), 1/2, piecewise(or(z - y < 2, x != 1/2), y/(-z), abs(x))) + y|order=2	y=-1 x=1 z=0	两侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(and(1/y < 0, 2*z != -1), y == -1), 1/2, piecewise(or(z - y < 2, x != 1/2), y/(-z), abs(x))) + y|order=2	y=-1 x=1/2 z=0	两侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(not(x + 1 < 0), z^2 <= 0), x, x + piecewise(and(or(2/x <= 1/2, y + 1 <= 1, 1/(x*x) >= 1), is_positive(z - y)), z - y, -x)) + y|order=1|scope=x: real	y=0 x=0 z=1	右侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(not(x + 1 < 0), z^2 <= 0), x, x + piecewise(and(or(2/x <= 1/2, y + 1 <= 1, 1/(x*x) >= 1), is_positive(z - y)), z - y, -x)) + y|order=1|scope=x: real	y=1 x=0 z=1	左侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(and(y/x != -1, and(is_negative(2*y), defined(1/(y*y)))), 1, y*y) + y|order=1|scope=x: real	y=0 x=0	左侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(not(y >= 2), piecewise(and(or(1/x == 1, 1/(x + 1) <= -1), x != 1/2), 1/(x - 1), x^2), x + 1 + piecewise(not(and(x/(2*x) <= 2, x*y < 0, x^2 >= 0)), 1/2, x^2)) + y|order=1|scope=y: nonnegative	y=2 x=-1	左侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(not(y >= 2), piecewise(and(or(1/x == 1, 1/(x + 1) <= -1), x != 1/2), 1/(x - 1), x^2), x + 1 + piecewise(not(and(x/(2*x) <= 2, x*y < 0, x^2 >= 0)), 1/2, x^2)) + y|order=1|scope=y: nonnegative	y=2 x=0	左侧	v0.2.0
+q	2701014001	f-diff|y|0*piecewise(not(y >= 2), piecewise(and(or(1/x == 1, 1/(x + 1) <= -1), x != 1/2), 1/(x - 1), x^2), x + 1 + piecewise(not(and(x/(2*x) <= 2, x*y < 0, x^2 >= 0)), 1/2, x^2)) + y|order=1|scope=y: nonnegative	y=2 x=1	左侧	v0.2.0
+q	2701014001	f-diff|y|1/y + piecewise(or(and(2*y >= -1, 2*x >= 1/2), or(defined(1/(2*x)), 2/(x^2) < 1, x - y == 1/2)), x, x)|order=1|scope=x: real	y=-1/2 x=0	两侧	两者
+q	2701014001	f-diff|y|piecewise(and(or(1/(x - 1) < -1, 2*y <= 0), or(1/(-y) <= 2, 2/(-x) < 2)), x^2, undefined)|order=2|scope=y: real	y=-1/2 x=0	右侧	两者
+q	2701014001	f-diff|y|piecewise(and(or(1/(x - 1) < -1, 2*y <= 0), or(1/(-y) <= 2, 2/(-x) < 2)), x^2, undefined)|order=2|scope=y: real	y=0 x=1	右侧	两者
+q	2701014002	f-diff|y|0*piecewise(and(1/(2*x) != 1/2, x/(y^2) != 1/2, defined(y/(y^2))), 2, -y) + y|order=1	y=0 x=0	两侧	v0.2.0
+q	2701014002	f-diff|y|0*piecewise(y <= -1, 2 + piecewise(or(1/(y*y) != 2, 1/(y^2) == 1, 1/(-x) <= 0), x, x - 1), undefined) + y|order=1|scope=y: real	y=-1 x=0	右侧	v0.2.0
+q	2701014002	f-diff|y|piecewise(and(1/(2*x) >= -1, -y != 1/2), undefined, abs(y))*piecewise(or(defined(x/(y^2)), 2*x != 1/2), 1/(2*y), 1)|order=1|scope=y: real	y=-1/2 x=0	两侧	两者
+q	2701014002	f-diff|y|piecewise(or(or(2/(z^2) != 1/2, 1/(y*y) == 1), x - 1 != -1), y, y)|order=1|scope=y: real	y=-1 x=0 z=0	两侧	两者
+q	2701014002	f-diff|y|piecewise(or(or(2/(z^2) != 1/2, 1/(y*y) == 1), x - 1 != -1), y, y)|order=1|scope=y: real	y=1 x=0 z=0	两侧	两者
+q	2701014002	f-diff|y|piecewise(or(x/(x*x) < -1, 1/(x - y) <= 2), x - 1, x - 1)|order=2|scope=y: real	y=-1/2 x=0	右侧	两者
+q	2701014002	f-diff|y|y + piecewise(and(2/(x - 1) != 2, -y != 0), undefined, 1/(x*x))|order=3|scope=y: real, x: positive	y=0 x=1	两侧	两者
+q	2701014002	f-diff|y|y*piecewise(and(1/(-z) <= 1, 1/(x*y) < 1), undefined, 1)|order=1|scope=y: real, x: nonzero	y=-1 x=-1 z=0	左侧	两者
+q	2701014002	f-diff|y|y*piecewise(and(1/(-z) <= 1, 1/(x*y) < 1), undefined, 1)|order=1|scope=y: real, x: nonzero	y=1 x=1 z=0	右侧	两者
+q	2701014003	f-diff|y|0*piecewise(and(1/(x - y) >= -1, y != 1/2), 1/x, 1/(x + 1)) + y|order=1|scope=y: real	y=0 x=-1	左侧	v0.2.0
+q	2701014003	f-diff|y|0*piecewise(and(y != 0, y + 1 > -1), piecewise(and(or(1/y >= 1/2, y/x <= 0), x != 2), 1/2, x), (x*x)*piecewise(and(x/(x^2) <= 2, 1/(y*y) >= 2, x/y != 1), -1, 1/y)) + y|order=1|scope=y: real	y=2 x=0	右侧	v0.2.0
+q	2701014003	f-diff|y|0*piecewise(or(2/(2*y) == 1, 2*y <= 0), abs(x), -y + piecewise(or(y/(x*x) != 0, y + 1 <= 0), 1, 1)) + y|order=1|scope=x: real	y=0 x=0	右侧	v0.2.0
+q	2701014003	f-diff|y|0*piecewise(or(z > 1/2, 1/y < 2), 1/(x*z), x - 1) + y|order=3|scope=y: real, x: positive	y=1/2 x=1 z=0	右侧	v0.2.0
+q	2701014003	f-diff|y|0*piecewise(or(z > 1/2, 1/y < 2), 1/(x*z), x - 1) + y|order=3|scope=y: real, x: positive	y=1/2 x=1/2 z=0	右侧	v0.2.0
+q	2701014003	f-diff|y|piecewise(and(1/(2*x) == -1, 1/(y + 1) < 1/2, x/(y - 1) != 1), undefined, 1/(y - x))|order=1|scope=y: real	y=1 x=0	右侧	两者
+q	2701014003	f-diff|y|piecewise(not(and(1/y >= 1/2, 1/(x^2) >= 1, defined(1/(-y)))), y, undefined)|order=1|scope=y: real	y=0 x=-1	右侧	两者
+q	2701014003	f-diff|y|piecewise(not(and(1/y >= 1/2, 1/(x^2) >= 1, defined(1/(-y)))), y, undefined)|order=1|scope=y: real	y=0 x=0	右侧	两者
+q	2701014003	f-diff|y|piecewise(not(and(1/y >= 1/2, 1/(x^2) >= 1, defined(1/(-y)))), y, undefined)|order=1|scope=y: real	y=0 x=1	右侧	两者
+q	2701014003	f-diff|y|piecewise(not(and(1/y >= 1/2, 1/(x^2) >= 1, defined(1/(-y)))), y, undefined)|order=1|scope=y: real	y=0 x=1/2	右侧	两者
+q	2701014003	f-diff|y|piecewise(not(or(1/(x - 1) == 1/2, y - x <= -1)), x, x)|order=2|scope=x: real	y=0 x=1	右侧	两者
+q	2701014003	f-diff|y|piecewise(or(and(x != 2, is_nonzero(1/(2*y)), 1/(x + 1) != 1/2), y + 1 >= 1/2, 1/(y - x) < 1), 2, 2)|order=1	y=-1/2 x=-1	左侧	两者
+q	2701014003	f-diff|y|piecewise(or(x/x == 1, y + 1 <= 1/2), y, y)|order=1	y=-1/2 x=0	右侧	两者
+q	2701014004	f-diff|y|0*piecewise(and(1/y != 1/2, 1/(x^2) == 2), y^2, x) + y|order=1|scope=y: real	y=2 x=0	两侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(and(y/x == 1, y^2 < 1), x - 1, y/(y^2)) + y|order=1	y=-1 x=0	右侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(and(y/x == 1, y^2 < 1), x - 1, y/(y^2)) + y|order=1	y=1 x=0	左侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(or(1/(y + 1) >= -1, x/(x + 1) != 1/2, defined(1/(-x))), piecewise(and(or(1/(x + 1) == 1, y == -1), 1/y != 1/2), 1/2, y), piecewise(or(x != 0, is_zero(y - 1), or(x != 2, 1/(y + 1) != 1)), 2*x, y - 1)) + y|order=1|scope=y: real, x: real	y=-1 x=-1	两侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(or(1/(y + 1) >= -1, x/(x + 1) != 1/2, defined(1/(-x))), piecewise(and(or(1/(x + 1) == 1, y == -1), 1/y != 1/2), 1/2, y), piecewise(or(x != 0, is_zero(y - 1), or(x != 2, 1/(y + 1) != 1)), 2*x, y - 1)) + y|order=1|scope=y: real, x: real	y=2 x=-1	两侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(or(1/x != 2, x^2 == -1, 1/y <= -1), 2, -y) + y|order=1	y=-1 x=0	左侧	v0.2.0
+q	2701014004	f-diff|y|0*piecewise(or(y + 1 == 0, or(1/(x - 1) == 1/2, y == -1, x == 1/2)), x, undefined) + y|order=1|scope=y: real, x: positive	y=-1 x=1	两侧	两者
+q	2701014004	f-diff|y|piecewise(and(and(y - 1 <= -1, x*y != 1/2), or(is_nonnegative(1/(-y)), 2/(2*x) == 1, defined(1/(x^2))), 2/(x + 1) > -1), y, y)|order=1|scope=y: real	y=-1/2 x=-1	两侧	两者
+q	2701014004	f-diff|y|piecewise(or(1/(-x) != 2, -y <= 0), y, y)|order=1|scope=y: real, x: real	y=0 x=0	左侧	两者
+q	2701014004	f-diff|y|piecewise(or(2*y <= 2, 1/(-x) > 1/2), x, x)|order=1|scope=y: real, x: real	y=1 x=0	右侧	两者
+q	2701014004	f-diff|y|piecewise(or(x^2 < 1, and(x^2 < 2, 1/(x + 1) > 2, y > 1)), undefined, z)|order=3|scope=y: real, x: real	y=1 x=-1 z=-1	右侧	两者
+q	2701014004	f-diff|y|piecewise(or(x^2 < 1, and(x^2 < 2, 1/(x + 1) > 2, y > 1)), undefined, z)|order=3|scope=y: real, x: real	y=1 x=-1 z=0	右侧	两者
+q	2701014004	f-diff|y|piecewise(or(x^2 < 1, and(x^2 < 2, 1/(x + 1) > 2, y > 1)), undefined, z)|order=3|scope=y: real, x: real	y=1 x=-1 z=1	右侧	两者
+q	2701014005	f-diff|y|0*piecewise(and(1/(z - 1) < 2, or(x < 2, is_positive(z)), y != 1/2), z, -1) + y|order=1|scope=y: real, x: nonzero	y=1/2 x=-1 z=1	两侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(and(1/(z - 1) < 2, or(x < 2, is_positive(z)), y != 1/2), z, -1) + y|order=1|scope=y: real, x: nonzero	y=1/2 x=1 z=1	两侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(and(1/(z - 1) < 2, or(x < 2, is_positive(z)), y != 1/2), z, -1) + y|order=1|scope=y: real, x: nonzero	y=1/2 x=1/2 z=1	两侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(not(1/(z^2) < 0), piecewise(and(y < 1/2, 1/(x^2) == 1), y - 1, 1/(z^2)), piecewise(1/x <= 1/2, undefined, x - z)) + y|order=2|scope=y: real	y=1/2 x=0 z=-1	左侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(not(1/(z^2) < 0), piecewise(and(y < 1/2, 1/(x^2) == 1), y - 1, 1/(z^2)), piecewise(1/x <= 1/2, undefined, x - z)) + y|order=2|scope=y: real	y=1/2 x=0 z=1	左侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(or(-y == 1/2, 1/(-x) == -1), 2*x, abs(y)) + y|order=1	y=-1/2 x=0	两侧	v0.2.0
+q	2701014005	f-diff|y|0*piecewise(or(y/y > 1/2, 1/y != -1), (y + 1)*piecewise(not(defined(1/(y - 1))), y - 1, undefined), piecewise(not(y/(y*y) != 1), 1/(y - 1), -y)) + y|order=1|scope=y: real	y=1	两侧	v0.2.0
+q	2701014005	f-diff|y|piecewise(and(defined(2/(y + 1)), 1/(2*x) <= 1), undefined, 1)|order=2|scope=x: real	y=-1 x=0	两侧	两者
+q	2701014005	f-diff|y|piecewise(and(or(1/(y - x) > -1, 2/(x^2) < 0), or(is_negative(x - y), 2/x < 1/2)), undefined, abs(x))*piecewise(and(is_zero(x^2), 2*x != 1), x, x*y)|order=1|scope=y: real, x: real	y=1 x=1	右侧	两者
+q	2701014005	f-diff|y|piecewise(and(or(1/(y - x) > -1, 2/(x^2) < 0), or(is_negative(x - y), 2/x < 1/2)), undefined, abs(x))*piecewise(and(is_zero(x^2), 2*x != 1), x, x*y)|order=1|scope=y: real, x: real	y=1/2 x=1/2	右侧	两者
+q	2701014005	f-diff|y|piecewise(and(or(1/(y - x) > -1, 2/(x^2) < 0), or(is_negative(x - y), 2/x < 1/2)), undefined, abs(x))*piecewise(and(is_zero(x^2), 2*x != 1), x, x*y)|order=1|scope=y: real, x: real	y=2 x=2	右侧	两者
+q	2701014005	f-diff|y|piecewise(or(1/(-x) <= -1, x*x != 1), piecewise(and(defined(1/(y^2)), x/(-x) != 1), x, x), x + piecewise(or(x/(2*y) != 0, y/(2*x) < 1), 1/(2*x), 2))|order=1|scope=y: real	y=0 x=0	两侧	两者
+q	2701014006	f-diff|y|0*piecewise(and(1/x >= 1/2, z*y > 1/2), abs(z), -x) + y|order=3|scope=y: real, x: real	y=1/2 x=0 z=1	右侧	v0.2.0
+q	2701014006	f-diff|y|0*piecewise(or(or(2/(2*z) != -1, is_positive(z/(z^2))), or(z/(z^2) != 1, 2/x != 1/2, y - z >= -1)), x^2, x^2) + y|order=1	y=-1 x=0 z=0	左侧	两者
+q	2701014006	f-diff|y|0*piecewise(or(z != 0, y - x != 1/2), 1/z, x - 1) + y|order=1|scope=y: real	y=1 x=1/2 z=0	两侧	v0.2.0
+q	2701014006	f-diff|y|0*piecewise(or(z != 0, y - x != 1/2), 1/z, x - 1) + y|order=1|scope=y: real	y=1/2 x=0 z=0	两侧	v0.2.0
+q	2701014006	f-diff|y|piecewise(and(2/(x^2) > 1/2, y - 1 != 0, and(2/x != 1/2, 1/(x + 1) > 1/2)), undefined, 1)|order=1|scope=y: real	y=1 x=-1	两侧	两者
+q	2701014006	f-diff|y|piecewise(and(2/(x^2) > 1/2, y - 1 != 0, and(2/x != 1/2, 1/(x + 1) > 1/2)), undefined, 1)|order=1|scope=y: real	y=1 x=0	两侧	两者
+q	2701014006	f-diff|y|piecewise(and(and(1/x != 1/2, 1/y != 1), or(2/y < 0, 2/(2*y) < -1, 1/(x*x) == 0)), undefined, y - 1)|order=1|scope=y: real	y=1 x=0	两侧	两者
+q	2701014006	f-diff|y|piecewise(and(y - 1 > 1, 2/(y - 1) >= -1, y/(x^2) == -1), undefined, y)|order=1	y=2 x=0	右侧	两者
+q	2701014006	f-diff|y|piecewise(not(and(1/x != -1, y < -1)), x, x)|order=1|scope=y: real	y=-1 x=0	左侧	两者
+q	2701014006	f-diff|y|piecewise(or(1/(x - 1) != 1, 1/(x - 1) == 1/2, 1/(y^2) <= 1), x, undefined)|order=1	y=-1 x=1	右侧	两者
+q	2701014006	f-diff|y|piecewise(or(1/(x - 1) != 1, 1/(x - 1) == 1/2, 1/(y^2) <= 1), x, undefined)|order=1	y=1 x=1	左侧	两者
+q	2701014006	f-diff|y|piecewise(or(2/(x + 1) > -1, x/(-y) <= 1/2), 1/y, 1/y)|order=1|scope=y: real	y=2 x=-1	左侧	两者
+q	2701014006	f-diff|y|piecewise(or(is_nonnegative(y/(y*y)), y + 1 == 0), piecewise(and(1/(y - 1) < 1/2, y < 1), undefined, -y), piecewise(1/(y - 1) < 1, abs(y), undefined))|order=2|scope=y: real, x: nonzero	y=1	左侧	两者
+q	2701014007	f-diff|y|0*piecewise(not(y - x < -1), z - y, z/(-y) + piecewise(z/(y^2) >= -1, 1/(x^2), 1/(z - 1))) + y|order=1|scope=x: real	y=-1 x=0 z=-1	左侧	v0.2.0
+q	2701014007	f-diff|y|0*piecewise(not(y - x < -1), z - y, z/(-y) + piecewise(z/(y^2) >= -1, 1/(x^2), 1/(z - 1))) + y|order=1|scope=x: real	y=-1 x=0 z=0	左侧	v0.2.0
+q	2701014007	f-diff|y|0*piecewise(not(y - x < -1), z - y, z/(-y) + piecewise(z/(y^2) >= -1, 1/(x^2), 1/(z - 1))) + y|order=1|scope=x: real	y=-1 x=0 z=1	左侧	v0.2.0
+q	2701014007	f-diff|y|0*piecewise(or(1/(y - x) == 1, 1/(-x) != 1/2), y, -1) + y|order=1	y=1 x=0	两侧	v0.2.0
+q	2701014007	f-diff|y|abs(y) + piecewise(and(2/y < 1/2, defined(1/(y*y))), piecewise(and(x^2 != 2, x - y != 1/2), 1/(x - y), 2*y), piecewise(and(2/y < 1, 1/x == 2), undefined, -1))|order=1|scope=y: real	y=2 x=0	右侧	两者
+q	2701014007	f-diff|y|piecewise(and(-x < 0, and(is_nonzero(x + 1), 2/(x - 1) != 1), 2/(2*y) != 1), y + 1, y + 1)|order=1|scope=y: real	y=1 x=1	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(1/(y - z) > 1/2, and(x/(x + 1) != -1, z/(-x) < 0)), undefined, abs(x))^2|order=1|scope=y: positive	y=1 x=-1 z=-1	左侧	两者
+q	2701014007	f-diff|y|piecewise(and(1/(y - z) > 1/2, and(x/(x + 1) != -1, z/(-x) < 0)), undefined, abs(x))^2|order=1|scope=y: positive	y=1 x=0 z=-1	左侧	两者
+q	2701014007	f-diff|y|piecewise(and(1/x <= 0, y - 1 != -1), y, y)|order=1|scope=y: real	y=0 x=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(2/(y - 1) > 2, 2/x == 1, x != 1), undefined, y*y)|order=3	y=2 x=0	左侧	两者
+q	2701014007	f-diff|y|piecewise(and(2/(y*z) == 1/2, defined(y/y)), undefined, 1/(z - x))|order=2	y=0 x=-1 z=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(2/(y*z) == 1/2, defined(y/y)), undefined, 1/(z - x))|order=2	y=0 x=1 z=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(2/(y*z) == 1/2, defined(y/y)), undefined, 1/(z - x))|order=2	y=0 x=1/2 z=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(2/(z + 1) < 1, y != -1), undefined, y)|order=1|scope=y: real	y=-1 z=-1	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(defined(1/(x - y)), x/x != 1), undefined, 1/(x - 1))|order=1	y=0 x=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(defined(1/(y - x)), 1/(x - 1) < 0, 2/x != 1), undefined, y + 1)|order=1	y=0 x=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(defined(1/(y - x)), 1/(x - 1) < 0, 2/x != 1), undefined, y + 1)|order=1	y=1 x=1	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(x - y != 1, 2/(z^2) == -1), z/z, 1)|order=1|scope=y: real	y=-1 x=0 z=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(and(x - y != 1, 2/(z^2) == -1), z/z, 1)|order=1|scope=y: real	y=0 x=1 z=0	两侧	两者
+q	2701014007	f-diff|y|piecewise(or(1/(y - 1) <= 1/2, 1/(y - x) == 2, 1/(2*y) >= 2), y + 1, undefined)|order=1|scope=y: real	y=1 x=1/2	右侧	两者
+q	2701014008	f-diff|y|0*piecewise(and(is_positive(2*y), 1/x != 1/2, x/(x - 1) >= 1), 2, y*y) + y|order=1|scope=x: real	y=0 x=1	右侧	v0.2.0
+q	2701014008	f-diff|y|0*piecewise(and(y/(x - 1) <= -1, x + 1 <= 1/2), x, 1/(x + 1)) + y|order=3|scope=y: real	y=2 x=-1	左侧	v0.2.0
+q	2701014008	f-diff|y|0*piecewise(or(1/y > 1, x^2 != 1), y + piecewise(or(y/(y - x) < 1/2, 2*y <= -1, x/x == -1), 1, 1/(x^2)), 1/2) + y|order=1|scope=y: real, x: real	y=-1/2 x=0	右侧	v0.2.0
+q	2701014008	f-diff|y|piecewise(and(x^2 <= 1/2, x < -1), y, piecewise(and(and(y/x == 2, 1/(-x) != -1), y*y <= 2, not(y <= 1/2)), undefined, 1/2))*piecewise(or(2/(x + 1) < 1/2, and(x/y > 0, y + 1 < 0), y != -1), 1, 1/y)|order=1|scope=y: real	y=1/2 x=0	右侧	两者
+q	2701014008	f-diff|y|piecewise(and(y != 2, 1/(y + 1) >= -1, 1/y != -1), undefined, y + 1)|order=1|scope=y: real	y=-1	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(2/(x^2) >= 0, 1/(x - y) > 2, y - x <= 2), y, y)|order=2	y=2 x=0	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(2/(z - 1) >= 2, y <= 1/2, x^2 == -1), x^2, undefined)|order=1|scope=y: real	y=1/2 x=-1 z=1	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(2/(z - 1) >= 2, y <= 1/2, x^2 == -1), x^2, undefined)|order=1|scope=y: real	y=1/2 x=0 z=1	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(2/(z - 1) >= 2, y <= 1/2, x^2 == -1), x^2, undefined)|order=1|scope=y: real	y=1/2 x=1 z=1	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(2/(z - 1) >= 2, y <= 1/2, x^2 == -1), x^2, undefined)|order=1|scope=y: real	y=1/2 x=1/2 z=1	右侧	两者
+q	2701014008	f-diff|y|piecewise(or(is_nonnegative(z/z), y^2 <= 1), -1, undefined)|order=2|scope=x: real	y=-1 z=0	左侧	两者
+q	2701014008	f-diff|y|piecewise(or(is_nonnegative(z/z), y^2 <= 1), -1, undefined)|order=2|scope=x: real	y=1 z=0	右侧	两者
+q	2701014009	f-diff|y|0*piecewise(and(-x < 1/2, 1/y > 2, 2/(x - 1) > 1/2), 1/(2*x), 2*y) + y|order=1	y=1/2 x=1	左侧	v0.2.0
+q	2701014009	f-diff|y|0*piecewise(and(x/y != -1, is_nonnegative(2/y)), 1/(x + 1) + piecewise(or(1/(y*x) != 2, y^2 <= 0), abs(y), y), piecewise(or(y*x > 1/2, -x >= 2), y*x, x^2)) + y|order=1|scope=y: real	y=1 x=-1	两侧	v0.2.0
+q	2701014009	f-diff|y|0*piecewise(or(1/(-y) >= -1, 1/(y + 1) >= 2), 1/2, piecewise(or(1/(x^2) != -1, x/(y*x) != 1/2), 1/(x - y), y/y)) + y|order=1	y=1 x=0	左侧	v0.2.0
+q	2701014009	f-diff|y|0*piecewise(or(or(2/(x^2) != 2, y/(x + 1) >= 2), 1/(x*y) == -1), y, abs(x)) + y|order=1	y=1 x=-1	两侧	v0.2.0
+q	2701014009	f-diff|y|0*piecewise(or(or(2/(x^2) != 2, y/(x + 1) >= 2), 1/(x*y) == -1), y, abs(x)) + y|order=1	y=2 x=0	左侧	v0.2.0
+q	2701014009	f-diff|y|piecewise(and(1/(2*x) != 2, y > 2), undefined, abs(y))|order=1|scope=y: real	y=2 x=0	右侧	两者
+q	2701014009	f-diff|y|piecewise(and(1/x > 1/2, x - y > 1), undefined, -y)|order=1|scope=y: real	y=-1 x=0	左侧	两者
+q	2701014009	f-diff|y|piecewise(and(2/(x*x) > 1/2, or(y - x > 2, 1/y != 2), or(is_real(1/(2*x)), y/x > 1/2)), undefined, abs(y))|order=2|scope=y: real, x: real	y=1/2 x=0	两侧	两者
+q	2701014009	f-diff|y|piecewise(and(2/y > 1, 1/(-x) == 0, x/x != -1), undefined, x + 1)|order=1|scope=y: real	y=2 x=0	左侧	两者
+q	2701014009	f-diff|y|piecewise(and(or(1/(y^2) != 1, -y > 1), 1/(y - 1) >= 0, 2*y >= 0), undefined, 1/y)|order=1|scope=y: real	y=1	右侧	两者
+q	2701014009	f-diff|y|piecewise(or(x/x > 1/2, is_zero(y)), y^2, undefined)|order=1|scope=y: real	y=0 x=0	两侧	两者
+q	2701014010	f-diff|y|0*piecewise(and(2*x <= 0, defined(1/(-y))), y/(-x), z - 1) + y|order=1|scope=y: real	y=0 x=0 z=-1	两侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(2*x <= 0, defined(1/(-y))), y/(-x), z - 1) + y|order=1|scope=y: real	y=0 x=0 z=0	两侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(2*x <= 0, defined(1/(-y))), y/(-x), z - 1) + y|order=1|scope=y: real	y=0 x=0 z=1	两侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(x - y < -1, is_real(2/(z*x)), x^2 >= 1), x, -1) + y|order=3|scope=y: real	y=0 x=-1 z=0	右侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(y/(y - 1) != 2, 1/x >= 0), y^2, 1/2) + y|order=1|scope=y: nonnegative	y=2 x=0	两侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(y/(z - x) <= 1, y/(y^2) < 1), abs(z), y^2) + y|order=1|scope=y: nonnegative	y=1 x=-1 z=-1	右侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(y/(z - x) <= 1, y/(y^2) < 1), abs(z), y^2) + y|order=1|scope=y: nonnegative	y=1 x=0 z=0	右侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(and(y/(z - x) <= 1, y/(y^2) < 1), abs(z), y^2) + y|order=1|scope=y: nonnegative	y=1 x=1 z=1	右侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(or(1/(y + 1) > 1, 2*y <= 1, and(x - y >= -1, 1/(x*x) <= 2)), 1, y*x) + y|order=3|scope=y: positive	y=1/2 x=0	右侧	v0.2.0
+q	2701014010	f-diff|y|0*piecewise(or(y/x != 1, 2*y == 1), -y, 1/(y + 1)) + y|order=1|scope=y: real, x: real	y=1/2 x=0	两侧	v0.2.0
+q	2701014010	f-diff|y|piecewise(and(1/(x^2) != 2, defined(1/(y + 1))), undefined, 1/(2*y))|order=1	y=-1 x=0	两侧	两者
+q	2701014010	f-diff|y|piecewise(and(1/(y + 1) < 1/2, 2/(2*x) < 2), x - 1, x - 1)|order=1	y=1 x=0	右侧	两者
+q	2701014010	f-diff|y|piecewise(and(and(x <= 1/2, y^2 < 2, y + 1 < 1), x/(2*x) <= 1/2), undefined, y)^3|order=2	y=0 x=0	左侧	两者
+q	2701014010	f-diff|y|piecewise(or(2/(x - 1) >= -1, 1/(x*x) > 2, y - 1 == 1), piecewise(or(defined(1/(x + 1)), and(y^2 > 0, y/(y*y) >= 1), y^2 < 0), x - 1, abs(y)), undefined)|order=1|scope=y: real, x: nonzero	y=2 x=1	两侧	两者
+i	2701014101	f-diff|y|0*piecewise(and(-x < 0, 1/y != 1, y != 2), 1/x, x/(x - 1)) + y|order=1|scope=y: real, x: nonzero	y=1 x=i	两侧	两者
+i	2701014101	f-diff|y|0*piecewise(and(-x < 0, 1/y != 1, y != 2), 1/x, x/(x - 1)) + y|order=1|scope=y: real, x: nonzero	y=2 x=i	两侧	两者
+i	2701014101	f-diff|y|0*piecewise(and(and(x != 2, 2*y < 0), not(z^2 >= 2), and(x > 0, 1/(x - 1) == 1/2, defined(z/(y + 1)))), 2*z, abs(x)) + y|order=2|scope=y: nonnegative	y=0 x=1 z=i	左侧	v0.2.0
+i	2701014101	f-diff|y|0*piecewise(and(y > 1/2, -x < -1, 1/(x + 1) != 1/2), y, -1) + y|order=2	y=1/2 x=i	右侧	两者
+i	2701014101	f-diff|y|1/x*piecewise(and(or(-x >= 1/2, y <= 0), 1/(x - y) != 2), x, x)|order=1	y=0 x=i	右侧	两者
+i	2701014101	f-diff|y|piecewise(and(1/(y^2) < 1, 1/z <= 2), undefined, y + 1)|order=1|scope=y: real	y=-1 z=i	左侧	两者
+i	2701014101	f-diff|y|piecewise(and(1/(y^2) < 1, 1/z <= 2), undefined, y + 1)|order=1|scope=y: real	y=1 z=i	右侧	两者
+i	2701014101	f-diff|y|piecewise(and(x^2 >= -1, x/(x + 1) > 2, y > 2), piecewise(and(x != 2, 1/x == 2), 1/(y*x), y/y), piecewise(and(and(x < 1/2, y != 1, 2/(y - x) >= 1/2), 2/(y - 1) <= 0), x, x))|order=1	y=1 x=i	左侧	两者
+i	2701014101	f-diff|y|piecewise(or(x/y <= -1, -z > -1), x^2, undefined)|order=2	y=-1 x=1 z=i	左侧	两者
+i	2701014101	f-diff|y|piecewise(or(x/y <= -1, -z > -1), x^2, undefined)|order=2	y=1 x=-1 z=i	右侧	两者
+i	2701014102	f-diff|y|(y - 1)*piecewise(and(or(-y < 0, 1/(x - 1) == 0), 2*x <= 2), undefined, x)|order=1|scope=y: real	y=0 x=i	右侧	两者
+i	2701014102	f-diff|y|0*piecewise(and(defined(1/(x - z)), or(z - 1 >= 0, 1/(y + 1) == -1, y - 1 >= 0)), piecewise(and(z^2 != 0, x/z >= -1), 1/2, -y), 1/2) + y|order=1|scope=y: real	y=1 x=0 z=i	左侧	两者
+i	2701014102	f-diff|y|0*piecewise(and(or(y <= 1/2, 1/y != 1), z + 1 > 1, not(z > -1)), -1, z) + y|order=1|scope=y: real	y=1 z=i	两侧	两者
+i	2701014102	f-diff|y|0*piecewise(and(x^2 <= -1, y != 1), (abs(y))*piecewise(and(is_positive(y*y), x/(2*y) >= -1), y, x*x), 1/(x^2)) + y|order=3	y=0 x=i	两侧	v0.2.0
+i	2701014102	f-diff|y|piecewise(or(-x <= 0, 2/(x*y) < 1/2, and(y - 1 != -1, 1/(2*y) >= -1)), y - 1, y - 1)|order=1	y=-1/2 x=i	右侧	两者
+i	2701014102	f-diff|y|piecewise(or(y*x <= 0, 1/z < 2), 2, 2)^(-1)|order=1|scope=y: real	y=0 x=-1 z=i	左侧	两者
+i	2701014102	f-diff|y|piecewise(or(y*x <= 0, 1/z < 2), 2, 2)^(-1)|order=1|scope=y: real	y=0 x=1 z=i	右侧	两者
+i	2701014102	f-diff|y|piecewise(or(y*x <= 0, 1/z < 2), 2, 2)^(-1)|order=1|scope=y: real	y=0 x=i z=0	两侧	两者
+i	2701014102	f-diff|y|piecewise(or(y*x <= 0, 1/z < 2), 2, 2)^(-1)|order=1|scope=y: real	y=0 x=i z=i	两侧	两者
+i	2701014102	f-diff|y|x + piecewise(and(and(is_nonzero(y - 1), y/(y^2) != 2), or(2*y > -1, is_zero(1/(y^2))), and(is_real(2/(2*z)), y*y != 2)), undefined, 2)|order=1|scope=y: real	y=1 x=i z=0	两侧	两者
+i	2701014102	f-diff|y|y*piecewise(not(or(y/x <= 1, 1/(x - 1) < 0)), undefined, x - y)|order=1	y=0 x=i	两侧	两者
+i	2701014103	f-diff|y|0*piecewise(or(or(2*x == 1/2, 1/y >= 1/2), 1/y == -1, not(z >= 1/2)), 2/y, x + 1) + y|order=1|scope=y: real, x: positive	y=-1 x=1 z=i	两侧	两者
+i	2701014103	f-diff|y|0*piecewise(or(x/(y^2) >= -1, z/x > 2), 1/(x^2), y/x) + y|order=1|scope=y: positive	y=1 x=-1 z=i	左侧	两者
+i	2701014103	f-diff|y|1/y*piecewise(and(1/y != 1, 1/(y*y) != 2, x + 1 > 1/2), y, y)|order=1|scope=y: real	y=1 x=i	两侧	两者
+i	2701014103	f-diff|y|abs(y) + piecewise(and(y*x != 2, is_nonzero(y - 1)), (-x)*piecewise(and(2*x >= -1, 2/y != 1), undefined, 2*y), 1)|order=2	y=2 x=i	两侧	两者
+i	2701014103	f-diff|y|y*piecewise(and(and(y^2 != 0, 1/y > -1), z + 1 == 0, not(x < 1)), undefined, -x)|order=1	y=-1 x=i z=-1	左侧	两者
+i	2701014103	f-diff|y|y*piecewise(and(and(y^2 != 0, 1/y > -1), z + 1 == 0, not(x < 1)), undefined, -x)|order=1	y=0 x=i z=-1	右侧	两者
+i	2701014104	f-diff|y|0*piecewise(and(-x < 1/2, 2/(-y) != 2), y, piecewise(and(2/y != -1, 1/(-x) == 1/2), -1, x*y)) + y|order=1	y=-1 x=i	两侧	两者
+i	2701014104	f-diff|y|2*piecewise(and(2*x <= -1, y != 1/2), undefined, x/y)|order=1|scope=y: real	y=1/2 x=i	两侧	两者
+i	2701014104	f-diff|y|piecewise(or(2*x > -1, -y <= -1), -1, -1)|order=1|scope=y: real	y=1 x=i	左侧	两者
+i	2701014104	f-diff|y|piecewise(or(and(1/y != 1/2, -y >= 1/2), -x == 2, 1/x < 2), y, y)|order=1	y=-1/2 x=i	右侧	两者
+i	2701014104	f-diff|y|piecewise(or(y == 2, and(-z <= 0, 1/y != 1/2)), 1, 1)|order=2|scope=y: positive	y=2 z=i	两侧	两者
+i	2701014104	f-diff|y|x*piecewise(or(or(2*x >= 2, y - 1 <= -1), and(1/x < 1, x + 1 >= 1), and(x == 2, 1/(x + 1) != 2)), 1, undefined)|order=1|scope=y: real	y=0 x=i	右侧	两者
+f	2701014201	f-diff|y|0*piecewise(and(2/x >= 1/y, piecewise(piecewise(piecewise(y/(x + 1) >= 1/(x - 1), y^2, y^2) != 1, 1/(y - 1), y) > sqrt(-x), -x, 1) != substitute(x/s, s = y)), y + 1, abs(y)) + y|order=2|scope=y: nonnegative	y=1 x=0	左侧	v0.2.0
+f	2701014201	f-diff|y|0*piecewise(and(or(piecewise(piecewise(substitute(1/(s - x), s = y^2) != log(x), y^2, y) != 0, 1/y, 1/2) == sqrt(2*x), derivative(2/(x + 1)*y, y, 0) != 0), and(substitute(1/(s - 1), s = 1/(-y)) != y^2, defined(1/(y - 1)))), y, x) + y|order=3	y=1 x=-1	两侧	v0.2.0
+f	2701014201	f-diff|y|piecewise(or(or(1/(x - 1) != y - 1, -y >= 0), 2/(y*x) == substitute(1/s, s = 1/(y - 1))), y, y)|order=1|scope=y: real	y=0 x=1	右侧	两者
+f	2701014201	f-diff|y|piecewise(or(or(1/(x - 1) != y - 1, -y >= 0), 2/(y*x) == substitute(1/s, s = 1/(y - 1))), y, y)|order=1|scope=y: real	y=2 x=1	两侧	两者
+f	2701014202	f-diff|y|0*piecewise(and(1/(x + 1) != x^2, 2/(y*y) < 2), 1, y) + y|order=2|scope=y: real	y=-1 x=-1	左侧	v0.2.0
+f	2701014202	f-diff|y|0*piecewise(and(1/(x + 1) != x^2, 2/(y*y) < 2), 1, y) + y|order=2|scope=y: real	y=1 x=-1	右侧	v0.2.0
+f	2701014202	f-diff|y|0*piecewise(or(is_real(log(y - x)), sqrt(y + 1) >= derivative(z*abs(z), z, 0), is_nonnegative(derivative(1/z*x, x, 1))), 2/(-y), 1/2) + y|order=1	y=-1 x=-1 z=0	左侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(and(2*x + 1/y > z - y, 1/(y^2) != 1/2, 1/z != z^2), y, y + 1)|order=2|scope=y: real, x: real	y=1 x=-1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=-1 x=-1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=-1 x=1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=-1 x=i z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=0 x=-1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=0 x=-1 z=i	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=0 x=1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=0 x=1 z=i	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=0 x=i z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=1 x=-1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=1 x=1 z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(is_integer(y/(x*x)), x == 0, 1/(y*z) >= 2), 1/(z - x), y)|order=1	y=1 x=i z=0	两侧	v0.2.0
+s	2701014401	f-diff|y|0*piecewise(or(x >= -1, y <= 1), 1/(x + 1), y/(y + 1))|order=4	y=1 x=i	右侧	两者
+s	2701014402	f-diff|y|piecewise(and(1/(x^2) < 1, -x != -y, y + y/y == 2/x), undefined, y + 1)|order=1|scope=y: real	y=0 x=0	两侧	两者
+s	2701014402	f-diff|y|piecewise(and(y*y != 1, x < 1), undefined, y)|order=3|scope=y: real, x: !zero	y=-1 x=i	两侧	改前
+s	2701014402	f-diff|y|piecewise(and(y*y != 1, x < 1), undefined, y)|order=3|scope=y: real, x: !zero	y=1 x=i	两侧	改前
+s	2701014402	f-diff|y|piecewise(or(1/(x - y) <= 1, is_integer(1/x)), y, undefined)|order=2|scope=x: zero	y=-1 x=0	右侧	两者
+s	2701014402	f-diff|y|piecewise(or(is_integer(y), y/(y - 1) > 0, 1/(y^2) >= 2), y, undefined)|order=1|scope=y: real	y=1	左侧	两者
+s	2701014403	f-diff|y|piecewise(and(y/(x^2) > 1/2, 1/(2*z) > 1/2), piecewise(and(is_nonpositive(y/(x + 1)), x/(-y) != 1), undefined, y), y)|order=1|scope=x: negative, y: real	y=1/2 x=-1 z=0	右侧	两者
+s	2701014403	f-diff|y|piecewise(and(y/(x^2) > 1/2, 1/(2*z) > 1/2), piecewise(and(is_nonpositive(y/(x + 1)), x/(-y) != 1), undefined, y), y)|order=1|scope=x: negative, y: real	y=1/2 x=-1 z=i	右侧	两者
+s	2701014403	f-diff|y|piecewise(or(1/(y + 1) <= x, x*y + 1/(y^2) != 1/(x - 1)), -1, undefined)|order=2|scope=x: integer	y=0 x=1	左侧	两者
+s	2701014403	f-diff|y|piecewise(or(exp(2*y) <= 1, x + 1 <= -1, 1/(y^2) == 2), y, y)|order=1|scope=x: !real	y=0 x=i	右侧	改前
+s	2701014403	f-diff|y|piecewise(or(is_integer(2*y), 1/(x + 1) != 1), 1/(2*x), undefined)|order=3|scope=y: nonpositive	y=-1 x=-1	两侧	两者
+s	2701014403	f-diff|y|piecewise(or(is_integer(2*y), 1/(x + 1) != 1), 1/(2*x), undefined)|order=3|scope=y: nonpositive	y=-1/2 x=-1	两侧	两者
+s	2701014403	f-diff|y|piecewise(or(is_integer(2*y), 1/(x + 1) != 1), 1/(2*x), undefined)|order=3|scope=y: nonpositive	y=0 x=-1	两侧	两者
+s	2701014403	f-diff|y|piecewise(or(y - 1 == z*z, x - z + z/(y - 1) > z/(y - 1), 1/(x - 1) != -1), -1, -1)|order=2|scope=x: integer	y=0 x=1 z=i	两侧	两者
+s	2701014404	f-diff|y|1/y + piecewise(or(1/x != 1, y >= 2), 1/(x - 1), undefined)|order=2|scope=y: real, x: real	y=2 x=0	左侧	两者
+s	2701014404	f-diff|y|piecewise(and(1/(x^2) > 1/(z*z), y + y/(x - z) <= 1/(y - 1)), y, y)|order=1|scope=x: !zero	y=0 x=i z=0	两侧	改前
+s	2701014404	f-diff|y|piecewise(and(1/x == -1, y + 1 < 1), undefined, 2)|order=2|scope=y: nonpositive	y=0 x=0	左侧	两者
+s	2701014404	f-diff|y|piecewise(and(x - y + 1/(y - 1) != x + 1/(y - 1), y/(2*x) == 2*x), y^2, y^2)|order=2	y=0 x=0	两侧	两者
+s	2701014404	f-diff|y|piecewise(and(y > x/x, x + 1/(-x) > 1/(-x)), undefined, x)|order=1|scope=y: !zero	y=1 x=i	右侧	改前
+s	2701014404	f-diff|y|y + piecewise(and(z + 1 >= 1/2, 2/(2*y) > -1), undefined, x - 1)|order=1|scope=y: negative	y=-1 x=-1 z=i	左侧	两者
+s	2701014404	f-diff|y|y + piecewise(and(z + 1 >= 1/2, 2/(2*y) > -1), undefined, x - 1)|order=1|scope=y: negative	y=-1 x=0 z=i	左侧	两者
+s	2701014404	f-diff|y|y + piecewise(and(z + 1 >= 1/2, 2/(2*y) > -1), undefined, x - 1)|order=1|scope=y: negative	y=-1 x=1 z=i	左侧	两者
+s	2701014404	f-diff|y|y + piecewise(and(z + 1 >= 1/2, 2/(2*y) > -1), undefined, x - 1)|order=1|scope=y: negative	y=-1 x=i z=i	左侧	两者
+s	2701014405	f-diff|y|0*piecewise(and(is_complex(1/(x + 1)), y > 0, 1/(x + 1) > 2), 1/2, y^2)|order=1|scope=y: real	y=0 x=-1	右侧	v0.2.0
+s	2701014405	f-diff|y|0*piecewise(and(is_complex(1/(x + 1)), y > 0, 1/(x + 1) > 2), 1/2, y^2)|order=1|scope=y: real	y=0 x=i	右侧	两者
+s	2701014405	f-diff|y|piecewise(and(sin(2*y) > 0, 2*x >= 0, x - 1 < -1), y^2, y^2)|order=1	y=0 x=i	右侧	两者
+s	2701014405	f-diff|y|piecewise(and(x + 1 > y, x - 1 + 1/(z + 1) <= 1/(z + 1)), undefined, 1)|order=1|scope=y: real	y=0 x=-1 z=-1	左侧	两者
+s	2701014405	f-diff|y|piecewise(and(x + 1 > y, x - 1 + 1/(z + 1) <= 1/(z + 1)), undefined, 1)|order=1|scope=y: real	y=0 x=-1 z=i	左侧	两者
+s	2701014405	f-diff|y|piecewise(and(x + 1 > y, x - 1 + 1/(z + 1) <= 1/(z + 1)), undefined, 1)|order=1|scope=y: real	y=1 x=0 z=-1	左侧	两者
+s	2701014405	f-diff|y|piecewise(and(x + 1 > y, x - 1 + 1/(z + 1) <= 1/(z + 1)), undefined, 1)|order=1|scope=y: real	y=1 x=0 z=i	左侧	两者
+s	2701014405	f-diff|y|piecewise(and(y + 1/(y - 1) != 1/(y - 1), 1/(x + 1) < 1/x), undefined, y)|order=2|scope=x: nonpositive	y=0 x=-1	两侧	两者
+s	2701014405	f-diff|y|piecewise(and(y + 1/(y - 1) != 1/(y - 1), 1/(x + 1) < 1/x), undefined, y)|order=2|scope=x: nonpositive	y=0 x=0	两侧	两者
+s	2701014405	f-diff|y|piecewise(or(1/(y^2) >= 1/y, x > 1), piecewise(or(y/(y + 1) == 0, or(y/(y + 1) == 2, x/(x^2) != -1), not(or(y/(y + 1) == 2, x/(x^2) != -1))), 0, -y), undefined)|order=1	y=1 x=i	右侧	两者
+s	2701014406	f-diff|y|0*piecewise(or(is_integer(1/(y*x)), 1/y >= 1/2), 1/(y + 1), y)|order=2|scope=y: positive	y=2 x=0	右侧	v0.2.0
+s	2701014406	f-diff|y|piecewise(and(2/(2*y) < 1, y != 0), undefined, y)|order=1|scope=y: real	y=0	左侧	两者
+s	2701014406	f-diff|y|piecewise(and(not(and(2/(z - 1) < 1/2, 1/(y - 1) > 0)), and(2/(z - 1) < 1/2, 1/(y - 1) > 0), 1/(y - 1) != 1), y^2, y^2)|order=1	y=2 z=1	两侧	两者
+s	2701014406	f-diff|y|piecewise(and(not(and(2/(z - 1) < 1/2, 1/(y - 1) > 0)), and(2/(z - 1) < 1/2, 1/(y - 1) > 0), 1/(y - 1) != 1), y^2, y^2)|order=1	y=2 z=i	两侧	两者
+s	2701014406	f-diff|y|piecewise(and(x > 1/(x + 1), y - 1 + 1/y > 1/y), y^2, y^2)|order=1|scope=x: integer	y=1 x=-1	右侧	两者
+s	2701014406	f-diff|y|piecewise(and(x/(z^2) >= -1, 1/(y - x) != 1, is_integer(1/(z - x))), y^2, y^2)|order=1|scope=x: negative, y: real	y=0 x=-1 z=-1	两侧	两者
+s	2701014406	f-diff|y|piecewise(and(x/(z^2) >= -1, 1/(y - x) != 1, is_integer(1/(z - x))), y^2, y^2)|order=1|scope=x: negative, y: real	y=0 x=-1 z=0	两侧	两者
+s	2701014406	f-diff|y|piecewise(or(is_integer(1/(y^2)), x >= 1), y, undefined)|order=1|scope=x: !zero	y=-1 x=i	两侧	改前
+s	2701014406	f-diff|y|piecewise(or(is_integer(1/(y^2)), x >= 1), y, undefined)|order=1|scope=x: !zero	y=-1/2 x=i	两侧	改前
+s	2701014406	f-diff|y|piecewise(or(is_integer(1/(y^2)), x >= 1), y, undefined)|order=1|scope=x: !zero	y=1 x=i	两侧	改前
+s	2701014406	f-diff|y|piecewise(or(is_integer(1/(y^2)), x >= 1), y, undefined)|order=1|scope=x: !zero	y=1/2 x=i	两侧	改前
