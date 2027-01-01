@@ -640,7 +640,7 @@ describe('an answer that comes into another turn', () => {
     t.c.set('busy');
     await t.carry(605, g);
     t.c.absorb();
-    expect(await t.carry(1, g)).toEqual([MERGED]);
+    expect(await t.carry(1, g)).toEqual([THERE]); // that it is done after this turn is not to be said: nobody may have it done once more
     t.c.ack(g.number);
     expect(await t.carry(1, g)).toEqual([DONE]);
   });
@@ -659,6 +659,28 @@ describe('an answer that comes into another turn', () => {
     expect(t.seqs()).toEqual([1, 2, 3]);
     t.c.ack(g.number);
     expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: one that had a turn of its own, and came into another one after that, is never said to wait for that one\'s end, and keeps nothing back where it is not said again', async () => {
+    for (const how of ['revoked', 'stopped', 'ended'] as const) {
+      const t = await Asked.with(), [decision] = await t.asked(ONE), own = t.answer(decision);
+      await t.carry(1, own);
+      t.c.yields();
+      t.c.set('busy');
+      await t.carry(605, own);
+      t.c.absorb();
+      await t.carry(1, own);
+      const g: Given = { ...own, ...(how === 'revoked' && { revoked: true }) };
+      if (how === 'stopped') await t.stop();
+      else if (how === 'ended') t.c.die();
+      else t.c.finish();
+      expect(await t.carry(1300, g), how).toEqual([THERE]);
+      expect(t.seqs(), how).toEqual([1, 2]);
+      if (how !== 'revoked') continue;
+      const step = await t.do('advance');
+      await t.carry(1, g);
+      expect([step.answer.ok, t.c.got.at(-1)!.number]).toEqual([true, step.number]);
+    }
   });
 
   // What Claude Code writes itself in the place of an answer: an error of the API, and after that no end of the turn; and a line when a conversation is opened again in which one is missing.

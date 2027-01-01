@@ -60,7 +60,8 @@
 //
 // `answers` (koine/0.4/A02/T03, design rows 24 to 37) hands over the owner's signed answers to what the sessions have asked, each whole, and asks how far they are: the same
 // one again and again, until it has come to its end. It is known by the digest of its command, and is said again as a message is (see below), but for these: `done` is one that the
-// session has read and that had a turn of its own; no stop ends one; and where it came into other turns each time that the session may be told, it waits until that is opened anew.
+// session has read and that had a turn of its own, and `delivered` has the `detail` merged only as long as it had none; no stop ends one; and where it came into other turns each time
+// that the session may be told, it waits until that is opened anew.
 // `had`: the launcher has said something of it before, so that one it knows nothing of now is `unknown`. `received`, with why, is one that waits, also to be said again; no time is
 // set to it. `no-report` with the `detail` once: it had only one turn of its own, for it had come into others before. `merged`, with why: it came into other turns alone, and is not
 // said again. A launcher from before this refuses the whole request.

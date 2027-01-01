@@ -26,7 +26,7 @@ import { sha256 } from '../ledger/hash.ts';
 import { type Ask, AT_ONCE, type Asked, askedOf } from '../shared/ask.ts';
 import { questionText } from '../shared/command/digest.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
-import { ANSWER_MS, hasItsTurn, isLeft, isOwn, type Sent } from './again.ts';
+import { ANSWER_MS, hasItsTurn, isLeft, isMerged, isOwn, type Sent } from './again.ts';
 import { atRest, nextHasBegun, readOn } from './claude.ts';
 import type { Channel } from './link.ts';
 import { becameOf, isOfNotice, type Sight } from './notices.ts';
@@ -161,9 +161,14 @@ export class Questions {
    */
   holds = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => {
     if (a.state === 'sending' || !track) return true;
-    const last = track.arrivals.at(-1), g = this.givenNow(a);
-    return track.isRead && last !== undefined && (last.ended === undefined || (last.how === 'merged' && g !== undefined && !g.revoked && this.isLeft(a, s) && !this.o.sight.isStopped(s)));
+    const last = track.arrivals.at(-1);
+    return track.isRead && last !== undefined && (last.ended === undefined || this.isNext(a, s));
   });
+  /** Whether it came into another turn and is said again as soon as it can be, with nothing else to wait for. */
+  private isNext(a: Answer, s: Session): boolean {
+    const track = this.tracks.get(a), g = this.givenNow(a), { sight } = this.o;
+    return track?.isRead === true && isMerged(track) && g !== undefined && !g.revoked && this.isLeft(a, s) && !sight.isStopped(s);
+  }
   /** Whether one that was said again is in its turn there, or may be about to. */
   hasItsTurn = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => track?.isRead === true && hasItsTurn(track, a.seq, this.o.clock()));
   private sentTo = (s: Session) => this.kept.flatMap(r => (r.session === s.id ? r.questions.flatMap(({ answer: a }) => (a?.state === 'sending' || a?.state === 'delivered' ? { a, track: this.tracks.get(a) } : [])) : []));
@@ -322,7 +327,7 @@ export class Questions {
       // What was not there by then, or is not when the session is at rest, nobody knows of.
       const isLost = isAway || (isHeard && atRest(file) && this.o.now() - file.since >= REST_MS && clock() - track.since >= REST_MS);
       if (!arrivals.some(({ seq }) => seq === a.seq)) return isLost ? this.change(a, { state: 'unknown', detail: undefined }) : undefined;
-      this.change(a, { state: 'delivered', arrived: a.arrived ?? arrivals[0].at, detail: isOwn(last!) ? undefined : 'merged' });
+      this.change(a, { state: 'delivered', arrived: a.arrived ?? arrivals[0].at, detail: hadOwn ? undefined : 'merged' });
     }
     if (a.ack !== undefined && arrivals.some(e => e.begun && (isAway || e.ended !== undefined))) return this.change(a, READ);
     if (!hadOwn && a.detail === 'merged') return this.bring(asked, a, s);
