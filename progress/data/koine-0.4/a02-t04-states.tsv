@@ -13,13 +13,14 @@ no	stage	reason	when	page	next	over	withdraw
 12	done		台账里有了对应的事件；停止：读到空闲、后台也没有命令；重启：那句话送到了	照做了	不用做什么	是	不能
 13	done	background-unread	停止：空闲了，总表 20 秒里读不到	停下了，后台还有没有命令读不到	到 App 里看一眼	是	不能
 14	unknown	app-queued	送过，读得到，会话空闲满 10 秒，步骤里没有；此后不变	不知道做没做：可能还排在 App 里	先签重启，或在 App 里说话时写明编号 … 不再算数：不写，它会跟着你那句话一起出来照做	是	不能
-15	unknown	app-open	开过，照标签没有找到，或找到两个；此后不变，名下不留	不知道开没开出来	到 App 里看有没有它的会话；没有就重签，有就到那里做	是	不能
-16	not-done	app-closed、app-signed-out、app-account、app-unread	开工时遇到这四样；停止与重启等满 5 分钟，调用一次都没有发出去	没有做：各写是哪一样	弄好了重新签；开工也可以换一个账号	是	只撤台账里的
+15	unknown	app-open	开过，照标签没有找到，或找到两个；签在它上面的停止也是；此后不变	不知道开没开出来	到 App 里看有没有它的会话：有就到那里做；没有就重签，或给名下那一条签停止去掉它	是	不能
+16	not-done	app-closed、app-signed-out、app-account、app-unread	开工时遇到这四样；停止与重启等满 5 分钟，没有一次可能起了作用：App 没有开、没有登录，或明说没有这个会话	没有做：各写是哪一样	弄好了重新签；开工也可以换一个账号	是	只撤台账里的
 17	not-done	app-unset	配置里没有 `antigravity`，而命令是给名下这种会话的	没有做：Mac 上没有配 Antigravity	加回配置才管得了；要停，到 App 里停	是	只撤台账里的
 18	not-done	elsewhere	任务已有会话；detail 是哪个产品的第几号（已有的词，多认 Antigravity）	没有做：Antigravity 1 里已经有它的会话	到那个会话里做；是调度程序开的，签重启让它接着做	是	只撤台账里的
 19	not-done	not-allowed	detail 是 `model`：不在允许清单，或 App 现在没有它；`workspace`：App 里没有这个目录的项目（已有的词）	没有做：Mac 上不许用这个模型，或这个目录	让会话看 Mac 上的允许清单	是	只撤台账里的
 20	not-done	app-cannot	先停一下、继续、发消息、写计划变更、告知给了 Antigravity 的会话	没有做：Antigravity 的会话做不了这一种	照按钮旁边写的做	是	只撤台账里的
 21	not-followed	app-account	送的时候换了登录，会话已经停下；停不成的 detail 写 `running`	没有做完：送的时候 Antigravity 换了登录	到 App 里看过再签	是	不能
 22	not-followed	still-running	停止 20 秒没有停下（已有的词）	没有做完：停不下来	到 App 里停	是	不能
-23	not-followed	session-stopped	送到了，没有做完就停了（已有的词）	送到了，没有做完：会话停了	要接着做签重启；另签一条推进，会写明这一条不再算数	是	不能
-24	not-followed	not-resumed	重启：停下了，那句话没有送成（已有的词）	没有做完：停了，没有再接着做	还要它，就再签一次重启	是	不能
+23	not-followed	app-unread	停止：调用发出去了，没有听到回答，满 5 分钟仍读不到	没有做完：停没停下，读不到	到 App 里看一眼	是	不能
+24	not-followed	session-stopped	送到了，没有做完就停了（已有的词）	送到了，没有做完：会话停了	要接着做签重启；另签一条推进，会写明这一条不再算数	是	不能
+25	not-followed	not-resumed	重启：停下了，那句话没有送成（已有的词）	没有做完：停了，没有再接着做	还要它，就再签一次重启	是	不能
