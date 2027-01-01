@@ -33,6 +33,9 @@ digest.
 What a session answered to a message of the owner's (koine/0.4/A02/T02) stands beside its command, and comes and goes with it: the first
 that came, for there is one alone. The Mac says it until it was told 200. It is in the list that the pages get behind the login, and
 neither in a topic of the live channel nor in the log.
+
+The notices that the sessions sent one another stand in a table of their own, which has nothing of a command's: they are neither counted with
+the commands nor handed to the Mac. The Mac says each again when it has changed, with a greater `rev`; the greatest counts.
 """
 
 import contextlib
@@ -81,7 +84,7 @@ CREDENTIAL = re.compile(r"[A-Za-z0-9_-]{1,1400}")
 # Of the launcher's part of a report (atlas/verifier/carry.ts, LauncherReport; atlas/launcher/protocol.ts, SessionReport). The
 # verifier keeps to the same (atlas/verifier/launcher.ts, TAKEN), and its tests compare the two.
 DETAIL = re.compile(r"[a-z0-9][a-z0-9.-]{0,31}")
-TASK = re.compile(r"[a-z][a-z0-9-]*/[0-9]+\.[0-9]+/[A-Z][0-9]{2}/T[0-9]{2}")
+TASK = re.compile(r"[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}/[A-Z][0-9]{2}/T[0-9]{2}")
 SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
@@ -90,6 +93,18 @@ UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name 
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
 TALK, REPLY = 10, 4000  # answers in one report, and the characters of one (atlas/shared/session-text.ts)
+# Of a notice from one session to another (atlas/launcher/protocol.ts, NoticeReport).
+NOTICE_NUMBER = re.compile(r"notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
+ABOUT = re.compile(r"(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]{0,31}/[0-9]{1,3}\.[0-9]{1,3}/[A-Z][0-9]{2}/T[0-9]{2}(?: D[1-9][0-9]?)?)")
+NOTICE_STATES = {"waiting", "sending", "delivered", "unknown", "left"}
+ENTRIES = {"writing", "stored", "queued", "unknown", "refused", "failed"}  # what became of its event in the ledger
+NOTICES = 5  # in one report
+NOTICE = 2000  # the characters of one
+REASON = 200  # and of what the ledger agent says of an event
+SUBJECT = 80
+REJECTED = 5  # events of others that it spoke of
+# Notices that are kept, in all and of one task's sessions: one that sends many drives out none of another's.
+KEEP_NOTICES, KEEP_OF_ONE = 200, 50
 MOST = 10_000_000  # no number of these is beyond it
 # The verifier has a launcher, or had one, and says nothing of it this time: a server refused the report that did.
 UNTOLD = "Atlas-Untold"
@@ -107,6 +122,9 @@ PRAGMA user_version = {VERSION};
 MORE = "ALTER TABLE commands ADD COLUMN more TEXT"
 # What the sessions answered: the same holds of this table.
 REPLIES = "CREATE TABLE IF NOT EXISTS replies (number TEXT PRIMARY KEY, text TEXT NOT NULL)"
+# The notices: `body` is all but the text, as JSON.
+NOTICES_TABLE = ("CREATE TABLE IF NOT EXISTS notices (number TEXT PRIMARY KEY, source TEXT NOT NULL, rev INTEGER NOT NULL, "
+                 "changed INTEGER NOT NULL, text TEXT NOT NULL, body TEXT NOT NULL)")
 CHANGED = "(SELECT coalesce(max(changed), 0) + 1 FROM commands)"
 UNUSABLE = "the commands' file cannot be used"
 SHUT = "no command is taken now"
@@ -252,27 +270,68 @@ def _memory(value):
                  and all(isinstance(one, dict) and set(one) == {"name", "mb"} and _is_program(one["name"]) and _is_count(one["mb"]) for one in value["programs"])))
 
 
+def _is_text(value, most):
+    """Whether it is a text that may be shown. What else one may not hold is the verifier's to know, which puts a word of its own in the
+    place of such a one: here it would stand in the way of all that is said after it."""
+    return isinstance(value, str) and 0 < len(value) <= most and not any(c not in "\n\t" and unicodedata.category(c) in ("Cc", "Cs") for c in value)
+
+
 def _reply(value):
-    """What a session answered to the message of a number. What else one may not hold is the verifier's to know, which puts a word of its
-    own in the place of such a one: here it would stand in the way of all that is said after it."""
-    return (isinstance(value, dict) and set(value) == {"number", "text"} and _like(NUMBER, value["number"])
-            and isinstance(value["text"], str) and 0 < len(value["text"]) <= REPLY
-            and not any(c not in "\n\t" and unicodedata.category(c) in ("Cc", "Cs") for c in value["text"]))
+    """What a session answered to the message of a number."""
+    return isinstance(value, dict) and set(value) == {"number", "text"} and _like(NUMBER, value["number"]) and _is_text(value["text"], REPLY)
+
+
+def _party(value, needs):
+    return (isinstance(value, dict) and needs <= set(value) <= {"task", "account", "session"} and _like(TASK, value["task"])
+            and ("account" not in value or _is_account(value["account"])) and ("session" not in value or _like(SESSION, value["session"])))
+
+
+def _entry(value):
+    """What became of an event in the ledger, where there is one (`ledger`), and the events of others that the agent spoke of (`rejected`)."""
+    ledger, rejected = value.get("ledger", {"is": "writing"}), value.get("rejected", [])
+    return (isinstance(ledger, dict) and {"is"} <= set(ledger) <= {"is", "seq", "code", "reason"} and isinstance(ledger["is"], str) and ledger["is"] in ENTRIES
+            and _is_count(ledger.get("seq", 0)) and _like(DETAIL, ledger.get("code", "x")) and _is_text(ledger.get("reason", "x"), REASON)
+            and isinstance(rejected, list) and len(rejected) <= REJECTED
+            and all(isinstance(one, dict) and set(one) == {"type", "subject", "code", "reason"} and _like(DETAIL, one["type"]) and _like(DETAIL, one["code"])
+                    and _is_text(one["subject"], SUBJECT) and _is_text(one["reason"], REASON) for one in rejected))
+
+
+def _notice(value):
+    """A notice from one session to another: who, when, how far it is and why, the text unless that is here already, and the receipt (`ack`)."""
+    needs, entry = {"number", "rev", "at", "from", "to", "state"}, {"ledger", "rejected"}
+    if not isinstance(value, dict) or not needs <= set(value) <= needs | entry | {"why", "since", "kind", "about", "ack", "text"}:
+        return False
+    ack = value.get("ack", {"at": value["at"]})
+    return (_like(NOTICE_NUMBER, value["number"]) and _is_count(value["rev"]) and _is_time(value["at"])
+            and _party(value["from"], {"task"}) and _party(value["to"], {"task"}) and isinstance(value["state"], str) and value["state"] in NOTICE_STATES
+            and _like(WORD, value.get("why", "x")) and _is_time(value.get("since", value["at"])) and _like(WORD, value.get("kind", "x"))
+            and ("about" not in value or _like(ABOUT, value["about"])) and _entry(value)
+            and isinstance(ack, dict) and {"at"} <= set(ack) <= {"at"} | entry and _is_time(ack["at"]) and _entry(ack)
+            and _is_text(value.get("text", "x"), NOTICE))
+
+
+def _notices(value):
+    """The notices that have changed (`list`), how many of a task's were not taken (`missed`), and whether the Mac's account of them cannot be read."""
+    return (isinstance(value, dict) and {"list", "missed"} <= set(value) <= {"list", "missed", "unread"} and value.get("unread", True) is True
+            and isinstance(value["list"], list) and len(value["list"]) <= NOTICES and all(_notice(one) for one in value["list"])
+            and isinstance(value["missed"], list) and len(value["missed"]) <= SESSIONS
+            and all(isinstance(one, dict) and set(one) == {"task", "n"} and _like(TASK, one["task"]) and _is_count(one["n"]) for one in value["missed"]))
 
 
 def _launcher(value):
     """Whether `value` is what the verifier says of the launcher: whether it answers, since when not, its sessions, the
     tasks that are told to pause, how the seats and the memory are, and what its sessions answered to the owner that he
-    does not have yet (`talk`, which one that can hear no answer has not); or that there is none any more (null). No
-    title, no link, no path and no name of an account is among it, but for what stands in an answer."""
+    does not have yet (`talk`, which one that can hear no answer has not) and sent one another (`notices`); or that there is none any more
+    (null). No title, no link, no path and no name of an account is among it, but for what stands in an answer or a notice."""
     if value is None:
         return True
-    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk"}
+    needs, more = {"answers", "sessions", "paused"}, {"since", "seats", "memory", "talk", "notices"}
     return (isinstance(value, dict) and needs <= set(value) <= needs | more
             and type(value["answers"]) is bool and ("since" not in value or _is_time(value["since"]))
             and all(isinstance(value[name], list) and len(value[name]) <= SESSIONS for name in ("sessions", "paused"))
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
+            and ("notices" not in value or _notices(value["notices"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 
@@ -333,6 +392,8 @@ class Commands:
         self._mac = {"state": "unknown"}
         self._held = []
         self._waiting, self._recent = 0, []
+        self._noticed = 0  # the last change of a notice
+        self._notices = {"missed": []}  # what the Mac said of them last, besides
         self._launcher = {}  # the topic `launcher`: null, there is none any more; {}, nothing was said of one; under _order
         self._asked = 0  # how many requests of the verifier have come; the number of the last
         self._numbers = threading.Lock()  # held for no longer than it takes to count one
@@ -386,8 +447,10 @@ class Commands:
     def _tell(self):
         """Publish the topic. A page that sees another value asks for the list: the commands that changed last are in it, so
         each change makes it another, also one of the stage alone (`changed` counts them). No text of a command, for it goes to
-        every page of the site."""
-        self.publish("commands", {**self._state(), "waiting": self._waiting, "recent": self._recent})
+        every page of the site. Of the notices, where there are any, only what makes it another value when there is something new of them."""
+        missed = sum(one["n"] for one in self._notices["missed"])
+        mark = [self._noticed, missed, "unread" in self._notices]
+        self.publish("commands", {**self._state(), "waiting": self._waiting, "recent": self._recent, **({"notices": mark} if any(mark) else {})})
 
     # the pages port
 
@@ -433,8 +496,17 @@ class Commands:
             self._usable()
             rows = self._rows("ORDER BY seq DESC")
             here = {row["digest"] for row in rows}
+            notices = self._read_notices()
             return {**self._state(), "keys": self._mac.get("keys", []),
-                    "commands": [*rows, *(one for one in self._held if one["digest"] not in here)]}
+                    "commands": [*rows, *(one for one in self._held if one["digest"] not in here)],
+                    **({"notices": {"list": notices, **self._notices}} if notices or self._notices["missed"] or "unread" in self._notices else {})}
+
+    def _read_notices(self):
+        try:
+            found = self._db.execute("SELECT body, text FROM notices ORDER BY number DESC").fetchall()
+        except sqlite3.Error as e:
+            self._undo(e)
+        return [{**json.loads(body), "text": text} for body, text in found]
 
     def _rows(self, which, *given):
         """Rows as the pages get them, without the signature: nobody but the verifier needs it."""
@@ -459,6 +531,8 @@ class Commands:
             self._launcher = report["launcher"]
             if self._launcher and "talk" in self._launcher:  # every page of the site gets the topic: that there is such a thing, and no word of it
                 self._launcher = {**self._launcher, "talk": True}
+            if self._launcher:
+                self._launcher = {name: value for name, value in self._launcher.items() if name != "notices"}
         elif self._launcher == {}:
             self._launcher = {"untold": True} if untold else {}
         elif self._launcher is not None and self._launcher.get("answers"):
@@ -489,9 +563,12 @@ class Commands:
             current()
             self._usable()
             self._held = report["held"]
-            talk = (report.get("launcher") or {}).get("talk", [])
-            if report["results"] or talk:
-                self._store(report["results"], "launcher" in report, talk)
+            launcher = report.get("launcher") or {}
+            talk, notices = launcher.get("talk", []), launcher.get("notices")
+            if notices:
+                self._notices = {name: value for name, value in notices.items() if name != "list"}
+            if report["results"] or talk or notices and notices["list"]:
+                self._store(report["results"], "launcher" in report, talk, notices["list"] if notices else ())
             self._look()  # another server may have taken a command while this one takes over from it, or the reverse
             if report["halt"] is not None:
                 return self._hold(lambda: False, report["wait"])
@@ -518,8 +595,8 @@ class Commands:
         return [{"command": command, **({"assertion": json.loads(assertion)} if assertion is not None else {}),
                  **({"brief": brief} if brief is not None else {})} for command, assertion, brief in found]
 
-    def _store(self, results, told, talk=()):
-        """What became of commands, and what sessions answered to them (`talk`). One that is not here is left out: its page
+    def _store(self, results, told, talk=(), notices=()):
+        """What became of commands, what sessions answered to them (`talk`), and what they sent one another. A command that is not here is left out: its page
         will send it again and be told. How far one is stands while its status does and a report says nothing of the launcher
         (not `told`): that one cannot say it."""
         done = []
@@ -544,6 +621,18 @@ class Commands:
                 db.execute("DELETE FROM commands WHERE status IS NOT NULL AND seq NOT IN "
                            "(SELECT seq FROM commands WHERE status IS NOT NULL ORDER BY seq DESC LIMIT ?)", (KEEP,))
                 db.execute("DELETE FROM replies WHERE number NOT IN (SELECT number FROM commands)")
+            for one in notices:
+                row = db.execute("SELECT rev, text FROM notices WHERE number = ?", (one["number"],)).fetchone()
+                text = one.get("text") or (row and row[1])
+                # Without its text it is one that was driven out, or of a volume that was lost.
+                if text is None or row is not None and row[0] >= one["rev"]:
+                    continue
+                db.execute("INSERT OR REPLACE INTO notices (number, source, rev, changed, text, body) VALUES (?, ?, ?, (SELECT coalesce(max(changed), 0) + 1 FROM notices), ?, ?)",
+                           (one["number"], one["from"]["task"], one["rev"], text, json.dumps({name: value for name, value in one.items() if name != "text"})))
+                db.execute("DELETE FROM notices WHERE source = ? AND number NOT IN (SELECT number FROM notices WHERE source = ? ORDER BY number DESC LIMIT ?)",
+                           (one["from"]["task"], one["from"]["task"], KEEP_OF_ONE))
+                db.execute("DELETE FROM notices WHERE number NOT IN (SELECT number FROM notices ORDER BY number DESC LIMIT ?)", (KEEP_NOTICES,))
+                done.append(f"commands: {one['number']} {one['from']['task']} to {one['to']['task']}: {'acked' if 'ack' in one else one['state']}")
         for line in done:
             self.log(line)
 
@@ -559,6 +648,7 @@ class Commands:
             self._waiting = self._count(self._db)
             self._recent = [list(row) for row in self._db.execute(
                 "SELECT number, status, changed FROM commands ORDER BY changed DESC, seq DESC LIMIT ?", (RECENT,))]
+            self._noticed = self._db.execute("SELECT coalesce(max(changed), 0) FROM notices").fetchone()[0]
         except sqlite3.Error as e:
             self._undo(e)
         self._tell()
@@ -613,6 +703,7 @@ class Commands:
                     db.execute(MORE)
                 db.execute("COMMIT")
             db.execute(REPLIES)
+            db.execute(NOTICES_TABLE)
         except BaseException:
             db.close()
             raise

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { UNTOLD } from '@/board/acts';
 import { commandOfRow, questionAbout } from '@/board/command';
 import { canTalk } from '@/board/launcher';
+import { eventsOf } from '@/board/steps';
 import { PageHeader, Section } from '@/components/Layout';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AsOfNote } from '@/views/asof-ui';
@@ -15,6 +16,7 @@ import { Answer } from './Answer';
 import { Confirm } from './Confirm';
 import { Enrol } from './Enrol';
 import { MessageForm } from './Message';
+import { Notices } from './Notices';
 import { SaidLine } from './parts';
 import { enrolsHere, supported } from './passkey';
 import { Lines, Recent, takenBack } from './Recent';
@@ -30,7 +32,7 @@ export default function CommandsView() {
     window.setTimeout(() => document.getElementById(isMessage ? 'messages' : 'recent')?.scrollIntoView({ block: 'start' }), 300);
   });
   const { atlas, live, state, topic, loading, shut, steps, questions, under, launcher, lines } = signing;
-  const talks = canTalk(launcher), isSaid = (l: (typeof lines)[number]) => talks && l.command?.kind === 'message', messages = lines.filter(isSaid);
+  const notices = state.list?.notices, talks = canTalk(launcher), isSaid = (l: (typeof lines)[number]) => talks && l.command?.kind === 'message', messages = lines.filter(isSaid);
   const acts = { under, back: takenBack(lines), shut: shut !== undefined && !shut.withdraw, onWithdraw: signing.onWithdraw, onDrop: commands.drop };
   useEffect(() => {
     const prev = document.title;
@@ -67,6 +69,11 @@ export default function CommandsView() {
                 {!loading && !shut && <MessageForm key={sent} signing={signing} />}
                 {messages.length > 0 ? <div className="min-w-0"><Lines lines={messages} first={5} {...acts} /></div> : <p className="text-[13px] text-ink-2">还没有消息。</p>}
               </div>
+            </Section>
+          )}
+          {notices && (
+            <Section title="通知" description="会话之间发的，只作信息，不是命令。" id="notices">
+              <Notices notices={notices} view={signing.view} events={eventsOf(live.recent)} after={live.recent?.after} />
             </Section>
           )}
         </div>

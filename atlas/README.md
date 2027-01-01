@@ -5280,6 +5280,11 @@ of this is there without a launcher, or with one that hands no answers on (the t
   is not drawn outside (`Words` in `parts.tsx`).
 - What is said of a message is a table of its own in `src/board/stages.ts`: whether it got there, and whether it was answered. Of one that nobody knows about it never says that it was not sent.
 
+**What the sessions sent one another** ([Notices between the sessions](#notices-between-the-sessions)) stands under 通知 on the same page, where there is anything of it (`Notices.tsx`; its words are in
+`src/board/notices.ts`): whose it is and for whom, the text in a box as above, how far it is, the receipt, and the ledger's part of both. 会话读到了 is the receipt of a
+session, 项目答复了 an event that the project's session has written (`actor.session` of the `notice.ack`). One that was not sent has 复制, for the owner to give on himself if he wants to: what is
+copied says first whose words they are. There is no button that lets it through, for a notice does not become a command of his.
+
 `npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
 签名并发送 to its result on the page: the server with the built site and a new ledger, a ledger agent, the verifier that writes
@@ -5401,7 +5406,7 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400` gets for ten minutes the same without the answers to messages (`withoutTalk` in
+  poll that hangs is given up and made anew. A server that answers a report with `400`, or with `413` for its length, gets for ten minutes the same without what the sessions said (`withoutTalk` in
   `carry.ts`), then without what the fourth batch of T01 has added (`asBefore`), and if it refuses that too, one that says nothing of the launcher; the log says whether it had taken the whole before. One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
@@ -5410,7 +5415,8 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 **A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
 
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
-- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported.
+- It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
+  [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).
 - What he wrote comes into the session under a sentence of the launcher's, which says when he signed it, each line with `| ` before it (`quoted` in `shared/session-text.ts`): whatever it has in it, a tag too, stands
   within the quotation.
 - The session answers once, with the tool `reply`. The launcher takes that from the session the message was for and no other, up to 4,000 characters in 200 lines, and not
@@ -5487,6 +5493,33 @@ that way once from the built site in a browser, where a passkey signs, in a job 
 Of messages and answers, by the numbers in `a02-t02-cases.tsv`: `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
 the way between, `verifier/tests/answers.test.ts` for `owner-answer`, `tests/site/messages.test.ts` and `e2e/launcher.spec.ts` for the pages; cases 21 and 22 are in `ci/verifier-mac.sh`.
 
+### Notices between the sessions
+
+A session sends the session of another task a notice with the tool `notify`, and that says with `ack` that it has read it (koine/0.4/A02/T02, design rows 35 to 72). Nobody has signed it: it is
+information, and comes into the session under a sentence that says so, whose session has sent it, and each line with `| ` before it. Who sends it and who has received it the
+launcher reads from the connection and its roster, and no tool asks.
+
+- **There is no way from a notice to a command.** `launcher/notices.ts` has an account and a way to send of its own, and sees of the sessions what `Sight` shows it: it writes nothing into the journal, touches no
+  mark, and opens, stops and restarts no session. All that a command has of it is that it waits while a notice is on its way into a session at rest, or its turn there goes on, so as
+  not to come into that turn; after ten seconds without a trace of the notice it waits no more. What the owner has signed is first.
+- It goes to a session of the launcher's that is there, at work or not; one that is being opened it waits for, two minutes at most. Otherwise, and over the limits, it stays on the site and is not sent later.
+  The limits (`notices` of the config) are for a task, whichever its session: all that were taken count, sent or not. What is over them by more than `kept` in an hour is not taken, and counted.
+- **It is sent once at most.** `notices.json` in the launcher's state directory, the account, says before each step that it is taken, and has no text; the text is in `talk.json` until the site has it. The account goes back
+  seven days. One that was to be sent when the launcher stopped is looked for in the session's record, and never sent again.
+- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and of one of the `projects` in the config, and no word of the text. The task that a notice is for is of one of these too, with a `kind` or without. What the other kinds are for
+  and who answers them is in koine's `metadata.md` (告知与回执).
+
+**A session's events are written by its own channel server** (`launcher/ledger.ts`), not by the launcher or the verifier, and as any session's through the [ledger agent](#guards-and-the-ledger-agent):
+
+- It starts a program for each event anew (`writer.ts`, `ledger-writer.mjs` where it is installed), by absolute paths and with an empty environment, in a worktree of the project, for the agent recognises the project by that alone.
+  The channel server itself stays in `/`. Nothing is written in the worktree, and nothing that lies there is run.
+- Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
+- The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
+- It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue is asked after until it is
+  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site
+  five with the notice and five with its receipt at most.
+- Without `ledger` in the launcher's config a notice and its receipt go all the same, and are said not to be in the ledger.
+
 ### Whether an answer is the owner's
 
 A text that comes into a session can call itself anything, and the number of a signed answer is public once the ledger has it. So a session that is to act on
@@ -5538,15 +5571,16 @@ node <out.mjs> --config <file> files | check | start
   of no command: `archived`, that it was put away, with the event that closed its task and when that was read, and `dropped`, that it was taken from the
   roster, with its whole id. A launcher from before there were such lines stops at the first of them.
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
-- `talk.ts`: the third, `talk.json`: what sessions answered to messages and the site does not have yet.
+- `talk.ts`: the third, `talk.json`: what sessions answered to messages, and wrote in notices, and the site does not have yet.
+- `notices.ts`: the fourth, `notices.json`, and all that is done with a [notice](#notices-between-the-sessions). `ledger.ts`, `worktree.ts` and `writer.ts` have a session's events written.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, and answers a message with `reply`.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and the one above a message. Which a restarted session gets goes by
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, and has `notify` and `ack` for the other sessions.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message and a notice. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
@@ -5601,7 +5635,7 @@ and the sockets are the owner's, at the paths the config names, on a disk that k
 The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac
 that is made up (`world.ts`), and stop it at each of its steps; what it says of the seats and the memory is in `tests/fixtures/launcher/reports.json`, which the tests of
 the launcher, the verifier, the server and the pages read alike; `launcher/tests/terminal.test.ts` runs it with tmux, the
-channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code.
+channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code. `writer.test.ts` and one case of `terminal.test.ts` write into a ledger through a ledger agent of their own (`launcher/tests/ledger.ts`), never the one that is installed.
 
 ## Deployment
 

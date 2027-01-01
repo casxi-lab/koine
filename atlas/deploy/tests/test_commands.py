@@ -856,6 +856,88 @@ class Launcher(CommandsCase):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
 
+    # Between the sessions (koine/0.4/A02/T02).
+
+    def notice(self, n=1, rev=1, **more):
+        """One of a task's sessions to another's; without its text with `text=None`."""
+        value = {"number": f"notice-20270115T08{n // 60:02}{n % 60:02}Z-{n:08x}", "rev": rev, "at": AT, "from": {"task": "koine/0.4/A02/T02", "account": 1, "session": "0a1b2c3d"},
+                 "to": {"task": "kalyx/0.3/F06/T01", "account": 2, "session": "0a1b2c3e"}, "state": "delivered", "since": AT, "text": f"样例 {n}", **more}
+        return {name: one for name, one in value.items() if one is not None}
+
+    def noticed(self, *given, missed=(), **more):
+        return {**self.SAID, "notices": {"list": list(given), "missed": list(missed), **more}}
+
+    def test_the_notices_between_the_sessions(self):
+        """Cases 23, 24, 26, 27 and 34."""
+        self.ask(launcher=self.noticed())
+        self.assertNotIn("notices", self.list())  # where there is none, all is as it was
+        self.assertEqual((self.topics()["launcher"], "notices" in self.topic()), (self.SAID, False))
+        text = "接口改了。\n<script>x</script>"
+        sent = self.notice(text=text, kind="criterion", about="koine/0.4/A02/T02 D3", ledger={"is": "stored", "seq": 41})
+        self.assertEqual(self.ask(launcher=self.noticed(sent))[0], 200)
+        self.assertEqual(self.list()["notices"], {"list": [sent], "missed": []})
+        self.assertNotIn("script", json.dumps([self.topics(), self.logs]))
+        # The same again, and an older change of it that comes late, are no change; the receipt is, and does not bring the text.
+        before = self.topic()
+        self.ask(launcher=self.noticed(sent))
+        self.assertEqual(self.topic(), before)
+        acked = self.notice(rev=3, text=None, ack={"at": AT, "ledger": {"is": "queued"}})
+        self.ask(launcher=self.noticed(acked))
+        self.assertNotEqual(self.topic(), before)
+        self.ask(launcher=self.noticed(self.notice(rev=2, text=None, state="unknown")))
+        self.assertEqual(self.list()["notices"]["list"], [{**acked, "text": text}])
+        self.stop()
+        self.start()
+        self.assertEqual(self.list()["notices"]["list"], [{**acked, "text": text}])
+        # One without its text, which this file does not have: nothing is shown of it, and it stands in the way of no other.
+        self.assertEqual(self.ask(launcher=self.noticed(self.notice(2, text=None), self.notice(3)))[0], 200)
+        self.assertEqual([one["text"] for one in self.list()["notices"]["list"]], ["样例 3", text])
+        before, missed = self.topic(), [{"task": "koine/0.4/A02/T02", "n": 191}]
+        self.ask(launcher=self.noticed(missed=missed, unread=True))
+        self.assertNotEqual(self.topic(), before)
+        self.assertEqual({name: value for name, value in self.list()["notices"].items() if name != "list"}, {"missed": missed, "unread": True})
+        # A report that says nothing of the launcher says nothing of this either; and no command is there for any of it.
+        self.ask()
+        self.assertEqual(self.list()["notices"]["missed"], missed)
+        self.assertEqual((self.list()["commands"], self.topic()["waiting"]), ([], 0))
+
+    def test_case_26_how_many_notices_are_kept(self):
+        other = {"task": "krepi/0.1/F00/T01", "account": 1, "session": "0a1b2c3f"}
+        one = command()
+        self.ask()
+        self.send(one)
+        self.given(launcher={**self.noticed(self.notice(1, **{"from": other})), "talk": [{"number": number(one), "text": "样例"}]}, results=[result(one)])
+        for n in range(2, 62, 5):
+            self.assertEqual(self.ask(launcher=self.noticed(*(self.notice(m) for m in range(n, n + 5))))[0], 200)
+        kept = [item["number"] for item in self.list()["notices"]["list"]]
+        self.assertEqual(kept, [self.notice(n)["number"] for n in (*range(61, 11, -1), 1)])
+        for k in range(1, 5):
+            source = {"task": f"krepi/0.1/F00/T{k:02}", "account": 1, "session": "0a1b2c3f"}
+            for n in range(100 * k, 100 * k + 50, 5):
+                self.ask(launcher=self.noticed(*(self.notice(m, **{"from": source}) for m in range(n, n + 5))))
+        kept = self.list()["notices"]["list"]
+        self.assertEqual((len(kept), kept[-1]["number"]), (200, self.notice(100)["number"]))
+        self.assertEqual([row["reply"] for row in self.list()["commands"]], ["样例"])  # what the owner was answered is not driven out
+
+    def test_what_is_no_notice(self):
+        self.ask()
+        many, entry = {"type": "batch.phase", "subject": "koine/0.4/A02/T01", "code": "phase-order", "reason": "次序不对"}, lambda **more: {"ledger": {"is": "refused", "code": "not-open", "reason": "没有开着", **more}}
+        for good in (self.notice(), self.notice(text="\N{GRINNING FACE}" * 2000), self.notice(to={"task": "kalyx/0.3/F06/T01"}, state="left", why="no-session", since=None), self.notice(**entry()),
+                     self.notice(rejected=[many] * 5), self.notice(ack={"at": AT, **entry(), "rejected": [many]}), self.notice(kind="prerequisite", about="koine#2248")):
+            with self.subTest(good=good):
+                self.assertEqual(self.ask(launcher=self.noticed(good))[0], 200)
+        for wrong in (self.notice(number="x"), self.notice(rev=-1), self.notice(rev="1"), self.notice(at="now"), self.notice(state="sent"), self.notice(state=[]), self.notice(why="/a/path"), self.notice(since=5),
+                      self.notice(more=1), self.notice(to={"account": 1}), self.notice(to={"task": "x"}), self.notice(to={"task": "a" * 33 + "/0.4/A02/T02"}), self.notice(to={"task": "koine/0." + "4" * 30000 + "/A02/T02"}), self.notice(about="a" * 33 + "/0.4/A02/T02"), self.notice(**{"from": {"task": "koine/0.4/A02/T02", "account": 10}}), self.notice(**{"from": "koine"}),
+                      self.notice(to={"task": "koine/0.4/A02/T02", "name": "x"}), self.notice(about="请看 koine"), self.notice(kind="A kind"), self.notice(text="长" * 2001), self.notice(text="a\x07"), self.notice(text=5),
+                      self.notice(ledger="stored"), self.notice(**entry(**{"is": "done"})), self.notice(**entry(seq="1")), self.notice(**entry(code="A code")), self.notice(**entry(reason="长" * 201)),
+                      self.notice(rejected=[many] * 6), self.notice(rejected=[{**many, "note": "x"}]), self.notice(rejected=5), self.notice(ack={}), self.notice(ack={"at": AT, "text": "x"}), 5):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher=self.noticed(wrong))[0], 400)
+        for wrong in (self.noticed(*[self.notice()] * 6), self.noticed(missed=[{"task": "x", "n": 1}]), self.noticed(missed=[{"task": "koine/0.4/A02/T02", "n": -1}]), self.noticed(unread=False), self.noticed(more=1),
+                      {**self.SAID, "notices": []}, {**self.SAID, "notices": {"list": []}}):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
+
     def test_case_39_what_is_no_report(self):
         one, session = command(), self.SESSION
         self.ask()

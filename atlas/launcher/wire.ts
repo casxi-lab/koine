@@ -2,16 +2,23 @@
 // design rows 16 to 22), one JSON line after another on the channel server's socket, over one connection that stays. The launcher sends
 // `Message`s; the server answers `{"op": "hello"}` with its `ChannelState`, and sends that again each time it changes. Of each reply in it the
 // launcher says what became of it (`Heard`), and only then is the session told: the server keeps none for a launcher that is not there.
+//
+// What a session asks with `notify` and `ack` (design rows 35 to 47) are `calls` in the state, each by an id that the server makes up. The
+// launcher first tells the server whose it is (`Task`), and that only to one that has `calls`: an older one would end the connection for it.
+// Of each call it says that it has it, and then what became of it (`Told`). The ledger's event of a notice is written by the server of the
+// session whose event it is: the launcher has it do so (`Write`), and reads the outcome in `wrote`.
 
 import type net from 'node:net';
-import type { Unfit } from '../shared/session-text.ts';
+import type { Rejection } from '../ledger/agent/store.ts';
+import { NOTICE, type Unfit, unfit } from '../shared/session-text.ts';
+import type { Left, Written } from './protocol.ts';
 
 /** What a session can say of a command, and nothing else. */
 export const RESULTS = ['做了', '停住了', '没有做'] as const;
 export type Result = (typeof RESULTS)[number];
 
 /** The kinds a message can be of, of ADR-0072's four; the launcher alone sets it. */
-export const KINDS = ['owner-command', 'dispatcher'] as const;
+export const KINDS = ['owner-command', 'line-notice', 'dispatcher'] as const;
 
 export interface Message {
   op: 'send';
@@ -20,6 +27,64 @@ export interface Message {
   number: string;
   seq: number;
   text: string;
+  /** Of a `line-notice`, and of no other: the task whose session has sent it, and the first eight characters of that one's id. */
+  from?: string;
+  session?: string;
+}
+
+/** With an end to each part: a session writes it, and a report to the site that is too long would be in the way of every command. */
+export const TASK = /^[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}\/[A-Z][0-9]{2}\/T[0-9]{2}$/;
+/** What a notice of the ledger may be about: a pull request, a task or a criterion of one. */
+export const ABOUT = /^(?:[a-z][a-z0-9-]{0,31}#[1-9][0-9]{0,6}|[a-z][a-z0-9-]{0,31}\/[0-9]{1,3}\.[0-9]{1,3}\/[A-Z][0-9]{2}\/T[0-9]{2}(?: D[1-9][0-9]?)?)$/;
+/** Whether such a one is of one of the projects that there are: so no words of a session's get into the ledger by it. */
+export const isOfOne = (v: string, projects: readonly string[]): boolean => projects.includes(/^[a-z0-9-]*/.exec(v)![0]);
+/** The kinds of the ledger's that a task's session may send; the others are the project sessions' to send and to answer. */
+export const NOTED = ['prerequisite', 'criterion'] as const;
+export const isNoted = (v: unknown): boolean => (NOTED as readonly unknown[]).includes(v);
+
+export type Call = { tool: 'notify'; to: string; text: string; kind?: string; about?: string } | { tool: 'ack'; number: string };
+/** Why what a session wants to send cannot be sent. */
+export type Misfit = 'to' | 'kind' | 'about' | 'empty' | Unfit;
+/** `projects`: those that there are, where the launcher knows them (`LedgerOf`). */
+export function misfit({ to, text, kind, about }: Call & { tool: 'notify' }, projects?: readonly string[]): Misfit | undefined {
+  const fits = (v: string, form: RegExp) => form.test(v) && (projects === undefined || isOfOne(v, projects));
+  if (!fits(to, TASK)) return 'to';
+  if (kind !== undefined && !isNoted(kind)) return 'kind';
+  if ((kind === undefined) !== (about === undefined) || (about !== undefined && !fits(about, ABOUT))) return 'about';
+  return text.trim() === '' ? 'empty' : unfit(text, NOTICE);
+}
+
+/** An event to be written; what is missing in it the writer fills in (writer.ts). */
+export interface Draft {
+  /** By which the ledger has it once at most, however often it is asked. */
+  id: string;
+  type: string;
+  subject: string;
+  payload: Record<string, unknown>;
+}
+export interface Wrote {
+  written: Written;
+  /** The worktree it was written from, and whether that is the task's own. */
+  from?: { dir: string; own: boolean };
+  /** What the agent had to tell of events of others, which it tells once. */
+  rejected: Rejection[];
+}
+
+/** Where a session's events go: the ledger agent's socket and its uid, the root of the worktrees and the projects that there are. */
+export interface LedgerOf { socket: string; agent: number; worktrees: string; projects: string[] }
+export interface Task { op: 'task'; task: string; ledger?: LedgerOf }
+/** `waits`: it is in the agent's queue, and is not to be put there twice. */
+export interface Write { op: 'write'; draft: Draft; waits?: true }
+
+export interface Told {
+  op: 'told';
+  call: string;
+  /** `taken`: it is on the disk, and there is more to come; all others are the end of the call. */
+  is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'refused';
+  number?: string;
+  /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it. */
+  why?: Left | Misfit | 'too-many' | 'not-yours' | 'again';
+  ledger?: Written;
 }
 
 export interface ChannelState {
@@ -31,6 +96,9 @@ export interface ChannelState {
   results: Record<string, Result>;
   /** What the session answers to messages, by their numbers, and waits to be told of. A server from before it could answer has none. */
   replies?: Record<string, string>;
+  /** What it asks, and waits to be told of; and what became of the events it was given to write, by their ids. One from before it could ask has neither. */
+  calls?: Record<string, Call>;
+  wrote?: Record<string, Wrote>;
 }
 
 /** What became of a reply: the launcher has it on its disk; or why it did not take it. */

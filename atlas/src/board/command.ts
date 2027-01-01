@@ -32,6 +32,8 @@ export interface CommandsTopic {
   waiting: number;
   /** `change` is another at each change of the command, also where its status stays: a page that sees another value reads the list. */
   recent: [number: string, status: string | null, change?: number][];
+  /** Another value whenever there is something new of the notices between the sessions; none, there are none. */
+  notices?: unknown[];
 }
 
 /**

@@ -4,8 +4,8 @@ import { ArrowUpRight, Copy } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 
-/** Copies the text as it would be signed; where the browser does not let it, the text is there and selected. */
-export function CopyText({ text, disabled }: { text: () => string; disabled?: boolean }) {
+/** Copies a text, by itself the one that would be signed; where the browser does not let it, the text is there and selected. */
+export function CopyText({ text, disabled, label = '复制说明' }: { text: () => string; disabled?: boolean; label?: string }) {
   const [state, setState] = useState<{ done: true } | { by: string }>();
   const pre = useRef<HTMLPreElement>(null);
   const copy = () => {
@@ -17,7 +17,7 @@ export function CopyText({ text, disabled }: { text: () => string; disabled?: bo
   };
   return (
     <>
-      <Button size="lg" disabled={disabled} onClick={copy}><Copy aria-hidden />复制说明</Button>
+      <Button size="lg" disabled={disabled} onClick={copy}><Copy aria-hidden />{label}</Button>
       {state && <span role="status" className="min-w-0 text-[12px] text-ink-2">{'done' in state ? '已复制' : '没能复制，全文已经选中，请自己复制'}</span>}
       {state && 'by' in state && <pre ref={pre} className="max-h-72 basis-full overflow-auto whitespace-pre-wrap rounded-md bg-wash px-3 py-2 font-sans text-[12px] leading-relaxed text-ink-1 [overflow-wrap:anywhere]">{state.by}</pre>}
     </>

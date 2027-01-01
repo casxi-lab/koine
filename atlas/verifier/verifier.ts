@@ -28,6 +28,7 @@
 
 import type { HeldCommand, TaskNow } from '../ledger/agent/agent.ts';
 import { machineMs } from '../ledger/agent/clock.ts';
+import type { NoticeReport } from '../launcher/protocol.ts';
 import { type Command, CommandError, formOf, LIMITS, readCommand } from '../shared/command/command.ts';
 import { briefDigest, identify, questionDigest, type Question } from '../shared/command/digest.ts';
 import { HERE, type Reason } from '../shared/command/reasons.ts';
@@ -242,9 +243,9 @@ export class Verifier {
     });
   }
 
-  /** The site has what the sessions answered to these messages. */
-  replied(numbers: string[]): void {
-    this.carrier?.replied(numbers);
+  /** The site has what the sessions answered to these messages, and these notices. */
+  replied(numbers: string[], notices?: NoticeReport[]): void {
+    this.carrier?.replied(numbers, notices);
   }
 
   /** The launcher as the site is told of it; null: there was one, and there is none any more. Undefined: there never was, or that is not known while the state is not read. */

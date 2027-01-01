@@ -21,8 +21,9 @@
 // .cache/verifier-isolation/verifier-isolation.mjs.
 // `npm run -s launcher:bundle -- [<out.mjs>]` (`--launcher`) bundles the launcher of the sessions (launcher/main.ts;
 // koine/0.4/A02/T01) the same way, with the channel server of a session (launcher/channel.ts), a bundle of its own with the
-// package that speaks MCP (`npm ci --ignore-scripts` in launcher/ first), as a text inside it; default output
-// .cache/launcher/launcher.mjs. `--launcher-channel` writes that one alone, for the launcher's tests.
+// package that speaks MCP (`npm ci --ignore-scripts` in launcher/ first), and the program that writes an event into the ledger for it
+// (launcher/writer-main.ts; koine/0.4/A02/T02), each as a text inside it; default output
+// .cache/launcher/launcher.mjs. `--launcher-channel` and `--launcher-writer` write one of these alone, for the launcher's tests.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -38,6 +39,7 @@ const OTHERS = {
   '--verifier-isolation': ['verifier-isolation', 'verifier/isolation.ts'],
   '--launcher': ['launcher', 'launcher/main.ts'],
   '--launcher-channel': ['launcher-channel', 'launcher/channel.ts'],
+  '--launcher-writer': ['launcher-writer', 'launcher/writer-main.ts'],
 };
 const [name, source] = Object.hasOwn(OTHERS, args[0]) ? OTHERS[args.shift()] : ['ledger-agent', 'ledger/agent/main.ts'];
 const out = path.resolve(args[0] ?? path.join(atlas, '.cache', name, `${name}.mjs`));
@@ -57,8 +59,10 @@ const options = source => ({
 });
 const define = {};
 if (name === 'launcher') {
-  const { outputFiles: [channel] } = await build({ ...options(OTHERS['--launcher-channel'][1]), write: false });
-  define.CHANNEL_BUNDLE = JSON.stringify(channel.text);
+  for (const [name, which] of [['CHANNEL_BUNDLE', '--launcher-channel'], ['WRITER_BUNDLE', '--launcher-writer']]) {
+    const { outputFiles: [text] } = await build({ ...options(OTHERS[which][1]), write: false });
+    define[name] = JSON.stringify(text.text);
+  }
 }
 await build({ ...options(source), define, outfile: out });
 console.log(`${out} ${createHash('sha256').update(readFileSync(out)).digest('hex')}`);

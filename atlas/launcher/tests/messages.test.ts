@@ -118,6 +118,29 @@ describe('a message of the owner\'s', () => {
     expect(claude.got.filter(m => m.number === c.number)).toHaveLength(1);
   });
 
+  it('DD-620: nor is it over when that command ends in the turn of the message, until the session was at rest for ten seconds', async () => {
+    for (const goesOn of [true, false]) {
+      const r = new Rig(), claude = await r.opened(), step = await r.do('advance');
+      r.wait(1);
+      claude.finish();
+      claude.set('shell');
+      r.wait(12);
+      await r.message('到哪一步了？');
+      r.wait(1);
+      claude.reply('在等 CI。');
+      claude.finish();
+      r.wait(8);
+      expect(await r.of(step)).toEqual({ state: 'delivered' });
+      if (goesOn) {
+        claude.set('busy');
+        r.wait(20);
+        claude.finish('做了', step.number);
+      }
+      r.wait(3);
+      expect(await r.of(step)).toEqual({ state: goesOn ? 'done' : 'no-report' });
+    }
+  });
+
   it('case 4: a step whose session still has a command in the background goes on beside a message, which ends it as little as it ends the message', async () => {
     const r = new Rig(), claude = await r.opened(), step = await r.do('advance');
     r.wait(1);
