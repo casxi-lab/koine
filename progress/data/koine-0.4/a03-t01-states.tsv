@@ -2,7 +2,7 @@ no	stage	reason	detail	when	page	next	over	withdraw
 1	queued	busy	-	旧会话里换了一个对话（/clear）	排队中：旧会话里换了一个对话	签重启回到原来的对话，自己接着送；或撤掉	否	能
 2	queued	handing	-	这个阶段已有一条交接在途	排队中：这个项目已有一次交接在做	那一条到头了自己接着来	否	能
 3	queued	old-open	-	丙：旧会话的进程还在	排队中：旧会话还开着。把说明复制给它，它写完以后把它关掉	关了自己接着做	否	能
-4	queued	no-note	-	丙：进程没有了，没有写着这个编号的交接说明	排队中：旧会话关了，没有看到交接说明	在说明里补上这一条的编号，自己接着做；或撤掉	否	能
+4	queued	no-note	-	丙：进程没有了，没有写着这个编号的交接说明	排队中：旧会话关了，没有看到交接说明；两份以上的写有几份	在说明里补上这一条的编号，两份以上的只留一份，自己接着做；或撤掉	否	能
 5	given	-	-	交给启动器了，还没有送出	同别的命令	自己往下走	否	等一下再说
 6	delivered	-	asked	“交出”送到了旧会话	旧会话在写交接说明	等它报	否	不能
 7	delivered	-	handed	旧会话报“做了”，说明找到了	交接说明写好了，等旧会话停稳；还有代理或命令在后台跑的写出来	自己往下走；不想等就签停止，再签一次交接	否	不能
@@ -12,18 +12,17 @@ no	stage	reason	detail	when	page	next	over	withdraw
 11	done	no-list	-	新会话报“做了”，没有逐项回报	交接好了，新会话没有逐项回报	给它发消息要	是	不能
 12	not-followed	stuck、declined	asked	旧会话报“停住了”“没有做”	旧会话没有交出，照旧开着	看会话，再签一次	是	不能
 13	not-followed	stuck、declined	told	新会话报“停住了”“没有做”	新会话停住了，看它的回报；旧会话已经停了	给新会话发消息	是	不能
-14	not-followed	no-note	asked	旧会话报“做了”，没有写着这个编号的交接说明	没有看到交接说明，旧会话照旧开着	叫它写好，再签一次	是	不能
+14	not-followed	no-note	asked	旧会话报“做了”，没有写着这个编号的交接说明	没有看到交接说明，旧会话照旧开着；两份以上的写有几份	叫它写好，两份以上的只留一份，再签一次	是	不能
 15	not-followed	still-running	handed	旧会话停不下来	旧会话停不下来，没有开新的	到 Mac 上看，再签一次	是	不能
 16	not-followed	not-taken-over	开到哪一步；或 elsewhere、unread-账号	旧会话停了，新会话没有打开；后两种是停了以后才看见另有一个开着，或满 2 分钟还有账号读不到	旧会话停了，新的没有打开，停在哪一步	再签一次交接直接开新的；或接着用旧会话：调度程序开的签重启，App 里的到 App 里再打开	是	不能
-17	not-followed	session-stopped	asked、handed、opening、told	中途签了停止，或会话自己退了、Mac 重启了	哪一边停了；新的开了没有	asked、handed、opening：再签一次；told：对新会话签重启，再发消息	是	不能
+17	not-followed	session-stopped	asked、handed、opening、told	中途签了停止，或会话自己退了、Mac 重启了	哪一边停了；新的开了没有	handed、opening：再签一次；asked：说明写好了的再签一次，没有写好的先对旧会话签重启；told：对新会话签重启，再发消息	是	不能
 18	not-followed	cleared	asked、told	会话里换了一个对话（/clear）	那一边里面换了一个对话	签重启回到原来的对话，再签或发消息	是	不能
-19	no-report	-	asked	旧会话停下来而没有回报	旧会话没有回报，照旧开着	看会话，再签一次	是	不能
-20	no-report	-	told	新会话停下来而没有回报	新会话没有回报；旧会话已经停了	给新会话发消息	是	不能
-21	merged	-	told	“接手”并进了新会话正在做的一轮，没有回报。“交出”没有这一种：它会再送一次	新会话收到了，并进了正在做的一轮，看不出做没做；旧会话已经停了	给新会话发消息	是	不能
-22	unknown	-	asked、told	写了“要送”而会话记录里没有；或流水对不上	不知道送到没有	asked：再签一次；told：给新会话发消息	是	不能
-23	not-done	not-allowed	account、handoffs、stage、task、last	目标账号不在配置里；没有配 `handoffs`；旧会话不是这个阶段的项目会话；是任务会话；不是这个阶段最后的那一个	没有做，写明哪一样	改好再签	是	不用
-24	not-done	session-stopped	-	签得比这个阶段最近一次停止还早	没有做：后来签过停止	要做就再签	是	不用
-25	not-done	no-note	-	乙：停着的旧会话没有写过交接说明	没有做：它停着，没有交接说明	先签重启，再签交接	是	不用
-26	not-done	elsewhere	账号，或 unread-账号	这个阶段另有项目会话开着，或有账号读不到	没有做，写明在哪个账号；旧会话没有动	停掉那一个再签	是	不用
-27	not-done	not-opened	volume、files	动手之前就看出开不了：工作区不在、程序文件变了	没有做；旧会话没有动	修好再签	是	不用
-28	not-done	too-old	-	签过满 24 小时还没有轮到	没有做：过了 24 小时	要做就再签	是	不用
+19	no-report	-	asked	送了两次，旧会话停下来而没有回报	旧会话没有回报，照旧开着	看会话，再签一次	是	不能
+20	no-report	-	told	送了两次，新会话停下来而没有回报	新会话没有回报；旧会话已经停了	给新会话发消息	是	不能
+21	unknown	-	asked、told	写了“要送”而会话记录里没有；或流水对不上	不知道送到没有	asked：再签一次；told：给新会话发消息	是	不能
+22	not-done	not-allowed	account、handoffs、stage、task、last	目标账号不在配置里；没有配 `handoffs`；旧会话不是这个阶段的项目会话；是任务会话；不是这个阶段最后的那一个	没有做，写明哪一样	改好再签	是	不用
+23	not-done	session-stopped	-	签得比这个阶段最近一次停止还早	没有做：后来签过停止	要做就再签	是	不用
+24	not-done	no-note	-	乙：停着的旧会话没有能用的交接说明	没有做：它停着，没有交接说明，或是以前写的、之后又做过事；两份以上的写有几份	先签重启，再签交接；两份以上的只留一份，再签	是	不用
+25	not-done	elsewhere	账号，或 unread-账号	这个阶段另有项目会话开着，或有账号读不到	没有做，写明在哪个账号；旧会话没有动	停掉那一个再签	是	不用
+26	not-done	not-opened	volume、files	动手之前就看出开不了：工作区不在、程序文件变了	没有做；旧会话没有动	修好再签	是	不用
+27	not-done	too-old	-	签过满 24 小时还没有轮到	没有做：过了 24 小时	要做就再签	是	不用
