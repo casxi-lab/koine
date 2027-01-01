@@ -24,8 +24,9 @@
 - **OD-D710**（2026-12-28）：阶段门第 3 项里“合并到看板”的时延，也只看机器不忙时量的一遍（[计划变更](../progress/history/koine/2026-12-28-gate-latency-plan-change.md)）；10 秒与 30 秒不改，同一项里别的 p95 ≤10 秒不在内。
 - **OD-D712**（2026-12-29）：用量统计做第二版：照 claude-usage 的样子筛选、选时间段、与上一时段比较，把 Antigravity 的用量算进来；加 `koine/0.4/A03/T04`，至多 3 个 PR，现在就开。Antigravity 的任务会话先在网站上显示，再能从网站开与推进（改 OD-D682 中“只列 Claude 会话”一条）；加 `koine/0.4/A03/T05`、`koine/0.4/A02/T04`，开工等负责人说。Claude 的任务会话派给 Antigravity 的审查，用量算进那个任务，单列一行（[计划变更](../progress/history/koine/2026-12-29-usage-antigravity-plan-change.md)）。
 - **OD-D718**（2026-12-29）：`koine/0.4/A03/T05` 现在就开；Antigravity 的任务会话与项目会话怎样互相发消息，加进它的 D1（[计划变更](../progress/history/koine/2026-12-29-antigravity-messages-plan-change.md)）。
-- **OD-D715**（2026-12-29）：同时在做的任务，各项目合计最多 6 个，每个账号最多 3 个，项目会话所在的账号不放任务。
+- **OD-D715**（2026-12-29）：同时在做的任务，各项目合计最多 6 个（这一半由 OD-D728 取消），每个账号最多 3 个，项目会话所在的账号不放任务。
 - **OD-D719**（2026-12-30）：网站开任务会话照 OD-D715 的两个数，满了不开，只数 Claude 账号里的任务，取代 OD-D683 里不设上限的一处；能签名推进之后，开批与关闭照旧由会话自己做，负责人也能签；`koine/0.4/A02/T01` 在这次变更合并之后就开（[计划变更](../progress/history/koine/2026-12-30-a02-t01-plan-change.md)）。
+- **OD-D728**（2026-12-31）：同时在做的任务合计不再设上限；每个账号最多 3 个、项目会话所在的账号不放任务照旧（[维护记录](../progress/history/maintenance/2026-12-31-od-d728-d729-seats-and-questions.md)）。任务行里照 OD-D715 写的“合计至多 6 个”随它取消，已关闭的行不改。
 
 ## 阶段目标
 
