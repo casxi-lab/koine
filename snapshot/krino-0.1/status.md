@@ -10,7 +10,7 @@
 | krino/0.1/E00 | COMPLETE | PASS | 工具链、钉版与补丁规则；1 个任务；T00 COMPLETE |
 | krino/0.1/E01 | IN PROGRESS | NOT RUN | 编译、运行与 Lake 工程（主机）；2 个任务；T00 IN PROGRESS |
 | krino/0.1/E02 | PLANNED | NOT RUN | 给 krepi 的首批与 8 GB 参考测量；2 个任务 |
-| krino/0.1/C00 | IN PROGRESS | NOT RUN | 导出、检查器与分析器；3 个任务；T00 IN PROGRESS |
+| krino/0.1/C00 | IN PROGRESS | NOT RUN | 导出、检查器与分析器；3 个任务；T00 COMPLETE |
 | krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
 | krino/0.1/H00 | COMPLETE | PASS | 公开与仓库文字；2 个任务；T00、T01 COMPLETE |
 | krino/0.1/H01 | IN PROGRESS | NOT RUN | 作业、源码与行模式前端；3 个任务；T00 COMPLETE |
@@ -26,7 +26,7 @@
 | krino/0.1/E01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/E02/T01 | PLANNED | NOT RUN | 未开工 |
-| krino/0.1/C00/T00 | IN PROGRESS | NOT RUN | D1、D2、D5 勾选；批 3（recording）；[2026-12-31-c00-t00-batch2](../../progress/history/krino/2026-12-31-c00-t00-batch2.md) |
+| krino/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2027-01-01-c00-t00-close](../../progress/history/krino/2027-01-01-c00-t00-close.md) |
 | krino/0.1/C00/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C00/T02 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
