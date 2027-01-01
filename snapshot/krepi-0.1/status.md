@@ -240,7 +240,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 1（recording）；[2026-12-31-v11-t00-batch1](../../progress/history/krepi/2026-12-31-v11-t00-batch1.md) |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
@@ -268,7 +268,7 @@
 | OD-K237 | 2026-12-31 | 许，至多两次，经本机的锁（推荐）（`krepi-685`） | — |
 | OD-K236 | 2026-12-31 | 2 个证明 PR；陈述 PR ≤2、其余合计 ≤4，总数仍 ≤5；写到 20,000 行停下（推荐）（`krepi-685`） | — |
 | OD-K235 | 2026-12-31 | 逐条具名写进陈述与证明页的前提表，写明谁保证；0.1 没有定理给出的列成清单交后面版本的证明（推荐）（`krepi-685`） | — |
-| OD-K234 | 2026-12-31 | 七个组件的都可以引用：建立在翻译代码上的除外，别的组件的文件不改（推荐）（`krepi-684`） | — |
+| OD-K234 | 2026-12-31 | 七个组件的都可以引用：建立在翻译代码上的除外，别的组件的文件不改（推荐）（`krepi-684`） | [2026-12-31-v11-t00-batch1](../../progress/history/krepi/2026-12-31-v11-t00-batch1.md) |
 | OD-K233 | 2026-12-31 | 停线提到 2,470 行：必改与应改全部收下，约 62 行不急的留到批 3 或登成发现（推荐）（`krepi-681`） | — |
 | OD-K232 | 2026-12-31 | 好的：SHUT-1 与 D2：电源管理请求、root 照四步编排；平时失败不关机并报告，自动关机失败只关屏并留通知，低电不等卡住的应用、存储没停好不主动断电，过热到最后一级仍关机并记下没有保存完（推荐）（`krepi-678` 第 7 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
 | OD-K231 | 2026-12-31 | 好的：IDLE-1：全核空闲一阵后降到固定低档，有任务即恢复；实测省得少就退回不降（推荐）（`krepi-678` 第 6 题） | [ADR-0128](../../docs/decisions/0128-krepi-power-management.md) |
@@ -280,7 +280,7 @@
 | OD-K225 | 2026-12-31 | 补上：在 F02/T03 里做，D5 加一句，判据仍是六条，PR 数不变（推荐）（`krepi-677` 第 1 题） | [2026-12-31-f02-t03-plan-change](../../progress/history/krepi/2026-12-31-f02-t03-plan-change.md) |
 | OD-K224 | 2026-12-31 | 可以：照契约先查完再写来测。跨过额度的 commit 整个被拒，状态不变，退还之后同样的调用成功；写回时出错的回滚由主机测试在故障注入点核 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
 | OD-K223 | 2026-12-31 | 可以：都照推荐。reserve 0x50、commit 0x51、decommit 0x52、mprotect 0x53、release 0x54；NoRegion 与 RegionBounds 为 INVALID_ARGUMENT；ExecuteDenied 为 PERMISSION_DENIED；公开读 1、写 2、执行 4 与一次至多 512 页 | [2026-12-31-f04-t03-start](../../progress/history/krepi/2026-12-31-f04-t03-start.md) |
-| OD-K222 | 2026-12-30 | 加一笔，正文不改（推荐）（`krepi-672`） | — |
+| OD-K222 | 2026-12-30 | 加一笔，正文不改（推荐）（`krepi-672`） | [2026-12-31-v11-t00-batch1](../../progress/history/krepi/2026-12-31-v11-t00-batch1.md) |
 | OD-K221 | 2026-12-30 | 认可（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
 | OD-K220 | 2026-12-30 | 等创建规格下次修改时一起改（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
 | OD-K219 | 2026-12-30 | 推到 0.2（推荐）（`krepi-671`） | [2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
@@ -625,7 +625,6 @@
 | KD-602 | 2026-12-31 | OPEN | `krepi/0.1/V11/T00` 开工 | （中）销毁的阶段 1 要排空进程所用的设备授权，它的规则由 `krepi/0.1/F04/T06` 写出，现在还没有（`krepi@7e286aa9:docs/domains/objects-capabilities/lifecycle/contract.md:412`）。`krepi/0.1/V11/T00` 的规格因此只写没有用到设备授权的进程，它的阶段 1 恰一步、只改进度。规则写出之后，没有任务行负责把它补进生命周期的规格：`krepi/0.1/F04/T06` 是实现行，不改规格；`krepi/0.1/V11/T01` 的“不含”写了规格的语义修改。不补，则规格对用到设备授权的进程什么也没说，精化证明也只到这里。与 KD-587（创建组件的一半）同类。 | 与 KD-587 一起，在 `krepi/0.1/F04/T06` 开工时定：另立一行 S 级的陈述任务，或以计划变更并进别的陈述 PR；两种都要经陈述审查与负责人批准。最迟在 `krepi/0.1/V11/T01` 开工之前有结论；若归 0.2，写明承接的条目「证明：设备授权与 IRQ 路由」。 | `krepi/0.1/F04/T06` |
 | KD-603 | 2026-12-31 | OPEN | `krepi/0.1/V11/T00` 开工 | （中）死亡通知在登记时查一次权限，以后权限被收回，已登记的那一次仍然发（`krepi@7e286aa9:docs/domains/objects-capabilities/lifecycle/contract.md:681–690`；负责人定，OD-K218）。这是一个例外：别处收回权限大多当场生效，正在等待的线程会立刻被打断。它有三个看得见的后果：对方会得知进程死了，但问不到原因；它占的登记格要到进程死掉或通知对象释放才空出来，外人的格只有 3 个；收回的是发信号的权限时，登记过的每个进程死时仍各发一次信号。现在只有一个进程一个线程，登记的用处还少；0.8 冻结系统调用接口之后再改，会破坏已有的程序。 | 0.8 冻结接口之前，照那时实际的用法复核一次：这个例外是否还合适，要不要加取消登记的操作，外人的登记格够不够。这是任务会话与项目会话加的跟进，不是负责人的决定。承接 0.8 冻结系统调用接口的任务，那一版实例化时写成任务编号。 | — |
 | KD-604 | 2026-12-31 | OPEN | `krepi/0.1/V11/T00` 批 1 | （中）进程生命周期规格的具名前提 `State.PartsHold`（`krepi@551c9754:verification/Krepi/SpecProperties/Lifecycle/Parts.lean`）连同 12 条不变量还不能逐步保持，有两处说得不够。一，`State.DispatchOwned` 只说当前派发所记的上下文主人是一个占用的线程，没有说它的进程是 Alive；主人若是一个已 Dead 的孩子的线程，阶段 7 的回收放掉那个线程槽，这一款随即为假。照现在各步推演到不了这样的状态：进程离开 Alive 时它借出的时间已经收回，见证 `leaveLedgerForms` 是其中一例，没有证明。二，它没有说等待集里登记了某个端点的线程就是那个端点所绑的线程。0.1 的陈述都没有说前提得到保持：带它的 18 条（保持 15、性质 3）以它为前提，`State.Reachable` 每走一步也以它为前提；所以它们不因此为假，但到 0.2 要证一串步骤里前提一直成立时，这两处会先卡住。 | 0.2 做组合证明时，把第一处加强为“主人的进程是 Alive”，把第二处写成一条新的合取，再证每个入口与别的组件的每一步都保持前提。同时看一眼 `watch` 对 `Swept` 的那一条保持是否还要前提：同步包装改过之后，当初要它的反例可能已经不成立，去掉前提就多得一条不带条件的陈述。承接一列先空着：归目标全集 0.2「证明：对象生命周期、等待与顺序组合」，它还没有任务编号，实例化时改归。 | — |
-| KD-607 | 2026-12-31 | OPEN | `krepi/0.1/F04/T03` 批 1 | （低）组合撤权的一方，要先看进程的两项用量（提交页、装载页）都为 0，才能把下一子步放进同一个写集；根例外，但根不会被销毁。这条规则只写在 vm 的契约里（`krepi@4188cb43:docs/domains/memory/vm/contract.md:997–1006`）。lifecycle 的契约讲子步 6c 的两处（`krepi@4188cb43:docs/domains/objects-capabilities/lifecycle/contract.md:419`、`:484–485`）没有提到它，写实现时容易漏看；`:852` 虽链接到同一节，讲的是写的次序。 | 在 lifecycle 的契约讲 6c 的地方加链接。 | `krepi/0.1/V11/T00` |
 | KD-608 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （低）fdt 契约的向量 `fdt-pi5-rp1-4` 写 “an overlapping bus window”（`krepi@9d0f89ce:docs/domains/boot-platform/fdt/contract.md:1300`），原型与 krepi 的测试里都是挪了位置的总线窗口，不是重叠的窗口。只是说明不准，测试与拒绝的结果没有错。 | 改成 “a moved bus window”。`krepi/0.1/F02/T03` 批 2 要改同一张表的 `fdt-pi5-rp1-6`，一起改。 | `krepi/0.1/F02/T03` |
 | KD-609 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）`pcie::device::start` 不返回结果（`krepi@9d0f89ce:kernel/boards/pi5/src/pcie/device.rs:118`）：链路没有建起来而 RP1 收回了复位时，它照样返回，调用者从代码里看不出链路有没有，只能看串口的记录。批 1 没有使用者，所以没有后果。 | 接上 RP1 的第一个使用者时让它返回结果。随 `krepi/0.1/F02/T03` 批 2 的测试构建做。 | `krepi/0.1/F02/T03` |
 | KD-610 | 2026-12-31 | OPEN | `krepi/0.1/F02/T03` 批 1 | （中）PCIe 的交接基线只清 RP1 的六个 BAR 与出站窗口 0 的总线地址；出站窗口 1–3、入站窗口与 MSI 目标、桥的 I/O 与预取窗口只是关着或不起作用，地址留着。契约写明开窗口的一方要先整个写一遍（`krepi@9d0f89ce:docs/domains/boot-platform/pcie-rp1/contract.md:152–171`），没有代码拦着；根端口的内存位一开，预取窗口就跟着生效。 | 归目标全集 0.2「设备权限、输入与显示」，它还没有任务编号，承接一列先空着，实例化时改归。给 RP1 开入站窗口、DMA 或预取窗口时，由开的一方把这个窗口的全部寄存器（含高字）写一遍，再核对读回。 | — |
@@ -1099,3 +1098,4 @@
 | KD-596 | 2026-12-30 | ABSORBED | `krepi/0.1/F04/T02` 批 3 | （中）“转移的结果里没有表段的引用”只靠逐字段读，编译器不管：`Segments` 把可变的表段与只读的下半内核表放在一个寿命里（`krepi@b13613d7:kernel/src/creation.rs:231`），复制计划的类型因此也带着表段的寿命；`ClonePlan` 的说明写它借着来源与目标，实际只有来源是引用（`krepi@b13613d7:kernel/src/page_tables.rs:225-227`）。板在借出之外执行计划，安全论证靠这一点。现在每个字段都核过，没有错。 | `krepi/0.1/F04/T03` 加新的计划时，先核它不带表段的引用；要由编译器保证，就把 `Segments` 拆成两个寿命，结果只带内核表的一个（会动 creation 的提取）。`ClonePlan` 的说明在下次改 `page_tables.rs` 时改准，那个文件属已登记目标。 | `krepi/0.1/F04/T03` |
 | KD-605 | 2026-12-31 | ABSORBED | `krepi/0.1/F04/T03` 批 1 | （低）`verification/targets.json` 中目标 `vm` 的说明仍写 “Planned: the functions do not exist yet”，`feature` 仍为空（`krepi@7e286aa9:verification/targets.json:9264–9268`）。`krepi/0.1/F04/T03` 批 1 合并之后十三个根都有代码，功能文档 `krepi.kernel.private-memory` 也已建。该任务的停止条件 1 不许改这个文件，所以没有改。只是说明不准，提取与门不读这一句。同类的有 KD-547（目标 `creation`）。 | `krepi/0.1/V10/T01` 正式登记目标 `vm` 时一起改：去掉这一句，填 `feature`。 | `krepi/0.1/V10/T01` |
 | KD-606 | 2026-12-31 | RESOLVED | `krepi/0.1/F04/T03` 批 1 | （中）`kernel/src/vm/tests/random.rs` 抽的非法权限值里，没有“高位非零而 bit 0 为 1”的，如 9（`krepi@4188cb43:kernel/src/vm/tests/random.rs:350`）。把权限先截成三位再查的改法，随机对照看不出，只有一个逐例测试查得到（`krepi@4188cb43:kernel/src/vm/tests/limits.rs:112`）。审查者 B 在 `krepi/0.1/F04/T03` 批 1 的审查中找到。 | 样本加上 9。加了之后随机序列会变，要重跑较晚才查出的四个变体。随 `krepi/0.1/F04/T03` 批 2 的主机测试一起做。 | `krepi/0.1/F04/T03` |
+| KD-607 | 2026-12-31 | RESOLVED | `krepi/0.1/F04/T03` 批 1 | （低）组合撤权的一方，要先看进程的两项用量（提交页、装载页）都为 0，才能把下一子步放进同一个写集；根例外，但根不会被销毁。这条规则只写在 vm 的契约里（`krepi@4188cb43:docs/domains/memory/vm/contract.md:997–1006`）。lifecycle 的契约讲子步 6c 的两处（`krepi@4188cb43:docs/domains/objects-capabilities/lifecycle/contract.md:419`、`:484–485`）没有提到它，写实现时容易漏看；`:852` 虽链接到同一节，讲的是写的次序。 | 在 lifecycle 的契约讲 6c 的地方加链接。 | `krepi/0.1/V11/T00` |
