@@ -2,7 +2,7 @@
 // rule, the order, and what is said of a source that was not read. The page itself is in e2e/sessions.spec.ts.
 
 import { describe, expect, it } from 'vitest';
-import { readSessionName } from '../../shared/session-names.ts';
+import { readSessionName, sessionNameOf, stageIn, taskIn } from '../../shared/session-names.ts';
 import { piecesOf } from '../../src/board/names.ts';
 import { promptsOn } from '../../src/board/prompts.ts';
 import { accountName, notesOf, sessionOn, sessionsOf, statusText, stepOf, timesOf, waitedText, type SessionReading, type SessionRow, type SessionsTopic, type TaskReading, type TasksReading } from '../../src/board/sessions.ts';
@@ -45,6 +45,17 @@ describe('the task a name says', () => {
 
   it.each(['repository-90', 'Kalyx 0.3 V05/T01', 'koine-line', '看 Koine 0.4 A03/T00', ''])('%s says nothing', name =>
     expect(readSessionName(name, projects)).toBeUndefined());
+
+  it('koine/0.4/A03/T01, design row 56: the one that leads a stage is called by the project and the stage, and is read so again', () => {
+    expect([sessionNameOf('koine/0.4'), sessionNameOf('koine/0.4/A03/T01')]).toEqual(['Koine 0.4', 'Koine 0.4 A03/T01']);
+    for (const stage of ['koine/0.4', 'sample/0.1', 'krepi/12.34']) expect([stageIn(sessionNameOf(stage)), taskIn(sessionNameOf(stage)), readSessionName(sessionNameOf(stage), [stage.split('/')[0]])?.leads]).toEqual([stage, undefined, true]);
+    // What follows the stage makes it another session: a task's, or one whose name somebody has changed.
+    expect(['Koine 0.4 A03/T01', 'Koine 0.4 已交出', 'Koine 0.4.1', 'Koine', '看 Koine 0.4', ''].map(n => stageIn(n))).toEqual(Array(6).fill(undefined));
+  });
+  it('koine/0.4/A03/T01, design row 56: a launcher that puts something before its titles leaves it out of those that lead a stage, and out of nothing else', () => {
+    expect([stageIn('测试 Sample 0.1', '测试 '), stageIn('Sample 0.1', '测试 '), stageIn('测试 Sample 0.1'), stageIn('测试 测试 Sample 0.1', '测试 '), stageIn('测试 Sample 0.1 A01/T01', '测试 ')]).toEqual(['sample/0.1', 'sample/0.1', undefined, undefined, undefined]);
+    expect(taskIn('测试 Sample 0.1 A01/T01')).toBeUndefined();
+  });
 
   it('is a task only when the ledger or a plan has it', () => {
     expect(row('Koine 0.4 A01/T01')).toMatchObject({ task: 'koine/0.4/A01/T01', title: '推进卡', name: 'Koine 0.4 A01/T01', leads: false });

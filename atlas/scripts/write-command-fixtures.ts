@@ -62,7 +62,7 @@ sample('stop', 'stop', { target: { session: '0a1b2c3d' }, body: {} });
 sample('restart', 'restart', { target: { session: '0a1b2c3d' }, body: {} });
 sample('message', 'message', { target: { session: '0a1b2c3d' }, body: { text: '先看第 3 节。' } });
 sample('permission', 'permission', { target: { session: '0a1b2c3d', request: 'abcde' }, body: { decision: 'allow' }, object: sha256('a request').digest('hex') });
-sample('handoff', 'handoff', { account: 3, target: { session: '0a1b2c3d' }, body: {} });
+sample('handoff', 'handoff', { account: 3, target: { stage: 'koine/0.4', session: '0a1b2c3d' }, body: {} });
 sample('release', 'release', { target: { command: number(dispatch) }, body: {}, object: digest(dispatch) });
 sample('set', 'set', { target: { project: 'koine' }, body: { level: 'P1', weight: 2 } });
 const kinds = samples.length;

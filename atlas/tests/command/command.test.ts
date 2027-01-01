@@ -103,6 +103,15 @@ describe('the fields', () => {
     no('withdraw', c => (c.object = c.object.toUpperCase()), 'object');
   });
 
+  it('koine/0.4/A03/T01, design row 7: a handing over names the stage, the session that leads it, and the account of the one that takes over', () => {
+    no('handoff', c => delete c.target.stage, 'lacks'); // as it was before anybody could sign one
+    no('handoff', c => delete c.target.session, 'lacks');
+    for (const stage of ['koine', 'koine/0.4/A03/T01', 'Koine 0.4', 'koine/0.4/', '../0.4']) no('handoff', c => (c.target.stage = stage), 'the command.target.stage');
+    no('handoff', c => (c.target.session = '0a1b2c3d-4e5f'), 'the command.target.session');
+    no('handoff', c => (c.target.task = 'koine/0.4/A03/T01'), 'unknown key task');
+    no('handoff', c => (c.body.note = '/a/note.md'), 'unknown key note');
+  });
+
   it('an answer takes an option or writes its own, in one line without control characters', () => {
     no('answer', c => (c.body.chosen = []), 'takes an option');
     for (const bad of ['一\n二', '一\r二', '一\t二', '一\u2028二', '一\u2029二', '\u0000', '\u001b[31m', '\u0085']) {
