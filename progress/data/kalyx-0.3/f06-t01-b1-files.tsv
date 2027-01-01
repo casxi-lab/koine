@@ -8,20 +8,21 @@ src/encoding/reader.rs	放宽到编码模块内可见：约分检查
 src/encoding/terms.rs	放宽到编码模块内可见：关系与性质的代码
 src/encoding/cache_key.rs	kalyx#286 先合，已编译输入的兑现由后合的本批做
 src/command/line.rs	两个变体的 8 字段输出行
-src/value.rs	相等、深度、释放与预扫穿过闭包；辅助改为 crate 内可见
-src/value/collection.rs	同上
-src/value/collection/iteration.rs	同上
-src/value/collection/iteration/graph.rs	同上
+src/value.rs	公开的 Value::from_user_function、from_program、as_user_function、as_program；from_atom 多拒两个标签；转出的名字
+src/value/collection.rs	可见性与转出
+src/value/collection/iteration.rs	可见性与转出
+src/value/collection/iteration/graph.rs	相等、嵌套检查与释放三个走查穿过函数捕获的值
 src/value/collection/display.rs	只放宽可见性：写字符串与整数
 src/value/collection/tree.rs	只放宽可见性：费用求和
 src/value/polynomial.rs	只放宽 push_charged 的可见性
 src/syntax.rs	一行，只放宽可见性（级 2 审，OD-C201）
 src/syntax/parser.rs	一行，只放宽可见性（级 2 审，OD-C201）
 checks/allocation/src/encoding.rs	分配检查加函数与程序各一条：声明 8,000 项而没有内容的输入
-README.md	种类的个数与列举
-docs/formal-verification.md	种类的个数与列举
-docs/components/session/contract.md	种类的个数与列举
-docs/components/command/contract.md	种类的个数与列举
-docs/components/syntax/contract.md	种类的个数与列举
-docs/components/dependencies/contract.md	种类的个数与列举
-vectors/README.md	种类的个数与列举
+README.md	种类的个数
+docs/formal-verification.md	种类的个数
+vectors/README.md	向量与种类的个数
+docs/components/session/contract.md	绑定与读回的费用一段列上两个种类
+docs/components/command/contract.md	Answer 的两个变体与种类的列举
+docs/components/syntax/contract.md	补一句：is_built_in 是 crate 内的接口，解码也用它
+docs/components/dependencies/contract.md	缓存键的已编译输入收三个种类：第 2 类字段、规则、向量的说明、测试与待办
+vectors/value_encoding.tsv	126 行到 136 行
