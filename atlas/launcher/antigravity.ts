@@ -269,7 +269,7 @@ export class Antigravity {
       app: who === undefined ? 'app-unread' : 'ok' in who ? 'on' : awayOf(who.no), account: who && 'ok' in who ? who.ok : null, accounts: Object.keys(this.o.config!.accounts).map(Number),
       sessions: [...this.sessions].sort((a, b) => rank(b) - rank(a)).slice(0, TOLD).map(s => {
         const queued = s.ended.filter(e => !e.seen).map(e => e.number).slice(-SHOWN), late = s.ended.filter(e => e.late && !e.goes).map(e => e.number).slice(-SHOWN);
-        return { session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), asked: s.model, actual: this.of(s).model ?? null, ...(queued.length > 0 && { queued }), ...(late.length > 0 && { late }) };
+        return { session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), asked: s.model, actual: this.of(s).model ?? null, ...(s.archived && { archived: s.archived }), ...(queued.length > 0 && { queued }), ...(late.length > 0 && { late }) };
       }),
     };
   }

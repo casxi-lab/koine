@@ -138,7 +138,7 @@ describe('the launcher\'s socket', () => {
     expect(await heard()).toEqual(antigravity);
     antigravity = {
       app: 'https://x', account: 'a name', accounts: [1, 'x', 10], title: 'x',
-      sessions: [as({ status: 'asleep', actual: 'a b', queued: ['x'], late: Array.from({ length: 7 }, (_, i) => `cmd-20270115T083012Z-0000000${i}`), id: 'x' }), as({ session: '/a' }), as({ task: 'x' }), as({ account: 0 }), as({ asked: '' }), 5],
+      sessions: [as({ status: 'asleep', actual: 'a b', archived: 'yesterday', queued: ['x'], late: Array.from({ length: 7 }, (_, i) => `cmd-20270115T083012Z-0000000${i}`), id: 'x' }), as({ session: '/a' }), as({ task: 'x' }), as({ account: 0 }), as({ asked: '' }), 5],
     };
     expect(await heard()).toEqual({ app: 'app-unread', account: null, accounts: [1], sessions: [{ ...good, status: 'unread', actual: null, late: [2, 3, 4, 5, 6].map(i => `cmd-20270115T083012Z-0000000${i}`) }] });
     for (antigravity of [5, 'x', undefined]) expect(await heard()).toBeUndefined();
@@ -232,7 +232,7 @@ describe('the launcher\'s socket', () => {
     const said = {
       ...SYNC, sessions: Array(60).fill({ ...session, unwritten, refused }), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
       talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
-      antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), queued: Array(9).fill(number), late: Array(9).fill(number) }) },
+      antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), archived: AT, queued: Array(9).fill(number), late: Array(9).fill(number) }) },
       leads: Array(60).fill(lead),
     };
     const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
@@ -240,7 +240,7 @@ describe('the launcher\'s socket', () => {
     const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
     // What the sessions reported is there all the while, and leaves room for what they answered.
     expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
-    expect([talk!.length > 0, carrier.report.antigravity!.sessions.length, carrier.report.leads!.length]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS]);
+    expect([talk!.length > 0, carrier.report.antigravity!.sessions.filter(s => s.archived === AT).length, carrier.report.leads!.length]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS]);
     const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
     expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });

@@ -280,6 +280,11 @@ export interface AppSession {
   /** The model that it was opened with, and the one that is read back; null is not read yet. */
   asked: string;
   actual: string | null;
+  /**
+   * Since when it is put away in the App, its task being done (UTC, to the second): it is asked for no more, so that `status` is the last that is known, and a restart takes it
+   * out again. A verifier from before this leaves it out, and a site from before it refuses the report (`withoutPutAway` of verifier/carry.ts).
+   */
+  archived?: string;
   /** The commands that ended and may still wait in the App: the next words in the session, whosever, bring them along. */
   queued?: string[];
   /** And those of them that came into the session after all. */

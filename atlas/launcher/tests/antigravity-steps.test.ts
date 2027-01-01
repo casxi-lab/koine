@@ -482,7 +482,7 @@ describe('T04: a restart', () => {
     expect(r.app.last.archived).toBe(true);
     const a = await restart(r);
     await r.pass(12);
-    expect([await of(r, a), r.app.last.archived, words(r).at(-1)]).toEqual(['done', false, restartSaid(a.number, 1, [], 'reopened')]);
+    expect([await of(r, a), r.app.last.archived, words(r).at(-1), 'archived' in (await report(r)).sessions[0]]).toEqual(['done', false, restartSaid(a.number, 1, [], 'reopened'), false]);
     r.app.last.finish();
     await passWith(r, 1900, 'complete');
     expect([r.app.last.archived, said(r).length]).toEqual([false, 6]);
@@ -710,6 +710,8 @@ describe('T04: one whose task is closed is put away', () => {
     await passWith(r, 60, 'complete');
     expect([app.last.archived, calls(r), s.archived]).toEqual([true, [{ conversationId: app.last.id, annotations: { archived: true } }], expect.stringMatching(/^2027-01-15T08:4\d:\d\dZ$/)]);
     expect(lines(r)).toEqual([expect.objectContaining({ what: 'archived', session: s.id, task: TASK, account: 1, by: 9 })]);
+    // The site is told since when (batch 3).
+    expect((await report(r)).sessions).toEqual([{ session: s.id.slice(0, 8), task: TASK, account: 1, status: 'idle', asked: s.model, actual: s.model, archived: s.archived }]);
     expect((await r.sync()).tasks).toEqual([]);
     app.calls.length = 0;
     await r.pass(60);
