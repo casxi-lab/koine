@@ -78,9 +78,9 @@ describe('the files and the screen of a session', () => {
 
   it('reads the model and the effort from what the status line was given, and ultracode from the screen', () => {
     const file = path.join(tempDir(), 's');
-    expect(statusLine(file)).toEqual({ model: null, effort: null });
+    expect(statusLine(file)).toEqual({ model: null, effort: null, context: null });
     writeFileSync(file, JSON.stringify({ session_id: 'x', effort: { level: 'low' }, model: { id: 'sample-5-5', display_name: 'Sample 5.5' } }));
-    expect(statusLine(file)).toEqual({ model: 'sample-5-5', effort: 'low' });
+    expect(statusLine(file)).toEqual({ model: 'sample-5-5', effort: 'low', context: null });
     expect([ultracodeOn(SCREENS.prompt()), ultracodeOn(SCREENS.prompt('● medium · ultracode · /effort')), ultracodeOn(SCREENS.prompt('/buddy'))]).toEqual([false, true, null]);
   });
 

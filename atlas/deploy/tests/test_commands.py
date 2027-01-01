@@ -763,7 +763,7 @@ class Launcher(CommandsCase):
         self.assertIsNone(self.topics()["launcher"])
 
     def test_the_seats_and_the_memory_are_said_as_they_came(self):
-        for name in ("counted", "unread", "app"):
+        for name in ("counted", "unread", "app", "leads"):
             with self.subTest(name):
                 self.assertEqual(self.ask(launcher=self.REPORTS[name])[0], 200)
                 self.assertEqual(self.topics()["launcher"], self.REPORTS[name])
@@ -950,6 +950,23 @@ class Launcher(CommandsCase):
         for wrong in (*(said(unwritten=[{**report, **more}]) for more in ({"is": "stored"}, {"is": []}, {"batch": "2"}, {"batch": -1}, {"phase": "改正中"}, {"phase": None}, {"round": 1.5}, {"edge": "x"}, {"edge": []}, {"code": "A code"}, {"reason": "x"})),
                       *(said(refused=[{**other, **more}]) for more in ({"task": "请看"}, {"type": "/a/path"}, {"code": None}, {"reason": "x"})),
                       said(unwritten=[report] * 6), said(refused=[other] * 6), said(unwritten=None), said(unwritten=[5]), said(refused=[{"type": "x"}])):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
+
+    def test_what_is_no_context_and_no_session_that_leads_a_stage(self):
+        """koine/0.4/A03/T01, design rows 59, 61 and 62: what they are, test_the_seats_and_the_memory_are_said_as_they_came has."""
+        one, other = self.REPORTS["leads"]["leads"]
+        said = lambda *leads, **more: {**self.SAID, "sessions": [{**self.SESSION, **more}], "leads": list(leads)}
+        self.ask()
+        for good in (said(), said(context=0), said(context=100), said(*[one] * 50), said({**one, "context": 0}), said({name: value for name, value in one.items() if name != "context"})):
+            with self.subTest(good=good):
+                self.assertEqual(self.ask(launcher=good)[0], 200)
+                self.assertEqual(self.topics()["launcher"], good)
+        for wrong in (*(said(context=context) for context in (-1, 101, 79.5, True, "80", None)), *(said({**one, "context": context}) for context in (-1, 101, 79.5, True, "80", None)),
+                      *(said({**one, **more}) for more in ({"session": "x"}, {"stage": "koine/0.4/A03/T01"}, {"stage": "Koine 0.4"}, {"stage": None}, {"account": 0}, {"status": "asleep"}, {"status": []}, {"asked": None}, {"actual": {"model": "x"}},
+                                                           {"title": "x"}, {"link": "https://x"}, {"task": "koine/0.4/A03/T01"}, {"handed": None}, {"handed": {}}, {"handed": {**other["handed"], "name": "x"}}, {"handed": {**other["handed"], "session": "x"}})),
+                      *(said({key: value for key, value in one.items() if key != name}) for name in ("session", "stage", "account", "status", "asked", "actual")),
+                      said(*[one] * 51), said(5), {**self.SAID, "leads": None}, {**self.SAID, "leads": {}}):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
 

@@ -22,6 +22,7 @@ commands.spec.ts
 entity.spec.ts
 findings-source.spec.ts
 graph.spec.ts
+handoff.spec.ts
 launcher.spec.ts
 ledger.spec.ts
 list-hover.spec.ts

@@ -183,7 +183,7 @@ describe('what the site is told', () => {
       await r.sync([], { 'krepi/0.1/F04/T00': known(r, 'complete') });
     }
     r.wait(60);
-    await done({});
+    (await done({})).uses(42.7);
     const paused = { task: 'koine/0.4/A02/T02' }, two = await done({ target: paused, body: { workspace: 'shared', model: 'sample-6', effort: 'low' } });
     await r.do('pause', { target: paused });
     const three = await done({ target: { task: 'kalyx/0.3/F01/T02' }, account: 2 });

@@ -202,6 +202,9 @@ export const accountNumber = (name: string): number => Number(/^账号 (\d+)$/.e
 /** An account of the launcher's, which knows its number alone, as every page writes it. */
 export const accountOf = (view: Pick<SessionsView, 'accounts'>, n: number): string => accountName(view.accounts.find(a => accountNumber(a.name) === n) ?? { name: `账号 ${n}` });
 
+/** The launcher's own sessions are in the Mac's report as well (`claude agents --json` lists every one): a row's key ends with the same eight characters. */
+export const isRowOf = (r: Pick<SessionRow, 'key'>, { session }: { session: string }): boolean => r.key.endsWith(` ${session}`);
+
 const statusOf = (s: SessionReading): SessionRow['status'] => {
   if (s.status === 'waiting') return '等输入';
   if (s.state === 'failed') return '出错停下';

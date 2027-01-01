@@ -35,7 +35,7 @@ import { sessionNameOf } from '../shared/session-names.ts';
 import { quoted, REPLY, unfit } from '../shared/session-text.ts';
 import { Antigravity } from './antigravity.ts';
 import type { AppCalls } from './app.ts';
-import { type Arrival, arrivalOf, type Dialog, dialogOn, DIALOGS_OF, hasInput, recordIs, recordOf, type SessionFile, sessionFile, sizeOf, statusLine, ultracodeOn } from './claude.ts';
+import { type Arrival, arrivalOf, type Dialog, dialogOn, DIALOGS_OF, hasInput, recordIs, recordOf, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
 import { type Config, isMounted } from './config.ts';
 import { type Installed, notAsPackaged, versionOf } from './files.ts';
 import { type Host, openingOf } from './host.ts';
@@ -146,7 +146,7 @@ export class Launcher {
   private readonly links = new Map<string, { channel: Channel; at: number }>();
   /** Of each connection: what was heard on it of each event that the session has written itself, and which it was told to ask after. */
   private readonly heard = new WeakMap<Channel, Map<string, string>>();
-  private readonly actual = new Map<string, Tuning & { at: number }>();
+  private readonly actual = new Map<string, StatusLine & Pick<Tuning, 'ultracode'> & { at: number }>();
   /** Sessions that an earlier process of the launcher's had begun to open: they are stopped, whatever comes next. */
   private readonly halfOpen: Set<string>;
   private facts: Record<string, TaskFact> = {};
@@ -240,9 +240,9 @@ export class Launcher {
   }
 
   private report(s: Session): SessionReport {
-    const { model, effort, ultracode } = this.actual.get(s.id) ?? { model: null, effort: null, ultracode: null };
+    const { model, effort, ultracode, context } = this.actual.get(s.id) ?? { model: null, effort: null, ultracode: null, context: null };
     return {
-      session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), dialog: this.openings.get(s.id)?.unknown ?? false,
+      session: nameOf(s), task: s.task, account: s.account, status: this.statusOf(s), ...(context !== null && { context }), dialog: this.openings.get(s.id)?.unknown ?? false,
       asked: { model: s.model, effort: s.effort, ultracode: s.ultracode }, actual: { model, effort, ultracode },
       otherVersion: s.version !== undefined && s.version !== DIALOGS_OF,
       oldChannel: this.hasOldChannel(s), ...(s.unwritten && !s.archived && shownOf(s.unwritten, this.o.config.ledger?.projects ?? [], this.now())),
@@ -893,6 +893,7 @@ export class Launcher {
       run.ultracode = said;
       this.roster.save();
     }
-    this.actual.set(s.id, { ...statusLine(this.statusFile(s)), ultracode: run.ultracode ?? null, at: this.clock() });
+    // When a process was started is said in seconds (others.ts goes by it too).
+    this.actual.set(s.id, { ...statusLine(this.statusFile(s), Number(run.start) * 1000), ultracode: run.ultracode ?? null, at: this.clock() });
   }
 }

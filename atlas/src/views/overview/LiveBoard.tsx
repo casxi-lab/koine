@@ -19,7 +19,7 @@ import { ProgressLegend } from '@/components/ProgressBar';
 import { useAtlas, useLive } from '@/data';
 import { failingUpdates, type AtlasStatus } from '@/data/pusher';
 import { ACTIVE_PROJECTS, PROJECT } from '@shared/config';
-import { AlertStrip, quietText } from './AlertStrip';
+import { AlertStrip, quietText, useAlerts } from './AlertStrip';
 import { Freshness } from './Freshness';
 import { LiveAsks } from './LiveAsks';
 import { withStates, type ProjectSummary, type TotalProgress } from './model';
@@ -54,7 +54,7 @@ export function LiveOverview({ summaries, period, findings }: Parts<Found | unde
   const totals = useMemo(() => totalsOf(atlas, live, lanes, whole), [atlas, live, lanes, whole]);
   const rows = useMemo(() => nowOf(atlas, live, lanes), [atlas, live, lanes]);
   const shown = useMemo(() => (at === atlas ? summaries : summaries.map(s => withStates(s, at))), [summaries, atlas, at]);
-  const alerts = alertsOf(atlas, live, failingUpdates(live.topics.status as AtlasStatus | undefined), now);
+  const alerts = useAlerts(handoffs => alertsOf(atlas, live, failingUpdates(live.topics.status as AtlasStatus | undefined), now, handoffs));
   const view = sessionsOf(atlas, live);
   const until: CardNow['until'] = id => nextText(atlas, live, id);
   return (

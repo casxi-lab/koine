@@ -2,7 +2,7 @@
 // print what this page cannot see. With nothing wrong there is no strip, and what is not seen stands in the line of the
 // bundle (`quietText`; Freshness.tsx). The facts are src/board/alerts.ts's.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import { Names } from '@/components/Names';
@@ -10,6 +10,7 @@ import { SourceMark } from '@/components/SourceMark';
 import { Button } from '@/components/ui/button';
 import { entityHref } from '@/data';
 import type { AlertItem, Alerts } from '@/board/alerts';
+import type { leadAlerts } from '@/board/handoff';
 
 const FIRST = 2;
 const link = 'text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1 max-md:inline-block max-md:py-1.5';
@@ -27,6 +28,21 @@ function Item({ item }: { item: AlertItem }) {
       {item.detail && <span className="line-clamp-2 min-w-0 basis-full font-mono text-[11px] text-ink-3 [overflow-wrap:anywhere]">{item.detail}</span>}
     </div>
   );
+}
+
+/** Kept for the next time that the page is opened. */
+let handoffs: typeof leadAlerts | undefined;
+/**
+ * What `make` says (`alertsOf`), at first without what it takes to say that a project's session is to be handed over: that is loaded where there is
+ * one to ask about, which on most days there is not, and a phone's first screen need not wait for it. Where it does not come, the strip goes on saying that it was not worked out.
+ */
+export function useAlerts(make: (handoffs?: typeof leadAlerts) => Alerts): Alerts {
+  const [, draw] = useState(0);
+  const alerts = make(handoffs), { asks } = alerts;
+  useEffect(() => {
+    if (asks) void import('@/board/handoff').then(m => { handoffs = m.leadAlerts; draw(n => n + 1); }, () => undefined);
+  }, [asks]);
+  return alerts;
 }
 
 /** With nothing wrong, that and what cannot be seen from here. */

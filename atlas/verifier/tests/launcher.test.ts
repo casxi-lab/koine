@@ -87,7 +87,7 @@ describe('the launcher\'s socket', () => {
       session: '0a1b2c3d', task: 'koine/0.4/A02/T01', account: 1, status: 'busy', dialog: false, otherVersion: false, oldChannel: false,
       asked: { model: 'sample-5-5', effort: 'medium', ultracode: false }, actual: { model: 'sample-5-5[1m]', effort: null, ultracode: null },
     };
-    const odd = { ...good, status: 'asleep', dialog: 1, title: 'x', asked: undefined, actual: { model: 'a b', effort: 'Very high', ultracode: 'on' } };
+    const odd = { ...good, status: 'asleep', context: 101, dialog: 1, title: 'x', asked: undefined, actual: { model: 'a b', effort: 'Very high', ultracode: 'on' } };
     const s = await at(() => ({ ...SYNC, sessions: [good, odd, { ...good, session: '/a/path' }, { ...good, task: 'x' }, { ...good, account: 10 }, 5], paused: [good.task, 'x', 5] }));
     const { sessions, paused } = await s.launcher().sync(ASK), nothing = { model: null, effort: null, ultracode: null };
     expect([sessions, paused]).toEqual([[good, { ...good, status: 'unread', asked: nothing, actual: nothing }], [good.task]]);
@@ -117,7 +117,7 @@ describe('the launcher\'s socket', () => {
   it('goes by the same bounds as the site, which refuses a whole report for one thing that is beyond them', () => {
     const text = readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8');
     const pattern = (name: string) => new RegExp(`^${new RegExp(`^${name} = re\\.compile\\(r"(.*?)"\\)`, 'm').exec(text)![1]}$`).source;
-    for (const name of ['WORD', 'DETAIL', 'TASK', 'SESSION', 'MODEL', 'NUMBER'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
+    for (const name of ['WORD', 'DETAIL', 'TASK', 'STAGE', 'SESSION', 'MODEL', 'NUMBER'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
     for (const name of ['SESSIONS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
     expect([TAKEN.TALK, TAKEN.REPLY, AT_ONCE]).toEqual([.../^TALK, REPLY = (\d+), (\d+)/m.exec(text)!.slice(1).map(Number), TAKEN.TALK]);
     expect([TAKEN.NOTICE_NUMBER.source, TAKEN.ABOUT.source.replaceAll('\\/', '/').replaceAll('(?:', '(')]).toEqual([pattern('NOTICE_NUMBER'), pattern('ABOUT').replaceAll('\\/', '/').replaceAll('(?:', '(')]);
@@ -149,6 +149,39 @@ describe('the launcher\'s socket', () => {
     const one = await at(r => ('antigravity' in r ? refusal : { ...SYNC, talk })), two = await at(r => ('antigravity' in r || 'talk' in r ? refusal : SYNC));
     expect([await one.launcher().sync(asks), await two.launcher().sync(asks)]).toEqual([{ ...SYNC, talk }, SYNC]);
     expect([one.asked, two.asked].map(a => a.map(({ op: _, ...r }) => r))).toEqual([[asks, asks2], [asks, asks2, ASK]]);
+  });
+
+  it('koine/0.4/A03/T01, design rows 59 and 61: how full a session\'s context is, and the sessions that lead a stage, as they are; of a session what is no such share is left out, and of those that lead one alone of which a part is not of its form', async () => {
+    const { leads } = REPORTS.leads, [session] = REPORTS.counted.sessions, [good, other] = leads;
+    let said: object = { sessions: [session], leads };
+    const s = await at(() => ({ ...SYNC, ...said })), heard = async () => s.launcher().sync({ ...ASK, leads: true });
+    expect(await heard()).toEqual({ ...SYNC, sessions: [session], leads });
+    for (const context of [0, 100]) {
+      said = { sessions: [{ ...session, context }], leads: [{ ...good, context }] };
+      expect(await heard()).toEqual({ ...SYNC, ...said });
+    }
+    const { context: _, ...unread } = session;
+    for (const context of [101, -1, 79.5, '80', null]) {
+      said = { sessions: [{ ...session, context }], leads: [{ ...good, context }, other] };
+      expect(await heard(), String(context)).toEqual({ ...SYNC, sessions: [unread], leads: [other] });
+    }
+    const odd = [{ session: '/a' }, { stage: 'koine/0.4/A03/T01' }, { stage: 'Koine 0.4' }, { account: 0 }, { status: 'asleep' }, { asked: undefined }, { actual: { ...good.actual, model: 'a b' } }, { handed: null }, { handed: { session: 'x', account: 1 } }, { handed: { session: '0a00000a' } }];
+    said = { leads: [...odd.map(more => ({ ...good, ...more })), 5, null, { ...good, title: '标题', link: 'https://x', path: '/a/path', handed: { ...other.handed, name: 'x' } }] };
+    expect((await heard()).leads).toEqual([{ ...good, handed: other.handed }]);
+    for (const leads of [5, 'x', {}, undefined]) {
+      said = { leads };
+      expect(await heard()).not.toHaveProperty('leads');
+    }
+  });
+
+  it('koine/0.4/A03/T01, design row 62: a launcher from before the handing over is asked again without `leads` alone, and gives all else; older ones then without what they do not know', async () => {
+    const asks = { ...ASK, talk: ['x'], notices: [], antigravity: true as const, leads: true as const }, { leads: _, ...second } = asks, { antigravity: __, ...third } = second, refusal = { ok: false, code: 'bad-request', reason: 'sync has no such key' };
+    const said = { ...SYNC, talk: [{ number: 'cmd-20270115T083012Z-00000001', text: '好' }], antigravity: REPORTS.app.antigravity }, knows = (...no: string[]) => at(r => (no.some(k => k in r) ? refusal : said));
+    for (const [no, then] of [[['leads'], [asks, second]], [['leads', 'antigravity'], [asks, second, third]], [['leads', 'antigravity', 'talk', 'notices'], [asks, second, third, ASK]]]) {
+      const s = await knows(...(no as string[]));
+      expect(await s.launcher().sync(asks)).toEqual(said);
+      expect([s.asked.map(({ op: _, ...r }) => r), s.log]).toEqual([then, []]);
+    }
   });
 
   it('koine/0.4/A02/T02, case 11: of the sessions\' answers one that the site would not take is a word of its own in its place, and the others get there', async () => {
@@ -193,19 +226,21 @@ describe('the launcher\'s socket', () => {
 
   it('koine/0.4/A02/T02: a report with each part at its longest is none that the site refuses for its length', async () => {
     const T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), AT = '2027-01-15T08:30:12Z', tuning = { model: 'm'.repeat(64), effort: W, ultracode: false }, number = 'cmd-20270115T083012Z-00000001', digest = 'f'.repeat(64);
-    const session = { session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false }, pair = [TAKEN.MOST, TAKEN.MOST];
+    const session = { session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', context: 100, dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false }, pair = [TAKEN.MOST, TAKEN.MOST];
     const unwritten = Array(9).fill({ batch: TAKEN.MOST, phase: W, round: TAKEN.MOST, edge: 'back', is: 'refused', code: W }), refused = Array(9).fill({ type: W, code: W, task: T }), own = Buffer.byteLength(JSON.stringify([unwritten.slice(4), refused.slice(4)])) + 1;
+    const lead = { session: '0a1b2c3d', stage: `${'a'.repeat(32)}/123.456`, account: 9, status: 'waiting', context: 100, asked: tuning, actual: tuning, handed: { session: '0a1b2c3e', account: 9 } }, leading = Buffer.byteLength(JSON.stringify(lead)) + 1;
     const said = {
       ...SYNC, sessions: Array(60).fill({ ...session, unwritten, refused }), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
       talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
       antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), queued: Array(9).fill(number), late: Array(9).fill(number) }) },
+      leads: Array(60).fill(lead),
     };
     const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
     const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
     // What the sessions reported is there all the while, and leaves room for what they answered.
-    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * own) / (4 * TAKEN.REPLY + 60))]);
-    expect([talk!.length > 0, carrier.report.antigravity!.sessions.length]).toEqual([true, TAKEN.SESSIONS]);
+    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
+    expect([talk!.length > 0, carrier.report.antigravity!.sessions.length, carrier.report.leads!.length]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS]);
     const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
     expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });

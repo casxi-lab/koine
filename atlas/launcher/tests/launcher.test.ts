@@ -40,16 +40,12 @@ describe('opening', () => {
   });
 
   it('case 6: says where the model, the effort or ultracode is another than was asked for, and speaks all the same', async () => {
-    for (const [what, change] of [
-      ['model', (f: any) => (f.model.id = 'sample-6')], ['effort', (f: any) => (f.effort.level = 'low')], ['ultracode', undefined],
-    ] as const) {
+    for (const [what, other] of [['model', { model: { id: 'sample-6' } }], ['effort', { effort: { level: 'low' } }], ['ultracode', undefined]] as const) {
       const r = new Rig();
       r.world.boots = c => {
         c.ready();
-        const file = c.env('ATLAS_STATUS')!, f = JSON.parse(readFileSync(file, 'utf8'));
-        change?.(f);
-        writeFileSync(file, JSON.stringify(f));
-        if (!change) c.screens = [SCREENS.prompt('○ medium · ultracode · /effort')];
+        if (other) c.line(other);
+        else c.screens = [SCREENS.prompt('○ medium · ultracode · /effort')];
       };
       const c = await r.do('dispatch');
       r.wait(1);

@@ -33,10 +33,24 @@ function json(file: string): unknown {
   }
 }
 
-/** The model and the effort, from what the status line's command was given and wrote to `file`. */
-export function statusLine(file: string): { model: string | null; effort: string | null } {
-  const v = json(file), of = (x: unknown, key: string) => (isObj(x) && typeof x[key] === 'string' ? (x[key] as string) : null);
-  return isObj(v) ? { model: of(v.model, 'id'), effort: of(v.effort, 'level') } : { model: null, effort: null };
+/** What the status line's command was given last; `context`: how much of it is used, in whole percent of where Claude Code compacts it. */
+export interface StatusLine {
+  model: string | null;
+  effort: string | null;
+  context: number | null;
+}
+/**
+ * The same, from the `file` that the command wrote. One that was written before `since`, in milliseconds, is left of an earlier process of the
+ * session, and says nothing of this one.
+ */
+export function statusLine(file: string, since = 0): StatusLine {
+  const v = (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0) >= since ? json(file) : undefined, of = (x: unknown, key: string) => (isObj(x) && typeof x[key] === 'string' ? (x[key] as string) : null);
+  return isObj(v) ? { model: of(v.model, 'id'), effort: of(v.effort, 'level'), context: usedOf(v.context_window) } : { model: null, effort: null, context: null };
+}
+/** Only the share that Claude Code itself gives: it alone knows where it compacts. Down to the whole, so that none is said to be at a line that it has not reached. */
+function usedOf(v: unknown): number | null {
+  const used = isObj(v) ? v.used_percentage : undefined;
+  return typeof used === 'number' && Number.isFinite(used) && used >= 0 ? Math.min(100, Math.floor(used)) : null;
 }
 
 // The screen.
