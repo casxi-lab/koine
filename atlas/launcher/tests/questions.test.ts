@@ -369,6 +369,32 @@ describe('an answer', () => {
     expect(t.got(t.world.last)).toEqual([]);
   });
 
+  it('A02/T03, case 23: what the verifier has not given again for a minute is not sent, the first time or the second, until it is: its passkey may be revoked', async () => {
+    const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), first = t.answer(a), second = t.answer(b, {}, OTHER);
+    await t.carry(1, second);
+    t.c.die();
+    t.world.tmux = false;
+    expect(await t.carry(5, first, second)).toMatchObject([{ state: 'received', reason: 'not-opened' }, { state: 'delivered' }]);
+    t.world.tmux = true;
+    // The verifier is away. Nothing is opened for an answer that is not sent.
+    t.wait(1300);
+    expect(t.world.running()).toEqual([]);
+    await t.message('x');
+    t.wait(5);
+    t.c = t.world.last;
+    t.c.finish();
+    t.wait(30);
+    expect(t.got()).toEqual([]);
+    await t.carry(1, first, { ...second, revoked: true });
+    expect(t.got().map(m => [m.number, m.seq])).toEqual([[first.number, 1]]);
+    t.wait(61);
+    t.c.finish();
+    t.wait(30);
+    expect(t.got().length).toBe(1);
+    await t.carry(1, first);
+    expect(t.got().map(m => m.seq)).toEqual([1, 2]);
+  });
+
   it('A02/T03, case 25: of a question that no session of its own has asked it says so, and sends nothing', async () => {
     const t = await Asked.with();
     await t.asked(ONE);

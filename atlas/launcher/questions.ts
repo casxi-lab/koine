@@ -83,6 +83,8 @@ interface Asking {
 const DAY_MS = 24 * 3_600_000, KEPT_MS = 7 * DAY_MS, UNANSWERED_MS = 90 * DAY_MS;
 /** How long a session is at rest before what is not in its record is taken as not coming; how long it has for a receipt while it is at work; and how long the writing of an event may take. */
 const REST_MS = 10_000, RECEIPT_MS = 10 * 60_000, WRITE_MS = 60_000;
+/** How long an answer counts as the verifier gave it: its passkey may be revoked while that is away. The verifier, which gives so many at a time, comes round to each of some hundreds within this. */
+const GIVEN_MS = 60_000;
 const OVER: readonly State[] = ['done', 'no-report', 'not-done', 'unknown'];
 const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
 const isUnsettled = (l: Question['ledger']): boolean => l?.is === 'writing' || l?.is === 'queued' || l?.is === 'unknown';
@@ -106,8 +108,8 @@ export class Questions {
   private kept: Asking[] = [];
   /** The account is there and cannot be read. */
   private unread = false;
-  /** The answers as the verifier gave them last, by digest; and what each waits for. */
-  private readonly given = new Map<string, Given>();
+  /** The answers as the verifier gave them last, and when, by digest; and what each waits for. */
+  private readonly given = new Map<string, { g: Given; at: number }>();
   private readonly waits = new Map<string, Became>();
   /** Of each that was sent: how far the record of its session was read for it, and since when it is waited for, which begins anew while the session does not run. */
   private readonly tracks = new Map<Answer, { read: number; since: number }>();
@@ -249,10 +251,15 @@ export class Questions {
     const a = q.answer, isOver = OVER.includes(a.state);
     if (a.digest !== g.digest) return { state: 'unknown' };
     if (isOver) this.given.delete(g.digest);
-    else this.given.set(g.digest, g);
+    else this.given.set(g.digest, { g, at: this.o.clock() });
     const { state, reason, detail, arrived } = a, wait = state === 'received' ? this.waits.get(g.digest) : undefined;
     // The second time it is there already, for all that the first has told.
     return { state: state === 'sending' && arrived !== undefined ? 'delivered' : state, ...(reason && { reason }), ...(detail !== undefined && { detail }), ...wait, ...(arrived !== undefined && { since: utc(arrived) }) };
+  }
+
+  private givenNow(a: Answer): Given | undefined {
+    const { g, at } = this.given.get(a.digest) ?? { at: -Infinity };
+    return this.o.clock() - at < GIVEN_MS ? g : undefined;
   }
 
   /** Take an answer as far as it can go now. */
@@ -276,7 +283,7 @@ export class Questions {
     if (a.state === 'sending') return atRest(file) && this.isRested(a, file.since) ? this.change(a, { state: 'unknown' }) : undefined;
     if (!this.isDue(a, s)) return;
     if (a.seq > 1) return this.change(a, { state: 'no-report' });
-    const g = this.given.get(a.digest);
+    const g = this.givenNow(a);
     // What was there stays there. But with a passkey that counts no more nothing is said once more.
     if (g && !g.revoked) this.send(asked, a, g, s);
   }
@@ -290,7 +297,7 @@ export class Questions {
   private isRested = (a: Answer, since: number): boolean => this.o.now() - since >= REST_MS && this.o.clock() - (this.tracks.get(a)?.since ?? Infinity) >= REST_MS;
 
   private bring(r: Asking, asked: Asked, a: Answer): void {
-    const g = this.given.get(a.digest), s = this.sessionOf(r);
+    const g = this.givenNow(a), s = this.sessionOf(r);
     if (!g) return;
     if (g.revoked) return this.change(a, { state: 'not-done', reason: 'key-revoked' });
     const why: Became | undefined = s ? this.o.sight.hinders(s, a.digest) : { state: 'not-done', reason: 'not-opened', detail: 'record' };
