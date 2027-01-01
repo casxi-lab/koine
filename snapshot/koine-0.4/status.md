@@ -205,8 +205,8 @@
 | OD-D725 | 2026-12-31 | 作为规则落实：审查、核对、重算由任务会话在自己的账号里派代理做，项目会话不派代理，只看结论、答复和合并；规格的陈述审查、会签、计划变更与给他备题除外；对全部任务（长期有效是读法） | [2026-12-31-od-d725-review-dispatch](../../progress/history/maintenance/2026-12-31-od-d725-review-dispatch.md) |
 | OD-D726 | 2026-12-31 | 开在别的账号审：项目会话用 agy-session review 开一个单独的 Claude Code 会话，用别的账号的额度，一次一份 | [2026-12-31-od-d725-review-dispatch](../../progress/history/maintenance/2026-12-31-od-d725-review-dispatch.md) |
 | OD-D727 | 2026-12-31 | 现在就开；只这一次可超过合计 6 个 | — |
-| OD-D728 | 2026-12-31 | 开任务总数不再设限：取消 OD-D715 中合计 6 个的一半；每个账号最多 3 个、项目会话所在的账号不放任务、Antigravity 里的另算、开哪个任务由负责人逐个准，都照旧 | — |
-| OD-D729 | 2026-12-31 | 同意（照推荐：项目会话都在对话里问，不开提问工具，写成各项目共用的规则） | — |
+| OD-D728 | 2026-12-31 | 开任务总数不再设限：取消 OD-D715 中合计 6 个的一半；每个账号最多 3 个、项目会话所在的账号不放任务、Antigravity 里的另算、开哪个任务由负责人逐个准，都照旧 | [2026-12-31-od-d728-d729-seats-and-questions](../../progress/history/maintenance/2026-12-31-od-d728-d729-seats-and-questions.md) |
+| OD-D729 | 2026-12-31 | 同意（照推荐：项目会话都在对话里问，不开提问工具，写成各项目共用的规则） | [2026-12-31-od-d728-d729-seats-and-questions](../../progress/history/maintenance/2026-12-31-od-d728-d729-seats-and-questions.md) |
 
 ## 发现登记
 
