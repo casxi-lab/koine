@@ -5414,9 +5414,9 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - That is asked every 15 seconds. Before a start is handed over it is asked once more if the launcher has named a task since, for one that it was told nothing of counts, and
   the start would be over with `full`. A stop, a restart, a pause and 继续 come before that and do not wait for it.
 - `loop.ts` runs the rounds beside the long poll, 2 seconds apart while there is something to do and 5 while not. When something came of a command, the
-  poll that hangs is given up and made anew. A server that answers a report with `400` is an older one, and gets for ten minutes the same without the newest thing in it, and if it refuses that too, without the next as well: the sessions that lead a stage and how
-  full each context is (`withoutLeads` in `carry.ts`), the sessions in the App (`withoutApp`), what the sessions said (`withoutTalk`), what the fourth batch of T01 has added (`asBefore`), and then all that is of the launcher. So it lacks only what it does
-  not know. With `413`, for its length, it begins with what the sessions said. The log says whether it had taken the whole before. A launcher that is older is asked in the same order (`sync` in `verifier/launcher.ts`). One that
+  poll that hangs is given up and made anew. A server that answers a report with `400` is an older one, and gets for ten minutes the same without the newest thing in it, and if it refuses that too, without the next as well: that a session in the Antigravity App was put away (`withoutPutAway` in `carry.ts`), the sessions that lead a stage and how
+  full each context is (`withoutLeads`), all that is of the App (`withoutApp`), what the sessions said (`withoutTalk`), what the fourth batch of T01 has added (`asBefore`), and then all that is of the launcher. So it lacks only what it does
+  not know; what the report does not have is passed over. With `413`, for its length, it begins with what the sessions said. The log says whether it had taken the whole before. A launcher that is older is asked in the same order (`sync` in `verifier/launcher.ts`). One that
   had to leave the launcher out has the header `Atlas-Untold: launcher`: **not to say anything of the launcher is not to say that there is none.** That is said
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
   cannot be noted as taken does not keep back the commands of the same answer.
@@ -5435,7 +5435,7 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
 - **One that came as a turn of its own and is not answered is said once more**, when that turn is over, and then the session has come to rest or ten minutes have gone by, whichever is first: with an agent in the background a session is at work for hours. However long the turn is, it is not said again in it.
   After the second time the same counts, and then there is no answer. Each time it has the same number, and the next `seq`; a session is told that it does a number once. In all it is said four times at most; if the last time it came into
   another turn, the site says that it may not have been looked at. A launcher that was started again in between has not the text any more, and does not say it again; nor is it said again
-  where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then.
+  where the channel server of the session is gone, and ten seconds at rest without an answer are the end of it then. And one that was signed before a stop is not said again in a session that did not stop.
 - **Of several each is said again by itself**, as they were signed, the next one when the turn of the one before is over (`sayAgain` in `launcher/launcher.ts`): of two at a time the second would come into the turn of the first. One that is answered, or over
   otherwise, keeps none back any more, nor does one that is not in the record two minutes after it was said again. The first time none waits for another.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
@@ -5614,6 +5614,7 @@ node <out.mjs> --config <file> files | check | start
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `talk.ts`: the third, `talk.json`: what sessions answered to messages, and wrote in notices, and the site does not have yet.
 - `notices.ts`: the fourth, `notices.json`, and all that is done with a [notice](#notices-between-the-sessions). `ledger.ts`, `worktree.ts` and `writer.ts` have a session's events written.
+- `antigravity.ts` and `app.ts`: [the sessions in the Antigravity App](#sessions-in-the-antigravity-app), and how the App is asked.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
@@ -5678,6 +5679,56 @@ The tests name the case they cover by its number in `progress/data/koine-0.4/a02
 that is made up (`world.ts`), and stop it at each of its steps; what it says of the seats and the memory is in `tests/fixtures/launcher/reports.json`, which the tests of
 the launcher, the verifier, the server and the pages read alike; `launcher/tests/terminal.test.ts` runs it with tmux, the
 channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code. `writer.test.ts` and some cases of `terminal.test.ts` write into a ledger through a ledger agent of their own (`launcher/tests/ledger.ts`), never the one that is installed.
+
+### Sessions in the Antigravity App
+
+With `antigravity` in its config the launcher opens sessions of tasks in the Antigravity App on the Mac too, and goes on with them (koine/0.4/A02/T04; the comments and the tests name the rows of
+`progress/data/koine-0.4/a02-t04-design.tsv`, `a02-t04-states.tsv` and `a02-t04-cases.tsv`). A start that is for it has the workspace `antigravity`, and its account is one of the App's then: `Antigravity 1` has nothing to do
+with `Claude Code 1`. Without the key nothing of it is asked, told or offered, and everything else is as it was.
+
+| What is signed | What is done |
+|---|---|
+| 开工 | One conversation is opened, with the task's title, the model and the whole signed text, in the account that is signed in to the App. Where another one is, or the App is shut or cannot be read, nothing is opened, and the site says which it is |
+| 开批, 写停止记录, 关闭, 解除阻塞 | The signed text is said in the session once that is at rest. Until then it waits in the verifier's queue, where it can be taken back |
+| 停止 | Its turn ends, and so does what it runs in the background. The session stays where it is, and can be gone on with |
+| 重启 | It is stopped, and then told in one of the launcher's own sentences whether to go on or only to say where it stands. One that was put away is taken out again first |
+
+One thing nobody signs, as with Claude Code: once the ledger says that its task is closed, and it has been at rest for ten minutes with nothing in the background, the session is put away (archived) in the App.
+
+**What is not done there.** The button is there and shut, with the reason beside it, and the launcher refuses the command as well (`app-cannot`). No other command takes its place.
+
+| | Why |
+|---|---|
+| 先停一下, 继续 | A session hears nothing in the middle of a turn. What is said then waits inside the App, where nobody can see it or take it back |
+| 写计划变更, 告知各项目 | Nobody could tell whether it was done: a session there has no tool to report with, and the ledger has no event for either |
+| 发消息 | Not in this version: he says it in the App (OD-D712) |
+| A [notice](#notices-between-the-sessions) of another session's | It is not sent, then or later, and stays on the site with the reason `app` |
+
+**How it is done once.** The App keeps nobody from asking twice: it opens two conversations then, and does the same words two times. So `sending` is in the journal before it is asked, and it is not asked again. A conversation is looked for by its tag, which is of the
+command's digest, and words by the number of the command in the steps of the session. That the App has answered is not that they are there. What nobody can tell is `unknown`, and he looks.
+
+- **A start or a step is done when the ledger has what it asked for**, and by nothing else, for a session there cannot say `done`. When its turn is over and the ledger has nothing, the site says that, and the command ends when the next one is said.
+- **Words may still wait in the App after a stop**, where the session went to work in the very moment in which they were said. Nothing takes them out of there, and they come in with the next words, whosever. Those of the launcher's say that they count no more. His own,
+  in the App, have to say it themselves, and the site gives him the number.
+- **What cannot be read is said to be so**, never that it is at rest, and never that it is gone: a session is gone when its own account is signed in and the App knows none by its id.
+- **Where nobody can tell whether a session was opened**, it stays on the list without a conversation (`unsure`). It may also be in another account, if somebody signed in to that meanwhile. A start that is signed once more for the same account has that looked through again
+  first; for any other account it is refused. Once he has seen that there is none, a stop takes it from the list.
+- It takes none of Claude Code's seats (`seats.ts`), and the App has no bound of its own; the site says how many the launcher has there (OD-D719).
+- Its sessions are in a file of their own, `antigravity.json`, which a launcher from before does not read. The report has them under `antigravity` and not among `sessions`, each by the first eight characters of an id that the launcher has made, without a title, an address or an id of the App's.
+  The App's token is read by `app.ts` alone, anew for each call, and is in no argument, file, log, report or error.
+
+**What it does not do, or cannot know:**
+
+- **A session that was opened by hand, or by `agy-session`, in an account that is not signed in is not seen**: the App tells of the one that is signed in and no other. So a task that has one there can be started a second time. The launcher knows its own in every account.
+- **The signed text comes in as a user's words** (OD-D730), for the App has no mark for words that are not. A fixed paragraph before it says what it is: a command that was signed on the site and put in by a program, and no leave to merge, to delete or to do anything else that he is to be asked about.
+  That is text. Whether a session keeps to it is the session's doing, and was tried with one model alone ([deploy/README.md](deploy/README.md#deployment-items), item 35).
+- **Nothing proves to a session that it is genuine.** Another program of the same user can ask the App as the launcher does, and write the same paragraph. ADR-0072, decision 11, says that against such a program nothing is done.
+- Whether a stop also stops the swarm that the session has sent out was not tried. The site says so where he signs it.
+- All of it rests on calls that are documented nowhere, as the App 2.43.1 answers them. **After an update of the App look first** (the same item). An answer of another shape is one that cannot be read.
+
+What the pages make of it is in `src/board/antigravity.ts`: in which accounts a session can be opened and why in no other, what is shut, what can be signed of a session and what comes of that. Which way a step goes is `wayOf` in `src/board/acts.ts`, as for Claude Code.
+
+`launcher/tests/antigravity.test.ts` and `antigravity-steps.test.ts` run the launcher on an App that is made up (`fake-app.ts`), and stop it at each of its steps; `verifier/tests/antigravity.test.ts` has the way between, `tests/site/antigravity.test.ts` and `antigravity-states.test.ts` the pages. No test asks the App.
 
 ## Deployment
 

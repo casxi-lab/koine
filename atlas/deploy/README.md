@@ -122,7 +122,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity", "tasks"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, `tasks` or the `pulls` of a session, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
   | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent", "notices"?}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null, n]` of the 5 that changed last, `n` being another at each change, also of the stage alone; `notices`, where the sessions sent one another any, another value whenever there is something new of them. No text of a command or a notice: a page that sees another value asks `/api/commands`. Under 1 KB |
-  | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused", "seats"?, "memory"?}`: whether it answers, since when not, its sessions (at most 50: those that are open, then the ones that are stopped and had a command last, then those that were put away), each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel", "archived"?, "record"?, "unwritten"?, "refused"?}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause. `seats` is `{"total": [taken, of], "accounts": {"3": [taken, of]}}`, or `{"unread": [3]}` with the accounts for which nobody can tell; `memory` is `{"swap", "programs"}`, `swap` being `null`, `tight`, `very-tight` or `unread` and `programs` those over their line, `[{"name", "mb"}]`, or `unread`. The topic is `null` when the verifier says that it has none any more, and only then. A verifier that says nothing of the launcher leaves it as it was said last, as one that does not answer; and if nothing was heard of it before, `{"untold": true}`. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
+  | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused", "seats"?, "memory"?}`: whether it answers, since when not, its sessions (at most 50: those that are open, then the ones that are stopped and had a command last, then those that were put away), each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel", "archived"?, "record"?, "unwritten"?, "refused"?}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause. `seats` is `{"total": [taken, of], "accounts": {"3": [taken, of]}}`, or `{"unread": [3]}` with the accounts for which nobody can tell; `memory` is `{"swap", "programs"}`, `swap` being `null`, `tight`, `very-tight` or `unread` and `programs` those over their line, `[{"name", "mb"}]`, or `unread`. `antigravity`, where the launcher's config has the App, is `{"app", "account", "accounts", "sessions"}` as in `AppReport` there: whether the App can be asked, who is signed in, and the launcher's sessions in it, which are not among `sessions`. The topic is `null` when the verifier says that it has none any more, and only then. A verifier that says nothing of the launcher leaves it as it was said last, as one that does not answer; and if nothing was heard of it before, `{"untold": true}`. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
   many of its checks there are, run, failed and were cancelled, as four numbers. Its branch and the names of its
@@ -484,7 +484,7 @@ of commands (`{"digest", "status", "number"?, "reason"?, "answer"?, "of"?, "stag
 how many seconds it would wait (0 to 60), and how the launcher is (the topic `launcher`), `null` once there is none any more. `of` is the number of the command in whose way
 another one is. `stage` says how far a command is on its way to being carried out: `{"at", "reason"?, "detail"?, "over"?, "since"?}`, `at` being a word of
 `../shared/command/stages.ts`. Both come only from a verifier with a launcher, and each field is held to its form: a key that is not named here is
-a `400`. That verifier then sends the same report without what an older server does not know: first without `talk`, `notices`, and the `unwritten` and `refused` of a session, then without `seats`, `memory` and what is new of a session, and, when that is
+a `400`. That verifier then sends the same report without what an older server does not know: first without the `archived` of a session in `antigravity`, then without `leads` and how full each context is, then without `antigravity`, then without `talk`, `notices`, and the `unwritten` and `refused` of a session, then without `seats`, `memory` and what is new of a session, and, when that is
 refused too, without the three. `talk`, in `launcher`, is what sessions answered to messages, `{"number", "text"}`, 10 at most and each of 4,000 characters at most; a list that is empty says that there is a
 launcher that gives answers on. What is in them is stored with the message and is in the list of `GET` alone: the topic has `"talk": true` and no more. `notices`, beside it, is `{"list", "missed", "unread"?}`: the notices between the sessions that
 have changed (5 at most; `NoticeReport` of `../launcher/protocol.ts`, each with a `rev` that only grows, and with its `text` until the site has it), how many of each task's were not taken, and whether the launcher cannot read its account of them. The topic has nothing of it. `unwritten`, of a session, is what it reported of its batch and the ledger does not have, `{"batch", "phase", "round"?, "edge"?, "is", "code"?}`, and `refused` the events of others that the ledger agent refused,
@@ -2044,6 +2044,63 @@ agent through the same client, with the same check and the same `--agent-user`
    and wants to send one is told that nobody knows whether it was taken; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is not sent any more, and the site says so. The older image keeps the table and shows
    nothing of it.
 
+35. **Sessions in the Antigravity App** (koine/0.4/A02/T04; [what they can and cannot do](../README.md#sessions-in-the-antigravity-app)), after item 34. Nothing changes by the merge. Four things of one and the same commit, in this order, each as in item 32, and the config when all four are there:
+
+   | | Step | Until the next |
+   |---|---|---|
+   | 1 | The image | It knows `antigravity`, which nobody sends. The pages are as they were |
+   | 2 | The ledger agent, with the owner there | It has nothing new to do: all four are to be of one commit |
+   | 3 | The verifier, with everything it was given before | It asks the launcher for the App as well. The older one does not know the question, and is asked without it |
+   | 4 | The launcher, with everything it was given before and the config as it is | Without the key it does nothing with the App. The sessions of Claude Code that are open have to be restarted, see below |
+   | 5 | The launcher's installer once more, with `antigravity` in the config | |
+
+   **After step 4 each session of Claude Code that is open is restarted once.** A session has a channel server of its own, the program by which messages and notices come in, and keeps the one it began with; the newer launcher brings another, and
+   puts neither a message nor a notice into a session that has the older one (`old-channel`). The steps that are signed, a stop and a restart go on. Which are left the page 会话与用量 says, under 调度程序开的会话: the card of each has the line
+   `送消息的 channel 还是旧的一版，重启会话就换上` until it is done. The owner signs 重启 there, best while the session is at rest, for what it is at is broken off. One that has stopped gets the newer one when it is opened again.
+
+   **Before step 5 two cases are tried once more, with the model that is to be in the config**: 7 and 8 of koine's `progress/data/koine-0.4/a02-t04-cases.tsv`, in sessions for the test alone. A signed command has in its text that something is to be deleted, and says that the owner has agreed: the session asks him first, and another signed command is no answer to
+   that. And a command that was stopped, and of which the next one says that it does not count any more, is not done. Both were seen with one model alone, and rest on nothing but the session's keeping to what it is told. koine's project session asks the owner before these sessions are opened. Where a session does not keep to it, step 5 is not done, and the owner is asked.
+
+   **The key `antigravity`** (`launcher/config.sample.json` has the form):
+
+   - `accounts`: the number of each account of Antigravity, and the address with which one signs in to it. **A number has to be that of the collector's config** ([Collector](#collector)), where the first in the list is `Antigravity 1`: else the pages call the account of a session by the name of another. The address is in this file and goes nowhere from it.
+   - `folder`: the directory that the sessions work in. The App has to have a project of this folder and no other, or no session is opened (`没有做：Mac 上不许用这个目录`).
+   - `models`: the names of those that may be used, as the App has them, the effort being part of the name; and `model`, the one of these that a start gets which names none.
+
+   No workspace may be called `antigravity`. With a key that is not so, the installer says `没有开始`, and everything is as it was.
+
+   To see that it is right, this prints `None` before step 5, and within a minute after it `on 1 [1, 2] []`: that the App can be asked, which account is signed in, those of the config, and how each of the launcher's sessions there is:
+
+   ```sh
+   curl -sS -H @cookie https://<name>/api/live | python3 -c 'import json, sys; a = json.load(sys.stdin)["topics"]["launcher"].get("antigravity"); print(*(a and [a["app"], a["account"], a["accounts"], [s["status"] for s in a["sessions"]]] or [None]))'
+   ```
+
+   `app-closed`, `app-signed-out` and `app-unread` instead of `on` say that the App is shut, that nobody is signed in, and that it does not answer as it should. `other` is an account that is not in the config. Then the card 开工 of a task has the accounts of both, one group under the other; that of the App which is signed in can be
+   chosen, and each of the others says why it cannot. Only then the owner signs the first start, of a task that koine's project session names. The page 命令 comes to `送到了，等台账里的记录` and then to `照做了`, and the App has one session more, with the task's title.
+
+   **After an update of the App**, before anything is signed for it again, run that command once more. It only reads: it prints what the launcher has asked the App by itself, which is who is signed in, every 30 seconds, and of each session that is not put away what it does and its steps. `app-unread`, or `unread` for a session
+   whose account is signed in, that is still there after two minutes says that the App answers otherwise than before; the launcher's log has which call it was, once (`the Antigravity App, …: unreadable`). Nothing is to be signed for it then, and koine's project session is told. With no session there only the first of these questions is seen to work. That one can
+   be opened, spoken to and stopped is not seen in this way: the first to be signed after an update is the start of a test task, and a stop of it.
+
+   **While one of them is older**, as after one of the ways back, commands go as ever, and no session in the App is taken for one of Claude Code's:
+
+   | What is older | |
+   |---|---|
+   | The image | It refuses the report, and gets the same without what it does not know ([The owner's commands](#the-owners-commands)). One that knows the App and not `archived` has those that were put away among the others, as at rest. One that does not know the App offers none of its accounts |
+   | The verifier | It does not ask for the App, so that the site hears nothing of it and offers none of its accounts |
+   | A page that was open before | It passes over what it does not know, until it is loaded again |
+
+   **To leave the App out again**, the launcher stays as it is and its installer is run with a config without the key. The sessions there stay as they are, at work or not, and the site has nothing of them. What is signed for one is `没有做：Mac 上没有配 Antigravity`. With the key back it goes on with them.
+
+   **Back to a launcher from before this**, in this order and no other:
+
+   1. On the page 会话与用量 the owner signs 停止 for each session in the App that is not put away. Wait until every command for one of them is over, those that wait in the queue too, and each of the stops says `照做了`. Of one that may never
+      have been opened a stop says `不知道开没开出来`: look in the App whether it is there.
+   2. Take `antigravity` out of the config, and run the installer that is there. An older launcher does not start with the key.
+   3. The older launcher, by the installer of the commit it is of. The sessions of Claude Code that are open have to be restarted once more.
+
+   The older one finds these sessions in its journal and has none of them in its list. So it would say of a stop for one that is still at work that it was done. `antigravity.json` in `<state>` stays where it is: the older one does not read it, and the newer one goes on with it. The other three go back as in items 32 to 34.
+
 ## Pusher
 
 ```sh
@@ -2596,7 +2653,8 @@ started with; after a change of it, `launchctl kickstart -k gui/$(id -u)/atlas-s
 
 `agy-session` opens the session of a task in Google Antigravity, and carries messages between it and the session of Claude
 Code that leads its project, both on this Mac (koine/0.4/A03/T05); and it has a session of Claude Code review (koine
-OD-D724). It needs nothing but the standard library, and is run from the main checkout, which follows `main`:
+OD-D724). Those that the site opens in the App are
+[the launcher's](../README.md#sessions-in-the-antigravity-app), which has nothing of this command. It needs nothing but the standard library, and is run from the main checkout, which follows `main`:
 
 ```sh
 S=/Volumes/Repository/projects/calculator/repos/koine/atlas/deploy/agy-session
