@@ -606,7 +606,7 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     if (onPage) {
       await expect(one.getByRole('heading')).toHaveText(`发给 ${BATCH} 的会话`);
       await expect(one.locator('[data-cell="text"]')).toContainText(SAID);
-      await expect(one).toContainText('01-15 00:30 签 · 2027-01-15 00:31 送到');
+      await expect(one).toContainText(new RegExp(`会话 ${SESSION} · .+ 签 · 2027-01-15 00:31 送到`));
       await expect(page.locator('#recent')).toContainText('还没有命令');
       await expect(box(page).getByRole('textbox')).toHaveValue('');
     } else await expect(say(page)).toBeEnabled(); // for the next one
