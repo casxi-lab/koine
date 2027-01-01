@@ -36,8 +36,11 @@ export interface Config {
   defaults: Tuned;
   /** Put before each title. A session with one is not read as its task's (shared/session-names.ts): for a launcher that is only tried. */
   titlePrefix?: string;
-  /** The ledger agent's socket, whose user is the verifier's too; the root of the worktrees, from one of which each event is written; and the keys of the projects. None: nothing is written into the ledger. */
-  ledger?: { socket: string; worktrees: string; projects: string[] };
+  /**
+   * The ledger agent's socket, whose user is the verifier's too; the root of the worktrees, from one of which each event is written; the keys of the
+   * projects; and koine's main checkout, by whose `origin/main` a batch is opened: without it none is. None: nothing is written into the ledger.
+   */
+  ledger?: { socket: string; worktrees: string; projects: string[]; koine?: string };
   /** How many notices a task's session may send. */
   notices: Limits;
 }
@@ -82,7 +85,7 @@ export function parseConfig(text: string): Config {
   must(c.label === undefined || isWord(c.label), 'label is no name');
   must(c.titlePrefix === undefined || (typeof c.titlePrefix === 'string' && /^[^\x00-\x1f\x7f]+$/.test(c.titlePrefix)), 'titlePrefix is no text');
   const l = c.ledger, n = c.notices;
-  must(l === undefined || (isObj(l) && Object.keys(l).sort().join() === 'projects,socket,worktrees' && isPath(l.socket) && isPath(l.worktrees) && some(l.projects)), 'ledger is not the absolute paths socket and worktrees, and projects, a list of keys');
+  must(l === undefined || (isObj(l) && Object.keys(l).filter(k => k !== 'koine').sort().join() === 'projects,socket,worktrees' && isPath(l.socket) && isPath(l.worktrees) && some(l.projects) && (l.koine === undefined || isPath(l.koine))), 'ledger is not the absolute paths socket and worktrees, koine if one is given, and projects, a list of keys');
   must(n === undefined || (isObj(n) && Object.entries(n).every(([k, v]) => Object.hasOwn(LIMITS, k) && isCount(v))), `notices is not ${Object.keys(LIMITS).join(', ')}, each a number of notices`);
   return { label: LABEL, ...c, notices: { ...LIMITS, ...(n as Partial<Limits>) } } as unknown as Config;
 }

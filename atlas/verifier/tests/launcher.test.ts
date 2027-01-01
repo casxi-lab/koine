@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { DoAnswer, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
 import { AT_ONCE as NOTICES } from '../../launcher/notices.ts';
 import { AT_ONCE } from '../../launcher/talk.ts';
+import { SHOWN as UNWRITTEN } from '../../launcher/unwritten.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { unfit } from '../../shared/session-text.ts';
 import { Carrier, ROOM } from '../carry.ts';
@@ -121,7 +122,7 @@ describe('the launcher\'s socket', () => {
     expect([TAKEN.TALK, TAKEN.REPLY, AT_ONCE]).toEqual([.../^TALK, REPLY = (\d+), (\d+)/m.exec(text)!.slice(1).map(Number), TAKEN.TALK]);
     expect([TAKEN.NOTICE_NUMBER.source, TAKEN.ABOUT.source.replaceAll('\\/', '/').replaceAll('(?:', '(')]).toEqual([pattern('NOTICE_NUMBER'), pattern('ABOUT').replaceAll('\\/', '/').replaceAll('(?:', '(')]);
     const count = (name: string) => Number(new RegExp(`^${name} = (\\d+)`, 'm').exec(text)![1]);
-    expect([TAKEN.NOTICES, NOTICES, TAKEN.NOTICE, TAKEN.REASON, TAKEN.SUBJECT, TAKEN.REJECTED]).toEqual(['NOTICES', 'NOTICES', 'NOTICE', 'REASON', 'SUBJECT', 'REJECTED'].map(count));
+    expect([TAKEN.NOTICES, NOTICES, TAKEN.NOTICE, TAKEN.REASON, TAKEN.SUBJECT, TAKEN.REJECTED, TAKEN.UNWRITTEN, UNWRITTEN]).toEqual(['NOTICES', 'NOTICES', 'NOTICE', 'REASON', 'SUBJECT', 'REJECTED', 'UNWRITTEN', 'UNWRITTEN'].map(count));
     const set = (name: string) => [...new RegExp(`^${name} = \\{(.*)\\}`, 'm').exec(text)![1].matchAll(/"([a-z]+)"/g)].map(m => m[1]).sort();
     expect([[...TAKEN.NOTICE_STATES].sort(), [...TAKEN.ENTRIES].sort()]).toEqual([set('NOTICE_STATES'), set('ENTRIES')]);
     expect(TAKEN.PROGRAM.source).toBe(`^[^${[.../^UNSEEN = \{(.*?)\}/m.exec(text)![1].matchAll(/"(\w+)"/g)].map(m => `\\p{${m[1]}}`).join('')}/]{1,64}$`);
@@ -153,22 +154,41 @@ describe('the launcher\'s socket', () => {
     ]);
   });
 
+  it('koine/0.4/A02/T02, cases 46 and 54: of what a session reported and the ledger does not have, what the site would not take is left out, and the rest gets there', async () => {
+    const good = [{ batch: 2, phase: 'review', round: 1, edge: 'out', is: 'refused', code: 'batch-not-open' }, { batch: 2, phase: 'fixing', is: 'queued' }], others = [{ type: 'batch.phase', code: 'phase-order', task: 'koine/0.4/A02/T01' }, { type: 'decision.open', code: 'other' }];
+    const session: SessionReport = { session: '0a1b2c3d', task: 'koine/0.4/A02/T02', account: 1, status: 'busy', dialog: false, otherVersion: false, oldChannel: false, asked: { model: null, effort: null, ultracode: null }, actual: { model: null, effort: null, ultracode: null } };
+    let more: object = { unwritten: good, refused: others };
+    const s = await at(() => ({ ...SYNC, sessions: [{ ...session, ...more }] })), heard = async () => (await s.launcher().sync(ASK)).sessions[0];
+    expect(await heard()).toEqual({ ...session, ...more });
+    const [a, b] = good;
+    more = {
+      unwritten: [{ ...a, reason: '一句话' }, { ...b, is: 'stored' }, { ...b, is: 'writing' }, { ...b, batch: -1 }, { ...b, phase: '改正中' }, 5, { ...b, round: 1, edge: 'x', code: 'x' }, { ...a, code: 'A sentence.' }],
+      refused: [{ type: '/a/path', code: 'A sentence.', task: '请看', reason: '一句话' }, 5],
+    };
+    expect(await heard()).toEqual({ ...session, unwritten: [a, b, { ...a, code: 'other' }], refused: [{ type: 'other', code: 'other' }] });
+    more = { unwritten: Array.from({ length: 9 }, (_, i) => ({ ...b, batch: i })), refused: 'x' };
+    expect((await heard()).unwritten!.map(u => u.batch)).toEqual([4, 5, 6, 7, 8]);
+  });
+
   it('koine/0.4/A02/T02: a report with each part at its longest is none that the site refuses for its length', async () => {
     const T = `${'a'.repeat(32)}/123.456/A01/T01`, W = 'w'.repeat(32), AT = '2027-01-15T08:30:12Z', tuning = { model: 'm'.repeat(64), effort: W, ultracode: false }, number = 'cmd-20270115T083012Z-00000001', digest = 'f'.repeat(64);
     const session = { session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false }, pair = [TAKEN.MOST, TAKEN.MOST];
+    const unwritten = Array(9).fill({ batch: TAKEN.MOST, phase: W, round: TAKEN.MOST, edge: 'back', is: 'refused', code: W }), refused = Array(9).fill({ type: W, code: W, task: T }), own = Buffer.byteLength(JSON.stringify([unwritten.slice(4), refused.slice(4)])) + 1;
     const said = {
-      ...SYNC, sessions: Array(60).fill(session), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
+      ...SYNC, sessions: Array(60).fill({ ...session, unwritten, refused }), paused: Array(60).fill(T), memory: { swap: 'very-tight', programs: Array(12).fill({ name: '\u{1F600}'.repeat(64), mb: TAKEN.MOST }) }, seats: { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) },
       talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })), notices: { list: [], missed: Array(60).fill({ task: T, n: TAKEN.MOST }) },
     };
     const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
     const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
-    expect([sessions.length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor(ROOM / (4 * TAKEN.REPLY + 60))]);
+    // What the sessions reported is there all the while, and leaves room for what they answered.
+    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * own) / (4 * TAKEN.REPLY + 60))]);
+    expect(talk!.length).toBeGreaterThan(0);
     const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
     expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });
 
-  it('koine/0.4/A02/T02, case 10: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {
+  it('koine/0.4/A02/T02, cases 10 and 57: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {
     const s = await at(r => ('talk' in r || 'notices' in r ? { ok: false, code: 'bad-request', reason: 'sync has no talk' } : r.op === 'sync' ? SYNC : { ok: true, state: 'received' })), launcher = s.launcher();
     expect([await launcher.sync({ ...ASK, talk: ['x'], notices: [] }), await launcher.do(DO)]).toEqual([SYNC, { ok: true, state: 'received' }]);
     expect([s.asked, s.log]).toEqual([[{ op: 'sync', ...ASK, talk: ['x'], notices: [] }, { op: 'sync', ...ASK }, { op: 'do', ...DO }], []]);

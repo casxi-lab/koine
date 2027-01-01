@@ -7,6 +7,7 @@ import { awayText, careOf, endOf, memoryText, openBeside, openStill, putAway, ro
 import { numberOf } from '@/board/board';
 import { statusOf, type LauncherNow } from '@/board/launcher';
 import { accountOf, type SessionsView } from '@/board/sessions';
+import { unwrittenSaid } from '@/board/unwritten';
 import { EntityLink } from '@/components/EntityLink';
 import { Section } from '@/components/Layout';
 import { Names } from '@/components/Names';
@@ -16,7 +17,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAtlas, useLive } from '@/data';
 import { formatTime } from '@/lib/format';
-import { Care } from '@/views/commands/parts';
+import { Care, SaidLine } from '@/views/commands/parts';
 import { Say } from '@/views/commands/Say';
 import { Sign } from '@/views/commands/Sign';
 import { Fold, WordBadge } from '@/views/lists/bits';
@@ -80,6 +81,17 @@ function Away({ of: s, view, launcher, away, beside }: { of: SessionReport; view
   );
 }
 
+/** What it reported and the ledger does not have. */
+function Reports({ of: s }: { of: SessionReport }) {
+  const lines = unwrittenSaid(s);
+  return lines.length > 0 && (
+    <div className="grid min-w-0 gap-1" data-cell="unwritten">
+      <p className="text-[12px] text-ink-3">没有记进台账的，看板上看不到{[s.unwritten, s.refused].some(x => (x?.length ?? 0) >= 5) && '（只列最近几件）'}</p>
+      {lines.map((said, i) => <SaidLine key={i} said={said} />)}
+    </div>
+  );
+}
+
 function One({ of: s, view, launcher, paused, away, beside }: { of: SessionReport; view: SessionsView; launcher: LauncherNow; paused: boolean; away: boolean; /** Why it cannot be opened again now. */ beside?: string }) {
   const atlas = useAtlas(), live = useLive(), href = rowOfOwn(view, s)?.href, project = s.task.slice(0, s.task.indexOf('/')), acts = sessionActs(s), tuning = tuningOf(s), stands = s.status === 'stopped' || s.status === 'lost';
   const cares = [...careOf(s, endOf(atlas, live, s.task)), ...[openStill(view, s)].flatMap(t => t ?? []), ...(beside && acts.includes('restart') ? [`重启不了：${beside}`] : [])];
@@ -104,6 +116,7 @@ function One({ of: s, view, launcher, paused, away, beside }: { of: SessionRepor
         </ul>
       )}
       {cares.map(text => <Care key={text} cell="care">{text}</Care>)}
+      <Reports of={s} />
       <div className="flex min-w-0 flex-wrap items-center gap-2 pt-0.5 pointer-coarse:gap-y-3">
         {acts.includes('stop') && <Sign what={{ act: 'stop', about: s.session }} size="sm" disabled={away}><Square aria-hidden />停止</Sign>}
         {acts.includes('restart') && <Restart of={s} shut={away || beside !== undefined} />}

@@ -257,7 +257,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect([await t.talk(), await t.of(c)]).toEqual([[{ number: c.number, text: answers[3].text }], { state: 'done', reason: 'replied', since: expect.any(String) }]);
     // The tool says of itself what the owner is told beside the box that he writes in (case 13).
     const { tools } = t.record().find(l => l.type === 'tools')!;
-    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack']);
+    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage']);
     for (const i of [1, 2]) expect(tools[i].description).toContain('按会公开的来写：会话写记录时可能引用这段文字');
     for (const i of [2, 3]) expect(tools[i].description).toContain('只由主会话调用，派出的代理不用');
   });
@@ -300,7 +300,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       expect(notices).toEqual(numbers.map(n => `<channel source="atlas" kind="line-notice" number="${n}" seq="1" from="${TASK}" session="${a.id.slice(0, 8)}">\n${noticeSaid(TASK)}\n\n${quoted}\n</channel>`));
       expect(told(t)).toEqual([
         [false, `已经交给对方的会话，编号 ${numbers[0]}。对方读到没有，网站上看得到`], [false, `已经交给对方的会话，编号 ${numbers[1]}。对方读到没有，网站上看得到。台账：记进了（seq 1）`],
-        [true, expect.stringContaining('没有别的项')], [true, expect.stringContaining('kind 只有 prerequisite、criterion')], [true, expect.stringContaining('没有收到过这个编号的通知')], [true, '只有 done、reply、notify、ack'],
+        [true, expect.stringContaining('没有别的项')], [true, expect.stringContaining('kind 只有 prerequisite、criterion')], [true, expect.stringContaining('没有收到过这个编号的通知')], [true, expect.stringMatching(/^没有报：batch 是第几批/)],
       ]);
       const receipts = [[false, '回执记下了，网站上看得到'], [true, '这条已经回执过，不用再回'], [false, '回执记下了，网站上看得到。台账：记进了（seq 2）'], [true, '这条已经回执过，不用再回']];
       expect(told(t, '2')).toEqual(receipts);
@@ -329,6 +329,131 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     } finally {
       ledger.close();
     }
+  });
+
+  it('koine/0.4/A02/T02, cases 45, 50, 52 and 54: a session reports each phase of its batch, and it is in the ledger as its own; what it reports wrongly is not, and it hears why', async () => {
+    const ledger = new LedgerRig(), dir = ledger.worktree('koine/0.4-a02-t01'), commit = ledger.planned(TASK), answer = 'koine-20270101T0221Z', agents = { writers: 1, reviewers: 1, verifiers: 1 };
+    ledger.started(TASK);
+    await ledger.start();
+    const { socket, worktrees, projects, koine } = ledger.of, opens = { batch: 1, phase: 'opened', criteria: ['D1', 'D2'], agents, basis: answer }, rounds = [{ phase: 'review', round: 1, edge: 'out' }, { phase: 'review', round: 1, edge: 'back' }, { phase: 'fixing' }, { phase: 'verifying', round: 1, edge: 'out' }];
+    const rest = [{ phase: 'awaiting-owner' }, { phase: 'ready' }, { phase: 'recording' }], no = [{ batch: 1, phase: 'fixing', task: 'koine/0.4/A02/T02' }, { batch: 1, phase: 'review', agents }, { batch: 2, phase: 'fixing' }, { ...opens, batch: 2, criteria: ['D1', 'D9'] }];
+    const t = new Terminal({ says: '做了', busy: 20, answers: [opens, { batch: 1, phase: 'implementing' }, ...rounds.map(r => ({ batch: 1, ...r })), ...rest.map(r => ({ batch: 1, ...r })), ...no].map(args => ({ tool: 'stage', with: args })) }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects, koine } });
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      for (let i = 0; i < 300 && told(t).length < 13; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      const seqs = Array.from({ length: 9 }, (_, i) => `台账：记进了（seq ${i + 2}）`);
+      expect(told(t)).toEqual([
+        ...['opened', 'implementing', 'review 第 1 轮 out', 'review 第 1 轮 back', 'fixing', 'verifying 第 1 轮 out', 'awaiting-owner', 'ready', 'recording'].map((s, i) => [false, `第 1 批 ${s}。${seqs[i]}`]),
+        [true, expect.stringContaining('没有报：stage 没有 task 这样的参数')], [true, '没有报：agents 只在开批（phase 是 opened）时写'],
+        [true, `第 2 批 fixing。台账：驳回了，batch-not-open：batch 2 of ${TASK} is not open`],
+        [true, `第 2 批 opened。台账：没有写成，计划里这个任务没有这样的判据：D9。读的是 koine@${commit.slice(0, 12)}；刚合并的要等几分钟才读得到`],
+      ]);
+      const actor = { session: 'task', label: 'Koine 0.4 A02/T01' };
+      expect(ledger.server.events.slice(1).map(e => [e.type, e.project, e.subject, e.actor, e.payload, e.note])).toEqual([
+        ['batch.open', 'koine', TASK, actor, { batch: 1, criteria: ['D1', 'D2'], agents }, `依据：${answer}`],
+        ...[{ phase: 'implementing' }, ...rounds, ...rest].map(r => ['batch.phase', 'koine', TASK, actor, { batch: 1, ...r }, undefined]),
+      ]);
+      t.launcher.tick();
+      expect((await t.session()).unwritten).toEqual([{ batch: 2, phase: 'fixing', is: 'refused', code: 'batch-not-open' }, { batch: 2, phase: 'opened', is: 'failed', code: 'criterion' }]);
+      expect(t.log.filter(l => l.includes(`by the plan at ${commit}`))).toHaveLength(2);
+      expect(t.log.filter(l => l.includes(`, from ${dir} (the task's)`))).toHaveLength(11);
+      expect(execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
+      expect(t.record().filter(l => l.type === 'user')).toHaveLength(2);
+    } finally {
+      ledger.close();
+    }
+  });
+
+  it('koine/0.4/A02/T02, case 50: a report and a receipt at the same time are both in the ledger, each as its own', async () => {
+    const ledger = new LedgerRig(), TO = 'kalyx/0.3/F06/T01';
+    ['koine/0.4-a02-t01', 'kalyx/0.3-f06-t01'].forEach(n => ledger.worktree(n));
+    ledger.started(TO, 1);
+    await ledger.start();
+    const { socket, worktrees, projects } = ledger.of, t = new Terminal({ says: '做了', busy: 20, answers: [{ tool: 'notify', with: { to: TO, text: '样例', kind: 'criterion', about: `${TO} D1` } }] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects } });
+    t.fake({ says: '做了', acks: 1, beside: [{ tool: 'stage', with: { batch: 1, phase: 'implementing' } }] }, '2');
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.until(await t.now('dispatch', { target: { task: TO }, account: 2 }), 'done');
+      await t.now('message', { target: { session: t.launcher.roster.sessions[0].id.slice(0, 8) }, body: { text: '样例' } });
+      for (let i = 0; i < 300 && told(t, '2').length < 2; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      expect(told(t, '2').sort()).toEqual([[false, expect.stringMatching(/^回执记下了，网站上看得到。台账：记进了（seq [45]）$/)], [false, expect.stringMatching(/^第 1 批 implementing。台账：记进了（seq [45]）$/)]]);
+      expect(ledger.server.events.slice(2).map(e => [e.type, e.subject, (e.actor as { label: string }).label]).sort()).toEqual([
+        ['batch.phase', TO, 'Kalyx 0.3 F06/T01'], ['notice.ack', 'kalyx', 'Kalyx 0.3 F06/T01'], ['notice.send', TASK, 'Koine 0.4 A02/T01'],
+      ]);
+    } finally {
+      ledger.close();
+    }
+  });
+
+  it('koine/0.4/A02/T02, cases 52 and 54: what is reported while the launcher is stopped is in the ledger, in the order in which it was; what the ledger does not have is on the card once the launcher is there', async () => {
+    const ledger = new LedgerRig(), stage = (args: object) => ({ tool: 'stage', with: { batch: 1, ...args } }), phases = ['implementing', 'fixing', 'awaiting-owner', 'ready', 'recording', 'fixing', 'ready'];
+    ledger.worktree('koine/0.4-a02-t01');
+    ledger.started(TASK, 1);
+    await ledger.start();
+    const { socket, worktrees, projects } = ledger.of, t = new Terminal({ says: '做了', busy: 1500, answers: [phases.map(phase => stage({ phase })), stage({ batch: 3, phase: 'fixing' })] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects } });
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.until(await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } }), 'delivered');
+      for (const { channel: c } of (t.launcher as unknown as { links: Map<string, { channel: Link }> }).links.values()) c.close();
+      for (let i = 0; i < 200 && told(t).length < 8; i++) await sleep(50);
+      expect(ledger.has('batch.phase').map(e => e.payload.phase)).toEqual(phases.slice(0, 5));
+      expect(told(t).filter(([isError]) => isError)).toEqual([...Array(2).fill([true, '没有报：前面 5 步还没有写完，等它们有了结果再报']), [true, expect.stringMatching(/^第 3 批 fixing。台账：驳回了，batch-not-open：/)]]);
+      t.again();
+      for (let i = 0; i < 100 && !(await t.session()).unwritten; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      expect((await t.session()).unwritten).toEqual([{ batch: 3, phase: 'fixing', is: 'refused', code: 'batch-not-open' }]);
+    } finally {
+      ledger.close();
+    }
+  });
+
+  it('koine/0.4/A02/T02, cases 46 and 53: with no worktree, or an agent that gives no answer, the session and the site hear of it, and the next report is written', async () => {
+    const ledger = new LedgerRig(), heard = async (n: number) => {
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      for (let i = 0; i < 1400 && told(t).length < n; i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+      for (let i = 0; i < 5; i++, await sleep(50)) t.launcher.tick();
+      return [told(t).at(-1), (await t.session()).unwritten];
+    };
+    ledger.worktree('kalyx/0.3-f06-t01');
+    ledger.started(TASK, 1);
+    await ledger.start();
+    const { socket, worktrees, projects } = ledger.of, t = new Terminal({ says: '做了', busy: 20, answers: [{ tool: 'stage', with: { batch: 1, phase: 'fixing' } }] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects } });
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      expect(await heard(1)).toEqual([[true, '第 1 批 fixing。台账：没有写成，没有目录可用'], [{ batch: 1, phase: 'fixing', is: 'failed', code: 'no-worktree' }]]);
+      ledger.worktree('koine/0.4-a02-t01');
+      // It does it, and never says so.
+      ledger.answers = async ask => (await ask(), { ok: false, code: 'internal', reason: 'x', rejected: [] });
+      expect(await heard(2)).toEqual([[true, expect.stringMatching(/^第 1 批 fixing。台账：不知道记没记下/)], [{ batch: 1, phase: 'fixing', is: 'failed', code: 'no-worktree' }, { batch: 1, phase: 'fixing', is: 'unknown' }]]);
+      ledger.answers = ask => ask();
+      expect(await heard(3)).toEqual([[false, expect.stringMatching(/^第 1 批 fixing。台账：记进了/)], undefined]);
+      expect(ledger.has('batch.phase')).toHaveLength(2);
+    } finally {
+      ledger.close();
+    }
+  }, 120_000);
+
+  it('koine/0.4/A02/T02, case 57: without a ledger in the launcher\'s config a report is not made, and the session hears what to do', async () => {
+    const t = new Terminal({ says: '做了', busy: 20, answers: [{ tool: 'stage', with: { batch: 1, phase: 'fixing' } }] });
+    await t.until(await t.now('dispatch'), 'done');
+    await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+    for (let i = 0; i < 100 && told(t).length < 1; i++) {
+      t.launcher.tick();
+      await sleep(50);
+    }
+    expect([told(t), (await t.session()).unwritten]).toEqual([[[true, '没有报：这里没有配台账，用写入工具写']], undefined]);
   });
 
   it('koine/0.4/A02/T02: a notice that a launcher may have when it goes is not to be sent again, and one while there is none was not taken', async () => {

@@ -4,7 +4,7 @@
 // and the offline cases (no 80–87). The ledger agent is the real one (ledger/agent/agent.ts) over the
 // in-memory server of agent-fixture.ts, asked in-process; the socket and its peer check run for real
 // in the DD-203 cases (native module). DD-337: the agent's user looked up as a name, and a native module
-// that cannot be loaded. DD-320: the answer file of a decision.answer judged by its key table
+// that cannot be loaded. What a session in the app reports of its batch, as the board shows it (koine/0.4/A02/T02 case 42). DD-320: the answer file of a decision.answer judged by its key table
 // (koine/0.4/A05/T03 D4).
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -29,7 +29,10 @@ import { batchWarnings, run, worktreesOf } from '../../ledger/write/main.ts';
 import { filled, placeholders, verifyNumbers } from '../../ledger/write/numbers.ts';
 import { GitRepo } from '../../extractor/lib/git.ts';
 import type { LedgerState, PlanView } from '../../shared/ledger/guards.ts';
-import type { LedgerEvent } from '../../shared/ledger/projection.ts';
+import { replay, type LedgerEvent } from '../../shared/ledger/projection.ts';
+import { board, placeText } from '../../src/board/board.ts';
+import { buildAtlas } from '../../src/data/atlas.ts';
+import { core } from '../fixtures/board/sample.ts';
 import { answerText, behindHttp, FakeServer, samplePlan, sampleEffectivity, spec, stored } from './agent-fixture.ts';
 import { NOTICE_KINDS, PHASES, WAIT_REASONS } from '../../shared/ledger/kinds.ts';
 import { viewOn } from '../../ledger/plan.ts';
@@ -240,6 +243,22 @@ describe('every value of a kind\'s enumerations (no 8, 11, 15, 34)', () => {
       expect(r.code, `${phase}: ${r.text}`).toBe(0);
       expect(s.server.events.at(-1)?.payload).toEqual({ batch: 1, phase, ...(extra.length ? { round: 1, edge: extra[3] } : {}) });
     }
+  });
+  it('koine/0.4/A02/T02, case 42: a session in the app writes each phase of its batch once in its worktree, as the task, and the board shows each', async () => {
+    const TASK = 'koine/0.4/A01/T00', s = setup({ effectivity: { koine: '台账' }, plan: samplePlan({ slots: [TASK], merged: [TASK] }) }), cwd = path.join(s.w, 'koine/0.4-a01-t00'), atlas = buildAtlas(core), texts: string[] = [];
+    mkdirSync(cwd);
+    s.server.inject({ id: 'seed-confirm', type: 'claim.confirm', project: 'koine', subject: TASK, mode: 'ledger', source: 'reconciler', actor: { session: 'project', label: 'seed' }, at: '2026-12-07T10:00:00Z', payload: { claim: 'start', record: 'progress/history/koine/2026-12-06-a01-t00-start.md', values: {}, commit: HEX }, sig: SIG });
+    await s.agent.refresh();
+    for (const phase of PHASES) {
+      const more = phase === 'review' || phase === 'verifying' ? ['--round', '1', '--edge', 'out'] : [];
+      const argv = phase === 'opened' ? ['batch.open', TASK, '--batch', '1', '--criteria', 'D1', '--agents', '1+1+1', '--note', '依据：koine-20270101T0221Z'] : ['batch.phase', TASK, '--batch', '1', '--phase', phase, ...more];
+      const r = await tool(s, withKoine(s, [...argv, '--session', 'task', '--write']), { cwd });
+      expect(r.code, `${phase}: ${r.text}`).toBe(0);
+      const { events } = s.server, rows = [...board(atlas, { phase: 'live', heard: null, projection: replay(spec, events), spec, recent: { after: 0, events }, topics: {} }).projects.values()].flatMap(p => p.rows ?? []);
+      texts.push(placeText({ ...rows.find(x => x.task === TASK), batches: undefined }));
+    }
+    expect(texts).toEqual(['开了批', '实现中', '第 1 轮审查', '改正中', '核对中', '等你批准', '可以合并', '写记录'].map(x => `第 1 批 · ${x}`));
+    expect(s.server.events.slice(1).map(e => [e.type, e.subject])).toEqual(PHASES.map(p => [p === 'opened' ? 'batch.open' : 'batch.phase', TASK]));
   });
   it('wait.set and wait.clear: the 7 reasons a session writes (no 11)', async () => {
     const s = setup();

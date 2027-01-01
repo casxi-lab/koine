@@ -22,7 +22,7 @@ import { fetchCommands, type LoopOptions, serverOf } from '../loop.ts';
 import { State } from '../state.ts';
 import type { Delivery, Report } from '../verifier.ts';
 import { AgentRig } from './agent.ts';
-import { Chain } from './chain.ts';
+import { Chain, TASK } from './chain.ts';
 import { Passkey } from './passkey.ts';
 import { AT, removeDirs, Rig, tempDir } from './rig.ts';
 
@@ -674,11 +674,13 @@ describe('with a server that is not trusted', () => {
     const other = { type: W, subject: long(80), code: W, reason: long(200) }, entry = { ledger: { is: 'refused', code: W, reason: long(200) }, rejected: Array(5).fill(other) }, party = { task: T, account: 9, session: '0a1b2c3d' };
     const talk = Array.from({ length: 5 }, (_, i) => ({ number: `cmd-20270115T083012Z-${n8(i)}`, text: long(4000) }));
     const list = Array.from({ length: 5 }, (_, i) => ({ number: `notice-20270115T083012Z-${n8(i)}`, rev: 1, at: AT, from: party, to: party, state: 'left', why: W, since: AT, kind: W, about: `${T} D99`, ...entry, ack: { at: AT, ...entry }, text: long(2000) }));
+    const unwritten = Array(5).fill({ batch: 1e7, phase: W, round: 1e7, edge: 'back', is: 'refused', code: W }), refused = Array(5).fill({ type: W, code: W, task: T });
     for (const most of [MOST, 100 << 10]) {
-      const c = await new Chain().opened(), real = c.v.launcher!, { command } = await c.command('stop'), d = await c.v.delivery(command), { digest } = await identify(command);
+      const c = await new Chain().opened(), real = c.v.launcher!, { command } = await c.command('stop'), d = await c.v.delivery(command), { digest } = await identify(command), had = new Set<string>();
       c.v.launcher = { do: r => real.do(r), sync: async r => {
-        const has = new Map(r.notices), { talk: _, notices: __, ...a } = await real.sync(r);
-        return { ...a, talk: talk.filter(x => !(r.talk ?? []).includes(x.number)), notices: { list: list.filter(x => !has.has(x.number)), missed: [] } } as Awaited<ReturnType<typeof real.sync>>;
+        for (const n of [...(r.talk ?? []), ...(r.notices ?? []).map(([n]) => n)]) had.add(n);
+        const { talk: _, notices: __, ...a } = await real.sync(r), others = Array.from({ length: 49 }, (_, i) => ({ ...a.sessions[0], session: n8(i), task: T, unwritten, refused }));
+        return { ...a, sessions: [...a.sessions, ...others], talk: talk.filter(x => !had.has(x.number)), notices: { list: list.filter(x => !had.has(x.number)), missed: [] } } as Awaited<ReturnType<typeof real.sync>>;
       } };
       c.restart('verifier');
       await c.wait(1);
@@ -698,6 +700,37 @@ describe('with a server that is not trusted', () => {
       await vi.waitFor(() => expect(new Set(given).size).toBe(10), LIMIT);
       expect(Math.max(...sizes)).toBeLessThanOrEqual(MOST);
     }
+  });
+
+  it('koine/0.4/A02/T02, cases 51 and 57: what a session reported and the ledger does not have the site hears at once, and that it is there by now; a server that does not know it gets the rest, and a stop', async () => {
+    let t = 0;
+    const draft = { id: 'a', type: 'batch.phase', subject: TASK, payload: { batch: 1, phase: 'implementing' } }, waits = [{ batch: 1, phase: 'implementing', is: 'queued' }], nine: Answer = (_, res) => {
+      t += 9 * 60_000;
+      gives()({}, res);
+    };
+    const second = (then: Answer): Answer => (body, res) => (body.launcher.sessions.some((s: object) => 'unwritten' in s) ? says(400) : then)(body, res);
+    const c = await new Chain().opened(), claude = c.mac.world.last, { command } = await c.command('stop'), { digest } = await identify(command);
+    claude.reported(draft, { is: 'queued' });
+    await c.wait(1);
+    const s = await server(second(gives()), second(nine), second(nine)), { log, stop } = loop(c.v, s.at, { clock: () => t }), told = (x = s) => x.bodies.map(b => b.launcher.sessions[0].unwritten);
+    await asked(s, 4);
+    expect(told().slice(0, 4)).toEqual([waits, undefined, undefined, waits]);
+    claude.reported(draft, { is: 'stored', seq: 5 });
+    c.mac.wait(1);
+    await vi.waitFor(() => expect(told().at(-1)).toBeUndefined(), LIMIT); // and it stays so
+    expect(log.filter(l => /site/.test(l))).toEqual(['the site does not know all of the launcher\'s part of a report: it is told what one before it knew']);
+    await stop();
+
+    claude.reported({ ...draft, id: 'b' }, { is: 'queued' });
+    await c.wait(1);
+    const old = await server(second(gives()), second(gives(await c.v.delivery(command))), ...Array(20).fill(second(gives())));
+    loop(c.v, old.at, { clock: () => t });
+    await vi.waitFor(() => {
+      c.mac.wait(1);
+      // Some report has it: once the site took it no later one does.
+      expect([c.mac.launcher.roster.sessions[0].run, old.bodies.some(b => b.results.some((r: Report) => r.digest === digest && r.stage?.at === 'done'))]).toEqual([undefined, true]);
+    }, LIMIT);
+    expect(told(old).slice(0, 2)).toEqual([waits, undefined]);
   });
 
   it('koine/0.4/A02/T02: a notice is told to the site until that has taken it, and again when it has changed', async () => {

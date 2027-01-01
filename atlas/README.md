@@ -68,7 +68,7 @@ npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a swi
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
-npm run -s live:bench -- --dir <new dir> [--pages]  # time how long an event takes to reach an open page, or three (see The live channel)
+npm run -s live:bench -- --dir <new dir> [--pages | --stage <sessions>]  # time how long an event, or a session's report, takes to reach an open page (see The live channel)
 npm run -s pulls:bench -- --dir <new dir>  # the same for GitHub's events and /prs (see The open pull requests)
 npm run -s commands:bench -- --dir <new dir>  # time how long a command of the owner's takes from the click to its result (see The owner's commands)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
@@ -4495,7 +4495,7 @@ An open page follows the ledger and a few facts beside it without loading again 
   the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
   since Playwright's `networkidle` never comes.
 
-`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages]`
+`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]`
 (`ledger/live-bench.ts`, after `npm run build`, through the heavy-jobs lock) reads how long an event takes:
 the test service serves the built site, headless Chromium opens it, `--count` events (default 60) go
 through the agent's socket at uneven intervals set by the seed, and each is timed from before the write until
@@ -4506,6 +4506,12 @@ Chromium. With `--pages` the overview, a project page and a version page are ope
 rounds of review of one task, and each is timed until the task's row on that page says its round: p50, p95, the maximum
 and the number of events that did not arrive, for each page. The task is the first in the queue without a record, in a
 stage the bundle has as switched; the ledger is the test service's own.
+
+With `--stage <sessions>` what is timed is a [report](#how-far-a-sessions-batch-is) of a session's, from before its `stage` is called until the task's card on the open board says that phase, or, where it says so already (a round's agents are back), until the page's bar has the event's seq. One, two or three sessions report in the
+same time, `--count` times each, every one with a task, a worktree and a channel server of its own, which are the real ones with the program that writes the event; the bench stands for Claude Code and the launcher, and
+needs `npm ci` in `launcher/` too. The figures are of all, of the time that all sessions share (`together`) and of each, and it exits 1 where a report did not arrive or p95 is over 10 seconds. `--count` is at most the 60 that a session may report in an
+hour; fifty of each of two sessions take about four minutes. Not in it are the way to homelab, for the ledger and the site are on this machine; what a page spends on a ledger that is long, for this one begins empty;
+and the reading of koine's own plans, for there is one small page.
 
 Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
@@ -5514,11 +5520,28 @@ launcher reads from the connection and its roster, and no tool asks.
 - It starts a program for each event anew (`writer.ts`, `ledger-writer.mjs` where it is installed), by absolute paths and with an empty environment, in a worktree of the project, for the agent recognises the project by that alone.
   The channel server itself stays in `/`. Nothing is written in the worktree, and nothing that lies there is run.
 - Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
-- The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
-- It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue is asked after until it is
+- The program refuses by itself what is not on its list: another type than the four, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
+- It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue, or may, is asked after until it is
   stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site
   five with the notice and five with its receipt at most.
 - Without `ledger` in the launcher's config a notice and its receipt go all the same, and are said not to be in the ledger.
+
+### How far a session's batch is
+
+A session of the launcher's reports with the tool `stage` where its batch is (koine/0.4/A02/T02, design rows 58 to 74), and the board shows it as it does what a session in the app writes with [the writing tool](#the-writing-tool). The eight phases, and
+when each is reported, are in the tool's description (`launcher/channel.ts`); `opened` is a `batch.open`, each other one a `batch.phase`.
+
+- **No word of the session's gets into the ledger by it.** Each parameter has a fixed form with an end (`launcher/stage.ts`), one more than there are is an error, and the task is the launcher's word. `basis`, the number of an answer or a decision, the program
+  puts into the event's `note`. The program that writes the event checks all of it again.
+- **A batch is opened only with criteria that the task has in the plan**, which no guard looks at. The program reads them in `origin/main` of koine's main checkout (`launcher/criteria.ts`, `koine` in the config): the object store alone, nothing is fetched, and nothing that is configured there
+  is run. Where a criterion is not there, or that cannot be told within ten seconds, nothing is written, and the session hears which and by which commit. For the other phases the plan is not read.
+- Whether the numbers are right, the batch is open, and the agents are those that were signed, the ledger's guards say, and the session hears their reason as it is.
+- Reports are written one after the other, in the order in which they were made; five may wait. One that waited in the agent's queue, and is not there any more, is not written anew, for the board would go back to it; the session hears that it may report it again. Asking after it is an event that the ledger refuses, for the agent has no other way: where homelab goes away right then that waits too, and what is written for the task after it, by this session or its project's, is refused with it.
+- Where the agent's answer is lost, its queue is looked at before the event is sent again (`launcher/writer.ts`): without homelab it may be waiting there, and would be there twice. What nobody knows after 50 seconds is asked after later, as what waits is, and the session hears what came of it.
+- A session may have 60 written in an hour, a batch having about ten: the ledger is public and keeps what it has. Of those that are too many none is written, each time the session hears that, and the first is on its card. The channel server counts them, and begins anew with it.
+- What the ledger does not have is on the session's card on `/sessions`: the last five, by batch, phase and why, and five of others' that the agent refused. One goes from there once it is stored, or one that was reported after it is. The launcher keeps them with the session in its
+  roster, `launcher/unwritten.ts`.
+- A report does nothing to a command: it is in no journal and ends none.
 
 ### Whether an answer is the owner's
 
@@ -5579,7 +5602,7 @@ node <out.mjs> --config <file> files | check | start
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, and has `notify` and `ack` for the other sessions.
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, has `notify` and `ack` for the other sessions, and `stage` for [its batch](#how-far-a-sessions-batch-is).
 - `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message and a notice. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
@@ -5635,7 +5658,7 @@ and the sockets are the owner's, at the paths the config names, on a disk that k
 The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac
 that is made up (`world.ts`), and stop it at each of its steps; what it says of the seats and the memory is in `tests/fixtures/launcher/reports.json`, which the tests of
 the launcher, the verifier, the server and the pages read alike; `launcher/tests/terminal.test.ts` runs it with tmux, the
-channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code. `writer.test.ts` and one case of `terminal.test.ts` write into a ledger through a ledger agent of their own (`launcher/tests/ledger.ts`), never the one that is installed.
+channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code. `writer.test.ts` and some cases of `terminal.test.ts` write into a ledger through a ledger agent of their own (`launcher/tests/ledger.ts`), never the one that is installed.
 
 ## Deployment
 

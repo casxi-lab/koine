@@ -103,6 +103,7 @@ NOTICE = 2000  # the characters of one
 REASON = 200  # and of what the ledger agent says of an event
 SUBJECT = 80
 REJECTED = 5  # events of others that it spoke of
+UNWRITTEN = 5  # of a session's own reports, those that the ledger does not have (atlas/launcher/protocol.ts, SessionReport)
 # Notices that are kept, in all and of one task's sessions: one that sends many drives out none of another's.
 KEEP_NOTICES, KEEP_OF_ONE = 200, 50
 MOST = 10_000_000  # no number of these is beyond it
@@ -241,14 +242,25 @@ def _is_count(value):
     return type(value) is int and 0 <= value <= MOST
 
 
+def _unwritten(value):
+    """What of a session's reports of its batch the ledger does not have (`unwritten`), and events of others that the ledger agent refused (`refused`)."""
+    reports, others = value.get("unwritten", []), value.get("refused", [])
+    return (isinstance(reports, list) and len(reports) <= UNWRITTEN and isinstance(others, list) and len(others) <= UNWRITTEN
+            and all(isinstance(one, dict) and {"batch", "phase", "is"} <= set(one) <= {"batch", "phase", "round", "edge", "is", "code"}
+                    and _is_count(one["batch"]) and _like(WORD, one["phase"]) and _is_count(one.get("round", 0)) and one.get("edge", "out") in ("out", "back")
+                    and isinstance(one["is"], str) and one["is"] in ENTRIES - {"writing", "stored"} and _like(DETAIL, one.get("code", "x")) for one in reports)
+            and all(isinstance(one, dict) and {"type", "code"} <= set(one) <= {"type", "code", "task"} and _like(DETAIL, one["type"]) and _like(DETAIL, one["code"])
+                    and ("task" not in one or _like(TASK, one["task"])) for one in others))
+
+
 def _session(value):
     return (isinstance(value, dict)
-            and set(value) - {"archived", "record"} == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
+            and set(value) - {"archived", "record", "unwritten", "refused"} == {"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel"}
             and _like(SESSION, value["session"]) and _like(TASK, value["task"]) and _is_account(value["account"])
             and ("archived" not in value or _is_time(value["archived"])) and value.get("record", "unread") == "unread"
             and isinstance(value["status"], str) and value["status"] in SESSION_STATUS
             and all(type(value[name]) is bool for name in ("dialog", "otherVersion", "oldChannel"))
-            and _tuning(value["asked"]) and _tuning(value["actual"]))
+            and _tuning(value["asked"]) and _tuning(value["actual"]) and _unwritten(value))
 
 
 def _seats(value):

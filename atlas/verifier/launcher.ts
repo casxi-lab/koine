@@ -6,11 +6,12 @@
 //
 // A launcher from before the sessions could answer, or send one another notices (koine/0.4/A02/T02), refuses the whole `sync` for the key `talk` or
 // `notices`: it is asked again at once without both, each time, for it may be another launcher by then. It gives neither then, and a stop is done as ever.
+// What of a session's reports the ledger does not have it says of its own accord (`unwritten`), which one from before that has not.
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Written } from '../launcher/protocol.ts';
+import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
 import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
@@ -40,6 +41,7 @@ export const TAKEN = {
   NUMBER: /^cmd-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, REPLY, TALK: 10,
   NOTICE_NUMBER: /^notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, ABOUT, NOTICE, NOTICES: 5, NOTICE_STATES: new Set<unknown>(['waiting', 'sending', 'delivered', 'unknown', 'left'] satisfies NoticeReport['state'][]),
   ENTRIES: new Set<unknown>(['writing', 'stored', 'queued', 'unknown', 'refused', 'failed'] satisfies ('writing' | Written['is'])[]), REASON: 200, SUBJECT: 80, REJECTED: 5,
+  UNWRITTEN: 5,
 };
 /** What the site has in the place of a text that it would not take. */
 export const NOT_SHOWN = '（这一条网站显示不了）';
@@ -62,8 +64,17 @@ function sessionOf(v: unknown): SessionReport[] {
   const { session, task, account, status } = v;
   return [{
     session, task, account: account as number, ...(isTime(v.archived) && { archived: v.archived }), ...(v.record === 'unread' && { record: v.record }), status: TAKEN.STATUSES.has(status) ? (status as SessionReport['status']) : 'unread', dialog: v.dialog === true,
-    asked: tuningOf(v.asked), actual: tuningOf(v.actual), otherVersion: v.otherVersion === true, oldChannel: v.oldChannel === true,
+    asked: tuningOf(v.asked), actual: tuningOf(v.actual), otherVersion: v.otherVersion === true, oldChannel: v.oldChannel === true, ...unwrittenOf(v),
   }];
+}
+/** What of its reports the ledger does not have, and the events of others that were refused, in words alone. */
+function unwrittenOf({ unwritten, refused }: Record<string, unknown>): Pick<SessionReport, 'unwritten' | 'refused'> {
+  const list = <T>(v: unknown, of: (x: Record<string, unknown>) => T[]): T[] => (Array.isArray(v) ? v.filter(isObj).flatMap(of).slice(-TAKEN.UNWRITTEN) : []);
+  const reports = list(unwritten, ({ batch, phase, round, edge, is, code }) => (!isCount(batch) || !fits(TAKEN.WORD, phase) || !TAKEN.ENTRIES.has(is) || is === 'writing' || is === 'stored' ? [] : [{
+    batch, phase, ...(isCount(round) && (edge === 'out' || edge === 'back') && { round, edge }), is, ...((is === 'refused' || is === 'failed') && { code: codeOf(code) }),
+  } as Unwritten]));
+  const others = list(refused, ({ type, code, task }) => [{ type: codeOf(type), code: codeOf(code), ...(fits(TAKEN.TASK, task) && { task }) }]);
+  return { ...(reports.length > 0 && { unwritten: reports }), ...(others.length > 0 && { refused: others }) };
 }
 const isAccount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 9;
 const isTime = (v: unknown): v is string => typeof v === 'string' && validDateTime(v);

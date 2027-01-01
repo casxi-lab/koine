@@ -64,13 +64,16 @@ export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' 
   sessions: SessionReport[];
   paused: string[];
 }
-/** The same for a server that is older than messages and notices: it refuses a whole report for one key or word that it does not know. */
-export const withoutTalk = ({ talk: _, notices: __, ...r }: LauncherReport): LauncherReport => r;
+/** A session without what it reported and the ledger does not have. */
+const mute = ({ unwritten: _, refused: __, ...s }: SessionReport): SessionReport => s;
+/** The same for a server that is older than messages, notices and reports: it refuses a whole report for one key or word that it does not know. */
+export const withoutTalk = ({ talk: _, notices: __, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(mute) });
 /** And for one that is older than seats and memory. */
 export const asBefore = ({ seats: _, memory: __, talk: ___, notices: ____, sessions, ...r }: LauncherReport): LauncherReport => ({
-  ...r, sessions: sessions.map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
+  ...r, sessions: sessions.map(mute).map(({ archived: _, record: __, ...s }) => ({ ...s, status: s.status === 'lost' ? 'stopped' : s.status })),
 });
 
+const saysMore = (s: SessionReport): boolean => s.unwritten !== undefined || s.refused !== undefined;
 /** Under way: the launcher has it, or may have it. */
 const isOpen = ({ stage }: Entry): boolean => stage?.at === 'given' || stage?.at === 'delivered';
 const isQueued = (e: Entry): boolean => e.status === 'accepted' && CARRIED.has(e.kind) && (e.stage?.at ?? 'queued') === 'queued';
@@ -175,18 +178,19 @@ export class Carrier {
     let room = ROOM;
     const fits = (said: object) => (room -= Buffer.byteLength(JSON.stringify(said)) + 1) >= 0;
     const rank = (s: SessionReport) => (s.archived ? 2 : s.status === 'stopped' || s.status === 'lost' ? 1 : 0), when = (s: SessionReport) => s.archived ?? '';
+    const first = [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS);
     return {
       answers: this.away === undefined, ...(this.away && { since: this.away }),
-      sessions: [...sessions].sort((a, b) => rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0)).slice(0, TAKEN.SESSIONS), paused: paused.slice(0, TAKEN.SESSIONS),
+      sessions: first.map(s => (!saysMore(s) || fits([s.unwritten, s.refused]) ? s : mute(s))), paused: paused.slice(0, TAKEN.SESSIONS),
       ...(seats && { seats }), ...(memory && { memory }), ...(talk && { talk: this.untold(talk).filter(fits) }),
       ...(notices && { notices: { ...notices, list: this.changed(notices.list).filter(fits) } }),
     };
   }
   private untold = (talk: Reply[] = []): Reply[] => talk.filter(r => !this.has.includes(r.number));
   private changed = (list: NoticeReport[] = []): NoticeReport[] => list.filter(n => !this.hasNotices.some(([number, rev]) => number === n.number && rev >= n.rev));
-  /** Of what the sessions said, to the owner and to one another, the numbers of that which the site does not have: there is news when they are others. */
+  /** Of what the sessions said, to the owner and to one another, the numbers of that which the site does not have, and what they reported that the ledger has not: there is news when they are others. */
   get replies(): string[] {
-    return [...this.untold(this.last?.talk).map(r => r.number), ...this.changed(this.last?.notices?.list).map(n => `${n.number} ${n.rev}`)];
+    return [...(this.last?.sessions ?? []).filter(saysMore).map(s => JSON.stringify([s.session, s.unwritten, s.refused])), ...this.untold(this.last?.talk).map(r => r.number), ...this.changed(this.last?.notices?.list).map(n => `${n.number} ${n.rev}`)];
   }
   /** The site has the replies with these numbers, and these notices. */
   replied(numbers: string[], notices: NoticeReport[] = []): void {

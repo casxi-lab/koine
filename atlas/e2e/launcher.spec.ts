@@ -1,10 +1,11 @@
-// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 53 to 62, 66, 69 and 70; A02/T02, cases 12 to 14, 36 and 37, where a title says T02), at both sizes: a task is started from its
+// Signing where a launcher carries it out (koine/0.4/A02/T01, cases 49, 51, 53 to 62, 66, 69 and 70; A02/T02, cases 12 to 14, 36, 37, 42, 51 and 54, where a title says T02), at both sizes: a task is started from its
 // own page and from 待你决定, a question is answered there, a session is stopped on /sessions, each signed with a passkey on a virtual
 // authenticator and checked as the server has it (./signing.ts). What is given when is tested in tests/site/launcher.test.ts.
 // Screenshots: <output folder>/screens/launcher-<what>-<size>-<theme>.png. All of it is invented.
 
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import type { SessionReport } from '../launcher/protocol.ts';
+import { draftOf, type Stage } from '../launcher/stage.ts';
 import { commandText, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
 import { ownerEvent } from '../shared/ledger/owner.ts';
@@ -745,6 +746,40 @@ test('T02, cases 36 and 37: the notices between the sessions, each with how far 
   await expect(notices(page).locator('[data-cell="missed"], [data-cell="unread"]')).toHaveCount(0);
 });
 
+/** As the Mac says it: one that waits, two that were refused or not written, and what was refused of another's. */
+const UNWRITTEN: Partial<SessionReport> = {
+  unwritten: [{ batch: 1, phase: 'review', round: 1, edge: 'back', is: 'queued' }, { batch: 2, phase: 'opened', is: 'failed', code: 'criterion' }, { batch: 2, phase: 'implementing', is: 'refused', code: 'batch-not-open' }],
+  refused: [{ type: 'batch.phase', code: 'batch-not-open', task: 'kalyx/0.2/F03/T02' }],
+};
+const reported = (page: Page) => page.locator(`#controlled [data-session="${SESSION}"] [data-cell="unwritten"]`);
+
+test('T02, cases 42 and 54: each phase that a session reports is on the open board once the ledger has it', async ({ page, isMobile }) => {
+  const { channel } = await start(page, '/board'), cell = page.locator(`[data-card="${BATCH}"] [data-cell="phase"]`), ledger: EventDraft[] = [...DRAFTS];
+  if (isMobile) await page.locator('[data-lane="kalyx"] [data-cell="fold"]').tap();
+  const steps: [Omit<Stage, 'batch'>, string][] = [
+    [{ phase: 'opened', criteria: ['D1', 'D2'], agents: { writers: 1, reviewers: 1, verifiers: 1 }, basis: 'OD-D727' }, '开了批'], [{ phase: 'implementing' }, '实现中'], [{ phase: 'review', round: 1, edge: 'out' }, '第 1 轮审查'], [{ phase: 'fixing' }, '改正中'], [{ phase: 'verifying', round: 1, edge: 'out' }, '核对中'],
+    [{ phase: 'awaiting-owner' }, '等你批准'], [{ phase: 'ready' }, '可以合并'], [{ phase: 'recording' }, '写记录'],
+  ];
+  for (const [i, [stage, word]] of steps.entries()) {
+    const { type, subject, payload } = draftOf('x', BATCH, { batch: 2, ...stage });
+    ledger.push({ ...ev(type, subject, payload), at: new Date().toISOString() });
+    await (await channel.asked(after(DRAFTS.length + i, i + 1))).fulfill({ json: { build: BUILD, mark: mark(i + 2), events: [chain(ledger).at(-1)], topics: {} } });
+    await expect(cell).toContainText(word);
+  }
+});
+
+test('T02, cases 46, 47, 51 and 54: what a session reported and the ledger does not have is on its card with why, and gone once the ledger has it', async ({ page }) => {
+  const { say: tell } = await start(page, '/sessions', TALK);
+  await expect(reported(page)).toHaveCount(0);
+  await tell({ launcher: launcher({ talk: true, sessions: [own(UNWRITTEN)] }) });
+  await expect(reported(page).locator('[data-cell="said"]')).toHaveText([
+    '第 1 批 · 第 1 轮审查（收回）：在 Mac 上排着，记进了看板就变', '第 2 批 · 开了批：没有写成，计划里没有它写的判据', '第 2 批 · 实现中：台账驳回了，这一批没有开着', '别处写的也驳回了一件：kalyx/0.2/F03/T02 的阶段，这一批没有开着',
+  ]);
+  await expect(page.locator(`#controlled [data-session="${SESSION}"]`).getByRole('button', { name: '停止' })).toBeEnabled();
+  await tell({ launcher: launcher({ talk: true, sessions: [own()] }) });
+  await expect(reported(page)).toHaveCount(0);
+});
+
 test('T02, case 14: a notice is shown as text, whatever is in it, in its box', async ({ page }) => {
   const { server, say: tell } = await start(page, '/commands', { launcher: null }), box = notices(page).locator('[data-cell="notice"]');
   server.notices = { list: [notice('delivered', { text: HOSTILE })], missed: [] };
@@ -829,6 +864,14 @@ for (const theme of ['light', 'dark'] as const) {
     await page.evaluate("document.getElementById('notices').scrollIntoView({ block: 'start' })");
     await shot('notice-1-page');
     await shot('notice-2-page-whole', true);
+  });
+
+  test(`T02: screens of the reports that the ledger does not have, ${theme}`, async ({ page }, info) => {
+    const shot = shots(page, info, theme);
+    await page.emulateMedia({ colorScheme: theme });
+    await start(page, '/sessions', { ...TALK, launcher: launcher({ talk: true, sessions: [own(UNWRITTEN)] }) });
+    await center(reported(page));
+    await shot('report-1-session');
   });
 
   test(`screens of the other pages, ${theme} (case 70)`, async ({ page }, info) => {

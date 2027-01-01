@@ -1,7 +1,7 @@
 // How long a ledger event takes to reach an open page (koine/0.4/A00/T01 D3), on this machine:
 //
 //   npm run build
-//   npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages]
+//   npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]
 //
 // 1. The test service (ledger/test-service.ts: the atlas server with a new ledger, the agent, its helper and
 //    the export) with --site (default dist/) on the pages port and a bundle on it: --data (a directory as
@@ -27,17 +27,36 @@
 // pages, or the two pages of step 5 differ. --dir must be
 // new or empty, and short (it holds the service's sockets: at most 90 bytes). Needs what the test service needs
 // (README, Local PostgreSQL; `npm run -s native:build`) and Playwright's Chromium (`npx playwright install chromium`).
+//
+// With --stage (koine/0.4/A02/T02 D5) what is timed is a session's report of how far its batch is: from just before its `stage` is called until
+// the card of its task on an open board says that phase; where a report changes no word there, for the agents of a round are back, until the page's
+// bar has the seq of its event. Each of the sessions, three at most (the slots that a stage begins with), has a
+// task of its own and a channel server of its own, which are the real ones, with the program that writes each event; what stands for Claude Code and
+// for the launcher is this program (`Reporter`). All of them report in the same time, each with pauses of its own: --count reports each, at most what a
+// session may have written in an hour, the first of which opens the batch. It exits 1 where a report did not arrive, or p95 is over 10 seconds. `Reporter`, `watch`, `said` and `timesOf` do with
+// any ledger agent and any page that has the board: so sessions that are real can be read beside these (the start of each
+// of their calls is then the time of its line in the session's own record).
+//
 // It is a reading of one machine at one time: run it through the heavy-jobs lock, alone. The ledger begins empty, so
-// what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it.
+// what a page spends on copying a large projection for each answer (cloneProjection in src/data/live.ts) is not in it;
+// nor is, with --stage, the reading of koine's own plans, which are many: these have one small page.
 
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { Browser, Page } from '@playwright/test';
+import { ofKoine, putBundle } from '../e2e/koine.ts';
+import { writeFixed } from '../launcher/files.ts';
+import { AN_HOUR } from '../launcher/ledger.ts';
+import { Link } from '../launcher/link.ts';
+import type { LedgerOf } from '../launcher/wire.ts';
 import type { Core, Task } from '../shared/model.ts';
+import { phaseText } from '../src/board/board.ts';
+import { PEERCRED_PATH } from './agent/socket.ts';
 import { ask, peerReading } from './write/client.ts';
 
 export const ATLAS = fileURLToPath(new URL('..', import.meta.url));
@@ -95,43 +114,43 @@ export function benchTask(core: Pick<Core, 'entities' | 'ledger'>): (Pick<Task, 
   return undefined;
 }
 
-/** A stage plan with one task, as the agent reads plans (docs/governance/metadata.md). */
-const planOf = (task: string, project: string, stage: string) => `# ${project} ${stage} 阶段里程碑
+/** A stage plan with these tasks of one milestone, as the agent reads plans (docs/governance/metadata.md). */
+const planOf = (tasks: readonly string[], project: string, stage: string) => `# ${project} ${stage} 阶段里程碑
 
 ## 里程碑
 
 | ID | 成果 | 关闭条件 |
 | --- | --- | --- |
-| ${path.posix.dirname(task)} | 时延读数 | 1 个任务 COMPLETE |
+| ${path.posix.dirname(tasks[0])} | 时延读数 | ${tasks.length} 个任务 COMPLETE |
 
 ## 任务
 
-### ${path.posix.dirname(task)} 时延读数
+### ${path.posix.dirname(tasks[0])} 时延读数
 
 | Task ID | 交付物 | 验收依赖 | 完成判据 | 不含 | 预算 |
 | --- | --- | --- | --- | --- | --- |
-| ${task} | 时延读数 | — | D1：读数。 | — | S，≤1 PR |
+${tasks.map(t => `| ${t} | 时延读数 | — | D1：读数。 | — | S，≤1 PR |`).join('\n')}
 
 ## 推进队列
 
 | 位次 | Task ID | 目标 |
 | --- | --- | --- |
-| 1 | \`${task}\` | 时延读数 |
+${tasks.map((t, i) => `| ${i + 1} | \`${t}\` | 时延读数 |`).join('\n')}
 
 ## 取消的任务
 
 无。
 `;
 
+export const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=live bench', '-c', 'user.email=live-bench@koine.invalid', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 /** Merge that plan into the temporary koine's main; its commit. */
-function mergePlan(origin: string, clone: string, { id, project, stage }: { id: string; project: string; stage: string }): string {
-  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=live bench', '-c', 'user.email=live-bench@koine.invalid', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+function mergePlan(origin: string, clone: string, tasks: readonly string[], project: string, stage: string): string {
   git('clone', '-q', origin, clone);
   const file = path.join('plans', `${project}-${stage}.md`);
   mkdirSync(path.join(clone, 'plans'), { recursive: true });
-  writeFileSync(path.join(clone, file), planOf(id, project, stage));
+  writeFileSync(path.join(clone, file), planOf(tasks, project, stage));
   git('-C', clone, 'add', file);
-  git('-C', clone, 'commit', '-q', '-m', 'live bench: a plan with one task');
+  git('-C', clone, 'commit', '-q', '-m', 'live bench: a plan');
   git('-C', clone, 'push', '-q', 'origin', 'HEAD:main');
   return git('-C', clone, 'rev-parse', 'HEAD');
 }
@@ -235,13 +254,136 @@ async function settled(page: Page, last: number): Promise<Shown[]> {
   return shownOn(page);
 }
 
+/** A report of a session's, as `stage` takes it; whether its event was written or waits to be, and the seq that it was told. */
+export interface Report { start: number; args: { batch: number; phase: string; round?: number; edge?: string }; isWritten: boolean; seq?: number }
+/** `seq`: what the bar of the page says at that time. */
+export interface Cell { text: string; seq: number; at: number }
+/** The seq in what a session is told of its report. */
+export function seqIn(said: string): number | undefined {
+  const seq = /记进了（seq (\d+)）/.exec(said)?.[1];
+  return seq === undefined ? undefined : Number(seq);
+}
+/** Note each change of what the card of each of these tasks says of its phase, and of the seq in the bar, on a page that has the board. */
+export const watch = (page: Page, tasks: readonly string[]): Promise<void> => page.evaluate(`(() => {
+  const cells = (window.liveBench = ${JSON.stringify(Object.fromEntries(tasks.map(t => [t, []])))});
+  const look = () => {
+    const at = Date.now();
+    const bar = [...document.querySelectorAll('[data-testid="live-strip"]')].find(e => e.getClientRects().length > 0);
+    const seq = Number(bar?.querySelector('[data-testid="live-strip-seq"]')?.textContent ?? 0);
+    for (const [task, all] of Object.entries(cells)) {
+      const text = document.querySelector('[data-card="' + task + '"] [data-cell="phase"]')?.textContent ?? '';
+      if (text !== '' && (text !== all.at(-1)?.text || seq !== all.at(-1).seq)) all.push({ text, seq, at });
+    }
+  };
+  look();
+  new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+})()`);
+/** What they have said since. */
+export const said = async (page: Page): Promise<Record<string, Cell[]>> => (await page.evaluate('window.liveBench')) as Record<string, Cell[]>;
+
+/**
+ * Of each report of one session, in order, when the card said it or a later one; never, where the event was not written. One that reads on the card as
+ * the one before it, for a round's agents are sent out and are back in the same words, was there once the bar had its seq.
+ */
+export function timesOf(reports: readonly Report[], cells: readonly Cell[]): (Report & { end: number | null; ms: number | null })[] {
+  const shown: Shown[] = [], is = reports.map(({ args: { phase, round = null } }) => phaseText({ phase, round }));
+  const isSame = is.map((x, i) => x === is[reports.findLastIndex((r, k) => k < i && r.isWritten)]);
+  for (const { text, at } of cells.filter((c, i) => c.text !== cells[i - 1]?.text)) {
+    const next = is.findIndex((x, i) => i >= (shown.at(-1)?.seq ?? 0) && reports[i].isWritten && !isSame[i] && reports[i].start <= at && text.endsWith(x));
+    if (next !== -1) shown.push({ seq: next + 1, at });
+  }
+  const times = arrivals(reports.map(({ start }, i) => ({ seq: i + 1, start })), shown);
+  return reports.map((r, i) => {
+    const bySeq = isSame[i] && r.seq !== undefined ? cells.find(c => c.seq >= r.seq!)?.at : undefined, ends = [times[i].end, bySeq].flatMap(x => x ?? []);
+    const end = r.isWritten && ends.length > 0 ? Math.min(...ends) : null;
+    return { ...r, end, ms: end === null ? null : end - r.start };
+  });
+}
+/** The reports of all these sessions from when the last of them has begun until the first has ended. */
+export function together<T extends { start: number }>(sessions: readonly (readonly T[])[]): T[] {
+  const from = Math.max(...sessions.map(s => s[0].start)), until = Math.min(...sessions.map(s => s.at(-1)!.start));
+  return sessions.flat().filter(r => r.start >= from && r.start <= until);
+}
+
+/** The channel server and the program that writes an event, as the launcher installs them, in the new directory `lib`; the launcher is this process. */
+export function install(lib: string): string {
+  mkdirSync(lib);
+  const launchctl = path.join(lib, 'launchctl'), bundled = (which: string) => {
+    const out = path.join(lib, 'out.mjs');
+    execFileSync(process.execPath, [path.join(ATLAS, 'ledger/agent/bundle.mjs'), which, out], { stdio: ['ignore', 'ignore', 'inherit'] });
+    return readFileSync(out, 'utf8');
+  };
+  writeFileSync(launchctl, `#!/bin/sh\nprintf 'gui/x = {\\n\\tpid = ${process.pid}\\n}\\n'\n`);
+  chmodSync(launchctl, 0o755);
+  copyFileSync(PEERCRED_PATH, path.join(lib, 'peercred.node'));
+  writeFixed({ lib, node: process.execPath, label: 'live-bench', channel: bundled('--launcher-channel'), writer: bundled('--launcher-writer'), launchctl });
+  return lib;
+}
+
+/** A session with a channel server of its own, from `lib`: this process is its Claude Code, and the launcher. `socket`: where the server is to listen. */
+export class Reporter {
+  readonly reports: (Report & { said: string; told: number })[] = [];
+  private readonly child: ChildProcess;
+  private readonly waits = new Map<number, (result: { content: { text: string }[]; isError?: boolean }) => void>();
+  private calls = 0;
+  private link?: Link;
+
+  constructor(lib: string, socket: string) {
+    const { command, args } = (JSON.parse(readFileSync(path.join(lib, 'mcp.json'), 'utf8')) as { mcpServers: { atlas: { command: string; args: string[] } } }).mcpServers.atlas;
+    this.child = spawn(command, args, { env: { ATLAS_CHANNEL: socket }, stdio: ['pipe', 'pipe', 'inherit'] });
+    createInterface({ input: this.child.stdout! }).on('line', line => {
+      const m = JSON.parse(line) as { id?: number; result: { content: { text: string }[] } };
+      if (m.id !== undefined) this.waits.get(m.id)?.(m.result);
+    });
+  }
+  async start(socket: string, task: string, ledger: LedgerOf, readPeer: ReturnType<typeof peerReading>): Promise<this> {
+    await this.ask('initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'live-bench', version: '1' } });
+    this.say({ method: 'notifications/initialized' });
+    for (const end = Date.now() + LIMIT; !this.link?.state; await sleep(50)) {
+      if (Date.now() > end) throw new Error('the channel server does not answer');
+      if (!this.link || this.link.closed) this.link = new Link({ socket, claude: process.pid, readPeer, parent: pid => (pid === this.child.pid ? process.pid : undefined) });
+    }
+    this.link.tell({ op: 'task', task, ledger });
+    return this;
+  }
+  /** Report it, as the session's own call of the tool. */
+  async stage(args: Report['args'] & Record<string, unknown>): Promise<void> {
+    const start = Date.now(), { content, isError } = await this.ask('tools/call', { name: 'stage', arguments: args });
+    this.reports.push({ start, args, isWritten: isError !== true, seq: seqIn(content[0].text), said: content[0].text, told: Date.now() - start });
+  }
+  stop(): void {
+    this.link?.close();
+    this.child.kill();
+  }
+  private say(m: object): void {
+    this.child.stdin!.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
+  }
+  private ask(method: string, params: object): Promise<{ content: { text: string }[]; isError?: boolean }> {
+    const id = this.calls++;
+    return new Promise(resolve => {
+      this.waits.set(id, resolve);
+      this.say({ id, method, params });
+    });
+  }
+}
+
+const STEPS = [['implementing'], ['review', 'out'], ['review', 'back'], ['fixing'], ['verifying', 'out'], ['verifying', 'back'], ['awaiting-owner'], ['ready'], ['recording']];
+/** What a session of --stage reports, the n-th time: it opens a batch, and goes through the other phases over and over, each time by another round. */
+function reportOf(n: number): Report['args'] & Record<string, unknown> {
+  if (n === 0) return { batch: 1, phase: 'opened', criteria: ['D1'], agents: { writers: 1, reviewers: 1, verifiers: 1 }, basis: 'OD-D727' };
+  const [phase, edge] = STEPS[(n - 1) % STEPS.length];
+  return { batch: 1, phase, ...(edge && { round: 1 + Math.floor((n - 1) / STEPS.length), edge }) };
+}
+/** What may pass until a card shows a report (D5). */
+const LATEST = 10_000;
+
 function usage(message: string): never {
-  console.error(`${message}\nusage: npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages]`);
+  console.error(`${message}\nusage: npm run -s live:bench -- --dir <new directory> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]`);
   process.exit(2);
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, data: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, pages: { type: 'boolean' } } });
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, site: { type: 'string' }, data: { type: 'string' }, count: { type: 'string' }, seed: { type: 'string' }, pages: { type: 'boolean' }, stage: { type: 'string' } } });
   if (!values.dir) usage('--dir is required');
   const given = path.resolve(values.dir);
   if (existsSync(given) && readdirSync(given).length > 0) usage(`${given} is not empty`);
@@ -251,6 +393,9 @@ async function main(): Promise<void> {
   const seed = Number(values.seed ?? 20261224);
   if (!Number.isSafeInteger(count) || count < 1) usage('--count is a positive integer');
   if (!Number.isSafeInteger(seed) || seed < 0) usage('--seed is an integer of at least 0');
+  const sessions = Number(values.stage ?? 0);
+  if (values.stage !== undefined && (!Number.isSafeInteger(sessions) || sessions < 1 || sessions > 3 || count > AN_HOUR || count < 2)) usage(`--stage is 1, 2 or 3 sessions, each with 2 to ${AN_HOUR} reports`);
+  if (values.stage !== undefined && (values.pages || values.data !== undefined)) usage('--stage has a bundle of its own, and goes without --pages');
   mkdirSync(given, { recursive: true, mode: 0o700 });
   const dir = realpathSync(given);
   if (Buffer.byteLength(dir) > 90) usage(`${dir} is too long for the service's sockets`);
@@ -265,12 +410,14 @@ async function main(): Promise<void> {
   const readPeer = peerReading();
 
   // With --pages the agent has to see the plan merged into the temporary koine: it fetches every second.
-  const state = task ? [`${task.project}:${task.stage}:台账`, '--fetch', '1'] : ['koine:0.4:台账'];
+  const state = task ? [`${task.project}:${task.stage}:台账`, '--fetch', '1'] : ['koine:0.4:台账', ...(sessions > 0 ? ['--fetch', '1'] : [])];
   const { child, ready } = service(['--dir', path.join(dir, 's'), '--state', ...state, '--worktrees', path.join(dir, 'w'), '--every', '30', '--site', site], path.join(dir, 'service.log'));
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void stop(child).then(() => process.exit(1)));
   try {
     const at = await ready;
-    await upload(at.server, readFileSync(path.join(dir, 's', 'upload-token'), 'utf8'), source, dir);
+    const tasks = task ? [task.id] : Array.from({ length: sessions }, (_, i) => `koine/0.4/A09/T0${i + 1}`);
+    if (sessions > 0) await putBundle({ upload: at.server }, path.join(dir, 's'), core => ofKoine(core, ...tasks));
+    else await upload(at.server, readFileSync(path.join(dir, 's', 'upload-token'), 'utf8'), source, dir);
     process.chdir(worktree);
     const agent = { socket: at.socket, agentUid: process.getuid!(), readPeer, timeoutMs: LIMIT };
     const actor = { session: 'project', label: 'bench' };
@@ -283,20 +430,24 @@ async function main(): Promise<void> {
       return { seq: outcome.seq, start };
     };
     let head = 0;
-    if (task) {
-      const commit = mergePlan(at.origin, path.join(dir, 'plan'), task);
+    if (tasks.length > 0) {
+      const { project, stage } = task ?? { project: 'koine', stage: '0.4' }, commit = mergePlan(at.origin, path.join(dir, 'plan'), tasks, project, stage);
       for (const end = Date.now() + LIMIT; (await ask(agent, { op: 'status', actor })).koine !== commit; await sleep(500)) {
         if (Date.now() > end) throw new Error('the agent does not see the plan');
       }
-      const record = `progress/history/${task.project}/2026-12-24-${task.id.split('/').slice(2).join('-').toLowerCase()}-single.md`;
-      await store('claim.propose', task.id, { claim: 'start', record, values: {} });
+      for (const id of tasks) {
+        const record = `progress/history/${project}/2026-12-24-${id.split('/').slice(2).join('-').toLowerCase()}-single.md`;
+        head = (await store('claim.propose', id, { claim: 'start', record, values: {} })).seq;
+      }
+    }
+    if (task) {
       await store('batch.open', task.id, { batch: 1, criteria: [] });
       head = (await store('batch.phase', task.id, { batch: 1, phase: 'review', round: 1 })).seq;
     }
     const { chromium } = await import('@playwright/test');
     const browser = await chromium.launch();
     try {
-      const read = { count, seed, ...(task ? await threePages(browser, at.pages, head, task, pauses(seed, count), store) : await bar(browser, at.pages, pauses(seed, count), store)) };
+      const read = { count, seed, ...(sessions > 0 ? await cards(browser, at.pages, head, tasks, { dir, count, seed, socket: at.socket }) : task ? await threePages(browser, at.pages, head, task, pauses(seed, count), store) : await bar(browser, at.pages, pauses(seed, count), store)) };
       const { events, failed, ...report } = { ...read, node: process.version, cpu: os.cpus()[0]?.model, cpus: os.cpus().length, platform: `${os.platform()} ${os.release()}` };
       writeFileSync(path.join(dir, 'live-bench.json'), `${JSON.stringify({ ...report, events }, null, 2)}\n`);
       console.log(JSON.stringify(report));
@@ -354,6 +505,36 @@ async function threePages(browser: Browser, url: string, head: number, task: { i
   const events = Object.fromEntries(await Promise.all(pages.map(async (page, i) => [paths[i], arrivals(written, await settled(page, waits.length + 1))] as const)));
   const read = Object.fromEntries(paths.map(p => [p, summary(events[p])]));
   return { task: task.id, pages: read, events, failed: paths.some(p => read[p].missing > 0) };
+}
+
+/** The cards of these tasks on an open board, while the session of each reports. */
+async function cards(browser: Browser, url: string, head: number, tasks: string[], { dir, count, seed, socket }: { dir: string; count: number; seed: number; socket: string }) {
+  const page = await (await browser.newContext(CONTEXT)).newPage(), lib = install(path.join(dir, 'lib')), plan = path.join(dir, 'plan'), worktrees = path.join(dir, 'w');
+  await open(page, new URL('/board', url).href, head);
+  await watch(page, tasks);
+  for (const t of tasks) git('-C', plan, 'worktree', 'add', '-q', '--detach', path.join(worktrees, 'koine', t.split('/').slice(1).join('-').toLowerCase()));
+  const ledger = { socket, agent: process.getuid!(), worktrees, projects: ['koine'], koine: plan }, all: Reporter[] = [];
+  try {
+    for (const [i, t] of tasks.entries()) all.push(await new Reporter(lib, path.join(dir, `c${i}`)).start(path.join(dir, `c${i}`), t, ledger, peerReading()));
+    await Promise.all(all.map(async (r, k) => {
+      for (const [i, pause] of pauses(seed + k, count).entries()) {
+        await sleep(pause);
+        await r.stage(reportOf(i));
+      }
+    }));
+    const read = async () => {
+      const cells = await said(page);
+      return tasks.map((t, k) => timesOf(all[k].reports, cells[t]));
+    };
+    for (const end = Date.now() + LIMIT; Date.now() < end && (await read()).some(r => r.at(-1)!.ms === null); ) await sleep(200);
+    const events = await read(), whole = summary(events.flat()), both = together(events);
+    return {
+      sessions: tasks.length, ...whole, ...(tasks.length > 1 && { together: { count: both.length, ...summary(both) }, each: Object.fromEntries(tasks.map((t, k) => [t, summary(events[k])])) }),
+      events: Object.fromEntries(tasks.map((t, k) => [t, events[k]])), failed: whole.missing > 0 || whole.p95 > LATEST,
+    };
+  } finally {
+    all.forEach(r => r.stop());
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

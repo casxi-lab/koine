@@ -216,7 +216,7 @@ export class Notices {
     if (wrote && (wrote.written.is !== ledger.is || others.length > 0)) {
       e.ledger = wrote.written;
       if (others.length > 0) e.rejected = [...(e.rejected ?? []), ...others];
-      this.o.log?.(`${n.number} ${e === n ? 'notice.send' : 'notice.ack'}: ${codesOf(wrote.written)}${wrote.from ? `, from ${wrote.from.dir} (${wrote.from.own ? 'the task\'s' : 'another of the project\'s'})` : ''}`);
+      this.o.log?.(`${n.number} ${e === n ? 'notice.send' : 'notice.ack'}: ${becameOf(wrote)}`);
       this.waits.delete(`${n.number} coming`); // the session of the other task has its time from now on
       return this.change(n, {});
     }
@@ -224,7 +224,7 @@ export class Notices {
     // One that was left is not written down anew: what is known of it may still come from the server that was told to write it.
     if (said && !said.has(id) && (e !== n || n.state !== 'left' || ledger.is === 'queued')) {
       said.set(id, 'write');
-      channel.tell({ op: 'write', draft: { id, ...draft() }, ...(ledger.is === 'queued' && { waits: true }) });
+      channel.tell({ op: 'write', draft: { id, ...draft() }, ...(ledger.is !== 'writing' && { waits: true }) });
     }
     if (ledger.is === 'writing' && this.waited(id) >= WRITE_MS) {
       e.ledger = { is: 'unknown' };
@@ -322,7 +322,9 @@ const projectOf = (task: string): string => task.slice(0, task.indexOf('/'));
 const partyOf = (s: Session): Party => ({ task: s.task, account: s.account, session: s.id });
 const shownParty = <P extends Partial<Party> & { task: string }>({ session, ...p }: P) => ({ ...p, ...(session !== undefined && { session: session.slice(0, 8) }) }) as P;
 const shownEntry = ({ ledger, rejected }: Entered) => ({ ...(ledger && { ledger }), ...(rejected && { rejected: rejected.map(({ type, subject, code, reason }) => ({ type, subject, code, reason })) }) });
-const codesOf = (w: Written): string => [w.is, 'seq' in w && w.seq, 'code' in w && w.code].filter(Boolean).join(' ');
+/** What became of an event, for the log: from which worktree, and by which commit of the plan, stands nowhere else (design rows 63 and 66). */
+export const becameOf = ({ written: w, from, plan }: Wrote): string =>
+  `${[w.is, 'seq' in w && w.seq, 'code' in w && w.code].filter(Boolean).join(' ')}${from ? `, from ${from.dir} (${from.own ? 'the task\'s' : 'another of the project\'s'})` : ''}${plan ? `, by the plan at ${plan}` : ''}`;
 /** What the session that has sent it is told. */
 function standing({ number, state, why, ledger }: Notice): Omit<Told, 'op' | 'call'> {
   const more = { number, ...(ledger && ledger.is !== 'writing' && { ledger }) };

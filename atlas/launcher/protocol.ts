@@ -161,7 +161,13 @@ export interface SessionReport {
   otherVersion: boolean;
   /** Its channel server is another than the launcher's: a restart brings the new one. */
   oldChannel: boolean;
+  /** What it reported of its batch and the ledger does not have, the last five (koine/0.4/A02/T02, design row 69): once it has it, the board shows it. */
+  unwritten?: Unwritten[];
+  /** And events of others that the ledger agent refused, which it told this session (row 71). */
+  refused?: { type: string; code: string; task?: string }[];
 }
+/** One of the eight phases (progress/data/koine-0.4/a02-t02-phases.tsv), and why the ledger does not have it, as in `Written`. */
+export interface Unwritten { batch: number; phase: string; round?: number; edge?: 'out' | 'back'; is: Exclude<Written['is'], 'stored'>; code?: string }
 
 /** What a session answered to the owner's message of this number. */
 export interface Reply {

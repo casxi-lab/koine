@@ -3,10 +3,11 @@
 // in the launcher's 0700 directory, listens to one process: the one that launchd says is the launcher's job. Of any other not a
 // byte is read.
 //   node channel.mjs <the launcher's label>     with ATLAS_CHANNEL, the socket to make, in the environment (host.ts)
-// It puts what the launcher sends into the session as it is, and has four tools. With `done` the session says of a command that it
+// It puts what the launcher sends into the session as it is, and has five tools. With `done` the session says of a command that it
 // was given what came of it, in one of three words; with `reply` (koine/0.4/A02/T02, design rows 16 to 22) it answers a message of the
 // owner's, once, in words that go to his site; with `notify` (rows 35 to 47) it sends the session of another task a notice, and with `ack` it
-// says that it has read one. By these alone a text of the session's gets out. It is the launcher that keeps
+// says that it has read one. By these alone a text of the session's gets out. With `stage` (rows 58 to 74) it reports how far its batch is,
+// which goes into the ledger from here and by no way to a command. All else is the launcher's: it keeps
 // it: where that is not there, or does not say in time that it has it, the session is told to come again, and nothing is kept here.
 // Of a notice that the launcher may have by then it is told that nobody knows, for a second one would be another notice. Whose
 // the session is, no tool asks: the launcher says it on its connection.
@@ -24,12 +25,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { loadPeercred, peerOf, prepareSocketPath } from '../ledger/agent/socket.ts';
+import { PHASES, ROLES, TIERS } from '../shared/ledger/kinds.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import { LINES, NOTICE, REPLY, type Unfit, unfit } from '../shared/session-text.ts';
 import { versionOf } from './files.ts';
-import { LedgerWriter, type News } from './ledger.ts';
+import { AN_HOUR, LedgerWriter, type News } from './ledger.ts';
 import type { Left, Written } from './protocol.ts';
-import { type Call, type ChannelState, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
+import { CRITERIA, draftOf, misfitOf, MOST, type Stage, stageOf } from './stage.ts';
+import { type Call, type ChannelState, type Draft, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
 
 const [label, launchctl = '/bin/launchctl'] = process.argv.slice(2);
 const socket = process.env.ATLAS_CHANNEL;
@@ -60,6 +63,7 @@ const mcp = new Server({ name: 'atlas', version: '1.0.0' }, {
   instructions: 'atlas 送来的消息以 <channel source="atlas" kind="…" number="…" seq="…"> 开头。各种 kind 当什么，见系统提示。负责人发来的消息用 reply 回一次，别的 owner-command 用 done 报一次结果，line-notice 用 ack 回执一次。',
 });
 
+const roles = (of: object) => ({ type: 'object', properties: Object.fromEntries(ROLES.map(r => [r, of])), additionalProperties: false });
 mcp.setRequestHandler(ListToolsRequestSchema, () => {
   state.listed = true;
   listening.forEach(tell);
@@ -111,6 +115,25 @@ mcp.setRequestHandler(ListToolsRequestSchema, () => {
         required: ['number'],
         additionalProperties: false,
       },
+    }, {
+      name: 'stage',
+      description: '报你的任务到了哪一步，记进台账，网站的看板跟着变。这几个时候各报一次：开批；第一次派出实现的代理；派出审查者，收回审查者；开始改；派出核对者，收回核对者；请负责人批准合并（不用他批准的不报）；检查与审查都过了；实现的 PR 合并了。只由主会话调用，派出的代理不用。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          batch: { type: 'integer', minimum: 1, maximum: MOST, description: '第几批' },
+          phase: { type: 'string', enum: [...PHASES], description: 'opened 开批，implementing 实现，review 审查，fixing 改正，verifying 核对，awaiting-owner 等负责人批准合并，ready 可以合并，recording 写记录' },
+          round: { type: 'integer', minimum: 1, maximum: MOST, description: '只在 review 与 verifying 时写，一定要写：第几轮；核对写它所确认的那一轮' },
+          edge: { type: 'string', enum: ['out', 'back'], description: '只在 review 与 verifying 时写，一定要写：派出写 out，收回写 back' },
+          criteria: { type: 'array', items: { type: 'string' }, maxItems: CRITERIA, description: '只在 opened 时写，一定要写：这一批要勾的判据，如 ["D1","D2"]' },
+          agents: { ...roles({ type: 'integer', minimum: 0, maximum: MOST }), required: [...ROLES], description: '只在 opened 时写，一定要写：写作、复核、核对各几名。别的节点不要写，派出时也不写' },
+          tiers: { ...roles({ type: 'string', enum: [...TIERS] }), description: '只在 opened 时写：有代理的角色各是哪一档' },
+          basis: { type: 'string', description: '只在 opened 时写，一定要写：依据的回答编号（如 koine-20270101T0221Z、krepi-677，照那个项目的编法）或决定编号（如 OD-D727），只写编号' },
+          command: { type: 'string', description: '只在照负责人签名的“开第 k 批”命令开批时写：那条命令的编号 cmd-…。别的消息与命令的编号不是它，不要拿来填；不是照它开的，不写' },
+        },
+        required: ['batch', 'phase'],
+        additionalProperties: false,
+      },
     }],
   };
 });
@@ -153,11 +176,16 @@ const LEFT: Record<Left, string> = {
   limit: '超过限频', 'launcher-stopped': '调度程序那时停着', stopped: '对方的会话没有开着', paused: '对方的任务标着“先停一下”', other: '对方的会话里换了对话', channel: '对方的会话现在连不上', 'no-session': '那个任务没有会话',
   closed: '那个任务已经关闭', 'not-ready': '对方的会话 2 分钟里没有起好', 'old-channel': '对方的会话要重启过才收得到通知', refused: '台账驳回了',
 };
-const FAILED: Record<string, string> = { 'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '那条通知没有记进台账' };
+const FAILED: Record<string, string> = {
+  'no-ledger': '这里没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '那条通知没有记进台账', 'not-there': '代理与台账里都没有它',
+  'too-often': `报得太勤，一小时至多 ${AN_HOUR} 件`,
+  'plan-not-set': '判据没有核成，这里没有配 koine 的主 checkout', 'plan-unread': '判据没有核成，读不到这一版的计划', 'plan-late': '判据没有核成，读计划太久了', 'not-in-plan': '计划里没有这个任务', criterion: '计划里这个任务没有这样的判据',
+};
+const ANEW = '之后没有再报过别的步，就把它再报一次';
 /** What came of an event, as the agent said it. */
 const entered = (w: Written): string =>
   w.is === 'stored' ? `台账：记进了${w.seq === undefined ? '' : `（seq ${w.seq}）`}` : w.is === 'queued' ? '台账：在代理里排着，还没有记进'
-    : w.is === 'refused' ? `台账：驳回了，${w.code}：${w.reason}` : w.is === 'failed' ? `台账：没有写成，${FAILED[w.code] ?? w.code}` : '台账：不知道记没记下，可能已经记下，不要重写';
+    : w.is === 'refused' ? `台账：驳回了，${w.code}：${w.reason}${w.code === 'server-409' ? `。同时有别的事件写进来，它没有记进；${ANEW}` : ''}` : w.is === 'failed' ? `台账：没有写成，${FAILED[w.code] ?? w.code}${w.code === 'not-there' ? `；${ANEW}` : ''}` : '台账：不知道记没记下，可能已经记下，不要重写';
 
 /** What the session is told of a call, once it is over. */
 function saidOf(t: Told): ReturnType<typeof say> {
@@ -209,11 +237,35 @@ function ack({ number, ...other }: Record<string, unknown>) {
   return ask({ tool: 'ack', number: number as string }, NOT_HEARD);
 }
 
+const saidOfStage = ({ batch, phase, round, edge }: Stage): string => `第 ${batch} 批 ${phase}${round === undefined ? '' : ` 第 ${round} 轮 ${edge}`}`;
+/** The reports that are not written yet: one is after the other, as they were made. */
+let before: Promise<unknown> = Promise.resolve(), inLine = 0;
+const IN_LINE = 5;
+/** Report how far the batch is. It goes into the ledger whether the launcher is there or not, once it has said whose the session is. */
+async function stage(args: Record<string, unknown>) {
+  const { task } = ledger;
+  if (!task) return say('没有报：还不知道这是哪个任务的会话。过一会儿再报；一直这样，就用写入工具写', true);
+  if (!task.ledger) return say('没有报：这里没有配台账，用写入工具写', true);
+  const why = misfitOf(args, task.ledger.projects);
+  if (why) return say(`没有报：${why}`, true);
+  if (inLine >= IN_LINE) return say(`没有报：前面 ${IN_LINE} 步还没有写完，等它们有了结果再报`, true);
+  inLine += 1;
+  const s = args as unknown as Stage, draft = draftOf(randomUUID(), task.task, s), going = before.then(() => ledger.write(draft)).finally(() => (inLine -= 1));
+  before = going.catch(() => undefined);
+  const { written, plan, missing } = await going;
+  const read = plan === undefined || written.is !== 'failed' ? '' : `${missing ? `：${missing.join('、')}` : ''}。读的是 koine@${plan.slice(0, 12)}；刚合并的要等几分钟才读得到`;
+  return say(`${saidOfStage(s)}。${entered(written)}${read}${written.is === 'queued' || written.is === 'unknown' ? '；有了结果，你下一次用 atlas 的工具时说' : ''}`, written.is !== 'stored' && written.is !== 'queued');
+}
+
 /** What the ledger agent had to say besides: of an event that waited, and of others' events, which it tells once and to whoever asks. */
-const newsOf = (n: News): string => 'written' in n ? `先前排着的 ${n.draft.type}（${String(n.draft.payload.about ?? n.draft.payload.notice)}）有结果了。${entered(n.written)}`
+const nameOf = ({ type, payload, note }: Draft): string => {
+  const s = stageOf({ type, payload, note }, ledger.task!.ledger!.projects);
+  return s ? `stage（${saidOfStage(s)}）` : `${type}（${String(payload.about ?? payload.notice)}）`;
+};
+const newsOf = (n: News): string => 'written' in n ? `先前的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`
   : `台账代理另外捎来：别的会话先前写的 ${n.refused.type} ${n.refused.subject} 被驳回，${n.refused.code}：${n.refused.reason}`;
 
-const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack };
+const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack, stage };
 mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const said = Object.hasOwn(TOOLS, params.name) ? await TOOLS[params.name](params.arguments ?? {}) : say(`只有 ${Object.keys(TOOLS).join('、')}`, true);
   return say([said.content[0].text, ...ledger.news().map(newsOf)].join('\n'), said.isError);
@@ -239,7 +291,7 @@ function take(c: net.Socket, v: unknown): void {
   if (isObj(v) && v.op === 'heard') return waiting.get(String(v.number))?.(v as unknown as Heard);
   if (isObj(v) && v.op === 'task') return void (ledger.task = v as unknown as Task);
   if (isObj(v) && v.op === 'told') return calling.get(String(v.call))?.(v as unknown as Told);
-  if (isObj(v) && v.op === 'write') return void ledger.write((v as unknown as Write).draft, v.waits === true);
+  if (isObj(v) && v.op === 'write') return void (v.waits === true ? ledger.follow : ledger.write).call(ledger, (v as unknown as Write).draft);
   if (!isMessage(v)) throw new Error('not a message of the launcher\'s');
   if (v.kind === 'owner-command') given.add(v.number);
   void mcp.notification({ method: 'notifications/claude/channel', params: { content: v.text, meta: { kind: v.kind, number: v.number, seq: String(v.seq), ...(v.kind === 'line-notice' && { from: v.from, session: v.session }) } } });
