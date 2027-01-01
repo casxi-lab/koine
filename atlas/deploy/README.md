@@ -451,7 +451,7 @@ python3 -m atlas_server serve … \
 
 | Request | Answer |
 |---|---|
-| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?, "of"?, "stage"?}` (the last two as below), then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
+| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?, "reply"?, "of"?, "stage"?}` (the last two as below; `reply` is what the session answered to a message), then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
 | `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already, whatever the site takes now: a browser whose connection broke sends a request again itself, and its page hears only the second answer |
 | a body that is not this; a command that is not JSON in its canonical form (RFC 8785), not of the format `atlas-command/1` or without the time it was signed | `400` |
 | an `Origin` that is not in `--site-origins`, or none | `403` |
@@ -484,8 +484,9 @@ of commands (`{"digest", "status", "number"?, "reason"?, "answer"?, "of"?, "stag
 how many seconds it would wait (0 to 60), and how the launcher is (the topic `launcher`), `null` once there is none any more. `of` is the number of the command in whose way
 another one is. `stage` says how far a command is on its way to being carried out: `{"at", "reason"?, "detail"?, "over"?, "since"?}`, `at` being a word of
 `../shared/command/stages.ts`. Both come only from a verifier with a launcher, and each field is held to its form: a key that is not named here is
-a `400`. That verifier then sends the same report without what an older server does not know: first without `seats`, `memory` and what is new of a session, and, when that is
-refused too, without the three. It says so in the header `Atlas-Untold: launcher`, which stands for "there is a launcher, or was one, and nothing is said of it here":
+a `400`. That verifier then sends the same report without what an older server does not know: first without `talk`, then without `seats`, `memory` and what is new of a session, and, when that is
+refused too, without the three. `talk`, in `launcher`, is what sessions answered to messages, `{"number", "text"}`, 10 at most and each of 4,000 characters at most; a list that is empty says that there is a
+launcher that gives answers on. What is in them is stored with the message and is in the list of `GET` alone: the topic has `"talk": true` and no more. It says so in the header `Atlas-Untold: launcher`, which stands for "there is a launcher, or was one, and nothing is said of it here":
 what was said last of it stands then, and so does how far each command is as long as its status does. The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
@@ -494,7 +495,7 @@ result is taken only with a `200`. A body over 256 KiB is a `413`, one that is n
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
 answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. A file from before there was a launcher
-gets one more column when it is opened (`more`, of `of` and `stage`), and an older image goes on with it. Kept are all that wait and the
+gets one more column when it is opened (`more`, of `of` and `stage`), and one more table (`replies`), and an older image goes on with it. Kept are all that wait and the
 last 100 that have a result. A file that is damaged is neither deleted nor made anew: every request above is a `503`
 (`unusable`) until a person has looked, and all else goes on. To go on without it, move it away and restart the server.
 A lost file loses no answer: the page keeps what was signed until it sees the result, and sends it again. The record of
@@ -891,7 +892,7 @@ of these files of `deploy/`, each at its place; one that is missing makes a scri
 | `isolation.sh --probe` | `verifier/isolation.sh`, `verifier/common.sh` |
 | `isolation.sh --remove` | those, `verifier/isolation-finish.sh` |
 | `isolation.sh`, the test | those, `verifier/isolation-setup.sh`, `verifier/isolation-attempts.sh`, `launchd/verifier.plist` |
-| `install.sh` | `verifier/install.sh`, `verifier/common.sh`, `launchd/verifier.plist` |
+| `install.sh` | `verifier/install.sh`, `verifier/common.sh`, `verifier/owner-answer`, `launchd/verifier.plist` |
 | the launcher's `install.sh` | `launcher/install.sh`, `verifier/common.sh`, `launchd/launcher.plist` |
 
 | Exit status | `isolation.sh`, last line `隔离实测：…` | both `install.sh`, last line `装验签器：…` or `装调度程序：…` |
@@ -1002,7 +1003,12 @@ Without `--ledger`, given now or before, the installer refuses it. The last line
 | `由你转交给会话` | The option was never given, or `--launcher none` has taken it away, and the native module with it. |
 | `再由调度程序照做` | It is given, or was the last time. |
 
-In the config it is the key `"launcher"`. The line in the log is then `started, and has what is accepted carried out`,
+A third option, `--owner <user>`, is for what the sessions ask with: [`owner-answer`](../README.md#whether-an-answer-is-the-owners), by which one tells that an answer is the
+owner's. He is the user whose sessions they are, and nobody else gets an answer. It wants `--native` the first time as well, and is kept as the others are; `--owner none`
+takes all of it away. With it the installer puts the program into `bin/`, root's, and makes `ask/`, the verifier's, which the owner's group can enter and not change: the verifier's
+socket is there. In the config these are `"answers"` and `"owner"`.
+
+In the config the launcher is the key `"launcher"`. The line in the log is then `started, and has what is accepted carried out`,
 and the first such start, once writing to the ledger is allowed, notes the moment in `state/nonces.jsonl`: an advance that came before is not carried out
 (`before-launcher`), for the owner was told then to hand it on himself.
 
@@ -1961,7 +1967,7 @@ agent through the same client, with the same check and the same `--agent-user`
    GitHub's Mac it has it from the start; without it the installer says so and starts nothing); what `fs_usage` shows of `fsync`; a login after a restart of the Mac,
    where the launcher comes back by itself and says how many sessions it has.
 
-   In another order nothing is done wrongly either. The verifier before the image: the server refuses its new report, and it sends the old one
+   In another order nothing is done wrongly either; that is so of these four steps, and item 33 has what comes of its own. The verifier before the image: the server refuses its new report, and it sends the old one
    (`the site does not know the launcher yet` in the log). The image is first all the same: with an older one, once more than 100 results wait to be told
    whole, newer ones may find no place in a report. The log has `the site refuses the part of a report that is about the launcher (400), which it has taken
    before` when the older image is put back after step 4; at any other time it is a fault of one of the two programs. Before the agent: dispatches stay `还没有写进台账`, advances wait, and the site has
@@ -1982,6 +1988,29 @@ agent through the same client, with the same check and the same `--agent-user`
      the sessions before signing that again.
 
    Put back, the key has only what was handed over go on. What waited then, and the advances that came meanwhile, end as `before-launcher`: they are to be signed again.
+
+33. **Messages to a session, and its answers** (koine/0.4/A02/T02), after item 32. Nothing changes by the merge. Three things of one and the same commit, in this order, each as in item 32; the ledger
+   agent stays as it is:
+
+   | | Step | Until the next |
+   |---|---|---|
+   | 1 | The image | It knows `talk`, which nobody sends |
+   | 2 | The launcher, with everything it was given before | It takes messages and answers, and nobody gives it one. Sessions that are open keep the older channel server until they are restarted |
+   | 3 | The verifier, with everything it was given before and `--owner <owner>` | |
+
+   Then `/sessions` has 发消息 beside each session, and 重启 is to be signed first where it says so. The owner signs one message to a session that he chose, and the answer comes to stand under 消息 on
+   the page 命令. And as the owner, with the number of an answer he signed, its decision and the options he chose, this ends with `是负责人的回答`; with another option it does not:
+
+   ```sh
+   /Library/casxi-verifier/bin/owner-answer <number> <decision> <option>; echo $?
+   ```
+
+   In another order nothing is sent twice or lost, and the page offers no message before all three are there. The verifier before the image: each report that has answers is refused, and goes without them;
+   they stay in the launcher until the image knows them, which is asked every ten minutes. The verifier before the launcher: it asks for no answers.
+
+   *Back* is the other way round, each by the installer of the commit it is of: the older verifier does not start with a config that has `answers` and `owner`, and the older installer writes one without
+   them. Run the newer one with `--owner none` first, and `bin/` and `ask/` are gone too. What was answered and is not on the site stays in the launcher's `talk.json`. A message that waits still
+   stays where it is and is not sent; one that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
 
 ## Pusher
 

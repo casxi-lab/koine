@@ -97,6 +97,14 @@ export const openStill = (view: SessionsView, s: SessionReport): string | undefi
   return row && `刚才还有这同一个对话在 App 里开着（${row.account}）：真的还开着，签了也不会打开`;
 };
 
+/** Why a message to a session of the launcher's cannot be signed now. That the launcher does not answer is none: it waits for it. */
+export function deafText(l: LauncherNow, view: SessionsView, session: string): string | undefined {
+  const s = l.is === 'on' && l.talk ? l.sessions.find(x => x.session === session) : undefined;
+  if (!s) return '没有这个会话了';
+  if (s.status === 'lost') return statusOf(s);
+  return s.oldChannel ? '先重启这个会话：它送消息的程序是旧的一版，答不了' : stands(s) ? openBeside(l, view, s.task) : undefined;
+}
+
 /** Of `untold`. */
 export const UNTOLD = '还没有听到调度程序做到哪里，十分钟里会再说一次。听到之前不能签，签过的也不要自己转交';
 

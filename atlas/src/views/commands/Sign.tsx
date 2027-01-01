@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { useKept } from '@/lib/kept';
 import type { Other } from '@shared/ledger/other';
 
-/** The step of a task or of a stage's gate, or what is done of a task besides (`other`), an open decision, or what is done to a session or a task. */
-export type What = { step: string; /** Which one, for what was signed for a step is not said of the next: its action, and of a batch its number. */ which: string; other?: Other } | { question: string } | { act: Act; about: string };
+/** The step of a task or of a stage's gate, or what is done of a task besides (`other`), an open decision, or what is done to a session or a task, or `say`: a message to a session. */
+export type What = { say: string } | { step: string; /** Which one, for what was signed for a step is not said of the next: its action, and of a batch its number. */ which: string; other?: Other } | { question: string } | { act: Act; about: string };
 
 /** What was signed here: its digest, and the text that went with it, for him to hand on where nobody else does. */
 export interface Own { digest: string; brief?: string }

@@ -15,6 +15,8 @@ export interface LauncherTopic {
   /** How many tasks have a session, and how many may; or the accounts whose sessions cannot be read, so that nobody can count. */
   seats?: Seats | { unread: number[] };
   memory?: Memory;
+  /** Its sessions can answer a message (koine/0.4/A02/T02). */
+  talk?: true;
 }
 
 /**
@@ -42,6 +44,8 @@ const STATUS: Readonly<Record<SessionReport['status'], string>> = {
   stopped: '停着', lost: '会话记录没有了，续不起来', opening: '正在打开', idle: '空闲', shell: '空闲，后台有命令在跑', busy: '忙', waiting: '在等你', unread: '读不到它的状态', other: '里面换了一个对话（/clear）',
 };
 export const statusOf = (s: SessionReport): string => (s.archived && s.status === 'lost' ? '会话记录已经清掉，不能再打开' : Object.hasOwn(STATUS, s.status) ? STATUS[s.status] : s.status);
+/** Whether a message can be signed: the launcher that is there gives the answers on, too. */
+export const canTalk = (l: LauncherNow): boolean => l.is === 'on' && l.talk === true;
 /** The session that the task has. One that is put away is of a task that is over, and stands in a list of its own. */
 export const ownOf = (l: LauncherNow, task: string): SessionReport | undefined => (l.is === 'on' ? l.sessions.find(s => s.task === task && !s.archived) : undefined);
 

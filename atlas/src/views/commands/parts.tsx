@@ -6,6 +6,7 @@ import { useId, type ReactNode } from 'react';
 import { lineNote, pieces, type Said } from '@/board/command';
 import { loginHref } from '@/data';
 import { cn } from '@/lib/cn';
+import { Clamp } from '@/views/task/ui';
 
 /** Every text that is signed is shown with this. */
 export function Exact({ text }: { text: string }) {
@@ -28,6 +29,16 @@ export function SaidLine({ said }: { said: Said }) {
     </div>
   );
 }
+
+/** What somebody wrote, as text alone, the first lines of it until it is opened. Whatever it is made of, nothing of it is drawn outside its box. */
+export const Words = ({ by, cell, children }: { by: string; cell: string; children: ReactNode }) => (
+  <div className="min-w-0 rounded-md bg-wash px-3 py-2" data-cell={cell}>
+    <p className="text-[11px] text-ink-3">{by}</p>
+    <Clamp lines={6} className="mt-0.5" contentClassName="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-1 [contain:paint] [overflow-wrap:anywhere]">{children}</Clamp>
+  </div>
+);
+/** What a session answered to a message. */
+export const Reply = ({ text }: { text: string }) => <Words by="会话写的" cell="reply">{text}</Words>;
 
 /** What is to be seen to, and keeps nothing from being signed. */
 export const Care = ({ cell, children }: { cell: string; children: ReactNode }) => (

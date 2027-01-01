@@ -3,7 +3,7 @@
 // A command is made here once, whole, and both shown and signed from that: nothing is worked out again after the owner has
 // read it. What a command may be is shared/command's, what can be done of a task shared/ledger/advance.ts's.
 
-import { COMMAND_FORMAT, readCommand, type Command } from '../../shared/command/command.ts';
+import { COMMAND_FORMAT, commandText, readCommand, type Command } from '../../shared/command/command.ts';
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
 import { HERE, type Reason } from '../../shared/command/reasons.ts';
 import type { Rule, Stage } from '../../shared/command/stages.ts';
@@ -14,7 +14,7 @@ import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
 import { signedFor } from './acts.ts';
-import { isOver, isUrgent, ruleOf, stageSaid } from './stages.ts';
+import { isOver, isUnledgered, ruleOf, stageSaid } from './stages.ts';
 import { lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
 import { advanceInput, otherInput } from './task.ts';
 
@@ -223,12 +223,26 @@ export function lineNote(text: string): { wrong: boolean; text: string } | undef
   return undefined;
 }
 
-const NOTE_MOST = 1000;
+const NOTE_MOST = 1000, MESSAGE_MOST = 2000;
 /** What there is to say of what the owner adds to a full text: `wrong`, it cannot be signed. */
-export function noteSaid(text: string): { wrong: boolean; text: string } | undefined {
-  const note = noteText(text), over = [...note].length - NOTE_MOST, unseen = pieces(note).filter(p => typeof p !== 'string').length;
-  if (over > 0) return { wrong: true, text: `多了 ${over} 个字，至多 ${NOTE_MOST} 个。` };
+export function noteSaid(text: string, most = NOTE_MOST): { wrong: boolean; text: string } | undefined {
+  const note = noteText(text), over = [...note].length - most, unseen = pieces(note).filter(p => typeof p !== 'string').length;
+  if (over > 0) return { wrong: true, text: `多了 ${over} 个字，至多 ${most} 个。` };
   return unseen > 0 ? { wrong: false, text: `有 ${unseen} 个不显示的字符，下面把它们标出来了。` } : undefined;
+}
+
+/** A message to a session of the launcher's, by its first eight characters. */
+export const messageDraft = (session: string, text: string): Draft => ({ command: { format: COMMAND_FORMAT, kind: 'message', target: { session }, body: { text: noteText(text) } } });
+/** What there is to say of it, as `noteSaid` has it; what no command may have is said before it is to be signed. */
+export function messageNote(text: string): ReturnType<typeof noteSaid> {
+  const said = noteSaid(text, MESSAGE_MOST);
+  if (said?.wrong) return said;
+  try {
+    commandText(commandOf(messageDraft('00000000', text), 0, new Uint8Array(16)));
+    return said;
+  } catch {
+    return { wrong: true, text: '有命令里不能有的字符，去掉再签。' };
+  }
 }
 
 // --- the characters that do not show -------------------------------------------------------------
@@ -262,6 +276,8 @@ export interface Row {
   answer?: string;
   /** Of one refused for it: the number of the command for the same task that was not over. */
   of?: string;
+  /** What the session answered to a message. */
+  reply?: string;
   /** How far it is on its way to being carried out; none where nobody carries anything out, and while it waits for nothing that is known. */
   stage?: Stage;
 }
@@ -308,9 +324,9 @@ const BACK: Partial<Record<Sending, Said>> = {
 };
 /** `stored`: the browser has it still when the page is closed. An advance is soon too old for that to help. */
 export function sendingSaid(s: Sending, c?: Command, stored = true): Said {
-  const said = (c?.kind === 'withdraw' ? BACK[s] : c?.kind === 'advance' || c?.kind === 'dispatch' || isUrgent(c) ? ADVANCE[s] : undefined) ?? SENDING[s];
+  const said = (c?.kind === 'withdraw' ? BACK[s] : c?.kind === 'advance' || c?.kind === 'dispatch' || isUnledgered(c) ? ADVANCE[s] : undefined) ?? SENDING[s];
   // Of these four the ledger has nothing.
-  if (FINAL.has(s) && isUrgent(c)) return { ...said, next: '可能已经送到，先看会话现在怎样，再决定要不要重签。' };
+  if (FINAL.has(s) && isUnledgered(c)) return { ...said, next: '可能已经送到，先看会话现在怎样，再决定要不要重签。' };
   if (FINAL.has(s)) return { ...said, next: `${MAYBE}${ANEW[c?.kind ?? ''] ?? '。'}${s === 'late' ? '' : '重开这一页时再试一次。'}` };
   if (!RESENT.has(s) || (c?.kind !== 'withdraw' && c?.kind !== 'answer')) return said;
   return { ...said, next: `${said.next}${stored ? '关掉这一页不会丢，再打开时接着发。' : `${c.kind === 'withdraw' ? '撤销' : '它'}没有存下，先不要关这一页。`}` };
@@ -374,13 +390,13 @@ function refusal(row: Row, command: Command | undefined): [why: string, next: st
 }
 
 /** Of one that the ledger shows to have been acted on, whatever its session said of it. */
-function usedSaid(s: Stage, c: Command | undefined, roster?: Roster): Said {
-  const said = stageSaid(s, c, roster);
+function usedSaid({ reply }: Row, s: Stage, c: Command | undefined, roster?: Roster): Said {
+  const said = stageSaid(s, c, roster, reply !== undefined);
   return s.at === 'done' || !isOver(s) ? said : { tone: 'good', word: '台账里已经有它要的结果', next: `会话那边：${said.word}。` };
 }
 /** Of one that was over, and then taken back in the ledger or void with its passkey. */
-function endedSaid({ status, reason }: Row, s: Stage, c: Command | undefined): Said {
-  const { tone, word } = stageSaid(s, c), how = status === 'withdrawn' ? '台账里已撤' : reason === HERE ? '它在 Mac 上作废了' : '台账里已作废';
+function endedSaid({ status, reason, reply }: Row, s: Stage, c: Command | undefined): Said {
+  const { tone, word } = stageSaid(s, c, undefined, reply !== undefined), how = status === 'withdrawn' ? '台账里已撤' : reason === HERE ? '它在 Mac 上作废了' : '台账里已作废';
   return { tone, word: `${word}；${how}`, next: s.at === 'relayed' ? '还没有交过去的，就不用交了。' : status === 'withdrawn' ? undefined : '还要做，换一把再签。' };
 }
 
@@ -393,10 +409,10 @@ export function rowSaid(row: Row, command = commandOfRow(row), roster?: Roster):
     case 'tried': return { tone: 'good', word: '试签：签名有效，不进台账', next: `${TRIED[command?.kind ?? ''] ?? '不会照它做'}。开始写台账的时候，试签的全部作废。` };
     case 'accepted':
       if (command?.kind === 'answer') return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
-      if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster);
+      if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster, row.reply !== undefined);
       return { tone: 'good', word: command?.kind === 'withdraw' ? '撤销已记下' : '已接受，排队中' };
     case 'handed':
-      if (row.stage && row.stage.at !== 'queued' && row.stage.at !== 'relayed') return usedSaid(row.stage, command, roster);
+      if (row.stage && row.stage.at !== 'queued' && row.stage.at !== 'relayed') return usedSaid(row, row.stage, command, roster);
       return { tone: 'good', word: '已交给执行者' };
     case 'withdrawn': case 'voided':
       // It had ended before: that it was not done, or was his to hand on, stays so.
@@ -443,7 +459,7 @@ export function askedText({ kind, body }: Command): string {
   return isOther(action) ? OTHER_NAME[action] : actionText({ action, step: { kind: 'none', batch } });
 }
 
-const ACT: Readonly<Record<string, string>> = { pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话' };
+const ACT: Readonly<Record<string, string>> = { pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话', message: '发消息给' };
 /** `开第 3 批 koine/0.4/A02/T00`. */
 export function commandTitle(c: Command | undefined): string {
   if (c?.kind === 'answer') return `回答 ${c.target.decision}`;
@@ -526,5 +542,6 @@ export function backOf(row: Row, command = commandOfRow(row)): Rule['withdraw'] 
   if (command?.kind === 'withdraw') return 'no';
   if (row.status === undefined) return 'yes';
   if (command?.kind === 'answer' || !['waiting', 'accepted', 'tried'].includes(row.status)) return 'no';
-  return row.stage ? ruleOf(row.stage).withdraw : 'yes';
+  const back = row.stage ? ruleOf(row.stage).withdraw : 'yes';
+  return back === 'ledger' && command?.kind === 'message' ? 'no' : back;
 }

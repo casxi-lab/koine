@@ -5,9 +5,9 @@
 
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { actsOf, awayText, comesOf, endOf, memoryText, openBeside, openStill, seated, sessionActs, UNTOLD, wayOf, type Way } from '@/board/acts';
+import { actsOf, awayText, comesOf, deafText, endOf, memoryText, openBeside, openStill, seated, sessionActs, UNTOLD, wayOf, type Way } from '@/board/acts';
 import {
-  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, RESENT, shutOf, signedBefore, stepNow, underWay, withdrawable, withdrawDraft,
+  aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, messageDraft, RESENT, shutOf, signedBefore, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
 import { carries, launcherOf, statusOf } from '@/board/launcher';
@@ -21,6 +21,7 @@ import type { Question } from '@shared/command/digest';
 import { crewText, type Crew } from '@shared/ledger/advance';
 import { forget, type Given } from './Answer';
 import type { Asked } from './Confirm';
+import { forgetMessage } from './Message';
 import { Exact, LoginLink, SaidLine } from './parts';
 import { supported } from './passkey';
 import { linesOf } from './Recent';
@@ -30,7 +31,7 @@ import { commands } from './store';
 const RETRY = 5000;
 
 /** What the confirmation is about, to see whether it has changed since. */
-type About = { step: AdvanceStep; way: Way } | { question: Question } | { row: Row } | { act: Act; about: string };
+type About = { step: AdvanceStep; way: Way } | { question: Question } | { row: Row } | { act: Act; about: string } | { say: string };
 /** What the owner chose on the card of a step. */
 export interface Chosen { crew?: Crew; note?: string; account?: number }
 
@@ -136,6 +137,17 @@ export function useSigning(after: (signed: Signed) => void) {
       </>
     ));
   };
+  const onSay = (about: string, text: string) => {
+    const session = sessions?.find(s => s.session === about), draft = messageDraft(about, text);
+    void ask(commandTitle(draft.command as Command), { say: about }, draft, (
+      <>
+        {session && <Fact name="任务">{session.task}</Fact>}
+        {session && <Fact name="会话">{nameOf(session.account)}，编号 {about}，现在{statusOf(session)}{session.status === 'stopped' ? '：先续上它，再送' : ''}</Fact>}
+        <div data-cell="text"><Fact name="送进会话的话"><Exact text={draft.command.body.text as string} /></Fact></div>
+        <SaidLine said={{ tone: 'wait', word: '它空下来就送进去。还没有送进去的撤得掉，送到了就撤不掉。' }} />
+      </>
+    ));
+  };
 
   /** Why the act cannot be signed now, `undefined` when it can. */
   const cannot = (act: Act, about: string): string | undefined => {
@@ -161,6 +173,10 @@ export function useSigning(after: (signed: Signed) => void) {
       const session = about.act === 'restart' && launcher.is === 'on' ? launcher.sessions.find(s => s.session === about.about) : undefined;
       return { told: [session && openStill(view, session)], stop: cannot(about.act, about.about) };
     }
+    if ('say' in about) {
+      const session = launcher.is === 'on' ? launcher.sessions.find(s => s.session === about.say) : undefined;
+      return { told: [session && openStill(view, session)], stop: deafText(launcher, view, about.say) };
+    }
     if ('question' in about) return { told: [questions?.some(q => JSON.stringify(q) === JSON.stringify(about.question)) === false && '题面刚改过，或已经有了回答。关掉再看。'] };
     const row = listed.find(r => r.digest === about.row.digest);
     return { told: [row && !withdrawable(row) && '这一条已经撤不掉了。关掉看它现在的状态。'] };
@@ -174,11 +190,12 @@ export function useSigning(after: (signed: Signed) => void) {
     /** What became of each that was signed, the last first. */
     lines: linesOf(state, sessions),
     atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, memory, wayFor, cannot,
-    asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct,
+    asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct, onSay,
     confirm: {
       asked, keys: state.keys, told: told.filter(t => typeof t === 'string'), memory: tight, shut: blocked, cancels: asked !== null && 'act' in asked.about,
       onSigned: (signed: Signed) => {
         if (asked && 'question' in asked.about) forget(asked.about.question);
+        if (asked && 'say' in asked.about) forgetMessage(asked.about.say);
         setAsked(null);
         void commands.send(signed);
         after(signed);
