@@ -408,6 +408,11 @@ describe('what is said of a command by its stage', () => {
     expect([rowSaid(row({})), rowSaid(row({ status: 'handed' }))]).toEqual([{ tone: 'good', word: '已接受，排队中' }, { tone: 'good', word: '已交给执行者' }]);
   });
 
+  it('koine/0.4/A02/T04, case 47: the sessions in the App are none of Claude Code\'s to a page that does not know of them', () => {
+    const { app } = JSON.parse(readFileSync(new URL('../fixtures/launcher/reports.json', import.meta.url), 'utf8'));
+    expect(launcherOf({ topics: { commands: {}, launcher: app } })).toMatchObject({ is: 'on', answers: true, sessions: [] });
+  });
+
   it('that nobody knows is not that it was not done, nor the other way round', () => {
     for (const at of ['unknown', 'no-report', 'merged', 'given', 'delivered'] as const) expect(rowSaid(row({ stage: { at } })).word).not.toContain('没有做');
     expect(rowSaid(row({ stage: { at: 'not-done', reason: 'premise' } })).word).toMatch(/^没有做：/);

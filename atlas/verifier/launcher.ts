@@ -6,12 +6,13 @@
 //
 // A launcher from before the sessions could answer, or send one another notices (koine/0.4/A02/T02), refuses the whole `sync` for the key `talk` or
 // `notices`: it is asked again at once without both, each time, for it may be another launcher by then. It gives neither then, and a stop is done as ever.
-// What of a session's reports the ledger does not have it says of its own accord (`unwritten`), which one from before that has not.
+// What of a session's reports the ledger does not have it says of its own accord (`unwritten`), which one from before that has not. One from before the
+// Antigravity App (koine/0.4/A02/T04) knows both and not the key `antigravity`, so that one alone is left out first.
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
+import { type AppReport, type AppSession, type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Unwritten, type Written } from '../launcher/protocol.ts';
 import { ABOUT, TASK } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
@@ -42,6 +43,8 @@ export const TAKEN = {
   NOTICE_NUMBER: /^notice-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$/, ABOUT, NOTICE, NOTICES: 5, NOTICE_STATES: new Set<unknown>(['waiting', 'sending', 'delivered', 'unknown', 'left'] satisfies NoticeReport['state'][]),
   ENTRIES: new Set<unknown>(['writing', 'stored', 'queued', 'unknown', 'refused', 'failed'] satisfies ('writing' | Written['is'])[]), REASON: 200, SUBJECT: 80, REJECTED: 5,
   UNWRITTEN: 5,
+  APP: new Set<unknown>(['on', 'app-closed', 'app-signed-out', 'app-unread'] satisfies AppReport['app'][]),
+  APP_STATUSES: new Set<unknown>(['opening', 'unsure', 'idle', 'shell', 'busy', 'waiting', 'stopping', 'lost', 'unread'] satisfies AppSession['status'][]), QUEUED: 5,
 };
 /** What the site has in the place of a text that it would not take. */
 export const NOT_SHOWN = '（这一条网站显示不了）';
@@ -91,6 +94,22 @@ function memoryOf(v: unknown): Memory | undefined {
   if (!isObj(v) || !TAKEN.SWAP.has(v.swap) || !(v.programs === 'unread' || Array.isArray(v.programs))) return undefined;
   const programs = v.programs === 'unread' ? v.programs : (v.programs as unknown[]).flatMap(p => (isObj(p) && fits(TAKEN.PROGRAM, p.name) && isCount(p.mb) ? [{ name: p.name, mb: p.mb as number }] : [])).slice(0, TAKEN.PROGRAMS);
   return { swap: v.swap as Memory['swap'], programs };
+}
+/** The Antigravity App and the launcher's sessions in it, in the same way: of what is no word of these nobody can tell how it is. */
+function appOf(v: Record<string, unknown>): AppReport {
+  const numbers = (x: unknown): string[] => (Array.isArray(x) ? x.filter(n => fits(TAKEN.NUMBER, n)).slice(-TAKEN.QUEUED) : []);
+  const sessions = (Array.isArray(v.sessions) ? v.sessions : []).flatMap((s: unknown): AppSession[] => {
+    if (!isObj(s) || !fits(TAKEN.SESSION, s.session) || !fits(TAKEN.TASK, s.task) || !isAccount(s.account) || !fits(TAKEN.MODEL, s.asked)) return [];
+    const { session, task, account, asked } = s, queued = numbers(s.queued), late = numbers(s.late);
+    return [{
+      session, task, account: account as number, status: TAKEN.APP_STATUSES.has(s.status) ? (s.status as AppSession['status']) : 'unread', asked, actual: fits(TAKEN.MODEL, s.actual) ? s.actual : null,
+      ...(queued.length > 0 && { queued }), ...(late.length > 0 && { late }),
+    }];
+  });
+  return {
+    app: TAKEN.APP.has(v.app) ? (v.app as AppReport['app']) : 'app-unread', account: isAccount(v.account) || v.account === 'other' ? (v.account as number | 'other') : null,
+    accounts: Array.isArray(v.accounts) ? v.accounts.filter(isAccount).slice(0, 9) : [], sessions: sessions.slice(0, TAKEN.SESSIONS),
+  };
 }
 /** What the sessions answered, each as the site may have it: one that it would not take stands in the way of no other. */
 const talkOf = (v: unknown[]): Reply[] => v.flatMap(r => {
@@ -160,7 +179,9 @@ export class LauncherSocket implements Launcher {
 
   async sync(r: Parameters<Launcher['sync']>[0]): Promise<Heard> {
     let a = await this.ask<SyncAnswer>({ op: 'sync', ...r }, SYNC_MS);
-    if ((a as unknown as Partial<Refusal>).code === 'bad-request') a = await this.ask<SyncAnswer>({ op: 'sync', ...r, talk: undefined, notices: undefined }, SYNC_MS);
+    const isOlder = () => (a as unknown as Partial<Refusal>).code === 'bad-request';
+    if (isOlder() && r.antigravity) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, antigravity: undefined }, SYNC_MS);
+    if (isOlder()) a = await this.ask<SyncAnswer>({ op: 'sync', ...r, antigravity: undefined, talk: undefined, notices: undefined }, SYNC_MS);
     if (!isSync(a)) this.none(notTaken(a) ?? (a as unknown as Partial<Refusal>).reason ?? 'its answer is not one to sync');
     this.said = '';
     const said = a.commands as Record<string, unknown>, seats = seatsOf(a.seats), memory = memoryOf(a.memory), ofTask = (t: unknown) => fits(TAKEN.TASK, t);
@@ -168,6 +189,7 @@ export class LauncherSocket implements Launcher {
       ok: true, process: a.process, journal: a.journal, sessions: a.sessions.flatMap(sessionOf), paused: a.paused.filter(ofTask), tasks: a.tasks.filter(ofTask), ...(seats && { seats }), ...(memory && { memory }),
       commands: Object.fromEntries(r.commands.map(d => [d, isObj(said[d]) && said[d].state === 'none' ? { state: 'none' } : becameOf(said[d]) ?? { state: 'unknown' }])),
       ...(Array.isArray(a.talk) && { talk: talkOf(a.talk) }), ...(isObj(a.notices) && { notices: noticesOf(a.notices) }),
+      ...(isObj(a.antigravity) && { antigravity: appOf(a.antigravity) }),
     };
   }
 

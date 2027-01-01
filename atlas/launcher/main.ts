@@ -8,10 +8,12 @@
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { machineMs } from '../ledger/agent/clock.ts';
 import { procOf } from '../ledger/agent/proc.ts';
 import { checkInstalledFile, checkPrivateDir } from '../ledger/agent/secrets.ts';
 import { listen, loadNative } from '../ledger/agent/socket.ts';
 import { checkHelperSocketDir, primaryGroupOf } from '../ledger/cwd-helper/helper.ts';
+import { App, appHome } from './app.ts';
 import { type Config, LABEL, readConfig } from './config.ts';
 import { type Installed, writeFixed } from './files.ts';
 import { Mac } from './host.ts';
@@ -48,7 +50,8 @@ async function start(config: Config, installed: Installed): Promise<void> {
   const module = path.join(installed.lib, 'peercred.node');
   checkInstalledFile(module, owner, undefined, 'the launcher\'s');
   const native = loadNative(module), lock = hold(path.join(config.state, 'lock')), host = new Mac(config, procOf(native), native);
-  const launcher = new Launcher({ config, installed, host, log, connect: (socket, claude) => new Link({ socket, claude, readPeer: native.peercred, parent: host.parent }) });
+  const app = config.antigravity && new App({ ...config.antigravity, home: appHome(), clock: machineMs, log });
+  const launcher = new Launcher({ config, installed, host, log, app, connect: (socket, claude) => new Link({ socket, claude, readPeer: native.peercred, parent: host.parent }) });
   const server = await listen({
     path: config.socket, owner: config.verifier, readPeer: native.peercred, handle: request => launcher.handle(request).catch(fail),
     log: line => log(line.replace(/^ledger agent: /, '')),

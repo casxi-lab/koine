@@ -8,6 +8,7 @@ import { chmodSync, readFileSync } from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { FakeApp } from '../../launcher/tests/fake-app.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { httpServer } from '../../ledger/agent/server.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
@@ -47,9 +48,9 @@ export class Programs {
   private readonly socket: string;
   private readonly browser?: Browser;
 
-  constructor(browser?: Browser) {
+  constructor(browser?: Browser, app?: FakeApp) {
     this.browser = browser;
-    this.c = new Chain(browser ? { v: new Rig(() => [browser.key]) } : {});
+    this.c = new Chain({ app, ...(browser && { v: new Rig(() => [browser.key]) }) });
     this.main = {
       commit: browser?.commit ?? BASIS.commit, current: new Map([['koine', '0.4']]),
       stages: [{ project: 'koine', stage: '0.4', tasks: [{ id: TASK, queue: 1, deps: [], criteria: ['D1', 'D2'] }], records: [] }],
@@ -114,7 +115,7 @@ export class Programs {
       pause: this.browser ? undefined : async ms => {
         await new Promise(resolve => setTimeout(resolve, ms / 100));
         if (this.stands()) return;
-        if (c.wire.program) c.mac.wait(ms / 1000);
+        if (c.wire.program) await c.mac.pass(ms / 1000);
         else c.mac.world.now += ms;
       },
     }, end.signal);

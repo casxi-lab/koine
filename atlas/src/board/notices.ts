@@ -14,7 +14,7 @@ export interface NoticesListed { list: NoticeRow[]; missed: { task: string; n: n
 
 const LEFT: Readonly<Record<Left, string>> = {
   limit: '超过限频', 'launcher-stopped': '调度程序那时停着', stopped: '对方没有开着', paused: '对方标着“先停一下”', other: '对方换了一个对话（/clear）', channel: '对方连不上', 'no-session': '那个任务没有会话', closed: '那个任务关闭了',
-  'not-ready': '对方起了 2 分钟没有好', 'old-channel': '对方会话里送消息的程序是旧的一版，重启过才收得到', refused: '台账驳回了',
+  'not-ready': '对方起了 2 分钟没有好', 'old-channel': '对方会话里送消息的程序是旧的一版，重启过才收得到', refused: '台账驳回了', app: '对方在 Antigravity 里，通知送不进去',
 };
 /** A word of one of the tables, or the word itself. */
 export const wordOf = (table: Readonly<Record<string, string>>, word: string): string => (Object.hasOwn(table, word) ? table[word] : word);

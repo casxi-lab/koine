@@ -19,7 +19,7 @@ import { quoted } from '../shared/session-text.ts';
 import { type Arrival, arrivalOf, type SessionFile } from './claude.ts';
 import type { Limits } from './config.ts';
 import type { Channel } from './link.ts';
-import { ACKED, noticeSaid } from './prompts.ts';
+import { ACKED, IN_APP, noticeSaid } from './prompts.ts';
 import type { Left, NoticeReport, NoticesReport, Written } from './protocol.ts';
 import type { Session } from './roster.ts';
 import type { Talk } from './talk.ts';
@@ -328,5 +328,5 @@ export const becameOf = ({ written: w, from, plan }: Wrote): string =>
 /** What the session that has sent it is told. */
 function standing({ number, state, why, ledger }: Notice): Omit<Told, 'op' | 'call'> {
   const more = { number, ...(ledger && ledger.is !== 'writing' && { ledger }) };
-  return state === 'waiting' ? { is: 'taken', number } : state === 'left' ? { is: 'left', why, ...more } : { is: state === 'unknown' ? 'unknown' : 'sent', ...more };
+  return state === 'waiting' ? { is: 'taken', number } : state === 'left' ? { is: 'left', why: why === 'app' ? IN_APP : why, ...more } : { is: state === 'unknown' ? 'unknown' : 'sent', ...more };
 }

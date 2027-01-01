@@ -4,8 +4,8 @@
 // their types; a word that is newer than this page is shown as it is.
 
 import type { Command } from '../../shared/command/command.ts';
-import { STAGES, type Ended, type Rule, type Stage, type StageName, type Waits } from '../../shared/command/stages.ts';
-import type { Reason, SessionReport, Step } from '../../launcher/protocol.ts';
+import { ANTIGRAVITY, isAway, STAGES, type Ended, type Rule, type Stage, type StageName, type Waits } from '../../shared/command/stages.ts';
+import type { Away, Reason, SessionReport, Step } from '../../launcher/protocol.ts';
 import type { Said } from './command.ts';
 
 const AGAIN = '还要做，就重新签一次。', LOOK = '先到会话里看它做到哪里，再决定要不要重签。', TELL = '一直这样，就告诉会话。';
@@ -14,6 +14,7 @@ export const isUrgent = (c: Pick<Command, 'kind'> | undefined): boolean => ['sto
 /** One that the ledger has nothing of. */
 export const isUnledgered = (c: Pick<Command, 'kind'> | undefined): boolean => isUrgent(c) || c?.kind === 'message';
 
+const BACK = '自己接着送；停止与重启满 5 分钟就不做了。';
 const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
   busy: ['会话在忙', '它空下来就送进去，不用管。'],
   paused: ['这个任务标着“先停一下”', '签了“继续”，会再看一遍前提，然后才送。'],
@@ -23,7 +24,29 @@ const WAITING: Readonly<Record<Waits, [on: string, next: string]>> = {
   'main-old': ['Mac 上的 main 比你签它时看的旧', `跟上之后自己接着送。${TELL}`],
   launcher: ['调度程序没有答话', '它回来了自己接着送。'],
   'launcher-old': ['调度程序不认得这种命令，多半是旧的一版', '重新装过才送得出去，告诉会话。'],
+  // Of a session in the Antigravity App (koine/0.4/A02/T04, states.tsv), here and below.
+  'app-closed': ['Mac 上的 Antigravity 没有开', `开了${BACK}`], 'app-signed-out': ['Antigravity 没有登录', `登录了${BACK}`],
+  'app-account': ['Antigravity 现在登录的是另一个账号', '换回来自己接着送，送之前再看一遍前提；停止与重启满 5 分钟就不做了。'],
+  'app-unread': ['读不到 Antigravity', '读得到了自己接着送；一直这样，就告诉会话。'],
 };
+/** What a reason says that goes with one stage and not with every one. */
+const WITH = {
+  given: {
+    'app-opening': ['正在开，开出来就停', '不用做什么。'], 'app-queued': ['送出去了，还没有看到，可能排在 App 里', '那一轮做完就看得到，不用再签。'],
+    'app-away': ['送出去了，在等 Antigravity', '读得到了自己接着看，不用再签。'],
+  },
+  delivered: { 'app-ledger': ['送到了，等台账里的记录', '不用做什么。'] },
+  'no-report': { 'app-ledger': ['送到了，台账里没有它的记录', '到会话里看它做到哪里。'] },
+  done: { 'background-unread': ['停下了，后台还有没有命令读不到', '到 App 里看一眼。'] },
+  'not-followed': { 'app-account': ['没有做完：送的时候 Antigravity 换了登录', '到 App 里看过再签。'], 'app-unread': ['没有做完：停没停下，读不到', '到 App 里看一眼。'] },
+  unknown: {
+    'app-queued': ['不知道做没做：可能还排在 App 里', '先签重启，或在 App 里说话时写明编号 … 不再算数：不写，它会跟着你那句话一起出来照做。'],
+    'app-open': ['不知道开没开出来', '到 App 里看有没有它的会话：有就到那里做；没有就重签，或给名下那一条签停止去掉它。'],
+  },
+} as const satisfies Partial<Record<StageName, Partial<Record<Reason, readonly [word: string, next: string]>>>>;
+type Keys<T> = T extends unknown ? keyof T : never;
+/** Those that are never why one was not done, or not to the end. */
+type Besides = Keys<(typeof WITH)['given' | 'delivered' | 'done' | 'unknown']>;
 
 const STEP: Readonly<Record<Step, string>> = {
   volume: '存储盘没有挂上', record: '会话记录没有了，续不起来', 'record-unread': '读不到会话记录还在不在', tmux: 'Mac 上的 tmux 起不来', exited: 'Claude Code 一起来就退出了', dialog: '停在一个没有见过的对话框',
@@ -31,15 +54,19 @@ const STEP: Readonly<Record<Step, string>> = {
 };
 const NOT_ALLOWED: Readonly<Record<string, string>> = { account: '这个账号', workspace: '这个目录', model: '这个模型', effort: '这个推理等级' };
 /** An account as the launcher has it, by its number. */
-const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : n ?? '另一个账号');
+const accountOf = (n: string | undefined): string => (/^\d+$/.test(n ?? '') ? `Claude Code ${n}` : isInApp(n) ? `Antigravity ${n!.slice(ANTIGRAVITY.length + 1)}` : n ?? '另一个账号');
+/** A start there; its account is none of Claude Code's, whatever the number. */
+const isForApp = (c: Command | undefined): boolean => c?.kind === 'dispatch' && c.body.workspace === ANTIGRAVITY;
+const isInApp = (account: string | undefined): boolean => account?.startsWith(`${ANTIGRAVITY}-`) ?? false;
 
 /** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); none given, it is not known. */
 type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account' | 'status'> & { seat?: boolean })[];
 /** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
 function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): [next: string, own?: true] {
+  if (isInApp(account)) return ['到那个会话里做；是调度程序开的，签重启让它接着做。', true];
   const own = roster?.some(s => s.task === c?.target.task && String(s.account) === account);
   // It was the task's own session that was to be opened again, and what is in its way is one of the app.
-  if (c && (c.kind !== 'dispatch' || (own && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
+  if (c && (c.kind !== 'dispatch' || (own && !isForApp(c) && String(c.account) === account))) return ['到那边的会话里做；要用调度程序开的这一个，先把那边的停掉，再签一次。'];
   if (!roster) return ['到那个会话里做。要换账号：是 App 的会话，归档了才换得了；是调度程序开的，现在还不能换。'];
   return own ? ['它是调度程序开的，到那个会话里做；现在还不能换账号。', own] : ['到那个会话里做；要换账号，先在 App 里归档那一个，再签。'];
 }
@@ -47,7 +74,8 @@ const ROOM = 'App 的会话，归档了就让出；调度程序开的，等它�
 
 /** Why it was not done, or not done to the end: `why` follows 没有做 or 没有做完. */
 type Why = (detail: string | undefined, c: Command | undefined, roster: Roster | undefined) => [why: string, next: string];
-const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
+const away = (w: Away): Why => () => [WAITING[w][0], '弄好了重新签；开工也可以换一个账号。'];
+const WHY: Readonly<Record<Exclude<Reason, Besides> | Ended | 'malformed', Why>> = {
   premise: (_, c) => (c?.kind === 'resume' ? ['这个任务没有标着“先停一下”', '不用再签。'] : ['签了之后，前提变了', '刷新，看现在的下一步。']),
   'no-account': () => ['没有选账号', '刷新，在开工的卡上选了账号再签。'],
   'before-launcher': (d, c) => {
@@ -77,11 +105,14 @@ const WHY: Readonly<Record<Reason | Ended | 'malformed', Why>> = {
   'old-channel': () => ['这个会话里送消息的程序是旧的一版，答不了消息', '先重启这个会话，再重新签。'],
   replied: () => ['会话已经答了', '不用再签。'],
   'not-resumed': () => ['会话停了，没有再开起来', '还要它，就再签一次重启。'],
+  'app-closed': away('app-closed'), 'app-signed-out': away('app-signed-out'), 'app-account': away('app-account'), 'app-unread': away('app-unread'),
+  'app-unset': () => ['Mac 上没有配 Antigravity', '加回配置才管得了；要停，到 App 里停。'],
+  'app-cannot': () => ['Antigravity 的会话做不了这一种', '照按钮旁边写的做。'],
 };
 /** The same table for a word that may be unknown to it. */
 const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roster): [string, string] => {
   if (reason === undefined) return ['没有写原因', '告诉会话。'];
-  const known = Object.hasOwn(WHY, reason) ? WHY[reason as Reason] : undefined;
+  const known = Object.hasOwn(WHY, reason) ? WHY[reason as keyof typeof WHY] : undefined;
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
@@ -104,16 +135,16 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
     if (reason === undefined) return { tone: 'wait', word: '已接受，排队中' };
     if (!Object.hasOwn(WAITING, reason)) return { tone: 'wait', word: `排队中：在等 ${reason}`, next: '这一页不认得它在等什么，告诉会话。' };
     const [on, next] = WAITING[reason as Waits];
-    return { tone: 'wait', word: `排队中：${on}`, next: isUrgent(c) ? '签好 5 分钟还没有交过去，就不做了。' : next };
+    return { tone: 'wait', word: `排队中：${on}`, next: isUrgent(c) && !isAway(reason) ? '签好 5 分钟还没有交过去，就不做了。' : next };
   },
   given: () => ({ tone: 'wait', word: '已交给调度程序', next: '还不知道送到没有，等它说。' }),
-  delivered: ({ over }) => (over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
+  delivered: ({ over, reason }) => (over && reason === 'app-ledger' ? { tone: 'wait', word: '做完了一轮，台账里还没有', next: '到会话里看它做到哪里；台账后来有了，这里会改成照做了。' } : over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
   done: (_, c, roster) => ({ tone: 'good', word: '照做了', next: c?.kind === 'stop' ? stopped(c, roster) : DONE[c?.kind ?? ''] }),
   'not-followed': (s, c, roster) => {
     if (s.reason === undefined) return { tone: 'bad', word: '送到了，没有照做', next: LOOK };
     if (s.reason === 'declined') return { tone: 'bad', word: '送到了，会话说没有做', next: LOOK };
     const [why, next] = whyOf(s, c, roster), sent = isUrgent(c) && c?.kind !== 'pause' && c?.kind !== 'resume' ? '没有做完' : '送到了，没有做完';
-    return { tone: 'bad', word: `${sent}：${why}`, next: ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
+    return { tone: 'bad', word: `${sent}：${why}`, next: s.reason === 'session-stopped' && isForApp(c) ? '要接着做签重启；另签一条推进，会写明这一条不再算数。' : ['session-stopped', 'cleared'].includes(s.reason) ? LOOK : next };
   },
   'no-report': ({ reason }) => (reason === 'superseded' ? { tone: 'wait', word: '送到了，没有回报：后面签的一条取代了它', next: '以后面那条为准。' }
     : { tone: 'wait', word: '送到了，做没做不知道：那一轮做完了，会话没有回报', next: LOOK }),
@@ -153,10 +184,15 @@ export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, ans
     if (Object.hasOwn(MESSAGE, s.at)) return MESSAGE[s.at]!(s);
     const his = s.at === 'queued' && s.reason === 'busy' ? HIS[roster?.find(x => x.session === c.target.session)?.status ?? 'busy'] : undefined;
     if (his) return { tone: 'wait', word: `排队中：${his[0]}`, next: his[1] };
-    if (s.at === 'not-done') {
+    if (s.at === 'not-done' && s.reason !== 'app-cannot') {
       const [why, next] = whyOf(s, c, roster);
       return { tone: 'bad', word: `没有送：${why}`, next };
     }
+  }
+  const own: Readonly<Record<string, readonly [word: string, next: string]>> = Object.hasOwn(WITH, s.at) ? WITH[s.at as keyof typeof WITH] : {};
+  if (s.reason !== undefined && !s.over && Object.hasOwn(own, s.reason)) {
+    const [word, next] = own[s.reason];
+    return { tone: STAGE[s.at](s, c, roster).tone, word: s.detail === 'running' ? `${word}，会话可能还在跑` : word, next };
   }
   return Object.hasOwn(STAGE, s.at) ? STAGE[s.at](s, c, roster) : { tone: 'wait', word: `走到了 ${[s.at, s.reason, s.detail].filter(Boolean).join(' ')}`, next: '这一页不认得它，告诉会话。' };
 }

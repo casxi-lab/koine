@@ -4,6 +4,7 @@
 import { lstatSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+import { ANTIGRAVITY } from '../shared/command/stages.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 
 export interface Tuned {
@@ -43,6 +44,17 @@ export interface Config {
   ledger?: { socket: string; worktrees: string; projects: string[]; koine?: string };
   /** How many notices a task's session may send. */
   notices: Limits;
+  /** The Antigravity App (koine/0.4/A02/T04, design row 6). None: nothing of it is asked, and no session is opened in it. */
+  antigravity?: AppConfig;
+}
+export interface AppConfig {
+  /** By the number that a command has for an account, the address that the App says is signed in. It is said nowhere else. */
+  accounts: Record<string, string>;
+  /** The directory whose project in the App the sessions are of. */
+  folder: string;
+  models: string[];
+  /** Where a command names none. */
+  model: string;
 }
 /** In an hour and in 24, to one task in an hour, and how many more are kept on the site in an hour (koine/0.4/A02/T02, design rows 50 and 52). */
 export interface Limits { hour: number; day: number; task: number; kept: number }
@@ -57,14 +69,21 @@ const isPath = (v: unknown): v is string => typeof v === 'string' && path.isAbso
 const isWord = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9.-]*$/.test(v);
 const all = (v: unknown, key: RegExp, value: (x: unknown) => boolean) => isObj(v) && Object.keys(v).length > 0 && Object.entries(v).every(([k, x]) => key.test(k) && value(x));
 const some = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isWord);
+const isAddress = (v: unknown): v is string => typeof v === 'string' && /^[^\s@]+@[^\s@]+$/.test(v);
+const areOther = (v: string[]): boolean => new Set(v.map(a => a.toLowerCase())).size === v.length;
 
 export function parseConfig(text: string): Config {
-  const c = JSON.parse(text) as unknown;
   const must = (ok: boolean, why: string) => {
     if (!ok) throw new Error(`the launcher's config: ${why}`);
   };
+  let c: unknown;
+  try {
+    c = JSON.parse(text);
+  } catch {
+    must(false, 'it is no JSON'); // the error itself has a piece of the file in it, which may be an address
+  }
   if (!isObj(c)) throw new Error('the launcher\'s config is no JSON object');
-  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix', 'ledger', 'notices'].includes(k));
+  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix', 'ledger', 'notices', 'antigravity'].includes(k));
   must(other.length === 0, `it does not know the key ${other.join(', ')}`);
   const missing = REQUIRED.filter(k => c[k] === undefined);
   must(missing.length === 0, `${missing.join(', ')} is missing`);
@@ -87,6 +106,10 @@ export function parseConfig(text: string): Config {
   const l = c.ledger, n = c.notices;
   must(l === undefined || (isObj(l) && Object.keys(l).filter(k => k !== 'koine').sort().join() === 'projects,socket,worktrees' && isPath(l.socket) && isPath(l.worktrees) && some(l.projects) && (l.koine === undefined || isPath(l.koine))), 'ledger is not the absolute paths socket and worktrees, koine if one is given, and projects, a list of keys');
   must(n === undefined || (isObj(n) && Object.entries(n).every(([k, v]) => Object.hasOwn(LIMITS, k) && isCount(v))), `notices is not ${Object.keys(LIMITS).join(', ')}, each a number of notices`);
+  const a = c.antigravity;
+  must(a === undefined || (isObj(a) && Object.keys(a).sort().join() === 'accounts,folder,model,models' && all(a.accounts, /^[1-9]$/, isAddress) && areOther(Object.values(a.accounts as object)) && isPath(a.folder) && some(a.models) && a.models.includes(a.model as string)),
+    'antigravity is not accounts, an address for each number from 1 to 9 and none twice, folder, an absolute path, models, a list of names, and model, one of them');
+  must(a === undefined || !Object.hasOwn(c.workspaces as object, ANTIGRAVITY), `workspaces has the name ${ANTIGRAVITY}, by which a command says that it is for the App`);
   return { label: LABEL, ...c, notices: { ...LIMITS, ...(n as Partial<Limits>) } } as unknown as Config;
 }
 

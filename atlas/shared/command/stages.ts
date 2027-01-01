@@ -39,8 +39,13 @@ export type StageName = keyof typeof STAGES;
  * What a command in the queue waits for: a session that cannot take it now, 继续 of its task, the ledger agent (or that it is
  * a newer one, reads the plan of the task's stage, or has read the main that the command was signed on), the launcher.
  */
-export const WAITS = ['busy', 'paused', 'ledger', 'agent-old', 'plan-unread', 'main-old', 'launcher', 'launcher-old'] as const;
+export const WAITS = ['busy', 'paused', 'ledger', 'agent-old', 'plan-unread', 'main-old', 'launcher', 'launcher-old', 'app-closed', 'app-signed-out', 'app-account', 'app-unread'] as const;
+/** Those of them that are of the Antigravity App (koine/0.4/A02/T04): it does not run, nobody is signed in, somebody else is (`detail`: which account, or `other`), or it cannot be read. */
+export const AWAY = ['app-closed', 'app-signed-out', 'app-account', 'app-unread'] as const satisfies readonly Waits[];
+export const isAway = (reason: string | undefined): reason is (typeof AWAY)[number] => AWAY.some(w => w === reason);
 export type Waits = (typeof WAITS)[number];
+/** A start with this in the place of a workspace is for the App, and its account one of the App's; `antigravity-1` is that in a `detail`. */
+export const ANTIGRAVITY = 'antigravity';
 
 /** Why one was not done that the launcher did not end: its own reasons are in launcher/protocol.ts. */
 export type Ended =
@@ -55,7 +60,7 @@ export interface Stage {
   at: StageName;
   reason?: string;
   detail?: string;
-  /** Of `delivered`: its turn is over without a word, and a command in the background may still have it report. */
+  /** Of `delivered`: its turn is over without a word, and a command in the background may still have it report, or the ledger may. */
   over?: true;
   /** Of `queued`: since when it waits for this. Of a message that got there, whatever came of it: when it did (UTC, to the second). */
   since?: string;
