@@ -55,7 +55,7 @@ describe('the box', () => {
   it('what is signed is what he wrote, less what is around it; 2,000 characters, of those that a command may have', () => {
     expect(message).toMatchObject({ kind: 'message', target: { session: TO }, body: { text: '停在哪里？\n要多久？' } });
     const note = messageNote;
-    expect([note('好'.repeat(2000)), note(`  ${'好'.repeat(2000)}\n`), note('甲\n乙')]).toEqual([undefined, undefined, undefined]);
+    expect([note('好'.repeat(2000)), note(`  ${'好'.repeat(2000)}\n`), note('甲\n乙'), note(''), note(' \n')]).toEqual([undefined, undefined, undefined, undefined, undefined]);
     expect(note('好'.repeat(2003))).toEqual({ wrong: true, text: '多了 3 个字，至多 2000 个。' });
     // So many of the longest there are make a command that is short enough.
     expect(note('\u{1F600}'.repeat(2000))).toBeUndefined();

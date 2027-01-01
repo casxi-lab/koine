@@ -236,7 +236,7 @@ export const messageDraft = (session: string, text: string): Draft => ({ command
 /** What there is to say of it, as `noteSaid` has it; what no command may have is said before it is to be signed. */
 export function messageNote(text: string): ReturnType<typeof noteSaid> {
   const said = noteSaid(text, MESSAGE_MOST);
-  if (said?.wrong) return said;
+  if (said?.wrong || noteText(text) === '') return said;
   try {
     commandText(commandOf(messageDraft('00000000', text), 0, new Uint8Array(16)));
     return said;

@@ -91,7 +91,7 @@ async function start(page: Page, path: string, topics: Record<string, unknown> =
 }
 /** One that was signed elsewhere, as the site has it. */
 function row(command: Partial<Command>, more: Partial<Row> = {}): Row {
-  const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), object: '1'.repeat(64), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
+  const text = commandText({ format: 'atlas-command/1', at: '2027-01-15T08:30:12Z', nonce: 'A'.repeat(22), ...(command.kind === 'message' ? {} : { object: '1'.repeat(64) }), body: { workspace: 'shared' }, ...command } as Command), digest = sha(text).toString('hex');
   return { number: `cmd-20270115T083012Z-${digest.slice(0, 8)}`, digest, command: text, received: '2027-01-15T08:30:14Z', status: 'accepted', ...more };
 }
 /** The ledger once he has signed the next batch of `BATCH`, and the number of that. */
@@ -586,6 +586,7 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     await expect(box(page).getByRole('combobox')).toHaveCount(onPage ? 1 : 0);
     const go = box(page).getByRole('button', { name: '看一遍再签' });
     await expect(go).toBeDisabled();
+    await expect(box(page).locator('[data-cell="note"]')).toHaveCount(0);
     await box(page).getByRole('textbox').fill(SAID);
     await go.click();
     await expect(confirmation(page)).toContainText(BATCH);
@@ -605,25 +606,27 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     if (onPage) {
       await expect(one.getByRole('heading')).toHaveText(`发给 ${BATCH} 的会话`);
       await expect(one.locator('[data-cell="text"]')).toContainText(SAID);
-      await expect(one).toContainText('01-15 00:31 送到');
+      await expect(one).toContainText('01-15 00:30 签 · 2027-01-15 00:31 送到');
       await expect(page.locator('#recent')).toContainText('还没有命令');
       await expect(box(page).getByRole('textbox')).toHaveValue('');
     } else await expect(say(page)).toBeEnabled(); // for the next one
   });
 }
 
-test('T02, case 12: where there is no launcher, or one that gives no answers on, nothing of a message is anywhere', async ({ page }) => {
-  for (const topic of [launcher(), null]) {
-    for (const path of ['/sessions', `/e/${BATCH}`, '/commands']) {
-      await start(page, path, { launcher: topic });
-      if (path === '/commands') await expect(page.locator('#recent')).toBeVisible();
-      else await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+for (const [what, topic] of [['there is no launcher', null], ['the launcher gives no answers on', launcher()]] as const) {
+  test(`T02, case 12: where ${what}, nothing of a message is on any of the three pages`, async ({ page }) => {
+    await start(page, '/commands', { launcher: topic });
+    for (const path of ['/commands', '/sessions', `/e/${BATCH}`]) {
+      if (path !== '/commands') {
+        await page.goto(path);
+        await quiet(page);
+      }
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(say(page)).toHaveCount(0);
       await expect(page.locator('#messages')).toHaveCount(0);
-      await page.unrouteAll();
     }
-  }
-});
+  });
+}
 
 test('T02: a session whose channel server is the old one is to be started anew first, and what was written and not signed is still there', async ({ page }) => {
   const { say: tell } = await start(page, '/sessions', TALK), one = page.locator(`[data-session="${SESSION}"]`);
@@ -647,7 +650,7 @@ const HOSTILE = [
 ].join('\n');
 
 test('T02, case 14: an answer is shown as text, whatever is in it: nothing runs, nothing is a link, and nothing is drawn outside its box', async ({ page }) => {
-  const message = (reply: string, n: number) => row({ kind: 'message', target: { session: SESSION }, body: { text: '你停在哪里？' }, nonce: `${n}`.padEnd(22, 'A'), object: undefined }, { stage: { at: 'done', reason: 'replied', since: '2027-01-15T08:31:00Z' }, reply });
+  const message = (reply: string, n: number) => row({ kind: 'message', target: { session: SESSION }, body: { text: '你停在哪里？' }, nonce: `${n}`.padEnd(22, 'A') }, { stage: { at: 'done', reason: 'replied', since: '2027-01-15T08:31:00Z' }, reply });
   const { server, say: tell } = await start(page, '/commands', TALK), reply = page.locator('[data-cell="reply"]'), text = reply.locator('div > div').first();
   const show = async (of: string, n: number) => {
     server.rows = [message(of, n)];
@@ -656,14 +659,19 @@ test('T02, case 14: an answer is shown as text, whatever is in it: nothing runs,
     await center(reply);
   };
   const plain = (s: string) => s.replace(/[\u0301\u0323\u0e49]/g, '');
-  /** What is above the text, and under it. */
-  const around = async () => [await reply.locator('p').screenshot(), await reply.getByRole('button').screenshot()];
+  /** What is above the text, and under it, folded and opened. */
+  const around = async () => {
+    const beside = async () => [await reply.locator('p').screenshot(), await reply.getByRole('button').screenshot()], folded = await beside();
+    await reply.getByRole('button').click();
+    await center(reply);
+    return [...folded, ...(await beside())];
+  };
   const marks = [`a${'\u0301\u0323'.repeat(500)}`, ...Array<string>(4).fill('样例'), `${'a\u0323'}${'\u0323'.repeat(500)}`, '末行'].join('\n');
   await show(plain(marks), 1);
   const before = await around();
   await show(marks, 2);
   const now = await around();
-  expect(now.map((shot, i) => shot.equals(before[i])), 'what stacks up is drawn over what is beside it').toEqual([true, true]);
+  expect(now.map((shot, i) => shot.equals(before[i])), 'what stacks up is drawn over what is beside it').toEqual([true, true, true, true]);
 
   await show(HOSTILE, 3);
   const sides = () => page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth');
@@ -708,7 +716,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.setTimeout(180_000);
     const shot = shots(page, info, theme);
     await page.emulateMedia({ colorScheme: theme });
-    const said = (text: string, n: number, more: Partial<Row>) => row({ kind: 'message', target: { session: SESSION }, body: { text }, nonce: `${n}`.padEnd(22, 'A'), object: undefined }, more), since = '2027-01-15T08:31:00Z';
+    const said = (text: string, n: number, more: Partial<Row>) => row({ kind: 'message', target: { session: SESSION }, body: { text }, nonce: `${n}`.padEnd(22, 'A') }, more), since = '2027-01-15T08:31:00Z';
     const { server, say: tell } = await start(page, '/commands', TALK);
     server.rows = [
       said('桌面那一半先合，手机的等我看过截图再说。', 1, { stage: { at: 'queued', reason: 'busy' } }),
@@ -721,7 +729,7 @@ for (const theme of ['light', 'dark'] as const) {
     await shot('message-1-page');
     await shot('message-2-page-whole', true);
 
-    await start(page, '/sessions', TALK);
+    await page.goto('/sessions');
     await center(say(page));
     await shot('message-3-session');
     await say(page).click();
@@ -730,7 +738,7 @@ for (const theme of ['light', 'dark'] as const) {
     await box(page).getByRole('button', { name: '看一遍再签' }).click();
     await expect(confirmation(page)).toBeVisible();
     await shot('message-5-confirm');
-    await start(page, `/e/${BATCH}`, TALK);
+    await page.goto(`/e/${BATCH}`);
     await page.locator('#advance').scrollIntoViewIfNeeded();
     await shot('message-6-task');
   });
