@@ -1,0 +1,34 @@
+site	place	name	algorithm	gate
+P01	repl/tests/session.rs:160	Random	xorshift64	集成测试目标
+P02	src/elimination/tests.rs:62	Sequence	线性同余	只在测试构建中编译
+P03	src/main.rs:2610	SplitMix64	SplitMix64	只在测试构建中编译
+P04	src/multivariate/tests.rs:104	SplitMix64	SplitMix64	只在测试构建中编译
+P05	src/number/dyadic_tests.rs:35	Sequence	线性同余	只在测试构建中编译
+P06	src/number/integer_tests.rs:22	Sequence	线性同余	只在测试构建中编译
+P07	src/numerical/dyadic_tests.rs:87	局部闭包或变量	线性同余	只在测试构建中编译
+P08	src/numerical/elementary/enclosures_tests.rs:516	Sequence	SplitMix64	只在测试构建中编译
+P09	src/numerical/rb_tests.rs:434	SplitMix	SplitMix64	只在测试构建中编译
+P10	src/polynomial/tests.rs:82	局部闭包或变量	SplitMix64	只在测试构建中编译
+P11	src/registry/tests.rs:227	Sequence	线性同余	只在测试构建中编译
+P12	src/session/tests.rs:7816	SplitMix64	SplitMix64	只在测试构建中编译
+P13	src/test_support.rs:12	Sequence	线性同余	逐项带测试条件；模块声明本身没有条件
+P14	tests/binary64.rs:74	SplitMix64	SplitMix64	集成测试目标
+P15	tests/command.rs:1746	SplitMix64	SplitMix64	集成测试目标
+P16	tests/factorization.rs:83	SplitMix64	SplitMix64	集成测试目标
+P17	tests/integers.rs:149	SplitMix64	SplitMix64	集成测试目标
+P18	tests/iterator_commands.rs:127	SplitMix64	SplitMix64	集成测试目标
+P19	tests/multivariate_algebra.rs:36	SplitMix64	SplitMix64	集成测试目标
+P20	tests/number_fields.rs:45	SplitMix64	SplitMix64	集成测试目标
+P21	tests/partial_fractions.rs:101	SplitMix64	SplitMix64	集成测试目标
+P22	tests/polynomial_properties.rs:198	SplitMix64	SplitMix64	集成测试目标
+P23	tests/polynomials.rs:3113	SplitMix64	SplitMix64	集成测试目标
+P24	tests/random_requests.rs:94	SplitMix64	SplitMix64	集成测试目标
+P25	tests/rational_algebra.rs:80	SplitMix64	SplitMix64	集成测试目标
+P26	tests/real_sets.rs:66	SplitMix64	SplitMix64	集成测试目标
+P27	tests/support/mod.rs:18	Sequence	SplitMix64	集成测试的共用模块；分配检查的程序也编译它，不在 kalyx 包内
+P28	tests/syntax_properties.rs:191	SplitMix64	SplitMix64	集成测试目标
+P29	tests/term_call_properties.rs:397	SplitMix64	SplitMix64	集成测试目标
+P30	tests/term_properties.rs:181	SplitMix64	SplitMix64	集成测试目标
+P31	tests/terms.rs:3917	SplitMix64	SplitMix64	集成测试目标
+P32	tests/value.rs:2281	Rng	线性同余	集成测试目标
+P33	xtask/src/formal/vendor.rs:1294	局部闭包或变量	线性同余，增量 1	测试模块，不进库

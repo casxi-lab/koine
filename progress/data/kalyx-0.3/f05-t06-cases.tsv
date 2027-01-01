@@ -1,0 +1,86 @@
+case	criterion	group	input	expected	batch
+C01	D1	结构检查	一个测试读 `src/` 下的全部源文件，跳过带测试条件的项与只由它们声明的文件	其余代码中没有清单 P01 至 P33 所用的五个生成器常数；另以造出的源文件核对它查得出每个常数，并放过测试条件之内的与 ChaCha20 的四分之一轮	1
+C02	D1	计数器	计数器为 2^64-1 时取一块	OutsideDomain；计数器为 2^64-2 时成功，之后为 2^64-1	1
+C03	D2	分叉性质	256 个固定种子：父流先取若干块再分叉，与不取就分叉	子流相同	1
+C04	D2	分叉性质	256 个固定种子：同一父流的两个不同标签	键不同，各前 4 块都不同；同一标签得到同一子流	1
+C05	D2	分叉性质	256 个固定种子：标签 a、b 与 b、a	键不同	1
+C06	D2	分叉性质	256 个固定种子：父流与两个子流交替取数，与各自单独取数	每条流的输出逐位相同	2
+C07	D2	重现	256 个固定种子：同一请求序列（建流、分叉、取数、排列）经两个会话各跑一遍	每一行的字节相同	2
+C08	D2	纯函数	每个库入口成功与失败之后	输入的流不变	2
+C09	D3	取数	范围大小 2 至 64 共 63 个，逐个输出核对全部 2^64 个字	每个输出接受的字恰为 floor(2^64/S) 个；办法见读法 R11	2
+C10	D3	取数	范围大小 2^64+1，给定的字：(0,0)、(2^64-1,0)、(0,1)、(1,1)、(5,2)	依次得 0、2^64-1、2^64、拒绝、5（高出 65 位的部分掩去）	2
+C11	D3	排列	长度 0 至 6，逐个列出下标的全部取法，共 874 种	每个排列恰出现一次	2
+C12	D3	标识	RandomAlgorithm	进 api/public-enums.txt；穷尽匹配的文档测试编译失败（E0004）；`SampleResult` 的 algorithm 是这个变体。结果记录里的写法见 C44、C56	1
+C13	D4	登记	种类表第 51 行 random-stream，标签 0x4D	登记 53 种；费用 (1, 48+8p)；未知标签的测试不再含 0x4D	1
+C14	D4	显示	from_seed(42) 两次、分叉 1 再 2 与直接由同一状态解码	显示的字节各自相同；按输出字节计费，少 1 字节得 ResourceLimit 且没有部分输出	1
+C15	D4	相等	同一状态的两个值；只差计数器、键或路径的两个值	True；False	1
+C16	D4	编码	键 000102…1f，计数器与路径 0，[]	014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fffff	1
+C17	D4	编码	键 000102…1f，计数器与路径 300，[0, 7]	014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2d01ff02ffff07ff	1
+C18	D4	编码	键 000102…1f，计数器与路径 2^64-1，[2^64-1]	014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00081c3846381c0801ff01ff00081c3846381c0801ff	1
+C19	D4	畸形编码	算法码 00：014d00000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fffff	InvalidEncoding	1
+C20	D4	畸形编码	算法码 02：014d02000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fffff	InvalidEncoding	1
+C21	D4	畸形编码	键只有 31 字节：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e	InvalidEncoding	1
+C22	D4	畸形编码	计数器末位为 0：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0100ffff	InvalidEncoding	1
+C23	D4	畸形编码	计数器 2^64：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f01081c3846381c0801ffff	ResourceLimit，IntegerBits	1
+C24	D4	畸形编码	标签 2^64：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fff01ff01081c3846381c0801ff	ResourceLimit，IntegerBits	1
+C25	D4	畸形编码	声明 129 个标签，没有内容：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fff81ff	ResourceLimit，Depth	1
+C26	D4	畸形编码	声明 2 个标签，只有 1 个：014d01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fff02ff07ff	InvalidEncoding	1
+C27	D4	限额次序	存储限额 55 字节，一个标签 2^64；限额 56 字节	先报 StorageBytes；限额够时报 IntegerBits	1
+C28	D4	往返	固定种子 128 个随机流	编码后解码得到相等的值，再编码字节相同	1
+C29	D4	缓存键	依赖含同一个流状态的两次请求	键相同	1
+C30	D4	缓存键	流推进之后（计数器加 1）	键不同	1
+C31	D4	缓存键	分叉之后	键不同	1
+C32	D4	分配	种子表中每种一个值，含随机流；随机流的构造、分叉、显示、编码与解码	checks/allocation 报 0 B 泄漏	1
+C33	D5	rand-stream	无会话：input 42	random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[])	2
+C34	D5	rand-stream	无会话：input -129，algorithm=chacha20	random-stream(chacha20, key=0x6cd1f7bd496fb6521383f03d2b9fbb4f95c4d8e443a7e2b62fbcbd2125042bcb, counter=0, path=[])	2
+C35	D5	rand-stream	input 1/2；input "a"	Unsupported，操作数 0	2
+C36	D5	rand-stream	input 42，algorithm=pcg64	Syntax，操作数 1，位置为这个词	2
+C37	D5	rand-stream	input x，没有绑定；有会话与无会话	UnknownSymbol，操作数 0，没有位置	2
+C38	D5	rand-fork	s = rand-stream 42；input s，label=1	random-stream(chacha20, key=0xa398490daa6ad55ca1ba97cbd677cbb32ccbff9f60d420151fe1363af92cc10f, counter=0, path=[1])	2
+C39	D5	rand-fork	s = rand-stream 42；input s，label=18446744073709551615	random-stream(chacha20, key=0x1a08973b2bb51cc54983b7994d795b2daaeb6963ec85eac8b3627f282bf9ee5b, counter=0, path=[18446744073709551615])	2
+C40	D5	rand-fork	s = rand-stream 42；input s，label 为 -1、1/2、18446744073709551616	Unsupported，操作数 1	2
+C41	D5	rand-fork	无会话：input s，label=1	UnknownSymbol，操作数 0，没有位置	2
+C42	D5	rand-fork	input 1，label=1	Unsupported，操作数 0	2
+C43	D5	rand-fork	路径已有 128 个标签的流，label=0，默认限额	ResourceLimit，Depth	2
+C44	D5	rand-int	s = rand-stream 42；input s，low=1，high=6	record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=1, path=[]), values: list(1))	2
+C45	D5	rand-int	s = rand-stream 42；input s，low=1，high=6，count=9	record(algorithm: "chacha20", consumed: 2, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=2, path=[]), values: list(1, 6, 5, 5, 1, 2, 5, 6, 4))	2
+C46	D5	rand-int	s = rand-stream 42；input s，low=7，high=7，count=3	record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), values: list(7, 7, 7))	2
+C47	D5	rand-int	s = rand-stream 42；input s，low=1，high=6，count=0	record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), values: list())	2
+C48	D5	rand-int	s = rand-stream 42；input s，low=-1000000000000000000000000000000，high=1000000000000000000000000000000，count=5	record(algorithm: "chacha20", consumed: 2, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=2, path=[]), values: list(-299126419752770610755179428389, -482417910437962778052560958609, 620536903819313496216475832759, 806859502138289890555462170738, -951932447272899934574358584103))	2
+C49	D5	rand-int	s = rand-stream 42；input s，low=6，high=1	OutsideDomain，操作数 0	2
+C50	D5	rand-int	s = rand-stream 42；input s，low=1/2 或 high="a"	Unsupported，该操作数	2
+C51	D5	rand-int	s = rand-stream 42；input s，low=1，high=6，count=-1	Unsupported，操作数 3	2
+C52	D5	rand-int	s = rand-stream 42；input s，low=7，high=7，count=18446744073709551616；count=8193，默认限额	ResourceLimit，Nodes；取数之前就报，工作量与 count 无关	2
+C53	D5	rand-int	e = decode-value "014d01c6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf00081c3846381c0801ffff"；input e，low=1，high=6；同一流 low=7，high=7	OutsideDomain，操作数 0；后者成功，消耗 0 块	2
+C54	D5	rand-int	无会话：input s；input list(1)	UnknownSymbol；Unsupported；都是操作数 0	2
+C55	D5	rand-int	库函数，low=-(2^64-1)，high=2^64-1；整数限额 64 位与 65 位	64 位时取数之前报 ResourceLimit，IntegerBits；65 位时 256 个固定种子都成功	2
+C56	D5	rand-permute	s = rand-stream 42；input list(1, 2, 3, 4, 5)，stream=s	record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=1, path=[]), value: list(5, 2, 3, 4, 1))	2
+C57	D5	rand-permute	s = rand-stream 42；input list()；list(x)，stream=s	record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), value: list())；record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), value: list(x))	2
+C58	D5	rand-permute	s = rand-stream 42；input tuple(1, 2)；input 1，stream=s	OutsideDomain，操作数 0	2
+C59	D5	rand-permute	无会话：input list(1)，stream=s	UnknownSymbol，操作数 1，没有位置	2
+C60	D5	rand-permute	input list(1)，stream=1	Unsupported，操作数 1	2
+C61	D5	rand-permute	e = decode-value "014d01c6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf00081c3846381c0801ffff"；input list(1, 2)，stream=e	OutsideDomain，操作数 1	2
+C62	D5	次序	s = rand-stream 42；input tuple(1)，stream 为 "1 +"	Syntax，操作数 1：先读完操作数，再查种类	2
+C63	D5	程序	run 后接四条命令的名字	Unsupported，与现在相同；程序可用的命令不增加	2
+C64	D5	取出新流	s = rand-stream 42；r = rand-int s，low=1，high=6，count=3；t = col-field r，field=stream；rand-int t，low=1，high=6，count=3	record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=2, path=[]), values: list(4, 1, 5))	2
+C65	D5	登记	唯一分派表、操作名索引、未知操作的消息、元数据与清点测试	四条都在；操作数由 101 变为 105（以合入时的 main 为准），长度与计数同改	2
+C66	D5	分配	会话中依次建流、分叉、取数、排列	checks/allocation 报 0 B 泄漏	2
+C67	D5	文档	逐页核对：架构页、形式化页、语义页、README；随机流、值、编码、依赖、命令入口、会话、命令行七份契约；接口约定第 16、17 条	架构页写等级 A1 与首个生产调用者；随机流契约写现状，Not yet 表写用户层 0.6、准随机求积 0.6、流状态进快照 1.0；各页不再写“计划中”或旧的种数、操作数	2
+C68	D1	既有的拒绝	guard 仍拒 getrandom、rand 一族、RandomState、SystemTime	规则与测试不动：`xtask/src/guard.rs` 的 rejects_getrandom_in_the_lock_file_even_when_listed、denies_the_rand_rayon_and_crossbeam_families，`xtask/src/scan.rs` 的 rejects_random_state、rejects_system_time	1
+C69	D4	编码的深度	路径有 3 个标签的流，深度限额 2 与 3	编码得 ResourceLimit，Depth；限额 3 时成功	1
+RB01	D2	代表输入	rand-stream 42	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB02	D2	代表输入	rand-stream -129	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB03	D2	代表输入	rand-fork s，label=1	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB04	D2	代表输入	rand-fork，路径已有 3 个标签	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB05	D2	代表输入	rand-int s，1 至 6，1 个	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB06	D2	代表输入	rand-int s，0 至 2^63，12 个（拒绝 14 次，4 块）	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB07	D2	代表输入	rand-int s，-10^30 至 10^30，5 个（拒绝 2 次，2 块）	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB08	D2	代表输入	rand-int s，7 至 7，3 个（0 块）	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB09	D2	代表输入	rand-permute list(1, …, 10)（2 块）	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB10	D2	代表输入	rand-permute list(x)	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
+RB11	D2	代表输入	库函数：编码与解码路径 [0, 7] 的流	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	1
+RB12	D2	代表输入	库函数：分叉与取一块	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	1
+RB13	D2	边界	session-set r 为 RB05、RB09，逐个计费处取消，限额各少 1	绑定、会话版本与原来的流不变，不写半行	2
+RB14	D2	边界	RB06 的请求，假时钟在中途到期	DeadlineExceeded，绑定与版本不变	2
+RB15	D2	边界	嵌套 1,000 层的列表作排列的元素，2 MiB 线程栈	成功，深度限额放宽到够用	2
+RB16	D2	边界	四条命令各 1,000 个固定种子的随机请求，四分之一给小的限额，各跑两遍	不 panic，没有 Internal，两遍的行字节相同；成功与出错各多于 200 个	2
