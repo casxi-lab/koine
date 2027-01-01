@@ -1,0 +1,27 @@
+reading	criterion	content	basis
+R01	D1	公开向量 9 条取自 RFC 8439 原文（2018 年 6 月）：2.1.1、2.2.1、2.3.2、2.4.2 各 1 条，附录 A.1 的第 1 至 5 条。已从原文抽出，并以 crate 之外的另一份实现重算，全部相等；批 1 的一名审查者再独立重算一遍。契约与 ADR-0104 把它写成 2015 年 5 月，那是它的前身 RFC 7539 的日期；契约在批 1 改正，ADR 一处报给项目会话	向量表 K1 至 K9；RFC 8439 第 2.1.1、2.2.1、2.3.2、2.4.2 节与附录 A.1
+R02	D1	结构检查放进 guard 已有的源码扫描：kalyx 包的非测试代码中出现 SplitMix64 与线性同余用的五个常数之一即报。扫描按语法树区分测试代码，CI 已经在跑。清单 33 处中 32 处含这些常数，余下一处在 `repl/tests`，不进库。它只认已知的形状；测试模块里的类型被生产代码引用时，发布构建本来就编译不过	任务行 D1；清单 P01 至 P33；`kalyx@411efdabd:xtask/src/scan.rs`
+R03	D1	任务行写 `src/` 下线性同余 4 处，那是立项时的数。现在全仓库 33 处：`src/` 12（线性同余 6、SplitMix64 6）、`tests/` 19、`repl/` 1、`xtask/` 1。`src/test_support.rs` 的模块声明没有测试条件，靠逐项的条件排除，正是检查要看住的一处	清单；`kalyx@411efdabd:src/lib.rs`、`src/test_support.rs`
+R04	D1	种子的字节：16 字节的标签在前，紧接种子的最短补码，低位字节在前。0 为 `00`，-1 为 `ff`，127 为 `7f`，128 为 `80 00`，-128 为 `80`，-129 为 `7f ff`。标签定长，补码取最短的一种，所以不同的种子得到不同的原像，不加分隔与长度。ADR 与契约写了标签、有符号小端与规范，没有写次序与最短；这里补上，不改已定的内容	ADR-0104 决策 10 第 2 点；契约 “Root-seed derivation”；向量 V01 至 V09
+R05	D1	公开接口放 `kalyx::random`：`RandomAlgorithm`、`RandomStream`、`SampleResult<T>`。契约写 `from_seed(&BigInt)`，公开的整数类型是 `Integer`，照它改；会分配或循环的函数最后一个参数是 `Context`，`from_key_bytes` 不分配，不带。`SampleResult` 的字段公开，照接口约定加 `#[non_exhaustive]`。取一块的函数也公开，返回 `SampleResult<[u8; 64]>`，批 1 的生成器由它与 `fork` 调用	接口约定 1、3；契约 “Stream state”
+R06	D1	计费只看操作数：取一块 64 单位，即每字节 1 单位，与摘要的惯例相同；种子按原像的字节数；分叉为一块加新路径的长度。次序是核对、计费、计算	接口约定 7；`kalyx@411efdabd:src/encoding.rs` 中摘要的计费
+R07	D2	一次请求从流的计数器起，按块号、块内从低到高依次取 64 位字，`count` 个数接着用同一块；请求结束时末块余下的字丢掉，下一次请求从新的一块起。`consumed` 是用到的块数，新流的计数器等于旧的加 `consumed`。所以一次取 2 个与分两次各取 1 个，第 2 个数一般不同：前者是同一块的第 2 个字，后者是下一块的第 1 个字。写进契约，由 V25 至 V46 钉住	契约 “Stream state” 与 “Sampling” 两节；任务行 D2
+R08	D2	回归向量 46 条，由 crate 之外的模型算出，放 `vectors/`，逐条重放。种子 9、块 5、分叉 6、值 4 在批 1；取数 14、排列 7、连着的请求 1 在批 2	向量表 V01 至 V46
+R09	D2	分叉与重现的性质 5 条，各 256 个固定种子（C03 至 C07）。子流的键由父流的键与标签决定，与父流取了多少无关	任务行 D2；契约 “Independence guarantees”
+R10	D2	流是不可变的值，操作返回新流，所以失败与取消都不会推进原来的流；绑定只在请求成功之后提交。拒绝取样的每一轮先计费再看结果，第 1 至第 K 次计费处都能取消。轮数没有另设上限，由 `max_work` 管	共用判据 RB；RB01 至 RB16
+R11	D3	无偏的穷举核对直接对着实现做，不缩小字长。对固定的范围大小 S 与输出 v，接受的字是一段连续的区间，因为乘积随字递增；测试在区间两端与两端之外各取一个字核对，再数区间的长度，得到每个 v 恰有 floor(2^64/S) 个字。S 取 2 至 64，共 63 个范围	任务行 D3；契约 “Unbiased uniform integer sampling”
+R12	D3	每个数先计 1 单位，每次拒绝再计 1 单位；S=1 也计，所以很大的 `count` 一样受 `max_work` 管。范围大于 2^64 时，先取的字是低位	契约同一节：每一轮拒绝计 1 单位
+R13	D3	排列的核对：把取下标的一步换成给定的下标，n 为 0 至 6 时列出全部取法，每个排列恰出现一次。元素可以是任何种类，也可以重复	任务行 D3；契约 “Random permutation”
+R14	D3	“输出变了就换算法标识”的规则，契约只写到位流；补一句，种子的派生、分叉、取数与排列的办法也包括在内，否则同一个 `chacha20` 可以给出不同的结果	契约 “Stability rule”；任务行 D2
+R15	D4	两个流状态不同就是不同的值，`col-equal` 得 `False`：算法、键、计数器与路径都是值的一部分。迭代器的状态不同得 `Unknown`，是因为它代表一列元素；流代表的是状态本身	值契约 “Equality of atoms”；C15
+R16	D4	批 1 就加 `Answer::RandomStream`：没有它，`decode-value` 给不出这种值，只能报 `Internal`。显示照契约；`answer` 行的字段不变，不加行种类	命令入口契约 “Changes without co-signature”；先例为 F05/T05 的三个变体
+R17	D4	编码照 `RandomStreamEncoding` 的陈述，不改陈述。读的次序：算法、键、计数器、标签个数、存储、各个标签。单独的流也要在读标签之前核对存储，现有的通用办法对单独的值不查，这里另查。计数器或标签超过 2^64-1 时，错误里的 `allowed` 是两个上限中较小的一个，与 `precision` 现在的做法相同，不改公共函数	`kalyx@411efdabd:verification/Kalyx/Statements/Encoding/Programs.lean`；C16 至 C28
+R18	D4	缓存键 3 条：状态相同则键相同，推进与分叉之后都不同。“不产生键时负例 1 条”不适用：ADR-0105 决策 8 选定流的编码进键，没有因为流而不产生键的情形；`Ok(None)` 只给外部依赖，已有负例	ADR-0105 决策 8 与 D3 专节；C29 至 C31
+R19	D5	流没有输入写法，照迭代器的先例：操作数整个是存储名时取存下的值；没有绑定的名字报 `UnknownSymbol`；别的种类的字面量报 `Unsupported`；都没有位置。四条命令不进“仅会话操作”的闭合清单，那份清单会签过，不能加。结果是无会话时只有 `rand-stream` 能成功，写进契约与命令行契约，并配负例；不经会话的程序用库函数	会话契约 “Bound names in operands”；`kalyx@411efdabd:src/command/iterator.rs`；C37、C41、C54、C59
+R20	D5	错误种类照契约：`rand-permute` 的输入不是列表报 `OutsideDomain`，`low` 大于 `high` 报 `OutsideDomain`，计数器用尽报 `OutsideDomain`。契约没有写的照先例：流、整数、`count`、`label` 的种类或范围不对报 `Unsupported`；算法名不认识报 `Syntax`，带位置，同舍入方式。前一种与集合、迭代命令不一致，它们对种类不对一律报 `Unsupported`：照已定的契约做，在会话契约那条通则旁写明例外	契约 “Random permutation”、“Sampling”；会话契约 “Errors of a whole name”
+R21	D5	成败不随取到的数变：整数位数只在取数之前对 `high - low` 核对一次，结果落在两端之间，不再核对；`count` 先与节点限额比，再取第一个数	C52、C55；接口约定 7
+R22	D5	无隐含约定：算法写在流与结果里，个数由 `values` 的长度看出。两端都包含只写在文档里，结果没有写出，结果的字段又是定好的，所以把 `rand-int` 列进接口约定第 17 条的例外清单	接口约定 17；ADR-0104 决策 10 的结果表
+R23	D5	程序里仍不能运行这四条命令，语法契约的清单不变。它们的计算写成从值到答案的函数，与读操作数分开，照迭代命令现在的结构	`kalyx@411efdabd:src/command/operands/given.rs`；C63
+R24	D5	O 切片 0 行：标注表 827 行的代码只有 X3-ENTRY、O-REPL、O1、O-PRG、O-ENV、X3、O-CLI 七种，没有随机流；冻结树的向量也没有随机命令	`koine@105c7cb65:progress/data/kalyx-0.3/annotations.tsv`；`kalyx@411efdabd:vectors/cli_cases.tsv`
+R25	D5	等级：生成器、分叉、取数与排列为 A1，编码为 A2。契约的 Extractability 一节照程序契约的先例写明不设 `paths` 块的理由；编码的新代码在 `src/encoding/` 之内，那里已在 `subset` 清单中。架构页加一行，首个生产调用者是 `rand-stream`；形式化页的一行改成现状	任务行 D5；`kalyx@411efdabd:docs/architecture.md`、`docs/formal-verification.md`
+R26	D2	共用判据 RB 的代表输入 12 组（RB01 至 RB12），另 4 条边界；随机请求每条命令 1,000 个，共 4,000 个。要用流的请求都经会话	共用判据 RB
