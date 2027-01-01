@@ -245,7 +245,7 @@ describe('an answer, once the ledger has it', () => {
     await t.wait(2);
     t.c.absorb();
     await t.wait(2);
-    expect([await t.of(c), t.count()]).toEqual(['delivered', 2]);
+    expect([await t.of(c), t.count()]).toEqual(['delivered merged', 2]);
   });
 });
 
@@ -306,6 +306,114 @@ describe('an old copy of a state directory that is put back', () => {
       expect([await t.of(c), t.count()], when).toEqual(['unknown', 2]);
     }
   });
+
+  it('A02/T03, case 26: nor is one that came into another turn first, whenever the copy is from: what the record has more often than the account says is not sent again', async () => {
+    for (const which of [['launcher'], ['verifier'], ['launcher', 'verifier']] as const) for (const from of ['waiting', 'merged', 'merged and read'] as const) for (const last of ['merged', 'its own turn', 'done'] as const) {
+      const t = await begun(), [q] = await t.asked(ONE), label = `${which.join()}, ${from}, ${last}`;
+      t.wire.program = undefined;
+      const c = await t.answer(q);
+      await t.wait(2);
+      let putBack = copied(t, ...which);
+      t.restart('launcher');
+      t.c.set('busy');
+      await t.wait(2);
+      t.c.absorb();
+      await t.wait(1);
+      if (from === 'merged') putBack = copied(t, ...which);
+      if (from === 'merged and read' || last === 'done') t.c.ack(t.messages()[0].number);
+      await t.wait(2);
+      if (from === 'merged and read') putBack = copied(t, ...which);
+      if (last !== 'merged') {
+        t.c.finish();
+        await t.wait(2);
+      }
+      if (last === 'done') {
+        t.c.finish();
+        await t.wait(2);
+      }
+      const had = t.messages().map(m => m.seq);
+      expect([had, await t.of(c)], label).toEqual([last === 'merged' ? [1] : [1, 2], last === 'merged' ? 'delivered merged' : last === 'done' ? 'done' : 'delivered']);
+      putBack();
+      await rests(t);
+      const seqs = t.messages().map(m => m.seq), isLost = which[0] === 'launcher' && (from === 'waiting' || last !== 'merged') && from !== 'merged and read' && !(which.length === 1 && last === 'done');
+      // Each is there once, and where the launcher's own account had not all of them nothing was sent after it was put back. What had come to its end for the verifier it does not ask after.
+      expect([seqs, await t.of(c)], label).toEqual(isLost ? [had, 'unknown'] : from === 'merged and read' || last === 'done' ? [[1, 2], 'done'] : [[1, 2, 3], 'no-report']);
+    }
+  }, 120_000);
+});
+
+describe('an answer that comes into another turn', () => {
+  /** A session in a turn, into which the answer has come. */
+  const merged = async () => {
+    const t = await begun(), [q] = await t.asked(ONE);
+    t.c.set('busy');
+    const c = await t.answer(q);
+    await t.wait(2);
+    t.c.absorb();
+    await t.wait(2);
+    return { t, c };
+  };
+  const MERGED = { at: 'delivered', detail: 'merged', since: expect.any(String) };
+
+  it('A02/T03, cases 18 and 20: the site hears that it is to be said again, or what that waits for, and that it was read only once it had its own turn, too', async () => {
+    const { t, c } = await merged(), said = () => t.report(c).stage;
+    expect(said()).toEqual(MERGED);
+    t.c.ack(t.messages()[0].number);
+    await t.wait(700);
+    expect([said(), t.count()]).toEqual([MERGED, 1]);
+    t.wire.program = undefined;
+    await t.wait(3);
+    expect(said()).toMatchObject({ at: 'queued', reason: 'launcher' });
+    t.restart('verifier');
+    t.restart('launcher');
+    await t.wait(3);
+    expect(said()).toEqual(MERGED);
+    await t.sign('stop');
+    await t.wait(3);
+    expect(said()).toMatchObject({ at: 'queued', reason: 'session-stopped' });
+    await t.sign('restart');
+    await t.wait(3);
+    t.mac.world.last.finish();
+    await t.wait(3);
+    expect([said(), t.messages().map(m => m.seq)]).toEqual([{ at: 'delivered', since: expect.any(String) }, [1, 2]]);
+    t.mac.world.last.finish();
+    await t.wait(3);
+    expect(said()).toEqual({ at: 'done', since: expect.any(String) });
+  }, 120_000);
+
+  it('A02/T03, case 18: after four times it waits, and goes on when its session is opened anew', async () => {
+    const { t, c } = await merged();
+    for (const _ of [2, 3, 4]) {
+      t.c.yields();
+      t.c.set('busy');
+      await t.wait(2);
+      t.c.absorb();
+      await t.wait(2);
+    }
+    t.c.finish();
+    await t.wait(700);
+    expect([t.report(c).stage, t.messages().map(m => m.seq)]).toEqual([{ at: 'queued', reason: 'no-turn', since: expect.any(String) }, [1, 2, 3, 4]]);
+    t.restart('verifier');
+    await t.sign('restart');
+    await t.wait(3);
+    t.mac.world.last.finish();
+    await t.wait(3);
+    t.mac.world.last.ack(t.messages()[0].number);
+    await t.wait(3);
+    expect([await t.of(c), t.messages().map(m => m.seq)]).toEqual(['done', [1, 2, 3, 4, 5]]);
+  }, 120_000);
+
+  it('A02/T03, case 23: with its passkey revoked then it is over, and the site hears that it may not have been done; nothing more is asked', async () => {
+    const { t, c } = await merged();
+    saveKeys(t.v.dir, [{ ...t.v.passkey.key(), revoked: AT }]);
+    await t.v.verifier.tick();
+    await t.wait(6);
+    t.c.finish();
+    let times = 0;
+    t.wire.cut = op => void (op === 'answers' && times++);
+    await t.wait(20);
+    expect([await t.of(c), t.count(), times]).toEqual(['merged key-revoked', 1, 0]);
+  });
 });
 
 describe('an older program on one side', () => {
@@ -315,7 +423,7 @@ describe('an older program on one side', () => {
     const c = await t.answer(q), m = await t.sign('message');
     await t.wait(3);
     expect([await t.of(c), t.count(), await t.of(m)]).toEqual(['queued launcher-old', 0, 'delivered']);
-    await t.sign('pause');
+    const pause = await t.sign('pause');
     await t.wait(2);
     expect((await t.mac.sync()).paused).toEqual([TASK]);
     // The older one is stopped, and a few seconds later the newer one is there.
@@ -326,12 +434,16 @@ describe('an older program on one side', () => {
     await t.wait(2);
     t.c.absorb(); // it is at work on the message
     await t.wait(2);
-    expect([await t.of(c), t.count()]).toEqual(['delivered', 1]);
+    expect([await t.of(c), t.count()]).toEqual(['delivered merged', 1]);
     expect((await t.mac.sync()).paused).toEqual([TASK]);
+    t.c.reports('停住了', pause.number);
+    t.c.reply('好了', m.number);
+    t.c.finish();
+    await t.wait(2);
     t.c.ack(t.messages()[0].number);
-    t.c.finish('做了');
+    t.c.finish();
     await t.wait(30);
-    expect([await t.of(c), t.count()]).toEqual(['done', 1]);
+    expect([await t.of(c), t.count()]).toEqual(['done', 2]);
   });
 });
 
@@ -364,7 +476,7 @@ describe('the way back to the versions before this', () => {
     await t.wait(4);
     mac.world.last.absorb();
     await t.wait(2);
-    expect([await t.of(waits), t.messages().map(m => m.number), (await mac.sync()).paused]).toEqual(['delivered', [t.report(waits).answer], [TASK]]);
+    expect([await t.of(waits), t.messages().map(m => m.number), (await mac.sync()).paused]).toEqual(['delivered merged', [t.report(waits).answer], [TASK]]);
   });
 });
 

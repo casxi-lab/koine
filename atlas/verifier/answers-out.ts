@@ -31,8 +31,8 @@ interface Out extends Shown {
   isTold?: boolean;
 }
 
-/** How far it is, by the launcher's word: what is received with a reason waits for that. */
-const STAGE: Partial<Record<Sent, StageName>> = { received: 'given', sending: 'given', delivered: 'delivered', done: 'done', 'no-report': 'no-report', 'not-done': 'not-done' };
+/** How far it is, by the launcher's word: what is received with a reason waits for that, also where it came into other turns before. */
+const STAGE: Partial<Record<Sent, StageName>> = { received: 'given', sending: 'given', delivered: 'delivered', done: 'done', 'no-report': 'no-report', merged: 'merged', 'not-done': 'not-done' };
 const isOver = (s: Stage | undefined): boolean => s !== undefined && STAGES[s.at].over;
 const isSame = (a: Stage | undefined, b: Stage | undefined): boolean => a?.at === b?.at && a?.reason === b?.reason && a?.detail === b?.detail;
 const append: Append = (fd, text) => {
@@ -164,8 +164,11 @@ export class AnswersOut {
       if (!(x instanceof Unavailable)) throw x;
     }
     if (said) for (const e of now) this.hear(e, said[e.digest]);
-    // What is in the session is there, whether the launcher is or not.
-    else for (const e of left) if (this.all.get(e.digest)!.stage?.at !== 'delivered') this.wait(e, { at: 'queued', reason: why });
+    // What is in the session is there, whether the launcher is or not; but not what is to be said again.
+    else for (const e of left) {
+      const { stage } = this.all.get(e.digest)!;
+      if (stage?.at !== 'delivered' || stage.detail === 'merged') this.wait(e, { at: 'queued', reason: why });
+    }
   }
   private given(e: Entry, isRevoked: boolean): Given | undefined {
     const c = commandOf(e), { decision, question, options, stage } = this.all.get(e.digest)!;

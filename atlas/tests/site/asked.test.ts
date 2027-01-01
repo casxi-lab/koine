@@ -39,8 +39,11 @@ describe('the questions that the sessions ask themselves', () => {
     expect(said()).toMatchObject({ tone: 'good', word: '已进台账，回答号 koine-20270115T083012Z' });
     const words: [Stage, string][] = [
       [{ at: 'given' }, '台账记下了，正在交给会话'], [{ at: 'queued', reason: 'session-stopped' }, '等会话能收：它停着，重新打开了就送'], [{ at: 'queued', reason: 'launcher' }, '等会话能收：调度程序没有答话'],
-      [{ at: 'queued', reason: 'not-opened', detail: 'volume' }, '等会话能收：会话没有开成，存储盘没有挂上'], [{ at: 'queued', reason: 'newer' }, '等会话能收：newer'], [{ at: 'delivered' }, '送到会话了，还没有回执'], [{ at: 'done' }, '会话读到了'],
-      [{ at: 'no-report' }, '送到了两次，没有回执'], [{ at: 'no-report', reason: 'closed' }, '送到了，没有回执，会话已经收起来'], [{ at: 'not-done', reason: 'not-asked' }, '台账记下了；问这一题的会话不是网站开的，要它自己去看台账'],
+      [{ at: 'queued', reason: 'not-opened', detail: 'volume' }, '等会话能收：会话没有开成，存储盘没有挂上'], [{ at: 'queued', reason: 'newer' }, '等会话能收：newer'], [{ at: 'delivered' }, '送到会话了，还没有回执'],
+      [{ at: 'delivered', detail: 'merged' }, '送进去了；它正在做的这一轮做完以后才会照做'], [{ at: 'queued', reason: 'session-stopped', detail: 'still-running' }, '等会话能收：签过“停止”，它没有停下来；给它签“重启”或发一条消息，就送'],
+      [{ at: 'queued', reason: 'session-stopped', detail: 'newer' }, '等会话能收：它停着，重新打开了就送'], [{ at: 'queued', reason: 'no-turn' }, '等会话能收：四次都夹在别的回合里，没有轮到它；给会话签“重启”，重启好了就再送'],
+      [{ at: 'merged', reason: 'key-revoked' }, '夹在别的回合里送进去过，可能没有照做；不会再送：通行密钥已吊销'], [{ at: 'merged', reason: 'not-opened', detail: 'record' }, '夹在别的回合里送进去过，可能没有照做；不会再送：会话没有开成，会话记录没有了，续不起来'], [{ at: 'done' }, '会话读到了'],
+      [{ at: 'no-report' }, '送到了两次，没有回执'], [{ at: 'no-report', detail: 'once' }, '送到了，没有回执'], [{ at: 'no-report', reason: 'closed' }, '送到了，没有回执，会话已经收起来'], [{ at: 'not-done', reason: 'not-asked' }, '台账记下了；问这一题的会话不是网站开的，要它自己去看台账'],
       ...([['closed', '任务关闭了'], ['cleared', '换了对话'], ['old-channel', '要先重启'], ['key-revoked', '通行密钥已吊销']] as const).map(([reason, why]): [Stage, string] => [{ at: 'not-done', reason }, `台账记下了，没有送到会话：${why}`]),
       [{ at: 'unknown' }, '不知道送没送到会话，不会再送'],
     ];

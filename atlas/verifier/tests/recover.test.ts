@@ -518,7 +518,7 @@ describe('what was signed before', () => {
     await t.wait(40);
     await t.sign('restart');
     await t.wait(4);
-    t.mac.world.last.absorb();
+    t.mac.world.last.finish(); // what it was told of the restart
     await t.wait(2);
     expect([await t.of(over), t.report(old), await t.of(waits), t.messages().map(m => m.number)]).toEqual(['done', expect.objectContaining({ status: 'accepted' }), 'delivered', [over, old, waits].map(c => t.report(c).answer)]);
   });

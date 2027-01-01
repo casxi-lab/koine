@@ -12,6 +12,10 @@
 // - an answer that was to be sent is looked for in the session's record. Where it is not when the session is at rest, nobody knows, and it is not sent again.
 // And the account may be an old copy that was put back, which says of an answer that it waits while the session has acted on it. So that record is looked at before each sending, too.
 //
+// A session does what an answer says only in a turn of its own (claude.ts, `Arrival`). So one is read when it had such a turn and the session has said that it has read it, in whichever
+// order; it is said again by the rules of again.ts, and where it came into other turns alone it is brought as one that was not sent yet: its session is opened for it, or waited for. How
+// it came each time the session's record says, and not the account.
+//
 // What the owner wrote besides is not kept here. The verifier gives an answer whole each time that it asks after it (launcher/protocol.ts), until it has come to its end.
 
 import { randomUUID } from 'node:crypto';
@@ -22,7 +26,8 @@ import { sha256 } from '../ledger/hash.ts';
 import { type Ask, AT_ONCE, type Asked, askedOf } from '../shared/ask.ts';
 import { questionText } from '../shared/command/digest.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
-import { atRest, readOn, type Seen } from './claude.ts';
+import { ANSWER_MS, hasItsTurn, isLeft, isOwn, type Sent } from './again.ts';
+import { atRest, nextHasBegun, readOn } from './claude.ts';
 import type { Channel } from './link.ts';
 import { becameOf, isOfNotice, type Sight } from './notices.ts';
 import { answerSaid } from './prompts.ts';
@@ -34,6 +39,10 @@ import { type Draft, TAKES, type Told } from './wire.ts';
 export interface AnswerSight extends Pick<Sight, 'sessions' | 'channelOf' | 'fileOf' | 'recordOf' | 'written'> {
   /** What is in the way of an answer to this session: `received`, it waits for that; `not-done`, it is not given to it. A session that has stopped by itself is opened, for `by`. */
   hinders(s: Session, by: string): Became | undefined;
+  /** Whether the owner has signed that it is to stop, and nothing was said in it since; also where it has outlived that. */
+  isStopped(s: Session): boolean;
+  /** Have what was signed `at` a time said in it again, when it is next of all that is. */
+  again(at: string, s: Session, say: () => void): void;
   /** Whether a command of the owner's is on its way into it. */
   isAwaited(s: Session): boolean;
   isPaused(s: Session): boolean;
@@ -46,9 +55,12 @@ interface Answer {
   state: State;
   reason?: Reason;
   detail?: string;
-  /** How often it was sent, and how long the session's record was before the last time. */
+  /** How often it was sent, and how long the session's record was before the first time. */
   seq: number;
   from?: number;
+  /** The process of the session's that it was sent to last, and how often it had been sent before that one: it is said so often to each. */
+  process?: string;
+  before?: number;
   /** When the record had it first, in milliseconds. */
   arrived?: number;
   /** The call by which the session said that it has read it. */
@@ -81,12 +93,16 @@ interface Asking {
 }
 
 const DAY_MS = 24 * 3_600_000, KEPT_MS = 7 * DAY_MS, UNANSWERED_MS = 90 * DAY_MS;
-/** How long a session is at rest before what is not in its record is taken as not coming; how long it has for a receipt while it is at work; and how long the writing of an event may take. */
-const REST_MS = 10_000, RECEIPT_MS = 10 * 60_000, WRITE_MS = 60_000;
+/** How long a session is at rest before what is not in its record is taken as not coming; and how long the writing of an event may take. */
+const REST_MS = 10_000, WRITE_MS = 60_000;
 /** How long an answer counts as the verifier gave it: its passkey may be revoked while that is away. The verifier, which gives so many at a time, comes round to each of some hundreds within this. */
 const GIVEN_MS = 60_000;
-const OVER: readonly State[] = ['done', 'no-report', 'not-done', 'unknown'];
+const OVER: readonly State[] = ['done', 'no-report', 'merged', 'not-done', 'unknown'];
+const READ = { state: 'done', reason: undefined, detail: undefined } as const;
 const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
+const processOf = ({ run }: Session): string => `${run?.pid} ${run?.start}`;
+/** Whether the record has it more often than this account says that it was sent: then the account is an older one, and does not have its receipt either. */
+const isBehind = (a: Answer, { arrivals }: Sent): boolean => arrivals.some(({ seq }) => seq > a.seq);
 const isUnsettled = (l: Question['ledger']): boolean => l?.is === 'writing' || l?.is === 'queued' || l?.is === 'unknown';
 const isAsking = (v: unknown): v is Asking => isObj(v) && ['call', 'take', 'task', 'session', 'state'].every(k => typeof v[k] === 'string') && typeof v.at === 'string' && validDateTime(v.at)
   && Array.isArray(v.questions) && v.questions.every(q => isObj(q) && typeof q.id === 'string' && isObj(q.asked) && (q.answer === undefined || (isObj(q.answer) && typeof q.answer.digest === 'string' && Number.isSafeInteger(q.answer.seq))));
@@ -111,8 +127,8 @@ export class Questions {
   /** The answers as the verifier gave them last, and when, by digest; and what each waits for. */
   private readonly given = new Map<string, { g: Given; at: number }>();
   private readonly waits = new Map<string, Became>();
-  /** Of each that was sent: how far the record of its session was read for it, and since when it is waited for, which begins anew while the session does not run. */
-  private readonly tracks = new Map<Answer, Seen & { since: number }>();
+  /** Of each that was sent, or is about to be; `isRead`: whether the record of its session could be read just now. */
+  private readonly tracks = new Map<Answer, Sent & { isRead: boolean }>();
   /** Since when an event is waited for, by its id. */
   private readonly since = new Map<string, number>();
   /** What each connection was told and asked already, by the id. */
@@ -135,12 +151,24 @@ export class Questions {
     for (const s of this.o.sight.sessions()) this.hear(s);
     for (const r of this.kept) {
       this.enter(r);
-      for (const { answer, asked } of r.questions) if (answer) this.carry(r, asked, answer);
+      for (const { answer, asked } of r.questions) if (answer && !OVER.includes(answer.state)) this.wait(answer, this.carry(r, asked, answer));
     }
   }
 
-  /** Whether an answer is on its way into the session, or its turn there is not over: the next command of the owner's would come into that turn. */
-  holds = (s: Session): boolean => this.kept.some(r => r.session === s.id && r.questions.some(({ answer: a }) => a && (a.state === 'sending' || (a.state === 'delivered' && this.o.sight.fileOf(s) !== undefined && !this.isTurnOver(a, s)))));
+  /**
+   * Whether an answer is on its way into the session, or its turn there is not over: the next command of the owner's would come into that turn. So is one that came into another turn and is
+   * said again as soon as that is over; but not where something else is waited for.
+   */
+  holds = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => {
+    if (a.state === 'sending' || !track) return true;
+    const last = track.arrivals.at(-1), g = this.givenNow(a);
+    return track.isRead && last !== undefined && (last.ended === undefined || (last.how === 'merged' && g !== undefined && !g.revoked && this.isLeft(a, s) && !this.o.sight.isStopped(s)));
+  });
+  /** Whether one that was said again is in its turn there, or may be about to. */
+  hasItsTurn = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => track?.isRead === true && hasItsTurn(track, a.seq, this.o.clock()));
+  private sentTo = (s: Session) => this.kept.flatMap(r => (r.session === s.id ? r.questions.flatMap(({ answer: a }) => (a?.state === 'sending' || a?.state === 'delivered' ? { a, track: this.tracks.get(a) } : [])) : []));
+  /** Whether it may be said once more to the process that the session has now. */
+  private isLeft = (a: Answer, s: Session): boolean => isLeft(this.tracks.get(a)!, a.process === processOf(s) ? a.seq - a.before! : 0);
 
   // What the sessions ask.
 
@@ -177,12 +205,15 @@ export class Questions {
     return { is: 'asked', asked: r.questions.map(({ number, ledger }, i) => (none ? { ledger: none, ...(i === index && { no: true as const }) } : { number, ...(ledger && ledger.is !== 'writing' && { ledger }) })) };
   }
 
-  /** That a session has read an answer: the one it was given, and once. However late, it counts. */
+  /** That a session has read an answer: one that it was given, however late. It counts as read once it had a turn of its own, too: of what came into another one it says the same. */
   private ack(s: Session, call: string, number: string): Omit<Told, 'op' | 'call'> {
     const a = this.kept.filter(r => r.session === s.id).flatMap(r => r.questions).find(q => q.answer?.number === number)?.answer;
     if (!a || a.seq === 0) return { is: 'refused', why: 'not-yours' };
-    if (a.ack !== undefined && a.ack !== call) return { is: 'refused', why: 'again' };
-    if (a.ack === undefined) this.change(a, { ack: call, state: 'done', reason: undefined, detail: undefined });
+    if (a.ack === call) return { is: 'acked', number };
+    if (a.state === 'done') return { is: 'refused', why: 'again' };
+    const { arrivals } = this.look(a, s);
+    if (arrivals.some(isOwn)) this.change(a, { ack: call, ...READ, arrived: a.arrived ?? arrivals[0].at });
+    else if (a.ack === undefined) this.change(a, { ack: call });
     return { is: 'acked', number };
   }
 
@@ -255,9 +286,9 @@ export class Questions {
     if (a.digest !== g.digest) return { state: 'unknown' };
     if (isOver) this.given.delete(g.digest);
     else this.given.set(g.digest, { g, at: this.o.clock() });
-    const { state, reason, detail, arrived } = a, wait = state === 'received' ? this.waits.get(g.digest) : undefined;
+    const { state, reason, detail, arrived } = a, since = arrived !== undefined && { since: utc(arrived) }, wait = this.waits.get(g.digest);
     // The second time it is there already, for all that the first has told.
-    return { state: state === 'sending' && arrived !== undefined ? 'delivered' : state, ...(reason && { reason }), ...(detail !== undefined && { detail }), ...wait, ...(arrived !== undefined && { since: utc(arrived) }) };
+    return wait ? { ...wait, ...since } : { state: state === 'sending' && arrived !== undefined ? 'delivered' : state, ...(reason && { reason }), ...(detail !== undefined && { detail }), ...since };
   }
 
   private givenNow(a: Answer): Given | undefined {
@@ -265,80 +296,81 @@ export class Questions {
     return this.o.clock() - at < GIVEN_MS ? g : undefined;
   }
 
-  /** Take an answer as far as it can go now. */
-  private carry(r: Asking, asked: Asked, a: Answer): void {
-    if (a.state === 'received') return this.bring(r, asked, a);
-    if (a.state !== 'sending' && a.state !== 'delivered') return;
-    const { sight, clock } = this.o, s = this.sessionOf(r), file = s && sight.fileOf(s), record = s && sight.recordOf(s);
-    if (!this.tracks.has(a)) this.tracks.set(a, { read: a.from!, arrivals: [], since: clock() });
-    const track = this.tracks.get(a)!;
-    if (a.state === 'sending' && record !== undefined) {
-      readOn(record, a.number, track, clock());
-      const arrival = track.arrivals.find(({ seq }) => seq === a.seq);
-      if (arrival) {
-        track.since = clock();
-        this.change(a, { state: 'delivered', arrived: arrival.at });
-      }
+  /** What the session's record has of it by now. */
+  private look(a: Answer, s: Session | undefined): Sent & { isRead: boolean } {
+    const { sight, clock } = this.o;
+    if (!this.tracks.has(a)) this.tracks.set(a, { read: a.from ?? 0, arrivals: [], since: clock(), isRead: false });
+    const track = this.tracks.get(a)!, file = s && sight.fileOf(s);
+    try {
+      const record = s && sight.recordOf(s);
+      if (record !== undefined) readOn(record, a.number, track, clock(), file?.id === s!.id ? file : undefined);
+      track.isRead = record !== undefined;
+    } catch {
+      track.isRead = false;
     }
-    // It was put away with its task: no receipt comes any more, and nothing is sent to it.
-    if (a.state === 'delivered' && (!s || s.archived)) return this.change(a, { state: 'no-report', reason: 'closed' });
-    // Stopped, or with another conversation in its place: what was not there by then nobody knows of, and for a receipt it has its time when it is open again.
-    if (!s?.run || (file && file.id !== s.id)) {
-      track.since = clock();
-      return a.state === 'sending' ? this.change(a, { state: 'unknown' }) : undefined;
+    return track;
+  }
+
+  /** Take an answer as far as it can go now; what it waits for, if that is not the session's turn. */
+  private carry(r: Asking, asked: Asked, a: Answer): Became | undefined {
+    const { sight, clock } = this.o, s = this.sessionOf(r);
+    if (a.seq === 0) return this.bring(asked, a, s);
+    const track = this.look(a, s), { arrivals } = track, last = arrivals.at(-1), hadOwn = arrivals.some(isOwn), file = s && sight.fileOf(s);
+    // Stopped, or with another conversation in its place.
+    const isAway = !s?.run || (file !== undefined && file.id !== s.id), isHeard = file !== undefined && sight.channelOf(s!)?.state !== undefined;
+    if (a.state === 'sending') {
+      // What was not there by then, or is not when the session is at rest, nobody knows of.
+      const isLost = isAway || (isHeard && atRest(file) && this.o.now() - file.since >= REST_MS && clock() - track.since >= REST_MS);
+      if (!arrivals.some(({ seq }) => seq === a.seq)) return isLost ? this.change(a, { state: 'unknown', detail: undefined }) : undefined;
+      this.change(a, { state: 'delivered', arrived: a.arrived ?? arrivals[0].at, detail: isOwn(last!) ? undefined : 'merged' });
     }
-    if (!file || !sight.channelOf(s)?.state) return;
-    if (a.state === 'sending') return atRest(file) && this.isRested(a, file.since) ? this.change(a, { state: 'unknown' }) : undefined;
-    if (!this.isDue(a, s)) return;
-    if (a.seq > 1) return this.change(a, { state: 'no-report' });
+    if (a.ack !== undefined && hadOwn && (isAway || arrivals.some(e => isOwn(e) && e.ended !== undefined))) return this.change(a, READ);
+    if (!hadOwn && a.detail === 'merged') return this.bring(asked, a, s);
+    // From here on it had a turn of its own, and only a receipt is missing. It was put away with its task: none comes any more, and nothing is sent to it.
+    if (!s || s.archived) return this.change(a, { state: 'no-report', reason: 'closed', detail: undefined });
+    // For that none is opened, and while it is stopped it has its time still.
+    if (isAway || sight.isStopped(s)) return void arrivals.forEach(e => e.ended !== undefined && (e.ended = clock()));
+    if (!isHeard || !last || last.ended === undefined) return undefined;
+    if (isOwn(last)) {
+      // It is at rest with nothing on its way into it, or has had its time.
+      if (!(atRest(file) && !sight.isAwaited(s)) && clock() - last.ended < ANSWER_MS) return undefined;
+      if (!this.isLeft(a, s) && !isBehind(a, track)) return this.change(a, { state: 'no-report', detail: arrivals.filter(isOwn).length === 1 ? 'once' : undefined });
+    }
     const g = this.givenNow(a);
     // What was there stays there. But with a passkey that counts no more nothing is said once more.
-    if (g && !g.revoked) this.send(asked, a, g, s);
+    return g && !g.revoked && track.isRead ? this.say(asked, a, g, s) : undefined;
   }
 
-  /** Whether a receipt is waited for no longer: the session is at rest with nothing on its way into it, or has had its time. */
-  private isDue = (a: Answer, s: Session): boolean => (this.isTurnOver(a, s) && !this.o.sight.isAwaited(s)) || this.o.clock() - this.tracks.get(a)!.since >= RECEIPT_MS;
-  private isTurnOver(a: Answer, s: Session): boolean {
-    const file = this.o.sight.fileOf(s);
-    return file !== undefined && atRest(file) && (file.since > a.arrived! || this.isRested(a, file.since));
-  }
-  private isRested = (a: Answer, since: number): boolean => this.o.now() - since >= REST_MS && this.o.clock() - (this.tracks.get(a)?.since ?? Infinity) >= REST_MS;
-
-  private bring(r: Asking, asked: Asked, a: Answer): void {
-    const g = this.givenNow(a), s = this.sessionOf(r);
-    if (!g) return;
-    if (g.revoked) return this.change(a, { state: 'not-done', reason: 'key-revoked' });
+  /** Put it into its session, where no turn has done it yet; or why that cannot be, now or at all. */
+  private bring(asked: Asked, a: Answer, s: Session | undefined): Became | undefined {
+    const g = this.givenNow(a), end = (b: Omit<Became, 'state'>) => this.change(a, { reason: b.reason, detail: b.detail, state: a.seq === 0 ? 'not-done' : 'merged' });
+    if (!g) return this.waits.get(a.digest);
+    if (g.revoked) return end({ reason: 'key-revoked' });
     const why: Became | undefined = s ? this.o.sight.hinders(s, a.digest) : { state: 'not-done', reason: 'not-opened', detail: 'record' };
-    if (why?.state === 'not-done') return this.change(a, { state: why.state, reason: why.reason, detail: why.detail });
-    if (!why) return this.send(asked, a, g, s!);
-    this.wait(a, why);
-  }
-  private wait(a: Answer, why: Became): void {
-    const was = this.waits.get(a.digest);
-    if (was?.reason !== why.reason || was?.detail !== why.detail) this.o.log?.(`${a.number}: waits, ${[why.reason, why.detail].filter(Boolean).join(' ')}`);
-    this.waits.set(a.digest, why);
+    if (why) return why.state === 'not-done' ? end(why) : why;
+    return this.look(a, s).isRead ? this.say(asked, a, g, s!) : { state: 'received', reason: 'unread' };
   }
 
-  /** Whether the session's record has this answer more often than this account says that it was sent; undefined: it cannot be read. */
-  private isThere(a: Answer, s: Session): boolean | undefined {
-    try {
-      const record = this.o.sight.recordOf(s);
-      if (record === undefined) return undefined;
-      const seen: Seen = { read: a.from ?? 0, arrivals: [] };
-      readOn(record, a.number, seen, this.o.clock());
-      return seen.arrivals.some(({ seq }) => seq > a.seq);
-    } catch {
-      return undefined;
-    }
+  /** Say it, or have it said again as soon as no turn is in the way. */
+  private say(asked: Asked, a: Answer, g: Given, s: Session): Became | undefined {
+    const track = this.tracks.get(a)!, last = track.arrivals.at(-1), file = this.o.sight.fileOf(s)!;
+    if (isBehind(a, track)) return this.change(a, { state: 'unknown', detail: undefined });
+    if (!this.isLeft(a, s)) return { state: 'received', reason: 'no-turn' };
+    if (a.seq === 0) this.send(asked, a, g, s);
+    else if (last?.ended !== undefined && !nextHasBegun(track, this.o.clock(), file)) this.o.sight.again(g.at, s, () => this.send(asked, a, g, s));
+    return undefined;
   }
   private send(asked: Asked, a: Answer, g: Given, s: Session): void {
-    const isThere = this.isThere(a, s);
-    if (isThere === undefined) return this.wait(a, { state: 'received', reason: 'unread' });
-    if (isThere) return this.change(a, { state: 'unknown' });
-    const { sight, clock } = this.o, from = sight.written(s), seq = a.seq + 1, digestOf = ({ question, options }: Pick<Asked, 'question' | 'options'>) => sha256(questionText({ decision: g.decision, question, options, earlier: [] }));
-    this.change(a, { state: 'sending', seq, from });
-    this.tracks.set(a, { read: from, arrivals: [], since: clock() });
+    const { sight, clock } = this.o, seq = a.seq + 1, process = processOf(s), digestOf = ({ question, options }: Pick<Asked, 'question' | 'options'>) => sha256(questionText({ decision: g.decision, question, options, earlier: [] }));
+    this.change(a, { state: 'sending', seq, from: a.from ?? sight.written(s), ...(a.process !== process && { process, before: a.seq }) });
+    this.tracks.get(a)!.since = clock();
     sight.channelOf(s)!.send({ op: 'send', kind: 'owner-answer', number: a.number, seq, text: answerSaid(g, { isChanged: digestOf(asked) !== digestOf(g), isPaused: sight.isPaused(s) }) });
+  }
+  private wait(a: Answer, why: Became | undefined): void {
+    const was = this.waits.get(a.digest);
+    if (why && (was?.reason !== why.reason || was?.detail !== why.detail)) this.o.log?.(`${a.number}: waits, ${[why.reason, why.detail].filter(Boolean).join(' ')}`);
+    if (why) this.waits.set(a.digest, why);
+    else this.waits.delete(a.digest);
   }
 
   // What is kept.
@@ -348,7 +380,7 @@ export class Questions {
     if (!this.since.has(what)) this.since.set(what, this.o.clock());
     return this.o.clock() - this.since.get(what)!;
   }
-  private change(a: Answer, more: Partial<Answer>): void {
+  private change(a: Answer, more: Partial<Answer>): undefined {
     Object.assign(a, more);
     if (OVER.includes(a.state)) {
       a.over ??= utc(this.o.now());

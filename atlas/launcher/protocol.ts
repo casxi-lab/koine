@@ -59,8 +59,11 @@
 // which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
 //
 // `answers` (koine/0.4/A02/T03, design rows 24 to 37) hands over the owner's signed answers to what the sessions have asked, each whole, and asks how far they are: the same
-// one again and again, until it has come to its end. It is known by the digest of its command, and sent twice at most. `had`: the launcher has said something
-// of it before, so that one it knows nothing of now is `unknown`. `received`, with why, is one that waits; no time is set to it. A launcher from before this refuses it.
+// one again and again, until it has come to its end. It is known by the digest of its command, and is said again as a message is (see below), but for these: `done` is one that the
+// session has read and that had a turn of its own; no stop ends one; and where it came into other turns each time that the session may be told, it waits until that is opened anew.
+// `had`: the launcher has said something of it before, so that one it knows nothing of now is `unknown`. `received`, with why, is one that waits, also to be said again; no time is
+// set to it. `no-report` with the `detail` once: it had only one turn of its own, for it had come into others before. `merged`, with why: it came into other turns alone, and is not
+// said again. A launcher from before this refuses the whole request.
 //   → { "op": "answers", "answers": [Given, …] }     ← { "ok": true, "answers": { "<digest>": { "state": "received", "reason": "session-stopped" }, … } }
 //
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
@@ -119,12 +122,13 @@ export type Reason =
   | 'app-ledger' // delivered: what comes of it the ledger says; no-report: it did not by the time that the session was stopped
   | 'app-open' // unknown: whether a session was opened
   | 'background-unread' // done, of a stop: whether something still runs in the background cannot be read
-  // Of an answer (koine/0.4/A02/T03), and nothing of it was sent. not-done:
+  // Of an answer (koine/0.4/A02/T03). not-done, and nothing of it was sent, or merged:
   | 'not-asked' // no session of the launcher's has asked this
   | 'closed' // the task of the session that has asked; of no-report: the session was put away with it, perhaps after one time
   | 'key-revoked' // the passkey that it was signed with
   // received: it waits
-  | 'opening' | 'unread' // for its session, which is being opened, or cannot be heard just now
+  | 'opening' | 'unread' // for its session, which is being opened, or cannot be heard just now; `session-stopped` with the `detail` still-running: it has outlived that, and was told nothing since
+  | 'no-turn' // for its session to be opened anew: it came into another turn each time that it was said to this one
   | 'asked-unread'; // for a person: the account of the questions cannot be read
 
 /** Why the App cannot do it now: it does not run, nobody is signed in, somebody else is, or it cannot be read. */

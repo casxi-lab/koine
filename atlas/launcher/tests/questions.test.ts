@@ -64,6 +64,8 @@ class Asked extends Rig {
     return said;
   }
   got = (c = this.c) => c.got.filter(m => m.kind === 'owner-answer');
+  /** Of one, or of all, how often it was put into a session. */
+  seqs = (g?: Given) => this.world.claudes.flatMap(c => this.got(c)).filter(m => !g || m.number === g.number).map(m => m.seq);
   kept = () => JSON.parse(readFileSync(path.join(this.config.state, 'asked.json'), 'utf8')) as { asked: { state: string; none?: Written; questions: { number?: string; ledger?: Written; answer?: object }[] }[] };
   told = (call: string, c = this.c) => c.heard[call]?.at(-1);
 }
@@ -230,15 +232,10 @@ describe('an answer', () => {
     expect([...readdirSync(t.config.state).filter(f => !f.endsWith('.sock')).map(f => readFileSync(path.join(t.config.state, f), 'utf8')), ...t.log].filter(x => x.includes(MARK))).toEqual([]);
   });
 
-  it('A02/T03, case 18: is sent at once to a session that is at work, and once more when that is at rest without a receipt, and no more', async () => {
-    const t = await Asked.with(), [decision] = await t.asked(ONE);
-    t.c.set('busy');
-    const g = t.answer(decision);
-    await t.carry(1, g);
-    expect(t.got().map(m => m.seq)).toEqual([1]);
-    t.c.absorb();
+  it('A02/T03, case 18: is sent once more when the session is at rest after its turn without a receipt, and no more', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
     expect(await t.carry(300, g)).toEqual([{ state: 'delivered', since: expect.any(String) }]);
-    expect(t.got().length).toBe(1);
+    expect(t.seqs()).toEqual([1]);
     t.c.finish();
     await t.carry(1, g);
     expect(t.got().map(m => [m.seq, m.number])).toEqual([[1, g.number], [2, g.number]]);
@@ -246,20 +243,19 @@ describe('an answer', () => {
     t.c.finish();
     expect(await t.carry(1, g)).toMatchObject([{ state: 'no-report' }]);
     await t.carry(1300, g);
-    expect(t.got().length).toBe(2);
+    expect(t.seqs()).toEqual([1, 2]);
   });
 
-  it('A02/T03, case 19: with a session that is always at work the second comes after ten minutes, and ten later it is over; a receipt counts all the same then', async () => {
-    const t = await Asked.with(), [decision] = await t.asked(ONE);
-    t.c.set('busy');
-    const g = t.answer(decision);
-    await t.carry(1, g);
-    t.c.absorb();
+  it('A02/T03, case 19: with a session that has an agent in the background the second comes ten minutes after the turn of the first, however long that was, and ten after that of the second it is over; a receipt counts all the same then', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+    await t.carry(1300, g);
+    expect(t.seqs()).toEqual([1]);
+    t.c.yields();
     await t.carry(595, g);
-    expect(t.got().length).toBe(1);
+    expect(t.seqs()).toEqual([1]);
     await t.carry(10, g);
-    expect(t.got().length).toBe(2);
-    t.c.absorb();
+    expect(t.seqs()).toEqual([1, 2]);
+    t.c.yields();
     expect(await t.carry(595, g)).toMatchObject([{ state: 'delivered' }]);
     expect(await t.carry(10, g)).toMatchObject([{ state: 'no-report' }]);
     const call = t.c.ack(g.number);
@@ -283,6 +279,23 @@ describe('an answer', () => {
     expect(t.got().map(m => m.seq)).toEqual([2]);
   });
 
+  it('A02/T03, case 19: nor is any counted of the ten minutes that it has with an agent in the background', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+    await t.carry(1, g);
+    t.c.yields();
+    await t.carry(5, g);
+    await t.stop();
+    await t.carry(1300, g);
+    await t.restart();
+    await t.carry(3, g);
+    t.c = t.world.last;
+    t.c.yields();
+    await t.carry(570, g);
+    expect(t.seqs()).toEqual([1]);
+    await t.carry(35, g);
+    expect(t.seqs()).toEqual([1, 2]);
+  });
+
   it('A02/T03, case 26: what the session\'s record has of it was sent, whatever the account says; while that cannot be read it waits, and the number in a text is nothing', async () => {
     const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), g = t.answer(a), other = t.answer(b, {}, OTHER), record = recordOf(t.c.account, t.c.id)!;
     const tag = (number: string) => `<channel source="atlas" kind="owner-answer" number="${number}" seq="1">\nx\n</channel>`, from = (content: string) => ({ type: 'user', message: { role: 'user', content }, origin: { kind: 'channel', server: 'atlas' }, timestamp: new Date(START).toISOString() });
@@ -300,33 +313,46 @@ describe('an answer', () => {
   it('A02/T03, case 20: two come both, also with 先停一下 between them, which stands', async () => {
     const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), first = t.answer(a), second = t.answer(b, {}, OTHER);
     await t.carry(1, first);
-    await t.do('pause');
+    const pause = await t.do('pause');
     await t.carry(1, first, second);
     expect(t.c.got.slice(1).map(m => m.kind)).toEqual(['owner-answer', 'owner-command', 'owner-answer']);
     expect(t.got().map(m => m.text.includes('照旧停着'))).toEqual([false, true]);
     t.c.absorb();
     t.c.ack(first.number);
     t.c.ack(second.number);
+    t.c.reports('停住了', pause.number);
+    // The second came into the turn of the first. It was read there, and its own turn comes after that one.
+    expect(await t.carry(1, first, second)).toMatchObject([{ state: 'done' }, { state: 'delivered', detail: 'merged' }]);
+    for (const _ of [1, 2]) {
+      t.c.finish();
+      t.wait(1);
+    }
+    expect(t.got().map(m => [m.number, m.seq])).toEqual([[first.number, 1], [second.number, 1], [second.number, 2]]);
     expect(await t.carry(1, first, second)).toMatchObject([{ state: 'done' }, { state: 'done' }]);
     expect((await t.sync()).paused).toEqual([TASK]);
   });
 
-  it('A02/T03, design row 35: a message that he signs while the session is at work on an answer waits until that turn is over, also where its file does not say yet that there is one', async () => {
+  it('A02/T03, design row 35: an advance that he signs while the session is at work on an answer waits until that turn is over, also where its file does not say yet that there is one; a message is said at once', async () => {
     const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), file = t.fileOf(1, t.c.pid), atRest = readFileSync(file, 'utf8');
     expect(await t.carry(1, g)).toMatchObject([{ state: 'delivered' }]);
     for (const late of [true, false]) {
       if (late) writeFileSync(file, atRest);
       else t.c.set('busy');
-      expect((await t.message('x')).answer, String(late)).toEqual({ ok: false, code: 'wait', why: 'busy' });
+      expect((await t.do('advance')).answer, String(late)).toEqual({ ok: false, code: 'wait', why: 'busy' });
     }
     t.c.ack(g.number);
     t.wait(1);
     expect(t.c.got.map(m => m.kind).slice(1)).toEqual(['owner-answer']);
-    t.c.finish();
-    t.wait(1);
     expect((await t.message('x')).answer.ok).toBe(true);
     t.wait(1);
     expect(t.c.got.map(m => m.kind).slice(1)).toEqual(['owner-answer', 'owner-command']);
+    t.c.absorb();
+    t.c.reply('好了');
+    t.c.finish();
+    t.wait(1);
+    expect((await t.do('advance')).answer.ok).toBe(true);
+    t.wait(1);
+    expect(t.c.got.map(m => m.kind).slice(1)).toEqual(['owner-answer', 'owner-command', 'owner-command']);
   });
 
   it('A02/T03, design row 36: of a second answer to the same question, signed by another command, it says that nobody knows, and sends nothing; the first goes on', async () => {
@@ -344,6 +370,9 @@ describe('an answer', () => {
     await t.stop();
     expect(await t.carry(1300, g)).toEqual([{ state: 'received', reason: 'session-stopped' }]);
     expect(t.world.running()).toEqual([]);
+    // So the verifier hears at once when it is back after a while.
+    t.wait(61);
+    expect(await t.hand({ ...g, had: true })).toEqual([{ state: 'received', reason: 'session-stopped' }]);
     // Another launcher knows it, too.
     t.start();
     expect(await t.carry(2, g)).toEqual([{ state: 'received', reason: 'session-stopped' }]);
@@ -426,6 +455,7 @@ describe('an answer', () => {
     await t.message('x');
     t.wait(5);
     t.c = t.world.last;
+    t.c.reply('好了');
     t.c.finish();
     t.wait(30);
     expect(t.got()).toEqual([]);
@@ -522,5 +552,437 @@ describe('an answer', () => {
     expect(t.launcher.journal.place.lines).toBe(before);
     expect(readRequest({ op: 'answers', answers: [{ ...t.answer(decision), text: 'x' }] })).toMatch(/^answers is not a list/);
     expect(existsSync(path.join(t.config.state, 'asked.json'))).toBe(true);
+  });
+});
+
+// What comes into another turn is not done there (OD-D731; koine/0.4/A02/T04): these go with cases 18 and 19, for which there is no number of its own.
+describe('an answer that comes into another turn', () => {
+  const since = expect.any(String), THERE = { state: 'delivered', since }, MERGED = { ...THERE, detail: 'merged' }, DONE = { state: 'done', since }, NO_TURN = { state: 'received', reason: 'no-turn', since };
+  /** A session in a turn, into which his answer has come. */
+  async function merged() {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+    t.c.set('busy');
+    await t.carry(1, g);
+    t.c.absorb();
+    expect(await t.carry(1, g)).toEqual([MERGED]);
+    return { t, g };
+  }
+  /** That turn ends, and the next has begun before anything of it is in the record: what is said then comes into that one. */
+  async function goesOn(t: Asked, ...answers: Given[]): Promise<Became[]> {
+    t.c.yields();
+    t.c.set('busy');
+    await t.carry(1, ...answers);
+    t.c.absorb();
+    return t.carry(1, ...answers);
+  }
+  /** How often it was a turn of its own. */
+  const turns = (t: Asked, g: Given) => readFileSync(recordOf(t.c.account, t.c.id)!, 'utf8').split('\n').filter(l => l.includes('"type":"user"') && l.includes(g.number)).length;
+
+  it('A02/T03, case 18: is not read by its receipt there; it is said again as soon as that turn is over, whatever goes on in the background, and read when its own turn is over, or at once by a receipt in that', async () => {
+    for (const ends of ['finish', 'yields'] as const) for (const acks of ['there', 'there and in its own', 'in its own'] as const) {
+      const { t, g } = await merged(), label = `${ends} ${acks}`, first = acks === 'in its own' ? undefined : t.c.ack(g.number);
+      expect(await t.carry(1300, g), label).toEqual([MERGED]);
+      if (first) expect(t.told(first), label).toEqual({ op: 'told', call: first, is: 'acked', number: g.number });
+      expect(t.seqs(), label).toEqual([1]);
+      t.c[ends]();
+      expect(await t.carry(1, g), label).toEqual([THERE]);
+      expect(t.seqs(), label).toEqual([1, 2]);
+      expect(t.got()[1].text, label).toBe(t.got()[0].text);
+      if (acks !== 'there') {
+        const call = t.c.ack(g.number);
+        expect(await t.carry(1, g), label).toEqual([DONE]);
+        expect(t.told(call)?.is, label).toBe('acked');
+      } else expect(await t.carry(700, g), label).toEqual([THERE]); // however long its turn is
+      t.c[ends]();
+      expect(await t.carry(1300, g), label).toEqual([DONE]);
+      expect([t.seqs(), turns(t, g)], label).toEqual([[1, 2], 1]);
+    }
+  });
+
+  it('A02/T03, case 18: without any receipt it is said twice as a turn of its own after that, and then there is none', async () => {
+    const { t, g } = await merged();
+    for (const seqs of [[1, 2], [1, 2, 3]]) {
+      t.c.finish();
+      expect(await t.carry(1, g)).toEqual([THERE]);
+      expect(t.seqs()).toEqual(seqs);
+    }
+    t.c.finish();
+    expect(await t.carry(1300, g)).toEqual([{ state: 'no-report', since }]);
+    expect(t.seqs()).toEqual([1, 2, 3]);
+    // The fourth time is the last one, too, where only that was a turn of its own.
+    const o = await merged();
+    for (const _ of [2, 3]) await goesOn(o.t, o.g);
+    for (const _ of [4, 5]) {
+      o.t.c.finish();
+      await o.t.carry(1, o.g);
+    }
+    expect([await o.t.carry(1300, o.g), o.t.seqs()]).toEqual([[{ state: 'no-report', detail: 'once', since }], [1, 2, 3, 4]]);
+  });
+
+  it('A02/T03, case 18: comes into the next turn too, where that began at once, and is a turn of its own after that', async () => {
+    const { t, g } = await merged();
+    t.c.ack(g.number);
+    expect(await goesOn(t, g)).toEqual([MERGED]);
+    const again = t.c.ack(g.number);
+    expect(await t.carry(1, g)).toEqual([MERGED]);
+    expect(t.told(again)?.is).toBe('acked');
+    t.c.finish();
+    await t.carry(1, g);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([DONE]);
+    expect([t.seqs(), turns(t, g)]).toEqual([[1, 2, 3], 1]);
+  });
+
+  it('A02/T03, case 18: a receipt there of one that had a turn of its own before is the last thing that was missing', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+    await t.carry(1, g);
+    t.c.yields();
+    t.c.set('busy');
+    await t.carry(605, g);
+    t.c.absorb();
+    expect(await t.carry(1, g)).toEqual([MERGED]);
+    t.c.ack(g.number);
+    expect(await t.carry(1, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: one that was read there, and whose session is stopped in its own turn, was read', async () => {
+    const { t, g } = await merged();
+    t.c.ack(g.number);
+    await t.carry(1, g);
+    t.c.finish();
+    expect(await t.carry(1, g)).toEqual([THERE]);
+    await t.stop();
+    expect(await t.carry(2, g)).toEqual([DONE]);
+  });
+
+  it('A02/T03, case 18: after four times it waits for its session to be opened anew, by him or for it, and is no end; then it is said four times more, and its seq goes on', async () => {
+    for (const by of ['a restart', 'itself'] as const) for (const acks of [true, false]) {
+      const { t, g } = await merged();
+      if (acks) t.c.ack(g.number);
+      for (const _ of [2, 3]) expect(await goesOn(t, g), by).toEqual([MERGED]);
+      expect(await goesOn(t, g), by).toEqual([NO_TURN]);
+      t.start();
+      expect(await t.carry(1, g), by).toEqual([NO_TURN]);
+      t.c.finish();
+      expect(await t.carry(1300, g), by).toEqual([NO_TURN]);
+      expect(t.seqs(), by).toEqual([1, 2, 3, 4]);
+      // It keeps nothing back for that.
+      const step = await t.do('advance');
+      await t.carry(1, g);
+      t.c.finish('做了');
+      expect([step.answer.ok, await t.carry(1, g)], by).toEqual([true, [NO_TURN]]);
+      if (by === 'itself') t.c.die();
+      else await t.restart();
+      await t.carry(3, g);
+      t.c = t.world.last;
+      if (by === 'a restart') t.c.finish(); // what it is told of that
+      await t.carry(1, g);
+      expect([t.seqs(), turns(t, g)], by).toEqual([[1, 2, 3, 4, 5], 1]);
+      if (by === 'itself') {
+        t.c.finish();
+        expect(await t.carry(1, g), by).toEqual([acks ? DONE : THERE]);
+        continue;
+      }
+      if (!acks) t.c.ack(g.number);
+      t.c.finish();
+      expect(await t.carry(1, g), by).toEqual([DONE]);
+    }
+  });
+
+  it('A02/T03, case 18: and so again in the session that was opened anew', async () => {
+    const { t, g } = await merged();
+    for (const _ of [2, 3, 4]) await goesOn(t, g);
+    await t.restart();
+    await t.carry(3, g);
+    t.c = t.world.last;
+    for (const _ of [5, 6, 7]) expect(await goesOn(t, g)).toEqual([MERGED]);
+    expect(await goesOn(t, g)).toEqual([NO_TURN]);
+    t.c.finish();
+    await t.carry(1300, g);
+    expect(t.seqs()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('A02/T03, case 26: a launcher that was started again knows from the record how it came, and from its account that it was read', async () => {
+    for (const acks of [true, false]) {
+      const { t, g } = await merged();
+      if (acks) t.c.ack(g.number);
+      await t.carry(1, g);
+      t.start();
+      expect(await t.carry(1300, g), String(acks)).toEqual([MERGED]);
+      t.c.finish();
+      await t.carry(1, g);
+      expect(t.seqs(), String(acks)).toEqual([1, 2]);
+      t.start();
+      expect(await t.carry(1, g), String(acks)).toEqual([THERE]);
+      t.c.finish();
+      await t.carry(1, g);
+      expect([t.seqs(), await t.carry(1, g)], String(acks)).toEqual(acks ? [[1, 2], [DONE]] : [[1, 2, 3], [THERE]]);
+    }
+  });
+
+  it('A02/T03, case 26: the launcher is stopped before and after each step of that, and no seq is sent twice; what was written down as sent, and is not there, nobody knows of', async () => {
+    for (const when of ['before', 'after'] as const) for (const acks of [true, false]) for (let left = 0; ; left++) {
+      const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), { world } = t, label = `${when} ${left} ${acks}`;
+      let said: Became[] = [];
+      t.c.set('busy');
+      world.fuse = { left, when };
+      for (let i = 0; i < 80; i++) {
+        try {
+          said = await t.hand({ ...g, ...(i > 0 && { had: true }) });
+          t.wait(0.5);
+        } catch (e) {
+          if (!(e instanceof Stopped)) throw e;
+          world.fuse = undefined;
+          t.start();
+        }
+        t.c.absorb();
+        if (acks && t.got().length > 0 && t.c.calls.length === 1) t.c.ack(g.number);
+        if (i % 8 === 7 && t.c.status === 'busy') t.c.finish();
+      }
+      const sent = t.seqs().length, all = acks ? 2 : 3;
+      expect(t.seqs(), label).toEqual([1, 2, 3].slice(0, sent));
+      expect([sent <= all, said[0].state], label).toEqual([true, sent < all ? 'unknown' : acks ? 'done' : 'no-report']);
+      if (world.fuse) break;
+    }
+  });
+
+  it('A02/T03, cases 21 and 24: a session that ends by itself is opened for it; one that the owner has stopped is not, and it goes on once he has opened that again', async () => {
+    for (const how of ['ended', 'stopped'] as const) {
+      const { t, g } = await merged();
+      t.c.ack(g.number);
+      await t.carry(1, g);
+      if (how === 'ended') t.c.die();
+      else {
+        await t.stop();
+        expect(await t.carry(1300, g)).toEqual([{ state: 'received', reason: 'session-stopped', since }]);
+        t.start();
+        expect(await t.carry(2, g)).toEqual([{ state: 'received', reason: 'session-stopped', since }]);
+        expect(t.world.running()).toEqual([]);
+        t.world.boots = () => undefined;
+        await t.restart();
+        expect(await t.carry(3, g)).toEqual([{ state: 'received', reason: 'opening', since }]);
+        t.world.last.ready();
+      }
+      await t.carry(3, g);
+      expect(t.world.last, how).not.toBe(t.c);
+      t.c = t.world.last;
+      if (how === 'stopped') {
+        expect(t.got(), how).toEqual([]); // it would come into the turn of what it is told of the restart
+        t.c.finish();
+        await t.carry(1, g);
+      }
+      expect(t.got().map(m => m.seq), how).toEqual([2]);
+      t.c.finish();
+      expect(await t.carry(1, g), how).toEqual([DONE]);
+    }
+  });
+
+  it('A02/T03, case 21: a session that has outlived its stop is told no answer, signed before or after, and none is over, until he has something said there', async () => {
+    const t = await Asked.with(), [a, b, c] = await t.asked(ONE, OTHER, ONE), there = t.answer(a), into = t.answer(b, {}, OTHER), held = { state: 'received', reason: 'session-stopped', detail: 'still-running' };
+    await t.carry(1, there);
+    await t.carry(1, into);
+    t.c.absorb();
+    await t.carry(1, there, into);
+    t.c.ignores = 'everything';
+    const stop = await t.stop();
+    expect(await t.carry(5, there, into)).toEqual([THERE, { state: 'received', reason: 'session-stopped', since }]);
+    await t.carry(20, there, into);
+    expect(await t.of(stop)).toEqual({ state: 'not-followed', reason: 'still-running' });
+    const after = t.answer(c);
+    for (const again of [false, true]) {
+      if (again) t.start();
+      t.c.finish();
+      expect(await t.carry(1300, there, into, after)).toEqual([THERE, { ...held, since }, held]);
+    }
+    expect(t.seqs()).toEqual([1, 1]);
+    await t.message('接着做');
+    t.wait(1);
+    t.c.reply('好');
+    await t.carry(1, there, into, after);
+    t.c.absorb();
+    for (let i = 0; i < 8; i++) {
+      t.c.finish();
+      for (const g of [there, into, after]) if (t.got().at(-1)!.number === g.number) t.c.ack(g.number);
+      await t.carry(1, there, into, after);
+    }
+    expect(await t.carry(1, there, into, after)).toEqual([DONE, DONE, DONE]);
+    expect([there, into, after].map(g => turns(t, g))).toEqual([2, 1, 1]);
+  });
+
+  it('A02/T03, case 21: a message that it is sent after that, or an advance, where it can take one, has its answers go on', async () => {
+    for (const by of ['message', 'advance'] as const) {
+      const { t, g } = await merged();
+      t.c.ignores = 'everything';
+      await t.stop();
+      await t.carry(22, g);
+      t.c.finish();
+      if (by === 'advance') t.start(); // the one that has tried to stop it takes it for no session that is at rest
+      expect(await t.carry(2, g), by).toEqual([{ state: 'received', reason: 'session-stopped', detail: 'still-running', since }]);
+      const c = await t.do(by);
+      expect(c.answer.ok, by).toBe(true);
+      await t.carry(1, g);
+      expect([t.c.got.at(-1)!.number, t.seqs()], by).toEqual([c.number, [1]]);
+      if (by === 'message') t.c.reply('好了');
+      t.c.finish(by === 'advance' ? '做了' : undefined);
+      await t.carry(1, g);
+      expect(t.seqs(), by).toEqual([1, 2]);
+    }
+  });
+
+  it('A02/T03, case 23: is not said again while the verifier has not given it for a minute, nor once its passkey is revoked, which is its end; a receipt is taken then, and is not all that it takes', async () => {
+    const { t } = await merged();
+    t.wait(61);
+    t.c.finish();
+    t.wait(30);
+    expect(t.seqs()).toEqual([1]);
+    expect((await t.do('advance')).answer.ok).toBe(true); // nor is anything kept back for it
+    const o = await merged();
+    o.t.wait(61);
+    o.t.c.finish();
+    o.t.wait(30);
+    await o.t.carry(1, o.g);
+    expect(o.t.seqs()).toEqual([1, 2]);
+    const r = await merged(), revoked = { ...r.g, revoked: true as const };
+    expect(await r.t.carry(1, revoked)).toEqual([{ state: 'merged', reason: 'key-revoked', since }]);
+    r.t.c.finish();
+    const call = r.t.c.ack(r.g.number);
+    expect(await r.t.carry(60, revoked)).toEqual([{ state: 'merged', reason: 'key-revoked', since }]);
+    expect([r.t.told(call)?.is, r.t.seqs()]).toEqual(['acked', [1]]);
+    expect((await r.t.do('advance')).answer.ok).toBe(true);
+  });
+
+  it('A02/T03, case 24: where it can never be said again it is over, and says why: its task is closed, another conversation is there, the channel server is an old one, the record is gone', async () => {
+    const ends: [string, (t: Asked) => unknown][] = [
+      ['closed', t => t.sync([], { [TASK]: { state: 'complete', at: at(0) } })], ['cleared', t => t.c.set('busy', 'another')], ['old-channel', t => (t.c.state = { ...t.c.state!, version: 'old' })],
+      ['not-opened', async t => {
+        const { c } = t, record = recordOf(c.account, c.id)!;
+        c.die();
+        renameSync(record, `${record}.away`);
+        t.wait(61);
+      }],
+    ];
+    for (const [reason, end] of ends) {
+      const { t, g } = await merged();
+      t.c.ack(g.number);
+      await t.carry(1, g);
+      await end(t);
+      expect(await t.carry(1, g), reason).toEqual([{ state: 'merged', reason, since, ...(reason === 'not-opened' && { detail: 'record' }) }]);
+      expect(t.seqs(), reason).toEqual([1]);
+    }
+  });
+
+  it('A02/T03, case 26: where the record cannot be read it waits for that, and keeps no step back; of one with a turn of its own only the receipt is missing', async () => {
+    for (const how of ['merged', 'own'] as const) {
+      const { t, g } = how === 'merged' ? await merged() : await (async () => {
+        const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+        await t.carry(1, g);
+        return { t, g };
+      })(), record = recordOf(t.c.account, t.c.id)!;
+      renameSync(record, `${record}.away`);
+      const { record: writes } = t.c;
+      t.c.record = () => undefined;
+      t.c.finish();
+      expect(await t.carry(700, g), how).toEqual([how === 'merged' ? { state: 'received', reason: 'unread', since } : THERE]);
+      expect([t.seqs(), (await t.do('advance')).answer.ok], how).toEqual([[1], true]);
+      t.c.finish('做了');
+      t.c.record = writes;
+      renameSync(`${record}.away`, record);
+      t.c.finish();
+      await t.carry(1, g);
+      expect(t.seqs(), how).toEqual([1, 2]);
+    }
+    // One whose turn was over by then, and had its ten minutes.
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), record = recordOf(t.c.account, t.c.id)!;
+    await t.carry(1, g);
+    t.c.yields();
+    await t.carry(1, g);
+    renameSync(record, `${record}.away`);
+    expect(await t.carry(700, g)).toEqual([THERE]);
+    expect(t.seqs()).toEqual([1]);
+  });
+
+  it('A02/T03, design row 35: a message and an answer that came into one turn are said again one by one, as they were signed, and an advance comes after both', async () => {
+    for (const first of ['message', 'answer'] as const) {
+      const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER), g = t.answer(a, { at: at(first === 'answer' ? 20 : 21) }), later = t.answer(b, { at: at(30) }, OTHER);
+      t.c.set('busy');
+      await t.carry(1, later, g);
+      const m = await t.message('x', { signed: first === 'answer' ? 21 : 20 });
+      t.wait(1);
+      t.c.absorb();
+      await t.carry(1, later, g);
+      const before = t.c.got.length, order = first === 'message' ? [m.number, g.number, later.number] : [g.number, m.number, later.number];
+      for (let i = 0; i < 3; i++) {
+        t.c.finish();
+        expect((await t.do('advance')).answer, `${first} ${i}`).toMatchObject({ ok: false });
+        await t.carry(30, later, g);
+        expect(t.c.got.slice(before).map(x => x.number), `${first} ${i}`).toEqual(order.slice(0, i + 1));
+        if (order[i] === m.number) t.c.reply('好了');
+        else t.c.ack(order[i]);
+        await t.carry(5, later, g); // it is read, and its turn goes on
+        expect(t.c.got.length, `${first} ${i}`).toBe(before + i + 1);
+      }
+      t.c.finish();
+      await t.carry(1, later, g);
+      const step = await t.do('advance');
+      t.wait(1);
+      expect([step.answer.ok, t.c.got.slice(before).map(x => [x.number, x.seq])], first).toEqual([true, [...order.map(n => [n, 2]), [step.number, 1]]]);
+      expect(await t.carry(1, g, later), first).toEqual([DONE, DONE]);
+    }
+  });
+
+  it('A02/T03, design row 35: an answer in its turn keeps no message back once the record is gone, of which nobody reads that the turn is over', async () => {
+    const t = await Asked.with(), [a] = await t.asked(ONE), g = t.answer(a, { at: at(20) }), record = recordOf(t.c.account, t.c.id)!;
+    t.c.set('busy');
+    await t.carry(1, g);
+    const m = await t.message('x', { signed: 21 }), times = () => t.c.got.filter(x => x.number === m.number).length;
+    t.wait(1);
+    t.c.absorb();
+    await t.carry(1, g);
+    t.c.yields();
+    await t.carry(1, g);
+    expect([t.seqs(), times()]).toEqual([[1, 2], 1]);
+    renameSync(record, `${record}.away`);
+    t.c.record = () => undefined;
+    t.c.finish();
+    await t.carry(1, g);
+    expect(times()).toBe(2);
+  });
+
+  it('A02/T03, design row 35: an answer that was said again and is nowhere keeps a message back for two minutes, and is not said again itself', async () => {
+    const t = await Asked.with(), [a] = await t.asked(ONE), g = t.answer(a, { at: at(20) });
+    t.c.set('busy');
+    await t.carry(1, g);
+    const m = await t.message('x', { signed: 21 }), times = () => t.c.got.filter(x => x.number === m.number).length;
+    t.wait(1);
+    t.c.absorb();
+    await t.carry(1, g);
+    const take = t.c.take.bind(t.c);
+    t.c.take = x => (x.number === g.number ? void t.c.got.push(x) : take(x));
+    t.c.yields();
+    await t.carry(115, g);
+    expect([t.seqs(), times()]).toEqual([[1, 2], 1]);
+    await t.carry(6, g);
+    expect([t.seqs(), times()]).toEqual([[1, 2], 2]);
+    t.c.reply('好了', m.number);
+    t.c.finish();
+    expect(await t.carry(11, g)).toEqual([{ state: 'unknown', since }]);
+    expect(t.seqs()).toEqual([1, 2]);
+  });
+
+  it('A02/T03, case 24: is not said again where a restart is signed and its session has not ended yet', async () => {
+    const { t, g } = await merged();
+    t.c.ignores = 'term';
+    await t.restart();
+    t.c.finish();
+    expect(await t.carry(10, g)).toEqual([{ state: 'received', reason: 'opening', since }]);
+    expect(t.seqs()).toEqual([1]);
+    // So is one that had a turn of its own, and no receipt.
+    const o = await Asked.with(), [decision] = await o.asked(ONE), own = o.answer(decision);
+    await o.carry(1, own);
+    o.c.ignores = 'term';
+    await o.restart();
+    o.c.finish();
+    expect(await o.carry(10, own)).toEqual([THERE]);
+    expect(o.seqs()).toEqual([1]);
   });
 });

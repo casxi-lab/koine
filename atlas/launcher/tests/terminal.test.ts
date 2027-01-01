@@ -540,6 +540,26 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect((await t.session()).status).toBe('busy');
   });
 
+  it('koine/0.4/A02/T03, case 18: so is an answer, though the session has said there that it has read it; it may say so again, and is over by that', async () => {
+    const t = new Terminal({ says: '做了', busy: 1500, agent: true, acks: 1, answers: [{ text: '好了' }] });
+    await t.until(await t.now('dispatch'), 'done');
+    const question = '先做哪一半？（只选一项）', options = ['服务端', '页面'], given = { digest: 'a'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D01', at: '2027-01-15T08:30:12Z', question, options, chosen: ['页面'] };
+    const of = { task: TASK, session: t.launcher.roster.sessions[0].id, at: '2027-01-15T08:30:00Z', state: 'over' }, asked = { question, options, tasks: [TASK], criteria: [], asked_by: 'Koine 0.4 A02/T01' };
+    writeFileSync(path.join(t.config.state, 'asked.json'), JSON.stringify({ asked: [{ call: 'x', take: 'y', ...of, questions: [{ id: 'z', asked, number: 'OD-D01', ledger: { is: 'stored', seq: 1 } }] }] }));
+    t.again();
+    const c = await t.now('message', { target: { session: of.session.slice(0, 8) }, body: { text: '样例' } }), states: string[] = [];
+    await t.until(c, 'delivered');
+    for (let i = 0; i < 200 && states.at(-1) !== 'done'; i++) {
+      const { state, detail } = ((await t.launcher.handle({ op: 'answers', answers: [given] })) as AnswersAnswer).answers[given.digest], is = [state, detail].filter(Boolean).join(' ');
+      if (is !== states.at(-1)) states.push(is);
+      t.launcher.tick();
+      await sleep(50);
+    }
+    expect(states.filter(s => s !== 'received' && s !== 'sending')).toEqual(['delivered merged', 'delivered', 'done']);
+    const said = t.record().flatMap(l => (l.type === 'attachment' ? [l.attachment.prompt] : l.type === 'user' ? [l.message.content] : [])).filter((x: string) => x.includes(given.number));
+    expect([said.map((x: string) => /seq="\d"/.exec(x)![0]), told(t).slice(-2)]).toEqual([['seq="1"', 'seq="2"'], [[false, '回执记下了，网站上看得到'], [false, '回执记下了，网站上看得到']]]);
+  });
+
   it('koine/0.4/A02/T02, case 20: nothing is said to another program that has taken the place of a session\'s channel server', async () => {
     const t = new Terminal({ says: '做了' }), heard: string[] = [];
     await t.until(await t.now('dispatch'), 'done');
