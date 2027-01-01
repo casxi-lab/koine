@@ -197,6 +197,12 @@ describe('the numbers of its questions', () => {
     for (const prefix of ['DD', 'ADR', 'OD-C', 'x']) expect((await a.takes(undefined, SESSION, prefix)).ok || (await a.takes(drafts(1), SESSION, prefix)).ok, prefix).toBe(false);
     expect(a.server.events).toEqual([]);
   });
+  it('A02/T03, case 9: without the questions it gets no number, however often it asks, and nothing is leased; the project session gets one as before', async () => {
+    const a = agentWith(0);
+    for (let i = 0; i < 20; i++) expect(await a.takes(undefined)).toMatchObject({ ok: false, code: 'ask-without-questions' });
+    expect(a.server.events).toEqual([]);
+    expect(await a.takes(undefined, ACTOR)).toMatchObject({ ok: true, number: 'OD-D01' });
+  });
   it('A02/T03, design row 10: what would be refused takes no number, nor do those before it; it says which', async () => {
     const a = agentWith(10);
     expect(await a.takes([...drafts(1), ...drafts(1, asked({ question: '发给 someone@example.com 吗' })), ...drafts(1)])).toMatchObject({ ok: false, outcomes: [{ index: 1, status: 'refused', code: 'ask-mail' }] });

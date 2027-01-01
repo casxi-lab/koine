@@ -2538,7 +2538,7 @@ are in [deploy/README.md](deploy/README.md#tests).
   `corrects`, in a project that is switched, with that task alone in `tasks`, no criteria but that task's, the session's own name in `asked_by`, and no `note`, for nothing looks at what stands in one. What the text may be (`shared/ask.ts`) and how many there may be, 12 in 24 hours and 8 without an answer, those
   that wait in the queue too, is judged here as well, so the writing tool is no way around it. Who has registered a decision first, and when, is in the facts index (`registrations` in `facts.ts`), not in the projection; a
   correction changes neither. To such a question only an answer that the owner has signed is taken, or one that the project's session has written down: the one who asks does not answer himself
-  (`ask-answer`). `take` with `events` judges them all together first, and gives a number for each or none; where the lease ends before that, the agent has another one in its own name
+  (`ask-answer`). `take` with `events` judges them all together first, and gives a number for each or none, and without them it gives the session of a task none (`ask-without-questions`); where the lease ends before that, the agent has another one in its own name
   (`ledger-agent`), and a task's session still writes no `id.lease`. What it cannot tell: **the task and the kind of a session are what the writer says they are.** Only the project is known for sure. One that says it is a task's session is
   held to all this whichever way it comes; a program of the same user that says it is the project's is not, as before.
 - `ledger/agent/` is the ledger agent, the only writer: `worktree.ts` recognises the project from the

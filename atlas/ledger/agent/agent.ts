@@ -316,7 +316,10 @@ export class Agent {
         answer = this.preview(project, a, req.events);
         break;
       case 'take':
-        answer = req.events === undefined ? await this.take(project, a, req.prefix) : await this.takeFor(project, a, req.prefix, req.events);
+        if (req.events !== undefined) answer = await this.takeFor(project, a, req.prefix, req.events);
+        // How many questions a task asks is limited, and numbers without any would not be.
+        else if (a.session !== 'project' && !mayTake(this.d.spec, project, a, req.prefix)) answer = fail('ask-without-questions', 'a task\'s session gets numbers only for its questions: bring them, as `ask` does');
+        else answer = await this.take(project, a, req.prefix);
         break;
       case 'flush':
         answer = { ok: true, project, rejected: [] };
