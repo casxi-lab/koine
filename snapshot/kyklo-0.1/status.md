@@ -11,7 +11,7 @@
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
 | kyklo/0.1/C00 | COMPLETE | PASS | 给别的项目的文字；4 个任务；T00–T03 COMPLETE |
 | kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
-| kyklo/0.1/M00 | IN PROGRESS | NOT RUN | 构造模型；4 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| kyklo/0.1/M00 | IN PROGRESS | NOT RUN | 构造模型；4 个任务；T00 COMPLETE；T01、T02 IN PROGRESS |
 | kyklo/0.1/M01 | PLANNED | NOT RUN | 几何端口；3 个任务 |
 | kyklo/0.1/P00 | PLANNED | NOT RUN | 命令与行模式；3 个任务 |
 | kyklo/0.1/P01 | PLANNED | NOT RUN | 触摸里不等别人的部分（浮动）；1 个任务 |
@@ -30,7 +30,7 @@
 | kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M00/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-m00-t00-close](../../progress/history/kyklo/2027-01-01-m00-t00-close.md) |
 | kyklo/0.1/M00/T01 | IN PROGRESS | NOT RUN | 批 1（opened）；[2027-01-01-m00-t01-start](../../progress/history/kyklo/2027-01-01-m00-t01-start.md) |
-| kyklo/0.1/M00/T02 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/M00/T02 | IN PROGRESS | NOT RUN | [2027-01-01-m00-t02-start](../../progress/history/kyklo/2027-01-01-m00-t02-start.md) |
 | kyklo/0.1/M00/T03 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M01/T00 | PLANNED | NOT RUN | 未开工 |
 | kyklo/0.1/M01/T01 | PLANNED | NOT RUN | 未开工 |
@@ -83,7 +83,6 @@
 | YD-17 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）轨迹断开的原因，研究页与签过的分界稿不合。`koine@389ac4736:docs/research/kyklo-target/j-measurement-loci-evidence.md:945` 让断开的原因用四种说法，第一种是“判别式为零”；`koine@389ac4736:docs/proposals/kamp-boundary.md:430` 写“断开的原因不用‘判别式为零’”，同页 415 行写判别式为零本身不算断开。照研究页做，两圆内切处会把连续的轨迹写成断开 | 由目标全集 0.5 的 J09 处置，实例化时照分界稿写，研究页加一句注记 | — |
 | YD-18 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）整段检查的预算用完怎样答，研究页与 kalyx 的答复不合。`koine@389ac4736:docs/research/kyklo-target/s-construction-model.md:1101` 写“预算用完是‘未认证’，不是错误”；kalyx 会签时答照用 `ResourceLimit`，是错误，不带查到的位置（`koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:58`）。条目页与需求页已照答复写：只送一段时，kyklo 把这一段记成没有查完 | 由目标全集 0.4 的 S10 处置，实例化时照答复写，并定下几段一起送时怎样记；研究页加一句注记 | — |
 | YD-19 | 2026-12-31 | OPEN | `kyklo/0.1/C00/T00` 批 1（写条目页与请求登记时查出） | （中）目标全集 0.5 的门点名公切线与语料 K29 各有一个检查（`koine@389ac4736:plans/kyklo-target-scope.md:490`），入口要靠请求 R20，kalyx 没有答收不收。研究页的退路是标“未实现”（`koine@389ac4736:docs/research/kyklo-target/e-objects-constructions.md:1107`），而 0.5 的退路表与“不挡门的”几条都没有点到公切线，没有写那时怎样过门 | 0.5 实例化时在退路表补一行，或把公切线移出门；由负责人定 | — |
-| YD-21 | 2027-01-01 | OPEN | `kyklo/0.1/M00/T00` 批 1 的审查（kyklo#10） | （低）步骤的检查规则有两份：构造图从描述建图时查一遍（`kyklo@8f393ece272eed31849b55f2d0196b014c4f7a04:crates/kyklo-model/src/graph/mod.rs`），描述的读写另查一遍（同一提交的 `crates/kyklo-model/src/description/validate.rs`）。`kyklo/0.1/M00/T00` 的批 1 不动描述的读写，所以没有合一，只加了两边对照的测试；以后只改一处，那组测试会报错 | 由要同时改两处标号规则的 `kyklo/0.1/M00/T02` 合成一份，编码逐字节不变，用现有的样例与负例证明 | `kyklo/0.1/M00/T02` |
 | YD-23 | 2027-01-01 | OPEN | `kyklo/0.1/B00/T01` 关闭记录的审查（koine#2308） | （低）kyklo 仓库的历史里还有一处不合写法规则的链接：`README.md` 曾写 kamp 的 `casxi-lab/` 仓库路径，而交付计划“公开仓库的写法”一条规定，对方转公开之前不写它的链接与路径。`kyklo@978958115` 起当前页已经改掉；到 `kyklo@c17bf9e63cde8bdefe6dcd1eca62c21c306fdac4` 为止可达的 90 个提交里，84 个的 `README.md` 仍带这条路径，别的文件与提交说明都没有。kyklo 现在私有，kamp 也不在禁写名称的仓库之列，所以不是泄露，也不触发停止条件 | 转公开之前的暴露复核（目标全集 Z11，0.6 首次进入设备镜像之前）把它列进清单：那时 kamp 已经公开，写明后不用处置；仍私有的，照 Z11 负例二列给负责人，由负责人决定重写历史、新建干净的根提交或照原样留着。在那之前不改写历史 | — |
 
 ### 已处置
@@ -95,4 +94,5 @@
 | YD-10 | 2026-12-31 | ABSORBED | `kyklo/0.1/C00/T01` 批 1 的审查（kyklo#5） | （中）构造描述的试验格式规定旋转用的量角倍数和至多 64 项，这是批 1 定的临时值；目标全集 S15 的上限表没有这一项，而 S15 写明各项上限只在那里写数 | 由承接 S15 的 `kyklo/0.1/M00/T01` 在上限表里补这一项，或另定一个数，再与格式页、程序里的常量对齐 | `kyklo/0.1/M00/T01` |
 | YD-15 | 2026-12-31 | RESOLVED | `kyklo/0.1/C00/T01` 批 2 的核对（kyklo#6）与关闭记录的审查（koine#2261） | （低）kyklo 仓库两页立场文档有三处措辞漂移，不改技术含义，文件都在 `kyklo@a20833d43`。一、`docs/design/operation-classes.md` 页首写 krepi “defines and owns” 操作类别表，下文对齐一节写 “will define and own”，时态不一。二、同页信任边界一节写 “two-tier”，下面列了三条。三、`docs/design/exported-values.md` 退路一节写每个跨区域的真环都查得出，没有就地说明跨构造的环要由文档服务判断，同页前面的前提已写明 | 下次改这两页的 PR 顺手统一三处措辞；到低级发现集中处置时还没有这样的 PR，就由项目会话处置 | `kyklo/0.1/C00/T02` |
 | YD-20 | 2026-12-31 | ABSORBED | `kyklo/0.1/C00/T02` 批 2 的审查（kyklo#9） | （低）`kyklo@f4139fcfa975fc6a74f6e09e1aee2bdf51eebee0:AGENTS.md:20` 仍写拖动经 krepi 的焦点与输入交付送来（“Drags arrive through krepi's focus and input delivery”），与同一提交的 `README.md`、`docs/scope.md` 不合：那两页已由 kyklo#9 改成焦点、命令与输入的交付归 kosmo，krepi 供给输入设备 | 由改写那一页的 `kyklo/0.1/B00/T01` 照 `README.md` 的写法改 | `kyklo/0.1/B00/T01` |
+| YD-21 | 2027-01-01 | ABSORBED | `kyklo/0.1/M00/T00` 批 1 的审查（kyklo#10） | （低）步骤的检查规则有两份：构造图从描述建图时查一遍（`kyklo@8f393ece272eed31849b55f2d0196b014c4f7a04:crates/kyklo-model/src/graph/mod.rs`），描述的读写另查一遍（同一提交的 `crates/kyklo-model/src/description/validate.rs`）。`kyklo/0.1/M00/T00` 的批 1 不动描述的读写，所以没有合一，只加了两边对照的测试；以后只改一处，那组测试会报错 | 由要同时改两处标号规则的 `kyklo/0.1/M00/T02` 合成一份，编码逐字节不变，用现有的样例与负例证明 | `kyklo/0.1/M00/T02` |
 | YD-22 | 2027-01-01 | ABSORBED | `kyklo/0.1/C00/T03` 批 2 的实测（kyklo#16） | （中）`kyklo@c17bf9e63cde8bdefe6dcd1eca62c21c306fdac4:docs/measurements/workload-receipts.md` 第 3 组：两平方根内心式、六个坐标的分子分母各不相同时，3 至 16 位的 14 档 28 个坐标在工作量 2,000,000（S15 的临时值）下都算不出，其中 3 档先撞整数位数上限 4,096；研究页写这种写法“都在 2,000,000 之内”（最大 661,000），只量过分母 10 与 100，两者之间的界线没有量到 | 写 S15 规模上限表时，把 2,000,000 的适用范围写准：只对量过的写法与分母成立，任意分数坐标从 3 位起就可能写“精确值未算出”；0.4 实例化时补测常见的小数坐标（同一分母 10^k），再定这个数，并核风险 R03 的退路够不够 | `kyklo/0.1/M00/T01` |
