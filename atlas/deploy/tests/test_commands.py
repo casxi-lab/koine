@@ -938,6 +938,21 @@ class Launcher(CommandsCase):
             with self.subTest(wrong=wrong):
                 self.assertEqual(self.ask(launcher=wrong)[0], 400)
 
+    def test_what_the_ledger_does_not_have_of_a_session(self):
+        """koine/0.4/A02/T02, cases 46, 51 and 54: in the topic, of each session, in words alone."""
+        report, other = {"batch": 2, "phase": "review", "round": 1, "edge": "back", "is": "refused", "code": "batch-not-open"}, {"type": "batch.phase", "code": "phase-order", "task": "koine/0.4/A02/T02"}
+        said = lambda **more: {**self.SAID, "sessions": [{**self.SESSION, **more}]}
+        self.ask()
+        for good in (said(unwritten=[report, {"batch": 2, "phase": "fixing", "is": "queued"}], refused=[other, {"type": "decision.open", "code": "other"}]), said(unwritten=[report] * 5), said()):
+            with self.subTest(good=good):
+                self.assertEqual(self.ask(launcher=good)[0], 200)
+                self.assertEqual(self.topics()["launcher"], good)
+        for wrong in (*(said(unwritten=[{**report, **more}]) for more in ({"is": "stored"}, {"is": []}, {"batch": "2"}, {"batch": -1}, {"phase": "改正中"}, {"phase": None}, {"round": 1.5}, {"edge": "x"}, {"edge": []}, {"code": "A code"}, {"reason": "x"})),
+                      *(said(refused=[{**other, **more}]) for more in ({"task": "请看"}, {"type": "/a/path"}, {"code": None}, {"reason": "x"})),
+                      said(unwritten=[report] * 6), said(refused=[other] * 6), said(unwritten=None), said(unwritten=[5]), said(refused=[{"type": "x"}])):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self.ask(launcher=wrong)[0], 400)
+
     def test_case_39_what_is_no_report(self):
         one, session = command(), self.SESSION
         self.ask()

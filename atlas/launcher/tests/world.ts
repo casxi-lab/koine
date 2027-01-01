@@ -152,6 +152,10 @@ export class Claude {
   writes(written: Written, { id = this.drafts.at(-1)!.id, ...more }: Partial<Wrote> & { id?: string } = {}): void {
     this.state = { ...this.state!, wrote: { ...this.state!.wrote, [id]: { written, rejected: [], ...more } } };
   }
+  /** What it says of an event that the session reported with `stage`, and since when. */
+  reported(draft: Draft, written: Written, more: Partial<Wrote> = {}): void {
+    this.writes(written, { id: draft.id, draft, at: this.state!.wrote?.[draft.id]?.at ?? this.world.now, ...more });
+  }
   die(): void {
     this.alive = false;
   }

@@ -4,7 +4,7 @@
 
 import type { SessionReport, Written } from './protocol.ts';
 import { stageOf } from './stage.ts';
-import type { Draft, Wrote } from './wire.ts';
+import { type Draft, TASK, type Wrote } from './wire.ts';
 
 export interface Unwritten {
   reports: { draft: Draft; at: number; written: Written }[];
@@ -38,5 +38,5 @@ export function shownOf({ reports, others }: Unwritten, projects: readonly strin
     const s = stageOf(draft, projects);
     return s && w.is !== 'stored' ? [{ batch: s.batch, phase: s.phase, ...(s.round !== undefined && { round: s.round, edge: s.edge }), is: w.is, ...('code' in w && { code: w.code }) }] : [];
   });
-  return { ...(unwritten.length > 0 && { unwritten }), ...(others.length > 0 && { refused: others.map(({ type, subject, code }) => ({ type, code, task: subject })) }) };
+  return { ...(unwritten.length > 0 && { unwritten }), ...(others.length > 0 && { refused: others.map(({ type, subject, code }) => ({ type, code, ...(TASK.test(subject) && { task: subject }) })) }) };
 }
