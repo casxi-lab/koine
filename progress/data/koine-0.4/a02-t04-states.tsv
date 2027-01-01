@@ -1,0 +1,17 @@
+no	stage	reason	when	page	next
+1	queued	app-closed	推进、停止、重启：App 没有开	排队中：Mac 上的 Antigravity 没有开	开了自己接着送；停止与重启满 5 分钟就不做了
+2	queued	app-signed-out	同上：App 没有登录	排队中：Antigravity 没有登录	同上一行
+3	queued	app-account	同上：登录的不是这个会话的账号；detail 是登录着的第几号	排队中：Antigravity 现在登录的是另一个账号	换回来自己接着送，送之前再看一遍前提
+4	queued	app-unread	同上：接口答不上来，或答案认不得	排队中：读不到 Antigravity	读得到了自己接着送；一直这样，就告诉会话
+5	queued	busy	会话在忙、在等回答或批准、正在停（已有的词，话照旧）	排队中：会话在忙	它空下来就送进去，不用管
+6	given	app-queued	送出去了，会话正好忙起来，步骤里还没有它	送出去了，还没有看到，可能排在 App 里	那一轮做完就看得到，不用再签
+7	delivered		步骤里有固定加的一段与这个编号	送到了，等台账里的记录	不用做什么
+8	no-report		那一轮做完，台账里没有对应的事件；后来有了就改为 done	做完了一轮，台账里还没有	到会话里看它做到哪里
+9	done		台账里有了对应的事件；停止：读到空闲；重启：那句话送到了	照做了	不用做什么
+10	unknown	app-queued	送过，会话空闲满 10 秒，步骤里没有	不知道做没做：可能还排在 App 里，会跟着下一句话一起出来	先到会话里看，再决定要不要重签
+11	not-done	app-closed、app-signed-out、app-account、app-unread	开工时遇到这四样；停止与重启等满 5 分钟	没有做：各写是哪一样	弄好了重新签；开工也可以换一个账号
+12	not-done	elsewhere	任务已有会话；detail 是哪个产品的第几号（已有的词，多认 Antigravity）	没有做：Antigravity 1 里已经有它的会话	到那个会话里做
+13	not-done	not-allowed	模型不在允许清单，或 App 现在没有它（已有的词）	没有做：Mac 上不许用这个模型	让会话看 Mac 上的允许清单
+14	not-done	app-cannot	先停一下、继续、发消息、写计划变更、告知给了 Antigravity 的会话	没有做：Antigravity 的会话做不了这一种	照按钮旁边写的做
+15	not-followed	app-account	送的时候换了登录，刚开的会话已经停下	没有做完：送的时候 Antigravity 换了登录	看过再签
+16	not-followed	still-running	停止 20 秒没有停下（已有的词）	没有做完：停不下来	到 App 里停
