@@ -64,7 +64,7 @@ export function draftOf(id: string, task: string, { phase, basis, batch, ...more
 }
 /** What such an event reports; undefined where it is not one that `draftOf` makes. */
 export function stageOf({ type, payload, note }: Pick<Draft, 'type' | 'payload' | 'note'>, projects: readonly string[]): Stage | undefined {
-  const s = type === 'batch.open' ? { ...payload, phase: 'opened', basis: note?.startsWith(NOTE) ? note.slice(NOTE.length) : undefined } : payload;
+  const s = type === 'batch.open' ? { ...payload, phase: 'opened', basis: typeof note === 'string' && note.startsWith(NOTE) ? note.slice(NOTE.length) : undefined } : payload;
   const isOther = type === 'batch.open' ? Object.hasOwn(payload, 'phase') || Object.hasOwn(payload, 'basis') : note !== undefined || s.phase === 'opened';
   return isOther || misfitOf(s, projects) !== undefined ? undefined : (s as unknown as Stage);
 }

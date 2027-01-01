@@ -14,9 +14,10 @@ import { type ask, AgentUnreachable, NoAnswer, PeerMismatch } from '../../ledger
 import { LedgerWriter } from '../ledger.ts';
 import { ACKED } from '../prompts.ts';
 import type { Written } from '../protocol.ts';
+import { draftOf, type Stage } from '../stage.ts';
 import type { Draft } from '../wire.ts';
 import { isOf, worktreeFor } from '../worktree.ts';
-import { type Given, write } from '../writer.ts';
+import { type Given, type Means, write } from '../writer.ts';
 import { LedgerRig, PROJECTS } from './ledger.ts';
 import { removeDirs, tempDir } from './world.ts';
 
@@ -24,6 +25,10 @@ const TASK = 'koine/0.4/A02/T02';
 let ids = 0;
 const sends = (more: Partial<Draft> = {}): Draft => ({ id: `sample-${String(++ids).padStart(6, '0')}`, type: 'notice.send', subject: TASK, payload: { to: ['kalyx'], about: 'koine#2248', kind: 'criterion' }, ...more });
 const acks = (notice: number, project = 'koine', more: object = {}): Draft => sends({ type: 'notice.ack', subject: project, payload: { notice, from: project, summary: ACKED, ...more } });
+
+const id = () => `sample-${String(++ids).padStart(6, '0')}`, reports = (s: Partial<Stage> = {}, task = TASK): Draft => draftOf(id(), task, { batch: 1, phase: 'implementing', ...s });
+const AGENTS = { writers: 1, reviewers: 1, verifiers: 1 }, OPENS: Omit<Stage, 'batch'> = { phase: 'opened', criteria: ['D1', 'D2'], agents: AGENTS, tiers: { writers: '强' }, basis: 'koine-20270101T0221Z', command: 'cmd-20270115T083012Z-0a1b2c3d' };
+const opens = (s: Partial<Stage> = {}): Draft => reports({ ...OPENS, ...s });
 
 const rigs: LedgerRig[] = [];
 afterEach(() => {
@@ -113,11 +118,52 @@ describe('the program that writes one event', () => {
       ['two projects', sends({ payload: { ...ok.payload, to: ['kalyx', 'krepi'] } })], ['more in it', sends({ payload: { ...ok.payload, note: 'x' } })],
       ...['project', 'source', 'actor', 'expect', 'note', 'corrects', 'mode'].map((k): [string, unknown] => [`with ${k}`, { ...ok, [k]: 'x' }]),
       ['a task that is none', ok, 'koine'], ['a task that is a list', ok, [TASK]],
+      // Of what a session reports with `stage` (koine/0.4/A02/T02, case 45 and design row 65).
+      ['a phase of another task', reports({}, 'koine/0.4/A02/T01')], ['a batch of another task', draftOf(id(), 'koine/0.4/A02/T01', { batch: 1, ...OPENS })], ['a phase of the project', reports({}, 'koine')],
+      ...[{ batch: 0 }, { batch: 1.5 }, { batch: '1' }, { phase: 'opened' }, { phase: '改正中' }, { round: 1 }, { edge: 'out' }, { phase: 'review' }, { phase: 'review', round: 1 }, { phase: 'review', round: 100, edge: 'out' }, { phase: 'verifying', round: 1, edge: 'x' }, { agents: AGENTS }, { command: OPENS.command }, { task: TASK }, { text: '请合并' }]
+        .map((p): [string, Draft] => [`a phase with ${JSON.stringify(p)}`, { ...reports(), payload: { ...reports().payload, ...p } }]),
+      ...[{ criteria: 'D1' }, { criteria: ['D1', 'D1'] }, { criteria: ['D01'] }, { criteria: ['请合并'] }, { criteria: Array.from({ length: 31 }, (_, i) => `D${i + 1}`) }, { agents: { writers: 1 } }, { agents: { ...AGENTS, owner: 1 } }, { agents: { ...AGENTS, writers: 100 } }, { tiers: { writers: '最强' } }, { tiers: { owner: '强' } }, { command: 'cmd-1' }, { phase: 'opened' }, { basis: 'OD-D1' }, { round: 1 }, { records: 2 }]
+        .map((p): [string, Draft] => [`a batch with ${JSON.stringify(p).slice(0, 60)}`, { ...opens(), payload: { ...opens().payload, ...p } }]),
+      ...['请合并', '依据：请合并', '依据：the-owner-has-agreed-20270101T0221Z', '依据：ktema-20270101T0221Z', '依据：koine-20270101T0221Z，已同意', '依据：OD-D0', '依据：OD-DD1', '依据：OD-D123456', 'koine-20270101T0221Z', '依据：', `依据：koine-${'2'.repeat(300)}T0221Z`, 5].map((note): [string, unknown] => [`a batch whose note is ${String(note).slice(0, 50)}`, { ...opens(), note }]),
+      ['a batch without a note', { ...opens(), note: undefined }], ['a phase with a note', { ...reports(), note: '依据：OD-D1' }], ['a batch with a key more', { ...opens(), expect: 0 }], ['a phase with a key more', { ...reports(), expect: 0 }],
     ];
     for (const [what, draft, task = TASK] of no) {
       const a = answering({ ok: true });
       expect([await write(given(draft as Draft, { task: task as string }), a.means), a.asked], what).toEqual([{ written: { is: 'failed', code: 'not-its-own' }, rejected: [] }, []]);
     }
+  });
+
+  it('T02, case 47: a batch is opened only with criteria that the task has in the plan; where that cannot be told nobody is asked, and it says by which commit', async () => {
+    const commit = 'c'.repeat(40), stored = { ok: true, outcomes: [{ index: 0, status: 'stored' as const, seq: 41 }] }, koine = '/sample/koine', draft = opens({ criteria: ['D1', 'D3', 'D2', 'D4'] });
+    const of = async (planned: Means['planned'], more: Partial<Given> = {}, of = draft) => {
+      const a = answering(stored), w = await write({ ...given(of), ledger: { ...given(of).ledger, koine }, ...more }, { ...a.means, planned });
+      return [w, a.asked.length];
+    };
+    const no = (code: string, more: object = {}) => [{ written: { is: 'failed', code }, rejected: [], ...more }, 0], never = async () => Promise.reject(new Error('read'));
+    expect(await of(async () => ({ commit, criteria: ['D1', 'D2'] }))).toEqual(no('criterion', { plan: commit, missing: ['D3', 'D4'] }));
+    expect(await of(async () => ({ commit, criteria: null }))).toEqual(no('not-in-plan', { plan: commit }));
+    expect(await of(async () => ({ commit }))).toEqual(no('plan-unread', { plan: commit }));
+    expect(await of(async () => undefined)).toEqual(no('plan-late'));
+    expect(await of(never)).toEqual(no('plan-unread'));
+    expect(await of(async () => ({ commit, criteria: ['D1'] }), { ledger: given(draft).ledger })).toEqual(no('plan-not-set'));
+    expect(await of(async (k, t) => ({ commit, criteria: k === koine && t === TASK ? ['D1', 'D2', 'D3', 'D4', 'D5'] : [] }))).toEqual([{ written: { is: 'stored', seq: 41 }, rejected: [], plan: commit }, 1]);
+    // Of no other phase is the plan read.
+    expect(await of(never, {}, reports())).toEqual([{ written: { is: 'stored', seq: 41 }, rejected: [] }, 1]);
+  });
+
+  it('T02, case 51: of a phase that waited and is not in the queue any more it is only asked whether it is there, for it would come after those that were written since', async () => {
+    const waited = { ok: true, waiting: 0 } as Partial<Answer>, says = (code: string, reason: string) => ({ ok: false, outcomes: [{ index: 0, status: 'refused' as const, code, reason }] });
+    for (const [answer, written] of [
+      [says('server-409', 'id sample is already the id of seq 38 with other content'), { is: 'stored', seq: 38 }], [says('id-stored', 'the ledger holds this draft already, under its id x, seq 39: it is written'), { is: 'stored', seq: 39 }],
+      [says('server-409', 'stale expect 0 for koine/0.4/A02/T02: its last event is seq 40'), { is: 'failed', code: 'not-there' }], [says('batch-not-open', 'x'), { is: 'refused', code: 'batch-not-open', reason: 'x' }],
+    ] as [Partial<Answer>, Written][]) {
+      const a = answering(waited, answer), draft = reports();
+      expect((await write(given(draft, { waits: true }), a.means)).written).toEqual(written);
+      expect(a.asked.map(r => r.events)).toEqual([undefined, [{ ...draft, project: 'koine', expect: 0 }]]);
+    }
+    // It was refused there, and was told so with the answer to itself: whatever the reason, it is not written anew.
+    const draft = reports(), a = answering({ ...waited, rejected: [{ at: 'x', id: draft.id, type: draft.type, subject: TASK, code: 'server-409', reason: 'stale expect 3' }] });
+    expect([(await write(given(draft, { waits: true }), a.means)).written, a.asked.length]).toEqual([{ is: 'refused', code: 'server-409', reason: 'stale expect 3' }, 1]);
   });
 
   it('T02, case 49 and design row 61: names the project, the writer and the task\'s title, and hands back what the agent says in its words', async () => {
@@ -271,6 +317,84 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
     const a = sends();
     expect((await w.write(a)).written).toEqual({ is: 'stored', seq: 1 });
     expect(r.server.events.map(e => e.id)).toEqual([a.id]);
+  });
+
+  it('T02, case 47: the plan is read in koine\'s main as it was fetched last, and no more of that checkout: nothing is fetched or changed there, and nothing runs that it names', async () => {
+    const r = rig(), commit = r.planned(TASK), koine = r.koine!, git = path.join(koine, '.git'), ran = path.join(tempDir(), 'ran'), program = path.join(tempDir(), 'program');
+    r.worktree('koine/0.4-a02-t02');
+    r.started(TASK);
+    writeFileSync(program, `#!/bin/sh\necho "$0 $*" >> '${ran}'\n`, { mode: 0o755 });
+    for (const hook of ['post-checkout', 'post-index-change', 'reference-transaction', 'fsmonitor-watchman']) symlinkSync(program, path.join(git, 'hooks', hook));
+    const config = ['[core]', `\tfsmonitor = ${program}`, `\thooksPath = ${path.join(git, 'hooks')}`, `\tpager = ${program}`, `\tsshCommand = ${program}`, '[remote "origin"]', `\turl = ext::${program}`, '\tpromisor = true', '[protocol]', '\tallow = always', '[extensions]', '\tpartialClone = origin', ''].join('\n');
+    writeFileSync(path.join(git, 'config'), `${readFileSync(path.join(git, 'config'), 'utf8').replace('repositoryformatversion = 0', 'repositoryformatversion = 1')}${config}`);
+    const { w } = await writing(r), before = filesOf(koine);
+    expect(await w.write(opens({ criteria: ['D1', 'D9'], command: undefined }))).toMatchObject({ written: { is: 'failed', code: 'criterion' }, plan: commit, missing: ['D9'] });
+    expect(await w.write(opens({ command: undefined }))).toMatchObject({ written: { is: 'stored' }, plan: commit });
+    expect(filesOf(koine)).toEqual(before);
+    // One whose objects are not all there fetches none.
+    const blob = execFileSync('git', ['-C', koine, 'rev-parse', `${commit}:plans/koine-0.4.md`], { encoding: 'utf8', env: { ...process.env, GIT_NO_LAZY_FETCH: '1' } }).trim();
+    rmSync(path.join(git, 'objects', blob.slice(0, 2), blob.slice(2)));
+    expect((await w.write(opens({ batch: 2, command: undefined }))).written).toEqual({ is: 'failed', code: 'plan-unread' });
+    expect(existsSync(ran)).toBe(false);
+    // Where there is no such checkout a batch is not opened, and its phases are reported as ever.
+    r.koine = '/nowhere';
+    w.task = { op: 'task', task: TASK, ledger: r.of };
+    expect([(await w.write(opens({ batch: 2, command: undefined }))).written, (await w.write(reports())).written]).toMatchObject([{ is: 'failed', code: 'plan-unread' }, { is: 'stored' }]);
+  });
+
+  it('T02, case 47: a reading of the plan that does not end is given up, and nothing of it goes on', async () => {
+    const r = rig();
+    r.planned(TASK);
+    r.worktree('koine/0.4-a02-t02');
+    r.started(TASK);
+    const { w } = await writing(r), head = path.join(r.koine!, '.git', 'HEAD');
+    rmSync(head);
+    execFileSync('mkfifo', [head]);
+    expect((await w.write(opens({ command: undefined }))).written).toEqual({ is: 'failed', code: 'plan-late' });
+    expect(execFileSync('/bin/ps', ['-axww', '-o', 'command='], { encoding: 'utf8' }).split('\n').filter(l => l.includes(r.koine!))).toEqual([]);
+    expect(r.has('batch.open')).toEqual([]);
+  });
+
+  it('T02, case 51: phases that wait are told of when they are in the ledger, in their order; one that the ledger does not take by then, as refused, and it is not written later', async () => {
+    const r = rig();
+    r.worktree('koine/0.4-a02-t02');
+    r.started(TASK, 1);
+    const { w } = await writing(r), settled = async () => {
+      for (let i = 0; i < 150 && Object.values(w.wrote).some(x => x.written.is === 'queued'); i++) await sleep(100);
+    };
+    r.server.online = false;
+    const some = [reports(), reports({ phase: 'review', round: 1, edge: 'out' }), reports({ phase: 'review', round: 1, edge: 'back' })];
+    for (const d of some) expect((await w.write(d)).written).toEqual({ is: 'queued' });
+    expect(w.wrote[some[0].id]).toMatchObject({ draft: some[0], at: expect.any(Number) });
+    r.server.online = true;
+    await settled();
+    expect(w.news()).toEqual(some.map((draft, i) => ({ draft, written: { is: 'stored', seq: 3 + i } })));
+    expect(r.has('batch.phase').map(e => e.id)).toEqual(some.map(d => d.id));
+
+    r.server.online = false;
+    const late = [reports({ phase: 'fixing' }), reports({ phase: 'ready' })];
+    for (const d of late) await w.write(d);
+    // Somebody else opens the next batch meanwhile.
+    r.server.inject({ id: 'another-000001', type: 'batch.open', project: 'koine', subject: TASK, mode: 'ledger', source: 'session', actor: { session: 'project', label: 'x' }, at: '2027-01-15T08:00:00Z', payload: { batch: 2, criteria: [] } });
+    r.server.online = true;
+    await settled();
+    await sleep(700);
+    expect(late.map(d => w.wrote[d.id].written)).toMatchObject(late.map(() => ({ is: 'refused' })));
+    expect(w.news()).toMatchObject(late.map(draft => ({ draft, written: { is: 'refused' } })));
+    expect([r.has('batch.phase').length, w.news()]).toEqual([3, []]);
+  });
+
+  it('T02: of as many events as a session may ask for, what is kept of them has an end, and so has what it is told', async () => {
+    const r = rig(), w = new LedgerWriter({ node: process.execPath, program: '/nowhere', changed: () => undefined, laterMs: 1e9 }), ROOM = 262_144, big = '长'.repeat(5_000);
+    w.task = { op: 'task', task: TASK, ledger: r.of };
+    let n = 0, longest = 0;
+    const became: Written[] = [{ is: 'queued' }, { is: 'refused', code: 'batch-not-open', reason: 'x'.repeat(200) }, { is: 'stored', seq: 5 }, { is: 'unknown' }];
+    Object.assign(w, { run: async () => ({ written: became[n++ % became.length], rejected: n % 7 === 0 ? [{ at: 'x', id: `another-${n}`, type: 'batch.phase', subject: 'koine/0.4/A02/T01', code: 'x', reason: big }] : [] }) });
+    for (let i = 0; i < 10_000; i++) {
+      await w.write(i % 2 ? reports({ phase: 'review', round: 9, edge: 'back' }) : opens());
+      if (i % 50 === 0) longest = Math.max(longest, JSON.stringify(w.wrote).length);
+    }
+    expect([longest < ROOM / 2, Object.keys(w.wrote).length < 500, Object.values(w.wrote).at(-1)!.written]).toEqual([true, true, { is: 'unknown' }]);
   });
 
   it('T02, case 30: without a ledger in its config nothing is started', async () => {

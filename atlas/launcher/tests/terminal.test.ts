@@ -257,7 +257,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect([await t.talk(), await t.of(c)]).toEqual([[{ number: c.number, text: answers[3].text }], { state: 'done', reason: 'replied', since: expect.any(String) }]);
     // The tool says of itself what the owner is told beside the box that he writes in (case 13).
     const { tools } = t.record().find(l => l.type === 'tools')!;
-    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack']);
+    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage']);
     for (const i of [1, 2]) expect(tools[i].description).toContain('按会公开的来写：会话写记录时可能引用这段文字');
     for (const i of [2, 3]) expect(tools[i].description).toContain('只由主会话调用，派出的代理不用');
   });

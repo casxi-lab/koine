@@ -17,7 +17,7 @@ const LEFT: Readonly<Record<Left, string>> = {
   'not-ready': '对方起了 2 分钟没有好', 'old-channel': '对方会话里送消息的程序是旧的一版，重启过才收得到', refused: '台账驳回了',
 };
 /** A word of one of the tables, or the word itself. */
-const wordOf = (table: Readonly<Record<string, string>>, word: string): string => (Object.hasOwn(table, word) ? table[word] : word);
+export const wordOf = (table: Readonly<Record<string, string>>, word: string): string => (Object.hasOwn(table, word) ? table[word] : word);
 
 /** How far it is (a02-t02-states.tsv, 12 to 16). What was answered after all is, whatever was said before. `isAnswered`: by its project, as said below it. */
 export function noticeSaid({ state, why, ack }: NoticeReport, isAnswered = false): Said {
@@ -31,7 +31,7 @@ export function noticeSaid({ state, why, ack }: NoticeReport, isAnswered = false
   }
 }
 
-const FAILED: Readonly<Record<string, string>> = { 'no-ledger': '这台 Mac 的调度程序没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '回执时通知没有记进' };
+export const FAILED: Readonly<Record<string, string>> = { 'no-ledger': '这台 Mac 的调度程序没有配台账', 'no-worktree': '没有目录可用', unreachable: '台账代理没有答话', 'notice-not-stored': '回执时通知没有记进' };
 function entrySaid({ ledger: l }: NoticeEntry, none: string): string {
   if (!l) return none;
   switch (l.is) {

@@ -70,7 +70,7 @@ export class LedgerWriter {
   }
 
   private came(draft: Draft, w: Wrote): Wrote {
-    const own = w.rejected.filter(r => this.waiting.has(r.id)), others = w.rejected.filter(r => !own.includes(r)), was = this.wrote[draft.id];
+    const own = w.rejected.filter(r => this.waiting.has(r.id)), others = w.rejected.filter(r => !this.waiting.has(r.id)), was = this.wrote[draft.id];
     this.unsaid.push(...others.map(refused => ({ refused })));
     // What changed last stands last.
     delete this.wrote[draft.id];
@@ -82,8 +82,11 @@ export class LedgerWriter {
       if (this.waiting.size > WAITING) this.waiting.delete(this.waiting.keys().next().value!);
       this.askIn(this.later);
     }
-    // One that had waited was refused, and told with the answer to another of its own.
-    for (const r of own) this.over(this.waiting.get(r.id)!, { ...this.wrote[r.id], written: refusalOf(r), rejected: [] });
+    // One that had waited was refused, and told with the answer to another of its own. A notice that came too late is written anew when it is asked after.
+    for (const r of own) {
+      const waited = this.waiting.get(r.id)!, written = refusalOf(r);
+      if (isStage(waited.type) || written.is === 'stored' || r.code !== 'server-409') this.over(waited, { ...this.wrote[r.id], written, rejected: [] });
+    }
     this.trim();
     this.o.changed();
     return w;
@@ -118,11 +121,11 @@ export class LedgerWriter {
     if (this.waiting.size > 0) this.askIn(Math.min(Math.max(2 * ms, this.later), LATEST_MS));
   }
 
-  /** Let go of the oldest when it is too much, those first of which nothing more is to come. */
+  /** Let go of the oldest when it is too much, those first of which nothing more is to come; not of the one that has just changed. */
   private trim(): void {
-    const all = Object.entries(this.wrote).map(([id, w]) => ({ id, isOver: w.written.is !== 'queued', size: JSON.stringify(w).length }));
+    const all = Object.entries(this.wrote).map(([id, w]) => ({ id, waits: this.waiting.has(id), size: JSON.stringify(w).length })), before = all.slice(0, -1);
     let over = all.reduce((n, { size }) => n + size, -ROOM);
-    for (const { id, size } of [...all.filter(x => x.isOver), ...all.filter(x => !x.isOver)].slice(0, -1)) {
+    for (const { id, size } of [...before.filter(x => !x.waits), ...before.filter(x => x.waits)]) {
       if (over <= 0) return;
       over -= size;
       delete this.wrote[id];
