@@ -1,0 +1,6 @@
+surface	what	scope_in_b00_t01	verdict
+git_commits	2 个分支（main、feat/construction-graph）与 10 个 refs/pull/*/head 可达的全部 54 提交（含 198 个唯一 blob、路径与提交说明）	已查（冻结于 2027-01-01T13:21:29Z）	无真泄露；全部 13 类扫描与阳性对照结果见 b00-t01-exposure-classes.tsv
+pr_text_and_comments	PR 标题、正文、编辑历史、评审意见与评论	未查（留转公开复核）	超出 B00/T01 冻结提交范围，转公开前须全量复核
+actions_logs_and_artifacts	GitHub Actions 运行日志、检查收据工件与注解	未查（留转公开复核）	超出 B00/T01 冻结提交范围，转公开前须全量复核
+post_freeze_commits	2027-01-01T13:21:29Z 冻结之后新增的提交、分支、PR 与 GitHub 试合并/试变基对象	未查（留转公开复核）	含冻结后产生的 kyklo#10 合并提交及 kyklo#11 至 kyklo#15 等后续 PR（含 kyklo#15 在 9789581 清除前两个提交树中从基线带入的 README.md casxi-lab/kamp 路径），转公开前须对新冻结全集重跑复核并按 kamp 届时公开状态处置历史中该路径
+repo_metadata_and_settings	仓库简介、主题、标签、规则集、协作者、webhook、变量与密钥、软件包与看板	未查（留转公开复核）	转公开前按仓库设置清单复核；另复核 README/docs 中 kamp 的公开状态

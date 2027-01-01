@@ -1,0 +1,14 @@
+class_id	category	what	pattern	controls	commits	sites	verdict
+identity	身份与尾注	作者与提交者不是公开允许的匿名地址	逐提交比对 author 与 committer 两栏是否为允许的 GitHub noreply 身份	3	0	0	已知许可：54/54 提交的作者与提交者均为公开允许的 GitHub noreply 身份，0 处个人或工作邮箱
+header	身份与尾注	提交头中 tree/parent/author/committer 以外的行	逐行比对 commit 对象头（拒绝未知扩展头或签名头意外带入敏感信息）	1	0	0	0 命中
+trailer	身份与尾注	尾注与 AI 工具/模型名	标准 git 尾注键（Co-Authored-By/Signed-Off-By/Generated With/Reviewed-By/Change-Id/会话头）与主流 AI 工具/模型名正则（完整模式见 scan_exposure.py）	8	0	0	0 命中
+mail	身份与尾注	文件与提交说明里的邮箱地址	通用邮箱地址正则（RFC 5322 常见子集，大小写不敏感）	2	54	5	不算泄露：仅 xtask/src/commits.rs（4 处）与 xtask/src/docs.rs（1 处）单测夹具中的 RFC 2606 保留域示例地址，0 处真实个人或工作邮箱
+private_name	内部仓库名	禁止在公开仓库出现的内部/协调仓库名	引用 plans/krepi.md#项目边界 正式禁写名单（8 个仓库名，词边界、大小写不敏感）	8	0	0	0 命中
+unpublished_sibling	内部仓库名	同组织尚未公开的姊妹产品仓名（kamp）	词边界匹配 kamp（大小写不敏感）	1	54	40	已知许可与转公开待核：README.md、docs/scope.md、docs/design/operation-classes.md 与 docs/requirements/{kalyx,kosmo,krepi}.md 提及姊妹产品 kamp；其中 54 个冻结提交的 README.md 曾含 casxi-lab/kamp 路径（kyklo#15 已于 kyklo@9789581 在当前分支删去路径仅留产品名），现阶段 kyklo 自身私有，转公开当天按 Z11 依 kamp 届时公开状态复核历史与当前页
+code	内部仓库名	内部任务、决定、发现、接口与请求编号	词边界匹配 ADR/OD/FD/UD/KD/DD/TS/RD/ND/WD/YD/CD/MD/AP/CAP/IF/KX/GX/KA/KO/KR/KY/DF/Q/PF、阶段号、三字符任务号与里程碑号正则	16	54	159	不算泄露：10 处为 .github/assets/*.svg 绘图路径指令，148 处为 docs/formats/geometry-region/{decode.py,examples.py} 整数位宽常量，1 处为 xtask/src/corpus.rs 拒绝内部编号的负例测试字面量
+code_anycase	内部仓库名	小写或连写形式的内部编号	大小写不敏感匹配小写/连字符/下划线形式的决定、发现、请求、任务与阶段编号	7	0	0	0 命中
+record_path	内部仓库名	协调仓库记录与计划目录路径	匹配协调仓库进度、计划与研究/治理/决定/提案目录路径前缀	6	0	0	0 命中
+service	内部仓库名	外部协作服务与会话标识	匹配常见外部工单/笔记/聊天协作域名与会话标识前缀正则	7	0	0	0 命中
+path_host	路径与主机名	本机绝对路径、主机名、用户专名与内网地址	匹配 POSIX 用户主目录与外接卷根路径前缀、开发工具隐含配置目录、临时目录与套接字前缀、局域网/回环主机后缀及 RFC 1918/回环 IPv4，另动态注入本机主机名与用户专名（完整模式见 scan_exposure.py，不将本机名写入本表）	18	54	1	已知许可：仅 kyklo@f4139fcfa:AUTHORS:3 公开署名中的 GitHub 公开用户名（与本机用户名同名），0 处本机路径、主机名或内网地址
+cjk	路径与主机名	中文字、全角标点与不可见控制字符	匹配 CJK 统一表意文字、全角标点与零宽/双向控制字符	2	51	1	不算泄露：仅 kyklo@f4139fcfa:xtask/src/commits.rs:303 测提交标题按字符计数的单测样例字符（1 个汉字）
+secret	密钥与凭证	密钥、令牌与私钥	gitleaks 8.30.1（二进制 SHA-256 ba52fb1bfabbcde42f032afad3d6e0b19dff8ed105229a16e7caa338bbc0e84f）全历史（--all -m）及去扩展名重扫全部 198 个唯一文件版本（含 SVG）与 54 条提交说明；扫描脚本 artifacts/kyklo/b00-t01/scan_exposure.py（SHA-256 cac745054663e15af021be41418764a0000f5a5fc282083d9f967a7653afef8d）	3	0	0	0 命中；3 条合成阳性对照（含去扩展名 SVG 内私钥）全部检出
