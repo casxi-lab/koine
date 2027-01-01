@@ -121,7 +121,7 @@ again and again with the seq and the mark it holds, and applies the events itsel
   | `github`: our open pull requests and the head of each `main`, with their checks, and those that ended in the last day, from the [run table](#githubs-events) | `{"state": "empty"}` while the table has no row; `{"state": "unusable"}` while it cannot be read; else `{"state": "ok", "repos": [{"repo", "checks"}], "pulls": [{"repo", "number", "state", "branch", "head", "lines"?, "checks", "runs", "more"?, "at"?, "review"?}], "forks": [{"repo", "number", "state", "checks"}], "moreForks"?, "ended"?: [{"repo", "number", "state", "at"}], "moreEnded"?, "moreClosed"?, "mains": [{"repo", "head", "checks", "at"?}]}`. The `checks` of `repos` says whether the table has any check of that repository; those of `pulls` and `mains` are `{"total", "running", "failed", "failures", "cancelled"}` for the commit: of the checks of one name the latest counts, `failed` has at most 5 names, `failures` how many failed, `cancelled` how many ended without a verdict. `runs` are the checks one by one, `[name, state]`, those that failed first and then by name: `running`, `passed`, `failed`, `cancelled` or `skipped`; 60 at most (`RUNS`), `more` saying how many are left out. `head` is the first 9 characters of the commit, `lines` how many lines it adds and removes in how many files, `[added, removed, files]`, absent until a delivery has said it of that commit. `review` is `approved`, `changes_requested` or `mixed` (below), absent when none stands. `at` is when the last of the checks that count ended or, of one that has not, began. `ended` are ours that were merged or closed in the last 24 hours, the last first, `state` being `merged` or `closed` and `at` the time of it: 30 at most (`CLOSED`), `moreEnded` saying how many are left out and `moreClosed` how many of those were closed without a merge |
   | `mac`: whether the Mac that writes the ledger and uploads the bundles still reaches this server | `{"state": "unknown", "since"}` from the start until the first contact, `{"state": "online"}`, `{"state": "offline", "last"}` after more than 300 seconds (`SILENCE`) without a contact |
   | `sessions` (`atlas_server/sessions.py`): what the Mac's [collector](#collector) said last | `{"state": "unknown"}` from the start until the first report; then `{"state": "ok", "accounts", "sessions", "heavy", "questions", "antigravity", "tasks"}`, the report without its `v` and `at`, so that one that says nothing new wakes no page; what an older collector does not say, as `antigravity`, `tasks` or the `pulls` of a session, is not there; `{"state": "silent", "last"}` and the same after more than 90 seconds without a report, `last` the server's time of the last one |
-  | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent"}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null, n]` of the 5 that changed last, `n` being another at each change, also of the stage alone. No text of a command: a page that sees another value asks `/api/commands`. Under 1 KB |
+  | `commands` (`atlas_server/commands.py`): whether the owner can send a command, and which changed last | `{"open", "why"?, "last"?, "halt"?, "withdraw"?, "waiting", "recent", "notices"?}`: `why` it is not open, `unknown` (the verifier has not asked since the start), `silent` (not for 90 seconds, `last` being when it last did), `halted` (it takes nothing, `halt` being its own word for it), `no-key` (it has no passkey) or `unusable` (the file cannot be used); `withdraw`, `true` when it is not open but a withdrawal is taken; `waiting`, how many it has not judged; `recent`, `[number, status or null, n]` of the 5 that changed last, `n` being another at each change, also of the stage alone; `notices`, where the sessions sent one another any, another value whenever there is something new of them. No text of a command or a notice: a page that sees another value asks `/api/commands`. Under 1 KB |
   | `launcher` (`atlas_server/commands.py`): what the verifier said last of the launcher ([The owner's commands](#the-owners-commands)) | absent until the verifier has named one since the start; then `{"answers", "since"?, "sessions", "paused", "seats"?, "memory"?}`: whether it answers, since when not, its sessions (at most 50: those that are open, then the ones that are stopped and had a command last, then those that were put away), each `{"session", "task", "account", "status", "dialog", "asked", "actual", "otherVersion", "oldChannel", "archived"?, "record"?}` as in `SessionReport` of `../launcher/protocol.ts` (`session` is the first 8 characters of its id), and the tasks that are told to pause. `seats` is `{"total": [taken, of], "accounts": {"3": [taken, of]}}`, or `{"unread": [3]}` with the accounts for which nobody can tell; `memory` is `{"swap", "programs"}`, `swap` being `null`, `tight`, `very-tight` or `unread` and `programs` those over their line, `[{"name", "mb"}]`, or `unread`. The topic is `null` when the verifier says that it has none any more, and only then. A verifier that says nothing of the launcher leaves it as it was said last, as one that does not answer; and if nothing was heard of it before, `{"untold": true}`. While the verifier is silent it is the last that was said: `commands` says that it is silent. A topic apart from `commands`, for a session is at work and at rest all the time and a page asks for its list anew whenever that one changes |
 
   A pull request from a fork is under `forks`, apart from ours: its number, its `state` (`open` or `draft`) and how
@@ -451,7 +451,7 @@ python3 -m atlas_server serve … \
 
 | Request | Answer |
 |---|---|
-| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?, "reply"?, "of"?, "stage"?}` (the last two as below; `reply` is what the session answered to a message), then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read |
+| `GET` | `200`: `open`, `why`, `last`, `halt` and `withdraw` as in the [topic](#server); `keys`, the ids of the passkeys the verifier takes, those it named last while it is silent or has stopped; `commands`, those here, the last first, each `{"number", "digest", "received", "command", "status"?, "reason"?, "answer"?, "reply"?, "of"?, "stage"?}` (the last two as below; `reply` is what the session answered to a message), then those the verifier holds and this file does not have, without a text; `questions`, the ledger's open decisions as `{"decision", "question", "options", "earlier"}`, `null` while the ledger cannot be read; and where there is anything of it `notices`, what the sessions sent one another: `{"list", "missed", "unread"?}` as below, each with its `text`, the last first |
 | `POST {"command": text, "assertion"?, "brief"?}` | `201` with its row, once it is on the disk; `200` when the same one is here already, whatever the site takes now: a browser whose connection broke sends a request again itself, and its page hears only the second answer |
 | a body that is not this; a command that is not JSON in its canonical form (RFC 8785), not of the format `atlas-command/1` or without the time it was signed | `400` |
 | an `Origin` that is not in `--site-origins`, or none | `403` |
@@ -484,9 +484,10 @@ of commands (`{"digest", "status", "number"?, "reason"?, "answer"?, "of"?, "stag
 how many seconds it would wait (0 to 60), and how the launcher is (the topic `launcher`), `null` once there is none any more. `of` is the number of the command in whose way
 another one is. `stage` says how far a command is on its way to being carried out: `{"at", "reason"?, "detail"?, "over"?, "since"?}`, `at` being a word of
 `../shared/command/stages.ts`. Both come only from a verifier with a launcher, and each field is held to its form: a key that is not named here is
-a `400`. That verifier then sends the same report without what an older server does not know: first without `talk`, then without `seats`, `memory` and what is new of a session, and, when that is
+a `400`. That verifier then sends the same report without what an older server does not know: first without `talk` and `notices`, then without `seats`, `memory` and what is new of a session, and, when that is
 refused too, without the three. `talk`, in `launcher`, is what sessions answered to messages, `{"number", "text"}`, 10 at most and each of 4,000 characters at most; a list that is empty says that there is a
-launcher that gives answers on. What is in them is stored with the message and is in the list of `GET` alone: the topic has `"talk": true` and no more. It says so in the header `Atlas-Untold: launcher`, which stands for "there is a launcher, or was one, and nothing is said of it here":
+launcher that gives answers on. What is in them is stored with the message and is in the list of `GET` alone: the topic has `"talk": true` and no more. `notices`, beside it, is `{"list", "missed", "unread"?}`: the notices between the sessions that
+have changed (5 at most; `NoticeReport` of `../launcher/protocol.ts`, each with a `rev` that only grows, and with its `text` until the site has it), how many of each task's were not taken, and whether the launcher cannot read its account of them. The topic has nothing of it. What is left out it says in the header `Atlas-Untold: launcher`, which stands for "there is a launcher, or was one, and nothing is said of it here":
 what was said last of it stands then, and so does how far each command is as long as its status does. The results are stored first. The answer is `{"commands": [{"command", "assertion"?, "brief"?}]}`:
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
@@ -495,8 +496,8 @@ result is taken only with a `200`. A body over 256 KiB is a `413`, one that is n
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
 answered, and a restart, or two servers at once while one takes over, loses none and makes no second one of any. A file from before there was a launcher
-gets one more column when it is opened (`more`, of `of` and `stage`), and one more table (`replies`), and an older image goes on with it. Kept are all that wait and the
-last 100 that have a result. A file that is damaged is neither deleted nor made anew: every request above is a `503`
+gets one more column when it is opened (`more`, of `of` and `stage`), and two more tables (`replies` and `notices`), and an older image goes on with it. Kept are all that wait and the
+last 100 that have a result, and by a count of their own the last 200 notices, of one task's sessions 50 at most. A file that is damaged is neither deleted nor made anew: every request above is a `503`
 (`unusable`) until a person has looked, and all else goes on. To go on without it, move it away and restart the server.
 A lost file loses no answer: the page keeps what was signed until it sees the result, and sends it again. The record of
 what was commanded is the verifier's audit log and the ledger, not this file.
@@ -1989,13 +1990,13 @@ agent through the same client, with the same check and the same `--agent-user`
 
    Put back, the key has only what was handed over go on. What waited then, and the advances that came meanwhile, end as `before-launcher`: they are to be signed again.
 
-33. **Messages to a session, and its answers** (koine/0.4/A02/T02), after item 32. Nothing changes by the merge. Three things of one and the same commit, in this order, each as in item 32; the ledger
+33. **Messages to a session, and its answers, and the notices between the sessions** (koine/0.4/A02/T02), after item 32. Nothing changes by the merge. Three things of one and the same commit, in this order, each as in item 32; the ledger
    agent stays as it is:
 
    | | Step | Until the next |
    |---|---|---|
-   | 1 | The image | It knows `talk`, which nobody sends |
-   | 2 | The launcher, with everything it was given before | It takes messages and answers, and nobody gives it one. Sessions that are open keep the older channel server until they are restarted |
+   | 1 | The image | It knows `talk` and `notices`, which nobody sends |
+   | 2 | The launcher, with everything it was given before, and `ledger` in its config | It takes messages and answers, and nobody gives it one. Sessions that are open keep the older channel server until they are restarted; the others can send one another notices, which the site does not show yet |
    | 3 | The verifier, with everything it was given before and `--owner <owner>` | |
 
    Then `/sessions` has 发消息 beside each session, and 重启 is to be signed first where it says so. The owner signs one message to a session that he chose, and the answer comes to stand under 消息 on
@@ -2005,13 +2006,37 @@ agent through the same client, with the same check and the same `--agent-user`
    /Library/casxi-verifier/bin/owner-answer <number> <decision> <option>; echo $?
    ```
 
+   **The launcher's config** gets two keys, both of which may be left out (`launcher/config.sample.json` has the form):
+
+   - `ledger`: `socket`, the one on which the ledger agent serves the sessions; `worktrees`, the root of the worktrees, and `projects`, the keys of the projects, both as in the
+     agent's own config. The agent's user is that of `verifier`. Without it notices go all the same, and the session and the site say of those with a `kind` that they are not in the ledger.
+   - `notices`: how many a task's session may send: `hour` 12, `day` 40 (24 hours), `task` 4 (to one task in an hour), `kept` 5 (how many more stay on the site in an hour, the rest being counted alone). What
+     is left out is as said here. A new number holds from the launcher's next start, and for what is in the account already, too.
+
+   **When the site says `通知的账读不出来`**, `<state>/notices.json` is there and the launcher cannot read it: no notice is sent, as if all were over the limits, and the file is left as it is. Everything else goes on. As
+   the owner, look whether it belongs to him and is mode 0600, and whether the disk has room. Where that is not it, keep a copy and take the file away, with the launcher stopped in between:
+
+   ```sh
+   launchctl bootout gui/$(id -u)/casxi.launcher
+   mv <state>/notices.json <state>/notices.json.broken
+   launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/casxi.launcher.plist
+   ```
+
+   It starts with an empty account then. So the limits begin anew, a notice of before can be acknowledged no more, and of one that was on its way then the site goes on saying what it said last. None is sent a second time.
+
    In another order nothing is sent twice or lost, and the page offers no message before all three are there. The verifier before the image: each report that has answers is refused, and goes without them;
    they stay in the launcher until the image knows them, which is asked every ten minutes. The verifier before the launcher: it asks for no answers.
+
+   The notices take the same way: with one of the three older than they are, neither they nor the answers are on the site until it is the newer one (they are asked for and told together), and a stop and all other commands go as ever. A
+   session whose channel server is older is sent none (`old-channel`), and has no tool to send one with.
 
    *Back* is the other way round, each by the installer of the commit it is of: the older verifier does not start with a config that has `answers` and `owner`, and the older installer writes one without
    them. Run the newer one with `--owner none` first, and `bin/` and `ask/` are gone too. What was answered and is not on the site stays in the launcher's `talk.json`. A message that waits still
    stays where it is and is not sent, but it is once the newer ones are there again. What is not to be said then is to be taken back on the page before all this: the older verifier takes no withdrawal
    of a message (`not-withdrawable`). One that is in a session already is followed to its end, and its answer is not seen. The older image shows no answers and keeps them.
+   An older launcher does not start with a config that has `ledger` or `notices`: take both out first. It leaves `notices.json` as it is, sends and takes no notice, and tells a session that wants to send one to come
+   again later; the texts that the site does not have yet it drops with its next change of `talk.json`. Once the newer one is back, one that waits for more than three minutes is said to be unknown, and is not sent. The older image keeps the table and shows
+   nothing of it.
 
 ## Pusher
 

@@ -659,7 +659,7 @@ ADR-0076 决策 1 的三类事实落到页与节（ADR-0080 决策 1）：
 
 ### 告知与回执
 
-规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；发给 Antigravity 中的会话用 `agy-session send`，最后一行印出 `read` 才算送达（[用法](../../atlas/deploy/README.md#sessions-in-antigravity)）；此前写的“`agentapi send-message` 返回的 `recipientId` 与所写的编号逐字相同才算送达”不成立，它不管收方在不在都报成功，并原样返回所写的编号（0.3 的 DD-362，由 `koine/0.4/A03/T05` 查清）；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
+规则或判据要求的告知进台账（负责人 2026-12-04 定，OD-D203 第 3 题）：会话发出时写 `notice.send`，`kind` 取 `shared-page`（共享页面的改动）、`pre-merge`（合并前告知，含改其他项目页面的 PR）、`consult`（征询）、`cutover`（切换与回退）、`prerequisite`（跨项目前提的转告）或 `criterion`（判据要求的其他告知，如 kosmo 只要求告知对方的登记判据）；收方的项目会话答复时写 `notice.ack`，0.3 中可由发方转录。任务会话经调度程序发给任务会话的通知只能是 `prerequisite` 与 `criterion` 两种，收到的任务会话可以写 `notice.ack`，只表示读到了：不算它的项目答复，也不算同意；另外四种照旧由项目会话答（`koine/0.4/A02/T02`）。告知的对象是各项目会话（ADR-0079 决策 5）。SendMessage 仍是渠道，台账只记发了什么、谁回了；发给 Antigravity 中的会话用 `agy-session send`，最后一行印出 `read` 才算送达（[用法](../../atlas/deploy/README.md#sessions-in-antigravity)）；此前写的“`agentapi send-message` 返回的 `recipientId` 与所写的编号逐字相同才算送达”不成立，它不管收方在不在都报成功，并原样返回所写的编号（0.3 的 DD-362，由 `koine/0.4/A03/T05` 查清）；其余往来（如 kyto 用实验台与改 ktema 设置之前告知 krepi 的约定）照旧只走消息。
 
 ### 共享页面
 
@@ -1499,7 +1499,7 @@ koine 仓库 `progress/data/<阶段>/` 下的 TSV（ADR-0073 决策 3 的长表�
 | `kind` | 文字 | 是 | [告知与回执](#告知与回执) 的种类 |
 | `about` | 文字 | 是 | PR、页或任务 |
 | `to` | 项目键 | 是 | 列表 |
-| `acked` | 项目键 | 否 | 已回执的项目，列表 |
+| `acked` | 项目键 | 否 | 已回执的项目，列表；`prerequisite` 与 `criterion` 两种可能只是任务会话读到了，是不是项目的答复看那条事件的 `actor.session` |
 
 ### T60 台账快照：活动位数
 

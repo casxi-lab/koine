@@ -5280,6 +5280,11 @@ of this is there without a launcher, or with one that hands no answers on (the t
   is not drawn outside (`Words` in `parts.tsx`).
 - What is said of a message is a table of its own in `src/board/stages.ts`: whether it got there, and whether it was answered. Of one that nobody knows about it never says that it was not sent.
 
+**What the sessions sent one another** ([Notices between the sessions](#notices-between-the-sessions)) stands under 通知 on the same page, where there is anything of it (`Notices.tsx`; its words are in
+`src/board/notices.ts`): whose it is and for whom, the text in a box as above, how far it is, the receipt, and the ledger's part of both. 会话读到了 is the receipt of a
+session, 项目答复了 an event that the project's session has written (`actor.session` of the `notice.ack`). One that was not sent has 复制, for the owner to give on himself if he wants to: what is
+copied says first whose words they are. There is no button that lets it through, for a notice does not become a command of his.
+
 `npm run -s commands:bench -- --dir <new dir> [--site <built site>] [--count <n>] [--seed <n>] [--sessions <n>]` (`verifier/bench.ts`, after
 `npm run build` and `npm ci` in `verifier/`, through the heavy-jobs lock) reads how long a command takes from the click on
 签名并发送 to its result on the page: the server with the built site and a new ledger, a ledger agent, the verifier that writes
@@ -5487,6 +5492,32 @@ that way once from the built site in a browser, where a passkey signs, in a job 
 Of messages and answers, by the numbers in `a02-t02-cases.tsv`: `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
 the way between, `verifier/tests/answers.test.ts` for `owner-answer`, `tests/site/messages.test.ts` and `e2e/launcher.spec.ts` for the pages; cases 21 and 22 are in `ci/verifier-mac.sh`.
 
+### Notices between the sessions
+
+A session sends the session of another task a notice with the tool `notify`, and that says with `ack` that it has read it (koine/0.4/A02/T02, design rows 35 to 72). Nobody has signed it: it is
+information, and comes into the session under a sentence that says so, whose session has sent it, and each line with `| ` before it. Who sends it and who has received it the
+launcher reads from the connection and its roster, and no tool asks.
+
+- **There is no way from a notice to a command.** `launcher/notices.ts` has an account and a way to send of its own, and sees of the sessions what `Sight` shows it: it writes nothing into the journal, touches no
+  mark, and opens, stops and restarts no session. All that a command has of it is that it waits while a notice is on its way into a session at rest, or its turn there goes on, so as
+  not to come into that turn; after ten seconds without a trace of the notice it waits no more. What the owner has signed is first.
+- It goes to a session of the launcher's that is there, at work or not; one that is being opened it waits for, two minutes at most. Otherwise, and over the limits, it stays on the site and is not sent later.
+  The limits (`notices` of the config) are for a task, whichever its session: all that were taken count, sent or not. What is over them by more than `kept` in an hour is not taken, and counted.
+- **It is sent once at most.** `notices.json` in the launcher's state directory, the account, says before each step that it is taken, and has no text; the text is in `talk.json` until the site has it. The account goes back
+  seven days. One that was to be sent when the launcher stopped is looked for in the session's record, and never sent again.
+- One with a `kind` is an event too, `notice.send`, and its receipt a `notice.ack`: only `prerequisite` and `criterion`, with an `about` of a fixed form and no word of the text. What the other kinds are for
+  and who answers them is in koine's `metadata.md` (告知与回执).
+
+**A session's events are written by its own channel server** (`launcher/ledger.ts`), not by the launcher or the verifier, and as any session's through the [ledger agent](#guards-and-the-ledger-agent):
+
+- It starts a program for each event anew (`writer.ts`, `ledger-writer.mjs` where it is installed), by absolute paths and with an empty environment, in a worktree of the project, for the agent recognises the project by that alone.
+  The channel server itself stays in `/`. Nothing is written in the worktree, and nothing that lies there is run.
+- Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
+- The program refuses by itself what is not on its list: another type than the two, another task's or project's subject, and with that whatever takes a new number.
+- It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue is asked after until it is
+  stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others goes to the session whole, and to the site.
+- Without `ledger` in the launcher's config a notice and its receipt go all the same, and are said not to be in the ledger.
+
 ### Whether an answer is the owner's
 
 A text that comes into a session can call itself anything, and the number of a signed answer is public once the ledger has it. So a session that is to act on
@@ -5538,15 +5569,16 @@ node <out.mjs> --config <file> files | check | start
   of no command: `archived`, that it was put away, with the event that closed its task and when that was read, and `dropped`, that it was taken from the
   roster, with its whole id. A launcher from before there were such lines stops at the first of them.
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
-- `talk.ts`: the third, `talk.json`: what sessions answered to messages and the site does not have yet.
+- `talk.ts`: the third, `talk.json`: what sessions answered to messages, and wrote in notices, and the site does not have yet.
+- `notices.ts`: the fourth, `notices.json`, and all that is done with a [notice](#notices-between-the-sessions). `ledger.ts`, `worktree.ts` and `writer.ts` have a session's events written.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, and answers a message with `reply`.
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and the one above a message. Which a restarted session gets goes by
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, and has `notify` and `ack` for the other sessions.
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message and a notice. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not
@@ -5601,7 +5633,7 @@ and the sockets are the owner's, at the paths the config names, on a disk that k
 The tests name the case they cover by its number in `progress/data/koine-0.4/a02-t01-cases.tsv`. `launcher/tests/launcher.test.ts`, `seats.test.ts` and `archive.test.ts` run the launcher on a Mac
 that is made up (`world.ts`), and stop it at each of its steps; what it says of the seats and the memory is in `tests/fixtures/launcher/reports.json`, which the tests of
 the launcher, the verifier, the server and the pages read alike; `launcher/tests/terminal.test.ts` runs it with tmux, the
-channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code.
+channel server and a program that stands for Claude Code (`fake-claude.mjs`). No test starts Claude Code. `writer.test.ts` and one case of `terminal.test.ts` write into a ledger through a ledger agent of their own (`launcher/tests/ledger.ts`), never the one that is installed.
 
 ## Deployment
 

@@ -157,7 +157,9 @@ describe('the config', () => {
   });
 
   it('is taken whole, and a key it does not know is an error', () => {
-    expect(parse({})).toEqual({ label: 'casxi.launcher', ...sample });
+    expect(parse({})).toEqual({ label: 'casxi.launcher', ...sample, notices: { hour: 12, day: 40, task: 4, kept: 5 } });
+    const ledger = { socket: '/sample/agent.sock', worktrees: '/Volumes/Sample/worktrees', projects: ['koine'] };
+    expect(parse({ ledger, notices: { task: 2 } })).toMatchObject({ ledger, notices: { hour: 12, day: 40, task: 2, kept: 5 } });
     expect(() => parse({ limit: 3 })).toThrow(/limit/);
     expect(() => parse({ defaults: { model: 'sample-5-5', effort: 'low', ultracode: true, seats: 3 } })).toThrow(/defaults/);
     for (const k of Object.keys(sample)) expect(() => parse({ [k]: undefined })).toThrow(new RegExp(k));
@@ -168,6 +170,8 @@ describe('the config', () => {
     ['seats', { total: 6, account: 3 }], ['seats', { total: 0, account: 3, closed: [] }], ['seats', { total: 6, account: '3', closed: [] }], ['seats', { total: 6, account: 3, closed: [3] }], ['seats', { total: 6, account: 3, closed: [2, 2] }], ['seats', { total: 6, account: 3, closed: ['2'] }],
     ['seats', { total: 6, account: 3, closed: [], most: 7 }],
     ['workspaces', { 'a/b': '/x' }], ['models', []], ['models', ['a b']], ['defaults', { model: 'other', effort: 'low', ultracode: true }], ['label', 'a b'], ['titlePrefix', 'a\nb'],
+    ['ledger', {}], ['ledger', { socket: 'agent.sock', worktrees: '/x', projects: ['koine'] }], ['ledger', { socket: '/x/s', worktrees: '/x', projects: [] }], ['ledger', { socket: '/x/s', worktrees: '/x', projects: ['koine'], agent: 5 }],
+    ['notices', { hour: 0 }], ['notices', { week: 5 }], ['notices', 12],
   ])('refuses %s: %j', (k, v) => expect(() => parse({ [k]: v })).toThrow(/config/));
 
   it('knows a volume that is not there from its empty place', () => {
