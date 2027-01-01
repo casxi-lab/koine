@@ -570,6 +570,24 @@ describe('a message that comes into another turn', () => {
     }
   });
 
+  it('of a turn that broke off with no end written, while an agent goes on in the background, waits for the end of the next one that has it', async () => {
+    const { r, claude, c } = await merged(claude => void (claude.marks = false));
+    claude.yields();
+    r.wait(900);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1], MERGED]);
+    claude.marks = true;
+    claude.words('样例');
+    claude.answers();
+    claude.set('busy');
+    r.wait(900);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1], MERGED]);
+    claude.yields();
+    r.wait(1);
+    expect([times(claude, c), await r.of(c)]).toEqual([[1, 2], { state: 'delivered', since }]);
+    r.wait(900);
+    expect(times(claude, c)).toEqual([1, 2]);
+  });
+
   it('where the record of the session is not there any more its turn is over once the session was at rest for ten seconds, and it comes to an end, and keeps no step back', async () => {
     for (const how of ['merged', 'own'] as const) {
       const { r, claude, c } = await (how === 'merged' ? merged() : asked()), file = path.join(claude.account, 'projects', '-sample', `${claude.id}.jsonl`);
