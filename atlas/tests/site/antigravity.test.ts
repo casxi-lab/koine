@@ -79,7 +79,9 @@ describe('T04: in which account of the App a session can be opened (row 58)', ()
     const now = (l: BoardLive, key: string) => shutSince(way(l, START, 'start'), key);
     expect([now(withApp(), 'antigravity 1'), now(withApp({ account: 2 }), 'antigravity 1'), now(withApp({ app: 'app-closed', account: null }), 'antigravity 1'), now(withApp({}, {}, { answers: false }), 'antigravity 1')])
       .toEqual([undefined, 'Antigravity 1 现在开不了：App 现在登录的是 Antigravity 2', 'Antigravity 1 现在开不了：Mac 上的 Antigravity 没有开', 'Antigravity 1 现在开不了：调度程序没有答话，不知道 App 登录的是谁']);
-    // Of Claude Code's the launcher judges, as before.
+    // Nobody can tell by now whether the App has one: no other account takes it, Claude Code's neither.
+    expect(now(withApp({ sessions: [its(START, { status: 'unsure' })] }), 'claude 1')).toBe('Claude Code 1 现在开不了：Antigravity 1 里可能已经有它的会话');
+    // Of the seats of Claude Code the launcher judges, as before.
     const full = { seats: { total: [6, 6] as [number, number], accounts: { 1: [3, 3] as [number, number] } } };
     expect(now(withApp({}, {}, full), 'claude 1')).toBeUndefined();
     expect(way(withApp({ sessions: [its(START, { status: 'opening' })] }), START, 'start')).toMatchObject({ by: 'none', why: '正在 Antigravity 1 里开它的会话' });

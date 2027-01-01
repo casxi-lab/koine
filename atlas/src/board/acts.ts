@@ -26,10 +26,10 @@ export const choiceKey = ({ app, account }: Pick<Choice, 'app' | 'account'>): st
 export const choiceGroups = ({ choices, apps }: { choices: Choice[]; apps?: Choice[] }): { title?: string; choices: Choice[] }[] => (apps ? [{ title: 'Claude Code', choices }, { title: 'Antigravity', choices: apps }].filter(g => g.choices.length > 0) : [{ choices }]);
 /** What he has chosen, as it is now: he may have chosen it before it was shut. */
 export const chosenOf = (w: { choices: Choice[]; apps?: Choice[] }, key: string | undefined): Choice | undefined => [...w.choices, ...(w.apps ?? [])].find(c => choiceKey(c) === key);
-/** Why nothing can be opened any more in the App's account that he has chosen, while he reads what he is to sign. Of Claude Code's nothing is said: the launcher judges that. */
+/** Why nothing can be opened any more in the account that he has chosen, while he reads what he is to sign. Of one of Claude Code's that has no seat left by then nothing is said: the launcher judges that. */
 export function shutSince(w: Way, key: string | undefined): string | undefined {
   const c = w.by === 'dispatch' ? chosenOf(w, key) : undefined;
-  return c?.app && c.shut ? `${c.name} 现在开不了：${c.why}` : undefined;
+  return c?.why !== undefined ? `${c.name} 现在开不了：${c.why}` : undefined;
 }
 
 /** A session in the app to go to. */
