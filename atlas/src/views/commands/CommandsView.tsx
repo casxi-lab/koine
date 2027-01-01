@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { UNTOLD } from '@/board/acts';
 import { commandOfRow, questionAbout } from '@/board/command';
+import { together } from '@/board/todo';
 import { canTalk } from '@/board/launcher';
 import { eventsOf } from '@/board/steps';
 import { PageHeader, Section } from '@/components/Layout';
@@ -42,6 +43,7 @@ export default function CommandsView() {
     };
   }, []);
 
+  const about = (id: string) => questionAbout(atlas, live, id);
   return (
     <div className="min-w-0">
       <PageHeader title="命令" description="用通行密钥签名，让会话开工、开批、关闭，或回答它们的问题。签过名、Mac 验过的才算数。">
@@ -53,7 +55,7 @@ export default function CommandsView() {
             // Of now, as the whole page: the states of the tasks too.
             <LatestAtlas>
               <Section title="回答问题" count={questions?.length}>
-                {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions} about={id => questionAbout(atlas, live, id)} under={under} onAsk={signing.onAnswer} />}
+                {questions === undefined ? <Skeleton className="h-20 rounded-xl" /> : <Answer questions={questions && together(questions, q => about(q.decision))} about={about} under={under} onAsk={signing.onAnswer} />}
               </Section>
               <Section title="推进" count={steps.length}>
                 {launcher.is === 'untold' && <div className="mb-3"><SaidLine said={{ tone: 'wait', word: `${UNTOLD}。` }} /></div>}

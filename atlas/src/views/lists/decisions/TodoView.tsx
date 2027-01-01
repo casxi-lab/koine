@@ -14,7 +14,7 @@ import { launcherOf } from '@/board/launcher';
 import { sessionsOf, timesOf } from '@/board/sessions';
 import { takesCommands } from '@/board/steps';
 import { taskBoard } from '@/board/task';
-import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, type Todos } from '@/board/todo';
+import { leadText, NEED, NEEDS, noneText, owing, partOf, todosOf, together, type Todos } from '@/board/todo';
 import { daysText, freeSince } from '@/board/waited';
 import { EntityLink } from '@/components/EntityLink';
 import { PageHeader, Section } from '@/components/Layout';
@@ -51,7 +51,7 @@ export default function TodoView() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageHeader
         title="待你决定" className="pb-1"
-        description={asOf ? undefined : <>要你批准、处置或回答的都在这里，等得最久的在前。<WithoutPart value={false}><Where /></WithoutPart></>}
+        description={asOf ? undefined : <>要你批准、处置或回答的都在这里，同一个项目的排在一起，等得最久的在前。<WithoutPart value={false}><Where /></WithoutPart></>}
       />
       {/* The little that the overview has of the ledger is enough: the same as the number in the bottom bar. */}
       {asOf ? <p className="text-[13px] text-ink-2" data-testid="todo-past">这里只有现在的情况，看不到 {asOf} 那天在等你的。那天的决定在决定清单里。</p> : <WithoutPart value={false}><Now /></WithoutPart>}
@@ -87,7 +87,7 @@ function Now() {
   /** The address the page has gone to, and what the reader opened or shut under it: a link to another thing opens that one. */
   const [choice, setChoice] = useKept<{ target: string; key?: string | null } | undefined>(undefined);
   const connecting = live.phase === 'connecting';
-  const { mine, lead, starts, later }: Todos = connecting ? { mine: [], lead: [], starts: [], later: [] } : todosOf(atlas, live);
+  const { mine: waiting, lead, starts, later }: Todos = connecting ? { mine: [], lead: [], starts: [], later: [] } : todosOf(atlas, live), mine = together(waiting, t => t);
   const there = mine.some(t => t.ref === target);
   // Once: who comes back to the page finds it where he left it, and one that ends and begins again does not move it.
   const gone = choice?.target === target;

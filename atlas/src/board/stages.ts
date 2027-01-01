@@ -45,8 +45,10 @@ const WITH = {
   },
 } as const satisfies Partial<Record<StageName, Partial<Record<Reason, readonly [word: string, next: string]>>>>;
 type Keys<T> = T extends unknown ? keyof T : never;
+/** Of an answer alone (`ANSWER`). */
+type OfAnswers = 'not-asked' | 'closed' | 'key-revoked' | 'opening' | 'unread' | 'asked-unread';
 /** Those that are never why one was not done, or not to the end. */
-type Besides = Keys<(typeof WITH)['given' | 'delivered' | 'done' | 'unknown']>;
+type Besides = Keys<(typeof WITH)['given' | 'delivered' | 'done' | 'unknown']> | OfAnswers;
 
 const STEP: Readonly<Record<Step, string>> = {
   volume: '存储盘没有挂上', record: '会话记录没有了，续不起来', 'record-unread': '读不到会话记录还在不在', tmux: 'Mac 上的 tmux 起不来', exited: 'Claude Code 一起来就退出了', dialog: '停在一个没有见过的对话框',
@@ -176,6 +178,28 @@ const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
   },
   unknown: () => ({ tone: 'bad', word: '不知道送没送', next: '先到会话里看，再决定要不要重签。' }),
 };
+
+/** What an answer waits for before it is put into the session that has asked; and why it is not (koine/0.4/A02/T03, states 7, 11 and 12). */
+const HELD_UP: Readonly<Partial<Record<Reason | Waits, string>>> = {
+  launcher: '调度程序没有答话', 'launcher-old': '调度程序是旧的一版，重新装过才送得到', 'session-stopped': '它停着，重新打开了就送', opening: '它正在起', unread: '读不到它的状态', 'still-running': '它没有起好，原来的进程还在',
+  elsewhere: '它在别的进程里开着，或者读不出来', 'asked-unread': '调度程序读不出问过的题的账，要到 Mac 上看',
+};
+const UNSENT: Readonly<Partial<Record<Reason, string>>> = { closed: '任务关闭了', cleared: '换了对话', 'old-channel': '要先重启', 'key-revoked': '通行密钥已吊销' };
+const SEE = '要它自己去看台账。';
+/** How far an answer is, once the ledger has it (states 6 to 13). */
+export function answerSaid({ at, reason, detail }: Stage): Said {
+  const step = detail !== undefined && Object.hasOwn(STEP, detail) ? STEP[detail as Step] : undefined, other = [reason, detail].filter(Boolean).join(' ') || '没有写原因';
+  const of = (table: Readonly<Record<string, string | undefined>>) => (reason === 'not-opened' ? `会话没有开成，${step ?? other}` : (reason !== undefined && Object.hasOwn(table, reason) && table[reason]) || other);
+  switch (at) {
+    case 'given': return { tone: 'wait', word: '台账记下了，正在交给会话' };
+    case 'queued': return { tone: 'wait', word: `等会话能收：${of(HELD_UP)}` };
+    case 'delivered': return { tone: 'wait', word: '送到会话了，还没有回执' };
+    case 'done': return { tone: 'good', word: '会话读到了' };
+    case 'no-report': return { tone: 'wait', word: '送到了两次，没有回执', next: '到会话里看一眼。' };
+    case 'not-done': return reason === 'not-asked' ? { tone: 'wait', word: '台账记下了；问这一题的会话不是网站开的，要它自己去看台账' } : { tone: 'bad', word: `台账记下了，没有送到会话：${of(UNSENT)}`, next: SEE };
+    default: return { tone: 'bad', word: '不知道送没送到会话，不会再送', next: SEE };
+  }
+}
 
 /** What is said of a command by its stage; `answered`: of a message, that its answer is here. */
 export function stageSaid(s: Stage, c: Command | undefined, roster?: Roster, answered = false): Said {
