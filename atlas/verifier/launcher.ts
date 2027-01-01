@@ -8,7 +8,8 @@
 // `notices`: it is asked again at once without both, each time, for it may be another launcher by then. It gives neither then, and a stop is done as ever.
 // What of a session's reports the ledger does not have it says of its own accord (`unwritten`), which one from before that has not. One from before the
 // Antigravity App (koine/0.4/A02/T04) knows both and not the key `antigravity`, so that one alone is left out before them; and before that the key
-// `leads`, which one from before the handing over (koine/0.4/A03/T01) does not know.
+// `leads`, which one from before the handing over (koine/0.4/A03/T01) does not know. The owner's answers (koine/0.4/A02/T03) are a request of their own, and no key of that: one
+// from before them refuses this alone, and neither keeps the other back.
 //
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 

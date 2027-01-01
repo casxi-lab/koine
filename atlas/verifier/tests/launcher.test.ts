@@ -5,7 +5,7 @@ import { chmodSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { DoAnswer, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
+import type { DoAnswer, Given, SessionReport, SyncAnswer } from '../../launcher/protocol.ts';
 import { AT_ONCE as NOTICES } from '../../launcher/notices.ts';
 import { AT_ONCE } from '../../launcher/talk.ts';
 import { SHOWN as UNWRITTEN } from '../../launcher/unwritten.ts';
@@ -27,6 +27,7 @@ afterEach(() => {
 const SYNC: SyncAnswer = { ok: true, process: 'p', journal: { id: 'j', lines: 1, last: 'x' }, sessions: [], paused: [], tasks: [], seats: { total: [0, 6], accounts: { 1: [0, 3] } }, memory: { swap: null, programs: [] }, commands: {} };
 /** What the launcher's tests, the server's and the page's read too. */
 const REPORTS = JSON.parse(readFileSync(new URL('../../tests/fixtures/launcher/reports.json', import.meta.url), 'utf8'));
+const GIVEN: Given = { digest: 'f'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D901', at: '2027-01-15T08:30:12Z', question: '样例', options: ['甲'], chosen: ['甲'] };
 const ASK = { tasks: {}, done: [], commands: [] }, DO = { command: 'the text of a command', until: 5, process: 'p' };
 
 /** A socket in a directory of the launcher's; `mode` is the directory's, and `owner` whom it answers. */
@@ -184,6 +185,15 @@ describe('the launcher\'s socket', () => {
     }
   });
 
+  it('koine/0.4/A02/T03: the answers are a request of their own, which one from before them refuses alone, whatever else it knows; and one that has them may lack the other', async () => {
+    const asks = { ...ASK, talk: ['x'], notices: [], antigravity: true as const, leads: true as const }, refusal = { ok: false, code: 'bad-request', reason: 'not a request of the launcher\'s' }, answers = { [GIVEN.digest]: { state: 'received', reason: 'opening' } };
+    for (const no of [[], ['leads'], ['leads', 'antigravity'], ['leads', 'antigravity', 'talk', 'notices']]) for (const hasAnswers of [true, false]) {
+      const s = await at(r => (r.op === 'answers' ? (hasAnswers ? { ok: true, answers } : refusal) : no.some(k => k in r) ? refusal : SYNC)), launcher = s.launcher(), label = `${no.join()} ${hasAnswers}`;
+      for (const _ of [1, 2]) expect([await launcher.sync(asks), await launcher.answers([GIVEN])], label).toEqual([SYNC, hasAnswers ? answers : undefined]);
+      expect(s.log, label).toEqual([]);
+    }
+  });
+
   it('koine/0.4/A02/T02, case 11: of the sessions\' answers one that the site would not take is a word of its own in its place, and the others get there', async () => {
     const talk = [['00000001', '第一条\n\t两行'], ['00000002', 'a\u0007'], ['00000003', '长'.repeat(4001)], ['00000004', ''], ['00000005', 5], ['x', '没有编号'], ['00000006', '长'.repeat(4000)]].map(([n, text]) => ({ number: `cmd-20270115T083012Z-${n}`, text }));
     const s = await at(() => ({ ...SYNC, talk })), { talk: got } = await s.launcher().sync({ ...ASK, talk: [] });
@@ -235,13 +245,16 @@ describe('the launcher\'s socket', () => {
       antigravity: { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: Array(60).fill({ session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: 'm'.repeat(64), actual: 'm'.repeat(64), queued: Array(9).fill(number), late: Array(9).fill(number) }) },
       leads: Array(60).fill(lead),
     };
-    const s = await at(() => said), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
+    const s = await at(r => (r.op === 'answers' ? { ok: true, answers: { [digest]: { state: 'not-followed', reason: W, detail: W, since: AT, over: true, more: 'x'.repeat(5000) } } } : said)), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
     const { talk, sessions } = carrier.report, stage = { at: W, reason: W, detail: W, over: true, since: AT }, result = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
     // What the sessions reported is there all the while, and leaves room for what they answered.
     expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk!.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
     expect([talk!.length > 0, carrier.report.antigravity!.sessions.length, carrier.report.leads!.length]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS]);
     const all = { keys: Array(10).fill('k'.repeat(344)), halt: null, held: Array(100).fill({ digest, number, status: W }), results: Array(100).fill(result), launcher: carrier.report, wait: 25 };
+    // How far an answer is stands in one of the hundred, in words that are cut as a command's are.
+    const { state, ...far } = (await s.launcher().answers([GIVEN]))![digest], ofAnswer = { digest, status: 'accepted', number, answer: result.answer, stage: { at: state, ...far } };
+    expect([far, Buffer.byteLength(JSON.stringify(ofAnswer)) <= Buffer.byteLength(JSON.stringify(result))]).toEqual([{ reason: W, detail: W, since: AT, over: true }, true]);
     expect(Buffer.byteLength(JSON.stringify(all))).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });
 
