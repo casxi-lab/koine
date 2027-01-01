@@ -31,12 +31,14 @@ describe('what is said of a message', () => {
       [8, row({ at: 'not-followed', reason: 'session-stopped' }), '送到了，会话没有答就停了', 'no'],
       [8, row({ at: 'not-followed', reason: 'cleared' }), '送到了，会话没有答就清空了', 'no'],
       [9, row({ at: 'merged' }), '并进了别的回合，可能没有看', 'no'],
+      [3, row({ at: 'delivered', detail: 'merged' }), '送进去了；它正在做的这一轮做完以后才会照做', 'no'],
       [10, row({ at: 'not-done', reason: 'old-channel' }), '没有送：这个会话里送消息的程序是旧的一版，答不了消息', 'no'],
       [10, row({ at: 'not-done', reason: 'session-stopped' }), '没有送：会话停了', 'no'],
       [11, row({ at: 'unknown' }), '不知道送没送', 'no'],
     ];
     for (const [n, r, said, back] of of) expect([n, rowSaid(r).word, backOf(r)]).toEqual([n, said, back]);
     expect(rowSaid(row({ at: 'unknown' })).next).toContain('再决定要不要重签');
+    expect(rowSaid(row({ at: 'merged' })).next).toBe('要它马上停，用“停止”的按钮。以后才答的，也会到这里。');
   });
 
   it('while it waits for a session that waits for him, it says what he does', () => {
@@ -50,7 +52,7 @@ describe('what is said of a message', () => {
     // Where the session cannot be read nothing goes in, and he is told what he can do.
     const [unread, busy] = (['unread', 'busy'] as const).map(status => rowSaid(row({ at: 'given' }), message, [{ session: TO, task: 'koine/0.4/A02/T02', account: 2, status }]));
     expect([unread, busy.word]).toEqual([{ tone: 'wait', word: '已交给调度程序：读不到会话的状态', next: expect.stringMatching(/^一直这样.+“重启”/) }, '已交给调度程序']);
-    for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
+    for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', detail: 'merged' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
     expect(stopNote('停')).not.toContain('空下来');
   });
 

@@ -167,10 +167,10 @@ const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: s
 /** Of a message, once it is in the session: whether it was answered (koine/0.4/A02/T02, states 3 to 9 and 11). */
 const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
   given: () => ({ tone: 'wait', word: '已交给调度程序', next: '正往会话里送，会话在忙也送。送到没有，等它说。' }),
-  delivered: ({ over }) => ({ tone: 'wait', word: over ? '送到了，会话还有命令在后台跑' : '送到了，还没有答' }),
+  delivered: ({ over, detail }) => ({ tone: 'wait', word: detail === 'merged' ? '送进去了；它正在做的这一轮做完以后才会照做' : over ? '送到了，会话还有命令在后台跑' : '送到了，还没有答' }),
   done: ({ reason }) => (reason === 'replied' ? { tone: 'good', word: '答了，答的话还没有到网站', next: '到了就在这里。' } : { tone: 'good', word: '会话报：做了，没有写答复', next: LATE }),
   'no-report': ({ detail }) => ({ tone: 'wait', word: detail === 'busy' ? '送到了，会话一直在忙，没有答' : '做完了一轮，没有答', next: `${ASK}${LATE}` }),
-  merged: () => ({ tone: 'wait', word: '并进了别的回合，可能没有看', next: `${ASK}${LATE}` }),
+  merged: () => ({ tone: 'wait', word: '并进了别的回合，可能没有看', next: `要它马上停，用“停止”的按钮。${LATE}` }),
   'not-followed': ({ reason }) => {
     if (reason === 'stuck' || reason === 'declined') return { tone: 'bad', word: `会话报：${reason === 'stuck' ? '停住了' : '没有做'}，没有写答复`, next: LATE };
     return { tone: 'bad', word: `送到了，会话没有答就${reason === 'cleared' ? '清空了' : '停了'}`, next: '先到会话里看，再决定要不要重签。' };
