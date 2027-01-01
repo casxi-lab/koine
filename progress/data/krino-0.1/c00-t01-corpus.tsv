@@ -1,0 +1,15 @@
+case_id	category	source_spec	target	con_ron_expected	paranoid_expected	combined_expected	disagreement	retryable	note
+DC-01	core_accept	krino@824ed907:corpus/core/induction.lean	total_append	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-01；归纳与 simp/omega 证明，导出 1269 声明，con-ron 退 0 伴 Nat.mul 提升 stderr 提示
+DC-02	core_accept	krino@824ed907:corpus/core/indexed.lean	Vec.length_toList	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-02；索引归纳与方程组证明，导出 49 声明
+DC-03	core_accept	krino@824ed907:corpus/core/quotient.lean	Same.equivalence	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-03；where 结构化证明体，导出 1323 声明
+DC-04	core_accept	krino@824ed907:corpus/core/quotient.lean	Difference.shift	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-04；商类型与 Quot.sound 证明，导出 1264 声明
+DC-05	core_accept	krino@824ed907:corpus/core/numbers.lean	factors_of_mersenne_67	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-05；大整数 decide 证明，导出 87 声明
+DC-06	core_accept	krino@824ed907:corpus/core/numbers.lean	remainder	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-06；大整数 decide +kernel 证明，导出 181 声明
+DC-07	core_accept	krino@824ed907:corpus/core/recursion.lean	euclid_zero	Accepted	Accepted	Accepted	false	false	C00/T00 冻结正例 FC-07；良基递归证明，导出 262 声明
+DC-08	declined_native	inline:theorem uses_native : 2 + 2 = 4 := by native_decide	uses_native	Declined	Accepted	Declined	false	false	native_decide 生成 _native 公理；con-ron 退 2（Declined），leanchecker-paranoid 退 0（Accepted）；按源码推断可通过 krino-check 封存校验，批 3 实证
+DC-09	declined_axiom	inline:axiom my_custom_ax : False; theorem uses_custom : False := my_custom_ax	uses_custom	Declined	Accepted	Declined	false	false	自定义公理；con-ron 退 2（Declined），leanchecker-paranoid 退 0（Accepted）；按源码推断可通过 krino-check 封存校验，批 3 实证
+DC-10	declined_sorry	krino@824ed907:corpus/core/unfinished.lean	later	Declined	Accepted	Declined	false	false	含 sorry（sorryAx）；con-ron 退 2（Declined），leanchecker-paranoid 退 0（Accepted）
+DC-11	rejected_proof	generated:theorem bad_proof : 1 = 1 := rfl 导出后改 thm.value 为 sort 0	bad_proof	Rejected	NotAccepted	Rejected	false	false	合法 3.1.0 闭包与封存，证明项类型不符；双方均退 1
+DC-12	rejected_quot	generated:corpus/core/quotient.lean Difference.shift 导出后改 Quot.mk levelParams=[]、type=sort 0	Difference.shift	Rejected	NotAccepted	Rejected	false	false	按源码推断可通过 krino-check 封存校验（批 3 实证）；paranoid 先打印 accepts 行再于 Quot 后置核对退 1（LeanChecker.lean:75,80-91），con-ron 退 1
+DC-13	budget_both_oom	krino@824ed907:corpus/core/induction.lean（双侧 memory_hard=8MiB，软限不设）	total_append	ResourceExhausted	ResourceExhausted	ResourceExhausted	false	true	探针 run 53150648680 不套工作进程实测 8 与 12 MiB 下双方均 3/3 被杀（oom_kill=1, peak==mem_max）；冻结的是两侧归类与合成期望，内存数值可在已实证 3/3 OOM 区间（8–12 MiB）内按批 3 实测微调并写进批次记录，须确认检查器实际启动且软限不超硬限
+DC-14	budget_asym_oom	krino@824ed907:corpus/core/induction.lean（con-ron 16MiB 软限不设、paranoid 256MiB）	total_append	ResourceExhausted	Accepted	ResourceExhausted	false	true	探针 run 53150648680 不套工作进程实测 con-ron 8/12/16 MiB 均 3/3 被杀（oom_kill=1, peak==mem_max），run 53142788726 实测 paranoid 256 MiB 通过（peak=21925888）；冻结的是两侧归类与合成期望，con-ron 内存可在 8–16 MiB 区间微调、paranoid 保持 256 MiB，须确认检查器实际启动且软限不超硬限
