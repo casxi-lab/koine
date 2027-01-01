@@ -772,9 +772,9 @@ export class Launcher {
   /** When and how a command came into the session that was sent, the last time that it was, as far as its record says it now. */
   private arrived(c: Command, s: Session): Arrival | undefined {
     if (!this.tracks.has(c.digest)) this.tracks.set(c.digest, { read: c.from, arrivals: [], since: this.clock() });
-    const track = this.tracks.get(c.digest)!, { arrivals } = track, isSoon = WHEN[c.kind] === 'soon', file = isSoon ? this.fileOf(s) : undefined, last = () => arrivals.find(a => a.seq === c.seq), was = last();
+    const track = this.tracks.get(c.digest)!, { arrivals } = track, isSoon = WHEN[c.kind] === 'soon', last = () => arrivals.find(a => a.seq === c.seq), was = last();
     const record = was && (!isSoon || was.isOver) ? undefined : recordOf(this.accountOf(s), s.id);
-    if (record !== undefined) readOn(record, c.number, track, file?.id === s.id ? file : undefined);
+    if (record !== undefined) readOn(record, c.number, track, isSoon ? this.fileOf(s) : undefined); // that of another conversation ends the command (`follow`)
     if (isSoon && arrivals.length > 0) c.since ??= utc(arrivals[0].at);
     if (last()) track.came ??= this.clock();
     return last();

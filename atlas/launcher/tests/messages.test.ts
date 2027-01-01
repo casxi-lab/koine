@@ -695,6 +695,12 @@ describe('a message that comes into another turn', () => {
     claude.reply('样例', c.number);
     r.wait(1);
     expect(await r.of(c)).toEqual({ state: 'done', reason: 'replied', since: first });
+    // Nor does it promise that while the session cannot be read.
+    const o = await merged();
+    writeFileSync(o.r.fileOf(1, o.claude.pid), '{');
+    o.r.start();
+    o.r.wait(5);
+    expect(await o.r.of(o.c)).toEqual({ state: 'delivered', since });
   });
 
   it('a launcher that was started again knows from the record how each time was: the last one counts, and since when it is there is from the first', async () => {
