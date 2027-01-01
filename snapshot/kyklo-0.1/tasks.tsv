@@ -3,7 +3,7 @@ kyklo/0.1/B00/T00	COMPLETE	PASS	生效	2	recording	2	-	-	-	否	D1;D2;D3;D4;D5	-	
 kyklo/0.1/B00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/B01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/C00/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
-kyklo/0.1/C00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
+kyklo/0.1/C00/T01	PLANNED	NOT RUN	待证	-	-	-	-	-	-	是	-	-	17580
 kyklo/0.1/C00/T02	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
 kyklo/0.1/C00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/C01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
