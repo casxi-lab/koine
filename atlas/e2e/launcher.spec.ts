@@ -585,6 +585,7 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     const { server, stands } = await start(page, at, TALK), onPage = at === '/commands';
     if (!onPage) await say(page).click();
     await expect(box(page)).toContainText(NOTICE);
+    await expect(box(page).locator('[data-cell="soon"]')).toHaveText('签了就送。会话正忙时，它正在做的这一轮做完以后才会照做；撤得掉的时间很短。');
     await expect(box(page).getByRole('combobox')).toHaveCount(onPage ? 1 : 0);
     const go = box(page).getByRole('button', { name: '看一遍再签' });
     await expect(go).toBeDisabled();
@@ -598,6 +599,7 @@ for (const [where, at] of [['the page of the sessions', '/sessions'], ['the page
     await go.click();
     await expect(confirmation(page)).toContainText(BATCH);
     await expect(confirmation(page).locator('[data-cell="text"]')).toContainText(SAID);
+    await expect(confirmation(page)).toContainText('签了就送进去。会话正忙时，它正在做的这一轮做完以后才会照做');
     await press(page);
     await expect.poll(() => server.got.length).toBe(1);
     expect(server.got[0]).toEqual({ command: expect.objectContaining({ kind: 'message', target: { session: SESSION }, body: { text: SAID } }), brief: undefined });

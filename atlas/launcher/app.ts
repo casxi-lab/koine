@@ -33,8 +33,8 @@ export interface Asked<T> {
   end(): void;
 }
 
-/** A step of a conversation: whether it waits for the owner, or was stopped; and of what was said in his name the text. */
-export interface Step { is: 'waiting' | 'stopped' | 'other'; user?: string }
+/** A step of a conversation: whether it waits for the owner, or was stopped; and of what was said in his name the text, and by what name whoever said it has called that (`of`). */
+export interface Step { is: 'waiting' | 'stopped' | 'other'; user?: string; of?: string }
 
 /** What the launcher asks (antigravity.ts). The tests put themselves between. */
 export interface AppCalls {
@@ -49,6 +49,10 @@ export interface AppCalls {
   steps(id: string, from: number): Asked<Step[]>;
   model(id: string): Asked<{ is: string; names: string[] }>;
   stop(id: string): Asked<true>;
+  /** That it took the words is not that they are in the conversation: only its steps say that, where they have this name (`of`). */
+  say(o: { id: string; of: string; text: string }): Asked<true>;
+  /** Put it away, or take it out again. */
+  archive(id: string, is: boolean): Asked<true>;
 }
 
 const CONVERSATIONS = 'product.v1.ConversationService', SERVER = 'exa.language_server_pb.LanguageServerService', STOP = 'CancelCascadeInvocation';
@@ -148,8 +152,8 @@ export class App implements AppCalls {
 
   /** Its steps from one on, which is counted from 0. */
   steps = (id: string, from: number): Asked<Step[]> => this.ask(call => call(SERVER, 'GetCascadeTrajectorySteps', { cascadeId: id, stepOffset: from }, a => list(a.steps).map(s => {
-    const { status, userInput } = obj(s);
-    return { is: STEP_STATES[text(status)] ?? 'other', ...(userInput !== undefined && { user: list(obj(userInput).items).map(i => text(obj(i).text ?? '')).join('') }) };
+    const { status, userInput } = obj(s), { items, clientMessageId: of } = obj(userInput ?? {});
+    return { is: STEP_STATES[text(status)] ?? 'other', ...(userInput !== undefined && { user: list(items).map(i => text(obj(i).text ?? '')).join('') }), ...(typeof of === 'string' && { of }) };
   })));
 
   /** The model that it runs with, as the App calls it, and by which names that one is asked for. */
@@ -163,6 +167,15 @@ export class App implements AppCalls {
 
   /** Stop what it does, what runs in the background too. */
   stop = (id: string): Asked<true> => this.ask(call => call(SERVER, STOP, { cascadeId: id, killBackgroundTasks: true }, () => true as const));
+
+  /**
+   * Say something in one in the user's name. The App does not look whether it was said before: twice is twice. What comes while it is at work waits where no reading shows it, and a stop
+   * leaves it there. This strategy has it come in with the next words, and not by itself after them; it is named each time, for without a name it is as the App is set.
+   */
+  say = ({ id, of, text: words }: Parameters<AppCalls['say']>[0]): Asked<true> => this.ask(call =>
+    call(SERVER, 'SendUserCascadeMessage', { cascadeId: id, clientMessageId: of, deliveryStrategy: 'MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION', items: [{ text: words }] }, () => true as const));
+
+  archive = (id: string, is: boolean): Asked<true> => this.ask(call => call(CONVERSATIONS, 'UpdateConversation', { conversationId: id, annotations: { archived: is } }, () => true as const));
 
   private ask<T>(what: (call: Ask) => Promise<T>): Asked<T> {
     const began = this.o.clock(), end = new AbortController(), asked: { said?: Said<T>; took?: number; end(): void } = { end: () => over({ no: 'unreadable' }) }, one = { until: 0, end: asked.end };

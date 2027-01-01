@@ -53,7 +53,12 @@ export class Claude {
   since = 0;
   screens: string[] = [];
   state?: ChannelState;
-  readonly queue: Message[] = [];
+  /** What waits to come in, and since when. */
+  readonly queue: { m: Message; at: number }[] = [];
+  /** No turn is going on, and its file says busy for an agent in the background. */
+  private isFree = false;
+  /** Whether it writes down that a turn has ended, as 2.1.358 does. */
+  marks = true;
   readonly got: Message[] = [];
   readonly keys: string[] = [];
   /** What it was told of each reply, in order: that it is taken (''), why not, or that nobody was there to take it. */
@@ -77,6 +82,7 @@ export class Claude {
   /** Its file, as it changes its status. */
   set(status: Claude['status'], id = this.id): void {
     this.status = status;
+    this.isFree = false;
     this.since = this.world.now;
     writeFileSync(path.join(this.account, 'sessions', `${this.pid}.json`), JSON.stringify({ pid: this.pid, sessionId: id, name: this.after('-n'), startedAt: Number(this.start) * 1000, status, statusUpdatedAt: this.since, version: this.world.version }));
   }
@@ -104,28 +110,58 @@ export class Claude {
 
   take(m: Message): void {
     this.got.push(m);
-    if (this.status === 'idle' || this.status === 'shell') this.turn(m);
-    else this.queue.push(m);
+    // Its channel server keeps of what was reported before only that it is done.
+    const { [m.number]: was, ...results } = this.state?.results ?? {};
+    if (was !== undefined && was !== '做了') this.state = { ...this.state!, results };
+    if (this.status === 'idle' || this.status === 'shell' || this.isFree) this.turn(m);
+    else this.queue.push({ m, at: this.world.now });
   }
   private turn(m: Message): void {
     this.world.now += 5;
-    this.record({ type: 'user', message: { role: 'user', content: this.tag(m) }, origin: { kind: 'channel', server: 'atlas' }, timestamp: new Date(this.world.now).toISOString() });
+    this.words(this.tag(m), { kind: 'channel', server: 'atlas' });
+    this.answers();
     this.world.now += 5;
     this.set('busy');
   }
-  /** While it is at work, what waits comes into its turn. */
+  /** What its record has of words that come to it, and of what it says to them: with both a turn has begun. */
+  words(content: string, origin: object = { kind: 'human' }): void {
+    this.record({ type: 'user', isSidechain: false, message: { role: 'user', content }, origin, timestamp: new Date(this.world.now).toISOString() });
+  }
+  answers(more: object = {}): void {
+    this.record({ type: 'assistant', isSidechain: false, message: { role: 'assistant', content: [{ type: 'text', text: '样例' }] }, timestamp: new Date(this.world.now).toISOString(), ...more });
+  }
+  /** While it is at work, what waits comes into its turn. The time that Claude Code writes with it is that from which it has waited. */
   absorb(): void {
-    for (const m of this.queue.splice(0)) {
-      this.record({ type: 'attachment', attachment: { type: 'queued_command', prompt: this.tag(m), origin: { kind: 'channel', server: 'atlas' } }, timestamp: new Date(this.world.now).toISOString() });
+    for (const { m, at } of this.queue.splice(0)) {
+      this.record({ type: 'attachment', attachment: { type: 'queued_command', prompt: this.tag(m), origin: { kind: 'channel', server: 'atlas' } }, timestamp: new Date(at).toISOString() });
     }
   }
+  /** It reports what came of a command: the first time that it does so counts. */
+  reports(result: Result, number = this.got.at(-1)!.number): void {
+    this.state = { ...this.state!, results: { [number]: result, ...this.state!.results } };
+  }
   /** Its turn is over, and it has reported before, or not; what waits is its next turn. */
-  finish(result?: Result, number = this.got.at(-1)?.number): void {
-    if (result) this.state = { ...this.state!, results: { ...this.state!.results, [number!]: result } };
+  finish(result?: Result, number?: string): void {
+    if (result) this.reports(result, number);
     this.world.now += 5;
+    this.ends();
     this.set('idle');
+    this.goOn();
+  }
+  /** The same, with an agent in the background, for which its file says that it is busy still. */
+  yields(): void {
+    this.world.now += 5;
+    this.ends({ pendingBackgroundAgentCount: 1 });
+    this.set('busy');
+    this.isFree = true;
+    this.goOn();
+  }
+  private ends(more: object = {}): void {
+    if (this.marks) this.record({ type: 'system', subtype: 'turn_duration', isSidechain: false, durationMs: 5, messageCount: 2, ...more, isMeta: false, timestamp: new Date(this.world.now).toISOString() });
+  }
+  private goOn(): void {
     const next = this.queue.shift();
-    if (next) this.turn(next);
+    if (next) this.turn(next.m);
   }
   /** It answers a message, and waits to be told what became of that. */
   reply(text: string, number = this.got.at(-1)?.number): void {

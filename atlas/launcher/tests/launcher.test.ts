@@ -702,8 +702,8 @@ describe('sending', () => {
     expect(r.launcher.journal.digests).toHaveLength(1);
   });
 
-  it('case 37: knows for each kind whether it waits for the session, goes to the process or is said at once', () => {
-    expect(WHEN).toMatchObject({ message: 'idle', answer: 'now', permission: 'now', advance: 'idle', dispatch: 'idle', pause: 'now', resume: 'now', stop: 'process', restart: 'process' });
+  it('case 37: knows for each kind whether it waits for the session, goes to the process, or is said at once, for five minutes or for good', () => {
+    expect(WHEN).toMatchObject({ message: 'soon', answer: 'now', permission: 'now', advance: 'idle', dispatch: 'idle', pause: 'now', resume: 'now', stop: 'process', restart: 'process' });
     const kinds = new Set(FORMS.map(f => f.kind));
     expect(Object.keys(WHEN).filter(k => !kinds.has(k))).toEqual([]);
   });

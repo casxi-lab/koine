@@ -4,7 +4,7 @@
 import { appendFileSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { arrivalOf, dialogOn, DIALOGS, hasInput, recordOf, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
+import { type Arrival, dialogOn, DIALOGS, hasInput, nextHasBegun, readOn, type Seen, recordOf, type SessionFile, sessionFile, statusLine, ultracodeOn } from '../claude.ts';
 import { type Config, isMounted, parseConfig } from '../config.ts';
 import { openingOf } from '../host.ts';
 import { PLAIN, SAID, ULTRACODE } from '../prompts.ts';
@@ -18,16 +18,72 @@ describe('the record of a session', () => {
   const tag = (number = N, seq = 1, more = '') => `<channel source="atlas" kind="owner-command" number="${number}" seq="${seq}"${more}>\ntext\n</channel>`;
   const own = { type: 'user', isMeta: true, message: { role: 'user', content: tag() }, origin, promptSource: 'system', turnOrigin: 'peer', timestamp: T };
   const merged = { type: 'attachment', attachment: { type: 'queued_command', prompt: tag(), commandMode: 'prompt', origin, timestamp: T }, timestamp: T };
-  const search = (...lines: unknown[]) => {
-    const file = path.join(tempDir(), 'r.jsonl');
+  const end = { type: 'system', subtype: 'turn_duration', isSidechain: false, durationMs: 3916, messageCount: 23, timestamp: T, isMeta: false };
+  const arrivals = (lines: unknown[], state?: SessionFile): Arrival[] => {
+    const file = path.join(tempDir(), 'r.jsonl'), seen = { read: 0, arrivals: [] as Arrival[] };
     writeFileSync(file, lines.map(l => (typeof l === 'string' ? l : `${JSON.stringify(l)}\n`)).join(''));
-    return arrivalOf(file, 0, N, 1).arrival;
+    readOn(file, N, seen, 7, state);
+    return seen.arrivals;
   };
+  const search = (...lines: unknown[]) => arrivals(lines).find(a => a.seq === 1);
 
   it('design row 53: tells a turn of its own from one that it came into', () => {
-    expect(search({ type: 'queue-operation', operation: 'enqueue', timestamp: T, content: tag() }, { type: 'queue-operation', operation: 'dequeue', timestamp: T }, own)).toEqual({ how: 'own', at: Date.parse(T) });
+    expect(search({ type: 'queue-operation', operation: 'enqueue', timestamp: T, content: tag() }, { type: 'queue-operation', operation: 'dequeue', timestamp: T }, own)).toEqual({ seq: 1, how: 'own', at: Date.parse(T) });
     expect(search({ ...own, message: { role: 'user', content: [{ type: 'text', text: tag() }] } })).toMatchObject({ how: 'own' });
-    expect(search({ type: 'queue-operation', operation: 'remove', timestamp: T, content: tag(), reason: 'absorbed_mid_turn' }, merged)).toEqual({ how: 'merged', at: Date.parse(T) });
+    expect(search({ type: 'queue-operation', operation: 'remove', timestamp: T, content: tag(), reason: 'absorbed_mid_turn' }, merged)).toEqual({ seq: 1, how: 'merged', at: Date.parse(T) });
+  });
+
+  it('koine/0.4/A02/T04: tells whether the turn that it came into is over, by what Claude Code writes at the end of each, and of each time that it was sent', () => {
+    const as = (l: typeof own | typeof merged, seq: number) => JSON.parse(JSON.stringify(l).replace('seq=\\"1\\"', `seq=\\"${seq}\\"`)) as object, short = (...a: Parameters<typeof arrivals>) => arrivals(...a).map(({ seq, how, ended }) => `${seq} ${how}${ended === undefined ? '' : ' over'}`);
+    expect(short([end, merged])).toEqual(['1 merged']); // the end of one that was before it says nothing
+    expect(short([merged, { ...end, pendingBackgroundAgentCount: 2 }])).toEqual(['1 merged over']);
+    expect(short([own, end])).toEqual(['1 own over']);
+    expect(short([merged, end, as(merged, 2), end, as(own, 3)])).toEqual(['1 merged over', '2 merged over', '3 own']);
+    expect(short([own, end, as(merged, 2)])).toEqual(['1 own over', '2 merged']);
+    expect(short([own, own, end, own])).toEqual(['1 own over']);
+    // What is written in the session is no end of a turn, nor is half a line, or the end of what an agent of its does.
+    for (const no of [{ ...end, isSidechain: true }, { type: 'user', message: { role: 'user', content: JSON.stringify(end) }, timestamp: T }, { type: 'assistant', subtype: 'turn_duration', message: { content: [] } }, { ...end, subtype: 'x', content: 'turn_duration' }, JSON.stringify(end), 'turn_duration\n']) expect(short([merged, no])).toEqual(['1 merged']);
+  });
+
+  it('koine/0.4/A02/T04: where no end of a turn is written it is over when the session is at rest, but for one of its own that has not begun', () => {
+    const at = (status: SessionFile['status'], more: number): SessionFile => ({ id: 'x', status, since: Date.parse(T) + more, version: '3' }), isOver = (...a: Parameters<typeof arrivals>) => arrivals(...a)[0].ended !== undefined;
+    expect([at('busy', 9), at('waiting', 9), at(undefined, 9), undefined].map(s => isOver([merged], s))).toEqual([false, false, false, false]);
+    expect([at('idle', 9), at('shell', 9), at('idle', -9)].map(s => isOver([merged], s))).toEqual([true, true, true]);
+    expect([at('idle', 9), at('shell', 9), at('idle', -9), at('idle', 0)].map(s => isOver([own], s))).toEqual([true, true, false, false]);
+    // Nor does it begin any more, where the session stays at rest and its words have no answer after a minute.
+    const file = path.join(tempDir(), 'r.jsonl'), seen: Seen = { read: 0, arrivals: [] };
+    writeFileSync(file, `${JSON.stringify(own)}\n`);
+    expect([0, 59_999, 60_000, 70_000].map(clock => (readOn(file, N, seen, clock, at('idle', -9)), seen.arrivals[0].ended))).toEqual([undefined, undefined, 60_000, 60_000]);
+    const answered: Seen = { read: 0, arrivals: [] };
+    appendFileSync(file, `${JSON.stringify({ type: 'assistant', message: { content: [] } })}\n`);
+    expect([0, 70_000].map(clock => (readOn(file, N, answered, clock, at('idle', -9)), answered.arrivals[0].ended))).toEqual([undefined, undefined]);
+  });
+
+  it('koine/0.4/A02/T04: tells since when that is so, and whether the next turn has begun: with an answer until it ends, by words alone for a minute, and not where the session is at rest', () => {
+    const file = path.join(tempDir(), 'r.jsonl'), seen: Seen = { read: 0, arrivals: [] }, words = { type: 'user', message: { role: 'user', content: 'x' } }, answer = { type: 'assistant', message: { content: [] } };
+    const state = (status: SessionFile['status']): SessionFile => ({ id: 'x', status, since: 0, version: '3' });
+    /** Whether it has, at this time and so much later, once these are written. */
+    const has = (clock: number, ...lines: object[]) => {
+      appendFileSync(file, lines.map(l => `${JSON.stringify(l)}\n`).join(''));
+      readOn(file, N, seen, clock);
+      for (const s of ['idle', 'shell'] as const) expect(nextHasBegun(seen, clock, state(s))).toBe(false);
+      return [0, 59_999, 60_000, 1e9].map(more => nextHasBegun(seen, clock + more, state('busy')));
+    };
+    writeFileSync(file, '');
+    const no = [false, false, false, false], forAMinute = [true, true, false, false], yes = [true, true, true, true];
+    expect(has(5)).toEqual(no);
+    expect(has(10, merged, end)).toEqual(no);
+    expect(has(20)).toEqual(no);
+    expect(has(30, { ...words, isSidechain: true }, { ...answer, isSidechain: true })).toEqual(no);
+    expect(has(40, words)).toEqual(forAMinute);
+    expect(nextHasBegun(seen, 60_039, state('busy'))).toBe(true);
+    expect(has(50, words)).toEqual(forAMinute); // of several the last one counts
+    expect(has(60, answer)).toEqual(yes);
+    expect(has(70, words, { ...words, message: { role: 'user', content: [{ type: 'tool_result', content: N }] } })).toEqual(yes); // what a tool gave, and that may have the number
+    expect(has(80, { ...end, isSidechain: true })).toEqual(yes);
+    expect(has(90, end)).toEqual(no);
+    expect(has(100, words, answer, end)).toEqual(no);
+    expect(seen.arrivals).toEqual([{ seq: 1, how: 'merged', at: Date.parse(T), ended: 10 }]);
   });
 
   it('case 24: takes nothing for it that only holds the number', () => {
@@ -51,13 +107,17 @@ describe('the record of a session', () => {
     const file = path.join(dir, 'x.jsonl');
     writeFileSync(file, `${JSON.stringify(own)}\n{"type":"mo`);
     expect(recordOf(account, 'x')).toBe(file);
-    const { read } = arrivalOf(file, 0, N, 2);
-    expect(read).toBe(JSON.stringify(own).length + 1);
+    const seen = { read: 0, arrivals: [] as Arrival[] };
+    readOn(file, N, seen, 0);
+    expect(seen).toMatchObject({ read: JSON.stringify(own).length + 1, arrivals: [{ seq: 1 }] });
     appendFileSync(file, `de"}\n${JSON.stringify({ ...own, message: { role: 'user', content: tag(N, 2) } })}\n`);
-    expect(arrivalOf(file, read, N, 1).arrival).toBeUndefined();
-    expect(arrivalOf(file, read, N, 2).arrival).toMatchObject({ how: 'own' });
+    const later = { read: seen.read, arrivals: [] as Arrival[] };
+    readOn(file, N, later, 0);
+    expect(later.arrivals).toMatchObject([{ seq: 2, how: 'own' }]);
     writeFileSync(file, `${JSON.stringify(own)}\n`); // shorter than it was: from its start
-    expect(arrivalOf(file, 10_000, N, 1).arrival).toMatchObject({ how: 'own' });
+    const from = { read: 10_000, arrivals: [] as Arrival[] };
+    readOn(file, N, from, 0);
+    expect(from.arrivals).toMatchObject([{ seq: 1, how: 'own' }]);
   });
 });
 

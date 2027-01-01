@@ -15,13 +15,13 @@ import { tempDir } from './world.ts';
 export const TOKEN = 'mark-of-the-token', ONE = 'mark-one@example.com', TWO = 'mark-two@example.com', THREE = 'mark-three@example.com';
 export const MODEL = 'sample-light', OTHER = 'sample-strong';
 
-interface Step { type: string; status: string; user?: string }
+interface Step { type: string; status: string; user?: string; of?: string }
 export class Talk {
   readonly id = randomUUID();
   archived = false;
   run: 'IDLE' | 'RUNNING' | 'CANCELLING' | 'NEW' = 'IDLE';
   steps: Step[] = [];
-  queue: string[] = [];
+  queue: { user: string; of?: string }[] = [];
   behind = 0;
   /** What does not stop: its turn, or what runs in the background. */
   ignores?: 'turn' | 'background';
@@ -29,21 +29,25 @@ export class Talk {
   private ends = 0;
   constructor(readonly login: string, readonly title: string, public model: string, readonly tags: string[]) {}
 
-  /** Words of the user's, whoever sends them. */
-  say(text: string): void {
-    if (this.run !== 'IDLE') return void this.queue.push(text);
-    for (const user of [...this.queue.splice(0), text]) this.steps.push({ type: 'USER_INPUT', status: 'DONE', user });
+  /** Words of the user's, whoever sends them, and by what name. */
+  say(user: string, of?: string): void {
+    this.queue.push({ user, of });
+    if (this.run === 'IDLE') this.next();
+  }
+  /** All that waits comes in together. */
+  private next(): void {
+    this.steps.push(...this.queue.splice(0).map(q => ({ type: 'USER_INPUT', status: 'DONE', ...q })));
     this.run = 'RUNNING';
   }
   /** It runs something, or asks him, and waits. */
   does(status: 'RUNNING' | 'WAITING'): void {
     this.steps.push({ type: status === 'WAITING' ? 'ASK_QUESTION' : 'RUN_COMMAND', status });
   }
-  /** Its turn is over, and what waits is the next. */
+  /** Its turn is over, and what waits is the next. What was stopped before stays so. */
   finish(): void {
-    this.steps = [...this.steps.map(s => ({ ...s, status: 'DONE' })), { type: 'PLANNER_RESPONSE', status: 'DONE' }];
+    this.steps = [...this.steps.map(s => (s.status === 'CANCELED' ? s : { ...s, status: 'DONE' })), { type: 'PLANNER_RESPONSE', status: 'DONE' }];
     this.run = 'IDLE';
-    if (this.queue.length > 0) this.say(this.queue.shift()!);
+    if (this.queue.length > 0) this.next();
   }
   stop(background: boolean): void {
     if (background && this.ignores !== 'background') this.behind = 0;
@@ -161,7 +165,7 @@ export class FakeApp {
         const one = this.add(body.title);
         one.model = body.model;
         one.tags.push(...body.tags);
-        if (this.keeps) one.queue.push(body.prompt[0].text);
+        if (this.keeps) one.queue.push({ user: body.prompt[0].text });
         else one.say(body.prompt[0].text);
         return [200, { conversation: { id: one.id } }];
       }
@@ -172,10 +176,18 @@ export class FakeApp {
       case 'GetConversation': return t ? [200, { state: { runState: `RUN_STATE_${t.says()}` }, annotations: { title: t.title } }] : none;
       case 'GetConversationMetadata': return t ? [200, { metadata: { staticConfig: { builtinAgent: { model: this.models[t.model] ?? t.model } } } }] : none;
       case 'GetCascadeTrajectorySteps':
-        return t ? [200, { steps: t.steps.slice(body.stepOffset ?? 0).map(s => ({ type: `CORTEX_STEP_TYPE_${s.type}`, status: `CORTEX_STEP_STATUS_${s.status}`, metadata: {}, ...(s.user !== undefined && { userInput: { items: [{ text: s.user }] } }) })) }] : none;
+        return t ? [200, { steps: t.steps.slice(body.stepOffset ?? 0).map(s => ({ type: `CORTEX_STEP_TYPE_${s.type}`, status: `CORTEX_STEP_STATUS_${s.status}`, metadata: {}, ...(s.user !== undefined && { userInput: { items: [{ text: s.user }], ...(s.of !== undefined && { clientMessageId: s.of }) } }) })) }] : none;
       case 'CancelCascadeInvocation':
         if (!t) return [500, { code: 'internal' }];
         t.stop(body.killBackgroundTasks === true);
+        return [200, {}];
+      case 'SendUserCascadeMessage':
+        if (!t) return none;
+        t.say(body.items[0].text, body.clientMessageId);
+        return [200, {}];
+      case 'UpdateConversation':
+        if (!t) return none;
+        t.archived = body.annotations.archived;
         return [200, {}];
       default: return [500, { code: 'unimplemented' }];
     }

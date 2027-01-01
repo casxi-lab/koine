@@ -16,7 +16,7 @@ import path from 'node:path';
 import { writeWhole } from '../ledger/agent/store.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { quoted } from '../shared/session-text.ts';
-import { type Arrival, arrivalOf, type SessionFile } from './claude.ts';
+import { atRest, readOn, type Seen, type SessionFile } from './claude.ts';
 import type { Limits } from './config.ts';
 import type { Channel } from './link.ts';
 import { ACKED, IN_APP, noticeSaid } from './prompts.ts';
@@ -78,7 +78,6 @@ const READY_MS = 120_000, REST_MS = 10_000, WRITE_MS = 60_000;
 /** One that waits longer than both of these was left by a launcher that was stopped. */
 const STALE_MS = READY_MS + WRITE_MS;
 const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
-const atRest = (f: SessionFile) => f.status === 'idle' || f.status === 'shell';
 const isParty = (v: unknown, all: boolean) => isObj(v) && typeof v.task === 'string' && (!all || (typeof v.account === 'number' && typeof v.session === 'string'));
 const isNotice = (v: unknown): v is Notice => isObj(v) && ['number', 'call', 'state'].every(k => typeof v[k] === 'string') && typeof v.at === 'string' && validDateTime(v.at)
   && isParty(v.from, true) && isParty(v.to, false) && Number.isSafeInteger(v.rev) && Number.isSafeInteger(v.had);
@@ -105,7 +104,7 @@ export class Notices {
   /** The account is there and cannot be read. */
   private unread = false;
   /** Of each that was sent: how far the record of its session was read for it, since when, and whether this very process has handed it over. It is here until the turn that it came into is over. */
-  private readonly tracks = new Map<Notice, { read: number; since: number; arrival?: Arrival; isHanded?: true }>();
+  private readonly tracks = new Map<Notice, Seen & { since: number; isHanded?: true }>();
   /** Since when one waits for its session to be there, and to be read, each by its number, and for its event to be written, by the id of that. */
   private readonly waits = new Map<string, number>();
   /** What each connection was told and asked already, by the id: that a call is taken or over, and to write an event. */
@@ -127,7 +126,7 @@ export class Notices {
     for (const n of this.kept) {
       // It was not sent, for that is written down before it is; and now it is too late for it.
       if (n.state === 'waiting' && age(n) > STALE_MS) this.change(n, { state: 'left', why: 'launcher-stopped' });
-      if (n.state === 'sending' || (n.state === 'delivered' && age(n, n.since) < STALE_MS)) this.tracks.set(n, { read: n.offset!, since: o.clock() });
+      if (n.state === 'sending' || (n.state === 'delivered' && age(n, n.since) < STALE_MS)) this.tracks.set(n, { read: n.offset!, arrivals: [], since: o.clock() });
     }
     this.tidy();
   }
@@ -246,7 +245,7 @@ export class Notices {
     const text = talk.texts[n.number];
     if (text === undefined) return this.change(n, { state: 'unknown' });
     this.change(n, { state: 'sending', to: partyOf(s), offset: sight.written(s) });
-    this.tracks.set(n, { read: n.offset!, since: this.o.clock(), isHanded: true });
+    this.tracks.set(n, { read: n.offset!, arrivals: [], since: this.o.clock(), isHanded: true });
     sight.channelOf(s)!.send({ op: 'send', kind: 'line-notice', number: n.number, seq: 1, from: n.from.task, session: n.from.session.slice(0, 8), text: `${noticeSaid(n.from.task)}\n\n${quoted(text)}` });
   }
 
@@ -258,18 +257,18 @@ export class Notices {
   /** Whether one that was sent is in the session's record, and whether the turn it came into is over (launcher.ts `follow` asks the same of a command). */
   private follow(n: Notice): void {
     const { sight } = this.o, track = this.tracks.get(n)!, s = sight.sessions().find(s => s.id === n.to.session), record = s && sight.recordOf(s);
-    if (!track.arrival && record !== undefined) {
-      const { arrival, read } = arrivalOf(record, track.read, n.number, 1);
-      Object.assign(track, { arrival, read });
-      if (arrival && n.state !== 'delivered') this.change(n, { state: 'delivered', since: utc(arrival.at) });
+    if (track.arrivals.length === 0 && record !== undefined) {
+      readOn(record, n.number, track, this.o.clock());
+      if (track.arrivals.length > 0 && n.state !== 'delivered') this.change(n, { state: 'delivered', since: utc(track.arrivals[0].at) });
     }
+    const [arrival] = track.arrivals;
     const lost = () => (n.state === 'sending' ? this.change(n, { state: 'unknown' }) : undefined), file = s?.run && sight.fileOf(s);
     if (!s?.run || (file && file.id !== s.id)) return void (this.tracks.delete(n), lost());
     if (!file || (!atRest(file) && file.status !== 'waiting')) return;
     const rested = this.o.now() - file.since >= REST_MS && this.o.clock() - track.since >= REST_MS;
-    if (!track.arrival && rested) lost();
+    if (!arrival && rested) lost();
     // At a dialog it may still come in, and then not without a turn.
-    if (atRest(file) && (track.arrival ? file.since > track.arrival.at || rested : rested)) this.tracks.delete(n);
+    if (atRest(file) && (arrival ? file.since > arrival.at || rested : rested)) this.tracks.delete(n);
   }
 
   // What the site is told.
