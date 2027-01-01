@@ -1,0 +1,45 @@
+case	criterion	group	input	expected	batch
+C01	D1	算例	向量表 E01 至 E13 经库入口 `free_read_names` 与 `extract_dependencies`	13 条的自由读名与会话依赖均与契约表逐字一致	1
+C02	D1	算例	向量表 E01 至 E13 经会话内 `deps` 命令（分别取对应 `kind`）	13 条均返回与 `session_deps` 相同的 `Answer::List`	1
+C03	D1	排除规则	`let` 局部绑定、未用 `let` 右值、同名外层遮蔽、函数参数、`for` 循环变量不泄漏、`if` 分支隔离、局部 `fn`	局部名、参数名与循环变量均不在输出中，外层自由读名保留	1
+C04	D1	deps 正例	会话内 `deps` 省略 `kind`（默认 `expr`）及显式 `expr`、`fn`、`program`、`call`，含首尾 ASCII 空白 `" program "`	按各自文法编译并返回正确依赖列表	1
+C05	D1	deps 负例	非法 `kind`：空串 `""`、纯空白 `"  "`、大小写不符 `"EXPR"`、非法名 `"term"` 与 `"other"`	`FaultKind::Syntax`，`Span` 指向去空白后的区间，帧为 `("deps", kind_index)`	1
+C06	D1	字面量操作数	会话绑 `a`、`b`、`c`：`kind=expr` 传 `[a, b]`；`kind=program` 传 `{ [a, b] }` 与 `{ map("k": a, 1: b) }`	前者报 `FaultKind::Syntax`；后者返回 `list("a", "b")`	1
+C07	D1	无会话正例	无状态 `execute` 调 `deps` 覆盖 4 种 `kind`：`a + b`、`fn f(x) = x + a`、`program { let x = a; x + b }`、`call f(a)`	均返回空列表 `list()`（`answer` 行种类 `list`，无错误与状态）	1
+C08	D1	无会话负例	无状态 `execute` 调 `deps`：`input` 语法错 `1 +`、`kind` 不认识、`kind=expr` 含未定义裸调用 `f(z)`	均报 `FaultKind::Syntax` 并带对应 `Span`	1
+C09	D1	不代入不求值	会话绑 `a` 为集合/复杂项、`f` 为用户函数 `fn f(x) = x + k`（`k` 已绑），调 `deps` 查 `a + b` 与 `f(a)`	不代入 `a`、不展开或求值 `f`，返回 `list("a")` 与 `list("a", "f")`	1
+C10	D1	读序	同时传入非法 `kind="bad"` 与语法错 `input="1 +"`	先读 `kind` 报 `FaultKind::Syntax`，错误帧操作数下标为 `kind` 而非 `input`	1
+C11	D1	绑定种类	会话内分别绑定项、列表、记录、映射、迭代器、用户函数、程序，经 `deps` 查询各名字	全部按绑定名纳入交集，不读取任何绑定值	1
+C12	D1	程序禁令	`program { run deps(a) }` 经 `parse_program`	报 `Unsupported`；`src/syntax/program_tests.rs` 的 `NOT_OPEN` 名单不变	1
+C13	D1	CS 登记	唯一分派表 `OPERATIONS`、未知操作消息、`metadata::describe(Deps)`、`WITNESSES`（`deps_kind`）、`tests/requests/mod.rs`、`tests/command.rs`、`tests/calls_in_operands.rs`、`operands_are_read_in_one_place`	全部通过；操作数加 1、`M`/`B` 加 6、`"parse_with_calls"` 从排除表移出	1
+C14	D1	公开面	`api/root-names.txt`（增 `dependencies`）、`api/public-enums.txt`（增 `CompiledUnit src/dependencies.rs`）、`CompiledUnit` 穷尽匹配文档测试	`tests/root_names.rs` 通过，穷尽匹配文档测试按 `E0004` 编译失败	1
+C15	D1	清理告警	四个编译单元均由 `src/dependencies.rs` 接通非测试调用并删去 `src/program.rs:45-49` 的 `expect(dead_code)`	生产构建与 `clippy` 零告警	1
+C16	D1	分配检查	`checks/allocation/src/main.rs` 跑 `free_read_names`、`extract_dependencies`、`DependencySet::encode` 及无状态/会话内 `deps` 各 100 次	`checks/allocation` 报 0 B 泄漏	1
+C17	D2	稳定表示	同一输入（含 `E26` 混合大小写与下划线数字）经 `extract_dependencies` 与 `encode` 连跑多次、不同插入次序的 `bound_names`	按 UTF-8 升序（`A < Z < _a < a < a1 < a_ < aa < b`），两次线字节逐字节相同	1
+C18	D2	线编码往返	空集（`0145ff`）、单名集与多元素集经 `DependencySet::encode`	与 `encode_value(Value::List(Text...))` 字节逐字一致，经 `decode_value` 往返相等	1
+C19	D2	直接调用	会话绑 `a = 3`、`affine = fn affine(x) = a*x + 1`、`z = 5` 测 `call affine(z)`；再改绑 `a = 99` 与重定义 `affine = fn affine(x) = b*x`	三次均提取 `["affine", "z"]`，不含 `a` 或 `b`	1
+C20	D2	直接调用	会话绑 `f = fn f(x) = x + secret`、`g = fn g(x) = x`、`z = 1`、`k = 2`，测 `kind=expr` 的 `f(g(z))` 与 `kind=program` 的 `{ fn f(u) = u + k; call f(z) }`	前者提取 `["f", "g", "z"]`（不含 `secret`）；后者局部 `f` 排除仅提取 `["k", "z"]`	1
+C21	D2	会话解析	同一文本 `f(z) + a`：未定义 `f` 时 `kind=expr` 报 `Syntax`；会话绑 `f = fn f(x) = x + 1` 与 `a = 2` 后再调 `deps`	成功编译并提取 `["a", "f"]`（`z` 未绑排除）	1
+C22	D2	OD-C116	会话绑 1 元函数 `x`，经 `kind=expr` 调 `deps` 查 `substitute(x(1) + x, x = 2)` 与 `root(x(1) - x, 0)`	两者均提取 `["x"]`（`substitute` 与 `root` 不遮蔽同名用户函数）	1
+C23	D2	CD-208 消名	`0*f`、`f^0`、`f - f` 经 `CompiledUnit::Expr` 与 `deps`（对比化简后 `CompiledUnit::Term`），再经不含 `SessionVersion` 的 `compute_cache_key`（锚点 `CallTable(&[])`）改绑 `f`	未化简单元与 `deps` 提取 `["f"]`（化简后 `Term` 为空）；改绑 `f` 后缓存键改变	1
+C24	D2	CD-208 整名与条件	整个操作数存储名 `refine r`（`CompiledUnit::Expr("r")` 与 `deps`）及条件比较 `piecewise(a < b, 1, 2)`；不含 `SessionVersion` 时改绑 `r`	分别提取 `["r"]` 与 `["a", "b"]`；改绑 `r` 后缓存键改变	1
+C25	D2	deps 缓存键	对 `deps` 请求 `a + u`（`a` 已绑、`u` 未绑）：(a) 改绑无关名 `other`；(b) 将原本未绑定的 `u` 绑定进会话	(a) 缓存键不变；(b) `bound_variables` 改变导致缓存键改变	1
+C26	D3	向量重算	`vectors/dependency_extraction.tsv` 全部 29 行（`E01` 至 `E29`，含 4 条命令调用）	每行经库入口重算的 `free_reads`、`session_deps`、`wire_encoding` 与表逐字相同	1
+C27	D3	向量格式	检查 `vectors/dependency_extraction.tsv`（UTF-8、LF、8 列、无空行注释、`id` 唯一、命令调用 ≥3）与 5 类畸形行（列数不对、未知 `kind`、坏 `user_calls`、非法十六进制、非规范线编码）	主文件通过，5 类畸形均被拒绝	1
+C28	D3	性质测试	固定种子 `0x5EED_0000_0306_0201`，1,000 条随机无绑定 `Term` 配随机绑定子集 `S`	每条满足 `extract_dependencies(Term(&t), &S) == Term::free_symbols(t) ∩ S`、`free_read_names` 与 `Expr(display(t))` 一致且编码往返相等	1
+C29	D4	依赖契约	核对 `docs/components/dependencies/contract.md`：现状状态、0.3/0.7/krepi 边界、两套遍历与编码计费、`{ [a, b] }` 写法、A1 无 `paths` 块，且不动:352-389	全部写明并由审查核对	1
+C30	D4	关联文档	核对 `session`/`command`（限 6 处）/`cli` 契约、`docs/architecture.md`、`docs/formal-verification.md`、`vectors/README.md`、`README.md`	会签脚本 `check-signed.py` 全通过，公开性检索 0 命中	1
+RB01	D5	代表输入	库入口 `CompiledUnit::Term`：`sin(a + x) + substitute(x + y, x = z + b)`	工作量、节点与字节恰够时通过，各少 1 得对应 `LimitId` 的 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；`retained()` 不变	1
+RB02	D5	代表输入	库入口 `CompiledUnit::Expr`：`a*x + b + f(c, d)`（调用表 `f/2`）	工作量、节点与字节恰够时通过，各少 1 得对应 `LimitId` 的 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；`retained()` 不变	1
+RB03	D5	代表输入	库入口 `CompiledUnit::Function`：`fn fac(n) := { if n == 0 then { return base } else { let p = call fac(n - 1); return n * p } }`	工作量、节点与字节恰够时通过，各少 1 得对应 `LimitId` 的 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；`retained()` 不变	1
+RB04	D5	代表输入	库入口 `CompiledUnit::Program`：`E07` 含 `let`/`for`/`if`	工作量、节点与字节恰够时通过，各少 1 得对应 `LimitId` 的 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；`retained()` 不变	1
+RB05	D5	代表输入	库入口 `CompiledUnit::Call`：`call affine(z, k + m)`	工作量、节点与字节恰够时通过，各少 1 得对应 `LimitId` 的 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；`retained()` 不变	1
+RB06	D5	代表输入	库入口 `DependencySet::encode`：`["alpha", "beta", "gamma"]`	工作量、节点、存储与输出字节恰够时通过，各少 1 得对应 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；失败后无部分输出、`output_used()` 与 `retained()` 不变	1
+RB07	D5	代表输入	命令 `deps` 无会话：`kind=expr` `a*x + b` 与 `kind=program` `{ let a = 1; a + b }`	工作量、存储与输出限额恰够通过，各少 1 得对应 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；无半行、`retained()` 为 0	1
+RB08	D5	代表输入	命令 `deps` 会话内 `kind=expr`：`f(a) + b`（会话绑 `f`、`a`、`b`）	工作量、存储与输出限额恰够通过，各少 1 得对应 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；无半行、会话与 `retained()` 不变	1
+RB09	D5	代表输入	命令 `deps` 会话内 `kind=fn` 与 `kind=call`：`fn h(u) = u + a + b` 与 `call affine(z)`	工作量、存储与输出限额恰够通过，各少 1 得对应 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；无半行、会话与 `retained()` 不变	1
+RB10	D5	代表输入	命令 `deps` 会话内 `kind=program`：`E13` 含命令调用 `run iter-map`	工作量、存储与输出限额恰够通过，各少 1 得对应 `ResourceLimit`；第 1 至第 K 次计费逐点取消得 `Cancelled`；无半行、会话与 `retained()` 不变	1
+RB11	D5	深度	2 MiB 测试线程栈：嵌套 1,000 层 `for`/`if` 程序与 1,000 层括号算术表达式（放宽 `max_depth`）经库入口与 `deps`	不溢栈并正常返回正确依赖集合	1
+RB12	D5	假时钟	`FakeClock` 在 `extract_dependencies`、`DependencySet::encode` 与会话 `deps` 中途到期	均返回 `DeadlineExceeded`，会话版本、`retained()` 与 `output_used()` 不变	1
+RB13	D5	回滚	`session-set r` 包装 RB08 与 RB10 的 `deps` 请求，逐计费点取消及限额少 1	旧绑定与 `session.version()` 不变、不写半行、`retained()` 不变	1
+RB14	D5	随机请求	固定种子 `0x5EED_0000_0306_0202`，500 条随机 `deps` 请求（覆盖无状态与会话内、4 种 `kind` 及非法 `kind`、多样限额），各跑两遍	0 panic、无 `Internal`、两遍行字节相同、`retained()` 归零、会话版本不变、错误回退行 ≤ `B`	1
