@@ -118,9 +118,17 @@ export class Claude {
   }
   private turn(m: Message): void {
     this.world.now += 5;
-    this.record({ type: 'user', message: { role: 'user', content: this.tag(m) }, origin: { kind: 'channel', server: 'atlas' }, timestamp: new Date(this.world.now).toISOString() });
+    this.words(this.tag(m), { kind: 'channel', server: 'atlas' });
+    this.answers();
     this.world.now += 5;
     this.set('busy');
+  }
+  /** What its record has of words that come to it, and of what it says to them: with both a turn has begun. */
+  words(content: string, origin: object = { kind: 'human' }): void {
+    this.record({ type: 'user', isSidechain: false, message: { role: 'user', content }, origin, timestamp: new Date(this.world.now).toISOString() });
+  }
+  answers(more: object = {}): void {
+    this.record({ type: 'assistant', isSidechain: false, message: { role: 'assistant', content: [{ type: 'text', text: '样例' }] }, timestamp: new Date(this.world.now).toISOString(), ...more });
   }
   /** While it is at work, what waits comes into its turn. The time that Claude Code writes with it is that from which it has waited. */
   absorb(): void {

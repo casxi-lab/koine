@@ -258,7 +258,7 @@ export class Notices {
   private follow(n: Notice): void {
     const { sight } = this.o, track = this.tracks.get(n)!, s = sight.sessions().find(s => s.id === n.to.session), record = s && sight.recordOf(s);
     if (track.arrivals.length === 0 && record !== undefined) {
-      readOn(record, n.number, track);
+      readOn(record, n.number, track, this.o.clock());
       if (track.arrivals.length > 0 && n.state !== 'delivered') this.change(n, { state: 'delivered', since: utc(track.arrivals[0].at) });
     }
     const [arrival] = track.arrivals;

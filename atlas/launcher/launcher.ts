@@ -35,7 +35,7 @@ import { sessionNameOf } from '../shared/session-names.ts';
 import { quoted, REPLY, unfit } from '../shared/session-text.ts';
 import { Antigravity } from './antigravity.ts';
 import type { AppCalls } from './app.ts';
-import { type Arrival, atRest, type Dialog, dialogOn, DIALOGS_OF, hasInput, readOn, recordIs, recordOf, type Seen, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
+import { type Arrival, atRest, type Dialog, dialogOn, DIALOGS_OF, hasInput, nextHasBegun, readOn, recordIs, recordOf, type Seen, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
 import { type Config, isMounted } from './config.ts';
 import { type Installed, notAsPackaged, versionOf } from './files.ts';
 import { type Host, openingOf } from './host.ts';
@@ -59,7 +59,7 @@ const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
 const SLACK_MS = 30_000;
 /** How long a session is at rest before what is not there is taken as not coming. */
 const REST_MS = 10_000;
-/** How long a session has to answer what came to it `soon` as a turn of its own before that is said once more, where it is at work all the while: with an
+/** How long a session has after the turn of what was said to it `soon` to answer that, before it is said once more, where it is at work all the while: with an
  *  agent in the background it may be so for hours (DD-624). */
 const ANSWER_MS = 10 * 60_000;
 /** How often such a one is said as a turn of its own; and how often in all, for what comes into another turn is not done there and does not count (claude.ts, `Arrival`). */
@@ -103,8 +103,6 @@ interface Ending {
 /** Of a command that was sent: what the session's record has of it, and when it was sent last. */
 interface Track extends Seen {
   since: number;
-  /** When it was seen that this last one came. */
-  came?: number;
   /** What the session had reported when it was sent again: that is no word of this time, until the channel server has put it away. */
   before?: Result;
   /** Its turn is over without a word, and a command in the background is still there. */
@@ -772,11 +770,10 @@ export class Launcher {
   /** When and how a command came into the session that was sent, the last time that it was, as far as its record says it now. */
   private arrived(c: Command, s: Session): Arrival | undefined {
     if (!this.tracks.has(c.digest)) this.tracks.set(c.digest, { read: c.from, arrivals: [], since: this.clock() });
-    const track = this.tracks.get(c.digest)!, { arrivals } = track, isSoon = WHEN[c.kind] === 'soon', last = () => arrivals.find(a => a.seq === c.seq), was = last();
-    const record = was && (!isSoon || was.isOver) ? undefined : recordOf(this.accountOf(s), s.id);
-    if (record !== undefined) readOn(record, c.number, track, isSoon ? this.fileOf(s) : undefined); // that of another conversation ends the command (`follow`)
+    const track = this.tracks.get(c.digest)!, { arrivals } = track, isSoon = WHEN[c.kind] === 'soon', last = () => arrivals.find(a => a.seq === c.seq);
+    const record = last() && !isSoon ? undefined : recordOf(this.accountOf(s), s.id);
+    if (record !== undefined) readOn(record, c.number, track, this.clock(), isSoon ? this.fileOf(s) : undefined); // that of another conversation ends the command (`follow`)
     if (isSoon && arrivals.length > 0) c.since ??= utc(arrivals[0].at);
-    if (last()) track.came ??= this.clock();
     return last();
   }
 
@@ -802,9 +799,10 @@ export class Launcher {
     track.over = false;
     if (!file) return;
     const isAtRest = atRest(file), rested = isAtRest && this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
-    // It is not done in a turn that was going on, so that it is said again as soon as that one is over, and not before: that would come into the same turn.
-    if (when === 'soon' && arrival && arrival.how !== 'own') return arrival.isOver || (isMerged && !mayAgain) ? this.unanswered(c, s, rested) : undefined;
-    if (when === 'soon' && arrival && this.clock() - track.came! >= ANSWER_MS) return this.unanswered(c, s, rested, !isAtRest);
+    // While the turn that it came into goes on it is not said again, however long that is: it would come into the same one.
+    if (when === 'soon' && arrival && arrival.ended === undefined) return isMerged && !mayAgain ? this.unanswered(c, s, file, rested) : undefined;
+    // In another's it was not done. In its own it may have begun what goes on in the background, and has some time for its answer.
+    if (when === 'soon' && arrival && (isMerged || this.clock() - arrival.ended! >= ANSWER_MS)) return this.unanswered(c, s, file, rested);
     if (!isAtRest) return;
     if (!arrival) return rested ? this.result(c, isThere ? this.nothing(c) : { state: 'unknown' }) : undefined;
     // At rest since before it came: its turn has not begun. And what the session said is its channel server's to tell.
@@ -814,16 +812,16 @@ export class Launcher {
     // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
     // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
     if (file.status === 'shell') track.over = track.behind = true;
-    else if (!track.behind || rested) this.unanswered(c, s, rested);
+    else if (!track.behind || rested) this.unanswered(c, s, file, rested);
   }
 
   /**
    * Nothing came of a command. What is said `soon` is said again, with the same number, which a session does once; the text is with this process alone. Where the channel server of
-   * the session is gone, and it was at rest for ten seconds, that is not waited for any more.
+   * the session is gone, and it was at rest for ten seconds, that is not waited for any more. It waits for the next turn to end, where that has begun (claude.ts, `nextHasBegun`).
    */
-  private unanswered(c: Command, s: Session, rested: boolean, isBusy = false): void {
-    if (this.mayAgain(c) && (this.stateOf(s) || !rested)) return this.again(c, s);
-    this.result(c, { ...this.nothing(c), ...(isBusy && { detail: 'busy' }) });
+  private unanswered(c: Command, s: Session, file: SessionFile, rested: boolean): void {
+    if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
+    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.again(c, s);
   }
   private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && c.seq < SAID_MOST && this.tracks.get(c.digest)!.arrivals.filter(a => a.how === 'own').length < OWN_MOST;
   /** Whether one that is said `soon` came into another turn, the last time that it came. */
@@ -831,7 +829,7 @@ export class Launcher {
   private nothing = (c: Command): Became => ({ state: this.isMerged(c) ? 'merged' : 'no-report' });
   /** Say a command once more: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
   private again(c: Command, s: Session): void {
-    if (s.run!.ready && !this.openOf(s).some(o => WHEN[o.kind] === 'process')) this.send(c, s);
+    if (s.run?.ready && !this.openOf(s).some(o => WHEN[o.kind] === 'process')) this.send(c, s);
   }
 
   private result(c: Command, b: Became): void {

@@ -62,7 +62,7 @@
 // session's record has it, `since` says since when. It is taken while the session is at work, too, and `wait` is said of it only where that has
 // another conversation now (`other`); a launcher from before OD-D731 says it of any session that is not at rest. Where no answer comes, and the
 // session is at work still, `no-report` has the `detail` busy. `delivered` with the `detail` merged: it came into another turn, where a session
-// does not do it, and is said again when that one is over; `merged`: so it was each time, or it cannot be said again.
+// does not do it, and is said again when that one is over and no other goes on; `merged`: so it was each time, or it cannot be said again.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.

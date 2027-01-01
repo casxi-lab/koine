@@ -136,8 +136,8 @@ export function recordIs(account: string, id: string): 'there' | 'gone' | 'unrea
 export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
 
 /**
- * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into one that was going on, which is another's (`merged`) or that of the
- * same message, from a time before (`again`). `at`: when, in milliseconds. `isOver`: the turn that it came into has ended.
+ * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into another one that was going on (`merged`). `at`: when, in milliseconds.
+ * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given.
  *
  * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
  * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
@@ -145,23 +145,27 @@ export const sizeOf = (file: string | undefined): number => (file === undefined 
  */
 export interface Arrival {
   seq: number;
-  how: 'own' | 'merged' | 'again';
+  how: 'own' | 'merged';
   at: number;
-  isOver?: true;
+  ended?: number;
 }
-/** Of the message of a number: how far the record was read for it, and each time that it came, in order. */
+/** How long words without an answer are taken to begin a turn. */
+const BEGIN_MS = 60_000;
+/** Of the message of a number: how far the record was read for it, each time that it came, in order, and what the record has since a turn ended last: an answer, or since when words that may get one. */
 export interface Seen {
   read: number;
   arrivals: Arrival[];
+  next?: 'answered' | number;
 }
 
 /**
- * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and whether its turn is over. Only what Claude
+ * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and when its turn was over. Only what Claude
  * Code itself says came from the channel counts, and of that only the outermost tag: the number also stands in what the session writes, and may in a brief. At the end of each
  * turn Claude Code writes `turn_duration`, also where an agent goes on in the background, for which the session's file says busy. A record of a version that writes none has no
- * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation).
+ * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). What an agent of the session's writes
+ * there is no turn of the session. `clock`: the machine's, now.
  */
-export function readOn(file: string, number: string, seen: Seen, state?: SessionFile): void {
+export function readOn(file: string, number: string, seen: Seen, clock: number, state?: SessionFile): void {
   const { arrivals } = seen, fd = openSync(file, 'r');
   let bytes: Buffer, start: number;
   try {
@@ -173,17 +177,33 @@ export function readOn(file: string, number: string, seen: Seen, state?: Session
     closeSync(fd);
   }
   const end = bytes.lastIndexOf(0x0a) + 1;
-  const areOver = (which: (a: Arrival) => boolean) => arrivals.filter(which).forEach(a => (a.isOver = true));
+  const areOver = (which: (a: Arrival) => boolean) => arrivals.filter(which).forEach(a => (a.ended ??= clock));
   for (const line of bytes.subarray(0, end).toString('utf8').split('\n')) {
-    if (!line.includes(number) && !line.includes('turn_duration')) continue;
-    const l = lineOf(line), came = l && arrivalIn(l, number);
-    if (l?.type === 'system' && l.subtype === 'turn_duration') areOver(() => true);
-    else if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came.how === 'merged' && arrivals.some(a => a.how === 'own' && !a.isOver) ? { ...came, how: 'again' } : came);
+    // Of a turn that has an answer the rest of its lines says no more, and they are many.
+    if (seen.next === 'answered' && !line.includes(number) && !line.includes('turn_duration')) continue;
+    const l = lineOf(line);
+    if (!l || l.isSidechain === true) continue;
+    const came = arrivalIn(l, number);
+    if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
+    if (l.type === 'assistant') seen.next = 'answered';
+    else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;
+    else if (l.type === 'system' && l.subtype === 'turn_duration') {
+      areOver(() => true);
+      seen.next = undefined;
+    }
   }
   seen.read = start + end;
-  // At rest since before its own words came, that turn has not begun.
-  if (state && atRest(state)) areOver(a => a.how !== 'own' || state.since > a.at);
+  // At rest since before its own words came, that turn has not begun; and does not any more, where they got no answer in their time.
+  const isNone = typeof seen.next === 'number' && clock - seen.next >= BEGIN_MS;
+  if (state && atRest(state)) areOver(a => a.how === 'merged' || state.since > a.at || isNone);
 }
+
+/**
+ * Whether the next turn goes on by now, so that what is sent would come into it. A session at rest has begun none, whatever its record has. With an answer it goes on until its end is
+ * written. Words alone may get no answer: of a command that Claude Code does by itself, or of what it only tells the session, no turn comes. They count for a minute and not for
+ * good, for the end of a turn that never was is never written, and with an agent in the background the session is not at rest either.
+ */
+export const nextHasBegun = ({ next }: Seen, clock: number, state: SessionFile): boolean => !atRest(state) && (next === 'answered' || (next !== undefined && clock - next < BEGIN_MS));
 
 function lineOf(line: string): Record<string, unknown> | undefined {
   try {
