@@ -6,10 +6,10 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
 import { parseConfig } from '../config.ts';
-import { IN_APP, signedSaid } from '../prompts.ts';
+import { IN_APP, restartSaid, signedSaid } from '../prompts.ts';
 import { FRESH_MS, type SyncAnswer } from '../protocol.ts';
 import { FakeApp, type Fault, MODEL, ONE, OTHER, THREE, TOKEN, TWO } from './fake-app.ts';
-import { apps, type InApp, nameOf, of, once, opened, report, rig, START, stop, TITLE } from './in-app.ts';
+import { apps, type InApp, nameOf, of, once, opened, report, rig, START, stop, TITLE, unseen } from './in-app.ts';
 import { BRIEF, START as T0, Stopped, TASK } from './world.ts';
 
 describe('T04: a start in the App', () => {
@@ -895,14 +895,9 @@ describe('T04: what nobody is to see', () => {
     await all();
     expect(await of(r, d)).toBe('delivered app-ledger');
 
-    const marks = [TOKEN, 'mark-', 'Mark-', ...app.talks.map(t => t.id)], { state } = r.config, files = readdirSync(state);
-    expect(files).toEqual(expect.arrayContaining(['antigravity.json', 'journal.jsonl', 'roster.json']));
-    const own = readFileSync(path.join(state, 'antigravity.json'), 'utf8');
-    expect([app.talks.every(t => own.includes(t.id)), own.includes('ark-')]).toEqual([true, false]);
-    const rest = files.filter(f => f !== 'antigravity.json').map(f => readFileSync(path.join(state, f), 'utf8'));
-    for (const m of marks) expect(JSON.stringify([rest, r.log, seen, r.world.claudes.map(c => c.argv), process.argv, process.env]), m).not.toContain(m);
+    unseen(r, seen);
     expect(app.headers['x-antigravity-csrf-token']).toBe(TOKEN);
-    expect([r.log.some(l => l.includes('GetConversation: unreadable')), rest.join().includes(BRIEF.split('\n')[0])]).toEqual([true, false]);
+    expect(r.log.some(l => l.includes('GetConversation: unreadable'))).toBe(true);
   });
 
   it('case 45: a file of its own that is damaged ends the launcher without a word of what is in it', async () => {
@@ -995,11 +990,12 @@ it('T04, row 6: the config has the App whole or not at all, and no error has an 
   }
 });
 
-it('T04, rows 33 and 35: the words above what is signed are those of the design', async () => {
+it('T04, rows 33 to 35: the words above what is signed, and above those of a restart, are those of the design', async () => {
   const table = readFileSync(path.join(import.meta.dirname, '../../../progress/data/koine-0.4/a02-t04-design.tsv'), 'utf8').split('\n').map(l => l.split('\t'));
   const quote = (no: string): string => /“(.*?)”/.exec(table.find(l => l[0] === no)![3])![1].replaceAll('⏎', '\n').replace(/‘(.*?)’/g, '“$1”');
-  const [head, ended] = [quote('33'), quote('35')].map(w => w.replace('{n}', 'cmd-1').replace('{seq}', '2').replace('{old}', 'cmd-0'));
+  const [head, again, ended] = [quote('33'), quote('34'), quote('35')].map(w => w.replace('{n}', 'cmd-1').replace('{seq}', '2').replace('{old}', 'cmd-0'));
   expect(signedSaid('cmd-1', 2)).toBe(`${head}\n\n`);
   const lines = head.split('\n');
   expect(signedSaid('cmd-1', 2, ['cmd-0'])).toBe(`${[...lines.slice(0, 2), ended, lines[2]].join('\n')}\n\n`);
+  for (const old of [[], ['cmd-0']]) expect(restartSaid('cmd-1', 2, old, 'restart')).toBe([again, lines[1], ...old.map(() => ended), '', '| 刚按签名重启过；先看自己停在哪里，再接着做。'].join('\n'));
 });

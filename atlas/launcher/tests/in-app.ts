@@ -1,10 +1,12 @@
 // What the tests of the sessions in the Antigravity App have in common (koine/0.4/A02/T04): a launcher with an App that is made up (fake-app.ts), and a session that is at work there.
 
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, expect } from 'vitest';
 import { Antigravity, type Conversation } from '../antigravity.ts';
 import type { AppReport, SyncAnswer } from '../protocol.ts';
-import { FakeApp, type Fault } from './fake-app.ts';
-import { removeDirs, Rig } from './world.ts';
+import { FakeApp, type Fault, TOKEN } from './fake-app.ts';
+import { BRIEF, removeDirs, Rig } from './world.ts';
 
 // Of an open stop that has no session any more the launcher says that it is done: so nothing is open of one that is taken away, in all of these.
 const its = Antigravity.prototype as unknown as { remove(s: Conversation): void; openOf(s: Conversation): unknown[] }, { remove } = its;
@@ -51,4 +53,13 @@ export async function rested(): Promise<Awaited<ReturnType<typeof opened>>> {
   await r.sync([], {}, undefined, [r.start_.digest]);
   await r.pass(6);
   return r;
+}
+/** The token, the addresses and the ids of the App, and what was signed, are in no file of the launcher's but the ids in one, in no log, nothing of what was `seen` of its answers, and no process. */
+export function unseen(r: InApp, seen: unknown[]): void {
+  const { state } = r.config, files = readdirSync(state), own = readFileSync(path.join(state, 'antigravity.json'), 'utf8');
+  expect(files).toEqual(expect.arrayContaining(['antigravity.json', 'journal.jsonl', 'roster.json']));
+  expect([r.app.talks.every(t => own.includes(t.id)), own.includes('ark-')]).toEqual([true, false]);
+  const rest = files.filter(f => f !== 'antigravity.json').map(f => readFileSync(path.join(state, f), 'utf8'));
+  for (const mark of [TOKEN, 'mark-', 'Mark-', ...r.app.talks.map(t => t.id)]) expect(JSON.stringify([rest, r.log, seen, r.world.claudes.map(c => c.argv), process.argv, process.env]), mark).not.toContain(mark);
+  expect(JSON.stringify([own, rest, r.log, seen])).not.toContain(BRIEF.split('\n')[0]);
 }
