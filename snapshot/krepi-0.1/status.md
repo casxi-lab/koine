@@ -240,7 +240,7 @@
 
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
-| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | 批 1（ready）；[2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
+| krepi/0.1/V11/T00 | IN PROGRESS | NOT RUN | 批 1（recording）；[2026-12-30-v11-t00-start](../../progress/history/krepi/2026-12-30-v11-t00-start.md) |
 | krepi/0.1/V11/T01 | PLANNED | NOT RUN | 未开工 |
 
 ## 活动位数
