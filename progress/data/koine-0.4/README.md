@@ -56,3 +56,6 @@
 | [a02-t02-cases.tsv](a02-t02-cases.tsv) | 同一记录冻结的用例清单，写法同 [a02-t01-cases.tsv](a02-t01-cases.tsv) | `no`、`criterion`、`side`、`case`、`expected` | 随该记录合入，冻结之后不改，共 59 行：D1 18 行、D2 4 行、D3 15 行、D4 3 行、D5 14 行、D6 5 行 |
 | [a02-t02-states.tsv](a02-t02-states.tsv) | 同一记录冻结的状态表：一条消息、一条通知能停在哪一步 | `no`、`what`、`state`、`words`、`from`、`over`、`withdraw` | 随该记录合入，冻结之后不改，共 16 行；`words` 是站点写的话，`from` 是凭什么算到了这一步，`over` 是算不算了结，`withdraw` 是还能不能撤 |
 | [a02-t02-phases.tsv](a02-t02-phases.tsv) | 同一记录冻结的 D5 清单：批内阶段的 8 个节点各写哪种台账事件、由谁报 | `no`、`phase`、`event`、`who`、`note` | 随该记录合入，冻结之后不改，共 8 行 |
+| [a02-t04-design.tsv](a02-t04-design.tsv) | `koine/0.4/A02/T04` [开工记录](../../history/koine/2026-12-31-a02-t04-start.md) 冻结的设计：从网站开与推进 Antigravity 的任务会话逐项的做法，写法同 [a02-t00-design.tsv](a02-t00-design.tsv) | `no`、`topic`、`item`、`value` | 随该记录合入，冻结之后不改，共 72 行 |
+| [a02-t04-cases.tsv](a02-t04-cases.tsv) | 同一记录冻结的用例清单，写法同 [a02-t01-cases.tsv](a02-t01-cases.tsv) | `no`、`criterion`、`side`、`case`、`expected` | 随该记录合入，冻结之后不改，共 49 行：D1 8 行、D2 12 行、D3 16 行、D4 5 行、D5 4 行、D6 4 行；D1 的 `expected` 写的是开工时读到的 |
+| [a02-t04-states.tsv](a02-t04-states.tsv) | 同一记录冻结的状态表：给 Antigravity 会话的命令比别的多出来的几种等待与结果 | `no`、`stage`、`reason`、`when`、`page`、`next`、`over`、`withdraw` | 随该记录合入，冻结之后不改，共 25 行；`stage` 与 `reason` 是程序里的词，`page` 是站点写的话，`next` 是站点写的下一步，`over` 是算不算了结，`withdraw` 是还能不能撤 |
