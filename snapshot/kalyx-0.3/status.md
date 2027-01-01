@@ -13,7 +13,7 @@
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T04 COMPLETE；T05 IN PROGRESS |
-| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE |
+| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE；T01 IN PROGRESS |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一；4 个任务；T00–T03 COMPLETE |
@@ -59,7 +59,7 @@
 | kalyx/0.3/F05/T05 | IN PROGRESS | NOT RUN | 批 1（opened）；[2026-12-31-f05-t05-start](../../progress/history/kalyx/2026-12-31-f05-t05-start.md) |
 | kalyx/0.3/F05/T06 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
-| kalyx/0.3/F06/T01 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | [2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
 | kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F06/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-f06-t03-close](../../progress/history/kalyx/2026-12-31-f06-t03-close.md) |
 | kalyx/0.3/F06/T04 | PLANNED | NOT RUN | 未开工 |
@@ -278,9 +278,9 @@
 | OD-C192 | 2026-12-31 | 用试做版，做完它 | [2026-12-31-od-c192-plan-change](../../progress/history/kalyx/2026-12-31-od-c192-plan-change.md) |
 | OD-C193 | 2026-12-31 | 用现成的值编码（推荐） | [2026-12-31-f05-t05-start](../../progress/history/kalyx/2026-12-31-f05-t05-start.md) |
 | OD-C194 | 2026-12-31 | 用新写法，做完它（推荐） | — |
-| OD-C195 | 2026-12-31 | 定义时不算，调用时才报错（推荐） | — |
-| OD-C196 | 2026-12-31 | 只活一轮，循环外看不见（推荐） | — |
-| OD-C197 | 2026-12-31 | 同会话一样，不代进存着的值（推荐） | — |
+| OD-C195 | 2026-12-31 | 定义时不算，调用时才报错（推荐） | [2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
+| OD-C196 | 2026-12-31 | 只活一轮，循环外看不见（推荐） | [2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
+| OD-C197 | 2026-12-31 | 同会话一样，不代进存着的值（推荐） | [2026-12-31-f06-t01-start](../../progress/history/kalyx/2026-12-31-f06-t01-start.md) |
 
 ## 发现登记
 
