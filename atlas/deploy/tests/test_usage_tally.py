@@ -603,7 +603,9 @@ class Own(Case):
         self.assertEqual((first["sessions"], first["tasks"], first["projects"]),
                          ([one for one in report["sessions"] if one["work"] == "main"], report["tasks"][:1], report["projects"][:1]))
         listed = {"sessions": [{"id": IDENT.format(10), "task": KEY}]}  # one that the table gives to a task stays one there
-        self.assertEqual([(one["work"], one["listed"]) for one in mac.report(version=1, **listed)["sessions"]][:1], [("main", True)])
+        for version, work in ((1, "main"), (2, "review")):
+            self.assertEqual([(one["account"], one["task"], one["work"], one["listed"]) for one in mac.report(version=version, **listed)["sessions"]][:1],
+                             [(TWO, KEY, work, True)])
 
     def test_a_task_that_was_only_reviewed(self):
         for title in (f"{TASK} 审查", f"{TASK} 试跑"):

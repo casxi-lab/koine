@@ -19,9 +19,9 @@ task or project a session is of, and stays in memory: neither it nor a session's
 an error.
 
 It writes both versions of the report. A server that refuses version 2 gets version 1 at once, and an older collector asks for
-that one itself. So it does not matter in which order the three are changed. Only when the server did not refuse the number of the
-version, but something in the report, is the exit REFUSED all the same. Version 1 has no reviews of Claude Code: there the titles
-of these say nothing.
+that one itself. So it does not matter in which order the three are changed, but for a new word in a field, which the image has to
+know first. Only when the server did not refuse the number of the version, but something in the report, is the exit REFUSED all
+the same. Version 1 has no reviews of Claude Code: there the titles of these say nothing.
 """
 
 import argparse

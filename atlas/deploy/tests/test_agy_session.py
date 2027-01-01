@@ -1061,7 +1061,7 @@ class Review(Case):
                 (broke("API Error: 529\nOverloaded" + "x" * 300, 529), "it broke off without a report (API Error: 529 Overloaded" + "x" * 175 + ")"),
                 (self.whole(is_error=True, terminal_reason="aborted_tools"), "it broke off without a report (## 结论 没有问题。)"),
                 ({"subtype": "success", "is_error": True, "result": signed_out}, f"账号 2 is not signed in ({signed_out}).{stay}"),
-                (self.whole(result=""), "it broke off without a report (completed)"),
+                *((self.whole(result=nothing), "it broke off without a report (completed)") for nothing in ("", {}, [])),
                 (self.whole(result=None, subtype="error_during_execution", is_error=True, errors=["it fell"]),
                  "it broke off without a report (['it fell'])"),
                 *((text, f"it ended with 1 and what it said is no JSON (error: no such option).{stay}")
@@ -1072,7 +1072,7 @@ class Review(Case):
                 self.answer, self.ends = answer, 1
                 self.assertEqual((self.review(), self.said[1:]), (cli.FAILED, [f"NOT done: {said} {self.session}"]))
                 self.assertEqual(self.written(), [])
-        self.assertEqual(len(self.asked), 17)  # none was tried again
+        self.assertEqual(len(self.asked), 19)  # none was tried again
 
     def test_a_command_that_could_not_be_run_is_no_failure(self):
         self.answer, self.ends = self.whole(is_error=True, errors=["Auto mode could not check some actions Claude tried"]), 1

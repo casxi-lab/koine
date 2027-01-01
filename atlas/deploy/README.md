@@ -2660,7 +2660,8 @@ the number is there to `check`.
   that its last message is the report. That is written to `--report`, never over a file, and beside it in `<report>.json` whose it was, the
   session's id, the model asked for and the one it ran on, what each model cost and how long it took, and the calls of tools that were refused,
   whose number the last line says too. The `.json` is there from the start, so that a second review with the same report is refused, and goes
-  when there is no report. Only when the command itself was ended by a SIGKILL it stays: see that the session in it has ended, delete it, and
+  when there is no report. Only when the command itself was ended by a SIGKILL it stays, and nothing ends the session at its time then: it has
+  ended when `pgrep -f <the session's id in the .json>` finds nothing. Look whether the report is in its transcript; if not, delete the `.json` and
   run the command again. Commands in the background are turned off; should something wake the session again all the same, the report has all
   that it said at the end of its turns, with a line between. A report by another model than the one asked for is
   kept, and the exit is 1. In the plan mode the alias `haiku` stands for Sonnet, so that one is asked for by its whole name. At a limit, without a
