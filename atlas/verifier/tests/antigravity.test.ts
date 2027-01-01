@@ -191,6 +191,24 @@ describe('T04: the next step, from the signature to the App', () => {
     }
   });
 
+  it('row 36: nor is one named that he has stopped in the App, which the ledger has since the launcher was asked last', async () => {
+    const c = await started(), { app } = c, open = await c.sign('advance', OPEN);
+    await c.wait(8);
+    app.last.does('RUNNING');
+    app.last.stop(true);
+    await c.wait(12);
+    expect(await c.of(open)).toBe('delivered app-ledger over');
+    c.says({ step: { kind: 'open-batch', batch: 2 } });
+    const next = await c.sign('advance', { ...OPEN, body: { ...OPEN.body, batch: 2 } });
+    c.v.ledger.done.add(open.number);
+    // The next round is long in coming, each time.
+    for (let i = 0; i < 4; i++) {
+      await c.carry();
+      await c.mac.pass(8);
+    }
+    expect([await c.of(open), said(app), app.last.steps.at(-1)!.user!.includes(noLonger(open.number))]).toEqual(['done', [open.number, next.number], false]);
+  });
+
   it('row 36: what was stopped and is in the ledger all the same is not said to count no more; what is not is', async () => {
     for (const isDone of [true, false]) {
       const c = await started(), { app } = c, open = await c.sign('advance', OPEN);
@@ -203,6 +221,54 @@ describe('T04: the next step, from the signature to the App', () => {
       const next = await c.sign('advance', { ...OPEN, body: { ...OPEN.body, batch: 2 } });
       await c.wait(12);
       expect([await c.of(next), said(app), app.last.steps.at(-1)!.user!.includes(noLonger(open.number)), await c.of(open)], `${isDone}`).toEqual(['delivered app-ledger', [open.number, next.number], !isDone, 'not-followed session-stopped']);
+    }
+  });
+});
+
+describe('T04: a step that the launcher cannot say', () => {
+  const refuses: FakeApp['fault'] = m => (m === 'SendUserCascadeMessage' ? { then: { status: 400, body: {} } } : undefined), there = (app: FakeApp) => app.last.steps.flatMap(s => s.of ?? []);
+  /** Until something is handed over again, so many seconds at most; how many it took. */
+  async function until(c: InApp, most: number): Promise<number> {
+    const before = c.wire.given.length;
+    for (let i = 1; i <= most; i++) {
+      await c.wait(1);
+      if (c.wire.given.length > before) return i;
+    }
+    return Infinity;
+  }
+
+  it('is given again after longer and longer, for five minutes at most, where the App does not take it, with the reason as before', async () => {
+    const c = await started(), { app } = c;
+    app.fault = refuses;
+    const open = await c.sign('advance', OPEN), took: number[] = [];
+    await c.wait(4);
+    expect(await c.of(open)).toBe('queued app-unread');
+    for (let i = 0; i < 7; i++) took.push(await until(c, 400));
+    await c.wait(4);
+    [10, 20, 40, 80, 160, 300, 300].forEach((n, i) => expect(Math.abs(took[i] - n), `${took}`).toBeLessThanOrEqual(5));
+    expect([(await c.of(open)).replace(/^given.*/, 'queued app-unread'), there(app)]).toEqual(['queued app-unread', []]);
+    app.fault = undefined;
+    expect(await until(c, 310)).toBeLessThanOrEqual(305);
+    await c.wait(6);
+    expect([await c.of(open), there(app)]).toEqual(['delivered app-ledger', [open.number]]);
+  });
+
+  it('is not waited with where the launcher tells of the App itself what was in its way, and that it is over', async () => {
+    for (const [what, breaks, mends] of [['closed', (a: FakeApp) => a.quit(), (a: FakeApp) => a.hub()], ['another account', (a: FakeApp) => void (a.login = TWO), (a: FakeApp) => void (a.login = ONE)]] as const) {
+      const c = await started(), { app } = c;
+      app.fault = refuses;
+      const open = await c.sign('advance', OPEN);
+      await c.wait(4);
+      for (let i = 0; i < 4; i++) await until(c, 400);
+      await c.wait(4); // the next time is in 160 seconds
+      app.fault = undefined;
+      breaks(app);
+      await c.wait(35);
+      expect(await c.of(open), what).toBe(what === 'closed' ? 'queued app-closed' : 'queued app-account 2');
+      mends(app);
+      expect(await until(c, 60), what).toBeLessThanOrEqual(35);
+      await c.wait(6);
+      expect([await c.of(open), there(app)], what).toEqual(['delivered app-ledger', [open.number]]);
     }
   });
 });
@@ -254,6 +320,7 @@ describe('T04: what the site is told while it is under way', () => {
       await c.wait(15);
       expect([await c.of(s), app.last.run]).toEqual([`not-done ${reason}`, 'RUNNING']);
       expect(c.wire.given.length - given).toBeLessThanOrEqual(31);
+      expect(c.wire.given.length - given).toBeGreaterThanOrEqual(22); // not after longer and longer, as a step
       app.login = ONE;
       app.hub();
     }
