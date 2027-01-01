@@ -311,6 +311,34 @@ describe('an answer', () => {
     expect((await t.sync()).paused).toEqual([TASK]);
   });
 
+  it('A02/T03, design row 35: a message that he signs while the session is at work on an answer waits until that turn is over, also where its file does not say yet that there is one', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision), file = t.fileOf(1, t.c.pid), atRest = readFileSync(file, 'utf8');
+    expect(await t.carry(1, g)).toMatchObject([{ state: 'delivered' }]);
+    for (const late of [true, false]) {
+      if (late) writeFileSync(file, atRest);
+      else t.c.set('busy');
+      expect((await t.message('x')).answer, String(late)).toEqual({ ok: false, code: 'wait', why: 'busy' });
+    }
+    t.c.ack(g.number);
+    t.wait(1);
+    expect(t.c.got.map(m => m.kind).slice(1)).toEqual(['owner-answer']);
+    t.c.finish();
+    t.wait(1);
+    expect((await t.message('x')).answer.ok).toBe(true);
+    t.wait(1);
+    expect(t.c.got.map(m => m.kind).slice(1)).toEqual(['owner-answer', 'owner-command']);
+  });
+
+  it('A02/T03, design row 36: of a second answer to the same question, signed by another command, it says that nobody knows, and sends nothing; the first goes on', async () => {
+    const t = await Asked.with(), [decision] = await t.asked(ONE), first = t.answer(decision), second = t.answer(decision, { chosen: ['先不做'] });
+    expect(await t.carry(1, first, second)).toMatchObject([{ state: 'delivered' }, { state: 'unknown' }]);
+    t.c.finish();
+    await t.carry(1, second, first);
+    expect(t.got().map(m => [m.number, m.seq])).toEqual([[first.number, 1], [first.number, 2]]);
+    t.c.ack(first.number);
+    expect(await t.carry(1, first, second)).toMatchObject([{ state: 'done' }, { state: 'unknown' }]);
+  });
+
   it('A02/T03, case 21: one that was signed long ago is sent, and says when; to a session that the owner has stopped once he has opened it again', async () => {
     const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision, { at: at(-86_400) });
     await t.stop();
