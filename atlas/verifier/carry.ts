@@ -308,13 +308,13 @@ export class Carrier {
     if (isTried && this.o.clock() - waits!.at < AGAIN_MS) return;
     if (this.misfits.get(e.digest) === this.sync.process) return this.wait(e, 'launcher-old');
 
-    const why = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? { reason: 'ledger' } satisfies Held : undefined), back = this.returned.get(e.digest);
+    const held = this.heldUp(s, e, c) ?? (c.kind === 'dispatch' && !this.isTold() ? { reason: 'ledger' } satisfies Held : undefined);
     // What the launcher tells of the App itself is not waited for any longer than it is so.
-    if (why && isAway(why.reason)) this.returned.delete(e.digest);
-    else if (!why && back && this.o.clock() - back.at < Math.min(AGAIN_MS * 2 ** (back.times - 1), AGAIN_MOST)) return this.wait(e, back.reason, back.detail);
+    if (isAway(held?.reason)) this.returned.delete(e.digest);
+    const back = this.returned.get(e.digest), why = held ?? (back && this.o.clock() - back.at < Math.min(AGAIN_MS * 2 ** (back.times - 1), AGAIN_MOST) ? back : undefined);
     if (IN_LEDGER.has(c.kind) || c.kind === 'pause') {
-      const last = this.looked.get(e.digest), held = last?.why ? { reason: last.why } : why;
-      if (held && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, held.reason, held.detail);
+      const last = this.looked.get(e.digest), first = last?.why ? { reason: last.why } : why;
+      if (first && last && this.o.clock() - last.at < LOOK_MS) return this.wait(e, first.reason, first.detail);
       const still = await this.premise(t, e, c);
       if (!isQueued(e)) return; // something else became of it in the ledger
       if (still === false) return this.end(t, e, 'premise');

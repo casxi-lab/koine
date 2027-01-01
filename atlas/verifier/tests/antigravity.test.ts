@@ -246,11 +246,30 @@ describe('T04: a step that the launcher cannot say', () => {
     for (let i = 0; i < 7; i++) took.push(await until(c, 400));
     await c.wait(4);
     [10, 20, 40, 80, 160, 300, 300].forEach((n, i) => expect(Math.abs(took[i] - n), `${took}`).toBeLessThanOrEqual(5));
-    expect([(await c.of(open)).replace(/^given.*/, 'queued app-unread'), there(app)]).toEqual(['queued app-unread', []]);
+    expect([await c.of(open), there(app)]).toEqual(['queued app-unread', []]);
+    // Something else is waited for in between, and then it is this again.
+    app.last.say('words of the owner in the App');
+    await c.wait(12);
+    expect(await c.of(open)).toBe('queued busy');
+    app.last.finish();
+    await c.wait(25);
+    expect([await c.of(open), there(app)]).toEqual(['queued app-unread', []]);
     app.fault = undefined;
     expect(await until(c, 310)).toBeLessThanOrEqual(305);
     await c.wait(6);
     expect([await c.of(open), there(app)]).toEqual(['delivered app-ledger', [open.number]]);
+  });
+
+  it('is not done where it was not signed for that any more, and that is seen long before it would be given again', async () => {
+    const c = await started();
+    c.app.fault = refuses;
+    const open = await c.sign('advance', OPEN);
+    await c.wait(4);
+    for (let i = 0; i < 4; i++) await until(c, 400);
+    await c.wait(4); // the next time is in 160 seconds
+    c.says({ step: { kind: 'open-batch', batch: 2 } });
+    await c.wait(50);
+    expect(await c.of(open)).toBe('not-done premise');
   });
 
   it('is not waited with where the launcher tells of the App itself what was in its way, and that it is over', async () => {
