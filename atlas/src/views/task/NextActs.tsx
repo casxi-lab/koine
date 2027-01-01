@@ -28,7 +28,7 @@ function saysOf(w: Way, removed: boolean, signed?: string): string {
   switch (w.by) {
     case 'hand': return signed ? `签过一条 ${signed}，${removed ? '做到哪一步看“命令”页' : '由你交给项目会话'}` : `${removed ? '调度程序拿掉了，' : ''}签完由你交给会话`;
     case 'dispatch': return w.own ? '续上原来的会话再送' : '点开选账号';
-    case 'session': return '送进它的会话';
+    case 'session': case 'app': return '送进它的会话';
     case 'lead': return signed ? `签过一条 ${signed}，由你交给项目会话 ${w.lead}` : `签完由你交给项目会话 ${w.lead}`;
     case 'copy': return signed ? `${w.why}。这一步签过一条 ${signed}，做到哪一步看“命令”页` : w.why;
     default: return w.why;
