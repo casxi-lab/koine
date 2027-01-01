@@ -13,7 +13,7 @@
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F05 | IN PROGRESS | NOT RUN | 会话面一；7 个任务；T00–T05 COMPLETE；T06 IN PROGRESS |
-| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE；T01 IN PROGRESS |
+| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00、T03 COMPLETE；T01、T02 IN PROGRESS |
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一；4 个任务；T00–T03 COMPLETE |
@@ -60,7 +60,7 @@
 | kalyx/0.3/F05/T06 | IN PROGRESS | NOT RUN | 批 1（recording）；[2027-01-01-f05-t06-start](../../progress/history/kalyx/2027-01-01-f05-t06-start.md) |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
 | kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（fixing）；[2027-01-01-f06-t01-batch2](../../progress/history/kalyx/2027-01-01-f06-t01-batch2.md) |
-| kalyx/0.3/F06/T02 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/F06/T02 | IN PROGRESS | NOT RUN | [2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
 | kalyx/0.3/F06/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-f06-t03-close](../../progress/history/kalyx/2026-12-31-f06-t03-close.md) |
 | kalyx/0.3/F06/T04 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T00 | PLANNED | NOT RUN | 未开工 |
@@ -291,7 +291,7 @@
 | OD-C205 | 2027-01-01 | 标为误报关掉，代码不动（推荐） | — |
 | OD-C206 | 2027-01-01 | 同意文字，审查看完不用改意思就送 krepi 会签（推荐） | — |
 | OD-C207 | 2027-01-01 | 同样标为误报关掉；以后只要还是这两个函数、同一条规则，换了新号也照关并告诉负责人（推荐） | — |
-| OD-C208 | 2027-01-01 | 准：放宽到 4 个，现在就开 | — |
+| OD-C208 | 2027-01-01 | 准：放宽到 4 个，现在就开 | [2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
 
 ## 发现登记
 
