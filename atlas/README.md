@@ -5281,6 +5281,8 @@ of this is there without a launcher, or with one that hands no answers on (the t
 
 - A message has at most 2,000 characters and may have several lines. It goes to any session of the launcher's: one that is stopped or put away is opened first. Only one
   whose channel server is from before there were answers has to be restarted; the page says so.
+- It goes in as soon as it is signed, also while the session is at work (OD-D731). So there is little time to take it back, and the box and the sheet that he signs on say both. That the session
+  has read it the page never says: nobody can see that before it answers.
 - Beside the box stands that what he writes is to be written as for the public, since a session may quote it in a record. The tool with which a session answers says the same to it.
 - **An answer is text and nothing else**: no Markdown and no links. It stands in a box of its own as 会话写的, six lines of it until it is opened, and what is stacked up in it
   is not drawn outside (`Words` in `parts.tsx`).
@@ -5418,8 +5420,13 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
   by `"launcher": null` alone, once the config names none and there was one, and only then does a page have the owner hand on what he signs. A result that
   cannot be noted as taken does not keep back the commands of the same answer.
 
-**A message** (koine/0.4/A02/T02) goes the same way as an advance, in the session's turn, and differs in this:
+**A message** (koine/0.4/A02/T02) goes the same way as an advance, and differs in this:
 
+- **It is said at once** (`soon` in `WHEN` of `launcher/protocol.ts`, OD-D731): while the session is at work too, whatever else is under way for it, and before every step that waits. It does not get old as a pause does, and a later
+  one does not take its place. It waits in the queue only while the session has another conversation since a `/clear`. An advance waits for a message that is not done with, as before. With a launcher from before OD-D731
+  a message waits for the session to be at rest, as a step does; the verifier finds that out from its first answer.
+- **One that is not answered is said once more**, when the session has come to rest, or ten minutes after it got there, whichever is first: with an agent in the background a session is at work for hours. It has the same number, and `seq` 2;
+  a session is told that it does a number once. After the second time the same counts, and then there is no answer. A launcher that was started again in between has not the text any more, and says it no second time.
 - It is not in the ledger, as a stop is not; its text is in the verifier's files and never in a log. It is for a session and not for a task, so 先停一下 does not keep it back.
 - It ends no advance and no message, and neither ends it: what the session does in the background goes on and is reported. Where that ended in the very turn of the message, or of a
   [notice](#notices-between-the-sessions), the session is at rest for a moment before it goes on: so of an advance that had something in the background it is said only after ten seconds at rest that the session did not report (DD-620).
@@ -5496,7 +5503,7 @@ Of the carrying out, by the numbers in `a02-t01-cases.tsv`: `verifier/tests/carr
 before and after every line it writes and every request between them, and `verifier/tests/whole.test.ts` the whole way from the page to a session and back, with
 the server, the ledger agent and the sockets as they are; what is not real in it is in the head comment of `verifier/tests/programs.ts`, which starts them. `e2e/whole.spec.ts` goes
 that way once from the built site in a browser, where a passkey signs, in a job of its own (`.github/workflows/e2e.yml`).
-Of messages and answers, by the numbers in `a02-t02-cases.tsv`: `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
+Of messages and answers, by the numbers in `a02-t02-cases.tsv` (and, under "a message is said at once", by those of the eight cases of OD-D731): `launcher/tests/messages.test.ts` and `terminal.test.ts` (titles with T02) for the session's side, `verifier/tests/messages.test.ts` for
 the way between, `verifier/tests/answers.test.ts` for `owner-answer`, `tests/site/messages.test.ts` and `e2e/launcher.spec.ts` for the pages; cases 21 and 22 are in `ci/verifier-mac.sh`.
 
 ### Notices between the sessions
@@ -5626,7 +5633,8 @@ node <out.mjs> --config <file> files | check | start
 
 A session is ready, and is spoken to, when its channel server answers, Claude Code has asked that for its tools, and its session file says it is at
 rest. A dialog that is not on the list gets no key; after 120 seconds the session is stopped and the answer says where it stood.
-A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again.
+A command counts as delivered when the session's own record has it from the channel. When the record does not have it, nobody can know, and it is not sent again:
+a message is said a second time only where the record has the first.
 
 **Putting away.** Once a task is closed, its session is stopped and kept in the roster as put away (`archived`): it has no seat any more, and stands on `/sessions` in a
 fold of its own. It is the one thing the launcher does that nobody has signed. So three things have to hold at once: the ledger says that the task is closed, by an event that bears

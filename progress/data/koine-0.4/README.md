@@ -52,7 +52,7 @@
 | [a02-t01-states.tsv](a02-t01-states.tsv) | 同一记录冻结的状态表：一条命令能停在哪一步 | `no`、`state`、`words`、`from`、`over`、`withdraw`、`again` | 随该记录合入，冻结之后不改，共 13 行；`words` 是站点写的话，`over` 是算不算了结，`withdraw` 是还能不能撤，`again` 是同一任务再签一条收不收 |
 | [a02-t01-actions.tsv](a02-t01-actions.tsv) | 同一记录冻结的 D5 清单：网站上能签名发出的各种动作 | `no`、`command`、`button`、`offered`、`premise`、`when`、`carried_out`、`note` | 随该记录合入，冻结之后不改，共 14 行；`offered` 是什么时候给，`premise` 是送之前再看什么，`when` 是会话忙时怎样，`carried_out` 是凭什么算照做了 |
 | [a02-t01-dialogs.tsv](a02-t01-dialogs.tsv) | 同一记录冻结的 D1 清单：Claude Code 2.1.358 起会话时可能弹的对话框 | `no`、`when`、`text`、`default`、`do`、`seen` | 随该记录合入，冻结之后不改，共 6 行；清单外的一律不按键 |
-| [a02-t02-design.tsv](a02-t02-design.tsv) | `koine/0.4/A02/T02` [开工记录](../../history/koine/2026-12-31-a02-t02-start.md) 冻结的设计：消息、答复、核对工具、通知、限频与阶段上报逐项的做法，写法同 [a02-t00-design.tsv](a02-t00-design.tsv) | `no`、`topic`、`item`、`value` | 随该记录合入，冻结之后不改，共 85 行 |
+| [a02-t02-design.tsv](a02-t02-design.tsv) | `koine/0.4/A02/T02` [开工记录](../../history/koine/2026-12-31-a02-t02-start.md) 冻结的设计：消息、答复、核对工具、通知、限频与阶段上报逐项的做法，写法同 [a02-t00-design.tsv](a02-t00-design.tsv) | `no`、`topic`、`item`、`value` | 随该记录合入，冻结之后不改，共 85 行；只有第 9 行由 `koine/0.4/A02/T04` 第 2 批照 OD-D731 改过 |
 | [a02-t02-cases.tsv](a02-t02-cases.tsv) | 同一记录冻结的用例清单，写法同 [a02-t01-cases.tsv](a02-t01-cases.tsv) | `no`、`criterion`、`side`、`case`、`expected` | 随该记录合入，冻结之后不改，共 59 行：D1 18 行、D2 4 行、D3 15 行、D4 3 行、D5 14 行、D6 5 行 |
 | [a02-t02-states.tsv](a02-t02-states.tsv) | 同一记录冻结的状态表：一条消息、一条通知能停在哪一步 | `no`、`what`、`state`、`words`、`from`、`over`、`withdraw` | 随该记录合入，冻结之后不改，共 16 行；`words` 是站点写的话，`from` 是凭什么算到了这一步，`over` 是算不算了结，`withdraw` 是还能不能撤 |
 | [a02-t02-phases.tsv](a02-t02-phases.tsv) | 同一记录冻结的 D5 清单：批内阶段的 8 个节点各写哪种台账事件、由谁报 | `no`、`phase`、`event`、`who`、`note` | 随该记录合入，冻结之后不改，共 8 行 |
