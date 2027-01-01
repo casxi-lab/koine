@@ -2,7 +2,8 @@
 // --mcp-config as Claude Code does, and keeps the same files. What it does is in `fake.json` of its account's directory:
 // `dialogs` (the screens, and the key each takes), `ignores` (signals), `busy` (how long a turn takes, in milliseconds) and
 // `says` (what it reports, and of `number` when that is not the command's). Of a message from the owner it does not report: it runs the program
-// `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`), with those of a list at the same time. Of a
+// `runs`, and answers with each of `answers` (`text`, and `number`; or the `tool`, and what it is called `with`), with those of a list at the same time; once, as
+// it is told, however often that message comes. Of a
 // notice it says, where it `acks`, that it has read it, as often as that says, and calls `beside` at the same time. The keys it was given are in `keys`, its umask in `umask`.
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -45,21 +46,22 @@ const waiting = new Map();
 let calls = 0;
 const send = m => server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...m })}\n`);
 const call = (method, params) => new Promise(resolve => (waiting.set(calls, resolve), send({ id: calls++, method, params })));
-const queue = [];
+const queue = [], did = new Set();
 
 async function turn({ content, meta }) {
   const tag = `<channel source="atlas"${Object.entries(meta).map(([k, v]) => ` ${k}="${v}"`).join('')}>\n${content}\n</channel>`;
   note({ type: 'user', message: { role: 'user', content: tag }, origin: { kind: 'channel', server: 'atlas' }, timestamp: now() });
   set('busy');
   await new Promise(resolve => setTimeout(resolve, busy));
-  const isMessage = content.startsWith('负责人从网站发来的一条消息');
-  if (isMessage && runs) {
+  const isMessage = content.startsWith('负责人从网站发来的一条消息'), isAgain = did.has(meta.number);
+  did.add(meta.number);
+  if (isMessage && !isAgain && runs) {
     const { status, stdout } = spawnSync(runs[0], runs.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
     note({ type: 'ran', status, stdout });
   }
   const uses = async (name, args) => note({ type: 'answered', result: await call('tools/call', { name, arguments: args }) });
   const all = some => Promise.all(some.map(({ tool, with: args, ...a }) => (tool ? uses(tool, args) : uses('reply', { number: meta.number, ...a }))));
-  if (isMessage) for (const a of answers) await all([a].flat());
+  if (isMessage) for (const a of isAgain ? [] : answers) await all([a].flat());
   else if (meta.kind === 'line-notice') for (let i = 0; i < acks; i++) await Promise.all([uses('ack', { number: meta.number }), all(beside)]);
   else if (says && meta.kind === 'owner-command') note({ type: 'tool', result: await call('tools/call', { name: 'done', arguments: { number: number ?? meta.number, result: says } }) });
   set('idle');

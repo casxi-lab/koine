@@ -6,9 +6,9 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { quoted, unfit } from '../../shared/session-text.ts';
 import { writeFixed } from '../files.ts';
-import { messageSaid } from '../prompts.ts';
+import { messageSaid, PLAIN, ULTRACODE } from '../prompts.ts';
 import { readRequest } from '../protocol.ts';
-import { at, BRIEF, removeDirs, Rig, START, Stopped, tempDir, TASK } from './world.ts';
+import { at, BRIEF, type Claude, removeDirs, Rig, START, Stopped, tempDir, TASK } from './world.ts';
 
 afterEach(removeDirs);
 
@@ -37,11 +37,14 @@ describe('a message of the owner\'s', () => {
     expect([...files, ...r.log].filter(x => /停在|步/.test(x))).toEqual([]);
   });
 
-  it('case 2: waits for a session that is at work', async () => {
+  it('case 2, since OD-D731: does not wait for a session that is at work, and waits for one that has another conversation now', async () => {
     const r = new Rig(), claude = await r.opened();
-    claude.set('busy');
-    expect((await r.message('样例')).answer).toEqual({ ok: false, code: 'wait', why: 'busy' });
+    claude.set('busy', '0a1b2c3d-0000-4000-8000-000000000000');
+    expect((await r.message('样例')).answer).toEqual({ ok: false, code: 'wait', why: 'other' });
     expect(claude.got).toHaveLength(1);
+    claude.set('busy');
+    expect((await r.message('样例')).answer).toEqual({ ok: true, state: 'sending' });
+    expect(claude.got).toHaveLength(2);
   });
 
   it('case 3: gets to a session that is stopped, which is opened for it', async () => {
@@ -104,10 +107,9 @@ describe('a message of the owner\'s', () => {
     expect(r.world.last.got.at(-1)!.text).toBe(said('| 样例'));
   });
 
-  it('case 4: one is under way at a time, and the same one again is not said again', async () => {
+  it('case 4: the same one again is not said again', async () => {
     const r = new Rig(), claude = await r.opened(), c = await r.sign('message', 20, { target: { session: claude.name } });
     await r.give(c);
-    expect((await r.message('另一条')).answer).toEqual({ ok: false, code: 'wait', why: 'in-hand' });
     r.wait(1);
     expect(await r.give(c)).toMatchObject({ state: 'delivered' });
     claude.reply('样例');
@@ -194,13 +196,215 @@ describe('a message of the owner\'s', () => {
   });
 });
 
-describe('what a session answers', () => {
-  /** A session that was given a message and is at work on it. */
-  async function asked() {
-    const r = new Rig(), claude = await r.opened(), c = await r.message('样例');
+/** A session that was given a message and is at work on it. */
+async function asked() {
+  const r = new Rig(), claude = await r.opened(), c = await r.message('样例');
+  r.wait(1);
+  return { r, claude, c };
+}
+
+// The numbers here are those of the eight cases of OD-D731 (koine/0.4/A02/T04, batch 2); 6 and 7 are the verifier's.
+describe('a message is said at once', () => {
+  const times = (claude: Claude, c: { number: string }) => claude.got.filter(m => m.number === c.number).map(m => m.seq);
+
+  it('1 and 2: while the session is at work, in a turn of its own or with an agent in the background; that it came into another turn ends nothing', async () => {
+    for (const how of ['into the turn', 'a turn of its own'] as const) {
+      const r = new Rig(), claude = await r.opened(), since = expect.any(String);
+      claude.set('busy');
+      const c = await r.message('样例');
+      expect([c.answer, times(claude, c)], how).toEqual([{ ok: true, state: 'sending' }, [1]]);
+      r.wait(30);
+      expect(await r.of(c), how).toEqual({ state: 'sending' });
+      if (how === 'into the turn') claude.absorb();
+      else claude.finish();
+      r.wait(1);
+      expect(await r.of(c), how).toEqual({ state: 'delivered', since });
+      r.wait(60);
+      expect([await r.of(c), times(claude, c)], how).toEqual([{ state: 'delivered', since }, [1]]);
+      claude.reply('在第 3 步。', c.number);
+      r.wait(1);
+      expect([await r.of(c), await r.talk()], how).toEqual([{ state: 'done', reason: 'replied', since }, [{ number: c.number, text: '在第 3 步。' }]]);
+    }
+  });
+
+  it('3: two one after the other are both said, each is answered by its number, and the later does not take the place of the earlier', async () => {
+    const r = new Rig(), claude = await r.opened(), [a, b] = [await r.message('第一条'), await r.message('第二条')];
+    expect([a, b].map(c => [c.answer, times(claude, c)])).toEqual([[{ ok: true, state: 'sending' }, [1]], [{ ok: true, state: 'sending' }, [1]]]);
+    claude.absorb();
     r.wait(1);
-    return { r, claude, c };
-  }
+    expect([await r.of(a), await r.of(b)]).toMatchObject([{ state: 'delivered' }, { state: 'delivered' }]);
+    claude.reply('答第二条', b.number);
+    r.wait(1);
+    expect([await r.of(a), await r.of(b)]).toMatchObject([{ state: 'delivered' }, { state: 'done', reason: 'replied' }]);
+    claude.reply('答第一条', a.number);
+    claude.finish();
+    r.wait(1);
+    expect([await r.of(a), await r.talk()]).toMatchObject([{ state: 'done', reason: 'replied' }, [{ number: b.number, text: '答第二条' }, { number: a.number, text: '答第一条' }]]);
+    expect([times(claude, a), times(claude, b)]).toEqual([[1], [1]]);
+  });
+
+  it('3: nor does it wait for another command, or end one: a step goes on beside it, and a pause is heard', async () => {
+    const r = new Rig(), claude = await r.opened(), step = await r.do('advance');
+    r.wait(1);
+    const a = await r.message('到哪一步了？'), pause = await r.do('pause'), b = await r.message('停在哪里？');
+    expect([step, a, pause, b].map(c => times(claude, c))).toEqual([[1], [1], [1], [1]]);
+    claude.absorb();
+    r.wait(1);
+    expect((await Promise.all([step, a, pause, b].map(c => r.of(c)))).map(x => x.state)).toEqual(['delivered', 'delivered', 'delivered', 'delivered']);
+    claude.reply('第 3 步', a.number);
+    claude.reply('提交之后', b.number);
+    r.wait(1);
+    claude.finish('停住了', pause.number);
+    r.wait(1);
+    expect((await Promise.all([a, pause, b].map(c => r.of(c)))).map(x => x.state)).toEqual(['done', 'done', 'done']);
+    expect((await r.of(step)).state).toBe('no-report');
+  });
+
+  it('4: where the session comes to rest without an answer it is said once more, with the same number, which a session does once; then there is none, and a late one is taken', async () => {
+    const { r, claude, c } = await asked();
+    claude.finish();
+    r.wait(1);
+    const [first, second] = claude.got.filter(m => m.number === c.number);
+    expect(second).toEqual({ ...first, seq: 2 });
+    expect([PLAIN, ULTRACODE].filter(x => x.includes('同一个 number 只做一次。seq 是第几次送'))).toHaveLength(2);
+    expect(await r.of(c)).toEqual({ state: 'delivered', since: expect.any(String) });
+    claude.finish();
+    r.wait(1);
+    expect(await r.of(c)).toEqual({ state: 'no-report', since: expect.any(String) });
+    r.wait(700);
+    expect(times(claude, c)).toEqual([1, 2]);
+    claude.reply('晚了一点', c.number);
+    r.wait(1);
+    expect([claude.told, await r.of(c), await r.talk()]).toMatchObject([[''], { state: 'done', reason: 'replied' }, [{ text: '晚了一点' }]]);
+  });
+
+  it('4: one that is answered as its turn ends is not said again; and of one that was, one answer is kept', async () => {
+    const one = await asked();
+    one.claude.reply('样例');
+    one.claude.finish();
+    one.r.wait(30);
+    expect([await one.r.of(one.c), times(one.claude, one.c)]).toMatchObject([{ state: 'done', reason: 'replied' }, [1]]);
+    const done = await asked();
+    done.claude.finish('做了');
+    done.r.wait(30);
+    expect([await done.r.of(done.c), times(done.claude, done.c)]).toMatchObject([{ state: 'done' }, [1]]);
+    const { r, claude, c } = await asked();
+    claude.finish();
+    r.wait(1);
+    claude.reply('第一次', c.number);
+    r.wait(1);
+    claude.reply('第二次', c.number);
+    claude.finish();
+    r.wait(30);
+    expect([claude.told, await r.talk(), times(claude, c)]).toEqual([['', 'again'], [{ number: c.number, text: '第一次' }], [1, 2]]);
+  });
+
+  it('4: a second time that the session stops, or is cleared, before it heard it, it had it the first time all the same', async () => {
+    for (const [what, happens, reason] of [['stopped', async (r: Rig) => (await r.stop(), r.wait(2)), 'session-stopped'], ['cleared', (r: Rig) => r.world.last.set('idle', '0a1b2c3d-0000-4000-8000-000000000000'), 'cleared']] as const) {
+      const { r, claude, c } = await asked();
+      claude.take = m => void claude.got.push(m); // it is not in the record any more
+      claude.finish();
+      r.wait(0.5);
+      expect([await r.of(c), times(claude, c)], what).toMatchObject([{ state: 'sending' }, [1, 2]]);
+      r.wait(0.5);
+      expect(await r.of(c), what).toMatchObject({ state: 'delivered' });
+      await happens(r);
+      r.wait(1);
+      expect(await r.of(c), what).toMatchObject({ state: 'not-followed', reason });
+    }
+    const { r, claude, c } = await asked();
+    claude.take = m => void claude.got.push(m);
+    claude.finish();
+    r.wait(15);
+    expect([await r.of(c), times(claude, c)]).toMatchObject([{ state: 'no-report' }, [1, 2]]);
+  });
+
+  it('4: a launcher that was started again has not the text any more: it says nothing a second time, and the answer is taken', async () => {
+    for (const after of [1, 2]) {
+      const { r, claude, c } = await asked();
+      if (after === 2) {
+        claude.finish();
+        r.wait(1);
+      }
+      r.start();
+      r.wait(1);
+      expect(await r.of(c), `${after}`).toMatchObject({ state: 'delivered', since: expect.any(String) });
+      claude.finish();
+      r.wait(15);
+      expect([(await r.of(c)).state, times(claude, c).length], `${after}`).toEqual(['no-report', after]);
+      claude.reply('样例', c.number);
+      r.wait(1);
+      expect(await r.of(c), `${after}`).toMatchObject({ state: 'done', reason: 'replied' });
+    }
+  });
+
+  it('4: a launcher that is stopped at each thing that it does, before and after, as it says one again: that is done once at most, and its answer is taken', async () => {
+    const seen = new Set<string>();
+    for (const when of ['before', 'after'] as const) {
+      for (let left = 0; ; left++) {
+        const { r, claude, c } = await asked(), where = `${when} ${left}`;
+        claude.finish();
+        r.world.fuse = { left, when };
+        let isCut = false;
+        try {
+          r.wait(1);
+        } catch (e) {
+          if (!(e instanceof Stopped)) throw e;
+          isCut = true;
+        }
+        r.world.fuse = undefined;
+        if (!isCut) break;
+        r.start();
+        r.wait(15);
+        claude.finish();
+        r.wait(15);
+        expect((await r.of(c)).state, where).toBe('no-report');
+        seen.add(times(claude, c).join(' '));
+        claude.reply('样例', c.number);
+        r.wait(1);
+        expect([await r.of(c), await r.talk()], where).toMatchObject([{ state: 'done', reason: 'replied' }, [{ text: '样例' }]]);
+      }
+    }
+    expect([...seen].sort()).toEqual(['1', '1 2']);
+  });
+
+  it('5: it does not get old: one that was signed long ago is said, in a session that is opened for it, too', async () => {
+    for (const isStopped of [false, true]) {
+      const r = new Rig(), claude = await r.opened(), signed = Math.floor((r.world.now - START) / 1000);
+      if (isStopped) claude.die();
+      r.wait(660);
+      const [c, pause] = [await r.message('样例', { signed }), await r.do('pause', { signed })];
+      r.wait(2);
+      expect([times(r.world.last, c), (await r.of(c)).state, await r.of(pause)]).toEqual([[1], 'delivered', { state: 'not-done', reason: 'too-late' }]);
+    }
+  });
+
+  it('8: in a session that is at work all the while it is said once more after ten minutes, and ten minutes after that there is no answer; a late one is taken', async () => {
+    for (const answers of ['after the second', 'late'] as const) {
+      const r = new Rig(), claude = await r.opened();
+      claude.set('busy');
+      const c = await r.message('样例');
+      r.wait(5);
+      claude.absorb();
+      r.wait(599);
+      expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1], { state: 'delivered' }]);
+      r.wait(2);
+      expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1, 2], { state: 'delivered' }]);
+      claude.absorb();
+      if (answers === 'late') {
+        r.wait(597);
+        expect((await r.of(c)).state).toBe('delivered');
+        r.wait(3);
+        expect(await r.of(c)).toEqual({ state: 'no-report', detail: 'busy', since: expect.any(String) });
+      }
+      claude.reply('样例', c.number);
+      r.wait(700);
+      expect([times(claude, c), await r.of(c)], answers).toMatchObject([[1, 2], { state: 'done', reason: 'replied' }]);
+    }
+  });
+});
+
+describe('what a session answers', () => {
 
   it('case 6: is taken of a message that it was given, once', async () => {
     const { r, claude, c } = await asked(), [first] = claude.got;
@@ -261,8 +465,10 @@ describe('what a session answers', () => {
 
   it('case 8: is missed when its turn is over, and taken when it comes later', async () => {
     const { r, claude, c } = await asked();
-    claude.finish();
-    r.wait(1);
+    for (let i = 0; i < 2; i++) {
+      claude.finish();
+      r.wait(1);
+    }
     expect(await r.of(c)).toMatchObject({ state: 'no-report', since: expect.any(String) });
     claude.reply('晚了一点');
     r.wait(1);

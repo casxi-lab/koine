@@ -45,7 +45,7 @@ import { memoryOf } from './memory.ts';
 import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
-import { type Became, type DoAnswer, FRESH_MS, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { type Became, type DoAnswer, FRESH_MS, getsOld, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
 import { stageOf } from './stage.ts';
@@ -59,6 +59,9 @@ const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
 const SLACK_MS = 30_000;
 /** How long a session is at rest before what is not there is taken as not coming. */
 const REST_MS = 10_000;
+/** How long a session has to answer what is said to it `soon` before that is said once more, where it is at work all the while: with an agent in the
+ *  background it may be so for hours (DD-624). */
+const ANSWER_MS = 10 * 60_000;
 /** How often what a session runs with is read back, and its channel server is tried again. */
 const READ_MS = 10_000, RETRY_MS = 2_000;
 /** How often the memory is looked at, and whether the records of the sessions that are stopped are there. */
@@ -100,6 +103,8 @@ interface Track {
   read: number;
   since: number;
   arrival?: Arrival;
+  /** When that was seen. */
+  came?: number;
   /** Its turn is over without a word, and a command in the background is still there. */
   over?: boolean;
   /** Something ran in the background of its session since it came. */
@@ -303,7 +308,7 @@ export class Launcher {
    */
   private judge(c: Signed): { session: Session } | { gone: Command } | { lifts: string } | { reason: Reason; detail?: string } | { why: Why } {
     const { roster, o: { config } } = this, when = WHEN[c.kind];
-    if (when !== 'idle' && this.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
+    if (getsOld(c.kind) && this.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
     if (c.kind === 'advance' && c.body.action === 'start') return { reason: 'no-account' };
     const found = roster.sessions.filter(s => (c.target.session === undefined ? s.task === c.target.task : nameOf(s) === c.target.session)), s = found[0];
     const mark = c.target.task === undefined ? undefined : roster.marks[c.target.task];
@@ -335,7 +340,7 @@ export class Launcher {
     if (found.length > 1) return { reason: 'not-mine', detail: 'ambiguous' };
     if (c.kind !== 'stop' && c.at <= this.stoppedAt(s.task)) return { reason: 'session-stopped' };
     if (when === 'process' && !this.isMine(s)) return { reason: 'not-mine' };
-    if (when === 'now' && this.statusOf(s) === 'other') return { why: 'other' };
+    if ((when === 'now' || when === 'soon') && this.statusOf(s) === 'other') return { why: 'other' };
     if (when === 'idle') {
       if (mark?.paused) return { why: 'paused' };
       if (this.openOf(s).some(o => !this.tracks.get(o.digest)?.over)) return { why: 'in-hand' };
@@ -343,10 +348,9 @@ export class Launcher {
       // A notice has no command of its own to wait for: that would come into its turn.
       if (s.run && this.notices.holds(s)) return { why: 'busy' };
       if (status !== 'stopped' && status !== 'lost' && status !== 'idle' && status !== 'shell') return { why: status };
-      const other = s.run ? undefined : this.elsewhere(s.task, s.id);
-      if (other) return { reason: 'elsewhere', detail: other };
     }
-    return { session: s };
+    const other = s.run || (when !== 'idle' && when !== 'soon') ? undefined : this.elsewhere(s.task, s.id);
+    return other ? { reason: 'elsewhere', detail: other } : { session: s };
   }
 
   /** Whether a process is one of the roster's; what is in it may be another conversation since a /clear. */
@@ -512,7 +516,7 @@ export class Launcher {
   private step(c: Command): void {
     const s = this.roster.byId(c.session), when = WHEN[c.kind];
     if (c.state !== 'received') return this.follow(c, s);
-    if (when === 'idle' && !this.briefs.has(c.digest)) {
+    if ((when === 'idle' || when === 'soon') && !this.briefs.has(c.digest)) {
       if (!s || !this.halfOpen.has(s.id)) this.result(c, { state: 'not-sent' });
       return;
     }
@@ -555,7 +559,7 @@ export class Launcher {
       const again = this.inherited.has(c.digest) && !s.run, other = this.elsewhere(s.task, s.id, again), lost = s.version === undefined ? undefined : this.lostAt(s);
       if (other ?? lost) return this.result(c, { state: again ? 'not-followed' : 'not-done', reason: other ? 'elsewhere' : 'not-opened', detail: other ?? lost });
     }
-    this.takeOver(c, s, (o, before) => (WHEN[o.kind] === 'idle' ? { state: 'not-sent' } : o.kind === 'restart' && before ? { state: 'not-done', reason: 'superseded' } : undefined));
+    this.takeOver(c, s, (o, before) => (WHEN[o.kind] === 'idle' || WHEN[o.kind] === 'soon' ? { state: 'not-sent' } : o.kind === 'restart' && before ? { state: 'not-done', reason: 'superseded' } : undefined));
     if (s.run && s.run.by !== c.digest) {
       const now = this.quit(s);
       if (now === 'going') return;
@@ -593,7 +597,7 @@ export class Launcher {
     if (s.version !== undefined && !lost) return;
     for (const o of this.openOf(s)) {
       if (o.state !== 'received' || WHEN[o.kind] === 'idle') continue;
-      this.result(o, o.kind === 'stop' ? { state: 'done' } : o.kind === 'restart' ? { state: 'not-followed', reason: 'not-resumed' } : this.unsaid(o, s));
+      this.result(o, o.kind === 'stop' ? { state: 'done' } : o.kind === 'restart' ? { state: 'not-followed', reason: 'not-resumed' } : WHEN[o.kind] === 'soon' ? { state: 'not-sent' } : this.unsaid(o, s));
     }
     // Should that have been wrong, a person can go on with it by these.
     if (lost) this.journal.write({ what: 'dropped', session: s.id, task: s.task, account: s.account });
@@ -646,16 +650,16 @@ export class Launcher {
       this.openings.delete(s.id);
     }
     // A message is said all the same: he may be asking where it stopped.
-    if (WHEN[c.kind] === 'idle' && c.kind !== 'message' && this.roster.marks[s.task]?.paused) return this.result(c, { state: 'not-sent' });
-    const file = this.fileOf(s);
+    const when = WHEN[c.kind], file = this.fileOf(s);
+    if (when === 'idle' && this.roster.marks[s.task]?.paused) return this.result(c, { state: 'not-sent' });
     if (!file) return;
-    if (file.id !== s.id) return this.result(c, WHEN[c.kind] === 'idle' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
-    if (WHEN[c.kind] !== 'now' && !atRest(file)) return;
-    if (WHEN[c.kind] === 'idle' && this.notices.holds(s)) return;
+    if (file.id !== s.id) return this.result(c, when === 'idle' || when === 'soon' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
+    if (when !== 'now' && when !== 'soon' && !atRest(file)) return;
+    if (when === 'idle' && this.notices.holds(s)) return;
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
-    for (const o of this.openOf(s)) if (WHEN[c.kind] === 'idle' && ![c.kind, o.kind].includes('message') && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
+    for (const o of this.openOf(s)) if (when === 'idle' && WHEN[o.kind] !== 'soon' && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
     this.send(c, s);
   }
 
@@ -741,7 +745,7 @@ export class Launcher {
     const opening = this.openings.get(s.id);
     if (opening?.failed !== undefined) return this.clock() - opening.since >= READY_MS ? 'not-ready' : 'stopped';
     const open = this.openOf(s), isStopped = !s.run || this.endings.has(s.id);
-    if (isStopped) return open.some(c => c.kind === 'stop') || !open.some(c => c.kind === 'restart' || WHEN[c.kind] === 'idle') ? 'stopped' : 'coming';
+    if (isStopped) return open.some(c => c.kind === 'stop') || !open.some(c => c.kind === 'restart' || WHEN[c.kind] === 'idle' || WHEN[c.kind] === 'soon') ? 'stopped' : 'coming';
     const status = this.statusOf(s);
     if (status === 'opening') return 'coming';
     if (status === 'other') return 'other';
@@ -769,7 +773,10 @@ export class Launcher {
     if (!this.tracks.has(c.digest)) this.tracks.set(c.digest, { read: c.from, since: this.clock() });
     const track = this.tracks.get(c.digest)!, record = track.arrival ? undefined : recordOf(this.accountOf(s), s.id);
     if (record !== undefined) Object.assign(track, arrivalOf(record, track.read, c.number, c.seq));
-    if (track.arrival && c.kind === 'message') c.since = utc(track.arrival.at);
+    if (track.arrival && WHEN[c.kind] === 'soon') {
+      c.since ??= utc(track.arrival.at);
+      track.came ??= this.clock();
+    }
     return track.arrival;
   }
 
@@ -777,20 +784,24 @@ export class Launcher {
   private follow(c: Command, s: Session | undefined): void {
     if (!s) return this.result(c, { state: 'unknown' });
     const arrival = this.arrived(c, s), track = this.tracks.get(c.digest)!, when = WHEN[c.kind], channel = this.stateOf(s), said = channel?.results[c.number];
-    if (arrival) c.state = 'delivered';
+    // What is said a second time was there the first time.
+    const isThere = arrival !== undefined || (when === 'soon' && c.seq > 1);
+    if (isThere) c.state = 'delivered';
     // 停住了 is what 先停一下 asks for.
     if (said !== undefined) return this.result(c, c.kind === 'pause' && said === '停住了' ? AFTER.做了 : AFTER[said]);
     if (when === 'now' && !this.isLastWord(c, s)) return this.result(c, { state: 'no-report', reason: 'superseded' });
     if (arrival && (c.kind === 'restart' || (c.kind === 'resume' && arrival.how === 'own'))) return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });
-    if (!s.run) return this.result(c, arrival ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown' });
+    if (!s.run) return this.result(c, isThere ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown' });
     const file = this.fileOf(s), ending = this.endings.get(s.id);
     if (ending && !ending.stuck) return; // it is being stopped
-    if (file && file.id !== s.id) return this.result(c, arrival ? { state: 'not-followed', reason: 'cleared' } : { state: 'unknown' });
+    if (file && file.id !== s.id) return this.result(c, isThere ? { state: 'not-followed', reason: 'cleared' } : { state: 'unknown' });
     track.over = false;
-    if (!file || !atRest(file)) return;
+    if (!file) return;
+    if (when === 'soon' && this.clock() - ((c.seq > 1 ? track.since : track.came) ?? Infinity) >= ANSWER_MS) return this.unanswered(c, s, !atRest(file));
+    if (!atRest(file)) return;
     const rested = this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
-    if (!arrival) return rested ? this.result(c, { state: 'unknown' }) : undefined;
+    if (!arrival) return rested ? this.result(c, { state: isThere ? 'no-report' : 'unknown' }) : undefined;
     // At rest since before it came: its turn has not begun. And what the session said is its channel server's to tell.
     if (file.since <= arrival.at || (!channel && !rested)) return;
     const mark = this.roster.marks[s.task];
@@ -798,7 +809,13 @@ export class Launcher {
     // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
     // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
     if (file.status === 'shell') track.over = track.behind = true;
-    else if (!track.behind || rested) this.result(c, { state: 'no-report' });
+    else if (!track.behind || rested) this.unanswered(c, s);
+  }
+
+  /** Nothing came of a command. What is said `soon` is said once more, with the same number, which a session does once; the text is with this process alone. */
+  private unanswered(c: Command, s: Session, isBusy = false): void {
+    if (WHEN[c.kind] === 'soon' && c.seq === 1 && this.briefs.has(c.digest)) return this.send(c, s);
+    this.result(c, { state: 'no-report', ...(isBusy && { detail: 'busy' }) });
   }
 
   private result(c: Command, b: Became): void {

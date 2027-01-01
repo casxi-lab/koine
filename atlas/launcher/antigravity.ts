@@ -28,7 +28,7 @@ import type { AppCalls, Asked, No, Said, Step } from './app.ts';
 import { type AppConfig, isMounted } from './config.ts';
 import { type Command, isOpen, type Journal } from './journal.ts';
 import { goesOn, isNoLonger, numberIn, restartSaid, type SAID, signedSaid } from './prompts.ts';
-import { type AppReport, type AppSession, type Away, type Became, FRESH_MS, type Reason, type TaskFact, WHEN, type Why } from './protocol.ts';
+import { type AppReport, type AppSession, type Away, type Became, FRESH_MS, getsOld, type Reason, type TaskFact, type Why } from './protocol.ts';
 
 /** A session of the launcher's in the App. */
 export interface Conversation {
@@ -212,7 +212,7 @@ export class Antigravity {
       const isGone = c.kind === 'stop' && [...journal.commands.values()].some(o => o.session?.slice(0, 8) === session && o.reason === 'app-open');
       return isGone ? { became: { state: 'unknown', reason: 'app-open' } } : undefined;
     }
-    if (WHEN[c.kind] !== 'idle' && this.o.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
+    if (getsOld(c.kind) && this.o.now() - Date.parse(c.at) > FRESH_MS) return { reason: 'too-late' };
     if (!config && ['stop', 'restart', 'advance'].includes(c.kind)) return { reason: 'app-unset' };
     if (c.kind === 'stop') return { conversation: s };
     if (c.kind !== 'restart' && !(c.kind === 'advance' && APP_STEPS.includes(c.body.action))) return { reason: 'app-cannot' };

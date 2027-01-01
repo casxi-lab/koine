@@ -362,7 +362,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       expect(t.log.filter(l => l.includes(`by the plan at ${commit}`))).toHaveLength(2);
       expect(t.log.filter(l => l.includes(`, from ${dir} (the task's)`))).toHaveLength(11);
       expect(execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
-      expect(t.record().filter(l => l.type === 'user')).toHaveLength(2);
+      // Beside the brief and the message nothing was said; the message, which it does not answer, once more.
+      expect(t.record().filter(l => l.type === 'user' && l.message.content.includes(' seq="1">'))).toHaveLength(2);
     } finally {
       ledger.close();
     }
@@ -498,7 +499,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
         t.launcher.tick();
         await sleep(100);
       }
-      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: false, code: 'wait', why: 'unread' }, [], 1]);
+      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: true, state: 'received' }, [], 1]);
     } finally {
       server.close();
     }

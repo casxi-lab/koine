@@ -56,7 +56,9 @@
 // which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
 //
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
-// session's record has it, `since` says since when.
+// session's record has it, `since` says since when. It is taken while the session is at work, too, and `wait` is said of it only where that has
+// another conversation now (`other`); a launcher from before OD-D731 says it of any session that is not at rest. Where no answer comes, and the
+// session is at work still, `no-report` has the `detail` busy.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.
@@ -336,13 +338,16 @@ const isFact = (v: unknown): v is TaskFact =>
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to
- * the session; `now`, at once, to the session whatever it does. The kinds that nobody carries out yet are here for the task that does.
+ * the session; `now`, at once, to the session whatever it does; `soon`, like `now`, but it does not get old, no later one takes its
+ * place, and it is said once more where nothing comes of it (OD-D731). The kinds that nobody carries out yet are here for the task that does.
  */
-export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now'>> = {
-  advance: 'idle', dispatch: 'idle', message: 'idle',
+export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now' | 'soon'>> = {
+  advance: 'idle', dispatch: 'idle',
+  message: 'soon',
   stop: 'process', restart: 'process',
   pause: 'now', resume: 'now', answer: 'now', permission: 'now',
 };
 
-/** How old one of `process` and `now` may be when it first comes (design row 51). */
+/** How old one of `process` and `now` may be when it first comes (design row 51); and whether a command is one of these. */
 export const FRESH_MS = 5 * 60_000;
+export const getsOld = (kind: string): boolean => WHEN[kind] === 'process' || WHEN[kind] === 'now';
