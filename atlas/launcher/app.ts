@@ -27,6 +27,8 @@ export type No = 'closed' | 'signed-out' | 'none' | 'refused' | 'unreadable';
 export type Said<T> = { ok: T } | { no: No };
 export interface Asked<T> {
   readonly said?: Said<T>;
+  /** How long that took, in milliseconds. */
+  readonly took?: number;
   /** Wait for it no more. */
   end(): void;
 }
@@ -49,7 +51,7 @@ export interface AppCalls {
   stop(id: string): Asked<true>;
 }
 
-const CONVERSATIONS = 'product.v1.ConversationService', SERVER = 'exa.language_server_pb.LanguageServerService';
+const CONVERSATIONS = 'product.v1.ConversationService', SERVER = 'exa.language_server_pb.LanguageServerService', STOP = 'CancelCascadeInvocation';
 /** How long the App has for an answer, and for its table. */
 const CALL_MS = 10_000, TABLE_MS = 30_000;
 /** No answer is as long as this. */
@@ -159,12 +161,12 @@ export class App implements AppCalls {
   });
 
   /** Stop what it does, what runs in the background too. */
-  stop = (id: string): Asked<true> => this.ask(call => call(SERVER, 'CancelCascadeInvocation', { cascadeId: id, killBackgroundTasks: true }, () => true as const));
+  stop = (id: string): Asked<true> => this.ask(call => call(SERVER, STOP, { cascadeId: id, killBackgroundTasks: true }, () => true as const));
 
   private ask<T>(what: (call: Ask) => Promise<T>): Asked<T> {
-    const end = new AbortController(), asked: { said?: Said<T>; end(): void } = { end: () => over({ no: 'unreadable' }) }, one = { until: 0, end: asked.end };
+    const began = this.o.clock(), end = new AbortController(), asked: { said?: Said<T>; took?: number; end(): void } = { end: () => over({ no: 'unreadable' }) }, one = { until: 0, end: asked.end };
     const over = (said: Said<T>) => {
-      asked.said ??= said;
+      if (!asked.said) Object.assign(asked, { said, took: this.o.clock() - began });
       this.open.delete(one);
       end.abort();
     };
@@ -205,7 +207,9 @@ export class App implements AppCalls {
     const said = Buffer.concat(chunks).toString('utf8');
     if (res.statusCode === 200) return JSON.parse(said);
     if (res.statusCode === 404 && obj(JSON.parse(said)).code === 'not_found') throw new AppError('none', method);
-    throw new AppError(res.statusCode === 401 ? 'signed-out' : res.statusCode === 400 ? 'refused' : 'unreadable', method);
+    // A stop of one that it does not have it answers with 500.
+    const isRefused = res.statusCode === 400 || (res.statusCode === 500 && method === STOP);
+    throw new AppError(res.statusCode === 401 ? 'signed-out' : isRefused ? 'refused' : 'unreadable', method);
   }
 
   /** Where the App that runs listens, and the token: of several files that of the one that was started last. */

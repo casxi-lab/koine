@@ -120,6 +120,8 @@ export class Antigravity {
   /** Who was signed in when that was asked last; and of each session whether something of it ran when the table was read last. */
   private signedIn?: Said<number | 'other'>;
   private behind: Record<string, boolean> = {};
+  /** How long the App took for its last answer. */
+  private slow = 0;
 
   constructor(o: AntigravityOptions) {
     this.o = o;
@@ -318,7 +320,7 @@ export class Antigravity {
 
   /** It was asked for, and no answer was heard: look for it by its tag. */
   private *find(c: Command, s: Conversation): Work {
-    const n = this.of(s), began = this.o.clock(), said = yield* this.hear(this.o.app!.find(TAG(c.digest)));
+    const n = this.of(s), said = yield* this.hear(this.o.app!.find(TAG(c.digest)));
     if ('ok' in said && said.ok.length === 1) {
       s.app = said.ok[0];
       return this.save();
@@ -334,18 +336,19 @@ export class Antigravity {
       return this.save();
     }
     c.reason = isRead ? undefined : 'app-away';
-    n.next = isRead ? this.o.clock() + REST_MS : this.after(began, BUSY_MS);
+    n.next = isRead ? this.o.clock() + REST_MS : this.after(BUSY_MS);
   }
 
   /** It was sent: whether it still is the same account that is signed in, and whether the words are in the steps. */
   private *arrive(c: Command, s: Conversation): Work {
-    const n = this.of(s), began = this.o.clock(), who = yield* this.who();
+    const n = this.of(s), who = yield* this.who();
     if ('ok' in who && who.ok !== s.account) return yield* this.leave(c, s);
-    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = !isRead || s.had.includes(c.number) || this.isToStop(s) ? undefined : yield* this.hear(this.o.app!.state(s.app!));
-    n.next = this.after(began, LOOK_MS);
+    const isRead = 'ok' in who && !this.isToStop(s) && (yield* this.read(s)), state = 'no' in who || this.isToStop(s) || s.had.includes(c.number) ? undefined : yield* this.hear(this.o.app!.state(s.app!));
+    n.next = this.after(LOOK_MS);
     if (this.isToStop(s)) return;
     if (s.had.includes(c.number)) return this.arrived(c);
-    if (!state || 'no' in state) {
+    if (state && 'no' in state && state.no === 'none' && this.isOwn(yield* this.who(), s)) return this.end(c, s, { state: 'unknown', reason: 'app-open' });
+    if (!isRead || !state || 'no' in state) {
       c.reason = 'app-away';
       n.rests = undefined;
       return;
@@ -363,7 +366,8 @@ export class Antigravity {
 
   /** Another account was signed in while it was sent: in which it is, nobody knows, so it is stopped. */
   private *leave(c: Command, s: Conversation): Work {
-    const { is } = yield* this.quiet(s, true, this.o.now() + FRESH_MS);
+    c.reason = 'app-away';
+    const { is } = yield* this.quiet(s, true, this.o.now() + FRESH_MS, true);
     yield* this.read(s);
     this.end(c, s, { state: 'not-followed', reason: 'app-account', ...(!is.startsWith('quiet') && is !== 'gone' && { detail: 'running' }) });
     if (is === 'gone') this.remove(s);
@@ -391,7 +395,7 @@ export class Antigravity {
     first.reason = undefined;
     // Its turn was over: there is nothing of it that could be gone on with.
     if (start && this.isOver(start)) result(start, { state: 'no-report', reason: 'app-ledger' });
-    const how = yield* this.quiet(s, start?.state === 'sending', Date.parse(first.at) + FRESH_MS, isSent, () => (first.state = 'sending'));
+    const how = yield* this.quiet(s, start?.state === 'sending' || s.ended.some(e => !e.seen), Date.parse(first.at) + FRESH_MS, isSent, () => (first.state = 'sending'));
     const all = (b: Became) => this.stopsOf(s).forEach(c => result(c, b));
     if (how.is === 'away') return all({ state: 'not-sent', reason: how.reason, detail: how.detail });
     if (how.is === 'unknown') return all({ state: 'not-followed', reason: 'app-unread' });
@@ -412,18 +416,18 @@ export class Antigravity {
    */
   private *quiet(s: Conversation, unseen: boolean, until: number, heard = false, hears: () => void = () => undefined): Work<Quiet> {
     const app = this.o.app!, id = s.app!, { clock } = this.o;
-    let isUnread = false;
+    let isUnread = false, runs: boolean | undefined; // in the background, when that was read last
     for (let began = clock(), rests: number | undefined, asks = true; ;) {
       const said: Said<true> | undefined = asks ? yield* this.hear(app.stop(id)) : undefined, isDeaf: boolean = said !== undefined && 'no' in said && (said.no === 'closed' || said.no === 'signed-out');
       const state: Said<'idle' | 'busy' | 'stopping'> = isDeaf ? (said as { no: No }) : yield* this.hear(app.state(id)), isNone = 'no' in state && state.no === 'none';
-      if (said && !isDeaf && ('ok' in said || !isNone)) {
+      if (said && ('ok' in said || said.no === 'unreadable')) {
         heard = true;
         hears();
       }
       if ('no' in state) {
-        const who = isNone ? yield* this.who() : undefined;
-        if (who && this.isOwn(who, s)) return { is: 'gone' };
-        if (!heard) return { is: 'away', ...((who && this.held(who, s)) ?? { reason: awayOf(state.no) }) };
+        const who: Said<number | 'other'> = state.no === 'closed' ? state : yield* this.who();
+        if (isNone && this.isOwn(who, s)) return { is: 'gone' };
+        if (!heard) return { is: 'away', ...(this.held(who, s) ?? { reason: 'app-unread' }) };
         if (this.o.now() >= until) return { is: 'unknown' };
         [began, rests, asks] = [clock(), undefined, true];
       } else if (state.ok !== 'idle') {
@@ -432,11 +436,11 @@ export class Antigravity {
         if (clock() - began >= STOP_MS) return { is: 'runs' };
         asks = state.ok === 'busy';
       } else if (rests === undefined) {
-        const table = yield* this.hear(app.table([id]), began + STOP_MS), behind = 'ok' in table ? table.ok.behind[id] : undefined, isLate = clock() - began >= STOP_MS;
-        if (behind !== undefined) this.behind[id] = behind;
-        if (behind && isLate) return { is: 'runs' };
-        asks = behind === true;
-        if (behind === false || isLate) [rests, isUnread] = [clock(), behind !== false];
+        const table = yield* this.hear(app.table([id]), began + STOP_MS), is = 'ok' in table ? table.ok.behind[id] : undefined, isLate = clock() - began >= STOP_MS;
+        if (is !== undefined) this.behind[id] = runs = is;
+        if (runs && isLate) return { is: 'runs' };
+        asks = is === true;
+        if (is === false || isLate) [rests, isUnread] = [clock(), is === undefined];
       }
       if (rests !== undefined && (!unseen || clock() - rests >= REST_MS)) return { is: isUnread ? 'quiet-unread' : 'quiet' };
       yield* this.rest(LOOK_MS);
@@ -447,7 +451,7 @@ export class Antigravity {
 
   /** One look at a session: what it does, whether the turn of its command is over, and what came into it. */
   private *look(c: Command | undefined, s: Conversation): Work {
-    const app = this.o.app!, n = this.of(s), id = s.app!, began = this.o.clock(), state = yield* this.hear(app.state(id));
+    const app = this.o.app!, n = this.of(s), id = s.app!, state = yield* this.hear(app.state(id));
     if (this.isToStop(s)) return;
     if ('no' in state) {
       n.status = state.no === 'none' && this.isOwn(yield* this.who(), s) ? 'lost' : 'unread';
@@ -461,23 +465,22 @@ export class Antigravity {
       if (n.model === undefined && this.o.clock() >= n.modelNext && !this.isToStop(s)) {
         const model = yield* this.hear(app.model(id));
         if ('ok' in model) n.model = model.ok.names.includes(s.model) ? s.model : model.ok.names[0] ?? model.ok.is;
-        n.modelNext = this.after(began, WHO_MS);
+        n.modelNext = this.after(WHO_MS);
       }
     }
-    n.next = this.after(began, c && !this.isOver(c) ? BUSY_MS : IDLE_MS);
+    n.next = this.after(c && !this.isOver(c) ? BUSY_MS : IDLE_MS);
   }
 
   private *watchWho(): Work {
-    const began = this.o.clock();
     yield* this.who();
-    this.watches[0].next = this.after(began, WHO_MS);
+    this.watches[0].next = this.after(WHO_MS);
   }
   private *watchTable(): Work {
-    const ids = this.sessions.flatMap(s => s.app ?? []), began = this.o.clock();
+    const ids = this.sessions.flatMap(s => s.app ?? []);
     if (ids.length === 0) return;
     const table = yield* this.hear(this.o.app!.table(ids));
     this.behind = 'ok' in table ? table.ok.behind : {};
-    this.watches[1].next = this.after(began, TABLE_MS, TABLE_REST_MOST);
+    this.watches[1].next = this.after(TABLE_MS, TABLE_REST_MOST);
   }
 
   // What is asked.
@@ -489,6 +492,7 @@ export class Antigravity {
       else yield;
     }
     const { said } = asked;
+    this.slow = asked.took!;
     // Who is signed in is asked anew where the App says that nobody is, or is not there.
     if ('no' in said && (said.no === 'closed' || said.no === 'signed-out') && this.signedIn && 'ok' in this.signedIn) this.watches[0].next = 0;
     return said;
@@ -537,8 +541,8 @@ export class Antigravity {
     if ('no' in who) return { reason: awayOf(who.no) };
     return who.ok === s.account ? undefined : { reason: 'app-account', detail: String(who.ok) };
   }
-  /** When to ask the next time, after a call that began then. */
-  private after = (began: number, ms: number, most = REST_MOST): number => this.o.clock() + Math.max(ms, Math.min(most, (this.o.clock() - began) * SHARE));
+  /** When to ask the next time, after an answer. */
+  private after = (ms: number, most = REST_MOST): number => this.o.clock() + Math.max(ms, Math.min(most, this.slow * SHARE));
 }
 
 const awayOf = (no: 'closed' | 'signed-out' | 'none' | 'refused' | 'unreadable' | undefined): Exclude<Away, 'app-account'> => (no === 'closed' ? 'app-closed' : no === 'signed-out' ? 'app-signed-out' : 'app-unread');

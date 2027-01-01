@@ -293,7 +293,7 @@ export class Rig {
     this.launcher?.close();
     this.launcher = new Launcher({
       config: this.config, app: this.ask(), installed: this.installed, host: world, connect: (_, pid) => world.connect(pid), log: l => void this.log.push(l), now: () => world.now + world.ahead, clock: () => world.now,
-      append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => writeWhole(file, text)),
+      append: (fd, text) => world.effect(() => appendFileSync(fd, text)), write: (file, text) => world.effect(() => (this.app ? writeFileSync : writeWhole)(file, text)), // the App's cases are many, and none is about the disk
     });
     return this.launcher;
   }
@@ -301,6 +301,9 @@ export class Rig {
   /** Each call to the App is an effect, as what is done to the Mac is. */
   private ask(): AppCalls | undefined {
     const { app, world, config } = this;
+    // What the last launcher still waited for ended with it.
+    for (const res of app?.hangs ?? []) res.destroy();
+    app?.hangs.clear();
     if (!app || !config.antigravity) return (this.asks = undefined);
     this.asks = new App({ ...config.antigravity, home: app.home, clock: () => world.now, log: l => void this.log.push(l) });
     return new Proxy<AppCalls>(this.asks, { get: (its, name: keyof AppCalls) => (name === 'tick' || name === 'project' ? its[name].bind(its) : (...given: never[]) => world.effect(() => (its[name] as (...x: never[]) => unknown)(...given))) });
