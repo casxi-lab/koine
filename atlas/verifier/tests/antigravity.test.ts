@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { noLonger, signedSaid } from '../../launcher/prompts.ts';
+import { noLonger, SAID, signedSaid } from '../../launcher/prompts.ts';
 import { FakeApp, MODEL, ONE, THREE, TOKEN, TWO } from '../../launcher/tests/fake-app.ts';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { httpServer } from '../../ledger/agent/server.ts';
@@ -207,6 +207,39 @@ describe('T04: the next step, from the signature to the App', () => {
   });
 });
 
+describe('T04: a restart and what comes after, from the signature to the App', () => {
+  it('cases 31 and 32: a step that waits for the session is said after the restart, which says what its task allows; and one that the App cannot be told of ends after five minutes', async () => {
+    const c = await started(), { app } = c;
+    app.last.say('words of the owner in the App');
+    await c.wait(8);
+    const open = await c.sign('advance', OPEN), again = await c.sign('restart');
+    await c.wait(12);
+    expect([await c.of(open), await c.of(again), said(app)]).toEqual(['queued busy', 'done', [again.number]]);
+    expect(app.last.steps.at(-1)!.user!.endsWith(`\n\n| ${SAID.restart}`)).toBe(true);
+    app.last.finish();
+    await c.wait(40);
+    expect([await c.of(open), said(app)]).toEqual(['delivered app-ledger', [again.number, open.number]]);
+    app.login = undefined;
+    const late = await c.sign('restart');
+    await c.wait(5);
+    expect(await c.of(late)).toBe('queued app-signed-out');
+    await c.wait(300);
+    expect([await c.of(late), said(app).length]).toEqual(['not-done app-signed-out', 2]);
+  });
+
+  it('case 34: a session is put away ten minutes after the ledger has its task as complete; a restart takes it out, and it is told to do nothing by itself', async () => {
+    const c = await started(), { app } = c;
+    await c.wait(660);
+    expect(app.last.archived).toBe(false);
+    c.says({ state: 'complete', by: 9 });
+    await c.wait(20);
+    expect(app.last.archived).toBe(true);
+    const again = await c.sign('restart');
+    await c.wait(12);
+    expect([await c.of(again), app.last.archived, app.last.steps.at(-1)!.user!.endsWith(`\n\n| ${SAID.reopened}`)]).toEqual(['done', false, true]);
+  });
+});
+
 describe('T04: what the site is told while it is under way', () => {
   it('rows 1 to 4 and 16 of the states: a stop that the App cannot be told waits, with the reason, is tried again every ten seconds, and ends with it after five minutes', async () => {
     const c = await opened(), { app } = c;
@@ -332,6 +365,18 @@ describe('T04: with the atlas server and its ledger', () => {
     await until(s, { at: 'done' });
     await w.merged();
     expect(app.opens).toBe(1);
+    // The next step, the answer to which is lost, and a restart whose first is no answer.
+    app.fault = (m, body) => (m === 'SendUserCascadeMessage' ? { done: true, then: { status: 500, body: { code: 'internal', message: JSON.stringify([TOKEN, ONE, body]) } } } : undefined);
+    const open = await sign('advance', OPEN);
+    await until(open, { at: 'delivered', reason: 'app-ledger' });
+    app.fault = (m, body) => (m === 'GetConversation' ? { then: { status: 200, body: { state: [TOKEN, ONE, body] } } } : undefined);
+    expect(await w.agent.session('batch.open', TASK, { batch: 1, criteria: ['D1'], agents: OPEN.body.agents, tiers: OPEN.body.tiers, command: open })).toMatchObject({ ok: true });
+    await until(open, { at: 'done' });
+    const again = await sign('restart');
+    await vi.waitFor(() => expect(app.calls.filter(x => x.method === 'CancelCascadeInvocation').length).toBeGreaterThan(1), LIMIT);
+    app.fault = undefined;
+    await until(again, { at: 'done' });
+    expect(said(app)).toEqual([open, again]);
 
     const events = JSON.stringify((await httpServer(w.server.upload, w.server.ledgerToken).after(0)).events);
     const all = { commands: JSON.stringify(sent), verifier: filesIn(c.v.dir), server: filesIn(w.dir), agent: filesIn(w.agent.dir), events, live: JSON.stringify(await page('GET', '/api/live')), logs: [...w.log, ...c.v.log, ...c.mac.log, ...w.agent.log].join('\n') };
