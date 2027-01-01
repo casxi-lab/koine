@@ -1,0 +1,37 @@
+no	corpus_id	english_name	coordinate_degree	forecast_bound	measurement_max_degree
+1	K01	Equilateral triangle	2	2	2
+2	K02	Perpendicular bisector (compass and straightedge)	2	2	2
+3	K03	Angle bisector meeting opposite side	2	2	4
+4	K05	Foot of a perpendicular	1	1	2
+5	K07	Segment length transferred onto a line	2	2	2
+6	K08	Angle transferred with preserved length	2	2	2
+7	K10	Tangents from an external point to a circle	2	2	2
+8	K11	Triangle from three given segment lengths	4	4	8
+9	K12	Golden ratio division of a segment	2	4	4
+10	K13	Circumcenter and circumcircle of a triangle	1	1	2
+11	K14	Incenter and incircle of a triangle	4	4	8
+12	K15	Excenter and excircle of a triangle	4	4	8
+13	K17	Orthocenter of a triangle	1	1	2
+14	K18	Euler line of a triangle	1	1	2
+15	K19	Nine-point circle of a triangle	1	1	2
+16	K20	Fermat point of a triangle	2	4	4
+17	K21	Symmedian point of a triangle	1	1	2
+18	K22	Orthic triangle	1	1	2
+19	K23	Feuerbach point	4	8	8
+20	K27	Radical axis of two circles	1	1	2
+21	K29	External common tangent of two circles	2	2	2
+22	K31	Cyclic quadrilateral (Ptolemy relation)	1	1	2
+23	K32	Simson line	1	1	2
+24	K33	Circle of Apollonius	2	2	2
+25	K34	Circle tangent to three given circles	2	2	2
+26	K35	Regular hexagon	2	2	2
+27	K37	Regular pentagon	4	4	4
+28	K38	Regular 17-gon	16	16	16
+29	K44	Inversion of a point and a circle	1	1	2
+30	K47	Ellipse from two foci and a point	4	8	4
+31	K52	Watt four-bar linkage	2	2	2
+32	K54	Pappus hexagon configuration	1	1	2
+33	K56	Pascal hexagon on a circle	1	1	2
+34	K58	Napoleon equilateral centers	2	2	4
+35	K60	Miquel point of a complete quadrilateral	1	1	2
+36	K62	Butterfly theorem configuration	4	4	4
