@@ -1,5 +1,5 @@
 case	criterion	group	input	expected	batch
-C01	D1	结构检查	guard 扫描 kalyx 包的非测试代码	五个生成器常数（清单 P01 至 P33 所用）出现即报；每个常数 1 条拒绝测试，测试条件之内与 ChaCha20 四分之一轮各 1 条放行测试	1
+C01	D1	结构检查	一个测试读 `src/` 下的全部源文件，跳过带测试条件的项与只由它们声明的文件	其余代码中没有清单 P01 至 P33 所用的五个生成器常数；另以造出的源文件核对它查得出每个常数，并放过测试条件之内的与 ChaCha20 的四分之一轮	1
 C02	D1	计数器	计数器为 2^64-1 时取一块	OutsideDomain；计数器为 2^64-2 时成功，之后为 2^64-1	1
 C03	D2	分叉性质	256 个固定种子：父流先取若干块再分叉，与不取就分叉	子流相同	1
 C04	D2	分叉性质	256 个固定种子：同一父流的两个不同标签	键不同，各前 4 块都不同；同一标签得到同一子流	1
@@ -10,7 +10,7 @@ C08	D2	纯函数	每个库入口成功与失败之后	输入的流不变	2
 C09	D3	取数	范围大小 2 至 64 共 63 个，逐个输出核对全部 2^64 个字	每个输出接受的字恰为 floor(2^64/S) 个；办法见读法 R11	2
 C10	D3	取数	范围大小 2^64+1，给定的字：(0,0)、(2^64-1,0)、(0,1)、(1,1)、(5,2)	依次得 0、2^64-1、2^64、拒绝、5（高出 65 位的部分掩去）	2
 C11	D3	排列	长度 0 至 6，逐个列出下标的全部取法，共 874 种	每个排列恰出现一次	2
-C12	D3	标识	RandomAlgorithm	进 api/public-enums.txt；穷尽匹配的文档测试编译失败（E0004）；结果记录的 algorithm 为 "chacha20"	1
+C12	D3	标识	RandomAlgorithm	进 api/public-enums.txt；穷尽匹配的文档测试编译失败（E0004）；`SampleResult` 的 algorithm 是这个变体。结果记录里的写法见 C44、C56	1
 C13	D4	登记	种类表第 51 行 random-stream，标签 0x4D	登记 53 种；费用 (1, 48+8p)；未知标签的测试不再含 0x4D	1
 C14	D4	显示	from_seed(42) 两次、分叉 1 再 2 与直接由同一状态解码	显示的字节各自相同；按输出字节计费，少 1 字节得 ResourceLimit 且没有部分输出	1
 C15	D4	相等	同一状态的两个值；只差计数器、键或路径的两个值	True；False	1
@@ -53,7 +53,7 @@ C51	D5	rand-int	s = rand-stream 42；input s，low=1，high=6，count=-1	Unsuppo
 C52	D5	rand-int	s = rand-stream 42；input s，low=7，high=7，count=18446744073709551616；count=8193，默认限额	ResourceLimit，Nodes；取数之前就报，工作量与 count 无关	2
 C53	D5	rand-int	e = decode-value "014d01c6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf00081c3846381c0801ffff"；input e，low=1，high=6；同一流 low=7，high=7	OutsideDomain，操作数 0；后者成功，消耗 0 块	2
 C54	D5	rand-int	无会话：input s；input list(1)	UnknownSymbol；Unsupported；都是操作数 0	2
-C55	D5	rand-int	库函数，整数限额 64 位，low=-2^63，high=2^63-1；限额 65 位	ResourceLimit，IntegerBits；限额够时 256 个固定种子都成功，成败与取到的数无关	2
+C55	D5	rand-int	库函数，low=-(2^64-1)，high=2^64-1；整数限额 64 位与 65 位	64 位时取数之前报 ResourceLimit，IntegerBits；65 位时 256 个固定种子都成功	2
 C56	D5	rand-permute	s = rand-stream 42；input list(1, 2, 3, 4, 5)，stream=s	record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=1, path=[]), value: list(5, 2, 3, 4, 1))	2
 C57	D5	rand-permute	s = rand-stream 42；input list()；list(x)，stream=s	record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), value: list())；record(algorithm: "chacha20", consumed: 0, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=0, path=[]), value: list(x))	2
 C58	D5	rand-permute	s = rand-stream 42；input tuple(1, 2)；input 1，stream=s	OutsideDomain，操作数 0	2
@@ -65,7 +65,9 @@ C63	D5	程序	run 后接四条命令的名字	Unsupported，与现在相同；�
 C64	D5	取出新流	s = rand-stream 42；r = rand-int s，low=1，high=6，count=3；t = col-field r，field=stream；rand-int t，low=1，high=6，count=3	record(algorithm: "chacha20", consumed: 1, stream: random-stream(chacha20, key=0xc6f4e2dd40950b7ab9330441fa9e09451fec26b7227544b20910de3c50c18aaf, counter=2, path=[]), values: list(4, 1, 5))	2
 C65	D5	登记	唯一分派表、操作名索引、未知操作的消息、元数据与清点测试	四条都在；操作数由 101 变为 105（以合入时的 main 为准），长度与计数同改	2
 C66	D5	分配	会话中依次建流、分叉、取数、排列	checks/allocation 报 0 B 泄漏	2
-C67	D5	文档	架构页、形式化页、随机流契约	等级 A1 与首个生产调用者；契约写现状，Not yet 表写用户层 0.6、准随机求积 0.6、流状态进快照 1.0	2
+C67	D5	文档	逐页核对：架构页、形式化页、语义页、README；随机流、值、编码、依赖、命令入口、会话、命令行七份契约；接口约定第 16、17 条	架构页写等级 A1 与首个生产调用者；随机流契约写现状，Not yet 表写用户层 0.6、准随机求积 0.6、流状态进快照 1.0；各页不再写“计划中”或旧的种数、操作数	2
+C68	D1	既有的拒绝	guard 仍拒 getrandom、rand 一族、RandomState、SystemTime	规则与测试不动：`xtask/src/guard.rs` 的 rejects_getrandom_in_the_lock_file_even_when_listed、denies_the_rand_rayon_and_crossbeam_families，`xtask/src/scan.rs` 的 rejects_random_state、rejects_system_time	1
+C69	D4	编码的深度	路径有 3 个标签的流，深度限额 2 与 3	编码得 ResourceLimit，Depth；限额 3 时成功	1
 RB01	D2	代表输入	rand-stream 42	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
 RB02	D2	代表输入	rand-stream -129	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
 RB03	D2	代表输入	rand-fork s，label=1	工作量、节点与字节恰够时通过，各少 1 得对应的 ResourceLimit；第 1 至第 K 次计费各取消一次得 Cancelled；每次之后保留量为零	2
