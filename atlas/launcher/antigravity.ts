@@ -276,7 +276,7 @@ export class Antigravity {
     const { status, behind } = this.of(s);
     if (this.openOf(s).some(c => c.kind === 'stop' || (c.kind === 'restart' && c.state === 'received'))) return 'stopping';
     // That it was at rest when it was put away is the last that is known of it.
-    return s.archived ? 'idle' : status === 'idle' && behind ? 'shell' : status;
+    return this.isPut(s) ? 'idle' : status === 'idle' && behind ? 'shell' : status;
   }
 
   // What goes on by itself.
@@ -321,7 +321,7 @@ export class Antigravity {
     }
     if (s.app) this.giveWay(s);
     if (!this.work.has(s.id)) {
-      if (!(s.app && this.isAwaited(s)) && (s.archived || this.o.clock() < this.of(s).next)) return;
+      if (!(s.app && this.isAwaited(s)) && (this.isPut(s) || this.o.clock() < this.of(s).next)) return;
       const next = this.next(s, start);
       if (!next) return;
       this.work.set(s.id, next);
@@ -713,7 +713,7 @@ export class Antigravity {
    * (`putAway` of launcher.ts): it was at rest for ten minutes, with nothing in the background, and nothing of it is open.
    */
   private isDue(s: Conversation): TaskFact | undefined {
-    const { calm } = this.of(s), fact = s.reopened || !calm || this.o.clock() - calm.at < PUT_AWAY_MS ? undefined : this.o.known(s.task);
+    const { calm } = this.of(s), fact = s.archived || s.reopened || !calm || this.o.clock() - calm.at < PUT_AWAY_MS ? undefined : this.o.known(s.task);
     return fact?.state === 'complete' && this.openOf(s).every(this.isOver) ? fact : undefined;
   }
 
@@ -834,6 +834,8 @@ export class Antigravity {
   private openOf = (s: Conversation): Command[] => this.o.journal.open().filter(c => c.session === s.id);
   private startOf = (s: Conversation): Command | undefined => this.openOf(s).find(c => c.kind === 'dispatch');
   private stopsOf = (s: Conversation): Command[] => this.openOf(s).filter(c => c.kind === 'stop');
+  /** Put away, with nothing under way: it is asked for no more. */
+  private isPut = (s: Conversation): boolean => s.archived !== undefined && this.openOf(s).length === 0;
   private isToStop = (s: Conversation): boolean => this.stopsOf(s).length > 0;
   /** A stop, or what is to be said there, waits for what goes on to let it in. */
   private isAwaited = (s: Conversation): boolean => this.openOf(s).some(c => c.kind === 'stop' || (c.state === 'received' && c.digest !== this.of(s).out));

@@ -580,6 +580,14 @@ describe('T04: one whose task is closed is put away', () => {
     await r.do('dispatch', { body: { workspace: 'antigravity' }, target: { task: 'koine/0.4/A02/T02' } });
     await r.pass(6);
     expect((await report(r)).sessions.map(x => x.task)).toEqual(['koine/0.4/A02/T02', TASK]);
+    // Should a step come for it after all, it is followed to its end; and then it is asked for no more again.
+    const late = await step(r);
+    await r.pass(6);
+    expect([await of(r, late), (await report(r)).sessions.map(x => x.status)]).toEqual(['delivered app-ledger', ['busy', 'busy']]);
+    await r.sync([], {}, undefined, [late.digest]);
+    app.talks[0].finish();
+    await r.pass(6);
+    expect((await report(r)).sessions.map(x => x.status)).toEqual(['busy', 'idle']);
     // A stop of it is done as of any other, and it stays put away.
     const c = await stop(r, s.id.slice(0, 8));
     await r.pass(6);
