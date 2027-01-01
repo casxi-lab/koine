@@ -57,7 +57,7 @@
 | kalyx/0.3/F05/T03 | COMPLETE | PASS | D1–D4 勾选；批 4；[2026-12-24-f05-t03-close](../../progress/history/kalyx/2026-12-24-f05-t03-close.md) |
 | kalyx/0.3/F05/T04 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-f05-t04-close](../../progress/history/kalyx/2026-12-31-f05-t04-close.md) |
 | kalyx/0.3/F05/T05 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-f05-t05-close](../../progress/history/kalyx/2027-01-01-f05-t05-close.md) |
-| kalyx/0.3/F05/T06 | IN PROGRESS | NOT RUN | 批 1（recording）；[2027-01-01-f05-t06-start](../../progress/history/kalyx/2027-01-01-f05-t06-start.md) |
+| kalyx/0.3/F05/T06 | IN PROGRESS | NOT RUN | D1、D4 勾选；批 1（recording）；[2027-01-01-f05-t06-batch1](../../progress/history/kalyx/2027-01-01-f05-t06-batch1.md) |
 | kalyx/0.3/F06/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2026-12-24-f06-t00-close](../../progress/history/kalyx/2026-12-24-f06-t00-close.md) |
 | kalyx/0.3/F06/T01 | IN PROGRESS | NOT RUN | D2 勾选；批 3（review）；[2027-01-01-f06-t01-batch2](../../progress/history/kalyx/2027-01-01-f06-t01-batch2.md) |
 | kalyx/0.3/F06/T02 | IN PROGRESS | NOT RUN | 批 1（opened）；[2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
@@ -288,7 +288,7 @@
 | OD-C202 | 2027-01-01 | 退回原来那版（3f272c2），补齐检查、测试与文字后送签（推荐） | — |
 | OD-C203 | 2027-01-01 | 现在就开，在账号 4（推荐） | [2027-01-01-f05-t06-start](../../progress/history/kalyx/2027-01-01-f05-t06-start.md) |
 | OD-C204 | 2027-01-01 | 同意文字，送 krepi 会签（推荐） | — |
-| OD-C205 | 2027-01-01 | 标为误报关掉，代码不动（推荐） | — |
+| OD-C205 | 2027-01-01 | 标为误报关掉，代码不动（推荐） | [2027-01-01-f05-t06-batch1](../../progress/history/kalyx/2027-01-01-f05-t06-batch1.md) |
 | OD-C206 | 2027-01-01 | 同意文字，审查看完不用改意思就送 krepi 会签（推荐） | — |
 | OD-C207 | 2027-01-01 | 同样标为误报关掉；以后只要还是这两个函数、同一条规则，换了新号也照关并告诉负责人（推荐） | — |
 | OD-C208 | 2027-01-01 | 准：放宽到 4 个，现在就开 | [2027-01-01-f06-t02-start](../../progress/history/kalyx/2027-01-01-f06-t02-start.md) |
