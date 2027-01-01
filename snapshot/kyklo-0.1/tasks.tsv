@@ -2,7 +2,7 @@ task	work_state	verdict	start	batch	phase	round	wait	wait_on	until	slot	criteria
 kyklo/0.1/B00/T00	COMPLETE	PASS	生效	2	recording	2	-	-	-	否	D1;D2;D3;D4;D5	-	17318
 kyklo/0.1/B00/T01	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
 kyklo/0.1/B01/T00	PLANNED	NOT RUN	-	-	-	-	-	-	-	否	-	-	0
-kyklo/0.1/C00/T00	IN PROGRESS	NOT RUN	生效	1	fixing	1	-	-	-	是	-	-	17730
+kyklo/0.1/C00/T00	IN PROGRESS	NOT RUN	生效	1	verifying	1	-	-	-	是	-	-	17731
 kyklo/0.1/C00/T01	COMPLETE	PASS	生效	2	recording	1	-	-	-	否	D1;D2;D3;D4;D5	-	17728
 kyklo/0.1/C00/T02	IN PROGRESS	NOT RUN	生效	1	review	1	-	-	-	是	-	-	17712
 kyklo/0.1/C00/T03	PLANNED	NOT RUN	-	-	-	-	-	-	-	是	-	-	0
