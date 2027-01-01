@@ -1,0 +1,97 @@
+case	criterion	group	input	expected	batch
+C01	D1	命令正例	{ run iter-collect(run iter-range(0, 3)) }	iter-range 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C02	D1	命令正例	{ run iter-step(run iter-counter(5, 2)) }	iter-counter 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C03	D1	命令正例	{ run iter-step(run iter-repeat("a")) }	iter-repeat 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C04	D1	命令正例	{ run iter-collect(run iter-list([1, 2])) }	iter-list 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C05	D1	命令正例	{ run iter-collect(run iter-range(0, 6, 2)) }	iter-collect 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C06	D1	命令正例	{ run iter-step(run iter-range(4, 6)) }	iter-step 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C07	D1	命令正例	{ fn inc(x) = x + 1; run iter-collect(run iter-map(run iter-range(0, 3), inc)) }	[1, 2, 3]	批 3
+C08	D1	命令正例	{ fn big(x) := { if x > 1 then { true } else { false } }; run iter-collect(run iter-filter(run iter-range(0, 4), big)) }	[2, 3]	批 3
+C09	D1	命令正例	{ run iter-collect(run iter-zip(run iter-range(0, 2), run iter-list(["a", "b"]))) }	iter-zip 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C10	D1	命令正例	{ run iter-collect(run iter-product()) }	iter-product 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C11	D1	命令正例	{ run iter-collect(run iter-permutations([1, 2, 3], 2)) }	iter-permutations 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C12	D1	命令正例	{ run iter-collect(run iter-combinations([1, 2, 3], 2)) }	iter-combinations 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C13	D1	命令正例	{ run col-len([1, 2, 3]) }	col-len 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C14	D1	命令正例	{ run col-elem("abc", 1) }	col-elem 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C15	D1	命令正例	{ run col-slice([1, 2, 3, 4], 1, 3) }	col-slice 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C16	D1	命令正例	{ run col-concat("a", "b") }	col-concat 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C17	D1	命令正例	{ run col-equal([1], [1]) }	col-equal 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C18	D1	命令正例	{ run col-lookup(map("k": 7), "k") }	col-lookup 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C19	D1	命令正例	{ run col-contains(map(1: 2), 1) }	col-contains 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C20	D1	命令正例	{ let r = record(then: 5); run col-field(r, then) }	col-field 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C21	D1	命令正例	{ run precision(40, nearest) }	precision 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C22	D1	命令正例	{ run approx(sqrt(2), run precision(40, nearest)) }	approx 在程序里的结果，与命令入口同样的操作数得到的相同	批 2
+C23	D1	命令调用	开放表的 22 个命令逐个查分派表	都登记；值与词的个数、次序与签名相符，approx 除外：程序里只有表达式与精度两位	批 3
+C24	D1	命令调用	{ run col-elem([1], 5) }	Unsupported；错误只有入口帧	批 2
+C25	D1	命令调用	{ run approx(exp(1), run precision(40, nearest, 1/1000000000000, 0, 16, 16, 1)) }	状态 IterationLimit 成为程序的结果；隔着一层 call 也一样	批 2
+C26	D1	控制流	{ let t = 0; for x in run iter-range(0, 4) do { let t = t + x }; t }	6（R03）	批 2
+C27	D1	控制流	会话有 a = 100：{ for x in [1, 2] do { let a = a + x }; a }	100（R03：没有外层局部名的只活一轮）	批 2
+C28	D1	控制流	{ let t = 1; if true then { for x in [1, 2] do { let t = t + x }; t } else { 0 } }	4；外面的 t 不变（R04）	批 2
+C29	D1	控制流	四种结尾的块：let、局部 fn、for、循环体的 return	所绑的值、函数、tuple()、只结束一轮（R05）	批 2
+C30	D1	控制流	for 的来源：迭代器、列表、元组；数、字符串、记录、映射	前三种能迭代；后四种 Unsupported（R06）	批 2
+C31	D1	控制流	if 的条件：True、False、Unknown、数	选中的分支；Undecided；Unsupported；没选中的分支不求值	批 2
+C32	D1	控制流	会话有 a = 3：{ let a = a + 1; a }	4；会话的 a 与版本不变	批 2
+C33	D1	调用	名字没有绑定；绑的是数	UnknownSymbol；Unsupported（R07）	批 2
+C34	D1	调用	会话的函数少 1、多 1 个参数；局部函数、参数里的函数、自递归同样	前者 Syntax；后三种 InvalidBinding（R07）	批 2
+C35	D1	取值	会话有 R = x + 2：program { substitute(R, x = 7) } 与 program { substitute(x + 2, x = 7) }	前者仍含 x；后者 9（R29）	批 2
+C36	D1	取值	函数捕获 rat-diff 1/(x - 1) 的结果 H，fn hole(t) = H + t，再对 call hole(0) 在会话里 f-subs x = 1	OutsideDomain；捕获 function-value 而在算式里用它的报 Unsupported（R29）	批 2
+C37	D1	控制流	{ let x = 0; for x in [1, 2] do { let x = x + 1 }; x }	0（R03）	批 2
+C38	D1	控制流	循环体末尾的分支里 let 与外层同名	出了分支即消失，外层不变	批 2
+C39	D1	调用	fn bad(x) = 1/0 与 call bad(1)	定义成功；调用时报 DivisionByZero（R08）	批 2
+C40	D1	捕获	a = 3，fn f(x) = a*x + 1，再绑 a = 100、再删 a，call f(2)	都得 7；显示与编码不变	批 2
+C41	D1	捕获	let old = fact，再重新定义 fact，call old(8)	40320：递归用的是自己	批 2
+C42	D1	捕获	fn make(a) := { fn add(x) = a + x; add }，plus2 = call make(2)，call plus2(5)	7；捕获 [a]	批 2
+C43	D1	捕获	fn g(u) = substitute(x(u) + x, x = 2)，会话有函数 x	捕获 x	批 2
+C44	D1	会话边界	程序里的 let、局部 fn 与 for	会话的绑定、假设与版本不变；session-set 包 program 时才提交	批 2
+C45	D1	操作	program 经 execute、fn 与 call 经 execute	program 得结果；后两个在第 2 步 Unsupported	批 2
+C46	D1	深度	fn down(n) := { if n == 0 then { 0 } else { call down(n - 1) } }，call down(100000)，max_frames 200000，其他限额放大到够用	0；2 MiB 栈，debug 构建	批 2
+C47	D1	深度	同上，max_frames 50000，其他限额同样放大	ResourceLimit，Frames；不溢出	批 2
+C48	CD-128	会话操作数	会话有 fn sq(x) = x^2：eval sq(3) + 1；expand (sq(x) + 1)^2；literal [sq(3), 1]；col-len [sq(1)]	10；展开式；[9, 1]；1（R24）	批 3
+C49	CD-128	会话操作数	没有会话：eval sq(3) + 1；有会话：eval sq(1, 2)	都报 Syntax	批 3
+C50	D1	approx 与假设	会话 y: positive，approx piecewise(x > 0, x, y)，binding x = 2	2（R14）	批 2
+C51	D1	approx 与假设	会话 a: positive、x: negative：approx a + x 与 approx x + 0/a，binding x = 2	OutsideDomain，不再是 UnknownSymbol（R14）	批 2
+C52	D1	approx 与假设	会话 x: negative，approx x，binding x = 2；scope 里写 y: positive 而 y 没有值	OutsideDomain；UnknownSymbol（照旧）	批 2
+C53	D2	帧	call fact(6)，max_frames 7 与 6	720；ResourceLimit，Frames（R11）	批 2
+C54	D2	帧	名字各不相同的三个函数，在递归 1、10、1000 层处出错（max_frames 放大）	错误行的位置与嵌套帧数相同，行里没有函数名，d 仍为 1，行长不超过 B	批 2
+C55	D2	帧	max_frames 为 0：program { 1 } 与 eval 2 + 3	ResourceLimit；5	批 2
+C56	D2	帧	循环 2000 轮、max_frames 1	成功：循环不开帧	批 2
+C57	D2	帧	超出 work、帧、存储之后用同一个 Context 再调用	能算；open_frames 与 retained 回到原值	批 2
+C58	D2	帧	帧里的绑定加上待用的值恰为 max_storage_bytes、少 1	成功；ResourceLimit，scope Frame 或 Temporary	批 2
+C59	D3	迭代	iter-map、iter-filter 经命令入口，各 1 正例、1 负例（第二个操作数不是函数）	迭代器；Unsupported	批 3
+C60	D3	迭代	100000 层 map 链：建链、步进、物化、复制、释放	2 MiB 栈、debug 构建通过，不标 ignore	批 3
+C61	D3	迭代	循环里建 100000 层 map 链	同上	批 3
+C62	D3	迭代	谓词得 True、False、Unknown、数	留；跳过；Undecided；Unsupported；后两种停在步进之前（R16）	批 3
+C63	D3	迭代	map 与 filter 夹在 zip 里，被别的持有者共享时步进	原来的迭代器不变；复制先计费（R18）	批 3
+C64	D3	迭代	步的函数里又对迭代器 iter-collect	结果正确；帧数照 R11，不用宿主栈	批 3
+C65	D3	迭代	预测：map 随源，filter 只在源为 0 或无穷时知道	照编码契约的定义	批 3
+C66	D3	迭代	冻结的 5 条 argument_errors 子例与 iter-map、iter-filter 两条登记断言	移植；PORTING.md 与清单测试随改	批 3
+C67	D4	值种类	user-function、program：登记、存储费用、相等、显示、编码、往返	照种类表与费用公式；两次运行与不同构造次序的字节相同	批 1
+C68	D4	值种类	Map、Filter 两种 stage 的编码与往返，函数带捕获	再编码得原字节；解码后余下的序列相同	批 3
+C69	D4	编码	35 种形状各 1 份，出自 v05-t04-shapes.tsv	编码、解码、再编码字节相同	批 1
+C70	D4	编码	捕获键乱序、重复；参数重复；表外的命令与词；禁用的名字；截断	InvalidEncoding	批 1
+C71	D4	编码	含函数与程序的列表、记录、映射、迭代器经编码器	成功，不报不可编码	批 3
+C72	D4	显示	{ if (true) then { 1 } else { 2 } } 与去掉括号的一棵	两种显示，各自读回原树（R21）	批 1
+C73	D4	显示	命令调用、词、无操作数的 iter-product、字符串含 U+202E、U+2028、U+200B、U+0085	照 ADR-0118 第 16 条；读回相同；行不断开（CD-152）	批 1
+C74	D4	显示	显示恰为 max_output_bytes、少 1	成功；ResourceLimit，不写半行	批 1
+C75	D4	深度	捕获值深度恰为 max_depth 减 1、再多 1；局部函数同样	成功；ResourceLimit（R10）	批 1
+C76	D4	深度	100000 层闭包链：建、比较、编码、显示、释放	2 MiB 栈上通过	批 1
+C77	D5	切片	programs 切片启用，53 行各照切片表	待启用的只剩 terminal_session	批 4
+C78	D5	缓存键	0x4A、0x4B 作已编译输入的契约向量各 1 条	照 R26	批 4
+C79	D6	截止	假时钟在循环、递归与迭代的步里走过截止时间	DeadlineExceeded；会话不变	批 2
+C80	D6	泄漏	checks/allocation：函数、程序、闭包链、map 链、失败的调用与循环	0 B	批 4
+C81	D6	调用关系	for 经 X5 的步进；fn 与 session-set 包 program 的提交、读会话绑定与捕获经会话环境	线程内计数增加；带捕获的函数值作类型层见证	批 2
+RB01	RB	fn	fn affine(x) = a*x + 1，会话有 a	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB02	RB	fn	fn fact(n) := { … }	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB03	RB	call	call affine(2)	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB04	RB	call	call fact(5)	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB05	RB	call	call make(2)，返回闭包	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB06	RB	program	{ let t = 0; for x in run iter-range(0, 4) do { let t = t + x }; t }	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB07	RB	program	局部 fn、if 与 call	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB08	RB	program	{ run approx(sqrt(2), 40) }	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB09	RB	program	读会话的大列表并拼接	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 2
+RB10	RB	iter-map	iter-map r inc	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 3
+RB11	RB	iter-filter	iter-filter r big	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 3
+RB12	RB	iter-collect	对 map 链收集	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 3
+RB13	RB	iter-step	对跳过三次的 filter 走一步	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 3
+RB14	RB	eval	eval sq(3) + 1，会话有 sq	work 与存储恰够、少 1；每个计费处取消；之后会话、版本、retained 不变	批 3
+RB15	RB	随机	固定种子 6,000 个请求：程序 3,000、fn 与 call 2,000、iter-map 与 iter-filter 1,000	不 panic；同一请求两次运行字节相同	批 3
