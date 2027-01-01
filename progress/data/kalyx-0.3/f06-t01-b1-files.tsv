@@ -1,0 +1,27 @@
+file	use
+src/program/measure.rs	新文件：单元的费用与深度
+src/program/decimal.rs	新文件：有限小数的判断与写出
+src/encoding/containers.rs	函数与程序作为一层打开、收起
+src/encoding/pieces.rs	逐段写出
+src/encoding/keys.rs	放宽到编码模块内可见：读一个映射键
+src/encoding/reader.rs	放宽到编码模块内可见：约分检查
+src/encoding/terms.rs	放宽到编码模块内可见：关系与性质的代码
+src/encoding/cache_key.rs	kalyx#286 先合，已编译输入的兑现由后合的本批做
+src/command/line.rs	两个变体的 8 字段输出行
+src/value.rs	相等、深度、释放与预扫穿过闭包；辅助改为 crate 内可见
+src/value/collection.rs	同上
+src/value/collection/iteration.rs	同上
+src/value/collection/iteration/graph.rs	同上
+src/value/collection/display.rs	只放宽可见性：写字符串与整数
+src/value/collection/tree.rs	只放宽可见性：费用求和
+src/value/polynomial.rs	只放宽 push_charged 的可见性
+src/syntax.rs	一行，只放宽可见性（级 2 审，OD-C201）
+src/syntax/parser.rs	一行，只放宽可见性（级 2 审，OD-C201）
+checks/allocation/src/encoding.rs	分配检查加函数与程序各一条：声明 8,000 项而没有内容的输入
+README.md	种类的个数与列举
+docs/formal-verification.md	种类的个数与列举
+docs/components/session/contract.md	种类的个数与列举
+docs/components/command/contract.md	种类的个数与列举
+docs/components/syntax/contract.md	种类的个数与列举
+docs/components/dependencies/contract.md	种类的个数与列举
+vectors/README.md	种类的个数与列举
