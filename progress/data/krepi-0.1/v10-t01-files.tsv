@@ -1,0 +1,17 @@
+row	batch	class	paths	reading	estimate	cap	criterion	content
+FS1	1	陈述侧新模块：抄写的表示	verification/Krepi/Statements/Vm/{ObjectsRepresentation,PageTablesRepresentation}.lean	插入行	430	645	D2	对象表、配额、写集、审计计数与页表集、写计划的读法，写在本目标自己的生成定义上；先例 Waits/ObjectsRepresentation、PageTables/Representation。简称：V 为 docs/domains/memory/vm/，FV 为 docs/formal-verification.md
+FS2	1	陈述侧新模块：关系、前提、写集	verification/Krepi/Statements/Vm/{Representation,Premises,WriteSets}.lean	插入行	600	900	D2	表 YP 的关系与具名前提；每个入口写进缓冲的键；什么没有变
+FS3	1	陈述侧新模块：13 条精化陈述；登记	verification/Krepi/Statements/Vm/{Config,Pool,Operations,Steps}.lean；verification/statements.json	插入行	560	840	D2	Config：CheckConfig；Pool：PoolNew、PoolFree、PoolTake、PoolNext；Operations：RegionsNew、Reserve、Commit、Decommit、Mprotect、Release；Steps：Acknowledge、RevokeStep。statements.json 由命令写，不计行
+FS4	1	见证	verification/Krepi/Statements/Vm/Witnesses.lean	插入行	350	525	D2	前提能同时成立，且各写入口在这样的状态上成功：运行中的进程、正在装载的、页表已撤的各一个状态
+FS5	1	计划态证明桩	verification/Krepi/Proofs/Vm/Refinement/{Config,Pool,Operations,Steps}.lean	插入行	170	255	D2	计入证明的停止线
+FS6	1	文档（陈述 PR）：证明页	docs/domains/memory/vm/proof.md	净增	90	150	D2、D5	前提表补“缓冲是空的”与 `revoke_step` 的任意缓冲，改调用前提与 FreeFramesZero 两行；关系写到字段；“The boot”一条补区表的行；陈述与证明的去处
+FS7	1	文档（陈述 PR）：其余	docs/domains/memory/vm/{contract,specification}.md；docs/formal-verification.md；docs/features/kernel/{private-memory,kernel-memory}.md	净增	25	60	D2	契约的未证清单补 head_key；FV 的陈述数；功能页一句
+FS8	1	文档字符串（陈述侧）	verification/Krepi/SpecProperties/Vm/{Align,AlignCreation,AlignPages,Errors,Invariants,Properties}.lean；verification/Krepi/SpecTests/Vm/Stp.lean	插入行	300	450	D2	已登记的 150 条陈述各补一行 Feature，命题与定义不变；照 krepi/0.1/V06/T01、krepi/0.1/V07/T01 的先例，每条约 2 行
+FP1	2	证明：第一个证明 PR	verification/Krepi/Proofs/Vm/Refinement/；verification/statements.json	插入行	7,200（5,400–9,400）	与 FP2、FS5 合计 20,000，停止线	D2	对象表的共用部分；CheckConfig、PoolNew、PoolFree、PoolTake、PoolNext、RegionsNew、Reserve、RevokeStep 8 条
+FP2	3	证明：第二个证明 PR	verification/Krepi/Proofs/Vm/Refinement/；verification/statements.json	插入行	6,800（5,100–9,100）	同上	D2	页表的共用部分；Commit、Decommit、Mprotect、Release、Acknowledge 5 条
+FP3	2	文档字符串（证明侧）	verification/Krepi/Proofs/Vm/{Align,AlignCreation,AlignPages,Errors,Invariants,Properties,Stp}.lean	插入行	160	240	D2	证这 150 条的定理各补一行 Feature，照 krepi/0.1/V07/T01 的 FP3；由证明会话在第一个证明 PR 里做，不计入停止线
+FR1	4	注册表	verification/{targets,shards,open}.json；verification/extraction.toml	插入行	1000	1500	D1、D3	正式登记、份、30 个变异、义务；说明去掉“还没有这些函数”，填 feature（KD-605）；shards.json 的实测值；open.json 由命令写出，不计
+FR2	4	vm 的四份页（登记 PR）	docs/domains/memory/vm/{proof,contract,requirements,specification}.md	净增	100	180	D1、D4、D5	proof.md 定稿；契约的未证清单删去两行，逐个列出没有到达的 7 个函数，承接 0.2
+FR3	4	资格用例	verification/qualification/{src/lib.rs,cases.json}；xtask/src/krepi/cases.rs；docs/porting/verification-qualification.md	插入行	400	750	D4	批 1 冻结的写法各一个用例；cases.rs 与最后一页只为列出可改的文件（KD-367）
+FR4	4	其余文档（登记 PR）	docs/formal-verification.md；docs/architecture.md；docs/features/kernel/{private-memory,kernel-memory}.md；docs/features/README.md；README.md；.github/assets/{architecture,architecture-dark}.svg；docs/domains/memory/page-tables/{proof,contract}.md；docs/domains/objects-capabilities/{objects,capabilities,creation,lifecycle}/proof.md	净增	60	120	D1、D5	目标数、道与份的表；别的组件的证明页只在点名 vm 是计划态的句子改字
+FR5	4	源码变异的存活清单	verification/mutants/vm.json	不计行	—	—	D3	由命令写出，逐条归类
