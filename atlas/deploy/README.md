@@ -493,7 +493,7 @@ what was said last of it stands then, and so does how far each command is as lon
 those without a result, 10 at most, withdrawals before all else and then the oldest first, at once when there are some, else when one comes
 or the time is over. A command is given again until its result is here. The verifier asks again only once it has given a request
 up, so one that still waits for its turn when a newer one has come changes nothing: it is a `503`, `why` being `overtaken`, as a
-result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`. So that nothing that a session writes stands in the way of a command, what the sessions reported, `talk` and `notices` together are 128 KiB at most, the rest going with the next
+result is taken only with a `200`. A body over 256 KiB is a `413`, one that is not this a `400`. So that nothing that a session writes stands in the way of a command, what the sessions reported, `talk` and `notices` together are 120 KiB at most, the rest going with the next
 report (`ROOM` in `../verifier/carry.ts`), and after a `413` too the verifier sends the report without them.
 
 **The file.** `commands.sqlite3` on the volume, with a rollback journal and `synchronous=EXTRA`: a command is on the disk before it is
