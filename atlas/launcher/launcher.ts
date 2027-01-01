@@ -385,7 +385,7 @@ export class Launcher {
     for (const s of this.roster.sessions) this.putAway(s);
   }
 
-  /** Keep what the session reported and the ledger does not have; of that, what waits in the ledger agent's queue a server that came later is told to ask after. */
+  /** Keep what the session reported and the ledger does not have; of that, what waits in the ledger agent's queue, or may, a server that came later is told to ask after. */
   private heed(s: Session): void {
     const channel = this.links.get(s.id)?.channel, wrote = channel?.state?.wrote;
     if (!channel || !wrote) return;
@@ -406,7 +406,7 @@ export class Launcher {
       }
     }
     for (const { draft, written } of s.unwritten?.reports ?? []) {
-      if (written.is !== 'queued' || wrote[draft.id] || heard.has(draft.id)) continue;
+      if ((written.is !== 'queued' && written.is !== 'unknown') || wrote[draft.id] || heard.has(draft.id)) continue;
       heard.set(draft.id, 'asked after');
       channel.tell({ op: 'write', draft, waits: true });
     }

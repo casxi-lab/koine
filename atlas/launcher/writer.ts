@@ -77,19 +77,26 @@ export async function write({ task, ledger, draft, waits }: Given, m: Means): Pr
     const why = await lacks(ledger.koine, task, draft.payload.criteria as string[], read, m);
     if (why) return over({ is: 'failed', code: why });
   }
-  /** One that waited, and waits no more: it is only asked whether it is there. */
+  /** One of a batch's phases that waited since an earlier call; and, once it waits no more, that it is only asked whether it is there. */
+  const isLate = waits === true && isStage(draft.type);
   let isAsked = false;
+  /** Whether it may be in the agent's queue: that has to be empty before it is sent, or it would be there twice. */
+  let mayWait = waits === true;
   /** What is said when the time is over. */
   let last = { is: 'failed', code: 'unreachable' } as Written;
+  const lost = () => {
+    last = { is: 'unknown' };
+    mayWait = true;
+  };
   const say = async (request: Record<string, unknown>): Promise<Answer | undefined> => {
     try {
       const a = await (m.ask ?? ask)({ socket: ledger.socket, agentUid: ledger.agent, readPeer: m.readPeer, timeoutMs: Math.max(1, Math.min(ONE_MS, left())) }, request);
       // It failed on the request and does not say how far it had come.
-      if (!a.ok && a.code === 'internal') last = { is: 'unknown' };
+      if (!a.ok && a.code === 'internal') lost();
       return a;
     } catch (e) {
-      if (e instanceof PeerMismatch) last = { is: 'failed', code: 'not-the-agent' };
-      else if (e instanceof NoAnswer && request.op === 'submit') last = { is: 'unknown' };
+      if (e instanceof PeerMismatch && last.is !== 'unknown') last = { is: 'failed', code: 'not-the-agent' };
+      else if (e instanceof NoAnswer && request.op === 'submit') lost();
       return undefined;
     }
   };
@@ -98,30 +105,31 @@ export async function write({ task, ledger, draft, waits }: Given, m: Means): Pr
       if (left() <= NEXT_MS) return over(last);
       await sleep(NEXT_MS);
     }
-    // One in the agent's queue is not sent again before that is empty: it would be there twice.
-    const a = await say(waits ? { op: 'flush', actor } : submit);
+    const a = await say(mayWait ? { op: 'flush', actor } : submit), now = of(a?.outcomes?.[0]);
     // All of them first, for the agent tells each once.
     rejected.push(...(a?.rejected ?? []).filter(r => r.id !== draft.id));
+    // What became of it now, before what the agent has to tell of it from before.
+    if (now && now.is !== 'refused') return over(now);
     for (const r of (a?.rejected ?? []).filter(r => r.id === draft.id)) {
-      const own = isStage(draft.type) ? refusalOf(r) : refusal(r.code, r.reason);
+      const own = isLate ? refusalOf(r) : refusal(r.code, r.reason);
       if (own) return over(own);
     }
     if (!a) continue;
-    if (waits && a.ok) {
+    if (mayWait && a.ok) {
       if ((a.waiting ?? 0) > 0) return over({ is: 'queued' });
-      waits = false;
-      // It was stored, or refused, which the agent may have told somebody else. One of a batch's phases is not to be written now: it would come after
-      // those that were written since, and the board go back to it. So the ledger is asked with what no event of a batch expects: of an
-      // id that it has it says so first (deploy/atlas_server/ledger.py), and else it refuses.
-      if (isStage(draft.type)) {
+      mayWait = false;
+      // It was stored, or refused, which the agent may have told somebody else, or never got there. One of a batch's phases that waited since an earlier
+      // call is not to be written now: it would come after those that were written since, and the board go back to it. So the ledger is asked with what no
+      // event of a batch expects: of an id that it has it says so first (deploy/atlas_server/ledger.py), and else it refuses. All others are sent
+      // again: one that is there is not written twice.
+      if (isLate) {
         isAsked = true;
         submit = { ...submit, events: [{ ...event, expect: 0 }] };
       }
       continue;
     }
     if (isAsked && a.outcomes?.[0]?.code === 'server-409' && refusalOf({ code: '', reason: a.outcomes[0].reason! }).is === 'refused') return over({ is: 'failed', code: 'not-there' });
-    const said = of(a.outcomes?.[0]);
-    if (said) return over(said);
+    if (now) return over(now);
     const code = a.outcomes?.[0]?.code ?? a.code ?? 'no-outcome';
     if (last.is !== 'unknown') last = { is: 'failed', code };
     if (!a.outcomes && !PASSING.has(code) && code !== 'internal') return over(last);

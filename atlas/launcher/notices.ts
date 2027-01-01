@@ -224,7 +224,7 @@ export class Notices {
     // One that was left is not written down anew: what is known of it may still come from the server that was told to write it.
     if (said && !said.has(id) && (e !== n || n.state !== 'left' || ledger.is === 'queued')) {
       said.set(id, 'write');
-      channel.tell({ op: 'write', draft: { id, ...draft() }, ...(ledger.is === 'queued' && { waits: true }) });
+      channel.tell({ op: 'write', draft: { id, ...draft() }, ...(ledger.is !== 'writing' && { waits: true }) });
     }
     if (ledger.is === 'writing' && this.waited(id) >= WRITE_MS) {
       e.ledger = { is: 'unknown' };
