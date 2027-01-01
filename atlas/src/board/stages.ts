@@ -186,9 +186,10 @@ const MESSAGE: Partial<Record<StageName, (s: Stage) => Said>> = {
 const HELD_UP: Readonly<Partial<Record<Reason | Waits | 'session-stopped still-running', string>>> = {
   launcher: '调度程序没有答话', 'launcher-old': '调度程序是旧的一版，重新装过才送得到', 'session-stopped': '它停着，重新打开了就送', opening: '它正在起', unread: '读不到它的状态', 'still-running': '它没有起好，原来的进程还在',
   'session-stopped still-running': '签过“停止”，它没有停下来；给它签“重启”或发一条消息，就送', 'no-turn': '四次都夹在别的回合里，没有轮到它；给会话签“重启”，重启好了就再送',
+  'old-channel': '它里面送消息的程序是旧的一版；给会话签“重启”，重启好了就送',
   elsewhere: '它在别的进程里开着，或者读不出来', 'asked-unread': '调度程序读不出问过的题的账，要到 Mac 上看',
 };
-const UNSENT: Readonly<Partial<Record<Reason, string>>> = { closed: '任务关闭了', cleared: '换了对话', 'old-channel': '要先重启', 'key-revoked': '通行密钥已吊销' };
+const UNSENT: Readonly<Partial<Record<Reason, string>>> = { closed: '任务关闭了', cleared: '换了对话', 'key-revoked': '通行密钥已吊销' };
 const SEE = '要它自己去看台账。';
 /** How far an answer is, once the ledger has it (states 6 to 13). */
 export function answerSaid({ at, reason, detail }: Stage): Said {

@@ -9,6 +9,7 @@ import { type Ask, askedOf } from '../../shared/ask.ts';
 import { recordOf } from '../claude.ts';
 import { type AnswersAnswer, type Became, type Given, readRequest, type Written } from '../protocol.ts';
 import { TAKES } from '../wire.ts';
+import { writeFixed } from '../files.ts';
 import { at, type Claude, removeDirs, Rig, START, Stopped, TASK } from './world.ts';
 
 afterEach(removeDirs);
@@ -416,16 +417,13 @@ describe('an answer', () => {
     expect(t.got(t.world.last).length).toBe(1);
   });
 
-  it('A02/T03, case 24: is not given where its task is closed, another conversation is there, the channel server is an old one, or the record is gone', async () => {
-    const t = await Asked.with(), [a, b, c] = await t.asked(ONE, OTHER, ONE);
+  it('A02/T03, case 24: is not given where its task is closed, or another conversation is there', async () => {
+    const t = await Asked.with(), [a, b] = await t.asked(ONE, OTHER);
     await t.sync([], { [TASK]: { state: 'cancelled', at: at(0) } });
     expect(await t.carry(1, t.answer(a))).toEqual([{ state: 'not-done', reason: 'closed' }]);
     await t.sync([], { [TASK]: { state: 'open', at: at(0) } });
     t.c.set('idle', 'another');
     expect(await t.carry(1, t.answer(b, {}, OTHER))).toEqual([{ state: 'not-done', reason: 'cleared' }]);
-    t.c.set('idle');
-    t.c.state = { ...t.c.state!, version: 'old' };
-    expect(await t.carry(1, t.answer(c))).toEqual([{ state: 'not-done', reason: 'old-channel' }]);
     expect(t.got()).toEqual([]);
   });
 
@@ -1012,9 +1010,9 @@ describe('an answer that comes into another turn', () => {
     expect((await r.t.do('advance')).answer.ok).toBe(true);
   });
 
-  it('A02/T03, case 24: where it can never be said again it is over, and says why: its task is closed, another conversation is there, the channel server is an old one, the record is gone', async () => {
+  it('A02/T03, case 24: where it can never be said again it is over, and says why: its task is closed, another conversation is there, the record is gone', async () => {
     const ends: [string, (t: Asked) => unknown][] = [
-      ['closed', t => t.sync([], { [TASK]: { state: 'complete', at: at(0) } })], ['cleared', t => t.c.set('busy', 'another')], ['old-channel', t => (t.c.state = { ...t.c.state!, version: 'old' })],
+      ['closed', t => t.sync([], { [TASK]: { state: 'complete', at: at(0) } })], ['cleared', t => t.c.set('busy', 'another')],
       ['not-opened', async t => {
         const { c } = t, record = recordOf(c.account, c.id)!;
         c.die();
@@ -1029,6 +1027,36 @@ describe('an answer that comes into another turn', () => {
       await end(t);
       expect(await t.carry(1, g), reason).toEqual([{ state: 'merged', reason, since, ...(reason === 'not-opened' && { detail: 'record' }) }]);
       expect(t.seqs(), reason).toEqual([1]);
+    }
+  });
+
+  it('A02/T03, case 24: with an older channel server in its session it waits for that to be opened anew, whether it was sent before or not, keeps nothing back, and goes on then', async () => {
+    for (const how of ['not sent', 'merged', 'own'] as const) {
+      const { t, g } = how === 'merged' ? await merged() : await (async () => {
+        const t = await Asked.with(), [decision] = await t.asked(ONE), g = t.answer(decision);
+        if (how === 'own') await t.carry(1, g);
+        return { t, g };
+      })(), OLD = { state: 'received', reason: 'old-channel', ...(how !== 'not sent' && { since }) }, before = t.seqs();
+      // A launcher with a newer channel server takes the place of this one: each session that is open has the one from before.
+      t.world.channel = 'a newer one';
+      writeFixed(t.installed);
+      t.start();
+      expect(await t.carry(1, g), how).toEqual([{ 'not sent': OLD, merged: OLD, own: THERE }[how]]);
+      if (how !== 'not sent') t.c.finish();
+      expect(await t.carry(1300, g), how).toEqual([OLD]);
+      const step = await t.do('advance');
+      await t.carry(1, g);
+      expect([step.answer.ok, t.c.got.at(-1)!.number, t.seqs()], how).toEqual([true, step.number, before]);
+      t.c.finish('做了');
+      await t.restart();
+      await t.carry(3, g);
+      t.c = t.world.last;
+      t.c.finish();
+      await t.carry(1, g);
+      expect(t.seqs(), how).toEqual([...before, before.length + 1]);
+      t.c.ack(g.number);
+      t.c.finish();
+      expect(await t.carry(1, g), how).toEqual([DONE]);
     }
   });
 

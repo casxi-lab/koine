@@ -2071,11 +2071,11 @@ agent through the same client, with the same check and the same `--agent-user`
    | The ledger agent | `ask` is refused with `not-project-session`, which the session hears. Nothing is registered |
    | The launcher | The verifier keeps each answer and says `等会话能收：调度程序是旧的一版，重新装过才送得到`; it is sent once the newer launcher is there |
    | The verifier | The questions are registered. What is signed is in the ledger and is never sent, for its question was not kept: the session has to be told to look |
-   | The channel server of a session | No tool, and `没有送到会话：要先重启` |
+   | The channel server of a session | No tool. An answer to what it has asked waits, as after each launcher with another channel server: `等会话能收：它里面送消息的程序是旧的一版；给会话签“重启”，重启好了就送` |
 
    **Back** is to install the older one of each, in the other order; nothing is to be taken out of a config. What the newer ones have noted is in two files that the older ones do not read, `asked.json` in the launcher's `<state>` and `answers.jsonl` in the verifier's, and stays there:
 
-   - An answer that was on its way stays where it is, and is in the ledger as before. It goes on once the newer ones are back. One that is signed in between is not sent, then either. The mark of 先停一下 is as it was.
+   - An answer that was on its way stays where it is, and is in the ledger as before. It goes on once the newer ones are back; where its session was opened anew meanwhile, and so has the older channel server, only after that is restarted. One that is signed in between is not sent, then either. The mark of 先停一下 is as it was.
    - **The sessions that were opened meanwhile have to be restarted once**: to the older launcher they have another channel server (`oldChannel`), and no message gets into them until then.
    - One of them that calls `ask` while the older launcher is there is cut off from it for 15 seconds, hears `不知道记没记下`, and is connected again. Nothing was registered then.
 

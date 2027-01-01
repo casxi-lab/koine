@@ -184,7 +184,7 @@ export class Launcher {
     });
     this.questions = new Questions({
       ...files, sight: {
-        ...sight, hinders: this.hinders, isStopped: this.isStopped, isAwaited: s => this.openOf(s).some(c => c.state !== 'delivered'), isPaused: s => this.roster.marks[s.task]?.paused ?? false,
+        ...sight, hinders: this.hinders, isStopped: this.isStopped, hasOldChannel: s => this.hasOldChannel(s), isAwaited: s => this.openOf(s).some(c => c.state !== 'delivered'), isPaused: s => this.roster.marks[s.task]?.paused ?? false,
         again: (at, s, say) => void this.due.push({ at, s, say }),
       },
     });
@@ -814,7 +814,6 @@ export class Launcher {
       this.unopened.set(s.id, { at: this.clock(), why: now.became });
       return waits(now.became);
     }
-    if (this.hasOldChannel(s)) return { state: 'not-done', reason: 'old-channel' };
     const file = this.fileOf(s);
     if (!file || !this.stateOf(s)) return waits({ reason: 'unread' });
     return file.id === s.id ? undefined : { state: 'not-done', reason: 'cleared' };

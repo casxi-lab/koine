@@ -41,6 +41,8 @@ export interface AnswerSight extends Pick<Sight, 'sessions' | 'channelOf' | 'fil
   hinders(s: Session, by: string): Became | undefined;
   /** Whether the owner has signed that it is to stop, and nothing was said in it since; also where it has outlived that. */
   isStopped(s: Session): boolean;
+  /** Whether its channel server is not the one that is installed: from before that knew of answers, perhaps. */
+  hasOldChannel(s: Session): boolean;
   /** Have what was signed `at` a time said in it again, when it is next of all that is. */
   again(at: string, s: Session, say: () => void): void;
   /** Whether a command of the owner's is on its way into it. */
@@ -167,7 +169,7 @@ export class Questions {
   /** Whether it came into another turn and is said again as soon as it can be, with nothing else to wait for. */
   private isNext(a: Answer, s: Session): boolean {
     const track = this.tracks.get(a), g = this.givenNow(a), { sight } = this.o;
-    return track?.isRead === true && isMerged(track) && g !== undefined && !g.revoked && this.isLeft(a, s) && !sight.isStopped(s);
+    return track?.isRead === true && isMerged(track) && g !== undefined && !g.revoked && this.isLeft(a, s) && !sight.isStopped(s) && !sight.hasOldChannel(s);
   }
   /** Whether one that was said again is in its turn there, or may be about to. */
   hasItsTurn = (s: Session): boolean => this.sentTo(s).some(({ a, track }) => track?.isRead === true && hasItsTurn(track, a.seq, this.o.clock()));
@@ -361,6 +363,7 @@ export class Questions {
     const track = this.tracks.get(a)!, last = track.arrivals.at(-1), file = this.o.sight.fileOf(s)!;
     if (isBehind(a, track)) return this.change(a, { state: 'unknown', detail: undefined });
     if (!this.isLeft(a, s)) return { state: 'received', reason: 'no-turn' };
+    if (this.o.sight.hasOldChannel(s)) return { state: 'received', reason: 'old-channel' };
     if (a.seq === 0) this.send(asked, a, g, s);
     else if (last?.ended !== undefined && !nextHasBegun(track, this.o.clock(), file)) this.o.sight.again(g.at, s, () => this.send(asked, a, g, s));
     return undefined;

@@ -51,7 +51,7 @@ export async function askAll(tasks: readonly string[], { dir, count, seed, socke
   for (const t of tasks) git('-C', plan, 'worktree', 'add', '-q', '--detach', path.join(worktrees, 'koine', t.split('/').slice(1).join('-').toLowerCase()));
   const ledger = { socket, agent: process.getuid!(), worktrees, projects: ['koine'], koine: plan }, links = new Map<string, Link>(), all: Session[] = [];
   // No answer comes here, which alone wants to know more of a session.
-  const none = () => undefined, sight = { sessions: () => all, channelOf: (s: Session) => links.get(s.id), fileOf: none, recordOf: none, written: () => 0, hinders: none, isStopped: () => false, again: none, isAwaited: () => false, isPaused: () => false };
+  const none = () => undefined, sight = { sessions: () => all, channelOf: (s: Session) => links.get(s.id), fileOf: none, recordOf: none, written: () => 0, hinders: none, isStopped: () => false, hasOldChannel: () => false, again: none, isAwaited: () => false, isPaused: () => false };
   const questions = new Questions({ state, sight, now: () => Date.now(), clock: () => performance.now() }), ticking = setInterval(() => questions.tick(), TICK_MS);
   const there = new Set<Reporter>();
   try {

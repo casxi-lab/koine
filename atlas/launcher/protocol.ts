@@ -96,7 +96,7 @@ export type Reason =
   | 'elsewhere' // `detail`: the account that has another session of the task, or this conversation in a process of its own; `unread-3`: whether account 3 has one cannot be read. Of a restart that is `not-followed`: it was stopped, and is not opened again
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
-  | 'old-channel' // of a message: the session's channel server is from before there was a way to answer one; a restart brings the new one
+  | 'old-channel' // of a message: the session's channel server is from before there was a way to answer one; a restart brings the new one. An answer waits for that one (`received`)
   | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters
   | 'no-account' // an advance that starts a task: a dispatch does, and names the account
   | 'too-late' // more than five minutes old when it came
