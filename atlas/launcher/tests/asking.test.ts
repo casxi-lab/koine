@@ -78,7 +78,7 @@ describe('the numbers of the questions, and their events', () => {
     if (tasks.length > 0) r.planned(...tasks);
     await r.start();
     const dir = r.worktree('koine/0.4-a02-t03'), means = { readPeer: () => ({ uid: 0, gid: 0, pid: 0 }), planned: criteriaOf, ask: (async (_, request) => r.ask(request, dir)) as Means['ask'], sleep: async () => undefined };
-    const has = (draft: Omit<Draft, 'id'>, more: Partial<Means> = {}, of = TASK) => write({ task: of, ledger: r.of, draft: { id: id(), ...draft } }, { ...means, ...more });
+    const has = (draft: Omit<Draft, 'id'>, more: Partial<Means> = {}, of = TASK, ledger = r.of) => write({ task: of, ledger, draft: { id: id(), ...draft } }, { ...means, ...more });
     const numbers = (questions: Ask[], more: Partial<Means> = {}, of = TASK) => has({ type: TAKES, subject: of, payload: { questions: questions.map(q => askedOf(q, of)) } }, more, of);
     const opens = (number: string, q: Ask, of = TASK) => has({ type: 'decision.open', subject: number, payload: { ...askedOf(q, of) } }, {}, of);
     return { r, means, numbers, opens, has };
@@ -96,16 +96,19 @@ describe('the numbers of the questions, and their events', () => {
   });
 
   it('A02/T03, case 14: nothing is taken where the criterion is not in the plan, or the plan or the key table cannot be read', async () => {
-    const { r, numbers } = await rig(TASK), LATE = 'koine/0.4/A02/T09';
+    const { r, numbers, has } = await rig(TASK), LATE = 'koine/0.4/A02/T09';
     expect(await numbers([ask(), ask({ criteria: ['D9'] })])).toMatchObject({ written: { is: 'failed', code: 'criterion' }, missing: ['D9'] });
     expect((await numbers([ask({ criteria: ['D1'] })], {}, LATE)).written).toEqual({ is: 'failed', code: 'not-in-plan' });
     expect((await numbers([ask()], { planned: async () => ({ commit: 'c', criteria: ['D1'] }) })).written).toEqual({ is: 'failed', code: 'keys-unread' });
-    expect((await numbers([ask()], { planned: async () => undefined })).written).toEqual({ is: 'failed', code: 'plan-late' });
+    expect((await numbers([ask({ criteria: ['D1'] })], { planned: async () => undefined })).written).toEqual({ is: 'failed', code: 'plan-late' });
+    // With a criterion it is this that was not checked; without one it is the key table that is missing.
+    const unset = (...questions: Ask[]) => has({ type: TAKES, subject: TASK, payload: { questions: questions.map(q => askedOf(q, TASK)) } }, {}, TASK, { ...r.of, koine: undefined });
+    expect([(await unset(ask())).written, (await unset(ask({ criteria: ['D1'] }))).written]).toEqual([{ is: 'failed', code: 'keys-unread' }, { is: 'failed', code: 'plan-not-set' }]);
     // Without a criterion it does not matter whether the plan can be read, only the key table.
     expect((await numbers([ask()], { planned: async () => ({ commit: 'c', decisions: 'OD-D' }) })).written).toEqual({ is: 'stored' });
     expect((await numbers([ask({ criteria: ['D1'] })], { planned: async () => ({ commit: 'c', decisions: 'OD-D' }) })).written).toEqual({ is: 'failed', code: 'plan-unread' });
     rmSync(r.koine!, { recursive: true });
-    expect((await numbers([ask()])).written).toEqual({ is: 'failed', code: 'plan-unread' });
+    expect([(await numbers([ask()])).written, (await numbers([ask({ criteria: ['D1'] })])).written]).toEqual([{ is: 'failed', code: 'keys-unread' }, { is: 'failed', code: 'plan-unread' }]);
     expect(r.has('decision.open')).toEqual([]);
   });
 

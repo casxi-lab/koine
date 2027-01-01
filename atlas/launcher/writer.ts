@@ -160,7 +160,9 @@ async function take({ task, ledger, questions }: Pick<Given, 'task' | 'ledger'> 
     return plan && criteria.length === 0 ? { ...plan, criteria: [] } : plan;
   };
   const why = await lacks(ledger.koine, task, criteria, read, { ...m, planned });
-  if (why ?? (prefix === undefined ? 'keys-unread' : undefined)) return over({ is: 'failed', code: why ?? 'keys-unread' });
+  // Without a criterion the plan is read for the letter of the project's decisions alone.
+  if (why && criteria.length > 0) return over({ is: 'failed', code: why });
+  if (prefix === undefined) return over({ is: 'failed', code: 'keys-unread' });
   const request = { op: 'take', actor: { session: 'task', label: sessionNameOf(task) }, prefix, events: questions.map(payload => ({ type: 'decision.open', payload })) };
   for (;;) {
     let a: Answer | undefined, code = 'unreachable';
