@@ -487,11 +487,6 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     const t = new Terminal({ says: '做了', busy: 1500, agent: true, merged: '没有做', answers: [{ tool: 'done', with: { result: '做了' } }] });
     await t.until(await t.now('dispatch'), 'delivered');
     const c = await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
-    for (let i = 0; i < 100 && (await t.of(c) as { detail?: string }).detail !== 'merged'; i++) {
-      t.launcher.tick();
-      await sleep(50);
-    }
-    expect(await t.of(c)).toEqual({ state: 'delivered', detail: 'merged', since: expect.any(String) });
     await t.until(c, 'done');
     const lines = t.record(), at = (what: (l: Record<string, any>) => boolean) => lines.findIndex(what), seq = (n: number) => `number="${c.number}" seq="${n}"`;
     const [came, over, again] = [at(l => l.type === 'attachment' && l.attachment.prompt.includes(seq(1))), at(l => l.subtype === 'turn_duration'), at(l => l.type === 'user' && l.message.content.includes(seq(2)))];

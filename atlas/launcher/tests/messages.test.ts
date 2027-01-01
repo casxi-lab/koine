@@ -523,7 +523,7 @@ describe('a message that comes into another turn', () => {
       expect([times(claude, c), await r.of(c)], ends).toEqual([[1], MERGED]);
       claude[ends]();
       r.wait(0.5);
-      expect(times(claude, c), ends).toEqual([1, 2]);
+      expect([times(claude, c), await r.of(c)], ends).toEqual([[1, 2], { state: 'sending', since: first }]);
       expect(claude.got.at(-1), ends).toEqual({ ...claude.got.find(m => m.number === c.number), seq: 2 });
       r.wait(0.5);
       expect(await r.of(c), ends).toEqual({ state: 'delivered', since: first });

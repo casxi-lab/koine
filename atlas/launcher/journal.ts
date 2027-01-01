@@ -92,7 +92,7 @@ export class Journal {
     } else if (l.what !== 'archived' && l.what !== 'dropped') {
       const c = this.commands.get(l.digest);
       if (!c) throw new Error('of a command that was not received');
-      if (l.what === 'sending') Object.assign(c, { state: 'sending', seq: l.seq, from: l.seq === 1 ? l.from : c.from });
+      if (l.what === 'sending') Object.assign(c, { state: 'sending', detail: undefined, seq: l.seq, from: l.seq === 1 ? l.from : c.from });
       else if (l.what === 'result') Object.assign(c, { state: l.state, reason: l.reason, detail: l.detail, since: l.since });
       else throw new Error('of no kind it knows');
     }
