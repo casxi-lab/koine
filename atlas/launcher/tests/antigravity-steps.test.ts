@@ -378,6 +378,22 @@ describe('T04: a restart', () => {
     expect([await of(r, b), (await report(r)).sessions.length, said(r).length]).toEqual(['not-done not-opened record', 1, 1]);
   });
 
+  it('case 31: where it is told something after it has stopped, and before the words are said, it is stopped again first, three times at most', async () => {
+    for (const times of [1, 2, 99]) {
+      const r = await rested(), { app } = r, runs: string[] = [];
+      let left = times;
+      app.last.say(byHand);
+      await r.pass(3);
+      app.fault = m => {
+        if (m === SAY) runs.push(app.last.run);
+        if (m === 'GetUserStatus' && app.asked('CancelCascadeInvocation') > 0 && app.last.run === 'IDLE' && left-- > 0) app.last.say(byHand);
+      };
+      const c = await restart(r);
+      await r.pass(40);
+      expect([await of(r, c), runs], `${times}`).toEqual(times === 99 ? ['not-followed still-running', []] : ['done', ['IDLE']]);
+    }
+  });
+
   it('case 31: of two the later counts', async () => {
     const r = await rested(), a = await restart(r), b = await restart(r);
     await r.pass(12);
@@ -701,6 +717,17 @@ describe('T04: what was left of the first batch', () => {
         seen.add(await status());
       }
     }
+    // And it comes to rest right after the table has said that it is at work.
+    let reads = 0;
+    app.fault = m => void (m === 'GetAllCascadeTrajectories' && app.last.run === 'RUNNING' && reads++ === 0 && setImmediate(() => app.last.finish()));
+    app.last.say(byHand);
+    for (let i = 0; i < 200 && reads === 0; i++) await r.pass(0.5);
+    expect(reads).toBe(1);
+    for (let i = 0; i < 14; i++) {
+      await r.pass(0.5);
+      seen.add(await status());
+    }
+    app.fault = undefined;
     expect([...seen].sort()).toEqual(['busy', 'idle']);
     app.last.say(byHand);
     await r.pass(10);

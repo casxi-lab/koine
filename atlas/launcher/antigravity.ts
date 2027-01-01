@@ -508,7 +508,7 @@ export class Antigravity {
     if (held) return back(held);
     if ('no' in state) return state.no === 'none' ? this.settle(c, GONE) : back({ reason: awayOf(state.no) });
     if (state.ok !== 'idle') this.works(s);
-    if (state.ok !== 'idle' || this.o.isPaused(s.task) || this.openOf(s).some(o => o !== c && !this.isOver(o))) return back();
+    if (state.ok !== 'idle' || this.openOf(s).some(o => o !== c && !this.isOver(o))) return back();
     if (!isRead) return back({ reason: 'app-unread' });
     // What was there before ends now: of one whose turn is over the ledger has nothing; and one that the owner has stopped there himself is not to be gone on with.
     const isCut = this.isCut(s);
