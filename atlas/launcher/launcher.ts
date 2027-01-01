@@ -804,6 +804,8 @@ export class Launcher {
     track.over = false;
     if (!file) return;
     const isAtRest = atRest(file), rested = isAtRest && this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
+    // Where the record is not there any more nobody reads that the turn has ended: then it has, once the session was at rest for ten seconds.
+    if (when === 'soon' && arrival && arrival.ended === undefined && rested && recordOf(this.accountOf(s), s.id) === undefined) arrival.ended = this.clock();
     // While the turn that it came into goes on it is not said again, however long that is: it would come into the same one.
     if (when === 'soon' && arrival && arrival.ended === undefined) return isMerged && !mayAgain ? this.unanswered(c, s, file, rested) : undefined;
     // In another's it was not done. In its own it may have begun what goes on in the background, and has some time for its answer.

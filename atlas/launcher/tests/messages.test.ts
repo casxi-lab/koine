@@ -570,6 +570,27 @@ describe('a message that comes into another turn', () => {
     }
   });
 
+  it('where the record of the session is not there any more its turn is over once the session was at rest for ten seconds, and it comes to an end, and keeps no step back', async () => {
+    for (const how of ['merged', 'own'] as const) {
+      const { r, claude, c } = await (how === 'merged' ? merged() : asked()), file = path.join(claude.account, 'projects', '-sample', `${claude.id}.jsonl`);
+      rmSync(file);
+      claude.record = () => undefined;
+      r.wait(900);
+      expect([times(claude, c), (await r.of(c)).state], how).toEqual([[1], 'delivered']);
+      claude.finish();
+      r.wait(9);
+      expect([times(claude, c), (await r.do('advance')).answer], how).toMatchObject([[1], { why: 'in-hand' }]);
+      r.wait(2);
+      expect([times(claude, c), (await r.of(c)).state], how).toEqual([[1, 2], 'delivered']);
+      claude.finish();
+      r.wait(11);
+      expect(await r.of(c), how).toEqual({ state: how === 'merged' ? 'merged' : 'no-report', since });
+      const step = await r.do('advance');
+      r.wait(1);
+      expect([step.answer, claude.got.at(-1)!.number, times(claude, c)], how).toMatchObject([{ ok: true }, step.number, [1, 2]]);
+    }
+  });
+
   it('may come into the next turn too, where that began at once; four times in all it is said, and if it never was a turn of its own, that is what is said of it', async () => {
     const { r, claude, c } = await merged();
     for (const n of [2, 3]) {
