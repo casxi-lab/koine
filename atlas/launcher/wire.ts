@@ -112,8 +112,8 @@ export interface Told {
   /** `taken`: it is on the disk, and there is more to come; all others are the end of the call. */
   is: 'taken' | 'sent' | 'unknown' | 'left' | 'acked' | 'asked' | 'refused';
   number?: string;
-  /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it. */
-  why?: Exclude<Left, 'app'> | typeof IN_APP | Misfit | 'too-many' | 'not-yours' | 'again' | 'unread';
+  /** Of `refused` also: too many are on the site already; the session was given no such notice, or has answered it; another conversation is in its place. */
+  why?: Exclude<Left, 'app'> | typeof IN_APP | Misfit | 'too-many' | 'not-yours' | 'again' | 'unread' | 'cleared';
   ledger?: Written;
   /** Of `asked`, what became of each question. */
   asked?: Became[];

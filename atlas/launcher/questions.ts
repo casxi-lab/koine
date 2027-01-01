@@ -165,6 +165,9 @@ export class Questions {
   private take(s: Session, call: string, questions: readonly Ask[]): Omit<Told, 'op' | 'call'> {
     let r = this.kept.find(r => r.call === call && r.session === s.id);
     if (!r) {
+      // After /clear the answer could not get to it: what the launcher opens again is the conversation from before.
+      const file = this.o.sight.fileOf(s);
+      if (file && file.id !== s.id) return { is: 'refused', why: 'cleared' };
       r = { call, take: randomUUID(), task: s.task, session: s.id, at: utc(this.o.now()), state: 'numbering', questions: questions.slice(0, AT_ONCE).map(q => ({ id: randomUUID(), asked: askedOf(q, s.task) })) };
       this.kept.push(r);
       this.save();

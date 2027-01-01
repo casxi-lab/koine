@@ -210,6 +210,7 @@ function saidOf(t: Told): ReturnType<typeof say> {
     case 'about': return say('没有收下：about 与 kind 一起写，只写编号：PR（koine#2248）、任务，或任务加判据（koine/0.4/A02/T02 D3）；它的项目要在这台 Mac 的名单里', true);
     case 'empty': return say('没有收下：text 里要有字', true);
     case 'unread': return say('没有收：调度程序读不出问过的题的账，要人去看。告诉负责人', true);
+    case 'cleared': return say('没有收：这里换过对话（/clear），回答送不进来。请负责人在网站上给这个会话签“重启”，回到原来的对话再问', true);
     default: return say(`${wrongWith(t.why as Unfit, NOTICE)}再发`, true);
   }
 }

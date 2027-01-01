@@ -102,6 +102,22 @@ describe('a question', () => {
     }
   });
 
+  it('A02/T03, case 24: is not taken from another conversation in the session\'s place, where no answer would come; from its own it is again, once that is opened', async () => {
+    const t = await Asked.with();
+    t.c.set('idle', 'another');
+    const call = t.c.ask(ONE);
+    t.wait(1);
+    expect(t.told(call)).toEqual({ op: 'told', call, is: 'refused', why: 'cleared' });
+    expect([t.c.drafts, existsSync(path.join(t.config.state, 'asked.json'))]).toEqual([[], false]);
+    await t.restart();
+    t.wait(1);
+    t.c = t.world.last;
+    t.c.finish();
+    expect(await t.asked(ONE)).toEqual(['OD-D901']);
+    await t.carry(1, t.answer('OD-D901'));
+    expect(t.got().length).toBe(1);
+  });
+
   it('A02/T03, case 12: one that waits in the agent\'s queue is asked after, by the same id, also through the server that the session has after a restart', async () => {
     const t = await Asked.with();
     t.c.ask(ONE);
