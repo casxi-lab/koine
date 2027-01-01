@@ -22,8 +22,11 @@
 // it was signed. The event that an advance is void (`void`) is of no signature and has no command: it may only make void one
 // that stands, by the key that signed that, and only where the ledger shows that it was not done.
 
+import { A_DAY, type Asked, FEWEST, MOST, OPEN, OPTION, problemOf, QUESTION, type Wrong } from '../ask.ts';
 import { commandProblem, type Command } from '../command/command.ts';
 import { questionText } from '../command/digest.ts';
+import { readSessionName, sessionNameOf } from '../session-names.ts';
+import type { Registration } from './facts.ts';
 import { jcs } from './jcs.ts';
 import { citedAnswer, ROLES, SHARED_PREFIX_PROJECTS } from './kinds.ts';
 import { isHalted } from './next.ts';
@@ -75,6 +78,8 @@ export interface GuardEvent {
   source: string;
   actor: { session: string; label: string; role?: string };
   payload: Record<string, unknown>;
+  /** When it was written (UTC). */
+  at?: string;
   /** The seq of the event a correction corrects (事件的键, `corrects`). */
   corrects?: number;
 }
@@ -112,6 +117,10 @@ export interface GuardContext {
   claimed?(task: string, claim: string): boolean;
   /** The SHA-256, in hexadecimal, of a text's UTF-8 bytes. */
   sha256?(text: string): string;
+  /** Of each decision its first registration, from the same events as `state` (facts.ts). Without this and `isInner` no session of a task registers one. */
+  registrations?(): ReadonlyMap<string, Registration>;
+  /** Whether an address is of a network of somebody's own (ledger/inner.ts). */
+  isInner?(address: string): boolean;
 }
 
 /** A refusal: a code a program can tell apart, and the reason for people. */
@@ -519,6 +528,36 @@ function findingGuards(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusa
   }
 }
 
+/** What is wrong with a question, and what its session is to do. */
+const ASK_WRONG: Record<Wrong, string> = {
+  long: `is too long (a question has at most ${QUESTION} characters, an option ${OPTION}): shorten it`, newline: 'has a line break: write it in one line', control: 'has a control character: take it out',
+  unseen: 'has a character that is not seen, or one that turns the order of the others round: take it out', broken: 'has an unpaired surrogate: take it out', empty: 'says nothing',
+  secret: 'has what looks like a key or a token: take it out, the ledger is public', mail: 'has an e-mail address: take it out, the ledger is public', path: 'has a path of this Mac: take it out, the ledger is public',
+  host: 'has the name of a host that is known only inside: take it out, the ledger is public', address: 'has a private or shared IP address: take it out, the ledger is public',
+  count: `has too few or too many options: give ${FEWEST} to ${MOST}`, twice: 'is there twice', recommended: 'is marked as recommended, and is not the first: put it first',
+};
+const DAY_MS = 24 * 3_600_000;
+/**
+ * The session of a task registers a question of its own task, and nothing else of what takes a number (写入者, 任务会话的提问; koine/0.4/A02/T03,
+ * design rows 11 and 15; OD-D732). Null: this is one; undefined: here no session of a task does.
+ */
+function taskAsks(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null | undefined {
+  const asked = ev.payload as unknown as Asked, [task] = asked.tasks;
+  if (!ctx.registrations || !ctx.isInner || ev.mode !== 'ledger' || ev.at === undefined) return undefined;
+  if (asked.tasks.length !== 1) return refuse('ask-one-task', 'the session of a task asks about that task: tasks names it, and no other');
+  if (ownerOf(ctx.spec, task) !== ev.project) return refuse('ask-other-project', `${task} is not ${ev.project}'s`);
+  const name = sessionNameOf(task);
+  if (ev.actor.label !== name) return refuse('ask-other-task', `${ev.actor.label} is not the session of ${task}, which is ${name}: a session asks about its own task`);
+  if (asked.asked_by !== name) return refuse('ask-asked-by', `asked_by is the session's own name, ${name}`);
+  const problem = problemOf(asked, ctx.isInner);
+  if (problem) return refuse(`ask-${problem.wrong}`, `${problem.option === undefined ? 'the question' : `option ${problem.option + 1}`} ${ASK_WRONG[problem.wrong]}`);
+  const own = [...ctx.registrations()].filter(([, r]) => r.session === 'task' && r.tasks[0] === task), since = Date.parse(ev.at) - DAY_MS;
+  const open = own.filter(([id]) => g.decisions[id]?.state === 'open').length;
+  if (own.filter(([, r]) => Date.parse(r.at) > since).length >= A_DAY) return refuse('ask-too-many', `${task} has asked ${A_DAY} questions in 24 hours, and no more are taken: go on with what needs no answer, and ask later`);
+  if (open >= OPEN) return refuse('ask-too-many-open', `${open} questions of ${task} have no answer yet, and no more are taken: wait for the answers, and have the project session settle in the ledger those that need none any more`);
+  return null;
+}
+
 /** The rules on who writes (写入者, inventory rows 55 and 56), before the kind's guard. */
 function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal | null {
   if (ev.actor.role === 'proof' && ev.actor.session !== 'project') return refuse('proof-not-by-project', 'a proof session\'s events are written by the project session');
@@ -526,12 +565,17 @@ function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
   if (new RegExp(ctx.spec.findingKind).test(ev.type) && ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} is written by the project session (task sessions and agents draft it)`);
   if (takesNewNumber(ctx.spec, g, ev)) {
     if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
-    if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+    if (ev.actor.session !== 'project') {
+      const why = ev.type === 'decision.open' ? taskAsks(ctx, g, ev) : undefined;
+      if (why !== null) return why ?? refuse('not-project-session', `${ev.type} takes a new number: only the project session writes it`);
+    }
   } else if (ev.type === 'decision.open') {
     // A registration's correction takes no number, but stays the project session's (写入者; koine/0.3/A05/T10 D3).
     if (ev.actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session registers no decision, nor corrects one');
     if (ev.actor.session !== 'project') return refuse('not-project-session', `${ev.type} is written by the project session, a correction too`);
   }
+  // By the first registration: that the project session has corrected it since does not make it its question.
+  if (ev.type === 'decision.answer' && ev.actor.session !== 'project' && ctx.registrations?.().get(ev.subject)?.session === 'task') return refuse('ask-answer', `${ev.subject} was asked by a task's session: the owner signs its answer on the site, or the project session transcribes it from the answer file`);
   if (ctx.writer === undefined) return null;
   if (ev.project !== ctx.writer) return refuse('other-project', `the event is ${ev.project}'s, the writer is ${ctx.writer}'s`);
   // A shared prefix is the writer's own: its numbers go under the project that leases them (OD-D301 question 2).
@@ -542,13 +586,15 @@ function writerRules(ctx: GuardContext, g: Group, ev: GuardEvent): GuardRefusal 
 
 /**
  * Whether a session may take a number of `prefix` from the lease (编号与租约, 写入者): only the project
- * session, which holds the project's lease, never a proof session, and only of the project's prefixes.
+ * session, which holds the project's lease, never a proof session, and only of the project's prefixes; and the session
+ * of a task of the project, by its name, a decision number for what it asks (写入者, 任务会话的提问).
  */
-export function mayTake(spec: LedgerSpec, project: string, actor: { session: string; role?: string }, prefix: unknown): GuardRefusal | null {
+export function mayTake(spec: LedgerSpec, project: string, actor: { session: string; label?: string; role?: string }, prefix: unknown): GuardRefusal | null {
   const shared = isSharedPrefix(spec, prefix);
   if (typeof prefix !== 'string' || (!shared && !Object.hasOwn(spec.prefixes, prefix))) return refuse('not-a-prefix', `${String(prefix)} is not a lease prefix`);
   if (actor.role === 'proof') return refuse('proof-takes-no-number', 'a proof session takes no number');
-  if (actor.session !== 'project') return refuse('not-project-session', 'numbers are taken by the project session, which holds the lease');
+  const task = readSessionName(actor.label ?? '', [project])?.task, asks = task !== undefined && sessionNameOf(task) === actor.label && prefix.startsWith('OD-');
+  if (actor.session !== 'project' && !asks) return refuse('not-project-session', 'numbers are taken by the project session, which holds the lease; the session of a task takes only the numbers of the questions it asks');
   // A shared prefix (ADR): any project's session, for the ADR its project writes (OD-D301 question 2).
   if (!shared && spec.prefixes[prefix] !== project) return refuse('other-project-subject', `${prefix} is not ${project}'s`);
   return null;
