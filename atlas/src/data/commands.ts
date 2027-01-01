@@ -22,6 +22,7 @@
 // Nothing here touches the window (src/views/commands/store.ts gives it), so that the tests run it without a browser.
 
 import { DROPS, FINAL, RESENT, settled, type Row, type Sending } from '../board/command.ts';
+import type { NoticesListed } from '../board/notices.ts';
 import type { Command } from '../../shared/command/command.ts';
 import type { Question } from '../../shared/command/digest.ts';
 
@@ -56,6 +57,8 @@ export interface Listed {
   /** The last first; then those the Mac holds and the server does not have. */
   commands: Row[];
   questions: Question[] | null;
+  /** What the sessions sent one another, where there is anything of it. */
+  notices?: NoticesListed;
 }
 
 export interface CommandsState {

@@ -11,6 +11,7 @@
 import type net from 'node:net';
 import type { Rejection } from '../ledger/agent/store.ts';
 import { NOTICE, type Unfit, unfit } from '../shared/session-text.ts';
+import type { Left, Written } from './protocol.ts';
 
 /** What a session can say of a command, and nothing else. */
 export const RESULTS = ['做了', '停住了', '没有做'] as const;
@@ -53,11 +54,6 @@ export interface Draft {
   subject: string;
   payload: Record<string, unknown>;
 }
-/**
- * What became of an event. `queued`: the ledger agent keeps it until homelab answers; `refused`: by the ledger's guards, in their words;
- * `failed`: it is not written; `unknown`: it may be.
- */
-export type Written = { is: 'stored'; seq?: number } | { is: 'queued' | 'unknown' } | { is: 'refused'; code: string; reason: string } | { is: 'failed'; code: string };
 export interface Wrote {
   written: Written;
   /** The worktree it was written from, and whether that is the task's own. */
@@ -72,10 +68,6 @@ export interface Task { op: 'task'; task: string; ledger?: LedgerOf }
 /** `waits`: it is in the agent's queue, and is not to be put there twice. */
 export interface Write { op: 'write'; draft: Draft; waits?: true }
 
-/** Why a notice stays on the site: nothing of it was sent, and nothing will be (progress/data/koine-0.4/a02-t02-states.tsv, 16). */
-export type Left =
-  | 'limit' | 'stopped' | 'paused' | 'other' | 'channel' | 'no-session' | 'closed' | 'not-ready' | 'old-channel'
-  | 'refused'; // by the ledger's guards
 export interface Told {
   op: 'told';
   call: string;

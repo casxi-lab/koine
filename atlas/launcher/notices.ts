@@ -20,10 +20,10 @@ import { type Arrival, arrivalOf, type SessionFile } from './claude.ts';
 import type { Limits } from './config.ts';
 import type { Channel } from './link.ts';
 import { ACKED, noticeSaid } from './prompts.ts';
-import type { NoticeReport, NoticesReport } from './protocol.ts';
+import type { Left, NoticeReport, NoticesReport, Written } from './protocol.ts';
 import type { Session } from './roster.ts';
 import type { Talk } from './talk.ts';
-import { type Call, type Draft, isNoted, type LedgerOf, type Left, misfit, type Told, type Written, type Wrote } from './wire.ts';
+import { type Call, type Draft, isNoted, type LedgerOf, misfit, type Told, type Wrote } from './wire.ts';
 
 /** What the notices may see of the sessions. */
 export interface Sight {

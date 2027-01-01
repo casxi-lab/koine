@@ -5,7 +5,8 @@
 // One that waits in the ledger agent's queue is asked after later, for as long as this server lives, until the agent says what became of it.
 
 import { spawn } from 'node:child_process';
-import type { Draft, Task, Written, Wrote } from './wire.ts';
+import type { Written } from './protocol.ts';
+import type { Draft, Task, Wrote } from './wire.ts';
 import { type Worktree, worktreeFor } from './worktree.ts';
 import type { Given } from './writer.ts';
 

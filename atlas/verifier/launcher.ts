@@ -10,8 +10,8 @@
 // No answer is no answer, as of the ledger agent (ledger.ts): `Unavailable`, and what was asked for may have been done.
 
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning } from '../launcher/protocol.ts';
-import { ABOUT, type Written } from '../launcher/wire.ts';
+import { type Became, type DoAnswer, type Memory, type NoticeEntry, type NoticeParty, type NoticeReport, type NoticesReport, PROGRAM, type Refusal, type Reply, type Request, type SessionReport, type State, type SyncAnswer, type Tuning, type Written } from '../launcher/protocol.ts';
+import { ABOUT } from '../launcher/wire.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { NOTICE, REPLY, unfit } from '../shared/session-text.ts';
 import { askOwner } from './ledger.ts';

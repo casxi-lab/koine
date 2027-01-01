@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { readCommand, type Command } from '../shared/command/command.ts';
 import type { Question } from '../shared/command/digest.ts';
 import type { CommandsTopic, Row } from '../src/board/command.ts';
+import type { NoticesListed } from '../src/board/notices.ts';
 import { expect } from './quiet.ts';
 
 export const sha = (b: string | Buffer) => createHash('sha256').update(b).digest();
@@ -39,6 +40,8 @@ export async function passkey(page: Page, registered = true, pair = generateKeyP
 /** The server of /api/commands for one page: `next` is how it takes the next command, `rows` what it has. */
 export class Commands {
   rows: Row[] = [];
+  /** What the sessions sent one another. */
+  notices?: NoticesListed;
   questions: Question[];
   gets = 0;
   next?: 'login' | 'lost' | 'disk';
@@ -66,7 +69,7 @@ export class Commands {
       if (request.method() === 'GET') {
         this.gets++;
         if (this.refuses === 401) return route.fulfill({ status: 401, json: { error: 'login required' } });
-        return route.fulfill({ json: { ...this.is, keys: this.is.why === 'unknown' ? [] : [this.key.id], questions: this.questions, commands: this.rows } });
+        return route.fulfill({ json: { ...this.is, keys: this.is.why === 'unknown' ? [] : [this.key.id], questions: this.questions, commands: this.rows, ...(this.notices && { notices: this.notices }) } });
       }
       const how = this.next;
       this.next = undefined;
@@ -98,5 +101,5 @@ export class Commands {
     });
   }
 
-  topic = (more: Partial<CommandsTopic> = {}): CommandsTopic => ({ ...this.is, ...more, waiting: this.rows.filter(r => !r.status).length, recent: this.rows.slice(0, 5).map(r => [r.number, r.status ?? null]) });
+  topic = (more: Partial<CommandsTopic> = {}): CommandsTopic => ({ ...this.is, ...more, waiting: this.rows.filter(r => !r.status).length, recent: this.rows.slice(0, 5).map(r => [r.number, r.status ?? null]), ...(this.notices && { notices: [this.notices.list.length, this.notices.missed.length, !!this.notices.unread] }) });
 }

@@ -43,11 +43,11 @@ import { memoryOf } from './memory.ts';
 import { AT_ONCE as NOTICES_AT_ONCE, Notices } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
-import { type Became, type DoAnswer, FRESH_MS, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { type Became, type DoAnswer, FRESH_MS, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
 import { AT_ONCE, Talk } from './talk.ts';
-import type { Left, Result } from './wire.ts';
+import type { Result } from './wire.ts';
 
 /** How long a session has to become ready, a process to end after SIGTERM, and one to end after its terminal has. */
 const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;

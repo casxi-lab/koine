@@ -14,8 +14,8 @@ import { writeFixed, versionOf } from '../files.ts';
 import type { Host } from '../host.ts';
 import { Launcher } from '../launcher.ts';
 import type { Channel } from '../link.ts';
-import type { Became, DoAnswer, SyncAnswer, TaskFact } from '../protocol.ts';
-import type { Call, ChannelState, Draft, Heard, Message, Result, Told, Written, Wrote } from '../wire.ts';
+import type { Became, DoAnswer, SyncAnswer, TaskFact, Written } from '../protocol.ts';
+import type { Call, ChannelState, Draft, Heard, Message, Result, Told, Wrote } from '../wire.ts';
 
 export const TASK = 'koine/0.4/A02/T01', BRIEF = '所签的任务：开工\n第二行\n';
 export const START = Date.parse('2027-01-15T08:30:00Z');

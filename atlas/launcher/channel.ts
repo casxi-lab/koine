@@ -28,7 +28,8 @@ import { isObj } from '../shared/ledger/validate.ts';
 import { LINES, NOTICE, REPLY, type Unfit, unfit } from '../shared/session-text.ts';
 import { versionOf } from './files.ts';
 import { LedgerWriter, type News } from './ledger.ts';
-import { type Call, type ChannelState, type Heard, KINDS, type Left, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write, type Written } from './wire.ts';
+import type { Left, Written } from './protocol.ts';
+import { type Call, type ChannelState, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
 
 const [label, launchctl = '/bin/launchctl'] = process.argv.slice(2);
 const socket = process.env.ATLAS_CHANNEL;

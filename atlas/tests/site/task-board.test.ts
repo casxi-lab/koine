@@ -151,6 +151,13 @@ describe('进度', () => {
     expect(progressOf(T(0)).noticesCut).toBeUndefined();
   });
 
+  it('koine/0.4/A02/T02, case 36: counts nothing of what the sessions of the tasks sent one another and received', () => {
+    const own = event('notice.send', T(0), { to: ['kalyx'], about: 'koine#1843', kind: 'criterion' }), seq = live.projection!.seq + 1;
+    const with_ = taskLive({}, [own, Object.assign(event('notice.ack', 'kalyx', { notice: seq, from: 'kalyx', summary: '任务会话读到了，不算项目的答复' }), { actor: { session: 'task', label: 'Kalyx 0.3 F06/T01' } })]);
+    expect(with_.projection!.groups.main.notices[seq].acked).toEqual(['kalyx']);
+    expect(progressOf(T(0), with_).notices).toEqual(progressOf(T(0)).notices);
+  });
+
   it('has the notices on its open pull requests also without the event, and says that others may be missing', () => {
     const l = taskLive({}, [event('notice.send', T(0), { to: ['krepi'], about: 'koine#1850', kind: 'shared-page' })]);
     const { notices, noticesCut } = progressOf(T(0), { ...l, recent: null });

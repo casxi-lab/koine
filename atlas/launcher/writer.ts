@@ -13,7 +13,8 @@ import type { Answer, Outcome } from '../ledger/agent/agent.ts';
 import { ask, type ClientOptions, NoAnswer, PeerMismatch } from '../ledger/write/client.ts';
 import { sessionNameOf } from '../shared/session-names.ts';
 import { ACKED } from './prompts.ts';
-import { ABOUT, type Draft, isNoted, TASK, type Written, type Wrote } from './wire.ts';
+import type { Written } from './protocol.ts';
+import { ABOUT, type Draft, isNoted, TASK, type Wrote } from './wire.ts';
 
 /** What it is given, as JSON on its standard input. `waits`: see `Write` in wire.ts. */
 export interface Given {

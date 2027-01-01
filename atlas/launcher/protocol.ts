@@ -60,7 +60,6 @@
 import { utf8Length } from '../shared/ledger/jcs.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { LIMITS } from '../shared/command/command.ts';
-import type { Written } from './wire.ts';
 
 /** How far a command is: under way, back to the verifier's queue, or over. */
 export type State =
@@ -172,6 +171,15 @@ export interface Reply {
 
 /** Who has sent a notice, or who is to have it: of a task without a session, the task alone. */
 export interface NoticeParty { task: string; account?: number; session?: string }
+/**
+ * What became of an event. `queued`: the ledger agent keeps it until homelab answers; `refused`: by the ledger's guards, in their words;
+ * `failed`: it is not written; `unknown`: it may be.
+ */
+export type Written = { is: 'stored'; seq?: number } | { is: 'queued' | 'unknown' } | { is: 'refused'; code: string; reason: string } | { is: 'failed'; code: string };
+/** Why a notice stays on the site: nothing of it was sent, and nothing will be (progress/data/koine-0.4/a02-t02-states.tsv, 16). */
+export type Left =
+  | 'limit' | 'stopped' | 'paused' | 'other' | 'channel' | 'no-session' | 'closed' | 'not-ready' | 'old-channel'
+  | 'refused'; // by the ledger's guards
 /** What became of its event in the ledger; none, there is none to be. `rejected`: what the ledger agent told with it of events of others. */
 export interface NoticeEntry {
   ledger?: Written | { is: 'writing' };
