@@ -2,7 +2,7 @@
 // how one is put away. The App is made up (fake-app.ts). "Case n" is a row of progress/data/koine-0.4/a02-t04-cases.tsv. With the verifier before it: verifier/tests/antigravity.test.ts.
 
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
@@ -25,6 +25,15 @@ const names = (text: string | undefined, ...of: { number: string }[]): boolean[]
 const busyThen = (a: FakeApp): FakeApp['fault'] => m => void (m === SAY && (a.last.run = 'RUNNING'));
 const byHand = 'words of the owner in the App';
 const restart = (r: InApp) => r.do('restart', { target: { session: nameOf(r) } });
+/** From which step on it was read, each time. */
+const reads = (r: InApp): number[] => r.app.calls.filter(c => c.method === 'GetCascadeTrajectorySteps').map(c => c.body.stepOffset ?? 0);
+/** The owner says something else there, and that turn is over; or he stops it himself. */
+async function saysMore(r: InApp, how: (a: FakeApp) => void = a => a.last.finish()): Promise<void> {
+  r.app.last.say(byHand);
+  await r.pass(4);
+  how(r.app);
+  await r.pass(12);
+}
 /** Let time go by while the verifier says this of the task, as it does every 15 seconds. */
 async function passWith(r: InApp, seconds: number, state: TaskFact['state']): Promise<void> {
   for (let left = seconds; left > 0; left -= 15) {
@@ -140,6 +149,19 @@ describe('T04: the next step', () => {
     await q.pass(4);
     expect(await of(q, a)).toBe('delivered app-ledger');
     expect(words(q).at(-1)!.endsWith(`\n\n| 编号 cmd-1，第 1 次送。\n| ${noLonger('cmd-2')}| `)).toBe(true);
+  });
+
+  it('words that come in late have ten seconds from then on to begin their turn, and not from when they were awaited', async () => {
+    const r = await rested(), { app } = r;
+    app.fault = once(SAY, { then: { status: 200, body: {} } }); // it says that it has them, and they are not there
+    const c = await step(r);
+    await r.pass(8);
+    expect(await of(r, c)).toBe('sending');
+    app.last.steps.push({ type: 'USER_INPUT', status: 'DONE', user: said(r)[0], of: c.number });
+    await r.pass(8);
+    expect(await of(r, c)).toBe('delivered app-ledger');
+    await r.pass(10);
+    expect(await of(r, c)).toBe('delivered app-ledger over');
   });
 
   it('case 29: wherever the launcher is stopped it is said once at most, and what is said of it is so', async () => {
@@ -394,6 +416,18 @@ describe('T04: a restart', () => {
     }
   });
 
+  it('case 31: one that is signed while a stop finds out that the session is gone is not done, and nobody is told that it is not known', async () => {
+    const r = await rested();
+    r.app.talks.splice(0); // he has deleted it
+    const s = await stop(r);
+    await r.pass(4);
+    r.world.now += 1000;
+    const c = await restart(r);
+    expect(c.answer).toEqual({ ok: true, state: 'received' });
+    await r.pass(20);
+    expect([await of(r, s), await of(r, c), r.launcher.antigravity.sessions]).toEqual(['done', 'not-done not-opened record', []]);
+  });
+
   it('case 31: of two the later counts', async () => {
     const r = await rested(), a = await restart(r), b = await restart(r);
     await r.pass(12);
@@ -505,6 +539,8 @@ describe('T04, case 26: what was stopped does not count any more', () => {
     for (const [what, how, isNamed] of [
       ['to its end', async (r: InApp) => r.app.last.finish(), false], ['stopped again', async (r: InApp) => void (await stop(r)), true], ['stopped by hand', async (r: InApp) => r.app.last.stop(true), true],
       ['to its end, and then stopped', async (r: InApp) => (r.app.last.finish(), await r.pass(8), void (await stop(r))), false],
+      ['stopped by hand, and told something else', async (r: InApp) => (r.app.last.stop(true), await r.pass(12), saysMore(r)), true],
+      ['to its end, and told something else, which is stopped', async (r: InApp) => (r.app.last.finish(), await r.pass(6), saysMore(r, a => a.last.stop(true))), false],
     ] as const) {
       const r = await rested(), a = await step(r);
       await r.pass(6);
@@ -549,6 +585,38 @@ describe('T04, case 26: what was stopped does not count any more', () => {
     }
   });
 
+  it('what counts is how the turn of the command itself ended, whatever he has said there since, and it is known after the launcher was started again', async () => {
+    const inStep = (a: FakeApp) => (a.last.does('RUNNING'), a.last.stop(true)), first = (a: FakeApp) => a.last.stop(true), finish = (a: FakeApp) => a.last.finish();
+    for (const [what, its, his, isNamed] of [['stopped in a step', inStep, finish, true], ['stopped before its first', first, finish, true], ['not stopped', finish, finish, false], ['his own was stopped', finish, inStep, false]] as const) {
+      for (const isAnew of [false, true]) {
+        const r = await rested(), a = await step(r), where = `${what} ${isAnew}`;
+        await r.pass(6);
+        its(r.app);
+        await r.pass(6);
+        await saysMore(r, his);
+        await saysMore(r);
+        if (isAnew) r.start();
+        await r.pass(6);
+        expect(await of(r, a), where).toBe('delivered app-ledger over');
+        const b = await step(r);
+        await r.pass(6);
+        expect([await of(r, a), await of(r, b), names(said(r)[1], a)], where).toEqual([isNamed ? 'not-followed session-stopped' : 'no-report app-ledger', 'delivered app-ledger', [isNamed]]);
+      }
+    }
+  });
+
+  it('one that he stopped there and had it go on with is done when the ledger has it, and is not named', async () => {
+    const r = await rested(), a = await step(r);
+    await r.pass(6);
+    r.app.last.stop(true);
+    await r.pass(6);
+    await saysMore(r);
+    await r.sync([], {}, undefined, [a.digest]);
+    await step(r);
+    await r.pass(6);
+    expect([await of(r, a), names(said(r)[1], a), ended(r)]).toEqual(['done', [false], []]);
+  });
+
   it('what he says there brings in what waited: it stands so at the session, and what was said of the command stays', async () => {
     const r = await rested(), a = await left(r);
     r.app.last.say(byHand);
@@ -571,6 +639,52 @@ describe('T04, case 26: what was stopped does not count any more', () => {
     await step(r);
     await r.pass(8);
     expect(names(said(r)[2], a, b)).toEqual([false, true]);
+  });
+});
+
+describe('T04: a launcher that is started again', () => {
+  const file = (r: InApp) => path.join(r.config.state, 'antigravity.json');
+  /** One whose last command stands at the fifth step; the launcher that is started again reads on from there, or from where the case leaves it. */
+  async function again(change: (r: InApp, s: Record<string, unknown>) => void = () => undefined) {
+    const r = await rested(), a = await step(r);
+    await r.pass(6);
+    r.app.last.finish();
+    await saysMore(r);
+    const at = r.app.last.steps.findIndex(s => s.of === a.number), kept = JSON.parse(readFileSync(file(r), 'utf8'));
+    expect([at, kept.sessions[0].at]).toEqual([2, 2]);
+    change(r, kept.sessions[0]);
+    writeFileSync(file(r), JSON.stringify(kept));
+    r.app.calls.length = 0;
+    r.start();
+    await r.pass(14);
+    return { r, a };
+  }
+
+  it('reads the steps of a session from the last of its commands on, and not all of them', async () => {
+    const { r, a } = await again();
+    expect([Math.min(...reads(r)), await of(r, a)]).toEqual([2, 'delivered app-ledger over']);
+    const b = await step(r);
+    await r.pass(6);
+    expect([await of(r, a), await of(r, b), Math.min(...reads(r))]).toEqual(['no-report app-ledger', 'delivered app-ledger', 2]);
+  });
+
+  it('reads them from the first where nothing is written down, as by a launcher from before, or what is there is not that command, or nothing is, or it cannot be read', async () => {
+    for (const [what, change] of [
+      ['not written down', (_, s) => void delete s.at], ['another step', (_, s) => void (s.at = 3)], ['beyond the last', (_, s) => void (s.at = 40)],
+      ['taken back in the App', r => void r.app.last.steps.splice(0, 2)],
+      ['refused', r => void (r.app.fault = (m, body) => (m === 'GetCascadeTrajectorySteps' && body.stepOffset > 0 && reads(r).every(n => n > 0) ? { then: { status: 400, body: {} } } : undefined))],
+    ] as [string, Parameters<typeof again>[0] & object][]) {
+      const { r, a } = await again(change);
+      expect([reads(r).includes(0), await of(r, a)], what).toEqual([true, 'delivered app-ledger over']);
+      const b = await step(r);
+      await r.pass(6);
+      expect([await of(r, a), await of(r, b), JSON.parse(readFileSync(file(r), 'utf8')).sessions[0].at], what).toEqual(['no-report app-ledger', 'delivered app-ledger', r.app.last.steps.findIndex(s => s.of === b.number)]);
+    }
+  });
+
+  it('goes back to where it was where the first step cannot be read either', async () => {
+    const { r, a } = await again(r => void (r.app.fault = (m, body) => (m === 'GetCascadeTrajectorySteps' && (body.stepOffset === 0 || reads(r).length < 2) ? { then: 'cut' } : undefined)));
+    expect([reads(r).slice(0, 3), await of(r, a)]).toEqual([[2, 0, 2], 'delivered app-ledger over']);
   });
 });
 

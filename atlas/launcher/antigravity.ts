@@ -44,8 +44,9 @@ export interface Conversation {
   app?: string;
   /** It may have been opened, and the App was looked through for it in vain, or has two. */
   unsure?: true;
-  /** The numbers of the commands that are in its steps. */
+  /** The numbers of the commands that are in its steps; and which step, counted from 0, has the last of those words: a launcher that is started again reads on from there. */
   had: string[];
+  at?: number;
   /**
    * Those that ended without being done, which the next words that are sent there have to say (prompts.ts, `noLonger`), until they are seen to have been said, or the ledger has them
    * all the same: whether each was in the steps when it ended, or came in only since then (`late`). With a restart that has the session go on (`goes`) those that were in them
@@ -62,10 +63,11 @@ interface Now {
   status: AppSession['status'];
   /** It is not asked before, but for a stop. */
   next: number;
-  /** How many of its steps were read, the last of them, and which has the last of the launcher's commands. */
+  /** How many of its steps were read, and the last of them. */
   read: number;
   last?: Step;
-  came?: number;
+  /** The turn of the last of the launcher's commands: what its last step was, none so far if undefined; and whether other words have come since, so that it is over. */
+  turn?: { is?: Step['is']; isOver?: true };
   /** The command that is being said there at this moment: whether the App has it nobody knows. */
   out?: string;
   /** The command after which its own account was seen to be signed in; and since when that has none of its id, while the words are awaited. */
@@ -431,7 +433,10 @@ export class Antigravity {
     if (this.isAwaited(s)) return;
     n.status = state && 'ok' in state ? state.ok : 'unread';
     if (state && 'ok' in state && state.ok !== 'idle') this.works(s);
-    if (s.had.includes(c.number)) return this.arrived(c);
+    if (s.had.includes(c.number)) {
+      n.rests = undefined; // that was from before they came
+      return this.arrived(c);
+    }
     n.gone = state && 'no' in state && state.no === 'none' ? n.gone ?? this.o.clock() : undefined;
     if (n.gone !== undefined && this.o.clock() - n.gone >= REST_MS) return this.isAstray(s) ? this.stray(s, c, NOBODY_KNOWS) : this.end(c, s, this.unseen(c));
     if (!isRead || !state || 'no' in state) {
@@ -595,7 +600,9 @@ export class Antigravity {
     if (how.is === 'gone' && this.isAstray(s)) return this.stray(s, this.startOf(s), NOBODY_KNOWS);
     yield* this.cut(s, how.is === 'gone');
     all({ state: 'done', ...(how.is === 'quiet-unread' && { reason: 'background-unread' }) });
-    if (how.is === 'gone') this.remove(s);
+    if (how.is !== 'gone') return;
+    for (const c of this.openOf(s)) this.settle(c, GONE); // a restart that was signed since
+    this.remove(s);
   }
 
   /** It was stopped: what becomes of all that was said in it, and what the next words have to name. */
@@ -606,8 +613,8 @@ export class Antigravity {
       isRead = yield* this.read(s);
       if (!isRead) yield* this.rest(LOOK_MS);
     }
-    // A turn that was over, with nothing begun since, for all that can be read, has nothing that could be gone on with.
-    const isOver = isRead && !this.isCut(s);
+    // A turn that was over, with nothing begun since that was stopped, for all that can be read, has nothing that could be gone on with.
+    const isOver = isRead && !this.isCut(s) && n.last?.is !== 'stopped' && n.last?.user === undefined;
     for (const c of sent()) {
       if (this.isOver(c) && (isGone || isOver)) this.settle(c, LEFT);
       else if (!s.had.includes(c.number)) this.end(c, s, this.unseen(c, isGone));
@@ -618,10 +625,13 @@ export class Antigravity {
     s.ended = s.ended.map(stands);
     this.save();
   }
-  /** Whether what it was at last was cut short, by what its steps say: the last of them was stopped, or is what was said there last, for a turn that is stopped before its first step leaves the words alone. */
+  /**
+   * Whether the turn of the last command was cut short, by what its steps say, and whatever was said there since: the last of them was stopped, or there is none, for a turn that is
+   * stopped before its first step leaves the words alone. Of words that came in together with the owner's own, and were done, this says the same: then they are named for nothing.
+   */
   private isCut(s: Conversation): boolean {
-    const { is, user } = this.of(s).last ?? {};
-    return is === 'stopped' || user !== undefined;
+    const { turn } = this.of(s);
+    return turn !== undefined && (turn.is === undefined || turn.is === 'stopped');
   }
 
   /**
@@ -690,7 +700,7 @@ export class Antigravity {
         if (n.behind === undefined) this.askTable();
       }
       // At rest right after the words came its turn has not begun: there is no step after them then.
-      if (isRead && n.rests !== undefined && ((n.came !== undefined && n.read > n.came + 1) || this.o.clock() - n.rests >= REST_MS)) n.over = true;
+      if (isRead && n.rests !== undefined && ((n.turn && (n.turn.is !== undefined || n.turn.isOver)) || this.o.clock() - n.rests >= REST_MS)) n.over = true;
       if (state.ok !== 'idle' || n.behind !== false || (c && !n.over)) n.calm = undefined;
       else if (!n.calm && (isRead || (yield* this.read(s)))) n.calm = { at: this.o.clock(), read: n.read };
       if (n.model === undefined && this.o.clock() >= n.modelNext && !this.isAwaited(s)) {
@@ -799,27 +809,35 @@ export class Antigravity {
   /** Read on in the steps of a session, and note what of the commands has come. Whether they could be read. */
   private *read(s: Conversation): Work<boolean> {
     const n = this.of(s), from = Math.max(0, n.read - 1), said = yield* this.hear(this.o.app!.steps(s.app!, from)); // the last one may have changed
-    if ('no' in said) return false;
-    // Somebody has taken some of them back.
-    if (said.ok.length === 0 && from > 0) {
-      n.read = 0;
-      return yield* this.read(s);
+    if ('no' in said) {
+      // It may be that there is no such step as was written down: the next time from the first on, and from there again after that.
+      if (n.last === undefined) n.read = n.read === 0 ? kept(s) : 0;
+      return false;
     }
-    n.read = from + said.ok.length;
-    n.last = said.ok.at(-1);
     // By the words above what was signed, and by the name that the launcher has given it: the words alone anybody can say there. Those that it was opened with have none.
     const { commands } = this.o.journal, first = commands.get(s.by)?.number, words = said.ok.map(({ user, of }) => {
       const number = user === undefined ? undefined : numberIn(user);
       return number !== undefined && (of === number || number === first) ? { number, text: user! } : undefined;
     });
-    const came = words.filter(w => w !== undefined), at = words.findLastIndex(w => w !== undefined), isHere = (number: string) => came.some(w => w.number === number);
-    if (at >= 0) n.came = from + at;
+    // Somebody has taken some of them back.
+    if (from > 0 && (said.ok.length === 0 || (n.last === undefined && !words[0]))) {
+      [n.read, n.turn] = [0, undefined];
+      return yield* this.read(s);
+    }
+    n.read = from + said.ok.length;
+    n.last = said.ok.at(-1);
+    for (const [i, { is, user }] of said.ok.entries()) {
+      if (words[i]) n.turn = {};
+      else if (n.turn && user !== undefined) n.turn.isOver = true;
+      else if (n.turn && !n.turn.isOver) n.turn.is = is;
+    }
+    const came = words.filter(w => w !== undefined), last = words.findLastIndex(w => w !== undefined), at = last < 0 ? s.at : from + last, isHere = (number: string) => came.some(w => w.number === number);
     const left = s.ended.filter(e => !came.some(w => isNoLonger(w.text, e.number))), late = left.filter(e => !e.seen && isHere(e.number));
     const had = this.openOf(s).filter(c => isHere(c.number) && !s.had.includes(c.number)), again = had.some(c => c.kind === 'restart' && came.some(w => w.number === c.number && goesOn(w.text)));
-    if (left.length === s.ended.length && late.length + had.length === 0) return true;
+    if (left.length === s.ended.length && late.length + had.length === 0 && at === s.at) return true;
     for (const e of late) [e.seen, e.late] = [true, true];
     if (again) for (const e of left) if (e.seen) e.goes = true;
-    s.ended = left;
+    [s.ended, s.at] = [left, at];
     s.had.push(...had.map(c => c.number));
     this.save();
     return true;
@@ -828,7 +846,7 @@ export class Antigravity {
   // What is there to see of one.
 
   private of(s: Conversation): Now {
-    if (!this.now.has(s.id)) this.now.set(s.id, { status: 'unread', next: 0, read: 0, missing: 0, modelNext: 0 });
+    if (!this.now.has(s.id)) this.now.set(s.id, { status: 'unread', next: 0, read: kept(s), missing: 0, modelNext: 0 });
     return this.now.get(s.id)!;
   }
   private openOf = (s: Conversation): Command[] => this.o.journal.open().filter(c => c.session === s.id);
@@ -851,6 +869,8 @@ export class Antigravity {
   private after = (ms: number, most = REST_MOST): number => this.o.clock() + Math.max(ms, Math.min(most, this.slow * SHARE));
 }
 
+/** How many of its steps need not be read again, but for the last of these. */
+const kept = ({ at }: Conversation): number => (at === undefined ? 0 : at + 1);
 /** One that a restart had go on, and does not any more. */
 const stands = ({ goes: _, ...e }: Conversation['ended'][number]): Conversation['ended'][number] => e;
 const awayOf = (no: 'closed' | 'signed-out' | 'none' | 'refused' | 'unreadable' | undefined): Exclude<Away, 'app-account'> => (no === 'closed' ? 'app-closed' : no === 'signed-out' ? 'app-signed-out' : 'app-unread');

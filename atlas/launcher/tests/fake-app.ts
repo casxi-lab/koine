@@ -43,9 +43,9 @@ export class Talk {
   does(status: 'RUNNING' | 'WAITING'): void {
     this.steps.push({ type: status === 'WAITING' ? 'ASK_QUESTION' : 'RUN_COMMAND', status });
   }
-  /** Its turn is over, and what waits is the next. */
+  /** Its turn is over, and what waits is the next. What was stopped before stays so. */
   finish(): void {
-    this.steps = [...this.steps.map(s => ({ ...s, status: 'DONE' })), { type: 'PLANNER_RESPONSE', status: 'DONE' }];
+    this.steps = [...this.steps.map(s => (s.status === 'CANCELED' ? s : { ...s, status: 'DONE' })), { type: 'PLANNER_RESPONSE', status: 'DONE' }];
     this.run = 'IDLE';
     if (this.queue.length > 0) this.next();
   }
