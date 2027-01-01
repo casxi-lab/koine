@@ -25,6 +25,7 @@ on:
       - atlas/ledger/agent/bundle.mjs
       - atlas/native/**
       - atlas/shared/command/**
+      - atlas/shared/session-text.ts
       - atlas/verifier/**
 
 permissions:
