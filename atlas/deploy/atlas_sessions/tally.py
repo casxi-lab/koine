@@ -19,9 +19,9 @@ task or project a session is of, and stays in memory: neither it nor a session's
 an error.
 
 It writes both versions of the report. A server that refuses version 2 gets version 1 at once, and an older collector asks for
-that one itself. So it does not matter in which order the three are changed. Only when the server did not refuse the number of the
-version, but something in the report, is the exit REFUSED all the same. Neither has the reviews of Claude Code yet: here the titles of
-these say nothing, as before (`report`).
+that one itself. So it does not matter in which order the three are changed, but for a new word in a field, which the image has to
+know first. Only when the server did not refuse the number of the version, but something in the report, is the exit REFUSED all
+the same. Version 1 has no reviews of Claude Code: there the titles of these say nothing.
 """
 
 import argparse
@@ -571,10 +571,9 @@ def report(config, repo=REPO, until=None, now=time.time, version=usage.VERSION, 
         its_rates = {account: climbs(db, account, rising, end) for account in its_names}
 
         def titled(ident, title):
-            # A server that does not know `review` as the work of a session of Claude Code refuses the whole report. So none is written until
-            # the image that knows it runs, and a later change lets version 2 have it; till then such a title is as good as none.
+            # Version 1 does not know `review` as the work of a session of Claude Code: there such a title is as good as none.
             of = whose(ident, title, config.listed)
-            return whose(ident, "", config.listed) if of and of.work == "review" else of
+            return whose(ident, "", config.listed) if version == 1 and of and of.work == "review" else of
 
         known = {(account, ident): titled(ident, title or name or "")
                  for account, ident, title, name in db.execute(TITLES) if account in names}

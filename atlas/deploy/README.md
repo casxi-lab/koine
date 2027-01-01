@@ -236,7 +236,7 @@ The log has of a report its size and its time. It is no contact for `mac` either
 
 | Request | Answer |
 |---|---|
-| a report: with `v` 2 exactly the 69 fields of `PARTS`, the 43 of koine's `progress/data/koine-0.4/a03-t03-upload-fields.tsv` and the 26 of Antigravity in `a03-t04-upload-fields.tsv` beside it; from an older collector, or one that got a `400` for that, with `v` 1 the 43 alone, by the bounds of then | `200` `{"ok": true}` |
+| a report: with `v` 2 exactly the 69 fields of `PARTS`, the 43 of koine's `progress/data/koine-0.4/a03-t03-upload-fields.tsv` and the 26 of Antigravity in `a03-t04-upload-fields.tsv` beside it, and with `review` as a `work` of a session too, which the first of the two does not have; from an older collector, or one that got a `400` for that, with `v` 1 the 43 alone, by the bounds of then | `200` `{"ok": true}` |
 | a key more or fewer in any object, or one twice; a value of another type or out of its bounds; an account, project, task or model there twice, or named by a session and not there; no gzip, more than one member, or something behind it | `400`, naming the field and the rule, as `report.sessions[3].task is not a task` |
 | missing or wrong token | `401` |
 | another method | `405`, `Allow: PUT` |
@@ -2476,8 +2476,8 @@ python3 -m atlas_sessions.tally --config <file> --print --expect 1              
   account, is `other`. The report is always whole, so after a failure nothing has to be made up for.
 - **Whose a session is** is said by its title: `Koine 4.7 B02/T03` is of that task, `Koine 4.7` of the project's lead; ` 证明…` after either
   and ` 目标全集研究` after the second say what kind of work it is. ` 审查…` after either, where there is a version, says that it is a review, which
-  `agy-session review` ([Sessions in Antigravity](#sessions-in-antigravity)) makes sure of; the report does not have these yet, and counts them
-  with `others`. For a session without such a title the config has a table, by the
+  `agy-session review` ([Sessions in Antigravity](#sessions-in-antigravity)) makes sure of; version 1 of the report does not have these, and
+  counts them with `others`. For a session without such a title the config has a table, by the
   first eight characters of its id or more, with a project or a task:
 
   ```json
@@ -2660,7 +2660,9 @@ the number is there to `check`.
   that its last message is the report. That is written to `--report`, never over a file, and beside it in `<report>.json` whose it was, the
   session's id, the model asked for and the one it ran on, what each model cost and how long it took, and the calls of tools that were refused,
   whose number the last line says too. The `.json` is there from the start, so that a second review with the same report is refused, and goes
-  when there is no report. Commands in the background are turned off; should something wake the session again all the same, the report has all
+  when there is no report. Only when the command itself was ended by a SIGKILL it stays, and nothing ends the session at its time then: it has
+  ended when `pgrep -f <the session's id in the .json>` finds nothing. Look whether the report is in its transcript; if not, delete the `.json` and
+  run the command again. Commands in the background are turned off; should something wake the session again all the same, the report has all
   that it said at the end of its turns, with a line between. A report by another model than the one asked for is
   kept, and the exit is 1. In the plan mode the alias `haiku` stands for Sonnet, so that one is asked for by its whole name. At a limit, without a
   sign-in or when it cannot be started nothing is tried again, and the last line says so, with
