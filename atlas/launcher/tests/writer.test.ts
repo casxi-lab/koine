@@ -222,10 +222,10 @@ describe.skipIf(!there && !required)('with the program as it is installed, and t
     } });
     gone.task = w.task;
     expect([await gone.write(sends()), r.server.events]).toEqual([{ written: { is: 'failed', code: 'no-worktree' }, rejected: [], from: { dir, own: true } }, []]);
-    // Once the program is there, its project is known, and what it writes is right.
+    // Once the program is there, macOS still names the directory that is gone: its project is known, and what it writes is right. Linux does not, and it is not written.
     const late = r.worktree('koine/0.4-a02-t02-b1');
     r.looks = () => rmSync(late, { recursive: true, force: true });
-    expect([(await w.write(sends())).written, r.server.events.map(e => e.project)]).toEqual([{ is: 'stored', seq: 1 }, ['koine']]);
+    expect([(await w.write(sends())).written, r.server.events.map(e => e.project)]).toEqual(process.platform === 'darwin' ? [{ is: 'stored', seq: 1 }, ['koine']] : [{ is: 'failed', code: 'peer-cwd' }, []]);
     r.looks = () => undefined;
     r.worktree('koine/0.4-a02-t02-b2');
     expect((await w.write(sends())).written).toMatchObject({ is: 'stored' });
