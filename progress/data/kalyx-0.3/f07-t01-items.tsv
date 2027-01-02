@@ -1,0 +1,34 @@
+item	criterion	source	text	reading	how	state
+K01	D1	v0.1.0 一句	公开的命令入口接受截止时间	不变	tests/command.rs::a_deadline_on_an_injected_clock_ends_the_request；tests/host_fixtures.rs::fixture_deadline_expiry	已有，核对
+K02	D1	v0.1.0 一句	公开的命令入口接受取消	不变	tests/command.rs::cancellation_is_observed_at_the_next_charge_point、::a_flag_cancelled_between_two_requests_stops_the_second；tests/host_fixtures.rs 的两个取消夹具	已有，核对
+K03	D1	v0.1.0 一句	输出只经库的序列化函数产生	不变	导出的清单中，库没有写输出的接口与宏（std::io、print! 一类）；tests/cli.rs::both_modes_and_the_library_give_the_same_line_for_every_request、::every_vector_of_r02_replays_through_line_mode_byte_for_byte	没有这样一条 guard 规则；证据的形式等 OD-C225（读法 G05）；前一半由新的导出命令补上
+K04	D1	v0.1.0 一句；v0.3.0 放宽	只走精确计算	限于 R02 算例的路径	guard（cargo xtask check 的 guard 步骤）的 exact-path isolation；58 条经命令入口实际执行到的函数中没有 binary64 模块的（读法 G06）；依赖里的浮点估计随 K12 处置	前一半已有，后一半新做。依赖里有只作估计的浮点：num-bigint 读写大整数时用 f64 估计缓冲区的大小，R02 有 6 条含 40 位以上的字面量，会走到。结论同 K12，等 OD-C224
+K05	D1	v0.1.0 一句	重复 100 次后回到基线	不变	cargo xtask check 的 kalyx-allocation 步骤（checks/allocation，58 条各 100 次）	已有，核对
+K06	D1	v0.1.0 一句	时钟可注入	不变	Context::with_observers；tests/command.rs::a_deadline_on_an_injected_clock_ends_the_request	已有，核对
+K07	D1	v0.1.0 一句	不用线程	库的非测试代码与它的全部非测试依赖	guard（cargo xtask check 的 guard 步骤）：std::thread；依赖：新的导出命令	自己的源码已有；依赖新做
+K08	D1	v0.1.0 一句	不用哈希容器	同 K07	guard（cargo xtask check 的 guard 步骤）：HashMap、HashSet、RandomState；依赖：新的导出命令	同 K07
+K09	D1	v0.1.0 一句	不用 SystemTime	同 K07	guard（cargo xtask check 的 guard 步骤）：SystemTime；依赖：新的导出命令	同 K07
+K10	D1	v0.1.0 一句	不用 thread_local	同 K07	guard（cargo xtask check 的 guard 步骤）：thread_local；依赖：新的导出命令	同 K07
+K11	D1	v0.1.0 一句	不用 catch_unwind	同 K07	guard（cargo xtask check 的 guard 步骤）：catch_unwind；依赖：新的导出命令	同 K07
+K12	D1	v0.1.0 一句	不用 libm 超越函数	同 K07	自己的源码：guard（cargo xtask check 的 guard 步骤）与 Clippy 的 disallowed-methods；依赖的源码：新的导出命令列出每个包用到的、只在 std 里有的浮点方法；目标文件：kalyx-symbols（cargo xtask check 的步骤），现在只查 libkalyx 与 libsha2，批 2 扩到闭包的每一个包	现在不满足：num-bigint 与 num-integer 在编译路径上调用 log2、ln、exp、cbrt；结论等 OD-C224（读法 G04，CD-299）
+K13	D1	v0.1.0 一句；v0.3.0 放宽	std 接口限于放行表	放行表加 f64::mul_add、f64::sqrt；放行表没有定稿，写“未对照”	新的导出命令与入库的清单；差额对照 guard/std-paths.txt	新做
+K14	D1	v0.3.0 另加	X6 标量的可重现路径不调用 libm	不变	kalyx-symbols（cargo xtask check 的步骤）：libkalyx 的全部目标文件；这条路径经有理数互转进入 num-*，依赖一侧以 K12 扩到整个闭包的符号检查为准	libkalyx 一侧已有；依赖一侧随 K12 补
+K15	D1	v0.3.0 另加	X6 标量的可重现路径不用库 fma	不变	kalyx-symbols（cargo xtask check 的步骤）：同 K14	同 K14
+S01	D2	任务行	std 接口清单从库与全部非测试依赖机械导出	库自 src/lib.rs 起，不含 src/main.rs 与 REPL（读法 G02）	导出命令；清单文件入库，xtask 的测试重新导出并比对	新做
+S02	D2	任务行	清单对照 krepi 的放行表	krepi/0.1/F05/T01 没有开工，写“未对照”，差额清单交 krepi	清单减去 guard/std-paths.txt 与 f64 两项	随告知发出
+S03	D2	任务行	对摘要包照 krepi 的目标契约核对	krepi/0.1/F05/T00 没有开工，写“未对照”	unsafe、build.rs、运行时 CPU 检测三样的现状已在编码契约	写“未对照”
+P01	D3	任务行	X6 可重现路径的检查在所核对的提交上通过	同 K14、K15	main 上该提交的 CI 运行	核对，记运行号
+P02	D3	任务行	隔离检查在所核对的提交上通过	同 K04 前一半	main 上该提交的 CI 运行	核对，记运行号
+P03	D3	任务行	R02 算例到达的模块不含 binary64	同 K04 后一半	带覆盖率重放 58 条（读法 G06）	新做
+H01	D4	任务行；L009	只匹配 Ok(_)、Err(e)、e.kind() 加通配臂的宿主样例能编译	不变	tests/host_wildcard_compile.rs::host_wildcard_match_compiles_unchanged	已有，核对
+H02	D4	任务行	命令入口接受截止与取消、时钟可注入	三件各写测试名	同 K01、K02、K06	已有，核对
+H03	D4	任务行	夹具：总预算超限	不变	tests/host_fixtures.rs::fixture_total_budget_exceeded	已有，核对
+H04	D4	任务行	夹具：两次求值之间取消	不变	tests/host_fixtures.rs::fixture_cancellation_between_two_evaluations	已有，核对
+H05	D4	任务行	夹具：截止时间到期	不变	tests/host_fixtures.rs::fixture_deadline_expiry	已有，核对
+H06	D4	任务行	夹具：求值中途取消	不变	tests/host_fixtures.rs::fixture_mid_evaluation_cancellation	已有，核对
+H07	D4	任务行	输出只经库的序列化函数	同 K03	同 K03	同 K03
+H08	D4	任务行	R02 算例在计数分配器下各重复 100 次后回到基线	同 K05	同 K05	已有，核对
+N01	D5	任务行	核对表发给 krepi	由项目会话发	消息时间写入记录	关闭批的 PR 合入之后
+N02	D5	任务行	X6 公开入口与夹具清单（文件 @ 提交与条数）发给 krepi	公开面 68 项，6 个夹具 1,053 行	同上	同上
+N03	D5	任务行	“二进制 crate 不进 worker”的口径发给 krepi	另写上 sha2 的构建设置要由下游自己设	同上	同上
+N04	D5	任务行	krepi/0.1/F05/T00、F04/T07、F06/T00、F06/T01 的到达预警状态	开工与关闭各核一次	台账快照；开工时四个都是 PLANNED，不在活动位	关闭时再核
