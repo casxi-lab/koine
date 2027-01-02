@@ -10,7 +10,7 @@ import type { Row } from '../src/board/command.ts';
 import type { NoticeRow } from '../src/board/notices.ts';
 import { chain, type EventDraft } from '../tests/lib/ledger-branch.ts';
 import { after, BUILD, mark } from './channel.ts';
-import { account, aged, app, BATCH, card, center, confirmation, DRAFTS, ev, FULL, launcher, OTHER, own, press, QUESTION, row, SESSION, sessions, shots, shownIsSigned, signed, start, START, tuned, withSigned } from './launched.ts';
+import { account, aged, app, BATCH, card, center, confirm, confirmation, DRAFTS, ev, FULL, launcher, OTHER, own, press, QUESTION, row, SESSION, sessions, shots, shownIsSigned, signed, start, START, tuned, withSigned } from './launched.ts';
 import { expect, quiet, test } from './quiet.ts';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -64,6 +64,23 @@ test('a task is started from its page: an account has to be chosen, and what he 
   await stands({ status: 'accepted', stage: { at: 'not-done', reason: 'full', detail: 'total' } });
   await expect(there.getByTestId('signed')).toContainText('没有做：会话的总数满了', { timeout: 20_000 });
   await expect(there.getByRole('button', { name: '开工' })).toBeEnabled();
+});
+
+test('once the next step is another one, what became of the last does not stand under its button', async ({ page }) => {
+  const before = DRAFTS.filter(d => d.subject !== BATCH), { server, say, channel } = await start(page, `/e/${BATCH}`, { launcher: launcher({ sessions: [] }), sessions: sessions() }, chain(before)), acts = page.getByTestId('next-acts');
+  await acts.getByRole('button', { name: '开工' }).click();
+  await card(page).getByText('Claude Code 3 · east-2').click();
+  await card(page).getByRole('button', { name: '看一遍再签' }).click();
+  await press(page);
+  await expect(signed(page)).toContainText('站点收到了，等 Mac 来取');
+  Object.assign(server.rows[0], { status: 'accepted', stage: { at: 'done' } });
+  // Its session is opened and at work: there is nothing to sign. Then the page hears at once that it was begun, and that the session is at rest.
+  await say({ commands: server.topic(), launcher: launcher({ sessions: [own({ status: 'busy' })] }) });
+  await expect(signed(page)).toHaveCount(0);
+  const events = chain([...before, { ...confirm(BATCH, 'start', 'start'), at: new Date().toISOString() }]).slice(before.length);
+  await (await channel.asked(after(before.length, 2))).fulfill({ json: { build: BUILD, mark: mark(3), events, topics: { launcher: launcher() } } });
+  await expect(acts.getByRole('button', { name: /^开第 \d 批$/ })).toBeEnabled();
+  await expect(signed(page)).toHaveCount(0);
 });
 
 test('one that was signed elsewhere is in the way, and is seen before anything is chosen', async ({ page }) => {

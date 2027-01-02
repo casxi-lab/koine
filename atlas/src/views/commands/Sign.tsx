@@ -24,7 +24,8 @@ const signings = new Map<string, Own>();
 /** `says`: beside the button, while nothing that was signed with it still stands. `gone`: there is no such button now; what he has open of it stays, and says why it cannot be signed. */
 export function Sign({ what, says, gone = false, children, ...button }: { what: What; says?: ReactNode; gone?: boolean } & Omit<ComponentProps<typeof Button>, 'onClick'>) {
   const key = JSON.stringify(what);
-  const [signed, setSigned] = useKept<Own | undefined>(signings.get(key), `signed ${key}`), [stands, setStands] = useState<Standing>();
+  // The same button may come to stand for the next step, and what was signed for the last is not said of that.
+  const [last, setLast] = useKept<{ key: string; own?: Own }>({ key, own: signings.get(key) }, `signed ${key}`), signed = last.key === key ? last.own : signings.get(key), [stands, setStands] = useState<Standing>();
   const [open, setOpen] = useState(false), [used, setUsed] = useState(signed !== undefined), [failed, setFailed] = useState(false);
   const [Sheet, setSheet] = useState(() => loaded);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function Sign({ what, says, gone = false, children, ...button }: { what: 
         if (over) signings.delete(key);
       }} onSigned={own => {
         signings.set(key, own);
-        setSigned(own);
+        setLast({ key, own });
         setOpen(false);
       }} />}
     </>
