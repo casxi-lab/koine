@@ -767,7 +767,7 @@ export class Launcher {
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
-    for (const o of this.openOf(s)) if (when === 'idle' && !isSaidAgain(o) && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
+    for (const o of this.openOf(s)) if (when === 'idle' && WHEN[o.kind] !== 'soon' && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
     this.send(c, s);
   }
 
@@ -975,7 +975,9 @@ export class Launcher {
     // That one was not done which came into another turn is as it has to be, and ends nothing.
     if (said !== undefined && (said === '做了' || (!isMerged && track.before === undefined))) return this.result(c, AFTER[said]);
     if (when === 'now' && !this.isLastWord(c, s)) return this.result(c, { state: 'no-report', reason: 'superseded' });
-    if (arrival && (c.kind === 'restart' || (arrival.begun && (c.kind === 'resume' || (c.kind === 'pause' && arrival.ended !== undefined))))) return this.result(c, { state: 'done' });
+    // Each time that it came counts, and not the last alone: a launcher that was started again may have sent it once more into the turn that was its own. What was reported since is of that turn.
+    if (when === 'now' && track.arrivals.some(a => a.begun && (c.kind === 'resume' || a.ended !== undefined))) return this.result(c, AFTER[track.before === undefined && said ? said : '做了']);
+    if (arrival && c.kind === 'restart') return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });
     if (!s.run) return this.result(c, isThere ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown' });
     const file = this.fileOf(s), ending = this.endings.get(s.id);

@@ -82,7 +82,7 @@
 // 先停一下 and 继续 are said again as a message is (OD-D735), before the messages and answers that wait for the same, and by a launcher that was started again too: their words are in the
 // program. Each has to have a turn of its own in which the session says something: 先停一下 is `done` when that is over, whatever the session reports of it but 没有做, and 继续 at
 // once. 继续 is `done` too where the session reports 做了 in another turn; nothing else that is reported there ends either. `no-report`: it had its own turns, and nothing was said in
-// them. `merged` with the reason `stuck`: it came into other turns alone, and the session had said 停住了 in one of them.
+// them; or, `superseded`, a later one took its place. `merged` with the reason `stuck`: it came into other turns alone, and the session had said 停住了 in one of them.
 //
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.

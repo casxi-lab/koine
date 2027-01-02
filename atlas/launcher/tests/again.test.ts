@@ -390,7 +390,7 @@ describe('a turn of its own in which the session says nothing', () => {
     expect(times(claude, c)).toEqual(nth === 1 ? [1] : [1, 2]);
   });
 
-  it('5: an advance that goes beside a command in the background is no end of 继续', async () => {
+  it('5: an advance that goes beside a command in the background is the end of 继续, which is not said again after it', async () => {
     const { r, claude, c, answers } = await silent('resume', 'nothing');
     claude.answers = answers;
     claude.finish();
@@ -398,10 +398,10 @@ describe('a turn of its own in which the session says nothing', () => {
     r.wait(2);
     const step = await r.do('advance');
     r.wait(1);
-    expect([times(claude, step), times(claude, c), await is(r, c)]).toEqual([[1], [1], 'delivered']);
+    expect([times(claude, step), times(claude, c), await is(r, c)]).toEqual([[1], [1], 'no-report']);
     claude.finish('做了');
-    r.wait(12);
-    expect([await is(r, step), times(claude, c), await is(r, c)]).toEqual(['done', [1, 2], 'done']);
+    r.wait(700);
+    expect([await is(r, step), times(claude, c), await is(r, c)]).toEqual(['done', [1], 'no-report']);
   });
 });
 
@@ -538,6 +538,47 @@ describe('a launcher that is started again', () => {
     claude.yields();
     r.wait(1);
     expect(await is(r, c)).toBe('done');
+  });
+
+  /** It was said again and waits behind the next turn when the launcher is started again; that one sees the turn end, and not yet what comes of the second time: it says it a third. */
+  async function thrice(kind: Kind) {
+    const { r, claude, c } = await merged(kind);
+    claude.yields();
+    claude.set('busy');
+    r.wait(1);
+    claude.words('样例');
+    claude.answers();
+    r.start();
+    r.wait(130);
+    expect(times(claude, c)).toEqual([1, 2]);
+    claude.record({ type: 'system', subtype: 'turn_duration', isSidechain: false, timestamp: at(0) });
+    r.wait(0.5);
+    expect([times(claude, c), claude.queue.map(({ m }) => m.seq)]).toEqual([[1, 2, 3], [2, 3]]);
+    claude.yields(); // the second time has its own turn
+    return { r, claude, c };
+  }
+
+  it.each(KINDS.flatMap(kind => [true, false].map(isThere => [kind, isThere] as const)))('8: the turn of its own counts also where it was said once more since (%s; that came into the turn: %s)', async (kind, isThere) => {
+    const { r, claude, c } = await thrice(kind);
+    if (isThere) claude.absorb();
+    else claude.queue.splice(0);
+    r.wait(5);
+    expect([times(claude, c), (await r.of(c)).state]).toEqual([[1, 2, 3], kind === 'pause' ? 'delivered' : 'done']);
+    claude.yields();
+    r.wait(1);
+    expect([times(claude, c), await is(r, c)]).toEqual([[1, 2, 3], 'done']);
+    r.wait(700);
+    expect(times(claude, c)).toEqual([1, 2, 3]);
+  });
+
+  it('8: and where the session says there that it has not done 先停一下, that is its end', async () => {
+    const { r, claude, c } = await thrice('pause');
+    claude.absorb();
+    r.wait(5);
+    claude.reports('没有做', c.number);
+    claude.yields();
+    r.wait(1);
+    expect([times(claude, c), await is(r, c)]).toEqual([[1, 2, 3], 'not-followed declined']);
   });
 
   it('8: and in the turn of its own it waits for the end of that', async () => {
