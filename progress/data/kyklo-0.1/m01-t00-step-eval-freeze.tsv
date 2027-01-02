@@ -13,8 +13,8 @@ code	known_kind	eval_class	exact_rational_condition	e01_basis	verify_method
 12	CircleCenterRadius	照表	无（E01未列圆心与半径，全归照表）	E01：未列真算	每条表项独立验r>0且r^2=radius_sq；<=0答NonPositiveRadius
 13	CircleCenter	收集已有值	已有圆直接提取圆心；无理圆心归照表	E01未列；推断：圆存圆心与半径平方（I04），取圆心不算新数	核输出点与父圆圆心逐字节相等
 14	Polygon	收集已有值	收集3..=128已有顶点；相邻顶点重合答CoincidentPoints	E01：多边形只收集已有值	核输出顶点与父点逐一相等，样本鞋带公式验面积
-15	PolygonEdge	收集已有值	取父多边形第i条边两端点(v_i,v_{i+1})	E01：多边形只收集已有值	核端点与方向v_{i+1}-v_i与父多边形一致
-16	PolygonVertex	收集已有值	取父多边形第i个已有顶点v_i	E01：多边形只收集已有值	核输出点与父多边形第i顶点逐字节相等
+15	PolygonEdge	收集已有值	取父多边形第i条边两端点(v_i,v_{i+1})	E01只点名多边形；推断：取已有边不算新数	核端点与方向v_{i+1}-v_i与父多边形一致
+16	PolygonVertex	收集已有值	取父多边形第i个已有顶点v_i	E01只点名多边形；推断：取已有顶点不算新数	核输出点与父多边形第i顶点逐字节相等
 17	IntersectOne	条件真算	仅LineLike+LineLike有理父对象真算（平行Parallel/重合CoincidentObjects；extended=false时越射线或线段界答NoRealSolution且端点算在内，extended=true时照直线求交）；线圆与圆圆全归照表	E01：直线与直线的交点真算，线圆与圆圆照表	1000组随机两线覆盖extended=false（含端点与越界）与extended=true代回两线方程及射线线段参数范围；线圆/圆圆表项独立代回方程与标号定序
 18	IntersectAll	照表	无（必为线圆或圆圆，开平方全归照表）	E01：线圆与圆圆交点照表	每条表项独立代回两方程、验证双槽标号次序与相切相离条件
 19	PointOnObject	条件真算	仅Segment+Follow::KeepRatio+PathParam::Rational真算；其余宿主、KeepDistance与代数参数全归照表	E01：线段上的点真算；KeepDistance开平方照表	1000组随机线段KeepRatio代回(X-P)x(Q-P)=0与比例方程；表项按宿主公式独立验证
