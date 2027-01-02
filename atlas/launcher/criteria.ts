@@ -1,5 +1,6 @@
 // The criteria that a task has in the plan, as `origin/main` of koine's main checkout has it (koine/0.4/A02/T02, design row 66), read with the
-// extractor's own reading (ledger/plan.ts). It is a part of the program that writes one event (writer-main.ts) and is loaded for `batch.open` alone.
+// extractor's own reading (ledger/plan.ts); and by which prefix the project's decisions are numbered (koine/0.4/A02/T03, design row 14). It is a part of the
+// program that writes one event (writer-main.ts) and is loaded for `batch.open` and for the numbers of the questions alone.
 //
 // Several sessions and the pusher go by that checkout. So nothing but its object store and that one reference is read: nothing is fetched, no
 // index, work tree or reference is touched, and no hook or program that is configured there is run. What was merged a moment ago is not there
@@ -9,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { leadGroups } from '../ledger/exec.ts';
 import { GitTree, resolveCommit } from '../ledger/import/tree.ts';
 import { readPlan } from '../ledger/plan.ts';
+import { tableSpecOf } from '../ledger/table-spec.ts';
 
 /** How long it may take: of the minute that the writing of an event has in all. */
 const LIMIT_MS = 10_000;
@@ -33,6 +35,8 @@ export interface Planned {
   commit: string;
   /** None: the plan of the task's stage is not there, or cannot be read. `null`: it is, and has no such task. */
   criteria?: readonly string[] | null;
+  /** `OD-D`, by the project key table; none: that cannot be read, or has none of the project. */
+  decisions?: string;
 }
 /** None when it takes too long. For a process that only writes its event after this: its environment is git's from here on, and the gits that still run end with it. */
 export function criteriaOf(koine: string, task: string): Promise<Planned | undefined> {
@@ -44,6 +48,7 @@ export function criteriaOf(koine: string, task: string): Promise<Planned | undef
 async function read(koine: string, task: string): Promise<Planned> {
   const [project, stage] = task.split('/'), commit = await resolveCommit(koine, 'refs/remotes/origin/main');
   // Whatever is wrong there, the commit is said.
-  const plan = await readPlan(new PlanTree(koine, commit), undefined, [[project, stage]]).then(p => p.stages[0], () => undefined);
-  return { commit, ...(plan && { criteria: plan.tasks.find(t => t.id === task)?.criteria ?? null }) };
+  const tree = new PlanTree(koine, commit), plan = await readPlan(tree, undefined, [[project, stage]]).then(p => p.stages[0], () => undefined);
+  const letter = await tree.read('docs/governance/metadata.md').then(text => tableSpecOf(text!, commit).projectKeys.find(p => p.key === project)?.decisionLetter, () => undefined);
+  return { commit, ...(plan && { criteria: plan.tasks.find(t => t.id === task)?.criteria ?? null }), ...(letter !== undefined && { decisions: `OD-${letter}` }) };
 }

@@ -15,7 +15,7 @@ import type { Atlas } from '../data/atlas.ts';
 import { githubOf, matchPulls, openedBy, type PullLine } from './github.ts';
 import { carries, launcherKey, launcherOf, pausedOn } from './launcher.ts';
 import { promptsOn } from './prompts.ts';
-import { decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
+import { askerOf, decisionsNaming, decisionsOn, inProgress, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive, type StageSteps } from './steps.ts';
 
 /** The classes of 待你决定. */
 export const ASK_KINDS = ['answer', 'approve', 'stopped', 'gate', 'close', 'open-batch', 'start'] as const;
@@ -26,9 +26,9 @@ export interface Source { src?: SourceRef; ledger?: { seq: number } }
 
 export interface Ask {
   kind: AskKind;
-  /** Of a question: a task in progress waits for its answer. */
+  /** Of a question: a task in progress waits for its answer, or the session of a task, which has asked it itself. */
   holds?: boolean;
-  /** Of a decision: the tasks in progress that it holds up. */
+  /** Of a decision: those tasks. */
   tasks?: EntityId[];
   /** The class in words: 可以开第 3 批. */
   word: string;
@@ -48,9 +48,9 @@ export interface Ask {
 }
 
 /**
- * The group a card is in: 1 what holds up work in progress and waits for the owner to act, 2 a gate to pass or a task to
- * close, 3 what could begin, both the project's session's to do, 4 the other questions, which can wait. ./todo.ts makes the
- * lists of 待你决定 of them.
+ * The group a card is in: 1 what holds up work in progress, or a session that has asked, and waits for the owner to act, 2 a
+ * gate to pass or a task to close, 3 what could begin, both the project's session's to do, 4 the other questions, which can
+ * wait. ./todo.ts makes the lists of 待你决定 of them.
  */
 export function askGroup({ kind, holds }: Pick<Ask, 'kind' | 'holds'>): 1 | 2 | 3 | 4 {
   if (kind === 'answer') return holds ? 1 : 4;
@@ -214,6 +214,7 @@ function build(atlas: Atlas, live: BoardLive): Board {
   const rowed = stages.map(s => ({ s, ids: inOrder(s, tasks).filter(id => hasRow(s, id, own(tasks, id))) }));
   /** The tasks in hand, which a question can hold up: those with a row, and those whose start waits for the merge of its record. */
   const going = new Set([...rowed.flatMap(x => x.ids), ...Object.keys(tasks).filter(id => tasks[id].start === 'pending' && !tasks[id].closed)]);
+  const isOver = (id: EntityId) => !!own(tasks, id)?.closed || atlas.getAs(id, 'task')?.work === 'CANCELLED';
   const owned = new Set<string>();
   for (const s of stages) {
     if (!s.current) continue;
@@ -222,8 +223,9 @@ function build(atlas: Atlas, live: BoardLive): Board {
       owned.add(id);
       const known = atlas.getAs(id, 'owner-decision');
       const asked = lastEvent(recent, id, e => e.type === 'decision.open')?.payload.question;
-      const named = namedBy(atlas, projection!.groups.main, id);
-      const held = [...new Set([...named, ...naming.keys()])].filter(t => going.has(t) && naming.get(t)!.includes(id));
+      const named = namedBy(atlas, projection!.groups.main, id), by = askerOf(recent, id);
+      // The session of a task that asks itself waits for the answer, whether the start of its task is in the ledger yet or not.
+      const held = [...new Set([...named, ...naming.keys()])].filter(t => (going.has(t) || (t === by && !isOver(t))) && naming.get(t)!.includes(id));
       asks.push({
         ...question(held.length > 0, held), project: s.project, id, title: known?.question || (typeof asked === 'string' ? asked : '') || id,
         note: many(named.length), ...from(id, d.seq),

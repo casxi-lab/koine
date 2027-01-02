@@ -118,12 +118,14 @@ function ofLedger(atlas: Atlas, live: BoardLive, at: Place, stages: readonly Sta
     const pending = !row && x?.start === 'pending' ? whomPending(x, naming.get(id), asked) : undefined;
     // That the project's session begins it goes without saying.
     const mine = starts.you && !row && (next?.step.kind === 'start' || next?.step.kind === 'start-reserved') ? starts.waits : undefined;
+    // A session may ask before the start of its task is in the ledger: the question is on the list then (./board.ts).
+    const waits = asked ?? (naming.has(id) ? `你回答 ${naming.get(id)!.join('、')}` : mine);
     const budget = s && budgetOf(s, id);
     // Of one that has not begun there is nothing used to speak of, only what there is.
     const has = budget && (row || pending || closedAt || budget.limit === undefined ? budget : { ...budget, used: undefined });
     return {
       card: {
-        task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && (asked ?? mine) ? { waits: asked ?? mine } : {}),
+        task: id, number: numberOf(atlas, at.project, id), title: atlas.getAs(id, 'task')?.title ?? id, ...(row ? ofRow(row) : !closedAt && waits ? { waits } : {}),
         ...(pending ? { phase: '等开工记录合并', waits: pending.waits } : {}), ...(has ? { budget: budgetText(has) } : {}), closedAt,
       },
       is: {

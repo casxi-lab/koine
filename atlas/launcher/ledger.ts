@@ -11,7 +11,7 @@
 import { spawn } from 'node:child_process';
 import type { Written } from './protocol.ts';
 import { isStage } from './stage.ts';
-import { type Draft, refusalOf, type Task, type Wrote } from './wire.ts';
+import { type Draft, refusalOf, TAKES, type Task, type Wrote } from './wire.ts';
 import { type Worktree, worktreeFor } from './worktree.ts';
 import type { Given } from './writer.ts';
 
@@ -101,7 +101,8 @@ export class LedgerWriter {
     this.wrote[draft.id] = {
       ...w, rejected: [...(was?.rejected ?? []), ...others.map(r => ({ ...r, reason: r.reason.slice(0, REASON) }))].slice(-KEPT), ...(isStage(draft.type) && { draft, at: was?.at ?? Date.now() }),
     };
-    if (w.written.is === 'queued' || w.written.is === 'unknown') {
+    // Numbers that nobody knows of are not asked for again.
+    if (draft.type !== TAKES && (w.written.is === 'queued' || w.written.is === 'unknown')) {
       this.waiting.set(draft.id, draft);
       if (this.waiting.size > WAITING) this.waiting.delete(this.waiting.keys().next().value!);
       this.askIn(this.later);

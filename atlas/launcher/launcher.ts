@@ -18,7 +18,8 @@
 // in the journal that it has answered. A launcher that was stopped between the two writes the second down when it starts.
 //
 // A stop goes before all else, and ends all that had come for the session and was not sent yet. Nothing that was signed up to its
-// very second is sent there later, or opens it again.
+// very second is sent there later, or opens it again. The owner's answers to what the session has asked are no commands (questions.ts):
+// those wait until he has opened it again, or has something said in it where it has outlived the stop.
 //
 // Before a session is opened, a new one or one that was stopped, the sessions of all accounts are looked at, when the command comes and
 // once more right before the process is started: a conversation must not go on in two processes, nor a task in two sessions (DD-614).
@@ -33,25 +34,27 @@ import { type Command as Signed, CommandError, formOf, readCommand } from '../sh
 import { briefDigest, identify } from '../shared/command/digest.ts';
 import { sessionNameOf } from '../shared/session-names.ts';
 import { quoted, REPLY, unfit } from '../shared/session-text.ts';
+import { ANSWER_MS, hasItsTurn, isLeft, isMerged, type Sent } from './again.ts';
 import { Antigravity } from './antigravity.ts';
 import type { AppCalls } from './app.ts';
-import { type Arrival, atRest, type Dialog, dialogOn, DIALOGS_OF, hasInput, nextHasBegun, readOn, recordIs, recordOf, type Seen, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
+import { type Arrival, atRest, type Dialog, dialogOn, DIALOGS_OF, hasInput, nextHasBegun, readOn, recordIs, recordOf, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
 import { type Config, isMounted } from './config.ts';
 import { type Installed, notAsPackaged, versionOf } from './files.ts';
 import { type Host, openingOf } from './host.ts';
 import { type Append, type Command, isOpen, Journal } from './journal.ts';
 import type { Channel } from './link.ts';
 import { memoryOf } from './memory.ts';
-import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices } from './notices.ts';
+import { AT_ONCE as NOTICES_AT_ONCE, becameOf, Notices, type Sight } from './notices.ts';
 import { type Others, othersIn, tasksOf } from './others.ts';
 import { messageSaid, SAID } from './prompts.ts';
-import { type Became, type DoAnswer, FRESH_MS, getsOld, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { type AnswersAnswer, type Became, type DoAnswer, FRESH_MS, getsOld, type Left, type Memory, type Reason, readRequest, type Refusal, type Request, type SessionReport, type Step, type SyncAnswer, type TaskFact, type Tuning, WHEN, type Why } from './protocol.ts';
+import { Questions } from './questions.ts';
 import { Roster, type Session } from './roster.ts';
 import { countSeats, whatIsFull } from './seats.ts';
 import { stageOf } from './stage.ts';
 import { AT_ONCE, Talk } from './talk.ts';
 import { shownOf, unwrittenOf } from './unwritten.ts';
-import type { Result, Wrote } from './wire.ts';
+import type { LedgerOf, Result, Wrote } from './wire.ts';
 
 /** How long a session has to become ready, a process to end after SIGTERM, and one to end after its terminal has. */
 const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
@@ -59,19 +62,14 @@ const READY_MS = 120_000, TERM_MS = 15_000, CLOSE_MS = 5_000;
 const SLACK_MS = 30_000;
 /** How long a session is at rest before what is not there is taken as not coming. */
 const REST_MS = 10_000;
-/** How long a session has after the turn of what was said to it `soon` to answer that, before it is said once more, where it is at work all the while: with an
- *  agent in the background it may be so for hours (DD-624). */
-const ANSWER_MS = 10 * 60_000;
-/** How often such a one is said as a turn of its own; and how often in all, for what comes into another turn is not done there and does not count (claude.ts, `Arrival`). */
-const OWN_MOST = 2, SAID_MOST = 4;
-/** How long one that was said again and is not in the record keeps the next one back. */
-const LOST_MS = 120_000;
 /** How often what a session runs with is read back, and its channel server is tried again. */
 const READ_MS = 10_000, RETRY_MS = 2_000;
 /** How often the memory is looked at, and whether the records of the sessions that are stopped are there. */
 const MEMORY_MS = 60_000, RECORD_MS = 60_000;
 /** How long a session was idle when it is put away, and how old what the ledger said of a task may be, for anything to go by it. */
 const PUT_AWAY_MS = 10 * 60_000, KNOWN_MS = 10 * 60_000;
+/** When a session that could not be opened for an answer is tried again. */
+const AGAIN_MS = 10 * 60_000;
 
 export interface LauncherOptions {
   config: Config;
@@ -102,9 +100,8 @@ interface Ending {
   closed?: number;
   stuck?: true;
 }
-/** Of a command that was sent: what the session's record has of it, and when it was sent last. */
-interface Track extends Seen {
-  since: number;
+/** Of a command that was sent. */
+interface Track extends Sent {
   /** What the session had reported when it was sent again: that is no word of this time, until the channel server has put it away. */
   before?: Result;
   /** Its turn is over without a word, and a command in the background is still there. */
@@ -134,6 +131,7 @@ export class Launcher {
   readonly roster: Roster;
   readonly talk: Talk;
   readonly notices: Notices;
+  readonly questions: Questions;
   /** The sessions in the Antigravity App, and all that is done for them. */
   readonly antigravity: Antigravity;
   private readonly o: LauncherOptions;
@@ -143,7 +141,7 @@ export class Launcher {
   private readonly briefs = new Map<string, string>();
   private readonly tracks = new Map<string, Track>();
   /** What is to be said again, as far as this look at everything has come. */
-  private due: [Command, Session][] = [];
+  private due: { at: string; s: Session; say: () => void }[] = [];
   /** The stops and restarts that have taken their first step. */
   private readonly begun = new Set<string>();
   /** What an earlier process of the launcher's had received and not finished. */
@@ -154,6 +152,8 @@ export class Launcher {
   private readonly links = new Map<string, { channel: Channel; at: number }>();
   /** Of each connection: what was heard on it of each event that the session has written itself, and which it was told to ask after. */
   private readonly heard = new WeakMap<Channel, Map<string, string>>();
+  private readonly introduced = new WeakSet<Channel>();
+  private readonly ledger?: LedgerOf;
   private readonly actual = new Map<string, StatusLine & Pick<Tuning, 'ultracode'> & { at: number }>();
   /** Sessions that an earlier process of the launcher's had begun to open: they are stopped, whatever comes next. */
   private readonly halfOpen: Set<string>;
@@ -165,6 +165,8 @@ export class Launcher {
   private readonly records = new Map<string, { at: number; is: ReturnType<typeof recordIs> }>();
   /** Of each that is idle: since when this process has seen it so, since when its file says it, and how long its record was then. */
   private readonly resting = new Map<string, { at: number; since: number; size: number }>();
+  /** Of each that could not be opened for an answer: when, and why. */
+  private readonly unopened = new Map<string, { at: number; why: Became }>();
 
   constructor(o: LauncherOptions) {
     this.o = o;
@@ -173,12 +175,17 @@ export class Launcher {
     this.journal = new Journal(o.config.state, this.now, o.append);
     this.roster = new Roster(o.config.state, () => this.journal.place, o.write);
     this.talk = new Talk(o.config.state, o.write);
+    this.ledger = o.config.ledger && { ...o.config.ledger, agent: o.config.verifier };
+    const files = { state: o.config.state, now: this.now, clock: this.clock, write: o.write, log: o.log }, sight: Omit<Sight, 'reach'> = {
+      sessions: () => this.roster.sessions, channelOf: s => this.links.get(s.id)?.channel, fileOf: this.fileOf, recordOf: s => recordOf(this.accountOf(s), s.id), written: this.written,
+    };
     this.notices = new Notices({
-      state: o.config.state, talk: this.talk, limits: o.config.notices, now: this.now, clock: this.clock, write: o.write, log: o.log,
-      ...(o.config.ledger && { ledger: { ...o.config.ledger, agent: o.config.verifier } }),
-      sight: {
-        sessions: () => this.roster.sessions, reach: this.reach, channelOf: s => this.links.get(s.id)?.channel, fileOf: this.fileOf,
-        recordOf: s => recordOf(this.accountOf(s), s.id), written: this.written,
+      ...files, talk: this.talk, limits: o.config.notices, ledger: this.ledger, sight: { ...sight, reach: this.reach },
+    });
+    this.questions = new Questions({
+      ...files, sight: {
+        ...sight, hinders: this.hinders, isStopped: this.isStopped, hasOldChannel: s => this.hasOldChannel(s), isAwaited: s => this.openOf(s).some(c => c.state !== 'delivered'), isPaused: s => this.roster.marks[s.task]?.paused ?? false,
+        again: (at, s, say) => void this.due.push({ at, s, say }),
       },
     });
     // It was to be stopped, and still runs: what it was put away for has to be so once more, as this process sees it.
@@ -215,9 +222,10 @@ export class Launcher {
 
   // What the verifier asks.
 
-  async handle(request: unknown): Promise<SyncAnswer | DoAnswer | Refusal> {
+  async handle(request: unknown): Promise<SyncAnswer | DoAnswer | AnswersAnswer | Refusal> {
     const r = readRequest(request);
     if (typeof r === 'string') return { ok: false, code: 'bad-request', reason: r };
+    if (r.op === 'answers') return { ok: true, answers: this.questions.give(r.answers) };
     return r.op === 'sync' ? this.sync(r) : this.take(r);
   }
 
@@ -348,13 +356,15 @@ export class Launcher {
       if (mark?.paused) return { why: 'paused' };
       if (this.openOf(s).some(o => !this.tracks.get(o.digest)?.over)) return { why: 'in-hand' };
       const status = this.statusOf(s);
-      // A notice has no command of its own to wait for: that would come into its turn.
-      if (s.run && this.notices.holds(s)) return { why: 'busy' };
+      // A notice has no command of its own to wait for, nor has an answer: that would come into its turn.
+      if (s.run && this.holds(s)) return { why: 'busy' };
       if (status !== 'stopped' && status !== 'lost' && status !== 'idle' && status !== 'shell') return { why: status };
     }
     const other = s.run || (when !== 'idle' && when !== 'soon') ? undefined : this.elsewhere(s.task, s.id);
     return other ? { reason: 'elsewhere', detail: other } : { session: s };
   }
+
+  private holds = (s: Session): boolean => this.notices.holds(s) || this.questions.holds(s);
 
   /** Whether a process is one of the roster's; what is in it may be another conversation since a /clear. */
   private isOurs = (pid: number, id: string): boolean => this.roster.sessions.some(s => s.run && (s.run.pid === undefined ? s.id === id : s.run.pid === pid));
@@ -414,12 +424,27 @@ export class Launcher {
     this.antigravity.tick();
     const open = this.journal.open().filter(c => !this.antigravity.has(c));
     for (const stops of [true, false]) for (const c of open) if ((c.kind === 'stop') === stops && isOpen(c)) this.step(c);
-    this.sayAgain();
+    // One that was begun to be opened for an answer, whatever became of that.
+    for (const s of this.roster.sessions) {
+      const now = this.openings.has(s.id) && this.openOf(s).length === 0 ? this.rouse(s, s.run?.by ?? '') : 'going';
+      if (typeof now !== 'string') this.unopened.set(s.id, { at: this.clock(), why: now.became });
+    }
+    for (const s of this.roster.sessions) this.introduce(s);
     // After the commands: what the owner has signed is first in its session.
+    this.questions.tick();
+    this.sayAgain();
     this.notices.tick();
     for (const s of this.roster.sessions) this.heed(s);
     for (const s of this.roster.sessions) if (s.run?.ready) this.readBack(s);
     for (const s of this.roster.sessions) this.putAway(s);
+  }
+
+  /** Tell a channel server whose it is and where its events go, before it is given any to write. One from before its session could ask anything would end the connection for it. */
+  private introduce(s: Session): void {
+    const channel = this.links.get(s.id)?.channel;
+    if (!channel?.state?.calls || this.introduced.has(channel)) return;
+    this.introduced.add(channel);
+    channel.tell({ op: 'task', task: s.task, ...(this.ledger && { ledger: this.ledger }) });
   }
 
   /** Keep what the session reported and the ledger does not have; of that, what waits in the ledger agent's queue, or may, a server that came later is told to ask after. */
@@ -630,28 +655,11 @@ export class Launcher {
 
   /** Say the command in its session, which is opened first when it is stopped. */
   private speak(c: Command, s: Session): void {
-    const opening = this.openings.get(s.id);
-    if (opening?.failed !== undefined) {
-      const now = this.quit(s);
-      if (now === 'going') return;
-      this.openings.delete(s.id);
-      this.result(c, { state: 'not-done', reason: 'not-opened', detail: opening.failed });
-      return now === 'gone' ? this.forget(s) : undefined;
-    }
-    if (!s.run) return this.open(s, c);
-    if (!s.run.ready) {
-      // It did not become ready and does not end; another stop may try again.
-      if (!opening) return this.result(c, { state: 'not-done', reason: 'still-running' });
-      const late = this.clock() - opening.since >= READY_MS, at = this.standsAt(s, opening, late);
-      if (typeof at === 'string') {
-        if (late) opening.failed = at;
-        return;
-      }
-      s.run.ready = true;
-      s.version = at.version;
-      if (s.archived) [s.archived, s.reopened] = [undefined, true];
-      this.roster.save();
-      this.openings.delete(s.id);
+    const now = this.rouse(s, c.digest, c.kind === 'restart');
+    if (now === 'going') return;
+    if (now !== 'ready') {
+      this.result(c, now.became);
+      return now.isGone ? this.forget(s) : undefined;
     }
     // A message is said all the same: he may be asking where it stopped.
     const when = WHEN[c.kind], file = this.fileOf(s);
@@ -659,7 +667,7 @@ export class Launcher {
     if (!file) return;
     if (file.id !== s.id) return this.result(c, when === 'idle' || when === 'soon' ? { state: 'not-sent' } : { state: 'not-done', reason: 'cleared' });
     if (when !== 'now' && when !== 'soon' && !atRest(file)) return;
-    if (when === 'idle' && this.notices.holds(s)) return;
+    if (when === 'idle' && this.holds(s)) return;
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
@@ -667,19 +675,45 @@ export class Launcher {
     this.send(c, s);
   }
 
-  private open(s: Session, by: Command): void {
-    // A restart has stopped it by now: only what is there keeps it from going on, not that something cannot be read.
-    const other = this.elsewhere(s.task, s.id, by.kind === 'restart');
-    if (other) {
-      this.result(by, { state: by.kind === 'restart' ? 'not-followed' : 'not-done', reason: 'elsewhere', detail: other });
-      return this.forget(s);
+  /**
+   * Have a session run and be ready for a word, one step further each time; or why it cannot be, and whether nothing of it runs then. `by`: the digest of what it is
+   * opened for; `isRestart`: it was stopped for that.
+   */
+  private rouse(s: Session, by: string, isRestart = false): 'ready' | 'going' | { became: Became; isGone: boolean } {
+    const opening = this.openings.get(s.id);
+    if (opening?.failed !== undefined) {
+      const now = this.quit(s);
+      if (now === 'going') return now;
+      this.openings.delete(s.id);
+      return { became: { state: 'not-done', reason: 'not-opened', detail: opening.failed }, isGone: now === 'gone' };
     }
+    if (!s.run) return this.open(s, by, isRestart);
+    if (s.run.ready) return 'ready';
+    // It did not become ready and does not end; another stop may try again.
+    if (!opening) return { became: { state: 'not-done', reason: 'still-running' }, isGone: false };
+    const late = this.clock() - opening.since >= READY_MS, at = this.standsAt(s, opening, late);
+    if (typeof at === 'string') {
+      if (late) opening.failed = at;
+      return 'going';
+    }
+    s.run.ready = true;
+    s.version = at.version;
+    if (s.archived) [s.archived, s.reopened] = [undefined, true];
+    this.roster.save();
+    this.openings.delete(s.id);
+    return 'ready';
+  }
+
+  private open(s: Session, by: string, isRestart: boolean): ReturnType<Launcher['rouse']> {
+    // A restart has stopped it by now: only what is there keeps it from going on, not that something cannot be read.
+    const other = this.elsewhere(s.task, s.id, isRestart);
+    if (other) return { became: { state: isRestart ? 'not-followed' : 'not-done', reason: 'elsewhere', detail: other }, isGone: true };
     const { config, installed, host } = this.o, cwd = config.workspaces[s.workspace], status = this.statusFile(s);
     const opening: Opening = { since: this.clock(), pressed: new Set(), unknown: false };
     this.openings.set(s.id, opening);
     opening.failed = !isMounted(cwd) ? ('volume' satisfies Step) : (s.version === undefined ? undefined : this.lostAt(s)) ?? notAsPackaged(installed);
-    if (opening.failed !== undefined) return;
-    s.run = { by: by.digest, ready: false };
+    if (opening.failed !== undefined) return 'going';
+    s.run = { by, ready: false };
     this.roster.save();
     try {
       s.run.pid = host.open(nameOf(s), cwd, openingOf({
@@ -688,10 +722,11 @@ export class Launcher {
     } catch (e) {
       this.o.log?.(`tmux opens no session: ${String((e as { stderr?: unknown }).stderr ?? '').trim()}`);
       opening.failed = 'tmux' satisfies Step;
-      return;
+      return 'going';
     }
     s.run.start = host.start(s.run.pid);
     this.roster.save();
+    return 'going';
   }
 
   /** What an opening waits for; the session's file when all three signs of design row 23 are there. The key of a dialog on the list is pressed here, and nowhere else. */
@@ -758,6 +793,37 @@ export class Launcher {
     return atRest(this.fileOf(s)) && open.some(c => c.state === 'received' || c.state === 'sending') ? 'coming' : s;
   };
 
+  /**
+   * What is in the way of the owner's answer to a question of this session (questions.ts, `AnswerSight`). That has no time limit, and goes to a session that is told to pause as to any
+   * other. One that the owner has stopped stays so until he opens it again, and one that has outlived that is told nothing either until he has something said there; one that has ended by
+   * itself, as when the Mac was started anew, is opened for it.
+   */
+  private hinders = (s: Session, by: string): Became | undefined => {
+    const waits = ({ reason, detail }: Omit<Became, 'state'>): Became => ({ state: 'received', reason, ...(detail !== undefined && { detail }) });
+    const state = this.facts[s.task]?.state, open = this.openOf(s), ending = this.endings.get(s.id);
+    if (s.archived || (!s.reopened && (state === 'complete' || state === 'cancelled'))) return { state: 'not-done', reason: 'closed' };
+    if (this.isStopped(s)) return waits({ reason: 'session-stopped', ...(s.run?.ready && !open.some(c => c.kind === 'stop') && { detail: 'still-running' }) });
+    if (!s.run?.ready || (ending && !ending.stuck)) {
+      if (open.length > 0 || this.openings.has(s.id) || this.halfOpen.has(s.id)) return waits({ reason: 'opening' });
+      if (s.run) return waits({ reason: 'still-running' });
+      if (this.lostAt(s) === 'record') return { state: 'not-done', reason: 'not-opened', detail: 'record' };
+      const last = this.unopened.get(s.id);
+      if (last && this.clock() - last.at < AGAIN_MS) return waits(last.why);
+      const now = this.rouse(s, by);
+      if (typeof now === 'string') return waits({ reason: 'opening' });
+      this.unopened.set(s.id, { at: this.clock(), why: now.became });
+      return waits(now.became);
+    }
+    const file = this.fileOf(s);
+    if (!file || !this.stateOf(s)) return waits({ reason: 'unread' });
+    return file.id === s.id ? undefined : { state: 'not-done', reason: 'cleared' };
+  };
+  /** Whether the last that the journal has of the session is a stop, one that it has outlived too, and it was not opened since: nothing was said in it then. */
+  private isStopped = (s: Session): boolean => {
+    const last = [...this.journal.commands.values()].findLast(c => c.session === s.id && (c.seq > 0 || (c.kind === 'stop' && c.state !== 'not-done')));
+    return last?.kind === 'stop' && (last.state !== 'done' || !s.run);
+  };
+
   /** Take what a session answers to the owner's messages, and say so once it is on the disk. */
   private hear(s: Session): void {
     for (const [number, text] of Object.entries(this.stateOf(s)?.replies ?? {})) {
@@ -815,7 +881,7 @@ export class Launcher {
     // At rest since before it came: its turn has not begun. And what the session said is its channel server's to tell.
     if (file.since <= arrival.at || (!channel && !rested)) return;
     const mark = this.roster.marks[s.task];
-    if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.again(c, s);
+    if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.canHear(s) ? this.send(c, s) : undefined;
     // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
     // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
     if (file.status === 'shell') track.over = track.behind = true;
@@ -828,30 +894,28 @@ export class Launcher {
    */
   private unanswered(c: Command, s: Session, file: SessionFile, rested: boolean): void {
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
-    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push([c, s]);
+    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s) });
   }
   /**
-   * One at a time in each session, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until the turn of the one that was
-   * said again before is over, or nothing more is expected of that. What is said for the first time does not wait, and is not waited for.
+   * One at a time in each session, messages and answers together, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until
+   * the turn of the one that was said again before is over, or nothing more is expected of that. What is said for the first time does not wait, and is not waited for.
+   * Each was looked for in the record by itself. Where the end of the turn that several came into was written meanwhile, some have not seen it, and one of them may be the first: then all
+   * wait for the next tick, when each has.
    */
   private sayAgain(): void {
-    for (const [c, s] of this.due.splice(0).sort(([a], [b]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) if (!this.openOf(s).some(this.hasItsTurn)) this.again(c, s);
+    for (const { s, say } of this.due.splice(0).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
+      const isHeard = (c: Command) => WHEN[c.kind] === 'soon' && this.tracks.has(c.digest) && hasItsTurn(this.tracks.get(c.digest)!, c.seq, this.clock());
+      const isInAnother = (c: Command) => this.tracks.has(c.digest) && this.isMerged(c) && this.tracks.get(c.digest)!.arrivals.at(-1)!.ended === undefined;
+      if (this.canHear(s) && !this.openOf(s).some(c => isHeard(c) || isInAnother(c)) && !this.questions.hasItsTurn(s) && !this.questions.isInAnother(s)) say();
+    }
   }
-  /** Whether one that was said again is in its turn, or may be about to. */
-  private hasItsTurn = (c: Command): boolean => {
-    const track = this.tracks.get(c.digest), arrival = track?.arrivals.find(a => a.seq === c.seq);
-    return WHEN[c.kind] === 'soon' && c.seq > 1 && track !== undefined && (arrival ? arrival.ended === undefined : this.clock() - track.since < LOST_MS);
-  };
+  /** Whether something can be said once more in it: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
+  private canHear = (s: Session): boolean => s.run?.ready === true && !this.openOf(s).some(o => WHEN[o.kind] === 'process');
   /** Whether one that is said `soon` can be said once more. One that was signed before a stop cannot, where the session has outlived that. */
-  private mayAgain = (c: Command): boolean =>
-    WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && c.seq < SAID_MOST && this.tracks.get(c.digest)!.arrivals.filter(a => a.how === 'own').length < OWN_MOST && c.at > this.stoppedAt(c.task!);
+  private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && isLeft(this.tracks.get(c.digest)!, c.seq) && c.at > this.stoppedAt(c.task!);
   /** Whether one that is said `soon` came into another turn, the last time that it came. */
-  private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.tracks.get(c.digest)!.arrivals.at(-1)?.how === 'merged';
+  private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && isMerged(this.tracks.get(c.digest)!);
   private nothing = (c: Command): Became => ({ state: this.isMerged(c) ? 'merged' : 'no-report' });
-  /** Say a command once more: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
-  private again(c: Command, s: Session): void {
-    if (s.run?.ready && !this.openOf(s).some(o => WHEN[o.kind] === 'process')) this.send(c, s);
-  }
 
   private result(c: Command, b: Became): void {
     this.journal.write({ what: 'result', digest: c.digest, ...b, ...(c.since && { since: c.since }) });

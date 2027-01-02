@@ -149,14 +149,11 @@ export class Notices {
   private hear(s: Session): void {
     const channel = this.o.sight.channelOf(s), calls = channel?.state?.calls;
     if (!channel || !calls) return;
-    if (!this.said.has(channel)) {
-      this.said.set(channel, new Map());
-      channel.tell({ op: 'task', task: s.task, ...(this.o.ledger && { ledger: this.o.ledger }) });
-    }
+    if (!this.said.has(channel)) this.said.set(channel, new Map());
     const said = this.said.get(channel)!;
     for (const [call, c] of Object.entries(calls)) {
       // A state that was on its way still has the calls that are over.
-      if (said.has(call) && said.get(call) !== 'taken') continue;
+      if (c.tool === 'ask' || (c.tool === 'ack' && !isOfNotice(c.number)) || (said.has(call) && said.get(call) !== 'taken')) continue;
       const told = c.tool === 'ack' ? this.ack(s, call, c.number) : this.take(s, call, c);
       if (told.is === said.get(call)) continue;
       said.set(call, told.is);
@@ -315,6 +312,8 @@ export class Notices {
   private tidy = (): void => (this.unread ? undefined : this.o.talk.keep(new Set(this.kept.filter(n => n.state === 'waiting' || n.had === 0).map(n => n.number))));
 }
 
+/** Of an answer of the owner's it is not (questions.ts). */
+export const isOfNotice = (number: string): boolean => number.startsWith('notice-');
 /** Sources of which it is told how many were not kept (deploy/atlas_server/commands.py, SESSIONS). */
 const MISSED = 50;
 const projectOf = (task: string): string => task.slice(0, task.indexOf('/'));

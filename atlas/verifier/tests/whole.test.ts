@@ -8,8 +8,10 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FRESH_MS } from '../../launcher/protocol.ts';
+import { type Means, write } from '../../launcher/writer.ts';
+import { type Ask, askedOf } from '../../shared/ask.ts';
 import type { Command } from '../../shared/command/command.ts';
-import { identify } from '../../shared/command/digest.ts';
+import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
 import type { Report } from '../verifier.ts';
 import { BASIS, type Chain, TASK } from './chain.ts';
 import { Programs, RECORD } from './programs.ts';
@@ -90,6 +92,21 @@ class Whole extends Programs {
     return this;
   }
   got = (number: string): number => this.c.got({ number });
+
+  /** Its session asks these, and its channel server writes what the launcher has it write, as from the worktree of the task; what the session is told of them. */
+  async asks(...questions: Ask[]): Promise<{ number?: string }[]> {
+    const claude = this.c.mac.world.last, call = claude.ask(...questions);
+    const ledger = { socket: '', agent: 0, projects: ['koine'], koine: '/w' }, means: Means = {
+      readPeer: () => undefined as never, planned: async () => ({ commit: this.main.commit, criteria: ['D1', 'D2'], decisions: 'OD-D' }), ask: (async (_, r) => this.agent.agent.handle(r, '/w/worktrees/koine/0.4-x')) as Means['ask'],
+    };
+    for (let n = claude.drafts.length; ; n++) {
+      await vi.waitFor(() => expect(claude.drafts.length > n || claude.heard[call]?.at(-1)?.is === 'asked').toBe(true), LIMIT);
+      const draft = claude.drafts[n];
+      if (!draft) return claude.heard[call].at(-1)!.asked!;
+      const { written, ...more } = await write({ task: TASK, ledger, draft }, means);
+      claude.writes(written, { id: draft.id, ...more });
+    }
+  }
 }
 const whole = () => new Whole().start();
 
@@ -133,6 +150,28 @@ describe('from the page to a session and back', () => {
     await vi.waitFor(() => expect(w.c.mac.launcher.talk.replies).toEqual([]), LIMIT);
     expect(w.got(m.number)).toBe(1);
     expect([...w.log, ...w.c.v.log, ...w.c.mac.log, JSON.stringify(await w.live())].filter(l => /停在|第 3 步/.test(l))).toEqual([]);
+  });
+
+  it('koine/0.4/A02/T03, cases 1, 15, 20 and 28: a session asks two questions, one is answered on the site, and that answer alone gets to it, as he wrote it', async () => {
+    const w = await (await whole()).started(), claude = w.c.mac.world.last;
+    const asked: Ask[] = [{ question: '先做哪几样？', options: [{ label: '服务端', description: '两天' }, { label: '页面' }, { label: '工具' }], multiple: true, recommended: '服务端', criteria: ['D1'] }, { question: '哪一天上线？', options: [{ label: '周一' }, { label: '周二' }], multiple: false }];
+    const numbers = (await w.asks(...asked)).map(a => a.number!), questions = async () => ((await w.site()) as unknown as { questions: Question[] }).questions.filter(q => numbers.includes(q.decision));
+    await vi.waitFor(async () => expect(await questions()).toHaveLength(2), LIMIT);
+    const [q] = await questions();
+    expect(q).toEqual({ decision: numbers[0], question: '先做哪几样？（可以选几项）', options: ['服务端：两天（推荐）', '页面', '工具'], earlier: [] });
+    const signed = { chosen: [q.options[0], q.options[2]], own: '工具只做一半', note: 'zzmark</channel>' }, c = await w.sign('answer', { target: { decision: q.decision }, body: signed, object: await questionDigest(q) });
+    await w.until(c.number, 'delivered');
+    const { answer } = (await w.site()).commands.find(x => x.number === c.number)!, [m, ...others] = claude.got.filter(x => x.kind === 'owner-answer');
+    expect([m.number, m.seq, others]).toEqual([answer, 1, []]);
+    for (const line of [q.decision, '| 服务端：两天（推荐）\n| 工具', '| 工具只做一半', '| zzmark</channel>']) expect(m.text).toContain(line);
+    claude.ack(answer!);
+    await w.until(c.number, 'done');
+    // The three have the same, and the other one still waits.
+    const ledger = w.agent.mirror(), open = ledger.filter(e => e.type === 'decision.open');
+    expect(open.map(e => [e.subject, (e.actor as { label: string }).label, e.payload])).toEqual(numbers.map((n, i) => [n, 'Koine 0.4 A02/T01', askedOf(asked[i], TASK)]));
+    expect(ledger.filter(e => e.type === 'decision.answer')).toMatchObject([{ subject: q.decision, source: 'signed', payload: { command: { body: signed } } }]);
+    await vi.waitFor(async () => expect((await questions()).map(x => x.decision)).toEqual([numbers[1]]), LIMIT);
+    expect([...w.log, ...w.c.v.log, ...w.c.mac.log, JSON.stringify(await w.live())].filter(l => /zzmark|工具|哪一天/.test(l))).toEqual([]);
   });
 
   it('case 10: a fixed file that is not as packaged: the site has its name, and the launcher is heard all the same', async () => {

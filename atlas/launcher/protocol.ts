@@ -58,6 +58,15 @@
 // For a session in the App the states are those of progress/data/koine-0.4/a02-t04-states.tsv, and what is under way may have a reason, too. A stop that cannot be done, and of
 // which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
 //
+// `answers` (koine/0.4/A02/T03, design rows 24 to 37) hands over the owner's signed answers to what the sessions have asked, each whole, and asks how far they are: the same
+// one again and again, until it has come to its end. It is known by the digest of its command, and is said again as a message is (see below), but for these: `done` is one that the
+// session has read and that had a turn of its own, and `delivered` has the `detail` merged only as long as it had none; no stop ends one; and where it came into other turns each time
+// that the session may be told, it waits until that is opened anew.
+// `had`: the launcher has said something of it before, so that one it knows nothing of now is `unknown`. `received`, with why, is one that waits, also to be said again; no time is
+// set to it. `no-report` with the `detail` once: it had only one turn of its own, for it had come into others before. `merged`, with why: it came into other turns alone, and is not
+// said again. A launcher from before this refuses the whole request.
+//   → { "op": "answers", "answers": [Given, …] }     ← { "ok": true, "answers": { "<digest>": { "state": "received", "reason": "session-stopped" }, … } }
+//
 // A message goes without a brief: what is said in the session is the text in the signed command, and nothing that came beside it. Once the
 // session's record has it, `since` says since when. It is taken while the session is at work, too, and `wait` is said of it only where that has
 // another conversation now (`other`); a launcher from before OD-D731 says it of any session that is not at rest. Where no answer comes, and the
@@ -87,7 +96,7 @@ export type Reason =
   | 'elsewhere' // `detail`: the account that has another session of the task, or this conversation in a process of its own; `unread-3`: whether account 3 has one cannot be read. Of a restart that is `not-followed`: it was stopped, and is not opened again
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
-  | 'old-channel' // of a message: the session's channel server is from before there was a way to answer one; a restart brings the new one
+  | 'old-channel' // of a message: the session's channel server is from before there was a way to answer one; a restart brings the new one. An answer waits for that one (`received`)
   | 'not-mine' // no session of the launcher's; `detail`: ambiguous when two have these eight characters
   | 'no-account' // an advance that starts a task: a dispatch does, and names the account
   | 'too-late' // more than five minutes old when it came
@@ -113,7 +122,15 @@ export type Reason =
   | 'app-away' // sending: no answer was heard, and the App cannot be read since
   | 'app-ledger' // delivered: what comes of it the ledger says; no-report: it did not by the time that the session was stopped
   | 'app-open' // unknown: whether a session was opened
-  | 'background-unread'; // done, of a stop: whether something still runs in the background cannot be read
+  | 'background-unread' // done, of a stop: whether something still runs in the background cannot be read
+  // Of an answer (koine/0.4/A02/T03). not-done, and nothing of it was sent, or merged:
+  | 'not-asked' // no session of the launcher's has asked this
+  | 'closed' // the task of the session that has asked; of no-report: the session was put away with it, perhaps after one time
+  | 'key-revoked' // the passkey that it was signed with
+  // received: it waits
+  | 'opening' | 'unread' // for its session, which is being opened, or cannot be heard just now; `session-stopped` with the `detail` still-running: it has outlived that, and was told nothing since
+  | 'no-turn' // for its session to be opened anew: it came into another turn each time that it was said to this one
+  | 'asked-unread'; // for a person: the account of the questions cannot be read
 
 /** Why the App cannot do it now: it does not run, nobody is signed in, somebody else is, or it cannot be read. */
 export type Away = (typeof AWAY)[number];
@@ -286,9 +303,28 @@ export interface AppSession {
   late?: string[];
 }
 
+/** An answer that the owner has signed and the ledger has, with the question as he was shown it. */
+export interface Given {
+  /** Of the command that it was signed with. */
+  digest: string;
+  number: string;
+  decision: string;
+  /** When he signed it (UTC, to the second). */
+  at: string;
+  question: string;
+  options: string[];
+  chosen: string[];
+  own?: string;
+  note?: string;
+  /** The passkey that it was signed with counts no more. */
+  revoked?: true;
+  had?: true;
+}
+
 export type Request =
   | { op: 'sync'; tasks: Record<string, TaskFact>; done: string[]; commands: string[]; line?: number; talk?: string[]; notices?: [string, number][]; antigravity?: true; leads?: true }
-  | { op: 'do'; command: string; brief?: string; until: number; process: string };
+  | { op: 'do'; command: string; brief?: string; until: number; process: string }
+  | { op: 'answers'; answers: Given[] };
 
 export type SyncAnswer = {
   ok: true;
@@ -313,10 +349,12 @@ export type SyncAnswer = {
   leads?: LeadReport[];
 };
 export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
+export interface AnswersAnswer { ok: true; answers: Record<string, Became> }
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
 
-/** Commands named at once. */
+/** Commands named at once, and answers. */
 const LISTED = 200;
+export const ANSWERS = 50;
 const DIGEST = /^[0-9a-f]{64}$/;
 
 /** `v` as a request, or why it is none. */
@@ -346,9 +384,19 @@ export function readRequest(v: unknown): Request | string {
     for (const k of ['antigravity', 'leads']) if (v[k] !== undefined && v[k] !== true) return `${k} is only asked for`;
     return v as Request;
   }
+  if (v.op === 'answers') {
+    const other = only('answers');
+    if (other !== undefined) return `answers has no ${other}`;
+    return Array.isArray(v.answers) && v.answers.length <= ANSWERS && v.answers.every(isGiven) ? (v as Request) : `answers is not a list of at most ${ANSWERS} answers`;
+  }
   return 'not a request of the launcher\'s';
 }
 
+const areTexts = (v: unknown): boolean => Array.isArray(v) && v.every(x => typeof x === 'string');
+const isGiven = (v: unknown): v is Given =>
+  isObj(v) && Object.keys(v).every(k => ['digest', 'number', 'decision', 'at', 'question', 'options', 'chosen', 'own', 'note', 'revoked', 'had'].includes(k)) && typeof v.digest === 'string' && DIGEST.test(v.digest)
+  && ['number', 'decision', 'at', 'question'].every(k => typeof v[k] === 'string') && areTexts(v.options) && areTexts(v.chosen) && ['own', 'note'].every(k => v[k] === undefined || typeof v[k] === 'string')
+  && validDateTime(v.at as string) && [v.revoked, v.had].every(x => x === undefined || x === true);
 const isFact = (v: unknown): v is TaskFact =>
   isObj(v) && Object.keys(v).every(k => ['state', 'at', 'read', 'by'].includes(k)) && TASK_STATES.includes(v.state as TaskFact['state']) && typeof v.at === 'string' && validDateTime(v.at)
   && ['read', 'by'].every(k => v[k] === undefined || Number.isSafeInteger(v[k]));

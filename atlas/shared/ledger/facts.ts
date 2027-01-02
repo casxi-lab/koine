@@ -15,6 +15,7 @@
 //   backfill record merges, ADR-0082 decision 18) reads as not open while the projection holds it
 //   OPEN, after a note, a grade or a claim on it too (review 1, H-2), so it runs no reserved row; once
 //   a confirmation or the row imported again changes its state, the projection's state is read.
+// The guards read one more of the indexer: who registered each decision first (`registrations`; koine/0.4/A02/T03).
 
 import { scanRefs } from '../ids.ts';
 import { singlePath } from '../single.ts';
@@ -36,6 +37,9 @@ export interface FactsIndex {
   /** Per project. */
   findings: ReadonlyMap<string, readonly IndexedFinding[]>;
 }
+
+/** The first registration of a decision, which no correction changes (koine/0.4/A02/T03, design row 11). */
+export interface Registration { at: string; session: string; label: string; tasks: readonly string[] }
 
 /** An imported finding row as the index keeps it; `awaiting`: OPEN outside the table of open findings (等补记录). */
 export interface IndexedFinding extends FindingFacts { awaiting: boolean }
@@ -62,6 +66,7 @@ export class FactsIndexer {
   private readonly pending = new Map<string, { subject: string; claim: string; record: string }>();
   private readonly stops = new Map<string, string | null>();
   private readonly facts = new Map<string, Map<string, Fact>>();
+  private readonly registered = new Map<string, Registration>();
   private readonly taskShape: RegExp;
 
   constructor(spec: LedgerSpec) {
@@ -76,6 +81,10 @@ export class FactsIndexer {
     if (ev.type === 'wait.set') this.waitSeq.set(ev.subject, ev.seq);
     if (ev.type === 'record.merged' && !this.merged.has(ev.subject)) this.merged.set(ev.subject, ev.seq);
     if (ev.type === 'wait.clear') this.waitSeq.delete(ev.subject);
+    if (ev.type === 'decision.open' && ev.corrects === undefined && !this.registered.has(ev.subject)) {
+      const { at, actor: { session, label } } = ev as unknown as { at: string; actor: { session: string; label: string } };
+      this.registered.set(ev.subject, { at, session, label, tasks: strList(ev.payload.tasks) });
+    }
     if (ev.type === 'genesis' && ev.payload.fact === 'wait.set' && isObj(ev.payload.value) && typeof ev.payload.value.task === 'string' && this.taskShape.test(ev.payload.value.task)) {
       if (ev.payload.value.removed === true) this.waitSeq.delete(ev.payload.value.task);
       else this.waitSeq.set(ev.payload.value.task, ev.seq);
@@ -90,6 +99,11 @@ export class FactsIndexer {
   /** The imported facts in force (genesis.ts's genesisFacts of the same events). */
   genesis(): ReadonlyMap<string, ReadonlyMap<string, Fact>> {
     return this.facts;
+  }
+
+  /** Of each decision that an event registered, and not the import: by whom, and when. */
+  registrations(): ReadonlyMap<string, Registration> {
+    return this.registered;
   }
 
   /** The index now: a copy, which later events do not change. */
@@ -122,6 +136,7 @@ export class FactsIndexer {
     for (const [k, v] of this.pending) c.pending.set(k, v);
     for (const [k, v] of this.stops) c.stops.set(k, v);
     for (const [k, v] of this.facts) c.facts.set(k, new Map(v));
+    for (const [k, v] of this.registered) c.registered.set(k, v);
     return c;
   }
 }

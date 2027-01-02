@@ -137,7 +137,8 @@ export const sizeOf = (file: string | undefined): number => (file === undefined 
 
 /**
  * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into another one that was going on (`merged`). `at`: when, in milliseconds.
- * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given.
+ * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given. `begun`, of a turn of its own: whether the session has said or done
+ * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
  *
  * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
  * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
@@ -148,6 +149,7 @@ export interface Arrival {
   how: 'own' | 'merged';
   at: number;
   ended?: number;
+  begun?: boolean;
 }
 /** How long words without an answer are taken to begin a turn. */
 const BEGIN_MS = 60_000;
@@ -180,12 +182,14 @@ export function readOn(file: string, number: string, seen: Seen, clock: number, 
   const end = bytes.lastIndexOf(0x0a) + 1;
   const areOver = (which: (a: Arrival) => boolean) => arrivals.filter(which).forEach(a => (a.ended ??= clock));
   for (const line of bytes.subarray(0, end).toString('utf8').split('\n')) {
+    const own = arrivals.findLast(a => a.how === 'own' && a.ended === undefined && a.begun === undefined);
     // Of a turn that has an answer the rest of its lines says no more, and they are many.
-    if (seen.next === 'answered' && !line.includes(number) && !line.includes('turn_duration')) continue;
+    if (seen.next === 'answered' && !own && !line.includes(number) && !line.includes('turn_duration')) continue;
     const l = lineOf(line);
     if (!l || l.isSidechain === true) continue;
     const came = arrivalIn(l, number);
     if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
+    if (own && l.type === 'assistant') own.begun = l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
     if (l.type === 'assistant') seen.next = 'answered';
     else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;
     else if (l.type === 'system' && l.subtype === 'turn_duration') {
