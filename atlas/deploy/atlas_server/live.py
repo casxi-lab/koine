@@ -8,7 +8,8 @@ events itself (atlas/shared/ledger/projection.ts).
 A phone asks for less at first: a load from the top with `view=board` has of the projection what the board and the
 overview read, and the last events with it, trimmed too. What stays is said in board_view.json and nowhere else: of
 each group the maps that are kept, whole or those of their entries for which `where` holds, with `fields` or all of
-them, every other map being empty; and how many events, with which of their own fields and of their payload's. What
+them, every other map being empty; and how many events, with which of their own fields and of their payload's, and
+`of` which type with some more: of a question, whose session asks it, for that says whether a task waits for it. What
 follows comes whole, as to any page.
 
 Events: the hub keeps the last KEEP in memory, read from the store at start, so a restart of the server does
@@ -92,7 +93,8 @@ def board_projection(projection):
 
 def board_event(event):
     """The board's part of an event."""
-    fields, payload = VIEW["events"]["fields"], VIEW["events"]["payload"]
+    more = VIEW["events"]["of"].get(event["type"], {"fields": [], "payload": []})
+    fields, payload = (VIEW["events"][part] + more[part] for part in ("fields", "payload"))
     return {**{f: event[f] for f in fields if f in event}, "payload": {k: event["payload"][k] for k in payload if k in event["payload"]}}
 
 

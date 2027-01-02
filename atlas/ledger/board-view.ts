@@ -7,7 +7,8 @@ import type { Group, LedgerEvent, Projection } from '../shared/ledger/projection
 
 /** Of a map of a group: which entries stay (all of them), and which of their fields (all of them). A map without a rule is empty. */
 interface Rule { where?: Record<string, string[]>; fields?: string[] }
-interface View { groups: Record<string, Record<string, Rule>>; events: { last: number; fields: string[]; payload: string[] } }
+interface Parts { fields: string[]; payload: string[] }
+interface View { groups: Record<string, Record<string, Rule>>; events: Parts & { last: number; of: Record<string, Parts> } }
 
 export const VIEW = JSON.parse(readFileSync(new URL('../deploy/atlas_server/board_view.json', import.meta.url), 'utf8')) as View;
 
@@ -26,8 +27,10 @@ export function boardProjection(p: Projection): Projection {
   return { ...p, groups: { main: cut('main', p.groups.main), shadow: cut('shadow', p.groups.shadow) } };
 }
 
-export const boardEvent = (e: LedgerEvent): LedgerEvent =>
-  ({ ...pick(e, VIEW.events.fields), payload: pick(e.payload, VIEW.events.payload) }) as unknown as LedgerEvent;
+export function boardEvent(e: LedgerEvent): LedgerEvent {
+  const { fields, payload, of } = VIEW.events, more = of[e.type];
+  return { ...pick(e, [...fields, ...(more?.fields ?? [])]), payload: pick(e.payload, [...payload, ...(more?.payload ?? [])]) } as unknown as LedgerEvent;
+}
 
 /** The last of the events (those with the seqs 1, 2, …), as the answer has them. */
 export function boardRecent(events: readonly LedgerEvent[]): { after: number; events: LedgerEvent[] } {
