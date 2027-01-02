@@ -348,6 +348,12 @@ describe('the push service', () => {
     t.ask(A);
     await t.run(26 * HOUR);
     expect([times.length, t.of(p)]).toEqual([1, { id: p.id, sent: expect.any(String), failed: { at: expect.any(String), why: 'a-day' } }]);
+    // One that has its answer before it is sent again is no failure, then or a day later.
+    const other = t.phone(), last = t.ask(A);
+    await t.run(20);
+    t.answer(last);
+    await t.run(25 * HOUR);
+    expect([times.length, t.of(other)]).toEqual([3, { id: other.id }]); // one to each
   });
 
   it('A02/T03, case 46: has it, and does not answer, or not with a status of its own: that is the end of it, and the next one is sent', async () => {
@@ -474,6 +480,15 @@ describe('the loop', () => {
     p.test = { ...test, id: `test-${'b'.repeat(16)}` };
     await t.run(12);
     expect([t.got().length, t.said.at(-1)!.tested]).toEqual([2, [p.test.id]]);
+    // One that the service wants later than in a day is over then, and was not sent. The site gives it no more once it hears that.
+    service.answers = (_, res) => void res.writeHead(503, { 'retry-after': String(25 * HOUR) }).end();
+    const other = t.phone();
+    other.test = { id: `test-${'c'.repeat(16)}`, at: at(Math.floor((t.now - START) / 1000)) };
+    await t.run(24 * HOUR - 60);
+    expect([t.of(other), t.said.at(-1)!.tested.includes(other.test.id)]).toEqual([{ id: other.id }, false]);
+    delete other.test;
+    await t.run(120);
+    expect(t.of(other)).toEqual({ id: other.id, failed: { at: expect.any(String), why: 'a-day' } });
   });
 
   it('A02/T03, case 59: without push.json there is nothing of it; without a key, or with a file that is not as it should be, that is in the log', async () => {
@@ -520,8 +535,8 @@ describe('the loop', () => {
   it('A02/T03, case 44: a question or a phone that is not as it should be is left out alone; of a task that is none of its project the project is told, and no word of it anywhere', async () => {
     const t = await (await Pushes.with()).start(), odd = t.phone({ after: -1 }), p = t.phone(), words = '要不要照 OD-D901 的第二种做';
     t.ask(A);
-    for (const task of [words, `koine/0.4/${words}`, B]) t.questions.push({ seq: t.questions.length + 1, at: AT, project: 'koine', task, own: true });
-    t.questions.push({ seq: 5, at: AT, project: words, own: true }, { seq: 6, at: words, project: 'koine', own: true });
+    for (const task of [words, `${A} ${words}`, B]) t.questions.push({ seq: t.questions.length + 1, at: AT, project: 'koine', task, own: true });
+    t.questions.push({ seq: 5, at: AT, project: `koine ${words}`, own: true }, { seq: 6, at: words, project: 'koine', own: true });
     await t.run(60);
     expect([t.bodies(p), t.got(odd)]).toEqual([[`${A} 有一道题`, '有 3 道题'], []]);
     expect(t.log).toEqual(['the task of the question #2', 'the task of the question #3', 'the task of the question #4', 'a question', 'phone 1'].map(what => `push: left out of what the site gives: ${what}`).concat(Array(2).fill('push: phone 2 (web.push.apple.com): 201')));

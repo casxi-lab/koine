@@ -3,7 +3,7 @@
 // whenever something has changed.
 
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HERE, type Here, OPENS, phoneSaid, type Phones, phonesSaid } from '@/board/phones';
 import { Section } from '@/components/Layout';
 import { Button } from '@/components/ui/button';
@@ -12,21 +12,22 @@ import { SaidLine } from './parts';
 import { ask, look, open, ownId, remove } from './phone';
 
 export function Notify({ topic }: { topic: unknown }) {
-  const [now, setNow] = useState<Phones & { here: Here }>();
+  const [now, setNow] = useState<Phones & { here: Here }>(), last = useRef(now);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [unfolded, setUnfolded] = useState(false);
+  const show = (value: typeof now) => setNow((last.current = value));
   async function step(work: () => Promise<Phones>, failed = '没有做成') {
     setBusy(true);
     setError(undefined);
     try {
       const value = await work();
-      setNow({ ...value, here: await look(value) });
+      show({ ...value, here: await look(value) });
     } catch (e) {
       setError(`${failed}：${(e as Error).message}`);
-      // It may stand otherwise by now, as where he was asked and refused.
-      const here = now && (await look(now).catch(() => undefined));
-      if (here) setNow(v => v && { ...v, here });
+      // It may stand otherwise by now, as where he was asked and refused. What another step has shown meanwhile stays.
+      const shown = last.current, here = shown && (await look(shown).catch(() => undefined));
+      if (here && shown === last.current) show({ ...shown, here });
     } finally {
       setBusy(false);
     }

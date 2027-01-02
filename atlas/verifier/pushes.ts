@@ -158,10 +158,11 @@ export async function sendPushes(o: PushesOptions, signal: AbortSignal): Promise
   /** Tell each phone what is due, and forget what is a day old. */
   async function round(): Promise<void> {
     const next = structuredClone(account), messages = listed.phones.flatMap(messagesFor);
+    const isAnswered = (key: string) => !key.startsWith('test-') && !listed.questions.some(q => String(q.seq) === key);
     for (const [id, kept] of Object.entries(next)) {
       for (const [key, { at, is }] of Object.entries(kept.items)) {
         if (now() - at < DAY_MS) continue;
-        if (is === 'later') kept.failed = { at: utc(now()), why: 'a-day' };
+        if (is === 'later' && !isAnswered(key)) kept.failed = { at: utc(now()), why: 'a-day' };
         delete kept.items[key];
       }
       if (Object.keys(kept.items).length === 0 && !listed.phones.some(p => p.id === id)) delete next[id];

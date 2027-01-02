@@ -180,8 +180,17 @@ test('koine/0.4/A02/T03, case 53: what a phone lacks, and that it is told no mor
     await expect(its.locator('#phones').getByRole('button')).toHaveCount(0);
     await other.close();
 
+    // What the page reads meanwhile does not come: it is on all the same.
+    await page.route('**/api/push', async r => {
+      if (r.request().method() !== 'GET') return r.continue();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      await r.abort();
+    });
     await press('打开通知');
     await expect(here(page)).toHaveAttribute('data-here', 'on', SOON);
+    await expect(page.locator('#phones')).toContainText('没有读到', SOON);
+    await expect(here(page)).toHaveAttribute('data-here', 'on');
+    await page.unroute('**/api/push');
     // The registration is gone from the phone.
     await page.evaluate(() => localStorage.removeItem('test:phone'));
     await page.reload();
