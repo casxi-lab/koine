@@ -24,7 +24,7 @@
 | krepi/0.1/V07 | COMPLETE | PASS | 等待与通知的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V08 | IN PROGRESS | NOT RUN | SVC 分派与装载复验的规格与精化；2 个任务；T00 COMPLETE |
 | krepi/0.1/V09 | IN PROGRESS | NOT RUN | 创建语义的规格与精化；2 个任务；T00 COMPLETE |
-| krepi/0.1/V10 | IN PROGRESS | NOT RUN | 单线程 VM 的规格与精化；2 个任务；T00 COMPLETE；T01 IN PROGRESS |
+| krepi/0.1/V10 | COMPLETE | PASS | 单线程 VM 的规格与精化；2 个任务；T00、T01 COMPLETE |
 | krepi/0.1/V11 | IN PROGRESS | NOT RUN | 进程生命周期状态机的规格与精化；2 个任务；T00 COMPLETE |
 
 ## 任务
@@ -234,7 +234,7 @@
 | ID | 工作状态 | 验证结果 | 说明 |
 | --- | --- | --- | --- |
 | krepi/0.1/V10/T00 | COMPLETE | PASS | D1–D6 勾选；批 2；[2026-12-27-v10-t00-close](../../progress/history/krepi/2026-12-27-v10-t00-close.md) |
-| krepi/0.1/V10/T01 | IN PROGRESS | NOT RUN | 批 4（recording）；[2027-01-01-v10-t01-batch3](../../progress/history/krepi/2027-01-01-v10-t01-batch3.md) |
+| krepi/0.1/V10/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2027-01-01-v10-t01-close](../../progress/history/krepi/2027-01-01-v10-t01-close.md) |
 
 ### krepi/0.1/V11
 
