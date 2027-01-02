@@ -10,7 +10,7 @@
 | kyklo/0.1/B00 | COMPLETE | PASS | 仓库与规则；2 个任务；T00、T01 COMPLETE |
 | kyklo/0.1/B01 | PLANNED | NOT RUN | 语料与证据；1 个任务 |
 | kyklo/0.1/C00 | COMPLETE | PASS | 给别的项目的文字；4 个任务；T00–T03 COMPLETE |
-| kyklo/0.1/C01 | PLANNED | NOT RUN | 记录格式；1 个任务 |
+| kyklo/0.1/C01 | IN PROGRESS | NOT RUN | 记录格式；1 个任务；T00 IN PROGRESS |
 | kyklo/0.1/M00 | IN PROGRESS | NOT RUN | 构造模型；4 个任务；T00–T02 COMPLETE；T03 IN PROGRESS |
 | kyklo/0.1/M01 | IN PROGRESS | NOT RUN | 几何端口；3 个任务；T00 IN PROGRESS |
 | kyklo/0.1/P00 | PLANNED | NOT RUN | 命令与行模式；3 个任务 |
@@ -27,7 +27,7 @@
 | kyklo/0.1/C00/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t01-close](../../progress/history/kyklo/2026-12-31-c00-t01-close.md) |
 | kyklo/0.1/C00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-c00-t02-close](../../progress/history/kyklo/2026-12-31-c00-t02-close.md) |
 | kyklo/0.1/C00/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2027-01-01-c00-t03-close](../../progress/history/kyklo/2027-01-01-c00-t03-close.md) |
-| kyklo/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
+| kyklo/0.1/C01/T00 | IN PROGRESS | NOT RUN | [2027-01-02-c01-t00-start](../../progress/history/kyklo/2027-01-02-c01-t00-start.md) |
 | kyklo/0.1/M00/T00 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-m00-t00-close](../../progress/history/kyklo/2027-01-01-m00-t00-close.md) |
 | kyklo/0.1/M00/T01 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-m00-t01-close](../../progress/history/kyklo/2027-01-01-m00-t01-close.md) |
 | kyklo/0.1/M00/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2027-01-01-m00-t02-close](../../progress/history/kyklo/2027-01-01-m00-t02-close.md) |
@@ -63,7 +63,7 @@
 | OD-Y06 | 2026-12-25 | 批准，等自检通过再合并。只开 0.1，不包括转公开、打标签与开 0.2；头一批任务先不开，等他说可以开新任务 | [2026-12-31-owner-decisions-plan-change](../../progress/history/kyklo/2026-12-31-owner-decisions-plan-change.md) |
 | OD-Y07 | 2026-12-26 | 跟 kamp 一样改：每件登一条延后的发现，写明谁跟、等什么、最晚何时；到期没有自动提醒，由 kyklo 的项目会话盯着。改动随 kyklo 的下一次计划变更做 | [2026-12-31-owner-decisions-plan-change](../../progress/history/kyklo/2026-12-31-owner-decisions-plan-change.md) |
 | OD-Y08 | 2026-12-26 | 任务会话自行决定（负责人自己写的，不是选项） | [2026-12-31-owner-decisions-plan-change](../../progress/history/kyklo/2026-12-31-owner-decisions-plan-change.md) |
-| OD-Y09 | 2027-01-02 | 第 1 种，紧凑的二进制写法（与推荐相同） | — |
+| OD-Y09 | 2027-01-02 | 第 1 种，紧凑的二进制写法（与推荐相同） | [2027-01-02-c01-t00-start](../../progress/history/kyklo/2027-01-02-c01-t00-start.md) |
 
 ## 发现登记
 
