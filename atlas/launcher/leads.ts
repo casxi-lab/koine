@@ -70,6 +70,8 @@ export interface Handover {
   record?: Lengths;
   /** The new session's id. */
   next?: string;
+  /** There was another of the stage when that one was ready: it is stopped again, and was told nothing. */
+  isBeside?: true;
   last?: Saying;
   /** The new session has said what it did of each step. The site may have that by now, and it is known here alone. */
   replied?: true;
@@ -105,6 +107,8 @@ export class Leads {
   private readonly now: () => number;
   private readonly write: typeof writeWhole;
   private isThere: boolean;
+  /** It is the one line behind that a launcher was stopped after. */
+  private isBehind = false;
 
   /** To be read before this process writes anything into the journal. */
   constructor(dir: string, journal: Journal, now: () => number, write: typeof writeWhole = writeWhole) {
@@ -121,8 +125,8 @@ export class Leads {
     });
     const unsaid = this.handovers.filter(h => h.last !== undefined && h.last.line > lines);
     for (const h of unsaid) h.last = h.last!.seq > 1 ? { ...h.last!, seq: h.last!.seq - 1, line: lines } : undefined;
-    // At once: the next line of the journal would pass for the one that was not written.
-    if (this.isOld || unsaid.length > 0 || this.handovers.length < before.length) this.save();
+    // At once: the next line of the journal would pass for the one that was not written, and after two lines more it would be an older copy.
+    if (this.isOld || this.isBehind || unsaid.length > 0 || this.handovers.length < before.length) this.save();
   }
 
   /** Whether it goes with the journal as it is; else what only holds while it does is left out. */
@@ -139,6 +143,7 @@ export class Leads {
     if (journal.has(is.journal) && journal.place.lines - is.journal.lines <= 1) {
       this.handovers = is.handovers;
       this.apps = is.apps;
+      this.isBehind = journal.place.lines > is.journal.lines;
       return true;
     }
     for (const s of this.sessions) delete s.kept;

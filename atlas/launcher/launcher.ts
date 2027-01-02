@@ -6,8 +6,9 @@
 // Everything is one step after another in one thread: `handle` writes down that a command has come, and `tick` takes every command that
 // is under way as far as it can go now. A step looks at what is (the process, the session's files, its channel server) and
 // not at what was done before, and what it is about to do is on the disk first: so a launcher that was stopped anywhere goes on
-// from its two files as another would. What that is, by how far a command was:
+// from its files as another would. What that is, by how far a command was:
 // - received, with a brief: the brief is gone. A process that was half opened for it is stopped, and it is `not-sent`;
+//   a handing over has no brief of anybody's, and goes on by what leads.json has of it (handoffs.ts);
 // - received, of the others: it is done from the start, each part of which may be done twice. A restart older than five minutes
 //   only has its first half finished: the session is stopped, and stays so;
 // - to be sent: whether the session's record has it says whether it was. When the session is at rest and has it not, nobody
@@ -159,6 +160,8 @@ export class Launcher {
   private readonly inherited: Set<string>;
   // By the session's id.
   private readonly openings = new Map<string, Opening>();
+  /** The process of each session of the app that was to hand over and was still open, by the first eight characters of its id. */
+  private readonly ofApp = new Map<string, { pid: number; start?: string }>();
   private readonly endings = new Map<string, Ending>();
   private readonly links = new Map<string, { channel: Channel; at: number }>();
   /** Of each connection: what was heard on it of each event that the session has written itself, and which it was told to ask after. */
@@ -204,7 +207,12 @@ export class Launcher {
     this.handoffs = new Handoffs({
       config: o.config, journal: this.journal, leads: this.leads, now: this.now, clock: this.clock, log: o.log, sight: {
         say: (c, s) => (c.seq > 0 ? this.follow(c, s) : this.openOf(s).some(other => WHEN[other.kind] === 'process') ? undefined : this.speak(c, s)),
-        rouse: (s, by) => this.rouse(s, by), quit: (s, anew) => this.quit(s, anew), fileOf: this.fileOf, openOf: this.openOf, isHalfOpen: s => this.halfOpen.has(s.id), conclude: (c, b) => this.conclude(c, b),
+        rouse: (s, by) => this.rouse(s, by), isBeside: s => this.elsewhere(s.stage, s.id, true) !== undefined,
+        quit: (s, anew) => {
+          this.openings.delete(s.id);
+          return this.quit(s, anew);
+        },
+        fileOf: this.fileOf, openOf: this.openOf, isHalfOpen: s => this.halfOpen.has(s.id), conclude: (c, b) => this.conclude(c, b),
         brief: (c, text) => {
           this.tracks.delete(c.digest);
           if (text === undefined) this.briefs.delete(c.digest);
@@ -428,11 +436,13 @@ export class Launcher {
     if (stageIn(sessionNameOf(stage!)) !== stage) return { reason: 'not-allowed', detail: 'stage' };
     const isOfTask = this.roster.sessions.some(s => nameOf(s) === session) || this.antigravity.sessions.some(s => nameOf(s) === session);
     return this.handoffs.judge({ number, at, digest, stage: stage!, session: session!, account: account! }, isOfTask, this.stoppedAt(stage!), (old, workspace): Before => {
-      const app = old ? undefined : this.lookAround().sessions.find(o => o.id.startsWith(session!)), cwd = Object.hasOwn(config.workspaces, workspace) ? config.workspaces[workspace] : undefined;
+      const app = old ? undefined : this.lookAround().sessions.find(o => o.id.startsWith(session!)), start = (pid: number) => this.o.host.start(pid);
+      if (app) this.ofApp.set(session!, { pid: app.pid, start: start(app.pid) });
+      const was = this.ofApp.get(session!), isClosing = !app && was?.start !== undefined && start(was.pid) === was.start;
       const elsewhere = this.elsewhere(stage!, old?.id, false, app?.id);
       return {
-        ...(app && { app: { ...app, stages: stagesOf(app, config.titlePrefix), tasks: tasksOf(app) } }), ...(elsewhere && { elsewhere }),
-        ...(cwd === undefined || !isMounted(cwd) ? { cannot: 'volume' as const } : notAsPackaged(installed) !== undefined && { cannot: 'files' as const }),
+        ...(app && { app: { ...app, stages: stagesOf(app, config.titlePrefix), tasks: tasksOf(app) } }), ...(elsewhere && { elsewhere }), isClosing,
+        ...(!isMounted(config.workspaces[workspace]) ? { cannot: 'volume' as const } : notAsPackaged(installed) !== undefined && { cannot: 'files' as const }),
       };
     });
   }
@@ -985,6 +995,8 @@ export class Launcher {
    * the session is gone, and it was at rest for ten seconds, that is not waited for any more. It waits for the next turn to end, where that has begun (claude.ts, `nextHasBegun`).
    */
   private unanswered(c: Command, s: Own, file: SessionFile, rested: boolean): void {
+    // A handing over has no time to be answered in, for it may take hours with agents in the background: said as often as it may be, it is over once the session has stopped with all it does.
+    if (c.kind === 'handoff' && !this.mayAgain(c) && !(file.status === 'idle' && rested)) return;
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
     if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s) });
   }

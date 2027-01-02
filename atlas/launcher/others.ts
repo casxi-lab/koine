@@ -11,6 +11,7 @@ import { isObj } from '../shared/ledger/validate.ts';
 
 export interface Other {
   account: number;
+  pid: number;
   /** The conversation that is in it now. */
   id: string;
   /** Its name, and those it had before. */
@@ -43,7 +44,7 @@ export function othersIn(accounts: Record<string, string>, start: (pid: number) 
         if (began === undefined) return;
         const { id, names, startedAt } = read(path.join(dir, 'sessions', `${pid}.json`));
         // One that was started after the session was has only its pid: the file is of before the Mac was last started.
-        if (Number(began) * 1000 <= startedAt && !isOurs(pid, id)) all.sessions.push({ account, id, names });
+        if (Number(began) * 1000 <= startedAt && !isOurs(pid, id)) all.sessions.push({ account, pid, id, names });
       };
       try {
         look();

@@ -36,6 +36,8 @@ export interface HandoffSight {
   openOf(s: Lead): Command[];
   /** An earlier launcher had begun to open it, and it is being stopped for that. */
   isHalfOpen(s: Lead): boolean;
+  /** Whether another session of its stage can be seen now, in any account. */
+  isBeside(s: Lead): boolean;
   /** Write down what came of it, which is its end. */
   conclude(c: Command, b: Became): void;
   /** What is to be said of it from now on; none, nothing. How it was said before is forgotten. */
@@ -64,6 +66,8 @@ export interface Before {
   elsewhere?: string;
   /** The old session, where it is one of the app and is open, with the stages and tasks that its names are of. */
   app?: Other & { stages: string[]; tasks: string[] };
+  /** It was so, and its process is still there: Claude Code takes its file away first. */
+  isClosing?: boolean;
 }
 
 const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
@@ -85,7 +89,8 @@ export class Handoffs {
 
   /** What is left of an earlier launcher: each goes on from its last step, or has its end written down. */
   resume(): void {
-    for (const c of this.leads.lost) this.o.sight.conclude(c, { state: 'unknown' });
+    // One without a session was not to be begun, and the launcher was stopped before it had written down why: it is looked at anew.
+    for (const c of this.leads.lost) this.o.sight.conclude(c, { state: c.session === undefined ? 'not-sent' : 'unknown' });
     for (const h of [...this.leads.handovers]) {
       const c = this.commandOf(h);
       // By the roster the journal is an older copy of the one that it went with.
@@ -125,7 +130,9 @@ export class Handoffs {
     if (old && (old.handed || this.leads.lastOf(c.stage) !== old)) return no('last');
     if (c.at <= stoppedAt) return { reason: 'session-stopped' };
     if (this.leads.handovers.some(h => h.stage === c.stage)) return { why: 'handing' };
-    const { cannot, elsewhere, app } = look(old, old?.workspace ?? handoffs.workspace);
+    const workspace = old?.workspace ?? handoffs.workspace;
+    if (!Object.hasOwn(this.o.config.workspaces, workspace)) return no('workspace');
+    const { cannot, elsewhere, app, isClosing } = look(old, workspace);
     if (app && !app.stages.includes(c.stage)) return no(app.tasks.length > 0 ? 'task' : 'stage');
     if (cannot) return { reason: 'not-opened', detail: cannot };
     if (elsewhere) return { reason: 'elsewhere', detail: elsewhere };
@@ -135,7 +142,7 @@ export class Handoffs {
       if (file && file.id !== old.id) return { why: 'other' };
       return { handover: { ...handover, old: { id: old.id, account: old.account }, step: 'asked' } };
     }
-    if (app) return { why: 'old-open' };
+    if (app || isClosing) return { why: 'old-open' };
     const apart = this.leads.apps.find(a => nameOf(a.id) === c.session && a.stage === c.stage), kept = old?.kept ?? apart?.kept, { id, account, record } = this.recordOf(old?.id ?? apart?.id ?? c.session);
     const found = this.find(c.stage, c.number, kept, record);
     if ('count' in found) {
@@ -148,10 +155,13 @@ export class Handoffs {
   }
   private find = (stage: string, number: string, kept?: Kept, record?: Lengths) => findNote(notesOf(this.o.config.handoffs!.dir, stage), numbersFor(number, kept, record));
 
-  /** How long the records of a session are now in all the accounts, by its id or the first eight characters of it; and its id and account, where there is one alone. */
-  private recordOf(name: string): { id: string; account?: number; record?: Lengths } {
+  /**
+   * How long the records of a session are now in all the accounts, by its id or the first eight characters of it; and its id and account, where there is one alone.
+   * `isKept`: to be compared with later, when all have to be read; until then an account that cannot be read now is left out.
+   */
+  private recordOf(name: string, isKept = false): { id: string; account?: number; record?: Lengths } {
     const { accounts } = this.o.config, all = Object.fromEntries(Object.entries(accounts).map(([n, dir]) => [n, recordsOf(dir, name)])), ids = [...new Set(Object.values(all).flatMap(of => (of ?? []).map(r => r.id)))];
-    const record = ids.length === 1 ? lengthsOf(Object.keys(accounts), n => all[n]?.map(r => r.size)) : undefined, has = Object.keys(accounts).filter(n => (all[n] ?? []).length > 0);
+    const record = ids.length === 1 ? lengthsOf(Object.keys(accounts).filter(n => !isKept || all[n] !== undefined), n => all[n]?.map(r => r.size)) : undefined, has = Object.keys(accounts).filter(n => (all[n] ?? []).length > 0);
     return { id: ids.length === 1 ? ids[0] : name, ...(has.length === 1 && ids.length === 1 && { account: Number(has[0]) }), ...(record && { record }) };
   }
 
@@ -212,12 +222,15 @@ export class Handoffs {
     const file = sight.fileOf(old), was = this.resting.get(h.digest);
     // What goes on in it since then is not in the note.
     if (file && file.id !== old.id) return this.end(c, h, { state: 'not-followed', reason: 'cleared', detail: 'asked' });
-    // A message that was just sent, for the first time or once more, is not in its turn yet.
-    if (!file || file.status !== 'idle' || open.some(o => o.state === 'received' || o.state === 'sending')) return void this.resting.delete(h.digest);
+    // A message that was just sent, for the first time or once more, is not in its turn yet; nor one that came into another turn, and is to be said again.
+    if (!file || file.status !== 'idle' || open.some(o => o.state === 'received' || o.state === 'sending' || o.detail === 'merged')) return void this.resting.delete(h.digest);
     if (was?.since !== file.since) return void this.resting.set(h.digest, { at: clock(), since: file.since });
     if (clock() - was.at < REST_MS) return;
     this.resting.delete(h.digest);
-    h.step = 'stopping';
+    // It may have been hours since it said so, and the note may be another by now, or have another name.
+    const found = this.find(h.stage, h.number);
+    if ('count' in found) return this.noNote(c, h, found.count);
+    Object.assign(h, { step: 'stopping', note: found satisfies Note });
     this.leads.save();
     sight.quit(old, true);
   }
@@ -227,7 +240,7 @@ export class Handoffs {
     if (now === 'going') return;
     if (now === 'stuck') return this.end(c, h, { state: 'not-followed', reason: 'still-running', detail: 'handed' });
     if (this.isStopped(h.old.id, c)) return this.end(c, h, { state: 'not-followed', reason: 'session-stopped', detail: 'handed' });
-    const { record } = this.recordOf(h.old.id);
+    const { record } = this.recordOf(h.old.id, true);
     Object.assign(h, { step: 'opening', ...(record && { record }) });
     c.since = utc(this.o.now());
     this.leads.save();
@@ -238,8 +251,13 @@ export class Handoffs {
     let next = this.leads.byId(h.next);
     if (next && sight.isHalfOpen(next)) return;
     if (this.isStopped(h.next, c)) return next && sight.openOf(next).some(o => o.kind === 'stop') ? undefined : ended(next?.run ? 'not-taken-over' : 'session-stopped', next?.run ? 'elsewhere' : 'opening');
+    // The owner has stopped the old one meanwhile, or somebody has opened another: then this one is not to be there either. It was told nothing yet, and goes as if it never had been ready.
+    if (h.isBeside || this.isStopped(h.old.id, c)) {
+      if (next?.run && sight.quit(next, false) === 'going') return;
+      delete next?.version;
+      return h.isBeside || next?.run ? ended('not-taken-over', 'elsewhere') : ended('session-stopped', 'opening');
+    }
     if (!next) {
-      if (this.isStopped(h.old.id, c)) return ended('session-stopped', 'opening');
       const old = this.leads.byId(h.old.id), { model, effort, ultracode } = old ?? config.defaults;
       next = { id: sight.newId(), stage: h.stage, account: h.account, workspace: old?.workspace ?? config.handoffs!.workspace, model, effort, ultracode, from: { id: h.old.id, ...(h.old.account !== undefined && { account: h.old.account }) } };
       this.leads.toBeOpened(h, next);
@@ -254,6 +272,12 @@ export class Handoffs {
       if (isUnread && !this.unread.has(h.digest)) this.unread.set(h.digest, this.o.clock());
       if (isUnread && this.o.clock() - this.unread.get(h.digest)! < UNREAD_MS) return;
       return ended('not-taken-over', (reason === 'elsewhere' && !isUnread) || detail === '' ? 'elsewhere' : detail);
+    }
+    // One that was opened in the same moment was in no list yet when that was looked at.
+    if (sight.isBeside(next)) {
+      h.isBeside = true;
+      this.leads.save();
+      return void sight.quit(next, false);
     }
     this.leads.opened(h);
     this.turnTo(c, h);
@@ -304,13 +328,15 @@ export class Handoffs {
     if (c.seq === 0) return this.conclude(c, h, b);
     if (state !== 'done') return this.end(c, h, { state, ...(reason && { reason }), detail: 'asked' });
     const found = this.find(h.stage, h.number);
-    if ('count' in found) return this.end(c, h, { state: 'not-followed', reason: 'no-note', detail: found.count > 1 ? `asked-${found.count}` : 'asked' });
+    if ('count' in found) return this.noNote(c, h, found.count);
     Object.assign(h, { step: 'handed', note: found satisfies Note });
     c.since = utc(this.o.now());
     this.leads.save();
     this.o.sight.brief(c);
     this.o.log?.(`${c.number} handoff: handed`);
   }
+
+  private noNote = (c: Command, h: Handover, count: number): void => this.end(c, h, { state: 'not-followed', reason: 'no-note', detail: count > 1 ? `asked-${count}` : 'asked' });
 
   /** Whether the session answers what it was told to: that is the new one alone, once. What it says goes to the site, and ends nothing. */
   takesReply = (c: Command, s: { id: string }): boolean => c.seq > 0 && c.session === s.id && this.leads.of(c.digest)?.step === 'told';
@@ -326,7 +352,7 @@ export class Handoffs {
   private end(c: Command, h: Handover, b: Became): void {
     const old = this.leads.byId(h.old.id);
     if (h.step !== 'told' && !h.record && old && !old.run) {
-      const { record } = this.recordOf(old.id);
+      const { record } = this.recordOf(old.id, true);
       if (record) h.record = record;
     }
     this.leads.end(h, b);

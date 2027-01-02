@@ -242,6 +242,10 @@ describe('design row 53: where the file fails', () => {
     start();
     expect(leads).toMatchObject({ isOld: false, lost: [], handovers: [{ step: 'opening', next: 'new' }], apps: [{ id: 'app' }] });
     expect(leads.sessions[0].kept).toEqual(kept);
+    // It is no line behind from then on: the next launcher may be stopped after one, too.
+    line({ what: 'received', digest: '3'.repeat(64), number: number(B), kind: 'stop', signed: at(0) }, false);
+    start();
+    expect(leads).toMatchObject({ isOld: false, lost: [], handovers: [{ step: 'opening', next: 'new' }] });
   });
 
   it.each(['', '{"sessions": [', '[]', 'null', '{}', '{"sessions": [], "handovers": [], "journal": {}}', '{"sessions": {}, "handovers": [], "apps": [], "journal": {}}', '{"sessions": [], "handovers": [], "apps": []}'])('a damaged one keeps the launcher from starting, and stays as it is: %j', text => {
