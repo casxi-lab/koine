@@ -239,5 +239,6 @@ class Mixed(PushCase):
             self.assertEqual(self.asked("PRAGMA user_version") + self.asked(tables), before)
             self.stop()
         self.start()
+        self.assertEqual([p["id"] for p in self.page()[1]["phones"]], [id_])  # before the verifier has asked, too
         self.assertEqual(self.asks()["phones"][0]["id"], id_)
         self.assertEqual(self.states(), [(T.number(text), "accepted")])

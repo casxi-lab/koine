@@ -91,7 +91,12 @@ class Push:
     # the pages
 
     def read(self):
-        """What a page shows: the key that a phone needs, None while no verifier asks for the phones, and how each stands."""
+        """What a page shows, from the file as it is now: also before a verifier has asked."""
+        self._look()
+        return self._shown()
+
+    def _shown(self):
+        """The key that a phone needs, None while no verifier asks for the phones, and how each stands."""
         with self._cond:
             is_there = self._heard is not None and self.clock() - self._heard <= C.SILENCE
             return {"key": self._key if is_there else None,
@@ -151,7 +156,7 @@ class Push:
                 self._changes += 1
                 self._cond.notify_all()
         if self._heard is not None:  # of a verifier that tells no phones there is nothing for a page
-            self.publish(TOPIC, _mark(self.read()))
+            self.publish(TOPIC, _mark(self._shown()))
 
     # the verifier
 
