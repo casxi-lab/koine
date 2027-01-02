@@ -5662,7 +5662,7 @@ Where a merge needs the owner's word, a session of the launcher's asks for it wi
 | 0 | He has approved the merge of this PR at this commit: he chose `批准合并` and nothing else. The reason is printed, and what to merge with. |
 | 3 | The same, and he wrote something of his own besides, which is printed before that: what he wrote comes first. |
 | 1 | It is no approval of this, and why: there is no such answer, and what stands under the number if anything does; it is to another decision, PR or commit; the question is not one of `ask_merge`; he chose something else; the passkey is revoked; or he has signed another answer on the same PR and commit, not before this one. |
-| 2 | It could not be told: the verifier does not run, is an older one that does not know this request, or has no question to compare. |
+| 2 | It could not be told: the verifier does not run, the one that runs is older than this program and does not know the request, or it has no question to compare. |
 | 64 | The arguments are wrong. |
 
 - **Another answer on the same PR and commit** is one whose question or options name both in full, in whatever words. What counts is when they were signed, not when they came; in one second neither is the later. One that still waits for the ledger may be about this, for its question is not known yet: then it ends with 1 and says which one that is and how long it has waited, and the session checks again in a moment.
