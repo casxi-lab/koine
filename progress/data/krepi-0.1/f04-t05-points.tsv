@@ -1,0 +1,60 @@
+point	subject	batch	test	note
+G1	找进程的线程时按线程槽的所有者（创建它的进程）找，而不按槽里记的进程找，于是找到兄弟或子进程的线程	2;3	lifecycle::tests::faults::ex6_each_cause_has_its_record; lifecycle::tests::faults::query_gives_the_state_the_reason_the_code_and_the_time	这一批守住阶段 0 与查询的 CPU 时间（改坏 process-slot-in-phase-0、process-slot-in-query）。批 3 补 kill、阶段 3、结束暂停、地址空间是否在用与 reap 这几处
+G2	比较所有者时只比槽号、不比代数，或把内核所有的当成调用者所有的	2;3	lifecycle::tests::notices::another_process_in_the_slot_of_the_owner_is_not_the_owner; lifecycle::tests::leaving::the_end_of_the_root_halts_and_writes_nothing	这一批守住“是不是根”与 watch 的“是不是所有者”（改坏 exit-of-root）。批 3 补所有者的代数比调用者旧的一例，以及阶段 2、4 的扫描与 reap 的 NotOwner
+G3	回收死了的子进程时，所有者没有取下降路径上的前一个进程，而去读所有者字段	3	-	等 destroy_step 的下降与阶段 7 的回收
+G4	给不给“不返回”按调用者的进程判断，而不按被结束的线程在调用之前是不是当前线程判断	3	-	等 kill 与 destroy_step。exit 与 fault 总给“不返回”，所以这一批算出的“是不是当前线程”还没有代码读，也没有测试守着
+G5	阶段 0 里结束等待、移出调度、写记录的次序或事务边界错了，或当前一段时间扣了两次、扣错了人	2;3	lifecycle::tests::leaving::ex5_an_exit_ends_the_current_thread_and_charges_its_dispatch; lifecycle::tests::leaving::a_thread_is_taken_out_of_each_of_its_states; lifecycle::tests::refusals::each_fault_point_leaves_the_state	这一批守住扣时间的对象与次数、记录在写回之后才写（改坏 leave-before-conclude）；先移出调度再结束等待这种颠倒没有测试守着。批 3 补 kill 的调用者正跑在被杀者借出的上下文上的情形
+G6	阶段 0 顺手结束了离开者正在服务的调用、它端点上排队的调用，或收回它借来的上下文	2;3	lifecycle::tests::leaving::ex5_an_exit_ends_the_current_thread_and_charges_its_dispatch	这一批守住正在服务的调用仍在等；端点上排队的调用没有测试，借来的上下文没有直接的断言。批 3 补这两样，以及它们到阶段 2、3 才结束
+G7	对 call 与 receive 用了 waits::cancel，或对别的等待与暂停用了 ipc::settle，等待因此没有结束	2	lifecycle::tests::leaving::a_thread_is_taken_out_of_each_of_its_states; lifecycle::tests::bounds::each_write_set_has_at_most_the_items_of_the_contract	改坏 cancel-for-a-call
+G8	给被结束的线程写了结果，或提前清掉它保存的上下文	2;3	lifecycle::tests::leaving::a_thread_is_taken_out_of_each_of_its_states; lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order	这一批守住阶段 0 与死亡通知不改 x0 到 x5，别的寄存器没有比较。批 3 补上下文留到 reap 才清
+G9	先发死亡通知、后把离开的线程移出通知的队列，它自己吃掉这些位，别人收不到	2	lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order	-
+G10	登记在清掉之后才读，或通知在写回之前就发，或发通知时没有看它是否还在	2	lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order; lifecycle::tests::refusals::each_fault_point_leaves_the_state; lifecycle::tests::refusals::an_error_that_no_rule_names_is_an_invalid_state; lifecycle::tests::notices::a_registration_outlives_its_capabilities_and_lapses_with_its_notification	改坏 leave-before-conclude
+G11	阶段 0 或变成 Dead 时把四条父子、兄弟链也清掉，链在回收之前就断了	2;3	lifecycle::tests::leaving::the_end_writes_each_field_of_the_record_but_the_links	这一批守住阶段 0（改坏 leave-cuts-the-children、leave-cuts-the-siblings）。批 3 补变成 Dead 时保留、只由回收摘链
+G12	扫描窗口的头尾算错一个，例如正好 64 个槽时多一个空步，或游标放不下容量本身	3	-	等 destroy_step 阶段 2 到 4 的扫描
+G13	找到对象之后还往后看，或还有等待者时游标没有停在这个对象上	3	-	等 destroy_step 的阶段 2、3。一次只结束一个等待，已有组件测试 ipc::tests::endings::a_drain_ends_the_waits_on_its_endpoint_one_by_one
+G14	端点排空之后，释放没有在同一步里做，步数不是等待者数加一	3	-	等 destroy_step 阶段 2 的释放
+G15	阶段 3 找绑定的端点时漏了“已占用”“不是自己的”“绑的正是这个线程”中的一条	3	-	等 destroy_step 阶段 3 的扫描
+G16	换到下一阶段时游标沿用上一阶段的值，没有从 0 开始	3	-	等 destroy_step 各阶段的推进
+G17	阶段 2 调用 waits::drain 时没有用排空给出的绑定线程，或阶段 3 也去调用它、也去释放	3	-	等 destroy_step 的阶段 2、3。绑定线程已不在时不算错误，已有组件测试 waits::tests::releases::a_drain_of_an_endpoint_ends_the_wait_of_its_bound_thread
+G18	回复能力与待撤销的目标在拆表的一步之后才读，那时条目已经没有了	3	-	等 destroy_step 的阶段 5
+G19	有待撤销的目标时也去关槽、前移 next，或结束暂停与结束调用用错了那一种步	3	-	等 destroy_step 的阶段 5。有目标时不关槽、next 不动，已有组件测试 capabilities::tests::teardown::a_teardown_goes_on_with_the_revocations_that_it_meets
+G20	一步里的回复能力没有全部交给 reply_deleted，或先自己挑掉看似已失效的	3	-	等 destroy_step 的阶段 5。已失效的回复能力不改变什么，已有组件测试 ipc::tests::replies::the_deletion_of_a_reply_capability_ends_its_live_call_alone
+G21	结束暂停时把正在拆的进程当成持有者，而不是被移除的条目所在的表的进程	3	-	等 destroy_step 阶段 5 里结束暂停的代码
+G22	拆表时删掉别人对象的最后一个能力，对象释放了却还有线程在等它，或没有归还给它的所有者	3	-	等 destroy_step 的阶段 5。最后一个能力释放对象时没有等待者，已有组合测试 ipc::tests::releases::a_release_at_the_last_capability_finds_no_waiter
+G23	“计划已给出”没有和给计划的那一步写在同一个写集里，或下一小步不由 acknowledge 写	3	-	等 destroy_step 的阶段 6 与 acknowledge
+G24	最后一个页框确认之后就当作收完，少了发现链为空的那一次执行，或一批超过 64 个	3	-	等 destroy_step 的阶段 6 与 acknowledge。VM 一侧的步数已有组件测试 vm::tests::revocation::the_steps_of_a_revocation_follow_the_number_of_frames
+G25	释放 ASID 时沿用旧计划，或这时就抬高代数	3	-	等 destroy_step 的阶段 6。释放不改代数、下一次取用才加一，已有组件测试 address_space::tests::asids::a_release_plan_keeps_the_asid_held_until_release
+G26	后代死了也给 Done，调用者以为目标已经死了	3	-	等 destroy_step 对子进程的拆除
+G27	下降时越过活着的、死了的或还没有到阶段 7 的子进程	3	-	等 destroy_step 的下降
+G28	“计划在途”问的是目标，而不是下降之后正在拆的那个进程	3	-	等 destroy_step 与 acknowledge 的下降
+G29	阶段 7 的回收也重新排队所有者或给了 Done，或操作 reap 忘了重新排队	3	-	等 destroy_step 的阶段 7 与 reap
+G30	先找空位、后找已有的登记，同一个通知于是占了两个位置	2	lifecycle::tests::notices::the_registrations_take_their_positions	改坏 bits-replaced，以及把找空位放到找已有登记之前
+G31	已失效的登记按槽号当成同一个通知而并入旧的位，或它的位置不算空位	2	lifecycle::tests::notices::the_registrations_take_their_positions	-
+G32	位置 0 已占时所有者就被拒绝，或 1 到 3 满了时让别人占了位置 0	2	lifecycle::tests::notices::the_registrations_take_their_positions; lifecycle::tests::leaving::the_end_of_the_root_halts_and_writes_nothing; lifecycle::tests::notices::another_process_in_the_slot_of_the_owner_is_not_the_owner	改坏 watch-owner-position-taken
+G33	第一个查找失败就返回，或按查找内部的细次序、而不按三个大的位置选两个错误中的一个	2	lifecycle::tests::notices::of_two_failed_lookups_the_earlier_place_decides; lifecycle::tests::refusals::of_two_failed_checks_the_first_gives_the_error	改坏：同一位置时取后一个错误
+G34	对已经离开 Alive 的目标也要求有空位，或只认 Dying、没有把 Dead 当成已离开	2	lifecycle::tests::notices::a_watch_after_the_death_signals_at_once; lifecycle::tests::refusals::each_other_error_refuses_the_call	前一半看不出：离开时登记已清空，已离开的目标四个位置总是空的，要求空位的代码也会通过。后一半由第一个测试对 Dying 与 Dead 各试一次（改坏 watch-after-death-unsignalled）
+G35	通知有直接等待者时只给它一部分位，或给了之后字没有清零，或没有等待者时丢了先前的位	2	lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order; lifecycle::tests::notices::a_watch_after_the_death_signals_at_once	改坏 woken-thread-not-ready。两个测试给直接等待者的都只有一个位，只给一部分看不出；给多少位由已证的 waits 决定
+G36	入口两端的检查次序颠倒：退出码与根、查找与根、所有者与状态、选择器与查找	2;3	lifecycle::tests::refusals::of_two_failed_checks_the_first_gives_the_error	这一批守住 exit 先查退出码、query 先查选择器（两处各颠倒过一次，都被抓到）。批 3 补 kill 先查找再看根、reap 先看所有者再看状态
+G37	停机或什么都不写的调用也碰到故障注入点	2;3	lifecycle::tests::leaving::the_end_of_the_root_halts_and_writes_nothing; lifecycle::tests::refusals::each_fault_point_leaves_the_state	这一批守住根的停机与正在死亡的进程再次 exit、fault。批 3 补 kill 的停机与对已死进程的 kill
+G38	没有进程的槽（全零或清过的记录）读成 Alive	2;3	lifecycle::tests::the_empty_record_is_dead_and_zero; lifecycle::tests::ex2_only_the_reference_of_an_alive_process_is_alive	这一批守住空记录与先解析引用（改坏 is-alive-by-slot）。批 3 补 reap 清过的记录读 Dead
+H1	死亡通知的内容没有陈述守着：通知的字、被结束的等待的结果、等待集的报告、回复记录的其余字段	2;3	lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order; lifecycle::tests::notices::a_watch_after_the_death_signals_at_once	这一批守住字、直接等待者的结果与等待集的就绪报告（改坏 registrations-0-to-2、woken-thread-not-ready）。批 3 补排空结束等待集时的报告与去掉的登记；回复记录的其余字段见 H5
+H2	叫醒的次序没有陈述守着：登记按位置、排空按组件给出的次序、结束暂停按移除的次序	2;3	lifecycle::tests::notices::ex7_a_death_signals_each_registration_once_in_position_order	这一批守住登记按位置（改坏 kill-signals-backwards）。批 3 补 destroy_step 里排空与结束暂停的次序
+H3	放进就绪队列时传错时刻，或重调度标志错	2;3	lifecycle::tests::notices::a_death_notification_readies_its_waiter_at_the_time_of_the_call; lifecycle::tests::notices::a_watch_after_the_death_signals_at_once	这一批守住死亡通知与死后才来的 watch（时刻改早、改晚都被抓到）。批 3 补排空、结束暂停、kill 与 reap 的重新排队
+H4	被移出的线程还留在某个就绪队列里，或还能再放进去	2	lifecycle::tests::leaving::a_thread_is_taken_out_of_each_of_its_states; lifecycle::tests::leaving::ex5_an_exit_ends_the_current_thread_and_charges_its_dispatch	改坏 exit-thread-kept
+H5	阶段 0 或删除回复能力之后，回复记录里其余的字段与旧的链接不对	-	-	照规格的说明，没有入口在重写之前读这些字段，所以没有调用看得出差别
+H6	写集的项数或每步的工作量超过契约的界	2;3	lifecycle::tests::bounds::each_write_set_has_at_most_the_items_of_the_contract	这一批守住阶段 0 的各种状态、死亡通知与登记的项数（改坏 process-slot-not-staged）。批 3 补 destroy_step 各步、acknowledge 与 reap 的项数和步数
+H7	沿下降路径只拿了最后一个进程的令牌，没有拿祖先的	-	-	只有一个 CPU，它持有全部令牌，代码里没有取令牌的动作，测试看不出
+H8	某个注入点失败之后有字段变了，或已改的计数没有退回	2;3	lifecycle::tests::refusals::each_fault_point_leaves_the_state; lifecycle::tests::refusals::an_error_that_no_rule_names_is_an_invalid_state	这一批守住 exit、fault 与 watch 的两个分支（改坏 leave-before-conclude、failed-entries-written-back）。批 3 补 kill、destroy_step 各步与 reap 的注入点
+H9	失效、重置、清零的计划没有做到它说的事，或页框与 ASID 在计划完成之前就放出去	3	-	等 destroy_step 的阶段 6 与 acknowledge，组件一侧已有 vm::tests::release::a_held_plan_keeps_its_frame_off_the_pool_and_its_page_in_the_usage。指令本身的效果要等批 4 的 QEMU
+H10	阶段 5 遇到仍有效的回复能力时没有结束那个调用（按阶段次序走不到）	3	-	等 destroy_step 的阶段 5，状态要由测试造出来。reply_deleted 本身已有组件测试 ipc::tests::replies::the_deletion_of_a_reply_capability_ends_its_live_call_alone
+H11	新进程拿到的不是最小的空闲 ASID，或提交、启动之后空闲页框数与根线程的行不对	2	address_space::tests::asids::choose_gives_the_lowest_free_asid_and_take_holds_it; creation::tests::children::ex5_a_commit_creates_the_child_with_its_first_capabilities; creation::tests::boot::ex1_the_boot_makes_the_root_and_changes_nothing_else	批 2 之前的测试已经守住，批 2 没有改这几处
+H12	本来能成功的创建却失败，例如 ASID 用过之后不再给出	3	-	等 destroy_step 与 reap，之后在满的记录里再创建。三轮计数的比较要等批 4 的 QEMU
+H13	没有进程的槽的记录内容不对，读成活着	2;3	lifecycle::tests::the_empty_record_is_dead_and_zero; lifecycle::tests::ex2_only_the_reference_of_an_alive_process_is_alive	这一批守住空记录与空槽（改坏 is-alive-by-slot）。批 3 补 reap 之后的记录
+H14	读了调用没有点名的进程的记录	-	-	读不改变状态，主机测试看不出一次多余的读
+H15	一步之后各组件的状态彼此不合，例如等待记录说没有等待、队列里却还有它	2;3	lifecycle::tests::leaving::a_thread_is_taken_out_of_each_of_its_states	这一批只对阶段 0 逐种状态守住等待记录、队列与期限表一致。批 3 补拆除每一步之后的整体比较（性质测试）
+H16	两次 kill 之间别的进程走了几步，最后的状态就不同，或对象释放时还有线程在等它	3	-	等 kill 与 destroy_step 的整条路径
+H17	来源被移除时，等待集的报告不对	3	-	等 destroy_step 阶段 2、4 释放之前的排空。报告本身已有组件测试 waits::tests::releases::a_drain_ends_the_waits_on_a_notification_in_their_order 与 waits::tests::releases::a_drain_of_an_endpoint_ends_the_wait_of_its_bound_thread
+H18	核心边界上的操作号、寄存器、未用寄存器、错误值与调用者保存的上下文不对	4	-	还没有系统调用接到这些入口，要等批 4。查询结果里 Killed 的值先要等批 3 的 kill
+H19	EL0 上被杀的线程还执行了后面的指令，或十一种故障、根的停机、计数基线在整机上不对	4	-	要等批 4 的 QEMU 测试
+H20	规格测试漏掉的原因对里，后到的原因改了先到的	2;3	lifecycle::tests::leaving::ex4_the_first_cause_to_arrive_decides_and_a_later_one_changes_nothing	这一批守住退出与故障的四个有序对（改坏 fault-replaces-cause）。批 3 补含 kill 与所有者被拆除的各对，以及进程树的性质测试
+H21	没有向量的错误没有测试，没有向量的拆除情形（阶段 2、3 有对象，阶段 5 有仍有效的回复，阶段 7 有子进程）也没有测试	2;3	lifecycle::tests::refusals::each_error_of_a_lookup_refuses_the_call; lifecycle::tests::refusals::each_other_error_refuses_the_call; lifecycle::tests::refusals::of_two_failed_checks_the_first_gives_the_error; lifecycle::tests::refusals::each_fault_point_leaves_the_state	这一批守住 exit、query、watch 能给的错误与注入点（改坏 exit-code-cut、query-any-selector、query-by-controller、watch-refusal-hidden）。批 3 补 WrongPool、kill 与 reap 的错误，以及这些拆除情形

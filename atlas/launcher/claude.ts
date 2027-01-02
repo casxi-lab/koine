@@ -153,6 +153,7 @@ export const sizeOf = (file: string | undefined): number => (file === undefined 
  * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into another one that was going on (`merged`). `at`: when, in milliseconds.
  * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given. `begun`, of a turn of its own: whether the session has said or done
  * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
+ * So it is where other words come later than with it and the session had no line until then: that turn was broken off, and what the session says from there on is of theirs.
  *
  * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
  * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
@@ -167,6 +168,8 @@ export interface Arrival {
 }
 /** How long words without an answer are taken to begin a turn. */
 const BEGIN_MS = 60_000;
+/** Words that waited together are put into one turn, and their lines are some milliseconds apart: 27 at most, in the 8 pairs that real records had on 2027-01-01. */
+const TOGETHER_MS = 1000;
 /** Of the message of a number: how far the record was read for it, each time that it came, in order, and what the record has since a turn ended last: an answer, or since when words that may get one. */
 export interface Seen {
   read: number;
@@ -203,6 +206,7 @@ export function readOn(file: string, number: string, seen: Seen, clock: number, 
     if (!l || l.isSidechain === true) continue;
     const came = arrivalIn(l, number);
     if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
+    if (own && l.type === 'user' && isObj(l.origin) && came?.seq !== own.seq && !(Math.abs(Date.parse(String(l.timestamp)) - own.at) < TOGETHER_MS)) own.begun = false;
     if (own && l.type === 'assistant') own.begun = l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
     if (l.type === 'assistant') seen.next = 'answered';
     else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;

@@ -35,10 +35,10 @@ import { MAX_ANSWER } from './ledger.ts';
 import type { Delivery, Report, Verifier } from './verifier.ts';
 
 /** Seconds the server holds a request it has nothing for. */
-const WAIT = 25;
+export const WAIT = 25;
 /** What an answer may take beyond that: the server writes the results to its disk first, which may be slow. */
-const SLOW_MS = 30_000;
-const LONGEST_MS = 30_000;
+export const SLOW_MS = 30_000;
+export const LONGEST_MS = 30_000;
 /** Results, and commands held, in one request: the server's bound (LISTED). */
 const LISTED = 100;
 /** Arrivals that are no new command of the owner's: so many at once, and then one a minute. */
@@ -183,18 +183,7 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   }
 
   async function ask(report: Record<string, unknown>, said: Record<string, string>): Promise<Delivery[]> {
-    const res = await fetch(url, {
-      method: 'POST', headers: { authorization: `Bearer ${o.token}`, 'content-type': 'application/json', ...said }, body: JSON.stringify(report),
-      redirect: 'error', signal: AbortSignal.any([signal, ...(hurried ? [] : [hanging.signal]), AbortSignal.timeout((hurried ? 0 : WAIT * 1000) + SLOW_MS)]),
-    });
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    for await (const chunk of res.body ?? []) {
-      if ((size += chunk.length) > MAX_ANSWER) throw new Error('its answer is too long');
-      chunks.push(chunk);
-    }
-    if (res.status !== 200) throw new Status(res.status);
-    const value = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+    const value = await post(url, o.token, report, AbortSignal.any([signal, ...(hurried ? [] : [hanging.signal]), AbortSignal.timeout((hurried ? 0 : WAIT * 1000) + SLOW_MS)]), said);
     if (!isObj(value) || !Array.isArray(value.commands) || !value.commands.every(isDelivery)) throw new Error('its answer is not one of commands');
     return value.commands;
   }
@@ -225,8 +214,21 @@ export async function fetchCommands(o: LoopOptions, signal: AbortSignal): Promis
   await carrying;
 }
 
-/** The site answers, and with no commands. */
-class Status extends Error {
+/** What the site answers to this; `Status` where it is no 200. */
+export async function post(url: URL, token: string, report: object, signal: AbortSignal, more: Record<string, string> = {}): Promise<unknown> {
+  const res = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...more }, body: JSON.stringify(report), redirect: 'error', signal });
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    if ((size += chunk.length) > MAX_ANSWER) throw new Error('its answer is too long');
+    chunks.push(chunk);
+  }
+  if (res.status !== 200) throw new Status(res.status);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+}
+
+/** The site answers, and with nothing that was asked for. */
+export class Status extends Error {
   readonly status: number;
   constructor(status: number) {
     super(`it answers ${status}`);
@@ -237,7 +239,7 @@ class Status extends Error {
 const isDelivery = (v: unknown): v is Delivery => isObj(v) && typeof v.command === 'string' && Object.keys(v).every(k => ['command', 'assertion', 'brief'].includes(k));
 
 /** An error in words; of a failed fetch, whose own say nothing, those of its cause. */
-function reasonOf(e: unknown): string {
+export function reasonOf(e: unknown): string {
   const { message, cause } = e as { message: string; cause?: { code?: string; message?: string } };
   return cause ? cause.code ?? cause.message ?? message : message;
 }

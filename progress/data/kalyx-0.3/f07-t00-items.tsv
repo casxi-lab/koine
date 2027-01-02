@@ -1,0 +1,37 @@
+item	criterion	what	expected	how
+C01	D1	一个表测试逐个种类核对四项：登记（名字与标签两个方向，并与 semantics 表一致）、编码、往返、显示	53 种各四项，缺项 0	新写，src/encoding/round_trip_tests.rs
+C02	D1	显示一项不只看名字：每种取一个随机值，两次显示逐字节相同，计的输出等于它的长度，限额恰好时通过；少 1 得 ResourceLimit（max_output_bytes），不返回文字，计的输出不超过限额	53 种	同一个测试
+C03	D2	往返：53 种各有固定种子的随机值，共 3,508 个	53 种，通过	已有，src/encoding/round_trip_tests.rs::the_plans_are_the_registered_kinds_and_draw_3508_values 与各种类一条
+C04	D2	解码器的变异测试：G01 组的种子恰为 53 个种类，连同其余共 150 个种子、10,000 次变异	53 种，通过	已有，tests/encoding_mutations.rs::the_seed_table_has_the_seeds_of_each_group_and_of_every_kind
+C05	D2	对外的库函数：53 种的向量经 decode_value、encode_value、value_digest 往返，字节与摘要都相同	53 种	已有，tests/encoding_commands.rs::the_library_reproduces_every_vector
+C06	D2	对外的命令：53 种经 decode-value 解出、绑定、再 encode-value；41 种得原来的字节，12 个形状种类得种类 term 的字节，补核这份字节再解再编不变	41 + 12	已有的测试补一处，tests/encoding_commands.rs::the_operations_reproduce_every_vector_in_a_session
+C07	D2	含用户函数的请求产生纯计算缓存键	正例 ≥1	已有，tests/cache_key.rs::a_function_with_its_values_and_a_program_are_compiled_inputs；向量 K56、K57，经公开的 compute_cache_key
+C08	D3	semantics 的表与 src/command/tests.rs 逐项比对，种类的集合另与登记表比，任何一格不含 planned	53 行，1 个比对测试	已有的测试补两条断言，src/command/tests.rs::the_table_of_value_kinds_has_a_row_for_every_answer_variant_and_term_shape
+S01	D4	随机流的状态	一行，写编码的测试名	编码契约 Not yet 表；测试新写，src/encoding/tests.rs：读回的流从停下的地方接着给数
+S02	D4	会话环境：有序绑定与版本计数	一行，写编码的测试名；计数不是值，归快照格式	编码契约 Not yet 表；已有，tests/encoding_commands.rs::an_answer_of_every_variant_is_encoded_as_the_value_that_a_session_stores
+S03	D4	用户函数与程序	一行，写编码的测试名	编码契约 Not yet 表；已有，src/encoding/program_tests.rs::a_function_is_written_with_its_captures、src/encoding/program_tests.rs::every_container_holds_a_function_and_a_program
+S04	D4	会话作用域的假设	已有的一行，核对	编码契约 Not yet 表；已有，src/encoding/term_tests.rs::a_scope_with_each_of_the_masks_round_trips
+S05	D4	REPL 历史	写“无”	编码契约 Not yet 表之后
+S06	D4	表中写的测试名都是所写文件里的函数	1 个测试	新写，src/encoding/tests.rs
+M01	D5	数值内核（X3）	A2，包含性；A3 升级 0.3：series-summer、series-kernels；首个调用者 precision、ball、round、approx	核对
+M02	D5	求值框架	A1；无 A3；首个调用者同上	核对
+M03	D5	Guarantee	A1；无 A3；首个调用者 approx	核对
+M04	D5	集合值与受控迭代（X5）	A1；A3 升级 0.3：collection-tree-text；首个调用者 session-vars 的名字列表、集合命令、迭代器命令	补上正式目标的名字
+M05	D5	值模型（X5-VM）	A2；无 A3；首个调用者 0.1–0.3 的全部值种类、会话的绑定	核对，这一格不改写
+M06	D5	binary64 标量（X6）	A1；A3 升级 0.3，四个标量核；首个调用者是 krepi 的计算器作业	核对；双双精度一核由 V04/T04 登记时改，关闭时再看一次
+M07	D5	值编码（X7）	A2；无 A3；首个调用者是三条编码命令与缓存键	补上等级的说明与“无 A3”
+M08	D5	随机流	A1；无 A3；首个调用者是四条 rand-* 命令	核对
+M09	D5	会话环境	A1；无 A3；首个调用者是带状态的执行、命令行的元数据与 REPL	核对
+M10	D5	例外清单	0.3 的恰为 2 项：四个错误种类与 Guarantee，S28 槽；另两项属 0.2。数值证据没有公开产生者，单列，不计入	核对
+R01	D5	调用关系：kalyx/0.3/F02/T00 记录的测试，办法 (a)(b)	在 main 上并通过	已有，src/registry/tests.rs::numerical_dispatch_routes_all_eleven_functions_through_certified_kernels
+R02	D5	调用关系：kalyx/0.3/F02/T02 的测试（它的关闭记录没有写测试名，照 D4 所写的路径与计数在代码中找出），办法 (a)(b)	在 main 上并通过	已有，src/command/tests.rs::approx_routes_through_single_precision_driver_and_registry_kernel_slots
+R03	D5	调用关系：kalyx/0.3/F02/T02 的测试（它的关闭记录没有写测试名，照 D4 所写的路径与计数在代码中找出），办法 唯一的驱动	在 main 上并通过	已有，tests/numerical.rs::only_approximate_calls_escalate_precision_in_release_0_3
+R04	D5	调用关系：kalyx/0.3/F04/T01 记录的测试，办法 (b)	在 main 上并通过	已有，src/encoding/tests.rs::value_digests_are_the_sha_256_of_the_encoding_through_the_one_wrapper
+R05	D5	调用关系：kalyx/0.3/F05/T00 记录的测试，办法 (a)	在 main 上并通过	已有，src/session/tests.rs::session_values_are_values_of_the_value_model
+R06	D5	调用关系：kalyx/0.3/F05/T04 记录的测试，办法 (a)	在 main 上并通过	已有，tests/collection_commands.rs::collection_and_truth_values_use_checked_construction_and_registry
+R07	D5	调用关系：kalyx/0.3/F05/T04 记录的测试，办法 (a)	在 main 上并通过	已有，tests/iterator_commands.rs::iterator_values_use_checked_construction_and_value_model_registry
+R08	D5	调用关系：kalyx/0.3/F05/T05 记录的测试，办法 (a)	在 main 上并通过	已有，tests/encoding_commands.rs::the_operations_run_the_encoder_and_the_strict_decoder
+R09	D5	调用关系：kalyx/0.3/F05/T05 记录的测试，办法 (a)	在 main 上并通过	已有，src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys
+R10	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (b)	在 main 上并通过	已有，src/value/collection/iteration/tests.rs::a_loop_of_a_program_makes_the_steps_of_its_iterator
+R11	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (a)(b)	在 main 上并通过	已有，src/session/tests.rs::a_program_reads_names_where_every_request_does
+R12	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (a)	在 main 上并通过	已有，tests/programs.rs::a_definition_commits_the_function_under_its_name

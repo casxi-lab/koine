@@ -12,9 +12,12 @@ import { type Means, write } from '../../launcher/writer.ts';
 import { type Ask, askedOf } from '../../shared/ask.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { identify, type Question, questionDigest } from '../../shared/command/digest.ts';
+import { makeKeys, sendPushes } from '../pushes.ts';
 import type { Report } from '../verifier.ts';
 import { BASIS, type Chain, TASK } from './chain.ts';
+import { Phone, PushService } from './phones.ts';
 import { Programs, RECORD } from './programs.ts';
+import { tempDir } from './rig.ts';
 
 const LIMIT = { timeout: 20_000, interval: 10 };
 const CREW = { agents: { writers: 1, reviewers: 0, verifiers: 0 }, tiers: { writers: '强' } };
@@ -49,7 +52,7 @@ class Whole extends Programs {
     return hung;
   }
 
-  private async page(method: string, url: string, body?: unknown): Promise<any> {
+  async page(method: string, url: string, body?: unknown): Promise<any> {
     const res = await fetch(this.server.pages + url, { method, headers: { 'X-authentik-username': 'test', origin: this.server.commands!.origin, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     expect(res.status, url).toBeLessThan(300);
     return res.json();
@@ -172,6 +175,41 @@ describe('from the page to a session and back', () => {
     expect(ledger.filter(e => e.type === 'decision.answer')).toMatchObject([{ subject: q.decision, source: 'signed', payload: { command: { body: signed } } }]);
     await vi.waitFor(async () => expect((await questions()).map(x => x.decision)).toEqual([numbers[1]]), LIMIT);
     expect([...w.log, ...w.c.v.log, ...w.c.mac.log, JSON.stringify(await w.live())].filter(l => /zzmark|工具|哪一天/.test(l))).toEqual([]);
+  });
+
+  it('koine/0.4/A02/T03, cases 40, 44 and 46: a phone is told that a session has asked, and while its push service does not answer a command and an answer go their way all the same; without a launcher too', async () => {
+    const w = await (await whole()).started(), { commands, upload } = w.server, service = await new PushService().start(), stop = new AbortController(), dir = tempDir(), config = { state: tempDir(), origins: [commands!.origin] };
+    const phone = new Phone('https://web.push.apple.com/sample'), { endpoint, p256dh, auth } = phone, told = () => service.got.map(g => JSON.parse(phone.open(g.body)).notification);
+    service.answers = () => {};
+    makeKeys(config.state, false);
+    writeFileSync(path.join(dir, 'push.json'), '{"task":1,"others":0}');
+    const pushes = sendPushes({ config, file: path.join(dir, 'config.json'), server: upload, token: commands!.token, log: l => void w.log.push(l), reach: service.reach, limit: () => stop.signal }, stop.signal);
+    ends.push(() => service.stop(), () => (stop.abort(), pushes));
+    await vi.waitFor(async () => expect((await w.page('GET', '/api/push')).key).toHaveLength(87), LIMIT);
+    await w.page('POST', '/api/push', { phone: { endpoint, p256dh, auth } });
+
+    const [{ number }] = await w.asks({ question: 'zzmark？', options: [{ label: 'zzmark 甲' }, { label: '乙' }], multiple: false }), { seq } = w.agent.mirror().find(e => e.subject === number)!;
+    await vi.waitFor(() => expect(told()).toEqual([{ title: 'koine', body: `${TASK} 有一道题`, navigate: `${commands!.origin}/decisions`, tag: String(seq) }]), LIMIT);
+    const [q] = ((await w.site()) as unknown as { questions: Question[] }).questions, answer = await w.sign('answer', { target: { decision: q.decision }, body: { chosen: [q.options[0]] }, object: await questionDigest(q) });
+    await w.until(answer.number, 'delivered');
+    w.c.mac.world.last.ack((await w.site()).commands.find(x => x.number === answer.number)!.answer!);
+    w.c.mac.world.last.finish('做了');
+    await w.until(answer.number, 'done');
+    const a = await w.sign('advance', { body: OPEN });
+    await w.until(a.number, 'delivered');
+    expect([service.got.length, w.log.filter(l => l.startsWith('push'))]).toEqual([1, []]); // that one is still on its way
+
+    // The next one is told by a service that answers, and with no launcher there.
+    stop.abort();
+    await pushes;
+    await w.launcher(false);
+    service.answers = () => 201;
+    const end = new AbortController(), anew = sendPushes({ config, file: path.join(dir, 'config.json'), server: upload, token: commands!.token, log: l => void w.log.push(l), reach: service.reach, now: () => Date.parse('2027-01-15T08:00:01Z') }, end.signal); // when agent.ts asks
+    ends.push(() => (end.abort(), anew));
+    await w.agent.asks({ decision: 'OD-D990' });
+    await vi.waitFor(async () => expect((await w.page('GET', '/api/push')).phones).toMatchObject([{ service: 'Apple', sent: expect.any(String) }]), LIMIT);
+    expect(told()).toHaveLength(2);
+    expect([...w.log, ...w.c.v.log, readFileSync(path.join(config.state, 'pushes.json'), 'utf8'), JSON.stringify([await w.page('GET', '/api/push'), told()])].filter(l => /zzmark|OD-D|sample/.test(l))).toEqual([]);
   });
 
   it('case 10: a fixed file that is not as packaged: the site has its name, and the launcher is heard all the same', async () => {

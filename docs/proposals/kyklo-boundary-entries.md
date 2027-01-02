@@ -1,14 +1,17 @@
 ---
 kind: proposal
-status: open
+status: decided
+decided_by: [ADR-0129]
 task: kyklo/0.1/C00/T00
 ---
 
 # 分界 ADR：kyklo 一侧的条目
 
+**已决定。** 负责人 2027-01-02（UTC）批准（OD-W26），正式的文字是 [ADR-0129](../decisions/0129-kamp-boundary.md)：七条在它的决策 10，六道共同题在决策 9，两处不同时以它为准。每条“写进 ADR 的一句”与它逐字相同。本页留作来历与展开；标“kyklo 的主张”而 ADR 没有写的细目，仍只是提议。
+
 整理日期：2026-12-23（America/Los_Angeles）；2026-12-31 整理成可以公开的一份，改了哪些地方写在[最后一节](#与交出的一份不同的地方)。写的一方是 kyklo 立项前的研究会话，立项以后由 kyklo 的项目会话接手。读的人是起草分界 ADR 的 kamp，要会签的 kalyx 与 kosmo，以及负责人。
 
-分界 ADR 写定绘图与几何这件事里，哪一步归内核、哪一步归应用。它由 kamp 起草，稿子是 [分界稿](kamp-boundary.md)，三家都已签（kyklo 由负责人代签），正式的 ADR 还没有合入。这七条写在分界稿的 [第五节](kamp-boundary.md#五kyklo-的七条提议)；kamp 的研究页列了要写进去的 29 道绘图的题、六件界面上的事与六道共同题，并写明 `koine@99a8b048:docs/research/kamp-target/z-engineering.md:473`「不含：几何一份与证明一份视图数据的内容」。它要 kyklo 交的是 `koine@99a8b048:plans/kamp-target-scope.md:837`「分界 ADR 中几何一侧的意见」。本文就是这份意见，写成可以抄进 ADR 的七个条目。
+分界 ADR 写定绘图与几何这件事里，哪一步归内核、哪一步归应用。它由 kamp 起草，稿子是 [分界稿](kamp-boundary.md)，三家都已签（kyklo 由负责人代签），2027-01-01 转成正式的 [ADR-0129](../decisions/0129-kamp-boundary.md)。这七条写在分界稿的 [第五节](kamp-boundary.md#五kyklo-的七条提议)；kamp 的研究页列了要写进去的 29 道绘图的题、六件界面上的事与六道共同题，并写明 `koine@99a8b048:docs/research/kamp-target/z-engineering.md:473`「不含：几何一份与证明一份视图数据的内容」。它要 kyklo 交的是 `koine@99a8b048:plans/kamp-target-scope.md:837`「分界 ADR 中几何一侧的意见」。本文就是这份意见，写成可以抄进 ADR 的七个条目。
 
 **现在的状态。** kyklo 是 casξ 的动态几何应用，2026-12-25 立项（[ADR-0126](../decisions/0126-kyklo-project.md)）。立项以前，它的一份会签由负责人代看：`koine@99a8b048:docs/decisions/0116-kamp-project.md:162`「kyklo 还没有立项，它那一份暂由负责人代看」。他 2026-12-24 已代签。七条里签的是分界稿第五节所附的七句与各条说明，只签归属与意思；立项以后怎样接着签，写在 `koine@389ac4736:docs/proposals/kamp-boundary.md:31`「代签过的不重签，没有签的由它签」，“它”指 kyklo 的项目会话。下面每条“写进 ADR 的一句”都逐字照签过的七句；别处写“kyklo 的主张”而分界稿没有写的，仍只是提议。
 
@@ -19,7 +22,7 @@ task: kyklo/0.1/C00/T00
 | kamp | 把七个条目写进 ADR 的稿子，编号由你们排；对条目一、二、六、七里与你们有关的几句写意见（见“谁要签”）；在你们给 kalyx 的连续性需求旁边加一句，文字写在[条目六](#条目六-采样轨迹)；把 `=` 与 `j` 两个键与 kyklo 对完（见[六道共同题](#与-kamp-研究页已有内容的关系)） | 七条已写进分界稿第五节，编号与这里相同；给 kalyx 的连续性需求旁边已加一句（`kamp@3b41623e7:docs/requirements/kalyx.md:117`「kyklo, the geometry application, will read the same field」）；两个键已对完，`=` 一律打开键入框，`j` 归 kyklo |
 | kalyx | 逐条写意见。条目三至六收不收由负责人定，请只写做不做得到、要多少代价、哪里要改。另答两件：条目三里对“不做拖动、依赖图与动画的管理”的读法成不成立；请求第 15 至 27 条能不能留到 0.7 实例化时逐条定（见[只登记的一节](#只登记不在这里定的)）。附表里的步骤种类是草稿，请改 | 条目一、二、七已签，请改的字已照写；条目三至六答了做不做得到、多少代价、哪里要改；条目三的读法成立，附四个条件；请求第 15 至 27 条留到 0.7 实例化时逐条定；附表还没有逐种答 |
 | kosmo | 对条目一与条目二写意见，主要是区域数据的字段，以及装不下时交哪些对象 | 条目一、二已签，节点怎样算与装不下时的次序也已答（见[条目二](#条目二-几何值构造记录与区域数据由谁定义)）；区域数据的字段，kyklo 的草案 2026-12-31 已送，kosmo 登记为 UD-237，还没有会签 |
-| 负责人 | 答[要负责人决定的四件](#要负责人决定的四件)；代 kyklo 会签 | 四件 2026-12-24（UTC，洛杉矶时间是 12-23）都答“收”（OD-W11）；代签的办法也已答（OD-W12），2026-12-24 照它代签；正式的 ADR 还要他批准 |
+| 负责人 | 答[要负责人决定的四件](#要负责人决定的四件)；代 kyklo 会签 | 四件 2026-12-24（UTC，洛杉矶时间是 12-23）都答“收”（OD-W11）；代签的办法也已答（OD-W12），2026-12-24 照它代签；正式的 ADR 他 2027-01-02（UTC）批准（OD-W26） |
 
 当时请各方把意见逐条写成“同意”“无意见”“改成这样”或“不同意”，后两种附原话。一条谈不拢不影响别的条：每一条都写了没有谈成时怎样做。
 
@@ -146,11 +149,11 @@ task: kyklo/0.1/C00/T00
 
 - 负责人已答：“可组合步骤，近似值也向 kalyx 要（推荐）”。原有的规则不改：`kyklo@7c134e1a:docs/scope.md:78`「kyklo computes no geometry itself.」。
 - kalyx 的研究与此一致：`koine@99a8b048:docs/research/cas-target/q-graphics-geometry.md:27`「不返回像素坐标，也不做裁剪和着色」。
-- 写进 ADR 的一句四方都已签（kyklo 由负责人代签），正式的 ADR 还没有合入。上面三句与例子表是照答复展开的，分界稿没有收，仍是 kyklo 的主张。
+- 写进 ADR 的一句四方都已签（kyklo 由负责人代签），已随 ADR-0129 合入。上面三句与例子表是照答复展开的，ADR 没有收，仍是 kyklo 的主张。
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“一”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:400；第五节“kyklo 的七条提议”：“七句”的条目一，koine@389ac4736:docs/proposals/kamp-boundary.md:410；第一节决策 1，两句判据各管各的，koine@389ac4736:docs/proposals/kamp-boundary.md:95。
 
-**结果。** 收进稿子第五节，写进 ADR 的一句照 kalyx 的文字换过，里面有「用哪一种选取规则、标号取哪一个，由 kyklo 定」（koine@389ac4736:docs/proposals/kamp-boundary.md:410）。可以组合步骤、近似坐标也向 kalyx 要，是负责人先前已答的，其余在稿子里标“（提议）”。各方：kalyx 会签，答「改成这样（换文字）」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:45；会签的范围见 koine@389ac4736:docs/proposals/kamp-boundary.md:550「kyklo 的条目一、二（几何值与步骤描述）、七与第八行」）；kosmo 会签，答「同意」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:110），换过的一句也「同意整句，照它写」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:236）；kamp 的意见是「同意。与决策 1 并排放，各管各的」（koine@389ac4736:docs/proposals/kamp-boundary.md:400）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。这是各方已答、kyklo 已代签的稿子，不是已合入的 ADR；正式的分界 ADR 还没有合入，等待负责人批准。
+**结果。** 收进稿子第五节，写进 ADR 的一句照 kalyx 的文字换过，里面有「用哪一种选取规则、标号取哪一个，由 kyklo 定」（koine@389ac4736:docs/proposals/kamp-boundary.md:410）。可以组合步骤、近似坐标也向 kalyx 要，是负责人先前已答的，其余在稿子里标“（提议）”。各方：kalyx 会签，答「改成这样（换文字）」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:45；会签的范围见 koine@389ac4736:docs/proposals/kamp-boundary.md:550「kyklo 的条目一、二（几何值与步骤描述）、七与第八行」）；kosmo 会签，答「同意」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:110），换过的一句也「同意整句，照它写」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:236）；kamp 的意见是「同意。与决策 1 并排放，各管各的」（koine@389ac4736:docs/proposals/kamp-boundary.md:400）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 条目二 几何值、构造记录与区域数据由谁定义
 
@@ -218,7 +221,7 @@ task: kyklo/0.1/C00/T00
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“二”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:401；第五节“kyklo 的七条提议”：“七句”的条目二，koine@389ac4736:docs/proposals/kamp-boundary.md:411；第五节“kyklo 的七条提议”：“各条的说明”的条目二，koine@389ac4736:docs/proposals/kamp-boundary.md:420。
 
-**结果。** 收进稿子第五节，写进 ADR 的一句里有「由 kyklo 规定、kosmo 会签」（koine@389ac4736:docs/proposals/kamp-boundary.md:411）与「哪几种对象能存，由 kalyx 实例化几何的那一版定」（koine@389ac4736:docs/proposals/kamp-boundary.md:411）。区域数据的字段不在稿子里：「字段不写进本 ADR，另成一页」（koine@389ac4736:docs/proposals/kamp-boundary.md:420）。各方：kalyx 会签几何值与步骤描述，答「改成这样（换文字）」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:46；koine@389ac4736:docs/proposals/kamp-boundary.md:550）；kosmo 会签，答「改成这样」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:111，节点怎样算另见 koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:112；koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 的意见是「同意，含“kamp 引用几何对象时引用 kalyx 编码的值”」（koine@389ac4736:docs/proposals/kamp-boundary.md:401）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。这是各方已答、kyklo 已代签的稿子，不是已合入的 ADR；正式的分界 ADR 还没有合入，等待负责人批准。归属另已写在 ADR-0126 的决策 11（koine@389ac4736:docs/decisions/0126-kyklo-project.md:145）与决策 12（koine@389ac4736:docs/decisions/0126-kyklo-project.md:150），那是已合入的 ADR。
+**结果。** 收进稿子第五节，写进 ADR 的一句里有「由 kyklo 规定、kosmo 会签」（koine@389ac4736:docs/proposals/kamp-boundary.md:411）与「哪几种对象能存，由 kalyx 实例化几何的那一版定」（koine@389ac4736:docs/proposals/kamp-boundary.md:411）。区域数据的字段不在稿子里：「字段不写进本 ADR，另成一页」（koine@389ac4736:docs/proposals/kamp-boundary.md:420）。各方：kalyx 会签几何值与步骤描述，答「改成这样（换文字）」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:46；koine@389ac4736:docs/proposals/kamp-boundary.md:550）；kosmo 会签，答「改成这样」，已照写（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:111，节点怎样算另见 koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:112；koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 的意见是「同意，含“kamp 引用几何对象时引用 kalyx 编码的值”」（koine@389ac4736:docs/proposals/kamp-boundary.md:401）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。归属另已写在 ADR-0126 的决策 11（koine@389ac4736:docs/decisions/0126-kyklo-project.md:145）与决策 12（koine@389ac4736:docs/decisions/0126-kyklo-project.md:150），那是已合入的 ADR。
 
 ## 条目三 构造描述
 
@@ -318,7 +321,7 @@ task: kyklo/0.1/C00/T00
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“三”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:402；第五节“kyklo 的七条提议”：“七句”的条目三，koine@389ac4736:docs/proposals/kamp-boundary.md:412；第五节“kyklo 的七条提议”：“各条的说明”的条目三，koine@389ac4736:docs/proposals/kamp-boundary.md:421；第五节“kyklo 的七条提议”：“四问已答”，koine@389ac4736:docs/proposals/kamp-boundary.md:439。
 
-**结果。** 收进稿子第五节。负责人已答收：「第一问，kalyx 写定格式并公开读写」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）；「收到哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:427）。写进 ADR 的一句里有「格式、每种步骤的参数表与两个版本号由 kalyx 定」（koine@389ac4736:docs/proposals/kamp-boundary.md:412）。各方：kalyx 对「条目三至六只答三件」（koine@389ac4736:docs/proposals/kamp-boundary.md:550），即做不做得到、要多少代价、哪里要改，收不收由负责人答，所以不算它签了这一条；读法一件「kalyx 认可这个读法，有四个条件」（koine@389ac4736:docs/proposals/kamp-boundary.md:421），正文与退法照它的文字改过，「它核过都对」（koine@389ac4736:docs/proposals/kamp-boundary.md:550）。kosmo 只是知会，没有签这一条（它签的见 koine@389ac4736:docs/proposals/kamp-boundary.md:551「kyklo 的条目一、二」）；kamp 的意见是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:402）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。这是各方已答、kyklo 已代签的稿子，不是已合入的 ADR；正式的分界 ADR 还没有合入，等待负责人批准。
+**结果。** 收进稿子第五节。负责人已答收：「第一问，kalyx 写定格式并公开读写」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）；「收到哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:427）。写进 ADR 的一句里有「格式、每种步骤的参数表与两个版本号由 kalyx 定」（koine@389ac4736:docs/proposals/kamp-boundary.md:412）。各方：kalyx 对「条目三至六只答三件」（koine@389ac4736:docs/proposals/kamp-boundary.md:550），即做不做得到、要多少代价、哪里要改，收不收由负责人答，所以不算它签了这一条；读法一件「kalyx 认可这个读法，有四个条件」（koine@389ac4736:docs/proposals/kamp-boundary.md:421），正文与退法照它的文字改过，「它核过都对」（koine@389ac4736:docs/proposals/kamp-boundary.md:550）。kosmo 只是知会，没有签这一条（它签的见 koine@389ac4736:docs/proposals/kamp-boundary.md:551「kyklo 的条目一、二」）；kamp 的意见是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:402）。kyklo 的一份由「负责人代签（OD-W12），由它的研究会话逐条核」（koine@389ac4736:docs/proposals/kamp-boundary.md:552），只签归属与意思。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 条目四 整图求值
 
@@ -383,7 +386,7 @@ kalyx 2026-12-23 答复时特别请我们不要对外说它有“按图求值”
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“四”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:403；第五节“kyklo 的七条提议”：“七句”的条目四，koine@389ac4736:docs/proposals/kamp-boundary.md:413；第五节“kyklo 的七条提议”：“各条的说明”的条目四，koine@389ac4736:docs/proposals/kamp-boundary.md:428；第五节“kyklo 的七条提议”：“四问已答”，koine@389ac4736:docs/proposals/kamp-boundary.md:439；“会签”一节的表，kalyx 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:550。
 
-**结果。** 稿子已收下这一条。负责人已答收：「第二问，精确与近似都收」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句是「kalyx 收一份构造描述、要答的步骤、误差目标与上限，一次答出每个步骤的状态、等级、值或误差界。」（koine@389ac4736:docs/proposals/kamp-boundary.md:413）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:403）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。这是已代签的稿子（kyklo 由负责人代签，OD-W12），不是已合入的 ADR；正式的分界 ADR 等待负责人批准。
+**结果。** 稿子已收下这一条。负责人已答收：「第二问，精确与近似都收」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句是「kalyx 收一份构造描述、要答的步骤、误差目标与上限，一次答出每个步骤的状态、等级、值或误差界。」（koine@389ac4736:docs/proposals/kamp-boundary.md:413）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:403）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 条目五 固定编号与整段检查
 
@@ -484,7 +487,7 @@ kalyx 的研究打算另给一种连续选取：`koine@99a8b048:docs/research/ca
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“五”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:404；第五节“kyklo 的七条提议”：“七句”的条目五，koine@389ac4736:docs/proposals/kamp-boundary.md:414；第五节“kyklo 的七条提议”：“各条的说明”的条目五，koine@389ac4736:docs/proposals/kamp-boundary.md:429；第五节“kyklo 的七条提议”：“四问已答”，koine@389ac4736:docs/proposals/kamp-boundary.md:439；“会签”一节的表，kalyx 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:550；第五节“kyklo 的七条提议”：表中“三”一行的退法（候选次序照谁的），koine@389ac4736:docs/proposals/kamp-boundary.md:402。
 
-**结果。** 稿子已收下这一条。负责人已答收：「第三问的两样（另外三种情形，折线）都收，没有取 kalyx 不收折线的推荐」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句末尾是「查不清的一截照实答“没有查清”，应用不写成“没有事件”。」（koine@389ac4736:docs/proposals/kamp-boundary.md:414）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:404）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。编号的次序表稿子只在条目三的退法里提到（koine@389ac4736:docs/proposals/kamp-boundary.md:402），没有逐行答；途中报告的后三行、派生直线的方向与答复里的圈数，稿子没有写，仍是提议。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。这是已代签的稿子（kyklo 由负责人代签，OD-W12），不是已合入的 ADR；正式的分界 ADR 等待负责人批准。
+**结果。** 稿子已收下这一条。负责人已答收：「第三问的两样（另外三种情形，折线）都收，没有取 kalyx 不收折线的推荐」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句末尾是「查不清的一截照实答“没有查清”，应用不写成“没有事件”。」（koine@389ac4736:docs/proposals/kamp-boundary.md:414）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp 是「无意见（知会）」（koine@389ac4736:docs/proposals/kamp-boundary.md:404）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。编号的次序表稿子只在条目三的退法里提到（koine@389ac4736:docs/proposals/kamp-boundary.md:402），没有逐行答；途中报告的后三行、派生直线的方向与答复里的圈数，稿子没有写，仍是提议。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 条目六 采样轨迹
 
@@ -552,12 +555,12 @@ kamp 写得最明白：`kamp@cdd3567b:docs/requirements/kalyx.md:95`「Only the 
 **同意到哪里。**
 
 - kalyx 的答复（第 53 行）：“分段、每段带连续性证据的写法部分已有，0.7 退出门 3 写‘只连接已证明连续的样本’”，“但对象是函数与曲线，不是一张图”。样本能不能从一份构造描述取，负责人 2026-12-24（UTC）答了[第四问](#要负责人决定的四件)：收（OD-W11）。做在哪一版由 kalyx 实例化时定，最早 0.7。
-- 与 kamp：含义写在 kalyx 的契约里。这是共同题 KT4，kalyx 已签，kyklo 由负责人代签；正式的分界 ADR 还没有合入。
+- 与 kamp：含义写在 kalyx 的契约里。这是共同题 KT4，kalyx 已签，kyklo 由负责人代签，写在 ADR-0129 的决策 9。
 - 没有定，由 kalyx 答：给不给最大偏差（它的计划里没有写），给的话是每段一个还是整条一个，上面写的是每段一个；圆上的参数怎样写，上面写的是一对整数。
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“六”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:405；第五节“kyklo 的七条提议”：“七句”的条目六，koine@389ac4736:docs/proposals/kamp-boundary.md:415；第五节“kyklo 的七条提议”：“各条的说明”的条目六，koine@389ac4736:docs/proposals/kamp-boundary.md:430；第五节“kyklo 的七条提议”：“四问已答”，koine@389ac4736:docs/proposals/kamp-boundary.md:439；“会签”一节的表，kalyx 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:550；第二节 KX-07 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:195；第四节 KT4 的会签，koine@389ac4736:docs/proposals/kamp-boundary.md:375；第四节 KT4 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:384。
 
-**结果。** 稿子已收下这一条，事的名字写作“动点的轨迹”。负责人已答收：「第四问，动点的轨迹收」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句里有「只有证明了某一点没有值，或两侧接不上，才写断开；判别式为零本身不算。」（koine@389ac4736:docs/proposals/kamp-boundary.md:415）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp「同意三种说法与“只有已证明连续才可以连线”」，另有限定（koine@389ac4736:docs/proposals/kamp-boundary.md:405；koine@389ac4736:docs/proposals/kamp-boundary.md:430）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。同一件事的共同题 KT4，kalyx 已签，kyklo 已代签（koine@389ac4736:docs/proposals/kamp-boundary.md:375）。最大偏差稿子没有写，仍是提议。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。这是已代签的稿子（kyklo 由负责人代签，OD-W12），不是已合入的 ADR；正式的分界 ADR 等待负责人批准。
+**结果。** 稿子已收下这一条，事的名字写作“动点的轨迹”。负责人已答收：「第四问，动点的轨迹收」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。写进 ADR 的一句里有「只有证明了某一点没有值，或两侧接不上，才写断开；判别式为零本身不算。」（koine@389ac4736:docs/proposals/kamp-boundary.md:415）。各方怎样签：kalyx 对这一条只答了三件（做不做得到、多少代价、哪里要改），收不收由负责人答，改过的字它核过都对（koine@389ac4736:docs/proposals/kamp-boundary.md:550「条目三至六只答三件」），不能读成它自己答了“收”；kosmo 只签条目一、二，这一条是知会（koine@389ac4736:docs/proposals/kamp-boundary.md:551）；kamp「同意三种说法与“只有已证明连续才可以连线”」，另有限定（koine@389ac4736:docs/proposals/kamp-boundary.md:405；koine@389ac4736:docs/proposals/kamp-boundary.md:430）；kyklo 由负责人代签，它的研究会话逐条核过（koine@389ac4736:docs/proposals/kamp-boundary.md:552）。同一件事的共同题 KT4，kalyx 已签，kyklo 已代签（koine@389ac4736:docs/proposals/kamp-boundary.md:375）。最大偏差稿子没有写，仍是提议。「做在哪一版由 kalyx 实例化时定」（koine@389ac4736:docs/proposals/kamp-boundary.md:439）。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 条目七 状态、上限、取消与版本
 
@@ -637,17 +640,17 @@ kamp 写得最明白：`kamp@cdd3567b:docs/requirements/kalyx.md:95`「Only the 
 - 已有的规则：退化是带类型的状态，`koine@99a8b048:docs/research/cas-target/q-graphics-geometry.md:597`「它们不是错误。」；几个结果合在一起，等级取最低的，`kalyx@5c010070:docs/components/shared-results/contract.md:118`「the lower of the two guarantee levels」。
 - kalyx 的答复（第 60 行）：1.0 的跨进程作业“收不收一张图的计算没有写”。
 - 整图求值的答复里每个步骤各有状态，已写进[条目四](#条目四-整图求值)代签过的一句；负责人 2026-12-24（UTC）答收整图求值，做在哪一版由 kalyx 实例化时定。
-- 分界稿：kalyx 同意正文一句，另请改的几处与 kamp、kyklo 补的译表一行都已照写；kamp 同意；kyklo 的一份由负责人代签（2026-12-24），只签归属与意思。写在稿子的[第五节](kamp-boundary.md#五kyklo-的七条提议)，正式的 ADR 还没有合入。
+- 分界稿：kalyx 同意正文一句，另请改的几处与 kamp、kyklo 补的译表一行都已照写；kamp 同意；kyklo 的一份由负责人代签（2026-12-24），只签归属与意思。写在稿子的[第五节](kamp-boundary.md#五kyklo-的七条提议)，已转成 ADR-0129 的决策 10。
 
 **在分界稿里的位置。** 第五节“kyklo 的七条提议”：表中“七”一行，koine@389ac4736:docs/proposals/kamp-boundary.md:406；第五节“kyklo 的七条提议”：“七句”的条目七，koine@389ac4736:docs/proposals/kamp-boundary.md:416；第五节“kyklo 的七条提议”：“各条的说明”的条目七，koine@389ac4736:docs/proposals/kamp-boundary.md:431；第五节“kyklo 的七条提议”：译表补的一行，koine@389ac4736:docs/proposals/kamp-boundary.md:435；第二节 KX-10 下面的小表，时间或内存到了作业的上限，koine@389ac4736:docs/proposals/kamp-boundary.md:224；第二节 KX-12 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:213；第二节 KX-14 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:215；第二节 KX-17 一行，koine@389ac4736:docs/proposals/kamp-boundary.md:253；第二节 KX-26 的“几何区域”一段，koine@389ac4736:docs/proposals/kamp-boundary.md:323。
 
-**结果。** 写进 ADR 的一句里有「工作量用尽、被取消、到期，是请求没有做完，除了已经交出的块，不能对几何下任何结论。」（koine@389ac4736:docs/proposals/kamp-boundary.md:416）。kalyx 答「正文一句、你们的补行与更正都同意」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:47），另请改版本号与检查两处，都已照写；kamp 的意见是「同意，补一行，见表下」（koine@389ac4736:docs/proposals/kamp-boundary.md:406）；kosmo 只是知会；kyklo 一侧「已代签：2026-12-24 由它的研究会话核过」（koine@389ac4736:docs/proposals/kamp-boundary.md:31）。这是已代签的稿子（kyklo 由负责人代签，OD-W12），不是已合入的 ADR；正式的分界 ADR 等待负责人批准。
+**结果。** 写进 ADR 的一句里有「工作量用尽、被取消、到期，是请求没有做完，除了已经交出的块，不能对几何下任何结论。」（koine@389ac4736:docs/proposals/kamp-boundary.md:416）。kalyx 答「正文一句、你们的补行与更正都同意」（koine@389ac4736:progress/data/kamp-0.1/c00-t01-dispositions.tsv:47），另请改版本号与检查两处，都已照写；kamp 的意见是「同意，补一行，见表下」（koine@389ac4736:docs/proposals/kamp-boundary.md:406）；kosmo 只是知会；kyklo 一侧「已代签：2026-12-24 由它的研究会话核过」（koine@389ac4736:docs/proposals/kamp-boundary.md:31）。稿子已转成 ADR-0129，这一条在它的决策 10，一句的字没有变。
 
 ## 与 kamp 研究页已有内容的关系
 
 **放在哪一份、怎样编号。** kamp 已写明不拆（分界稿[第六节](kamp-boundary.md#六不拆)），七条与别的各题在同一份里。kamp 的 29 道题与六件事共 35 行，由脚本核对行数，七条在分界稿[第五节](kamp-boundary.md#五kyklo-的七条提议)另成一张表，不并进那 35 行；一行的五格就是“一页看完”那张表的后五列，另有一栏是 kamp 的意见。
 
-**六道共同题。** 分界稿[第四节](kamp-boundary.md#四与-kyklo-的共同题)每题写了一句，kyklo 不另立条目。六题都已会签，kyklo 的一份由负责人代签（2026-12-24），只签归属与意思；正式的 ADR 还没有合入。写进 ADR 的文字用那张表的第二列，连同“补的字”一列；下表只是转述，与它不合的以它为准。
+**六道共同题。** 分界稿[第四节](kamp-boundary.md#四与-kyklo-的共同题)每题写了一句，kyklo 不另立条目。六题都已会签，kyklo 的一份由负责人代签（2026-12-24），只签归属与意思。那张表已写成 ADR-0129 的决策 9；下表只是转述，与它不合的以它为准。
 
 | 题 | 一致的说法 | 还剩什么 |
 | --- | --- | --- |
@@ -697,7 +700,7 @@ kamp 写得最明白：`kamp@cdd3567b:docs/requirements/kalyx.md:95`「Only the 
 | kalyx | 0.7 的实例化 ADR 写明条目三至六各收到哪一步；图形研究页有三处，旁边写明一次请求之内读一串步骤不算：`koine@389ac4736:docs/research/cas-target/q-graphics-geometry.md:16`「拖动、动画节拍和对象依赖图的管理，归绘图组件、几何组件与界面」，`koine@389ac4736:docs/research/cas-target/q-graphics-geometry.md:564`「不做拖动、依赖图与动画的管理（归几何组件）」，`koine@389ac4736:docs/research/cas-target/q-graphics-geometry.md:688`「本域只提供无状态的构造、谓词与分支选取函数」。绘图一半要它改的，见分界稿的[后果](kamp-boundary.md#后果与取舍)一节 |
 | kosmo | `docs/requirements/typed-values.md` 里几何对象的定义者一句；会签区域数据，附着一个区域时说明至多收几个节点 |
 | kamp | 两件都已做：条目收进了稿子的[第五节](kamp-boundary.md#五kyklo-的七条提议)；给 kalyx 的连续性需求旁边已注明 kyklo 也用，`kamp@3b41623e7:docs/requirements/kalyx.md:117`「kyklo, the geometry application, will read the same field」 |
-| koine | 接口页 IF-25 一行：几何一份的规定者已随 [ADR-0126](../decisions/0126-kyklo-project.md) 写上，正式的分界 ADR 合入时照分界稿的[后果](kamp-boundary.md#后果与取舍)一节补齐；krepi 研究页“kyklo 定几何对象”一句；krepi 0.2 的第 32 题引用 ADR-0126 决策 11，归属与条目二相同 |
+| koine | 接口页 IF-25 一行：几何一份的规定者已随 [ADR-0126](../decisions/0126-kyklo-project.md) 写上，ADR-0129 合入时已照分界稿的[后果](kamp-boundary.md#后果与取舍)一节补齐；krepi 研究页“kyklo 定几何对象”一句；krepi 0.2 的第 32 题引用 ADR-0126 决策 11，归属与条目二相同 |
 | kyklo | 条目一的规则进自己的文档；七条各有测试；范围页里与 kalyx、kosmo 的分界两条改成照分界稿写，现在还列在没有定的问题里：`kyklo@09d8d61:docs/scope.md:138`「still to be agreed between kalyx and kyklo」，`kyklo@09d8d61:docs/scope.md:140`「Division of work with kosmo」 |
 
 发生下面任何一件时重看：
@@ -710,7 +713,7 @@ kamp 写得最明白：`kamp@cdd3567b:docs/requirements/kalyx.md:95`「Only the 
 
 ## 会签
 
-这张表交出时是空的，下面照分界稿填。稿子 2026-12-23 送签，各家当天都答了，没有一条是“不同意”；每条意见的原话与处置在[处置表](../../progress/data/kamp-0.1/c00-t01-dispositions.tsv)，签的是分界稿[第五节](kamp-boundary.md#五kyklo-的七条提议)所附的七句与说明，只签归属与意思，正式的 ADR 还没有合入，合入之前仍要负责人批准。条目三至六收不收由负责人答，kalyx 只写了做不做得到与要改的字。最后一栏是负责人 2026-12-24（UTC）对[四件](#要负责人决定的四件)的答复，四件都答“收”，引号里是他选的选项原文；回答号 `kamp-20261224T0007Z`，koine 登记为 OD-W11，那里照洛杉矶时间写作 2026-12-23；做在哪一版，由 kalyx 实例化时定。
+这张表交出时是空的，下面照分界稿填。稿子 2026-12-23 送签，各家当天都答了，没有一条是“不同意”；每条意见的原话与处置在[处置表](../../progress/data/kamp-0.1/c00-t01-dispositions.tsv)，签的是分界稿[第五节](kamp-boundary.md#五kyklo-的七条提议)所附的七句与说明，只签归属与意思；负责人 2027-01-02（UTC）批准以后转成 ADR-0129。条目三至六收不收由负责人答，kalyx 只写了做不做得到与要改的字。最后一栏是负责人 2026-12-24（UTC）对[四件](#要负责人决定的四件)的答复，四件都答“收”，引号里是他选的选项原文；回答号 `kamp-20261224T0007Z`，koine 登记为 OD-W11，那里照洛杉矶时间写作 2026-12-23；做在哪一版，由 kalyx 实例化时定。
 
 | 条目 | kalyx | kosmo | kamp | kyklo（立项以前，2026-12-24 由负责人代签） | 负责人的决定 |
 | --- | --- | --- | --- | --- | --- |
@@ -782,7 +785,7 @@ kamp 写得最明白：`kamp@cdd3567b:docs/requirements/kalyx.md:95`「Only the 
 
 ## 与交出的一份不同的地方
 
-底稿是 2026-12-23 交给 kamp 的一份，SHA-256 `e6eb7ab7a3ab5048e18c1e9a28d9fa969916e183900c8db309b814415e90adc9`。这一页由脚本在底稿上逐处替换写成，所以下表就是全部不同的地方；另外只加了各条目末尾的“在分界稿里的位置”与“结果”两段和本节。区域数据的草案交出以后又改过三处，都在讲草案的地方（页首 kosmo 一行，条目二“过界的数据”与“同意到哪里”），主张没有变，不列进下表。“行”是底稿的行号；“类”写为什么改：1 照代签的七句改，2 事实已经变了，3 不适合公开，4 koine 的格式与写法，或任务行要求写明的内容，5 照分界稿的说明、退法与别的节改。
+底稿是 2026-12-23 交给 kamp 的一份，SHA-256 `e6eb7ab7a3ab5048e18c1e9a28d9fa969916e183900c8db309b814415e90adc9`。这一页由脚本在底稿上逐处替换写成，所以下表就是全部不同的地方；另外只加了各条目末尾的“在分界稿里的位置”与“结果”两段和本节。区域数据的草案交出以后又改过三处，都在讲草案的地方（页首 kosmo 一行，条目二“过界的数据”与“同意到哪里”），主张没有变，不列进下表。2027-01-01 ADR-0129 合入以后，页首加了“已决定”一段，各处写“还没有合入”“等待批准”的话改成已合入，也不列进下表。“行”是底稿的行号；“类”写为什么改：1 照代签的七句改，2 事实已经变了，3 不适合公开，4 koine 的格式与写法，或任务行要求写明的内容，5 照分界稿的说明、退法与别的节改。
 
 | 行 | 在哪里 | 类 | 改了什么 | 告知 kamp |
 | --- | --- | --- | --- | --- |
