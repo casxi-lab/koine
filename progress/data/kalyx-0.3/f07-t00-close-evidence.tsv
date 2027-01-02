@@ -60,6 +60,6 @@ P22	CD-189	根的列表已实现，照现状写	docs/components/shared-results/c
 P23	CD-189	值的三值相等已实现，照现状写并指到它	docs/components/shared-results/contract.md:143	-
 P24	CD-189	0.3 所含的都已实现	docs/components/value/contract.md:87	-
 P25	CD-189	没有实现的只有数组与数组字面量，写在 0.5	docs/components/value/contract.md:411	-
-P26	CD-189	向量 K56、K57 已有，改成已满足的义务	docs/components/dependencies/contract.md:726	-
+P26	CD-189	向量 K56、K57 已有，改成已满足的义务	docs/components/dependencies/contract.md:647	-
 P27	CD-189	四条命令已实现	docs/components/numerical/contract.md:310	-
 P28	CD-189	注释：目标已是正式的；行数不变	src/value/collection/tree.rs:119	-
