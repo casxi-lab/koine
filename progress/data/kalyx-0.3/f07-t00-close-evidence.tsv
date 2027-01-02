@@ -1,0 +1,65 @@
+item	criterion	what	place	test
+C01	D1	一个表测试逐个种类核对四项：登记（名字与标签两个方向，并与 semantics 表一致）、编码、往返、显示	src/encoding/round_trip_tests.rs:538	src/encoding/round_trip_tests.rs::every_kind_of_the_table_is_registered_encoded_read_back_and_displayed
+C02	D1	显示一项不只看名字：每种取一个随机值，两次显示逐字节相同，计的输出等于它的长度，限额恰好时通过；少 1 得 ResourceLimit（max_output_bytes），不返回文字，计的输出不超过限额	src/encoding/round_trip_tests.rs:538	src/encoding/round_trip_tests.rs::every_kind_of_the_table_is_registered_encoded_read_back_and_displayed、src/encoding/round_trip_tests.rs::check_display
+C03	D2	往返：53 种各有固定种子的随机值，共 3,508 个	src/encoding/round_trip_tests.rs:524	src/encoding/round_trip_tests.rs::the_plans_are_the_registered_kinds_and_draw_3508_values、src/encoding/round_trip_tests.rs::check_kind
+C04	D2	解码器的变异测试：G01 组的种子恰为 53 个种类，连同其余共 150 个种子、10,000 次变异	tests/encoding_mutations.rs:68	tests/encoding_mutations.rs::the_seed_table_has_the_seeds_of_each_group_and_of_every_kind
+C05	D2	对外的库函数：53 种的向量经 decode_value、encode_value、value_digest 往返，字节与摘要都相同	tests/encoding_commands.rs:225	tests/encoding_commands.rs::the_library_reproduces_every_vector
+C06	D2	对外的命令：53 种经 decode-value 解出、绑定、再 encode-value；41 种得原来的字节，12 个形状种类得种类 term 的字节，补核这份字节再解再编不变	tests/encoding_commands.rs:247	tests/encoding_commands.rs::the_operations_reproduce_every_vector_in_a_session
+C07	D2	含用户函数的请求产生纯计算缓存键	tests/cache_key.rs:322	tests/cache_key.rs::a_function_with_its_values_and_a_program_are_compiled_inputs
+C08	D3	semantics 的表与 src/command/tests.rs 逐项比对，种类的集合另与登记表比，任何一格不含 planned	src/command/tests.rs:2518	src/command/tests.rs::the_table_of_value_kinds_has_a_row_for_every_answer_variant_and_term_shape
+S01	D4	随机流的状态	docs/components/encoding/contract.md:2706	src/encoding/tests.rs::a_stream_that_is_read_back_continues_where_it_stood
+S02	D4	会话环境：有序绑定与版本计数	docs/components/encoding/contract.md:2707	tests/encoding_commands.rs::an_answer_of_every_variant_is_encoded_as_the_value_that_a_session_stores
+S03	D4	用户函数与程序	docs/components/encoding/contract.md:2708	src/encoding/program_tests.rs::a_function_is_written_with_its_captures、src/encoding/program_tests.rs::every_container_holds_a_function_and_a_program
+S04	D4	会话作用域的假设	docs/components/encoding/contract.md:2709	src/encoding/term_tests.rs::a_scope_with_each_of_the_masks_round_trips
+S05	D4	REPL 历史	docs/components/encoding/contract.md:2712	-
+S06	D4	表中写的测试名都是所写文件里的函数	src/encoding/tests.rs:547	src/encoding/tests.rs::the_states_of_a_snapshot_name_the_tests_of_their_encodings
+M01	D5	数值内核（X3）	docs/architecture.md:203	-
+M02	D5	求值框架	docs/architecture.md:203	-
+M03	D5	Guarantee	docs/architecture.md:200	-
+M04	D5	集合值与受控迭代（X5）	docs/architecture.md:204	-
+M05	D5	值模型（X5-VM）	docs/architecture.md:205	-
+M06	D5	binary64 标量（X6）	docs/architecture.md:206	-
+M07	D5	值编码（X7）	docs/architecture.md:207	-
+M08	D5	随机流	docs/architecture.md:208	-
+M09	D5	会话环境	docs/architecture.md:209	-
+M10	D5	例外清单	docs/architecture.md:128	-
+R01	D5	调用关系：kalyx/0.3/F02/T00 记录的测试，办法 (a)(b)	src/registry/tests.rs:4401	src/registry/tests.rs::numerical_dispatch_routes_all_eleven_functions_through_certified_kernels
+R02	D5	调用关系：kalyx/0.3/F02/T02 的测试（它的关闭记录没有写测试名，照 D4 所写的路径与计数在代码中找出），办法 (a)(b)	src/command/tests.rs:5025	src/command/tests.rs::approx_routes_through_single_precision_driver_and_registry_kernel_slots
+R03	D5	调用关系：kalyx/0.3/F02/T02 的测试（它的关闭记录没有写测试名，照 D4 所写的路径与计数在代码中找出），办法 唯一的驱动	tests/numerical.rs:985	tests/numerical.rs::only_approximate_calls_escalate_precision_in_release_0_3
+R04	D5	调用关系：kalyx/0.3/F04/T01 记录的测试，办法 (b)	src/encoding/tests.rs:1192	src/encoding/tests.rs::value_digests_are_the_sha_256_of_the_encoding_through_the_one_wrapper
+R05	D5	调用关系：kalyx/0.3/F05/T00 记录的测试，办法 (a)	src/session/tests.rs:6724	src/session/tests.rs::session_values_are_values_of_the_value_model
+R06	D5	调用关系：kalyx/0.3/F05/T04 记录的测试，办法 (a)	tests/collection_commands.rs:1524	tests/collection_commands.rs::collection_and_truth_values_use_checked_construction_and_registry
+R07	D5	调用关系：kalyx/0.3/F05/T04 记录的测试，办法 (a)	tests/iterator_commands.rs:1697	tests/iterator_commands.rs::iterator_values_use_checked_construction_and_value_model_registry
+R08	D5	调用关系：kalyx/0.3/F05/T05 记录的测试，办法 (a)	tests/encoding_commands.rs:597	tests/encoding_commands.rs::the_operations_run_the_encoder_and_the_strict_decoder
+R09	D5	调用关系：kalyx/0.3/F05/T05 记录的测试，办法 (a)	src/encoding/cache_key_tests.rs:90	src/encoding/cache_key_tests.rs::the_vectors_give_their_preimages_and_keys
+R10	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (b)	src/value/collection/iteration/tests.rs:1750	src/value/collection/iteration/tests.rs::a_loop_of_a_program_makes_the_steps_of_its_iterator
+R11	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (a)(b)	src/session/tests.rs:4372	src/session/tests.rs::a_program_reads_names_where_every_request_does
+R12	D5	调用关系：kalyx/0.3/F06/T01 记录的测试，办法 (a)	tests/programs.rs:110	tests/programs.rs::a_definition_commits_the_function_under_its_name
+P01	CD-189	页首的 Status：会话环境不再写“in part”，补上 0.3 已有的各部分与它们的契约；讲陈述条数的一句不动	docs/architecture.md:34	-
+P02	CD-189	0.2、0.3 的各行已实现，以后各版的才是计划	docs/architecture.md:186	-
+P03	CD-189	去掉“标作计划的部分”，已经没有这样的部分	docs/architecture.md:227	-
+P04	CD-189	函数值承接的两件已实现，写成现状	docs/architecture.md:529	-
+P05	CD-189	去掉 As planned	docs/architecture.md:729	-
+P06	CD-189	去掉 (planned)	docs/architecture.md:738	-
+P07	CD-189	0.1 的入口没有，以后各版的入口有	docs/architecture.md:2352	-
+P08	CD-189	系数域接口已是 A2	docs/components/numbers/contract.md:32	-
+P09	CD-189	整数内核、素域、整数与剩余类环的调用者都已实现	docs/components/numbers/contract.md:50	-
+P10	CD-189	复嵌入已实现	docs/components/numbers/contract.md:1153	-
+P11	CD-189	同上	docs/components/numbers/contract.md:1340	-
+P12	CD-189	数域的身份含所选的嵌入	docs/components/numbers/contract.md:1622	-
+P13	CD-189	已经没有计划中的部分	docs/components/numbers/contract.md:1706	-
+P14	CD-189	已是 A2	docs/components/polynomials/contract.md:32	-
+P15	CD-189	调用者都已实现	docs/components/polynomials/contract.md:48	-
+P16	CD-189	条件已是项核心的一种	docs/components/polynomials/contract.md:634	-
+P17	CD-189	同上	docs/components/polynomials/contract.md:1031	-
+P18	CD-189	已是 A2	docs/components/polynomials/contract.md:1701	-
+P19	CD-189	多元 GCD 与分解已实现	docs/components/multivariate/contract.md:40	-
+P20	CD-189	首个调用者 Berlekamp 分解的零空间已实现，dead_code 的说明去掉	docs/components/elimination/contract.md:20	-
+P21	CD-189	首个调用者移出，只留未决列一项	docs/components/elimination/contract.md:31	-
+P22	CD-189	根的列表已实现，照现状写	docs/components/shared-results/contract.md:85	-
+P23	CD-189	值的三值相等已实现，照现状写并指到它	docs/components/shared-results/contract.md:143	-
+P24	CD-189	0.3 所含的都已实现	docs/components/value/contract.md:87	-
+P25	CD-189	没有实现的只有数组与数组字面量，写在 0.5	docs/components/value/contract.md:411	-
+P26	CD-189	向量 K56、K57 已有，改成已满足的义务	docs/components/dependencies/contract.md:726	-
+P27	CD-189	四条命令已实现	docs/components/numerical/contract.md:310	-
+P28	CD-189	注释：目标已是正式的；行数不变	src/value/collection/tree.rs:119	-
