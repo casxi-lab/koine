@@ -105,6 +105,15 @@ class Phones(PushCase):
     def topics(self):
         return json.loads(self.s.get("/api/live", USER)[2])["topics"]
 
+    def test_case_52_what_shows_a_notification_is_given_without_a_login_and_nothing_else_is(self):
+        self.stop()
+        (self.root / "site" / "push-worker.js").write_text("self")
+        self.start()
+        status, headers, body = self.s.get("/push-worker.js")
+        self.assertEqual((status, headers["content-type"].partition(";")[0], body), (200, "text/javascript", b"self"))
+        for path in ("/", P.PATH, "/commands", "/assets/index-AbC123.js"):
+            self.assertEqual(self.s.get(path)[0], 401, path)
+
     def test_a_phone_that_is_seen_again_says_when_and_one_that_is_not_here_is_told_so(self):
         id_, n = self.opens(), phone()["endpoint"]
         self.now.t += 3600
