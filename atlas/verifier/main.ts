@@ -7,6 +7,7 @@ import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkInstalledFile } from '../ledger/agent/secrets.ts';
+import { mergeTest } from '../launcher/merge-test.ts';
 import { listen, loadPeercred, type ReadPeer } from '../ledger/agent/socket.ts';
 import { ownerAnswer } from './answers.ts';
 import { run, usage } from './commands.ts';
@@ -64,7 +65,7 @@ async function main(): Promise<number> {
     return ownerAnswer(argv.slice(1), () => readConfig(file), peercred, (out, err) => {
       if (out) process.stdout.write(`${out}\n`);
       process.stderr.write(`${err}\n`);
-    });
+    }, undefined, undefined, () => mergeTest(path.dirname(file)));
   }
   const t = openTerminal();
   try {

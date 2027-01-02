@@ -2101,6 +2101,8 @@ agent through the same client, with the same check and the same `--agent-user`
    | The verifier | The questions are registered. What is signed is in the ledger and is never sent, for its question was not kept: the session has to be told to look |
    | The channel server of a session | No tool. An answer to what it has asked waits, as after each launcher with another channel server: `等会话能收：它里面送消息的程序是旧的一版；给会话签“重启”，重启好了就送` |
 
+   **The same of `ask_merge`** ([Whether a merge is approved](../README.md#whether-a-merge-is-approved)), which came after these, with the verifier and the launcher in the same order: with a verifier from before it nothing is merged, for `owner-answer merge` ends with 1 (`他没有签过编号是 "merge" 的回答`: the program is from the same installation and takes the word for a number), or with 2 where only the process that still runs is the older one; and a session that is open has neither the tool nor the sentence in its system prompt until it is restarted.
+
    **Back** is to install the older one of each, in the other order; nothing is to be taken out of a config. What the newer ones have noted is in two files that the older ones do not read, `asked.json` in the launcher's `<state>` and `answers.jsonl` in the verifier's, and stays there:
 
    - An answer that was on its way stays where it is, and is in the ledger as before. It goes on once the newer ones are back; where its session was opened anew meanwhile, and so has the older channel server, only after that is restarted. One that is signed in between is not sent, then either. The mark of 先停一下 is as it was.
