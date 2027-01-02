@@ -80,7 +80,7 @@
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v02-t03-close](../../progress/history/kalyx/2026-12-24-v02-t03-close.md) |
 | kalyx/0.3/V02/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-v02-t04-close](../../progress/history/kalyx/2026-12-24-v02-t04-close.md) |
-| kalyx/0.3/V02/T05 | IN PROGRESS | NOT RUN | 批 2（verifying）；[2027-01-01-v02-t05-batch1](../../progress/history/kalyx/2027-01-01-v02-t05-batch1.md) |
+| kalyx/0.3/V02/T05 | IN PROGRESS | NOT RUN | 批 2（awaiting-owner）；[2027-01-01-v02-t05-batch1](../../progress/history/kalyx/2027-01-01-v02-t05-batch1.md) |
 | kalyx/0.3/V03/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | kalyx/0.3/V03/T01 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v03-t01-close](../../progress/history/kalyx/2026-12-24-v03-t01-close.md) |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
@@ -114,6 +114,7 @@
 
 | 编号 | 待决定事项 | 涉及的任务与判据 | 推荐默认值与决定前的处理 |
 | --- | --- | --- | --- |
+| OD-C223 | V02/T05（函数注册表的代码精化）批 2 的 13 条 Lean 陈述（kalyx#300，陈述哈希 8e0b31b397013dbbce1f1cb0a740ff797939c681）是不是定为以后要证明的原文。三名审查者都判 13 条为真、不空、够强，提出的都是说明文字，已改完并复核通过。有一处是信任、不是证明：用户写了没有登记的函数名时，造报错文字的私有函数 text 会正常返回。CI 还没有编译过这批新文件，要批准之后的完整门才编译。全文说明在 artifacts/kalyx/0.3-v02-t05/b2/approval.md | `kalyx/0.3/V02/T05`、`kalyx/0.3/V02/T05#D2` | 批准：填上批准编号，并入最新 main，跑完整门；门过了、并且看到新通道 registry-code 编译过这批文件，才合并，然后照原文去证。陈述有一个字改动，哈希就变，批准作废、重新请批（推荐）；先过门再批准：先用一次不合并的完整门看这批文件编不编得过，再来请批；多跑一次门（约 40 分钟）；不批准：写明要改哪一条，改好重审再请批；证明不开始 |
 
 ### 已决定
 
