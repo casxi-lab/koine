@@ -4,8 +4,8 @@
 //
 // Exit status as in answers.ts, and 0 only where all of it holds: he signed this answer, to this decision; the question is to the letter the one that `ask_merge` makes of this PR and this commit, and
 // its repository is listed; he chose 批准合并 and nothing else; the passkey is not revoked; he has signed no other answer on the same PR and commit at that second or later, nor any that still waits
-// for the ledger, for of what that one is about nothing is known yet; and he has not wanted this one back, by a withdrawal or by another answer to the same question, which are both refused. 2 also
-// where the verifier has no question to compare: it took the answer before it kept them, or is an older one and does not know this request.
+// for the ledger, for of what that one is about nothing is known yet; and he has not wanted this one back, by a withdrawal or by another answer to the same question, neither of which
+// is taken, nor is it from before a recovery, after which the verifier does not know that. 2 also where the verifier has no question to compare: it took the answer before it kept them, or is an older one and does not know this request.
 //
 // The verifier says what there is, and the program judges it. It merges nothing and runs nothing: it prints commands that take this commit and no other, and what the session is to read back.
 // What the owner says in a conversation it does not see, nor what he has signed and the verifier has not fetched yet. Both are said where it is used.
@@ -21,11 +21,12 @@ import type { Entry, Status } from './state.ts';
 export interface Instead { is: 'command' | Exclude<Status, 'accepted' | 'handed'>; reason?: string }
 type Chosen = Pick<Signed, 'chosen' | 'own' | 'note'>;
 /**
- * What else he has signed that stands in the way. `withdrawn`: a withdrawal of this answer, which an answer that is taken does not heed. The others are answers that were signed in the same second or
- * later. `again`: to the same question, and refused for that, with what he chose where that is not the same approval; `same`: on the same PR and commit; `unread`: its question was not kept; `waiting`:
- * for the ledger. `number` is the command's where it has no answer's.
+ * What else there is that stands in the way. `withdrawn`: he has signed a withdrawal of this answer, which came to nothing, as it does once an answer is taken. Of other answers of his those count that were
+ * signed in the same second or later. `again`: to the same question and not taken, for whatever `reason`, with what he chose where that is not the same approval; `same`: on the same PR and commit; `unread`:
+ * its question was not kept; `waiting`: for the ledger. `number` is the command's where it has no answer's. `recovered`: this answer is from before a recovery of the verifier's, and what was not taken
+ * before that is gone.
  */
-export interface Later extends Partial<Chosen> { is: 'withdrawn' | 'again' | 'same' | 'unread' | 'waiting'; number: string; decision?: string; at?: string }
+export interface Later extends Partial<Chosen> { is: 'withdrawn' | 'again' | 'same' | 'recovered' | 'unread' | 'waiting'; number: string; decision?: string; at?: string; reason?: string }
 
 /** What stands under this number, which may be a command's, or the one that an answer would have had. */
 export function insteadOf(number: string, entries: readonly Entry[]): Instead | undefined {
@@ -35,25 +36,28 @@ export function insteadOf(number: string, entries: readonly Entry[]): Instead | 
 }
 
 const isApproval = ({ chosen }: Pick<Chosen, 'chosen'>): boolean => chosen.length === 1 && chosen[0] === YES;
-/** What stands most in the way of `e`, by when they were signed and not by when they came. `shown`: the question of an accepted answer. */
-export function laterThan(e: Entry, entries: readonly Entry[], shown: (e: Entry) => Shown | undefined, { pr, head }: Pick<Merge, 'pr' | 'head'>): Later | undefined {
+/** Of a PR the number has to be at its end: #231 is not named by #2313. */
+const names = (text: string, pr: string): boolean => text.split(pr).slice(1).some(rest => !/^\d/.test(rest));
+/** What stands most in the way of `e`, by when they were signed and not by when they came. `shown`: the question of an accepted answer; `recovered`: what was signed before then came before a recovery. */
+export function laterThan(e: Entry, entries: readonly Entry[], shown: (e: Entry) => Shown | undefined, { pr, head }: Pick<Merge, 'pr' | 'head'>, recovered?: number): Later | undefined {
   const signed = commandOf(e)!;
   const all = entries.flatMap((o): Later[] => {
-    const c = commandOf(o), it = { number: o.answer ?? o.number, decision: c?.target.decision, at: c?.at };
-    // It names this answer, so there is no need of the clocks; one that still waits will be refused like the others.
-    if (o.kind === 'withdraw') return o.object === e.digest && (o.status === 'waiting' || o.reason === 'answer-stands') ? [{ is: 'withdrawn', ...it }] : [];
+    const c = commandOf(o), it = { number: o.answer ?? o.number, decision: c?.target.decision, at: c?.at, reason: o.reason };
+    // It names this answer, so neither the clocks matter nor why it came to nothing.
+    if (o.kind === 'withdraw') return o.object === e.digest ? [{ is: 'withdrawn', ...it }] : [];
     if (o === e || o.kind !== 'answer' || (c && c.at < signed.at)) return [];
-    if (c && o.reason === 'question-answered' && it.decision === signed.target.decision) {
-      const { chosen, own, note } = c.body as unknown as Chosen;
+    if (o.status !== 'accepted' && o.status !== 'waiting') {
+      if (it.decision !== signed.target.decision) return [];
+      const { chosen, own, note } = c!.body as unknown as Chosen;
       return isApproval({ chosen }) && own === undefined && note === undefined ? [] : [{ is: 'again', ...it, chosen, own, note }];
     }
-    if (o.status !== 'accepted' && o.status !== 'waiting') return [];
     const q = o.status === 'accepted' ? shown(o) : undefined, text = q && JSON.stringify(q);
     // Whoever asked it, and in whatever words: one that names both is about this.
-    if (text && !(text.includes(pr) && text.includes(head))) return [];
+    if (text && !(names(text, pr) && text.includes(head))) return [];
     return [{ is: text ? 'same' : o.status === 'waiting' ? 'waiting' : 'unread', ...it }];
   });
-  return (['withdrawn', 'again', 'same', 'unread', 'waiting'] as const).flatMap(is => all.filter(l => l.is === is))[0];
+  if (recovered !== undefined && Date.parse(signed.at) < recovered) all.push({ is: 'recovered', number: e.answer! });
+  return (['withdrawn', 'again', 'same', 'recovered', 'unread', 'waiting'] as const).flatMap(is => all.filter(l => l.is === is))[0];
 }
 
 const INSTEAD: Record<Instead['is'], string> = {
@@ -66,7 +70,7 @@ const wrote = ({ own, note }: Pick<Chosen, 'own' | 'note'>): string => [own !== 
 function commands({ pr, head }: Merge): string[] {
   const [repository, n] = pr.split('#');
   return [
-    `项目另有合并办法的，照项目的；合的必须是这个提交 ${head}：命令里写提交号，不写分支名，不用会打开自动合并的命令。没有另外办法的，照下面两条里合适的一条，整行照抄。答了错的就是没有合，停下来，不换办法。`,
+    `项目另有合并办法的，照项目的；合的必须是这个提交 ${head}：命令里写提交号，不写分支名，不用会打开自动合并的命令。没有另外办法的，照下面两条里合适的一条，整行照抄。答了错的就是没有合，停下来，不换办法。合之前看一眼 PR 要合进去的分支，与问的时候不同，就另问一次。`,
     '有合并队列的：',
     `gh api graphql -f query='mutation($id:ID!,$oid:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$oid}){mergeQueueEntry{position state}}}' -f id="$(gh pr view ${n} -R ${repository} --json id --jq .id)" -f oid=${head}`,
     '没有合并队列的（409 是提交变了，要另问一次；405 是现在还不许合，如检查没有过）：',
@@ -101,17 +105,18 @@ export async function mergeAnswer(argv: string[], ask: (of: { number: string; pr
   if (!isApproval(answer)) return no(`他选的是 ${text(chosen)}，不是只有“${YES}”`, out);
   if (revoked) return no('签它的通行密钥已吊销。停下来问他', out);
   if (later) {
-    if (later.is === 'withdrawn') return no(`他后来签了撤回这一条（命令 ${later.number}，${later.at} 签的），回答记下以后撤不回。停下来问他`, out);
+    if (later.is === 'withdrawn') return no(`他签过撤回这一条：命令 ${later.number}，${later.at} 签的，没有撤成${later.reason ? `（${later.reason}）` : ''}。停下来问他`, out);
     if (later.is === 'again') {
       const words = wrote(later);
-      return no(`这一题他又签了一次，不比这一条早：命令 ${later.number}，${later.at} 签的，选的是 ${text(later.chosen)}${words && `，${words}`}。没有记进台账，因为一道题只答一次。停下来问他`, out);
+      return no(`这一题他又签了一次，不比这一条早：命令 ${later.number}，${later.at} 签的，选的是 ${text(later.chosen)}${words && `，${words}`}。没有记进台账（${later.reason}）。停下来问他`, out);
     }
+    if (later.is === 'recovered') return no('说不准：他签了这一条以后，验签器恢复过，那以前他又签了什么、撤回过没有，已经看不到。另问一次', out);
     const which = `${later.number}（${later.decision}，${later.at} 签的）`;
     if (later.is === 'same') return no(`同一个 PR、同一个提交，他另签了一条，不比这一条早：回答 ${which}。核对那一条`, out);
     if (later.is === 'unread') return no(`说不准：他另签了一条，不比这一条早，没有记它的题面：回答 ${which}。另问一次`, out);
-    return no(`说不准：他另签了一条回答，不比这一条早，还在等台账：命令 ${which}，已经等了 ${Math.max(0, Math.round((Date.now() - Date.parse(later.at ?? '')) / 1000))} 秒。过一会儿再核对`, out);
+    return no(`说不准：他另签了一条回答，不比这一条早，还在等台账：命令 ${which}，已经等了 ${Math.max(0, Math.round((Date.now() - Date.parse(later.at ?? '')) / 1000))} 秒。过一会儿再核对；几分钟以后还这样，就停下来问他`, out);
   }
   const more = wrote(answer);
-  say(out, [`是负责人的批准：合并 ${pr}，只合提交 ${head}`, `理由，是会话写的：${text(m.why)}`, ...(more ? [`他另写了字：${more}。先照它办；它说不合、或要先做别的，就先不合`] : []), ...commands(m)].join('\n'));
+  say(out, [`是负责人的批准：合并 ${pr}，只合提交 ${head}`, `理由，是会话写的：${text(m.why)}`, ...(more ? [`他另写了字：${more}。先照它办；它说不合、或要先做别的，就先不合，办完再核对一次`] : []), ...commands(m)].join('\n'));
   return more ? 3 : 0;
 }

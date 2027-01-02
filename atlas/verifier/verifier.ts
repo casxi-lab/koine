@@ -290,7 +290,7 @@ export class Verifier {
       return { ok: true, answer: null, ...(instead && { instead }) };
     }
     const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>, asked = this.o.launcher && (this.out?.shown(e.digest) ?? null);
-    const later = of.pr === undefined ? undefined : laterThan(e, all, o => this.out?.shown(o.digest), of);
+    const later = of.pr === undefined ? undefined : laterThan(e, all, o => this.out?.shown(o.digest), of, this.state.recovered ? this.state.writes! + EARLIEST : undefined);
     let revoked: boolean;
     try {
       revoked = this.revoked().has(e.key);

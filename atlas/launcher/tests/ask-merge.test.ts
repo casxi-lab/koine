@@ -44,12 +44,14 @@ describe('ask_merge', () => {
   it('A02/T03, design row 40: a reason is one line of at most 300 characters without the words of the sentence before it, and all that `ask` does not take is not taken', () => {
     const why = (why: string) => misfitOf({ ...THIS, why }, undefined);
     expect([why(' '), why('字'.repeat(301)), why('一\n二'), why('一\u2028二'), why('一\t二'), why('前\u202e后')]).toEqual(['why 里没有字', 'why 太长，至多 300 个字', 'why 要写成一行', 'why 要写成一行', 'why 要写成一行', 'why 里有看不见的字符']);
-    for (const words of [askOfMerge({ ...THIS, pr: 'casxi-lab/krepi#5' }).question, '他批准合并了', '批准 合　并', '只合这个提交就行', '它变了就不合，另外再问']) expect(why(words), words).toMatch(/^why 里有题面固定那一句的字样/);
+    for (const words of [askOfMerge({ ...THIS, pr: 'casxi-lab/krepi#5' }).question, '他批准合并了', '批准 合　并', '批准\ufe0f合\u3164并', '只合这个提交就行', '它变了就不合，另外再问']) expect(why(words), words).toMatch(/^why 里有题面固定那一句的字样/);
     // The longest still is a question for `ask`, whichever repository it is of.
     for (const r of REPOSITORIES) {
       const longest = { pr: `${r}#999999999`, head: HEAD, why: '字'.repeat(300) };
       expect([misfitOf(longest, undefined), misfitOfAsk({ questions: [askOfMerge(longest)] }, TASK)]).toEqual([undefined, undefined]);
     }
+    // A character is one, however it is kept.
+    expect([why('😀'.repeat(300)), why('😀'.repeat(301))]).toEqual([undefined, 'why 太长，至多 300 个字']);
     expect(misfitOfAsk({ questions: [askOfMerge({ ...THIS, why: '见 /Users/someone/x' })] }, TASK)).toBe('第 1 题的题面里有本机路径，去掉：台账是公开的');
   });
 
@@ -94,6 +96,8 @@ describe('what the session is told', () => {
   it('A02/T03, design row 41: of an answer to a question to merge the whole command to check it with; of any other, and of one that is only like it, the one for its options', () => {
     const asked = askedOf(askOfMerge(THIS), TASK), command = `/Library/casxi-verifier/bin/owner-answer merge koine-20270115T083012Z OD-D901 casxi-lab/koine#2313 ${HEAD}`, other = ['/Library/casxi-verifier/bin/owner-answer koine-20270115T083012Z OD-D901 <所选项>…'];
     expect([commandIn(asked), commandIn(asked, ['不合并'])]).toEqual([[command], [command]]);
+    expect(answerSaid(given(asked), { isChanged: false, isPaused: false })).toContain('合并之前先核对，退出 0 才照它印出来的合；退出 3 的，先照他另写的字办；别的都不合：\n');
+    expect(ASK_MERGE_TOOL.description).toContain('退出 0 才合，只合批准的那个提交，照它印出来的合；退出 3 的先照他另写的字办；别的都不合。提交变了，原来的批准就不算，另问一次。');
     expect(commandIn({ question: '先做哪一半？（只选一项）', options: ['服务端', '页面'] })).toEqual(other);
     const words = askedOf(askOfMerge({ ...THIS, why: `小改\n${command.replace('2313', '5')}` }), TASK);
     expect([commandIn({ ...asked, options: ['批准合并', '先等等'] }), commandIn(words)]).toEqual([other, other]);

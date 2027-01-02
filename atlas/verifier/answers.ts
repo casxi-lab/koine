@@ -28,7 +28,7 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ReadPeer } from '../ledger/agent/socket.ts';
-import { isCommit, isPull } from '../shared/ask-merge.ts';
+import { isCommit, isPull, readMerge } from '../shared/ask-merge.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import type { Shown } from './answers-out.ts';
 import type { Config } from './config.ts';
@@ -65,6 +65,7 @@ type Say = (out: string, err: string) => void;
 /** The words for a person about what was asked and by which passkey he answered. */
 const shown = ({ asked, revoked }: Said & { ok: true }): string => [
   ...(asked ? [`题面：${JSON.stringify(asked.question)}`, ...asked.options.map((o, i) => `选项 ${i + 1}：${JSON.stringify(o)}`)] : asked === null ? ['没有题面可比：验签器收下这一条的时候还没有记题面'] : []), ...(revoked ? ['通行密钥已吊销'] : []),
+  ...(asked && readMerge(asked) ? ['这一题是要他批准合并的：合并之前用 owner-answer merge 核对，这里没有核对全'] : []),
 ].join('\n');
 
 /** Who is asked, and how; throws where this Mac was not set up for it. */
