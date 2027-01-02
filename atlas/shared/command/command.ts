@@ -103,7 +103,8 @@ export const FORMS: readonly Form[] = [
   { kind: 'restart', target: one('session'), body: NOTHING },
   { kind: 'message', target: one('session'), body: obj({ text: [{ t: 'str' }, true] }) },
   { kind: 'permission', target: obj({ session: [shape('session'), true], request: [shape('request'), true] }), object: 'request', body: obj({ decision: [en('allow', 'deny'), true] }) },
-  { kind: 'handoff', target: one('session'), account: true, body: NOTHING },
+  // The session that leads the stage, which is to hand over, and the account of the one that is to take over from it (koine/0.4/A03/T01).
+  { kind: 'handoff', target: obj({ stage: [shape('projectStage'), true], session: [shape('session'), true] }), account: true, body: NOTHING },
   { kind: 'release', target: one('command'), object: 'command', body: NOTHING },
   { kind: 'set', target: one('project'), body: obj({ level: [LEVEL, true], weight: [int(1), true] }) },
 ];

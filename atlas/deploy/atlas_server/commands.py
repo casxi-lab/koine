@@ -90,6 +90,7 @@ SESSION = re.compile(r"[0-9a-f]{8}")
 SESSION_STATUS = {"stopped", "lost", "opening", "idle", "shell", "busy", "waiting", "unread", "other"}
 MODEL = re.compile(r"[!-~]{1,64}")  # as Claude Code writes it, which may be `name[1m]`
 SESSIONS = 50
+LEADS = 32  # the sessions that lead a stage
 UNSEEN = {"Cc", "Cf", "Zl", "Zp"}  # Unicode's categories of what is in no name of a program (atlas/launcher/protocol.ts, PROGRAM)
 SWAP = {"tight", "very-tight", "unread", None}
 PROGRAMS = 10
@@ -275,15 +276,18 @@ def _session(value):
 
 
 def _lead(value):
-    """A session that leads a project's stage (koine/0.4/A03/T01; LeadReport of atlas/launcher/protocol.ts), and the one that has taken over from it (`handed`), if one has."""
+    """A session that leads a project's stage (koine/0.4/A03/T01; LeadReport of atlas/launcher/protocol.ts): the one that it has taken over from
+    (`from`); the one that has taken over from it (`handed`), if one has, and since when; and the note that still counts of one that is stopped,
+    which says all, or may not (`note`)."""
     def session(one):
         return _like(SESSION, one["session"]) and _is_account(one["account"])
 
-    needs = {"session", "stage", "account", "status", "asked", "actual"}
-    return (isinstance(value, dict) and needs <= set(value) <= needs | {"context", "handed"} and session(value) and _like(STAGE, value["stage"])
+    needs, handed = {"session", "stage", "account", "status", "asked", "actual"}, {"session", "account"}
+    return (isinstance(value, dict) and needs <= set(value) <= needs | {"context", "from", "handed", "note"} and session(value) and _like(STAGE, value["stage"])
             and isinstance(value["status"], str) and value["status"] in SESSION_STATUS and _tuning(value["asked"]) and _tuning(value["actual"])
-            and _is_percent(value.get("context", 0))
-            and ("handed" not in value or isinstance(value["handed"], dict) and set(value["handed"]) == {"session", "account"} and session(value["handed"])))
+            and _is_percent(value.get("context", 0)) and _like(SESSION, value.get("from", "00000000")) and value.get("note", "whole") in ("whole", "partial")
+            and ("handed" not in value or isinstance(value["handed"], dict) and handed <= set(value["handed"]) <= handed | {"at"} and session(value["handed"])
+                 and _is_time(value["handed"].get("at", "2027-01-01T00:00:00Z"))))
 
 
 def _seats(value):
@@ -386,7 +390,7 @@ def _launcher(value):
             and all(_session(one) for one in value["sessions"]) and all(_like(TASK, one) for one in value["paused"])
             and ("seats" not in value or _seats(value["seats"])) and ("memory" not in value or _memory(value["memory"]))
             and ("notices" not in value or _notices(value["notices"])) and ("antigravity" not in value or _antigravity(value["antigravity"]))
-            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= SESSIONS and all(_lead(one) for one in value["leads"]))
+            and ("leads" not in value or isinstance(value["leads"], list) and len(value["leads"]) <= LEADS and all(_lead(one) for one in value["leads"]))
             and ("talk" not in value or isinstance(value["talk"], list) and len(value["talk"]) <= TALK and all(_reply(one) for one in value["talk"])))
 
 

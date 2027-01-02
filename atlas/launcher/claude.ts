@@ -133,6 +133,20 @@ export function recordIs(account: string, id: string): 'there' | 'gone' | 'unrea
   }
   return unread || dirs.length === 0 ? 'unread' : 'gone';
 }
+/**
+ * Every record in the account of a session with this id, or of each whose id begins so, and how long it is: a session has one for each workspace that it was gone on with in.
+ * None, where not all of them can be seen; where nobody has opened anything in the account yet, there are none.
+ */
+export function recordsOf(account: string, name: string): { id: string; size: number }[] | undefined {
+  const projects = path.join(account, 'projects');
+  try {
+    if (!statSync(account).isDirectory()) return undefined;
+    if (!statSync(projects, { throwIfNoEntry: false })) return [];
+    return readdirSync(projects, { withFileTypes: true }).filter(d => !d.isFile()).flatMap(({ name: d }) => readdirSync(path.join(projects, d)).filter(f => f.startsWith(name) && f.endsWith('.jsonl')).map(f => ({ id: f.slice(0, -'.jsonl'.length), size: statSync(path.join(projects, d, f)).size })));
+  } catch {
+    return undefined;
+  }
+}
 export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
 
 /**

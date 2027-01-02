@@ -1072,11 +1072,11 @@ describe('stop, restart, 先停一下 and 继续', () => {
 
 describe('what is taken', () => {
   it('case 37: each kind knows when it is to be sent; those that nobody carries out yet are not taken, nor a dispatch with a level or an admission', async () => {
-    expect(['message', 'answer', 'permission', 'pause', 'stop'].map(k => WHEN[k])).toEqual(['soon', 'now', 'now', 'now', 'process']);
+    expect(['message', 'handoff', 'answer', 'permission', 'pause', 'stop'].map(k => WHEN[k])).toEqual(['soon', 'soon', 'now', 'now', 'now', 'process']);
     const c = await new Chain().opened(), session = c.mac.world.last.name;
     const others: [string, Partial<Command>][] = [
       ['permission', { target: { session, request: 'abcde' }, body: { decision: 'allow' }, object: '1'.repeat(64) }],
-      ['handoff', { target: { session }, account: 2 }], ['release', { target: { command: 'cmd-20270115T083000Z-00000000' }, object: '1'.repeat(64) }], ['set', { target: { project: 'koine' }, body: { level: 'P1', weight: 1 } }],
+      ['release', { target: { command: 'cmd-20270115T083000Z-00000000' }, object: '1'.repeat(64) }], ['set', { target: { project: 'koine' }, body: { level: 'P1', weight: 1 } }],
       ['dispatch', { body: { workspace: 'shared', level: 'P0' } }], ['dispatch', { body: { workspace: 'shared', admission: 'override' } }],
     ];
     for (const [kind, more] of others) expect(await c.sign(kind, more), kind).toMatchObject({ status: 'refused', reason: 'not-enabled' });

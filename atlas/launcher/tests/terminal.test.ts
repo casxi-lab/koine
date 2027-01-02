@@ -4,7 +4,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -329,6 +329,35 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     } finally {
       ledger.close();
     }
+  });
+
+  it('koine/0.4/A03/T01: a session that leads a stage has no use for the tools of a task and is told so; and what it has said of a handing over in another turn it can say again', async () => {
+    const S = 'koine/0.4', dir = tempDir(), id = '0a1b2c3d-0000-4000-8000-000000000000', q = { question: '先做哪一半？', options: [{ label: '服务端' }, { label: '页面' }], multiple: false };
+    const t = new Terminal({ says: '做了', merged: '做了', busy: 1200, answers: [{ tool: 'notify', with: { to: 'kalyx/0.3/F06/T01', text: '样例' } }, { tool: 'ack', with: { number: 'notice-20270115T083012Z-ffffffff' } }, { tool: 'stage', with: { batch: 1, phase: 'implementing' } }, { tool: 'ask', with: { questions: [q] } }, { text: '样例' }] }, process.pid, { handoffs: { dir, workspace: 'shared' } });
+    const signed = async (session: string, account: number) => t.sign('handoff', 0, { at: new Date().toISOString().replace(/\.\d+/, ''), target: { stage: S, session }, account }), give = (c: Awaited<ReturnType<typeof signed>>) => t.give(c, machineMs() + 5000);
+    const note = ({ number }: { number: string }) => (mkdirSync(path.join(dir, 'koine-0.4'), { recursive: true }), writeFileSync(path.join(dir, 'koine-0.4', '2027-01-15-project.md'), `交接命令：${number}\n`));
+    writeFileSync(path.join(t.config.accounts['2'], 'projects', '-sample', `${id}.jsonl`), '{}\n');
+    const first = await signed('0a1b2c3d', 1);
+    note(first);
+    expect(await give(first)).toMatchObject({ state: 'delivered', detail: 'opening' });
+    await t.until(first, 'done');
+    const [lead] = t.launcher.leads.sessions, m = await t.now('message', { target: { session: lead.id.slice(0, 8) }, body: { text: '样例' } });
+    await t.until(m, 'delivered');
+    // Into that turn: it says that it is done, and its note still has the other number.
+    const c = await signed(lead.id.slice(0, 8), 2), stands = () => t.launcher.journal.commands.get(c.digest)!;
+    expect(await give(c)).toMatchObject({ state: 'sending' });
+    for (let i = 0; i < 100 && stands().seq < 2; i++) {
+      t.launcher.tick();
+      await sleep(50);
+    }
+    note(c);
+    for (let i = 0; i < 100 && stands().detail !== 'handed'; i++) {
+      t.launcher.tick();
+      await sleep(50);
+    }
+    const no = [true, `这里用不了：这个会话领着 ${S}，没有任务。告知别的会话、写台账、问负责人，照项目会话原来的做法；命令用 done，负责人发来的消息与接手的逐项回报用 reply`];
+    expect([await t.of(m), stands().detail, told(t)]).toMatchObject([{ state: 'done', reason: 'replied' }, 'handed', [no, no, no, no, [false, '收下了，会送到网站'], [false, expect.stringMatching(/^记下了/)]]]);
+    expect(t.record().filter(l => l.type === 'tool').map(l => l.result.content[0].text)).toEqual([expect.stringMatching(/^记下了/), expect.stringMatching(/^记下了/)]);
   });
 
   it('koine/0.4/A02/T03, cases 1, 4, 6 and 15: a session asks, its questions are in the ledger as its own, and the answer to one gets to it and is read', async () => {

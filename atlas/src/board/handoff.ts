@@ -47,10 +47,13 @@ export function rowSaid(r: SessionRow, l: LauncherNow, groups: readonly Group[],
   return { ...(r.leads && { id: leadId(r.key.slice(r.key.lastIndexOf(' ') + 1)) }), context: contextText(), ...(hint && { hint }) };
 }
 
-/** The projects' sessions that are to be handed over, each with the way to where it stands. */
-export function leadAlerts(view: SessionsView, l: LauncherNow, groups: readonly Group[], now: number): AlertItem[] {
+/**
+ * The projects' sessions that are to be handed over, each with the way to where it stands. `silent`: the verifier does not ask any more, so what the launcher said last,
+ * that it answers too, is of then; nobody has said so since.
+ */
+export function leadAlerts(view: SessionsView, l: LauncherNow, groups: readonly Group[], now: number, silent = false): AlertItem[] {
   // On 会话与用量 it stands above the cards that what they say is of then. The quota is of now, for another program reads it.
-  const was = l.is === 'on' && !l.answers ? '调度程序现在没有答话，会话的情况是它之前报的。' : '';
+  const away = silent ? 'Mac 没有来取命令' : l.is === 'on' && !l.answers ? '调度程序现在没有答话' : undefined, was = away ? `${away}，会话的情况是它之前报的。` : '';
   const own = ((l.is === 'on' && l.leads) || []).map(s => ({ title: leadTitle(s), hint: cardHint(s, view, groups, now), id: leadId(s.session), was }));
   const rows = [...view.yours, ...view.others].filter(r => r.leads).map(r => ({ title: r.title, ...rowSaid(r, l, groups, now), was: '' }));
   return [...own, ...rows].flatMap(({ title, hint, id, was }) => (hint ? [{ text: `${title}${hint}${was}`, to: `/sessions#${id}` }] : []));

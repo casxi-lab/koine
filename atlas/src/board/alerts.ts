@@ -73,7 +73,7 @@ export function alertsOf(atlas: Atlas, live: BoardLive, updates: FailedUpdates |
     add('quota', `${unread.length} 个号的额度读不到`, unread);
   }
 
-  const asks = mayEnd(view, launcher, lines) && !handoffs, leads = handoffs?.(view, launcher, groups, at) ?? [];
+  const asks = mayEnd(view, launcher, lines) && !handoffs, leads = handoffs?.(view, launcher, groups, at, (live.topics.commands as { why?: string } | undefined)?.why === 'silent') ?? [];
   add('handoff', `${leads.length} 个项目会话该交接了`, leads);
   if (asks) unseen.push('还没有算出项目会话要不要交接');
 

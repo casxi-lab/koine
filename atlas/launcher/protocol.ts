@@ -52,8 +52,14 @@
 //   is signed in, and the sessions that the launcher has opened in it. They are not among `sessions`: who does not ask would take them for Claude Code's.
 //   → { …, "antigravity": true }     ← { …, "antigravity": { "app": "on", "account": 1, "accounts": [1, 2], "sessions": [AppSession, …] } }
 // - `leads` (koine/0.4/A03/T01, design rows 61 and 62) is asked for in the same way: the sessions that lead a project's stage, which are not among `sessions`,
-//   for they have no task. This launcher opens none: it takes the key, and its answer has none.
+//   for they have no task. They are given where the config has `handoffs`: those that run, the last of each stage, and then those that have handed over, 32 at most.
 //   → { …, "leads": true }     ← { …, "leads": [LeadReport, …] }
+//
+// A handing over (koine/0.4/A03/T01, progress/data/koine-0.4/a03-t01-states.tsv) is said in two sessions, one after the other: to the one that leads the stage, and, once that has
+// left a note and has ended, to the one that is opened for it. From when the first has it, it is `delivered`, and `detail` says how far it is (`HandoverStep` in leads.ts), until
+// it comes to its end; merged, while it is to be said again when a turn is over. What either of the two says is no end by itself. `wait` is said of one for three reasons of its own:
+// `handing`, another one is under way for the stage; `old-open` and `no-note`, of a session of the app, which the owner closes himself. The first is said of a message, too,
+// that would open one of the two in the middle of it.
 //
 // For a session in the App the states are those of progress/data/koine-0.4/a02-t04-states.tsv, and what is under way may have a reason, too. A stop that cannot be done, and of
 // which nothing can have been, comes back as `not-sent` with one of four (`AWAY`); `detail` is then the number of the account that is signed in, or `other`.
@@ -82,7 +88,7 @@
 import { utf8Length } from '../shared/ledger/jcs.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import { LIMITS } from '../shared/command/command.ts';
-import type { AWAY } from '../shared/command/stages.ts';
+import type { AWAY, HANDING } from '../shared/command/stages.ts';
 
 /** How far a command is: under way, back to the verifier's queue, or over. */
 export type State =
@@ -92,7 +98,7 @@ export type State =
 
 export type Reason =
   // not-done: it ended before anything of it was sent
-  | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config, or the workspace is not that of the task's session
+  | 'not-allowed' // `detail`: account, workspace, model or effort is not in the config, or the workspace is not that of the task's session; of a handing over: handoffs, stage, task or last
   | 'elsewhere' // `detail`: the account that has another session of the task, or this conversation in a process of its own; `unread-3`: whether account 3 has one cannot be read. Of a restart that is `not-followed`: it was stopped, and is not opened again
   | 'full' // `detail`: total or account
   | 'not-opened' // `detail`: where it stood (Step)
@@ -130,7 +136,13 @@ export type Reason =
   // received: it waits
   | 'opening' | 'unread' // for its session, which is being opened, or cannot be heard just now; `session-stopped` with the `detail` still-running: it has outlived that, and was told nothing since
   | 'no-turn' // for its session to be opened anew: it came into another turn each time that it was said to this one
-  | 'asked-unread'; // for a person: the account of the questions cannot be read
+  | 'asked-unread' // for a person: the account of the questions cannot be read
+  // Of a handing over (koine/0.4/A03/T01)
+  | 'too-old' // not-done: a day old, and its turn has not come
+  | 'handing' // not-done, of a restart: its stage is being handed over
+  | 'no-note' // not-done, not-followed: there is no note that counts, or several are of one number (`detail`: how many)
+  | 'not-taken-over' // not-followed: the old session has stopped, and the new one was not opened. `detail`: where it stood, or `elsewhere`, or `unread-3`
+  | 'no-list'; // done: the new session has not said what it did of each step
 
 /** Why the App cannot do it now: it does not run, nobody is signed in, somebody else is, or it cannot be read. */
 export type Away = (typeof AWAY)[number];
@@ -149,7 +161,7 @@ export interface Became {
 }
 
 /** Why a command is not taken now, of which nothing is written down. */
-export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused';
+export type Why = 'busy' | 'waiting' | 'unread' | 'other' | 'opening' | 'in-hand' | 'paused' | (typeof HANDING)[number];
 
 /** What the ledger says of a task, `none` where its plan has no such, and when it was asked: `at` for people (UTC, to the second), `read` by the machine's clock. */
 export const TASK_STATES = ['open', 'complete', 'cancelled', 'none'] as const;
@@ -219,9 +231,15 @@ export interface SessionReport {
 export interface LeadReport extends Pick<SessionReport, 'session' | 'account' | 'status' | 'context' | 'asked' | 'actual'> {
   /** `koine/0.4` */
   stage: string;
-  /** The session that has taken over from it, and its account. */
-  handed?: { session: string; account: number };
+  /** The one that it has taken over from. */
+  from?: string;
+  /** The session that has taken over from it, and its account, and since when that leads the stage (UTC, to the second). */
+  handed?: { session: string; account: number; at?: string };
+  /** Of one that is stopped: it has left a note, which may say all, or not. */
+  note?: 'whole' | 'partial';
 }
+/** How many of them are said (deploy/atlas_server/commands.py, LEADS): the last of each stage and the three before it, of eight projects. */
+export const LEADS = 32;
 /** One of the eight phases (progress/data/koine-0.4/a02-t02-phases.tsv), and why the ledger does not have it, as in `Written`. */
 export interface Unwritten { batch: number; phase: string; round?: number; edge?: 'out' | 'back'; is: Exclude<Written['is'], 'stored'>; code?: string }
 
@@ -348,7 +366,7 @@ export type SyncAnswer = {
   antigravity?: AppReport;
   leads?: LeadReport[];
 };
-export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why } | { ok: false; code: 'late' };
+export type DoAnswer = ({ ok: true } & Became) | { ok: false; code: 'wait'; why: Why; detail?: string } | { ok: false; code: 'late' };
 export interface AnswersAnswer { ok: true; answers: Record<string, Became> }
 export type Refusal = { ok: false; code: 'bad-request'; reason: string };
 
@@ -408,11 +426,13 @@ const isFact = (v: unknown): v is TaskFact =>
  */
 export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now' | 'soon'>> = {
   advance: 'idle', dispatch: 'idle',
-  message: 'soon',
+  message: 'soon', handoff: 'soon',
   stop: 'process', restart: 'process',
   pause: 'now', resume: 'now', answer: 'now', permission: 'now',
 };
 
+/** How old a handing over may be when its turn comes (koine/0.4/A03/T01, design row 11). */
+export const DAY_MS = 24 * 3_600_000;
 /** How old one of `process` and `now` may be when it first comes (design row 51); and whether a command is one of these. */
 export const FRESH_MS = 5 * 60_000;
 export const getsOld = (kind: string): boolean => WHEN[kind] === 'process' || WHEN[kind] === 'now';
