@@ -26,10 +26,15 @@ export const choiceKey = ({ app, account }: Pick<Choice, 'app' | 'account'>): st
 export const choiceGroups = ({ choices, apps }: { choices: Choice[]; apps?: Choice[] }): { title?: string; choices: Choice[] }[] => (apps ? [{ title: 'Claude Code', choices }, { title: 'Antigravity', choices: apps }].filter(g => g.choices.length > 0) : [{ choices }]);
 /** What he has chosen, as it is now: he may have chosen it before it was shut. */
 export const chosenOf = (w: { choices: Choice[]; apps?: Choice[] }, key: string | undefined): Choice | undefined => [...w.choices, ...(w.apps ?? [])].find(c => choiceKey(c) === key);
-/** Why nothing can be opened any more in the account that he has chosen, while he reads what he is to sign. Of one of Claude Code's that has no seat left by then nothing is said: the launcher judges that. */
+/**
+ * Why nothing can be opened any more in the account that he has chosen, while he reads what he is to sign: it was shut, or the Mac names it no more. Of one of
+ * Claude Code's that has no seat left by then nothing is said: the launcher judges that.
+ */
 export function shutSince(w: Way, key: string | undefined): string | undefined {
-  const c = w.by === 'dispatch' ? chosenOf(w, key) : undefined;
-  return c?.why !== undefined ? `${c.name} 现在开不了：${c.why}` : undefined;
+  if (w.by !== 'dispatch' || w.own || key === undefined) return undefined;
+  const c = chosenOf(w, key);
+  if (!c) return `${key.replace('antigravity', 'Antigravity').replace('claude', 'Claude Code')} 现在选不了：Mac 没有说有它`;
+  return c.why !== undefined ? `${c.name} 现在开不了：${c.why}` : undefined;
 }
 
 /** A session in the app to go to. */

@@ -41,4 +41,8 @@ it('koine/0.4/A02/T04: of a session in the Antigravity App each row of its state
   expect(words('12', of('stop'), of('restart'), step)).toEqual(['那时停了。', '会话重启好了，回到原来的对话。', undefined]);
   expect([...words('22', of('stop')), ...words('25', of('restart')), ...words('24', step)]).toEqual(['到 Mac 上看。', '还要它，就再签一次重启。', '先到会话里看它做到哪里，再决定要不要重签。']);
   expect([inApp, other].map(r => said({ at: 'not-done', reason: 'not-opened', detail: 'record' }, r, of('restart')).word)).toEqual(['没有做：App 里没有它的会话了', '没有做：会话没有开成，会话记录没有了，续不起来']);
+  // Of one that the site does not hear of nothing tells which it was of, nor whether the launcher has it still: what is said is so of both.
+  const gone = [said({ at: 'done' }, [], of('stop')), ...[of('restart'), step].map(c => said({ at: 'not-done', reason: 'not-opened', detail: 'record' }, [], c))].map(s => s.next);
+  expect(gone).toEqual(['会话停了，名单里已经没有它。', ...Array(2).fill('名单里已经没有它。还要做，就再开一个新的。')]);
+  expect([inApp, other].map(r => said({ at: 'not-done', reason: 'not-opened', detail: 'record' }, r, step).next)).toEqual(['把它从名下去掉', '让出位子'].map(what => `到会话页给它签“停止”，${what}，再开一个新的。`));
 });

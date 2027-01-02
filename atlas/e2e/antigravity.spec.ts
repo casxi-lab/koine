@@ -91,7 +91,7 @@ test('while the confirmation is open another account is signed in, the App ends,
   await card(page).getByRole('button', { name: '看一遍再签' }).click();
   await expect(sign(page)).toBeEnabled();
   for (const [topic, why] of [
-    [withApp({ account: 2 }), 'Antigravity 1 · north 现在开不了：App 现在登录的是 Antigravity 2'], [withApp({ app: 'app-closed', account: null }), 'Antigravity 1 · north 现在开不了：Mac 上的 Antigravity 没有开'],
+    [launcher({ sessions: [] }), 'Antigravity 1 现在选不了：Mac 没有说有它'], [withApp({ account: 2 }), 'Antigravity 1 · north 现在开不了：App 现在登录的是 Antigravity 2'], [withApp({ app: 'app-closed', account: null }), 'Antigravity 1 · north 现在开不了：Mac 上的 Antigravity 没有开'],
     ...[withApp({ sessions: [its({ task: START, status: 'busy' })] }), withApp({}, { sessions: [own({ task: START, status: 'busy' })] })].map(topic => [topic, '它的会话刚变了，关掉再打开'] as const),
   ] as const) {
     await say({ launcher: topic });
@@ -151,7 +151,7 @@ test('its session stands with those of Claude Code, and is stopped and restarted
   await expect(confirmation(page)).toContainText('忙着也照停：正在做的一步会断，后台的命令也停掉。');
   await expect(confirmation(page)).toContainText('还没有送进去的命令当场了结，要做就重新签。');
   await say({ launcher: withApp({ app: 'app-closed', account: null, sessions: [its({ status: 'unread' })] }, { sessions: [own({ task: START })] }) });
-  await expect(confirmation(page).locator('[data-cell="told"]')).toContainText('Mac 上的 Antigravity 没有开：签了先排着，满 5 分钟就不做了');
+  await expect(confirmation(page).locator('[data-cell="told"]')).toContainText('Mac 上的 Antigravity 没有开：先直接停；停不成就排着，满 5 分钟不做');
   await press(page);
   await expect.poll(() => server.got.length).toBe(1);
   expect(server.got[0].command).toMatchObject({ kind: 'stop', target: { session: IN_APP }, body: {} });
@@ -204,6 +204,9 @@ test('a task whose session there the launcher did not open is handed on by him, 
   await start(page, `/e/${BATCH}`, { launcher: withApp(), sessions: { ...report, tasks: { ...report.tasks, sessions: [one] } } });
   await expect(acts(page)).toHaveAttribute('data-way', 'copy');
   await expect(acts(page).getByRole('button', { name: '复制说明' })).toBeEnabled();
+  const link = acts(page).locator('a[data-cell="app"]');
+  await expect(link).toHaveText('打开 Antigravity');
+  await expect(link).toHaveAttribute('href', 'https://antigravity.google.com/');
   await expect(acts(page).getByRole('button', { name: '开第 2 批' })).toHaveCount(0);
 });
 

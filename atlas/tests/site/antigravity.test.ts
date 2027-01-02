@@ -79,6 +79,9 @@ describe('T04: in which account of the App a session can be opened (row 58)', ()
     const now = (l: BoardLive, key: string) => shutSince(way(l, START, 'start'), key);
     expect([now(withApp(), 'antigravity 1'), now(withApp({ account: 2 }), 'antigravity 1'), now(withApp({ app: 'app-closed', account: null }), 'antigravity 1'), now(withApp({}, {}, { answers: false }), 'antigravity 1')])
       .toEqual([undefined, 'Antigravity 1 现在开不了：App 现在登录的是 Antigravity 2', 'Antigravity 1 现在开不了：Mac 上的 Antigravity 没有开', 'Antigravity 1 现在开不了：调度程序没有答话，不知道 App 登录的是谁']);
+    // The Mac says nothing of the App any more, or has this account no more; and of Claude Code's likewise.
+    expect([now(live(), 'antigravity 1'), now(withApp({ accounts: [2], account: 2 }), 'antigravity 1'), now(withApp(), 'claude 9')]).toEqual(['Antigravity 1', 'Antigravity 1', 'Claude Code 9'].map(name => `${name} 现在选不了：Mac 没有说有它`));
+    expect([now(live(), 'claude 1'), shutSince({ by: 'dispatch', choices: [], own: {} as SessionReport }, 'claude 1')]).toEqual([undefined, undefined]);
     // Nobody can tell by now whether the App has one: no other account takes it, Claude Code's neither.
     expect(now(withApp({ sessions: [its(START, { status: 'unsure' })] }), 'claude 1')).toBe('Claude Code 1 现在开不了：Antigravity 1 里可能已经有它的会话');
     // Of the seats of Claude Code the launcher judges, as before.
@@ -123,6 +126,9 @@ describe('T04: the steps of a task that has its session in the App (rows 59 to 6
   it('case 37: what is not done there is shut, each reason once; and nothing else has the way to it', () => {
     const l = launcherOf(on()), STOP = 'Antigravity 的会话收不到中途的话，要停就签停止', SAY = '做没做看不出来，到 App 里说';
     expect(barredOf(l, BATCH)).toEqual([{ names: ['先停一下', '继续'], why: STOP }, { names: ['发消息'], why: '这一版不做，到 App 里说' }]);
+    // One that was put away is none of the task's; of the session itself it holds all the same.
+    const away = launcherOf(withApp({ sessions: [its(BATCH, { archived: '2027-01-15T08:42:00Z' })] }));
+    expect([barredOf(away, BATCH), barredOf(away, 'a1b2c3d4', ['message']).length]).toEqual([[], 1]);
     expect([barredOf(l, BATCH, OTHERS), barredOf(l, BATCH, ['notify']), barredOf(l, 'a1b2c3d4', ['message'])]).toEqual([[{ names: ['写计划变更', '告知各项目'], why: SAY }], [{ names: ['告知各项目'], why: SAY }], [{ names: ['发消息'], why: '这一版不做，到 App 里说' }]]);
     // By the task and by the session, for a button and a confirmation that is open have the one or the other.
     for (const about of [BATCH, 'a1b2c3d4']) expect(['pause', 'resume', 'message', 'plan-change', 'notify'].map(what => barredIn(l, what, about))).toEqual([STOP, STOP, '这一版不做，到 App 里说', SAY, SAY]);
@@ -191,6 +197,8 @@ describe('T04: what is said of a session in the App', () => {
     const l = (more: Partial<AppSession>) => withApp({ sessions: [its(BATCH, more)] }, { sessions: sessions([], tasks([{ task: BATCH }, { task: BATCH }, { task: BATCH, role: 'review' }])) });
     const rows = (x: BoardLive) => (({ yours, others }) => [...yours, ...others])(sessionsOf(atlas, x)), left = (x: BoardLive) => withoutOwn(launcherOf(x), rows(x)).length;
     expect([rows(l({})).length, left(l({})), left(l({ account: 2 })), left(l({ status: 'unsure' })), left(l({ status: 'lost' }))]).toEqual([3, 2, 3, 3, 3]);
+    // The Mac's report leaves out what was put away: the one that it has he opened himself.
+    expect(left(l({ archived: '2027-01-15T08:42:00Z' }))).toBe(3);
     // One that reviews its task is another one, also where its own is not in the report.
     expect(left(withApp({ sessions: [its(BATCH)] }, { sessions: sessions([], tasks([{ task: BATCH, role: 'review' }])) }))).toBe(1);
   });
@@ -218,7 +226,7 @@ describe('T04: what is said of a session in the App', () => {
       return waitsInApp(launcherOf(x), sessionsOf(atlas, x), its(BATCH, more), what);
     };
     expect(says({ account: 2 }, { status: 'unread' }, 'step')).toBe('App 现在登录的是 Antigravity 2：签了先排着，好了自己接着送');
-    for (const what of ['stop', 'restart'] as const) expect([says({ app: 'app-closed', account: null }, { status: 'unread' }, what), says({}, { status: 'busy' }, what)]).toEqual(['Mac 上的 Antigravity 没有开：签了先排着，满 5 分钟就不做了', undefined]);
+    for (const what of ['stop', 'restart'] as const) expect([says({ app: 'app-closed', account: null }, { status: 'unread' }, what), says({}, { status: 'busy' }, what)]).toEqual([`Mac 上的 Antigravity 没有开：${what === 'stop' ? '先直接停；停不成就排着，满 5 分钟不做' : '签了先排着，满 5 分钟就不做了'}`, undefined]);
     expect((['idle', 'shell', 'busy', 'waiting', 'unread'] as const).map(status => says({}, { status }, 'step'))).toEqual([undefined, undefined, ...['在忙', '停着等你答它', '读不到状态'].map(is => `它现在${is}：签了先排着，空下来就送进去`)]);
     expect(says({ account: 2 }, {}, 'step', { answers: false })).toBeUndefined();
     expect(appShut(launcherOf(live()), sessionsOf(atlas, live()), 1)).toBeDefined();

@@ -67,8 +67,8 @@ const isInApp = (account: string | undefined): boolean => account?.startsWith(`$
 /** The sessions that the launcher has now, and whether each has a seat (`seated` in ./acts.ts); `app`: one in the App (`appRoster` in ./antigravity.ts). None given, it is not known. */
 type Roster = readonly (Pick<SessionReport, 'session' | 'task' | 'account'> & { status: SessionReport['status'] | AppSession['status']; seat?: boolean; app?: true })[];
 /** Whether it is for a session in the App: a start says so, and of any other the session that it names, or that its task has now. */
-const isOfApp = (c: Command | undefined, roster: Roster | undefined): boolean =>
-  isForApp(c) || (c !== undefined && c.kind !== 'dispatch' && (roster?.some(s => s.app && (c.target.session === undefined ? s.task === c.target.task : s.session === c.target.session)) ?? false));
+const isOfApp = (c: Command | undefined, roster: Roster | undefined): boolean => isForApp(c) || (c?.kind !== 'dispatch' && (roster?.some(s => s.app && isFor(c, s)) ?? false));
+const isFor = (c: Command | undefined, s: Roster[number]): boolean => c !== undefined && (c.target.session === undefined ? s.task === c.target.task : s.session === c.target.session);
 /** Whose the task's session in that account is decides what makes room, and whether there is a way to another account: archiving is for those of the app alone. */
 function whose(account: string | undefined, c: Command | undefined, roster: Roster | undefined): [next: string, own?: true] {
   if (isInApp(account)) return ['到那个会话里做；是调度程序开的，签重启让它接着做。', true];
@@ -102,7 +102,10 @@ const WHY: Readonly<Record<Exclude<Reason, Besides> | Ended | 'malformed', Why>>
     return [`${accountOf(d)} 里已经有它的会话${own ? '' : '，那一个可能改过名字'}`, next];
   },
   full: d => (d === 'account' ? ['这个账号的位子满了', `换一个账号再签，或等它让出位子：${ROOM}。`] : ['会话的总数满了', `停着的也占位子。${ROOM}。让出来了再签。`]),
-  'not-opened': (d, c, roster) => d === 'record' && isOfApp(c, roster) ? ['App 里没有它的会话了', '到会话页给它签“停止”，把它从名下去掉，再开一个新的。'] : d === 'record' ? [`会话没有开成，${STEP.record}`, '到会话页给它签“停止”，让出位子，再开一个新的。'] : [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
+  'not-opened': (d, c, roster) => d === 'record' ? [
+    isOfApp(c, roster) ? 'App 里没有它的会话了' : `会话没有开成，${STEP.record}`,
+    roster && !roster.some(s => isFor(c, s)) ? '名单里已经没有它。还要做，就再开一个新的。' : `到会话页给它签“停止”，${isOfApp(c, roster) ? '把它从名下去掉' : '让出位子'}，再开一个新的。`,
+  ] : [`会话没有开成，${(STEP as Readonly<Record<string, string>>)[d ?? ''] ?? (d ? `Mac 上的 ${d} 与装的时候不一样` : '没有写停在哪一步')}`, '先到 Mac 上看；弄好了，重新签一次。'],
   'not-mine': d => (d === 'ambiguous' ? ['有两个会话的编号前 8 位相同，分不出是哪个', '到 App 里或 Mac 上停。'] : ['它不是调度程序开的会话', '到 App 里或 Mac 上做。']),
   'session-stopped': () => ['会话停了', AGAIN],
   'still-running': () => ['原来的进程停不下来', '到 Mac 上看。'],
@@ -128,12 +131,12 @@ const whyOf = ({ reason, detail }: Stage, c: Command | undefined, roster?: Roste
   return known ? known(detail, c, roster) : [`给的原因是 ${[reason, detail].filter(Boolean).join(' ')}`, '这一页不认得它，告诉会话。'];
 };
 
-/** One that is no longer in the roster was taken from it by the stop, for its record is gone; whether it had a seat before, its task may tell, which is not known here.
+/** One that is no longer in the roster was mostly taken from it by the stop, for its record is gone; or it is in the App, of which the site hears nothing now. Nothing tells which.
  *  And one that is there and runs was opened again since, or its report is still to come: either way it was stopped then. */
 const stopped = (c: Command | undefined, roster: Roster | undefined): string => {
   const own = roster?.find(s => s.session === c?.target.session);
   if (own && own.status !== 'stopped' && own.status !== 'lost') return '那时停了。';
-  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，已经从名册里拿掉，不占位子。';
+  return own?.seat ? '会话停了，它还占着一个位子。' : own || !roster ? '会话停了。' : '会话停了，名单里已经没有它。';
 };
 const DONE: Readonly<Record<string, string>> = {
   restart: '会话重启好了，回到原来的对话。', pause: '要它接着做，就签“继续”。',

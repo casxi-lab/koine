@@ -54,9 +54,9 @@ const NOT_THERE: Readonly<Record<NotThere, readonly [name: string, why: string]>
   pause: ['先停一下', UNHEARD], resume: ['继续', UNHEARD], message: ['发消息', '这一版不做，到 App 里说'], 'plan-change': [OTHER_NAME['plan-change'], UNSEEN], notify: [OTHER_NAME.notify, UNSEEN],
 };
 
-/** Why this is not signed for a task or a session (`about`), for its session is in the App; undefined: it is not, or this is done there. No other command takes its place. */
+/** Why this is not signed for a task or a session (`about`), for its session is in the App; undefined: it is not, or this is done there. No other command takes its place. One that is put away is not the task's any more (`inAppOf`). */
 export const barredIn = (l: LauncherNow, what: string, about: string): string | undefined =>
-  (Object.hasOwn(NOT_THERE, what) && appOf(l)?.sessions.some(s => s.task === about || s.session === about) ? NOT_THERE[what as NotThere][1] : undefined);
+  (Object.hasOwn(NOT_THERE, what) && appOf(l)?.sessions.some(s => s.session === about || (s.task === about && !s.archived)) ? NOT_THERE[what as NotThere][1] : undefined);
 
 /** The shut ones among these buttons of a task or of a session (`about`), where that is in the App, those with the same reason together; none of any other. */
 export function barredOf(l: LauncherNow, about: string, whats: readonly string[] = ['pause', 'resume', 'message']): Barred[] {
@@ -75,10 +75,10 @@ export function barredOf(l: LauncherNow, about: string, whats: readonly string[]
 
 /**
  * The launcher's session among those of the Mac's report, which says of the App's what each does and not which it is: of those of its task in its account the first is taken for it.
- * Of one that is gone, or of which nobody can tell whether it was opened, none is: what is there then is told of as another one.
+ * Of one that is gone, or of which nobody can tell whether it was opened, none is, nor of one that is put away, which the report leaves out: what is there then is told of as another one.
  */
 export const rowInApp = (rows: readonly SessionRow[], s: AppSession): SessionRow | undefined =>
-  (s.status === 'lost' || s.status === 'unsure' ? undefined : rows.find(r => r.app !== undefined && r.task === s.task && !r.beside && !isReview(r) && isIn(r, s.account)));
+  (s.status === 'lost' || s.status === 'unsure' || s.archived ? undefined : rows.find(r => r.app !== undefined && r.task === s.task && !r.beside && !isReview(r) && isIn(r, s.account)));
 /** The report may not know which account it is. */
 const isIn = ({ account }: SessionRow, n: number): boolean => [String(n), undefined].includes(/^Antigravity (\d+)/.exec(account)?.[1]);
 
@@ -116,7 +116,7 @@ export function comesInApp(act: 'stop' | 'restart', { status, archived }: AppSes
 export function waitsInApp(l: LauncherNow, view: View, s: AppSession, what: 'step' | 'stop' | 'restart'): string | undefined {
   if (l.is !== 'on' || !l.answers || ['unsure', 'lost'].includes(s.status)) return undefined;
   const shut = appShut(l, view, s.account);
-  if (shut) return `${shut}：签了先排着，${what === 'step' ? '好了自己接着送' : '满 5 分钟就不做了'}`;
+  if (shut) return `${shut}：${what === 'stop' ? '先直接停；停不成就排着，满 5 分钟不做' : `签了先排着，${what === 'step' ? '好了自己接着送' : '满 5 分钟就不做了'}`}`;
   return what === 'step' && ['busy', 'waiting', 'stopping', 'opening', 'unread'].includes(s.status) ? `它现在${appWaits(s.status)}：签了先排着，空下来就送进去` : undefined;
 }
 const appWaits = (status: AppSession['status']): string => (status === 'busy' ? '在忙' : status === 'waiting' ? '停着等你答它' : status === 'unread' ? '读不到状态' : status === 'opening' ? '正在开' : '正在停');

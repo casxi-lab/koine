@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Copy } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { ANTIGRAVITY } from '@/board/sessions';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 /** Copies a text, by itself the one that would be signed; where the browser does not let it, the text is there and selected. */
@@ -24,8 +25,8 @@ export function CopyText({ text, disabled, label = '复制说明' }: { text: () 
   );
 }
 
-/** The way to a session of the app: the one of the task, or the one that leads the stage. */
+/** The way to a session of the app: the one of the task, or the one that leads the stage. To one in the Antigravity App there is none, only to its front page. */
 export function AppLink({ to, lead }: { to?: { name: string; href?: string }; lead?: boolean }) {
   if (!to?.href) return null;
-  return <a href={to.href} target="_blank" rel="noreferrer" title={`会话 ${to.name}`} className={buttonVariants({ size: 'lg' })} data-cell="app">{lead ? '去项目会话' : '在 App 打开'}<ArrowUpRight aria-hidden /></a>;
+  return <a href={to.href} target="_blank" rel="noreferrer" title={`会话 ${to.name}`} className={buttonVariants({ size: 'lg' })} data-cell="app">{to.href === ANTIGRAVITY ? '打开 Antigravity' : lead ? '去项目会话' : '在 App 打开'}<ArrowUpRight aria-hidden /></a>;
 }
