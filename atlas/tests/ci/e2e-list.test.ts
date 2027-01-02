@@ -228,9 +228,9 @@ describe('the end-to-end cases CI runs', () => {
     expect(runs[0].startsWith(`npm run e2e -- --test-list=e2e/ci.txt --shard=\${{ matrix.shard }}/${shards.length} `)).toBe(true);
     // Nothing else that chooses cases: the list does.
     expect(args.filter(a => /^--(?!$)/.test(a)).map(a => a.split('=')[0])).toEqual(['--test-list', '--shard', '--workers', '--reporter']);
-    // Where that file is run it does not skip itself.
+    // Where that file is run it does not skip itself; nor does the one that is not in the list.
     const alone = whole.steps.filter(s => s.run?.includes('npm run e2e'));
-    expect(alone.map(s => [s.run!.split(' --')[1].trim(), s.env])).toEqual([['e2e/whole.spec.ts', { ATLAS_E2E_WHOLE: '1' }]]);
+    expect(alone.map(s => [s.run!.split(' --')[1].trim(), s.env])).toEqual([['e2e/whole.spec.ts e2e/push.spec.ts', { ATLAS_E2E_WHOLE: '1' }]]);
     expect([smoke.name, smoke.needs, smoke.if]).toEqual(['e2e-smoke', ['cases', 'whole'], '${{ always() }}']);
     expect(smoke.steps).toHaveLength(1);
     expect(smoke.steps[0].env).toEqual({ CASES: '${{ needs.cases.result }}', WHOLE: '${{ needs.whole.result }}' });

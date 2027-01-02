@@ -5,11 +5,12 @@
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import { type AddressInfo, createServer } from 'node:net';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PEERCRED_PATH } from '../../ledger/agent/socket.ts';
 import { fingerprint } from '../../shared/command/digest.ts';
 import { FakeServer } from '../../tests/ledger/agent-fixture.ts';
@@ -149,6 +150,32 @@ describe('the verifier\'s bundle', () => {
       again.child.kill('SIGTERM');
       await again.ended;
     }
+  });
+
+  it('koine/0.4/A02/T03, case 59: with a push.json beside its config it asks for the phones too, with the key made by `push-key`, and without one for commands alone', async () => {
+    const state = tempDir(), tokenFile = path.join(tempDir(), 'token'), asked: { url?: string; authorization?: string; key?: string }[] = [];
+    writeFileSync(tokenFile, 'a'.repeat(64), { mode: 0o600 });
+    const site = createHttpServer((req, res) => {
+      let text = '';
+      req.on('data', x => (text += x)).on('end', () => {
+        asked.push({ url: req.url, authorization: req.headers.authorization, key: JSON.parse(text).key });
+        res.end(JSON.stringify(req.url === '/api/commands/next' ? { commands: [] } : { mark: 'x', questions: [], phones: [] }));
+      });
+    }).listen(0, '127.0.0.1');
+    await once(site, 'listening');
+    const dir = installed(state, { server: `http://127.0.0.1:${(site.address() as AddressInfo).port}`, tokenFile }), made = await start(dir, 'push-key').ended;
+    expect(made).toMatchObject({ code: 0, text: expect.stringMatching(/^made: [\w-]{87}\n$/) });
+    for (const isThere of [false, true]) {
+      if (isThere) writeFileSync(path.join(dir, 'push.json'), '{}');
+      asked.length = 0;
+      const v = start(dir, 'start');
+      await vi.waitFor(() => expect(new Set(asked.map(a => a.url)).size + asked.length).toBeGreaterThan(3), { timeout: 20_000 });
+      v.child.kill('SIGTERM');
+      expect(await v.ended).toMatchObject({ code: 0 });
+      const pushes = asked.filter(a => a.url !== '/api/commands/next');
+      expect(pushes.slice(0, 1)).toEqual(isThere ? [{ url: '/api/push/next', authorization: `Bearer ${'a'.repeat(64)}`, key: made.text.slice(6, -1) }] : []);
+    }
+    site.close();
   });
 
   it('koine/0.4/A02/T01 case 39: with a launcher it wants the ledger and the module that says who is at a socket, and starts without the launcher being there', async () => {

@@ -51,7 +51,7 @@ describe('the questions that the sessions ask themselves', () => {
     for (const [label, l, isHis, its = atlas] of [
       ['not begun', early, true], ['its start waits for the merge', page([start]), true], ['begun', page([started(THREE)]), true], ['stopped before it began', page([stop]), true], ['stopped', page([started(THREE), stop]), true],
       ['closed', page(close), false], ['cancelled', page([]), false, over], ['asked by the session of the project', page([], false), false],
-      ['without the events', { ...early, recent: null }, false], ['longer ago than they go', { ...early, recent: { after: early.recent!.events.length, events: [] } }, false], ['the little that a phone begins with', { ...early, recent: boardRecent(early.recent!.events) }, false],
+      ['without the events', { ...early, recent: null }, false], ['longer ago than they go', { ...early, recent: { after: early.recent!.events.length, events: [] } }, false], ['the little that a phone begins with', { ...early, recent: boardRecent(early.recent!.events) }, true],
     ] as [string, BoardLive, boolean, typeof atlas?][]) {
       const { mine, lead, starts, later } = todosOf(its, l), at = mine.filter(t => t.ref === D);
       expect([at.length, later.filter(a => a.id === D).length], label).toEqual(isHis ? [1, 0] : [0, 1]);
