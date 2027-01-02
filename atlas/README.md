@@ -5256,7 +5256,7 @@ loaded when it is first pressed, so a first screen has none of it, and when it c
 - The card, the confirmation, the signing and the sending are those of `/commands` (`signing.tsx`, `useSigning`), and so is the command: without a launcher it is,
   to the letter, what `/commands` signed before there was one, and so is every word that page says of it
   (`tests/fixtures/command/words-without-launcher.json` has them from before, and those of the one reason that came later).
-- **Who carries it out** is worked out once, when the confirmation is made (`wayOf`, `src/board/acts.ts`): the task's own session of the launcher (`session`), a
+- **Who carries it out** is worked out once, when the confirmation is made (`wayOf`, `src/board/acts.ts`): the task's own session of the launcher (`session`, or `app` for one in the Antigravity App), a
   session that is opened for it on the account the owner names (`dispatch`), the project's session, to which he hands it (`lead`), a session of the app, for which
   there is the text to copy (`copy`), or himself, where there is no launcher (`hand`). When that has changed by the time he signs, the
   confirmation says so.
@@ -5789,8 +5789,10 @@ command's digest, and words by the number of the command in the steps of the ses
 - All of it rests on calls that are documented nowhere, as the App 2.43.1 answers them. **After an update of the App look first** (the same item). An answer of another shape is one that cannot be read.
 
 What the pages make of it is in `src/board/antigravity.ts`: in which accounts a session can be opened and why in no other, what is shut, what can be signed of a session and what comes of that. Which way a step goes is `wayOf` in `src/board/acts.ts`, as for Claude Code.
+Two parts of `src/views/commands/` know nothing of what they are for and can stand elsewhere: `Accounts.tsx`, one list to choose an account from, a group for each product, with why one cannot be chosen; and `Barred.tsx`, the buttons that are shut, with why beside them.
+The cards of its sessions on `/sessions` are `src/views/sessions/InApp.tsx`. The launcher is asked again when it has the command, so a page that is not new signs nothing that is not done there.
 
-`launcher/tests/antigravity.test.ts` and `antigravity-steps.test.ts` run the launcher on an App that is made up (`fake-app.ts`), and stop it at each of its steps; `verifier/tests/antigravity.test.ts` has the way between, `tests/site/antigravity.test.ts` and `antigravity-states.test.ts` the pages. No test asks the App.
+`launcher/tests/antigravity.test.ts` and `antigravity-steps.test.ts` run the launcher on an App that is made up (`fake-app.ts`), and stop it at each of its steps; `verifier/tests/antigravity.test.ts` has the way between, `tests/site/antigravity.test.ts` and `antigravity-states.test.ts` what the pages say. In a browser `e2e/antigravity.spec.ts` has the pages with a report that is made up, and `e2e/whole.spec.ts` the whole way, from the signature to that App. No test asks the App.
 
 ## Deployment
 
