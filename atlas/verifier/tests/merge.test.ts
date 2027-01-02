@@ -1,9 +1,10 @@
 // Whether an answer of the owner's approves the merge of one PR at one commit (../merge.ts; koine/0.4/A02/T03, D3). The numbers are those of progress/data/koine-0.4/a02-t03-cases.tsv. What the
 // tool makes of a PR, a commit and a reason is in launcher/tests/ask-merge.test.ts; the cases with a real session and a real repository are walked by hand.
 
-import { execFileSync } from 'node:child_process';
-import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { removeDirs as removeMac } from '../../launcher/tests/world.ts';
 import { listen, loadPeercred, PEERCRED_PATH } from '../../ledger/agent/socket.ts';
@@ -227,5 +228,17 @@ describe('owner-answer merge', () => {
     for (const no of [{ ...q, pr: undefined }, { ...q, head: 'x' }, { ...q, more: 1 }, { op: 'merge', number: NUMBER }, { ...q, op: 'answer' }]) expect(t.r.verifier.answered(no)).toMatchObject({ ok: false, code: 'bad-request' });
     // What is asked without `merge` has nothing more in it than before.
     expect(Object.keys(t.r.verifier.answered({ op: 'answer', number: NUMBER }))).toEqual(['ok', 'answer', 'asked']);
+  });
+
+  it('A02/T03, design row 40: as it is installed it looks for merge-test.json beside its config', () => {
+    const base = tempDir(), etc = path.join(base, 'etc'), bundle = path.join(base, 'verifier.mjs');
+    mkdirSync(etc);
+    execFileSync(process.execPath, [fileURLToPath(new URL('../../ledger/agent/bundle.mjs', import.meta.url)), '--verifier', bundle]);
+    writeFileSync(path.join(etc, 'config.json'), JSON.stringify({ state: base }), { mode: 0o644 });
+    const run = () => spawnSync(process.execPath, [bundle, '--config', path.join(etc, 'config.json'), 'owner-answer', 'merge', NUMBER, D, 'someone/sample#1', HEAD], { encoding: 'utf8' });
+    expect(run()).toMatchObject({ status: 1, stdout: '', stderr: '不能照它合并：someone/sample#1 的仓库不在名单里\n' });
+    writeFileSync(path.join(etc, 'merge-test.json'), '"someone/sample"', { mode: 0o644 });
+    // It goes on to the verifier, which this config does not have.
+    expect(run()).toMatchObject({ status: 2, stderr: '问不到，先不合：这台 Mac 上没有装这一项\n' });
   });
 });

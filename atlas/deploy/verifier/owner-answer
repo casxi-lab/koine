@@ -1,5 +1,5 @@
 #!/bin/bash -p
 # owner-answer <number of the answer> <decision> [<option> ...]: whether the owner signed this answer; owner-answer wait <decision> [--for <minutes>]:
-# wait until he signs one (verifier/answers.ts, where the exit statuses are). put_verifier of common.sh installs it with the paths in it, root's, as the verifier is. Nothing of who calls it gets
+# wait until he signs one; owner-answer merge <number of the answer> <decision> <owner/repository#number> <commit>: whether it approves that merge (verifier/answers.ts and merge.ts, where the exit statuses are). put_verifier of common.sh installs it with the paths in it, root's, as the verifier is. Nothing of who calls it gets
 # to Node but the arguments: what the environment names would else be loaded before the program is, and could say anything in its place.
 exec /usr/bin/env -i PATH=/usr/bin:/bin '@NODE@' '@BASE@/lib/verifier.mjs' --config '@BASE@/etc/config.json' owner-answer "$@"

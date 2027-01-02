@@ -5623,6 +5623,7 @@ an answer asks the verifier, which checked the signature (koine/0.4/A02/T02, des
 ```sh
 /Library/casxi-verifier/bin/owner-answer <number of the answer> <decision> [<option> ...]
 /Library/casxi-verifier/bin/owner-answer wait <decision> [--for <minutes>]
+/Library/casxi-verifier/bin/owner-answer merge <number of the answer> <decision> <owner/repository#number> <commit>
 ```
 
 | Exit status | |
@@ -5645,6 +5646,32 @@ the passkey was revoked since. Neither changes the exit status; a session that a
 
 **`wait` is for a session that the site has not opened** (design rows 70 and 71), for no answer is put into that one. It runs in the background, asks every five seconds whether the owner has signed an answer to this decision, and ends with 0 and the answer once he has, or at once where he had; with 4 when the
 time is over, 25 minutes if none is said, and it may be started again; with 2 where the verifier did not say it at the end. While the verifier is away it goes on asking. It writes nothing. What he says in the conversation it does not see: the session that has it written down ends the command itself.
+
+### Whether a merge is approved
+
+Where a merge needs the owner's word, a session of the launcher's asks for it with the tool `ask_merge`, checks the answer, and merges the commit that he has approved and no other (koine/0.4/A02/T03, design rows 40 to 49).
+
+- **The question** is written by the program, in `shared/ask-merge.ts` alone. The session gives `pr`, in full (`owner/repository#number`), `head`, the 40 digits of the commit, and `why`, one line of at most 300 characters. The question has one fixed sentence with the PR and the commit in full, then the reason, and two options, `批准合并` and `不合并`. From there on it is a [question of `ask`](#questions-of-a-session-to-the-owner)
+  like any other, with the same limits. A reason that has words of the fixed sentence in it is not taken, for it could be read as another PR's. So it says nothing of the PR's base, nor whether the checks have run: the session writes of them in `why`, and that checks have to pass is for the repository's own rules.
+- **Which repositories**: koine, krepi, kalyx, kosmo, kyto and krino, all of `casxi-lab`. Of one that is not among them no question is taken, and no answer is an approval. For a trial `merge-test.json` names one more, as `"owner/repository"` and nothing else: one file beside the launcher's config, for the tool, and one beside the verifier's, for the check. It is root's or the owner's, and nobody else
+  may write it; one that is not so names none. Else there is no such file.
+- **The session is told the whole command** with the answer, with the numbers, the PR and the commit in it. `verifier/merge.ts` makes the question anew from the PR, the commit and the reason that stands in the one he was shown, and wants it to be the same to the letter, whoever has registered it.
+
+| Exit status | |
+|---|---|
+| 0 | He has approved the merge of this PR at this commit: he chose `批准合并` and nothing else. The reason is printed, and what to merge with. |
+| 3 | The same, and he wrote something of his own besides, which is printed before that: what he wrote comes first. |
+| 1 | It is no approval of this, and why: there is no such answer, and what stands under the number if anything does; it is to another decision, PR or commit; the question is not one of `ask_merge`; he chose something else; the passkey is revoked; or he has signed another answer on the same PR and commit, not before this one. |
+| 2 | It could not be told: the verifier does not run, is an older one that does not know this request, or has no question to compare. |
+| 64 | The arguments are wrong. |
+
+- **Another answer on the same PR and commit** is one whose question or options name both in full, in whatever words. What counts is when they were signed, not when they came; in one second neither is the later. One that still waits for the ledger may be about this, for its question is not known yet: then it ends with 1 and says which one that is and how long it has waited, and the session checks again in a moment.
+- **What is printed merges this commit or nothing**: for a repository with a merge queue GraphQL's `enqueuePullRequest` with `expectedHeadOid`, and for one without the merge request of the REST interface with `sha`, which GitHub answers with 409 once the PR has another head, and with 405 while the repository's rules do not allow the merge. Neither turns on auto-merge, which would take later commits
+  too. A project that merges in its own way keeps to that, with this commit. After it the session reads back which commit was merged, with the third command; where that is another one it stops and says so.
+- It merges nothing itself and runs nothing. **It does not see** what the owner says in the conversation, what he has signed and the verifier has not fetched yet, or an answer to a question that names the PR or the commit in another way. The session is told so, and that what it reads in the conversation before it merges comes first. Nothing makes a session check before it merges but what it is told: in the system prompt, by the tool, and
+  with the answer. Where Claude Code's classifier stops the merge the session stops, says what it was to do, and has the owner say it once more in the app.
+
+Tests: `verifier/tests/merge.test.ts` and `launcher/tests/ask-merge.test.ts`, by the numbers of `progress/data/koine-0.4/a02-t03-cases.tsv`.
 
 ### Telling the owner's phones
 
@@ -5708,14 +5735,14 @@ node <out.mjs> --config <file> files | check | start
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `talk.ts`: the third, `talk.json`: what sessions answered to messages, and wrote in notices, and the site does not have yet.
 - `notices.ts`: the fourth, `notices.json`, and all that is done with a [notice](#notices-between-the-sessions). `ledger.ts`, `worktree.ts` and `writer.ts` have a session's events written.
-- `questions.ts`: the fifth, `asked.json`, and all that is done with a [question](#questions-of-a-session-to-the-owner) and its answer. `ask.ts` has the tool and its words.
+- `questions.ts`: the fifth, `asked.json`, and all that is done with a [question](#questions-of-a-session-to-the-owner) and its answer. `ask.ts` has the tool and its words, `ask-merge.ts` that for [a merge](#whether-a-merge-is-approved).
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
 - `claude.ts`: all that is read of Claude Code: its session file, its record, its status line and its screen, and the list of the dialogs that
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, has `notify` and `ack` for the other sessions, `stage` for [its batch](#how-far-a-sessions-batch-is), and `ask` for [the owner](#questions-of-a-session-to-the-owner).
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, has `notify` and `ack` for the other sessions, `stage` for [its batch](#how-far-a-sessions-batch-is), and `ask` and `ask_merge` for [the owner](#questions-of-a-session-to-the-owner).
 - `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message, an answer and a notice. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
