@@ -39,6 +39,7 @@ import { readQuestion, type Said, type Signed } from './answers.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
 import { Carrier, commandOf, type LauncherReport } from './carry.ts';
 import type { Config } from './config.ts';
+import { insteadOf, laterThan } from './merge.ts';
 import { type AnyKey, isKey, type Key, readKeys } from './keys.ts';
 import type { Launcher } from './launcher.ts';
 import { type Append, CARRIED, type Decision, type Entry, Halt, holdsTask, IN_LEDGER, isTakeable, Locked, pending, sha256, stageSaid, State, takeable, takesBack } from './state.ts';
@@ -281,11 +282,15 @@ export class Verifier {
    */
   answered(request: unknown): Said {
     const of = readQuestion(request);
-    if (of === undefined) return { ok: false, code: 'bad-request', reason: 'it asks {"op":"answer","number":...} or {"op":"answer","decision":...}' };
+    if (of === undefined) return { ok: false, code: 'bad-request', reason: 'it asks {"op":"answer","number":...}, {"op":"answer","decision":...} or {"op":"merge","number":...,"pr":...,"head":...}' };
     if (!this.state) return { ok: false, code: 'stopped', reason: `the verifier takes no command${this.halt ? ` (${this.halt.code})` : ''}` };
-    const e = [...this.state.entries.values()].find(e => e.kind === 'answer' && e.status === 'accepted' && ('number' in of ? e.answer === of.number : commandOf(e)?.target.decision === of.decision));
-    if (!e) return { ok: true, answer: null };
+    const all = [...this.state.entries.values()], e = all.find(e => e.kind === 'answer' && e.status === 'accepted' && ('number' in of ? e.answer === of.number : commandOf(e)?.target.decision === of.decision));
+    if (!e) {
+      const instead = of.pr === undefined ? undefined : insteadOf(of.number, all);
+      return { ok: true, answer: null, ...(instead && { instead }) };
+    }
     const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>, asked = this.o.launcher && (this.out?.shown(e.digest) ?? null);
+    const later = of.pr === undefined ? undefined : laterThan(e, all, o => this.out?.shown(o.digest), of);
     let revoked: boolean;
     try {
       revoked = this.revoked().has(e.key);
@@ -294,7 +299,7 @@ export class Verifier {
     }
     return {
       ok: true, answer: { number: e.answer!, decision: target.decision!, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), question: object!, key: e.key },
-      ...(asked !== undefined && { asked }), ...(revoked && { revoked }),
+      ...(asked !== undefined && { asked }), ...(revoked && { revoked }), ...(later && { later }),
     };
   }
 
