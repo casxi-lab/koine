@@ -516,13 +516,14 @@ verifier sends; the server keeps the phones and says which questions have no ans
 
 | Request | Answer |
 |---|---|
-| `GET` | `200`: `{"key", "phones"}`: the verifier's public key, which a phone needs, or `null` while none has asked for 90 seconds; and each phone as `{"id", "service", "opened", "seen", "testing"?, "sent"?, "failed"?, "state"?}`, the last three as the verifier said. Neither the address of a phone nor its two keys are given back |
+| `GET` | `200`: `{"key", "phones"}`: the verifier's public key, which a phone needs, or `null` while none has asked for 90 seconds; and each phone as `{"id", "service", "origin", "opened", "seen", "testing"?, "sent"?, "failed"?, "state"?}`, the last three as the verifier said, and `origin` the address of the site at which it was turned on. Neither the address of a phone nor its two keys are given back |
 | `POST {"phone": {"endpoint", "p256dh", "auth"}, "instead"?}` | `200`: the same, and `id`, the number this phone has from now on. The same address is the same phone, but where nothing was sent to it any more (`state`): then it begins anew. `instead`: the number that it had, under another address |
 | `POST {"seen": id, "endpoint"}`, `{"test": id}`, `{"remove": id}` | `200`: the same; `id` is `null` when there is no such phone. It is still there; it wants a test; it is taken away |
 | an address that is not of Apple's, Google's or Mozilla's push service, or a body that is none of these | `400` |
 | another `Origin`, a body over 8 KiB, not `application/json` | `403`, `413`, `415`, as for a command |
 | ten phones are here | `409` |
 | the ledger cannot be read: a phone is told of what comes after the event that was the last when it was turned on | `503` |
+| the disk is full | `507` |
 
 **Upload (8081), `POST /api/push/next`**, with the commands' token. The body is `{"key", "mark", "wait", "phones", "tested"}`: the public key, the mark of the last answer, how many seconds it would wait (0 to 60), how each phone stands
 (`{"id", "sent"?, "failed"?, "state"?}`), and the tests that were sent. The answer is `{"mark", "phones", "questions"}`, at once when it is not what that mark stands for, else when it is or the time is over. A question is
@@ -2124,6 +2125,7 @@ agent through the same client, with the same check and the same `--agent-user`
    a task's own session is left without an answer, and `others` (600), the same for any other.
 
    ```sh
+   cd /    # node does not start in a directory that <user> cannot read
    sudo -u <user> <node> /Library/casxi-verifier/lib/verifier.mjs --config /Library/casxi-verifier/etc/config.json push-key
    printf '{"task": 10, "others": 600}\n' > /Library/casxi-verifier/etc/push.json
    chmod 0644 /Library/casxi-verifier/etc/push.json
