@@ -9,13 +9,13 @@ code	known_kind	eval_class	exact_rational_condition	e01_basis	verify_method
 8	MidpointSegment	真算	父线段有理可用	E01：中点	1000组随机有理代回2M=P0+(P0+v)
 9	CircleCenterPoint	真算	两父点有理且互异；重合答CoincidentPoints	E01：圆（圆心与点）	1000组随机有理代回|P-C|^2=r^2>0
 10	CircleThreePoints	真算	三父点有理不共线；两点重合答CoincidentPoints，共线答Collinear	E01：圆（三点）	1000组随机有理代回|A-O|^2=|B-O|^2=|C-O|^2=r^2>0
-11	CircleCenterRadiusSquared	真算	圆心有理且半径平方>0；<=0答NonPositiveRadius	E01：圆（圆心与半径平方）	1000组随机有理代回r^2=d^2>0
+11	CircleCenterRadiusSquared	真算	圆心有理且半径平方>0；<=0答NonPositiveRadius	E01：圆（圆心与半径平方）	1000组随机有理验圆心与父点逐字节相等、radius_sq与输入逐字节相等且>0，对完全平方r^2=p^2另验(Cx±p,Cy)/(Cx,Cy±p)到圆心距离平方等于r^2
 12	CircleCenterRadius	照表	无（E01未列圆心与半径，全归照表）	E01：未列真算	每条表项独立验r>0且r^2=radius_sq；<=0答NonPositiveRadius
-13	CircleCenter	收集已有值	已有圆直接提取圆心；无理圆心归照表	E01：只收集已有值	核输出点与父圆圆心逐字节相等
+13	CircleCenter	收集已有值	已有圆直接提取圆心；无理圆心归照表	E01未列；推断：圆存圆心与半径平方（I04），取圆心不算新数	核输出点与父圆圆心逐字节相等
 14	Polygon	收集已有值	收集3..=128已有顶点；相邻顶点重合答CoincidentPoints	E01：多边形只收集已有值	核输出顶点与父点逐一相等，样本鞋带公式验面积
 15	PolygonEdge	收集已有值	取父多边形第i条边两端点(v_i,v_{i+1})	E01：多边形只收集已有值	核端点与方向v_{i+1}-v_i与父多边形一致
 16	PolygonVertex	收集已有值	取父多边形第i个已有顶点v_i	E01：多边形只收集已有值	核输出点与父多边形第i顶点逐字节相等
-17	IntersectOne	条件真算	仅LineLike+LineLike有理父对象真算（平行Parallel/重合CoincidentObjects/越界NoRealSolution）；线圆与圆圆全归照表	E01：直线与直线的交点真算，线圆与圆圆照表	1000组随机两线代回两线方程及射线线段参数范围；线圆/圆圆表项独立代回方程与标号定序
+17	IntersectOne	条件真算	仅LineLike+LineLike有理父对象真算（平行Parallel/重合CoincidentObjects；extended=false时越射线或线段界答NoRealSolution且端点算在内，extended=true时照直线求交）；线圆与圆圆全归照表	E01：直线与直线的交点真算，线圆与圆圆照表	1000组随机两线覆盖extended=false（含端点与越界）与extended=true代回两线方程及射线线段参数范围；线圆/圆圆表项独立代回方程与标号定序
 18	IntersectAll	照表	无（必为线圆或圆圆，开平方全归照表）	E01：线圆与圆圆交点照表	每条表项独立代回两方程、验证双槽标号次序与相切相离条件
 19	PointOnObject	条件真算	仅Segment+Follow::KeepRatio+PathParam::Rational真算；其余宿主、KeepDistance与代数参数全归照表	E01：线段上的点真算；KeepDistance开平方照表	1000组随机线段KeepRatio代回(X-P)x(Q-P)=0与比例方程；表项按宿主公式独立验证
 20	TranslatePoints	真算	两父点有理可用，产出平移向量v=to-from（与TransformImage配合）	E01：平移	1000组随机有理配TransformImage代回X'-X=to-from
@@ -24,8 +24,8 @@ code	known_kind	eval_class	exact_rational_condition	e01_basis	verify_method
 23	ReflectLine	真算	镜像轴LineLike有理可用（与TransformImage配合）	E01：线反射	1000组随机有理配TransformImage代回中点在轴上且连线垂直于轴
 24	Rotate	条件真算	仅中心有理且AngleArg::Degrees(±90)真算（含E02正方形与样本8a）；其余角归照表	E01：转90°；E02：正方形用±90°	1000组随机有理配TransformImage代回垂直、等距与叉积符号
 25	Dilate	条件真算	仅中心有理且RatioArg::Input(Coordinate::Rational)真算；代数比归照表	E01：比是有理数的位似	1000组随机有理配TransformImage代回X'-C=k(X-C)及k=0退化
-26	TransformImage	条件真算	源为有理几何对象且变换为上述真算变换时真算；其余归照表	E01：平移/转90°/有理位似/线反射之像	随各变换各1000组随机有理输入代回点线圆多边形变换方程
+26	TransformImage	条件真算	源为有理几何对象且变换为上述真算变换时真算；其余归照表	E01：平移/转90°/有理位似/线反射之像	1000组随机有理输入覆盖点/直线/射线/线段/圆/多边形六类源对象配五种真算变换代回变换方程
 27	DistancePoints	照表	无（开平方，全归照表）	E01：距离开方未列真算	每条表项独立验区间平方包夹|A-B|^2且非负
-28	DistanceSquaredPoints	真算	两父点有理可用	E01：两点距离的平方	1000组随机有理代回(Bx-Ax)^2+(By-Ay)^2=d^2>=0
+28	DistanceSquaredPoints	真算	两父点有理可用	E01：两点距离的平方	1000组随机有理验d^2=|A|^2+|B|^2-2A.B且d^2=4|M-A|^2(M为中点)、交换A/B与平移不变及手写勾股数
 29	DirectedAnglePoints	照表	无（需单位向量开方及角主值，全归照表）	E01：未列真算	每条表项独立验cos/sin与点积叉积符号及cos^2+sin^2=1
 >=30	TestExtension	照表	无（测试自备扩展如S02圆反演，全归照表）	计划“判据用到、0.1还没有的步骤”	每条表项独立验对应几何公式（如S02反演公式c/(|c|^2-r^2)）
