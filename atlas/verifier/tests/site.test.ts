@@ -109,6 +109,8 @@ describe('先停一下 and 继续', () => {
     await c.wait(1);
     claude.absorb();
     claude.finish('做了', p.number);
+    await c.wait(1);
+    claude.finish(); // the turn of its own, after that one
     await c.wait(2);
     expect([site.said(p), site.said(a)]).toEqual(['照做了', expect.stringContaining('先停一下')]);
     expect(site.way(BATCH)).toMatchObject({ by: 'none', paused: true });
