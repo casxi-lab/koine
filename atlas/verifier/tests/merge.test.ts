@@ -16,6 +16,7 @@ import { ownerAnswer, type Said } from '../answers.ts';
 import { ANSWERS } from '../answers-out.ts';
 import { saveKeys } from '../keys.ts';
 import { recover } from '../recover.ts';
+import { Asking } from './asking.ts';
 import { Chain, TASK } from './chain.ts';
 import { Passkey } from './passkey.ts';
 import { AT, removeDirs, Rig, tempDir } from './rig.ts';
@@ -235,12 +236,29 @@ describe('owner-answer merge', () => {
     // It comes late, with a verifier that was away: an answer is taken then, and a message is not.
     const late = await r.command({ kind: 'message', at: now(), target: { session: '1a2b3c4d' }, body: { text: '别合' } });
     const stop = await r.command({ kind: 'stop', at: now(), target: { session: '1a2b3c4d' }, body: {} });
-    await sends('stop', { session: '7e7e7e7e' });
+    // Nobody was there to carry this one out.
+    const open = await sends('stop', { session: '7e7e7e7e' });
     chain.mac.world.now += 400_000;
     for (const c of [late, stop]) expect(await r.send(c)).toMatchObject({ status: 'refused', reason: 'expired' });
     const said = await lines();
-    expect(said[2]).toBe(`他签了这一条以后，又从网站签过：给会话 1a2b3c4d 的消息 ${first.number}、给 ${TASK} 的“先停一下” ${pause.number}、给会话 1a2b3c4d 的消息 ${(await identify(late)).number}（没有收下，会话看不到：expired）、给会话 1a2b3c4d 的“停止” ${(await identify(stop)).number}（没有收下，会话看不到：expired）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`);
+    expect(said[2]).toBe(`他签了这一条以后，又从网站签过：给会话 1a2b3c4d 的消息 ${first.number}、给 ${TASK} 的“先停一下” ${pause.number}、给会话 7e7e7e7e 的“停止” ${open.number}、给会话 1a2b3c4d 的消息 ${(await identify(late)).number}（没有收下，会话看不到：expired）、给会话 1a2b3c4d 的“停止” ${(await identify(stop)).number}（没有收下，会话看不到：expired）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`);
     expect(said[3]).toMatch(plain);
+  });
+
+  it('A02/T03, design row 41: a stop that was taken and came to nothing, for the launcher was away, is said too; not one by which the session was stopped', async () => {
+    for (const isAway of [true, false]) {
+      const t = await new Asking().begin(), [q] = await t.asked(askOfMerge(THIS));
+      if (isAway) t.wire.program = undefined;
+      await t.wait(2);
+      const c = await t.answer(q, { chosen: ['批准合并'] });
+      await t.wait(10);
+      const s = await t.sign('stop');
+      await t.wait(isAway ? 400 : 3);
+      if (isAway) t.restart('launcher');
+      await t.wait(4);
+      const line = `给会话 ${t.c.id.slice(0, 8)} 的“停止” ${(await identify(s.command)).number}。`, { code, err } = await check(x => t.v.verifier.answered(x), [t.report(c).answer!, q.decision, PR, HEAD]);
+      expect([s.status, await t.of(s), code, err.includes(line), err.includes('他签了这一条以后')]).toEqual(['accepted', isAway ? 'not-done no-launcher' : 'done', 0, isAway, isAway]);
+    }
   });
 
   it('A02/T03, case 36: 1 once he has signed a withdrawal of it, though an answer that is taken stands, also while the ledger has not said so', async () => {

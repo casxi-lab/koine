@@ -30,15 +30,15 @@ type Chosen = Pick<Signed, 'chosen' | 'own' | 'note'>;
 export interface Later extends Partial<Chosen> { is: 'withdrawn' | 'again' | 'same' | 'recovered' | 'unread' | 'waiting'; number: string; decision?: string; at?: string; reason?: string }
 
 /**
- * What he has signed since an answer for a session to read, a message or a pause, but for what he took back; and a stop that was not taken, for after one that was there is no session to check this. `reason`: why
- * it was not taken, so that no session has seen it. What is in it the verifier does not say.
+ * What he has signed since an answer for a session to read, a message or a pause, but for what he took back; and a stop, until it is carried out: it may have been taken and come to
+ * nothing since, as where the launcher was away. `reason`: why it was not taken, so that no session has seen it. What is in it the verifier does not say.
  */
 export interface Since { is: 'message' | 'pause' | 'stop'; number: string; to: string; reason?: string }
 export function sinceOf(e: Entry, entries: readonly Entry[]): Since[] {
   const signed = commandOf(e)!.at;
   return entries.flatMap(o => {
     const c = commandOf(o), to = c?.target.session ?? c?.target.task;
-    if (!c || to === undefined || (o.kind !== 'message' && o.kind !== 'pause' && !(o.kind === 'stop' && o.reason)) || [o.status, o.reason].includes('withdrawn') || c.at < signed) return [];
+    if (!c || to === undefined || (o.kind !== 'message' && o.kind !== 'pause' && !(o.kind === 'stop' && o.stage?.at !== 'done')) || [o.status, o.reason].includes('withdrawn') || c.at < signed) return [];
     return [{ is: o.kind, number: o.number, to, ...(o.reason && { reason: o.reason }) }];
   });
 }
