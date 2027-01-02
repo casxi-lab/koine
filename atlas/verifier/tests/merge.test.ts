@@ -185,10 +185,10 @@ describe('owner-answer merge', () => {
   });
 
   it('A02/T03, case 36: 1 once he has signed something else to the same question, though that is refused; not where he has approved twice, nor for one he had signed before', async () => {
-    for (const [body, says] of [[{ chosen: ['不合并'] }, '["不合并"]'], [{ chosen: ['批准合并'], note: '等下周' }, '["批准合并"]，备注 "等下周"']] as const) {
+    for (const [body, says] of [[{ chosen: ['不合并'] }, '["不合并"]'], [{ chosen: ['批准合并'], own: '等下周' }, '["批准合并"]，自填 "等下周"'], [{ chosen: ['批准合并'], note: '等下周' }, '["批准合并"]，备注 "等下周"']] as const) {
       const t = await approved(), c = await t.signs(THIS, body as never, LATER);
       expect(t.was).toMatchObject({ status: 'refused', reason: 'question-answered' });
-      expect(await t.checks()).toMatchObject({ code: 1, out: { number: NUMBER }, err: `不能照它合并：这一题他又签了一次，不比这一条早：命令 ${(await identify(c)).number}，${LATER} 签的，选的是 ${says}。没有记进台账（question-answered）。停下来问他` });
+      expect(await t.checks()).toMatchObject({ code: 1, out: { number: NUMBER }, err: `不能照它合并：OD-D999 他又签了一次，不比这一条早：命令 ${(await identify(c)).number}，${LATER} 签的，选的是 ${says}。没有记进台账（question-answered）。停下来问他` });
       // It is so too after the verifier has started anew.
       t.r.start();
       expect((await t.checks()).code).toBe(1);
@@ -201,6 +201,40 @@ describe('owner-answer merge', () => {
     await t.signs({ ...THIS, pr: 'casxi-lab/koine#2314' }, undefined, LATER, 'OD-D998');
     await t.signs({ ...THIS, pr: 'casxi-lab/koine#2314' }, { chosen: ['不合并'] }, '2027-01-15T08:30:22Z', 'OD-D998');
     expect([t.was, (await t.checks()).code]).toMatchObject([{ status: 'refused', reason: 'question-answered' }, 0]);
+  });
+
+  it('A02/T03, case 36: 1 where the same merge was asked about twice, he approved both, and then signed something else to the first, which is refused', async () => {
+    const t = new Approving();
+    await t.signs(THIS, undefined, '2027-01-15T08:30:11Z', 'OD-D998');
+    await t.signs();
+    expect((await t.checks()).code).toBe(0);
+    await t.signs(THIS, undefined, LATER, 'OD-D998');
+    expect([t.was, (await t.checks()).code]).toMatchObject([{ status: 'refused' }, 0]);
+    await t.signs(THIS, { chosen: ['不合并'] }, '2027-01-15T08:30:21Z', 'OD-D998');
+    expect([t.was, await t.checks()]).toMatchObject([{ status: 'refused' }, { code: 1, err: expect.stringContaining('OD-D998 他又签了一次') }]);
+  });
+
+  it('A02/T03, design row 41: what he has sent since to a session, or told a task to pause, is said before what to merge with: the last to each, and not what was before, or taken back', async () => {
+    const t = new Approving(), { r, chain } = t, now = () => new Date(r.now).toISOString().replace(/\.\d+/, '');
+    const sends = async (kind: string, target: Command['target']) => {
+      chain.mac.world.now += 1000;
+      const c = await r.command({ kind, at: now(), target, body: kind === 'message' ? { text: '别合' } : {} });
+      expect(await r.send(c)).toMatchObject({ status: 'accepted' });
+      return { c, number: (await identify(c)).number };
+    };
+    const lines = async () => (await t.checks([t.was!.answer!, D, PR, HEAD])).err.split('\n'), plain = /^项目另有合并办法的/;
+    await sends('message', { session: '0a0a0a0a' });
+    chain.mac.world.now += 1000;
+    await t.signs(THIS, undefined, now());
+    expect((await lines())[2]).toMatch(plain);
+    const { c } = await sends('message', { session: '9f9f9f9f' });
+    expect((await lines())[2]).toContain('给会话 9f9f9f9f 的消息');
+    expect(await r.send(await r.withdrawal(c, { at: now() }))).toMatchObject({ status: 'accepted' });
+    expect((await lines())[2]).toMatch(plain);
+    await sends('message', { session: '1a2b3c4d' });
+    const last = await sends('message', { session: '1a2b3c4d' }), pause = await sends('pause', { task: TASK }), said = await lines();
+    expect(said[2]).toBe(`他签了这一条以后，又从网站签过给会话 1a2b3c4d 的消息（最近一条 ${last.number}）、“先停一下”（${TASK}，${pause.number}）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。是给你的，先看那一条写的什么：说不合、或你还没有看到，就停下，这一轮不合。不是给你的，不用管`);
+    expect(said[3]).toMatch(plain);
   });
 
   it('A02/T03, case 36: 1 once he has signed a withdrawal of it, though an answer that is taken stands, also while the ledger has not said so', async () => {
@@ -232,14 +266,24 @@ describe('owner-answer merge', () => {
     expect([t.r.last, await t.checks()]).toMatchObject([{ status: 'voided', reason: 'key-revoked' }, { code: 1, err: expect.stringContaining('没有记进台账（key-revoked）') }]);
   });
 
-  it('A02/T03, case 36: 1 for what he signed before a recovery, after which nobody knows what was not taken; what he signs after it counts', async () => {
+  it('A02/T03, case 36: 1 for what he signed before a recovery, be it right before it, after which nobody knows what was not taken; what he signs after it counts', async () => {
+    const recovers = async ({ r }: Approving) => {
+      r.verifier.close();
+      const terminal = { tty: true, say: () => undefined, close: async () => undefined, ask: async (q: string) => /手打 (\d{4})/.exec(q)?.[1] ?? /keep \d{4}/.exec(q)![0] };
+      expect(await recover(r.config as never, terminal as never, () => r.now, r.ledger as never)).toBe(0);
+      r.start();
+      await r.verifier.tick();
+    };
+    // His clock may be ahead, so that it seems signed after that.
+    const soon = new Approving();
+    await soon.signs(THIS, undefined, new Date(soon.r.now + 20_000).toISOString().replace(/\.\d+/, ''));
+    const number = soon.was!.answer!;
+    await recovers(soon);
+    expect(await soon.checks([number, D, PR, HEAD])).toMatchObject({ code: 1, err: expect.stringContaining('验签器恢复过') });
+
     const t = new Approving(), c = await t.signs(), back = await t.r.withdrawal(c, { at: LATER });
     await t.r.send(back);
-    t.r.verifier.close();
-    const terminal = { tty: true, say: () => undefined, close: async () => undefined, ask: async (q: string) => /手打 (\d{4})/.exec(q)?.[1] ?? /keep \d{4}/.exec(q)![0] };
-    expect(await recover(t.r.config as never, terminal as never, () => t.r.now, t.r.ledger as never)).toBe(0);
-    t.r.start();
-    await t.r.verifier.tick();
+    await recovers(t);
     expect(await t.checks()).toMatchObject({ code: 1, out: { number: NUMBER }, err: '不能照它合并：说不准：他签了这一条以后，验签器恢复过，那以前他又签了什么、撤回过没有，已经看不到。另问一次' });
     t.chain.mac.world.now += 120_000;
     await t.signs(THIS, undefined, new Date(t.r.now).toISOString().replace(/\.\d+/, ''), 'OD-D998');
@@ -276,7 +320,7 @@ describe('owner-answer merge', () => {
 
   it('A02/T03, case 37: the commands take the approved commit and no other, can be run as they are printed, and come after the word that a project may have its own way', async () => {
     const { err } = await (await approved({ ...THIS, why: '`touch x` $(touch x) "\' gh pr merge' })).checks(), lines = err.split('\n').slice(2), commands = lines.filter(l => l.startsWith('gh '));
-    expect(lines[0]).toMatch(new RegExp(`^项目另有合并办法的，照项目的；合的必须是这个提交 ${HEAD}：`));
+    expect(lines[0]).toMatch(new RegExp(`^项目另有合并办法的，照项目的；合的必须是这个提交 ${HEAD}：.*合之前看一眼 PR 要合进去的分支，与问的时候不同，就另问一次。$`));
     expect(lines.join('\n')).not.toMatch(/gh pr merge|--auto|touch/);
     const dir = tempDir();
     writeFileSync(path.join(dir, 'gh'), `#!${process.execPath}\nconst a = process.argv.slice(2); require('fs').appendFileSync('ran', JSON.stringify(a) + '\\n'); if (a.includes('.id')) console.log('PR_node');\n`, { mode: 0o755 });
@@ -288,7 +332,7 @@ describe('owner-answer merge', () => {
       ['pr', 'view', '2313', '-R', 'casxi-lab/koine', '--json', 'state,headRefOid', '--jq', '.state+" "+.headRefOid'],
     ]);
     expect(err).toContain(`正好是 MERGED ${HEAD} 才算做了`);
-    expect(lines.at(-1)).toMatch(/他在对话里说的“不合并”.*还没有从网站取到/);
+    expect(lines.at(-1)).toMatch(/他在对话里说的、从网站发消息来说的“不合并”.*还没有从网站取到.*正在做事时送进来的也算/);
   });
 
   it('A02/T03, case 38: 2 where the verifier does not run, is an older one, or took the answer before it kept the questions', async () => {

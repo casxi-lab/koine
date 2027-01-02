@@ -44,7 +44,7 @@ describe('ask_merge', () => {
   it('A02/T03, design row 40: a reason is one line of at most 300 characters without the words of the sentence before it, and all that `ask` does not take is not taken', () => {
     const why = (why: string) => misfitOf({ ...THIS, why }, undefined);
     expect([why(' '), why('字'.repeat(301)), why('一\n二'), why('一\u2028二'), why('一\t二'), why('前\u202e后')]).toEqual(['why 里没有字', 'why 太长，至多 300 个字', 'why 要写成一行', 'why 要写成一行', 'why 要写成一行', 'why 里有看不见的字符']);
-    for (const words of [askOfMerge({ ...THIS, pr: 'casxi-lab/krepi#5' }).question, '他批准合并了', '批准 合　并', '批准\ufe0f合\u3164并', '只合这个提交就行', '它变了就不合，另外再问']) expect(why(words), words).toMatch(/^why 里有题面固定那一句的字样/);
+    for (const words of [askOfMerge({ ...THIS, pr: 'casxi-lab/krepi#5' }).question, '他批准合并了', '批准 合　并', '批准\ufe0f合\u3164并', '批准\u2800合并', '只合这个提交就行', '它变了就不合，另外再问']) expect(why(words), words).toMatch(/^why 里有题面固定那一句的字样/);
     // The longest still is a question for `ask`, whichever repository it is of.
     for (const r of REPOSITORIES) {
       const longest = { pr: `${r}#999999999`, head: HEAD, why: '字'.repeat(300) };
@@ -108,6 +108,6 @@ describe('what the session is told', () => {
       expect(text).toContain('要他批准合并一个 PR 的，用 atlas 的 ask_merge 工具问，不用 ask');
       expect(text).toContain('要做的事被分类器拦下了，就停住，写明要做什么，请负责人在 App 里对这个会话再说一次，不换写法绕过去。');
     }
-    expect(ASK_MERGE_TOOL.description).toMatch(/他在对话里说的“不合并”.*还没有从网站取到的.*被分类器拦下的，停住/);
+    expect(ASK_MERGE_TOOL.description).toMatch(/他在对话里说的、从网站发消息来说的“不合并”.*还没有从网站取到的.*正在做事时送进来的也算。合并被分类器拦下的，停住/);
   });
 });

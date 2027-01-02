@@ -33,7 +33,7 @@ import { isObj } from '../shared/ledger/validate.ts';
 import type { Shown } from './answers-out.ts';
 import type { Config } from './config.ts';
 import { askOwner } from './ledger.ts';
-import { type Instead, type Later, mergeAnswer } from './merge.ts';
+import { type Instead, type Later, mergeAnswer, type Since } from './merge.ts';
 
 /** An answer as the owner signed it. */
 export interface Signed {
@@ -47,8 +47,8 @@ export interface Signed {
   /** The passkey it was signed with. */
   key: string;
 }
-/** `null`: there is none of this number, or none that counts. `asked`: what it was an answer to, `null` where that was not kept, and none where there is no launcher, for then nothing is; `revoked`: its passkey counts no more. The other two are of a request with a PR (merge.ts). */
-export type Said = { ok: true; answer: Signed | null; asked?: Shown | null; revoked?: true; instead?: Instead; later?: Later } | { ok: false; code: 'stopped' | 'bad-request'; reason: string };
+/** `null`: there is none of this number, or none that counts. `asked`: what it was an answer to, `null` where that was not kept, and none where there is no launcher, for then nothing is; `revoked`: its passkey counts no more. The other three are of a request with a PR (merge.ts). */
+export type Said = { ok: true; answer: Signed | null; asked?: Shown | null; revoked?: true; instead?: Instead; later?: Later; since?: Since[] } | { ok: false; code: 'stopped' | 'bad-request'; reason: string };
 /** What is asked for: the answer with this number, or the one to this decision; or the first with what else there is to say of it as the approval of a merge (`op` is `merge`). */
 export type Wanted = { number: string; pr?: undefined } | { number: string; pr: string; head: string } | { decision: string; pr?: undefined };
 export function readQuestion(v: unknown): Wanted | undefined {

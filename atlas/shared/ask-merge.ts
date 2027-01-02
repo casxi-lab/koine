@@ -26,7 +26,7 @@ export const isListed = (pr: string, test?: string): boolean => [...REPOSITORIES
 /** What is wrong with a reason. With words of the fixed sentence in it the owner could take it for another PR's. */
 export const whyWrong = (why: string): string | undefined =>
   why.trim() === '' ? '里没有字' : /[\p{Cc}\p{Zl}\p{Zp}]/u.test(why) ? '要写成一行' : /\p{Cf}/u.test(why) ? '里有看不见的字符' : [...why].length > WHY ? `太长，至多 ${WHY} 个字`
-    : FIXED.some(w => why.replace(/[\s\p{DI}]/gu, '').includes(w)) ? `里有题面固定那一句的字样（${FIXED.join('、')}），换个说法` : undefined;
+    : FIXED.some(w => why.replace(/[\s\p{DI}\u2800]/gu, '').includes(w)) ? `里有题面固定那一句的字样（${FIXED.join('、')}），换个说法` : undefined;
 
 const before = (pr: string, head: string): string => `${YES} ${pr} 吗？${ONLY}：${head}，${MOVED}。理由：`;
 export const askOfMerge = ({ pr, head, why }: Merge): Ask => ({ question: `${before(pr, head)}${why}`, options: [{ label: YES }, { label: NO }], multiple: false });
