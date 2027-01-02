@@ -117,7 +117,18 @@ test('koine/0.4/A02/T03, case 52: a phone turns its notifications on, and what i
     cdp.on('ServiceWorker.workerRegistrationUpdated', e => ids.push(...e.registrations.map(r => r.registrationId)));
     await cdp.send('ServiceWorker.enable');
     await expect.poll(() => ids.length).toBeGreaterThan(0);
-    const brings = (n: number) => cdp.send('ServiceWorker.deliverPushMessage', { origin, registrationId: ids.at(-1)!, data: at.nth(n) });
+    // Chromium forgets a notification that is not on the screen yet when somebody asks which there are: so nobody asks before it has been shown. The site never asks.
+    const [worker] = context.serviceWorkers(), did = () => worker.evaluate(() => self.did as number);
+    await worker.evaluate(() => {
+      const show = self.registration.showNotification.bind(self.registration);
+      self.did = 0;
+      self.registration.showNotification = async (...a: unknown[]) => (await show(...a), void (self.did += 1));
+    });
+    const brings = async (n: number) => {
+      const had = await did();
+      await cdp.send('ServiceWorker.deliverPushMessage', { origin, registrationId: ids.at(-1)!, data: at.nth(n) });
+      await expect.poll(did, SOON).toBe(had + 1);
+    };
     const shown = () => page.evaluate(async () => (await (await self.navigator.serviceWorker.ready).getNotifications()).map((n: { title: string; body: string }) => [n.title, n.body]));
     await brings(0);
     await expect.poll(shown, SOON).toEqual([['atlas', '测试通知']]);
@@ -127,7 +138,7 @@ test('koine/0.4/A02/T03, case 52: a phone turns its notifications on, and what i
     await brings(1);
     await expect.poll(async () => (await shown()).toSorted(), SOON).toEqual([['atlas', '测试通知'], ['koine', '有一道题']]);
 
-    const [worker] = context.serviceWorkers(), pressed = await worker.evaluate(async () => {
+    const pressed = await worker.evaluate(async () => {
       const opened: string[] = [];
       Object.defineProperty(self.clients, 'openWindow', { value: async (url: string) => void opened.push(url) });
       const notification = (await self.registration.getNotifications()).find((n: { title: string }) => n.title === 'koine');
