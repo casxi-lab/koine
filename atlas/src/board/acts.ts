@@ -221,8 +221,8 @@ const SEAT = '停了仍占一个位子。', BREAKS = '会话停下再开，回�
 const COMES: Readonly<Record<Act, readonly string[]>> = {
   stop: ['忙着也照停：正在做的一步会断。', SEAT, '还没有送进去的命令当场了结，要做就重新签。'],
   restart: [BREAKS, '还没有送进去的推进，开好之后再送。'],
-  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
-  resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
+  pause: ['请会话写好续作文件再停，不是马上断开。', '会话正忙时，可能要等它正在做的这一轮做完才停得住；要它马上停，签“停止”。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
+  resume: ['去掉“先停一下”，让会话接着做。', '会话正忙时，可能要等它正在做的这一轮做完才接着做。', '排着的推进再看一遍前提，然后才送。'],
 };
 /** What comes of each, told before it is signed: of a session that has no seat, that cannot be opened any more, that was put away, or whose task is closed. */
 export function comesOf(act: Act, s?: SessionReport & { seat: boolean }, end?: ReturnType<typeof endOf>): readonly string[] {

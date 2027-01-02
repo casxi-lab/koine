@@ -161,7 +161,7 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
     return { tone: 'wait', word: `排队中：${on}`, next: isUrgent(c) && !isAway(reason) ? '签好 5 分钟还没有交过去，就不做了。' : next };
   },
   given: () => ({ tone: 'wait', word: '已交给调度程序', next: '还不知道送到没有，等它说。' }),
-  delivered: ({ over, reason }) => (over && reason === 'app-ledger' ? { tone: 'wait', word: '做完了一轮，台账里还没有', next: '到会话里看它做到哪里；台账后来有了，这里会改成照做了。' } : over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
+  delivered: ({ over, reason, detail }, c) => (detail === 'merged' && Object.hasOwn(MARK, c?.kind ?? '') ? { tone: 'wait', word: LATER } : over && reason === 'app-ledger' ? { tone: 'wait', word: '做完了一轮，台账里还没有', next: '到会话里看它做到哪里；台账后来有了，这里会改成照做了。' } : over ? { tone: 'wait', word: '送到了，那一轮做完了，还没有回报', next: '后台还有命令在跑，跑完可能还会报。' } : { tone: 'wait', word: '送到了，等会话回报' }),
   done: (_, c, roster) => ({ tone: 'good', word: '照做了', next: isOfApp(c, roster) ? '不用做什么。' : c?.kind === 'stop' ? stopped(c, roster) : DONE[c?.kind ?? ''] }),
   'not-followed': (s, c, roster) => {
     if (s.reason === undefined) return { tone: 'bad', word: '送到了，没有照做', next: LOOK };
@@ -171,7 +171,7 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
   },
   'no-report': ({ reason }) => (reason === 'superseded' ? { tone: 'wait', word: '送到了，没有回报：后面签的一条取代了它', next: '以后面那条为准。' }
     : { tone: 'wait', word: '送到了，做没做不知道：那一轮做完了，会话没有回报', next: LOOK }),
-  merged: () => ({ tone: 'wait', word: '送到了，和别的消息并在一起处理了，可能没有照做', next: LOOK }),
+  merged: ({ reason }) => ({ tone: 'wait', word: '送到了，和别的消息并在一起处理了，可能没有照做', next: reason === 'stuck' ? `会话报过“停住了”。${LOOK}` : LOOK }),
   'not-done': (s, c, roster) => {
     const [why, next] = whyOf(s, c, roster), mark = UNSAID.includes(s.reason ?? '') ? MARK[c?.kind ?? ''] : undefined;
     return mark ? { tone: 'bad', word: `没有说给会话：${why}`, next: `${mark}${next}` } : { tone: 'bad', word: `${s.reason === 'before-launcher' ? '没有送' : '没有做'}：${why}`, next };
