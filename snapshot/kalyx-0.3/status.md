@@ -87,7 +87,7 @@
 | kalyx/0.3/V04/T01 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-22-v04-t01-close](../../progress/history/kalyx/2026-12-22-v04-t01-close.md) |
 | kalyx/0.3/V04/T02 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-23-v04-t02-close](../../progress/history/kalyx/2026-12-23-v04-t02-close.md) |
 | kalyx/0.3/V04/T03 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v04-t03-close](../../progress/history/kalyx/2026-12-24-v04-t03-close.md) |
-| kalyx/0.3/V04/T04 | IN PROGRESS | NOT RUN | D2 勾选；批 3（recording）；[2027-01-01-v04-t04-batch2](../../progress/history/kalyx/2027-01-01-v04-t04-batch2.md) |
+| kalyx/0.3/V04/T04 | IN PROGRESS | NOT RUN | D2、D6 勾选；批 3（recording）；[2027-01-02-v04-t04-batch3](../../progress/history/kalyx/2027-01-02-v04-t04-batch3.md) |
 | kalyx/0.3/V05/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v05-t00-close](../../progress/history/kalyx/2026-12-20-v05-t00-close.md) |
 | kalyx/0.3/V05/T01 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v05-t01-close](../../progress/history/kalyx/2026-12-24-v05-t01-close.md) |
 | kalyx/0.3/V05/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v05-t02-close](../../progress/history/kalyx/2026-12-21-v05-t02-close.md) |
@@ -302,8 +302,8 @@
 | OD-C216 | 2027-01-01 | 照改，推上去 CI 过了就送 krepi 会签（推荐） | [2027-01-01-f08-t04-close](../../progress/history/kalyx/2027-01-01-f08-t04-close.md) |
 | OD-C217 | 2027-01-01 | 算，条件与 V04/T03 相同（推荐）：假设逐条写进契约与目标说明，在 Lean 中证明可以同时满足，6 个函数逐个独立审查，要证的不减少 | [2027-01-01-od-c217-plan-change](../../progress/history/kalyx/2027-01-01-od-c217-plan-change.md) |
 | OD-C218 | 2027-01-01 | 加 1 个，只在前四步要改正或证明要分两个 PR 时用，不用就不算（推荐） | [2027-01-01-od-c217-plan-change](../../progress/history/kalyx/2027-01-01-od-c217-plan-change.md) |
-| OD-C219 | 2027-01-01 | 准先写：批 2 开了以后开始，只在本机提交，不推送、不开 PR、不派审查；代码侧的证明仍等陈述批准并合入；批 2 编译优先（推荐） | — |
-| OD-C220 | 2027-01-01 | 准：条件同 OD-C219，批 2 开了以后开始，只在本机提交，随批 3 的 PR 一起审；只改这 7 条的可见性，陈述与证明不动，再多一条就另问（推荐） | — |
+| OD-C219 | 2027-01-01 | 准先写：批 2 开了以后开始，只在本机提交，不推送、不开 PR、不派审查；代码侧的证明仍等陈述批准并合入；批 2 编译优先（推荐） | [2027-01-02-v04-t04-batch3](../../progress/history/kalyx/2027-01-02-v04-t04-batch3.md) |
+| OD-C220 | 2027-01-01 | 准：条件同 OD-C219，批 2 开了以后开始，只在本机提交，随批 3 的 PR 一起审；只改这 7 条的可见性，陈述与证明不动，再多一条就另问（推荐） | [2027-01-02-v04-t04-batch3](../../progress/history/kalyx/2027-01-02-v04-t04-batch3.md) |
 | OD-C221 | 2027-01-01 | 只改计划的文字：D2 分两组。不用会话的请求，三个入口逐字节相同，只有结果取决于 max_work 的不取作这一组（会话执行按契约多计 1 单位，限额刚好不够时两边必然不同，这类由 D4 在库的会话与 REPL 之间核对）；用会话的请求，库的会话与 REPL 逐字节相同，一次性命令行核对契约规定的结果，并各配一条不用会话的同义写法、答案相同。阶段门第 3 项补一句：一次性命令行没有会话，名字与函数写在程序里，假设写在请求的作用域里。产品不变，PR 数不变，随开工记录一起合（推荐） | [2027-01-01-od-c221-plan-change](../../progress/history/kalyx/2027-01-01-od-c221-plan-change.md) |
 | OD-C222 | 2027-01-01 | 批准：填上批准编号，并入最新 main，跑完整门；门过了、并且看到新通道编译过这批文件，才合并，然后照原文去证。陈述或 6 条假设有一个字改动，哈希就变，批准作废、重新请批（推荐） | [2027-01-01-v04-t04-batch2](../../progress/history/kalyx/2027-01-01-v04-t04-batch2.md) |
 | OD-C223 | 2027-01-01 | 批准：填上批准编号，并入最新 main，跑完整门；门过了、并且看到新通道 registry-code 编译过这批文件，才合并，然后照原文去证。陈述有一个字改动，哈希就变，批准作废、重新请批（推荐） | [2027-01-01-v02-t05-batch2](../../progress/history/kalyx/2027-01-01-v02-t05-batch2.md) |
