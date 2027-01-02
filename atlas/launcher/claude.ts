@@ -151,6 +151,8 @@ export interface Arrival {
   ended?: number;
   begun?: boolean;
 }
+/** Whether the session says or does something in this line, and not Claude Code in its name: that writes one for an error of the API, and for a turn that was broken off once the conversation is opened again. */
+const isItsOwn = (l: Record<string, unknown>): boolean => l.type === 'assistant' && l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
 /** How long words without an answer are taken to begin a turn. */
 const BEGIN_MS = 60_000;
 /** Of the message of a number: how far the record was read for it, each time that it came, in order, and what the record has since a turn ended last: an answer, or since when words that may get one. */
@@ -164,9 +166,9 @@ export interface Seen {
  * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and when its turn was over. Only what Claude
  * Code itself says came from the channel counts, and of that only the outermost tag: the number also stands in what the session writes, and may in a brief. At the end of each
  * turn Claude Code writes `turn_duration`, also where an agent goes on in the background, for which the session's file says busy. A record of a version that writes none has no
- * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor, most often, is one written for a
- * turn that an error of the API broke off, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it is at
- * once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
+ * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor is one written for a turn that a stop
+ * broke off, or, most often, an error of the API, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it
+ * is at once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
  */
 export function readOn(file: string, number: string, seen: Seen, clock: number, state?: SessionFile): void {
   const { arrivals } = seen, fd = openSync(file, 'r');
@@ -189,8 +191,8 @@ export function readOn(file: string, number: string, seen: Seen, clock: number, 
     if (!l || l.isSidechain === true) continue;
     const came = arrivalIn(l, number);
     if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
-    if (own && l.type === 'assistant') own.begun = l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
-    if (l.type === 'assistant') seen.next = 'answered';
+    if (own && l.type === 'assistant') own.begun = isItsOwn(l);
+    if (isItsOwn(l)) seen.next = 'answered';
     else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;
     else if (l.type === 'system' && l.subtype === 'turn_duration') {
       areOver(() => true);
