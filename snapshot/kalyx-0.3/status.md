@@ -17,7 +17,7 @@
 | kalyx/0.3/F07 | PLANNED | NOT RUN | 收尾；3 个任务 |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一；4 个任务；T00–T03 COMPLETE |
-| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二；6 个任务；T00–T04 COMPLETE |
+| kalyx/0.3/V02 | IN PROGRESS | NOT RUN | 承接二；6 个任务；T00–T04 COMPLETE；T05 IN PROGRESS |
 | kalyx/0.3/V03 | COMPLETE | PASS | 数值内核的规格与精化一；2 个任务；T00、T01 COMPLETE |
 | kalyx/0.3/V04 | IN PROGRESS | NOT RUN | 数值内核的规格与精化二；5 个任务；T00–T03 COMPLETE；T04 IN PROGRESS |
 | kalyx/0.3/V05 | COMPLETE | PASS | 值模型、集合与值编码的规格与精化；7 个任务；T00–T06 COMPLETE |
@@ -80,7 +80,7 @@
 | kalyx/0.3/V02/T02 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-20-v02-t02-close](../../progress/history/kalyx/2026-12-20-v02-t02-close.md) |
 | kalyx/0.3/V02/T03 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v02-t03-close](../../progress/history/kalyx/2026-12-24-v02-t03-close.md) |
 | kalyx/0.3/V02/T04 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-24-v02-t04-close](../../progress/history/kalyx/2026-12-24-v02-t04-close.md) |
-| kalyx/0.3/V02/T05 | PLANNED | NOT RUN | 未开工 |
+| kalyx/0.3/V02/T05 | IN PROGRESS | NOT RUN | [2027-01-01-v02-t05-start](../../progress/history/kalyx/2027-01-01-v02-t05-start.md) |
 | kalyx/0.3/V03/T00 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-21-v03-t00-close](../../progress/history/kalyx/2026-12-21-v03-t00-close.md) |
 | kalyx/0.3/V03/T01 | COMPLETE | PASS | D1–D6 勾选；批 5；[2026-12-24-v03-t01-close](../../progress/history/kalyx/2026-12-24-v03-t01-close.md) |
 | kalyx/0.3/V04/T00 | COMPLETE | PASS | D1–D4 勾选；批 2；[2026-12-21-v04-t00-close](../../progress/history/kalyx/2026-12-21-v04-t00-close.md) |
