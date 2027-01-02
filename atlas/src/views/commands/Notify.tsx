@@ -24,6 +24,9 @@ export function Notify({ topic }: { topic: unknown }) {
       setNow({ ...value, here: await look(value) });
     } catch (e) {
       setError(`${failed}：${(e as Error).message}`);
+      // It may stand otherwise by now, as where he was asked and refused.
+      const here = now && (await look(now).catch(() => undefined));
+      if (here) setNow(v => v && { ...v, here });
     } finally {
       setBusy(false);
     }
@@ -51,7 +54,7 @@ export function Notify({ topic }: { topic: unknown }) {
                   <li key={p.id} className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3" data-phone={p.id}>
                     <div className="min-w-0 flex-1 basis-56">
                       <p className="text-ink-1">第 {i + 1} 台{p.id === ownId() && '（这台）'}</p>
-                      <p className="text-[12px] text-ink-3">{p.service} · {formatTime(p.opened)} 打开 · 上次确认 {formatTime(p.seen)}</p>
+                      <p className="text-[12px] text-ink-3">{p.service} · {formatTime(p.opened)} 从 {new URL(p.origin).host} 打开 · 上次确认 {formatTime(p.seen)}</p>
                       {wrong && <SaidLine said={wrong} />}
                     </div>
                     {!p.state && <Button disabled={busy || p.testing} onClick={() => void step(() => ask({ test: p.id }))}>{p.testing ? '正在发测试' : '发一条测试'}</Button>}

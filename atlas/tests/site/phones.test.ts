@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { HERE, type Here, OPENS, type PhoneRow, phoneSaid, phonesSaid } from '../../src/board/phones.ts';
 
 const AT = '2027-01-15T08:30:12Z', when = (t: string) => `<${t}>`;
-const phone = (more: Partial<PhoneRow> = {}): PhoneRow => ({ id: '0'.repeat(16), service: 'Apple', opened: AT, seen: AT, ...more });
+const phone = (more: Partial<PhoneRow> = {}): PhoneRow => ({ id: '0'.repeat(16), service: 'Apple', origin: 'https://atlas.example', opened: AT, seen: AT, ...more });
 
 describe('the words of a phone', () => {
   it('A02/T03, row 14: to how many the last notification went, each with a second of its own, and that this is not that they showed it', () => {

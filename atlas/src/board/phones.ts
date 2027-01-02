@@ -8,6 +8,8 @@ import type { Said } from './command.ts';
 export interface PhoneRow {
   id: string;
   service: string;
+  /** The address of the site that it was opened from. */
+  origin: string;
   opened: string;
   seen: string;
   testing?: true;

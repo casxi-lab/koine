@@ -167,6 +167,19 @@ test('koine/0.4/A02/T03, case 53: what a phone lacks, and that it is told no mor
       await other.close();
     }
 
+    // He is asked, and refuses.
+    const other = await browser.newContext({ extraHTTPHeaders: LOGIN }), its = await other.newPage();
+    await its.addInitScript(() => {
+      let permission = 'default';
+      Object.defineProperty(self.Notification, 'permission', { get: () => permission });
+      self.Notification.requestPermission = async () => (permission = 'denied');
+    });
+    await its.goto(`${origin}/commands`);
+    await its.getByRole('button', { name: '打开通知' }).click();
+    await expect(here(its)).toContainText('这台手机不许这个网站发通知', SOON);
+    await expect(its.locator('#phones').getByRole('button')).toHaveCount(0);
+    await other.close();
+
     await press('打开通知');
     await expect(here(page)).toHaveAttribute('data-here', 'on', SOON);
     // The registration is gone from the phone.
@@ -191,6 +204,7 @@ test('koine/0.4/A02/T03, case 53: what a phone lacks, and that it is told no mor
     service.answers = () => 413;
     await press('发一条测试');
     await expect(page.locator('[data-phone]')).toContainText('通知没有发成：推送服务答 413', SOON);
+    await expect(page.locator('[data-phone]')).toContainText(`从 ${new URL(origin).host} 打开`);
     // At another page of the site it says that it is still there.
     const seen = () => page.evaluate(async () => ((await (await fetch('/api/push')).json()) as { phones: { seen: string }[] }).phones[0].seen), before = await seen();
     await page.goto(`${origin}/decisions`);
