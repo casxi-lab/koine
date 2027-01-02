@@ -1,0 +1,20 @@
+sample_id	kyklo_golden_name	extension_codes	summary
+甲-0	golden_two_circles_left_right_switch	none	Two-circle intersection Left=(4,3), branch switch to Right=(4,-3), exact undo and roundtrip
+甲-3	golden_two_circles_contained_recovery_quadratic	none	Two-circle intersection moves into containment at (1,0) and recovers at (3,0) with Left=(25/6, 5*sqrt(11)/6)
+乙-2	golden_concentric_circles_fixed_label_recovery	none	Equal-radius circles pass concentric (0,0) to (-6,0), Left=(-3,-4) matches both detours around origin
+丙	golden_angle_bisector_ray_and_directed_lines	30,31	Three-point angle bisector ray across straight angle and two-directed-line Sum/Diff bisectors under reversal
+丁-1	golden_directed_angle_two_full_turns	none	Directed angle walks 8-segment two-lap polyline around origin yielding winding turns=2 with None note
+丁-5	golden_winding_reach_initial_ray_from_clockwise	none	Reaching initial ray from clockwise side (12,-5)->(13,0)->(12,5) increments immediately: turns 0->1->1
+丁-6	golden_winding_touch_initial_ray_from_cw_and_retreat	none	Touching initial ray from clockwise side and retreating (12,-5)->(13,0)->(12,-5): turns 0->1->0
+丁-7	golden_winding_touch_initial_ray_from_ccw_and_retreat	none	Touching initial ray from counterclockwise side and retreating (12,5)->(13,0)->(12,5): turns 0->0->0
+丁-8	golden_winding_leave_initial_ray_to_clockwise	none	Leaving initial ray to clockwise side (12,5)->(13,0)->(12,-5) decrements only on departure: turns 0->0->-1
+丁-10	golden_winding_reflected_across_x_axis	none	Reflecting two-turn directed angle across x-axis recasts winding 0->-1 at start and 2->-3 at end
+戊-2	golden_collinear_circumcircle_branch_swap	none	Circumcircle crosses collinear C=(0,0) from (0,1/2) to (0,-1/2); fixed Left label swaps (1,0) to (-1,0)
+己-4	golden_ray_circle_ordered_on_full_line	none	Ray-circle intersections ordered on full line before ray clipping keep First and Last continuous across a=4,5,6
+己-6	golden_secant_known_point_other_continuous	none	Secant from circle point A=(5,0) across tangency: Last sticks at A while Other moves (0,5)->(5,0)->(0,-5)
+己-11	golden_out_of_bounds_descendant_and_winding_note	none	Out-of-bounds segment intersection recovers same branch while downstream circumcircle Left flips and angle note marks PossiblyDiscontinuous
+己-14	golden_derived_perpendicular_direction_invariant	none	Perpendicular line inherits 90-degree CCW direction of base line, keeping Last=(0,5) as C crosses AB
+己-16	golden_unlabeled_descendants_after_out_of_bounds	31,32	Unlabeled descendants (bisector ray, ray, three-point arc, and circle point) change side after parent out-of-bounds recovery
+己-21	golden_common_tangents_and_circle_order_swap	34	Four common tangents of circles (0,0;r=7) and (10,0;r=1) match exact tangent points; circle swap flips Outer and preserves Inner
+己-22	golden_two_circles_inversion_label_parity	35	Inverting two-circle Left=(4,3) across centers (0,10), (2,0), (-2,0) yields Right, Right, Left by interior-circle count parity
+己-23	golden_reflection_recast_perpendicular_and_square	none	Reflecting perpendicular-circle Last=(0,5) and left-side square across x-axis recasts to First=(0,-5) and right-side square
