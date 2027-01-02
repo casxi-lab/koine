@@ -234,10 +234,12 @@ describe('owner-answer merge', () => {
     const first = await sends('message', { session: '1a2b3c4d' }), pause = await sends('pause', { task: TASK });
     // It comes late, with a verifier that was away: an answer is taken then, and a message is not.
     const late = await r.command({ kind: 'message', at: now(), target: { session: '1a2b3c4d' }, body: { text: '别合' } });
+    const stop = await r.command({ kind: 'stop', at: now(), target: { session: '1a2b3c4d' }, body: {} });
+    await sends('stop', { session: '7e7e7e7e' });
     chain.mac.world.now += 400_000;
-    expect(await r.send(late)).toMatchObject({ status: 'refused', reason: 'expired' });
+    for (const c of [late, stop]) expect(await r.send(c)).toMatchObject({ status: 'refused', reason: 'expired' });
     const said = await lines();
-    expect(said[2]).toBe(`他签了这一条以后，又从网站签过：给会话 1a2b3c4d 的消息 ${first.number}、给 ${TASK} 的“先停一下” ${pause.number}、给会话 1a2b3c4d 的消息 ${(await identify(late)).number}（没有收下，会话看不到：expired）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`);
+    expect(said[2]).toBe(`他签了这一条以后，又从网站签过：给会话 1a2b3c4d 的消息 ${first.number}、给 ${TASK} 的“先停一下” ${pause.number}、给会话 1a2b3c4d 的消息 ${(await identify(late)).number}（没有收下，会话看不到：expired）、给会话 1a2b3c4d 的“停止” ${(await identify(stop)).number}（没有收下，会话看不到：expired）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`);
     expect(said[3]).toMatch(plain);
   });
 
