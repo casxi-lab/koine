@@ -381,7 +381,7 @@ Visual language (from the old timeline, fixed per the dataviz method):
   workflow `.github/workflows/e2e.yml` for pull requests and pushes to `main` that change `atlas/`; it is not
   a required check (OD-D459); `e2e/whole.spec.ts`, a command from the page to a session and back, and `e2e/push.spec.ts`, a notification in a browser that shows it, have a job of their own there, with the
   ledger's PostgreSQL. A case is added in a spec file the list has whole, or by a line of its own; the
-  comment at the end of the list names the cases left out (none now), by the task that replaces them, and
+  comment at the end of the list names the cases left out, those of `push.spec.ts`, and
   `tests/ci/e2e-list.test.ts` checks the list against the specs. The command that starts the dev server
   writes the fixture bundle first, when there is no bundle: vite may answer 404 for a file written to
   `public/` once it is up. An open page always has a request waiting
