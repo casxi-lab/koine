@@ -5419,6 +5419,13 @@ before (`verifier/tests/without-launcher.test.ts` holds it to a sample taken the
   it waits the agent is asked every half a minute, and what that said last stands until then, also when the session is at work besides.
 - 先停一下, 继续, a stop and a restart are not in the ledger. They are done at once, also while the ledger agent is away, and only within five minutes of
   being signed.
+- **先停一下 and 继续 are said again as a message is** (OD-D735; below, and by the same code), for what comes into a turn that is going on may be done there or not: when that turn is over and the next one has not begun, also with an agent in the background.
+  Neither stops the turn that is going on: 先停一下 keeps the session from going on after it, and the site says so before it is signed. In this they differ from a message:
+  - 先停一下 is done when a turn of its own is over in which the session said or did something, whatever it reports. 没有做, reported there, is its end as not done. What it reports in another turn does not end it, not even 停住了 or 做了: the turns that the agents in the background begin come after that.
+  - 继续 is done as soon as the session says or does something in a turn of its own, or reports 做了 in another.
+  - The later one ends the earlier at once. Before each time it is looked at whether the mark of the task is still what it has made it, and the task not closed. The five minutes are for the first time alone.
+  - In each session they come before the messages and answers that wait to be said again. A launcher that was started again says them again too, for their words are in the program and not with the process that took them; and where the one before was stopped as it was about to, and the record does not have it, after ten seconds at rest or two minutes.
+  - Where one came into other turns all four times, the site says so, and that the session had said 停住了, if it had.
 - What concerns a whole stage (核对阶段门, and a plan change or a notice of a stage) is not sent anywhere: the owner hands it to the project session.
 - An advance that came while there was no launcher is not carried out: the owner was told then to hand it on himself. Nor is what was still in the queue when
   the config named none any more (one line in `nonces.jsonl`, at the first start without the key): on the site it is then as if there had never been one.
