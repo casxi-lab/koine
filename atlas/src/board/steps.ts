@@ -7,6 +7,7 @@ import type { EntityId, ProjectId } from '../../shared/model.ts';
 import { decisionsHolding, decisionsNaming as namingIn, ledgerFacts } from '../../shared/ledger/facts.ts';
 import { nextSteps, type LedgerFacts, type NextResult, type PlanStage, type TaskFacts } from '../../shared/ledger/next.ts';
 import { groupOf, type Group, type LedgerEvent, type Projection, type TaskState } from '../../shared/ledger/projection.ts';
+import { sessionNameOf } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
 import { planOf } from './plan.ts';
@@ -103,6 +104,11 @@ export function lastEvent(recent: LiveState['recent'], subject: string, test: (e
     for (const e of eventsOf(recent)) all.set(e.subject, [...(all.get(e.subject) ?? []), e]);
   }
   return all.get(subject)?.findLast(test);
+}
+/** The task whose session has registered a question itself; none of one that the session of the project has, or whose event the page does not hold. */
+export function askerOf(recent: LiveState['recent'], decision: string): EntityId | undefined {
+  const e = lastEvent(recent, decision, e => e.type === 'decision.open' && !e.corrects), [task] = Array.isArray(e?.payload.tasks) ? e.payload.tasks as unknown[] : [];
+  return typeof task === 'string' && (e!.actor as { session?: unknown } | undefined)?.session === 'task' && e!.payload.asked_by === sessionNameOf(task) ? task : undefined;
 }
 
 /** When the event `seq` happened, where it is one of the recent ones. */

@@ -1,0 +1,57 @@
+statement	kind	location	functions	refinement	note
+DoubleDoubleNormalization	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:46-72	normalize;DoubleDouble::from_binary64;DoubleDouble::from_parts;DoubleDouble::negate;DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	NormalizeRefines;FromBinary64Refines;FromPartsRefines;DoubleDoubleNegateRefines;AddRefines;SubtractRefines;MultiplyRefines;DoubleDoubleCodeNormalized;DoubleDoubleCodeConstruction	七款，逐款见下；第 4–7 款搬到代码上，第 1–3 款是实数读数的数学
+DoubleDoubleNormalization#1	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:47-52	-	-	不接：规范形的等价写法、取负的值与单个数的规范形，说实数对，代码里没有这个类型；证明里用
+DoubleDoubleNormalization#2	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:53-54	-	-	不接：低位至多半个 ulp、高位零则低位零，是 DD.Normalized 的推论；CodeNormalized 给出前提后直接可用
+DoubleDoubleNormalization#3	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:55-56	-	-	不接：存储数由值决定；对代码的结果，CodeNormalized 给出前提后直接可用
+DoubleDoubleNormalization#4	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:57-59	DoubleDouble::from_binary64	FromBinary64Refines;DoubleDoubleCodeConstruction	代码上照样说：值不变，高位逐位相同，低位 +0，满足不变量
+DoubleDoubleNormalization#5	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:60	DoubleDouble::negate	DoubleDoubleNegateRefines;DoubleDoubleCodeNormalized	代码上照样说：取负保持不变量，两部分的读数都变号
+DoubleDoubleNormalization#6	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:61-69	normalize;DoubleDouble::from_parts	NormalizeRefines;FromPartsRefines;DoubleDoubleCodeConstruction	代码上照样说：恰为两部分之和；None 恰在 TwoSum 的一个结果非有限时；量级之和至多 2^1022 时有结果。TwoSumExact 用已证的定理消去
+DoubleDoubleNormalization#7	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:70-72	DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	AddRefines;SubtractRefines;MultiplyRefines;DoubleDoubleCodeNormalized	代码上照样说，对任意字段；这就是义务 dd-normalized 的主体
+DoubleDoubleErrorDomains	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:103-171	DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	七款，逐款见下；本条不说算法满足界，只说界与定义域本身；代码满足界由三条 CodeBound 新说
+DoubleDoubleErrorDomains#1	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:104-107	-	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	常数与阈值的算术；三条界直接用这里的 ddAddError、ddMulError
+DoubleDoubleErrorDomains#2	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:108-117	-	-	不接：定义域非空，说操作数；因此三条 CodeBound 不是空话
+DoubleDoubleErrorDomains#3	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:118-120	DoubleDouble::subtract	DoubleDoubleCodeSubBound	减法的界由加法的界得出；证明直接用
+DoubleDoubleErrorDomains#4	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:121-139	DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound;DoubleDoubleVectorWitnesses	门槛上的约束对任何满足界的方法成立，所以对代码成立；W49、W57、W65、W68 是门槛本身，W69、W75、W76 在门槛之外一点
+DoubleDoubleErrorDomains#5	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:140-160	DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	拒绝从不作答、答错零、答不规范的对；对代码由三条 CodeBound 得出
+DoubleDoubleErrorDomains#6	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:161-169	DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	拒绝常零与只算高位；对代码由三条 CodeBound 得出
+DoubleDoubleErrorDomains#7	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDouble.lean:170-171	-	-	不接：相对误差换成区间的实数引理，代码里没有对应的函数
+DoubleDoubleWitnesses	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:33-58	DoubleDouble::add;DoubleDouble::multiply	DoubleDoubleVectorWitnesses	五款，逐款见下
+DoubleDoubleWitnesses#1	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:34-35	-	-	不接：(1, 2^-53) 规范而值不可表示，说实数对
+DoubleDoubleWitnesses#2	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:36-37	DoubleDouble::from_parts	DoubleDoubleVectorWitnesses	说实数对；同一对作 from_parts 的输入是 W31，得到一个数 2 - 2^-52
+DoubleDoubleWitnesses#3	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:38-44	DoubleDouble::add;DoubleDouble::multiply	DoubleDoubleVectorWitnesses	两个算例在代码上是 W41、W59
+DoubleDoubleWitnesses#4	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:45-51	DoubleDouble::add	DoubleDoubleVectorWitnesses	精确和是 maxFinite 而没有结果，在代码上是 W52
+DoubleDoubleWitnesses#5	陈述的一款	kalyx@671efc663:verification/Kalyx/Statements/Binary64/DoubleDoubleWitnesses.lean:52-58	DoubleDouble::multiply	-	不接：说没有可表示的一对在 2^-90 之内，是界必须有下限的理由；算法在这对操作数上的结果是规格上的 W78
+DD	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:36-38	-	DoubleDoubleCodeNormalized;DoubleDoubleCodeConstruction;DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	实数读数；经 Standard 进入四条性质陈述
+DD.value	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:43	-	DoubleDoubleCodeConstruction;DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	一对的值
+DD.Normalized	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:47-48	-	DoubleDoubleCodeNormalized	经 Standard
+DD.neg	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:51	DoubleDouble::negate	DoubleDoubleCodeNormalized	取负后的读数
+DoubleDoubleBits	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:58-61	DoubleDouble::high;DoubleDouble::low	HighRefines;LowRefines	存储的两个位模式，两个字段由 high、low 取出；底稿的 patternsOf、storedOf 与代码的结构互逆，所以每对位模式都是一个字段组合
+DoubleDoubleBits.Reads	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:66-67	-	DoubleDoubleCodeNormalized	经 Standard
+DoubleDoubleBits.Standard	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:71-72	DoubleDouble::from_binary64;DoubleDouble::from_parts;DoubleDouble::negate;DoubleDouble::add;DoubleDouble::subtract;DoubleDouble::multiply	DoubleDoubleCodeNormalized;DoubleDoubleCodeConstruction;DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	存储数的不变量，低位零是 +0
+finiteBits	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:77-78	finite	FiniteRefines	逐位
+canonicalLow	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:81	normalize	NormalizeRefines	在 ddNormalize 里；代码写成两支
+ddFromBinary64	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:84-85	DoubleDouble::from_binary64	FromBinary64Refines	逐位；错误只说种类、没有位置、没有 cause frame
+ddNegate	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:88-90	DoubleDouble::negate	DoubleDoubleNegateRefines	逐位，任意字段
+Primitives.ddNormalize	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:97-101	normalize	NormalizeRefines	逐位，任意两个位模式
+Primitives.ddFromParts	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:104-105	DoubleDouble::from_parts	FromPartsRefines	逐位
+Primitives.ddAdd	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:109-115	DoubleDouble::add	AddRefines	逐位，任意字段；次序、操作数与代码相同
+Primitives.ddSub	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:118	DoubleDouble::subtract	SubtractRefines	逐位，任意字段
+Primitives.ddMul	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:122-130	DoubleDouble::multiply	MultiplyRefines	逐位，任意字段；次序、操作数与代码相同
+RelErrorBound	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:138	-	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	经三个义务
+unitRoundoff	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:141	-	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	经两个常数
+ddAddError	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:144	DoubleDouble::add;DoubleDouble::subtract	DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound	3u^2 + 13u^3
+ddMulError	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:147	DoubleDouble::multiply	DoubleDoubleCodeMulBound	4u^2
+DDAddBound	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:152-157	DoubleDouble::add	DoubleDoubleCodeAddBound	V04/T01 留给精化的义务，一字不改地用
+DDSubBound	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:160-165	DoubleDouble::subtract	DoubleDoubleCodeSubBound	同上
+DDMulBound	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:173-180	DoubleDouble::multiply	DoubleDoubleCodeMulBound	同上
+answerAt	规格定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/DoubleDouble.lean:185-188	-	-	不接：只供 DoubleDoubleErrorDomains 说界约束哪些操作数，不是代码的函数
+PublicScalarBoundary	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/PublicBoundary.lean:31-54	DoubleDouble::from_binary64;DoubleDouble::from_parts;nonfinite_input	FromBinary64Refines;FromPartsRefines;NonfiniteInputRefines	末两款说两个构造函数恰在公开边界报错；经精化对代码成立
+BitPatternDecoding	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/Bits.lean:27-53	is_finite;is_zero;negate	IsFiniteRefines;IsZeroRefines;NegateRefines	V04/T00 的规格；逐个函数对到规格的位函数，再由本条接到 ofBits
+PrimitiveRefinementBoundary	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/Eft.lean:38-57	nearest_add;nearest_mul;nearest_fma;sum_and_error;product_and_error	DoubleDoublePremisesSatisfiable;NormalizeRefines;AddRefines;SubtractRefines;MultiplyRefines	第 1 款给出参照的 P，前提因此能同时满足；第 3 款把 Format.twoSum、Format.twoProduct 接到 Primitives.twoSum、Primitives.twoProduct，所以这几条要带 P.Refines
+ErrorFreeTransformations	陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/Eft.lean:63-79	sum_and_error;product_and_error	-	证明里用：和可表示时误差是 +0；所以 normalize 把低位零换成 +0 的一支从外面看不出
+TwoSumExact	义务定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/Primitives.lean:81-85	sum_and_error	DoubleDoubleCodeConstruction;DoubleDoubleCodeNormalized;DoubleDoubleCodeAddBound;DoubleDoubleCodeSubBound;DoubleDoubleCodeMulBound	V04/T02 已证，对任意格式；用定理消去，不作假设
+TwoProductExact	义务定义	kalyx@671efc663:verification/Kalyx/Spec/Binary64/Primitives.lean:90-95	product_and_error	DoubleDoubleCodeMulBound	V04/T02 已证；只在 |xy| >= 2^-969 时精确，乘法的界在 |ab| >= 2^-916 时由高低位的夹逼得到这个条件
+TwoSumRefines	精化陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftRefinement.lean:58-62	sum_and_error	DeliversTwoSum	说 binary64-eft 的译文，前提是 P.Refines、DeliversAdd、DeliversSub；本目标的假设照它的结论逐字写
+TwoProductRefines	精化陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftRefinement.lean:67-71	product_and_error	DeliversTwoProduct	说 binary64-eft 的译文，前提是 P.Refines、DeliversMul、DeliversFma；本目标的假设照它的结论逐字写
+TwoSumExactHolds	精化陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftRefinement.lean:77-84	sum_and_error	-	第 1 款（任意格式）由不到达生成代码的模块证出，可直接用；第 2 款说另一份译文，不用
+TwoProductExactHolds	精化陈述	kalyx@671efc663:verification/Kalyx/Statements/Binary64/EftRefinement.lean:91-99	product_and_error	-	同上

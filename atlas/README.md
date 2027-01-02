@@ -68,7 +68,7 @@ npm run -s ledger:rollback -- --project <key> [--out <worktree>]  # render a swi
 npm run -s ledger:rebuild -- --repo <clone> --server <url> --token-file <file>  # rebuild the ledger from the ledger branch (see Rebuild)
 npm run -s ledger:rebuild:bundle -- <out.mjs>  # bundle the rebuild into one file for installing (see Rebuild)
 npm run -s ledger:bench -- --dir <new dir>  # time a rebuild on a large generated sample (see Rebuild)
-npm run -s live:bench -- --dir <new dir> [--pages | --stage <sessions>]  # time how long an event, or a session's report, takes to reach an open page (see The live channel)
+npm run -s live:bench -- --dir <new dir> [--pages | --stage <sessions> | --ask <sessions>]  # time how long an event, a session's report or its question takes to reach an open page (see The live channel)
 npm run -s pulls:bench -- --dir <new dir>  # the same for GitHub's events and /prs (see The open pull requests)
 npm run -s commands:bench -- --dir <new dir>  # time how long a command of the owner's takes from the click to its result (see The owner's commands)
 npm run -s ledger:review -- --repo <koine clone>  # the periodic review of the ledger (see Periodic review)
@@ -2534,6 +2534,13 @@ are in [deploy/README.md](deploy/README.md#tests).
   `mirror-unknown` when no mirror runs), or, for a project founded on the ledger, once the mirror went
   past that commit, on which its row first appears and reads 台账 (`mirror.ts`, below: it writes nothing
   there, no floor either); at any other commit `not-mirrored`.
+- **The session of a task may take decision numbers and register its own questions** (koine/0.4/A02/T03, design rows 11 to 15), and no other new number: a `decision.open` without
+  `corrects`, in a project that is switched, with that task alone in `tasks`, no criteria but that task's, the session's own name in `asked_by`, and no `note`, for nothing looks at what stands in one. What the text may be (`shared/ask.ts`) and how many there may be, 12 in 24 hours and 8 without an answer, those
+  that wait in the queue too, is judged here as well, so the writing tool is no way around it. Who has registered a decision first, and when, is in the facts index (`registrations` in `facts.ts`), not in the projection; a
+  correction changes neither. To such a question only an answer that the owner has signed is taken, or one that the project's session has written down: the one who asks does not answer himself
+  (`ask-answer`). `take` with `events` judges them all together first, and gives a number for each or none, and without them it gives the session of a task none (`ask-without-questions`); where the lease ends before that, the agent has another one in its own name
+  (`ledger-agent`), and a task's session still writes no `id.lease`. What it cannot tell: **the task and the kind of a session are what the writer says they are.** Only the project is known for sure. One that says it is a task's session is
+  held to all this whichever way it comes; a program of the same user that says it is the project's is not, as before.
 - `ledger/agent/` is the ledger agent, the only writer: `worktree.ts` recognises the project from the
   working directory of the process on the socket, which `socket.ts` reads (below; never from the
   request; koine/0.3/A05/T03 D3, DD-278) (absolute and normalised; `worktrees/<repository>/<topic>`;
@@ -4495,7 +4502,7 @@ An open page follows the ledger and a few facts beside it without loading again 
   the e2e tests always run beside a waiting request: a spec waits with `quiet(page)` of `e2e/quiet.ts`,
   since Playwright's `networkidle` never comes.
 
-`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions>]`
+`npm run -s live:bench -- --dir <new dir> [--site <built site>] [--data <bundle>] [--count <n>] [--seed <n>] [--pages | --stage <sessions> | --ask <sessions>]`
 (`ledger/live-bench.ts`, after `npm run build`, through the heavy-jobs lock) reads how long an event takes:
 the test service serves the built site, headless Chromium opens it, `--count` events (default 60) go
 through the agent's socket at uneven intervals set by the seed, and each is timed from before the write until
@@ -4512,6 +4519,14 @@ same time, `--count` times each, every one with a task, a worktree and a channel
 needs `npm ci` in `launcher/` too. The figures are of all, of the time that all sessions share (`together`) and of each, and it exits 1 where a report did not arrive or p95 is over 10 seconds. `--count` is at most the 60 that a session may report in an
 hour; fifty of each of two sessions take about four minutes. Not in it are the way to homelab, for the ledger and the site are on this machine; what a page spends on a ledger that is long, for this one begins empty;
 and the reading of koine's own plans, for there is one small page.
+
+With `--ask <sessions>` (`ledger/ask-bench.ts`; koine/0.4/A02/T03, case 2) it is a [question](#questions-of-a-session-to-the-owner) of a session's, from before its `ask` is called until 现在等你的 on an open 待你决定 has its number. It needs what `--stage` needs; what the launcher does of a
+question is its own code, with its half second between two rounds. Up to nine sessions ask `--count` times each, and go on with another task after eight, for no more may wait for an answer. It exits 1 where a question is not there or p95 is over 10 seconds; `told` is how long the sessions waited for their
+numbers. The reading of the criterion, 100 questions by five sessions at the same time, takes some minutes:
+
+```sh
+npm run -s live:bench -- --dir <new dir> --ask 5 --count 20
+```
 
 Tests: `tests/site/live.test.ts` (every transition, on a clock of its own), `tests/ledger/live.test.ts`
 (against the atlas server on the loopback: a page cut off three times and a page loaded at the end hold the
@@ -4630,11 +4645,15 @@ by hand or read from a text, a title or a narrative cell.
   to read there is no number, which would say that nothing waits; the board has — for 可开工 and 等你 then, and the
   overview's 在做 says 在走 alone.
 - A question holds up a task it names once that is in hand, from the claim of its start on, though the record of that is not merged
-  (`going` of `board()`); one that names only tasks not begun can wait.
+  (`going` of `board()`); one that names only tasks not begun can wait. Not one that the session of a task has asked itself
+  (`askerOf`; koine/0.4/A02/T03): that session waits, whether its start is in the ledger yet or not, until the task is closed or
+  cancelled. Only the event says who has asked: where the page does not hold it, as in the little that a phone begins with, the
+  question is among those that can wait.
 - In `mine` a thing is of one of three kinds: 授权, a merge to approve or an operation a session wants to do; 处置, a stopped
   task or a session that stands still without one; 回答, a question of the ledger or of a session. The sessions are those that
   stand at a prompt in the app (`prompts.ts`) or, with no task, are blocked; what the ledger and a session both say of one
   task is one thing. The longest is first, and before it what began before the events the page holds, 等了 … 以上.
+- The page 待你决定 and the questions of the page 命令 have those of a project together, and of these those of a task, each group where the one of it stands that has waited longest (`together` in `todo.ts`; koine/0.4/A02/T03). A question that a task's own session has asked says so (`askerOf` in `steps.ts`).
 - A session that begins to ask writes no event of the ledger. The row of its task then waits for the owner (`whomNow`), and
   with it the column of the board, the dot of the milestone, the number and the page of the task.
 - The overview shows the first three, one more beside one that is open, and what else there is as a line of numbers;
@@ -4645,8 +4664,8 @@ by hand or read from a text, a title or a narrative cell.
   session; where the last events do not have that answer it still waits for the agents. `/sessions` says whom a *session*
   waits for, and has a rule of its own.
 - The cards stand in four groups (`askGroup`): what holds up work in progress (a merge to approve, a stopped
-  task, a question that names a task in hand or that one waits for); a gate to pass, a task to close; a batch to open, a
-  task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
+  task, a question that names a task in hand or that one waits for, or that a task's session has asked); a gate to pass, a
+  task to close; a batch to open, a task to start; the other questions, 要你回答（不急）, as they were asked. The first is `mine`, the next two are `lead`, for the
   project's session does these (DD-575), the last is `later`.
 - A rejected claim is said with the reconciler's reason. One disposition is left out (DD-587): of a finding that is settled
   already, by whichever disposition, rejected because the finding is not assigned to the task (`not-assigned`). Nothing is
@@ -5349,6 +5368,7 @@ node <out.mjs> --config <file> keys | status [--json] | enrol <label> | revoke <
   (`Halt`): `write-failed`, `files-damaged`, `files-missing` and `files-old` (the ledger holds a command that these files do
   not, or has one void whose passkey is not revoked here) until a person has looked and started it again; `recovering` until
   `recover` was run to its end; `clock` until the clock is right again.
+- `answers-out.ts` keeps `answers.jsonl`: what was asked, and how far each answer is on its [way to the session](#questions-of-a-session-to-the-owner) that has asked it. No command waits for that file, and a damaged line in it is passed over.
 - `keys.ts` reads and writes `keys.json`; `enrol.ts` judges an enrolment; `commands.ts` has the local
   commands. `keys.json` is read again at every command, so a revocation counts without a restart. A key whose registration
   was lost is there by its name alone, revoked: the ledger has that name, and the next key takes the one after.
@@ -5538,7 +5558,7 @@ launcher reads from the connection and its roster, and no tool asks.
 - It starts a program for each event anew (`writer.ts`, `ledger-writer.mjs` where it is installed), by absolute paths and with an empty environment, in a worktree of the project, for the agent recognises the project by that alone.
   The channel server itself stays in `/`. Nothing is written in the worktree, and nothing that lies there is run.
 - Which worktree, `worktree.ts` finds right before: the task's own by its name, the last of several, else another of the project's. The launcher's log says which it was. Without any, the event is not written, and the session and the site say so.
-- The program refuses by itself what is not on its list: another type than the four, another task's or project's subject, a project that there is not, and with that whatever takes a new number.
+- The program refuses by itself what is not on its list: another type than the five, another task's or project's subject, a project that there is not, and a new number for anything but a [question](#questions-of-a-session-to-the-owner) of the task's own.
 - It asks again with the same id when no answer comes, for not quite a minute; then it says that nobody knows, and nobody is to write it again. One that waits in the agent's queue, or may, is asked after until it is
   stored or refused, and the session hears of it with the next answer of a tool. What the agent tells of events of others, each once, goes to the session whole, and to the site
   five with the notice and five with its receipt at most.
@@ -5561,6 +5581,39 @@ when each is reported, are in the tool's description (`launcher/channel.ts`); `o
   roster, `launcher/unwritten.ts`.
 - A report does nothing to a command: it is in no journal and ends none.
 
+### Questions of a session to the owner
+
+A session of the launcher's asks the owner with the tool `ask`, one to four questions at once, and what he answers on the site with his passkey is put into that session (koine/0.4/A02/T03, design rows 1 to 39). Each question is a `decision.open` with a number of its own, as one that the project's session
+registers, so that the page, the answer and what a record cites of it are the same.
+
+- **What a question is** `shared/ask.ts` says, for the channel server and for the [guards](#guards-and-the-ledger-agent): at most 600 characters, two to six options of at most 300 each. That one or several may be chosen, and which is recommended, which has to be the first, is put into the text by the program. The task, the
+  session's name and the project are the launcher's word; the tool has no such parameter. Criteria have to be the task's own in the plan, and the letter of the project's decisions is read at the same place, `origin/main` of koine's main checkout: where that cannot be read nothing is written.
+- **The ledger is public and keeps what it has.** So what looks like a key, a line break or a character that does not show, a mail address, a path of this Mac (`/Users/`, `/Volumes/`, `/private/`, `~/`), an address of a private or shared network and a name such as `x.local` or `x.internal` are not taken, and the
+  session hears which question it is and what. **What has none of these forms is not found**: a person's name, the name of a private repository or of an account, a host without such an ending, a path that begins elsewhere, a secret in words, what a project does not publish, as the price or the serial number of a thing it has bought, and a blank that Unicode has as a letter or a symbol (U+3164, U+2800). The tool's description tells the session that all of it is public and what to leave out,
+  and to refer to a file in the project's artifacts directory where he has to see more; that is all there is against those.
+- **No question is registered twice.** `launcher/questions.ts` writes each step into `asked.json` in the launcher's state directory before it is taken. The numbers are asked for once, for all questions together: where the answer to that is lost the session hears that nobody knows, and the account says that numbers may have been
+  given. Then the questions are written one after the other; one that waits for homelab counts as registered, and after one that is refused the rest is not written. A number that stayed empty is one in the account that has no `ledger`, or one that is `refused` or `failed`.
+- **An answer is sent once the ledger has it**, and only one that was accepted with its question kept (`verifier/answers-out.ts`, `answers.jsonl` in the verifier's directory): none from before there was that file, or from while an older verifier ran. Without a launcher in its config the verifier keeps none and sends none. What becomes of the
+  answer in the ledger is not touched by any of this.
+- It has no time limit, and goes to the session at once, at work or not, also where the task is to pause, whose mark stays. One that has ended by itself is opened for it. One that the owner has stopped is not: the answer waits until he opens it again; and where it has outlived that stop, until he has something said there, a message or a restart. A task that is closed, another conversation in the session's place, a channel server from before this, and a
+  passkey that was revoked before it was sent: then it is not sent, and the site says why. From another conversation in its place no question is taken either: the session hears that it has to be started anew first. A passkey may be revoked while the verifier is away, so an answer that it has not given again for a minute is not sent, the first time or again, until it is.
+  It gives the launcher 50 at a time, those first that it has not given the longest, and waits at most five seconds between two rounds: so each of 550 has its turn in about 55.
+- The message is an `owner-answer`, a kind that `questions.ts` alone sends, and only for a question in its account. All that the owner wrote, and the question, stand in it with `| ` before each line; above that are the numbers and the command by which the session [asks the verifier](#whether-an-answer-is-the-owners). It says so where the question was
+  corrected since it was asked.
+- **It is there once it was a turn of its own**, for what comes into another turn is not done there ([a message](#carrying-out-a-command), which says why). When it is said again, and how often, goes by the rules of a message and by the same code (`launcher/again.ts`), and of several, messages and answers together, one is said again at a time, as they were signed. In this it differs:
+  - It was read when the session has said so with `ack` and it was a turn of its own, in whichever order. A turn that broke off before the session had said or done anything in it, as on an error of the API or a stop, is none: it is said once more after that. A receipt for one that came into another turn is taken, and is not enough; with that, its own turn is the end, and no second receipt is needed.
+  - Where it came into other turns alone it waits as one that was not sent yet: its session is opened for it, or waited for, and after the fourth time it waits until that is opened anew, which the site says. Then it is said up to four times more, its `seq` going on. Once it can never be said again, as with its passkey revoked or its task closed, the site says that it may not have been done.
+  - After two turns of its own without a receipt there was none. Where nobody knows whether it got there it is not sent again. The time does not go by while the session is stopped; once that is put away with its task, there was no receipt.
+  - A session that has another channel server than the one installed is sent none, the first time or again: each open one has, after a launcher with a newer one was installed. It waits until that is opened anew, which the site says too.
+- **The account alone does not decide that it was not sent yet**, for it may be an old copy that somebody has put back. Before each sending the launcher looks for the number in the session's own record, from the beginning before the first: only what Claude Code marks there as come through the channel counts, not the number in a text. What is there was
+  sent, and the site says that nobody knows what became of it. While that record cannot be read the answer waits. The session, too, is told to do nothing twice for the same number, whatever `seq` says, and to do now what it has only said that it has read.
+  That alone is left where the copy is from the seconds after an answer got there and before its receipt: the record has it no more often than the copy says then, and so one that was read and done meanwhile is said once more.
+- A question stays in the account for a week after its answer is over, and without one for 90 days. A file that cannot be read is left as it is: no question is taken then, and no answer sent, and the site says so.
+- **Sessions in the app and in Antigravity ask as their projects have it**, and the number is registered by the project's session, as before. They do not register a question themselves with the writing tool: the answer would not get back to them, and the guards cannot tell them from the launcher's.
+
+Tests, by the numbers of `progress/data/koine-0.4/a02-t03-cases.tsv`: `tests/ledger/ask.test.ts` has the guards and the numbers, `launcher/tests/asking.test.ts` the tool and the program that writes, `launcher/tests/questions.test.ts` the account and the sending, stopped before and after each step, `verifier/tests/answers-out.test.ts` the
+verifier's side, `verifier/tests/whole.test.ts` all the programs together, `tests/site/asked.test.ts` the pages, `tests/ledger/ask-recorded.test.ts` the snapshot and the records.
+
 ### Whether an answer is the owner's
 
 A text that comes into a session can call itself anything, and the number of a signed answer is public once the ledger has it. So a session that is to act on
@@ -5568,6 +5621,7 @@ an answer asks the verifier, which checked the signature (koine/0.4/A02/T02, des
 
 ```sh
 /Library/casxi-verifier/bin/owner-answer <number of the answer> <decision> [<option> ...]
+/Library/casxi-verifier/bin/owner-answer wait <decision> [--for <minutes>]
 ```
 
 | Exit status | |
@@ -5584,6 +5638,12 @@ only of a number that is given. Before the program believes what it hears, it lo
 
 The question is not among the arguments: the verifier compared it with the ledger's when it took the answer, and its digest is printed. What the owner answered in the app
 or in words he did not sign, and of that it knows nothing.
+
+Where the verifier has a launcher, the question and its options as he was shown them are printed too, on the other output and as JSON, so that the session can compare them one by one (koine/0.4/A02/T03, design rows 44 and 45); `没有题面可比` is said of an answer from before they were kept, and that one is not compared. `通行密钥已吊销` says that
+the passkey was revoked since. Neither changes the exit status; a session that an answer was put into was told there not to act on one of the second kind, but to stop and ask.
+
+**`wait` is for a session that the site has not opened** (design rows 70 and 71), for no answer is put into that one. It runs in the background, asks every five seconds whether the owner has signed an answer to this decision, and ends with 0 and the answer once he has, or at once where he had; with 4 when the
+time is over, 25 minutes if none is said, and it may be started again; with 2 where the verifier did not say it at the end. While the verifier is away it goes on asking. It writes nothing. What he says in the conversation it does not see: the session that has it written down ends the command itself.
 
 ## The launcher
 
@@ -5604,7 +5664,7 @@ cd .. && npm run -s launcher:bundle -- <out.mjs>  # one file; beside it go peerc
 node <out.mjs> --config <file> files | check | start
 ```
 
-- `protocol.ts`: what the verifier and the launcher say to each other, `sync` and `do`, with every state and reason. Its head comment is
+- `protocol.ts`: what the verifier and the launcher say to each other, `sync`, `do` and `answers`, with every state and reason. Its head comment is
   the description of it.
 - `launcher.ts`: every command one step after another. Its head comment has what a launcher that was stopped anywhere goes on with.
 - `journal.ts` and `roster.ts`: two of its files. In the journal a line is on the disk before what it says is done. No text of a command is in either.
@@ -5614,6 +5674,7 @@ node <out.mjs> --config <file> files | check | start
   The roster says how far the journal was written: when that is an older copy, what is open in it is `unknown` and is not done.
 - `talk.ts`: the third, `talk.json`: what sessions answered to messages, and wrote in notices, and the site does not have yet.
 - `notices.ts`: the fourth, `notices.json`, and all that is done with a [notice](#notices-between-the-sessions). `ledger.ts`, `worktree.ts` and `writer.ts` have a session's events written.
+- `questions.ts`: the fifth, `asked.json`, and all that is done with a [question](#questions-of-a-session-to-the-owner) and its answer. `ask.ts` has the tool and its words.
 - `antigravity.ts` and `app.ts`: [the sessions in the Antigravity App](#sessions-in-the-antigravity-app), and how the App is asked.
 - `host.ts`: tmux, on a server of its own, and the processes. `openingOf` makes the one command line there is; nothing of a
   command's text is in it, and no shell reads it.
@@ -5621,8 +5682,8 @@ node <out.mjs> --config <file> files | check | start
   a key is pressed for. Most of these forms are documented nowhere, so **a new version of Claude Code is to be looked at here first**.
   What is not understood is not known: nothing is sent or pressed on it.
 - `channel.ts`: the channel server, a second bundle inside the first. Claude Code starts one for each session, and it hears the process
-  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, has `notify` and `ack` for the other sessions, and `stage` for [its batch](#how-far-a-sessions-batch-is).
-- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message and a notice. Which a restarted session gets goes by
+  that launchd says is the launcher and no other. The session says what it did with the tool `done`, in one of three words, answers a message with `reply`, has `notify` and `ack` for the other sessions, `stage` for [its batch](#how-far-a-sessions-batch-is), and `ask` for [the owner](#questions-of-a-session-to-the-owner).
+- `prompts.ts`: the two fixed texts at the end of the sessions' system prompt, the six sentences the launcher says itself, and those above a message, an answer and a notice. Which a restarted session gets goes by
   the ledger: that it may go on it is told only where its task is known to be open, by what was read within ten minutes; where that is not known it is to look for itself.
 - `seats.ts`: how many tasks have a session, and whether one more may (OD-D684). The limits are the config's, `seats`: `total` for all accounts, `account` for each, and
   `closed`, the accounts in which none is opened, though `accounts` names them, for a session of a task may be there all the same. Counted are tasks, not

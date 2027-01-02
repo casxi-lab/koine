@@ -34,9 +34,10 @@ import { briefDigest, identify, questionDigest, type Question } from '../shared/
 import { HERE, type Reason } from '../shared/command/reasons.ts';
 import { signedAnswerNumber } from '../shared/command/numbers.ts';
 import type { Stage } from '../shared/command/stages.ts';
+import { AnswersOut } from './answers-out.ts';
 import { readQuestion, type Said, type Signed } from './answers.ts';
 import { checkSigned, readAssertion, Refused } from './assertion.ts';
-import { Carrier, type LauncherReport } from './carry.ts';
+import { Carrier, commandOf, type LauncherReport } from './carry.ts';
 import type { Config } from './config.ts';
 import { type AnyKey, isKey, type Key, readKeys } from './keys.ts';
 import type { Launcher } from './launcher.ts';
@@ -128,6 +129,8 @@ export class Verifier {
   /** Why no command is taken, while none is. */
   halt?: Halt;
   private state?: State;
+  /** The answers on their way to the sessions: open as long as the state is. */
+  private out?: AnswersOut;
   private readonly o: VerifierOptions;
   private readonly now: () => number;
   private queue: Promise<unknown> = Promise.resolve();
@@ -172,7 +175,9 @@ export class Verifier {
     if (this.closed) throw new Error('the verifier is closed');
     if (this.halt && this.halt.code !== 'clock') return undefined;
     try {
-      this.state ??= new State({ dir: this.o.config.state, now: this.now, append: this.o.append });
+      const files = { dir: this.o.config.state, now: this.now, append: this.o.append };
+      this.state ??= new State(files);
+      this.out ??= new AnswersOut({ ...files, log: this.o.log });
       this.state.check();
       // Not while no passkey is registered: there is nothing to void, and `nonces.jsonl` tells by being empty that no command was signed.
       if (this.o.ledger && !this.state.writes && this.keys().length > 0) this.state.allowWrites();
@@ -194,16 +199,19 @@ export class Verifier {
   }
 
   private stop(halt: Halt): void {
-    this.state?.close();
-    this.state = undefined;
+    this.letGo();
     this.halt = halt;
+  }
+  private letGo(): void {
+    this.out?.close();
+    this.state?.close();
+    [this.out, this.state] = [undefined, undefined];
   }
 
   /** Let the state go, for good: every call after this throws. */
   close(): void {
     this.closed = true;
-    this.state?.close();
-    this.state = undefined;
+    this.letGo();
   }
 
   /** Judge what arrived: what the site shall show of that command, or why none is judged. */
@@ -239,7 +247,9 @@ export class Verifier {
         s, follow: () => this.follow(s), tasks: (names, o) => this.asked(l => l.tasks(names, o)),
         isRevoked: e => this.revoked().has(e.key), voidRevoked: () => this.voidRevoked(s),
       });
-      return { busy: carrier.isBusy(s), news: this.news(s) !== was };
+      // One that does not answer is not waited for a second time.
+      await this.out!.round(s.entries.values(), carrier.isAnswered ? this.o.launcher : undefined, e => this.revoked().has(e.key));
+      return { busy: carrier.isBusy(s) || this.out!.isBusy(s.entries.values()), news: this.news(s) !== was };
     });
   }
 
@@ -254,10 +264,10 @@ export class Verifier {
   }
 
   private reportOf = (e: Entry): Report => {
-    const stage = e.stage && e.stage.at !== 'queued' ? stageSaid(e.stage) : this.carrier?.waiting(e);
+    const stage = e.stage && e.stage.at !== 'queued' ? stageSaid(e.stage) : this.carrier && (this.out?.stageOf(e) ?? this.carrier.waiting(e));
     return { digest: e.digest, number: e.number, status: e.status, ...(e.reason ? { reason: e.reason } : {}), ...(e.answer ? { answer: e.answer } : {}), ...(e.of ? { of: e.of } : {}), ...(stage ? { stage } : {}) };
   };
-  private untold = (s: State): Report[] => [...s.entries.values()].filter(e => !e.delivered || this.carrier?.isNews(e)).map(this.reportOf);
+  private untold = (s: State): Report[] => [...s.entries.values()].filter(e => !e.delivered || (this.carrier && (this.carrier.isNews(e) || this.out?.isNews(e)))).map(this.reportOf);
   private news = (s: State): string => JSON.stringify([this.untold(s), this.carrier?.replies]);
 
   /** The results the site has not taken yet. */
@@ -270,13 +280,22 @@ export class Verifier {
    * and waits for nothing: not for the ledger either, which may be asked for something else.
    */
   answered(request: unknown): Said {
-    const number = readQuestion(request);
-    if (number === undefined) return { ok: false, code: 'bad-request', reason: 'it asks {"op":"answer","number":...}' };
+    const of = readQuestion(request);
+    if (of === undefined) return { ok: false, code: 'bad-request', reason: 'it asks {"op":"answer","number":...} or {"op":"answer","decision":...}' };
     if (!this.state) return { ok: false, code: 'stopped', reason: `the verifier takes no command${this.halt ? ` (${this.halt.code})` : ''}` };
-    const e = [...this.state.entries.values()].find(e => e.kind === 'answer' && e.status === 'accepted' && e.answer === number);
+    const e = [...this.state.entries.values()].find(e => e.kind === 'answer' && e.status === 'accepted' && ('number' in of ? e.answer === of.number : commandOf(e)?.target.decision === of.decision));
     if (!e) return { ok: true, answer: null };
-    const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>;
-    return { ok: true, answer: { number, decision: target.decision!, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), question: object!, key: e.key } };
+    const { target, body, object } = readCommand(e.command), { chosen, own, note } = body as Pick<Signed, 'chosen' | 'own' | 'note'>, asked = this.o.launcher && (this.out?.shown(e.digest) ?? null);
+    let revoked: boolean;
+    try {
+      revoked = this.revoked().has(e.key);
+    } catch (x) {
+      return { ok: false, code: 'stopped', reason: (x as Error).message };
+    }
+    return {
+      ok: true, answer: { number: e.answer!, decision: target.decision!, chosen, ...(own !== undefined && { own }), ...(note !== undefined && { note }), question: object!, key: e.key },
+      ...(asked !== undefined && { asked }), ...(revoked && { revoked }),
+    };
   }
 
   /** The passkeys that count, by their credential ids, and the commands still to be carried out: what the site shows of the verifier itself. */
@@ -311,8 +330,11 @@ export class Verifier {
   /** The site has taken this report. */
   delivered(r: Report): Promise<void | { halt: Halt }> {
     return this.inTurn(async s => {
-      if (r.stage?.at === 'queued') this.carrier?.taken(r.digest, r.stage);
-      s.delivered(r.digest, r.status, r.stage);
+      const e = s.entries.get(r.digest), isAnswer = e?.kind === 'answer';
+      if (isAnswer) this.out!.taken(e, r.stage);
+      else if (r.stage?.at === 'queued') this.carrier?.taken(r.digest, r.stage);
+      // What is kept there of an answer is that it is accepted: how far it is then is no matter of that file's.
+      s.delivered(r.digest, r.status, isAnswer ? undefined : r.stage);
     });
   }
 
@@ -505,7 +527,7 @@ export class Verifier {
     // Whichever of a command and its withdrawal came first counts (OD-D702): the command waits while that is not judged.
     if (s.isWithdrawn(e.digest)) throw new Refused('withdrawn');
     if (s.withdrawalWaits(e.digest)) throw new Unsettled();
-    let answer: string | undefined;
+    let answer: string | undefined, asked: AskedQuestion | undefined;
     if (command.kind === 'withdraw') this.checkWithdrawal(s, e, command);
     else if (formOf(command)!.object === 'brief') {
       if (e.brief === undefined || (await digestOf(e.brief)) !== command.object) throw new Refused('object-mismatch');
@@ -523,8 +545,11 @@ export class Verifier {
       if (!('question' in q) || q.answeredBy !== undefined) throw new Refused('question-answered');
       answer = signedAnswerNumber(q.project, command.at);
       await this.checkAnswer(s, e, command, q, answer);
+      asked = q;
     }
     if (this.keys().find(k => k.name === e.key)?.revoked !== undefined) return this.voided(s, e);
+    // By this alone it goes to a session later: not where there was no launcher to give it to.
+    if (asked && this.o.launcher) this.out!.keep(e.digest, asked);
     const refusal = await this.asked(l => l.write({ number: e.number, digest: e.digest, key: e.key, command, ...(answer ? { answer } : {}) }));
     if (refusal === 'command-withdrawn') throw new Refused(command.kind === 'withdraw' ? 'already-withdrawn' : 'withdrawn', refusal);
     if (refusal !== undefined) throw new Refused(REFUSALS[refusal] ?? 'ledger', refusal);

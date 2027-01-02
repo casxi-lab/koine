@@ -17,7 +17,8 @@
 // is none any more. A server that refuses one (400) is an older one, and one that finds it too long (413) is dealt with in the same way: it gets the same without when a session in
 // the Antigravity App was put away (carry.ts, `withoutPutAway`), then without the sessions that lead a stage and what each has used of its context (`withoutLeads`), then without the Antigravity App (`withoutApp`; none of the three where it is
 // too long, for that is not what makes it so, nor where there is no such thing in it), then without what came before that (`withoutTalk`), then without what was before that (`asBefore`), and if it refuses that too, one without any of it, and all of it again after a while. What the
-// sessions answered to the owner, and the notices that they sent one another, are in the report too, and with the launcher until the site has them. That something was left out a header says, which an
+// sessions answered to the owner, and the notices that they sent one another, are in the report too, and with the launcher until the site has them. How far an answer is (koine/0.4/A02/T03) stands with its result like any stage: a server that takes the
+// stage of a command takes it, and nothing is left out for it alone. That something was left out a header says, which an
 // older server passes over: not to have been told of the launcher is not the same as that there is none.
 // What goes wrong with one thing that an answer brings does not keep the rest of it back: a stop may be among it.
 //
