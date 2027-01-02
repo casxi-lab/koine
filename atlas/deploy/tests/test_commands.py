@@ -998,12 +998,12 @@ class Launcher(CommandsCase):
         said, one = self.REPORTS["app"]["antigravity"], self.REPORTS["app"]["antigravity"]["sessions"][1]
         self.ask()
         ask = lambda **more: self.ask(launcher={**self.SAID, "antigravity": {**said, **more}})[0]
-        for good in ({"app": "app-closed", "account": None, "sessions": []}, {"account": "other"}, {"accounts": []}, {"sessions": [{**one, "queued": one["queued"] * 5}] * 50}):
+        for good in ({"app": "app-closed", "account": None, "sessions": []}, {"account": "other"}, {"accounts": []}, {"sessions": [{**one, "archived": AT, "queued": one["queued"] * 5}] * 50}):
             with self.subTest(good=good):
                 self.assertEqual(ask(**good), 200)
         for wrong in ({"app": "closed"}, {"app": []}, {"account": 0}, {"account": True}, {"account": "a name"}, {"accounts": ["1"]}, {"accounts": [1] * 10}, {"accounts": None}, {"more": 1}, {"sessions": None}, {"sessions": [one] * 51}, {"sessions": [5]},
                       *({"sessions": [{**one, **more}]} for more in ({"session": "x"}, {"task": "/a/path"}, {"account": 10}, {"status": "asleep"}, {"status": []}, {"asked": None}, {"actual": "a b"}, {"title": "x"},
-                                                                     {"queued": []}, {"queued": one["queued"] * 6}, {"queued": ["x"]}, {"late": "x"}))):
+                                                                     {"archived": None}, {"archived": "2027-01-15"}, {"archived": True}, {"queued": []}, {"queued": one["queued"] * 6}, {"queued": ["x"]}, {"late": "x"}))):
             with self.subTest(wrong=wrong):
                 self.assertEqual(ask(**wrong), 400)
         for wrong in (None, [], {}, {name: value for name, value in said.items() if name != "account"}):

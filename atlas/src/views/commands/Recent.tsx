@@ -1,7 +1,7 @@
 // 最近的命令, and the messages under 消息: what this browser signed and nobody has said the end of, then the server's list, the last first.
 
 import { useState } from 'react';
-import { commandOfRow, commandTitle, DROPS, RESENT, rowSaid, sendingSaid, withdrawable, type Row, type Said, type Sending, type UnderWay } from '@/board/command';
+import { accountIn, commandOfRow, commandTitle, DROPS, RESENT, rowSaid, sendingSaid, withdrawable, type Row, type Said, type Sending, type UnderWay } from '@/board/command';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import type { CommandsState } from '@/data/commands';
@@ -77,7 +77,7 @@ export function Lines({ lines, first, under, back, shut, onWithdraw, onDrop }: {
                 {going && <SaidLine said={{ tone: 'wait', word: '撤销还没有结果' }} />}
                 {can && !going && under.unproven.has(row.digest) && <SaidLine said={{ tone: 'wait', word: '另有一条撤销在等 Mac，还没有验过签名' }} />}
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
-                  <span className="min-w-0 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[row.number, text !== undefined && `会话 ${command!.target.session}`, command?.account !== undefined && `Claude Code ${command.account}`, command && `${formatTime(command.at)}${text === undefined ? '' : ' 签'}`, since && `${formatTime(since)} 送到`].filter(Boolean).join(' · ')}</span>
+                  <span className="min-w-0 text-[11px] text-ink-3 [overflow-wrap:anywhere]">{[row.number, text !== undefined && `会话 ${command!.target.session}`, command && accountIn(command), command && `${formatTime(command.at)}${text === undefined ? '' : ' 签'}`, since && `${formatTime(since)} 送到`].filter(Boolean).join(' · ')}</span>
                   <span className="ml-auto flex items-center gap-2">
                     {sending === 'login' && <LoginLink />}
                     {sending && DROPS.has(sending) && <Button size="sm" onClick={() => onDrop(row.digest)}>不再显示</Button>}

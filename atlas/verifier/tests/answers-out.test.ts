@@ -441,8 +441,10 @@ describe('an older program on one side', () => {
     t.c.finish();
     await t.wait(2);
     t.c.ack(t.messages()[0].number);
-    t.c.finish();
-    await t.wait(30);
+    for (const _ of ['先停一下', 'the answer']) {
+      t.c.finish();
+      await t.wait(30);
+    }
     expect([await t.of(c), t.count()]).toEqual(['done', 2]);
   });
 });

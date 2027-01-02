@@ -331,13 +331,14 @@ describe('an answer', () => {
     t.c.ack(first.number);
     t.c.ack(second.number);
     t.c.reports('停住了', pause.number);
-    // The second came into the turn of the first. It was read there, and its own turn comes after that one.
+    // The second came into the turn of the first. It was read there, and its own turn comes after that one, and after that of 先停一下, which came into it too.
     expect(await t.carry(1, first, second)).toMatchObject([{ state: 'done' }, { state: 'delivered', detail: 'merged' }]);
-    for (const _ of [1, 2]) {
+    for (const _ of [1, 2, 3]) {
       t.c.finish();
       t.wait(1);
     }
     expect(t.got().map(m => [m.number, m.seq])).toEqual([[first.number, 1], [second.number, 1], [second.number, 2]]);
+    expect(t.c.got.slice(-2).map(m => m.number)).toEqual([pause.number, second.number]);
     expect(await t.carry(1, first, second)).toMatchObject([{ state: 'done' }, { state: 'done' }]);
     expect((await t.sync()).paused).toEqual([TASK]);
   });
@@ -562,7 +563,7 @@ describe('an answer', () => {
   });
 });
 
-// What comes into another turn is not done there (OD-D731; koine/0.4/A02/T04): these go with cases 18 and 19, for which there is no number of its own.
+// What comes into another turn may not be done there (OD-D731; koine/0.4/A02/T04): these go with cases 18 and 19, for which there is no number of its own.
 describe('an answer that comes into another turn', () => {
   const since = expect.any(String), THERE = { state: 'delivered', since }, MERGED = { ...THERE, detail: 'merged' }, DONE = { state: 'done', since }, NO_TURN = { state: 'received', reason: 'no-turn', since };
   /** A session in a turn, into which his answer has come. */

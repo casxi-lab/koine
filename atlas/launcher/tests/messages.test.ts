@@ -264,6 +264,9 @@ describe('a message is said at once', () => {
     r.wait(1);
     claude.finish('停住了', pause.number);
     r.wait(1);
+    expect(times(claude, pause)).toEqual([1, 2]);
+    claude.finish();
+    r.wait(1);
     expect((await Promise.all([a, pause, b].map(c => r.of(c)))).map(x => x.state)).toEqual(['done', 'done', 'done']);
     expect((await r.of(step)).state).toBe('no-report');
   });

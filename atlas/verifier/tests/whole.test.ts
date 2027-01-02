@@ -353,8 +353,10 @@ describe('from the page to a session and back', () => {
     const p = await w.sign('pause');
     await vi.waitFor(() => expect(w.got(p.number)).toBe(1), LIMIT);
     claude.absorb();
-    await w.until(p.number, 'delivered');
+    await w.until(p.number, 'delivered merged');
     claude.finish('做了');
+    await vi.waitFor(() => expect(w.got(p.number)).toBe(2), LIMIT);
+    claude.finish();
     await w.until(p.number, 'done');
     await w.until(b.number, 'queued paused');
     expect((await w.live()).paused).toEqual([TASK]);

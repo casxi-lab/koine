@@ -71,7 +71,7 @@ describe('the questions that the sessions ask themselves', () => {
     const words: [Stage, string][] = [
       [{ at: 'given' }, '台账记下了，正在交给会话'], [{ at: 'queued', reason: 'session-stopped' }, '等会话能收：它停着，重新打开了就送'], [{ at: 'queued', reason: 'launcher' }, '等会话能收：调度程序没有答话'],
       [{ at: 'queued', reason: 'not-opened', detail: 'volume' }, '等会话能收：会话没有开成，存储盘没有挂上'], [{ at: 'queued', reason: 'newer' }, '等会话能收：newer'], [{ at: 'delivered' }, '送到会话了，还没有回执'],
-      [{ at: 'delivered', detail: 'merged' }, '送进去了；它正在做的这一轮做完以后才会照做'], [{ at: 'queued', reason: 'session-stopped', detail: 'still-running' }, '等会话能收：签过“停止”，它没有停下来；给它签“重启”或发一条消息，就送'],
+      [{ at: 'delivered', detail: 'merged' }, '送进去了；会话正忙，最晚这一轮做完以后再送一次'], [{ at: 'queued', reason: 'session-stopped', detail: 'still-running' }, '等会话能收：签过“停止”，它没有停下来；给它签“重启”或发一条消息，就送'],
       [{ at: 'queued', reason: 'session-stopped', detail: 'newer' }, '等会话能收：它停着，重新打开了就送'], [{ at: 'queued', reason: 'no-turn' }, '等会话能收：四次都夹在别的回合里，没有轮到它；给会话签“重启”，重启好了就再送'],
       [{ at: 'queued', reason: 'old-channel' }, '等会话能收：它里面送消息的程序是旧的一版；给会话签“重启”，重启好了就送'],
       [{ at: 'merged', reason: 'key-revoked' }, '夹在别的回合里送进去过，可能没有照做；不会再送：通行密钥已吊销'], [{ at: 'merged', reason: 'not-opened', detail: 'record' }, '夹在别的回合里送进去过，可能没有照做；不会再送：会话没有开成，会话记录没有了，续不起来'], [{ at: 'done' }, '会话读到了'],

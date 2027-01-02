@@ -764,6 +764,51 @@ describe('with a server that is not trusted', () => {
     expect(keys(long).slice(0, 2)).toEqual([all, [false, false, false, true]]);
   });
 
+  it('koine/0.4/A02/T04, batch 3, case 47: a server from before a session in the App said when it was put away is told all but that; older ones then less and less, as ever; and where none was put away, nothing is asked twice', async () => {
+    const app = await FakeApp.start();
+    ends.push(() => app.close());
+    const c = await new Chain({ app }).opened(), real = c.v.launcher!, { app: { antigravity }, leads: { leads } } = JSON.parse(readFileSync(new URL('../../tests/fixtures/launcher/reports.json', import.meta.url), 'utf8'));
+    let sessions: { archived?: string }[] = antigravity.sessions;
+    c.v.launcher = { do: r => real.do(r), sync: async r => ({ ...(await real.sync(r)), ...(r.leads && { leads }), ...(r.antigravity && { antigravity: { ...antigravity, sessions } }) }) };
+    c.restart('verifier');
+    await c.wait(11);
+    let t = 0;
+    const after = (ms: number): Answer => (_, res) => {
+      t += ms;
+      gives()({}, res);
+    }, soon = after(2000);
+    const KEYS = ['leads', 'antigravity', 'talk', 'seats'], told = (s: { bodies: Record<string, any>[] }, n: number) => s.bodies.slice(0, n).map(({ launcher: l }) => [...(l.antigravity?.sessions.some((x: object) => 'archived' in x) ? ['archived'] : []), ...KEYS.filter(k => k in l)]);
+    const knows = (...no: string[]) => (then: Answer): Answer => (body, res) => (no.some(k => k in body.launcher || body.launcher.antigravity?.sessions.some((s: object) => k in s)) ? says(400) : then)(body, res);
+    const all = ['archived', ...KEYS], one = knows('archived'), s = await server(one(soon), one(after(10 * 60_000)), ...Array(20).fill(one(soon))), a = loop(c.v, s.at, { clock: () => t });
+    await asked(s, 4);
+    expect(told(s, 4)).toEqual([all, KEYS, all, KEYS]);
+    // That alone is left out: the session is told of all the same, and is not said to be another one.
+    expect(s.bodies[1].launcher).toEqual({ ...s.bodies[0].launcher, antigravity: { ...antigravity, sessions: antigravity.sessions.map(({ archived: _, ...x }: Record<string, unknown>) => x) } });
+    expect(a.log.filter(l => /site/.test(l))[0]).toBe('the site does not know all of the launcher\'s part of a report: it is told what one before it knew');
+    await a.stop();
+
+    for (const [no, then] of [[['leads'], [KEYS.slice(1)]], [['leads', 'antigravity'], [KEYS.slice(1), KEYS.slice(2)]], [['leads', 'antigravity', 'talk', 'notices'], [KEYS.slice(1), KEYS.slice(2), ['seats']]]]) {
+      const older = knows('archived', ...(no as string[])), old = await server(...Array(8).fill(older(soon))), b = loop(c.v, old.at, { clock: () => t });
+      await asked(old, then.length + 2);
+      expect(told(old, then.length + 2), String(no)).toEqual([all, KEYS, ...then]);
+      await b.stop();
+    }
+
+    sessions = sessions.filter(x => !x.archived);
+    await c.wait(11);
+    const none = await server(...Array(4).fill(knows('leads')(soon))), d = loop(c.v, none.at, { clock: () => t });
+    await asked(none, 2);
+    expect(told(none, 2)).toEqual([KEYS, KEYS.slice(1)]);
+    await d.stop();
+
+    sessions = antigravity.sessions;
+    await c.wait(11);
+    const long = await server(says(413), soon);
+    loop(c.v, long.at, { clock: () => t });
+    await asked(long, 2);
+    expect(told(long, 2)).toEqual([all, ['seats']]);
+  });
+
   it('koine/0.4/A03/T01, design row 62: a server from before the handing over is told all but how full each context is, and which sessions lead a stage; an older one then less and less, as ever; and one that finds it too long is not told less of these first', async () => {
     const app = await FakeApp.start();
     ends.push(() => app.close());

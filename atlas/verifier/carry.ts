@@ -80,9 +80,16 @@ export interface LauncherReport extends Pick<Heard, 'seats' | 'memory' | 'talk' 
 /** A session without what it reported and the ledger does not have. */
 const mute = ({ unwritten: _, refused: __, ...s }: SessionReport): SessionReport => s;
 // For a server that is older, which refuses a whole report for one key or word that it does not know: each of these without what the one before it leaves out, too.
+/** Older than that a session in the App says when it was put away (koine/0.4/A02/T04, batch 3): without that, and all else of it stays. */
+export const withoutPutAway = ({ antigravity: app, ...r }: LauncherReport): LauncherReport => ({ ...r, ...(app && { antigravity: { ...app, sessions: app.sessions.map(({ archived: _, ...s }) => s) } }) });
+/** Whether there is any such in it: else it is the same report once more; and so below. */
+export const hasPutAway = ({ antigravity: app }: LauncherReport): boolean => app?.sessions.some(s => s.archived !== undefined) ?? false;
 /** Older than the handing over (koine/0.4/A03/T01): without the sessions that lead a stage, and how much of its context each has used. */
-export const withoutLeads = ({ leads: _, sessions, ...r }: LauncherReport): LauncherReport => ({ ...r, sessions: sessions.map(({ context: _, ...s }) => s) });
-/** Whether there is anything of that in it: else it is the same report once more. */
+export const withoutLeads = (r: LauncherReport): LauncherReport => {
+  const { leads: _, sessions, ...rest } = withoutPutAway(r);
+  return { ...rest, sessions: sessions.map(({ context: _, ...s }) => s) };
+};
+/** Whether there is anything of that in it. */
 export const hasLeads = ({ leads, sessions }: LauncherReport): boolean => leads !== undefined || sessions.some(s => s.context !== undefined);
 /** Older than the sessions in the App. */
 export const withoutApp = (r: LauncherReport): LauncherReport => {

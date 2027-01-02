@@ -119,7 +119,7 @@ function appOf(v: Record<string, unknown>): AppReport {
     const { session, task, account, asked } = s, queued = numbers(s.queued), late = numbers(s.late);
     return [{
       session, task, account: account as number, status: TAKEN.APP_STATUSES.has(s.status) ? (s.status as AppSession['status']) : 'unread', asked, actual: fits(TAKEN.MODEL, s.actual) ? s.actual : null,
-      ...(queued.length > 0 && { queued }), ...(late.length > 0 && { late }),
+      ...(isTime(s.archived) && { archived: s.archived }), ...(queued.length > 0 && { queued }), ...(late.length > 0 && { late }),
     }];
   });
   return {

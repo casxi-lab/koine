@@ -155,9 +155,10 @@ export const sizeOf = (file: string | undefined): number => (file === undefined 
  * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
  * So it is where other words come later than with it and the session had no line until then: that turn was broken off, and what the session says from there on is of theirs.
  *
- * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
- * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
- * be taken for the owner then. So a message that is to be done has to be a turn of its own, and the launcher sends it again when the other one is over.
+ * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. A session may do it there all the same, or
+ * not: both were seen, and neither is to be counted on. The system prompt (prompts.ts) is not to teach them to do it: what is within such words anybody can write who gets a text
+ * into the output of a tool, and he would be taken for the owner then. So a message that is to be done has to be a turn of its own, and the launcher sends it again when the other
+ * one is over.
  */
 export interface Arrival {
   seq: number;
@@ -166,6 +167,8 @@ export interface Arrival {
   ended?: number;
   begun?: boolean;
 }
+/** Whether the session says or does something in this line, and not Claude Code in its name: that writes one for an error of the API, and for a turn that was broken off once the conversation is opened again. */
+const isItsOwn = (l: Record<string, unknown>): boolean => l.type === 'assistant' && l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
 /** How long words without an answer are taken to begin a turn. */
 const BEGIN_MS = 60_000;
 /** Words that waited together are put into one turn, and their lines are some milliseconds apart: 27 at most, in the 8 pairs that real records had on 2027-01-01. */
@@ -181,9 +184,9 @@ export interface Seen {
  * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and when its turn was over. Only what Claude
  * Code itself says came from the channel counts, and of that only the outermost tag: the number also stands in what the session writes, and may in a brief. At the end of each
  * turn Claude Code writes `turn_duration`, also where an agent goes on in the background, for which the session's file says busy. A record of a version that writes none has no
- * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor, most often, is one written for a
- * turn that an error of the API broke off, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it is at
- * once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
+ * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor is one written for a turn that a stop
+ * broke off, or, most often, an error of the API, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it
+ * is at once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
  */
 export function readOn(file: string, number: string, seen: Seen, clock: number, state?: SessionFile): void {
   const { arrivals } = seen, fd = openSync(file, 'r');
@@ -207,8 +210,8 @@ export function readOn(file: string, number: string, seen: Seen, clock: number, 
     const came = arrivalIn(l, number);
     if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
     if (own && l.type === 'user' && isObj(l.origin) && came?.seq !== own.seq && !(Math.abs(Date.parse(String(l.timestamp)) - own.at) < TOGETHER_MS)) own.begun = false;
-    if (own && l.type === 'assistant') own.begun = l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
-    if (l.type === 'assistant') seen.next = 'answered';
+    if (own && l.type === 'assistant') own.begun = isItsOwn(l);
+    if (isItsOwn(l)) seen.next = 'answered';
     else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;
     else if (l.type === 'system' && l.subtype === 'turn_duration') {
       areOver(() => true);

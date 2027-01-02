@@ -992,21 +992,26 @@ describe('stop, restart, 先停一下 and 继续', () => {
     expect(c.mac.world.running()).toHaveLength(1);
   });
 
-  it('case 33: a pause is said to a session at work, at once, and what it reports is told', async () => {
+  it('case 33: a pause is said to a session at work, at once, and again after that turn, and what came of it is told', async () => {
     const c = await new Chain().opened(), claude = c.mac.world.last;
     claude.set('busy');
     const p = await c.sign('pause');
     await c.wait(1);
     claude.absorb();
     await c.wait(1);
-    expect([await c.of(p), claude.status, c.got(p)]).toEqual(['delivered', 'busy', 1]);
+    expect([await c.of(p), claude.status, c.got(p)]).toEqual(['delivered merged', 'busy', 1]);
     claude.finish('做了');
     await c.wait(1);
-    expect(await c.of(p)).toBe('done');
+    expect([await c.of(p), c.got(p)]).toEqual(['delivered', 2]);
+    claude.finish();
+    await c.wait(1);
+    expect([await c.of(p), c.got(p)]).toEqual(['done', 2]);
   });
 
-  it('cases 34 and 35: one that is not reported is said once more and then over, and so is one that the other took the place of', async () => {
-    const c = await new Chain().opened(), claude = c.mac.world.last, p = await c.sign('pause');
+  it('cases 34 and 35: one in whose turn the session says nothing is said once more and then over, and so is one that the other took the place of', async () => {
+    const c = await new Chain().opened(), claude = c.mac.world.last, { answers } = claude;
+    claude.answers = () => undefined;
+    const p = await c.sign('pause');
     await c.wait(1);
     claude.finish();
     await c.wait(12);
@@ -1014,6 +1019,7 @@ describe('stop, restart, 先停一下 and 继续', () => {
     claude.finish();
     await c.wait(12);
     expect([await c.of(p), c.got(p)]).toEqual(['no-report', 2]);
+    claude.answers = answers;
     const r = await c.sign('resume');
     await c.wait(1);
     const q = await c.sign('pause');
@@ -1024,7 +1030,7 @@ describe('stop, restart, 先停一下 and 继续', () => {
     expect([await c.of(q), c.v.verifier.launcher!.paused]).toEqual(['no-report superseded', []]);
     claude.absorb();
     await c.wait(1);
-    expect(await c.of(u)).toBe('delivered');
+    expect(await c.of(u)).toBe('delivered merged');
   });
 
   it('a pause does not wait for the ledger, but is not said to a task that it knows to be over', async () => {
