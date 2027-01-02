@@ -160,8 +160,8 @@ const STAGE: Readonly<Record<StageName, (s: Stage, c: Command | undefined, roste
   counted: () => ({ tone: 'wait', word: 'Mac 恢复时从台账补回来的，不知道做没做，算用过', next: '做没做看台账；还要做，就重新签一次。' }),
 };
 
-/** Of what came into another turn, where a session does not do it, and is said again after that. */
-const LATER = '送进去了；它正在做的这一轮做完以后才会照做';
+/** Of what came into another turn: a session may do it there or not, and is told it again after that (launcher/claude.ts, `Arrival`). */
+const LATER = '送进去了；会话正忙，最晚这一轮做完以后再送一次';
 const ASK = '要问清楚，再发一条。', LATE = '以后才答的，也会到这里。';
 /** Why one still waits that is said to wait for a session at work, where that waits for him, or may: on a dialog or a question, or to be restarted. */
 const HIS: Readonly<Partial<Record<SessionReport['status'], [on: string, next: string]>>> = {

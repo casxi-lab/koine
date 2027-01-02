@@ -1,5 +1,5 @@
 // What is said to a session once more, for nothing came of it: a message of the owner's (koine/0.4/A02/T04, OD-D731; launcher.ts) and his answer to a question of the session's
-// (koine/0.4/A02/T03; questions.ts), both by what is here. What comes into another turn is not done there (claude.ts, `Arrival`): it is said again when that turn is over, and only
+// (koine/0.4/A02/T03; questions.ts), both by what is here. What comes into another turn may not be done there (claude.ts, `Arrival`): it is said again when that turn is over, and only
 // a turn of its own counts as said. The launcher says one after the other in each session, of both, as they were signed (`sayAgain` there).
 
 import type { Arrival, Seen } from './claude.ts';

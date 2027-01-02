@@ -562,7 +562,7 @@ describe('an answer', () => {
   });
 });
 
-// What comes into another turn is not done there (OD-D731; koine/0.4/A02/T04): these go with cases 18 and 19, for which there is no number of its own.
+// What comes into another turn may not be done there (OD-D731; koine/0.4/A02/T04): these go with cases 18 and 19, for which there is no number of its own.
 describe('an answer that comes into another turn', () => {
   const since = expect.any(String), THERE = { state: 'delivered', since }, MERGED = { ...THERE, detail: 'merged' }, DONE = { state: 'done', since }, NO_TURN = { state: 'received', reason: 'no-turn', since };
   /** A session in a turn, into which his answer has come. */

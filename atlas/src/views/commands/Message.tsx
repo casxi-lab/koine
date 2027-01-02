@@ -47,7 +47,7 @@ export function MessageForm({ signing: { launcher, view, onSay }, session }: { s
       {stop && <Care cell="stop">{stop}</Care>}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Button size="lg" disabled={said?.wrong || noteText(text) === '' || to === '' || deaf !== undefined} data-cell="go" onClick={() => onSay(to, text)}>看一遍再签</Button>
-        <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={deaf ? 'deaf' : 'soon'}>{deaf ?? '签了就送。会话正忙时，它正在做的这一轮做完以后才会照做；撤得掉的时间很短。'}</span>
+        <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={deaf ? 'deaf' : 'soon'}>{deaf ?? '签了就送。会话正忙时，它可能当场照做，也可能要等这一轮做完、再送一次才照做；撤得掉的时间很短。'}</span>
       </div>
     </div>
   );

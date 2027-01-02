@@ -2058,7 +2058,7 @@ agent through the same client, with the same check and the same `--agent-user`
 
    **A session that is open keeps the older channel server until it is restarted**: until then it has no `ask`, and no answer is put into it. Once all four are there koine's project session tells the others: from then on the session of a task asks with `ask`, and until then its project's session registers its questions.
 
-   To see that it is right: a session that the site has opened asks one question, the number it is told stands on 待你决定, the owner signs an answer, and its line on the page 命令 comes to `会话读到了`; of a session that is at work then, only after its turn (`送进去了；它正在做的这一轮做完以后才会照做`). Then, with the number of the answer, this prints the question too, and ends with 0:
+   To see that it is right: a session that the site has opened asks one question, the number it is told stands on 待你决定, the owner signs an answer, and its line on the page 命令 comes to `会话读到了`; of a session that is at work then, only after its turn, and until then to `送进去了；会话正忙，最晚这一轮做完以后再送一次`. Then, with the number of the answer, this prints the question too, and ends with 0:
 
    ```sh
    /Library/casxi-verifier/bin/owner-answer <number> <decision> <option>; echo $?

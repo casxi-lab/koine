@@ -31,7 +31,7 @@ describe('what is said of a message', () => {
       [8, row({ at: 'not-followed', reason: 'session-stopped' }), '送到了，会话没有答就停了', 'no'],
       [8, row({ at: 'not-followed', reason: 'cleared' }), '送到了，会话没有答就清空了', 'no'],
       [9, row({ at: 'merged' }), '并进了别的回合，可能没有看', 'no'],
-      [3, row({ at: 'delivered', detail: 'merged' }), '送进去了；它正在做的这一轮做完以后才会照做', 'no'],
+      [3, row({ at: 'delivered', detail: 'merged' }), '送进去了；会话正忙，最晚这一轮做完以后再送一次', 'no'],
       [10, row({ at: 'not-done', reason: 'old-channel' }), '没有送：这个会话里送消息的程序是旧的一版，答不了消息', 'no'],
       [10, row({ at: 'not-done', reason: 'session-stopped' }), '没有送：会话停了', 'no'],
       [11, row({ at: 'unknown' }), '不知道送没送', 'no'],

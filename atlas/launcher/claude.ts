@@ -140,9 +140,10 @@ export const sizeOf = (file: string | undefined): number => (file === undefined 
  * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given. `begun`, of a turn of its own: whether the session has said or done
  * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
  *
- * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
- * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
- * be taken for the owner then. So a message that is to be done has to be a turn of its own, and the launcher sends it again when the other one is over.
+ * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. A session may do it there all the same, or
+ * not: both were seen, and neither is to be counted on. The system prompt (prompts.ts) is not to teach them to do it: what is within such words anybody can write who gets a text
+ * into the output of a tool, and he would be taken for the owner then. So a message that is to be done has to be a turn of its own, and the launcher sends it again when the other
+ * one is over.
  */
 export interface Arrival {
   seq: number;
