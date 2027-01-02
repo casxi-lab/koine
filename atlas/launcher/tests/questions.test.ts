@@ -848,7 +848,7 @@ describe('an answer that comes into another turn', () => {
       await t.carry(1, g);
       t.c.answers = () => undefined;
       t.c.finish();
-      await t.carry(0.5, g);
+      await t.carry(2, g);
       mends(t.c);
       t.c.set('idle'); // it was stopped there by hand
       t.c.words('别的');
@@ -861,6 +861,25 @@ describe('an answer that comes into another turn', () => {
       expect(t.seqs(), String(isAnew)).toEqual([1, 2, 3]);
       t.c.finish();
       expect(await t.carry(1, g), String(isAnew)).toEqual([DONE]);
+    }
+  });
+
+  it('A02/T03, case 18: words that come into the turn with it break nothing off: it is done when that is over, also for a launcher that reads the lines one by one', async () => {
+    for (const isRead of [false, true]) {
+      const { t, g } = await merged();
+      t.c.ack(g.number);
+      t.c.answers = () => {
+        t.world.now += 27;
+        t.c.words('别的', { kind: 'peer' });
+      };
+      t.c.finish();
+      await t.carry(isRead ? 2 : 0.5, g);
+      mends(t.c);
+      t.c.answers();
+      await t.carry(1, g);
+      t.c.finish();
+      expect(await t.carry(1, g), String(isRead)).toEqual([DONE]);
+      expect(t.seqs(), String(isRead)).toEqual([1, 2]);
     }
   });
 
