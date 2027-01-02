@@ -1,0 +1,58 @@
+vector	target	function	input	expected	source
+L01	function-registry-lookup	lookup;resolve	sin	sin 的标识；resolve 带位置 0..3，结果相同	名字表
+L02	function-registry-lookup	lookup;resolve	cos	cos 的标识；resolve 带位置 0..3，结果相同	名字表
+L03	function-registry-lookup	lookup;resolve	tan	tan 的标识；resolve 带位置 0..3，结果相同	名字表
+L04	function-registry-lookup	lookup;resolve	asin	asin 的标识；resolve 带位置 0..4，结果相同	名字表
+L05	function-registry-lookup	lookup;resolve	acos	acos 的标识；resolve 带位置 0..4，结果相同	名字表
+L06	function-registry-lookup	lookup;resolve	atan	atan 的标识；resolve 带位置 0..4，结果相同	名字表
+L07	function-registry-lookup	lookup;resolve	exp	exp 的标识；resolve 带位置 0..3，结果相同	名字表
+L08	function-registry-lookup	lookup;resolve	log	log 的标识；resolve 带位置 0..3，结果相同	名字表
+L09	function-registry-lookup	lookup;resolve	sqrt	sqrt 的标识；resolve 带位置 0..4，结果相同	名字表
+L10	function-registry-lookup	lookup;resolve	rootn	rootn 的标识；resolve 带位置 0..5，结果相同	名字表
+L11	function-registry-lookup	lookup;resolve	abs	abs 的标识；resolve 带位置 0..3，结果相同	名字表
+N01	function-registry-lookup	lookup;resolve	（空）	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	空名字
+N02	function-registry-lookup	lookup;resolve	sin\0	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	名字后多一个零字节
+N03	function-registry-lookup	lookup;resolve	SIN	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	大小写不同
+N04	function-registry-lookup	lookup;resolve	Sin	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	首字母大写
+N05	function-registry-lookup	lookup;resolve	si	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	前缀
+N06	function-registry-lookup	lookup;resolve	sinh	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	多一个字母
+N07	function-registry-lookup	lookup;resolve	sim	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	末字节不同
+N08	function-registry-lookup	lookup;resolve	bin	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	首字节不同
+N09	function-registry-lookup	lookup;resolve	rootn\0\0\0	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	恰是存着的 8 个字节
+N10	function-registry-lookup	lookup;resolve	rootn\0\0\0\0	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	9 个字节，超过容量
+N11	function-registry-lookup	lookup;resolve	sqrtsqrtsqrt	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	远超过容量
+N12	function-registry-lookup	lookup;resolve	is_real	lookup 为 None；resolve 带位置 4..8，为 Syntax 错误，位置原样，没有 cause frame	保留的谓词
+P01	function-registry-lookup	resolve	sin，不带位置	sin 的标识	成功与位置无关
+P02	function-registry-lookup	resolve	foo，不带位置	Syntax 错误，没有位置，没有 cause frame	位置原样传回
+R01	function-registry-lookup	record	sin	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R02	function-registry-lookup	record	cos	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R03	function-registry-lookup	record	tan	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R04	function-registry-lookup	record	asin	长度 4，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R05	function-registry-lookup	record	acos	长度 4，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R06	function-registry-lookup	record	atan	长度 4，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R07	function-registry-lookup	record	exp	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R08	function-registry-lookup	record	log	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R09	function-registry-lookup	record	sqrt	长度 4，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+R10	function-registry-lookup	record	rootn	长度 5，元数 2，名字补零到 8 字节，角色 Operand、Degree	契约的 Identity fields
+R11	function-registry-lookup	record	abs	长度 3，元数 1，名字补零到 8 字节，角色 Operand、Operand	契约的 Identity fields
+I01	function-registry-items	items	sin	39 格逐格写死，其中 11 格 Empty	契约各表
+I02	function-registry-items	items	cos	39 格逐格写死，其中 11 格 Empty	契约各表
+I03	function-registry-items	items	tan	39 格逐格写死，其中 11 格 Empty	契约各表
+I04	function-registry-items	items	asin	39 格逐格写死，其中 11 格 Empty	契约各表
+I05	function-registry-items	items	acos	39 格逐格写死，其中 11 格 Empty	契约各表
+I06	function-registry-items	items	atan	39 格逐格写死，其中 11 格 Empty	契约各表
+I07	function-registry-items	items	exp	39 格逐格写死，其中 11 格 Empty	契约各表
+I08	function-registry-items	items	log	39 格逐格写死，其中 11 格 Empty	契约各表
+I09	function-registry-items	items	sqrt	39 格逐格写死，其中 11 格 Empty	契约各表
+I10	function-registry-items	items	rootn	39 格逐格写死，其中 11 格 Empty	契约各表
+I11	function-registry-items	items	abs	39 格逐格写死，其中 11 格 Empty	契约各表
+E01	function-registry-items	identity	SqrtEqRootn	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E02	function-registry-items	identity	RootnOne	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E03	function-registry-items	identity	AbsAbs	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E04	function-registry-items	identity	RootPow	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E05	function-registry-items	identity	SqrtSq	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E06	function-registry-items	identity	LogExp	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E07	function-registry-items	identity	ExpLog	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E08	function-registry-items	identity	SinAsin	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E09	function-registry-items	identity	CosAcos	标识、类别、条件、两个位置与个数写死	契约的 Identity list
+E10	function-registry-items	identity	TanAtan	标识、类别、条件、两个位置与个数写死	契约的 Identity list

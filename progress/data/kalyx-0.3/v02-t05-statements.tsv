@@ -1,0 +1,18 @@
+a2_statement	location	refinements	note
+RecordsFollowKeys	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:40	RecordRefines	代码的每条记录等于规格的记录
+LookupFindsNames	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:70	LookupRefines;ResolveRefines;LookupInvertsRecord	代码的查找等于规格的查找
+CallErrorOrder	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:88	-	只说语义，没有代码函数对应；不当作构造子的后条件，本任务不精化
+DomainsExact	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:55	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+CutsExact	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:75	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+PrincipalRanges	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:87	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+PointValues	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:104	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+Symmetries	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:126	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+ZerosAndPoles	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:139	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+DerivativesOnRegions	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:163	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+AnalyticityHolds	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:182	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+InferenceHolds	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:192	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+NumericalSlots	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:208	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+IdentitiesHold	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:257	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+ExemptSlotsEmpty	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:275	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
+VerifiedFacts	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:298	CodeTableIsRegistry;CodeFactsHold	讲 registry 这张表，随表相等到代码
+FalseFactsRejected	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:331	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码

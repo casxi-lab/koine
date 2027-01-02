@@ -1,0 +1,14 @@
+statement	target	functions	requirements	says	hypotheses
+LookupRepresentationFaithful	function-registry-lookup	-	FUN-R01;FUN-R02	标识与键、角色与规格的角色一一对应；记录的五个字段都读到，不同的记录读出来不同	无
+NamedRefines	function-registry-lookup	named	FUN-R01	长度不超过 8 的每条记录、每个字节切片：正常返回，结果是 Record.named	无
+LookupRefines	function-registry-lookup	lookup	FUN-R01	每个字节切片：正常返回，结果是规格的 lookup	无
+ResolveRefines	function-registry-lookup	resolve	FUN-R01;Lookup and the entry	找得到的名字：正常返回那个标识；找不到的：等于先调 text、再以它的结果造错误，种类 Syntax，位置是调用方给的，没有 cause frame；不说 text 会不会返回，也不说文字	无；text 是否返回写明是信任，不是所证
+RecordRefines	function-registry-lookup	record	FUN-R01;FUN-R02	每个标识：正常返回，五个字段与规格的 record 相同，含补零的字节	无
+LookupInvertsRecord	function-registry-lookup	lookup;record	FUN-R01;FUN-R02	代码上的往返：lookup 给出某个标识，恰当参数是 record 所返回记录的名字	无
+LookupVectorWitnesses	function-registry-lookup	lookup;resolve;record	FUN-R01;FUN-R02	向量表中归本目标的 36 条，期望值写死	无
+ItemsRepresentationFaithful	function-registry-items	-	The record schema	35 个槽枚举、函数标识与恒等式的 3 个枚举各自读成规格的标签，Empty 读成该槽的空标签，不同的标签读出来不同；一条记录的 39 格都读到	无
+ItemsRefine	function-registry-items	items	FUN-R03;FUN-R04;FUN-R05;Exemption list;Numerical evaluation;Other fields	每个标识：正常返回，39 格的标签与规格的 items 逐格相同	无
+IdentityRefines	function-registry-items	identity	FUN-R06	每个恒等式标识：正常返回，五个字段与规格表中该条相同	无
+CodeTableIsRegistry	function-registry-items	items;identity	FUN-R03;FUN-R04;FUN-R05;FUN-R06	由代码的两个函数读出的整张表等于规格的 registry，所以 14 条讲登记表的 A2 陈述都对代码成立	无
+CodeFactsHold	function-registry-items	items;identity	FUN-R07	由代码的表算出的已验证集有 247 条事实，条条成立	无
+ItemsVectorWitnesses	function-registry-items	items;identity	FUN-R03;FUN-R06	向量表中归本目标的 21 条，期望值以代码的构造子写死	无
