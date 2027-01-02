@@ -1,0 +1,276 @@
+file	vector_id	code	disposition	adaptation	differences	answer_changed	batch
+terminal_session.tsv	line_1	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_5	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_8	O-REPL	后续版本	读 0.4–0.6 的绑定 A	-	-	批 2
+terminal_session.tsv	line_10	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_11	O-REPL	后续版本	读 0.4–0.6 的绑定 A	-	-	批 2
+terminal_session.tsv	line_13	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_18	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_20	O-REPL	重放	照写；先把占位的值绑给 `s`（它在冻结树绑的是 0.4 的结果）	-	-	批 2
+terminal_session.tsv	line_21	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_22	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_26	O-REPL	后续版本	读 0.4–0.6 的绑定 q	-	-	批 2
+terminal_session.tsv	line_27	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_28	O-REPL	后续版本	读 0.4–0.6 的绑定 d	-	-	批 2
+terminal_session.tsv	line_30	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_31	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_34	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_35	O-REPL	重放	--var x let bez = gcdex x^2-1; right=x-1	-	-	批 2
+terminal_session.tsv	line_36	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_37	O-REPL	重放	--var x resultant x^2-2; right=x-1	-	-	批 2
+terminal_session.tsv	line_38	O-REPL	重放	--var t discriminant t^3-2	c14	-	批 2
+terminal_session.tsv	line_39	O-REPL	重放	--var x let pf = apart (x+1)/(x-1)	-	-	批 2
+terminal_session.tsv	line_40	O-REPL	重放	--var x at pf; point=2	-	-	批 2
+terminal_session.tsv	line_41	O-REPL	重放	--var x at pf; point=1	-	-	批 2
+terminal_session.tsv	line_42	O-REPL	重放	--var x compose x^2; inner=x+1	-	-	批 2
+terminal_session.tsv	line_45	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_46	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_47	O-REPL	重放	--var x let q = ineq 1/x > 0	-	-	批 2
+terminal_session.tsv	line_48	O-REPL	重放	--var x let nq = rel-not q	-	-	批 2
+terminal_session.tsv	line_49	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_50	O-REPL	重放	let s = interval Icc(-1, 1)	-	-	批 2
+terminal_session.tsv	line_51	O-REPL	重放	let s = set-union s; right=Ioc(1, 2)	-	-	批 2
+terminal_session.tsv	line_52	O-REPL	重放	contains s; point=2	-	-	批 2
+terminal_session.tsv	line_53	O-REPL	重放	let flag = contains q; point=0	-	-	批 2
+terminal_session.tsv	line_54	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_55	O-REPL	重放	--var x rel-and q; right=x <= 2	-	-	批 2
+terminal_session.tsv	line_56	O-REPL	重放	--var x rel-or q; right=x < 0	-	-	批 2
+terminal_session.tsv	line_57	O-REPL	重放	set-intersect s; right=q	-	-	批 2
+terminal_session.tsv	line_58	O-REPL	重放	set-difference s; right=q	-	-	批 2
+terminal_session.tsv	line_59	O-REPL	重放	let s = interval Icc(2, 1)	-	-	批 2
+terminal_session.tsv	line_60	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_61	O-REPL	重放	--var x let q = ineq 1/(x-x) > 0	-	-	批 2
+terminal_session.tsv	line_62	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_63	O-REPL	重放	set union()	-	-	批 2
+terminal_session.tsv	line_64	O-REPL	重放	--var t ineq t^2 <= 0	c14	-	批 2
+terminal_session.tsv	line_65	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_66	O-REPL	重放	--var x let a = alg-root x^2-2; index=1	-	-	批 2
+terminal_session.tsv	line_67	O-REPL	重放	let b = radical 3; degree=2	-	-	批 2
+terminal_session.tsv	line_68	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_69	O-REPL	重放	--var x minpoly c	-	-	批 2
+terminal_session.tsv	line_70	O-REPL	重放	alg-compare a; right=b	-	-	批 2
+terminal_session.tsv	line_71	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_72	O-REPL	重放	--var x let exact = alg-at x^2+1; point=a	-	-	批 2
+terminal_session.tsv	line_73	O-REPL	重放	let interval_s = interval Icc(0,root(x^2 - 2, 1))	CD-293	是	批 2
+terminal_session.tsv	line_74	O-REPL	重放	contains interval_s; point=a	-	-	批 2
+terminal_session.tsv	line_75	O-REPL	重放	contains interval_s; point=b	-	-	批 2
+terminal_session.tsv	line_76	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_77	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_78	O-REPL	重放	--var x alg-at 0/(x^2-2); point=a	-	-	批 2
+terminal_session.tsv	line_79	O-REPL	重放	radical -8; degree=3	-	-	批 2
+terminal_session.tsv	line_80	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_81	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_82	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_83	O-REPL	重放	--var x let roots_saved = roots (x-1)^2	-	-	批 2
+terminal_session.tsv	line_84	O-REPL	重放	--var x let selected = alg-root roots_saved; index=0	-	-	批 2
+terminal_session.tsv	line_85	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_86	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_87	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_88	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_89	O-REPL	重放	--var x complex-minpoly z	-	-	批 2
+terminal_session.tsv	line_90	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_91	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_92	O-REPL	重放	-	CD-293	是	批 2
+terminal_session.tsv	line_93	O-REPL	重放	--var x complex-at x^2+1; point=i	-	-	批 2
+terminal_session.tsv	line_94	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_95	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_96	O-REPL	重放	--var x let cr = complex-roots (x^2+1)^2	-	-	批 2
+terminal_session.tsv	line_97	O-REPL	重放	--var x let u = complex-root cr; index=1	-	-	批 2
+terminal_session.tsv	line_98	O-REPL	重放	principal-root -1; degree=2	-	-	批 2
+terminal_session.tsv	line_99	O-REPL	重放	complex-equal u; right=i	-	-	批 2
+terminal_session.tsv	line_100	O-REPL	重放	--var x let K = number-field x^2+1; embedding=i	-	-	批 2
+terminal_session.tsv	line_101	O-REPL	重放	let e = field-element a^-1; field=K	-	-	批 2
+terminal_session.tsv	line_102	O-REPL	重放	field-value e; field=K	-	-	批 2
+terminal_session.tsv	line_106	O-REPL	重放	--var x let K = number-field x^2-1; embedding=1	-	-	批 2
+terminal_session.tsv	line_107	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_108	O-REPL	重放	--work 0 let z = complex i	c14	-	批 2
+terminal_session.tsv	line_109	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_110	O-REPL	重放	--work invalid complex i	c14;c10	-	批 2
+terminal_session.tsv	line_111	O-REPL	重放	--work 1000000 complex-equal rootn(3+4*i,2); right=2+i	c14	-	批 2
+terminal_session.tsv	line_112	O-REPL	重放	--work 1000000 complex-equal croot(x^3-2,2)^3; right=2	c14	-	批 2
+terminal_session.tsv	line_113	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_114	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_115	O-REPL	重放	let R = poly-ring variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_116	O-REPL	重放	let p = mpoly (x+y)^2; variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_117	O-REPL	重放	--var x mdiff p; variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_119	O-REPL	重放	mp-at p; variables=x,y; monomial_order=lex; value=1/2; value=-2/3	-	-	批 2
+terminal_session.tsv	line_120	O-REPL	重放	msubs x+2*y; variables=x,y; monomial_order=lex; binding=x=y; binding=y=x	-	-	批 2
+terminal_session.tsv	line_121	O-REPL	重放	let F = mfactor x^2-y^2; variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_122	O-REPL	重放	mpoly F; variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_123	O-REPL	重放	let D = mdiv x*y^2; variables=x,y; monomial_order=lex; divisor=x*y-1; divisor=y^2-1	-	-	批 2
+terminal_session.tsv	line_124	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_125	O-REPL	重放	mgcd x^2-y^2; variables=x,y; monomial_order=lex; right=x+y	-	-	批 2
+terminal_session.tsv	line_131	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_134	O-REPL	重放	let R = poly-ring variables=x,x; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_135	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_136	O-REPL	重放	let p = mpoly p; variables=x,y; monomial_order=grlex	-	-	批 2
+terminal_session.tsv	line_137	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_138	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_139	O-REPL	重放	--work 0 let p = mpoly 1; variables=x,y; monomial_order=lex	c14	-	批 2
+terminal_session.tsv	line_140	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_141	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_142	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_143	O-REPL	重放	mdiv x+y; variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_144	O-REPL	重放	poly-ring variables=; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_145	O-ENV	重放	let S = assumptions scope=x: real	-	-	批 2
+terminal_session.tsv	line_146	O-REPL	重放	let f = fexpr sqrt(x^2); scope=S	c9	是	批 2
+terminal_session.tsv	line_147	O-ENV	重放	let S = assumptions scope=S; scope=x: positive	-	-	批 2
+terminal_session.tsv	line_148	O-REPL	重放	-	c9	是	批 2
+terminal_session.tsv	line_149	O-REPL	重放	f-refine f; scope=S	-	-	批 2
+terminal_session.tsv	line_150	O-REPL	重放	ask x; property=positive	-	-	批 2
+terminal_session.tsv	line_151	O-REPL	重放	let truth = f-ask exp(i); property=nonzero	-	-	批 2
+terminal_session.tsv	line_152	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_153	O-ENV	重放	let S = assumptions scope=S; scope=x: zero	-	-	批 2
+terminal_session.tsv	line_154	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_155	O-REPL	重放	--var x let d = f-diff sin(x^2); scope=x: real	-	-	批 2
+terminal_session.tsv	line_156	O-REPL	重放	f-subs d; binding=x=0	-	-	批 2
+terminal_session.tsv	line_157	O-REPL	重放	let hole = fexpr 0*(1/x)	-	-	批 2
+terminal_session.tsv	line_158	O-REPL	重放	let hole = f-subs hole; binding=x=0	-	-	批 2
+terminal_session.tsv	line_159	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_160	O-REPL	重放	f-subs piecewise(x == 0, 1, 1/x); binding=x=0; scope=x: real	-	-	批 2
+terminal_session.tsv	line_161	O-REPL	重放	f-subs piecewise(x > 0, log(x), 7); binding=x=-1; scope=x: real	-	-	批 2
+terminal_session.tsv	line_162	O-REPL	重放	let pair = fexpr x-y	-	-	批 2
+terminal_session.tsv	line_163	O-REPL	重放	f-subs pair; binding=x=y; binding=y=x	-	-	批 2
+terminal_session.tsv	line_164	O-REPL	重放	--var x let formal = f-diff abs(x)	-	-	批 2
+terminal_session.tsv	line_165	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_166	O-REPL	重放	f-subs formal; binding=x=0	-	-	批 2
+terminal_session.tsv	line_167	O-REPL	重放	--work 0 let f = fexpr sin(x)	c14	-	批 2
+terminal_session.tsv	line_168	O-REPL	重放	-	c9	是	批 2
+terminal_session.tsv	line_169	O-ENV	重放	let mask = assumptions scope=x: complex&!real	-	-	批 2
+terminal_session.tsv	line_170	O-REPL	重放	ask x; property=nonzero; scope=mask	-	-	批 2
+terminal_session.tsv	line_171	O-REPL	重放	--var x f-diff sqrt(x^2); scope=x: integer	c9	是	批 2
+terminal_session.tsv	line_172	O-REPL	重放	--var x f-diff x^4; order=4; scope=x: real	-	-	批 2
+terminal_session.tsv	line_173	O-REPL	重放	fexpr piecewise(true, 7, 1/0)	-	-	批 2
+terminal_session.tsv	line_174	O-REPL	重放	f-subs sqrt(x^2); binding=x=-1; scope=x: positive	-	-	批 2
+terminal_session.tsv	line_175	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_176	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_177	O-REPL	重放	let R = poly-ring variables=x,y; monomial_order=lex	-	-	批 2
+terminal_session.tsv	line_180	O-REPL	后续版本	读 0.4–0.6 的绑定 G	-	-	批 2
+terminal_session.tsv	line_183	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_185	O-REPL	后续版本	读 0.4–0.6 的绑定 sol	-	-	批 2
+terminal_session.tsv	line_187	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_194	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_199	O-REPL	重放	fexpr sin(2*pi*k+pi/2); scope=k: integer	CD-293	是	批 2
+terminal_session.tsv	line_200	O-REPL	重放	fexpr asin(1)+atan(-1)	-	-	批 2
+terminal_session.tsv	line_201	O-REPL	重放	fexpr asin(2)	-	-	批 2
+terminal_session.tsv	line_204	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_205	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_206	X3-ENTRY	重放	let P = precision 8; rounding=nearest; abs_tolerance=1/64; rel_tolerance=0; initial_guard_bits=0; max_guard_bits=0; max_iterations=64	-	-	批 2
+terminal_session.tsv	line_207	X3-ENTRY	重放	let B = ball 8; real_lower=1; real_upper=2	-	-	批 2
+terminal_session.tsv	line_208	X3-ENTRY	重放	let A = approx 1/8; precision=P; scope=-	-	-	批 2
+terminal_session.tsv	line_209	X3-ENTRY	重放	let U = approx B; precision=P; scope=-	CD-293	是	批 2
+terminal_session.tsv	line_214	X3-ENTRY	重放	round -7/4; bits=2; rounding=nearest	-	-	批 2
+terminal_session.tsv	line_215	X3-ENTRY	重放	approx A+1; precision=P; scope=-	-	-	批 2
+terminal_session.tsv	line_216	X3-ENTRY	重放	--work 0 let A = approx pi; precision=P; scope=-	c14	-	批 2
+terminal_session.tsv	line_217	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_218	X3-ENTRY	重放	let L = precision 32; rounding=nearest; abs_tolerance=1/10000000; rel_tolerance=0; initial_guard_bits=16; max_guard_bits=16; max_iterations=1	-	-	批 2
+terminal_session.tsv	line_219	X3-ENTRY	重放	approx exp(1); precision=L; scope=-	-	-	批 2
+terminal_session.tsv	line_220	O-REPL	重放	-	CD-293	是	批 2
+terminal_session.tsv	line_221	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_226	O-REPL	重放	--var x let S = f-series sin(x)/x; center=0; order=5	CD-62	是	批 2
+terminal_session.tsv	line_227	O-ENV	重放	series-coeff S; power=2	-	-	批 2
+terminal_session.tsv	line_228	O-ENV	重放	series-coeff S; power=5	-	-	批 2
+terminal_session.tsv	line_238	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_241	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_242	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_243	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_248	O-REPL	后续版本	读 0.4–0.6 的绑定 s、t	-	-	批 2
+terminal_session.tsv	line_252	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_266	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_session.tsv	line_267	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_268	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_279	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_283	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_284	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_285	O-PRG	重放	-	CD-291	-	批 2
+terminal_session.tsv	line_286	O-PRG	重放	call f(2)	-	-	批 2
+terminal_session.tsv	line_287	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_288	O-PRG	重放	call f(2)	-	-	批 2
+terminal_session.tsv	line_289	O-PRG	重放	fn make(k) := { fn add(t) = k+t; add }	CD-291	-	批 2
+terminal_session.tsv	line_290	O-PRG	重放	let plus = call make(5)	CD-291	-	批 2
+terminal_session.tsv	line_291	O-PRG	重放	call plus(2)	-	-	批 2
+terminal_session.tsv	line_292	O-PRG	重放	-	CD-291	-	批 2
+terminal_session.tsv	line_293	O-PRG	重放	fn fac(n) := { if n == 0 then { 1 } else { let r = call fac(n-1); n*r } }	CD-291	-	批 2
+terminal_session.tsv	line_294	O-PRG	重放	--work 2000000 call fac(5)	c14	-	批 2
+terminal_session.tsv	line_295	O-REPL	重放	--var x let D = divrem x^3+1; divisor=x+1	-	-	批 2
+terminal_session.tsv	line_296	O1	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_297	O-REPL	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_298	O1	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_299	O-REPL	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_301	O-PRG	后续版本	读 0.4–0.6 的绑定 H	-	-	批 2
+terminal_session.tsv	line_302	O-REPL	后续版本	读 0.4–0.6 的绑定 G	-	-	批 2
+terminal_session.tsv	line_303	O-PRG	重放	--work 0 let a = call f(2)	c14	-	批 2
+terminal_session.tsv	line_304	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_305	O-REPL	重放	let S = set Iic(2)	-	-	批 2
+terminal_session.tsv	line_306	O1	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_307	O1	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_308	O-REPL	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_309	O-PRG	推迟	`member`、`promote` 不在 0.3	CD-184	-	批 2
+terminal_session.tsv	line_310	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_311	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_314	O1	后续版本	读 0.4–0.6 的绑定 D	-	-	批 2
+terminal_session.tsv	line_315	O1	后续版本	读 0.4–0.6 的绑定 D	-	-	批 2
+terminal_session.tsv	line_316	O1	后续版本	读 0.4–0.6 的绑定 D	-	-	批 2
+terminal_session.tsv	line_326	O1	后续版本	读 0.4–0.6 的绑定 L	-	-	批 2
+terminal_session.tsv	line_327	O1	后续版本	读 0.4–0.6 的绑定 D	-	-	批 2
+terminal_session.tsv	line_330	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_441	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_443	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_451	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_453	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_468	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_470	O-REPL	重放	-	-	-	批 2
+terminal_session.tsv	line_471	O-REPL	重放	-	CD-293	-	批 2
+terminal_collections.tsv	line_1	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_2	O1	重放	-	-	-	批 2
+terminal_collections.tsv	line_3	O1	重放	col-elem L; position=1	-	-	批 2
+terminal_collections.tsv	line_4	O1	重放	col-slice L; start=1; end=3	-	-	批 2
+terminal_collections.tsv	line_5	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_6	O1	重放	-	-	-	批 2
+terminal_collections.tsv	line_7	O1	重放	col-elem s; position=2	-	-	批 2
+terminal_collections.tsv	line_8	O1	重放	col-concat L; right=list(tuple(5), list())	-	-	批 2
+terminal_collections.tsv	line_9	O1	重放	col-concat s; right="|;"	-	-	批 2
+terminal_collections.tsv	line_10	O1	重放	col-equal L; right=list(5, 7, "a")	-	-	批 2
+terminal_collections.tsv	line_11	O1	重放	col-equal list(5); right=tuple(5)	-	-	批 2
+terminal_collections.tsv	line_12	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_13	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_14	O1	重放	col-equal list(p); right=list(q)	-	-	批 2
+terminal_collections.tsv	line_15	O1	重放	col-elem L; position=3	-	-	批 2
+terminal_collections.tsv	line_16	O1	重放	col-slice L; start=2; end=1	-	-	批 2
+terminal_collections.tsv	line_17	O1	重放	col-concat L; right=tuple(1)	-	-	批 2
+terminal_collections.tsv	line_18	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_19	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_20	O1	重放	--work 0 col-len "x --work 1"	c14	-	批 2
+terminal_collections.tsv	line_21	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_22	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_23	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_24	O-REPL	重放	-	-	-	批 2
+terminal_collections.tsv	line_25	O1	重放	let yes = col-contains map("x":1); key="x"	-	-	批 2
+terminal_collections.tsv	line_33	O1	后续版本	读 0.4–0.6 的绑定 result	-	-	批 2
+terminal_collections.tsv	line_34	O-REPL	后续版本	读 0.4–0.6 的绑定	-	-	批 2
+terminal_collections.tsv	line_35	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	environment/collections-keyed-repl	O1	重放	操作数写出角色	-	-	批 2
+cli_cases.tsv	environment/collections-repl-session	O1	重放	操作数写出角色；`let i = 2` 改为 `let k = 2`，另留一条绑定 `i` 失败的断言	CD-270	是	批 2
+cli_cases.tsv	interface/repl-arguments-are-a-usage-error	O-REPL	重放	-	c13	-	批 2
+cli_cases.tsv	interface/repl-assignment-session-succeeds	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	interface/repl-blank-lines-and-unterminated-quit-succeed	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	interface/repl-empty-input-succeeds	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	interface/repl-help-lists-clear	O-REPL	重放	-	c13	-	批 2
+cli_cases.tsv	interface/repl-starts-without-earlier-bindings	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	interface/repl-unterminated-failing-line-fails	O-REPL	重放	-	-	-	批 2
+cli_cases.tsv	numerics/approx-reports-the-iteration-limit	X3-ENTRY	重放	program { let P = run precision(40, nearest, 1/1000000000000, 0, 16, 16, 1); run approx(exp(1), P) }，`--work` 写在前面	c14	-	批 2
+integration_tests.tsv	interface::repl::boundaries::a_work_option_inside_a_string_is_text	O-REPL	改写	选项写在操作之前，`--work x` 一行是用法错误	c10;c14;CD-293	-	批 2
+integration_tests.tsv	interface::repl::boundaries::failed_assignments_and_domain_errors_recover_without_losing_old_values	O-REPL	改写	`cancel` 在 0.4，改绑同一个商 `(x^2-1)/(x-1)`；操作数写出角色	-	-	批 2
+integration_tests.tsv	interface::repl::boundaries::malformed_commands_do_not_hide_following_valid_calculations	O-REPL	已有	`repl/tests/program.rs` 中同名的测试，输入逐字节相同	CD-293	-	批 2
+integration_tests.tsv	interface::repl::boundaries::oversized_and_invalid_utf8_lines_recover_and_eof_accepts_last_line	O-REPL	已有	`repl/tests/session.rs` 中同名的测试，输入逐字节相同	CD-293	-	批 2
+integration_tests.tsv	interface::repl::examples::ex1_a_session_keeps_values_between_lines	O-REPL	改写	输入照写，核对结果行	-	-	批 2
+integration_tests.tsv	interface::repl::examples::ex2_failed_lines_are_numbered_and_do_not_end_the_session	O-REPL	改写	输入照写；失败的请求写 error 行，行号只在诊断里	-	-	批 2
+integration_tests.tsv	interface::repl::examples::ex3_session_commands_list_remove_and_clear_bindings	O-REPL	改写	输入照写；`:clear missing` 提交，移除 0 个	CD-135	-	批 2
+integration_tests.tsv	interface::repl::examples::ex4_oversized_and_invalid_lines_are_rejected_and_the_session_continues	O-REPL	已有	输入与 `oversized_and_invalid_utf8_lines_recover_and_eof_accepts_last_line` 逐字节相同，由同一个测试覆盖	CD-293	-	批 2
+integration_tests.tsv	interface::repl::examples::ex5_a_final_work_option_bounds_one_line	O-REPL	改写	选项写在操作之前	c10;c14;CD-293	-	批 2
+integration_tests.tsv	interface::repl::examples::ex6_quit_ends_the_session	O-REPL	改写	输入照写；多余的参数退出 2	c13	-	批 2
+integration_tests.tsv	interface::terminal::assignment_query_and_error_recovery	O-REPL	改写	输入照写；开提示符，在进程内跑，不用伪终端	-	-	批 2
+integration_tests.tsv	interface::terminal::end_of_input_ends_the_session	O-REPL	改写	同上，两个会话	-	-	批 2
+integration_tests.tsv	interface::terminal::recorded_collection_session_replays_line_by_line	O-REPL	改写	即 `terminal_collections.tsv` 的按序重放	-	-	批 2
+integration_tests.tsv	interface::terminal::recorded_session_replays_line_by_line	O-REPL	改写	即 `terminal_session.tsv` 的按序重放；冻结的测试断言退出码 1，现在是 2	CD-293	-	批 2
+integration_tests.tsv	interface::terminal::session_commands_list_clear_and_exit	O-REPL	改写	输入照写；开提示符，帮助由分派表生成	c13	-	批 2
