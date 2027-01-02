@@ -11,15 +11,15 @@ L09	function-registry-lookup	lookup;resolve	sqrt	sqrt 的标识；resolve 带位
 L10	function-registry-lookup	lookup;resolve	rootn	rootn 的标识；resolve 带位置 0..5，结果相同	名字表
 L11	function-registry-lookup	lookup;resolve	abs	abs 的标识；resolve 带位置 0..3，结果相同	名字表
 N01	function-registry-lookup	lookup;resolve	（空）	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	空名字
-N02	function-registry-lookup	lookup;resolve	sin\0	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	名字后多一个零字节
+N02	function-registry-lookup	lookup;resolve	sin（NUL）	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	名字后多一个零字节
 N03	function-registry-lookup	lookup;resolve	SIN	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	大小写不同
 N04	function-registry-lookup	lookup;resolve	Sin	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	首字母大写
 N05	function-registry-lookup	lookup;resolve	si	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	前缀
 N06	function-registry-lookup	lookup;resolve	sinh	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	多一个字母
 N07	function-registry-lookup	lookup;resolve	sim	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	末字节不同
 N08	function-registry-lookup	lookup;resolve	bin	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	首字节不同
-N09	function-registry-lookup	lookup;resolve	rootn\0\0\0	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	恰是存着的 8 个字节
-N10	function-registry-lookup	lookup;resolve	rootn\0\0\0\0	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	9 个字节，超过容量
+N09	function-registry-lookup	lookup;resolve	rootn（NUL）（NUL）（NUL）	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	恰是存着的 8 个字节
+N10	function-registry-lookup	lookup;resolve	rootn（NUL）（NUL）（NUL）（NUL）	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	9 个字节，超过容量
 N11	function-registry-lookup	lookup;resolve	sqrtsqrtsqrt	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	远超过容量
 N12	function-registry-lookup	lookup;resolve	is_real	lookup 为 None；resolve 带位置 4..8，等于先调 text、再以它的结果造 Syntax 错误，位置原样，没有 cause frame；不说 text 会返回	保留的谓词
 P01	function-registry-lookup	resolve	sin，不带位置	sin 的标识	成功与位置无关

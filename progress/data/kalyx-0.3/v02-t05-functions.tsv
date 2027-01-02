@@ -6,4 +6,4 @@ record	function-registry-lookup	pub(crate) fn record(id: FunctionId) -> Function
 items	function-registry-items	pub(crate) fn items(id: FunctionId) -> FunctionItems	kalyx@c77704f3e:src/registry.rs:1402-1416	crate::registry::items	proves	items	ItemsRefine	读 ITEMS；11 条各 39 格，逐格证标签相同
 identity	function-registry-items	pub(crate) fn identity(id: FunctionIdentityId) -> FunctionIdentity	kalyx@c77704f3e:src/registry.rs:1563-1576	crate::registry::identity	proves	identities	IdentityRefines	读 IDENTITIES；10 条
 Error::new	function-registry-lookup	pub fn new(kind: FaultKind, span: Option<Span>, message: impl Into<String>) -> Self	kalyx@c77704f3e:src/error.rs:326-333	-	unclosed	-	-	照译，resolve 的精化经过它；已在 unclosed
-text	function-registry-lookup	fn text(message: &str) -> String	改写 PR 新加的私有函数	-	unclosed	-	-	切断，见切断点表
+text	function-registry-lookup	fn text(message: &str) -> String	-	-	unclosed	-	-	改写 PR 新加的私有函数；切断，见切断点表
