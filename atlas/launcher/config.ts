@@ -46,6 +46,11 @@ export interface Config {
   notices: Limits;
   /** The Antigravity App (koine/0.4/A02/T04, design row 6). None: nothing of it is asked, and no session is opened in it. */
   antigravity?: AppConfig;
+  /**
+   * The directory in which the sessions that lead a project's stage leave their notes when they hand over, in one of its own for each stage, and the workspace of one that
+   * takes over from a session of the app (koine/0.4/A03/T01, design row 58). None: no handing over is taken.
+   */
+  handoffs?: { dir: string; workspace: string };
 }
 export interface AppConfig {
   /** By the number that a command has for an account, the address that the App says is signed in. It is said nowhere else. */
@@ -83,7 +88,7 @@ export function parseConfig(text: string): Config {
     must(false, 'it is no JSON'); // the error itself has a piece of the file in it, which may be an address
   }
   if (!isObj(c)) throw new Error('the launcher\'s config is no JSON object');
-  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix', 'ledger', 'notices', 'antigravity'].includes(k));
+  const other = Object.keys(c).filter(k => ![...REQUIRED, 'label', 'titlePrefix', 'ledger', 'notices', 'antigravity', 'handoffs'].includes(k));
   must(other.length === 0, `it does not know the key ${other.join(', ')}`);
   const missing = REQUIRED.filter(k => c[k] === undefined);
   must(missing.length === 0, `${missing.join(', ')} is missing`);
@@ -110,6 +115,9 @@ export function parseConfig(text: string): Config {
   must(a === undefined || (isObj(a) && Object.keys(a).sort().join() === 'accounts,folder,model,models' && all(a.accounts, /^[1-9]$/, isAddress) && areOther(Object.values(a.accounts as object)) && isPath(a.folder) && some(a.models) && a.models.includes(a.model as string)),
     'antigravity is not accounts, an address for each number from 1 to 9 and none twice, folder, an absolute path, models, a list of names, and model, one of them');
   must(a === undefined || !Object.hasOwn(c.workspaces as object, ANTIGRAVITY), `workspaces has the name ${ANTIGRAVITY}, by which a command says that it is for the App`);
+  const h = c.handoffs;
+  must(h === undefined || (isObj(h) && Object.keys(h).sort().join() === 'dir,workspace' && isPath(h.dir) && typeof h.workspace === 'string' && Object.hasOwn(c.workspaces as object, h.workspace)),
+    'handoffs is not dir, an absolute path, and workspace, a name that workspaces has');
   return { label: LABEL, ...c, notices: { ...LIMITS, ...(n as Partial<Limits>) } } as unknown as Config;
 }
 

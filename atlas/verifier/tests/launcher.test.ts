@@ -120,7 +120,7 @@ describe('the launcher\'s socket', () => {
     const text = readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8');
     const pattern = (name: string) => new RegExp(`^${new RegExp(`^${name} = re\\.compile\\(r"(.*?)"\\)`, 'm').exec(text)![1]}$`).source;
     for (const name of ['WORD', 'DETAIL', 'TASK', 'STAGE', 'SESSION', 'MODEL', 'NUMBER'] as const) expect(TAKEN[name].source, name).toBe(pattern(name));
-    for (const name of ['SESSIONS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
+    for (const name of ['SESSIONS', 'LEADS', 'PROGRAMS', 'MOST'] as const) expect(TAKEN[name], name).toBe(Number(new RegExp(`^${name} = ([\\d_]+)`, 'm').exec(text)![1].replaceAll('_', '')));
     expect([TAKEN.TALK, TAKEN.REPLY, AT_ONCE]).toEqual([.../^TALK, REPLY = (\d+), (\d+)/m.exec(text)!.slice(1).map(Number), TAKEN.TALK]);
     expect([TAKEN.NOTICE_NUMBER.source, TAKEN.ABOUT.source.replaceAll('\\/', '/').replaceAll('(?:', '(')]).toEqual([pattern('NOTICE_NUMBER'), pattern('ABOUT').replaceAll('\\/', '/').replaceAll('(?:', '(')]);
     const count = (name: string) => Number(new RegExp(`^${name} = (\\d+)`, 'm').exec(text)![1]);
@@ -167,7 +167,7 @@ describe('the launcher\'s socket', () => {
       said = { sessions: [{ ...session, context }], leads: [{ ...good, context }, other] };
       expect(await heard(), String(context)).toEqual({ ...SYNC, sessions: [unread], leads: [other] });
     }
-    const odd = [{ session: '/a' }, { stage: 'koine/0.4/A03/T01' }, { stage: 'Koine 0.4' }, { account: 0 }, { status: 'asleep' }, { asked: undefined }, { actual: { ...good.actual, model: 'a b' } }, { handed: null }, { handed: { session: 'x', account: 1 } }, { handed: { session: '0a00000a' } }];
+    const odd = [{ session: '/a' }, { stage: 'koine/0.4/A03/T01' }, { stage: 'Koine 0.4' }, { account: 0 }, { status: 'asleep' }, { asked: undefined }, { actual: { ...good.actual, model: 'a b' } }, { handed: null }, { handed: { session: 'x', account: 1 } }, { handed: { session: '0a00000a' } }, { handed: { ...other.handed, at: 'now' } }, { from: null }, { from: 'the app' }, { note: '2027-01-15-project.md' }, { note: null }];
     said = { leads: [...odd.map(more => ({ ...good, ...more })), 5, null, { ...good, title: '标题', link: 'https://x', path: '/a/path', handed: { ...other.handed, name: 'x' } }] };
     expect((await heard()).leads).toEqual([{ ...good, handed: other.handed }]);
     for (const leads of [5, 'x', {}, undefined]) {
@@ -244,29 +244,33 @@ describe('the launcher\'s socket', () => {
     const tuning: All<Tuning> = { model: M, effort: W, ultracode: false }, unwritten: All<Unwritten> = { batch: MOST, phase: W, round: MOST, edge: 'back', is: 'refused', code: W }, refused = { type: W, code: W, task: T };
     const session: All<SessionReport> = {
       session: '0a1b2c3d', task: T, account: 9, archived: AT, record: 'unread', status: 'stopped', context: 100, dialog: false, asked: tuning, actual: tuning, otherVersion: false, oldChannel: false, unwritten: many(unwritten, 9), refused: many(refused, 9),
-    }, lead: All<LeadReport> = { session: '0a1b2c3d', stage: `${'a'.repeat(32)}/123.456`, account: 9, status: 'waiting', context: 100, asked: tuning, actual: tuning, handed: { session: '0a1b2c3e', account: 9 } };
+    }, lead: All<LeadReport> = { session: '0a1b2c3d', stage: `${'a'.repeat(32)}/123.456`, account: 9, status: 'waiting', context: 100, asked: tuning, actual: tuning, from: '0a1b2c3f', handed: { session: '0a1b2c3e', account: 9, at: AT }, note: 'partial' };
     const ofApp: All<AppSession> = { session: '0a1b2c3d', task: T, account: 9, status: 'stopping', asked: M, actual: M, queued: many(number, 9), late: many(number, 9) };
     const app: All<AppReport> = { app: 'app-signed-out', account: 'other', accounts: [1, 2, 3, 4, 5, 6, 7, 8, 9], sessions: many(ofApp) }, notices: All<NoticesReport> = { list: [], missed: many({ task: T, n: MOST }), unread: true };
     const memory: All<Memory> = { swap: 'very-tight', programs: many({ name: '\u{1F600}'.repeat(64), mb: MOST }, 12) }, seats: All<Seats> = { total: pair, accounts: Object.fromEntries([...'123456789'].map(a => [a, pair])) };
+    // What the sessions reported is there all the while, and leaves room for what they answered: for so many answers at their longest, and for one that takes all that is left of ROOM.
+    const answer = (i: number, text: string) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text }), longest = (i: number) => answer(i, '\u{1F600}'.repeat(TAKEN.REPLY));
+    const own = size([many(unwritten, 5), many(refused, 5)]) + 1, leading = size(lead) + 1, free = ROOM - TAKEN.LEADS * leading - TAKEN.SESSIONS * own, times = Math.floor(free / (size(longest(0)) + 1));
+    const left = free - times * (size(longest(0)) + 1) - size(answer(0, '')) - 1;
     const said = {
       ...SYNC, sessions: many(session), paused: many(T), memory, seats, notices, antigravity: app, leads: many(lead),
-      talk: Array.from({ length: 12 }, (_, i) => ({ number: `cmd-20270115T083012Z-${String(i).padStart(8, '0')}`, text: '\u{1F600}'.repeat(TAKEN.REPLY) })),
+      talk: [...Array.from({ length: times }, (_, i) => longest(i)), answer(90, '\u{1F600}'.repeat(Math.floor(left / 4)) + 'x'.repeat(left % 4)), longest(91)],
     };
     const s = await at(r => (r.op === 'answers' ? { ok: true, answers: { [digest]: { state: 'not-followed', reason: W, detail: W, since: AT, over: true, more: 'x'.repeat(5000) } } } : said)), carrier = new Carrier({ launcher: s.launcher(), now: () => Date.parse(AT), clock: () => 0, log: () => undefined } as unknown as ConstructorParameters<typeof Carrier>[0]);
     await carrier.round({ s: { entries: new Map() }, voidRevoked: async () => undefined, follow: async () => new Set(), tasks: async () => ({}) } as unknown as Parameters<Carrier['round']>[0]);
     // With the launcher silent since then, and all that it said before.
     const { report } = carrier, { sessions, talk = [], leads = [], antigravity } = report, launcher: All<LauncherReport> = { ...report, answers: false, since: AT, seats: report.seats, memory: report.memory, talk, notices: report.notices, antigravity, leads };
-    // What the sessions reported is there all the while, and leaves room for what they answered.
-    const own = size([many(unwritten, 5), many(refused, 5)]) + 1, leading = size(lead) + 1, used = [...leads, ...talk].reduce((n, x) => n + size(x) + 1, sessions.length * own);
-    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk.length]).toEqual([TAKEN.SESSIONS, Math.floor((ROOM - TAKEN.SESSIONS * (leading + own)) / (4 * TAKEN.REPLY + 60))]);
-    expect([talk.length > 0, antigravity!.sessions.length, leads.length, size(launcher) > size(report)]).toEqual([true, TAKEN.SESSIONS, TAKEN.SESSIONS, true]);
+    const used = [...leads, ...talk].reduce((n, x) => n + size(x) + 1, sessions.length * own);
+    expect([sessions.filter(s => s.unwritten!.length === 5 && s.refused!.length === 5).length, talk.length, used]).toEqual([TAKEN.SESSIONS, times + 1, ROOM]);
+    // At least one at its longest: else that one would never get there.
+    expect([times > 0, antigravity!.sessions.length, leads.length, size(launcher) > size(report)]).toEqual([true, TAKEN.SESSIONS, TAKEN.LEADS, true]);
     const stage: All<Stage> = { at: W, reason: W, detail: W, over: true, since: AT }, result: All<Report> = { digest, status: W, number, reason: W, answer: `${'a'.repeat(41)}-20270101T000000Z`, of: number, stage };
     const all = { keys: many('k'.repeat(344), 10), halt: null, held: many({ digest, number, status: W }, 100), results: many(result, 100), launcher, wait: 25 };
     // How far an answer is stands in one of the hundred, in words that are cut as a command's are.
     const { state, ...far } = (await s.launcher().answers([GIVEN]))![digest], ofAnswer = { digest, status: 'accepted', number, answer: result.answer, stage: { at: state, ...far } };
     expect([far, size(ofAnswer) <= size(result)]).toEqual([{ reason: W, detail: W, since: AT, over: true }, true]);
-    // One more reply at its longest does not fit in what is left of ROOM; shorter ones would.
-    expect(size(all) + ROOM - used).toBeLessThan(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
+    // koine/0.4/A02/T04, batch 3, adds something to each session of the App's: that much is left for it, and a little more for whatever comes next.
+    expect(size(all) + 1700 + 1024).toBeLessThanOrEqual(Number(/^MAX_REPORT = (\d+) << 10/m.exec(readFileSync(new URL('../../deploy/atlas_server/commands.py', import.meta.url), 'utf8'))![1]) << 10);
   });
 
   it('koine/0.4/A02/T02, cases 10 and 57: a launcher that does not know `talk` or `notices` is asked again without them, at once, and a command gets there as ever', async () => {

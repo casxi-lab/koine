@@ -79,6 +79,8 @@ async function noSidewaysScroll(page: Page) {
   const overflow = (await page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')) as number;
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(1);
 }
+/** The same after the window or the letters have another size: the charts are measured again only after that, and are too wide until then. What stays so is still found. */
+const fitsAgain = (page: Page) => expect(async () => noSidewaysScroll(page)).toPass({ timeout: 5_000 });
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -223,7 +225,7 @@ test('several projects and accounts at once, and one kind of session, laid out i
   // It wraps, and stands out of nothing.
   for (const width of [768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await noSidewaysScroll(page);
+    await fitsAgain(page);
     const out = await card.evaluate(box => [...box.querySelectorAll('button, input, select')].filter(e => { const [a, b] = [e, box].map(x => x.getBoundingClientRect()); return a.right > b.right || a.left < b.left; }).map(e => e.textContent));
     expect(out, `${width}`).toEqual([]);
   }
@@ -354,6 +356,7 @@ test('the row of a phone has its two ends in whole lines, however narrow it is',
   await expect(stretch).toHaveText('12-26 09:00 至 12-28 18:00');
   for (const width of [360, 375, 390, 393, 402]) {
     await page.setViewportSize({ width, height: 800 });
+    await fitsAgain(page);
     // Each of the two in one line; both between the arrows where there is room, else in a line of their own; and nothing over anything else.
     const seen = await page.evaluate(`(() => {
       const box = document.querySelector('[data-testid="usage-stretch"]'), lines = [...box.children, box].map(${LINES}), card = box.parentElement.getBoundingClientRect();
@@ -362,7 +365,6 @@ test('the row of a phone has its two ends in whole lines, however narrow it is',
       return [lines, over, all[0].top > all[2].bottom];
     })()`);
     expect(seen, `${width}`).toEqual([[1, 1, width < 400 ? 1 : 2], false, width < 400]);
-    await noSidewaysScroll(page);
   }
 });
 
@@ -385,17 +387,17 @@ test('the row of a phone has all its buttons in one line in January too, when it
     await expect(stretch).toHaveText(text);
     for (const width of [360, 390, 402, 430, 440, 480]) {
       await page.setViewportSize({ width, height: 800 });
+      await fitsAgain(page);
       expect(await seen(), `${text} ${width}`).toEqual([[1, 1, width < 480 ? 1 : 2], 1, false]);
-      await noSidewaysScroll(page);
     }
   }
   // Nor do they fold between the arrows where all is written larger; there the buttons may need a second line.
   await page.setViewportSize({ width: 500, height: 800 });
   for (const size of ['130%', '150%']) {
     await page.evaluate(`document.documentElement.style.fontSize = '${size}'`);
+    await fitsAgain(page);
     const [lines, , over] = await seen();
     expect([lines, over], size).toEqual([[1, 1, 2], false]);
-    await noSidewaysScroll(page);
   }
 });
 
@@ -887,7 +889,7 @@ for (const theme of ['light', 'dark'] as const) {
     // The accounts of two products wrap in the card, and stand out of nothing.
     if (!isMobile) for (const width of [768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(async () => noSidewaysScroll(page)).toPass({ timeout: 2_000 }); // the charts are measured again after the window
+      await fitsAgain(page);
       expect(await page.getByTestId('usage-filters').evaluate(box => [...box.querySelectorAll('button')].filter(e => { const [a, b] = [e, box].map(x => x.getBoundingClientRect()); return a.right > b.right || a.left < b.left; }).length), `${width}`).toBe(0);
       // Those of the second product begin a line of their own where the first ones do, and the line between the two is cut off there.
       const [first, second] = await accounts(page.getByTestId('usage-filters')).getByRole('group').evaluateAll(all => all.map(e => { const { left, top } = e.querySelector('button')!.getBoundingClientRect(); return { left, top }; }));
@@ -1316,7 +1318,7 @@ test('which one used the most is a table, whose bars cover nothing at any width'
     await expect(shares.getByRole('row').nth(1).getByRole('rowheader')).toHaveCount(1);
     for (const width of isMobile ? [320, 390] : [768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect.poll(() => page.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')).toBeLessThanOrEqual(1);
+      await fitsAgain(page);
       const over = await page.evaluate(`(() => {
         const box = e => e.getBoundingClientRect(), rows = [...document.querySelectorAll('[data-share]')], meet = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
         const words = row => [...row.querySelectorAll('[data-of], [role="rowheader"]')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
@@ -1331,6 +1333,7 @@ test('which one used the most is a table, whose bars cover nothing at any width'
   if (isMobile) return;
   // Where the table has no room its filters go under the title.
   await page.setViewportSize({ width: 768, height: 900 });
+  await fitsAgain(page);
   const title = (await page.locator('#usage-tasks h2').boundingBox())!, state = (await page.getByRole('radiogroup', { name: '状态' }).boundingBox())!;
   expect(state.y).toBeGreaterThanOrEqual(title.y + title.height);
 });

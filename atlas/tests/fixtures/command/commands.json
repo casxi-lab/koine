@@ -391,13 +391,14 @@
     "nonce": "MzqNetMlfg5XQ-kP020wXw",
     "account": 3,
     "target": {
+     "stage": "koine/0.4",
      "session": "0a1b2c3d"
     },
     "body": {}
    },
-   "text": "{\"account\":3,\"at\":\"2027-01-15T08:30:12Z\",\"body\":{},\"format\":\"atlas-command/1\",\"kind\":\"handoff\",\"nonce\":\"MzqNetMlfg5XQ-kP020wXw\",\"target\":{\"session\":\"0a1b2c3d\"}}",
-   "sha256": "2e69ab52543feed056fa49bb2b0f9ea02d6f79c859ba8fb7ec67d2a0933c8a9c",
-   "number": "cmd-20270115T083012Z-2e69ab52"
+   "text": "{\"account\":3,\"at\":\"2027-01-15T08:30:12Z\",\"body\":{},\"format\":\"atlas-command/1\",\"kind\":\"handoff\",\"nonce\":\"MzqNetMlfg5XQ-kP020wXw\",\"target\":{\"session\":\"0a1b2c3d\",\"stage\":\"koine/0.4\"}}",
+   "sha256": "10fa320ab9179596c48bf81546b4da836a418dbf868b8c96673111fade1efe78",
+   "number": "cmd-20270115T083012Z-10fa320a"
   },
   {
    "name": "release",

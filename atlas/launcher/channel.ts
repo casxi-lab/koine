@@ -37,7 +37,7 @@ import { AN_HOUR, LedgerWriter, type News } from './ledger.ts';
 import { mergeTest } from './merge-test.ts';
 import type { Left, Written } from './protocol.ts';
 import { CRITERIA, draftOf, misfitOf, MOST, type Stage, stageOf } from './stage.ts';
-import { type Call, type ChannelState, type Draft, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
+import { type Call, type ChannelState, type Draft, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Leading, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
 
 const [label, launchctl = '/bin/launchctl'] = process.argv.slice(2);
 const socket = process.env.ATLAS_CHANNEL;
@@ -58,6 +58,8 @@ const state: ChannelState & Required<Omit<ChannelState, 'version' | 'listed'>> =
 const waiting = new Map<string, (h: Heard | undefined) => void>();
 /** The same of each call. */
 const calling = new Map<string, (t: Told) => void>();
+/** The stage that the session leads: such a one has no task (koine/0.4/A03/T01). */
+let leading: string | undefined;
 /** The commands that this server has given the session. */
 const given = new Set<string>();
 const listening = new Set<net.Socket>();
@@ -87,11 +89,11 @@ mcp.setRequestHandler(ListToolsRequestSchema, () => {
       },
     }, {
       name: 'reply',
-      description: '回答负责人从网站发来的一条消息。每条回一次，他在网站上看到。按会公开的来写：会话写记录时可能引用这段文字。密钥与令牌不要写。',
+      description: '回答负责人从网站发来的一条消息，或逐项回报一条“接手”命令。每条回一次，他在网站上看到。按会公开的来写：会话写记录时可能引用这段文字。密钥与令牌不要写。',
       inputSchema: {
         type: 'object',
         properties: {
-          number: { type: 'string', description: '那条消息的编号，照标记里的 number 写' },
+          number: { type: 'string', description: '那条消息或命令的编号，照标记里的 number 写' },
           text: { type: 'string', description: `你的话，纯文字，可以换行，至多 ${REPLY} 个字、${LINES} 行` },
         },
         required: ['number', 'text'],
@@ -289,9 +291,12 @@ const nameOf = ({ type, subject, payload, note }: Draft): string => {
 const newsOf = (n: News): string => 'written' in n ? `先前的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`
   : `台账代理另外捎来：别的会话先前写的 ${n.refused.type} ${n.refused.subject} 被驳回，${n.refused.code}：${n.refused.reason}`;
 
+/** What only the session of a task has a use for. */
+const OF_TASKS: readonly string[] = ['notify', 'ack', 'stage', 'ask', 'ask_merge'];
+const NO_TASK = (stage: string) => `这里用不了：这个会话领着 ${stage}，没有任务。告知别的会话、写台账、问负责人，照项目会话原来的做法；命令用 done，负责人发来的消息与接手的逐项回报用 reply`;
 const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack, stage, ask, ask_merge: askMerge };
 mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-  const said = Object.hasOwn(TOOLS, params.name) ? await TOOLS[params.name](params.arguments ?? {}) : say(`只有 ${Object.keys(TOOLS).join('、')}`, true);
+  const said = leading !== undefined && OF_TASKS.includes(params.name) ? say(NO_TASK(leading), true) : Object.hasOwn(TOOLS, params.name) ? await TOOLS[params.name](params.arguments ?? {}) : say(`只有 ${Object.keys(TOOLS).join('、')}`, true);
   return say([said.content[0].text, ...ledger.news().map(newsOf)].join('\n'), said.isError);
 });
 
@@ -314,6 +319,11 @@ function take(c: net.Socket, v: unknown): void {
   if (isObj(v) && Object.keys(v).length === 1 && v.op === 'hello') return void tell(c);
   if (isObj(v) && v.op === 'heard') return waiting.get(String(v.number))?.(v as unknown as Heard);
   if (isObj(v) && v.op === 'task') return void (ledger.task = v as unknown as Task);
+  if (isObj(v) && v.op === 'leads') return void (leading = (v as unknown as Leading).stage);
+  if (isObj(v) && v.op === 'anew') {
+    delete state.results[String(v.number)];
+    return listening.forEach(tell);
+  }
   if (isObj(v) && v.op === 'told') return calling.get(String(v.call))?.(v as unknown as Told);
   if (isObj(v) && v.op === 'write') return void (v.waits === true ? ledger.follow : ledger.write).call(ledger, (v as unknown as Write).draft);
   if (!isMessage(v)) throw new Error('not a message of the launcher\'s');

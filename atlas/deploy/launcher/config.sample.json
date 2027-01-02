@@ -17,5 +17,6 @@
     "folder": "/Volumes/Sample",
     "models": ["sample-light", "sample-strong"],
     "model": "sample-strong"
-  }
+  },
+  "handoffs": { "dir": "/Volumes/Sample/handoffs", "workspace": "shared" }
 }
