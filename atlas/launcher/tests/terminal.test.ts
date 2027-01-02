@@ -19,7 +19,7 @@ import { Mac } from '../host.ts';
 import { Launcher } from '../launcher.ts';
 import { Link } from '../link.ts';
 import { messageSaid, noticeSaid } from '../prompts.ts';
-import type { SyncAnswer } from '../protocol.ts';
+import type { AnswersAnswer, SyncAnswer } from '../protocol.ts';
 import { LedgerRig } from './ledger.ts';
 import { removeDirs, Rig, SCREENS, TASK, tempDir } from './world.ts';
 
@@ -219,7 +219,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
     // And from the launcher it takes messages alone, and none that has more in it.
     const c = net.createConnection(socket);
-    c.write('{"op":"send","kind":"owner-answer","number":"x","seq":1,"text":"x"}\n');
+    c.write('{"op":"send","kind":"owner-word","number":"x","seq":1,"text":"x"}\n');
     await once(c, 'close');
     expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
   });
@@ -257,7 +257,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect([await t.talk(), await t.of(c)]).toEqual([[{ number: c.number, text: answers[3].text }], { state: 'done', reason: 'replied', since: expect.any(String) }]);
     // The tool says of itself what the owner is told beside the box that he writes in (case 13).
     const { tools } = t.record().find(l => l.type === 'tools')!;
-    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage']);
+    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage', 'ask']);
     for (const i of [1, 2]) expect(tools[i].description).toContain('按会公开的来写：会话写记录时可能引用这段文字');
     for (const i of [2, 3]) expect(tools[i].description).toContain('只由主会话调用，派出的代理不用');
   });
@@ -331,6 +331,51 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     }
   });
 
+  it('koine/0.4/A02/T03, cases 1, 4, 6 and 15: a session asks, its questions are in the ledger as its own, and the answer to one gets to it and is read', async () => {
+    const ledger = new LedgerRig(), q = { question: '先做哪一半？', options: [{ label: '服务端', description: '两天' }, { label: '页面' }], multiple: false, recommended: '服务端', criteria: ['D1'] };
+    ledger.worktree('koine/0.4-a02-t01');
+    ledger.planned(TASK);
+    await ledger.start();
+    const { socket, worktrees, projects, koine } = ledger.of, ask = (...questions: object[]) => ({ tool: 'ask', with: { questions } });
+    const t = new Terminal({ says: '做了', busy: 20, acks: 1, answers: [
+      ask(q, { question: '哪几页？', options: [{ label: '甲' }, { label: '乙' }], multiple: true }), ask(), ask({ ...q, tasks: [TASK] }), ask({ ...q, question: '删 /Users/someone/a 吗' }), ask({ ...q, criteria: ['D9'] }),
+      { tool: 'ack', with: { number: 'koine-20270115T083012Z' } }, { text: '问过了' },
+    ] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects, koine } });
+    const go = async (is: () => boolean) => {
+      for (let i = 0; i < 400 && !is(); i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+    };
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      await go(() => told(t).length === 7);
+      expect(told(t).slice(0, 6)).toEqual([
+        [false, '第 1 题。台账：记进了（seq 2），编号 OD-D01\n第 2 题。台账：记进了（seq 3），编号 OD-D02\n网站上看得到。停下等回答，不用轮询：他签了就送进来。'],
+        [true, '没有收：一次问 1 到 4 题'], [true, expect.stringMatching(/^没有收：第 1 题没有 tasks 这一项/)], [true, expect.stringMatching(/^没有收：第 1 题的题面里有本机路径/)], [true, '台账：没有写成，计划里这个任务没有这样的判据'],
+        [true, expect.stringContaining('没有收到过这个编号的通知或回答')],
+      ]);
+      expect(ledger.has('decision.open').map(e => [e.subject, e.actor, e.payload])).toEqual([
+        ['OD-D01', { session: 'task', label: 'Koine 0.4 A02/T01' }, { question: '先做哪一半？（只选一项）', options: ['服务端：两天（推荐）', '页面'], tasks: [TASK], criteria: [`${TASK}#D1`], asked_by: 'Koine 0.4 A02/T01' }],
+        ['OD-D02', { session: 'task', label: 'Koine 0.4 A02/T01' }, { question: '哪几页？（可以选几项）', options: ['甲', '乙'], tasks: [TASK], criteria: [], asked_by: 'Koine 0.4 A02/T01' }],
+      ]);
+      const given = { digest: 'a'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D01', at: '2027-01-15T08:30:12Z', question: '先做哪一半？（只选一项）', options: ['服务端：两天（推荐）', '页面'], chosen: ['页面'], own: 'zzmark' };
+      const state = async () => ((await t.launcher.handle({ op: 'answers', answers: [given] })) as AnswersAnswer).answers[given.digest].state;
+      expect(await state()).toBe('received');
+      await go(() => told(t).length === 8);
+      expect([await state(), told(t)[7]]).toEqual(['done', [false, '回执记下了，网站上看得到']]);
+      const [said] = t.record().filter(l => l.type === 'user').slice(-1).map(l => l.message.content as string);
+      expect(said).toMatch(/^<channel source="atlas" kind="owner-answer" number="koine-20270115T083012Z" seq="1">\n你问的 OD-D01，/);
+      expect(said).toContain('所选的 1 项：\n| 页面\n\n自填：\n| zzmark\n</channel>');
+      // Neither the question nor what he wrote is in an argument or a log.
+      const own = [t.pid, Number(execFileSync('/usr/bin/pgrep', ['-P', String(t.pid)], { encoding: 'utf8' }))], running = execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', own.join()], { encoding: 'utf8' });
+      expect([running, ...t.log, ...ledger.log].filter(x => x.includes('zzmark') || x.includes('先做哪一半'))).toEqual([]);
+    } finally {
+      ledger.close();
+    }
+  });
+
   it('koine/0.4/A02/T02, cases 45, 50, 52 and 54: a session reports each phase of its batch, and it is in the ledger as its own; what it reports wrongly is not, and it hears why', async () => {
     const ledger = new LedgerRig(), dir = ledger.worktree('koine/0.4-a02-t01'), commit = ledger.planned(TASK), answer = 'koine-20270101T0221Z', agents = { writers: 1, reviewers: 1, verifiers: 1 };
     ledger.started(TASK);
@@ -362,7 +407,8 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       expect(t.log.filter(l => l.includes(`by the plan at ${commit}`))).toHaveLength(2);
       expect(t.log.filter(l => l.includes(`, from ${dir} (the task's)`))).toHaveLength(11);
       expect(execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' })).toBe('');
-      expect(t.record().filter(l => l.type === 'user')).toHaveLength(2);
+      // Beside the brief and the message nothing was said; the message, which it does not answer, once more.
+      expect(t.record().filter(l => l.type === 'user' && l.message.content.includes(' seq="1">'))).toHaveLength(2);
     } finally {
       ledger.close();
     }
@@ -482,6 +528,38 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect(t.record().filter(l => l.type === 'user')).toHaveLength(1);
   });
 
+  it('koine/0.4/A02/T04: what comes into another turn is said again when that is over, with an agent in the background too, and what the session said of it there does not stand in the way of what it reports then', async () => {
+    const t = new Terminal({ says: '做了', busy: 1500, agent: true, merged: '没有做', answers: [{ tool: 'done', with: { result: '做了' } }] });
+    await t.until(await t.now('dispatch'), 'delivered');
+    const c = await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+    await t.until(c, 'done');
+    const lines = t.record(), at = (what: (l: Record<string, any>) => boolean) => lines.findIndex(what), seq = (n: number) => `number="${c.number}" seq="${n}"`;
+    const [came, over, again] = [at(l => l.type === 'attachment' && l.attachment.prompt.includes(seq(1))), at(l => l.subtype === 'turn_duration'), at(l => l.type === 'user' && l.message.content.includes(seq(2)))];
+    expect([came > 0, over > came, again > over, lines.filter(l => JSON.stringify(l).includes(c.number) && l.type !== 'answered')]).toEqual([true, true, true, expect.objectContaining({ length: 2 })]);
+    expect(told(t)).toEqual([[false, '记下了'], [false, '记下了']]);
+    expect((await t.session()).status).toBe('busy');
+  });
+
+  it('koine/0.4/A02/T03, case 18: so is an answer, though the session has said there that it has read it; it may say so again, and is over by that', async () => {
+    const t = new Terminal({ says: '做了', busy: 1500, agent: true, acks: 1, answers: [{ text: '好了' }] });
+    await t.until(await t.now('dispatch'), 'done');
+    const question = '先做哪一半？（只选一项）', options = ['服务端', '页面'], given = { digest: 'a'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D01', at: '2027-01-15T08:30:12Z', question, options, chosen: ['页面'] };
+    const of = { task: TASK, session: t.launcher.roster.sessions[0].id, at: '2027-01-15T08:30:00Z', state: 'over' }, asked = { question, options, tasks: [TASK], criteria: [], asked_by: 'Koine 0.4 A02/T01' };
+    writeFileSync(path.join(t.config.state, 'asked.json'), JSON.stringify({ asked: [{ call: 'x', take: 'y', ...of, questions: [{ id: 'z', asked, number: 'OD-D01', ledger: { is: 'stored', seq: 1 } }] }] }));
+    t.again();
+    const c = await t.now('message', { target: { session: of.session.slice(0, 8) }, body: { text: '样例' } }), states: string[] = [];
+    await t.until(c, 'delivered');
+    for (let i = 0; i < 200 && states.at(-1) !== 'done'; i++) {
+      const { state, detail } = ((await t.launcher.handle({ op: 'answers', answers: [given] })) as AnswersAnswer).answers[given.digest], is = [state, detail].filter(Boolean).join(' ');
+      if (is !== states.at(-1)) states.push(is);
+      t.launcher.tick();
+      await sleep(50);
+    }
+    expect(states.filter(s => s !== 'received' && s !== 'sending')).toEqual(['delivered merged', 'delivered', 'done']);
+    const said = t.record().flatMap(l => (l.type === 'attachment' ? [l.attachment.prompt] : l.type === 'user' ? [l.message.content] : [])).filter((x: string) => x.includes(given.number));
+    expect([said.map((x: string) => /seq="\d"/.exec(x)![0]), told(t).slice(-2)]).toEqual([['seq="1"', 'seq="2"'], [[false, '回执记下了，网站上看得到'], [false, '回执记下了，网站上看得到']]]);
+  });
+
   it('koine/0.4/A02/T02, case 20: nothing is said to another program that has taken the place of a session\'s channel server', async () => {
     const t = new Terminal({ says: '做了' }), heard: string[] = [];
     await t.until(await t.now('dispatch'), 'done');
@@ -498,7 +576,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
         t.launcher.tick();
         await sleep(100);
       }
-      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: false, code: 'wait', why: 'unread' }, [], 1]);
+      expect([c.answer, heard, t.record().filter(l => l.type === 'user').length]).toEqual([{ ok: true, state: 'received' }, [], 1]);
     } finally {
       server.close();
     }

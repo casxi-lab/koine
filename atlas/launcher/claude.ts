@@ -25,6 +25,8 @@ export function sessionFile(account: string, pid: number): SessionFile | undefin
   return { id: v.sessionId, status, since: Number(v.statusUpdatedAt) || 0, version: String(v.version) };
 }
 
+export const atRest = (f: SessionFile | undefined): boolean => f?.status === 'idle' || f?.status === 'shell';
+
 function json(file: string): unknown {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
@@ -133,52 +135,98 @@ export function recordIs(account: string, id: string): 'there' | 'gone' | 'unrea
 }
 export const sizeOf = (file: string | undefined): number => (file === undefined ? 0 : (statSync(file, { throwIfNoEntry: false })?.size ?? 0));
 
-/** How a message came into the session: as a turn of its own, or into one that was going on. `at`: when, in milliseconds. */
+/**
+ * How a message came into the session, the time that it was sent as `seq`: as a turn of its own, or into another one that was going on (`merged`). `at`: when, in milliseconds.
+ * `ended`: when it was seen that the turn that it came into is over, by the clock that `readOn` was given. `begun`, of a turn of its own: whether the session has said or done
+ * something in it. Claude Code writes a line for it where it did not, for an error of the API or when the conversation is opened again after one that was broken off: `false`.
+ *
+ * Into a turn that is going on Claude Code puts it with words of its own around it: that it is not from the user, and not to be done. Sessions keep to that, and are right
+ * to. The system prompt (prompts.ts) is not to teach them otherwise: what is within such words anybody can write who gets a text into the output of a tool, and he would
+ * be taken for the owner then. So a message that is to be done has to be a turn of its own, and the launcher sends it again when the other one is over.
+ */
 export interface Arrival {
+  seq: number;
   how: 'own' | 'merged';
   at: number;
+  ended?: number;
+  begun?: boolean;
+}
+/** How long words without an answer are taken to begin a turn. */
+const BEGIN_MS = 60_000;
+/** Of the message of a number: how far the record was read for it, each time that it came, in order, and what the record has since a turn ended last: an answer, or since when words that may get one. */
+export interface Seen {
+  read: number;
+  arrivals: Arrival[];
+  next?: 'answered' | number;
 }
 
 /**
- * The first arrival, after `from`, of the message that was sent as `seq` of the command `number`; and how far the record was
- * read, which is to its last whole line. Only what Claude Code itself says came from the channel counts, and of that only the outermost tag: the
- * number also stands in what the session writes, and may in a brief.
+ * Read on in a record to its last whole line, and note in `seen` what has come of the message of this number: each arrival, and when its turn was over. Only what Claude
+ * Code itself says came from the channel counts, and of that only the outermost tag: the number also stands in what the session writes, and may in a brief. At the end of each
+ * turn Claude Code writes `turn_duration`, also where an agent goes on in the background, for which the session's file says busy. A record of a version that writes none has no
+ * end of a turn in it: then it is over when the session is at rest, by its file (`state`, where that is read and of this conversation). Nor, most often, is one written for a
+ * turn that an error of the API broke off, such as a quota that is used up: that one is over with the next end that is written, or when the session is at rest, which it is at
+ * once where no agent goes on in the background. What an agent of the session's writes there is no turn of the session. `clock`: the machine's, now.
  */
-export function arrivalOf(file: string, from: number, number: string, seq: number): { arrival?: Arrival; read: number } {
-  const fd = openSync(file, 'r');
+export function readOn(file: string, number: string, seen: Seen, clock: number, state?: SessionFile): void {
+  const { arrivals } = seen, fd = openSync(file, 'r');
   let bytes: Buffer, start: number;
   try {
     const size = fstatSync(fd).size;
-    start = size < from ? 0 : from;
+    start = size < seen.read ? 0 : seen.read;
     bytes = Buffer.alloc(size - start);
     bytes = bytes.subarray(0, readSync(fd, bytes, 0, bytes.length, start));
   } finally {
     closeSync(fd);
   }
   const end = bytes.lastIndexOf(0x0a) + 1;
+  const areOver = (which: (a: Arrival) => boolean) => arrivals.filter(which).forEach(a => (a.ended ??= clock));
   for (const line of bytes.subarray(0, end).toString('utf8').split('\n')) {
-    if (!line.includes(number)) continue;
-    const arrival = arrivalIn(line, number, seq);
-    if (arrival) return { arrival, read: start + end };
+    const own = arrivals.findLast(a => a.how === 'own' && a.ended === undefined && a.begun === undefined);
+    // Of a turn that has an answer the rest of its lines says no more, and they are many.
+    if (seen.next === 'answered' && !own && !line.includes(number) && !line.includes('turn_duration')) continue;
+    const l = lineOf(line);
+    if (!l || l.isSidechain === true) continue;
+    const came = arrivalIn(l, number);
+    if (came && !arrivals.some(a => a.seq === came.seq)) arrivals.push(came);
+    if (own && l.type === 'assistant') own.begun = l.isApiErrorMessage !== true && !(isObj(l.message) && l.message.model === '<synthetic>');
+    if (l.type === 'assistant') seen.next = 'answered';
+    else if (l.type === 'user' && seen.next !== 'answered') seen.next = clock;
+    else if (l.type === 'system' && l.subtype === 'turn_duration') {
+      areOver(() => true);
+      seen.next = undefined;
+    }
   }
-  return { read: start + end };
+  seen.read = start + end;
+  // At rest since before its own words came, that turn has not begun; and does not any more, where they got no answer in their time.
+  const isNone = typeof seen.next === 'number' && clock - seen.next >= BEGIN_MS;
+  if (state && atRest(state)) areOver(a => a.how === 'merged' || state.since > a.at || isNone);
 }
 
-function arrivalIn(line: string, number: string, seq: number): Arrival | undefined {
-  let l: unknown;
+/**
+ * Whether the next turn goes on by now, so that what is sent would come into it. A session at rest has begun none, whatever its record has. With an answer it goes on until its end is
+ * written. Words alone may get no answer: of a command that Claude Code does by itself, or of what it only tells the session, no turn comes. They count for a minute and not for
+ * good, for the end of a turn that never was is never written, and with an agent in the background the session is not at rest either.
+ */
+export const nextHasBegun = ({ next }: Seen, clock: number, state: SessionFile): boolean => !atRest(state) && (next === 'answered' || (next !== undefined && clock - next < BEGIN_MS));
+
+function lineOf(line: string): Record<string, unknown> | undefined {
   try {
-    l = JSON.parse(line);
+    const l: unknown = JSON.parse(line);
+    return isObj(l) ? l : undefined;
   } catch {
     return undefined;
   }
-  if (!isObj(l)) return undefined;
+}
+
+function arrivalIn(l: Record<string, unknown>, number: string): Arrival | undefined {
   const merged = l.type === 'attachment' && isObj(l.attachment) && l.attachment.type === 'queued_command' ? l.attachment : undefined;
   const given = merged ?? (l.type === 'user' ? l : undefined);
   if (!given || !isObj(given.origin) || given.origin.kind !== 'channel' || given.origin.server !== 'atlas') return undefined;
   const tag = tagOf(merged ? merged.prompt : isObj(l.message) ? l.message.content : undefined);
-  const at = Date.parse(String(l.timestamp));
-  if (tag?.number !== number || tag.seq !== String(seq) || Number.isNaN(at)) return undefined;
-  return { how: merged ? 'merged' : 'own', at };
+  const at = Date.parse(String(l.timestamp)), seq = Number(tag?.seq);
+  if (tag?.number !== number || !(seq > 0) || Number.isNaN(at)) return undefined;
+  return { seq, how: merged ? 'merged' : 'own', at };
 }
 
 /** The attributes of the tag that Claude Code has put around a message. */

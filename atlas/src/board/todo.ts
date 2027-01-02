@@ -67,6 +67,19 @@ export function todosOf(atlas: Atlas, live: BoardLive): Todos {
   return todos;
 }
 
+/**
+ * The same things in the order of the two pages that have them all, 待你决定 and 命令 (koine/0.4/A02/T03, design row 18): those of a project together, and of these those of a task, each
+ * where the first of them was. So in a list that has the longest first the project comes first that has waited longest. What is of no project or no task stands by itself.
+ */
+export function together<T>(list: readonly T[], of: (x: T) => { project?: string; tasks: readonly EntityId[] }): T[] {
+  const by = (some: readonly T[], key: (x: T) => string | undefined): T[][] => {
+    const groups = new Map<unknown, T[]>();
+    for (const x of some) groups.set(key(x) ?? x, [...(groups.get(key(x) ?? x) ?? []), x]);
+    return [...groups.values()];
+  };
+  return by(list, x => of(x).project).flatMap(g => by(g, x => of(x).tasks[0]).flat());
+}
+
 /** Where the page 待你决定 opens a thing: the hash is its `ref`. */
 export const todoHref = (ref: string): string => `/decisions#${encodeURIComponent(ref)}`;
 

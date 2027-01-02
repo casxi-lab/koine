@@ -10,6 +10,7 @@ import { numberOf } from '@/board/board';
 import { linesText } from '@/board/github';
 import type { Need } from '@/board/prompts';
 import { waitedText, type Times } from '@/board/sessions';
+import { askerOf } from '@/board/steps';
 import type { ConditionLine } from '@/board/task';
 import { NEED, onCommands, todoHref, type Todo } from '@/board/todo';
 import { detailOf, type Basis, type TodoPull } from '@/board/todo-detail';
@@ -64,7 +65,7 @@ export function TodoList({ todos, live, times, open, onOpen, side }: {
 
 function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live: LiveState; times: Times; open: boolean; onToggle: () => void; side?: boolean }) {
   const atlas = useAtlas();
-  const there = onCommands(live, t);
+  const there = onCommands(live, t), by = t.ask?.kind === 'answer' ? askerOf(live.recent, t.ask.id) : undefined;
   const Icon = ICON[t.need], title = t.asked ? <>{t.asked.text}{t.asked.more > 0 && `（另有 ${t.asked.more} 题）`}</> : <>{t.ask && TITLE[t.need]}<RichTitle text={t.title} /></>;
   return (
     <article className="flex h-full min-w-0 flex-col gap-1.5">
@@ -79,6 +80,7 @@ function Row({ todo: t, live, times, open, onToggle, side }: { todo: Todo; live:
         {side ? <Link to={todoHref(t.ref)} className="text-inherit no-underline hover:underline">{title}</Link> : title}
       </h3>
       <p className={cn('text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]', !open && 'line-clamp-2')} data-cell="why">{t.why}</p>
+      {by && <p className="text-[12px] text-ink-3 [overflow-wrap:anywhere]" data-cell="by">{by} 的会话问的</p>}
       {open && <Detail todo={t} live={live} />}
       <div className="mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-1 pointer-coarse:gap-y-3">
         <Button size="sm" aria-expanded={open} aria-label={`${open ? '收起' : '展开'}：${t.id ?? t.title}`} onClick={onToggle}>{open ? '收起' : '展开'}{open ? <ChevronUp /> : <ChevronDown />}</Button>

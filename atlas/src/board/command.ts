@@ -14,8 +14,8 @@ import type { EntityId } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import type { LiveState } from '../data/live.ts';
 import { signedFor } from './acts.ts';
-import { isOver, isUnledgered, ruleOf, stageSaid } from './stages.ts';
-import { lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
+import { answerSaid, isOver, isUnledgered, ruleOf, stageSaid } from './stages.ts';
+import { askerOf, lastEvent, namedBy, projectOf, stagesOf, timeOf, type BoardLive } from './steps.ts';
 import { advanceInput, otherInput } from './task.ts';
 
 // --- whether anything can be signed -------------------------------------------------------------
@@ -157,14 +157,15 @@ export function crewLine(suggested: Crew, { agents, tiers }: Pick<Crew, 'agents'
 }
 
 /**
- * What the card of a question has beside its words: its project, the tasks it is about, and when it was registered, which
+ * What the card of a question has beside its words: its project, the tasks it is about, the one whose session has asked it, and when it was registered, which
  * the ledger's projection does not have. That is the bundle's, and of a question that is newer the event's that asked it.
  * What nothing says is left out; the question itself is the server's, and is there whatever is not known here.
  */
-export function questionAbout(atlas: Atlas, live: Pick<BoardLive, 'projection' | 'spec' | 'recent'>, id: string): { project?: string; tasks: EntityId[]; at?: string } {
+export function questionAbout(atlas: Atlas, live: Pick<BoardLive, 'projection' | 'spec' | 'recent'>, id: string): { project?: string; tasks: EntityId[]; at?: string; by?: EntityId } {
   const known = atlas.getAs(id, 'owner-decision'), g = live.projection?.groups.main;
   const project = known?.project ?? projectOf(live, id), at = known?.addedIn?.t ?? timeOf(live.recent, lastEvent(live.recent, id, e => e.type === 'decision.open' && !e.corrects)?.seq);
-  return { ...(project ? { project } : {}), tasks: g && Object.hasOwn(g.decisions, id) ? namedBy(atlas, g, id) : known?.tasks ?? [], ...(at ? { at } : {}) };
+  const by = askerOf(live.recent, id);
+  return { ...(project ? { project } : {}), tasks: g && Object.hasOwn(g.decisions, id) ? namedBy(atlas, g, id) : known?.tasks ?? [], ...(at ? { at } : {}), ...(by ? { by } : {}) };
 }
 
 /** The agents as the owner has set them; the basis says so where they are not what was suggested. */
@@ -248,7 +249,7 @@ export function messageNote(text: string): ReturnType<typeof noteSaid> {
 }
 /** Of a message that is nothing but a word to stop: that is done by a button, and at once. */
 export const stopNote = (text: string): string | undefined =>
-  /^(?:请|先|快|马上|立刻)*(?:暂停|停)(?:止|下|下来|一下|掉|吧|了)*[。.!！]*$|^stop[.!]*$/iu.test(noteText(text)) ? '要停它，用“停止”或“先停一下”的按钮：消息要等它空下来才送到。' : undefined;
+  /^(?:请|先|快|马上|立刻)*(?:暂停|停)(?:止|下|下来|一下|掉|吧|了)*[。.!！]*$|^stop[.!]*$/iu.test(noteText(text)) ? '要停它，用“停止”或“先停一下”的按钮：消息送进去了，它也不一定马上看。' : undefined;
 
 // --- the characters that do not show -------------------------------------------------------------
 
@@ -413,7 +414,11 @@ export function rowSaid(row: Row, command = commandOfRow(row), roster?: Roster):
     case 'waiting': return { tone: 'wait', word: 'Mac 验过签名，还没有写进台账', next: '台账能写的时候，它自己接着写。' };
     case 'tried': return { tone: 'good', word: '试签：签名有效，不进台账', next: `${TRIED[command?.kind ?? ''] ?? '不会照它做'}。开始写台账的时候，试签的全部作废。` };
     case 'accepted':
-      if (command?.kind === 'answer') return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
+      if (command?.kind === 'answer') {
+        if (!row.stage) return { tone: 'good', word: `已进台账${row.answer ? `，回答号 ${row.answer}` : ''}`, next: `已经算数，不能撤。${ASK}` };
+        const said = answerSaid(row.stage);
+        return { ...said, next: `${said.next ?? ''}${row.answer ? `回答号 ${row.answer}，` : ''}已经算数，不能撤。${ASK}` };
+      }
       if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster, row.reply !== undefined);
       return { tone: 'good', word: command?.kind === 'withdraw' ? '撤销已记下' : '已接受，排队中' };
     case 'handed':

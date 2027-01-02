@@ -3,52 +3,14 @@
 
 import { readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { quoted } from '../../shared/session-text.ts';
-import { Antigravity, type Conversation } from '../antigravity.ts';
 import { parseConfig } from '../config.ts';
-import { IN_APP, signedSaid } from '../prompts.ts';
-import { type AppReport, FRESH_MS, type SyncAnswer } from '../protocol.ts';
+import { IN_APP, restartSaid, signedSaid } from '../prompts.ts';
+import { FRESH_MS, type SyncAnswer } from '../protocol.ts';
 import { FakeApp, type Fault, MODEL, ONE, OTHER, THREE, TOKEN, TWO } from './fake-app.ts';
-import { BRIEF, removeDirs, Rig, START as T0, Stopped, TASK } from './world.ts';
-
-// Of an open stop that has no session any more the launcher says that it is done: so nothing is open of one that is taken away, in all of these.
-const its = Antigravity.prototype as unknown as { remove(s: Conversation): void; openOf(s: Conversation): unknown[] }, { remove } = its;
-its.remove = function (s) {
-  expect(this.openOf(s), 'what is open of a session that is taken away').toEqual([]);
-  remove.call(this, s);
-};
-
-const apps: FakeApp[] = [];
-afterEach(async () => {
-  for (const a of apps.splice(0)) await a.close();
-  removeDirs();
-});
-
-type InApp = Rig & { app: FakeApp };
-async function rig(): Promise<InApp> {
-  const app = await FakeApp.start();
-  apps.push(app);
-  return new Rig({}, app) as InApp;
-}
-const START = { body: { workspace: 'antigravity' } }, TITLE = 'Koine 0.4 A02/T01';
-const report = async (r: Rig): Promise<AppReport> => ((await r.launcher.handle({ op: 'sync', tasks: {}, done: [], commands: [], antigravity: true })) as SyncAnswer).antigravity!;
-const nameOf = (r: Rig, i = -1): string => r.launcher.antigravity.sessions.at(i)!.id.slice(0, 8);
-const stop = (r: Rig, name = nameOf(r)) => r.do('stop', { target: { session: name } });
-/** In short: the state, the reason and the detail. */
-const of = async (r: Rig, c: { digest: string }): Promise<string> => {
-  const { state, reason, detail, over } = (await r.of(c)) as Record<string, unknown>;
-  return [state, reason, detail, over && 'over'].filter(Boolean).join(' ');
-};
-/** One call that goes wrong, or so many of them. */
-const once = (method: string, fault: Fault, times = 1): FakeApp['fault'] => m => (m === method && times-- > 0 ? fault : undefined);
-/** A session that is at work on its first words. */
-async function opened(): Promise<InApp & { start_: Awaited<ReturnType<Rig['do']>> }> {
-  const r = await rig(), start = await r.do('dispatch', START);
-  await r.pass(8);
-  expect(await of(r, start)).toBe('delivered app-ledger');
-  return Object.assign(r, { start_: start });
-}
+import { apps, type InApp, nameOf, of, once, opened, report, rig, START, stop, TITLE, unseen } from './in-app.ts';
+import { BRIEF, START as T0, Stopped, TASK } from './world.ts';
 
 describe('T04: a start in the App', () => {
   it('case 9: opens one conversation, with the title, the model, the tag and the signed text, and waits for the ledger', async () => {
@@ -410,14 +372,14 @@ describe('T04: how a stop ends', () => {
     }
   });
 
-  it('row 11 of the states: nor is there a word of one that did nothing with the words of its command, or that is gone since its turn was over', async () => {
+  it('rows 11 and 24 of the states: one that did nothing with the words of its command was stopped before its first step; and of one that is gone since its turn was over there is no word', async () => {
     const r = await opened(), { app } = r;
     app.last.run = 'IDLE';
     await r.pass(18);
     expect([await of(r, r.start_), app.last.steps.length]).toEqual(['delivered app-ledger over', 1]);
     await stop(r);
     await r.pass(6);
-    expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['no-report app-ledger', []]);
+    expect([await of(r, r.start_), r.launcher.antigravity.sessions[0].ended]).toEqual(['not-followed session-stopped', [{ number: r.start_.number, seen: true }]]);
 
     const q = await opened();
     q.app.last.finish();
@@ -816,7 +778,7 @@ describe('T04: who is signed in, and what cannot be read', () => {
   });
 
   it('row 11: what of it runs in the background is asked as soon as it is there, and is what was read last while the table cannot be read', async () => {
-    const r = await opened(), { app } = r, status = async () => (await report(r)).sessions[1].status;
+    const r = await opened(), { app } = r, status = async () => (await report(r)).sessions[0].status; // the one that had a command last
     await r.do('dispatch', { ...START, target: { task: 'koine/0.4/A02/T02' } });
     while (app.opens === 1) await r.pass(0.5);
     app.last.finish();
@@ -877,13 +839,13 @@ describe('T04: what is sent', () => {
 });
 
 describe('T04: what does not go there', () => {
-  it('case 38: a pause, the end of one, a message, a change of the plan and a notice, and until they can be done a step and a restart, are refused, and the App is not asked for anything', async () => {
-    const r = await opened(), session = { target: { session: nameOf(r) } };
+  it('case 38: a pause, the end of one, a message, a change of the plan and its notice are refused, and the App is not asked for anything', async () => {
+    const r = await opened(), basis = { seq: 7, commit: 'a'.repeat(40) };
     await r.pass(3);
     const answers = [];
     r.app.calls.length = 0;
-    for (const [kind, over] of [['pause', {}], ['resume', {}], ['advance', {}], ['advance', { body: { action: 'plan-change', basis: { seq: 7, commit: 'a'.repeat(40) } } }], ['restart', session]] as const) answers.push((await r.do(kind, over)).answer);
-    answers.push(await r.give(await r.sign('message', Math.floor((r.world.now - T0) / 1000), session)));
+    for (const [kind, over] of [['pause', {}], ['resume', {}], ...['plan-change', 'notify'].map(action => ['advance', { body: { action, basis } }] as const)] as const) answers.push((await r.do(kind, over)).answer);
+    answers.push(await r.give(await r.sign('message', Math.floor((r.world.now - T0) / 1000), { target: { session: nameOf(r) } })));
     expect(answers).toEqual(answers.map(() => ({ ok: true, state: 'not-done', reason: 'app-cannot' })));
     expect(r.app.calls.filter(c => !['GetConversation', 'GetCascadeTrajectorySteps'].includes(c.method))).toEqual([]);
     expect([r.app.last.steps.length, r.app.last.queue, (await r.sync()).paused]).toEqual([1, [], []]);
@@ -933,14 +895,9 @@ describe('T04: what nobody is to see', () => {
     await all();
     expect(await of(r, d)).toBe('delivered app-ledger');
 
-    const marks = [TOKEN, 'mark-', 'Mark-', ...app.talks.map(t => t.id)], { state } = r.config, files = readdirSync(state);
-    expect(files).toEqual(expect.arrayContaining(['antigravity.json', 'journal.jsonl', 'roster.json']));
-    const own = readFileSync(path.join(state, 'antigravity.json'), 'utf8');
-    expect([app.talks.every(t => own.includes(t.id)), own.includes('ark-')]).toEqual([true, false]);
-    const rest = files.filter(f => f !== 'antigravity.json').map(f => readFileSync(path.join(state, f), 'utf8'));
-    for (const m of marks) expect(JSON.stringify([rest, r.log, seen, r.world.claudes.map(c => c.argv), process.argv, process.env]), m).not.toContain(m);
+    unseen(r, seen);
     expect(app.headers['x-antigravity-csrf-token']).toBe(TOKEN);
-    expect([r.log.some(l => l.includes('GetConversation: unreadable')), rest.join().includes(BRIEF.split('\n')[0])]).toEqual([true, false]);
+    expect(r.log.some(l => l.includes('GetConversation: unreadable'))).toBe(true);
   });
 
   it('case 45: a file of its own that is damaged ends the launcher without a word of what is in it', async () => {
@@ -1033,11 +990,12 @@ it('T04, row 6: the config has the App whole or not at all, and no error has an 
   }
 });
 
-it('T04, rows 33 and 35: the words above what is signed are those of the design', async () => {
+it('T04, rows 33 to 35: the words above what is signed, and above those of a restart, are those of the design', async () => {
   const table = readFileSync(path.join(import.meta.dirname, '../../../progress/data/koine-0.4/a02-t04-design.tsv'), 'utf8').split('\n').map(l => l.split('\t'));
   const quote = (no: string): string => /“(.*?)”/.exec(table.find(l => l[0] === no)![3])![1].replaceAll('⏎', '\n').replace(/‘(.*?)’/g, '“$1”');
-  const [head, ended] = [quote('33'), quote('35')].map(w => w.replace('{n}', 'cmd-1').replace('{seq}', '2').replace('{old}', 'cmd-0'));
+  const [head, again, ended] = [quote('33'), quote('34'), quote('35')].map(w => w.replace('{n}', 'cmd-1').replace('{seq}', '2').replace('{old}', 'cmd-0'));
   expect(signedSaid('cmd-1', 2)).toBe(`${head}\n\n`);
   const lines = head.split('\n');
   expect(signedSaid('cmd-1', 2, ['cmd-0'])).toBe(`${[...lines.slice(0, 2), ended, lines[2]].join('\n')}\n\n`);
+  for (const old of [[], ['cmd-0']]) expect(restartSaid('cmd-1', 2, old, 'restart')).toBe([again, lines[1], ...old.map(() => ended), '', '| 刚按签名重启过；先看自己停在哪里，再接着做。'].join('\n'));
 });

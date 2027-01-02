@@ -68,11 +68,12 @@ export function Answer({ questions, about, under, onAsk, alone }: {
     <div className="grid min-w-0 gap-3">
       {questions.map(q => {
         const signed = under.signed.has(q.decision), on = open === q.decision && !signed;
-        const { project, tasks, at } = about(q.decision);
+        const { project, tasks, at, by } = about(q.decision);
         return (
           <Card key={keyOf(q)} className="flex min-w-0 flex-col gap-3 p-4" data-question={q.decision}>
             <CardHead id={q.decision} state={<OdStateBadge state="open" />} project={project}>{at && <CardDay word="登记" day={dayOfTime(at)} />}</CardHead>
             {tasks.length > 0 && <div className="min-w-0 text-xs" data-cell="tasks"><CardTasks ids={tasks} /></div>}
+            {by && <p className="text-[12px] text-ink-3 [overflow-wrap:anywhere]" data-cell="by">{by} 的会话问的</p>}
             <h3 className="min-w-0 whitespace-pre-wrap text-[14px] font-medium leading-relaxed text-ink-1 [overflow-wrap:anywhere]"><Exact text={q.question} /></h3>
             {q.earlier.length > 0 && <p className="text-[12px] text-ink-3 [overflow-wrap:anywhere]">前几轮：{q.earlier.join('、')}</p>}
             {!signed && under.unproven.has(q.decision) && <p className="text-[12px] text-ink-2">另有一条回答在等 Mac，还没有验过签名</p>}

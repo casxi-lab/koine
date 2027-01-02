@@ -20,6 +20,7 @@ import { holdLock } from '../state.ts';
 import { NoAnswer, type Terminal } from '../terminal.ts';
 import type { Delivery, Report } from '../verifier.ts';
 import { AgentRig, commandsIn } from './agent.ts';
+import { Asking, ONE, TWO } from './asking.ts';
 import { BASIS, Chain, TASK } from './chain.ts';
 import { Passkey } from './passkey.ts';
 import { removeDirs, Rig, tempDir } from './rig.ts';
@@ -489,6 +490,37 @@ describe('what was signed before', () => {
     c.mac.world.last.finish('做了');
     await c.wait(5);
     expect([await c.of(again), c.got(again), c.mac.world.claudes.length]).toEqual(['not-done premise', 0, 1]);
+  });
+
+  it('koine/0.4/A02/T03, case 22: no answer is sent again that was over, and none of which no question is kept; the one that still waits for its session gets there, once', async () => {
+    const t = await new Asking().begin(), [q, p, x] = await t.asked(ONE, TWO, { ...ONE, question: '哪一天？' });
+    ends.push(() => t.v.verifier.close());
+    const over = await t.answer(q);
+    await t.wait(3);
+    t.c.ack(t.messages()[0].number);
+    await t.wait(2);
+    const old = await t.answer(p);
+    await t.wait(3);
+    await t.sign('stop');
+    await t.wait(3);
+    const waits = await t.answer(x);
+    await t.wait(2);
+    expect([await t.of(over), await t.of(waits), t.count()]).toEqual(['done', 'queued session-stopped', 2]);
+    t.v.verifier.close();
+    // As if the second had been accepted by an older version.
+    writeFileSync(t.file, t.lines().filter(l => l.digest !== old.digest).map(l => `${JSON.stringify(l)}\n`).join(''));
+    const kept = readFileSync(t.file, 'utf8');
+    expect(await recover(t.v.config, new Owner({ k1: ['keep'] }), () => t.v.now, t.v.ledger)).toBe(0);
+    expect(readFileSync(t.file, 'utf8')).toBe(kept);
+    t.restart('verifier');
+    await t.wait(3);
+    expect([await t.of(over), t.report(old).stage, await t.of(waits), t.count()]).toEqual(['done', undefined, 'queued session-stopped', 2]);
+    await t.wait(40);
+    await t.sign('restart');
+    await t.wait(4);
+    t.mac.world.last.finish(); // what it was told of the restart
+    await t.wait(2);
+    expect([await t.of(over), t.report(old), await t.of(waits), t.messages().map(m => m.number)]).toEqual(['done', expect.objectContaining({ status: 'accepted' }), 'delivered', [over, old, waits].map(c => t.report(c).answer)]);
   });
 });
 

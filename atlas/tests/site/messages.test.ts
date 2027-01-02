@@ -23,6 +23,7 @@ describe('what is said of a message', () => {
       [3, row({ at: 'delivered' }), '送到了，还没有答', 'no'],
       [4, row({ at: 'done', reason: 'replied' }, { reply: '第 3 步' }), '答了，下面是答的话', 'no'],
       [5, row({ at: 'no-report' }), '做完了一轮，没有答', 'no'],
+      [5, row({ at: 'no-report', detail: 'busy' }), '送到了，会话一直在忙，没有答', 'no'], // it was no round that ended (OD-D731)
       [6, row({ at: 'done' }), '会话报：做了，没有写答复', 'no'],
       [6, row({ at: 'not-followed', reason: 'stuck' }), '会话报：停住了，没有写答复', 'no'],
       [6, row({ at: 'not-followed', reason: 'declined' }), '会话报：没有做，没有写答复', 'no'],
@@ -30,18 +31,29 @@ describe('what is said of a message', () => {
       [8, row({ at: 'not-followed', reason: 'session-stopped' }), '送到了，会话没有答就停了', 'no'],
       [8, row({ at: 'not-followed', reason: 'cleared' }), '送到了，会话没有答就清空了', 'no'],
       [9, row({ at: 'merged' }), '并进了别的回合，可能没有看', 'no'],
+      [3, row({ at: 'delivered', detail: 'merged' }), '送进去了；它正在做的这一轮做完以后才会照做', 'no'],
       [10, row({ at: 'not-done', reason: 'old-channel' }), '没有送：这个会话里送消息的程序是旧的一版，答不了消息', 'no'],
       [10, row({ at: 'not-done', reason: 'session-stopped' }), '没有送：会话停了', 'no'],
       [11, row({ at: 'unknown' }), '不知道送没送', 'no'],
     ];
     for (const [n, r, said, back] of of) expect([n, rowSaid(r).word, backOf(r)]).toEqual([n, said, back]);
     expect(rowSaid(row({ at: 'unknown' })).next).toContain('再决定要不要重签');
+    expect(rowSaid(row({ at: 'merged' })).next).toBe('要它马上停，用“停止”的按钮。以后才答的，也会到这里。');
   });
 
   it('while it waits for a session that waits for him, it says what he does', () => {
     const says = (status: SessionReport['status'], session = TO) => rowSaid(row({ at: 'queued', reason: 'busy' }), message, [{ session, task: 'koine/0.4/A02/T02', account: 2, status }]);
-    expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), expect.stringMatching(/^一直这样.+“重启”/)]);
+    expect([says('waiting').next, says('other').next, says('unread').next]).toEqual([expect.stringContaining('答了它'), expect.stringContaining('“重启”'), '一直这样，就给它签“重启”，重启好了这条就送进去。']);
     for (const said of [says('busy'), says('waiting', 'ffffffff')]) expect(said).toMatchObject({ word: '排队中：会话在忙', next: '它空下来就送进去，不用管。' });
+  });
+
+  it('OD-D731: on its way it is said to go in while the session is at work, and nowhere that the session has read it', () => {
+    expect(rowSaid(row({ at: 'given' })).next).toBe('正往会话里送，会话在忙也送。送到没有，等它说。');
+    // Where the session cannot be read nothing goes in, and he is told what he can do; not that it goes in then, for it may have been sent before.
+    const [unread, busy] = (['unread', 'busy'] as const).map(status => rowSaid(row({ at: 'given' }), message, [{ session: TO, task: 'koine/0.4/A02/T02', account: 2, status }]));
+    expect([unread, busy.word]).toEqual([{ tone: 'wait', word: '已交给调度程序：读不到会话的状态', next: '一直这样，就给它签“重启”，重启好了再看这一条。' }, '已交给调度程序']);
+    for (const stage of [{ at: 'given' }, { at: 'delivered' }, { at: 'delivered', detail: 'merged' }, { at: 'delivered', over: true }, { at: 'no-report', detail: 'busy' }] as Stage[]) expect(JSON.stringify(rowSaid(row(stage)))).not.toMatch(/读了|看过|空下来/);
+    expect(stopNote('停')).not.toContain('空下来');
   });
 
   it('an answer that comes after all is what is said, whatever was said before; and of one that is not here yet, that it was given', () => {

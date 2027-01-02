@@ -18,7 +18,9 @@
 //                                                 signed nor sent (koine/0.3/A03/T01: the writing
 //                                                 tool's preview; outside a worktree: not judged by
 //                                                 the guards, the cell texts checked all the same)
-//   { op: 'take', actor, prefix }                 the next number of the project's lease
+//   { op: 'take', actor, prefix }                 the next number of the project's lease; with `events`, drafts
+//                                                 that have none yet, one for each, or none where one of
+//                                                 them would be refused (koine/0.4/A02/T03)
 //   { op: 'flush', actor }                        post what waits, now
 //   { op: 'status', actor }                       what waits, refusals not yet told, the koine
 //                                                      main commit the agent read, the export's
@@ -77,6 +79,7 @@ import { validateEvent } from '../../shared/ledger/validate.ts';
 import type { KeyDirectory } from '../export/keys.ts';
 import { eventHash, sha256 } from '../hash.ts';
 import { cellReason, checkCells, type CellRewrite } from '../cells.ts';
+import { isInner } from '../inner.ts';
 import type { TaskNow } from '../plan.ts';
 import { machineMs, TASKS } from './clock.ts';
 import { modeFor } from './effectivity.ts';
@@ -155,7 +158,7 @@ export interface Draft { type: string; subject: string; payload: Record<string, 
  * table writes otherwise than the draft's text (its pipes escaped; ledger/cells.ts).
  */
 export interface Outcome { index: number; id?: string; status: 'stored' | 'queued' | 'refused' | 'skipped' | 'preview' | 'outside'; seq?: number; code?: string; reason?: string; event?: Record<string, unknown>; rewrites?: CellRewrite[] }
-export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown; altered?: string[] }
+export interface Answer { ok: boolean; code?: string; reason?: string; project?: string; outcomes?: Outcome[]; number?: string; numbers?: string[]; mode?: string; waiting?: number; rejected: Rejection[]; koine?: string; export?: unknown; reconcile?: unknown; import?: unknown; inbound?: unknown; altered?: string[] }
 
 /** The project of a decision and how it stands: as it was asked last, or the id of the event that answered it (of a signed answer, its command's number). */
 export type OwnerQuestion = { project: string } & (Question | { answeredBy: string });
@@ -174,6 +177,10 @@ type Entry = QueueEntry & { order: number };
 
 const SESSION_SOURCES = new Set(['session', 'transcribed']);
 const VERIFIER_ACTOR: Actor = { session: 'project', label: 'verifier' };
+/** What the agent leases itself, for the questions of a task's session (`lease`; koine/0.4/A02/T03, design row 12). */
+const OWN_ACTOR: Actor = { session: 'project', label: 'ledger-agent' };
+/** Above every number that there is: under these the questions are judged that have none yet (`takeFor`). */
+const UNNUMBERED = 1e9;
 /**
  * The guards' refusals that rest on the plan or the records of koine's main (guards.ts: every answer of `PlanView` that a
  * session's event is judged on). The others rest on the ledger, the effectivity table, the mirror or the event itself.
@@ -309,7 +316,10 @@ export class Agent {
         answer = this.preview(project, a, req.events);
         break;
       case 'take':
-        answer = await this.take(project, a, req.prefix);
+        if (req.events !== undefined) answer = await this.takeFor(project, a, req.prefix, req.events);
+        // How many questions a task asks is limited, and numbers without any would not be.
+        else if (a.session !== 'project' && !mayTake(this.d.spec, project, a, req.prefix)) answer = fail('ask-without-questions', 'a task\'s session gets numbers only for its questions: bring them, as `ask` does');
+        else answer = await this.take(project, a, req.prefix);
         break;
       case 'flush':
         answer = { ok: true, project, rejected: [] };
@@ -406,6 +416,7 @@ export class Agent {
     return {
       spec: this.d.spec, state, plan: typeof this.d.plan === 'function' ? this.d.plan(state, () => ix.index()) : this.d.plan, effectivity: p => this.d.effectivity(p), writer,
       queuedSubjects: this.queuedSubjects(self), taken: this.takenSubjects(),
+      registrations: () => ix.registrations(), isInner,
       genesis: (p, f, k) => ix.genesis().get(p)?.get(`${f}\u0000${k}`)?.value,
       mirrored: (p, c) => this.d.mirrored?.(p, c), vouched: seq => this.vouched(seq), claimed: (task, claim) => ix.index().claims.get(task)?.has(claim) ?? false, sha256,
     };
@@ -783,12 +794,12 @@ export class Agent {
    * The drafts as `submit` would complete and judge them, each on the working state with the drafts
    * before it applied, neither signed nor sent (koine/0.3/A03/T01 D1: the writing tool's preview,
    * inventory no 1–4). Stops at the first refusal, as `submit` does. The cells the table writes otherwise
-   * than the draft are shown (`rewrites`; ledger/cells.ts, koine/0.3/A05/T06 D4).
+   * than the draft are shown (`rewrites`; ledger/cells.ts, koine/0.3/A05/T06 D4). `leases`: judged as if these were stored.
    */
-  private preview(project: string, actor: Actor, events: unknown): Answer {
+  private preview(project: string, actor: Actor, events: unknown, leases: readonly Record<string, unknown>[] = []): Answer {
     if (!Array.isArray(events) || events.length === 0 || events.length > this.d.spec.limits.batchEvents) return fail('bad-request', `events is a list of 1 to ${this.d.spec.limits.batchEvents} drafts`);
     const head = this.d.store.head().seq + this.signedEntries().length;
-    const after: LedgerEvent[] = [];
+    const after = leases.map((ev, i) => ({ ...ev, seq: head + i + 1 }) as unknown as LedgerEvent);
     const outcomes: Outcome[] = [];
     for (let i = 0; i < events.length; i++) {
       const ev = this.prepare(project, actor, events[i] as Draft, this.d.now(), project, { after, sign: false });
@@ -984,6 +995,29 @@ export class Agent {
     return { ok: true, project, number: numberSubject(prefix, n), mode, rejected: [] };
   }
 
+  /**
+   * A number for each of these drafts, which have none yet (koine/0.4/A02/T03, design row 10): none unless all of them would be
+   * taken, one after the other, and there is one for each. They are judged under numbers of their own, as if those were leased.
+   */
+  private async takeFor(project: string, actor: Actor, prefix: unknown, events: unknown): Promise<Answer> {
+    const may = mayTake(this.d.spec, project, actor, prefix), mode = modeFor(this.d.effectivity(project), 'session');
+    if (may) return fail(may.code, may.reason);
+    if (!Array.isArray(events) || !events.every(isObj)) return fail('bad-request', 'events is a list of drafts');
+    const lease = { id: 'unnumbered', type: 'id.lease', project, subject: prefix, mode, source: 'session', actor, at: this.d.now(), payload: { from: UNNUMBERED, to: UNNUMBERED + events.length } };
+    const seen = this.preview(project, actor, events.map((d, i) => ({ ...d, subject: numberSubject(String(prefix), UNNUMBERED + i) })), [lease]);
+    if (!seen.ok) return { ...seen, outcomes: seen.outcomes?.slice(-1) };
+    const numbers: string[] = [];
+    for (let i = 0; i < events.length; i++) {
+      const one = await this.take(project, actor, prefix);
+      if (!one.ok) {
+        this.edit(project, s => (s.taken[String(prefix)] = s.taken[String(prefix)]?.filter(n => !numbers.includes(numberSubject(String(prefix), n))) ?? []));
+        return one;
+      }
+      numbers.push(one.number!);
+    }
+    return { ok: true, project, numbers, rejected: [] };
+  }
+
   /** Forget taken numbers that events now name. */
   private prune(project: string, prefix: string, mode: string): void {
     const g = this.working().groups[groupOf(mode)];
@@ -1022,7 +1056,8 @@ export class Agent {
   /**
    * Lease the next segment of `prefix` (a quote, then a signed `id.lease`); true, or why not. A lease stored and not read
    * back waits in the queue, and its numbers are handed out at once; when homelab stored it further on, or the mirror is known
-   * to lack an event before it is prepared, the answer is `not-read-back`, not `lease-exhausted` (DD-431).
+   * to lack an event before it is prepared, the answer is `not-read-back`, not `lease-exhausted` (DD-431). What a task's session is
+   * short of, for it may take numbers and lease none (`mayTake`), the agent leases in its own name.
    */
   private async lease(project: string, actor: Actor, prefix: string, mode: string): Promise<true | { ok: false; code: string; reason: string }> {
     if (this.behind()) return { ok: false, code: 'not-read-back', reason: this.lacking(`no lease of ${prefix} is prepared on it; take the number again`) };
@@ -1036,7 +1071,8 @@ export class Agent {
     }
     const size = this.d.spec.leaseSizes[prefix];
     const to = q.until === null ? q.from + size - 1 : Math.min(q.from + size - 1, q.until);
-    const ev = this.prepare(project, actor, { type: 'id.lease', subject: prefix, payload: { from: q.from, to }, expect: q.expect }, this.d.now(), project);
+    const [by, writer] = actor.session === 'project' ? [actor, project] : [OWN_ACTOR, undefined];
+    const ev = this.prepare(project, by, { type: 'id.lease', subject: prefix, payload: { from: q.from, to }, expect: q.expect }, this.d.now(), writer);
     if (refused(ev)) return { ok: false, code: ev.code, reason: ev.reason };
     const o = await this.send(project, ev);
     if (o.status === 'refused') return { ok: false, code: o.code!, reason: o.reason! };
