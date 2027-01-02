@@ -31,7 +31,10 @@ const NUMBER = 'koine-20270115T083012Z', D = 'OD-D999', LATER = '2027-01-15T08:3
 class Approving {
   readonly r = new Chain().v;
   async signs(of: Merge | Ask = THIS, body: Command['body'] = { chosen: ['批准合并'] }, at = AT, decision = D, project = 'koine'): Promise<Command> {
-    const { question, options } = askedOf('pr' in of ? askOfMerge(of) : of, TASK), c = await this.r.answer({ decision, project, question, options }, { body, at });
+    const { question, options } = askedOf('pr' in of ? askOfMerge(of) : of, TASK), { questions } = this.r.ledger, before = questions.get(decision)?.answeredBy;
+    const c = await this.r.answer({ decision, project, question, options }, { body, at });
+    // `answer` asks it anew, and in the ledger one that is answered stays so.
+    if (before !== undefined) questions.get(decision)!.answeredBy = before;
     this.was = await this.r.send(c);
     return c;
   }
@@ -172,6 +175,37 @@ describe('owner-answer merge', () => {
       await verifier.tick();
       expect(t.r.last).toMatchObject({ status: is });
       expect((await t.checks()).code, is).toBe(0);
+    }
+  });
+
+  it('A02/T03, case 36: 1 once he has signed something else to the same question, though that is refused; not where he has approved twice, nor for one he had signed before', async () => {
+    for (const [body, says] of [[{ chosen: ['不合并'] }, '["不合并"]'], [{ chosen: ['批准合并'], note: '等下周' }, '["批准合并"]，备注 "等下周"']] as const) {
+      const t = await approved(), c = await t.signs(THIS, body as never, LATER);
+      expect(t.was).toMatchObject({ status: 'refused', reason: 'question-answered' });
+      expect(await t.checks()).toMatchObject({ code: 1, out: { number: NUMBER }, err: `不能照它合并：这一题他又签了一次，不比这一条早：命令 ${(await identify(c)).number}，${LATER} 签的，选的是 ${says}。没有记进台账，因为一道题只答一次。停下来问他` });
+      // It is so too after the verifier has started anew.
+      t.r.start();
+      expect((await t.checks()).code).toBe(1);
+    }
+    const t = await approved();
+    await t.signs(THIS, undefined, LATER);
+    await t.signs(THIS, { chosen: ['不合并'] }, '2027-01-15T08:30:11Z');
+    expect([t.was, (await t.checks()).code]).toMatchObject([{ status: 'refused', reason: 'question-answered' }, 0]);
+    // To another question it is none of this one's.
+    await t.signs({ ...THIS, pr: 'casxi-lab/koine#2314' }, undefined, LATER, 'OD-D998');
+    await t.signs({ ...THIS, pr: 'casxi-lab/koine#2314' }, { chosen: ['不合并'] }, '2027-01-15T08:30:22Z', 'OD-D998');
+    expect([t.was, (await t.checks()).code]).toMatchObject([{ status: 'refused', reason: 'question-answered' }, 0]);
+  });
+
+  it('A02/T03, case 36: 1 once he has signed a withdrawal of it, though an answer that is taken stands, also while the ledger has not said so', async () => {
+    for (const isDown of [false, true]) {
+      const t = new Approving(), c = await t.signs(), other = await t.signs({ question: '别的事', options: [{ label: '甲' }, { label: '乙' }], multiple: false }, { chosen: ['甲'] }, LATER, 'OD-D998');
+      expect(await t.r.send(await t.r.withdrawal(other))).toMatchObject({ status: 'refused', reason: 'answer-stands' });
+      expect((await t.checks()).code).toBe(0);
+      t.r.ledger.down = isDown;
+      const w = await t.r.withdrawal(c);
+      expect(await t.r.send(w)).toMatchObject(isDown ? { status: 'waiting' } : { status: 'refused', reason: 'answer-stands' });
+      expect(await t.checks()).toMatchObject({ code: 1, out: { number: NUMBER }, err: `不能照它合并：他后来签了撤回这一条（命令 ${(await identify(w)).number}，${w.at} 签的），回答记下以后撤不回。停下来问他` });
     }
   });
 

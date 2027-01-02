@@ -3,9 +3,9 @@
 //   owner-answer merge <number of the answer> <decision> <owner/repository#number> <commit>
 //
 // Exit status as in answers.ts, and 0 only where all of it holds: he signed this answer, to this decision; the question is to the letter the one that `ask_merge` makes of this PR and this commit, and
-// its repository is listed; he chose 批准合并 and nothing else; the passkey is not revoked; and he has signed no other answer on the same PR and commit at that second or later, nor any that still waits
-// for the ledger, for of what that one is about nothing is known yet. 2 also where the verifier has no question to compare: it took the answer before it kept them, or is an older one and does not know
-// this request.
+// its repository is listed; he chose 批准合并 and nothing else; the passkey is not revoked; he has signed no other answer on the same PR and commit at that second or later, nor any that still waits
+// for the ledger, for of what that one is about nothing is known yet; and he has not wanted this one back, by a withdrawal or by another answer to the same question, which are both refused. 2 also
+// where the verifier has no question to compare: it took the answer before it kept them, or is an older one and does not know this request.
 //
 // The verifier says what there is, and the program judges it. It merges nothing and runs nothing: it prints commands that take this commit and no other, and what the session is to read back.
 // What the owner says in a conversation it does not see, nor what he has signed and the verifier has not fetched yet. Both are said where it is used.
@@ -13,17 +13,19 @@
 import { type Merge, isCommit, isListed, isPull, readMerge, YES } from '../shared/ask-merge.ts';
 import { signedAnswerNumber } from '../shared/command/numbers.ts';
 import type { Shown } from './answers-out.ts';
-import type { Said } from './answers.ts';
+import type { Said, Signed } from './answers.ts';
 import { commandOf } from './carry.ts';
 import type { Entry, Status } from './state.ts';
 
 /** What a number is that is no accepted answer's, where it is something, and why it was refused. */
 export interface Instead { is: 'command' | Exclude<Status, 'accepted' | 'handed'>; reason?: string }
+type Chosen = Pick<Signed, 'chosen' | 'own' | 'note'>;
 /**
- * Another answer that was signed in the same second or later. `same`: on the same PR and commit; `unread`: its question was not kept; `waiting`: for the ledger, and so without an answer's number: it is
- * the command's.
+ * What else he has signed that stands in the way. `withdrawn`: a withdrawal of this answer, which an answer that is taken does not heed. The others are answers that were signed in the same second or
+ * later. `again`: to the same question, and refused for that, with what he chose where that is not the same approval; `same`: on the same PR and commit; `unread`: its question was not kept; `waiting`:
+ * for the ledger. `number` is the command's where it has no answer's.
  */
-export interface Later { is: 'same' | 'unread' | 'waiting'; number: string; decision?: string; at?: string }
+export interface Later extends Partial<Chosen> { is: 'withdrawn' | 'again' | 'same' | 'unread' | 'waiting'; number: string; decision?: string; at?: string }
 
 /** What stands under this number, which may be a command's, or the one that an answer would have had. */
 export function insteadOf(number: string, entries: readonly Entry[]): Instead | undefined {
@@ -32,24 +34,33 @@ export function insteadOf(number: string, entries: readonly Entry[]): Instead | 
   return e && (isNot(e) ? { is: e.status as Instead['is'], ...(e.reason && { reason: e.reason }) } : { is: 'command' });
 }
 
-/** The other answer that stands most in the way of `e`, by when they were signed and not by when they came. `shown`: the question of an accepted one. */
+const isApproval = ({ chosen }: Pick<Chosen, 'chosen'>): boolean => chosen.length === 1 && chosen[0] === YES;
+/** What stands most in the way of `e`, by when they were signed and not by when they came. `shown`: the question of an accepted answer. */
 export function laterThan(e: Entry, entries: readonly Entry[], shown: (e: Entry) => Shown | undefined, { pr, head }: Pick<Merge, 'pr' | 'head'>): Later | undefined {
-  const signed = commandOf(e)!.at;
+  const signed = commandOf(e)!;
   const all = entries.flatMap((o): Later[] => {
-    const c = commandOf(o);
-    if (o === e || o.kind !== 'answer' || !(o.status === 'accepted' || o.status === 'waiting') || (c && c.at < signed)) return [];
+    const c = commandOf(o), it = { number: o.answer ?? o.number, decision: c?.target.decision, at: c?.at };
+    // It names this answer, so there is no need of the clocks; one that still waits will be refused like the others.
+    if (o.kind === 'withdraw') return o.object === e.digest && (o.status === 'waiting' || o.reason === 'answer-stands') ? [{ is: 'withdrawn', ...it }] : [];
+    if (o === e || o.kind !== 'answer' || (c && c.at < signed.at)) return [];
+    if (c && o.reason === 'question-answered' && it.decision === signed.target.decision) {
+      const { chosen, own, note } = c.body as unknown as Chosen;
+      return isApproval({ chosen }) && own === undefined && note === undefined ? [] : [{ is: 'again', ...it, chosen, own, note }];
+    }
+    if (o.status !== 'accepted' && o.status !== 'waiting') return [];
     const q = o.status === 'accepted' ? shown(o) : undefined, text = q && JSON.stringify(q);
     // Whoever asked it, and in whatever words: one that names both is about this.
     if (text && !(text.includes(pr) && text.includes(head))) return [];
-    return [{ is: text ? 'same' : o.status === 'waiting' ? 'waiting' : 'unread', number: o.answer ?? o.number, decision: c?.target.decision, at: c?.at }];
+    return [{ is: text ? 'same' : o.status === 'waiting' ? 'waiting' : 'unread', ...it }];
   });
-  return (['same', 'unread', 'waiting'] as const).flatMap(is => all.filter(l => l.is === is))[0];
+  return (['withdrawn', 'again', 'same', 'unread', 'waiting'] as const).flatMap(is => all.filter(l => l.is === is))[0];
 }
 
 const INSTEAD: Record<Instead['is'], string> = {
   command: '这是一条命令的编号，不是回答的', waiting: '它还在等台账，没有记下，过一会儿再核对', tried: '它只是试签的，没有写进台账', refused: '验签器没有收它', voided: '它作废了', withdrawn: '它撤回了',
 };
 const text = JSON.stringify;
+const wrote = ({ own, note }: Pick<Chosen, 'own' | 'note'>): string => [own !== undefined && `自填 ${text(own)}`, note !== undefined && `备注 ${text(note)}`].filter(Boolean).join('，');
 
 /** What to merge with. Nothing in it is somebody's text: of the PR and the commit the form is known. */
 function commands({ pr, head }: Merge): string[] {
@@ -80,22 +91,27 @@ export async function mergeAnswer(argv: string[], ask: (of: { number: string; pr
   }
   const { answer, asked, revoked, later, instead } = said;
   if (!answer) return no(`他没有签过编号是 ${text(number)} 的回答${instead ? `。${INSTEAD[instead.is]}${instead.reason ? `（${instead.reason}）` : ''}` : ''}`);
-  const out = text(answer), { chosen, own, note } = answer;
+  const out = text(answer), { chosen } = answer;
   if (answer.decision !== decision) return no(`这个编号答的是 ${answer.decision}，不是 ${text(decision)}`, out);
   if (!asked) return say(out, '没有题面可比，先不合：验签器收下这一条的时候还没有记题面。另问一次'), 2;
   const m = readMerge(asked);
   if (!m) return no(`题面不是 ask_merge 写的那一种。题面：${text(asked.question)}，选项：${text(asked.options)}`, out);
   if (m.pr !== pr) return no(`他签的是 ${m.pr}，不是 ${pr}`, out);
   if (m.head !== head) return no(`他签的是提交 ${m.head}，不是 ${head}`, out);
-  if (chosen.length !== 1 || chosen[0] !== YES) return no(`他选的是 ${text(chosen)}，不是只有“${YES}”`, out);
+  if (!isApproval(answer)) return no(`他选的是 ${text(chosen)}，不是只有“${YES}”`, out);
   if (revoked) return no('签它的通行密钥已吊销。停下来问他', out);
   if (later) {
+    if (later.is === 'withdrawn') return no(`他后来签了撤回这一条（命令 ${later.number}，${later.at} 签的），回答记下以后撤不回。停下来问他`, out);
+    if (later.is === 'again') {
+      const words = wrote(later);
+      return no(`这一题他又签了一次，不比这一条早：命令 ${later.number}，${later.at} 签的，选的是 ${text(later.chosen)}${words && `，${words}`}。没有记进台账，因为一道题只答一次。停下来问他`, out);
+    }
     const which = `${later.number}（${later.decision}，${later.at} 签的）`;
     if (later.is === 'same') return no(`同一个 PR、同一个提交，他另签了一条，不比这一条早：回答 ${which}。核对那一条`, out);
     if (later.is === 'unread') return no(`说不准：他另签了一条，不比这一条早，没有记它的题面：回答 ${which}。另问一次`, out);
     return no(`说不准：他另签了一条回答，不比这一条早，还在等台账：命令 ${which}，已经等了 ${Math.max(0, Math.round((Date.now() - Date.parse(later.at ?? '')) / 1000))} 秒。过一会儿再核对`, out);
   }
-  const more = [own !== undefined && `自填 ${text(own)}`, note !== undefined && `备注 ${text(note)}`].filter(Boolean).join('，');
+  const more = wrote(answer);
   say(out, [`是负责人的批准：合并 ${pr}，只合提交 ${head}`, `理由，是会话写的：${text(m.why)}`, ...(more ? [`他另写了字：${more}。先照它办；它说不合、或要先做别的，就先不合`] : []), ...commands(m)].join('\n'));
   return more ? 3 : 0;
 }
