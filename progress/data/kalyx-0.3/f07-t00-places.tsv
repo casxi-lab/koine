@@ -1,0 +1,42 @@
+place	cited	state	now	change
+P01	-	要改	docs/architecture.md:34	页首的 Status：会话环境不再写“in part”，补上 0.3 已有的各部分与它们的契约；讲陈述条数的一句不动
+P02	-	要改	docs/architecture.md:179	0.2、0.3 的各行已实现，以后各版的才是计划
+P03	-	要改	docs/architecture.md:219	去掉“标作计划的部分”，已经没有这样的部分
+P04	docs/architecture.md:500	要改	docs/architecture.md:523	函数值承接的两件已实现，写成现状
+P05	docs/architecture.md:697	要改	docs/architecture.md:722	去掉 As planned
+P06	docs/architecture.md:706	要改	docs/architecture.md:731	去掉 (planned)
+P07	-	要改	docs/architecture.md:2345	0.1 的入口没有，以后各版的入口有
+P08	-	要改	docs/components/numbers/contract.md:32	系数域接口已是 A2
+P09	docs/components/numbers/contract.md:48	要改	docs/components/numbers/contract.md:48	整数内核、素域、整数与剩余类环的调用者都已实现
+P10	docs/components/numbers/contract.md:1150	要改	docs/components/numbers/contract.md:1154	复嵌入已实现
+P11	docs/components/numbers/contract.md:1339	要改	docs/components/numbers/contract.md:1343	同上
+P12	docs/components/numbers/contract.md:1623	要改	docs/components/numbers/contract.md:1626	数域的身份含所选的嵌入
+P13	-	要改	docs/components/numbers/contract.md:1709	已经没有计划中的部分
+P14	-	要改	docs/components/polynomials/contract.md:32	已是 A2
+P15	docs/components/polynomials/contract.md:48	要改	docs/components/polynomials/contract.md:48	调用者都已实现
+P16	docs/components/polynomials/contract.md:636	要改	docs/components/polynomials/contract.md:637	条件已是项核心的一种
+P17	-	要改	docs/components/polynomials/contract.md:1035	同上
+P18	-	要改	docs/components/polynomials/contract.md:1706	已是 A2
+P19	docs/components/multivariate/contract.md:40	要改	docs/components/multivariate/contract.md:40	多元 GCD 与分解已实现
+P20	-	要改	docs/components/elimination/contract.md:20	首个调用者 Berlekamp 分解的零空间已实现，dead_code 的说明去掉
+P21	-	要改	docs/components/elimination/contract.md:33	首个调用者移出，只留未决列一项
+P22	docs/components/shared-results/contract.md:83	要改	docs/components/shared-results/contract.md:85	根的列表已实现，照现状写
+P23	-	要改	docs/components/shared-results/contract.md:143	值的三值相等已实现，照现状写并指到它
+P24	-	要改	docs/components/value/contract.md:87	0.3 所含的都已实现
+P25	-	要改	docs/components/value/contract.md:411	没有实现的只有数组与数组字面量，写在 0.5
+P26	-	要改	docs/components/dependencies/contract.md:726	向量 K56、K57 已有，改成已满足的义务
+P27	docs/components/numerical/contract.md:267	要改	docs/components/numerical/contract.md:310	四条命令已实现
+P28	src/value/collection/tree.rs:119	要改	src/value/collection/tree.rs:119	注释：目标已是正式的；行数不变
+P29	docs/architecture.md:9	已改好	-	别的任务已改，核过现在的文字
+P30	docs/architecture.md:252	已改好	-	别的任务已改，核过现在的文字
+P31	docs/architecture.md:269	已改好	-	别的任务已改，核过现在的文字
+P32	docs/architecture.md:354	已改好	-	别的任务已改，核过现在的文字
+P33	docs/architecture.md:387	已改好	-	别的任务已改，核过现在的文字
+P34	docs/architecture.md:417	已改好	-	别的任务已改，核过现在的文字
+P35	docs/architecture.md:1086	已改好	-	别的任务已改，核过现在的文字
+P36	docs/components/terms/contract.md:628	已改好	-	别的任务已改，核过现在的文字
+P37	docs/components/terms/contract.md:635	已改好	-	别的任务已改，核过现在的文字
+P38	docs/components/terms/contract.md:866	已改好	-	别的任务已改，核过现在的文字
+P39	docs/components/terms/contract.md:1213	已改好	-	别的任务已改，核过现在的文字
+P40	vectors/README.md:482	已改好	-	别的任务已改，核过现在的文字
+P41	vectors/README.md:484	已改好	-	别的任务已改，核过现在的文字
