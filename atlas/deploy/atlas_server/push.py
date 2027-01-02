@@ -4,7 +4,7 @@ session of the Mac can have one shown.
 
 A phone turns its notifications on from a page behind the login, as its browser gives the address and the keys. That is not signed: there is nothing
 in a notification that one who is logged in does not see here. The phones are a table in the file of the commands (commands.py), ten at most.
-A page gets neither the address nor the keys back, only whose service it is and how the phone stands.
+A page gets neither the address nor the keys back, only whose service it is, from which address of the site it came and how the phone stands.
 
 The verifier asks with a long poll on the upload port and the token of the commands: POST /api/push/next. It says how each phone stands, and is given the
 phones and the questions without an answer, at once when they are not what it has seen (`mark`), and else when it has waited. Of a question these are the project, the task, the event that
@@ -100,7 +100,7 @@ class Push:
         with self._cond:
             is_there = self._heard is not None and self.clock() - self._heard <= C.SILENCE
             return {"key": self._key if is_there else None,
-                    "phones": [{"id": p["id"], "service": NAMES[next(filter(None, SERVICE.fullmatch(p["endpoint"]).groups()))], "opened": p["opened"], "seen": p["seen"],
+                    "phones": [{"id": p["id"], "service": NAMES[next(filter(None, SERVICE.fullmatch(p["endpoint"]).groups()))], "origin": p["origin"], "opened": p["opened"], "seen": p["seen"],
                                 **({"testing": True} if p["test"] else {}), **self._stands.get(p["id"], {})} for p in self._phones]}
 
     def act(self, given, origin):
@@ -147,14 +147,14 @@ class Push:
         self._look()
 
     def _look(self):
-        """Read the phones, and tell the pages and whoever waits."""
+        """Read the phones, and tell the pages and whoever waits. All in one turn of the file, or what was read before a change could be noted after it."""
         with self.commands.file() as db:
             rows = [dict(zip(COLUMNS, row)) for row in db.execute(f"SELECT {', '.join(COLUMNS)} FROM phones ORDER BY rowid")]
-        with self._cond:
-            if rows != self._phones:
-                self._phones = rows
-                self._changes += 1
-                self._cond.notify_all()
+            with self._cond:
+                if rows != self._phones:
+                    self._phones = rows
+                    self._changes += 1
+                    self._cond.notify_all()
         if self._heard is not None:  # of a verifier that tells no phones there is nothing for a page
             self.publish(TOPIC, _mark(self._shown()))
 

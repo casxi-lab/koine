@@ -97,7 +97,7 @@ class Phones(PushCase):
     def test_what_a_page_gets_has_neither_an_address_nor_a_key_of_a_phone_and_the_log_neither(self):
         id_ = self.opens()
         self.asks(phones=[{"id": id_, "sent": T.AT}])
-        self.assertEqual(self.page(), (200, {"key": KEY, "phones": [{"id": id_, "service": "Apple", "opened": "2027-01-15T07:59:59Z", "seen": "2027-01-15T07:59:59Z", "sent": T.AT}]}))
+        self.assertEqual(self.page(), (200, {"key": KEY, "phones": [{"id": id_, "service": "Apple", "origin": T.ORIGINS[0], "opened": "2027-01-15T07:59:59Z", "seen": "2027-01-15T07:59:59Z", "sent": T.AT}]}))
         for text in (json.dumps(self.page({"test": id_})), *self.logs, json.dumps(self.topics())):
             self.assertNotIn("sample-1", text)
             self.assertNotIn("a" * 22, text)
@@ -138,6 +138,27 @@ class Phones(PushCase):
         # With a new key of the verifier's its address is another one: it says which it was.
         self.opens(2, instead=new)
         self.assertEqual(len(self.page()[1]["phones"]), 1)
+
+
+    def test_what_was_read_before_a_change_is_not_noted_after_it(self):
+        id_, real, has_read, may_go = self.opens(), self.queue.file, threading.Event(), threading.Event()
+
+        @contextlib.contextmanager
+        def file(change=False):
+            with real(change) as db:
+                yield db
+            if threading.current_thread() is reader:
+                has_read.set()
+                may_go.wait(10)
+
+        reader = threading.Thread(target=self.push.read)
+        with mock.patch.object(self.queue, "file", file):
+            reader.start()
+            has_read.wait(10)
+            self.assertEqual(self.page({"remove": id_})[1]["phones"], [])
+            may_go.set()
+            reader.join()
+        self.assertEqual(self.push._shown()["phones"], [])
 
 
 class Asks(PushCase):
