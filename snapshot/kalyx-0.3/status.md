@@ -13,7 +13,7 @@
 | kalyx/0.3/F03 | COMPLETE | PASS | 值模型与集合值；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F04 | COMPLETE | PASS | 值编码；3 个任务；T00–T02 COMPLETE |
 | kalyx/0.3/F05 | COMPLETE | PASS | 会话面一；7 个任务；T00–T06 COMPLETE |
-| kalyx/0.3/F06 | IN PROGRESS | NOT RUN | 会话面二；5 个任务；T00–T03 COMPLETE；T04 IN PROGRESS |
+| kalyx/0.3/F06 | COMPLETE | PASS | 会话面二；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/F07 | IN PROGRESS | NOT RUN | 收尾；3 个任务；T00 COMPLETE |
 | kalyx/0.3/V00 | COMPLETE | PASS | 同步后的门与分片门；5 个任务；T00–T04 COMPLETE |
 | kalyx/0.3/V01 | COMPLETE | PASS | 承接一；4 个任务；T00–T03 COMPLETE |
@@ -62,7 +62,7 @@
 | kalyx/0.3/F06/T01 | COMPLETE | PASS | D1–D6 勾选；批 4；[2027-01-01-f06-t01-close](../../progress/history/kalyx/2027-01-01-f06-t01-close.md) |
 | kalyx/0.3/F06/T02 | COMPLETE | PASS | D1–D5 勾选；批 1；[2027-01-01-f06-t02-close](../../progress/history/kalyx/2027-01-01-f06-t02-close.md) |
 | kalyx/0.3/F06/T03 | COMPLETE | PASS | D1–D5 勾选；批 2；[2026-12-31-f06-t03-close](../../progress/history/kalyx/2026-12-31-f06-t03-close.md) |
-| kalyx/0.3/F06/T04 | IN PROGRESS | NOT RUN | D1、D2 勾选；批 2（recording）；[2027-01-01-f06-t04-batch1](../../progress/history/kalyx/2027-01-01-f06-t04-batch1.md) |
+| kalyx/0.3/F06/T04 | COMPLETE | PASS | D1–D4 勾选；批 2；[2027-01-01-f06-t04-close](../../progress/history/kalyx/2027-01-01-f06-t04-close.md) |
 | kalyx/0.3/F07/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2027-01-01-f07-t00-close](../../progress/history/kalyx/2027-01-01-f07-t00-close.md) |
 | kalyx/0.3/F07/T01 | PLANNED | NOT RUN | 未开工 |
 | kalyx/0.3/F07/T02 | PLANNED | NOT RUN | 未开工 |
