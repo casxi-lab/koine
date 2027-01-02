@@ -208,7 +208,10 @@ test('one signature starts a task in the Antigravity App, one opens its batch th
     await open(`/e/${TASK}`);
     await acts.getByRole('button', { name: '开工' }).click(SOON);
     await expect(card.getByRole('radio', { name: /^Antigravity 2/ })).toBeDisabled();
-    await card.getByText(/^Antigravity 1/).click();
+    // Shut until the site has heard who is signed in.
+    const account = card.getByRole('radio', { name: /^Antigravity 1/ });
+    await expect(account).toBeEnabled(SOON);
+    await account.check();
     const start = await signs(1);
     await expect(acts.locator('[data-cell="own"]')).toContainText(/Antigravity 1.*忙/, SOON);
     await expect(acts.getByRole('button', { name: '先停一下' })).toBeDisabled();
