@@ -11,6 +11,8 @@ export interface Endpoint { endpoint: string; p256dh: string; auth: string }
 export interface PushKeys { publicKey: string; privateKey: string }
 /** What a push service said: its status, and its `Retry-After`. */
 export interface Said { status: number; after?: string }
+/** Nothing of a message was written, so the service cannot have it; `cause` says why. */
+export class Unsent extends Error {}
 
 /** How long one may take, from its connection to the answer; and how long a service keeps it for a phone that is off. */
 export const LIMIT_MS = 10_000;
@@ -71,15 +73,21 @@ export function signer(contact: string, { publicKey, privateKey }: PushKeys, now
   };
 }
 
-/** Send it, until `limit`. What is answered besides the status is not read, and a redirect is an answer like any other. `reach`: for tests, where the service is instead. */
+/**
+ * Send it, until `limit`. What is answered besides the status is not read, and a redirect is an answer like any other. Node writes nothing of the message before the handshake is done and
+ * the certificate looked at: what fails until then is `Unsent`, by whatever code. `reach`: for tests, where the service is instead.
+ */
 export function send(to: URL, body: Uint8Array, authorization: string, limit: AbortSignal, reach: RequestOptions = {}): Promise<Said> {
   return new Promise((resolve, reject) => {
+    let isConnected = false;
+    const fails = (e: Error) => reject(isConnected ? e : new Unsent('nothing was sent', { cause: e }));
     request(to, {
       ...reach, method: 'POST', agent: false, signal: limit,
       headers: { host: to.host, ttl: KEEP_S, urgency: 'high', authorization, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', 'content-length': body.length },
     }, answer => {
       resolve({ status: answer.statusCode!, after: answer.headers['retry-after'] });
       answer.destroy();
-    }).on('error', reject).end(body);
+    }).on('socket', socket => socket.once('secureConnect', () => (isConnected = true)))
+      .on('error', fails).on('close', () => fails(new Error('closed without an answer'))).end(body); // after a 101 nothing but the end comes
   });
 }

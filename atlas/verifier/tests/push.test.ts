@@ -100,7 +100,7 @@ describe('a push', () => {
     }
     drips.forEach(clearInterval);
     const { ca: _, ...other } = service.reach;
-    await expect(send(to, body, 'x', new AbortController().signal, other)).rejects.toMatchObject({ code: expect.stringMatching(/CERT|SIGNED/) });
+    await expect(send(to, body, 'x', new AbortController().signal, other)).rejects.toMatchObject({ cause: { code: expect.stringMatching(/CERT|SIGNED/) } });
   });
 
   it('has keys that are a pair, of the lengths that a browser and the standard want', () => {

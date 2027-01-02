@@ -8,7 +8,7 @@
 //
 // `pushes.json`, beside the verifier's other files, is the account: for each phone how far it is with each question, by the number of the event that registered it first. That it is
 // being sent is on the disk before there is a connection, and one of which no more than that is known is not sent again: the question stands on the page all the same. One that
-// the push service wants later is another thing (`later`), and a verifier that was started again goes on with it. After a day a question is forgotten, and told no more.
+// the push service wants later, or that there was no connection for, is another thing (`later`), and a verifier that was started again goes on with it. After a day a question is forgotten, and told no more.
 
 import { existsSync, readFileSync } from 'node:fs';
 import type { RequestOptions } from 'node:https';
@@ -21,7 +21,7 @@ import { PROJECT } from '../shared/config.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
 import type { Config } from './config.ts';
 import { LONGEST_MS, post, reasonOf, SLOW_MS, Status, WAIT } from './loop.ts';
-import { type Endpoint, LIMIT_MS, newKeys, type PushKeys, type Said, seal, send, serviceOf, signer } from './push.ts';
+import { type Endpoint, LIMIT_MS, newKeys, type PushKeys, type Said, seal, send, serviceOf, signer, Unsent } from './push.ts';
 
 const KEYS = 'push-key.json', ACCOUNT = 'pushes.json';
 /** How long a site that knows no pushes is left alone; how long a question is told at all. */
@@ -33,8 +33,8 @@ const MOST = 5, AGAIN_MS = 30_000;
 interface Waits { task: number; others: number }
 
 interface Question { seq: number; at: number; project: string; task?: string; own: boolean }
-/** A phone as the site has it: it is told of what was registered after the event `after`. `test`: the owner wants to see one. */
-interface Phone extends Endpoint { id: string; origin: string; after: number; test?: { id: string; at: string } }
+/** A phone as the site has it, the `n`th there: it is told of what was registered after the event `after`. `test`: the owner wants to see one. */
+interface Phone extends Endpoint { n: number; id: string; origin: string; after: number; test?: { id: string; at: string } }
 interface Listed { mark: string; questions: Question[]; phones: Phone[] }
 
 interface Item { at: number; is: 'sending' | 'sent' | 'later' | 'failed'; times: number; next?: number }
@@ -126,7 +126,7 @@ export async function sendPushes(o: PushesOptions, signal: AbortSignal): Promise
 
   /** Send one that is written down as being sent, and note what came of it. */
   async function deliver({ phone, items, text }: Message): Promise<void> {
-    let to: URL | undefined, said: Said | undefined, why = 'unfit', more = '';
+    let to: URL | undefined, said: Said | undefined, why = 'unfit', more = '', isUnsent = false;
     try {
       if (!origins.includes(phone.origin)) throw new Error('not one of the site');
       const body = seal(Buffer.from(text), phone);
@@ -136,9 +136,11 @@ export async function sendPushes(o: PushesOptions, signal: AbortSignal): Promise
       why = String(said.status);
     } catch (e) {
       if (signal.aborted) return; // it stands written down as being sent
-      more = ` ${(e as NodeJS.ErrnoException).code ?? (e as Error).message}`;
+      isUnsent = e instanceof Unsent;
+      const { code, message } = (isUnsent ? (e as Error).cause : e) as NodeJS.ErrnoException;
+      more = ` ${code ?? message}`;
     }
-    const { status = 0, after } = said ?? {}, isSent = status >= 200 && status < 300, isBusy = status === 429 || status >= 500, kept = account[phone.id], at = now();
+    const { status = 0, after } = said ?? {}, isSent = status >= 200 && status < 300, isBusy = isUnsent || status === 429 || status >= 500, kept = account[phone.id], at = now();
     for (const item of items.map(key => kept.items[key])) {
       item.is = isSent ? 'sent' : isBusy && item.times < MOST ? 'later' : 'failed';
       if (item.is === 'later') item.next = at + (waitOf(after, at) ?? AGAIN_MS * 2 ** (item.times - 1));
@@ -149,7 +151,7 @@ export async function sendPushes(o: PushesOptions, signal: AbortSignal): Promise
     } else if (status === 404 || status === 410) kept.state = 'reopen';
     else if (status === 403) kept.state = 'refused';
     else if (items.every(key => kept.items[key].is === 'failed')) kept.failed = { at: utc(at), why };
-    log(`push: phone ${listed.phones.indexOf(phone) + 1}${to ? ` (${to.hostname})` : ''}: ${why}${more}`);
+    log(`push: phone ${phone.n}${to ? ` (${to.hostname})` : ''}: ${why}${more}`);
     save(account);
   }
 
@@ -175,26 +177,28 @@ export async function sendPushes(o: PushesOptions, signal: AbortSignal): Promise
 
   /** The tests that nothing more comes of. */
   const tested = () => listed.phones.flatMap(p => (p.test && !pending(p).some(x => x.key === p.test!.id) ? [p.test.id] : []));
-  let failures = 0, said = '';
+  let failures = 0, said = '', left: string[] = [];
   while (!signal.aborted) {
     const began = performance.now();
-    let ms: number;
+    let ms: number, isListed = false;
     try {
       const wait = Math.ceil((Math.min(...listed.phones.flatMap(pending).map(x => x.due)) - now()) / 1000);
       const report = {
         key: keys.publicKey, mark: listed.mark, wait: Math.max(0, Math.min(WAIT, wait)), tested: tested(),
         phones: listed.phones.flatMap(({ id }) => (account[id] ? [{ id, sent: account[id].sent, failed: account[id].failed, state: account[id].state }] : [])),
       };
-      listed = listOf(await post(url, o.token, report, AbortSignal.any([signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)])));
+      const { left: out, ...value } = listOf(await post(url, o.token, report, AbortSignal.any([signal, AbortSignal.timeout(WAIT * 1000 + SLOW_MS)])));
+      for (const what of new Set(out)) if (!left.includes(what)) log(`push: left out of what the site gives: ${what}`);
+      [listed, left, isListed] = [value, out, true];
       await round();
       failures = 0;
       said = '';
       ms = 1000 - (performance.now() - began); // a server that always answers at once is not asked more often than that
     } catch (e) {
       if (signal.aborted) break;
-      const isAbsent = e instanceof Status && e.status === 404, why = isAbsent ? 'the site knows nothing of them' : reasonOf(e);
+      const isAbsent = e instanceof Status && e.status === 404, why = isListed ? `the account cannot be written: ${reasonOf(e)}` : `no questions from the site: ${isAbsent ? 'the site knows nothing of them' : reasonOf(e)}`;
       ms = isAbsent ? ABSENT_MS : Math.min(1000 * 2 ** failures++, LONGEST_MS);
-      if (why !== said) log(`push: no questions from the site: ${why}`);
+      if (why !== said) log(`push: ${why}`);
       said = why;
     }
     if (ms > 0) await pause(ms).catch(() => undefined); // it ends early when `signal` does
@@ -220,13 +224,22 @@ const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/
 const isSeq = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const isTime = (v: unknown): v is string => typeof v === 'string' && validDateTime(v);
 const like = (v: unknown, re: RegExp): v is string => typeof v === 'string' && re.test(v);
-/** What the site answers, if it is that and nothing else. */
-function listOf(v: unknown): Listed {
-  const isList = <T>(list: unknown, most: number, is: (x: unknown) => boolean): list is T[] => Array.isArray(list) && list.length <= most && list.every(is);
-  const isQuestion = (q: unknown) => isObj(q) && isSeq(q.seq) && isTime(q.at) && typeof q.own === 'boolean' && like(q.project, /^[a-z][a-z0-9-]{0,31}$/)
-    && (q.task === undefined || (like(q.task, /^[a-z][a-z0-9-]{0,31}\/\d{1,3}\.\d{1,3}\/[A-Z]\d\d\/T\d\d$/) && q.task.startsWith(`${q.project}/`)));
-  const isPhone = (p: unknown) => isObj(p) && like(p.id, /^[0-9a-f]{16}$/) && ['endpoint', 'p256dh', 'auth', 'origin'].every(k => typeof p[k] === 'string')
-    && isSeq(p.after) && (p.test === undefined || (isObj(p.test) && like(p.test.id, /^test-[0-9a-f]{16}$/) && isTime(p.test.at)));
-  if (!isObj(v) || typeof v.mark !== 'string' || !isList<Omit<Question, 'at'> & { at: string }>(v.questions, 1000, isQuestion) || !isList<Phone>(v.phones, 10, isPhone)) throw new Error('its answer is not one of questions');
-  return { mark: v.mark, phones: v.phones, questions: v.questions.map(q => ({ ...q, at: Date.parse(q.at) })) };
+const isQuestion = (q: unknown): q is Omit<Question, 'at' | 'task'> & { at: string; task?: unknown } => isObj(q) && isSeq(q.seq) && isTime(q.at) && typeof q.own === 'boolean' && like(q.project, /^[a-z][a-z0-9-]{0,31}$/);
+const isPhone = (p: unknown): p is Omit<Phone, 'n'> => isObj(p) && like(p.id, /^[0-9a-f]{16}$/) && ['endpoint', 'p256dh', 'auth', 'origin'].every(k => typeof p[k] === 'string')
+  && isSeq(p.after) && (p.test === undefined || (isObj(p.test) && like(p.test.id, /^test-[0-9a-f]{16}$/) && isTime(p.test.at)));
+/**
+ * What the site answers. A question or a phone that is not as it should be is left out, for one alone is not to keep all phones silent; and a task that is none of the question's project, as
+ * the project's session may name one of another, so that what is told is the project. `left`: what that was, in no word of the site's.
+ */
+function listOf(v: unknown): Listed & { left: string[] } {
+  if (!isObj(v) || typeof v.mark !== 'string' || !Array.isArray(v.questions) || v.questions.length > 1000 || !Array.isArray(v.phones) || v.phones.length > 10) throw new Error('its answer is not one of questions');
+  const left: string[] = [], out = (what: string): [] => (left.push(what), []);
+  const questions = (v.questions as unknown[]).flatMap(q => {
+    if (!isQuestion(q)) return out('a question');
+    const { seq, project, own, task } = q, isTask = like(task, /^[a-z][a-z0-9-]{0,31}\/\d{1,3}\.\d{1,3}\/[A-Z]\d\d\/T\d\d$/) && task.startsWith(`${project}/`);
+    if (task !== undefined && !isTask) out(`the task of the question #${seq}`);
+    return [{ seq, project, own, at: Date.parse(q.at), ...(isTask && { task }) }];
+  });
+  const phones = (v.phones as unknown[]).flatMap((p, i) => (isPhone(p) ? [{ ...p, n: i + 1 }] : out(`phone ${i + 1}`)));
+  return { mark: v.mark, questions, phones, left };
 }

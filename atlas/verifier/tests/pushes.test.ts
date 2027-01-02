@@ -1,13 +1,13 @@
 // The loop that tells the owner's phones of a question (../pushes.ts; koine/0.4/A02/T03, D4). "Case n" is a row of progress/data/koine-0.4/a02-t03-cases.tsv.
 // The site is the test's, and holds a request as the real one does; the push service is that of ./phones.ts, over https. All times are of one clock, which
-// goes on only while the loop waits, whether for the site or by itself: nothing here takes as long as it says. That the real site gives the same is in
-// ./pushed.test.ts.
+// goes on only while the loop waits, whether for the site or by itself: nothing here takes as long as it says. What the real site gives is in
+// ./whole.test.ts and ../../deploy/tests/test_push.py.
 
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer, type ServerResponse } from 'node:http';
+import { type AddressInfo, createServer as createRaw } from 'node:net';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { writeWhole } from '../../ledger/agent/store.ts';
@@ -45,6 +45,8 @@ class Pushes {
   /** Of a push: what ends it is the test's. */
   limits: { ms: number; ends: AbortController }[] = [];
   write = writeWhole;
+  /** Where the push service is, for the loop. */
+  readonly reach = { ...service.reach };
   readonly config = { state: tempDir(), origins: [LAB, PUBLIC] };
   readonly file = path.join(tempDir(), 'config.json');
   private readonly real = new Map<string, Phone>();
@@ -99,7 +101,7 @@ class Pushes {
         this.limits.push({ ms, ends });
         return ends.signal;
       },
-      reach: service.reach, write: (...given) => this.write(...given),
+      reach: this.reach, write: (...given) => this.write(...given),
     }, end.signal);
     this.stopped = async () => {
       end.abort();
@@ -161,6 +163,18 @@ describe('a question', () => {
     expect(t.got().slice(1)).toEqual([{ title: 'krepi', body: `${B} 有一道题`, navigate: `${PUBLIC}/decisions`, tag: String(slow) }]);
     await t.run(2 * HOUR);
     expect(t.got()).toHaveLength(2);
+  });
+
+  it('A02/T03, case 40: one of the task\'s own does not wait for one that another session asks of the same task right after it', async () => {
+    const t = await (await Pushes.with()).start();
+    t.phone();
+    t.ask(A);
+    await t.run(6);
+    t.ask(A, { own: false });
+    await t.run(6);
+    expect(t.bodies()).toEqual([`${A} 有一道题`]);
+    await t.run(600);
+    expect(t.bodies()).toEqual([`${A} 有一道题`, `${A} 有一道题`]);
   });
 
   it('A02/T03, case 40: the two times are what push.json says, where it says so', async () => {
@@ -336,23 +350,55 @@ describe('the push service', () => {
     expect([times.length, t.of(p)]).toEqual([1, { id: p.id, sent: expect.any(String), failed: { at: expect.any(String), why: 'a-day' } }]);
   });
 
-  it('A02/T03, case 46: does not answer, or cannot be reached: that is the end of it after 10 seconds, and the next one is sent', async () => {
+  it('A02/T03, case 46: has it, and does not answer, or not with a status of its own: that is the end of it, and the next one is sent', async () => {
     const t = await (await Pushes.with()).start(), p = t.phone();
     let there = () => {};
-    const arrives = new Promise<void>(resolve => (there = resolve));
-    service.answers = () => there();
-    t.ask(A);
-    const runs = t.run(HOUR);
-    await arrives;
-    expect(t.limits.map(l => l.ms)).toEqual([10_000]);
-    t.limits[0].ends.abort();
-    await runs;
-    expect([t.got().length, t.of(p)]).toEqual([1, { id: p.id, failed: { at: expect.any(String), why: 'no-answer' } }]);
-    expect(t.log).toEqual(['push: phone 1 (web.push.apple.com): no-answer ABORT_ERR']);
-    service.answers = () => 201;
-    t.ask(A);
-    await t.run(12);
-    expect(t.of(p)).toEqual({ id: p.id, sent: expect.any(String) });
+    const ways: [string, string, (res: ServerResponse) => void][] = [
+      ['nothing', 'ABORT_ERR', () => there()], // for 10 seconds
+      ['closed', 'ECONNRESET', res => void res.socket!.destroy()],
+      ['half an answer', 'ECONNRESET', res => void res.socket!.end('HTTP/1.1 201 Crea')],
+      ['another protocol', 'closed without an answer', res => void res.socket!.write('HTTP/1.1 101 Switching Protocols\r\nupgrade: x\r\nconnection: upgrade\r\n\r\n')],
+    ];
+    for (const [how, why, answers] of ways) {
+      const arrives = new Promise<void>(resolve => (there = resolve));
+      t.log.length = t.limits.length = service.got.length = 0;
+      service.answers = (_, res) => answers(res);
+      t.ask(A);
+      const runs = t.run(HOUR);
+      if (how === 'nothing') {
+        await arrives;
+        expect(t.limits.map(l => l.ms)).toEqual([10_000]);
+        t.limits[0].ends.abort();
+      }
+      await runs;
+      expect([t.got().length, t.of(p)!.failed, t.log], how).toEqual([1, { at: expect.any(String), why: 'no-answer' }, [`push: phone 1 (web.push.apple.com): no-answer ${why}`]]);
+      service.answers = () => 201;
+      t.ask(A);
+      await t.run(12);
+      expect(t.of(p), how).toEqual({ id: p.id, sent: expect.any(String) });
+    }
+  });
+
+  it('A02/T03, case 46: has nothing of it while there is no connection: it is tried again like one that the service wants later, five times in all', async () => {
+    const raw = createRaw(c => void c.on('error', () => {}).once('data', () => c.destroy()));
+    await once(raw.listen(0, '127.0.0.1'), 'listening');
+    ends.push(() => raw.close());
+    const { port } = raw.address() as AddressInfo;
+    for (const [how, reach, why] of [['nobody there', { port: 1 }, 'ECONNREFUSED'], ['closed in the handshake', { port }, 'ECONNRESET'], ['another certificate', { ca: undefined }, 'DEPTH_ZERO_SELF_SIGNED_CERT']] as const) {
+      const t = await (await Pushes.with()).start(), p = t.phone(), line = `push: phone 1 (web.push.apple.com): no-answer ${why}`;
+      Object.assign(t.reach, reach);
+      t.ask(A);
+      await t.run(12);
+      expect([t.of(p), t.log], how).toEqual([{ id: p.id }, [line]]); // it may be sent yet
+      Object.assign(t.reach, service.reach);
+      await t.run(32);
+      expect([t.got().length, t.of(p)], how).toEqual([1, { id: p.id, sent: expect.any(String) }]);
+      Object.assign(t.reach, reach);
+      t.log.length = 0;
+      t.ask(A);
+      await t.run(HOUR);
+      expect([t.log, t.of(p)?.failed, t.got().length], how).toEqual([Array(5).fill(line), { at: expect.any(String), why: 'no-answer' }, 1]);
+    }
   });
 
   it('A02/T03, case 47: of two phones the one that was not told is told later, also after a start; 403 stops one alone', async () => {
@@ -433,12 +479,21 @@ describe('the loop', () => {
   it('A02/T03, case 59: without push.json there is nothing of it; without a key, or with a file that is not as it should be, that is in the log', async () => {
     const t = await (await Pushes.with(null)).start();
     expect([t.said, t.log]).toEqual([[], []]);
-    for (const [given, why] of [[{ task: -1 }, 'push.json is not'], [{ tasks: 1 }, 'push.json is not'], [[], 'push.json is not'], [{}, 'there is no key yet'], [{ others: 1 }, 'pushes.json is not as it was written']] as const) {
-      const o = await Pushes.with(given), { state } = o.config;
-      if (why.startsWith('there')) rmSync(path.join(state, 'push-key.json'));
-      if (why.startsWith('pushes')) writeFileSync(path.join(state, 'pushes.json'), '{"x":1}', { mode: 0o600 });
+    const push = (o: Pushes) => path.join(path.dirname(o.file), 'push.json'), state = (o: Pushes, name: string) => path.join(o.config.state, name);
+    const wrong: [string, (o: Pushes) => void][] = [
+      ['push.json is not', o => writeFileSync(push(o), '{"task":-1}')],
+      ['push.json is not', o => writeFileSync(push(o), '{"tasks":1}')],
+      ['push.json is not', o => writeFileSync(push(o), '[]')],
+      ['push.json', o => chmodSync(push(o), 0o666)],
+      ['there is no key yet', o => rmSync(state(o, 'push-key.json'))],
+      ['push-key.json has mode 644', o => chmodSync(state(o, 'push-key.json'), 0o644)],
+      ['pushes.json is not as it was written', o => writeFileSync(state(o, 'pushes.json'), '{"x":1}', { mode: 0o600 })],
+    ];
+    for (const [why, spoil] of wrong) {
+      const o = await Pushes.with();
+      spoil(o);
       await o.start();
-      expect([o.said, o.log], why).toEqual([[], [expect.stringContaining(`push: no phone is told: ${why}`)]]);
+      expect([o.said, o.log], why).toEqual([[], [expect.stringMatching(new RegExp(`^push: no phone is told: .*${why}`))]]);
     }
   });
 
@@ -450,15 +505,27 @@ describe('the loop', () => {
     await t.run(1000);
     expect(times.map((x, i) => (x - (times[i - 1] ?? x)) / 1000)).toEqual([0, 300, 300, 300]);
     times.length = 0;
-    for (const bad of [503, {}, { mark: 'x', phones: [], questions: [{ seq: 1 }] }, { mark: 'x', phones: [{ id: 'x' }], questions: [] }, { mark: 'x', phones: [], questions: Array.from({ length: 1001 }, () => ({ seq: 1, at: AT, project: 'koine', own: true })) }]) {
+    for (const bad of [503, [], { phones: [], questions: [] }, { mark: 'x', phones: [], questions: {} }, { mark: 'x', phones: null, questions: [] }, { mark: 'x', phones: Array(11).fill(t.listed[0]), questions: [] }, { mark: 'x', phones: [], questions: Array.from({ length: 1001 }, () => ({ seq: 1, at: AT, project: 'koine', own: true })) }]) {
       t.answers = () => (times.push(t.now), bad);
-      await t.run(1);
+      await t.run(130);
+      expect(t.said.at(-1)!.mark, JSON.stringify(bad).slice(0, 60)).toBe('');
     }
-    expect(times.length).toBeGreaterThanOrEqual(5);
+    expect(times.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(t.log)).toEqual(new Set(['the site knows nothing of them', 'it answers 503', 'its answer is not one of questions'].map(why => `push: no questions from the site: ${why}`)));
     t.answers = undefined;
-    await t.run(60);
+    await t.run(130);
     expect(t.bodies()).toEqual([`${A} 有一道题`]);
-    expect(t.log.slice(0, 2)).toEqual(['push: no questions from the site: the site knows nothing of them', 'push: no questions from the site: it answers 503']);
+  });
+
+  it('A02/T03, case 44: a question or a phone that is not as it should be is left out alone; of a task that is none of its project the project is told, and no word of it anywhere', async () => {
+    const t = await (await Pushes.with()).start(), odd = t.phone({ after: -1 }), p = t.phone(), words = '要不要照 OD-D901 的第二种做';
+    t.ask(A);
+    for (const task of [words, `koine/0.4/${words}`, B]) t.questions.push({ seq: t.questions.length + 1, at: AT, project: 'koine', task, own: true });
+    t.questions.push({ seq: 5, at: AT, project: words, own: true }, { seq: 6, at: words, project: 'koine', own: true });
+    await t.run(60);
+    expect([t.bodies(p), t.got(odd)]).toEqual([[`${A} 有一道题`, '有 3 道题'], []]);
+    expect(t.log).toEqual(['the task of the question #2', 'the task of the question #3', 'the task of the question #4', 'a question', 'phone 1'].map(what => `push: left out of what the site gives: ${what}`).concat(Array(2).fill('push: phone 2 (web.push.apple.com): 201')));
+    for (const where of [JSON.stringify(t.got()), t.log.join(), t.account(), JSON.stringify(t.said)]) for (const word of [words, 'OD-D901', B]) expect(where).not.toContain(word);
   });
 
   it('writes down that it sends before it does: what cannot be written is not sent, and is once it can', async () => {
@@ -469,7 +536,7 @@ describe('the loop', () => {
       throw Object.assign(new Error('full'), { code: 'ENOSPC' });
     };
     await t.run(60);
-    expect(service.connections).toBe(0);
+    expect([service.connections, t.log]).toEqual([0, ['push: the account cannot be written: full']]);
     t.write = writeWhole;
     await t.run(40);
     expect(t.bodies()).toEqual([`${A} 有一道题`]);
