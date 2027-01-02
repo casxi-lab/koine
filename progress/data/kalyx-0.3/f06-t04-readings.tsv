@@ -16,6 +16,6 @@ R14	D3	集成测试 15 行：3 行已有输入逐字节相同的测试，12 行�
 R15	D3	切片标为已启用，`tests/slices.rs` 的计数与 `vectors/README.md` 同改；留给后续版本的 29 行与推迟的 8 行逐行写在重放框架里，少一行或多一行测试都失败	kalyx@079931e54:tests/slices.rs 的 `the_pending_slices_are_counted`；CD-184
 R16	D4	限额由行里的 `--limits` 给。“恰够”指请求本身做得完的最小值，由库的会话实测得到；写结果行也计工作量，所以 `max_work` 在恰够与写得出行之间还有一段只有诊断，照契约不写半行。取消经 `Program::probe` 在每个计费处注入；每次之后用 `:vars`、`assumptions` 与结果行的版本核对会话：没有做完的请求不留下改动，做完的提交留下	kalyx@079931e54:repl/tests/session.rs 的 `a_cancellation_at_every_charge_leaves_the_session_whole`；共用判据 RB
 R17	CD-289	`fn`、`call` 两个操作的输入从这个词本身开始；改后写两次的旧写法是语法错误。`lines.tsv` 现有 147 行，加的行数写进批次记录	kalyx@079931e54:docs/components/repl/contract.md:213–220、396–398
-R18	D2;D4	REPL 契约测试义务 4 把 `committed` 行也列在三入口相同之中，一次性 CLI 没有会话，写不出这种行。批 1 同改这一条：`committed` 行只在库的会话与 REPL 之间核对，由 RB08–RB10 与批 2 的按序重放担当	kalyx@079931e54:docs/components/repl/contract.md:375–382；OD-C221
+R18	D2;D4	REPL 契约测试义务 4 把 `committed` 行也列在三入口相同之中，一次性 CLI 没有会话，写不出这种行。批 1 同改这一条：`committed` 行只在库的会话与 REPL 之间核对，由 RB08–RB10 与批 2 的按序重放担当	kalyx@079931e54:docs/components/repl/contract.md:378–384；OD-C221
 R19	D4	D4 分在两批做：资源边界的 13 条在批 1 写好；差异清单中属终端会话的各类条数要等批 2 归类，写进批 2 的记录。D4 在批 2 勾	计划 F06/T04 行 D4
 R20	D3	CD-293 五种原因的出处：(1) 集合端点不查绑定（`line_73`）；(2) 周期规则只减有理数倍（`line_199`）；(3) `state` 行不绑定（`line_209`、`line_220`）；(4) 读不出的行是用法错误，会话以最高的状态结束（`line_471` 与 6 个集成测试）；(5) 和的幂先提出容度、不展开（`line_92`）。除 (4) 以外都是答案改变	kalyx@079931e54:docs/components/session/contract.md:568–570；kalyx@079931e54:docs/components/functions/contract.md:485；ADR-0105；kalyx@079931e54:docs/components/terms/contract.md:379–384、397
