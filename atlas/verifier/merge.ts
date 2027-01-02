@@ -29,15 +29,15 @@ type Chosen = Pick<Signed, 'chosen' | 'own' | 'note'>;
  */
 export interface Later extends Partial<Chosen> { is: 'withdrawn' | 'again' | 'same' | 'recovered' | 'unread' | 'waiting'; number: string; decision?: string; at?: string; reason?: string }
 
-/** What he has sent a session, or told a task to pause, since he signed an answer: the last to each. What is in it the verifier does not say. */
-export interface Since { is: 'message' | 'pause'; number: string; to: string }
+/** What he has signed since an answer for a session to read, a message or a pause, but for what he took back. `reason`: why it was not taken, so that no session has seen it. What is in it the verifier does not say. */
+export interface Since { is: 'message' | 'pause'; number: string; to: string; reason?: string }
 export function sinceOf(e: Entry, entries: readonly Entry[]): Since[] {
-  const signed = commandOf(e)!.at, last = new Map<string, Since>();
-  for (const o of entries) {
+  const signed = commandOf(e)!.at;
+  return entries.flatMap(o => {
     const c = commandOf(o), to = c?.target.session ?? c?.target.task;
-    if (c && to !== undefined && (o.kind === 'message' || o.kind === 'pause') && o.status === 'accepted' && c.at >= signed) last.set(to, { is: o.kind, number: o.number, to });
-  }
-  return [...last.values()];
+    if (!c || to === undefined || (o.kind !== 'message' && o.kind !== 'pause') || [o.status, o.reason].includes('withdrawn') || c.at < signed) return [];
+    return [{ is: o.kind, number: o.number, to, ...(o.reason && { reason: o.reason }) }];
+  });
 }
 
 /** What stands under this number, which may be a command's, or the one that an answer would have had. */
@@ -81,7 +81,7 @@ const text = JSON.stringify;
 const wrote = ({ own, note }: Pick<Chosen, 'own' | 'note'>): string => [own !== undefined && `自填 ${text(own)}`, note !== undefined && `备注 ${text(note)}`].filter(Boolean).join('，');
 
 const sinceSaid = (since: Since[]): string =>
-  `他签了这一条以后，又从网站签过${since.map(({ is, number, to }) => (is === 'message' ? `给会话 ${to} 的消息（最近一条 ${number}）` : `“先停一下”（${to}，${number}）`)).join('、')}。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。是给你的，先看那一条写的什么：说不合、或你还没有看到，就停下，这一轮不合。不是给你的，不用管`;
+  `他签了这一条以后，又从网站签过：${since.map(({ is, number, to, reason }) => `${is === 'message' ? `给会话 ${to} 的消息` : `给 ${to} 的“先停一下”`} ${number}${reason ? `（没有收下，会话看不到：${reason}）` : ''}`).join('、')}。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`;
 
 /** What to merge with. Nothing in it is somebody's text: of the PR and the commit the form is known. */
 function commands({ pr, head }: Merge): string[] {

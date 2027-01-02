@@ -24,7 +24,7 @@
 // `owner-answer merge ...` is in merge.ts.
 //
 // The verifier answers the owner's user alone, and reads for it what it has in memory, whatever it does besides. It does not tell what there
-// is: only what stands under a number that is given, or what the answer to a decision is, which the ledger has for everybody. The program looks whose directory the socket is in and who is at its other end.
+// is: only what stands under a number that is given, or what the answer to a decision is, which the ledger has for everybody, and with the approval of a merge the numbers of what he has signed since. The program looks whose directory the socket is in and who is at its other end.
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ReadPeer } from '../ledger/agent/socket.ts';

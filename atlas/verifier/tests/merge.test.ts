@@ -214,7 +214,7 @@ describe('owner-answer merge', () => {
     expect([t.was, await t.checks()]).toMatchObject([{ status: 'refused' }, { code: 1, err: expect.stringContaining('OD-D998 他又签了一次') }]);
   });
 
-  it('A02/T03, design row 41: what he has sent since to a session, or told a task to pause, is said before what to merge with: the last to each, and not what was before, or taken back', async () => {
+  it('A02/T03, design row 41: what he has sent since to a session, or told a task to pause, is said before what to merge with, also where it was not taken; not what was before, or taken back', async () => {
     const t = new Approving(), { r, chain } = t, now = () => new Date(r.now).toISOString().replace(/\.\d+/, '');
     const sends = async (kind: string, target: Command['target']) => {
       chain.mac.world.now += 1000;
@@ -231,9 +231,13 @@ describe('owner-answer merge', () => {
     expect((await lines())[2]).toContain('给会话 9f9f9f9f 的消息');
     expect(await r.send(await r.withdrawal(c, { at: now() }))).toMatchObject({ status: 'accepted' });
     expect((await lines())[2]).toMatch(plain);
-    await sends('message', { session: '1a2b3c4d' });
-    const last = await sends('message', { session: '1a2b3c4d' }), pause = await sends('pause', { task: TASK }), said = await lines();
-    expect(said[2]).toBe(`他签了这一条以后，又从网站签过给会话 1a2b3c4d 的消息（最近一条 ${last.number}）、“先停一下”（${TASK}，${pause.number}）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。是给你的，先看那一条写的什么：说不合、或你还没有看到，就停下，这一轮不合。不是给你的，不用管`);
+    const first = await sends('message', { session: '1a2b3c4d' }), pause = await sends('pause', { task: TASK });
+    // It comes late, with a verifier that was away: an answer is taken then, and a message is not.
+    const late = await r.command({ kind: 'message', at: now(), target: { session: '1a2b3c4d' }, body: { text: '别合' } });
+    chain.mac.world.now += 400_000;
+    expect(await r.send(late)).toMatchObject({ status: 'refused', reason: 'expired' });
+    const said = await lines();
+    expect(said[2]).toBe(`他签了这一条以后，又从网站签过：给会话 1a2b3c4d 的消息 ${first.number}、给 ${TASK} 的“先停一下” ${pause.number}、给会话 1a2b3c4d 的消息 ${(await identify(late)).number}（没有收下，会话看不到：expired）。你的会话编号是 $CLAUDE_CODE_SESSION_ID 的前 8 位。给你的每一条都先看过：说不合的，停下；还没有看到的，先停，看到以后再核对一次，几分钟还没有来就停下来问他；没有收下的，停下来问他写了什么。不是给你的，不用管`);
     expect(said[3]).toMatch(plain);
   });
 
