@@ -1,6 +1,6 @@
-// What is said to a session once more, for nothing came of it: a message of the owner's (koine/0.4/A02/T04, OD-D731; launcher.ts) and his answer to a question of the session's
-// (koine/0.4/A02/T03; questions.ts), both by what is here. What comes into another turn may not be done there (claude.ts, `Arrival`): it is said again when that turn is over, and only
-// a turn of its own counts as said. The launcher says one after the other in each session, of both, as they were signed (`sayAgain` there).
+// What is said to a session once more, for nothing came of it: a message of the owner's, 先停一下 and 继续 (koine/0.4/A02/T04, OD-D731, OD-D735; launcher.ts) and his answer to a
+// question of the session's (koine/0.4/A02/T03; questions.ts), all by what is here. What comes into another turn may not be done there (claude.ts, `Arrival`): it is said again when that
+// turn is over, and only a turn of its own counts as said. The launcher says one after the other in each session: 先停一下 and 继续 first, and the others as they were signed (`sayAgain` there).
 
 import type { Arrival, Seen, SessionFile } from './claude.ts';
 
@@ -10,7 +10,7 @@ export const ANSWER_MS = 10 * 60_000;
 /** How often such a one is said as a turn of its own; and how often in all. */
 export const OWN_MOST = 2, SAID_MOST = 4;
 /** How long one that was said again and is not in the record keeps the next one back. */
-const LOST_MS = 120_000;
+export const LOST_MS = 120_000;
 /** How long after its file says that a session is at rest the last lines of its turn may still come into its record. Measured: up to a tenth of a second. */
 const LATE_MS = 1000;
 

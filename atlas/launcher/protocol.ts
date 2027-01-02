@@ -79,6 +79,11 @@
 // session is at work still, `no-report` has the `detail` busy. `delivered` with the `detail` merged: it came into another turn, where a session
 // may leave it undone, and is said again when that one is over and no other goes on; `merged`: so it was each time, or it cannot be said again.
 //
+// 先停一下 and 继续 are said again as a message is (OD-D735), before the messages and answers that wait for the same, and by a launcher that was started again too: their words are in the
+// program. Each has to have a turn of its own in which the session says something: 先停一下 is `done` when that is over, whatever the session reports of it but 没有做, and 继续 at
+// once. 继续 is `done` too where the session reports 做了 in another turn; nothing else that is reported there ends either. `no-report`: it had its own turns, and nothing was said in
+// them. `merged` with the reason `stuck`: it came into other turns alone, and the session had said 停住了 in one of them.
+//
 // Any other refusal is a fault of one of the two programs and nothing was done: `bad-request` with its reason, `peer-uid` for
 // another user, `too-large` over 4 MiB. A connection ends after 20 seconds. `commands` and `done` have at most 200 digests.
 //
@@ -117,7 +122,7 @@ export type Reason =
   // done: the session has answered a message
   | 'replied'
   // not-followed
-  | 'stuck' | 'declined' // what the session said (停住了, 没有做); 停住了 of a 先停一下 is `done`
+  | 'stuck' | 'declined' // what the session said (停住了, 没有做). `merged`, of a 先停一下 or 继续: it had said 停住了 meanwhile
   | 'not-resumed' // a restart that was cut short, and is too old to go on with
   // Of a session in the Antigravity App (koine/0.4/A02/T04)
   | Away // not-done, and not-sent of a stop; `app-account` of a start that is not-followed: another account was signed in while it was sent, `detail` running: and it does not stop. `app-unread` of a stop that is not-followed: nobody can tell whether it stopped
@@ -426,8 +431,8 @@ const isFact = (v: unknown): v is TaskFact =>
 
 /**
  * When a command is sent (design row 51): `idle`, once the session is not at work; `process`, at once, to the process and not to
- * the session; `now`, at once, to the session whatever it does; `soon`, like `now`, but it does not get old, no later one takes its
- * place, and it is said again where nothing comes of it (OD-D731). The kinds that nobody carries out yet are here for the task that does.
+ * the session; `now`, at once, to the session whatever it does; `soon`, like `now`, but it does not get old, and no later one takes its
+ * place. Both are said again where nothing comes of them (OD-D731, OD-D735). The kinds that nobody carries out yet are here for the task that does.
  */
 export const WHEN: Readonly<Record<string, 'idle' | 'process' | 'now' | 'soon'>> = {
   advance: 'idle', dispatch: 'idle',

@@ -35,7 +35,7 @@ import { type Command as Signed, CommandError, formOf, readCommand } from '../sh
 import { briefDigest, identify } from '../shared/command/digest.ts';
 import { sessionNameOf, stageIn } from '../shared/session-names.ts';
 import { quoted, REPLY, unfit } from '../shared/session-text.ts';
-import { ANSWER_MS, hasItsTurn, isLeft, isMerged, type Sent } from './again.ts';
+import { ANSWER_MS, hasItsTurn, isLate, isLeft, isMerged, LOST_MS, type Sent } from './again.ts';
 import { Antigravity } from './antigravity.ts';
 import type { AppCalls } from './app.ts';
 import { type Arrival, atRest, type Dialog, dialogOn, DIALOGS_OF, hasInput, nextHasBegun, readOn, recordIs, recordOf, type SessionFile, sessionFile, sizeOf, statusLine, type StatusLine, ultracodeOn } from './claude.ts';
@@ -111,6 +111,8 @@ interface Track extends Sent {
   over?: boolean;
   /** Something ran in the background of its session since it came. */
   behind?: boolean;
+  /** A launcher before this one sent it, or was stopped as it was about to. */
+  unsure?: true;
 }
 
 const AFTER: Record<Result, Became> = {
@@ -126,6 +128,9 @@ type Own = Session | Lead;
 const isLead = (s: Own): s is Lead => 'stage' in s;
 /** The task, or the stage, that a session is of. No stage is a task. */
 const keyOf = (s: Own): string => (isLead(s) ? s.stage : s.task);
+
+/** Whether one of this kind is said again, until it had a turn of its own in the session. */
+const isSaidAgain = ({ kind }: Pick<Command, 'kind'>): boolean => WHEN[kind] === 'soon' || WHEN[kind] === 'now';
 
 const nameOf = (s: Pick<Session, 'id'>) => s.id.slice(0, 8);
 const became = ({ state, reason, detail, since }: Became): Became => ({ state, ...(reason && { reason }), ...(detail !== undefined && { detail }), ...(since && { since }) });
@@ -152,8 +157,8 @@ export class Launcher {
   /** The briefs of the commands under way, and the texts of the messages, by digest: nowhere else, and gone with this process. */
   private readonly briefs = new Map<string, string>();
   private readonly tracks = new Map<string, Track>();
-  /** What is to be said again, as far as this look at everything has come. */
-  private due: { at: string; s: Own; say: () => void }[] = [];
+  /** What is to be said again, as far as this look at everything has come; `first`: before the others. */
+  private due: { at: string; s: Own; say: () => void; first?: boolean }[] = [];
   /** The stops and restarts that have taken their first step. */
   private readonly begun = new Set<string>();
   /** What an earlier process of the launcher's had received and not finished. */
@@ -762,7 +767,7 @@ export class Launcher {
     if (c.kind === 'message' && this.hasOldChannel(s)) return this.result(c, { state: 'not-done', reason: 'old-channel' });
     // The next command ends one whose session has only a command in the background left. A message ends none, for he may be asking how that one
     // goes, and none ends a message.
-    for (const o of this.openOf(s)) if (when === 'idle' && WHEN[o.kind] !== 'soon' && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
+    for (const o of this.openOf(s)) if (when === 'idle' && !isSaidAgain(o) && this.tracks.get(o.digest)?.over) this.result(o, { state: 'no-report' });
     this.send(c, s);
   }
 
@@ -841,13 +846,13 @@ export class Launcher {
 
   private send(c: Command, s: Own): void {
     if (!this.stateOf(s)) return; // its channel server is not there just now
-    const from = this.written(s), seq = c.seq + 1, { read, arrivals } = this.tracks.get(c.digest) ?? { read: from, arrivals: [] };
+    const from = this.written(s), seq = c.seq + 1, before = this.stateOf(s)!.results[c.number], { read, arrivals } = this.tracks.get(c.digest) ?? { read: from, arrivals: [] };
     if (c.kind === 'handoff') this.handoffs.toBeSent(c);
-    this.journal.write({ what: 'sending', digest: c.digest, seq, from });
+    this.journal.write({ what: 'sending', digest: c.digest, seq, from, ...(WHEN[c.kind] === 'now' && before === '停住了' && { stuck: true }) });
     this.roster.save();
-    this.tracks.set(c.digest, { read, arrivals, since: this.clock(), before: this.stateOf(s)!.results[c.number] });
-    // That one is done is the last that is heard of it, and here it may not be: it is asked anew.
-    if (c.kind === 'handoff' && seq > 1) this.links.get(s.id)!.channel.tell({ op: 'anew', number: c.number });
+    this.tracks.set(c.digest, { read, arrivals, since: this.clock(), before });
+    // That one is done is the last that is heard of it, and here it may not be: it is asked anew. A channel server from before that would hang up.
+    if ((c.kind === 'handoff' || (c.kind === 'pause' && !this.hasOldChannel(s))) && seq > 1) this.links.get(s.id)!.channel.tell({ op: 'anew', number: c.number });
     this.links.get(s.id)!.channel.send({ op: 'send', kind: c.kind === 'restart' ? 'dispatcher' : 'owner-command', number: c.number, seq, text: this.textOf(c, s) });
   }
 
@@ -943,11 +948,13 @@ export class Launcher {
 
   /** When and how a command came into the session that was sent, the last time that it was, as far as its record says it now. */
   private arrived(c: Command, s: Own): Arrival | undefined {
-    if (!this.tracks.has(c.digest)) this.tracks.set(c.digest, { read: c.from, arrivals: [], since: this.clock() });
-    const track = this.tracks.get(c.digest)!, { arrivals } = track, isSoon = WHEN[c.kind] === 'soon', last = () => arrivals.find(a => a.seq === c.seq);
-    const record = last() && !isSoon ? undefined : recordOf(this.accountOf(s), s.id);
-    if (record !== undefined) readOn(record, c.number, track, this.clock(), isSoon ? this.fileOf(s) : undefined); // that of another conversation ends the command (`follow`)
-    if (isSoon && arrivals.length > 0) c.since ??= utc(arrivals[0].at);
+    if (!this.tracks.has(c.digest)) this.tracks.set(c.digest, { read: c.from, arrivals: [], since: this.clock(), unsure: true });
+    const track = this.tracks.get(c.digest)!, { arrivals } = track, when = WHEN[c.kind], file = this.fileOf(s), last = () => arrivals.find(a => a.seq === c.seq);
+    const record = last() && !isSaidAgain(c) ? undefined : recordOf(this.accountOf(s), s.id);
+    if (record !== undefined) readOn(record, c.number, track, this.clock(), when === 'soon' ? file : undefined); // that of another conversation ends the command (`follow`)
+    // Whether the session did one of these is told by its last lines.
+    if (record !== undefined && when === 'now' && file?.id === s.id && !isLate(track, file, this.now())) readOn(record, c.number, track, this.clock(), file);
+    if (when === 'soon' && arrivals.length > 0) c.since ??= utc(arrivals[0].at);
     return last();
   }
 
@@ -955,18 +962,20 @@ export class Launcher {
   private follow(c: Command, s: Own | undefined): void {
     // Nor is its record there to be read, where the config has the account of one that leads a stage no more.
     if (!s || this.missing(s)) return this.result(c, { state: 'unknown' });
-    const arrival = this.arrived(c, s), track = this.tracks.get(c.digest)!, when = WHEN[c.kind], channel = this.stateOf(s), reported = channel?.results[c.number];
+    const arrival = this.arrived(c, s), track = this.tracks.get(c.digest)!, when = WHEN[c.kind], isAgain = isSaidAgain(c), channel = this.stateOf(s), reported = channel?.results[c.number];
     // What is said a second time was there the first time.
-    const isThere = arrival !== undefined || (when === 'soon' && c.seq > 1);
+    const isThere = arrival !== undefined || (isAgain && c.seq > 1);
     if (isThere) c.state = 'delivered';
     const isMerged = this.isMerged(c), mayAgain = this.mayAgain(c);
-    if (when === 'soon') c.detail = isMerged && mayAgain ? 'merged' : undefined;
+    if (isAgain) c.detail = isMerged && mayAgain ? 'merged' : undefined;
     if (reported !== track.before) track.before = undefined;
-    const said = reported === '做了' && c.kind === 'handoff' && !this.handoffs.isDone(c, !isMerged && track.before === undefined) ? undefined : reported;
-    // 停住了 is what 先停一下 asks for. That one was not done which came into another turn is as it has to be, and ends nothing.
-    if (said !== undefined && (said === '做了' || (!isMerged && track.before === undefined))) return this.result(c, c.kind === 'pause' && said === '停住了' ? AFTER.做了 : AFTER[said]);
+    // 先停一下 is for the turns that come after: it is done once its own is over, whatever the session says of it there, unless that is that it did not do it.
+    const isNoEnd = c.kind === 'pause' ? reported !== '没有做' : reported === '做了' && c.kind === 'handoff' && !this.handoffs.isDone(c, !isMerged && track.before === undefined);
+    const said = isNoEnd ? undefined : reported;
+    // That one was not done which came into another turn is as it has to be, and ends nothing.
+    if (said !== undefined && (said === '做了' || (!isMerged && track.before === undefined))) return this.result(c, AFTER[said]);
     if (when === 'now' && !this.isLastWord(c, s)) return this.result(c, { state: 'no-report', reason: 'superseded' });
-    if (arrival && (c.kind === 'restart' || (c.kind === 'resume' && arrival.how === 'own'))) return this.result(c, { state: 'done' });
+    if (arrival && (c.kind === 'restart' || (arrival.begun && (c.kind === 'resume' || (c.kind === 'pause' && arrival.ended !== undefined))))) return this.result(c, { state: 'done' });
     if (arrival?.how === 'merged' && when === 'idle') return this.result(c, { state: 'merged' });
     if (!s.run) return this.result(c, isThere ? { state: 'not-followed', reason: 'session-stopped' } : { state: 'unknown' });
     const file = this.fileOf(s), ending = this.endings.get(s.id);
@@ -976,17 +985,17 @@ export class Launcher {
     if (!file) return;
     const isAtRest = atRest(file), rested = isAtRest && this.now() - file.since >= REST_MS && this.clock() - track.since >= REST_MS;
     // Where the record is not there any more nobody reads that the turn has ended: then it has, once the session was at rest for ten seconds.
-    if (when === 'soon' && arrival && arrival.ended === undefined && rested && recordOf(this.accountOf(s), s.id) === undefined) arrival.ended = this.clock();
+    if (isAgain && arrival && arrival.ended === undefined && rested && recordOf(this.accountOf(s), s.id) === undefined) arrival.ended = this.clock();
     // While the turn that it came into goes on it is not said again, however long that is: it would come into the same one.
-    if (when === 'soon' && arrival && arrival.ended === undefined) return isMerged && !mayAgain ? this.unanswered(c, s, file, rested) : undefined;
+    if (isAgain && arrival && arrival.ended === undefined) return isMerged && !mayAgain ? this.unanswered(c, s, file, rested) : undefined;
     // In another's nothing tells whether it was done. In its own it may have begun what goes on in the background, and has some time for its answer.
-    if (when === 'soon' && arrival && (isMerged || this.clock() - arrival.ended! >= ANSWER_MS)) return this.unanswered(c, s, file, rested);
+    if (isAgain && arrival && (isMerged || this.clock() - arrival.ended! >= ANSWER_MS)) return this.unanswered(c, s, file, rested);
+    // An earlier launcher may have been stopped before it was sent. The words of these are in the program, and it is said again.
+    if (!arrival && track.unsure && when === 'now' && c.seq > 1 && (rested || this.clock() - track.since >= LOST_MS)) return this.unanswered(c, s, file, rested);
     if (!isAtRest) return;
     if (!arrival) return rested ? this.result(c, isThere ? this.nothing(c) : { state: 'unknown' }) : undefined;
     // At rest since before it came: its turn has not begun. And what the session said is its channel server's to tell.
     if (file.since <= arrival.at || (!channel && !rested)) return;
-    const mark = this.roster.marks[keyOf(s)];
-    if (when === 'now' && c.seq === 1 && mark?.number === c.number && mark.paused === (c.kind === 'pause')) return this.canHear(s) ? this.send(c, s) : undefined;
     // With a command in the background it goes on by itself when that one ends, and may report then: until the next one is sent. That one may have
     // ended in the turn of a message or a notice: then the session is at rest for a moment before it goes on.
     if (file.status === 'shell') track.over = track.behind = true;
@@ -994,38 +1003,43 @@ export class Launcher {
   }
 
   /**
-   * Nothing came of a command. What is said `soon` is said again, with the same number, which a session does once; the text is with this process alone. Where the channel server of
-   * the session is gone, and it was at rest for ten seconds, that is not waited for any more. It waits for the next turn to end, where that has begun (claude.ts, `nextHasBegun`).
+   * Nothing came of a command. What is said `soon` or `now` is said again, with the same number, which a session does once; the text of a message is with this process alone. Where the
+   * channel server of the session is gone, and it was at rest for ten seconds, that is not waited for any more. It waits for the next turn to end, where that has begun (claude.ts, `nextHasBegun`).
    */
   private unanswered(c: Command, s: Own, file: SessionFile, rested: boolean): void {
     // A handing over has no time to be answered in, for it may take hours with agents in the background: said as often as it may be, it is over once the session has stopped with all it does,
     // or has outlived a stop: that is how the owner ends it.
     if (c.kind === 'handoff' && !this.mayAgain(c) && !this.isStoppedSince(c) && !(file.status === 'idle' && rested)) return;
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
-    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s) });
+    if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s), first: WHEN[c.kind] === 'now' });
   }
   /**
-   * One at a time in each session, messages and answers together, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until
+   * One at a time in each session, 先停一下 and 继续 before the others, and messages and answers together, as they were signed: the first of several is its next turn, and the others would come into that. So each waits until
    * the turn of the one that was said again before is over, or nothing more is expected of that. What is said for the first time does not wait, and is not waited for.
    * Each was looked for in the record by itself. Where the end of the turn that several came into was written meanwhile, some have not seen it, and one of them may be the first: then all
    * wait for the next tick, when each has.
    */
   private sayAgain(): void {
-    for (const { s, say } of this.due.splice(0).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
-      const isHeard = (c: Command) => WHEN[c.kind] === 'soon' && this.tracks.has(c.digest) && hasItsTurn(this.tracks.get(c.digest)!, c.seq, this.clock());
+    for (const { s, say } of this.due.splice(0).sort((a, b) => Number(b.first ?? false) - Number(a.first ?? false) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))) {
+      const isHeard = (c: Command) => isSaidAgain(c) && this.tracks.has(c.digest) && hasItsTurn(this.tracks.get(c.digest)!, c.seq, this.clock());
       const isInAnother = (c: Command) => this.tracks.has(c.digest) && this.isMerged(c) && this.tracks.get(c.digest)!.arrivals.at(-1)!.ended === undefined;
       if (this.canHear(s) && !this.openOf(s).some(c => isHeard(c) || isInAnother(c)) && (isLead(s) || (!this.questions.hasItsTurn(s) && !this.questions.isInAnother(s)))) say();
     }
   }
   /** Whether something can be said once more in it: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
   private canHear = (s: Own): boolean => s.run?.ready === true && !this.openOf(s).some(o => WHEN[o.kind] === 'process');
-  /** Whether one that is said `soon` can be said once more. One that was signed before a stop cannot, where the session has outlived that. */
-  private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && isLeft(this.tracks.get(c.digest)!, c.seq) && !this.isStoppedSince(c);
+  /** Whether one can be said once more. One that was signed before a stop cannot, where the session has outlived that. */
+  private mayAgain = (c: Command): boolean => (WHEN[c.kind] === 'now' ? this.isMarked(c) : WHEN[c.kind] === 'soon' && this.briefs.has(c.digest)) && isLeft(this.tracks.get(c.digest)!, c.seq) && !this.isStoppedSince(c);
   /** Whether a stop of the session that it was said in was signed after it. Of a stage that is not any other one's, for what has handed over may be stopped while the next one is at work. */
   private isStoppedSince = (c: Command): boolean => c.at <= this.stoppedAt(c.task!, this.leads.byId(c.session)?.id);
-  /** Whether one that is said `soon` came into another turn, the last time that it came. */
-  private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && isMerged(this.tracks.get(c.digest)!);
-  private nothing = (c: Command): Became => ({ state: this.isMerged(c) ? 'merged' : 'no-report' });
+  /** Whether the mark of its task is what this 先停一下 or 继续 has made it, and the task is not closed. */
+  private isMarked = (c: Command): boolean => {
+    const mark = this.roster.marks[c.task!];
+    return mark?.number === c.number && mark.paused === (c.kind === 'pause') && this.facts[c.task!]?.state !== 'complete';
+  };
+  /** Whether one that is said again came into another turn, the last time that it came. */
+  private isMerged = (c: Command): boolean => isSaidAgain(c) && isMerged(this.tracks.get(c.digest)!);
+  private nothing = (c: Command): Became => (this.isMerged(c) ? { state: 'merged', ...(c.stuck && { reason: 'stuck' }) } : { state: 'no-report' });
 
   private result(c: Command, b: Became): void {
     // Of a handing over it is what came of the saying of it, in the one session or the other.
