@@ -1,4 +1,5 @@
 prefix	from	to	next	state	seq
+ADR	129	129	-	用尽	18745
 OD-W	24	26	-	用尽	15168
 OD-W	27	29	27	在用	15169
 WD	63	67	67	在用	15167
