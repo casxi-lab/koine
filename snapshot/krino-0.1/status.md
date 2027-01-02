@@ -34,7 +34,7 @@
 | krino/0.1/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-h00-t00-close](../../progress/history/krino/2026-12-22-h00-t00-close.md) |
 | krino/0.1/H00/T01 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-h00-t01-single](../../progress/history/krino/2026-12-23-h00-t01-single.md) |
 | krino/0.1/H01/T00 | COMPLETE | PASS | D1–D6 勾选；批 4；[2026-12-31-h01-t00-close](../../progress/history/krino/2026-12-31-h01-t00-close.md) |
-| krino/0.1/H01/T01 | IN PROGRESS | NOT RUN | D3 勾选；批 2（recording）；[2027-01-01-h01-t01-batch1](../../progress/history/krino/2027-01-01-h01-t01-batch1.md) |
+| krino/0.1/H01/T01 | IN PROGRESS | NOT RUN | D2、D3 勾选；批 2（recording）；[2027-01-01-h01-t01-batch2](../../progress/history/krino/2027-01-01-h01-t01-batch2.md) |
 | krino/0.1/H01/T02 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H02/T00 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H02/T01 | BLOCKED | NOT RUN | D1 勾选；批 1；[2026-12-22-h02-t01-stop](../../progress/history/krino/2026-12-22-h02-t01-stop.md) |
@@ -81,7 +81,7 @@
 | OD-F22 | 2026-12-24 | 24 小时内自行推进决定和合并，无需问我批准 | [2026-12-24-agent-count-plan-change](../../progress/history/krino/2026-12-24-agent-count-plan-change.md) |
 | OD-F23 | 2027-01-01 | 同意：换高一档改，再核对一次（强档改、中档核对）；没有中级以上意见、检查全过后由项目会话放行合并 | [2027-01-01-e01-t00-batch1](../../progress/history/krino/2027-01-01-e01-t00-batch1.md) |
 | OD-F24 | 2027-01-01 | 可以（照推荐）：C00/T00 关闭后先开 C00/T01，E01/T00 照留活动位，N 仍为 2；E01/T00 关闭以后接着开 C00/T02，不再另问 | — |
-| OD-F25 | 2027-01-01 | 同意（照推荐）：krino 在主机上用 Lean 自带的语言服务器（lean --server 加 RPC）取诊断与证明目标，不用社区的 REPL | — |
+| OD-F25 | 2027-01-01 | 同意（照推荐）：krino 在主机上用 Lean 自带的语言服务器（lean --server 加 RPC）取诊断与证明目标，不用社区的 REPL | [2027-01-01-h01-t01-batch2](../../progress/history/krino/2027-01-01-h01-t01-batch2.md) |
 
 ## 发现登记
 
