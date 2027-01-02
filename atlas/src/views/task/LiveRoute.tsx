@@ -6,7 +6,7 @@ import { Check, Circle, CircleDashed, CircleDot, CircleHelp, OctagonPause, type 
 import { useDeferredValue, useMemo } from 'react';
 import { Link } from 'react-router';
 import type { Task } from '@shared/model';
-import { launcherOf } from '@/board/launcher';
+import { inAppOf, launcherOf } from '@/board/launcher';
 import { routeOf, type Stop, type StopState } from '@/board/route';
 import { sessionOn, sessionsOf } from '@/board/sessions';
 import { SessionNote } from '@/components/TaskLine';
@@ -25,8 +25,8 @@ export function TaskSession({ task }: { task: Task }) {
   if (past || live.phase === 'connecting' || task.work === 'COMPLETE' || task.work === 'CANCELLED') return null;
   const line = sessionOn(sessionsOf(atlas, live), task.id, now);
   const launcher = launcherOf(live);
-  // One that the launcher has stopped is not in the Mac's report, and is there all the same: 下一步 says how it stands.
-  if (line.kind !== 'own' && launcher.is === 'on' && launcher.sessions.some(s => s.task === task.id && !s.archived)) return null;
+  // One that the launcher has stopped is not in the Mac's report, nor one in the App while that cannot be read, and is there all the same: 下一步 says how it stands.
+  if (line.kind !== 'own' && ((launcher.is === 'on' && launcher.sessions.some(s => s.task === task.id && !s.archived)) || inAppOf(launcher, task.id))) return null;
   const begun = task.work === 'IN PROGRESS' || (task.work === 'BLOCKED' && !!task.started) || task.ledger?.start === 'pending';
   return line.kind === 'own' || begun ? <SessionNote line={line} className="text-[13px] leading-relaxed text-ink-3" /> : null;
 }

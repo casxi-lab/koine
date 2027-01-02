@@ -21,8 +21,8 @@ let loaded: Sheet | undefined;
 /** What was signed in this tab and is not known to be over, by what it was for: the same button on another page is shut as well. */
 const signings = new Map<string, Own>();
 
-/** `says`: beside the button, while nothing that was signed with it still stands. */
-export function Sign({ what, says, children, ...button }: { what: What; says?: ReactNode } & Omit<ComponentProps<typeof Button>, 'onClick'>) {
+/** `says`: beside the button, while nothing that was signed with it still stands. `gone`: there is no such button now; what he has open of it stays, and says why it cannot be signed. */
+export function Sign({ what, says, gone = false, children, ...button }: { what: What; says?: ReactNode; gone?: boolean } & Omit<ComponentProps<typeof Button>, 'onClick'>) {
   const key = JSON.stringify(what);
   const [signed, setSigned] = useKept<Own | undefined>(signings.get(key), `signed ${key}`), [stands, setStands] = useState<Standing>();
   const [open, setOpen] = useState(false), [used, setUsed] = useState(signed !== undefined), [failed, setFailed] = useState(false);
@@ -48,10 +48,11 @@ export function Sign({ what, says, children, ...button }: { what: What; says?: R
     setUsed(true);
     setOpen(true);
   };
+  if (gone && !open) return null;
   return (
     <>
-      <Button {...button} {...(stands && { disabled: true, variant: 'subtle' })} aria-haspopup="dialog" onClick={press}>{children}</Button>
-      {(stands ?? says) && <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={stands ? 'stands' : 'says'}>{stands ?? says}</span>}
+      {!gone && <Button {...button} {...(stands && { disabled: true, variant: 'subtle' })} aria-haspopup="dialog" onClick={press}>{children}</Button>}
+      {!gone && (stands ?? says) && <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={stands ? 'stands' : 'says'}>{stands ?? says}</span>}
       {failed && <span role="alert" className="min-w-0 text-[12px] text-critical-ink">签名的部分没有载成，再点一次；还是不行，就刷新。</span>}
       {used && Sheet && <Sheet what={what} open={open} onClose={() => setOpen(false)} signed={signed} onStands={(now, over) => {
         setStands(now);
