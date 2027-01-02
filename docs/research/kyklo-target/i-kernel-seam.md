@@ -320,7 +320,7 @@ GeoGebra 的文件把每个对象的定义和算出来的坐标存在一起，�
 
 ```rust
 // 研究草图，名字是暂名；格式由 kalyx 定，这里只说明 kyklo 的用例需要哪些内容
-struct Construction { format: u16, rule: RuleVersion, steps: Vec<Step> }  // 一份描述就是一个图形实例：结构，加自由输入、标号、圈数、规则版本；别处写 Instance 指的就是它
+struct Construction { format: u16, rule: RuleVersion, steps: Vec<Step> }  // 在内存里就是一个图形实例：结构，加自由输入、标号、圈数、规则版本，连同附注；别处写 Instance 指的就是它
 struct Step { id: StepId, kind: StepKind, parents: Vec<SlotRef>, params: Vec<Param>, labels: Vec<Branch>, winding: Option<Winding> }
 enum Param {                                                          // 每种步骤有哪几个、次序怎样，照它的参数表
     Input(Coordinate),                                                // 自由输入的一个数；自由点有两个
@@ -332,7 +332,7 @@ enum Param {                                                          // 每种�
     Relation(RelationKind),                                           // 一条判断问的是哪一种关系（J07）；结论不写
     Range(LocusRange),                                                // 一条轨迹走整个范围，还是写明的一段（J09）；误差目标与样本上限不写
 }
-// Branch { label, note } 与 Label 的全表在 S08；note 是无，或“未确认”。note 与 Winding 里的附注只在内存里跟着走，描述的字节里没有，存进记录时写在外层（N01）
+// Branch { label, note } 与 Label 的全表在 S08；note 是无，或“未确认”。note 与 Winding 里的附注只在内存里跟着走，描述的字节里没有，存进记录时写在外层（N01）。从描述的字节读回时先填“无”，由外层逐项换成存着的；没有外层的一份只用来求值，不当作存着的实例
 enum StepKind { Known(KnownKind), Unknown { code: u32, bytes: Vec<u8> } }  // KnownKind 照下面的步骤种类表
 enum DescError { ForwardReference(StepId), BadId(StepId), ParentOrder(StepId), TooMany { limit: u32 }, BadParam(StepId), BadLabel(StepId), UnknownLabel(StepId), FormatNewer(u16), Truncated { at: usize } }
 // ForwardReference：引用了排在后面或不存在的步骤；BadId：标识是 0 或重复；ParentOrder：父引用的个数、种类、槽号或次序与步骤种类表不同；BadLabel：标号的个数或种类与步骤不配；UnknownLabel：编号不认识，外层据此只读打开；BadParam：参数少了一项、多了一项，或不是唯一的那种写法
