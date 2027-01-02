@@ -2121,7 +2121,8 @@ agent through the same client, with the same check and the same `--agent-user`
    whose account is signed in, that is still there after two minutes says that the App answers otherwise than before; the launcher's log has which call it was, once (`the Antigravity App, …: unreadable`). Nothing is to be signed for it then, and koine's project session is told. With no session there only the first of these questions is seen to work. That one can
    be opened, spoken to and stopped is not seen in this way: the first to be signed after an update is the start of a test task, and a stop of it.
 
-   **While one of them is older**, as after one of the ways back, commands go as ever, and no session in the App is taken for one of Claude Code's:
+   **While one of them is older**, as after one of the ways back, commands go as ever. No session in the App stands among Claude Code's or takes a seat of theirs. But where the site hears nothing of the App, the page of a task says of a session there that the Mac reports that it is not the launcher's
+   (`那个会话不归调度程序管`), though it may be; the text to copy is right all the same:
 
    | What is older | |
    |---|---|
@@ -2134,7 +2135,7 @@ agent through the same client, with the same check and the same `--agent-user`
    **Back to a launcher from before this**, in this order and no other:
 
    1. On the page 会话与用量 the owner signs 停止 for each session in the App that is not put away. Wait until every command for one of them is over, those that wait in the queue too, and each of the stops says `照做了`. Of one that may never
-      have been opened a stop says `不知道开没开出来`: look in the App whether it is there.
+      have been opened a stop says `不知道开没开出来`: look in the App whether it is there. Only the account that is signed in can be reached: for a session in another one sign in to that in the App first, and then sign the stop, or it waits for five minutes and is not done.
    2. Take `antigravity` out of the config, and run the installer that is there. An older launcher does not start with the key.
    3. The older launcher, by the installer of the commit it is of. The sessions of Claude Code that are open have to be restarted once more.
 
