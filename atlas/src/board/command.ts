@@ -6,7 +6,7 @@
 import { COMMAND_FORMAT, commandText, readCommand, type Command } from '../../shared/command/command.ts';
 import { base64url, briefDigest, questionDigest, type Question } from '../../shared/command/digest.ts';
 import { HERE, type Reason } from '../../shared/command/reasons.ts';
-import type { Rule, Stage } from '../../shared/command/stages.ts';
+import { ANTIGRAVITY, type Rule, type Stage } from '../../shared/command/stages.ts';
 import { normRepo } from '../../shared/ids.ts';
 import { OTHER_NAME, otherBrief, type Other } from '../../shared/ledger/other.ts';
 import { actionText, advanceBrief, defaultCrew, noteText, ROLE_NAME, ROLES, type Action, type Crew, type Role } from '../../shared/ledger/advance.ts';
@@ -97,8 +97,8 @@ export interface AdvanceStep {
   /** The last event of the task: once there is another, the text is of a state that has passed. */
   last: number;
   basis: { seq: number; commit: string };
-  /** The full text for the session, with these agents, and at its end what the owner adds. */
-  brief(crew?: Crew, note?: string): string;
+  /** The full text for the session, with these agents, and at its end what the owner adds; `workspace`: where a start opens one, for in the Antigravity App it is told that. */
+  brief(crew?: Crew, note?: string, workspace?: string): string;
 }
 
 /** What can be done now, by project and in the order of the plans. */
@@ -118,7 +118,7 @@ export function advanceSteps(atlas: Atlas, live: BoardLive): AdvanceStep[] {
         ...(action === 'open-batch' ? { batch: step.batch! } : {}),
         ...(action === 'start' || action === 'open-batch' ? { crew: defaultCrew(s.project, input.last) } : {}),
         last: live.projection!.groups.main.tasks[id]?.seq ?? 0, basis: { seq: input.seq, commit },
-        brief: (crew, note) => advanceBrief(advance, { ...input, crew, note: noteText(note ?? '') }),
+        brief: (crew, note, workspace) => advanceBrief(advance, { ...input, crew, note: noteText(note ?? ''), workspace }),
       });
     }
   }
@@ -191,10 +191,10 @@ export async function advanceDraft(s: AdvanceStep, crew: Crew | undefined, note?
 
 /** The only workspace that the launcher's config has (deploy/launcher/config.sample.json); which directory it is stays on the Mac. */
 const WORKSPACE = 'shared';
-/** A start where a launcher carries it out: it names the account. The model and its effort are those of the Mac's config. */
-export async function dispatchDraft(s: AdvanceStep, account: number, crew: Crew | undefined, note?: string): Promise<Draft> {
-  const brief = s.brief(crew, note);
-  return { brief, command: { format: COMMAND_FORMAT, kind: 'dispatch', target: s.target, object: await briefDigest(brief), account, body: { workspace: WORKSPACE } } };
+/** A start where a launcher carries it out: it names the account, which is one of the Antigravity App where that is the `workspace`. The model and its effort are those of the Mac's config. */
+export async function dispatchDraft(s: AdvanceStep, account: number, crew: Crew | undefined, note?: string, workspace = WORKSPACE): Promise<Draft> {
+  const brief = s.brief(crew, note, workspace);
+  return { brief, command: { format: COMMAND_FORMAT, kind: 'dispatch', target: s.target, object: await briefDigest(brief), account, body: { workspace } } };
 }
 
 /** What is done to a session of the launcher's, or told to it: `about` is its first eight characters, or the task. */
@@ -396,13 +396,13 @@ function refusal(row: Row, command: Command | undefined): [why: string, next: st
 }
 
 /** Of one that the ledger shows to have been acted on, whatever its session said of it. */
-function usedSaid({ reply }: Row, s: Stage, c: Command | undefined, roster?: Roster): Said {
-  const said = stageSaid(s, c, roster, reply !== undefined);
+function usedSaid({ number, reply }: Row, s: Stage, c: Command | undefined, roster?: Roster): Said {
+  const said = stageSaid(s, c, roster, reply !== undefined, number);
   return s.at === 'done' || !isOver(s) ? said : { tone: 'good', word: '台账里已经有它要的结果', next: `会话那边：${said.word}。` };
 }
 /** Of one that was over, and then taken back in the ledger or void with its passkey. */
-function endedSaid({ status, reason, reply }: Row, s: Stage, c: Command | undefined): Said {
-  const { tone, word } = stageSaid(s, c, undefined, reply !== undefined), how = status === 'withdrawn' ? '台账里已撤' : reason === HERE ? '它在 Mac 上作废了' : '台账里已作废';
+function endedSaid({ number, status, reason, reply }: Row, s: Stage, c: Command | undefined): Said {
+  const { tone, word } = stageSaid(s, c, undefined, reply !== undefined, number), how = status === 'withdrawn' ? '台账里已撤' : reason === HERE ? '它在 Mac 上作废了' : '台账里已作废';
   return { tone, word: `${word}；${how}`, next: s.at === 'relayed' ? '还没有交过去的，就不用交了。' : status === 'withdrawn' ? undefined : '还要做，换一把再签。' };
 }
 
@@ -419,7 +419,7 @@ export function rowSaid(row: Row, command = commandOfRow(row), roster?: Roster):
         const said = answerSaid(row.stage);
         return { ...said, next: `${said.next ?? ''}${row.answer ? `回答号 ${row.answer}，` : ''}已经算数，不能撤。${ASK}` };
       }
-      if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster, row.reply !== undefined);
+      if (row.stage && command?.kind !== 'withdraw') return stageSaid(row.stage, command, roster, row.reply !== undefined, row.number);
       return { tone: 'good', word: command?.kind === 'withdraw' ? '撤销已记下' : '已接受，排队中' };
     case 'handed':
       if (row.stage && row.stage.at !== 'queued' && row.stage.at !== 'relayed') return usedSaid(row, row.stage, command, roster);
@@ -468,6 +468,9 @@ export function askedText({ kind, body }: Command): string {
   const { action, batch } = kind === 'dispatch' ? { action: 'start' as const } : (body as { action: Action | Other; batch?: number });
   return isOther(action) ? OTHER_NAME[action] : actionText({ action, step: { kind: 'none', batch } });
 }
+
+/** The account that a command names, which is one of the Antigravity App where it is for that; none, it names none. */
+export const accountIn = ({ account, body }: Command): string | undefined => (account === undefined ? undefined : `${body.workspace === ANTIGRAVITY ? 'Antigravity' : 'Claude Code'} ${account}`);
 
 const ACT: Readonly<Record<string, string>> = { pause: '先停一下', resume: '继续', stop: '停止会话', restart: '重启会话', message: '发消息给' };
 /** `开第 3 批 koine/0.4/A02/T00`. */

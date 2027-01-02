@@ -5,13 +5,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { AppReport, AppSession, SessionReport } from '../../launcher/protocol.ts';
-import { APP_STEPS } from '../../shared/command/stages.ts';
+import { ANTIGRAVITY, APP_STEPS } from '../../shared/command/stages.ts';
 import type { Action } from '../../shared/ledger/advance.ts';
 import { OTHERS, type Other } from '../../shared/ledger/other.ts';
 import { sessionNameOf } from '../../shared/session-names.ts';
 import { actsOf, type Choice, choiceGroups, choiceKey, chosenOf, deafText, putAway, seatsText, shutSince, wayOf, withoutOwn, type Way } from '../../src/board/acts.ts';
-import { appActs, appShut, barredIn, barredOf, careInApp, comesInApp, modelInApp, waitsInApp } from '../../src/board/antigravity.ts';
-import { advanceSteps } from '../../src/board/command.ts';
+import { appActs, appLine, appRoster, appShut, barredIn, barredOf, cannotInApp, careInApp, comesInApp, modelInApp, waitsInApp } from '../../src/board/antigravity.ts';
+import { accountIn, advanceSteps, commandOf, dispatchDraft } from '../../src/board/command.ts';
 import { appStatusOf, inAppOf, launcherOf, type LauncherTopic } from '../../src/board/launcher.ts';
 import { appAccountOf, sessionLine, sessionsOf, type SessionReading, type SessionsTopic, type TaskReading } from '../../src/board/sessions.ts';
 import type { BoardLive } from '../../src/board/steps.ts';
@@ -87,6 +87,14 @@ describe('T04: in which account of the App a session can be opened (row 58)', ()
     expect(way(withApp({ sessions: [its(START, { status: 'opening' })] }), START, 'start')).toMatchObject({ by: 'none', why: '正在 Antigravity 1 里开它的会话' });
   });
 
+  it('row 28: what is signed for the App says so, and names its account; the text is the one that is sent, and that for Claude Code is as ever', async () => {
+    const step = steps.find(s => s.subject === START)!, signed = async (workspace?: string) => dispatchDraft(step, 1, step.crew, '先做桌面。', workspace), [app, claude] = [await signed(ANTIGRAVITY), await signed()], SAYS = '这个会话在 Antigravity 里';
+    expect([app.command.account, app.command.body, claude.command.body]).toEqual([1, { workspace: 'antigravity' }, { workspace: 'shared' }]);
+    expect([app.brief!.includes(SAYS), claude.brief === step.brief(step.crew, '先做桌面。'), claude.brief!.includes(SAYS), app.command.object === claude.command.object]).toEqual([true, true, false, false]);
+    expect(app.brief!.split('\n').filter(l => !l.includes(SAYS)).join('\n')).toBe(claude.brief);
+    expect([app, claude].map(d => accountIn(commandOf(d, 0, new Uint8Array(16))))).toEqual(['Antigravity 1', 'Claude Code 1']);
+  });
+
   it('case 40: without an App in the config everything is as it is now, and with one that has no session of a task only the accounts are more', () => {
     const view = [session(sessionNameOf(BATCH), { account: '账号 3' })], more = { sessions: sessions(view) };
     for (const [a, b] of [[live(), withApp()], [live({}, more), withApp({}, more)], [live({ paused: [BATCH] }), withApp({}, {}, { paused: [BATCH] })]]) {
@@ -94,7 +102,7 @@ describe('T04: in which account of the App a session can be opened (row 58)', ()
         const [x, y] = [a, b].map(l => way(l, s.subject, s.action)), { apps: its, ...rest } = y as { apps?: Choice[] };
         expect([rest, 'apps' in x, its !== undefined], `${s.subject} ${s.action}`).toEqual([x, false, x.by === 'dispatch']);
         expect([actsOf(launcherOf(b), s.subject), sessionLine(launcherOf(b), sessionsOf(atlas, b), s.subject)]).toEqual([actsOf(launcherOf(a), s.subject), sessionLine(launcherOf(a), sessionsOf(atlas, a), s.subject)]);
-        expect([barredOf(launcherOf(a), s.subject, OTHERS), barredOf(launcherOf(b), s.subject, OTHERS)]).toEqual([[], []]);
+        expect([...[a, b].flatMap(x => [barredOf(launcherOf(x), s.subject), barredOf(launcherOf(x), s.subject, OTHERS)])]).toEqual([[], [], [], []]);
       }
     }
   });
@@ -114,8 +122,8 @@ describe('T04: the steps of a task that has its session in the App (rows 59 to 6
 
   it('case 37: what is not done there is shut, each reason once; and nothing else has the way to it', () => {
     const l = launcherOf(on()), STOP = 'Antigravity 的会话收不到中途的话，要停就签停止', SAY = '做没做看不出来，到 App 里说';
-    expect(barredOf(l, BATCH, OTHERS)).toEqual([{ names: ['先停一下', '继续'], why: STOP }, { names: ['发消息'], why: '这一版不做，到 App 里说' }, { names: ['写计划变更', '告知各项目'], why: SAY }]);
-    expect(barredOf(l, BATCH, ['notify'])[2]).toEqual({ names: ['告知各项目'], why: SAY });
+    expect(barredOf(l, BATCH)).toEqual([{ names: ['先停一下', '继续'], why: STOP }, { names: ['发消息'], why: '这一版不做，到 App 里说' }]);
+    expect([barredOf(l, BATCH, OTHERS), barredOf(l, BATCH, ['notify']), barredOf(l, 'a1b2c3d4', ['message'])]).toEqual([[{ names: ['写计划变更', '告知各项目'], why: SAY }], [{ names: ['告知各项目'], why: SAY }], [{ names: ['发消息'], why: '这一版不做，到 App 里说' }]]);
     // By the task and by the session, for a button and a confirmation that is open have the one or the other.
     for (const about of [BATCH, 'a1b2c3d4']) expect(['pause', 'resume', 'message', 'plan-change', 'notify'].map(what => barredIn(l, what, about))).toEqual([STOP, STOP, '这一版不做，到 App 里说', SAY, SAY]);
     expect(['stop', 'restart', 'unblock', 'close', 'toString'].map(what => barredIn(l, what, BATCH))).toEqual(Array(5).fill(undefined));
@@ -198,6 +206,8 @@ describe('T04: what is said of a session in the App', () => {
     expect([comesInApp('restart', its(BATCH)), comesInApp('restart', its(BATCH), true), comesInApp('restart', its(BATCH, { archived: at }))].map(x => x.join(''))).toEqual([
       '先停下，再送一句话让它接着做：正在做的一步会断。还没有送进去的推进，那句话送到之后再送。', '先停下，再送一句话让它接着做：正在做的一步会断。任务已经关闭：它不会自己接着做。', '从归档里拿出来，再送一句话，以后不再自动归档。任务已经关闭：它不会自己接着做。',
     ]);
+    expect([its(BATCH), its(BATCH, { status: 'opening' }), its(BATCH, { status: 'unsure' }), its(BATCH, { status: 'lost' }), its(BATCH, { archived: at })].map(s => (['stop', 'restart'] as const).map(act => cannotInApp(s, act))))
+      .toEqual([[undefined, undefined], [undefined, '它还在开'], [undefined, '不知道它开没开出来'], [undefined, 'App 里没有它了'], ['它归档了，没有什么可停的', undefined]]);
     for (const act of ['stop', 'restart'] as const) for (const status of ['idle', 'opening', 'unsure', 'lost'] as const) expect(comesInApp(act, its(BATCH, { status })).join('')).not.toMatch(/名册|占一个位子/);
     expect(putAway([its(BATCH), its(START, { archived: at })]).map(x => x.length)).toEqual([1, 1]);
   });
@@ -212,6 +222,13 @@ describe('T04: what is said of a session in the App', () => {
     expect((['idle', 'shell', 'busy', 'waiting', 'unread'] as const).map(status => says({}, { status }, 'step'))).toEqual([undefined, undefined, ...['在忙', '停着等你答它', '读不到状态'].map(is => `它现在${is}：签了先排着，空下来就送进去`)]);
     expect(says({ account: 2 }, {}, 'step', { answers: false })).toBeUndefined();
     expect(appShut(launcherOf(live()), sessionsOf(atlas, live()), 1)).toBeDefined();
+  });
+
+  it('how the App is, in a line above its sessions, and nothing of it where there is none', () => {
+    const line = (app: Partial<AppReport>, l: Partial<LauncherTopic> = {}) => (x => appLine(launcherOf(x), sessionsOf(atlas, x)))(withApp({ sessions: [its(BATCH)], ...app }, {}, l)), NOT = '：会话在做什么读不到，开工现在开不了';
+    expect([line({}), line({ account: 2 }), line({ account: 'other' }), line({ app: 'app-closed', account: null }), line({}, { answers: false })])
+      .toEqual(['App 现在登录的是 Antigravity 1，调度程序开着 1 个', 'App 现在登录的是 Antigravity 2，调度程序开着 0 个', `App 现在登录的是 Mac 的配置里没有的账号${NOT}`, `Mac 上的 Antigravity 没有开${NOT}`, '调度程序没有答话，不知道 App 登录的是谁']);
+    expect([appLine(launcherOf(live()), sessionsOf(atlas, live())), appRoster(launcherOf(live())), appRoster(launcherOf(withApp({ sessions: [its(BATCH)] })))]).toEqual([undefined, [], [{ session: 'a1b2c3d4', task: BATCH, account: 1, status: 'idle', app: true }]]);
   });
 
   it('what is to be seen to: where it may be, that it is gone, what may still wait in the App, and the model that was read back', () => {

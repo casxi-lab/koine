@@ -45,7 +45,7 @@ export function appChoices(l: LauncherNow, view: View): Choice[] | undefined {
 
 // --- what is not done there ---------------------------------------------------------------------
 
-/** A button that is there and shut, with why beside it: shown, and not only under the pointer. */
+/** Buttons that are there and shut, with why beside them: shown, and not only under the pointer (views/commands/Barred.tsx). */
 export interface Barred { names: string[]; why: string }
 
 type NotThere = Extract<Act, 'pause' | 'resume'> | 'message' | Exclude<Other, 'unblock'>;
@@ -58,11 +58,11 @@ const NOT_THERE: Readonly<Record<NotThere, readonly [name: string, why: string]>
 export const barredIn = (l: LauncherNow, what: string, about: string): string | undefined =>
   (Object.hasOwn(NOT_THERE, what) && appOf(l)?.sessions.some(s => s.task === about || s.session === about) ? NOT_THERE[what as NotThere][1] : undefined);
 
-/** The shut buttons of a task whose session is in the App, those with the same reason together; none of any other. `others`: what there would be to do of the task besides its step. */
-export function barredOf(l: LauncherNow, task: string, others: readonly Other[] = []): Barred[] {
+/** The shut ones among these buttons of a task or of a session (`about`), where that is in the App, those with the same reason together; none of any other. */
+export function barredOf(l: LauncherNow, about: string, whats: readonly string[] = ['pause', 'resume', 'message']): Barred[] {
   const out: Barred[] = [];
-  for (const what of ['pause', 'resume', 'message', ...others]) {
-    const why = barredIn(l, what, task), name = why !== undefined ? NOT_THERE[what as NotThere][0] : '';
+  for (const what of whats) {
+    const why = barredIn(l, what, about), name = why !== undefined ? NOT_THERE[what as NotThere][0] : '';
     if (why === undefined) continue;
     const same = out.find(b => b.why === why);
     if (same) same.names.push(name);
@@ -82,14 +82,32 @@ export const rowInApp = (rows: readonly SessionRow[], s: AppSession): SessionRow
 /** The report may not know which account it is. */
 const isIn = ({ account }: SessionRow, n: number): boolean => [String(n), undefined].includes(/^Antigravity (\d+)/.exec(account)?.[1]);
 
+/** As the words of a command have them (`Roster` in ./stages.ts), beside those of Claude Code. */
+export const appRoster = (l: LauncherNow): { session: string; task: string; account: number; status: AppSession['status']; app: true }[] =>
+  (appOf(l)?.sessions ?? []).map(({ session, task, account, status }) => ({ session, task, account, status, app: true }));
+
+/** How the App is, in one line above its sessions: what is said of them hangs on it. */
+export function appLine(l: LauncherNow, view: View): string | undefined {
+  const app = appOf(l);
+  if (!app) return undefined;
+  const on = typeof app.account === 'number' ? app.account : undefined, shut = appShut(l, view, on ?? 0);
+  return shut ? `${shut}${l.is === 'on' && l.answers ? '：会话在做什么读不到，开工现在开不了' : ''}` : `App 现在登录的是 ${appAccountOf(view, on!)}，${openedText(app, on!)}`;
+}
+
 /** What can be signed of one: of one that is not there to be gone on with a stop takes it from the launcher's list. */
 export const appActs = ({ status, archived }: AppSession): Act[] => (['opening', 'unsure', 'lost'].includes(status) ? ['stop'] : archived ? ['restart'] : ['stop', 'restart']);
 
-const LOOK = '也可能在另一个账号里，换登录看一眼', STAYS = '它派出的 swarm 停不停，没有试过。', CLOSED = '任务已经关闭：它不会自己接着做。';
+/** Why one of them cannot be signed now; undefined: it can. */
+export const cannotInApp = (s: AppSession, act: 'stop' | 'restart'): string | undefined =>
+  (appActs(s).includes(act) ? undefined : act === 'stop' ? '它归档了，没有什么可停的' : s.status === 'opening' ? '它还在开' : s.status === 'unsure' ? '不知道它开没开出来' : 'App 里没有它了');
+
+/** Of one of which nobody can tell whether it was opened: somebody may have signed in to another account just then. */
+export const ELSEWHERE = '也可能在另一个账号里，换登录看一眼';
+const STAYS = '它派出的 swarm 停不停，没有试过。', CLOSED = '任务已经关闭：它不会自己接着做。';
 /** What comes of a stop or a restart, told before it is signed; `closed`: its task is. */
 export function comesInApp(act: 'stop' | 'restart', { status, archived }: AppSession, closed = false): readonly string[] {
   if (act === 'restart') return [archived ? '从归档里拿出来，再送一句话，以后不再自动归档。' : '先停下，再送一句话让它接着做：正在做的一步会断。', ...(closed || archived ? [CLOSED] : ['还没有送进去的推进，那句话送到之后再送。'])];
-  if (status === 'unsure') return ['只从名下去掉，不去动 App。', `先到 App 里看过，确实没有它的会话，再签。${LOOK}。`];
+  if (status === 'unsure') return ['只从名下去掉，不去动 App。', `先到 App 里看过，确实没有它的会话，再签。${ELSEWHERE}。`];
   if (status === 'lost') return ['App 里没有它了，只从名下去掉。', ...(closed ? [] : ['这个任务回到没有会话的样子，可以重新开工。'])];
   return [status === 'opening' ? '它正在开：开出来就停。' : '忙着也照停：正在做的一步会断，后台的命令也停掉。', STAYS, '停了会话还在，不占位子，以后还能推进。', '还没有送进去的命令当场了结，要做就重新签。'];
 }
@@ -108,7 +126,7 @@ export const notCounted = (number: string): string => `先签重启，或在 App
 
 /** What is to be seen to with one; `over`: its task is. */
 export const careInApp = (s: AppSession, over = false): string[] => [
-  ...(s.status === 'unsure' ? [`可能开出来了，到 App 里看；${LOOK}。确实没有，就签“停止”，把它从名下去掉`] : []),
+  ...(s.status === 'unsure' ? [`可能开出来了，到 App 里看；${ELSEWHERE}。确实没有，就签“停止”，把它从名下去掉`] : []),
   ...(s.status === 'lost' ? [`App 里没有它了：签“停止”，把它从名下去掉${over ? '' : '，它的任务就能再开一个新的'}`] : []),
   ...(s.status === 'waiting' ? ['停着等你答它，到 App 里答'] : []),
   ...(s.queued ? [`停过的话可能还排在 App 里：${notCounted(s.queued.join('、'))}`] : []),

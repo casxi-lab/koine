@@ -9,7 +9,7 @@ import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
 import { isReview } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
-import { appChoices, barredIn, rowInApp } from './antigravity.ts';
+import { appChoices, barredIn, ELSEWHERE, rowInApp } from './antigravity.ts';
 import type { Act, AdvanceStep } from './command.ts';
 import { appOf, inAppOf, ownOf, stands, statusOf, type LauncherNow } from './launcher.ts';
 import { accountName, accountNumber as number, accountOf, ANTIGRAVITY, appAccountOf, isRowOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
@@ -146,7 +146,7 @@ function wayInApp(l: On, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'a
     if (s.action !== 'start') return { by: 'none', why: `不知道它的会话开没开出来，可能在 ${where} 里：到会话页看`, inApp };
     // The launcher looks through that account again before it opens another. Of what is in any other it can see nothing.
     const why = `${where} 里可能已经有它的会话`, shut = (c: Choice): Choice => (c.app && c.account === inApp.account ? c : { ...c, shut: true, why });
-    return { by: 'dispatch', choices: choicesOf(view, l.seats).map(shut), apps: appChoices(l, view)!.map(shut), note: `${why}，不知道开没开出来：再签先查一遍，有就不开。也可能在另一个账号里，换登录看一眼` };
+    return { by: 'dispatch', choices: choicesOf(view, l.seats).map(shut), apps: appChoices(l, view)!.map(shut), note: `${why}，不知道开没开出来：再签先查一遍，有就不开。${ELSEWHERE}` };
   }
   if (s.action === 'start') return { by: 'none', why: inApp.status === 'opening' ? `正在 ${where} 里开它的会话` : '它已经有会话，签重启让它接着做', inApp };
   return { by: 'app', inApp, ...(others.length > 0 ? { twin: twinsOf(others) } : {}) };
