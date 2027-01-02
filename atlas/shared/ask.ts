@@ -30,7 +30,9 @@ export interface Asked {
 export const QUESTION = 600, OPTION = 300, FEWEST = 2, MOST = 6, AT_ONCE = 4;
 /** How many questions a task may ask in 24 hours, and how many may be without an answer at a time. */
 export const A_DAY = 12, OPEN = 8;
-const ONE = '（只选一项）', SEVERAL = '（可以选几项）', RECOMMENDED = '（推荐）';
+/** What is added to a question of which one option may be chosen. */
+export const ONE = '（只选一项）';
+const SEVERAL = '（可以选几项）', RECOMMENDED = '（推荐）';
 
 /** The question as the ledger has it, asked by the session of `task`. */
 export const askedOf = ({ question, options, multiple, recommended, criteria = [] }: Ask, task: string): Asked => ({

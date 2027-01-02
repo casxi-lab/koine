@@ -257,7 +257,7 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
     expect([await t.talk(), await t.of(c)]).toEqual([[{ number: c.number, text: answers[3].text }], { state: 'done', reason: 'replied', since: expect.any(String) }]);
     // The tool says of itself what the owner is told beside the box that he writes in (case 13).
     const { tools } = t.record().find(l => l.type === 'tools')!;
-    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage', 'ask']);
+    expect(tools.map((x: { name: string }) => x.name)).toEqual(['done', 'reply', 'notify', 'ack', 'stage', 'ask', 'ask_merge']);
     for (const i of [1, 2]) expect(tools[i].description).toContain('按会公开的来写：会话写记录时可能引用这段文字');
     for (const i of [2, 3]) expect(tools[i].description).toContain('只由主会话调用，派出的代理不用');
   });
@@ -371,6 +371,37 @@ describe.skipIf(!there && !required)('with tmux and processes', () => {
       // Neither the question nor what he wrote is in an argument or a log.
       const own = [t.pid, Number(execFileSync('/usr/bin/pgrep', ['-P', String(t.pid)], { encoding: 'utf8' }))], running = execFileSync('/bin/ps', ['-ww', '-o', 'command=', '-p', own.join()], { encoding: 'utf8' });
       expect([running, ...t.log, ...ledger.log].filter(x => x.includes('zzmark') || x.includes('先做哪一半'))).toEqual([]);
+    } finally {
+      ledger.close();
+    }
+  });
+
+  it('koine/0.4/A02/T03, design rows 40 and 41: a session asks whether a PR may be merged, which is in the ledger as the question that the program has made, and is told with the answer how to check it', async () => {
+    const ledger = new LedgerRig(), head = 'a1b2c3d4'.repeat(5), merge = (more: object = {}) => ({ tool: 'ask_merge', with: { pr: 'casxi-lab/koine#2313', head, why: '检查过了', ...more } });
+    ledger.worktree('koine/0.4-a02-t01');
+    ledger.planned(TASK);
+    await ledger.start();
+    const { socket, worktrees, projects, koine } = ledger.of;
+    const t = new Terminal({ says: '做了', busy: 20, acks: 1, answers: [merge(), merge({ head: 'main' }), merge({ pr: 'casxi-lab/sample#1' }), merge({ why: '发给 someone@example.com' })] }, process.pid, { verifier: process.getuid!(), ledger: { socket, worktrees, projects, koine } });
+    const go = async (is: () => boolean) => {
+      for (let i = 0; i < 400 && !is(); i++) {
+        t.launcher.tick();
+        await sleep(50);
+      }
+    };
+    try {
+      await t.until(await t.now('dispatch'), 'done');
+      await t.now('message', { target: { session: (await t.session()).session }, body: { text: '样例' } });
+      await go(() => told(t).length === 4);
+      expect(told(t)).toEqual([
+        [false, '台账：记进了（seq 2），编号 OD-D01\n网站上看得到。停下等回答，不用轮询：他签了就送进来。'], [true, expect.stringMatching(/^没有收：head 要写全/)], [true, expect.stringMatching(/^没有收：这个仓库不在名单里/)], [true, expect.stringMatching(/^没有收：第 1 题的题面里有邮箱/)],
+      ]);
+      const [{ payload }, ...others] = ledger.has('decision.open'), { question, options } = payload as { question: string; options: string[] };
+      expect([others, question, options]).toEqual([[], `批准合并 casxi-lab/koine#2313 吗？只合这个提交：${head}，它变了就不合，另外再问。理由：检查过了（只选一项）`, ['批准合并', '不合并']]);
+      const given = { digest: 'a'.repeat(64), number: 'koine-20270115T083012Z', decision: 'OD-D01', at: '2027-01-15T08:30:12Z', question, options, chosen: ['批准合并'] };
+      await t.launcher.handle({ op: 'answers', answers: [given] });
+      await go(() => told(t).length === 5);
+      expect(t.record().filter(l => l.type === 'user').at(-1)!.message.content).toContain(`\n/Library/casxi-verifier/bin/owner-answer merge koine-20270115T083012Z OD-D01 casxi-lab/koine#2313 ${head}\n`);
     } finally {
       ledger.close();
     }

@@ -3,11 +3,11 @@
 // in the launcher's 0700 directory, listens to one process: the one that launchd says is the launcher's job. Of any other not a
 // byte is read.
 //   node channel.mjs <the launcher's label>     with ATLAS_CHANNEL, the socket to make, in the environment (host.ts)
-// It puts what the launcher sends into the session as it is, and has six tools. With `done` the session says of a command that it
+// It puts what the launcher sends into the session as it is, and has seven tools. With `done` the session says of a command that it
 // was given what came of it, in one of three words; with `reply` (koine/0.4/A02/T02, design rows 16 to 22) it answers a message of the
 // owner's, once, in words that go to his site; with `notify` (rows 35 to 47) it sends the session of another task a notice, and with `ack` it
 // says that it has read one. By these alone a text of the session's gets out. With `stage` (rows 58 to 74) it reports how far its batch is,
-// which goes into the ledger from here and by no way to a command. With `ask` (koine/0.4/A02/T03) it asks the owner. All else is the launcher's: it keeps
+// which goes into the ledger from here and by no way to a command. With `ask` (koine/0.4/A02/T03) it asks the owner, and with `ask_merge`, which is an `ask` from here on, whether a PR may be merged. All else is the launcher's: it keeps
 // it: where that is not there, or does not say in time that it has it, the session is told to come again, and nothing is kept here.
 // Of a notice or a question that the launcher may have by then it is told that nobody knows, for a second one would be another. Whose
 // the session is, no tool asks: the launcher says it on its connection.
@@ -28,10 +28,13 @@ import { loadPeercred, peerOf, prepareSocketPath } from '../ledger/agent/socket.
 import { PHASES, ROLES, TIERS } from '../shared/ledger/kinds.ts';
 import { isObj } from '../shared/ledger/validate.ts';
 import type { Ask } from '../shared/ask.ts';
+import { askOfMerge, type Merge } from '../shared/ask-merge.ts';
 import { LINES, NOTICE, REPLY, type Unfit, unfit } from '../shared/session-text.ts';
 import { ASK_TOOL, askedSaid, misfitOf as misfitOfAsk } from './ask.ts';
+import { ASK_MERGE_TOOL, misfitOf as misfitOfMerge } from './ask-merge.ts';
 import { versionOf } from './files.ts';
 import { AN_HOUR, LedgerWriter, type News } from './ledger.ts';
+import { mergeTest } from './merge-test.ts';
 import type { Left, Written } from './protocol.ts';
 import { CRITERIA, draftOf, misfitOf, MOST, type Stage, stageOf } from './stage.ts';
 import { type Call, type ChannelState, type Draft, type Heard, KINDS, type Message, misfit, NOTED, readLines, type Result, RESULTS, type Task, type Told, type Write } from './wire.ts';
@@ -136,7 +139,7 @@ mcp.setRequestHandler(ListToolsRequestSchema, () => {
         required: ['batch', 'phase'],
         additionalProperties: false,
       },
-    }, ASK_TOOL],
+    }, ASK_TOOL, ASK_MERGE_TOOL],
   };
 });
 
@@ -252,6 +255,11 @@ function ask(args: Record<string, unknown>) {
   const why = misfitOfAsk(args, task.task);
   return why ? say(`没有收：${why}`, true) : call({ tool: 'ask', questions: args.questions as Ask[] }, UNKNOWN, UNKNOWN);
 }
+/** The launcher's config is in `etc`, beside the directory that this is in (deploy/launcher/install.sh). */
+function askMerge(args: Record<string, unknown>) {
+  const why = misfitOfMerge(args, mergeTest(path.join(path.dirname(self), '..', 'etc')));
+  return why ? say(`没有收：${why}`, true) : ask({ questions: [askOfMerge(args as unknown as Merge)] });
+}
 
 const saidOfStage = ({ batch, phase, round, edge }: Stage): string => `第 ${batch} 批 ${phase}${round === undefined ? '' : ` 第 ${round} 轮 ${edge}`}`;
 /** The reports that are not written yet: one is after the other, as they were made. */
@@ -281,7 +289,7 @@ const nameOf = ({ type, subject, payload, note }: Draft): string => {
 const newsOf = (n: News): string => 'written' in n ? `先前的 ${nameOf(n.draft)}有结果了。${entered(n.written)}`
   : `台账代理另外捎来：别的会话先前写的 ${n.refused.type} ${n.refused.subject} 被驳回，${n.refused.code}：${n.refused.reason}`;
 
-const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack, stage, ask };
+const TOOLS: Record<string, (a: Record<string, unknown>) => ReturnType<typeof say> | Promise<ReturnType<typeof say>>> = { done, reply, notify, ack, stage, ask, ask_merge: askMerge };
 mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
   const said = Object.hasOwn(TOOLS, params.name) ? await TOOLS[params.name](params.arguments ?? {}) : say(`只有 ${Object.keys(TOOLS).join('、')}`, true);
   return say([said.content[0].text, ...ledger.news().map(newsOf)].join('\n'), said.isError);

@@ -4,6 +4,7 @@
 //
 // Claude Code keeps the system prompt of a conversation until it is compacted, so a session that goes on has the text it began with.
 
+import { readMerge } from '../shared/ask-merge.ts';
 import { quoted } from '../shared/session-text.ts';
 import type { Given } from './protocol.ts';
 
@@ -27,6 +28,8 @@ kind 说明一条消息当什么：
 3. 第一行写着“负责人从网站发来的一条消息”的，看完照做或回答，用 atlas 的 reply 工具回一次，话写在 text 里。别的命令做完了，或停住了，或没有做，用 atlas 的 done 工具报一次：result 是“做了”“停住了”“没有做”之一。number 都照标记里的写。
 
 要负责人定的事，用 atlas 的 ask 工具问，问完停下等；只由你自己调用，派出的代理不用。收到 owner-answer，用 ack 回执一次；照它做合并、授权、删除一类的事之前，先用正文里的命令核对。同一个 number 再来一次，不论 seq 是几，已经在做或做过的只回执，不再做一遍；只回执过、还没有照它做的，这一次照做。
+
+要他批准合并一个 PR 的，用 atlas 的 ask_merge 工具问，不用 ask；照核对命令印出来的合。要做的事被分类器拦下了，就停住，写明要做什么，请负责人在 App 里对这个会话再说一次，不换写法绕过去。
 
 atlas 的另外三个工具，只由你自己调用，派出的代理不用：
 
@@ -56,6 +59,8 @@ kind 说明一条消息当什么：
 
 要负责人定的事，用 atlas 的 ask 工具问，问完停下等；只由你自己调用，派出的代理不用。收到 owner-answer，用 ack 回执一次；照它做合并、授权、删除一类的事之前，先用正文里的命令核对。同一个 number 再来一次，不论 seq 是几，已经在做或做过的只回执，不再做一遍；只回执过、还没有照它做的，这一次照做。
 
+要他批准合并一个 PR 的，用 atlas 的 ask_merge 工具问，不用 ask；照核对命令印出来的合。要做的事被分类器拦下了，就停住，写明要做什么，请负责人在 App 里对这个会话再说一次，不换写法绕过去。
+
 atlas 的另外三个工具，只由你自己调用，派出的代理不用：
 
 - notify：给另一个任务的会话发一条通知，对方只当信息看。说送不到或没有收的，不要重发，负责人在网站上看得到。
@@ -83,14 +88,16 @@ export const messageSaid = (at: string, task?: 'paused' | 'closed'): string =>
 const CHECK = '/Library/casxi-verifier/bin/owner-answer';
 /**
  * The owner's answer to what the session has asked (koine/0.4/A02/T03, design rows 29 and 31). `isChanged`: the question is not as it was asked. All that somebody has written is quoted,
- * so that none of it stands for a word of this program's; that is why the options are not in the line with the command.
+ * so that none of it stands for a word of this program's; that is why the options are not in the line with the command. Of a question to merge (shared/ask-merge.ts) the PR and the commit are, which have no
+ * other form.
  */
-export function answerSaid({ number, decision, at, question, chosen, own, note }: Given, { isChanged, isPaused }: { isChanged: boolean; isPaused: boolean }): string {
-  const part = (name: string, ...texts: string[]) => `${name}：\n${texts.map(quoted).join('\n')}`;
+export function answerSaid({ number, decision, at, question, options, chosen, own, note }: Given, { isChanged, isPaused }: { isChanged: boolean; isPaused: boolean }): string {
+  const merge = readMerge({ question, options }), part = (name: string, ...texts: string[]) => `${name}：\n${texts.map(quoted).join('\n')}`;
   return [
     `${isChanged ? '题面在你问过之后改过，以这里的为准。\n' : ''}你问的 ${decision}，负责人在网站上签了回答：编号 ${number}，${at.slice(0, 16).replace('T', ' ')} UTC 签的。读到了，用 ack 回执一次。
-要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；印出“通行密钥已吊销”的不照它做，停下来问。所选项照下面的原文，一项一个参数：
-${CHECK} ${number} ${decision} <所选项>…
+${merge ? `合并之前先核对，退出 0 才照它印出来的合；退出 3 的，先照他另写的字办；别的都不合：
+${CHECK} merge ${number} ${decision} ${merge.pr} ${merge.head}` : `要照它做合并、授权、删除一类的事，先核对，退出 0 或 3 才算数；印出“通行密钥已吊销”的不照它做，停下来问。所选项照下面的原文，一项一个参数：
+${CHECK} ${number} ${decision} <所选项>…`}
 ${isPaused ? '这个任务标着“先停一下”：照旧停着，等他签“继续”。\n' : ''}下面每行前面的“| ”是程序加的。`,
     part('题面', question), chosen.length > 0 ? part(`所选的 ${chosen.length} 项`, ...chosen) : '所选的：没有选', ...(own === undefined ? [] : [part('自填', own)]), ...(note === undefined ? [] : [part('备注', note)]),
   ].join('\n\n');
