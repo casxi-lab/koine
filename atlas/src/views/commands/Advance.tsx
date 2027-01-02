@@ -5,11 +5,11 @@
 
 import { ChevronDown, ChevronUp, OctagonPause, PencilLine, Play } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { Choice, Way } from '@/board/acts';
+import { choiceKey, chosenOf, type Way } from '@/board/acts';
+import { waitsInApp } from '@/board/antigravity';
 import { crewLine, crewSet, noteSaid, stepAbout, stepWord, type AdvanceStep } from '@/board/command';
-import { statusOf } from '@/board/launcher';
-import { accountOf } from '@/board/sessions';
-import { weekTexts } from '@/board/usage';
+import { appStatusOf, statusOf } from '@/board/launcher';
+import { accountOf, appAccountOf } from '@/board/sessions';
 import { daysText, freeSince } from '@/board/waited';
 import { RichTitle } from '@/components/RichTitle';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { CardHead, WordBadge } from '@/views/lists/bits';
 import { cn } from '@/lib/cn';
 import { noteText, ROLE_NAME, ROLES, TIERS, type Crew } from '@shared/ledger/advance';
+import { Accounts } from './Accounts';
 import { AppLink, CopyText } from './copy';
 import { Care, Exact, SaidLine } from './parts';
 import type { useSigning } from './signing';
@@ -65,28 +66,6 @@ function CrewPart({ suggested, crew, onSet }: { suggested: Crew; crew: Crew; onS
   );
 }
 
-/** The account to open the session in, one a line; none is chosen until he does. */
-function AccountPart({ choices, account, view, onSet }: { choices: Choice[]; account?: number; view: Signing['view']; onSet: (n: number) => void }) {
-  const name = useId(), weeks = weekTexts(view, Date.now());
-  return (
-    <fieldset className="min-w-0" data-cell="accounts">
-      <legend className="text-xs text-ink-3">开在哪个账号</legend>
-      <div className="mt-1 grid min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line">
-        {choices.map(c => (
-          <label key={c.account} className={cn('flex min-h-11 min-w-0 items-center gap-2.5 px-3 py-1.5 text-[13px] leading-snug md:min-h-9', c.shut ? 'bg-wash text-ink-3' : 'cursor-pointer text-ink-1 hover:bg-wash')}>
-            <input type="radio" name={name} className="size-4 shrink-0 accent-[var(--ink-1)]" checked={account === c.account} disabled={c.shut} onChange={() => onSet(c.account)} />
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-              <Exact text={c.name} />
-              {weeks.has(`账号 ${c.account}`) && <span className="tabular block text-[12px] text-ink-3" data-cell="week">{weeks.get(`账号 ${c.account}`)}</span>}
-            </span>
-            {c.seats && <span className="tabular shrink-0 text-[12px] text-ink-2" data-cell="seats">{c.seats}</span>}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 /** What he adds at the end of the full text, or, where the text says nothing else (`asks`), has to. It is not kept in the browser: what is written and not signed goes with the page. */
 function NotePart({ note, asks, onSet }: { note: string; asks?: string; onSet: (t: string) => void }) {
   const [open, setOpen] = useState(asks !== undefined);
@@ -118,6 +97,7 @@ function NotePart({ note, asks, onSet }: { note: string; asks?: string; onSet: (
 function whither(w: Way, view: ReturnType<typeof useSigning>['view']): string | undefined {
   if (w.by === 'dispatch' && w.own) return `续上原来的会话：${accountOf(view, w.own.account)}，编号 ${w.own.session}，${statusOf(w.own)}`;
   if (w.by === 'session') return `送进它的会话：${accountOf(view, w.own.account)}，编号 ${w.own.session}，${statusOf(w.own)}`;
+  if (w.by === 'app') return `送进它的会话：${appAccountOf(view, w.inApp.account)}，编号 ${w.inApp.session}，${appStatusOf(w.inApp)}`;
   if (w.by === 'lead') return `签完由你交给项目会话 ${w.lead}`;
   return w.by === 'copy' || w.by === 'none' ? w.why : undefined;
 }
@@ -126,22 +106,23 @@ type Signing = ReturnType<typeof useSigning>;
 
 /** `go`: the word of the button that shows all of it to be signed, where the step's own is on the button that led here. `beside`: other steps stand beside it, and what is so of all of them is said above. */
 export function StepForm({ step: s, signing, go = s.button, beside = false }: { step: AdvanceStep; signing: Signing; go?: string; beside?: boolean }) {
-  const { under, doubt, hand, view, memory } = signing;
+  const { under, doubt, hand, view, memory, launcher } = signing;
   const [set, setSet] = useState<Pick<Crew, 'agents' | 'tiers'>>();
-  const [note, setNote] = useState(''), [account, setAccount] = useState<number>();
+  const [note, setNote] = useState(''), [account, setAccount] = useState<string>();
   const about = stepAbout(s), way = signing.wayFor(s), own = hand.get(s.subject), going = own && signing.lines.find(l => l.row.digest === own.digest);
   const also = under.signed.has(about) ? '已经签过一条，还在等；再签就是两条' : doubt.has(about) ? '签过一条，不知道送到没有；先看台账，再决定要不要重签'
     : under.unproven.has(about) ? '另有一条在等 Mac，还没有验过签名' : undefined;
   const crew = s.crew && (set ? crewSet(s.crew, set.agents, set.tiers) : s.crew);
   const missing = s.asks !== undefined && noteText(note) === '', wrong = missing || (noteSaid(note)?.wrong ?? false), where = whither(way, view);
-  const chosen = way.by === 'dispatch' && !way.own ? way.choices.find(c => c.account === account && !c.shut) : undefined;
+  const choice = way.by === 'dispatch' && !way.own ? chosenOf(way, account) : undefined, chosen = choice?.shut ? undefined : choice, waits = way.by === 'app' ? waitsInApp(launcher, view, way.inApp, 'step') : undefined;
   const unchosen = way.by === 'dispatch' && !way.own && !chosen, writes = way.by !== 'hand' && way.by !== 'none';
   return (
     <>
       {way.by !== 'none' && s.crew && crew && <CrewPart suggested={s.crew} crew={crew} onSet={setSet} />}
-      {way.by === 'dispatch' && !way.own && <AccountPart choices={way.choices} account={chosen?.account} view={view} onSet={setAccount} />}
+      {way.by === 'dispatch' && !way.own && <Accounts legend="开在哪个账号" of={way} chosen={chosen && choiceKey(chosen)} view={view} onSet={setAccount} />}
       {writes && <NotePart note={note} asks={s.asks} onSet={setNote} />}
       {where && <p className="min-w-0 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="where"><Exact text={where} /></p>}
+      {waits && <p className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="waits"><Exact text={waits} /></p>}
       {'twin' in way && way.twin && <p className="min-w-0 text-[13px] leading-snug text-ink-1 [overflow-wrap:anywhere]" data-cell="twin"><Exact text={way.twin} /></p>}
       {way.by === 'dispatch' && memory && !beside && <Care cell="memory">{memory}</Care>}
       {way.by === 'dispatch' && way.note && <p className="min-w-0 text-[12px] text-ink-2" data-cell="part">{way.note}</p>}
@@ -153,7 +134,7 @@ export function StepForm({ step: s, signing, go = s.button, beside = false }: { 
       ) : (
         <div className={cn('flex min-w-0 items-center gap-3', way.by !== 'hand' && 'flex-wrap')}>
           {way.by === 'none' ? (way.paused && <Button size="lg" disabled={signing.away !== undefined} onClick={() => signing.onAct('resume', s.subject)}><Play aria-hidden />继续</Button>)
-            : way.by !== 'copy' && <Button size="lg" disabled={wrong || unchosen} data-cell="go" onClick={() => signing.onAdvance(s, { crew, account: chosen?.account, ...(writes ? { note } : {}) })}>{go}</Button>}
+            : way.by !== 'copy' && <Button size="lg" disabled={wrong || unchosen} data-cell="go" onClick={() => signing.onAdvance(s, { crew, to: chosen, ...(writes ? { note } : {}) })}>{go}</Button>}
           {missing && way.by !== 'none' && <span className="min-w-0 text-[12px] text-ink-2" data-cell="missing">先{s.asks}</span>}
           {unchosen && <span className="min-w-0 text-[12px] text-ink-2" data-cell="unchosen">先选账号</span>}
           {(way.by === 'copy' || way.by === 'lead') && <><CopyText text={() => s.brief(crew, note)} disabled={missing} /><AppLink to={way.app} lead={way.by === 'lead' || way.leads} /></>}

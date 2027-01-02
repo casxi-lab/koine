@@ -5,19 +5,21 @@
 
 import { Lock } from 'lucide-react';
 import { useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { actsOf, awayText, comesOf, deafText, endOf, memoryText, openBeside, openStill, seated, sessionActs, UNTOLD, wayOf, type Way } from '@/board/acts';
+import { actsOf, awayText, choiceKey, comesOf, deafText, endOf, memoryText, openBeside, openStill, seated, sessionActs, shutSince, UNTOLD, wayOf, type Choice, type Way } from '@/board/acts';
+import { appRoster, appShut, barredIn, cannotInApp, comesInApp, waitsInApp } from '@/board/antigravity';
 import {
   aboutOf, actDraft, advanceDraft, advanceSteps, answerDraft, backOf, commandOfRow, commandTitle, dispatchDraft, FINAL, inHand, messageDraft, RESENT, shutOf, signedBefore, stepNow, underWay, withdrawable, withdrawDraft,
   type Act, type AdvanceStep, type CommandsTopic, type Draft, type Row, type Shut,
 } from '@/board/command';
-import { carries, launcherOf, statusOf } from '@/board/launcher';
-import { accountOf, sessionsOf } from '@/board/sessions';
+import { appOf, appStatusOf, carries, launcherOf, statusOf } from '@/board/launcher';
+import { accountOf, appAccountOf, sessionsOf } from '@/board/sessions';
 import { Button } from '@/components/ui/button';
 import { useAtlas, useLive } from '@/data';
 import type { Signed } from '@/data/commands';
 import { formatTime } from '@/lib/format';
 import type { Command } from '@shared/command/command';
 import type { Question } from '@shared/command/digest';
+import { ANTIGRAVITY } from '@shared/command/stages';
 import { crewText, type Crew } from '@shared/ledger/advance';
 import { forget, type Given } from './Answer';
 import type { Asked } from './Confirm';
@@ -31,12 +33,12 @@ import { commands } from './store';
 const RETRY = 5000;
 
 /** What the confirmation is about, to see whether it has changed since. */
-type About = { step: AdvanceStep; way: Way } | { question: Question } | { row: Row } | { act: Act; about: string } | { say: string };
+type About = { step: AdvanceStep; way: Way; /** The account that he chose (`choiceKey`). */ to?: string } | { question: Question } | { row: Row } | { act: Act; about: string } | { say: string };
 /** What the owner chose on the card of a step. */
-export interface Chosen { crew?: Crew; note?: string; account?: number }
+export interface Chosen { crew?: Crew; note?: string; to?: Choice }
 
 /** What of a way the signed command rests on: where it goes. */
-const keyOf = (w: Way): string => `${w.by} ${'own' in w && w.own ? `${w.own.account} ${w.own.session}` : ''}`;
+const keyOf = (w: Way): string => `${w.by} ${'own' in w && w.own ? `${w.own.account} ${w.own.session}` : 'inApp' in w && w.inApp ? w.inApp.session : ''}`;
 
 /** `after`: a command was signed and is on its way. */
 export function useSigning(after: (signed: Signed) => void) {
@@ -76,20 +78,22 @@ export function useSigning(after: (signed: Signed) => void) {
   const away = awayText(launcher, t => formatTime(t)), memory = launcher.is === 'on' ? memoryText(launcher.memory) : undefined;
   const sessions = launcher.is === 'on' ? seated(atlas, live, launcher.sessions) : undefined;
 
+  const roster = sessions && [...sessions, ...appRoster(launcher)], ofApp = (session: string) => appOf(launcher)?.sessions.find(s => s.session === session);
+
   const ask = async (title: string, about: About, draft: Draft | Promise<Draft>, view: ReactNode) => setAsked({ title, about, draft: await draft, view });
-  const nameOf = (account: number) => <Exact text={accountOf(view, account)} />;
+  const nameOf = (account: number, app = false) => <Exact text={app ? appAccountOf(view, account) : accountOf(view, account)} />;
 
   /** The step as the card has it: `chosen` is what is signed, and nothing of the card is read again. */
-  const onAdvance = (step: AdvanceStep, { crew, note, account }: Chosen) => {
-    const way = wayFor(step), dispatched = way.by === 'dispatch' ? way.own?.account ?? account : undefined;
+  const onAdvance = (step: AdvanceStep, { crew, note, to }: Chosen) => {
+    const way = wayFor(step), dispatched = way.by === 'dispatch' ? way.own?.account ?? to?.account : undefined;
     if (way.by === 'dispatch' && dispatched === undefined) return;
-    const own = 'own' in way ? way.own : undefined;
-    void (dispatched === undefined ? advanceDraft(step, crew, note) : dispatchDraft(step, dispatched, crew, note)).then(draft => ask(`${step.button} ${step.subject}`, { step, way }, draft, (
+    const own = 'own' in way ? way.own : undefined, app = !own && to?.app, inApp = way.by === 'app' ? way.inApp : undefined;
+    void (dispatched === undefined ? advanceDraft(step, crew, note) : dispatchDraft(step, dispatched, crew, note, app ? ANTIGRAVITY : undefined)).then(draft => ask(`${step.button} ${step.subject}`, { step, way, ...(to && { to: choiceKey(to) }) }, draft, (
       <>
         {draft.command.account !== undefined && (
           <>
             {/* The command has the number alone. */}
-            <Fact name="账号">{nameOf(draft.command.account)}（命令里是账号 {draft.command.account}）</Fact>
+            <Fact name="账号">{nameOf(draft.command.account, app)}（命令里是{app && ' Antigravity 的'}账号 {draft.command.account}）</Fact>
             <div className="grid min-w-0 grid-cols-2 gap-3">
               <Fact name="会话">{own ? `续上原来的，编号 ${own.session}` : '新开一个'}</Fact>
               <Fact name="工作区">{String(draft.command.body.workspace)}</Fact>
@@ -98,6 +102,7 @@ export function useSigning(after: (signed: Signed) => void) {
           </>
         )}
         {draft.command.account === undefined && own && <Fact name="送进会话">{nameOf(own.account)}，编号 {own.session}，现在{statusOf(own)}</Fact>}
+        {inApp && <Fact name="送进会话">{nameOf(inApp.account, true)}，编号 {inApp.session}，现在{appStatusOf(inApp)}</Fact>}
         {way.by === 'lead' && <SaidLine said={{ tone: 'wait', word: `签了记进台账，不送进会话：由你交给项目会话 ${way.lead}。` }} />}
         {crew && <Fact name="代理">{crewText(crew)}</Fact>}
         {draft.command.account === undefined && <Fact name="依据">台账#{step.basis.seq}、koine@{step.basis.commit.slice(0, 9)}</Fact>}
@@ -128,12 +133,14 @@ export function useSigning(after: (signed: Signed) => void) {
     </>
   ));
   const onAct = (act: Act, about: string) => {
-    const session = sessions?.find(s => (act === 'stop' || act === 'restart' ? s.session : s.task) === about), draft = actDraft(act, about);
+    const session = sessions?.find(s => (act === 'stop' || act === 'restart' ? s.session : s.task) === about), draft = actDraft(act, about), inApp = ofApp(about), to = act === 'stop' || act === 'restart' ? act : undefined;
     void ask(commandTitle(draft.command as Command), { act, about }, draft, (
       <>
         {session && session.task !== about && <Fact name="任务">{session.task}</Fact>}
         {session && <Fact name="会话">{nameOf(session.account)}，编号 {session.session}，现在{statusOf(session)}</Fact>}
-        <ul className="grid list-disc gap-1.5 pl-5 text-[13px] leading-snug text-ink-1">{comesOf(act, session, session && endOf(atlas, live, session.task)).map(text => <li key={text}>{text}</li>)}</ul>
+        {inApp && <Fact name="任务">{inApp.task}</Fact>}
+        {inApp && <Fact name="会话">{nameOf(inApp.account, true)}，编号 {inApp.session}，现在{appStatusOf(inApp)}</Fact>}
+        <ul className="grid list-disc gap-1.5 pl-5 text-[13px] leading-snug text-ink-1">{(inApp && to ? comesInApp(to, inApp, endOf(atlas, live, inApp.task) === 'closed') : comesOf(act, session, session && endOf(atlas, live, session.task))).map(text => <li key={text}>{text}</li>)}</ul>
       </>
     ));
   };
@@ -144,7 +151,7 @@ export function useSigning(after: (signed: Signed) => void) {
         {session && <Fact name="任务">{session.task}</Fact>}
         {session && <Fact name="会话">{nameOf(session.account)}，编号 {about}，现在{statusOf(session)}{session.status === 'stopped' ? '：先续上它，再送' : ''}</Fact>}
         <div data-cell="text"><Fact name="送进会话的话"><Exact text={draft.command.body.text as string} /></Fact></div>
-        <SaidLine said={{ tone: 'wait', word: '签了就送进去。会话正忙时，它正在做的这一轮做完以后才会照做。撤得掉的时间很短，送进去了就撤不掉。' }} />
+        <SaidLine said={{ tone: 'wait', word: '签了就送进去。会话正忙时，它可能当场照做，也可能要等这一轮做完、再送一次才照做。撤得掉的时间很短，送进去了就撤不掉。' }} />
       </>
     ));
   };
@@ -154,6 +161,9 @@ export function useSigning(after: (signed: Signed) => void) {
     if (away) return away;
     if (launcher.is === 'untold') return UNTOLD;
     if (launcher.is !== 'on') return '调度程序不在';
+    const barred = barredIn(launcher, act, about), inApp = ofApp(about);
+    if (barred) return barred;
+    if (inApp && (act === 'stop' || act === 'restart')) return cannotInApp(inApp, act);
     const session = launcher.sessions.find(s => s.session === about), beside = act === 'restart' && session ? openBeside(launcher, view, session.task) : undefined;
     if (beside) return beside;
     const can = act === 'pause' || act === 'resume' ? actsOf(launcher, about).acts.includes(act) : session !== undefined && sessionActs(session).includes(act);
@@ -162,16 +172,19 @@ export function useSigning(after: (signed: Signed) => void) {
   /** What has changed since the confirmation opened, or speaks against signing it: what is `told`, and what keeps it from being signed (`stop`). */
   const changed = (about: About): { told?: (string | false | undefined)[]; memory?: string; stop?: string } => {
     if ('step' in about) {
-      const { step, step: { subject, button, last }, way } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject), goes = wayFor(now ?? step);
+      const { step, step: { subject, button, last }, way, to } = about, now = stepNow(atlas, live, steps, step), hands = hand.get(subject), goes = wayFor(now ?? step);
       const told = [
         (now?.button !== button || now.last !== last) && '这个任务刚有了新的事件，下面的内容可能旧了。关掉再打开看新的。',
         launcher.is !== 'unread' && signedBefore(live, rows, own, step, launcher.is), 'twin' in goes && goes.twin,
+        // That it is at work is no news; that the App is shut, or another account is signed in, he may not have seen.
+        goes.by === 'app' && appShut(launcher, view, goes.inApp.account) && waitsInApp(launcher, view, goes.inApp, 'step'),
       ];
-      return { told, memory: goes.by === 'dispatch' ? memory : undefined, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : undefined };
+      return { told, memory: goes.by === 'dispatch' ? memory : undefined, stop: hands ? `它已经有一条在途（${hands.number}）` : now && keyOf(goes) !== keyOf(way) ? '它的会话刚变了，关掉再打开' : shutSince(goes, to) };
     }
     if ('act' in about) {
       const session = about.act === 'restart' && launcher.is === 'on' ? launcher.sessions.find(s => s.session === about.about) : undefined;
-      return { told: [session && openStill(view, session)], stop: cannot(about.act, about.about) };
+      const inApp = ofApp(about.about);
+      return { told: [session && openStill(view, session), inApp && (about.act === 'stop' || about.act === 'restart') && waitsInApp(launcher, view, inApp, about.act)], stop: cannot(about.act, about.about) };
     }
     if ('say' in about) {
       const session = launcher.is === 'on' ? launcher.sessions.find(s => s.session === about.say) : undefined;
@@ -188,7 +201,7 @@ export function useSigning(after: (signed: Signed) => void) {
 
   return {
     /** What became of each that was signed, the last first. */
-    lines: linesOf(state, sessions),
+    lines: linesOf(state, roster),
     atlas, live, state, topic, loading, shut, steps, questions, under, doubt, hand, launcher, view, away, memory, wayFor, cannot,
     asked, close: () => setAsked(null), onAdvance, onAnswer, onWithdraw, onAct, onSay,
     confirm: {

@@ -600,18 +600,9 @@ describe('sending', () => {
   });
 
   it('design row 54: a session that was told to pause and says 停住了 has done as it was told; to another command that is no 做了', async () => {
-    for (const [kind, said, state] of [['pause', '停住了', { state: 'done' }], ['pause', '没有做', { state: 'not-followed', reason: 'declined' }], ['resume', '停住了', { state: 'not-followed', reason: 'stuck' }], ['advance', '停住了', { state: 'not-followed', reason: 'stuck' }]] as const) {
-      const r = new Rig(), claude = await r.opened();
-      if (kind === 'resume') {
-        await r.do('pause');
-        r.wait(1);
-        claude.finish('停住了');
-        r.wait(1);
-        claude.set('busy');
-      }
-      const c = await r.do(kind, { signed: Math.floor((r.world.now - START) / 1000) + 1 });
-      if (kind === 'resume') claude.absorb();
-      claude.finish(said, c.number);
+    for (const [kind, said, state] of [['pause', '停住了', { state: 'done' }], ['pause', '没有做', { state: 'not-followed', reason: 'declined' }], ['advance', '停住了', { state: 'not-followed', reason: 'stuck' }]] as const) {
+      const r = new Rig(), claude = await r.opened(), c = await r.do(kind);
+      claude.finish(said);
       r.wait(1);
       expect(await r.of(c), `${kind} ${said}`).toEqual(state);
     }
@@ -1009,8 +1000,12 @@ describe('先停一下 and 继续', () => {
     expect(claude.got.at(-1)).toMatchObject({ kind: 'owner-command', number: p.number, seq: 1 });
     claude.absorb();
     r.wait(1);
-    expect(await r.of(p)).toEqual({ state: 'delivered' });
+    expect(await r.of(p)).toEqual({ state: 'delivered', detail: 'merged' });
     claude.finish('做了');
+    r.wait(1);
+    // It came into another turn. Its own is what counts (again.test.ts).
+    expect([await r.of(p), claude.got.at(-1)]).toMatchObject([{ state: 'delivered' }, { number: p.number, seq: 2 }]);
+    claude.finish();
     r.wait(1);
     expect(await r.of(p)).toEqual({ state: 'done' });
     expect((await r.sync()).paused).toEqual([TASK]);
@@ -1024,8 +1019,10 @@ describe('先停一下 and 继续', () => {
     expect((await r.do('advance')).answer).toMatchObject({ ok: true });
   });
 
-  it('case 34: is said once more when the session is at rest and has not reported, and then no more', async () => {
-    const r = new Rig(), claude = await r.opened(), c = await r.do('pause');
+  it('case 34: is said once more when the session is at rest and has said nothing in its turn, and then no more', async () => {
+    const r = new Rig(), claude = await r.opened();
+    claude.answers = () => undefined;
+    const c = await r.do('pause');
     claude.finish();
     r.world.now += FRESH_MS;
     r.wait(1);
@@ -1264,7 +1261,7 @@ describe('a launcher that is stopped and starts again', () => {
     expect([...seen].sort()).toEqual(['done', 'none', 'not-followed', 'unknown']);
   });
 
-  it('a pause and a resume are said at most twice, and the last word stands', async () => {
+  it('a pause and a resume are said once, or nobody knows, and the last word stands', async () => {
     for (const kind of ['pause', 'resume'] as const) {
       for await (const { r, became, where, said } of everywhere(kind, 0)) {
         if (became.state === 'none') continue;

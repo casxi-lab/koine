@@ -470,7 +470,7 @@ describe('what is said of a command by its stage', () => {
     expect((['opening', 'idle', 'busy'] as const).map(now => says(own(BATCH, { status: now }))[0])).toEqual(Array(3).fill('那时停了。'));
     expect(rowSaid({ number: 'cmd-1', digest: '1'.repeat(64), status: 'accepted', stage: { at: 'done' }, command: commandText(sign(actDraft('stop', 'a1b2c3d4'))) }).next).toBe('会话停了。');
     // Of one that is not in the roster any more nothing says whether it had a seat: its task may be cancelled.
-    expect(says(undefined)[0]).toBe('会话停了，已经从名册里拿掉，不占位子。');
+    expect(says(undefined)[0]).toBe('会话停了，名单里已经没有它。');
     // One that cannot be opened any more, of a task that is over, has no seat to give back.
     expect([undefined, 'closed', 'cancelled'].map(end => [comesOf('stop', { ...own(BATCH, { status: 'lost' }), seat: false }, end as 'closed').length, careOf(own(BATCH, { status: 'lost' }), end as 'closed')[0].includes('位子')])).toEqual([[2, true], [1, false], [1, false]]);
   });

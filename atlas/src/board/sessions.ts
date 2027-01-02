@@ -30,7 +30,7 @@ import { formatTime } from '../lib/format.ts';
 import { span } from './alerts.ts';
 import { AGENTS, board, edgeOf, placeText, RESUMES, WAIT, YOURS } from './board.ts';
 import type { PullLine } from './github.ts';
-import { ownOf, pausedOn, statusOf as stateOf, type LauncherNow } from './launcher.ts';
+import { appStatusOf, inAppOf, ownOf, pausedOn, statusOf as stateOf, type LauncherNow } from './launcher.ts';
 import { promptOf, type Need } from './prompts.ts';
 import { decisionsNaming, eventsOf, inProgress, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
@@ -203,6 +203,8 @@ export const accountName = ({ name, short }: { name: string; short?: string | nu
 export const accountNumber = (name: string): number => Number(/^账号 (\d+)$/.exec(name)?.[1]);
 /** An account of the launcher's, which knows its number alone, as every page writes it. */
 export const accountOf = (view: Pick<SessionsView, 'accounts'>, n: number): string => accountName(view.accounts.find(a => accountNumber(a.name) === n) ?? { name: `账号 ${n}` });
+/** One of Antigravity's, whose number says nothing of Claude Code's. */
+export const appAccountOf = (view: Pick<SessionsView, 'antigravity'>, n: number): string => accountName(view.antigravity?.find(a => a.name === `Antigravity ${n}`) ?? { name: `Antigravity ${n}` });
 
 /** The launcher's own sessions are in the Mac's report as well (`claude agents --json` lists every one): a row's key ends with the same eight characters. */
 export const isRowOf = (r: Pick<SessionRow, 'key'>, { session }: { session: string }): boolean => r.key.endsWith(` ${session}`);
@@ -418,10 +420,11 @@ export function sessionOn(view: SessionsView, task: EntityId, clock?: number): S
   return { kind: 'none', ...(view.apart === undefined ? {} : { apart: true }), ...(lead ? { session: lead } : {}), more: 0, ...last };
 }
 
-/** The same, also while the session that the launcher has of the task is stopped, which the Mac's report does not have. */
+/** The same, also while the session that the launcher has of the task is stopped, which the Mac's report does not have; nor has it one in Antigravity while that App is shut, or another account is signed in. */
 export function sessionLine(l: LauncherNow, view: SessionsView, task: EntityId, clock?: number): SessionLine {
-  const line = sessionOn(view, task, clock), own = ownOf(l, task);
-  return line.kind === 'own' || !own ? line : { kind: 'own', session: { name: sessionNameOf(task), account: accountOf(view, own.account), status: stateOf(own) }, more: 0 };
+  const line = sessionOn(view, task, clock), own = ownOf(l, task), inApp = inAppOf(l, task);
+  if (line.kind === 'own' || !(own ?? inApp)) return line;
+  return { kind: 'own', session: { name: sessionNameOf(task), ...(own ? { account: accountOf(view, own.account), status: stateOf(own) } : { account: appAccountOf(view, inApp!.account), status: appStatusOf(inApp!) }) }, more: 0 };
 }
 
 /** How far the task of a session is, by its row of the board: the batch and its phase, and the pull requests with their checks. */

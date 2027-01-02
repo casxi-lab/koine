@@ -4,7 +4,7 @@
 import { useId, useState } from 'react';
 import { deafText } from '@/board/acts';
 import { messageNote, stopNote } from '@/board/command';
-import { statusOf } from '@/board/launcher';
+import { appOf, statusOf } from '@/board/launcher';
 import { accountOf } from '@/board/sessions';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
@@ -35,6 +35,7 @@ export function MessageForm({ signing: { launcher, view, onSay }, session }: { s
       {session === undefined
         ? <Choice name="给哪个会话" value={to} options={[...(is ? [] : [{ value: to, label: '选一个' }]), ...sessions.map(s => ({ value: s.session, label: label(s) }))]} onChange={of => change(text || (written.get(of) ?? ''), of)} />
         : is && <p className="min-w-0 text-[13px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell="to">给 {label(is)}</p>}
+      {session === undefined && appOf(launcher)?.sessions.some(s => !s.archived) && <p className="min-w-0 text-[12px] text-ink-2" data-cell="in-app">Antigravity 的会话不在里面：这一版不做，到 App 里说。</p>}
       <div className="min-w-0">
         <label htmlFor={id} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px] text-ink-1">写什么<span className="min-w-0 text-[12px] text-ink-2">按会公开的来写：会话写记录时可能引用这段文字。</span></label>
         <textarea
@@ -47,7 +48,7 @@ export function MessageForm({ signing: { launcher, view, onSay }, session }: { s
       {stop && <Care cell="stop">{stop}</Care>}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Button size="lg" disabled={said?.wrong || noteText(text) === '' || to === '' || deaf !== undefined} data-cell="go" onClick={() => onSay(to, text)}>看一遍再签</Button>
-        <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={deaf ? 'deaf' : 'soon'}>{deaf ?? '签了就送。会话正忙时，它正在做的这一轮做完以后才会照做；撤得掉的时间很短。'}</span>
+        <span className="min-w-0 text-[12px] leading-snug text-ink-2 [overflow-wrap:anywhere]" data-cell={deaf ? 'deaf' : 'soon'}>{deaf ?? '签了就送。会话正忙时，它可能当场照做，也可能要等这一轮做完、再送一次才照做；撤得掉的时间很短。'}</span>
       </div>
     </div>
   );

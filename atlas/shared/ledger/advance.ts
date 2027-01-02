@@ -12,6 +12,7 @@ import {
   BATCH_KINDS, blocks, budgetText, budgetUsed, currentBatch, inFlightOf, keyText, READING, readBudget, recordsOf, REVIEW_PHASES, reviewLimit,
   type LedgerFacts, type NextResult, type PlanRecord, type PlanStage, type PlanTask, type Reading, type Step, type StepKind,
 } from './next.ts';
+import { ANTIGRAVITY } from '../command/stages.ts';
 import { ROLES, TIERS } from './kinds.ts';
 
 /** What can be done: to start the task, open its next batch, close it, write its stop record, or check the stage gate. */
@@ -216,6 +217,8 @@ export interface BriefInput {
   unread?: string;
   /** What is under way beside it. Given where a launcher takes the text to the session, and only then: without one the text is what it always was. */
   along?: Along;
+  /** The workspace that is signed with a start. Of a session in the Antigravity App (koine/0.4/A02/T04, design row 28) the text says what is so there; for any other it is the same with this and without. */
+  workspace?: string;
   /** What the owner adds in his own words, as `noteText` leaves it. */
   note?: string;
 }
@@ -341,6 +344,8 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
   const agents = action === 'start' || action === 'open-batch'
     ? [`- ${crewText(crew)}。`, `- 人数：${crew.basis.agents}。档位：${crew.basis.tiers}。`]
     : ['- 只有开工与开批有默认的人数与档位；这一步要派代理的，先问项目会话。'];
+  const { along } = x, lead = leadName(plan.project, plan.stage);
+  const there = x.workspace === ANTIGRAVITY ? [`- 这个会话在 Antigravity 里：照 \`koine-line\` 第 27 步，主动用 swarm；审查会话开在哪个 Claude 账号，先问项目会话 ${lead}。`] : [];
 
   const part = SKILL_PART[action];
   const read = action === 'gate'
@@ -361,12 +366,11 @@ export function advanceBrief(a: Advance, x: BriefInput): string {
       '- 要改任务行、判据或预算。',
     ];
 
-  const { along } = x, lead = leadName(plan.project, plan.stage);
   const parts: [string, string[]][] = [
     ['任务', [...about, `- 动作：${actionText(a)}`, ...(along ? [`- 停在：${standing(a, first, latest)}。`] : []), ...waiting, `- 依据：\`台账#${x.seq}\`、\`koine@${x.commit}\``]],
     [action === 'open-batch' ? '本批判据' : '判据', criteria],
     ...(along && action !== 'gate' ? [['要改的文件', filesOf(along.deliverable, action, first)] satisfies [string, string[]]] : []),
-    ['代理', [...agents, '- 重任务经 `heavy.sh` 排队运行。', '- CI 会跑的检查以 CI 为准，不在本机跑。']],
+    ['代理', [...agents, ...there, '- 重任务经 `heavy.sh` 排队运行。', '- CI 会跑的检查以 CI 为准，不在本机跑。']],
     ['先读', read],
     ...(along && action !== 'gate' ? [['同时在做的任务', beside(along, lead)] satisfies [string, string[]]] : []),
     ['停下的条件', stop],

@@ -3,36 +3,60 @@
 // have a new one; and what stands beside the sessions of the launcher's. Pure functions of the live channel. The launcher judges all
 // of it again: what is not known here is said to be so, and he can sign.
 
-import type { Memory, SessionReport, Tuning } from '../../launcher/protocol.ts';
+import type { AppSession, Memory, SessionReport, Tuning } from '../../launcher/protocol.ts';
 import type { Command } from '../../shared/command/command.ts';
 import { leadName } from '../../shared/ledger/advance.ts';
 import type { EntityId } from '../../shared/model.ts';
 import { isReview } from '../../shared/session-names.ts';
 import type { Atlas } from '../data/atlas.ts';
+import { appChoices, barredIn, ELSEWHERE, rowInApp } from './antigravity.ts';
 import type { Act, AdvanceStep } from './command.ts';
-import { ownOf, stands, statusOf, type LauncherNow } from './launcher.ts';
-import { accountName, accountNumber as number, accountOf, isRowOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
+import { appOf, inAppOf, ownOf, stands, statusOf, type LauncherNow } from './launcher.ts';
+import { accountName, accountNumber as number, accountOf, ANTIGRAVITY, appAccountOf, isRowOf, leadOn, type SessionLine, type SessionRow, type SessionsView } from './sessions.ts';
 import { eventsOf, type BoardLive } from './steps.ts';
 
-/** An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). */
-export interface Choice { account: number; name: string; seats?: string; shut?: true }
+/**
+ * An account that a session can be opened in: `seats`, how many tasks it has of how many it may, or why it takes no more (`shut`). `app`: one of the Antigravity App
+ * (./antigravity.ts), whose `account` is another one than Claude Code's of that number. `why`: of one that is shut, where `seats` does not say it.
+ */
+export interface Choice { account: number; name: string; app?: true; seats?: string; shut?: true; why?: string }
+/** Which of them it is, for the number alone does not say that. */
+export const choiceKey = ({ app, account }: Pick<Choice, 'app' | 'account'>): string => `${app ? 'antigravity' : 'claude'} ${account}`;
+/** The accounts as they are listed: where there is an App the two products one under the other, each with its name, and without one a list that has none. */
+export const choiceGroups = ({ choices, apps }: { choices: Choice[]; apps?: Choice[] }): { title?: string; choices: Choice[] }[] => (apps ? [{ title: 'Claude Code', choices }, { title: 'Antigravity', choices: apps }].filter(g => g.choices.length > 0) : [{ choices }]);
+/** What he has chosen, as it is now: he may have chosen it before it was shut. */
+export const chosenOf = (w: { choices: Choice[]; apps?: Choice[] }, key: string | undefined): Choice | undefined => [...w.choices, ...(w.apps ?? [])].find(c => choiceKey(c) === key);
+/**
+ * Why nothing can be opened any more in the account that he has chosen, while he reads what he is to sign: it was shut, or the Mac names it no more. Of one of
+ * Claude Code's that has no seat left by then nothing is said: the launcher judges that.
+ */
+export function shutSince(w: Way, key: string | undefined): string | undefined {
+  if (w.by !== 'dispatch' || w.own || key === undefined) return undefined;
+  const c = chosenOf(w, key);
+  if (!c) return `${key.replace('antigravity', 'Antigravity').replace('claude', 'Claude Code')} 现在选不了：Mac 没有说有它`;
+  return c.why !== undefined ? `${c.name} 现在开不了：${c.why}` : undefined;
+}
 
-type AppSession = NonNullable<SessionLine['session']>;
+/** A session in the app to go to. */
+type Place = NonNullable<SessionLine['session']>;
 export type Way =
   /** No launcher: the owner signs, and hands it on himself. */
   | { by: 'hand' }
-  /** Opens a session, or goes on with `own`, which is where it is. */
-  | { by: 'dispatch'; choices: Choice[]; own?: SessionReport; note?: string; twin?: string }
+  /** Opens a session, or goes on with `own`, which is where it is. `apps`: the accounts of the Antigravity App, where the Mac has one. */
+  | { by: 'dispatch'; choices: Choice[]; apps?: Choice[]; own?: SessionReport; note?: string; twin?: string }
   /** Into the session that the launcher has. `twin`: that the app has another one of the task, which the launcher does not look for then. */
   | { by: 'session'; own: SessionReport; twin?: string }
+  /** The same, into the one that it has in the Antigravity App. */
+  | { by: 'app'; inApp: AppSession; twin?: string }
   /** To a session that is not the launcher's, by the owner. `app`: that one, or where it has none (`leads`) the session that leads the stage. */
-  | { by: 'copy'; why: string; app?: AppSession; leads?: true }
+  | { by: 'copy'; why: string; app?: Place; leads?: true }
   /** Signed, and then handed to the session that leads the stage, whose name is `lead`. */
-  | { by: 'lead'; lead: string; app?: AppSession }
-  /** Not now. */
-  | { by: 'none'; why: string; paused?: true };
+  | { by: 'lead'; lead: string; app?: Place }
+  /** Not now. `inApp`: its session, where that is what is in the way. */
+  | { by: 'none'; why: string; paused?: true; inApp?: AppSession };
 
-type Seated = Extract<LauncherNow, { is: 'on' }>['seats'];
+type On = Extract<LauncherNow, { is: 'on' }>;
+type Seated = On['seats'];
 /** The accounts to choose from: how many each has is there once the launcher says it, and not before. */
 export function choicesOf(view: Pick<SessionsView, 'accounts'>, seats: Seated): Choice[] {
   return view.accounts.filter(a => number(a.name) > 0).map((a): Choice => {
@@ -71,7 +95,10 @@ const isFree = (s: SessionReport): boolean => s.status === 'stopped' || s.status
 /** What the Mac's report has of a session of the launcher's: nothing while it is stopped. */
 export const rowOfOwn = (view: SessionsView, s: Pick<SessionReport, 'session'>): SessionRow | undefined => [...view.yours, ...view.others].find(r => isRowOf(r, s));
 /** The report without those of the launcher's that do not wait for the owner: they stand in a list of their own. */
-export const withoutOwn = (l: LauncherNow, rows: SessionRow[]): SessionRow[] => (l.is === 'on' ? rows.filter(r => ![...l.sessions, ...(l.leads ?? [])].some(s => isRowOf(r, s))) : rows);
+export function withoutOwn(l: LauncherNow, rows: SessionRow[]): SessionRow[] {
+  const inApp = new Set(appOf(l)?.sessions.map(s => rowInApp(rows, s)));
+  return l.is === 'on' ? rows.filter(r => !inApp.has(r) && ![...l.sessions, ...(l.leads ?? [])].some(s => isRowOf(r, s))) : rows;
+}
 
 /** Those of the app whose name has the task, but for one that reviews: that is none of its sessions for the launcher either. */
 const elsewhere = (view: SessionsView, task: EntityId, own: readonly SessionReport[]): SessionRow[] =>
@@ -95,6 +122,8 @@ export const openStill = (view: SessionsView, s: SessionReport): string | undefi
 
 /** Why a message to a session of the launcher's cannot be signed now. That the launcher does not answer is none: it waits for it. */
 export function deafText(l: LauncherNow, view: SessionsView, session: string): string | undefined {
+  const barred = barredIn(l, 'message', session);
+  if (barred) return barred;
   const s = l.is === 'on' && l.talk ? l.sessions.find(x => x.session === session) : undefined;
   if (!s) return '没有这个会话了';
   if (s.status === 'lost') return statusOf(s);
@@ -104,29 +133,55 @@ export function deafText(l: LauncherNow, view: SessionsView, session: string): s
 /** Of `untold`. */
 export const UNTOLD = '还没有听到调度程序做到哪里，十分钟里会再说一次。听到之前不能签，签过的也不要自己转交';
 
+const twinsOf = (others: readonly SessionRow[]): string => `App 里还有${others.length > 1 ? ` ${others.length} ` : '一'}个会话也在做它：${[...new Set(others.map(r => r.account))].join('、')}`;
+/** To one that is not the launcher's. There is no way to a single one in Antigravity, only to its front page. */
+const toApp = (l: LauncherNow, r: SessionRow, why: string): Way => {
+  const href = r.href ?? (r.app && appOf(l) ? ANTIGRAVITY : undefined);
+  return { by: 'copy', why, app: { name: r.name ?? r.title, account: r.account, status: r.status, ...(href ? { href } : {}) } };
+};
+const NOT_ITS = '它在 App 的会话里做，那个会话不归调度程序管';
+
+/** The same where the launcher has the task's session in the Antigravity App: a step goes there, if it is one that is done there, and no second session is opened. */
+function wayInApp(l: On, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'action'>, inApp: AppSession): Way {
+  const barred = barredIn(l, s.action, s.subject), where = appAccountOf(view, inApp.account), rows = elsewhere(view, s.subject, []), its = rowInApp(rows, inApp), others = rows.filter(r => r !== its);
+  if (barred) return { by: 'none', why: barred, inApp };
+  if (inApp.status === 'lost') return { by: 'none', why: '它的会话在 App 里没有了：到会话页签“停止”，把它从名下去掉，再开一个新的', inApp };
+  if (inApp.status === 'unsure') {
+    if (others.length > 0) return toApp(l, others[0], others[0].app ? '调度程序开的那一个，不知道开没开出来；Antigravity 里有它的会话，多半就是' : NOT_ITS);
+    if (s.action !== 'start') return { by: 'none', why: `不知道它的会话开没开出来，可能在 ${where} 里：到会话页看`, inApp };
+    // The launcher looks through that account again before it opens another. Of what is in any other it can see nothing.
+    const why = `${where} 里可能已经有它的会话`, shut = (c: Choice): Choice => (c.app && c.account === inApp.account ? c : { ...c, shut: true, why });
+    return { by: 'dispatch', choices: choicesOf(view, l.seats).map(shut), apps: appChoices(l, view)!.map(shut), note: `${why}，不知道开没开出来：再签先查一遍，有就不开。${ELSEWHERE}` };
+  }
+  if (s.action === 'start') return { by: 'none', why: inApp.status === 'opening' ? `正在 ${where} 里开它的会话` : '它已经有会话，签重启让它接着做', inApp };
+  return { by: 'app', inApp, ...(others.length > 0 ? { twin: twinsOf(others) } : {}) };
+}
+
 /** How a step is had done now. */
 export function wayOf(l: LauncherNow, view: SessionsView, s: Pick<AdvanceStep, 'subject' | 'action'>): Way {
   if (l.is === 'untold') return { by: 'none', why: UNTOLD };
   if (l.is !== 'on') return { by: 'hand' };
   const [project, stage] = s.subject.split('/'), lead = leadOn(view, project, stage);
   if (s.action === 'gate') return { by: 'lead', lead: leadName(project, stage), ...(lead ? { app: lead } : {}) };
-  if (l.paused.includes(s.subject)) return { by: 'none', paused: true, why: '你叫它先停一下，签了“继续”才接着来' };
+  const inApp = inAppOf(l, s.subject), barred = barredIn(l, 'resume', s.subject);
+  // The mark is of before it had its session in the App, where no 继续 is taken.
+  if (l.paused.includes(s.subject)) return barred ? { by: 'none', why: `它标着“先停一下”，推进排着不送。${barred}` } : { by: 'none', paused: true, why: '你叫它先停一下，签了“继续”才接着来' };
+  if (inApp) return wayInApp(l, view, s, inApp);
   const own = ownOf(l, s.subject), others = elsewhere(view, s.subject, l.sessions), other = running(others)[0] ?? others[0];
   if (own?.status === 'lost') return { by: 'none', why: '它的会话记录没有了，续不起来：到会话页签“停止”，让出位子，再开一个新的' };
-  const toApp = (why: string): Way => ({ by: 'copy', why, app: { name: other.name ?? other.title, account: other.account, status: other.status, ...(other.href ? { href: other.href } : {}) } });
   const beside = own && stands(own) ? openBeside(l, view, s.subject) : undefined;
-  if (beside) return toApp(`它自己的会话停着；${beside}。或者把说明交给 App 里的那一个`);
+  if (beside) return toApp(l, other, `它自己的会话停着；${beside}。或者把说明交给 App 里的那一个`);
   const still = own && openStill(view, own);
-  const twin = still ? { twin: still } : others.length > 0 ? { twin: `App 里还有${others.length > 1 ? ` ${others.length} ` : '一'}个会话也在做它：${[...new Set(others.map(r => r.account))].join('、')}` } : {};
+  const twin = still ? { twin: still } : others.length > 0 ? { twin: twinsOf(others) } : {};
   if (own && s.action !== 'start') return { by: 'session', own, ...twin };
   if (own) return isFree(own) ? { by: 'dispatch', own, choices: [], ...twin } : { by: 'none', why: `调度程序已经为它开了会话，现在${statusOf(own)}` };
-  if (other) return toApp('它在 App 的会话里做，那个会话不归调度程序管');
+  if (other) return toApp(l, other, NOT_ITS);
   const part = view.missing !== undefined || view.unread.length > 0 || view.apart !== undefined;
   if (s.action === 'start') {
-    const choices = choicesOf(view, l.seats);
-    if (choices.length === 0) return { by: 'none', why: '账号还没有读到，选不了开在哪里' };
+    const choices = choicesOf(view, l.seats), apps = appChoices(l, view);
+    if (choices.length === 0 && !apps) return { by: 'none', why: '账号还没有读到，选不了开在哪里' };
     const note = seatsUnread(view, l.seats) ?? (part ? '有的会话读不到，不知道有没有一个已经在做它' : undefined);
-    return { by: 'dispatch', choices, ...(note ? { note } : {}) };
+    return { by: 'dispatch', choices, ...(apps ? { apps } : {}), ...(note ? { note } : {}) };
   }
   return { by: 'copy', why: part ? '没有读到它的会话，有的账号现在读不到' : '这个任务现在没有会话', leads: true, ...(lead ? { app: lead } : {}) };
 }
@@ -148,7 +203,7 @@ export function signedFor(live: BoardLive, { target, action, batch, last }: Pick
 export function actsOf(l: LauncherNow, task: EntityId): { own?: SessionReport; paused: boolean; acts: Act[] } {
   if (l.is !== 'on') return { paused: false, acts: [] };
   const own = ownOf(l, task), paused = l.paused.includes(task);
-  return { ...(own ? { own } : {}), paused, acts: paused ? ['resume'] : own ? ['pause'] : [] };
+  return { ...(own ? { own } : {}), paused, acts: barredIn(l, 'pause', task) ? [] : paused ? ['resume'] : own ? ['pause'] : [] };
 }
 /** What can be signed of a session: one that is stopped is not stopped again, but where that gives its seat back, for it cannot be opened any more. */
 export const sessionActs = (s: SessionReport): Act[] => (s.status === 'lost' ? (s.archived ? [] : ['stop']) : s.status === 'stopped' ? ['restart'] : ['stop', 'restart']);
@@ -166,8 +221,8 @@ const SEAT = '停了仍占一个位子。', BREAKS = '会话停下再开，回�
 const COMES: Readonly<Record<Act, readonly string[]>> = {
   stop: ['忙着也照停：正在做的一步会断。', SEAT, '还没有送进去的命令当场了结，要做就重新签。'],
   restart: [BREAKS, '还没有送进去的推进，开好之后再送。'],
-  pause: ['请会话写好续作文件再停，不是马上断开。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
-  resume: ['去掉“先停一下”，让会话接着做。', '排着的推进再看一遍前提，然后才送。'],
+  pause: ['请会话写好续作文件再停，不是马上断开。', '会话正忙时，可能要等它正在做的这一轮做完才停得住；要它马上停，签“停止”。', '标着的时候，推进与派工排着不送，签了“继续”才接着来。', '只是一个标记，任务的状态不变。'],
+  resume: ['去掉“先停一下”，让会话接着做。', '会话正忙时，可能要等它正在做的这一轮做完才接着做。', '排着的推进再看一遍前提，然后才送。'],
 };
 /** What comes of each, told before it is signed: of a session that has no seat, that cannot be opened any more, that was put away, or whose task is closed. */
 export function comesOf(act: Act, s?: SessionReport & { seat: boolean }, end?: ReturnType<typeof endOf>): readonly string[] {
@@ -178,7 +233,7 @@ export function comesOf(act: Act, s?: SessionReport & { seat: boolean }, end?: R
 }
 
 /** Those that are put away, the last first, and the others. */
-export const putAway = (sessions: readonly SessionReport[]): [away: SessionReport[], rest: SessionReport[]] => [sessions.filter(s => s.archived), sessions.filter(s => !s.archived)];
+export const putAway = <S extends Pick<SessionReport, 'archived'>>(sessions: readonly S[]): [away: S[], rest: S[]] => [sessions.filter(s => s.archived), sessions.filter(s => !s.archived)];
 
 /** Why nothing goes to a session or its process now: the launcher does not answer, and these are not done once they are five minutes old. */
 export const awayText = (l: LauncherNow, when: (t: string) => string): string | undefined =>

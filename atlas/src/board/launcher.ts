@@ -2,7 +2,7 @@
 // (koine/0.4/A02/T01): whether there is one, its sessions, and the tasks that are told to pause. Where there is none, and never
 // was, every page is as it was before: nothing new is offered or said. Small, for the overview reads it too.
 
-import type { LeadReport, Memory, Seats, SessionReport } from '../../launcher/protocol.ts';
+import type { AppReport, AppSession, LeadReport, Memory, Seats, SessionReport } from '../../launcher/protocol.ts';
 import type { BoardLive } from './steps.ts';
 
 /** What the verifier said last of the launcher (LauncherReport of ../../verifier/carry.ts). */
@@ -19,6 +19,8 @@ export interface LauncherTopic {
   talk?: true;
   /** Its sessions that lead a project's stage (koine/0.4/A03/T01). */
   leads?: LeadReport[];
+  /** The Antigravity App and its sessions there, where its config has one (koine/0.4/A02/T04). They are not among `sessions`: an account of the same number is another one. */
+  antigravity?: AppReport;
 }
 
 /**
@@ -52,6 +54,19 @@ export const stands = ({ status }: Pick<SessionReport, 'status'>): boolean => st
 export const canTalk = (l: LauncherNow): boolean => l.is === 'on' && l.talk === true;
 /** The session that the task has. One that is put away is of a task that is over, and stands in a list of its own. */
 export const ownOf = (l: LauncherNow, task: string): SessionReport | undefined => (l.is === 'on' ? l.sessions.find(s => s.task === task && !s.archived) : undefined);
+
+/** The Antigravity App as the launcher has it; none where its config has none. */
+export const appOf = (l: LauncherNow): AppReport | undefined => (l.is === 'on' ? l.antigravity : undefined);
+/** The session that the task has there, as `ownOf` has it of Claude Code. Of a task that is started anew it is the new one, and not the one of which nobody could tell whether it was opened. */
+export function inAppOf(l: LauncherNow, task: string): AppSession | undefined {
+  const its = appOf(l)?.sessions.filter(s => s.task === task && !s.archived) ?? [];
+  return its.find(s => s.status !== 'unsure') ?? its[0];
+}
+const IN_APP: Readonly<Record<AppSession['status'], string>> = {
+  opening: '正在开', unsure: '可能开出来了', idle: '空闲', shell: '空闲，后台有命令在跑', busy: '忙', waiting: '在等你', stopping: '正在停', lost: '会话没有了', unread: '读不到它的状态',
+};
+/** One that is put away is asked for no more: that it was at rest then is not said of now. */
+export const appStatusOf = ({ status, archived }: Pick<AppSession, 'status' | 'archived'>): string => (archived && status === 'idle' ? '归档了' : Object.hasOwn(IN_APP, status) ? IN_APP[status] : status);
 
 const NOBODY: readonly string[] = [];
 /** The tasks that the owner has told to pause: a mark of the launcher's, of which the ledger knows nothing. */

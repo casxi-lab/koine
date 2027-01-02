@@ -5,7 +5,7 @@
 import type { EntityId, Time } from '../../shared/model.ts';
 import type { Atlas } from '../data/atlas.ts';
 import { closingRecord } from './gate.ts';
-import { launcherOf, pausedOn } from './launcher.ts';
+import { inAppOf, launcherOf, pausedOn } from './launcher.ts';
 import { sessionOn, sessionsOf, type Since } from './sessions.ts';
 import { decisionsNaming, eventsOf, lastEvent, stagesOf, timeOf, type BoardLive } from './steps.ts';
 
@@ -24,7 +24,7 @@ export function freeSince(atlas: Atlas, live: BoardLive, task: EntityId): Since 
   const g = live.projection!.groups.main, l = launcherOf(live);
   // It waits for him, or for something else.
   if (pausedOn(live).includes(task) || g.tasks[task]?.wait || decisionsNaming(atlas, g).get(task)?.length) return undefined;
-  if (sessionOn(sessionsOf(atlas, live), task).kind === 'own' || (l.is === 'on' && l.sessions.some(x => x.task === task))) return undefined;
+  if (sessionOn(sessionsOf(atlas, live), task).kind === 'own' || (l.is === 'on' && l.sessions.some(x => x.task === task)) || inAppOf(l, task)) return undefined;
 
   const deps = new Set(atlas.getAs(task, 'task')?.deps ?? []);
   const times = Object.keys(g.tasks).filter(id => g.tasks[id].closed && (id.startsWith(`${s.project}/`) || deps.has(id))).map(id => closedAt(atlas, live, id));

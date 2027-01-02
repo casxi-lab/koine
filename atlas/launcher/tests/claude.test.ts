@@ -86,6 +86,21 @@ describe('the record of a session', () => {
     expect(seen.arrivals).toEqual([{ seq: 1, how: 'merged', at: Date.parse(T), ended: 10 }]);
   });
 
+  it('koine/0.4/A02/T04: a line that Claude Code writes in the session\'s name begins no turn, and ends none that has begun', () => {
+    const words = { type: 'user', message: { role: 'user', content: 'x' } }, answer = { type: 'assistant', message: { model: 'large', content: [] } }, busy: SessionFile = { id: 'x', status: 'busy', since: 0, version: '3' };
+    for (const line of [{ type: 'assistant', isApiErrorMessage: false, message: { model: '<synthetic>', content: [{ type: 'text', text: 'No response requested.' }] } }, { type: 'assistant', isApiErrorMessage: true, message: { model: 'large', content: [] } }]) {
+      const read = (...lines: object[]) => {
+        const file = path.join(tempDir(), 'r.jsonl'), seen: Seen = { read: 0, arrivals: [] };
+        writeFileSync(file, lines.map(l => `${JSON.stringify(l)}\n`).join(''));
+        readOn(file, N, seen, 10);
+        return [seen.next, ...[59_999, 60_000].map(more => nextHasBegun(seen, 10 + more, busy))];
+      };
+      expect(read(words, line)).toEqual([10, true, false]);
+      expect(read(line)).toEqual([undefined, false, false]);
+      expect(read(words, answer, line)).toEqual(['answered', true, true]);
+    }
+  });
+
   it('case 24: takes nothing for it that only holds the number', () => {
     expect(search({ type: 'queue-operation', operation: 'enqueue', timestamp: T, content: tag() })).toBeUndefined();
     expect(search({ ...own, origin: undefined })).toBeUndefined();

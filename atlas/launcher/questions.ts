@@ -26,7 +26,7 @@ import { sha256 } from '../ledger/hash.ts';
 import { type Ask, AT_ONCE, type Asked, askedOf } from '../shared/ask.ts';
 import { questionText } from '../shared/command/digest.ts';
 import { isObj, validDateTime } from '../shared/ledger/validate.ts';
-import { ANSWER_MS, hasItsTurn, isLeft, isMerged, isOwn, type Sent } from './again.ts';
+import { ANSWER_MS, hasItsTurn, isLate, isLeft, isMerged, isOwn, type Sent } from './again.ts';
 import { atRest, nextHasBegun, readOn } from './claude.ts';
 import type { Channel } from './link.ts';
 import { becameOf, isOfNotice, type Sight } from './notices.ts';
@@ -97,8 +97,6 @@ interface Asking {
 const DAY_MS = 24 * 3_600_000, KEPT_MS = 7 * DAY_MS, UNANSWERED_MS = 90 * DAY_MS;
 /** How long a session is at rest before what is not in its record is taken as not coming; and how long the writing of an event may take. */
 const REST_MS = 10_000, WRITE_MS = 60_000;
-/** How long after its file says that a session is at rest the last lines of its turn may still come into its record. Measured: up to a tenth of a second. */
-const LATE_MS = 1000;
 /** How long an answer counts as the verifier gave it: its passkey may be revoked while that is away. The verifier, which gives so many at a time, comes round to each of some hundreds within this. */
 const GIVEN_MS = 60_000;
 const OVER: readonly State[] = ['done', 'no-report', 'merged', 'not-done', 'unknown'];
@@ -318,8 +316,7 @@ export class Questions {
       if (record !== undefined) {
         readOn(record, a.number, track, clock());
         // A turn of its own without a line of the session's yet: whether that did it, its last lines say. To the others nothing is said meanwhile, as while a turn goes on.
-        const last = track.arrivals.at(-1), isLate = last && isOwn(last) && last.begun === undefined && file && Math.abs(now() - file.since) < LATE_MS;
-        if (file?.id === s!.id && !isLate) readOn(record, a.number, track, clock(), file);
+        if (file?.id === s!.id && !isLate(track, file, now())) readOn(record, a.number, track, clock(), file);
       }
       track.isRead = record !== undefined;
     } catch {

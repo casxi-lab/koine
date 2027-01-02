@@ -364,10 +364,11 @@ def _antigravity(value):
         return isinstance(given, list) and 0 < len(given) <= QUEUED and all(_like(NUMBER, one) for one in given)
 
     def session(one):
-        return (isinstance(one, dict) and set(one) - {"queued", "late"} == {"session", "task", "account", "status", "asked", "actual"}
+        return (isinstance(one, dict) and set(one) - {"archived", "queued", "late"} == {"session", "task", "account", "status", "asked", "actual"}
                 and _like(SESSION, one["session"]) and _like(TASK, one["task"]) and _is_account(one["account"])
                 and isinstance(one["status"], str) and one["status"] in APP_STATUS
                 and _like(MODEL, one["asked"]) and (one["actual"] is None or _like(MODEL, one["actual"]))
+                and ("archived" not in one or _is_time(one["archived"]))
                 and all(name not in one or numbers(one[name]) for name in ("queued", "late")))
 
     return (isinstance(value, dict) and set(value) == {"app", "account", "accounts", "sessions"} and isinstance(value["app"], str) and value["app"] in APPS
