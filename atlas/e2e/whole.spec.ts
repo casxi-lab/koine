@@ -11,6 +11,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Page } from '@playwright/test';
 import { procOf } from '../ledger/agent/proc.ts';
 import { listen, loadNative, PEERCRED_PATH } from '../ledger/agent/socket.ts';
 import { ATLAS, git, install, Reporter } from '../ledger/live-bench.ts';
@@ -21,13 +22,15 @@ import { COMMIT, ofKoine, putBundle, tellSessions } from './koine.ts';
 import { expect, test } from './quiet.ts';
 import { passkey } from './signing.ts';
 
+/** What the case uses of the stand-in for the Antigravity App (launcher/tests/fake-app.ts), for the same reason as below. */
+interface FakeApp { talks: { title: string; finish(): void; steps: { user?: string }[] }[]; asked(method: string): number; close(): Promise<void> }
 interface Claude { id: string; name: string; resumed: boolean; got: { number: string; text: string }[]; finish(result?: string): void }
 /** What the case uses of `Programs`. Its own type would bring the verifier into the type check of atlas/, which goes without the verifier's dependencies. */
 interface Programs {
   dir: string;
   log: string[];
   server: LocalServer;
-  agent: { agent: { refresh(): Promise<unknown>; handle(request: unknown, dir?: string): Promise<unknown>; d: { worktrees: string } }; signed(): { payload: Record<string, unknown> }[] };
+  agent: { agent: { refresh(): Promise<unknown>; handle(request: unknown, dir?: string): Promise<unknown>; d: { worktrees: string } }; signed(): { payload: Record<string, unknown> }[]; session(type: string, subject: string, payload: Record<string, unknown>): Promise<{ ok: boolean }> };
   c: { mac: { log: string[]; world: { claudes: Claude[]; running(): Claude[] } } };
   start(): Promise<unknown>;
   merged(): Promise<void>;
@@ -57,26 +60,46 @@ async function reporter({ agent: { agent } }: Programs): Promise<[Reporter, () =
   return [await made.start(join(dir, 'c'), TASK, { socket, agent: process.getuid!(), worktrees, projects: ['koine'], koine }, native.peercred), end];
 }
 
+/** The programs, with a passkey that this browser has; `app`: the Mac has the Antigravity App, which is a stand-in. */
+async function programs(page: Page, app?: FakeApp): Promise<Programs> {
+  const { key: pub, id } = await passkey(page), { x, y } = pub.export({ format: 'jwk' });
+  const cose = Buffer.concat([Buffer.from('a5010203262001215820', 'hex'), Buffer.from(x!, 'base64url'), Buffer.from('225820', 'hex'), Buffer.from(y!, 'base64url')]);
+  const key = { name: 'k1', id, publicKey: cose.toString('base64url'), backupEligible: false, label: 'test', added: new Date().toISOString() };
+  const made = (await import(new URL('../verifier/tests/programs.ts', import.meta.url).href)) as { Programs: new (o: object, app?: FakeApp) => Programs };
+  return new made.Programs({ key, site: join(ATLAS, 'dist'), commit: COMMIT }, app);
+}
+/** All of them are started, and their site has one task, which can be; `hush` ends what tells it of the Mac's sessions. */
+async function site(page: Page, way: Programs) {
+  await way.start();
+  await putBundle(way.server, way.dir, core => ofKoine(core, TASK));
+  const hush = await tellSessions(way.server, way.dir);
+  // As the login before the server says it.
+  await page.setExtraHTTPHeaders({ 'X-authentik-username': 'test' });
+  const { origin } = way.server.commands!, open = (path: string) => page.goto(origin + path), confirmation = page.getByTestId('confirm');
+  return {
+    hush, open, confirmation, card: page.getByTestId('sign-card'), acts: page.getByTestId('next-acts'), press: () => confirmation.getByRole('button', { name: '签名并发送' }).click(),
+    /** The owner's commands in the ledger, in the order they came there. */
+    signed: async () => {
+      await way.agent.agent.refresh();
+      return way.agent.signed().map(e => e.payload.command as Command);
+    },
+    says: async (number: string, what: string) => {
+      await open('/commands');
+      await expect(page.locator(`[data-command="${number}"]`)).toContainText(what, SOON);
+    },
+  };
+}
+
 test.use({ contextOptions: { reducedMotion: 'reduce' }, screenshot: 'only-on-failure' });
 
 test('one signature starts a task in a session, one opens its batch there, and it is stopped, opened again and restarted (case 72)', async ({ page, isMobile }) => {
   test.skip(!process.env[TEST_PG] && !process.env.ATLAS_E2E_WHOLE, 'needs the temporary PostgreSQL of the ledger\'s tests');
   test.setTimeout(240_000);
-  const { key: pub, id } = await passkey(page), { x, y } = pub.export({ format: 'jwk' });
-  const cose = Buffer.concat([Buffer.from('a5010203262001215820', 'hex'), Buffer.from(x!, 'base64url'), Buffer.from('225820', 'hex'), Buffer.from(y!, 'base64url')]);
-  const key = { name: 'k1', id, publicKey: cose.toString('base64url'), backupEligible: false, label: 'test', added: new Date().toISOString() };
-  const made = (await import(new URL('../verifier/tests/programs.ts', import.meta.url).href)) as { Programs: new (o: object) => Programs };
-  const way = new made.Programs({ key, site: join(ATLAS, 'dist'), commit: COMMIT }), { world } = way.c.mac;
+  const way = await programs(page), { world } = way.c.mac;
   let hush = () => {}, end = () => {};
   try {
-    await way.start();
-    await putBundle(way.server, way.dir, core => ofKoine(core, TASK));
-    hush = await tellSessions(way.server, way.dir);
-    // As the login before the server says it.
-    await page.setExtraHTTPHeaders({ 'X-authentik-username': 'test' });
-    const { origin } = way.server.commands!, open = (path: string) => page.goto(origin + path);
-    const card = page.getByTestId('sign-card'), confirmation = page.getByTestId('confirm'), acts = page.getByTestId('next-acts');
-    const press = () => confirmation.getByRole('button', { name: '签名并发送' }).click();
+    const { open, card, confirmation, acts, press, signed, says, ...its } = await site(page, way);
+    hush = its.hush;
     /** Read it once more and sign it. The one session gets it, its `nth`, as he was shown it: its number. */
     const signs = async (nth: number) => {
       await card.getByRole('button', { name: '看一遍再签' }).click();
@@ -86,15 +109,6 @@ test('one signature starts a task in a session, one opens its batch there, and i
       const { number, text } = world.claudes[0].got[nth - 1];
       expect(text).toContain(shown);
       return number;
-    };
-    /** The owner's commands in the ledger, in the order they came there. */
-    const signed = async () => {
-      await way.agent.agent.refresh();
-      return way.agent.signed().map(e => e.payload.command as Command);
-    };
-    const says = async (number: string, what: string) => {
-      await open('/commands');
-      await expect(page.locator(`[data-command="${number}"]`)).toContainText(what, SOON);
     };
 
     // 开工: the account is his to choose, and a session is opened there. The task's page says that it has one now.
@@ -166,5 +180,67 @@ test('one signature starts a task in a session, one opens its batch there, and i
     hush();
     end();
     await way.end();
+  }
+});
+
+test('one signature starts a task in the Antigravity App, one opens its batch there, and it is stopped (koine/0.4/A02/T04, case 9)', async ({ page }) => {
+  test.skip(!process.env[TEST_PG] && !process.env.ATLAS_E2E_WHOLE, 'needs the temporary PostgreSQL of the ledger\'s tests');
+  test.setTimeout(240_000);
+  const { FakeApp: Stand } = (await import(new URL('../launcher/tests/fake-app.ts', import.meta.url).href)) as { FakeApp: { start(): Promise<FakeApp> } };
+  const app = await Stand.start(), way = await programs(page, app);
+  let hush = () => {};
+  try {
+    const { open, card, confirmation, acts, press, signed, says, ...its } = await site(page, way);
+    hush = its.hush;
+    /** Read it once more and sign it; what the App's one session was told, its `nth`, is what he was shown. */
+    const signs = async (nth: number) => {
+      await card.getByRole('button', { name: '看一遍再签' }).click();
+      const shown = await confirmation.locator('[data-cell="brief"]').innerText();
+      await press();
+      const told = () => app.talks.map(t => t.steps.flatMap(s => s.user ?? []));
+      await expect.poll(() => told().map(t => t.length), SOON).toEqual([nth]);
+      // Each line of what was signed has a mark before it there.
+      const text = told()[0][nth - 1];
+      expect(text.replace(/^\| /gm, '')).toContain(shown);
+      return /编号 (\S+)，第 1 次送/.exec(text)![1];
+    };
+
+    await open(`/e/${TASK}`);
+    await acts.getByRole('button', { name: '开工' }).click(SOON);
+    await expect(card.getByRole('radio', { name: /^Antigravity 2/ })).toBeDisabled();
+    await card.getByText(/^Antigravity 1/).click();
+    const start = await signs(1);
+    await expect(acts.locator('[data-cell="own"]')).toContainText(/Antigravity 1.*忙/, SOON);
+    await expect(acts.getByRole('button', { name: '先停一下' })).toBeDisabled();
+    await way.merged();
+    await says(start, '照做了');
+    app.talks[0].finish();
+
+    await open(`/e/${TASK}`);
+    await expect(acts.locator('[data-cell="own"]')).toContainText('空闲', SOON);
+    await acts.getByRole('button', { name: '开第 1 批' }).click(SOON);
+    const batch = await signs(2), { agents, tiers } = (await signed()).at(-1)!.body;
+    expect(await way.agent.session('batch.open', TASK, { batch: 1, criteria: ['D1'], agents, tiers, command: batch })).toMatchObject({ ok: true });
+    await says(batch, '照做了');
+
+    await open('/sessions');
+    const one = page.locator('#controlled [data-product="antigravity"]');
+    await expect(one).toHaveAttribute('data-status', 'busy', SOON);
+    await one.getByRole('button', { name: '停止' }).click();
+    await press();
+    await expect(one).toHaveAttribute('data-status', 'idle', SOON);
+    await open('/commands');
+    await expect(page.locator('[data-command]').filter({ hasText: '照做了' })).toHaveCount(3, SOON);
+
+    expect((await signed()).map(c => [c.kind, c.body.workspace])).toEqual([['dispatch', 'antigravity'], ['advance', undefined]]);
+    expect(['CreateConversation', 'SendUserCascadeMessage'].map(app.asked)).toEqual([1, 1]);
+    expect(way.c.mac.world.claudes).toEqual([]);
+  } catch (e) {
+    console.log([...way.log, ...way.c.mac.log].join('\n'));
+    throw e;
+  } finally {
+    hush();
+    await way.end();
+    await app.close();
   }
 });

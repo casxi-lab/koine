@@ -15,6 +15,7 @@
 # exists, once, and that every test of every spec file is either listed or named in the comment at the end;
 # a templated title counts as the titles it makes.
 
+antigravity.spec.ts
 board.spec.ts
 canvas-layers.spec.ts
 commands-page.spec.ts
