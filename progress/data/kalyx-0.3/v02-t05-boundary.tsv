@@ -1,2 +1,2 @@
 item	target	kind	body	statement	trusted	callers	note
-text	function-registry-lookup	改写 PR 新加的私有函数	fn text(message: &str) -> String {\n    String::from(message)\n}	ResolveRefines 把它写进等式，不作假设	它会正常返回；它只调用一次 String::from。两条由独立审查确认，不是所证	resolve	Lean 根上的 String::from 已由 result-states 声明，不能再到达；error::text、binary64::interval::text 已由别的目标切断，不借用
+text	function-registry-lookup	改写 PR 新加的私有函数	fn text(message: &str) -> String {\n    String::from(message)\n}	ResolveRefines 把它写进等式，不作假设	它会正常返回是信任，不是所证，写进注册表契约与目标说明；它只调用一次 String::from 由独立审查确认	resolve	Lean 根上的 String::from 已由 result-states 声明，不能再到达；error::text、binary64::interval::text 已由别的目标切断，不借用

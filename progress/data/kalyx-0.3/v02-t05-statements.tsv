@@ -1,7 +1,7 @@
 a2_statement	location	refinements	note
 RecordsFollowKeys	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:40	RecordRefines	代码的每条记录等于规格的记录
-LookupFindsNames	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:70	LookupRefines;ResolveRefines;LookupInvertsRecord	代码的查找等于规格的查找
-CallErrorOrder	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:88	-	只说语义，没有代码函数对应；不当作构造子的后条件，本任务不精化
+LookupFindsNames	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:70	LookupRefines;ResolveRefines;LookupInvertsRecord	代码的 lookup 等于规格的查找；resolve 找得到的一路相同，找不到的一路（第三款）只到等式：text 会返回是信任，不是所证
+CallErrorOrder	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Records.lean:88	-	只说语义；做这项检查的是 src/term/call.rs，不在两个目标里；不当作构造子的后条件，本任务不精化
 DomainsExact	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:55	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
 CutsExact	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:75	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
 PrincipalRanges	kalyx@c77704f3e:verification/Kalyx/Statements/Registry/Items.lean:87	CodeTableIsRegistry	讲 registry 这张表，随表相等到代码
