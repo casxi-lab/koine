@@ -70,8 +70,8 @@ export interface Handover {
   record?: Lengths;
   /** The new session's id. */
   next?: string;
-  /** There was another of the stage when that one was ready: it is stopped again, and was told nothing. */
-  isBeside?: true;
+  /** There was another of the stage when that one was ready (`elsewhere`), or may have been (`unread-3`): it is stopped again, and was told nothing. */
+  beside?: string;
   last?: Saying;
   /** The new session has said what it did of each step. The site may have that by now, and it is known here alone. */
   replied?: true;
@@ -164,8 +164,8 @@ export class Leads {
     this.save();
   }
   of = (digest: string): Handover | undefined => this.handovers.find(h => h.digest === digest);
-  /** The one of a stage that was opened last, and so the one that leads it: one that never was ready is not. */
-  lastOf = (stage: string): Lead | undefined => this.sessions.findLast(s => s.stage === stage && s.version !== undefined);
+  /** The one of a stage that was opened last, and so the one that leads it: one that never was ready is not, nor one that is still to be told to. */
+  lastOf = (stage: string): Lead | undefined => this.sessions.findLast(s => s.stage === stage && s.version !== undefined && !this.handovers.some(h => h.next === s.id && h.step === 'opening'));
   /** The handings over that are under way by the journal, and of which nothing is here: nobody can tell what was done. */
   get lost(): Command[] {
     return this.journal.open().filter(c => c.kind === 'handoff' && !this.of(c.digest));
@@ -205,8 +205,9 @@ export class Leads {
   end(h: Handover, end: Became): void {
     h.end = end;
     if (!this.handOn(h)) {
-      const old = this.byId(h.old.id), kept = h.record && { ...(h.note ?? { number: h.number, partial: true as const }), record: h.record };
-      // One that is half open and does not end is still there.
+      const old = this.byId(h.old.id), next = this.byId(h.next), kept = h.record && { ...(h.note ?? { number: h.number, partial: true as const }), record: h.record };
+      // One that does not end is still there, and was told nothing: it is as one that never was ready.
+      delete next?.version;
       this.sessions = this.sessions.filter(s => s.id !== h.next || s.run !== undefined);
       this.apps = this.apps.filter(a => a.id !== h.old.id);
       if (old) Object.assign(old, { kept, failed: true });
@@ -221,10 +222,10 @@ export class Leads {
     this.save();
   }
 
-  /** Whether there is a new session that was ready; then the old one has handed over. */
+  /** Whether there is a new session that was ready and is told to take over; then the old one has handed over. */
   private handOn(h: Handover): boolean {
     const next = this.byId(h.next), old = this.byId(h.old.id);
-    if (next?.version === undefined) return false;
+    if (next?.version === undefined || h.step === 'opening') return false;
     if (old) {
       old.handed ??= { id: next.id, account: next.account, at: new Date(this.now()).toISOString().replace(/\.\d+Z$/, 'Z') };
       delete old.kept;

@@ -250,6 +250,22 @@ describe('case 4: the old session is at work', () => {
     expect([old.alive, r.running().length]).toEqual([false, 1]);
   });
 
+  it('design row 45: a stop ends it also where the session outlives that and is busy for ever; the next one is said to it', async () => {
+    const { r, old, c } = await asked();
+    for (const _ of [1, 2, 3]) {
+      old.yields();
+      r.wait(605);
+    }
+    old.ignores = 'everything';
+    const stop = await r.stop({ target: { session: old.name } });
+    r.wait(60);
+    expect([await r.of(stop), await r.of(c), old.alive]).toMatchObject([{ state: 'not-followed', reason: 'still-running' }, { state: 'no-report', detail: 'asked' }, true]);
+    r.tickOver();
+    const again = await r.handoff(old.id);
+    r.wait(1);
+    expect([(await r.of(again)).state, r.said(old, again)]).toEqual(['delivered', 1]);
+  });
+
   it('merged four times and never in a turn of its own, it ends so once the session has stopped, and the old one stays open', async () => {
     const r = await Mac.new(), old = await r.lead();
     old.set('busy');
@@ -726,7 +742,7 @@ describe('between the two', () => {
   });
 
   it('case 14: one of the app that was opened in the same moment, and is in no list before the new one is ready, is seen then: the new one is stopped again and was told nothing', async () => {
-    for (const isStopped of [false, true]) {
+    for (const meanwhile of ['nothing', 'the launcher starts again', 'it does, and the other one has gone', 'a stop of the new one', 'another of the old one'] as const) {
       const { r, old, c } = await handed();
       r.wait(8);
       const pid = r.foreign(3, sessionNameOf(S), { sessionId: randomUUID() }), file = r.fileOf(3, pid), { boots } = r.world;
@@ -736,20 +752,103 @@ describe('between the two', () => {
         x.ignores = 'term';
         boots(x);
       };
-      r.wait(4);
-      const next = r.world.last;
-      expect([next === old, next.alive, await r.of(c)]).toMatchObject([false, true, { state: 'delivered', detail: 'opening' }]);
-      if (isStopped) r.start();
+      if (meanwhile === 'it does, and the other one has gone') {
+        // Right before the new one is told to end: that it is to be is on the disk by then.
+        const terminate = r.world.terminate.bind(r.world);
+        r.world.terminate = pid => {
+          if (pid === old.pid) return terminate(pid);
+          r.world.terminate = terminate;
+          throw new Stopped();
+        };
+        expect(() => r.wait(4)).toThrow(Stopped);
+      } else r.wait(4);
+      const next = r.world.last, isStop = meanwhile === 'a stop of the new one';
+      expect([next === old, next.alive, await r.of(c)], meanwhile).toMatchObject([false, true, { state: 'delivered', detail: 'opening' }]);
+      if (meanwhile === 'it does, and the other one has gone') r.world.others.delete(pid);
+      if (meanwhile.includes('launcher') || meanwhile.startsWith('it does')) r.start();
+      if (isStop) await r.stop({ target: { session: next.name } });
+      if (meanwhile === 'another of the old one') expect((await r.handoff(old.id)).answer).toEqual({ ok: false, code: 'wait', why: 'handing' });
       r.wait(30);
-      expect([await r.of(c), next.got, r.running().length, r.world.claudes.length]).toMatchObject([{ state: 'not-followed', reason: 'not-taken-over', detail: 'elsewhere' }, [], 0, 2]);
+      expect([await r.of(c), next.got, r.running().length, r.world.claudes.length], meanwhile).toMatchObject([
+        isStop ? { state: 'not-followed', reason: 'session-stopped', detail: 'opening' } : { state: 'not-followed', reason: 'not-taken-over', detail: 'elsewhere' }, [], 0, 2,
+      ]);
       // The old one leads the stage still: once the other one is closed it is done at once.
       r.world.others.delete(pid);
       r.world.boots = boots;
       r.tickOver();
       const again = await r.handoff(old.id);
       r.wait(1);
-      expect([again.answer, r.running().length, r.world.last.got.length]).toMatchObject([{ state: 'delivered', detail: 'opening' }, 1, 1]);
+      expect([again.answer, r.running().length, r.world.last.got.length], meanwhile).toMatchObject([{ state: 'delivered', detail: 'opening' }, 1, 1]);
     }
+  });
+
+  it('case 15: so is one that has no name yet waited for then, two minutes, as where an account cannot be read', async () => {
+    for (const name of [sessionNameOf(S), '样例', undefined]) {
+      const { r, c } = await handed(), { boots } = r.world, third = r.config.accounts[3];
+      let file = '';
+      r.world.boots = x => {
+        file = r.fileOf(3, r.foreign(3, '', { sessionId: randomUUID(), name: undefined }));
+        boots(x);
+      };
+      // That it was waited for before the new one was opened is not counted again.
+      renameSync(third, `${third}-gone`);
+      r.wait(70);
+      renameSync(`${third}-gone`, third);
+      r.wait(70);
+      const next = r.world.last;
+      expect([next.alive, next.got, await r.of(c)], name).toMatchObject([true, [], { state: 'delivered', detail: 'opening' }]);
+      if (name !== undefined) writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), name }));
+      r.wait(70);
+      expect([await r.of(c), next.alive, next.got.length], name).toMatchObject(name === '样例' ? [{ state: 'delivered', detail: 'told' }, true, 1]
+        : [{ state: 'not-followed', reason: 'not-taken-over', detail: name === undefined ? 'unread-3' : 'elsewhere' }, false, 0]);
+    }
+  });
+
+  it('case 13: a stop of either of the two in that time ends it, and another one waits; the old one leads the stage still, and the next one is done at once', async () => {
+    for (const which of ['old', 'new', 'by itself'] as const) {
+      const { r, old, c } = await handed(), { boots } = r.world;
+      let file = '';
+      r.world.boots = x => {
+        file = r.fileOf(3, r.foreign(3, '', { sessionId: randomUUID(), name: undefined }));
+        boots(x);
+      };
+      r.wait(20);
+      const next = r.world.last;
+      expect([next === old, next.alive, await r.of(c), (await r.handoff(old.id)).answer], which).toMatchObject([false, true, { state: 'delivered', detail: 'opening' }, { ok: false, code: 'wait', why: 'handing' }]);
+      if (which === 'by itself') next.die();
+      else await r.stop({ target: { session: (which === 'old' ? old : next).name } });
+      r.wait(5);
+      expect([await r.of(c), next.alive, next.got, r.launcher.leads.sessions.map(s => s.id), r.leadOf(old).handed], which).toMatchObject([{ state: 'not-followed', reason: 'session-stopped', detail: 'opening' }, false, [], [old.id], undefined]);
+      rmSync(file);
+      r.world.boots = boots;
+      r.tickOver();
+      expect((await r.handoff(old.id)).answer, which).toMatchObject({ state: 'delivered', detail: 'opening' });
+    }
+  });
+
+  it('design row 41: the conversation that the new one takes over from is another one of the stage by whatever name it goes on in another process', async () => {
+    for (const when of ['before the old one is stopped', 'before the new one is opened'] as const) {
+      const { r, old, c } = await handed(), third = r.config.accounts[3], isStopped = when === 'before the new one is opened';
+      if (isStopped) {
+        renameSync(third, `${third}-gone`);
+        r.wait(20);
+      }
+      r.foreign(1, '样例', { sessionId: old.id });
+      if (isStopped) renameSync(`${third}-gone`, third);
+      r.wait(20);
+      expect([await r.of(c), old.alive, r.world.claudes.length], when).toMatchObject([{ state: 'not-followed', reason: 'not-taken-over', detail: 'elsewhere' }, false, 1]);
+    }
+    // One of the app, while the new one comes up.
+    const r = await Mac.new(), app = r.ofApp(3), c = await r.signed(app.id);
+    app.close();
+    r.note(c);
+    r.world.boots = x => {
+      r.foreign(1, '样例', { sessionId: app.id });
+      x.ready();
+    };
+    await r.give(c);
+    r.wait(5);
+    expect([await r.of(c), r.world.last.got, r.running().length]).toMatchObject([{ state: 'not-followed', reason: 'not-taken-over', detail: 'elsewhere' }, [], 0]);
   });
 
   it('design row 38: one of the app is closed when its process is gone, and not when its file is', async () => {
@@ -760,6 +859,13 @@ describe('between the two', () => {
     expect([await r.give(c), r.world.claudes.length]).toEqual([{ ok: false, code: 'wait', why: 'old-open' }, 0]);
     app.close();
     expect([await r.give(c), r.running().length]).toMatchObject([{ state: 'delivered', detail: 'opening' }, 1]);
+
+    // Nor is it open where its process goes on with another conversation.
+    const other = await Mac.new(), { id } = other.ofApp(3), d = await other.signed(id), file = other.fileOf(3, [...other.world.others.keys()].at(-1)!);
+    other.note(d);
+    expect(await other.give(d)).toEqual({ ok: false, code: 'wait', why: 'old-open' });
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), sessionId: randomUUID(), name: '样例' }));
+    expect(await other.give(d)).toMatchObject({ state: 'delivered', detail: 'opening' });
   });
 
   it('states row 16: after an account that could not be read, too, the next one opens the new session at once; not where something was done in the old one since, or may have been', async () => {

@@ -337,13 +337,22 @@ describe('when a handing over comes to nothing', () => {
     leads.end(h, unopened);
     expect([leads.sessions.map(o => o.id), leads.lastOf(STAGE)?.id]).toEqual([['old', 'new'], 'old']);
   });
-  it.each(['opening', 'told'] as const)('once the new one was ready, the old one has handed over whatever comes of it (at `%s`)', step => {
+  it('once the new one is to be told, the old one has handed over whatever comes of it', () => {
     leads.sessions = [lead('old', { kept })];
     const h = begun({ record }), s = lead('new');
     leads.toBeOpened(h, s);
-    if (step === 'told') leads.opened(h);
+    leads.opened(h);
     now += 9000;
-    leads.end(h, { state: 'not-followed', reason: 'session-stopped', detail: step });
-    expect([leads.lastOf(STAGE)?.id, leads.byId('old')]).toEqual(['new', lead('old', { handed: { id: 'new', account: 1, at: at(step === 'told' ? 0 : 9) } })]);
+    leads.end(h, { state: 'not-followed', reason: 'session-stopped', detail: 'told' });
+    expect([leads.lastOf(STAGE)?.id, leads.byId('old')]).toEqual(['new', lead('old', { handed: { id: 'new', account: 1, at: at(0) } })]);
+  });
+  it.each([true, false])('states row 17: one that was ready, and was to be told nothing yet, has not taken over, whether it runs on (%s) or not: the old one leads the stage, and keeps its note', runs => {
+    leads.sessions = [lead('old', { kept })];
+    const h = begun({ note: { number: number(A), file: '2027-01-15-project.md' }, record });
+    leads.toBeOpened(h, lead('new', runs ? { run: { pid: 4001, start: '1', by: A, ready: true } } : {}));
+    expect(leads.lastOf(STAGE)?.id).toBe('old');
+    leads.end(h, unopened);
+    leads.over(h);
+    expect([leads.sessions.map(o => [o.id, o.version === undefined]), leads.lastOf(STAGE)]).toEqual([[['old', false], ...(runs ? [['new', true]] : [])], lead('old', { kept: { number: number(A), file: '2027-01-15-project.md', record }, failed: true })]);
   });
 });

@@ -207,7 +207,7 @@ export class Launcher {
     this.handoffs = new Handoffs({
       config: o.config, journal: this.journal, leads: this.leads, now: this.now, clock: this.clock, log: o.log, sight: {
         say: (c, s) => (c.seq > 0 ? this.follow(c, s) : this.openOf(s).some(other => WHEN[other.kind] === 'process') ? undefined : this.speak(c, s)),
-        rouse: (s, by) => this.rouse(s, by), isBeside: s => this.elsewhere(s.stage, s.id, true) !== undefined,
+        rouse: (s, by) => this.rouse(s, by), beside: s => this.elsewhere(s.stage, s.id),
         quit: (s, anew) => {
           this.openings.delete(s.id);
           return this.quit(s, anew);
@@ -436,9 +436,10 @@ export class Launcher {
     if (stageIn(sessionNameOf(stage!)) !== stage) return { reason: 'not-allowed', detail: 'stage' };
     const isOfTask = this.roster.sessions.some(s => nameOf(s) === session) || this.antigravity.sessions.some(s => nameOf(s) === session);
     return this.handoffs.judge({ number, at, digest, stage: stage!, session: session!, account: account! }, isOfTask, this.stoppedAt(stage!), (old, workspace): Before => {
-      const app = old ? undefined : this.lookAround().sessions.find(o => o.id.startsWith(session!)), start = (pid: number) => this.o.host.start(pid);
+      const { sessions } = this.lookAround(), app = old ? undefined : sessions.find(o => o.id.startsWith(session!)), start = (pid: number) => this.o.host.start(pid);
       if (app) this.ofApp.set(session!, { pid: app.pid, start: start(app.pid) });
-      const was = this.ofApp.get(session!), isClosing = !app && was?.start !== undefined && start(was.pid) === was.start;
+      // With another conversation in it by now it is no more that session's.
+      const was = this.ofApp.get(session!), isClosing = !app && was?.start !== undefined && start(was.pid) === was.start && !sessions.some(o => o.pid === was.pid);
       const elsewhere = this.elsewhere(stage!, old?.id, false, app?.id);
       return {
         ...(app && { app: { ...app, stages: stagesOf(app, config.titlePrefix), tasks: tasksOf(app) } }), ...(elsewhere && { elsewhere }), isClosing,
@@ -461,7 +462,10 @@ export class Launcher {
    */
   private elsewhere(of: string, id?: string, there = false, but?: string): string | undefined {
     const { sessions, unread } = this.lookAround(), leads = (o: Others['sessions'][number]) => stagesOf(o, this.o.config.titlePrefix).includes(of);
-    const other = this.leads.sessions.find(s => s.stage === of && s.run && s.id !== id) ?? sessions.find(o => o.id !== but && (o.id === id || tasksOf(o).includes(of) || leads(o)));
+    // What it took over from is of the stage by whatever name it goes on; of one of the app only the first eight characters may be known.
+    const from = this.leads.byId(id)?.from.id;
+    const other = this.leads.sessions.find(s => s.stage === of && s.run && s.id !== id)
+      ?? sessions.find(o => o.id !== but && (o.id === id || (from !== undefined && o.id.startsWith(from)) || tasksOf(o).includes(of) || leads(o)));
     return other ? String(other.account) : there || unread.length === 0 ? undefined : `unread-${unread[0]}`;
   }
 
@@ -995,8 +999,9 @@ export class Launcher {
    * the session is gone, and it was at rest for ten seconds, that is not waited for any more. It waits for the next turn to end, where that has begun (claude.ts, `nextHasBegun`).
    */
   private unanswered(c: Command, s: Own, file: SessionFile, rested: boolean): void {
-    // A handing over has no time to be answered in, for it may take hours with agents in the background: said as often as it may be, it is over once the session has stopped with all it does.
-    if (c.kind === 'handoff' && !this.mayAgain(c) && !(file.status === 'idle' && rested)) return;
+    // A handing over has no time to be answered in, for it may take hours with agents in the background: said as often as it may be, it is over once the session has stopped with all it does,
+    // or has outlived a stop: that is how the owner ends it.
+    if (c.kind === 'handoff' && !this.mayAgain(c) && c.at > this.stoppedAt(c.task!) && !(file.status === 'idle' && rested)) return;
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
     if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s) });
   }

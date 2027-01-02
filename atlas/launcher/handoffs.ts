@@ -36,8 +36,8 @@ export interface HandoffSight {
   openOf(s: Lead): Command[];
   /** An earlier launcher had begun to open it, and it is being stopped for that. */
   isHalfOpen(s: Lead): boolean;
-  /** Whether another session of its stage can be seen now, in any account. */
-  isBeside(s: Lead): boolean;
+  /** The account that has another session of its stage now; or `unread-3`. */
+  beside(s: Lead): string | undefined;
   /** Write down what came of it, which is its end. */
   conclude(c: Command, b: Became): void;
   /** What is to be said of it from now on; none, nothing. How it was said before is forgotten. */
@@ -72,6 +72,7 @@ export interface Before {
 
 const utc = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
 const nameOf = (id: string) => id.slice(0, 8);
+const isUnreadAt = (where: string) => where.startsWith('unread-');
 
 export class Handoffs {
   private readonly o: HandoffsOptions;
@@ -251,11 +252,10 @@ export class Handoffs {
     let next = this.leads.byId(h.next);
     if (next && sight.isHalfOpen(next)) return;
     if (this.isStopped(h.next, c)) return next && sight.openOf(next).some(o => o.kind === 'stop') ? undefined : ended(next?.run ? 'not-taken-over' : 'session-stopped', next?.run ? 'elsewhere' : 'opening');
-    // The owner has stopped the old one meanwhile, or somebody has opened another: then this one is not to be there either. It was told nothing yet, and goes as if it never had been ready.
-    if (h.isBeside || this.isStopped(h.old.id, c)) {
+    // The owner has stopped the old one meanwhile, or somebody has opened another: then this one is not to be there either. It was told nothing yet.
+    if (h.beside !== undefined || this.isStopped(h.old.id, c)) {
       if (next?.run && sight.quit(next, false) === 'going') return;
-      delete next?.version;
-      return h.isBeside || next?.run ? ended('not-taken-over', 'elsewhere') : ended('session-stopped', 'opening');
+      return h.beside !== undefined || next?.run ? ended('not-taken-over', h.beside ?? 'elsewhere') : ended('session-stopped', 'opening');
     }
     if (!next) {
       const old = this.leads.byId(h.old.id), { model, effort, ultracode } = old ?? config.defaults;
@@ -266,21 +266,28 @@ export class Handoffs {
     // It was ready, and has ended before this was written down.
     if (next.version !== undefined && !next.run) return ended('session-stopped', 'opening');
     const now = sight.rouse(next, c.digest);
-    if (now === 'going') return;
+    if (now === 'going') return void this.unread.delete(h.digest);
     if (now !== 'ready') {
-      const { reason, detail = '' } = now.became, isUnread = reason === 'elsewhere' && detail.startsWith('unread-');
-      if (isUnread && !this.unread.has(h.digest)) this.unread.set(h.digest, this.o.clock());
-      if (isUnread && this.o.clock() - this.unread.get(h.digest)! < UNREAD_MS) return;
+      const { reason, detail = '' } = now.became, isUnread = reason === 'elsewhere' && isUnreadAt(detail);
+      if (isUnread && this.isWaitedFor(h)) return;
       return ended('not-taken-over', (reason === 'elsewhere' && !isUnread) || detail === '' ? 'elsewhere' : detail);
     }
     // One that was opened in the same moment was in no list yet when that was looked at.
-    if (sight.isBeside(next)) {
-      h.isBeside = true;
+    const beside = sight.beside(next);
+    if (beside !== undefined) {
+      if (isUnreadAt(beside) && this.isWaitedFor(h)) return;
+      h.beside = isUnreadAt(beside) ? beside : 'elsewhere';
       this.leads.save();
       return void sight.quit(next, false);
     }
     this.leads.opened(h);
     this.turnTo(c, h);
+  }
+
+  /** Whether an account that cannot be read has still time to be. */
+  private isWaitedFor(h: Handover): boolean {
+    if (!this.unread.has(h.digest)) this.unread.set(h.digest, this.o.clock());
+    return this.o.clock() - this.unread.get(h.digest)! < UNREAD_MS;
   }
 
   private tell(c: Command, h: Handover): void {
