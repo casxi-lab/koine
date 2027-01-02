@@ -11,7 +11,7 @@
 | krino/0.1/E01 | IN PROGRESS | NOT RUN | 编译、运行与 Lake 工程（主机）；2 个任务；T00 COMPLETE |
 | krino/0.1/E02 | PLANNED | NOT RUN | 给 krepi 的首批与 8 GB 参考测量；2 个任务 |
 | krino/0.1/C00 | COMPLETE | PASS | 导出、检查器与分析器；3 个任务；T00–T02 COMPLETE |
-| krino/0.1/C01 | PLANNED | NOT RUN | 验收策略、检查记录与负例；2 个任务 |
+| krino/0.1/C01 | IN PROGRESS | NOT RUN | 验收策略、检查记录与负例；2 个任务；T00 IN PROGRESS |
 | krino/0.1/H00 | COMPLETE | PASS | 公开与仓库文字；2 个任务；T00、T01 COMPLETE |
 | krino/0.1/H01 | IN PROGRESS | NOT RUN | 作业、源码与行模式前端；3 个任务；T00 COMPLETE；T01 IN PROGRESS |
 | krino/0.1/H02 | IN PROGRESS | NOT RUN | 给 kosmo、kalyx、kyto 的输入；2 个任务；T01 BLOCKED |
@@ -29,7 +29,7 @@
 | krino/0.1/C00/T00 | COMPLETE | PASS | D1–D6 勾选；批 3；[2027-01-01-c00-t00-close](../../progress/history/krino/2027-01-01-c00-t00-close.md) |
 | krino/0.1/C00/T01 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-c00-t01-close](../../progress/history/krino/2027-01-01-c00-t01-close.md) |
 | krino/0.1/C00/T02 | COMPLETE | PASS | D1–D5 勾选；批 3；[2027-01-01-c00-t02-close](../../progress/history/krino/2027-01-01-c00-t02-close.md) |
-| krino/0.1/C01/T00 | PLANNED | NOT RUN | 未开工 |
+| krino/0.1/C01/T00 | IN PROGRESS | NOT RUN | [2027-01-02-c01-t00-start](../../progress/history/krino/2027-01-02-c01-t00-start.md) |
 | krino/0.1/C01/T01 | PLANNED | NOT RUN | 未开工 |
 | krino/0.1/H00/T00 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-22-h00-t00-close](../../progress/history/krino/2026-12-22-h00-t00-close.md) |
 | krino/0.1/H00/T01 | COMPLETE | PASS | D1–D5 勾选；批 1；[2026-12-23-h00-t01-single](../../progress/history/krino/2026-12-23-h00-t01-single.md) |
