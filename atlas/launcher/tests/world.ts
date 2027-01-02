@@ -227,6 +227,8 @@ export class World implements Host {
   readonly terminated: number[] = [];
   /** Processes that are not the launcher's: their start by their pid. */
   readonly others = new Map<number, string>();
+  /** Of the last of them: no two have the same, for the file of one that has ended may be there still. */
+  pid = 899;
   /** What a new Claude Code does first. */
   boots: (c: Claude) => void = c => c.ready();
   tmux = true;
@@ -380,7 +382,7 @@ export class Rig {
   }
   /** A session of this name that the launcher did not open, in an account; `over`, what its file has otherwise. Its pid. */
   foreign(account: number, name: string, over: object = {}): number {
-    const { world } = this, pid = 900 + world.others.size, started = Math.floor(world.now / 1000);
+    const { world } = this, pid = ++world.pid, started = Math.floor(world.now / 1000);
     world.others.set(pid, `${started}.000000`);
     writeFileSync(this.fileOf(account, pid), JSON.stringify({ pid, sessionId: `of ${pid}`, name, startedAt: started * 1000 + 700, status: 'idle', statusUpdatedAt: world.now, version: world.version, ...over }));
     return pid;

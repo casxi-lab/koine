@@ -255,7 +255,7 @@ export class Handoffs {
     // The owner has stopped the old one meanwhile, or somebody has opened another: then this one is not to be there either. It was told nothing yet.
     if (h.beside !== undefined || this.isStopped(h.old.id, c)) {
       if (next?.run && sight.quit(next, false) === 'going') return;
-      return h.beside !== undefined || next?.run ? ended('not-taken-over', h.beside ?? 'elsewhere') : ended('session-stopped', 'opening');
+      return next?.run ? ended('not-taken-over', 'elsewhere') : h.beside !== undefined ? ended('not-taken-over', h.beside) : ended('session-stopped', 'opening');
     }
     if (!next) {
       const old = this.leads.byId(h.old.id), { model, effort, ultracode } = old ?? config.defaults;

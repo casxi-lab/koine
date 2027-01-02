@@ -462,10 +462,9 @@ export class Launcher {
    */
   private elsewhere(of: string, id?: string, there = false, but?: string): string | undefined {
     const { sessions, unread } = this.lookAround(), leads = (o: Others['sessions'][number]) => stagesOf(o, this.o.config.titlePrefix).includes(of);
-    // What it took over from is of the stage by whatever name it goes on; of one of the app only the first eight characters may be known.
-    const from = this.leads.byId(id)?.from.id;
-    const other = this.leads.sessions.find(s => s.stage === of && s.run && s.id !== id)
-      ?? sessions.find(o => o.id !== but && (o.id === id || (from !== undefined && o.id.startsWith(from)) || tasksOf(o).includes(of) || leads(o)));
+    // What has led the stage is of it by whatever name it goes on; of one of the app only the first eight characters may be known.
+    const all = this.leads.sessions.filter(s => s.stage === of), ids = all.flatMap(s => [s.id, s.from.id]);
+    const other = all.find(s => s.run && s.id !== id) ?? sessions.find(o => o.id !== but && (o.id === id || ids.some(i => o.id.startsWith(i)) || tasksOf(o).includes(of) || leads(o)));
     return other ? String(other.account) : there || unread.length === 0 ? undefined : `unread-${unread[0]}`;
   }
 
@@ -733,8 +732,8 @@ export class Launcher {
   }
 
   /** When the last 停止 of a task's session was signed, or of one that leads this stage: nothing signed by then opens one or is sent there, whether that session is still in the roster or not. */
-  private stoppedAt = (task: string): string =>
-    [...this.journal.commands.values()].filter(c => c.kind === 'stop' && c.task === task && c.reason !== 'not-mine').reduce((last, c) => (c.at > last ? c.at : last), '');
+  private stoppedAt = (task: string, session?: string): string =>
+    [...this.journal.commands.values()].filter(c => c.kind === 'stop' && c.task === task && (session === undefined || c.session === session) && c.reason !== 'not-mine').reduce((last, c) => (c.at > last ? c.at : last), '');
 
   /** Whether no 先停一下 or 继续 has come after this one. */
   private isLastWord = (c: Command, s: Own): boolean => this.openOf(s).findLast(o => WHEN[o.kind] === 'now') === c;
@@ -1001,7 +1000,7 @@ export class Launcher {
   private unanswered(c: Command, s: Own, file: SessionFile, rested: boolean): void {
     // A handing over has no time to be answered in, for it may take hours with agents in the background: said as often as it may be, it is over once the session has stopped with all it does,
     // or has outlived a stop: that is how the owner ends it.
-    if (c.kind === 'handoff' && !this.mayAgain(c) && c.at > this.stoppedAt(c.task!) && !(file.status === 'idle' && rested)) return;
+    if (c.kind === 'handoff' && !this.mayAgain(c) && !this.isStoppedSince(c) && !(file.status === 'idle' && rested)) return;
     if (!this.mayAgain(c) || (!this.stateOf(s) && rested)) return this.result(c, { ...this.nothing(c), ...(!atRest(file) && !this.isMerged(c) && { detail: 'busy' }) });
     if (!nextHasBegun(this.tracks.get(c.digest)!, this.clock(), file)) this.due.push({ at: c.at, s, say: () => this.send(c, s) });
   }
@@ -1021,7 +1020,9 @@ export class Launcher {
   /** Whether something can be said once more in it: not in a session that is not ready, nor in one that is about to be stopped or opened anew. */
   private canHear = (s: Own): boolean => s.run?.ready === true && !this.openOf(s).some(o => WHEN[o.kind] === 'process');
   /** Whether one that is said `soon` can be said once more. One that was signed before a stop cannot, where the session has outlived that. */
-  private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && isLeft(this.tracks.get(c.digest)!, c.seq) && c.at > this.stoppedAt(c.task!);
+  private mayAgain = (c: Command): boolean => WHEN[c.kind] === 'soon' && this.briefs.has(c.digest) && isLeft(this.tracks.get(c.digest)!, c.seq) && !this.isStoppedSince(c);
+  /** Whether a stop of the session that it was said in was signed after it. Of a stage that is not any other one's, for what has handed over may be stopped while the next one is at work. */
+  private isStoppedSince = (c: Command): boolean => c.at <= this.stoppedAt(c.task!, this.leads.byId(c.session)?.id);
   /** Whether one that is said `soon` came into another turn, the last time that it came. */
   private isMerged = (c: Command): boolean => WHEN[c.kind] === 'soon' && isMerged(this.tracks.get(c.digest)!);
   private nothing = (c: Command): Became => ({ state: this.isMerged(c) ? 'merged' : 'no-report' });
